@@ -20,7 +20,7 @@ hue; danger telegraphs = saturated orange-red; friendly ground effects = teal/go
 audio — everything is procedural (geometry, GLSL, canvas textures, WebAudio synthesis).
 
 ## Core rules
-- **Seal & Depth**: a run is (dungeon, depth ≥ 1). Enemy hp ×1.10 and damage ×1.07 per depth above 1 (TUNING.run).
+- **Seal & Depth**: a run is (dungeon, depth ≥ 1). Enemy hp ×1.20 and damage ×1.13 per depth above 1 (TUNING.run; tuned so gear and talents are needed to climb).
   Affixes (original run modifiers) join at depth 3, 6 and 10 (1, 2, 3 affixes), chosen deterministically per (dungeon, depth).
 - **Timer**: each dungeon has a par time (≈ 8–9 min). The clock starts when the party leaves the start room or first enters combat.
   Finishing in time upgrades the Seal: +1, or +2 with ≥ 20% of the clock left, or +3 with ≥ 40% left. Overtime still completes
@@ -65,8 +65,10 @@ Gear: 4 slots (weapon, armor, charm, relic), rarities common→mythic, item leve
   Basic chain hits ≈ 0.35 / 0.4 / 0.7 × power; abilities 1.0–2.6 × power; ultimates ≈ 5–6 × power total.
 - Trash: minion 110 hp, normal 300 hp, elite 900 hp. Normal melee hit ≈ 30 (≈ every 1.6 s), elite ≈ 55;
   avoidable telegraphed abilities 100–170; unavoidable party-wide pulses stay under 8% of the squishiest hp per second.
-- Mini-boss ≈ 9 000 hp (≈ 45 s). Final boss ≈ 30 000 hp (≈ 2.5–3 min incl. phase transitions).
-- Solo mode multiplies hostile hp/damage by TUNING.run.soloHpMult / soloDmgMult; companions are absent.
+- Mini-boss ≈ 12 000 hp (≈ 45–60 s). Final boss ≈ 30 000 hp (≈ 2.5–3 min incl. phase transitions).
+- Solo mode multiplies hostile hp/damage by TUNING.run.soloHpMult / soloDmgMult (bosses: soloBossHpMult), bosses scale
+  party-shaped mechanics (shared hits, add counts, pulses) to the living party size, and the solo player carries the
+  visible **Lone Delver's Oath** passive (sustain, resilience, a death-save) in place of a party.
 
 ## Content roster (ids are fixed — modules reference each other by these)
 **dg.emberfall — Emberfall Foundry** (molten forge; fire/physical). Trash: `mob.ember.thrall` (melee grunt),

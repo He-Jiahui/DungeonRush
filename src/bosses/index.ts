@@ -3,16 +3,19 @@
  * Ysolde of the Still Water (Drowned Reliquary). registerBosses() installs their EnemyDefs, brains, abilities,
  * statuses, add EnemyDefs and scripted custom effects; BOSS_INFO feeds the engage card.
  */
+import { hasEnemy } from '../core/registry';
 import { registerAbbot } from './abbot';
 import { registerAddBrain } from './adds';
 import { registerDross } from './dross';
 import { registerSharedBossContent } from './mechanics';
-import { registerVharn } from './vharn';
+import { VHARN, registerVharn } from './vharn';
 import { registerYsolde } from './ysolde';
 
 export { BOSS_INFO, type BossInfo } from './info';
 
+/** installs every boss; repeated calls are no-ops */
 export function registerBosses(): void {
+  if (hasEnemy(VHARN)) return;
   registerSharedBossContent();
   registerAddBrain();
   registerDross();

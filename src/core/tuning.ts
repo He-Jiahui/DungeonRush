@@ -46,11 +46,13 @@ export const TUNING = {
     wipePenalty: 15,
     respawnDelay: 8,
     /** enemy scaling per depth */
-    hpPerDepth: 1.1,
-    dmgPerDepth: 1.07,
+    hpPerDepth: 1.2,
+    dmgPerDepth: 1.13,
     /** enemy hp multiplier in solo mode (relative to the 3-player baseline) */
-    soloHpMult: 0.42,
-    soloDmgMult: 0.7,
+    soloHpMult: 0.5,
+    soloDmgMult: 0.8,
+    /** boss and mini-boss hp multiplier in solo mode (replaces soloHpMult for them) */
+    soloBossHpMult: 0.34,
     /** adaptive difficulty range (±) applied to spawn budgets and enemy aggression */
     adaptiveRange: 0.2,
   },

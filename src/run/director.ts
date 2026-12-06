@@ -15,7 +15,8 @@ import { doorRooms, type ArenaSpec, type Blueprint, type BossSpec, type PackSpec
 import { getBlueprint } from './dungeons';
 import { formation, rollComposition } from './encounters';
 import { buildResult } from './result';
-import { AdaptiveDirector, baseScaling, deathLimitFor } from './scaling';
+import { AdaptiveDirector, baseScaling, bossHpMult, deathLimitFor } from './scaling';
+import { createSoloRuntime, type SoloRuntime } from './solo';
 import { cellIndex } from './validate';
 
 /** seconds after the player enters an arena before its doors lock (companions get in) */
@@ -126,6 +127,8 @@ class RunDirector implements IRunDirector {
   private readonly progress = new Map<string, boolean>();
   private readonly roomById = new Map<string, RoomCtl>();
   private readonly affixes: AffixRuntime;
+  /** the Lone Delver's Oath (solo mode only) */
+  private readonly solo: SoloRuntime | null;
   private readonly adaptive = new AdaptiveDirector();
   private readonly queue: SimEvent[] = [];
   private readonly player: Entity;
@@ -177,6 +180,9 @@ class RunDirector implements IRunDirector {
       dmgMult: () => this.state.scaling.dmgMult,
       live: () => this.state.phase === 'active' && this.wipeTimer === null,
     });
+    this.solo = options.partyMode === 'solo'
+      ? createSoloRuntime(world, player, { live: () => !this.terminal() && this.wipeTimer === null })
+      : null;
 
     this.buildRooms();
     this.cellRoom = this.mapCells();
@@ -223,6 +229,7 @@ class RunDirector implements IRunDirector {
     }
     this.updateAdaptive(step);
     this.affixes.update(step);
+    this.solo?.update(step);
     this.sendForces();
     this.updateObjective();
   }
@@ -340,7 +347,9 @@ class RunDirector implements IRunDirector {
     for (const spec of this.bp.bosses) {
       const room = this.roomById.get(spec.room);
       if (!room) throw new Error('boss references unknown room ' + spec.room);
-      const e = this.spawnHostile(spec.enemyId, room.def.center, this.spawnOpts(this.nextPackId++, yawTo(room.def.center, room.def.entry), false, 'boss'));
+      const opts = this.spawnOpts(this.nextPackId++, yawTo(room.def.center, room.def.entry), false, 'boss');
+      opts.hpMult = bossHpMult(this.state.options.depth, this.state.options.partyMode);
+      const e = this.spawnHostile(spec.enemyId, room.def.center, opts);
       const boss: BossCtl = { spec, id: e.id, engaged: false, dead: false };
       room.boss = boss;
       this.memberOf.set(e.id, { kind: 'boss', room, boss });
@@ -361,7 +370,9 @@ class RunDirector implements IRunDirector {
 
   private onWorldEvent(ev: SimEvent): void {
     if (this.terminal()) return;
-    if (ev.type === 'death' || ev.type === 'bossPhase' || (ev.type === 'damage' && this.affixes.wantsDamage)) this.queue.push(ev);
+    if (ev.type === 'death' || ev.type === 'bossPhase') this.queue.push(ev);
+    else if (ev.type === 'damage' && (this.affixes.wantsDamage || this.solo)) this.queue.push(ev);
+    else if (ev.type === 'combo' && this.solo) this.queue.push(ev);
   }
 
   private processEvents(): void {
@@ -371,14 +382,20 @@ class RunDirector implements IRunDirector {
         const e = this.world.getEntity(ev.id);
         if (!e) continue;
         if (e.team === 'party') this.onPartyDeath(e);
-        else this.onHostileDeath(e, ev.pos);
+        else {
+          this.onHostileDeath(e, ev.pos);
+          this.solo?.onHostileDeath(e, ev.killerId);
+        }
       } else if (ev.type === 'bossPhase') {
         if (ev.id === this.state.bossId) {
           this.state.bossPhase = ev.phase;
           this.state.bossPhases = ev.of;
         }
       } else if (ev.type === 'damage') {
-        this.affixes.onDamage(ev);
+        if (this.affixes.wantsDamage) this.affixes.onDamage(ev);
+        this.solo?.onDamage(ev);
+      } else if (ev.type === 'combo') {
+        this.solo?.onCombo(ev);
       }
     }
     this.queue.length = 0;

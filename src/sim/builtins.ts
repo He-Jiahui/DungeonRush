@@ -1,4 +1,4 @@
-import { registerStatuses } from '../core/registry';
+import { hasStatusDef, registerStatuses } from '../core/registry';
 import type { StatusDef } from '../core/types';
 
 /** stun applied when accumulated stagger reaches poise */
@@ -45,7 +45,8 @@ const SIM_STATUSES: StatusDef[] = [
   },
 ];
 
-/** registers the statuses the simulation itself relies on; call once per registry lifetime */
+/** registers the statuses the simulation itself relies on; repeated calls are no-ops */
 export function registerSimContent(): void {
+  if (hasStatusDef(ST_STAGGERED)) return;
   registerStatuses(SIM_STATUSES);
 }

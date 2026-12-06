@@ -10,7 +10,7 @@
 import type { AbilityDef, EnemyDef, StatusDef } from '../core/types';
 import { registerAbilities, registerCustomEffect, registerEnemies, registerStatuses } from '../core/registry';
 import { ADD_BRAIN } from './adds';
-import { arenaOf, livingParty } from './arena';
+import { arenaOf, livingParty, pressureShare } from './arena';
 import { type BossScript, type DeckCard, registerBossBrain } from './brain';
 import { dmg, hazard, onSelf, partyWide, primer, scripted, strike, script } from './kit';
 import { ST_SPREAD, ST_STACK, defineHazards, lanes, lanesFan, markPlayers, rainOnParty, rotatingSweep, shrinkRing } from './mechanics';
@@ -21,6 +21,8 @@ const CINDER = 'boss.vharn.add.cinder';
 const STOKED = 'st.boss.vharn.stoked';
 const SEARING = 'st.boss.vharn.searing';
 const FLAME = 0xffa040;
+/** searing air per application for a full party (shorter for a smaller one) */
+const SEARING_TIME = 7.5;
 
 const abilities: AbilityDef[] = [
   strike(
@@ -31,7 +33,7 @@ const abilities: AbilityDef[] = [
     [dmg({ kind: 'cone', range: 8, arcDeg: 110 }, 1.5, 'fire', { knockback: 3, feel: 'medium', onHit: [primer('st.ignited', 6)] })],
   ),
   strike(
-    { id: 'boss.vharn.brand', name: 'Searing Brand', description: 'Drives the blade into its target: 280 physical in a 2.4 m circle. Mitigate, or dodge at the last moment.',
+    { id: 'boss.vharn.brand', name: 'Searing Brand', description: 'Drives the blade into its target: 280 physical in a 2.4 m circle. Mitigate, or dodge at the last moment. Against anyone but a guardian it lands where they stood when the wind-up began.',
       icon: '⚔', school: 'physical', tags: ['melee', 'heavy', 'tankbuster'], feel: 'large', sfx: 'boss_slam',
       vfx: { cast: 'weapon_glow', release: 'slam', impact: 'burst', anim: 'overhead', color: FLAME } },
     { cooldown: 12, castTime: 1.5, recovery: 1.1, range: 7 }, 'enemy',
@@ -67,7 +69,7 @@ const abilities: AbilityDef[] = [
     script('boss.vharn.slagfall'),
   ),
   scripted(
-    { id: 'boss.vharn.burden', name: 'Burden of Ash', description: 'One player bears a 540 fire blow after 5 s, split evenly between everyone standing within 3.5 m of them. Stack up.',
+    { id: 'boss.vharn.burden', name: 'Burden of Ash', description: 'One player bears a 180 fire blow per party member after 5 s, split evenly between everyone standing within 3.5 m of them. Stack up.',
       icon: '⊕', school: 'fire', tags: ['aoe', 'stack'], feel: 'large', sfx: 'boss_mark',
       vfx: { cast: 'charge_glow', release: 'roar', anim: 'cast_up', color: FLAME } },
     { cooldown: 22, castTime: 0.6, recovery: 0.6, range: 40 },
@@ -101,7 +103,7 @@ const abilities: AbilityDef[] = [
 const statuses: StatusDef[] = [
   { id: STOKED, name: 'Pyre-Fed', kind: 'buff', duration: 15, mods: [{ stat: 'power', mul: 1.2 }], vfx: 'burn', icon: '🕯',
     description: 'The pyre cast went uninterrupted: +20% damage.' },
-  { id: SEARING, name: 'Searing Air', kind: 'debuff', duration: 7.5, dot: { interval: 1, amount: { power: 0.2 }, school: 'fire' }, vfx: 'burn', icon: '♨',
+  { id: SEARING, name: 'Searing Air', kind: 'debuff', duration: SEARING_TIME, dot: { interval: 1, amount: { power: 0.2 }, school: 'fire' }, vfx: 'burn', icon: '♨',
     description: 'The forge air burns: 20 fire per second.' },
 ];
 
@@ -187,7 +189,8 @@ const bossScript: BossScript = {
         first: 1, every: 7,
         run: (world, boss, arena, n) => {
           shrinkRing(world, boss, arena, 'boss.vharn.ring', n, 14, 1.4, 7);
-          for (const p of livingParty(world)) world.applyStatus(p, SEARING, { srcId: boss.id });
+          const duration = SEARING_TIME * pressureShare(world);
+          for (const p of livingParty(world)) world.applyStatus(p, SEARING, { srcId: boss.id, duration });
         },
       },
     },

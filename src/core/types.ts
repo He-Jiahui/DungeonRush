@@ -907,6 +907,8 @@ export interface IWorld {
   applyEffects(caster: Entity, effects: EffectDef[], ctx?: Partial<EffectCtx>): void;
   spawnZone(spec: ZoneSpec): Zone;
   spawnProjectile(spec: ProjectileSpec): Projectile;
+  /** remove a zone before it expires (scripts cancelling their hazards); emits zoneEnd. False when no live zone has that id. */
+  removeZone(id: number): boolean;
   addThreat(hostile: Entity, srcId: number, amount: number): void;
   /** highest-threat living party member (respecting taunt), or null */
   topThreat(hostile: Entity): Entity | null;

@@ -74,7 +74,7 @@ const hazards = [
 const enemies: EnemyDef[] = [
   {
     id: ABBOT, name: 'The Silt Abbot', tier: 'miniboss', forces: 0, radius: 1.4, aggroRadius: 11, knockbackImmune: true, tags: ['boss'],
-    stats: { maxHp: 9000, power: 100, armor: 0.08, moveSpeed: 4.2, poise: 300, crit: 0 },
+    stats: { maxHp: 12000, power: 100, armor: 0.08, moveSpeed: 4.2, poise: 300, crit: 0 },
     abilities: ['boss.abbot.censer', 'boss.abbot.undertow', 'boss.abbot.bell', 'boss.abbot.litany'],
     brain: ABBOT,
     visual: { archetype: 'floater', build: 'huge', scale: 1.9, primary: 0x2a3a3f, secondary: 0x6f8f86, glow: SILT, weapon: 'staff', headgear: 'hood', extras: ['tendrils', 'frost'] },

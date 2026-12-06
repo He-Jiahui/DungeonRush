@@ -7,7 +7,7 @@
 import type { Entity, IWorld, School, Shape, StatusDef, Vec2, ZoneEffect } from '../core/types';
 import { hasStatusDef, registerCustomEffect, registerStatuses } from '../core/registry';
 import { DEG, vcopy, yawTo } from '../core/math';
-import { type Arena, later, livingParty, pickVictims, randomArenaPoint, windupMult } from './arena';
+import { type Arena, later, livingParty, partyShare, pickVictims, randomArenaPoint, windupMult } from './arena';
 
 export interface HazardDef {
   /** unique id; also the abilityId the zone reports (damage attribution, sfx) */
@@ -18,7 +18,10 @@ export interface HazardDef {
   owner: string;
   school: School;
   zone: ZoneEffect;
-  /** stack mechanic: this power coefficient of damage is split evenly among party members inside when it arms */
+  /**
+   * stack mechanic: this power coefficient of damage (for a full party; scaled by the living party share) is split
+   * evenly among party members inside when it arms
+   */
   shareTotal?: number;
   /** party-wide on purpose (no position escapes it) — the fairness scan holds it to the per-second budget */
   unavoidable?: boolean;
@@ -55,7 +58,8 @@ function shareTable(world: IWorld): Map<number, ShareInfo> {
     if (!zone || !owner || !owner.alive) return;
     const inside = world.queryShape(zone.shape, (e) => e.team === 'party' && e.alive);
     if (inside.length === 0) return;
-    const each = (info.total * owner.stats.power) / inside.length;
+    // the declared total is a full party's blow: each living member's portion stays the same in a smaller party
+    const each = (info.total * partyShare(world) * owner.stats.power) / inside.length;
     for (const v of inside) world.dealDamage(owner.id, v, each, { school: info.school, abilityId: info.abilityId, feel: 'large', canCrit: false });
   });
   table = t;

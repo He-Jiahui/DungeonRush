@@ -2,7 +2,7 @@
  * Arena geometry and small world helpers shared by every boss script: the room a boss fights in,
  * safe in-room positions, party queries, epoch-guarded scheduling, summons and zone ownership cleanup.
  */
-import type { Entity, IWorld, RoomDef, Vec2, Zone } from '../core/types';
+import type { Entity, IWorld, RoomDef, Vec2 } from '../core/types';
 import { clamp, vdistSq } from '../core/math';
 
 export interface Arena {
@@ -78,6 +78,26 @@ export function edgePoints(world: IWorld, arena: Arena, n: number, phase = 0): V
 }
 
 export const livingParty = (world: IWorld): Entity[] => world.party(false);
+
+/** the party size every encounter is designed around */
+export const FULL_PARTY = 3;
+
+/**
+ * Living party size as a share of a full party, in [1/3, 1]. Party-shaped mechanics (shared blows, add waves,
+ * unavoidable pulses) scale by it, so a lone delver or a party that lost members faces a fight sized for them.
+ */
+export function partyShare(world: IWorld): number {
+  return clamp(livingParty(world).length, 1, FULL_PARTY) / FULL_PARTY;
+}
+
+/** an add count designed for a full party, for the current party (never below one) */
+export const addCount = (world: IWorld, full: number): number => Math.max(1, Math.round(full * partyShare(world)));
+
+/**
+ * Uptime multiplier for unavoidable party-wide pressure: a full party has a healer to absorb it, a lone delver
+ * only their own sustain. 1 for three players, 0.6 alone.
+ */
+export const pressureShare = (world: IWorld): number => 0.4 + 0.6 * partyShare(world);
 
 /** farthest living party member from p (ranged pressure), or null */
 export function farthestFrom(list: readonly Entity[], p: Vec2): Entity | null {
@@ -171,19 +191,10 @@ export function summonsOf(world: IWorld, boss: Entity, aliveOnly: boolean): Enti
   return world.entities.filter((e) => e.tags.includes(tag) && (!aliveOnly || e.alive));
 }
 
-/**
- * Removes a zone the boss (or its summons) owns. IWorld has no removal call, so the zone is taken out of
- * world.zones and a zoneEnd event is emitted so presentation drops its decal.
- */
-export function removeZone(world: IWorld, zone: Zone): void {
-  const i = world.zones.indexOf(zone);
-  if (i < 0) return;
-  world.zones.splice(i, 1);
-  world.emit({ type: 'zoneEnd', id: zone.id });
-}
-
+/** removes every zone the boss (or its summons) owns; returns how many were taken out */
 export function removeOwnedZones(world: IWorld, ownerIds: ReadonlySet<number>): number {
   const doomed = world.zones.filter((z) => ownerIds.has(z.ownerId));
-  for (const z of doomed) removeZone(world, z);
-  return doomed.length;
+  let n = 0;
+  for (const z of doomed) if (world.removeZone(z.id)) n++;
+  return n;
 }

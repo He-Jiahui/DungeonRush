@@ -15,7 +15,7 @@ import {
 } from './builtins';
 import { advanceActions, checkUse, processRequests, startAbility, tickAbilityTimers } from './abilities';
 import { runEffects } from './effects';
-import { createProjectile, createZone, updateProjectiles, updateZones, type HazardMeta } from './hazards';
+import { createProjectile, createZone, removeZone, updateProjectiles, updateZones, type HazardMeta } from './hazards';
 
 const FEEL_ORDER: FeelTier[] = ['none', 'small', 'medium', 'large'];
 const raiseFeel = (f: FeelTier, min: FeelTier): FeelTier =>
@@ -28,6 +28,15 @@ const PARTY_SEPARATION = 0.2;
 const ELITE_KNOCK_SCALE = 0.3;
 
 interface Scheduled { at: number; seq: number; fn: () => void }
+
+/**
+ * Bosses and mini-bosses shrug off party stuns, roots and silences; their only "stunned" state is the stagger
+ * break window earned by filling their poise bar.
+ */
+function ccImmune(target: Entity, statusId: string, def: StatusDef): boolean {
+  if (target.tier !== 'boss' && target.tier !== 'miniboss') return false;
+  return statusId !== ST_STAGGERED && (!!def.stun || !!def.root || !!def.silence);
+}
 
 export interface DamageResult { dealt: number; absorbed: number; dodged: boolean; killed: boolean }
 
@@ -342,6 +351,7 @@ export class World implements IWorld {
     const src = srcId !== null ? this.byId.get(srcId) ?? null : null;
     const hostileSource = !src || src.team !== target.team;
     if (def.kind === 'debuff' && hostileSource && target.invulnerable) return null;
+    if (src && src.team === 'party' && ccImmune(target, statusId, def)) return null;
     const dur = duration !== undefined && duration >= 0 && !Number.isNaN(duration) ? duration : def.duration;
     const add = Math.max(1, Math.floor(stacks ?? 1));
     const max = Math.max(1, def.maxStacks ?? 1);
@@ -797,6 +807,9 @@ export class World implements IWorld {
   }
   spawnProjectile(spec: ProjectileSpec): Projectile {
     return createProjectile(this, spec, null, this.currentSerial);
+  }
+  removeZone(id: number): boolean {
+    return removeZone(this, id);
   }
 
   // ───────────── step ─────────────

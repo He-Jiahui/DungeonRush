@@ -10,7 +10,7 @@
 import type { AbilityDef, EnemyDef, ProjectileEffect, StatusDef } from '../core/types';
 import { registerAbilities, registerCustomEffect, registerEnemies, registerStatuses } from '../core/registry';
 import { ADD_BRAIN } from './adds';
-import { arenaOf, livingParty } from './arena';
+import { arenaOf, livingParty, pressureShare } from './arena';
 import { type BossScript, type DeckCard, registerBossBrain } from './brain';
 import { ARENA_WIDE, dmg, hazard, partyWide, primer, scripted, strike, script } from './kit';
 import { ST_SPREAD, ST_STACK, defineHazards, markPlayers, ripple, shrinkRing, tideSweep } from './mechanics';
@@ -21,6 +21,8 @@ const THRALL = 'boss.ysolde.add.thrall';
 const NUMBED = 'st.boss.ysolde.numbed';
 const DEEPCOLD = 'st.boss.ysolde.deepcold';
 const MERE = 0x8fe8ff;
+/** deep cold per application for a full party (shorter for a smaller one) */
+const DEEPCOLD_TIME = 7.5;
 const RIPPLES = ['boss.ysolde.ripple.core', 'boss.ysolde.ripple.mid', 'boss.ysolde.ripple.outer'];
 
 const shardFan = (count: number, spreadDeg: number): ProjectileEffect => ({
@@ -37,7 +39,7 @@ const abilities: AbilityDef[] = [
     [dmg({ kind: 'cone', range: 7.5, arcDeg: 140 }, 1.4, 'frost', { knockback: 2, feel: 'medium', onHit: [primer('st.chilled', 4)] })],
   ),
   strike(
-    { id: 'boss.ysolde.crush', name: 'Deep Crush', description: 'The weight of the deep falls on her target: 260 frost in a 2.2 m circle. Mitigate or dodge it.',
+    { id: 'boss.ysolde.crush', name: 'Deep Crush', description: 'The weight of the deep falls on her target: 260 frost in a 2.2 m circle. Mitigate or dodge it. Against anyone but a guardian it lands where they stood when the wind-up began.',
       icon: '⬇', school: 'frost', tags: ['melee', 'heavy', 'tankbuster'], feel: 'large', sfx: 'boss_slam',
       vfx: { cast: 'charge_glow', release: 'slam', impact: 'frost', anim: 'slam', color: MERE } },
     { cooldown: 12, castTime: 1.4, recovery: 1.1, range: 7 }, 'enemy',
@@ -80,7 +82,7 @@ const abilities: AbilityDef[] = [
     script('boss.ysolde.tide'),
   ),
   scripted(
-    { id: 'boss.ysolde.depths', name: 'Shared Depths', description: 'One player draws down a 510 frost blow after 5 s, split evenly between everyone within 3.5 m. Stack up.',
+    { id: 'boss.ysolde.depths', name: 'Shared Depths', description: 'One player draws down a 170 frost blow per party member after 5 s, split evenly between everyone within 3.5 m. Stack up.',
       icon: '⊕', school: 'frost', tags: ['aoe', 'stack'], feel: 'large', sfx: 'boss_mark',
       vfx: { cast: 'charge_glow', release: 'roar', anim: 'cast_up', color: MERE } },
     { cooldown: 22, castTime: 0.6, recovery: 0.6, range: 40 },
@@ -114,7 +116,7 @@ const abilities: AbilityDef[] = [
 const statuses: StatusDef[] = [
   { id: NUMBED, name: 'Numbed', kind: 'debuff', duration: 6, slow: 0.35, dispellable: true, vfx: 'chill', icon: '🥶',
     description: 'The hymn numbs your limbs: 35% slower.' },
-  { id: DEEPCOLD, name: 'Deep Cold', kind: 'debuff', duration: 7.5, dot: { interval: 1, amount: { power: 0.16 }, school: 'frost' }, vfx: 'chill', icon: '❄',
+  { id: DEEPCOLD, name: 'Deep Cold', kind: 'debuff', duration: DEEPCOLD_TIME, dot: { interval: 1, amount: { power: 0.16 }, school: 'frost' }, vfx: 'chill', icon: '❄',
     description: 'The still water leaches warmth: 16 frost per second.' },
 ];
 
@@ -201,7 +203,8 @@ const bossScript: BossScript = {
         first: 1, every: 7,
         run: (world, boss, arena, n) => {
           shrinkRing(world, boss, arena, 'boss.ysolde.ring', n, 14, 1.4, 7);
-          for (const p of livingParty(world)) world.applyStatus(p, DEEPCOLD, { srcId: boss.id });
+          const duration = DEEPCOLD_TIME * pressureShare(world);
+          for (const p of livingParty(world)) world.applyStatus(p, DEEPCOLD, { srcId: boss.id, duration });
         },
       },
     },

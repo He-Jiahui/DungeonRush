@@ -239,8 +239,27 @@ function defaultAffects(eff: EffectDef): 'enemies' | 'allies' | 'all' {
 }
 
 function endZone(w: World, z: Zone, m: HazardMeta): void {
+  if (m.ended) return;
   m.ended = true;
   w.emit({ type: 'zoneEnd', id: z.id });
+}
+
+/**
+ * Takes a zone out of the world before it expires and emits zoneEnd. A zone that already ended this step stays
+ * with the regular end-of-step removal (and reports false).
+ */
+export function removeZone(w: World, id: number): boolean {
+  const i = w.zones.findIndex((z) => z.id === id);
+  if (i < 0) return false;
+  const m = w.hazardMeta.get(id);
+  if (m) {
+    if (m.ended) return false;
+    m.ended = true;
+  }
+  w.hazardMeta.delete(id);
+  w.zones.splice(i, 1);
+  w.emit({ type: 'zoneEnd', id });
+  return true;
 }
 
 export function updateZones(w: World, dt: number): void {

@@ -19,7 +19,7 @@ import { vcopy, vdist, yawTo } from '../core/math';
 import { getNav } from '../ai/nav';
 import { Action, Condition, ReactiveSelector, Sequence, guard, type BtNode, type BtStatus } from './bt';
 import {
-  type Arena, arenaOf, bumpEpoch, edgePoints, farthestFrom, livingParty, nearestTo, removeOwnedZones, spawnMults, summon, summonsOf,
+  type Arena, addCount, arenaOf, bumpEpoch, edgePoints, farthestFrom, livingParty, nearestTo, removeOwnedZones, spawnMults, summon, summonsOf,
 } from './arena';
 import { ST_ENRAGE, ST_QUICKEN, ST_SPREAD, ST_STACK, ST_WARD } from './mechanics';
 
@@ -291,10 +291,14 @@ class BossBrain implements Brain {
   private summonWave(adds: readonly { id: string; count: number }[]): void {
     const def = getEnemy(this.self.defId);
     const mults = spawnMults(this.self, def.stats.maxHp, def.stats.power);
-    const total = adds.reduce((n, a) => n + a.count, 0);
+    // waves are written for a full party; a smaller party meets proportionally fewer adds
+    const counts = adds.map((a) => addCount(this.world, a.count));
+    const total = counts.reduce((n, c) => n + c, 0);
     const points = edgePoints(this.world, this.arena, total, this.world.rng.range(0, Math.PI * 2));
     let i = 0;
-    for (const a of adds) for (let k = 0; k < a.count; k++) summon(this.world, this.self, a.id, points[i++], mults);
+    adds.forEach((a, j) => {
+      for (let k = 0; k < counts[j]; k++) summon(this.world, this.self, a.id, points[i++], mults);
+    });
   }
 
   private runIntermission(dt: number): BtStatus {
@@ -365,6 +369,8 @@ class BossBrain implements Brain {
     const card = cands[pick];
     const t = candTargets[pick];
     if (!world.tryUseAbility(self, card.ability, { yaw: yawTo(self.pos, t.pos), point: vcopy(t.pos), targetId: t.id })) return 'failure';
+    // heavy blows are aimed at a guardian; against anyone else they land where the target stood when the wind-up began
+    if (t.role !== 'tank' && self.action && isTankbuster(self, card.ability)) self.action.targetId = null;
     this.lastAbility = card.ability;
     this.history.push(card.ability);
     if (this.history.length > 3) this.history.shift();
@@ -387,6 +393,11 @@ class BossBrain implements Brain {
   private moveTo(goal: Vec2, stopDist: number): void {
     getNav(this.world).moveToward(this.self, this.world, goal, { stopDist });
   }
+}
+
+function isTankbuster(self: Entity, abilityId: string): boolean {
+  const st = self.abilities.find((a) => a.def.id === abilityId);
+  return !!st && !!st.def.tags && st.def.tags.includes('tankbuster');
 }
 
 export function registerBossBrain(script: BossScript): void {

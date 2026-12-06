@@ -26,6 +26,15 @@ export function baseScaling(depth: number, partyMode: PartyMode): BaseScaling {
   };
 }
 
+/**
+ * Hp multiplier for bosses and mini-bosses. Solo uses its own share: a lone delver's oath, the party-size scaling
+ * of boss mechanics and the fewer adds already carry part of the load a party's numbers would.
+ */
+export function bossHpMult(depth: number, partyMode: PartyMode): number {
+  const d = Math.max(1, Math.floor(Number.isFinite(depth) ? depth : 1));
+  return TUNING.run.hpPerDepth ** (d - 1) * (partyMode === 'solo' ? TUNING.run.soloBossHpMult : 1);
+}
+
 /** the run fails when deaths exceed this */
 export function deathLimitFor(depth: number): number {
   if (depth >= 10) return 5;

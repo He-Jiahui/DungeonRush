@@ -26,7 +26,7 @@ const abilities: AbilityDef[] = [
     [dmg({ kind: 'cone', range: 7, arcDeg: 100 }, 1.3, 'physical', { knockback: 2.5, feel: 'medium' })],
   ),
   strike(
-    { id: 'boss.dross.anvil', name: 'Anvil Fall', description: 'Brings the hammer down on its target: 230 physical in a 2.2 m circle. Mitigate or dodge it.',
+    { id: 'boss.dross.anvil', name: 'Anvil Fall', description: 'Brings the hammer down on its target: 230 physical in a 2.2 m circle. Mitigate or dodge it. Against anyone but a guardian it lands where they stood when the wind-up began.',
       icon: '🔨', school: 'physical', tags: ['melee', 'heavy', 'tankbuster'], feel: 'large', sfx: 'boss_slam',
       vfx: { cast: 'weapon_glow', release: 'slam', impact: 'burst', anim: 'overhead', color: EMBER } },
     { cooldown: 11, castTime: 1.3, recovery: 1.0, range: 7 }, 'enemy',
@@ -70,7 +70,7 @@ const hazards = [
 const enemies: EnemyDef[] = [
   {
     id: DROSS, name: 'Kiln-Warden Dross', tier: 'miniboss', forces: 0, radius: 1.5, aggroRadius: 11, knockbackImmune: true, tags: ['boss'],
-    stats: { maxHp: 9000, power: 100, armor: 0.1, moveSpeed: 4.4, poise: 300, crit: 0 },
+    stats: { maxHp: 12000, power: 100, armor: 0.1, moveSpeed: 4.4, poise: 300, crit: 0 },
     abilities: ['boss.dross.sweep', 'boss.dross.anvil', 'boss.dross.spit', 'boss.dross.heart'],
     brain: DROSS,
     visual: { archetype: 'golem', build: 'huge', scale: 2.1, primary: 0x3a2a22, secondary: 0xc8501e, glow: EMBER, weapon: 'hammer', headgear: 'helm', extras: ['embers', 'pauldrons'] },

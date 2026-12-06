@@ -116,6 +116,11 @@ interface AgentNav {
   nudgeUntil: number;
   nudgeSign: number;
   lastSeen: number;
+  /**
+   * the previous call asked to walk: brains clear their intent at the start of every tick, so the stuck guard
+   * must remember what was asked instead of reading the intent back
+   */
+  pushing: boolean;
 }
 
 export class GridNav implements INav {
@@ -429,6 +434,8 @@ export class GridNav implements INav {
     const dist = Math.hypot(goal.x - pos.x, goal.z - pos.z);
     if (dist <= stop) {
       setMove(self, 0, 0);
+      const arrived = this.agents.get(self.id);
+      if (arrived) arrived.pushing = false;
       return true;
     }
     this.refresh();
@@ -473,6 +480,7 @@ export class GridNav implements INav {
     const len = Math.hypot(dx, dz);
     if (len < 1e-6) {
       setMove(self, 0, 0);
+      st.pushing = false;
       return false;
     }
     dx /= len;
@@ -497,6 +505,7 @@ export class GridNav implements INav {
       dz = nz;
     }
     setMove(self, dx * speed, dz * speed);
+    st.pushing = speed > 0.3;
     return false;
   }
 
@@ -543,6 +552,7 @@ export class GridNav implements INav {
         nudgeUntil: -Infinity,
         nudgeSign: 1,
         lastSeen: now,
+        pushing: false,
       };
       this.agents.set(self.id, st);
     }
@@ -557,7 +567,7 @@ export class GridNav implements INav {
   private trackProgress(self: Entity, st: AgentNav, now: number): void {
     if (now - st.progressT < NAV_TUNING.stuckWindow) return;
     const moved = Math.hypot(self.pos.x - st.progressPos.x, self.pos.z - st.progressPos.z);
-    const wasTrying = Math.hypot(self.intent.move.x, self.intent.move.z) > 0.3 && !self.rooted && !self.stunned && self.action === null;
+    const wasTrying = st.pushing && !self.rooted && !self.stunned && self.action === null;
     if (wasTrying && moved < NAV_TUNING.stuckDist) {
       st.blocked = true;
       st.nudgeSign = -st.nudgeSign;

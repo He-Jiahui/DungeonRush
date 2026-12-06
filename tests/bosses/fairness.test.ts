@@ -156,7 +156,7 @@ test('boss and add definitions follow the encounter conventions', () => {
     assert.ok((d.stats.poise ?? 0) > 0, d.id + ' can be broken');
     const speed = d.stats.moveSpeed ?? 4;
     assert.ok(speed >= 4 && speed < 6, d.id + ' is slower than players (6 m/s) but keeps up');
-    assert.equal(d.stats.maxHp, d.tier === 'boss' ? 30000 : 9000);
+    assert.equal(d.stats.maxHp, d.tier === 'boss' ? 30000 : 12000);
     assert.ok(hasBrain(d.brain) && d.brain === d.id, d.id + ' runs its own brain');
     for (const a of d.abilities) assert.ok(hasAbility(a), a + ' registered');
   }
