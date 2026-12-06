@@ -1,0 +1,204 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Input, type InputEnv } from '../../src/input';
+import { codeLabel, radialDeadzone, wheelNotches } from '../../src/input/bindings';
+
+type Fn = (ev: Event) => void;
+class FakeTarget {
+  private readonly map = new Map<string, Set<Fn>>();
+  addEventListener(type: string, fn: Fn): void {
+    if (!this.map.has(type)) this.map.set(type, new Set());
+    (this.map.get(type) as Set<Fn>).add(fn);
+  }
+  removeEventListener(type: string, fn: Fn): void {
+    this.map.get(type)?.delete(fn);
+  }
+  count(): number {
+    let n = 0;
+    for (const s of this.map.values()) n += s.size;
+    return n;
+  }
+  fire(type: string, props: Record<string, unknown> = {}): { prevented: boolean } {
+    const ev = { type, prevented: false, preventDefault() { this.prevented = true; }, ...props };
+    for (const fn of this.map.get(type) ?? []) fn(ev as unknown as Event);
+    return ev;
+  }
+}
+
+interface Pad { connected: boolean; mapping: string; axes: number[]; buttons: { pressed: boolean; value: number }[] }
+
+function rig() {
+  const win = new FakeTarget();
+  const doc = Object.assign(new FakeTarget(), {
+    pointerLockElement: null as unknown,
+    exitPointerLock() {
+      doc.pointerLockElement = null;
+      doc.fire('pointerlockchange');
+    },
+  });
+  const canvas = Object.assign(new FakeTarget(), {
+    requestPointerLock() {
+      doc.pointerLockElement = canvas;
+      doc.fire('pointerlockchange');
+    },
+  });
+  let now = 0;
+  const pads: (Pad | null)[] = [];
+  const env: InputEnv = { window: win, document: doc, now: () => now, getGamepads: () => pads };
+  const input = new Input(() => env);
+  input.attach(canvas as unknown as HTMLElement);
+  return { input, win, doc, canvas, pads, tick: (ms: number) => { now += ms; } };
+}
+const key = (t: FakeTarget, type: 'keydown' | 'keyup', code: string, repeat = false) => t.fire(type, { code, repeat });
+
+test('radialDeadzone: dead centre, full deflection, direction and garbage', () => {
+  assert.deepEqual(radialDeadzone(0.1, 0.1, 0.2), { x: 0, y: 0 });
+  const full = radialDeadzone(1, 0, 0.2);
+  assert.ok(Math.abs(full.x - 1) < 1e-9 && full.y === 0);
+  const diag = radialDeadzone(1, 1, 0.2);
+  assert.ok(Math.hypot(diag.x, diag.y) <= 1 + 1e-9);
+  assert.ok(Math.abs(diag.x - diag.y) < 1e-9);
+  const mid = radialDeadzone(0.6, 0, 0.2, 1.6);
+  assert.ok(mid.x > 0 && mid.x < 0.5);
+  assert.deepEqual(radialDeadzone(NaN, Infinity, 0.2), { x: 0, y: 0 });
+});
+
+test('wheel notches and key labels', () => {
+  assert.equal(wheelNotches(100, 0), 1);
+  assert.equal(wheelNotches(-3, 1), -1);
+  assert.equal(wheelNotches(500, 2), 1);
+  assert.equal(wheelNotches(NaN, 0), 0);
+  assert.equal(codeLabel('KeyQ'), 'Q');
+  assert.equal(codeLabel('Digit4'), '4');
+  assert.equal(codeLabel('Escape'), 'Esc');
+});
+
+test('nothing reaches the game until the pointer is locked', () => {
+  const { input, win, canvas } = rig();
+  key(win, 'keydown', 'KeyW');
+  canvas.fire('mousedown', { button: 0 });
+  const c = input.consume();
+  assert.equal(c.moveY, 0);
+  assert.deepEqual(c.pressed, []);
+  assert.equal(input.active, false);
+});
+
+test('movement: camera-relative axes, last pressed wins, diagonals normalised', () => {
+  const { input, win } = rig();
+  input.capture();
+  assert.equal(input.active, true);
+  key(win, 'keydown', 'KeyW');
+  assert.equal(input.consume().moveY, 1);
+  key(win, 'keydown', 'KeyA');
+  key(win, 'keydown', 'KeyD');
+  let c = input.consume();
+  assert.equal(c.moveX, 1 / Math.SQRT2);
+  key(win, 'keyup', 'KeyD');
+  c = input.consume();
+  assert.ok(c.moveX < 0 && Math.abs(Math.hypot(c.moveX, c.moveY) - 1) < 1e-9);
+  key(win, 'keyup', 'KeyA');
+  key(win, 'keyup', 'KeyW');
+  c = input.consume();
+  assert.equal(c.moveX, 0);
+  assert.equal(c.moveY, 0);
+});
+
+test('slots: edge-triggered presses, held state, key repeat ignored', () => {
+  const { input, win, canvas } = rig();
+  input.capture();
+  canvas.fire('mousedown', { button: 0 });
+  key(win, 'keydown', 'KeyQ');
+  key(win, 'keydown', 'KeyQ', true);
+  let c = input.consume();
+  assert.deepEqual([...c.pressed].sort(), ['a1', 'basic']);
+  assert.equal(c.held.basic, true);
+  c = input.consume();
+  assert.deepEqual(c.pressed, []);
+  assert.equal(c.held.basic, true);
+  assert.equal(c.held.a1, true);
+  win.fire('mouseup', { button: 0 });
+  key(win, 'keyup', 'KeyQ');
+  c = input.consume();
+  assert.equal(c.held.basic, undefined);
+  assert.equal(c.held.a1, undefined);
+});
+
+test('mouse look, wheel zoom and UI edges', () => {
+  const { input, win, doc, canvas } = rig();
+  input.capture();
+  doc.fire('mousemove', { movementX: 12, movementY: -4 });
+  doc.fire('mousemove', { movementX: 3000, movementY: 0 });
+  const wheel = canvas.fire('wheel', { deltaY: 200, deltaMode: 0 });
+  assert.equal(wheel.prevented, true);
+  const tab = key(win, 'keydown', 'Tab');
+  assert.equal(tab.prevented, true);
+  key(win, 'keydown', 'KeyG');
+  const c = input.consume();
+  assert.equal(c.lookX, 12);
+  assert.equal(c.lookY, -4);
+  assert.equal(c.zoom, 2);
+  assert.equal(c.lockTarget, true);
+  assert.equal(c.interact, true);
+  const d = input.consume();
+  assert.equal(d.lockTarget || d.interact || d.lookX !== 0, false);
+});
+
+test('losing pointer lock pauses exactly once; a deliberate release does not', () => {
+  const { input, win, doc } = rig();
+  input.capture();
+  key(win, 'keydown', 'KeyW');
+  doc.pointerLockElement = null;
+  doc.fire('pointerlockchange');
+  key(win, 'keydown', 'Escape');
+  let c = input.consume();
+  assert.equal(c.pause, true);
+  assert.equal(c.moveY, 0);
+  assert.equal(input.consume().pause, false);
+  input.capture();
+  input.release();
+  assert.equal(input.consume().pause, false);
+});
+
+test('Escape while unlocked toggles pause; blur clears held keys', () => {
+  const { input, win, tick } = rig();
+  tick(1000);
+  key(win, 'keydown', 'Escape');
+  assert.equal(input.consume().pause, true);
+  input.capture();
+  key(win, 'keydown', 'KeyS');
+  win.fire('blur');
+  assert.equal(input.consume().moveY, 0);
+});
+
+test('detach removes every listener', () => {
+  const { input, win, doc, canvas } = rig();
+  input.detach();
+  assert.equal(win.count() + doc.count() + canvas.count(), 0);
+});
+
+test('gamepad: stick moves, triggers fire slots, labels follow the last device', () => {
+  const { input, pads, tick } = rig();
+  assert.equal(input.label('basic'), 'LMB');
+  assert.equal(input.label('heavy'), 'RMB');
+  assert.equal(input.label('a1'), 'Q');
+  assert.equal(input.label('dodge'), 'Space');
+  const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
+  const pad: Pad = { connected: true, mapping: 'standard', axes: [0, -1, 0, 0], buttons };
+  pads.push(pad);
+  tick(16);
+  let c = input.consume();
+  assert.equal(input.active, true);
+  assert.ok(c.moveY > 0.99);
+  buttons[7] = { pressed: true, value: 1 };
+  tick(16);
+  c = input.consume();
+  assert.ok(c.pressed.includes('basic'));
+  assert.equal(c.held.basic, true);
+  tick(16);
+  assert.deepEqual(input.consume().pressed, []);
+  assert.equal(input.label('basic'), 'RT');
+  assert.equal(input.label('a1'), 'X');
+  buttons[9] = { pressed: true, value: 1 };
+  tick(16);
+  assert.equal(input.consume().pause, true);
+});

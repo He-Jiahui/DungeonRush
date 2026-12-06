@@ -1,0 +1,531 @@
+import * as THREE from 'three';
+import { SIM_DT, type Entity, type IWorld, type Vec2 } from '../core/types';
+import { TUNING } from '../core/tuning';
+import { CH, CH_COUNT, CLIPS, animate, poseArray, type Clip, type PoseIn } from './anim';
+import type { AbilityLook, LookCache } from './looks';
+import { DANGER_FILL, ROLE_COLOR } from './palette';
+import type { RigLibrary, RigTemplate } from './rig';
+import type { HealthBars } from './billboards';
+import { clamp01, damp, easeOutBack, easeOutCubic, finiteOr, lerpAngle, makeRadialTexture, smoothstep, wrapPi } from './util';
+
+const TAU = Math.PI * 2;
+const IDENTITY = new THREE.Matrix4();
+const FLASH = new THREE.Color(1, 0.92, 0.82);
+const DANGER = new THREE.Color(DANGER_FILL);
+const _col = new THREE.Color();
+const _v = new THREE.Vector3();
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _s = new THREE.Vector3();
+
+function rimMaterial(rim: THREE.Color): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.62, metalness: 0.16, alphaHash: true });
+  const uRim = { value: rim };
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uRimColor = uRim;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uRimColor * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);',
+      );
+  };
+  mat.customProgramCacheKey = () => 'dr-actor-rim';
+  return mat;
+}
+
+export class ActorView {
+  readonly id: number;
+  readonly tpl: RigTemplate;
+  readonly group = new THREE.Group();
+  readonly tilt = new THREE.Group();
+  readonly bones: THREE.Bone[];
+  readonly skeleton: THREE.Skeleton;
+  readonly body: THREE.SkinnedMesh;
+  readonly glow: THREE.SkinnedMesh | null;
+  readonly mat: THREE.MeshStandardMaterial;
+  readonly glowMat: THREE.MeshBasicMaterial | null;
+  readonly rim = new THREE.Color();
+  readonly scale: number;
+  readonly weapon: string;
+  /** statusTint is written by the effects layer each frame */
+  readonly statusTint = new THREE.Color(0, 0, 0);
+
+  prevX = 0; prevZ = 0; currX = 0; currZ = 0; prevYaw = 0; currYaw = 0;
+  x = 0; z = 0; yaw = 0;
+  speed = 0; gait = 0; amp = 0; fwd = 0; side = 0;
+  readonly ch = new Float32Array(CH_COUNT);
+  private readonly target = new Float32Array(CH_COUNT);
+  flash = 0; flinch = 0; flinchX = 0; flinchZ = 0;
+  slump = 0; collapse = 0; downed = 0; dash = 0; tremble = 0;
+  charge = 0;
+  animT = Math.random() * 10;
+  spawnT = 1;
+  deathT = 0;
+  fade = 1;
+  /** 0..1 dither-out applied when the camera is pressed close to this actor (written by the view each frame) */
+  cameraFade = 1;
+  lagHp = 1;
+  barAlpha = 0;
+  ghostT = 0;
+  swingClip: Clip | null = null;
+  swingT = 0;
+  castLook: AbilityLook | null = null;
+  lastStepPhase = 0;
+  stepped = false;
+
+  constructor(e: Entity, tpl: RigTemplate, fresh: boolean) {
+    this.id = e.id;
+    this.tpl = tpl;
+    this.scale = Math.max(0.2, finiteOr(e.visual.scale ?? 1, 1));
+    this.weapon = e.visual.weapon ?? 'none';
+    this.bones = tpl.bones.map((b) => {
+      const bone = new THREE.Bone();
+      bone.name = b.name;
+      bone.position.copy(b.local);
+      return bone;
+    });
+    tpl.bones.forEach((b, i) => (b.parent >= 0 ? this.bones[b.parent] : this.tilt).add(this.bones[i]));
+    this.group.add(this.tilt);
+    this.skeleton = new THREE.Skeleton(this.bones, tpl.inverses.map((m) => m.clone()));
+    if (e.team === 'party' && e.role) this.rim.setHex(ROLE_COLOR[e.role]).multiplyScalar(0.55);
+    else this.rim.setHex(e.visual.glow ?? e.visual.secondary).multiplyScalar(0.18);
+    this.mat = rimMaterial(this.rim);
+    this.body = new THREE.SkinnedMesh(tpl.body, this.mat);
+    this.body.castShadow = true;
+    this.body.receiveShadow = true;
+    const sphere = new THREE.Sphere(new THREE.Vector3(0, tpl.height * 0.5, 0), tpl.height * 0.75 + 1.6);
+    this.body.boundingSphere = sphere;
+    this.group.add(this.body);
+    this.body.bind(this.skeleton, IDENTITY);
+    if (tpl.glow) {
+      this.glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, alphaHash: true });
+      this.glow = new THREE.SkinnedMesh(tpl.glow, this.glowMat);
+      this.glow.boundingSphere = sphere.clone();
+      this.group.add(this.glow);
+      this.glow.bind(this.skeleton, IDENTITY);
+    } else {
+      this.glowMat = null;
+      this.glow = null;
+    }
+    this.spawnT = fresh ? 0 : 1;
+    this.prevX = this.currX = this.x = e.pos.x;
+    this.prevZ = this.currZ = this.z = e.pos.z;
+    this.prevYaw = this.currYaw = this.yaw = e.yaw;
+  }
+
+  /** chosen procedural clip for an ability on this body */
+  clipFor(look: AbilityLook): Clip {
+    let name = look.clip;
+    if (!look.clipExplicit) {
+      if (look.projectile && this.weapon === 'bow') name = 'shoot';
+      else if (name === 'thrust' && (this.weapon === 'shield_sword' || this.weapon === 'shield_mace') && look.feel !== 'large') name = 'shield_bash';
+    }
+    return CLIPS[name] ?? CLIPS.swing_r;
+  }
+
+  onStart(): void {
+    this.swingClip = null;
+  }
+
+  onRelease(look: AbilityLook): void {
+    if (look.dash && look.release === 'none') return;
+    this.swingClip = this.clipFor(look);
+    this.swingT = 0;
+  }
+
+  onHit(src: Vec2 | null, heavy: boolean, resist: boolean): void {
+    this.flash = 1;
+    const k = (heavy ? 1 : 0.65) * (resist ? 0.35 : 1);
+    this.flinch = Math.max(this.flinch, k);
+    if (src) {
+      let dx = this.x - src.x;
+      let dz = this.z - src.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 1e-4) {
+        dx /= d;
+        dz /= d;
+        const c = Math.cos(this.yaw);
+        const s = Math.sin(this.yaw);
+        this.flinchX = dx * c - dz * s;
+        this.flinchZ = dx * s + dz * c;
+        return;
+      }
+    }
+    this.flinchX = 0;
+    this.flinchZ = -1;
+  }
+
+  socket(which: 'handR' | 'handL' | 'head', out: THREE.Vector3): THREE.Vector3 {
+    return this.bones[this.tpl[which]].getWorldPosition(out);
+  }
+  chestY(): number {
+    return this.tpl.chestY * this.scale;
+  }
+  topY(): number {
+    return this.tpl.height * this.scale;
+  }
+
+  /** advance animation (simDt) and visuals (realDt) from the entity's current state */
+  update(e: Entity, looks: LookCache, alpha: number, simDt: number, realDt: number, isBossish: boolean): void {
+    this.x = this.prevX + (this.currX - this.prevX) * alpha;
+    this.z = this.prevZ + (this.currZ - this.prevZ) * alpha;
+    const yawTarget = lerpAngle(this.prevYaw, this.currYaw, alpha);
+    this.animT += simDt;
+
+    // locomotion from the sim velocity
+    const vx = finiteOr(e.vel.x, 0);
+    const vz = finiteOr(e.vel.z, 0);
+    const sp = Math.min(30, Math.hypot(vx, vz));
+    this.speed += (sp - this.speed) * damp(14, simDt);
+    this.yaw = lerpAngle(this.yaw, yawTarget, damp(e.dashing ? 40 : 18, simDt));
+    if (simDt > 0 && Math.abs(wrapPi(yawTarget - this.yaw)) > 2.6) this.yaw = yawTarget;
+    const c = Math.cos(this.yaw);
+    const s = Math.sin(this.yaw);
+    if (sp > 0.05) {
+      this.fwd += ((vx * s + vz * c) / sp - this.fwd) * damp(10, simDt);
+      this.side += ((vx * c - vz * s) / sp - this.side) * damp(10, simDt);
+    }
+    const stride = Math.max(0.3, this.tpl.stride * this.scale);
+    const dir = this.fwd < -0.35 ? -1 : 1;
+    this.gait += dir * (this.speed / stride) * Math.PI * simDt;
+    if (this.gait > 1e4 || this.gait < -1e4) this.gait %= TAU;
+    const ampTarget = e.dashing ? 0.3 : clamp01(this.speed / (2.6 * this.scale));
+    this.amp += (ampTarget - this.amp) * damp(10, simDt);
+    // heavy footfall marker for large bodies (consumed by the effects layer)
+    const stepPhase = Math.floor(this.gait / Math.PI);
+    this.stepped = stepPhase !== this.lastStepPhase && this.amp > 0.4;
+    this.lastStepPhase = stepPhase;
+
+    // action pose
+    this.target.fill(0);
+    this.charge = 0;
+    const a = e.alive ? e.action : null;
+    if (a) {
+      const look = looks.ability(a.abilityId);
+      this.castLook = look;
+      if (a.phase === 'windup') {
+        const p = a.duration > 0 ? clamp01(a.t / a.duration) : 1;
+        const w = smoothstep(p);
+        const A = poseArray(this.clipFor(look).A);
+        for (let i = 0; i < CH_COUNT; i++) this.target[i] = A[i] * w;
+        this.charge = p;
+        this.swingClip = null;
+      } else if (a.phase === 'channel') {
+        const S = poseArray(CLIPS.channel.S);
+        const pulse = 1 + 0.12 * Math.sin(this.animT * 9);
+        for (let i = 0; i < CH_COUNT; i++) this.target[i] = S[i] * pulse;
+        this.charge = 0.6;
+      }
+    } else {
+      this.castLook = null;
+    }
+    let spin = 0;
+    if (this.swingClip) {
+      const clip = this.swingClip;
+      this.swingT += simDt;
+      const k = this.swingT / clip.swing;
+      const A = poseArray(clip.A);
+      const S = poseArray(clip.S);
+      if (k < 1) {
+        const e2 = easeOutBack(k, 2.0);
+        for (let i = 0; i < CH_COUNT; i++) this.target[i] = A[i] + (S[i] - A[i]) * e2;
+        spin = S[CH.spin] * easeOutCubic(k);
+      } else {
+        const settle = smoothstep((this.swingT - clip.swing - 0.04) / 0.3);
+        for (let i = 0; i < CH_COUNT; i++) this.target[i] = S[i] * (1 - settle);
+        if (settle >= 1) this.swingClip = null;
+      }
+      this.target[CH.spin] = 0;
+    }
+    const rate = damp(this.swingClip ? 60 : 28, simDt);
+    for (let i = 0; i < CH_COUNT; i++) this.ch[i] += (this.target[i] - this.ch[i]) * rate;
+    this.ch[CH.spin] = spin;
+
+    // reactions
+    this.flinch *= Math.exp(-9 * simDt);
+    this.flash = Math.max(0, this.flash - TUNING.feel.flashDecay * realDt);
+    let staggered = e.stunned;
+    for (const st of e.statuses) if (st.id === 'st.staggered') staggered = true;
+    this.slump += ((staggered && e.alive ? 1 : 0) - this.slump) * damp(10, simDt);
+    this.dash += ((e.dashing ? 1 : 0) - this.dash) * damp(e.dashing ? 30 : 10, simDt);
+    const lowHp = e.alive && isBossish && e.hp / Math.max(1, e.stats.maxHp) < 0.25;
+    this.tremble += ((lowHp ? 1 : 0) - this.tremble) * damp(4, realDt);
+
+    const party = e.team === 'party';
+    if (!e.alive && !party) {
+      this.deathT += simDt;
+      this.collapse = easeOutCubic(this.deathT / 0.55);
+      this.fade = 1 - clamp01((this.deathT - 1.1) / 1.4);
+    } else {
+      this.deathT = 0;
+      this.collapse -= this.collapse * damp(8, simDt);
+      this.fade = 1;
+    }
+    this.downed += ((party && (e.downed || !e.alive) ? 1 : 0) - this.downed) * damp(e.downed ? 5 : 3, simDt);
+    if (this.spawnT < 1) this.spawnT = Math.min(1, this.spawnT + simDt / 0.45);
+
+    const P = this.poseIn;
+    P.t = this.animT; P.gait = this.gait; P.amp = this.amp; P.fwd = this.fwd; P.side = this.side; P.ch = this.ch;
+    P.flinch = this.flinch; P.flinchX = this.flinchX; P.flinchZ = this.flinchZ; P.slump = this.slump;
+    P.collapse = this.collapse; P.downed = this.downed; P.charge = this.charge; P.armed = this.weapon !== 'none';
+    animate(this.bones, this.tpl, P);
+
+    // whole-body posture
+    const t = this.tilt;
+    const arch = this.tpl.archetype;
+    t.rotation.set(0, 0, 0);
+    t.position.set(0, 0, 0);
+    if (this.collapse > 0) {
+      if (arch === 'humanoid' || arch === 'golem') t.rotation.x = -this.collapse * 1.42;
+      else if (arch === 'beast' || arch === 'serpent') t.rotation.z = this.collapse * 1.3;
+      else if (arch === 'floater') {
+        t.rotation.x = this.collapse * 0.7;
+        t.position.y = -this.collapse * 0.95;
+      }
+      t.position.y -= clamp01((this.deathT - 1.1) / 1.4) * 0.6;
+    }
+    if (this.downed > 0) {
+      t.rotation.z = this.downed * 1.38;
+      t.position.y += this.downed * 0.1;
+    }
+    if (this.tremble > 0.01) t.position.x = Math.sin(this.animT * 57) * 0.016 * this.tremble;
+    const d = this.dash;
+    const fl = this.flinch * 0.08;
+    t.scale.set((1 - 0.12 * d) * (1 + fl * 0.5), (1 - 0.06 * d) * (1 - fl), (1 + 0.32 * d) * (1 + fl * 0.5));
+
+    const spawnS = this.spawnT < 1 ? Math.max(0.02, easeOutBack(this.spawnT, 1.6)) : 1;
+    this.group.position.set(this.x, 0, this.z);
+    this.group.rotation.y = this.yaw;
+    this.group.scale.setScalar(this.scale * spawnS);
+    this.group.visible = this.fade > 0.001;
+
+    // materials
+    const opacity = this.fade * clamp01(this.spawnT * 2.2) * this.cameraFade;
+    this.mat.opacity = opacity;
+    // a sharp pop that falls off fast; bosses take hits constantly, so their flash is kept below the bloom threshold
+    this.mat.emissive.copy(FLASH).multiplyScalar(this.flash * this.flash * (isBossish ? 0.4 : 0.85));
+    if (e.team === 'hostile' && a && a.phase === 'windup') this.mat.emissive.add(_col.copy(DANGER).multiplyScalar(0.38 * this.charge * this.charge));
+    this.mat.emissive.add(this.statusTint);
+    const tone = this.downed > 0.5 ? 0.55 : 1;
+    this.mat.color.setRGB(tone, tone, tone * 1.05);
+    if (this.glowMat) {
+      this.glowMat.opacity = opacity;
+      const g = (1 + 1.7 * this.charge + this.flash * 0.8) * (this.downed > 0.5 ? 0.3 : 1);
+      this.glowMat.color.setScalar(g);
+    }
+    this.group.updateMatrixWorld(true);
+  }
+
+  private readonly poseIn: PoseIn = {
+    t: 0, gait: 0, amp: 0, fwd: 0, side: 0, ch: new Float32Array(CH_COUNT), flinch: 0, flinchX: 0, flinchZ: 0,
+    slump: 0, collapse: 0, downed: 0, charge: 0, armed: false,
+  };
+
+  dispose(): void {
+    this.group.removeFromParent();
+    this.mat.dispose();
+    this.glowMat?.dispose();
+    this.skeleton.dispose();
+  }
+}
+
+/** frozen additive copies of an actor's pose (dash trails, perfect dodges) */
+class GhostPool {
+  private readonly slots: { mesh: THREE.SkinnedMesh; bones: THREE.Bone[]; skel: THREE.Skeleton; mat: THREE.MeshBasicMaterial; life: number; max: number; alpha: number }[] = [];
+  private readonly empty = new THREE.BufferGeometry();
+  constructor(parent: THREE.Object3D, n: number) {
+    for (let i = 0; i < n; i++) {
+      const bones = Array.from({ length: 24 }, () => new THREE.Bone());
+      const skel = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4()));
+      const mat = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+      const mesh = new THREE.SkinnedMesh(this.empty, mat);
+      mesh.bind(skel, IDENTITY);
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      mesh.renderOrder = 15;
+      parent.add(mesh);
+      this.slots.push({ mesh, bones, skel, mat, life: 0, max: 1, alpha: 0.5 });
+    }
+  }
+  spawn(v: ActorView, color: THREE.Color, life: number, alpha: number): void {
+    let slot = this.slots[0];
+    for (const s of this.slots) {
+      if (s.life <= 0) { slot = s; break; }
+      if (s.life < slot.life) slot = s;
+    }
+    slot.mesh.geometry = v.tpl.body;
+    for (let i = 0; i < slot.bones.length; i++) {
+      if (i < v.bones.length) {
+        slot.bones[i].matrixWorld.copy(v.bones[i].matrixWorld);
+        slot.skel.boneInverses[i].copy(v.tpl.inverses[i]);
+      } else {
+        slot.bones[i].matrixWorld.identity();
+      }
+    }
+    slot.mat.color.copy(color);
+    slot.life = slot.max = life;
+    slot.alpha = alpha;
+    slot.mesh.visible = true;
+  }
+  update(dt: number): void {
+    for (const s of this.slots) {
+      if (s.life <= 0) continue;
+      s.life -= dt;
+      if (s.life <= 0) {
+        s.mesh.visible = false;
+        continue;
+      }
+      s.mat.opacity = s.alpha * Math.pow(s.life / s.max, 1.5);
+    }
+  }
+  clear(): void {
+    for (const s of this.slots) {
+      s.life = 0;
+      s.mesh.visible = false;
+      s.mesh.geometry = this.empty;
+    }
+  }
+  dispose(): void {
+    for (const s of this.slots) {
+      s.mesh.removeFromParent();
+      s.mat.dispose();
+      s.skel.dispose();
+    }
+    this.empty.dispose();
+  }
+}
+
+/** owns every entity's visual; reads the world, never writes it */
+export class ActorManager {
+  readonly views = new Map<number, ActorView>();
+  readonly ghosts: GhostPool;
+  private readonly blobs: THREE.InstancedMesh;
+  private readonly blobTex: THREE.CanvasTexture;
+  private readonly seen = new Set<number>();
+  private started = false;
+  private lastTick = -1;
+
+  constructor(private readonly parent: THREE.Object3D, private readonly lib: RigLibrary, private readonly looks: LookCache) {
+    this.ghosts = new GhostPool(parent, 16);
+    this.blobTex = makeRadialTexture(64, 1.6);
+    const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    const blobMat = new THREE.MeshBasicMaterial({ map: this.blobTex, color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false });
+    this.blobs = new THREE.InstancedMesh(blobGeo, blobMat, 160);
+    this.blobs.frustumCulled = false;
+    this.blobs.renderOrder = 2;
+    this.blobs.count = 0;
+    parent.add(this.blobs);
+  }
+
+  get(id: number): ActorView | undefined {
+    return this.views.get(id);
+  }
+
+  reset(): void {
+    for (const v of this.views.values()) v.dispose();
+    this.views.clear();
+    this.ghosts.clear();
+    this.started = false;
+    this.lastTick = -1;
+  }
+
+  /** a ghost of the actor's current pose */
+  ghost(id: number, color: THREE.Color, life = 0.32, alpha = 0.45): void {
+    const v = this.views.get(id);
+    if (v && v.group.visible) this.ghosts.spawn(v, color, life, alpha);
+  }
+
+  sync(world: IWorld, alpha: number, simDt: number, realDt: number, bars: HealthBars, ghostColor: (e: Entity) => THREE.Color): void {
+    const tick = world.tick;
+    const steps = this.lastTick < 0 ? 0 : tick - this.lastTick;
+    this.lastTick = tick;
+    this.seen.clear();
+    let blobCount = 0;
+    const a = clamp01(finiteOr(alpha, 1));
+    for (const e of world.entities) {
+      if (!Number.isFinite(e.pos.x + e.pos.z)) continue;
+      this.seen.add(e.id);
+      let v = this.views.get(e.id);
+      if (!v) {
+        v = new ActorView(e, this.lib.get(e.visual), this.started && e.team === 'hostile');
+        this.views.set(e.id, v);
+        this.parent.add(v.group);
+      } else if (steps > 0) {
+        if (steps === 1) {
+          v.prevX = v.currX;
+          v.prevZ = v.currZ;
+          v.prevYaw = v.currYaw;
+        } else {
+          v.prevX = e.pos.x - finiteOr(e.vel.x, 0) * SIM_DT;
+          v.prevZ = e.pos.z - finiteOr(e.vel.z, 0) * SIM_DT;
+          v.prevYaw = e.yaw;
+        }
+        v.currX = e.pos.x;
+        v.currZ = e.pos.z;
+        v.currYaw = finiteOr(e.yaw, v.currYaw);
+        if (Math.hypot(v.currX - v.prevX, v.currZ - v.prevZ) > 3) {
+          v.prevX = v.currX;
+          v.prevZ = v.currZ;
+          v.x = v.currX;
+          v.z = v.currZ;
+        }
+      }
+      const bossish = e.tier === 'elite' || e.tier === 'miniboss' || e.tier === 'boss';
+      v.update(e, this.looks, a, simDt, realDt, bossish);
+
+      if (e.dashing) {
+        v.ghostT += simDt;
+        if (v.ghostT >= 0.045) {
+          v.ghostT = 0;
+          this.ghosts.spawn(v, ghostColor(e), 0.3, 0.42);
+        }
+      }
+
+      if (v.group.visible && blobCount < 160) {
+        const r = Math.max(0.35, e.radius) * 2.6 * (v.tpl.archetype === 'floater' || v.tpl.archetype === 'swarm' ? 0.8 : 1);
+        _m.compose(_v.set(v.x, 0.012, v.z), _q.identity(), _s.set(r, 1, r));
+        this.blobs.setMatrixAt(blobCount++, _m);
+      }
+
+      if (e.team === 'hostile' && e.tier !== 'boss' && e.tier !== 'miniboss') {
+        const hpF = clamp01(e.hp / Math.max(1, e.stats.maxHp));
+        const show = e.alive && (e.inCombat || hpF < 0.999);
+        v.barAlpha += ((show ? 1 : 0) - v.barAlpha) * damp(show ? 12 : 5, realDt);
+        if (hpF > v.lagHp) v.lagHp = hpF;
+        else v.lagHp = Math.max(hpF, v.lagHp - 0.55 * realDt);
+        if (v.barAlpha > 0.02) {
+          let cast = 0;
+          let intr = false;
+          const act = e.action;
+          if (act && e.alive && act.duration > 0 && (act.phase === 'windup' || act.phase === 'channel')) {
+            cast = act.phase === 'windup' ? clamp01(act.t / act.duration) : clamp01(1 - act.t / act.duration);
+            cast = Math.max(cast, 0.001);
+            intr = this.looks.ability(act.abilityId).interruptible;
+          }
+          const w = e.tier === 'elite' ? 1.55 : e.tier === 'minion' ? 0.85 : 1.1;
+          bars.add(v.x, v.topY() + 0.42, v.z, w, hpF, clamp01(e.shield / Math.max(1, e.stats.maxHp)), v.lagHp, cast, intr, e.tier === 'elite', v.barAlpha);
+        }
+      }
+    }
+    this.blobs.count = blobCount;
+    this.blobs.instanceMatrix.needsUpdate = true;
+    for (const [id, v] of this.views) {
+      if (!this.seen.has(id)) {
+        v.dispose();
+        this.views.delete(id);
+      }
+    }
+    this.ghosts.update(simDt);
+    this.started = true;
+  }
+
+  dispose(): void {
+    this.reset();
+    this.ghosts.dispose();
+    this.blobs.removeFromParent();
+    this.blobs.geometry.dispose();
+    (this.blobs.material as THREE.Material).dispose();
+    this.blobTex.dispose();
+  }
+}

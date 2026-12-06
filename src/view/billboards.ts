@@ -1,0 +1,252 @@
+import * as THREE from 'three';
+
+const BILLBOARD_VERT_HEAD = /* glsl */ `
+vec3 camRight() { return vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); }
+vec3 camUp() { return vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); }
+`;
+
+/** shared plumbing for instanced, camera-facing quads filled immediately each frame */
+abstract class BillboardLayer {
+  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
+  protected count = 0;
+  protected readonly cap: number;
+  protected readonly attrs: THREE.InstancedBufferAttribute[] = [];
+  constructor(cap: number, layout: [string, number][], material: THREE.ShaderMaterial) {
+    this.cap = cap;
+    const quad = new THREE.PlaneGeometry(1, 1);
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.setIndex(quad.getIndex());
+    geo.setAttribute('position', quad.getAttribute('position'));
+    for (const [name, size] of layout) {
+      const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * size), size);
+      a.setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute(name, a);
+      this.attrs.push(a);
+    }
+    quad.dispose();
+    geo.instanceCount = 0;
+    this.mesh = new THREE.Mesh(geo, material);
+    this.mesh.frustumCulled = false;
+  }
+  begin(): void {
+    this.count = 0;
+  }
+  end(): void {
+    this.mesh.geometry.instanceCount = this.count;
+    if (this.count === 0) return;
+    for (const a of this.attrs) {
+      a.clearUpdateRanges();
+      a.addUpdateRange(0, this.count * a.itemSize);
+      a.needsUpdate = true;
+    }
+  }
+  dispose(): void {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+}
+
+/** hostile health bars with damage trail, shield overlay and an optional cast bar underneath */
+export class HealthBars extends BillboardLayer {
+  constructor(cap = 64) {
+    super(cap, [['iPos', 3], ['iData', 4], ['iMisc', 4]], new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `
+        attribute vec3 iPos; attribute vec4 iData; attribute vec4 iMisc;
+        varying vec2 vXY; varying vec4 vData; varying vec4 vMisc;
+        ${BILLBOARD_VERT_HEAD}
+        void main() {
+          float w = iMisc.x;
+          float y0 = iData.w > 0.0 ? -0.13 : 0.0;
+          float ly = mix(y0, 0.1, position.y + 0.5);
+          vec3 p = iPos + camRight() * position.x * w + camUp() * ly;
+          vXY = vec2(position.x + 0.5, ly);
+          vData = iData; vMisc = iMisc;
+          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        varying vec2 vXY; varying vec4 vData; varying vec4 vMisc;
+        void main() {
+          float u = vXY.x; float y = vXY.y;
+          float bx = 0.018 / vMisc.x;
+          vec3 col;
+          if (y >= 0.0) {
+            float border = step(u, bx) + step(1.0 - bx, u) + step(y, 0.018) + step(0.082, y);
+            float hp = vData.x; float shield = vData.y; float lag = vData.z;
+            vec3 fill = mix(vec3(0.72, 0.06, 0.04), vec3(1.0, 0.24, 0.12), smoothstep(0.02, 0.09, y));
+            if (vMisc.z > 0.5) fill = mix(fill, vec3(1.0, 0.55, 0.12), 0.35);
+            col = vec3(0.05, 0.03, 0.04);
+            if (u < lag) col = vec3(0.95, 0.85, 0.7);
+            if (u < hp) col = fill;
+            if (u >= hp && u < min(1.0, hp + shield)) col = vec3(0.75, 0.88, 1.0);
+            col = mix(col, vec3(0.0), clamp(border, 0.0, 1.0));
+          } else if (y <= -0.03) {
+            float cy = y + 0.13;
+            float border = step(u, bx) + step(1.0 - bx, u) + step(cy, 0.014) + step(0.086, cy);
+            vec3 fill = vMisc.y > 0.5 ? vec3(0.55, 1.0, 1.1) : vec3(0.9, 0.55, 0.22);
+            col = u < vData.w ? fill : vec3(0.06, 0.05, 0.07);
+            col = mix(col, vec3(0.0), clamp(border, 0.0, 1.0));
+          } else {
+            discard;
+          }
+          gl_FragColor = vec4(col, vMisc.w);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+      transparent: true,
+      depthWrite: false,
+    }));
+    this.mesh.renderOrder = 40;
+  }
+  /** hp/shield/lag/cast as fractions 0..1; cast 0 hides the cast bar */
+  add(x: number, y: number, z: number, width: number, hp: number, shield: number, lag: number, cast: number, interruptible: boolean, elite: boolean, alpha: number): void {
+    if (this.count >= this.cap || !Number.isFinite(x + y + z)) return;
+    const i = this.count++;
+    const P = this.attrs[0].array as Float32Array;
+    const D = this.attrs[1].array as Float32Array;
+    const M = this.attrs[2].array as Float32Array;
+    P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
+    D[i * 4] = hp; D[i * 4 + 1] = shield; D[i * 4 + 2] = lag; D[i * 4 + 3] = cast;
+    M[i * 4] = width; M[i * 4 + 1] = interruptible ? 1 : 0; M[i * 4 + 2] = elite ? 1 : 0; M[i * 4 + 3] = alpha;
+  }
+}
+
+const TILES = 4;
+function drawGlyphAtlas(): HTMLCanvasElement {
+  const S = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = S * TILES;
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  ctx.strokeStyle = ctx.fillStyle = '#ffffff';
+  ctx.lineCap = ctx.lineJoin = 'round';
+  const tile = (i: number, draw: () => void): void => {
+    ctx.save();
+    ctx.translate((i % TILES) * S + S / 2, Math.floor(i / TILES) * S + S / 2);
+    ctx.shadowColor = 'rgba(255,255,255,0.9)';
+    ctx.shadowBlur = 10;
+    draw();
+    ctx.restore();
+  };
+  const poly = (pts: number[][], fill: boolean): void => {
+    ctx.beginPath();
+    pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    if (fill) ctx.fill(); else ctx.stroke();
+  };
+  // 0 sunder: split shield
+  tile(0, () => {
+    ctx.lineWidth = 9;
+    poly([[-34, -40], [34, -40], [34, 0], [0, 44], [-34, 0]], false);
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(4, -40); ctx.lineTo(-8, -12); ctx.lineTo(8, 6); ctx.lineTo(-4, 40); ctx.stroke();
+  });
+  // 1 ignite: flame
+  tile(1, () => {
+    ctx.beginPath();
+    ctx.moveTo(0, -48);
+    ctx.bezierCurveTo(30, -14, 38, 10, 28, 30);
+    ctx.bezierCurveTo(18, 48, -18, 48, -28, 30);
+    ctx.bezierCurveTo(-38, 10, -20, -6, -10, -18);
+    ctx.bezierCurveTo(-6, -4, 6, -4, 0, -48);
+    ctx.fill();
+  });
+  // 2 chill: six-armed flake
+  tile(2, () => {
+    ctx.lineWidth = 7;
+    for (let k = 0; k < 6; k++) {
+      ctx.save();
+      ctx.rotate((k * Math.PI) / 3);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -46);
+      ctx.moveTo(0, -26); ctx.lineTo(-12, -38); ctx.moveTo(0, -26); ctx.lineTo(12, -38);
+      ctx.stroke();
+      ctx.restore();
+    }
+  });
+  // 3 mark: reticle
+  tile(3, () => {
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -48); ctx.lineTo(0, -20); ctx.moveTo(0, 48); ctx.lineTo(0, 20);
+    ctx.moveTo(-48, 0); ctx.lineTo(-20, 0); ctx.moveTo(48, 0); ctx.lineTo(20, 0);
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+  });
+  // 4 shock: bolt
+  tile(4, () => poly([[10, -50], [-24, 6], [-2, 6], [-12, 50], [24, -8], [2, -8]], true));
+  // 5 star
+  tile(5, () => {
+    const pts: number[][] = [];
+    for (let k = 0; k < 10; k++) {
+      const r = k % 2 ? 18 : 44;
+      const a = (k * Math.PI) / 5 - Math.PI / 2;
+      pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+    }
+    poly(pts, true);
+  });
+  // 6 alert
+  tile(6, () => {
+    poly([[-11, -48], [11, -48], [6, 18], [-6, 18]], true);
+    ctx.beginPath(); ctx.arc(0, 36, 10, 0, Math.PI * 2); ctx.fill();
+  });
+  // 7 diamond
+  tile(7, () => poly([[0, -46], [32, 0], [0, 46], [-32, 0]], true));
+  // 8 cross
+  tile(8, () => poly([[-12, -44], [12, -44], [12, -12], [44, -12], [44, 12], [12, 12], [12, 44], [-12, 44], [-12, 12], [-44, 12], [-44, -12], [-12, -12]], true));
+  return canvas;
+}
+
+/** tinted icon billboards: primer markers above heads, stun stars, alert marks */
+export class GlyphLayer extends BillboardLayer {
+  private readonly tex: THREE.CanvasTexture;
+  constructor(cap = 160) {
+    const tex = new THREE.CanvasTexture(drawGlyphAtlas());
+    tex.colorSpace = THREE.SRGBColorSpace;
+    super(cap, [['iPos', 3], ['iCol', 4], ['iMisc', 4]], new THREE.ShaderMaterial({
+      uniforms: { uAtlas: { value: tex } },
+      vertexShader: /* glsl */ `
+        attribute vec3 iPos; attribute vec4 iCol; attribute vec4 iMisc;
+        varying vec2 vUv; varying vec4 vCol;
+        ${BILLBOARD_VERT_HEAD}
+        void main() {
+          float c = cos(iMisc.z); float s = sin(iMisc.z);
+          vec2 q = vec2(position.x * c - position.y * s, position.x * s + position.y * c) * iMisc.x;
+          vec3 p = iPos + camRight() * q.x + camUp() * q.y;
+          vec2 cell = vec2(mod(iMisc.y, 4.0), floor(iMisc.y / 4.0));
+          vUv = (cell + vec2(position.x + 0.5, 0.5 - position.y)) / 4.0;
+          vUv.y = 1.0 - vUv.y;
+          vCol = iCol;
+          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform sampler2D uAtlas;
+        varying vec2 vUv; varying vec4 vCol;
+        void main() {
+          float a = texture2D(uAtlas, vUv).a * vCol.a;
+          if (a < 0.01) discard;
+          gl_FragColor = vec4(vCol.rgb, a);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+    }));
+    this.tex = tex;
+    this.mesh.renderOrder = 45;
+  }
+  add(x: number, y: number, z: number, size: number, tile: number, col: THREE.Color, alpha: number, rot = 0): void {
+    if (this.count >= this.cap || !Number.isFinite(x + y + z)) return;
+    const i = this.count++;
+    const P = this.attrs[0].array as Float32Array;
+    const C = this.attrs[1].array as Float32Array;
+    const M = this.attrs[2].array as Float32Array;
+    P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
+    C[i * 4] = col.r; C[i * 4 + 1] = col.g; C[i * 4 + 2] = col.b; C[i * 4 + 3] = alpha;
+    M[i * 4] = size; M[i * 4 + 1] = tile; M[i * 4 + 2] = rot; M[i * 4 + 3] = 0;
+  }
+  dispose(): void {
+    super.dispose();
+    this.tex.dispose();
+  }
+}

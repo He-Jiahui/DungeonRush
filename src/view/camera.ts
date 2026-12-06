@@ -1,0 +1,241 @@
+import * as THREE from 'three';
+import type { AimState, DungeonLayout, FeelTier, Settings, Vec2 } from '../core/types';
+import { TUNING } from '../core/tuning';
+import { damp, finiteOr } from './util';
+
+export type BlockedFn = (x: number, z: number) => boolean;
+
+/** true when (x, z) lies in a solid grid cell or outside the grid */
+export function layoutBlocked(layout: DungeonLayout, x: number, z: number): boolean {
+  const c = Math.floor((x - layout.origin.x) / layout.cell);
+  const r = Math.floor((z - layout.origin.z) / layout.cell);
+  if (!(c >= 0 && r >= 0 && c < layout.cols && r < layout.rows)) return true;
+  return layout.solid[r * layout.cols + c] !== 0;
+}
+
+/** blocked test of a square probe (centre + 4 corners) so the near plane never pokes into a wall */
+export function probeBlocked(blocked: BlockedFn, x: number, z: number, probe: number): boolean {
+  return (
+    blocked(x, z) ||
+    blocked(x - probe, z - probe) ||
+    blocked(x + probe, z - probe) ||
+    blocked(x - probe, z + probe) ||
+    blocked(x + probe, z + probe)
+  );
+}
+
+/**
+ * March a boom from (px, pz) along the horizontal direction (dirX, dirZ) — the horizontal part of a unit 3D boom,
+ * so its length may be below 1 — in steps of at most `step` metres of boom length, and return the longest boom
+ * length (≤ maxDist) whose every sample is free. Returns 0 when the start itself is blocked.
+ */
+export function boomLength(
+  blocked: BlockedFn,
+  px: number,
+  pz: number,
+  dirX: number,
+  dirZ: number,
+  maxDist: number,
+  step = 0.25,
+  probe = 0.3,
+): number {
+  if (!(maxDist > 0)) return 0;
+  if (probeBlocked(blocked, px, pz, probe)) return 0;
+  const horiz = Math.hypot(dirX, dirZ);
+  // shrink the step when the boom is mostly horizontal so ground distance between samples stays ≤ step
+  const s = Math.min(step, step / Math.max(horiz, 1e-3));
+  let free = 0;
+  for (let t = s; ; t += s) {
+    const tt = Math.min(t, maxDist);
+    if (probeBlocked(blocked, px + dirX * tt, pz + dirZ * tt, probe)) return free;
+    free = tt;
+    if (tt >= maxDist) return free;
+  }
+}
+
+const MIN_BOOM = 0.6;
+const LOOK_RAD_PER_PX = 0.0022;
+const SHAKE_OFFSET = 0.42;
+const SHAKE_ROLL = 0.035;
+
+/** third-person orbit rig: smoothed follow, grid collision, trauma shake (real time), aim ray */
+export class CameraRig {
+  readonly camera: THREE.PerspectiveCamera;
+  yaw = 0;
+  pitch = TUNING.camera.pitch;
+  distance = TUNING.camera.distance;
+  trauma = 0;
+  private boom = TUNING.camera.distance;
+  private bossBlend = 0;
+  private pendingTrauma = 0;
+  private shakeTime = 0;
+  private fovPunch = 0;
+  private hasFocus = false;
+  private readonly focus = new THREE.Vector3();
+  readonly pivot = new THREE.Vector3();
+  /** camera position before shake (used for aim so aim never jitters) */
+  readonly basePos = new THREE.Vector3();
+  readonly finalPos = new THREE.Vector3();
+  private readonly lookTarget = new THREE.Vector3();
+  private readonly fwd = new THREE.Vector3();
+  private settings: Settings;
+  private width = 1;
+  private height = 1;
+
+  constructor(settings: Settings) {
+    this.settings = settings;
+    this.camera = new THREE.PerspectiveCamera(settings.fov || TUNING.camera.fov, 1, 0.1, 220);
+  }
+
+  applySettings(s: Settings): void {
+    this.settings = s;
+  }
+
+  setSize(width: number, height: number): void {
+    this.width = Math.max(1, width);
+    this.height = Math.max(1, height);
+    this.camera.aspect = this.width / this.height;
+    this.camera.updateProjectionMatrix();
+  }
+
+  /** hard-cut to a new position (spawn, teleport, new session) */
+  reset(yaw: number, at: Vec2): void {
+    this.yaw = finiteOr(yaw, 0);
+    this.pitch = TUNING.camera.pitch;
+    this.distance = TUNING.camera.distance;
+    this.boom = this.distance;
+    this.trauma = 0;
+    this.pendingTrauma = 0;
+    this.fovPunch = 0;
+    this.focus.set(at.x, 0, at.z);
+    this.hasFocus = true;
+  }
+
+  look(dx: number, dy: number, zoom: number): void {
+    const k = LOOK_RAD_PER_PX * finiteOr(this.settings.mouseSensitivity, 1);
+    const inv = this.settings.invertY ? -1 : 1;
+    this.yaw -= finiteOr(dx, 0) * k;
+    this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
+    const c = TUNING.camera;
+    this.pitch = Math.min(c.maxPitch, Math.max(c.minPitch, this.pitch + finiteOr(dy, 0) * k * inv));
+    const z = finiteOr(zoom, 0);
+    if (z !== 0) this.distance = Math.min(c.maxDistance, Math.max(c.minDistance, this.distance * (1 + z * 0.12)));
+  }
+
+  /** feel-tier trauma from an impact at distance d; several hits in one frame keep the strongest */
+  addImpact(tier: FeelTier, dist: number, weight = 1): void {
+    const base = TUNING.feel.trauma[tier] ?? 0;
+    if (base <= 0) return;
+    const fall = Math.max(0, 1 - dist / Math.max(1, TUNING.feel.feelFalloffDist));
+    this.addTrauma(base * fall * weight);
+    if (tier === 'large' && fall > 0.4 && weight >= 1) this.fovPunch = Math.max(this.fovPunch, 2.4 * fall);
+  }
+
+  addTrauma(amount: number): void {
+    if (amount > 0 && Number.isFinite(amount)) this.pendingTrauma = Math.max(this.pendingTrauma, amount);
+  }
+
+  update(realDt: number, target: Vec2, layout: DungeonLayout | null, bossActive: boolean): void {
+    const c = TUNING.camera;
+    const dt = Math.min(Math.max(finiteOr(realDt, 0), 0), 0.1);
+    const tx = finiteOr(target.x, this.focus.x);
+    const tz = finiteOr(target.z, this.focus.z);
+    if (!this.hasFocus || Math.hypot(tx - this.focus.x, tz - this.focus.z) > 6) {
+      this.focus.set(tx, 0, tz);
+      this.hasFocus = true;
+    } else {
+      const k = damp(c.followRate, dt);
+      this.focus.x += (tx - this.focus.x) * k;
+      this.focus.z += (tz - this.focus.z) * k;
+    }
+    const blocked: BlockedFn = layout ? (x, z) => layoutBlocked(layout, x, z) : () => false;
+
+    const sy = Math.sin(this.yaw);
+    const cy = Math.cos(this.yaw);
+    // shoulder offset toward screen-right, shortened when the player hugs a wall
+    const rightX = -cy;
+    const rightZ = sy;
+    const shoulder = boomLength(blocked, tx, tz, rightX, rightZ, c.shoulder, 0.2, 0.25);
+    this.pivot.set(this.focus.x + rightX * shoulder, c.height, this.focus.z + rightZ * shoulder);
+    if (probeBlocked(blocked, this.pivot.x, this.pivot.z, 0.25)) this.pivot.set(tx, c.height, tz);
+
+    this.bossBlend += ((bossActive ? 1 : 0) - this.bossBlend) * damp(2, dt);
+    let want = this.distance * (1 + (c.bossDistanceMult - 1) * this.bossBlend);
+    const cp = Math.cos(this.pitch);
+    const sp = Math.sin(this.pitch);
+    // boom direction (unit): behind the player and up by pitch
+    const bx = -sy * cp;
+    const bz = -cy * cp;
+    if (sp < 0) want = Math.min(want, (c.height - 0.35) / -sp);
+    const hit = Math.max(MIN_BOOM, boomLength(blocked, this.pivot.x, this.pivot.z, bx, bz, want));
+    const goal = Math.min(want, hit);
+    this.boom += (goal - this.boom) * damp(goal < this.boom ? 18 : 4, dt);
+    this.boom = Math.min(this.boom, hit);
+    this.basePos.set(this.pivot.x + bx * this.boom, this.pivot.y + sp * this.boom, this.pivot.z + bz * this.boom);
+
+    // trauma shake: decays in real time; visible shake = trauma²
+    this.trauma = Math.min(1, this.trauma + this.pendingTrauma);
+    this.pendingTrauma = 0;
+    this.trauma = Math.max(0, this.trauma - TUNING.feel.traumaDecay * dt);
+    this.shakeTime += dt;
+    const shake = this.trauma * this.trauma * Math.max(0, Math.min(2, finiteOr(this.settings.shake, 1)));
+    const t = this.shakeTime * 26;
+    const ox = SHAKE_OFFSET * shake * (Math.sin(t * 1.13) * 0.6 + Math.sin(t * 2.71) * 0.4);
+    const oy = SHAKE_OFFSET * 0.7 * shake * (Math.sin(t * 1.57 + 1.3) * 0.6 + Math.sin(t * 3.19) * 0.4);
+    const roll = SHAKE_ROLL * shake * Math.sin(t * 0.93 + 0.7);
+    this.finalPos.set(this.basePos.x + rightX * ox, this.basePos.y + oy, this.basePos.z + rightZ * ox);
+    if (probeBlocked(blocked, this.finalPos.x, this.finalPos.z, 0.2)) this.finalPos.copy(this.basePos);
+    this.lookTarget.set(this.pivot.x + rightX * ox, this.pivot.y + oy, this.pivot.z + rightZ * ox);
+    if (probeBlocked(blocked, this.finalPos.x, this.finalPos.z, 0.05)) {
+      this.finalPos.copy(this.pivot);
+      this.lookTarget.set(this.pivot.x + sy, this.pivot.y - 0.2, this.pivot.z + cy);
+    }
+
+    this.camera.position.copy(this.finalPos);
+    this.camera.up.set(0, 1, 0);
+    this.camera.lookAt(this.lookTarget);
+    if (roll !== 0) this.camera.rotateZ(roll);
+
+    this.fovPunch *= Math.exp(-7 * dt);
+    let fov = finiteOr(this.settings.fov, c.fov) + this.fovPunch;
+    if (this.camera.aspect < 1) fov = Math.min(100, fov / Math.sqrt(this.camera.aspect));
+    if (Math.abs(this.camera.fov - fov) > 1e-3) {
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
+    }
+    this.camera.updateMatrixWorld();
+  }
+
+  /** yaw = camera forward on the ground; point = ground hit of the screen-centre ray, clamped around the player */
+  getAim(player: Vec2): AimState {
+    this.fwd.subVectors(this.pivot, this.basePos);
+    if (this.fwd.lengthSq() < 1e-8) this.fwd.set(Math.sin(this.yaw), -0.3, Math.cos(this.yaw));
+    this.fwd.normalize();
+    const yaw = Math.abs(this.fwd.x) + Math.abs(this.fwd.z) > 1e-6 ? Math.atan2(this.fwd.x, this.fwd.z) : this.yaw;
+    const px = finiteOr(player.x, 0);
+    const pz = finiteOr(player.z, 0);
+    let x = px + Math.sin(yaw) * 20;
+    let z = pz + Math.cos(yaw) * 20;
+    if (this.fwd.y < -1e-4) {
+      const t = -this.basePos.y / this.fwd.y;
+      x = this.basePos.x + this.fwd.x * t;
+      z = this.basePos.z + this.fwd.z * t;
+      const d = Math.hypot(x - px, z - pz);
+      if (d > 40) {
+        x = px + ((x - px) / d) * 40;
+        z = pz + ((z - pz) / d) * 40;
+      }
+    }
+    return { yaw, point: { x, z } };
+  }
+
+  private readonly projV = new THREE.Vector3();
+  project(pos: Vec2, height: number): { x: number; y: number } | null {
+    const v = this.projV.set(pos.x, height, pos.z);
+    if (!Number.isFinite(v.x + v.y + v.z)) return null;
+    v.applyMatrix4(this.camera.matrixWorldInverse);
+    if (v.z > -this.camera.near) return null;
+    v.applyMatrix4(this.camera.projectionMatrix);
+    return { x: (v.x * 0.5 + 0.5) * this.width, y: (0.5 - v.y * 0.5) * this.height };
+  }
+}

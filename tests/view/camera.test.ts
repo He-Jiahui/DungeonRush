@@ -1,0 +1,105 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { TUNING } from '../../src/core/tuning';
+import type { DungeonLayout, Settings } from '../../src/core/types';
+import { CameraRig, boomLength, layoutBlocked } from '../../src/view/camera';
+
+const SETTINGS: Settings = { masterVolume: 1, sfxVolume: 1, musicVolume: 1, shake: 1, reduceFlash: false, mouseSensitivity: 1, invertY: false, quality: 'medium', showDamageNumbers: true, fov: 62 };
+
+/** 2 m cells; solid border plus an interior pillar block and a narrow corridor */
+function layout(): DungeonLayout {
+  const cols = 20;
+  const rows = 20;
+  const solid = new Uint8Array(cols * rows);
+  const tiles = new Uint8Array(cols * rows);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const border = r === 0 || c === 0 || r === rows - 1 || c === cols - 1;
+      const block = c >= 8 && c <= 10 && r >= 8 && r <= 10;
+      const corridorWall = c === 4 && r >= 2 && r <= 14;
+      const s = border || block || corridorWall ? 1 : 0;
+      solid[r * cols + c] = s;
+      tiles[r * cols + c] = s ? 2 : 1;
+    }
+  }
+  return { cols, rows, cell: 2, origin: { x: 0, z: 0 }, solid, tiles } as unknown as DungeonLayout;
+}
+
+test('boomLength: open space returns the full distance; a start inside a wall returns 0', () => {
+  const free = () => false;
+  assert.equal(boomLength(free, 0, 0, 1, 0, 8.5), 8.5);
+  assert.equal(boomLength(() => true, 0, 0, 1, 0, 8.5), 0);
+  assert.equal(boomLength(free, 0, 0, 1, 0, 0), 0);
+});
+
+test('boomLength stops short of a wall and never reports a blocked sample', () => {
+  const wallX = 5;
+  const blocked = (x: number) => x >= wallX;
+  const len = boomLength(blocked, 0, 0, 1, 0, 10, 0.25, 0.3);
+  assert.ok(len < wallX - 0.3 + 1e-9, 'boom ' + len + ' reaches the wall');
+  assert.ok(len > wallX - 0.3 - 0.26, 'boom ' + len + ' gives up more than one step early');
+  // thin wall (one 0.3 m slab) cannot be skipped by a long horizontal boom
+  const slab = (x: number) => x > 3 && x < 3.3;
+  assert.ok(boomLength(slab, 0, 0, 1, 0, 10, 0.25, 0.05) < 3);
+});
+
+test('CameraRig never ends a frame inside a solid cell, with or without shake', () => {
+  const L = layout();
+  const rig = new CameraRig(SETTINGS);
+  rig.setSize(1280, 720);
+  const spots = [{ x: 3, z: 3 }, { x: 7.4, z: 10 }, { x: 15, z: 17 }, { x: 37, z: 37 }, { x: 22.6, z: 18 }, { x: 10, z: 3.2 }];
+  let frames = 0;
+  for (const at of spots) {
+    rig.reset(0, at);
+    for (let k = 0; k < 48; k++) {
+      rig.look(97 * (k % 7) - 300, (k % 5) * 40 - 80, k % 3 === 0 ? 2 : -1);
+      if (k % 9 === 0) rig.addTrauma(1);
+      for (let f = 0; f < 6; f++) {
+        rig.update(1 / 60, at, L, k % 4 === 0);
+        frames++;
+        const p = rig.finalPos;
+        assert.ok(Number.isFinite(p.x + p.y + p.z), 'non-finite camera');
+        assert.ok(!layoutBlocked(L, p.x, p.z), 'camera inside a solid cell at ' + p.x.toFixed(2) + ',' + p.z.toFixed(2));
+      }
+    }
+  }
+  assert.ok(frames > 1000);
+});
+
+test('trauma decays to rest in bounded real time and stays within [0, 1]', () => {
+  const rig = new CameraRig(SETTINGS);
+  rig.reset(0, { x: 10, z: 10 });
+  rig.addTrauma(5);
+  rig.update(1 / 60, { x: 10, z: 10 }, null, false);
+  assert.ok(rig.trauma <= 1 && rig.trauma > 0.9);
+  const limit = 1 / TUNING.feel.traumaDecay + 0.1;
+  for (let t = 0; t < limit; t += 1 / 60) rig.update(1 / 60, { x: 10, z: 10 }, null, false);
+  assert.equal(rig.trauma, 0);
+});
+
+test('getAim: yaw follows the camera and the point is clamped around the player', () => {
+  const rig = new CameraRig(SETTINGS);
+  rig.setSize(1280, 720);
+  rig.reset(0.7, { x: 0, z: 0 });
+  rig.update(1 / 60, { x: 0, z: 0 }, null, false);
+  const aim = rig.getAim({ x: 0, z: 0 });
+  assert.ok(Math.abs(Math.atan2(Math.sin(aim.yaw - 0.7), Math.cos(aim.yaw - 0.7))) < 0.05, 'yaw ' + aim.yaw);
+  assert.ok(Math.hypot(aim.point.x, aim.point.z) <= 40 + 1e-6);
+  // looking up past the horizon: the ray misses the ground and the point falls 20 m ahead
+  rig.look(0, -1e5, 0);
+  rig.update(1 / 60, { x: 0, z: 0 }, null, false);
+  const up = rig.getAim({ x: 0, z: 0 });
+  assert.ok(Number.isFinite(up.point.x + up.point.z));
+  assert.ok(Math.hypot(up.point.x, up.point.z) <= 40 + 1e-6);
+});
+
+test('project returns null behind the camera and CSS pixels in front of it', () => {
+  const rig = new CameraRig(SETTINGS);
+  rig.setSize(800, 600);
+  rig.reset(0, { x: 0, z: 0 });
+  rig.update(1 / 60, { x: 0, z: 0 }, null, false);
+  const ahead = rig.project({ x: 0, z: 6 }, 1);
+  assert.ok(ahead && ahead.x > 0 && ahead.x < 800 && ahead.y > 0 && ahead.y < 600, JSON.stringify(ahead));
+  assert.equal(rig.project({ x: 0, z: -40 }, 1), null);
+  assert.equal(rig.project({ x: NaN, z: 0 }, 1), null);
+});

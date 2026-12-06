@@ -1,0 +1,306 @@
+import type * as THREE from 'three';
+import { BB, FB, HB, SB, SWARM_MEMBERS, type RigTemplate } from './rig';
+
+/** action pose channels (radians unless noted) */
+export const CH = {
+  twist: 0, lean: 1, crouch: 2, lunge: 3, armRP: 4, armRR: 5, elbowR: 6, armLP: 7, armLR: 8, elbowL: 9,
+  head: 10, spin: 11, raise: 12, pulse: 13, recoil: 14, jaw: 15,
+} as const;
+export const CH_COUNT = 16;
+type Pose = Partial<Record<keyof typeof CH, number>>;
+
+export interface Clip {
+  /** anticipation pose reached at the end of the wind-up */
+  A: Pose;
+  /** strike pose reached at the end of the release swing */
+  S: Pose;
+  /** release swing duration (s) */
+  swing: number;
+}
+
+const TAU = Math.PI * 2;
+export const CLIPS: Record<string, Clip> = {
+  swing_r: {
+    A: { twist: 0.75, armRP: 1.35, armRR: 0.95, elbowR: 0.7, lean: -0.1, crouch: 0.2, jaw: 0.6 },
+    S: { twist: -0.85, armRP: 1.0, armRR: -0.25, elbowR: 0.1, lean: 0.35, lunge: 0.32, crouch: 0.3, armLP: 0.3 },
+    swing: 0.12,
+  },
+  swing_l: {
+    A: { twist: -0.75, armLP: 1.35, armLR: 0.95, elbowL: 0.7, armRP: 0.9, armRR: 0.6, lean: -0.1, crouch: 0.2, jaw: 0.6 },
+    S: { twist: 0.85, armLP: 1.0, armLR: -0.25, elbowL: 0.1, armRP: 0.4, lean: 0.35, lunge: 0.32, crouch: 0.3 },
+    swing: 0.12,
+  },
+  overhead: {
+    A: { armRP: 2.85, armLP: 2.6, elbowR: 0.8, elbowL: 0.8, lean: -0.35, crouch: 0.05, raise: 0.6, jaw: 0.8 },
+    S: { armRP: 0.55, armLP: 0.6, elbowR: 0.1, lean: 0.6, crouch: 0.45, lunge: 0.4, pulse: 0.04 },
+    swing: 0.15,
+  },
+  thrust: {
+    A: { twist: 0.5, armRP: 0.4, elbowR: 1.7, lean: -0.12, crouch: 0.25, jaw: 0.4 },
+    S: { twist: -0.35, armRP: 1.55, elbowR: 0.0, lean: 0.3, lunge: 0.6 },
+    swing: 0.1,
+  },
+  spin: {
+    A: { twist: 1.0, crouch: 0.35, armRR: 1.3, armLR: 1.3, armRP: 0.4 },
+    S: { spin: TAU, armRR: 1.4, armLR: 1.4, crouch: 0.3, armRP: 0.3 },
+    swing: 0.28,
+  },
+  cast_fwd: {
+    A: { armRP: 0.9, elbowR: 1.3, armLP: 0.9, elbowL: 1.3, lean: -0.15, pulse: 0.05, raise: 0.3 },
+    S: { armRP: 1.55, elbowR: 0.0, armLP: 1.5, elbowL: 0.05, lean: 0.2, lunge: 0.12, pulse: -0.03 },
+    swing: 0.12,
+  },
+  cast_up: {
+    A: { armRP: 0.5, armLP: 0.5, elbowR: 0.6, elbowL: 0.6, crouch: 0.25, head: 0.2, pulse: 0.05 },
+    S: { armRP: 2.9, armLP: 2.9, armRR: 0.3, armLR: 0.3, head: -0.4, lean: -0.2, raise: 0.6, pulse: 0.06 },
+    swing: 0.16,
+  },
+  slam: {
+    A: { armRP: 2.9, armLP: 2.9, lean: -0.4, crouch: -0.05, raise: 1, jaw: 0.9 },
+    S: { armRP: 0.3, armLP: 0.3, lean: 0.75, crouch: 0.6, pulse: 0.1, lunge: 0.2 },
+    swing: 0.14,
+  },
+  shield_bash: {
+    A: { armLP: 0.7, armLR: 0.4, twist: -0.5, crouch: 0.3, jaw: 0.4 },
+    S: { armLP: 1.5, armLR: 0.0, twist: 0.4, lunge: 0.7, lean: 0.3 },
+    swing: 0.1,
+  },
+  roar: {
+    A: { lean: 0.3, crouch: 0.3, armRR: 0.3, armLR: 0.3, head: 0.4 },
+    S: { lean: -0.45, head: -0.6, armRR: 1.2, armLR: 1.2, armRP: 0.6, armLP: 0.6, raise: 1, pulse: 0.08, jaw: 1 },
+    swing: 0.2,
+  },
+  shoot: {
+    A: { armLP: 1.55, armRP: 1.5, elbowR: 2.0, twist: 0.5, jaw: 0.3 },
+    S: { armLP: 1.55, armRP: 1.3, elbowR: 0.3, twist: 0.4, recoil: 0.15 },
+    swing: 0.08,
+  },
+  channel: {
+    A: { armRP: 1.0, armLP: 1.0, elbowR: 0.6, elbowL: 0.6, pulse: 0.03 },
+    S: { armRP: 1.35, armLP: 1.35, elbowR: 0.4, elbowL: 0.4, lean: 0.1, raise: 0.3 },
+    swing: 0.15,
+  },
+};
+
+const KEYS = Object.keys(CH) as (keyof typeof CH)[];
+/** pose as a dense channel array (cached per clip) */
+const dense = new Map<Pose, Float32Array>();
+export function poseArray(p: Pose): Float32Array {
+  let d = dense.get(p);
+  if (!d) {
+    d = new Float32Array(CH_COUNT);
+    for (const k of KEYS) d[CH[k]] = p[k] ?? 0;
+    dense.set(p, d);
+  }
+  return d;
+}
+
+export interface PoseIn {
+  t: number;
+  gait: number;
+  /** locomotion amplitude 0..1 */
+  amp: number;
+  /** local velocity direction (unit-ish): fwd > 0 forward, side > 0 toward local +X (left) */
+  fwd: number;
+  side: number;
+  ch: Float32Array;
+  /** 0..1, and the push direction in local space */
+  flinch: number;
+  flinchX: number;
+  flinchZ: number;
+  slump: number;
+  collapse: number;
+  downed: number;
+  /** 0..1 wind-up / channel intensity (drives orbit speed etc.) */
+  charge: number;
+  armed: boolean;
+}
+
+function resetBones(bones: THREE.Bone[], tpl: RigTemplate): void {
+  for (let i = 0; i < bones.length; i++) {
+    const b = bones[i];
+    b.position.copy(tpl.bones[i].local);
+    b.rotation.set(0, 0, 0);
+    b.scale.set(1, 1, 1);
+  }
+}
+
+function humanoid(bones: THREE.Bone[], tpl: RigTemplate, P: PoseIn, golem: boolean): void {
+  const ch = P.ch;
+  const s = Math.sin(P.gait);
+  const c = Math.cos(P.gait);
+  const a = P.amp;
+  const legK = golem ? 0.45 : 0.7;
+  const armsBusy = Math.min(1, Math.abs(ch[CH.armRP]) + Math.abs(ch[CH.armLP]) + Math.abs(ch[CH.armRR]) * 0.5);
+  const breathe = Math.sin(P.t * 1.7) * (1 - a);
+  const hips = bones[HB.hips];
+  const legLen = tpl.bones[HB.hips].local.y;
+  const crouch = ch[CH.crouch] + P.slump * 0.35 + P.downed * 0.4;
+
+  const sideK = Math.max(-1, Math.min(1, P.side));
+  const fwdK = Math.max(-1, Math.min(1, P.fwd));
+  bones[HB.thR].rotation.x = -s * a * legK * Math.abs(fwdK) - crouch * 0.6;
+  bones[HB.thL].rotation.x = s * a * legK * Math.abs(fwdK) - crouch * 0.6;
+  bones[HB.thR].rotation.z = s * a * 0.35 * sideK;
+  bones[HB.thL].rotation.z = -s * a * 0.35 * sideK;
+  bones[HB.knR].rotation.x = a * (0.12 + 0.95 * Math.max(0, c)) + crouch * 1.1;
+  bones[HB.knL].rotation.x = a * (0.12 + 0.95 * Math.max(0, -c)) + crouch * 1.1;
+  hips.position.y += a * 0.045 * Math.cos(2 * P.gait) - crouch * 0.2 * legLen;
+  hips.rotation.y = s * a * 0.12;
+  if (golem) hips.rotation.z = s * a * 0.06;
+
+  const spine = bones[HB.spine];
+  const chest = bones[HB.chest];
+  spine.rotation.x = ch[CH.lean] * 0.45 + a * 0.12 * fwdK + P.slump * 0.45 - ch[CH.recoil] + P.flinch * P.flinchZ * 0.4;
+  spine.rotation.z = -P.flinch * P.flinchX * 0.4 + (golem ? s * a * 0.08 : 0);
+  chest.rotation.x = ch[CH.lean] * 0.55;
+  chest.rotation.y = ch[CH.twist] - s * a * 0.18;
+  const br = 1 + breathe * 0.018;
+  chest.scale.set(br, 1 + breathe * 0.01, br);
+
+  const head = bones[HB.head];
+  head.rotation.x = ch[CH.head] - ch[CH.lean] * 0.3 + P.slump * 0.5 - P.flinch * P.flinchZ * 0.3;
+  head.rotation.y = -ch[CH.twist] * 0.4;
+
+  const swing = a * (golem ? 0.75 : 0.6) * (1 - armsBusy);
+  const relax = 1 - P.slump * 0.8;
+  const idleElbowR = P.armed ? 0.55 : 0.25;
+  bones[HB.shR].rotation.x = -(ch[CH.armRP] * relax) + s * swing + P.downed * 0.4;
+  bones[HB.shR].rotation.z = -(0.1 + ch[CH.armRR] * relax) - P.downed * 0.5;
+  bones[HB.elR].rotation.x = -(idleElbowR + ch[CH.elbowR]) * relax;
+  bones[HB.shL].rotation.x = -(ch[CH.armLP] * relax) - s * swing + P.downed * 0.4;
+  bones[HB.shL].rotation.z = 0.1 + ch[CH.armLR] * relax + P.downed * 0.5;
+  bones[HB.elL].rotation.x = -(0.25 + ch[CH.elbowL]) * relax;
+
+  const root = bones[HB.root];
+  root.position.z += ch[CH.lunge];
+  root.rotation.y = ch[CH.spin];
+  const pulse = 1 + ch[CH.pulse];
+  root.scale.set(pulse, pulse, pulse);
+
+  bones[HB.cape].rotation.x = 0.08 + a * 0.6 * Math.max(0, fwdK) + Math.sin(P.t * 2.1) * 0.05 + P.flinch * 0.2;
+}
+
+function beast(bones: THREE.Bone[], P: PoseIn): void {
+  const ch = P.ch;
+  const a = P.amp;
+  const g = P.gait;
+  const legs: [number, number, number, number][] = [
+    [BB.flU, BB.flL, 0, 1],
+    [BB.brU, BB.brL, 0, -1],
+    [BB.frU, BB.frL, Math.PI, 1],
+    [BB.blU, BB.blL, Math.PI, -1],
+  ];
+  const crouch = ch[CH.crouch] + P.slump * 0.5 + P.downed * 0.6;
+  for (const [u, l, ph, bend] of legs) {
+    const s = Math.sin(g + ph);
+    bones[u].rotation.x = -s * a * 0.7 - crouch * 0.4 * bend;
+    bones[l].rotation.x = bend * (a * (0.15 + 0.8 * Math.max(0, Math.cos(g + ph))) + crouch * 0.8);
+  }
+  bones[BB.frU].rotation.x -= ch[CH.armRP] * 0.6;
+  bones[BB.flU].rotation.x -= ch[CH.armLP] * 0.6;
+  const hind = bones[BB.hind];
+  hind.position.y += a * 0.04 * Math.cos(2 * g) - crouch * 0.18 + Math.sin(P.t * 1.6) * 0.008;
+  hind.rotation.y = Math.sin(g) * 0.08 * a + ch[CH.twist] * 0.5;
+  hind.rotation.x = ch[CH.lean] * 0.35 - ch[CH.raise] * 0.45 + P.flinch * P.flinchZ * 0.25;
+  hind.rotation.z = -P.flinch * P.flinchX * 0.3;
+  bones[BB.front].rotation.y = ch[CH.twist] * 0.5;
+  bones[BB.neck].rotation.x = ch[CH.head] * 0.6 + ch[CH.lean] * 0.3 + P.slump * 0.5;
+  bones[BB.neck].rotation.y = Math.sin(P.t * 0.9) * 0.15 * (1 - a);
+  bones[BB.head].rotation.x = ch[CH.head] * 0.4 - ch[CH.raise] * 0.3;
+  bones[BB.jaw].rotation.x = Math.max(0, ch[CH.jaw]) * 0.7 + P.charge * 0.2;
+  const wag = 1 + (1 - a) * 0.5;
+  bones[BB.tail0].rotation.y = Math.sin(P.t * 3.2) * 0.3 * wag;
+  bones[BB.tail1].rotation.y = Math.sin(P.t * 3.2 - 0.8) * 0.35 * wag;
+  bones[BB.tail2].rotation.y = Math.sin(P.t * 3.2 - 1.6) * 0.4 * wag;
+  bones[BB.tail0].rotation.x = -0.3 + a * 0.4 - P.slump * 0.6;
+  const root = bones[BB.root];
+  root.position.z += ch[CH.lunge] * 1.3;
+  root.rotation.y = ch[CH.spin];
+  const pulse = 1 + ch[CH.pulse];
+  root.scale.set(pulse, pulse, pulse);
+}
+
+function floater(bones: THREE.Bone[], P: PoseIn): void {
+  const ch = P.ch;
+  const core = bones[FB.core];
+  core.position.y += Math.sin(P.t * 2.0) * 0.08 - ch[CH.crouch] * 0.25 + ch[CH.raise] * 0.25 - P.slump * 0.3;
+  core.rotation.x = P.fwd * P.amp * 0.3 + ch[CH.lean] * 0.5 + P.flinch * P.flinchZ * 0.5;
+  core.rotation.z = -P.side * P.amp * 0.3 - P.flinch * P.flinchX * 0.5;
+  core.rotation.y = ch[CH.twist] * 0.6 + ch[CH.spin];
+  const pulse = 1 + ch[CH.pulse] * 2 + P.charge * 0.08 * Math.sin(P.t * 18);
+  core.scale.set(pulse, pulse, pulse);
+  bones[FB.eye].rotation.x = ch[CH.head] * 0.5;
+  const orbit = P.t * (1.2 + P.charge * 5) + ch[CH.spin];
+  for (let i = 0; i < 3; i++) {
+    const o = bones[FB.orb0 + i];
+    o.rotation.y = orbit + (i * Math.PI * 2) / 3;
+    o.rotation.z = Math.sin(P.t * 1.3 + i) * 0.3;
+    const sc = 1 + ch[CH.raise] * 0.4;
+    o.scale.set(sc, sc, sc);
+  }
+  for (let i = 0; i < 3; i++) {
+    const ta = bones[FB.tent0 + i * 2];
+    const tb = bones[FB.tent0 + i * 2 + 1];
+    ta.rotation.x = Math.sin(P.t * 2.4 + i * 2.1) * 0.25 - P.amp * 0.5 * P.fwd;
+    ta.rotation.z = Math.cos(P.t * 2.0 + i) * 0.2;
+    tb.rotation.x = Math.sin(P.t * 2.4 + i * 2.1 - 0.9) * 0.35 - P.amp * 0.3 * P.fwd + ch[CH.raise] * 0.6;
+  }
+  bones[FB.root].position.z += ch[CH.lunge] * 1.2;
+}
+
+function serpent(bones: THREE.Bone[], P: PoseIn): void {
+  const ch = P.ch;
+  const phase = P.gait * 1.6 + P.t * 0.9;
+  const amp = 0.35 + 0.65 * P.amp;
+  for (let i = 1; i <= 6; i++) {
+    bones[SB.body0 + i].rotation.y = Math.sin(phase - i * 0.9) * (0.1 + 0.045 * i) * amp;
+  }
+  bones[SB.body0].rotation.y = Math.sin(phase) * 0.08 * amp;
+  const n0 = bones[SB.neck0];
+  n0.rotation.x = -0.05 + ch[CH.lean] * 0.55 - ch[CH.raise] * 0.4 + P.slump * 0.5 + P.flinch * P.flinchZ * 0.4;
+  n0.rotation.y = ch[CH.twist] * 0.5 + Math.sin(P.t * 1.3) * 0.08;
+  n0.rotation.z = -P.flinch * P.flinchX * 0.4;
+  bones[SB.neck1].rotation.x = ch[CH.lean] * 0.45 + ch[CH.head] * 0.4 - ch[CH.raise] * 0.2 + P.slump * 0.4;
+  bones[SB.head].rotation.x = ch[CH.head] * 0.5 - ch[CH.lean] * 0.4;
+  bones[SB.jaw].rotation.x = Math.max(0, ch[CH.jaw]) * 0.8 + P.charge * 0.25;
+  const root = bones[SB.root];
+  root.position.z += ch[CH.lunge] * 1.2;
+  root.position.y -= ch[CH.crouch] * 0.1;
+  root.rotation.y = ch[CH.spin];
+  const pulse = 1 + ch[CH.pulse];
+  root.scale.set(pulse, pulse, pulse);
+}
+
+function swarm(bones: THREE.Bone[], P: PoseIn): void {
+  const ch = P.ch;
+  const facing = Math.min(1, P.amp * 1.5 + Math.abs(ch[CH.lunge]));
+  for (let i = 0; i < SWARM_MEMBERS; i++) {
+    const m = bones[1 + i * 3];
+    const ang = P.t * (1.6 + 0.3 * i) * (1 + P.charge * 1.5) + (i * Math.PI * 2) / SWARM_MEMBERS;
+    const r = 0.55 + 0.15 * Math.sin(P.t * 1.3 + i) - P.charge * 0.2;
+    m.position.set(
+      Math.sin(ang) * r,
+      0.95 + 0.22 * Math.sin(P.t * 2.1 + i * 1.7) - ch[CH.crouch] * 0.4 + ch[CH.raise] * 0.3 - P.slump * 0.5 - P.collapse * 0.85,
+      Math.cos(ang) * r + ch[CH.lunge] * (1.4 - i * 0.12),
+    );
+    m.rotation.y = (ang + Math.PI / 2) * (1 - facing);
+    const flap = Math.sin(P.t * 30 + i * 1.9) * 0.7 * (1 - P.collapse);
+    bones[2 + i * 3].rotation.z = flap;
+    bones[3 + i * 3].rotation.z = -flap;
+  }
+  bones[0].rotation.y = ch[CH.spin];
+}
+
+/** pose the actor's bones from the procedural state */
+export function animate(bones: THREE.Bone[], tpl: RigTemplate, P: PoseIn): void {
+  resetBones(bones, tpl);
+  switch (tpl.archetype) {
+    case 'beast': beast(bones, P); break;
+    case 'floater': floater(bones, P); break;
+    case 'serpent': serpent(bones, P); break;
+    case 'swarm': swarm(bones, P); break;
+    case 'golem': humanoid(bones, tpl, P, true); break;
+    default: humanoid(bones, tpl, P, false);
+  }
+}
