@@ -1,0 +1,368 @@
+/**
+ * Event → sound selection (pure). Turns SimEvents into play / duck / stop-cast actions using small lookups that
+ * the caller provides, so the whole table is testable under node with mock entities and abilities.
+ * Never throws on unknown ids or keys: every path falls back to a generic preset.
+ */
+import type { AbilityDef, EnemyTier, FeelTier, School, SimEvent, Team, Vec2 } from '../core/types';
+import { DUCK, type DuckSpec } from './mix';
+import { hasPreset, type HitTier } from './presets';
+import { PRI, type Priority } from './recipe';
+
+export interface EntityInfo {
+  team: Team;
+  tier: EnemyTier | null;
+  kind: 'player' | 'companion' | 'enemy';
+}
+
+export interface SelectState {
+  /** enemy forces requirement already met this run (the chime plays once) */
+  forcesDone: boolean;
+}
+
+export interface SoundCtx {
+  playerId: number;
+  entity(id: number | null): EntityInfo | undefined;
+  /** resolved ability def for this caster, or the registry def; undefined when unknown */
+  ability(casterId: number | null, abilityId: string | undefined): AbilityDef | undefined;
+  /** current position of an entity; null when unknown (the sound then plays centred) */
+  positionOf(id: number): Vec2 | null;
+  /** team and centre of a live zone */
+  zone(id: number): { team: Team; pos: Vec2 } | undefined;
+  state: SelectState;
+}
+
+export interface PlayAction {
+  kind: 'play';
+  key: string;
+  /** context gain multiplier (before spatial attenuation and preset gain) */
+  gain: number;
+  /** pitch multiplier before random variation */
+  pitch: number;
+  /** world position for distance / pan; null = centred, full volume */
+  pos: Vec2 | null;
+  /** overrides the preset priority when set */
+  priority?: Priority;
+  /** extra sustain in seconds for stretchable layers (casts) */
+  hold?: number;
+  /** remember the voice as this entity's cast sound so it can be cut on interrupt / death */
+  castOwner?: number;
+}
+export type SoundAction = PlayAction | { kind: 'duck'; spec: DuckSpec } | { kind: 'stopCast'; id: number };
+
+export function newSelectState(): SelectState {
+  return { forcesDone: false };
+}
+
+const play = (key: string, pos: Vec2 | null, gain = 1, extra: Partial<PlayAction> = {}): PlayAction => ({ kind: 'play', key, gain, pitch: 1, pos, ...extra });
+
+/** feel tier → hit tier; 'none' still sounds (as a quieter small hit) */
+export function hitTierOf(feel: FeelTier | undefined): HitTier {
+  return feel === 'large' ? 'large' : feel === 'medium' ? 'medium' : 'small';
+}
+
+const SCHOOL_SET = new Set<string>(['physical', 'fire', 'frost', 'storm', 'shadow', 'holy', 'nature', 'arcane']);
+export const schoolOf = (s: string | undefined): School => (s && SCHOOL_SET.has(s) ? (s as School) : 'physical');
+
+export function hitKey(school: string | undefined, feel: FeelTier | undefined): string {
+  return `hit.${schoolOf(school)}.${hitTierOf(feel)}`;
+}
+
+/** AbilityDef.sfx accepts a full preset key ('rel.slam') or a short name resolved against rel. / cast. prefixes */
+export function resolveSfxKey(sfx: string | undefined, prefixes: readonly string[]): string | null {
+  if (!sfx) return null;
+  if (hasPreset(sfx)) return sfx;
+  for (const p of prefixes) if (hasPreset(p + sfx)) return p + sfx;
+  return null;
+}
+
+const RELEASE_BY_VFX: Record<string, string> = {
+  slash_arc: 'rel.swing',
+  thrust: 'rel.thrust',
+  slam: 'rel.slam',
+  shockwave: 'rel.slam',
+  spin: 'rel.spin',
+  nova: 'rel.nova',
+  beam: 'rel.beam',
+  heal_burst: 'rel.healcast',
+  buff_aura: 'rel.buff',
+  roar: 'rel.roar',
+  blink: 'move.blink',
+};
+const RELEASE_BY_ANIM: Record<string, string> = {
+  swing_r: 'rel.swing',
+  swing_l: 'rel.swing',
+  overhead: 'rel.heavy',
+  thrust: 'rel.thrust',
+  spin: 'rel.spin',
+  slam: 'rel.slam',
+  shield_bash: 'rel.bash',
+  roar: 'rel.roar',
+  shoot: 'rel.shot',
+};
+
+/**
+ * Release sound for an ability: AbilityDef.sfx → vfx.release → dash / blink effects → anim → tags → effects → spell
+ * release by school. Always resolves to an existing preset key.
+ */
+export function releaseKey(def: AbilityDef | undefined, feel: FeelTier): string {
+  if (!def) return feel === 'large' ? 'rel.heavy' : 'rel.swing';
+  const school = schoolOf(def.school);
+  const tags = def.tags ?? [];
+  const explicit = resolveSfxKey(def.sfx, ['rel.', 'move.', '']);
+  if (explicit) return explicit;
+  const heavy = feel === 'large' || def.feel === 'large' || tags.includes('heavy');
+  const vfxRelease = def.vfx?.release;
+  if (vfxRelease === 'slash_arc' && heavy) return 'rel.heavy';
+  if (vfxRelease && RELEASE_BY_VFX[vfxRelease]) return RELEASE_BY_VFX[vfxRelease];
+  if (def.effects.some((e) => e.type === 'dash') || tags.includes('dodge')) return 'move.dash';
+  const anim = def.vfx?.anim;
+  if (anim === 'shoot') return school === 'physical' ? 'rel.shot' : `rel.cast.${school}`;
+  if (anim === 'swing_r' || anim === 'swing_l') return heavy ? 'rel.heavy' : 'rel.swing';
+  if (anim && RELEASE_BY_ANIM[anim]) return RELEASE_BY_ANIM[anim];
+  if (tags.includes('heal')) return 'rel.healcast';
+  if (tags.includes('taunt')) return 'rel.roar';
+  if (tags.includes('summon')) return 'rel.summon';
+  if (tags.includes('defensive')) return 'rel.buff';
+  if (tags.includes('ranged') || def.effects.some((e) => e.type === 'projectile')) return school === 'physical' ? 'rel.shot' : `rel.cast.${school}`;
+  if (tags.includes('aoe') && school !== 'physical') return 'rel.nova';
+  if (tags.includes('heavy')) return 'rel.heavy';
+  if (tags.includes('melee') || tags.includes('basic')) return 'rel.swing';
+  if (def.effects.some((e) => e.type === 'heal' || e.type === 'shield')) return 'rel.healcast';
+  if (def.effects.some((e) => e.type === 'damage' && (e.shape.kind === 'circle' || e.shape.kind === 'ring'))) return school === 'physical' ? 'rel.slam' : 'rel.nova';
+  if (school === 'physical') return heavy ? 'rel.heavy' : 'rel.swing';
+  return `rel.cast.${school}`;
+}
+
+/**
+ * Collapses same-key plays from one batch (an AoE that hits 20 enemies in one tick) into a single voice that is a
+ * little louder per extra hit, keeping the loudest instance's position. Cast plays are never merged.
+ */
+export function mergePlays(actions: readonly SoundAction[]): SoundAction[] {
+  const out: SoundAction[] = [];
+  const index = new Map<string, number>();
+  const counts = new Map<string, number>();
+  for (const a of actions) {
+    if (a.kind !== 'play' || a.castOwner !== undefined) {
+      out.push(a);
+      continue;
+    }
+    const at = index.get(a.key);
+    if (at === undefined) {
+      index.set(a.key, out.length);
+      counts.set(a.key, 1);
+      out.push({ ...a });
+      continue;
+    }
+    const prev = out[at] as PlayAction;
+    counts.set(a.key, (counts.get(a.key) ?? 1) + 1);
+    if (a.gain > prev.gain) {
+      prev.gain = a.gain;
+      prev.pos = a.pos;
+    }
+    if (a.priority !== undefined && (prev.priority === undefined || a.priority > prev.priority)) prev.priority = a.priority;
+  }
+  for (const [key, n] of counts) {
+    if (n > 1) (out[index.get(key)!] as PlayAction).gain *= 1 + 0.1 * Math.min(4, n - 1);
+  }
+  return out;
+}
+
+const RELEASE_GAIN: Record<FeelTier, number> = { none: 0.7, small: 0.8, medium: 1, large: 1.15 };
+
+/** casts shorter than this are treated as instant (no charge sound) */
+export const MIN_CAST_SOUND = 0.15;
+/** hostile wind-ups at least this long get the warning swell */
+export const LONG_WINDUP = 0.9;
+export const MAX_CAST_HOLD = 3;
+
+function deathKey(tier: EnemyTier | null): string {
+  switch (tier) {
+    case 'minion':
+      return 'death.minion';
+    case 'elite':
+      return 'death.elite';
+    case 'miniboss':
+    case 'boss':
+      return 'death.boss';
+    default:
+      return 'death.normal';
+  }
+}
+
+/** appends the actions for one event to out */
+export function selectSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
+  const pid = ctx.playerId;
+  switch (ev.type) {
+    case 'damage': {
+      const toPlayer = ev.targetId === pid;
+      const fromPlayer = ev.srcId === pid;
+      const target = ctx.entity(ev.targetId);
+      const pos = toPlayer ? null : ev.pos;
+      if (ev.amount <= 0 && ev.absorbed > 0) {
+        out.push(play('hit.absorb', pos, toPlayer ? 0.9 : 0.7));
+        return;
+      }
+      if (ev.amount <= 0) return;
+      const tierGain = ev.feel === 'none' ? 0.7 : 1;
+      if (toPlayer) {
+        const heavy = ev.feel === 'large' || ev.crit;
+        out.push(play(heavy ? 'hurt.player.heavy' : 'hurt.player', null, ev.dot ? 0.5 : 1, ev.dot ? { priority: PRI.NORMAL } : {}));
+        if (!ev.dot) out.push(play(hitKey(ev.school, ev.feel), null, 0.55));
+        return;
+      }
+      const party = target?.team === 'party';
+      const priority: Priority = ev.dot ? PRI.LOW : fromPlayer ? PRI.HIGH : party ? PRI.NORMAL : PRI.LOW;
+      out.push(play(hitKey(ev.school, ev.feel), pos, (ev.dot ? 0.45 : fromPlayer ? 1 : 0.75) * tierGain, { priority }));
+      if (ev.crit && !ev.dot) out.push(play('hit.crit', pos, fromPlayer ? 1 : 0.6, { priority: fromPlayer ? PRI.HIGH : PRI.LOW }));
+      if (ev.killed && target?.team !== 'party') out.push(play('hit.kill', pos, fromPlayer ? 1 : 0.7));
+      return;
+    }
+    case 'heal': {
+      const big = ev.crit || (!ev.hot && ev.amount >= 120);
+      const toPlayer = ev.targetId === pid;
+      out.push(play(big ? 'heal.big' : 'heal.tick', toPlayer ? null : ev.pos, ev.hot ? 0.6 : 1));
+      return;
+    }
+    case 'dodged':
+      out.push(play('dodge.perfect', ev.targetId === pid ? null : ev.pos, ev.targetId === pid ? 1 : 0.6));
+      return;
+    case 'death': {
+      out.push({ kind: 'stopCast', id: ev.id });
+      if (ev.team === 'party') {
+        if (ev.id === pid) {
+          out.push(play('death.player', null));
+          out.push({ kind: 'duck', spec: DUCK.playerDeath });
+        } else out.push(play('death.party', null, 0.9));
+        return;
+      }
+      out.push(play(deathKey(ev.tier), ev.tier === 'boss' || ev.tier === 'miniboss' ? null : ev.pos));
+      return;
+    }
+    case 'revive':
+      out.push(play('revive', null, ev.id === pid ? 1 : 0.75));
+      return;
+    case 'abilityStart': {
+      if (!(ev.castTime >= MIN_CAST_SOUND)) return;
+      const caster = ctx.entity(ev.id);
+      const def = ctx.ability(ev.id, ev.abilityId);
+      const hostile = caster?.team === 'hostile';
+      const boss = caster?.tier === 'boss' || caster?.tier === 'miniboss';
+      const hold = Math.min(MAX_CAST_HOLD, Math.max(0, ev.castTime - 0.3));
+      const castPos = posOf(ev, ctx);
+      const explicit = resolveSfxKey(def?.sfx, ['cast.']);
+      const castKey = explicit && explicit.startsWith('cast.') ? explicit : `cast.${schoolOf(def?.school)}`;
+      out.push(play(castKey, castPos, hostile ? 0.7 : 0.85, { hold, castOwner: ev.id, priority: ev.id === pid ? PRI.HIGH : undefined }));
+      if (hostile && ev.interruptible) out.push(play('warn.interrupt', castPos, boss ? 1.1 : 1, { priority: PRI.HIGH }));
+      else if (hostile && (ev.castTime >= LONG_WINDUP || (boss && ev.castTime >= 0.6)) && (ev.telegraph || boss)) {
+        out.push(play('warn.windup', castPos, boss ? 1.1 : 0.85, { hold: Math.min(MAX_CAST_HOLD, Math.max(0, ev.castTime - 0.62)), castOwner: ev.id, priority: PRI.HIGH }));
+      }
+      return;
+    }
+    case 'abilityRelease': {
+      out.push({ kind: 'stopCast', id: ev.id });
+      const caster = ctx.entity(ev.id);
+      const def = ctx.ability(ev.id, ev.abilityId);
+      const key = releaseKey(def, ev.feel);
+      const mine = ev.id === pid;
+      const boss = caster?.tier === 'boss' || caster?.tier === 'miniboss';
+      const priority: Priority = mine || boss ? PRI.HIGH : caster?.team === 'party' ? PRI.NORMAL : PRI.LOW;
+      out.push(play(key, mine ? null : ev.pos, RELEASE_GAIN[ev.feel] * (mine ? 1 : 0.8), { priority, pitch: boss ? 0.85 : 1 }));
+      return;
+    }
+    case 'interrupted':
+      out.push({ kind: 'stopCast', id: ev.id });
+      out.push(play('interrupt', posOf(ev, ctx), 1.1, { priority: PRI.HIGH }));
+      return;
+    case 'staggered':
+      out.push({ kind: 'stopCast', id: ev.id });
+      out.push(play('stagger', posOf(ev, ctx), 1, { priority: PRI.HIGH }));
+      return;
+    case 'combo': {
+      const key = hasPreset(`combo.${ev.primer}`) ? `combo.${ev.primer}` : 'combo';
+      out.push(play(key, ev.srcId === pid ? null : ev.pos, ev.srcId === pid ? 1 : 0.8));
+      return;
+    }
+    case 'projectileHit':
+      out.push(play(ev.targetId === null ? 'proj.impact' : 'proj.whiff', ev.pos, ev.targetId === null ? 0.8 : 0.5));
+      return;
+    case 'dash':
+      out.push(play('move.dash', ev.id === pid ? null : ev.from, ev.id === pid ? 0.9 : 0.6, { priority: ev.id === pid ? PRI.HIGH : PRI.LOW }));
+      return;
+    case 'taunt':
+      out.push(play('taunt', posOf({ id: ev.byId }, ctx), 0.8));
+      return;
+    case 'abilityFailed':
+      if (ev.id === pid && (ev.reason === 'cooldown' || ev.reason === 'cost' || ev.reason === 'locked')) out.push(play('deny.soft', null, 0.7));
+      return;
+    case 'zoneArmed': {
+      const z = zoneInfo(ev.id, ctx);
+      out.push(play(z.hostile ? 'zone.armed.hostile' : 'zone.armed.friendly', z.pos, z.hostile ? 0.9 : 0.7));
+      return;
+    }
+    case 'door':
+      out.push(play(ev.open ? 'door.open' : 'door.close', null, 0.8));
+      return;
+    case 'runPhase':
+      if (ev.phase === 'active') out.push(play('clock.start', null, 0.8));
+      return;
+    case 'waveStart':
+      out.push(play('wave.start', null));
+      return;
+    case 'waveCleared':
+      if (ev.wave < ev.of) out.push(play('wave.cleared', null));
+      return;
+    case 'roomCleared':
+      out.push(play('room.cleared', null));
+      return;
+    case 'forces':
+      if (!ctx.state.forcesDone && ev.required > 0 && ev.value >= ev.required) {
+        ctx.state.forcesDone = true;
+        out.push(play('forces.complete', null));
+      }
+      return;
+    case 'checkpoint':
+      out.push(play('checkpoint', null, 0.8));
+      return;
+    case 'bossEngage':
+      out.push({ kind: 'duck', spec: DUCK.bossEngage });
+      out.push(play('sting.boss', null));
+      return;
+    case 'bossPhase':
+      if (ev.phase > 1) out.push(play('sting.phase', null));
+      return;
+    case 'bossDefeated':
+      out.push({ kind: 'duck', spec: DUCK.bossDefeated });
+      out.push(play('sting.bossDefeated', null));
+      return;
+    case 'timerPenalty':
+      out.push(play('clock.penalty', null));
+      return;
+    case 'wipe':
+      out.push({ kind: 'duck', spec: DUCK.wipe });
+      out.push(play('sting.wipe', null));
+      return;
+    case 'announce':
+      if (ev.style === 'danger') {
+        out.push({ kind: 'duck', spec: DUCK.danger });
+        out.push(play('alert.danger', null));
+      } else if (ev.style === 'warning') out.push(play('alert.warning', null));
+      return;
+    case 'runComplete':
+      out.push({ kind: 'duck', spec: DUCK.results });
+      out.push(play(ev.result.success ? 'sting.victory' : 'sting.defeat', null));
+      return;
+    default:
+      return;
+  }
+}
+
+/** position of an entity-scoped event; the player's own sounds are centred */
+function posOf(ev: { id: number }, ctx: SoundCtx): Vec2 | null {
+  if (ev.id === ctx.playerId) return null;
+  return ctx.positionOf(ev.id);
+}
+
+function zoneInfo(id: number, ctx: SoundCtx): { hostile: boolean; pos: Vec2 | null } {
+  const z = ctx.zone(id);
+  return z ? { hostile: z.team === 'hostile', pos: z.pos } : { hostile: true, pos: null };
+}
