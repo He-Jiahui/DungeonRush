@@ -1,0 +1,209 @@
+/**
+ * UI entry point: createUi() builds the whole DOM interface (hub, intro card, HUD, pause, results) inside the #ui root.
+ * The UI only reads game state and acts through IApp; all styling comes from one injected <style> element.
+ */
+import type { IApp, IGameSession, IUi, RewardSummary, RunResult, SimEvent } from '../core/types';
+import type { UiCtx, UiSound } from './context';
+import { h, show } from './dom';
+import { Hud } from './hud/hud';
+import { Modal } from './modal';
+import { arrowNavigate } from './nav';
+import { HubScreen } from './screens/hub';
+import { buildIntro } from './screens/intro';
+import { PauseScreen } from './screens/pause';
+import { buildResults } from './screens/results';
+import { nextRunDepth } from './format';
+import { CSS_TEXT } from './styles';
+import { Tooltip } from './tooltip';
+
+type MenuId = 'hub' | 'intro' | 'pause' | 'results' | null;
+
+/** minimum seconds between hover sounds so sweeping the mouse across a grid does not machine-gun */
+const HOVER_GAP_MS = 70;
+
+class Ui implements IUi {
+  private app!: IApp;
+  private ctx!: UiCtx;
+  private root!: HTMLElement;
+  private hub!: HubScreen;
+  private hud!: Hud;
+  private pause!: PauseScreen;
+  private introEl!: HTMLElement;
+  private resultsEl!: HTMLElement;
+  private modal!: Modal;
+  private menu: MenuId = null;
+  private session: IGameSession | null = null;
+  private lastHover = 0;
+  private hoverEl: Element | null = null;
+  private reducedMotion: MediaQueryList | null = null;
+
+  init(rootEl: HTMLElement, app: IApp): void {
+    this.app = app;
+    if (!document.getElementById('dr-ui-style')) {
+      document.head.appendChild(h('style', { id: 'dr-ui-style' }, CSS_TEXT));
+    }
+    this.reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+    this.root = h('div', { class: 'dr' });
+    rootEl.appendChild(this.root);
+    const tip = new Tooltip(this.root);
+    this.modal = new Modal(this.root, (ok) => this.sfx(ok ? 'confirm' : 'click'));
+    this.ctx = {
+      app,
+      tip,
+      modal: this.modal,
+      sfx: (name) => this.sfx(name),
+      calm: () => !!this.reducedMotion?.matches || this.app.profile.settings.reduceFlash,
+      reduceFlash: () => this.app.profile.settings.reduceFlash,
+    };
+    this.hud = new Hud(this.ctx);
+    this.hub = new HubScreen(this.ctx);
+    this.pause = new PauseScreen(this.ctx);
+    this.introEl = h('div', { class: 'dr-screen dr-intro', hidden: true });
+    this.resultsEl = h('div', { class: 'dr-screen dr-results-screen', hidden: true });
+    this.root.append(this.hud.el, this.hub.el, this.introEl, this.pause.el, this.resultsEl);
+    // modal + tooltip stay on top of every screen
+    this.root.append(this.modal.layer, tip.el);
+
+    window.addEventListener('keydown', (e) => this.onKey(e), true);
+    this.root.addEventListener('pointerover', (e) => {
+      const t = e.target instanceof Element ? e.target.closest('button:not([disabled])') : null;
+      if (t === this.hoverEl) return;
+      this.hoverEl = t;
+      if (!t || !this.menu) return;
+      const now = performance.now();
+      if (now - this.lastHover < HOVER_GAP_MS) return;
+      this.lastHover = now;
+      this.sfx('hover');
+    });
+    this.syncMotionClass();
+    this.reducedMotion?.addEventListener('change', () => this.syncMotionClass());
+  }
+
+  showHub(): void {
+    this.session = null;
+    this.hud.unbind();
+    this.modal.close(false);
+    this.hub.open('play');
+    this.setMenu('hub');
+  }
+
+  onRunStart(session: IGameSession): void {
+    this.session = session;
+    this.modal.close(false);
+    this.hud.bind(session);
+    this.introEl.replaceChildren(buildIntro(this.ctx, session, () => {
+      if (this.menu === 'intro') this.setMenu(null);
+    }));
+    this.setMenu('intro');
+  }
+
+  update(realDt: number, session: IGameSession | null): void {
+    const dt = Number.isFinite(realDt) ? Math.max(0, Math.min(0.25, realDt)) : 0;
+    if (session && this.menu !== 'hub' && this.menu !== 'results') this.hud.update(dt, session);
+    this.syncMotionClass();
+  }
+
+  handleEvents(events: SimEvent[], session: IGameSession): void {
+    if (this.menu === 'hub' || this.menu === 'results') return;
+    this.hud.handleEvents(events, session);
+  }
+
+  onRunEnd(result: RunResult, reward: RewardSummary): void {
+    const scaling = this.session ? { ...this.session.run.scaling } : null;
+    const opts = this.session?.options;
+    this.modal.close(false);
+    this.resultsEl.replaceChildren(buildResults(this.ctx, result, reward, scaling, {
+      again: () => {
+        this.sfx('confirm');
+        this.app.startRun({
+          dungeonId: result.dungeonId,
+          depth: nextRunDepth(result, this.app.profile.sealDepth),
+          role: result.role,
+          partyMode: result.partyMode,
+          autoplay: opts?.autoplay,
+        });
+      },
+      hub: () => {
+        this.sfx('click');
+        this.app.exitRun();
+      },
+    }));
+    this.hud.setVisible(false);
+    this.setMenu('results');
+  }
+
+  setPaused(paused: boolean): void {
+    if (paused) {
+      if (this.menu === 'results' || this.menu === 'hub') return;
+      this.pause.open();
+      this.setMenu('pause');
+    } else if (this.menu === 'pause') {
+      this.modal.close(false);
+      this.setMenu(null);
+    }
+  }
+
+  // ───────────── internals ─────────────
+
+  private sfx(name: UiSound): void {
+    this.app.audio.ui(name);
+  }
+
+  private setMenu(menu: MenuId): void {
+    this.menu = menu;
+    this.ctx.tip.hide();
+    show(this.hub.el, menu === 'hub');
+    show(this.introEl, menu === 'intro');
+    show(this.pause.el, menu === 'pause');
+    show(this.resultsEl, menu === 'results');
+    this.hud.setVisible(menu !== 'hub' && menu !== 'results');
+    this.root.classList.toggle('is-menu', menu !== null);
+    if (menu === 'hub') this.hub.focusDefault();
+    else if (menu === 'pause') this.pause.focusDefault();
+    else if (menu === 'intro' || menu === 'results') {
+      const el = menu === 'intro' ? this.introEl : this.resultsEl;
+      el.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
+    } else if (document.activeElement instanceof HTMLElement && this.root.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+  }
+
+  private activeScreen(): HTMLElement | null {
+    if (this.modal.open) return this.modal.layer;
+    switch (this.menu) {
+      case 'hub': return this.hub.el;
+      case 'intro': return this.introEl;
+      case 'pause': return this.pause.el;
+      case 'results': return this.resultsEl;
+      default: return null;
+    }
+  }
+
+  private onKey(e: KeyboardEvent): void {
+    const scope = this.activeScreen();
+    if (!scope) return;
+    if (e.key === 'Escape') {
+      let handled = false;
+      if (this.modal.open) {
+        this.modal.close(false);
+        handled = true;
+      } else if (this.menu === 'hub') handled = this.hub.back();
+      else if (this.menu === 'pause') handled = this.pause.back();
+      if (handled) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+      return;
+    }
+    if (e.key.startsWith('Arrow') && arrowNavigate(e, scope)) e.preventDefault();
+  }
+
+  private syncMotionClass(): void {
+    const calm = this.ctx.calm();
+    if (this.root.classList.contains('is-calm') !== calm) this.root.classList.toggle('is-calm', calm);
+  }
+}
+
+export function createUi(): IUi {
+  return new Ui();
+}

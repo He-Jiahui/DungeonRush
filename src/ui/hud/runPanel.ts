@@ -1,0 +1,126 @@
+/** Top-right run panel: countdown with Seal tiers, penalties, death pips, forces, affixes, room / wave, objective. */
+import type { IGameSession } from '../../core/types';
+import type { UiCtx } from '../context';
+import { Bar, flag, h, pulse, show, Txt } from '../dom';
+import { fmtClock, readTimer } from '../format';
+
+export class RunPanel {
+  readonly el: HTMLElement;
+  private readonly clock: Txt;
+  private readonly clockEl: HTMLElement;
+  private readonly tierEl: HTMLElement;
+  private readonly tier: Txt;
+  private readonly tierNote: Txt;
+  private readonly timeBar: Bar;
+  private readonly deaths: HTMLElement;
+  private readonly deathText: Txt;
+  private readonly forces: Bar;
+  private readonly forcesText: Txt;
+  private readonly forcesEl: HTMLElement;
+  private readonly affixes: HTMLElement;
+  private readonly room: Txt;
+  private readonly wave: Txt;
+  private readonly objective: Txt;
+  private readonly penaltyEl: HTMLElement;
+  private lastSecond = NaN;
+  private deathLimit = -1;
+  private deathCount = -1;
+
+  constructor(private readonly ctx: UiCtx) {
+    this.clockEl = h('div', { class: 'dr-clock', role: 'timer', 'aria-label': 'Time remaining' });
+    this.clock = new Txt(this.clockEl);
+    this.tierEl = h('span', { class: 'dr-tier' });
+    this.tier = new Txt(this.tierEl);
+    const noteEl = h('span', { class: 'dr-tier-note' });
+    this.tierNote = new Txt(noteEl);
+    this.timeBar = new Bar('dr-timebar', 'dr-timebar-fill', [h('i', { class: 'dr-mark m40' }), h('i', { class: 'dr-mark m20' })]);
+    this.penaltyEl = h('div', { class: 'dr-penalty', 'aria-live': 'assertive' });
+    this.deaths = h('span', { class: 'dr-deaths', 'aria-hidden': 'true' });
+    const deathTextEl = h('span', { class: 'dr-death-text' });
+    this.deathText = new Txt(deathTextEl);
+    this.forces = new Bar('dr-forces', 'dr-forces-fill');
+    const forcesTextEl = h('span', { class: 'dr-forces-text' });
+    this.forcesText = new Txt(forcesTextEl);
+    this.forcesEl = h('div', { class: 'dr-run-row dr-forces-row' }, h('small', null, 'Forces'), this.forces.el, forcesTextEl);
+    this.affixes = h('div', { class: 'dr-run-affixes' });
+    const roomEl = h('span', { class: 'dr-room' });
+    const waveEl = h('span', { class: 'dr-wave' });
+    const objEl = h('div', { class: 'dr-objective' });
+    this.room = new Txt(roomEl);
+    this.wave = new Txt(waveEl);
+    this.objective = new Txt(objEl);
+    this.el = h('div', { class: 'dr-run' },
+      h('div', { class: 'dr-clock-wrap' }, this.clockEl, this.penaltyEl),
+      h('div', { class: 'dr-tier-row' }, this.tierEl, noteEl),
+      this.timeBar.el,
+      h('div', { class: 'dr-run-row' }, h('small', null, 'Deaths'), this.deaths, deathTextEl),
+      this.forcesEl,
+      this.affixes,
+      h('div', { class: 'dr-run-room' }, roomEl, waveEl),
+      objEl,
+    );
+  }
+
+  bind(session: IGameSession): void {
+    this.lastSecond = NaN;
+    this.deathLimit = -1;
+    this.deathCount = -1;
+    this.affixes.replaceChildren(...session.run.affixes.map((a) => {
+      const chip = h('span', { class: 'dr-run-affix', tabindex: '-1', 'aria-label': a.name + ': ' + a.description }, a.icon ?? '\u2726');
+      this.ctx.tip.bind(chip, () => h('div', { class: 'dr-tip-body' }, h('div', { class: 'dr-tip-title' }, a.name), h('p', { class: 'dr-tip-text' }, a.description)));
+      return chip;
+    }));
+    show(this.affixes, session.run.affixes.length > 0);
+    this.penaltyEl.textContent = '';
+  }
+
+  penalty(seconds: number, reason: string): void {
+    this.penaltyEl.textContent = '\u2212' + Math.round(seconds) + ' s';
+    this.penaltyEl.title = reason === 'wipe' ? 'Party wipe' : 'Party member fell';
+    const frames: Keyframe[] = this.ctx.calm()
+      ? [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }]
+      : [{ opacity: 1, transform: 'translateY(0) scale(1.35)' }, { opacity: 1, transform: 'translateY(-4px) scale(1)', offset: 0.6 }, { opacity: 0, transform: 'translateY(-14px)' }];
+    pulse(this.penaltyEl, frames, 1600);
+    this.penaltyEl.style.opacity = '0';
+    if (!this.ctx.reduceFlash()) pulse(this.clockEl, [{ color: '#ff5a36', textShadow: '0 0 18px rgba(255,90,54,.9)' }, { color: '', textShadow: '' }], 700);
+  }
+
+  update(session: IGameSession): void {
+    const run = session.run;
+    const t = readTimer(run.timeLimit, run.elapsed, run.penalty);
+    const sec = Math.floor(t.remaining);
+    if (sec !== this.lastSecond) {
+      this.lastSecond = sec;
+      this.clock.set((t.remaining < 0 ? '+' : '') + fmtClock(t.remaining < 0 ? -t.remaining : t.remaining));
+      const intro = run.phase === 'intro';
+      this.tier.set(t.upgrade > 0 ? '+' + t.upgrade : 'Overtime');
+      this.tierNote.set(intro ? 'Starts when you move out' : t.upgrade > 1 ? 'drops in ' + fmtClock(t.untilDrop) : t.upgrade === 1 ? 'in time' : 'Seal holds');
+      this.el.dataset.tier = String(t.upgrade);
+      flag(this.el, 'is-urgent', t.remaining > 0 && t.remaining <= 60 && run.phase === 'active');
+    }
+    this.timeBar.set(t.frac);
+    if (run.deathLimit !== this.deathLimit || run.deaths !== this.deathCount) {
+      if (run.deathLimit !== this.deathLimit) {
+        this.deathLimit = run.deathLimit;
+        this.deaths.replaceChildren();
+        const n = Math.max(0, Math.min(12, run.deathLimit | 0));
+        for (let i = 0; i < n; i++) this.deaths.appendChild(h('i'));
+      }
+      this.deathCount = run.deaths;
+      for (let i = 0; i < this.deaths.children.length; i++) flag(this.deaths.children[i], 'on', i < run.deaths);
+      this.deathText.set(run.deaths + '/' + run.deathLimit);
+      flag(this.el, 'is-deathwarn', run.deathLimit - run.deaths <= 1);
+    }
+    const req = run.forcesRequired > 0 ? run.forcesRequired : 0;
+    const frac = req > 0 ? Math.min(1, run.forces / req) : 1;
+    this.forces.set(frac);
+    this.forcesText.set(req > 0 ? (frac >= 1 ? '\u2713 100%' : Math.floor(frac * 100) + '%') : '');
+    flag(this.forcesEl, 'is-done', frac >= 1);
+    show(this.forcesEl, req > 0);
+
+    const room = run.rooms[run.roomIndex];
+    this.room.set(room ? room.name : '');
+    this.wave.set(room && room.waves > 0 && room.state === 'active' ? 'Wave ' + Math.max(1, room.wave) + '/' + room.waves : '');
+    this.objective.set(run.objective);
+  }
+}

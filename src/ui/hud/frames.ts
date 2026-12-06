@@ -1,0 +1,404 @@
+/** HUD unit frames: player frame + action bar, party frames, boss frame, target frame. */
+import type { AbilityState, Entity, IGameSession, SlotKey } from '../../core/types';
+import { SLOT_KEYS } from '../../core/types';
+import type { UiCtx } from '../context';
+import { abilityGlyph, roleStyle } from '../components';
+import { Bar, CssVar, flag, h, pulse, show, Txt } from '../dom';
+import { fmtCooldown, prettyId, ROLE_GLYPH, useFailText } from '../format';
+import { CastBar, CooldownTxt, findAbility, HpBar, StatusStrip, statusLook } from './parts';
+
+// ───────────── player frame + action bar ─────────────
+
+interface SlotView {
+  key: SlotKey;
+  el: HTMLElement;
+  icon: Txt;
+  cd: CssVar;
+  cdText: CooldownTxt;
+  charges: Txt;
+  keyLabel: Txt;
+  pipsEl: HTMLElement;
+  pips: HTMLElement[];
+  /** ability ids that resolve to this slot (basic chain steps included) */
+  ids: string[];
+  state: AbilityState | null;
+}
+
+export class PlayerHud {
+  readonly el: HTMLElement;
+  private readonly hp = new HpBar('dr-player-hp', true);
+  private readonly res: Bar;
+  private readonly resText: Txt;
+  private readonly resName: Txt;
+  private readonly statuses = new StatusStrip('dr-player-st', 10);
+  private readonly cast = new CastBar('dr-player-cast', 0.25);
+  private readonly slots: SlotView[] = [];
+  private readonly slotOf = new Map<string, SlotView>();
+  private readonly failText: Txt;
+  private readonly failEl: HTMLElement;
+  private readonly bars: HTMLElement;
+  private failTimer = 0;
+  private resourceName = '';
+
+  constructor(private readonly ctx: UiCtx) {
+    this.res = new Bar('dr-res', 'dr-res-fill');
+    const resTextEl = h('span', { class: 'dr-res-text' });
+    const resNameEl = h('span', { class: 'dr-res-name' });
+    this.res.el.append(resNameEl, resTextEl);
+    this.resText = new Txt(resTextEl);
+    this.resName = new Txt(resNameEl);
+    this.failEl = h('div', { class: 'dr-fail', 'aria-live': 'polite' });
+    this.failText = new Txt(this.failEl);
+    const bar = h('div', { class: 'dr-actionbar' });
+    for (const key of SLOT_KEYS) {
+      const icon = h('span', { class: 'dr-slot-icon' });
+      const cdText = h('span', { class: 'dr-slot-cdtext' });
+      const charges = h('span', { class: 'dr-slot-charges' });
+      const keyLabel = h('kbd', { class: 'dr-slot-key' });
+      const pipsEl = h('span', { class: 'dr-slot-pips' });
+      const el = h('div', { class: 'dr-slot dr-slot-' + key }, icon, h('span', { class: 'dr-slot-sweep' }), cdText, keyLabel, charges, pipsEl);
+      bar.appendChild(el);
+      this.slots.push({
+        key, el, icon: new Txt(icon), cd: new CssVar(el, '--cd', 0.004), cdText: new CooldownTxt(new Txt(cdText)), charges: new Txt(charges), keyLabel: new Txt(keyLabel),
+        pipsEl, pips: [], ids: [], state: null,
+      });
+    }
+    this.bars = h('div', { class: 'dr-player-bars' }, this.hp.el, this.res.el);
+    this.el = h('div', { class: 'dr-player' },
+      this.cast.el,
+      this.statuses.el,
+      this.bars,
+      this.failEl,
+      bar,
+    );
+  }
+
+  bind(session: IGameSession): void {
+    const p = session.player;
+    const cls = this.ctx.app.meta.getClass(session.options.role);
+    this.el.setAttribute('style', roleStyle(cls));
+    this.resourceName = cls.resourceName;
+    this.resName.set(cls.resourceName);
+    this.hp.snap();
+    this.slotOf.clear();
+    for (const s of this.slots) {
+      const id = p.loadout[s.key];
+      s.ids = [];
+      s.state = null;
+      if (id) {
+        // follow the basic chain so every step maps back to the slot
+        let cur: string | undefined = id;
+        for (let guard = 0; cur && guard < 6 && !s.ids.includes(cur); guard++) {
+          s.ids.push(cur);
+          cur = findAbility(p, cur)?.comboNext;
+        }
+      }
+      for (const aid of s.ids) this.slotOf.set(aid, s);
+      const def = id ? findAbility(p, id) : undefined;
+      s.icon.set(abilityGlyph(def));
+      s.keyLabel.set(this.ctx.app.input.label(s.key));
+      s.el.title = def ? def.name : '';
+      flag(s.el, 'is-empty', !def);
+      s.pipsEl.replaceChildren();
+      s.pips = [];
+      if (s.key === 'basic' && s.ids.length > 1) {
+        for (let i = 0; i < s.ids.length; i++) {
+          const pip = h('i');
+          s.pipsEl.appendChild(pip);
+          s.pips.push(pip);
+        }
+      }
+    }
+    this.failTimer = 0;
+    this.failText.set('');
+  }
+
+  update(dt: number, session: IGameSession): void {
+    const p = session.player;
+    const st = p.stats;
+    this.hp.update(dt, p.hp, st.maxHp, p.shield);
+    flag(this.bars, 'is-low', p.alive && p.hp / Math.max(1, st.maxHp) < 0.3);
+    const maxRes = st.maxResource > 0 ? st.maxResource : 0;
+    this.res.set(maxRes > 0 ? p.resource / maxRes : 0);
+    this.resText.set(maxRes > 0 ? Math.floor(Math.max(0, p.resource)) + ' / ' + Math.round(maxRes) : '');
+    this.statuses.update(p.statuses);
+    this.cast.update(dt, p);
+
+    const haste = 1 + Math.max(-0.75, Number.isFinite(st.haste) ? st.haste : 0);
+    const cc = p.stunned || p.silenced || !p.alive;
+    const acting = p.action?.abilityId ?? '';
+    for (const s of this.slots) {
+      if (!s.ids.length) continue;
+      if (!s.state || s.state.def.id !== s.ids[0]) s.state = p.abilities.find((a) => a.def.id === s.ids[0]) ?? null;
+      const a = s.state;
+      if (!a) continue;
+      const def = a.def;
+      const maxCharges = Math.max(1, def.charges ?? 1);
+      const cdTotal = def.cooldown > 0 ? def.cooldown / haste : 0;
+      const cooling = a.cooldownLeft > 0.001 && cdTotal > 0;
+      s.cd.set(cooling ? Math.min(1, a.cooldownLeft / cdTotal) : 0);
+      const empty = a.charges <= 0 && cooling;
+      s.cdText.set(empty ? a.cooldownLeft : a.lockout > 0 ? a.lockout : -1);
+      s.charges.set(maxCharges > 1 ? String(a.charges) : '');
+      flag(s.el, 'is-cooling', empty);
+      flag(s.el, 'is-poor', (def.cost ?? 0) > p.resource + 1e-6);
+      flag(s.el, 'is-locked', a.lockout > 0);
+      flag(s.el, 'is-cc', cc);
+      flag(s.el, 'is-active', acting !== '' && s.ids.includes(acting));
+      if (s.pips.length) {
+        // pips lit = chain steps already landed; the finisher pip glows when it is next
+        const next = p.comboNext && p.comboTimer > 0 ? s.ids.indexOf(p.comboNext) : -1;
+        for (let i = 0; i < s.pips.length; i++) {
+          flag(s.pips[i], 'on', next > 0 && i < next);
+          flag(s.pips[i], 'next', next > 0 && i === next);
+        }
+      }
+    }
+    if (this.failTimer > 0) {
+      this.failTimer -= dt;
+      if (this.failTimer <= 0) this.failText.set('');
+    }
+  }
+
+  abilityFired(abilityId: string): void {
+    const s = this.slotOf.get(abilityId);
+    if (!s || this.ctx.calm()) return;
+    pulse(s.el, [{ transform: 'scale(1.12)', filter: 'brightness(1.8)' }, { transform: 'scale(1)', filter: 'brightness(1)' }], 220);
+  }
+
+  abilityFailed(abilityId: string, reason: string): void {
+    const s = this.slotOf.get(abilityId);
+    const text = useFailText(reason, this.resourceName);
+    if (!s || !text) return;
+    pulse(s.el, [{ boxShadow: '0 0 0 2px rgba(255,90,54,.95)' }, { boxShadow: '0 0 0 2px rgba(255,90,54,0)' }], 380);
+    this.failText.set(text);
+    this.failTimer = 1.1;
+  }
+
+  interrupted(): void {
+    this.cast.interrupted();
+  }
+}
+
+// ───────────── party frames ─────────────
+
+interface MemberView { id: number; el: HTMLElement; hp: HpBar; name: Txt; state: Txt; st: StatusStrip; key: number }
+
+export class PartyFrames {
+  readonly el: HTMLElement;
+  private views: MemberView[] = [];
+  private signature = -1;
+
+  constructor(private readonly ctx: UiCtx) {
+    this.el = h('div', { class: 'dr-party', 'aria-label': 'Party' });
+  }
+
+  update(dt: number, session: IGameSession): void {
+    const w = session.world;
+    // membership key: count and id sum (party members are only ever added, never swapped mid-run)
+    let count = 0;
+    let idSum = 0;
+    for (const e of w.entities) {
+      if (e.team === 'party' && e.kind !== 'enemy') {
+        count++;
+        idSum += e.id;
+      }
+    }
+    const sig = count * 1e7 + idSum;
+    if (sig !== this.signature) this.rebuild(session, sig);
+    show(this.el, this.views.length > 1);
+    const respawns = session.run.respawns;
+    for (const v of this.views) {
+      const e = w.getEntity(v.id);
+      if (!e) continue;
+      const down = e.downed || !e.alive;
+      v.hp.update(dt, down ? 0 : e.hp, e.stats.maxHp, down ? 0 : e.shield, 'none');
+      flag(v.el, 'is-down', down);
+      const r = respawns[e.id];
+      const pct = Math.round((e.hp / Math.max(1, e.stats.maxHp)) * 100);
+      const key = down ? (r !== undefined && r > 0 ? -1000 - Math.ceil(r * 10) : -1) : pct;
+      if (key !== v.key) {
+        v.key = key;
+        v.state.set(down ? (r !== undefined && r > 0 ? 'Rising ' + fmtCooldown(r) : 'Down') : pct + '%');
+      }
+      flag(v.el, 'is-low', !down && e.hp / Math.max(1, e.stats.maxHp) < 0.35);
+      v.st.update(e.statuses, true);
+    }
+  }
+
+  private rebuild(session: IGameSession, sig: number): void {
+    this.signature = sig;
+    this.views = [];
+    this.el.replaceChildren();
+    const members = session.world.entities.filter((e) => e.team === 'party' && e.kind !== 'enemy');
+    members.sort((a, b) => (a.id === session.playerId ? -1 : b.id === session.playerId ? 1 : a.id - b.id));
+    for (const e of members) {
+      const nameEl = h('span', { class: 'dr-pf-name' });
+      const stateEl = h('span', { class: 'dr-pf-state' });
+      const hp = new HpBar('dr-pf-hp', false);
+      const st = new StatusStrip('dr-pf-st', 4);
+      const role = e.role;
+      const cls = role ? this.ctx.app.meta.getClass(role) : null;
+      const el = h('div', { class: 'dr-pf' + (e.id === session.playerId ? ' is-you' : ''), style: cls ? roleStyle(cls) : '' },
+        h('span', { class: 'dr-pf-role', 'aria-hidden': 'true' }, role ? ROLE_GLYPH[role] : '?'),
+        h('div', { class: 'dr-pf-main' }, h('div', { class: 'dr-pf-top' }, nameEl, stateEl), hp.el, st.el));
+      const v: MemberView = { id: e.id, el, hp, name: new Txt(nameEl), state: new Txt(stateEl), st, key: NaN };
+      v.name.set(e.id === session.playerId ? e.name + ' (you)' : e.name);
+      this.el.appendChild(el);
+      this.views.push(v);
+    }
+  }
+}
+
+// ───────────── boss frame ─────────────
+
+export class BossFrame {
+  readonly el: HTMLElement;
+  private readonly hp = new HpBar('dr-boss-hp', true);
+  private readonly name: Txt;
+  private readonly title: Txt;
+  private readonly phaseLabel: Txt;
+  private readonly pips: HTMLElement;
+  private readonly stagger: Bar;
+  private readonly chips: { enrage: HTMLElement; broken: HTMLElement };
+  private readonly cast = new CastBar('dr-boss-cast');
+  private bossId: number | null = null;
+  private phaseName = '';
+  private pipCount = -1;
+  private lastPhase = -1;
+
+  constructor() {
+    const nameEl = h('span', { class: 'dr-boss-name' });
+    const titleEl = h('span', { class: 'dr-boss-title' });
+    const phaseEl = h('span', { class: 'dr-boss-phase' });
+    this.pips = h('span', { class: 'dr-boss-pips', 'aria-hidden': 'true' });
+    this.stagger = new Bar('dr-stagger', 'dr-stagger-fill');
+    this.chips = {
+      enrage: h('span', { class: 'dr-boss-chip is-enrage', hidden: true }, 'Enraged'),
+      broken: h('span', { class: 'dr-boss-chip is-broken', hidden: true }, 'Broken \u00B7 +25% damage'),
+    };
+    this.name = new Txt(nameEl);
+    this.title = new Txt(titleEl);
+    this.phaseLabel = new Txt(phaseEl);
+    this.el = h('div', { class: 'dr-boss', hidden: true },
+      h('div', { class: 'dr-boss-head' }, h('span', { class: 'dr-boss-names' }, titleEl, nameEl), h('span', { class: 'dr-boss-right' }, phaseEl, this.pips)),
+      this.hp.el,
+      h('div', { class: 'dr-boss-sub' }, h('span', { class: 'dr-stagger-wrap' }, h('small', null, 'Break'), this.stagger.el), this.chips.enrage, this.chips.broken),
+      this.cast.el,
+    );
+  }
+
+  engage(id: number, title?: string): void {
+    if (this.bossId !== id) {
+      this.hp.snap();
+      this.phaseName = '';
+      this.lastPhase = -1;
+    }
+    this.bossId = id;
+    if (title !== undefined) this.title.set(title);
+  }
+
+  setPhaseName(id: number, name: string | undefined): void {
+    if (id !== this.bossId) this.engage(id);
+    this.phaseName = name ?? '';
+    this.lastPhase = -1;
+  }
+
+  interrupted(id: number): void {
+    if (id === this.bossId) this.cast.interrupted();
+  }
+
+  get id(): number | null {
+    return this.bossId;
+  }
+
+  update(dt: number, session: IGameSession): void {
+    const run = session.run;
+    const id = run.bossId;
+    const e = id !== null ? session.world.getEntity(id) : undefined;
+    const visible = !!e && e.alive && run.phase === 'active';
+    show(this.el, visible);
+    if (!visible || !e || id === null) return;
+    if (this.bossId !== id) this.engage(id);
+    this.name.set(e.name);
+    this.hp.update(dt, e.hp, e.stats.maxHp, e.shield, 'pct');
+    const of = Math.max(1, run.bossPhases | 0);
+    if (of !== this.pipCount) {
+      this.pipCount = of;
+      this.pips.replaceChildren();
+      for (let i = 0; i < of; i++) this.pips.appendChild(h('i'));
+      this.lastPhase = -1;
+    }
+    const phase = Math.max(1, Math.min(of, run.bossPhase | 0));
+    if (phase !== this.lastPhase) {
+      this.lastPhase = phase;
+      for (let i = 0; i < this.pips.children.length; i++) flag(this.pips.children[i], 'on', i < phase);
+      this.phaseLabel.set(of > 1 ? (this.phaseName ? this.phaseName : 'Phase ' + phase + ' of ' + of) : '');
+    }
+    const poise = e.stats.poise;
+    let broken = false;
+    let enraged = false;
+    for (const s of e.statuses) {
+      if (s.id === 'st.staggered') broken = e.stunned;
+      if (statusLook(s.id).enrage) enraged = true;
+    }
+    this.stagger.set(broken ? 1 : poise > 0 ? e.stagger / poise : 0);
+    flag(this.el, 'has-poise', poise > 0);
+    show(this.chips.broken, broken);
+    show(this.chips.enrage, enraged);
+    flag(this.el, 'is-broken', broken);
+    flag(this.el, 'is-enraged', enraged);
+    this.cast.update(dt, e);
+  }
+}
+
+// ───────────── target frame ─────────────
+
+const TIER_LABEL: Record<string, string> = { minion: 'Minion', normal: 'Foe', elite: 'Elite', miniboss: 'Guardian', boss: 'Boss' };
+
+export class TargetFrame {
+  readonly el: HTMLElement;
+  private readonly hp = new HpBar('dr-target-hp', true);
+  private readonly name: Txt;
+  private readonly tier: Txt;
+  private readonly st = new StatusStrip('dr-target-st', 6);
+  private readonly cast = new CastBar('dr-target-cast');
+  private targetId: number | null = null;
+
+  constructor() {
+    const nameEl = h('span', { class: 'dr-target-name' });
+    const tierEl = h('span', { class: 'dr-target-tier' });
+    this.name = new Txt(nameEl);
+    this.tier = new Txt(tierEl);
+    this.el = h('div', { class: 'dr-target', hidden: true },
+      h('div', { class: 'dr-target-head' }, nameEl, tierEl), this.hp.el, this.st.el, this.cast.el);
+  }
+
+  interrupted(id: number): void {
+    if (id === this.targetId) this.cast.interrupted();
+  }
+
+  update(dt: number, session: IGameSession): void {
+    const p = session.player;
+    const id = p.targetId;
+    const e: Entity | undefined = id !== null ? session.world.getEntity(id) : undefined;
+    const visible = !!e && e.alive && e.team === 'hostile' && e.id !== session.run.bossId;
+    show(this.el, visible);
+    if (!visible || !e) {
+      this.targetId = null;
+      return;
+    }
+    if (e.id !== this.targetId) {
+      this.targetId = e.id;
+      this.hp.snap();
+      this.name.set(e.name || prettyId(e.defId));
+      const tier = e.tier ?? 'normal';
+      this.tier.set(TIER_LABEL[tier] ?? prettyId(tier));
+      this.el.dataset.tier = tier;
+    }
+    this.hp.update(dt, e.hp, e.stats.maxHp, e.shield, 'value');
+    this.st.update(e.statuses, true);
+    this.cast.update(dt, e);
+  }
+}
+

@@ -1,0 +1,230 @@
+/** HUD primitives: hp bar with shield + trailing damage, cast bar, status strip. All updates are change-only. */
+import type { AbilityDef, Entity, StatusInstance } from '../../core/types';
+import { getAbility, getStatus, hasAbility, hasStatusDef } from '../../core/registry';
+import { Bar, flag, h, show, Txt } from '../dom';
+import { fmtCooldown, fmtInt, prettyId } from '../format';
+
+/** countdown text (see fmtCooldown) that only re-formats when the shown value changes */
+export class CooldownTxt {
+  private key = NaN;
+  constructor(private readonly txt: Txt) {}
+  /** seconds to show, or a negative / non-finite value to clear */
+  set(seconds: number): void {
+    const key = !Number.isFinite(seconds) || seconds < 0 ? -1 : seconds >= 3 ? Math.ceil(seconds) * 100 : Math.round(seconds * 10);
+    if (key === this.key) return;
+    this.key = key;
+    this.txt.set(key < 0 ? '' : fmtCooldown(seconds));
+  }
+}
+
+/** seconds the trailing chunk holds before it drains, and its drain speed (fraction of the bar per second) */
+const TRAIL_HOLD = 0.4;
+const TRAIL_RATE = 0.7;
+
+export class HpBar {
+  readonly el: HTMLElement;
+  private readonly fill: Bar;
+  private readonly trail: HTMLElement;
+  private readonly shield: HTMLElement;
+  private readonly text: Txt | null;
+  private trailFrac = 1;
+  private hold = 0;
+  private lastTrail = -1;
+  private lastShield = '';
+  private shownHp = NaN;
+  private shownShield = NaN;
+  private shownMax = NaN;
+
+  constructor(cls: string, withText: boolean) {
+    this.fill = new Bar('dr-hp-main', 'dr-hp-fill');
+    this.trail = h('div', { class: 'dr-hp-trail' });
+    this.shield = h('div', { class: 'dr-hp-shield' });
+    const label = withText ? h('span', { class: 'dr-hp-text' }) : null;
+    this.text = label ? new Txt(label) : null;
+    this.el = h('div', { class: 'dr-hp ' + cls }, this.trail, this.fill.el, this.shield, label);
+  }
+
+  /** hard reset (new entity) */
+  snap(): void {
+    this.trailFrac = 1;
+    this.hold = 0;
+  }
+
+  update(dt: number, hp: number, maxHp: number, shield: number, textMode: 'value' | 'pct' | 'none' = 'value'): void {
+    const max = maxHp > 0 && Number.isFinite(maxHp) ? maxHp : 1;
+    const frac = Math.max(0, Math.min(1, (Number.isFinite(hp) ? hp : 0) / max));
+    this.fill.set(frac);
+    if (frac >= this.trailFrac) {
+      this.trailFrac = frac;
+      this.hold = TRAIL_HOLD;
+    } else if (this.hold > 0) this.hold -= dt;
+    else this.trailFrac = Math.max(frac, this.trailFrac - TRAIL_RATE * dt);
+    const tq = Math.round(this.trailFrac * 1000);
+    if (tq !== this.lastTrail) {
+      this.lastTrail = tq;
+      this.trail.style.transform = 'scaleX(' + tq / 1000 + ')';
+    }
+    const sFrac = Math.max(0, Math.min(1, (Number.isFinite(shield) ? shield : 0) / max));
+    // the absorb sits after current hp; when it would overflow, it overlays the end of the bar instead
+    const start = frac + sFrac > 1 ? 1 - sFrac : frac;
+    const key = sFrac < 0.002 ? '' : 'translateX(' + (start * 100).toFixed(1) + '%) scaleX(' + sFrac.toFixed(3) + ')';
+    if (key !== this.lastShield) {
+      this.lastShield = key;
+      this.shield.style.transform = key || 'scaleX(0)';
+    }
+    if (this.text) {
+      const hpR = Math.max(0, Math.round(Number.isFinite(hp) ? hp : 0));
+      const shR = Math.max(0, Math.round(Number.isFinite(shield) ? shield : 0));
+      // 'pct' mode keys on the shown permille instead of raw hp
+      const shownHp = textMode === 'value' ? hpR : textMode === 'pct' ? Math.round(frac * 1000) : -1;
+      const maxR = Math.round(max);
+      if (shownHp !== this.shownHp || shR !== this.shownShield || maxR !== this.shownMax) {
+        this.shownHp = shownHp;
+        this.shownShield = shR;
+        this.shownMax = maxR;
+        if (textMode === 'value') this.text.set(fmtInt(hpR) + (shR >= 1 ? ' (+' + fmtInt(shR) + ')' : '') + ' / ' + fmtInt(max));
+        else if (textMode === 'pct') this.text.set((frac * 100).toFixed(frac < 0.1 && frac > 0 ? 1 : 0) + '%');
+        else this.text.set('');
+      }
+    }
+  }
+}
+
+export function findAbility(e: Entity, id: string): AbilityDef | undefined {
+  for (const a of e.abilities) if (a.def.id === id) return a.def;
+  return hasAbility(id) ? getAbility(id) : undefined;
+}
+
+/** a cast bar for any entity's wind-up / channel; interruptible casts get the INTERRUPT treatment */
+export class CastBar {
+  readonly el: HTMLElement;
+  private readonly bar: Bar;
+  private readonly name: Txt;
+  private readonly time: CooldownTxt;
+  private readonly tag: HTMLElement;
+  private interruptedFor = 0;
+  private lastAbility = '';
+
+  constructor(cls: string, private readonly minWindup = 0) {
+    const nameEl = h('span', { class: 'dr-cast-name' });
+    const timeEl = h('span', { class: 'dr-cast-time' });
+    this.tag = h('span', { class: 'dr-cast-tag' }, 'Interrupt');
+    this.bar = new Bar('dr-cast-bar', 'dr-cast-fill');
+    this.bar.el.append(nameEl, this.tag, timeEl);
+    this.name = new Txt(nameEl);
+    this.time = new CooldownTxt(new Txt(timeEl));
+    this.el = h('div', { class: 'dr-cast ' + cls, hidden: true }, this.bar.el);
+  }
+
+  /** show "Interrupted" on the bar for a moment */
+  interrupted(): void {
+    this.interruptedFor = 0.9;
+    this.name.set('Interrupted');
+    this.time.set(-1);
+    this.bar.set(1);
+    flag(this.el, 'is-broken', true);
+    flag(this.el, 'is-kick', false);
+    show(this.el, true);
+  }
+
+  update(dt: number, e: Entity | null): void {
+    if (this.interruptedFor > 0) {
+      this.interruptedFor -= dt;
+      if (this.interruptedFor > 0) return;
+      flag(this.el, 'is-broken', false);
+      this.lastAbility = '';
+    }
+    const act = e && e.alive ? e.action : null;
+    const casting = !!act && (act.phase === 'channel' || (act.phase === 'windup' && act.duration >= this.minWindup));
+    show(this.el, casting);
+    if (!casting || !act || !e) return;
+    const dur = act.duration > 0 ? act.duration : 1;
+    const t = Math.max(0, Math.min(1, act.t / dur));
+    const channel = act.phase === 'channel';
+    this.bar.set(channel ? 1 - t : t);
+    if (act.abilityId !== this.lastAbility) {
+      this.lastAbility = act.abilityId;
+      const def = findAbility(e, act.abilityId);
+      this.name.set(def?.name ?? prettyId(act.abilityId));
+      const kick = !!def?.interruptible;
+      flag(this.el, 'is-kick', kick);
+      flag(this.el, 'is-channel', channel);
+    }
+    this.time.set(Math.max(0, dur - act.t));
+  }
+}
+
+interface StatusLook { icon: string; name: string; debuff: boolean; primer: boolean; enrage: boolean }
+const LOOK = new Map<string, StatusLook>();
+const PRIMER_GLYPH: Record<string, string> = { sunder: '\u{1F528}', ignite: '\u{1F525}', chill: '\u2744\uFE0F', mark: '\u{1F3AF}', shock: '\u26A1' };
+
+export function statusLook(id: string): StatusLook {
+  let look = LOOK.get(id);
+  if (look) return look;
+  if (hasStatusDef(id)) {
+    const d = getStatus(id);
+    look = {
+      icon: d.icon ?? (d.primer ? PRIMER_GLYPH[d.primer] : undefined) ?? d.name.slice(0, 1).toUpperCase(),
+      name: d.name,
+      debuff: d.kind === 'debuff',
+      primer: !!d.primer,
+      enrage: d.vfx === 'enrage' || !!d.tags?.includes('enrage'),
+    };
+  } else {
+    look = { icon: '\u2022', name: prettyId(id), debuff: false, primer: false, enrage: false };
+  }
+  LOOK.set(id, look);
+  return look;
+}
+
+interface StatusSlot { el: HTMLElement; icon: Txt; stacks: Txt; time: CooldownTxt; id: string }
+
+/** pooled status icons (icon, stacks, remaining seconds) */
+export class StatusStrip {
+  readonly el: HTMLElement;
+  private readonly pool: StatusSlot[] = [];
+
+  constructor(cls: string, private readonly max: number) {
+    this.el = h('div', { class: 'dr-statuses ' + cls });
+  }
+
+  update(list: readonly StatusInstance[], wantDebuffsFirst = false): void {
+    let n = 0;
+    // two passes keep the order stable without allocating a sorted copy
+    for (let pass = 0; pass < 2 && n < this.max; pass++) {
+      for (let i = 0; i < list.length && n < this.max; i++) {
+        const s = list[i];
+        const look = statusLook(s.id);
+        const firstPass = wantDebuffsFirst ? look.debuff || look.primer : !look.debuff;
+        if ((pass === 0) !== firstPass) continue;
+        const slot = this.slot(n++);
+        if (slot.id !== s.id) {
+          slot.id = s.id;
+          slot.icon.set(look.icon);
+          slot.el.title = look.name;
+          flag(slot.el, 'is-debuff', look.debuff);
+          flag(slot.el, 'is-primer', look.primer);
+        }
+        slot.stacks.set(s.stacks > 1 ? String(s.stacks) : '');
+        slot.time.set(Number.isFinite(s.timeLeft) && s.timeLeft < 60 ? s.timeLeft : -1);
+        flag(slot.el, 'is-ending', Number.isFinite(s.timeLeft) && s.timeLeft < 3);
+        show(slot.el, true);
+      }
+    }
+    for (let i = n; i < this.pool.length; i++) show(this.pool[i].el, false);
+  }
+
+  private slot(i: number): StatusSlot {
+    let s = this.pool[i];
+    if (!s) {
+      const icon = h('span', { class: 'dr-st-icon' });
+      const stacks = h('span', { class: 'dr-st-stacks' });
+      const time = h('span', { class: 'dr-st-time' });
+      const el = h('span', { class: 'dr-st' }, icon, stacks, time);
+      this.el.appendChild(el);
+      s = { el, icon: new Txt(icon), stacks: new Txt(stacks), time: new CooldownTxt(new Txt(time)), id: '' };
+      this.pool[i] = s;
+    }
+    return s;
+  }
+}
