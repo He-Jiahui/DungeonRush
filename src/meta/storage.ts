@@ -1,6 +1,6 @@
 /**
  * Key/value persistence. Uses window.localStorage when it exists and accepts writes; otherwise (node, private mode,
- * storage disabled) an in-memory map, so meta works headless. Resolved lazily on first use, never at module load.
+ * storage disabled) an in-memory map, so meta works headless. Gritd lazily on first use, never at module load.
  */
 export interface KeyValueStore {
   get(key: string): string | null;

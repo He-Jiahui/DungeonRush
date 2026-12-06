@@ -1,7 +1,7 @@
 /**
- * Duskblade — the damage dealer. Twin-blade skirmisher built around primer → detonator loops:
- * Hexblade Toss marks, Umbral Step shocks, Shadow Rend cashes them in and refunds Focus.
- * Resource: Focus, regenerating quickly and spent on abilities.
+ * Vesperblade — the damage dealer. Twin-blade skirmisher built around primer → detonator loops:
+ * Sigil Knife marks, Gloamstride shocks, Gloam Lunge cashes them in and refunds Verve.
+ * Resource: Verve, regenerating quickly and spent on abilities.
  */
 import type { AbilityDef, ClassDef, TalentDef } from '../core/types';
 
@@ -11,7 +11,7 @@ const SHADOW = 0x7a3cff;
 
 const basic1: AbilityDef = {
   id: 'dps.cut1', name: 'Twin Cut', icon: '⚔️', school: 'physical',
-  description: 'Quick cross slash for 20% power. Builds 4 Focus.',
+  description: 'Quick cross slash for 20% power. Builds 4 Verve.',
   cooldown: 0, castTime: 0.08, recovery: 0.28, range: 2.8, targeting: 'direction', gain: 4,
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 2.8, arcDeg: 100 }, amount: { power: 0.2 }, stagger: 5, feel: 'small' }],
   comboNext: 'dps.cut2', comboWindow: 0.8, feel: 'small', tags: ['basic', 'melee'],
@@ -19,15 +19,15 @@ const basic1: AbilityDef = {
 };
 const basic2: AbilityDef = {
   id: 'dps.cut2', name: 'Reverse Cut', icon: '⚔️', school: 'physical',
-  description: 'Returning slash for 22% power. Builds 4 Focus.',
+  description: 'Returning slash for 22% power. Builds 4 Verve.',
   cooldown: 0, castTime: 0.08, recovery: 0.28, range: 2.8, targeting: 'direction', gain: 4,
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 2.8, arcDeg: 100 }, amount: { power: 0.22 }, stagger: 6, feel: 'small' }],
   comboNext: 'dps.cut3', comboWindow: 0.8, feel: 'small', tags: ['basic', 'melee'],
   vfx: { release: 'slash_arc', impact: 'spark', anim: 'swing_l', color: MAGENTA },
 };
 const basic3: AbilityDef = {
-  id: 'dps.cut3', name: 'Rending Flurry', icon: '⚔️', school: 'physical',
-  description: 'Spinning finisher for 42% power that staggers and opens a Bleed (7% power per second for 4 s). Builds 8 Focus.',
+  id: 'dps.cut3', name: 'Spiral Gash', icon: '⚔️', school: 'physical',
+  description: 'Spinning finisher for 42% power that staggers and opens a Bleed (7% power per second for 4 s). Builds 8 Verve.',
   cooldown: 0, castTime: 0.18, recovery: 0.38, range: 3, targeting: 'direction', gain: 8,
   effects: [{
     type: 'damage', shape: { kind: 'circle', radius: 3 }, amount: { power: 0.42 }, stagger: 18, feel: 'medium',
@@ -38,8 +38,8 @@ const basic3: AbilityDef = {
 };
 
 const rend: AbilityDef = {
-  id: 'dps.rend', name: 'Shadow Rend', icon: '🌒', school: 'shadow',
-  description: 'Lunging double thrust for 80% power in a 4.5 m line. Every primed enemy hit is detonated for another 110% power; each detonation refunds 15 Focus. Costs 25 Focus.',
+  id: 'dps.rend', name: 'Gloam Lunge', icon: '🌒', school: 'shadow',
+  description: 'Lunging double thrust for 80% power in a 4.5 m line. Every primed enemy hit is detonated for another 110% power; each detonation refunds 15 Verve. Costs 25 Verve.',
   cooldown: 6, cost: 25, castTime: 0.22, recovery: 0.32, range: 4.5, targeting: 'direction',
   effects: [
     { type: 'damage', shape: { kind: 'line', length: 4.5, width: 2 }, amount: { power: 0.8 }, stagger: 22, feel: 'medium' },
@@ -53,8 +53,8 @@ const rend: AbilityDef = {
 };
 
 const toss: AbilityDef = {
-  id: 'dps.toss', name: 'Hexblade Toss', icon: '🔮', school: 'shadow',
-  description: 'Hurl a hexed blade that pierces up to 2 enemies for 60% power each and Marks them (+8% damage taken, primed for detonation). Costs 15 Focus.',
+  id: 'dps.toss', name: 'Sigil Knife', icon: '🔮', school: 'shadow',
+  description: 'Hurl a sigil-carved knife that pierces up to 2 enemies for 60% power each and Marks them (+8% damage taken, primed for detonation). Costs 15 Verve.',
   cooldown: 5, cost: 15, castTime: 0.1, recovery: 0.25, range: 18, targeting: 'direction',
   effects: [{
     type: 'projectile', speed: 30, range: 18, radius: 0.45, pierce: 1, visual: 'shard',
@@ -68,8 +68,8 @@ const toss: AbilityDef = {
 };
 
 const step: AbilityDef = {
-  id: 'dps.step', name: 'Umbral Step', icon: '🌀', school: 'storm',
-  description: 'Phase 8 m forward through enemies, untouchable on the way, cutting everything along the path for 80% power and Shocking it (storm damage over time, primed for detonation). Costs 20 Focus.',
+  id: 'dps.step', name: 'Gloamstride', icon: '🌀', school: 'storm',
+  description: 'Phase 8 m forward through enemies, untouchable on the way, cutting everything along the path for 80% power and Shocking it (storm damage over time, primed for detonation). Costs 20 Verve.',
   cooldown: 9, cost: 20, castTime: 0, recovery: 0.2, range: 8, targeting: 'direction',
   effects: [
     {
@@ -83,8 +83,8 @@ const step: AbilityDef = {
 };
 
 const kick: AbilityDef = {
-  id: 'dps.kick', name: 'Severing Kick', icon: '🦵', school: 'physical',
-  description: 'Snap kick for 50% power that interrupts casts (4 s lockout) and staggers. Builds 15 Focus.',
+  id: 'dps.kick', name: 'Cutting Heel', icon: '🦵', school: 'physical',
+  description: 'Snap kick for 50% power that interrupts casts (4 s lockout) and staggers. Builds 15 Verve.',
   cooldown: 12, castTime: 0, recovery: 0.25, range: 3, targeting: 'direction', gain: 15,
   effects: [
     { type: 'interrupt', shape: { kind: 'cone', range: 3, arcDeg: 70 }, lockout: 4 },
@@ -95,8 +95,8 @@ const kick: AbilityDef = {
 };
 
 const ult: AbilityDef = {
-  id: 'dps.ult', name: 'Nightfall', icon: '🌑', school: 'shadow',
-  description: 'Detonate every primer in front of you for 120% power each, gain Nightfall (+20% crit, +10% damage for 6 s), then carve the dark for 1.5 s: 6 slashes of 60% power in a wide arc.',
+  id: 'dps.ult', name: 'Gloaming Frenzy', icon: '🌑', school: 'shadow',
+  description: 'Detonate every primer in front of you for 120% power each, gain Gloaming Frenzy (+20% crit, +10% damage for 6 s), then carve the dark for 1.5 s: 6 slashes of 60% power in a wide arc.',
   cooldown: 60, castTime: 0.15, recovery: 0.35, range: 4.5, targeting: 'direction', moveMult: 0.5,
   channel: { duration: 1.5, interval: 0.25 },
   effects: [
@@ -112,7 +112,7 @@ const ult: AbilityDef = {
 };
 
 const dodge: AbilityDef = {
-  id: 'dps.dodge', name: 'Shade Dash', icon: '💨', school: 'shadow',
+  id: 'dps.dodge', name: 'Smoke Slip', icon: '💨', school: 'shadow',
   description: 'Dash 6 m through enemies in your move direction, untouchable while dashing. 2 charges.',
   cooldown: 5, charges: 2, castTime: 0, recovery: 0.15, range: 6, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 6, duration: 0.2, direction: 'move', iframes: true, through: true }],
@@ -120,42 +120,42 @@ const dodge: AbilityDef = {
   vfx: { release: 'blink', anim: 'spin', color: SHADOW },
 };
 
-export const DUSKBLADE_ABILITIES: AbilityDef[] = [basic1, basic2, basic3, rend, toss, step, kick, ult, dodge];
+export const VESPERBLADE_ABILITIES: AbilityDef[] = [basic1, basic2, basic3, rend, toss, step, kick, ult, dodge];
 
 const talents: TalentDef[] = [
-  // ── Assassin: crits and burst ──
+  // ── Precision: crits and burst ──
   {
-    id: 'dps.t.keen', name: 'Keen Edges', icon: '🗡️', branch: 0, tier: 0, maxRank: 5,
+    id: 'dps.t.keen', name: 'Whetted Edges', icon: '🗡️', branch: 0, tier: 0, maxRank: 5,
     description: '+2% critical strike chance per rank.', mods: [{ kind: 'stat', mod: { stat: 'crit', add: 0.02 } }],
   },
   {
-    id: 'dps.t.deeprend', name: 'Rend Deep', icon: '🌒', branch: 0, tier: 1, maxRank: 3,
-    description: 'Shadow Rend deals 10% more damage per rank (detonations included).',
+    id: 'dps.t.deeprend', name: 'Deeper Lunge', icon: '🌒', branch: 0, tier: 1, maxRank: 3,
+    description: 'Gloam Lunge deals 10% more damage per rank (detonations included).',
     mods: [{ kind: 'ability', abilityId: 'dps.rend', field: 'damage', mul: 1.1 }],
   },
   {
-    id: 'dps.t.exploit', name: 'Exploit Weakness', icon: '🎯', branch: 0, tier: 2, maxRank: 1,
-    description: 'Rending Flurry also Marks every enemy it hits, priming them for Shadow Rend.',
+    id: 'dps.t.exploit', name: 'Find the Gap', icon: '🎯', branch: 0, tier: 2, maxRank: 1,
+    description: 'Spiral Gash also Marks every enemy it hits, priming them for Gloam Lunge.',
     mods: [{ kind: 'addEffect', abilityId: 'dps.cut3', effect: { type: 'status', shape: { kind: 'circle', radius: 3 }, status: 'st.marked' } }],
   },
   {
-    id: 'dps.t.eclipse', name: 'Eclipse', icon: '🌘', branch: 0, tier: 3, maxRank: 1,
-    description: 'Capstone: Nightfall recharges 15 s faster and deals 20% more damage.',
+    id: 'dps.t.eclipse', name: 'Long Dusk', icon: '🌘', branch: 0, tier: 3, maxRank: 1,
+    description: 'Capstone: Gloaming Frenzy recharges 15 s faster and deals 20% more damage.',
     mods: [{ kind: 'ability', abilityId: 'dps.ult', field: 'cooldown', add: -15 }, { kind: 'ability', abilityId: 'dps.ult', field: 'damage', mul: 1.2 }],
   },
-  // ── Tempest: speed and spread ──
+  // ── Tempo: speed and spread ──
   {
-    id: 'dps.t.quickened', name: 'Quickened', icon: '⏩', branch: 1, tier: 0, maxRank: 4,
+    id: 'dps.t.quickened', name: 'Quick Wrists', icon: '⏩', branch: 1, tier: 0, maxRank: 4,
     description: '+2.5% haste per rank.', mods: [{ kind: 'stat', mod: { stat: 'haste', add: 0.025 } }],
   },
   {
-    id: 'dps.t.volley', name: 'Hex Volley', icon: '🔮', branch: 1, tier: 1, maxRank: 2,
-    description: 'Hexblade Toss recharges 1 s faster and deals 10% more damage per rank.',
+    id: 'dps.t.volley', name: 'Knife Volley', icon: '🔮', branch: 1, tier: 1, maxRank: 2,
+    description: 'Sigil Knife recharges 1 s faster and deals 10% more damage per rank.',
     mods: [{ kind: 'ability', abilityId: 'dps.toss', field: 'cooldown', add: -1 }, { kind: 'ability', abilityId: 'dps.toss', field: 'damage', mul: 1.1 }],
   },
   {
-    id: 'dps.t.stormstep', name: 'Storm Wake', icon: '⚡', branch: 1, tier: 2, maxRank: 1,
-    description: 'Umbral Step also discharges where you started: 60% power storm damage within 3 m, Shocking enemies.',
+    id: 'dps.t.stormstep', name: 'Static Trail', icon: '⚡', branch: 1, tier: 2, maxRank: 1,
+    description: 'Gloamstride also discharges where you started: 60% power storm damage within 3 m, Shocking enemies.',
     mods: [{
       kind: 'addEffect', abilityId: 'dps.step', effect: {
         type: 'damage', shape: { kind: 'circle', radius: 3 }, amount: { power: 0.6 }, school: 'storm', feel: 'small',
@@ -165,49 +165,49 @@ const talents: TalentDef[] = [
   },
   {
     id: 'dps.t.tempo', name: 'Ceaseless Tempo', icon: '🌪️', branch: 1, tier: 3, maxRank: 1,
-    description: 'Capstone: Umbral Step holds 2 charges and Shadow Rend recharges 2 s faster.',
+    description: 'Capstone: Gloamstride holds 2 charges and Gloam Lunge recharges 2 s faster.',
     mods: [{ kind: 'ability', abilityId: 'dps.step', field: 'charges', add: 1 }, { kind: 'ability', abilityId: 'dps.rend', field: 'cooldown', add: -2 }],
   },
-  // ── Phantom: survival and evasion ──
+  // ── Footwork: survival and evasion ──
   {
-    id: 'dps.t.shadowhide', name: 'Shadowhide', icon: '🦇', branch: 2, tier: 0, maxRank: 4,
+    id: 'dps.t.shadowhide', name: 'Hidden Mail', icon: '🦇', branch: 2, tier: 0, maxRank: 4,
     description: '+4% max health per rank.', mods: [{ kind: 'stat', mod: { stat: 'maxHp', mul: 1.04 } }],
   },
   {
-    id: 'dps.t.fleet', name: 'Fleet Shadows', icon: '💨', branch: 2, tier: 1, maxRank: 3,
-    description: 'Shade Dash recharges 0.5 s faster per rank.',
+    id: 'dps.t.fleet', name: 'Quick Slip', icon: '💨', branch: 2, tier: 1, maxRank: 3,
+    description: 'Smoke Slip recharges 0.5 s faster per rank.',
     mods: [{ kind: 'ability', abilityId: 'dps.dodge', field: 'cooldown', add: -0.5 }],
   },
   {
-    id: 'dps.t.silence', name: 'Severing Silence', icon: '🦵', branch: 2, tier: 2, maxRank: 2,
-    description: 'Severing Kick recharges 2 s faster and reaches 15% further per rank.',
+    id: 'dps.t.silence', name: 'Hard Heel', icon: '🦵', branch: 2, tier: 2, maxRank: 2,
+    description: 'Cutting Heel recharges 2 s faster and reaches 15% further per rank.',
     mods: [{ kind: 'ability', abilityId: 'dps.kick', field: 'cooldown', add: -2 }, { kind: 'ability', abilityId: 'dps.kick', field: 'radius', mul: 1.15 }],
   },
   {
-    id: 'dps.t.veil', name: 'Umbral Veil', icon: '🌫️', branch: 2, tier: 3, maxRank: 1,
-    description: 'Capstone: after a Shade Dash you deal 15% more damage for 3 s.',
+    id: 'dps.t.veil', name: 'Afterimage', icon: '🌫️', branch: 2, tier: 3, maxRank: 1,
+    description: 'Capstone: after a Smoke Slip you deal 15% more damage for 3 s.',
     mods: [{ kind: 'addEffect', abilityId: 'dps.dodge', effect: { type: 'status', affects: 'self', status: 'st.veiled' } }],
   },
 ];
 
-export const DUSKBLADE: ClassDef = {
-  id: 'class.duskblade', role: 'dps', name: 'Duskblade',
+export const VESPERBLADE: ClassDef = {
+  id: 'class.vesperblade', role: 'dps', name: 'Vesperblade',
   tagline: 'Mark them. Break them.',
-  description: 'A twin-blade skirmisher. Primes enemies with hexed blades and storm steps, then rips the primers open with Shadow Rend for huge bursts and refunded Focus. Nightfall turns a primed pack into a crater.',
-  color: VIOLET, resourceName: 'Focus', resourceColor: 0xd17cff,
+  description: 'A twin-blade skirmisher. Primes enemies with sigil knives and storm steps, then rips the primers open with Gloam Lunge for huge bursts and refunded Verve. Gloaming Frenzy turns a primed pack into a crater.',
+  color: VIOLET, resourceName: 'Verve', resourceColor: 0xd17cff,
   // level-1 values before starter gear (starter gear adds +10 power, +100 max health, +1% crit, +4% crit damage)
   baseStats: {
     maxHp: 950, power: 90, armor: 0.1, haste: 0, crit: 0.05, critMult: 1.71, moveSpeed: 6, healPower: 1,
     damageDealtMult: 1, damageTakenMult: 1, threatMult: 1, maxResource: 100, resourceRegen: 9, poise: 120,
   },
   loadout: { basic: 'dps.cut1', heavy: 'dps.rend', a1: 'dps.toss', a2: 'dps.step', a3: 'dps.kick', ult: 'dps.ult', dodge: 'dps.dodge' },
-  branchNames: ['Assassin', 'Tempest', 'Phantom'],
+  branchNames: ['Precision', 'Tempo', 'Footwork'],
   talents,
   visual: { archetype: 'humanoid', build: 'slim', scale: 1, primary: VIOLET, secondary: 0x231a2e, glow: MAGENTA, weapon: 'daggers', headgear: 'hood', extras: ['cape', 'tendrils'] },
   passives: ['st.killing_edge'],
 };
 
-export const DUSKBLADE_COMPANION_BUILD: string[] = [
+export const VESPERBLADE_COMPANION_BUILD: string[] = [
   'dps.t.keen', 'dps.t.keen', 'dps.t.deeprend', 'dps.t.deeprend', 'dps.t.exploit', 'dps.t.keen', 'dps.t.deeprend', 'dps.t.eclipse',
   'dps.t.keen', 'dps.t.keen',
   'dps.t.shadowhide', 'dps.t.shadowhide', 'dps.t.fleet', 'dps.t.fleet',

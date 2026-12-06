@@ -351,8 +351,6 @@ export function kitAbilityIds(cls: ClassDef): string[] {
   return ids;
 }
 
-const COMPANION_NAMES: Record<Role, string> = { tank: 'Brannoc', dps: 'Sable', healer: 'Ilyra' };
-
 export function buildMemberSpec(p: Profile, role: Role, opts: { isPlayer: boolean; playerRole?: Role }): PartyMemberSpec {
   const b = opts.isPlayer ? playerBuild(p, role) : companionBuild(p, role, opts.playerRole ?? p.lastRole);
   const mods = collectMods(b);
@@ -367,7 +365,8 @@ export function buildMemberSpec(p: Profile, role: Role, opts: { isPlayer: boolea
   return {
     classId: b.cls.id,
     role,
-    name: opts.isPlayer ? b.cls.name : COMPANION_NAMES[role],
+    // companions are renamed by the session; the class name is the neutral default
+    name: b.cls.name,
     isPlayer: opts.isPlayer,
     stats: buildStats(b),
     abilities: kitAbilityIds(b.cls).map((id) => resolveAbility(id, mods)),

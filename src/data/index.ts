@@ -4,8 +4,8 @@
  */
 import type { AbilityDef, ClassDef, Role } from '../core/types';
 import { hasAbility, registerAbilities, registerClasses, registerStatuses } from '../core/registry';
-import { BASTION, BASTION_ABILITIES, BASTION_COMPANION_BUILD } from './bastion';
-import { DUSKBLADE, DUSKBLADE_ABILITIES, DUSKBLADE_COMPANION_BUILD } from './duskblade';
+import { HOLDFAST, HOLDFAST_ABILITIES, HOLDFAST_COMPANION_BUILD } from './holdfast';
+import { VESPERBLADE, VESPERBLADE_ABILITIES, VESPERBLADE_COMPANION_BUILD } from './vesperblade';
 import { LUMENWEAVER, LUMENWEAVER_ABILITIES, LUMENWEAVER_COMPANION_BUILD } from './lumenweaver';
 import { PLAYER_STATUSES } from './statuses';
 
@@ -17,13 +17,13 @@ export {
 } from './items';
 export type { ItemBase, PerkDef, RarityInfo } from './items';
 
-export const CLASS_DEFS: readonly ClassDef[] = [BASTION, DUSKBLADE, LUMENWEAVER];
-export const PLAYER_ABILITIES: readonly AbilityDef[] = [...BASTION_ABILITIES, ...DUSKBLADE_ABILITIES, ...LUMENWEAVER_ABILITIES];
+export const CLASS_DEFS: readonly ClassDef[] = [HOLDFAST, VESPERBLADE, LUMENWEAVER];
+export const PLAYER_ABILITIES: readonly AbilityDef[] = [...HOLDFAST_ABILITIES, ...VESPERBLADE_ABILITIES, ...LUMENWEAVER_ABILITIES];
 
 /** talent ids in the order an automatic build (companions) takes them; 20 entries = a full level-20 build */
 export const COMPANION_TALENT_ORDER: Readonly<Record<Role, readonly string[]>> = {
-  tank: BASTION_COMPANION_BUILD,
-  dps: DUSKBLADE_COMPANION_BUILD,
+  tank: HOLDFAST_COMPANION_BUILD,
+  dps: VESPERBLADE_COMPANION_BUILD,
   healer: LUMENWEAVER_COMPANION_BUILD,
 };
 

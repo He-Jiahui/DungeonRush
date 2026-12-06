@@ -136,13 +136,13 @@ function measure(role: Role, withAlly: boolean): Measure {
 
 const within = (v: number, target: number): boolean => Math.abs(v - target) <= target * TOLERANCE;
 
-test('Bastion sustained single-target dps is near the tank baseline', () => {
+test('Holdfast sustained single-target dps is near the tank baseline', () => {
   const m = measure('tank', false);
   console.log('  tank   dps ' + m.dps.toFixed(1) + ' (target ' + BASELINE.tank.dps + ') combos ' + m.combos + '\n    casts ' + JSON.stringify(m.casts) + '\n    dps by source ' + JSON.stringify(m.damageBy));
   assert.ok(within(m.dps, BASELINE.tank.dps), 'tank dps ' + m.dps.toFixed(1));
 });
 
-test('Duskblade sustained single-target dps is near the damage baseline', () => {
+test('Vesperblade sustained single-target dps is near the damage baseline', () => {
   const m = measure('dps', false);
   console.log('  dps    dps ' + m.dps.toFixed(1) + ' (target ' + BASELINE.dps.dps + ') combos ' + m.combos + '\n    casts ' + JSON.stringify(m.casts) + '\n    dps by source ' + JSON.stringify(m.damageBy));
   assert.ok(within(m.dps, BASELINE.dps.dps), 'dps dps ' + m.dps.toFixed(1));

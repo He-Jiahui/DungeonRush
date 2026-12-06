@@ -170,7 +170,7 @@ test('talent allocation rules give readable reasons', () => {
   const p = newProfile();
   const r1 = meta.canAllocate(p, 'tank', 'tank.t.drills');
   assert.equal(r1.ok, false);
-  assert.match(r1.reason!, /Spend 2 more points in Bulwark/);
+  assert.match(r1.reason!, /Spend 2 more points in Endure/);
   assert.equal(meta.allocate(p, 'tank', 'tank.t.hide'), true);
   const r2 = meta.canAllocate(p, 'tank', 'tank.t.hide');
   assert.equal(r2.ok, false);
@@ -178,7 +178,7 @@ test('talent allocation rules give readable reasons', () => {
   p.roles.tank.level = 10;
   assert.ok(meta.allocate(p, 'tank', 'tank.t.hide'));
   assert.ok(meta.allocate(p, 'tank', 'tank.t.drills'), 'tier 1 opens after 2 points');
-  assert.match(meta.canAllocate(p, 'tank', 'tank.t.bracing').reason!, /Spend 1 more point in Bulwark/);
+  assert.match(meta.canAllocate(p, 'tank', 'tank.t.bracing').reason!, /Spend 1 more point in Endure/);
   assert.equal(meta.canAllocate(p, 'tank', 'nope').ok, false);
   for (let i = 0; i < 3; i++) meta.allocate(p, 'tank', 'tank.t.hide');
   assert.match(meta.canAllocate(p, 'tank', 'tank.t.hide').reason!, /max rank/);
@@ -276,7 +276,7 @@ test('buildMemberSpec resolves the full kit with talent and perk mods, never mut
   assert.equal(abilityIn(spec.abilities, 'tank.aegis').cooldown, 21);
   const shield = abilityIn(spec.abilities, 'tank.aegis').effects.find((e) => e.type === 'shield');
   assert.ok(shield && shield.type === 'shield' && Math.abs((shield.amount.casterMaxHpPct ?? 0) - 0.08 * 1.1 ** 3) < 1e-9);
-  assert.equal(abilityIn(spec.abilities, 'tank.slam').effects.length, getAbility('tank.slam').effects.length + 1, 'Bracing Slam adds a shield');
+  assert.equal(abilityIn(spec.abilities, 'tank.slam').effects.length, getAbility('tank.slam').effects.length + 1, 'Braced Bash adds a shield');
   assert.ok(Math.abs(powerSum(abilityIn(spec.abilities, 'tank.bash3').effects) - 0.24 * 1.12 ** 3) < 1e-9);
   const charge = abilityIn(spec.abilities, 'tank.charge');
   assert.equal(charge.range, 11.5);

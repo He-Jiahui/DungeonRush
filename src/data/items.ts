@@ -30,8 +30,8 @@ export interface RarityInfo {
 export const RARITY_ORDER: readonly Rarity[] = ['common', 'rare', 'epic', 'mythic'];
 export const RARITY: Record<Rarity, RarityInfo> = {
   common: { rarity: 'common', label: 'Common', lines: 1, quality: 1, perkChance: 0, ilvlBonus: 0, upgradeCap: 3, costMult: 1, salvageBase: 4, prefix: '', color: 0xc8c8c8 },
-  rare: { rarity: 'rare', label: 'Rare', lines: 2, quality: 1.12, perkChance: 0, ilvlBonus: 2, upgradeCap: 5, costMult: 1.3, salvageBase: 12, prefix: 'Tempered', color: 0x4f9dff },
-  epic: { rarity: 'epic', label: 'Epic', lines: 3, quality: 1.25, perkChance: 0.4, ilvlBonus: 4, upgradeCap: 7, costMult: 1.7, salvageBase: 35, prefix: 'Runebound', color: 0xb35cff },
+  rare: { rarity: 'rare', label: 'Rare', lines: 2, quality: 1.12, perkChance: 0, ilvlBonus: 2, upgradeCap: 5, costMult: 1.3, salvageBase: 12, prefix: 'Honed', color: 0x4f9dff },
+  epic: { rarity: 'epic', label: 'Epic', lines: 3, quality: 1.25, perkChance: 0.4, ilvlBonus: 4, upgradeCap: 7, costMult: 1.7, salvageBase: 35, prefix: 'Etched', color: 0xb35cff },
   mythic: { rarity: 'mythic', label: 'Mythic', lines: 4, quality: 1.4, perkChance: 1, ilvlBonus: 6, upgradeCap: 10, costMult: 2.2, salvageBase: 90, prefix: 'Starwrought', color: 0xff9b2f },
 };
 
@@ -79,24 +79,24 @@ export interface ItemBase {
 export const ITEM_BASES: ItemBase[] = [
   // weapons
   { id: 'wpn.wardmaul', slot: 'weapon', name: 'Wardmaul and Kite Shield', icon: '🔨', role: 'tank', main: 'power', secondaries: ['maxHp', 'armor', 'resourceRegen', 'haste'] },
-  { id: 'wpn.oathbreaker', slot: 'weapon', name: 'Oathbreaker Mace', icon: '🛡️', role: 'tank', main: 'power', secondaries: ['armor', 'maxHp', 'crit', 'maxResource'] },
+  { id: 'wpn.oathbreaker', slot: 'weapon', name: 'Cragbreaker Mace', icon: '🛡️', role: 'tank', main: 'power', secondaries: ['armor', 'maxHp', 'crit', 'maxResource'] },
   { id: 'wpn.gloamfangs', slot: 'weapon', name: 'Gloamfang Blades', icon: '🗡️', role: 'dps', main: 'power', secondaries: ['crit', 'critMult', 'haste', 'resourceRegen'] },
   { id: 'wpn.thornpair', slot: 'weapon', name: 'Thornpair Knives', icon: '⚔️', role: 'dps', main: 'power', secondaries: ['haste', 'crit', 'moveSpeed', 'critMult'] },
   { id: 'wpn.lumenrod', slot: 'weapon', name: 'Lumen Rod', icon: '🪄', role: 'healer', main: 'power', secondaries: ['healPower', 'resourceRegen', 'haste', 'maxResource'] },
   { id: 'wpn.dawnstaff', slot: 'weapon', name: 'Dawnspire Staff', icon: '✨', role: 'healer', main: 'power', secondaries: ['haste', 'healPower', 'crit', 'maxHp'] },
   // armor
-  { id: 'arm.bulwarkplate', slot: 'armor', name: 'Bulwark Plate', icon: '🦺', role: 'tank', main: 'maxHp', secondaries: ['armor', 'power', 'resourceRegen', 'moveSpeed'] },
+  { id: 'arm.bulwarkplate', slot: 'armor', name: 'Bracewall Plate', icon: '🦺', role: 'tank', main: 'maxHp', secondaries: ['armor', 'power', 'resourceRegen', 'moveSpeed'] },
   { id: 'arm.gloamleathers', slot: 'armor', name: 'Gloam Leathers', icon: '🧥', role: 'dps', main: 'maxHp', secondaries: ['crit', 'power', 'moveSpeed', 'armor'] },
   { id: 'arm.sunwovenrobe', slot: 'armor', name: 'Sunwoven Robe', icon: '👘', role: 'healer', main: 'maxHp', secondaries: ['healPower', 'armor', 'resourceRegen', 'power'] },
   // charms (shared)
   { id: 'chm.keen', slot: 'charm', name: 'Keen-Eye Charm', icon: '👁️', main: 'crit', secondaries: ['critMult', 'power', 'haste'] },
-  { id: 'chm.quickening', slot: 'charm', name: 'Quickening Charm', icon: '⏳', main: 'haste', secondaries: ['moveSpeed', 'resourceRegen', 'power'] },
+  { id: 'chm.quickening', slot: 'charm', name: 'Hastening Charm', icon: '⏳', main: 'haste', secondaries: ['moveSpeed', 'resourceRegen', 'power'] },
   { id: 'chm.warding', slot: 'charm', name: 'Warding Charm', icon: '🧿', main: 'armor', secondaries: ['maxHp', 'healPower', 'resourceRegen'] },
   // relics
   { id: 'rlc.resolve', slot: 'relic', name: 'Unbending Sigil', icon: '🔷', role: 'tank', main: 'resourceRegen', secondaries: ['maxHp', 'armor', 'power'] },
-  { id: 'rlc.duelist', slot: 'relic', name: 'Duelist\'s Totem', icon: '🎴', role: 'dps', main: 'critMult', secondaries: ['crit', 'power', 'haste'] },
+  { id: 'rlc.duelist', slot: 'relic', name: 'Fencer\'s Token', icon: '🎴', role: 'dps', main: 'critMult', secondaries: ['crit', 'power', 'haste'] },
   { id: 'rlc.chalice', slot: 'relic', name: 'Sunlit Chalice', icon: '🏆', role: 'healer', main: 'healPower', secondaries: ['resourceRegen', 'maxResource', 'haste'] },
-  { id: 'rlc.wayfarer', slot: 'relic', name: 'Wayfarer\'s Compass', icon: '🧭', main: 'moveSpeed', secondaries: ['haste', 'maxHp', 'power'] },
+  { id: 'rlc.wayfarer', slot: 'relic', name: 'Roamer\'s Compass', icon: '🧭', main: 'moveSpeed', secondaries: ['haste', 'maxHp', 'power'] },
 ];
 
 const BASES_BY_ID = new Map(ITEM_BASES.map((b) => [b.id, b] as const));
@@ -123,23 +123,23 @@ export interface PerkDef {
 export const PERKS: PerkDef[] = [
   // shared stat packages
   { id: 'perk.stalwart', name: 'Stalwart Heart', description: '+6% max health.', mods: [{ kind: 'stat', mod: { stat: 'maxHp', mul: 1.06 } }] },
-  { id: 'perk.honed', name: 'Honed', description: '+5% power.', mods: [{ kind: 'stat', mod: { stat: 'power', mul: 1.05 } }] },
-  { id: 'perk.swiftfoot', name: 'Swiftfoot', description: '+0.5 m/s move speed and +3% haste.', mods: [{ kind: 'stat', mod: { stat: 'moveSpeed', add: 0.5 } }, { kind: 'stat', mod: { stat: 'haste', add: 0.03 } }] },
+  { id: 'perk.honed', name: 'Keener Edge', description: '+5% power.', mods: [{ kind: 'stat', mod: { stat: 'power', mul: 1.05 } }] },
+  { id: 'perk.swiftfoot', name: 'Light Step', description: '+0.5 m/s move speed and +3% haste.', mods: [{ kind: 'stat', mod: { stat: 'moveSpeed', add: 0.5 } }, { kind: 'stat', mod: { stat: 'haste', add: 0.03 } }] },
   { id: 'perk.reserves', name: 'Deep Reserves', description: '+20 maximum resource and +1 resource per second.', mods: [{ kind: 'stat', mod: { stat: 'maxResource', add: 20 } }, { kind: 'stat', mod: { stat: 'resourceRegen', add: 1 } }] },
-  // Bastion
+  // Holdfast
   { id: 'perk.tank.roll', name: 'Tireless Guard', role: 'tank', description: '+1 Guard Roll charge.', mods: [{ kind: 'ability', abilityId: 'tank.dodge', field: 'charges', add: 1 }] },
-  { id: 'perk.tank.charge', name: 'Battering Ram', role: 'tank', description: 'Rampart Charge recharges 2 s faster and its detonations hit 15% harder.', mods: [{ kind: 'ability', abilityId: 'tank.charge', field: 'cooldown', add: -2 }, { kind: 'ability', abilityId: 'tank.charge', field: 'damage', mul: 1.15 }] },
-  { id: 'perk.tank.roar', name: 'Thunderous Lungs', role: 'tank', description: 'Rallying Roar reaches 25% further.', mods: [{ kind: 'ability', abilityId: 'tank.roar', field: 'radius', mul: 1.25 }] },
-  { id: 'perk.tank.wall', name: 'Long Watch', role: 'tank', description: 'Aegis Wall lasts 30% longer.', mods: [{ kind: 'ability', abilityId: 'tank.aegis', field: 'duration', mul: 1.3 }] },
-  // Duskblade
-  { id: 'perk.dps.dash', name: 'Second Shadow', role: 'dps', description: '+1 Shade Dash charge.', mods: [{ kind: 'ability', abilityId: 'dps.dodge', field: 'charges', add: 1 }] },
-  { id: 'perk.dps.siphon', name: 'Siphoning Edge', role: 'dps', description: 'Shadow Rend grants 10 Focus on use and its detonations hit 10% harder.', mods: [{ kind: 'ability', abilityId: 'dps.rend', field: 'gain', add: 10 }, { kind: 'ability', abilityId: 'dps.rend', field: 'damage', mul: 1.1 }] },
-  { id: 'perk.dps.hex', name: 'Twin Hexes', role: 'dps', description: '+1 Hexblade Toss charge.', mods: [{ kind: 'ability', abilityId: 'dps.toss', field: 'charges', add: 1 }] },
-  { id: 'perk.dps.step', name: 'Restless Step', role: 'dps', description: 'Umbral Step recharges 2 s faster.', mods: [{ kind: 'ability', abilityId: 'dps.step', field: 'cooldown', add: -2 }] },
+  { id: 'perk.tank.charge', name: 'Headlong', role: 'tank', description: 'Breakline Rush recharges 2 s faster and its detonations hit 15% harder.', mods: [{ kind: 'ability', abilityId: 'tank.charge', field: 'cooldown', add: -2 }, { kind: 'ability', abilityId: 'tank.charge', field: 'damage', mul: 1.15 }] },
+  { id: 'perk.tank.roar', name: 'Thunderous Lungs', role: 'tank', description: 'Iron Bellow reaches 25% further.', mods: [{ kind: 'ability', abilityId: 'tank.roar', field: 'radius', mul: 1.25 }] },
+  { id: 'perk.tank.wall', name: 'Long Watch', role: 'tank', description: 'Lattice Barrier lasts 30% longer.', mods: [{ kind: 'ability', abilityId: 'tank.aegis', field: 'duration', mul: 1.3 }] },
+  // Vesperblade
+  { id: 'perk.dps.dash', name: 'Second Shadow', role: 'dps', description: '+1 Smoke Slip charge.', mods: [{ kind: 'ability', abilityId: 'dps.dodge', field: 'charges', add: 1 }] },
+  { id: 'perk.dps.siphon', name: 'Siphoning Edge', role: 'dps', description: 'Gloam Lunge grants 10 Verve on use and its detonations hit 10% harder.', mods: [{ kind: 'ability', abilityId: 'dps.rend', field: 'gain', add: 10 }, { kind: 'ability', abilityId: 'dps.rend', field: 'damage', mul: 1.1 }] },
+  { id: 'perk.dps.hex', name: 'Twin Sigils', role: 'dps', description: '+1 Sigil Knife charge.', mods: [{ kind: 'ability', abilityId: 'dps.toss', field: 'charges', add: 1 }] },
+  { id: 'perk.dps.step', name: 'Restless Step', role: 'dps', description: 'Gloamstride recharges 2 s faster.', mods: [{ kind: 'ability', abilityId: 'dps.step', field: 'cooldown', add: -2 }] },
   // Lumenweaver
-  { id: 'perk.heal.blink', name: 'Flickering Soul', role: 'healer', description: '+1 Glimmer Blink charge.', mods: [{ kind: 'ability', abilityId: 'heal.blink', field: 'charges', add: 1 }] },
-  { id: 'perk.heal.mend', name: 'Tender Light', role: 'healer', description: 'Mending Light heals 12% more and costs 4 less Radiance.', mods: [{ kind: 'ability', abilityId: 'heal.mend', field: 'healing', mul: 1.12 }, { kind: 'ability', abilityId: 'heal.mend', field: 'cost', add: -4 }] },
-  { id: 'perk.heal.sanctuary', name: 'Wide Sanctuary', role: 'healer', description: 'Sanctuary covers a 20% wider circle.', mods: [{ kind: 'ability', abilityId: 'heal.sanctuary', field: 'radius', mul: 1.2 }] },
+  { id: 'perk.heal.blink', name: 'Flickering Soul', role: 'healer', description: '+1 Glimmer Hop charge.', mods: [{ kind: 'ability', abilityId: 'heal.blink', field: 'charges', add: 1 }] },
+  { id: 'perk.heal.mend', name: 'Tender Light', role: 'healer', description: 'Lantern Touch heals 12% more and costs 4 less Glow.', mods: [{ kind: 'ability', abilityId: 'heal.mend', field: 'healing', mul: 1.12 }, { kind: 'ability', abilityId: 'heal.mend', field: 'cost', add: -4 }] },
+  { id: 'perk.heal.sanctuary', name: 'Wide Ground', role: 'healer', description: 'Gleaming Ground covers a 20% wider circle.', mods: [{ kind: 'ability', abilityId: 'heal.sanctuary', field: 'radius', mul: 1.2 }] },
   { id: 'perk.heal.lance', name: 'Refracting Lance', role: 'healer', description: 'Prism Lance detonations hit 20% harder.', mods: [{ kind: 'ability', abilityId: 'heal.lance', field: 'damage', mul: 1.2 }] },
 ];
 

@@ -11,7 +11,7 @@ export type PrimerKind = (typeof PRIMERS)[number];
 
 export const PRIMER_STATUSES: StatusDef[] = [
   {
-    id: 'st.sundered', name: 'Sundered', icon: '💢', kind: 'debuff', duration: 8, primer: 'sunder', dispellable: true,
+    id: 'st.sundered', name: 'Cracked', icon: '💢', kind: 'debuff', duration: 8, primer: 'sunder', dispellable: true,
     description: 'Armor cracked open: 15% less armor. Detonators shatter it for bonus damage.',
     mods: [{ stat: 'armor', add: -0.15 }], vfx: 'bleed', tags: ['primer'],
   },
@@ -38,30 +38,30 @@ export const PRIMER_STATUSES: StatusDef[] = [
 ];
 
 export const CLASS_STATUSES: StatusDef[] = [
-  // ── Bastion ──
+  // ── Holdfast ──
   {
-    id: 'st.steadfast', name: 'Steadfast', icon: '⛰️', kind: 'buff', duration: Infinity,
-    description: 'Bastion passive: 60 extra poise and 5% less damage taken.',
+    id: 'st.steadfast', name: 'Planted Feet', icon: '⛰️', kind: 'buff', duration: Infinity,
+    description: 'Holdfast passive: 60 extra poise and 5% less damage taken.',
     mods: [{ stat: 'poise', add: 60 }, { stat: 'damageTakenMult', mul: 0.95 }], tags: ['passive'],
   },
   {
-    id: 'st.resolute', name: 'Resolute', icon: '🛡️', kind: 'buff', duration: 6,
+    id: 'st.resolute', name: 'Braced', icon: '🛡️', kind: 'buff', duration: 6,
     description: '+10% armor while the war cry rings.', mods: [{ stat: 'armor', add: 0.1 }], vfx: 'shield',
   },
   {
-    id: 'st.aegis_wall', name: 'Aegis Wall', icon: '🧱', kind: 'buff', duration: 6,
+    id: 'st.aegis_wall', name: 'Lattice Barrier', icon: '🧱', kind: 'buff', duration: 6,
     description: 'Takes 40% less damage and gains 150 poise.',
     mods: [{ stat: 'damageTakenMult', mul: 0.6 }, { stat: 'poise', add: 150 }], vfx: 'ward',
   },
   {
-    id: 'st.immovable', name: 'Immovable', icon: '🗿', kind: 'buff', duration: Infinity,
+    id: 'st.immovable', name: 'Rooted Stance', icon: '🗿', kind: 'buff', duration: Infinity,
     description: 'Talent: +8% armor and 50% more poise.',
     mods: [{ stat: 'armor', add: 0.08 }, { stat: 'poise', mul: 1.5 }], tags: ['passive', 'talent'],
   },
-  // ── Duskblade ──
+  // ── Vesperblade ──
   {
-    id: 'st.killing_edge', name: 'Killing Edge', icon: '🗡️', kind: 'buff', duration: Infinity,
-    description: 'Duskblade passive: +5% critical strike chance.',
+    id: 'st.killing_edge', name: 'Honed Instinct', icon: '🗡️', kind: 'buff', duration: Infinity,
+    description: 'Vesperblade passive: +5% critical strike chance.',
     mods: [{ stat: 'crit', add: 0.05 }], tags: ['passive'],
   },
   {
@@ -70,19 +70,19 @@ export const CLASS_STATUSES: StatusDef[] = [
     dot: { interval: 1, amount: { power: 0.07 }, school: 'physical' }, vfx: 'bleed',
   },
   {
-    id: 'st.nightfall', name: 'Nightfall', icon: '🌑', kind: 'buff', duration: 6,
+    id: 'st.nightfall', name: 'Gloaming Frenzy', icon: '🌑', kind: 'buff', duration: 6,
     description: '+20% critical strike chance and +10% damage dealt.',
     mods: [{ stat: 'crit', add: 0.2 }, { stat: 'damageDealtMult', mul: 1.1 }], vfx: 'enrage',
   },
   {
-    id: 'st.veiled', name: 'Veiled', icon: '🌫️', kind: 'buff', duration: 3,
+    id: 'st.veiled', name: 'Afterimage', icon: '🌫️', kind: 'buff', duration: 3,
     description: 'Talent: +15% damage dealt for a moment after slipping away.',
     mods: [{ stat: 'damageDealtMult', mul: 1.15 }], vfx: 'enrage', tags: ['talent'],
   },
   // ── Lumenweaver ──
   {
-    id: 'st.inner_light', name: 'Inner Light', icon: '🕯️', kind: 'buff', duration: Infinity,
-    description: 'Lumenweaver passive: +5% healing done and +1 Radiance per second.',
+    id: 'st.inner_light', name: 'Pilot Flame', icon: '🕯️', kind: 'buff', duration: Infinity,
+    description: 'Lumenweaver passive: +5% healing done and +1 Glow per second.',
     mods: [{ stat: 'healPower', mul: 1.05 }, { stat: 'resourceRegen', add: 1 }], tags: ['passive'],
   },
   {
