@@ -1,0 +1,273 @@
+/**
+ * Data integrity for player content: every id resolves, every class kit covers its required roles,
+ * slot timing rules hold, talent trees are well-formed and satisfiable, presentation keys use the shared vocabularies.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { AbilityDef, ClassDef, EffectDef, Role, TalentMod } from '../../src/core/types';
+import { SLOT_KEYS } from '../../src/core/types';
+import { allAbilities, allClasses, allStatuses, getAbility, getStatus, hasAbility, hasStatusDef } from '../../src/core/registry';
+import { CLASS_DEFS, COMPANION_TALENT_ORDER, ITEM_BASES, PERKS, PLAYER_ABILITIES, PLAYER_STATUSES, PRIMERS, STARTER_BASES, registerClassContent } from '../../src/data';
+
+registerClassContent();
+registerClassContent(); // idempotent
+
+const ROLES: Role[] = ['tank', 'dps', 'healer'];
+const PREFIX: Record<Role, string> = { tank: 'tank.', dps: 'dps.', healer: 'heal.' };
+
+function children(e: EffectDef): EffectDef[] {
+  switch (e.type) {
+    case 'damage': return e.onHit ?? [];
+    case 'projectile': return [...(e.onHit ?? []), ...(e.onExpire ?? [])];
+    case 'zone': return e.onTick;
+    case 'dash': return e.onArrive ?? [];
+    case 'detonate': return e.bonus;
+    default: return [];
+  }
+}
+function flatten(list: readonly EffectDef[] | undefined): EffectDef[] {
+  const out: EffectDef[] = [];
+  const walk = (l: readonly EffectDef[]): void => l.forEach((e) => { out.push(e); walk(children(e)); });
+  walk(list ?? []);
+  return out;
+}
+const effectsOf = (a: AbilityDef): EffectDef[] => [...flatten(a.effects), ...flatten(a.channelEffects)];
+function talentEffects(mods: readonly TalentMod[]): EffectDef[] {
+  return mods.flatMap((m) => (m.kind === 'addEffect' ? flatten([m.effect]) : []));
+}
+function kitIds(cls: ClassDef): string[] {
+  const ids: string[] = [];
+  for (const slot of SLOT_KEYS) {
+    let id: string | undefined = cls.loadout[slot];
+    while (id && !ids.includes(id)) { ids.push(id); id = getAbility(id).comboNext; }
+  }
+  return ids;
+}
+const kit = (cls: ClassDef): AbilityDef[] => kitIds(cls).map(getAbility);
+const isPrimerStatus = (id: string): boolean => hasStatusDef(id) && !!getStatus(id).primer;
+
+test('registry holds exactly the declared classes, abilities and statuses', () => {
+  assert.equal(allClasses().length, 3);
+  assert.equal(allAbilities().length, PLAYER_ABILITIES.length);
+  assert.equal(allStatuses().length, PLAYER_STATUSES.length);
+  for (const role of ROLES) assert.ok(allClasses().some((c) => c.role === role), 'missing class for ' + role);
+});
+
+test('ids are unique and namespaced', () => {
+  const ids = [
+    ...PLAYER_ABILITIES.map((a) => a.id), ...PLAYER_STATUSES.map((s) => s.id), ...CLASS_DEFS.flatMap((c) => c.talents.map((t) => t.id)),
+    ...PERKS.map((p) => p.id), ...ITEM_BASES.map((b) => b.id), ...CLASS_DEFS.map((c) => c.id),
+  ];
+  assert.equal(new Set(ids).size, ids.length, 'duplicate id');
+  for (const s of PLAYER_STATUSES) assert.ok(s.id.startsWith('st.'), s.id);
+  for (const cls of CLASS_DEFS) {
+    for (const a of kit(cls)) assert.ok(a.id.startsWith(PREFIX[cls.role]), a.id + ' is not namespaced for ' + cls.role);
+    for (const t of cls.talents) assert.ok(t.id.startsWith(PREFIX[cls.role]), t.id);
+  }
+});
+
+test('the five shared primers are registered with their primer kinds', () => {
+  const expected: Record<string, string> = { 'st.sundered': 'sunder', 'st.ignited': 'ignite', 'st.chilled': 'chill', 'st.marked': 'mark', 'st.shocked': 'shock' };
+  for (const [id, kind] of Object.entries(expected)) assert.equal(getStatus(id).primer, kind, id);
+  assert.deepEqual([...PRIMERS].sort(), Object.values(expected).sort());
+});
+
+test('every referenced ability and status id is registered', () => {
+  const statusRefs = new Set<string>();
+  const abilityRefs = new Set<string>();
+  const collect = (effs: EffectDef[]): void => effs.forEach((e) => { if (e.type === 'status') statusRefs.add(e.status); });
+  for (const a of PLAYER_ABILITIES) {
+    collect(effectsOf(a));
+    if (a.comboNext) abilityRefs.add(a.comboNext);
+  }
+  for (const s of PLAYER_STATUSES) collect(flatten(s.onExpire));
+  for (const cls of CLASS_DEFS) {
+    for (const id of Object.values(cls.loadout)) abilityRefs.add(id);
+    for (const p of cls.passives ?? []) statusRefs.add(p);
+    for (const t of cls.talents) {
+      collect(talentEffects(t.mods));
+      for (const m of t.mods) {
+        if (m.kind === 'ability' || m.kind === 'addEffect') {
+          abilityRefs.add(m.abilityId);
+          assert.ok(kitIds(cls).includes(m.abilityId), t.id + ' modifies ' + m.abilityId + ' outside the ' + cls.name + ' kit');
+        }
+        if (m.kind === 'passive') statusRefs.add(m.status);
+      }
+    }
+  }
+  for (const perk of PERKS) {
+    collect(talentEffects(perk.mods));
+    for (const m of perk.mods) {
+      if (m.kind === 'ability' || m.kind === 'addEffect') {
+        abilityRefs.add(m.abilityId);
+        assert.ok(perk.role && m.abilityId.startsWith(PREFIX[perk.role]), perk.id + ' targets ' + m.abilityId + ' without a matching role');
+      }
+    }
+  }
+  for (const id of abilityRefs) assert.ok(hasAbility(id), 'unregistered ability ' + id);
+  for (const id of statusRefs) assert.ok(hasStatusDef(id), 'unregistered status ' + id);
+});
+
+test('basic attacks are 3-step chains ending in a heavier finisher', () => {
+  const tierRank = { none: 0, small: 1, medium: 2, large: 3 } as const;
+  for (const cls of CLASS_DEFS) {
+    const s1 = getAbility(cls.loadout.basic);
+    assert.ok(s1.comboNext && s1.comboWindow && s1.comboWindow > 0, cls.name + ' step 1');
+    const s2 = getAbility(s1.comboNext);
+    assert.ok(s2.comboNext && s2.comboWindow && s2.comboWindow > 0, cls.name + ' step 2');
+    const s3 = getAbility(s2.comboNext);
+    assert.equal(s3.comboNext, undefined, cls.name + ' chain must end at step 3');
+    const dmg = (a: AbilityDef): number => effectsOf(a).reduce((n, e) => n + (e.type === 'damage' ? e.amount.power ?? 0 : 0), 0);
+    const stag = (a: AbilityDef): number => effectsOf(a).reduce((n, e) => n + (e.type === 'damage' ? e.stagger ?? 0 : 0), 0);
+    assert.ok(dmg(s3) > dmg(s2) && dmg(s2) >= dmg(s1), cls.name + ' finisher must hit hardest');
+    assert.ok(stag(s3) > stag(s2), cls.name + ' finisher must stagger more');
+    assert.ok(tierRank[s3.feel ?? 'none'] > tierRank[s1.feel ?? 'none'], cls.name + ' finisher needs a higher feel tier');
+    for (const s of [s1, s2, s3]) assert.ok(s.tags?.includes('basic'));
+  }
+});
+
+test('every class covers interrupt, primer, detonator and mobility', () => {
+  for (const cls of CLASS_DEFS) {
+    const effs = kit(cls).flatMap(effectsOf);
+    assert.ok(effs.some((e) => e.type === 'interrupt'), cls.name + ' interrupt');
+    assert.ok(effs.some((e) => e.type === 'status' && isPrimerStatus(e.status)), cls.name + ' primer');
+    assert.ok(effs.some((e) => e.type === 'detonate'), cls.name + ' detonator');
+    const nonDodgeDash = kit(cls).filter((a) => a.id !== cls.loadout.dodge).some((a) => effectsOf(a).some((e) => e.type === 'dash'));
+    assert.ok(nonDodgeDash || cls.role === 'healer', cls.name + ' mobility');
+  }
+});
+
+test('role kit requirements', () => {
+  const byRole = (r: Role): ClassDef => CLASS_DEFS.find((c) => c.role === r)!;
+  const tank = kit(byRole('tank'));
+  assert.ok(tank.some((a) => effectsOf(a).some((e) => e.type === 'taunt' && e.shape.kind === 'circle')), 'tank AoE taunt');
+  assert.ok(tank.some((a) => a.tags?.includes('defensive') && effectsOf(a).some((e) => e.type === 'shield' || (e.type === 'status' && (getStatus(e.status).mods ?? []).some((m) => m.stat === 'damageTakenMult' && (m.mul ?? 1) < 1)))), 'tank mitigation');
+  assert.ok(tank.some((a) => a.tags?.includes('gap-closer') && effectsOf(a).some((e) => e.type === 'dash' && e.distance >= 8)), 'tank gap-closer');
+
+  const dps = kit(byRole('dps'));
+  const primers = dps.filter((a) => effectsOf(a).some((e) => e.type === 'status' && isPrimerStatus(e.status)));
+  const detonators = dps.filter((a) => effectsOf(a).some((e) => e.type === 'detonate'));
+  assert.ok(primers.length >= 2 && detonators.length >= 2, 'dps needs several primers and detonators for burst loops');
+  const dpsUlt = getAbility(byRole('dps').loadout.ult);
+  assert.ok(dpsUlt.tags?.includes('burst') || dpsUlt.tags?.includes('execute'), 'dps ultimate is a burst/execute');
+
+  const healer = byRole('healer');
+  const hk = kit(healer);
+  assert.ok(hk.some((a) => a.targeting === 'ally' && effectsOf(a).some((e) => e.type === 'heal')), 'smart single-target heal');
+  assert.ok(hk.some((a) => a.targeting === 'ground' && effectsOf(a).some((e) => e.type === 'zone' && e.onTick.some((t) => t.type === 'heal'))), 'ground heal zone');
+  assert.ok(hk.some((a) => effectsOf(a).some((e) => e.type === 'shield') && effectsOf(a).some((e) => e.type === 'cleanse')), 'ward + cleanse');
+  const hUlt = getAbility(healer.loadout.ult);
+  assert.ok(effectsOf(hUlt).some((e) => e.type === 'revive') && effectsOf(hUlt).some((e) => e.type === 'heal'), 'healer ult revives and heals');
+  assert.ok(effectsOf(getAbility(healer.loadout.dodge)).some((e) => e.type === 'dash' && e.duration <= 0.1), 'healer dodge is a blink');
+});
+
+test('slot timing and targeting rules', () => {
+  for (const cls of CLASS_DEFS) {
+    for (const a of kit(cls)) {
+      assert.notEqual(a.targeting, 'enemy', a.id + ': player kits aim by direction/ground/ally');
+      const isHeal = effectsOf(a).some((e) => e.type === 'heal' || e.type === 'revive');
+      assert.ok(a.castTime >= 0 && a.castTime <= (isHeal ? 0.8 : 0.35), a.id + ' wind-up ' + a.castTime);
+      assert.ok(a.recovery >= 0.15 && a.recovery <= 0.45, a.id + ' recovery ' + a.recovery);
+      assert.ok(a.icon && a.icon.length > 0 && a.description.length > 10 && a.name.length > 0, a.id + ' presentation');
+      assert.ok(a.school && a.feel && a.vfx && a.tags && a.tags.length > 0, a.id + ' metadata');
+    }
+    const d = getAbility(cls.loadout.dodge);
+    assert.equal(d.charges, 2, d.id);
+    assert.ok(d.cancelsRecovery && d.cancelsWindup, d.id + ' cancels');
+    assert.ok(effectsOf(d).some((e) => e.type === 'dash' && e.iframes), d.id + ' iframes');
+    assert.ok(getAbility(cls.loadout.ult).tags?.includes('ultimate'));
+  }
+});
+
+test('presentation keys come from the shared vocabularies', () => {
+  const CAST = ['charge_glow', 'ground_rune', 'weapon_glow', 'none'];
+  const RELEASE = ['slash_arc', 'thrust', 'slam', 'spin', 'shockwave', 'nova', 'beam', 'heal_burst', 'buff_aura', 'roar', 'blink', 'none'];
+  const IMPACT = ['spark', 'burst', 'fire', 'frost', 'shadow', 'holy', 'storm', 'nature', 'heal'];
+  const ANIM = ['swing_r', 'swing_l', 'overhead', 'thrust', 'spin', 'cast_fwd', 'cast_up', 'slam', 'shield_bash', 'roar', 'shoot', 'channel'];
+  const ZONE = ['fire_pool', 'frost_field', 'heal_circle', 'void_pool', 'storm', 'rune', 'quake', 'poison', 'holy_ground'];
+  const PROJ = ['bolt', 'orb', 'arrow', 'wave', 'shard', 'bomb', 'axe'];
+  const AURA = ['burn', 'chill', 'shock', 'mark', 'shield', 'regen', 'enrage', 'stun', 'ward', 'bleed', 'poison'];
+  const checkEffects = (owner: string, effs: EffectDef[]): void => {
+    for (const e of effs) {
+      if (e.type === 'zone' && e.visual) assert.ok(ZONE.includes(e.visual), owner + ' zone ' + e.visual);
+      if (e.type === 'projectile' && e.visual) assert.ok(PROJ.includes(e.visual), owner + ' projectile ' + e.visual);
+    }
+  };
+  for (const a of PLAYER_ABILITIES) {
+    const v = a.vfx ?? {};
+    if (v.cast) assert.ok(CAST.includes(v.cast), a.id + ' cast ' + v.cast);
+    if (v.release) assert.ok(RELEASE.includes(v.release), a.id + ' release ' + v.release);
+    if (v.impact) assert.ok(IMPACT.includes(v.impact), a.id + ' impact ' + v.impact);
+    if (v.anim) assert.ok(ANIM.includes(v.anim), a.id + ' anim ' + v.anim);
+    checkEffects(a.id, effectsOf(a));
+  }
+  for (const cls of CLASS_DEFS) for (const t of cls.talents) checkEffects(t.id, talentEffects(t.mods));
+  for (const s of PLAYER_STATUSES) if (s.vfx) assert.ok(AURA.includes(s.vfx), s.id + ' aura ' + s.vfx);
+});
+
+test('every number in every effect tree is finite and non-negative', () => {
+  // pierce −1 is the documented "infinite" value
+  const check = (owner: string, v: unknown, key = ''): void => {
+    if (typeof v === 'number') assert.ok(Number.isFinite(v) && (v >= 0 || (key === 'pierce' && v === -1)), owner + '.' + key + ' = ' + v);
+    else if (Array.isArray(v)) v.forEach((x) => check(owner, x, key));
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) check(owner, x, k);
+  };
+  for (const a of PLAYER_ABILITIES) check(a.id, { ...a, vfx: undefined });
+  for (const cls of CLASS_DEFS) for (const t of cls.talents) for (const m of t.mods) if (m.kind === 'addEffect') check(t.id, m.effect);
+});
+
+test('talent trees: 3 branches x 4 tiers, stat nodes, capstones, satisfiable gates', () => {
+  for (const cls of CLASS_DEFS) {
+    assert.equal(cls.talents.length, 12, cls.name);
+    assert.equal(cls.branchNames.length, 3);
+    let statNodes = 0;
+    for (let b = 0; b < 3; b++) {
+      const branch = cls.talents.filter((t) => t.branch === b).sort((x, y) => x.tier - y.tier);
+      assert.deepEqual(branch.map((t) => t.tier), [0, 1, 2, 3], cls.name + ' branch ' + b);
+      let below = 0;
+      for (const t of branch) {
+        assert.ok(below >= 2 * t.tier, t.id + ' gate unreachable: ' + below + ' < ' + 2 * t.tier);
+        below += t.maxRank;
+        assert.ok(t.mods.length > 0 && t.description.length > 5 && t.icon, t.id);
+        if (t.mods.every((m) => m.kind === 'stat')) {
+          statNodes++;
+          assert.ok(t.maxRank >= 3 && t.maxRank <= 5, t.id + ' stat node rank range');
+        }
+      }
+      assert.equal(branch[3].maxRank, 1, cls.name + ' capstone rank');
+      assert.ok(branch[3].description.startsWith('Capstone'), branch[3].id);
+    }
+    assert.ok(statNodes >= 3, cls.name + ' stat nodes');
+    const kinds = new Set(cls.talents.flatMap((t) => t.mods.map((m) => m.kind)));
+    assert.ok(kinds.has('ability') && kinds.has('addEffect') && kinds.has('stat'), cls.name + ' talent variety');
+    const totalRanks = cls.talents.reduce((n, t) => n + t.maxRank, 0);
+    assert.ok(totalRanks > 20, cls.name + ': the tree must offer more than 20 points of choices');
+  }
+});
+
+test('companion talent orders spend all 20 points legally', () => {
+  for (const cls of CLASS_DEFS) {
+    const order = COMPANION_TALENT_ORDER[cls.role];
+    assert.equal(order.length, 20, cls.name);
+    const talents: Record<string, number> = {};
+    const spentIn = (b: number): number => cls.talents.filter((t) => t.branch === b).reduce((n, t) => n + (talents[t.id] ?? 0), 0);
+    for (const id of order) {
+      const t = cls.talents.find((x) => x.id === id);
+      assert.ok(t, 'unknown talent ' + id);
+      assert.ok((talents[id] ?? 0) < t.maxRank, id + ' over max rank');
+      assert.ok(spentIn(t.branch) >= 2 * t.tier, id + ' taken before its gate');
+      talents[id] = (talents[id] ?? 0) + 1;
+    }
+  }
+});
+
+test('gear tables: starter bases exist per role and slot, perks are well-formed', () => {
+  for (const role of ROLES) {
+    for (const [slot, id] of Object.entries(STARTER_BASES[role])) {
+      const base = ITEM_BASES.find((b) => b.id === id);
+      assert.ok(base && base.slot === slot && (base.role === undefined || base.role === role), role + '/' + slot);
+    }
+  }
+  for (const b of ITEM_BASES) assert.ok(!b.secondaries.includes(b.main) && b.secondaries.length >= 3, b.id);
+  for (const p of PERKS) assert.ok(p.mods.length > 0 && p.name && p.description, p.id);
+});

@@ -1,0 +1,56 @@
+/**
+ * End-of-run rewards: XP to the played role, shards, loot and seal progression.
+ *
+ *  XP      = (100 + 40·depth) × (timed success 1.25 + 0.15·upgrade | overtime success 1 | failed 0.45 | abandoned 0.2)
+ *  Shards  = success: 15 + 5·depth + 8·upgrade; failed: 5 + 2·depth; abandoned: 2
+ *  Loot    = success: 1 (+1 timed, +1 at upgrade ≥ 2, +1 at depth ≥ 5); failed by deaths: 1; abandoned: none.
+ *            luck = 0.6·depth + 1.5·upgrade + (timed ? 2 : 0) shifts rarity upward; a timed clear guarantees rare+.
+ *  Seal    = a timed success sets sealDepth = max(sealDepth, depth + upgrade); it never goes down.
+ */
+import type { Profile, RewardSummary, Rng, RunResult } from '../core/types';
+import { INVENTORY_CAP, rollLoot, salvageValue } from './gear';
+import { addXp } from './progression';
+
+export function applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardSummary {
+  const role = result.role;
+  const depth = Math.max(1, Math.floor(Number.isFinite(result.depth) ? result.depth : 1));
+  const upgrade = result.success && result.timed ? Math.min(3, Math.max(0, Math.floor(result.upgrade || 0))) : 0;
+  const abandoned = !result.success && result.failReason === 'abandoned';
+
+  const xpMult = result.success ? (result.timed ? 1.25 + 0.15 * upgrade : 1) : abandoned ? 0.2 : 0.45;
+  const xpGained = Math.round((100 + 40 * depth) * xpMult);
+  const levelsGained = addXp(p, role, xpGained);
+
+  let shards = result.success ? 15 + 5 * depth + 8 * upgrade : abandoned ? 2 : 5 + 2 * depth;
+
+  const count = result.success ? 1 + (result.timed ? 1 : 0) + (upgrade >= 2 ? 1 : 0) + (depth >= 5 ? 1 : 0) : abandoned ? 0 : 1;
+  const rolled = rollLoot(p, rng, {
+    role, depth, count, luck: 0.6 * depth + 1.5 * upgrade + (result.timed && result.success ? 2 : 0), guaranteeRare: result.success && result.timed,
+  });
+  const items = [];
+  for (const item of rolled) {
+    if (p.inventory.length < INVENTORY_CAP) {
+      p.inventory.push(item);
+      items.push(item);
+    } else {
+      shards += salvageValue(item);
+    }
+  }
+  p.shards += shards;
+
+  const oldSeal = p.sealDepth;
+  let newBest = false;
+  if (result.success && result.timed) {
+    p.sealDepth = Math.max(p.sealDepth, depth + upgrade);
+    if (depth > (p.bestDepth[result.dungeonId] ?? 0)) {
+      p.bestDepth[result.dungeonId] = depth;
+      newBest = true;
+    }
+  }
+  if (result.success) p.runsCompleted += 1;
+  p.lastRole = role;
+  p.lastDungeon = result.dungeonId;
+  p.lastPartyMode = result.partyMode;
+
+  return { xpGained, levelsGained, shards, items, sealDepth: p.sealDepth, sealDelta: p.sealDepth - oldSeal, newBest };
+}

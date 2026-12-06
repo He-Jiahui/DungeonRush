@@ -1,0 +1,379 @@
+/**
+ * Levels, talents, sheet stats and party-member specs.
+ *
+ * Talent rules: 1 point per level (level 1 = 1 point, level cap 20). A node in tier r needs 2·r points already spent in
+ * its branch; 'requires' needs at least one rank in the named node.
+ *
+ * Ability modifiers (talents and gear perks) are applied to a deep clone of the registry def:
+ *  - cooldown / cost / castTime / recovery / gain / range / charges: value = (value + add·rank) · mul^rank.
+ *    'range' moves top-level dash distances and projectile ranges by the same delta, so travel follows the stated range.
+ *  - damage / healing / radius / duration: factor = (1 + add·rank) · mul^rank, applied recursively through every
+ *    effect tree (onHit, onExpire, onTick, onArrive, bonus, channelEffects). 'healing' covers heal and shield amounts;
+ *    'radius' scales circle radii, ring radii, cone ranges and line lengths (telegraph included);
+ *    'duration' scales status, zone, shield and taunt durations.
+ *  - addEffect appends a copy of the effect to the top-level effects once (rank ≥ 1); added effects are then
+ *    subject to the numeric modifiers too.
+ */
+import type {
+  AbilityDef, ClassDef, EffectDef, GearSlot, Item, PartyMemberSpec, Profile, Role, Scaling, Shape, SlotKey, StatMod, Stats, TalentDef, TalentMod,
+} from '../core/types';
+import { GEAR_SLOTS, SLOT_KEYS } from '../core/types';
+import { getAbility, getClass, getStatus, hasStatusDef } from '../core/registry';
+import { applyStatMods } from '../core/stats';
+import { COMPANION_TALENT_ORDER, RARITY, STARTER_BASES, STARTER_ILVL, getItemBase, makeItem, registerClassContent } from '../data';
+import { gearScore } from './gear';
+
+export const LEVEL_CAP = 20;
+/** per-level growth of the class base (not of gear) */
+export const HP_PER_LEVEL = 0.04;
+export const POWER_PER_LEVEL = 0.03;
+/** companions get gear worth this fraction of the player's gear score */
+export const COMPANION_GEAR_FRACTION = 0.9;
+
+export function classFor(role: Role): ClassDef {
+  registerClassContent();
+  return getClass(role);
+}
+
+/** XP needed to go from level to level + 1: 150 + 60·L^1.4 (210 at level 1, ≈1.7k at 10, ≈3.9k at 19) */
+export function xpToNext(level: number): number {
+  const l = Math.min(LEVEL_CAP, Math.max(1, Math.floor(Number.isFinite(level) ? level : 1)));
+  return Math.round(150 + 60 * Math.pow(l, 1.4));
+}
+
+/** add XP to a role; returns levels gained. At the cap XP stays 0. */
+export function addXp(p: Profile, role: Role, amount: number): number {
+  const rp = p.roles[role];
+  if (!(amount > 0)) return 0;
+  let gained = 0;
+  rp.xp += amount;
+  while (rp.level < LEVEL_CAP && rp.xp >= xpToNext(rp.level)) {
+    rp.xp -= xpToNext(rp.level);
+    rp.level += 1;
+    gained += 1;
+  }
+  if (rp.level >= LEVEL_CAP) rp.xp = 0;
+  return gained;
+}
+
+// ───────── talents ─────────
+
+export function findTalent(cls: ClassDef, talentId: string): TalentDef | undefined {
+  return cls.talents.find((t) => t.id === talentId);
+}
+
+function spentIn(cls: ClassDef, talents: Record<string, number>, branch: number): number {
+  let n = 0;
+  for (const t of cls.talents) if (t.branch === branch) n += talents[t.id] ?? 0;
+  return n;
+}
+
+function totalSpent(talents: Record<string, number>): number {
+  let n = 0;
+  for (const k in talents) n += talents[k];
+  return n;
+}
+
+export function talentPoints(p: Profile, role: Role): { total: number; spent: number; free: number } {
+  const rp = p.roles[role];
+  const total = Math.min(LEVEL_CAP, rp.level);
+  const spent = totalSpent(rp.talents);
+  return { total, spent, free: Math.max(0, total - spent) };
+}
+
+/** allocation check against an explicit talent map (shared by profiles and companion auto-builds) */
+export function checkAllocate(cls: ClassDef, talents: Record<string, number>, level: number, talentId: string): { ok: boolean; reason?: string } {
+  const t = findTalent(cls, talentId);
+  if (!t) return { ok: false, reason: 'Unknown talent.' };
+  const rank = talents[t.id] ?? 0;
+  if (rank >= t.maxRank) return { ok: false, reason: t.name + ' is already at max rank.' };
+  if (totalSpent(talents) >= Math.min(LEVEL_CAP, level)) return { ok: false, reason: 'No talent points left. You earn one per level.' };
+  if (t.requires && !(talents[t.requires] > 0)) {
+    const req = findTalent(cls, t.requires);
+    return { ok: false, reason: 'Requires ' + (req ? req.name : t.requires) + '.' };
+  }
+  const need = 2 * t.tier;
+  const have = spentIn(cls, talents, t.branch);
+  if (have < need) {
+    const more = need - have;
+    return { ok: false, reason: 'Spend ' + more + ' more point' + (more === 1 ? '' : 's') + ' in ' + cls.branchNames[t.branch] + ' to unlock.' };
+  }
+  return { ok: true };
+}
+
+export function canAllocate(p: Profile, role: Role, talentId: string): { ok: boolean; reason?: string } {
+  const rp = p.roles[role];
+  return checkAllocate(classFor(role), rp.talents, rp.level, talentId);
+}
+
+export function allocate(p: Profile, role: Role, talentId: string): boolean {
+  if (!canAllocate(p, role, talentId).ok) return false;
+  const talents = p.roles[role].talents;
+  talents[talentId] = (talents[talentId] ?? 0) + 1;
+  return true;
+}
+
+export function refundTalents(p: Profile, role: Role): void {
+  p.roles[role].talents = {};
+}
+
+/** true if the talent map could have been built by legal allocations at this level */
+export function talentsValid(cls: ClassDef, talents: Record<string, number>, level: number): boolean {
+  if (totalSpent(talents) > Math.min(LEVEL_CAP, level)) return false;
+  for (const id in talents) {
+    const t = findTalent(cls, id);
+    const rank = talents[id];
+    if (!t || !Number.isInteger(rank) || rank < 1 || rank > t.maxRank) return false;
+    if (t.requires && !(talents[t.requires] > 0)) return false;
+    // points spent in lower tiers of the branch must cover this tier's gate
+    let lower = 0;
+    for (const o of cls.talents) if (o.branch === t.branch && o.tier < t.tier) lower += talents[o.id] ?? 0;
+    if (lower < 2 * t.tier) return false;
+  }
+  return true;
+}
+
+/** the default build for a role at a level, following COMPANION_TALENT_ORDER */
+export function autoTalents(role: Role, level: number): Record<string, number> {
+  const cls = classFor(role);
+  const talents: Record<string, number> = {};
+  for (const id of COMPANION_TALENT_ORDER[role]) {
+    if (checkAllocate(cls, talents, level, id).ok) talents[id] = (talents[id] ?? 0) + 1;
+  }
+  return talents;
+}
+
+// ───────── stats ─────────
+
+function rankedStatMods(mods: readonly TalentMod[], rank: number, out: StatMod[]): void {
+  for (const m of mods) {
+    if (m.kind !== 'stat') continue;
+    if (m.mod.add !== undefined) out.push({ stat: m.mod.stat, add: m.mod.add * rank });
+    if (m.mod.mul !== undefined) out.push({ stat: m.mod.stat, mul: Math.pow(m.mod.mul, rank) });
+  }
+}
+
+/** class base grown by level (gear and talents excluded) */
+export function levelStats(cls: ClassDef, level: number): Stats {
+  const l = Math.min(LEVEL_CAP, Math.max(1, level));
+  return {
+    ...cls.baseStats,
+    maxHp: Math.round(cls.baseStats.maxHp * (1 + HP_PER_LEVEL * (l - 1))),
+    power: Math.round(cls.baseStats.power * (1 + POWER_PER_LEVEL * (l - 1)) * 10) / 10,
+  };
+}
+
+interface Build { cls: ClassDef; level: number; talents: Record<string, number>; gear: Item[] }
+
+function buildStats(b: Build): Stats {
+  const mods: StatMod[] = [];
+  for (const it of b.gear) {
+    for (const m of it.stats) if (Number.isFinite(m.add ?? 0) && Number.isFinite(m.mul ?? 1)) mods.push(m);
+    if (it.perk?.mods) rankedStatMods(it.perk.mods, 1, mods);
+  }
+  for (const t of b.cls.talents) {
+    const rank = b.talents[t.id] ?? 0;
+    if (rank > 0) rankedStatMods(t.mods, rank, mods);
+  }
+  return applyStatMods(levelStats(b.cls, b.level), mods);
+}
+
+function equippedItems(gear: Record<GearSlot, Item | null>): Item[] {
+  const out: Item[] = [];
+  for (const slot of GEAR_SLOTS) {
+    const it = gear[slot];
+    if (it) out.push(it);
+  }
+  return out;
+}
+
+function playerBuild(p: Profile, role: Role): Build {
+  const rp = p.roles[role];
+  return { cls: classFor(role), level: rp.level, talents: rp.talents, gear: equippedItems(rp.gear) };
+}
+
+/** companions mirror the player's level and ~90% of their gear score on the role's own starter bases */
+function companionBuild(p: Profile, role: Role, playerRole: Role): Build {
+  const src = p.roles[playerRole];
+  const ilvl = Math.max(STARTER_ILVL, Math.round(gearScore(p, playerRole) * COMPANION_GEAR_FRACTION));
+  const rarity = ilvl > STARTER_ILVL ? 'rare' : 'common';
+  const gear: Item[] = [];
+  for (const slot of GEAR_SLOTS) {
+    const base = getItemBase(STARTER_BASES[role][slot]);
+    if (!base) continue;
+    gear.push(makeItem('companion-' + role + '-' + slot, base, rarity, ilvl, base.secondaries.slice(0, RARITY[rarity].lines - 1)));
+  }
+  return { cls: classFor(role), level: src.level, talents: autoTalents(role, src.level), gear };
+}
+
+/** sheet stats: class base + level + gear + talent/perk stat mods. Passive statuses are applied by the sim at spawn, so they are not folded in here. */
+export function computeStats(p: Profile, role: Role): Stats {
+  return buildStats(playerBuild(p, role));
+}
+
+// ───────── ability resolution ─────────
+
+type AbilityMod = Extract<TalentMod, { kind: 'ability' }>;
+type NumericField = 'cooldown' | 'cost' | 'castTime' | 'range' | 'charges' | 'recovery' | 'gain';
+
+function cloneDeep<T>(v: T): T {
+  if (Array.isArray(v)) return v.map(cloneDeep) as unknown as T;
+  if (v && typeof v === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) out[k] = cloneDeep(x);
+    return out as T;
+  }
+  return v;
+}
+
+const finite = (x: number, fallback: number): number => (Number.isFinite(x) ? x : fallback);
+
+function scaleScaling(s: Scaling, f: number): void {
+  if (s.base !== undefined) s.base *= f;
+  if (s.power !== undefined) s.power *= f;
+  if (s.targetMaxHpPct !== undefined) s.targetMaxHpPct *= f;
+  if (s.casterMaxHpPct !== undefined) s.casterMaxHpPct *= f;
+  if (s.targetMissingHpPct !== undefined) s.targetMissingHpPct *= f;
+}
+
+function scaleShape(s: Shape, f: number): void {
+  switch (s.kind) {
+    case 'circle': s.radius *= f; break;
+    case 'cone': s.range *= f; break;
+    case 'line': s.length *= f; break;
+    case 'ring': s.inner *= f; s.outer *= f; break;
+    case 'target': break;
+  }
+}
+
+function childLists(e: EffectDef): EffectDef[][] {
+  switch (e.type) {
+    case 'damage': return e.onHit ? [e.onHit] : [];
+    case 'projectile': return [e.onHit ?? [], e.onExpire ?? []];
+    case 'zone': return [e.onTick];
+    case 'dash': return e.onArrive ? [e.onArrive] : [];
+    case 'detonate': return [e.bonus];
+    default: return [];
+  }
+}
+
+function walkEffects(list: EffectDef[] | undefined, fn: (e: EffectDef) => void): void {
+  if (!list) return;
+  for (const e of list) {
+    fn(e);
+    for (const child of childLists(e)) walkEffects(child, fn);
+  }
+}
+
+function walkAbility(def: AbilityDef, fn: (e: EffectDef) => void): void {
+  walkEffects(def.effects, fn);
+  walkEffects(def.channelEffects, fn);
+}
+
+function applyFactorField(def: AbilityDef, field: 'damage' | 'healing' | 'radius' | 'duration', f: number): void {
+  if (field === 'radius' && def.telegraph && typeof def.telegraph === 'object') scaleShape(def.telegraph, f);
+  walkAbility(def, (e) => {
+    if (field === 'damage') {
+      if (e.type === 'damage') scaleScaling(e.amount, f);
+    } else if (field === 'healing') {
+      if (e.type === 'heal' || e.type === 'shield') scaleScaling(e.amount, f);
+    } else if (field === 'radius') {
+      if ('shape' in e && e.shape) scaleShape(e.shape, f);
+    } else if (e.type === 'status') {
+      const d = e.duration ?? (hasStatusDef(e.status) ? getStatus(e.status).duration : undefined);
+      if (d !== undefined && Number.isFinite(d)) e.duration = d * f;
+    } else if (e.type === 'zone' || e.type === 'shield' || e.type === 'taunt') {
+      e.duration *= f;
+    }
+  });
+}
+
+function applyNumericField(def: AbilityDef, field: NumericField, add: number, mul: number): void {
+  const fallback = field === 'charges' ? 1 : 0;
+  const old = def[field] ?? fallback;
+  let next = finite((old + add) * mul, old);
+  if (field === 'charges') next = Math.max(1, Math.round(next));
+  else next = Math.max(0, next);
+  def[field] = next;
+  if (field === 'range') {
+    const delta = next - old;
+    for (const e of def.effects) {
+      if (e.type === 'dash') e.distance = Math.max(0, e.distance + delta);
+      else if (e.type === 'projectile') e.range = Math.max(0, e.range + delta);
+    }
+  }
+}
+
+function applyAbilityMod(def: AbilityDef, m: AbilityMod, rank: number): void {
+  const add = m.add ?? 0;
+  const mul = m.mul ?? 1;
+  switch (m.field) {
+    case 'damage': case 'healing': case 'radius': case 'duration': {
+      const f = finite((1 + add * rank) * Math.pow(mul, rank), 1);
+      applyFactorField(def, m.field, Math.max(0, f));
+      break;
+    }
+    default:
+      applyNumericField(def, m.field, add * rank, Math.pow(mul, rank));
+  }
+}
+
+interface RankedMod { mod: TalentMod; rank: number }
+
+function collectMods(b: Build): RankedMod[] {
+  const out: RankedMod[] = [];
+  for (const t of b.cls.talents) {
+    const rank = b.talents[t.id] ?? 0;
+    if (rank > 0) for (const mod of t.mods) out.push({ mod, rank });
+  }
+  for (const it of b.gear) for (const mod of it.perk?.mods ?? []) out.push({ mod, rank: 1 });
+  return out;
+}
+
+/** deep-cloned registry def with every matching modifier applied (the registry def is never touched) */
+export function resolveAbility(id: string, mods: readonly RankedMod[]): AbilityDef {
+  const def = cloneDeep(getAbility(id));
+  for (const { mod } of mods) if (mod.kind === 'addEffect' && mod.abilityId === id) def.effects.push(cloneDeep(mod.effect));
+  for (const { mod, rank } of mods) if (mod.kind === 'ability' && mod.abilityId === id) applyAbilityMod(def, mod, rank);
+  return def;
+}
+
+/** loadout ability ids plus every basic-chain follow-up, in slot order */
+export function kitAbilityIds(cls: ClassDef): string[] {
+  const ids: string[] = [];
+  for (const slot of SLOT_KEYS) {
+    let id: string | undefined = cls.loadout[slot];
+    while (id && !ids.includes(id)) {
+      ids.push(id);
+      id = getAbility(id).comboNext;
+    }
+  }
+  return ids;
+}
+
+const COMPANION_NAMES: Record<Role, string> = { tank: 'Brannoc', dps: 'Sable', healer: 'Ilyra' };
+
+export function buildMemberSpec(p: Profile, role: Role, opts: { isPlayer: boolean; playerRole?: Role }): PartyMemberSpec {
+  const b = opts.isPlayer ? playerBuild(p, role) : companionBuild(p, role, opts.playerRole ?? p.lastRole);
+  const mods = collectMods(b);
+  const flags: string[] = [];
+  const passives: string[] = [...(b.cls.passives ?? [])];
+  for (const { mod } of mods) {
+    if (mod.kind === 'flag' && !flags.includes(mod.flag)) flags.push(mod.flag);
+    else if (mod.kind === 'passive' && !passives.includes(mod.status)) passives.push(mod.status);
+  }
+  const loadout: Partial<Record<SlotKey, string>> = {};
+  for (const slot of SLOT_KEYS) loadout[slot] = b.cls.loadout[slot];
+  return {
+    classId: b.cls.id,
+    role,
+    name: opts.isPlayer ? b.cls.name : COMPANION_NAMES[role],
+    isPlayer: opts.isPlayer,
+    stats: buildStats(b),
+    abilities: kitAbilityIds(b.cls).map((id) => resolveAbility(id, mods)),
+    loadout,
+    visual: cloneDeep(b.cls.visual),
+    flags,
+    passives,
+  };
+}
