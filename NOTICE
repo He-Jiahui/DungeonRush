@@ -1,0 +1,8 @@
+DungeonRush
+Copyright 2026 John He
+
+This project includes Agent Skills from:
+- gamedev-skills/awesome-gamedev-agent-skills (Apache-2.0) — see .claude/skills and skills-lock.json
+- nexu-io/opengame skills (Apache-2.0) — opengame / openmotion-game entry skills when installed under .claude/skills
+
+Game content and code in this repository are original. Method references only from World of Warcraft Mythic+/raid design and Diablo gameplay; no copyrighted story, prose, art, or expressive structure from those games is included.

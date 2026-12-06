@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+out/
+coverage/
+.cache/
+.next/
+.DS_Store
+*.log
+esc.html
+.env
+.env.*
+MOTION_DATA_DIR/
+.opengame/
