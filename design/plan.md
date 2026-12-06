@@ -39,9 +39,9 @@ audio — everything is procedural (geometry, GLSL, canvas textures, WebAudio sy
 ## Roles (one class each; names original)
 | Role | Class | Fantasy | Resource |
 |---|---|---|---|
-| tank | **Bastion** | shield + mace vanguard: holds threat, blocks, interrupts, gap-closes with a shield charge | Resolve (built by hitting / being hit) |
-| dps | **Duskblade** | twin-blade skirmisher: primers + detonators, dash-through, burst ultimate | Focus (regenerates, spent on abilities) |
-| healer | **Lumenweaver** | ranged light-caster: smart heals, healing ground, wards + cleanse, mass revive ultimate | Radiance (regenerates) |
+| tank | **Holdfast** | shield + mace vanguard: holds threat, blocks, interrupts, gap-closes with a shield charge | Grit (built by hitting / being hit) |
+| dps | **Vesperblade** | twin-blade skirmisher: primers + detonators, dash-through, burst ultimate | Verve (regenerates, spent on abilities) |
+| healer | **Lumenweaver** | ranged light-caster: smart heals, healing ground, wards + cleanse, mass revive ultimate | Glow (regenerates) |
 
 Every class has 7 slots: `basic` (LMB, 3-step chain via comboNext, finisher is stronger), `heavy` (RMB), `a1` (Q), `a2` (E),
 `a3` (R), `ult` (F), `dodge` (Space — dash with i-frames, 2 charges; healer blinks). Each class has at least one interrupt,
@@ -68,7 +68,7 @@ Gear: 4 slots (weapon, armor, charm, relic), rarities common→mythic, item leve
 - Mini-boss ≈ 12 000 hp (≈ 45–60 s). Final boss ≈ 30 000 hp (≈ 2.5–3 min incl. phase transitions).
 - Solo mode multiplies hostile hp/damage by TUNING.run.soloHpMult / soloDmgMult (bosses: soloBossHpMult), bosses scale
   party-shaped mechanics (shared hits, add counts, pulses) to the living party size, and the solo player carries the
-  visible **Lone Delver's Oath** passive (sustain, resilience, a death-save) in place of a party.
+  visible **Lone Vigil** passive (sustain, resilience, a death-save) in place of a party.
 
 ## Content roster (ids are fixed — modules reference each other by these)
 **dg.emberfall — Emberfall Foundry** (molten forge; fire/physical). Trash: `mob.ember.thrall` (melee grunt),

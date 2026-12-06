@@ -1,8 +1,36 @@
 DungeonRush
 Copyright 2026 John He
 
-This project includes Agent Skills from:
-- gamedev-skills/awesome-gamedev-agent-skills (Apache-2.0) — see .claude/skills and skills-lock.json
-- nexu-io/opengame skills (Apache-2.0) — opengame / openmotion-game entry skills when installed under .claude/skills
+Game code, design, names, prose, procedural art and procedural audio in this repository are original work.
+Design METHODS are informed by timed instanced-dungeon and action-RPG games in general (including World of Warcraft's
+Mythic+/raid design and Diablo's combat pacing); no story, prose, names, art, UI, encounter design text or other
+expressive content from those games is included. No Unreal Engine code or structure is used.
 
-Game content and code in this repository are original. Method references only from World of Warcraft Mythic+/raid design and Diablo gameplay; no copyrighted story, prose, art, or expressive structure from those games is included.
+Third-party material distributed in or with this repository
+------------------------------------------------------------
+
+1. Agent Skills under .claude/skills/ (instructions for coding agents; not part of the shipped game)
+
+   - gamedev-skills/awesome-gamedev-agent-skills — Apache License 2.0.
+     Source: https://github.com/gamedev-skills/awesome-gamedev-agent-skills (commit pinned in skills-lock.json).
+     Unmodified copies. Full licence text: LICENSES/Apache-2.0.txt.
+
+   - nexu-io/opengame ("opengame" and "openmotion-game" skills) — Apache License 2.0.
+     Source: https://github.com/nexu-io/opengame (commit pinned in skills-lock.json).
+     Unmodified copies. Full licence text: LICENSES/Apache-2.0.txt.
+     Parts of the openmotion-game skill are ported from the Higgsfield Websites handbook
+     (https://github.com/higgsfield-ai/skills), MIT License, Copyright (c) 2026 Higgsfield AI — see
+     .claude/skills/openmotion-game/LICENSE-HIGGSFIELD and .claude/skills/openmotion-game/PROVENANCE.md.
+
+   - .claude/skills/ebitengine-game/assets/starter/licenses/ carries the licences of that skill's bundled starter fonts.
+
+2. Runtime dependency bundled into the built game (dist/, not committed)
+
+   - three.js (npm "three" 0.187.0, including the examples/jsm post-processing addons) — MIT License,
+     Copyright (c) 2010-2026 three.js authors. Licence text: LICENSES/MIT-three.js.txt.
+
+3. Development-only tools (not distributed): esbuild (MIT), TypeScript (Apache-2.0), tsx (MIT),
+   playwright-core (Apache-2.0), @types/* (MIT).
+
+Reference repositories and the local file esc.html were studied for METHODS only (see README "Method references").
+No code, assets or text from them is included in this repository.
