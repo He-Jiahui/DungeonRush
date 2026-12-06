@@ -369,15 +369,15 @@ export class DungeonView {
     const h = H * 0.92;
     if (def.kind === 'arena') {
       barrier = this.d.add(new THREE.ShaderMaterial({
-        uniforms: { uTime: time, uAlpha: { value: 1 }, uColor: { value: new THREE.Color(DANGER_FILL).multiplyScalar(1.6) } },
-        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        uniforms: { uTime: time, uAlpha: { value: 1 }, uColor: { value: new THREE.Color(DANGER_FILL).multiplyScalar(0.9) } },
+        vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
         fragmentShader: /* glsl */ `
-          uniform float uTime; uniform float uAlpha; uniform vec3 uColor; varying vec2 vUv;
+          uniform float uTime; uniform float uAlpha; uniform vec3 uColor; varying vec2 vUv; varying vec3 vW;
           void main() {
             float runs = pow(max(0.5 + 0.5 * sin(vUv.x * 60.0 + sin(vUv.y * 8.0 + uTime) * 2.0), 0.0), 6.0);
             float climb = pow(max(0.5 + 0.5 * cos(vUv.y * 18.0 - uTime * 3.0), 0.0), 8.0);
             float edge = smoothstep(0.0, 0.035, vUv.y) * (1.0 - smoothstep(0.85, 1.0, vUv.y));
-            float a = (0.16 + runs * 0.25 + climb * 0.3) * edge * uAlpha;
+            float a = (0.12 + runs * 0.2 + climb * 0.22) * edge * uAlpha * smoothstep(1.5, 5.0, distance(cameraPosition, vW));
             gl_FragColor = vec4(uColor * (1.0 + climb), a);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
@@ -620,7 +620,7 @@ export class DungeonView {
     slot.light.color.setHex(hex);
   }
 
-  update(realDt: number, simDt: number, focus: Vec2, objective: Vec2 | null): void {
+  update(realDt: number, simDt: number, focus: Vec2, objective: Vec2 | null, camera: THREE.Vector3): void {
     const L = this.layout;
     this.flickerT += simDt;
     // doors
@@ -708,7 +708,8 @@ export class DungeonView {
     const near = Math.hypot(focus.x - this.beaconPos.x, focus.z - this.beaconPos.y);
     this.beacon.visible = this.beaconHas && this.beaconAlpha > 0.01;
     this.beacon.position.set(this.beaconPos.x, 0, this.beaconPos.y);
-    this.beaconMat.uniforms.uAlpha.value = this.beaconAlpha * clamp01((near - 1.5) / 4);
+    const camNear = Math.hypot(camera.x - this.beaconPos.x, camera.z - this.beaconPos.y);
+    this.beaconMat.uniforms.uAlpha.value = this.beaconAlpha * clamp01((near - 1.5) / 4) * clamp01((camNear - 2) / 5);
     if (this.ambient) (this.ambient.material.uniforms.uFocus.value as THREE.Vector3).set(focus.x, 0, focus.z);
   }
 

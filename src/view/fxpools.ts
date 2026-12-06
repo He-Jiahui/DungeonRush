@@ -52,25 +52,28 @@ export function arcPool(parent: THREE.Object3D, n: number, time: THREE.IUniform)
     uniforms: { uHalf: { value: 1 }, uR0: { value: 0.5 }, uR1: { value: 2 }, uHead: { value: 0 }, uFade: { value: 1 }, uColor: { value: new THREE.Color() }, uTime: time },
     vertexShader: /* glsl */ `
       uniform float uHalf; uniform float uR0; uniform float uR1;
-      varying vec2 vUv;
+      varying vec2 vUv; varying vec3 vW;
       void main() {
         vUv = uv;
         float ang = mix(-uHalf, uHalf, uv.x);
         float r = mix(uR0, uR1, uv.y);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(sin(ang) * r, 0.0, cos(ang) * r, 1.0);
+        vec4 wp = modelMatrix * vec4(sin(ang) * r, 0.0, cos(ang) * r, 1.0);
+        vW = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
     fragmentShader: /* glsl */ `
       uniform float uHead; uniform float uFade; uniform vec3 uColor;
-      varying vec2 vUv;
+      varying vec2 vUv; varying vec3 vW;
       void main() {
+        float vNear = smoothstep(1.5, 5.0, distance(cameraPosition, vW));
         float behind = uHead - vUv.x;
         float edge = pow(clamp(vUv.y, 0.0, 1.0), 2.2);
         float body = step(0.0, behind) * (1.0 - smoothstep(0.0, 0.6, behind));
         float hb = behind / 0.07;
         float head = exp(-hb * hb) * step(-0.03, behind);
-        float a = body * (0.25 + 0.75 * edge) + head * edge;
-        vec3 col = uColor * (1.3 + 2.6 * edge * head) + vec3(1.0) * head * edge * 0.8;
-        gl_FragColor = vec4(col, clamp(a, 0.0, 1.0) * uFade);
+        float a = body * (0.12 + 0.5 * edge) + head * edge * 0.85;
+        vec3 col = uColor * (0.8 + 1.1 * edge * head);
+        gl_FragColor = vec4(col, clamp(a, 0.0, 1.0) * uFade * vNear);
         ${OUT}
       }`,
     transparent: true,
@@ -108,7 +111,7 @@ export function beamPool(parent: THREE.Object3D, n: number, time: THREE.IUniform
         float halo = pow(f, 1.4);
         float streak = 0.75 + 0.25 * vnoise(vec2(vUv.y * 14.0 - uTime * 7.0, vUv.x * 6.0));
         float ends = smoothstep(0.0, 0.04, vUv.y) * (1.0 - smoothstep(0.96, 1.0, vUv.y));
-        vec3 col = uColor * (0.4 + 0.5 * halo) + vec3(1.0) * core * 0.5;
+        vec3 col = uColor * (0.4 + 0.5 * halo) + mix(uColor, vec3(1.0), 0.25) * core * 0.4;
         gl_FragColor = vec4(col, clamp((halo * 0.3 + core * 0.7) * streak * ends * uAlpha * vNear, 0.0, 1.0));
         ${OUT}
       }`,
@@ -126,21 +129,23 @@ export function shellPool(parent: THREE.Object3D, n: number, time: THREE.IUnifor
   const mat = new THREE.ShaderMaterial({
     uniforms: { uColor: { value: new THREE.Color() }, uAlpha: { value: 1 }, uPower: { value: 2.2 }, uHex: { value: 0 }, uTime: time },
     vertexShader: /* glsl */ `
-      varying vec3 vN; varying vec3 vV; varying vec3 vP;
+      varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vW;
       void main() {
         vP = position;
         vec4 wp = modelMatrix * vec4(position, 1.0);
+        vW = wp.xyz;
         vN = normalize(mat3(modelMatrix) * normal);
         vV = normalize(cameraPosition - wp.xyz);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uColor; uniform float uAlpha; uniform float uPower; uniform float uHex; uniform float uTime;
-      varying vec3 vN; varying vec3 vV; varying vec3 vP;
+      varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vW;
       void main() {
+        float vNear = smoothstep(1.5, 5.0, distance(cameraPosition, vW));
         float f = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), uPower);
         float bands = uHex > 0.5 ? 0.6 + 0.4 * step(0.5, fract(vP.y * 6.0 + uTime * 0.8)) : 1.0;
-        gl_FragColor = vec4(uColor * (1.0 + f * 1.5), clamp(f * 1.15 * bands + 0.04, 0.0, 1.0) * uAlpha);
+        gl_FragColor = vec4(uColor * (1.0 + f), clamp(f * bands, 0.0, 1.0) * uAlpha * vNear);
         ${OUT}
       }`,
     transparent: true,
@@ -156,22 +161,24 @@ export function pillarPool(parent: THREE.Object3D, n: number, time: THREE.IUnifo
   const mat = new THREE.ShaderMaterial({
     uniforms: { uColor: { value: new THREE.Color() }, uAlpha: { value: 1 }, uTime: time },
     vertexShader: /* glsl */ `
-      varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vW;
       void main() {
         vUv = uv;
         vec4 wp = modelMatrix * vec4(position, 1.0);
+        vW = wp.xyz;
         vN = normalize(mat3(modelMatrix) * normal);
         vV = normalize(cameraPosition - wp.xyz);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uColor; uniform float uAlpha; uniform float uTime;
-      varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+      varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vW;
       void main() {
+        float vNear = smoothstep(1.5, 5.0, distance(cameraPosition, vW));
         float f = abs(dot(normalize(vN), normalize(vV)));
         float h = vUv.y;
         float a = pow(min(f, 1.0), 1.5) * pow(clamp(1.0 - h, 0.0, 1.0), 1.8) * (0.8 + 0.2 * sin(h * 30.0 - uTime * 8.0));
-        gl_FragColor = vec4(uColor * (1.4 + (1.0 - h)), a * uAlpha);
+        gl_FragColor = vec4(uColor * (0.7 + 0.7 * (1.0 - h)), a * uAlpha * 0.75 * vNear);
         ${OUT}
       }`,
     transparent: true,

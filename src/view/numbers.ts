@@ -89,7 +89,8 @@ export class FloatingText {
     f.sprite.visible = true;
   }
 
-  update(realDt: number): void {
+  /** camera position: text is scaled with distance (clamped) so close numbers never fill the screen */
+  update(realDt: number, camera: THREE.Vector3): void {
     this.clock += realDt;
     for (const f of this.pool) {
       if (f.life <= 0) continue;
@@ -102,7 +103,8 @@ export class FloatingText {
       const pop = 1 + Math.max(0, frac - 0.8) * 2.5;
       f.sprite.position.y += RISE * realDt;
       f.sprite.position.x += f.vx * realDt;
-      const h = f.size * pop;
+      const dist = f.sprite.position.distanceTo(camera);
+      const h = f.size * pop * Math.min(1.5, Math.max(0.4, dist / 10));
       f.sprite.scale.set(h * f.aspect, h, 1);
       (f.sprite.material as THREE.SpriteMaterial).opacity = Math.min(1, frac * 2.5);
     }

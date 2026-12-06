@@ -25,6 +25,19 @@ const SHADOW_HALF = 22;
 const _v = new THREE.Vector3();
 const _ghost = new THREE.Color();
 
+/** before bloom: clamp HDR and drop non-finite pixels, so no single hot or broken pixel can flood the bloom chain */
+const ClampShader = {
+  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uMax: { value: 4.0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse; uniform float uMax; varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0);
+      gl_FragColor = vec4(min(c.rgb, vec3(uMax)), c.a);
+    }`,
+};
+
 /** final pass after OutputPass: tiny contrast curve plus dither so dark fog gradients do not band */
 const GradeShader = {
   uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uSeed: { value: 0 } },
@@ -75,6 +88,8 @@ class View implements IView {
   private width = 1;
   private height = 1;
   private fps = 60;
+  /** seconds left during which a manual look suppresses the autoplay camera */
+  private manualLook = 0;
   private lost = false;
   private readonly onLost = (): void => {
     this.lost = true;
@@ -89,8 +104,7 @@ class View implements IView {
     });
   };
 
-  init(canvas: HTMLCanvasElement, settings: Settings): void {
-    if (this.renderer) this.dispose();
+  init(canvas: HTMLCanvasElement, settings: Settings): void {    if (this.renderer) this.dispose();
     this.canvas = canvas;
     this.settings = settings;
     this.q = qualityProfile(settings.quality);
@@ -175,7 +189,9 @@ class View implements IView {
       const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q.msaaSamples });
       const composer = new EffectComposer(r, target);
       composer.addPass(new RenderPass(this.scene, this.rig.camera));
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(this.width, this.height), q.bloomStrength, 0.42, 0.95);
+      composer.addPass(new ShaderPass(ClampShader));
+      // only genuinely hot signals (emissive glows, hostile telegraph rims) cross the threshold
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(this.width, this.height), q.bloomStrength, 0.32, 1.15);
       composer.addPass(this.bloom);
       composer.addPass(new OutputPass());
       this.grade = new ShaderPass(GradeShader);
@@ -257,6 +273,7 @@ class View implements IView {
   }
 
   look(dx: number, dy: number, zoom: number): void {
+    if (Math.abs(finiteOr(dx, 0)) + Math.abs(finiteOr(dy, 0)) > 0.5) this.manualLook = 2.5;
     this.rig?.look(dx, dy, zoom);
   }
 
@@ -277,7 +294,7 @@ class View implements IView {
     this.key.target.updateMatrixWorld();
   }
 
-  private ghostColor = (e: Entity): THREE.Color => _ghost.setHex(e.role ? ROLE_COLOR[e.role] : (e.visual.glow ?? e.visual.secondary ?? 0xffffff)).multiplyScalar(1.4);
+  private ghostColor = (e: Entity): THREE.Color => _ghost.setHex(e.role ? ROLE_COLOR[e.role] : (e.visual.glow ?? e.visual.secondary ?? 0xffffff)).multiplyScalar(0.8);
 
   render(realDt: number, simDt: number, alpha: number): void {
     const rdt = Math.min(0.25, Math.max(0, finiteOr(realDt, 0)));
@@ -308,16 +325,27 @@ class View implements IView {
         break;
       }
     }
+    if (session.options.autoplay) {
+      // attract / autoplay: nobody steers the camera, so ease it in behind where the player is heading
+      this.manualLook = Math.max(0, this.manualLook - rdt);
+      const p = session.player;
+      if (this.manualLook <= 0 && p.alive) {
+        const speed = Math.hypot(p.vel.x, p.vel.z);
+        const heading = speed > 1.5 && !p.action ? Math.atan2(p.vel.x, p.vel.z) : p.yaw;
+        rig.autoAlign(heading, rdt, p.action ? 1.2 : 2.0);
+      }
+    }
     rig.update(rdt, focus, world.layout, boss);
     const cam = rig.finalPos;
     for (const v of this.actors.views.values()) {
       const d = Math.hypot(v.x - cam.x, v.chestY() - cam.y, v.z - cam.z);
-      const near = 0.9 + 0.5 * v.scale;
-      const target = d < near * 2 ? Math.max(0.12, Math.min(1, (d - near) / near)) : 1;
+      // fade bodies (and, through cameraFade, their shells and ghosts) well before they reach the lens
+      const near = 1.1 + 0.6 * v.scale;
+      const target = d < near * 2.2 ? Math.max(0.1, Math.min(1, (d - near) / (near * 1.2))) : 1;
       v.cameraFade += (target - v.cameraFade) * Math.min(1, rdt * 14);
     }
     this.updateKeyLight(focus);
-    this.dungeon?.update(rdt, sdt, focus, session.run.objectivePos);
+    this.dungeon?.update(rdt, sdt, focus, boss ? null : session.run.objectivePos, rig.finalPos);
 
     this.decals.begin();
     this.glyphs.begin();
@@ -328,7 +356,7 @@ class View implements IView {
     this.decals.end();
     this.add.flush();
     this.norm.flush();
-    this.numbers.update(rdt);
+    this.numbers.update(rdt, rig.finalPos);
     this.overlay.update(rdt);
     if (this.grade) this.grade.uniforms.uSeed.value = (this.grade.uniforms.uSeed.value + 0.618) % 7;
     this.draw();

@@ -182,6 +182,11 @@ test('gamepad: stick moves, triggers fire slots, labels follow the last device',
   assert.equal(input.label('heavy'), 'RMB');
   assert.equal(input.label('a1'), 'Q');
   assert.equal(input.label('dodge'), 'Space');
+  assert.equal(input.actionLabel('move'), 'W A S D');
+  assert.equal(input.actionLabel('look'), 'Mouse');
+  assert.equal(input.actionLabel('zoom'), 'Wheel');
+  assert.equal(input.actionLabel('lockTarget'), 'Tab');
+  assert.equal(input.actionLabel('pause'), 'Esc');
   const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
   const pad: Pad = { connected: true, mapping: 'standard', axes: [0, -1, 0, 0], buttons };
   pads.push(pad);
@@ -198,6 +203,7 @@ test('gamepad: stick moves, triggers fire slots, labels follow the last device',
   assert.deepEqual(input.consume().pressed, []);
   assert.equal(input.label('basic'), 'RT');
   assert.equal(input.label('a1'), 'X');
+  assert.equal(input.actionLabel('move'), 'L Stick');
   buttons[9] = { pressed: true, value: 1 };
   tick(16);
   assert.equal(input.consume().pause, true);

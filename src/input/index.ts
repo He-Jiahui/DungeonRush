@@ -1,7 +1,7 @@
-import type { ControlState, IInput, SlotKey } from '../core/types';
+import type { ControlState, IInput, InputAction, SlotKey } from '../core/types';
 import {
   KEY_BINDINGS, LEFT_DEADZONE, MAX_MOUSE_DELTA, MOUSE_BINDINGS, PAD_BINDINGS, PAD_LABELS, PAD_LOOK_SPEED, PREVENT_DEFAULT,
-  RIGHT_CURVE, RIGHT_DEADZONE, TRIGGER_THRESHOLD, codeForSlot, codeLabel, radialDeadzone, wheelNotches, type Action, type MoveAction,
+  PAD_ZOOM_RATE, RIGHT_CURVE, RIGHT_DEADZONE, TRIGGER_THRESHOLD, codeForSlot, codeLabel, radialDeadzone, wheelNotches, type Action, type MoveAction,
 } from './bindings';
 
 export { radialDeadzone, wheelNotches, codeLabel } from './bindings';
@@ -301,6 +301,9 @@ export class Input implements IInput {
     if (!this.padEngaged) return { x: 0, y: 0 };
     this.lookX += Rs.x * PAD_LOOK_SPEED * dt;
     this.lookY += Rs.y * PAD_LOOK_SPEED * dt;
+    // d-pad up/down: continuous zoom in/out (notches per second)
+    if (pad.buttons[12]?.pressed) this.zoom -= PAD_ZOOM_RATE * dt;
+    if (pad.buttons[13]?.pressed) this.zoom += PAD_ZOOM_RATE * dt;
     return { x: L.x, y: -L.y };
   }
 
@@ -339,15 +342,37 @@ export class Input implements IInput {
     return state;
   }
 
+  actionLabel(action: InputAction): string {
+    const pad = this.lastDevice === 'pad';
+    switch (action) {
+      case 'move':
+        if (pad) return 'L Stick';
+        return ['forward', 'left', 'back', 'right'].map((a) => this.keyLabel(Object.keys(KEY_BINDINGS).find((c) => KEY_BINDINGS[c] === a) ?? '')).join(' ');
+      case 'look':
+        return pad ? 'R Stick' : 'Mouse';
+      case 'zoom':
+        return pad ? 'D-pad' : 'Wheel';
+      case 'lockTarget':
+        return pad ? 'LB' : this.keyLabel('Tab');
+      case 'pause':
+        return pad ? 'Start' : this.keyLabel('Escape');
+    }
+  }
+
+  private keyLabel(code: string): string {
+    if (!code) return '';
+    if (code === 'Space' || code === 'Tab' || code === 'Escape' || code.startsWith('Arrow') || code.startsWith('Numpad') || code === 'Enter') return codeLabel(code);
+    const printed = this.layout?.get(code);
+    return printed && printed.trim() ? printed.toUpperCase() : codeLabel(code);
+  }
+
   label(slot: SlotKey): string {
     if (this.lastDevice === 'pad') return PAD_LABELS[slot];
     const m = MOUSE_BINDINGS;
     for (const b of Object.keys(m)) if (m[Number(b)] === slot) return Number(b) === 0 ? 'LMB' : 'RMB';
     const code = codeForSlot(slot);
     if (!code) return '';
-    if (code === 'Space') return 'Space';
-    const printed = this.layout?.get(code);
-    return printed && printed.trim() ? printed.toUpperCase() : codeLabel(code);
+    return this.keyLabel(code);
   }
 }
 

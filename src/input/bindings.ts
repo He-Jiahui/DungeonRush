@@ -54,6 +54,8 @@ export const RIGHT_DEADZONE = 0.15;
 export const RIGHT_CURVE = 1.6;
 /** right-stick look speed at full deflection, in mouse-pixel equivalents per second */
 export const PAD_LOOK_SPEED = 1100;
+/** d-pad zoom speed in wheel notches per second */
+export const PAD_ZOOM_RATE = 6;
 /** reject single mouse deltas larger than this (some browsers emit a spurious jump when the lock engages) */
 export const MAX_MOUSE_DELTA = 400;
 

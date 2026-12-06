@@ -83,8 +83,8 @@ void main() {
       float n = fbm(q * 0.8 + vec2(0.0, -uTime * 0.7));
       float n2 = fbm(q * 2.1 - vec2(uTime * 0.45, uTime * 0.2));
       pat = clamp(pow(max(n * 0.75 + n2 * 0.45, 0.0), 2.4) * 1.7, 0.0, 1.5);
-      col = mix(uColor * 0.55, uRim * 2.4, clamp(pat, 0.0, 1.0));
-      a = 0.34 + 0.42 * clamp(pat, 0.0, 1.0);
+      col = mix(uColor * 0.55, uRim * 1.5, clamp(pat, 0.0, 1.0));
+      a = 0.26 + 0.32 * clamp(pat, 0.0, 1.0);
     } else if (pt == 1) {
       float facet = floor(vnoise(q * 1.5) * 5.0) / 5.0;
       float glint = pow(max(vnoise(q * 7.0 + uTime * 0.6), 0.0), 10.0) * 4.0;
@@ -122,14 +122,14 @@ void main() {
       col = mix(uColor * 0.35, uRim * 2.2 * beat, crack);
       a = 0.24 + crack * 0.7;
     }
-    a = inside * a + rim * 0.9;
-    col = mix(col, uRim * 1.7, rim);
+    a = inside * a * 0.85 + rim * 0.9;
+    col = mix(col * 0.8, uRim * 1.1, rim);
   } else if (uStyle == 3) {
     float w = max(uShape.y, 1e-3);
     float band = exp(-sq((d - uShape.x) / w));
     float flash = pow(1.0 - clamp(uProgress, 0.0, 1.0), 5.0) * (1.0 - smoothstep(0.0, max(uShape.x * 0.7, 0.2), d));
-    a = band + flash * 0.7;
-    col = uColor * (1.2 + 2.2 * band) + uRim * flash;
+    a = band * 0.85 + flash * 0.3;
+    col = uColor * (1.0 + 0.8 * band) + uRim * flash * 0.4;
   } else if (uStyle == 4) {
     float ang = atan(p.x, p.y);
     float rings = exp(-sq((fc - 0.96) * 40.0)) + 0.7 * exp(-sq((fc - 0.74) * 46.0)) + 0.5 * exp(-sq((fc - 0.5) * 50.0));
@@ -145,10 +145,11 @@ void main() {
     float ring = exp(-sq((d - r0) / 0.05));
     float ang = atan(p.x, p.y);
     float wa = mod(ang + uTime * 1.2, 1.5708) - 0.7854;
-    float k = (d - r0 * 1.06) / max(r0 * 0.28, 0.05);
-    float chev = step(0.0, k) * step(k, 1.0) * step(abs(wa) * d, (1.0 - k) * 0.22 * r0);
-    a = ring * 0.9 + chev * 0.85;
-    col = uColor * (1.4 + chev);
+    float cl = clamp(r0 * 0.22, 0.12, 0.42);
+    float k = (d - r0 - 0.06) / cl;
+    float chev = step(0.0, k) * step(k, 1.0) * step(abs(wa) * d, (1.0 - k) * 0.75 * cl);
+    a = ring * 0.8 + chev * 0.7;
+    col = uColor * (1.0 + 0.3 * chev);
   } else {
     float f = 1.0 - clamp(fc, 0.0, 1.0);
     a = f * f;

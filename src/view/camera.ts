@@ -122,6 +122,15 @@ export class CameraRig {
     if (z !== 0) this.distance = Math.min(c.maxDistance, Math.max(c.minDistance, this.distance * (1 + z * 0.12)));
   }
 
+  /** damped auto-align of the yaw toward targetYaw (attract / autoplay framing); rate in 1/s */
+  autoAlign(targetYaw: number, dt: number, rate: number): void {
+    if (!Number.isFinite(targetYaw)) return;
+    let d = targetYaw - this.yaw;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    this.yaw += d * damp(rate, Math.max(0, finiteOr(dt, 0)));
+    this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
+  }
+
   /** feel-tier trauma from an impact at distance d; several hits in one frame keep the strongest */
   addImpact(tier: FeelTier, dist: number, weight = 1): void {
     const base = TUNING.feel.trauma[tier] ?? 0;

@@ -307,11 +307,15 @@ export class ActorView {
     this.mat.emissive.copy(FLASH).multiplyScalar(this.flash * this.flash * (isBossish ? 0.4 : 0.85));
     if (e.team === 'hostile' && a && a.phase === 'windup') this.mat.emissive.add(_col.copy(DANGER).multiplyScalar(0.38 * this.charge * this.charge));
     this.mat.emissive.add(this.statusTint);
+    // hard cap: an actor's own colours and silhouette must always survive hit flashes and status tints
+    const cap = isBossish ? 0.22 : e.team === 'party' ? 0.3 : 0.38;
+    const em = this.mat.emissive;
+    em.setRGB(Math.min(em.r, cap), Math.min(em.g, cap), Math.min(em.b, cap));
     const tone = this.downed > 0.5 ? 0.55 : 1;
     this.mat.color.setRGB(tone, tone, tone * 1.05);
     if (this.glowMat) {
       this.glowMat.opacity = opacity;
-      const g = (1 + 1.7 * this.charge + this.flash * 0.8) * (this.downed > 0.5 ? 0.3 : 1);
+      const g = Math.min(isBossish ? 1.6 : 2.0, 1 + 1.2 * this.charge + this.flash * 0.4) * (this.downed > 0.5 ? 0.3 : 1);
       this.glowMat.color.setScalar(g);
     }
     this.group.updateMatrixWorld(true);
@@ -365,7 +369,7 @@ class GhostPool {
     }
     slot.mat.color.copy(color);
     slot.life = slot.max = life;
-    slot.alpha = alpha;
+    slot.alpha = alpha * v.cameraFade;
     slot.mesh.visible = true;
   }
   update(dt: number): void {
@@ -476,9 +480,10 @@ export class ActorManager {
 
       if (e.dashing) {
         v.ghostT += simDt;
-        if (v.ghostT >= 0.045) {
+        if (v.ghostT >= 0.07) {
+          // sparse, faint afterimages: overlapping additive copies must not sum to a white silhouette
           v.ghostT = 0;
-          this.ghosts.spawn(v, ghostColor(e), 0.3, 0.42);
+          this.ghosts.spawn(v, ghostColor(e), 0.24, e.team === 'party' ? 0.26 : 0.16);
         }
       }
 

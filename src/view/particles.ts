@@ -61,7 +61,9 @@ void main() {
   }
   mv.xy += off;
   gl_Position = projectionMatrix * mv;
-  vCol = vec4(aC.rgb, aC.a * (1.0 - smoothstep(0.55, 1.0, t)));
+  // fade anything right in front of the lens; cap HDR so no single particle drives bloom to white
+  float near = smoothstep(1.0, 4.0, -mv.z);
+  vCol = vec4(min(aC.rgb, vec3(2.5)), aC.a * (1.0 - smoothstep(0.55, 1.0, t)) * near);
   vUv = corner * 2.0;
   vShape = aE.y;
 }
