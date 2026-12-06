@@ -1,0 +1,394 @@
+/**
+ * Generic boss brain: one behavior tree shared by every boss, driven by a per-boss BossScript (phases,
+ * ability decks, intermissions, phase passives, soft enrage).
+ *
+ * Priority (highest first, re-evaluated every tick by a reactive selector):
+ *   1. reset        — engaged but no longer in combat (wipe / director reset): back to phase 1, clear summons + zones
+ *   2. dormant      — out of combat: proximity aggro, otherwise walk home
+ *   3. phase change — hp crossed the next threshold (and no wind-up is in flight): bossPhase event, quicken,
+ *                     intermission, phase hooks
+ *   4. committed    — an ability is winding up / channelling / recovering, or the boss is staggered: hold and face
+ *   5. intermission — warded while adds / patterns play out; ends when adds die (after a minimum) or on timeout
+ *   6. cast         — pick a card from the phase deck (distance band, no immediate repeat, forced ranged/area
+ *                     cast after 3–4 melee actions, recent-use damping) once the between-action gap has elapsed
+ *   7. approach     — path toward the current target (threat holder)
+ */
+import type { Brain, Entity, IWorld, Vec2 } from '../core/types';
+import { getEnemy, registerBrain } from '../core/registry';
+import { vcopy, vdist, yawTo } from '../core/math';
+import { getNav } from '../ai/nav';
+import { Action, Condition, ReactiveSelector, Sequence, guard, type BtNode, type BtStatus } from './bt';
+import {
+  type Arena, arenaOf, bumpEpoch, edgePoints, farthestFrom, livingParty, nearestTo, removeOwnedZones, spawnMults, summon, summonsOf,
+} from './arena';
+import { ST_ENRAGE, ST_QUICKEN, ST_SPREAD, ST_STACK, ST_WARD } from './mechanics';
+
+export type CardKind = 'melee' | 'ranged' | 'area' | 'signature';
+/** who a card is aimed at: the threat holder, the farthest party member (ranged pressure) or a random one */
+export type CardAim = 'threat' | 'far' | 'random';
+
+export interface DeckCard {
+  ability: string;
+  kind: CardKind;
+  /** max edge-to-edge distance to the aimed target for the card to be playable (Infinity = any range) */
+  reach: number;
+  weight: number;
+  aim: CardAim;
+}
+
+export interface PatternScript {
+  /** seconds until the first run, then between runs */
+  first: number;
+  every: number;
+  run(world: IWorld, boss: Entity, arena: Arena, count: number): void;
+}
+
+export interface IntermissionScript {
+  announce: string;
+  /** the boss cannot leave the intermission before this, even with every add dead */
+  minTime: number;
+  maxTime: number;
+  toCentre: boolean;
+  adds: { id: string; count: number }[];
+  pattern?: PatternScript;
+}
+
+export interface PhaseScript {
+  name: string;
+  /** hp fraction at or below which the phase begins (phase 1 uses 1) */
+  at: number;
+  deck: DeckCard[];
+  /** apply the shared quickening (≈0.9× wind-ups) from this phase on */
+  quicken?: boolean;
+  announce?: string;
+  intermission?: IntermissionScript;
+  /** summoned at phase start without an intermission (mini-boss escalation) */
+  adds?: { id: string; count: number }[];
+  passive?: PatternScript;
+}
+
+export interface BossScript {
+  id: string;
+  /** seconds in combat before the soft enrage starts stacking */
+  enrageAt: number;
+  enrageText: string;
+  /** base seconds between actions (divided by custom.aggression) */
+  gap: number;
+  phases: PhaseScript[];
+  /** statuses this boss may put on itself that must not survive a reset */
+  selfStatuses?: string[];
+}
+
+const ENRAGE_EVERY = 10;
+const NO_PARTY_RESET = 4;
+
+interface Intermission { script: IntermissionScript; t: number; patternT: number; runs: number }
+
+class BossBrain implements Brain {
+  private readonly arena: Arena;
+  private readonly root: BtNode;
+  private engaged = false;
+  private phase = 1;
+  private fightTime = 0;
+  private gap = 0;
+  private enrageT = 0;
+  private enraged = false;
+  private passiveT = 0;
+  private passiveRuns = 0;
+  private noPartyT = 0;
+  private inter: Intermission | null = null;
+  private target: Entity | null = null;
+  private lastAbility: string | null = null;
+  private readonly history: string[] = [];
+  private meleeStreak = 0;
+  private meleeLimit = 3;
+  // reused per decision so card selection does not allocate
+  private readonly cands: DeckCard[] = [];
+  private readonly candTargets: Entity[] = [];
+  private readonly candWeights: number[] = [];
+
+  constructor(
+    private readonly self: Entity,
+    private readonly world: IWorld,
+    private readonly script: BossScript,
+  ) {
+    this.arena = arenaOf(world, self);
+    self.custom.phase = 1;
+    this.root = new ReactiveSelector([
+      guard(() => this.engaged && !self.inCombat, new Action(() => this.reset())),
+      guard(() => !self.inCombat, new Action(() => this.dormant())),
+      guard(() => this.phaseDue() && !self.stunned && (self.action === null || self.action.phase === 'recovery'), new Action(() => this.advancePhase())),
+      guard(() => self.action !== null || self.stunned, new Action(() => this.hold())),
+      guard(() => this.inter !== null, new Action((dt) => this.runIntermission(dt))),
+      new Sequence([new Condition(() => this.gap <= 0), new Action(() => this.cast())]),
+      new Action(() => this.approach()),
+    ]);
+    const unsubscribe = world.onEvent((ev) => {
+      if (ev.type === 'death' && ev.id === self.id) world.schedule(0, () => this.cleanup(true));
+      else if (ev.type === 'despawn' && ev.id === self.id) unsubscribe();
+    });
+  }
+
+  update(self: Entity, _world: IWorld, dt: number): void {
+    if (!self.alive) return;
+    this.sense(dt);
+    this.root.tick(dt);
+  }
+
+  /** blackboard refresh: engagement, timers, target, default intent */
+  private sense(dt: number): void {
+    const { self, world } = this;
+    self.intent.move.x = 0;
+    self.intent.move.z = 0;
+    if (self.inCombat && !this.engaged) this.engage();
+    if (this.engaged && self.inCombat) {
+      this.fightTime += dt;
+      this.tickEnrage(dt);
+      this.tickPassive(dt);
+      this.noPartyT = livingParty(world).length === 0 ? this.noPartyT + dt : 0;
+      if (this.noPartyT > NO_PARTY_RESET) world.resetHostile(self, true);
+    }
+    if (self.action === null && !self.stunned) this.gap -= dt;
+    const t = world.topThreat(self) ?? nearestTo(livingParty(world), self.pos);
+    this.target = t;
+    self.targetId = t ? t.id : null;
+    if (t) self.intent.aimYaw = yawTo(self.pos, t.pos);
+  }
+
+  private engage(): void {
+    this.engaged = true;
+    bumpEpoch(this.self);
+    this.setPhase(1);
+    this.fightTime = 0;
+    this.gap = 0.8;
+    this.passiveT = 0;
+    this.passiveRuns = 0;
+  }
+
+  private setPhase(n: number): void {
+    this.phase = n;
+    this.self.custom.phase = n;
+  }
+
+  private get phaseScript(): PhaseScript {
+    return this.script.phases[this.phase - 1];
+  }
+
+  private tickEnrage(dt: number): void {
+    if (this.fightTime < this.script.enrageAt) return;
+    this.enrageT -= dt;
+    if (this.enrageT > 0) return;
+    this.enrageT = ENRAGE_EVERY;
+    this.world.applyStatus(this.self, ST_ENRAGE, { srcId: this.self.id, stacks: 1 });
+    if (!this.enraged) {
+      this.enraged = true;
+      this.world.announce(this.script.enrageText, 'danger', 3);
+    }
+  }
+
+  private tickPassive(dt: number): void {
+    const p = this.phaseScript.passive;
+    if (!p) return;
+    this.passiveT -= dt;
+    if (this.passiveT > 0) return;
+    this.passiveT = p.every;
+    p.run(this.world, this.self, this.arena, this.passiveRuns++);
+  }
+
+  // ── leaves ──
+
+  private reset(): BtStatus {
+    this.cleanup(false);
+    return 'success';
+  }
+
+  /** shared by reset (wipe) and death: no summons, zones, markers or self-buffs outlive the encounter */
+  private cleanup(dead: boolean): void {
+    const { self, world } = this;
+    bumpEpoch(self);
+    this.inter = null;
+    const summons = summonsOf(world, self, false);
+    const owners = new Set<number>([self.id]);
+    for (const s of summons) owners.add(s.id);
+    for (const s of summons) {
+      if (!s.alive) continue;
+      if (dead) world.kill(s, null);
+      else world.despawn(s.id);
+    }
+    removeOwnedZones(world, owners);
+    for (const p of world.party(true)) {
+      for (const st of [ST_SPREAD, ST_STACK]) {
+        const inst = world.getStatus(p, st);
+        if (inst && inst.srcId === self.id) world.removeStatus(p, st);
+      }
+    }
+    if (dead) return;
+    for (const st of [ST_WARD, ST_QUICKEN, ST_ENRAGE, ...(this.script.selfStatuses ?? [])]) {
+      if (world.hasStatus(self, st)) world.removeStatus(self, st);
+    }
+    this.engaged = false;
+    this.setPhase(1);
+    this.fightTime = 0;
+    this.enrageT = 0;
+    this.enraged = false;
+    this.passiveT = 0;
+    this.passiveRuns = 0;
+    this.noPartyT = 0;
+    this.lastAbility = null;
+    this.history.length = 0;
+    this.meleeStreak = 0;
+  }
+
+  private dormant(): BtStatus {
+    const { self, world } = this;
+    let seen: Entity | null = null;
+    let best = self.aggroRadius * self.aggroRadius;
+    for (const p of livingParty(world)) {
+      const dx = p.pos.x - self.pos.x;
+      const dz = p.pos.z - self.pos.z;
+      const d = dx * dx + dz * dz;
+      if (d <= best && world.lineOfSight(self.pos, p.pos)) { best = d; seen = p; }
+    }
+    if (seen) world.alertPack(self, seen.id);
+    else if (vdist(self.pos, self.homePos) > 1) this.moveTo(self.homePos, 0.5);
+    return 'running';
+  }
+
+  private hold(): BtStatus {
+    return 'running';
+  }
+
+  private phaseDue(): boolean {
+    if (this.inter !== null || this.phase >= this.script.phases.length) return false;
+    const next = this.script.phases[this.phase];
+    return this.self.hp <= this.self.stats.maxHp * next.at;
+  }
+
+  private advancePhase(): BtStatus {
+    const { self, world, script } = this;
+    // a committed wind-up resolves first; the recovery after it is cut short by the transition
+    if (self.action) world.interrupt(self, { force: true, lockout: 0 });
+    this.setPhase(this.phase + 1);
+    const ps = this.phaseScript;
+    world.emit({ type: 'bossPhase', id: self.id, phase: this.phase, of: script.phases.length, name: ps.name });
+    if (ps.announce) world.announce(ps.announce, 'boss', 3);
+    if (ps.quicken) world.applyStatus(self, ST_QUICKEN, { srcId: self.id });
+    if (ps.adds) this.summonWave(ps.adds);
+    if (ps.intermission) {
+      const im = ps.intermission;
+      world.applyStatus(self, ST_WARD, { srcId: self.id, duration: im.maxTime + 1 });
+      this.summonWave(im.adds);
+      this.inter = { script: im, t: 0, patternT: im.pattern ? im.pattern.first : Infinity, runs: 0 };
+      world.announce(im.announce, 'warning', 3);
+    }
+    this.passiveT = ps.passive ? ps.passive.first : 0;
+    this.passiveRuns = 0;
+    this.meleeStreak = 0;
+    this.gap = Math.max(this.gap, 0.6);
+    return 'success';
+  }
+
+  private summonWave(adds: readonly { id: string; count: number }[]): void {
+    const def = getEnemy(this.self.defId);
+    const mults = spawnMults(this.self, def.stats.maxHp, def.stats.power);
+    const total = adds.reduce((n, a) => n + a.count, 0);
+    const points = edgePoints(this.world, this.arena, total, this.world.rng.range(0, Math.PI * 2));
+    let i = 0;
+    for (const a of adds) for (let k = 0; k < a.count; k++) summon(this.world, this.self, a.id, points[i++], mults);
+  }
+
+  private runIntermission(dt: number): BtStatus {
+    const inter = this.inter;
+    if (!inter) return 'failure';
+    const { self, world } = this;
+    inter.t += dt;
+    const im = inter.script;
+    if (im.toCentre && vdist(self.pos, this.arena.center) > 1.5) this.moveTo(this.arena.center, 1);
+    if (im.pattern) {
+      inter.patternT -= dt;
+      if (inter.patternT <= 0) {
+        inter.patternT = im.pattern.every;
+        im.pattern.run(world, self, this.arena, inter.runs++);
+      }
+    }
+    const addsLeft = summonsOf(world, self, true).length;
+    if ((inter.t >= im.minTime && addsLeft === 0) || inter.t >= im.maxTime) {
+      this.inter = null;
+      if (world.hasStatus(self, ST_WARD)) world.removeStatus(self, ST_WARD);
+      this.gap = 0.8;
+      return 'success';
+    }
+    return 'running';
+  }
+
+  private aimTarget(aim: CardAim): Entity | null {
+    if (aim === 'threat') return this.target;
+    const party = livingParty(this.world);
+    if (party.length === 0) return null;
+    if (aim === 'far') return farthestFrom(party, this.self.pos);
+    return this.world.rng.pick(party);
+  }
+
+  private cast(): BtStatus {
+    const { self, world, cands, candTargets, candWeights } = this;
+    cands.length = 0;
+    candTargets.length = 0;
+    for (const card of this.phaseScript.deck) {
+      if (world.canUse(self, card.ability) !== 'ok') continue;
+      const t = this.aimTarget(card.aim);
+      if (!t) continue;
+      if (card.reach !== Infinity && vdist(self.pos, t.pos) - self.radius - t.radius > card.reach) continue;
+      cands.push(card);
+      candTargets.push(t);
+    }
+    if (cands.length === 0) return 'failure';
+    // variety: no immediate repeat; after 3–4 melee actions only ranged / area / signature cards qualify
+    let forceRanged = false;
+    if (this.meleeStreak >= this.meleeLimit) for (const c of cands) if (c.kind !== 'melee') forceRanged = true;
+    let total = 0;
+    candWeights.length = 0;
+    for (const c of cands) {
+      let w = c.weight;
+      if (cands.length > 1 && c.ability === this.lastAbility) w = 0;
+      if (forceRanged && c.kind === 'melee') w = 0;
+      if (this.history.includes(c.ability)) w *= 0.35;
+      candWeights.push(w);
+      total += w;
+    }
+    if (total <= 0) return 'failure';
+    let r = world.rng.next() * total;
+    let pick = cands.length - 1;
+    for (let i = 0; i < cands.length; i++) {
+      r -= candWeights[i];
+      if (r <= 0 && candWeights[i] > 0) { pick = i; break; }
+    }
+    const card = cands[pick];
+    const t = candTargets[pick];
+    if (!world.tryUseAbility(self, card.ability, { yaw: yawTo(self.pos, t.pos), point: vcopy(t.pos), targetId: t.id })) return 'failure';
+    this.lastAbility = card.ability;
+    this.history.push(card.ability);
+    if (this.history.length > 3) this.history.shift();
+    if (card.kind === 'melee') this.meleeStreak++;
+    else {
+      this.meleeStreak = 0;
+      this.meleeLimit = world.rng.chance(0.5) ? 3 : 4;
+    }
+    const aggression = typeof self.custom.aggression === 'number' && self.custom.aggression > 0 ? self.custom.aggression : 1;
+    this.gap = this.script.gap / Math.max(0.25, aggression);
+    return 'success';
+  }
+
+  private approach(): BtStatus {
+    const t = this.target;
+    if (t) this.moveTo(t.pos, this.self.radius + t.radius + 1);
+    return 'running';
+  }
+
+  private moveTo(goal: Vec2, stopDist: number): void {
+    getNav(this.world).moveToward(this.self, this.world, goal, { stopDist });
+  }
+}
+
+export function registerBossBrain(script: BossScript): void {
+  registerBrain(script.id, (self, world) => new BossBrain(self, world, script));
+}
