@@ -1,0 +1,50 @@
+/**
+ * Hit-stop (game-feel skill, pattern 2): game time is scaled down for a short REAL-time window on impacts that
+ * involve the player. One max-based timer makes overlapping hits safe — a second hit can only extend the freeze,
+ * and time scale always returns to exactly 1. Whiffs, DoT ticks and companion-only hits never freeze the game.
+ */
+import { TUNING } from '../core/tuning';
+import type { IGameSession, SimEvent } from '../core/types';
+
+export class HitStop {
+  private left = 0;
+
+  trigger(seconds: number): void {
+    if (seconds > this.left) this.left = Math.min(seconds, 0.35);
+  }
+  /** advance by real seconds; returns the time scale to apply to this frame's sim time */
+  update(realDt: number): number {
+    if (this.left <= 0) return 1;
+    this.left -= realDt;
+    if (this.left <= 0) {
+      this.left = 0;
+      return 1;
+    }
+    return TUNING.feel.hitStopScale;
+  }
+  get active(): boolean {
+    return this.left > 0;
+  }
+  reset(): void {
+    this.left = 0;
+  }
+
+  onEvents(events: readonly SimEvent[], session: IGameSession): void {
+    const playerId = session.playerId;
+    const f = TUNING.feel;
+    for (const ev of events) {
+      if (ev.type === 'damage') {
+        if (ev.dot) continue;
+        if (ev.targetId === playerId) this.trigger(f.hitStopPlayerHurt);
+        else if (ev.srcId === playerId) {
+          this.trigger(f.hitStop[ev.feel]);
+          if (ev.killed) this.trigger(f.hitStopKill);
+        }
+      } else if (ev.type === 'bossDefeated') {
+        this.trigger(f.hitStopBossKill);
+      } else if (ev.type === 'combo' && ev.srcId === playerId) {
+        this.trigger(f.hitStop.large);
+      }
+    }
+  }
+}

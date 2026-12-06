@@ -1276,6 +1276,8 @@ export interface IView {
   project(pos: Vec2, height: number): { x: number; y: number } | null;
   /** renderer stats for the debug hook */
   stats(): { drawCalls: number; triangles: number; fps: number };
+  /** camera world position + current shake trauma, for self-tests (3C invariant: camera never inside a solid cell) */
+  debugState(): { camera: { x: number; y: number; z: number }; trauma: number };
   dispose(): void;
 }
 

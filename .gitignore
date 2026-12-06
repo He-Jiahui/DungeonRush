@@ -12,3 +12,5 @@ esc.html
 .env.*
 MOTION_DATA_DIR/
 .opengame/
+playtest-out/
+public/build/
