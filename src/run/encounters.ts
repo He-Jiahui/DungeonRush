@@ -43,6 +43,23 @@ export function rollComposition(table: SpawnTable, budget: number, elite: boolea
   return out;
 }
 
+/**
+ * The fewest forces rollComposition can return for this budget. It stops when what is left is under the cheapest
+ * cost, at the body cap, or when every affordable entry is at its max (then at least the cheapest entries are all
+ * bought), and it always fields at least two bodies (the elite first when asked).
+ */
+export function minRolledForces(table: SpawnTable, budget: number, elite: boolean): number {
+  const cheapest = table.entries.reduce((m, e) => Math.min(m, e.cost), Infinity);
+  if (!Number.isFinite(cheapest)) return 0;
+  const head = elite ? table.elite.cost : 0;
+  const underSpent = Math.max(0, Math.floor(Number.isFinite(budget) ? budget : 0)) - (cheapest - 1);
+  const capped = head + Math.max(0, table.maxCount - (elite ? 1 : 0)) * cheapest;
+  let exhausted = head;
+  for (const e of table.entries) if (e.cost === cheapest) exhausted += (e.max ?? Infinity) * e.cost;
+  const twoBodies = head + (elite ? 1 : 2) * cheapest;
+  return Math.max(twoBodies, Math.min(underSpent, capped, exhausted));
+}
+
 /** planned forces of a composition, from table costs (used before the enemies exist) */
 export function compositionCost(table: SpawnTable, ids: readonly string[]): number {
   let sum = 0;

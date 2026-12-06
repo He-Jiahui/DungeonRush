@@ -67,31 +67,79 @@ for (const dungeonId of dungeons) {
 }
 
 /**
- * Measured at depth 1 with a starter profile (several seeds): party 5.1–6.6 min of 8.5–9 with 0–1 deaths; solo
- * 4.2–5.8 min with 0 deaths, final boss 108–183 s (tank in the Reliquary is the slowest). Slack covers seed noise.
+ * Measured at depth 1 with a starter profile (4 seeds per case): party 5.4–6.4 min of 8.5–9, no deaths, final boss
+ * 153–189 s; solo 5.5–7.6 min, every run timed, no deaths, final boss 144–215 s. Solo is tuned to take as long as a
+ * party run or a little longer (going alone must never be the faster choice). Slack covers seed noise.
  */
-const SOLO_MAX_DEATHS = 3;
-const PARTY_MAX_DEATHS = 2;
+const MAX_DEATHS = 1;
+const FINAL_BOSS_SECONDS: readonly [number, number] = [120, 240];
+/** at the same seed a solo run may beat its party run by at most this share (seed noise; the averages favour party) */
+const SOLO_EDGE = 0.1;
+const depthOne = new Map<string, Outcome>();
 
 for (const c of cases) {
   test('bot clears ' + c.dungeonId + ' as ' + c.role + ' (' + c.partyMode + ') at depth 1', () => {
     const out = playRun({ ...c, depth: 1 });
     console.log('  ' + JSON.stringify(out));
+    depthOne.set(c.dungeonId + '|' + c.role + '|' + c.partyMode, out);
     assert.equal(out.phase, 'complete', 'run did not complete: stuck at ' + out.stuckRoom);
     assert.ok(out.success, 'final boss not defeated');
     assert.ok(out.bossPhases.includes(3), 'final boss never reached phase 3');
-    if (c.partyMode === 'party') {
-      assert.ok(out.timed, 'party run overtime: ' + out.finalTime.toFixed(0) + ' s of ' + out.timeLimit);
-      assert.ok(out.deaths <= PARTY_MAX_DEATHS, 'party deaths: ' + out.deaths);
-    } else {
-      // the healer may run a little long alone; the others must beat the clock
-      const limit = c.role === 'healer' ? out.timeLimit * 1.15 : out.timeLimit;
-      assert.ok(out.finalTime <= limit, 'solo ' + c.role + ' took ' + out.finalTime.toFixed(0) + ' s of ' + out.timeLimit);
-      assert.ok(out.deaths <= SOLO_MAX_DEATHS, 'solo deaths: ' + out.deaths);
-      assert.ok(out.finalBossSeconds >= 60 && out.finalBossSeconds <= 210, 'solo final boss fight lasted ' + out.finalBossSeconds.toFixed(0) + ' s');
-    }
+    assert.ok(out.timed, c.partyMode + ' run overtime: ' + out.finalTime.toFixed(0) + ' s of ' + out.timeLimit);
+    assert.ok(out.deaths <= MAX_DEATHS, c.partyMode + ' deaths: ' + out.deaths);
+    const [lo, hi] = FINAL_BOSS_SECONDS;
+    assert.ok(out.finalBossSeconds >= lo && out.finalBossSeconds <= hi, 'final boss fight lasted ' + out.finalBossSeconds.toFixed(0) + ' s');
   });
 }
+
+test('going solo is never clearly faster than bringing companions (depth 1, same seed)', () => {
+  for (const dungeonId of dungeons) {
+    for (const role of ['tank', 'dps', 'healer'] as Role[]) {
+      const party = depthOne.get(dungeonId + '|' + role + '|party');
+      const solo = depthOne.get(dungeonId + '|' + role + '|solo');
+      assert.ok(party && solo, 'both runs measured for ' + dungeonId + ' ' + role);
+      assert.ok(solo.finalTime >= party.finalTime * (1 - SOLO_EDGE),
+        dungeonId + ' ' + role + ': solo ' + solo.finalTime.toFixed(0) + ' s vs party ' + party.finalTime.toFixed(0) + ' s');
+    }
+  }
+});
+
+test('a party wiped during the final boss\'s intermission resets the fight cleanly and wins the retry', () => {
+  const session = createSession({ dungeonId: dungeons[0], depth: 1, role: 'dps', partyMode: 'party', autoplay: true }, meta.resetProfile());
+  const { world } = session;
+  const maxTicks = Math.round((22 * 60) / SIM_DT);
+  const summonsOf = (id: number) => world.entities.filter((e) => e.alive && e.tags.includes('summoner:' + id));
+  let wiped = false;
+  let wipes = 0;
+  const phasesAfterWipe: number[] = [];
+  const step = (): void => {
+    for (const ev of session.step()) {
+      if (ev.type === 'wipe') wipes++;
+      if (ev.type === 'bossPhase' && wiped) phasesAfterWipe.push(ev.phase);
+    }
+  };
+  for (let i = 0; i < maxTicks && session.run.phase !== 'complete' && session.run.phase !== 'failed'; i++) {
+    step();
+    const boss = world.hostiles().find((h) => h.tier === 'boss');
+    if (wiped || !boss || !world.hasStatus(boss, 'st.boss.ward') || summonsOf(boss.id).length === 0) continue;
+    wiped = true;
+    for (const p of world.party()) world.kill(p, boss.id);
+    // let the wipe resolve (the party respawns at the door and walks straight back in), then check the encounter
+    // was put back as it started
+    for (let k = 0; k < Math.round(6 / SIM_DT) && !world.party(true).every((p) => p.alive); k++) step();
+    assert.equal(wipes, 1, 'the deaths counted as one wipe');
+    assert.equal(summonsOf(boss.id).length, 0, 'intermission adds are gone');
+    assert.ok(!world.hasStatus(boss, 'st.boss.ward'), 'the ward is gone');
+    // reset heals the boss to full; a straggling damage-over-time tick may still land before it walks home
+    assert.ok(boss.hp >= boss.stats.maxHp * 0.99, 'the boss is back at full health: ' + Math.round(boss.hp));
+    assert.ok(!world.zones.some((z) => z.ownerId === boss.id), 'no boss hazards linger');
+    assert.ok(world.party(true).every((p) => p.alive), 'the party is back on its feet');
+  }
+  assert.ok(wiped, 'the final boss reached an intermission');
+  assert.equal(session.run.phase, 'complete', 'the retry did not finish the run');
+  assert.ok(session.run.result?.success, 'the retry did not beat the boss');
+  assert.ok(phasesAfterWipe.includes(3), 'the retry went through every phase again');
+});
 
 // ───────────── depth progression ─────────────
 // Measured (dps player, party, 2 seeds per dungeon): progressed profiles clear depth 8 in time (6.9–7.9 min), depth 10
@@ -144,11 +192,11 @@ test('a timed clear deepens the seal and grants loot', () => {
   for (let i = 0; i < maxTicks && session.run.phase !== 'complete' && session.run.phase !== 'failed'; i++) session.step();
   const result = session.run.result;
   assert.ok(result, 'no run result');
+  assert.ok(result.success && result.timed, 'this run is a timed clear (measured: about 5.8 min of 8.5)');
+  assert.ok(result.upgrade >= 1);
   const before = profile.sealDepth;
   const reward = meta.applyRunResult(profile, result, session.world.rng.fork('loot'));
   assert.ok(reward.xpGained > 0);
-  if (result.timed) {
-    assert.equal(profile.sealDepth, Math.max(before, result.depth + result.upgrade));
-    assert.ok(reward.items.length > 0, 'timed clear should drop loot');
-  }
+  assert.equal(profile.sealDepth, Math.max(before, result.depth + result.upgrade));
+  assert.ok(reward.items.length > 0, 'timed clear should drop loot');
 });

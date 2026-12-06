@@ -4,6 +4,7 @@
  */
 import { hashString, makeRng, vdistSq } from '../core/math';
 import type { AffixDef, Entity, IWorld, SimEventOf, StatusDef, Vec2, ZoneEffect } from '../core/types';
+import { pressureShare } from '../bosses/arena';
 
 export const AFFIX_DEFS: readonly AffixDef[] = [
   {
@@ -30,14 +31,14 @@ export const AFFIX_DEFS: readonly AffixDef[] = [
   {
     id: 'affix.gnaw',
     name: 'Gnawing Wounds',
-    description: 'Enemy hits leave a stacking bleed that lasts until the victim is healed above 90% health or cleansed.',
+    description: 'Enemy hits leave a stacking bleed that lasts until the victim is healed back above 80% health or cleansed. A smaller party bleeds less.',
     icon: '✂',
     minDepth: 3,
   },
   {
     id: 'affix.cornered',
     name: 'Cornered',
-    description: 'Foes below 30% health fly into a frenzy: more damage, faster attacks and movement. Finish them quickly or keep them controlled.',
+    description: 'Foes below 25% health fly into a frenzy: more damage, faster attacks and movement. Finish them quickly or keep them controlled.',
     icon: '‼',
     minDepth: 6,
   },
@@ -84,7 +85,7 @@ export const AFFIX_STATUSES: readonly StatusDef[] = [
   {
     id: 'st.affix.gnaw',
     name: 'Gnawing Wound',
-    description: 'Bleeding every second per stack. Ends when healed above 90% health, or by a cleanse.',
+    description: 'Bleeding every second per stack. Ends when healed back above 80% health, or by a cleanse.',
     kind: 'debuff',
     duration: 30,
     maxStacks: 8,
@@ -128,9 +129,9 @@ const AEGIS_FRACTION = 0.3;
 /** shield lifetime long enough to outlast any fight */
 const AEGIS_DURATION = 3600;
 const AEGIS_STAGGER = 2.5;
-const CORNERED_HP = 0.3;
+const CORNERED_HP = 0.25;
 const GNAW_PER_STACK = 4;
-const GNAW_CLEAR_HP = 0.9;
+const GNAW_CLEAR_HP = 0.8;
 
 const LASTGASP_ZONE: ZoneEffect = {
   type: 'zone',
@@ -257,7 +258,8 @@ export function createAffixRuntime(ids: readonly string[], ctx: AffixContext): A
         world.removeStatus(p, 'st.affix.gnaw');
         continue;
       }
-      world.dealDamage(null, p, st.stacks * GNAW_PER_STACK * ctx.dmgMult(), {
+      // like a boss's party-wide pressure, the bleed is sized for a party with a healer: fewer heroes, lighter bleed
+      world.dealDamage(null, p, st.stacks * GNAW_PER_STACK * ctx.dmgMult() * pressureShare(world), {
         school: 'physical', dot: true, raw: true, ignoreArmor: true, abilityId: 'affix.gnaw', feel: 'none',
       });
     }

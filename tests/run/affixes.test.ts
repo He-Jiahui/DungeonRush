@@ -11,6 +11,7 @@ import { createWorld } from '../../src/sim';
 import { makeTestLayout, makeTestMemberSpec } from '../../src/sim/testing';
 import { affixesFor } from '../../src/run';
 import { AFFIX_DEFS, affixCount, createAffixRuntime, type AffixRuntime } from '../../src/run/affixes';
+import { pressureShare } from '../../src/bosses/arena';
 import { installTestContent } from './helpers';
 
 installTestContent();
@@ -137,7 +138,7 @@ test('Blood Kinship: a death empowers allies within 10 m only', () => {
   assert.equal(s.world.hasStatus(far, 'st.affix.kinship'), false);
 });
 
-test('Gnawing Wounds: hostile hits stack a bleed that ticks until the victim is healed above 90%', () => {
+test('Gnawing Wounds: hostile hits stack a bleed that ticks until the victim is healed back above 80%', () => {
   const s = scene(['affix.gnaw']);
   const foe = s.foe({ x: 16, z: 15 });
   s.world.dealDamage(foe.id, s.hero, 200);
@@ -145,18 +146,26 @@ test('Gnawing Wounds: hostile hits stack a bleed that ticks until the victim is 
   assert.equal(s.world.getStatus(s.hero, 'st.affix.gnaw')?.stacks, 2);
   const hp = s.hero.hp;
   s.step(1.05);
-  assert.ok(hp - s.hero.hp >= 7.9 && hp - s.hero.hp <= 8.1, 'two stacks × 4 per second');
-  s.world.heal(null, s.hero, s.hero.stats.maxHp);
+  // sized for a full party with a healer: a lone hero bleeds pressureShare (60%) as hard
+  const expected = 8 * pressureShare(s.world);
+  assert.ok(Math.abs(hp - s.hero.hp - expected) <= 0.5, 'two stacks × 4 per second × party share: ' + (hp - s.hero.hp) + ' vs ' + expected);
+  s.hero.hp = s.hero.stats.maxHp * 0.75;
   s.step(1.05);
-  assert.equal(s.world.hasStatus(s.hero, 'st.affix.gnaw'), false, 'healed above 90% clears it');
+  assert.ok(s.world.hasStatus(s.hero, 'st.affix.gnaw'), 'still bleeding at 75%');
+  s.hero.hp = s.hero.stats.maxHp * 0.85;
+  s.step(1.05);
+  assert.equal(s.world.hasStatus(s.hero, 'st.affix.gnaw'), false, 'healed above 80% clears it');
 });
 
-test('Cornered: foes in combat below 30% hp frenzy; bosses and healthy foes do not', () => {
+test('Cornered: foes in combat below 25% hp frenzy; bosses and healthy foes do not', () => {
   const s = scene(['affix.cornered']);
   const hurt = s.foe({ x: 8, z: 8 });
   const healthy = s.foe({ x: 22, z: 22 });
   s.world.alertPack(hurt, s.hero.id);
-  hurt.hp = hurt.stats.maxHp * 0.25;
+  hurt.hp = hurt.stats.maxHp * 0.28;
+  s.step(0.3);
+  assert.equal(s.world.hasStatus(hurt, 'st.affix.cornered'), false, 'not yet at 28%');
+  hurt.hp = hurt.stats.maxHp * 0.2;
   s.step(0.3);
   assert.ok(s.world.hasStatus(hurt, 'st.affix.cornered'));
   assert.ok(Math.abs(hurt.stats.damageDealtMult - 1.3) < 1e-9);

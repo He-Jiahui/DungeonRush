@@ -77,6 +77,27 @@ export function threatAt(threats: readonly Threat[], p: Vec2, pad: number): Thre
 const DIRS = 16;
 const RINGS = [1.5, 2.5, 3.5, 5, 7, 9, 12, 16];
 
+/** bodies at least this big (bosses) block a straight walk; smaller ones get shouldered aside */
+const BLOCKING_RADIUS = 1;
+/** score penalty (metres) for a spot whose straight walk runs into such a body */
+const BODY_DETOUR = 6;
+
+/** a large hostile body stands on the straight walk from self to p (walking into it only pushes the walker back) */
+function bodyInTheWay(world: IWorld, self: Entity, p: Vec2): boolean {
+  const dx = p.x - self.pos.x;
+  const dz = p.z - self.pos.z;
+  const len2 = dx * dx + dz * dz;
+  for (const h of world.entities) {
+    if (!h.alive || h.team === self.team || h.radius < BLOCKING_RADIUS) continue;
+    const t = len2 > 1e-9 ? Math.max(0, Math.min(1, ((h.pos.x - self.pos.x) * dx + (h.pos.z - self.pos.z) * dz) / len2)) : 0;
+    const cx = self.pos.x + dx * t - h.pos.x;
+    const cz = self.pos.z + dz * t - h.pos.z;
+    const clear = h.radius + self.radius;
+    if (cx * cx + cz * cz < clear * clear) return true;
+  }
+  return false;
+}
+
 /**
  * Nearest reachable spot outside every threat. `prefer` biases the choice toward where the brain wants to be
  * (e.g. its fighting position) so escaping does not throw it out of the fight.
@@ -92,7 +113,8 @@ export function findSafeSpot(world: IWorld, nav: GridNav, self: Entity, threats:
       if (threatAt(threats, p, pad)) continue;
       if (!world.isWalkable(p, self.radius)) continue;
       if (!nav.segmentClear(self.pos, p, Math.min(0.3, self.radius))) continue;
-      const score = r + (prefer ? Math.hypot(prefer.x - p.x, prefer.z - p.z) * 0.35 : 0);
+      // a walk through a boss's body stalls against it: prefer a spot around it, but not at any price
+      const score = r + (prefer ? Math.hypot(prefer.x - p.x, prefer.z - p.z) * 0.35 : 0) + (bodyInTheWay(world, self, p) ? BODY_DETOUR : 0);
       if (score < bestScore) {
         bestScore = score;
         best = p;

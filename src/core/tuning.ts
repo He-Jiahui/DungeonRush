@@ -49,10 +49,10 @@ export const TUNING = {
     hpPerDepth: 1.2,
     dmgPerDepth: 1.13,
     /** enemy hp multiplier in solo mode (relative to the 3-player baseline) */
-    soloHpMult: 0.5,
-    soloDmgMult: 0.8,
+    soloHpMult: 0.95,
+    soloDmgMult: 0.7,
     /** boss and mini-boss hp multiplier in solo mode (replaces soloHpMult for them) */
-    soloBossHpMult: 0.34,
+    soloBossHpMult: 0.58,
     /** adaptive difficulty range (±) applied to spawn budgets and enemy aggression */
     adaptiveRange: 0.2,
   },

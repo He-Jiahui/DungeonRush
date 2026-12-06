@@ -27,7 +27,7 @@ export function baseScaling(depth: number, partyMode: PartyMode): BaseScaling {
 }
 
 /**
- * Hp multiplier for bosses and mini-bosses. Solo uses its own share: a lone delver's oath, the party-size scaling
+ * Hp multiplier for bosses and mini-bosses. Solo uses its own share: the Lone Vigil, the party-size scaling
  * of boss mechanics and the fewer adds already carry part of the load a party's numbers would.
  */
 export function bossHpMult(depth: number, partyMode: PartyMode): number {

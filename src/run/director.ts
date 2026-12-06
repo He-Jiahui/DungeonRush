@@ -13,7 +13,7 @@ import type {
 import { createAffixRuntime, affixesFor, type AffixRuntime } from './affixes';
 import { doorRooms, type ArenaSpec, type Blueprint, type BossSpec, type PackSpec, type RoomSpec, type SpawnTable, type WaveSpec } from './blueprint';
 import { getBlueprint } from './dungeons';
-import { formation, rollComposition } from './encounters';
+import { formation, minRolledForces, rollComposition } from './encounters';
 import { buildResult } from './result';
 import { AdaptiveDirector, baseScaling, bossHpMult, deathLimitFor } from './scaling';
 import { createSoloRuntime, type SoloRuntime } from './solo';
@@ -58,6 +58,8 @@ interface WaveCtl {
   packId: number;
   /** forces expected before the wave exists (budget × party scale) */
   planned: number;
+  /** the fewest forces this wave can bring: the smallest roll at the lowest adaptive budget */
+  minimum: number;
   pending: string[];
   portals: Vec2[];
   members: number[];
@@ -127,7 +129,7 @@ class RunDirector implements IRunDirector {
   private readonly progress = new Map<string, boolean>();
   private readonly roomById = new Map<string, RoomCtl>();
   private readonly affixes: AffixRuntime;
-  /** the Lone Delver's Oath (solo mode only) */
+  /** the Lone Vigil (solo mode only) */
   private readonly solo: SoloRuntime | null;
   private readonly adaptive = new AdaptiveDirector();
   private readonly queue: SimEvent[] = [];
@@ -335,7 +337,9 @@ class RunDirector implements IRunDirector {
         spec,
         table: this.table(spec.table),
         waves: spec.waves.map((w) => ({
-          spec: w, packId: this.nextPackId++, planned: Math.round(this.waveBudget(w, 0)), pending: [], portals: [], members: [],
+          spec: w, packId: this.nextPackId++, planned: Math.round(this.waveBudget(w, 0)),
+          minimum: minRolledForces(this.table(spec.table), this.waveBudget(w, -Math.max(0, TUNING.run.adaptiveRange)), !!w.elite),
+          pending: [], portals: [], members: [],
           spawned: false, cleared: false, spawnForces: 0, killedForces: 0,
         })),
         state: 'idle', current: -1, timer: 0, lowTimer: 0, rearm: 0,
@@ -876,14 +880,26 @@ class RunDirector implements IRunDirector {
     for (const h of this.world.hostiles()) h.custom.aggression = aggression;
   }
 
-  /** forcesRequired = 85% of all trash forces: spawned packs + waves (actual once spawned, planned before) */
+  /**
+   * forcesRequired: 85% of all trash forces (spawned packs + waves, actual once spawned, planned before), but never
+   * more than the mandatory trash is sure to give (non-optional packs, and each unspawned wave at the smallest roll
+   * of the lowest adaptive budget), so a struggling party that skips every optional pack can still open the door.
+   */
   private recomputeRequired(): void {
     let total = 0;
+    let mandatory = 0;
     for (const room of this.rooms) {
-      for (const p of room.packs) total += p.forces;
-      if (room.arena) for (const w of room.arena.waves) total += w.spawned ? w.spawnForces : w.planned;
+      for (const p of room.packs) {
+        total += p.forces;
+        if (!p.spec.optional) mandatory += p.forces;
+      }
+      if (!room.arena) continue;
+      for (const w of room.arena.waves) {
+        total += w.spawned ? w.spawnForces : w.planned;
+        mandatory += w.spawned ? w.spawnForces : w.minimum;
+      }
     }
-    this.state.forcesRequired = Math.ceil(total * FORCES_SHARE);
+    this.state.forcesRequired = Math.min(Math.ceil(total * FORCES_SHARE), mandatory);
   }
 
   private sendForces(): void {
