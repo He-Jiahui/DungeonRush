@@ -12,7 +12,7 @@ import { makeRng } from './core/math';
 import { applyTuning, getTuning, setTuning, TUNING } from './core/tuning';
 import { installContent } from './content';
 import { meta } from './meta';
-import { affixesFor, listDungeons, timeLimitFor } from './run';
+import { affixesFor, deathLimitFor, listDungeons, oathDescription, timeLimitFor } from './run';
 import { createSession } from './game/session';
 import { HitStop } from './game/feel';
 import { PlayerControl } from './game/playerControl';
@@ -45,6 +45,14 @@ class App implements IApp {
   private pendingResult: { result: RunResult; delay: number } | null = null;
   private runEnded = false;
   private frameErrors = 0;
+  /** automation-only sim fast-forward (window.__omGame.sendAction('speed', { mult })) */
+  private debugSpeed = 1;
+  /**
+   * True when the current run was not played by a person under the normal rules: autoplay, a depth above the
+   * profile's Seal (only reachable through the URL / automation hook) or any debug action. Assisted runs show
+   * results but never write xp, loot, shards or Seal progress to the profile.
+   */
+  private assisted = false;
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly uiRoot: HTMLElement) {
     installContent();
@@ -101,9 +109,13 @@ class App implements IApp {
   listDungeons(): DungeonInfo[] { return listDungeons(); }
   affixesFor(dungeonId: string, depth: number): AffixDef[] { return affixesFor(dungeonId, depth); }
   timeLimitFor(dungeonId: string, depth: number): number { return timeLimitFor(dungeonId, depth); }
+  deathLimitFor(depth: number): number { return deathLimitFor(depth); }
+  soloOathText(role: Role): string { return oathDescription(role); }
 
   startRun(opts: RunOptions): void {
     this.teardownSession();
+    opts = { ...opts, depth: Math.max(1, Math.floor(opts.depth) || 1) };
+    this.assisted = !!opts.autoplay || opts.depth > this.profile.sealDepth;
     this.profile.lastRole = opts.role;
     this.profile.lastDungeon = opts.dungeonId;
     this.profile.lastPartyMode = opts.partyMode;
@@ -115,6 +127,7 @@ class App implements IApp {
     this.runEnded = false;
     this.pendingResult = null;
     this.acc = 0;
+    this.debugSpeed = 1;
     this.hitStop.reset();
     this.control.reset();
     this.view.setSession(session);
@@ -164,17 +177,19 @@ class App implements IApp {
           this.view.look(ctl.lookX, ctl.lookY, ctl.zoom);
           this.control.frame(session, ctl, this.view.getAim());
         } else if (!session.options.autoplay) {
-          const it = session.player.intent;
-          it.move = { x: 0, z: 0 };
+          // not in control (mouse released, run over): stand still and forget queued presses so nothing fires on resume
+          session.player.intent.move = { x: 0, z: 0 };
+          this.control.idle();
         } else {
           this.view.look(ctl.lookX, ctl.lookY, ctl.zoom);
         }
 
         const scale = this.hitStop.update(realDt);
-        simDt = realDt * scale;
+        simDt = realDt * scale * this.debugSpeed;
         this.acc += simDt;
         let ticks = 0;
-        while (this.acc >= SIM_DT && ticks < MAX_TICKS_PER_FRAME) {
+        const maxTicks = MAX_TICKS_PER_FRAME * this.debugSpeed;
+        while (this.acc >= SIM_DT && ticks < maxTicks) {
           if (playing) this.control.beforeTick(session);
           const evs = session.step();
           if (playing) this.control.afterTick(session);
@@ -183,7 +198,7 @@ class App implements IApp {
           ticks++;
           this.tickCount++;
         }
-        if (ticks === MAX_TICKS_PER_FRAME) this.acc = 0; // drop time after a stall instead of spiralling
+        if (ticks === maxTicks) this.acc = 0; // drop time after a stall instead of spiralling
 
         if (events.length) {
           this.hitStop.onEvents(events, session);
@@ -216,9 +231,16 @@ class App implements IApp {
     const pending = this.pendingResult;
     if (!pending) return;
     this.pendingResult = null;
-    const rng = makeRng((Date.now() ^ (this.profile.runsCompleted * 2654435761)) >>> 0);
-    const reward = meta.applyRunResult(this.profile, pending.result, rng);
-    meta.saveProfile(this.profile);
+    let reward: RewardSummary;
+    // assisted runs and abandoned runs (which would otherwise be a start-and-quit xp farm) write nothing to the profile
+    const abandoned = !pending.result.success && pending.result.failReason === 'abandoned';
+    if (this.assisted || abandoned) {
+      reward = { xpGained: 0, levelsGained: 0, shards: 0, items: [], sealDepth: this.profile.sealDepth, sealDelta: 0, newBest: false, unrewarded: this.assisted ? 'assisted' : 'abandoned' };
+    } else {
+      const rng = makeRng((Date.now() ^ (this.profile.runsCompleted * 2654435761)) >>> 0);
+      reward = meta.applyRunResult(this.profile, pending.result, rng);
+      meta.saveProfile(this.profile);
+    }
     this._lastReward = reward;
     this.input.release();
     this.ui.onRunEnd(pending.result, reward);
@@ -268,12 +290,15 @@ class App implements IApp {
           phase: s ? s.run.phase : 'hub',
           result: s?.run.result ?? null,
           paused: app._paused,
+          assisted: app.assisted,
           run: s
             ? {
                 dungeon: s.run.info.id, depth: s.options.depth, role: s.options.role, partyMode: s.options.partyMode,
                 elapsed: s.run.elapsed, penalty: s.run.penalty, timeLimit: s.run.timeLimit, deaths: s.run.deaths, deathLimit: s.run.deathLimit,
                 forces: s.run.forces, forcesRequired: s.run.forcesRequired, roomIndex: s.run.roomIndex,
-                room: s.run.rooms[s.run.roomIndex]?.id ?? null, objective: s.run.objective, bossId: s.run.bossId, bossPhase: s.run.bossPhase,
+                room: s.run.rooms[s.run.roomIndex]?.id ?? null, roomKind: s.run.rooms[s.run.roomIndex]?.kind ?? null,
+                wave: s.run.rooms[s.run.roomIndex]?.wave ?? 0, waves: s.run.rooms[s.run.roomIndex]?.waves ?? 0,
+                objective: s.run.objective, bossId: s.run.bossId, bossPhase: s.run.bossPhase,
                 hostiles: s.world.hostiles().length, party: s.world.party(true).map((e) => ({ id: e.id, role: e.role, hp: Math.round(e.hp), alive: e.alive })),
               }
             : null,
@@ -284,7 +309,7 @@ class App implements IApp {
         const v = app.view.stats();
         return { fps: v.fps, drawCalls: v.drawCalls, triangles: v.triangles, entities: app._session?.world.entities.length ?? 0, tick: app.tickCount };
       },
-      /** actions: startRun {dungeonId?, depth?, role?, partyMode?, autoplay?, seed?} | hub | pause | resume | autoplay {on} | killHostiles | winRun | failRun | capture */
+      /** actions: startRun {dungeonId?, depth?, role?, partyMode?, autoplay?, seed?} | hub | pause | resume | capture | speed {mult} | killHostiles | failRun */
       sendAction(action: string, arg: Record<string, unknown> = {}) {
         const s = app._session;
         switch (action) {
@@ -304,9 +329,14 @@ class App implements IApp {
           case 'pause': app.setPaused(true); return true;
           case 'resume': app.setPaused(false); return true;
           case 'capture': app.input.capture(); return true;
+          case 'speed':
+            app.debugSpeed = Math.min(8, Math.max(1, Math.round(Number(arg.mult) || 1)));
+            if (app.debugSpeed > 1) app.assisted = true;
+            return true;
           case 'killHostiles': {
             // debug: kill every hostile currently in combat (lets automation fast-forward through a room honestly labelled as a cheat)
             if (!s) return false;
+            app.assisted = true;
             for (const h of s.world.hostiles()) if (h.inCombat) s.world.kill(h, s.playerId);
             return true;
           }

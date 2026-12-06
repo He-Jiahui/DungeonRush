@@ -25,6 +25,10 @@ export class HitStop {
   get active(): boolean {
     return this.left > 0;
   }
+  /** real seconds of freeze still pending (always ≤ 0.35) */
+  get remaining(): number {
+    return this.left;
+  }
   reset(): void {
     this.left = 0;
   }

@@ -9,11 +9,15 @@ import { HitStop } from './feel';
 
 export interface SelfTestResult { pass: boolean; detail?: string }
 
-function firstDamageShape(effects: readonly EffectDef[]): Shape | null {
+/**
+ * The shape an ability hits instantly at release, if any. Projectiles are their own telegraph (visible flight) and
+ * zones with an arming delay show a ground decal for that delay, so only direct area damage must be telegraphed by the wind-up.
+ */
+function instantHitShape(effects: readonly EffectDef[]): Shape | null {
   for (const e of effects) {
     if (e.type === 'damage') return e.shape;
-    if (e.type === 'zone') return e.shape;
-    if (e.type === 'projectile') return { kind: 'line', length: e.range, width: e.radius * 2 };
+    if (e.type === 'zone') return (e.delay ?? 0) >= 0.6 ? null : e.shape;
+    if (e.type === 'projectile') return null;
   }
   return null;
 }
@@ -58,8 +62,10 @@ export function runSelfTests(session: IGameSession | null, view: IView, liveHitS
       if (scale < 1) frozen += 1 / 120;
       t += 1 / 120;
     }
-    const ok = scale === 1 && !hs.active && frozen <= 0.13 && frozen >= 0.09;
-    out.hitStopRestores = { pass: ok, detail: 'frozen ' + frozen.toFixed(3) + 's, final scale ' + scale + ', live active=' + liveHitStop.active };
+    // the live timer can only ever hold a short, bounded freeze (it is max-based, never additive)
+    const liveOk = Number.isFinite(liveHitStop.remaining) && liveHitStop.remaining >= 0 && liveHitStop.remaining <= 0.35;
+    const ok = scale === 1 && !hs.active && frozen <= 0.13 && frozen >= 0.09 && liveOk;
+    out.hitStopRestores = { pass: ok, detail: 'overlap case froze ' + frozen.toFixed(3) + 's then scale ' + scale + '; live timer ' + liveHitStop.remaining.toFixed(3) + 's pending' };
   }
 
   // 4. shake trauma decays to rest in bounded time
@@ -68,7 +74,8 @@ export function runSelfTests(session: IGameSession | null, view: IView, liveHitS
     out.shakeBounded = { pass: Number.isFinite(trauma) && trauma >= 0 && trauma <= 1.0001 && TUNING.feel.traumaDecay > 0, detail: 'trauma ' + trauma.toFixed(3) };
   }
 
-  // 5. telegraph honesty + fairness over the registered hostile roster
+  // 5. static data check over the registered hostile roster: no ability with a wind-up hides an instant area hit.
+  //    (The runtime half of the invariant — the decal shown equals the shape that hits — is asserted in tests/bosses and tests/ai.)
   {
     const problems: string[] = [];
     let checked = 0;
@@ -77,13 +84,14 @@ export function runSelfTests(session: IGameSession | null, view: IView, liveHitS
         if (!hasAbility(id)) { problems.push(def.id + ' references unknown ability ' + id); continue; }
         const a = getAbility(id);
         checked++;
-        if (a.castTime <= 0) continue;
-        const shape = firstDamageShape(a.effects);
+        // interruptible signature casts are announced by the cast bar (and answered with an interrupt), not a ground decal
+        if (a.castTime <= 0 || a.interruptible) continue;
+        const shape = instantHitShape(a.effects);
         if (shape && a.telegraph === 'none' && shape.kind !== 'target') problems.push(id + ' has a wind-up but hides its telegraph');
         if (typeof a.telegraph === 'object' && shape && shape.kind !== 'target' && a.telegraph.kind !== shape.kind) problems.push(id + ' telegraph kind differs from hit shape');
       }
     }
-    out.telegraphHonesty = { pass: problems.length === 0, detail: problems.slice(0, 5).join('; ') || checked + ' hostile abilities ok' };
+    out.telegraphData = { pass: problems.length === 0, detail: problems.slice(0, 5).join('; ') || checked + ' hostile abilities ok' };
   }
 
   // 6. run state is sane and leavable

@@ -1053,6 +1053,11 @@ export interface RewardSummary {
   sealDepth: number;
   sealDelta: number;
   newBest: boolean;
+  /**
+   * Set when nothing was written to the profile: 'assisted' = bot-played, fast-forwarded, debug-assisted or started
+   * above the profile's Seal Depth; 'abandoned' = the player gave the run up.
+   */
+  unrewarded?: 'assisted' | 'abandoned';
 }
 
 export interface IMeta {
@@ -1226,6 +1231,8 @@ export interface AimState {
   point: Vec2;
 }
 
+export type InputAction = 'move' | 'look' | 'zoom' | 'lockTarget' | 'pause';
+
 /** raw per-frame control state gathered by the input module */
 export interface ControlState {
   /** camera-relative: x = strafe right (+1) / left (−1), y = forward (+1) / back (−1) */
@@ -1257,6 +1264,8 @@ export interface IInput {
   consume(): ControlState;
   /** human-readable key label for a slot, e.g. 'LMB', 'Q', 'Space' */
   label(slot: SlotKey): string;
+  /** human-readable label for a non-ability control, e.g. 'W A S D', 'Mouse', 'Wheel', 'Tab', 'Esc' */
+  actionLabel(action: InputAction): string;
 }
 
 export interface IView {
@@ -1308,6 +1317,10 @@ export interface IApp {
   /** affixes that will be active for a dungeon at a depth (deterministic) */
   affixesFor(dungeonId: string, depth: number): AffixDef[];
   timeLimitFor(dungeonId: string, depth: number): number;
+  /** deaths allowed before the Seal breaks at a depth */
+  deathLimitFor(depth: number): number;
+  /** player-facing description of the solo-only passive for a role (shown wherever Solo mode is explained) */
+  soloOathText(role: Role): string;
   startRun(opts: RunOptions): void;
   /** leave the run and return to the hub */
   exitRun(): void;

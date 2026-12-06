@@ -17,6 +17,11 @@ export class PlayerControl {
     this.lockId = null;
   }
 
+  /** call on frames where the player is not in control: drops queued presses (the target lock is kept) */
+  idle(): void {
+    this.pending.length = 0;
+  }
+
   /** call once per rendered frame */
   frame(session: IGameSession, ctl: ControlState, aim: AimState): void {
     const p = session.player;
