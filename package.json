@@ -1,0 +1,28 @@
+{
+  "name": "dungeonrush",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DungeonRush — a third-person timed dungeon action game for the browser (three.js + esbuild).",
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test \"tests/**/*.test.ts\"",
+    "playtest": "node scripts/playtest.mjs",
+    "check": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/three": "0.187.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.2",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

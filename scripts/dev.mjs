@@ -1,0 +1,16 @@
+// Dev server: esbuild watch + static serve of public/ on http://localhost:5173 (override with PORT).
+import { context } from 'esbuild';
+
+const port = Number(process.env.PORT || 5173);
+const ctx = await context({
+  entryPoints: ['src/main.ts'],
+  bundle: true,
+  format: 'esm',
+  target: 'es2022',
+  outfile: 'public/build/main.js',
+  sourcemap: true,
+  logLevel: 'info',
+});
+await ctx.watch();
+const server = await ctx.serve({ servedir: 'public', port, host: '127.0.0.1' });
+console.log('DungeonRush dev server: http://localhost:' + server.port + '/');
