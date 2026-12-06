@@ -35,11 +35,11 @@ Click **Enter the Dungeon**, then **Click to enter** on the intro card (this cap
 | Camera / aim | Mouse (pointer lock) · wheel to zoom | Right stick |
 | Basic attack chain (hold to keep swinging) | Left mouse | RT |
 | Heavy ability | Right mouse | LT |
-| Abilities 1 / 2 / 3 | Q / E / R | face buttons / bumpers |
-| Ultimate | F | |
-| Dodge (i-frames, 2 charges) | Space | |
-| Lock / cycle / clear target | Tab | |
-| Pause (also releases the mouse) | Esc | |
+| Abilities 1 / 2 / 3 | Q / E / R | X / Y / B |
+| Ultimate | F | RB |
+| Dodge (i-frames, 2 charges) | Space | A |
+| Lock / cycle / clear target | Tab | LB / right-stick click |
+| Pause (also releases the mouse) | Esc | Start |
 
 Attacks go where the camera aims, with light aim assist toward enemies near the crosshair; Tab hard-locks a target.
 Ground-targeted abilities land under the crosshair. Gamepad support is basic and has not been tested on real hardware.
@@ -54,7 +54,8 @@ Ground-targeted abilities land under the crosshair. Gamepad support is basic and
 - **Deaths.** Every party-member death costs **10 s** and counts toward the **death limit** (8 at depth 1–4, 6 at 5–9,
   5 at 10+). Exceed it and the run fails. Downed members respawn beside an ally after 8 s (3 s out of combat). If everyone is
   down it is a **wipe**: +15 s, the party returns to the checkpoint and the room resets. A failed run never lowers your Seal.
-- **Enemy forces.** Trash kills fill the forces bar; the final boss door needs it full.
+- **Enemy forces.** Trash kills fill the forces bar; the final boss door needs the bar full. The requirement is at most
+  85% of the dungeon's trash and can always be met without the optional packs.
 - **Rooms.** Corridor packs (idle until pulled, packs link) → a locked **wave arena** → a pack hall → a **mini-boss** →
   a second arena → the **final boss** (three phases with intermissions, adds, arena denial, interruptible signature casts,
   a stagger "break" bar and a soft enrage).
@@ -137,7 +138,8 @@ npm run check        # typecheck + test + build
 **Automation hook.** `window.__omGame` exposes `getState()`, `getStats()`, `sendAction(name, arg)`,
 `runSelfTests()` and `tuning.get/set(path, value)` (live feel/balance knobs from `src/core/tuning.ts`; optional overrides
 in `public/tuning.json`). Watch the AI play: `http://localhost:5173/?autostart=dps&autoplay=1` (also `dungeon=dg.reliquary`,
-`mode=solo`, `depth=N`). Bot-played, fast-forwarded or above-Seal runs are "assisted" and never write rewards to your profile.
+`mode=solo`, `depth=N`). Bot-played, fast-forwarded, debug-assisted, above-Seal or tuning-modified runs are "assisted", and abandoned runs are
+unrewarded: none of them write xp, loot, shards or Seal progress to your profile.
 
 ## Project layout
 
@@ -159,7 +161,9 @@ design/plan.md  design intent and rules                 tests/     node:test sui
   basis for adding lockstep or host-authoritative play later, but none exists today.
 - **Not yet played or listened to by a person.** All verification is automated (headless sim, headless Chrome with software
   GL). Game feel, difficulty for humans, audio mix, and frame rate on real GPUs are unverified.
-- Human pacing is a guess: the bot clears depth 1 in about 5–6 minutes of an 8:30–9:00 clock.
+- Human pacing is a guess: the bot clears depth 1 in about 5.5–6.5 minutes with a party and 5.5–7.5 minutes solo, of an
+  8:30–9:00 clock. Solo falls behind party as depth grows (at depth 10 the solo bot rarely beats the clock).
+- Emberfall's orange-red floor makes busy fights visually dense; readability was tuned from screenshots only.
 - Navigation is a grid A* with path smoothing rather than a navmesh library (the dungeons are grid-authored).
 - Two dungeons, one class per role. Gamepad support is untested. Desktop only (no touch controls).
 

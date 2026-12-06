@@ -24,6 +24,11 @@ Third-party material distributed in or with this repository
 
    - .claude/skills/ebitengine-game/assets/starter/licenses/ carries the licences of that skill's bundled starter fonts.
 
+   - Binary example assets inside the skills (for example
+     .claude/skills/openmotion-game/cinematic-scene-rendering/assets/canister.glb, described by that skill as its own
+     original example model) are unmodified parts of those upstream skill repositories and stay under their licences.
+     None of them is used by, or bundled into, the game.
+
 2. Runtime dependency bundled into the built game (dist/, not committed)
 
    - three.js (npm "three" 0.187.0, including the examples/jsm post-processing addons) — MIT License,

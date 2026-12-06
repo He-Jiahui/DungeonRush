@@ -60,7 +60,7 @@ export function buildHowTo(ctx: UiCtx): HTMLElement {
     h('section', { class: 'dr-panel' }, h('h3', { class: 'dr-h3' }, 'Roles'), roles,
       h('p', { class: 'dr-muted' }, 'In Party mode two AI companions fill the roles you did not pick.')),
     h('section', { class: 'dr-panel dr-howto-solo' }, h('h3', { class: 'dr-h3' }, 'Solo: the Lone Vigil'),
-      h('p', null, 'Delving alone, enemies are scaled for a single player and you keep a vigil that stands in for the missing party. It shows as a buff on your status bar; what it grants depends on your role.'),
+      h('p', null, 'Playing alone, enemies are scaled for a single player and you keep a vigil that stands in for the missing party. It shows as a buff on your status bar; what it grants depends on your role.'),
       h('ul', { class: 'dr-howto-roles' }, ROLE_ORDER.map((role) => h('li', null,
         h('b', null, ROLE_GLYPH[role] + ' ' + app.meta.getClass(role).name),
         h('span', null, app.soloOathText(role)))))),

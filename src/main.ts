@@ -53,6 +53,8 @@ class App implements IApp {
    * results but never write xp, loot, shards or Seal progress to the profile.
    */
   private assisted = false;
+  /** sticky for the page's lifetime: live tuning was changed through the automation hook, so every later run is assisted */
+  private tuned = false;
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly uiRoot: HTMLElement) {
     installContent();
@@ -115,7 +117,7 @@ class App implements IApp {
   startRun(opts: RunOptions): void {
     this.teardownSession();
     opts = { ...opts, depth: Math.max(1, Math.floor(opts.depth) || 1) };
-    this.assisted = !!opts.autoplay || opts.depth > this.profile.sealDepth;
+    this.assisted = !!opts.autoplay || opts.depth > this.profile.sealDepth || this.tuned;
     this.profile.lastRole = opts.role;
     this.profile.lastDungeon = opts.dungeonId;
     this.profile.lastPartyMode = opts.partyMode;
@@ -349,7 +351,12 @@ class App implements IApp {
       },
       tuning: {
         get: (path?: string) => (path ? getTuning(path) : JSON.parse(JSON.stringify(TUNING))),
-        set: (path: string, value: number) => setTuning(path, value),
+        set: (path: string, value: number) => {
+          // changed rules are not the real game: this run and every later one on this page grant nothing
+          app.tuned = true;
+          app.assisted = true;
+          return setTuning(path, value);
+        },
       },
     };
     (window as unknown as { __omGame: typeof hook }).__omGame = hook;
