@@ -1,0 +1,69 @@
+import type { EffectCtx, EffectDef, Entity, UseCheck, Vec2 } from '../core/types';
+
+/** a buffered ability request (Intent.use) waiting to become legal */
+export interface PendingRequest {
+  abilityId: string;
+  age: number;
+  last: UseCheck;
+}
+
+export interface DashState {
+  from: Vec2;
+  to: Vec2;
+  t: number;
+  duration: number;
+  iframes: boolean;
+  onArrive: EffectDef[] | undefined;
+  /** context the dash was released in; onArrive re-anchors it on the arrival point */
+  ctx: EffectCtx;
+  serial: number;
+}
+
+export interface ShieldInstance {
+  amount: number;
+  timeLeft: number;
+  srcId: number | null;
+}
+
+/** per-entity simulation state that is not part of the shared Entity contract */
+export interface EntityRuntime {
+  requests: PendingRequest[];
+  /** decaying knockback velocity (m/s) */
+  knock: Vec2;
+  /** current locomotion velocity (party members accelerate toward the intent) */
+  moveVel: Vec2;
+  dash: DashState | null;
+  staggerImmune: number;
+  shields: ShieldInstance[];
+  /** status id → per-stack periodic amount snapshotted from the applier when it was applied */
+  snaps: Map<string, number>;
+  /** effect serial of the last 'dodged' event, so one release emits at most one per target */
+  lastDodgeSerial: number;
+  despawnAt: number | null;
+  /** ability id whose request advances the current basic chain */
+  chainRoot: string | null;
+  /** strongest active movement slow */
+  slow: number;
+  /** position at the start of the movement phase (for vel) */
+  prev: Vec2;
+  /** world tick on which the current action started (it does not advance on that tick) */
+  actionTick: number;
+}
+
+export function createRuntime(e: Entity): EntityRuntime {
+  return {
+    requests: [],
+    knock: { x: 0, z: 0 },
+    moveVel: { x: 0, z: 0 },
+    dash: null,
+    staggerImmune: 0,
+    shields: [],
+    snaps: new Map(),
+    lastDodgeSerial: 0,
+    despawnAt: null,
+    chainRoot: null,
+    slow: 0,
+    prev: { x: e.pos.x, z: e.pos.z },
+    actionTick: -1,
+  };
+}

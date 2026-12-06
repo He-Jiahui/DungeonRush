@@ -1,0 +1,1059 @@
+import { applyStatMods, defaultStats, ARMOR_CAP } from '../core/stats';
+import { getAbility, getBrainFactory, getEnemy, getStatus, hasAbility, hasBrain } from '../core/registry';
+import { makeRng, turnToward, yawOf, clamp } from '../core/math';
+import { TUNING } from '../core/tuning';
+import type {
+  AbilityDef, AbilityState, AimInput, DamageOpts, DungeonLayout, EffectCtx, EffectDef, Entity, FeelTier, IWorld,
+  PartyMemberSpec, Projectile, ProjectileSpec, ResolvedShape, Rng, School, SimEvent, SpawnOpts, StatMod, StatusDef,
+  StatusInstance, Team, UseCheck, Vec2, Zone, ZoneSpec,
+} from '../core/types';
+import { pointInShape } from '../core/math';
+import { Grid } from './geometry';
+import { createRuntime, type EntityRuntime } from './runtime';
+import {
+  BOSS_STAGGER_DURATION, CORPSE_TIME, INTERRUPT_LOCKOUT, KNOCK_DECAY, ST_STAGGERED, STAGGER_DECAY, STAGGER_IMMUNITY,
+} from './builtins';
+import { advanceActions, checkUse, processRequests, startAbility, tickAbilityTimers } from './abilities';
+import { runEffects } from './effects';
+import { createProjectile, createZone, updateProjectiles, updateZones, type HazardMeta } from './hazards';
+
+const FEEL_ORDER: FeelTier[] = ['none', 'small', 'medium', 'large'];
+const raiseFeel = (f: FeelTier, min: FeelTier): FeelTier =>
+  FEEL_ORDER.indexOf(f) >= FEEL_ORDER.indexOf(min) ? f : min;
+const stepFeel = (f: FeelTier): FeelTier => FEEL_ORDER[Math.min(3, FEEL_ORDER.indexOf(f) + 1)];
+
+const HOSTILE_TURN_RATE = 10;
+/** separation strength between two party members (hostiles separate fully) */
+const PARTY_SEPARATION = 0.2;
+const ELITE_KNOCK_SCALE = 0.3;
+
+interface Scheduled { at: number; seq: number; fn: () => void }
+
+export interface DamageResult { dealt: number; absorbed: number; dodged: boolean; killed: boolean }
+
+const finiteOr = (x: number, fallback: number): number => (Number.isFinite(x) ? x : fallback);
+
+/** The deterministic headless combat simulation. See IWorld in src/core/types.ts for the public contract. */
+export class World implements IWorld {
+  time = 0;
+  tick = 0;
+  readonly rng: Rng;
+  readonly layout: DungeonLayout;
+  readonly entities: Entity[] = [];
+  readonly projectiles: Projectile[] = [];
+  readonly zones: Zone[] = [];
+  readonly grid: Grid;
+
+  private readonly byId = new Map<number, Entity>();
+  private readonly runtimes = new Map<number, EntityRuntime>();
+  readonly hazardMeta = new Map<number, HazardMeta>();
+  private queue: SimEvent[] = [];
+  private tickEvents: SimEvent[] = [];
+  private readonly listeners: ((ev: SimEvent) => void)[] = [];
+  private scheduled: Scheduled[] = [];
+  private nextEntityId = 1;
+  nextHazardId = 1;
+  private scheduleSeq = 0;
+  private serialCounter = 0;
+  /** serial of the effect application currently running (0 = direct API call) */
+  currentSerial = 0;
+
+  constructor(layout: DungeonLayout, seed: number) {
+    this.layout = layout;
+    this.rng = makeRng(seed);
+    this.grid = new Grid(layout);
+  }
+
+  // ───────────── events / scheduling ─────────────
+
+  emit(ev: SimEvent): void {
+    this.queue.push(ev);
+    this.tickEvents.push(ev);
+    for (let i = 0; i < this.listeners.length; i++) this.listeners[i](ev);
+  }
+  drainEvents(): SimEvent[] {
+    const out = this.queue;
+    this.queue = [];
+    return out;
+  }
+  onEvent(fn: (ev: SimEvent) => void): () => void {
+    this.listeners.push(fn);
+    return () => {
+      const i = this.listeners.indexOf(fn);
+      if (i >= 0) this.listeners.splice(i, 1);
+    };
+  }
+  schedule(delay: number, fn: () => void): void {
+    const d = Number.isFinite(delay) && delay > 0 ? delay : 0;
+    this.scheduled.push({ at: this.time + d, seq: this.scheduleSeq++, fn });
+  }
+  announce(text: string, style: 'info' | 'warning' | 'danger' | 'success' | 'boss' = 'info', duration?: number): void {
+    this.emit(duration === undefined ? { type: 'announce', text, style } : { type: 'announce', text, style, duration });
+  }
+  newSerial(): number {
+    return ++this.serialCounter;
+  }
+
+  // ───────────── lookup ─────────────
+
+  rt(e: Entity): EntityRuntime {
+    let r = this.runtimes.get(e.id);
+    if (!r) {
+      r = createRuntime(e);
+      this.runtimes.set(e.id, r);
+    }
+    return r;
+  }
+  getEntity(id: number): Entity | undefined {
+    return this.byId.get(id);
+  }
+  party(includeDowned = false): Entity[] {
+    return this.entities.filter((e) => e.team === 'party' && (e.alive || (includeDowned && e.downed)));
+  }
+  hostiles(): Entity[] {
+    return this.entities.filter((e) => e.team === 'hostile' && e.alive);
+  }
+  enemiesOf(e: Entity | Team): Entity[] {
+    const team = typeof e === 'string' ? e : e.team;
+    return this.entities.filter((x) => x.alive && x.team !== team);
+  }
+  alliesOf(e: Entity | Team): Entity[] {
+    const team = typeof e === 'string' ? e : e.team;
+    return this.entities.filter((x) => x.alive && x.team === team);
+  }
+  query(pos: Vec2, radius: number, filter?: (e: Entity) => boolean): Entity[] {
+    const out: Entity[] = [];
+    for (const e of this.entities) {
+      if (!e.alive) continue;
+      const r = radius + e.radius;
+      if ((e.pos.x - pos.x) ** 2 + (e.pos.z - pos.z) ** 2 > r * r) continue;
+      if (filter && !filter(e)) continue;
+      out.push(e);
+    }
+    return out;
+  }
+  queryShape(shape: ResolvedShape, filter?: (e: Entity) => boolean): Entity[] {
+    const out: Entity[] = [];
+    for (const e of this.entities) {
+      if (!e.alive || !pointInShape(shape, e.pos, e.radius)) continue;
+      if (filter && !filter(e)) continue;
+      out.push(e);
+    }
+    return out;
+  }
+
+  // ───────────── geometry ─────────────
+
+  isWalkable(pos: Vec2, radius = 0): boolean {
+    return this.grid.isWalkable(pos, radius);
+  }
+  lineOfSight(a: Vec2, b: Vec2): boolean {
+    return this.grid.lineOfSight(a, b);
+  }
+  raycast(pos: Vec2, yaw: number, maxDist: number): number {
+    return this.grid.raycast(pos, yaw, maxDist);
+  }
+  nearestWalkable(pos: Vec2, radius = 0): Vec2 {
+    return this.grid.nearestWalkable(pos, radius);
+  }
+  setDoorOpen(doorId: string, open: boolean): void {
+    const door = this.layout.doors.find((d) => d.id === doorId);
+    if (!door) throw new Error('setDoorOpen: unknown door id ' + doorId);
+    for (const c of door.cells) if (c >= 0 && c < this.layout.solid.length) this.layout.solid[c] = open ? 0 : 1;
+    door.open = open;
+    this.emit({ type: 'door', doorId, open });
+    if (open) return;
+    for (const e of this.entities) {
+      if (this.grid.isWalkable(e.pos, e.radius)) continue;
+      const p = this.grid.nearestWalkable(e.pos, e.radius);
+      e.pos.x = p.x;
+      e.pos.z = p.z;
+    }
+  }
+
+  // ───────────── spawning ─────────────
+
+  private baseEntity(
+    kind: Entity['kind'], team: Team, defId: string, name: string, stats: Entity['stats'], pos: Vec2, yaw: number, radius: number,
+  ): Entity {
+    const id = this.nextEntityId++;
+    const p = this.grid.nearestWalkable(pos, radius);
+    const y = finiteOr(yaw, 0);
+    return {
+      id, kind, team, defId, name, role: null, tier: null,
+      pos: p, vel: { x: 0, z: 0 }, yaw: y, radius,
+      hp: stats.maxHp, shield: 0, resource: 0, baseStats: stats, stats: { ...stats },
+      alive: true, downed: false,
+      abilities: [], loadout: {}, action: null, comboNext: null, comboTimer: 0,
+      statuses: [], stunned: false, rooted: false, silenced: false, invulnerable: false, dashing: false,
+      intent: { move: { x: 0, z: 0 }, aimYaw: y, aimPoint: null, targetId: null, use: [] },
+      brain: null,
+      threat: {}, inCombat: false, packId: null, homePos: { x: p.x, z: p.z }, aggroRadius: 0, targetId: null,
+      stagger: 0, knockbackImmune: false, forces: 0,
+      visual: { archetype: 'humanoid', primary: 0xffffff, secondary: 0x888888 },
+      tags: [], meters: { damageDone: 0, healingDone: 0, damageTaken: 0, kills: 0, deaths: 0, interrupts: 0, combos: 0 },
+      spawnTime: this.time, deathTime: null, custom: {},
+    };
+  }
+
+  /** ability states for a list of defs, plus every basic-chain step they reference that is registered */
+  private abilityStates(defs: readonly AbilityDef[]): AbilityState[] {
+    const out: AbilityState[] = [];
+    const seen = new Set<string>();
+    const add = (def: AbilityDef): void => {
+      if (seen.has(def.id)) return;
+      seen.add(def.id);
+      out.push({ def, cooldownLeft: 0, charges: Math.max(1, def.charges ?? 1), lockout: 0 });
+    };
+    defs.forEach(add);
+    for (let i = 0; i < out.length; i++) {
+      const next = out[i].def.comboNext;
+      if (next && !seen.has(next)) {
+        const local = defs.find((d) => d.id === next);
+        if (local) add(local);
+        else if (hasAbility(next)) add(getAbility(next));
+        else throw new Error('ability ' + out[i].def.id + ' chains to unknown ability id: ' + next);
+      }
+    }
+    return out;
+  }
+
+  private register(e: Entity): void {
+    this.entities.push(e);
+    this.byId.set(e.id, e);
+    this.rt(e);
+    this.emit({ type: 'spawn', id: e.id });
+  }
+
+  spawnPartyMember(spec: PartyMemberSpec, pos: Vec2, yaw = 0): Entity {
+    const stats = applyStatMods(spec.stats, []);
+    const e = this.baseEntity(spec.isPlayer ? 'player' : 'companion', 'party', spec.classId, spec.name, stats, pos, yaw, 0.45);
+    e.role = spec.role;
+    e.abilities = this.abilityStates(spec.abilities);
+    e.loadout = { ...spec.loadout };
+    e.visual = spec.visual;
+    e.tags = ['party', ...spec.flags];
+    e.resource = spec.role === 'tank' ? 0 : stats.maxResource;
+    this.register(e);
+    for (const st of spec.passives) this.applyStatus(e, st, { srcId: e.id });
+    return e;
+  }
+
+  spawnEnemy(defId: string, pos: Vec2, opts: SpawnOpts = {}): Entity {
+    const def = getEnemy(defId);
+    const hpMult = finiteOr(opts.hpMult ?? 1, 1);
+    const dmgMult = finiteOr(opts.dmgMult ?? 1, 1);
+    let base = defaultStats({ critMult: 1.5, ...def.stats });
+    base.maxHp *= hpMult;
+    base.power *= dmgMult;
+    base = applyStatMods(base, opts.extraMods ?? []);
+    const e = this.baseEntity('enemy', 'hostile', def.id, def.name, base, pos, opts.yaw ?? 0, def.radius);
+    e.tier = def.tier;
+    e.abilities = this.abilityStates(def.abilities.map((id) => getAbility(id)));
+    e.packId = opts.packId ?? null;
+    e.inCombat = opts.inCombat ?? false;
+    e.aggroRadius = def.aggroRadius;
+    e.forces = opts.forces ?? def.forces;
+    e.knockbackImmune = def.knockbackImmune ?? (def.tier === 'boss' || def.tier === 'miniboss');
+    e.visual = def.visual;
+    e.tags = [...(def.tags ?? []), ...(opts.tags ?? [])];
+    if (opts.summonerId !== undefined) {
+      const tag = 'summoner:' + opts.summonerId;
+      if (!e.tags.includes(tag)) e.tags.push(tag);
+      if (!e.tags.includes('summon')) e.tags.push('summon');
+    }
+    e.resource = base.maxResource;
+    e.custom.hpMult = hpMult;
+    e.custom.dmgMult = dmgMult;
+    this.register(e);
+    for (const st of def.spawnStatuses ?? []) this.applyStatus(e, st, { srcId: null });
+    for (const st of opts.statuses ?? []) this.applyStatus(e, st, { srcId: null });
+    if (hasBrain(def.brain)) e.brain = getBrainFactory(def.brain)(e, this, def.brainParams ?? {});
+    return e;
+  }
+
+  despawn(id: number): void {
+    const e = this.byId.get(id);
+    if (!e) return;
+    const i = this.entities.indexOf(e);
+    if (i >= 0) this.entities.splice(i, 1);
+    this.byId.delete(id);
+    this.runtimes.delete(id);
+    this.emit({ type: 'despawn', id });
+  }
+
+  // ───────────── stats & statuses ─────────────
+
+  recomputeStats(e: Entity): void {
+    let mods: StatMod[] | null = null;
+    for (const s of e.statuses) {
+      const def = getStatus(s.id);
+      if (!def.mods || def.mods.length === 0) continue;
+      mods ??= [];
+      for (let k = 0; k < s.stacks; k++) for (const m of def.mods) mods.push(m);
+    }
+    e.stats = applyStatMods(e.baseStats, mods ?? []);
+    if (e.hp > e.stats.maxHp) e.hp = e.stats.maxHp;
+    if (e.resource > e.stats.maxResource) e.resource = Math.max(0, e.stats.maxResource);
+  }
+
+  /** derives CC flags from statuses and dash state; a fresh stun or silence breaks the current cast */
+  deriveFlags(e: Entity): void {
+    let stun = false, root = false, silence = false, invuln = false, slow = 0;
+    for (const s of e.statuses) {
+      const d = getStatus(s.id);
+      if (d.stun) stun = true;
+      if (d.root) root = true;
+      if (d.silence) silence = true;
+      if (d.invulnerable) invuln = true;
+      if (d.slow !== undefined && d.slow > slow) slow = d.slow;
+    }
+    const r = this.rt(e);
+    if (r.dash && r.dash.iframes) invuln = true;
+    const newlyStunned = stun && !e.stunned;
+    const newlySilenced = silence && !e.silenced;
+    e.stunned = stun;
+    e.rooted = root;
+    e.silenced = silence;
+    e.invulnerable = invuln;
+    e.dashing = r.dash !== null;
+    r.slow = clamp(slow, 0, 1);
+    if (e.action && e.action.phase !== 'recovery') {
+      if (newlyStunned) this.interrupt(e, { force: true, lockout: 0 });
+      else if (newlySilenced && !this.isBasic(e, e.action.abilityId)) this.interrupt(e, { force: true, lockout: 0 });
+    }
+  }
+
+  isBasic(e: Entity, abilityId: string): boolean {
+    if (e.loadout.basic === abilityId || e.comboNext === abilityId) return true;
+    const st = e.abilities.find((a) => a.def.id === abilityId);
+    return !!st && !!st.def.tags && st.def.tags.includes('basic');
+  }
+
+  applyStatus(target: Entity, statusId: string, opts: { srcId?: number | null; duration?: number; stacks?: number } = {}): StatusInstance | null {
+    return this.applyStatusInternal(target, statusId, opts.srcId ?? null, opts.duration, opts.stacks, 1);
+  }
+
+  applyStatusInternal(
+    target: Entity, statusId: string, srcId: number | null, duration: number | undefined, stacks: number | undefined, amountMult: number,
+  ): StatusInstance | null {
+    const def = getStatus(statusId);
+    if (!target.alive) return null;
+    const src = srcId !== null ? this.byId.get(srcId) ?? null : null;
+    const hostileSource = !src || src.team !== target.team;
+    if (def.kind === 'debuff' && hostileSource && target.invulnerable) return null;
+    const dur = duration !== undefined && duration >= 0 && !Number.isNaN(duration) ? duration : def.duration;
+    const add = Math.max(1, Math.floor(stacks ?? 1));
+    const max = Math.max(1, def.maxStacks ?? 1);
+    let inst = target.statuses.find((s) => s.id === statusId);
+    if (inst) {
+      inst.timeLeft = dur;
+      inst.duration = dur;
+      inst.stacks = Math.min(max, inst.stacks + add);
+      inst.srcId = srcId;
+    } else {
+      const interval = def.dot?.interval ?? def.hot?.interval ?? 0;
+      inst = { id: statusId, srcId, timeLeft: dur, duration: dur, stacks: Math.min(max, add), tickLeft: interval };
+      target.statuses.push(inst);
+    }
+    this.snapshotPeriodic(target, def, src, amountMult);
+    if (def.mods && def.mods.length) this.recomputeStats(target);
+    this.deriveFlags(target);
+    if (def.taunt && src && target.team === 'hostile') this.liftThreatToTop(target, src.id);
+    this.emit({ type: 'statusApplied', id: target.id, statusId, srcId, stacks: inst.stacks, duration: dur });
+    return inst;
+  }
+
+  private snapshotPeriodic(target: Entity, def: StatusDef, src: Entity | null, amountMult: number): void {
+    const periodic = def.dot?.amount ?? def.hot?.amount;
+    if (!periodic) return;
+    const caster = src ?? target;
+    let amount = this.evalScaling(periodic, caster, target) * amountMult;
+    if (def.dot && src) amount *= src.stats.damageDealtMult;
+    if (def.hot && src) amount *= src.stats.healPower;
+    this.rt(target).snaps.set(def.id, finiteOr(amount, 0));
+  }
+
+  removeStatus(target: Entity, statusId: string): boolean {
+    return this.removeStatusInternal(target, statusId, false);
+  }
+
+  removeStatusInternal(target: Entity, statusId: string, expired: boolean): boolean {
+    const i = target.statuses.findIndex((s) => s.id === statusId);
+    if (i < 0) return false;
+    target.statuses.splice(i, 1);
+    this.rt(target).snaps.delete(statusId);
+    const def = getStatus(statusId);
+    if (def.mods && def.mods.length) this.recomputeStats(target);
+    this.deriveFlags(target);
+    this.emit({ type: 'statusRemoved', id: target.id, statusId, expired });
+    return true;
+  }
+  hasStatus(e: Entity, statusId: string): boolean {
+    return e.statuses.some((s) => s.id === statusId);
+  }
+  getStatus(e: Entity, statusId: string): StatusInstance | undefined {
+    return e.statuses.find((s) => s.id === statusId);
+  }
+
+  private clearStatuses(e: Entity, keepPermanent: boolean): void {
+    const list = e.statuses.slice();
+    for (const s of list) if (!keepPermanent || Number.isFinite(s.duration)) this.removeStatusInternal(e, s.id, false);
+  }
+
+  private updateStatuses(e: Entity, dt: number): void {
+    if (e.statuses.length === 0) return;
+    const list = e.statuses.slice();
+    for (const s of list) {
+      if (!e.alive) return;
+      if (!e.statuses.includes(s)) continue;
+      const def = getStatus(s.id);
+      const periodic = def.dot ?? def.hot;
+      s.timeLeft -= dt;
+      if (periodic && periodic.interval > 0) {
+        s.tickLeft -= dt;
+        while (s.tickLeft <= 1e-6 && e.alive && e.statuses.includes(s)) {
+          s.tickLeft += periodic.interval;
+          this.periodicTick(e, s, def);
+        }
+      }
+      if (s.timeLeft <= 1e-6 && e.alive && e.statuses.includes(s)) {
+        this.removeStatusInternal(e, s.id, true);
+        if (def.onExpire && def.onExpire.length) {
+          const applier = s.srcId !== null ? this.byId.get(s.srcId) : undefined;
+          const caster = applier && applier.alive ? applier : e;
+          this.applyEffects(caster, def.onExpire, { origin: { x: e.pos.x, z: e.pos.z }, aimPoint: { x: e.pos.x, z: e.pos.z }, target: e });
+        }
+      }
+    }
+  }
+
+  private periodicTick(e: Entity, s: StatusInstance, def: StatusDef): void {
+    const per = this.rt(e).snaps.get(s.id) ?? 0;
+    const amount = per * s.stacks;
+    if (!(amount > 0)) return;
+    const src = s.srcId !== null ? this.byId.get(s.srcId) ?? null : null;
+    if (def.dot) {
+      this.damageInternal(src, e, amount, { school: def.dot.school ?? 'physical', dot: true, raw: true, canCrit: false, feel: 'none' });
+    } else if (def.hot) {
+      this.healInternal(src, e, amount, { hot: true, raw: true, canCrit: false });
+    }
+  }
+
+  // ───────────── combat ─────────────
+
+  evalScaling(s: { base?: number; power?: number; targetMaxHpPct?: number; casterMaxHpPct?: number; targetMissingHpPct?: number },
+    caster: Entity, target: Entity | null): number {
+    let v = (s.base ?? 0) + (s.power ?? 0) * caster.stats.power + (s.casterMaxHpPct ?? 0) * caster.stats.maxHp;
+    if (target) v += (s.targetMaxHpPct ?? 0) * target.stats.maxHp + (s.targetMissingHpPct ?? 0) * Math.max(0, target.stats.maxHp - target.hp);
+    return finiteOr(v, 0);
+  }
+
+  dealDamage(srcId: number | null, target: Entity, amount: number, opts: DamageOpts = {}): number {
+    const src = srcId !== null ? this.byId.get(srcId) ?? null : null;
+    return this.damageInternal(src, target, amount, opts).dealt;
+  }
+
+  damageInternal(src: Entity | null, target: Entity, amount: number, opts: DamageOpts): DamageResult {
+    const res: DamageResult = { dealt: 0, absorbed: 0, dodged: false, killed: false };
+    if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return res;
+    const school: School = opts.school ?? 'physical';
+    if (target.invulnerable) {
+      res.dodged = true;
+      const r = this.rt(target);
+      if (!opts.dot && (this.currentSerial === 0 || r.lastDodgeSerial !== this.currentSerial)) {
+        r.lastDodgeSerial = this.currentSerial;
+        this.emit({ type: 'dodged', targetId: target.id, srcId: src ? src.id : null, pos: { x: target.pos.x, z: target.pos.z } });
+      }
+      return res;
+    }
+    let amt = amount;
+    let crit = false;
+    if (!opts.raw && src) {
+      amt *= src.stats.damageDealtMult;
+      if (opts.canCrit !== false && !opts.dot && this.rng.chance(src.stats.crit)) {
+        crit = true;
+        amt *= src.stats.critMult;
+      }
+    }
+    if (!opts.ignoreArmor) amt *= 1 - clamp(target.stats.armor, -1, ARMOR_CAP);
+    amt *= target.stats.damageTakenMult;
+    amt = Math.max(1, Math.round(finiteOr(amt, 1)));
+
+    const r = this.rt(target);
+    let absorbed = 0;
+    if (target.shield > 0 && r.shields.length) {
+      let left = amt;
+      for (const sh of r.shields) {
+        if (left <= 0) break;
+        const take = Math.min(sh.amount, left);
+        sh.amount -= take;
+        left -= take;
+        absorbed += take;
+        const giver = sh.srcId !== null ? this.byId.get(sh.srcId) : undefined;
+        if (giver) giver.meters.healingDone += take;
+      }
+      r.shields = r.shields.filter((s) => s.amount > 1e-9);
+      target.shield = r.shields.reduce((a, s) => a + s.amount, 0);
+    }
+    const hpLoss = amt - absorbed;
+    const before = target.hp;
+    target.hp -= hpLoss;
+    const dealt = Math.min(hpLoss, Math.max(0, before));
+    const overkill = Math.max(0, hpLoss - dealt);
+    const killed = target.hp <= 0;
+    res.dealt = dealt;
+    res.absorbed = absorbed;
+    res.killed = killed;
+
+    let feel: FeelTier = opts.feel ?? 'small';
+    if (crit) feel = stepFeel(feel);
+    if (killed) feel = raiseFeel(feel, 'medium');
+    if (src) src.meters.damageDone += dealt + absorbed;
+    target.meters.damageTaken += dealt + absorbed;
+
+    const ev: SimEvent = {
+      type: 'damage', srcId: src ? src.id : null, targetId: target.id, amount: dealt, absorbed, crit, school,
+      pos: { x: target.pos.x, z: target.pos.z }, feel, killed,
+    };
+    if (opts.abilityId !== undefined) ev.abilityId = opts.abilityId;
+    if (opts.dot) ev.dot = true;
+    if (overkill > 0) ev.overkill = overkill;
+    this.emit(ev);
+
+    if (src && src.team !== target.team) {
+      if (target.team === 'hostile') {
+        this.addThreat(target, src.id, (dealt + absorbed) * src.stats.threatMult * (opts.threatMult ?? 1));
+        if (!target.inCombat && src.team === 'party') this.alertPack(target, src.id);
+      } else if (src.team === 'hostile' && !src.inCombat && src.alive) {
+        this.alertPack(src, target.id);
+      }
+    }
+
+    if (killed) {
+      this.kill(target, src ? src.id : null);
+      return res;
+    }
+    if (opts.stagger && opts.stagger > 0) this.addStagger(target, opts.stagger, src);
+    if (opts.knockback && opts.knockback > 0) this.knockback(target, opts.knockback, opts.from ?? (src ? src.pos : null), src);
+    return res;
+  }
+
+  private addStagger(target: Entity, amount: number, src: Entity | null): void {
+    const poise = target.stats.poise;
+    const r = this.rt(target);
+    if (!(poise > 0) || r.staggerImmune > 0) return;
+    target.stagger += amount;
+    if (target.stagger < poise) return;
+    target.stagger = 0;
+    r.staggerImmune = STAGGER_IMMUNITY;
+    const big = target.tier === 'boss' || target.tier === 'miniboss';
+    const duration = big ? BOSS_STAGGER_DURATION : getStatus(ST_STAGGERED).duration;
+    this.interrupt(target, { force: true, lockout: 0, byId: src ? src.id : null });
+    this.applyStatusInternal(target, ST_STAGGERED, src ? src.id : null, duration, 1, 1);
+    this.emit({ type: 'staggered', id: target.id, duration });
+  }
+
+  /** pushes target away from 'from' by roughly distance metres (negative distance pulls) */
+  knockback(target: Entity, distance: number, from: Vec2 | null, src: Entity | null): void {
+    if (target.knockbackImmune || !target.alive) return;
+    let dx = from ? target.pos.x - from.x : 0;
+    let dz = from ? target.pos.z - from.z : 0;
+    let len = Math.hypot(dx, dz);
+    if (len < 1e-6) {
+      const yaw = src ? src.yaw : target.yaw + Math.PI;
+      dx = Math.sin(yaw);
+      dz = Math.cos(yaw);
+      len = 1;
+    }
+    const scale = target.tier === 'elite' ? ELITE_KNOCK_SCALE : 1;
+    const v = KNOCK_DECAY * distance * scale;
+    const r = this.rt(target);
+    r.knock.x += (dx / len) * v;
+    r.knock.z += (dz / len) * v;
+  }
+
+  heal(srcId: number | null, target: Entity, amount: number, opts: { abilityId?: string; canCrit?: boolean; hot?: boolean } = {}): number {
+    const src = srcId !== null ? this.byId.get(srcId) ?? null : null;
+    return this.healInternal(src, target, amount, opts);
+  }
+
+  healInternal(src: Entity | null, target: Entity, amount: number, opts: { abilityId?: string; canCrit?: boolean; hot?: boolean; raw?: boolean }): number {
+    if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return 0;
+    let amt = amount;
+    let crit = false;
+    if (!opts.raw && src) {
+      amt *= src.stats.healPower;
+      if (opts.canCrit && this.rng.chance(src.stats.crit)) {
+        crit = true;
+        amt *= src.stats.critMult;
+      }
+    }
+    amt = Math.max(1, Math.round(finiteOr(amt, 1)));
+    const actual = Math.max(0, Math.min(amt, target.stats.maxHp - target.hp));
+    if (actual <= 0) return 0;
+    target.hp += actual;
+    if (src) {
+      src.meters.healingDone += actual;
+      if (src.team === 'party') {
+        const engaged = this.entities.filter((h) => h.alive && h.team === 'hostile' && h.inCombat);
+        const share = (0.5 * actual * src.stats.threatMult) / Math.max(1, engaged.length);
+        for (const h of engaged) this.addThreat(h, src.id, share);
+      }
+    }
+    const ev: SimEvent = { type: 'heal', srcId: src ? src.id : null, targetId: target.id, amount: actual, crit, pos: { x: target.pos.x, z: target.pos.z } };
+    if (opts.abilityId !== undefined) ev.abilityId = opts.abilityId;
+    if (opts.hot) ev.hot = true;
+    this.emit(ev);
+    return actual;
+  }
+
+  addShield(target: Entity, amount: number, duration: number, srcId: number | null = null): void {
+    if (!target.alive || !(amount > 0) || !Number.isFinite(amount) || !(duration > 0)) return;
+    const r = this.rt(target);
+    r.shields.push({ amount, timeLeft: duration, srcId });
+    // soonest-expiring absorbs first
+    r.shields.sort((a, b) => a.timeLeft - b.timeLeft);
+    target.shield = r.shields.reduce((a, s) => a + s.amount, 0);
+  }
+
+  addThreat(hostile: Entity, srcId: number, amount: number): void {
+    if (hostile.team !== 'hostile' || !(amount > 0) || !Number.isFinite(amount)) return;
+    hostile.threat[srcId] = (hostile.threat[srcId] ?? 0) + amount;
+  }
+
+  private liftThreatToTop(hostile: Entity, srcId: number): void {
+    let top = 0;
+    for (const k in hostile.threat) top = Math.max(top, hostile.threat[k]);
+    const mine = hostile.threat[srcId] ?? 0;
+    if (mine <= top) hostile.threat[srcId] = top + Math.max(1, top * 0.1);
+  }
+
+  topThreat(hostile: Entity): Entity | null {
+    for (const s of hostile.statuses) {
+      if (s.srcId === null || !getStatus(s.id).taunt) continue;
+      const t = this.byId.get(s.srcId);
+      if (t && t.alive && t.team !== hostile.team) return t;
+    }
+    let best: Entity | null = null;
+    let bestT = -Infinity;
+    for (const key in hostile.threat) {
+      const e = this.byId.get(Number(key));
+      if (!e || !e.alive || e.team === hostile.team) continue;
+      const t = hostile.threat[key];
+      if (t > bestT || (t === bestT && best !== null && e.id < best.id)) {
+        best = e;
+        bestT = t;
+      }
+    }
+    return best;
+  }
+
+  alertPack(hostile: Entity, targetId: number): void {
+    const members = hostile.packId === null
+      ? [hostile]
+      : this.entities.filter((e) => e.alive && e.team === hostile.team && e.packId === hostile.packId);
+    if (!members.includes(hostile) && hostile.alive) members.unshift(hostile);
+    for (const m of members) {
+      if (m.inCombat) continue;
+      m.inCombat = true;
+      if ((m.threat[targetId] ?? 0) < 1) m.threat[targetId] = 1;
+      this.emit({ type: 'aggro', id: m.id, targetId });
+    }
+  }
+
+  resetHostile(hostile: Entity, healToFull = false): void {
+    hostile.threat = {};
+    hostile.inCombat = false;
+    hostile.targetId = null;
+    this.endAction(hostile);
+    this.clearStatuses(hostile, true);
+    const r = this.rt(hostile);
+    r.shields = [];
+    hostile.shield = 0;
+    r.knock.x = r.knock.z = 0;
+    r.requests.length = 0;
+    r.dash = null;
+    hostile.stagger = 0;
+    hostile.comboNext = null;
+    hostile.comboTimer = 0;
+    this.deriveFlags(hostile);
+    if (healToFull && hostile.alive) hostile.hp = hostile.stats.maxHp;
+  }
+
+  /** ends the current action without the interrupt rules (death, reset, forced cancels) */
+  endAction(e: Entity): void {
+    const a = e.action;
+    if (!a) return;
+    e.action = null;
+    this.emit({ type: 'abilityEnd', id: e.id, abilityId: a.abilityId });
+  }
+
+  interrupt(e: Entity, opts: { lockout?: number; byId?: number | null; force?: boolean } = {}): boolean {
+    const a = e.action;
+    if (!a) return false;
+    if (a.phase === 'recovery') {
+      if (opts.force) this.endAction(e);
+      return false;
+    }
+    const st = e.abilities.find((s) => s.def.id === a.abilityId);
+    const interruptible = st ? !!st.def.interruptible : false;
+    if (!interruptible && !opts.force) return false;
+    const lockout = opts.lockout ?? (opts.force ? 0 : INTERRUPT_LOCKOUT);
+    if (st && lockout > 0) st.lockout = Math.max(st.lockout, lockout);
+    this.emit({ type: 'interrupted', id: e.id, abilityId: a.abilityId, byId: opts.byId ?? null });
+    this.endAction(e);
+    return true;
+  }
+
+  kill(e: Entity, killerId: number | null = null): void {
+    if (!e.alive) return;
+    e.alive = false;
+    e.hp = 0;
+    e.deathTime = this.time;
+    this.endAction(e);
+    const r = this.rt(e);
+    r.dash = null;
+    r.knock.x = r.knock.z = 0;
+    r.moveVel.x = r.moveVel.z = 0;
+    r.requests.length = 0;
+    r.shields = [];
+    e.shield = 0;
+    e.stagger = 0;
+    e.comboNext = null;
+    e.comboTimer = 0;
+    e.intent.move.x = e.intent.move.z = 0;
+    e.intent.use.length = 0;
+    e.vel.x = e.vel.z = 0;
+    this.clearStatuses(e, true);
+    e.stunned = e.rooted = e.silenced = e.invulnerable = e.dashing = false;
+    if (e.team === 'party') {
+      e.downed = true;
+      e.meters.deaths++;
+    } else {
+      r.despawnAt = this.time + CORPSE_TIME;
+    }
+    const killer = killerId !== null ? this.byId.get(killerId) : undefined;
+    if (killer && killer !== e) killer.meters.kills++;
+    this.emit({ type: 'death', id: e.id, killerId, pos: { x: e.pos.x, z: e.pos.z }, team: e.team, tier: e.tier });
+  }
+
+  revive(e: Entity, hpPct: number, pos?: Vec2, byId: number | null = null): void {
+    if (e.alive) return;
+    if (pos) {
+      const p = this.grid.nearestWalkable(pos, e.radius);
+      e.pos.x = p.x;
+      e.pos.z = p.z;
+    }
+    e.alive = true;
+    e.downed = false;
+    e.deathTime = null;
+    this.rt(e).despawnAt = null;
+    this.recomputeStats(e);
+    e.hp = Math.max(1, Math.min(e.stats.maxHp, e.stats.maxHp * clamp(finiteOr(hpPct, 0), 0, 1)));
+    this.deriveFlags(e);
+    this.emit({ type: 'revive', id: e.id, byId });
+  }
+
+  teleport(e: Entity, pos: Vec2, yaw?: number): void {
+    const p = this.grid.nearestWalkable(pos, e.radius);
+    e.pos.x = p.x;
+    e.pos.z = p.z;
+    if (yaw !== undefined && Number.isFinite(yaw)) e.yaw = yaw;
+    const r = this.rt(e);
+    r.dash = null;
+    r.knock.x = r.knock.z = 0;
+    r.moveVel.x = r.moveVel.z = 0;
+    r.prev.x = p.x;
+    r.prev.z = p.z;
+    e.vel.x = e.vel.z = 0;
+    this.deriveFlags(e);
+  }
+
+  // ───────────── abilities / effects / hazards ─────────────
+
+  canUse(e: Entity, abilityId: string): UseCheck {
+    return checkUse(this, e, abilityId, undefined).check;
+  }
+  tryUseAbility(e: Entity, abilityId: string, aim?: AimInput): boolean {
+    return startAbility(this, e, abilityId, aim);
+  }
+  applyEffects(caster: Entity, effects: EffectDef[], ctx: Partial<EffectCtx> = {}): void {
+    const origin = ctx.origin ?? { x: caster.pos.x, z: caster.pos.z };
+    const target = ctx.target !== undefined ? ctx.target : caster.targetId !== null ? this.byId.get(caster.targetId) ?? null : null;
+    const full: EffectCtx = {
+      caster,
+      origin,
+      yaw: ctx.yaw ?? caster.yaw,
+      aimPoint: ctx.aimPoint ?? caster.intent.aimPoint ?? { x: origin.x, z: origin.z },
+      target,
+      amountMult: ctx.amountMult ?? 1,
+    };
+    if (ctx.abilityId !== undefined) full.abilityId = ctx.abilityId;
+    runEffects(this, effects, full, this.newSerial());
+  }
+  spawnZone(spec: ZoneSpec): Zone {
+    return createZone(this, spec, null, this.currentSerial);
+  }
+  spawnProjectile(spec: ProjectileSpec): Projectile {
+    return createProjectile(this, spec, null, this.currentSerial);
+  }
+
+  // ───────────── step ─────────────
+
+  step(dt: number): void {
+    if (!(dt > 0) || !Number.isFinite(dt)) return;
+    this.runScheduled();
+
+    const n = this.entities.length;
+    for (let i = 0; i < n && i < this.entities.length; i++) {
+      const e = this.entities[i];
+      if (e.alive && e.brain) e.brain.update(e, this, dt);
+    }
+    for (const e of this.entities) if (e.alive) this.deriveFlags(e);
+    for (const e of this.entities.slice()) if (e.alive) processRequests(this, e, dt);
+    advanceActions(this, dt);
+    this.moveEntities(dt);
+    updateProjectiles(this, dt);
+    updateZones(this, dt);
+    for (const e of this.entities.slice()) if (e.alive) this.updateStatuses(e, dt);
+    for (const e of this.entities) if (e.alive) this.recover(e, dt);
+    this.cleanup();
+    this.deliverBrainEvents();
+
+    this.time += dt;
+    this.tick++;
+  }
+
+  private runScheduled(): void {
+    if (this.scheduled.length === 0) return;
+    const due = this.scheduled.filter((s) => s.at <= this.time + 1e-9);
+    if (due.length === 0) return;
+    this.scheduled = this.scheduled.filter((s) => s.at > this.time + 1e-9);
+    due.sort((a, b) => a.at - b.at || a.seq - b.seq);
+    for (const s of due) s.fn();
+  }
+
+  private recover(e: Entity, dt: number): void {
+    const r = this.rt(e);
+    const poise = e.stats.poise;
+    if (e.stagger > 0) e.stagger = Math.max(0, e.stagger - STAGGER_DECAY * poise * dt);
+    if (r.staggerImmune > 0) r.staggerImmune = Math.max(0, r.staggerImmune - dt);
+    if (e.stats.resourceRegen !== 0) e.resource = clamp(e.resource + e.stats.resourceRegen * dt, 0, Math.max(0, e.stats.maxResource));
+    if (r.shields.length) {
+      for (const s of r.shields) s.timeLeft -= dt;
+      if (r.shields.some((s) => s.timeLeft <= 1e-9)) {
+        r.shields = r.shields.filter((s) => s.timeLeft > 1e-9);
+      }
+      e.shield = r.shields.reduce((a, s) => a + s.amount, 0);
+    }
+    tickAbilityTimers(e, dt);
+  }
+
+  private cleanup(): void {
+    for (const e of this.entities.slice()) {
+      if (e.alive) {
+        if (e.targetId !== null) {
+          const t = this.byId.get(e.targetId);
+          if (!t || (!t.alive && !t.downed)) e.targetId = null;
+        }
+        if (!Number.isFinite(e.pos.x) || !Number.isFinite(e.pos.z)) {
+          const p = this.grid.nearestWalkable(e.homePos, e.radius);
+          e.pos.x = p.x;
+          e.pos.z = p.z;
+        }
+        continue;
+      }
+      const r = this.runtimes.get(e.id);
+      if (e.team === 'hostile' && r && r.despawnAt !== null && this.time + 1e-9 >= r.despawnAt) this.despawn(e.id);
+    }
+  }
+
+  private deliverBrainEvents(): void {
+    const events = this.tickEvents;
+    this.tickEvents = [];
+    if (events.length === 0) return;
+    for (const e of this.entities.slice()) {
+      const b = e.brain;
+      if (!b || !b.onEvent || !e.alive) continue;
+      for (const ev of events) b.onEvent(e, ev, this);
+    }
+  }
+
+  // ───────────── movement ─────────────
+
+  private moveEntities(dt: number): void {
+    const accel = TUNING.player.accel;
+    const knockDecay = Math.exp(-KNOCK_DECAY * dt);
+    for (const e of this.entities) {
+      const r = this.rt(e);
+      r.prev.x = e.pos.x;
+      r.prev.z = e.pos.z;
+      if (!e.alive) continue;
+      if (r.dash) {
+        this.advanceDash(e, r, dt);
+        continue;
+      }
+      const party = e.team === 'party';
+      let mult = 1;
+      const a = e.action;
+      if (a) {
+        if (a.phase === 'recovery') mult = party ? 0.6 : 0;
+        else {
+          const st = e.abilities.find((s) => s.def.id === a.abilityId);
+          mult = st?.def.moveMult ?? (party ? 1 : 0);
+        }
+      }
+      if (e.stunned || e.rooted) mult = 0;
+      let mx = finiteOr(e.intent.move.x, 0);
+      let mz = finiteOr(e.intent.move.z, 0);
+      const ml = Math.hypot(mx, mz);
+      if (ml > 1) {
+        mx /= ml;
+        mz /= ml;
+      }
+      const speed = e.stats.moveSpeed * (1 - r.slow) * mult;
+      const tx = mx * speed;
+      const tz = mz * speed;
+      if (party && accel > 0) {
+        const dvx = tx - r.moveVel.x;
+        const dvz = tz - r.moveVel.z;
+        const dv = Math.hypot(dvx, dvz);
+        const maxDv = accel * dt;
+        if (dv <= maxDv) {
+          r.moveVel.x = tx;
+          r.moveVel.z = tz;
+        } else {
+          r.moveVel.x += (dvx / dv) * maxDv;
+          r.moveVel.z += (dvz / dv) * maxDv;
+        }
+      } else {
+        r.moveVel.x = tx;
+        r.moveVel.z = tz;
+      }
+      if (e.knockbackImmune) r.knock.x = r.knock.z = 0;
+      const dx = (r.moveVel.x + r.knock.x) * dt;
+      const dz = (r.moveVel.z + r.knock.z) * dt;
+      if (!this.grid.isWalkable(e.pos, e.radius)) {
+        const p = this.grid.nearestWalkable(e.pos, e.radius);
+        e.pos.x = p.x;
+        e.pos.z = p.z;
+      }
+      const hit = this.grid.moveCircle(e.pos, dx, dz, e.radius);
+      if (hit.blockedX) {
+        r.knock.x = 0;
+        r.moveVel.x = 0;
+      }
+      if (hit.blockedZ) {
+        r.knock.z = 0;
+        r.moveVel.z = 0;
+      }
+      r.knock.x *= knockDecay;
+      r.knock.z *= knockDecay;
+      if (Math.abs(r.knock.x) + Math.abs(r.knock.z) < 0.01) r.knock.x = r.knock.z = 0;
+      this.updateFacing(e, mx, mz, ml, dt);
+    }
+    this.separate();
+    for (const e of this.entities) {
+      const r = this.rt(e);
+      e.vel.x = (e.pos.x - r.prev.x) / dt;
+      e.vel.z = (e.pos.z - r.prev.z) / dt;
+    }
+  }
+
+  private updateFacing(e: Entity, mx: number, mz: number, ml: number, dt: number): void {
+    if (e.action) {
+      e.yaw = e.action.yaw;
+      return;
+    }
+    if (e.stunned) return;
+    const moving = ml > 0.05;
+    if (e.team === 'party') {
+      if (moving) e.yaw = turnToward(e.yaw, yawOf({ x: mx, z: mz }), TUNING.player.turnRate * dt);
+      return;
+    }
+    const goal = e.inCombat || !moving ? finiteOr(e.intent.aimYaw, e.yaw) : yawOf({ x: mx, z: mz });
+    e.yaw = turnToward(e.yaw, goal, HOSTILE_TURN_RATE * dt);
+  }
+
+  startDash(e: Entity, to: Vec2, duration: number, iframes: boolean, onArrive: EffectDef[] | undefined, ctx: EffectCtx, serial: number): void {
+    const r = this.rt(e);
+    const from = { x: e.pos.x, z: e.pos.z };
+    this.emit({ type: 'dash', id: e.id, from, to: { x: to.x, z: to.z }, duration });
+    r.knock.x = r.knock.z = 0;
+    r.moveVel.x = r.moveVel.z = 0;
+    r.dash = { from, to: { x: to.x, z: to.z }, t: 0, duration: Math.max(0, duration), iframes, onArrive, ctx, serial };
+    this.deriveFlags(e);
+    if (duration <= 0) this.finishDash(e, r);
+  }
+
+  private advanceDash(e: Entity, r: EntityRuntime, dt: number): void {
+    const d = r.dash;
+    if (!d) return;
+    d.t += dt;
+    const f = d.duration > 0 ? Math.min(1, d.t / d.duration) : 1;
+    const gx = d.from.x + (d.to.x - d.from.x) * f;
+    const gz = d.from.z + (d.to.z - d.from.z) * f;
+    this.grid.moveCircle(e.pos, gx - e.pos.x, gz - e.pos.z, e.radius);
+    if (f >= 1) this.finishDash(e, r);
+  }
+
+  private finishDash(e: Entity, r: EntityRuntime): void {
+    const d = r.dash;
+    if (!d) return;
+    if (d.duration <= 0) this.grid.moveCircle(e.pos, d.to.x - e.pos.x, d.to.z - e.pos.z, e.radius);
+    r.dash = null;
+    this.deriveFlags(e);
+    if (d.onArrive && d.onArrive.length && e.alive) {
+      const ctx: EffectCtx = { ...d.ctx, origin: { x: e.pos.x, z: e.pos.z } };
+      runEffects(this, d.onArrive, ctx, d.serial);
+    }
+  }
+
+  /** soft circle separation: hostiles push each other and the party; party members only nudge one another */
+  private separate(): void {
+    const list = this.entities;
+    const n = list.length;
+    for (let i = 0; i < n; i++) {
+      const a = list[i];
+      if (!a.alive || a.dashing) continue;
+      for (let j = i + 1; j < n; j++) {
+        const b = list[j];
+        if (!b.alive || b.dashing) continue;
+        let dx = b.pos.x - a.pos.x;
+        let dz = b.pos.z - a.pos.z;
+        const minD = a.radius + b.radius;
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= minD * minD) continue;
+        let d = Math.sqrt(d2);
+        if (d < 1e-6) {
+          // coincident bodies: split along a deterministic id-based direction
+          const ang = (a.id * 2.399963 + b.id * 0.7) % (Math.PI * 2);
+          dx = Math.sin(ang);
+          dz = Math.cos(ang);
+          d = 1;
+        }
+        const overlap = minD - Math.sqrt(d2);
+        let wa: number;
+        let wb: number;
+        let strength = 1;
+        if (a.team === b.team) {
+          wa = wb = 0.5;
+          if (a.team === 'party') strength = PARTY_SEPARATION;
+        } else {
+          const ma = a.radius * a.radius;
+          const mb = b.radius * b.radius;
+          wa = mb / (ma + mb);
+          wb = ma / (ma + mb);
+        }
+        if (a.knockbackImmune && !b.knockbackImmune) { wa = 0; wb = 1; }
+        else if (b.knockbackImmune && !a.knockbackImmune) { wa = 1; wb = 0; }
+        const push = overlap * 0.5 * strength;
+        const ux = dx / d;
+        const uz = dz / d;
+        if (wa > 0) this.grid.moveCircle(a.pos, -ux * push * wa, -uz * push * wa, a.radius);
+        if (wb > 0) this.grid.moveCircle(b.pos, ux * push * wb, uz * push * wb, b.radius);
+      }
+    }
+  }
+}

@@ -1,0 +1,325 @@
+import { getCustomEffect, getStatus } from '../core/registry';
+import { clamp, DEG, pointInShape, TAU, vdist, yawOf, yawTo } from '../core/math';
+import type { Affects, EffectCtx, EffectDef, Entity, ResolvedShape, School, Shape, Vec2 } from '../core/types';
+import { ST_TAUNTED, INTERRUPT_LOCKOUT } from './builtins';
+import { createProjectile, createZone } from './hazards';
+import { resolveShape } from './shapes';
+import type { World } from './world';
+
+export function affectsOk(caster: Entity, e: Entity, affects: Affects): boolean {
+  switch (affects) {
+    case 'enemies':
+      return e.team !== caster.team;
+    case 'allies':
+      return e.team === caster.team;
+    case 'self':
+      return e === caster;
+    case 'all':
+      return true;
+  }
+}
+
+interface Hits {
+  targets: Entity[];
+  /** where the shape is centred (push/pull origin, knockback source) */
+  center: Vec2;
+}
+
+/** living entities an effect touches: the contextual target for 'target' shapes, else everything inside the shape */
+function collect(w: World, ctx: EffectCtx, shape: Shape, affects: Affects, maxTargets?: number): Hits {
+  const caster = ctx.caster;
+  if (affects === 'self') return { targets: caster.alive ? [caster] : [], center: { x: caster.pos.x, z: caster.pos.z } };
+  if (shape.kind === 'target') {
+    const t = ctx.target;
+    return { targets: t && t.alive && affectsOk(caster, t, affects) ? [t] : [], center: { x: ctx.origin.x, z: ctx.origin.z } };
+  }
+  const resolved = resolveShape(shape, ctx.origin, ctx.yaw, ctx.aimPoint, ctx.target);
+  if (!resolved) return { targets: [], center: { x: ctx.origin.x, z: ctx.origin.z } };
+  const targets = w.queryShape(resolved, (e) => affectsOk(caster, e, affects));
+  if (maxTargets !== undefined && maxTargets >= 0 && targets.length > maxTargets) {
+    const c = resolved.pos;
+    targets.sort((a, b) => vdist(a.pos, c) - vdist(b.pos, c) || a.id - b.id);
+    targets.length = Math.floor(maxTargets);
+  }
+  return { targets, center: resolved.pos };
+}
+
+function abilitySchool(ctx: EffectCtx): School {
+  if (!ctx.abilityId) return 'physical';
+  for (const a of ctx.caster.abilities) if (a.def.id === ctx.abilityId) return a.def.school ?? 'physical';
+  return 'physical';
+}
+
+const withTarget = (ctx: EffectCtx, target: Entity | null): EffectCtx => ({ ...ctx, target });
+
+function anchorPoint(at: 'self' | 'aim' | 'target' | undefined, ctx: EffectCtx): Vec2 {
+  if (at === 'aim') return { x: ctx.aimPoint.x, z: ctx.aimPoint.z };
+  if (at === 'target') {
+    const t = ctx.target;
+    return t ? { x: t.pos.x, z: t.pos.z } : { x: ctx.aimPoint.x, z: ctx.aimPoint.z };
+  }
+  return { x: ctx.origin.x, z: ctx.origin.z };
+}
+
+/** where a dash of up to dist metres along yaw stops: the last free spot before a wall or (unless through) an enemy body */
+function dashEnd(w: World, e: Entity, yaw: number, dist: number, through: boolean): Vec2 {
+  const dx = Math.sin(yaw);
+  const dz = Math.cos(yaw);
+  let limit = Math.max(0, dist);
+  if (!through) {
+    for (const c of w.entities) {
+      if (!c.alive || c === e || c.team === e.team) continue;
+      const rx = c.pos.x - e.pos.x;
+      const rz = c.pos.z - e.pos.z;
+      const along = rx * dx + rz * dz;
+      if (along <= 0) continue;
+      const perp = Math.abs(rx * dz - rz * dx);
+      const rr = e.radius + c.radius;
+      if (perp >= rr) continue;
+      const contact = along - Math.sqrt(rr * rr - perp * perp);
+      if (contact < limit) limit = Math.max(0, contact);
+    }
+  }
+  const step = Math.max(0.05, Math.min(0.2, e.radius * 0.5));
+  const probe: Vec2 = { x: e.pos.x, z: e.pos.z };
+  let free = 0;
+  for (let s = step; ; s += step) {
+    const t = Math.min(s, limit);
+    probe.x = e.pos.x + dx * t;
+    probe.z = e.pos.z + dz * t;
+    if (!w.isWalkable(probe, e.radius)) {
+      const out: Vec2 = { x: 0, z: 0 };
+      const fx = e.pos.x + dx * free;
+      const fz = e.pos.z + dz * free;
+      w.grid.furthest(fx, fz, dx * (t - free), dz * (t - free), e.radius, out);
+      return out;
+    }
+    free = t;
+    if (t >= limit) break;
+  }
+  return { x: e.pos.x + dx * free, z: e.pos.z + dz * free };
+}
+
+/** Runs an effect list. serial groups everything one release (or zone tick) does, for 'dodged' de-duplication. */
+export function runEffects(w: World, effects: readonly EffectDef[], ctx: EffectCtx, serial: number): void {
+  const prev = w.currentSerial;
+  w.currentSerial = serial;
+  try {
+    for (const eff of effects) {
+      if (eff.chance !== undefined && eff.chance < 1 && !w.rng.chance(eff.chance)) continue;
+      applyEffect(w, eff, ctx, serial);
+    }
+  } finally {
+    w.currentSerial = prev;
+  }
+}
+
+function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): void {
+  const caster = ctx.caster;
+  const mult = ctx.amountMult ?? 1;
+  switch (eff.type) {
+    case 'damage': {
+      const hits = collect(w, ctx, eff.shape, eff.affects ?? 'enemies', eff.maxTargets);
+      const school = eff.school ?? abilitySchool(ctx);
+      for (const t of hits.targets) {
+        const amount = w.evalScaling(eff.amount, caster, t) * mult;
+        const res = w.damageInternal(caster, t, amount, {
+          school, canCrit: eff.canCrit ?? true, abilityId: ctx.abilityId, feel: eff.feel ?? 'small',
+          knockback: eff.knockback, from: eff.shape.kind === 'target' ? caster.pos : hits.center,
+          stagger: eff.stagger, threatMult: eff.threatMult,
+        });
+        if (!res.dodged && eff.onHit && eff.onHit.length) runEffects(w, eff.onHit, withTarget(ctx, t), serial);
+      }
+      return;
+    }
+    case 'heal': {
+      const hits = collect(w, ctx, eff.shape, eff.affects ?? 'allies');
+      for (const t of hits.targets) {
+        w.healInternal(caster, t, w.evalScaling(eff.amount, caster, t) * mult, { abilityId: ctx.abilityId, canCrit: true });
+      }
+      return;
+    }
+    case 'shield': {
+      const hits = collect(w, ctx, eff.shape, eff.affects ?? 'allies');
+      for (const t of hits.targets) {
+        const amount = w.evalScaling(eff.amount, caster, t) * mult * caster.stats.healPower;
+        w.addShield(t, amount, eff.duration, caster.id);
+      }
+      return;
+    }
+    case 'status': {
+      const def = getStatus(eff.status);
+      const affects = eff.affects ?? (def.kind === 'debuff' ? 'enemies' : 'allies');
+      let targets: Entity[];
+      if (eff.shape) {
+        targets = collect(w, ctx, eff.shape, affects).targets;
+      } else {
+        const t = ctx.target;
+        if (t && t.alive && affectsOk(caster, t, affects)) targets = [t];
+        else targets = caster.alive && affectsOk(caster, caster, affects) ? [caster] : [];
+      }
+      for (const t of targets) w.applyStatusInternal(t, eff.status, caster.id, eff.duration, eff.stacks, mult);
+      return;
+    }
+    case 'projectile': {
+      const count = Math.max(1, Math.floor(eff.count ?? 1));
+      const spread = (eff.spreadDeg ?? 0) * DEG;
+      const school = abilitySchool(ctx);
+      for (let i = 0; i < count; i++) {
+        const off = count > 1 ? -spread / 2 + (spread * i) / (count - 1) : 0;
+        let aim: Vec2 = ctx.aimPoint;
+        if (off !== 0) {
+          const ax = ctx.aimPoint.x - ctx.origin.x;
+          const az = ctx.aimPoint.z - ctx.origin.z;
+          const c = Math.cos(off);
+          const s = Math.sin(off);
+          // rotate the aim offset by the fan angle (yaw rotates +Z toward +X)
+          aim = { x: ctx.origin.x + ax * c + az * s, z: ctx.origin.z - ax * s + az * c };
+        }
+        createProjectile(w, {
+          ownerId: caster.id, team: caster.team, pos: ctx.origin, yaw: ctx.yaw + off, def: eff, school,
+          abilityId: ctx.abilityId, targetId: ctx.target ? ctx.target.id : null, aimPoint: aim, amountMult: mult,
+        }, caster, serial);
+      }
+      return;
+    }
+    case 'zone': {
+      const pos = anchorPoint(eff.at, ctx);
+      const followId = eff.follow === 'caster' ? caster.id : eff.follow === 'target' ? (ctx.target ? ctx.target.id : null) : null;
+      createZone(w, {
+        ownerId: caster.id, team: caster.team, pos, yaw: ctx.yaw, def: eff, school: abilitySchool(ctx),
+        abilityId: ctx.abilityId, followId, amountMult: mult,
+      }, caster, serial);
+      return;
+    }
+    case 'dash': {
+      if (!caster.alive || caster.rooted) return;
+      const dir = eff.direction ?? 'aim';
+      let yaw = ctx.yaw;
+      let dist = eff.distance;
+      if (dir === 'move') {
+        const m = caster.intent.move;
+        if (Math.hypot(m.x, m.z) > 0.1) yaw = yawOf(m);
+      } else if (dir === 'back') {
+        yaw = ctx.yaw + Math.PI;
+      } else if (dir === 'toTarget' && ctx.target) {
+        yaw = yawTo(caster.pos, ctx.target.pos);
+        dist = clamp(vdist(caster.pos, ctx.target.pos) - (caster.radius + ctx.target.radius + 0.2), 0, eff.distance);
+      }
+      const to = dashEnd(w, caster, yaw, dist, !!eff.through);
+      if (dir !== 'back') {
+        caster.yaw = yaw;
+        if (caster.action && caster.action.abilityId === ctx.abilityId) caster.action.yaw = yaw;
+      }
+      w.startDash(caster, to, eff.duration, !!eff.iframes, eff.onArrive, { ...ctx, yaw }, serial);
+      return;
+    }
+    case 'displace': {
+      const hits = collect(w, ctx, eff.shape, eff.affects ?? 'enemies');
+      for (const t of hits.targets) {
+        if (t === caster) continue;
+        if (eff.mode === 'push') {
+          w.knockback(t, eff.distance, hits.center, caster);
+        } else {
+          const atCaster = vdist(hits.center, caster.pos) < 1e-3;
+          const gap = vdist(t.pos, hits.center) - t.radius - (atCaster ? caster.radius : 0);
+          const d = clamp(gap, 0, eff.distance);
+          if (d > 0) w.knockback(t, -d, hits.center, caster);
+        }
+      }
+      return;
+    }
+    case 'taunt': {
+      const hits = collect(w, ctx, eff.shape, eff.affects ?? 'enemies');
+      for (const t of hits.targets) {
+        if (!w.applyStatusInternal(t, ST_TAUNTED, caster.id, eff.duration, 1, 1)) continue;
+        if (!t.inCombat) w.alertPack(t, caster.id);
+        w.emit({ type: 'taunt', id: t.id, byId: caster.id });
+      }
+      return;
+    }
+    case 'interrupt': {
+      const hits = collect(w, ctx, eff.shape, eff.affects ?? 'enemies');
+      for (const t of hits.targets) {
+        if (w.interrupt(t, { lockout: eff.lockout ?? INTERRUPT_LOCKOUT, byId: caster.id })) caster.meters.interrupts++;
+      }
+      return;
+    }
+    case 'resource': {
+      caster.resource = clamp(caster.resource + eff.amount, 0, Math.max(0, caster.stats.maxResource));
+      return;
+    }
+    case 'cleanse': {
+      const hits = collect(w, ctx, eff.shape, eff.affects ?? 'allies');
+      const count = Math.max(1, Math.floor(eff.count ?? 1));
+      for (const t of hits.targets) {
+        let removed = 0;
+        for (let i = t.statuses.length - 1; i >= 0 && removed < count; i--) {
+          const s = t.statuses[i];
+          const d = getStatus(s.id);
+          if (d.kind !== 'debuff' || !d.dispellable) continue;
+          w.removeStatusInternal(t, s.id, false);
+          removed++;
+        }
+      }
+      return;
+    }
+    case 'detonate': {
+      const hits = collect(w, ctx, eff.shape, eff.affects ?? 'enemies');
+      for (const t of hits.targets) {
+        const primed = t.statuses.find((s) => {
+          const p = getStatus(s.id).primer;
+          return p !== undefined && (!eff.primers || eff.primers.includes(p));
+        });
+        if (!primed) continue;
+        const primer = getStatus(primed.id).primer as string;
+        w.removeStatusInternal(t, primed.id, false);
+        w.emit({ type: 'combo', srcId: caster.id, targetId: t.id, primer, pos: { x: t.pos.x, z: t.pos.z } });
+        caster.meters.combos++;
+        if (eff.refund) caster.resource = clamp(caster.resource + eff.refund, 0, Math.max(0, caster.stats.maxResource));
+        if (eff.bonus.length) runEffects(w, eff.bonus, withTarget(ctx, t), serial);
+      }
+      return;
+    }
+    case 'summon': {
+      const at = anchorPoint(eff.at, ctx);
+      const radius = eff.radius ?? 2;
+      const n = Math.max(0, Math.floor(eff.count));
+      const top = caster.team === 'hostile' ? w.topThreat(caster) : null;
+      const hpMult = typeof caster.custom.hpMult === 'number' ? caster.custom.hpMult : 1;
+      const dmgMult = typeof caster.custom.dmgMult === 'number' ? caster.custom.dmgMult : 1;
+      for (let i = 0; i < n; i++) {
+        const ang = w.rng.range(0, TAU);
+        const rr = radius * Math.sqrt(w.rng.next());
+        const pos = { x: at.x + Math.sin(ang) * rr, z: at.z + Math.cos(ang) * rr };
+        const s = w.spawnEnemy(eff.enemyId, pos, {
+          yaw: caster.yaw, packId: caster.packId, inCombat: true, forces: 0, summonerId: caster.id, hpMult, dmgMult,
+        });
+        if (top) {
+          s.threat[top.id] = 1;
+          s.targetId = top.id;
+        }
+      }
+      return;
+    }
+    case 'revive': {
+      let targets: Entity[];
+      const affects = eff.affects ?? 'allies';
+      if (eff.shape.kind === 'target') {
+        const t = ctx.target;
+        targets = t && t.downed && !t.alive && affectsOk(caster, t, affects) ? [t] : [];
+      } else {
+        const shape: ResolvedShape | null = resolveShape(eff.shape, ctx.origin, ctx.yaw, ctx.aimPoint, ctx.target);
+        targets = shape
+          ? w.entities.filter((e) => !e.alive && e.downed && affectsOk(caster, e, affects) && pointInShape(shape, e.pos, e.radius))
+          : [];
+      }
+      for (const t of targets) w.revive(t, eff.hpPct, undefined, caster.id);
+      return;
+    }
+    case 'custom': {
+      getCustomEffect(eff.id)(w, ctx, eff.params ?? {});
+      return;
+    }
+  }
+}

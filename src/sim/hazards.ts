@@ -1,0 +1,282 @@
+import type { EffectCtx, EffectDef, Entity, Projectile, ProjectileSpec, Team, Vec2, Zone, ZoneSpec } from '../core/types';
+import { turnToward, yawTo } from '../core/math';
+import { affectsOk, runEffects } from './effects';
+import { resolveShape } from './shapes';
+import type { World } from './world';
+
+/** simulation-side bookkeeping for a projectile or zone */
+export interface HazardMeta {
+  /** the spawning entity; kept even after it dies or despawns so lingering hazards still resolve */
+  owner: Entity | null;
+  serial: number;
+  lobTotal: number;
+  armed: boolean;
+  ended: boolean;
+}
+
+const finiteOr = (x: number, fallback: number): number => (Number.isFinite(x) ? x : fallback);
+
+function meta(w: World, id: number, owner: Entity | null, serial: number): HazardMeta {
+  const m: HazardMeta = { owner, serial: serial || w.newSerial(), lobTotal: 0, armed: false, ended: false };
+  w.hazardMeta.set(id, m);
+  return m;
+}
+
+export function createProjectile(w: World, spec: ProjectileSpec, owner: Entity | null, serial: number): Projectile {
+  const def = spec.def;
+  const yaw = finiteOr(spec.yaw, 0);
+  const speed = Math.max(0.1, finiteOr(def.speed, 1));
+  const pos = { x: spec.pos.x, z: spec.pos.z };
+  const p: Projectile = {
+    id: w.nextHazardId++, ownerId: spec.ownerId, team: spec.team, abilityId: spec.abilityId, pos, progress: 0,
+    vel: { x: Math.sin(yaw) * speed, z: Math.cos(yaw) * speed }, yaw, radius: Math.max(0, def.radius),
+    distLeft: Math.max(0, def.range), pierceLeft: def.pierce ?? 0, hitIds: [], targetId: spec.targetId ?? null,
+    lobTarget: null, def, school: spec.school ?? 'physical', amountMult: spec.amountMult ?? 1,
+  };
+  const m = meta(w, p.id, owner ?? w.getEntity(spec.ownerId) ?? null, serial);
+  if (def.lob) {
+    let tx = spec.aimPoint ? spec.aimPoint.x : pos.x + Math.sin(yaw) * def.range;
+    let tz = spec.aimPoint ? spec.aimPoint.z : pos.z + Math.cos(yaw) * def.range;
+    const d = Math.hypot(tx - pos.x, tz - pos.z);
+    if (d > def.range && d > 0) {
+      tx = pos.x + ((tx - pos.x) / d) * def.range;
+      tz = pos.z + ((tz - pos.z) / d) * def.range;
+    }
+    p.lobTarget = { x: finiteOr(tx, pos.x), z: finiteOr(tz, pos.z) };
+    m.lobTotal = Math.hypot(p.lobTarget.x - pos.x, p.lobTarget.z - pos.z);
+    if (m.lobTotal > 1e-6) {
+      p.yaw = yawTo(pos, p.lobTarget);
+      p.vel = { x: Math.sin(p.yaw) * speed, z: Math.cos(p.yaw) * speed };
+    }
+  }
+  w.projectiles.push(p);
+  w.emit({ type: 'projectileSpawn', id: p.id });
+  return p;
+}
+
+export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, serial: number): Zone {
+  const def = spec.def;
+  const yaw = finiteOr(spec.yaw ?? 0, 0);
+  const pos = { x: spec.pos.x, z: spec.pos.z };
+  const shape = resolveShape(def.shape, pos, yaw, pos, null) ?? { kind: 'circle' as const, pos, yaw, radius: 1 };
+  const delay = Math.max(0, def.delay ?? 0);
+  const z: Zone = {
+    id: w.nextHazardId++, ownerId: spec.ownerId, team: spec.team, abilityId: spec.abilityId, shape,
+    delayLeft: delay, delay, timeLeft: Math.max(0, def.duration), duration: Math.max(0, def.duration), tickLeft: 0,
+    def, school: spec.school ?? 'physical', followId: spec.followId ?? null, amountMult: spec.amountMult ?? 1,
+  };
+  meta(w, z.id, owner ?? w.getEntity(spec.ownerId) ?? null, serial);
+  w.zones.push(z);
+  w.emit({ type: 'zoneSpawn', id: z.id });
+  return z;
+}
+
+function hitsTeam(team: Team, ownerId: number, e: Entity, affects: string): boolean {
+  if (e.id === ownerId) return false;
+  switch (affects) {
+    case 'allies':
+      return e.team === team;
+    case 'all':
+      return true;
+    case 'self':
+      return false;
+    default:
+      return e.team !== team;
+  }
+}
+
+function endProjectile(w: World, p: Projectile, m: HazardMeta, runExpire: boolean): void {
+  m.ended = true;
+  w.emit({ type: 'projectileEnd', id: p.id, pos: { x: p.pos.x, z: p.pos.z } });
+  if (runExpire && m.owner && p.def.onExpire && p.def.onExpire.length) {
+    const ctx: EffectCtx = {
+      caster: m.owner, abilityId: p.abilityId, origin: { x: p.pos.x, z: p.pos.z }, yaw: p.yaw,
+      aimPoint: { x: p.pos.x, z: p.pos.z }, target: null, amountMult: p.amountMult,
+    };
+    runEffects(w, p.def.onExpire, ctx, m.serial);
+  }
+}
+
+/** squared distance from c to the segment a→b */
+function segDistSq(ax: number, az: number, bx: number, bz: number, c: Vec2): number {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const l2 = dx * dx + dz * dz;
+  let t = l2 > 0 ? ((c.x - ax) * dx + (c.z - az) * dz) / l2 : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const px = ax + dx * t - c.x;
+  const pz = az + dz * t - c.z;
+  return px * px + pz * pz;
+}
+
+function stepProjectile(w: World, p: Projectile, m: HazardMeta, dt: number): void {
+  const def = p.def;
+  const speed = Math.max(0.1, finiteOr(def.speed, 1));
+  if (p.lobTarget) {
+    const rx = p.lobTarget.x - p.pos.x;
+    const rz = p.lobTarget.z - p.pos.z;
+    const rem = Math.hypot(rx, rz);
+    const travel = speed * dt;
+    if (travel >= rem) {
+      p.pos.x = p.lobTarget.x;
+      p.pos.z = p.lobTarget.z;
+      p.progress = 1;
+      endProjectile(w, p, m, true);
+      return;
+    }
+    p.pos.x += (rx / rem) * travel;
+    p.pos.z += (rz / rem) * travel;
+    p.progress = m.lobTotal > 0 ? 1 - (rem - travel) / m.lobTotal : 1;
+    return;
+  }
+  if (def.homing && def.homing > 0 && p.targetId !== null) {
+    const t = w.getEntity(p.targetId);
+    if (t && t.alive) {
+      p.yaw = turnToward(p.yaw, yawTo(p.pos, t.pos), def.homing * dt);
+      p.vel.x = Math.sin(p.yaw) * speed;
+      p.vel.z = Math.cos(p.yaw) * speed;
+    }
+  }
+  const travel = Math.min(speed * dt, p.distLeft);
+  const sub = Math.max(1, Math.ceil(travel / Math.max(0.1, Math.min(0.5, p.radius || 0.25))));
+  const sdx = (Math.sin(p.yaw) * travel) / sub;
+  const sdz = (Math.cos(p.yaw) * travel) / sub;
+  const affects = def.affects ?? 'enemies';
+  for (let i = 0; i < sub; i++) {
+    const ax = p.pos.x;
+    const az = p.pos.z;
+    const next = { x: ax + sdx, z: az + sdz };
+    if (!w.isWalkable(next, 0)) {
+      w.grid.furthest(ax, az, sdx, sdz, 0, p.pos);
+      w.emit({ type: 'projectileHit', id: p.id, targetId: null, pos: { x: p.pos.x, z: p.pos.z } });
+      endProjectile(w, p, m, true);
+      return;
+    }
+    p.pos.x = next.x;
+    p.pos.z = next.z;
+    p.distLeft -= Math.hypot(sdx, sdz);
+    for (const e of w.entities.slice()) {
+      if (!e.alive || p.hitIds.includes(e.id) || !hitsTeam(p.team, p.ownerId, e, affects)) continue;
+      const r = p.radius + e.radius;
+      if (segDistSq(ax, az, p.pos.x, p.pos.z, e.pos) > r * r) continue;
+      p.hitIds.push(e.id);
+      w.emit({ type: 'projectileHit', id: p.id, targetId: e.id, pos: { x: p.pos.x, z: p.pos.z } });
+      if (m.owner && def.onHit && def.onHit.length) {
+        runEffects(w, def.onHit, {
+          caster: m.owner, abilityId: p.abilityId, origin: { x: p.pos.x, z: p.pos.z }, yaw: p.yaw,
+          aimPoint: { x: p.pos.x, z: p.pos.z }, target: e, amountMult: p.amountMult,
+        }, m.serial);
+      }
+      if (p.pierceLeft === 0) {
+        endProjectile(w, p, m, false);
+        return;
+      }
+      if (p.pierceLeft > 0) p.pierceLeft--;
+    }
+  }
+  if (p.distLeft <= 1e-6) endProjectile(w, p, m, true);
+}
+
+export function updateProjectiles(w: World, dt: number): void {
+  if (w.projectiles.length === 0) return;
+  for (const p of w.projectiles.slice()) {
+    const m = w.hazardMeta.get(p.id);
+    if (!m || m.ended) continue;
+    stepProjectile(w, p, m, dt);
+  }
+  removeEnded(w, w.projectiles);
+}
+
+function removeEnded(w: World, list: { id: number }[]): void {
+  let j = 0;
+  for (let i = 0; i < list.length; i++) {
+    const m = w.hazardMeta.get(list[i].id);
+    if (m && m.ended) {
+      w.hazardMeta.delete(list[i].id);
+      continue;
+    }
+    list[j++] = list[i];
+  }
+  list.length = j;
+}
+
+/** effects that act on one entity at a time ('target' shape, or an unshaped status) run per entity inside the zone */
+function perTarget(eff: EffectDef): boolean {
+  if (eff.type === 'status') return !eff.shape || eff.shape.kind === 'target';
+  return 'shape' in eff && eff.shape.kind === 'target';
+}
+
+function tickZone(w: World, z: Zone, m: HazardMeta): void {
+  const owner = m.owner;
+  if (!owner) return;
+  const serial = w.newSerial();
+  const base: EffectCtx = {
+    caster: owner, abilityId: z.abilityId, origin: { x: z.shape.pos.x, z: z.shape.pos.z }, yaw: z.shape.yaw,
+    aimPoint: { x: z.shape.pos.x, z: z.shape.pos.z }, target: null, amountMult: z.amountMult,
+  };
+  const each = z.def.onTick.filter(perTarget);
+  const once = each.length === z.def.onTick.length ? null : z.def.onTick.filter((e) => !perTarget(e));
+  if (once) runEffects(w, once, base, serial);
+  if (each.length === 0) return;
+  for (const e of w.queryShape(z.shape)) {
+    if (!each.some((eff) => affectsOk(owner, e, eff.affects ?? defaultAffects(eff)))) continue;
+    runEffects(w, each, { ...base, target: e }, serial);
+  }
+}
+
+function defaultAffects(eff: EffectDef): 'enemies' | 'allies' | 'all' {
+  switch (eff.type) {
+    case 'heal':
+    case 'shield':
+    case 'cleanse':
+    case 'revive':
+      return 'allies';
+    case 'status':
+      return 'all';
+    default:
+      return 'enemies';
+  }
+}
+
+function endZone(w: World, z: Zone, m: HazardMeta): void {
+  m.ended = true;
+  w.emit({ type: 'zoneEnd', id: z.id });
+}
+
+export function updateZones(w: World, dt: number): void {
+  if (w.zones.length === 0) return;
+  for (const z of w.zones.slice()) {
+    const m = w.hazardMeta.get(z.id);
+    if (!m || m.ended) continue;
+    if (z.followId !== null) {
+      const f = w.getEntity(z.followId);
+      if (f && f.alive) {
+        z.shape.pos.x = f.pos.x;
+        z.shape.pos.z = f.pos.z;
+        if (z.shape.kind === 'cone' || z.shape.kind === 'line') z.shape.yaw = f.yaw;
+      }
+    }
+    if (!m.armed) {
+      z.delayLeft -= dt;
+      if (z.delayLeft > 1e-6) continue;
+      z.delayLeft = 0;
+      m.armed = true;
+      z.tickLeft = Math.max(1e-3, z.def.interval ?? 0.5);
+      w.emit({ type: 'zoneArmed', id: z.id });
+      tickZone(w, z, m);
+      if (z.duration <= 0) endZone(w, z, m);
+      continue;
+    }
+    z.timeLeft -= dt;
+    if (z.timeLeft <= 1e-6) {
+      endZone(w, z, m);
+      continue;
+    }
+    z.tickLeft -= dt;
+    if (z.tickLeft <= 1e-6) {
+      z.tickLeft += Math.max(1e-3, z.def.interval ?? 0.5);
+      tickZone(w, z, m);
+    }
+  }
+  removeEnded(w, w.zones);
+}

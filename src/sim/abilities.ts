@@ -1,0 +1,390 @@
+import { hasAbility } from '../core/registry';
+import { angleDiff, clamp, DEG, vdist, yawDir, yawTo } from '../core/math';
+import { TUNING } from '../core/tuning';
+import { INPUT_BUFFER } from '../core/types';
+import type { AbilityDef, AbilityState, ActionState, AimInput, EffectCtx, Entity, UseCheck, Vec2 } from '../core/types';
+import { runEffects } from './effects';
+import { telegraphFor } from './shapes';
+import type { World } from './world';
+
+/** tracking abilities stop following their target this long before release (the dodge window) */
+const TRACK_LOCK = 0.2;
+const DEFAULT_COMBO_WINDOW = 1;
+/** a basic-chain step may cut its predecessor's recovery once this fraction of it has elapsed */
+const CHAIN_CANCEL_AT = 0.5;
+/** aim assist narrows from the soft-lock arc to this half-angle at the edge of its reach */
+const ASSIST_MIN_HALF = 10 * DEG;
+const ASSIST_NEAR = 4;
+
+export interface UsePlan {
+  yaw: number;
+  aimPoint: Vec2;
+  target: Entity | null;
+}
+export interface UseResult {
+  check: UseCheck;
+  state?: AbilityState;
+  plan?: UsePlan;
+}
+
+const finiteOr = (x: number | undefined, fallback: number): number => (x !== undefined && Number.isFinite(x) ? x : fallback);
+
+export function findState(e: Entity, abilityId: string): AbilityState | undefined {
+  for (const a of e.abilities) if (a.def.id === abilityId) return a;
+  return undefined;
+}
+
+export const effectiveCooldown = (def: AbilityDef, e: Entity): number => Math.max(0, def.cooldown) / (1 + e.stats.haste);
+const hasteScale = (e: Entity): number => 1 / (1 + e.stats.haste);
+
+/** requesting the root of a basic chain while the chain is live resolves to its next step */
+function resolveChain(w: World, e: Entity, abilityId: string): string {
+  if (e.comboNext && e.comboTimer > 0 && w.rt(e).chainRoot === abilityId) return e.comboNext;
+  return abilityId;
+}
+
+function aliveEnemy(w: World, e: Entity, id: number | null): Entity | null {
+  if (id === null) return null;
+  const t = w.getEntity(id);
+  return t && t.alive && t.team !== e.team ? t : null;
+}
+
+/** player aim assist for 'direction' abilities: nearest hostile inside a cone that narrows with distance */
+function assistTarget(w: World, e: Entity, def: AbilityDef, yaw: number): Entity | null {
+  if (def.tags?.includes('dodge')) return null;
+  const reach = Math.max(0, def.range) * 1.2;
+  if (reach <= 0) return null;
+  const wide = (TUNING.player.softLockArc * DEG) / 2;
+  let best: Entity | null = null;
+  let bestD = Infinity;
+  for (const c of w.entities) {
+    if (!c.alive || c.team === e.team) continue;
+    const d = vdist(e.pos, c.pos);
+    const edge = Math.max(0, d - c.radius);
+    if (edge > reach) continue;
+    const half = edge <= ASSIST_NEAR || reach <= ASSIST_NEAR
+      ? wide
+      : wide + (ASSIST_MIN_HALF - wide) * clamp((edge - ASSIST_NEAR) / (reach - ASSIST_NEAR), 0, 1);
+    if (Math.abs(angleDiff(yaw, yawTo(e.pos, c.pos))) > half) continue;
+    if (!w.lineOfSight(e.pos, c.pos)) continue;
+    // keep the current soft-lock when it qualifies, so assist does not hop between adjacent targets
+    const score = c.id === e.targetId ? -1 : d;
+    if (score < bestD) {
+      bestD = score;
+      best = c;
+    }
+  }
+  return best;
+}
+
+function aheadPoint(e: Entity, yaw: number, dist: number): Vec2 {
+  const d = yawDir(yaw);
+  return { x: e.pos.x + d.x * dist, z: e.pos.z + d.z * dist };
+}
+
+function clampGround(w: World, e: Entity, def: AbilityDef, p: Vec2): Vec2 {
+  let x = p.x;
+  let z = p.z;
+  const d = Math.hypot(x - e.pos.x, z - e.pos.z);
+  if (d > def.range && d > 0) {
+    x = e.pos.x + ((x - e.pos.x) / d) * def.range;
+    z = e.pos.z + ((z - e.pos.z) / d) * def.range;
+  }
+  return w.nearestWalkable({ x, z }, 0);
+}
+
+const inReach = (e: Entity, t: Entity, range: number): boolean => vdist(e.pos, t.pos) - t.radius <= range + 1e-6;
+
+/** resolves where/at whom an ability goes, per the UseTargeting rules */
+function planTargeting(w: World, e: Entity, def: AbilityDef, aim: AimInput | undefined): { check: UseCheck; plan?: UsePlan } {
+  const yaw0 = finiteOr(aim?.yaw ?? e.intent.aimYaw, e.yaw);
+  const point = aim && aim.point !== undefined ? aim.point : e.intent.aimPoint;
+  const tid = aim && aim.targetId !== undefined ? aim.targetId : e.intent.targetId;
+  const validPoint = point && Number.isFinite(point.x) && Number.isFinite(point.z) ? point : null;
+  switch (def.targeting) {
+    case 'none': {
+      const target = aliveEnemy(w, e, tid) ?? aliveEnemy(w, e, e.targetId);
+      return { check: 'ok', plan: { yaw: yaw0, aimPoint: validPoint ? { ...validPoint } : aheadPoint(e, yaw0, def.range), target } };
+    }
+    case 'direction': {
+      if (e.kind === 'player') {
+        const assisted = assistTarget(w, e, def, yaw0);
+        if (assisted) {
+          return { check: 'ok', plan: { yaw: yawTo(e.pos, assisted.pos), aimPoint: { x: assisted.pos.x, z: assisted.pos.z }, target: assisted } };
+        }
+      }
+      const target = aliveEnemy(w, e, tid) ?? aliveEnemy(w, e, e.targetId);
+      return { check: 'ok', plan: { yaw: yaw0, aimPoint: validPoint ? { ...validPoint } : aheadPoint(e, yaw0, def.range), target } };
+    }
+    case 'enemy': {
+      const explicit = aliveEnemy(w, e, tid);
+      let target: Entity | null = explicit && inReach(e, explicit, def.range) ? explicit : null;
+      if (!target) {
+        let bestCone: Entity | null = null;
+        let bestConeD = Infinity;
+        let bestAny: Entity | null = null;
+        let bestAnyD = Infinity;
+        for (const c of w.entities) {
+          if (!c.alive || c.team === e.team || !inReach(e, c, def.range)) continue;
+          const d = vdist(e.pos, c.pos);
+          if (d < bestAnyD) { bestAnyD = d; bestAny = c; }
+          if (Math.abs(angleDiff(yaw0, yawTo(e.pos, c.pos))) <= 60 * DEG && d < bestConeD) { bestConeD = d; bestCone = c; }
+        }
+        target = bestCone ?? bestAny;
+      }
+      if (!target) return { check: explicit ? 'range' : 'noTarget' };
+      return { check: 'ok', plan: { yaw: yawTo(e.pos, target.pos), aimPoint: { x: target.pos.x, z: target.pos.z }, target } };
+    }
+    case 'ally': {
+      let target: Entity | null = null;
+      if (tid !== null) {
+        const t = w.getEntity(tid);
+        if (t && t.alive && t.team === e.team && inReach(e, t, def.range)) target = t;
+      }
+      if (!target) {
+        let best = Infinity;
+        for (const c of w.entities) {
+          if (!c.alive || c.team !== e.team || (c !== e && !inReach(e, c, def.range))) continue;
+          const frac = c.hp / Math.max(1, c.stats.maxHp);
+          if (frac < best - 1e-9) { best = frac; target = c; }
+        }
+      }
+      if (!target) return { check: 'noTarget' };
+      const yaw = target === e ? yaw0 : yawTo(e.pos, target.pos);
+      return { check: 'ok', plan: { yaw, aimPoint: { x: target.pos.x, z: target.pos.z }, target } };
+    }
+    case 'ground': {
+      const raw = validPoint ?? aheadPoint(e, yaw0, def.range);
+      const p = clampGround(w, e, def, raw);
+      const d = Math.hypot(p.x - e.pos.x, p.z - e.pos.z);
+      const yaw = d > 0.05 ? yawTo(e.pos, p) : yaw0;
+      return { check: 'ok', plan: { yaw, aimPoint: p, target: aliveEnemy(w, e, tid) } };
+    }
+  }
+}
+
+/** full legality check in the documented order: dead, cc, busy, cooldown/charges, lockout, cost, target */
+export function checkUse(w: World, e: Entity, requested: string, aim: AimInput | undefined): UseResult {
+  if (!e.alive) return { check: 'dead' };
+  const id = resolveChain(w, e, requested);
+  const state = findState(e, id);
+  if (!state) {
+    if (!hasAbility(id)) throw new Error('unknown ability id: ' + id + ' (entity ' + e.id + ' ' + e.defId + ')');
+    return { check: 'unknown' };
+  }
+  const def = state.def;
+  if (e.stunned) return { check: 'cc', state };
+  if (e.silenced && !w.isBasic(e, id)) return { check: 'cc', state };
+  const a = e.action;
+  if (a) {
+    if (a.phase === 'recovery') {
+      const prev = findState(e, a.abilityId);
+      const chainCut = !!prev && prev.def.comboNext === id && a.t >= a.duration * CHAIN_CANCEL_AT;
+      if (!def.cancelsRecovery && !chainCut) return { check: 'busy', state };
+    } else if (!def.cancelsWindup) {
+      return { check: 'busy', state };
+    }
+  }
+  if (w.rt(e).dash && !def.cancelsRecovery) return { check: 'busy', state };
+  if (state.charges <= 0) return { check: 'cooldown', state };
+  if (state.lockout > 0) return { check: 'locked', state };
+  if ((def.cost ?? 0) > e.resource + 1e-9) return { check: 'cost', state };
+  const t = planTargeting(w, e, def, aim);
+  return { check: t.check, state, plan: t.plan };
+}
+
+export function startAbility(w: World, e: Entity, abilityId: string, aim: AimInput | undefined): boolean {
+  const res = checkUse(w, e, abilityId, aim);
+  if (res.check !== 'ok' || !res.state || !res.plan) return false;
+  beginAction(w, e, res.state, res.plan);
+  return true;
+}
+
+function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void {
+  const def = st.def;
+  const r = w.rt(e);
+  if (e.action) w.endAction(e);
+  if (e.comboNext !== def.id) r.chainRoot = def.comboNext ? def.id : null;
+  e.comboNext = null;
+  e.comboTimer = 0;
+
+  const cooldown = effectiveCooldown(def, e);
+  if (cooldown > 0) {
+    st.charges -= 1;
+    if (st.cooldownLeft <= 0) st.cooldownLeft = cooldown;
+  }
+  e.resource = Math.max(0, e.resource - (def.cost ?? 0));
+
+  const cast = Math.max(0, def.castTime) * hasteScale(e);
+  if (e.kind === 'player' && plan.target && plan.target.team !== e.team) e.targetId = plan.target.id;
+  const telegraph = telegraphFor(def, e.team === 'hostile', e.pos, plan.yaw, plan.aimPoint, plan.target);
+  const action: ActionState = {
+    abilityId: def.id, phase: 'windup', t: 0, duration: cast, yaw: plan.yaw, aimPoint: plan.aimPoint,
+    targetId: plan.target ? plan.target.id : null, tickLeft: 0, telegraph,
+  };
+  e.action = action;
+  e.yaw = plan.yaw;
+  r.actionTick = w.tick;
+  w.emit({ type: 'abilityStart', id: e.id, abilityId: def.id, castTime: cast, telegraph, interruptible: !!def.interruptible, yaw: plan.yaw });
+  if (cast <= 0) release(w, e, st, action);
+}
+
+function actionTarget(w: World, a: ActionState): Entity | null {
+  if (a.targetId === null) return null;
+  const t = w.getEntity(a.targetId);
+  return t && t.alive ? t : null;
+}
+
+function effectCtx(w: World, e: Entity, a: ActionState): EffectCtx {
+  return {
+    caster: e, abilityId: a.abilityId, origin: { x: e.pos.x, z: e.pos.z }, yaw: a.yaw,
+    aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, target: actionTarget(w, a), amountMult: 1,
+  };
+}
+
+function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
+  const def = st.def;
+  w.emit({
+    type: 'abilityRelease', id: e.id, abilityId: def.id, yaw: a.yaw, pos: { x: e.pos.x, z: e.pos.z },
+    aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, feel: def.feel ?? 'small',
+  });
+  runEffects(w, def.effects, effectCtx(w, e, a), w.newSerial());
+  if (!e.alive) return;
+  if (def.gain) e.resource = clamp(e.resource + def.gain, 0, Math.max(0, e.stats.maxResource));
+  if (def.comboNext) {
+    e.comboNext = def.comboNext;
+    e.comboTimer = def.comboWindow ?? DEFAULT_COMBO_WINDOW;
+  }
+  if (e.action !== a) return;
+  a.telegraph = null;
+  if (def.channel && def.channel.duration > 0) {
+    a.phase = 'channel';
+    a.t = 0;
+    a.duration = def.channel.duration * hasteScale(e);
+    a.tickLeft = Math.max(1e-3, def.channel.interval) * hasteScale(e);
+    return;
+  }
+  toRecovery(w, e, def, a);
+}
+
+function toRecovery(w: World, e: Entity, def: AbilityDef, a: ActionState): void {
+  if (def.recovery > 0) {
+    a.phase = 'recovery';
+    a.t = 0;
+    a.duration = def.recovery;
+    a.telegraph = null;
+  } else {
+    w.endAction(e);
+  }
+}
+
+/** tracking: follow the action's target (yaw, aim point) */
+function retarget(w: World, e: Entity, def: AbilityDef, a: ActionState): void {
+  const t = actionTarget(w, a);
+  if (!t) return;
+  if (def.targeting === 'ground') {
+    a.aimPoint = clampGround(w, e, def, t.pos);
+    if (vdist(e.pos, a.aimPoint) > 0.05) a.yaw = yawTo(e.pos, a.aimPoint);
+  } else {
+    a.yaw = yawTo(e.pos, t.pos);
+    a.aimPoint = { x: t.pos.x, z: t.pos.z };
+  }
+  e.yaw = a.yaw;
+}
+
+export function advanceActions(w: World, dt: number): void {
+  for (const e of w.entities.slice()) {
+    const a = e.action;
+    if (!a || !e.alive) continue;
+    const r = w.rt(e);
+    if (r.actionTick === w.tick) continue;
+    const st = findState(e, a.abilityId);
+    if (!st) {
+      w.endAction(e);
+      continue;
+    }
+    const def = st.def;
+    a.t += dt;
+    if (a.phase === 'windup') {
+      if (def.tracking && a.duration - a.t > TRACK_LOCK) retarget(w, e, def, a);
+      if (a.t >= a.duration - 1e-9) {
+        release(w, e, st, a);
+      } else {
+        a.telegraph = telegraphFor(def, e.team === 'hostile', e.pos, a.yaw, a.aimPoint, actionTarget(w, a));
+      }
+    } else if (a.phase === 'channel') {
+      if (def.tracking) retarget(w, e, def, a);
+      a.tickLeft -= dt;
+      const interval = Math.max(1e-3, def.channel?.interval ?? 1) * hasteScale(e);
+      while (a.tickLeft <= 1e-6 && e.action === a && e.alive) {
+        a.tickLeft += interval;
+        if (def.channelEffects && def.channelEffects.length) runEffects(w, def.channelEffects, effectCtx(w, e, a), w.newSerial());
+      }
+      if (e.action === a && e.alive && a.t >= a.duration - 1e-9) toRecovery(w, e, def, a);
+    } else if (a.t >= a.duration - 1e-9) {
+      w.endAction(e);
+    }
+  }
+}
+
+const requestPriority = (e: Entity, id: string): number => {
+  const st = findState(e, id);
+  return st && (st.def.cancelsWindup || st.def.cancelsRecovery) ? 0 : 1;
+};
+
+/** Intent.use → input buffer; fires each request as soon as it is legal, expires it after INPUT_BUFFER seconds */
+export function processRequests(w: World, e: Entity, dt: number): void {
+  const r = w.rt(e);
+  const use = e.intent.use;
+  if (use.length) {
+    for (const id of use) {
+      const q = r.requests.find((x) => x.abilityId === id);
+      if (q) q.age = 0;
+      else r.requests.push({ abilityId: id, age: 0, last: 'ok' });
+    }
+    use.length = 0;
+    if (r.requests.length > 1) r.requests.sort((a, b) => requestPriority(e, a.abilityId) - requestPriority(e, b.abilityId));
+  }
+  for (let i = 0; i < r.requests.length; ) {
+    const q = r.requests[i];
+    const res = checkUse(w, e, q.abilityId, undefined);
+    if (res.check === 'ok' && res.state && res.plan) {
+      r.requests.splice(i, 1);
+      beginAction(w, e, res.state, res.plan);
+      continue;
+    }
+    q.last = res.check;
+    q.age += dt;
+    if (q.age > INPUT_BUFFER + 1e-9) {
+      r.requests.splice(i, 1);
+      if (e.kind === 'player') w.emit({ type: 'abilityFailed', id: e.id, abilityId: q.abilityId, reason: q.last });
+      continue;
+    }
+    i++;
+  }
+}
+
+/** cooldown and charge recovery (haste-scaled), interrupt lockouts and the basic-chain window */
+export function tickAbilityTimers(e: Entity, dt: number): void {
+  for (const st of e.abilities) {
+    if (st.lockout > 0) st.lockout = Math.max(0, st.lockout - dt);
+    const max = Math.max(1, st.def.charges ?? 1);
+    if (st.charges >= max) {
+      st.charges = max;
+      st.cooldownLeft = 0;
+      continue;
+    }
+    st.cooldownLeft -= dt;
+    while (st.cooldownLeft <= 1e-9 && st.charges < max) {
+      st.charges++;
+      st.cooldownLeft = st.charges < max ? st.cooldownLeft + effectiveCooldown(st.def, e) : 0;
+    }
+  }
+  if (e.comboTimer > 0) {
+    e.comboTimer -= dt;
+    if (e.comboTimer <= 0) {
+      e.comboTimer = 0;
+      e.comboNext = null;
+    }
+  }
+}
