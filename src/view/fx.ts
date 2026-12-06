@@ -794,7 +794,7 @@ export class FxSystem {
         const fadeIn = clamp01(st.armT / 0.25);
         const fadeOut = z.duration > 0 ? clamp01(z.timeLeft / 0.3) : 0;
         const rim = st.hostile ? mixHex(st.look.rim, DANGER_RIM, 0.55) : st.look.rim;
-        D.next()?.look(DS.zone, C1.setHex(st.look.color), C2.setHex(rim), 1, fadeIn * Math.max(fadeOut, 0.001), { pattern: st.look.pattern, seed: st.seed, layer: 1 }).resolved(z.shape);
+        D.next()?.look(DS.zone, C1.setHex(st.look.color), C2.setHex(rim), 1, fadeIn * Math.max(fadeOut, 0.001), { pattern: st.look.pattern, seed: st.seed, layer: 1, hostile: st.hostile }).resolved(z.shape);
         const r = extentOf(st.sk, st.a, st.b);
         const n = countFor(Math.min(30, 4 + r * r * 1.5) * pScale, simDt);
         C2.setHex(st.look.rim).multiplyScalar(2);

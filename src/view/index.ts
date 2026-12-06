@@ -356,7 +356,7 @@ class View implements IView {
     this.decals.end();
     this.add.flush();
     this.norm.flush();
-    this.numbers.update(rdt, rig.finalPos);
+    this.numbers.update(rdt, rig.camera);
     this.overlay.update(rdt);
     if (this.grade) this.grade.uniforms.uSeed.value = (this.grade.uniforms.uSeed.value + 0.618) % 7;
     this.draw();

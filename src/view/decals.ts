@@ -32,6 +32,7 @@ uniform float uAlpha;
 uniform float uTime;
 uniform float uPattern;
 uniform float uSeed;
+uniform float uHostile;
 varying vec2 vLocal;
 ${GLSL_NOISE}
 float sq(float x) { return x * x; }
@@ -123,7 +124,7 @@ void main() {
       a = 0.24 + crack * 0.7;
     }
     a = inside * a * 0.85 + rim * 0.9;
-    col = mix(col * 0.8, uRim * 1.1, rim);
+    col = mix(col * 0.8, uRim * mix(1.1, 1.6, uHostile), rim);
   } else if (uStyle == 3) {
     float w = max(uShape.y, 1e-3);
     float band = exp(-sq((d - uShape.x) / w));
@@ -155,7 +156,17 @@ void main() {
     a = f * f;
     col = uColor * 1.4;
   }
-  gl_FragColor = vec4(col, clamp(a, 0.0, 1.0) * uAlpha);
+  a = clamp(a, 0.0, 1.0);
+  if (uHostile > 0.5) {
+    // contrast underlay for danger shapes on any floor: a dark wash inside and a thin dark lip just outside the hit
+    // edge, composited under the bright rim, so the shape separates by luminance even on a floor of the same hue
+    float lip = (1.0 - inside) * (1.0 - smoothstep(0.0, 0.11, -sd));
+    float shadeA = inside * 0.34 + lip * 0.72;
+    float outA = a + shadeA * (1.0 - a);
+    col = (col * a + vec3(0.025, 0.004, 0.0) * shadeA * (1.0 - a)) / max(outA, 1e-4);
+    a = outA;
+  }
+  gl_FragColor = vec4(col, a * uAlpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
@@ -231,7 +242,7 @@ export class DecalSlot {
     }
   }
 
-  look(style: number, color: THREE.Color, rim: THREE.Color, progress: number, alpha: number, opts?: { pattern?: number; seed?: number; additive?: boolean; layer?: number }): this {
+  look(style: number, color: THREE.Color, rim: THREE.Color, progress: number, alpha: number, opts?: { pattern?: number; seed?: number; additive?: boolean; layer?: number; hostile?: boolean }): this {
     this.style = style;
     this.u.uStyle.value = style;
     (this.u.uColor.value as THREE.Color).copy(color);
@@ -240,6 +251,8 @@ export class DecalSlot {
     this.u.uAlpha.value = Math.max(0, Math.min(1, finiteOr(alpha, 0)));
     this.u.uPattern.value = opts?.pattern ?? 0;
     this.u.uSeed.value = opts?.seed ?? 0;
+    // hostile telegraphs always get the contrast underlay; zones opt in (additive looks cannot darken, so never)
+    this.u.uHostile.value = !opts?.additive && (style === DS.teleHostile || (style === DS.zone && opts?.hostile === true)) ? 1 : 0;
     const layer = opts?.layer ?? 0;
     const mat = this.mesh.material;
     const blending = opts?.additive ? THREE.AdditiveBlending : THREE.NormalBlending;
@@ -274,6 +287,7 @@ export class DecalPool {
         uTime: time,
         uPattern: { value: 0 },
         uSeed: { value: 0 },
+        uHostile: { value: 0 },
       },
       transparent: true,
       depthWrite: false,

@@ -24,6 +24,16 @@ export const TEXT_STYLES = {
 const CW = 256;
 const CH = 72;
 const RISE = 1.8;
+/** screen-space keep-out, in NDC: a small margin at every edge, plus the top-centre band where the target / boss frame sits */
+const EDGE_MARGIN = 0.04;
+const TOP_FRAME_HALF_W = 0.5;
+const TOP_FRAME_DEPTH = 0.34;
+/** the party frames (top-left) and objective tracker (top-right) occupy the outer columns down to about this depth */
+const SIDE_PANEL_X = 0.62;
+const SIDE_PANEL_DEPTH = 0.5;
+/** anchors further off-screen than this are left to be culled instead of being pinned to the edge */
+const OFFSCREEN_SLACK = 1.1;
+const _ndc = new THREE.Vector3();
 
 interface Floater {
   sprite: THREE.Sprite;
@@ -35,6 +45,8 @@ interface Floater {
   size: number;
   aspect: number;
   born: number;
+  /** logical world anchor (rises and drifts); the sprite is drawn at this point clamped into the viewport */
+  readonly anchor: THREE.Vector3;
 }
 
 /** pooled world-space numbers / callouts; at most `capacity` live, the oldest is recycled */
@@ -56,7 +68,7 @@ export class FloatingText {
       sprite.visible = false;
       sprite.renderOrder = 60;
       parent.add(sprite);
-      this.pool.push({ sprite, ctx, tex, life: 0, maxLife: 1, vx: 0, size: 1, aspect: 1, born: 0 });
+      this.pool.push({ sprite, ctx, tex, life: 0, maxLife: 1, vx: 0, size: 1, aspect: 1, born: 0, anchor: new THREE.Vector3() });
     }
   }
 
@@ -85,13 +97,16 @@ export class FloatingText {
     f.maxLife = f.life = Math.max(0.2, life);
     f.vx = (Math.random() - 0.5) * 0.6;
     f.born = this.clock;
-    f.sprite.position.set(x + (Math.random() - 0.5) * 0.6, y, z);
+    f.anchor.set(x + (Math.random() - 0.5) * 0.6, y, z);
+    f.sprite.position.copy(f.anchor);
     f.sprite.visible = true;
   }
 
-  /** camera position: text is scaled with distance (clamped) so close numbers never fill the screen */
-  update(realDt: number, camera: THREE.Vector3): void {
+  /** text is scaled with camera distance (clamped) and kept inside the viewport, clear of the top-centre frame */
+  update(realDt: number, camera: THREE.PerspectiveCamera): void {
     this.clock += realDt;
+    camera.updateMatrixWorld();
+    const halfFovTan = Math.tan((camera.fov * Math.PI) / 360);
     for (const f of this.pool) {
       if (f.life <= 0) continue;
       f.life -= realDt;
@@ -101,13 +116,38 @@ export class FloatingText {
       }
       const frac = f.life / f.maxLife;
       const pop = 1 + Math.max(0, frac - 0.8) * 2.5;
-      f.sprite.position.y += RISE * realDt;
-      f.sprite.position.x += f.vx * realDt;
-      const dist = f.sprite.position.distanceTo(camera);
+      f.anchor.y += RISE * realDt;
+      f.anchor.x += f.vx * realDt;
+      const dist = Math.max(0.1, f.anchor.distanceTo(camera.position));
       const h = f.size * pop * Math.min(1.5, Math.max(0.4, dist / 10));
       f.sprite.scale.set(h * f.aspect, h, 1);
+      this.clampToView(f, camera, dist, h, halfFovTan);
       (f.sprite.material as THREE.SpriteMaterial).opacity = Math.min(1, frac * 2.5);
     }
+  }
+
+  private clampToView(f: Floater, camera: THREE.PerspectiveCamera, dist: number, h: number, halfFovTan: number): void {
+    _ndc.copy(f.anchor).project(camera);
+    // behind the camera or degenerate: leave it at the anchor (depthTest is off, the frustum culls it)
+    if (!Number.isFinite(_ndc.x + _ndc.y + _ndc.z) || _ndc.z > 1 || _ndc.z < -1 || Math.abs(_ndc.x) > OFFSCREEN_SLACK || _ndc.y < -OFFSCREEN_SLACK) {
+      f.sprite.position.copy(f.anchor);
+      return;
+    }
+    const halfH = h / Math.max(1e-3, 2 * dist * halfFovTan);
+    const halfW = (halfH * f.aspect) / Math.max(1e-3, camera.aspect);
+    const xLim = Math.max(0, 1 - EDGE_MARGIN - halfW);
+    const x = Math.min(xLim, Math.max(-xLim, _ndc.x));
+    let yTop = 1 - EDGE_MARGIN - halfH;
+    if (Math.abs(x) < TOP_FRAME_HALF_W + halfW) yTop = Math.min(yTop, 1 - TOP_FRAME_DEPTH - halfH);
+    if (Math.abs(x) + halfW > SIDE_PANEL_X) yTop = Math.min(yTop, 1 - SIDE_PANEL_DEPTH - halfH);
+    const y = Math.min(yTop, Math.max(-1 + EDGE_MARGIN + halfH, _ndc.y));
+    if (x === _ndc.x && y === _ndc.y) {
+      f.sprite.position.copy(f.anchor);
+      return;
+    }
+    _ndc.x = x;
+    _ndc.y = y;
+    f.sprite.position.copy(_ndc.unproject(camera));
   }
 
   clear(): void {
