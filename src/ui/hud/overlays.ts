@@ -1,6 +1,7 @@
 /** Screen-space overlays: damage vignette + low-hp pulse, downed / wipe overlays, reticle, objective marker. */
 import type { IGameSession } from '../../core/types';
 import { angleDiff, vdist, yawTo } from '../../core/math';
+import { TUNING } from '../../core/tuning';
 import type { UiCtx } from '../context';
 import { flag, h, show, Txt } from '../dom';
 import { fmtCooldown } from '../format';
@@ -71,7 +72,7 @@ export class WipeOverlay {
   constructor() {
     this.el = h('div', { class: 'dr-wipe', hidden: true, role: 'alert' },
       h('div', { class: 'dr-wipe-title' }, 'Party defeated'),
-      h('div', { class: 'dr-wipe-sub' }, '+15 s \u00B7 regrouping at the last checkpoint'));
+      h('div', { class: 'dr-wipe-sub' }, '+' + TUNING.run.wipePenalty + ' s \u00B7 regrouping at the last checkpoint'));
   }
   trigger(): void {
     this.left = 3.2;

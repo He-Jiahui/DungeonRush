@@ -1,20 +1,34 @@
 /** How to Play: controls from the live bindings, run rules, roles, combos, dodging and interrupts. */
 import { SLOT_KEYS } from '../../core/types';
+import type { InputAction } from '../../core/types';
+import { TUNING } from '../../core/tuning';
 import type { UiCtx } from '../context';
 import { abilityDef, SLOT_NAME } from '../components';
 import { h } from '../dom';
 import { COMBO_NAME, ROLE_GLYPH, ROLE_LABEL, ROLE_ORDER } from '../format';
 
-const PRIMER_LABEL: Record<string, string> = { sunder: 'Sundered', ignite: 'Ignited', chill: 'Chilled', mark: 'Marked', shock: 'Shocked' };
+/** non-ability controls, in reading order (labels come from the live bindings) */
+const ACTION_ROWS: readonly { action: InputAction; text: string }[] = [
+  { action: 'move', text: 'Move (relative to the camera)' },
+  { action: 'look', text: 'Look and aim' },
+  { action: 'zoom', text: 'Zoom the camera' },
+  { action: 'lockTarget', text: 'Lock onto the enemy nearest your aim' },
+  { action: 'pause', text: 'Pause and release the mouse' },
+];
+
+const PRIMER_LABEL: Record<string, string> = { sunder: 'Cracked', ignite: 'Ignited', chill: 'Chilled', mark: 'Marked', shock: 'Shocked' };
+
+function keyRow(key: string, text: string): HTMLElement {
+  return h('tr', null, h('th', null, h('kbd', { class: 'dr-kbd' }, key)), h('td', null, text));
+}
 
 export function buildHowTo(ctx: UiCtx): HTMLElement {
   const { app } = ctx;
   const controls = h('table', { class: 'dr-keys' },
     h('tbody', null,
-      h('tr', null, h('th', null, h('kbd', { class: 'dr-kbd' }, 'W A S D')), h('td', null, 'Move (relative to the camera)')),
-      h('tr', null, h('th', null, h('kbd', { class: 'dr-kbd' }, 'Mouse')), h('td', null, 'Look and aim \u00B7 wheel zooms')),
-      SLOT_KEYS.map((slot) => h('tr', null, h('th', null, h('kbd', { class: 'dr-kbd' }, app.input.label(slot))), h('td', null, SLOT_NAME[slot]))),
-      h('tr', null, h('th', null, h('kbd', { class: 'dr-kbd' }, 'Esc')), h('td', null, 'Pause and release the mouse')),
+      ACTION_ROWS.slice(0, 3).map((r) => keyRow(app.input.actionLabel(r.action), r.text)),
+      SLOT_KEYS.map((slot) => keyRow(app.input.label(slot), SLOT_NAME[slot])),
+      ACTION_ROWS.slice(3).map((r) => keyRow(app.input.actionLabel(r.action), r.text)),
     ));
 
   const roles = h('ul', { class: 'dr-howto-roles' }, ROLE_ORDER.map((role) => {
@@ -37,13 +51,19 @@ export function buildHowTo(ctx: UiCtx): HTMLElement {
       h('ul', { class: 'dr-howto-list' },
         h('li', null, h('b', null, 'Beat the clock. '), 'The timer starts the moment the party leaves the first room or enters combat.'),
         h('li', null, h('b', null, 'Deepen the Seal. '), 'Finish in time for +1 depth, with 20% of the clock left for +2, with 40% left for +3. Overtime still completes the dungeon but the Seal holds.'),
-        h('li', null, h('b', null, 'Deaths cost time. '), 'Every fallen party member removes 10 seconds and counts toward the death limit (8 at depth 1\u20134, 6 at 5\u20139, 5 beyond). Pass it and the Seal breaks.'),
-        h('li', null, h('b', null, 'Downed, not gone. '), 'The fallen rise beside an ally after a few seconds. If everyone falls it is a wipe: +15 seconds and a restart at the last checkpoint.'),
+        h('li', null, h('b', null, 'Deaths cost time. '), 'Every fallen party member removes ' + TUNING.run.deathPenalty + ' seconds and counts toward the death limit (' + app.deathLimitFor(1) + ' at depth 1, fewer at deeper Seals; the Play screen shows the limit for your depth). Pass it and the run fails. A failed run never lowers your Seal Depth.'),
+        h('li', null, h('b', null, 'Downed, not gone. '), 'The fallen rise beside an ally after a few seconds. If everyone falls it is a wipe: +' + TUNING.run.wipePenalty + ' seconds and a restart at the last checkpoint.'),
+        h('li', null, h('b', null, 'Deeper is harder. '), 'Each step of Seal depth makes enemies tougher and hit harder, and adds affixes at milestones.'),
         h('li', null, h('b', null, 'Enemy forces. '), 'Every foe adds to the forces bar. The final door needs the bar filled before it opens.'),
         h('li', null, h('b', null, 'Arenas. '), 'Some rooms seal shut and send waves. Clear every wave to open the way forward.'),
       )),
     h('section', { class: 'dr-panel' }, h('h3', { class: 'dr-h3' }, 'Roles'), roles,
-      h('p', { class: 'dr-muted' }, 'In Party mode two AI companions fill the roles you did not pick. Solo mode scales enemies down for one.')),
+      h('p', { class: 'dr-muted' }, 'In Party mode two AI companions fill the roles you did not pick.')),
+    h('section', { class: 'dr-panel dr-howto-solo' }, h('h3', { class: 'dr-h3' }, 'Solo: the Lone Vigil'),
+      h('p', null, 'Delving alone, enemies are scaled for a single player and you keep a vigil that stands in for the missing party. It shows as a buff on your status bar; what it grants depends on your role.'),
+      h('ul', { class: 'dr-howto-roles' }, ROLE_ORDER.map((role) => h('li', null,
+        h('b', null, ROLE_GLYPH[role] + ' ' + app.meta.getClass(role).name),
+        h('span', null, app.soloOathText(role)))))),
     h('section', { class: 'dr-panel' }, h('h3', { class: 'dr-h3' }, 'Skill combos'),
       h('p', null, 'Some skills leave a ', h('b', null, 'primer'), ' on enemies. Any ', h('b', null, 'detonator'), ' \u2014 yours or a companion\u2019s \u2014 consumes it for a bonus burst. Look for the Primer and Detonator tags on each skill.'),
       combos),

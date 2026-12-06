@@ -2,7 +2,7 @@
  * UI entry point: createUi() builds the whole DOM interface (hub, intro card, HUD, pause, results) inside the #ui root.
  * The UI only reads game state and acts through IApp; all styling comes from one injected <style> element.
  */
-import type { IApp, IGameSession, IUi, RewardSummary, RunResult, SimEvent } from '../core/types';
+import type { IApp, IGameSession, IUi, RewardSummary, Role, RunResult, SimEvent } from '../core/types';
 import type { UiCtx, UiSound } from './context';
 import { h, show } from './dom';
 import { Hud } from './hud/hud';
@@ -13,6 +13,7 @@ import { buildIntro } from './screens/intro';
 import { PauseScreen } from './screens/pause';
 import { buildResults } from './screens/results';
 import { nextRunDepth } from './format';
+import type { HubTab } from './screens/state';
 import { CSS_TEXT } from './styles';
 import { Tooltip } from './tooltip';
 
@@ -33,6 +34,9 @@ class Ui implements IUi {
   private modal!: Modal;
   private menu: MenuId = null;
   private session: IGameSession | null = null;
+  /** hub tab to open on the next showHub (set by the results screen's progression shortcuts) */
+  private pendingTab: HubTab = 'play';
+  private pendingRole: Role | undefined;
   private lastHover = 0;
   private hoverEl: Element | null = null;
   private reducedMotion: MediaQueryList | null = null;
@@ -83,7 +87,11 @@ class Ui implements IUi {
     this.session = null;
     this.hud.unbind();
     this.modal.close(false);
-    this.hub.open('play');
+    const tab = this.pendingTab;
+    const role = this.pendingRole;
+    this.pendingTab = 'play';
+    this.pendingRole = undefined;
+    this.hub.open(tab, role);
     this.setMenu('hub');
   }
 
@@ -91,6 +99,12 @@ class Ui implements IUi {
     this.session = session;
     this.modal.close(false);
     this.hud.bind(session);
+    // automated runs (playtests, attract mode) never block on the intro card; the HUD shows an AUTOPLAY tag instead
+    if (session.options.autoplay) {
+      this.introEl.replaceChildren();
+      this.setMenu(null);
+      return;
+    }
     this.introEl.replaceChildren(buildIntro(this.ctx, session, () => {
       if (this.menu === 'intro') this.setMenu(null);
     }));
@@ -112,6 +126,7 @@ class Ui implements IUi {
     const scaling = this.session ? { ...this.session.run.scaling } : null;
     const opts = this.session?.options;
     this.modal.close(false);
+    this.hub.markNew(reward.items.map((it) => it.uid));
     this.resultsEl.replaceChildren(buildResults(this.ctx, result, reward, scaling, {
       again: () => {
         this.sfx('confirm');
@@ -123,8 +138,10 @@ class Ui implements IUi {
           autoplay: opts?.autoplay,
         });
       },
-      hub: () => {
+      hub: (tab) => {
         this.sfx('click');
+        this.pendingTab = tab ?? 'play';
+        this.pendingRole = tab ? result.role : undefined;
         this.app.exitRun();
       },
     }));

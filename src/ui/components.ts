@@ -111,14 +111,14 @@ export function canEquip(ctx: UiCtx, role: Role, uid: string): boolean {
   return ctx.app.meta.equip(structuredClone(ctx.app.profile), role, uid);
 }
 
-export function itemCell(ctx: UiCtx, item: Item, opts: { selected?: boolean; cap: number; onPick: () => void }): HTMLButtonElement {
+export function itemCell(ctx: UiCtx, item: Item, opts: { selected?: boolean; fresh?: boolean; cap: number; onPick: () => void }): HTMLButtonElement {
   const pips = h('span', { class: 'dr-pips', 'aria-hidden': 'true' });
   const cap = Math.max(0, Math.min(10, opts.cap));
   for (let i = 0; i < cap; i++) pips.appendChild(h('i', { class: i < item.upgrade ? 'on' : '' }));
   const btn = h('button', {
-    class: 'dr-item dr-r-' + item.rarity + (opts.selected ? ' is-selected' : ''),
+    class: 'dr-item dr-r-' + item.rarity + (opts.selected ? ' is-selected' : '') + (opts.fresh ? ' is-new' : ''),
     type: 'button',
-    'aria-label': item.name + ', ' + RARITY_LABEL[item.rarity] + ' ' + SLOT_LABEL[item.slot] + ', item level ' + item.ilvl,
+    'aria-label': item.name + ', ' + RARITY_LABEL[item.rarity] + ' ' + SLOT_LABEL[item.slot] + ', item level ' + item.ilvl + (opts.fresh ? ', new' : ''),
     'aria-pressed': String(!!opts.selected),
     onclick: () => {
       ctx.sfx('click');
@@ -127,6 +127,7 @@ export function itemCell(ctx: UiCtx, item: Item, opts: { selected?: boolean; cap
   },
   h('span', { class: 'dr-item-glyph', 'aria-hidden': 'true' }, itemGlyph(item)),
   h('span', { class: 'dr-item-ilvl' }, String(item.ilvl)),
+  opts.fresh ? h('span', { class: 'dr-item-new', 'aria-hidden': 'true' }, 'New') : null,
   pips);
   ctx.tip.bind(btn, () => itemDetail(ctx, item, null));
   return btn;

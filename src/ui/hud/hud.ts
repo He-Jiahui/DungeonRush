@@ -28,6 +28,8 @@ export class Hud {
   private comboCount = 0;
   private comboClock = 0;
   private forcesDone = false;
+  private readonly autoTag: HTMLElement;
+  private readonly topStack: HTMLElement;
 
   constructor(ctx: UiCtx) {
     this.player = new PlayerHud(ctx);
@@ -36,19 +38,28 @@ export class Hud {
     this.announcer = new Announcer(ctx);
     this.vignette = new Vignette(ctx);
     this.objective = new ObjectiveMarker(ctx);
+    this.autoTag = h('div', { class: 'dr-autoplay', hidden: true, role: 'status' }, 'Autoplay');
+    this.topStack = h('div', { class: 'dr-hud-top' }, this.boss.el, this.target.el);
     this.el = h('div', { class: 'dr-hud', hidden: true },
       this.vignette.el,
       this.objective.el,
       this.reticle.el,
-      h('div', { class: 'dr-hud-top' }, this.boss.el, this.target.el),
+      this.topStack,
       this.announcer.bannerLayer,
       this.announcer.calloutLayer,
       h('div', { class: 'dr-hud-left' }, this.party.el),
-      h('div', { class: 'dr-hud-right' }, this.runPanel.el, this.announcer.toastLayer),
+      h('div', { class: 'dr-hud-right' }, this.runPanel.el, this.autoTag, this.announcer.toastLayer),
       h('div', { class: 'dr-hud-bottom' }, this.player.el),
       this.downed.el,
       this.wipe.el,
     );
+    // banners and callouts sit below whatever the top stack (boss + target frames) currently occupies
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(() => {
+        const bottom = this.topStack.offsetTop + this.topStack.offsetHeight;
+        this.el.style.setProperty('--top-stack', Math.round(Number.isFinite(bottom) ? bottom : 0) + 'px');
+      }).observe(this.topStack);
+    }
   }
 
   bind(session: IGameSession): void {
@@ -61,6 +72,7 @@ export class Hud {
     this.comboCount = 0;
     this.comboClock = 0;
     this.forcesDone = session.run.forcesRequired > 0 && session.run.forces >= session.run.forcesRequired;
+    show(this.autoTag, !!session.options.autoplay);
     show(this.el, true);
   }
 

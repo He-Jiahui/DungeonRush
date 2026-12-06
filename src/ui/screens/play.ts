@@ -5,11 +5,11 @@ import type { UiCtx } from '../context';
 import { abilityDef, abilityFacts, abilityGlyph, abilityTip, roleStyle, SLOT_NAME, tagChips } from '../components';
 import { h } from '../dom';
 import { fmtClock, hex, ROLE_GLYPH, ROLE_LABEL, ROLE_ORDER, rgbTriplet } from '../format';
-import type { HubState } from './state';
+import { newItemCount, type HubState, type HubTab } from './state';
 
 const PARTY_COPY: Record<PartyMode, { title: string; line: string }> = {
   party: { title: 'Party', line: 'You plus two AI companions who fill the other roles.' },
-  solo: { title: 'Solo', line: 'Just you. Enemy health and damage are scaled down to match.' },
+  solo: { title: 'Solo', line: 'Just you. Enemies are also scaled for a single player.' },
 };
 
 export function clampDepth(ctx: UiCtx, depth: number): number {
@@ -22,7 +22,7 @@ export function pickDungeon(ctx: UiCtx, state: HubState): DungeonInfo | null {
   return list.find((d) => d.id === state.dungeonId) ?? list[0] ?? null;
 }
 
-export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void): HTMLElement {
+export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTab: (tab: HubTab) => void): HTMLElement {
   const { app } = ctx;
   const profile = app.profile;
   state.depth = clampDepth(ctx, state.depth);
@@ -42,6 +42,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void): HTM
       const cls = app.meta.getClass(role);
       const prog = profile.roles[role];
       const need = Math.max(1, app.meta.xpToNext(prog.level));
+      const free = app.meta.talentPoints(profile, role).free;
       const on = role === state.role;
       return h('button', {
         class: 'dr-role-card' + (on ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on),
@@ -63,6 +64,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void): HTM
       h('span', { class: 'dr-role-lvl', title: Math.floor(prog.xp) + ' / ' + need + ' xp to level ' + (prog.level + 1) },
         h('b', null, 'Lv ' + prog.level),
         h('span', { class: 'dr-mini-bar', 'aria-hidden': 'true' }, h('i', { style: 'transform:scaleX(' + Math.min(1, Math.max(0, prog.xp / need)).toFixed(3) + ')' })),
+        free > 0 ? h('span', { class: 'dr-pts-chip', title: free + ' unspent talent point' + (free === 1 ? '' : 's') }, '+' + free + ' pt' + (free === 1 ? '' : 's')) : null,
       ));
     }));
 
@@ -144,6 +146,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void): HTM
     const affixes = app.affixesFor(dungeon.id, state.depth);
     facts = h('div', { class: 'dr-facts' },
       h('div', null, h('small', null, 'Time limit'), h('b', null, fmtClock(limit))),
+      h('div', null, h('small', null, 'Death limit'), h('b', null, String(app.deathLimitFor(state.depth)))),
       h('div', null, h('small', null, '+2 / +3 Seal'), h('b', null, fmtClock(limit * 0.8) + ' / ' + fmtClock(limit * 0.6))),
     );
     affixList = affixes.length
@@ -196,11 +199,46 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void): HTM
     h('h3', { class: 'dr-h3' }, 'Party'),
     partySeg,
     h('p', { class: 'dr-muted dr-mode-line' }, PARTY_COPY[state.partyMode].line),
+    state.partyMode === 'solo'
+      ? h('div', { class: 'dr-oath', style: roleStyle(cls), 'data-k': 'oath' },
+        h('b', null, '✦ Lone Vigil'),
+        h('p', null, app.soloOathText(state.role)))
+      : null,
     start,
   );
 
+  // ── progression nudges: unspent points and fresh loot should be impossible to miss ──
+  // one talent nudge: the selected role when it has points, else the first role that does (role cards show the rest)
+  const nudges: HTMLElement[] = [];
+  const pointRole = [state.role, ...ROLE_ORDER].find((r) => app.meta.talentPoints(profile, r).free > 0);
+  if (pointRole) {
+    const role = pointRole;
+    const free = app.meta.talentPoints(profile, role).free;
+    const name = app.meta.getClass(role).name;
+    nudges.push(h('button', {
+      class: 'dr-nudge', type: 'button', 'data-k': 'nudge-talents-' + role, style: roleStyle(app.meta.getClass(role)),
+      onclick: () => {
+        state.role = role;
+        state.talentFocus = null;
+        goTab('talents');
+      },
+    }, h('span', { class: 'dr-nudge-icon', 'aria-hidden': 'true' }, '⬆'), h('span', null, h('b', null, free + ' talent point' + (free === 1 ? '' : 's')), ' to spend on ' + name)));
+  }
+  const fresh = newItemCount(ctx, state);
+  if (fresh > 0) {
+    nudges.push(h('button', {
+      class: 'dr-nudge is-loot', type: 'button', 'data-k': 'nudge-gear',
+      onclick: () => {
+        state.gearFilter = 'all';
+        state.gearSort = 'new';
+        goTab('gear');
+      },
+    }, h('span', { class: 'dr-nudge-icon', 'aria-hidden': 'true' }, '✦'), h('span', null, h('b', null, fresh + ' new item' + (fresh === 1 ? '' : 's')), ' in your bag')));
+  }
+
   return h('div', { class: 'dr-play' },
-    h('section', { class: 'dr-roles', 'aria-label': 'Role' }, h('h2', { class: 'dr-h2' }, 'Role'), roleCards),
+    h('section', { class: 'dr-roles', 'aria-label': 'Role' }, h('h2', { class: 'dr-h2' }, 'Role'), roleCards,
+      nudges.length ? h('div', { class: 'dr-nudges', 'aria-label': 'Ready to use' }, nudges) : null),
     classPanel,
     setup,
   );

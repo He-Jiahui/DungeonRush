@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   fmtClock, fmtCompact, fmtCooldown, fmtInt, fmtStatDelta, fmtStatMod, fmtStatValue, fmtTalentMod, forcesPercent, hex, nextRunDepth,
   readTimer, rgbTriplet, useFailText,
-} from '../format';
+} from '../../src/ui/format';
 
 test('clock and cooldown formatting', () => {
   assert.equal(fmtClock(0), '0:00');

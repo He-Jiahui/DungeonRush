@@ -118,6 +118,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
   const visible = sortItems(p.inventory.filter((i) => state.gearFilter === 'all' || i.slot === state.gearFilter), state.gearSort);
   const grid = h('div', { class: 'dr-inv-grid' }, visible.map((it) => itemCell(ctx, it, {
     selected: it.uid === state.gearSelected,
+    fresh: state.newItems.has(it.uid),
     cap: meta.upgradeCap(it),
     onPick: () => select(it.uid),
   })));

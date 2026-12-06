@@ -1,4 +1,5 @@
 /** Hub shell: title bar, tabs (Play / Talents / Gear / Settings / How to Play) and the shard balance. */
+import type { Role } from '../../core/types';
 import type { UiCtx } from '../context';
 import { h } from '../dom';
 import { fmtInt } from '../format';
@@ -6,7 +7,7 @@ import { buildGear } from './gear';
 import { buildHowTo } from './howto';
 import { buildPlay, clampDepth } from './play';
 import { buildSettings } from './settings';
-import type { HubState, HubTab } from './state';
+import { newItemCount, type HubState, type HubTab } from './state';
 import { buildTalents } from './talents';
 
 const TABS: { id: HubTab; label: string }[] = [
@@ -23,7 +24,10 @@ export class HubScreen {
   private readonly tabBar: HTMLElement;
   private readonly shards: HTMLElement;
   private readonly freePts: HTMLElement;
+  private readonly newGear: HTMLElement;
   readonly state: HubState;
+  /** Seal depth when the hub last opened: a deeper Seal moves the depth picker up to the new frontier */
+  private seenSeal = 0;
 
   constructor(private readonly ctx: UiCtx) {
     const p = ctx.app.profile;
@@ -37,10 +41,12 @@ export class HubScreen {
       gearSort: 'rarity',
       gearSelected: null,
       talentFocus: null,
+      newItems: new Set<string>(),
     };
     this.tabBar = h('nav', { class: 'dr-tabs', role: 'tablist', 'aria-label': 'Hub' });
     this.shards = h('b', { class: 'dr-shard' });
     this.freePts = h('span', { class: 'dr-free-badge', hidden: true });
+    this.newGear = h('span', { class: 'dr-free-badge is-new', hidden: true });
     this.body = h('main', { class: 'dr-hub-body', role: 'tabpanel' });
     this.el = h('div', { class: 'dr-screen dr-hub', hidden: true },
       h('div', { class: 'dr-hub-bg', 'aria-hidden': 'true' }),
@@ -54,18 +60,26 @@ export class HubScreen {
   }
 
   /** re-read the profile (after a run or a reset) and show a tab */
-  open(tab: HubTab = 'play'): void {
+  open(tab: HubTab = 'play', role?: Role): void {
     const p = this.ctx.app.profile;
-    this.state.role = p.lastRole;
+    this.state.role = role ?? p.lastRole;
     this.state.partyMode = p.lastPartyMode;
     this.state.dungeonId = p.lastDungeon ?? this.state.dungeonId;
+    if (p.sealDepth > this.seenSeal && this.seenSeal > 0) this.state.depth = p.sealDepth;
+    this.seenSeal = p.sealDepth;
     this.state.depth = clampDepth(this.ctx, this.state.depth);
     this.state.tab = tab;
     this.render(true);
   }
 
+  /** remember freshly looted items so the hub can point at them */
+  markNew(uids: readonly string[]): void {
+    for (const uid of uids) this.state.newItems.add(uid);
+  }
+
   setTab(tab: HubTab): void {
     if (this.state.tab === tab) return;
+    if (this.state.tab === 'gear') this.state.newItems.clear();
     this.state.tab = tab;
     this.render(true);
   }
@@ -93,6 +107,7 @@ export class HubScreen {
         },
       }, t.label);
       if (t.id === 'talents') btn.appendChild(this.freePts);
+      if (t.id === 'gear') btn.appendChild(this.newGear);
       return btn;
     }));
     const p = ctx.app.profile;
@@ -101,11 +116,18 @@ export class HubScreen {
     this.freePts.hidden = free <= 0;
     this.freePts.textContent = String(free);
     this.freePts.title = free + ' unspent talent point' + (free === 1 ? '' : 's');
+    const fresh = newItemCount(ctx, state);
+    this.newGear.hidden = fresh <= 0;
+    this.newGear.textContent = String(fresh);
+    this.newGear.title = fresh + ' new item' + (fresh === 1 ? '' : 's') + ' in your bag';
 
     const refresh = (): void => this.render(false);
     let content: HTMLElement;
     switch (state.tab) {
-      case 'play': content = buildPlay(ctx, state, refresh); break;
+      case 'play': content = buildPlay(ctx, state, refresh, (tab) => {
+        ctx.sfx('click');
+        this.setTab(tab);
+      }); break;
       case 'talents': content = buildTalents(ctx, state, refresh); break;
       case 'gear': content = buildGear(ctx, state, refresh); break;
       case 'settings': content = buildSettings(ctx, { allowReset: true, onReset: () => this.open('settings') }); break;
