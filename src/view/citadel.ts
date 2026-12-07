@@ -3,6 +3,7 @@ import type { DungeonLayout, LightDef } from '../core/types';
 import { STAIR_MIN_FLIGHT, STAIR_RISER, type GroundFn } from './ground';
 import type { QualityProfile } from './quality';
 import { withAtmosphere } from './atmosphere';
+import { lightLook } from './lightrig';
 import { addPointedArch, citadelStone } from './props';
 import { PartSet } from './parts';
 import { roomAround, roomCells } from './rooms';
@@ -31,8 +32,9 @@ const MIN_FLIGHT = STAIR_MIN_FLIGHT;
 const KEY_FLAT = new THREE.Vector3(0.42, 0, 0.3).normalize();
 const UP = new THREE.Vector3(0, 1, 0);
 const MOSS = 0x5d7a60;
-/** cool sky fill baked into faces in moon shadow */
-const MOON_FILL = 0x8496bd;
+/** cool sky fill baked into faces in moon shadow, and its strength (kept low: the night is navy, lamps are the warmth) */
+const MOON_FILL = 0x7286c4;
+const MOON_FILL_K = 0.3;
 const VERDIGRIS = 0x5f9a8a;
 
 function canvasTexture(size: number, draw: (ctx: CanvasRenderingContext2D, s: number) => void, anisotropy: number): THREE.CanvasTexture {
@@ -377,16 +379,90 @@ function drawRunner(ctx: CanvasRenderingContext2D, s: number): void {
   weather(ctx, s, 200, 900, 0, 0.08);
 }
 
-/** standard material plus a baked-light attribute added as received light (bake × albedo) */
-export function bakedMaterial(params: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
+/** floor gloss per paving style: face / joint roughness and the strength of the world-space wet patches (× theme wetness) */
+interface FloorGloss { face: number; joint: number; wet: number }
+
+/**
+ * Roughness map read back from a floor's own colour drawing, so gloss always lines up with the paving: dark joints,
+ * cracks and turf are rough, the slab faces smoother (brighter, flatter slabs smoothest). Data texture: linear, the
+ * value goes in every channel and the material's roughness stays 1.
+ */
+function roughnessMap(color: HTMLCanvasElement, gl: FloorGloss, anisotropy: number): THREE.CanvasTexture {
+  const s = color.width;
+  const src = (color.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, s, s).data;
+  const n = s * s;
+  const lum = new Float32Array(n);
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < n; i++) {
+    const v = (0.3 * src[i * 4] + 0.59 * src[i * 4 + 1] + 0.11 * src[i * 4 + 2]) / 255;
+    lum[i] = v;
+    hist[Math.min(255, Math.floor(v * 255))]++;
+  }
+  // the slab-face tone and the joint tone from the drawing's own histogram (70th and 8th percentiles)
+  const pct = (p: number): number => {
+    let acc = 0;
+    for (let k = 0; k < 256; k++) {
+      acc += hist[k];
+      if (acc >= p * n) return k / 255;
+    }
+    return 1;
+  };
+  const face = pct(0.7);
+  const span = Math.max(0.05, face - pct(0.08));
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = s;
+  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  const img = ctx.createImageData(s, s);
+  for (let i = 0; i < n; i++) {
+    const joint = clamp01((face - lum[i]) / span);
+    // slabs a little brighter than the median face tone are the worn, polished ones
+    const worn = clamp01((lum[i] - face) / 0.12);
+    const r = gl.face + (gl.joint - gl.face) * joint * Math.sqrt(joint) - worn * 0.08;
+    const v = Math.round(clamp01(r) * 255);
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
+    img.data[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = anisotropy;
+  return tex;
+}
+
+/**
+ * Standard material plus a baked-light attribute added as received light (bake × albedo). With wet > 0, up-facing
+ * surfaces also get large world-space wet patches (no tiling repeat): darker albedo and much lower roughness, so the
+ * moon, the environment and the lamp spots leave glossy streaks across the paving.
+ */
+export function bakedMaterial(params: THREE.MeshStandardMaterialParameters, wet = 0): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial(params);
+  const uWet = { value: wet };
   mat.onBeforeCompile = (shader) => {
     withAtmosphere(shader);
+    shader.uniforms.uWet = uWet;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aBake;\nvarying vec3 vBake;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBake = aBake;');
+      .replace('#include <common>', '#include <common>\nattribute vec3 aBake;\nvarying vec3 vBake;\nvarying vec3 vWetP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBake = aBake;\nvWetP = vec3((modelMatrix * vec4(transformed, 1.0)).xz, normal.y);');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vBake;')
+      .replace('#include <common>', `#include <common>
+varying vec3 vBake;
+varying vec3 vWetP;
+uniform float uWet;
+float drWetHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float drWetNoise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(drWetHash(i), drWetHash(i + vec2(1.0, 0.0)), u.x), mix(drWetHash(i + vec2(0.0, 1.0)), drWetHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float drWet = 0.0;
+if (uWet > 0.0 && vWetP.z > 0.5) {
+  vec2 wp = vWetP.xy;
+  float m = drWetNoise(wp * 0.16) * 0.62 + drWetNoise(wp * 0.53 + 7.3) * 0.28 + drWetNoise(wp * 2.1 + 3.1) * 0.1;
+  drWet = smoothstep(0.5, 0.64, m) * uWet;
+  diffuseColor.rgb *= 1.0 - 0.3 * drWet;
+}`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.12), drWet);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vBake * diffuseColor.rgb;');
   };
   mat.customProgramCacheKey = () => 'dr-baked';
@@ -429,20 +505,23 @@ class Mesher {
 }
 
 interface Ramp { axis: 0 | 1; dir: 1 | -1; lo: number; hi: number; n: number }
-interface BakedLight { x: number; y: number; z: number; r: number; g: number; b: number; R: number; c: number; rr: number }
+/** a baked light: position, colour × strength, reach R, soft core radius² s, grid cell (c, rr), w = 1 for a lantern */
+interface BakedLight { x: number; y: number; z: number; r: number; g: number; b: number; R: number; c: number; rr: number; s: number; w: number }
 
 /**
  * Paving per wing, so each part of the instance has its own ground without hurting telegraph readability (all are
  * mid-tone and low-contrast at gameplay distance). Index 0 is the plain flagstone used for stairs and anything unstyled.
  */
-const FLOOR_STYLES: { name: string; draw: (ctx: CanvasRenderingContext2D, s: number) => void; rough: number }[] = [
-  { name: 'pavers', draw: drawPavers, rough: 0.86 },
-  { name: 'cobble', draw: drawCobble, rough: 0.9 },
-  { name: 'garden', draw: drawGarden, rough: 0.93 },
-  { name: 'inlaid', draw: drawInlaid, rough: 0.68 },
-  { name: 'rough', draw: drawRough, rough: 0.95 },
-  { name: 'polished', draw: drawPolished, rough: 0.42 },
-  { name: 'runner', draw: drawRunner, rough: 0.5 },
+const FLOOR_STYLES: { name: string; draw: (ctx: CanvasRenderingContext2D, s: number) => void; rough: number; gloss: FloorGloss }[] = [
+  { name: 'pavers', draw: drawPavers, rough: 0.86, gloss: { face: 0.62, joint: 0.93, wet: 0.55 } },
+  // the bailey's setts are a hero surface: rain-polished domes between rough joints, wet patches that mirror the lamps
+  { name: 'cobble', draw: drawCobble, rough: 0.9, gloss: { face: 0.46, joint: 0.95, wet: 1 } },
+  { name: 'garden', draw: drawGarden, rough: 0.93, gloss: { face: 0.68, joint: 0.96, wet: 0.25 } },
+  { name: 'inlaid', draw: drawInlaid, rough: 0.68, gloss: { face: 0.34, joint: 0.62, wet: 0.35 } },
+  { name: 'rough', draw: drawRough, rough: 0.95, gloss: { face: 0.72, joint: 0.97, wet: 0.7 } },
+  // the nave: polished slabs that hold a soft reflection of the sky and the lamps
+  { name: 'polished', draw: drawPolished, rough: 0.42, gloss: { face: 0.2, joint: 0.55, wet: 0.45 } },
+  { name: 'runner', draw: drawRunner, rough: 0.5, gloss: { face: 0.3, joint: 0.5, wet: 0.3 } },
 ];
 const PAVERS = 0;
 const COBBLE = 1;
@@ -931,17 +1010,21 @@ export function buildCitadel(L: DungeonLayout, q: QualityProfile, root: THREE.Ob
   const wallCells = queue.length;
 
   // ── baked lamp light ──
+  // lanterns (flickering) pool warm light wide and soft: a soft-source falloff 1 / (1 + d²/r²) whose core radius grows
+  // with the lamp's height, windowed to zero at its reach, shaded downward so the pool lies on the paving and washes
+  // the foot of the walls while the facade above stays moonlit. The cool moon / magic lights are only a faint fill.
+  const look = lightLook(L.theme);
   const lights: BakedLight[] = [];
   const lc = new THREE.Color();
   for (const l of L.lights as LightDef[]) {
     if (!Number.isFinite(l.pos.x + l.pos.z + l.height)) continue;
-    lc.setHex(l.color);
-    // lanterns (flickering) pool warm light; the cool moon / magic lights are only a soft fill, kept to a modest
-    // reach so a landmark light never floods a whole court
     const warm = !!l.flicker;
-    const R = Math.min(24, Math.max(5, l.radius * (warm ? 1.5 : 1.1)));
-    const k = Math.max(0, Math.min(4, l.intensity)) * (warm ? 0.42 : 0.16);
-    lights.push({ x: l.pos.x, y: ground(l.pos.x, l.pos.z) + l.height, z: l.pos.z, r: lc.r * k, g: lc.g * k, b: lc.b * k, R, c: Math.floor((l.pos.x - ox) / cs), rr: Math.floor((l.pos.z - oz) / cs) });
+    lc.setHex(warm ? mixHex(l.color, look.lampColor, 0.35) : l.color);
+    const inten = Math.max(0, Math.min(4, l.intensity));
+    const R = warm ? Math.min(26, Math.max(7, l.radius * 1.9)) : Math.min(18, Math.max(5, l.radius * 0.9));
+    const k = inten * (warm ? 0.5 * look.lampScale : 0.13 * look.fillScale);
+    const core = warm ? Math.max(3.5, Math.max(2, l.height) * 1.3 + 1.5) : R * 0.35;
+    lights.push({ x: l.pos.x, y: ground(l.pos.x, l.pos.z) + l.height, z: l.pos.z, r: lc.r * k, g: lc.g * k, b: lc.b * k, R, c: Math.floor((l.pos.x - ox) / cs), rr: Math.floor((l.pos.z - oz) / cs), s: core * core, w: warm ? 1 : 0 });
   }
   const BUCKET = 16;
   const bcols = Math.ceil(cols / BUCKET) + 1;
@@ -972,11 +1055,12 @@ export function buildCitadel(L: DungeonLayout, q: QualityProfile, root: THREE.Ob
     }
     return false;
   };
-  const fillCol = new THREE.Color(MOON_FILL).multiplyScalar(0.45);
+  const fillCol = new THREE.Color(MOON_FILL).multiplyScalar(MOON_FILL_K);
   const bakeAt = (x: number, y: number, z: number, nx: number, ny: number, nz: number, out: THREE.Color): THREE.Color => {
-    // cool fill on faces turned away from the moon so walls in moon shadow stay a readable grey-blue
+    // a faint cool fill on faces turned away from the moon, so walls in moon shadow stay a readable deep blue-grey
+    // without flattening the night (the hemisphere and the environment carry the rest)
     const away = Math.max(0, -(nx * KEY_FLAT.x + nz * KEY_FLAT.z));
-    out.copy(fillCol).multiplyScalar(ny > 0.5 ? 0.25 : 0.6 + away * 0.8);
+    out.copy(fillCol).multiplyScalar(ny > 0.5 ? 0.2 : 0.45 + away * 0.75);
     const list = buckets.get(Math.floor((z - oz) / cs / BUCKET) * bcols + Math.floor((x - ox) / cs / BUCKET));
     if (!list) return out;
     const sx = x + nx * 0.3;
@@ -985,17 +1069,25 @@ export function buildCitadel(L: DungeonLayout, q: QualityProfile, root: THREE.Ob
       const dx = l.x - x;
       const dy = l.y - y;
       const dz = l.z - z;
-      const dd = Math.hypot(dx, dy, dz);
-      if (dd >= l.R) continue;
+      const dd2 = dx * dx + dy * dy + dz * dz;
+      if (dd2 >= l.R * l.R) continue;
+      const dd = Math.sqrt(dd2);
       const lam = dd > 1e-3 ? (dx * nx + dy * ny + dz * nz) / dd : 1;
       if (lam <= 0) continue;
       if (occluded(l, sx, sz)) continue;
-      const fall = (1 - dd / l.R) ** 2;
-      // lamps are shaded downward (as the view's torch spots are): the pool falls on the paving and the foot of the
-      // walls, while the facade above the lamp stays moonlit stone instead of turning orange
+      const edge = 1 - dd2 / (l.R * l.R);
+      const fall = (edge * edge) / (1 + dd2 / l.s);
       const down = dd > 1e-3 ? dy / dd : 1;
-      const cone = clamp01((down - 0.1) / 0.6);
-      const k = (0.25 + 0.75 * lam) * fall * cone * cone * (ny > 0.5 ? 1 : 0.4);
+      let k: number;
+      if (ny > 0.5) {
+        // paving: wrapped Lambert under a wide, soft downward cone
+        const cone = clamp01((down - 0.02) / 0.5);
+        k = (0.35 + 0.65 * lam) * fall * cone * Math.sqrt(cone);
+      } else {
+        // walls: a warm wash at the foot that dies out above the lantern
+        const cone = clamp01((down + 0.18) / 0.55);
+        k = lam * fall * cone * cone * (l.w ? 0.85 : 0.4);
+      }
       out.r += l.r * k;
       out.g += l.g * k;
       out.b += l.b * k;
@@ -1229,8 +1321,12 @@ export function buildCitadel(L: DungeonLayout, q: QualityProfile, root: THREE.Ob
   // build chunk meshes
   const ashlar = d.add(canvasTexture(512, drawAshlar, anisotropy));
   const stoneMat = d.add(bakedMaterial({ map: ashlar, vertexColors: true, roughness: 0.9, metalness: 0.0 }));
-  const floorMats: (THREE.Material | null)[] = FLOOR_STYLES.map((st, s) =>
-    floorM[s].some((M) => M.count > 0) ? d.add(bakedMaterial({ map: d.add(canvasTexture(512, st.draw, anisotropy)), vertexColors: true, roughness: st.rough, metalness: 0.0 })) : null);
+  const floorMats: (THREE.Material | null)[] = FLOOR_STYLES.map((st, s) => {
+    if (!floorM[s].some((M) => M.count > 0)) return null;
+    const map = d.add(canvasTexture(512, st.draw, anisotropy));
+    const roughnessMap_ = d.add(roughnessMap(map.image as HTMLCanvasElement, st.gloss, anisotropy));
+    return d.add(bakedMaterial({ map, roughnessMap: roughnessMap_, vertexColors: true, roughness: 1, metalness: 0.0 }, look.wetness * st.gloss.wet));
+  });
   let chunks = 0;
   for (let k = 0; k < stoneM.length; k++) {
     const pairs: [Mesher, THREE.Material][] = [[stoneM[k], stoneMat]];

@@ -9,6 +9,8 @@ import { roomAround, roomCells } from './rooms';
 import { SkyView } from './sky';
 import { VegetationView } from './vegetation';
 import { DANGER_FILL } from './palette';
+import { lightLook, type LightLook } from './lightrig';
+import { buildCones, buildGlare, buildShafts, buildSpill, shaftColour, type ConeDef, type GlareDef, type ShaftDef, type SpillDef } from './lampfx';
 import { Disposer, clamp01, damp, hash2, mixHex, scaleHex, valueNoise } from './util';
 
 const _c = new THREE.Color();
@@ -21,13 +23,19 @@ const _up = new THREE.Vector3(0, 1, 0);
 const smoothSwing = (t: number): number => t * t * (3 - 2 * t);
 
 /**
- * Candela of a citadel light spot: scaled by its height so the pool on the floor straight below has the same
- * brightness whatever radius the layout gave it (a 24 m landmark light 4 m from a statue must not blow it out).
- * Lanterns (flickering) are the warm accents, a little brighter than the moonlit stone; cool lights are a soft fill.
+ * Candela of a citadel light spot. The spots fall off as 1/d^SPOT_DECAY (softer than inverse square, so the pool is
+ * wide), and the candela is scaled by height^SPOT_DECAY so the pool straight below has the same brightness whatever
+ * radius or height the layout gave the light (a 24 m landmark light 4 m from a statue must not blow it out).
+ * Lanterns (flickering) are the warm accents that must pop against the navy night; cool lights are a faint fill.
  */
-function citadelCandela(l: LightDef): number {
+const SPOT_DECAY = 1.5;
+/** height of a lamp post's lantern glass above its foot (props.ts 'lamp') */
+const LANTERN_Y = 3.88;
+/** a lit window's spill: moon-silver teal, so it never reads as a hostile telegraph on the floor */
+const WINDOW_SPILL = 0x9fe0e6;
+function citadelCandela(l: LightDef, look: LightLook): number {
   const h = Math.max(2, l.height);
-  return Math.max(0, Math.min(4, l.intensity)) * (l.flicker ? 2.6 : 0.9) * h * h;
+  return Math.max(0, Math.min(4, l.intensity)) * (l.flicker ? 0.95 * look.lampScale : 0.5 * look.fillScale) * Math.pow(h, SPOT_DECAY);
 }
 
 function canvasTexture(size: number, draw: (ctx: CanvasRenderingContext2D, s: number) => void, anisotropy: number): THREE.CanvasTexture {
@@ -183,9 +191,12 @@ export class DungeonView {
   readonly vegetation: VegetationView | null;
   stats: CitadelStats | null = null;
   private wallTop: ((x: number, z: number) => number) | null = null;
+  /** the theme's light look (lamp / fill strengths for the torch pool and the light fx) */
+  private readonly lit: LightLook;
 
   constructor(layout: DungeonLayout, q: QualityProfile, time: THREE.IUniform, anisotropy: number, keyDir?: THREE.Vector3) {
     this.layout = layout;
+    this.lit = lightLook(layout.theme);
     const t = layout.theme;
     this.ground = groundOf(layout);
     this.citadel = t.style === 'citadel';
@@ -206,11 +217,13 @@ export class DungeonView {
     for (const door of layout.doors) this.buildDoor(door, time);
     this.buildProps(layout.props, time);
     this.buildPortals(layout.rooms);
-    this.buildHalos(layout.lights, time);
+    // drawn straight to the canvas (no composer) the additive fx add in display space and read much stronger
+    this.buildHalos(layout.lights, time, kd, q.composer ? 1 : 0.5);
     for (let i = 0; i < q.torchLights; i++) {
       // over the open citadel a lantern is shaded from above: a downward spot pools its light on the paving and the
       // foot of the walls instead of washing whole facades orange (the baked lamp light follows the same cone)
-      const light = this.citadel ? new THREE.SpotLight(0xffffff, 0, 10, 1.2, 0.8, 2) : new THREE.PointLight(0xffffff, 0, 10, 2);
+      // (wide, fully soft-edged cone and a softer-than-inverse-square decay: a broad pool, not a stage spot)
+      const light = this.citadel ? new THREE.SpotLight(0xffffff, 0, 10, 1.3, 1, SPOT_DECAY) : new THREE.PointLight(0xffffff, 0, 10, 2);
       this.root.add(light);
       if ((light as THREE.SpotLight).isSpotLight) this.root.add((light as THREE.SpotLight).target);
       this.torches.push({ light, index: -1, fade: 0 });
@@ -307,7 +320,8 @@ export class DungeonView {
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeBoundingSphere();
     const tex = this.d.add(canvasTexture(512, drawFlagstones, anisotropy));
-    const mat = this.d.add(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.88, metalness: 0.02 }));
+    // wet themes (lightLook.wetness) get a glossier floor that holds the environment's cold sheen and the torch glints
+    const mat = this.d.add(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.88 - 0.5 * this.lit.wetness, metalness: 0.02 }));
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
     this.root.add(mesh);
@@ -867,57 +881,109 @@ export class DungeonView {
     }
   }
 
-  /** soft additive halo at every light source so each light has a visible emitter */
-  private buildHalos(lights: LightDef[], time: THREE.IUniform): void {
-    // in the open citadel only lanterns are visible emitters: the cool moonlight fills have no source to draw (a halo
-    // floating in mid-air in front of a statue reads as a blown-out highlight)
+  /**
+   * Visible light: glare at every fitting, a dusty cone under each lantern, moon shafts through the big arches and the
+   * tall windows, and the spill a lit window throws below it (see lampfx.ts). In the open citadel only lanterns are
+   * visible emitters: the cool moonlight fills have no source to draw (a glare floating in mid-air in front of a statue
+   * reads as a blown-out highlight).
+   */
+  private buildHalos(lights: LightDef[], time: THREE.IUniform, keyDir: THREE.Vector3, direct = 1): void {
+    const L = this.layout;
+    const look = { ...this.lit, shaftStrength: this.lit.shaftStrength * direct };
     const valid = lights.filter((l) => Number.isFinite(l.pos.x + l.pos.z + l.height) && (!this.citadel || !!l.flicker));
-    if (valid.length === 0) return;
-    const quad = new THREE.PlaneGeometry(1, 1);
-    const geo = this.d.add(new THREE.InstancedBufferGeometry());
-    geo.setIndex(quad.getIndex());
-    geo.setAttribute('position', quad.getAttribute('position'));
-    quad.dispose();
-    const P = new Float32Array(valid.length * 4);
-    const C = new Float32Array(valid.length * 3);
-    valid.forEach((l, i) => {
-      P.set([l.pos.x, l.height + this.ground(l.pos.x, l.pos.z), l.pos.z, l.flicker ? 1 : 0], i * 4);
-      _c.setHex(l.color);
-      C.set([_c.r, _c.g, _c.b], i * 3);
-    });
-    geo.setAttribute('iPos', new THREE.InstancedBufferAttribute(P, 4));
-    geo.setAttribute('iCol', new THREE.InstancedBufferAttribute(C, 3));
-    geo.instanceCount = valid.length;
-    const mat = this.d.add(new THREE.ShaderMaterial({
-      uniforms: { uTime: time },
-      vertexShader: /* glsl */ `
-        attribute vec4 iPos; attribute vec3 iCol; uniform float uTime;
-        varying vec2 vUv; varying vec3 vCol;
-        void main() {
-          float fl = iPos.w > 0.5 ? 0.85 + 0.15 * sin(uTime * 9.3 + iPos.x) * sin(uTime * 3.7 + iPos.z) : 1.0;
-          vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
-          vec3 u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-          vec3 p = iPos.xyz + (r * position.x + u * position.y) * 1.5 * fl;
-          vUv = position.xy * 2.0; vCol = iCol * fl;
-          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-        }`,
-      fragmentShader: /* glsl */ `
-        varying vec2 vUv; varying vec3 vCol;
-        void main() {
-          float r2 = dot(vUv, vUv);
-          float a = exp(-5.0 * r2) * 0.55 + exp(-60.0 * r2) * 1.2;
-          gl_FragColor = vec4(vCol * 1.6, a);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    }));
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.frustumCulled = false;
-    mesh.renderOrder = 19;
-    this.root.add(mesh);
+    // a lantern's glare sits on its glass, not at the light's nominal height
+    const lamps = L.props.filter((p) => p.kind === 'lamp' && Number.isFinite(p.pos.x + p.pos.z));
+    const glare: GlareDef[] = [];
+    const cones: ConeDef[] = [];
+    for (const l of valid) {
+      const g = this.ground(l.pos.x, l.pos.z);
+      const post = lamps.find((p) => Math.abs(p.pos.x - l.pos.x) < 0.4 && Math.abs(p.pos.z - l.pos.z) < 0.4);
+      const s = post && Number.isFinite(post.scale) && post.scale > 0 ? post.scale : 1;
+      const y = post ? g + LANTERN_Y * s : g + l.height;
+      const col = this.citadel ? mixHex(l.color, look.lampColor, 0.35) : l.color;
+      glare.push({ x: l.pos.x, y, z: l.pos.z, color: col, size: this.citadel ? 2.8 : 1.6, strength: (this.citadel ? 1.0 : 0.55) * (0.5 + 0.5 * direct), flicker: !!l.flicker });
+      if (this.citadel && look.shaftStrength > 0 && post) {
+        const h = y - g - 0.15;
+        cones.push({ x: l.pos.x, y: y - 0.12, z: l.pos.z, height: h, radius: Math.min(3.2, h * 0.62), color: col, strength: 0.16 * look.shaftStrength });
+      }
+    }
+    const shafts: ShaftDef[] = [];
+    const spill: SpillDef[] = [];
+    if (this.citadel && look.shaftStrength > 0) {
+      const moon = shaftColour(look);
+      // light travels away from the key: down, and across the court
+      const dir = keyDir.clone().normalize().negate();
+      for (const p of L.props) {
+        if (!Number.isFinite(p.pos.x + p.pos.z)) continue;
+        if (p.kind === 'arch') {
+          // a soft column of moonlight slanting down through the arch's opening
+          const span = Math.max(2, p.span ?? 6) * (Number.isFinite(p.scale) && p.scale > 0 ? 1 : 1);
+          const g = this.ground(p.pos.x, p.pos.z);
+          const top = Math.max(5, this.roomHeight(p.pos)) * 0.82;
+          const len = top / Math.max(0.3, -dir.y);
+          shafts.push({ x: p.pos.x, y: g + top, z: p.pos.z, dx: dir.x, dy: dir.y, dz: dir.z, length: len * 1.05, width: span * 0.42, color: moon, strength: 0.3 * look.shaftStrength });
+        } else if (p.kind === 'window') {
+          const w = this.windowFrame(p);
+          const s = Number.isFinite(p.scale) && p.scale > 0 ? p.scale : 1;
+          // the prop stands on the floor under its layout position (buildCitadelProps), not under the pushed frame
+          const g = this.ground(p.pos.x, p.pos.z);
+          const nx = Math.sin(w.yaw);
+          const nz = Math.cos(w.yaw);
+          // three lancet beams falling steeply into the room
+          const ax = nx * 0.62;
+          const az = nz * 0.62;
+          const ay = -0.78;
+          const al = Math.hypot(ax, ay, az);
+          const cy = g + (1.4 + 3.4) * s;
+          for (const k of [-1, 0, 1]) {
+            const ox = Math.cos(w.yaw) * k * 1.0 * s;
+            const oz = -Math.sin(w.yaw) * k * 1.0 * s;
+            shafts.push({ x: w.x + ox + nx * 0.3, y: cy, z: w.z + oz + nz * 0.3, dx: ax / al, dy: ay / al, dz: az / al, length: ((cy - g) / (-ay / al)) * 1.08, width: 0.75 * s, color: WINDOW_SPILL, strength: 0.35 * look.shaftStrength });
+          }
+          // the window's glow on the wall below the sill, and on the floor in front of it as strips that follow the
+          // floor (a window over a stepped dais lights each step)
+          const W = 3.0 * s;
+          const ux = Math.cos(w.yaw);
+          const uz = -Math.sin(w.yaw);
+          spill.push({ x: w.x + nx * 0.12, y: g + 0.7 * s, z: w.z + nz * 0.12, ux: ux * W * 1.3, uy: 0, uz: uz * W * 1.3, vx: 0, vy: -1.4 * s, vz: 0, color: WINDOW_SPILL, strength: 0.45 * direct, a0: 1, a1: 0 });
+          const reach = 8 * s;
+          const step = 1.2;
+          for (let dd = 0.4; dd < reach; dd += step) {
+            const cx = w.x + nx * (dd + step / 2);
+            const cz = w.z + nz * (dd + step / 2);
+            const gy = this.ground(cx, cz);
+            if (!Number.isFinite(gy)) continue;
+            const f0 = Math.pow(1 - dd / reach, 1.6);
+            const f1 = Math.pow(Math.max(0, 1 - (dd + step) / reach), 1.6);
+            spill.push({ x: cx, y: gy + 0.04, z: cz, ux: ux * W * (1.3 + 0.5 * dd / reach), uy: 0, uz: uz * W * (1.3 + 0.5 * dd / reach), vx: nx * step, vy: 0, vz: nz * step, color: WINDOW_SPILL, strength: 0.4 * direct, a0: f0, a1: f1 });
+          }
+          glare.push({ x: w.x + nx * 0.6, y: cy + 1.2 * s, z: w.z + nz * 0.6, color: WINDOW_SPILL, size: 7 * s, strength: 0.18, flicker: false });
+        }
+      }
+    }
+    for (const m of [buildGlare(glare, time, this.d), buildCones(cones, this.d), buildShafts(shafts, time, this.d), buildSpill(spill, this.d)]) if (m) this.root.add(m);
+  }
+
+  /** where a window prop ends up: turned away from its wall and pushed back against it (as buildCitadelProps places it) */
+  private windowFrame(p: PropDef): { x: number; z: number; yaw: number } {
+    const L = this.layout;
+    let x = p.pos.x;
+    let z = p.pos.z;
+    let yaw = p.yaw || 0;
+    const side = this.wallSide(p.pos);
+    if (side) {
+      yaw = Math.atan2(-side[0], -side[1]);
+      const cell = L.cell;
+      if (side[0] !== 0) x = L.origin.x + (Math.floor((x - L.origin.x) / cell) + (side[0] > 0 ? 1 : 0)) * cell - side[0] * 0.36;
+      if (side[1] !== 0) z = L.origin.z + (Math.floor((z - L.origin.z) / cell) + (side[1] > 0 ? 1 : 0)) * cell - side[1] * 0.36;
+      const c2 = Math.floor((x + side[0] * 0.5 - L.origin.x) / cell);
+      const r2 = Math.floor((z + side[1] * 0.5 - L.origin.z) / cell);
+      if (L.tiles[r2 * L.cols + c2] !== 2) {
+        x += side[0] * cell;
+        z += side[1] * cell;
+      }
+    }
+    return { x, z, yaw };
   }
 
   private buildAmbient(kind: string | undefined, count: number, time: THREE.IUniform, wallHeight: number): THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> | null {
@@ -1047,8 +1113,8 @@ export class DungeonView {
               tg.position.set(l.pos.x, t.light.position.y - 4, l.pos.z);
               tg.updateMatrixWorld();
             }
-            t.light.color.setHex(l.color);
-            t.light.distance = Math.max(2, l.radius) * 1.5;
+            t.light.color.setHex(this.citadel && l.flicker ? mixHex(l.color, this.lit.lampColor, 0.35) : l.color);
+            t.light.distance = Math.max(2, l.radius) * (this.citadel && l.flicker ? 2 : 1.5);
           }
         }
       } else {
@@ -1056,7 +1122,7 @@ export class DungeonView {
       }
       if (t.index >= 0) {
         const l = L.lights[t.index];
-        const base = this.citadel ? citadelCandela(l) : Math.max(0, Math.min(4, l.intensity)) * 0.55 * Math.max(2, l.radius) ** 2;
+        const base = this.citadel ? citadelCandela(l, this.lit) : Math.max(0, Math.min(4, l.intensity)) * 0.55 * this.lit.lampScale * Math.max(2, l.radius) ** 2;
         let fl = 1;
         if (l.flicker) {
           const ph = t.index * 2.39996;
