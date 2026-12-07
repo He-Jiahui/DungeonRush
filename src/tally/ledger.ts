@@ -126,7 +126,6 @@ export class Ledger extends TallyStore {
     } else {
       this.data.delete(h.id);
       this.headers.pop();
-      for (const r of this.deaths) if (r.spanId === h.id) r.spanId = 0;
     }
     this.runSpan.header.fightTime = this.closedTime;
     this.open = undefined;
@@ -162,21 +161,6 @@ export class Ledger extends TallyStore {
   private incoming(id: number, line: Incoming) {
     const ring = this.rings.get(id);
     if (!ring) return;
-    const last = ring.at(-1);
-    if (
-      line.periodic &&
-      last?.periodic &&
-      !last.lethal &&
-      last.kind === line.kind &&
-      last.peer === line.peer &&
-      last.source === line.source &&
-      line.at - last.at <= 1
-    ) {
-      line.amount += last.amount;
-      line.absorbed += last.absorbed;
-      line.overkill += last.overkill;
-      ring.pop();
-    }
     ring.push(line);
     if (ring.length > 24) ring.shift();
   }
@@ -276,14 +260,37 @@ export class Ledger extends TallyStore {
         if (!this.actors.has(e.id)) break;
         const now = this.world.time,
           ring = this.rings.get(e.id)!;
-        const lines = ring
-          .filter((l) => now - l.at <= 10 && (l.kind === 'hit' || l.amount >= 0.03 * l.hpMax))
+        // Clip the raw ring first. Otherwise a continuous DoT can carry an entire fight into the last ten seconds.
+        const grouped: Incoming[] = [];
+        for (const original of ring) {
+          if (now - original.at > 10) continue;
+          const line = { ...original };
+          const last = grouped.at(-1);
+          if (
+            line.periodic &&
+            last?.periodic &&
+            !last.lethal &&
+            last.kind === line.kind &&
+            last.peer === line.peer &&
+            last.source === line.source &&
+            line.at - last.at <= 1
+          ) {
+            line.amount += last.amount;
+            line.absorbed += last.absorbed;
+            line.overkill += last.overkill;
+            grouped.pop();
+          }
+          grouped.push(line);
+        }
+        const lines = grouped
+          .filter((l) => l.kind === 'hit' || l.amount >= 0.03 * l.hpMax)
           .slice(-12)
           .map(({ at, periodic, ...line }) => ({ ...line, secondsBefore: now - at }));
         this.deaths.push({
           id: this.deaths.length + 1,
           actor: e.id,
-          spanId: this.open?.header.id ?? 0,
+          spanId:
+            this.open && (this.open.modes.has('damage') || this.open.modes.has('taken')) ? this.open.header.id : 0,
           time: now,
           lines,
         });

@@ -144,3 +144,24 @@ test('teammate damage stays on the dealer, targets the ally seat and excludes ov
   assert.ok(credit!.aux1 > 0);
   assert.equal(s.tally!.currentSpanId(), null);
 });
+
+test('Last Moments applies its ten-second window before folding periodic hits', () => {
+  const s = fixture(),
+    { world, player } = s,
+    enemy = world.hostiles()[0];
+  for (const h of world.hostiles()) h.brain = null;
+  let ticks = 0,
+    perTick = 0;
+  for (let i = 0; i < 16; i++) {
+    perTick = world.dealDamage(enemy.id, player, 3, { statusId: 'st.test.periodic', dot: true, raw: true });
+    for (let j = 0; j < 55; j++) {
+      world.step(1 / 60);
+      ticks++;
+    }
+  }
+  world.kill(player, enemy.id);
+  const lines = s.tally!.recaps()[0].lines;
+  const kept = Array.from({ length: 16 }, (_, i) => i).filter((i) => (ticks - 55 * i) / 60 <= 10).length;
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0].amount, kept * perTick);
+});
