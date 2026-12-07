@@ -1,7 +1,8 @@
 /**
- * Layout checks for both dungeons over many seeds: determinism, the fixed macro route, the level-design soft-lock
+ * Layout checks for every dungeon over many seeds: determinism, the fixed macro route, the level-design soft-lock
  * check (doors open → everything reachable; doors as authored → only the first rooms), clearance at spawn / entries /
  * portals / pack anchors, metrics sized from the controller and camera, lights, theme identity and pacing.
+ * Moonwake's open-air requirements (room sizes, overlooks, stairs, corridor share, nav) live in moonwake.test.ts.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +12,9 @@ import { buildLayout, listDungeons } from '../../src/run';
 import { getBlueprint } from '../../src/run/dungeons';
 import { cellIndex, clearAt, floodFrom, reached, unreachableFloor } from '../../src/run/validate';
 
-const DUNGEONS = ['dg.emberfall', 'dg.reliquary'];
+const DUNGEONS = ['dg.emberfall', 'dg.reliquary', 'dg.moonwake'];
+/** the two enclosed founding dungeons share one route shape and the low-hall metrics */
+const ENCLOSED = new Set(['dg.emberfall', 'dg.reliquary']);
 const SEEDS = [1, 2, 3, 7, 42, 1234, 99991];
 const ROUTE = ['start', 'corridor', 'arena', 'pack', 'miniboss', 'arena', 'corridor', 'boss'];
 /** player radius 0.45 m + margin; companions and trash bodies up to ~0.8 m */
@@ -24,7 +27,7 @@ function digest(l: DungeonLayout): number {
   return hashString(s);
 }
 
-test('listDungeons exposes both dungeons with their fixed names and boss names', () => {
+test('listDungeons exposes every dungeon with its fixed name and boss names (Emberfall first, Reliquary second)', () => {
   const list = listDungeons();
   assert.deepEqual(list.map((d) => d.id), DUNGEONS);
   assert.equal(list[0].name, 'Emberfall Foundry');
@@ -33,9 +36,11 @@ test('listDungeons exposes both dungeons with their fixed names and boss names',
   assert.equal(list[1].name, 'The Drowned Reliquary');
   assert.equal(list[1].bossName, 'Ysolde of the Still Water');
   assert.equal(list[1].minibossName, 'The Silt Abbot');
+  assert.equal(list[2].name, 'Moonwake Citadel');
   for (const d of list) {
     assert.equal(d.roomCount, 8);
-    assert.ok(d.parTime >= 480 && d.parTime <= 540, 'par time 8–9 min');
+    if (ENCLOSED.has(d.id)) assert.ok(d.parTime >= 480 && d.parTime <= 540, 'par time 8–9 min');
+    else assert.ok(d.parTime >= 480 && d.parTime <= 720, d.id + ' par time 8–12 min');
   }
 });
 
@@ -46,7 +51,8 @@ for (const id of DUNGEONS) {
       const a = buildLayout(id, seed);
       const b = buildLayout(id, seed);
       assert.equal(digest(a), digest(b), 'seed ' + seed + ' must be deterministic');
-      assert.deepEqual(a.rooms.map((r) => r.kind), ROUTE);
+      assert.deepEqual(a.rooms.map((r) => r.kind), getBlueprint(id).rooms.map((r) => r.kind));
+      if (ENCLOSED.has(id)) assert.deepEqual(a.rooms.map((r) => r.kind), ROUTE);
       digests.add(digest(a));
     }
     assert.ok(digests.size >= SEEDS.length - 1, 'seeds should produce different layouts (' + digests.size + ')');
@@ -60,7 +66,7 @@ for (const id of DUNGEONS) {
       for (const r of l.rooms) for (const p of [r.center, r.entry, ...r.portals]) assert.ok(reached(l, open, p), r.id + ' point unreachable');
       const initial = floodFrom(l, l.spawn, 'current');
       const reachable = l.rooms.filter((r) => reached(l, initial, r.center)).map((r) => r.id);
-      assert.deepEqual(reachable, l.rooms.slice(0, 3).map((r) => r.id), 'seed ' + seed + ': only start, corridor and first arena are open at the start');
+      assert.deepEqual(reachable, l.rooms.slice(0, 3).map((r) => r.id), 'seed ' + seed + ': only the first three rooms (up to the first arena) are open at the start');
       // progressing door by door opens exactly one more room each time
       const doors = l.doors.map((d) => ({ ...d }));
       for (let k = 0; k < doors.length; k++) {
@@ -94,8 +100,9 @@ for (const id of DUNGEONS) {
 
   test(id + ': metrics follow the controller and camera (corridors ≥ 6 m, doors ≥ 4 m, room sizes, wall height)', () => {
     const l = buildLayout(id, 1);
-    assert.ok(l.theme.wallHeight >= 4 && l.theme.wallHeight <= 5);
     for (const d of l.doors) assert.ok(d.width >= 4, d.id + ' width ' + d.width);
+    if (!ENCLOSED.has(id)) return; // the open-air instance has its own, larger metrics (moonwake.test.ts)
+    assert.ok(l.theme.wallHeight >= 4 && l.theme.wallHeight <= 5);
     // every walkable corridor cell has at least 6 m of free span across the corridor's short axis
     for (const r of l.rooms.filter((x) => x.kind === 'corridor')) {
       const alongX = r.maxX - r.minX >= r.maxZ - r.minZ;
@@ -152,7 +159,7 @@ for (const id of DUNGEONS) {
   });
 }
 
-test('the two dungeons feel different: angular forge props vs rounded crypt props', () => {
+test('the dungeons feel different: angular forge props vs rounded crypt props vs an open-air citadel', () => {
   const kinds = (id: string): Set<string> => new Set(buildLayout(id, 1).props.map((p) => p.kind));
   const ember = kinds('dg.emberfall');
   const crypt = kinds('dg.reliquary');
@@ -160,4 +167,11 @@ test('the two dungeons feel different: angular forge props vs rounded crypt prop
   for (const k of ['pillar', 'statue', 'crystal']) assert.ok(crypt.has(k), 'reliquary has ' + k);
   assert.ok(!crypt.has('brazier') && !ember.has('statue'));
   assert.notEqual(buildLayout('dg.emberfall', 1).theme.glow, buildLayout('dg.reliquary', 1).theme.glow);
+  const moon = buildLayout('dg.moonwake', 1);
+  const citadel = new Set(moon.props.map((p) => p.kind));
+  for (const k of ['column', 'arch', 'colossus', 'fountain', 'bell', 'bookshelf', 'window', 'lamp']) assert.ok(citadel.has(k as never), 'citadel has ' + k);
+  assert.ok(!citadel.has('brazier') && !citadel.has('crate') && !citadel.has('crystal'));
+  assert.equal(moon.theme.style, 'citadel');
+  assert.ok(moon.theme.sky, 'open-air instance has a sky');
+  for (const l of [buildLayout('dg.emberfall', 1), buildLayout('dg.reliquary', 1)]) assert.equal(l.theme.style, undefined, 'enclosed dungeons keep the default style');
 });

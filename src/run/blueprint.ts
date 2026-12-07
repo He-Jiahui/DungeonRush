@@ -66,6 +66,8 @@ export interface RoomSpec {
   id: string;
   kind: RoomKind;
   name: string;
+  /** wing of the instance this room belongs to (RoomRuntime.zone; falls back to the carved RoomDef.zone) */
+  zone?: string;
   /** seconds a competent depth-1 party needs from entering to clearing (adaptive difficulty compares against it) */
   expectedClear: number;
 }

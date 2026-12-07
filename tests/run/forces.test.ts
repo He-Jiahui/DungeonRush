@@ -11,7 +11,7 @@ import { getBlueprint } from '../../src/run/dungeons';
 import { compositionCost, minRolledForces, rollComposition } from '../../src/run/encounters';
 import { eventsOf, makeRun, moveParty, type RunFixture } from './helpers';
 
-const DUNGEONS = ['dg.emberfall', 'dg.reliquary'];
+const DUNGEONS = ['dg.emberfall', 'dg.reliquary', 'dg.moonwake'];
 
 test('minRolledForces is a true floor for every table, budget and elite request', () => {
   const rng = makeRng(99);

@@ -245,6 +245,8 @@ class RunDirector implements IRunDirector {
       if (!def) throw new Error('layout has no room ' + spec.id + ' for ' + this.bp.info.id);
       const arenaSpec = this.bp.arenas.find((a) => a.room === spec.id);
       const rt: RoomRuntime = { id: spec.id, kind: spec.kind, name: spec.name, state: 'pending', wave: 0, waves: arenaSpec ? arenaSpec.waves.length : 0 };
+      const zone = spec.zone ?? def.zone;
+      if (zone !== undefined) rt.zone = zone;
       const room: RoomCtl = { index, def, spec, rt, packs: [], arena: null, boss: null, entered: false, enteredAt: 0, locked: false, doors: [] };
       this.rooms.push(room);
       this.roomById.set(spec.id, room);

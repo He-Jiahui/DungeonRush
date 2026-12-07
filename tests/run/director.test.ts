@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TUNING } from '../../src/core/tuning';
 import type { Entity, SimEvent, Vec2 } from '../../src/core/types';
+import { getBlueprint } from '../../src/run/dungeons';
 import { eventsOf, makeRun, moveParty, type RunFixture } from './helpers';
 
 const ENGAGE_RANGE = 12;
@@ -53,7 +54,13 @@ function doorLog(evs: SimEvent[], id: string): boolean[] {
   return eventsOf(evs, 'door').filter((e) => e.doorId === id).map((e) => e.open);
 }
 
-for (const dungeonId of ['dg.emberfall', 'dg.reliquary']) {
+const BOSS_NAMES: Record<string, string[]> = {
+  'dg.emberfall': ['Kiln-Warden Dross', 'Vharn the Unquenched'],
+  'dg.reliquary': ['The Silt Abbot', 'Ysolde of the Still Water'],
+  'dg.moonwake': [getBlueprint('dg.moonwake').info.minibossName ?? '', getBlueprint('dg.moonwake').info.bossName],
+};
+
+for (const dungeonId of ['dg.emberfall', 'dg.reliquary', 'dg.moonwake']) {
   test(dungeonId + ': a cheated run clears every room in order, gates and locks doors, and completes in time', () => {
     const f = makeRun(dungeonId, { seed: 11 });
     const s = f.director.state;
@@ -106,7 +113,7 @@ for (const dungeonId of ['dg.emberfall', 'dg.reliquary']) {
 
     const engage = eventsOf(evs, 'bossEngage');
     const defeated = eventsOf(evs, 'bossDefeated');
-    const names = dungeonId === 'dg.emberfall' ? ['Kiln-Warden Dross', 'Vharn the Unquenched'] : ['The Silt Abbot', 'Ysolde of the Still Water'];
+    const names = BOSS_NAMES[dungeonId];
     assert.deepEqual(engage.map((e) => e.name), names);
     assert.ok(engage.every((e) => typeof e.title === 'string' && e.title.length > 0));
     assert.deepEqual(defeated.map((e) => e.name), names);

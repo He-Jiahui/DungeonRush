@@ -10,7 +10,7 @@ import { getBlueprint } from '../../src/run/dungeons';
 import { compositionCost, formation, rollComposition } from '../../src/run/encounters';
 import { cellIndex } from '../../src/run/validate';
 
-const DUNGEONS = ['dg.emberfall', 'dg.reliquary'];
+const DUNGEONS = ['dg.emberfall', 'dg.reliquary', 'dg.moonwake'];
 
 test('rollComposition spends the budget, honours per-enemy caps, the body cap and the elite request', () => {
   for (const id of DUNGEONS) {
@@ -46,18 +46,25 @@ test('encounter tables reference only the fixed roster of their dungeon', () => 
   const roster: Record<string, string[]> = {
     'dg.emberfall': ['mob.ember.thrall', 'mob.ember.slinger', 'mob.ember.acolyte', 'mob.ember.hound', 'mob.ember.crusher', 'mob.ember.bomber'],
     'dg.reliquary': ['mob.tide.husk', 'mob.tide.spitter', 'mob.tide.chanter', 'mob.tide.leech', 'mob.tide.sentinel', 'mob.tide.wisp'],
+    'dg.moonwake': ['mob.moon.vigilant', 'mob.moon.bowman', 'mob.moon.cantor', 'mob.moon.stalker', 'mob.moon.templar', 'mob.moon.censer'],
+  };
+  const bosses: Record<string, string[]> = {
+    'dg.emberfall': ['boss.dross', 'boss.vharn'],
+    'dg.reliquary': ['boss.abbot', 'boss.ysolde'],
+    'dg.moonwake': ['boss.bellwarden', 'boss.eclipsed'],
   };
   for (const id of DUNGEONS) {
     const bp = getBlueprint(id);
     for (const t of Object.values(bp.tables)) for (const e of [...t.entries, t.elite]) assert.ok(roster[id].includes(e.id), e.id);
-    assert.deepEqual(bp.bosses.map((b) => b.enemyId), id === 'dg.emberfall' ? ['boss.dross', 'boss.vharn'] : ['boss.abbot', 'boss.ysolde']);
+    assert.deepEqual(bp.bosses.map((b) => b.enemyId), bosses[id]);
     assert.equal(bp.arenas[0].waves.length, 3);
     assert.equal(bp.arenas[1].waves.length, 4);
     assert.ok(bp.arenas[1].waves[3].elite, 'the last wave of the second arena brings an elite');
     const hall = bp.packs.filter((p) => p.room === bp.rooms[3].id && !p.optional);
     assert.equal(hall.length, 3);
     assert.ok(hall.some((p) => p.elite));
-    assert.equal(bp.packs.filter((p) => p.room === bp.rooms[1].id && !p.optional).length, 2);
+    // the founding dungeons open on a two-pack corridor; Moonwake opens on a three-pack courtyard
+    assert.equal(bp.packs.filter((p) => p.room === bp.rooms[1].id && !p.optional).length, id === 'dg.moonwake' ? 3 : 2);
   }
 });
 

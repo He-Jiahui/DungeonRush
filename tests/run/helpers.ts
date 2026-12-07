@@ -14,7 +14,10 @@ const STUBS: Array<[string, EnemyTier, number]> = [
   ['mob.ember.hound', 'minion', 1], ['mob.ember.crusher', 'elite', 6], ['mob.ember.bomber', 'minion', 1],
   ['mob.tide.husk', 'normal', 2], ['mob.tide.spitter', 'normal', 2], ['mob.tide.chanter', 'normal', 3],
   ['mob.tide.leech', 'minion', 1], ['mob.tide.sentinel', 'elite', 6], ['mob.tide.wisp', 'minion', 1],
+  ['mob.moon.vigilant', 'normal', 2], ['mob.moon.bowman', 'normal', 2], ['mob.moon.cantor', 'normal', 3],
+  ['mob.moon.stalker', 'minion', 1], ['mob.moon.templar', 'elite', 6], ['mob.moon.censer', 'minion', 1],
   ['boss.dross', 'miniboss', 0], ['boss.vharn', 'boss', 0], ['boss.abbot', 'miniboss', 0], ['boss.ysolde', 'boss', 0],
+  ['boss.bellwarden', 'miniboss', 0], ['boss.eclipsed', 'boss', 0],
 ];
 
 let installed = false;

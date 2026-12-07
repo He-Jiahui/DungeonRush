@@ -33,7 +33,7 @@ test('registerRunContent registered six original affixes and their statuses', ()
 });
 
 test('affixesFor: 0/1/2/3 affixes at depth <3 / ≥3 / ≥6 / ≥10, no duplicates, minDepth respected, deterministic', () => {
-  for (const id of ['dg.emberfall', 'dg.reliquary']) {
+  for (const id of ['dg.emberfall', 'dg.reliquary', 'dg.moonwake']) {
     for (let depth = 1; depth <= 20; depth++) {
       const a = affixesFor(id, depth);
       const b = affixesFor(id, depth);
