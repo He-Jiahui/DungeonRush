@@ -1,3 +1,4 @@
+import {lumenSpecs,lumenSkills,lumenStatuses,lumenEffects} from './specs/lumenweaver';
 /**
  * Lumenweaver — the healer. Ranged light-caster: smart single-target mend, healing ground, wards that cleanse,
  * a searing interrupt that Ignites, a piercing lance that detonates primers, and a chorus that raises the fallen.
@@ -232,10 +233,12 @@ export const LUMENWEAVER_COMPANION_BUILD: string[] = [
 ];
 
 /** everything this class contributes; its statuses and gear perks predate kits and stay in statuses.ts / items.ts */
+LUMENWEAVER.specs=lumenSpecs(LUMENWEAVER);
 export const LUMENWEAVER_KIT: ClassKit = {
   def: LUMENWEAVER,
-  abilities: LUMENWEAVER_ABILITIES,
-  statuses: CLASS_STATUSES.filter((s) => ['st.inner_light', 'st.afterglow', 'st.sheltered', 'st.dawnlit'].includes(s.id)),
+  abilities:[...LUMENWEAVER_ABILITIES,...lumenSkills],
+  customEffects:lumenEffects,
+  statuses:[...CLASS_STATUSES.filter((s) => ['st.inner_light', 'st.afterglow', 'st.sheltered', 'st.dawnlit'].includes(s.id)),...lumenStatuses],
   companionBuild: LUMENWEAVER_COMPANION_BUILD,
   perks: foundingPerks('healer'),
 };

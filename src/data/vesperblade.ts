@@ -1,3 +1,4 @@
+import {bladeSpecs,bladeSkills,bladeStatuses,bladeEffects} from './specs/vesperblade';
 /**
  * Vesperblade — the damage dealer. Twin-blade skirmisher built around primer → detonator loops:
  * Sigil Knife marks, Gloamstride shocks, Gloam Lunge cashes them in and refunds Verve.
@@ -226,10 +227,12 @@ export const VESPERBLADE_COMPANION_BUILD: string[] = [
 ];
 
 /** everything this class contributes; its statuses and gear perks predate kits and stay in statuses.ts / items.ts */
+VESPERBLADE.specs=bladeSpecs(VESPERBLADE);
 export const VESPERBLADE_KIT: ClassKit = {
   def: VESPERBLADE,
-  abilities: VESPERBLADE_ABILITIES,
-  statuses: CLASS_STATUSES.filter((s) => ['st.killing_edge', 'st.bleeding', 'st.nightfall', 'st.veiled'].includes(s.id)),
+  abilities:[...VESPERBLADE_ABILITIES,...bladeSkills],
+  customEffects:bladeEffects,
+  statuses:[...CLASS_STATUSES.filter((s) => ['st.killing_edge', 'st.bleeding', 'st.nightfall', 'st.veiled'].includes(s.id)),...bladeStatuses],
   companionBuild: VESPERBLADE_COMPANION_BUILD,
   perks: foundingPerks('dps'),
 };

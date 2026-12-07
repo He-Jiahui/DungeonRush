@@ -295,8 +295,8 @@
       "icon": "🌀",
       "school": "storm",
       "hudTags": [
-        "mobility",
-        "aoe_damage"
+        "aoe_damage",
+        "mobility"
       ],
       "description": "Phase 8 m forward through enemies, untouchable on the way, cutting everything along the path for 80% power and Shocking it (storm damage over time, primed for detonation). Costs 20 Verve.",
       "cooldown": 9,
@@ -354,8 +354,8 @@
       "icon": "🦵",
       "school": "physical",
       "hudTags": [
-        "interrupt",
-        "aoe_damage"
+        "aoe_damage",
+        "interrupt"
       ],
       "description": "Snap kick for 50% power that interrupts casts (4 s lockout) and staggers. Builds 15 Verve.",
       "cooldown": 12,
@@ -399,6 +399,37 @@
         "impact": "burst",
         "anim": "thrust",
         "color": 14704592
+      }
+    },
+    {
+      "id": "dps.ge.brand",
+      "name": "Dusk Brand",
+      "description": "Stab and mark the target. A critical hit refunds the cost.",
+      "school": "storm",
+      "icon": "⚡",
+      "hudTags": [
+        "single_damage"
+      ],
+      "targeting": "enemy",
+      "range": 3,
+      "cooldown": 8,
+      "cost": 15,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "custom",
+          "id": "dps.brand"
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "storm"
+      ],
+      "vfx": {
+        "release": "slash_arc",
+        "impact": "spark"
       }
     },
     {
@@ -524,11 +555,12 @@
   "loadout": {
     "basic": "dps.cut1",
     "heavy": "dps.rend",
+    "ult": "dps.ult",
+    "dodge": "dps.dodge",
     "a1": "dps.toss",
     "a2": "dps.step",
     "a3": "dps.kick",
-    "ult": "dps.ult",
-    "dodge": "dps.dodge"
+    "a4": "dps.ge.brand"
   },
   "visual": {
     "archetype": "humanoid",

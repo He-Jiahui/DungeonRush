@@ -206,8 +206,8 @@
       "icon": "☀️",
       "school": "holy",
       "hudTags": [
-        "interrupt",
-        "aoe_damage"
+        "aoe_damage",
+        "interrupt"
       ],
       "description": "Flare a cone of light 8 m ahead: 70% power, interrupts casts (3 s lockout) and Ignites enemies (fire over time, primed for detonation). Restores 10 Glow.",
       "cooldown": 9,
@@ -318,8 +318,8 @@
       "icon": "⭕",
       "school": "holy",
       "hudTags": [
-        "group_heal",
-        "aoe_damage"
+        "aoe_damage",
+        "group_heal"
       ],
       "description": "Lay a 4.5 m circle of gleaming light at the aim point for 6 s: allies inside heal 32% power and enemies inside take 12% power every second. Costs 30 Glow.",
       "cooldown": 14,
@@ -388,8 +388,8 @@
       "icon": "💠",
       "school": "arcane",
       "hudTags": [
-        "shield",
-        "cleanse"
+        "cleanse",
+        "shield"
       ],
       "description": "Instantly ward an ally (or the most hurt ally) with a shield of 170% power for 8 s and cleanse up to 2 harmful effects. Costs 20 Glow.",
       "cooldown": 10,
@@ -432,13 +432,61 @@
       }
     },
     {
+      "id": "heal.dm.clear",
+      "name": "Clear Light",
+      "description": "Cleanse and heal every nearby ally.",
+      "school": "holy",
+      "icon": "✦",
+      "hudTags": [
+        "cleanse",
+        "group_heal"
+      ],
+      "targeting": "none",
+      "range": 12,
+      "cooldown": 16,
+      "cost": 20,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "cleanse",
+          "count": 1,
+          "shape": {
+            "kind": "circle",
+            "radius": 12,
+            "at": "self"
+          }
+        },
+        {
+          "type": "heal",
+          "shape": {
+            "kind": "circle",
+            "radius": 12,
+            "at": "self"
+          },
+          "amount": {
+            "power": 0.4
+          }
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.23,
+      "feel": "medium",
+      "tags": [
+        "holy"
+      ],
+      "vfx": {
+        "release": "hallow",
+        "impact": "spark"
+      }
+    },
+    {
       "id": "heal.ult",
       "name": "Dawn Chorus",
       "icon": "🌅",
       "school": "holy",
       "hudTags": [
-        "revive",
-        "group_heal"
+        "group_heal",
+        "revive"
       ],
       "description": "Sing up the dawn: every fallen ally within 20 m rises with 50% health, all allies within 20 m heal for 250% power and gain Dawnlit (healing over time, +15% move speed for 8 s).",
       "cooldown": 90,
@@ -535,11 +583,12 @@
   "loadout": {
     "basic": "heal.dart1",
     "heavy": "heal.glare",
+    "ult": "heal.ult",
+    "dodge": "heal.blink",
     "a1": "heal.mend",
     "a2": "heal.sanctuary",
     "a3": "heal.ward",
-    "ult": "heal.ult",
-    "dodge": "heal.blink"
+    "a4": "heal.dm.clear"
   },
   "visual": {
     "archetype": "humanoid",

@@ -934,7 +934,9 @@ function healerCombat(bb: PartyBB): Status {
       case 'ward': {
         if (bb.wardTarget) {
           // a cleansable debuff is answered with a cleanse first: a shield does not lift it
-          const list = hasCleansable(bb.wardTarget) ? [...kit.cleanses, ...kit.shields] : kit.shields.length > 0 ? kit.shields : kit.cleanses;
+          const list = hasCleansable(bb.wardTarget)
+            ? [...kit.cleanses, ...kit.shields]
+            : kit.shields;
           acted = healOn(bb, list, bb.wardTarget) === 'fired';
         }
         break;
