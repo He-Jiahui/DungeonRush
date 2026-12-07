@@ -1,4 +1,5 @@
 import {heritageSpec} from '../core/specs';
+import {timingTags} from '../core/abilityTags';
 /**
  * Player-facing content: the classes (one ClassKit each), the shared primer statuses and the gear tables.
  * Entry point: registerClassContent() (called once by src/content.ts; repeated calls are no-ops). Everything that
@@ -84,7 +85,7 @@ export function registerClassKit(kit: ClassKit): void {
   if (hasClass(key)) return;
   if (kit.def.role !== CLASS_ROLE[key]) throw new Error('class ' + key + ' must fill the ' + CLASS_ROLE[key] + ' seat, not ' + kit.def.role);
   registerStatuses([...kit.statuses]);
-  registerAbilities([...kit.abilities]);
+  registerAbilities(kit.abilities.map(a=>({...a,hudTags:timingTags(a)})));
   for (const [id, fn] of Object.entries(kit.customEffects ?? {})) registerCustomEffect(id, fn);
   kit.def.specs ??= [heritageSpec(kit.def)];
   registerClasses([kit.def]);

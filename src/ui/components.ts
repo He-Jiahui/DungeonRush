@@ -67,7 +67,7 @@ export function abilityGlyph(def: AbilityDef | undefined): string {
 }
 
 export function tagChips(def: AbilityDef): HTMLElement[] {
-  const out: HTMLElement[] = [];
+  const out: HTMLElement[] = (def.hudTags??[]).map(tag=>h('span',{class:'dr-chip'},t(`hud.role.${tag}`)));
   for (const tag of def.tags ?? []) {
     const label = tagLabel(tag);
     if (label) out.push(h('span', { class: 'dr-chip dr-chip-' + tag, title: label }, label));

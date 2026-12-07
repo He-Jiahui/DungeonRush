@@ -347,7 +347,7 @@ export const HUD_ROLE_TAGS = [
   'damage_reduction', 'group_damage_reduction', 'mobility', 'shield', 'group_shield',
   'group_taunt', 'taunt', 'aoe_damage', 'single_damage', 'group_heal',
   'single_heal', 'silence', 'crowd_control', 'summon', 'revive',
-  'interrupt', 'cleanse',
+  'interrupt', 'cleanse','empower','charge','channel',
 ] as const;
 export type HudRoleTag = typeof HUD_ROLE_TAGS[number];
 

@@ -1,4 +1,5 @@
 import { equippedSlots, specOf } from '../core/specs';
+import {timingTags} from '../core/abilityTags';
 import type { MemberOptions, SpecIndex } from '../core/types';
 import type { Msg } from '../i18n/types';
 /**
@@ -349,6 +350,7 @@ export function resolveAbility(id: string, mods: readonly RankedMod[]): AbilityD
     if (mod.hudTags) def.hudTags = [...new Set([...(def.hudTags ?? []), ...mod.hudTags])];
   }
   for (const { mod, rank } of mods) if (mod.kind === 'ability' && mod.abilityId === id) applyAbilityMod(def, mod, rank);
+  if(def.hudTags)def.hudTags=timingTags(def);
   return def;
 }
 
