@@ -224,41 +224,52 @@ export function buildProp(kind: Kind, t: ThemeDef, fit: PropFit = {}): { body: T
       break;
     }
     case 'tree': {
-      // a twisted trunk in a stone ring under a canopy of pale sage leaf clusters that catch the moon, scattered with
-      // faintly glowing teal blossoms
-      const bark = 0x70665d;
-      const leaves = [0x557f72, 0x6a9787, 0x82ad9b, 0x9bc3b0];
+      // a gnarled trunk in a stone ring, forking into limbs that reach up into the crown. The crown itself (leaf-cluster
+      // cards, sway, moonlit top and dark underside) is drawn by the vegetation view; the prop keeps a few dark inner
+      // masses so the heart of the crown reads deep between the cards and the tree still casts a crown-shaped shadow
+      const bark = 0x5a524b;
+      const barkLit = 0x6f665c;
+      const core = 0x1f3631;
       ps.add(new THREE.CylinderGeometry(1.0, 1.1, 0.5, 10, 1, true), stone, [0, 0.25, 0]);
       ps.add(new THREE.TorusGeometry(1.0, 0.12, 4, 16), stone, [0, 0.5, 0], [Math.PI / 2, 0, 0]);
-      ps.add(new THREE.CylinderGeometry(0.95, 0.95, 0.05, 10), 0x39432f, [0, 0.42, 0]);
-      ps.add(new THREE.CylinderGeometry(0.3, 0.5, 2.6, 7), bark, [0, 1.6, 0], [0.08, 0, 0.12]);
-      ps.add(new THREE.CylinderGeometry(0.2, 0.3, 2.3, 6), scaleHex(bark, 1.12), [0.5, 3.4, 0.1], [0.1, 0, -0.45]);
-      ps.add(new THREE.CylinderGeometry(0.17, 0.27, 2.1, 6), bark, [-0.5, 3.3, -0.2], [-0.2, 0, 0.5]);
-      ps.add(new THREE.CylinderGeometry(0.12, 0.2, 1.8, 5), scaleHex(bark, 1.12), [0.05, 3.6, -0.55], [-0.5, 0, 0.05]);
+      ps.add(new THREE.CylinderGeometry(0.95, 0.95, 0.05, 10), 0x2a3326, [0, 0.42, 0]);
+      // bole: two tapering drums that meet without a step, leaning a little
+      ps.add(new THREE.CylinderGeometry(0.33, 0.5, 2.3, 9), bark, [0.04, 1.6, 0], [0, 0, -0.035]);
+      ps.add(new THREE.CylinderGeometry(0.23, 0.34, 1.5, 8), barkLit, [0.12, 3.45, 0.02], [0.05, 0, -0.07]);
+      // limbs: forks from the top of the bole out and up into the crown's clumps, each with a lighter twig at its end
+      const limbs: [number, number, number][] = [[0.3, 1.9, 1.15], [2.1, 1.8, 1.0], [3.9, 2.0, 1.25], [5.2, 1.5, 0.85], [1.2, 1.2, 1.55], [4.6, 0.9, 1.6]];
+      for (let k = 0; k < limbs.length; k++) {
+        const [a, reach, lift] = limbs[k];
+        const x0 = 0.2;
+        const y0 = 3.4 + (k % 3) * 0.25;
+        const x1 = Math.cos(a) * reach;
+        const z1 = Math.sin(a) * reach;
+        const y1 = y0 + lift + 0.6;
+        const len = Math.hypot(x1 - x0, y1 - y0, z1);
+        const mx = (x0 + x1) / 2;
+        const my = (y0 + y1) / 2;
+        const mz = z1 / 2;
+        // a Y-up cylinder tipped onto the segment: pitch about the axis perpendicular to it
+        const yaw = Math.atan2(x1 - x0, z1);
+        const tilt = Math.acos(Math.min(1, (y1 - y0) / len));
+        const g = new THREE.CylinderGeometry(0.07, 0.17, len, 5);
+        g.rotateX(tilt);
+        g.rotateY(yaw);
+        ps.add(g, k % 2 ? bark : barkLit, [mx, my, mz]);
+        const t2 = new THREE.CylinderGeometry(0.03, 0.07, 1.0, 4);
+        t2.rotateX(0.5 + hash2(k, 12) * 0.4);
+        t2.rotateY(yaw + 0.6 * (k % 2 ? 1 : -1));
+        ps.add(t2, barkLit, [x1 + Math.sin(yaw) * 0.3, y1 + 0.35, z1 + Math.cos(yaw) * 0.3]);
+      }
       for (let k = 0; k < 4; k++) {
         const a = k * 1.7;
-        ps.add(new THREE.CylinderGeometry(0.06, 0.14, 0.8, 5), bark, [Math.sin(a) * 0.5, 0.5, Math.cos(a) * 0.5], [Math.cos(a) * 1.1, 0, -Math.sin(a) * 1.1]);
+        ps.add(new THREE.CylinderGeometry(0.06, 0.16, 0.85, 5), bark, [Math.sin(a) * 0.5, 0.5, Math.cos(a) * 0.5], [Math.cos(a) * 1.1, 0, -Math.sin(a) * 1.1]);
       }
-      // leaf clusters: a dome of small faceted clumps, lighter toward the top where the moon falls on them
-      const clumps: [number, number, number, number][] = [];
-      for (let k = 0; k < 17; k++) {
-        const a = k * 2.399 + 0.3;
-        const ring = k === 0 ? 0 : k < 7 ? 1 : 2;
-        const r = ring === 0 ? 0 : ring === 1 ? 1.0 + hash2(k, 3) * 0.4 : 1.9 + hash2(k, 3) * 0.5;
-        const y = (ring === 0 ? 6.0 : ring === 1 ? 5.3 : 4.4) + hash2(k, 4) * 0.7;
-        const s = (ring === 2 ? 0.75 : 0.9) + hash2(k, 5) * 0.35;
-        clumps.push([Math.sin(a) * r, y, Math.cos(a) * r, s]);
-        const tone = leaves[Math.min(3, Math.max(0, Math.round((y - 4.2) / 0.6 + hash2(k, 6) - 0.5)))];
-        ps.add(new THREE.IcosahedronGeometry(s, 0), tone, [Math.sin(a) * r, y, Math.cos(a) * r], [k, k * 0.7, 0], [1, 0.8, 1]);
-      }
-      for (let k = 0; k < 26; k++) {
-        const [cx, cy, cz, s] = clumps[k % clumps.length];
-        const u = hash2(k, 8) * Math.PI * 2;
-        const v = 0.15 + hash2(k, 9) * 0.75;
-        const px = cx + Math.cos(u) * Math.sin(v * Math.PI * 0.5) * s * 0.92;
-        const py = cy + Math.cos(v * Math.PI * 0.5) * s * 0.72;
-        const pz = cz + Math.sin(u) * Math.sin(v * Math.PI * 0.5) * s * 0.92;
-        ps.add(new THREE.OctahedronGeometry(0.11 + hash2(k, 10) * 0.06, 0), mixHex(glow, 0xf0fff8, 0.1 + hash2(k, 11) * 0.2), [px, py, pz], [k, 0, k * 0.5], [1, 0.8, 1], 1.0);
+      // dark inner crown masses (well inside the leaf shell)
+      for (let k = 0; k < 6; k++) {
+        const a = k * 2.399 + 0.6;
+        const r = k === 0 ? 0 : 1.2 + hash2(k, 13) * 0.4;
+        ps.add(new THREE.IcosahedronGeometry(k === 0 ? 1.2 : 0.95, 0), scaleHex(core, 0.9 + hash2(k, 14) * 0.25), [Math.cos(a) * r, k === 0 ? 5.7 : 5.0 + hash2(k, 15) * 0.6, Math.sin(a) * r], [k, k * 0.7, 0], [1, 0.75, 1]);
       }
       break;
     }
@@ -322,7 +333,9 @@ export function buildProp(kind: Kind, t: ThemeDef, fit: PropFit = {}): { body: T
       ps.add(new THREE.BoxGeometry(0.42, 0.06, 0.42), iron, [0, 3.62, 0]);
       for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ps.add(new THREE.BoxGeometry(0.035, 0.5, 0.035), iron, [sx * 0.17, 3.9, sz * 0.17]);
       ps.add(new THREE.ConeGeometry(0.34, 0.32, 4), iron, [0, 4.32, 0], [0, Math.PI / 4, 0]);
-      ps.add(new THREE.BoxGeometry(0.28, 0.42, 0.28), 0xffc070, [0, 3.88, 0], [0, 0, 0], [1, 1, 1], 2.2, 1);
+      // the glass, and a small white-hot flame inside it (the only part that reaches the bloom)
+      ps.add(new THREE.BoxGeometry(0.28, 0.42, 0.28), 0xffb460, [0, 3.88, 0], [0, 0, 0], [1, 1, 1], 1.9, 1);
+      ps.add(new THREE.OctahedronGeometry(0.07, 0), 0xfff0d0, [0, 3.86, 0], [0, 0, 0], [1, 1.7, 1], 4.0, 1);
       break;
     }
     case 'bell': {
@@ -382,7 +395,8 @@ export function buildProp(kind: Kind, t: ThemeDef, fit: PropFit = {}): { body: T
       const sill = 1.4;
       const shaft = 4.6;
       const pale = paleOf(0.12);
-      const panes = [mixHex(glow, 0x9ad0ff, 0.4), mixHex(glow, 0xb89aff, 0.5), mixHex(glow, 0xffd08a, 0.65), mixHex(glow, 0xd8f4ff, 0.5)];
+      // moonlit glass: teal and silver lancets with a few deep blue and warm amber panes, bright enough to bloom softly
+      const panes = [mixHex(glow, 0xbfe8ff, 0.35), mixHex(glow, 0x6f8cff, 0.45), mixHex(glow, 0xe6f6ff, 0.55), mixHex(glow, 0xffc27a, 0.8), mixHex(glow, 0x9ad0ff, 0.3)];
       ps.add(new THREE.BoxGeometry(W2 + 1.1, 0.4, 0.7), pale, [0, sill - 0.2, 0.05]);
       for (const sx of [-1, 1]) ps.add(new THREE.BoxGeometry(0.45, shaft, 0.6), pale, [sx * (W2 / 2 + 0.22), sill + shaft / 2, 0]);
       const crown = addPointedArch(ps, W2 + 0.45, sill + shaft, 0.45, 0.6, pale, 7);
@@ -392,19 +406,20 @@ export function buildProp(kind: Kind, t: ThemeDef, fit: PropFit = {}): { body: T
         const x = -W2 / 2 + (W2 / cols) * (i + 0.5);
         for (let j = 0; j < 5; j++) {
           const y = sill + 0.1 + j * (shaft / 5);
-          ps.add(new THREE.BoxGeometry(W2 / cols - 0.14, shaft / 5 - 0.1, 0.06), panes[(i + j * 2) % panes.length], [x, y + shaft / 10 - 0.05, -0.12], [0, 0, 0], [1, 1, 1], 1.05);
+          ps.add(new THREE.BoxGeometry(W2 / cols - 0.14, shaft / 5 - 0.1, 0.06), panes[(i + j * 2) % panes.length], [x, y + shaft / 10 - 0.05, -0.12], [0, 0, 0], [1, 1, 1], 1.35 + 0.25 * (j / 4));
         }
       }
       const headH = crown - (sill + shaft) - 0.5;
       for (let j = 0; j < 4; j++) {
         const f = j / 4;
         const w = (W2 - 0.1) * (1 - f * 0.85);
-        ps.add(new THREE.BoxGeometry(w, headH / 4 - 0.06, 0.06), panes[(j + 1) % panes.length], [0, sill + shaft + (headH / 4) * (j + 0.5), -0.12], [0, 0, 0], [1, 1, 1], 1.1);
+        ps.add(new THREE.BoxGeometry(w, headH / 4 - 0.06, 0.06), panes[(j + 1) % panes.length], [0, sill + shaft + (headH / 4) * (j + 0.5), -0.12], [0, 0, 0], [1, 1, 1], 1.6);
       }
       for (let i = 1; i < cols; i++) ps.add(new THREE.BoxGeometry(0.12, shaft, 0.16), stone, [-W2 / 2 + (W2 / cols) * i, sill + shaft / 2, -0.05]);
       for (let j = 1; j < 5; j++) ps.add(new THREE.BoxGeometry(W2, 0.06, 0.1), 0x2a2c30, [0, sill + j * (shaft / 5), -0.06]);
       ps.add(new THREE.TorusGeometry(0.55, 0.08, 4, 14), stone, [0, sill + shaft + headH * 0.45, -0.04]);
-      ps.add(new THREE.CylinderGeometry(0.47, 0.47, 0.05, 12), mixHex(glow, 0xffe0a0, 0.5), [0, sill + shaft + headH * 0.45, -0.1], [Math.PI / 2, 0, 0], [1, 1, 1], 1.25);
+      // the rose: a warm amber eye in the cold glass
+      ps.add(new THREE.CylinderGeometry(0.47, 0.47, 0.05, 12), mixHex(glow, 0xffc27a, 0.85), [0, sill + shaft + headH * 0.45, -0.1], [Math.PI / 2, 0, 0], [1, 1, 1], 2.0);
       break;
     }
     case 'tomb':
@@ -417,11 +432,12 @@ export function buildProp(kind: Kind, t: ThemeDef, fit: PropFit = {}): { body: T
       ps.add(new THREE.BoxGeometry(0.5, 0.12, 1.6), mixHex(trim, 0x5f9a8a, 0.45), [0, 1.5, 0.15]);
       break;
     case 'planter':
-      // trough on the sim footprint (3.2 × 1.4)
+      // trough on the sim footprint (3.2 × 1.4), brimming: a dark loam bed with low leafy mounds; ferns and flower
+      // spikes grow out of it in the vegetation view
       ps.add(new THREE.BoxGeometry(3.1, 0.75, 1.3), paleOf(0.08), [0, 0.375, 0]);
       ps.add(new THREE.BoxGeometry(3.2, 0.12, 1.4), stone, [0, 0.8, 0]);
-      for (let k = 0; k < 6; k++) ps.add(new THREE.DodecahedronGeometry(0.55, 0), scaleHex(0x3c6648, 0.9 + hash2(k, 4) * 0.35), [-1.25 + k * 0.5, 1.12 + hash2(k, 5) * 0.15, (hash2(k, 6) - 0.5) * 0.3], [k, k, 0], [1, 0.8, 0.95]);
-      for (let k = 0; k < 5; k++) ps.add(new THREE.OctahedronGeometry(0.07, 0), mixHex(glow, 0xffffff, 0.5), [-1.1 + k * 0.55, 1.5, 0.35 - (k % 2) * 0.7], [0, 0, 0], [1, 1, 1], 1.4);
+      ps.add(new THREE.BoxGeometry(2.9, 0.06, 1.1), 0x262c22, [0, 0.84, 0]);
+      for (let k = 0; k < 4; k++) ps.add(new THREE.DodecahedronGeometry(0.36, 0), scaleHex(0x2f4c3e, 0.85 + hash2(k, 4) * 0.3), [-1.05 + k * 0.7, 0.86 + hash2(k, 5) * 0.04, (hash2(k, 6) - 0.5) * 0.3], [k, k, 0], [1.1, 0.35, 0.95]);
       break;
     case 'drape': {
       // long hanging cloth from an iron rod at the top of a wall, swallow-tailed, with an emblem
