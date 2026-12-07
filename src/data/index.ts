@@ -3,8 +3,8 @@
  * Entry point: registerClassContent() (called once by src/content.ts; repeated calls are no-ops). Everything that
  * needs a class reads the registry, so the game runs with whichever kits are listed in KITS.
  */
-import type { AbilityDef, ClassDef, ClassKey, ClassKit } from '../core/types';
-import { CLASS_ROLE } from '../core/types';
+import type { AbilityDef, ClassDef, ClassKey, ClassKit, CompanionPicks, PartySeat, Role } from '../core/types';
+import { CLASS_ROLE, companionSeats } from '../core/types';
 import { hasClass, hasStatusDef, registerAbilities, registerClasses, registerCustomEffect, registerStatuses } from '../core/registry';
 import { HOLDFAST_KIT } from './holdfast';
 import { VESPERBLADE_KIT } from './vesperblade';
@@ -46,6 +46,24 @@ export const COMPANION_NAMES: Readonly<Record<ClassKey, string>> = {
   tank: 'Orrin', dps: 'Vesh', healer: 'Maelis',
   paladin: 'Haldis', rogue: 'Tamsk', mage: 'Ysmer', priest: 'Lioren',
 };
+
+/** Only fielded AI names can collide. Assign ordinals in display order, excluding the player. */
+export function companionOrdinals(playerRole: Role, picks: Partial<CompanionPicks>): Partial<Record<PartySeat, number>> {
+  const groups = new Map<string, PartySeat[]>();
+  for (const seat of companionSeats(playerRole)) {
+    const key = picks[seat];
+    if (!key) continue;
+    const name = COMPANION_NAMES[key];
+    const group = groups.get(name);
+    if (group) group.push(seat);
+    else groups.set(name, [seat]);
+  }
+  const ordinals: Partial<Record<PartySeat, number>> = {};
+  for (const seats of groups.values()) {
+    if (seats.length > 1) seats.forEach((seat, i) => { ordinals[seat] = i + 1; });
+  }
+  return ordinals;
+}
 
 /**
  * Register one class: its statuses, abilities, class def, custom effects, gear perks and companion build.

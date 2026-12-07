@@ -1,6 +1,10 @@
 import { hasClass } from './registry';
-import { CLASS_ROLE, classesForRole, isClassKey, seatRole } from './types';
+import { CLASS_ROLE, PARTY_SEATS, classesForRole, isClassKey, seatRole } from './types';
 import type { ClassKey, CompanionPicks, PartySeat, Vec2 } from './types';
+
+/** Encounter totals were authored for the original trio. */
+export const AUTHORED_PARTY = 3;
+export const MAX_PARTY = PARTY_SEATS.length;
 
 export const SEAT_DEFAULTS: Readonly<CompanionPicks> = { tank: 'tank', healer: 'healer', dps: 'dps', dps2: 'mage', dps3: 'rogue' };
 

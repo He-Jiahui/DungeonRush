@@ -47,6 +47,12 @@ test('party share helpers: scaling follows all five living seats and preserves t
   assert.equal(addCount(s.world, 2), 1);
   assert.equal(addCount(s.world, 4), 1);
   assert.ok(Math.abs(pressureShare(s.world) - 0.6) < 1e-9);
+  for (let n = 1; n <= 5; n++) {
+    const {world} = setup('boss.vharn', Array<Role>(n).fill('dps'));
+    assert.equal(partyShare(world), n / 3);
+    assert.equal(addCount(world, 3), [1,2,3,4,4][n-1]);
+    assert.ok(Math.abs(pressureShare(world) - [0.6,0.8,1,1,1][n-1]) < 1e-9);
+  }
   const full = setup('boss.vharn', ['tank', 'dps', 'healer', 'dps', 'dps']);
   assert.equal(partyShare(full.world), 5 / 3);
   assert.equal(addCount(full.world, 3), 4);
@@ -77,8 +83,10 @@ test('a shared blow keeps each member\'s portion: alone you take one share, not 
     return hits[0].amount;
   };
   const alone = portion(['dps']);
-  const stacked = portion(['dps', 'dps', 'dps', 'dps', 'dps']);
-  assert.ok(alone > 0 && Math.abs(alone - stacked) <= 1, 'alone ' + alone + ' vs stacked ' + stacked);
+  for (let n = 2; n <= 5; n++) {
+    const stacked = portion(Array<Role>(n).fill('dps'));
+    assert.ok(alone > 0 && Math.abs(alone - stacked) <= 1, 'alone ' + alone + ' vs stacked ' + stacked);
+  }
 });
 
 test('heavy blows track a guardian but drop where a non-guardian stood', () => {

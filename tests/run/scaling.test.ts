@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TUNING } from '../../src/core/tuning';
-import { AdaptiveDirector, SOLO_WAVE_SCALE, baseScaling, deathLimitFor } from '../../src/run/scaling';
+import { AdaptiveDirector, SOLO_WAVE_SCALE, baseScaling, bossHpMult, deathLimitFor } from '../../src/run/scaling';
 import { scoreFor, upgradeFor } from '../../src/run/result';
 import { timeLimitFor } from '../../src/run';
 
@@ -25,13 +25,28 @@ test('depth and party-mode multipliers follow TUNING.run', () => {
   }
 });
 
-test('death limit by depth: 8 / 6 / 5', () => {
-  assert.equal(deathLimitFor(1), 8);
-  assert.equal(deathLimitFor(4), 8);
-  assert.equal(deathLimitFor(5), 6);
-  assert.equal(deathLimitFor(9), 6);
-  assert.equal(deathLimitFor(10), 5);
-  assert.equal(deathLimitFor(25), 5);
+test('death budgets use fixed seats; Solo multipliers stay relative to authored values', () => {
+  for (let depth = 1; depth <= 25; depth++) {
+    assert.equal(deathLimitFor(depth, 'party'), depth < 5 ? 13 : depth < 10 ? 10 : 8);
+    assert.equal(deathLimitFor(depth, 'solo'), depth < 5 ? 8 : depth < 10 ? 6 : 5);
+    assert.deepEqual(baseScaling(depth, 'solo'), { hpMult: 1.2 ** (depth-1) * 0.95, dmgMult: 1.13 ** (depth-1) * 0.7, partyScale: 0.6 });
+    assert.equal(bossHpMult(depth, 'solo'), 1.2 ** (depth-1) * 0.58);
+    assert.equal(bossHpMult(depth, 'party'), 1.2 ** (depth-1) * TUNING.run.partyBossHpMult);
+  }
+});
+
+test('only the recent death term is normalized in Party', () => {
+  for (const mode of ['party', 'solo'] as const) {
+    const director = new AdaptiveDirector(mode);
+    director.update(1,0,0.9);
+    director.recordClear(60,30);
+    const healthy = director.score();
+    assert.ok(Math.abs(healthy - (0.55 + 0.35 * 0.5)) < 1e-9);
+    director.recordDeath(0);
+    assert.ok(Math.abs(healthy - director.score() - (mode === 'party' ? 0.18 : 0.3)) < 1e-9);
+    director.update(1,91,null);
+    assert.equal(director.score(),healthy);
+  }
 });
 
 test('time limit is the par time at every depth', () => {
@@ -41,7 +56,7 @@ test('time limit is the par time at every depth', () => {
 
 test('adaptive value climbs for a cruising party and falls for a struggling one, never leaving ±range', () => {
   const range = TUNING.run.adaptiveRange;
-  const good = new AdaptiveDirector();
+  const good = new AdaptiveDirector('party');
   let t = 0;
   for (let i = 0; i < 6000; i++) {
     t += 1 / 60;
@@ -51,7 +66,7 @@ test('adaptive value climbs for a cruising party and falls for a struggling one,
   }
   assert.ok(good.value > range * 0.7, 'cruising → near +range (' + good.value + ')');
 
-  const bad = new AdaptiveDirector();
+  const bad = new AdaptiveDirector('party');
   t = 0;
   for (let i = 0; i < 6000; i++) {
     t += 1 / 60;
@@ -65,7 +80,7 @@ test('adaptive value climbs for a cruising party and falls for a struggling one,
 
 test('adaptive value drifts slowly (no jumps) and is deterministic', () => {
   const run = (): number[] => {
-    const a = new AdaptiveDirector();
+    const a = new AdaptiveDirector('party');
     const out: number[] = [];
     let prev = 0;
     for (let i = 0; i < 1200; i++) {

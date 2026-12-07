@@ -1,6 +1,7 @@
 // Browser playtest (OpenGame-style gate without the Studio): builds dist/, serves it, drives REAL inputs in headless
 // Chrome, runs window.__omGame.runSelfTests(), captures screenshots into playtest-out/, and exits non-zero on any
 // console error, failed self-test or failed assertion. Usage: npm run playtest [-- --headed] [--keep]
+import { partyLayouts, soloEntries } from './playtest-party.mjs';
 import { walkLocale, switchLive } from './playtest-i18n.mjs';
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
@@ -262,6 +263,12 @@ try {
     // the HUD must describe THIS party (entity ids repeat between runs; frames once kept the previous run's names)
     const frameNames = await page.evaluate(() => [...document.querySelectorAll('.dr-pf-name')].map((e) => (e.textContent || '').toLowerCase()));
     check('hud: party frames show the ' + c.key + ' party', frameNames.length === 5 && new Set(frameNames).size === 5 && frameNames[0].includes(c.key) && Object.values(c.companions).every((k) => frameNames.some((n) => n.includes(k))), frameNames.join(' | '));
+    const names = (await state()).run.party.slice(1).map(p => p.name);
+    const baseNames = {paladin:'Haldis', priest:'Lioren', rogue:'Tamsk', mage:'Ysmer'};
+    const seats = ['tank','healer','dps','dps2','dps3'].filter(seat=>seat!==c.seat);
+    const classes = seats.map(seat=>c.companions[seat]);
+    const expectedNames = classes.map((key,i)=>baseNames[key]+(classes.filter(k=>k===key).length>1 ? ' '+classes.slice(0,i+1).filter(k=>k===key).length : ''));
+    check('hud: collision-only names for '+c.key, expectedNames.every((n,i)=>names[i]===n && frameNames[i+1].split(' · ')[0]===n.toLowerCase()), frameNames.join(' | '));
     await action('speed', { mult: 4 });
     let fought = false;
     let last = null;
@@ -364,6 +371,8 @@ try {
   await sleep(500);
   check('returns to hub after Moonwake', (await state()).phase === 'hub');
 
+  await partyLayouts(browser, page.url(), outDir, check, errors);
+  await soloEntries(browser, page.url(), check, errors);
   await switchLive(browser,page.url(),check,errors);
   for (const locale of ['en-XA','zh-CN']) await walkLocale(browser, page.url(), outDir, check, errors, locale);
   check('no console/page errors', errors.length === 0, errors.slice(0, 5).join(' | '));

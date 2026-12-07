@@ -51,8 +51,8 @@ Ground-targeted abilities land under the crosshair. Gamepad support is basic and
 - **The clock.** Each dungeon has a time limit (8:30 / 9:00). It starts when the party leaves the first room or enters combat.
   Finish in time to deepen your Seal: **+1**, **+2** with ≥ 20% of the clock left, **+3** with ≥ 40% left.
   Overtime still completes the dungeon (reduced rewards, no Seal upgrade).
-- **Deaths.** Every party-member death costs **10 s** and counts toward the **death limit** (8 at depth 1–4, 6 at 5–9,
-  5 at 10+). Exceed it and the run fails. Downed members respawn beside an ally after 8 s (3 s out of combat). If everyone is
+- **Deaths.** Every party-member death costs **10 s** and counts toward the **death limit** (13 / 10 / 8 for Party and 8 / 6 / 5 for Solo
+  at depths 1–4 / 5–9 / 10+). Exceed it and the run fails. Downed members respawn beside an ally after 8 s (3 s out of combat). If everyone is
   down it is a **wipe**: +15 s, the party returns to the checkpoint and the room resets. A failed run never lowers your Seal.
 - **Enemy forces.** Trash kills fill the forces bar; the final boss door needs the bar full. The requirement is at most
   85% of the dungeon's trash and can always be met without the optional packs.

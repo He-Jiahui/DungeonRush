@@ -56,7 +56,7 @@ export function buildHowTo(ctx: UiCtx): HTMLElement {
       h('ul', { class: 'dr-howto-list' },
         h('li', null, h('b', null, tr('howto.beatTheClock')), tr('howto.theTimerStartsTheMoment')),
         h('li', null, h('b', null, tr('howto.deepenTheSeal')), tr('howto.finishInTimeForDepth')),
-        h('li', null, h('b', null, tr('howto.deathsCostTime')), tr('howto.everyFallenPartyMemberRemoves', { deathPenalty: TUNING.run.deathPenalty, value: app.deathLimitFor(1) })),
+        h('li', null, h('b', null, tr('howto.deathsCostTime')), tr('howto.everyFallenPartyMemberRemoves', { deathPenalty: TUNING.run.deathPenalty, value: app.deathLimitFor(1, app.session?.options.partyMode ?? app.profile.lastPartyMode) })),
         h('li', null, h('b', null, tr('howto.downedNotGone')), tr('howto.theFallenRiseBesideAn', { wipePenalty: TUNING.run.wipePenalty })),
         h('li', null, h('b', null, tr('howto.deeperIsHarder')), tr('howto.eachStepOfSealDepth')),
         h('li', null, h('b', null, tr('howto.enemyForces')), tr('howto.everyFoeAddsToThe')),

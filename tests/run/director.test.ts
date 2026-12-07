@@ -210,7 +210,7 @@ test('death in combat: the respawn waits the full TUNING.run.respawnDelay', () =
 });
 
 test('wipe: penalty, party back at the checkpoint at full hp after 2 s, pulled enemies reset home', () => {
-  const f = makeRun('dg.emberfall');
+  const f = makeRun('dg.emberfall', { depth: 10 });
   const s = f.director.state;
   moveParty(f, f.world.layout.rooms[1].entry);
   f.run(0.2);
@@ -224,12 +224,17 @@ test('wipe: penalty, party back at the checkpoint at full hp after 2 s, pulled e
   const evs = f.run(0.1);
   assert.equal(eventsOf(evs, 'wipe').length, 1);
   assert.equal(s.deaths, 5);
+  assert.equal(s.deathLimit, 8);
+  assert.equal(s.phase, 'active');
+  assert.equal(s.penalty, 65);
   assert.equal(s.penalty, 5 * TUNING.run.deathPenalty + TUNING.run.wipePenalty);
   assert.ok(eventsOf(evs, 'timerPenalty').some((e) => e.reason === 'wipe' && e.seconds === TUNING.run.wipePenalty));
   f.run(1.7);
   assert.ok(f.party.every((p) => !p.alive));
   f.run(0.4);
+  assert.equal(new Set(f.party.map(p => `${p.pos.x},${p.pos.z}`)).size, 5);
   for (const p of f.party) {
+    assert.ok(f.world.isWalkable(p.pos, p.radius));
     assert.ok(p.alive);
     assert.equal(p.hp, p.stats.maxHp);
     assert.ok(Math.hypot(p.pos.x - s.checkpoint.x, p.pos.z - s.checkpoint.z) < 2.5);
@@ -272,12 +277,12 @@ test('death limit: exceeding it fails the run with a result', () => {
   const f = makeRun('dg.emberfall', { depth: 10 });
   begin(f);
   const s = f.director.state;
-  assert.equal(s.deathLimit, 5);
+  assert.equal(s.deathLimit, 8);
   const victim = f.party[1];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i <= s.deathLimit; i++) {
     f.world.kill(victim, null);
     f.run(0.05);
-    if (i < 5) {
+    if (i < s.deathLimit) {
       assert.equal(s.phase, 'active');
       f.world.revive(victim, 1);
     }

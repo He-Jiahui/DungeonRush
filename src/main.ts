@@ -115,7 +115,7 @@ class App implements IApp {
   listDungeons(): DungeonInfo[] { return listDungeons(); }
   affixesFor(dungeonId: string, depth: number): AffixDef[] { return affixesFor(dungeonId, depth); }
   timeLimitFor(dungeonId: string, depth: number): number { return timeLimitFor(dungeonId, depth); }
-  deathLimitFor(depth: number): number { return deathLimitFor(depth); }
+  deathLimitFor(depth: number, mode: PartyMode): number { return deathLimitFor(depth, mode); }
   soloOathText(role: Role): string { return oathDescription(role); }
 
   startRun(opts: RunOptions): void {

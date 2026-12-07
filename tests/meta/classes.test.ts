@@ -230,3 +230,18 @@ test('a three-seat save retains its picks, depth and progress and gains two inde
   store.set(PROFILE_KEY, JSON.stringify({ ...raw, companions: { ...raw.companions, dps2: 'tank', dps3: 'mage' } }));
   assert.deepEqual(meta.loadProfile().companions, { ...raw.companions, dps2: 'mage', dps3: 'mage' });
 });
+
+test('a newer-build companion key repairs just its seat; saving the repair is stable', () => {
+  const p = newProfile();
+  p.roles.rogue.level = 7;
+  p.sealDepth = 8;
+  p.inventory.push(makeItem('saved-loot', getItemBase('arm.gloamleathers')!, 'rare', 7));
+  Object.assign(p.companions, {tank:'paladin', healer:'priest', dps:'rogue', dps3:'mage'});
+  store.set(PROFILE_KEY, JSON.stringify({...p, companions:{...p.companions,dps2:'hunter'}}));
+  const repaired = meta.loadProfile();
+  assert.deepEqual(repaired, p);
+  meta.saveProfile(repaired);
+  const first = store.get(PROFILE_KEY);
+  meta.saveProfile(meta.loadProfile());
+  assert.equal(store.get(PROFILE_KEY), first);
+});

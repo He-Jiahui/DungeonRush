@@ -281,7 +281,7 @@ test('moonwake: run plumbing — director rooms carry their wing, clock and affi
   assert.equal(f.director.state.timeLimit, timeLimitFor(ID, 1));
   assert.equal(timeLimitFor(ID, 9), bp.info.parTime);
   assert.ok(affixesFor(ID, 4).length >= 1);
-  assert.equal(f.director.state.deathLimit, deathLimitFor(1));
+  assert.equal(f.director.state.deathLimit, deathLimitFor(1, 'party'));
   // forces: every mandatory pack and wave can pay for the boss door
   assert.ok(f.director.state.forcesRequired > 0);
   const spawned = f.world.hostiles().filter((h) => h.forces > 0).reduce((n, h) => n + h.forces, 0);

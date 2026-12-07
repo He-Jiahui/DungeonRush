@@ -26,7 +26,7 @@ audio — everything is procedural (geometry, GLSL, canvas textures, WebAudio sy
   Finishing in time upgrades the Seal: +1, or +2 with ≥ 20% of the clock left, or +3 with ≥ 40% left. Overtime still completes
   the dungeon (reduced rewards, no Seal upgrade).
 - **Death rules**: every party-member death removes 10 s from the clock and counts toward the **death limit**
-  (8 at depth 1–4, 6 at 5–9, 5 at 10+). Exceeding it fails the run (Seal breaks, consolation rewards). A downed member
+  (13 / 10 / 8 in Party; 8 / 6 / 5 in Solo, at depths 1–4 / 5–9 / 10+). Exceeding it fails the run (Seal breaks, consolation rewards). A downed member
   respawns beside a living ally after 8 s at 40% hp (out-of-combat: 3 s). If the whole party is down it is a **wipe**:
   +15 s penalty, party revives at the checkpoint (current room entry), the current room's enemies reset.
 - **Enemy forces**: every hostile has a forces value; the boss door needs forcesRequired (≈ 85% of the dungeon's total trash).

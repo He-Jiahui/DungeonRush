@@ -26,7 +26,7 @@ export function buildResult(state: RunState, world: IWorld, success: boolean, fa
   const timed = success && finalTime <= state.timeLimit;
   const forcesFrac = state.forcesRequired > 0 ? state.forces / state.forcesRequired : 1;
   const members: MemberStats[] = world.party(true).map((e) => ({
-    id: e.id, partySeat: e.partySeat,
+    id: e.id, partySeat: e.partySeat, companionOrdinal: e.companionOrdinal,
     name: e.name,
     role: e.role ?? state.options.role,
     classKey: e.classKey ?? e.role ?? state.options.role,

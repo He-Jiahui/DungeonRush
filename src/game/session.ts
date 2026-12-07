@@ -3,12 +3,12 @@
  * Headless-safe (no DOM, no three.js): the browser app and the node bot tests share this code path.
  */
 import { hashString, vadd, yawDir } from '../core/math';
-import { CLASS_ROLE, companionSeats, seatNumber, seatRole, SIM_DT, isClassKey } from '../core/types';
+import { CLASS_ROLE, companionSeats, seatRole, SIM_DT, isClassKey } from '../core/types';
 import type { ClassKey, Entity, IGameSession, IRunDirector, IWorld, CompanionPicks, PartySeat, Profile, RunOptions, RunState, SimEvent, Vec2 } from '../core/types';
 import { FORMATION, resolveCompanion, SEAT_DEFAULTS } from '../core/party';
 import { hasClass } from '../core/registry';
 import { installContent } from '../content';
-import { COMPANION_NAMES } from '../data';
+import { COMPANION_NAMES, companionOrdinals } from '../data';
 import { createWorld } from '../sim';
 import { meta } from '../meta';
 import { createAutoplayBrain, createCompanionBrain } from '../ai';
@@ -50,6 +50,9 @@ class GameSession implements IGameSession {
   }
 }
 
+// Keep the legacy three keys in their historical order, independently of display order.
+const SEED_SEAT_ORDER: readonly PartySeat[] = ['tank', 'dps', 'healer', 'dps2', 'dps3'];
+
 /**
  * Seed of a run that was not given one. A founding-class run with default companions hashes exactly what it always
  * did (balance tests pin those seeds); a class or companion pick that differs from its seat's default is mixed in.
@@ -60,7 +63,8 @@ export function defaultSeed(options: RunOptions): number {
   const cls = options.classKey ?? options.role;
   if (cls !== options.role) key += '#c=' + cls;
   if (options.partyMode === 'party') {
-    for (const seat of companionSeats(options.role)) {
+    for (const seat of SEED_SEAT_ORDER) {
+      if (seat === options.role) continue;
       const pick = options.companions?.[seat];
       if (pick !== undefined && pick !== SEAT_DEFAULTS[seat]) key += '#' + seat + '=' + pick;
     }
@@ -92,16 +96,18 @@ export function createSession(options: RunOptions, profile: Profile): IGameSessi
   const getRun = (): RunState | null => holder.director?.state ?? null;
   const holder: { director: IRunDirector | null } = { director: null };
 
+  const ordinals = companionOrdinals(options.role, companions);
   party.forEach(({ seat, cls }, i) => {
     const role = seatRole(seat);
     const isPlayer = i === 0;
     const spec = meta.buildMemberSpec(profile, cls, { isPlayer, playerRole: playerCls });
-    const number = seatNumber(seat);
+    const number = ordinals[seat];
     if (!isPlayer) spec.name = COMPANION_NAMES[cls] + (number ? ' ' + number : '');
     const off = isPlayer ? { x: 0, z: 0 } : FORMATION[seat];
     const pos = world.nearestWalkable(vadd(layout.spawn, { x: right.x * off.x + fwd.x * off.z, z: right.z * off.x + fwd.z * off.z }), 0.6);
     const ent = world.spawnPartyMember(spec, pos, layout.spawnYaw);
     ent.partySeat = seat;
+    if (number) ent.companionOrdinal = number;
     if (isPlayer) {
       playerId = ent.id;
       if (options.autoplay) ent.brain = createAutoplayBrain(role, getRun);

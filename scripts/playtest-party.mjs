@@ -1,0 +1,80 @@
+// Check the production picker, HUD and results with isolated storage at both supported desktop sizes.
+export async function partyLayouts(browser, url, out, check, errors) {
+  for (const locale of ['en', 'en-XA', 'zh-CN']) {
+    const page = await browser.newPage();
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.addInitScript(loc => localStorage.setItem('dungeonrush.locale', loc), locale);
+    const action = (a, b) => page.evaluate(([a,b]) => window.__omGame.sendAction(a,b), [a,b]);
+    const sizes = [[1280,720], [1024,640]];
+    try {
+      await page.goto(url);
+      await page.locator('[data-k="class-tank"]').click();
+      await page.locator('[data-k="comp-dps-rogue"]').click();
+      const chosenNames = await page.locator('.dr-comp-row [aria-checked="true"] small').allTextContents();
+      if (locale === 'en') check('picker numbers only the two Rogues', chosenNames.join('|') === 'Maelis|Tamsk 1|Ysmer|Tamsk 2', chosenNames.join(' | '));
+      const widths = async (stage, inspect) => {
+        for (const [width,height] of sizes) {
+          await page.setViewportSize({width,height});
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          const issues = await page.evaluate(inspect);
+          check(`${locale} ${stage} at ${width}x${height}`, !issues.length, issues.join('; '));
+          await page.screenshot({path:`${out}/party-${locale}-${width}-${stage}.png`});
+        }
+      };
+      await widths('picker', () => {
+        const panel = document.querySelector('.dr-setup'), rows = [...panel.querySelectorAll('.dr-comp-row')];
+        const issues = rows.length === 4 ? [] : ['expected four rows'];
+        const box = panel.getBoundingClientRect();
+        for (const node of [...panel.querySelectorAll('.dr-comp-seat,.dr-comp-row button,[data-k="start"]')]) {
+          panel.scrollTop += node.getBoundingClientRect().top - box.top - panel.clientHeight / 2;
+          const r = node.getBoundingClientRect();
+          if (r.top < Math.max(0,box.top)-1 || r.bottom > Math.min(innerHeight,box.bottom)+1 || r.left < Math.max(0,box.left)-1 || r.right > Math.min(innerWidth,box.right)+1 || node.scrollWidth > node.clientWidth+1) issues.push(node.textContent.trim());
+        }
+        return issues;
+      });
+      await page.locator('[data-k="start"]').click();
+      await page.locator('.dr-enter').click();
+      await page.locator('.dr-pf-name').nth(4).waitFor();
+      const hudNames = await page.locator('.dr-pf-name').allTextContents();
+      check(`${locale} picker names reach all four companion frames`, chosenNames.length===4 && chosenNames.every((n,i)=>hudNames[i+1]?.startsWith(n)));
+      await widths('hud', () => {
+        const frames = [...document.querySelectorAll('.dr-pf')].map(e => e.getBoundingClientRect());
+        const obstacles = ['.dr-run','.dr-actionbar'].map(s => document.querySelector(s).getBoundingClientRect());
+        const hits = (a,b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        return frames.length===5 && frames.every((r,i) => r.width && r.height && r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight && ![...obstacles,...frames.slice(i+1)].some(b=>hits(r,b))) ? [] : ['frames clipped or overlapping'];
+      });
+      await action('failRun');
+      await page.locator('.dr-results:visible').waitFor();
+      const resultNames = await page.locator('.dr-meters tbody th').allTextContents();
+      check(`${locale} results keep the four fielded names`, chosenNames.every((n,i)=>resultNames[i+1]?.includes(n)));
+      await widths('results', () => {
+        const rows = [...document.querySelectorAll('.dr-meters tbody tr')];
+        return rows.length===5 && rows.every(row=>{row.scrollIntoView({block:'nearest'}); const r=row.getBoundingClientRect(); return r.width>0 && r.height>0 && r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight;}) ? [] : ['five meter rows not reachable'];
+      });
+    } finally { await page.close(); }
+  }
+}
+
+export async function soloEntries(browser, url, check, errors) {
+  const p = await browser.newPage();
+  p.on('pageerror', e=>errors.push(e.message));
+  const act = (a,b) => p.evaluate(([a,b])=>window.__omGame.sendAction(a,b),[a,b]);
+  const solo = async entry => {
+    const intro = p.locator('.dr-enter:visible');
+    if (await intro.count()) await intro.click();
+    await p.locator('.dr-player-st [title="Lone Vigil"]:visible').waitFor();
+    const state = await p.evaluate(()=>window.__omGame.getState());
+    check(`Solo ${entry} fields one member with Lone Vigil`, state.run?.partyMode==='solo' && state.run.party.length===1 && await p.locator('.dr-pf').count()===1);
+  };
+  try {
+    await p.goto(url+'?autostart=mage&mode=solo&dps2=mage');
+    await p.locator('.dr-enter').waitFor();
+    await solo('autostart');
+    await act('failRun'); await p.locator('.dr-res-actions [data-depth]').click();
+    await solo('Run Again');
+    await act('hub'); await act('hubSelect',{partyMode:'solo',companions:{dps2:'rogue'}});
+    await p.locator('[data-k="start"]').click(); await solo('hubSelect and Start');
+    await act('hub'); await act('startRun',{partyMode:'solo',companions:{dps3:'mage'}}); await solo('startRun');
+  } finally { await p.close(); }
+}

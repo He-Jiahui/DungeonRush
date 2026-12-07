@@ -51,7 +51,7 @@ export const TUNING = {
     /** Five-seat groups have two additional damage dealers; keep enemy hit strength unchanged. */
     partyHpMult: 1.65,
     partyBossHpMult: 1.95,
-    /** enemy hp multiplier in solo mode (relative to the 3-player baseline) */
+    /** enemy hp multiplier in solo mode (relative to authored values) */
     soloHpMult: 0.95,
     soloDmgMult: 0.7,
     /** boss and mini-boss hp multiplier in solo mode (replaces soloHpMult for them) */

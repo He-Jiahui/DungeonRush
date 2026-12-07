@@ -523,6 +523,7 @@ export type BrainFactory = (self: Entity, world: IWorld, params: Record<string, 
 
 export interface Entity {
   partySeat?: PartySeat;
+  companionOrdinal?: number;
   id: number;
   kind: 'player' | 'companion' | 'enemy';
   team: Team;
@@ -1245,7 +1246,7 @@ export interface RoomRuntime {
   wave: number;
   waves: number;
 }
-export interface MemberStats { partySeat?: PartySeat; id: number; name: string; role: Role; classKey?: ClassKey; isPlayer: boolean; damageDone: number; healingDone: number; damageTaken: number; deaths: number; interrupts: number; combos: number }
+export interface MemberStats { partySeat?: PartySeat; companionOrdinal?: number; id: number; name: string; role: Role; classKey?: ClassKey; isPlayer: boolean; damageDone: number; healingDone: number; damageTaken: number; deaths: number; interrupts: number; combos: number }
 export interface RunResult {
   dungeonId: string;
   depth: number;
@@ -1453,7 +1454,7 @@ export interface IApp {
   affixesFor(dungeonId: string, depth: number): AffixDef[];
   timeLimitFor(dungeonId: string, depth: number): number;
   /** deaths allowed before the Seal breaks at a depth */
-  deathLimitFor(depth: number): number;
+  deathLimitFor(depth: number, mode: PartyMode): number;
   /** player-facing description of the solo-only passive for a role (shown wherever Solo mode is explained) */
   soloOathText(role: Role): string;
   startRun(opts: RunOptions): void;

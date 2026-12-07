@@ -14,7 +14,8 @@
  * Going back is NOT lossless and is not supported: an older (version-1) build still opens a save written here (it would
  * refuse a higher version and start a fresh profile), but it drops what it does not know — the progress and equipped
  * gear of the newer classes, their perks on any item, and the class and companion picks — and saving from that build
- * makes the loss permanent. Keep PROFILE_VERSION at 1 while changes stay additive in the forward direction.
+ * makes the loss permanent. An unknown newer-build companion class is repaired to that seat's default on load;
+ * saving from the older build persists the repair. Keep PROFILE_VERSION at 1 while changes stay additive in the forward direction.
  */
 import type { ClassKey, Item, PartyMode, Profile, Rarity, Role, RoleProgress, Settings, StatKey } from '../core/types';
 import { CLASS_KEYS, CLASS_ROLE, GEAR_SLOTS, PARTY_SEATS, isClassKey } from '../core/types';

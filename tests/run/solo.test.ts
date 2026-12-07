@@ -127,10 +127,10 @@ test('solo bosses use their own hp share; five-seat party bosses use a larger he
 });
 
 test('deathLimitFor is exported and never grows with depth', () => {
-  assert.equal(deathLimitFor(1), 8);
-  assert.equal(deathLimitFor(5), 6);
-  assert.equal(deathLimitFor(10), 5);
-  for (let d = 1; d < 20; d++) assert.ok(deathLimitFor(d + 1) <= deathLimitFor(d));
+  assert.equal(deathLimitFor(1, 'solo'), 8);
+  assert.equal(deathLimitFor(5, 'solo'), 6);
+  assert.equal(deathLimitFor(10, 'solo'), 5);
+  for (let d = 1; d < 20; d++) assert.ok(deathLimitFor(d + 1, 'solo') <= deathLimitFor(d, 'solo'));
 });
 
 test('registerRunContent is safe to call twice', () => {

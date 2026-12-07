@@ -1,4 +1,5 @@
 import { abilityDesc, abilityName, affixDesc, affixName, className, classText, companionName, dungeonBlurb, dungeonName, finalBossName, initial, vigilText } from '../content';
+import { companionOrdinals } from '../../data';
 import { tn } from '../i18n-dom';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
@@ -157,7 +158,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     const affixes = app.affixesFor(dungeon.id, state.depth);
     facts = h('div', { class: 'dr-facts' },
       h('div', null, h('small', null, tr('play.timeLimit')), h('b', null, fmtClock(limit))),
-      h('div', null, h('small', null, tr('play.deathLimit')), h('b', null, String(app.deathLimitFor(state.depth)))),
+      h('div', null, h('small', null, tr('play.deathLimit')), h('b', null, String(app.deathLimitFor(state.depth, state.partyMode)))),
       h('div', null, h('small', null, tr('play.seal')), h('b', null, fmtClock(limit * 0.8) + ' / ' + fmtClock(limit * 0.6))),
     );
     affixList = affixes.length
@@ -186,6 +187,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
   }));
 
   // ── companions: the class each AI companion plays in the four unoccupied seats (party mode) ──
+  const ordinals = companionOrdinals(cls.role, profile.companions);
   const companions = state.partyMode === 'party'
     ? h('div', { class: 'dr-companions', 'data-k': 'companions' }, companionSeats(cls.role).map(companionRow))
     : null;
@@ -199,14 +201,15 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     if (!picked) return h('div', { class: 'dr-comp-row' }, label, h('span', { class: 'dr-muted' }, tr('play.noClass')));
     if (options.length < 2) {
       return h('div', { class: 'dr-comp-row', style: roleStyle(picked) }, label,
-        h('span', { class: 'dr-comp-one', 'data-k': 'comp-' + seat + '-' + picked.key }, h('b', null, className(picked)), ' \u00B7 ' + companionName(picked.key, seat)));
+        h('span', { class: 'dr-comp-one', 'data-k': 'comp-' + seat + '-' + picked.key }, h('b', null, className(picked)), ' \u00B7 ' + companionName(picked.key, ordinals[seat])));
     }
     return h('div', { class: 'dr-comp-row' }, label,
       h('div', { class: 'dr-seg dr-role-switch dr-comp-seg', role: 'radiogroup', 'aria-label': tr('play.companionSeat', { seat: seatLabel }) }, options.map((c) => {
         const on = c.key === picked.key;
+        const name = companionName(c.key, on ? ordinals[seat] : undefined);
         return h('button', {
           class: 'dr-seg-btn' + (on ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), style: roleStyle(c),
-          'data-k': 'comp-' + seat + '-' + c.key, title: tr('play.companionClass', { name: companionName(c.key, seat), cls: className(c) }),
+          'data-k': 'comp-' + seat + '-' + c.key, title: tr('play.companionClass', { name: name, cls: className(c) }),
           onclick: () => {
             if (on) return;
             profile.companions[seat] = c.key;
@@ -214,7 +217,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
             remember();
             refresh();
           },
-        }, className(c), h('small', null, companionName(c.key, seat)));
+        }, className(c), h('small', null, name));
       })));
   }
 

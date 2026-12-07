@@ -3,6 +3,7 @@
  * budgets and enemy attack cadence toward how the run is going. Everything is a pure function of sim state, so a run
  * stays deterministic.
  */
+import { AUTHORED_PARTY, MAX_PARTY } from '../core/party';
 import { clamp } from '../core/math';
 import type { PartyMode } from '../core/types';
 import { TUNING } from '../core/tuning';
@@ -36,10 +37,9 @@ export function bossHpMult(depth: number, partyMode: PartyMode): number {
 }
 
 /** the run fails when deaths exceed this */
-export function deathLimitFor(depth: number): number {
-  if (depth >= 10) return 5;
-  if (depth >= 5) return 6;
-  return 8;
+export function deathLimitFor(depth: number, mode: PartyMode): number {
+  const authored = depth >= 10 ? 5 : depth >= 5 ? 6 : 8;
+  return mode === 'party' ? Math.round(authored * MAX_PARTY / AUTHORED_PARTY) : authored;
 }
 
 /** hp samples kept for the rolling average (one every SAMPLE_EVERY seconds of combat ≈ the last 20 s) */
@@ -56,6 +56,8 @@ const DRIFT_RATE = 0.016;
  * ~20 s of combat, and room clear speed against each room's expected time.
  */
 export class AdaptiveDirector {
+  constructor(private readonly mode: PartyMode) {}
+
   value = 0;
   private readonly hp = new Float64Array(HP_SAMPLES);
   private hpCount = 0;
@@ -101,6 +103,7 @@ export class AdaptiveDirector {
       for (let i = 0; i < this.hpCount; i++) sum += this.hp[i];
       hpTerm = clamp((sum / this.hpCount - 0.6) / 0.3, -1, 1);
     }
-    return clamp(0.55 * hpTerm + 0.35 * this.speed - 0.3 * this.deaths.length, -1, 1);
+    const deathWeight = this.mode === 'party' ? 0.3 * AUTHORED_PARTY / MAX_PARTY : 0.3;
+    return clamp(0.55 * hpTerm + 0.35 * this.speed - deathWeight * this.deaths.length, -1, 1);
   }
 }

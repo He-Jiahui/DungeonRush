@@ -3,7 +3,7 @@
  * safe in-room positions, party queries, epoch-guarded scheduling, summons and zone ownership cleanup.
  */
 import type { Entity, IWorld, RoomDef, Vec2 } from '../core/types';
-import { PARTY_SEATS } from '../core/types';
+import { AUTHORED_PARTY, MAX_PARTY } from '../core/party';
 import { clamp, vdistSq } from '../core/math';
 
 export interface Arena {
@@ -82,14 +82,19 @@ export const livingParty = (world: IWorld): Entity[] => world.party(false);
 
 /** Authored damage totals and add counts are calibrated for three. Retain the solo
  * portion and extend that curve through all five living seats (deaths reduce it). */
+const livingSeats = (world: IWorld): number => clamp(livingParty(world).length, 1, MAX_PARTY);
+
 export function partyShare(world: IWorld): number {
-  return clamp(livingParty(world).length, 1, PARTY_SEATS.length) / 3;
+  return livingSeats(world) / AUTHORED_PARTY;
 }
 
 /** Above the authored trio, grow add waves at half rate: there is still only one tank and healer. */
 export function addCount(world: IWorld, authored: number): number {
-  const share = partyShare(world);
-  return Math.max(1, Math.round(authored * (share <= 1 ? share : 1 + (share - 1) / 2)));
+  const n = livingSeats(world);
+  // Scale the count before dividing so a half-add tie (three authored, four alive) rounds up.
+  const count = n <= AUTHORED_PARTY ? authored * n / AUTHORED_PARTY
+    : authored + authored * (n - AUTHORED_PARTY) / (2 * AUTHORED_PARTY);
+  return Math.max(1, Math.round(count));
 }
 
 /** Only one healer even in a full group; avoid increasing unavoidable pressure per target past the authored maximum. */

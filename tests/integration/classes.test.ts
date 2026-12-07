@@ -158,3 +158,55 @@ test('DPS seats resolve independently, including repeats; replay uses actual sea
   assert.equal(seed({ dps: 'rogue' }), seed({}), 'occupied DPS 1 is ignored');
   assert.equal(seed({ dps2: 'rogue', dps3: 'mage' }, 'solo'), seed({}, 'solo'));
 });
+
+test('legacy seed table from 6688cd4: default Party, two non-default companions and Solo', () => {
+  // Columns: dungeon, depth, Party tank/dps/healer, tank + Rogue + Priest, Solo tank/dps/healer.
+  const rows = [
+    ['dg.emberfall', 1, 3182968022, 1768565, 4101922167, 2401060091, 1328612205, 190595492, 3071409578],
+    ['dg.emberfall', 5, 2965795170, 1859525505, 3079095403, 3056236391, 3957228609, 908502824, 2714336406],
+    ['dg.reliquary', 1, 3302417578, 3678403353, 405290163, 2025020335, 900306265, 3567304656, 3607566286],
+    ['dg.reliquary', 5, 1859608382, 282236813, 480959199, 1437625027, 254996069, 3844438764, 1769741538],
+    ['dg.moonwake', 1, 3378509979, 2046352558, 1066644838, 4018265722, 1228099398, 961367125, 706382141],
+    ['dg.moonwake', 5, 3327887511, 3211159466, 263069546, 3968376982, 1436738634, 3713656409, 1008385817],
+  ] as const;
+  for (const [dungeonId, depth, ...seeds] of rows) {
+    for (const [i, role] of ROLES.entries()) {
+      const base = opts({ dungeonId, depth, role, companions: newProfile().companions });
+      assert.equal(defaultSeed(base), seeds[i]);
+      assert.equal(defaultSeed({ ...base, companions: { [role]: ALT[role] } }), seeds[i]);
+      for (const companions of [{ dps2: 'rogue' }, { dps3: 'mage' }] as const) {
+        assert.notEqual(defaultSeed({ ...base, companions }), seeds[i]);
+        assert.equal(defaultSeed({ ...base, companions, partyMode: 'solo' }), seeds[4+i]);
+      }
+    }
+    assert.equal(defaultSeed(opts({ dungeonId, depth, role: 'tank', companions: { dps: 'rogue', healer: 'priest' } })), seeds[3]);
+  }
+});
+
+test('only fielded companions with colliding names get ordinals in spawn order and results', () => {
+  for (const [classKey, companions, names] of [
+    ['rogue', { dps2: 'rogue', dps3: 'rogue' }, ['Orrin','Maelis','Tamsk 1','Tamsk 2']],
+    ['tank', { dps: 'mage', dps2: 'mage', dps3: 'mage' }, ['Maelis','Ysmer 1','Ysmer 2','Ysmer 3']],
+    ['tank', {}, ['Maelis','Vesh','Ysmer','Tamsk']],
+  ] as const) {
+    const s = createSession(opts({ role: CLASS_ROLE[classKey], classKey, companions }), newProfile());
+    const party = s.world.party(true);
+    assert.deepEqual(party.slice(1).map(e => e.name), names);
+    for (const [i,e] of party.entries()) for (const other of party.slice(i+1)) assert.ok(Math.hypot(e.pos.x-other.pos.x,e.pos.z-other.pos.z)>=1);
+    const rows = buildResult(s.run,s.world,true).members;
+    assert.deepEqual(rows.slice(1).map(m=>m.name), names);
+    assert.equal(new Set(rows.map(m=>m.id)).size, 5);
+  }
+});
+
+test('a player changing role only masks their occupied seat, including after reload', () => {
+  const p = newProfile();
+  Object.assign(p.companions, {tank:'paladin', healer:'priest', dps:'rogue'});
+  const seats = (cls: ClassKey) => createSession(opts({role:CLASS_ROLE[cls],classKey:cls}), meta.loadProfile()).options.companions;
+  meta.saveProfile(p);
+  assert.deepEqual(seats('tank'), {healer:'priest', dps:'rogue', dps2:'mage', dps3:'rogue'});
+  assert.deepEqual(seats('healer'), {tank:'paladin', dps:'rogue', dps2:'mage', dps3:'rogue'});
+  assert.deepEqual(seats('mage'), {tank:'paladin', healer:'priest', dps2:'mage', dps3:'rogue'});
+  assert.deepEqual(seats('rogue'), seats('mage'));
+  assert.equal(seats('tank')?.dps, 'rogue');
+});

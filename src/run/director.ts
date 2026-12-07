@@ -132,7 +132,7 @@ class RunDirector implements IRunDirector {
   private readonly affixes: AffixRuntime;
   /** the Lone Vigil (solo mode only) */
   private readonly solo: SoloRuntime | null;
-  private readonly adaptive = new AdaptiveDirector();
+  private readonly adaptive: AdaptiveDirector;
   private readonly queue: SimEvent[] = [];
   private readonly player: Entity;
   private playerRoom = 0;
@@ -145,6 +145,7 @@ class RunDirector implements IRunDirector {
 
   constructor(world: IWorld, options: RunOptions) {
     this.world = world;
+    this.adaptive = new AdaptiveDirector(options.partyMode);
     this.bp = getBlueprint(options.dungeonId);
     this.rng = world.rng.fork('run.director');
     const depth = Math.max(1, Math.floor(Number.isFinite(options.depth) ? options.depth : 1));
@@ -163,7 +164,7 @@ class RunDirector implements IRunDirector {
       elapsed: 0,
       penalty: 0,
       deaths: 0,
-      deathLimit: deathLimitFor(depth),
+      deathLimit: deathLimitFor(depth, options.partyMode),
       forces: 0,
       forcesRequired: 0,
       rooms: [],
