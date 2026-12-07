@@ -28,6 +28,7 @@ export class Hud {
   private readonly reticle = new Reticle();
   private readonly objective: ObjectiveMarker;
   private bound: ISessionView | null = null;
+  private jumpHintShown=false;
   private comboCount = 0;
   private comboClock = 0;
   private forcesDone = false;
@@ -38,7 +39,7 @@ export class Hud {
 
   private observer?: ResizeObserver;
 
-  constructor(ctx: UiCtx) {
+  constructor(private readonly ctx: UiCtx) {
     this.player = new PlayerHud(ctx);
     this.party = new PartyFrames(ctx);
     this.runPanel = new RunPanel(ctx);
@@ -135,6 +136,10 @@ export class Hud {
           if (ev.targetId === me && ev.amount > 0 && !ev.dot) this.vignette.hit(ev.amount / Math.max(1, session.player.stats.maxHp));
           break;
         case 'abilityStart':
+          if (!this.jumpHintShown && ev.telegraph?.low && session.world.getEntity(ev.id)?.team==='hostile') {
+            this.jumpHintShown=true;
+            a.callout(tr('hud.jump.hint',{key:this.ctx.app.input.actionLabel('jump')}),'dodge');
+          }
           if (ev.id === me) this.player.abilityFired(ev.abilityId);
           break;
         case 'abilityFailed':

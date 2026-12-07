@@ -46,11 +46,14 @@ Use `BASE=/ npm run smoke:pages` to test the same build at the site root.
 | Camera / aim | Mouse (pointer lock) · wheel to zoom | Right stick |
 | Basic attack chain (hold to keep swinging) | Left mouse | RT |
 | Heavy ability | Right mouse | LT |
-| Abilities 1 / 2 / 3 | Q / E / R | X / Y / B |
-| Ultimate | F | RB |
-| Dodge (i-frames, 2 charges) | Space | A |
-| Lock / cycle / clear target | Tab | LB / right-stick click |
+| Skills 1–4 (Classic layout) | Q / E / R / X | X / Y / RB / LB |
+| Ultimate | F | Left-stick click |
+| Spec utility (move, guard, ward or mend) | Left Shift | B |
+| Jump over low ground attacks | Space | A |
+| Lock / cycle / clear target | Tab | Right-stick click |
 | Pause (also releases the mouse) | Esc | Start |
+
+In Settings → Controls, choose Classic, Numbers (`1/2/3/4`, `5`, `Shift`), Hybrid (`1/2/3/Q`, `F`, `E`), or Custom. These keys activate the four skills, ultimate and spec utility. Space jumps in every preset. Time the jump so the low attack passes while you are airborne.
 
 Attacks go where the camera aims, with light aim assist toward enemies near the crosshair; Tab hard-locks a target.
 Ground-targeted abilities land under the crosshair. Gamepad support is basic and has not been tested on real hardware.
@@ -73,22 +76,24 @@ Ground-targeted abilities land under the crosshair. Gamepad support is basic and
 - **Reading a fight.** Orange-red ground shapes are enemy attacks: what the decal shows is exactly what gets hit. Cast bars
   marked **INTERRUPT** can be stopped with your interrupt. Dodging through an attack avoids it entirely.
 
-### Classes (ten, across three roles)
+### Classes and specializations
 
-A five-person party has one tank, one healer and three damage dealers. Pick any of the ten classes for your seat.
+Choose a specialization in the hub. It determines your seat, basic chain, heavy attack, ultimate and utility. Equip four different skills from your class. At least two must come from the active specialization. Each companion uses its recommended four. The party holds one tank, one healer and three damage dealers.
 
-| Role | Class | Kit highlights |
-|---|---|---|
-| Tank | **Holdfast** | 3-hit mace chain · Rimbreaker Bash (interrupt + primer) · Breakline Rush (gap-closer, detonator) · Iron Bellow (AoE taunt) · Lattice Barrier (party mitigation) · Riftcleave (ultimate) · Guard Roll |
-| Tank | **Paladin** | shield-and-hammer chain that stacks Ringing Guard and self-heals · Overrule (interrupt + stun + primer) · Writ of Summons (thrown-hammer ranged taunt, detonator) · Sworn Ground (ground that taunts, burns and heals allies) · Unbowed (active mitigation) · Last Rampart (party-save ultimate) · Shieldstep |
-| Damage | **Vesperblade** | 3-hit blade chain · Gloam Lunge (detonator) · Sigil Knife (ranged primer) · Gloamstride (dash-through primer) · Cutting Heel (interrupt) · Gloaming Frenzy (burst ultimate) · Smoke Slip |
-| Damage | **Rogue** | melee build-and-spend: fast chain builds Tally notches and Venom stacks · Settle the Tally (finisher, stronger from behind) · Turncloak (step behind the target, detonator) · Shinsplitter (kick interrupt + stun + primer) · Gutter Smoke (weakening cloud) · Call In Every Debt (flurry ultimate) · Fade Roll (drops threat) |
-| Damage | **Mage** | ranged caster, 16–22 m: 3-bolt chain · Lodestar Bolt (charged detonator) · Rime Seal (ground-targeted frost, root + primer) · Hushing Arc (line interrupt + primer) · Cinderfall (marked, delayed falling star) · Glyphstorm (channelled ultimate) · Fold Step (blink) |
-| Damage | **Ashbinder** | ranged fiend-binder and flame, 18–22 m, resource Kindling: 3-cinder chain · Cinderheart (charged detonator) · Call Gnawling (a bound fiend latches onto one enemy and Ignites what stands near it) · Choking Brand (line interrupt + primer) · Brimstone Gate (delayed rift that detonates Ignite, then smoulders) · Call the Ruinmaw (a great fiend mauls an area for 6 s) · Cinder Slip (blink) |
-| Damage | **Snarewright** | bow and snares, 22–26 m, resource Tension: 3-arrow chain ending in a Marking broadhead · Longdraw (0.75 s draw, piercing detonator) · Gripjaw Snare (trap that waits for prey, roots + Marks) · Recoil Shot (line interrupt that springs you back) · Blastcask Snare (powder-cask trap, detonates Marks + Ignites) · Thousandfletch (arrow rain ultimate) · Briar Tumble |
-| Damage | **Galecarver** | storm posts and lightning, 18–22 m, resource Static, not a healer: 3-spark chain ending in an instant Thunderlash · Stormnail (charged sky strike, detonator) · Carve Stormpost (a post that pulses lightning and Shocks for 10 s) · Snapgale (cone interrupt + push) · Ridgeleap (crack the ground, leap back behind a self-shield) · Stormcrown Post (great post ultimate) · Static Drift (blink) |
-| Healer | **Lumenweaver** | 3-shot dart chain (finisher detonates) · Glarebrand (interrupt + primer) · Lantern Touch (smart heal) · Gleaming Ground (heal zone) · Facet Shield (ward + cleanse) · Dawn Chorus (revive + heal ultimate) · Glimmer Hop |
-| Healer | **Priest** | holy bolt chain whose finisher mends the most wounded ally · Word of Stillness (interrupt + silence + primer) · Graven Prayer (cast-time big heal) · Tending Rite (heal over time + cleanse) · Votive Mantle (absorb shield, 2 charges) · Undying Canticle (revive + song ultimate) · Drifting Step |
+| Class | Specializations in hub order |
+|---|---|
+| Holdfast | Bulwark (tank), Breaker (damage), Warcaller (tank) |
+| Paladin | Bastion (tank), Gavel (damage), Sanctum (healer) |
+| Vesperblade | Gloamedge, Stormtread, Knifecaster (damage) |
+| Rogue | Cutthroat, Venomcraft, Smokehand (damage) |
+| Mage | Starscribe, Emberquill, Hoarfrost (damage) |
+| Lumenweaver | Dawnmender (healer), Sunlancer (damage), Prismward (healer) |
+| Priest | Vigilkeeper (healer), Votary (healer), Dirgecaller (damage) |
+| Ashbinder | Fiendleash, Slowburn, Kilnburst (damage) |
+| Snarewright | Gripline, Farshot, Wayfarer (damage) |
+| Galecarver | Thunderhead (damage), Rainpost (healer), Groundwire (damage) |
+| Hollowmask | Stonehide Mask (tank), Rainmother Mask (healer), Thornfang Mask (damage) |
+| Hawkreeve | Skyleash, Longcast, Talonstep (damage) |
 
 **Action bar:** The chips below each skill show its combat jobs. AoE means area damage; DR means damage reduction. The basic slot shows the next chain step.
 
@@ -98,7 +103,7 @@ abilities consume any primer — yours or an ally's — for bonus damage and res
 ### Solo, party and dynamic difficulty
 
 - **Party** — you plus four AI companions who fill the remaining seats (they tank, heal, interrupt, combo, dodge telegraphs
-  and keep pace with your level and gear). In the hub you choose which class each companion plays; any of the ten
+  and keep pace with your level and gear). In the hub you choose which class each companion plays; any of the twelve
   classes can be an AI companion. Each damage seat has its own pick. A damage player takes DPS 1; DPS 2 and 3 default to Mage and Rogue. Repeated classes are allowed.
 - **Solo** — just you. Enemies are scaled for one player, bosses scale their party-shaped mechanics, and you carry the
   visible **Lone Vigil** passive (sustain, resilience and a "Last Light" death-save) in place of a party.
@@ -175,7 +180,7 @@ node scripts/shots-view.mjs --set moonwake --quality low                        
 | Instances / dungeons | ✅ three seeded dungeons, eight spaces each; one is an open-air, multi-level instance |
 | Timed death challenge | ✅ Seal timer, death penalties, death limit, wipes and checkpoints |
 | Co-op and/or dynamic difficulty, plus complete solo | ✅ AI-companion party, true Solo mode, adaptive director · optional five-seat co-op with the local LAN server |
-| Role assignment: tank / damage / healer | ✅ ten classes over five seats; companions fill the other four seats with the classes you pick |
+| Role assignment: tank / damage / healer | ✅ twelve classes over five seats; companions fill the other four seats with the classes you pick |
 | Increasing key / layer difficulty | ✅ Seal Depth scaling + six affixes |
 | Wave-based trash packs | ✅ pulled packs and locked wave arenas |
 | Epic phased bosses | ✅ three mini-bosses, three three-phase final bosses |

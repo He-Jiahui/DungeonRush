@@ -21,7 +21,6 @@ export function picksForRole(role:Role):ClassPick[] {
 export function validateLoadout(cls:ClassDef,index:SpecIndex,ids:readonly string[]):{ok:true}|{ok:false;reason:'count'|'unknown'|'duplicate'|'minCurrent'} {
   const specs=specsFor(cls), current=specs.find(s=>s.index===index);
   if(!current)return {ok:false,reason:'unknown'};
-  if(current.defaultLoadout.length===3 && specs.length===1 && ids.length===3 && ids.every((id,i)=>id===current.defaultLoadout[i]))return {ok:true};
   if(ids.length!==4)return {ok:false,reason:'count'};
   if(new Set(ids).size!==4)return {ok:false,reason:'duplicate'};
   if(ids.some(id=>!specs.some(s=>s.pool.includes(id))))return {ok:false,reason:'unknown'};
