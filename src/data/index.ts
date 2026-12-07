@@ -13,6 +13,9 @@ import { PALADIN_KIT } from './paladin';
 import { ROGUE_KIT } from './rogue';
 import { MAGE_KIT } from './mage';
 import { PRIEST_KIT } from './priest';
+import { ASHBINDER_KIT } from './ashbinder';
+import { SNAREWRIGHT_KIT } from './snarewright';
+import { GALECARVER_KIT } from './galecarver';
 import { addClassPerks } from './items';
 import { CLASS_STATUSES, PRIMER_STATUSES } from './statuses';
 
@@ -30,6 +33,8 @@ export const KITS: readonly ClassKit[] = [
   HOLDFAST_KIT, VESPERBLADE_KIT, LUMENWEAVER_KIT,
   // NEW-CLASS-KITS: later class modules (one ClassKit each, imported above)
   PALADIN_KIT, ROGUE_KIT, MAGE_KIT, PRIEST_KIT,
+  // t612u: three ranged damage classes (fiends and flame, bow and snares, storm posts and lightning)
+  ASHBINDER_KIT, SNAREWRIGHT_KIT, GALECARVER_KIT,
 ];
 
 export const CLASS_DEFS: readonly ClassDef[] = KITS.map((k) => k.def);
@@ -45,6 +50,7 @@ export const COMPANION_TALENT_ORDER: Partial<Record<ClassKey, readonly string[]>
 export const COMPANION_NAMES: Readonly<Record<ClassKey, string>> = {
   tank: 'Orrin', dps: 'Vesh', healer: 'Maelis',
   paladin: 'Haldis', rogue: 'Tamsk', mage: 'Ysmer', priest: 'Lioren',
+  ashbinder: 'Corvane', snarewright: 'Ettra', galecarver: 'Brannoch',
 };
 
 /** Only fielded AI names can collide. Assign ordinals in display order, excluding the player. */

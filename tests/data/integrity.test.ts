@@ -32,10 +32,14 @@ const FOUNDING_DEFS = CLASS_DEFS.filter((c) => (ROLES as ClassKey[]).includes(c.
 const NO_MOBILITY_SKILL: Partial<Record<ClassKey, string>> = {
   paladin: 'holds ground: pulls enemies to itself with a thrown-hammer ranged taunt instead of leaping to them',
   mage: 'fights from 26 m: range is its reach, and the Fold Step blink is its escape',
+  ashbinder: 'its bound fiends do the chasing (a Gnawling clings to its prey wherever it runs); Cinder Slip is its escape',
 };
 /** wind-ups longer than the slot window, on purpose (ability id → reason) */
 const LONG_WINDUPS: Record<string, string> = {
   'mage.lodestar': 'the charged nuke: a 0.9 s cast the mage walks through slowly is the readable cast of a ranged class',
+  'ash.cinderheart': 'the Ashbinder\'s charged brimstone: a slow, visible 0.6 s wind-up before the primer detonation',
+  'snare.longdraw': 'a full bow draw: 0.75 s at a crawl is the price of the piercing, detonating arrow',
+  'gale.nail': 'calling the sky down: a 0.6 s wind-up with the strike point marked on the ground',
 };
 /** every status a class module registers: the shared primers plus each kit's own */
 const PLAYER_STATUSES = [...PRIMER_STATUSES, ...KITS.flatMap((k) => k.statuses)];
