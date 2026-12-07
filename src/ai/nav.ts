@@ -567,7 +567,11 @@ export class GridNav implements INav {
   private trackProgress(self: Entity, st: AgentNav, now: number): void {
     if (now - st.progressT < NAV_TUNING.stuckWindow) return;
     const moved = Math.hypot(self.pos.x - st.progressPos.x, self.pos.z - st.progressPos.z);
-    const wasTrying = st.pushing && !self.rooted && !self.stunned && self.action === null;
+    // an action that lets its caster walk (party casts, moveMult > 0) still counts: a caster chaining casts while
+    // walking into a corner must get the sidestep too
+    const act = self.action;
+    const walking = act === null || (self.abilities.find((a) => a.def.id === act.abilityId)?.def.moveMult ?? (self.team === 'party' ? 1 : 0)) > 0;
+    const wasTrying = st.pushing && !self.rooted && !self.stunned && walking;
     if (wasTrying && moved < NAV_TUNING.stuckDist) {
       st.blocked = true;
       st.nudgeSign = -st.nudgeSign;

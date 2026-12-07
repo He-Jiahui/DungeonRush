@@ -1,7 +1,9 @@
 /**
  * Danger sensing for party brains: hostile wind-up telegraphs (entity.action.telegraph) and hostile ground
  * zones (arming or active). Finds the nearest safe walkable spot and says when walking would be too slow
- * (then the brain dodges). Basic swings are ignored on purpose — standing in them is the tank's job.
+ * (then the brain dodges). Basic swings are ignored on purpose — standing in them is the tank's job — except, on request,
+ * the ones a hostile is winding up at the asking brain itself (a melee damage dealer that pulled aggro answers those with
+ * a spare dodge charge; see Threat.swing).
  */
 import { pointInShape } from '../core/math';
 import type { Entity, IWorld, ResolvedShape, Vec2 } from '../core/types';
@@ -20,6 +22,13 @@ export interface Threat {
   tracking: boolean;
   /** rough hit size before mitigation (power coefficient × caster power), for deciding whether a dodge is worth a charge */
   damage: number;
+  /** a basic melee swing aimed at this brain (only collected when asked for): never worth walking away from */
+  swing: boolean;
+}
+
+export interface ThreatOpts {
+  /** also collect basic-tagged hostile wind-ups whose target is self */
+  swingsAtSelf?: boolean;
 }
 
 /** human-ish reaction: a telegraph is noticed this long after it appears */
@@ -27,7 +36,7 @@ const REACTION = 0.12;
 /** tracking wind-ups stop following their target this long before release (sim rule) */
 const TRACK_LOCK = 0.2;
 
-export function collectThreats(world: IWorld, self: Entity, out: Threat[]): Threat[] {
+export function collectThreats(world: IWorld, self: Entity, out: Threat[], opts: ThreatOpts = {}): Threat[] {
   out.length = 0;
   const range2 = 30 * 30;
   for (const h of world.entities) {
@@ -37,11 +46,12 @@ export function collectThreats(world: IWorld, self: Entity, out: Threat[]): Thre
     if ((h.pos.x - self.pos.x) ** 2 + (h.pos.z - self.pos.z) ** 2 > range2) continue;
     if (a.phase === 'windup' && a.t < REACTION) continue;
     const st = findAbility(h, a.abilityId);
-    if (st && st.def.tags && st.def.tags.includes('basic')) continue;
+    const swing = !!st && !!st.def.tags && st.def.tags.includes('basic');
+    if (swing && !(opts.swingsAtSelf && a.phase === 'windup' && a.targetId === self.id)) continue;
     const timeLeft = a.phase === 'windup' ? Math.max(0, a.duration - a.t) : 0;
     const tracking = !!st?.def.tracking && a.phase === 'windup' && timeLeft > TRACK_LOCK;
     const damage = st ? powerCoefficient(st.def) * h.stats.power * h.stats.damageDealtMult : 0;
-    out.push({ shape: a.telegraph, timeLeft, srcId: h.id, tracking, damage });
+    out.push({ shape: a.telegraph, timeLeft, srcId: h.id, tracking, damage, swing });
   }
   for (const z of world.zones) {
     if (z.team === self.team) continue;
@@ -60,15 +70,21 @@ export function collectThreats(world: IWorld, self: Entity, out: Threat[]): Thre
     const owner = world.getEntity(z.ownerId);
     // pinned zones may resolve their damage in script (shared blows): treat them as heavy
     const damage = pinned && coef === 0 ? Infinity : coef * (owner ? owner.stats.power : 0) * z.amountMult;
-    out.push({ shape: z.shape, timeLeft: Math.max(0, z.delayLeft), srcId: z.ownerId, tracking: pinned, damage });
+    out.push({ shape: z.shape, timeLeft: Math.max(0, z.delayLeft), srcId: z.ownerId, tracking: pinned, damage, swing: false });
   }
   return out;
 }
 
+/** the most urgent threat covering p; real hazards (anything but a basic swing) always outrank swings */
 export function threatAt(threats: readonly Threat[], p: Vec2, pad: number): Threat | null {
   let worst: Threat | null = null;
   for (const t of threats) {
     if (!pointInShape(t.shape, p, pad)) continue;
+    if (worst && worst.swing !== t.swing) {
+      if (!worst.swing) continue;
+      worst = t;
+      continue;
+    }
     if (!worst || t.timeLeft < worst.timeLeft) worst = t;
   }
   return worst;

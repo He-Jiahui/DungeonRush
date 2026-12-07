@@ -10,12 +10,16 @@ import type { Entity, IWorld, RunState, SimEvent } from '../../src/core/types';
 import { createAutoplayBrain, MELEE_SLOT_CAP, meleeSlotHolders } from '../../src/ai';
 import { ENEMY_BRAINS } from '../../src/ai/enemyBrain';
 import { ENEMY_DEFS } from '../../src/ai/roster';
+import { MOON_ENEMY_DEFS } from '../../src/ai/rosterMoonwake';
 import { meta, newProfile } from '../../src/meta';
 import { allFinite, arenaWorld, damageTo, run, spawnCompanion, spawnDummy } from './harness';
 
-test('every trash enemy engages and damages a party dummy; all nine brains are exercised', () => {
+/** every trash roster: the founding twelve and the Moonwake six */
+const ALL_TRASH = [...ENEMY_DEFS, ...MOON_ENEMY_DEFS];
+
+test('every trash enemy engages and damages a party dummy; every brain archetype is exercised', () => {
   const brains = new Set<string>();
-  for (const def of ENEMY_DEFS) {
+  for (const def of ALL_TRASH) {
     const world = arenaWorld(3);
     const dummy = spawnDummy(world, { x: 22, z: 22 });
     const e = world.spawnEnemy(def.id, { x: 22, z: 31 });
@@ -29,7 +33,7 @@ test('every trash enemy engages and damages a party dummy; all nine brains are e
 });
 
 test('telegraph rules: > 60 damage winds up >= 0.6 s, > 110 winds up >= 1.0 s; caster signatures are interruptible', () => {
-  for (const def of ENEMY_DEFS) {
+  for (const def of ALL_TRASH) {
     const power = def.stats.power;
     for (const id of def.abilities) {
       const a = getAbility(id);

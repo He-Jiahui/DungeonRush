@@ -12,9 +12,9 @@
  */
 import { getStatus, hasStatusDef } from '../core/registry';
 import { vdist } from '../core/math';
-import type { Brain, Entity, IWorld, Role, RunState, Vec2 } from '../core/types';
+import type { AbilityDef, Brain, Entity, IWorld, Role, RunState, Vec2 } from '../core/types';
 import { Action, BehaviorTree, Blackboard, type BtNode, Condition, FAILURE, ReactiveSelector, ReactiveSequence, RUNNING, type Status, SUCCESS } from './bt';
-import { face, findAbility, hpPct, livingEntity, resetIntent, setMove } from './common';
+import { allEffectsOf, face, findAbility, hpPct, livingEntity, resetIntent, setMove } from './common';
 import { collectThreats, findSafeSpot, type Threat, threatAt } from './danger';
 import { analyzeKit, fire, isReady, type Kit, type KitAbility } from './kit';
 import { getNav, type GridNav } from './nav';
@@ -29,6 +29,18 @@ const AUTOPLAY_PULL_RADIUS = 14;
 const PERCEIVE_INTERVAL = 0.1;
 const HEALER_BAND_MIN = 8;
 const HEALER_BAND_MAX = 12;
+/** interrupts reaching further than this (m) are ranged: used out to almost full reach, and kept in reach of the casters */
+const LONG_INTERRUPT = 12;
+/** party danger: members under this share of health count as low */
+const SAVE_LOW = 0.45;
+const SAVE_LOW_BOSS = 0.6;
+/** a boss under this share of health is in its last moments: a save ultimate still on cooldown-free is spent then */
+const BURN_PHASE = 0.25;
+/** ... once anyone in its reach is below this share of health */
+const BURN_HURT = 0.95;
+/** the biggest single-target heal goes first once the deficit is this share of what it restores (party / alone) */
+const BIG_HEAL_SHARE = 0.9;
+const BIG_HEAL_SHARE_ALONE = 0.5;
 
 /** leader-relative formation offsets: x = right, z = forward */
 const FORMATION: Record<Role, Vec2> = { tank: { x: 1.6, z: -0.6 }, dps: { x: -1.6, z: -1.2 }, healer: { x: 0, z: -3.4 } };
@@ -63,6 +75,10 @@ export class PartyBB extends Blackboard {
   lastGoal: Vec2 | null = null;
   goalProgressRef: Vec2;
   goalProgressT: number;
+  /** when the autoplay driver arrived at the objective and found nothing to fight (-1 = not waiting) */
+  objectiveIdleT = -1;
+  /** fetching an idle hostile of the room until this time */
+  fetchUntil = 0;
 
   // healer
   readonly needLatch = new Map<number, Hysteresis>();
@@ -75,6 +91,11 @@ export class PartyBB extends Blackboard {
   lowAllies = 0;
   /** an interruptible cast worth running toward this tick */
   interruptChase: Entity | null = null;
+  /** ranged: the caster this brain is stepping toward to keep its interrupt in reach (hysteresis) */
+  reachChase: number | null = null;
+  /** progress check while walking out of a hazard that is already hurting */
+  escapeRef: Vec2 | null = null;
+  escapeT = 0;
 
   constructor(self: Entity, world: IWorld, role: Role, mode: Mode, getRun: () => RunState | null) {
     super();
@@ -112,11 +133,41 @@ function isPrimed(e: Entity): boolean {
   return false;
 }
 
+/** seconds until the last primer on e runs out (0 when none) */
+function primerTimeLeft(e: Entity): number {
+  let left = 0;
+  for (const s of e.statuses) if (hasStatusDef(s.id) && getStatus(s.id).primer) left = Math.max(left, s.timeLeft);
+  return left;
+}
+
+/** nobody else in the party is standing: solo, or the last one up */
+function alone(bb: PartyBB): boolean {
+  for (const m of bb.world.party()) if (m.id !== bb.self.id && m.alive && !m.downed) return false;
+  return true;
+}
+
+/** dodge charges ready right now */
+function dodgeCharges(bb: PartyBB): number {
+  const d = bb.kit.dodge;
+  if (!d || !isReady(bb.world, bb.self, d)) return 0;
+  return findAbility(bb.self, d.id)?.charges ?? 0;
+}
+
+/**
+ * melee damage dealers watch the basic swings wound up at them, but only while a dodge charge is spare
+ * (two up, or one when already hurt): one dodge per recharge, never a dodge spam that costs the damage it saves
+ */
+function watchesSwings(bb: PartyBB): boolean {
+  if (bb.role !== 'dps' || bb.kit.ranged || !bb.kit.dodge) return false;
+  const charges = dodgeCharges(bb);
+  return charges >= 2 || (charges >= 1 && hpPct(bb.self) < 0.5);
+}
+
 function perceive(bb: PartyBB): void {
   const { self, world } = bb;
   bb.refreshKit();
   bb.leader = bb.mode === 'autoplay' ? self : world.party(true).find((e) => e.kind === 'player' && e.id !== self.id) ?? null;
-  collectThreats(world, self, bb.threats);
+  collectThreats(world, self, bb.threats, { swingsAtSelf: watchesSwings(bb) });
   bb.danger = threatAt(bb.threats, self.pos, self.radius + 0.3);
 
   if (bb.now < bb.nextPerceive) return;
@@ -321,9 +372,11 @@ function tryInterrupt(bb: PartyBB): boolean {
     if (typeof claimBy === 'number' && claimBy !== self.id && typeof claimUntil === 'number' && claimUntil > bb.now) continue;
     for (const k of kit.interrupts) {
       if (k.ult || !isReady(world, self, k)) continue;
-      if (!reaches(self, h, k, 0.85)) {
-        const castLeft = a.phase === 'windup' ? a.duration - a.t : a.duration - a.t;
-        const travel = (vdist(self.pos, h.pos) - h.radius - k.reach * 0.7) / Math.max(1, self.stats.moveSpeed);
+      // a long-range interrupt is used out to nearly its full reach: the caster it is for stands in the back row
+      const margin = k.reach > LONG_INTERRUPT ? 0.95 : 0.85;
+      if (!reaches(self, h, k, margin)) {
+        const castLeft = a.duration - a.t;
+        const travel = (vdist(self.pos, h.pos) - h.radius - k.reach * (k.reach > LONG_INTERRUPT ? 0.9 : 0.7)) / Math.max(1, self.stats.moveSpeed);
         if (travel < castLeft - 0.25 && !bb.interruptChase) bb.interruptChase = h;
         continue;
       }
@@ -337,11 +390,28 @@ function tryInterrupt(bb: PartyBB): boolean {
   return false;
 }
 
+/** a tank's defensive on a cooldown this short is meant to be rolled through a fight, not held for the last stand */
+const ROLLING_DEFENSIVE_CD = 20;
+/** a hostile hit this big (share of max health, before mitigation) is braced for, this many seconds before it lands */
+const BRACE_HIT = 0.1;
+const BRACE_LEAD = 0.6;
+
+/** raise a rolling defensive (instant ones only: bracing must not cost the step out of the hit) */
+function tryBrace(bb: PartyBB): boolean {
+  const { self, world, kit } = bb;
+  for (const k of kit.defensives) {
+    if (k.ult || (k.def.cooldown || 0) > ROLLING_DEFENSIVE_CD || k.def.castTime > 0) continue;
+    if (isReady(world, self, k) && fire(world, self, k, { yaw: self.intent.aimYaw, targetId: self.id })) return true;
+  }
+  return false;
+}
+
 function tryDefensive(bb: PartyBB): boolean {
   const { self, world, kit } = bb;
-  const threshold = bb.role === 'tank' ? 0.5 : 0.35;
-  if (hpPct(self) > threshold) return false;
+  const hp = hpPct(self);
   for (const k of kit.defensives) {
+    const threshold = bb.role === 'tank' ? ((k.def.cooldown || 0) <= ROLLING_DEFENSIVE_CD ? 0.7 : 0.5) : 0.35;
+    if (hp > threshold) continue;
     if (isReady(world, self, k) && fire(world, self, k, { yaw: self.intent.aimYaw, targetId: self.id })) return true;
   }
   return false;
@@ -368,13 +438,96 @@ function countNear(list: readonly Entity[], p: Vec2, r: number): number {
   return n;
 }
 
+/** an ultimate that saves the party (raises the fallen, heals or shields allies, or is tagged defensive) */
+function isSaveUlt(k: KitAbility): boolean {
+  return k.revive || k.shieldAlly || k.healAoe || k.healGround || k.defensive;
+}
+
+/** reach of a party-save ultimate around its caster (its widest ally-affecting shape, else its range) */
+function saveReach(k: KitAbility): number {
+  return Math.max(k.area, k.def.range, 4);
+}
+
+/**
+ * The party is in trouble: an ally is down (only counts for an ultimate that raises), or several members (one when
+ * alone) are low, inside the ultimate's reach. Against a boss "low" starts earlier: its blows come in waves.
+ */
+function partyDanger(bb: PartyBB, k: KitAbility): boolean {
+  const { self, world } = bb;
+  if (bb.engaged.length === 0) return false;
+  const lowAt = bb.engaged.some((h) => h.tier === 'boss') ? SAVE_LOW_BOSS : SAVE_LOW;
+  const r = saveReach(k);
+  let low = 0;
+  let members = 0;
+  let hurt = false;
+  for (const m of world.party(true)) {
+    if (vdist(m.pos, self.pos) > r) continue;
+    if (m.downed || !m.alive) {
+      if (k.revive && m.id !== self.id) return true;
+      continue;
+    }
+    members++;
+    if (hpPct(m) < lowAt) low++;
+    if (hpPct(m) < BURN_HURT) hurt = true;
+  }
+  if (low >= Math.min(2, Math.max(1, members))) return true;
+  // use it or lose it: a boss fight's last moments are worth the ultimate once anyone in reach is hurt
+  if (hurt && bb.engaged.some((h) => h.tier === 'boss' && hpPct(h) < BURN_PHASE)) return true;
+  return false;
+}
+
+/** fire a party-save ultimate when the party is in danger (any role; healers call this before their utility pick) */
+function trySaveUltimate(bb: PartyBB): boolean {
+  const { self, world, kit } = bb;
+  const ult = kit.ult;
+  if (!ult || !isSaveUlt(ult) || !isReady(world, self, ult) || !partyDanger(bb, ult)) return false;
+  const t = bb.target ?? self;
+  return aimAt(bb, ult, t);
+}
+
 function tryUltimate(bb: PartyBB, target: Entity): boolean {
   const { self, world, kit } = bb;
   const ult = kit.ult;
-  if (!ult || ult.revive || !isReady(world, self, ult) || !reaches(self, target, ult, 0.85)) return false;
+  if (!ult || !isReady(world, self, ult)) return false;
+  if (isSaveUlt(ult)) {
+    if (trySaveUltimate(bb)) return true;
+    // a raise is only ever spent to save the party; a shield / taunt rampart may still open a big fight
+    if (ult.revive) return false;
+  }
+  if (!reaches(self, target, ult, 0.85)) return false;
+  // a detonating ultimate waits for its primer while one is ready to be laid
+  if (ult.detonator && !isPrimed(target) && bb.kit.primers.some((p) => isReady(world, self, p) && reaches(self, target, p))) return false;
   const crowd = countNear(bb.engaged, target.pos, 4);
   if ((isBig(target) && hpPct(target) > 0.3) || crowd >= 4) return aimAt(bb, ult, target);
   return false;
+}
+
+/**
+ * Ranged fighters with a ready long-range interrupt: the engaged hostile owning an interruptible ability that stands
+ * beyond the interrupt's comfortable reach (or out of sight), nearest first. Hysteresis: once inside 0.9 of the reach
+ * nothing is reported until the caster is beyond 0.95 again.
+ */
+function castersOutOfReach(bb: PartyBB): { h: Entity; k: KitAbility } | null {
+  const { self, world, kit } = bb;
+  // off cooldown is enough: a caster chaining its own casts is nearly always 'busy', and the walk takes longer than a cast
+  const k = kit.interrupts.find((i) => {
+    const st = !i.ult && i.reach > LONG_INTERRUPT ? findAbility(self, i.id) : null;
+    return !!st && st.charges > 0 && st.lockout <= 0;
+  });
+  if (!k) return null;
+  let best: Entity | null = null;
+  let bestD = Infinity;
+  for (const h of bb.engaged) {
+    if (!h.abilities.some((st) => st.def.interruptible)) continue;
+    const d = vdist(self.pos, h.pos) - h.radius;
+    const out = d > k.reach * (bb.reachChase === h.id ? 0.9 : 0.95) || !world.lineOfSight(self.pos, h.pos);
+    if (out && d < bestD) {
+      bestD = d;
+      best = h;
+    }
+  }
+  bb.reachChase = best ? best.id : null;
+  return best ? { h: best, k } : null;
 }
 
 /** true when some engaged hostile owns an interruptible ability: interrupts are then saved for it */
@@ -383,14 +536,95 @@ function castersAround(bb: PartyBB): boolean {
   return false;
 }
 
+const interruptIds = new Map<string, boolean>();
+function hasInterruptEffect(def: AbilityDef): boolean {
+  let v = interruptIds.get(def.id);
+  if (v === undefined) {
+    v = false;
+    allEffectsOf(def, (e) => {
+      if (e.type === 'interrupt') v = true;
+    });
+    interruptIds.set(def.id, v);
+  }
+  return v;
+}
+
+/** the basic chain lays a primer somewhere along it */
+function basicPrimes(bb: PartyBB): boolean {
+  let def = bb.kit.basic?.def;
+  for (let i = 0; def && i < 6; i++) {
+    let found = false;
+    allEffectsOf(def, (e) => {
+      if (e.type === 'status' && hasStatusDef(e.status) && getStatus(e.status).primer) found = true;
+    });
+    if (found) return true;
+    def = def.comboNext ? findAbility(bb.self, def.comboNext)?.def : undefined;
+  }
+  return false;
+}
+
+/** another standing party member has an interrupt ready (then this brain need not hold its own) */
+function otherInterruptReady(bb: PartyBB): boolean {
+  for (const m of bb.world.party()) {
+    if (m.id === bb.self.id || !m.alive || m.downed) continue;
+    for (const st of m.abilities) if (hasInterruptEffect(st.def) && bb.world.canUse(m, st.def.id) === 'ok') return true;
+  }
+  return false;
+}
+
+/** some engaged hostile is hitting another party member: a tank's ranged taunt is kept for it */
+function somethingLoose(bb: PartyBB): boolean {
+  for (const h of bb.engaged) {
+    const v = bb.world.topThreat(h);
+    if (v && v.id !== bb.self.id && v.team === bb.self.team) return true;
+  }
+  return false;
+}
+
+/** seconds before a primer lapses within which a held pick-up taunt may detonate it instead */
+const PRIMER_LAPSE = 2;
+
+/**
+ * May this detonator be spent on the primed target now?
+ *  - a gap closer that lands on its target is spent in melee too (it does not throw the caster out of the fight)
+ *  - a single-target taunt is a tank's pick-up tool: with the party standing it detonates only when nothing needs
+ *    picking up and the primer is about to lapse unused
+ */
+function detonatorFree(bb: PartyBB, k: KitAbility, target: Entity): boolean {
+  if (k.mobility) {
+    if (!k.dashToTarget) return false;
+    if (vdist(bb.self.pos, target.pos) - target.radius > k.dashDistance + 0.5) return false;
+  }
+  if (k.taunt && k.tauntRadius === 0 && !alone(bb)) {
+    if (somethingLoose(bb) || primerTimeLeft(target) > PRIMER_LAPSE) return false;
+    if (bb.kit.detonators.some((d) => d !== k && !d.taunt && isReady(bb.world, bb.self, d) && reaches(bb.self, target, d))) return false;
+  }
+  return true;
+}
+
+/**
+ * Lay a self-centred taunt as part of the rotation? Worth it when it covers two or more engaged hostiles, when nobody
+ * else is standing (the burn is pure damage then), or when it also heals the allies fighting inside it.
+ */
+function areaTauntWorthIt(bb: PartyBB, k: KitAbility): boolean {
+  if (k.tauntRadius <= 0) return false;
+  const inside = countNear(bb.engaged, bb.self.pos, k.tauntRadius * 0.9);
+  if (inside >= 2) return true;
+  return inside >= 1 && (alone(bb) || k.healGround);
+}
+
 /** primer → detonator loop, gap closers, then the strongest ready ability in reach */
 function tryRotation(bb: PartyBB, target: Entity, allowMobility: boolean): boolean {
   const { self, world, kit } = bb;
-  const saveInterrupts = castersAround(bb);
+  // interrupts are held for casters; a tank whose basic chain lays no primer has only its interrupt to prime with, so
+  // it lets that go as a primer while someone else in the party holds an interrupt ready
+  const saveInterrupts = castersAround(bb) && !(bb.role === 'tank' && !basicPrimes(bb) && otherInterruptReady(bb));
   const usable = (k: KitAbility): boolean => !(saveInterrupts && k.interrupt) && isReady(world, self, k);
   const primed = isPrimed(target);
   if (primed) {
-    for (const k of kit.detonators) if (usable(k) && !k.mobility && reaches(self, target, k) && aimAt(bb, k, target)) return true;
+    for (const k of kit.detonators) {
+      if (usable(k) && reaches(self, target, k) && detonatorFree(bb, k, target) && aimAt(bb, k, target)) return true;
+    }
   }
   const dist = vdist(self.pos, target.pos) - target.radius;
   if (allowMobility && dist > kit.fightRange + 2.5 && world.lineOfSight(self.pos, target.pos)) {
@@ -403,7 +637,9 @@ function tryRotation(bb: PartyBB, target: Entity, allowMobility: boolean): boole
     for (const k of kit.primers) if (usable(k) && !k.mobility && reaches(self, target, k) && aimAt(bb, k, target)) return true;
   }
   for (const k of kit.damage) {
-    if (k.mobility || k.taunt || k.healGround || k.revive) continue;
+    if (k.mobility || k.revive) continue;
+    // alone, a taunt is just damage; with a party, single-target taunts stay ready for pick-ups
+    if (k.taunt ? !(areaTauntWorthIt(bb, k) || (k.tauntRadius === 0 && alone(bb))) : k.healGround) continue;
     if (k.detonator && !primed && kit.primers.length > 0) continue;
     if (usable(k) && reaches(self, target, k) && aimAt(bb, k, target)) return true;
   }
@@ -440,6 +676,13 @@ function fighterCombat(bb: PartyBB): Status {
   }
   if (kit.ranged) {
     const d = vdist(self.pos, target.pos);
+    const caster = castersOutOfReach(bb);
+    if (caster) {
+      // a back-row caster beyond the ready interrupt: close to well inside its reach before it starts a cast
+      moveTo(bb, caster.h.pos, caster.k.reach * 0.75);
+      face(self, target.pos);
+      return RUNNING;
+    }
     if (d > kit.fightRange * 0.85 || !bb.world.lineOfSight(self.pos, target.pos)) moveTo(bb, target.pos, kit.fightRange * 0.7);
     else if (d < 6) moveTo(bb, awayFrom(bb, target.pos, 8), 0.5);
     else setMove(self, 0, 0);
@@ -583,6 +826,23 @@ function buildHealerSelector(): UtilitySelector<PartyBB> {
   );
 }
 
+/**
+ * Single-target heals in the order to try them: the default order (longest cooldown first) unless the ally is missing
+ * more than the biggest direct heal restores, then that big heal goes first instead of trickling the deficit back
+ */
+function singleHealOrder(bb: PartyBB, ally: Entity): readonly KitAbility[] {
+  const list = bb.kit.healsSingle;
+  if (list.length < 2) return list;
+  let big: KitAbility | null = null;
+  for (const k of list) if (!big || k.healAmount > big.healAmount) big = k;
+  if (!big || big === list[0]) return list;
+  const missing = ally.stats.maxHp - ally.hp;
+  // alone, a healer's own deficit is the only one: the big heal is not held back for someone who needs it more
+  const share = alone(bb) ? BIG_HEAL_SHARE_ALONE : BIG_HEAL_SHARE;
+  if (missing < big.healAmount * bb.self.stats.power * bb.self.stats.healPower * share) return list;
+  return [big, ...list.filter((k) => k !== big)];
+}
+
 function healOn(bb: PartyBB, list: readonly KitAbility[], ally: Entity): 'fired' | 'moving' | 'none' {
   const { self, world } = bb;
   for (const k of list) {
@@ -600,7 +860,7 @@ function healerCombat(bb: PartyBB): Status {
   const { self, world, kit } = bb;
   self.custom.aiState = 'healing';
   healerFacts(bb);
-  let acted = tryInterrupt(bb);
+  let acted = tryInterrupt(bb) || trySaveUltimate(bb);
   if (!acted) {
     const choice = bb.healerSelector.select(bb, bb.now);
     switch (choice?.name) {
@@ -619,7 +879,7 @@ function healerCombat(bb: PartyBB): Status {
       }
       case 'heal': {
         if (bb.healTarget) {
-          const r = healOn(bb, kit.healsSingle, bb.healTarget);
+          const r = healOn(bb, singleHealOrder(bb, bb.healTarget), bb.healTarget);
           acted = r === 'fired';
           if (r === 'none' && kit.healsAoe.length > 0 && vdist(self.pos, bb.healTarget.pos) < (kit.healsAoe[0].area || 6)) {
             acted = healOn(bb, kit.healsAoe, self) === 'fired';
@@ -629,7 +889,8 @@ function healerCombat(bb: PartyBB): Status {
       }
       case 'ward': {
         if (bb.wardTarget) {
-          const list = kit.shields.length > 0 ? kit.shields : kit.cleanses;
+          // a cleansable debuff is answered with a cleanse first: a shield does not lift it
+          const list = hasCleansable(bb.wardTarget) ? [...kit.cleanses, ...kit.shields] : kit.shields.length > 0 ? kit.shields : kit.cleanses;
           acted = healOn(bb, list, bb.wardTarget) === 'fired';
         }
         break;
@@ -680,10 +941,32 @@ function escapeSpot(bb: PartyBB): Vec2 | null {
   const { self } = bb;
   const pad = self.radius + 0.45;
   if (bb.safeSpot && bb.now - bb.safeSpotT < 0.3 && !threatAt(bb.threats, bb.safeSpot, pad)) return bb.safeSpot;
-  bb.safeSpot = findSafeSpot(bb.world, bb.nav, self, bb.threats, bb.desired ?? (bb.target ? bb.target.pos : null));
+  bb.safeSpot = findSafeSpot(bb.world, bb.nav, self, bb.threats, bb.desired ?? escapePreference(bb));
   bb.safeSpotT = bb.now;
   return bb.safeSpot;
 }
+
+/**
+ * where an escape should lean when the brain has not chosen a spot this tick: toward its target, except that a ranged
+ * damage dealer leans toward its standoff distance instead of into the target's melee (cleaves, lashes, point-blank
+ * bursts)
+ */
+function escapePreference(bb: PartyBB): Vec2 | null {
+  const t = bb.target;
+  if (!t) return null;
+  if (bb.role !== 'dps' || !bb.kit.ranged) return t.pos;
+  let dx = bb.self.pos.x - t.pos.x;
+  let dz = bb.self.pos.z - t.pos.z;
+  const len = Math.hypot(dx, dz);
+  if (len < 1e-3) return t.pos;
+  dx /= len;
+  dz /= len;
+  const r = Math.max(6, bb.kit.fightRange * 0.5);
+  return { x: t.pos.x + dx * r, z: t.pos.z + dz * r };
+}
+
+/** seconds of no progress toward an escape spot, while already being hurt, after which a dodge is spent to get there */
+const ESCAPE_STALL = 0.6;
 
 /** a tracking telegraph is answered with a dodge right after it locks, if a dodge charge is ready */
 const LATE_DODGE = 0.18;
@@ -694,6 +977,16 @@ function evade(bb: PartyBB): Status {
   if (!danger) return SUCCESS;
   // an interruptible cast in reach beats stepping aside (a failed interrupt costs more than a hit)
   if (tryInterrupt(bb)) return RUNNING;
+  // a tank braces for a heavy blow it is about to take with a defensive it is meant to roll through fights
+  if (bb.role === 'tank' && danger.timeLeft > 0 && danger.timeLeft < BRACE_LEAD && danger.damage >= self.stats.maxHp * BRACE_HIT) tryBrace(bb);
+  if (danger.swing) {
+    // a basic swing aimed at us (collected only while a dodge charge is spare): keep fighting until it locks, then
+    // roll out of it; never walk away from one
+    if (danger.timeLeft <= 0 || danger.timeLeft > LATE_DODGE) return FAILURE;
+    const spot = escapeSpot(bb);
+    if (spot && dodgeToward(bb, spot)) return RUNNING;
+    return FAILURE;
+  }
   if (danger.tracking && danger.timeLeft > 0) {
     if (isReady(bb.world, self, bb.kit.dodge) && worthDodging(bb, danger.damage)) {
       // keep fighting until the shape locks, then dash out (the dash carries the body clear and grants i-frames)
@@ -721,6 +1014,16 @@ function evade(bb: PartyBB): Status {
   const speed = Math.max(1, self.stats.moveSpeed);
   const walkTime = vdist(self.pos, spot) / speed;
   if (danger.timeLeft > 0 && walkTime > danger.timeLeft - 0.08 && worthDodging(bb, danger.damage) && dodgeToward(bb, spot)) return RUNNING;
+  // standing in something that already hurts and the walk out is stalled (a body or a corner in the way): dodge out
+  if (danger.timeLeft <= 0) {
+    if (bb.escapeRef === null || vdist(self.pos, bb.escapeRef) > 0.5) {
+      bb.escapeRef = { x: self.pos.x, z: self.pos.z };
+      bb.escapeT = bb.now;
+    } else if (bb.now - bb.escapeT > ESCAPE_STALL && dodgeToward(bb, spot)) {
+      bb.escapeRef = null;
+      return RUNNING;
+    }
+  } else bb.escapeRef = null;
   bb.nav.moveToward(self, bb.world, spot, { stopDist: 0.15 });
   // keep pressure while walking out: instant ranged attacks / heals still go off
   if (bb.target && bb.kit.ranged) {
@@ -743,7 +1046,7 @@ function busy(bb: PartyBB): Status {
     }
     // party casts and channels allow movement: drift out of a fixed telegraph while finishing the action
     const def = findAbility(self, a.abilityId)?.def;
-    if (!danger.tracking && (def?.moveMult ?? 1) > 0) {
+    if (!danger.tracking && !danger.swing && (def?.moveMult ?? 1) > 0) {
       const spot = escapeSpot(bb);
       if (spot) bb.nav.moveToward(self, bb.world, spot, { stopDist: 0.15 });
     }
@@ -809,6 +1112,34 @@ function follow(bb: PartyBB): Status {
   return RUNNING;
 }
 
+/** seconds of standing at the objective with nothing to fight before an idle hostile of the room is fetched */
+const OBJECTIVE_IDLE = 4;
+/** once fetching, keep at it this long (walking off the objective must not cancel it) */
+const FETCH_TIME = 12;
+/** how far from its arena a straying wave spawn is still fetched (m) */
+const IDLE_WAVE_REACH = 40;
+
+/** a living, out-of-combat hostile inside the room the run is waiting on, or a wave spawn that wandered out of it (nearest first) */
+function idleRoomHostile(bb: PartyBB, run: RunState | null): Vec2 | null {
+  const rr = run ? run.rooms[run.roomIndex] : undefined;
+  const room = rr ? bb.world.layout.rooms.find((r) => r.id === rr.id) : undefined;
+  if (!room) return null;
+  let best: Vec2 | null = null;
+  let bestD = Infinity;
+  for (const h of bb.world.hostiles()) {
+    if (h.inCombat) continue;
+    const inRoom = h.pos.x >= room.minX && h.pos.x <= room.maxX && h.pos.z >= room.minZ && h.pos.z <= room.maxZ;
+    if (!inRoom && !(h.tags.includes('run:wave') && vdist(h.pos, room.center) < IDLE_WAVE_REACH)) continue;
+    if (!bb.nav.reachable(bb.self.pos, h.pos)) continue;
+    const d = vdist(h.pos, bb.self.pos);
+    if (d < bestD) {
+      bestD = d;
+      best = h.pos;
+    }
+  }
+  return best;
+}
+
 /** autoplay: objective → nearest living hostile → next unvisited room; never idles */
 function lead(bb: PartyBB): Status {
   const { self, world, nav } = bb;
@@ -821,6 +1152,17 @@ function lead(bb: PartyBB): Status {
   let goal: Vec2 | null = null;
   const objective = run?.objectivePos ?? null;
   if (objective && bb.now >= bb.goalBlockedUntil && nav.reachable(self.pos, objective)) goal = objective;
+  // waiting at the objective while a hostile of the room stands idle (it lost its target and went home): go and
+  // wake it, or the room never clears
+  if (goal && objective && vdist(self.pos, objective) < 4 && bb.now >= bb.fetchUntil) {
+    if (bb.objectiveIdleT < 0) bb.objectiveIdleT = bb.now;
+    if (bb.now - bb.objectiveIdleT > OBJECTIVE_IDLE) bb.fetchUntil = bb.now + FETCH_TIME;
+  } else bb.objectiveIdleT = -1;
+  if (goal && bb.now < bb.fetchUntil) {
+    const idle = idleRoomHostile(bb, run);
+    if (idle) goal = idle;
+    else bb.fetchUntil = 0;
+  }
   if (!goal) {
     let best = Infinity;
     for (const h of world.hostiles()) {
@@ -876,7 +1218,7 @@ function buildPartyTree(): BtNode<PartyBB> {
       // out of combat the healer still tops people up
       if (bb.role === 'healer') {
         healerFacts(bb);
-        if (bb.healTarget && bb.self.action === null) healOn(bb, bb.kit.healsSingle, bb.healTarget);
+        if (bb.healTarget && bb.self.action === null) healOn(bb, singleHealOrder(bb, bb.healTarget), bb.healTarget);
       }
       return bb.mode === 'autoplay' ? lead(bb) : follow(bb);
     }),

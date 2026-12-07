@@ -21,6 +21,8 @@ export interface KitAbility {
   /** gap closer (a dash that is not the dodge) */
   mobility: boolean;
   dashDistance: number;
+  /** the dash homes onto the aimed target (lands on it), so it can be spent in melee without throwing the caster out */
+  dashToTarget: boolean;
   defensive: boolean;
   healSingle: boolean;
   healGround: boolean;
@@ -33,6 +35,8 @@ export interface KitAbility {
   detonator: boolean;
   /** summed damage power coefficient (rough value) */
   power: number;
+  /** direct heal on the target, as a power coefficient (heal-over-time statuses not counted) */
+  healAmount: number;
   /** how far from the target the caster may stand for the ability to connect (m) */
   reach: number;
   /** radius of the main area (ground heal circle, nova) */
@@ -79,6 +83,7 @@ function analyze(def: AbilityDef, slot: SlotKey | null): KitAbility {
   let taunt = false;
   let tauntRadius = 0;
   let dash = 0;
+  let dashToTarget = false;
   let healSingle = false;
   let healGround = false;
   let healAoe = false;
@@ -87,8 +92,12 @@ function analyze(def: AbilityDef, slot: SlotKey | null): KitAbility {
   let revive = false;
   let detonator = false;
   let area = 0;
+  let healAmount = 0;
   for (const e of def.effects) {
-    if (e.type === 'dash') dash = Math.max(dash, e.distance);
+    if (e.type === 'dash') {
+      dash = Math.max(dash, e.distance);
+      if (e.direction === 'toTarget') dashToTarget = true;
+    }
     if (e.type === 'zone') {
       let heals = false;
       forEachEffect(e.onTick, (t) => {
@@ -100,6 +109,7 @@ function analyze(def: AbilityDef, slot: SlotKey | null): KitAbility {
       }
     }
     if (e.type === 'heal') {
+      healAmount += e.amount.power ?? 0;
       if (e.shape.kind === 'target') healSingle = true;
       else {
         healAoe = true;
@@ -145,6 +155,7 @@ function analyze(def: AbilityDef, slot: SlotKey | null): KitAbility {
     tauntRadius,
     mobility,
     dashDistance: dash,
+    dashToTarget,
     defensive,
     healSingle: healSingle && def.targeting === 'ally',
     healGround,
@@ -155,6 +166,7 @@ function analyze(def: AbilityDef, slot: SlotKey | null): KitAbility {
     primer: has('primer') || appliesPrimer(def),
     detonator: has('detonator') || detonator,
     power: powerCoefficient(def),
+    healAmount,
     reach,
     area,
   };
@@ -189,7 +201,8 @@ export function analyzeKit(self: Entity): Kit {
     defensives: pick((k) => k.defensive && !k.dodge),
     healsSingle: pick((k) => k.healSingle).sort((a, b) => (b.def.cooldown || 0) - (a.def.cooldown || 0)),
     healsGround: pick((k) => k.healGround),
-    healsAoe: pick((k) => k.healAoe && !k.healGround),
+    // the ultimate is never a routine area heal: it is spent through the party-save / revive logic
+    healsAoe: pick((k) => k.healAoe && !k.healGround && !k.ult),
     shields: pick((k) => k.shieldAlly),
     cleanses: pick((k) => k.cleanse),
     revives: pick((k) => k.revive),
