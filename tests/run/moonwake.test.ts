@@ -242,10 +242,31 @@ test('moonwake: navigation — every entry, anchor, portal and boss reachable by
 
 test('moonwake: doors seal every room; opening them in route order opens one room at a time', () => {
   const l = buildLayout(ID, 3);
-  const initial = floodFrom(l, l.spawn, 'current');
-  assert.deepEqual(l.rooms.filter((r) => reached(l, initial, r.center)).map((r) => r.id), ['gate', 'bailey', 'garth']);
-  // nothing beyond the arena door leaks: the garth's other cells and the rest are behind closed doors
-  for (const r of l.rooms.slice(3)) assert.ok(!reached(l, initial, r.entry), r.id + ' leaks');
+  const open = (): string[] => {
+    const seen = floodFrom(l, l.spawn, 'current');
+    return l.rooms.filter((r) => reached(l, seen, r.center) && reached(l, seen, r.entry)).map((r) => r.id);
+  };
+  // at the start: the landing, the bailey and (through the arena door, which only locks during the fight) the garth
+  const route = l.rooms.map((r) => r.id);
+  assert.deepEqual(route, ['gate', 'bailey', 'garth', 'scriptorium', 'belfry', 'rampart', 'ascent', 'nave']);
+  assert.deepEqual(open(), route.slice(0, 3));
+  // the five closed doors, in the order the run opens them: each one adds exactly the next room and nothing else
+  // (a door is its cells in the solid grid, as the world keeps them: solid while closed)
+  const setDoor = (d: (typeof l.doors)[number], isOpen: boolean): void => {
+    d.open = isOpen;
+    for (const i of d.cells) l.solid[i] = isOpen ? 0 : 1;
+  };
+  const closed = l.doors.filter((d) => !d.open);
+  assert.deepEqual(closed.map((d) => d.kind), ['gate', 'gate', 'gate', 'gate', 'boss']);
+  closed.forEach((d, k) => {
+    setDoor(d, true);
+    assert.deepEqual(open(), route.slice(0, 4 + k), 'after opening ' + d.id);
+  });
+  // and closing the arena door (as the fight does) cuts the garth and everything behind it off from the bailey
+  const arena = l.doors.find((d) => d.kind === 'arena');
+  assert.ok(arena);
+  setDoor(arena, false);
+  assert.deepEqual(open(), ['gate', 'bailey']);
 });
 
 test('moonwake: run plumbing — director rooms carry their wing, clock and affixes work for the new id', () => {

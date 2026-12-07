@@ -22,10 +22,21 @@ const prefixOf = (key: ClassKey): string => {
   return cls ? cls.loadout.basic.split('.')[0] + '.' : key + '.';
 };
 /**
- * The founding three. The kit-design rules below (chains, coverage, timing windows, presentation vocabularies) were
- * written for them; later classes carry their own design tests next to their modules.
+ * The founding three. Only the presentation-vocabulary test below is limited to them: later classes bring their own
+ * presets, which tests/view/presets.test.ts checks against the renderer. Every other kit-design rule runs on all
+ * classes; where a later class departs from a rule on purpose, the departure is listed here with its reason, and the
+ * test fails if a listed departure stops being true.
  */
 const FOUNDING_DEFS = CLASS_DEFS.filter((c) => (ROLES as ClassKey[]).includes(c.key));
+/** classes whose only dash is their dodge, and what they have instead of a second movement skill */
+const NO_MOBILITY_SKILL: Partial<Record<ClassKey, string>> = {
+  paladin: 'holds ground: pulls enemies to itself with a thrown-hammer ranged taunt instead of leaping to them',
+  mage: 'fights from 26 m: range is its reach, and the Fold Step blink is its escape',
+};
+/** wind-ups longer than the slot window, on purpose (ability id → reason) */
+const LONG_WINDUPS: Record<string, string> = {
+  'mage.lodestar': 'the charged nuke: a 0.9 s cast the mage walks through slowly is the readable cast of a ranged class',
+};
 /** every status a class module registers: the shared primers plus each kit's own */
 const PLAYER_STATUSES = [...PRIMER_STATUSES, ...KITS.flatMap((k) => k.statuses)];
 
@@ -180,9 +191,9 @@ test('every referenced ability and status id is registered', () => {
   for (const id of statusRefs) assert.ok(hasStatusDef(id), 'unregistered status ' + id);
 });
 
-test('founding classes: basic attacks are 3-step chains ending in a heavier finisher', () => {
+test('every class: basic attacks are 3-step chains ending in a heavier finisher', () => {
   const tierRank = { none: 0, small: 1, medium: 2, large: 3 } as const;
-  for (const cls of FOUNDING_DEFS) {
+  for (const cls of CLASS_DEFS) {
     const s1 = getAbility(cls.loadout.basic);
     assert.ok(s1.comboNext && s1.comboWindow && s1.comboWindow > 0, cls.name + ' step 1');
     const s2 = getAbility(s1.comboNext);
@@ -198,14 +209,15 @@ test('founding classes: basic attacks are 3-step chains ending in a heavier fini
   }
 });
 
-test('founding classes cover interrupt, primer, detonator and mobility', () => {
-  for (const cls of FOUNDING_DEFS) {
+test('every class covers interrupt, primer, detonator and mobility', () => {
+  for (const cls of CLASS_DEFS) {
     const effs = kit(cls).flatMap(effectsOf);
     assert.ok(effs.some((e) => e.type === 'interrupt'), cls.name + ' interrupt');
     assert.ok(effs.some((e) => e.type === 'status' && isPrimerStatus(e.status)), cls.name + ' primer');
     assert.ok(effs.some((e) => e.type === 'detonate'), cls.name + ' detonator');
     const nonDodgeDash = kit(cls).filter((a) => a.id !== cls.loadout.dodge).some((a) => effectsOf(a).some((e) => e.type === 'dash'));
-    assert.ok(nonDodgeDash || cls.role === 'healer', cls.name + ' mobility');
+    if (NO_MOBILITY_SKILL[cls.key]) assert.ok(!nonDodgeDash, cls.name + ' is listed as having no movement skill but has one');
+    else assert.ok(nonDodgeDash || cls.role === 'healer', cls.name + ' mobility');
   }
 });
 
@@ -249,12 +261,14 @@ test('every class of a seat covers that seat\'s essentials', () => {
   }
 });
 
-test('founding classes: slot timing and targeting rules', () => {
-  for (const cls of FOUNDING_DEFS) {
+test('every class: slot timing and targeting rules', () => {
+  for (const cls of CLASS_DEFS) {
     for (const a of kit(cls)) {
       assert.notEqual(a.targeting, 'enemy', a.id + ': player kits aim by direction/ground/ally');
       const isHeal = effectsOf(a).some((e) => e.type === 'heal' || e.type === 'revive');
-      assert.ok(a.castTime >= 0 && a.castTime <= (isHeal ? 0.8 : 0.35), a.id + ' wind-up ' + a.castTime);
+      const window = isHeal ? 0.8 : 0.35;
+      if (LONG_WINDUPS[a.id]) assert.ok(a.castTime > window && a.castTime <= 1, a.id + ' is listed as a long wind-up but casts in ' + a.castTime);
+      else assert.ok(a.castTime >= 0 && a.castTime <= window, a.id + ' wind-up ' + a.castTime);
       assert.ok(a.recovery >= 0.15 && a.recovery <= 0.45, a.id + ' recovery ' + a.recovery);
       assert.ok(a.icon && a.icon.length > 0 && a.description.length > 10 && a.name.length > 0, a.id + ' presentation');
       assert.ok(a.school && a.feel && a.vfx && a.tags && a.tags.length > 0, a.id + ' metadata');
