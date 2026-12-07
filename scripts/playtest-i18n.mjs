@@ -2,6 +2,8 @@
 import { tsImport } from 'tsx/esm/api';
 const { pending } = await tsImport('../src/i18n/pending.ts', import.meta.url);
 
+const { zhCN } = await tsImport('../src/i18n/locales/zh-CN.ts', import.meta.url);
+
 export async function walkLocale(browser, url, out, check, errors, locale) {
   const xa = locale === 'en-XA';
   const label = xa ? 'pseudo' : locale;
@@ -36,6 +38,11 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
         const node=walker.currentNode, el=node.parentElement, text=node.textContent.trim();
         if(!el.checkVisibility() || !text || text.includes('⟦') && text.includes('⟧') || !/[A-Za-z]/.test(text)) continue;
         // Brand, physical controls, endonyms, fixed Roman tiers and compact meter suffixes.
+        // A class badge is one glyph derived from its adjacent localized class label.
+        if(el.matches('.dr-role-card .dr-role-badge[aria-hidden="true"]')) {
+          const label=el.closest('.dr-role-card').querySelector('.dr-role-name').textContent;
+          if(label.startsWith('⟦') && text===Array.from(label.slice(1))[0]?.toUpperCase()) continue;
+        }
         if(el.closest('.dr-title') && /^(Dungeon|Rush)$/.test(text)) continue;
         if(el.closest('kbd,.dr-slot-key') && /^(WASD|W A S D|W\/A\/S\/D|[A-Z0-9]|LMB|RMB|MMB|Space|Esc|Tab|RT|LT|RB|LB|D-pad|[LR] Stick|Start|Arrow Keys)$/.test(text)) continue;
         if(el.closest('[data-k="set-locale"]') && text==='English') continue;
@@ -64,6 +71,13 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
       check('explicit preview survives reload and renders the translated hub', await lang()===locale && await key('tab-play').textContent()==='出战');
       await key('tab-play').click();
     }
+    // Walk the added classes and the new dungeon through the same controls a player uses.
+    for (const cls of ['paladin','priest','rogue','mage']) {
+      const card=key('class-'+cls); await card.click();
+      check(label+' selected '+cls+' kit', await p.locator('.dr-class-name').innerText() === await card.locator('.dr-role-name').innerText());
+    }
+    await key('comp-tank-paladin').click(); await key('comp-healer-priest').click();
+    await key('dg-dg.moonwake').click();
     await scan('play');
     await key('kit-basic').hover(); await p.locator('.dr-tip:visible').waitFor();await scan('tooltip');
     for(const tab of ['talents','gear','settings','howto']){
@@ -75,10 +89,14 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
       if(tab==='settings'){await key('reset').click();await scan('reset');await p.locator('.dr-modal-actions button').first().click();}
     }
     await key('tab-play').click();await key('start').click();await p.locator('.dr-enter').waitFor();await scan('intro');await p.locator('.dr-enter').click();
+    const zone=await p.locator('.dr-zone').innerText();
+    check(label+' Moonwake wing localized',xa ? zone.includes('⟦') : zone===zhCN.content['room:dg.moonwake/gate.zone'],zone);
+    const members=await p.locator('.dr-pf-name').allTextContents();
+    check(label+' chosen companion identities reach the HUD',xa ? members.length===3 && members.every(n=>n.includes('⟦')) : ['class:class.mage.name','companion:paladin.name','companion:priest.name'].map(k=>zhCN.content[k]).every(n=>members.some(text=>text.includes(n))),members.join(' | '));
     await act('pause');await p.locator('.dr-pause-card:visible').waitFor();await scan('pause');
     for(const [i,name] of [[1,'settings'],[2,'howto']]){await p.locator('.dr-menu-col button').nth(i).click();await scan('pause-'+name);await p.locator('.dr-sub-head button').click();}
     await act('resume');await act('failRun');await p.locator('.dr-results:visible').waitFor();await scan('failed');await act('hub');
-    await act('startRun',{role:'dps',partyMode:'party',dungeonId:'dg.emberfall',autoplay:true,seed:794});await act('speed',{mult:4});
+    await act('startRun',{role:'dps',partyMode:'party',companions:{tank:'tank',healer:'healer'},dungeonId:'dg.emberfall',autoplay:true,seed:794});await act('speed',{mult:4});
     // Capture a real non-boss target before it dies; freeze the same frame for both measurements.
     await p.waitForFunction(()=>{
       const name=document.querySelector('.dr-target-name');

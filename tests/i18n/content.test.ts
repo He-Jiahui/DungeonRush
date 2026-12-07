@@ -24,7 +24,10 @@ test('all registered content and script fields resolve in English and pseudo wit
   for(const [kind,defs] of Object.entries({ability:allAbilities(),status:allStatuses(),enemy:allEnemies(),affix:allAffixes(),class:allClasses(),talent:allClasses().flatMap(c=>c.talents),itemBase:ITEM_BASES,perk:PERKS})) {
     for(const d of defs){assert.equal(map.get(`${kind}:${d.id}.name`),d.name); if ('description' in d && d.description) assert.equal(map.get(`${kind}:${d.id}.description`),d.description);}
   }
-  for(const d of BLUEPRINTS) for(const r of d.rooms) assert.equal(map.get(`room:${d.info.id}/${r.id}.name`),r.name);
+  for (const d of BLUEPRINTS) for (const r of d.rooms) {
+    assert.equal(map.get(`room:${d.info.id}/${r.id}.name`), r.name);
+    if (r.zone) assert.equal(map.get(`room:${d.info.id}/${r.id}.zone`), r.zone);
+  }
   for(const e of entries){assert.ok(e.english.trim());const text=renderRef(e,'en-XA');assert.match(text,/^⟦.*⟧$/su);assert.deepEqual(text.match(/\d+/g),e.english.match(/\d+/g));}
   for(const l of LOCALES) assert.deepEqual(auditCatalog(l.status, l.id==='en'?{ui:en,content:Object.fromEntries(map)}:catalogs[l.id]!,pending[l.id]??{},entries),[]);
 });

@@ -12,6 +12,8 @@ import { bossScript as dross } from '../../src/bosses/dross';
 import { bossScript as abbot } from '../../src/bosses/abbot';
 import { bossScript as vharn } from '../../src/bosses/vharn';
 import { bossScript as ysolde } from '../../src/bosses/ysolde';
+import { bossScript as bellwarden } from '../../src/bosses/bellwarden';
+import { bossScript as eclipsed } from '../../src/bosses/eclipsed';
 import { BOSS_INFO } from '../../src/bosses';
 import { ST_QUICKEN, ST_WARD } from '../../src/bosses/mechanics';
 import { bossZones, drive, installRegistries, livingSummons, phaseEvents, startFight, type Fight } from './harness';
@@ -62,7 +64,7 @@ for (const c of CASES) {
 
       const phases = phaseEvents(f);
       assert.deepEqual(phases.map((p) => p.phase), c.thresholds.map((_, i) => i + 2), 'phase order');
-      const script = [dross, abbot, vharn, ysolde].find(b => b.id === c.id)!;
+      const script = [dross, abbot, vharn, ysolde, bellwarden, eclipsed].find(b => b.id === c.id)!;
       const expected = script.phases.slice(1).flatMap(p => [p.announce, p.intermission?.announce].filter(Boolean));
       const spoken = f.events.filter(e => e.type === 'announce' && (e.style === 'boss' || e.style === 'warning'));
       assert.deepEqual(spoken.map(e => e.type === 'announce' ? renderMsg(e.msg, 'en') : null), expected);

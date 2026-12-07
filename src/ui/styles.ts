@@ -125,7 +125,7 @@ padding:.8em;border-radius:var(--rad);background:linear-gradient(90deg,rgba(var(
 .dr-seat{display:flex;flex-direction:column;gap:.3em}
 .dr-seat-head{display:flex;align-items:center;gap:.45em;font:700 .66em/1.2 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .dr-role-card{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto;gap:.2em .65em;padding:.45em .6em}
-.dr-role-card .dr-role-badge{grid-row:auto;width:2em;height:2em;font:700 1em/1 Georgia,"Palatino Linotype",serif;color:var(--role)}
+.dr-role-card .dr-role-badge{grid-row:auto;width:2em;height:2em;font:700 1em/1 var(--font-display);color:var(--role)}
 .dr-role-card .dr-role-name{font-size:1em}
 .dr-role-card .dr-role-tag{font-size:.74em;margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dr-role-card .dr-role-lvl{grid-column:auto;flex-direction:column;align-items:flex-end;gap:.2em;font-size:.76em;min-width:4.2em}
@@ -660,6 +660,7 @@ color:var(--good);font-size:.72em;font-weight:900;letter-spacing:.25em;text-tran
 .dr-tabs{min-width:0;justify-content:safe center}
 .dr:not([lang="en"]) .dr-tab{flex:none}
 .dr-pf-top{flex-wrap:wrap}
+.dr:not([lang="en"]) .dr-pf-name{white-space:normal;overflow-wrap:anywhere}
 .dr-pf-state{margin-inline-start:auto}
 .dr:not([lang="en"]) :is(.dr-chip,.dr-res-chip),.dr-boss-phase,.dr-target-name{max-width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dr-objective{max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
