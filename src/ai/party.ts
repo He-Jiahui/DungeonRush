@@ -328,6 +328,8 @@ function healerSpot(bb: PartyBB, healRange: number): Vec2 | null {
   let nearestD = Infinity;
   for (const h of engaged) nearestD = Math.min(nearestD, vdist(h.pos, self.pos));
   const tank = world.party().find((e) => e.role === 'tank' && e.id !== self.id) ?? bb.leader;
+  if(bb.kit.basic && !bb.kit.ranged){const target=(tank?.targetId!=null?world.getEntity(tank.targetId):undefined)??bb.target;
+    if(target?.alive && target.team!==self.team)return meleeSpot(bb,target,bb.kit.fightRange);}
   const tankOk = !tank || tank.id === self.id || (vdist(tank.pos, self.pos) < healRange - 3 && world.lineOfSight(self.pos, tank.pos));
   // hysteresis: only reposition when outside the band or the tank is out of reach
   if (nearestD >= HEALER_BAND_MIN - 1 && nearestD <= HEALER_BAND_MAX + 2 && tankOk) return null;
@@ -693,6 +695,11 @@ function basicAttack(bb: PartyBB, target: Entity): boolean {
   return true;
 }
 
+function trySpecUtility(bb:PartyBB,target:Entity):boolean {
+  for(const k of bb.kit.followers){if(!bb.world.zones.some(z=>z.ownerId===bb.self.id&&z.abilityId===k.id)&&isReady(bb.world,bb.self,k)&&aimAt(bb,k,target))return true;}
+  for(const k of bb.kit.buffs)if(isReady(bb.world,bb.self,k)&&aimAt(bb,k,target))return true;
+  return false;
+}
 function fighterCombat(bb: PartyBB): Status {
   const { self, kit } = bb;
   const target = bb.target;
@@ -700,7 +707,7 @@ function fighterCombat(bb: PartyBB): Status {
   face(self, target.pos);
   self.custom.aiState = 'fighting';
   if (!tryInterrupt(bb) && !tryDefensive(bb)) {
-    const acted = (bb.role === 'tank' && tryTaunt(bb, target)) || tryEscape(bb) || tryUltimate(bb, target) || tryRotation(bb, target, true);
+    const acted = (bb.role === 'tank' && tryTaunt(bb, target)) || tryEscape(bb) || trySpecUtility(bb,target) || tryUltimate(bb, target) || tryRotation(bb, target, true);
     if (!acted) basicAttack(bb, target);
   }
   // positioning: running down an interruptible cast beats everything else
@@ -939,7 +946,7 @@ function healerCombat(bb: PartyBB): Status {
   const target = bb.target;
   if (!acted && target) {
     face(self, target.pos);
-    if (!tryRotation(bb, target, false)) basicAttack(bb, target);
+    if (!trySpecUtility(bb,target) && !tryRotation(bb, target, false)) basicAttack(bb, target);
   }
   // positioning (only when nothing above already chose a destination this tick)
   if (bb.desired === null) {

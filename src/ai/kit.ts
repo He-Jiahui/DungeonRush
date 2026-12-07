@@ -4,7 +4,7 @@
  */
 import { getStatus, hasStatusDef } from '../core/registry';
 import type { AbilityDef, AimInput, Entity, IWorld, SlotKey } from '../core/types';
-import { SLOT_KEYS } from '../core/types';
+import { EQUIPPED_SLOTS } from '../core/types';
 import { allEffectsOf, forEachEffect, powerCoefficient, primaryShape, shapeReach } from './common';
 
 export interface KitAbility {
@@ -46,6 +46,7 @@ export interface KitAbility {
 }
 
 export interface Kit {
+  buffs:KitAbility[];followers:KitAbility[];
   all: KitAbility[];
   basic: KitAbility | null;
   dodge: KitAbility | null;
@@ -183,7 +184,7 @@ function analyze(def: AbilityDef, slot: SlotKey | null): KitAbility {
 /** classify the entity's loadout (falls back to every ability it owns when the loadout is empty) */
 export function analyzeKit(self: Entity): Kit {
   const bySlot = new Map<string, SlotKey>();
-  for (const s of SLOT_KEYS) {
+  for (const s of EQUIPPED_SLOTS) {
     const id = self.loadout[s];
     if (id) bySlot.set(id, s);
   }
@@ -201,13 +202,15 @@ export function analyzeKit(self: Entity): Kit {
   return {
     all,
     basic,
-    dodge: all.find((k) => k.dodge) ?? null,
+    dodge: all.find((k) => k.dodge && (k.dashDistance>0 || k.def.hudTags?.includes('mobility'))) ?? null,
     ult: all.find((k) => k.ult) ?? null,
     interrupts: pick((k) => k.interrupt),
     taunts: pick((k) => k.taunt && !k.ult),
     mobility: pick((k) => k.mobility),
     escapes: pick((k) => k.escape),
-    defensives: pick((k) => k.defensive && !k.dodge),
+    defensives: pick((k) => k.dodge ? !k.def.hudTags?.includes('mobility') && k.dashDistance===0 : k.defensive),
+    buffs:pick(k=>!k.ult&&!k.dodge&&!!k.def.hudTags?.includes('empower')),
+    followers:pick(k=>k.def.effects.some(e=>e.type==='zone'&&e.followSpeed!==undefined)),
     healsSingle: pick((k) => k.healSingle).sort((a, b) => (b.def.cooldown || 0) - (a.def.cooldown || 0)),
     healsGround: pick((k) => k.healGround),
     // the ultimate is never a routine area heal: it is spent through the party-save / revive logic
