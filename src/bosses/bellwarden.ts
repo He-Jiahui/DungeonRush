@@ -173,7 +173,7 @@ const deck: DeckCard[] = [
   { ability: 'boss.bellwarden.knell', kind: 'signature', reach: Infinity, weight: 1.2, aim: 'threat' },
 ];
 
-const bossScript: BossScript = {
+export const bossScript: BossScript = {
   id: BELLWARDEN,
   enrageAt: 120,
   enrageText: 'The warden rings without pause now. Every stroke lands heavier.',

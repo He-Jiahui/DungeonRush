@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n';
 import * as THREE from 'three';
 import type { Entity, IWorld, ResolvedShape, School, Settings, SimEvent, Vec2, Zone } from '../core/types';
 import { TUNING } from '../core/tuning';
@@ -379,7 +380,7 @@ export class FxSystem {
         C1.setHex(target?.role ? ROLE_COLOR[target.role] : INTERRUPT_COLOR).multiplyScalar(0.9);
         this.d.actors.ghost(ev.targetId, C1, 0.4, 0.45);
         A.burst(p.x, p.y, p.z, C2.setHex(INTERRUPT_COLOR).multiplyScalar(1.5), 10, 3, SPARK, { up: 0.5 });
-        if (target && target.team === 'party') this.text('Dodge', ev.targetId, ev.pos, TEXT_STYLES.callout, 0.1);
+        if (target && target.team === 'party') this.text(tr('hud.float.dodge'), ev.targetId, ev.pos, TEXT_STYLES.callout, 0.1);
         break;
       }
       case 'death': {
@@ -413,7 +414,7 @@ export class FxSystem {
         this.pillar(v.x, v.z, 0.9, 6, FRIENDLY_GOLD, 1.1);
         A.burst(v.x, v.gy + 0.3, v.z, C1.setHex(FRIENDLY_GOLD).multiplyScalar(2), 24, 2, MOTE, { up: 2, radius: 0.8 });
         this.shock(v.x, v.z, 2.2, FRIENDLY_GOLD, 0.7);
-        this.text('Revived', ev.id, { x: v.x, z: v.z }, { color: '#ffe7a0', size: 0.85 }, 0.2);
+        this.text(tr('hud.float.revived'), ev.id, { x: v.x, z: v.z }, { color: '#ffe7a0', size: 0.85 }, 0.2);
         break;
       }
       case 'abilityStart': {
@@ -449,7 +450,7 @@ export class FxSystem {
           const hy = v.gy + v.topH() * 0.85;
           this.shell(v.x, hy, v.z, 0.9 * v.scale, INTERRUPT_COLOR, 0.28);
           A.burst(v.x, hy, v.z, C1.setHex(INTERRUPT_COLOR).multiplyScalar(2.4), 20, 6, SPARK, { up: 0.3 });
-          this.text('Interrupted', ev.id, { x: v.x, z: v.z }, TEXT_STYLES.callout, 0.55);
+          this.text(tr('hud.float.interrupted'), ev.id, { x: v.x, z: v.z }, TEXT_STYLES.callout, 0.55);
           if (ev.byId === this.playerId) this.d.camera.addTrauma(0.15);
         }
         break;
@@ -460,7 +461,7 @@ export class FxSystem {
         if (!v) break;
         this.shock(v.x, v.z, 1.6 * v.scale, 0xfff07a, 0.5);
         A.burst(v.x, v.topY(), v.z, C1.setHex(0xfff07a).multiplyScalar(2), 12, 3, SPARK, { up: 0.8 });
-        if (e && e.team === 'hostile') this.text('Staggered', ev.id, e.pos, { color: '#fff07a', size: e.tier === 'boss' || e.tier === 'miniboss' ? 1.2 : 0.85, stroke: '#2a2000' }, 0.6);
+        if (e && e.team === 'hostile') this.text(tr('hud.float.staggered'), ev.id, e.pos, { color: '#fff07a', size: e.tier === 'boss' || e.tier === 'miniboss' ? 1.2 : 0.85, stroke: '#2a2000' }, 0.6);
         break;
       }
       case 'statusApplied': {
@@ -785,7 +786,7 @@ export class FxSystem {
     const involves = srcId === this.playerId;
     this.d.camera.addImpact('medium', this.distToPlayer(p.x, p.z), involves ? 1 : 0.5);
     if (involves) this.d.overlay.flash(hex, 0.1);
-    this.text('COMBO', targetId, pos, this.primerStyle(primer), 0.75);
+    this.text(tr('hud.float.combo'), targetId, pos, this.primerStyle(primer), 0.75);
   }
 
   // ───────────────────────── per-frame ─────────────────────────

@@ -158,7 +158,7 @@ const SLAGFALL = card('boss.vharn.slagfall', 'area', 1.6);
 const BURDEN = card('boss.vharn.burden', 'area', 1.1);
 const TURN = card('boss.vharn.turn', 'area', 1.3);
 
-const bossScript: BossScript = {
+export const bossScript: BossScript = {
   id: VHARN,
   enrageAt: 240,
   enrageText: 'Vharn\'s flame burns past all reason. His blows grow heavier by the moment.',

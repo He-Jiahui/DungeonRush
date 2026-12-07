@@ -1,3 +1,4 @@
+import type { Msg } from '../i18n/types';
 /**
  * DungeonRush — SHARED CONTRACT.
  *
@@ -844,10 +845,10 @@ export type SimEvent =
   | { type: 'timerPenalty'; seconds: number; reason: 'death' | 'wipe' }
   | { type: 'wipe' }
   | { type: 'checkpoint'; pos: Vec2 }
-  | { type: 'bossEngage'; id: number; name: string; title?: string }
-  | { type: 'bossPhase'; id: number; phase: number; of: number; name?: string }
-  | { type: 'bossDefeated'; id: number; name: string }
-  | { type: 'announce'; text: string; style: 'info' | 'warning' | 'danger' | 'success' | 'boss'; duration?: number }
+  | { type: 'bossEngage'; id: number; defId: string }
+  | { type: 'bossPhase'; id: number; phase: number; of: number; defId: string }
+  | { type: 'bossDefeated'; id: number; defId: string }
+  | { type: 'announce'; msg: Msg; style: 'info' | 'warning' | 'danger' | 'success' | 'boss'; duration?: number }
   | { type: 'runComplete'; result: RunResult };
 
 export type SimEventType = SimEvent['type'];
@@ -975,7 +976,7 @@ export interface IWorld {
   kill(e: Entity, killerId?: number | null): void;
   revive(e: Entity, hpPct: number, pos?: Vec2, byId?: number | null): void;
   teleport(e: Entity, pos: Vec2, yaw?: number): void;
-  announce(text: string, style?: 'info' | 'warning' | 'danger' | 'success' | 'boss', duration?: number): void;
+  announce(msg: Msg, style?: 'info' | 'warning' | 'danger' | 'success' | 'boss', duration?: number): void;
 }
 
 /** grid navigation service — implemented by src/ai/nav.ts as getNav(world): INav (cached per world, reacts to 'door' events) */
@@ -1157,7 +1158,7 @@ export interface IMeta {
   getClass(cls: ClassKey): ClassDef;
   xpToNext(level: number): number;
   talentPoints(p: Profile, cls: ClassKey): { total: number; spent: number; free: number };
-  canAllocate(p: Profile, cls: ClassKey, talentId: string): { ok: boolean; reason?: string };
+  canAllocate(p: Profile, cls: ClassKey, talentId: string): { ok: boolean; reason?: Msg };
   allocate(p: Profile, cls: ClassKey, talentId: string): boolean;
   refundTalents(p: Profile, cls: ClassKey): void;
 
@@ -1283,7 +1284,7 @@ export interface RunState {
   /** index into rooms of the room the party is currently fighting through */
   roomIndex: number;
   /** HUD objective line, e.g. "Clear the Ember Gallery (wave 2/3)" */
-  objective: string;
+  objective: Msg | null;
   /** where the party should go next (HUD waypoint, companion/autoplay navigation); null when fighting in place */
   objectivePos: Vec2 | null;
   checkpoint: Vec2;

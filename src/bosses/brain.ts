@@ -205,7 +205,7 @@ class BossBrain implements Brain {
     this.world.applyStatus(this.self, ST_ENRAGE, { srcId: this.self.id, stacks: 1 });
     if (!this.enraged) {
       this.enraged = true;
-      this.world.announce(this.script.enrageText, 'danger', 3);
+      this.world.announce({content:'boss',id:this.self.defId,field:'enrage'}, 'danger', 3);
     }
   }
 
@@ -296,8 +296,8 @@ class BossBrain implements Brain {
     if (self.action) world.interrupt(self, { force: true, lockout: 0 });
     this.setPhase(this.phase + 1);
     const ps = this.phaseScript;
-    world.emit({ type: 'bossPhase', id: self.id, phase: this.phase, of: script.phases.length, name: ps.name });
-    if (ps.announce) world.announce(ps.announce, 'boss', 3);
+    world.emit({ type: 'bossPhase', id: self.id, phase: this.phase, of: script.phases.length, defId:self.defId });
+    if (ps.announce) world.announce({content:'boss',id:self.defId,field:`phase.${this.phase}.announce`}, 'boss', 3);
     if (ps.quicken) world.applyStatus(self, ST_QUICKEN, { srcId: self.id });
     if (ps.adds) this.summonWave(ps.adds);
     if (ps.intermission) {
@@ -306,7 +306,7 @@ class BossBrain implements Brain {
       this.summonWave(im.adds);
       im.onStart?.(world, self, this.arena);
       this.inter = { script: im, t: 0, patternT: im.pattern ? im.pattern.first : Infinity, runs: 0 };
-      world.announce(im.announce, 'warning', 3);
+      world.announce({content:'boss',id:self.defId,field:`phase.${this.phase}.intermission`}, 'warning', 3);
     }
     this.passiveT = ps.passive ? ps.passive.first : 0;
     this.passiveRuns = 0;

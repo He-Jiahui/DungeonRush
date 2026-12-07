@@ -1,3 +1,4 @@
+import { t as tr } from '../../i18n';
 /** Screen-space overlays: damage vignette + low-hp pulse, downed / wipe overlays, reticle, objective marker. */
 import type { IGameSession } from '../../core/types';
 import { angleDiff, vdist, yawTo } from '../../core/math';
@@ -53,7 +54,7 @@ export class DownedOverlay {
   constructor() {
     const subEl = h('div', { class: 'dr-down-sub' });
     this.sub = new Txt(subEl);
-    this.el = h('div', { class: 'dr-downed', hidden: true, role: 'status' }, h('div', { class: 'dr-down-title' }, 'You have fallen'), subEl);
+    this.el = h('div', { class: 'dr-downed', hidden: true, role: 'status' }, h('div', { class: 'dr-down-title' }, tr('hud.youHaveFallen')), subEl);
   }
 
   update(session: IGameSession): void {
@@ -62,7 +63,7 @@ export class DownedOverlay {
     show(this.el, down);
     if (!down) return;
     const r = session.run.respawns[p.id];
-    this.sub.set(r !== undefined && r > 0 ? 'Rising beside an ally in ' + fmtCooldown(r) + ' s' : 'Waiting for an ally to bring you back');
+    this.sub.set(r !== undefined && r > 0 ? tr('hud.risingBesideAnAllyIn', { value: fmtCooldown(r) }) : tr('hud.waitingForAnAllyTo'));
   }
 }
 
@@ -71,8 +72,8 @@ export class WipeOverlay {
   private left = 0;
   constructor() {
     this.el = h('div', { class: 'dr-wipe', hidden: true, role: 'alert' },
-      h('div', { class: 'dr-wipe-title' }, 'Party defeated'),
-      h('div', { class: 'dr-wipe-sub' }, '+' + TUNING.run.wipePenalty + ' s \u00B7 regrouping at the last checkpoint'));
+      h('div', { class: 'dr-wipe-title' }, tr('hud.partyDefeated')),
+      h('div', { class: 'dr-wipe-sub' }, tr('hud.sRegroupingAtTheLast', { wipePenalty: TUNING.run.wipePenalty })));
   }
   trigger(): void {
     this.left = 3.2;
@@ -144,7 +145,7 @@ export class ObjectiveMarker {
       return;
     }
     show(this.el, true);
-    this.dist.set(Math.round(d) + ' m');
+    this.dist.set(tr('hud.m', { value: Math.round(d) }));
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const margin = Math.max(36, Math.min(vw, vh) * 0.07);

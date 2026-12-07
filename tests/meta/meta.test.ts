@@ -1,3 +1,4 @@
+import { renderMsg } from '../../src/i18n/messages';
 /**
  * Meta-progression behaviour: persistence (round-trip, migration, corrupt/newer-save fallback), talents, gear math,
  * member specs (mods applied without touching the registry) and run rewards.
@@ -170,18 +171,18 @@ test('talent allocation rules give readable reasons', () => {
   const p = newProfile();
   const r1 = meta.canAllocate(p, 'tank', 'tank.t.drills');
   assert.equal(r1.ok, false);
-  assert.match(r1.reason!, /Spend 2 more points in Endure/);
+  assert.match(renderMsg(r1.reason!), /Spend 2 more points in Endure/);
   assert.equal(meta.allocate(p, 'tank', 'tank.t.hide'), true);
   const r2 = meta.canAllocate(p, 'tank', 'tank.t.hide');
   assert.equal(r2.ok, false);
-  assert.match(r2.reason!, /No talent points left/);
+  assert.match(renderMsg(r2.reason!), /No talent points left/);
   p.roles.tank.level = 10;
   assert.ok(meta.allocate(p, 'tank', 'tank.t.hide'));
   assert.ok(meta.allocate(p, 'tank', 'tank.t.drills'), 'tier 1 opens after 2 points');
-  assert.match(meta.canAllocate(p, 'tank', 'tank.t.bracing').reason!, /Spend 1 more point in Endure/);
+  assert.match(renderMsg(meta.canAllocate(p, 'tank', 'tank.t.bracing').reason!), /Spend 1 more point in Endure/);
   assert.equal(meta.canAllocate(p, 'tank', 'nope').ok, false);
   for (let i = 0; i < 3; i++) meta.allocate(p, 'tank', 'tank.t.hide');
-  assert.match(meta.canAllocate(p, 'tank', 'tank.t.hide').reason!, /max rank/);
+  assert.match(renderMsg(meta.canAllocate(p, 'tank', 'tank.t.hide').reason!), /max rank/);
   assert.equal(meta.canAllocate(p, 'tank', 'dps.t.keen').ok, false, 'other class talents are unknown here');
   meta.refundTalents(p, 'tank');
   assert.deepEqual(meta.talentPoints(p, 'tank'), { total: 10, spent: 0, free: 10 });

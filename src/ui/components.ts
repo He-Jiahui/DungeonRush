@@ -1,3 +1,5 @@
+import { abilityDesc, abilityName, className, initial, itemName, perkDesc, perkName } from './content';
+import { t, t as tr } from '../i18n';
 /** Reusable presentation pieces shared by several screens (ability rows, class switch, item cells and details). */
 import type { AbilityDef, ClassDef, ClassKey, Item, Role, SlotKey, StatKey } from '../core/types';
 import { CLASS_ROLE } from '../core/types';
@@ -6,19 +8,42 @@ import { perkClassOf } from '../data';
 import type { UiCtx } from './context';
 import { h } from './dom';
 import {
-  fmtStatDelta, fmtStatMod, hex, prettyId, RARITY_LABEL, rgbTriplet, ROLE_GLYPH, ROLE_LABEL, SLOT_GLYPH, SLOT_LABEL,
-  STAT_LABEL, statHigherIsBetter,
+  fmtStatDelta, fmtStatMod, hex, prettyId, rarityLabel, rgbTriplet, ROLE_GLYPH, roleLabel, SLOT_GLYPH, slotLabel,
+  statLabel, statHigherIsBetter,
 } from './format';
 
-export const SLOT_NAME: Record<SlotKey, string> = {
-  basic: 'Basic chain', heavy: 'Heavy', a1: 'Skill 1', a2: 'Skill 2', a3: 'Skill 3', ult: 'Ultimate', dodge: 'Dodge',
-};
+const SLOT_NAME_KEYS = {
+  basic: 'fmt.abilitySlot.basic',
+  heavy: 'fmt.abilitySlot.heavy',
+  a1: 'fmt.abilitySlot.a1',
+  a2: 'fmt.abilitySlot.a2',
+  a3: 'fmt.abilitySlot.a3',
+  ult: 'fmt.abilitySlot.ult',
+  dodge: 'fmt.abilitySlot.dodge',
+} as const;
+export function slotName(id: SlotKey) {
+  return t(SLOT_NAME_KEYS[id]);
+}
 
 /** tags worth surfacing to the player, with the chip label */
-const TAG_CHIP: Record<string, string> = {
-  interrupt: 'Interrupt', primer: 'Primer', detonator: 'Detonator', mobility: 'Mobility', taunt: 'Taunt',
-  defensive: 'Defensive', heal: 'Heal', ultimate: 'Ultimate', aoe: 'Area', ranged: 'Ranged', melee: 'Melee', dodge: 'Dodge',
-};
+const TAG_CHIP_KEYS = {
+  interrupt: 'fmt.tag.interrupt',
+  primer: 'fmt.tag.primer',
+  detonator: 'fmt.tag.detonator',
+  mobility: 'fmt.tag.mobility',
+  taunt: 'fmt.tag.taunt',
+  defensive: 'fmt.tag.defensive',
+  heal: 'fmt.tag.heal',
+  ultimate: 'fmt.tag.ultimate',
+  aoe: 'fmt.tag.aoe',
+  ranged: 'fmt.tag.ranged',
+  melee: 'fmt.tag.melee',
+  dodge: 'fmt.tag.dodge',
+} as const;
+function tagLabel(id: string) {
+  const key = TAG_CHIP_KEYS[id as keyof typeof TAG_CHIP_KEYS];
+  return key ? t(key) : undefined;
+}
 
 const TAG_GLYPH: [string, string][] = [
   ['dodge', '\u{1F4A8}'], ['ultimate', '\u2728'], ['interrupt', '\u270B'], ['heal', '\u271A'], ['taunt', '\u{1F4E2}'],
@@ -30,23 +55,21 @@ export function abilityDef(id: string | undefined): AbilityDef | undefined {
   return id && hasAbility(id) ? getAbility(id) : undefined;
 }
 
-export function abilityName(id: string): string {
-  return hasAbility(id) ? getAbility(id).name : prettyId(id);
-}
+export { abilityName } from './content';
 
 export function abilityGlyph(def: AbilityDef | undefined): string {
   if (!def) return '\u00B7';
   if (def.icon) return def.icon;
   const tags = def.tags ?? [];
   for (const [tag, glyph] of TAG_GLYPH) if (tags.includes(tag)) return glyph;
-  return def.name.slice(0, 1).toUpperCase();
+  return initial(abilityName(def));
 }
 
 export function tagChips(def: AbilityDef): HTMLElement[] {
   const out: HTMLElement[] = [];
-  for (const t of def.tags ?? []) {
-    const label = TAG_CHIP[t];
-    if (label) out.push(h('span', { class: 'dr-chip dr-chip-' + t }, label));
+  for (const tag of def.tags ?? []) {
+    const label = tagLabel(tag);
+    if (label) out.push(h('span', { class: 'dr-chip dr-chip-' + tag, title: label }, label));
   }
   return out;
 }
@@ -54,15 +77,15 @@ export function tagChips(def: AbilityDef): HTMLElement[] {
 /** "8 s cooldown · 25 Focus · 0.6 s cast" */
 export function abilityFacts(def: AbilityDef, resourceName: string): string {
   const parts: string[] = [];
-  if (def.cooldown > 0) parts.push(trim(def.cooldown) + ' s cooldown');
-  if ((def.charges ?? 1) > 1) parts.push((def.charges ?? 1) + ' charges');
-  if (def.cost) parts.push(trim(def.cost) + ' ' + resourceName);
-  if (def.gain) parts.push('+' + trim(def.gain) + ' ' + resourceName);
-  if (def.castTime > 0) parts.push(trim(def.castTime) + ' s wind-up');
-  else parts.push('instant');
-  if (def.channel) parts.push(trim(def.channel.duration) + ' s channel');
-  if (def.range > 0 && def.targeting !== 'none') parts.push(trim(def.range) + ' m');
-  return parts.join(' \u00B7 ');
+  if (def.cooldown > 0) parts.push(t('fmt.cooldown', {v:trim(def.cooldown)}));
+  if ((def.charges ?? 1) > 1) parts.push(t('fmt.charges', {n:def.charges ?? 1}));
+  if (def.cost) parts.push(t('fmt.resource', {v:trim(def.cost), resource:resourceName}));
+  if (def.gain) parts.push(t('fmt.gain', {v:trim(def.gain), resource:resourceName}));
+  if (def.castTime > 0) parts.push(t('fmt.windup', {v:trim(def.castTime)}));
+  else parts.push(t('fmt.instant'));
+  if (def.channel) parts.push(t('fmt.channel', {v:trim(def.channel.duration)}));
+  if (def.range > 0 && def.targeting !== 'none') parts.push(t('fmt.unit.meters', {v:trim(def.range)}));
+  return parts.join(t('fmt.factsSep'));
 }
 
 const trim = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
@@ -71,11 +94,11 @@ export function abilityTip(def: AbilityDef, key: string, resourceName: string): 
   return h('div', { class: 'dr-tip-body' },
     h('div', { class: 'dr-tip-head' },
       h('span', { class: 'dr-tip-icon' }, abilityGlyph(def)),
-      h('span', { class: 'dr-tip-title' }, def.name),
+      h('span', { class: 'dr-tip-title' }, abilityName(def)),
       key ? h('kbd', { class: 'dr-kbd' }, key) : null,
     ),
     h('div', { class: 'dr-tip-facts' }, abilityFacts(def, resourceName)),
-    h('p', { class: 'dr-tip-text' }, def.description),
+    h('p', { class: 'dr-tip-text' }, abilityDesc(def)),
     h('div', { class: 'dr-chips' }, tagChips(def)),
   );
 }
@@ -103,8 +126,8 @@ export function classDefOf(ctx: UiCtx, key: ClassKey | null | undefined, role?: 
 }
 
 /** display name of a class key, even when its kit is not registered */
-export function className(ctx: UiCtx, key: ClassKey): string {
-  return hasClass(key) ? ctx.app.meta.getClass(key).name : prettyId(key);
+function classKeyName(ctx: UiCtx, key: ClassKey): string {
+  return hasClass(key) ? className(ctx.app.meta.getClass(key)) : prettyId(key);
 }
 
 /**
@@ -112,18 +135,18 @@ export function className(ctx: UiCtx, key: ClassKey): string {
  * (radiogroup with arrow-key support via the global arrow navigation)
  */
 export function classSwitch(ctx: UiCtx, selected: ClassKey, onPick: (cls: ClassKey) => void): HTMLElement {
-  const group = h('div', { class: 'dr-seg dr-role-switch', role: 'radiogroup', 'aria-label': 'Class' });
+  const group = h('div', { class: 'dr-seg dr-role-switch', role: 'radiogroup', 'aria-label': t('ui.class') });
   for (const cls of registeredClasses()) {
     const on = cls.key === selected;
     group.appendChild(h('button', {
       class: 'dr-seg-btn' + (on ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), style: roleStyle(cls),
-      'data-k': 'sw-' + cls.key, title: cls.name + ' · ' + ROLE_LABEL[cls.role],
+      'data-k': 'sw-' + cls.key, title: className(cls) + ' · ' + roleLabel(cls.role),
       onclick: () => {
         if (on) return;
         ctx.sfx('click');
         onPick(cls.key);
       },
-    }, h('span', { class: 'dr-seg-glyph', 'aria-hidden': 'true' }, ROLE_GLYPH[cls.role]), cls.name, h('small', null, ROLE_LABEL[cls.role])));
+    }, h('span', { class: 'dr-seg-glyph', 'aria-hidden': 'true' }, ROLE_GLYPH[cls.role]), className(cls), h('small', null, roleLabel(cls.role))));
   }
   return group;
 }
@@ -146,7 +169,7 @@ export function itemCell(ctx: UiCtx, item: Item, opts: { selected?: boolean; fre
   const btn = h('button', {
     class: 'dr-item dr-r-' + item.rarity + (opts.selected ? ' is-selected' : '') + (opts.fresh ? ' is-new' : ''),
     type: 'button',
-    'aria-label': item.name + ', ' + RARITY_LABEL[item.rarity] + ' ' + SLOT_LABEL[item.slot] + ', item level ' + item.ilvl + (opts.fresh ? ', new' : ''),
+    'aria-label': tr('gear.itemLevel', { name: itemName(item), rarity: rarityLabel(item.rarity), slot: slotLabel(item.slot), ilvl: item.ilvl, fresh: (opts.fresh ? tr('gear.new') : '') }),
     'aria-pressed': String(!!opts.selected),
     onclick: () => {
       ctx.sfx('click');
@@ -155,7 +178,7 @@ export function itemCell(ctx: UiCtx, item: Item, opts: { selected?: boolean; fre
   },
   h('span', { class: 'dr-item-glyph', 'aria-hidden': 'true' }, itemGlyph(item)),
   h('span', { class: 'dr-item-ilvl' }, String(item.ilvl)),
-  opts.fresh ? h('span', { class: 'dr-item-new', 'aria-hidden': 'true' }, 'New') : null,
+  opts.fresh ? h('span', { class: 'dr-item-new', 'aria-hidden': 'true' }, tr('gear.new2')) : null,
   pips);
   ctx.tip.bind(btn, () => itemDetail(ctx, item, null, opts.viewer));
   return btn;
@@ -174,10 +197,10 @@ export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null, v
   const inert = !!perkCls && !!viewer && perkCls !== viewer;
   const perk = item.perk
     ? h('div', { class: 'dr-perk' + (inert ? ' is-inert' : '') },
-      h('b', null, '\u2726 ' + item.perk.name),
-      perkCls ? h('span', { class: 'dr-perk-cls', 'data-k': 'perk-cls' }, className(ctx, perkCls) + ' only') : null,
-      h('p', null, item.perk.description),
-      inert && viewer ? h('p', { class: 'dr-perk-inert' }, 'No effect on ' + className(ctx, viewer) + '.') : null)
+      h('b', null, '\u2726 ' + perkName(item.perk)),
+      perkCls ? h('span', { class: 'dr-perk-cls', 'data-k': 'perk-cls' }, t('gear.classOnly', { name: classKeyName(ctx, perkCls) })) : null,
+      h('p', null, perkDesc(item.perk)),
+      inert && viewer ? h('p', { class: 'dr-perk-inert' }, t('gear.noEffectOn', { name: classKeyName(ctx, viewer) })) : null)
     : null;
   let compare: HTMLElement | null = null;
   if (deltas) {
@@ -185,21 +208,21 @@ export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null, v
       .map((d) => ({ d, text: fmtStatDelta(d.stat, d.before, d.after) }))
       .filter((x) => x.text !== '');
     compare = h('div', { class: 'dr-compare' },
-      h('div', { class: 'dr-compare-head' }, 'If equipped'),
+      h('div', { class: 'dr-compare-head' }, tr('gear.ifEquipped')),
       rows.length
         ? h('ul', { class: 'dr-statlines' }, rows.map(({ d, text }) => {
           const better = (d.after > d.before) === statHigherIsBetter(d.stat);
-          return h('li', { class: better ? 'is-up' : 'is-down' }, h('span', null, STAT_LABEL[d.stat]), h('b', null, text));
+          return h('li', { class: better ? 'is-up' : 'is-down' }, h('span', null, statLabel(d.stat)), h('b', null, text));
         }))
-        : h('div', { class: 'dr-muted' }, 'No change to your sheet'),
+        : h('div', { class: 'dr-muted' }, tr('gear.noChangeToYourSheet')),
     );
   }
   return h('div', { class: 'dr-item-detail dr-r-' + item.rarity },
     h('div', { class: 'dr-item-detail-head' },
       h('span', { class: 'dr-item-glyph big', 'aria-hidden': 'true' }, itemGlyph(item)),
       h('div', null,
-        h('div', { class: 'dr-item-name' }, item.name),
-        h('div', { class: 'dr-item-sub' }, RARITY_LABEL[item.rarity] + ' ' + SLOT_LABEL[item.slot] + ' \u00B7 item level ' + item.ilvl + ' \u00B7 upgrades ' + item.upgrade + '/' + cap),
+        h('div', { class: 'dr-item-name' }, itemName(item)),
+        h('div', { class: 'dr-item-sub' }, tr('gear.itemLevelUpgrades', { rarity: rarityLabel(item.rarity), slot: slotLabel(item.slot), ilvl: item.ilvl, upgrade: item.upgrade, cap })),
       ),
     ),
     lines,

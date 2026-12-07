@@ -1,3 +1,5 @@
+import type { LabelKey } from '../../i18n/types';
+import { t as tr } from '../../i18n';
 /** Hub shell: title bar, tabs (Play / Talents / Gear / Settings / How to Play) and the shard balance. */
 import type { ClassKey, PartyMode, Profile, Role } from '../../core/types';
 import { CLASS_ROLE, ROLES, isClassKey } from '../../core/types';
@@ -28,12 +30,12 @@ function startClass(p: Profile): ClassKey {
   return isClassKey(p.lastClass) && hasClass(p.lastClass) ? p.lastClass : p.lastRole;
 }
 
-const TABS: { id: HubTab; label: string }[] = [
-  { id: 'play', label: 'Play' },
-  { id: 'talents', label: 'Talents' },
-  { id: 'gear', label: 'Gear' },
-  { id: 'settings', label: 'Settings' },
-  { id: 'howto', label: 'How to Play' },
+const TABS: { id: HubTab; label: LabelKey }[] = [
+  { id: 'play', label: 'hub.play' },
+  { id: 'talents', label: 'hub.talents' },
+  { id: 'gear', label: 'hub.gear' },
+  { id: 'settings', label: 'hub.settings' },
+  { id: 'howto', label: 'hub.howToPlay' },
 ];
 
 export class HubScreen {
@@ -61,7 +63,7 @@ export class HubScreen {
       talentFocus: null,
       newItems: new Set<string>(),
     };
-    this.tabBar = h('nav', { class: 'dr-tabs', role: 'tablist', 'aria-label': 'Hub' });
+    this.tabBar = h('nav', { class: 'dr-tabs', role: 'tablist', 'aria-label': tr('hub.hub') });
     this.shards = h('b', { class: 'dr-shard' });
     this.freePts = h('span', { class: 'dr-free-badge', hidden: true });
     this.newGear = h('span', { class: 'dr-free-badge is-new', hidden: true });
@@ -71,7 +73,7 @@ export class HubScreen {
       h('header', { class: 'dr-hub-top' },
         h('h1', { class: 'dr-title' }, h('span', null, 'Dungeon'), h('span', null, 'Rush')),
         this.tabBar,
-        h('div', { class: 'dr-wallet', title: 'Shards upgrade gear' }, h('small', null, 'Shards'), this.shards),
+        h('div', { class: 'dr-wallet', title: tr('hub.shardsUpgradeGear') }, h('small', null, tr('hub.shards')), this.shards),
       ),
       this.body,
     );
@@ -146,7 +148,7 @@ export class HubScreen {
           if (state.tab !== t.id) ctx.sfx('click');
           this.setTab(t.id);
         },
-      }, t.label);
+      }, tr(t.label));
       if (t.id === 'talents') btn.appendChild(this.freePts);
       if (t.id === 'gear') btn.appendChild(this.newGear);
       return btn;
@@ -156,11 +158,11 @@ export class HubScreen {
     const free = ctx.app.meta.talentPoints(p, state.classKey).free;
     this.freePts.hidden = free <= 0;
     this.freePts.textContent = String(free);
-    this.freePts.title = free + ' unspent talent point' + (free === 1 ? '' : 's');
+    this.freePts.title = tr('hub.badge.freePoints', { n: free });
     const fresh = newItemCount(ctx, state);
     this.newGear.hidden = fresh <= 0;
     this.newGear.textContent = String(fresh);
-    this.newGear.title = fresh + ' new item' + (fresh === 1 ? '' : 's') + ' in your bag';
+    this.newGear.title = tr('hub.newItemInYourBag', { n: fresh });
 
     const refresh = (): void => this.render(false);
     let content: HTMLElement;
@@ -182,6 +184,14 @@ export class HubScreen {
     const again = prevKey && !focusDefault ? this.el.querySelector<HTMLElement>('[data-k="' + CSS.escape(prevKey) + '"]') : null;
     if (again && !(again as HTMLButtonElement).disabled) again.focus({ preventScroll: true });
     else if (focusDefault) this.focusDefault();
+  }
+
+  relocalize(): void {
+    this.tabBar.setAttribute('aria-label',tr('hub.hub'));
+    const wallet = this.el.querySelector<HTMLElement>('.dr-wallet')!;
+    wallet.title = tr('hub.shardsUpgradeGear');
+    wallet.querySelector('small')!.textContent = tr('hub.shards');
+    this.render();
   }
 
   focusDefault(): void {

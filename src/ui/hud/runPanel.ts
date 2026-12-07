@@ -1,3 +1,6 @@
+import { affixDesc, affixName, roomName, roomZone } from '../content';
+import { t as tr } from '../../i18n';
+import { renderMsg } from '../../i18n/messages';
 /** Top-right run panel: countdown with Seal tiers, penalties, death pips, forces, affixes, room / wave, objective. */
 import type { IGameSession } from '../../core/types';
 import type { UiCtx } from '../context';
@@ -29,7 +32,7 @@ export class RunPanel {
   private deathCount = -1;
 
   constructor(private readonly ctx: UiCtx) {
-    this.clockEl = h('div', { class: 'dr-clock', role: 'timer', 'aria-label': 'Time remaining' });
+    this.clockEl = h('div', { class: 'dr-clock', role: 'timer', 'aria-label': tr('hud.timeRemaining') });
     this.clock = new Txt(this.clockEl);
     this.tierEl = h('span', { class: 'dr-tier' });
     this.tier = new Txt(this.tierEl);
@@ -43,7 +46,7 @@ export class RunPanel {
     this.forces = new Bar('dr-forces', 'dr-forces-fill');
     const forcesTextEl = h('span', { class: 'dr-forces-text' });
     this.forcesText = new Txt(forcesTextEl);
-    this.forcesEl = h('div', { class: 'dr-run-row dr-forces-row' }, h('small', null, 'Forces'), this.forces.el, forcesTextEl);
+    this.forcesEl = h('div', { class: 'dr-run-row dr-forces-row' }, h('small', null, tr('hud.forces')), this.forces.el, forcesTextEl);
     this.affixes = h('div', { class: 'dr-run-affixes' });
     // wing of the instance (open-air dungeons name their wings); hidden where a dungeon has none
     this.zoneEl = h('div', { class: 'dr-zone' });
@@ -53,12 +56,12 @@ export class RunPanel {
     const objEl = h('div', { class: 'dr-objective' });
     this.room = new Txt(roomEl);
     this.wave = new Txt(waveEl);
-    this.objective = new Txt(objEl);
+    this.objective = new Txt(objEl,true);
     this.el = h('div', { class: 'dr-run' },
       h('div', { class: 'dr-clock-wrap' }, this.clockEl, this.penaltyEl),
       h('div', { class: 'dr-tier-row' }, this.tierEl, noteEl),
       this.timeBar.el,
-      h('div', { class: 'dr-run-row' }, h('small', null, 'Deaths'), this.deaths, deathTextEl),
+      h('div', { class: 'dr-run-row' }, h('small', null, tr('hud.deaths')), this.deaths, deathTextEl),
       this.forcesEl,
       this.affixes,
       this.zoneEl,
@@ -72,8 +75,8 @@ export class RunPanel {
     this.deathLimit = -1;
     this.deathCount = -1;
     this.affixes.replaceChildren(...session.run.affixes.map((a) => {
-      const chip = h('span', { class: 'dr-run-affix', tabindex: '-1', 'aria-label': a.name + ': ' + a.description }, a.icon ?? '\u2726');
-      this.ctx.tip.bind(chip, () => h('div', { class: 'dr-tip-body' }, h('div', { class: 'dr-tip-title' }, a.name), h('p', { class: 'dr-tip-text' }, a.description)));
+      const chip = h('span', { class: 'dr-run-affix', tabindex: '-1', 'aria-label': affixName(a) + ': ' + affixDesc(a) }, a.icon ?? '\u2726');
+      this.ctx.tip.bind(chip, () => h('div', { class: 'dr-tip-body' }, h('div', { class: 'dr-tip-title' }, affixName(a)), h('p', { class: 'dr-tip-text' }, affixDesc(a))));
       return chip;
     }));
     show(this.affixes, session.run.affixes.length > 0);
@@ -81,8 +84,8 @@ export class RunPanel {
   }
 
   penalty(seconds: number, reason: string): void {
-    this.penaltyEl.textContent = '\u2212' + Math.round(seconds) + ' s';
-    this.penaltyEl.title = reason === 'wipe' ? 'Party wipe' : 'Party member fell';
+    this.penaltyEl.textContent = tr('hud.s', { value: Math.round(seconds) });
+    this.penaltyEl.title = reason === 'wipe' ? tr('hud.partyWipe') : tr('hud.partyMemberFell');
     const frames: Keyframe[] = this.ctx.calm()
       ? [{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }]
       : [{ opacity: 1, transform: 'translateY(0) scale(1.35)' }, { opacity: 1, transform: 'translateY(-4px) scale(1)', offset: 0.6 }, { opacity: 0, transform: 'translateY(-14px)' }];
@@ -99,8 +102,8 @@ export class RunPanel {
       this.lastSecond = sec;
       this.clock.set((t.remaining < 0 ? '+' : '') + fmtClock(t.remaining < 0 ? -t.remaining : t.remaining));
       const intro = run.phase === 'intro';
-      this.tier.set(t.upgrade > 0 ? '+' + t.upgrade : 'Overtime');
-      this.tierNote.set(intro ? 'Starts when you move out' : t.upgrade > 1 ? 'drops in ' + fmtClock(t.untilDrop) : t.upgrade === 1 ? 'in time' : 'Seal holds');
+      this.tier.set(t.upgrade > 0 ? '+' + t.upgrade : tr('hud.overtime'));
+      this.tierNote.set(intro ? tr('hud.startsWhenYouMoveOut') : t.upgrade > 1 ? tr('hud.dropsIn', { value: fmtClock(t.untilDrop) }) : t.upgrade === 1 ? tr('hud.inTime') : tr('hud.sealHolds'));
       this.el.dataset.tier = String(t.upgrade);
       flag(this.el, 'is-urgent', t.remaining > 0 && t.remaining <= 60 && run.phase === 'active');
     }
@@ -125,10 +128,10 @@ export class RunPanel {
     show(this.forcesEl, req > 0);
 
     const room = run.rooms[run.roomIndex];
-    this.zone.set(room?.zone ?? '');
+    this.zone.set(room?.zone ? roomZone(run.info.id,room.id) : '');
     show(this.zoneEl, !!room?.zone);
-    this.room.set(room ? room.name : '');
-    this.wave.set(room && room.waves > 0 && room.state === 'active' ? 'Wave ' + Math.max(1, room.wave) + '/' + room.waves : '');
-    this.objective.set(run.objective);
+    this.room.set(room ? roomName(run.info.id,room.id) : '');
+    this.wave.set(room && room.waves > 0 && room.state === 'active' ? tr('hud.wave', { value: Math.max(1, room.wave), waves: room.waves }) : '');
+    this.objective.set(renderMsg(run.objective));
   }
 }

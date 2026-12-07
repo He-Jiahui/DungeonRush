@@ -1,3 +1,4 @@
+import { msgKey } from '../../src/i18n/messages';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TUNING } from '../../src/core/tuning';
@@ -59,7 +60,7 @@ test('Last Light answers a heavy blow once, then rests', () => {
   const evs = f.run(0.1);
   assert.ok(f.world.hasStatus(p, ST_LAST_LIGHT), 'Last Light fires');
   assert.ok(f.world.hasStatus(p, ST_LAST_LIGHT_SPENT), 'and goes on cooldown');
-  assert.ok(eventsOf(evs, 'announce').some((e) => e.text.startsWith('Last Light')));
+  assert.ok(eventsOf(evs, 'announce').some((e) => (msgKey(e.msg) === 'announce.lastLight')));
   f.run(4.5);
   assert.ok(p.hp > p.stats.maxHp * 0.4, 'Last Light restored health over its duration');
   assert.ok(!f.world.hasStatus(p, ST_LAST_LIGHT));

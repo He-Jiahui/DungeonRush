@@ -95,7 +95,7 @@ const deck: DeckCard[] = [
   { ability: 'boss.abbot.litany', kind: 'signature', reach: Infinity, weight: 1.2, aim: 'threat' },
 ];
 
-const bossScript: BossScript = {
+export const bossScript: BossScript = {
   id: ABBOT,
   enrageAt: 120,
   enrageText: 'The Abbot\'s hymn turns to a roar. Its strikes grow heavier.',

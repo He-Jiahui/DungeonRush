@@ -1,3 +1,4 @@
+import { FONT_STACK_CANVAS } from '../i18n/fonts';
 import * as THREE from 'three';
 
 export interface TextStyle {
@@ -82,7 +83,7 @@ export class FloatingText {
     const ctx = f.ctx;
     ctx.clearRect(0, 0, CW, CH);
     const px = 52;
-    ctx.font = '900 ' + px + 'px system-ui, "Segoe UI", sans-serif';
+    ctx.font = '900 ' + px + 'px ' + FONT_STACK_CANVAS;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';

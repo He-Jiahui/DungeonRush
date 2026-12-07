@@ -1,13 +1,16 @@
+import { className, classText, itemName } from '../content';
+import type { LabelKey } from '../../i18n/types';
+import { t as tr } from '../../i18n';
 /** Hub "Gear" tab: equipped slots + stat sheet, inventory grid with filter/sort, inspector with compare and actions. */
 import type { ClassKey, Item, Profile, Rarity } from '../../core/types';
 import { CLASS_KEYS, GEAR_SLOTS } from '../../core/types';
 import type { UiCtx } from '../context';
-import { classSwitch, className, itemCell, itemDetail, itemGlyph, roleStyle, type StatDelta } from '../components';
+import { classSwitch, itemCell, itemDetail, itemGlyph, roleStyle, type StatDelta } from '../components';
 import { append, h } from '../dom';
-import { fmtInt, fmtStatValue, RARITY_ORDER, SHEET_STATS, SLOT_GLYPH, SLOT_LABEL, STAT_LABEL } from '../format';
+import { rarityLabel, fmtInt, fmtStatValue, RARITY_ORDER, SHEET_STATS, SLOT_GLYPH, slotLabel, statLabel } from '../format';
 import type { GearSort, HubState } from './state';
 
-const SORT_LABEL: Record<GearSort, string> = { rarity: 'Rarity', ilvl: 'Item level', slot: 'Slot', new: 'Newest' };
+const SORT_LABEL: Record<GearSort, LabelKey> = { rarity: 'gear.rarity', ilvl: 'gear.itemLevel2', slot: 'gear.slot', new: 'gear.newest' };
 const rarityRank = (r: Rarity): number => RARITY_ORDER.indexOf(r);
 
 interface Located { item: Item; equippedBy: ClassKey | null }
@@ -78,27 +81,27 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
     },
     h('span', { class: 'dr-item-glyph', 'aria-hidden': 'true' }, it ? itemGlyph(it) : SLOT_GLYPH[slot]),
     h('span', { class: 'dr-eq-text' },
-      h('small', null, SLOT_LABEL[slot]),
-      h('b', null, it ? it.name : 'Empty'),
-      it ? h('span', { class: 'dr-eq-ilvl' }, 'ilvl ' + it.ilvl + (it.upgrade ? ' \u00B7 +' + it.upgrade : '')) : null,
+      h('small', null, slotLabel(slot)),
+      h('b', null, it ? itemName(it) : tr('gear.empty')),
+      it ? h('span', { class: 'dr-eq-ilvl' }, tr('gear.ilvl', { ilvl: it.ilvl, value: (it.upgrade ? ' \u00B7 +' + it.upgrade : '') })) : null,
     ));
     if (it) ctx.tip.bind(btn, () => itemDetail(ctx, it, null, role));
     return btn;
   }));
   const stats = meta.computeStats(p, role);
   const sheet = h('dl', { class: 'dr-sheet' }, SHEET_STATS.filter((s) => s !== 'poise' || stats.poise > 0).flatMap((s) => [
-    h('dt', null, s === 'maxResource' || s === 'resourceRegen' ? STAT_LABEL[s].replace(/resource/i, cls.resourceName) : STAT_LABEL[s]),
+    h('dt', null, s === 'maxResource' || s === 'resourceRegen' ? tr(s === 'maxResource' ? 'fmt.stat.maxNamedResource' : 'fmt.stat.namedRegen', {resource:classText(cls,'resourceName')}) : statLabel(s)),
     h('dd', null, fmtStatValue(s, stats[s])),
   ]));
-  const left = h('section', { class: 'dr-panel dr-equipped', style: roleStyle(cls), 'aria-label': 'Equipped' },
-    h('div', { class: 'dr-gs' }, h('small', null, 'Gear score'), h('b', null, fmtInt(meta.gearScore(p, role)))),
+  const left = h('section', { class: 'dr-panel dr-equipped', style: roleStyle(cls), 'aria-label': tr('gear.equipped') },
+    h('div', { class: 'dr-gs' }, h('small', null, tr('gear.gearScore')), h('b', null, fmtInt(meta.gearScore(p, role)))),
     slots,
-    h('h3', { class: 'dr-h3' }, 'Character sheet'),
+    h('h3', { class: 'dr-h3' }, tr('gear.characterSheet')),
     sheet,
   );
 
   // ── inventory ──
-  const filters = h('div', { class: 'dr-seg dr-filter', role: 'radiogroup', 'aria-label': 'Filter by slot' },
+  const filters = h('div', { class: 'dr-seg dr-filter', role: 'radiogroup', 'aria-label': tr('gear.filterBySlot') },
     (['all', ...GEAR_SLOTS] as const).map((f) => h('button', {
       class: 'dr-seg-btn' + (state.gearFilter === f ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(state.gearFilter === f), 'data-k': 'flt-' + f,
       onclick: () => {
@@ -106,15 +109,15 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
         state.gearFilter = f;
         refresh();
       },
-    }, f === 'all' ? 'All' : SLOT_LABEL[f])));
+    }, f === 'all' ? tr('gear.all') : slotLabel(f))));
   const sortSel = h('select', {
-    class: 'dr-select', 'aria-label': 'Sort', 'data-k': 'sort',
+    class: 'dr-select', 'aria-label': tr('gear.sort'), 'data-k': 'sort',
     onchange: (e: Event) => {
       state.gearSort = (e.target as HTMLSelectElement).value as GearSort;
       ctx.sfx('click');
       refresh();
     },
-  }, (Object.keys(SORT_LABEL) as GearSort[]).map((k) => h('option', { value: k, selected: k === state.gearSort }, 'Sort: ' + SORT_LABEL[k])));
+  }, (Object.keys(SORT_LABEL) as GearSort[]).map((k) => h('option', { value: k, selected: k === state.gearSort }, tr('gear.sort.by', { value: tr(SORT_LABEL[k]) }))));
   const visible = sortItems(p.inventory.filter((i) => state.gearFilter === 'all' || i.slot === state.gearFilter), state.gearSort);
   const grid = h('div', { class: 'dr-inv-grid' }, visible.map((it) => itemCell(ctx, it, {
     selected: it.uid === state.gearSelected,
@@ -123,10 +126,10 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
     viewer: role,
     onPick: () => select(it.uid),
   })));
-  if (!visible.length) grid.appendChild(h('p', { class: 'dr-muted dr-empty' }, p.inventory.length ? 'Nothing in this slot yet.' : 'Your bag is empty. Loot drops at the end of every run.'));
-  const inv = h('section', { class: 'dr-panel dr-inventory', 'aria-label': 'Inventory' },
+  if (!visible.length) grid.appendChild(h('p', { class: 'dr-muted dr-empty' }, p.inventory.length ? tr('gear.nothingInThisSlotYet') : tr('gear.yourBagIsEmptyLoot')));
+  const inv = h('section', { class: 'dr-panel dr-inventory', 'aria-label': tr('gear.inventory') },
     h('div', { class: 'dr-inv-head' }, filters, sortSel),
-    h('div', { class: 'dr-inv-count dr-muted' }, visible.length + ' of ' + p.inventory.length + ' items'),
+    h('div', { class: 'dr-inv-count dr-muted' }, tr('gear.ofItems', { visible: visible.length, p: p.inventory.length })),
     grid,
   );
 
@@ -151,7 +154,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
           } else ctx.sfx('deny');
           refresh();
         },
-      }, 'Unequip'));
+      }, tr('gear.unequip')));
     } else {
       const wearable = deltas !== null;
       actions.appendChild(h('button', {
@@ -163,11 +166,11 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
           } else ctx.sfx('deny');
           refresh();
         },
-      }, wearable ? 'Equip on ' + cls.name : 'Not wearable by ' + cls.name));
+      }, wearable ? tr('gear.equipOn', { name: className(cls) }) : tr('gear.notWearableBy', { name: className(cls) })));
     }
     actions.appendChild(h('button', {
       class: 'dr-btn', type: 'button', disabled: maxed || !afford, 'data-k': 'upgrade',
-      title: maxed ? 'At its upgrade cap' : afford ? '' : 'Not enough shards',
+      title: maxed ? tr('gear.atItsUpgradeCap') : afford ? '' : tr('gear.notEnoughShards'),
       onclick: () => {
         if (meta.upgradeItem(app.profile, item.uid)) {
           ctx.sfx('upgrade');
@@ -175,7 +178,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
         } else ctx.sfx('deny');
         refresh();
       },
-    }, maxed ? 'Upgrade maxed' : h('span', null, 'Upgrade ', h('b', { class: 'dr-shard' }, '\u25C6 ' + fmtInt(cost)))));
+    }, maxed ? tr('gear.upgradeMaxed') : h('span', null, tr('gear.upgrade'), h('b', { class: 'dr-shard' }, '\u25C6 ' + fmtInt(cost)))));
     if (!equippedBy) {
       const value = meta.salvageValue(item);
       actions.appendChild(h('button', {
@@ -183,9 +186,9 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
         onclick: async () => {
           if (rarityRank(item.rarity) >= rarityRank('epic')) {
             const ok = await ctx.modal.confirm({
-              title: 'Salvage ' + item.name + '?',
-              body: 'This ' + item.rarity + ' item will be destroyed for ' + fmtInt(value) + ' shards. This cannot be undone.',
-              confirm: 'Salvage', danger: true,
+              title: tr('gear.salvage', { name: itemName(item) }),
+              body: tr('gear.salvage.body', { rarity: rarityLabel(item.rarity), shards: fmtInt(value) }),
+              confirm: tr('gear.salvage2'), danger: true,
             });
             if (!ok) return;
           }
@@ -197,15 +200,15 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
           }
           refresh();
         },
-      }, h('span', null, 'Salvage ', h('b', { class: 'dr-shard' }, '+\u25C6 ' + fmtInt(value)))));
+      }, h('span', null, tr('gear.salvage3'), h('b', { class: 'dr-shard' }, '+\u25C6 ' + fmtInt(value)))));
     }
     append(insp, [
       itemDetail(ctx, item, deltas, role),
-      equippedBy ? h('div', { class: 'dr-muted dr-eq-note' }, 'Equipped on ' + className(ctx, equippedBy)) : null,
+      equippedBy ? h('div', { class: 'dr-muted dr-eq-note' }, tr('gear.equippedOn', { name: className(meta.getClass(equippedBy)) })) : null,
       actions,
     ]);
   } else {
-    insp.append(h('p', { class: 'dr-muted' }, 'Select an item to inspect, compare, upgrade or salvage it.'));
+    insp.append(h('p', { class: 'dr-muted' }, tr('gear.selectAnItemToInspect')));
   }
 
   return h('div', { class: 'dr-gear' },
@@ -214,7 +217,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
         state.classKey = k;
         refresh();
       }),
-      h('div', { class: 'dr-points' }, h('span', null, h('small', null, 'Shards'), h('b', { class: 'dr-shard' }, '\u25C6 ' + fmtInt(p.shards)))),
+      h('div', { class: 'dr-points' }, h('span', null, h('small', null, tr('gear.shards')), h('b', { class: 'dr-shard' }, '\u25C6 ' + fmtInt(p.shards)))),
     ),
     h('div', { class: 'dr-gear-body' }, left, inv, insp),
   );

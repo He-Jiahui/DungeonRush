@@ -139,12 +139,12 @@ test('every SimEvent type is handled without throwing and only emits existing pr
     { type: 'timerPenalty', seconds: 10, reason: 'death' },
     { type: 'wipe' },
     { type: 'checkpoint', pos: P },
-    { type: 'bossEngage', id: BOSS, name: 'B' },
-    { type: 'bossPhase', id: BOSS, phase: 2, of: 3 },
-    { type: 'bossDefeated', id: BOSS, name: 'B' },
-    { type: 'announce', text: 'x', style: 'danger' },
-    { type: 'announce', text: 'x', style: 'warning' },
-    { type: 'announce', text: 'x', style: 'info' },
+    { type: 'bossEngage', id: BOSS, defId: 'boss.dross' },
+    { type: 'bossPhase', id: BOSS, defId: 'boss.dross', phase: 2, of: 3 },
+    { type: 'bossDefeated', id: BOSS, defId: 'boss.dross' },
+    { type: 'announce', msg: {key:'announce.lastLight'}, style: 'danger' },
+    { type: 'announce', msg: {key:'announce.lastLight'}, style: 'warning' },
+    { type: 'announce', msg: {key:'announce.lastLight'}, style: 'info' },
     { type: 'runComplete', result },
     { type: 'runComplete', result: { ...result, success: false } },
   ];
@@ -163,7 +163,7 @@ test('every SimEvent type is handled without throwing and only emits existing pr
   // forces chime plays once per run
   assert.equal(keys(run({ type: 'forces', value: 60, required: 40 }, ctx)).length, 0);
   // big moments duck the music
-  assert.ok(run({ type: 'bossEngage', id: BOSS, name: 'B' }).some((a) => a.kind === 'duck'));
+  assert.ok(run({ type: 'bossEngage', id: BOSS, defId: 'boss.dross' }).some((a) => a.kind === 'duck'));
 });
 
 test('mergePlays collapses an AoE batch into one louder voice', () => {

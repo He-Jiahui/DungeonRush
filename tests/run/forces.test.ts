@@ -1,3 +1,4 @@
+import { msgKey } from '../../src/i18n/messages';
 /**
  * The forces requirement must be reachable by the trash a party cannot skip: a struggling party (adaptive at its
  * floor, so waves roll their smallest budgets) that ignores every optional pack still opens the final door.
@@ -69,11 +70,11 @@ for (const dungeonId of DUNGEONS) {
           }
           if (s.objectivePos && i % 10 === 0) moveParty(f, s.objectivePos);
           f.tick();
-          assert.ok(!s.objective.startsWith('Thin') && !s.objective.startsWith('Slay more'),
+          assert.ok(!(msgKey(s.objective) === 'objective.thin') && !(msgKey(s.objective) === 'objective.slay'),
             'seed ' + seed + ': sent after skipped trash (' + s.forces + '/' + s.forcesRequired + ')');
         }
         assert.equal(s.phase, 'complete', 'seed ' + seed + ' did not finish');
-        assert.ok(!eventsOf(f.events, 'announce').some((a) => a.text.startsWith('The seal holds')), 'seed ' + seed + ': held at the door');
+        assert.ok(!eventsOf(f.events, 'announce').some((a) => (msgKey(a.msg) === 'announce.sealHolds')), 'seed ' + seed + ': held at the door');
         assert.ok(s.forces >= s.forcesRequired);
       }
     });

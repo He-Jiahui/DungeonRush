@@ -1,3 +1,7 @@
+import { autoLocale, LOCALES, setLocale, storedChoice } from '../../i18n';
+import type { LocaleId } from '../../i18n/types';
+import type { LabelKey } from '../../i18n/types';
+import { t as tr } from '../../i18n';
 /** Settings panel (hub tab and pause sub-page). Every change goes through app.updateSettings. */
 import type { Settings } from '../../core/types';
 import type { UiCtx } from '../context';
@@ -6,23 +10,23 @@ import { h } from '../dom';
 type NumKey = 'masterVolume' | 'sfxVolume' | 'musicVolume' | 'shake' | 'mouseSensitivity' | 'fov';
 type BoolKey = 'reduceFlash' | 'invertY' | 'showDamageNumbers';
 
-interface SliderSpec { key: NumKey; label: string; min: number; max: number; step: number; fmt: (v: number) => string; hint?: string }
+interface SliderSpec { key: NumKey; label: LabelKey; min: number; max: number; step: number; fmt: (v: number) => string; hint?: LabelKey }
 
 const pct = (v: number): string => Math.round(v * 100) + '%';
 
 const SLIDERS: Record<NumKey, SliderSpec> = {
-  masterVolume: { key: 'masterVolume', label: 'Master volume', min: 0, max: 1, step: 0.01, fmt: pct },
-  sfxVolume: { key: 'sfxVolume', label: 'Effects volume', min: 0, max: 1, step: 0.01, fmt: pct },
-  musicVolume: { key: 'musicVolume', label: 'Music volume', min: 0, max: 1, step: 0.01, fmt: pct },
-  shake: { key: 'shake', label: 'Screen shake', min: 0, max: 1, step: 0.05, fmt: pct, hint: 'Camera shake on heavy hits' },
-  mouseSensitivity: { key: 'mouseSensitivity', label: 'Mouse sensitivity', min: 0.1, max: 3, step: 0.05, fmt: (v) => v.toFixed(2) + '\u00D7' },
-  fov: { key: 'fov', label: 'Field of view', min: 50, max: 100, step: 1, fmt: (v) => Math.round(v) + '\u00B0' },
+  masterVolume: { key: 'masterVolume', label: 'settings.masterVolume', min: 0, max: 1, step: 0.01, fmt: pct },
+  sfxVolume: { key: 'sfxVolume', label: 'settings.effectsVolume', min: 0, max: 1, step: 0.01, fmt: pct },
+  musicVolume: { key: 'musicVolume', label: 'settings.musicVolume', min: 0, max: 1, step: 0.01, fmt: pct },
+  shake: { key: 'shake', label: 'settings.screenShake', min: 0, max: 1, step: 0.05, fmt: pct, hint: 'settings.cameraShakeOnHeavyHits' },
+  mouseSensitivity: { key: 'mouseSensitivity', label: 'settings.mouseSensitivity', min: 0.1, max: 3, step: 0.05, fmt: (v) => v.toFixed(2) + '\u00D7' },
+  fov: { key: 'fov', label: 'settings.fieldOfView', min: 50, max: 100, step: 1, fmt: (v) => Math.round(v) + '\u00B0' },
 };
 
-const TOGGLES: Record<BoolKey, { label: string; hint: string }> = {
-  reduceFlash: { label: 'Reduce flashing', hint: 'Replaces screen flashes and pulses with soft tints' },
-  invertY: { label: 'Invert camera Y', hint: 'Mouse up looks down' },
-  showDamageNumbers: { label: 'Damage numbers', hint: 'Floating numbers on hits and heals' },
+const TOGGLES: Record<BoolKey, { label: LabelKey; hint: LabelKey }> = {
+  reduceFlash: { label: 'settings.reduceFlashing', hint: 'settings.replacesScreenFlashesAndPulses' },
+  invertY: { label: 'settings.invertCameraY', hint: 'settings.mouseUpLooksDown' },
+  showDamageNumbers: { label: 'settings.damageNumbers', hint: 'settings.floatingNumbersOnHitsAnd' },
 };
 
 export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?: () => void }): HTMLElement {
@@ -45,7 +49,7 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?:
       onchange: () => ctx.sfx('click'),
     });
     return h('div', { class: 'dr-set-row' },
-      h('label', { class: 'dr-set-label', for: id }, spec.label, spec.hint ? h('small', null, spec.hint) : null),
+      h('label', { class: 'dr-set-label', for: id }, tr(spec.label), spec.hint ? h('small', null, tr(spec.hint)) : null),
       input, out);
   };
 
@@ -53,7 +57,7 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?:
     const id = 'dr-set-' + key;
     const t = TOGGLES[key];
     return h('div', { class: 'dr-set-row' },
-      h('label', { class: 'dr-set-label', for: id }, t.label, h('small', null, t.hint)),
+      h('label', { class: 'dr-set-label', for: id }, tr(t.label), h('small', null, tr(t.hint))),
       h('input', {
         id, class: 'dr-switch', type: 'checkbox', role: 'switch', checked: !!s()[key], 'data-k': 'set-' + key,
         onchange: (e: Event) => {
@@ -66,7 +70,7 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?:
   };
 
   const quality = h('div', { class: 'dr-set-row' },
-    h('span', { class: 'dr-set-label', id: 'dr-set-quality' }, 'Graphics quality', h('small', null, 'Shadows, bloom and particle density')),
+    h('span', { class: 'dr-set-label', id: 'dr-set-quality' }, tr('settings.graphicsQuality'), h('small', null, tr('settings.shadowsBloomAndParticleDensity'))),
     h('div', { class: 'dr-seg', role: 'radiogroup', 'aria-labelledby': 'dr-set-quality' }, (['low', 'medium', 'high'] as const).map((q) => {
       const btn = h('button', {
         class: 'dr-seg-btn' + (s().quality === q ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(s().quality === q), 'data-k': 'set-q-' + q,
@@ -79,28 +83,37 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?:
             b.setAttribute('aria-checked', String(on));
           }
         },
-      }, q[0].toUpperCase() + q.slice(1));
+      }, tr(`settings.quality.${q}`));
       return btn;
     })),
     h('span', { class: 'dr-set-val' }),
   );
 
+  const detected = LOCALES.find(l => l.id === autoLocale())!;
+  const choice = storedChoice();
+  const select = h('select', {class:'dr-select', 'data-k':'set-locale',
+    onchange:(ev:Event)=>setLocale((ev.target as HTMLSelectElement).value as LocaleId|'auto')},
+    h('option',{value:'auto'},tr('settings.language.auto',{detected:detected.endonym})),
+    LOCALES.map(l=>h('option',{value:l.id},l.status==='preview'?tr('settings.language.preview',{language:l.endonym}):l.endonym)));
+  select.value = choice;
   const groups: HTMLElement[] = [
-    h('fieldset', { class: 'dr-set-group' }, h('legend', null, 'Audio'), slider(SLIDERS.masterVolume), slider(SLIDERS.sfxVolume), slider(SLIDERS.musicVolume)),
-    h('fieldset', { class: 'dr-set-group' }, h('legend', null, 'Camera & controls'), slider(SLIDERS.mouseSensitivity), toggle('invertY'), slider(SLIDERS.fov), slider(SLIDERS.shake)),
-    h('fieldset', { class: 'dr-set-group' }, h('legend', null, 'Display & comfort'), quality, toggle('showDamageNumbers'), toggle('reduceFlash')),
+    h('fieldset',{class:'dr-set-group'},h('legend',null,tr('settings.language.label')),
+      h('label',{class:'dr-set-row'},h('span',{class:'dr-set-label'},tr('settings.language.label')),select)),
+    h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('settings.audio')), slider(SLIDERS.masterVolume), slider(SLIDERS.sfxVolume), slider(SLIDERS.musicVolume)),
+    h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('settings.cameraControls')), slider(SLIDERS.mouseSensitivity), toggle('invertY'), slider(SLIDERS.fov), slider(SLIDERS.shake)),
+    h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('settings.displayComfort')), quality, toggle('showDamageNumbers'), toggle('reduceFlash')),
   ];
   if (opts.allowReset) {
-    groups.push(h('fieldset', { class: 'dr-set-group dr-danger-zone' }, h('legend', null, 'Profile'),
+    groups.push(h('fieldset', { class: 'dr-set-group dr-danger-zone' }, h('legend', null, tr('settings.profile')),
       h('div', { class: 'dr-set-row' },
-        h('span', { class: 'dr-set-label' }, 'Reset all progress', h('small', null, 'Levels, talents, gear, shards and Seal depth return to a fresh start')),
+        h('span', { class: 'dr-set-label' }, tr('settings.resetAllProgress'), h('small', null, tr('settings.levelsTalentsGearShardsAnd'))),
         h('button', {
           class: 'dr-btn dr-btn-danger', type: 'button', 'data-k': 'reset',
           onclick: async () => {
             const ok = await ctx.modal.confirm({
-              title: 'Reset all progress?',
-              body: 'Every class returns to level 1 and your bag, shards and Seal depth are wiped. Settings are reset too. This cannot be undone.',
-              confirm: 'Reset everything', danger: true,
+              title: tr('settings.resetAllProgress2'),
+              body: tr('settings.reset.body'),
+              confirm: tr('settings.resetEverything'), danger: true,
             });
             if (!ok) return;
             app.profile = app.meta.resetProfile();
@@ -108,7 +121,7 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?:
             app.updateSettings({});
             opts.onReset?.();
           },
-        }, 'Reset\u2026'),
+        }, tr('settings.reset')),
         h('span', { class: 'dr-set-val' }),
       )));
   }

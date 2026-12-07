@@ -1,3 +1,6 @@
+import { entityName, roomName, roomZone } from '../content';
+import { t as tr } from '../../i18n';
+import { renderMsg } from '../../i18n/messages';
 /** HUD root: lays out every HUD part, routes sim events to them, and refreshes them per frame from cheap reads. */
 import type { IGameSession, SimEvent } from '../../core/types';
 import type { UiCtx } from '../context';
@@ -33,6 +36,8 @@ export class Hud {
   private readonly autoTag: HTMLElement;
   private readonly topStack: HTMLElement;
 
+  private observer?: ResizeObserver;
+
   constructor(ctx: UiCtx) {
     this.player = new PlayerHud(ctx);
     this.party = new PartyFrames(ctx);
@@ -40,7 +45,7 @@ export class Hud {
     this.announcer = new Announcer(ctx);
     this.vignette = new Vignette(ctx);
     this.objective = new ObjectiveMarker(ctx);
-    this.autoTag = h('div', { class: 'dr-autoplay', hidden: true, role: 'status' }, 'Autoplay');
+    this.autoTag = h('div', { class: 'dr-autoplay', hidden: true, role: 'status' }, tr('hud.autoplay'));
     this.topStack = h('div', { class: 'dr-hud-top' }, this.boss.el, this.target.el);
     this.el = h('div', { class: 'dr-hud', hidden: true },
       this.vignette.el,
@@ -57,10 +62,11 @@ export class Hud {
     );
     // banners and callouts sit below whatever the top stack (boss + target frames) currently occupies
     if (typeof ResizeObserver === 'function') {
-      new ResizeObserver(() => {
+      this.observer = new ResizeObserver(() => {
         const bottom = this.topStack.offsetTop + this.topStack.offsetHeight;
         this.el.style.setProperty('--top-stack', Math.round(Number.isFinite(bottom) ? bottom : 0) + 'px');
-      }).observe(this.topStack);
+      });
+      this.observer.observe(this.topStack);
     }
   }
 
@@ -68,6 +74,12 @@ export class Hud {
     this.bound = session;
     this.player.bind(session);
     this.runPanel.bind(session);
+    const bossId = session.run.bossId;
+    const boss = bossId !== null ? session.world.getEntity(bossId) : null;
+    if (boss) {
+      this.boss.engage(boss.id,renderMsg({content:'boss',id:boss.defId,field:'title'}));
+      if (session.run.bossPhase > 1) this.boss.setPhaseName(boss.id,renderMsg({content:'boss',id:boss.defId,field:`phase.${session.run.bossPhase}.name`}));
+    }
     this.announcer.reset();
     this.vignette.reset();
     this.wipe.reset();
@@ -77,6 +89,12 @@ export class Hud {
     this.zone = session.run.rooms[session.run.roomIndex]?.zone ?? '';
     show(this.autoTag, !!session.options.autoplay);
     show(this.el, true);
+  }
+
+  dispose(): void {
+    this.observer?.disconnect();
+    this.unbind();
+    this.el.remove();
   }
 
   unbind(): void {
@@ -125,29 +143,29 @@ export class Hud {
         case 'interrupted':
           if (ev.id === me) {
             this.player.interrupted();
-            a.callout('Interrupted', 'bad');
-          } else if (ev.byId === me) a.callout('Interrupt', 'kick', 'cast broken');
+            a.callout(tr('hud.interrupted'), 'bad');
+          } else if (ev.byId === me) a.callout(tr('hud.interrupt'), 'kick', tr('hud.castBroken'));
           this.boss.interrupted(ev.id);
           this.target.interrupted(ev.id);
           break;
         case 'dodged':
-          if (ev.targetId === me) a.callout('Dodge', 'dodge');
+          if (ev.targetId === me) a.callout(tr('hud.dodge'), 'dodge');
           break;
         case 'combo':
           if (ev.srcId === me) {
             this.comboCount = this.comboClock > 0 ? this.comboCount + 1 : 1;
             this.comboClock = COMBO_CHAIN_WINDOW;
-            a.callout(comboName(ev.primer), 'combo', this.comboCount > 1 ? 'combo \u00D7' + this.comboCount : 'combo');
+            a.callout(comboName(ev.primer), 'combo', this.comboCount > 1 ? tr('hud.combo2', { comboCount: this.comboCount }) : tr('hud.combo'));
           }
           break;
         case 'death':
           if (ev.team === 'party' && ev.id !== me) {
             const e = session.world.getEntity(ev.id);
-            if (e) a.toast(e.name + ' has fallen', 'bad');
+            if (e) a.toast(tr('hud.hasFallen', { name: entityName(e) }), 'bad');
           }
           break;
         case 'revive':
-          if (ev.id === me) a.toast('Back on your feet', 'good');
+          if (ev.id === me) a.toast(tr('hud.backOnYourFeet'), 'good');
           break;
         case 'timerPenalty':
           this.runPanel.penalty(ev.seconds, ev.reason);
@@ -156,46 +174,47 @@ export class Hud {
           this.wipe.trigger();
           break;
         case 'bossEngage':
-          this.boss.engage(ev.id, ev.title ?? '');
-          a.showCard('Boss', ev.name, ev.title ?? '', 'boss', 2.8);
+          this.boss.engage(ev.id, renderMsg({content:'boss',id:ev.defId,field:'title'}));
+          a.showCard(tr('hud.boss'), renderMsg({content:'boss',id:ev.defId,field:'name'}), renderMsg({content:'boss',id:ev.defId,field:'title'}), 'boss', 2.8);
           break;
         case 'bossPhase':
-          this.boss.setPhaseName(ev.id, ev.name);
-          if (ev.phase > 1) a.showCard('Phase ' + ev.phase + ' of ' + ev.of, ev.name ?? 'The fight shifts', '', 'phase', 2.2);
+          const phaseName = renderMsg({content:'boss',id:ev.defId,field:`phase.${ev.phase}.name`});
+          this.boss.setPhaseName(ev.id, phaseName);
+          if (ev.phase > 1) a.showCard(tr('hud.phaseOf', { phase: ev.phase, of: ev.of }), phaseName, '', 'phase', 2.2);
           break;
         case 'bossDefeated':
-          a.announce(ev.name + ' falls', 'success', 3);
+          a.announce(tr('hud.falls', { value: renderMsg({content:'boss',id:ev.defId,field:'name'}) }), 'success', 3);
           break;
         case 'announce':
-          a.announce(ev.text, ev.style, ev.duration);
+          a.announce(renderMsg(ev.msg), ev.style, ev.duration);
           break;
         case 'waveStart':
-          a.toast('Wave ' + ev.wave + ' of ' + ev.of, 'bad');
+          a.toast(tr('hud.waveOf', { wave: ev.wave, of: ev.of }), 'bad');
           break;
         case 'roomEnter': {
           // crossing into another wing of an instance gets a title card line; rooms inside a wing only change the run panel
           const room = session.run.rooms.find((r) => r.id === ev.roomId);
           const zone = room?.zone ?? '';
-          if (zone && zone !== this.zone) a.announce(zone, 'info', 2.6, room?.name ?? '');
+          if (room && zone && zone !== this.zone) a.announce(roomZone(session.run.info.id,room.id), 'info', 2.6, roomName(session.run.info.id,room.id));
           this.zone = zone;
           break;
         }
         case 'roomCleared': {
           const room = session.run.rooms.find((r) => r.id === ev.roomId);
-          a.toast((room?.name ?? 'Room') + ' cleared', 'good');
+          a.toast(tr('hud.cleared', { value: (room ? roomName(session.run.info.id,room.id) : tr('hud.room')) }), 'good');
           break;
         }
         case 'checkpoint':
-          a.toast('Checkpoint reached', 'info');
+          a.toast(tr('hud.checkpointReached'), 'info');
           break;
         case 'forces':
           if (!this.forcesDone && ev.required > 0 && ev.value >= ev.required) {
             this.forcesDone = true;
-            a.toast('Enemy forces complete', 'good');
+            a.toast(tr('hud.enemyForcesComplete'), 'good');
           }
           break;
         case 'runPhase':
-          if (ev.phase === 'active') a.toast('The clock is running', 'info');
+          if (ev.phase === 'active') a.toast(tr('hud.theClockIsRunning'), 'info');
           break;
         default:
           break;

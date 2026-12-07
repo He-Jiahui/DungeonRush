@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n';
 /** Confirm dialog with a focus trap; restores focus to the opener when it closes. */
 import { h } from './dom';
 
@@ -30,7 +31,7 @@ export class Modal {
   confirm(opts: ConfirmOpts): Promise<boolean> {
     this.close(false);
     this.opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const cancel = h('button', { class: 'dr-btn', type: 'button', onclick: () => this.close(false) }, opts.cancel ?? 'Cancel');
+    const cancel = h('button', { class: 'dr-btn', type: 'button', onclick: () => this.close(false) }, opts.cancel ?? tr('modal.cancel'));
     const ok = h('button', { class: 'dr-btn ' + (opts.danger ? 'dr-btn-danger' : 'dr-btn-primary'), type: 'button', onclick: () => this.close(true) }, opts.confirm);
     const titleId = 'dr-modal-title';
     const dialog = h('div', { class: 'dr-modal dr-panel', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': titleId },

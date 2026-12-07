@@ -91,7 +91,7 @@ const deck: DeckCard[] = [
   { ability: 'boss.dross.heart', kind: 'signature', reach: Infinity, weight: 1.2, aim: 'threat' },
 ];
 
-const bossScript: BossScript = {
+export const bossScript: BossScript = {
   id: DROSS,
   enrageAt: 120,
   enrageText: 'Dross glows white-hot. Every blow lands heavier now.',

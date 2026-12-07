@@ -1,6 +1,7 @@
 // Browser playtest (OpenGame-style gate without the Studio): builds dist/, serves it, drives REAL inputs in headless
 // Chrome, runs window.__omGame.runSelfTests(), captures screenshots into playtest-out/, and exits non-zero on any
 // console error, failed self-test or failed assertion. Usage: npm run playtest [-- --headed] [--keep]
+import { walkLocale, switchLive } from './playtest-i18n.mjs';
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
@@ -48,6 +49,18 @@ try {
   await sleep(800);
   let s = await state();
   check('boots to hub', s.phase === 'hub', 'phase=' + s.phase);
+  check('default i18n state is English with no missing keys', s.i18n.locale==='en' && s.i18n.missing===0);
+  check('default document language is English', await page.locator('html').getAttribute('lang') === 'en');
+  const chromeProbe = await browser.newPage();
+  await chromeProbe.addInitScript(() => localStorage.setItem('dungeonrush.locale','en-XA'));
+  await chromeProbe.goto(page.url());
+  await chromeProbe.locator('[data-k="tab-settings"]').click();
+  check('pseudo settings chrome and reset dialog use catalog text', await (async () => {
+    await chromeProbe.locator('[data-k="reset"]').click();
+    return (await chromeProbe.locator('.dr-modal-body').innerText()).includes('⟦') &&
+      (await chromeProbe.locator('.dr-tab').allTextContents()).every(s => s.includes('⟦'));
+  })());
+  await chromeProbe.close();
   await shot('01-hub');
 
   // ── 2. start a run through the real UI when possible (click the Start control), else through the hook ──
@@ -340,6 +353,8 @@ try {
   await sleep(500);
   check('returns to hub after Moonwake', (await state()).phase === 'hub');
 
+  await switchLive(browser,page.url(),check,errors);
+  for (const locale of ['en-XA','zh-CN']) await walkLocale(browser, page.url(), outDir, check, errors, locale);
   check('no console/page errors', errors.length === 0, errors.slice(0, 5).join(' | '));
 } finally {
   await browser.close();

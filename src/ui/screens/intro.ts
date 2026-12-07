@@ -1,9 +1,11 @@
+import { affixDesc, affixName, className, dungeonBlurb, dungeonName, finalBossName } from '../content';
+import { t as tr } from '../../i18n';
 /** Run intro card: dungeon, Seal depth, affixes, limits, role; "Click to enter" captures the mouse. */
 import type { IGameSession } from '../../core/types';
 import type { UiCtx } from '../context';
 import { classDefOf, roleStyle } from '../components';
 import { h } from '../dom';
-import { fmtClock, hex, ROLE_GLYPH, ROLE_LABEL, rgbTriplet } from '../format';
+import { fmtClock, hex, ROLE_GLYPH, roleLabel, rgbTriplet } from '../format';
 
 export function buildIntro(ctx: UiCtx, session: IGameSession, onEnter: () => void): HTMLElement {
   const run = session.run;
@@ -18,29 +20,29 @@ export function buildIntro(ctx: UiCtx, session: IGameSession, onEnter: () => voi
       ctx.sfx('confirm');
       onEnter();
     },
-  }, 'Click to enter');
+  }, tr('intro.clickToEnter'));
   const affixes = run.affixes.length
     ? h('ul', { class: 'dr-affixes compact' }, run.affixes.map((a) => h('li', { class: 'dr-affix' },
       h('span', { class: 'dr-affix-icon', 'aria-hidden': 'true' }, a.icon ?? '\u2726'),
-      h('span', null, h('b', null, a.name), h('small', null, a.description)))))
-    : h('p', { class: 'dr-muted' }, 'No affixes at this depth.');
+      h('span', null, h('b', null, affixName(a)), h('small', null, affixDesc(a))))))
+    : h('p', { class: 'dr-muted' }, tr('intro.noAffixesAtThisDepth'));
   return h('div', {
-    class: 'dr-panel dr-intro-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': info.name,
+    class: 'dr-panel dr-intro-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': dungeonName(info),
     style: '--accent:' + hex(info.theme.glow) + ';--accent-rgb:' + rgbTriplet(info.theme.glow) + ';' + roleStyle(cls),
   },
-  h('div', { class: 'dr-intro-kicker' }, 'Seal of depth ' + session.options.depth),
-  h('h2', { class: 'dr-intro-name' }, info.name),
-  h('p', { class: 'dr-intro-blurb' }, info.blurb),
+  h('div', { class: 'dr-intro-kicker' }, tr('intro.sealOfDepth', { depth: session.options.depth })),
+  h('h2', { class: 'dr-intro-name' }, dungeonName(info)),
+  h('p', { class: 'dr-intro-blurb' }, dungeonBlurb(info)),
   h('div', { class: 'dr-facts dr-intro-facts' },
-    h('div', null, h('small', null, 'Time limit'), h('b', null, fmtClock(run.timeLimit))),
-    h('div', null, h('small', null, 'Death limit'), h('b', null, String(run.deathLimit))),
-    h('div', null, h('small', null, 'Class'), h('b', { class: 'dr-role-ink' }, ROLE_GLYPH[session.options.role] + ' ' + cls.name), h('small', null, ROLE_LABEL[session.options.role])),
-    h('div', null, h('small', null, 'Party'), h('b', null, session.options.partyMode === 'party' ? 'With companions' : 'Solo')),
+    h('div', null, h('small', null, tr('intro.timeLimit')), h('b', null, fmtClock(run.timeLimit))),
+    h('div', null, h('small', null, tr('intro.deathLimit')), h('b', null, String(run.deathLimit))),
+    h('div', null, h('small', null, tr('ui.class')), h('b', { class: 'dr-role-ink' }, ROLE_GLYPH[session.options.role] + ' ' + className(cls)), h('small', null, roleLabel(session.options.role))),
+    h('div', null, h('small', null, tr('intro.party')), h('b', null, session.options.partyMode === 'party' ? tr('intro.withCompanions') : tr('intro.solo'))),
   ),
-  h('h3', { class: 'dr-h3' }, 'Affixes'),
+  h('h3', { class: 'dr-h3' }, tr('intro.affixes')),
   affixes,
   h('div', { class: 'dr-intro-foot' },
     enter,
-    h('p', { class: 'dr-muted' }, 'The clock starts when the party moves out. Final guardian: ' + info.bossName + '.'),
+    h('p', { class: 'dr-muted' }, tr('intro.theClockStartsWhenThe', { bossName: finalBossName(info) })),
   ));
 }

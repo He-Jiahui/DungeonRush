@@ -1,3 +1,6 @@
+import { t, prettyId } from '../i18n';
+import { fmtInt, fmtPercent } from '../i18n/numbers';
+export { fmtInt };
 /**
  * Pure presentation helpers (no DOM): number / time / stat formatting and run-timer tiers.
  * Kept DOM-free so they are unit-testable under node.
@@ -32,12 +35,6 @@ export function fmtCooldown(seconds: number): string {
   return s >= 3 ? String(Math.ceil(s)) : s.toFixed(1);
 }
 
-/** integer with thin thousands separators */
-export function fmtInt(n: number): string {
-  const v = Math.round(finite(n));
-  const sign = v < 0 ? '-' : '';
-  return sign + String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-}
 
 /** compact number for meters: 950, 12.4k, 1.2M */
 export function fmtCompact(n: number): string {
@@ -94,32 +91,58 @@ export function nextRunDepth(result: { depth: number; upgrade: number }, sealDep
 // ───────────── roles / gear ─────────────
 
 export const ROLE_ORDER: readonly Role[] = ['tank', 'dps', 'healer'];
-export const ROLE_LABEL: Record<Role, string> = { tank: 'Tank', dps: 'Damage', healer: 'Healer' };
+const ROLE_LABEL_KEYS = {
+  tank: 'fmt.role.tank',
+  dps: 'fmt.role.dps',
+  healer: 'fmt.role.healer',
+} as const;
+export function roleLabel(id: Role) {
+  return t(ROLE_LABEL_KEYS[id]);
+}
 export const ROLE_GLYPH: Record<Role, string> = { tank: '\u{1F6E1}\uFE0F', dps: '\u2694\uFE0F', healer: '\u271A' };
 
 export const RARITY_ORDER: readonly Rarity[] = ['common', 'rare', 'epic', 'mythic'];
-export const RARITY_LABEL: Record<Rarity, string> = { common: 'Common', rare: 'Rare', epic: 'Epic', mythic: 'Mythic' };
-export const SLOT_LABEL: Record<GearSlot, string> = { weapon: 'Weapon', armor: 'Armor', charm: 'Charm', relic: 'Relic' };
+const RARITY_LABEL_KEYS = {
+  common: 'fmt.rarity.common',
+  rare: 'fmt.rarity.rare',
+  epic: 'fmt.rarity.epic',
+  mythic: 'fmt.rarity.mythic',
+} as const;
+export function rarityLabel(id: Rarity) {
+  return t(RARITY_LABEL_KEYS[id]);
+}
+const SLOT_LABEL_KEYS = {
+  weapon: 'fmt.slot.weapon',
+  armor: 'fmt.slot.armor',
+  charm: 'fmt.slot.charm',
+  relic: 'fmt.slot.relic',
+} as const;
+export function slotLabel(id: GearSlot) {
+  return t(SLOT_LABEL_KEYS[id]);
+}
 export const SLOT_GLYPH: Record<GearSlot, string> = { weapon: '\u{1F5E1}\uFE0F', armor: '\u{1F9E5}', charm: '\u{1F4FF}', relic: '\u{1F52E}' };
 
 // ───────────── stats ─────────────
 
-export const STAT_LABEL: Record<StatKey, string> = {
-  maxHp: 'Health',
-  power: 'Power',
-  armor: 'Armor',
-  haste: 'Haste',
-  crit: 'Critical chance',
-  critMult: 'Critical damage',
-  moveSpeed: 'Move speed',
-  healPower: 'Healing done',
-  damageDealtMult: 'Damage dealt',
-  damageTakenMult: 'Damage taken',
-  threatMult: 'Threat',
-  maxResource: 'Max resource',
-  resourceRegen: 'Resource regen',
-  poise: 'Poise',
-};
+const STAT_LABEL_KEYS = {
+  maxHp: 'fmt.stat.maxHp',
+  power: 'fmt.stat.power',
+  armor: 'fmt.stat.armor',
+  haste: 'fmt.stat.haste',
+  crit: 'fmt.stat.crit',
+  critMult: 'fmt.stat.critMult',
+  moveSpeed: 'fmt.stat.moveSpeed',
+  healPower: 'fmt.stat.healPower',
+  damageDealtMult: 'fmt.stat.damageDealtMult',
+  damageTakenMult: 'fmt.stat.damageTakenMult',
+  threatMult: 'fmt.stat.threatMult',
+  maxResource: 'fmt.stat.maxResource',
+  resourceRegen: 'fmt.stat.resourceRegen',
+  poise: 'fmt.stat.poise',
+} as const;
+export function statLabel(id: StatKey) {
+  return t(STAT_LABEL_KEYS[id]);
+}
 
 /** stats stored as fractions (0.1 = 10 %) */
 const FRACTION_STATS: ReadonlySet<StatKey> = new Set<StatKey>(['armor', 'haste', 'crit']);
@@ -135,10 +158,10 @@ export const SHEET_STATS: readonly StatKey[] = [
 /** a final stat value as shown on the sheet */
 export function fmtStatValue(stat: StatKey, value: number): string {
   const v = finite(value);
-  if (FRACTION_STATS.has(stat) || MULT_STATS.has(stat)) return (v * 100).toFixed(v * 100 >= 100 ? 0 : 1).replace(/\.0$/, '') + '%';
+  if (FRACTION_STATS.has(stat) || MULT_STATS.has(stat)) return fmtPercent(v, v * 100 >= 100 ? 0 : 1);
   if (stat === 'threatMult') return '\u00D7' + v.toFixed(1);
-  if (stat === 'moveSpeed') return v.toFixed(1) + ' m/s';
-  if (stat === 'resourceRegen') return v.toFixed(1) + '/s';
+  if (stat === 'moveSpeed') return t('fmt.unit.metersPerSecond', {v:v.toFixed(1)});
+  if (stat === 'resourceRegen') return t('fmt.unit.perSecond', {v:v.toFixed(1)});
   return fmtInt(v);
 }
 
@@ -158,19 +181,19 @@ export const statHigherIsBetter = (stat: StatKey): boolean => stat !== 'damageTa
 
 /** an item / talent stat modifier as one line, e.g. "+40 Health", "+3% Haste", "+8% Power" */
 export function fmtStatMod(mod: StatMod): string {
-  const label = STAT_LABEL[mod.stat] ?? mod.stat;
+  const label = statLabel(mod.stat) ?? mod.stat;
   const parts: string[] = [];
   if (mod.add !== undefined && mod.add !== 0) {
     const a = mod.add;
     const sign = a > 0 ? '+' : '\u2212';
-    if (FRACTION_STATS.has(mod.stat) || MULT_STATS.has(mod.stat)) parts.push(sign + trimNum(Math.abs(a) * 100) + '% ' + label);
-    else parts.push(sign + trimNum(Math.abs(a)) + ' ' + label);
+    if (FRACTION_STATS.has(mod.stat) || MULT_STATS.has(mod.stat)) parts.push(t('fmt.modifier', {value:sign + trimNum(Math.abs(a) * 100) + '%', label}));
+    else parts.push(t('fmt.modifier', {value:sign + trimNum(Math.abs(a)), label}));
   }
   if (mod.mul !== undefined && mod.mul !== 1) {
     const p = (mod.mul - 1) * 100;
-    parts.push((p > 0 ? '+' : '\u2212') + trimNum(Math.abs(p)) + '% ' + label);
+    parts.push(t('fmt.modifier', {value:(p > 0 ? '+' : '\u2212') + trimNum(Math.abs(p)) + '%', label}));
   }
-  return parts.join(', ') || label;
+  return parts.join(t('fmt.list.sep')) || label;
 }
 
 function trimNum(v: number): string {
@@ -178,10 +201,23 @@ function trimNum(v: number): string {
   return Number.isInteger(r) ? String(r) : r.toFixed(1);
 }
 
-const ABILITY_FIELD_LABEL: Record<string, string> = {
-  cooldown: 'cooldown', cost: 'cost', castTime: 'cast time', range: 'range', charges: 'charges', recovery: 'recovery',
-  damage: 'damage', healing: 'healing', radius: 'area', duration: 'duration', gain: 'resource gain',
-};
+const ABILITY_FIELD_LABEL_KEYS = {
+  cooldown: 'fmt.field.cooldown',
+  cost: 'fmt.field.cost',
+  castTime: 'fmt.field.castTime',
+  range: 'fmt.field.range',
+  charges: 'fmt.field.charges',
+  recovery: 'fmt.field.recovery',
+  damage: 'fmt.field.damage',
+  healing: 'fmt.field.healing',
+  radius: 'fmt.field.radius',
+  duration: 'fmt.field.duration',
+  gain: 'fmt.field.gain',
+} as const;
+function fieldLabel(id: string) {
+  const key = ABILITY_FIELD_LABEL_KEYS[id as keyof typeof ABILITY_FIELD_LABEL_KEYS];
+  return key ? t(key) : undefined;
+}
 
 /** one-line summary of a talent modifier per rank; abilityName resolves ability ids to display names */
 export function fmtTalentMod(mod: TalentMod, abilityName: (id: string) => string): string {
@@ -189,49 +225,51 @@ export function fmtTalentMod(mod: TalentMod, abilityName: (id: string) => string
     case 'stat':
       return fmtStatMod(mod.mod);
     case 'ability': {
-      const what = abilityName(mod.abilityId) + ' ' + (ABILITY_FIELD_LABEL[mod.field] ?? mod.field);
+      const field = fieldLabel(mod.field) ?? mod.field;
       const parts: string[] = [];
       if (mod.add !== undefined && mod.add !== 0) {
-        const unit = mod.field === 'cooldown' || mod.field === 'castTime' || mod.field === 'recovery' || mod.field === 'duration' ? ' s' : mod.field === 'range' ? ' m' : '';
-        parts.push((mod.add > 0 ? '+' : '\u2212') + trimNum(Math.abs(mod.add)) + unit);
+        const unit = mod.field === 'cooldown' || mod.field === 'castTime' || mod.field === 'recovery' || mod.field === 'duration' ? 'fmt.unit.seconds' : mod.field === 'range' ? 'fmt.unit.meters' : null;
+        const v = (mod.add > 0 ? '+' : '\u2212') + trimNum(Math.abs(mod.add));
+        parts.push(unit ? t(unit, {v}) : v);
       }
       if (mod.mul !== undefined && mod.mul !== 1) parts.push((mod.mul > 1 ? '+' : '\u2212') + trimNum(Math.abs(mod.mul - 1) * 100) + '%');
-      return what + ' ' + (parts.join(' ') || 'changed');
+      return t('fmt.abilityMod', {ability:abilityName(mod.abilityId), field, change:parts.join(' ') || t('fmt.changed')});
     }
     case 'addEffect':
-      return abilityName(mod.abilityId) + ' gains an extra effect';
+      return t('fmt.addEffect', {ability:abilityName(mod.abilityId)});
     case 'flag':
-      return 'Unlocks a special behaviour';
+      return t('fmt.unlock');
     case 'passive':
-      return 'Grants a passive aura';
+      return t('fmt.passive');
   }
 }
 
-/** title-case an id fragment: "st.ignited" → "Ignited" */
-export function prettyId(id: string): string {
-  const tail = id.includes('.') ? id.slice(id.lastIndexOf('.') + 1) : id;
-  return tail.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-}
+export { prettyId };
 
 /** combo callout names per primer kind (original wording) */
-export const COMBO_NAME: Record<string, string> = {
-  sunder: 'Shatter',
-  ignite: 'Flashfire',
-  chill: 'Frostbreak',
-  mark: 'Exposed',
-  shock: 'Overload',
-};
-export const comboName = (primer: string): string => COMBO_NAME[primer] ?? prettyId(primer);
+const COMBO_NAME_KEYS = {
+  sunder: 'fmt.combo.sunder',
+  ignite: 'fmt.combo.ignite',
+  chill: 'fmt.combo.chill',
+  mark: 'fmt.combo.mark',
+  shock: 'fmt.combo.shock',
+} as const;
+export function comboLabel(id: string) {
+  const key = COMBO_NAME_KEYS[id as keyof typeof COMBO_NAME_KEYS];
+  return key ? t(key) : undefined;
+}
+export const comboKinds = Object.keys(COMBO_NAME_KEYS);
+export const comboName = (primer: string): string => comboLabel(primer) ?? prettyId(primer);
 
 /** player-facing text for a failed ability use */
 export function useFailText(reason: string, resourceName: string): string {
   switch (reason) {
-    case 'cooldown': return 'Not ready';
-    case 'cost': return 'Not enough ' + resourceName;
-    case 'range': return 'Out of range';
-    case 'noTarget': return 'No target';
-    case 'cc': return 'Can\u2019t act';
-    case 'locked': return 'Locked out';
+    case 'cooldown': return t('fmt.fail.cooldown');
+    case 'cost': return t('fmt.fail.cost', {resource:resourceName});
+    case 'range': return t('fmt.fail.range');
+    case 'noTarget': return t('fmt.fail.noTarget');
+    case 'cc': return t('fmt.fail.cc');
+    case 'locked': return t('fmt.fail.locked');
     case 'busy': return '';
     case 'dead': return '';
     default: return '';

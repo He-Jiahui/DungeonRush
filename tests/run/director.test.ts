@@ -1,3 +1,4 @@
+import { renderMsg, msgKey } from '../../src/i18n/messages';
 /**
  * Run director flow on the real simulation with brainless stand-in enemies: a whole "cheated" run (teleport the party
  * along objectivePos, kill hostiles once they engage), forces gating, deaths / respawns / wipes / the death limit,
@@ -43,7 +44,7 @@ function cheatRun(f: RunFixture, opts: CheatOpts = {}): void {
       if (!h.inCombat && Math.hypot(h.pos.x - f.player.pos.x, h.pos.z - f.player.pos.z) <= ENGAGE_RANGE) f.world.alertPack(h, f.player.id);
     }
     let goal: Vec2 | null = s.objectivePos;
-    if (opts.careless && s.objective.startsWith('Thin')) goal = layout.rooms[s.roomIndex + 1].entry;
+    if (opts.careless && (msgKey(s.objective) === 'objective.thin')) goal = layout.rooms[s.roomIndex + 1].entry;
     if (goal && i % 10 === 0) moveParty(f, goal);
     const evs = f.tick();
     opts.onTick?.(f, evs);
@@ -114,9 +115,9 @@ for (const dungeonId of ['dg.emberfall', 'dg.reliquary', 'dg.moonwake']) {
     const engage = eventsOf(evs, 'bossEngage');
     const defeated = eventsOf(evs, 'bossDefeated');
     const names = BOSS_NAMES[dungeonId];
-    assert.deepEqual(engage.map((e) => e.name), names);
-    assert.ok(engage.every((e) => typeof e.title === 'string' && e.title.length > 0));
-    assert.deepEqual(defeated.map((e) => e.name), names);
+    assert.deepEqual(engage.map((e) => renderMsg({content:"boss", id:e.defId,field:"name"})), names);
+    assert.ok(engage.every((e) => renderMsg({content:'boss',id:e.defId,field:'title'}).length > 0));
+    assert.deepEqual(defeated.map((e) => renderMsg({content:"boss", id:e.defId,field:"name"})), names);
     assert.equal(s.bossId, null);
 
     const done = eventsOf(evs, 'runComplete');
@@ -154,11 +155,11 @@ test('forces gate: a careless party is held at the final door until it kills eno
     careless: true,
     onTick: (fx, evs) => {
       if (checkedShortfall || s.roomIndex !== 6 || s.rooms[6].state !== 'cleared') return;
-      if (!eventsOf(evs, 'announce').some((a) => a.text.startsWith('The seal holds'))) return;
+      if (!eventsOf(evs, 'announce').some((a) => (msgKey(a.msg) === 'announce.sealHolds'))) return;
       checkedShortfall = true;
       assert.ok(s.forces < s.forcesRequired, 'arrived short of forces');
       assert.equal(bossDoor.open, false);
-      assert.ok(s.objective.startsWith('Slay more foes'));
+      assert.ok((msgKey(s.objective) === 'objective.slay'));
       assert.ok(s.objectivePos, 'objective points at remaining trash');
       const target = fx.world.hostiles().find((h) => h.forces > 0 && s.objectivePos && Math.hypot(h.pos.x - s.objectivePos.x, h.pos.z - s.objectivePos.z) < 0.01);
       assert.ok(target, 'objectivePos sits on a living trash enemy');
@@ -166,7 +167,7 @@ test('forces gate: a careless party is held at the final door until it kills eno
   });
   assert.ok(checkedShortfall, 'the shortfall was announced at the door');
   assert.equal(s.phase, 'complete');
-  assert.ok(eventsOf(f.events, 'announce').some((a) => a.text.startsWith('The way into')));
+  assert.ok(eventsOf(f.events, 'announce').some((a) => (msgKey(a.msg) === 'announce.wayOpen')));
 });
 
 function begin(f: RunFixture): void {

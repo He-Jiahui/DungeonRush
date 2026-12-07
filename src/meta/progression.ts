@@ -1,3 +1,4 @@
+import type { Msg } from '../i18n/types';
 /**
  * Levels, talents, sheet stats and party-member specs.
  *
@@ -83,26 +84,25 @@ export function talentPoints(p: Profile, cls: ClassKey): { total: number; spent:
 }
 
 /** allocation check against an explicit talent map (shared by profiles and companion auto-builds) */
-export function checkAllocate(cls: ClassDef, talents: Record<string, number>, level: number, talentId: string): { ok: boolean; reason?: string } {
+export function checkAllocate(cls: ClassDef, talents: Record<string, number>, level: number, talentId: string): { ok: boolean; reason?: Msg } {
   const t = findTalent(cls, talentId);
-  if (!t) return { ok: false, reason: 'Unknown talent.' };
+  if (!t) return { ok: false, reason: {key:'talents.reason.unknown'} };
   const rank = talents[t.id] ?? 0;
-  if (rank >= t.maxRank) return { ok: false, reason: t.name + ' is already at max rank.' };
-  if (totalSpent(talents) >= Math.min(LEVEL_CAP, level)) return { ok: false, reason: 'No talent points left. You earn one per level.' };
+  if (rank >= t.maxRank) return { ok: false, reason: {key:'talents.reason.max',params:{talent:{content:'talent',id:t.id}}} };
+  if (totalSpent(talents) >= Math.min(LEVEL_CAP, level)) return { ok: false, reason: {key:'talents.reason.noPoints'} };
   if (t.requires && !(talents[t.requires] > 0)) {
-    const req = findTalent(cls, t.requires);
-    return { ok: false, reason: 'Requires ' + (req ? req.name : t.requires) + '.' };
+    return { ok: false, reason: {key:'talents.reason.requires',params:{talent:{content:'talent',id:t.requires}}} };
   }
   const need = 2 * t.tier;
   const have = spentIn(cls, talents, t.branch);
   if (have < need) {
     const more = need - have;
-    return { ok: false, reason: 'Spend ' + more + ' more point' + (more === 1 ? '' : 's') + ' in ' + cls.branchNames[t.branch] + ' to unlock.' };
+    return { ok: false, reason: {key:'talents.reason.needBranch',params:{n:more,branch:{content:'class',id:cls.id,field:'branch.'+t.branch}}} };
   }
   return { ok: true };
 }
 
-export function canAllocate(p: Profile, cls: ClassKey, talentId: string): { ok: boolean; reason?: string } {
+export function canAllocate(p: Profile, cls: ClassKey, talentId: string): { ok: boolean; reason?: Msg } {
   const rp = p.roles[cls];
   return checkAllocate(classFor(cls), rp.talents, rp.level, talentId);
 }

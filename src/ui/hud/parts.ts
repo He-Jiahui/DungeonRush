@@ -1,3 +1,6 @@
+import { abilityName, initial, statusName } from '../content';
+import { getLocale } from '../../i18n';
+import { t as tr } from '../../i18n';
 /** HUD primitives: hp bar with shield + trailing damage, cast bar, status strip. All updates are change-only. */
 import type { AbilityDef, Entity, StatusInstance } from '../../core/types';
 import { getAbility, getStatus, hasAbility, hasStatusDef } from '../../core/registry';
@@ -108,7 +111,7 @@ export class CastBar {
   constructor(cls: string, private readonly minWindup = 0) {
     const nameEl = h('span', { class: 'dr-cast-name' });
     const timeEl = h('span', { class: 'dr-cast-time' });
-    this.tag = h('span', { class: 'dr-cast-tag' }, 'Interrupt');
+    this.tag = h('span', { class: 'dr-cast-tag' }, tr('hud.interrupt'));
     this.bar = new Bar('dr-cast-bar', 'dr-cast-fill');
     this.bar.el.append(nameEl, this.tag, timeEl);
     this.name = new Txt(nameEl);
@@ -119,7 +122,7 @@ export class CastBar {
   /** show "Interrupted" on the bar for a moment */
   interrupted(): void {
     this.interruptedFor = 0.9;
-    this.name.set('Interrupted');
+    this.name.set(tr('hud.interrupted'));
     this.time.set(-1);
     this.bar.set(1);
     flag(this.el, 'is-broken', true);
@@ -145,7 +148,7 @@ export class CastBar {
     if (act.abilityId !== this.lastAbility) {
       this.lastAbility = act.abilityId;
       const def = findAbility(e, act.abilityId);
-      this.name.set(def?.name ?? prettyId(act.abilityId));
+      this.name.set(abilityName(def ?? act.abilityId));
       const kick = !!def?.interruptible;
       flag(this.el, 'is-kick', kick);
       flag(this.el, 'is-channel', channel);
@@ -159,13 +162,15 @@ const LOOK = new Map<string, StatusLook>();
 const PRIMER_GLYPH: Record<string, string> = { sunder: '\u{1F528}', ignite: '\u{1F525}', chill: '\u2744\uFE0F', mark: '\u{1F3AF}', shock: '\u26A1' };
 
 export function statusLook(id: string): StatusLook {
-  let look = LOOK.get(id);
+  const cacheKey = getLocale() + ':' + id;
+  let look = LOOK.get(cacheKey);
   if (look) return look;
   if (hasStatusDef(id)) {
     const d = getStatus(id);
+    const name = statusName(id);
     look = {
-      icon: d.icon ?? (d.primer ? PRIMER_GLYPH[d.primer] : undefined) ?? d.name.slice(0, 1).toUpperCase(),
-      name: d.name,
+      icon: d.icon ?? (d.primer ? PRIMER_GLYPH[d.primer] : undefined) ?? initial(name),
+      name,
       debuff: d.kind === 'debuff',
       primer: !!d.primer,
       enrage: d.vfx === 'enrage' || !!d.tags?.includes('enrage'),
@@ -173,7 +178,7 @@ export function statusLook(id: string): StatusLook {
   } else {
     look = { icon: '\u2022', name: prettyId(id), debuff: false, primer: false, enrage: false };
   }
-  LOOK.set(id, look);
+  LOOK.set(cacheKey, look);
   return look;
 }
 

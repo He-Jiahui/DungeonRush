@@ -1,3 +1,4 @@
+import { t as tr } from '../i18n';
 import type { ControlState, IInput, InputAction, SlotKey } from '../core/types';
 import {
   KEY_BINDINGS, LEFT_DEADZONE, MAX_MOUSE_DELTA, MOUSE_BINDINGS, PAD_BINDINGS, PAD_LABELS, PAD_LOOK_SPEED, PREVENT_DEFAULT,
@@ -349,9 +350,9 @@ export class Input implements IInput {
         if (pad) return 'L Stick';
         return ['forward', 'left', 'back', 'right'].map((a) => this.keyLabel(Object.keys(KEY_BINDINGS).find((c) => KEY_BINDINGS[c] === a) ?? '')).join(' ');
       case 'look':
-        return pad ? 'R Stick' : 'Mouse';
+        return pad ? 'R Stick' : tr('input.mouse');
       case 'zoom':
-        return pad ? 'D-pad' : 'Wheel';
+        return pad ? 'D-pad' : tr('input.wheel');
       case 'lockTarget':
         return pad ? 'LB' : this.keyLabel('Tab');
       case 'pause':

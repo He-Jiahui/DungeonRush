@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
     "playtest": "node scripts/playtest.mjs",
-    "check": "npm run typecheck && npm test && npm run build"
+    "check": "npm run typecheck && npm test && npm run build",
+    "i18n:report": "tsx scripts/i18n-report.ts"
   },
   "dependencies": {
     "three": "0.187.0"

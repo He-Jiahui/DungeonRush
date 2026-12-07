@@ -1,3 +1,4 @@
+import type { Msg } from '../i18n/types';
 import { applyStatMods, defaultStats, ARMOR_CAP } from '../core/stats';
 import { getAbility, getBrainFactory, getClass, getEnemy, getStatus, hasAbility, hasBrain, hasClass } from '../core/registry';
 import { makeRng, turnToward, yawOf, clamp } from '../core/math';
@@ -96,8 +97,8 @@ export class World implements IWorld {
     const d = Number.isFinite(delay) && delay > 0 ? delay : 0;
     this.scheduled.push({ at: this.time + d, seq: this.scheduleSeq++, fn });
   }
-  announce(text: string, style: 'info' | 'warning' | 'danger' | 'success' | 'boss' = 'info', duration?: number): void {
-    this.emit(duration === undefined ? { type: 'announce', text, style } : { type: 'announce', text, style, duration });
+  announce(msg: Msg, style: 'info' | 'warning' | 'danger' | 'success' | 'boss' = 'info', duration?: number): void {
+    this.emit(duration === undefined ? { type: 'announce', msg, style } : { type: 'announce', msg, style, duration });
   }
   newSerial(): number {
     return ++this.serialCounter;

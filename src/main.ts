@@ -1,3 +1,5 @@
+import { t as tr, getLocale, initLocale, missing } from './i18n';
+import { renderMsg, msgKey } from './i18n/messages';
 /**
  * DungeonRush app shell: boots content, owns the frame loop, wires sim ↔ view ↔ ui ↔ audio ↔ input,
  * and exposes the window.__omGame automation hook (OpenGame convention: getState / getStats / sendAction /
@@ -310,6 +312,7 @@ class App implements IApp {
         const s = app._session;
         const p = s?.player;
         return {
+          i18n: { locale:getLocale(), missing:missing.size },
           selfId: 'player-1',
           players: { 'player-1': { connected: true, x: p?.pos.x ?? 0, y: 0, z: p?.pos.z ?? 0, hp: p?.hp ?? 0, alive: p?.alive ?? false } },
           phase: s ? s.run.phase : 'hub',
@@ -324,7 +327,7 @@ class App implements IApp {
                 forces: s.run.forces, forcesRequired: s.run.forcesRequired, roomIndex: s.run.roomIndex,
                 room: s.run.rooms[s.run.roomIndex]?.id ?? null, zone: s.run.rooms[s.run.roomIndex]?.zone ?? null, roomKind: s.run.rooms[s.run.roomIndex]?.kind ?? null,
                 wave: s.run.rooms[s.run.roomIndex]?.wave ?? 0, waves: s.run.rooms[s.run.roomIndex]?.waves ?? 0,
-                objective: s.run.objective, bossId: s.run.bossId, bossPhase: s.run.bossPhase, playerAbilitiesUsed: [...app.playerUsed],
+                objective: renderMsg(s.run.objective, 'en'), objectiveKey: msgKey(s.run.objective), bossId: s.run.bossId, bossPhase: s.run.bossPhase, playerAbilitiesUsed: [...app.playerUsed],
                 hostiles: s.world.hostiles().length, party: s.world.party(true).map((e) => ({ id: e.id, role: e.role, classKey: e.classKey ?? e.role, name: e.name, hp: Math.round(e.hp), alive: e.alive })),
               }
             : null,
@@ -413,9 +416,11 @@ function start(): void {
 }
 
 try {
+  initLocale(location.search);
+  document.documentElement.lang=getLocale();
   start();
 } catch (err) {
   console.error('[DungeonRush] boot failed', err);
   const boot = document.getElementById('boot');
-  if (boot) boot.textContent = 'DungeonRush failed to start — see the console.';
+  if (boot) boot.textContent = tr('boot.failed');
 }

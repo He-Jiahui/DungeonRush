@@ -1,0 +1,47 @@
+import { getAbility, hasAbility, getClass, getEnemy, hasEnemy, hasStatusDef, getStatus } from '../core/registry';
+import type { ClassKey, AbilityDef, AffixDef, ClassDef, DungeonInfo, Entity, Item, Role, TalentDef } from '../core/types';
+import { getItemBase, getPerk, RARITY } from '../data/items';
+import { BLUEPRINTS } from '../run/dungeons';
+import { vigilStatusId } from '../run/solo';
+import { tc } from '../i18n/messages';
+import { t } from '../i18n';
+export const className=(d:ClassDef)=>tc('class',d.id,'name',d.name);
+export const classText=(d:ClassDef,field:'resourceName'|'tagline'|'description')=>tc('class',d.id,field,d[field]);
+export const branchName=(d:ClassDef,i:number)=>tc('class',d.id,`branch.${i}`,d.branchNames[i]);
+export function abilityName(value:string|AbilityDef) {
+  const d=typeof value==='string'?(hasAbility(value)?getAbility(value):undefined):value;
+  return tc('ability',d?.id??String(value),'name',d?.name);
+}
+export const abilityDesc=(d:AbilityDef)=>tc('ability',d.id,'description',d.description);
+export const talentName=(d:TalentDef)=>tc('talent',d.id,'name',d.name);
+export const talentDesc=(d:TalentDef)=>tc('talent',d.id,'description',d.description);
+export const dungeonName=(d:DungeonInfo)=>tc('dungeon',d.id,'name',d.name);
+export const dungeonBlurb=(d:DungeonInfo)=>tc('dungeon',d.id,'blurb',d.blurb);
+export const bossName=(id:string)=>tc('boss',id,'name');
+export const finalBossName=(d:DungeonInfo)=>bossName(BLUEPRINTS.find(bp=>bp.info.id===d.id)?.bosses.find(b=>b.final)?.enemyId??d.id);
+export const roomName=(dungeon:string,id:string)=>tc('room',dungeon+'/'+id,'name');
+export const affixName=(d:AffixDef)=>tc('affix',d.id,'name',d.name);
+export const affixDesc=(d:AffixDef)=>tc('affix',d.id,'description',d.description);
+export const vigilText=(role:Role)=>tc('status',vigilStatusId(role),'description',getStatus(vigilStatusId(role)).description);
+export const statusName=(id:string)=>tc('status',id,'name',hasStatusDef(id)?getStatus(id).name:undefined);
+export const companionName=(key:ClassKey)=>tc('companion',key,'name');
+export const memberName=(key:ClassKey,isPlayer:boolean)=>isPlayer?className(getClass(key)):companionName(key);
+export const roomZone=(dungeon:string,id:string)=>tc('room',dungeon+'/'+id,'zone');
+export function entityName(e:Entity) {
+  if(e.kind==='companion' && e.role) return companionName(e.classKey ?? e.role);
+  if(e.kind==='player') return tc('class',e.defId,'name');
+  if(e.tier==='boss'||e.tier==='miniboss') return bossName(e.defId);
+  return tc('enemy',e.defId,'name',hasEnemy(e.defId)?getEnemy(e.defId).name:undefined);
+}
+export function itemName(item:Item) {
+  const base=tc('itemBase',item.baseId,'name',getItemBase(item.baseId)?.name);
+  const prefix=RARITY[item.rarity].prefix;
+  return prefix?t('fmt.item.name',{prefix:tc('rarity',item.rarity,'prefix',prefix),base}):base;
+}
+export const perkName=(p:{id:string})=>tc('perk',p.id,'name',getPerk(p.id)?.name);
+export const perkDesc=(p:{id:string})=>tc('perk',p.id,'description',getPerk(p.id)?.description);
+
+/** Fallback glyph for content without an authored icon. Skip the pseudo diagnostic delimiter. */
+export function initial(text:string):string {
+  return Array.from(text.replace(/^⟦/, ''))[0]?.toUpperCase() ?? '·';
+}

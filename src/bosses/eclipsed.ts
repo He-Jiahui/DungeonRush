@@ -234,7 +234,7 @@ const LITANY = card('boss.eclipsed.litany', 'signature', 1);
 const VIGIL = card('boss.eclipsed.vigil', 'area', 1.1);
 const BRAND = card('boss.eclipsed.brand', 'area', 1.2);
 
-const bossScript: BossScript = {
+export const bossScript: BossScript = {
   id: ECLIPSED,
   enrageAt: 240,
   enrageText: 'The moon has set for good. Ilvane\'s blade grows heavier with every stroke.',

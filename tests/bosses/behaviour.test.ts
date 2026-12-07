@@ -1,5 +1,7 @@
 /** Focused boss behaviours: soft enrage, scaled summons, the interrupt-or-punish signature cast, the break window. */
 import { before, test } from 'node:test';
+import { renderMsg } from '../../src/i18n/messages';
+import { bossScript as dross } from '../../src/bosses/dross';
 import assert from 'node:assert/strict';
 import { SIM_DT } from '../../src/core/types';
 import { getEnemy } from '../../src/core/registry';
@@ -15,7 +17,7 @@ test('mini-bosses start stacking a soft enrage after two minutes', () => {
   drive(f, { bossDps: 20, addDps: 400, until: (x) => x.world.time > 136, maxSeconds: 140 });
   const st = f.world.getStatus(f.boss, ST_ENRAGE);
   assert.ok(st && st.stacks >= 2, 'enrage stacks after 120 s');
-  assert.ok(f.events.some((e) => e.type === 'announce' && e.style === 'danger'), 'enrage is announced');
+  assert.ok(f.events.some((e) => e.type === 'announce' && e.style === 'danger' && renderMsg(e.msg, 'en') === dross.enrageText), 'enrage is announced');
   assert.ok(f.boss.stats.power > getEnemy('boss.dross').stats.power * 1.1, 'enrage raises damage');
 });
 

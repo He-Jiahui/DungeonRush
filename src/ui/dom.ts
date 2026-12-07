@@ -47,11 +47,12 @@ export function clear(el: Element): void {
 /** text node writer that only touches the DOM when the value changes */
 export class Txt {
   private last: string | number | null = null;
-  constructor(readonly el: HTMLElement) {}
+  constructor(readonly el: HTMLElement, private readonly fullTitle = false) {}
   set(v: string | number): void {
     if (v === this.last) return;
     this.last = v;
     this.el.textContent = String(v);
+    if (this.fullTitle) this.el.title=String(v);
   }
 }
 

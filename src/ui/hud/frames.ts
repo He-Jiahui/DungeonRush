@@ -1,3 +1,6 @@
+import { abilityName, classText, className, entityName } from '../content';
+import type { LabelKey } from '../../i18n/types';
+import { t as tr } from '../../i18n';
 /** HUD unit frames: player frame + action bar, party frames, boss frame, target frame. */
 import type { AbilityState, Entity, IGameSession, SlotKey } from '../../core/types';
 import { SLOT_KEYS } from '../../core/types';
@@ -77,8 +80,8 @@ export class PlayerHud {
     const p = session.player;
     const cls = classDefOf(this.ctx, session.options.classKey, session.options.role) ?? this.ctx.app.meta.getClass(session.options.role);
     this.el.setAttribute('style', roleStyle(cls));
-    this.resourceName = cls.resourceName;
-    this.resName.set(cls.resourceName);
+    this.resourceName = classText(cls,'resourceName');
+    this.resName.set(classText(cls,'resourceName'));
     this.hp.snap();
     this.slotOf.clear();
     for (const s of this.slots) {
@@ -97,7 +100,7 @@ export class PlayerHud {
       const def = id ? findAbility(p, id) : undefined;
       s.icon.set(abilityGlyph(def));
       s.keyLabel.set(this.ctx.app.input.label(s.key));
-      s.el.title = def ? def.name : '';
+      s.el.title = def ? abilityName(def) : '';
       flag(s.el, 'is-empty', !def);
       s.pipsEl.replaceChildren();
       s.pips = [];
@@ -192,7 +195,7 @@ export class PartyFrames {
   private world: unknown = null;
 
   constructor(private readonly ctx: UiCtx) {
-    this.el = h('div', { class: 'dr-party', 'aria-label': 'Party' });
+    this.el = h('div', { class: 'dr-party', 'aria-label': tr('hud.party') });
   }
 
   update(dt: number, session: IGameSession): void {
@@ -224,7 +227,7 @@ export class PartyFrames {
       const key = down ? (r !== undefined && r > 0 ? -1000 - Math.ceil(r * 10) : -1) : pct;
       if (key !== v.key) {
         v.key = key;
-        v.state.set(down ? (r !== undefined && r > 0 ? 'Rising ' + fmtCooldown(r) : 'Down') : pct + '%');
+        v.state.set(down ? (r !== undefined && r > 0 ? tr('hud.rising', { value: fmtCooldown(r) }) : tr('hud.down')) : pct + '%');
       }
       flag(v.el, 'is-low', !down && e.hp / Math.max(1, e.stats.maxHp) < 0.35);
       v.st.update(e.statuses, true);
@@ -247,9 +250,9 @@ export class PartyFrames {
       const el = h('div', { class: 'dr-pf' + (e.id === session.playerId ? ' is-you' : ''), style: cls ? roleStyle(cls) : '' },
         h('span', { class: 'dr-pf-role', 'aria-hidden': 'true' }, role ? ROLE_GLYPH[role] : '?'),
         h('div', { class: 'dr-pf-main' }, h('div', { class: 'dr-pf-top' }, nameEl, stateEl), hp.el, st.el));
-      const v: MemberView = { id: e.id, el, hp, name: new Txt(nameEl), state: new Txt(stateEl), st, key: NaN };
+      const v: MemberView = { id: e.id, el, hp, name: new Txt(nameEl,true), state: new Txt(stateEl), st, key: NaN };
       // companions are named people; the class beside the name tells two classes of one seat apart
-      v.name.set(e.id === session.playerId ? e.name + ' (you)' : cls && cls.name !== e.name ? e.name + ' \u00B7 ' + cls.name : e.name);
+      v.name.set(e.id === session.playerId ? tr('hud.you', { name: entityName(e) }) : cls && cls.name !== e.name ? entityName(e) + ' \u00B7 ' + className(cls) : entityName(e));
       this.el.appendChild(el);
       this.views.push(v);
     }
@@ -280,16 +283,16 @@ export class BossFrame {
     this.pips = h('span', { class: 'dr-boss-pips', 'aria-hidden': 'true' });
     this.stagger = new Bar('dr-stagger', 'dr-stagger-fill');
     this.chips = {
-      enrage: h('span', { class: 'dr-boss-chip is-enrage', hidden: true }, 'Enraged'),
-      broken: h('span', { class: 'dr-boss-chip is-broken', hidden: true }, 'Broken \u00B7 +25% damage'),
+      enrage: h('span', { class: 'dr-boss-chip is-enrage', hidden: true }, tr('hud.enraged')),
+      broken: h('span', { class: 'dr-boss-chip is-broken', hidden: true }, tr('hud.brokenDamage')),
     };
-    this.name = new Txt(nameEl);
+    this.name = new Txt(nameEl,true);
     this.title = new Txt(titleEl);
-    this.phaseLabel = new Txt(phaseEl);
+    this.phaseLabel = new Txt(phaseEl,true);
     this.el = h('div', { class: 'dr-boss', hidden: true },
       h('div', { class: 'dr-boss-head' }, h('span', { class: 'dr-boss-names' }, titleEl, nameEl), h('span', { class: 'dr-boss-right' }, phaseEl, this.pips)),
       this.hp.el,
-      h('div', { class: 'dr-boss-sub' }, h('span', { class: 'dr-stagger-wrap' }, h('small', null, 'Break'), this.stagger.el), this.chips.enrage, this.chips.broken),
+      h('div', { class: 'dr-boss-sub' }, h('span', { class: 'dr-stagger-wrap' }, h('small', null, tr('hud.break')), this.stagger.el), this.chips.enrage, this.chips.broken),
       this.cast.el,
     );
   }
@@ -326,7 +329,7 @@ export class BossFrame {
     show(this.el, visible);
     if (!visible || !e || id === null) return;
     if (this.bossId !== id) this.engage(id);
-    this.name.set(e.name);
+    this.name.set(entityName(e));
     this.hp.update(dt, e.hp, e.stats.maxHp, e.shield, 'pct');
     const of = Math.max(1, run.bossPhases | 0);
     if (of !== this.pipCount) {
@@ -339,7 +342,7 @@ export class BossFrame {
     if (phase !== this.lastPhase) {
       this.lastPhase = phase;
       for (let i = 0; i < this.pips.children.length; i++) flag(this.pips.children[i], 'on', i < phase);
-      this.phaseLabel.set(of > 1 ? (this.phaseName ? this.phaseName : 'Phase ' + phase + ' of ' + of) : '');
+      this.phaseLabel.set(of > 1 ? (this.phaseName ? this.phaseName : tr('hud.phaseOf', { phase, of })) : '');
     }
     const poise = e.stats.poise;
     let broken = false;
@@ -360,7 +363,7 @@ export class BossFrame {
 
 // ───────────── target frame ─────────────
 
-const TIER_LABEL: Record<string, string> = { minion: 'Minion', normal: 'Foe', elite: 'Elite', miniboss: 'Guardian', boss: 'Boss' };
+const TIER_LABEL: Record<string, LabelKey> = { minion: 'hud.minion', normal: 'hud.foe', elite: 'hud.elite', miniboss: 'hud.guardian', boss: 'hud.boss' };
 
 export class TargetFrame {
   readonly el: HTMLElement;
@@ -374,7 +377,7 @@ export class TargetFrame {
   constructor() {
     const nameEl = h('span', { class: 'dr-target-name' });
     const tierEl = h('span', { class: 'dr-target-tier' });
-    this.name = new Txt(nameEl);
+    this.name = new Txt(nameEl,true);
     this.tier = new Txt(tierEl);
     this.el = h('div', { class: 'dr-target', hidden: true },
       h('div', { class: 'dr-target-head' }, nameEl, tierEl), this.hp.el, this.st.el, this.cast.el);
@@ -397,9 +400,9 @@ export class TargetFrame {
     if (e.id !== this.targetId) {
       this.targetId = e.id;
       this.hp.snap();
-      this.name.set(e.name || prettyId(e.defId));
+      this.name.set(entityName(e) || prettyId(e.defId));
       const tier = e.tier ?? 'normal';
-      this.tier.set(TIER_LABEL[tier] ?? prettyId(tier));
+      this.tier.set(TIER_LABEL[tier] ? tr(TIER_LABEL[tier]) : prettyId(tier));
       this.el.dataset.tier = tier;
     }
     this.hp.update(dt, e.hp, e.stats.maxHp, e.shield, 'value');

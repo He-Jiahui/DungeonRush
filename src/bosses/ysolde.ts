@@ -173,7 +173,7 @@ const TIDE = card('boss.ysolde.tide', 'area', 1.3);
 const DEPTHS = card('boss.ysolde.depths', 'area', 1.1);
 const MARK = card('boss.ysolde.mark', 'area', 1.2);
 
-const bossScript: BossScript = {
+export const bossScript: BossScript = {
   id: YSOLDE,
   enrageAt: 240,
   enrageText: 'The mere freezes over. Ysolde\'s patience is gone.',

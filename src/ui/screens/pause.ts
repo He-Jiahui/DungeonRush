@@ -1,3 +1,5 @@
+import { dungeonName } from '../content';
+import { t as tr } from '../../i18n';
 /** Pause overlay: Resume, Settings, How to Play, Abandon run (confirmed). */
 import type { UiCtx } from '../context';
 import { h } from '../dom';
@@ -35,16 +37,24 @@ export class PauseScreen {
     this.render();
   }
 
+  relocalize():void {
+    const scroll=this.el.querySelector('.dr-sub-body')?.scrollTop ?? 0;
+    this.render();
+    const body=this.el.querySelector('.dr-sub-body');
+    if(body) body.scrollTop=scroll;
+    this.el.querySelector<HTMLElement>('[data-k="set-locale"]')?.focus({preventScroll:true});
+  }
+
   private render(): void {
     const { ctx } = this;
     const { app } = ctx;
     ctx.tip.hide();
     if (this.page !== 'root') {
-      const title = this.page === 'settings' ? 'Settings' : 'How to Play';
+      const title = this.page === 'settings' ? tr('pause.settings') : tr('pause.howToPlay');
       const body = this.page === 'settings' ? buildSettings(ctx, { allowReset: false }) : buildHowTo(ctx);
       this.el.replaceChildren(h('div', { class: 'dr-panel dr-pause-sub is-' + this.page, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
         h('header', { class: 'dr-sub-head' },
-          h('button', { class: 'dr-btn', type: 'button', 'data-autofocus': '', onclick: () => this.back() }, '\u2190 Back'),
+          h('button', { class: 'dr-btn', type: 'button', 'data-autofocus': '', onclick: () => this.back() }, tr('pause.back')),
           h('h2', { class: 'dr-h2' }, title)),
         h('div', { class: 'dr-sub-body dr-pause-' + this.page }, body)));
       this.focusDefault();
@@ -53,11 +63,11 @@ export class PauseScreen {
     const s = app.session;
     const summary = s
       ? h('div', { class: 'dr-pause-run' },
-        h('b', null, s.run.info.name),
-        h('span', null, 'Depth ' + s.options.depth + ' \u00B7 ' + fmtClock(Math.max(0, s.run.timeLimit - s.run.elapsed - s.run.penalty)) + ' left \u00B7 deaths ' + s.run.deaths + '/' + s.run.deathLimit))
+        h('b', null, dungeonName(s.run.info)),
+        h('span', null, tr('pause.depthLeftDeaths', { depth: s.options.depth, value: fmtClock(Math.max(0, s.run.timeLimit - s.run.elapsed - s.run.penalty)), deaths: s.run.deaths, deathLimit: s.run.deathLimit })))
       : null;
-    this.el.replaceChildren(h('div', { class: 'dr-panel dr-pause-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Paused' },
-      h('h2', { class: 'dr-pause-title' }, 'Paused'),
+    this.el.replaceChildren(h('div', { class: 'dr-panel dr-pause-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('pause.paused') },
+      h('h2', { class: 'dr-pause-title' }, tr('pause.paused')),
       summary,
       h('div', { class: 'dr-menu-col' },
         h('button', {
@@ -67,20 +77,20 @@ export class PauseScreen {
             app.setPaused(false);
             app.input.capture();
           },
-        }, 'Resume'),
-        h('button', { class: 'dr-btn', type: 'button', onclick: () => this.go('settings') }, 'Settings'),
-        h('button', { class: 'dr-btn', type: 'button', onclick: () => this.go('howto') }, 'How to Play'),
+        }, tr('pause.resume')),
+        h('button', { class: 'dr-btn', type: 'button', onclick: () => this.go('settings') }, tr('pause.settings')),
+        h('button', { class: 'dr-btn', type: 'button', onclick: () => this.go('howto') }, tr('pause.howToPlay')),
         h('button', {
           class: 'dr-btn dr-btn-danger', type: 'button',
           onclick: async () => {
             const ok = await ctx.modal.confirm({
-              title: 'Abandon this run?',
-              body: 'You return to the hub. The run ends without rewards and your Seal is not deepened.',
-              confirm: 'Abandon run', danger: true,
+              title: tr('pause.abandonThisRun'),
+              body: tr('pause.youReturnToTheHub'),
+              confirm: tr('pause.abandonRun'), danger: true,
             });
             if (ok) app.exitRun();
           },
-        }, 'Abandon run'),
+        }, tr('pause.abandonRun')),
       )));
     this.focusDefault();
   }

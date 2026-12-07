@@ -7,6 +7,11 @@ import { before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Entity } from '../../src/core/types';
 import { getEnemy } from '../../src/core/registry';
+import { renderMsg } from '../../src/i18n/messages';
+import { bossScript as dross } from '../../src/bosses/dross';
+import { bossScript as abbot } from '../../src/bosses/abbot';
+import { bossScript as vharn } from '../../src/bosses/vharn';
+import { bossScript as ysolde } from '../../src/bosses/ysolde';
 import { BOSS_INFO } from '../../src/bosses';
 import { ST_QUICKEN, ST_WARD } from '../../src/bosses/mechanics';
 import { bossZones, drive, installRegistries, livingSummons, phaseEvents, startFight, type Fight } from './harness';
@@ -57,10 +62,14 @@ for (const c of CASES) {
 
       const phases = phaseEvents(f);
       assert.deepEqual(phases.map((p) => p.phase), c.thresholds.map((_, i) => i + 2), 'phase order');
+      const script = [dross, abbot, vharn, ysolde].find(b => b.id === c.id)!;
+      const expected = script.phases.slice(1).flatMap(p => [p.announce, p.intermission?.announce].filter(Boolean));
+      const spoken = f.events.filter(e => e.type === 'announce' && (e.style === 'boss' || e.style === 'warning'));
+      assert.deepEqual(spoken.map(e => e.type === 'announce' ? renderMsg(e.msg, 'en') : null), expected);
       const info = BOSS_INFO[c.id];
       for (const p of phases) {
         assert.equal(p.of, info.phases);
-        assert.ok(p.name && p.name.length > 0, 'phase has a name');
+        assert.equal(p.defId, c.id, 'phase identifies its boss');
       }
       // a wind-up already in flight resolves before the transition: allow the longest cast plus one damage step
       const slack = (c.bossDps * 3.3) / f.boss.stats.maxHp;

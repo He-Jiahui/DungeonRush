@@ -125,7 +125,7 @@ export function createSoloRuntime(world: IWorld, player: Entity, ctx: SoloContex
     world.removeStatus(player, ST_GNAW);
     world.applyStatus(player, ST_LAST_LIGHT, { srcId: player.id });
     world.applyStatus(player, ST_LAST_LIGHT_SPENT, { srcId: player.id });
-    world.announce('Last Light!', 'success', 1.5);
+    world.announce({key:'announce.lastLight'}, 'success', 1.5);
   }
 
   /** after a death or wipe strips the marker, put it back with the time that is really left */

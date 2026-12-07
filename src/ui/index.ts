@@ -1,3 +1,5 @@
+import { onLocaleChange } from '../i18n';
+import { applyLang } from './i18n-dom';
 /**
  * UI entry point: createUi() builds the whole DOM interface (hub, intro card, HUD, pause, results) inside the #ui root.
  * The UI only reads game state and acts through IApp; all styling comes from one injected <style> element.
@@ -55,6 +57,7 @@ class Ui implements UiShell {
     }
     this.reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
     this.root = h('div', { class: 'dr' });
+    applyLang(this.root);
     rootEl.appendChild(this.root);
     const tip = new Tooltip(this.root);
     this.modal = new Modal(this.root, (ok) => this.sfx(ok ? 'confirm' : 'click'));
@@ -86,8 +89,22 @@ class Ui implements UiShell {
       this.lastHover = now;
       this.sfx('hover');
     });
+    onLocaleChange(() => this.relocalize());
     this.syncMotionClass();
     this.reducedMotion?.addEventListener('change', () => this.syncMotionClass());
+  }
+
+  relocalize(): void {
+    applyLang(this.root);
+    this.ctx.tip.hide();
+    this.hub.relocalize();
+    if (this.menu === 'pause') this.pause.relocalize();
+    const old = this.hud;
+    this.hud = new Hud(this.ctx);
+    old.el.replaceWith(this.hud.el);
+    old.dispose();
+    if (this.session) this.hud.bind(this.session);
+    this.hud.setVisible(this.menu !== 'hub' && this.menu !== 'results');
   }
 
   showHub(): void {

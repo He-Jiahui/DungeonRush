@@ -1,3 +1,4 @@
+import type { Msg } from '../i18n/types';
 /**
  * The run director: owns every hostile of a run and drives the timed dungeon — phases, rooms and doors, idle packs,
  * wave arenas, bosses, enemy forces, deaths / respawns / wipes, depth + party + adaptive scaling, affixes, results.
@@ -167,7 +168,7 @@ class RunDirector implements IRunDirector {
       forcesRequired: 0,
       rooms: [],
       roomIndex: 0,
-      objective: '',
+      objective: null,
       objectivePos: null,
       checkpoint: { x: layout.spawn.x, z: layout.spawn.z },
       bossId: null,
@@ -445,7 +446,7 @@ class RunDirector implements IRunDirector {
     const s = this.state;
     s.phase = 'complete';
     s.result = buildResult(s, this.world, true);
-    s.objective = 'The dungeon is cleared';
+    s.objective = {key:'objective.cleared'};
     s.objectivePos = null;
     this.world.emit({ type: 'runPhase', phase: 'complete' });
     this.world.emit({ type: 'runComplete', result: s.result });
@@ -455,7 +456,7 @@ class RunDirector implements IRunDirector {
     const s = this.state;
     s.phase = 'failed';
     s.result = buildResult(s, this.world, false, reason);
-    s.objective = reason === 'abandoned' ? 'Run abandoned' : 'The seal has broken';
+    s.objective = reason === 'abandoned' ? {key:'objective.abandoned'} : {key:'objective.broken'};
     s.objectivePos = null;
     this.world.emit({ type: 'runPhase', phase: 'failed' });
     this.world.emit({ type: 'runComplete', result: s.result });
@@ -566,11 +567,11 @@ class RunDirector implements IRunDirector {
       if (s.forces >= s.forcesRequired || !this.trashLeft()) {
         this.progress.set(d.id, true);
         this.applyDoors();
-        this.world.announce('The way into ' + (to?.spec.name ?? 'the depths') + ' is open', 'success', 3);
+        this.world.announce(to ? {key:'announce.wayOpen',params:{room:this.roomRef(to.spec.id)}} : {key:'announce.depthsOpen'}, 'success', 3);
       } else if (this.playerRoom === from.index && this.world.time >= this.shortfallAt) {
         this.shortfallAt = this.world.time + SHORTFALL_REPEAT;
         const need = s.forcesRequired - s.forces;
-        this.world.announce('The seal holds: ' + need + ' more enemy forces needed (' + s.forces + '/' + s.forcesRequired + ')', 'warning', 3.5);
+        this.world.announce({key:'announce.sealHolds',params:{need,have:s.forces,required:s.forcesRequired}}, 'warning', 3.5);
       }
     }
   }
@@ -593,7 +594,7 @@ class RunDirector implements IRunDirector {
           a.state = 'grace';
           a.timer = ARENA_GRACE;
           room.rt.state = 'active';
-          this.world.announce('The doors grind shut. Hold ' + room.spec.name + '!', 'warning', 2.5);
+          this.world.announce({key:'announce.hold',params:{room:this.roomRef(room.spec.id)}}, 'warning', 2.5);
         }
         return;
       case 'grace':
@@ -647,7 +648,7 @@ class RunDirector implements IRunDirector {
     room.rt.wave = i + 1;
     const of = a.waves.length;
     this.world.emit({ type: 'waveStart', roomId: room.spec.id, wave: i + 1, of });
-    this.world.announce(i === of - 1 ? 'Final wave!' : 'Wave ' + (i + 1) + ' of ' + of, i === of - 1 ? 'danger' : 'warning', 1.6);
+    this.world.announce(i === of - 1 ? {key:'announce.finalWave'} : {key:'announce.wave',params:{wave:i+1,of}}, i === of - 1 ? 'danger' : 'warning', 1.6);
   }
 
   /** up to two portals, preferring those farthest from the party (never on top of it) */
@@ -743,19 +744,14 @@ class RunDirector implements IRunDirector {
     else if (b.engaged && !e.inCombat) this.disengageBoss(room, b);
   }
 
-  private bossName(e: Entity): { name: string; title?: string; phases: number; intro?: string } {
-    const info = (BOSS_INFO as Partial<typeof BOSS_INFO>)[e.defId];
-    return info ? { name: info.name, title: info.title, phases: info.phases, intro: info.intro } : { name: e.name, phases: 1 };
-  }
-
   private engageBoss(room: RoomCtl, b: BossCtl, e: Entity): void {
     b.engaged = true;
-    const info = this.bossName(e);
-    this.world.emit({ type: 'bossEngage', id: e.id, name: info.name, title: info.title });
-    if (info.intro) this.world.announce(info.intro, 'boss', 3.5);
+    const info = BOSS_INFO[e.defId];
+    this.world.emit({ type: 'bossEngage', id: e.id, defId: e.defId });
+    if (info?.intro) this.world.announce({content:'boss',id:e.defId,field:'intro'}, 'boss', 3.5);
     this.state.bossId = e.id;
     this.state.bossPhase = 1;
-    this.state.bossPhases = info.phases;
+    this.state.bossPhases = info?.phases ?? 1;
     room.rt.state = 'active';
     this.lock(room);
   }
@@ -774,7 +770,7 @@ class RunDirector implements IRunDirector {
     if (b.dead) return;
     b.dead = true;
     b.engaged = false;
-    this.world.emit({ type: 'bossDefeated', id: e.id, name: this.bossName(e).name });
+    this.world.emit({ type: 'bossDefeated', id: e.id, defId: e.defId });
     if (this.state.bossId === e.id) {
       this.state.bossId = null;
       this.state.bossPhase = 0;
@@ -914,42 +910,46 @@ class RunDirector implements IRunDirector {
 
   // ───────────── objective ─────────────
 
+  private roomRef(roomId: string) {
+    return {content: 'room' as const, id: this.bp.info.id + '/' + roomId};
+  }
+
   private updateObjective(): void {
     const s = this.state;
     if (this.wipeTimer !== null) {
-      s.objective = 'Regroup at the checkpoint';
+      s.objective = {key:'objective.regroup'};
       this.setObjectivePos(s.checkpoint);
       return;
     }
     const room = this.rooms[s.roomIndex];
     const fight = this.nearestHostile((h) => h.inCombat);
-    let text = '';
+    let text: Msg | null = null;
     let pos: Vec2 | null = null;
     const boss = room.boss && !room.boss.dead ? this.world.getEntity(room.boss.id) : undefined;
     if (boss?.alive) {
-      text = 'Defeat ' + this.bossName(boss).name;
+      text = {key:'objective.defeat',params:{boss:{content:'boss',id:boss.defId}}};
       pos = boss.pos;
     } else if (room.arena && room.arena.state !== 'done') {
-      text = room.arena.state === 'idle' ? 'Enter ' + room.spec.name : 'Hold ' + room.spec.name + ' (wave ' + Math.max(1, room.rt.wave) + '/' + room.rt.waves + ')';
+      text = room.arena.state === 'idle' ? {key:'objective.enter',params:{room:this.roomRef(room.spec.id)}} : {key:'objective.hold',params:{room:this.roomRef(room.spec.id),wave:Math.max(1,room.rt.wave),of:room.rt.waves}};
       pos = room.def.center;
     } else {
       const required = room.packs.filter((p) => !p.spec.optional && this.living(p.members) > 0);
       const optional = room.packs.filter((p) => p.spec.optional && this.living(p.members) > 0);
       if (required.length > 0) {
-        text = 'Clear ' + room.spec.name + ' (' + required.length + (required.length === 1 ? ' pack' : ' packs') + ' left)';
+        text = {key:'objective.clearPacks',params:{room:this.roomRef(room.spec.id),n:required.length}};
         pos = this.nearestPack(required);
       } else if (optional.length > 0 && this.projectedForces() < s.forcesRequired) {
-        text = 'Thin the stragglers: forces ' + s.forces + '/' + s.forcesRequired;
+        text = {key:'objective.thin',params:{have:s.forces,required:s.forcesRequired}};
         pos = this.nearestPack(optional);
       } else {
         const next = this.rooms[s.roomIndex + 1];
         if (next) {
           const gate = room.doors.find((d) => doorRooms(d.id)?.to === next.spec.id);
           if (gate?.kind === 'boss' && !this.progress.get(gate.id) && room.rt.state === 'cleared') {
-            text = 'Slay more foes: forces ' + s.forces + '/' + s.forcesRequired;
+            text = {key:'objective.slay',params:{have:s.forces,required:s.forcesRequired}};
             pos = this.nearestHostile((h) => h.forces > 0 && this.memberOf.get(h.id)?.kind !== 'boss')?.pos ?? null;
           } else {
-            text = 'Advance to ' + next.spec.name;
+            text = {key:'objective.advance',params:{room:this.roomRef(next.spec.id)}};
             pos = next.def.entry;
           }
         }

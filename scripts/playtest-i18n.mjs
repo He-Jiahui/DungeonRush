@@ -1,0 +1,124 @@
+// Browser coverage for user-visible localization. Run against the production bundle, with isolated storage.
+import { tsImport } from 'tsx/esm/api';
+const { pending } = await tsImport('../src/i18n/pending.ts', import.meta.url);
+
+export async function walkLocale(browser, url, out, check, errors, locale) {
+  const xa = locale === 'en-XA';
+  const label = xa ? 'pseudo' : locale;
+  const p=await browser.newPage({locale: xa ? 'en-US' : locale, viewport:{width:1280,height:720}});
+  p.on('pageerror',e=>errors.push(e.message)); p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+  await p.addInitScript(pseudo=>{
+    if (sessionStorage.getItem('fixture')) return;
+    sessionStorage.setItem('fixture','1'); if (pseudo) localStorage.setItem('dungeonrush.locale','en-XA');
+    localStorage.setItem('dungeonrush.profile.v1', JSON.stringify({version:1,sealDepth:3,inventory:[{uid:'probe',baseId:'wpn.wardmaul',rarity:'epic',ilvl:12}]}));
+  },xa);
+  const key=k=>p.locator(`[data-k="${k}"]:visible`).first();
+  const act=(action,arg)=>p.evaluate(([a,b])=>window.__omGame.sendAction(a,b),[action,arg]);
+  const leaks=[], overflow=[], inspected=new Map();
+  const probes=['.dr-tab','.dr-chip','.dr-res-chip','.dr-run-row','.dr-pf-name','.dr-target-name','.dr-boss-name','.dr-boss-phase','.dr-objective'];
+  // Give Chrome a paint after layout changes before sampling geometry or capturing pixels.
+  const afterPaint = () => p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  async function measure(stage){
+    for(const [width,height] of [[1024,640],[1280,720]]){
+      await p.setViewportSize({width,height});
+      await afterPaint();
+      const rows=await p.evaluate(selectors=>selectors.flatMap(sel=>Array.from(document.querySelectorAll(sel)).filter(e=>e.checkVisibility()&&e.clientWidth>0&&e.textContent.trim()).map(e=>({sel,w:e.clientWidth,sw:e.scrollWidth,text:e.textContent,title:e.title}))),probes);
+      for(const row of rows){
+        inspected.set(width+row.sel,true);
+        if(row.sw>row.w+1 || !['.dr-run-row','.dr-tab'].includes(row.sel)&&!row.title) overflow.push(`${stage}@${width} ${row.sel} ${row.sw}/${row.w} ${row.text} title=${row.title}`);
+      }
+    }
+  }
+  async function scan(stage){
+    const found=xa ? await p.locator('.dr').evaluate(root=>{
+      const bad=new Set(), walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      while(walker.nextNode()){
+        const node=walker.currentNode, el=node.parentElement, text=node.textContent.trim();
+        if(!el.checkVisibility() || !text || text.includes('⟦') && text.includes('⟧') || !/[A-Za-z]/.test(text)) continue;
+        // Brand, physical controls, endonyms, fixed Roman tiers and compact meter suffixes.
+        if(el.closest('.dr-title') && /^(Dungeon|Rush)$/.test(text)) continue;
+        if(el.closest('kbd,.dr-slot-key') && /^(WASD|W A S D|W\/A\/S\/D|[A-Z0-9]|LMB|RMB|MMB|Space|Esc|Tab|RT|LT|RB|LB|D-pad|[LR] Stick|Start|Arrow Keys)$/.test(text)) continue;
+        if(el.closest('[data-k="set-locale"]') && text==='English') continue;
+        if(/^(?:I|II|III|IV|[\d,.]+[kM])$/.test(text)) continue;
+        bad.add(text.slice(0,100));
+      }
+      return [...bad];
+    }) : [];
+    leaks.push(...found.map(x=>stage+': '+x));
+    // Capture the settled 1280px view before the two-size probe resizes its compositor surface.
+    await afterPaint();
+    await p.screenshot({path:`${out}/${xa ? 'xa' : locale}-${stage}.png`});
+    await measure(stage);
+  }
+  try {
+    await p.goto(url); await key('tab-play').waitFor();
+    if (!xa) {
+      const lang = () => p.locator('html').getAttribute('lang');
+      check('Simplified Chinese browser boots in English on Automatic', await lang()==='en');
+      await key('tab-settings').click();
+      const picker = key('set-locale');
+      await picker.selectOption(locale);
+      check('explicit preview selection updates the page and label', await lang()===locale &&
+        await picker.locator('option:checked').textContent()==='简体中文（预览）');
+      await p.reload(); await key('tab-play').waitFor();
+      check('explicit preview survives reload and renders the translated hub', await lang()===locale && await key('tab-play').textContent()==='出战');
+      await key('tab-play').click();
+    }
+    await scan('play');
+    await key('kit-basic').hover(); await p.locator('.dr-tip:visible').waitFor();await scan('tooltip');
+    for(const tab of ['talents','gear','settings','howto']){
+      await key('tab-'+tab).click();await scan(tab);
+      if(tab==='gear'){
+        await p.locator('.dr-inv-grid .dr-item').first().click();await scan('inspect');await key('salvage').click();
+        await p.locator('.dr-modal-body:visible').waitFor();await scan('salvage');await p.locator('.dr-modal-actions button').first().click();
+      }
+      if(tab==='settings'){await key('reset').click();await scan('reset');await p.locator('.dr-modal-actions button').first().click();}
+    }
+    await key('tab-play').click();await key('start').click();await p.locator('.dr-enter').waitFor();await scan('intro');await p.locator('.dr-enter').click();
+    await act('pause');await p.locator('.dr-pause-card:visible').waitFor();await scan('pause');
+    for(const [i,name] of [[1,'settings'],[2,'howto']]){await p.locator('.dr-menu-col button').nth(i).click();await scan('pause-'+name);await p.locator('.dr-sub-head button').click();}
+    await act('resume');await act('failRun');await p.locator('.dr-results:visible').waitFor();await scan('failed');await act('hub');
+    await act('startRun',{role:'dps',partyMode:'party',dungeonId:'dg.emberfall',autoplay:true,seed:794});await act('speed',{mult:4});
+    // Capture a real non-boss target before it dies; freeze the same frame for both measurements.
+    await p.waitForFunction(()=>{
+      const name=document.querySelector('.dr-target-name');
+      if(!name?.checkVisibility() || !name.textContent.trim()) return false;
+      window.__omGame.sendAction('pause'); return true;
+    },null,{timeout:90000});
+    await scan('target-frame');await act('resume');
+    await p.waitForFunction(()=>window.__omGame.getState().run?.wave>0,null,{timeout:180000});await scan('wave');
+    await p.locator('.dr-bosscard:visible').first().waitFor({timeout:180000});await scan('boss-card');
+    await p.waitForFunction(()=>window.__omGame.getState().phase==='complete',null,{timeout:240000});
+    await p.locator('.dr-results:visible').waitFor();await scan('complete');
+    for(const width of [1024,1280]) for(const sel of probes) if(!inspected.has(width+sel)) overflow.push('not sampled '+width+' '+sel);
+    check(label+' overflow at both viewports and full text on clamped labels',!overflow.length,overflow.join(' | '));
+    const state=await p.evaluate(()=>window.__omGame.getState().i18n);
+    const expected=Object.keys(pending[locale] ?? {}).length;
+    check(label+' walk: missing matches pending', state.locale===locale && state.missing===expected, `missing=${state.missing}, pending=${expected}`);
+    if(xa) check('pseudo walk: no visible English leaks',!leaks.length,leaks.join(' | '));
+  } finally {await p.close();}
+}
+/** Exercise the real select/change listener. The diagnostic option is injected only by this test. */
+export async function switchLive(browser,url,check,errors){
+  const p=await browser.newPage(); p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+  const select=p.locator('[data-k="set-locale"]:visible');
+  async function choose(locale){
+    if(locale==='en-XA') await select.evaluate(el=>el.add(new Option('Test','en-XA')));
+    await select.selectOption(locale);
+  }
+  const lang=()=>p.locator('html').getAttribute('lang');
+  const mark=()=>p.evaluate(()=>{window.qaHook=window.__omGame;window.qaNav=performance.getEntriesByType('navigation').length;});
+  const same=()=>p.evaluate(()=>window.qaHook===window.__omGame&&window.qaNav===performance.getEntriesByType('navigation').length);
+  try{
+    await p.goto(url);await p.locator('[data-k="tab-settings"]').click();const en=await p.locator('.dr-tab').first().textContent();
+    check('picker lists Automatic, English and the labelled preview only',JSON.stringify(await select.locator('option').evaluateAll(xs=>xs.map(x=>x.value)))==='["auto","en","zh-CN"]' && await select.locator('[value="zh-CN"]').textContent()==='简体中文 (preview)');
+    await mark();await choose('en-XA');check('hub switches without navigation',await same()&&await lang()==='en-XA'&&(await p.locator('.dr-tab').first().textContent())!==en);
+    await p.reload(); await p.locator('[data-k="tab-settings"]').click();check('explicit locale survives reload',await lang()==='en-XA');
+    await choose('en');check('English tab text is restored',await lang()==='en'&&await p.locator('.dr-tab').first().textContent()===en);
+    await p.locator('[data-k="tab-play"]').click();await p.locator('[data-k="start"]').click();await p.locator('.dr-enter').click();
+    await p.evaluate(()=>window.__omGame.sendAction('pause'));await p.locator('.dr-menu-col button').nth(1).click();const tick=await p.evaluate(()=>window.__omGame.getStats().tick);await mark();await choose('en-XA');
+    check('pause switch preserves the frozen simulation and rebinds one HUD',await same()&&await p.locator('.dr-hud').count()===1&&await p.evaluate(t=>window.__omGame.getState().paused&&window.__omGame.getStats().tick===t,tick));
+    await p.evaluate(()=>window.__omGame.sendAction('resume'));await p.waitForFunction(t=>window.__omGame.getStats().tick>t,tick);
+    check('resumed HUD and active run use the new locale',await p.locator('.dr-run').innerText().then(s=>s.includes('⟦')) && await p.locator('.dr').getAttribute('lang')==='en-XA' && await p.evaluate(()=>window.__omGame.getState().i18n.missing===0));
+  }finally{await p.close();}
+}
