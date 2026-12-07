@@ -5,7 +5,7 @@
  * Music: while a session exists its state is derived from the run (explore / combat / boss / victory / defeat);
  * setMusic() picks the state used when update() gets no session (hub, menus).
  */
-import type { IAudio, IGameSession, Settings, SimEvent, Vec2 } from '../core/types';
+import type { IAudio, ISessionView, Settings, SimEvent, Vec2 } from '../core/types';
 import { createMixGraph, type MixGraph } from './graph';
 import { isMusicState, type MusicState } from './music/arrange';
 import { MusicDirector } from './music/director';
@@ -46,7 +46,7 @@ export function createAudio(): IAudio {
   const casts = new Map<number, VoiceHandle>();
   const spatial: SpatialOut = { gain: 1, pan: 0 };
   const actions: SoundAction[] = [];
-  let lastSession: IGameSession | null = null;
+  let lastSession: ISessionView | null = null;
   let soundCtx: SoundCtx | null = null;
 
   const onVisibility = (): void => {
@@ -55,7 +55,7 @@ export function createAudio(): IAudio {
     else void live.ctx.resume().catch(() => undefined);
   };
 
-  function contextFor(session: IGameSession): SoundCtx {
+  function contextFor(session: ISessionView): SoundCtx {
     if (soundCtx && lastSession === session) return soundCtx;
     lastSession = session;
     gate.reset();
@@ -125,7 +125,7 @@ export function createAudio(): IAudio {
       live?.graph.setVolumes(volumes.master, volumes.sfx, volumes.music);
     },
 
-    handleEvents(events: SimEvent[], session: IGameSession): void {
+    handleEvents(events: SimEvent[], session: ISessionView): void {
       if (!live || events.length === 0) return;
       const sctx = contextFor(session);
       actions.length = 0;
@@ -133,7 +133,7 @@ export function createAudio(): IAudio {
       if (actions.length === 0) return;
       const player = session.world.getEntity(session.playerId);
       const listener = player ? player.pos : null;
-      const yaw = player ? player.intent.aimYaw : 0;
+      const yaw = player ? session.player.intent.aimYaw : 0;
       for (const a of mergePlays(actions)) {
         if (a.kind === 'play') play(a, listener, yaw);
         else if (a.kind === 'duck') live.graph.duck(a.spec);
@@ -141,7 +141,7 @@ export function createAudio(): IAudio {
       }
     },
 
-    update(realDt: number, session: IGameSession | null): void {
+    update(realDt: number, session: ISessionView | null): void {
       if (!live) return;
       live.seq.setTarget(director.update(realDt, musicInputs(session, manualMusic)));
       live.seq.scheduleUntil(live.ctx.currentTime + LOOKAHEAD);

@@ -1,6 +1,6 @@
 import { t as tr } from '../i18n';
 import * as THREE from 'three';
-import type { Entity, IWorld, ResolvedShape, School, Settings, SimEvent, Vec2, Zone } from '../core/types';
+import type { ReplicatedEntity, WorldView, ResolvedShape, School, Settings, SimEvent, Vec2, Zone } from '../core/types';
 import { TUNING } from '../core/tuning';
 import type { ActorManager, ActorView } from './actors';
 import type { CameraRig } from './camera';
@@ -132,7 +132,7 @@ export class FxSystem {
   private lastTick = -1;
   private alertBudget = 0;
   private dungeon: DungeonView | null = null;
-  private world: IWorld | null = null;
+  private world: WorldView | null = null;
   /** floor height lookup of the bound layout: every "floor-level" effect is placed relative to it */
   private ground: GroundFn = () => 0;
   private playerId = -1;
@@ -191,7 +191,7 @@ export class FxSystem {
     return s;
   }
 
-  bind(world: IWorld | null, playerId: number, dungeon: DungeonView | null, ground?: GroundFn): void {
+  bind(world: WorldView | null, playerId: number, dungeon: DungeonView | null, ground?: GroundFn): void {
     this.ground = ground ?? (() => 0);
     // decals over uneven raised floor conform to it (layouts without elevation keep the flat quads)
     this.d.decals.layout = world?.layout ?? null;
@@ -253,7 +253,7 @@ export class FxSystem {
     t.color.setHex(hex).multiplyScalar(strength);
   }
 
-  private player(): Entity | undefined {
+  private player(): ReplicatedEntity | undefined {
     return this.world?.getEntity(this.playerId);
   }
 
@@ -624,7 +624,7 @@ export class FxSystem {
   }
 
   private release(ev: Extract<SimEvent, { type: 'abilityRelease' }>): void {
-    const world = this.world as IWorld;
+    const world = this.world as WorldView;
     const look = this.d.looks.ability(ev.abilityId);
     const v = this.d.actors.get(ev.id);
     const caster = world.getEntity(ev.id);
@@ -806,7 +806,7 @@ export class FxSystem {
     return st;
   }
 
-  update(world: IWorld, simDt: number, realDt: number, alpha: number): void {
+  update(world: WorldView, simDt: number, realDt: number, alpha: number): void {
     this.frame++;
     this.alertBudget = Math.min(6, this.alertBudget + realDt * 8);
     const D = this.d.decals;
@@ -923,7 +923,7 @@ export class FxSystem {
     this.cfx.update(simDt);
   }
 
-  private casting(e: Entity, v: ActorView, p: number, dt: number): void {
+  private casting(e: ReplicatedEntity, v: ActorView, p: number, dt: number): void {
     const look = v.castLook;
     if (!look) return;
     const A = this.d.add;
@@ -982,7 +982,7 @@ export class FxSystem {
     }
   }
 
-  private auras(e: Entity, v: ActorView, dt: number, pScale: number): void {
+  private auras(e: ReplicatedEntity, v: ActorView, dt: number, pScale: number): void {
     const A = this.d.add;
     const N = this.d.norm;
     let primerCount = 0;
@@ -1092,7 +1092,7 @@ export class FxSystem {
     }
   }
 
-  private countPrimers(e: Entity): number {
+  private countPrimers(e: ReplicatedEntity): number {
     let n = 0;
     for (const st of e.statuses) if (this.d.looks.status(st.id).primer) n++;
     return n;
@@ -1116,7 +1116,7 @@ export class FxSystem {
     this.projFree.push(s);
   }
 
-  private updateProjectiles(world: IWorld, steps: number, alpha: number, simDt: number): void {
+  private updateProjectiles(world: WorldView, steps: number, alpha: number, simDt: number): void {
     const A = this.d.add;
     for (const p of world.projectiles) {
       if (!Number.isFinite(p.pos.x + p.pos.z)) continue;

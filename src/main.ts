@@ -16,7 +16,7 @@ import { installContent } from './content';
 import { meta } from './meta';
 import { affixesFor, deathLimitFor, listDungeons, oathDescription, timeLimitFor } from './run';
 import { createSession } from './game/session';
-import { HitStop } from './game/feel';
+import { frameTimes, HitStop } from './game/feel';
 import { PlayerControl } from './game/playerControl';
 import { runSelfTests } from './game/selfTests';
 import { createView } from './view';
@@ -194,7 +194,7 @@ class App implements IApp {
         }
 
         const scale = this.hitStop.update(realDt);
-        simDt = realDt * scale * this.debugSpeed;
+        simDt = frameTimes(realDt, scale, false).simulation * this.debugSpeed;
         this.acc += simDt;
         let ticks = 0;
         const maxTicks = MAX_TICKS_PER_FRAME * this.debugSpeed;

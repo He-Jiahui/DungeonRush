@@ -2,7 +2,7 @@ import { entityName, roomName, roomZone } from '../content';
 import { t as tr } from '../../i18n';
 import { renderMsg } from '../../i18n/messages';
 /** HUD root: lays out every HUD part, routes sim events to them, and refreshes them per frame from cheap reads. */
-import type { IGameSession, SimEvent } from '../../core/types';
+import type { ISessionView, SimEvent } from '../../core/types';
 import type { UiCtx } from '../context';
 import { h, show } from '../dom';
 import { comboName } from '../format';
@@ -27,7 +27,7 @@ export class Hud {
   private readonly wipe = new WipeOverlay();
   private readonly reticle = new Reticle();
   private readonly objective: ObjectiveMarker;
-  private bound: IGameSession | null = null;
+  private bound: ISessionView | null = null;
   private comboCount = 0;
   private comboClock = 0;
   private forcesDone = false;
@@ -70,7 +70,7 @@ export class Hud {
     }
   }
 
-  bind(session: IGameSession): void {
+  bind(session: ISessionView): void {
     this.bound = session;
     this.player.bind(session);
     this.runPanel.bind(session);
@@ -107,7 +107,7 @@ export class Hud {
     show(this.el, on && this.bound !== null);
   }
 
-  update(dt: number, session: IGameSession): void {
+  update(dt: number, session: ISessionView): void {
     if (session !== this.bound) this.bind(session);
     const p = session.player;
     this.player.update(dt, session);
@@ -125,7 +125,7 @@ export class Hud {
     if (this.comboClock > 0) this.comboClock -= dt;
   }
 
-  handleEvents(events: readonly SimEvent[], session: IGameSession): void {
+  handleEvents(events: readonly SimEvent[], session: ISessionView): void {
     if (session !== this.bound) this.bind(session);
     const me = session.playerId;
     const a = this.announcer;

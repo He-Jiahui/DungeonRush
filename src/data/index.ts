@@ -49,8 +49,11 @@ export const COMPANION_NAMES: Readonly<Record<ClassKey, string>> = {
 
 /** Only fielded AI names can collide. Assign ordinals in display order, excluding the player. */
 export function companionOrdinals(playerRole: Role, picks: Partial<CompanionPicks>): Partial<Record<PartySeat, number>> {
+  return companionOrdinalsFor(companionSeats(playerRole), picks);
+}
+export function companionOrdinalsFor(aiSeats: readonly PartySeat[], picks: Partial<CompanionPicks>): Partial<Record<PartySeat, number>> {
   const groups = new Map<string, PartySeat[]>();
-  for (const seat of companionSeats(playerRole)) {
+  for (const seat of aiSeats) {
     const key = picks[seat];
     if (!key) continue;
     const name = COMPANION_NAMES[key];

@@ -91,7 +91,7 @@ const isRole = (v: unknown): v is Role => v === 'tank' || v === 'dps' || v === '
 const isRarity = (v: unknown): v is Rarity => typeof v === 'string' && v in RARITY;
 
 /** rebuild an item from its identifying fields; derived fields (name, stats, perk text) come from current tables */
-function sanitizeItem(v: unknown): Item | null {
+export function sanitizeItem(v: unknown): Item | null {
   if (!isObj(v) || typeof v.uid !== 'string' || v.uid.length === 0 || typeof v.baseId !== 'string' || !isRarity(v.rarity)) return null;
   const base = getItemBase(v.baseId);
   if (!base) return null;

@@ -465,10 +465,16 @@ class RunDirector implements IRunDirector {
 
   // ───────────── rooms ─────────────
 
+  /** In a split party any living human can enter the next encounter. */
+  private presenceLeader(party: Entity[]): Entity {
+    const humans = party.filter(e => e.kind === 'player');
+    return humans.reduce((front, e) => this.roomAt(e.pos) > this.roomAt(front.pos) ? e : front, humans[0] ?? this.player);
+  }
   private updatePresence(): void {
     const party = this.world.party();
-    if (this.player.alive) {
-      const idx = this.roomAt(this.player.pos);
+    const front = this.presenceLeader(party);
+    if (front.alive) {
+      const idx = this.roomAt(front.pos);
       if (idx >= 0) {
         this.playerRoom = idx;
         const room = this.rooms[idx];
@@ -591,7 +597,7 @@ class RunDirector implements IRunDirector {
           a.rearm -= dt;
           return;
         }
-        if (this.player.alive && this.playerRoom === room.index) {
+        if (this.playerRoom === room.index && this.presenceLeader(this.world.party()).alive) {
           a.state = 'grace';
           a.timer = ARENA_GRACE;
           room.rt.state = 'active';

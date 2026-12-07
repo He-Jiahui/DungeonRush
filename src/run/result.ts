@@ -26,6 +26,7 @@ export function buildResult(state: RunState, world: IWorld, success: boolean, fa
   const timed = success && finalTime <= state.timeLimit;
   const forcesFrac = state.forcesRequired > 0 ? state.forces / state.forcesRequired : 1;
   const members: MemberStats[] = world.party(true).map((e) => ({
+    ...(state.options.lanSeats ? {human:e.kind==='player',seatName:e.name}:{}),
     id: e.id, partySeat: e.partySeat, companionOrdinal: e.companionOrdinal,
     name: e.name,
     role: e.role ?? state.options.role,
@@ -39,6 +40,7 @@ export function buildResult(state: RunState, world: IWorld, success: boolean, fa
     combos: e.meters.combos,
   }));
   const result: RunResult = {
+    ...(state.options.lanSeats ? {lan:true as const}:{}),
     dungeonId: state.options.dungeonId,
     depth: state.options.depth,
     affixes: state.affixes.map((a) => a.id),

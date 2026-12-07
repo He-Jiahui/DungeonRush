@@ -4,7 +4,7 @@
  * (hit-stop, high refresh rates) and nothing double-fires on frames with two ticks.
  */
 import { angleDiff, vclampLen, vdist, yawDir, yawTo } from '../core/math';
-import type { AimState, ControlState, Entity, IGameSession, SlotKey } from '../core/types';
+import type { AimState, ControlState, ReplicatedEntity, ISessionView, SlotKey } from '../core/types';
 
 const LOCK_RANGE = 32;
 
@@ -23,7 +23,7 @@ export class PlayerControl {
   }
 
   /** call once per rendered frame */
-  frame(session: IGameSession, ctl: ControlState, aim: AimState): void {
+  frame(session: ISessionView, ctl: ControlState, aim: AimState): void {
     const p = session.player;
     const it = p.intent;
     const fwd = yawDir(aim.yaw);
@@ -38,7 +38,7 @@ export class PlayerControl {
     if (!locked || !locked.alive || vdist(locked.pos, p.pos) > LOCK_RANGE * 1.25) this.lockId = null;
     it.targetId = this.lockId;
     if (this.lockId !== null && locked) {
-      p.targetId = this.lockId;
+      if (!session.networked) p.targetId = this.lockId;
       // hard lock: attacks go at the locked target regardless of where the camera points
       it.aimYaw = yawTo(p.pos, locked.pos);
     }
@@ -49,23 +49,23 @@ export class PlayerControl {
   }
 
   /** call immediately before each sim tick */
-  beforeTick(session: IGameSession): void {
+  beforeTick(session: ISessionView): void {
     const it = session.player.intent;
     it.use = this.pending;
     this.pending = [];
   }
   /** call after each sim tick */
-  afterTick(session: IGameSession): void {
+  afterTick(session: ISessionView): void {
     session.player.intent.use = [];
   }
 
-  private queue(p: Entity, slot: SlotKey): void {
+  private queue(p: ReplicatedEntity, slot: SlotKey): void {
     const id = p.loadout[slot];
     if (id && !this.pending.includes(id)) this.pending.push(id);
   }
 
   /** Tab: lock the hostile nearest to the aim direction; pressing again cycles to the next best, then clears */
-  private pickLock(session: IGameSession, aim: AimState, current: number | null): number | null {
+  private pickLock(session: ISessionView, aim: AimState, current: number | null): number | null {
     const p = session.player;
     const scored = session.world
       .hostiles()

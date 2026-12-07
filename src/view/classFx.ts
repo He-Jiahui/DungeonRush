@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Entity, StatusInstance, Zone } from '../core/types';
+import type { ReplicatedEntity, StatusInstance, Zone } from '../core/types';
 import type { ActorView } from './actors';
 import { DK, DS, MARK } from './decals';
 import type { FxDeps } from './fx';
@@ -89,9 +89,9 @@ function countFor(rate: number, dt: number): number {
   return whole + (Math.random() < n - whole ? 1 : 0);
 }
 
-export type CastFn = (fx: ClassFx, e: Entity, v: ActorView, look: AbilityLook, p: number, dt: number) => void;
+export type CastFn = (fx: ClassFx, e: ReplicatedEntity, v: ActorView, look: AbilityLook, p: number, dt: number) => void;
 export type ReleaseFn = (fx: ClassFx, c: ReleaseCtx) => void;
-export type AuraFn = (fx: ClassFx, e: Entity, v: ActorView, st: StatusInstance, dt: number, pScale: number) => void;
+export type AuraFn = (fx: ClassFx, e: ReplicatedEntity, v: ActorView, st: StatusInstance, dt: number, pScale: number) => void;
 
 // ───────────────────────── casts (every frame of a wind-up or channel; p = 0..1) ─────────────────────────
 
@@ -370,13 +370,13 @@ export class ClassFx {
     return this.stealth(statusId);
   }
 
-  cast(name: ClassCast, e: Entity, v: ActorView, look: AbilityLook, p: number, dt: number): void {
+  cast(name: ClassCast, e: ReplicatedEntity, v: ActorView, look: AbilityLook, p: number, dt: number): void {
     CLASS_CAST_FX[name](this, e, v, look, p, dt);
   }
   release(name: ClassRelease, c: ReleaseCtx): void {
     CLASS_RELEASE_FX[name](this, c);
   }
-  aura(name: ClassStatusVfx, e: Entity, v: ActorView, st: StatusInstance, dt: number, pScale: number): void {
+  aura(name: ClassStatusVfx, e: ReplicatedEntity, v: ActorView, st: StatusInstance, dt: number, pScale: number): void {
     CLASS_STATUS_FX[name](this, e, v, st, dt, pScale);
   }
 

@@ -1,6 +1,6 @@
 import { t as tr } from '../../i18n';
 /** Screen-space overlays: damage vignette + low-hp pulse, downed / wipe overlays, reticle, objective marker. */
-import type { IGameSession } from '../../core/types';
+import type { ISessionView } from '../../core/types';
 import { angleDiff, vdist, yawTo } from '../../core/math';
 import { TUNING } from '../../core/tuning';
 import type { UiCtx } from '../context';
@@ -57,7 +57,7 @@ export class DownedOverlay {
     this.el = h('div', { class: 'dr-downed', hidden: true, role: 'status' }, h('div', { class: 'dr-down-title' }, tr('hud.youHaveFallen')), subEl);
   }
 
-  update(session: IGameSession): void {
+  update(session: ISessionView): void {
     const p = session.player;
     const down = (p.downed || !p.alive) && session.run.phase === 'active';
     show(this.el, down);
@@ -96,7 +96,7 @@ export class Reticle {
   constructor() {
     this.el = h('div', { class: 'dr-reticle', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i'), h('b'));
   }
-  update(session: IGameSession): void {
+  update(session: ISessionView): void {
     const p = session.player;
     const t = p.targetId !== null ? session.world.getEntity(p.targetId) : undefined;
     const alive = !!t && t.alive && p.alive && !p.downed;
@@ -131,7 +131,7 @@ export class ObjectiveMarker {
     this.el = h('div', { class: 'dr-obj', hidden: true, 'aria-hidden': 'true' }, h('span', { class: 'dr-obj-icon' }), distEl);
   }
 
-  update(session: IGameSession): void {
+  update(session: ISessionView): void {
     const run = session.run;
     const goal = run.objectivePos;
     const p = session.player;

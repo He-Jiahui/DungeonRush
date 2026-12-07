@@ -4,7 +4,7 @@
  * and time scale always returns to exactly 1. Whiffs, DoT ticks and companion-only hits never freeze the game.
  */
 import { TUNING } from '../core/tuning';
-import type { IGameSession, SimEvent } from '../core/types';
+import type { ISessionView, SimEvent } from '../core/types';
 
 export class HitStop {
   private left = 0;
@@ -33,7 +33,7 @@ export class HitStop {
     this.left = 0;
   }
 
-  onEvents(events: readonly SimEvent[], session: IGameSession): void {
+  onEvents(events: readonly SimEvent[], session: ISessionView): void {
     const playerId = session.playerId;
     const f = TUNING.feel;
     for (const ev of events) {
@@ -51,4 +51,9 @@ export class HitStop {
       }
     }
   }
+}
+
+/** The network clock belongs to the host; only presentation consumes the impact scale there. */
+export function frameTimes(realDt: number, impactScale: number, network: boolean) {
+  return { simulation: network ? 0 : realDt * impactScale, presentation: realDt * impactScale };
 }

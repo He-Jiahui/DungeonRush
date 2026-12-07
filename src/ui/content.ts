@@ -1,5 +1,5 @@
 import { getAbility, hasAbility, getClass, getEnemy, hasEnemy, hasStatusDef, getStatus } from '../core/registry';
-import type { ClassKey, AbilityDef, AffixDef, ClassDef, DungeonInfo, Entity, Item, Role, TalentDef } from '../core/types';
+import type { ClassKey, AbilityDef, AffixDef, ClassDef, DungeonInfo, ReplicatedEntity, Item, Role, TalentDef } from '../core/types';
 import { getItemBase, getPerk, RARITY } from '../data/items';
 import { BLUEPRINTS } from '../run/dungeons';
 import { vigilStatusId } from '../run/solo';
@@ -30,7 +30,7 @@ export function companionName(key:ClassKey, n?:number) {
 }
 export const memberName=(key:ClassKey,isPlayer:boolean,n?:number)=>isPlayer?className(getClass(key)):companionName(key,n);
 export const roomZone=(dungeon:string,id:string)=>tc('room',dungeon+'/'+id,'zone');
-export function entityName(e:Entity) {
+export function entityName(e:ReplicatedEntity) {
   if(e.kind==='companion' && e.role) return companionName(e.classKey ?? e.role,e.companionOrdinal);
   if(e.kind==='player') return tc('class',e.defId,'name');
   if(e.tier==='boss'||e.tier==='miniboss') return bossName(e.defId);

@@ -4,12 +4,12 @@
  * real simulated run under node.
  */
 import { getAbility, hasAbility } from '../core/registry';
-import type { AbilityDef, IGameSession, Vec2 } from '../core/types';
+import type { AbilityDef, ISessionView, Vec2 } from '../core/types';
 import { flavourFor, type MusicState } from './music/arrange';
 import type { MusicInputs } from './music/director';
 import type { EntityInfo, SelectState, SoundCtx } from './select';
 
-export function sessionSoundCtx(session: IGameSession, state: SelectState): SoundCtx {
+export function sessionSoundCtx(session: ISessionView, state: SelectState): SoundCtx {
   const world = session.world;
   return {
     playerId: session.playerId,
@@ -41,7 +41,7 @@ function threatWeight(tier: string | null): number {
   return tier === 'minion' ? 0.5 : tier === 'elite' ? 2 : tier === 'boss' || tier === 'miniboss' ? 3 : 1;
 }
 
-export function musicInputs(session: IGameSession | null, manual: MusicState): MusicInputs {
+export function musicInputs(session: ISessionView | null, manual: MusicState): MusicInputs {
   if (!session) {
     return { hasSession: false, manual, phase: null, threat: 0, bossActive: false, bossPhase: 1, bossPhases: 1, timeLeft: null, flavour: 'neutral' };
   }

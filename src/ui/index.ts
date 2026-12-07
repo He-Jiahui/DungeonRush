@@ -4,7 +4,7 @@ import { applyLang } from './i18n-dom';
  * UI entry point: createUi() builds the whole DOM interface (hub, intro card, HUD, pause, results) inside the #ui root.
  * The UI only reads game state and acts through IApp; all styling comes from one injected <style> element.
  */
-import type { ClassKey, IApp, IGameSession, IUi, RewardSummary, RunResult, SimEvent } from '../core/types';
+import type { ClassKey, IApp, ISessionView, IUi, RewardSummary, RunResult, SimEvent } from '../core/types';
 import type { UiCtx, UiSound } from './context';
 import { h, show } from './dom';
 import { Hud } from './hud/hud';
@@ -42,7 +42,7 @@ class Ui implements UiShell {
   private resultsEl!: HTMLElement;
   private modal!: Modal;
   private menu: MenuId = null;
-  private session: IGameSession | null = null;
+  private session: ISessionView | null = null;
   /** hub tab to open on the next showHub (set by the results screen's progression shortcuts) */
   private pendingTab: HubTab = 'play';
   private pendingClass: ClassKey | undefined;
@@ -125,7 +125,7 @@ class Ui implements UiShell {
     return true;
   }
 
-  onRunStart(session: IGameSession): void {
+  onRunStart(session: ISessionView): void {
     this.session = session;
     this.modal.close(false);
     this.hud.bind(session);
@@ -141,13 +141,13 @@ class Ui implements UiShell {
     this.setMenu('intro');
   }
 
-  update(realDt: number, session: IGameSession | null): void {
+  update(realDt: number, session: ISessionView | null): void {
     const dt = Number.isFinite(realDt) ? Math.max(0, Math.min(0.25, realDt)) : 0;
     if (session && this.menu !== 'hub' && this.menu !== 'results') this.hud.update(dt, session);
     this.syncMotionClass();
   }
 
-  handleEvents(events: SimEvent[], session: IGameSession): void {
+  handleEvents(events: SimEvent[], session: ISessionView): void {
     if (this.menu === 'hub' || this.menu === 'results') return;
     this.hud.handleEvents(events, session);
   }

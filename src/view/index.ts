@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { AimState, Entity, IGameSession, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
+import type { AimState, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
 import { ActorManager } from './actors';
 import { Atmosphere, installAtmosphere } from './atmosphere';
 import { GlyphLayer, HealthBars } from './billboards';
@@ -54,7 +54,7 @@ class View implements IView {
   private dungeon: DungeonView | null = null;
   /** half extent of the key light's shadow box (wider over open-air instances) */
   private shadowHalf = SHADOW_HALF;
-  private session: IGameSession | null = null;
+  private session: ISessionView | null = null;
   private width = 1;
   private height = 1;
   private fps = 60;
@@ -166,7 +166,7 @@ class View implements IView {
     this.resize(this.width, this.height);
   }
 
-  setSession(session: IGameSession | null): void {
+  setSession(session: ISessionView | null): void {
     this.teardownSession();
     this.session = session;
     if (!session || !this.renderer || !this.rig) return;
@@ -192,7 +192,7 @@ class View implements IView {
   }
 
   /** compile every program the session can show before play begins, so the first hit never hitches */
-  private warm(session: IGameSession): void {
+  private warm(session: ISessionView): void {
     if (!this.renderer || !this.rig || !this.actors || !this.bars || !this.decals || !this.fx) return;
     this.bars.begin();
     this.actors.sync(session.world, 1, 0, 0, this.bars, () => _ghost.setRGB(1, 1, 1));
@@ -274,7 +274,7 @@ class View implements IView {
     this.key.target.updateMatrixWorld();
   }
 
-  private ghostColor = (e: Entity): THREE.Color => _ghost.setHex(e.role ? ROLE_COLOR[e.role] : (e.visual.glow ?? e.visual.secondary ?? 0xffffff)).multiplyScalar(0.8);
+  private ghostColor = (e: ReplicatedEntity): THREE.Color => _ghost.setHex(e.role ? ROLE_COLOR[e.role] : (e.visual.glow ?? e.visual.secondary ?? 0xffffff)).multiplyScalar(0.8);
 
   render(realDt: number, simDt: number, alpha: number): void {
     const rdt = Math.min(0.25, Math.max(0, finiteOr(realDt, 0)));

@@ -1,13 +1,13 @@
 import { affixDesc, affixName, className, dungeonBlurb, dungeonName, finalBossName } from '../content';
 import { t as tr } from '../../i18n';
 /** Run intro card: dungeon, Seal depth, affixes, limits, role; "Click to enter" captures the mouse. */
-import type { IGameSession } from '../../core/types';
+import type { ISessionView } from '../../core/types';
 import type { UiCtx } from '../context';
 import { classDefOf, roleStyle } from '../components';
 import { h } from '../dom';
 import { fmtClock, hex, ROLE_GLYPH, roleLabel, rgbTriplet } from '../format';
 
-export function buildIntro(ctx: UiCtx, session: IGameSession, onEnter: () => void): HTMLElement {
+export function buildIntro(ctx: UiCtx, session: ISessionView, onEnter: () => void): HTMLElement {
   const run = session.run;
   const info = run.info;
   const cls = classDefOf(ctx, session.options.classKey, session.options.role) ?? ctx.app.meta.getClass(session.options.role);

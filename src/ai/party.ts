@@ -161,10 +161,18 @@ function watchesSwings(bb: PartyBB): boolean {
   return charges >= 2 || (charges >= 1 && hpPct(bb.self) < 0.5);
 }
 
+export function chooseAnchor(self: Entity, party: Entity[], previous: Entity | null): Entity | null {
+  const humans = party.filter((e) => e.kind === 'player' && e !== self);
+  let best = previous?.alive && humans.includes(previous) ? previous : null;
+  for (const e of humans)
+    if (e.alive && (!best || vdist(self.pos, e.pos) + (best === previous ? 2 : 0) < vdist(self.pos, best.pos)))
+      best = e;
+  return best ?? humans.find((e) => e.custom.lanLeader === true) ?? humans[0] ?? null;
+}
 function perceive(bb: PartyBB): void {
   const { self, world } = bb;
   bb.refreshKit();
-  bb.leader = bb.mode === 'autoplay' ? self : world.party(true).find((e) => e.kind === 'player' && e.id !== self.id) ?? null;
+  bb.leader = bb.mode === 'autoplay' ? self : chooseAnchor(self, world.party(true), bb.leader);
   collectThreats(world, self, bb.threats, { swingsAtSelf: watchesSwings(bb) });
   bb.danger = threatAt(bb.threats, self.pos, self.radius + 0.3);
 

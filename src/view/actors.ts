@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SIM_DT, type Entity, type IWorld, type Vec2 } from '../core/types';
+import { SIM_DT, type ReplicatedEntity, type WorldView, type Vec2 } from '../core/types';
 import { TUNING } from '../core/tuning';
 import { CH, CH_COUNT, CLIPS, STANCES, animate, poseArray, type Clip, type PoseIn } from './anim';
 import { getClass, hasClass } from '../core/registry';
@@ -87,7 +87,7 @@ export class ActorView {
   lastStepPhase = 0;
   stepped = false;
 
-  constructor(e: Entity, tpl: RigTemplate, fresh: boolean) {
+  constructor(e: ReplicatedEntity, tpl: RigTemplate, fresh: boolean) {
     this.id = e.id;
     this.tpl = tpl;
     this.scale = Math.max(0.2, finiteOr(e.visual.scale ?? 1, 1));
@@ -229,7 +229,7 @@ export class ActorView {
   }
 
   /** advance animation (simDt) and visuals (realDt) from the entity's current state */
-  update(e: Entity, looks: LookCache, alpha: number, simDt: number, realDt: number, isBossish: boolean): void {
+  update(e: ReplicatedEntity, looks: LookCache, alpha: number, simDt: number, realDt: number, isBossish: boolean): void {
     this.x = this.prevX + (this.currX - this.prevX) * alpha;
     this.z = this.prevZ + (this.currZ - this.prevZ) * alpha;
     const yawTarget = lerpAngle(this.prevYaw, this.currYaw, alpha);
@@ -510,7 +510,7 @@ export class ActorManager {
     if (v && v.group.visible) this.ghosts.spawn(v, color, life, alpha);
   }
 
-  sync(world: IWorld, alpha: number, simDt: number, realDt: number, bars: HealthBars, ghostColor: (e: Entity) => THREE.Color): void {
+  sync(world: WorldView, alpha: number, simDt: number, realDt: number, bars: HealthBars, ghostColor: (e: ReplicatedEntity) => THREE.Color): void {
     const tick = world.tick;
     const steps = this.lastTick < 0 ? 0 : tick - this.lastTick;
     this.lastTick = tick;

@@ -2,7 +2,7 @@ import { affixDesc, affixName, roomName, roomZone } from '../content';
 import { t as tr } from '../../i18n';
 import { renderMsg } from '../../i18n/messages';
 /** Top-right run panel: countdown with Seal tiers, penalties, death pips, forces, affixes, room / wave, objective. */
-import type { IGameSession } from '../../core/types';
+import type { ISessionView } from '../../core/types';
 import type { UiCtx } from '../context';
 import { Bar, flag, h, pulse, show, Txt } from '../dom';
 import { fmtClock, readTimer } from '../format';
@@ -70,7 +70,7 @@ export class RunPanel {
     );
   }
 
-  bind(session: IGameSession): void {
+  bind(session: ISessionView): void {
     this.el.dataset.mode = session.options.partyMode;
     this.lastSecond = NaN;
     this.deathLimit = -1;
@@ -95,7 +95,7 @@ export class RunPanel {
     if (!this.ctx.reduceFlash()) pulse(this.clockEl, [{ color: '#ff5a36', textShadow: '0 0 18px rgba(255,90,54,.9)' }, { color: '', textShadow: '' }], 700);
   }
 
-  update(session: IGameSession): void {
+  update(session: ISessionView): void {
     const run = session.run;
     const t = readTimer(run.timeLimit, run.elapsed, run.penalty);
     const sec = Math.floor(t.remaining);

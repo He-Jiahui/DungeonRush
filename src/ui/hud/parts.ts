@@ -2,7 +2,7 @@ import { abilityName, initial, statusName } from '../content';
 import { getLocale } from '../../i18n';
 import { t as tr } from '../../i18n';
 /** HUD primitives: hp bar with shield + trailing damage, cast bar, status strip. All updates are change-only. */
-import type { AbilityDef, Entity, StatusInstance } from '../../core/types';
+import type { AbilityDef, ReplicatedEntity, StatusInstance } from '../../core/types';
 import { getAbility, getStatus, hasAbility, hasStatusDef } from '../../core/registry';
 import { Bar, flag, h, show, Txt } from '../dom';
 import { fmtCooldown, fmtInt, prettyId } from '../format';
@@ -93,7 +93,7 @@ export class HpBar {
   }
 }
 
-export function findAbility(e: Entity, id: string): AbilityDef | undefined {
+export function findAbility(e: ReplicatedEntity, id: string): AbilityDef | undefined {
   for (const a of e.abilities) if (a.def.id === id) return a.def;
   return hasAbility(id) ? getAbility(id) : undefined;
 }
@@ -130,7 +130,7 @@ export class CastBar {
     show(this.el, true);
   }
 
-  update(dt: number, e: Entity | null): void {
+  update(dt: number, e: ReplicatedEntity | null): void {
     if (this.interruptedFor > 0) {
       this.interruptedFor -= dt;
       if (this.interruptedFor > 0) return;

@@ -3,12 +3,14 @@
  * Headless-safe (no DOM, no three.js): the browser app and the node bot tests share this code path.
  */
 import { hashString, vadd, yawDir } from '../core/math';
-import { CLASS_ROLE, companionSeats, seatRole, SIM_DT, isClassKey } from '../core/types';
-import type { ClassKey, Entity, IGameSession, IRunDirector, IWorld, CompanionPicks, PartySeat, Profile, RunOptions, RunState, SimEvent, Vec2 } from '../core/types';
+import { CLASS_ROLE, PARTY_SEATS, companionSeats, seatRole, SIM_DT, isClassKey } from '../core/types';
+import { readSummary } from "../meta/summary";
+import {buildMemberSpecFromSummary,companionBuildFromHumans} from "../meta/progression";
+import type { SeatSpec, PartyMemberSpec, ClassKey, Entity, IGameSession, IRunDirector, IWorld, CompanionPicks, PartySeat, Profile, RunOptions, RunState, SimEvent, Vec2 } from '../core/types';
 import { FORMATION, resolveCompanion, SEAT_DEFAULTS } from '../core/party';
 import { hasClass } from '../core/registry';
 import { installContent } from '../content';
-import { COMPANION_NAMES, companionOrdinals } from '../data';
+import { COMPANION_NAMES, companionOrdinalsFor } from '../data';
 import { createWorld } from '../sim';
 import { meta } from '../meta';
 import { createAutoplayBrain, createCompanionBrain } from '../ai';
@@ -86,6 +88,24 @@ export function createSession(options: RunOptions, profile: Profile): IGameSessi
   }
   // Run again and the seed use the four picks actually fielded, independent of future profile edits.
   options = { ...options, classKey: playerCls, companions: options.partyMode === 'party' ? companions : undefined };
+  return assemble(options, party, companionOrdinalsFor(companionSeats(options.role),companions), (seat,cls)=>meta.buildMemberSpec(profile,cls,{isPlayer:seat===options.role,playerRole:playerCls}));
+}
+export function createLanSession(options:RunOptions, seats:SeatSpec[], aiPicks:Partial<CompanionPicks>={}):IGameSession {
+  installContent();
+  const humans = new Map(seats.map(s=>[s.seat,s]));
+  if (!seats.length || humans.size!==seats.length) throw new Error('Expected unique human seats');
+  for(const s of seats) if(!PARTY_SEATS.includes(s.seat) || !isClassKey(s.classKey) || !hasClass(s.classKey) || CLASS_ROLE[s.classKey]!==seatRole(s.seat) || !readSummary(s.summary,s.classKey)) throw new Error('Invalid seat or class summary');
+  const view=options.seat??seats[0].seat;
+  const leader=humans.get(view); if(!leader) throw new Error('View seat must be occupied');
+  const party=[view,...PARTY_SEATS.filter(s=>s!==view)].map(seat=>({seat, cls:humans.get(seat)?.classKey??resolveCompanion(seat,aiPicks[seat])}));
+  const lanSeats=Object.fromEntries(party.map(s=>[s.seat,s.cls])) as CompanionPicks;
+  options={...options,partyMode:'party',seat:view,role:seatRole(view),classKey:leader.classKey,companions:undefined,lanSeats,seed:options.seed??Math.floor(Math.random()*0x100000000)};
+  return assemble(options,party,companionOrdinalsFor(PARTY_SEATS.filter(s=>!humans.has(s)),lanSeats),(seat,cls)=>{
+    const human=humans.get(seat); if(!human) return companionBuildFromHumans(seats.map(s=>s.summary),cls);
+    const spec=buildMemberSpecFromSummary(human.summary,cls); if(human.name) spec.name=human.name; return spec;
+  });
+}
+function assemble(options: RunOptions,party:{seat:PartySeat;cls:ClassKey}[],ordinals:Partial<Record<PartySeat,number>>,specFor:(seat:PartySeat,cls:ClassKey)=>PartyMemberSpec):IGameSession {
   const seed = options.seed ?? defaultSeed(options);
   const layout = buildLayout(options.dungeonId, seed);
   const world = createWorld({ layout, seed });
@@ -96,20 +116,20 @@ export function createSession(options: RunOptions, profile: Profile): IGameSessi
   const getRun = (): RunState | null => holder.director?.state ?? null;
   const holder: { director: IRunDirector | null } = { director: null };
 
-  const ordinals = companionOrdinals(options.role, companions);
+
   party.forEach(({ seat, cls }, i) => {
     const role = seatRole(seat);
-    const isPlayer = i === 0;
-    const spec = meta.buildMemberSpec(profile, cls, { isPlayer, playerRole: playerCls });
+    const spec=specFor(seat,cls);
+    const isPlayer=spec.isPlayer;
     const number = ordinals[seat];
     if (!isPlayer) spec.name = COMPANION_NAMES[cls] + (number ? ' ' + number : '');
-    const off = isPlayer ? { x: 0, z: 0 } : FORMATION[seat];
+    const off = i === 0 ? { x: 0, z: 0 } : FORMATION[seat];
     const pos = world.nearestWalkable(vadd(layout.spawn, { x: right.x * off.x + fwd.x * off.z, z: right.z * off.x + fwd.z * off.z }), 0.6);
     const ent = world.spawnPartyMember(spec, pos, layout.spawnYaw);
     ent.partySeat = seat;
     if (number) ent.companionOrdinal = number;
     if (isPlayer) {
-      playerId = ent.id;
+      if(i===0) playerId = ent.id;
       if (options.autoplay) ent.brain = createAutoplayBrain(role, getRun);
     } else {
       ent.brain = createCompanionBrain(role);

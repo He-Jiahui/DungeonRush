@@ -1198,6 +1198,7 @@ export interface IMeta {
 
 export type PartyMode = 'party' | 'solo';
 export interface RunOptions {
+  seat?: PartySeat; lanSeats?: CompanionPicks;
   dungeonId: string;
   depth: number;
   /** the player's seat */
@@ -1246,8 +1247,9 @@ export interface RoomRuntime {
   wave: number;
   waves: number;
 }
-export interface MemberStats { partySeat?: PartySeat; companionOrdinal?: number; id: number; name: string; role: Role; classKey?: ClassKey; isPlayer: boolean; damageDone: number; healingDone: number; damageTaken: number; deaths: number; interrupts: number; combos: number }
+export interface MemberStats { human?: boolean; seatName?: string; partySeat?: PartySeat; companionOrdinal?: number; id: number; name: string; role: Role; classKey?: ClassKey; isPlayer: boolean; damageDone: number; healingDone: number; damageTaken: number; deaths: number; interrupts: number; combos: number }
 export interface RunResult {
+  lan?: true; selfId?: number;
   dungeonId: string;
   depth: number;
   affixes: string[];
@@ -1318,7 +1320,73 @@ export interface IRunDirector {
   abandon(): void;
 }
 
-export interface IGameSession {
+export type RoleSummary = Pick<RoleProgress, 'level' | 'xp' | 'talents' | 'gear'> & { sealDepth: number };
+export interface SeatSpec {
+  seat: PartySeat;
+  classKey: ClassKey;
+  name?: string;
+  summary: RoleSummary;
+}
+export const replicatedKeys = [
+  'partySeat','classKey','companionOrdinal',
+  'id',
+  'kind',
+  'team',
+  'defId',
+  'name',
+  'role',
+  'tier',
+  'pos',
+  'vel',
+  'yaw',
+  'radius',
+  'hp',
+  'shield',
+  'resource',
+  'stats',
+  'alive',
+  'downed',
+  'abilities',
+  'loadout',
+  'action',
+  'comboNext',
+  'comboTimer',
+  'statuses',
+  'stunned',
+  'rooted',
+  'silenced',
+  'invulnerable',
+  'dashing',
+  'inCombat',
+  'targetId',
+  'visual',
+  'tags',
+  'meters',
+  'deathTime',
+  'stagger',
+  'knockbackImmune',
+] as const;
+export type ReplicatedEntity = Pick<Entity, (typeof replicatedKeys)[number]>;
+export interface WorldView
+  extends Pick<
+    IWorld,
+    'time' | 'tick' | 'layout' | 'projectiles' | 'zones' | 'isWalkable' | 'nearestWalkable' | 'lineOfSight' | 'raycast'
+  > {
+  renderPosition?(id: number): (Vec2 & { yaw: number }) | undefined;
+  readonly entities: ReplicatedEntity[];
+  getEntity(id: number): ReplicatedEntity | undefined;
+  party(includeDowned?: boolean): ReplicatedEntity[];
+  hostiles(): ReplicatedEntity[];
+}
+export interface ISessionView {
+  readonly networked?: true;
+  readonly options: RunOptions;
+  readonly run: RunState;
+  readonly world: WorldView;
+  readonly playerId: number;
+  readonly player: ReplicatedEntity & { intent: Intent };
+}
+export interface IGameSession extends ISessionView {
   readonly options: RunOptions;
   readonly world: IWorld;
   readonly director: IRunDirector;
@@ -1406,7 +1474,7 @@ export interface IView {
   /** create renderer, scene, camera rig, post-processing */
   init(canvas: HTMLCanvasElement, settings: Settings): void;
   /** build (or tear down, when null) the dungeon scene for a session */
-  setSession(session: IGameSession | null): void;
+  setSession(session: ISessionView | null): void;
   /** feed sim events from the ticks stepped this frame (spawn VFX, shake, floating numbers…) */
   handleEvents(events: SimEvent[]): void;
   /** apply mouse-look to the camera rig */
@@ -1432,9 +1500,9 @@ export interface IAudio {
   /** must be called from a user gesture; safe to call repeatedly */
   unlock(): void;
   applySettings(settings: Settings): void;
-  handleEvents(events: SimEvent[], session: IGameSession): void;
+  handleEvents(events: SimEvent[], session: ISessionView): void;
   /** per-frame update (adaptive music intensity etc.) */
-  update(realDt: number, session: IGameSession | null): void;
+  update(realDt: number, session: ISessionView | null): void;
   /** UI sounds: 'click' | 'hover' | 'confirm' | 'deny' | 'equip' | 'upgrade' | 'talent' | 'victory' | 'defeat' */
   ui(name: string): void;
   /** music state: 'menu' | 'explore' | 'combat' | 'boss' | 'victory' | 'defeat' | 'none' */
@@ -1445,7 +1513,7 @@ export interface IAudio {
 export interface IApp {
   readonly meta: IMeta;
   profile: Profile;
-  readonly session: IGameSession | null;
+  readonly session: ISessionView | null;
   readonly view: IView;
   readonly input: IInput;
   readonly audio: IAudio;
@@ -1475,10 +1543,10 @@ export interface IUi {
   /** show the hub / main menu */
   showHub(): void;
   /** a run was created: switch to the HUD and show the intro card */
-  onRunStart(session: IGameSession): void;
+  onRunStart(session: ISessionView): void;
   /** per-frame HUD refresh (throttle internally where useful) */
-  update(realDt: number, session: IGameSession | null): void;
-  handleEvents(events: SimEvent[], session: IGameSession): void;
+  update(realDt: number, session: ISessionView | null): void;
+  handleEvents(events: SimEvent[], session: ISessionView): void;
   /** run finished: show results */
   onRunEnd(result: RunResult, reward: RewardSummary): void;
   setPaused(paused: boolean): void;

@@ -2,7 +2,7 @@ import { abilityName, classText, className, entityName } from '../content';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
 /** HUD unit frames: player frame + action bar, party frames, boss frame, target frame. */
-import type { AbilityState, Entity, IGameSession, SlotKey } from '../../core/types';
+import type { AbilityState, ReplicatedEntity, ISessionView, SlotKey } from '../../core/types';
 import { SLOT_KEYS } from '../../core/types';
 import type { UiCtx } from '../context';
 import { abilityGlyph, classDefOf, roleStyle } from '../components';
@@ -76,7 +76,7 @@ export class PlayerHud {
     );
   }
 
-  bind(session: IGameSession): void {
+  bind(session: ISessionView): void {
     const p = session.player;
     const cls = classDefOf(this.ctx, session.options.classKey, session.options.role) ?? this.ctx.app.meta.getClass(session.options.role);
     this.el.setAttribute('style', roleStyle(cls));
@@ -116,7 +116,7 @@ export class PlayerHud {
     this.failText.set('');
   }
 
-  update(dt: number, session: IGameSession): void {
+  update(dt: number, session: ISessionView): void {
     const p = session.player;
     const st = p.stats;
     this.hp.update(dt, p.hp, st.maxHp, p.shield);
@@ -198,7 +198,7 @@ export class PartyFrames {
     this.el = h('div', { class: 'dr-party', 'aria-label': tr('hud.party') });
   }
 
-  update(dt: number, session: IGameSession): void {
+  update(dt: number, session: ISessionView): void {
     const w = session.world;
     // membership key: count and id sum (party members are only ever added, never swapped mid-run)
     let count = 0;
@@ -234,7 +234,7 @@ export class PartyFrames {
     }
   }
 
-  private rebuild(session: IGameSession, sig: number): void {
+  private rebuild(session: ISessionView, sig: number): void {
     this.signature = sig;
     this.views = [];
     this.el.replaceChildren();
@@ -321,7 +321,7 @@ export class BossFrame {
     return this.bossId;
   }
 
-  update(dt: number, session: IGameSession): void {
+  update(dt: number, session: ISessionView): void {
     const run = session.run;
     const id = run.bossId;
     const e = id !== null ? session.world.getEntity(id) : undefined;
@@ -387,10 +387,10 @@ export class TargetFrame {
     if (id === this.targetId) this.cast.interrupted();
   }
 
-  update(dt: number, session: IGameSession): void {
+  update(dt: number, session: ISessionView): void {
     const p = session.player;
     const id = p.targetId;
-    const e: Entity | undefined = id !== null ? session.world.getEntity(id) : undefined;
+    const e: ReplicatedEntity | undefined = id !== null ? session.world.getEntity(id) : undefined;
     const visible = !!e && e.alive && e.team === 'hostile' && e.id !== session.run.bossId;
     show(this.el, visible);
     if (!visible || !e) {
