@@ -1,0 +1,525 @@
+{
+  "classId": "class.hawkreeve",
+  "classKey": "hawkreeve",
+  "role": "dps",
+  "name": "Hawkreeve",
+  "isPlayer": true,
+  "stats": {
+    "maxHp": 1543,
+    "power": 166.3,
+    "armor": 0.06,
+    "haste": 0.125,
+    "crit": 0.060000000000000005,
+    "critMult": 1.79,
+    "moveSpeed": 5.8,
+    "healPower": 1,
+    "damageDealtMult": 1,
+    "damageTakenMult": 1,
+    "threatMult": 1,
+    "maxResource": 100,
+    "resourceRegen": 5,
+    "poise": 90
+  },
+  "abilities": [
+    {
+      "id": "hawk.sl.dart1",
+      "name": "Glove Dart",
+      "description": "Throw a dart from the glove. Restores 3 Keen.",
+      "school": "physical",
+      "icon": "➶",
+      "hudTags": [
+        "single_damage"
+      ],
+      "targeting": "enemy",
+      "range": 20,
+      "cooldown": 0,
+      "cost": 0,
+      "gain": 3,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "target"
+          },
+          "amount": {
+            "power": 0.22
+          },
+          "stagger": 3
+        }
+      ],
+      "castTime": 0.15,
+      "recovery": 0.34,
+      "feel": "small",
+      "tags": [
+        "basic",
+        "far",
+        "ranged"
+      ],
+      "vfx": {
+        "release": "arrow_loose",
+        "impact": "spark"
+      },
+      "comboWindow": 1,
+      "comboNext": "hawk.sl.dart2"
+    },
+    {
+      "id": "hawk.sl.dart2",
+      "name": "Second Dart",
+      "description": "Throw a dart from the glove. Restores 3 Keen.",
+      "school": "physical",
+      "icon": "➶",
+      "hudTags": [
+        "single_damage"
+      ],
+      "targeting": "enemy",
+      "range": 20,
+      "cooldown": 0,
+      "cost": 0,
+      "gain": 3,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "target"
+          },
+          "amount": {
+            "power": 0.24
+          },
+          "stagger": 3
+        }
+      ],
+      "castTime": 0.15,
+      "recovery": 0.34,
+      "feel": "small",
+      "tags": [
+        "basic",
+        "far",
+        "ranged"
+      ],
+      "vfx": {
+        "release": "arrow_loose",
+        "impact": "spark"
+      },
+      "comboWindow": 1,
+      "comboNext": "hawk.sl.dart3"
+    },
+    {
+      "id": "hawk.sl.dart3",
+      "name": "Whistled Strike",
+      "description": "Throw a dart from the glove. Restores 8 Keen.",
+      "school": "physical",
+      "icon": "➶",
+      "hudTags": [
+        "single_damage"
+      ],
+      "targeting": "enemy",
+      "range": 20,
+      "cooldown": 0,
+      "cost": 0,
+      "gain": 8,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "target"
+          },
+          "amount": {
+            "power": 0.48666116096000006
+          },
+          "stagger": 15
+        },
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "target"
+          },
+          "amount": {
+            "power": 0.36499587072
+          }
+        },
+        {
+          "type": "status",
+          "status": "st.marked",
+          "shape": {
+            "kind": "target"
+          }
+        }
+      ],
+      "castTime": 0.15,
+      "recovery": 0.34,
+      "feel": "large",
+      "tags": [
+        "basic",
+        "far",
+        "ranged"
+      ],
+      "vfx": {
+        "release": "arrow_loose",
+        "impact": "spark"
+      },
+      "comboWindow": 1
+    },
+    {
+      "id": "hawk.sl.stoop",
+      "name": "Stoop",
+      "description": "Send the hawk diving into the target after a short delay. Costs 30 Keen.",
+      "school": "physical",
+      "icon": "➶",
+      "hudTags": [
+        "single_damage"
+      ],
+      "targeting": "enemy",
+      "range": 24,
+      "cooldown": 7,
+      "cost": 30,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "zone",
+          "shape": {
+            "kind": "circle",
+            "radius": 1.6,
+            "at": "self"
+          },
+          "at": "target",
+          "duration": 0,
+          "interval": 1,
+          "onTick": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 1.9965000000000006
+              },
+              "onHit": [
+                {
+                  "type": "detonate",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "refund": 12,
+                  "bonus": [
+                    {
+                      "type": "damage",
+                      "shape": {
+                        "kind": "target"
+                      },
+                      "amount": {
+                        "power": 1.5972000000000004
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "delay": 0.5,
+          "follow": "target",
+          "visual": "storm"
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "heavy",
+        "ranged"
+      ],
+      "vfx": {
+        "release": "arrow_loose",
+        "impact": "spark"
+      }
+    },
+    {
+      "id": "hawk.sl.harry",
+      "name": "Harry",
+      "description": "Send the hawk to interrupt and weaken its prey. Restores 10 Keen.",
+      "school": "physical",
+      "icon": "➶",
+      "hudTags": [
+        "crowd_control",
+        "interrupt"
+      ],
+      "targeting": "enemy",
+      "range": 24,
+      "cooldown": 7,
+      "cost": 0,
+      "gain": 10,
+      "effects": [
+        {
+          "type": "interrupt",
+          "shape": {
+            "kind": "target"
+          },
+          "lockout": 4
+        },
+        {
+          "type": "status",
+          "status": "st.hawk.harry",
+          "shape": {
+            "kind": "target"
+          },
+          "duration": 8
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "physical"
+      ],
+      "vfx": {
+        "release": "arrow_loose",
+        "impact": "spark"
+      }
+    },
+    {
+      "id": "hawk.sl.circle",
+      "name": "Circle High",
+      "description": "Circle above a clearing and rake and Mark enemies below. Costs 25 Keen.",
+      "school": "physical",
+      "icon": "➶",
+      "hudTags": [
+        "aoe_damage",
+        "summon"
+      ],
+      "targeting": "ground",
+      "range": 22,
+      "cooldown": 14,
+      "cost": 25,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "zone",
+          "shape": {
+            "kind": "circle",
+            "radius": 6,
+            "at": "self"
+          },
+          "at": "aim",
+          "duration": 6,
+          "interval": 0.5,
+          "onTick": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.14
+              }
+            },
+            {
+              "type": "status",
+              "status": "st.marked",
+              "shape": {
+                "kind": "target"
+              }
+            }
+          ],
+          "visual": "storm"
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "physical"
+      ],
+      "vfx": {
+        "release": "arrow_loose",
+        "impact": "spark"
+      }
+    },
+    {
+      "id": "hawk.sl.talon",
+      "name": "Talon Brand",
+      "description": "Send the hawk to tear armor and leave a bleeding wound. Costs 15 Keen.",
+      "school": "physical",
+      "icon": "➶",
+      "hudTags": [
+        "single_damage"
+      ],
+      "targeting": "enemy",
+      "range": 24,
+      "cooldown": 8,
+      "cost": 15,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "target"
+          },
+          "amount": {
+            "power": 0.6
+          }
+        },
+        {
+          "type": "status",
+          "status": "st.hawk.brand",
+          "shape": {
+            "kind": "target"
+          }
+        },
+        {
+          "type": "status",
+          "status": "st.sundered",
+          "shape": {
+            "kind": "target"
+          }
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "physical"
+      ],
+      "vfx": {
+        "release": "arrow_loose",
+        "impact": "spark"
+      }
+    },
+    {
+      "id": "hawk.sl.sight",
+      "name": "Shared Sight",
+      "description": "Improve your critical chance and hasten your hawk’s rakes.",
+      "school": "physical",
+      "icon": "➶",
+      "hudTags": [
+        "empower"
+      ],
+      "targeting": "none",
+      "range": 0,
+      "cooldown": 20,
+      "cost": 0,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "status",
+          "status": "st.hawk.sight",
+          "affects": "self"
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "physical"
+      ],
+      "vfx": {
+        "release": "arrow_loose",
+        "impact": "spark"
+      }
+    },
+    {
+      "id": "hawk.sl.ult",
+      "name": "Mews Unbarred",
+      "description": "Call more hawks to strengthen rakes and widen Stoop.",
+      "school": "physical",
+      "icon": "➶",
+      "hudTags": [
+        "aoe_damage",
+        "summon"
+      ],
+      "targeting": "none",
+      "range": 24,
+      "cooldown": 45,
+      "cost": 0,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "status",
+          "status": "st.hawk.mews",
+          "affects": "self"
+        },
+        {
+          "type": "status",
+          "status": "st.hawk.mewsPower",
+          "affects": "self"
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "ultimate",
+        "burst"
+      ],
+      "vfx": {
+        "release": "arrow_loose",
+        "impact": "spark"
+      }
+    },
+    {
+      "id": "hawk.sl.cover",
+      "name": "Wingcover",
+      "description": "Hop through danger under the hawk’s wings. 2 charges.",
+      "school": "physical",
+      "icon": "➶",
+      "hudTags": [
+        "mobility"
+      ],
+      "targeting": "direction",
+      "range": 3,
+      "cooldown": 6,
+      "cost": 0,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "dash",
+          "direction": "aim",
+          "distance": 3,
+          "duration": 0.5,
+          "through": true,
+          "iframes": true
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "dodge"
+      ],
+      "vfx": {
+        "release": "arrow_loose",
+        "impact": "spark"
+      },
+      "charges": 2,
+      "cancelsWindup": true,
+      "cancelsRecovery": true
+    }
+  ],
+  "loadout": {
+    "basic": "hawk.sl.dart1",
+    "heavy": "hawk.sl.stoop",
+    "ult": "hawk.sl.ult",
+    "dodge": "hawk.sl.cover",
+    "a1": "hawk.sl.harry",
+    "a2": "hawk.sl.circle",
+    "a3": "hawk.sl.talon",
+    "a4": "hawk.sl.sight"
+  },
+  "visual": {
+    "archetype": "humanoid",
+    "build": "slim",
+    "scale": 1,
+    "primary": 7311288,
+    "secondary": 3356995,
+    "glow": 15784080,
+    "weapon": "halberd",
+    "headgear": "hood",
+    "extras": [
+      "hawk"
+    ]
+  },
+  "flags": [
+    "hawk.bond"
+  ],
+  "passives": [
+    "st.hawk.glove"
+  ]
+}

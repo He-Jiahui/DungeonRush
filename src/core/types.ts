@@ -28,14 +28,14 @@ export type Role = 'tank' | 'dps' | 'healer';
  * 'healer' = Lumenweaver): that is the key version-1 saves and every role-typed call already use, so a Role is
  * always a valid ClassKey. Later classes have their own key.
  */
-export type ClassKey = Role | 'paladin' | 'rogue' | 'mage' | 'ashbinder' | 'snarewright' | 'galecarver' | 'priest';
+export type ClassKey = Role | 'paladin' | 'rogue' | 'mage' | 'ashbinder' | 'snarewright' | 'galecarver' | 'priest' | 'hollowmask' | 'hawkreeve';
 export const ROLES: readonly Role[] = ['tank', 'dps', 'healer'];
 /** every class, grouped by seat (tank, damage, healer) in hub order */
-export const CLASS_KEYS: readonly ClassKey[] = ['tank', 'paladin', 'dps', 'rogue', 'mage', 'ashbinder', 'snarewright', 'galecarver', 'healer', 'priest'];
+export const CLASS_KEYS: readonly ClassKey[] = ['tank', 'paladin', 'dps', 'rogue', 'mage', 'ashbinder', 'snarewright', 'galecarver', 'healer', 'priest', 'hollowmask', 'hawkreeve'];
 /** the party seat each class fills */
 export const CLASS_ROLE: Readonly<Record<ClassKey, Role>> = {
   tank: 'tank', paladin: 'tank', dps: 'dps', rogue: 'dps', mage: 'dps', ashbinder: 'dps', snarewright: 'dps', galecarver: 'dps',
-  healer: 'healer', priest: 'healer',
+  healer: 'healer', priest: 'healer', hollowmask:'tank', hawkreeve:'dps',
 };
 export const isClassKey = (v: unknown): v is ClassKey => typeof v === 'string' && Object.prototype.hasOwnProperty.call(CLASS_ROLE, v);
 /** classes that can fill a seat, founding class first */
@@ -460,6 +460,8 @@ export interface StatusDef {
   surface?: (typeof SURFACE_OVERLAYS)[number];
   surfaceBy?: 'stacks';
   onMaxStacks?: string;
+  onApply?:EffectDef[];
+  decayOne?:boolean;
   stationaryStacks?:{status:string;interval:number};
   projectileModifier?:{pierce?:number;homing?:number;onHit?:EffectDef[]};
   sustainPeriodic?:{status:string;potency:number};
@@ -1110,7 +1112,7 @@ export type TalentMod =
    *  damage / healing → multiplies (mul) every damage / heal Scaling inside the ability (recursively through onHit, onTick, bonus, ...)
    *  radius → multiplies circle radius / cone range / line length of shapes; duration → status/zone/shield durations
    */
-  | { kind: 'ability'; abilityId: string; field: 'cooldown' | 'cost' | 'castTime' | 'range' | 'charges' | 'recovery' | 'damage' | 'healing' | 'radius' | 'duration' | 'gain'; add?: number; mul?: number }
+  | { kind: 'ability'; abilityId: string; field: 'cooldown' | 'cost' | 'castTime' | 'range' | 'charges' | 'recovery' | 'damage' | 'healing' | 'radius' | 'duration' | 'gain' | 'pierce'; add?: number; mul?: number }
   /** appends an effect to the ability's effects (rank 1+) */
   | { kind: 'addEffect'; abilityId: string; effect: EffectDef; hudTags?: readonly HudRoleTag[] }
   /** adds a flag to PartyMemberSpec.flags (custom logic) */
@@ -1140,6 +1142,7 @@ export interface SpecDef {
   gauge?: {status:string; max:number; label:string};
   kit: Record<'basic'|'heavy'|'ult'|'dodge',string>;
   pool: readonly string[]; defaultLoadout: readonly string[]; passives?: string[];
+  companionBuild?:string[];
   visual?: Partial<VisualDef>; ai: 'ready'|'player-only';
 }
 export interface MemberOptions {isPlayer:boolean; playerRole?:ClassKey; spec?:SpecIndex; loadout?:readonly string[]}

@@ -416,6 +416,7 @@ export class World implements IWorld {
       target.statuses.push(inst);
     }
     this.snapshotPeriodic(target, def, src, amountMult);
+    if(def.onApply&&src)this.applyEffects(src,def.onApply,{target,abilityId:def.id});
     if (def.mods && def.mods.length) this.recomputeStats(target);
     this.deriveFlags(target);
     if (def.taunt && src && target.team === 'hostile') this.liftThreatToTop(target, src.id);
@@ -498,6 +499,7 @@ export class World implements IWorld {
         }
       }
       if (s.timeLeft <= 1e-6 && e.alive && e.statuses.includes(s)) {
+        if(def.decayOne && s.stacks>1){s.stacks--;s.timeLeft=def.duration;this.recomputeStats(e);continue;}
         this.removeStatusInternal(e, s.id, true);
         if (def.onExpire && def.onExpire.length) {
           const applier = s.srcId !== null ? this.byId.get(s.srcId) : undefined;

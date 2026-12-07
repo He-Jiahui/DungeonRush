@@ -170,6 +170,7 @@ function checkMods(label: string, mods: readonly TalentMod[], rank: number, rank
         const mul = Math.pow(m.mul ?? 1, rank);
         const f = (1 + add) * mul;
         switch (m.field) {
+          case 'pierce': { const before=effectsOf(b).find(e=>e.type==='projectile'); const after=effectsOf(r).find(e=>e.type==='projectile'); assert.equal(after?.pierce,(before?.pierce??0)+add); break; }
           case 'damage': assert.ok(near(damagePower(r), damagePower(b) * f, 1e-6), label + ' damage'); break;
           case 'radius': assert.ok(near(firstReach(r), firstReach(b) * f, 1e-6), label + ' radius'); break;
           case 'duration': {

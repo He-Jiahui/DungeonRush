@@ -1,7 +1,7 @@
 import { allClasses, getClass } from './registry';
 import type { ClassDef, ClassKey, ClassPick, Role, SlotKey, SpecDef, SpecIndex } from './types';
 
-const heritageNames: Record<ClassKey,string> = {tank:'Bulwark',paladin:'Bastion',dps:'Gloamedge',rogue:'Cutthroat',mage:'Starscribe',healer:'Dawnmender',priest:'Vigilkeeper',ashbinder:'Fiendleash',snarewright:'Gripline',galecarver:'Thunderhead'};
+const heritageNames: Record<ClassKey,string> = {tank:'Bulwark',paladin:'Bastion',dps:'Gloamedge',rogue:'Cutthroat',mage:'Starscribe',healer:'Dawnmender',priest:'Vigilkeeper',ashbinder:'Fiendleash',snarewright:'Gripline',galecarver:'Thunderhead',hollowmask:'Stonehide Mask',hawkreeve:'Skyleash'};
 export function heritageSpec(cls:ClassDef):SpecDef {
   const {basic,heavy,a1,a2,a3,ult,dodge}=cls.loadout;
   const name=heritageNames[cls.key];

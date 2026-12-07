@@ -142,10 +142,10 @@ export function talentsValid(cls: ClassDef, talents: Record<string, number>, lev
 }
 
 /** the default build for a class at a level, following its kit's companion build (COMPANION_TALENT_ORDER) */
-export function autoTalents(key: ClassKey, level: number): Record<string, number> {
+export function autoTalents(key: ClassKey, level: number,index:SpecIndex=0): Record<string, number> {
   const cls = classFor(key);
   const talents: Record<string, number> = {};
-  for (const id of COMPANION_TALENT_ORDER[key] ?? []) {
+  for (const id of cls.specs?.[index]?.companionBuild ?? COMPANION_TALENT_ORDER[key] ?? []) {
     if (checkAllocate(cls, talents, level, id).ok) talents[id] = (talents[id] ?? 0) + 1;
   }
   return talents;
@@ -213,7 +213,7 @@ function averageBuild(cls: ClassKey, level: number, score: number,index:SpecInde
     if (!base) continue;
     gear.push(makeItem('companion-' + cls + '-' + slot, base, rarity, ilvl, base.secondaries.slice(0, RARITY[rarity].lines - 1)));
   }
-  return { cls: classFor(cls), level, talents: autoTalents(cls, level), gear };
+  return { cls: classFor(cls), level, talents: autoTalents(cls, level,index), gear };
 }
 
 /** sheet stats: class base + level + gear + talent/perk stat mods. Passive statuses are applied by the sim at spawn, so they are not folded in here. */
@@ -319,6 +319,7 @@ function applyAbilityMod(def: AbilityDef, m: AbilityMod, rank: number): void {
   const add = m.add ?? 0;
   const mul = m.mul ?? 1;
   switch (m.field) {
+    case 'pierce': walkAbility(def,e=>{if(e.type==='projectile' && e.pierce!==-1) e.pierce=(e.pierce??0)+add*rank;});break;
     case 'damage': case 'healing': case 'radius': case 'duration': {
       const f = finite((1 + add * rank) * Math.pow(mul, rank), 1);
       applyFactorField(def, m.field, Math.max(0, f));

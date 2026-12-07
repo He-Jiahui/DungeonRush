@@ -1,0 +1,609 @@
+{
+  "classId": "class.hollowmask",
+  "classKey": "hollowmask",
+  "role": "tank",
+  "resourceStart": "empty",
+  "name": "Hollowmask",
+  "isPlayer": true,
+  "stats": {
+    "maxHp": 1650,
+    "power": 100,
+    "armor": 0.28500000000000003,
+    "haste": 0,
+    "crit": 0.05,
+    "critMult": 1.75,
+    "moveSpeed": 6,
+    "healPower": 1,
+    "damageDealtMult": 1,
+    "damageTakenMult": 1,
+    "threatMult": 4,
+    "maxResource": 100,
+    "resourceRegen": 2,
+    "poise": 220
+  },
+  "abilities": [
+    {
+      "id": "mask.sh.fist1",
+      "name": "Root Fist",
+      "description": "Sweep enemies with a wooden fist. Restores 6 Resin.",
+      "school": "nature",
+      "icon": "❖",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "targeting": "direction",
+      "range": 3,
+      "cooldown": 0,
+      "cost": 0,
+      "gain": 6,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "cone",
+            "range": 3,
+            "arcDeg": 110
+          },
+          "amount": {
+            "power": 0.12
+          }
+        }
+      ],
+      "castTime": 0.14,
+      "recovery": 0.34,
+      "feel": "small",
+      "tags": [
+        "basic",
+        "melee"
+      ],
+      "vfx": {
+        "release": "slash_arc",
+        "impact": "spark"
+      },
+      "comboWindow": 1,
+      "comboNext": "mask.sh.fist2"
+    },
+    {
+      "id": "mask.sh.fist2",
+      "name": "Back Fist",
+      "description": "Sweep enemies with a wooden fist. Restores 6 Resin.",
+      "school": "nature",
+      "icon": "❖",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "targeting": "direction",
+      "range": 3,
+      "cooldown": 0,
+      "cost": 0,
+      "gain": 6,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "cone",
+            "range": 3,
+            "arcDeg": 110
+          },
+          "amount": {
+            "power": 0.14
+          }
+        }
+      ],
+      "castTime": 0.14,
+      "recovery": 0.34,
+      "feel": "small",
+      "tags": [
+        "basic",
+        "melee"
+      ],
+      "vfx": {
+        "release": "slash_arc",
+        "impact": "spark"
+      },
+      "comboWindow": 1,
+      "comboNext": "mask.sh.fist3"
+    },
+    {
+      "id": "mask.sh.fist3",
+      "name": "Stump Drop",
+      "description": "Sweep enemies with a wooden fist. Restores 12 Resin.",
+      "school": "nature",
+      "icon": "❖",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "targeting": "direction",
+      "range": 3,
+      "cooldown": 0,
+      "cost": 0,
+      "gain": 12,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "cone",
+            "range": 3,
+            "arcDeg": 110
+          },
+          "amount": {
+            "power": 0.24
+          },
+          "stagger": 25,
+          "onHit": [
+            {
+              "type": "status",
+              "status": "st.sundered",
+              "shape": {
+                "kind": "target"
+              }
+            }
+          ]
+        },
+        {
+          "type": "custom",
+          "id": "mask.addRind",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "castTime": 0.14,
+      "recovery": 0.34,
+      "feel": "large",
+      "tags": [
+        "basic",
+        "melee"
+      ],
+      "vfx": {
+        "release": "slash_arc",
+        "impact": "spark"
+      },
+      "comboWindow": 1
+    },
+    {
+      "id": "mask.sh.buck",
+      "name": "Antler Buck",
+      "description": "Interrupt and knock enemies back with your antlers. Restores 10 Resin.",
+      "school": "nature",
+      "icon": "❖",
+      "hudTags": [
+        "aoe_damage",
+        "crowd_control",
+        "interrupt"
+      ],
+      "targeting": "direction",
+      "range": 4,
+      "cooldown": 8,
+      "cost": 0,
+      "gain": 10,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "cone",
+            "range": 4,
+            "arcDeg": 110
+          },
+          "amount": {
+            "power": 0.5
+          }
+        },
+        {
+          "type": "interrupt",
+          "shape": {
+            "kind": "cone",
+            "range": 4,
+            "arcDeg": 110
+          },
+          "lockout": 3
+        },
+        {
+          "type": "displace",
+          "mode": "push",
+          "distance": 2,
+          "shape": {
+            "kind": "cone",
+            "range": 4,
+            "arcDeg": 110
+          }
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "heavy",
+        "interrupt"
+      ],
+      "vfx": {
+        "release": "slash_arc",
+        "impact": "spark"
+      }
+    },
+    {
+      "id": "mask.sh.mire",
+      "name": "Mire Stomp",
+      "description": "Drag enemies in, taunt them and build extra threat. Restores 15 Resin.",
+      "school": "nature",
+      "icon": "❖",
+      "hudTags": [
+        "group_taunt",
+        "aoe_damage",
+        "crowd_control"
+      ],
+      "targeting": "none",
+      "range": 0,
+      "cooldown": 12,
+      "cost": 0,
+      "gain": 15,
+      "effects": [
+        {
+          "type": "displace",
+          "shape": {
+            "kind": "circle",
+            "radius": 8,
+            "at": "self"
+          },
+          "mode": "pull",
+          "distance": 2
+        },
+        {
+          "type": "taunt",
+          "shape": {
+            "kind": "circle",
+            "radius": 8,
+            "at": "self"
+          },
+          "duration": 4
+        },
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "circle",
+            "radius": 8,
+            "at": "self"
+          },
+          "amount": {
+            "power": 0.25
+          },
+          "threatMult": 3
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "nature"
+      ],
+      "vfx": {
+        "release": "slash_arc",
+        "impact": "spark"
+      }
+    },
+    {
+      "id": "mask.sh.stare",
+      "name": "Mask Stare",
+      "description": "Taunt the target, slow it and weaken its attacks. Restores 8 Resin.",
+      "school": "nature",
+      "icon": "❖",
+      "hudTags": [
+        "damage_reduction",
+        "taunt",
+        "crowd_control"
+      ],
+      "targeting": "enemy",
+      "range": 20,
+      "cooldown": 10,
+      "cost": 0,
+      "gain": 8,
+      "effects": [
+        {
+          "type": "taunt",
+          "shape": {
+            "kind": "target"
+          },
+          "duration": 5
+        },
+        {
+          "type": "status",
+          "status": "st.mask.stare",
+          "shape": {
+            "kind": "target"
+          }
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "nature"
+      ],
+      "vfx": {
+        "release": "slash_arc",
+        "impact": "spark"
+      }
+    },
+    {
+      "id": "mask.sh.thicket",
+      "name": "Thicket Ring",
+      "description": "Raise a thorn ring that slows enemies and protects allies. Costs 30 Resin.",
+      "school": "nature",
+      "icon": "❖",
+      "hudTags": [
+        "group_damage_reduction",
+        "aoe_damage",
+        "crowd_control"
+      ],
+      "targeting": "none",
+      "range": 0,
+      "cooldown": 20,
+      "cost": 30,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "zone",
+          "shape": {
+            "kind": "circle",
+            "radius": 6,
+            "at": "self"
+          },
+          "at": "self",
+          "duration": 6,
+          "interval": 1,
+          "onTick": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.15
+              }
+            },
+            {
+              "type": "status",
+              "status": "st.mask.snag",
+              "shape": {
+                "kind": "target"
+              }
+            }
+          ]
+        },
+        {
+          "type": "zone",
+          "shape": {
+            "kind": "circle",
+            "radius": 6,
+            "at": "self"
+          },
+          "at": "self",
+          "duration": 6,
+          "interval": 1,
+          "onTick": [
+            {
+              "type": "status",
+              "status": "st.mask.briarward",
+              "shape": {
+                "kind": "target"
+              }
+            }
+          ],
+          "affects": "allies"
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "nature"
+      ],
+      "vfx": {
+        "release": "slash_arc",
+        "impact": "spark"
+      }
+    },
+    {
+      "id": "mask.sh.rush",
+      "name": "Bog Rush",
+      "description": "Charge through enemies to gain Rind and detonate primers. Costs 15 Resin.",
+      "school": "nature",
+      "icon": "❖",
+      "hudTags": [
+        "mobility",
+        "aoe_damage"
+      ],
+      "targeting": "direction",
+      "range": 20,
+      "cooldown": 12,
+      "cost": 15,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "line",
+            "length": 9,
+            "width": 2
+          },
+          "amount": {
+            "power": 0.5
+          },
+          "onHit": [
+            {
+              "type": "detonate",
+              "shape": {
+                "kind": "target"
+              },
+              "refund": 0,
+              "bonus": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 0.7
+                  }
+                }
+              ]
+            },
+            {
+              "type": "custom",
+              "id": "mask.addRind",
+              "params": {
+                "n": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "dash",
+          "distance": 9,
+          "direction": "aim",
+          "through": true,
+          "iframes": false,
+          "duration": 0.18
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "nature"
+      ],
+      "vfx": {
+        "release": "slash_arc",
+        "impact": "spark"
+      }
+    },
+    {
+      "id": "mask.sh.ult",
+      "name": "Old Growth",
+      "description": "Grow a full shell of bark, gain health and taunt nearby foes.",
+      "school": "nature",
+      "icon": "❖",
+      "hudTags": [
+        "damage_reduction",
+        "group_taunt",
+        "aoe_damage"
+      ],
+      "targeting": "none",
+      "range": 10,
+      "cooldown": 75,
+      "cost": 0,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "status",
+          "status": "st.mask.old",
+          "affects": "self"
+        },
+        {
+          "type": "custom",
+          "id": "mask.old"
+        },
+        {
+          "type": "taunt",
+          "shape": {
+            "kind": "circle",
+            "radius": 10,
+            "at": "self"
+          },
+          "duration": 4
+        },
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "circle",
+            "radius": 10,
+            "at": "self"
+          },
+          "amount": {
+            "power": 1
+          }
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "ultimate",
+        "defensive"
+      ],
+      "vfx": {
+        "release": "slash_arc",
+        "impact": "spark"
+      }
+    },
+    {
+      "id": "mask.sh.sethard",
+      "name": "Set Hard",
+      "description": "Harden your mask, gain Rind and resist damage. 2 charges.",
+      "school": "nature",
+      "icon": "❖",
+      "hudTags": [
+        "damage_reduction"
+      ],
+      "targeting": "none",
+      "range": 0,
+      "cooldown": 7,
+      "cost": 0,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "custom",
+          "id": "mask.addRind",
+          "params": {
+            "n": 2
+          }
+        },
+        {
+          "type": "status",
+          "status": "st.mask.hard",
+          "affects": "self"
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "dodge"
+      ],
+      "vfx": {
+        "release": "slash_arc",
+        "impact": "spark"
+      },
+      "charges": 2,
+      "cancelsWindup": true,
+      "cancelsRecovery": true
+    }
+  ],
+  "loadout": {
+    "basic": "mask.sh.fist1",
+    "heavy": "mask.sh.buck",
+    "ult": "mask.sh.ult",
+    "dodge": "mask.sh.sethard",
+    "a1": "mask.sh.mire",
+    "a2": "mask.sh.stare",
+    "a3": "mask.sh.thicket",
+    "a4": "mask.sh.rush"
+  },
+  "visual": {
+    "archetype": "humanoid",
+    "build": "heavy",
+    "scale": 1,
+    "primary": 8367722,
+    "secondary": 3356995,
+    "glow": 14723146,
+    "weapon": "claws",
+    "headgear": "mask",
+    "extras": [
+      "fetishes"
+    ]
+  },
+  "flags": [],
+  "passives": [
+    "st.mask.grain"
+  ]
+}

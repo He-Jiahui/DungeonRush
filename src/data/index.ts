@@ -17,6 +17,8 @@ import { MAGE_KIT } from './mage';
 import { PRIEST_KIT } from './priest';
 import { ASHBINDER_KIT } from './ashbinder';
 import { SNAREWRIGHT_KIT } from './snarewright';
+import { HOLLOWMASK_KIT } from './hollowmask';
+import { HAWKREEVE_KIT } from './hawkreeve';
 import { GALECARVER_KIT } from './galecarver';
 import { addClassPerks } from './items';
 import { CLASS_STATUSES, PRIMER_STATUSES } from './statuses';
@@ -36,7 +38,7 @@ export const KITS: readonly ClassKit[] = [
   // NEW-CLASS-KITS: later class modules (one ClassKit each, imported above)
   PALADIN_KIT, ROGUE_KIT, MAGE_KIT, PRIEST_KIT,
   // t612u: three ranged damage classes (fiends and flame, bow and snares, storm posts and lightning)
-  ASHBINDER_KIT, SNAREWRIGHT_KIT, GALECARVER_KIT,
+  ASHBINDER_KIT, SNAREWRIGHT_KIT, GALECARVER_KIT, HOLLOWMASK_KIT, HAWKREEVE_KIT,
 ];
 
 export const CLASS_DEFS: readonly ClassDef[] = KITS.map((k) => k.def);
@@ -52,7 +54,7 @@ export const COMPANION_TALENT_ORDER: Partial<Record<ClassKey, readonly string[]>
 export const COMPANION_NAMES: Readonly<Record<ClassKey, string>> = {
   tank: 'Orrin', dps: 'Vesh', healer: 'Maelis',
   paladin: 'Haldis', rogue: 'Tamsk', mage: 'Ysmer', priest: 'Lioren',
-  ashbinder: 'Corvane', snarewright: 'Ettra', galecarver: 'Brannoch',
+  ashbinder: 'Corvane', snarewright: 'Ettra', galecarver: 'Brannoch', hollowmask:'Mireth', hawkreeve:'Kessaly',
 };
 
 /** Only fielded AI names can collide. Assign ordinals in display order, excluding the player. */
