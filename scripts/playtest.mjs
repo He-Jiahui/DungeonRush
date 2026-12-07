@@ -155,6 +155,173 @@ try {
   check('returns to hub after the win', (await state()).phase === 'hub');
   await shot('14-hub-after-win');
 
+  // ── 7. the four added classes: pick each in the hub with real clicks, start from the UI, then an in-run combat smoke
+  //      with the bot; the other two seats are filled by added classes too, so AI companions play them here as well ──
+  const ADDED = [
+    { key: 'mage', seat: 'dps', companions: { tank: 'paladin', healer: 'priest' } },
+    { key: 'rogue', seat: 'dps', companions: { tank: 'paladin', healer: 'priest' } },
+    { key: 'priest', seat: 'healer', companions: { tank: 'paladin', dps: 'mage' } },
+    { key: 'paladin', seat: 'tank', companions: { dps: 'rogue', healer: 'priest' } },
+  ];
+  let shotNo = 15;
+  const nn = () => String(shotNo++).padStart(2, '0');
+  for (const c of ADDED) {
+    await action('hubSelect', { tab: 'play', partyMode: 'party', dungeonId: 'dg.emberfall' });
+    await sleep(200);
+    const card = page.locator('[data-k="class-' + c.key + '"]').first();
+    const hasCard = (await card.count()) > 0;
+    if (hasCard) await card.click();
+    await sleep(200);
+    for (const [seat, cls] of Object.entries(c.companions)) {
+      const pick = page.locator('button[data-k="comp-' + seat + '-' + cls + '"]').first();
+      if ((await pick.count()) > 0) await pick.click();
+      await sleep(120);
+    }
+    s = await state();
+    const picked = hasCard && (await card.getAttribute('aria-checked')) === 'true';
+    check('hub: ' + c.key + ' selectable with real clicks', picked && s.profile.lastClass !== undefined, 'aria-checked=' + picked);
+    const compOk = Object.entries(c.companions).every(([seat, cls]) => s.profile.companions[seat] === cls);
+    check('hub: companions for ' + c.key + ' picked with real clicks', compOk, JSON.stringify(s.profile.companions));
+    await page.locator('[data-k="class-' + c.key + '"]').first().scrollIntoViewIfNeeded();
+    await shot(nn() + '-hub-class-' + c.key);
+    await page.locator('[data-k="start"]').first().click();
+    await page.waitForFunction(() => window.__omGame.getState().phase !== 'hub', null, { timeout: 15000 });
+    await sleep(400);
+    s = await state();
+    const partyKeys = s.run ? s.run.party.map((p) => p.classKey).sort().join(',') : '';
+    const want = [c.key, ...Object.values(c.companions)].sort().join(',');
+    check('run: ' + c.key + ' starts from the hub with the chosen party', !!s.run && s.run.classKey === c.key && s.run.role === c.seat && partyKeys === want, partyKeys);
+    // real inputs on the new kit: basic chain (hold), heavy, three skills, dodge
+    await page.locator('.dr-enter').first().click();
+    await sleep(400);
+    const q0 = (await state()).players['player-1'];
+    await page.keyboard.down('w');
+    await sleep(900);
+    await page.keyboard.up('w');
+    await page.mouse.down();
+    await sleep(900);
+    await page.mouse.up();
+    await page.mouse.click(700, 360, { button: 'right' });
+    await sleep(500);
+    for (const k of ['q', 'e', 'r']) { await page.keyboard.press(k); await sleep(450); }
+    await page.keyboard.press('Space');
+    await sleep(400);
+    const q1 = (await state()).players['player-1'];
+    check('run: ' + c.key + ' answers real inputs', Math.hypot(q1.x - q0.x, q1.z - q0.z) > 1.5 && q1.alive, 'moved ' + Math.hypot(q1.x - q0.x, q1.z - q0.z).toFixed(2) + ' m');
+    await page.evaluate(() => document.exitPointerLock());
+    await sleep(200);
+    await action('failRun');
+    await page.waitForFunction(() => window.__omGame.getState().phase === 'failed', null, { timeout: 5000 });
+    await action('hub');
+    await sleep(300);
+    // combat smoke: the bot plays the class through the first rooms of Emberfall at 4× with the same companions
+    await action('startRun', { classKey: c.key, companions: c.companions, partyMode: 'party', autoplay: true, dungeonId: 'dg.emberfall' });
+    await sleep(600);
+    // the HUD must describe THIS party (entity ids repeat between runs; frames once kept the previous run's names)
+    const frameNames = await page.evaluate(() => [...document.querySelectorAll('.dr-pf-name')].map((e) => (e.textContent || '').toLowerCase()));
+    check('hud: party frames show the ' + c.key + ' party', frameNames.length === 3 && frameNames[0].includes(c.key) && Object.values(c.companions).every((k) => frameNames.some((n) => n.includes(k))), frameNames.join(' | '));
+    await action('speed', { mult: 4 });
+    let fought = false;
+    let last = null;
+    const until = Date.now() + 70000;
+    while (Date.now() < until) {
+      await sleep(400);
+      s = await state();
+      if (!s.run || s.phase === 'complete' || s.phase === 'failed') break;
+      last = s.run;
+      if (!fought && s.run.hostiles > 1 && s.run.roomIndex >= 1 && s.run.forces > 0) {
+        fought = true;
+        await action('speed', { mult: 1 });
+        await sleep(1500);
+        await shot(nn() + '-run-class-' + c.key);
+        await action('speed', { mult: 4 });
+      }
+      if (fought && s.run.roomIndex >= 2) break;
+    }
+    await action('speed', { mult: 1 });
+    check('run: ' + c.key + ' bot fights through the opening rooms', fought && !!last && last.roomIndex >= 2 && last.party.filter((p) => p.alive).length === 3 && s.phase !== 'failed',
+      JSON.stringify(last && { room: last.room, forces: Math.round(last.forces), deaths: last.deaths, alive: last.party.filter((p) => p.alive).length }));
+    if (s.run && s.phase !== 'complete' && s.phase !== 'failed') { await action('failRun'); await sleep(300); }
+    await action('hub');
+    await sleep(400);
+    check('returns to hub after the ' + c.key + ' smoke', (await state()).phase === 'hub');
+  }
+
+  // ── 8. Moonwake Citadel: hub entry with a real click, arrival with real inputs + self-tests on the open-air map,
+  //      then a full bot run that visits every wing ──
+  await action('hubSelect', { tab: 'play', classKey: 'dps', partyMode: 'party', companions: { tank: 'tank', healer: 'healer' } });
+  await sleep(200);
+  const moonCard = page.locator('[data-k="dg-dg.moonwake"]').first();
+  const hasMoon = (await moonCard.count()) > 0;
+  if (hasMoon) await moonCard.click();
+  await sleep(300);
+  check('hub: Moonwake Citadel is listed and selectable', hasMoon && (await moonCard.getAttribute('aria-checked')) === 'true');
+  await shot(nn() + '-hub-moonwake');
+  await page.locator('[data-k="start"]').first().click();
+  await page.waitForFunction(() => window.__omGame.getState().phase !== 'hub', null, { timeout: 15000 });
+  await sleep(500);
+  s = await state();
+  check('Moonwake run starts from the hub', !!s.run && s.run.dungeon === 'dg.moonwake' && s.run.party.length === 3 && typeof s.run.zone === 'string' && s.run.zone.length > 0, JSON.stringify(s.run && { dungeon: s.run.dungeon, room: s.run.room, zone: s.run.zone }));
+  await page.locator('.dr-enter').first().click();
+  await sleep(400);
+  const m0 = (await state()).players['player-1'];
+  await page.keyboard.down('w');
+  await sleep(2200);
+  await page.keyboard.up('w');
+  const m1 = (await state()).players['player-1'];
+  check('Moonwake: W walks the arrival terrace', Math.hypot(m1.x - m0.x, m1.z - m0.z) > 4, 'moved ' + Math.hypot(m1.x - m0.x, m1.z - m0.z).toFixed(2) + ' m');
+  await shot(nn() + '-moonwake-arrival');
+  tests = await page.evaluate(() => window.__omGame.runSelfTests());
+  for (const [k, v] of Object.entries(tests)) check('selftest(moonwake explore) ' + k, v.pass, v.detail);
+  const mst = await stats();
+  check('Moonwake renders frames', mst.drawCalls > 0 && mst.triangles > 0, JSON.stringify(mst));
+  await page.evaluate(() => document.exitPointerLock());
+  await sleep(200);
+  await action('failRun');
+  await page.waitForFunction(() => window.__omGame.getState().phase === 'failed', null, { timeout: 5000 });
+  await action('hub');
+  await sleep(400);
+
+  await action('startRun', { role: 'dps', partyMode: 'party', autoplay: true, dungeonId: 'dg.moonwake' });
+  await sleep(1200);
+  await action('speed', { mult: 4 });
+  const moonRooms = [];
+  const moonZones = new Set();
+  const moonSeen = { combat: false, arena: false, miniboss: false, boss: false, phase3: false };
+  let moonSelfTested = false;
+  const moonDeadline = Date.now() + 330000;
+  while (Date.now() < moonDeadline) {
+    await sleep(400);
+    s = await state();
+    if (!s.run || s.phase === 'complete' || s.phase === 'failed') break;
+    const r = s.run;
+    const still = async (name, settle = 1300) => { await action('speed', { mult: 1 }); await sleep(settle); await shot(nn() + '-' + name); await action('speed', { mult: 4 }); };
+    if (r.room && !moonRooms.includes(r.room)) { moonRooms.push(r.room); if (r.zone) moonZones.add(r.zone); await still('moonwake-' + r.room, 1800); }
+    if (!moonSeen.combat && r.hostiles > 2 && r.room === 'bailey' && r.forces > 0) { moonSeen.combat = true; await still('moonwake-bailey-combat'); }
+    if (!moonSeen.arena && r.roomKind === 'arena' && r.wave >= 2 && r.hostiles > 0) { moonSeen.arena = true; await still('moonwake-arena-wave'); }
+    if (!moonSeen.miniboss && r.bossId !== null && r.room === 'belfry') { moonSeen.miniboss = true; await still('moonwake-miniboss', 2600); }
+    if (!moonSeen.boss && r.bossId !== null && r.room === 'nave') { moonSeen.boss = true; await still('moonwake-boss', 2600); }
+    if (!moonSeen.phase3 && r.bossId !== null && r.room === 'nave' && r.bossPhase >= 3) { moonSeen.phase3 = true; await still('moonwake-boss-phase3', 2000); }
+    if (moonSeen.arena && !moonSelfTested && r.hostiles > 0) {
+      moonSelfTested = true;
+      const t = await page.evaluate(() => window.__omGame.runSelfTests());
+      for (const [k, v] of Object.entries(t)) check('selftest(moonwake combat) ' + k, v.pass, v.detail);
+      const st3 = await stats();
+      check('Moonwake frame rate measured in combat', st3.fps > 0, 'fps≈' + st3.fps.toFixed(0) + ', ' + st3.drawCalls + ' draw calls, ' + st3.triangles + ' triangles at 4× sim speed (headless software GL — not representative of a real GPU)');
+    }
+  }
+  await action('speed', { mult: 1 });
+  check('Moonwake bot run visits all eight spaces in route order', moonRooms.join('>') === 'gate>bailey>garth>scriptorium>belfry>rampart>ascent>nave', moonRooms.join('>'));
+  check('Moonwake names at least four wings', moonZones.size >= 4, [...moonZones].join(' | '));
+  for (const [k, v] of Object.entries(moonSeen)) check('Moonwake bot run reached: ' + k, v);
+  s = await state();
+  check('Moonwake bot run completes the instance (win path)', s.phase === 'complete' && s.result && s.result.success === true, JSON.stringify(s.result && { success: s.result.success, timed: s.result.timed, upgrade: s.result.upgrade, deaths: s.result.deaths, finalTime: Math.round(s.result.finalTime) }));
+  await sleep(4000);
+  await shot(nn() + '-moonwake-results');
+  await action('hub');
+  await sleep(500);
+  check('returns to hub after Moonwake', (await state()).phase === 'hub');
+
   check('no console/page errors', errors.length === 0, errors.slice(0, 5).join(' | '));
 } finally {
   await browser.close();

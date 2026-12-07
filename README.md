@@ -1,6 +1,6 @@
 # DungeonRush
 
-A playable, browser-based, third-person **timed dungeon-run action game**. Pick a role, take a **Seal** of a chosen
+A playable, browser-based, third-person **timed dungeon-run action game**. Pick a class, take a **Seal** of a chosen
 **Depth** into a dungeon instance, pull trash packs, hold locked wave arenas, beat a mini-boss and a three-phase final
 boss before the clock runs out — then spend loot, shards and talent points and go deeper.
 
@@ -62,21 +62,28 @@ Ground-targeted abilities land under the crosshair. Gamepad support is basic and
 - **Reading a fight.** Orange-red ground shapes are enemy attacks: what the decal shows is exactly what gets hit. Cast bars
   marked **INTERRUPT** can be stopped with your interrupt. Dodging through an attack avoids it entirely.
 
-### Roles (one class each)
+### Classes (seven, across three seats)
 
-| Role | Class | Kit highlights |
+A party has three seats — tank, damage, healer — and each seat can be filled by more than one class.
+
+| Seat | Class | Kit highlights |
 |---|---|---|
 | Tank | **Holdfast** | 3-hit mace chain · Rimbreaker Bash (interrupt + primer) · Breakline Rush (gap-closer, detonator) · Iron Bellow (AoE taunt) · Lattice Barrier (party mitigation) · Riftcleave (ultimate) · Guard Roll |
+| Tank | **Paladin** | shield-and-hammer chain that stacks Ringing Guard and self-heals · Censure (interrupt + stun + primer) · Writ of Summons (thrown-hammer ranged taunt, detonator) · Hallowed Stand (ground that taunts, burns and heals allies) · Unbowed (active mitigation) · Last Rampart (party-save ultimate) · Shieldstep |
 | Damage | **Vesperblade** | 3-hit blade chain · Gloam Lunge (detonator) · Sigil Knife (ranged primer) · Gloamstride (dash-through primer) · Cutting Heel (interrupt) · Gloaming Frenzy (burst ultimate) · Smoke Slip |
+| Damage | **Rogue** | melee build-and-spend: fast chain builds Tally notches and Venom stacks · Settle the Tally (finisher, stronger from behind) · Turncloak (step behind the target, detonator) · Shinsplitter (kick interrupt + stun + primer) · Gutter Smoke (weakening cloud) · Call In Every Debt (flurry ultimate) · Fade Roll (drops threat) |
+| Damage | **Mage** | ranged caster, 16–22 m: 3-bolt chain · Lodestar Bolt (charged detonator) · Rime Seal (ground-targeted frost, root + primer) · Hushing Arc (line interrupt + primer) · Cinderfall (marked, delayed falling star) · Glyphstorm (channelled ultimate) · Fold Step (blink) |
 | Healer | **Lumenweaver** | 3-shot dart chain (finisher detonates) · Glarebrand (interrupt + primer) · Lantern Touch (smart heal) · Gleaming Ground (heal zone) · Facet Shield (ward + cleanse) · Dawn Chorus (revive + heal ultimate) · Glimmer Hop |
+| Healer | **Priest** | holy bolt chain whose finisher mends the most wounded ally · Word of Stillness (interrupt + silence + primer) · Graven Prayer (cast-time big heal) · Tending Rite (heal over time + cleanse) · Votive Mantle (absorb shield, 2 charges) · Undying Canticle (revive + song ultimate) · Drifting Step |
 
 **Skill combos:** *primer* abilities leave a mark on enemies (Cracked, Marked, Shocked, Ignited, Chilled); *detonator*
 abilities consume any primer — yours or an ally's — for bonus damage and resource. The HUD calls out each combo.
 
 ### Solo, party and dynamic difficulty
 
-- **Party** — you plus two AI companions who fill the other two roles (they tank, heal, interrupt, combo, dodge telegraphs
-  and keep pace with your level and gear).
+- **Party** — you plus two AI companions who fill the other two seats (they tank, heal, interrupt, combo, dodge telegraphs
+  and keep pace with your level and gear). In the hub you choose which class each companion plays; any of the seven
+  classes can be an AI companion. There is no fourth seat.
 - **Solo** — just you. Enemies are scaled for one player, bosses scale their party-shaped mechanics, and you carry the
   visible **Lone Vigil** passive (sustain, resilience and a "Last Light" death-save) in place of a party.
 - **Adaptive director** — the dungeon measures how the run is going (recent deaths, party health, clear speed) and nudges
@@ -86,8 +93,9 @@ There is **no networked multiplayer**; co-op is with AI companions (see Known ga
 
 ### Progression
 
-- **Levels & talents** — each role levels separately (cap 20); 1 talent point per level into a 3-branch, 12-node tree.
-- **Gear** — 4 slots (weapon, armor, charm, relic), four rarities, perks on epic+ items. Item level follows the depth you
+- **Levels & talents** — each class levels separately (cap 20); 1 talent point per level into a 3-branch, 12-node tree.
+- **Gear** — 4 slots (weapon, armor, charm, relic), four rarities, perks on epic+ items. Gear belongs to a seat, so the
+  two tanks share theirs; a perk that rewrites one class's kit does nothing for the other and the gear screen says so. Item level follows the depth you
   clear. Spend **shards** to upgrade items; salvage what you do not need.
 - **Seal Depth** — only timed clears deepen it. Affixes: *Last Gasp, Groundswell, Blood Kinship, Gnawing Wounds* (from
   depth 3) and *Cornered, Aegis-Bound* (from depth 6).
@@ -100,6 +108,14 @@ There is **no networked multiplayer**; co-op is with AI companions (see Known ga
 |---|---|---|---|
 | **Emberfall Foundry** (molten forge) | thralls, slingers, acolytes, hounds, crushers, bombers | Kiln-Warden Dross | Vharn the Unquenched |
 | **The Drowned Reliquary** (flooded crypt) | husks, spitters, chanters, leeches, sentinels, wisps | The Silt Abbot | Ysolde of the Still Water |
+| **Moonwake Citadel** (open-air abbey-fortress) | vigilants, bowmen, cantors, stalkers, thurible novices, templars | Bell-Warden Ostric | Saint Ilvane the Eclipsed |
+
+**Moonwake Citadel** is laid out as an instance, not a corridor crawl: an arrival terrace, a 3,600 m² bailey around a
+colossus, a raised cloister garth with a moonwell, a library hall with a gallery, the belfry court, a rampart bastion, a
+processional stair and a roofless nave with a great window — five named wings on levels from −3 m to +11.5 m, joined by
+stairs 8–20 m wide. The garth and the rampart look back down into the bailey. Trash packs stand in open floor, and the
+HUD names each wing as you cross into it. Height is drawn, not simulated: combat stays on flat terraces and a parapet
+blocks movement and sight like a wall.
 
 ## Feature checklist
 
@@ -107,13 +123,13 @@ There is **no networked multiplayer**; co-op is with AI companions (see Known ga
 |---|---|
 | Skills / ability casting with hit feel and presentation | ✅ wind-up → release → recovery, telegraphs, hit-stop, trauma shake, flashes, knockback/stagger, damage numbers, VFX and synthesized SFX |
 | Third-person camera and controls | ✅ orbit camera with wall collision, pointer-lock mouse look, aim assist, target lock |
-| Instances / dungeons | ✅ two seeded dungeons, eight rooms each |
+| Instances / dungeons | ✅ three seeded dungeons, eight spaces each; one is an open-air, multi-level instance |
 | Timed death challenge | ✅ Seal timer, death penalties, death limit, wipes and checkpoints |
 | Co-op and/or dynamic difficulty, plus complete solo | ✅ AI-companion party, true Solo mode, adaptive director · ❌ no networked co-op |
-| Role assignment: tank / damage / healer | ✅ three classes; companions fill the other roles |
+| Role assignment: tank / damage / healer | ✅ seven classes over three seats; companions fill the other two seats with the classes you pick |
 | Increasing key / layer difficulty | ✅ Seal Depth scaling + six affixes |
 | Wave-based trash packs | ✅ pulled packs and locked wave arenas |
-| Epic phased bosses | ✅ two mini-bosses, two three-phase final bosses |
+| Epic phased bosses | ✅ three mini-bosses, three three-phase final bosses |
 | Light action feel (dodge, gap-close, combo readability) | ✅ i-frame dodges, gap-closers, 3-step chains with input buffering, primer → detonator combos |
 | Talent trees, skill combos, gear upgrades, difficulty scaling | ✅ |
 
@@ -127,18 +143,23 @@ npm run check        # typecheck + test + build
 ```
 
 - The simulation is deterministic and headless (no DOM, no three.js), so **whole dungeon runs are tested in node**: an
-  autoplay AI plays every role through both dungeons, in Party and in Solo mode, and must defeat the final boss
-  (`tests/integration/botRun.test.ts`).
+  autoplay AI plays every founding class through all three dungeons, in Party and in Solo mode, and must defeat the
+  final boss (`tests/integration/botRun.test.ts`); the four added classes get the same full runs as the player and as
+  AI companions (`tests/integration/classRuns.test.ts`).
 - `npm run playtest` starts a run by clicking the real UI, moves with real key presses under pointer lock, checks pause,
   the lose path, a bot-played full dungeon through all boss phases to the win screen, the runtime self-tests
-  (`window.__omGame.runSelfTests()`) and that there are no console errors. Screenshots land in `playtest-out/`.
+  (`window.__omGame.runSelfTests()`) and that there are no console errors. It then picks each added class and its
+  companions with real clicks in the hub, starts from the UI, sends real inputs and lets the bot fight the opening rooms;
+  and it selects Moonwake Citadel in the hub, walks the arrival terrace and has the bot clear the whole instance through
+  every wing. Screenshots land in `playtest-out/`.
 - Automated checks are not human play. Feel, audio quality and real-GPU performance have not been judged by a person
   (see Known gaps).
 
 **Automation hook.** `window.__omGame` exposes `getState()`, `getStats()`, `sendAction(name, arg)`,
 `runSelfTests()` and `tuning.get/set(path, value)` (live feel/balance knobs from `src/core/tuning.ts`; optional overrides
-in `public/tuning.json`). Watch the AI play: `http://localhost:5173/?autostart=dps&autoplay=1` (also `dungeon=dg.reliquary`,
-`mode=solo`, `depth=N`). Bot-played, fast-forwarded, debug-assisted, above-Seal or tuning-modified runs are "assisted", and abandoned runs are
+in `public/tuning.json`). Watch the AI play: `http://localhost:5173/?autostart=dps&autoplay=1` (also `dungeon=dg.reliquary`
+or `dg.moonwake`, `mode=solo`, `depth=N`; `autostart` takes a seat or a class, and `tank=`, `dps=`, `healer=` pick companion
+classes, e.g. `?autostart=mage&tank=paladin&healer=priest&dungeon=dg.moonwake&autoplay=1`). Bot-played, fast-forwarded, debug-assisted, above-Seal or tuning-modified runs are "assisted", and abandoned runs are
 unrewarded: none of them write xp, loot, shards or Seal progress to your profile.
 
 ## Project layout
@@ -148,7 +169,7 @@ src/core      shared contract (types), math, registries, tuning
 src/sim       deterministic combat simulation (abilities, effects, statuses, threat, projectiles, zones)
 src/data      classes, abilities, talents, items        src/meta   profile save, progression, rewards
 src/ai        behavior trees, utility AI, grid nav, enemy roster, companion + autoplay brains
-src/bosses    the four boss encounters                  src/run    dungeon layouts, encounters, run director, affixes
+src/bosses    the six boss encounters                   src/run    dungeon layouts, encounters, run director, affixes
 src/view      three.js renderer, characters, VFX, camera   src/input  keyboard / mouse / gamepad
 src/ui        hub, talents, gear, HUD, results           src/audio  WebAudio synth SFX + adaptive music
 src/game      session wiring, hit-stop, player control, self-tests     src/main.ts  app shell
@@ -162,10 +183,16 @@ design/plan.md  design intent and rules                 tests/     node:test sui
 - **Not yet played or listened to by a person.** All verification is automated (headless sim, headless Chrome with software
   GL). Game feel, difficulty for humans, audio mix, and frame rate on real GPUs are unverified.
 - Human pacing is a guess: the bot clears depth 1 in about 5.5–6.5 minutes with a party and 5.5–7.5 minutes solo, of an
-  8:30–9:00 clock. Solo falls behind party as depth grows (at depth 10 the solo bot rarely beats the clock).
+  8:30–9:00 clock (Moonwake Citadel: about 6–7 minutes with a party and 6.5–8.5 solo, of a 10:00 clock). Solo falls behind party as depth grows (at depth 10 the solo bot rarely beats the clock).
 - Emberfall's orange-red floor makes busy fights visually dense; readability was tuned from screenshots only.
 - Navigation is a grid A* with path smoothing rather than a navmesh library (the dungeons are grid-authored).
-- Two dungeons, one class per role. Gamepad support is untested. Desktop only (no touch controls).
+- Height in Moonwake Citadel is drawn, not simulated: there is no jumping, falling or high-ground rule, a parapet is a
+  wall to the simulation, and ground effects on a stair are drawn at the height of their centre.
+- The four added classes are balanced against the bot only. As the bot plays them, a party with a new class clears within
+  about 10% of the founding class of the same seat; solo, the Mage and the Priest run 10–19% slower on the older dungeons.
+  The solo Priest bot rarely needs its cast-time heal.
+- Gear is per seat, so class perks on shared gear can be inert for the other class of that seat (the gear screen marks them).
+- Three dungeons. Gamepad support is untested. Desktop only (no touch controls).
 
 ## Method references and licences
 
@@ -173,6 +200,13 @@ Design methods only — no code, assets, names or text — were studied from: Wo
 general; the MIT-licensed repos `achrefelouafi/*AbilityCasting*ThreeJS`, `StarKnightt/golden-line`, `zalo/LanternTown`,
 `MeltTheManual/stonehenge-solstice`, `Leonxlnx/unsung-vale`; `StarKnightt/sky-islands` (no licence → methods only); and a
 local single-file reference game (hit feel and enemy AI methods). None of their content is in this repository.
+
+For Moonwake Citadel and the four added classes, only those repositories' READMEs, design notes and source comment headers were read, for
+methods: building architecture from a small parametric kit at three scales of detail, far silhouettes and fog that keep
+distant wings readable, cool key light with warm lamp pools, a fixed-angle screenshot loop for art direction, and staging
+an ability as arm → wind-up → release → travel → impact → decay with a ground indicator that shows the space it will take.
+The instance's spatial language (wings, courtyards, overlooks, staged boss rooms) follows how instanced dungeons and raids
+are laid out in the genre in general; no map, room, name or encounter of any game was reproduced.
 
 The project was built with the project-local agent skills under `.claude/skills/` —
 `gamedev-skills/awesome-gamedev-agent-skills` and `nexu-io/opengame` (both Apache-2.0). See `NOTICE` and `LICENSES/`.
