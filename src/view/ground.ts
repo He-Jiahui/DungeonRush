@@ -86,3 +86,8 @@ export function groundUnder(ground: GroundFn, x: number, z: number, radius: numb
 export function isFlatGround(ground: GroundFn): boolean {
   return ground === FLAT;
 }
+
+/** stair riser height the citadel view cuts its treads to (shared by the floor mesh and the ground decals) */
+export const STAIR_RISER = 0.17;
+/** fewest ramp cells in a row along their axis that are drawn as a flight of stairs (shorter runs are flat terraces) */
+export const STAIR_MIN_FLIGHT = 6;

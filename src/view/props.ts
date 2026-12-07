@@ -364,9 +364,9 @@ export function buildProp(kind: Kind, t: ThemeDef, fit: PropFit = {}): { body: T
       ps.add(new THREE.TorusGeometry(0.38, 0.12, 5, 10), mixHex(bronze, verd, 0.5), [cx - 0.3, cy + 0.05, 0], [0, Math.PI / 2, 0]);
       ps.add(new THREE.BoxGeometry(3.2, 0.42, 0.46), 0x5a4834, [-0.4, 0.24, -1.55], [0, 0.22, 0.06]);
       for (const x of [-1.4, 0.6]) ps.add(new THREE.BoxGeometry(0.1, 0.5, 0.52), 0x2c2e30, [x, 0.25, -1.55 + x * 0.22], [0, 0.22, 0]);
-      // the iron clapper lies where it slid out
-      ps.add(new THREE.CylinderGeometry(0.1, 0.12, 1.7, 6), 0x2c2e30, [1.55, 0.18, 1.2], [Math.PI / 2, 0.5, 0], [1, 1, 1]);
-      ps.add(new THREE.SphereGeometry(0.3, 7, 5), 0x2c2e30, [1.9, 0.28, 1.9]);
+      // the iron clapper lies where it slid out, still inside the footprint a body is kept out of (2.2 m + its own radius)
+      ps.add(new THREE.CylinderGeometry(0.1, 0.12, 1.5, 6), 0x2c2e30, [1.2, 0.18, 1.0], [Math.PI / 2, 0.5, 0], [1, 1, 1]);
+      ps.add(new THREE.SphereGeometry(0.3, 7, 5), 0x2c2e30, [1.5, 0.28, 1.55]);
       // a crack running back from the broken notch
       ps.add(new THREE.BoxGeometry(1.6, 0.05, 0.08), 0x120c06, [0.75, 2.85, 0.92], [0.3, 0.2, -0.32]);
       for (let k = 0; k < 7; k++) {

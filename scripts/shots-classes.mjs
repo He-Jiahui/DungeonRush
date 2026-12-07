@@ -75,6 +75,18 @@ const SHOTS = [
   shot('70-moonwake-roster', 'const ids = h.gallery({ dungeonId: "dg.moonwake", classes: ["paladin"], enemies: ["mob.moon.vigilant", "mob.moon.bowman", "mob.moon.cantor", "mob.moon.stalker", "mob.moon.censer", "mob.moon.templar"], enemyDist: -4, quality: Q }); const y = h.entity(ids.paladin).yaw; h.camera(y + Math.PI, 0.22, 10);'),
   shot('71-moonwake-combat', 'h.start({ dungeonId: "dg.moonwake", seed: 7, classKey: "mage", companions: { tank: "paladin", healer: "priest" }, quality: Q }); h.runToRoom("garth", 900); h.runUntil("windup", 90);'),
   shot('72-emberfall-combat-rogue', 'h.start({ dungeonId: "dg.emberfall", seed: 7, classKey: "rogue", companions: { tank: "paladin", healer: "priest" }, quality: Q }); h.fastForward(20); h.runUntil("damage", 40); h.frames(20);'),
+  // terrain-conforming decals: hazards over the nave dais rings and across the grand stair (before = old flat quad)
+  ...[['after', true], ['before', false]].flatMap(([tag, on]) => {
+    const MW = 'const ids = h.gallery({ dungeonId: "dg.moonwake", classes: ["paladin"], enemies: [], quality: Q }); const me = ids.paladin; h.conformDecals(' + on + ');';
+    return [
+      shot('80-dais-eclipse-ring-' + tag, MW + 'h.place(me, 31, 36, -Math.PI / 2); h.camera(-Math.PI / 2 + 0.3, 0.45, 12); h.zone({ shape: { kind: "ring", inner: 11, outer: 64 }, x: 42, z: 36, delay: 1.5, duration: 7, visual: "void_pool" }); h.advance(1.0);'),
+      shot('81-dais-eclipse-ring-active-' + tag, MW + 'h.place(me, 31, 36, -Math.PI / 2); h.camera(-Math.PI / 2 + 0.3, 0.45, 12); h.zone({ shape: { kind: "ring", inner: 11, outer: 64 }, x: 42, z: 36, delay: 0.3, duration: 7, visual: "void_pool" }); h.advance(1.2);'),
+      shot('82-dais-procession-band-' + tag, MW + 'h.place(me, 31, 40, -Math.PI / 2); h.camera(-Math.PI / 2 + 0.55, 0.4, 11); h.zone({ shape: { kind: "line", length: 40, width: 3.2 }, x: 38, z: 36, yaw: -Math.PI / 2, delay: 1.2, visual: "holy_ground" }); h.advance(0.8);'),
+      shot('83-dais-ring-close-' + tag, MW + 'h.place(me, 27, 33, -Math.PI / 2); h.camera(-Math.PI / 2 + 0.6, 0.26, 7); h.zone({ shape: { kind: "ring", inner: 11, outer: 64 }, x: 42, z: 36, delay: 1.5, duration: 7, visual: "void_pool" }); h.advance(1.0);'),
+      shot('85-emberfall-ring-' + tag, 'const ids = h.gallery({ dungeonId: "dg.emberfall", classes: ["paladin"], enemies: [], quality: Q }); const me = ids.paladin; h.conformDecals(' + on + '); const p = h.entity(me).pos; h.camera(0.4, 0.5, 12); h.zone({ shape: { kind: "ring", inner: 2, outer: 9 }, x: p.x, z: p.z, delay: 3, visual: "void_pool" }); h.advance(0.5);'),
+      shot('84-stair-circle-' + tag, MW + 'h.place(me, 70, 49, Math.PI / 2); h.camera(Math.PI / 2 + 0.5, 0.5, 13); h.zone({ shape: { kind: "circle", radius: 5 }, x: 75, z: 49, delay: 2, visual: "void_pool" }); h.advance(1.2);'),
+    ];
+  }),
 ];
 
 const server = (root) => spawn('node', ['scripts/serve.mjs', root], { env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });

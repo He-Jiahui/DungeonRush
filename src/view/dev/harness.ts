@@ -320,6 +320,38 @@ class Harness {
     return !!w.applyStatus(e, statusId, { srcId: self ? e.id : null, stacks });
   }
 
+  /** stand an entity at (x, z) facing yaw (sim frozen afterwards) */
+  place(id: number, x: number, z: number, yaw: number): void {
+    const w = this.session?.world;
+    const e = w?.getEntity(id);
+    if (!w || !e) return;
+    w.teleport(e, w.nearestWalkable({ x, z }, e.radius), yaw);
+    this.advance(0.05);
+  }
+
+  /**
+   * Put a bare ground zone in the world (no damage): its decal is drawn exactly as a real one, which lets shots show
+   * hazards over stairs and daises. Hostile by default; the owner is the player unless given.
+   */
+  zone(o: { shape: { kind: 'circle'; radius: number } | { kind: 'ring'; inner: number; outer: number } | { kind: 'line'; length: number; width: number } | { kind: 'cone'; range: number; arcDeg: number }; x: number; z: number; yaw?: number; delay?: number; duration?: number; visual?: string; team?: 'hostile' | 'party'; ownerId?: number }): number {
+    const s = this.session;
+    if (!s) return -1;
+    const z = s.world.spawnZone({
+      ownerId: o.ownerId ?? s.player.id,
+      team: o.team ?? 'hostile',
+      pos: { x: o.x, z: o.z },
+      yaw: o.yaw ?? 0,
+      def: { type: 'zone', at: 'self', shape: o.shape, delay: o.delay ?? 1.5, duration: o.duration ?? 6, interval: 0.5, onTick: [], visual: o.visual },
+    });
+    return z.id;
+  }
+
+  /** dev switch for before/after shots: false draws every decal as the old single flat quad */
+  conformDecals(on: boolean): void {
+    const d = (this.view as unknown as { decals: { conform: boolean } | null }).decals;
+    if (d) d.conform = on;
+  }
+
   entity(id: number): Entity | undefined {
     return this.session?.world.getEntity(id);
   }

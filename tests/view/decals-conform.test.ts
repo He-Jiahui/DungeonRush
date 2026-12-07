@@ -1,0 +1,164 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import type { DungeonLayout } from '../../src/core/types';
+import { buildLayout } from '../../src/run/layout';
+import { groundOf, groundY } from '../../src/view/ground';
+import {
+  DK, DS, DecalPool, buildConformGrid, conformHeightAt, cullConformIndices, drawnFloorAt, floorModel, floorVariesUnder, rectBox, shapeRect,
+  type Box, type ConformGrid, type ShapeRect,
+} from '../../src/view/decals';
+import { installTestContent } from '../run/helpers';
+
+installTestContent();
+
+/** the lift range decals use (layer 0 .. 3) */
+const LIFTS = [0.025, 0.025 + 3 * 0.006];
+const MAX_ABOVE = 0.15;
+
+interface Probe { checked: number; raised: number; worst: number; treadCells: number; overGround: number; worstOverGround: number }
+
+/** every walkable cell centre inside the shape: the conformed surface is on the floor there, within the lift band */
+function checkShape(L: DungeonLayout, kind: number, x: number, z: number, yaw: number, a: number, b: number, inside: (lx: number, lz: number) => boolean, label: string): { probe: Probe; grid: ConformGrid } {
+  const rect: ShapeRect = shapeRect(kind, a, b, DS.teleHostile, { sx: 0, sy: 0, minX: 0, minY: 0, maxX: 0, maxY: 0 });
+  const box: Box = rectBox(rect, x, z, yaw, { x0: 0, z0: 0, x1: 0, z1: 0 });
+  assert.ok(floorVariesUnder(L, box), label + ': the floor under the shape should vary (else the flat path is right)');
+  const grid = buildConformGrid(L, box, 0);
+  cullConformIndices(grid, kind, x, z, yaw, rect);
+  for (let i = 0; i < grid.nx * grid.nz * 3; i++) assert.ok(Number.isFinite(grid.pos[i]), label + ': vertex ' + i + ' not finite');
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  const probe: Probe = { checked: 0, raised: 0, worst: 0, treadCells: 0, overGround: 0, worstOverGround: 0 };
+  const model = floorModel(L);
+  for (let r = 0; r < L.rows; r++) {
+    for (let col = 0; col < L.cols; col++) {
+      if (L.tiles[r * L.cols + col] !== 1) continue;
+      const wx = L.origin.x + (col + 0.5) * L.cell;
+      const wz = L.origin.z + (r + 0.5) * L.cell;
+      const dx = wx - x;
+      const dz = wz - z;
+      const lx = dx * c - dz * s;
+      const lz = dx * s + dz * c;
+      if (!inside(lx, lz)) continue;
+      const ground = groundY(L, wx, wz);
+      // the floor here: the ground height, or the tread top where the view cuts a stair flight above it
+      const floor = Math.max(ground, drawnFloorAt(L, wx, wz));
+      const h = conformHeightAt(grid, wx, wz);
+      assert.ok(Number.isFinite(h), label + ': no drawn surface over walkable cell ' + col + ',' + r);
+      // on a stair flight a straight surface over the treads may stand one riser above the tread under the centre
+      const ci = r * L.cols + col;
+      const riser = model.axis[ci] >= 0 ? (model.hi[ci] - model.lo[ci]) / model.n[ci] : 0;
+      for (const lift of LIFTS) {
+        const above = h + lift - floor;
+        assert.ok(above >= 0 && above <= MAX_ABOVE + riser, label + ': cell ' + col + ',' + r + ' floor ' + floor.toFixed(3) + ' (ground ' + ground.toFixed(3) + ') decal ' + (h + lift).toFixed(3));
+        assert.ok(h + lift >= ground, label + ': below the ground height at ' + col + ',' + r);
+        if (riser === 0) probe.worst = Math.max(probe.worst, above);
+        if (h + lift - ground > MAX_ABOVE) probe.overGround++;
+        probe.worstOverGround = Math.max(probe.worstOverGround, h + lift - ground);
+      }
+      if (model.axis[r * L.cols + col] >= 0) probe.treadCells++;
+      // and nowhere inside the cell does a drawn tread or terrace rise through the surface (4 x 4 samples)
+      for (let sj = 0; sj < 4; sj++) for (let si = 0; si < 4; si++) {
+        const px = wx + ((si + 0.5) / 4 - 0.5) * L.cell * 0.98;
+        const pz = wz + ((sj + 0.5) / 4 - 0.5) * L.cell * 0.98;
+        const plx = (px - x) * c - (pz - z) * s;
+        const plz = (px - x) * s + (pz - z) * c;
+        if (!inside(plx, plz)) continue;
+        const hs = conformHeightAt(grid, px, pz);
+        const fs = drawnFloorAt(L, px, pz);
+        assert.ok(Number.isFinite(hs) && hs + LIFTS[0] >= fs - 1e-6, label + ': floor ' + fs.toFixed(3) + ' rises through the decal ' + (hs + LIFTS[0]).toFixed(3) + ' at ' + px.toFixed(2) + ',' + pz.toFixed(2));
+      }
+      probe.checked++;
+      if (floor > 10.05) probe.raised++;
+    }
+  }
+  return { probe, grid };
+}
+
+for (const seed of [1, 7, 42]) {
+  test('Moonwake seed ' + seed + ': the eclipse ring and a band across the dais follow the floor at every walkable cell', () => {
+    const L = buildLayout('dg.moonwake', seed);
+    const nave = L.rooms.find((r) => r.id === 'nave');
+    assert.ok(nave, 'nave room');
+    const cx = nave.center.x;
+    const cz = nave.center.z;
+    // the burning ring of the last phase: inner 10, outer 64 around the nave centre
+    const ring = checkShape(L, DK.ring, cx, cz, 0, 10, 64, (lx, lz) => {
+      const d = Math.hypot(lx, lz);
+      return d >= 10 && d <= 64;
+    }, 'ring');
+    assert.ok(ring.probe.checked > 1000, 'ring covered ' + ring.probe.checked + ' cells');
+    assert.equal(ring.grid.stride, 1, 'a 128 m ring still uses the half-cell lattice');
+    assert.ok(ring.probe.treadCells > 100, 'the ring covers stair flights too (' + ring.probe.treadCells + ' tread cells)');
+    console.log('seed ' + seed + ' ring: ' + JSON.stringify(ring.probe));
+    // the dais: raised cells in the nave; a 40 x 6 band runs across its middle
+    let sx = 0;
+    let sz = 0;
+    let n = 0;
+    for (let r = Math.floor(nave.minZ); r < nave.maxZ; r++) for (let c = Math.floor(nave.minX); c < nave.maxX; c++) {
+      const i = r * L.cols + c;
+      if (L.tiles[i] === 1 && (L.elevation as Float32Array)[i] > 10.05) { sx += c + 0.5; sz += r + 0.5; n++; }
+    }
+    assert.ok(n > 20, 'the nave has a raised dais (' + n + ' cells)');
+    const dx = L.origin.x + (sx / n) * L.cell;
+    const dz = L.origin.z + (sz / n) * L.cell;
+    for (const yaw of [Math.PI / 2, 0, 0.6]) {
+      const ox = dx - Math.sin(yaw) * 20;
+      const oz = dz - Math.cos(yaw) * 20;
+      const band = checkShape(L, DK.line, ox, oz, yaw, 40, 6, (lx, lz) => Math.abs(lx) <= 3 && lz >= 0 && lz <= 40, 'band yaw ' + yaw);
+      assert.ok(band.probe.raised > 20, 'band crosses the dais (' + band.probe.raised + ' raised cells)');
+    }
+  });
+}
+
+function pool(L: DungeonLayout): DecalPool {
+  const p = new DecalPool(new THREE.Group(), 4, { value: 0 });
+  p.ground = groundOf(L);
+  p.layout = L;
+  return p;
+}
+
+test('the decal pool conforms over the dais and keeps the flat quad on flat floor and in the older dungeons', () => {
+  const col = new THREE.Color(1, 0.3, 0.1);
+  const mw = buildLayout('dg.moonwake', 7);
+  const nave = mw.rooms.find((r) => r.id === 'nave');
+  assert.ok(nave);
+  const p = pool(mw);
+  p.begin();
+  const ring = p.next()?.look(DS.teleHostile, col, col, 1, 1, { layer: 3 }).shape(DK.ring, nave.center.x, nave.center.z, 0, 10, 64);
+  assert.ok(ring?.isConformed, 'the eclipse ring is conformed');
+  assert.ok(!(ring.mesh.geometry instanceof THREE.PlaneGeometry));
+  assert.equal(ring.mesh.position.y, 0, 'conformed patches carry world heights in their vertices');
+  // a small circle on the flat nave floor near the entrance keeps the flat quad
+  let flatAt: { x: number; z: number } | null = null;
+  for (let r = Math.floor(nave.minZ) + 3; r < nave.maxZ - 3 && !flatAt; r++) for (let c = Math.floor(nave.minX) + 3; c < nave.maxX - 3; c++) {
+    const box = { x0: c - 1.6, z0: r - 1.6, x1: c + 2.6, z1: r + 2.6 };
+    if (mw.tiles[r * mw.cols + c] === 1 && !floorVariesUnder(mw, box)) { flatAt = { x: c + 0.5, z: r + 0.5 }; break; }
+  }
+  assert.ok(flatAt, 'found a flat spot');
+  const small = p.next()?.look(DS.teleHostile, col, col, 1, 1).shape(DK.circle, flatAt.x, flatAt.z, 0, 1.5);
+  assert.ok(small && !small.isConformed, 'flat floor keeps the single quad');
+  assert.ok(small.mesh.geometry instanceof THREE.PlaneGeometry);
+  p.end();
+  // reuse: the same ring next frame takes the same patch (no rebuild), and moving onto flat floor drops back
+  p.begin();
+  const again = p.next()?.look(DS.teleHostile, col, col, 1, 1).shape(DK.ring, nave.center.x + 0.3, nave.center.z, 0, 10, 64);
+  assert.equal(again?.mesh.geometry, ring.mesh.geometry, 'patch reused while the shape stays inside it');
+  again?.shape(DK.circle, flatAt.x, flatAt.z, 0, 1.5);
+  assert.ok(again && !again.isConformed && again.mesh.geometry instanceof THREE.PlaneGeometry);
+  p.end();
+  p.dispose();
+
+  for (const id of ['dg.emberfall', 'dg.reliquary']) {
+    const L = buildLayout(id, 7);
+    assert.equal(L.elevation, undefined, id + ' has no elevation');
+    const q = pool(L);
+    q.begin();
+    const s = q.next()?.look(DS.teleHostile, col, col, 1, 1).shape(DK.ring, L.cols / 2, L.rows / 2, 0, 3, 30);
+    assert.ok(s && !s.isConformed, id + ': flat path');
+    assert.ok(s.mesh.geometry instanceof THREE.PlaneGeometry);
+    assert.ok(Math.abs(s.mesh.position.y - 0.025) < 1e-9, id + ': same height as before (' + s.mesh.position.y + ')');
+    q.end();
+    q.dispose();
+  }
+});

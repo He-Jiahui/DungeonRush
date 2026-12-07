@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { DungeonLayout, LightDef } from '../core/types';
-import type { GroundFn } from './ground';
+import { STAIR_MIN_FLIGHT, STAIR_RISER, type GroundFn } from './ground';
 import type { QualityProfile } from './quality';
 import { addPointedArch, citadelStone } from './props';
 import { PartSet } from './parts';
@@ -19,14 +19,14 @@ import { Disposer, clamp01, hash2, mixHex, scaleHex, valueNoise } from './util';
  */
 
 const CHUNK = 48;
-/** stair riser height the treads are cut to */
-const RISER = 0.17;
+/** stair riser height the treads are cut to (shared with the ground decals, which ride the tread tops) */
+const RISER = STAIR_RISER;
 /** two floor cells further apart than this are on different levels */
 const LEVEL_GAP = 0.75;
 /** metres the walls step in when they follow a stair or a level change (tops stay in tidy courses) */
 const TOP_STEP = 2;
 /** fewest ramp cells in a row along their axis that are drawn as a flight of stairs */
-const MIN_FLIGHT = 6;
+const MIN_FLIGHT = STAIR_MIN_FLIGHT;
 const KEY_FLAT = new THREE.Vector3(0.42, 0, 0.3).normalize();
 const UP = new THREE.Vector3(0, 1, 0);
 const MOSS = 0x5d7a60;

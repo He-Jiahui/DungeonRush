@@ -1110,6 +1110,8 @@ export class DungeonView {
       if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
       if ((o as THREE.PointLight).isPointLight || (o as THREE.SpotLight).isSpotLight) (o as THREE.PointLight).dispose();
     });
+    // the sky keeps its dome, scenery and materials in its own disposer
+    this.sky?.dispose();
     this.d.dispose();
   }
 }

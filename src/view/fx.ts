@@ -192,6 +192,8 @@ export class FxSystem {
 
   bind(world: IWorld | null, playerId: number, dungeon: DungeonView | null, ground?: GroundFn): void {
     this.ground = ground ?? (() => 0);
+    // decals over uneven raised floor conform to it (layouts without elevation keep the flat quads)
+    this.d.decals.layout = world?.layout ?? null;
     this.world = world;
     this.playerId = playerId;
     this.dungeon = dungeon;
