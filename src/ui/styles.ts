@@ -696,4 +696,15 @@ color:var(--good);font-size:.72em;font-weight:900;letter-spacing:.25em;text-tran
 @media (prefers-reduced-motion:reduce){.dr *,.dr *::before,.dr *::after{animation:none!important;transition:none!important}}
 .dr.is-calm *,.dr.is-calm *::before,.dr.is-calm *::after{animation:none!important;transition:none!important}
 .dr.is-calm .dr-vignette.is-low::after{opacity:.6}
+.dr-hud-tally{position:absolute;left:var(--pad);bottom:var(--pad);width:min(18em,calc((100% - 34em)/2 - 2 * var(--pad)));pointer-events:none;background:var(--glass2);border-left:2px solid var(--gold);padding:.45em .6em;display:grid;gap:.16em;font-variant-numeric:tabular-nums;min-width:0}
+.dr-hud-tally[hidden],.dr-tally-row[hidden],.dr-tally-recap[hidden]{display:none}
+.dr-hud-tally.is-quiet{opacity:.7}.dr-hud-tally>strong{font-size:.74em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-tally-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:.45em;min-width:0;padding:.13em .22em;font-size:.72em;isolation:isolate}
+.dr-tally-meter{position:absolute!important;inset:0;height:100%!important;opacity:.28;z-index:-1}.dr-tally-meter .dr-bar-fill{background:var(--role,currentColor)}
+.dr-tally-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.dr-tally-row>b{white-space:nowrap}.dr-tally-row.is-self{box-shadow:inset 2px 0 var(--role,currentColor)}
+.dr-tally-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.dr-tally-recap{position:absolute;top:55%;left:50%;transform:translateX(-50%);width:min(36em,92%);max-height:39%;overflow:auto;background:var(--glass2);padding:.55em .8em;pointer-events:none;font-size:.85em}
+.dr-tally-controls{display:flex;flex-wrap:wrap;align-items:end;gap:.6em}.dr-tally-controls label{display:grid;gap:.2em;min-width:0}.dr-tally-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.dr-tally-table :is(th,td){padding:.35em .5em;text-align:start;border-bottom:1px solid #8885}.dr-tally-scroll{overflow-x:auto}.dr-tally-details{display:grid;gap:.65em}
+@media(max-width:1050px){.dr-hud-tally{width:min(13em,38vw);bottom:calc(var(--pad) + 9em)}}
+@media(max-width:560px){.dr-hud-tally,.dr-tally-recap{display:none}}
 `;

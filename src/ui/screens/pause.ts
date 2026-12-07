@@ -6,12 +6,15 @@ import { h } from '../dom';
 import { fmtClock } from '../format';
 import { buildHowTo } from './howto';
 import { buildSettings } from './settings';
+import { LedgerPage } from './ledger';
 
-type PausePage = 'root' | 'settings' | 'howto';
+type PausePage = 'root' | 'settings' | 'howto' | 'ledger';
 
 export class PauseScreen {
   readonly el: HTMLElement;
   private page: PausePage = 'root';
+  private ledger?: LedgerPage;
+  updateLedger() { this.ledger?.refresh(); }
 
   constructor(private readonly ctx: UiCtx) {
     this.el = h('div', { class: 'dr-screen dr-pause', hidden: true });
@@ -49,9 +52,10 @@ export class PauseScreen {
     const { ctx } = this;
     const { app } = ctx;
     ctx.tip.hide();
+    this.ledger=undefined;
     if (this.page !== 'root') {
-      const title = this.page === 'settings' ? tr('pause.settings') : tr('pause.howToPlay');
-      const body = this.page === 'settings' ? buildSettings(ctx, { allowReset: false }) : buildHowTo(ctx);
+      const title = this.page === 'ledger' ? tr('pause.ledger') : this.page === 'settings' ? tr('pause.settings') : tr('pause.howToPlay');
+      const body = this.page === 'ledger' && app.session ? (this.ledger=new LedgerPage(ctx,app.session)).el : this.page === 'settings' ? buildSettings(ctx, { allowReset: false }) : buildHowTo(ctx);
       this.el.replaceChildren(h('div', { class: 'dr-panel dr-pause-sub is-' + this.page, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
         h('header', { class: 'dr-sub-head' },
           h('button', { class: 'dr-btn', type: 'button', 'data-autofocus': '', onclick: () => this.back() }, tr('pause.back')),
@@ -80,6 +84,7 @@ export class PauseScreen {
           },
         }, tr('pause.resume')),
         h('button', { class: 'dr-btn', type: 'button', onclick: () => this.go('settings') }, tr('pause.settings')),
+        s?h('button', { class: 'dr-btn', type: 'button', 'data-k':'pause-ledger', onclick: () => this.go('ledger') }, tr('pause.ledger')):null,
         h('button', { class: 'dr-btn', type: 'button', onclick: () => this.go('howto') }, tr('pause.howToPlay')),
         lan?h('button',{class:'dr-btn',type:'button',onclick:()=>app.exitRun()},tr('lan.leave')):null,
         (!lan||app.lan?.leader)?h('button', {

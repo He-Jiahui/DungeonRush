@@ -141,3 +141,14 @@ The three ranged damage classes (t612u) follow the same rules: bound fiends, sna
 | `howto.jumpBody` | Attacks that run along the floor show a scalloped edge with small arrows. Jump as they land and they miss. Jumping does not avoid anything else. | 贴地攻击的预警边缘呈波纹并带小箭头。在其命中瞬间起跳即可躲开。跳跃无法躲避其他攻击。 |
 | `lan.error.loadout` | That skill setup is not valid for this specialization. | 该技能配置不适用于此专精。 |
 | `lan.error.seatSpec` | That specialization cannot take this seat. | 该专精无法担任此位置。 |
+
+### Field Tally (pending native review)
+
+| English | zh-CN | Usage |
+|---|---|---|
+| Tally / Ledger | 战绩板 / 战绩簿 | The live panel and the full pause-menu page |
+| Last Moments | 最后时刻 | The death recap |
+| Fight slip | 战斗小结 | The card after a boss or arena |
+| Taken / Damage taken | 承伤 / 承受伤害 | Short column label and full mode name; the results column already uses 承伤 |
+| Cleanse | 净化 | Matches the existing ability descriptions |
+| DPS / HPS | DPS / HPS | Kept in Latin letters; full names 每秒伤害 / 每秒治疗 |

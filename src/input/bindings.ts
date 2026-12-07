@@ -21,6 +21,8 @@ export const PAD_BINDINGS: Readonly<Record<number, Action>> = {
   9: 'pause',
   10: 'ult',
   11: 'lockTarget',
+  14: 'tallyView',
+  15: 'tallyMode',
 };
 export const PAD_LABELS: Readonly<Record<SlotKey, string>> = { basic: 'RT', heavy: 'LT', a1: 'X', a2: 'Y', a3: 'RB', a4:'LB', ult: 'L3', dodge: 'B' };
 export const TRIGGER_THRESHOLD = 0.35;

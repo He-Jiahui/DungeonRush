@@ -24,6 +24,7 @@ type MenuId = 'hub' | 'intro' | 'pause' | 'results' | null;
 export type { HubSelection };
 /** IUi plus the app shell's automation entry points */
 export interface UiShell extends IUi {
+  tallyState(): import('./hud/tally').TallyDock['state'];
   /** set the hub's selection and re-render; false when the hub is not the screen on show */
   hubSelect(sel: HubSelection): boolean;
 }
@@ -32,6 +33,7 @@ export interface UiShell extends IUi {
 const HOVER_GAP_MS = 70;
 
 class Ui implements UiShell {
+  tallyState() { return this.hud.tally.state; }
   private app!: IApp;
   private ctx!: UiCtx;
   private root!: HTMLElement;
@@ -141,8 +143,9 @@ class Ui implements UiShell {
   }
 
   update(realDt: number, session: ISessionView | null): void {
+    if(this.menu==='pause')this.pause.updateLedger();
     const dt = Number.isFinite(realDt) ? Math.max(0, Math.min(0.25, realDt)) : 0;
-    if (session && this.menu !== 'hub' && this.menu !== 'results') this.hud.update(dt, session);
+    if (session && this.menu !== 'hub' && this.menu !== 'results') this.hud.update(dt, session, this.menu === null);
     this.syncMotionClass();
   }
 

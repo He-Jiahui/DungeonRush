@@ -23,6 +23,7 @@ import { runSelfTests } from './game/selfTests';
 import { createView } from './view';
 import { createInput } from './input';
 import { createUi, type HubSelection, type UiShell } from './ui';
+import { tallyCommand } from './ui/tally/preferences';
 import { createAudio } from './audio';
 
 const MAX_TICKS_PER_FRAME = 5;
@@ -235,6 +236,10 @@ class App implements IApp {
   private frame(realDt: number): void {
     const session = this._session;
     const ctl = this.input.consume();
+    const tallySession = this.session;
+    if (ctl.tallyAction && tallySession && this.input.active && !this._paused && !tallySession.run.result) {
+      tallyCommand(this, tallySession, ctl.tallyAction);
+    }
     const lan = this.lan,
       replica = lan?.session;
     if (lan && replica) {
@@ -406,6 +411,7 @@ class App implements IApp {
         const p = s?.player;
         return {
           i18n: { locale:getLocale(), missing:missing.size },
+          tally: app.ui.tallyState(),
           selfId: app.lan?.session ? 'seat-' + s!.playerId : 'player-1',
           players: app.lan?.session
             ? Object.fromEntries(

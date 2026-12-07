@@ -10,11 +10,14 @@ import { Announcer } from './announcer';
 import { BossFrame, PartyFrames, PlayerHud, TargetFrame } from './frames';
 import { DownedOverlay, ObjectiveMarker, Reticle, Vignette, WipeOverlay } from './overlays';
 import { RunPanel } from './runPanel';
+import { TallyDock } from './tally';
+import { DownedRecap } from '../tally/recap';
 
 /** combo callouts within this window stack into a counter */
 const COMBO_CHAIN_WINDOW = 2.5;
 
 export class Hud {
+  readonly tally: TallyDock;
   readonly el: HTMLElement;
   private readonly player: PlayerHud;
   private readonly party: PartyFrames;
@@ -24,6 +27,7 @@ export class Hud {
   private readonly announcer: Announcer;
   private readonly vignette: Vignette;
   private readonly downed = new DownedOverlay();
+  private readonly recap = new DownedRecap();
   private readonly wipe = new WipeOverlay();
   private readonly reticle = new Reticle();
   private readonly objective: ObjectiveMarker;
@@ -40,6 +44,7 @@ export class Hud {
   private observer?: ResizeObserver;
 
   constructor(private readonly ctx: UiCtx) {
+    this.tally = new TallyDock(ctx);
     this.player = new PlayerHud(ctx);
     this.party = new PartyFrames(ctx);
     this.runPanel = new RunPanel(ctx);
@@ -58,7 +63,9 @@ export class Hud {
       h('div', { class: 'dr-hud-left' }, this.party.el),
       h('div', { class: 'dr-hud-right' }, this.runPanel.el, this.autoTag, this.announcer.toastLayer),
       h('div', { class: 'dr-hud-bottom' }, this.player.el),
+      this.tally.el,
       this.downed.el,
+      this.recap.el, this.recap.status,
       this.wipe.el,
     );
     // banners and callouts sit below whatever the top stack (boss + target frames) currently occupies
@@ -109,9 +116,10 @@ export class Hud {
     show(this.el, on && this.bound !== null);
   }
 
-  update(dt: number, session: ISessionView): void {
+  update(dt: number, session: ISessionView, showTally: boolean): void {
     if (session !== this.bound) this.bind(session);
     const p = session.player;
+    this.tally.update(dt, session, showTally && !this.el.hidden);
     this.player.update(dt, session);
     this.party.update(dt, session);
     this.boss.update(dt, session);
@@ -121,6 +129,7 @@ export class Hud {
     const low = p.alive && !p.downed && p.hp / Math.max(1, p.stats.maxHp) < 0.3;
     this.vignette.update(dt, low);
     this.downed.update(session);
+    this.recap.update(session, showTally);
     this.wipe.update(dt);
     this.reticle.update(session);
     this.objective.update(session);

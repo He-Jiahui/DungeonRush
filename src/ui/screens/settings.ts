@@ -1,5 +1,5 @@
 import { controlTable } from './howto';
-import { parseProfile } from '../../meta/profile';
+import { defaultTally, parseProfile } from '../../meta/profile';
 import { autoLocale, LOCALES, setLocale, storedChoice } from '../../i18n';
 import type { LocaleId } from '../../i18n/types';
 import type { LabelKey } from '../../i18n/types';
@@ -99,6 +99,16 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?:
     h('option',{value:'auto'},tr('settings.language.auto',{detected:detected.endonym})),
     LOCALES.map(l=>h('option',{value:l.id},l.status==='preview'?tr('settings.language.preview',{language:l.endonym}):l.endonym)));
   select.value = choice;
+  const tallyToggle = (key: 'show' | 'roleView' | 'slips') => {
+    const id = 'dr-set-tally-' + key;
+    return h('div', {class:'dr-set-row'},
+      h('label', {class:'dr-set-label',for:id}, tr(`settings.tally.${key}`)),
+      h('input', {id,class:'dr-switch',type:'checkbox',role:'switch','data-k':'set-tally-'+key,
+        checked:(s().tally ?? defaultTally())[key], onchange:(e:Event)=>{
+          ctx.sfx('click');
+          app.updateSettings({tally:{...(s().tally ?? defaultTally()),[key]:(e.target as HTMLInputElement).checked}});
+        }}),h('span',{class:'dr-set-val'}));
+  };
   const groups: HTMLElement[] = [
     bindEditor(ctx),
     h('fieldset',{class:'dr-set-group'},h('legend',null,tr('settings.language.label')),
@@ -107,6 +117,7 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?:
     h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('settings.cameraControls')), slider(SLIDERS.mouseSensitivity), toggle('invertY'), slider(SLIDERS.fov), slider(SLIDERS.shake)),
     h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('howto.controls')), controlTable(ctx)),
     h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('settings.displayComfort')), quality, toggle('showDamageNumbers'), toggle('reduceFlash')),
+    h('fieldset', {class:'dr-set-group'}, h('legend',null,tr('tally.name')),tallyToggle('show'),tallyToggle('roleView'),tallyToggle('slips')),
   ];
   if (opts.allowReset) {
     const status = h('p', { 'aria-live': 'polite' });

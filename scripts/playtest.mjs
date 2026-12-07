@@ -2,6 +2,7 @@
 // Chrome, runs window.__omGame.runSelfTests(), captures screenshots into playtest-out/, and exits non-zero on any
 // console error, failed self-test or failed assertion. Usage: npm run playtest [-- --headed] [--keep]
 import { partyLayouts, soloEntries } from './playtest-party.mjs';
+import { tallyControls } from './playtest-tally.mjs';
 import { walkLocale, switchLive } from './playtest-i18n.mjs';
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
@@ -80,6 +81,7 @@ try {
   await page.locator('.dr-enter').first().click();
   await sleep(500);
   check('intro dismissed and mouse captured', await page.evaluate(() => document.pointerLockElement !== null), 'pointer lock');
+  await tallyControls(page,check);
   const p0 = (await state()).players['player-1'];
   await page.keyboard.down('w');
   await sleep(1200);

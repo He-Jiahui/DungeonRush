@@ -65,6 +65,7 @@ export class Input implements IInput {
   private zoom = 0;
   private pause = false;
   private lockTarget = false;
+  private tallyAction: ControlState['tallyAction'];
   private interact = false;
   private wasLocked = false;
   private releasing = false;
@@ -200,6 +201,9 @@ export class Input implements IInput {
       this.press(action);
     } else if (action === 'jump') this.jump=true;
     else if (action === 'lockTarget') this.lockTarget = true;
+    else if (action === 'tallyView') this.tallyAction = 'view';
+    else if (action === 'tallyMode') this.tallyAction = e.shiftKey ? 'previous' : 'next';
+    else if (action === 'tallySpan') this.tallyAction = 'span';
     else if (action === 'interact') this.interact = true;
   }
 
@@ -260,6 +264,7 @@ export class Input implements IInput {
     this.pressed.length = 0;
     this.lookX = this.lookY = this.zoom = 0;
     this.jump=this.pause = this.lockTarget = this.interact = false;
+    this.tallyAction = undefined;
   }
 
   /** polls the first connected standard gamepad; returns its move vector contribution */
@@ -302,6 +307,8 @@ export class Input implements IInput {
       } else if (down && !was && this.padEngaged) {
         if(action==='jump')this.jump=true;
         if (action === 'lockTarget') this.lockTarget = true;
+        else if (action === 'tallyView') this.tallyAction = 'view';
+        else if (action === 'tallyMode') this.tallyAction = 'next';
         else if (action === 'interact') this.interact = true;
       }
     }
@@ -342,6 +349,7 @@ export class Input implements IInput {
       for (const s of this.padSlots) held[s] = true;
     }
     const state: ControlState = {
+      tallyAction: this.tallyAction,
       moveX: mx,
       moveY: my,
       held,
@@ -374,6 +382,9 @@ export class Input implements IInput {
       case 'interact': return pad?'Back':this.keyLabel(codeForSlot(action,this.bindings) ?? '');
       case 'pause':
         return pad ? 'Start' : this.keyLabel('Escape');
+      case 'tallyView': return pad ? 'D-pad ←' : this.keyLabel('KeyM');
+      case 'tallyMode': return pad ? 'D-pad →' : this.keyLabel('KeyN');
+      case 'tallySpan': return this.keyLabel('KeyB');
     }
   }
 

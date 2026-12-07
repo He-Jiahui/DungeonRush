@@ -1,7 +1,7 @@
 import type { Settings, SlotKey } from './types';
 
 /** gameplay actions that are not ability slots */
-export type UiAction = 'pause' | 'lockTarget' | 'interact' | 'jump';
+export type UiAction = 'pause' | 'lockTarget' | 'interact' | 'jump' | 'tallyView' | 'tallyMode' | 'tallySpan';
 export type MoveAction = 'forward' | 'back' | 'left' | 'right';
 export type Action = SlotKey | UiAction | MoveAction;
 
@@ -23,6 +23,9 @@ export const KEY_BINDINGS: Readonly<Record<string, Action>> = {
   Tab: 'lockTarget',
   Escape: 'pause',
   KeyG: 'interact',
+  KeyM: 'tallyView',
+  KeyN: 'tallyMode',
+  KeyB: 'tallySpan',
   Enter: 'interact',
   NumpadEnter: 'interact',
 };

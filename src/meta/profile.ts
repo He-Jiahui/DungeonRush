@@ -45,11 +45,12 @@ const MIGRATIONS: Record<number, (d: Json) => Json> = {
   0: (d) => ({ ...d }),
 };
 
+export const defaultTally = (): import('../core/types').TallyPreferences => ({show:true,roleView:true,slips:true,mode:'damage',view:'party',span:'fight'});
 export function defaultSettings(): Settings {
   return {
     bindMode:'classic',
     masterVolume: 0.8, sfxVolume: 0.9, musicVolume: 0.6, shake: 1, reduceFlash: false, mouseSensitivity: 1,
-    invertY: false, quality: 'high', showDamageNumbers: true, fov: TUNING.camera.fov,
+    invertY: false, quality: 'high', showDamageNumbers: true, fov: TUNING.camera.fov, tally:defaultTally(),
   };
 }
 
@@ -173,8 +174,16 @@ function sanitizeRole(v: unknown, cls: ClassKey, seen: Set<string>): RoleProgres
 function sanitizeSettings(v: unknown): Settings {
   const d = defaultSettings();
   if (!isObj(v)) return d;
+  const tally = defaultTally(), stored = v.tally;
+  if (isObj(stored)) {
+    for (const k of ['show','roleView','slips'] as const) if (typeof stored[k]==='boolean') tally[k]=stored[k];
+    if (stored.view==='party'||stored.view==='mine'||stored.view==='hidden') tally.view=stored.view;
+    if (stored.span==='fight'||stored.span==='run') tally.span=stored.span;
+    for (const mode of ['damage','healing','taken','interrupts','combos','deaths','cleanses'] as const) if (stored.mode===mode)tally.mode=mode;
+  }
   return {
     ...readBindSettings(v),
+    tally,
     masterVolume: num(v.masterVolume, d.masterVolume, 0, 1),
     sfxVolume: num(v.sfxVolume, d.sfxVolume, 0, 1),
     musicVolume: num(v.musicVolume, d.musicVolume, 0, 1),

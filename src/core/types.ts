@@ -1251,6 +1251,7 @@ export interface RoleProgress {
 export interface Settings {
   bindMode?: 'classic'|'numbers'|'hybrid'|'custom';
   customBinds?: import('./bindSettings').CustomBinds;
+  tally?: TallyPreferences;
   masterVolume: number;
   sfxVolume: number;
   musicVolume: number;
@@ -1273,6 +1274,10 @@ export interface SealRecord {
   at: string;
 }
 export interface SkillPreset { id: string; name: string; skills: (string | null)[] }
+export interface TallyPreferences {
+  show: boolean; roleView: boolean; slips: boolean;
+  mode: import('../tally/types').TallyMode; view: 'party'|'mine'|'hidden'; span: 'fight'|'run';
+}
 export interface Profile {
   skillPresets: Record<string, SkillPreset[]>;
   sortiePreset: Record<string, string>;
@@ -1580,11 +1585,12 @@ export interface AimState {
   point: Vec2;
 }
 
-export type InputAction = 'move' | 'look' | 'zoom' | 'lockTarget' | 'pause' | 'jump' | 'interact';
+export type InputAction = 'move' | 'look' | 'zoom' | 'lockTarget' | 'pause' | 'jump' | 'interact' | 'tallyView' | 'tallyMode' | 'tallySpan';
 
 /** raw per-frame control state gathered by the input module */
 export interface ControlState {
   jump?:boolean;
+  tallyAction?: 'view' | 'next' | 'previous' | 'span';
   /** camera-relative: x = strafe right (+1) / left (−1), y = forward (+1) / back (−1) */
   moveX: number;
   moveY: number;
