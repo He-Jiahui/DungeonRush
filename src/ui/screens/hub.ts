@@ -118,9 +118,11 @@ export class HubScreen {
     }
     if (sel.dungeonId && this.ctx.app.listDungeons().some((d) => d.id === sel.dungeonId)) state.dungeonId = p.lastDungeon = sel.dungeonId;
     if (sel.partyMode === 'party' || sel.partyMode === 'solo') state.partyMode = p.lastPartyMode = sel.partyMode;
-    for (const seat of PARTY_SEATS) {
-      const pick = sel.companions?.[seat];
-      if (isClassKey(pick) && CLASS_ROLE[pick] === seatRole(seat) && hasClass(pick)) p.companions[seat] = pick;
+    if (state.partyMode === 'party') {
+      for (const seat of PARTY_SEATS) {
+        const pick = sel.companions?.[seat];
+        if (isClassKey(pick) && CLASS_ROLE[pick] === seatRole(seat) && hasClass(pick)) p.companions[seat] = pick;
+      }
     }
     this.ctx.app.commitProfile();
     if (sel.tab && HUB_TABS.includes(sel.tab) && sel.tab !== state.tab) this.setTab(sel.tab);

@@ -74,8 +74,17 @@ export async function soloEntries(browser, url, check, errors) {
     await solo('autostart');
     await act('failRun'); await p.locator('.dr-res-actions [data-depth]').click();
     await solo('Run Again');
-    await act('hub'); await act('hubSelect',{partyMode:'solo',companions:{dps2:'rogue'}});
+    await act('hub');
+    const picks = () => p.evaluate(()=>window.__omGame.getState().profile.companions);
+    const saved = await picks();
+    await act('hubSelect',{partyMode:'solo',companions:{dps2:'rogue'}});
+    await act('hubSelect',{companions:{tank:'paladin',healer:'priest',dps:'rogue',dps3:'mage'}});
+    check('Solo hub automation keeps every saved Party pick', JSON.stringify(await picks())===JSON.stringify(saved));
     await p.locator('[data-k="start"]').click(); await solo('hubSelect and Start');
     await act('hub'); await act('startRun',{partyMode:'solo',companions:{dps3:'mage'}}); await solo('startRun');
+    await act('hub'); await act('hubSelect',{partyMode:'party'});
+    await p.locator('[data-k="start"]').click();
+    const restored = await p.evaluate(()=>window.__omGame.getState().run.party.slice(1).map(e=>e.classKey));
+    check('returning from Solo fields the saved Party', JSON.stringify(restored)===JSON.stringify([saved.tank,saved.healer,saved.dps2,saved.dps3]));
   } finally { await p.close(); }
 }
