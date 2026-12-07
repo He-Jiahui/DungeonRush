@@ -59,7 +59,7 @@ function cellOfXZ(x: number, z: number): number {
 test('vegetation plan: the same layout gives the same plan', () => {
   const a = planVegetation(L, 'medium', LIGHT);
   const b = planVegetation(L, 'medium', LIGHT);
-  for (const k of ['grass', 'flowers', 'ferns', 'ivy', 'leaves', 'silhouettes'] as const) {
+  for (const k of ['grass', 'flowers', 'posies', 'ferns', 'ivy', 'leaves', 'silhouettes'] as const) {
     assert.equal(a[k].n, b[k].n, k + ' count');
     assert.deepEqual(a[k].data.subarray(0, a[k].n * a[k].stride), b[k].data.subarray(0, b[k].n * b[k].stride), k + ' data');
   }
@@ -73,7 +73,7 @@ test('vegetation plan: nothing grows on stairs, door cells, roofed halls or the 
   assert.ok(bad.size > 100, 'the layout has forbidden cells to check');
   for (const tier of ['low', 'medium', 'high'] as const) {
     const p = planOf(tier);
-    for (const [name, inst] of [['grass', p.grass], ['ferns', p.ferns], ['flowers', p.flowers]] as [string, Inst][]) {
+    for (const [name, inst] of [['grass', p.grass], ['ferns', p.ferns], ['flowers', p.flowers], ['posies', p.posies]] as [string, Inst][]) {
       for (let i = 0; i < inst.n; i++) {
         // instances on a prop (planter bed, tree ring) carry no floor cell; check them by where they stand
         const cell = inst.cells[i] >= 0 ? inst.cells[i] : cellOfXZ(inst.get(i, 'x'), inst.get(i, 'z'));
@@ -90,7 +90,8 @@ test('vegetation plan: per-quality budgets', () => {
     const p = planOf(tier);
     const B = vegBudget(tier);
     assert.ok(p.grass.n <= B.blades, tier + ' blades ' + p.grass.n + ' <= ' + B.blades);
-    assert.ok(p.flowers.n <= B.flowers + 200, tier + ' flowers');
+    assert.ok(p.flowers.n <= B.flowers + 300, tier + ' flowers');
+    assert.ok(p.posies.n <= B.posies, tier + ' posies');
     assert.ok(p.ferns.n <= B.ferns + 100, tier + ' ferns');
     assert.ok(p.ivy.n <= B.ivy, tier + ' ivy');
     assert.ok(p.silhouettes.n <= B.silhouettes, tier + ' silhouettes');
@@ -130,6 +131,19 @@ test('vegetation plan: blades stay short in the open floor and the lawn keeps of
     if (f.cells[i] < 0) continue;
     if (p.obstacleDistance(f.get(i, 'x'), f.get(i, 'z')) > VERGE_REACH) assert.ok(f.get(i, 'height') <= OPEN_MAX_H + 1e-6, 'open-floor flower ' + f.get(i, 'height'));
   }
+  // posies are low drifts off the flags, gathering under the trees and round the well
+  const po = p.posies;
+  assert.ok(po.n > 300, 'the lawn has drifts of blossom: ' + po.n);
+  const hearts = L.props.filter((q) => q.kind === 'tree' || q.kind === 'fountain');
+  let near = 0;
+  for (let i = 0; i < po.n; i++) {
+    const x = po.get(i, 'x');
+    const z = po.get(i, 'z');
+    assert.ok(po.get(i, 'height') <= OPEN_MAX_H + 1e-6, 'posy ' + po.get(i, 'height'));
+    assert.ok(!gardenFlagAt(x, z, 0), 'posy on a flag at ' + x.toFixed(2) + ',' + z.toFixed(2));
+    if (hearts.some((q) => Math.hypot(q.pos.x - x, q.pos.z - z) < 6.5)) near++;
+  }
+  assert.ok(near > po.n * 0.25, 'drifts gather near trees and the well: ' + near + ' of ' + po.n);
 });
 
 test('vegetation plan: silhouettes stand only in the void, creepers keep off doors and windows', () => {

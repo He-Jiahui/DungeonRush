@@ -212,12 +212,13 @@ function drawCobble(ctx: CanvasRenderingContext2D, s: number): void {
 
 /** cloister garth: pale flags set in low moss and grass, the joints wide and green, a few flags sunk under the turf */
 function drawGarden(ctx: CanvasRenderingContext2D, s: number): void {
-  ctx.fillStyle = '#62765a';
+  // mid sage turf, the colour of the grass roots, so any gap in the sward reads as more grass
+  ctx.fillStyle = '#8cb07e';
   ctx.fillRect(0, 0, s, s);
   // turf: short strokes in a few close greens, no strong spots
   for (let k = 0; k < 5200; k++) {
-    const g = 104 + Math.floor(hash2(k, 81) * 46);
-    ctx.fillStyle = 'rgba(' + Math.floor(g * 0.78) + ',' + g + ',' + Math.floor(g * 0.74) + ',0.5)';
+    const g = 150 + Math.floor(hash2(k, 81) * 50);
+    ctx.fillStyle = 'rgba(' + Math.floor(g * 0.74) + ',' + g + ',' + Math.floor(g * 0.68) + ',0.5)';
     ctx.fillRect(hash2(k, 82) * s, hash2(k, 83) * s, 1.5, 2 + hash2(k, 84) * 4);
   }
   const rows = 4;
@@ -234,7 +235,7 @@ function drawGarden(ctx: CanvasRenderingContext2D, s: number): void {
           ctx.fillStyle = 'rgb(' + (g - 4) + ',' + g + ',' + (g - 1) + ')';
           ctx.fillRect(x + ox + 8, r * rh + 8, w - 16, rh - 16);
           // turf creeping over one edge of the flag
-          ctx.fillStyle = 'rgba(86,104,76,0.55)';
+          ctx.fillStyle = 'rgba(118,152,106,0.55)';
           ctx.fillRect(x + ox + 8, r * rh + rh - 8 - 6 - hash2(k, r + 93) * 10, w - 16, 6 + hash2(k, r + 93) * 10);
         }
       }

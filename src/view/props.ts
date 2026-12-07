@@ -436,8 +436,8 @@ export function buildProp(kind: Kind, t: ThemeDef, fit: PropFit = {}): { body: T
       // spikes grow out of it in the vegetation view
       ps.add(new THREE.BoxGeometry(3.1, 0.75, 1.3), paleOf(0.08), [0, 0.375, 0]);
       ps.add(new THREE.BoxGeometry(3.2, 0.12, 1.4), stone, [0, 0.8, 0]);
-      ps.add(new THREE.BoxGeometry(2.9, 0.06, 1.1), 0x262c22, [0, 0.84, 0]);
-      for (let k = 0; k < 4; k++) ps.add(new THREE.DodecahedronGeometry(0.36, 0), scaleHex(0x2f4c3e, 0.85 + hash2(k, 4) * 0.3), [-1.05 + k * 0.7, 0.86 + hash2(k, 5) * 0.04, (hash2(k, 6) - 0.5) * 0.3], [k, k, 0], [1.1, 0.35, 0.95]);
+      ps.add(new THREE.BoxGeometry(2.9, 0.06, 1.1), 0x3a3b2c, [0, 0.84, 0]);
+      for (let k = 0; k < 6; k++) ps.add(new THREE.DodecahedronGeometry(0.34, 0), scaleHex(0x55836a, 0.85 + hash2(k, 4) * 0.3), [-1.15 + k * 0.46, 0.9 + hash2(k, 5) * 0.05, (hash2(k, 6) - 0.5) * 0.5], [k, k, 0], [1.1, 0.5, 0.95]);
       break;
     case 'drape': {
       // long hanging cloth from an iron rod at the top of a wall, swallow-tailed, with an emblem

@@ -77,12 +77,14 @@ const GRASS_VERT = /* glsl */ `
   #include <common>
   #include <fog_pars_vertex>
   ${COMMON}
+  attribute vec4 aBlade;  // per vertex: the blade's angle in the fan, height share, root offset, lean share
   attribute vec3 aRoot;
   attribute vec4 aShape;  // height, width, yaw, lean
   attribute vec4 aTint;   // dry, lit, seed, rank
   attribute vec3 aWarm;
   uniform vec3 uLush;
   uniform vec3 uDry;
+  uniform vec3 uRoot;
   uniform vec3 uSheen;
   varying vec3 vCol;
   varying vec3 vWorld;
@@ -92,37 +94,37 @@ const GRASS_VERT = /* glsl */ `
     float t = position.y;
     float side = position.x;
     float dist = distance( cameraPosition, aRoot );
-    // distance thinning (matches grassKeep on the CPU): blades whose rank is past the kept fraction shrink away, the
+    // distance thinning (matches grassKeep on the CPU): tufts whose rank is past the kept fraction shrink away, the
     // rest widen a little so the far lawn keeps its cover
-    float keep = clamp( 1.0 - ( dist - 15.0 ) / 45.0, 0.15, 1.0 );
+    float keep = clamp( 1.0 - ( dist - 25.0 ) / 50.0, 0.2, 1.0 );
     float vis = 1.0 - smoothstep( keep - 0.06, keep, aTint.w );
-    float h = aShape.x * vis;
-    float w = aShape.y * vis * ( 1.0 / sqrt( keep ) ) * ( 1.0 + dist * 0.01 );
-    vec2 dir = vec2( cos( aShape.z ), sin( aShape.z ) );
+    float h = aShape.x * aBlade.y * vis;
+    float w = aShape.y * vis * ( 1.0 / sqrt( keep ) ) * ( 1.0 + dist * 0.012 );
+    // each blade of the tuft leaves the root on its own heading and arches outward along it
+    float ang = aShape.z + aBlade.x;
+    vec2 dir = vec2( cos( ang ), sin( ang ) );
     vec2 perp = vec2( -dir.y, dir.x );
-    float seed = aTint.z;
+    float seed = fract( aTint.z + aBlade.x * 0.37 );
+    vec3 root = aRoot + vec3( dir.x, 0.0, dir.y ) * aBlade.z;
     // wind: the gust front bends the blade along the wind, a quick flutter shivers it; both grow toward the tip
     float g = vegGust( aRoot.xz );
     float flutter = sin( uTime * ( 6.0 + seed * 4.0 ) + seed * 40.0 + aRoot.x * 1.7 ) * ( 0.05 + 0.1 * g );
-    vec2 bend = dir * aShape.w * 0.4 + WIND * ( g * g * 0.7 + 0.1 ) + perp * flutter;
+    vec2 bend = dir * aShape.w * aBlade.w * 0.55 + WIND * ( g * g * 0.65 + 0.1 ) + perp * flutter;
     float b2 = min( dot( bend, bend ), 1.6 );
-    vec3 p = aRoot;
-    p.xz += bend * h * t * t + perp * side * w * ( 1.0 - 0.8 * t );
+    vec3 p = root;
+    p.xz += bend * h * t * t + perp * side * w * ( 1.0 - 0.85 * t );
     p.y += h * t * ( 1.0 - 0.3 * b2 * t );
-    // shading normal: mostly up (the lawn reads as a lit surface), rounded across the blade, leaning with the bend
+    // shading normal: mostly up (the sward reads as a lit surface), rounded across the blade, leaning with the bend
     vec3 N = normalize( vec3( -bend.x * 0.6 + perp.x * side * 1.2, 1.0, -bend.y * 0.6 + perp.y * side * 1.2 ) );
-    float dry = aTint.x;
-    vec3 albedo = mix( uLush, uDry, dry ) * ( 0.82 + seed * 0.36 );
-    // root darkening (fake ambient occlusion in the turf) and paler tips
-    albedo *= mix( 0.55, 1.0, smoothstep( 0.0, 0.7, t ) ) * ( 0.95 + 0.22 * t );
+    vec3 tone = mix( uLush, uDry, aTint.x ) * ( 0.86 + seed * 0.28 );
+    // deep green at the root (the shade inside the sward), the blade's own tone above
+    vec3 albedo = mix( uRoot, tone, smoothstep( 0.0, 0.65, t ) ) * ( 0.95 + 0.12 * t );
     float lit = aTint.y;
     vec3 c = vegLight( albedo, N, lit, aWarm, 0.7 );
-    // backlit sheen: looking toward the moon the tips catch a silver rim
+    // backlit sheen: looking toward the moon the tips catch a silver rim; a faint silver on every tip in moonlight
     vec3 V = normalize( cameraPosition - p );
     float back = pow( clamp( dot( -V, uKeyDir ) * 0.5 + 0.5, 0.0, 1.0 ), 6.0 );
-    c += uSheen * uKeyColor * uKeyI * back * t * t * lit * 0.07;
-    // moon-silvered tips: the top of the lawn catches the key like dew
-    c += uSheen * uKeyColor * uKeyI * t * t * lit * 0.012;
+    c += uSheen * uKeyColor * uKeyI * ( back * 0.05 + 0.006 ) * t * t * lit;
     vCol = c;
     vWorld = p;
     vRootY = aRoot.y;
@@ -187,7 +189,7 @@ const PLANT_VERT = /* glsl */ `
       lp.z += 0.04 + ( lp.y + size * 0.5 ) * 0.25;
     #elif defined( FLOWER )
       lp.y *= height;
-      lp.xz *= aPart > 0.5 ? size : 1.0;
+      lp.xz *= aPart > 0.2 ? size : 1.0;
       lp.x += aTilt * lp.y * lp.y / max( height, 0.05 );
     #else
       lp *= vec3( size, height, size );
@@ -226,6 +228,8 @@ const PLANT_VERT = /* glsl */ `
     vRootY = aRoot.y;
     #ifdef IVY
       vFlat = 0.0;
+    #elif defined( FLOWER )
+      vFlat = height < 0.26 ? 1.0 : 0.0;
     #else
       vFlat = height < 0.26 && size < 0.8 ? 1.0 : 0.0;
     #endif
@@ -383,15 +387,37 @@ const TREE_FRAG = /* glsl */ `
 
 // ───────────────────────────── geometry ─────────────────────────────
 
-/** one tapered blade: two segments and a tip (5 vertices, 3 triangles); x across (-0.5..0.5), y along (0..1) */
-function bladeGeometry(): THREE.InstancedBufferGeometry {
-  const g = new THREE.InstancedBufferGeometry();
-  const ys = [0, 0.55];
+/**
+ * A tuft: five thin blades springing from a small patch round one root, each a sliver (one triangle; the vertex
+ * shader still curves it with the lean and the wind), 5 triangles in all. Per vertex: x across the blade (-0.5..0.5), y along it (0..1), and aBlade (the blade's
+ * heading in the fan, its share of the tuft height, how far from the root it springs, its share of the outward lean).
+ */
+function tuftGeometry(): THREE.InstancedBufferGeometry {
+  const blades: [number, number, number, number, number][] = [
+    [0.0, 1.0, 0.01, 0.9, 1],
+    [2.5, 0.84, 0.04, 1.15, 1],
+    [4.3, 0.72, 0.055, 1.35, 1],
+    [1.25, 0.92, 0.035, 1.1, 1],
+    [5.4, 0.66, 0.06, 1.5, 1],
+  ];
   const pos: number[] = [];
-  for (const y of ys) pos.push(-0.5, y, 0, 0.5, y, 0);
-  pos.push(0, 1, 0);
-  const idx = [0, 1, 3, 0, 3, 2, 2, 3, 4];
+  const bl: number[] = [];
+  const idx: number[] = [];
+  for (const [ang, hs, off, lean, segs] of blades) {
+    const v0 = pos.length / 3;
+    const ys = segs === 2 ? [0, 0.55] : [0];
+    for (const y of ys) {
+      pos.push(-0.5, y, 0, 0.5, y, 0);
+      for (let k = 0; k < 2; k++) bl.push(ang, hs, off, lean);
+    }
+    pos.push(0, 1, 0);
+    bl.push(ang, hs, off, lean);
+    if (segs === 2) idx.push(v0, v0 + 1, v0 + 3, v0, v0 + 3, v0 + 2, v0 + 2, v0 + 3, v0 + 4);
+    else idx.push(v0, v0 + 1, v0 + 2);
+  }
+  const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aBlade', new THREE.Float32BufferAttribute(bl, 4));
   g.setIndex(idx);
   return g;
 }
@@ -474,6 +500,63 @@ function flowerGeometry(): THREE.InstancedBufferGeometry {
     }
     // a flat floret facing up
     quad([-s, y + 0.01, -s], [s, y + 0.01, -s], [s, y + 0.01, s], [-s, y + 0.01, s], [0, 1, 0], 1, [y, y, y, y]);
+  });
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aBend', new THREE.Float32BufferAttribute(bend, 1));
+  g.setAttribute('aPart', new THREE.Float32BufferAttribute(part, 1));
+  g.setIndex(idx);
+  return g;
+}
+
+/**
+ * A posy: five small blossoms on short stems, splayed round one root. Each head is a flat floret facing up and one
+ * upright card; the stems are single slivers. aPart: 0.25 stems (scaled with the posy's size), 1 heads.
+ */
+function posyGeometry(): THREE.InstancedBufferGeometry {
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const uv: number[] = [];
+  const bend: number[] = [];
+  const part: number[] = [];
+  const idx: number[] = [];
+  const heads: [number, number, number, number][] = [
+    [0, 0, 1, 0.055],
+    [0.12, 0.05, 0.78, 0.05],
+    [-0.08, 0.12, 0.9, 0.048],
+    [-0.11, -0.07, 0.7, 0.045],
+    [0.06, -0.12, 0.84, 0.05],
+  ];
+  heads.forEach(([hx, hz, hy, s], k) => {
+    // stem: a sliver from the root to the head
+    let v = pos.length / 3;
+    pos.push(-0.008, 0, 0, 0.008, 0, 0, hx, hy, hz);
+    for (let q = 0; q < 3; q++) nor.push(0, 0.5, 1);
+    uv.push(0, 0, 1, 0, 0.5, 1);
+    bend.push(0, 0, hy);
+    part.push(0.25, 0.25, 0.25);
+    idx.push(v, v + 1, v + 2);
+    // flat floret facing up
+    v = pos.length / 3;
+    pos.push(hx - s, hy, hz - s, hx + s, hy, hz - s, hx + s, hy, hz + s, hx - s, hy, hz + s);
+    for (let q = 0; q < 4; q++) nor.push(0, 1, 0);
+    uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    bend.push(hy, hy, hy, hy);
+    part.push(1, 1, 1, 1);
+    idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
+    // upright card so the head still reads from low cameras
+    const r = k * 1.3;
+    const cx = Math.cos(r) * s;
+    const cz = Math.sin(r) * s;
+    v = pos.length / 3;
+    pos.push(hx - cx, hy - s * 0.7, hz - cz, hx + cx, hy - s * 0.7, hz + cz, hx + cx, hy + s * 1.1, hz + cz, hx - cx, hy + s * 1.1, hz - cz);
+    for (let q = 0; q < 4; q++) nor.push(0, 1, 0);
+    uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    bend.push(hy, hy, hy, hy);
+    part.push(1, 1, 1, 1);
+    idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
   });
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -719,18 +802,20 @@ export class VegetationView {
     if (leafTex) this.disposables.push(leafTex);
 
     // ── grass ──
-    const blade = bladeGeometry();
+    const blade = tuftGeometry();
     this.disposables.push(blade);
     const grassMat = mat(GRASS_VERT, GRASS_FRAG, {
-      uLush: { value: col(0x7ab69a) },
-      uDry: { value: col(0xc6ccaa) },
-      uSheen: { value: col(0xdcecff) },
+      uLush: { value: col(0x6a9a78) },
+      uDry: { value: col(0xa2ac8c) },
+      uRoot: { value: col(0x34573c) },
+      uSheen: { value: col(0xd6e6f0) },
     });
     const G = plan.grass;
     for (const rows of chunked(G, grassChunk, 'rank').values()) {
       const geo = new THREE.InstancedBufferGeometry();
       geo.index = blade.index;
       geo.setAttribute('position', blade.getAttribute('position'));
+      geo.setAttribute('aBlade', blade.getAttribute('aBlade'));
       geo.setAttribute('aRoot', attr(G, rows, ['x', 'y', 'z']));
       geo.setAttribute('aShape', attr(G, rows, ['h', 'w', 'yaw', 'lean']));
       geo.setAttribute('aTint', attr(G, rows, ['dry', 'lit', 'seed', 'rank']));
@@ -744,14 +829,14 @@ export class VegetationView {
       mesh.matrixAutoUpdate = false;
       this.root.add(mesh);
       this.disposables.push(geo);
-      this.grassChunks.push({ mesh, geo, n: rows.length, box, tris: 3 });
+      this.grassChunks.push({ mesh, geo, n: rows.length, box, tris: 5 });
     }
 
     // ── ferns, flowers, ivy ──
-    const plantMesh = (inst: Inst, base: THREE.InstancedBufferGeometry, m: THREE.ShaderMaterial, name: string): void => {
+    const plantMesh = (inst: Inst, base: THREE.InstancedBufferGeometry, m: THREE.ShaderMaterial, name: string, size = plantChunk): void => {
       this.disposables.push(base);
       if (inst.n === 0) return;
-      for (const rows of chunked(inst, plantChunk).values()) {
+      for (const rows of chunked(inst, size).values()) {
         const geo = new THREE.InstancedBufferGeometry();
         geo.index = base.index;
         for (const k of ['position', 'normal', 'uv', 'aBend', 'aPart']) geo.setAttribute(k, base.getAttribute(k));
@@ -773,7 +858,10 @@ export class VegetationView {
     };
     const leafU = { uLeaf: { value: leafTex } };
     plantMesh(plan.ferns, fernGeometry(), mat(PLANT_VERT, PLANT_FRAG, { uStem: { value: col(0x3c5a48) } }), 'ferns');
-    plantMesh(plan.flowers, flowerGeometry(), mat(PLANT_VERT, PLANT_FRAG, { uStem: { value: col(0x4a6e58) } }, { FLOWER: '' }), 'flowers');
+    const flowerMat = mat(PLANT_VERT, PLANT_FRAG, { uStem: { value: col(0x4a6e58) } }, { FLOWER: '' });
+    plantMesh(plan.flowers, flowerGeometry(), flowerMat, 'flowers');
+    // few and cheap: one draw for all of them
+    plantMesh(plan.posies, posyGeometry(), flowerMat, 'posies', 4096);
     if (leafTex) plantMesh(plan.ivy, cardGeometry(), mat(PLANT_VERT, PLANT_FRAG, { uStem: { value: col(0x3c5a48) }, ...leafU }, { IVY: '' }), 'ivy');
 
     // ── tree crowns ──

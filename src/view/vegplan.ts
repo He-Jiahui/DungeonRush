@@ -22,6 +22,7 @@ import { hash2, valueNoise } from './util';
 export type VegTier = 'low' | 'medium' | 'high';
 
 export interface VegBudget {
+  /** grass tufts (instances; the view draws four thin blades per tuft) */
   blades: number;
   flowers: number;
   ferns: number;
@@ -29,6 +30,8 @@ export interface VegBudget {
   ivy: number;
   /** leaf-cluster cards per tree canopy */
   leavesPerTree: number;
+  /** posies: low clusters of five blossoms in the lawn drifts */
+  posies: number;
   /** view-only conifer silhouettes outside the playable area */
   silhouettes: number;
 }
@@ -36,11 +39,11 @@ export interface VegBudget {
 export function vegBudget(tier: VegTier): VegBudget {
   switch (tier) {
     case 'low':
-      return { blades: 12000, flowers: 360, ferns: 220, ivy: 0, leavesPerTree: 300, silhouettes: 70 };
+      return { blades: 5000, flowers: 360, ferns: 220, ivy: 0, leavesPerTree: 300, silhouettes: 70, posies: 160 };
     case 'high':
-      return { blades: 180000, flowers: 3600, ferns: 1500, ivy: 9000, leavesPerTree: 900, silhouettes: 200 };
+      return { blades: 120000, flowers: 3600, ferns: 1500, ivy: 9000, leavesPerTree: 900, silhouettes: 200, posies: 2400 };
     default:
-      return { blades: 90000, flowers: 2200, ferns: 950, ivy: 5200, leavesPerTree: 620, silhouettes: 150 };
+      return { blades: 70000, flowers: 2200, ferns: 950, ivy: 5200, leavesPerTree: 620, silhouettes: 150, posies: 1400 };
   }
 }
 
@@ -137,6 +140,7 @@ export interface VegPlanStats {
   blades: number;
   bladesBeforeBudget: number;
   flowers: number;
+  posies: number;
   ferns: number;
   ivy: number;
   leaves: number;
@@ -151,6 +155,8 @@ export interface VegPlanStats {
 export interface VegPlan {
   grass: Inst;
   flowers: Inst;
+  /** low five-blossom clusters (same fields as flowers; the view draws a posy per instance) */
+  posies: Inst;
   ferns: Inst;
   ivy: Inst;
   leaves: Inst;
@@ -482,17 +488,17 @@ export function planVegetation(L: DungeonLayout, tier: VegTier, light: LightPara
     return warmOut;
   };
 
-  // ── grass ──
+  // ── grass: every instance is a tuft of four thin blades fanned from one root (the view draws the fan) ──
   const grass = new Inst(GRASS_FIELDS, 1 << 15);
-  // blades per m² at full (medium) density
-  const tierK = tier === 'low' ? 0.22 : tier === 'high' ? 1.7 : 1;
-  const LAWN_D = 80 * tierK;
-  const VERGE_D = 28 * tierK;
-  const JOINT_D: Record<number, number> = { [CELL.cobble]: 3.2 * tierK, [CELL.rough]: 2.6 * tierK, [CELL.joints]: 1.6 * tierK, [CELL.walk]: 0 };
+  // tufts per m² at full (medium) density: the lawn takes the lion's share, joints in the paving very little
+  const tierK = tier === 'low' ? 0.3 : tier === 'high' ? 1.6 : 1;
+  const LAWN_D = 52 * tierK;
+  const VERGE_D = 16 * tierK;
+  const JOINT_D: Record<number, number> = { [CELL.cobble]: 0.3 * tierK, [CELL.rough]: 0.5 * tierK, [CELL.joints]: 0.2 * tierK, [CELL.walk]: 0 };
   let openMaxH = 0;
-  // fewer blades on the lower tiers are drawn a little wider so the cover holds
-  const widthK = tier === 'low' ? 1.5 : tier === 'high' ? 1 : 1.12;
-  const addBlade = (cell: number, x: number, z: number, y: number, h: number, w: number, yaw: number, lean: number, dry: number, salt: number): void => {
+  // fewer tufts on the lower tiers are drawn a little wider so the cover holds
+  const widthK = tier === 'low' ? 1.5 : tier === 'high' ? 0.9 : 1;
+  const addTuft = (cell: number, x: number, z: number, y: number, h: number, w: number, yaw: number, lean: number, dry: number, salt: number): void => {
     const warm = warmAt(x, y + h * 0.5, z, 0.7);
     grass.push(cell, x, y, z, h, w * widthK, yaw, lean, dry, litAt(x, y, z), h3(x, z, salt + 7), h3(z, x, salt + 11), warm[0], warm[1], warm[2]);
   };
@@ -510,18 +516,18 @@ export function planVegetation(L: DungeonLayout, tier: VegTier, light: LightPara
       for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
         const x = x0 + ((a + h3(c * 31 + a, r * 17 + b, 1)) / n) * cs;
         const z = z0 + ((b + h3(c * 13 + b, r * 29 + a, 2)) / n) * cs;
-        if (gardenFlagAt(x, z)) continue;
+        if (gardenFlagAt(x, z, 1)) continue;
         const d = obDist(x, z);
         if (d < 0.06) continue;
         const patch = valueNoise(x * 0.35 + 5.3, z * 0.35 + 1.1);
-        // thinner patches where the noise is low
-        if (h3(x, z, 3) > 0.45 + patch * 0.8) continue;
+        // a little thinner where the noise is low
+        if (h3(x, z, 3) > 0.72 + patch * 0.5) continue;
         const tall = smooth(VERGE_REACH, 0.25, d);
-        const hOpen = 0.08 + patch * 0.08 + h3(x, z, 4) * 0.04;
-        const h = d > VERGE_REACH ? Math.min(OPEN_MAX_H, hOpen) : Math.min(VERGE_MAX_H, hOpen + tall * (0.22 + h3(x, z, 5) * 0.2));
-        const w = (d > VERGE_REACH ? 0.05 : 0.055 + tall * 0.02) + h3(x, z, 6) * 0.02;
+        const hOpen = 0.13 + patch * 0.05 + h3(x, z, 4) * 0.02;
+        const h = d > VERGE_REACH ? Math.min(OPEN_MAX_H, hOpen) : Math.min(VERGE_MAX_H, hOpen + tall * (0.18 + h3(x, z, 5) * 0.2));
+        const w = 0.024 + tall * 0.006 + h3(x, z, 6) * 0.008;
         if (d > VERGE_REACH) openMaxH = Math.max(openMaxH, h);
-        addBlade(i, x, z, y, h, w, h3(x, z, 8) * Math.PI * 2, 0.15 + h3(x, z, 9) * 0.45, Math.max(0, dryNoise(x, z) - tall * 0.25), 20);
+        addTuft(i, x, z, y, h, w, h3(x, z, 8) * Math.PI * 2, 0.2 + h3(x, z, 9) * 0.35, Math.max(0, dryNoise(x, z) - tall * 0.25), 20);
       }
       continue;
     }
@@ -530,12 +536,12 @@ export function planVegetation(L: DungeonLayout, tier: VegTier, light: LightPara
     const vergeD = obDist(x0 + cs / 2, z0 + cs / 2) < VERGE_REACH + 0.75 ? VERGE_D : 0;
     const maxD = tuftD * 1.8 + vergeD;
     if (maxD <= 0) continue;
-    const tufts = Math.floor((maxD * cs * cs) / 5 + h3(c, r, 30));
-    for (let t = 0; t < tufts; t++) {
+    const tries = Math.floor(maxD * cs * cs + h3(c, r, 30));
+    for (let t = 0; t < tries; t++) {
       const tx = x0 + h3(c + t * 0.37, r, 31) * cs;
       const tz = z0 + h3(r + t * 0.53, c, 32) * cs;
       const d = obDist(tx, tz);
-      if (d < 0.08) continue;
+      if (d < 0.07) continue;
       // the paved walk and avenue only keep the verge hugging a wall or prop
       if (cls === CELL.walk && d > 0.6) continue;
       // joint tufts gather in patches (damp hollows, less-trodden corners) rather than an even sprinkle
@@ -544,24 +550,14 @@ export function planVegetation(L: DungeonLayout, tier: VegTier, light: LightPara
       if (h3(tx, tz, 33) * maxD > dens) continue;
       const tall = smooth(VERGE_REACH, 0.25, d);
       const hardy = cls === CELL.rough ? 1 : 0;
-      const nb = 4 + Math.floor(h3(tx, tz, 34) * 5);
-      const baseH = d > VERGE_REACH ? 0.09 + h3(tx, tz, 35) * 0.09 : 0.14 + tall * (0.28 + h3(tx, tz, 36) * 0.18);
-      for (let b = 0; b < nb; b++) {
-        const a = (b / nb) * Math.PI * 2 + h3(tx, tz, 37 + b);
-        const rr = 0.03 + h3(tz, tx, 40 + b) * 0.1;
-        const x = tx + Math.cos(a) * rr;
-        const z = tz + Math.sin(a) * rr;
-        const db = obDist(x, z);
-        if (db < 0.05) continue;
-        let h = Math.min(VERGE_MAX_H, baseH * (0.6 + h3(x, z, 41) * 0.5));
-        if (db > VERGE_REACH) {
-          h = Math.min(OPEN_MAX_H, h);
-          openMaxH = Math.max(openMaxH, h);
-        }
-        const w = (db > VERGE_REACH ? 0.045 : 0.055) + h3(x, z, 42) * 0.018;
-        // blades of a tuft arch outward from its heart
-        addBlade(i, x, z, y, h, w, a, 0.3 + h3(x, z, 43) * 0.5, Math.max(0, Math.min(1, dryNoise(x, z) * 0.8 + 0.12 + hardy * 0.35 - tall * 0.2)), 50);
+      let h = d > VERGE_REACH ? 0.1 + h3(tx, tz, 35) * 0.08 : 0.14 + tall * (0.24 + h3(tx, tz, 36) * 0.2);
+      h = Math.min(VERGE_MAX_H, h);
+      if (d > VERGE_REACH) {
+        h = Math.min(OPEN_MAX_H, h);
+        openMaxH = Math.max(openMaxH, h);
       }
+      const w = 0.022 + tall * 0.008 + h3(tx, tz, 42) * 0.008;
+      addTuft(i, tx, tz, y, h, w, h3(tx, tz, 37) * Math.PI * 2, 0.3 + h3(tx, tz, 43) * 0.4, Math.max(0, Math.min(1, dryNoise(tx, tz) * 0.8 + 0.12 + hardy * 0.35 - tall * 0.2)), 50);
     }
   }
   const bladesBeforeBudget = grass.n;
@@ -612,21 +608,56 @@ export function planVegetation(L: DungeonLayout, tier: VegTier, light: LightPara
     const warm = warmAt(x, y + height, z, 0.5);
     flowers.push(cell, x, y, z, size, height, h3(x, z, salt + 1) * Math.PI * 2, h3(x, z, salt + 2), litAt(x, y, z), pick[0], pick[1], pick[2], 0.18 + (pi === 2 ? 0.5 : 0) + h3(x, z, salt + 3) * 0.15, warm[0], warm[1], warm[2], (h3(x, z, salt + 4) - 0.5) * 0.3);
   };
+  // meadow drifts: posies of low pale blossoms gathering in the turf, thickest under the trees and round the well
+  const posies = new Inst(PLANT_FIELDS, 1024);
+  const hearts: { x: number; z: number; r: number }[] = [];
+  for (const p of L.props) {
+    if (!Number.isFinite(p.pos.x + p.pos.z)) continue;
+    if (p.kind === 'tree') hearts.push({ x: p.pos.x, z: p.pos.z, r: 6.5 });
+    else if (p.kind === 'fountain') hearts.push({ x: p.pos.x, z: p.pos.z, r: 6 });
+  }
+  const nearHeart = (x: number, z: number): number => {
+    let best = 0;
+    for (const h of hearts) best = Math.max(best, smooth(h.r, h.r * 0.35, Math.hypot(x - h.x, z - h.z)));
+    return best;
+  };
+  const posyPetals: [number, number, number][] = [hexLinear(0xf2f4ff), hexLinear(0xd2c4f4), mixLin(glow, [1, 1, 1], 0.55), hexLinear(0xe6ecff), hexLinear(0xbfaeea)];
+  const offFlag = (x: number, z: number): boolean => !gardenFlagAt(x, z, -8);
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     const i = r * cols + c;
     if (cellClass[i] !== CELL.lawn) continue;
     const y = el(c, r);
-    // meadow drifts: patches of low blossoms in the turf
-    for (let k = 0; k < 3; k++) {
+    for (let k = 0; k < 6; k++) {
       const x = ox + (c + h3(c * 5 + k, r, 70)) * cs;
       const z = oz + (r + h3(r * 5 + k, c, 71)) * cs;
-      if (gardenFlagAt(x, z, 0)) continue;
-      const drift = valueNoise(x * 0.22 + 3.3, z * 0.22 + 9.1);
-      if (drift < 0.62 || h3(x, z, 72) > (drift - 0.6) * 2.4) continue;
+      const drift = valueNoise(x * 0.2 + 3.3, z * 0.2 + 9.1) * 0.85 + nearHeart(x, z) * 0.55;
+      if (drift < 0.5 || h3(x, z, 72) > (drift - 0.45) * 2.2) continue;
+      if (!offFlag(x, z)) continue;
       const d = obDist(x, z);
-      if (d < 0.15) continue;
-      const tall = d < VERGE_REACH;
-      addFlower(i, x, y, z, tall ? 0.3 + h3(x, z, 73) * 0.3 : 0.13 + h3(x, z, 73) * 0.06, tall ? 1.1 : 1.0, 74);
+      if (d < 0.3) continue;
+      const pi = Math.floor(h3(x, z, 74) * posyPetals.length) % posyPetals.length;
+      const pick = posyPetals[pi];
+      const warm = warmAt(x, y + 0.15, z, 0.5);
+      const height = Math.min(OPEN_MAX_H, 0.12 + h3(x, z, 73) * 0.07);
+      posies.push(i, x, y, z, 1 + h3(x, z, 75) * 0.35, height, h3(x, z, 76) * Math.PI * 2, h3(x, z, 77), litAt(x, y, z), pick[0], pick[1], pick[2], 0.12 + (pi === 2 ? 0.25 : 0) + h3(x, z, 78) * 0.1, warm[0], warm[1], warm[2], 0);
+    }
+  }
+  // seed heads: a few taller grass stems standing out of the verge at wall feet, straw-pale against the stone
+  const seedCol = hexLinear(0xc4c09c);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const i = r * cols + c;
+    const cls = cellClass[i];
+    if (cls === CELL.none || cls === CELL.walk) continue;
+    const y = el(c, r);
+    for (let k = 0; k < 2; k++) {
+      const x = ox + (c + h3(c * 3 + k, r, 85)) * cs;
+      const z = oz + (r + h3(r * 3 + k, c, 86)) * cs;
+      const d = obDist(x, z);
+      if (d < 0.12 || d > 0.7) continue;
+      if (valueNoise(x * 0.3 - 7.7, z * 0.3 + 2.2) < 0.45 || h3(x, z, 87) > 0.55) continue;
+      const warm = warmAt(x, y + 0.5, z, 0.5);
+      const tone = 0.8 + h3(x, z, 88) * 0.3;
+      flowers.push(i, x, y, z, 0.45 + h3(x, z, 89) * 0.2, 0.42 + h3(x, z, 90) * 0.17, h3(x, z, 91) * Math.PI * 2, h3(x, z, 92), litAt(x, y, z), seedCol[0] * tone, seedCol[1] * tone, seedCol[2] * tone, 0, warm[0], warm[1], warm[2], (h3(x, z, 93) - 0.5) * 0.5);
     }
   }
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -654,13 +685,13 @@ export function planVegetation(L: DungeonLayout, tier: VegTier, light: LightPara
       for (let k = 0; k < 7; k++) {
         const [x, z] = local((-1.25 + k * 0.42 + (h3(p.pos.x, k, 90) - 0.5) * 0.15) * s, (h3(p.pos.z, k, 91) - 0.5) * 0.5 * s);
         const warm = warmAt(x, top + 0.4, z, 0.5);
-        const col = mixLin(mixLin(fernCol, [0.2, 0.36, 0.26], 0.4), fernDry, h3(x, z, 92) * 0.3);
-        const size = (0.75 + h3(x, z, 93) * 0.25) * s;
+        const col = mixLin(mixLin(fernCol, [0.3, 0.48, 0.34], 0.6), fernDry, h3(x, z, 92) * 0.3);
+        const size = (0.8 + h3(x, z, 93) * 0.25) * s;
         ferns.push(-1, x, top, z, size, size * 1.05, h3(x, z, 94) * Math.PI * 2, h3(x, z, 95), litAt(x, top, z), col[0], col[1], col[2], 0, warm[0], warm[1], warm[2], 0);
       }
-      for (let k = 0; k < 12; k++) {
+      for (let k = 0; k < 18; k++) {
         const [x, z] = local((h3(p.pos.x, k, 96) - 0.5) * 2.7 * s, (h3(p.pos.z, k, 97) - 0.5) * 0.95 * s);
-        addFlower(-1, x, top, z, 0.4 + h3(x, z, 98) * 0.4, 1.1, 99 + k);
+        addFlower(-1, x, top, z, 0.55 + h3(x, z, 98) * 0.45, 1.35, 99 + k);
       }
     } else if (p.kind === 'tree') {
       const ringTop = g + 0.42 * s;
@@ -674,16 +705,20 @@ export function planVegetation(L: DungeonLayout, tier: VegTier, light: LightPara
         const size = (0.5 + h3(x, z, 102) * 0.2) * s;
         ferns.push(-1, x, ringTop, z, size, size, a, h3(x, z, 103), litAt(x, ringTop, z) * 0.7, col[0], col[1], col[2], 0, warm[0], warm[1], warm[2], 0);
       }
-      for (let k = 0; k < 7; k++) {
+      for (let k = 0; k < 12; k++) {
         const a = h3(p.pos.x, k, 104) * Math.PI * 2;
         const rr = (0.35 + h3(p.pos.z, k, 105) * 0.5) * s;
-        addFlower(-1, p.pos.x + Math.cos(a) * rr, ringTop, p.pos.z + Math.sin(a) * rr, 0.35 + h3(a, rr, 106) * 0.3, 1, 107 + k);
+        addFlower(-1, p.pos.x + Math.cos(a) * rr, ringTop, p.pos.z + Math.sin(a) * rr, 0.4 + h3(a, rr, 106) * 0.35, 1.25, 107 + k);
       }
     }
   }
   if (ferns.n > B.ferns) {
     const keep = B.ferns / ferns.n;
     ferns.filter((i) => ferns.cells[i] < 0 || h3(ferns.get(i, 'x'), ferns.get(i, 'z'), 110) < keep);
+  }
+  if (posies.n > B.posies) {
+    const keep = B.posies / posies.n;
+    posies.filter((i) => h3(posies.get(i, 'x'), posies.get(i, 'z'), 112) < keep);
   }
   if (flowers.n > B.flowers) {
     const keep = B.flowers / flowers.n;
@@ -873,6 +908,7 @@ export function planVegetation(L: DungeonLayout, tier: VegTier, light: LightPara
   return {
     grass,
     flowers,
+    posies,
     ferns,
     ivy,
     leaves,
@@ -885,6 +921,7 @@ export function planVegetation(L: DungeonLayout, tier: VegTier, light: LightPara
       blades: grass.n,
       bladesBeforeBudget,
       flowers: flowers.n,
+      posies: posies.n,
       ferns: ferns.n,
       ivy: ivy.n,
       leaves: leaves.n,
@@ -904,5 +941,5 @@ export function chunkKey(x: number, z: number, size: number): number {
 
 /** distance thinning the view applies to grass: the fraction of a chunk's blades drawn at distance d (m) */
 export function grassKeep(d: number): number {
-  return Math.max(0.15, Math.min(1, 1 - (d - 15) / 45));
+  return Math.max(0.2, Math.min(1, 1 - (d - 25) / 50));
 }
