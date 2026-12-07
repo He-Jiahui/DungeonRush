@@ -21,9 +21,15 @@ This is an AI draft. Native-speaker review is pending. The endonym is **简体�
 | Mage / Ink | 法师 / 墨能 | Class and resource. |
 | Priest / Piety | 牧师 / 虔诚 | Class and resource. |
 | Haldis / Tamsk / Ysmer / Lioren | 哈尔迪斯 / 塔姆斯克 / 伊斯默 / 利奥伦 | Companions in class order. |
+| Ashbinder / Kindling | 缚烬师 / 薪火 | Class and resource (t612u ranged damage). |
+| Snarewright / Tension | 罗网匠 / 弦力 | Class and resource (t612u ranged damage). |
+| Galecarver / Static | 刻风师 / 静电 | Class and resource (t612u ranged damage). |
+| Corvane / Ettra / Brannoch | 科尔瓦恩 / 埃特拉 / 布兰诺赫 | Companions of the three ranged classes, in class order. |
 | Moonwake Citadel | 月守要塞 | Match run objectives and HUD. |
 | Bell-Warden Ostric / Saint Ilvane the Eclipsed | 守钟人奥斯特里克 / 蚀月圣者伊尔凡 | Match run objectives and HUD. |
 
 Translate descriptive names for classes, abilities, enemies, bosses, rooms, dungeons, affixes and statuses. For a named boss, transliterate the personal name and translate the title; use the same name in announcements and target frames. Keep the endonym English in the picker. Native reviewers should compare short HUD labels against their full tooltip and confirm the combat instructions clearly distinguish spreading out, stacking and interrupting.
 
 For Moonwake and the four additional classes, use the preview catalog's class name and resourceName pairs, and the companion names keyed by class (not seat). Keep the same terms for each room's wing in the run panel and arrival card. In boss instructions, “guardian” as a player target means the tank; distinguish that from a named enemy guardian. In Shared Vigil the party stacks to split the hit; in Umbral Brand the marked players spread. Native review of these additions is PENDING.
+
+The three ranged damage classes (t612u) follow the same rules: bound fiends, snares and storm posts are translated descriptively, never as a borrowed term from another game. A Gnawling clings to one enemy, a snare waits until an enemy steps in, and a storm post stays where it was carved; native reviewers should check that the tooltips make those three behaviours distinct. Native review of these additions is PENDING.
