@@ -37,5 +37,32 @@ Third-party material distributed in or with this repository
 3. Development-only tools (not distributed): esbuild (MIT), TypeScript (Apache-2.0), tsx (MIT),
    playwright-core (Apache-2.0), @types/* (MIT).
 
+4. Environment-look references (methods; nothing copied)
+
+   The lighting, atmosphere, vegetation and post-processing of the game (src/view/atmosphere.ts, sky.ts, lightrig.ts,
+   lampfx.ts, post.ts, vegetation.ts, vegplan.ts) were written for this repository after studying how the following
+   MIT-licensed scenes build their look. All of them are fully procedural and ship no third-party art that could be
+   reused; no source code, shader text, texture, model, audio or prose from them is included here. They are credited
+   because their recipes informed the look (see README "Environment look"):
+
+   - zalo/LanternTown — MIT License, Copyright (c) 2026 Johnathon Selstad.
+     https://github.com/zalo/LanternTown (studied at commit 35caee91a7f8f2bbebe07b7da8265c80dc333ca6)
+     Informed: amber lanterns on a navy night, a halo on every fitting, wet paving, a moonlit cloud deck.
+   - StarKnightt/golden-line — MIT License, Copyright (c) 2026 Prasenjit (StarKnightt).
+     https://github.com/StarKnightt/golden-line (studied at commit 279ad16b35cb5518c3bb581a433df336e0761625)
+     Informed: layered hazed ridges with mist at their feet, land fading to the sky colour, restrained bloom.
+   - MeltTheManual/stonehenge-solstice — MIT License, Copyright (c) 2026 MeltTheManual.
+     https://github.com/MeltTheManual/stonehenge-solstice (studied at commit fa8720e58d437c9aee07043b21b7658d536e669e)
+     Informed: instanced grass with a travelling gust and tip flutter, haze tinted by the light, streaked cloud.
+   - Leonxlnx/unsung-vale — MIT License, Copyright (c) 2026 The Unsung Vale contributors.
+     https://github.com/Leonxlnx/unsung-vale (studied at commit 9f61b0d80b18c6cf661f72372545b3f9214fb455)
+     Informed: leaf-cluster tree crowns, flower spikes, height haze, light shafts, a split-tone grade.
+     (That repository's audio is third-party CC BY / CC0 material, not MIT; none of it is used.)
+
+   The MIT licence text with these copyright lines is in LICENSES/MIT-look-references.txt.
+
+   StarKnightt/sky-islands and yisky/rainy-night-webgpu carry NO licence. Only ideas were taken from them (a sea
+   of clouds below the play space, backlit haze, warm light pools in cold fog); no asset, code or text was copied.
+
 Reference repositories and the local file esc.html were studied for METHODS only (see README "Method references").
 No code, assets or text from them is included in this repository.

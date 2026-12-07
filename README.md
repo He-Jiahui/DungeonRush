@@ -118,6 +118,34 @@ stairs 8–20 m wide. The garth and the rampart look back down into the bailey. 
 HUD names each wing as you cross into it. Height is drawn, not simulated: combat stays on flat terraces and a parapet
 blocks movement and sight like a wall.
 
+## Environment look
+
+The three dungeons share one look stack in `src/view`, driven by small per-theme records, so a dungeon's whole mood is
+a handful of numbers rather than scattered constants:
+
+| Layer | Module | What it does |
+|---|---|---|
+| Atmosphere | `atmosphere.ts` | one fog model for every material: distance haze that drifts to the horizon colour, a height mist pooled below the floor with slow drifting noise, a glow in the haze toward the moon, a clear zone around the camera so fights stay readable |
+| Sky | `sky.ts` | cloud dome with a soft moon, corona and stars; a sea of clouds under the citadel; five hazed ridge lines and distant lit towers for scale |
+| Light | `lightrig.ts`, `lampfx.ts`, `citadel.ts` | a cold moon key with soft shadows over a darker fill, warm baked lantern pools with a wash at the wall feet, a procedural sky environment map for stone and armour sheen, wet paving, lantern glare, mist cones under lamp posts and moon shafts through arches |
+| Vegetation | `vegplan.ts`, `vegetation.ts` | a deterministic planting plan (lawn in the cloister garth, verges at wall feet, tufts in paving joints, ferns, flower drifts, ivy, leaf-card tree crowns, conifer silhouettes beyond the walls) drawn instanced with gust-and-flutter wind |
+| Post | `post.ts` | Neutral tone curve (keeps the danger orange-red on hue), soft-knee bloom, one grade pass (contrast, saturation, hue-preserving split tone, vignette, grain, dither), light shafts from the visible moon |
+
+**Moonwake Citadel** is the showcase: amber lamps on a navy night above a sea of clouds. **Emberfall Foundry** gets a
+low warm smoke, ember-brown far haze and forge bounce in its environment light; **The Drowned Reliquary** a cold floor
+mist, teal haze and wet stone. Vegetation never grows on stairs, door cells, walks or boss floors, open combat floor
+only carries blades under 0.2 m, and low blades are drawn *under* telegraphs, target rings and the objective beacon.
+
+Quality tiers: **low** renders straight to the canvas (no bloom, grade or shafts; the fog, sky, lighting and a thinned
+planting stay), **medium** and **high** run the full stack.
+
+Screenshots of the look (gitignored, never committed):
+
+```sh
+node scripts/shots-view.mjs --set envlook --out playtest-out/env-look/after     # 12 Moonwake + 2 Emberfall + 2 Reliquary frames
+node scripts/shots-view.mjs --set moonwake --quality low                        # the citadel art-direction angles on another tier
+```
+
 ## Feature checklist
 
 | Requirement | Status |
@@ -149,7 +177,8 @@ npm run check        # typecheck + test + build
   AI companions (`tests/integration/classRuns.test.ts`).
 - `npm run playtest` starts a run by clicking the real UI, moves with real key presses under pointer lock, checks pause,
   the lose path, a bot-played full dungeon through all boss phases to the win screen, the runtime self-tests
-  (`window.__omGame.runSelfTests()`) and that there are no console errors. It then picks each added class and its
+  (`window.__omGame.runSelfTests()`, including an `environmentLook` check that fog, height mist, environment light,
+  tone curve, sky and vegetation are in effect for the dungeon on screen) and that there are no console errors. It then picks each added class and its
   companions with real clicks in the hub, starts from the UI, sends real inputs and lets the bot fight the opening rooms;
   and it selects Moonwake Citadel in the hub, walks the arrival terrace and has the bot clear the whole instance through
   every wing. Screenshots land in `playtest-out/`.
@@ -186,6 +215,10 @@ design/plan.md  design intent and rules                 tests/     node:test sui
 - Human pacing is a guess: the bot clears depth 1 in about 5.5–6.5 minutes with a party and 5.5–7.5 minutes solo, of an
   8:30–9:00 clock (Moonwake Citadel: about 6–7 minutes with a party and 6.5–8.5 solo, of a 10:00 clock). Solo falls behind party as depth grows (at depth 10 the solo bot rarely beats the clock).
 - Emberfall's orange-red floor makes busy fights visually dense; readability was tuned from screenshots only.
+- The environment look was art-directed from fixed-angle screenshots rendered by headless Chrome with software GL. It
+  has not been judged by a person on a real display, and its cost on real GPUs is unmeasured (the lawn writes a custom
+  depth, which gives up early depth rejection). Grass does not receive live shadows; its moon shadow and lantern warmth
+  are baked per blade. The moon and clouds are painted on a dome, not simulated.
 - Navigation is a grid A* with path smoothing rather than a navmesh library (the dungeons are grid-authored).
 - Height in Moonwake Citadel is drawn, not simulated: there is no jumping, falling or high-ground rule, a parapet is a
   wall to the simulation. Ground effects follow the floor over steps, stairs and the dais (within 0.15 m on flat floor and
@@ -213,6 +246,15 @@ Design methods only — no code, assets, names or text — were studied from: Wo
 general; the MIT-licensed repos `achrefelouafi/*AbilityCasting*ThreeJS`, `StarKnightt/golden-line`, `zalo/LanternTown`,
 `MeltTheManual/stonehenge-solstice`, `Leonxlnx/unsung-vale`; `StarKnightt/sky-islands` (no licence → methods only); and a
 local single-file reference game (hit feel and enemy AI methods). None of their content is in this repository.
+
+For the environment look (see "Environment look" above), the four MIT scenes were studied again for their recipes and
+are credited in `NOTICE` section 4: `zalo/LanternTown` (amber lanterns on navy, a halo on every fitting, wet paving,
+moonlit cloud), `StarKnightt/golden-line` (layered hazed ridges, land fading into the sky colour, restrained bloom),
+`MeltTheManual/stonehenge-solstice` (instanced grass with gusts, haze tinted by the light) and `Leonxlnx/unsung-vale`
+(leaf-cluster crowns, flower spikes, height haze, light shafts, split-tone grade). All four are fully procedural and
+carry no reusable third-party art, so the look here is new procedural code written for this renderer; nothing was
+copied. `StarKnightt/sky-islands` and `yisky/rainy-night-webgpu` have no licence: ideas only (a sea of clouds below
+the play space, backlit haze, warm pools in cold fog).
 
 For Moonwake Citadel and the four added classes, only those repositories' READMEs, design notes and source comment headers were read, for
 methods: building architecture from a small parametric kit at three scales of detail, far silhouettes and fog that keep
