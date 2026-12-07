@@ -133,11 +133,15 @@ a handful of numbers rather than scattered constants:
 
 **Moonwake Citadel** is the showcase: amber lamps on a navy night above a sea of clouds. **Emberfall Foundry** gets a
 low warm smoke, ember-brown far haze and forge bounce in its environment light; **The Drowned Reliquary** a cold floor
-mist, teal haze and wet stone. Vegetation never grows on stairs, door cells, walks or boss floors, open combat floor
-only carries blades under 0.2 m, and low blades are drawn *under* telegraphs, target rings and the objective beacon.
+mist, teal haze and wet stone. Nothing grows on stairs, door cells, roofed halls or boss floors, and the paved walks
+keep only a hand's width of verge against a wall or prop. Open combat floor (further than 1.2 m from a wall or prop)
+only carries blades under 0.2 m, and everything under 0.26 m is drawn *under* telegraphs, target rings and the
+objective beacon. Tall verge, ferns and flower spikes stand only against walls, kerbs, tree rings and planters; a
+free-standing lamp post keeps just a low ring of tufts.
 
-Quality tiers: **low** renders straight to the canvas (no bloom, grade or shafts; the fog, sky, lighting and a thinned
-planting stay), **medium** and **high** run the full stack.
+Quality tiers: **low** renders straight to the canvas (no bloom, no grade and no screen-space shafts from the moon; the
+fog, sky, lighting, a thinned planting and the lamp glare, mist cones and arch shafts at half strength stay), **medium**
+and **high** run the full stack.
 
 Screenshots of the look (gitignored, never committed):
 

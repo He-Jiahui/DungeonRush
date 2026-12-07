@@ -212,7 +212,7 @@ export class DungeonView {
     this.sky = t.sky ? new SkyView(layout, time, keyDir ?? new THREE.Vector3(0.42, 1, 0.3).normalize(), q.ambientCount >= 300 ? 1 : 0) : null;
     if (this.sky) this.root.add(this.sky.root);
     const kd = keyDir ?? new THREE.Vector3(0.42, 1, 0.3).normalize();
-    this.vegetation = this.citadel ? new VegetationView(layout, q, time, this.ground, kd) : null;
+    this.vegetation = this.citadel ? new VegetationView(layout, q, time, kd) : null;
     if (this.vegetation) this.root.add(this.vegetation.root);
     for (const door of layout.doors) this.buildDoor(door, time);
     this.buildProps(layout.props, time);
@@ -781,22 +781,7 @@ export class DungeonView {
           fit.span = Math.round(Math.max(2, p.span ?? 6) * 2) / 2;
           sc = [1, 1, s];
         }
-        if (kind === 'window' || kind === 'drape') {
-          const side = this.wallSide(p.pos);
-          if (side) {
-            yaw = Math.atan2(-side[0], -side[1]);
-            const cell = L.cell;
-            if (side[0] !== 0) x = L.origin.x + (Math.floor((x - L.origin.x) / cell) + (side[0] > 0 ? 1 : 0)) * cell - side[0] * 0.36;
-            if (side[1] !== 0) z = L.origin.z + (Math.floor((z - L.origin.z) / cell) + (side[1] > 0 ? 1 : 0)) * cell - side[1] * 0.36;
-            // look one more cell out: the face may be one cell further than the prop's own cell
-            const c2 = Math.floor((x + side[0] * 0.5 - L.origin.x) / cell);
-            const r2 = Math.floor((z + side[1] * 0.5 - L.origin.z) / cell);
-            if (L.tiles[r2 * L.cols + c2] !== 2) {
-              x += side[0] * cell;
-              z += side[1] * cell;
-            }
-          }
-        }
+        if (kind === 'window' || kind === 'drape') ({ x, z, yaw } = this.windowFrame(p));
         const key = kind + '|' + (fit.height ?? '') + '|' + (fit.span ?? '');
         let g = groups.get(key);
         if (!g) {
@@ -917,7 +902,7 @@ export class DungeonView {
         if (!Number.isFinite(p.pos.x + p.pos.z)) continue;
         if (p.kind === 'arch') {
           // a soft column of moonlight slanting down through the arch's opening
-          const span = Math.max(2, p.span ?? 6) * (Number.isFinite(p.scale) && p.scale > 0 ? 1 : 1);
+          const span = Math.max(2, p.span ?? 6);
           const g = this.ground(p.pos.x, p.pos.z);
           const top = Math.max(5, this.roomHeight(p.pos)) * 0.82;
           const len = top / Math.max(0.3, -dir.y);
@@ -964,7 +949,7 @@ export class DungeonView {
     for (const m of [buildGlare(glare, time, this.d), buildCones(cones, this.d), buildShafts(shafts, time, this.d), buildSpill(spill, this.d)]) if (m) this.root.add(m);
   }
 
-  /** where a window prop ends up: turned away from its wall and pushed back against it (as buildCitadelProps places it) */
+  /** where a window or drape ends up: turned away from its wall and pushed back against it */
   private windowFrame(p: PropDef): { x: number; z: number; yaw: number } {
     const L = this.layout;
     let x = p.pos.x;
@@ -976,6 +961,7 @@ export class DungeonView {
       const cell = L.cell;
       if (side[0] !== 0) x = L.origin.x + (Math.floor((x - L.origin.x) / cell) + (side[0] > 0 ? 1 : 0)) * cell - side[0] * 0.36;
       if (side[1] !== 0) z = L.origin.z + (Math.floor((z - L.origin.z) / cell) + (side[1] > 0 ? 1 : 0)) * cell - side[1] * 0.36;
+      // look one more cell out: the face may be one cell further than the prop's own cell
       const c2 = Math.floor((x + side[0] * 0.5 - L.origin.x) / cell);
       const r2 = Math.floor((z + side[1] * 0.5 - L.origin.z) / cell);
       if (L.tiles[r2 * L.cols + c2] !== 2) {

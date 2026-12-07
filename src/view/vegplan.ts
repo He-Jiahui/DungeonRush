@@ -22,7 +22,7 @@ import { hash2, valueNoise } from './util';
 export type VegTier = 'low' | 'medium' | 'high';
 
 export interface VegBudget {
-  /** grass tufts (instances; the view draws four thin blades per tuft) */
+  /** grass tufts (instances; the view draws five thin blades per tuft) */
   blades: number;
   flowers: number;
   ferns: number;
@@ -54,8 +54,12 @@ export function vegTier(q: { ambientCount: number }): VegTier {
 
 /** blades further than this from any obstacle are in the open floor: short and thin */
 export const VERGE_REACH = 1.2;
+/** a lamp post's verge reaches VERGE_REACH minus this (0.25 m), where blades are still under the flattened height */
+export const LAMP_VERGE_BIAS = 0.95;
 /** tallest blade allowed in the open floor (m) */
 export const OPEN_MAX_H = 0.2;
+/** blades and low heads under this height are drawn with their depth flattened onto the floor, under every decal */
+export const FLAT_MAX_H = 0.26;
 /** tallest verge blade (m) */
 export const VERGE_MAX_H = 0.6;
 /** grass chunk edge (m): one draw call per chunk, culled and thinned by distance */
@@ -222,7 +226,8 @@ export function gardenFlagAt(x: number, z: number, inset = 3): boolean {
   return false;
 }
 
-interface Obstacle { kind: 'circle' | 'box'; x: number; z: number; r: number; hx: number; hz: number; c: number; s: number }
+/** bias: metres added to the distance outside the footprint, so the verge round it stays narrow and low (lamp posts) */
+interface Obstacle { kind: 'circle' | 'box'; x: number; z: number; r: number; hx: number; hz: number; c: number; s: number; bias?: number }
 
 /** footprint of a prop for growth purposes (null = it does not shape the ground cover) */
 function propObstacle(p: PropDef): Obstacle | null {
@@ -234,7 +239,9 @@ function propObstacle(p: PropDef): Obstacle | null {
     case 'colossus': return circle(2.6);
     case 'column': return circle(0.9);
     case 'bell': return circle(2.2);
-    case 'lamp': return circle(0.34);
+    // a lamp post stands in open combat floor (the bailey's avenue, the courts): it keeps a low ring of tufts at its
+    // foot, never the tall verge, ferns or seed heads that would cover a ground telegraph
+    case 'lamp': return { ...circle(0.34), bias: LAMP_VERGE_BIAS };
     case 'statue': case 'altar': case 'tomb': return circle(1.0);
     case 'pillar': return circle(0.6);
     case 'rubble': return circle(0.8);
@@ -247,7 +254,10 @@ function propObstacle(p: PropDef): Obstacle | null {
 
 /** signed distance from a point to an obstacle's footprint (negative inside) */
 function obstacleDist(o: Obstacle, x: number, z: number): number {
-  if (o.kind === 'circle') return Math.hypot(x - o.x, z - o.z) - o.r;
+  if (o.kind === 'circle') {
+    const d = Math.hypot(x - o.x, z - o.z) - o.r;
+    return o.bias && d >= 0.07 ? d + o.bias : d;
+  }
   const dx = x - o.x;
   const dz = z - o.z;
   // into the box frame (a yaw about +Y maps local x to (cos, -sin) and local z to (sin, cos))
@@ -488,7 +498,7 @@ export function planVegetation(L: DungeonLayout, tier: VegTier, light: LightPara
     return warmOut;
   };
 
-  // ── grass: every instance is a tuft of four thin blades fanned from one root (the view draws the fan) ──
+  // ── grass: every instance is a tuft of five thin blades fanned from one root (the view draws the fan) ──
   const grass = new Inst(GRASS_FIELDS, 1 << 15);
   // tufts per m² at full (medium) density: the lawn takes the lion's share, joints in the paving very little
   const tierK = tier === 'low' ? 0.3 : tier === 'high' ? 1.6 : 1;

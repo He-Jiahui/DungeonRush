@@ -1386,6 +1386,8 @@ export interface LookStatus {
   /** layout lights, and how many of them are warm flickering ones (lanterns, torches, braziers) */
   lights: number;
   lamps: number;
+  /** shader programs that failed to link (three's diagnostics; 0 on a healthy frame) */
+  shaderFailures: number;
   /** instanced plant counts, null when the theme grows none */
   vegetation: { blades: number; plants: number } | null;
 }

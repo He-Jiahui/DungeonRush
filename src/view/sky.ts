@@ -177,7 +177,8 @@ export class SkyView {
       fog: false,
     }));
     this.dome = new THREE.Mesh(this.d.add(new THREE.SphereGeometry(10, 48, 24)), mat);
-    this.dome.renderOrder = -10;
+    // the sky draws after the opaque scene (dome last): depth testing then skips every sky pixel a wall or floor covers
+    this.dome.renderOrder = 10;
     this.dome.frustumCulled = false;
     this.root.add(this.dome);
     this.buildSea(layout, shared, detail);
@@ -296,7 +297,7 @@ export class SkyView {
       fog: false,
     }));
     const sea = new THREE.Mesh(geo, mat);
-    sea.renderOrder = -8;
+    sea.renderOrder = 8;
     this.root.add(sea);
   }
 
@@ -442,7 +443,7 @@ export class SkyView {
     }));
     const far = new THREE.Mesh(geo, mat);
     far.frustumCulled = false;
-    far.renderOrder = -9;
+    far.renderOrder = 9;
     this.root.add(far);
   }
 

@@ -175,6 +175,7 @@ export function buildEnvironment(renderer: THREE.WebGLRenderer, look: LightLook,
 export class LightRig {
   look: LightLook | null = null;
   private env: THREE.WebGLRenderTarget | null = null;
+  private readonly keyDir = new THREE.Vector3(0, 1, 0);
   constructor(private readonly hemi: THREE.HemisphereLight, private readonly key: THREE.DirectionalLight) {}
 
   /** set the lights for a theme; returns the look so the view can size its shadow box and far plane */
@@ -187,17 +188,27 @@ export class LightRig {
     this.key.color.setHex(look.keyColor);
     this.key.intensity = look.keyIntensity;
     this.key.shadow.radius = look.shadowRadius;
+    this.keyDir.copy(keyDir);
+    this.bindEnv(scene, renderer, look);
+    return look;
+  }
+
+  /** the environment map is rendered content: a restored WebGL context has lost it, so render it again */
+  restore(scene: THREE.Scene, renderer: THREE.WebGLRenderer): void {
+    if (this.look) this.bindEnv(scene, renderer, this.look);
+  }
+
+  private bindEnv(scene: THREE.Scene, renderer: THREE.WebGLRenderer, look: LightLook): void {
     this.dropEnv(scene);
+    scene.environmentIntensity = look.envIntensity;
     try {
-      this.env = buildEnvironment(renderer, look, keyDir);
+      this.env = buildEnvironment(renderer, look, this.keyDir);
       scene.environment = this.env.texture;
-      scene.environmentIntensity = look.envIntensity;
     } catch (err) {
       // no environment is a look downgrade, never a reason to fail a session
       console.warn('[view] environment map', err);
       this.env = null;
     }
-    return look;
   }
 
   private dropEnv(scene: THREE.Scene | null): void {

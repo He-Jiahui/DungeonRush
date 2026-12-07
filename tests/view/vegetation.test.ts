@@ -4,7 +4,7 @@ import type { DungeonLayout } from '../../src/core/types';
 import { buildLayout } from '../../src/run/layout';
 import { roomCells } from '../../src/view/rooms';
 import {
-  CELL, GRASS_FIELDS, OPEN_MAX_H, VERGE_MAX_H, VERGE_REACH, gardenFlagAt, grassKeep, planVegetation, vegBudget, vegTier,
+  CELL, FLAT_MAX_H, GRASS_FIELDS, OPEN_MAX_H, VERGE_MAX_H, VERGE_REACH, gardenFlagAt, grassKeep, planVegetation, vegBudget, vegTier,
   type Inst, type VegPlan, type VegTier,
 } from '../../src/view/vegplan';
 import { installTestContent } from '../run/helpers';
@@ -23,7 +23,10 @@ const planOf = (tier: VegTier): VegPlan => {
   return p;
 };
 
-/** floor cells nothing may grow on, worked out here independently of the plan's own classes */
+/**
+ * Floor cells nothing may grow on: door cells, roofed halls, the boss room and stair treads. The stair rule (a step of
+ * 2 cm to 0.75 m to a neighbour) is the same rule the plan uses, restated here; the other three come from the layout.
+ */
 function forbiddenCells(): Set<number> {
   const out = new Set<number>();
   const { cols, rows } = L;
@@ -104,6 +107,35 @@ test('vegetation plan: per-quality budgets', () => {
   assert.equal(vegTier({ ambientCount: 160 }), 'low');
   assert.equal(vegTier({ ambientCount: 340 }), 'medium');
   assert.equal(vegTier({ ambientCount: 520 }), 'high');
+});
+
+test('vegetation plan: lamp posts in open floor keep only a low ring of tufts (telegraphs draw over it)', () => {
+  assert.ok(OPEN_MAX_H < FLAT_MAX_H, 'open-floor blades are always under the flattened height');
+  // the lantern posts of the bailey's avenue and courts: more than 3 m from any wall, ledge or other prop
+  const posts = L.props.filter((q) => q.kind === 'lamp' && L.props.every((o) => o === q || Math.hypot(o.pos.x - q.pos.x, o.pos.z - q.pos.z) > 3)).filter((q) => {
+    for (let a = 0; a < 8; a++) {
+      const i = cellOfXZ(q.pos.x + Math.cos((a * Math.PI) / 4) * 3, q.pos.z + Math.sin((a * Math.PI) / 4) * 3);
+      if (i < 0 || L.tiles[i] !== 1) return false;
+    }
+    return true;
+  });
+  assert.ok(posts.length >= 4, 'free-standing lamp posts: ' + posts.length);
+  for (const tier of ['low', 'medium', 'high'] as VegTier[]) {
+    const p = planOf(tier);
+    const near = (x: number, z: number): boolean => posts.some((q) => Math.hypot(x - q.pos.x, z - q.pos.z) < 1.6);
+    const g = p.grass;
+    let ring = 0;
+    for (let i = 0; i < g.n; i++) {
+      if (!near(g.get(i, 'x'), g.get(i, 'z'))) continue;
+      ring++;
+      assert.ok(g.get(i, 'h') < FLAT_MAX_H, tier + ': tuft at a lamp post is ' + g.get(i, 'h').toFixed(3) + ' m');
+    }
+    if (tier !== 'low') assert.ok(ring > 0, tier + ': the posts keep their ring of tufts');
+    for (let i = 0; i < p.ferns.n; i++) assert.ok(!near(p.ferns.get(i, 'x'), p.ferns.get(i, 'z')), tier + ': fern at a lamp post');
+    for (let i = 0; i < p.flowers.n; i++) {
+      if (near(p.flowers.get(i, 'x'), p.flowers.get(i, 'z'))) assert.ok(p.flowers.get(i, 'height') < FLAT_MAX_H, tier + ': tall flower at a lamp post');
+    }
+  }
 });
 
 test('vegetation plan: blades stay short in the open floor and the lawn keeps off the flags', () => {

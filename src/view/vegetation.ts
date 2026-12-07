@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import type { DungeonLayout } from '../core/types';
 import { atmosphereUniforms } from './atmosphere';
-import type { GroundFn } from './ground';
 import { lightLook } from './lightrig';
 import type { QualityProfile } from './quality';
-import { CHUNK, GRASS_FIELDS, LEAF_FIELDS, PLANT_CHUNK, PLANT_FIELDS, TREE_FIELDS, chunkKey, grassKeep, planVegetation, vegTier, type Inst, type VegPlanStats } from './vegplan';
+import { CHUNK, FLAT_MAX_H, GRASS_FIELDS, LEAF_FIELDS, PLANT_CHUNK, PLANT_FIELDS, TREE_FIELDS, chunkKey, grassKeep, planVegetation, vegTier, type Inst, type VegPlanStats } from './vegplan';
 
 /**
  * Living ground cover for a citadel layout: a lawn and verges of wind-blown grass, ferns and moon-pale flower spikes,
@@ -18,7 +17,9 @@ import { CHUNK, GRASS_FIELDS, LEAF_FIELDS, PLANT_CHUNK, PLANT_FIELDS, TREE_FIELD
  *
  * Readability: grass and low plants on the walkable floor write a depth flattened onto the ground (their height
  * squeezed into the 2 cm under the decal lift), so ground telegraphs, party rings and other decals always draw over
- * them while the blades still sort correctly among themselves and against walls and figures.
+ * them while the blades still sort correctly among themselves and against figures. The flattened depth lies along the
+ * view ray, so a short blade within a hand's width in front of a wall foot or a riser can lose to it; the verge there
+ * is tall grass, which keeps its true depth.
  */
 export interface VegetationStats { blades: number; plants: number; drawCalls: number; triangles: number }
 
@@ -55,6 +56,7 @@ const COMMON = /* glsl */ `
 `;
 
 /** depth of a fragment re-projected onto the ground band under the decals (see the class comment) */
+const FLAT = FLAT_MAX_H.toFixed(3);
 const FLAT_DEPTH = /* glsl */ `
   uniform mat4 projectionMatrix;
   varying vec3 vWorld;
@@ -128,7 +130,7 @@ const GRASS_VERT = /* glsl */ `
     vCol = c;
     vWorld = p;
     vRootY = aRoot.y;
-    vFlat = aShape.x < 0.26 ? 1.0 : 0.0;
+    vFlat = aShape.x < ${FLAT} ? 1.0 : 0.0;
     vec4 mvPosition = viewMatrix * vec4( p, 1.0 );
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
@@ -229,9 +231,9 @@ const PLANT_VERT = /* glsl */ `
     #ifdef IVY
       vFlat = 0.0;
     #elif defined( FLOWER )
-      vFlat = height < 0.26 ? 1.0 : 0.0;
+      vFlat = height < ${FLAT} ? 1.0 : 0.0;
     #else
-      vFlat = height < 0.26 && size < 0.8 ? 1.0 : 0.0;
+      vFlat = height < ${FLAT} && size < 0.8 ? 1.0 : 0.0;
     #endif
     vec4 mvPosition = viewMatrix * vec4( p, 1.0 );
     gl_Position = projectionMatrix * mvPosition;
@@ -762,13 +764,13 @@ export class VegetationView {
   private readonly grassChunks: Chunk[] = [];
   private readonly disposables: { dispose(): void }[] = [];
 
-  constructor(layout: DungeonLayout, q: QualityProfile, time: THREE.IUniform, _ground: GroundFn, keyDir: THREE.Vector3) {
+  constructor(layout: DungeonLayout, q: QualityProfile, time: THREE.IUniform, keyDir: THREE.Vector3) {
     this.root.name = 'vegetation';
     const t = layout.theme;
-    const look = lightLook(t) as ReturnType<typeof lightLook> & { lampColor?: number; lampScale?: number; fillScale?: number };
+    const look = lightLook(t);
     const kd = keyDir.clone().normalize();
     const tier = vegTier(q);
-    const plan = planVegetation(layout, tier, { keyDir: { x: kd.x, y: kd.y, z: kd.z }, lampColor: look.lampColor ?? 0xffb466, lampScale: look.lampScale ?? 1, fillScale: look.fillScale ?? 1 });
+    const plan = planVegetation(layout, tier, { keyDir: { x: kd.x, y: kd.y, z: kd.z }, lampColor: look.lampColor, lampScale: look.lampScale, fillScale: look.fillScale });
     this.planStats = plan.stats;
     // the low tier keeps its draw calls few: big grass chunks (its blades are few anyway) and one mesh per plant kind
     const grassChunk = tier === 'low' ? 64 : CHUNK;

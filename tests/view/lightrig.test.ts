@@ -70,12 +70,34 @@ test('enclosed themes keep their own key and get no sky shafts; only the drowned
   }
 });
 
-test('the rig applies colours and clears what it added', () => {
+test('the rig applies a theme to the lights and clears what it added', () => {
   const hemi = new THREE.HemisphereLight();
   const key = new THREE.DirectionalLight();
   const rig = new LightRig(hemi, key);
   const scene = new THREE.Scene();
-  scene.environmentIntensity = 0.4;
+  // no GPU in node: the environment map cannot be rendered, which the rig must survive as a look downgrade
+  const warn = console.warn;
+  let warned = 0;
+  console.warn = () => { warned++; };
+  try {
+    for (const t of themes()) {
+      const look = rig.apply(scene, {} as THREE.WebGLRenderer, t, new THREE.Vector3(0.42, 1, 0.3).normalize());
+      assert.equal(rig.look, look);
+      assert.equal(hemi.color.getHex(), look.hemiSky, t.id + ' hemisphere sky colour');
+      assert.equal(hemi.groundColor.getHex(), look.hemiGround, t.id + ' hemisphere ground colour');
+      assert.equal(hemi.intensity, look.hemiIntensity);
+      assert.equal(key.color.getHex(), look.keyColor, t.id + ' key colour');
+      assert.equal(key.intensity, look.keyIntensity);
+      assert.equal(key.shadow.radius, look.shadowRadius);
+      assert.equal(scene.environmentIntensity, look.envIntensity);
+      assert.equal(scene.environment, null, 'no environment without a renderer');
+      rig.restore(scene, {} as THREE.WebGLRenderer);
+      assert.equal(scene.environment, null);
+    }
+  } finally {
+    console.warn = warn;
+  }
+  assert.ok(warned > 0, 'the missing environment is reported, not thrown');
   rig.clear(scene);
   assert.equal(scene.environment, null);
   assert.equal(scene.environmentIntensity, 1);
@@ -105,7 +127,7 @@ test('light fx builders: one instanced draw per kind, nothing for an empty list'
   // every pow() in the fx shaders clamps its base (a NaN pixel turns black in the post chain's clamp)
   for (const m of [glare, cones, shafts, spill]) {
     const src = (m?.material as THREE.ShaderMaterial).fragmentShader;
-    for (const call of src.match(/pow\(([^,]+),/g) ?? []) assert.ok(/clamp|max|dot|1\.0 \+/.test(call), 'guarded pow: ' + call);
+    for (const call of src.match(/pow\(([^,]+),/g) ?? []) assert.ok(/clamp|max|1\.0 \+/.test(call), 'guarded pow: ' + call);
   }
   d.dispose();
 });

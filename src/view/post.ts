@@ -554,6 +554,8 @@ export class PostStack {
   private bloom: UnrealBloomPass | null = null;
   private grade: ShaderPass | null = null;
   private shafts: ShaftsPass | null = null;
+  private clamp: ShaderPass | null = null;
+  private output: OutputPass | null = null;
   private look: PostLook | null = null;
   private bloomScale = 1;
   private keyDir: THREE.Vector3 | null = null;
@@ -563,7 +565,8 @@ export class PostStack {
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q.msaaSamples });
     const composer = new EffectComposer(renderer, target);
     composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new ShaderPass(ClampShader));
+    this.clamp = new ShaderPass(ClampShader);
+    composer.addPass(this.clamp);
     if (q.shafts) {
       this.shafts = new ShaftsPass();
       this.shafts.enabled = false;
@@ -571,7 +574,8 @@ export class PostStack {
     }
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), q.bloomStrength, BASE.bloomRadius, BASE.bloomThreshold);
     composer.addPass(this.bloom);
-    composer.addPass(new OutputPass());
+    this.output = new OutputPass();
+    composer.addPass(this.output);
     this.grade = new ShaderPass(GradeShader);
     composer.addPass(this.grade);
     this.composer = composer;
@@ -594,7 +598,7 @@ export class PostStack {
       r.toneMapping = CURVES[look.toneMapping] ?? THREE.NeutralToneMapping;
       r.toneMappingExposure = look.exposure;
     } else {
-      r.toneMapping = CURVES[look.lowToneMapping] ?? THREE.ACESFilmicToneMapping;
+      r.toneMapping = CURVES[look.lowToneMapping] ?? THREE.NeutralToneMapping;
       r.toneMappingExposure = look.lowExposure;
     }
     if (this.bloom) {
@@ -674,6 +678,10 @@ export class PostStack {
     this.bloom?.dispose();
     this.grade?.dispose();
     this.shafts?.dispose();
+    this.clamp?.dispose();
+    this.output?.dispose();
+    this.clamp = null;
+    this.output = null;
     this.composer = null;
     this.bloom = null;
     this.grade = null;

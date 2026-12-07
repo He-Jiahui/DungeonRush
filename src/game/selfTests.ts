@@ -110,7 +110,8 @@ export function runSelfTests(session: IGameSession | null, view: IView, liveHitS
   }
 
   // 7. the environment look is in effect: fog with its height layer, an environment light, a tone curve with a sane
-  //    exposure, and, under an open sky, the sky dome and growing things (a view without the hook reports nothing)
+  //    exposure, every shader program linked, and, under an open sky, the sky dome and growing things (a view without
+  //    the hook reports nothing). A theme with no tuned atmosphere fails here on purpose: every dungeon ships a look.
   const look = session ? view.debugLook?.() : null;
   if (look) {
     const problems: string[] = [];
@@ -120,6 +121,7 @@ export function runSelfTests(session: IGameSession | null, view: IView, liveHitS
     if (!look.environment) problems.push('no environment light');
     if (!(look.toneMapping > 0)) problems.push('no tone curve');
     if (!(Number.isFinite(look.exposure) && look.exposure > 0.3 && look.exposure < 3)) problems.push('exposure ' + look.exposure);
+    if (look.shaderFailures > 0) problems.push(look.shaderFailures + ' shader programs failed to link');
     if (!(look.lights > 0)) problems.push('no lights');
     if (look.openAir) {
       if (!(look.lamps > 0)) problems.push('no lanterns');

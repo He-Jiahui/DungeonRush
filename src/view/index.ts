@@ -66,7 +66,10 @@ class View implements IView {
   };
   private readonly onRestored = (): void => {
     this.lost = false;
-    if (this.renderer) this.renderer.shadowMap.needsUpdate = true;
+    if (this.renderer) {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.lights.restore(this.scene, this.renderer);
+    }
     this.scene.traverse((o) => {
       const m = (o as THREE.Mesh).material;
       if (Array.isArray(m)) for (const x of m) x.needsUpdate = true;
@@ -413,6 +416,7 @@ class View implements IView {
       sky: !!d.sky,
       toneMapping: r.toneMapping,
       exposure: r.toneMappingExposure,
+      shaderFailures: (r.info.programs ?? []).filter((p) => (p as unknown as { diagnostics?: { runnable: boolean } }).diagnostics?.runnable === false).length,
       lights: L.lights.length,
       lamps: L.lights.filter((l) => !!l.flicker).length,
       vegetation: v ? { blades: v.blades, plants: v.plants } : null,
