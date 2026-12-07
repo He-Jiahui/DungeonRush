@@ -3,7 +3,9 @@
  * a searing interrupt that Ignites, a piercing lance that detonates primers, and a chorus that raises the fallen.
  * Resource: Glow, regenerating steadily and topped up by landing light darts.
  */
-import type { AbilityDef, ClassDef, TalentDef } from '../core/types';
+import type { AbilityDef, ClassDef, ClassKit, TalentDef } from '../core/types';
+import { foundingPerks } from './items';
+import { CLASS_STATUSES } from './statuses';
 
 const GOLD = 0xffe9a8;
 const WHITE_GOLD = 0xfff6d8;
@@ -219,3 +221,12 @@ export const LUMENWEAVER_COMPANION_BUILD: string[] = [
   'heal.t.soul', 'heal.t.soul', 'heal.t.thick', 'heal.t.thick', 'heal.t.quickward', 'heal.t.soul', 'heal.t.shelter',
   'heal.t.focus', 'heal.t.focus',
 ];
+
+/** everything this class contributes; its statuses and gear perks predate kits and stay in statuses.ts / items.ts */
+export const LUMENWEAVER_KIT: ClassKit = {
+  def: LUMENWEAVER,
+  abilities: LUMENWEAVER_ABILITIES,
+  statuses: CLASS_STATUSES.filter((s) => ['st.inner_light', 'st.afterglow', 'st.sheltered', 'st.dawnlit'].includes(s.id)),
+  companionBuild: LUMENWEAVER_COMPANION_BUILD,
+  perks: foundingPerks('healer'),
+};

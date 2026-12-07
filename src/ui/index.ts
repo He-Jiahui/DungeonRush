@@ -2,13 +2,13 @@
  * UI entry point: createUi() builds the whole DOM interface (hub, intro card, HUD, pause, results) inside the #ui root.
  * The UI only reads game state and acts through IApp; all styling comes from one injected <style> element.
  */
-import type { IApp, IGameSession, IUi, RewardSummary, Role, RunResult, SimEvent } from '../core/types';
+import type { ClassKey, IApp, IGameSession, IUi, RewardSummary, RunResult, SimEvent } from '../core/types';
 import type { UiCtx, UiSound } from './context';
 import { h, show } from './dom';
 import { Hud } from './hud/hud';
 import { Modal } from './modal';
 import { arrowNavigate } from './nav';
-import { HubScreen } from './screens/hub';
+import { HubScreen, type HubSelection } from './screens/hub';
 import { buildIntro } from './screens/intro';
 import { PauseScreen } from './screens/pause';
 import { buildResults } from './screens/results';
@@ -19,10 +19,17 @@ import { Tooltip } from './tooltip';
 
 type MenuId = 'hub' | 'intro' | 'pause' | 'results' | null;
 
+export type { HubSelection };
+/** IUi plus the app shell's automation entry points */
+export interface UiShell extends IUi {
+  /** set the hub's selection and re-render; false when the hub is not the screen on show */
+  hubSelect(sel: HubSelection): boolean;
+}
+
 /** minimum seconds between hover sounds so sweeping the mouse across a grid does not machine-gun */
 const HOVER_GAP_MS = 70;
 
-class Ui implements IUi {
+class Ui implements UiShell {
   private app!: IApp;
   private ctx!: UiCtx;
   private root!: HTMLElement;
@@ -36,7 +43,7 @@ class Ui implements IUi {
   private session: IGameSession | null = null;
   /** hub tab to open on the next showHub (set by the results screen's progression shortcuts) */
   private pendingTab: HubTab = 'play';
-  private pendingRole: Role | undefined;
+  private pendingClass: ClassKey | undefined;
   private lastHover = 0;
   private hoverEl: Element | null = null;
   private reducedMotion: MediaQueryList | null = null;
@@ -88,11 +95,17 @@ class Ui implements IUi {
     this.hud.unbind();
     this.modal.close(false);
     const tab = this.pendingTab;
-    const role = this.pendingRole;
+    const cls = this.pendingClass;
     this.pendingTab = 'play';
-    this.pendingRole = undefined;
-    this.hub.open(tab, role);
+    this.pendingClass = undefined;
+    this.hub.open(tab, cls);
     this.setMenu('hub');
+  }
+
+  hubSelect(sel: HubSelection): boolean {
+    if (this.menu !== 'hub' || !sel || typeof sel !== 'object') return false;
+    this.hub.select(sel);
+    return true;
   }
 
   onRunStart(session: IGameSession): void {
@@ -134,6 +147,8 @@ class Ui implements IUi {
           dungeonId: result.dungeonId,
           depth: nextRunDepth(result, this.app.profile.sealDepth),
           role: result.role,
+          classKey: result.classKey,
+          companions: opts?.companions,
           partyMode: result.partyMode,
           autoplay: opts?.autoplay,
         });
@@ -141,7 +156,7 @@ class Ui implements IUi {
       hub: (tab) => {
         this.sfx('click');
         this.pendingTab = tab ?? 'play';
-        this.pendingRole = tab ? result.role : undefined;
+        this.pendingClass = tab ? result.classKey ?? result.role : undefined;
         this.app.exitRun();
       },
     }));
@@ -221,6 +236,6 @@ class Ui implements IUi {
   }
 }
 
-export function createUi(): IUi {
+export function createUi(): UiShell {
   return new Ui();
 }

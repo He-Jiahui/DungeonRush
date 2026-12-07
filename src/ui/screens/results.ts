@@ -1,7 +1,7 @@
 /** Results: verdict, time vs limit, Seal change, score, per-member meters, adaptive note, xp / shards / loot. */
 import type { RewardSummary, RunResult, RunState } from '../../core/types';
 import type { UiCtx } from '../context';
-import { canEquip, itemDetail, itemGlyph, roleStyle } from '../components';
+import { canEquip, classDefOf, itemDetail, itemGlyph, roleStyle } from '../components';
 import { h } from '../dom';
 import type { HubTab } from './state';
 import { fmtClock, fmtCompact, fmtInt, forcesPercent, nextRunDepth, RARITY_LABEL, ROLE_GLYPH, SLOT_LABEL } from '../format';
@@ -35,7 +35,8 @@ function adaptiveNote(scaling: RunState['scaling'] | null, solo: boolean): strin
 export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummary, scaling: RunState['scaling'] | null, actions: { again: () => void; hub: (tab?: HubTab) => void }): HTMLElement {
   const { app } = ctx;
   const { meta } = app;
-  const role = result.role;
+  // xp, loot and the equip buttons go to the class that was played (results from before classes: the seat's founding class)
+  const role = result.classKey ?? result.role;
   const cls = meta.getClass(role);
   const v = verdictOf(result, reward);
   const dungeon = app.listDungeons().find((d) => d.id === result.dungeonId);
@@ -59,14 +60,18 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
   for (const c of cols) max[c.key] = Math.max(1, ...result.members.map((m) => (Number.isFinite(m[c.key]) ? m[c.key] : 0)));
   const table = h('table', { class: 'dr-meters' },
     h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Member'), cols.map((c) => h('th', { scope: 'col' }, c.label)))),
-    h('tbody', null, result.members.map((m) => h('tr', { class: m.isPlayer ? 'is-player' : '', style: roleStyle(meta.getClass(m.role)) },
-      h('th', { scope: 'row' }, h('span', { class: 'dr-meter-role', 'aria-hidden': 'true' }, ROLE_GLYPH[m.role]), m.name, m.isPlayer ? h('small', null, ' you') : null),
+    h('tbody', null, result.members.map((m) => {
+      const mc = classDefOf(ctx, m.classKey, m.role);
+      return h('tr', { class: m.isPlayer ? 'is-player' : '', style: mc ? roleStyle(mc) : '' },
+      h('th', { scope: 'row' }, h('span', { class: 'dr-meter-role', 'aria-hidden': 'true' }, ROLE_GLYPH[m.role]), m.name,
+        mc && mc.name !== m.name ? h('small', { class: 'dr-meter-cls' }, ' ' + mc.name) : null, m.isPlayer ? h('small', null, ' you') : null),
       cols.map((c) => {
         const val = Number.isFinite(m[c.key]) ? m[c.key] : 0;
         return h('td', { class: c.bar ? 'has-bar' : '' },
           c.bar ? h('span', { class: 'dr-meter-bar', 'aria-hidden': 'true', style: 'transform:scaleX(' + (val / max[c.key]).toFixed(3) + ')' }) : null,
           h('span', { class: 'dr-meter-val' }, c.bar ? fmtCompact(val) : fmtInt(val)));
-      })))));
+      }));
+    })));
 
   // ── rewards ──
   const prog = app.profile.roles[role];
@@ -91,14 +96,14 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
           fillSteps();
         } else ctx.sfx('deny');
       },
-    }, wearable ? 'Equip' : 'Other role');
+    }, wearable ? 'Equip' : 'Other seat');
     const card = h('div', { class: 'dr-loot-card dr-r-' + item.rarity },
       h('span', { class: 'dr-item-glyph big', 'aria-hidden': 'true' }, itemGlyph(item)),
       h('span', { class: 'dr-loot-text' },
         h('b', { class: 'dr-item-name' }, item.name),
         h('small', null, RARITY_LABEL[item.rarity] + ' ' + SLOT_LABEL[item.slot] + ' \u00B7 ilvl ' + item.ilvl)),
       eqBtn);
-    ctx.tip.bind(card, () => itemDetail(ctx, item, null));
+    ctx.tip.bind(card, () => itemDetail(ctx, item, null, role));
     return card;
   }));
 

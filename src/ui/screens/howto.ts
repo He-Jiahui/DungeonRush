@@ -3,7 +3,7 @@ import { SLOT_KEYS } from '../../core/types';
 import type { InputAction } from '../../core/types';
 import { TUNING } from '../../core/tuning';
 import type { UiCtx } from '../context';
-import { abilityDef, SLOT_NAME } from '../components';
+import { abilityDef, classesInSeat, SLOT_NAME } from '../components';
 import { h } from '../dom';
 import { COMBO_NAME, ROLE_GLYPH, ROLE_LABEL, ROLE_ORDER } from '../format';
 
@@ -31,15 +31,17 @@ export function buildHowTo(ctx: UiCtx): HTMLElement {
       ACTION_ROWS.slice(3).map((r) => keyRow(app.input.actionLabel(r.action), r.text)),
     ));
 
+  // one line per seat, naming every installed class that can fill it
+  const seatNames = (role: (typeof ROLE_ORDER)[number]): string => classesInSeat(role).map((c) => c.name).join(' / ');
   const roles = h('ul', { class: 'dr-howto-roles' }, ROLE_ORDER.map((role) => {
-    const cls = app.meta.getClass(role);
     const duty = role === 'tank'
       ? 'Hold the attention of every enemy, block the big hits and break enemy casts.'
       : role === 'dps'
         ? 'Burst priority targets, chain primers into detonators and keep the clock honest.'
         : 'Keep the party standing with heals, wards and cleanses, and bring the fallen back.';
-    const ult = abilityDef(cls.loadout.ult);
-    return h('li', null, h('b', null, ROLE_GLYPH[role] + ' ' + cls.name + ' \u2014 ' + ROLE_LABEL[role]), h('span', null, duty + (ult ? ' Ultimate: ' + ult.name + '.' : '')));
+    const ults = classesInSeat(role).map((c) => abilityDef(c.loadout.ult)?.name).filter((n): n is string => !!n);
+    return h('li', null, h('b', null, ROLE_GLYPH[role] + ' ' + ROLE_LABEL[role] + ' \u2014 ' + seatNames(role)),
+      h('span', null, duty + (ults.length ? ' Ultimate' + (ults.length > 1 ? 's' : '') + ': ' + ults.join(', ') + '.' : '')));
   }));
 
   const combos = h('ul', { class: 'dr-howto-combos' }, Object.keys(COMBO_NAME).map((p) => h('li', null, h('b', null, PRIMER_LABEL[p] ?? p), ' \u2192 ', COMBO_NAME[p])));
@@ -58,11 +60,11 @@ export function buildHowTo(ctx: UiCtx): HTMLElement {
         h('li', null, h('b', null, 'Arenas. '), 'Some rooms seal shut and send waves. Clear every wave to open the way forward.'),
       )),
     h('section', { class: 'dr-panel' }, h('h3', { class: 'dr-h3' }, 'Roles'), roles,
-      h('p', { class: 'dr-muted' }, 'In Party mode two AI companions fill the roles you did not pick.')),
+      h('p', { class: 'dr-muted' }, 'In Party mode two AI companions fill the seats you did not pick; the Play tab sets which class each one plays.')),
     h('section', { class: 'dr-panel dr-howto-solo' }, h('h3', { class: 'dr-h3' }, 'Solo: the Lone Vigil'),
       h('p', null, 'Playing alone, enemies are scaled for a single player and you keep a vigil that stands in for the missing party. It shows as a buff on your status bar; what it grants depends on your role.'),
       h('ul', { class: 'dr-howto-roles' }, ROLE_ORDER.map((role) => h('li', null,
-        h('b', null, ROLE_GLYPH[role] + ' ' + app.meta.getClass(role).name),
+        h('b', null, ROLE_GLYPH[role] + ' ' + ROLE_LABEL[role] + ' (' + seatNames(role) + ')'),
         h('span', null, app.soloOathText(role)))))),
     h('section', { class: 'dr-panel' }, h('h3', { class: 'dr-h3' }, 'Skill combos'),
       h('p', null, 'Some skills leave a ', h('b', null, 'primer'), ' on enemies. Any ', h('b', null, 'detonator'), ' \u2014 yours or a companion\u2019s \u2014 consumes it for a bonus burst. Look for the Primer and Detonator tags on each skill.'),

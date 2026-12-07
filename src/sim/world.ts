@@ -1,5 +1,5 @@
 import { applyStatMods, defaultStats, ARMOR_CAP } from '../core/stats';
-import { getAbility, getBrainFactory, getEnemy, getStatus, hasAbility, hasBrain } from '../core/registry';
+import { getAbility, getBrainFactory, getClass, getEnemy, getStatus, hasAbility, hasBrain, hasClass } from '../core/registry';
 import { makeRng, turnToward, yawOf, clamp } from '../core/math';
 import { TUNING } from '../core/tuning';
 import type {
@@ -238,11 +238,14 @@ export class World implements IWorld {
     const stats = applyStatMods(spec.stats, []);
     const e = this.baseEntity(spec.isPlayer ? 'player' : 'companion', 'party', spec.classId, spec.name, stats, pos, yaw, 0.45);
     e.role = spec.role;
+    e.classKey = spec.classKey ?? spec.role;
     e.abilities = this.abilityStates(spec.abilities);
     e.loadout = { ...spec.loadout };
     e.visual = spec.visual;
     e.tags = ['party', ...spec.flags];
-    e.resource = spec.role === 'tank' ? 0 : stats.maxResource;
+    // build-and-spend pools start empty (tanks by default); hand-built test specs fall back to the seat's rule
+    const start = hasClass(e.classKey) ? getClass(e.classKey).resourceStart : undefined;
+    e.resource = (start ?? (spec.role === 'tank' ? 'empty' : 'full')) === 'empty' ? 0 : stats.maxResource;
     this.register(e);
     for (const st of spec.passives) this.applyStatus(e, st, { srcId: e.id });
     return e;

@@ -3,9 +3,9 @@
  * and exposes the window.__omGame automation hook (OpenGame convention: getState / getStats / sendAction /
  * runSelfTests / tuning) used by scripts/playtest.mjs.
  */
-import { SIM_DT } from './core/types';
+import { CLASS_ROLE, ROLES, SIM_DT, isClassKey } from './core/types';
 import type {
-  AffixDef, DungeonInfo, IApp, IAudio, IGameSession, IInput, IMeta, IUi, IView, PartyMode, Profile, RewardSummary, Role,
+  AffixDef, ClassKey, DungeonInfo, IApp, IAudio, IGameSession, IInput, IMeta, IView, PartyMode, Profile, RewardSummary, Role,
   RunOptions, RunResult, Settings, SimEvent,
 } from './core/types';
 import { makeRng } from './core/math';
@@ -19,7 +19,7 @@ import { PlayerControl } from './game/playerControl';
 import { runSelfTests } from './game/selfTests';
 import { createView } from './view';
 import { createInput } from './input';
-import { createUi } from './ui';
+import { createUi, type HubSelection, type UiShell } from './ui';
 import { createAudio } from './audio';
 
 const MAX_TICKS_PER_FRAME = 5;
@@ -32,7 +32,7 @@ class App implements IApp {
   readonly view: IView = createView();
   readonly input: IInput = createInput();
   readonly audio: IAudio = createAudio();
-  private readonly ui: IUi = createUi();
+  private readonly ui: UiShell = createUi();
   private readonly hitStop = new HitStop();
   private readonly control = new PlayerControl();
 
@@ -115,15 +115,17 @@ class App implements IApp {
   soloOathText(role: Role): string { return oathDescription(role); }
 
   startRun(opts: RunOptions): void {
-    this.teardownSession();
     opts = { ...opts, depth: Math.max(1, Math.floor(opts.depth) || 1) };
+    // built before anything is torn down or saved: a class that does not fill the seat (or is not installed) throws here
+    const session = createSession(opts, this.profile);
+    this.teardownSession();
     this.assisted = !!opts.autoplay || opts.depth > this.profile.sealDepth || this.tuned;
-    this.profile.lastRole = opts.role;
+    this.profile.lastClass = session.options.classKey ?? opts.role;
+    this.profile.lastRole = CLASS_ROLE[this.profile.lastClass];
     this.profile.lastDungeon = opts.dungeonId;
     this.profile.lastPartyMode = opts.partyMode;
     meta.saveProfile(this.profile);
 
-    const session = createSession(opts, this.profile);
     this._session = session;
     this._paused = false;
     this.runEnded = false;
@@ -264,20 +266,35 @@ class App implements IApp {
 
   // ───────────── automation hook ─────────────
 
+  /**
+   * ?autostart=<role or class key> starts a run at once: a role plays that seat's founding class, a class key plays
+   * that class in its own seat (?autostart=mage = the dps seat as Mage). Companion picks: &tank=paladin&dps=rogue&healer=priest.
+   */
   private autostartFromUrl(): void {
     const q = new URLSearchParams(location.search);
-    const role = q.get('autostart');
-    if (role !== 'tank' && role !== 'dps' && role !== 'healer') return;
+    const pick = q.get('autostart');
+    if (!isClassKey(pick)) return;
+    const companions: Partial<Record<Role, ClassKey>> = {};
+    for (const seat of ROLES) {
+      const c = q.get(seat);
+      if (isClassKey(c) && CLASS_ROLE[c] === seat) companions[seat] = c;
+    }
     const dungeons = listDungeons();
     const dungeonId = q.get('dungeon') ?? dungeons[0].id;
-    this.startRun({
-      dungeonId,
-      depth: Math.max(1, Number(q.get('depth') ?? 1) | 0),
-      role,
-      partyMode: q.get('mode') === 'solo' ? 'solo' : 'party',
-      autoplay: q.get('autoplay') === '1',
-      seed: q.has('seed') ? Number(q.get('seed')) >>> 0 : undefined,
-    });
+    try {
+      this.startRun({
+        dungeonId,
+        depth: Math.max(1, Number(q.get('depth') ?? 1) | 0),
+        role: CLASS_ROLE[pick],
+        classKey: pick,
+        companions,
+        partyMode: q.get('mode') === 'solo' ? 'solo' : 'party',
+        autoplay: q.get('autoplay') === '1',
+        seed: q.has('seed') ? Number(q.get('seed')) >>> 0 : undefined,
+      });
+    } catch (err) {
+      console.warn('[DungeonRush] autostart refused:', err);
+    }
   }
 
   private installHook(): void {
@@ -295,38 +312,55 @@ class App implements IApp {
           assisted: app.assisted,
           run: s
             ? {
-                dungeon: s.run.info.id, depth: s.options.depth, role: s.options.role, partyMode: s.options.partyMode,
+                dungeon: s.run.info.id, depth: s.options.depth, role: s.options.role, classKey: s.options.classKey ?? s.options.role,
+                companions: s.options.companions ?? null, partyMode: s.options.partyMode,
                 elapsed: s.run.elapsed, penalty: s.run.penalty, timeLimit: s.run.timeLimit, deaths: s.run.deaths, deathLimit: s.run.deathLimit,
                 forces: s.run.forces, forcesRequired: s.run.forcesRequired, roomIndex: s.run.roomIndex,
-                room: s.run.rooms[s.run.roomIndex]?.id ?? null, roomKind: s.run.rooms[s.run.roomIndex]?.kind ?? null,
+                room: s.run.rooms[s.run.roomIndex]?.id ?? null, zone: s.run.rooms[s.run.roomIndex]?.zone ?? null, roomKind: s.run.rooms[s.run.roomIndex]?.kind ?? null,
                 wave: s.run.rooms[s.run.roomIndex]?.wave ?? 0, waves: s.run.rooms[s.run.roomIndex]?.waves ?? 0,
                 objective: s.run.objective, bossId: s.run.bossId, bossPhase: s.run.bossPhase,
-                hostiles: s.world.hostiles().length, party: s.world.party(true).map((e) => ({ id: e.id, role: e.role, hp: Math.round(e.hp), alive: e.alive })),
+                hostiles: s.world.hostiles().length, party: s.world.party(true).map((e) => ({ id: e.id, role: e.role, classKey: e.classKey ?? e.role, name: e.name, hp: Math.round(e.hp), alive: e.alive })),
               }
             : null,
-          profile: { sealDepth: app.profile.sealDepth, shards: app.profile.shards, runsCompleted: app.profile.runsCompleted, inventory: app.profile.inventory.length },
+          profile: {
+            sealDepth: app.profile.sealDepth, shards: app.profile.shards, runsCompleted: app.profile.runsCompleted, inventory: app.profile.inventory.length,
+            lastClass: app.profile.lastClass, companions: { ...app.profile.companions },
+          },
         };
       },
       getStats() {
         const v = app.view.stats();
         return { fps: v.fps, drawCalls: v.drawCalls, triangles: v.triangles, entities: app._session?.world.entities.length ?? 0, tick: app.tickCount };
       },
-      /** actions: startRun {dungeonId?, depth?, role?, partyMode?, autoplay?, seed?} | hub | pause | resume | capture | speed {mult} | killHostiles | failRun */
+      /**
+       * actions: startRun {dungeonId?, depth?, role?, classKey?, companions?, partyMode?, autoplay?, seed?} (false when the class
+       * does not fill the role or is not installed) | hubSelect {classKey?, dungeonId?, partyMode?, companions?, tab?} (false
+       * outside the hub) | hub | pause | resume | capture | speed {mult} | killHostiles | failRun
+       */
       sendAction(action: string, arg: Record<string, unknown> = {}) {
         const s = app._session;
         switch (action) {
           case 'startRun': {
             const dungeons = listDungeons();
-            app.startRun({
-              dungeonId: (arg.dungeonId as string) ?? dungeons[0].id,
-              depth: (arg.depth as number) ?? 1,
-              role: ((arg.role as Role) ?? 'dps'),
-              partyMode: ((arg.partyMode as PartyMode) ?? 'party'),
-              autoplay: !!arg.autoplay,
-              seed: arg.seed as number | undefined,
-            });
+            const classKey = isClassKey(arg.classKey) ? arg.classKey : undefined;
+            try {
+              app.startRun({
+                dungeonId: (arg.dungeonId as string) ?? dungeons[0].id,
+                depth: (arg.depth as number) ?? 1,
+                role: (arg.role as Role) ?? (classKey ? CLASS_ROLE[classKey] : 'dps'),
+                classKey,
+                companions: arg.companions as Partial<Record<Role, ClassKey>> | undefined,
+                partyMode: ((arg.partyMode as PartyMode) ?? 'party'),
+                autoplay: !!arg.autoplay,
+                seed: arg.seed as number | undefined,
+              });
+            } catch (err) {
+              console.warn('[DungeonRush] startRun refused:', err);
+              return false;
+            }
             return true;
           }
+          case 'hubSelect': return !s && app.ui.hubSelect(arg as HubSelection);
           case 'hub': app.exitRun(); return true;
           case 'pause': app.setPaused(true); return true;
           case 'resume': app.setPaused(false); return true;

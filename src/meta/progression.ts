@@ -15,12 +15,12 @@
  *    subject to the numeric modifiers too.
  */
 import type {
-  AbilityDef, ClassDef, EffectDef, GearSlot, Item, PartyMemberSpec, Profile, Role, Scaling, Shape, SlotKey, StatMod, Stats, TalentDef, TalentMod,
+  AbilityDef, ClassDef, ClassKey, EffectDef, GearSlot, Item, PartyMemberSpec, Profile, Scaling, Shape, SlotKey, StatMod, Stats, TalentDef, TalentMod,
 } from '../core/types';
-import { GEAR_SLOTS, SLOT_KEYS } from '../core/types';
+import { CLASS_ROLE, GEAR_SLOTS, SLOT_KEYS } from '../core/types';
 import { getAbility, getClass, getStatus, hasStatusDef } from '../core/registry';
 import { applyStatMods } from '../core/stats';
-import { COMPANION_TALENT_ORDER, RARITY, STARTER_BASES, STARTER_ILVL, getItemBase, makeItem, registerClassContent } from '../data';
+import { COMPANION_TALENT_ORDER, RARITY, STARTER_BASES, STARTER_ILVL, getItemBase, makeItem, perkActiveFor, registerClassContent } from '../data';
 import { gearScore } from './gear';
 
 export const LEVEL_CAP = 20;
@@ -30,9 +30,10 @@ export const POWER_PER_LEVEL = 0.03;
 /** companions get gear worth this fraction of the player's gear score */
 export const COMPANION_GEAR_FRACTION = 0.9;
 
-export function classFor(role: Role): ClassDef {
+/** the registered class for a key (a Role names the founding class of that seat); throws for an unregistered class */
+export function classFor(cls: ClassKey): ClassDef {
   registerClassContent();
-  return getClass(role);
+  return getClass(cls);
 }
 
 /** XP needed to go from level to level + 1: 150 + 60·L^1.4 (210 at level 1, ≈1.7k at 10, ≈3.9k at 19) */
@@ -41,9 +42,9 @@ export function xpToNext(level: number): number {
   return Math.round(150 + 60 * Math.pow(l, 1.4));
 }
 
-/** add XP to a role; returns levels gained. At the cap XP stays 0. */
-export function addXp(p: Profile, role: Role, amount: number): number {
-  const rp = p.roles[role];
+/** add XP to a class; returns levels gained. At the cap XP stays 0. */
+export function addXp(p: Profile, cls: ClassKey, amount: number): number {
+  const rp = p.roles[cls];
   if (!(amount > 0)) return 0;
   let gained = 0;
   rp.xp += amount;
@@ -74,8 +75,8 @@ function totalSpent(talents: Record<string, number>): number {
   return n;
 }
 
-export function talentPoints(p: Profile, role: Role): { total: number; spent: number; free: number } {
-  const rp = p.roles[role];
+export function talentPoints(p: Profile, cls: ClassKey): { total: number; spent: number; free: number } {
+  const rp = p.roles[cls];
   const total = Math.min(LEVEL_CAP, rp.level);
   const spent = totalSpent(rp.talents);
   return { total, spent, free: Math.max(0, total - spent) };
@@ -101,20 +102,20 @@ export function checkAllocate(cls: ClassDef, talents: Record<string, number>, le
   return { ok: true };
 }
 
-export function canAllocate(p: Profile, role: Role, talentId: string): { ok: boolean; reason?: string } {
-  const rp = p.roles[role];
-  return checkAllocate(classFor(role), rp.talents, rp.level, talentId);
+export function canAllocate(p: Profile, cls: ClassKey, talentId: string): { ok: boolean; reason?: string } {
+  const rp = p.roles[cls];
+  return checkAllocate(classFor(cls), rp.talents, rp.level, talentId);
 }
 
-export function allocate(p: Profile, role: Role, talentId: string): boolean {
-  if (!canAllocate(p, role, talentId).ok) return false;
-  const talents = p.roles[role].talents;
+export function allocate(p: Profile, cls: ClassKey, talentId: string): boolean {
+  if (!canAllocate(p, cls, talentId).ok) return false;
+  const talents = p.roles[cls].talents;
   talents[talentId] = (talents[talentId] ?? 0) + 1;
   return true;
 }
 
-export function refundTalents(p: Profile, role: Role): void {
-  p.roles[role].talents = {};
+export function refundTalents(p: Profile, cls: ClassKey): void {
+  p.roles[cls].talents = {};
 }
 
 /** true if the talent map could have been built by legal allocations at this level */
@@ -133,11 +134,11 @@ export function talentsValid(cls: ClassDef, talents: Record<string, number>, lev
   return true;
 }
 
-/** the default build for a role at a level, following COMPANION_TALENT_ORDER */
-export function autoTalents(role: Role, level: number): Record<string, number> {
-  const cls = classFor(role);
+/** the default build for a class at a level, following its kit's companion build (COMPANION_TALENT_ORDER) */
+export function autoTalents(key: ClassKey, level: number): Record<string, number> {
+  const cls = classFor(key);
   const talents: Record<string, number> = {};
-  for (const id of COMPANION_TALENT_ORDER[role]) {
+  for (const id of COMPANION_TALENT_ORDER[key] ?? []) {
     if (checkAllocate(cls, talents, level, id).ok) talents[id] = (talents[id] ?? 0) + 1;
   }
   return talents;
@@ -169,7 +170,7 @@ function buildStats(b: Build): Stats {
   const mods: StatMod[] = [];
   for (const it of b.gear) {
     for (const m of it.stats) if (Number.isFinite(m.add ?? 0) && Number.isFinite(m.mul ?? 1)) mods.push(m);
-    if (it.perk?.mods) rankedStatMods(it.perk.mods, 1, mods);
+    if (it.perk?.mods && perkActiveFor(it, b.cls.key)) rankedStatMods(it.perk.mods, 1, mods);
   }
   for (const t of b.cls.talents) {
     const rank = b.talents[t.id] ?? 0;
@@ -187,28 +188,28 @@ function equippedItems(gear: Record<GearSlot, Item | null>): Item[] {
   return out;
 }
 
-function playerBuild(p: Profile, role: Role): Build {
-  const rp = p.roles[role];
-  return { cls: classFor(role), level: rp.level, talents: rp.talents, gear: equippedItems(rp.gear) };
+function playerBuild(p: Profile, cls: ClassKey): Build {
+  const rp = p.roles[cls];
+  return { cls: classFor(cls), level: rp.level, talents: rp.talents, gear: equippedItems(rp.gear) };
 }
 
-/** companions mirror the player's level and ~90% of their gear score on the role's own starter bases */
-function companionBuild(p: Profile, role: Role, playerRole: Role): Build {
-  const src = p.roles[playerRole];
-  const ilvl = Math.max(STARTER_ILVL, Math.round(gearScore(p, playerRole) * COMPANION_GEAR_FRACTION));
+/** companions mirror the player's class level and ~90% of its gear score on their seat's starter bases */
+function companionBuild(p: Profile, cls: ClassKey, playerCls: ClassKey): Build {
+  const src = p.roles[playerCls];
+  const ilvl = Math.max(STARTER_ILVL, Math.round(gearScore(p, playerCls) * COMPANION_GEAR_FRACTION));
   const rarity = ilvl > STARTER_ILVL ? 'rare' : 'common';
   const gear: Item[] = [];
   for (const slot of GEAR_SLOTS) {
-    const base = getItemBase(STARTER_BASES[role][slot]);
+    const base = getItemBase(STARTER_BASES[CLASS_ROLE[cls]][slot]);
     if (!base) continue;
-    gear.push(makeItem('companion-' + role + '-' + slot, base, rarity, ilvl, base.secondaries.slice(0, RARITY[rarity].lines - 1)));
+    gear.push(makeItem('companion-' + cls + '-' + slot, base, rarity, ilvl, base.secondaries.slice(0, RARITY[rarity].lines - 1)));
   }
-  return { cls: classFor(role), level: src.level, talents: autoTalents(role, src.level), gear };
+  return { cls: classFor(cls), level: src.level, talents: autoTalents(cls, src.level), gear };
 }
 
 /** sheet stats: class base + level + gear + talent/perk stat mods. Passive statuses are applied by the sim at spawn, so they are not folded in here. */
-export function computeStats(p: Profile, role: Role): Stats {
-  return buildStats(playerBuild(p, role));
+export function computeStats(p: Profile, cls: ClassKey): Stats {
+  return buildStats(playerBuild(p, cls));
 }
 
 // ───────── ability resolution ─────────
@@ -326,7 +327,8 @@ function collectMods(b: Build): RankedMod[] {
     const rank = b.talents[t.id] ?? 0;
     if (rank > 0) for (const mod of t.mods) out.push({ mod, rank });
   }
-  for (const it of b.gear) for (const mod of it.perk?.mods ?? []) out.push({ mod, rank: 1 });
+  // a perk of another class of the same seat is worn but inert
+  for (const it of b.gear) if (perkActiveFor(it, b.cls.key)) for (const mod of it.perk?.mods ?? []) out.push({ mod, rank: 1 });
   return out;
 }
 
@@ -351,8 +353,8 @@ export function kitAbilityIds(cls: ClassDef): string[] {
   return ids;
 }
 
-export function buildMemberSpec(p: Profile, role: Role, opts: { isPlayer: boolean; playerRole?: Role }): PartyMemberSpec {
-  const b = opts.isPlayer ? playerBuild(p, role) : companionBuild(p, role, opts.playerRole ?? p.lastRole);
+export function buildMemberSpec(p: Profile, cls: ClassKey, opts: { isPlayer: boolean; playerRole?: ClassKey }): PartyMemberSpec {
+  const b = opts.isPlayer ? playerBuild(p, cls) : companionBuild(p, cls, opts.playerRole ?? p.lastClass ?? p.lastRole);
   const mods = collectMods(b);
   const flags: string[] = [];
   const passives: string[] = [...(b.cls.passives ?? [])];
@@ -364,7 +366,8 @@ export function buildMemberSpec(p: Profile, role: Role, opts: { isPlayer: boolea
   for (const slot of SLOT_KEYS) loadout[slot] = b.cls.loadout[slot];
   return {
     classId: b.cls.id,
-    role,
+    classKey: b.cls.key,
+    role: b.cls.role,
     // companions are renamed by the session; the class name is the neutral default
     name: b.cls.name,
     isPlayer: opts.isPlayer,

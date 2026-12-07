@@ -2,7 +2,7 @@
 import type { AbilityState, Entity, IGameSession, SlotKey } from '../../core/types';
 import { SLOT_KEYS } from '../../core/types';
 import type { UiCtx } from '../context';
-import { abilityGlyph, roleStyle } from '../components';
+import { abilityGlyph, classDefOf, roleStyle } from '../components';
 import { Bar, CssVar, flag, h, pulse, show, Txt } from '../dom';
 import { fmtCooldown, prettyId, ROLE_GLYPH, useFailText } from '../format';
 import { CastBar, CooldownTxt, findAbility, HpBar, StatusStrip, statusLook } from './parts';
@@ -75,7 +75,7 @@ export class PlayerHud {
 
   bind(session: IGameSession): void {
     const p = session.player;
-    const cls = this.ctx.app.meta.getClass(session.options.role);
+    const cls = classDefOf(this.ctx, session.options.classKey, session.options.role) ?? this.ctx.app.meta.getClass(session.options.role);
     this.el.setAttribute('style', roleStyle(cls));
     this.resourceName = cls.resourceName;
     this.resName.set(cls.resourceName);
@@ -188,6 +188,8 @@ export class PartyFrames {
   readonly el: HTMLElement;
   private views: MemberView[] = [];
   private signature = -1;
+  /** the world the frames were built for: a new run reuses entity ids, so the id key alone cannot tell two parties apart */
+  private world: unknown = null;
 
   constructor(private readonly ctx: UiCtx) {
     this.el = h('div', { class: 'dr-party', 'aria-label': 'Party' });
@@ -205,7 +207,10 @@ export class PartyFrames {
       }
     }
     const sig = count * 1e7 + idSum;
-    if (sig !== this.signature) this.rebuild(session, sig);
+    if (sig !== this.signature || w !== this.world) {
+      this.world = w;
+      this.rebuild(session, sig);
+    }
     show(this.el, this.views.length > 1);
     const respawns = session.run.respawns;
     for (const v of this.views) {
@@ -238,12 +243,13 @@ export class PartyFrames {
       const hp = new HpBar('dr-pf-hp', false);
       const st = new StatusStrip('dr-pf-st', 4);
       const role = e.role;
-      const cls = role ? this.ctx.app.meta.getClass(role) : null;
+      const cls = classDefOf(this.ctx, e.classKey, role);
       const el = h('div', { class: 'dr-pf' + (e.id === session.playerId ? ' is-you' : ''), style: cls ? roleStyle(cls) : '' },
         h('span', { class: 'dr-pf-role', 'aria-hidden': 'true' }, role ? ROLE_GLYPH[role] : '?'),
         h('div', { class: 'dr-pf-main' }, h('div', { class: 'dr-pf-top' }, nameEl, stateEl), hp.el, st.el));
       const v: MemberView = { id: e.id, el, hp, name: new Txt(nameEl), state: new Txt(stateEl), st, key: NaN };
-      v.name.set(e.id === session.playerId ? e.name + ' (you)' : e.name);
+      // companions are named people; the class beside the name tells two classes of one seat apart
+      v.name.set(e.id === session.playerId ? e.name + ' (you)' : cls && cls.name !== e.name ? e.name + ' \u00B7 ' + cls.name : e.name);
       this.el.appendChild(el);
       this.views.push(v);
     }

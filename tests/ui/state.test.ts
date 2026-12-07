@@ -5,7 +5,7 @@ import type { UiCtx } from '../../src/ui/context';
 
 const ctxWith = (uids: string[]): UiCtx => ({ app: { profile: { inventory: uids.map((uid) => ({ uid })) } } } as unknown as UiCtx);
 const stateWith = (uids: string[]): HubState => ({
-  tab: 'play', role: 'dps', dungeonId: null, depth: 1, partyMode: 'party', gearFilter: 'all', gearSort: 'rarity', gearSelected: null, talentFocus: null,
+  tab: 'play', classKey: 'dps', dungeonId: null, depth: 1, partyMode: 'party', gearFilter: 'all', gearSort: 'rarity', gearSelected: null, talentFocus: null,
   newItems: new Set(uids),
 });
 

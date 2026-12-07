@@ -1,5 +1,7 @@
 /** Hub shell: title bar, tabs (Play / Talents / Gear / Settings / How to Play) and the shard balance. */
-import type { Role } from '../../core/types';
+import type { ClassKey, PartyMode, Profile, Role } from '../../core/types';
+import { CLASS_ROLE, ROLES, isClassKey } from '../../core/types';
+import { hasClass } from '../../core/registry';
 import type { UiCtx } from '../context';
 import { h } from '../dom';
 import { fmtInt } from '../format';
@@ -9,6 +11,22 @@ import { buildPlay, clampDepth } from './play';
 import { buildSettings } from './settings';
 import { newItemCount, type HubState, type HubTab } from './state';
 import { buildTalents } from './talents';
+
+/** what the automation hook (sendAction 'hubSelect') may set on the hub */
+export interface HubSelection {
+  classKey?: ClassKey;
+  dungeonId?: string;
+  partyMode?: PartyMode;
+  companions?: Partial<Record<Role, ClassKey>>;
+  tab?: HubTab;
+}
+
+const HUB_TABS: readonly HubTab[] = ['play', 'talents', 'gear', 'settings', 'howto'];
+
+/** the profile's last class when it is still installed, else its seat's founding class */
+function startClass(p: Profile): ClassKey {
+  return isClassKey(p.lastClass) && hasClass(p.lastClass) ? p.lastClass : p.lastRole;
+}
 
 const TABS: { id: HubTab; label: string }[] = [
   { id: 'play', label: 'Play' },
@@ -33,7 +51,7 @@ export class HubScreen {
     const p = ctx.app.profile;
     this.state = {
       tab: 'play',
-      role: p.lastRole,
+      classKey: startClass(p),
       dungeonId: p.lastDungeon,
       depth: Math.max(1, p.sealDepth),
       partyMode: p.lastPartyMode,
@@ -60,9 +78,9 @@ export class HubScreen {
   }
 
   /** re-read the profile (after a run or a reset) and show a tab */
-  open(tab: HubTab = 'play', role?: Role): void {
+  open(tab: HubTab = 'play', cls?: ClassKey): void {
     const p = this.ctx.app.profile;
-    this.state.role = role ?? p.lastRole;
+    this.state.classKey = cls && hasClass(cls) ? cls : startClass(p);
     this.state.partyMode = p.lastPartyMode;
     this.state.dungeonId = p.lastDungeon ?? this.state.dungeonId;
     if (p.sealDepth > this.seenSeal && this.seenSeal > 0) this.state.depth = p.sealDepth;
@@ -82,6 +100,29 @@ export class HubScreen {
     if (this.state.tab === 'gear') this.state.newItems.clear();
     this.state.tab = tab;
     this.render(true);
+  }
+
+  /**
+   * set hub selections from outside (the automation hook / screenshot script) and re-render. Invalid picks are ignored:
+   * a class must be registered, a companion must be a registered class of its own seat.
+   */
+  select(sel: HubSelection): void {
+    const { state } = this;
+    const p = this.ctx.app.profile;
+    if (sel.classKey && isClassKey(sel.classKey) && hasClass(sel.classKey)) {
+      state.classKey = sel.classKey;
+      p.lastClass = sel.classKey;
+      p.lastRole = CLASS_ROLE[sel.classKey];
+    }
+    if (sel.dungeonId && this.ctx.app.listDungeons().some((d) => d.id === sel.dungeonId)) state.dungeonId = p.lastDungeon = sel.dungeonId;
+    if (sel.partyMode === 'party' || sel.partyMode === 'solo') state.partyMode = p.lastPartyMode = sel.partyMode;
+    for (const seat of ROLES) {
+      const pick = sel.companions?.[seat];
+      if (isClassKey(pick) && CLASS_ROLE[pick] === seat && hasClass(pick)) p.companions[seat] = pick;
+    }
+    this.ctx.app.commitProfile();
+    if (sel.tab && HUB_TABS.includes(sel.tab) && sel.tab !== state.tab) this.setTab(sel.tab);
+    else this.render(false);
   }
 
   /** back out of a secondary tab; false when already on Play */
@@ -112,7 +153,7 @@ export class HubScreen {
     }));
     const p = ctx.app.profile;
     this.shards.textContent = '\u25C6 ' + fmtInt(p.shards);
-    const free = ctx.app.meta.talentPoints(p, state.role).free;
+    const free = ctx.app.meta.talentPoints(p, state.classKey).free;
     this.freePts.hidden = free <= 0;
     this.freePts.textContent = String(free);
     this.freePts.title = free + ' unspent talent point' + (free === 1 ? '' : 's');

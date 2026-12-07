@@ -3,7 +3,9 @@
  * Sigil Knife marks, Gloamstride shocks, Gloam Lunge cashes them in and refunds Verve.
  * Resource: Verve, regenerating quickly and spent on abilities.
  */
-import type { AbilityDef, ClassDef, TalentDef } from '../core/types';
+import type { AbilityDef, ClassDef, ClassKit, TalentDef } from '../core/types';
+import { foundingPerks } from './items';
+import { CLASS_STATUSES } from './statuses';
 
 const VIOLET = 0xb04de0;
 const MAGENTA = 0xe05fd0;
@@ -213,3 +215,12 @@ export const VESPERBLADE_COMPANION_BUILD: string[] = [
   'dps.t.shadowhide', 'dps.t.shadowhide', 'dps.t.fleet', 'dps.t.fleet',
   'dps.t.quickened', 'dps.t.quickened', 'dps.t.volley', 'dps.t.volley', 'dps.t.shadowhide', 'dps.t.quickened',
 ];
+
+/** everything this class contributes; its statuses and gear perks predate kits and stay in statuses.ts / items.ts */
+export const VESPERBLADE_KIT: ClassKit = {
+  def: VESPERBLADE,
+  abilities: VESPERBLADE_ABILITIES,
+  statuses: CLASS_STATUSES.filter((s) => ['st.killing_edge', 'st.bleeding', 'st.nightfall', 'st.veiled'].includes(s.id)),
+  companionBuild: VESPERBLADE_COMPANION_BUILD,
+  perks: foundingPerks('dps'),
+};

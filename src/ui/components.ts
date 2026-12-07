@@ -1,10 +1,12 @@
-/** Reusable presentation pieces shared by several screens (ability rows, role switch, item cells and details). */
-import type { AbilityDef, ClassDef, Item, Role, SlotKey, StatKey } from '../core/types';
-import { getAbility, hasAbility } from '../core/registry';
+/** Reusable presentation pieces shared by several screens (ability rows, class switch, item cells and details). */
+import type { AbilityDef, ClassDef, ClassKey, Item, Role, SlotKey, StatKey } from '../core/types';
+import { CLASS_ROLE } from '../core/types';
+import { allClasses, getAbility, hasAbility, hasClass } from '../core/registry';
+import { perkClassOf } from '../data';
 import type { UiCtx } from './context';
 import { h } from './dom';
 import {
-  fmtStatDelta, fmtStatMod, hex, prettyId, RARITY_LABEL, rgbTriplet, ROLE_GLYPH, ROLE_LABEL, ROLE_ORDER, SLOT_GLYPH, SLOT_LABEL,
+  fmtStatDelta, fmtStatMod, hex, prettyId, RARITY_LABEL, rgbTriplet, ROLE_GLYPH, ROLE_LABEL, SLOT_GLYPH, SLOT_LABEL,
   STAT_LABEL, statHigherIsBetter,
 } from './format';
 
@@ -83,20 +85,45 @@ export function roleStyle(cls: ClassDef): string {
   return '--role:' + hex(cls.color) + ';--role-rgb:' + rgbTriplet(cls.color) + ';--res:' + hex(cls.resourceColor);
 }
 
-/** three-way role selector (radiogroup with arrow-key support via the global arrow navigation) */
-export function roleSwitch(ctx: UiCtx, selected: Role, onPick: (role: Role) => void): HTMLElement {
-  const group = h('div', { class: 'dr-seg dr-role-switch', role: 'radiogroup', 'aria-label': 'Role' });
-  for (const role of ROLE_ORDER) {
-    const cls = ctx.app.meta.getClass(role);
-    const on = role === selected;
+/** every registered class, seat by seat (tank, damage, healer), founding class first */
+export function registeredClasses(): ClassDef[] {
+  return allClasses();
+}
+
+/** registered classes that fill a seat */
+export function classesInSeat(role: Role): ClassDef[] {
+  return allClasses().filter((c) => c.role === role);
+}
+
+/** a class's def, or its seat's founding class when that key has no registered kit (old results, a removed kit) */
+export function classDefOf(ctx: UiCtx, key: ClassKey | null | undefined, role?: Role | null): ClassDef | null {
+  if (key && hasClass(key)) return ctx.app.meta.getClass(key);
+  const seat = role ?? (key ? CLASS_ROLE[key] : null);
+  return seat && hasClass(seat) ? ctx.app.meta.getClass(seat) : null;
+}
+
+/** display name of a class key, even when its kit is not registered */
+export function className(ctx: UiCtx, key: ClassKey): string {
+  return hasClass(key) ? ctx.app.meta.getClass(key).name : prettyId(key);
+}
+
+/**
+ * class selector for the Talents and Gear tabs: one radio per registered class, seat by seat
+ * (radiogroup with arrow-key support via the global arrow navigation)
+ */
+export function classSwitch(ctx: UiCtx, selected: ClassKey, onPick: (cls: ClassKey) => void): HTMLElement {
+  const group = h('div', { class: 'dr-seg dr-role-switch', role: 'radiogroup', 'aria-label': 'Class' });
+  for (const cls of registeredClasses()) {
+    const on = cls.key === selected;
     group.appendChild(h('button', {
       class: 'dr-seg-btn' + (on ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), style: roleStyle(cls),
+      'data-k': 'sw-' + cls.key, title: cls.name + ' · ' + ROLE_LABEL[cls.role],
       onclick: () => {
-        if (role === selected) return;
+        if (on) return;
         ctx.sfx('click');
-        onPick(role);
+        onPick(cls.key);
       },
-    }, h('span', { class: 'dr-seg-glyph', 'aria-hidden': 'true' }, ROLE_GLYPH[role]), cls.name, h('small', null, ROLE_LABEL[role])));
+    }, h('span', { class: 'dr-seg-glyph', 'aria-hidden': 'true' }, ROLE_GLYPH[cls.role]), cls.name, h('small', null, ROLE_LABEL[cls.role])));
   }
   return group;
 }
@@ -106,12 +133,13 @@ export function itemGlyph(item: Item): string {
 }
 
 /** a square inventory cell; the caller wires the click */
-/** whether the role may wear the item (tried on a scratch copy of the profile, so the real one is untouched) */
-export function canEquip(ctx: UiCtx, role: Role, uid: string): boolean {
-  return ctx.app.meta.equip(structuredClone(ctx.app.profile), role, uid);
+/** whether the class may wear the item (tried on a scratch copy of the profile, so the real one is untouched) */
+export function canEquip(ctx: UiCtx, cls: ClassKey, uid: string): boolean {
+  return ctx.app.meta.equip(structuredClone(ctx.app.profile), cls, uid);
 }
 
-export function itemCell(ctx: UiCtx, item: Item, opts: { selected?: boolean; fresh?: boolean; cap: number; onPick: () => void }): HTMLButtonElement {
+/** viewer: the class the item is being considered for (marks a class perk that would do nothing for it) */
+export function itemCell(ctx: UiCtx, item: Item, opts: { selected?: boolean; fresh?: boolean; cap: number; onPick: () => void; viewer?: ClassKey }): HTMLButtonElement {
   const pips = h('span', { class: 'dr-pips', 'aria-hidden': 'true' });
   const cap = Math.max(0, Math.min(10, opts.cap));
   for (let i = 0; i < cap; i++) pips.appendChild(h('i', { class: i < item.upgrade ? 'on' : '' }));
@@ -129,18 +157,27 @@ export function itemCell(ctx: UiCtx, item: Item, opts: { selected?: boolean; fre
   h('span', { class: 'dr-item-ilvl' }, String(item.ilvl)),
   opts.fresh ? h('span', { class: 'dr-item-new', 'aria-hidden': 'true' }, 'New') : null,
   pips);
-  ctx.tip.bind(btn, () => itemDetail(ctx, item, null));
+  ctx.tip.bind(btn, () => itemDetail(ctx, item, null, opts.viewer));
   return btn;
 }
 
 export interface StatDelta { stat: StatKey; before: number; after: number }
 
-/** item header, stat lines, perk and (optionally) the sheet change if equipped */
-export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null): HTMLElement {
+/**
+ * item header, stat lines, perk and (optionally) the sheet change if equipped. A class perk names its class
+ * ("Holdfast only") and, when `viewer` is another class, says it would do nothing there.
+ */
+export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null, viewer?: ClassKey): HTMLElement {
   const cap = ctx.app.meta.upgradeCap(item);
   const lines = h('ul', { class: 'dr-statlines' }, item.stats.map((m) => h('li', null, fmtStatMod(m))));
+  const perkCls = perkClassOf(item);
+  const inert = !!perkCls && !!viewer && perkCls !== viewer;
   const perk = item.perk
-    ? h('div', { class: 'dr-perk' }, h('b', null, '\u2726 ' + item.perk.name), h('p', null, item.perk.description))
+    ? h('div', { class: 'dr-perk' + (inert ? ' is-inert' : '') },
+      h('b', null, '\u2726 ' + item.perk.name),
+      perkCls ? h('span', { class: 'dr-perk-cls', 'data-k': 'perk-cls' }, className(ctx, perkCls) + ' only') : null,
+      h('p', null, item.perk.description),
+      inert && viewer ? h('p', { class: 'dr-perk-inert' }, 'No effect on ' + className(ctx, viewer) + '.') : null)
     : null;
   let compare: HTMLElement | null = null;
   if (deltas) {

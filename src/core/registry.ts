@@ -3,14 +3,16 @@
  * src/content.ts calls them all exactly once (installContent()).
  * Lookups throw on unknown ids so typos fail loudly in tests.
  */
-import type { AbilityDef, AffixDef, BrainFactory, ClassDef, CustomEffectFn, EnemyDef, Role, StatusDef } from './types';
+import type { AbilityDef, AffixDef, BrainFactory, ClassDef, ClassKey, CustomEffectFn, EnemyDef, StatusDef } from './types';
+import { CLASS_KEYS } from './types';
 
 const abilities = new Map<string, AbilityDef>();
 const statuses = new Map<string, StatusDef>();
 const enemies = new Map<string, EnemyDef>();
 const brains = new Map<string, BrainFactory>();
 const customEffects = new Map<string, CustomEffectFn>();
-const classes = new Map<Role, ClassDef>();
+/** keyed by ClassKey: several classes can share a role (party seat) */
+const classes = new Map<ClassKey, ClassDef>();
 const affixes = new Map<string, AffixDef>();
 
 function put<K, V>(map: Map<K, V>, kind: string, key: K, value: V): void {
@@ -28,7 +30,7 @@ export const registerStatuses = (defs: StatusDef[]): void => defs.forEach((d) =>
 export const registerEnemies = (defs: EnemyDef[]): void => defs.forEach((d) => put(enemies, 'enemy', d.id, d));
 export const registerBrain = (id: string, factory: BrainFactory): void => put(brains, 'brain', id, factory);
 export const registerCustomEffect = (id: string, fn: CustomEffectFn): void => put(customEffects, 'custom effect', id, fn);
-export const registerClasses = (defs: ClassDef[]): void => defs.forEach((d) => put(classes, 'class', d.role, d));
+export const registerClasses = (defs: ClassDef[]): void => defs.forEach((d) => put(classes, 'class', d.key, d));
 export const registerAffixes = (defs: AffixDef[]): void => defs.forEach((d) => put(affixes, 'affix', d.id, d));
 
 export const getAbility = (id: string): AbilityDef => get(abilities, 'ability', id);
@@ -40,13 +42,16 @@ export const hasEnemy = (id: string): boolean => enemies.has(id);
 export const getBrainFactory = (id: string): BrainFactory => get(brains, 'brain', id);
 export const hasBrain = (id: string): boolean => brains.has(id);
 export const getCustomEffect = (id: string): CustomEffectFn => get(customEffects, 'custom effect', id);
-export const getClass = (role: Role): ClassDef => get(classes, 'class', role);
+/** a Role is a valid key: it names the founding class of that seat */
+export const getClass = (key: ClassKey): ClassDef => get(classes, 'class', key);
+export const hasClass = (key: ClassKey): boolean => classes.has(key);
 export const getAffix = (id: string): AffixDef => get(affixes, 'affix', id);
 
 export const allAbilities = (): AbilityDef[] => [...abilities.values()];
 export const allStatuses = (): StatusDef[] => [...statuses.values()];
 export const allEnemies = (): EnemyDef[] => [...enemies.values()];
-export const allClasses = (): ClassDef[] => [...classes.values()];
+/** registered classes in hub order (CLASS_KEYS: seat by seat, founding class first) */
+export const allClasses = (): ClassDef[] => CLASS_KEYS.flatMap((k) => classes.get(k) ?? []);
 export const allAffixes = (): AffixDef[] => [...affixes.values()];
 
 /** tests only */

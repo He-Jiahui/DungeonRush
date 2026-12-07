@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allAffixes, allEnemies, allStatuses } from '../../src/core/registry';
+import { allAbilities, allAffixes, allClasses, allEnemies, allStatuses } from '../../src/core/registry';
+import { PERKS } from '../../src/data';
 import { registerSimContent } from '../../src/sim';
 import { registerClassContent } from '../../src/data';
 import { registerAi } from '../../src/ai';
@@ -16,7 +17,8 @@ test('every content registrar is safe to call twice and registers nothing new th
     registerRunContent();
   };
   all();
-  const counts = [allStatuses().length, allEnemies().length, allAffixes().length];
+  const counts = (): number[] => [allStatuses().length, allEnemies().length, allAffixes().length, allClasses().length, allAbilities().length, PERKS.length];
+  const first = counts();
   assert.doesNotThrow(all);
-  assert.deepEqual([allStatuses().length, allEnemies().length, allAffixes().length], counts);
+  assert.deepEqual(counts(), first);
 });

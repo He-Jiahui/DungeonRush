@@ -7,7 +7,8 @@
  * A common ilvl-10 weapon therefore gives +10 power, a mythic ilvl-66 weapon +92 power.
  * Loot item level: 10 + 5 × depth + RARITY[rarity].ilvlBonus. Upgrades add UPGRADE_ILVL per step up to RARITY.upgradeCap.
  */
-import type { GearSlot, Item, Rarity, Role, StatKey, StatMod, TalentMod } from '../core/types';
+import type { ClassKey, ClassPerk, GearSlot, Item, Rarity, Role, StatKey, StatMod, TalentMod } from '../core/types';
+import { CLASS_ROLE } from '../core/types';
 
 export interface RarityInfo {
   rarity: Rarity;
@@ -104,7 +105,7 @@ export function getItemBase(id: string): ItemBase | undefined {
   return BASES_BY_ID.get(id);
 }
 
-/** starter base per role and slot (common, ilvl 10, equipped on new profiles) */
+/** starter base per role (party seat) and slot (common, ilvl 10, equipped on new profiles; every class of the seat starts with these) */
 export const STARTER_BASES: Record<Role, Record<GearSlot, string>> = {
   tank: { weapon: 'wpn.wardmaul', armor: 'arm.bulwarkplate', charm: 'chm.warding', relic: 'rlc.resolve' },
   dps: { weapon: 'wpn.gloamfangs', armor: 'arm.gloamleathers', charm: 'chm.keen', relic: 'rlc.duelist' },
@@ -115,8 +116,11 @@ export interface PerkDef {
   id: string;
   name: string;
   description: string;
-  /** role whose kit the perk modifies; undefined = works for anyone */
-  role?: Role;
+  /**
+   * class whose kit the perk rewrites; undefined = a shared stat package that works for anyone.
+   * Gear is seat-based, so another class of the same seat can wear the item, but a class perk does nothing for it.
+   */
+  cls?: ClassKey;
   mods: TalentMod[];
 }
 
@@ -127,29 +131,74 @@ export const PERKS: PerkDef[] = [
   { id: 'perk.swiftfoot', name: 'Light Step', description: '+0.5 m/s move speed and +3% haste.', mods: [{ kind: 'stat', mod: { stat: 'moveSpeed', add: 0.5 } }, { kind: 'stat', mod: { stat: 'haste', add: 0.03 } }] },
   { id: 'perk.reserves', name: 'Deep Reserves', description: '+20 maximum resource and +1 resource per second.', mods: [{ kind: 'stat', mod: { stat: 'maxResource', add: 20 } }, { kind: 'stat', mod: { stat: 'resourceRegen', add: 1 } }] },
   // Holdfast
-  { id: 'perk.tank.roll', name: 'Tireless Guard', role: 'tank', description: '+1 Guard Roll charge.', mods: [{ kind: 'ability', abilityId: 'tank.dodge', field: 'charges', add: 1 }] },
-  { id: 'perk.tank.charge', name: 'Headlong', role: 'tank', description: 'Breakline Rush recharges 2 s faster and its detonations hit 15% harder.', mods: [{ kind: 'ability', abilityId: 'tank.charge', field: 'cooldown', add: -2 }, { kind: 'ability', abilityId: 'tank.charge', field: 'damage', mul: 1.15 }] },
-  { id: 'perk.tank.roar', name: 'Thunderous Lungs', role: 'tank', description: 'Iron Bellow reaches 25% further.', mods: [{ kind: 'ability', abilityId: 'tank.roar', field: 'radius', mul: 1.25 }] },
-  { id: 'perk.tank.wall', name: 'Long Watch', role: 'tank', description: 'Lattice Barrier lasts 30% longer.', mods: [{ kind: 'ability', abilityId: 'tank.aegis', field: 'duration', mul: 1.3 }] },
+  { id: 'perk.tank.roll', name: 'Tireless Guard', cls: 'tank', description: '+1 Guard Roll charge.', mods: [{ kind: 'ability', abilityId: 'tank.dodge', field: 'charges', add: 1 }] },
+  { id: 'perk.tank.charge', name: 'Headlong', cls: 'tank', description: 'Breakline Rush recharges 2 s faster and its detonations hit 15% harder.', mods: [{ kind: 'ability', abilityId: 'tank.charge', field: 'cooldown', add: -2 }, { kind: 'ability', abilityId: 'tank.charge', field: 'damage', mul: 1.15 }] },
+  { id: 'perk.tank.roar', name: 'Thunderous Lungs', cls: 'tank', description: 'Iron Bellow reaches 25% further.', mods: [{ kind: 'ability', abilityId: 'tank.roar', field: 'radius', mul: 1.25 }] },
+  { id: 'perk.tank.wall', name: 'Long Watch', cls: 'tank', description: 'Lattice Barrier lasts 30% longer.', mods: [{ kind: 'ability', abilityId: 'tank.aegis', field: 'duration', mul: 1.3 }] },
   // Vesperblade
-  { id: 'perk.dps.dash', name: 'Second Shadow', role: 'dps', description: '+1 Smoke Slip charge.', mods: [{ kind: 'ability', abilityId: 'dps.dodge', field: 'charges', add: 1 }] },
-  { id: 'perk.dps.siphon', name: 'Siphoning Edge', role: 'dps', description: 'Gloam Lunge grants 10 Verve on use and its detonations hit 10% harder.', mods: [{ kind: 'ability', abilityId: 'dps.rend', field: 'gain', add: 10 }, { kind: 'ability', abilityId: 'dps.rend', field: 'damage', mul: 1.1 }] },
-  { id: 'perk.dps.hex', name: 'Twin Sigils', role: 'dps', description: '+1 Sigil Knife charge.', mods: [{ kind: 'ability', abilityId: 'dps.toss', field: 'charges', add: 1 }] },
-  { id: 'perk.dps.step', name: 'Restless Step', role: 'dps', description: 'Gloamstride recharges 2 s faster.', mods: [{ kind: 'ability', abilityId: 'dps.step', field: 'cooldown', add: -2 }] },
+  { id: 'perk.dps.dash', name: 'Second Shadow', cls: 'dps', description: '+1 Smoke Slip charge.', mods: [{ kind: 'ability', abilityId: 'dps.dodge', field: 'charges', add: 1 }] },
+  { id: 'perk.dps.siphon', name: 'Siphoning Edge', cls: 'dps', description: 'Gloam Lunge grants 10 Verve on use and its detonations hit 10% harder.', mods: [{ kind: 'ability', abilityId: 'dps.rend', field: 'gain', add: 10 }, { kind: 'ability', abilityId: 'dps.rend', field: 'damage', mul: 1.1 }] },
+  { id: 'perk.dps.hex', name: 'Twin Sigils', cls: 'dps', description: '+1 Sigil Knife charge.', mods: [{ kind: 'ability', abilityId: 'dps.toss', field: 'charges', add: 1 }] },
+  { id: 'perk.dps.step', name: 'Restless Step', cls: 'dps', description: 'Gloamstride recharges 2 s faster.', mods: [{ kind: 'ability', abilityId: 'dps.step', field: 'cooldown', add: -2 }] },
   // Lumenweaver
-  { id: 'perk.heal.blink', name: 'Flickering Soul', role: 'healer', description: '+1 Glimmer Hop charge.', mods: [{ kind: 'ability', abilityId: 'heal.blink', field: 'charges', add: 1 }] },
-  { id: 'perk.heal.mend', name: 'Tender Light', role: 'healer', description: 'Lantern Touch heals 12% more and costs 4 less Glow.', mods: [{ kind: 'ability', abilityId: 'heal.mend', field: 'healing', mul: 1.12 }, { kind: 'ability', abilityId: 'heal.mend', field: 'cost', add: -4 }] },
-  { id: 'perk.heal.sanctuary', name: 'Wide Ground', role: 'healer', description: 'Gleaming Ground covers a 20% wider circle.', mods: [{ kind: 'ability', abilityId: 'heal.sanctuary', field: 'radius', mul: 1.2 }] },
-  { id: 'perk.heal.lance', name: 'Refracting Lance', role: 'healer', description: 'Prism Lance detonations hit 20% harder.', mods: [{ kind: 'ability', abilityId: 'heal.lance', field: 'damage', mul: 1.2 }] },
+  { id: 'perk.heal.blink', name: 'Flickering Soul', cls: 'healer', description: '+1 Glimmer Hop charge.', mods: [{ kind: 'ability', abilityId: 'heal.blink', field: 'charges', add: 1 }] },
+  { id: 'perk.heal.mend', name: 'Tender Light', cls: 'healer', description: 'Lantern Touch heals 12% more and costs 4 less Glow.', mods: [{ kind: 'ability', abilityId: 'heal.mend', field: 'healing', mul: 1.12 }, { kind: 'ability', abilityId: 'heal.mend', field: 'cost', add: -4 }] },
+  { id: 'perk.heal.sanctuary', name: 'Wide Ground', cls: 'healer', description: 'Gleaming Ground covers a 20% wider circle.', mods: [{ kind: 'ability', abilityId: 'heal.sanctuary', field: 'radius', mul: 1.2 }] },
+  { id: 'perk.heal.lance', name: 'Refracting Lance', cls: 'healer', description: 'Prism Lance detonations hit 20% harder.', mods: [{ kind: 'ability', abilityId: 'heal.lance', field: 'damage', mul: 1.2 }] },
 ];
 
 const PERKS_BY_ID = new Map(PERKS.map((p) => [p.id, p] as const));
 export function getPerk(id: string): PerkDef | undefined {
   return PERKS_BY_ID.get(id);
 }
-/** perks an item of this base may roll: shared ones plus those for the base's role */
-export function perkPoolFor(base: ItemBase): PerkDef[] {
-  return PERKS.filter((p) => p.role === undefined || p.role === base.role);
+
+/** the founding classes' perks live in PERKS above; their kits hand them back out through this */
+export function foundingPerks(cls: ClassKey): ClassPerk[] {
+  return PERKS.filter((p) => p.cls === cls).map((p) => ({ id: p.id, name: p.name, description: p.description, mods: p.mods }));
+}
+
+/**
+ * Add a registered kit's perks to the table (src/data/index.ts calls this once per class registration).
+ * Ids already present (the founding perks, or a re-registration after a registry reset) are skipped.
+ * Appending keeps loot deterministic: the table order is fixed by the registration order.
+ */
+export function addClassPerks(cls: ClassKey, perks: readonly ClassPerk[]): void {
+  for (const p of perks) {
+    if (PERKS_BY_ID.has(p.id)) continue;
+    const def: PerkDef = { id: p.id, name: p.name, description: p.description, cls, mods: p.mods };
+    PERKS.push(def);
+    PERKS_BY_ID.set(def.id, def);
+  }
+}
+
+/**
+ * Perks an item of this base may roll. Shared bases roll shared perks only. A seat base rolls the shared perks plus
+ * the perks of `cls` (loot for the class that was played), or, when no class is named (loot for another seat),
+ * the perks of every class registered for the base's seat.
+ */
+export function perkPoolFor(base: ItemBase, cls?: ClassKey): PerkDef[] {
+  return PERKS.filter((p) => {
+    if (p.cls === undefined) return true;
+    if (base.role === undefined) return false;
+    return cls !== undefined ? p.cls === cls : CLASS_ROLE[p.cls] === base.role;
+  });
+}
+
+/** may a perk sit on an item of this base? (shared perks anywhere, class perks only on a base of that class's seat) */
+export function perkFitsBase(perk: PerkDef, base: ItemBase): boolean {
+  return perk.cls === undefined || (base.role !== undefined && CLASS_ROLE[perk.cls] === base.role);
+}
+
+/** does an item's perk work for this class? (shared perks always; a class perk only for its own class) */
+export function perkActiveFor(item: Item, cls: ClassKey): boolean {
+  if (!item.perk) return false;
+  const def = getPerk(item.perk.id);
+  return !def || def.cls === undefined || def.cls === cls;
+}
+
+/** the class an item's perk belongs to (undefined for shared perks or no perk) */
+export function perkClassOf(item: Item): ClassKey | undefined {
+  return item.perk ? getPerk(item.perk.id)?.cls : undefined;
 }
 
 /** stat lines for a base at an item level: the main stat followed by the given secondaries */

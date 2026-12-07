@@ -1,7 +1,7 @@
 /** Hub "Talents" tab: 3 branches × 4 tiers per class, allocate on click, refund all, inspector + tooltips. */
-import type { Role, TalentDef } from '../../core/types';
+import type { ClassKey, TalentDef } from '../../core/types';
 import type { UiCtx } from '../context';
-import { abilityName, roleStyle, roleSwitch } from '../components';
+import { abilityName, classSwitch, roleStyle } from '../components';
 import { h, pulse } from '../dom';
 import { fmtTalentMod } from '../format';
 import type { HubState } from './state';
@@ -23,7 +23,7 @@ function branchSpent(ranks: Record<string, number>, talents: TalentDef[], branch
   return n;
 }
 
-function viewOf(ctx: UiCtx, role: Role, def: TalentDef, free: number): TalentView {
+function viewOf(ctx: UiCtx, role: ClassKey, def: TalentDef, free: number): TalentView {
   const p = ctx.app.profile;
   const rank = p.roles[role].talents[def.id] ?? 0;
   if (rank >= def.maxRank) return { def, rank, state: 'maxed', reason: 'Fully ranked' };
@@ -53,7 +53,7 @@ function talentTip(v: TalentView, cls: { talents: TalentDef[] }): HTMLElement {
 
 export function buildTalents(ctx: UiCtx, state: HubState, refresh: () => void): HTMLElement {
   const { app } = ctx;
-  const role = state.role;
+  const role = state.classKey; // the selected class's key
   const cls = app.meta.getClass(role);
   const p = app.profile;
   const pts = app.meta.talentPoints(p, role);
@@ -123,8 +123,8 @@ export function buildTalents(ctx: UiCtx, state: HubState, refresh: () => void): 
   fillInspector(focus);
 
   const header = h('div', { class: 'dr-tab-head' },
-    roleSwitch(ctx, role, (r) => {
-      state.role = r;
+    classSwitch(ctx, role, (k) => {
+      state.classKey = k;
       state.talentFocus = null;
       refresh();
     }),

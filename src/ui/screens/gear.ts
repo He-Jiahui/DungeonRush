@@ -1,32 +1,32 @@
 /** Hub "Gear" tab: equipped slots + stat sheet, inventory grid with filter/sort, inspector with compare and actions. */
-import type { Item, Profile, Rarity, Role } from '../../core/types';
-import { GEAR_SLOTS } from '../../core/types';
+import type { ClassKey, Item, Profile, Rarity } from '../../core/types';
+import { CLASS_KEYS, GEAR_SLOTS } from '../../core/types';
 import type { UiCtx } from '../context';
-import { itemCell, itemDetail, itemGlyph, roleStyle, roleSwitch, type StatDelta } from '../components';
+import { classSwitch, className, itemCell, itemDetail, itemGlyph, roleStyle, type StatDelta } from '../components';
 import { append, h } from '../dom';
-import { fmtInt, fmtStatValue, RARITY_ORDER, ROLE_ORDER, SHEET_STATS, SLOT_GLYPH, SLOT_LABEL, STAT_LABEL } from '../format';
+import { fmtInt, fmtStatValue, RARITY_ORDER, SHEET_STATS, SLOT_GLYPH, SLOT_LABEL, STAT_LABEL } from '../format';
 import type { GearSort, HubState } from './state';
 
 const SORT_LABEL: Record<GearSort, string> = { rarity: 'Rarity', ilvl: 'Item level', slot: 'Slot', new: 'Newest' };
 const rarityRank = (r: Rarity): number => RARITY_ORDER.indexOf(r);
 
-interface Located { item: Item; equippedBy: Role | null }
+interface Located { item: Item; equippedBy: ClassKey | null }
 
-/** find an item by uid in the inventory or on any role's gear */
+/** find an item by uid in the inventory or on any class's gear */
 function locate(p: Profile, uid: string | null): Located | null {
   if (!uid) return null;
-  for (const role of ROLE_ORDER) {
+  for (const cls of CLASS_KEYS) {
     for (const slot of GEAR_SLOTS) {
-      const it = p.roles[role].gear[slot];
-      if (it && it.uid === uid) return { item: it, equippedBy: role };
+      const it = p.roles[cls]?.gear[slot];
+      if (it && it.uid === uid) return { item: it, equippedBy: cls };
     }
   }
   const inv = p.inventory.find((i) => i.uid === uid);
   return inv ? { item: inv, equippedBy: null } : null;
 }
 
-/** sheet deltas if the item were equipped on the role (computed on a scratch copy of the profile) */
-function compareDeltas(ctx: UiCtx, role: Role, item: Item): StatDelta[] | null {
+/** sheet deltas if the item were equipped on the class (computed on a scratch copy of the profile) */
+function compareDeltas(ctx: UiCtx, role: ClassKey, item: Item): StatDelta[] | null {
   const { meta, profile } = ctx.app;
   const scratch = structuredClone(profile);
   if (!meta.equip(scratch, role, item.uid)) return null;
@@ -50,7 +50,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
   const { app } = ctx;
   const { meta } = app;
   const p = app.profile;
-  const role = state.role;
+  const role = state.classKey; // the selected class's key
   const cls = meta.getClass(role);
   const gear = p.roles[role].gear;
   const sel = locate(p, state.gearSelected);
@@ -82,7 +82,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
       h('b', null, it ? it.name : 'Empty'),
       it ? h('span', { class: 'dr-eq-ilvl' }, 'ilvl ' + it.ilvl + (it.upgrade ? ' \u00B7 +' + it.upgrade : '')) : null,
     ));
-    if (it) ctx.tip.bind(btn, () => itemDetail(ctx, it, null));
+    if (it) ctx.tip.bind(btn, () => itemDetail(ctx, it, null, role));
     return btn;
   }));
   const stats = meta.computeStats(p, role);
@@ -120,6 +120,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
     selected: it.uid === state.gearSelected,
     fresh: state.newItems.has(it.uid),
     cap: meta.upgradeCap(it),
+    viewer: role,
     onPick: () => select(it.uid),
   })));
   if (!visible.length) grid.appendChild(h('p', { class: 'dr-muted dr-empty' }, p.inventory.length ? 'Nothing in this slot yet.' : 'Your bag is empty. Loot drops at the end of every run.'));
@@ -199,8 +200,8 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
       }, h('span', null, 'Salvage ', h('b', { class: 'dr-shard' }, '+\u25C6 ' + fmtInt(value)))));
     }
     append(insp, [
-      itemDetail(ctx, item, deltas),
-      equippedBy ? h('div', { class: 'dr-muted dr-eq-note' }, 'Equipped on ' + meta.getClass(equippedBy).name) : null,
+      itemDetail(ctx, item, deltas, role),
+      equippedBy ? h('div', { class: 'dr-muted dr-eq-note' }, 'Equipped on ' + className(ctx, equippedBy)) : null,
       actions,
     ]);
   } else {
@@ -209,8 +210,8 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
 
   return h('div', { class: 'dr-gear' },
     h('div', { class: 'dr-tab-head' },
-      roleSwitch(ctx, role, (r) => {
-        state.role = r;
+      classSwitch(ctx, role, (k) => {
+        state.classKey = k;
         refresh();
       }),
       h('div', { class: 'dr-points' }, h('span', null, h('small', null, 'Shards'), h('b', { class: 'dr-shard' }, '\u25C6 ' + fmtInt(p.shards)))),

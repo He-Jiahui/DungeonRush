@@ -1,4 +1,4 @@
-import type { GearSlot, PartyMode, Role } from '../../core/types';
+import type { ClassKey, GearSlot, PartyMode } from '../../core/types';
 import type { UiCtx } from '../context';
 
 export type HubTab = 'play' | 'talents' | 'gear' | 'settings' | 'howto';
@@ -7,7 +7,8 @@ export type GearSort = 'rarity' | 'ilvl' | 'slot' | 'new';
 /** hub selections that survive tab switches and runs (the profile keeps the persistent subset) */
 export interface HubState {
   tab: HubTab;
-  role: Role;
+  /** the class picked on Play and shown on Talents / Gear (its seat is CLASS_ROLE[classKey]) */
+  classKey: ClassKey;
   dungeonId: string | null;
   depth: number;
   partyMode: PartyMode;

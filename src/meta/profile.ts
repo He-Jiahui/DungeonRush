@@ -5,12 +5,19 @@
  * Keys: PROFILE_KEY holds the live save, BACKUP_KEY the previous good one (copied before every overwrite),
  * UNREADABLE_KEY the raw text of a primary save that could not be loaded (corrupt or from a newer build),
  * so it is never silently destroyed.
+ *
+ * Classes (several per party seat) were added without a version bump, on purpose: the change is additive. `roles` keeps
+ * its version-1 shape and the founding classes keep their role-name keys; later classes add keys, and `lastClass` /
+ * `companions` are new fields beside the version-1 `lastRole`. A version-1 save loads here with fresh progress for the
+ * new classes, and a save written here still loads in a version-1 build, which ignores the unknown keys (it would
+ * refuse a higher version and start a fresh profile). Keep PROFILE_VERSION at 1 while changes stay additive.
  */
 import type { ClassKey, Item, PartyMode, Profile, Rarity, Role, RoleProgress, Settings, StatKey } from '../core/types';
-import { CLASS_KEYS, CLASS_ROLE, GEAR_SLOTS } from '../core/types';
+import { CLASS_KEYS, CLASS_ROLE, GEAR_SLOTS, ROLES, isClassKey } from '../core/types';
 import { TUNING } from '../core/tuning';
-import { RARITY, getItemBase, getPerk, makeItem } from '../data/items';
-import { ROLES, canWear, refreshItemStats, starterGear } from './gear';
+import { hasClass } from '../core/registry';
+import { RARITY, getItemBase, getPerk, makeItem, perkFitsBase, registerClassContent } from '../data';
+import { canWear, refreshItemStats, starterGear } from './gear';
 import { LEVEL_CAP, classFor, talentsValid, xpToNext } from './progression';
 import { getStore } from './storage';
 
@@ -36,21 +43,30 @@ export function defaultSettings(): Settings {
   };
 }
 
-export function newRoleProgress(role: Role): RoleProgress {
-  return { level: 1, xp: 0, talents: {}, gear: starterGear(role) };
+export function newRoleProgress(cls: ClassKey): RoleProgress {
+  return { level: 1, xp: 0, talents: {}, gear: starterGear(cls) };
+}
+
+/** the seats' founding classes: the default companion in every seat */
+export const defaultCompanions = (): Record<Role, ClassKey> => ({ tank: 'tank', dps: 'dps', healer: 'healer' });
+
+/** a class the game can field right now: a known key whose kit is registered */
+export function isPlayableClass(v: unknown): v is ClassKey {
+  registerClassContent();
+  return isClassKey(v) && hasClass(v);
 }
 
 export function newProfile(settings: Settings = defaultSettings()): Profile {
   return {
     version: PROFILE_VERSION,
     shards: 0,
-    roles: Object.fromEntries(CLASS_KEYS.map((k) => [k, newRoleProgress(CLASS_ROLE[k])])) as Record<ClassKey, RoleProgress>,
+    roles: Object.fromEntries(CLASS_KEYS.map((k) => [k, newRoleProgress(k)])) as Record<ClassKey, RoleProgress>,
     inventory: [],
     bestDepth: {},
     sealDepth: 1,
     lastRole: 'dps',
     lastClass: 'dps',
-    companions: { tank: 'tank', dps: 'dps', healer: 'healer' },
+    companions: defaultCompanions(),
     lastDungeon: null,
     lastPartyMode: 'party',
     runsCompleted: 0,
@@ -65,6 +81,7 @@ const num = (v: unknown, fallback: number, lo = -Infinity, hi = Infinity): numbe
   typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
 const int = (v: unknown, fallback: number, lo = -Infinity, hi = Infinity): number => Math.round(num(v, fallback, lo, hi));
 const isRole = (v: unknown): v is Role => v === 'tank' || v === 'dps' || v === 'healer';
+
 const isRarity = (v: unknown): v is Rarity => typeof v === 'string' && v in RARITY;
 
 /** rebuild an item from its identifying fields; derived fields (name, stats, perk text) come from current tables */
@@ -85,14 +102,14 @@ function sanitizeItem(v: unknown): Item | null {
   }
   const perkId = isObj(v.perk) && typeof v.perk.id === 'string' ? v.perk.id : null;
   const perk = perkId ? getPerk(perkId) : undefined;
-  const item = makeItem(v.uid, base, rarity, ilvl, secondaries.slice(0, RARITY[rarity].lines - 1), perk && (perk.role === undefined || perk.role === base.role) ? perk : undefined);
+  const item = makeItem(v.uid, base, rarity, ilvl, secondaries.slice(0, RARITY[rarity].lines - 1), perk && perkFitsBase(perk, base) ? perk : undefined);
   item.upgrade = upgrade;
   refreshItemStats(item);
   return item;
 }
 
-function sanitizeRole(v: unknown, role: Role, seen: Set<string>): RoleProgress {
-  const out = newRoleProgress(role);
+function sanitizeRole(v: unknown, cls: ClassKey, seen: Set<string>): RoleProgress {
+  const out = newRoleProgress(cls);
   if (!isObj(v)) return out;
   out.level = int(v.level, 1, 1, LEVEL_CAP);
   out.xp = out.level >= LEVEL_CAP ? 0 : int(v.xp, 0, 0, xpToNext(out.level) - 1);
@@ -103,12 +120,13 @@ function sanitizeRole(v: unknown, role: Role, seen: Set<string>): RoleProgress {
       if (r > 0) talents[id] = r;
     }
   }
-  out.talents = talentsValid(classFor(role), talents, out.level) ? talents : {};
+  // an unregistered class (a kit this build does not ship) keeps its ranks unchecked until a build that has it validates them
+  out.talents = !hasClass(cls) || talentsValid(classFor(cls), talents, out.level) ? talents : {};
   if (isObj(v.gear)) {
     for (const slot of GEAR_SLOTS) {
       const raw = v.gear[slot];
       const item = raw === null ? null : sanitizeItem(raw);
-      if (item && item.slot === slot && canWear(item, role) && !seen.has(item.uid)) {
+      if (item && item.slot === slot && canWear(item, cls) && !seen.has(item.uid)) {
         out.gear[slot] = item;
         seen.add(item.uid);
       } else if (raw === null) {
@@ -141,11 +159,13 @@ function sanitizeSettings(v: unknown): Settings {
 
 /** validate and repair a current-version save object into a well-formed Profile */
 export function sanitizeProfile(d: Json): Profile {
+  // item perks and talents are checked against the class tables, so every kit must be registered first
+  registerClassContent();
   const seen = new Set<string>();
   const rolesIn = isObj(d.roles) ? d.roles : {};
-  // TODO(classes): the class plumbing pass replaces this with per-class sanitising of every registered class
-  const roles = Object.fromEntries(CLASS_KEYS.map((k) => [k, newRoleProgress(CLASS_ROLE[k])])) as Record<ClassKey, RoleProgress>;
-  for (const role of ROLES) roles[role] = sanitizeRole(rolesIn[role], role, seen);
+  // every known class gets an entry (missing ones start fresh at level 1 with starter gear); unknown keys are dropped
+  const roles = {} as Record<ClassKey, RoleProgress>;
+  for (const cls of CLASS_KEYS) roles[cls] = sanitizeRole(rolesIn[cls], cls, seen);
   const inventory: Item[] = [];
   if (Array.isArray(d.inventory)) {
     for (const raw of d.inventory) {
@@ -159,6 +179,14 @@ export function sanitizeProfile(d: Json): Profile {
   const bestDepth: Record<string, number> = {};
   if (isObj(d.bestDepth)) for (const [k, depth] of Object.entries(d.bestDepth)) bestDepth[k] = int(depth, 0, 0, 999);
   const lastMode: PartyMode = d.lastPartyMode === 'solo' ? 'solo' : 'party';
+  // lastClass wins when it is playable; a version-1 save only has lastRole, which names that seat's founding class
+  const lastClass: ClassKey = isPlayableClass(d.lastClass) ? d.lastClass : isRole(d.lastRole) ? d.lastRole : 'dps';
+  const companions = defaultCompanions();
+  const compIn = isObj(d.companions) ? d.companions : {};
+  for (const seat of ROLES) {
+    const pick = compIn[seat];
+    if (isPlayableClass(pick) && CLASS_ROLE[pick] === seat) companions[seat] = pick;
+  }
   return {
     version: PROFILE_VERSION,
     shards: int(d.shards, 0, 0, 1e9),
@@ -166,9 +194,9 @@ export function sanitizeProfile(d: Json): Profile {
     inventory,
     bestDepth,
     sealDepth: int(d.sealDepth, 1, 1, 999),
-    lastRole: isRole(d.lastRole) ? d.lastRole : 'dps',
-    lastClass: isRole(d.lastRole) ? d.lastRole : 'dps',
-    companions: { tank: 'tank', dps: 'dps', healer: 'healer' },
+    lastRole: CLASS_ROLE[lastClass],
+    lastClass,
+    companions,
     lastDungeon: typeof d.lastDungeon === 'string' ? d.lastDungeon : null,
     lastPartyMode: lastMode,
     runsCompleted: int(d.runsCompleted, 0, 0, 1e9),

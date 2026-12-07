@@ -1,5 +1,5 @@
 /**
- * End-of-run rewards: XP to the played role, shards, loot and seal progression.
+ * End-of-run rewards: XP to the played class, shards, loot and seal progression.
  *
  *  XP      = (100 + 40·depth) × (timed success 1.25 + 0.15·upgrade | overtime success 1 | failed 0.45 | abandoned 0.2)
  *  Shards  = success: 15 + 5·depth + 8·upgrade; failed: 5 + 2·depth; abandoned: 2
@@ -7,25 +7,32 @@
  *            luck = 0.6·depth + 1.5·upgrade + (timed ? 2 : 0) shifts rarity upward; a timed clear guarantees rare+.
  *  Seal    = a timed success sets sealDepth = max(sealDepth, depth + upgrade); it never goes down.
  */
-import type { Profile, RewardSummary, Rng, RunResult } from '../core/types';
+import type { ClassKey, Profile, RewardSummary, Rng, RunResult } from '../core/types';
+import { CLASS_ROLE, isClassKey } from '../core/types';
 import { INVENTORY_CAP, rollLoot, salvageValue } from './gear';
 import { addXp } from './progression';
 
+/** the class a result was played as: its classKey when that fills the result's seat, else the seat's founding class */
+export function playedClass(result: RunResult): ClassKey {
+  const k = result.classKey;
+  return isClassKey(k) && CLASS_ROLE[k] === result.role ? k : result.role;
+}
+
 export function applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardSummary {
-  const role = result.role;
+  const cls = playedClass(result);
   const depth = Math.max(1, Math.floor(Number.isFinite(result.depth) ? result.depth : 1));
   const upgrade = result.success && result.timed ? Math.min(3, Math.max(0, Math.floor(result.upgrade || 0))) : 0;
   const abandoned = !result.success && result.failReason === 'abandoned';
 
   const xpMult = result.success ? (result.timed ? 1.25 + 0.15 * upgrade : 1) : abandoned ? 0.2 : 0.45;
   const xpGained = Math.round((100 + 40 * depth) * xpMult);
-  const levelsGained = addXp(p, role, xpGained);
+  const levelsGained = addXp(p, cls, xpGained);
 
   let shards = result.success ? 15 + 5 * depth + 8 * upgrade : abandoned ? 2 : 5 + 2 * depth;
 
   const count = result.success ? 1 + (result.timed ? 1 : 0) + (upgrade >= 2 ? 1 : 0) + (depth >= 5 ? 1 : 0) : abandoned ? 0 : 1;
   const rolled = rollLoot(p, rng, {
-    role, depth, count, luck: 0.6 * depth + 1.5 * upgrade + (result.timed && result.success ? 2 : 0), guaranteeRare: result.success && result.timed,
+    cls, depth, count, luck: 0.6 * depth + 1.5 * upgrade + (result.timed && result.success ? 2 : 0), guaranteeRare: result.success && result.timed,
   });
   const items = [];
   for (const item of rolled) {
@@ -48,7 +55,8 @@ export function applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardS
     }
   }
   if (result.success) p.runsCompleted += 1;
-  p.lastRole = role;
+  p.lastClass = cls;
+  p.lastRole = CLASS_ROLE[cls];
   p.lastDungeon = result.dungeonId;
   p.lastPartyMode = result.partyMode;
 

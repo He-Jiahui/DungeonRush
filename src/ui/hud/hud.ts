@@ -28,6 +28,8 @@ export class Hud {
   private comboCount = 0;
   private comboClock = 0;
   private forcesDone = false;
+  /** wing the party is in; a change announces the new wing once */
+  private zone = '';
   private readonly autoTag: HTMLElement;
   private readonly topStack: HTMLElement;
 
@@ -72,6 +74,7 @@ export class Hud {
     this.comboCount = 0;
     this.comboClock = 0;
     this.forcesDone = session.run.forcesRequired > 0 && session.run.forces >= session.run.forcesRequired;
+    this.zone = session.run.rooms[session.run.roomIndex]?.zone ?? '';
     show(this.autoTag, !!session.options.autoplay);
     show(this.el, true);
   }
@@ -169,6 +172,14 @@ export class Hud {
         case 'waveStart':
           a.toast('Wave ' + ev.wave + ' of ' + ev.of, 'bad');
           break;
+        case 'roomEnter': {
+          // crossing into another wing of an instance gets a title card line; rooms inside a wing only change the run panel
+          const room = session.run.rooms.find((r) => r.id === ev.roomId);
+          const zone = room?.zone ?? '';
+          if (zone && zone !== this.zone) a.announce(zone, 'info', 2.6, room?.name ?? '');
+          this.zone = zone;
+          break;
+        }
         case 'roomCleared': {
           const room = session.run.rooms.find((r) => r.id === ev.roomId);
           a.toast((room?.name ?? 'Room') + ' cleared', 'good');

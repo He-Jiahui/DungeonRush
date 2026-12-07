@@ -18,6 +18,8 @@ export class RunPanel {
   private readonly forcesText: Txt;
   private readonly forcesEl: HTMLElement;
   private readonly affixes: HTMLElement;
+  private readonly zoneEl: HTMLElement;
+  private readonly zone: Txt;
   private readonly room: Txt;
   private readonly wave: Txt;
   private readonly objective: Txt;
@@ -43,6 +45,9 @@ export class RunPanel {
     this.forcesText = new Txt(forcesTextEl);
     this.forcesEl = h('div', { class: 'dr-run-row dr-forces-row' }, h('small', null, 'Forces'), this.forces.el, forcesTextEl);
     this.affixes = h('div', { class: 'dr-run-affixes' });
+    // wing of the instance (open-air dungeons name their wings); hidden where a dungeon has none
+    this.zoneEl = h('div', { class: 'dr-zone' });
+    this.zone = new Txt(this.zoneEl);
     const roomEl = h('span', { class: 'dr-room' });
     const waveEl = h('span', { class: 'dr-wave' });
     const objEl = h('div', { class: 'dr-objective' });
@@ -56,6 +61,7 @@ export class RunPanel {
       h('div', { class: 'dr-run-row' }, h('small', null, 'Deaths'), this.deaths, deathTextEl),
       this.forcesEl,
       this.affixes,
+      this.zoneEl,
       h('div', { class: 'dr-run-room' }, roomEl, waveEl),
       objEl,
     );
@@ -119,6 +125,8 @@ export class RunPanel {
     show(this.forcesEl, req > 0);
 
     const room = run.rooms[run.roomIndex];
+    this.zone.set(room?.zone ?? '');
+    show(this.zoneEl, !!room?.zone);
     this.room.set(room ? room.name : '');
     this.wave.set(room && room.waves > 0 && room.state === 'active' ? 'Wave ' + Math.max(1, room.wave) + '/' + room.waves : '');
     this.objective.set(run.objective);

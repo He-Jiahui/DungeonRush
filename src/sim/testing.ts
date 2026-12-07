@@ -86,6 +86,7 @@ export function makeTestMemberSpec(role: Role, over: Partial<PartyMemberSpec> = 
   });
   return {
     classId: 'class.test.' + role,
+    classKey: role,
     role,
     name: 'Test ' + role,
     isPlayer: false,
