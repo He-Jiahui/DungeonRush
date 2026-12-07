@@ -51,6 +51,8 @@ export interface IntermissionScript {
   toCentre: boolean;
   adds: { id: string; count: number }[];
   pattern?: PatternScript;
+  /** runs once right after the intermission's adds arrive (e.g. sending them after someone the tank must pick them off) */
+  onStart?: (world: IWorld, boss: Entity, arena: Arena) => void;
 }
 
 export interface PhaseScript {
@@ -77,10 +79,24 @@ export interface BossScript {
   phases: PhaseScript[];
   /** statuses this boss may put on itself that must not survive a reset */
   selfStatuses?: string[];
+  /**
+   * The arena has solid landmarks (a fallen bell, column rows): when the threat holder is out of sight the boss walks
+   * round to it instead of playing cards from where it stands, so nobody (bot or player) idles behind cover.
+   */
+  seekSight?: boolean;
 }
 
 const ENRAGE_EVERY = 10;
 const NO_PARTY_RESET = 4;
+/** seekSight bosses: seconds out of sight of their target before they give up walking round and cast anyway */
+const SIGHT_PATIENCE = 8;
+/** seekSight bosses: a walk that moves the body less than this in STALL_WINDOW seconds (a quarter of its pace) is caught on cover */
+const STALL_DIST = 1;
+const STALL_WINDOW = 1;
+/** ...and then follows a path re-planned with room for its whole body (at most this long) */
+const DETOUR_TIME = 3;
+/** clearance added to the body radius when re-planned waypoints are pushed off walls */
+const DETOUR_MARGIN = 0.4;
 
 interface Intermission { script: IntermissionScript; t: number; patternT: number; runs: number }
 
@@ -102,6 +118,12 @@ class BossBrain implements Brain {
   private readonly history: string[] = [];
   private meleeStreak = 0;
   private meleeLimit = 3;
+  // seekSight: time without sight of the target, stall watch and detour state (execution-local)
+  private sightLostT = 0;
+  private stallT = 0;
+  private readonly stallFrom: Vec2 = { x: 0, z: 0 };
+  private readonly detourPath: Vec2[] = [];
+  private detourT = 0;
   // reused per decision so card selection does not allocate
   private readonly cands: DeckCard[] = [];
   private readonly candTargets: Entity[] = [];
@@ -121,7 +143,7 @@ class BossBrain implements Brain {
       guard(() => self.action !== null || self.stunned, new Action(() => this.hold())),
       guard(() => this.inter !== null, new Action((dt) => this.runIntermission(dt))),
       new Sequence([new Condition(() => this.gap <= 0), new Action(() => this.cast())]),
-      new Action(() => this.approach()),
+      new Action((dt) => this.approach(dt)),
     ]);
     const unsubscribe = world.onEvent((ev) => {
       if (ev.type === 'death' && ev.id === self.id) world.schedule(0, () => this.cleanup(true));
@@ -153,6 +175,7 @@ class BossBrain implements Brain {
     this.target = t;
     self.targetId = t ? t.id : null;
     if (t) self.intent.aimYaw = yawTo(self.pos, t.pos);
+    if (this.script.seekSight) this.sightLostT = t && self.inCombat && !world.lineOfSight(self.pos, t.pos) ? this.sightLostT + dt : 0;
   }
 
   private engage(): void {
@@ -237,6 +260,9 @@ class BossBrain implements Brain {
     this.lastAbility = null;
     this.history.length = 0;
     this.meleeStreak = 0;
+    this.sightLostT = 0;
+    this.stallT = 0;
+    this.detourPath.length = 0;
   }
 
   private dormant(): BtStatus {
@@ -278,6 +304,7 @@ class BossBrain implements Brain {
       const im = ps.intermission;
       world.applyStatus(self, ST_WARD, { srcId: self.id, duration: im.maxTime + 1 });
       this.summonWave(im.adds);
+      im.onStart?.(world, self, this.arena);
       this.inter = { script: im, t: 0, patternT: im.pattern ? im.pattern.first : Infinity, runs: 0 };
       world.announce(im.announce, 'warning', 3);
     }
@@ -335,6 +362,8 @@ class BossBrain implements Brain {
 
   private cast(): BtStatus {
     const { self, world, cands, candTargets, candWeights } = this;
+    // out of sight: walk round to the target for a while; if that does not restore sight, fight from here
+    if (this.script.seekSight && this.target && !world.lineOfSight(self.pos, this.target.pos) && this.sightLostT < SIGHT_PATIENCE) return 'failure';
     cands.length = 0;
     candTargets.length = 0;
     for (const card of this.phaseScript.deck) {
@@ -384,10 +413,74 @@ class BossBrain implements Brain {
     return 'success';
   }
 
-  private approach(): BtStatus {
+  private approach(dt: number): BtStatus {
     const t = this.target;
-    if (t) this.moveTo(t.pos, this.self.radius + t.radius + 1);
+    if (!t) return 'running';
+    const self = this.self;
+    if (this.detourPath.length > 0) {
+      // walk the re-planned path off whatever the big body was caught on, until sight or reach returns
+      this.detourT -= dt;
+      while (this.detourPath.length > 0 && vdist(this.detourPath[0], self.pos) < 0.5) this.detourPath.shift();
+      const wp = this.detourPath[0];
+      const near = vdist(self.pos, t.pos) <= self.radius + t.radius + 1.5;
+      if (wp && this.detourT > 0 && !near) {
+        const dx = wp.x - self.pos.x;
+        const dz = wp.z - self.pos.z;
+        const d = Math.hypot(dx, dz);
+        self.intent.move.x = dx / d;
+        self.intent.move.z = dz / d;
+        if (this.sightLostT > 0 || this.detourPath.length > 1) return 'running';
+      }
+      this.detourPath.length = 0;
+      this.restartStallWatch();
+    }
+    this.moveTo(t.pos, self.radius + t.radius + 1);
+    if (this.script.seekSight) this.watchStall(dt, t.pos);
     return 'running';
+  }
+
+  private restartStallWatch(): void {
+    this.stallT = 0;
+    this.stallFrom.x = this.self.pos.x;
+    this.stallFrom.z = this.self.pos.z;
+  }
+
+  /**
+   * The grid path is planned for a small body; a big one can catch on a column or a wall corner and push into it
+   * forever. A boss that keeps trying to walk but does not move re-plans with room for its own body (every waypoint
+   * pushed out to where the whole body fits) and walks that path for a while.
+   */
+  private watchStall(dt: number, goal: Vec2): void {
+    const self = this.self;
+    if (Math.hypot(self.intent.move.x, self.intent.move.z) <= 0.1) {
+      this.restartStallWatch();
+      return;
+    }
+    this.stallT += dt;
+    if (this.stallT < STALL_WINDOW) return;
+    if (vdist(self.pos, this.stallFrom) < STALL_DIST) this.planDetour(goal);
+    this.restartStallWatch();
+  }
+
+  private planDetour(goal: Vec2): void {
+    const { self, world } = this;
+    const path = getNav(world).findPath(self.pos, goal);
+    this.detourPath.length = 0;
+    if (!path) return;
+    // the grid path's legs cut corners at a small body's clearance: walk them in 1 m steps, each pushed out to where
+    // the whole body fits
+    const r = self.radius + DETOUR_MARGIN;
+    let from: Vec2 = self.pos;
+    for (const wp of path) {
+      const steps = Math.max(1, Math.ceil(vdist(from, wp)));
+      for (let k = 1; k <= steps; k++) {
+        const p = { x: from.x + ((wp.x - from.x) * k) / steps, z: from.z + ((wp.z - from.z) * k) / steps };
+        const fit = world.isWalkable(p, r) ? p : world.nearestWalkable(p, r);
+        if (vdist(fit, self.pos) > 0.5) this.detourPath.push(fit);
+      }
+      from = wp;
+    }
+    this.detourT = DETOUR_TIME;
   }
 
   private moveTo(goal: Vec2, stopDist: number): void {

@@ -5,12 +5,12 @@
  *   ├─ busy            winding up / channelling / stunned → hold still, keep facing
  *   ├─ returning home  after a leash reset, walk home (teleport if it takes too long)
  *   ├─ leash           dragged > LEASH_DIST from home, or no living party member for 2 s → reset
- *   ├─ combat          archetype subtree (melee slots, kiting, casting, leaping, ...)
+ *   ├─ combat          archetype subtree (melee slots, kiting, casting, leaping, flanking, ...)
  *   └─ idle            small wander around home; perception runs at 5 Hz and alerts the pack
  *
  * Perception writes facts on the blackboard; leaves only read them (skill: game-ai / BT+utility).
  */
-import { vdist } from '../core/math';
+import { vdist, wrapAngle } from '../core/math';
 import type { AbilityDef, Brain, Entity, IWorld, Rng, SimEvent, Vec2 } from '../core/types';
 import {
   Action,
@@ -37,7 +37,7 @@ const NO_PARTY_RESET = 2;
 const PERCEIVE_INTERVAL = 0.2;
 const RETURN_TIMEOUT = 12;
 
-export type Archetype = 'melee' | 'ranged' | 'caster' | 'leaper' | 'brute' | 'bomber' | 'swarm' | 'guardian' | 'floater';
+export type Archetype = 'melee' | 'ranged' | 'caster' | 'leaper' | 'brute' | 'bomber' | 'swarm' | 'guardian' | 'floater' | 'flanker';
 type Params = Record<string, number | string | boolean>;
 
 const num = (p: Params, k: string, d: number): number => {
@@ -93,7 +93,7 @@ export class EnemyBB extends Blackboard {
     this.nav = getNav(world);
     this.rng = world.rng.fork('brain:' + self.id);
     this.arch = arch;
-    const melee = arch === 'melee' || arch === 'brute' || arch === 'guardian' || arch === 'swarm' || arch === 'leaper';
+    const melee = arch === 'melee' || arch === 'brute' || arch === 'guardian' || arch === 'swarm' || arch === 'leaper' || arch === 'flanker';
     this.attackDelay = num(p, 'attackDelay', melee ? 0.6 : 0.8);
     this.minRange = num(p, 'minRange', arch === 'floater' ? num(p, 'hoverMin', 5) : 6);
     this.maxRange = num(p, 'maxRange', arch === 'floater' ? num(p, 'hoverMax', 9) : 13);
@@ -606,6 +606,84 @@ function hoverLeaf(): BtNode<EnemyBB> {
   });
 }
 
+// ───────────── flankers ─────────────
+
+/** how far off the target's facing counts as "behind it" (radians from dead ahead) */
+const FLANK_BEHIND = 1.75;
+/** where a flanker tries to stand: this far round from dead behind, toward its own side */
+const FLANK_OFFSET = 0.55;
+/** a flanker that cannot get round in this long strikes from wherever it is */
+const FLANK_PATIENCE = 1.8;
+
+/**
+ * Pairs split: the side is fixed by entity id parity (no rng draw, so the streams of other archetypes are
+ * untouched and two stalkers spawned together go opposite ways round).
+ */
+const flankSide = (bb: EnemyBB): number => (bb.self.id % 2 === 0 ? 1 : -1);
+
+function behindTarget(bb: EnemyBB): boolean {
+  const { self, target } = bb;
+  if (!target) return false;
+  const bearing = Math.atan2(self.pos.x - target.pos.x, self.pos.z - target.pos.z);
+  return Math.abs(wrapAngle(bearing - target.yaw)) >= FLANK_BEHIND;
+}
+
+function flankPoint(bb: EnemyBB): Vec2 {
+  const { self, target, world } = bb;
+  const t = target as Entity;
+  const a = t.yaw + Math.PI + flankSide(bb) * FLANK_OFFSET;
+  const r = Math.max(0.8, basicReach(bb) * 0.7 + t.radius * 0.5);
+  const p = { x: t.pos.x + Math.sin(a) * r, z: t.pos.z + Math.cos(a) * r };
+  return world.isWalkable(p, self.radius) ? p : world.nearestWalkable(p, self.radius);
+}
+
+/**
+ * Flankers (paired minions): hold a melee slot like any melee enemy, but only strike once they stand behind the
+ * target (or after FLANK_PATIENCE of trying). The lunge is the fast way round: it dashes straight through the
+ * target and ends up at its back.
+ */
+function flankerCombat(): BtNode<EnemyBB> {
+  // execution-local: reset whenever the move leaf is abandoned (an attack fired, the slot was lost, ...)
+  let since = -1;
+  let impatient = false;
+  const move = new Action<EnemyBB>(
+    (bb) => {
+      const { self, target } = bb;
+      if (!target) return FAILURE;
+      self.custom.aiState = 'flanking';
+      if (since < 0) since = bb.now;
+      if (bb.now - since > FLANK_PATIENCE) impatient = true;
+      if (bb.targetDist > 7 || !bb.targetLos) {
+        moveTo(bb, target.pos, 3, 1);
+      } else {
+        const goal = flankPoint(bb);
+        if (vdist(self.pos, goal) > 0.4) moveTo(bb, goal, 0.3, 1);
+        else {
+          setMove(self, 0, 0);
+          separate(bb);
+        }
+      }
+      face(self, target.pos);
+      return RUNNING;
+    },
+    () => {
+      since = -1;
+      impatient = false;
+    },
+  );
+  return new ReactiveSelector<EnemyBB>([
+    new ReactiveSequence<EnemyBB>([
+      new Condition(acquireSlot),
+      new ReactiveSelector<EnemyBB>([
+        leapLeaf(),
+        new ReactiveSequence<EnemyBB>([new Condition((bb) => impatient || behindTarget(bb)), attackLeaf()]),
+        move,
+      ]),
+    ]),
+    circleLeaf(),
+  ]);
+}
+
 function combatTree(arch: Archetype): BtNode<EnemyBB> {
   switch (arch) {
     case 'melee':
@@ -625,6 +703,8 @@ function combatTree(arch: Archetype): BtNode<EnemyBB> {
       return new ReactiveSelector<EnemyBB>([poolLeaf(), attackLeaf(), hoverLeaf()]);
     case 'bomber':
       return bomberCombat();
+    case 'flanker':
+      return flankerCombat();
   }
 }
 
@@ -676,5 +756,6 @@ export const ENEMY_BRAINS: Record<string, Archetype> = {
   'ai.swarm': 'swarm',
   'ai.guardian': 'guardian',
   'ai.floater': 'floater',
+  'ai.flanker': 'flanker',
 };
 

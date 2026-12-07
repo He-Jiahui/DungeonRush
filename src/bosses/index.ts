@@ -1,12 +1,15 @@
 /**
  * Boss encounters: Kiln-Warden Dross and Vharn the Unquenched (Emberfall Foundry), The Silt Abbot and
- * Ysolde of the Still Water (Drowned Reliquary). registerBosses() installs their EnemyDefs, brains, abilities,
+ * Ysolde of the Still Water (Drowned Reliquary), Bell-Warden Ostric and Saint Ilvane the Eclipsed (Moonwake
+ * Citadel). registerBosses() installs their EnemyDefs, brains, abilities,
  * statuses, add EnemyDefs and scripted custom effects; BOSS_INFO feeds the engage card.
  */
 import { hasEnemy } from '../core/registry';
 import { registerAbbot } from './abbot';
 import { registerAddBrain } from './adds';
+import { registerBellwarden } from './bellwarden';
 import { registerDross } from './dross';
+import { registerEclipsed } from './eclipsed';
 import { registerSharedBossContent } from './mechanics';
 import { VHARN, registerVharn } from './vharn';
 import { registerYsolde } from './ysolde';
@@ -22,4 +25,6 @@ export function registerBosses(): void {
   registerAbbot();
   registerVharn();
   registerYsolde();
+  registerBellwarden();
+  registerEclipsed();
 }

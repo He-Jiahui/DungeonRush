@@ -17,6 +17,8 @@ const CASES: Case[] = [
   { id: 'boss.abbot', room: 24, thresholds: [0.5], bossDps: 180 },
   { id: 'boss.vharn', room: 30, thresholds: [0.66, 0.33], bossDps: 320 },
   { id: 'boss.ysolde', room: 30, thresholds: [0.66, 0.33], bossDps: 320 },
+  { id: 'boss.bellwarden', room: 24, thresholds: [0.5], bossDps: 180 },
+  { id: 'boss.eclipsed', room: 30, thresholds: [0.66, 0.33], bossDps: 320 },
 ];
 
 function waitFor(f: Fight, seconds: number): void {

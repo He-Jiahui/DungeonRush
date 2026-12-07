@@ -28,6 +28,8 @@ const CASES = [
   { id: 'boss.abbot', room: 24, min: 20, max: 120 },
   { id: 'boss.vharn', room: 30, min: 90, max: 300 },
   { id: 'boss.ysolde', room: 30, min: 90, max: 300 },
+  { id: 'boss.bellwarden', room: 24, min: 20, max: 120 },
+  { id: 'boss.eclipsed', room: 30, min: 90, max: 300 },
 ];
 
 for (const c of CASES) {

@@ -32,4 +32,16 @@ export const BOSS_INFO: Record<string, BossInfo> = {
     phases: 3,
     intro: 'Be still. The water remembers every struggle.',
   },
+  'boss.bellwarden': {
+    name: 'Bell-Warden Ostric',
+    title: 'Ringer of the Broken Peal',
+    phases: 2,
+    intro: 'The bell fell, and still I ring it. Listen: it tolls your hour.',
+  },
+  'boss.eclipsed': {
+    name: 'Saint Ilvane the Eclipsed',
+    title: 'Last Vigil-Knight of the Moonwake',
+    phases: 3,
+    intro: 'I kept the vigil until the moon went dark. Now you keep it with me.',
+  },
 };
