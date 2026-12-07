@@ -7,6 +7,8 @@ import type { UiCtx } from '../context';
 import { abilityName, classSwitch, roleStyle } from '../components';
 import { h, pulse } from '../dom';
 import { fmtTalentMod } from '../format';
+import {ranksFor} from '../../meta/progression';
+import {missingAbility} from '../../meta/specPick';
 import type { HubState } from './state';
 
 const TIER_NAME = ['I', 'II', 'III', 'IV'];
@@ -28,7 +30,7 @@ function branchSpent(ranks: Record<string, number>, talents: TalentDef[], branch
 
 function viewOf(ctx: UiCtx, role: ClassKey, def: TalentDef, free: number): TalentView {
   const p = ctx.app.profile;
-  const rank = p.roles[role].talents[def.id] ?? 0;
+  const rank = ranksFor(p,role)[def.id] ?? 0;
   if (rank >= def.maxRank) return { def, rank, state: 'maxed', reason: tr('talents.fullyRanked') };
   const check = ctx.app.meta.canAllocate(p, role, def.id);
   if (check.ok) return { def, rank, state: rank > 0 ? 'partial' : 'available', reason: '' };
@@ -60,8 +62,9 @@ export function buildTalents(ctx: UiCtx, state: HubState, refresh: () => void): 
   const cls = app.meta.getClass(role);
   const p = app.profile;
   const pts = app.meta.talentPoints(p, role);
-  const ranks = p.roles[role].talents;
-  const views = cls.talents.map((t) => viewOf(ctx, role, t, pts.free));
+  const ranks = ranksFor(p,role);
+  const ids=new Set(app.meta.buildMemberSpec(p,role,{isPlayer:true}).abilities.map(a=>a.id));
+  const views = cls.talents.map(t=>{const v=viewOf(ctx,role,t,pts.free),missing=missingAbility(t.mods,ids);return {...v,missing,reason:missing?tr('talents.inactive',{ability:abilityName(missing)}):v.reason};});
   const focus = views.find((v) => v.def.id === state.talentFocus) ?? views[0];
 
   const inspector = h('aside', { class: 'dr-panel dr-inspector', 'aria-live': 'polite' });
@@ -105,7 +108,7 @@ export function buildTalents(ctx: UiCtx, state: HubState, refresh: () => void): 
         const pips = h('span', { class: 'dr-pips', 'aria-hidden': 'true' });
         for (let i = 0; i < v.def.maxRank; i++) pips.appendChild(h('i', { class: i < v.rank ? 'on' : '' }));
         const node: HTMLButtonElement = h('button', {
-          class: 'dr-talent is-' + v.state + (v === focus ? ' is-focus' : ''), type: 'button', 'data-k': 'tal-' + v.def.id,
+          class: 'dr-talent is-' + v.state + (v === focus ? ' is-focus' : '')+(v.missing?' is-inert':''), title:v.reason,type: 'button', 'data-k': 'tal-' + v.def.id,
           'aria-label': tr('talents.rankOf', { name: talentName(v.def), rank: v.rank, maxRank: v.def.maxRank, value: (v.reason && v.state !== 'maxed' ? ', ' + v.reason : '') }),
           onclick: () => allocate(v.def.id, node),
           onfocus: () => {

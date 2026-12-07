@@ -5,6 +5,7 @@ import type { AbilityDef, ClassDef, ClassKey, Item, Role, SlotKey, StatKey } fro
 import { CLASS_ROLE } from '../core/types';
 import { allClasses, getAbility, hasAbility, hasClass } from '../core/registry';
 import { perkClassOf } from '../data';
+import {missingAbility} from '../meta/specPick';
 import type { UiCtx } from './context';
 import { h } from './dom';
 import {
@@ -196,11 +197,13 @@ export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null, v
   const lines = h('ul', { class: 'dr-statlines' }, item.stats.map((m) => h('li', null, fmtStatMod(m))));
   const perkCls = perkClassOf(item);
   const inert = !!perkCls && !!viewer && perkCls !== viewer;
+  const missing=!inert&&viewer&&item.perk?missingAbility(item.perk.mods??[],new Set(ctx.app.meta.buildMemberSpec(ctx.app.profile,viewer,{isPlayer:true}).abilities.map(a=>a.id))):undefined;
   const perk = item.perk
-    ? h('div', { class: 'dr-perk' + (inert ? ' is-inert' : '') },
+    ? h('div', { class: 'dr-perk' + (inert||missing ? ' is-inert' : '') },
       h('b', null, '\u2726 ' + perkName(item.perk)),
       perkCls ? h('span', { class: 'dr-perk-cls', 'data-k': 'perk-cls' }, t('gear.classOnly', { name: classKeyName(ctx, perkCls) })) : null,
       h('p', null, perkDesc(item.perk)),
+      missing?h('p',{class:'dr-perk-inert'},t('talents.inactive',{ability:abilityName(missing)})):null,
       inert && viewer ? h('p', { class: 'dr-perk-inert' }, t('gear.noEffectOn', { name: classKeyName(ctx, viewer) })) : null)
     : null;
   let compare: HTMLElement | null = null;

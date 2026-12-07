@@ -4,6 +4,7 @@ import { t as tr } from '../../i18n';
 /** Hub "Gear" tab: equipped slots + stat sheet, inventory grid with filter/sort, inspector with compare and actions. */
 import type { ClassKey, Item, Profile, Rarity } from '../../core/types';
 import { CLASS_KEYS, GEAR_SLOTS } from '../../core/types';
+import {gearForRole} from '../../meta/gear';
 import type { UiCtx } from '../context';
 import { classSwitch, itemCell, itemDetail, itemGlyph, roleStyle, type StatDelta } from '../components';
 import { append, h } from '../dom';
@@ -20,7 +21,7 @@ function locate(p: Profile, uid: string | null): Located | null {
   if (!uid) return null;
   for (const cls of CLASS_KEYS) {
     for (const slot of GEAR_SLOTS) {
-      const it = p.roles[cls]?.gear[slot];
+      const it = gearForRole(p,cls)[slot];
       if (it && it.uid === uid) return { item: it, equippedBy: cls };
     }
   }
@@ -55,7 +56,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
   const p = app.profile;
   const role = state.classKey; // the selected class's key
   const cls = meta.getClass(role);
-  const gear = p.roles[role].gear;
+  const gear = gearForRole(p,role);
   const sel = locate(p, state.gearSelected);
   if (!sel) state.gearSelected = null;
 

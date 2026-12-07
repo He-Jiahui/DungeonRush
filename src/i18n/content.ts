@@ -1,4 +1,4 @@
-import { roadScripts } from '../bosses/roadBosses';
+import {specsFor} from '../core/specs';
 import { bossScript as bellwarden } from '../bosses/bellwarden';
 import { bossScript as eclipsed } from '../bosses/eclipsed';
 import { allAbilities, allStatuses, allEnemies, allAffixes, hasAbility, getAbility, hasEnemy, getEnemy, hasStatusDef, getStatus } from '../core/registry';
@@ -22,6 +22,7 @@ function add(kind:Ref['content'],id:string,field:string,text?:string) {
 }
 for (const c of CLASS_DEFS) {
   for (const field of ['name','description','tagline','resourceName'] as const) add('class',c.id,field,c[field]);
+  for(const spec of specsFor(c))add('class',c.id,`spec.${spec.index}.name`,spec.name);
   c.branchNames.forEach((s,i)=>add('class',c.id,'branch.'+i,s));
   for (const t of c.talents) for (const field of ['name','description'] as const) add('talent',t.id,field,t[field]);
 }

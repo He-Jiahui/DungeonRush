@@ -2,6 +2,9 @@ import { presetPanel } from './presetEditor';
 import { localGearPlan, planScore } from '../../meta/gearPlan';
 import { itemName, abilityDesc, abilityName, affixDesc, affixName, className, classText, companionName, dungeonBlurb, dungeonName, finalBossName, initial, vigilText } from '../content';
 import { companionOrdinals } from '../../data';
+import {specOf,specsFor} from '../../core/specs';
+import {EQUIPPED_SLOTS} from '../../core/types';
+import {specEditor,specName} from './specEditor';
 import { tn } from '../i18n-dom';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
@@ -40,7 +43,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
 
   const remember = (): void => {
     profile.lastClass = state.classKey;
-    profile.lastRole = CLASS_ROLE[state.classKey];
+    profile.lastRole = specOf({classKey:state.classKey,spec:profile.roles[state.classKey].spec??0}).role;
     profile.lastDungeon = state.dungeonId;
     profile.lastPartyMode = state.partyMode;
     app.commitProfile();
@@ -115,41 +118,35 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
 
   // ── class kit ──
   const cls = app.meta.getClass(state.classKey);
-  const edit = state.tab === 'skills';
-  const picker = h('section', { class:'dr-roles' },h('h2',{class:'dr-h2'},tr('ui.class')),roleCards,
-    nudges.length ? h('div',{class:'dr-nudges'},nudges) : null);
-  const presets = presetPanel(ctx,state,cls,refresh,goTab);
-  if (edit) {
-    const kit = h('ul', { class: 'dr-kit' }, SLOT_KEYS.map((slot) => {
-      const def = abilityDef(cls.loadout[slot]);
-      const key = app.input.label(slot);
-      if (!def) return null;
-      const row = h('li', { class: 'dr-kit-row', tabindex: '0', 'data-k': 'kit-' + slot },
-        h('span', { class: 'dr-kit-icon', 'aria-hidden': 'true' }, abilityGlyph(def), h('kbd', { class: 'dr-kbd' }, key)),
-        h('span', { class: 'dr-kit-text' },
-          h('span', { class: 'dr-kit-name' }, abilityName(def), h('small', null, slotName(slot))),
-          h('span', { class: 'dr-kit-facts' }, abilityFacts(def, classText(cls,'resourceName'))),
-          h('span', { class: 'dr-kit-desc' }, abilityDesc(def)),
-          h('span', { class: 'dr-chips' }, tagChips(def)),
-        ));
-      ctx.tip.bind(row, () => abilityTip(def, key, classText(cls,'resourceName')));
-      return row;
-    }));
-    const classPanel = h('section', { class: 'dr-panel dr-class-panel', style: roleStyle(cls), 'aria-label': className(cls) },
-      h('header', { class: 'dr-class-head' },
-        h('span', { class: 'dr-role-badge big', 'aria-hidden': 'true' }, ROLE_GLYPH[cls.role]),
-        h('div', null,
-          h('h2', { class: 'dr-class-name' }, className(cls)),
-          h('div', { class: 'dr-class-tagline' }, roleLabel(cls.role) + ' \u00B7 ' + classText(cls,'tagline')),
-        ),
-        h('span', { class: 'dr-res-chip', title:classText(cls,'resourceName') }, h('i', { 'aria-hidden': 'true' }), classText(cls,'resourceName')),
+  const active=specOf({classKey:cls.key,spec:profile.roles[cls.key].spec??0});
+  const member=app.meta.buildMemberSpec(profile,cls.key,{isPlayer:true});
+  const kit = h('ul', { class: 'dr-kit' }, EQUIPPED_SLOTS.map((slot) => {
+    const def = member.abilities.find(a=>a.id===member.loadout[slot]);
+    const key = app.input.label(slot);
+    if (!def) return null;
+    const row = h('li', { class: 'dr-kit-row', tabindex: '0', 'data-k': 'kit-' + slot },
+      h('span', { class: 'dr-kit-icon', 'aria-hidden': 'true' }, abilityGlyph(def), h('kbd', { class: 'dr-kbd' }, key)),
+      h('span', { class: 'dr-kit-text' },
+        h('span', { class: 'dr-kit-name' }, abilityName(def), h('small', null, slotName(slot))),
+        h('span', { class: 'dr-kit-facts' }, abilityFacts(def, classText(cls,'resourceName'))),
+        h('span', { class: 'dr-kit-desc' }, abilityDesc(def)),
+        h('span', { class: 'dr-chips' }, tagChips(def)),
+      ));
+    ctx.tip.bind(row, () => abilityTip(def, key, classText(cls,'resourceName')));
+    return row;
+  }));
+  const classPanel = h('section', { class: 'dr-panel dr-class-panel', style: roleStyle(cls), 'aria-label': className(cls) },
+    h('header', { class: 'dr-class-head' },
+      h('span', { class: 'dr-role-badge big', 'aria-hidden': 'true' }, ROLE_GLYPH[active.role]),
+      h('div', null,
+        h('h2', { class: 'dr-class-name' }, className(cls)),
+        h('div', { class: 'dr-class-tagline' }, roleLabel(active.role) + ' \u00B7 ' + classText(cls,'tagline')),
       ),
-      h('p', { class: 'dr-class-desc' }, classText(cls,'description')),
-      kit,
-    );
-
-    return h('div',{class:'dr-play'},picker,classPanel,presets);
-  }
+      h('span', { class: 'dr-res-chip', title:classText(cls,'resourceName') }, h('i', { 'aria-hidden': 'true' }), classText(cls,'resourceName')),
+    ),
+    h('p', { class: 'dr-class-desc' }, classText(cls,'description')),
+    specEditor(ctx,cls,active,refresh),kit,
+  );
 
   // ── run setup ──
   const dungeons = app.listDungeons();
@@ -229,24 +226,26 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
   }));
 
   // ── companions: the class each AI companion plays in the four unoccupied seats (party mode) ──
-  const ordinals = companionOrdinals(cls.role, profile.companions);
-  const plan = state.partyMode === 'party' ? localGearPlan(profile,cls.key,profile.companions) : {};
+  const ordinals = companionOrdinals(active.role, profile.companions);
   const companions = state.partyMode === 'party'
-    ? h('div', { class: 'dr-companions', 'data-k': 'companions' }, companionSeats(cls.role).map(seat => {
-      const row = companionRow(seat), gear = plan[seat]!;
-      const detail = h('details',null,h('summary',null,tr('sortie.score',{n:planScore(gear)})),
-        Object.values(gear).map(({item,source})=>h('div',null,tr('sortie.piece',{name:itemName(item),n:item.ilvl,source:tr(`sortie.${source}`)}))));
-      return h('div',null,row,detail);
-    }))
+    ? h('div', { class: 'dr-companions', 'data-k': 'companions' }, companionSeats(active.role).map(companionRow))
     : null;
   function companionRow(seat: PartySeat): HTMLElement {
     const role = seatRole(seat);
     const n = seatNumber(seat);
     const seatLabel = n ? tr('party.numbered', { name: tr('party.dpsSeat'), n }) : roleLabel(role);
-    const options = classesInSeat(role);
+    const options = registeredClasses().filter(c=>specsFor(c).some(s=>s.role===role&&s.ai==='ready'));
     const picked = options.find((c) => c.key === profile.companions[seat]) ?? options.find((c) => c.key === role) ?? options[0];
     const label = h('span', { class: 'dr-comp-seat' }, h('span', { 'aria-hidden': 'true' }, ROLE_GLYPH[role] + ' '), seatLabel);
     if (!picked) return h('div', { class: 'dr-comp-row' }, label, h('span', { class: 'dr-muted' }, tr('play.noClass')));
+    const ready=specsFor(picked).filter(s=>s.role===role&&s.ai==='ready');
+    if(ready.length>1 || options.some(c=>c.role!==role)){
+      const select=h('select',{'aria-label':seatLabel});
+      for(const c of options)for(const s of specsFor(c).filter(s=>s.role===role&&s.ai==='ready'))select.append(h('option',{value:`${c.key}:${s.index}`},`${className(c)} · ${specName(c,s)}`));
+      select.value=`${picked.key}:${(ready.find(s=>s.index===profile.companionSpecs?.[seat])??ready[0]).index}`;
+      select.onchange=()=>{const [key,index]=select.value.split(':');const c=options.find(c=>c.key===key)!;profile.companions[seat]=c.key;(profile.companionSpecs??={})[seat]=specsFor(c).find(s=>s.index===Number(index))!.index;remember();refresh();};
+      return h('label',{class:'dr-comp-row'},label,select);
+    }
     if (options.length < 2) {
       return h('div', { class: 'dr-comp-row', style: roleStyle(picked) }, label,
         h('span', { class: 'dr-comp-one', 'data-k': 'comp-' + seat + '-' + picked.key }, h('b', null, className(picked)), ' \u00B7 ' + companionName(picked.key, ordinals[seat])));
@@ -277,7 +276,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
       app.audio.unlock();
       remember();
       app.startRun({
-        dungeonId: dungeon.id, depth: state.depth, role: cls.role, classKey: cls.key, partyMode: state.partyMode,
+        dungeonId: dungeon.id, depth: state.depth, role: active.role, spec:active.index,classKey: cls.key, partyMode: state.partyMode,
         companions: state.partyMode === 'party' ? { ...profile.companions } : undefined,
       });
     },
@@ -305,7 +304,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     state.partyMode === 'solo'
       ? h('div', { class: 'dr-oath', style: roleStyle(cls), 'data-k': 'oath' },
         h('b', null, tr('play.loneVigil')),
-        h('p', null, vigilText(cls.role)))
+        h('p', null, vigilText(active.role)))
       : null,
     start,
   );

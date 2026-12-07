@@ -5,6 +5,8 @@ import { t as tr } from '../../i18n';
 import type { ClassKey, PartyMode, Profile, RunOptions } from '../../core/types';
 import { CLASS_ROLE, PARTY_SEATS, seatRole, isClassKey } from '../../core/types';
 import { hasClass } from '../../core/registry';
+import {chooseKit} from '../../meta/specPick';
+import {specsFor} from '../../core/specs';
 import type { UiCtx } from '../context';
 import { h } from '../dom';
 import { fmtInt } from '../format';
@@ -17,6 +19,7 @@ import { buildTalents } from './talents';
 
 /** what the automation hook (sendAction 'hubSelect') may set on the hub */
 export interface HubSelection {
+  spec?:RunOptions['spec'];loadout?:string[];companionSpecs?:RunOptions['companionSpecs'];
   classKey?: ClassKey;
   dungeonId?: string;
   partyMode?: PartyMode;
@@ -117,14 +120,18 @@ export class HubScreen {
     if (sel.classKey && isClassKey(sel.classKey) && hasClass(sel.classKey)) {
       state.classKey = sel.classKey;
       p.lastClass = sel.classKey;
-      p.lastRole = CLASS_ROLE[sel.classKey];
     }
+    const cls=this.ctx.app.meta.getClass(state.classKey);
+    chooseKit(p,cls,sel.spec??p.roles[state.classKey].spec??0,sel.loadout);
     if (sel.dungeonId && this.ctx.app.listDungeons().some((d) => d.id === sel.dungeonId)) state.dungeonId = p.lastDungeon = sel.dungeonId;
     if (sel.partyMode === 'party' || sel.partyMode === 'solo') state.partyMode = p.lastPartyMode = sel.partyMode;
     if (state.partyMode === 'party') {
       for (const seat of PARTY_SEATS) {
-        const pick = sel.companions?.[seat];
-        if (isClassKey(pick) && CLASS_ROLE[pick] === seatRole(seat) && hasClass(pick)) p.companions[seat] = pick;
+        const pick = sel.companions?.[seat]??p.companions[seat];
+        if(!isClassKey(pick)||!hasClass(pick))continue;
+        const available=specsFor(this.ctx.app.meta.getClass(pick)).filter(s=>s.role===seatRole(seat)&&s.ai==='ready');
+        const chosen=available.find(s=>s.index===(sel.companionSpecs?.[seat]??p.companionSpecs?.[seat]))??available[0];
+        if(chosen){p.companions[seat]=pick;(p.companionSpecs??={})[seat]=chosen.index;}
       }
     }
     this.ctx.app.commitProfile();
