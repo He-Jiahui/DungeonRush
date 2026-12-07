@@ -345,6 +345,8 @@ background:linear-gradient(180deg,rgba(var(--accent-rgb),.10),transparent 35%),v
 .dr-seal-down{color:#ff8f78}
 .dr-best{color:var(--gold2)!important;font-weight:700}
 .dr-res-body{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(16em,1fr);gap:var(--pad)}
+/* Give all seven Party meter columns their intrinsic width before distributing space to rewards. */
+@media (min-width:901px){.dr-results[data-mode="party"] .dr-res-body{grid-template-columns:minmax(min-content,1.6fr) minmax(16em,1fr)}}
 .dr-meters{width:100%;border-collapse:separate;border-spacing:0 .25em;font-size:.88em}
 .dr-meters th,.dr-meters td{padding:.3em .5em;text-align:right;white-space:nowrap}
 .dr-meters thead th{font-size:.74em;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
@@ -515,6 +517,7 @@ background:radial-gradient(circle at 50% 35%,rgba(var(--role-rgb),.28),rgba(6,7,
 .dr-mark.m40{left:40%}.dr-mark.m20{left:20%}
 .dr-run-row{display:flex;align-items:center;gap:.5em;font-size:.76em}
 .dr-run-row small{width:4.4em;color:var(--muted);font-size:.9em;letter-spacing:.06em;text-transform:uppercase}
+.dr-run[data-mode="party"] .dr-run-row small{min-width:max-content}
 .dr-deaths{display:flex;gap:.22em;flex:1;flex-wrap:wrap}
 .dr-deaths i{width:.62em;height:.62em;transform:rotate(45deg);border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06)}
 .dr-deaths i.on{background:var(--danger);border-color:#ffb4a2}

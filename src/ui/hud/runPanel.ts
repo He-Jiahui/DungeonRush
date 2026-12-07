@@ -71,6 +71,7 @@ export class RunPanel {
   }
 
   bind(session: IGameSession): void {
+    this.el.dataset.mode = session.options.partyMode;
     this.lastSecond = NaN;
     this.deathLimit = -1;
     this.deathCount = -1;

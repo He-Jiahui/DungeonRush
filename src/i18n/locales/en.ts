@@ -7,6 +7,7 @@ export const en = {
   'play.toSpend': { one: ', {n} talent point to spend', other: ', {n} talent points to spend' },
   'play.chooseClass': 'Choose your class',
   'play.noClass': 'No class installed',
+  'party.dpsSeat': 'DPS',
   'party.numbered': '{name} {n}',
   'play.companionSeat': '{seat} companion',
   'play.companionClass': '{name} plays {cls}',

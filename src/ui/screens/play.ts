@@ -194,7 +194,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
   function companionRow(seat: PartySeat): HTMLElement {
     const role = seatRole(seat);
     const n = seatNumber(seat);
-    const seatLabel = n ? tr('party.numbered', { name: roleLabel(role), n }) : roleLabel(role);
+    const seatLabel = n ? tr('party.numbered', { name: tr('party.dpsSeat'), n }) : roleLabel(role);
     const options = classesInSeat(role);
     const picked = options.find((c) => c.key === profile.companions[seat]) ?? options.find((c) => c.key === role) ?? options[0];
     const label = h('span', { class: 'dr-comp-seat' }, h('span', { 'aria-hidden': 'true' }, ROLE_GLYPH[role] + ' '), seatLabel);

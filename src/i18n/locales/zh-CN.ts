@@ -10,6 +10,7 @@ export const zhCN = {
     "play.toSpend": { other: "，有{n}点天赋点可分配" },
     "play.chooseClass": "选择你的职业",
     "play.noClass": "未安装职业",
+    "party.dpsSeat": "输出",
     "party.numbered": "{name} {n}",
     "play.companionSeat": "{seat}同伴",
     "play.companionClass": "{name}担任{cls}",

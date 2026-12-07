@@ -10,6 +10,12 @@ export async function partyLayouts(browser, url, out, check, errors) {
     try {
       await page.goto(url);
       await page.locator('[data-k="class-tank"]').click();
+      if (locale === 'en') {
+        const rows = page.locator('.dr-comp-row');
+        const labels = await rows.locator('.dr-comp-seat').allTextContents();
+        const groups = await rows.getByRole('radiogroup').evaluateAll(gs => gs.map(g => g.getAttribute('aria-label')));
+        check('three DPS seats are numbered in picker and accessible labels', [1,2,3].every(i => labels[i]?.endsWith('DPS '+i) && groups[i]===`DPS ${i} companion`));
+      }
       await page.locator('[data-k="comp-dps-rogue"]').click();
       const chosenNames = await page.locator('.dr-comp-row [aria-checked="true"] small').allTextContents();
       if (locale === 'en') check('picker numbers only the two Rogues', chosenNames.join('|') === 'Maelis|Tamsk 1|Ysmer|Tamsk 2', chosenNames.join(' | '));
@@ -41,6 +47,10 @@ export async function partyLayouts(browser, url, out, check, errors) {
       check(`${locale} picker names reach all four companion frames`, chosenNames.length===4 && chosenNames.every((n,i)=>hudNames[i+1]?.startsWith(n)));
       await widths('hud', () => {
         const frames = [...document.querySelectorAll('.dr-pf')].map(e => e.getBoundingClientRect());
+        const pips = document.querySelector('.dr-deaths');
+        const label = document.createRange();
+        label.selectNodeContents(pips.previousElementSibling);
+        if (label.getBoundingClientRect().right > pips.firstElementChild.getBoundingClientRect().left) return ['death markers cover the label'];
         const obstacles = ['.dr-run','.dr-actionbar'].map(s => document.querySelector(s).getBoundingClientRect());
         const hits = (a,b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
         return frames.length===5 && frames.every((r,i) => r.width && r.height && r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight && ![...obstacles,...frames.slice(i+1)].some(b=>hits(r,b))) ? [] : ['frames clipped or overlapping'];
@@ -51,7 +61,16 @@ export async function partyLayouts(browser, url, out, check, errors) {
       check(`${locale} results keep the four fielded names`, chosenNames.every((n,i)=>resultNames[i+1]?.includes(n)));
       await widths('results', () => {
         const rows = [...document.querySelectorAll('.dr-meters tbody tr')];
-        return rows.length===5 && rows.every(row=>{row.scrollIntoView({block:'nearest'}); const r=row.getBoundingClientRect(); return r.width>0 && r.height>0 && r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight;}) ? [] : ['five meter rows not reachable'];
+        const meters = document.querySelector('.dr-meters').getBoundingClientRect();
+        const rewards = document.querySelector('.dr-res-rewards').getBoundingClientRect();
+        const issues = [];
+        if (meters.left < rewards.right && rewards.left < meters.right && meters.top < rewards.bottom && rewards.top < meters.bottom) issues.push('meter columns overlap rewards');
+        if (rows.length!==5 || !rows.every(row=>{
+          row.scrollIntoView({block:'nearest'});
+          const r=row.getBoundingClientRect();
+          return r.width>0 && r.height>0 && r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight;
+        })) issues.push('five meter rows not reachable');
+        return issues;
       });
     } finally { await page.close(); }
   }

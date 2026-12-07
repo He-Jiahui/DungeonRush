@@ -132,7 +132,7 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
   fillSteps();
 
   const nextDepth = nextRunDepth(result, app.profile.sealDepth);
-  return h('div', { class: 'dr-panel dr-results ' + v.cls, role: 'dialog', 'aria-modal': 'true', 'aria-label': v.title },
+  return h('div', { class: 'dr-panel dr-results ' + v.cls, 'data-mode': result.partyMode, role: 'dialog', 'aria-modal': 'true', 'aria-label': v.title },
     h('header', { class: 'dr-res-head' },
       h('div', { class: 'dr-res-kicker' }, tr('results.depth', { value: (dungeon ? dungeonName(dungeon) : result.dungeonId), depth: result.depth })),
       h('h2', { class: 'dr-res-title' }, v.title, result.upgrade > 0 && !reward.unrewarded ? h('span', { class: 'dr-upgrade-chip' }, '+' + result.upgrade) : null),
