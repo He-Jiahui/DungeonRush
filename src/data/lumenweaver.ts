@@ -13,6 +13,7 @@ const SUN = 0xffc24a;
 
 const basic1: AbilityDef = {
   id: 'heal.dart1', name: 'Lumen Dart', icon: '✨', school: 'holy',
+  hudTags: ['single_damage'],
   description: 'Fire a dart of light for 16% power. Restores 3 Glow.',
   cooldown: 0, castTime: 0.15, recovery: 0.28, range: 22, targeting: 'direction', gain: 3,
   effects: [{
@@ -24,6 +25,7 @@ const basic1: AbilityDef = {
 };
 const basic2: AbilityDef = {
   id: 'heal.dart2', name: 'Lumen Dart', icon: '✨', school: 'holy',
+  hudTags: ['single_damage'],
   description: 'A second dart for 18% power. Restores 3 Glow.',
   cooldown: 0, castTime: 0.15, recovery: 0.28, range: 22, targeting: 'direction', gain: 3,
   effects: [{
@@ -35,6 +37,7 @@ const basic2: AbilityDef = {
 };
 const basic3: AbilityDef = {
   id: 'heal.lance', name: 'Prism Lance', icon: '🔆', school: 'holy',
+  hudTags: ['aoe_damage'],
   description: 'Finisher: a lance that pierces every enemy in its path for 32% power. Primed enemies it passes are detonated for another 50% power and refund 5 Glow each. Restores 6 Glow.',
   cooldown: 0, castTime: 0.25, recovery: 0.36, range: 24, targeting: 'direction', gain: 6,
   effects: [{
@@ -53,6 +56,7 @@ const basic3: AbilityDef = {
 
 const glare: AbilityDef = {
   id: 'heal.glare', name: 'Glarebrand', icon: '☀️', school: 'holy',
+  hudTags: ['interrupt', 'aoe_damage'],
   description: 'Flare a cone of light 8 m ahead: 70% power, interrupts casts (3 s lockout) and Ignites enemies (fire over time, primed for detonation). Restores 10 Glow.',
   cooldown: 9, castTime: 0.2, recovery: 0.32, range: 8, targeting: 'direction', gain: 10,
   effects: [
@@ -68,6 +72,7 @@ const glare: AbilityDef = {
 
 const mend: AbilityDef = {
   id: 'heal.mend', name: 'Lantern Touch', icon: '💛', school: 'holy',
+  hudTags: ['single_heal'],
   description: 'Heal the ally you target (or the most hurt ally in range, you included) for 180% power and leave Afterglow (12% power per second for 6 s). Costs 22 Glow.',
   cooldown: 0, cost: 22, castTime: 0.6, recovery: 0.2, range: 25, targeting: 'ally', moveMult: 0.6,
   effects: [
@@ -80,6 +85,7 @@ const mend: AbilityDef = {
 
 const sanctuary: AbilityDef = {
   id: 'heal.sanctuary', name: 'Gleaming Ground', icon: '⭕', school: 'holy',
+  hudTags: ['group_heal', 'aoe_damage'],
   description: 'Lay a 4.5 m circle of gleaming light at the aim point for 6 s: allies inside heal 32% power and enemies inside take 12% power every second. Costs 30 Glow.',
   cooldown: 14, cost: 30, castTime: 0.4, recovery: 0.25, range: 20, targeting: 'ground', telegraph: { kind: 'circle', radius: 4.5, at: 'aim' },
   effects: [{
@@ -95,6 +101,7 @@ const sanctuary: AbilityDef = {
 
 const ward: AbilityDef = {
   id: 'heal.ward', name: 'Facet Shield', icon: '💠', school: 'arcane',
+  hudTags: ['shield', 'cleanse'],
   description: 'Instantly ward an ally (or the most hurt ally) with a shield of 170% power for 8 s and cleanse up to 2 harmful effects. Costs 20 Glow.',
   cooldown: 10, cost: 20, castTime: 0, recovery: 0.2, range: 25, targeting: 'ally',
   effects: [
@@ -107,6 +114,7 @@ const ward: AbilityDef = {
 
 const ult: AbilityDef = {
   id: 'heal.ult', name: 'Dawn Chorus', icon: '🌅', school: 'holy',
+  hudTags: ['revive', 'group_heal'],
   description: 'Sing up the dawn: every fallen ally within 20 m rises with 50% health, all allies within 20 m heal for 250% power and gain Dawnlit (healing over time, +15% move speed for 8 s).',
   cooldown: 90, castTime: 0.8, recovery: 0.4, range: 20, targeting: 'none', moveMult: 0.3,
   effects: [
@@ -120,6 +128,7 @@ const ult: AbilityDef = {
 
 const dodge: AbilityDef = {
   id: 'heal.blink', name: 'Glimmer Hop', icon: '💫', school: 'arcane',
+  hudTags: ['mobility'],
   description: 'Flash 7 m in your move direction, untouchable in transit. 2 charges.',
   cooldown: 6, charges: 2, castTime: 0, recovery: 0.15, range: 7, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 7, duration: 0.08, direction: 'move', iframes: true, through: true }],
@@ -163,7 +172,7 @@ const talents: TalentDef[] = [
   {
     id: 'heal.t.mercy', name: 'Merciful Lance', icon: '🔆', branch: 1, tier: 2, maxRank: 1,
     description: 'Prism Lance also mends allies within 6 m of you for 25% power.',
-    mods: [{ kind: 'addEffect', abilityId: 'heal.lance', effect: { type: 'heal', shape: { kind: 'circle', radius: 6 }, amount: { power: 0.25 } } }],
+    mods: [{ kind: 'addEffect', abilityId: 'heal.lance', hudTags: ['group_heal'], effect: { type: 'heal', shape: { kind: 'circle', radius: 6 }, amount: { power: 0.25 } } }],
   },
   {
     id: 'heal.t.sunfall', name: 'Scorched Path', icon: '🌞', branch: 1, tier: 3, maxRank: 1,
@@ -194,7 +203,7 @@ const talents: TalentDef[] = [
   {
     id: 'heal.t.shelter', name: 'Facet Shelter', icon: '🔆', branch: 2, tier: 3, maxRank: 1,
     description: 'Capstone: Facet Shield also makes its target take 20% less damage for 4 s.',
-    mods: [{ kind: 'addEffect', abilityId: 'heal.ward', effect: { type: 'status', shape: { kind: 'target' }, affects: 'allies', status: 'st.sheltered' } }],
+    mods: [{ kind: 'addEffect', abilityId: 'heal.ward', hudTags: ['damage_reduction'], effect: { type: 'status', shape: { kind: 'target' }, affects: 'allies', status: 'st.sheltered' } }],
   },
 ];
 

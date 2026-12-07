@@ -337,7 +337,10 @@ function collectMods(b: Build): RankedMod[] {
 /** deep-cloned registry def with every matching modifier applied (the registry def is never touched) */
 export function resolveAbility(id: string, mods: readonly RankedMod[]): AbilityDef {
   const def = cloneDeep(getAbility(id));
-  for (const { mod } of mods) if (mod.kind === 'addEffect' && mod.abilityId === id) def.effects.push(cloneDeep(mod.effect));
+  for (const { mod } of mods) if (mod.kind === 'addEffect' && mod.abilityId === id) {
+    def.effects.push(cloneDeep(mod.effect));
+    if (mod.hudTags) def.hudTags = [...new Set([...(def.hudTags ?? []), ...mod.hudTags])];
+  }
   for (const { mod, rank } of mods) if (mod.kind === 'ability' && mod.abilityId === id) applyAbilityMod(def, mod, rank);
   return def;
 }

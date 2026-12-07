@@ -21,6 +21,7 @@ const ST_PASSIVE = 'st.mage.steady_quill';
 
 const bolt1: AbilityDef = {
   id: 'mage.bolt1', name: 'Quill Bolt', icon: '🖋️', school: 'arcane',
+  hudTags: ['single_damage'],
   description: 'Write a bolt in the air and loose it at up to 24 m for 25% power. Restores 3 Ink.',
   cooldown: 0, castTime: 0.22, recovery: 0.26, range: 24, targeting: 'direction', gain: 3, moveMult: 0.7,
   effects: [{
@@ -32,6 +33,7 @@ const bolt1: AbilityDef = {
 };
 const bolt2: AbilityDef = {
   id: 'mage.bolt2', name: 'Crossed Quill', icon: '🖋️', school: 'arcane',
+  hudTags: ['single_damage'],
   description: 'A second, crossing bolt at up to 24 m for 27% power. Restores 3 Ink.',
   cooldown: 0, castTime: 0.22, recovery: 0.26, range: 24, targeting: 'direction', gain: 3, moveMult: 0.7,
   effects: [{
@@ -43,6 +45,7 @@ const bolt2: AbilityDef = {
 };
 const bolt3: AbilityDef = {
   id: 'mage.bolt3', name: 'Inkfire Lance', icon: '🔥', school: 'fire',
+  hudTags: ['aoe_damage'],
   description: 'Finisher: a burning lance out to 26 m that pierces 2 enemies for 50% power each. Restores 8 Ink.',
   cooldown: 0, castTime: 0.3, recovery: 0.36, range: 26, targeting: 'direction', gain: 8, moveMult: 0.5,
   effects: [{
@@ -57,6 +60,7 @@ const bolt3: AbilityDef = {
 
 const lodestar: AbilityDef = {
   id: 'mage.lodestar', name: 'Lodestar Bolt', icon: '🌠', school: 'arcane',
+  hudTags: ['single_damage'],
   description: 'Charge for 0.9 s, then hurl a star out to 26 m that follows your target: 170% power, and a primed enemy is detonated for another 130% power and refunds 15 Ink. Costs 30 Ink.',
   // a real wind-up (the class's signature commitment): slows you to 30% and is cancelled only by your own dodge
   cooldown: 7, cost: 30, castTime: 0.9, recovery: 0.3, range: 26, targeting: 'direction', moveMult: 0.3, tracking: true, telegraph: 'auto',
@@ -78,6 +82,7 @@ const lodestar: AbilityDef = {
 
 const rime: AbilityDef = {
   id: 'mage.rime', name: 'Rime Seal', icon: '❄️', school: 'frost',
+  hudTags: ['crowd_control', 'aoe_damage'],
   description: 'Stamp a frost seal on the ground up to 22 m away: 70% power to enemies within 4 m, Chilling them (primed) and rooting them for 1.5 s. Costs 20 Ink.',
   cooldown: 10, cost: 20, castTime: 0.3, recovery: 0.3, range: 22, targeting: 'ground', telegraph: { kind: 'circle', radius: 4, at: 'aim' },
   effects: [{
@@ -92,6 +97,7 @@ const rime: AbilityDef = {
 
 const hush: AbilityDef = {
   id: 'mage.hush', name: 'Hushing Arc', icon: '⚡', school: 'storm',
+  hudTags: ['interrupt', 'single_damage'],
   description: 'Instantly snap an arc of static along a 24 m line: interrupts every cast it crosses (4 s lockout) and hits the first enemy for 45% power, Shocking it (primed). Restores 10 Ink.',
   cooldown: 12, castTime: 0, recovery: 0.2, range: 24, targeting: 'direction', gain: 10,
   effects: [
@@ -109,6 +115,7 @@ const hush: AbilityDef = {
 
 const cinderfall: AbilityDef = {
   id: 'mage.cinderfall', name: 'Cinderfall', icon: '☄️', school: 'fire',
+  hudTags: ['aoe_damage'],
   description: 'Mark a 5 m star-rune up to 22 m away; 1.5 s later a burning star lands on it for 200% power, shattering Chilled enemies for another 100% power and Igniting everything it hits (primed). Costs 35 Ink.',
   cooldown: 16, cost: 35, castTime: 0.35, recovery: 0.3, range: 22, targeting: 'ground', telegraph: { kind: 'circle', radius: 5, at: 'aim' },
   effects: [{
@@ -131,6 +138,7 @@ const cinderfall: AbilityDef = {
 
 const ult: AbilityDef = {
   id: 'mage.ult', name: 'Glyphstorm', icon: '🌌', school: 'arcane',
+  hudTags: ['aoe_damage', 'shield'],
   description: 'Ward yourself with a shield of 100% power for 4 s, then channel for 3 s: every 0.25 s a glyph seeks your target and bursts for 38% power on everything within 2.5 m (12 glyphs).',
   cooldown: 60, castTime: 0.35, recovery: 0.4, range: 24, targeting: 'direction', moveMult: 0.4, tracking: true,
   channel: { duration: 3, interval: 0.25 },
@@ -147,6 +155,7 @@ const ult: AbilityDef = {
 
 const dodge: AbilityDef = {
   id: 'mage.fold', name: 'Fold Step', icon: '🌀', school: 'arcane',
+  hudTags: ['mobility'],
   description: 'Fold space and reappear 8 m away in your move direction, untouchable in between. 2 charges.',
   cooldown: 6, charges: 2, castTime: 0, recovery: 0.15, range: 8, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 8, duration: 0.06, direction: 'move', iframes: true, through: true }],
@@ -183,7 +192,7 @@ const talents: TalentDef[] = [
     id: 'mage.t.split', name: 'Split Star', icon: '✨', branch: 0, tier: 2, maxRank: 1,
     description: 'Lodestar Bolt also flings two sparks 15° to either side that deal 45% power each.',
     mods: [{
-      kind: 'addEffect', abilityId: 'mage.lodestar', effect: {
+      kind: 'addEffect', abilityId: 'mage.lodestar', hudTags: ['aoe_damage'], effect: {
         type: 'projectile', speed: 34, range: 22, radius: 0.35, count: 2, spreadDeg: 30, visual: 'arcane_bolt',
         onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.45 }, school: 'arcane', stagger: 6, feel: 'small' }],
       },
@@ -237,7 +246,7 @@ const talents: TalentDef[] = [
   {
     id: 'mage.t.glass', name: 'Glass Ward', icon: '🔮', branch: 2, tier: 3, maxRank: 1,
     description: 'Capstone: every Fold Step also shields you for 60% power for 4 s.',
-    mods: [{ kind: 'addEffect', abilityId: 'mage.fold', effect: { type: 'shield', affects: 'self', shape: { kind: 'circle', radius: 0.5 }, amount: { power: 0.6 }, duration: 4 } }],
+    mods: [{ kind: 'addEffect', abilityId: 'mage.fold', hudTags: ['shield'], effect: { type: 'shield', affects: 'self', shape: { kind: 'circle', radius: 0.5 }, amount: { power: 0.6 }, duration: 4 } }],
   },
 ];
 

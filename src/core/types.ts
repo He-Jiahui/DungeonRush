@@ -339,7 +339,18 @@ export type UseTargeting =
   /** uses the aim point, clamped to range and to the nearest walkable position */
   | 'ground';
 
+/** Presentation only: these jobs are independent of AI, audio and combo classification. */
+export const HUD_ROLE_TAGS = [
+  'damage_reduction', 'group_damage_reduction', 'mobility', 'shield', 'group_shield',
+  'group_taunt', 'taunt', 'aoe_damage', 'single_damage', 'group_heal',
+  'single_heal', 'silence', 'crowd_control', 'summon', 'revive',
+  'interrupt', 'cleanse',
+] as const;
+export type HudRoleTag = typeof HUD_ROLE_TAGS[number];
+
 export interface AbilityDef {
+  /** Required on player skills; enemy abilities do not appear on the action bar. */
+  hudTags?: readonly HudRoleTag[];
   id: string;
   name: string;
   description: string;
@@ -1025,7 +1036,7 @@ export type TalentMod =
    */
   | { kind: 'ability'; abilityId: string; field: 'cooldown' | 'cost' | 'castTime' | 'range' | 'charges' | 'recovery' | 'damage' | 'healing' | 'radius' | 'duration' | 'gain'; add?: number; mul?: number }
   /** appends an effect to the ability's effects (rank 1+) */
-  | { kind: 'addEffect'; abilityId: string; effect: EffectDef }
+  | { kind: 'addEffect'; abilityId: string; effect: EffectDef; hudTags?: readonly HudRoleTag[] }
   /** adds a flag to PartyMemberSpec.flags (custom logic) */
   | { kind: 'flag'; flag: string }
   /** adds a passive status applied on spawn */

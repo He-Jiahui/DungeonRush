@@ -228,6 +228,30 @@ try {
     // real inputs on the new kit: basic chain (hold), heavy, three skills, dodge
     await page.locator('.dr-enter').first().click();
     await sleep(400);
+    // Read the combat bar with the pointer captured, including both jobs of signature tools.
+    const roleSamples = {
+      paladin: ['a2', ['Area taunt', 'Party heal']], priest: ['ult', ['Revive', 'Party heal']],
+      rogue: ['a2', ['Interrupt', 'Control']], mage: ['a1', ['Control', 'AoE']],
+      ashbinder: ['a1', ['Summon', 'AoE']], snarewright: ['a1', ['Control', 'AoE']],
+      galecarver: ['a3', ['Move', 'Shield', 'AoE']],
+    };
+    const issues = await page.evaluate(([key, wanted]) => {
+      const slots = [...document.querySelectorAll('.dr-actionbar .dr-skill')];
+      const issues = slots.length === 7 ? [] : ['expected seven slots'];
+      for (const s of slots) {
+        const col = s.getBoundingClientRect(), icon = s.querySelector('.dr-slot').getBoundingClientRect();
+        const chips = [...s.querySelectorAll('.dr-skill-tags[aria-hidden=false] .dr-skill-chip')];
+        if (!chips.length) issues.push('unlabelled slot');
+        for (const chip of chips) {
+          const r = chip.getBoundingClientRect();
+          if (!chip.checkVisibility({visibilityProperty:true}) || r.width <= 0 || r.top < icon.bottom || r.bottom > innerHeight ||
+            r.left < Math.max(0,col.left)-1 || r.right > Math.min(innerWidth,col.right)+1 || chip.scrollWidth > chip.clientWidth+1) issues.push(chip.textContent);
+        }
+        if (s.querySelector('.dr-slot-'+key) && !wanted.every(text => chips.some(chip => chip.textContent === text))) issues.push('signature labels');
+      }
+      return issues;
+    }, roleSamples[c.key]);
+    check('hud: ' + c.key + ' jobs visible below all seven combat slots', !issues.length, issues.join(', '));
     const q0 = (await state()).players['player-1'];
     await page.keyboard.down('w');
     await sleep(900);

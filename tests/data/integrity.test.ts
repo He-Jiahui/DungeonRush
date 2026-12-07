@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AbilityDef, ClassDef, ClassKey, EffectDef, Role, TalentMod } from '../../src/core/types';
-import { CLASS_KEYS, CLASS_ROLE, SLOT_KEYS } from '../../src/core/types';
+import { HUD_ROLE_TAGS, CLASS_KEYS, CLASS_ROLE, SLOT_KEYS } from '../../src/core/types';
 import { allAbilities, allClasses, allStatuses, getAbility, getStatus, hasAbility, hasClass, hasStatusDef } from '../../src/core/registry';
 import {
   CLASS_DEFS, CLASS_STATUSES, COMPANION_TALENT_ORDER, ITEM_BASES, KITS, PERKS, PLAYER_ABILITIES, PRIMER_STATUSES, PRIMERS, STARTER_BASES, registerClassContent,
@@ -378,4 +378,18 @@ test('gear tables: starter bases exist per role and slot, perks are well-formed'
   for (const p of PERKS) assert.ok(p.mods.length > 0 && p.name && p.description, p.id);
   // every class perk belongs to a registered class, and a seat base can roll it (shared bases never roll class perks)
   for (const p of PERKS) if (p.cls) assert.ok(hasClass(p.cls), p.id + ' class registered');
+});
+
+
+test('every registered loadout and combo step has distinct HUD roles, including talent variants', () => {
+  const noGale = new Set(['single_heal', 'group_heal', 'revive', 'group_shield', 'group_damage_reduction']);
+  for (const cls of allClasses()) for (const a of kit(cls)) {
+    assert.ok(a.hudTags?.length, cls.key + ': ' + a.id);
+    assert.equal(new Set(a.hudTags).size, a.hudTags.length);
+    const additions = cls.talents.flatMap(t => t.mods.flatMap(m => m.kind === 'addEffect' && m.abilityId === a.id ? m.hudTags ?? [] : []));
+    for (const tag of [...a.hudTags, ...additions]) {
+      assert.ok(HUD_ROLE_TAGS.includes(tag), a.id + ': ' + tag);
+      if (cls.key === 'galecarver') assert.ok(!noGale.has(tag), a.id + ': ' + tag);
+    }
+  }
 });

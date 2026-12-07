@@ -405,7 +405,12 @@ background:linear-gradient(180deg,rgba(var(--accent-rgb),.10),transparent 35%),v
 .dr-st-stacks:empty,.dr-st-time:empty{display:none}
 .dr-st-time{position:absolute;bottom:-.55em;left:50%;transform:translateX(-50%);font-size:.56em;font-weight:700;text-shadow:0 1px 2px #000,0 0 2px #000}
 .dr-fail{min-height:1.2em;font-size:.82em;font-weight:700;color:#ff9b80;text-shadow:0 1px 3px #000}
-.dr-actionbar{display:flex;gap:.4em;align-items:flex-end}
+.dr-actionbar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:min(36em,96vw);gap:.25em}
+.dr-skill{min-width:0;display:flex;flex-direction:column;align-items:center}
+.dr-skill-captions{display:grid;align-items:start;width:100%;margin-top:.6em}
+.dr-skill-tags{grid-area:1/1;display:flex;flex-wrap:wrap;gap:2px;justify-content:center;align-content:start}
+.dr-skill-tags[aria-hidden="true"]{visibility:hidden}
+.dr-skill-chip{max-width:100%;overflow-wrap:anywhere;text-align:center;border:1px solid #6c7182;border-radius:.36em;background:#181c27;color:#fff;font-size:clamp(11px,.72em,15px);line-height:1.15;font-weight:650;padding:.08em .28em}
 .dr-slot{--s:min(3.5em,11.6vw);position:relative;width:var(--s);height:var(--s);border-radius:.5em;display:grid;place-items:center;
 background:radial-gradient(circle at 50% 35%,rgba(var(--role-rgb),.28),rgba(6,7,11,.88) 72%);border:1px solid rgba(var(--role-rgb),.55);box-shadow:0 .2em .6em rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08);overflow:visible}
 .dr-slot-icon{font-size:1.35em;line-height:1;transition:filter .1s,opacity .1s}
@@ -418,7 +423,7 @@ background:radial-gradient(circle at 50% 35%,rgba(var(--role-rgb),.28),rgba(6,7,
 .dr-slot-pips i.on{background:var(--role)}
 .dr-slot-pips i.next{background:var(--gold2);box-shadow:0 0 .5em var(--gold2)}
 .dr-slot-ult{border-color:rgba(255,217,143,.85);box-shadow:0 0 .8em rgba(255,217,143,.25),0 .2em .6em rgba(0,0,0,.5)}
-.dr-slot-dodge{margin-left:.5em;--s:min(3em,10vw)}
+.dr-slot-dodge{--s:min(3em,10vw);margin-top:calc(min(3.5em,11.6vw) - var(--s))}
 .dr-slot.is-cooling .dr-slot-icon{filter:grayscale(.85) brightness(.7)}
 .dr-slot.is-poor{border-color:rgba(90,168,255,.6)}
 .dr-slot.is-poor .dr-slot-icon{filter:grayscale(.6) brightness(.6) sepia(.2) hue-rotate(180deg)}

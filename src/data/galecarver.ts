@@ -20,6 +20,7 @@ const SHOCK = 'st.shocked';
 
 const spark1: AbilityDef = {
   id: 'gale.spark1', name: 'Fork Spark', icon: '⚡', school: 'storm',
+  hudTags: ['single_damage'],
   description: 'Flick a forked spark at up to 22 m for 24% power. Restores 3 Static.',
   cooldown: 0, castTime: 0.22, recovery: 0.26, range: 22, targeting: 'direction', gain: 3, moveMult: 0.7,
   effects: [{
@@ -31,6 +32,7 @@ const spark1: AbilityDef = {
 };
 const spark2: AbilityDef = {
   id: 'gale.spark2', name: 'Crackle Spark', icon: '⚡', school: 'storm',
+  hudTags: ['single_damage'],
   description: 'A second, crackling spark at up to 22 m for 26% power. Restores 3 Static.',
   cooldown: 0, castTime: 0.22, recovery: 0.26, range: 22, targeting: 'direction', gain: 3, moveMult: 0.7,
   effects: [{
@@ -42,6 +44,7 @@ const spark2: AbilityDef = {
 };
 const spark3: AbilityDef = {
   id: 'gale.spark3', name: 'Thunderlash', icon: '🌩️', school: 'storm',
+  hudTags: ['aoe_damage'],
   description: 'Finisher: lash a 20 m line of lightning that strikes the first 2 enemies on it at once for 50% power each, Shocking them (primed). Restores 8 Static.',
   cooldown: 0, castTime: 0.25, recovery: 0.34, range: 20, targeting: 'direction', gain: 8, moveMult: 0.5,
   effects: [{
@@ -56,6 +59,7 @@ const spark3: AbilityDef = {
 
 const nail: AbilityDef = {
   id: 'gale.nail', name: 'Stormnail', icon: '🔩', school: 'storm',
+  hudTags: ['aoe_damage'],
   description: 'Charge for 0.6 s while the strike point follows your target, then nail a bolt from the sky into a 2.5 m circle up to 24 m away: 160% power, and each primed enemy in it is detonated for another 120% power and refunds 15 Static. Costs 30 Static.',
   // the class's readable commitment: slows you to 35% while you call it down; only your own dodge cancels it
   cooldown: 7, cost: 30, castTime: 0.6, recovery: 0.3, range: 24, targeting: 'ground', moveMult: 0.35, tracking: true,
@@ -78,6 +82,7 @@ const nail: AbilityDef = {
 
 const post: AbilityDef = {
   id: 'gale.post', name: 'Carve Stormpost', icon: '🪵', school: 'storm',
+  hudTags: ['summon', 'aoe_damage'],
   description: 'Carve a storm-post into the floor up to 22 m away. After 0.4 s it pulses once a second for 10 s, striking enemies within 7 m for 16% power and Shocking them (primed). Costs 25 Static.',
   cooldown: 14, cost: 25, castTime: 0.3, recovery: 0.3, range: 22, targeting: 'ground', telegraph: { kind: 'circle', radius: 7, at: 'aim' },
   effects: [{
@@ -95,6 +100,7 @@ const post: AbilityDef = {
 
 const snapgale: AbilityDef = {
   id: 'gale.snapgale', name: 'Snapgale', icon: '🌬️', school: 'storm',
+  hudTags: ['interrupt', 'crowd_control', 'aoe_damage'],
   description: 'Instantly snap a gale through a 70° cone out to 9 m: interrupts every cast in it (4 s lockout), strikes for 35% power and pushes enemies 3 m away. Restores 10 Static.',
   cooldown: 12, castTime: 0, recovery: 0.25, range: 9, targeting: 'direction', gain: 10,
   effects: [
@@ -110,6 +116,7 @@ const snapgale: AbilityDef = {
 
 const ridge: AbilityDef = {
   id: 'gale.ridge', name: 'Ridgeleap', icon: '🏔️', school: 'storm',
+  hudTags: ['mobility', 'shield', 'aoe_damage'],
   description: 'Crack the ground where you stand (60% power to enemies within 3.5 m, Shocking them (primed)) and leap 8 m back, away from your aim, wrapped in a static shield of 40% power for 3 s (yours only). Costs 15 Static.',
   cooldown: 10, cost: 15, castTime: 0, recovery: 0.25, range: 8, targeting: 'direction',
   effects: [
@@ -129,6 +136,7 @@ const ridge: AbilityDef = {
 
 const ult: AbilityDef = {
   id: 'gale.ult', name: 'Stormcrown Post', icon: '🌪️', school: 'storm',
+  hudTags: ['summon', 'aoe_damage', 'shield'],
   description: 'Shield yourself for 80% power for 4 s and raise a great storm-post up to 20 m away. After 0.5 s it strikes everything within 9 m every 0.5 s for 8 s, 24% power each time.',
   cooldown: 60, castTime: 0.35, recovery: 0.4, range: 20, targeting: 'ground', telegraph: { kind: 'circle', radius: 9, at: 'aim' },
   effects: [
@@ -146,6 +154,7 @@ const ult: AbilityDef = {
 
 const dodge: AbilityDef = {
   id: 'gale.drift', name: 'Static Drift', icon: '💨', school: 'storm',
+  hudTags: ['mobility'],
   description: 'Scatter into static and reform 7 m away in your move direction, untouchable in between. 2 charges.',
   cooldown: 6, charges: 2, castTime: 0, recovery: 0.15, range: 7, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 7, duration: 0.06, direction: 'move', iframes: true, through: true }],
@@ -232,7 +241,7 @@ const talents: TalentDef[] = [
   {
     id: 'gale.t.squall', name: 'Squall Mantle', icon: '🛡️', branch: 2, tier: 3, maxRank: 1,
     description: 'Capstone: every Snapgale also shields you (only you) for 50% power for 4 s.',
-    mods: [{ kind: 'addEffect', abilityId: 'gale.snapgale', effect: { type: 'shield', affects: 'self', shape: { kind: 'circle', radius: 0.5 }, amount: { power: 0.5 }, duration: 4 } }],
+    mods: [{ kind: 'addEffect', abilityId: 'gale.snapgale', hudTags: ['shield'], effect: { type: 'shield', affects: 'self', shape: { kind: 'circle', radius: 0.5 }, amount: { power: 0.5 }, duration: 4 } }],
   },
 ];
 

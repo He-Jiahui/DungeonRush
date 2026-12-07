@@ -141,6 +141,7 @@ export const ROGUE_CUSTOM_EFFECTS: Record<string, CustomEffectFn> = {
 
 const jab1: AbilityDef = {
   id: 'rog.jab1', name: 'Quick Needle', icon: '🗡️', school: 'physical',
+  hudTags: ['aoe_damage'],
   description: 'A fast stab for 16% power. Builds 10 Tally (half a notch).',
   cooldown: 0, castTime: 0.06, recovery: 0.22, range: 2.6, targeting: 'direction', gain: 10,
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 2.6, arcDeg: 90 }, amount: { power: 0.16 }, stagger: 4, feel: 'small' }],
@@ -149,6 +150,7 @@ const jab1: AbilityDef = {
 };
 const jab2: AbilityDef = {
   id: 'rog.jab2', name: 'Crosscut', icon: '🗡️', school: 'physical',
+  hudTags: ['aoe_damage'],
   description: 'A crossing slash for 18% power. Builds 10 Tally.',
   cooldown: 0, castTime: 0.06, recovery: 0.22, range: 2.6, targeting: 'direction', gain: 10,
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 2.6, arcDeg: 100 }, amount: { power: 0.18 }, stagger: 5, feel: 'small' }],
@@ -157,6 +159,7 @@ const jab2: AbilityDef = {
 };
 const jab3: AbilityDef = {
   id: 'rog.jab3', name: 'Venom Twist', icon: '🐍', school: 'nature',
+  hudTags: ['aoe_damage'],
   description: 'Drive both blades in and twist for 32% power, adding a Venom stack (3% power per second per stack, up to 5 stacks, 8 s). Builds 15 Tally.',
   cooldown: 0, castTime: 0.14, recovery: 0.32, range: 2.8, targeting: 'direction', gain: 15,
   effects: [{
@@ -171,6 +174,7 @@ const jab3: AbilityDef = {
 
 const settleTally: AbilityDef = {
   id: 'rog.settle', name: 'Settle the Tally', icon: '⚖️', school: 'physical',
+  hudTags: ['single_damage'],
   description: 'Finisher: spend your whole Tally (at least 2 notches, up to 5) on one driving thrust at the target: 30% power per notch, +5% per Venom stack on it, +25% from behind or against a stunned or staggered foe. Costs 40 Tally.',
   // the wind-up is deliberately longer than any basic so the spend reads (and can be dodge-cancelled)
   cooldown: 7, cost: 40, castTime: 0.28, recovery: 0.35, range: 3, targeting: 'direction', moveMult: 0.5,
@@ -186,6 +190,7 @@ const settleTally: AbilityDef = {
 
 const turncloak: AbilityDef = {
   id: 'rog.turncloak', name: 'Turncloak', icon: '🦇', school: 'shadow',
+  hudTags: ['mobility', 'single_damage'],
   description: 'Dart up to 12 m to your target, untouchable on the way, and come up behind it: detonates its primer for 80% power, then stabs for 45% power and adds 2 Venom stacks. Builds 20 Tally.',
   cooldown: 12, castTime: 0, recovery: 0.2, range: 12, targeting: 'direction', gain: 20,
   effects: [{
@@ -210,6 +215,7 @@ const turncloak: AbilityDef = {
 
 const kick: AbilityDef = {
   id: 'rog.kick', name: 'Shinsplitter', icon: '🦶', school: 'physical',
+  hudTags: ['interrupt', 'crowd_control', 'aoe_damage'],
   description: 'A low kick for 35% power that interrupts casts (4 s lockout), stuns for 1 s and leaves the target Cracked (primed, 15% less armor). Builds 20 Tally.',
   cooldown: 12, castTime: 0, recovery: 0.22, range: 3, targeting: 'direction', gain: 20,
   effects: [
@@ -227,6 +233,7 @@ const kick: AbilityDef = {
 
 const smoke: AbilityDef = {
   id: 'rog.smoke', name: 'Gutter Smoke', icon: '💨', school: 'nature',
+  hudTags: ['crowd_control'],
   description: 'Smash a smoke pot up to 10 m away: for 6 s, enemies inside the 4.5 m cloud are Choked (deal 20% less damage, move 25% slower) and Marked (primed, take 8% more damage).',
   cooldown: 16, castTime: 0.1, recovery: 0.25, range: 10, targeting: 'ground', telegraph: { kind: 'circle', radius: 4.5, at: 'aim' },
   effects: [{
@@ -241,6 +248,7 @@ const smoke: AbilityDef = {
 
 const ult: AbilityDef = {
   id: 'rog.ult', name: 'Call In Every Debt', icon: '🩸', school: 'physical',
+  hudTags: ['aoe_damage'],
   description: 'Detonate every primer in a 3.5 m arc for 100% power each and fill your Tally, then cut loose for 1.8 s: 9 strikes of 36% power in the arc, each adding a Venom stack.',
   cooldown: 60, castTime: 0.2, recovery: 0.35, range: 3.5, targeting: 'direction', moveMult: 0.5, tracking: true,
   channel: { duration: 1.8, interval: 0.2 },
@@ -263,6 +271,7 @@ const ult: AbilityDef = {
 
 const dodge: AbilityDef = {
   id: 'rog.roll', name: 'Fade Roll', icon: '🌫️', school: 'shadow',
+  hudTags: ['mobility'],
   description: 'Roll 5 m in your move direction, untouchable while rolling. Enemies forget half their threat on you, and you are Veiled for 2 s: your next Settle the Tally counts as striking from behind. 2 charges.',
   cooldown: 5, charges: 2, castTime: 0, recovery: 0.15, range: 5, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [
@@ -362,7 +371,7 @@ const talents: TalentDef[] = [
     id: 'rog.t.ghost', name: 'Ghostwalk', icon: '👻', branch: 2, tier: 3, maxRank: 1,
     description: 'Capstone: Fade Roll leaves a 3 m puff of Gutter Smoke where you started for 3 s (Choked and Marked inside).',
     mods: [{
-      kind: 'addEffect', abilityId: 'rog.roll', effect: {
+      kind: 'addEffect', abilityId: 'rog.roll', hudTags: ['crowd_control'], effect: {
         type: 'zone', at: 'self', shape: { kind: 'circle', radius: 3 }, duration: 3, interval: 0.5, visual: 'smoke',
         onTick: [{ type: 'status', status: ST_CHOKED }, { type: 'status', status: 'st.marked' }],
       },

@@ -21,6 +21,7 @@ const ST_PASSIVE = 'st.snare.patient';
 
 const shot1: AbilityDef = {
   id: 'snare.shot1', name: 'Reed Shot', icon: '🏹', school: 'physical',
+  hudTags: ['single_damage'],
   description: 'Loose a reed arrow at up to 26 m for 24% power. Builds 4 Tension.',
   cooldown: 0, castTime: 0.2, recovery: 0.24, range: 26, targeting: 'direction', gain: 4, moveMult: 0.75,
   effects: [{
@@ -32,6 +33,7 @@ const shot1: AbilityDef = {
 };
 const shot2: AbilityDef = {
   id: 'snare.shot2', name: 'Fletch Shot', icon: '🏹', school: 'physical',
+  hudTags: ['single_damage'],
   description: 'A second, quicker-nocked arrow at up to 26 m for 26% power. Builds 4 Tension.',
   cooldown: 0, castTime: 0.2, recovery: 0.24, range: 26, targeting: 'direction', gain: 4, moveMult: 0.75,
   effects: [{
@@ -43,6 +45,7 @@ const shot2: AbilityDef = {
 };
 const shot3: AbilityDef = {
   id: 'snare.shot3', name: 'Broadhead', icon: '🎯', school: 'physical',
+  hudTags: ['aoe_damage'],
   description: 'Finisher: a broad-headed arrow out to 26 m that pierces 2 enemies for 48% power each and Marks them (primed). Builds 8 Tension.',
   cooldown: 0, castTime: 0.28, recovery: 0.34, range: 26, targeting: 'direction', gain: 8, moveMult: 0.55,
   effects: [{
@@ -60,6 +63,7 @@ const shot3: AbilityDef = {
 
 const longdraw: AbilityDef = {
   id: 'snare.longdraw', name: 'Longdraw', icon: '🪶', school: 'physical',
+  hudTags: ['aoe_damage'],
   description: 'Draw for 0.75 s, then loose a barbed arrow out to 30 m that pierces 3 enemies: 150% power each, and a primed enemy is detonated for another 120% power and refunds 15 Tension. Costs 30 Tension.',
   // the class's signature commitment: a long, visible draw walked at 30% speed, cancelled only by the dodge
   cooldown: 7, cost: 30, castTime: 0.75, recovery: 0.3, range: 30, targeting: 'direction', moveMult: 0.3, tracking: true, telegraph: 'auto',
@@ -81,6 +85,7 @@ const longdraw: AbilityDef = {
 
 const gripjaw: AbilityDef = {
   id: 'snare.gripjaw', name: 'Gripjaw Snare', icon: '🪤', school: 'physical',
+  hudTags: ['crowd_control', 'aoe_damage'],
   description: 'Toss a jaw trap up to 24 m. It arms after 0.5 s and waits up to 20 s; the first enemy to step within 2.5 m springs it: 60% power to everything inside, held fast for 2 s and Marked (primed). 2 charges. Costs 15 Tension.',
   cooldown: 10, charges: 2, cost: 15, castTime: 0.25, recovery: 0.3, range: 24, targeting: 'ground', telegraph: { kind: 'circle', radius: 2.5, at: 'aim' },
   effects: [{
@@ -99,6 +104,7 @@ const gripjaw: AbilityDef = {
 
 const recoil: AbilityDef = {
   id: 'snare.recoil', name: 'Recoil Shot', icon: '↩️', school: 'physical',
+  hudTags: ['interrupt', 'mobility', 'single_damage'],
   description: 'Instantly snap an arrow along a 26 m line: interrupts every cast it crosses (4 s lockout) and hits the first enemy for 40% power, while the recoil throws you 5 m back. Builds 10 Tension.',
   cooldown: 12, castTime: 0, recovery: 0.2, range: 26, targeting: 'direction', gain: 10,
   effects: [
@@ -114,6 +120,7 @@ const recoil: AbilityDef = {
 
 const cask: AbilityDef = {
   id: 'snare.cask', name: 'Blastcask Snare', icon: '🛢️', school: 'fire',
+  hudTags: ['aoe_damage', 'crowd_control'],
   description: 'Roll a powder cask up to 24 m. It arms after 0.6 s and waits up to 20 s; the first enemy to step within 4 m sets it off: Marked enemies inside are detonated for 90% power, then everything inside takes 130% power, is knocked back and Ignited (primed). Costs 30 Tension.',
   cooldown: 14, cost: 30, castTime: 0.3, recovery: 0.3, range: 24, targeting: 'ground', telegraph: { kind: 'circle', radius: 4, at: 'aim' },
   effects: [{
@@ -136,6 +143,7 @@ const cask: AbilityDef = {
 
 const ult: AbilityDef = {
   id: 'snare.ult', name: 'Thousandfletch', icon: '🌧️', school: 'physical',
+  hudTags: ['aoe_damage'],
   description: 'Loose a sky-full of arrows at a point up to 24 m away: after 0.4 s they rain on a 5.5 m circle every 0.25 s for 3 s, each volley dealing 21% power to everything inside.',
   cooldown: 60, castTime: 0.35, recovery: 0.4, range: 24, targeting: 'ground', telegraph: { kind: 'circle', radius: 5.5, at: 'aim' },
   effects: [{
@@ -150,6 +158,7 @@ const ult: AbilityDef = {
 
 const dodge: AbilityDef = {
   id: 'snare.tumble', name: 'Briar Tumble', icon: '🍂', school: 'physical',
+  hudTags: ['mobility'],
   description: 'Tumble 6 m in your move direction, untouchable while rolling. 2 charges.',
   cooldown: 5, charges: 2, castTime: 0, recovery: 0.15, range: 6, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 6, duration: 0.25, direction: 'move', iframes: true }],
@@ -243,7 +252,7 @@ const talents: TalentDef[] = [
   {
     id: 'snare.t.parting', name: 'Parting Jaw', icon: '🪤', branch: 2, tier: 2, maxRank: 1,
     description: 'Recoil Shot drops a jaw trap where you stood: it arms after 0.3 s, waits up to 10 s, and bites enemies within 2 m for 40% power, holding them fast for 2 s.',
-    mods: [{ kind: 'addEffect', abilityId: 'snare.recoil', effect: PARTING_JAW }],
+    mods: [{ kind: 'addEffect', abilityId: 'snare.recoil', hudTags: ['crowd_control', 'aoe_damage'], effect: PARTING_JAW }],
   },
   {
     id: 'snare.t.road', name: 'Far Wanderer', icon: '🧭', branch: 2, tier: 3, maxRank: 1,

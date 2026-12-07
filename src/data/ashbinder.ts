@@ -24,6 +24,7 @@ const ST_PASSIVE = 'st.ash.banked';
 
 const flick1: AbilityDef = {
   id: 'ash.flick1', name: 'Cinder Flick', icon: '🔸', school: 'fire',
+  hudTags: ['single_damage'],
   description: 'Flick a live cinder at up to 24 m for 25% power. Restores 3 Kindling.',
   cooldown: 0, castTime: 0.22, recovery: 0.26, range: 24, targeting: 'direction', gain: 3, moveMult: 0.7,
   effects: [{
@@ -35,6 +36,7 @@ const flick1: AbilityDef = {
 };
 const flick2: AbilityDef = {
   id: 'ash.flick2', name: 'Coal Flick', icon: '🔸', school: 'fire',
+  hudTags: ['single_damage'],
   description: 'A second, hotter coal at up to 24 m for 27% power. Restores 3 Kindling.',
   cooldown: 0, castTime: 0.22, recovery: 0.26, range: 24, targeting: 'direction', gain: 3, moveMult: 0.7,
   effects: [{
@@ -46,6 +48,7 @@ const flick2: AbilityDef = {
 };
 const flick3: AbilityDef = {
   id: 'ash.flick3', name: 'Furnace Dart', icon: '🔥', school: 'fire',
+  hudTags: ['aoe_damage'],
   description: 'Finisher: a white-hot dart out to 26 m that pierces 2 enemies for 50% power each. Restores 8 Kindling.',
   cooldown: 0, castTime: 0.3, recovery: 0.34, range: 26, targeting: 'direction', gain: 8, moveMult: 0.5,
   effects: [{
@@ -60,6 +63,7 @@ const flick3: AbilityDef = {
 
 const cinderheart: AbilityDef = {
   id: 'ash.cinderheart', name: 'Cinderheart', icon: '❤️‍🔥', school: 'fire',
+  hudTags: ['single_damage'],
   description: 'Charge for 0.6 s, then hurl a brimstone heart out to 26 m that follows your target: 160% power, and a primed enemy is detonated for another 120% power and refunds 15 Kindling. Costs 30 Kindling.',
   // the readable commitment of the class: slows you to 35% while the heart gathers, cancelled only by your own dodge
   cooldown: 7, cost: 30, castTime: 0.6, recovery: 0.3, range: 26, targeting: 'direction', moveMult: 0.35, tracking: true, telegraph: 'auto',
@@ -81,6 +85,7 @@ const cinderheart: AbilityDef = {
 
 const gnawling: AbilityDef = {
   id: 'ash.gnawling', name: 'Call Gnawling', icon: '👹', school: 'fire',
+  hudTags: ['summon', 'aoe_damage'],
   description: 'Hurl a brimstone seed up to 24 m: 30% power to the first enemy hit, and a Gnawling latches onto it for 8 s, biting everything within 2.5 m of it every second for 12% power and Igniting it (primed). Costs 25 Kindling.',
   cooldown: 12, cost: 25, castTime: 0.3, recovery: 0.3, range: 24, targeting: 'direction',
   effects: [{
@@ -104,6 +109,7 @@ const gnawling: AbilityDef = {
 
 const brand: AbilityDef = {
   id: 'ash.brand', name: 'Choking Brand', icon: '🌫️', school: 'shadow',
+  hudTags: ['interrupt', 'single_damage'],
   description: 'Instantly lash a brand of choking smoke along a 22 m line: interrupts every cast it crosses (4 s lockout) and sears the first enemy for 40% power, Igniting it (primed). Restores 10 Kindling.',
   cooldown: 12, castTime: 0, recovery: 0.2, range: 22, targeting: 'direction', gain: 10,
   effects: [
@@ -121,6 +127,7 @@ const brand: AbilityDef = {
 
 const gate: AbilityDef = {
   id: 'ash.gate', name: 'Brimstone Gate', icon: '🕳️', school: 'fire',
+  hudTags: ['aoe_damage'],
   description: 'Mark a 4.5 m rift up to 22 m away; 1 s later it tears open for 150% power, detonating Ignited enemies for another 90% power, then smoulders for 3 s, burning everything on it for 12% power every 0.5 s. Costs 35 Kindling.',
   cooldown: 16, cost: 35, castTime: 0.3, recovery: 0.3, range: 22, targeting: 'ground', telegraph: { kind: 'circle', radius: 4.5, at: 'aim' },
   effects: [
@@ -148,6 +155,7 @@ const gate: AbilityDef = {
 
 const ult: AbilityDef = {
   id: 'ash.ult', name: 'Call the Ruinmaw', icon: '🐲', school: 'fire',
+  hudTags: ['summon', 'aoe_damage', 'shield'],
   description: 'Ward yourself with a shield of 80% power for 4 s and call the Ruinmaw up to 20 m away: 0.6 s later it rises and mauls everything within 5 m every 0.6 s for 6 s, 40% power a bite (10 bites), Igniting what it bites (primed).',
   cooldown: 60, castTime: 0.35, recovery: 0.4, range: 20, targeting: 'ground', telegraph: { kind: 'circle', radius: 5, at: 'aim' },
   effects: [
@@ -168,6 +176,7 @@ const ult: AbilityDef = {
 
 const dodge: AbilityDef = {
   id: 'ash.slip', name: 'Cinder Slip', icon: '💨', school: 'shadow',
+  hudTags: ['mobility'],
   description: 'Burst into ash and re-form 7 m away in your move direction, untouchable in between. 2 charges.',
   cooldown: 6, charges: 2, castTime: 0, recovery: 0.15, range: 7, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 7, duration: 0.06, direction: 'move', iframes: true, through: true }],
@@ -247,7 +256,7 @@ const talents: TalentDef[] = [
   {
     id: 'ash.t.mantle', name: 'Ashen Mantle', icon: '🛡️', branch: 2, tier: 3, maxRank: 1,
     description: 'Capstone: every Cinder Slip wraps you in a shield of 50% power for 3 s.',
-    mods: [{ kind: 'addEffect', abilityId: 'ash.slip', effect: { type: 'shield', affects: 'self', shape: { kind: 'circle', radius: 0.5 }, amount: { power: 0.5 }, duration: 3 } }],
+    mods: [{ kind: 'addEffect', abilityId: 'ash.slip', hudTags: ['shield'], effect: { type: 'shield', affects: 'self', shape: { kind: 'circle', radius: 0.5 }, amount: { power: 0.5 }, duration: 3 } }],
   },
 ];
 

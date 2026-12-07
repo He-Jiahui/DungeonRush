@@ -45,6 +45,7 @@ const statuses: StatusDef[] = [
 
 const basic1: AbilityDef = {
   id: 'priest.psalm1', name: 'Psalm Spark', icon: '✴️', school: 'holy',
+  hudTags: ['single_damage'],
   description: 'Loose a spark of holy light for 15% power. Restores 2 Piety.',
   cooldown: 0, castTime: 0.15, recovery: 0.28, range: 22, targeting: 'direction', gain: 2,
   effects: [{
@@ -56,6 +57,7 @@ const basic1: AbilityDef = {
 };
 const basic2: AbilityDef = {
   id: 'priest.psalm2', name: 'Answering Spark', icon: '✴️', school: 'holy',
+  hudTags: ['single_damage'],
   description: 'A second spark for 17% power. Restores 2 Piety.',
   cooldown: 0, castTime: 0.15, recovery: 0.28, range: 22, targeting: 'direction', gain: 2,
   effects: [{
@@ -67,6 +69,7 @@ const basic2: AbilityDef = {
 };
 const basic3: AbilityDef = {
   id: 'priest.psalm3', name: 'Hymnal Flare', icon: '🔥', school: 'holy',
+  hudTags: ['single_damage', 'single_heal'],
   description: 'Finisher: a flare for 30% power that detonates a primed target for another 45% power (refunds 4 Piety), and mends the most wounded ally within 12 m of you for 30% power. Restores 4 Piety.',
   cooldown: 0, castTime: 0.25, recovery: 0.36, range: 22, targeting: 'direction', gain: 4,
   effects: [
@@ -89,6 +92,7 @@ const basic3: AbilityDef = {
 
 const hush: AbilityDef = {
   id: 'priest.hush', name: 'Word of Stillness', icon: '🤫', school: 'holy',
+  hudTags: ['silence', 'interrupt', 'single_damage'],
   description: 'Speak a word that flies 20 m: 45% power, interrupts casts (3 s lockout), silences for 2.5 s and Marks the target (takes 8% more damage, primed for detonation). Restores 6 Piety.',
   cooldown: 10, castTime: 0.12, recovery: 0.3, range: 20, targeting: 'direction', gain: 6,
   effects: [{
@@ -106,6 +110,7 @@ const hush: AbilityDef = {
 
 const prayer: AbilityDef = {
   id: 'priest.prayer', name: 'Graven Prayer', icon: '🙏', school: 'holy',
+  hudTags: ['single_heal'],
   description: 'Pray over the ally you target (or the most hurt ally in range, you included) for 0.8 s, then heal them for 280% power. Costs 30 Piety.',
   cooldown: 0, cost: 30, castTime: 0.8, recovery: 0.2, range: 25, targeting: 'ally', moveMult: 0.5,
   effects: [{ type: 'heal', shape: { kind: 'target' }, amount: { power: 2.8 }, feel: 'medium' }],
@@ -115,6 +120,7 @@ const prayer: AbilityDef = {
 
 const rite: AbilityDef = {
   id: 'priest.rite', name: 'Tending Rite', icon: '🌿', school: 'holy',
+  hudTags: ['single_heal', 'cleanse'],
   description: 'Instantly bless an ally (or the most hurt ally): heal 35% power, then Tended restores 20% power every second for 10 s; removes 1 harmful effect. Costs 14 Piety.',
   cooldown: 4, cost: 14, castTime: 0, recovery: 0.25, range: 25, targeting: 'ally',
   effects: [
@@ -128,6 +134,7 @@ const rite: AbilityDef = {
 
 const mantle: AbilityDef = {
   id: 'priest.mantle', name: 'Votive Mantle', icon: '🧣', school: 'holy',
+  hudTags: ['shield', 'single_heal'],
   description: 'Wrap an ally (or the most hurt ally) in a mantle that absorbs 160% power of damage for 10 s; when the mantle fades it heals them for 50% power. 2 charges. Costs 18 Piety.',
   cooldown: 10, charges: 2, cost: 18, castTime: 0, recovery: 0.2, range: 25, targeting: 'ally',
   effects: [
@@ -140,6 +147,7 @@ const mantle: AbilityDef = {
 
 const ult: AbilityDef = {
   id: 'priest.ult', name: 'Undying Canticle', icon: '🎶', school: 'holy',
+  hudTags: ['revive', 'group_heal'],
   description: 'Raise every fallen ally within 20 m with 40% health and heal all allies within 20 m for 100% power, then sing for 4 s, healing them for 45% power every second.',
   cooldown: 90, castTime: 0.6, recovery: 0.4, range: 20, targeting: 'none', moveMult: 0.4,
   channel: { duration: 4, interval: 1 },
@@ -154,6 +162,7 @@ const ult: AbilityDef = {
 
 const dodge: AbilityDef = {
   id: 'priest.glide', name: 'Drifting Step', icon: '🕊️', school: 'holy',
+  hudTags: ['mobility'],
   description: 'Drift 6 m in your move direction, untouchable in transit. 2 charges.',
   cooldown: 6, charges: 2, castTime: 0, recovery: 0.15, range: 6, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 6, duration: 0.16, direction: 'move', iframes: true, through: true }],
@@ -228,7 +237,7 @@ const talents: TalentDef[] = [
     id: 'priest.t.stillness', name: 'Echoing Stillness', icon: '🔔', branch: 1, tier: 3, maxRank: 1,
     description: 'Capstone: Word of Stillness also bursts around its target for 40% power to enemies within 4 m, Marking them.',
     mods: [{
-      kind: 'addEffect', abilityId: 'priest.hush', effect: {
+      kind: 'addEffect', abilityId: 'priest.hush', hudTags: ['aoe_damage'], effect: {
         type: 'damage', shape: { kind: 'circle', radius: 4, at: 'target' }, amount: { power: 0.4 }, school: 'holy', stagger: 10, feel: 'medium',
         onHit: [{ type: 'status', status: 'st.marked' }],
       },
@@ -252,7 +261,7 @@ const talents: TalentDef[] = [
   {
     id: 'priest.t.plenty', name: 'Mantle of Plenty', icon: '🛐', branch: 2, tier: 3, maxRank: 1,
     description: 'Capstone: Votive Mantle also shields every ally within 6 m of its target (the target included) for a further 60% power for 10 s.',
-    mods: [{ kind: 'addEffect', abilityId: 'priest.mantle', effect: { type: 'shield', shape: { kind: 'circle', radius: 6, at: 'target' }, amount: { power: 0.6 }, duration: 10 } }],
+    mods: [{ kind: 'addEffect', abilityId: 'priest.mantle', hudTags: ['group_shield'], effect: { type: 'shield', shape: { kind: 'circle', radius: 6, at: 'target' }, amount: { power: 0.6 }, duration: 10 } }],
   },
 ];
 

@@ -13,6 +13,7 @@ const SHADOW = 0x7a3cff;
 
 const basic1: AbilityDef = {
   id: 'dps.cut1', name: 'Twin Cut', icon: '⚔️', school: 'physical',
+  hudTags: ['aoe_damage'],
   description: 'Quick cross slash for 20% power. Builds 4 Verve.',
   cooldown: 0, castTime: 0.08, recovery: 0.28, range: 2.8, targeting: 'direction', gain: 4,
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 2.8, arcDeg: 100 }, amount: { power: 0.2 }, stagger: 5, feel: 'small' }],
@@ -21,6 +22,7 @@ const basic1: AbilityDef = {
 };
 const basic2: AbilityDef = {
   id: 'dps.cut2', name: 'Reverse Cut', icon: '⚔️', school: 'physical',
+  hudTags: ['aoe_damage'],
   description: 'Returning slash for 22% power. Builds 4 Verve.',
   cooldown: 0, castTime: 0.08, recovery: 0.28, range: 2.8, targeting: 'direction', gain: 4,
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 2.8, arcDeg: 100 }, amount: { power: 0.22 }, stagger: 6, feel: 'small' }],
@@ -29,6 +31,7 @@ const basic2: AbilityDef = {
 };
 const basic3: AbilityDef = {
   id: 'dps.cut3', name: 'Spiral Gash', icon: '⚔️', school: 'physical',
+  hudTags: ['aoe_damage'],
   description: 'Spinning finisher for 42% power that staggers and opens a Bleed (7% power per second for 4 s). Builds 8 Verve.',
   cooldown: 0, castTime: 0.18, recovery: 0.38, range: 3, targeting: 'direction', gain: 8,
   effects: [{
@@ -41,6 +44,7 @@ const basic3: AbilityDef = {
 
 const rend: AbilityDef = {
   id: 'dps.rend', name: 'Gloam Lunge', icon: '🌒', school: 'shadow',
+  hudTags: ['aoe_damage'],
   description: 'Lunging double thrust for 80% power in a 4.5 m line. Every primed enemy hit is detonated for another 110% power; each detonation refunds 15 Verve. Costs 25 Verve.',
   cooldown: 6, cost: 25, castTime: 0.22, recovery: 0.32, range: 4.5, targeting: 'direction',
   effects: [
@@ -56,6 +60,7 @@ const rend: AbilityDef = {
 
 const toss: AbilityDef = {
   id: 'dps.toss', name: 'Sigil Knife', icon: '🔮', school: 'shadow',
+  hudTags: ['aoe_damage'],
   description: 'Hurl a sigil-carved knife that pierces up to 2 enemies for 60% power each and Marks them (+8% damage taken, primed for detonation). Costs 15 Verve.',
   cooldown: 5, cost: 15, castTime: 0.1, recovery: 0.25, range: 18, targeting: 'direction',
   effects: [{
@@ -71,6 +76,7 @@ const toss: AbilityDef = {
 
 const step: AbilityDef = {
   id: 'dps.step', name: 'Gloamstride', icon: '🌀', school: 'storm',
+  hudTags: ['mobility', 'aoe_damage'],
   description: 'Phase 8 m forward through enemies, untouchable on the way, cutting everything along the path for 80% power and Shocking it (storm damage over time, primed for detonation). Costs 20 Verve.',
   cooldown: 9, cost: 20, castTime: 0, recovery: 0.2, range: 8, targeting: 'direction',
   effects: [
@@ -86,6 +92,7 @@ const step: AbilityDef = {
 
 const kick: AbilityDef = {
   id: 'dps.kick', name: 'Cutting Heel', icon: '🦵', school: 'physical',
+  hudTags: ['interrupt', 'aoe_damage'],
   description: 'Snap kick for 50% power that interrupts casts (4 s lockout) and staggers. Builds 15 Verve.',
   cooldown: 12, castTime: 0, recovery: 0.25, range: 3, targeting: 'direction', gain: 15,
   effects: [
@@ -98,6 +105,7 @@ const kick: AbilityDef = {
 
 const ult: AbilityDef = {
   id: 'dps.ult', name: 'Gloaming Frenzy', icon: '🌑', school: 'shadow',
+  hudTags: ['aoe_damage'],
   description: 'Detonate every primer in front of you for 120% power each, gain Gloaming Frenzy (+20% crit, +10% damage for 6 s), then carve the dark for 1.5 s: 6 slashes of 60% power in a wide arc.',
   cooldown: 60, castTime: 0.15, recovery: 0.35, range: 4.5, targeting: 'direction', moveMult: 0.5,
   channel: { duration: 1.5, interval: 0.25 },
@@ -115,6 +123,7 @@ const ult: AbilityDef = {
 
 const dodge: AbilityDef = {
   id: 'dps.dodge', name: 'Smoke Slip', icon: '💨', school: 'shadow',
+  hudTags: ['mobility'],
   description: 'Dash 6 m through enemies in your move direction, untouchable while dashing. 2 charges.',
   cooldown: 5, charges: 2, castTime: 0, recovery: 0.15, range: 6, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 6, duration: 0.2, direction: 'move', iframes: true, through: true }],

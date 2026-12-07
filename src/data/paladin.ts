@@ -54,6 +54,7 @@ const GUARD = { type: 'status', affects: 'self', status: 'st.pal.guard' } as con
 
 const basic1: AbilityDef = {
   id: 'pal.toll1', name: 'Tolling Swing', icon: '🔨', school: 'physical',
+  hudTags: ['aoe_damage', 'damage_reduction'],
   description: 'Swing the hammer through enemies in front for 12% power. Builds 6 Fervor; a hit adds a stack of Ringing Guard (4% less damage taken each, up to 3).',
   cooldown: 0, castTime: 0.12, recovery: 0.3, range: 3, targeting: 'direction', gain: 6,
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 3, arcDeg: 110 }, amount: { power: 0.12 }, stagger: 6, feel: 'small', onHit: [GUARD] }],
@@ -62,6 +63,7 @@ const basic1: AbilityDef = {
 };
 const basic2: AbilityDef = {
   id: 'pal.toll2', name: 'Return Toll', icon: '🔨', school: 'physical',
+  hudTags: ['aoe_damage', 'damage_reduction'],
   description: 'Bring the hammer back across for 14% power. Builds 6 Fervor; a hit adds a stack of Ringing Guard.',
   cooldown: 0, castTime: 0.12, recovery: 0.3, range: 3, targeting: 'direction', gain: 6,
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 3, arcDeg: 110 }, amount: { power: 0.14 }, stagger: 8, feel: 'small', onHit: [GUARD] }],
@@ -70,6 +72,7 @@ const basic2: AbilityDef = {
 };
 const basic3: AbilityDef = {
   id: 'pal.toll3', name: 'Sanctus Knell', icon: '🔔', school: 'holy',
+  hudTags: ['aoe_damage', 'damage_reduction', 'single_heal'],
   description: 'Finisher: an overhead knell for 25% power; each enemy hit heals you for 1.5% of your max health, adds a stack of Ringing Guard and is Marked (takes 8% more damage, primed for detonation). Builds 12 Fervor.',
   cooldown: 0, castTime: 0.22, recovery: 0.42, range: 3.2, targeting: 'direction', gain: 12,
   effects: [{
@@ -83,6 +86,7 @@ const basic3: AbilityDef = {
 
 const censure: AbilityDef = {
   id: 'pal.censure', name: 'Overrule', icon: '🛡️', school: 'physical',
+  hudTags: ['interrupt', 'crowd_control', 'aoe_damage'],
   description: 'Slam the shield into enemies in front for 50% power: interrupts casts (3 s lockout), stuns for 1 s and leaves them Cracked (15% less armor, primed for detonation). Builds 10 Fervor.',
   cooldown: 9, castTime: 0.2, recovery: 0.35, range: 3.2, targeting: 'direction', gain: 10,
   telegraph: { kind: 'cone', range: 3.2, arcDeg: 80 },
@@ -99,6 +103,7 @@ const censure: AbilityDef = {
 
 const writ: AbilityDef = {
   id: 'pal.writ', name: 'Writ of Summons', icon: '⚒️', school: 'holy',
+  hudTags: ['taunt', 'single_damage'],
   description: 'Hurl the hammer up to 18 m: 40% power with five times the threat, taunts the enemy hit for 4 s, and detonates a primed target for another 60% power (refunds 8 Fervor). Builds 8 Fervor.',
   cooldown: 8, castTime: 0.15, recovery: 0.3, range: 18, targeting: 'direction', gain: 8,
   effects: [{
@@ -118,6 +123,7 @@ const writ: AbilityDef = {
 
 const stand: AbilityDef = {
   id: 'pal.stand', name: 'Sworn Ground', icon: '✨', school: 'holy',
+  hudTags: ['group_taunt', 'aoe_damage', 'group_heal'],
   description: 'Hallow the ground within 7 m of you for 6 s: taunts enemies inside for as long as they stay (the hold lapses about a second after they leave or the ground fades), burns them for 20% power at once and 8% power every second with triple threat, and heals allies inside for 10% power every second. Builds 10 Fervor.',
   cooldown: 14, castTime: 0.15, recovery: 0.3, range: 7, targeting: 'none', gain: 10,
   telegraph: { kind: 'circle', radius: 7 },
@@ -141,6 +147,7 @@ const stand: AbilityDef = {
 
 const unbowed: AbilityDef = {
   id: 'pal.unbowed', name: 'Unbowed', icon: '🛡️', school: 'holy',
+  hudTags: ['damage_reduction', 'single_heal'],
   description: 'Brace behind the shield: take 50% less damage and gain 150 poise for 5 s, and heal 8% of your max health. Costs 25 Fervor.',
   cooldown: 18, cost: 25, castTime: 0, recovery: 0.2, range: 0, targeting: 'none',
   effects: [
@@ -153,6 +160,7 @@ const unbowed: AbilityDef = {
 
 const ult: AbilityDef = {
   id: 'pal.ult', name: 'Last Rampart', icon: '🏰', school: 'holy',
+  hudTags: ['group_shield', 'group_taunt', 'aoe_damage'],
   description: 'Plant your oath: you are untouchable for 2.5 s and heal 20% of your max health, allies within 10 m (you included) gain a shield worth 12% of your max health for 8 s, and enemies within 10 m take 80% power and are taunted for 4 s.',
   cooldown: 75, castTime: 0.3, recovery: 0.45, range: 10, targeting: 'none',
   telegraph: { kind: 'circle', radius: 10 },
@@ -170,6 +178,7 @@ const ult: AbilityDef = {
 
 const dodge: AbilityDef = {
   id: 'pal.step', name: 'Shieldstep', icon: '💨', school: 'physical',
+  hudTags: ['mobility', 'damage_reduction'],
   description: 'Step 4.5 m behind the shield in your move direction, untouchable while moving, and gain a stack of Ringing Guard. 2 charges.',
   cooldown: 6, charges: 2, castTime: 0, recovery: 0.15, range: 4.5, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 4.5, duration: 0.2, direction: 'move', iframes: true, through: false, onArrive: [GUARD] }],
@@ -240,14 +249,14 @@ const talents: TalentDef[] = [
   {
     id: 'pal.t.shelter', name: 'Sheltering Ground', icon: '🤝', branch: 2, tier: 2, maxRank: 1,
     description: 'Sworn Ground also shields allies within 7 m (you included) for 4% of your max health for 6 s.',
-    mods: [{ kind: 'addEffect', abilityId: 'pal.stand', effect: { type: 'shield', shape: { kind: 'circle', radius: 7 }, amount: { casterMaxHpPct: 0.04 }, duration: 6 } }],
+    mods: [{ kind: 'addEffect', abilityId: 'pal.stand', hudTags: ['group_shield'], effect: { type: 'shield', shape: { kind: 'circle', radius: 7 }, amount: { casterMaxHpPct: 0.04 }, duration: 6 } }],
   },
   {
     id: 'pal.t.shared', name: 'Shared Rampart', icon: '🏰', branch: 2, tier: 3, maxRank: 1,
     description: 'Capstone: Last Rampart also heals allies within 10 m for 15% of their max health and removes up to 2 harmful effects from each.',
     mods: [
-      { kind: 'addEffect', abilityId: 'pal.ult', effect: { type: 'heal', shape: { kind: 'circle', radius: 10 }, amount: { targetMaxHpPct: 0.15 }, feel: 'medium' } },
-      { kind: 'addEffect', abilityId: 'pal.ult', effect: { type: 'cleanse', shape: { kind: 'circle', radius: 10 }, count: 2 } },
+      { kind: 'addEffect', abilityId: 'pal.ult', hudTags: ['group_heal'], effect: { type: 'heal', shape: { kind: 'circle', radius: 10 }, amount: { targetMaxHpPct: 0.15 }, feel: 'medium' } },
+      { kind: 'addEffect', abilityId: 'pal.ult', hudTags: ['cleanse'], effect: { type: 'cleanse', shape: { kind: 'circle', radius: 10 }, count: 2 } },
     ],
   },
 ];

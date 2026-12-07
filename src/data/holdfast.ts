@@ -11,6 +11,7 @@ const STEEL_BRIGHT = 0x9cc4ff;
 
 const basic1: AbilityDef = {
   id: 'tank.bash1', name: 'Mace Swing', icon: '🔨', school: 'physical',
+  hudTags: ['aoe_damage'],
   description: 'Broad swing hitting enemies in front for 12% power. Builds 6 Grit.',
   cooldown: 0, castTime: 0.12, recovery: 0.3, range: 3, targeting: 'direction', gain: 6,
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 3, arcDeg: 110 }, amount: { power: 0.12 }, stagger: 6, feel: 'small' }],
@@ -19,6 +20,7 @@ const basic1: AbilityDef = {
 };
 const basic2: AbilityDef = {
   id: 'tank.bash2', name: 'Shield Rake', icon: '🔨', school: 'physical',
+  hudTags: ['aoe_damage'],
   description: 'Backhanded rake with the shield rim for 14% power. Builds 6 Grit.',
   cooldown: 0, castTime: 0.12, recovery: 0.3, range: 3, targeting: 'direction', gain: 6,
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 3, arcDeg: 110 }, amount: { power: 0.14 }, stagger: 8, feel: 'small' }],
@@ -27,6 +29,7 @@ const basic2: AbilityDef = {
 };
 const basic3: AbilityDef = {
   id: 'tank.bash3', name: 'Anvil Drop', icon: '🔨', school: 'physical',
+  hudTags: ['aoe_damage', 'crowd_control'],
   description: 'Overhead finisher for 24% power that knocks enemies back, staggers hard and leaves them Cracked (primed, 15% less armor). Builds 12 Grit.',
   cooldown: 0, castTime: 0.22, recovery: 0.42, range: 3.4, targeting: 'direction', gain: 12,
   effects: [{
@@ -39,6 +42,7 @@ const basic3: AbilityDef = {
 
 const heavy: AbilityDef = {
   id: 'tank.slam', name: 'Rimbreaker Bash', icon: '🛡️', school: 'physical',
+  hudTags: ['interrupt', 'aoe_damage'],
   description: 'Drive the shield forward for 55% power: interrupts casts (3 s lockout), staggers heavily and leaves enemies Cracked. Builds 10 Grit.',
   cooldown: 8, castTime: 0.18, recovery: 0.35, range: 3.2, targeting: 'direction', gain: 10,
   effects: [
@@ -54,6 +58,7 @@ const heavy: AbilityDef = {
 
 const charge: AbilityDef = {
   id: 'tank.charge', name: 'Breakline Rush', icon: '🐂', school: 'physical',
+  hudTags: ['mobility', 'aoe_damage'],
   description: 'Charge up to 10 m behind the shield, then slam for 45% power around you. Primed enemies are detonated for another 70% power with a heavy stagger. Costs 20 Grit; each detonation refunds 8.',
   cooldown: 10, cost: 20, castTime: 0.08, recovery: 0.3, range: 10, targeting: 'direction',
   effects: [{
@@ -74,6 +79,7 @@ const charge: AbilityDef = {
 
 const roar: AbilityDef = {
   id: 'tank.roar', name: 'Iron Bellow', icon: '📯', school: 'physical',
+  hudTags: ['group_taunt', 'aoe_damage', 'damage_reduction'],
   description: 'War cry that taunts every enemy within 9 m for 4 s, deals 25% power with triple threat and grants you Braced (+10% armor, 6 s). Builds 15 Grit.',
   cooldown: 12, castTime: 0.1, recovery: 0.3, range: 9, targeting: 'none', gain: 15,
   effects: [
@@ -87,6 +93,7 @@ const roar: AbilityDef = {
 
 const aegis: AbilityDef = {
   id: 'tank.aegis', name: 'Lattice Barrier', icon: '🧱', school: 'arcane',
+  hudTags: ['damage_reduction', 'group_shield'],
   description: 'Raise a shimmering wall: you take 40% less damage for 6 s, and allies within 8 m (you included) gain a shield worth 8% of your max health. Costs 30 Grit.',
   cooldown: 30, cost: 30, castTime: 0, recovery: 0.2, range: 8, targeting: 'none',
   effects: [
@@ -99,6 +106,7 @@ const aegis: AbilityDef = {
 
 const ult: AbilityDef = {
   id: 'tank.ult', name: 'Riftcleave', icon: '🌋', school: 'physical',
+  hudTags: ['group_taunt', 'aoe_damage'],
   description: 'Split the ground in a 12 m line: 240% power, heavy stagger, leaves everything hit Cracked and taunts it for 3 s; the rift keeps grinding for 35% power every 0.5 s for 3 s.',
   cooldown: 60, castTime: 0.35, recovery: 0.45, range: 12, targeting: 'direction', telegraph: { kind: 'line', length: 12, width: 3.5 },
   effects: [
@@ -118,6 +126,7 @@ const ult: AbilityDef = {
 
 const dodge: AbilityDef = {
   id: 'tank.dodge', name: 'Guard Roll', icon: '💨', school: 'physical',
+  hudTags: ['mobility'],
   description: 'Roll 5 m in your move direction, untouchable while rolling. 2 charges.',
   cooldown: 6, charges: 2, castTime: 0, recovery: 0.15, range: 5, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 5, duration: 0.26, direction: 'move', iframes: true, through: false }],
@@ -141,7 +150,7 @@ const talents: TalentDef[] = [
   {
     id: 'tank.t.bracing', name: 'Braced Bash', icon: '🛡️', branch: 0, tier: 2, maxRank: 1,
     description: 'Rimbreaker Bash also shields you for 5% of your max health for 5 s.',
-    mods: [{ kind: 'addEffect', abilityId: 'tank.slam', effect: { type: 'shield', affects: 'self', shape: { kind: 'circle', radius: 0.5 }, amount: { casterMaxHpPct: 0.05 }, duration: 5 } }],
+    mods: [{ kind: 'addEffect', abilityId: 'tank.slam', hudTags: ['shield'], effect: { type: 'shield', affects: 'self', shape: { kind: 'circle', radius: 0.5 }, amount: { casterMaxHpPct: 0.05 }, duration: 5 } }],
   },
   {
     id: 'tank.t.immovable', name: 'Rooted Stance', icon: '🗿', branch: 0, tier: 3, maxRank: 1,
@@ -185,12 +194,12 @@ const talents: TalentDef[] = [
   {
     id: 'tank.t.oath', name: 'Shared Guard', icon: '🤝', branch: 2, tier: 2, maxRank: 1,
     description: 'Iron Bellow also shields allies within 9 m for 3% of your max health for 6 s.',
-    mods: [{ kind: 'addEffect', abilityId: 'tank.roar', effect: { type: 'shield', shape: { kind: 'circle', radius: 9 }, amount: { casterMaxHpPct: 0.03 }, duration: 6 } }],
+    mods: [{ kind: 'addEffect', abilityId: 'tank.roar', hudTags: ['group_shield'], effect: { type: 'shield', shape: { kind: 'circle', radius: 9 }, amount: { casterMaxHpPct: 0.03 }, duration: 6 } }],
   },
   {
     id: 'tank.t.rally', name: 'Mending Barrier', icon: '💙', branch: 2, tier: 3, maxRank: 1,
     description: 'Capstone: Lattice Barrier also heals allies within 8 m for 15% of their max health.',
-    mods: [{ kind: 'addEffect', abilityId: 'tank.aegis', effect: { type: 'heal', shape: { kind: 'circle', radius: 8 }, amount: { targetMaxHpPct: 0.15 }, feel: 'medium' } }],
+    mods: [{ kind: 'addEffect', abilityId: 'tank.aegis', hudTags: ['group_heal'], effect: { type: 'heal', shape: { kind: 'circle', radius: 8 }, amount: { targetMaxHpPct: 0.15 }, feel: 'medium' } }],
   },
 ];
 

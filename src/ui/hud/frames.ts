@@ -20,6 +20,9 @@ interface SlotView {
   cdText: CooldownTxt;
   charges: Txt;
   keyLabel: Txt;
+  captions: HTMLElement;
+  steps: HTMLElement[];
+  shownStep: number;
   pipsEl: HTMLElement;
   pips: HTMLElement[];
   /** ability ids that resolve to this slot (basic chain steps included) */
@@ -60,10 +63,11 @@ export class PlayerHud {
       const keyLabel = h('kbd', { class: 'dr-slot-key' });
       const pipsEl = h('span', { class: 'dr-slot-pips' });
       const el = h('div', { class: 'dr-slot dr-slot-' + key }, icon, h('span', { class: 'dr-slot-sweep' }), cdText, keyLabel, charges, pipsEl);
-      bar.appendChild(el);
+      const captions = h('div', { class: 'dr-skill-captions' });
+      bar.appendChild(h('div', { class: 'dr-skill' }, el, captions));
       this.slots.push({
         key, el, icon: new Txt(icon), cd: new CssVar(el, '--cd', 0.004), cdText: new CooldownTxt(new Txt(cdText)), charges: new Txt(charges), keyLabel: new Txt(keyLabel),
-        pipsEl, pips: [], ids: [], state: null,
+        captions, steps: [], shownStep: 0, pipsEl, pips: [], ids: [], state: null,
       });
     }
     this.bars = h('div', { class: 'dr-player-bars' }, this.hp.el, this.res.el);
@@ -100,7 +104,15 @@ export class PlayerHud {
       const def = id ? findAbility(p, id) : undefined;
       s.icon.set(abilityGlyph(def));
       s.keyLabel.set(this.ctx.app.input.label(s.key));
-      s.el.title = def ? abilityName(def) : '';
+      // Stack chain captions in the same grid cell: switching steps never moves the bar.
+      s.steps = s.ids.map((aid, i) => {
+        const step = findAbility(p, aid);
+        const chips = (step?.hudTags ?? []).map(tag => h('span', { class: 'dr-skill-chip' }, tr(`hud.role.${tag}`)));
+        return h('div', { class: 'dr-skill-tags', 'aria-hidden': String(i !== 0), title: step && abilityName(step) }, chips);
+      });
+      s.captions.replaceChildren(...s.steps);
+      s.shownStep = 0;
+      s.el.title = s.steps[0]?.title ?? '';
       flag(s.el, 'is-empty', !def);
       s.pipsEl.replaceChildren();
       s.pips = [];
@@ -151,6 +163,13 @@ export class PlayerHud {
       if (s.pips.length) {
         // pips lit = chain steps already landed; the finisher pip glows when it is next
         const next = p.comboNext && p.comboTimer > 0 ? s.ids.indexOf(p.comboNext) : -1;
+        const step = Math.max(0, next);
+        if (step !== s.shownStep) {
+          s.steps[s.shownStep].setAttribute('aria-hidden', 'true');
+          s.steps[step].setAttribute('aria-hidden', 'false');
+          s.el.title = s.steps[step].title;
+          s.shownStep = step;
+        }
         for (let i = 0; i < s.pips.length; i++) {
           flag(s.pips[i], 'on', next > 0 && i < next);
           flag(s.pips[i], 'next', next > 0 && i === next);

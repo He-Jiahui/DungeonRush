@@ -90,6 +90,8 @@ A five-person party has one tank, one healer and three damage dealers. Pick any 
 | Healer | **Lumenweaver** | 3-shot dart chain (finisher detonates) · Glarebrand (interrupt + primer) · Lantern Touch (smart heal) · Gleaming Ground (heal zone) · Facet Shield (ward + cleanse) · Dawn Chorus (revive + heal ultimate) · Glimmer Hop |
 | Healer | **Priest** | holy bolt chain whose finisher mends the most wounded ally · Word of Stillness (interrupt + silence + primer) · Graven Prayer (cast-time big heal) · Tending Rite (heal over time + cleanse) · Votive Mantle (absorb shield, 2 charges) · Undying Canticle (revive + song ultimate) · Drifting Step |
 
+**Action bar:** The chips below each skill show its combat jobs. AoE means area damage; DR means damage reduction. The basic slot shows the next chain step.
+
 **Skill combos:** *primer* abilities leave a mark on enemies (Cracked, Marked, Shocked, Ignited, Chilled); *detonator*
 abilities consume any primer — yours or an ally's — for bonus damage and resource. The HUD calls out each combo.
 
