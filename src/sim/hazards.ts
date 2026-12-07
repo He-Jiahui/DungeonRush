@@ -8,6 +8,7 @@ import type { World } from './world';
 /** simulation-side bookkeeping for a projectile or zone */
 export interface HazardMeta {
   affected?:Set<number>;
+  statusId?: string;
   /** the spawning entity; kept even after it dies or despawns so lingering hazards still resolve */
   owner: Entity | null;
   serial: number;
@@ -28,7 +29,7 @@ function meta(w: World, id: number, owner: Entity | null, serial: number): Hazar
   return m;
 }
 
-export function createProjectile(w: World, spec: ProjectileSpec, owner: Entity | null, serial: number): Projectile {
+export function createProjectile(w: World, spec: ProjectileSpec, owner: Entity | null, serial: number, statusId?: string): Projectile {
   const def = spec.def;
   const yaw = finiteOr(spec.yaw, 0);
   const speed = Math.max(0.1, finiteOr(def.speed, 1));
@@ -40,6 +41,7 @@ export function createProjectile(w: World, spec: ProjectileSpec, owner: Entity |
     lobTarget: null, def, school: spec.school ?? 'physical', amountMult: spec.amountMult ?? 1,
   };
   const m = meta(w, p.id, owner ?? w.getEntity(spec.ownerId) ?? null, serial);
+  m.statusId = statusId;
   if (def.lob) {
     let tx = spec.aimPoint ? spec.aimPoint.x : pos.x + Math.sin(yaw) * def.range;
     let tz = spec.aimPoint ? spec.aimPoint.z : pos.z + Math.cos(yaw) * def.range;
@@ -64,7 +66,7 @@ export function createProjectile(w: World, spec: ProjectileSpec, owner: Entity |
   return p;
 }
 
-export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, serial: number): Zone {
+export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, serial: number, statusId?: string): Zone {
   const def = spec.def;
   const yaw = finiteOr(spec.yaw ?? 0, 0);
   const pos = { x: spec.pos.x, z: spec.pos.z };
@@ -75,7 +77,7 @@ export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, seria
     delayLeft: delay, delay, timeLeft: Math.max(0, def.duration), duration: Math.max(0, def.duration), tickLeft: 0,
     def, school: spec.school ?? 'physical', followId: spec.followId ?? null, amountMult: spec.amountMult ?? 1,
   };
-  meta(w, z.id, owner ?? w.getEntity(spec.ownerId) ?? null, serial);
+  meta(w, z.id, owner ?? w.getEntity(spec.ownerId) ?? null, serial).statusId = statusId;
   w.zones.push(z);
   w.emit({ type: 'zoneSpawn', id: z.id });
   return z;
@@ -100,7 +102,7 @@ function endProjectile(w: World, p: Projectile, m: HazardMeta, runExpire: boolea
   w.emit({ type: 'projectileEnd', id: p.id, pos: { x: p.pos.x, z: p.pos.z } });
   if (runExpire && m.owner && p.def.onExpire && p.def.onExpire.length) {
     const ctx: EffectCtx = {
-      caster: m.owner, abilityId: p.abilityId, origin: { x: p.pos.x, z: p.pos.z }, yaw: p.yaw,
+      caster: m.owner, abilityId: p.abilityId, statusId: m.statusId, origin: { x: p.pos.x, z: p.pos.z }, yaw: p.yaw,
       aimPoint: { x: p.pos.x, z: p.pos.z }, target: null, amountMult: p.amountMult,
     };
     runEffects(w, p.def.onExpire, ctx, m.serial);
@@ -196,7 +198,7 @@ function stepProjectile(w: World, p: Projectile, m: HazardMeta, dt: number): voi
       if(e.defId.endsWith('.watch.boltman') && e.action?.phase==='recovery' && Math.cos(p.yaw-e.yaw)<0){endProjectile(w,p,m,false);return;}
       if (m.owner && def.onHit && def.onHit.length) {
         runEffects(w, def.onHit, {
-          caster: m.owner, abilityId: p.abilityId, origin: { x: p.pos.x, z: p.pos.z }, yaw: p.yaw,
+          caster: m.owner, abilityId: p.abilityId, statusId: m.statusId, origin: { x: p.pos.x, z: p.pos.z }, yaw: p.yaw,
           aimPoint: { x: p.pos.x, z: p.pos.z }, target: e, amountMult: p.amountMult,
         }, m.serial);
       }
@@ -251,7 +253,7 @@ function tickZone(w: World, z: Zone, m: HazardMeta): void {
   if (!owner) return;
   const serial = w.newSerial();
   const base: EffectCtx = {
-    caster: owner, abilityId: z.abilityId, origin: { x: z.shape.pos.x, z: z.shape.pos.z }, yaw: z.shape.yaw,
+    caster: owner, abilityId: z.abilityId, statusId: m.statusId, origin: { x: z.shape.pos.x, z: z.shape.pos.z }, yaw: z.shape.yaw,
     aimPoint: { x: z.shape.pos.x, z: z.shape.pos.z }, target: null, amountMult: z.amountMult,
   };
   const each = z.def.onTick.filter(perTarget);

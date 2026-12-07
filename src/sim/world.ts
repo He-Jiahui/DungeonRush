@@ -2,6 +2,7 @@ import { hardControl, protectedControl, immuneToMaterial } from './materialStatu
 import { BODY_CAP, engaged, collapse, gatheringDeath, resetChainIfQuiet } from './gathering';
 import { collectZones, rankedDamageMod, type DamageMod, CRIT_ZONE, steadyCrit, resolveHit, gatherZone, compoundZone } from '../core/damage';
 import type { Msg } from '../i18n/types';
+import type { TallySignal } from '../core/types';
 import { applyStatMods, defaultStats, ARMOR_CAP } from '../core/stats';
 import { getAbility, getBrainFactory, getClass, getEnemy, getStatus, hasAbility, hasBrain, hasClass } from '../core/registry';
 import { makeRng, turnToward, yawOf, yawTo, clamp } from '../core/math';
@@ -66,6 +67,15 @@ export class World implements IWorld {
   private queue: SimEvent[] = [];
   private tickEvents: SimEvent[] = [];
   private readonly listeners: ((ev: SimEvent) => void)[] = [];
+  private readonly tallyListeners = new Set<(signal: TallySignal) => void>();
+  get tracksTally(): boolean { return this.tallyListeners.size > 0; }
+  onTally(fn: (signal: TallySignal) => void): () => void {
+    this.tallyListeners.add(fn);
+    return () => { this.tallyListeners.delete(fn); };
+  }
+  emitTally(signal: TallySignal): void {
+    for (const listener of this.tallyListeners) listener(signal);
+  }
   private scheduled: Scheduled[] = [];
   private nextEntityId = 1;
   nextHazardId = 1;
@@ -517,7 +527,7 @@ export class World implements IWorld {
         if (def.onExpire && def.onExpire.length) {
           const applier = s.srcId !== null ? this.byId.get(s.srcId) : undefined;
           const caster = applier && applier.alive ? applier : e;
-          this.applyEffects(caster, def.onExpire, { origin: { x: e.pos.x, z: e.pos.z }, aimPoint: { x: e.pos.x, z: e.pos.z }, target: e });
+          this.applyEffects(caster, def.onExpire, { statusId: s.id, origin: { x: e.pos.x, z: e.pos.z }, aimPoint: { x: e.pos.x, z: e.pos.z }, target: e });
         }
       }
     }
@@ -533,7 +543,7 @@ export class World implements IWorld {
         const sustain = getStatus(buff.id).sustainPeriodic;
         if (sustain?.status === s.id) amount *= sustain.potency;
       }
-      const hit=this.damageInternal(src, e, amount, { school: def.dot.school ?? 'physical', dot: true, raw: true, canCrit: false, feel: 'none' });
+      const hit=this.damageInternal(src, e, amount, { statusId: s.id, school: def.dot.school ?? 'physical', dot: true, raw: true, canCrit: false, feel: 'none' });
       if (src?.alive && hit.dealt > 0) for (const buff of src.statuses) {
         const conversion = getStatus(buff.id).periodicHeal;
         if (!conversion) continue;
@@ -542,7 +552,7 @@ export class World implements IWorld {
         if (ally) this.heal(src.id,ally,hit.dealt*conversion.pct,{abilityId:buff.id,canCrit:false});
       }
     } else if (def.hot) {
-      this.healInternal(src, e, amount, { hot: true, raw: true, canCrit: false });
+      this.healInternal(src, e, amount, { statusId: s.id, hot: true, raw: true, canCrit: false });
     }
   }
   timerRate(owner:number|null,kind:'status'|'zone',id:string|undefined):number {
@@ -657,6 +667,7 @@ export class World implements IWorld {
 
     const r = this.rt(target);
     let absorbed = 0;
+    let absorbs: Extract<TallySignal, {type:'damage'}>['absorbs'];
     if (target.shield > 0 && r.shields.length) {
       let left = hit.absorbed;
       for (const sh of r.shields) {
@@ -665,6 +676,7 @@ export class World implements IWorld {
         sh.amount -= take;
         left -= take;
         absorbed += take;
+        if (this.tracksTally && take > 0) (absorbs ??= []).push({srcId: sh.srcId, abilityId: sh.abilityId, amount: take});
         const giver = sh.srcId !== null ? this.byId.get(sh.srcId) : undefined;
         if (giver) giver.meters.healingDone += take;
       }
@@ -696,6 +708,7 @@ export class World implements IWorld {
     if (killed) feel = raiseFeel(feel, 'medium');
     if (src) src.meters.damageDone += dealt + absorbed;
     target.meters.damageTaken += dealt + absorbed;
+    if (this.tracksTally) this.emitTally({type:'damage', srcId:src?.id ?? null, targetId:target.id, dealt, absorbed, overkill, crit, killed, abilityId:opts.abilityId, statusId:opts.statusId, absorbs});
 
     const ev: SimEvent = {
       type: 'damage', srcId: src ? src.id : null, targetId: target.id, amount: dealt, absorbed, crit, school,
@@ -776,7 +789,7 @@ export class World implements IWorld {
       }
     }
   }
-  healInternal(src: Entity | null, target: Entity, amount: number, opts: { abilityId?: string; canCrit?: boolean; hot?: boolean; raw?: boolean },converted=false): number {
+  healInternal(src: Entity | null, target: Entity, amount: number, opts: { abilityId?: string; statusId?: string; canCrit?: boolean; hot?: boolean; raw?: boolean },converted=false): number {
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return 0;
     let amt = amount;
     let crit = false;
@@ -790,8 +803,9 @@ export class World implements IWorld {
     amt = Math.max(1, Math.round(finiteOr(amt, 1)));
     if (this.hasStatus(target,'st.e.litany')) amt = Math.round(amt*.8);
     const actual = Math.max(0, Math.min(amt, target.stats.maxHp - target.hp));
+    if (actual > 0) target.hp += actual;
+    if (this.tracksTally) this.emitTally({type:'heal', srcId:src?.id ?? null, targetId:target.id, healed:actual, overheal:amt-actual, crit, abilityId:opts.abilityId, statusId:opts.statusId});
     if (actual <= 0) return 0;
-    target.hp += actual;
     if (src) {
       src.meters.healingDone += actual;
       if (src.team === 'party') {
@@ -813,10 +827,10 @@ export class World implements IWorld {
     const caster=shield.srcId===null?holder:this.byId.get(shield.srcId);
     if(caster)this.applyEffects(caster,shield.onEnd,{target:holder,origin:{...holder.pos},aimPoint:{...holder.pos}});
   }
-  addShield(target: Entity, amount: number, duration: number, srcId: number | null = null,onEnd?:EffectDef[]): void {
+  addShield(target: Entity, amount: number, duration: number, srcId: number | null = null, abilityId?: string, onEnd?:EffectDef[]): void {
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount) || !(duration > 0)) return;
     const r = this.rt(target);
-    r.shields.push({ amount, timeLeft: duration, srcId,onEnd });
+    r.shields.push({ amount, timeLeft: duration, srcId, abilityId, onEnd });
     // soonest-expiring absorbs first
     r.shields.sort((a, b) => a.timeLeft - b.timeLeft);
     target.shield = r.shields.reduce((a, s) => a + s.amount, 0);
@@ -1014,6 +1028,7 @@ export class World implements IWorld {
       amountMult: ctx.amountMult ?? 1,
     };
     if (ctx.abilityId !== undefined) full.abilityId = ctx.abilityId;
+    if (ctx.statusId !== undefined) full.statusId = ctx.statusId;
     runEffects(this, effects, full, this.newSerial());
   }
   spawnZone(spec: ZoneSpec): Zone {

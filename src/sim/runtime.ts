@@ -21,6 +21,7 @@ export interface DashState {
 
 export interface ShieldInstance {
   onEnd?:EffectDef[];
+  abilityId?: string;
   amount: number;
   timeLeft: number;
   srcId: number | null;

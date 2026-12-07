@@ -124,7 +124,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
       for (const t of hits.targets) {
         const amount = w.evalScaling(eff.amount, caster, t) * mult;
         const res = w.damageInternal(caster, t, amount, {
-          school, canCrit: eff.canCrit ?? true, abilityId: ctx.abilityId, feel: eff.feel ?? 'small',
+          school, canCrit: eff.canCrit ?? true, abilityId: ctx.abilityId, statusId: ctx.statusId, feel: eff.feel ?? 'small',
           knockback: eff.knockback, from: eff.shape.kind === 'target' ? caster.pos : hits.center,
           stagger: eff.stagger, threatMult: eff.threatMult,
         });
@@ -135,7 +135,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
     case 'heal': {
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'allies');
       for (const t of hits.targets) {
-        w.healInternal(caster, t, w.evalScaling(eff.amount, caster, t) * mult, { abilityId: ctx.abilityId, canCrit: true });
+        w.healInternal(caster, t, w.evalScaling(eff.amount, caster, t) * mult, { abilityId: ctx.abilityId, statusId: ctx.statusId, canCrit: true });
       }
       return;
     }
@@ -143,7 +143,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'allies');
       for (const t of hits.targets) {
         const amount = w.evalScaling(eff.amount, caster, t) * mult * caster.stats.healPower;
-        w.addShield(t, amount, eff.duration, caster.id,eff.onEnd);
+        w.addShield(t, amount, eff.duration, caster.id, ctx.abilityId, eff.onEnd);
       }
       return;
     }
@@ -195,7 +195,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
         createProjectile(w, {
           ownerId: caster.id, team: caster.team, pos: ctx.origin, yaw: ctx.yaw + off, def: projectile, school,
           abilityId: ctx.abilityId, targetId: ctx.target ? ctx.target.id : null, aimPoint: aim, amountMult: mult,
-        }, caster, serial);
+        }, caster, serial, ctx.statusId);
       }
       return;
     }
@@ -205,7 +205,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
       createZone(w, {
         ownerId: caster.id, team: caster.team, pos, yaw: ctx.yaw, def: eff, school: abilitySchool(ctx),
         abilityId: ctx.abilityId, followId, amountMult: mult,
-      }, caster, serial);
+      }, caster, serial, ctx.statusId);
       return;
     }
     case 'dash': {
@@ -257,7 +257,11 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
     case 'interrupt': {
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'enemies');
       for (const t of hits.targets) {
-        if (w.interrupt(t, { lockout: eff.lockout ?? INTERRUPT_LOCKOUT, byId: caster.id })) caster.meters.interrupts++;
+        const abilityId = t.action?.abilityId;
+        if (w.interrupt(t, { lockout: eff.lockout ?? INTERRUPT_LOCKOUT, byId: caster.id })) {
+          caster.meters.interrupts++;
+          if (w.tracksTally && abilityId !== undefined) w.emitTally({type:'interrupt', byId:caster.id, targetId:t.id, abilityId});
+        }
       }
       return;
     }
@@ -276,6 +280,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
           const d = getStatus(s.id);
           if (d.kind !== kind || !d.dispellable) continue;
           w.removeStatusInternal(t, s.id, false);
+          if (w.tracksTally) w.emitTally({type:'cleanse', byId:caster.id, targetId:t.id, statusId:s.id});
           removed++;
         }
         if(kind==='buff'&&removed<count){const shields=w.rt(t).shields;shields.splice(0,count-removed);t.shield=shields.reduce((sum,s)=>sum+s.amount,0);}

@@ -313,6 +313,8 @@ export type EffectDef =
 
 /** context an effect list runs in */
 export interface EffectCtx {
+  /** Origin for periodic and expiry effects; ledger-only. */
+  statusId?: string;
   caster: Entity;
   /** ability the effects came from (for events / meters), if any */
   abilityId?: string;
@@ -981,7 +983,13 @@ export type UseCheck = 'ok' | 'cooldown' | 'cost' | 'busy' | 'cc' | 'range' | 'n
 // ───────────────────────────── world API ─────────────────────────────
 
 export interface AimInput { yaw?: number; point?: Vec2 | null; targetId?: number | null }
+export type TallySignal =
+  | { type: 'damage'; srcId: number | null; targetId: number; dealt: number; absorbed: number; overkill: number; crit: boolean; killed: boolean; abilityId?: string; statusId?: string; absorbs?: { srcId: number | null; abilityId?: string; amount: number }[] }
+  | { type: 'heal'; srcId: number | null; targetId: number; healed: number; overheal: number; crit: boolean; abilityId?: string; statusId?: string }
+  | { type: 'interrupt'; byId: number; targetId: number; abilityId: string }
+  | { type: 'cleanse'; byId: number; targetId: number; statusId: string };
 export interface DamageOpts {
+  statusId?: string;
   school?: School;
   canCrit?: boolean;
   abilityId?: string;
@@ -1061,6 +1069,7 @@ export interface IWorld {
   emit(ev: SimEvent): void;
   /** subscribe to events as they are emitted (run director, boss scripts). Returns an unsubscribe function. */
   onEvent(fn: (ev: SimEvent) => void): () => void;
+  onTally(fn: (signal: TallySignal) => void): () => void;
   /** run fn after delay seconds of sim time */
   schedule(delay: number, fn: () => void): void;
 
@@ -1082,7 +1091,7 @@ export interface IWorld {
   /** amount is pre-mitigation. Returns hp actually removed (after armor, shields, invulnerability). */
   dealDamage(srcId: number | null, target: Entity, amount: number, opts?: DamageOpts): number;
   heal(srcId: number | null, target: Entity, amount: number, opts?: { abilityId?: string; canCrit?: boolean; hot?: boolean }): number;
-  addShield(target: Entity, amount: number, duration: number, srcId?: number | null): void;
+  addShield(target: Entity, amount: number, duration: number, srcId?: number | null, abilityId?: string, onEnd?: EffectDef[]): void;
   applyStatus(target: Entity, statusId: string, opts?: { srcId?: number | null; duration?: number; stacks?: number }): StatusInstance | null;
   removeStatus(target: Entity, statusId: string): boolean;
   hasStatus(e: Entity, statusId: string): boolean;
