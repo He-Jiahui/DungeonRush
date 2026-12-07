@@ -1044,6 +1044,11 @@ export interface ClassDef {
   visual: VisualDef;
   /** passive statuses always applied */
   passives?: string[];
+  /**
+   * resource on spawn: 'empty' for pools built by fighting and spent by finishers, 'full' for pools that only drain.
+   * Absent = by seat: tanks start empty, everyone else full.
+   */
+  resourceStart?: 'full' | 'empty';
 }
 
 /** a gear perk that rewrites one class's kit (rolled on epic+ items for that class's seat; inert on other classes) */
