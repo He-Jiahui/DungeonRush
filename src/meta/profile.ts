@@ -8,9 +8,13 @@
  *
  * Classes (several per party seat) were added without a version bump, on purpose: the change is additive. `roles` keeps
  * its version-1 shape and the founding classes keep their role-name keys; later classes add keys, and `lastClass` /
- * `companions` are new fields beside the version-1 `lastRole`. A version-1 save loads here with fresh progress for the
- * new classes, and a save written here still loads in a version-1 build, which ignores the unknown keys (it would
- * refuse a higher version and start a fresh profile). Keep PROFILE_VERSION at 1 while changes stay additive.
+ * `companions` are new fields beside the version-1 `lastRole`. A version-1 save loads here with nothing lost and fresh
+ * progress for the new classes.
+ *
+ * Going back is NOT lossless and is not supported: an older (version-1) build still opens a save written here (it would
+ * refuse a higher version and start a fresh profile), but it drops what it does not know — the progress and equipped
+ * gear of the newer classes, their perks on any item, and the class and companion picks — and saving from that build
+ * makes the loss permanent. Keep PROFILE_VERSION at 1 while changes stay additive in the forward direction.
  */
 import type { ClassKey, Item, PartyMode, Profile, Rarity, Role, RoleProgress, Settings, StatKey } from '../core/types';
 import { CLASS_KEYS, CLASS_ROLE, GEAR_SLOTS, ROLES, isClassKey } from '../core/types';

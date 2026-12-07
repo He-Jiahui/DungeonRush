@@ -166,22 +166,25 @@ try {
   let shotNo = 15;
   const nn = () => String(shotNo++).padStart(2, '0');
   for (const c of ADDED) {
-    await action('hubSelect', { tab: 'play', partyMode: 'party', dungeonId: 'dg.emberfall' });
+    // start every class from the founding companions so the picker clicks below have to do the work
+    await action('hubSelect', { tab: 'play', partyMode: 'party', dungeonId: 'dg.emberfall', companions: { tank: 'tank', dps: 'dps', healer: 'healer' } });
     await sleep(200);
     const card = page.locator('[data-k="class-' + c.key + '"]').first();
     const hasCard = (await card.count()) > 0;
     if (hasCard) await card.click();
     await sleep(200);
+    let pickersFound = 0;
     for (const [seat, cls] of Object.entries(c.companions)) {
       const pick = page.locator('button[data-k="comp-' + seat + '-' + cls + '"]').first();
-      if ((await pick.count()) > 0) await pick.click();
+      if ((await pick.count()) > 0) { pickersFound++; await pick.click(); }
       await sleep(120);
     }
     s = await state();
     const picked = hasCard && (await card.getAttribute('aria-checked')) === 'true';
-    check('hub: ' + c.key + ' selectable with real clicks', picked && s.profile.lastClass !== undefined, 'aria-checked=' + picked);
-    const compOk = Object.entries(c.companions).every(([seat, cls]) => s.profile.companions[seat] === cls);
-    check('hub: companions for ' + c.key + ' picked with real clicks', compOk, JSON.stringify(s.profile.companions));
+    const startLabel = ((await page.locator('[data-k="start"]').first().textContent()) || '').toLowerCase();
+    check('hub: ' + c.key + ' selectable with real clicks', picked && startLabel.includes(c.key), 'aria-checked=' + picked + ', start button: ' + startLabel.replace(/\s+/g, ' ').trim());
+    const compOk = pickersFound === Object.keys(c.companions).length && Object.entries(c.companions).every(([seat, cls]) => s.profile.companions[seat] === cls);
+    check('hub: companions for ' + c.key + ' picked with real clicks', compOk, pickersFound + ' pickers clicked, ' + JSON.stringify(s.profile.companions));
     await page.locator('[data-k="class-' + c.key + '"]').first().scrollIntoViewIfNeeded();
     await shot(nn() + '-hub-class-' + c.key);
     await page.locator('[data-k="start"]').first().click();
@@ -206,8 +209,11 @@ try {
     for (const k of ['q', 'e', 'r']) { await page.keyboard.press(k); await sleep(450); }
     await page.keyboard.press('Space');
     await sleep(400);
-    const q1 = (await state()).players['player-1'];
-    check('run: ' + c.key + ' answers real inputs', Math.hypot(q1.x - q0.x, q1.z - q0.z) > 1.5 && q1.alive, 'moved ' + Math.hypot(q1.x - q0.x, q1.z - q0.z).toFixed(2) + ' m');
+    const sAfter = await state();
+    const q1 = sAfter.players['player-1'];
+    // the keys must have started abilities of THIS kit: the basic chain plus at least three of heavy / skills / dodge
+    const usedNow = sAfter.run ? sAfter.run.playerAbilitiesUsed : [];
+    check('run: ' + c.key + ' answers real inputs', Math.hypot(q1.x - q0.x, q1.z - q0.z) > 1.5 && q1.alive && usedNow.length >= 4, 'moved ' + Math.hypot(q1.x - q0.x, q1.z - q0.z).toFixed(2) + ' m, abilities started: ' + usedNow.join(', '));
     await page.evaluate(() => document.exitPointerLock());
     await sleep(200);
     await action('failRun');

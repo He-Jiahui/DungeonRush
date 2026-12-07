@@ -37,6 +37,8 @@ class App implements IApp {
   private readonly control = new PlayerControl();
 
   private _session: IGameSession | null = null;
+  /** abilities the player has started this run (automation hook: lets a playtest prove a kit answers its keys) */
+  private readonly playerUsed = new Set<string>();
   private _paused = false;
   private _lastReward: RewardSummary | null = null;
   private acc = 0;
@@ -127,6 +129,7 @@ class App implements IApp {
     meta.saveProfile(this.profile);
 
     this._session = session;
+    this.playerUsed.clear();
     this._paused = false;
     this.runEnded = false;
     this.pendingResult = null;
@@ -209,7 +212,10 @@ class App implements IApp {
           this.view.handleEvents(events);
           this.audio.handleEvents(events, session);
           this.ui.handleEvents(events, session);
-          for (const ev of events) if (ev.type === 'runComplete') this.onRunComplete(ev.result);
+          for (const ev of events) {
+            if (ev.type === 'runComplete') this.onRunComplete(ev.result);
+            else if (ev.type === 'abilityStart' && ev.id === session.playerId) this.playerUsed.add(ev.abilityId);
+          }
         }
         if (this.pendingResult) {
           this.pendingResult.delay -= realDt;
@@ -318,7 +324,7 @@ class App implements IApp {
                 forces: s.run.forces, forcesRequired: s.run.forcesRequired, roomIndex: s.run.roomIndex,
                 room: s.run.rooms[s.run.roomIndex]?.id ?? null, zone: s.run.rooms[s.run.roomIndex]?.zone ?? null, roomKind: s.run.rooms[s.run.roomIndex]?.kind ?? null,
                 wave: s.run.rooms[s.run.roomIndex]?.wave ?? 0, waves: s.run.rooms[s.run.roomIndex]?.waves ?? 0,
-                objective: s.run.objective, bossId: s.run.bossId, bossPhase: s.run.bossPhase,
+                objective: s.run.objective, bossId: s.run.bossId, bossPhase: s.run.bossPhase, playerAbilitiesUsed: [...app.playerUsed],
                 hostiles: s.world.hostiles().length, party: s.world.party(true).map((e) => ({ id: e.id, role: e.role, classKey: e.classKey ?? e.role, name: e.name, hp: Math.round(e.hp), alive: e.alive })),
               }
             : null,

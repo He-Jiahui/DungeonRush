@@ -99,7 +99,7 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?:
           onclick: async () => {
             const ok = await ctx.modal.confirm({
               title: 'Reset all progress?',
-              body: 'Every role returns to level 1 and your bag, shards and Seal depth are wiped. Settings are reset too. This cannot be undone.',
+              body: 'Every class returns to level 1 and your bag, shards and Seal depth are wiped. Settings are reset too. This cannot be undone.',
               confirm: 'Reset everything', danger: true,
             });
             if (!ok) return;

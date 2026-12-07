@@ -69,7 +69,7 @@ A party has three seats — tank, damage, healer — and each seat can be filled
 | Seat | Class | Kit highlights |
 |---|---|---|
 | Tank | **Holdfast** | 3-hit mace chain · Rimbreaker Bash (interrupt + primer) · Breakline Rush (gap-closer, detonator) · Iron Bellow (AoE taunt) · Lattice Barrier (party mitigation) · Riftcleave (ultimate) · Guard Roll |
-| Tank | **Paladin** | shield-and-hammer chain that stacks Ringing Guard and self-heals · Censure (interrupt + stun + primer) · Writ of Summons (thrown-hammer ranged taunt, detonator) · Hallowed Stand (ground that taunts, burns and heals allies) · Unbowed (active mitigation) · Last Rampart (party-save ultimate) · Shieldstep |
+| Tank | **Paladin** | shield-and-hammer chain that stacks Ringing Guard and self-heals · Overrule (interrupt + stun + primer) · Writ of Summons (thrown-hammer ranged taunt, detonator) · Sworn Ground (ground that taunts, burns and heals allies) · Unbowed (active mitigation) · Last Rampart (party-save ultimate) · Shieldstep |
 | Damage | **Vesperblade** | 3-hit blade chain · Gloam Lunge (detonator) · Sigil Knife (ranged primer) · Gloamstride (dash-through primer) · Cutting Heel (interrupt) · Gloaming Frenzy (burst ultimate) · Smoke Slip |
 | Damage | **Rogue** | melee build-and-spend: fast chain builds Tally notches and Venom stacks · Settle the Tally (finisher, stronger from behind) · Turncloak (step behind the target, detonator) · Shinsplitter (kick interrupt + stun + primer) · Gutter Smoke (weakening cloud) · Call In Every Debt (flurry ultimate) · Fade Roll (drops threat) |
 | Damage | **Mage** | ranged caster, 16–22 m: 3-bolt chain · Lodestar Bolt (charged detonator) · Rime Seal (ground-targeted frost, root + primer) · Hushing Arc (line interrupt + primer) · Cinderfall (marked, delayed falling star) · Glyphstorm (channelled ultimate) · Fold Step (blink) |
@@ -94,8 +94,9 @@ There is **no networked multiplayer**; co-op is with AI companions (see Known ga
 ### Progression
 
 - **Levels & talents** — each class levels separately (cap 20); 1 talent point per level into a 3-branch, 12-node tree.
-- **Gear** — 4 slots (weapon, armor, charm, relic), four rarities, perks on epic+ items. Gear belongs to a seat, so the
-  two tanks share theirs; a perk that rewrites one class's kit does nothing for the other and the gear screen says so. Item level follows the depth you
+- **Gear** — 4 slots (weapon, armor, charm, relic), four rarities, perks on epic+ items. Every class has its own
+  equipped gear; which items it can wear is decided by its seat, so a tank weapon fits both tanks. A perk that rewrites
+  one class's kit does nothing when the other class of the seat wears it, and the gear screen says so. Item level follows the depth you
   clear. Spend **shards** to upgrade items; salvage what you do not need.
 - **Seal Depth** — only timed clears deepen it. Affixes: *Last Gasp, Groundswell, Blood Kinship, Gnawing Wounds* (from
   depth 3) and *Cornered, Aegis-Bound* (from depth 6).
@@ -187,11 +188,21 @@ design/plan.md  design intent and rules                 tests/     node:test sui
 - Emberfall's orange-red floor makes busy fights visually dense; readability was tuned from screenshots only.
 - Navigation is a grid A* with path smoothing rather than a navmesh library (the dungeons are grid-authored).
 - Height in Moonwake Citadel is drawn, not simulated: there is no jumping, falling or high-ground rule, a parapet is a
-  wall to the simulation, and ground effects on a stair are drawn at the height of their centre.
+  wall to the simulation. Ground effects follow the floor over steps, stairs and the dais (within 0.15 m on flat floor and
+  one riser on a stair flight); where one spans a parapet's drop the simulation hits both levels, and the drawn shape hangs
+  down the wall as a skirt.
+- Enemies no longer reset by distance while they are inside their own room (a 45 m leash still applies once they are
+  dragged out of it): the citadel's courts are wider than the leash, and a wave that reset mid-fight could never be
+  cleared. In the two older dungeons no room is that wide, so nothing changes there.
+- A save written by this build still opens in an older build, but that build drops what it does not know (the newer
+  classes' progress and gear, their perks, the class and companion picks). Going back is not supported.
 - The four added classes are balanced against the bot only. As the bot plays them, a party with a new class clears within
   about 10% of the founding class of the same seat; solo, the Mage and the Priest run 10–19% slower on the older dungeons.
-  The solo Priest bot rarely needs its cast-time heal.
-- Gear is per seat, so class perks on shared gear can be inert for the other class of that seat (the gear screen marks them).
+  The solo Priest bot rarely needs its cast-time heal. Bot runs at Seal depth 3–4 are measured with a profile progressed
+  to that depth; an ungeared level-1 profile at those depths wipes repeatedly on the final bosses for most solo damage
+  dealers (founding and new), and the solo Mage is the weakest of them on Emberfall.
+- Items are wearable by seat, so a class perk can end up on the other class of that seat, where it is inert (the gear
+  screen marks it).
 - Three dungeons. Gamepad support is untested. Desktop only (no touch controls).
 
 ## Method references and licences
