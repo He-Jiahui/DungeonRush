@@ -1,0 +1,332 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { startHost } from '../../src/server/transport';
+import { Room } from '../../src/server/lobby';
+import { privateAddress } from '../../src/server/addresses';
+import { parseCli } from '../../src/server/cli';
+import { replay } from '../../src/server/runHost';
+import { catalogHash, contentHash } from '../../src/net/contentHash';
+import { summaryFromProfile } from '../../src/meta/summary';
+import { newProfile } from '../../src/meta/profile';
+import {SEAT_DEFAULTS} from '../../src/core/party';
+import { PARTY_SEATS, type PartySeat } from '../../src/core/types';
+import type { ClientMessage, ServerMessage } from '../../src/net/protocol';
+const opts = () => parseCli(['--port', '0', '--host', '127.0.0.1', '--code', 'K7QP2M', '--dev']);
+const hello = (name: string, token?: string) => ({
+  type: 'hello' as const,
+  protocol: 3, catalogHash:catalogHash(),
+  contentHash: contentHash(),
+  name,
+  token,
+  code: 'K7QP2M',
+});
+const seat = (role: PartySeat, sealDepth = 1) => ({
+  type: 'sit' as const,
+  seat:role, classKey:SEAT_DEFAULTS[role],
+  summary: { ...summaryFromProfile(newProfile(), SEAT_DEFAULTS[role]), sealDepth },
+});
+test('private interface binding, explicit port and invalid public defaults', () => {
+  for (const ip of ['::1', '127.0.0.1', '10.1.2.3', '::ffff:192.168.1.2', 'fd00::1', 'fe80::1'])
+    assert.ok(privateAddress(ip), ip);
+  for (const ip of ['0.0.0.0', '8.8.8.8', '172.32.0.1', '::', '2001:db8::1']) assert.equal(privateAddress(ip), false);
+  assert.throws(() => parseCli(['--host', '0.0.0.0']));
+  assert.throws(() => parseCli(['--port', '80']));
+});
+function harness() {
+  let now = 0;
+  const room = new Room(opts(), () => now);
+  const join = (name: string, token?: string) => {
+    const messages: ServerMessage[] = [];
+    const c = room.join(hello(name, token), (m) => {
+      messages.push(m);
+    });
+    assert.ok(typeof c === 'number');
+    return { id: c, messages, send: (m: ClientMessage) => room.act(c, m) };
+  };
+  return {
+    room,
+    join,
+    advance: (ms: number) => {
+      now += ms;
+      room.poll();
+    },
+  };
+}
+test('lowest Seal, contested seat, drop-in grace, abandon and replay', () => {
+  const { room, join, advance } = harness();
+  const a = join('One'),
+    b = join('Two');
+  a.send(seat('tank', 4));
+  b.send(seat('tank'));
+  assert.equal(room.state().people.find((p) => p.id === b.id)?.seat, null);
+  b.send(seat('dps', 2));
+  a.send({ type: 'settings', depth: 4, dungeonId: 'dg.reliquary' });
+  assert.equal(room.state().depth, 2);
+  for (const c of [a, b]) c.send({ type: 'ready', ready: true });
+  a.send({ type: 'start' });
+  advance(3001);
+  assert.ok(room.run);
+  const id = room.run.entity('healer').id;
+  const c = join('Three');
+  c.send(seat('healer'));
+  assert.equal(room.run.entity('healer').kind, 'companion');
+  c.send(seat('healer', 2));
+  assert.equal(room.run.entity('healer').id, id);
+  assert.equal(room.run.entity('healer').kind, 'player');
+  const fourth = join('Four');
+  fourth.send(seat('healer', 5));
+  assert.equal(room.state().people.find((p) => p.id === fourth.id)?.seat, null);
+  const token = c.messages.find((m) => m.type === 'welcome')!.token;
+  room.disconnect(c.id);
+  advance(3001);
+  assert.ok(room.run.entity('healer').brain);
+  fourth.send(seat('healer', 5));
+  assert.equal(room.run.entity('healer').kind, 'companion');
+  const back = join('Three', token);
+  assert.equal(room.run.entity('healer').brain, null);
+  assert.ok(back.messages.some((m) => m.type === 'snap' && m.snap.full));
+  back.send({ type: 'leave' });
+  back.send(seat('healer', 2));
+  assert.equal(room.run.entity('healer').kind, 'companion');
+  fourth.send(seat('healer', 2));
+  assert.equal(room.run.entity('healer').name, 'Four');
+  a.send({ type: 'abandon' });
+  room.tick();
+  assert.ok(fourth.messages.some((m) => m.type === 'complete' && m.result.failReason === 'abandoned'));
+  assert.ok(!back.messages.some((m) => m.type === 'complete'));
+});
+test('five real loopback sockets finish an assisted dungeon; replay matches the result', async (t) => {
+  const host = await startHost(opts(), new Map(), { manual: true, record: true });
+  t.after(() => host.close());
+  const origin = `http://127.0.0.1:${host.port}`;
+  const clients: { socket: WebSocket; messages: ServerMessage[]; send: (m: ClientMessage) => void }[] = [];
+  for (const role of PARTY_SEATS) {
+    const socket = new WebSocket(origin.replace('http', 'ws') + '/ws', { headers: { Origin: origin } } as never);
+    const messages: ServerMessage[] = [];
+    socket.addEventListener('message', (e) => {
+      const m = JSON.parse(e.data);
+      if (m.type !== 'snap') messages.push(m);
+    });
+    await once(socket, 'open');
+    const send = (m: ClientMessage) => socket.send(JSON.stringify(m));
+    send(hello(role));
+    send(seat(role));
+    clients.push({ socket, messages, send });
+  }
+  const until = async (f: () => boolean) => {
+    for (let i = 0; i < 400 && !f(); i++) await new Promise((r) => setTimeout(r, 10));
+    assert.ok(f());
+  };
+  await until(() => host.room.state().people.filter((p) => p.seat).length === 5);
+  for (const c of clients) c.send({ type: 'ready', ready: true });
+  await until(() => host.room.state().people.every((p) => p.ready));
+  clients[0].send({ type: 'bots' });
+  clients[0].send({ type: 'start' });
+  await until(() => host.room.state().phase === 'starting');
+  await new Promise((r) => setTimeout(r, 3010));
+  host.room.poll();
+  const run = host.room.run!;
+  // No wall-clock wait for six minutes of simulation: the same host tick is driven manually.
+  for (let i = 0; i < 60000 && host.room.state().phase === 'running'; i++) {
+    host.room.tick();
+    if (i % 120 === 0) await new Promise((r) => setImmediate(r));
+  }
+  await until(() => clients.every((c) => c.messages.some((m) => m.type === 'complete')));
+  for (const c of clients) {
+    const m = c.messages.find((m) => m.type === 'complete')!;
+    assert.ok(m.assisted && m.result.success);
+  }
+  assert.deepEqual(replay(run.record!), run.session.run.result);
+  await host.close();
+  await until(() => clients.every((c) => c.messages.some((m) => m.type === 'serverClosing')));
+});
+test('authenticated HTTP and WebSocket admission, static allowlist and rate limit', async (t) => {
+  const h = await startHost(opts(), new Map());
+  t.after(() => h.close());
+  const base = `http://127.0.0.1:${h.port}`,
+    url = base.replace('http', 'ws') + '/ws';
+  assert.equal((await fetch(base + '/api/lan')).status, 200);
+  assert.equal((await fetch(base + '/missing')).status, 404);
+  assert.equal((await fetch(base + '/api/lan', { method: 'POST' })).status, 405);
+  const { request } = await import('node:http');
+  const wrongHost = await new Promise<number>((r) =>
+    request(base + '/api/lan', { headers: { Host: 'unlisted.test' } }, (res) => {
+      res.resume();
+      r(res.statusCode!);
+    }).end(),
+  );
+  assert.equal(wrongHost, 403);
+  const bad = new WebSocket(url, { headers: { Origin: 'http://unlisted.test' } } as never);
+  await once(bad, 'error');
+  async function refused(m: ClientMessage | string) {
+    const s = new WebSocket(url, { headers: { Origin: base } } as never);
+    let code = '';
+    s.onmessage = (e) => {
+      code = JSON.parse(e.data).code;
+    };
+    await once(s, 'open');
+    const closed = once(s, 'close');
+    s.send(typeof m === 'string' ? m : JSON.stringify(m));
+    const [ev] = await closed;
+    return { code, status: ev.code };
+  }
+  assert.equal((await refused(' '.repeat(16385))).status, 1008);
+  assert.equal((await refused({ ...hello('A'), contentHash: 'old' })).code, 'version');
+  for (let i = 0; i < 4; i++) assert.equal((await refused({ ...hello('A'), code: 'WRONG' })).code, 'code');
+  assert.equal((await refused(hello('A'))).code, 'rate');
+});
+test('expired run reservations become available and old tokens cannot evict the new holder', () => {
+  const { room, join, advance } = harness();
+  const a = join('One');
+  a.send(seat('tank'));
+  a.send({ type: 'ready', ready: true });
+  a.send({ type: 'start' });
+  advance(3000);
+  const b = join('Two');
+  b.send(seat('healer'));
+  const token = b.messages.find((m) => m.type === 'welcome')!.token;
+  room.disconnect(b.id);
+  advance(90001);
+  const c = join('Three');
+  c.send(seat('healer'));
+  const late = join('Two', token);
+  late.send(seat('healer'));
+  assert.equal(room.run!.entity('healer').name, 'Three');
+  assert.notEqual(b.id, late.id);
+});
+test('a full seated party can start a second run while a fourth client waits', () => {
+  const { room, join, advance } = harness();
+  const party = [join('A'), join('B'), join('C')];
+  (['tank', 'dps', 'healer'] as const).forEach((role, i) => party[i].send(seat(role)));
+  const start = () => {
+    party.forEach((p) => p.send({ type: 'ready', ready: true }));
+    party[0].send({ type: 'start' });
+    advance(3001);
+    assert.equal(room.state().phase, 'running');
+  };
+  start();
+  const wait = join('D');
+  wait.send(seat('dps'));
+  party[0].send({ type: 'abandon' });
+  room.tick();
+  party.forEach((p) => p.send({ type: 'ack' }));
+  assert.equal(room.state().phase, 'lobby');
+  start();
+  assert.equal(room.state().people.find((p) => p.id === wait.id)?.seat, null);
+});
+test('default port falls back without changing explicit port semantics', async (t) => {
+  const a = await startHost(opts(), new Map());
+  t.after(() => a.close());
+  const config = { ...opts(), port: a.port };
+  await assert.rejects(startHost(config, new Map()), /EADDRINUSE/);
+  const b = await startHost({ ...config, explicit: false }, new Map());
+  t.after(() => b.close());
+  assert.ok(b.port > a.port && b.port <= a.port + 9);
+});
+test('slow consumers resume from a full baseline while peers keep receiving deltas', () => {
+  const { room, join, advance } = harness();
+  const a = join('Host');
+  a.send(seat('tank'));
+  a.send({ type: 'ready', ready: true });
+  a.send({ type: 'start' });
+  advance(3001);
+  let slow = false;
+  const packets: ServerMessage[] = [];
+  const id = room.join(
+    hello('Late'),
+    (m) => packets.push(m),
+    () => slow,
+  );
+  assert.equal(typeof id, 'number');
+  room.act(id as number, seat('dps'));
+  room.tick();
+  room.tick();
+  slow = true;
+  packets.length = 0;
+  for (let i = 0; i < 12; i++) room.tick();
+  assert.equal(packets.filter((m) => m.type === 'snap').length, 0);
+  assert.ok(a.messages.some((m) => m.type === 'snap' && !m.snap.full));
+  slow = false;
+  room.tick();
+  room.tick();
+  assert.ok(packets.some((m) => m.type === 'snap' && m.snap.full));
+});
+test('real socket enforces the configured per-client message burst', async (t) => {
+  const h = await startHost(opts(), new Map());
+  t.after(() => h.close());
+  const origin = `http://127.0.0.1:${h.port}`;
+  const s = new WebSocket(origin.replace('http', 'ws') + '/ws', { headers: { Origin: origin } } as never);
+  await once(s, 'open');
+  s.send(JSON.stringify(hello('Limit test')));
+  await once(s, 'message');
+  const closed = once(s, 'close');
+  for (let i = 0; i < 300; i++) s.send('{"type":"ack"}');
+  assert.equal((await closed)[0].code, 1008);
+});
+test('swaps require consent; unready cancels countdown; personal practice does not assist peers', () => {
+  const { room, join, advance } = harness();
+  const a = join('A'),
+    b = join('B');
+  a.send(seat('tank'));
+  b.send(seat('dps'));
+  a.send({ ...seat('dps'), type: 'swap' });
+  assert.equal(room.swapRole(b.id), 'tank');
+  b.send({ type: 'answer', accept: true, classKey:'tank',summary: seat('tank').summary });
+  assert.equal(room.state().people.find((p) => p.id === a.id)?.seat, 'dps');
+  for (const x of [a, b]) x.send({ type: 'ready', ready: true });
+  a.send({ type: 'start' });
+  b.send({ type: 'ready', ready: false });
+  advance(3100);
+  assert.equal(room.state().phase, 'lobby');
+  b.send({ type: 'ready', ready: true });
+  a.send({ type: 'start' });
+  advance(3100);
+  b.send({ type: 'autoplay' });
+  assert.equal(room.run!.entity('tank').brain, null);
+  a.send({ type: 'abandon' });
+  room.tick();
+  assert.equal(a.messages.find((m) => m.type === 'complete')!.assisted, false);
+  assert.equal(b.messages.find((m) => m.type === 'complete')!.assisted, true);
+});
+test('recording is published before any terminal snapshot or completion message', () => {
+  let time = 0,
+    published = false,
+    reports = 0;
+  const room = new Room(
+    opts(),
+    () => time,
+    true,
+    (r) => {
+      assert.ok(r.result);
+      published = true;
+    },
+  );
+  const id = room.join(hello('Recorder'), (m) => {
+    if (m.type === 'complete' || (m.type === 'snap' && m.snap.run.result)) {
+      assert.ok(published, 'a visible result promises replay is ready');
+      reports++;
+    }
+  }) as number;
+  room.act(id, seat('tank'));
+  room.act(id, { type: 'ready', ready: true });
+  room.act(id, { type: 'start' });
+  time = 3001;
+  room.poll();
+  room.act(id, { type: 'abandon' });
+  room.tick();
+  assert.equal(reports, 2);
+});
+test('eight slot admission, duplicate names, AI edits, idle move and waiting Start',()=>{
+ const {room,join,advance}=harness(),clients=Array.from({length:8},()=>join('Alex'));const [a,b]=clients;
+ assert.equal(room.state().people[1].name,'Alex 2');assert.equal(room.join(hello('Full'),()=>{}),'full');a.send(seat('tank'));b.send(seat('dps3'));
+ a.send({type:'aiPicks',prefill:true,picks:{dps:'mage'}});b.send({type:'aiClass',seat:'dps',classKey:'rogue'});assert.equal(room.state().aiPicks.dps,'mage');a.send({type:'aiClass',seat:'dps',classKey:'rogue'});assert.equal(room.state().fielded.dps.classKey,'rogue');
+ advance(119999);a.send({type:'moveWaiting',id:b.id});assert.equal(room.state().people[1].seat,'dps3');advance(1);a.send({type:'moveWaiting',id:b.id});assert.equal(room.state().counts.waiting,7);
+ a.send({type:'ready',ready:true});a.send({type:'start'});advance(3000);assert.equal(room.state().phase,'running');const token=a.messages.find(m=>m.type==='welcome')!.token;room.disconnect(a.id);assert.equal(room.join(hello('Full'),()=>{}),'full');const back=join('Alex',token);assert.equal(back.id,a.id);assert.equal(room.state().counts.seated,1);
+});
+test('reserved result survives ack and normal results timeout until original grace expires',()=>{
+ const {room,join,advance}=harness();const a=join('A'),b=join('B');a.send(seat('tank'));b.send(seat('dps3'));for(const c of [a,b]) c.send({type:'ready',ready:true});a.send({type:'start'});advance(3000);const token=b.messages.find(m=>m.type==='welcome')!.token;room.disconnect(b.id);advance(3000);a.send({type:'abandon'});room.tick();a.send({type:'ack'});advance(50000);const back=join('B',token);const paid=back.messages.find(m=>m.type==='complete');assert.equal(paid?.seat,'dps3');assert.equal(paid?.classKey,'rogue');
+});
+test('all AI finishes a run after the only human leaves; same typed name cannot rejoin',()=>{
+ const {room,join,advance}=harness();const a=join('Alex');a.send(seat('tank'));a.send({type:'ready',ready:true});a.send({type:'start'});advance(3000);a.send({type:'leave'});const other=join('alex');other.send(seat('tank'));assert.ok(other.messages.some(m=>m.type==='error'&&m.code==='leftThisRun'));advance(31000);assert.equal(room.state().phase,'running');for(let i=0;i<65000&&!room.run!.session.run.result;i++)room.tick();assert.ok(room.run!.session.run.result?.success);assert.ok(!a.messages.some(m=>m.type==='complete'));
+});

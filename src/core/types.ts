@@ -940,6 +940,8 @@ export interface IWorld {
   step(dt: number): void;
   /** returns and clears the events emitted since the last drain */
   drainEvents(): SimEvent[];
+  clearInputBuffer(e:Entity):void;
+
   emit(ev: SimEvent): void;
   /** subscribe to events as they are emitted (run director, boss scripts). Returns an unsubscribe function. */
   onEvent(fn: (ev: SimEvent) => void): () => void;
