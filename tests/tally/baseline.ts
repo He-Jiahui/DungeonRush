@@ -13,8 +13,8 @@ import { Room } from '../../src/server/lobby';
 import { parseCli } from '../../src/server/cli';
 import type { PartyMode } from '../../src/core/types';
 
-export function combatBaseline(partyMode: PartyMode) {
-  const session = createSession({ role: 'dps', partyMode, dungeonId: 'dg.emberfall', depth: 1, seed: 422, autoplay: true }, newProfile());
+export function combatBaseline(partyMode: PartyMode, observe = true) {
+  const session = createSession({ role: 'dps', partyMode, dungeonId: 'dg.emberfall', depth: 1, seed: 422, autoplay: true }, newProfile(), observe);
   const events = createHash('sha256');
   let count = 0;
   session.world.onEvent(event => {

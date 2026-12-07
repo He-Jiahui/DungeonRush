@@ -7,7 +7,7 @@ const allow = new Set(['Dungeon','Rush','I','II','III','IV']); // Latin brand an
 // Follow copy through branches and interpolations, without mistaking an internal id passed to a lookup for copy.
 test('UI positions use catalog messages; sim emits descriptors and never imports a renderer', () => {
   const problems:string[]=[];
-  for (const file of [...fs.readdirSync('src/ui',{recursive:true}).map(String).filter(f=>f.endsWith('.ts')).map(f=>'src/ui/'+f), 'src/view/fx.ts','src/run/director.ts','src/run/solo.ts','src/bosses/brain.ts','src/meta/progression.ts']) {
+  for (const file of [...['src/ui','src/tally'].flatMap(dir=>fs.readdirSync(dir,{recursive:true}).map(String).filter(f=>f.endsWith('.ts')).map(f=>dir+'/'+f)), 'src/view/fx.ts','src/run/director.ts','src/run/solo.ts','src/bosses/brain.ts','src/meta/progression.ts']) {
     const ast = ts.createSourceFile(file,fs.readFileSync(file,'utf8'),ts.ScriptTarget.Latest,true);
     const report=(n:ts.Node)=>problems.push(`${file}:${ast.getLineAndCharacterOfPosition(n.getStart()).line+1}: ${n.getText().slice(0,80)}`);
     function copy(n:ts.Node):void {

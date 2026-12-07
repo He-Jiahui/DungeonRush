@@ -32,6 +32,7 @@ import { createWorld } from '../sim';
 import { meta } from '../meta';
 import { createAutoplayBrain, createCompanionBrain } from '../ai';
 import { buildLayout, createDirector } from '../run';
+import { Ledger } from '../tally/ledger';
 
 /** the player's class for a run; throws a clear Error when it is unknown, unregistered or does not fill options.role */
 export function playerClassOf(options: RunOptions): ClassKey {
@@ -44,16 +45,18 @@ export function playerClassOf(options: RunOptions): ClassKey {
 }
 
 class GameSession implements IGameSession {
+  readonly tally?: Ledger;
   readonly options: RunOptions;
   readonly world: IWorld;
   readonly director: IRunDirector;
   readonly playerId: number;
 
-  constructor(options: RunOptions, world: IWorld, director: IRunDirector, playerId: number) {
+  constructor(options: RunOptions, world: IWorld, director: IRunDirector, playerId: number, observe = true) {
     this.options = options;
     this.world = world;
     this.director = director;
     this.playerId = playerId;
+    if (observe) this.tally = new Ledger(world, director.state);
   }
   get run(): RunState {
     return this.director.state;
@@ -66,6 +69,7 @@ class GameSession implements IGameSession {
   step(): SimEvent[] {
     this.director.update(SIM_DT);
     this.world.step(SIM_DT);
+    this.tally?.tick();
     return this.world.drainEvents();
   }
 }
@@ -95,7 +99,7 @@ export function defaultSeed(options: RunOptions): number {
   return hashString(key);
 }
 
-export function createSession(options: RunOptions, profile: Profile): IGameSession {
+export function createSession(options: RunOptions, profile: Profile, observe = true): IGameSession {
   installContent();
   const playerCls = playerClassOf(options);
   const party: { seat: PartySeat; cls: ClassKey }[] = [{ seat: options.role, cls: playerCls }];
@@ -115,7 +119,7 @@ export function createSession(options: RunOptions, profile: Profile): IGameSessi
   const plan = options.partyMode === 'party' ? localGearPlan(profile,playerCls,companions,options.role,companionSpecs) : {};
   return assemble(options, party, companionOrdinalsFor(companionSeats(options.role), companions), (seat, cls) =>
     meta.buildMemberSpec(profile, cls, { isPlayer: seat === options.role, playerRole: playerCls,loan:plan[seat] && plannedItems(plan[seat]),spec:seat===options.role?options.spec:companionSpecs[seat],loadout:seat===options.role?options.loadout:undefined }),
-  );
+  observe);
 }
 export function createLanSession(
   options: RunOptions,
@@ -181,6 +185,7 @@ function assemble(
   party: { seat: PartySeat; cls: ClassKey }[],
   ordinals: Partial<Record<PartySeat, number>>,
   specFor: (seat: PartySeat, cls: ClassKey) => PartyMemberSpec,
+  observe = true,
 ): IGameSession {
   const seed = options.seed ?? defaultSeed(options);
   const layout = buildLayout(options.dungeonId, seed);
@@ -216,5 +221,5 @@ function assemble(
 
   const director = createDirector(world, options);
   holder.director = director;
-  return new GameSession(options, world, director, playerId);
+  return new GameSession(options, world, director, playerId, observe);
 }

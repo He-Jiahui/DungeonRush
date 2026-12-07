@@ -1551,6 +1551,7 @@ export interface WorldView
   hostiles(): ReplicatedEntity[];
 }
 export interface ISessionView {
+  readonly tally?: import('../tally/types').TallyView;
   readonly networked?: true;
   readonly options: RunOptions;
   readonly run: RunState;
