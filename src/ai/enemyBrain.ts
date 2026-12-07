@@ -4,14 +4,14 @@
  *   root (reactive selector)
  *   ├─ busy            winding up / channelling / stunned → hold still, keep facing
  *   ├─ returning home  after a leash reset, walk home (teleport if it takes too long)
- *   ├─ leash           dragged > LEASH_DIST from home, or no living party member for 2 s → reset
+ *   ├─ leash           dragged > LEASH_DIST from home and out of its own room, or no living party member for 2 s → reset
  *   ├─ combat          archetype subtree (melee slots, kiting, casting, leaping, flanking, ...)
  *   └─ idle            small wander around home; perception runs at 5 Hz and alerts the pack
  *
  * Perception writes facts on the blackboard; leaves only read them (skill: game-ai / BT+utility).
  */
 import { vdist, wrapAngle } from '../core/math';
-import type { AbilityDef, Brain, Entity, IWorld, Rng, SimEvent, Vec2 } from '../core/types';
+import type { AbilityDef, Brain, Entity, IWorld, Rng, RoomDef, SimEvent, Vec2 } from '../core/types';
 import {
   Action,
   BehaviorTree,
@@ -68,6 +68,8 @@ export class EnemyBB extends Blackboard {
   readonly leapMin: number;
   readonly fuseRange: number;
   readonly circleRadius: number;
+  /** the room this hostile lives in (null in the open, e.g. a corridor between rooms) */
+  readonly homeRoom: RoomDef | null;
   // perception facts
   target: Entity | null = null;
   targetDist = Infinity;
@@ -105,6 +107,7 @@ export class EnemyBB extends Blackboard {
     this.specialStatus = str(p, 'braceStatus');
     this.leapMin = num(p, 'leapMin', 4);
     this.fuseRange = num(p, 'fuseRange', 2.3);
+    this.homeRoom = world.layout.rooms.find((r) => inRoom(r, self.homePos, 1)) ?? null;
     this.circleRadius = 4 + this.rng.range(0, 2);
     this.orbitSign = this.rng.chance(0.5) ? 1 : -1;
     this.strafeSign = this.rng.chance(0.5) ? 1 : -1;
@@ -310,9 +313,22 @@ function returningBranch(): BtNode<EnemyBB> {
   ]);
 }
 
+const inRoom = (r: RoomDef, p: Vec2, slack: number): boolean => p.x >= r.minX - slack && p.x <= r.maxX + slack && p.z >= r.minZ - slack && p.z <= r.maxZ + slack;
+
+/**
+ * Dragged off: more than LEASH_DIST from home AND out of the room it lives in. Inside its own room a hostile never
+ * resets by distance: a court can be wider than the leash, and a wave enemy that reset every time it crossed the line
+ * (full health, walk home, charge again) would hold its arena shut for good against anyone fighting from range.
+ */
+function draggedOff(bb: EnemyBB): boolean {
+  const { self } = bb;
+  if (vdist(self.pos, self.homePos) <= LEASH_DIST) return false;
+  return !bb.homeRoom || !inRoom(bb.homeRoom, self.pos, 0);
+}
+
 function leashBranch(): BtNode<EnemyBB> {
   return new Sequence<EnemyBB>([
-    new Condition((bb) => bb.self.inCombat && (vdist(bb.self.pos, bb.self.homePos) > LEASH_DIST || bb.noPartyTime >= NO_PARTY_RESET)),
+    new Condition((bb) => bb.self.inCombat && (draggedOff(bb) || bb.noPartyTime >= NO_PARTY_RESET)),
     new Action((bb) => {
       const { self, world } = bb;
       if (bb.hasSlot) releaseMeleeSlot(world, self);

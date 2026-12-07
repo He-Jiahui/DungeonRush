@@ -134,8 +134,10 @@ test('leash: no living party member for 2 s resets the hostile to full and sends
   assert.ok(vdist(f.pos, f.homePos) < 2.5, 'walked home');
 });
 
-test('leash: dragging a hostile more than 45 m from home resets it', () => {
+test('leash: dragging a hostile out of its room and more than 45 m from home resets it', () => {
   const world = arenaWorld(13, 90, 20);
+  // the hostile's room is the first 30 m; the rest of the hall is outside it
+  world.layout.rooms[0].maxX = 30;
   const dummy = spawnDummy(world, { x: 8, z: 10 });
   const f = world.spawnEnemy('mob.ember.thrall', { x: 4, z: 10 });
   run(world, 1);
@@ -146,6 +148,24 @@ test('leash: dragging a hostile more than 45 m from home resets it', () => {
   });
   assert.ok(resetDist > 44 && resetDist < 48, 'reset at ' + resetDist.toFixed(1) + ' m');
   assert.ok(vdist(f.pos, f.homePos) < 2.5, 'returned home');
+});
+
+test('leash: inside its own room a hostile is never reset by distance, however wide the room', () => {
+  // one 88 m room: the leash distance (45 m) is shorter than the room, as in the open courts of Moonwake Citadel
+  const world = arenaWorld(13, 90, 20);
+  const dummy = spawnDummy(world, { x: 8, z: 10 });
+  const f = world.spawnEnemy('mob.ember.thrall', { x: 4, z: 10 });
+  run(world, 1);
+  let resets = 0;
+  let far = 0;
+  run(world, 30, undefined, () => {
+    dummy.intent.move = { x: 1, z: 0 };
+    if (!f.inCombat) resets++;
+    far = Math.max(far, vdist(f.pos, f.homePos));
+  });
+  assert.equal(resets, 0, 'never left combat');
+  assert.ok(far > 60, 'followed ' + far.toFixed(1) + ' m from home');
+  assert.ok(f.hp > 0 && f.inCombat);
 });
 
 test('proximity aggro needs range and line of sight; unalerted hostiles stay home', () => {
