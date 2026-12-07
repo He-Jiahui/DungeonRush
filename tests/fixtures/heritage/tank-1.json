@@ -168,8 +168,8 @@
       "icon": "🛡️",
       "school": "physical",
       "hudTags": [
-        "interrupt",
-        "aoe_damage"
+        "aoe_damage",
+        "interrupt"
       ],
       "description": "Drive the shield forward for 55% power: interrupts casts (3 s lockout), staggers heavily and leaves enemies Cracked. Builds 10 Grit.",
       "cooldown": 8,
@@ -230,8 +230,8 @@
       "icon": "🐂",
       "school": "physical",
       "hudTags": [
-        "mobility",
-        "aoe_damage"
+        "aoe_damage",
+        "mobility"
       ],
       "description": "Charge up to 10 m behind the shield, then slam for 45% power around you. Primed enemies are detonated for another 70% power with a heavy stagger. Costs 20 Grit; each detonation refunds 8.",
       "cooldown": 10,
@@ -305,9 +305,9 @@
       "icon": "📯",
       "school": "physical",
       "hudTags": [
-        "group_taunt",
         "aoe_damage",
-        "damage_reduction"
+        "damage_reduction",
+        "group_taunt"
       ],
       "description": "War cry that taunts every enemy within 9 m for 4 s, deals 25% power with triple threat and grants you Braced (+10% armor, 6 s). Builds 15 Grit.",
       "cooldown": 12,
@@ -404,13 +404,67 @@
       }
     },
     {
+      "id": "tank.bw.chain",
+      "name": "Hauling Chain",
+      "description": "Hook an enemy, drag it to you and taunt it.",
+      "hudTags": [
+        "crowd_control",
+        "single_damage",
+        "taunt"
+      ],
+      "targeting": "enemy",
+      "range": 16,
+      "cooldown": 10,
+      "cost": 0,
+      "gain": 8,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "target"
+          },
+          "amount": {
+            "power": 0.3
+          }
+        },
+        {
+          "type": "displace",
+          "shape": {
+            "kind": "target"
+          },
+          "mode": "pull",
+          "distance": 16
+        },
+        {
+          "type": "taunt",
+          "duration": 4,
+          "shape": {
+            "kind": "target"
+          }
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "school": "physical",
+      "tags": [
+        "melee"
+      ],
+      "feel": "medium",
+      "icon": "⚒",
+      "vfx": {
+        "release": "slam",
+        "impact": "spark",
+        "anim": "slam"
+      }
+    },
+    {
       "id": "tank.ult",
       "name": "Riftcleave",
       "icon": "🌋",
       "school": "physical",
       "hudTags": [
-        "group_taunt",
-        "aoe_damage"
+        "aoe_damage",
+        "group_taunt"
       ],
       "description": "Split the ground in a 12 m line: 240% power, heavy stagger, leaves everything hit Cracked and taunts it for 3 s; the rift keeps grinding for 35% power every 0.5 s for 3 s.",
       "cooldown": 60,
@@ -536,11 +590,12 @@
   "loadout": {
     "basic": "tank.bash1",
     "heavy": "tank.slam",
+    "ult": "tank.ult",
+    "dodge": "tank.dodge",
     "a1": "tank.charge",
     "a2": "tank.roar",
     "a3": "tank.aegis",
-    "ult": "tank.ult",
-    "dodge": "tank.dodge"
+    "a4": "tank.bw.chain"
   },
   "visual": {
     "archetype": "humanoid",

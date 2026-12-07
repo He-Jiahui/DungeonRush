@@ -1,3 +1,4 @@
+import {holdSpecs,holdSkills,holdStatuses,holdEffects} from './specs/holdfast';
 /**
  * Holdfast — the tank. Shield-and-mace vanguard that holds threat, blunts damage for the party,
  * interrupts and closes gaps. Resource: Grit, built by landing blows and roaring, spent on charge and wall.
@@ -228,10 +229,12 @@ export const HOLDFAST_COMPANION_BUILD: string[] = [
 ];
 
 /** everything this class contributes; its statuses and gear perks predate kits and stay in statuses.ts / items.ts */
+HOLDFAST.specs=holdSpecs(HOLDFAST);
 export const HOLDFAST_KIT: ClassKit = {
   def: HOLDFAST,
-  abilities: HOLDFAST_ABILITIES,
-  statuses: CLASS_STATUSES.filter((s) => ['st.steadfast', 'st.resolute', 'st.aegis_wall', 'st.immovable'].includes(s.id)),
+  abilities:[...HOLDFAST_ABILITIES,...holdSkills],
+  customEffects:holdEffects,
+  statuses:[...CLASS_STATUSES.filter(s=>['st.steadfast','st.resolute','st.aegis_wall','st.immovable'].includes(s.id)),...holdStatuses],
   companionBuild: HOLDFAST_COMPANION_BUILD,
   perks: foundingPerks('tank'),
 };

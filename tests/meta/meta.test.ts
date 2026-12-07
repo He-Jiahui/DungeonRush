@@ -272,8 +272,9 @@ test('buildMemberSpec resolves the full kit with talent and perk mods, never mut
   const perkItem = loot(p, 'arm.bulwarkplate', 'mythic', 30, 'it-perk', 'perk.tank.roll');
   assert.ok(meta.equip(p, 'tank', perkItem.uid));
   const spec = meta.buildMemberSpec(p, 'tank', { isPlayer: true });
-  assert.equal(spec.abilities.length, 9, 'loadout + both chain steps');
-  assert.deepEqual(spec.abilities.map((a) => a.id), kitAbilityIds(meta.getClass('tank')));
+  assert.equal(spec.abilities.length, 10, 'eight equipped slots plus both chain steps');
+  assert.equal(spec.loadout.a4, 'tank.bw.chain');
+  assert.deepEqual(spec.abilities.map((a) => a.id), kitAbilityIds(meta.getClass('tank'), spec.loadout));
   assert.equal(abilityIn(spec.abilities, 'tank.aegis').cooldown, 21);
   const shield = abilityIn(spec.abilities, 'tank.aegis').effects.find((e) => e.type === 'shield');
   assert.ok(shield && shield.type === 'shield' && Math.abs((shield.amount.casterMaxHpPct ?? 0) - 0.08 * 1.1 ** 3) < 1e-9);
