@@ -143,7 +143,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'allies');
       for (const t of hits.targets) {
         const amount = w.evalScaling(eff.amount, caster, t) * mult * caster.stats.healPower;
-        w.addShield(t, amount, eff.duration, caster.id);
+        w.addShield(t, amount, eff.duration, caster.id,eff.onEnd);
       }
       return;
     }

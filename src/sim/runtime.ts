@@ -20,6 +20,7 @@ export interface DashState {
 }
 
 export interface ShieldInstance {
+  onEnd?:EffectDef[];
   amount: number;
   timeLeft: number;
   srcId: number | null;

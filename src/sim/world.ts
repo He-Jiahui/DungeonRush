@@ -580,8 +580,10 @@ export class World implements IWorld {
         const giver = sh.srcId !== null ? this.byId.get(sh.srcId) : undefined;
         if (giver) giver.meters.healingDone += take;
       }
+      const ended=r.shields.filter(s=>s.amount<=1e-9);
       r.shields = r.shields.filter((s) => s.amount > 1e-9);
       target.shield = r.shields.reduce((a, s) => a + s.amount, 0);
+      for(const sh of ended)this.shieldEnded(target,sh);
     }
     const hpLoss = amt - absorbed;
     const before = target.hp;
@@ -717,10 +719,15 @@ export class World implements IWorld {
     return actual;
   }
 
-  addShield(target: Entity, amount: number, duration: number, srcId: number | null = null): void {
+  private shieldEnded(holder:Entity,shield:import('./runtime').ShieldInstance):void {
+    if(!shield.onEnd)return;
+    const caster=shield.srcId===null?holder:this.byId.get(shield.srcId);
+    if(caster)this.applyEffects(caster,shield.onEnd,{target:holder,origin:{...holder.pos},aimPoint:{...holder.pos}});
+  }
+  addShield(target: Entity, amount: number, duration: number, srcId: number | null = null,onEnd?:EffectDef[]): void {
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount) || !(duration > 0)) return;
     const r = this.rt(target);
-    r.shields.push({ amount, timeLeft: duration, srcId });
+    r.shields.push({ amount, timeLeft: duration, srcId,onEnd });
     // soonest-expiring absorbs first
     r.shields.sort((a, b) => a.timeLeft - b.timeLeft);
     target.shield = r.shields.reduce((a, s) => a + s.amount, 0);
@@ -980,7 +987,9 @@ export class World implements IWorld {
     if (r.shields.length) {
       for (const s of r.shields) s.timeLeft -= dt;
       if (r.shields.some((s) => s.timeLeft <= 1e-9)) {
+        const ended=r.shields.filter(s=>s.timeLeft<=1e-9);
         r.shields = r.shields.filter((s) => s.timeLeft > 1e-9);
+        for(const sh of ended)this.shieldEnded(e,sh);
       }
       e.shield = r.shields.reduce((a, s) => a + s.amount, 0);
     }

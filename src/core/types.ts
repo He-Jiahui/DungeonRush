@@ -156,6 +156,7 @@ export interface HealEffect extends EffectBase {
   feel?: FeelTier;
 }
 export interface ShieldEffect extends EffectBase {
+  onEnd?:EffectDef[];
   type: 'shield';
   shape: Shape;
   amount: Scaling;
