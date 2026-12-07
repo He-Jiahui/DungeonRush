@@ -11,6 +11,8 @@
 import type { AbilityDef, ClassDef, ClassKit, ClassPerk, StatusDef, TalentDef } from '../core/types';
 
 const CRIMSON = 0x8a1f2a;
+/** brighter class colour for UI names and fiend-call flares (the robe stays CRIMSON) */
+const SCARLET = 0xd8443a;
 const SOOT = 0x2a1014;
 const EMBER = 0xff7a2a;
 const BRIMSTONE = 0xffb347;
@@ -95,7 +97,7 @@ const gnawling: AbilityDef = {
     ],
   }],
   feel: 'medium', tags: ['summon', 'primer', 'ranged'],
-  vfx: { cast: 'fiend_brand', release: 'summon_rift', impact: 'fire', anim: 'cast_fwd', color: CRIMSON },
+  vfx: { cast: 'fiend_brand', release: 'summon_rift', impact: 'fire', anim: 'cast_fwd', color: SCARLET },
 };
 
 // ───────── a2: instant ranged interrupt (primer) ─────────
@@ -159,7 +161,7 @@ const ult: AbilityDef = {
     },
   ],
   feel: 'large', tags: ['ultimate', 'burst', 'summon', 'aoe', 'ranged', 'primer'],
-  vfx: { cast: 'fiend_brand', release: 'summon_rift', impact: 'fire', anim: 'cast_up', color: CRIMSON },
+  vfx: { cast: 'fiend_brand', release: 'summon_rift', impact: 'fire', anim: 'cast_up', color: SCARLET },
 };
 
 // ───────── dodge: a short blink through a puff of ash ─────────
@@ -253,7 +255,7 @@ export const ASHBINDER: ClassDef = {
   id: 'class.ashbinder', key: 'ashbinder', role: 'dps', name: 'Ashbinder',
   tagline: 'Feed the fire. Let what it calls do the rest.',
   description: 'A ranged fiend-binder who fights from 18 to 22 m. Call Gnawling sets a small fiend on one enemy to chew and Ignite whatever stands near it, Choking Brand snaps casts and Ignites, Brimstone Gate tears open under a pack and detonates the burning, and the charged Cinderheart cashes every primer in. Call the Ruinmaw raises a great fiend for six seconds. Frail up close: Cinder Slip keeps the distance.',
-  color: CRIMSON, resourceName: 'Kindling', resourceColor: 0xff8a2a,
+  color: SCARLET, resourceName: 'Kindling', resourceColor: 0xff8a2a,
   // level-1 values before starter gear: frail like the Mage, slightly more health for the long Cinderheart wind-up
   baseStats: {
     maxHp: 820, power: 90, armor: 0.06, haste: 0, crit: 0.05, critMult: 1.75, moveSpeed: 5.8, healPower: 1,
