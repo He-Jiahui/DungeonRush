@@ -222,7 +222,8 @@ function dress(c: LayoutCanvas, rng: Rng, k: { garth: Vec2; belfry: Vec2; nave: 
     c.light(b, 3.0, AMBER, 1.6, 10, true);
     c.prop('rubble', jitter(b, rng, 2.5), rng.range(0, Math.PI), 1, 0);
   }
-  c.prop('banner', { x: 124, z: 110.6 }, Math.PI, 1.6, 0);
+  // banners flank the grand stair; the centre line stays clear so the garth looks straight down at the colossus
+  for (const x of [113.5, 134.5]) c.prop('banner', { x, z: 110.6 }, Math.PI, 1.6, 0);
 
   // garth: the arcade stands on three sides only, so the south balustrade's view over the bailey stays open. The north
   // walk is a row of arches on solid piers (5 m between neighbouring arches, an open centre bay behind the moonwell);
