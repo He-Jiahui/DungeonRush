@@ -576,6 +576,13 @@ export class World implements IWorld {
     const hpLoss = amt - absorbed;
     const before = target.hp;
     target.hp -= hpLoss;
+    for(const s of target.statuses.slice()){
+      const trigger=getStatus(s.id).threshold;
+      if(!trigger || before<target.stats.maxHp*trigger.below || target.hp>=target.stats.maxHp*trigger.below)continue;
+      const applier=s.srcId===null?target:this.byId.get(s.srcId);
+      this.removeStatus(target,s.id);
+      if(applier?.alive)this.applyEffects(applier,trigger.effects,{origin:{...target.pos},target,abilityId:s.id});
+    }
     const dealt = Math.min(hpLoss, Math.max(0, before));
     const overkill = Math.max(0, hpLoss - dealt);
     const killed = target.hp <= 0 && !collapse(this,target);
@@ -808,6 +815,10 @@ export class World implements IWorld {
   kill(e: Entity, killerId: number | null = null): void {
     if (!e.alive) return;
     e.alive = false;
+    for(const s of e.statuses.slice()){
+      const effects=getStatus(s.id).onHolderDeath,applier=s.srcId===null?undefined:this.byId.get(s.srcId);
+      if(effects && applier?.alive){this.removeStatus(e,s.id);this.applyEffects(applier,effects,{origin:{...e.pos},target:e,abilityId:s.id});}
+    }
     e.hp = 0;
     e.deathTime = this.time;
     if(this.gatheringEnabled)gatheringDeath(this,e);
