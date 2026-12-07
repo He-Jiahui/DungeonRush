@@ -192,3 +192,25 @@ test('takeover and cover replicate driver and name with no change of seat or bui
     for (const k of replicatedKeys) equal(r[k], e[k], k);
   }
 });
+
+test('a retired trap carries its outcome across the wire even without a final zone row', () => {
+  const s = createSession({ role: 'dps', classKey: 'snarewright', partyMode: 'solo', depth: 1, dungeonId: 'dg.emberfall' }, newProfile());
+  const net = new NetSession(s.options, s.playerId, wireLayout(s.world.layout));
+  const w = new Writer();
+  for (const trigger of [true, false]) {
+    const pos = trigger ? s.world.hostiles()[0].pos : s.player.pos;
+    const z = s.world.spawnZone({ ownerId: s.playerId, team: 'party', pos, def: {
+      type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 1 }, duration: .05, trap: true, visual: 'snare_cask', onTick: [],
+    } });
+    net.apply(parse(stringify(w.snap(s, s.world.drainEvents()))));
+    assert.ok(net.world.zones.some(v => v.id === z.id && !v.triggered));
+    net.drain();
+    for (let i = 0; i < 8; i++) s.world.step(1 / 60);
+    const snap = parse(stringify(w.snap(s, s.world.drainEvents())));
+    assert.ok(snap.zones.remove.includes(z.id));
+    net.apply(snap);
+    assert.ok(!net.world.zones.some(v => v.id === z.id));
+    const ends = net.drain().filter(e => e.type === 'zoneEnd' && e.id === z.id);
+    assert.deepEqual(ends, [{ type: 'zoneEnd', id: z.id, ...(trigger ? { triggered: true } : {}) }]);
+  }
+});

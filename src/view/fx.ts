@@ -511,6 +511,9 @@ export class FxSystem {
         }
         break;
       }
+      case 'zoneEnd':
+        if (ev.triggered) this.cfx.trapSprung(ev.id);
+        break;
       case 'zoneArmed': {
         const z = world.zones.find((q) => q.id === ev.id);
         if (!z) break;

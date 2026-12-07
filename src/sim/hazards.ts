@@ -253,7 +253,8 @@ function springTrap(w: World, z: Zone, m: HazardMeta): void {
 function endZone(w: World, z: Zone, m: HazardMeta): void {
   if (m.ended) return;
   m.ended = true;
-  w.emit({ type: 'zoneEnd', id: z.id });
+  // The host may remove the zone before another snapshot. Carry the terminal outcome with the event.
+  w.emit(z.triggered ? { type: 'zoneEnd', id: z.id, triggered: true } : { type: 'zoneEnd', id: z.id });
 }
 
 /**

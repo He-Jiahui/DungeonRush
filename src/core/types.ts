@@ -859,7 +859,7 @@ export type SimEvent =
   | { type: 'projectileEnd'; id: number; pos: Vec2 }
   | { type: 'zoneSpawn'; id: number }
   | { type: 'zoneArmed'; id: number }
-  | { type: 'zoneEnd'; id: number }
+  | { type: 'zoneEnd'; id: number; triggered?: true }
   | { type: 'dash'; id: number; from: Vec2; to: Vec2; duration: number }
   | { type: 'taunt'; id: number; byId: number }
   | { type: 'aggro'; id: number; targetId: number }

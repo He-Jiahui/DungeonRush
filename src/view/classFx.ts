@@ -734,6 +734,10 @@ export class ClassFx {
     this.zones.frame1(z, dt);
   }
 
+  trapSprung(id: number): void {
+    this.zones.trapSprung(id);
+  }
+
   /** a jagged bolt between two points: jag scales the kinks (1 ≈ a segment's length), forks adds side branches */
   bolt(x: number, y: number, z: number, x2: number, y2: number, z2: number, width: number, hex: number, life: number, jag = 1, forks = 0): void {
     const s = this.spawn(T.BOLT, life);

@@ -10,7 +10,7 @@ import { clamp01, easeOutCubic } from './util';
  * Zone shows of the ranged classes: the bound fiends (a small one riding its target, a colossus slamming out of a rift),
  * the brimstone gate, the thrown traps (jaw and powder cask), the arrow volley, the storm-posts and the sky strike.
  * Each zone keeps a small state record from the frame it is first seen until its exit show has played; the exit is
- * read off the Zone itself (a duration-0 zone erupts as it leaves, a trap snaps or bursts when Zone.triggered is set,
+ * driven by removal and its outcome (a duration-0 zone erupts as it leaves, a trap snaps or bursts when sprung,
  * and fizzles when it ran out). Ticks are read from the zone clock, so slams and bolts land on the real damage ticks.
  */
 
@@ -231,10 +231,16 @@ export class ClassZones {
     return s.vis === 'storm_crown' ? 1 : 1;
   }
 
+  /** Remote views receive the outcome even when the final zone object was never replicated. */
+  trapSprung(id: number): void {
+    const s = this.states.get(id);
+    if (s) s.sprung = true;
+  }
+
   /** the zone left the world this frame: play its exit */
   private gone(s: ZState): void {
     const z = s.z;
-    s.sprung = !!z.triggered;
+    s.sprung ||= !!z.triggered;
     const k = this.fx.k;
     const A = k.d.add;
     const N = k.d.norm;
