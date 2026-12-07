@@ -120,7 +120,7 @@ padding:.8em;border-radius:var(--rad);background:linear-gradient(90deg,rgba(var(
 .dr-role-tag{font-size:.84em;color:var(--text);opacity:.85;margin-top:.15em}
 .dr-role-lvl{grid-column:2;display:flex;align-items:center;gap:.6em;font-size:.82em}
 .dr-role-lvl b{white-space:nowrap;color:var(--role)}
-/* class picker: compact one-row cards grouped by seat, so seven classes fit a 720-pixel-high window */
+/* class picker: compact one-row cards grouped by seat, with a scrollable list for larger rosters */
 .dr-role-cards{gap:.55em}
 .dr-seat{display:flex;flex-direction:column;gap:.3em}
 .dr-seat-head{display:flex;align-items:center;gap:.45em;font:700 .66em/1.2 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}

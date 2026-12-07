@@ -123,3 +123,17 @@ test('AI uses rounded average human level and gear for its own class', () => {
     baseline.world.party().find((e) => e.partySeat === 'tank')!.stats,
   );
 });
+
+test('all three ranged AI seats use their signature tools in the same hosted run', () => {
+  const session = createLanSession({ ...opts, role: 'tank' }, [spec('tank')], {
+    dps: 'ashbinder', dps2: 'snarewright', dps3: 'galecarver',
+  });
+  const expected = new Map([['dps', 'ash.gnawling'], ['dps2', 'snare.gripjaw'], ['dps3', 'gale.post']]);
+  session.world.onEvent(e => {
+    if (e.type !== 'abilityRelease') return;
+    const actor = session.world.getEntity(e.id);
+    if (actor?.kind === 'companion' && actor.partySeat && expected.get(actor.partySeat) === e.abilityId) expected.delete(actor.partySeat);
+  });
+  finish(session);
+  assert.deepEqual([...expected.values()], [], 'each AI released its signature ability');
+});

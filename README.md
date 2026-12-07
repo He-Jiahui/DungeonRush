@@ -172,7 +172,7 @@ node scripts/shots-view.mjs --set moonwake --quality low                        
 | Third-person camera and controls | ✅ orbit camera with wall collision, pointer-lock mouse look, aim assist, target lock |
 | Instances / dungeons | ✅ three seeded dungeons, eight spaces each; one is an open-air, multi-level instance |
 | Timed death challenge | ✅ Seal timer, death penalties, death limit, wipes and checkpoints |
-| Co-op and/or dynamic difficulty, plus complete solo | ✅ AI-companion party, true Solo mode, adaptive director · ❌ no networked co-op |
+| Co-op and/or dynamic difficulty, plus complete solo | ✅ AI-companion party, true Solo mode, adaptive director · optional five-seat co-op with the local LAN server |
 | Role assignment: tank / damage / healer | ✅ ten classes over five seats; companions fill the other four seats with the classes you pick |
 | Increasing key / layer difficulty | ✅ Seal Depth scaling + six affixes |
 | Wave-based trash packs | ✅ pulled packs and locked wave arenas |

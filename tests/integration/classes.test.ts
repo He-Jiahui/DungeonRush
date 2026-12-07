@@ -114,7 +114,7 @@ test('defaultSeed is unchanged for founding runs and differs once a pick differs
   assert.equal(a.world.rng.next(), b.world.rng.next());
 });
 
-test('each of the seven players occupies one of five seats on every map; Solo keeps only their Lone Vigil', () => {
+test('each registered player class occupies one of five seats on every map; Solo keeps only their Lone Vigil', () => {
   const p = newProfile();
   assert.equal(p.lastPartyMode, 'party');
   for (const { id: dungeonId } of listDungeons()) for (const classKey of CLASS_KEYS) {

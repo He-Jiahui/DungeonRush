@@ -65,8 +65,18 @@ try {
     await a.evaluate(() => JSON.parse(localStorage.getItem('dungeonrush.profile.v1')).companions.dps3),
     'mage',
   );
+  const ranged = ['ashbinder', 'snarewright', 'galecarver'];
+  const seats = ['dps', 'dps2', 'dps3'];
+  for (const [i, seat] of seats.entries()) {
+    const pick = a.locator(`[data-pick=${seat}]`);
+    const options = await pick.locator('option').evaluateAll(nodes => nodes.map(n => n.value));
+    assert.ok(ranged.every(cls => options.includes(cls)), seat + ' offers all ranged classes');
+    await pick.selectOption(ranged[i]);
+    await b.waitForFunction(([s, cls]) => document.querySelector(`[data-lan-seat=${s}]`).textContent.toLowerCase().includes(cls), [seat, ranged[i]]);
+  }
   for (const p of [a, b]) await p.getByRole('button', { name: 'Ready', exact: true }).click();
   await a.getByRole('button', { name: 'Start run', exact: true }).click();
+  await a.waitForFunction(classes => classes.every(cls => window.__omGame.getState().run?.party.some(p => p.kind === 'companion' && p.classKey === cls)), ranged);
   for (const [actor, observer] of [
     [a, b],
     [b, a],
@@ -108,6 +118,7 @@ try {
   ]) {
     await page.getByRole('button', { name: 'Take over DPS ' + seat, exact: true }).click();
     await page.locator('.dr-enter').waitFor();
+    assert.equal(await page.evaluate(() => window.__omGame.getState().run.classKey), ranged[seat - 1]);
   }
   const sixth = await client('Waiting');
   await sixth.getByText(/Waiting: 1/).waitFor();

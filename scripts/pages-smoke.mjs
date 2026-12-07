@@ -55,6 +55,8 @@ try {
           const state = window.__omGame?.getState();
           return state?.phase !== 'hub' && state?.run?.party.length === size;
         }, partySize, { timeout: 20000 });
+        const cls = new URL(origin + path).searchParams.get('autostart');
+        assert.equal(await page.evaluate(() => window.__omGame.getState().run.classKey), cls);
       } else {
         await page.waitForFunction(() => window.__omGame?.getState().phase === 'hub', null, { timeout: 20000 });
         const modes = page.getByRole('radiogroup', { name: 'Party mode' }).getByRole('radio');
@@ -72,6 +74,8 @@ try {
   if (base !== '/') await boot(base.slice(0, -1), { redirect: true });
   await boot(base + '?autostart=dps&autoplay=1', { partySize: 5 });
   await boot(base + '?autostart=dps&autoplay=1&mode=solo', { partySize: 1 });
+  for (const cls of ['ashbinder', 'snarewright', 'galecarver'])
+    await boot(base + `?autostart=${cls}&autoplay=1&mode=solo`, { partySize: 1 });
 } finally {
   try { await browser?.close(); } finally { server.kill(); }
 }
