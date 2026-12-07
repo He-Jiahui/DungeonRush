@@ -36,6 +36,7 @@ export async function partyLayouts(browser, url, out, check, errors) {
       await page.locator('[data-k="start"]').click();
       await page.locator('.dr-enter').click();
       await page.locator('.dr-pf-name').nth(4).waitFor();
+      check(`${locale} HUD shows the entire Party death budget`, await page.locator('.dr-deaths i').count()===13 && await page.locator('.dr-death-text').textContent()==='0/13');
       const hudNames = await page.locator('.dr-pf-name').allTextContents();
       check(`${locale} picker names reach all four companion frames`, chosenNames.length===4 && chosenNames.every((n,i)=>hudNames[i+1]?.startsWith(n)));
       await widths('hud', () => {
@@ -65,7 +66,7 @@ export async function soloEntries(browser, url, check, errors) {
     if (await intro.count()) await intro.click();
     await p.locator('.dr-player-st [title="Lone Vigil"]:visible').waitFor();
     const state = await p.evaluate(()=>window.__omGame.getState());
-    check(`Solo ${entry} fields one member with Lone Vigil`, state.run?.partyMode==='solo' && state.run.party.length===1 && await p.locator('.dr-pf').count()===1);
+    check(`Solo ${entry} fields one member with Lone Vigil`, state.run?.partyMode==='solo' && state.run.party.length===1 && await p.locator('.dr-pf').count()===1 && await p.locator('.dr-deaths i').count()===8);
   };
   try {
     await p.goto(url+'?autostart=mage&mode=solo&dps2=mage');

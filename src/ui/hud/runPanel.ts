@@ -112,8 +112,7 @@ export class RunPanel {
       if (run.deathLimit !== this.deathLimit) {
         this.deathLimit = run.deathLimit;
         this.deaths.replaceChildren();
-        const n = Math.max(0, Math.min(12, run.deathLimit | 0));
-        for (let i = 0; i < n; i++) this.deaths.appendChild(h('i'));
+        for (let i = 0; i < run.deathLimit; i++) this.deaths.appendChild(h('i'));
       }
       this.deathCount = run.deaths;
       for (let i = 0; i < this.deaths.children.length; i++) flag(this.deaths.children[i], 'on', i < run.deaths);
