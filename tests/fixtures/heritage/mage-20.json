@@ -1,0 +1,661 @@
+{
+  "classId": "class.mage",
+  "classKey": "mage",
+  "role": "dps",
+  "name": "Mage",
+  "isPlayer": true,
+  "stats": {
+    "maxHp": 1696.294912,
+    "power": 166.3,
+    "armor": 0.06,
+    "haste": 0,
+    "crit": 0.060000000000000005,
+    "critMult": 1.8900000000000001,
+    "moveSpeed": 5.8,
+    "healPower": 1,
+    "damageDealtMult": 1,
+    "damageTakenMult": 1,
+    "threatMult": 1,
+    "maxResource": 100,
+    "resourceRegen": 5,
+    "poise": 90
+  },
+  "abilities": [
+    {
+      "id": "mage.bolt1",
+      "name": "Quill Bolt",
+      "icon": "🖋️",
+      "school": "arcane",
+      "hudTags": [
+        "single_damage"
+      ],
+      "description": "Write a bolt in the air and loose it at up to 24 m for 25% power. Restores 3 Ink.",
+      "cooldown": 0,
+      "castTime": 0.22,
+      "recovery": 0.26,
+      "range": 24,
+      "targeting": "direction",
+      "gain": 3,
+      "moveMult": 0.7,
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 34,
+          "range": 24,
+          "radius": 0.35,
+          "visual": "arcane_bolt",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.25
+              },
+              "school": "arcane",
+              "stagger": 3,
+              "feel": "small"
+            }
+          ]
+        }
+      ],
+      "comboNext": "mage.bolt2",
+      "comboWindow": 1,
+      "feel": "small",
+      "tags": [
+        "basic",
+        "ranged"
+      ],
+      "vfx": {
+        "cast": "sigil_hand",
+        "release": "bolt_cast",
+        "impact": "burst",
+        "anim": "cast_fwd",
+        "color": 9427199
+      }
+    },
+    {
+      "id": "mage.bolt2",
+      "name": "Crossed Quill",
+      "icon": "🖋️",
+      "school": "arcane",
+      "hudTags": [
+        "single_damage"
+      ],
+      "description": "A second, crossing bolt at up to 24 m for 27% power. Restores 3 Ink.",
+      "cooldown": 0,
+      "castTime": 0.22,
+      "recovery": 0.26,
+      "range": 24,
+      "targeting": "direction",
+      "gain": 3,
+      "moveMult": 0.7,
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 34,
+          "range": 24,
+          "radius": 0.35,
+          "visual": "arcane_bolt",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.27
+              },
+              "school": "arcane",
+              "stagger": 4,
+              "feel": "small"
+            }
+          ]
+        }
+      ],
+      "comboNext": "mage.bolt3",
+      "comboWindow": 1,
+      "feel": "small",
+      "tags": [
+        "basic",
+        "ranged"
+      ],
+      "vfx": {
+        "cast": "sigil_hand",
+        "release": "bolt_cast",
+        "impact": "burst",
+        "anim": "cast_fwd",
+        "color": 9427199
+      }
+    },
+    {
+      "id": "mage.bolt3",
+      "name": "Inkfire Lance",
+      "icon": "🔥",
+      "school": "fire",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "description": "Finisher: a burning lance out to 26 m that pierces 2 enemies for 50% power each. Restores 8 Ink.",
+      "cooldown": 0,
+      "castTime": 0.3,
+      "recovery": 0.36,
+      "range": 26,
+      "targeting": "direction",
+      "gain": 8,
+      "moveMult": 0.5,
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 40,
+          "range": 26,
+          "radius": 0.5,
+          "pierce": 1,
+          "visual": "fire_lance",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.5
+              },
+              "school": "fire",
+              "stagger": 12,
+              "feel": "medium"
+            }
+          ]
+        }
+      ],
+      "feel": "medium",
+      "tags": [
+        "basic",
+        "ranged",
+        "finisher"
+      ],
+      "vfx": {
+        "cast": "rune_circle",
+        "release": "bolt_cast",
+        "impact": "fire",
+        "anim": "cast_fwd",
+        "color": 16747066
+      }
+    },
+    {
+      "id": "mage.lodestar",
+      "name": "Lodestar Bolt",
+      "icon": "🌠",
+      "school": "arcane",
+      "hudTags": [
+        "single_damage",
+        "aoe_damage"
+      ],
+      "description": "Charge for 0.9 s, then hurl a star out to 26 m that follows your target: 170% power, and a primed enemy is detonated for another 130% power and refunds 15 Ink. Costs 30 Ink.",
+      "cooldown": 7,
+      "cost": 30,
+      "castTime": 0.9,
+      "recovery": 0.3,
+      "range": 26,
+      "targeting": "direction",
+      "moveMult": 0.3,
+      "tracking": true,
+      "telegraph": "auto",
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 38,
+          "range": 26,
+          "radius": 0.6,
+          "visual": "arcane_bolt",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 2.2627000000000006
+              },
+              "school": "arcane",
+              "stagger": 35,
+              "feel": "large"
+            },
+            {
+              "type": "detonate",
+              "shape": {
+                "kind": "target"
+              },
+              "refund": 15,
+              "bonus": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 1.7303000000000006
+                  },
+                  "school": "arcane",
+                  "stagger": 30,
+                  "feel": "large"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "projectile",
+          "speed": 34,
+          "range": 22,
+          "radius": 0.35,
+          "count": 2,
+          "spreadDeg": 30,
+          "visual": "arcane_bolt",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.5989500000000002
+              },
+              "school": "arcane",
+              "stagger": 6,
+              "feel": "small"
+            }
+          ]
+        }
+      ],
+      "feel": "large",
+      "tags": [
+        "heavy",
+        "ranged",
+        "detonator",
+        "charged"
+      ],
+      "vfx": {
+        "cast": "rune_circle",
+        "release": "bolt_cast",
+        "impact": "burst",
+        "anim": "cast_fwd",
+        "color": 4874200
+      }
+    },
+    {
+      "id": "mage.rime",
+      "name": "Rime Seal",
+      "icon": "❄️",
+      "school": "frost",
+      "hudTags": [
+        "crowd_control",
+        "aoe_damage"
+      ],
+      "description": "Stamp a frost seal on the ground up to 22 m away: 70% power to enemies within 4 m, Chilling them (primed) and rooting them for 1.5 s. Costs 20 Ink.",
+      "cooldown": 9,
+      "cost": 20,
+      "castTime": 0.3,
+      "recovery": 0.3,
+      "range": 22,
+      "targeting": "ground",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 4.4,
+        "at": "aim"
+      },
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "circle",
+            "radius": 4.4,
+            "at": "aim"
+          },
+          "amount": {
+            "power": 0.7
+          },
+          "school": "frost",
+          "stagger": 15,
+          "feel": "medium",
+          "onHit": [
+            {
+              "type": "status",
+              "status": "st.chilled"
+            },
+            {
+              "type": "status",
+              "status": "st.mage.rimebound"
+            }
+          ]
+        }
+      ],
+      "feel": "medium",
+      "tags": [
+        "ranged",
+        "aoe",
+        "ground",
+        "primer",
+        "control"
+      ],
+      "vfx": {
+        "cast": "rune_circle",
+        "release": "frost_nova",
+        "impact": "frost",
+        "anim": "cast_up",
+        "color": 12577535
+      }
+    },
+    {
+      "id": "mage.hush",
+      "name": "Hushing Arc",
+      "icon": "⚡",
+      "school": "storm",
+      "hudTags": [
+        "interrupt",
+        "single_damage"
+      ],
+      "description": "Instantly snap an arc of static along a 24 m line: interrupts every cast it crosses (4 s lockout) and hits the first enemy for 45% power, Shocking it (primed). Restores 10 Ink.",
+      "cooldown": 10,
+      "castTime": 0,
+      "recovery": 0.2,
+      "range": 24,
+      "targeting": "direction",
+      "gain": 15,
+      "effects": [
+        {
+          "type": "interrupt",
+          "shape": {
+            "kind": "line",
+            "length": 24,
+            "width": 1.6
+          },
+          "lockout": 4
+        },
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "line",
+            "length": 24,
+            "width": 1.6
+          },
+          "maxTargets": 1,
+          "amount": {
+            "power": 0.45
+          },
+          "school": "storm",
+          "stagger": 20,
+          "feel": "medium",
+          "onHit": [
+            {
+              "type": "status",
+              "status": "st.shocked"
+            }
+          ]
+        }
+      ],
+      "feel": "medium",
+      "tags": [
+        "interrupt",
+        "ranged",
+        "primer"
+      ],
+      "vfx": {
+        "release": "beam",
+        "impact": "storm",
+        "anim": "cast_fwd",
+        "color": 11057407
+      }
+    },
+    {
+      "id": "mage.cinderfall",
+      "name": "Cinderfall",
+      "icon": "☄️",
+      "school": "fire",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "description": "Mark a 5 m star-rune up to 22 m away; 1.5 s later a burning star lands on it for 200% power, shattering Chilled enemies for another 100% power and Igniting everything it hits (primed). Costs 35 Ink.",
+      "cooldown": 16,
+      "cost": 35,
+      "castTime": 0.35,
+      "recovery": 0.3,
+      "range": 22,
+      "targeting": "ground",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 5,
+        "at": "aim"
+      },
+      "effects": [
+        {
+          "type": "zone",
+          "at": "aim",
+          "shape": {
+            "kind": "circle",
+            "radius": 5
+          },
+          "delay": 1.5,
+          "duration": 0,
+          "visual": "star_rune",
+          "onTick": [
+            {
+              "type": "detonate",
+              "shape": {
+                "kind": "target"
+              },
+              "primers": [
+                "chill"
+              ],
+              "bonus": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 1
+                  },
+                  "school": "frost",
+                  "stagger": 20,
+                  "feel": "large"
+                }
+              ]
+            },
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 2
+              },
+              "school": "fire",
+              "stagger": 40,
+              "knockback": 1,
+              "feel": "large"
+            },
+            {
+              "type": "status",
+              "shape": {
+                "kind": "target"
+              },
+              "status": "st.ignited"
+            }
+          ]
+        }
+      ],
+      "feel": "large",
+      "tags": [
+        "ranged",
+        "aoe",
+        "ground",
+        "delayed",
+        "primer",
+        "detonator"
+      ],
+      "vfx": {
+        "cast": "rune_circle",
+        "release": "meteor",
+        "impact": "fire",
+        "anim": "cast_up",
+        "color": 16747066
+      }
+    },
+    {
+      "id": "mage.ult",
+      "name": "Glyphstorm",
+      "icon": "🌌",
+      "school": "arcane",
+      "hudTags": [
+        "aoe_damage",
+        "shield"
+      ],
+      "description": "Ward yourself with a shield of 100% power for 4 s, then channel for 3 s: every 0.25 s a glyph seeks your target and bursts for 38% power on everything within 2.5 m (12 glyphs).",
+      "cooldown": 45,
+      "castTime": 0.35,
+      "recovery": 0.4,
+      "range": 24,
+      "targeting": "direction",
+      "moveMult": 0.4,
+      "tracking": true,
+      "channel": {
+        "duration": 3,
+        "interval": 0.25
+      },
+      "effects": [
+        {
+          "type": "shield",
+          "affects": "self",
+          "shape": {
+            "kind": "circle",
+            "radius": 0.5
+          },
+          "amount": {
+            "power": 1
+          },
+          "duration": 4
+        }
+      ],
+      "channelEffects": [
+        {
+          "type": "projectile",
+          "speed": 30,
+          "range": 26,
+          "radius": 0.4,
+          "homing": 6,
+          "visual": "arcane_bolt",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "circle",
+                "radius": 2.5
+              },
+              "amount": {
+                "power": 0.45599999999999996
+              },
+              "school": "arcane",
+              "stagger": 6,
+              "feel": "medium"
+            }
+          ]
+        }
+      ],
+      "feel": "large",
+      "tags": [
+        "ultimate",
+        "burst",
+        "ranged",
+        "aoe"
+      ],
+      "vfx": {
+        "cast": "rune_circle",
+        "release": "bolt_cast",
+        "impact": "burst",
+        "anim": "channel",
+        "color": 4874200
+      }
+    },
+    {
+      "id": "mage.fold",
+      "name": "Fold Step",
+      "icon": "🌀",
+      "school": "arcane",
+      "hudTags": [
+        "mobility",
+        "shield"
+      ],
+      "description": "Fold space and reappear 8 m away in your move direction, untouchable in between. 2 charges.",
+      "cooldown": 5,
+      "charges": 2,
+      "castTime": 0,
+      "recovery": 0.15,
+      "range": 8,
+      "targeting": "direction",
+      "cancelsRecovery": true,
+      "cancelsWindup": true,
+      "effects": [
+        {
+          "type": "dash",
+          "distance": 8,
+          "duration": 0.06,
+          "direction": "move",
+          "iframes": true,
+          "through": true
+        },
+        {
+          "type": "shield",
+          "affects": "self",
+          "shape": {
+            "kind": "circle",
+            "radius": 0.5
+          },
+          "amount": {
+            "power": 0.6
+          },
+          "duration": 4
+        }
+      ],
+      "feel": "small",
+      "tags": [
+        "dodge",
+        "mobility",
+        "blink"
+      ],
+      "vfx": {
+        "release": "blink",
+        "anim": "cast_up",
+        "color": 9427199
+      }
+    }
+  ],
+  "loadout": {
+    "basic": "mage.bolt1",
+    "heavy": "mage.lodestar",
+    "a1": "mage.rime",
+    "a2": "mage.hush",
+    "a3": "mage.cinderfall",
+    "ult": "mage.ult",
+    "dodge": "mage.fold"
+  },
+  "visual": {
+    "archetype": "humanoid",
+    "build": "slim",
+    "scale": 1,
+    "primary": 4874200,
+    "secondary": 1777728,
+    "glow": 9427199,
+    "weapon": "tome",
+    "headgear": "hat",
+    "extras": [
+      "robe",
+      "crystals"
+    ]
+  },
+  "flags": [],
+  "passives": [
+    "st.mage.steady_quill"
+  ]
+}

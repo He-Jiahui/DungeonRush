@@ -1,0 +1,543 @@
+{
+  "classId": "class.vesperblade",
+  "classKey": "dps",
+  "role": "dps",
+  "name": "Vesperblade",
+  "isPlayer": true,
+  "stats": {
+    "maxHp": 1050,
+    "power": 100,
+    "armor": 0.1,
+    "haste": 0,
+    "crit": 0.060000000000000005,
+    "critMult": 1.75,
+    "moveSpeed": 6,
+    "healPower": 1,
+    "damageDealtMult": 1,
+    "damageTakenMult": 1,
+    "threatMult": 1,
+    "maxResource": 100,
+    "resourceRegen": 9,
+    "poise": 120
+  },
+  "abilities": [
+    {
+      "id": "dps.cut1",
+      "name": "Twin Cut",
+      "icon": "⚔️",
+      "school": "physical",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "description": "Quick cross slash for 20% power. Builds 4 Verve.",
+      "cooldown": 0,
+      "castTime": 0.08,
+      "recovery": 0.28,
+      "range": 2.8,
+      "targeting": "direction",
+      "gain": 4,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "cone",
+            "range": 2.8,
+            "arcDeg": 100
+          },
+          "amount": {
+            "power": 0.2
+          },
+          "stagger": 5,
+          "feel": "small"
+        }
+      ],
+      "comboNext": "dps.cut2",
+      "comboWindow": 0.8,
+      "feel": "small",
+      "tags": [
+        "basic",
+        "melee"
+      ],
+      "vfx": {
+        "release": "slash_arc",
+        "impact": "spark",
+        "anim": "swing_r",
+        "color": 14704592
+      }
+    },
+    {
+      "id": "dps.cut2",
+      "name": "Reverse Cut",
+      "icon": "⚔️",
+      "school": "physical",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "description": "Returning slash for 22% power. Builds 4 Verve.",
+      "cooldown": 0,
+      "castTime": 0.08,
+      "recovery": 0.28,
+      "range": 2.8,
+      "targeting": "direction",
+      "gain": 4,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "cone",
+            "range": 2.8,
+            "arcDeg": 100
+          },
+          "amount": {
+            "power": 0.22
+          },
+          "stagger": 6,
+          "feel": "small"
+        }
+      ],
+      "comboNext": "dps.cut3",
+      "comboWindow": 0.8,
+      "feel": "small",
+      "tags": [
+        "basic",
+        "melee"
+      ],
+      "vfx": {
+        "release": "slash_arc",
+        "impact": "spark",
+        "anim": "swing_l",
+        "color": 14704592
+      }
+    },
+    {
+      "id": "dps.cut3",
+      "name": "Spiral Gash",
+      "icon": "⚔️",
+      "school": "physical",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "description": "Spinning finisher for 42% power that staggers and opens a Bleed (7% power per second for 4 s). Builds 8 Verve.",
+      "cooldown": 0,
+      "castTime": 0.18,
+      "recovery": 0.38,
+      "range": 3,
+      "targeting": "direction",
+      "gain": 8,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "circle",
+            "radius": 3
+          },
+          "amount": {
+            "power": 0.42
+          },
+          "stagger": 18,
+          "feel": "medium",
+          "onHit": [
+            {
+              "type": "status",
+              "status": "st.bleeding"
+            }
+          ]
+        }
+      ],
+      "feel": "medium",
+      "tags": [
+        "basic",
+        "melee",
+        "finisher",
+        "aoe"
+      ],
+      "vfx": {
+        "cast": "weapon_glow",
+        "release": "spin",
+        "impact": "burst",
+        "anim": "spin",
+        "color": 14704592
+      }
+    },
+    {
+      "id": "dps.rend",
+      "name": "Gloam Lunge",
+      "icon": "🌒",
+      "school": "shadow",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "description": "Lunging double thrust for 80% power in a 4.5 m line. Every primed enemy hit is detonated for another 110% power; each detonation refunds 15 Verve. Costs 25 Verve.",
+      "cooldown": 6,
+      "cost": 25,
+      "castTime": 0.22,
+      "recovery": 0.32,
+      "range": 4.5,
+      "targeting": "direction",
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "line",
+            "length": 4.5,
+            "width": 2
+          },
+          "amount": {
+            "power": 0.8
+          },
+          "stagger": 22,
+          "feel": "medium"
+        },
+        {
+          "type": "detonate",
+          "shape": {
+            "kind": "line",
+            "length": 4.5,
+            "width": 2
+          },
+          "refund": 15,
+          "bonus": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 1.1
+              },
+              "school": "shadow",
+              "stagger": 25,
+              "feel": "large"
+            }
+          ]
+        }
+      ],
+      "feel": "large",
+      "tags": [
+        "heavy",
+        "melee",
+        "detonator"
+      ],
+      "vfx": {
+        "cast": "weapon_glow",
+        "release": "thrust",
+        "impact": "shadow",
+        "anim": "thrust",
+        "color": 8011007
+      }
+    },
+    {
+      "id": "dps.toss",
+      "name": "Sigil Knife",
+      "icon": "🔮",
+      "school": "shadow",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "description": "Hurl a sigil-carved knife that pierces up to 2 enemies for 60% power each and Marks them (+8% damage taken, primed for detonation). Costs 15 Verve.",
+      "cooldown": 5,
+      "cost": 15,
+      "castTime": 0.1,
+      "recovery": 0.25,
+      "range": 18,
+      "targeting": "direction",
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 30,
+          "range": 18,
+          "radius": 0.45,
+          "pierce": 1,
+          "visual": "shard",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.6
+              },
+              "school": "shadow",
+              "stagger": 8,
+              "feel": "small"
+            },
+            {
+              "type": "status",
+              "status": "st.marked"
+            }
+          ]
+        }
+      ],
+      "feel": "small",
+      "tags": [
+        "ranged",
+        "primer"
+      ],
+      "vfx": {
+        "release": "none",
+        "impact": "shadow",
+        "anim": "shoot",
+        "color": 8011007
+      }
+    },
+    {
+      "id": "dps.step",
+      "name": "Gloamstride",
+      "icon": "🌀",
+      "school": "storm",
+      "hudTags": [
+        "mobility",
+        "aoe_damage"
+      ],
+      "description": "Phase 8 m forward through enemies, untouchable on the way, cutting everything along the path for 80% power and Shocking it (storm damage over time, primed for detonation). Costs 20 Verve.",
+      "cooldown": 9,
+      "cost": 20,
+      "castTime": 0,
+      "recovery": 0.2,
+      "range": 8,
+      "targeting": "direction",
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "line",
+            "length": 8,
+            "width": 2.4
+          },
+          "amount": {
+            "power": 0.8
+          },
+          "school": "storm",
+          "stagger": 10,
+          "feel": "medium",
+          "onHit": [
+            {
+              "type": "status",
+              "status": "st.shocked"
+            }
+          ]
+        },
+        {
+          "type": "dash",
+          "distance": 8,
+          "duration": 0.2,
+          "direction": "aim",
+          "iframes": true,
+          "through": true
+        }
+      ],
+      "feel": "medium",
+      "tags": [
+        "mobility",
+        "primer",
+        "aoe"
+      ],
+      "vfx": {
+        "release": "blink",
+        "impact": "storm",
+        "anim": "thrust",
+        "color": 10456319
+      }
+    },
+    {
+      "id": "dps.kick",
+      "name": "Cutting Heel",
+      "icon": "🦵",
+      "school": "physical",
+      "hudTags": [
+        "interrupt",
+        "aoe_damage"
+      ],
+      "description": "Snap kick for 50% power that interrupts casts (4 s lockout) and staggers. Builds 15 Verve.",
+      "cooldown": 12,
+      "castTime": 0,
+      "recovery": 0.25,
+      "range": 3,
+      "targeting": "direction",
+      "gain": 15,
+      "effects": [
+        {
+          "type": "interrupt",
+          "shape": {
+            "kind": "cone",
+            "range": 3,
+            "arcDeg": 70
+          },
+          "lockout": 4
+        },
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "cone",
+            "range": 3,
+            "arcDeg": 70
+          },
+          "amount": {
+            "power": 0.5
+          },
+          "stagger": 30,
+          "knockback": 0.8,
+          "feel": "medium"
+        }
+      ],
+      "feel": "medium",
+      "tags": [
+        "interrupt",
+        "melee"
+      ],
+      "vfx": {
+        "release": "thrust",
+        "impact": "burst",
+        "anim": "thrust",
+        "color": 14704592
+      }
+    },
+    {
+      "id": "dps.ult",
+      "name": "Gloaming Frenzy",
+      "icon": "🌑",
+      "school": "shadow",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "description": "Detonate every primer in front of you for 120% power each, gain Gloaming Frenzy (+20% crit, +10% damage for 6 s), then carve the dark for 1.5 s: 6 slashes of 60% power in a wide arc.",
+      "cooldown": 60,
+      "castTime": 0.15,
+      "recovery": 0.35,
+      "range": 4.5,
+      "targeting": "direction",
+      "moveMult": 0.5,
+      "channel": {
+        "duration": 1.5,
+        "interval": 0.25
+      },
+      "effects": [
+        {
+          "type": "detonate",
+          "shape": {
+            "kind": "cone",
+            "range": 4.5,
+            "arcDeg": 140
+          },
+          "refund": 10,
+          "bonus": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 1.2
+              },
+              "school": "shadow",
+              "stagger": 20,
+              "feel": "large"
+            }
+          ]
+        },
+        {
+          "type": "status",
+          "affects": "self",
+          "status": "st.nightfall"
+        }
+      ],
+      "channelEffects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "cone",
+            "range": 4.5,
+            "arcDeg": 140
+          },
+          "amount": {
+            "power": 0.6
+          },
+          "school": "shadow",
+          "stagger": 8,
+          "feel": "medium"
+        }
+      ],
+      "feel": "large",
+      "tags": [
+        "ultimate",
+        "burst",
+        "detonator",
+        "aoe",
+        "melee"
+      ],
+      "vfx": {
+        "cast": "charge_glow",
+        "release": "spin",
+        "impact": "shadow",
+        "anim": "channel",
+        "color": 8011007
+      }
+    },
+    {
+      "id": "dps.dodge",
+      "name": "Smoke Slip",
+      "icon": "💨",
+      "school": "shadow",
+      "hudTags": [
+        "mobility"
+      ],
+      "description": "Dash 6 m through enemies in your move direction, untouchable while dashing. 2 charges.",
+      "cooldown": 5,
+      "charges": 2,
+      "castTime": 0,
+      "recovery": 0.15,
+      "range": 6,
+      "targeting": "direction",
+      "cancelsRecovery": true,
+      "cancelsWindup": true,
+      "effects": [
+        {
+          "type": "dash",
+          "distance": 6,
+          "duration": 0.2,
+          "direction": "move",
+          "iframes": true,
+          "through": true
+        }
+      ],
+      "feel": "small",
+      "tags": [
+        "dodge",
+        "mobility"
+      ],
+      "vfx": {
+        "release": "blink",
+        "anim": "spin",
+        "color": 8011007
+      }
+    }
+  ],
+  "loadout": {
+    "basic": "dps.cut1",
+    "heavy": "dps.rend",
+    "a1": "dps.toss",
+    "a2": "dps.step",
+    "a3": "dps.kick",
+    "ult": "dps.ult",
+    "dodge": "dps.dodge"
+  },
+  "visual": {
+    "archetype": "humanoid",
+    "build": "slim",
+    "scale": 1,
+    "primary": 11554272,
+    "secondary": 2300462,
+    "glow": 14704592,
+    "weapon": "daggers",
+    "headgear": "hood",
+    "extras": [
+      "cape",
+      "tendrils"
+    ]
+  },
+  "flags": [],
+  "passives": [
+    "st.killing_edge"
+  ]
+}

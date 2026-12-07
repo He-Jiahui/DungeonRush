@@ -1,0 +1,570 @@
+{
+  "classId": "class.lumenweaver",
+  "classKey": "healer",
+  "role": "healer",
+  "name": "Lumenweaver",
+  "isPlayer": true,
+  "stats": {
+    "maxHp": 1596,
+    "power": 157.3,
+    "armor": 0.14,
+    "haste": 0.01,
+    "crit": 0.05,
+    "critMult": 1.75,
+    "moveSpeed": 6,
+    "healPower": 1.15,
+    "damageDealtMult": 1,
+    "damageTakenMult": 1,
+    "threatMult": 1,
+    "maxResource": 100,
+    "resourceRegen": 7,
+    "poise": 100
+  },
+  "abilities": [
+    {
+      "id": "heal.dart1",
+      "name": "Lumen Dart",
+      "icon": "✨",
+      "school": "holy",
+      "hudTags": [
+        "single_damage"
+      ],
+      "description": "Fire a dart of light for 16% power. Restores 3 Glow.",
+      "cooldown": 0,
+      "castTime": 0.15,
+      "recovery": 0.28,
+      "range": 22,
+      "targeting": "direction",
+      "gain": 3,
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 32,
+          "range": 22,
+          "radius": 0.35,
+          "visual": "bolt",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.16
+              },
+              "school": "holy",
+              "stagger": 3,
+              "feel": "small"
+            }
+          ]
+        }
+      ],
+      "comboNext": "heal.dart2",
+      "comboWindow": 0.9,
+      "feel": "small",
+      "tags": [
+        "basic",
+        "ranged"
+      ],
+      "vfx": {
+        "release": "none",
+        "impact": "holy",
+        "anim": "cast_fwd",
+        "color": 16771496
+      }
+    },
+    {
+      "id": "heal.dart2",
+      "name": "Lumen Dart",
+      "icon": "✨",
+      "school": "holy",
+      "hudTags": [
+        "single_damage"
+      ],
+      "description": "A second dart for 18% power. Restores 3 Glow.",
+      "cooldown": 0,
+      "castTime": 0.15,
+      "recovery": 0.28,
+      "range": 22,
+      "targeting": "direction",
+      "gain": 3,
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 32,
+          "range": 22,
+          "radius": 0.35,
+          "visual": "bolt",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.18
+              },
+              "school": "holy",
+              "stagger": 3,
+              "feel": "small"
+            }
+          ]
+        }
+      ],
+      "comboNext": "heal.lance",
+      "comboWindow": 0.9,
+      "feel": "small",
+      "tags": [
+        "basic",
+        "ranged"
+      ],
+      "vfx": {
+        "release": "none",
+        "impact": "holy",
+        "anim": "cast_fwd",
+        "color": 16771496
+      }
+    },
+    {
+      "id": "heal.lance",
+      "name": "Prism Lance",
+      "icon": "🔆",
+      "school": "holy",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "description": "Finisher: a lance that pierces every enemy in its path for 32% power. Primed enemies it passes are detonated for another 50% power and refund 5 Glow each. Restores 6 Glow.",
+      "cooldown": 0,
+      "castTime": 0.25,
+      "recovery": 0.36,
+      "range": 24,
+      "targeting": "direction",
+      "gain": 6,
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 40,
+          "range": 24,
+          "radius": 0.5,
+          "pierce": -1,
+          "visual": "wave",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.32
+              },
+              "school": "holy",
+              "stagger": 12,
+              "feel": "medium"
+            },
+            {
+              "type": "detonate",
+              "shape": {
+                "kind": "target"
+              },
+              "refund": 5,
+              "bonus": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 0.5
+                  },
+                  "school": "holy",
+                  "stagger": 15,
+                  "feel": "large"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "feel": "medium",
+      "tags": [
+        "basic",
+        "ranged",
+        "finisher",
+        "detonator"
+      ],
+      "vfx": {
+        "cast": "charge_glow",
+        "release": "beam",
+        "impact": "holy",
+        "anim": "cast_fwd",
+        "color": 16774872
+      }
+    },
+    {
+      "id": "heal.glare",
+      "name": "Glarebrand",
+      "icon": "☀️",
+      "school": "holy",
+      "hudTags": [
+        "interrupt",
+        "aoe_damage"
+      ],
+      "description": "Flare a cone of light 8 m ahead: 70% power, interrupts casts (3 s lockout) and Ignites enemies (fire over time, primed for detonation). Restores 10 Glow.",
+      "cooldown": 9,
+      "castTime": 0.2,
+      "recovery": 0.32,
+      "range": 8,
+      "targeting": "direction",
+      "gain": 10,
+      "effects": [
+        {
+          "type": "interrupt",
+          "shape": {
+            "kind": "cone",
+            "range": 8,
+            "arcDeg": 50
+          },
+          "lockout": 3
+        },
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "cone",
+            "range": 8,
+            "arcDeg": 50
+          },
+          "amount": {
+            "power": 0.7
+          },
+          "school": "holy",
+          "stagger": 20,
+          "feel": "medium",
+          "onHit": [
+            {
+              "type": "status",
+              "status": "st.ignited"
+            }
+          ]
+        }
+      ],
+      "feel": "medium",
+      "tags": [
+        "heavy",
+        "interrupt",
+        "primer",
+        "ranged"
+      ],
+      "vfx": {
+        "cast": "charge_glow",
+        "release": "nova",
+        "impact": "fire",
+        "anim": "cast_fwd",
+        "color": 16761418
+      }
+    },
+    {
+      "id": "heal.mend",
+      "name": "Lantern Touch",
+      "icon": "💛",
+      "school": "holy",
+      "hudTags": [
+        "single_heal"
+      ],
+      "description": "Heal the ally you target (or the most hurt ally in range, you included) for 180% power and leave Afterglow (12% power per second for 6 s). Costs 22 Glow.",
+      "cooldown": 0,
+      "cost": 22,
+      "castTime": 0.36,
+      "recovery": 0.2,
+      "range": 25,
+      "targeting": "ally",
+      "moveMult": 0.6,
+      "effects": [
+        {
+          "type": "heal",
+          "shape": {
+            "kind": "target"
+          },
+          "amount": {
+            "power": 1.8
+          },
+          "feel": "small"
+        },
+        {
+          "type": "status",
+          "shape": {
+            "kind": "target"
+          },
+          "affects": "allies",
+          "status": "st.afterglow"
+        }
+      ],
+      "feel": "small",
+      "tags": [
+        "heal",
+        "single-target",
+        "ranged"
+      ],
+      "vfx": {
+        "cast": "charge_glow",
+        "release": "heal_burst",
+        "impact": "heal",
+        "anim": "cast_fwd",
+        "color": 16771496
+      }
+    },
+    {
+      "id": "heal.sanctuary",
+      "name": "Gleaming Ground",
+      "icon": "⭕",
+      "school": "holy",
+      "hudTags": [
+        "group_heal",
+        "aoe_damage"
+      ],
+      "description": "Lay a 4.5 m circle of gleaming light at the aim point for 6 s: allies inside heal 32% power and enemies inside take 12% power every second. Costs 30 Glow.",
+      "cooldown": 14,
+      "cost": 30,
+      "castTime": 0.4,
+      "recovery": 0.25,
+      "range": 20,
+      "targeting": "ground",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 4.5,
+        "at": "aim"
+      },
+      "effects": [
+        {
+          "type": "zone",
+          "at": "aim",
+          "shape": {
+            "kind": "circle",
+            "radius": 4.5
+          },
+          "duration": 8.64,
+          "interval": 1,
+          "visual": "holy_ground",
+          "onTick": [
+            {
+              "type": "heal",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.32
+              }
+            },
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.12
+              },
+              "school": "holy"
+            }
+          ]
+        }
+      ],
+      "feel": "small",
+      "tags": [
+        "heal",
+        "aoe",
+        "ground",
+        "zone"
+      ],
+      "vfx": {
+        "cast": "ground_rune",
+        "release": "heal_burst",
+        "impact": "heal",
+        "anim": "cast_up",
+        "color": 16771496
+      }
+    },
+    {
+      "id": "heal.ward",
+      "name": "Facet Shield",
+      "icon": "💠",
+      "school": "arcane",
+      "hudTags": [
+        "shield",
+        "cleanse",
+        "damage_reduction"
+      ],
+      "description": "Instantly ward an ally (or the most hurt ally) with a shield of 170% power for 8 s and cleanse up to 2 harmful effects. Costs 20 Glow.",
+      "cooldown": 8.5,
+      "cost": 20,
+      "castTime": 0,
+      "recovery": 0.2,
+      "range": 25,
+      "targeting": "ally",
+      "effects": [
+        {
+          "type": "shield",
+          "shape": {
+            "kind": "target"
+          },
+          "amount": {
+            "power": 2.13248
+          },
+          "duration": 8
+        },
+        {
+          "type": "cleanse",
+          "shape": {
+            "kind": "target"
+          },
+          "count": 2
+        },
+        {
+          "type": "status",
+          "shape": {
+            "kind": "target"
+          },
+          "affects": "allies",
+          "status": "st.sheltered"
+        }
+      ],
+      "feel": "small",
+      "tags": [
+        "defensive",
+        "shield",
+        "cleanse",
+        "single-target"
+      ],
+      "vfx": {
+        "release": "buff_aura",
+        "impact": "holy",
+        "anim": "cast_fwd",
+        "color": 12577023
+      }
+    },
+    {
+      "id": "heal.ult",
+      "name": "Dawn Chorus",
+      "icon": "🌅",
+      "school": "holy",
+      "hudTags": [
+        "revive",
+        "group_heal"
+      ],
+      "description": "Sing up the dawn: every fallen ally within 20 m rises with 50% health, all allies within 20 m heal for 250% power and gain Dawnlit (healing over time, +15% move speed for 8 s).",
+      "cooldown": 60,
+      "castTime": 0.8,
+      "recovery": 0.4,
+      "range": 20,
+      "targeting": "none",
+      "moveMult": 0.3,
+      "effects": [
+        {
+          "type": "revive",
+          "shape": {
+            "kind": "circle",
+            "radius": 20
+          },
+          "hpPct": 0.5
+        },
+        {
+          "type": "heal",
+          "shape": {
+            "kind": "circle",
+            "radius": 20
+          },
+          "amount": {
+            "power": 3.125
+          },
+          "feel": "large"
+        },
+        {
+          "type": "status",
+          "shape": {
+            "kind": "circle",
+            "radius": 20
+          },
+          "affects": "allies",
+          "status": "st.dawnlit"
+        }
+      ],
+      "feel": "large",
+      "tags": [
+        "ultimate",
+        "heal",
+        "revive",
+        "aoe"
+      ],
+      "vfx": {
+        "cast": "ground_rune",
+        "release": "nova",
+        "impact": "heal",
+        "anim": "cast_up",
+        "color": 16774872
+      }
+    },
+    {
+      "id": "heal.blink",
+      "name": "Glimmer Hop",
+      "icon": "💫",
+      "school": "arcane",
+      "hudTags": [
+        "mobility"
+      ],
+      "description": "Flash 7 m in your move direction, untouchable in transit. 2 charges.",
+      "cooldown": 6,
+      "charges": 2,
+      "castTime": 0,
+      "recovery": 0.15,
+      "range": 7,
+      "targeting": "direction",
+      "cancelsRecovery": true,
+      "cancelsWindup": true,
+      "effects": [
+        {
+          "type": "dash",
+          "distance": 7,
+          "duration": 0.08,
+          "direction": "move",
+          "iframes": true,
+          "through": true
+        }
+      ],
+      "feel": "small",
+      "tags": [
+        "dodge",
+        "mobility",
+        "blink"
+      ],
+      "vfx": {
+        "release": "blink",
+        "anim": "cast_up",
+        "color": 12577023
+      }
+    }
+  ],
+  "loadout": {
+    "basic": "heal.dart1",
+    "heavy": "heal.glare",
+    "a1": "heal.mend",
+    "a2": "heal.sanctuary",
+    "a3": "heal.ward",
+    "ult": "heal.ult",
+    "dodge": "heal.blink"
+  },
+  "visual": {
+    "archetype": "humanoid",
+    "build": "medium",
+    "scale": 1,
+    "primary": 16050898,
+    "secondary": 9071146,
+    "glow": 16761418,
+    "weapon": "staff",
+    "headgear": "crown",
+    "extras": [
+      "halo"
+    ]
+  },
+  "flags": [],
+  "passives": [
+    "st.inner_light"
+  ]
+}

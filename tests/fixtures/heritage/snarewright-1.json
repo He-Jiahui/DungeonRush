@@ -1,0 +1,640 @@
+{
+  "classId": "class.snarewright",
+  "classKey": "snarewright",
+  "role": "dps",
+  "name": "Snarewright",
+  "isPlayer": true,
+  "stats": {
+    "maxHp": 920,
+    "power": 100,
+    "armor": 0.06,
+    "haste": 0,
+    "crit": 0.060000000000000005,
+    "critMult": 1.79,
+    "moveSpeed": 5.8,
+    "healPower": 1,
+    "damageDealtMult": 1,
+    "damageTakenMult": 1,
+    "threatMult": 1,
+    "maxResource": 100,
+    "resourceRegen": 5,
+    "poise": 90
+  },
+  "abilities": [
+    {
+      "id": "snare.shot1",
+      "name": "Reed Shot",
+      "icon": "🏹",
+      "school": "physical",
+      "hudTags": [
+        "single_damage"
+      ],
+      "description": "Loose a reed arrow at up to 26 m for 24% power. Builds 4 Tension.",
+      "cooldown": 0,
+      "castTime": 0.2,
+      "recovery": 0.24,
+      "range": 26,
+      "targeting": "direction",
+      "gain": 4,
+      "moveMult": 0.75,
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 44,
+          "range": 26,
+          "radius": 0.35,
+          "visual": "hunt_arrow",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.24
+              },
+              "school": "physical",
+              "stagger": 3,
+              "feel": "small"
+            }
+          ]
+        }
+      ],
+      "comboNext": "snare.shot2",
+      "comboWindow": 1,
+      "feel": "small",
+      "tags": [
+        "basic",
+        "ranged"
+      ],
+      "vfx": {
+        "cast": "bow_draw",
+        "release": "arrow_loose",
+        "impact": "spark",
+        "anim": "shoot",
+        "color": 14221194
+      }
+    },
+    {
+      "id": "snare.shot2",
+      "name": "Fletch Shot",
+      "icon": "🏹",
+      "school": "physical",
+      "hudTags": [
+        "single_damage"
+      ],
+      "description": "A second, quicker-nocked arrow at up to 26 m for 26% power. Builds 4 Tension.",
+      "cooldown": 0,
+      "castTime": 0.2,
+      "recovery": 0.24,
+      "range": 26,
+      "targeting": "direction",
+      "gain": 4,
+      "moveMult": 0.75,
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 44,
+          "range": 26,
+          "radius": 0.35,
+          "visual": "hunt_arrow",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.26
+              },
+              "school": "physical",
+              "stagger": 4,
+              "feel": "small"
+            }
+          ]
+        }
+      ],
+      "comboNext": "snare.shot3",
+      "comboWindow": 1,
+      "feel": "small",
+      "tags": [
+        "basic",
+        "ranged"
+      ],
+      "vfx": {
+        "cast": "bow_draw",
+        "release": "arrow_loose",
+        "impact": "spark",
+        "anim": "shoot",
+        "color": 14221194
+      }
+    },
+    {
+      "id": "snare.shot3",
+      "name": "Broadhead",
+      "icon": "🎯",
+      "school": "physical",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "description": "Finisher: a broad-headed arrow out to 26 m that pierces 2 enemies for 48% power each and Marks them (primed). Builds 8 Tension.",
+      "cooldown": 0,
+      "castTime": 0.28,
+      "recovery": 0.34,
+      "range": 26,
+      "targeting": "direction",
+      "gain": 8,
+      "moveMult": 0.55,
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 48,
+          "range": 26,
+          "radius": 0.45,
+          "pierce": 1,
+          "visual": "barbed_arrow",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.48
+              },
+              "school": "physical",
+              "stagger": 12,
+              "feel": "medium"
+            },
+            {
+              "type": "status",
+              "shape": {
+                "kind": "target"
+              },
+              "status": "st.marked"
+            }
+          ]
+        }
+      ],
+      "feel": "medium",
+      "tags": [
+        "basic",
+        "ranged",
+        "finisher",
+        "primer"
+      ],
+      "vfx": {
+        "cast": "bow_draw",
+        "release": "arrow_loose",
+        "impact": "spark",
+        "anim": "shoot",
+        "color": 14221194
+      }
+    },
+    {
+      "id": "snare.longdraw",
+      "name": "Longdraw",
+      "icon": "🪶",
+      "school": "physical",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "description": "Draw for 0.75 s, then loose a barbed arrow out to 30 m that pierces 3 enemies: 150% power each, and a primed enemy is detonated for another 120% power and refunds 15 Tension. Costs 30 Tension.",
+      "cooldown": 7,
+      "cost": 30,
+      "castTime": 0.75,
+      "recovery": 0.3,
+      "range": 30,
+      "targeting": "direction",
+      "moveMult": 0.3,
+      "tracking": true,
+      "telegraph": "auto",
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 60,
+          "range": 30,
+          "radius": 0.55,
+          "pierce": 2,
+          "visual": "barbed_arrow",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 1.5
+              },
+              "school": "physical",
+              "stagger": 35,
+              "feel": "large"
+            },
+            {
+              "type": "detonate",
+              "shape": {
+                "kind": "target"
+              },
+              "refund": 15,
+              "bonus": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 1.2
+                  },
+                  "school": "physical",
+                  "stagger": 30,
+                  "feel": "large"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "feel": "large",
+      "tags": [
+        "heavy",
+        "ranged",
+        "detonator",
+        "charged"
+      ],
+      "vfx": {
+        "cast": "bow_draw",
+        "release": "arrow_loose",
+        "impact": "burst",
+        "anim": "shoot",
+        "color": 14221194
+      }
+    },
+    {
+      "id": "snare.gripjaw",
+      "name": "Gripjaw Snare",
+      "icon": "🪤",
+      "school": "physical",
+      "hudTags": [
+        "crowd_control",
+        "aoe_damage"
+      ],
+      "description": "Toss a jaw trap up to 24 m. It arms after 0.5 s and waits up to 20 s; the first enemy to step within 2.5 m springs it: 60% power to everything inside, held fast for 2 s and Marked (primed). 2 charges. Costs 15 Tension.",
+      "cooldown": 10,
+      "charges": 2,
+      "cost": 15,
+      "castTime": 0.25,
+      "recovery": 0.3,
+      "range": 24,
+      "targeting": "ground",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 2.5,
+        "at": "aim"
+      },
+      "effects": [
+        {
+          "type": "zone",
+          "at": "aim",
+          "shape": {
+            "kind": "circle",
+            "radius": 2.5
+          },
+          "delay": 0.5,
+          "duration": 20,
+          "trap": true,
+          "visual": "snare_jaw",
+          "onTick": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.6
+              },
+              "school": "physical",
+              "stagger": 20,
+              "feel": "medium"
+            },
+            {
+              "type": "status",
+              "shape": {
+                "kind": "target"
+              },
+              "status": "st.snare.gripped"
+            },
+            {
+              "type": "status",
+              "shape": {
+                "kind": "target"
+              },
+              "status": "st.marked"
+            }
+          ]
+        }
+      ],
+      "feel": "medium",
+      "tags": [
+        "trap",
+        "ground",
+        "primer",
+        "control",
+        "ranged"
+      ],
+      "vfx": {
+        "cast": "bow_draw",
+        "release": "trap_toss",
+        "impact": "spark",
+        "anim": "cast_fwd",
+        "color": 4156218
+      }
+    },
+    {
+      "id": "snare.recoil",
+      "name": "Recoil Shot",
+      "icon": "↩️",
+      "school": "physical",
+      "hudTags": [
+        "interrupt",
+        "mobility",
+        "single_damage"
+      ],
+      "description": "Instantly snap an arrow along a 26 m line: interrupts every cast it crosses (4 s lockout) and hits the first enemy for 40% power, while the recoil throws you 5 m back. Builds 10 Tension.",
+      "cooldown": 12,
+      "castTime": 0,
+      "recovery": 0.2,
+      "range": 26,
+      "targeting": "direction",
+      "gain": 10,
+      "effects": [
+        {
+          "type": "interrupt",
+          "shape": {
+            "kind": "line",
+            "length": 26,
+            "width": 1.6
+          },
+          "lockout": 4
+        },
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "line",
+            "length": 26,
+            "width": 1.6
+          },
+          "maxTargets": 1,
+          "amount": {
+            "power": 0.4
+          },
+          "school": "physical",
+          "stagger": 20,
+          "feel": "medium"
+        },
+        {
+          "type": "dash",
+          "distance": 5,
+          "duration": 0.18,
+          "direction": "back"
+        }
+      ],
+      "feel": "medium",
+      "tags": [
+        "interrupt",
+        "ranged",
+        "mobility",
+        "escape"
+      ],
+      "vfx": {
+        "release": "arrow_loose",
+        "impact": "spark",
+        "anim": "shoot",
+        "color": 14221194
+      }
+    },
+    {
+      "id": "snare.cask",
+      "name": "Blastcask Snare",
+      "icon": "🛢️",
+      "school": "fire",
+      "hudTags": [
+        "aoe_damage",
+        "crowd_control"
+      ],
+      "description": "Roll a powder cask up to 24 m. It arms after 0.6 s and waits up to 20 s; the first enemy to step within 4 m sets it off: Marked enemies inside are detonated for 90% power, then everything inside takes 130% power, is knocked back and Ignited (primed). Costs 30 Tension.",
+      "cooldown": 14,
+      "cost": 30,
+      "castTime": 0.3,
+      "recovery": 0.3,
+      "range": 24,
+      "targeting": "ground",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 4,
+        "at": "aim"
+      },
+      "effects": [
+        {
+          "type": "zone",
+          "at": "aim",
+          "shape": {
+            "kind": "circle",
+            "radius": 4
+          },
+          "delay": 0.6,
+          "duration": 20,
+          "trap": true,
+          "visual": "snare_cask",
+          "onTick": [
+            {
+              "type": "detonate",
+              "shape": {
+                "kind": "target"
+              },
+              "primers": [
+                "mark"
+              ],
+              "bonus": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 0.9
+                  },
+                  "school": "fire",
+                  "stagger": 15,
+                  "feel": "large"
+                }
+              ]
+            },
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 1.3
+              },
+              "school": "fire",
+              "stagger": 30,
+              "knockback": 1.5,
+              "feel": "large"
+            },
+            {
+              "type": "status",
+              "shape": {
+                "kind": "target"
+              },
+              "status": "st.ignited"
+            }
+          ]
+        }
+      ],
+      "feel": "large",
+      "tags": [
+        "trap",
+        "ground",
+        "aoe",
+        "detonator",
+        "primer",
+        "ranged"
+      ],
+      "vfx": {
+        "cast": "bow_draw",
+        "release": "trap_toss",
+        "impact": "fire",
+        "anim": "cast_fwd",
+        "color": 16751162
+      }
+    },
+    {
+      "id": "snare.ult",
+      "name": "Thousandfletch",
+      "icon": "🌧️",
+      "school": "physical",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "description": "Loose a sky-full of arrows at a point up to 24 m away: after 0.4 s they rain on a 5.5 m circle every 0.25 s for 3 s, each volley dealing 21% power to everything inside.",
+      "cooldown": 60,
+      "castTime": 0.35,
+      "recovery": 0.4,
+      "range": 24,
+      "targeting": "ground",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 5.5,
+        "at": "aim"
+      },
+      "effects": [
+        {
+          "type": "zone",
+          "at": "aim",
+          "shape": {
+            "kind": "circle",
+            "radius": 5.5
+          },
+          "delay": 0.4,
+          "duration": 3,
+          "interval": 0.25,
+          "visual": "arrow_rain",
+          "onTick": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.21
+              },
+              "school": "physical",
+              "stagger": 4,
+              "feel": "small"
+            }
+          ]
+        }
+      ],
+      "feel": "large",
+      "tags": [
+        "ultimate",
+        "burst",
+        "aoe",
+        "ranged",
+        "ground"
+      ],
+      "vfx": {
+        "cast": "bow_draw",
+        "release": "arrow_loose",
+        "impact": "spark",
+        "anim": "cast_up",
+        "color": 14221194
+      }
+    },
+    {
+      "id": "snare.tumble",
+      "name": "Briar Tumble",
+      "icon": "🍂",
+      "school": "physical",
+      "hudTags": [
+        "mobility"
+      ],
+      "description": "Tumble 6 m in your move direction, untouchable while rolling. 2 charges.",
+      "cooldown": 5,
+      "charges": 2,
+      "castTime": 0,
+      "recovery": 0.15,
+      "range": 6,
+      "targeting": "direction",
+      "cancelsRecovery": true,
+      "cancelsWindup": true,
+      "effects": [
+        {
+          "type": "dash",
+          "distance": 6,
+          "duration": 0.25,
+          "direction": "move",
+          "iframes": true
+        }
+      ],
+      "feel": "small",
+      "tags": [
+        "dodge",
+        "mobility"
+      ],
+      "vfx": {
+        "release": "none",
+        "anim": "spin",
+        "color": 4156218
+      }
+    }
+  ],
+  "loadout": {
+    "basic": "snare.shot1",
+    "heavy": "snare.longdraw",
+    "a1": "snare.gripjaw",
+    "a2": "snare.recoil",
+    "a3": "snare.cask",
+    "ult": "snare.ult",
+    "dodge": "snare.tumble"
+  },
+  "visual": {
+    "archetype": "humanoid",
+    "build": "slim",
+    "scale": 1,
+    "primary": 4156218,
+    "secondary": 2826774,
+    "glow": 14221194,
+    "weapon": "bow",
+    "headgear": "hood",
+    "extras": [
+      "quiver",
+      "cloak"
+    ]
+  },
+  "flags": [],
+  "passives": [
+    "st.snare.patient"
+  ]
+}

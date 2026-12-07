@@ -1,0 +1,679 @@
+{
+  "classId": "class.ashbinder",
+  "classKey": "ashbinder",
+  "role": "dps",
+  "name": "Ashbinder",
+  "isPlayer": true,
+  "stats": {
+    "maxHp": 1668.9088000000002,
+    "power": 163.3,
+    "armor": 0.06,
+    "haste": 0,
+    "crit": 0.1,
+    "critMult": 1.79,
+    "moveSpeed": 5.8,
+    "healPower": 1,
+    "damageDealtMult": 1,
+    "damageTakenMult": 1,
+    "threatMult": 1,
+    "maxResource": 100,
+    "resourceRegen": 5,
+    "poise": 90
+  },
+  "abilities": [
+    {
+      "id": "ash.flick1",
+      "name": "Cinder Flick",
+      "icon": "🔸",
+      "school": "fire",
+      "hudTags": [
+        "single_damage"
+      ],
+      "description": "Flick a live cinder at up to 24 m for 25% power. Restores 3 Kindling.",
+      "cooldown": 0,
+      "castTime": 0.22,
+      "recovery": 0.26,
+      "range": 24,
+      "targeting": "direction",
+      "gain": 3,
+      "moveMult": 0.7,
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 34,
+          "range": 24,
+          "radius": 0.35,
+          "visual": "ember_flick",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.25
+              },
+              "school": "fire",
+              "stagger": 3,
+              "feel": "small"
+            }
+          ]
+        }
+      ],
+      "comboNext": "ash.flick2",
+      "comboWindow": 1,
+      "feel": "small",
+      "tags": [
+        "basic",
+        "ranged"
+      ],
+      "vfx": {
+        "cast": "fiend_brand",
+        "release": "cinder_cast",
+        "impact": "fire",
+        "anim": "cast_fwd",
+        "color": 16742954
+      }
+    },
+    {
+      "id": "ash.flick2",
+      "name": "Coal Flick",
+      "icon": "🔸",
+      "school": "fire",
+      "hudTags": [
+        "single_damage"
+      ],
+      "description": "A second, hotter coal at up to 24 m for 27% power. Restores 3 Kindling.",
+      "cooldown": 0,
+      "castTime": 0.22,
+      "recovery": 0.26,
+      "range": 24,
+      "targeting": "direction",
+      "gain": 3,
+      "moveMult": 0.7,
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 34,
+          "range": 24,
+          "radius": 0.35,
+          "visual": "ember_flick",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.27
+              },
+              "school": "fire",
+              "stagger": 4,
+              "feel": "small"
+            }
+          ]
+        }
+      ],
+      "comboNext": "ash.flick3",
+      "comboWindow": 1,
+      "feel": "small",
+      "tags": [
+        "basic",
+        "ranged"
+      ],
+      "vfx": {
+        "cast": "fiend_brand",
+        "release": "cinder_cast",
+        "impact": "fire",
+        "anim": "cast_fwd",
+        "color": 16742954
+      }
+    },
+    {
+      "id": "ash.flick3",
+      "name": "Furnace Dart",
+      "icon": "🔥",
+      "school": "fire",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "description": "Finisher: a white-hot dart out to 26 m that pierces 2 enemies for 50% power each. Restores 8 Kindling.",
+      "cooldown": 0,
+      "castTime": 0.3,
+      "recovery": 0.34,
+      "range": 26,
+      "targeting": "direction",
+      "gain": 8,
+      "moveMult": 0.5,
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 40,
+          "range": 26,
+          "radius": 0.5,
+          "pierce": 1,
+          "visual": "ember_flick",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.5
+              },
+              "school": "fire",
+              "stagger": 12,
+              "feel": "medium"
+            }
+          ]
+        }
+      ],
+      "feel": "medium",
+      "tags": [
+        "basic",
+        "ranged",
+        "finisher"
+      ],
+      "vfx": {
+        "cast": "fiend_brand",
+        "release": "cinder_cast",
+        "impact": "fire",
+        "anim": "cast_fwd",
+        "color": 16757575
+      }
+    },
+    {
+      "id": "ash.cinderheart",
+      "name": "Cinderheart",
+      "icon": "❤️‍🔥",
+      "school": "fire",
+      "hudTags": [
+        "single_damage"
+      ],
+      "description": "Charge for 0.6 s, then hurl a brimstone heart out to 26 m that follows your target: 160% power, and a primed enemy is detonated for another 120% power and refunds 15 Kindling. Costs 30 Kindling.",
+      "cooldown": 7,
+      "cost": 30,
+      "castTime": 0.6,
+      "recovery": 0.3,
+      "range": 26,
+      "targeting": "direction",
+      "moveMult": 0.35,
+      "tracking": true,
+      "telegraph": "auto",
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 38,
+          "range": 26,
+          "radius": 0.6,
+          "visual": "brimstone",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 2.129600000000001
+              },
+              "school": "fire",
+              "stagger": 35,
+              "feel": "large"
+            },
+            {
+              "type": "detonate",
+              "shape": {
+                "kind": "target"
+              },
+              "refund": 15,
+              "bonus": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 1.5972000000000004
+                  },
+                  "school": "fire",
+                  "stagger": 30,
+                  "feel": "large"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "feel": "large",
+      "tags": [
+        "heavy",
+        "ranged",
+        "detonator",
+        "charged"
+      ],
+      "vfx": {
+        "cast": "fiend_brand",
+        "release": "cinder_cast",
+        "impact": "fire",
+        "anim": "cast_fwd",
+        "color": 16742954
+      }
+    },
+    {
+      "id": "ash.gnawling",
+      "name": "Call Gnawling",
+      "icon": "👹",
+      "school": "fire",
+      "hudTags": [
+        "summon",
+        "aoe_damage"
+      ],
+      "description": "Hurl a brimstone seed up to 24 m: 30% power to the first enemy hit, and a Gnawling latches onto it for 8 s, biting everything within 2.5 m of it every second for 12% power and Igniting it (primed). Costs 25 Kindling.",
+      "cooldown": 12,
+      "cost": 25,
+      "castTime": 0.3,
+      "recovery": 0.3,
+      "range": 24,
+      "targeting": "direction",
+      "effects": [
+        {
+          "type": "projectile",
+          "speed": 30,
+          "range": 24,
+          "radius": 0.45,
+          "visual": "brimstone",
+          "onHit": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.3993000000000001
+              },
+              "school": "fire",
+              "stagger": 8,
+              "feel": "medium"
+            },
+            {
+              "type": "zone",
+              "at": "target",
+              "follow": "target",
+              "shape": {
+                "kind": "circle",
+                "radius": 2.5
+              },
+              "duration": 10,
+              "interval": 1,
+              "visual": "fiend_latch",
+              "onTick": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 0.15972000000000006
+                  },
+                  "school": "fire",
+                  "stagger": 4,
+                  "feel": "small"
+                },
+                {
+                  "type": "status",
+                  "status": "st.ignited",
+                  "duration": 7.5
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "feel": "medium",
+      "tags": [
+        "summon",
+        "primer",
+        "ranged"
+      ],
+      "vfx": {
+        "cast": "fiend_brand",
+        "release": "summon_rift",
+        "impact": "fire",
+        "anim": "cast_fwd",
+        "color": 14173242
+      }
+    },
+    {
+      "id": "ash.brand",
+      "name": "Choking Brand",
+      "icon": "🌫️",
+      "school": "shadow",
+      "hudTags": [
+        "interrupt",
+        "single_damage"
+      ],
+      "description": "Instantly lash a brand of choking smoke along a 22 m line: interrupts every cast it crosses (4 s lockout) and sears the first enemy for 40% power, Igniting it (primed). Restores 10 Kindling.",
+      "cooldown": 10,
+      "castTime": 0,
+      "recovery": 0.2,
+      "range": 22,
+      "targeting": "direction",
+      "gain": 15,
+      "effects": [
+        {
+          "type": "interrupt",
+          "shape": {
+            "kind": "line",
+            "length": 22,
+            "width": 1.6
+          },
+          "lockout": 4
+        },
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "line",
+            "length": 22,
+            "width": 1.6
+          },
+          "maxTargets": 1,
+          "amount": {
+            "power": 0.4
+          },
+          "school": "shadow",
+          "stagger": 20,
+          "feel": "medium",
+          "onHit": [
+            {
+              "type": "status",
+              "status": "st.ignited"
+            }
+          ]
+        }
+      ],
+      "feel": "medium",
+      "tags": [
+        "interrupt",
+        "ranged",
+        "primer"
+      ],
+      "vfx": {
+        "release": "beam",
+        "impact": "shadow",
+        "anim": "cast_fwd",
+        "color": 6969958
+      }
+    },
+    {
+      "id": "ash.gate",
+      "name": "Brimstone Gate",
+      "icon": "🕳️",
+      "school": "fire",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "description": "Mark a 4.5 m rift up to 22 m away; 1 s later it tears open for 150% power, detonating Ignited enemies for another 90% power, then smoulders for 3 s, burning everything on it for 12% power every 0.5 s. Costs 35 Kindling.",
+      "cooldown": 16,
+      "cost": 35,
+      "castTime": 0.3,
+      "recovery": 0.3,
+      "range": 22,
+      "targeting": "ground",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 4.5,
+        "at": "aim"
+      },
+      "effects": [
+        {
+          "type": "zone",
+          "at": "aim",
+          "shape": {
+            "kind": "circle",
+            "radius": 4.5
+          },
+          "delay": 1,
+          "duration": 0,
+          "visual": "brimstone_gate",
+          "onTick": [
+            {
+              "type": "detonate",
+              "shape": {
+                "kind": "target"
+              },
+              "primers": [
+                "ignite"
+              ],
+              "bonus": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 0.9
+                  },
+                  "school": "fire",
+                  "stagger": 20,
+                  "feel": "large"
+                }
+              ]
+            },
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 1.5
+              },
+              "school": "fire",
+              "stagger": 35,
+              "knockback": 1,
+              "feel": "large"
+            }
+          ]
+        },
+        {
+          "type": "zone",
+          "at": "aim",
+          "shape": {
+            "kind": "circle",
+            "radius": 4.5
+          },
+          "delay": 1,
+          "duration": 3,
+          "interval": 0.5,
+          "visual": "fire_pool",
+          "onTick": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.12
+              },
+              "school": "fire",
+              "stagger": 0,
+              "feel": "none"
+            }
+          ]
+        },
+        {
+          "type": "status",
+          "shape": {
+            "kind": "circle",
+            "radius": 4.5,
+            "at": "aim"
+          },
+          "status": "st.ignited"
+        }
+      ],
+      "feel": "large",
+      "tags": [
+        "aoe",
+        "ground",
+        "delayed",
+        "detonator",
+        "ranged"
+      ],
+      "vfx": {
+        "cast": "fiend_brand",
+        "release": "summon_rift",
+        "impact": "fire",
+        "anim": "cast_up",
+        "color": 16757575
+      }
+    },
+    {
+      "id": "ash.ult",
+      "name": "Call the Ruinmaw",
+      "icon": "🐲",
+      "school": "fire",
+      "hudTags": [
+        "summon",
+        "aoe_damage",
+        "shield"
+      ],
+      "description": "Ward yourself with a shield of 80% power for 4 s and call the Ruinmaw up to 20 m away: 0.6 s later it rises and mauls everything within 5 m every 0.6 s for 6 s, 40% power a bite (10 bites), Igniting what it bites (primed).",
+      "cooldown": 45,
+      "castTime": 0.35,
+      "recovery": 0.4,
+      "range": 20,
+      "targeting": "ground",
+      "telegraph": {
+        "kind": "circle",
+        "radius": 5,
+        "at": "aim"
+      },
+      "effects": [
+        {
+          "type": "shield",
+          "affects": "self",
+          "shape": {
+            "kind": "circle",
+            "radius": 0.5
+          },
+          "amount": {
+            "power": 0.8
+          },
+          "duration": 4
+        },
+        {
+          "type": "zone",
+          "at": "aim",
+          "shape": {
+            "kind": "circle",
+            "radius": 5
+          },
+          "delay": 0.6,
+          "duration": 6,
+          "interval": 0.6,
+          "visual": "fiend_colossus",
+          "onTick": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.48
+              },
+              "school": "fire",
+              "stagger": 12,
+              "feel": "medium"
+            },
+            {
+              "type": "status",
+              "status": "st.ignited"
+            }
+          ]
+        }
+      ],
+      "feel": "large",
+      "tags": [
+        "ultimate",
+        "burst",
+        "summon",
+        "aoe",
+        "ranged",
+        "primer"
+      ],
+      "vfx": {
+        "cast": "fiend_brand",
+        "release": "summon_rift",
+        "impact": "fire",
+        "anim": "cast_up",
+        "color": 14173242
+      }
+    },
+    {
+      "id": "ash.slip",
+      "name": "Cinder Slip",
+      "icon": "💨",
+      "school": "shadow",
+      "hudTags": [
+        "mobility"
+      ],
+      "description": "Burst into ash and re-form 7 m away in your move direction, untouchable in between. 2 charges.",
+      "cooldown": 5,
+      "charges": 2,
+      "castTime": 0,
+      "recovery": 0.15,
+      "range": 7,
+      "targeting": "direction",
+      "cancelsRecovery": true,
+      "cancelsWindup": true,
+      "effects": [
+        {
+          "type": "dash",
+          "distance": 7,
+          "duration": 0.06,
+          "direction": "move",
+          "iframes": true,
+          "through": true
+        }
+      ],
+      "feel": "small",
+      "tags": [
+        "dodge",
+        "mobility",
+        "blink"
+      ],
+      "vfx": {
+        "release": "blink",
+        "anim": "cast_up",
+        "color": 6969958
+      }
+    }
+  ],
+  "loadout": {
+    "basic": "ash.flick1",
+    "heavy": "ash.cinderheart",
+    "a1": "ash.gnawling",
+    "a2": "ash.brand",
+    "a3": "ash.gate",
+    "ult": "ash.ult",
+    "dodge": "ash.slip"
+  },
+  "visual": {
+    "archetype": "humanoid",
+    "build": "slim",
+    "scale": 1,
+    "primary": 9051946,
+    "secondary": 2756628,
+    "glow": 16742954,
+    "weapon": "censer",
+    "headgear": "horned_hood",
+    "extras": [
+      "robe",
+      "embers"
+    ]
+  },
+  "flags": [],
+  "passives": [
+    "st.ash.banked"
+  ]
+}
