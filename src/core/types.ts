@@ -210,6 +210,7 @@ export interface ZoneEffect extends EffectBase {
   follow?: 'caster' | 'target';
   /** Seek the owner's current hostile, or return to the owner, in metres per second. */
   followSpeed?: number;
+  oncePerTarget?:boolean;
   /** view preset: 'fire_pool' | 'frost_field' | 'heal_circle' | 'void_pool' | 'storm' | 'rune' | 'quake' | 'poison' | 'holy_ground' */
   visual?: string;
   /**
@@ -356,6 +357,7 @@ export const HUD_ROLE_TAGS = [
 export type HudRoleTag = typeof HUD_ROLE_TAGS[number];
 
 export interface AbilityDef {
+  circuit?:{radius:number;maxTargets:number};
   /** Required on player skills; enemy abilities do not appear on the action bar. */
   hudTags?: readonly HudRoleTag[];
   id: string;
@@ -458,6 +460,8 @@ export interface StatusDef {
   surface?: (typeof SURFACE_OVERLAYS)[number];
   surfaceBy?: 'stacks';
   onMaxStacks?: string;
+  timerRate?:{status?:string;zone?:string;mult:number};
+  knockbackImmune?:boolean;blockDebuffs?:boolean;breakOnDamage?:boolean;endOnMove?:boolean;endOnDodge?:boolean;endOnJump?:boolean;frontReduction?:number;
   onStruck?:EffectDef[];
   onAvoid?:EffectDef[];
   threshold?:{below:number;effects:EffectDef[]};

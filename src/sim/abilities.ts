@@ -218,6 +218,7 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   const r = w.rt(e);
   if (e.action) w.endAction(e);
   r.castSnapshot=mods.length?{def,potency}:undefined;
+  if(def.tags?.includes('dodge'))for(const s of e.statuses.slice())if(getStatus(s.id).endOnDodge)w.removeStatus(e,s.id);
   for(const {s,mod} of mods)if(mod.consume){if(s.stacks>1){s.stacks--;w.recomputeStats(e);}else w.removeStatus(e,s.id);}
   if (e.comboNext !== def.id) r.chainRoot = def.comboNext ? def.id : null;
   e.comboNext = null;
@@ -277,6 +278,7 @@ function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
   if (e.action !== a) return;
   a.telegraph = null;
   if (def.channel && def.channel.duration > 0) {
+    if(def.circuit){w.rt(e).circuit={origin:{...e.pos},visited:new Set()};w.deriveFlags(e);}
     a.phase = 'channel';
     a.t = 0;
     a.duration = def.channel.duration * hasteScale(e);
@@ -345,9 +347,16 @@ export function advanceActions(w: World, dt: number): void {
       const interval = Math.max(1e-3, def.channel?.interval ?? 1) * hasteScale(e);
       while (a.tickLeft <= 1e-6 && e.action === a && e.alive) {
         a.tickLeft += interval;
+        if(def.circuit&&r.circuit){
+          const route=r.circuit;
+          const target=w.hostiles().filter(t=>t.alive&&!route.visited.has(t.id)&&vdist(t.pos,route.origin)<=def.circuit!.radius&&w.lineOfSight(e.pos,t.pos)).sort((u,v)=>vdist(e.pos,u.pos)-vdist(e.pos,v.pos)||u.id-v.id)[0];
+          if(!target||route.visited.size>=def.circuit.maxTargets)continue;
+          route.visited.add(target.id);a.targetId=target.id;a.yaw=yawTo(e.pos,target.pos);a.aimPoint={...target.pos};
+          w.applyEffects(e,[{type:'dash',direction:'toTarget',distance:def.circuit.radius*2,duration:0,through:true,iframes:true}],{target,yaw:a.yaw});
+        }
         if (def.channelEffects && def.channelEffects.length) runEffects(w, def.channelEffects, effectCtx(w, e, a), w.newSerial());
       }
-      if (e.action === a && e.alive && a.t >= a.duration - 1e-9) toRecovery(w, e, def, a);
+      if (e.action === a && e.alive && a.t >= a.duration - 1e-9){w.endCircuit(e);toRecovery(w, e, def, a);}
     } else if (a.t >= a.duration - 1e-9) {
       w.endAction(e);
     }

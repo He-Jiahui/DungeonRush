@@ -7,6 +7,7 @@ import type { World } from './world';
 
 /** simulation-side bookkeeping for a projectile or zone */
 export interface HazardMeta {
+  affected?:Set<number>;
   /** the spawning entity; kept even after it dies or despawns so lingering hazards still resolve */
   owner: Entity | null;
   serial: number;
@@ -259,6 +260,7 @@ function tickZone(w: World, z: Zone, m: HazardMeta): void {
   if (each.length === 0) return;
   for (const e of w.queryShape(z.shape,undefined,owner)) {
     if (!each.some((eff) => affectsOk(owner, e, eff.affects ?? defaultAffects(eff)))) continue;
+    if(z.def.oncePerTarget){const hit=m.affected??=new Set();if(hit.has(e.id))continue;hit.add(e.id);}
     runEffects(w, each, { ...base, target: e }, serial);
   }
 }
@@ -363,7 +365,7 @@ export function updateZones(w: World, dt: number): void {
       if (trapHasPrey(w, z)) springTrap(w, z, m);
       continue;
     }
-    z.tickLeft -= dt;
+    z.tickLeft -= dt*w.timerRate(z.ownerId,'zone',z.abilityId);
     if (z.tickLeft <= 1e-6) {
       z.tickLeft += Math.max(1e-3, z.def.interval ?? 0.5);
       tickZone(w, z, m);

@@ -354,6 +354,7 @@ export class World implements IWorld {
     }
     const r = this.rt(e);
     if (r.dash && r.dash.iframes) invuln = true;
+    if(r.circuit)invuln=true;
     const newlyStunned = stun && !e.stunned;
     const newlySilenced = silence && !e.silenced;
     e.stunned = stun;
@@ -385,7 +386,7 @@ export class World implements IWorld {
     if (!target.alive) return null;
     const src = srcId !== null ? this.byId.get(srcId) ?? null : null;
     const hostileSource = !src || src.team !== target.team;
-    if (def.kind === 'debuff' && hostileSource && target.invulnerable) return null;
+    if (def.kind === 'debuff' && hostileSource && (target.invulnerable || target.statuses.some(s=>getStatus(s.id).blockDebuffs))) return null;
 
     const partyControl = target.team === 'party' && hostileSource && protectedControl(def);
     if (partyControl && (!warned || !src || !def.dispellable || this.hasStatus(target,'st.cc_grace') || target.statuses.some(s => hardControl(getStatus(s.id))))) return null;
@@ -479,7 +480,7 @@ export class World implements IWorld {
       const periodic = def.dot ?? def.hot;
       s.timeLeft -= dt;
       if (periodic && periodic.interval > 0) {
-        s.tickLeft -= dt;
+        s.tickLeft -= dt*this.timerRate(s.srcId,'status',s.id);
         while (s.tickLeft <= 1e-6 && e.alive && e.statuses.includes(s)) {
           s.tickLeft += periodic.interval;
           this.periodicTick(e, s, def);
@@ -506,6 +507,11 @@ export class World implements IWorld {
     } else if (def.hot) {
       this.healInternal(src, e, amount, { hot: true, raw: true, canCrit: false });
     }
+  }
+  timerRate(owner:number|null,kind:'status'|'zone',id:string|undefined):number {
+    if(owner===null||!id)return 1;
+    let rate=1;for(const s of this.byId.get(owner)?.statuses??[]){const mod=getStatus(s.id).timerRate;if(mod?.[kind]===id)rate*=mod.mult;}
+    return clamp(rate,0,20);
   }
 
   // ───────────── combat ─────────────
@@ -562,7 +568,8 @@ export class World implements IWorld {
     }
     if(amt<=0)return res;
     if (!opts.ignoreArmor) amt *= 1 - clamp(target.stats.armor, -1, ARMOR_CAP);
-    if (src && target.defId.endsWith('.watch.liveryman') && Math.cos(yawTo(target.pos,src.pos)-target.yaw)>0 && this.query(target.pos,2.1,e=>e!==target && e.defId===target.defId).length) amt*=.7;
+    if(src && !opts.dot){const front=(src.pos.x-target.pos.x)*Math.sin(target.yaw)+(src.pos.z-target.pos.z)*Math.cos(target.yaw)>0;
+      if(front)for(const s of target.statuses){const dr=getStatus(s.id).frontReduction;if(dr)amt*=1-clamp(dr,0,1);}}
     amt *= target.stats.damageTakenMult;
     if (typeof target.custom.roadGuard === 'number') amt *= target.custom.roadGuard;
     amt = Math.max(1, Math.round(finiteOr(amt, 1)));
@@ -588,6 +595,7 @@ export class World implements IWorld {
     const hpLoss = amt - absorbed;
     const before = target.hp;
     target.hp -= hpLoss;
+    if(hpLoss>0)for(const s of target.statuses.slice())if(getStatus(s.id).breakOnDamage)this.removeStatus(target,s.id);
     for(const s of target.statuses.slice()){
       const trigger=getStatus(s.id).threshold;
       if(!trigger || before<target.stats.maxHp*trigger.below || target.hp>=target.stats.maxHp*trigger.below)continue;
@@ -657,7 +665,7 @@ export class World implements IWorld {
 
   /** pushes target away from 'from' by roughly distance metres (negative distance pulls) */
   knockback(target: Entity, distance: number, from: Vec2 | null, src: Entity | null): void {
-    if (target.knockbackImmune || !target.alive) return;
+    if (target.knockbackImmune || !target.alive || target.statuses.some(s=>getStatus(s.id).knockbackImmune)) return;
     let dx = from ? target.pos.x - from.x : 0;
     let dz = from ? target.pos.z - from.z : 0;
     let len = Math.hypot(dx, dz);
@@ -808,8 +816,13 @@ export class World implements IWorld {
   endAction(e: Entity): void {
     const a = e.action;
     if (!a) return;
+    this.endCircuit(e);
     e.action = null;
     this.emit({ type: 'abilityEnd', id: e.id, abilityId: a.abilityId });
+  }
+  endCircuit(e:Entity):void {
+    const r=this.rt(e);if(!r.circuit)return;const origin=r.circuit.origin;r.circuit=undefined;
+    const p=this.nearestWalkable(origin,e.radius);e.pos.x=p.x;e.pos.z=p.z;this.deriveFlags(e);
   }
 
   interrupt(e: Entity, opts: { lockout?: number; byId?: number | null; force?: boolean } = {}): boolean {
@@ -947,10 +960,12 @@ export class World implements IWorld {
     for (const e of this.entities) if (e.alive) this.deriveFlags(e);
     for(const e of this.entities)if(e.team==='party' && e.alive){
       const r=this.rt(e),j=TUNING.player.jump;
+      if(e.intent.move.x||e.intent.move.z)for(const s of e.statuses.slice())if(getStatus(s.id).endOnMove)this.removeStatus(e,s.id);
       if(e.intent.jump)r.jumpBuffer=j.buffer;
       e.intent.jump=false;
       if(r.jumpBuffer>1e-9 && !(e.air!>0) && r.jumpCooldown<=1e-9 && !e.stunned&&!e.rooted&&!e.dashing && (!e.action||e.action.phase==='recovery')){
         e.air=j.airtime;r.jumpBuffer=0;r.jumpCooldown=j.airtime+j.cooldown;
+        for(const s of e.statuses.slice())if(getStatus(s.id).endOnJump)this.removeStatus(e,s.id);
       }
       r.jumpBuffer=Math.max(0,r.jumpBuffer-dt);r.jumpCooldown=Math.max(0,r.jumpCooldown-dt);
     }
