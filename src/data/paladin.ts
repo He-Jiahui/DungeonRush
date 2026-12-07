@@ -1,3 +1,4 @@
+import {paladinSpecs,palSpecStatuses,palSpecAbilities,palSpecEffects} from './specs/paladin';
 /**
  * Paladin: the second tank. A hammer-and-shield warden who holds the line by outlasting it: every hammer blow that
  * connects rings up a short block, the finisher knits wounds, hallowed ground keeps a pack's attention and the
@@ -293,10 +294,12 @@ const perks: ClassPerk[] = [
   { id: 'perk.pal.unbowed', name: 'Ready Defiance', description: 'Unbowed recharges 3 s faster.', mods: [{ kind: 'ability', abilityId: 'pal.unbowed', field: 'cooldown', add: -3 }] },
 ];
 
+PALADIN.specs=paladinSpecs(PALADIN);
 export const PALADIN_KIT: ClassKit = {
   def: PALADIN,
-  abilities: PALADIN_ABILITIES,
-  statuses,
+  abilities: [...PALADIN_ABILITIES,...palSpecAbilities],
+  customEffects:palSpecEffects,
+  statuses:[...statuses,...palSpecStatuses],
   companionBuild: PALADIN_COMPANION_BUILD,
   perks,
 };

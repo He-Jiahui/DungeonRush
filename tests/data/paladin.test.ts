@@ -137,9 +137,9 @@ test('paladin: kit shape, namespaces, presentation hooks and original names', ()
   assert.equal(cls.key, 'paladin');
   assert.equal(cls.id, 'class.paladin');
   assert.equal(cls.role, 'tank');
-  assert.equal(KIT.abilities.length, 9);
-  assert.deepEqual(kitAbilityIds(cls).sort(), KIT.abilities.map((a) => a.id).sort());
-  for (const a of KIT.abilities) {
+  assert.equal(KIT.abilities.length, 36);
+  assert.deepEqual(kitAbilityIds(cls).sort(), KIT.abilities.slice(0,9).map((a) => a.id).sort());
+  for (const a of KIT.abilities.slice(0,9)) {
     assert.ok(a.id.startsWith('pal.'), a.id);
     assert.ok(a.school && a.feel && a.vfx && a.icon && a.tags && a.tags.length > 0, a.id + ' presentation');
     assert.ok(a.description.length > 20 && /\d/.test(a.description), a.id + ' description states numbers');

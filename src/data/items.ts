@@ -185,7 +185,7 @@ export function perkPoolFor(base: ItemBase, cls?: ClassKey): PerkDef[] {
   return PERKS.filter((p) => {
     if (p.cls === undefined) return true;
     if (base.role === undefined) return false;
-    return cls !== undefined ? p.cls === cls : fillsRole(p.cls,base.role);
+    return cls !== undefined ? p.cls === cls : CLASS_ROLE[p.cls]===base.role;
   });
 }
 

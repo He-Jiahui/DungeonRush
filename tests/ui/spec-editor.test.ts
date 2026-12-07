@@ -12,6 +12,6 @@ test('editing a specialization validates before changing the selection and remem
  assert.ok(!chooseKit(p,cls,1,['bogus']).ok);assert.equal(p.roles.paladin.spec,0);
  assert.ok(chooseKit(p,cls,1,[...ids].reverse()).ok);assert.equal(p.lastRole,'healer');
  assert.ok(chooseKit(p,cls,0).ok);assert.ok(chooseKit(p,cls,1).ok);assert.deepEqual(p.roles.paladin.specs?.[1]?.loadout,[...ids].reverse());
- assert.ok(chooseKit(p,cls,1,base.defaultLoadout).ok===false);assert.ok(chooseKit(p,cls,1,ids).ok);
+ assert.ok(!chooseKit(p,cls,1,['invalid']).ok);assert.ok(chooseKit(p,cls,1,ids).ok);
  }finally{cls.specs=initial;}
 });

@@ -32,7 +32,7 @@ import { resolveCompanion } from '../../src/core/party';
 import { gearForRole } from '../../src/meta/gear';
 import { getItemBase } from '../../src/data/items';
 test('cross-role pick controls the seat, equipment, XP, and seed; an AI-ineligible spec cannot occupy it',()=>{
- const cls=getClass('paladin'),original=cls.specs!,base=original[0], ids=[...base.pool,cls.loadout.heavy];
+ const cls=getClass('paladin'),original=cls.specs!,base=original[0], ids=[cls.loadout.a1,cls.loadout.a2,cls.loadout.a3,cls.loadout.heavy];
  const opt={role:'healer',spec:1,classKey:'paladin',depth:1,dungeonId:'dg.reliquary',partyMode:'solo'} as const;
  cls.specs=[base,{...base,index:1,id:'test.sanctum',role:'healer',baseStats:getClass('healer').baseStats,ai:'player-only',defaultLoadout:ids,pool:ids}];
  try {

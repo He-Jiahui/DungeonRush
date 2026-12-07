@@ -202,9 +202,9 @@
       "icon": "🛡️",
       "school": "physical",
       "hudTags": [
-        "interrupt",
+        "aoe_damage",
         "crowd_control",
-        "aoe_damage"
+        "interrupt"
       ],
       "description": "Slam the shield into enemies in front for 50% power: interrupts casts (3 s lockout), stuns for 1 s and leaves them Cracked (15% less armor, primed for detonation). Builds 10 Fervor.",
       "cooldown": 9,
@@ -274,8 +274,8 @@
       "icon": "⚒️",
       "school": "holy",
       "hudTags": [
-        "taunt",
-        "single_damage"
+        "single_damage",
+        "taunt"
       ],
       "description": "Hurl the hammer up to 18 m: 40% power with five times the threat, taunts the enemy hit for 4 s, and detonates a primed target for another 60% power (refunds 8 Fervor). Builds 8 Fervor.",
       "cooldown": 8,
@@ -358,9 +358,9 @@
       "icon": "✨",
       "school": "holy",
       "hudTags": [
-        "group_taunt",
         "aoe_damage",
-        "group_heal"
+        "group_heal",
+        "group_taunt"
       ],
       "description": "Hallow the ground within 7 m of you for 6 s: taunts enemies inside for as long as they stay (the hold lapses about a second after they leave or the ground fades), burns them for 20% power at once and 8% power every second with triple threat, and heals allies inside for 10% power every second. Builds 10 Fervor.",
       "cooldown": 14,
@@ -501,14 +501,60 @@
       }
     },
     {
+      "id": "pal.ba.knellwave",
+      "name": "Knellwave",
+      "description": "Deal 40% power within 6 metres with triple threat; gain one Ringing Guard per hit.",
+      "hudTags": [
+        "aoe_damage",
+        "damage_reduction"
+      ],
+      "targeting": "none",
+      "range": 6,
+      "cooldown": 10,
+      "gain": 8,
+      "effects": [
+        {
+          "type": "damage",
+          "amount": {
+            "power": 0.4
+          },
+          "shape": {
+            "kind": "circle",
+            "radius": 6
+          },
+          "threatMult": 3,
+          "onHit": [
+            {
+              "type": "status",
+              "affects": "self",
+              "status": "st.pal.guard"
+            }
+          ]
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "school": "holy",
+      "feel": "medium",
+      "icon": "⚒",
+      "tags": [
+        "melee"
+      ],
+      "vfx": {
+        "release": "hallow",
+        "impact": "spark",
+        "color": 16770723
+      }
+    },
+    {
       "id": "pal.ult",
       "name": "Last Rampart",
       "icon": "🏰",
       "school": "holy",
       "hudTags": [
+        "aoe_damage",
         "group_shield",
-        "group_taunt",
-        "aoe_damage"
+        "group_taunt"
       ],
       "description": "Plant your oath: you are untouchable for 2.5 s and heal 20% of your max health, allies within 10 m (you included) gain a shield worth 12% of your max health for 8 s, and enemies within 10 m take 80% power and are taunted for 4 s.",
       "cooldown": 75,
@@ -593,8 +639,8 @@
       "icon": "💨",
       "school": "physical",
       "hudTags": [
-        "mobility",
-        "damage_reduction"
+        "damage_reduction",
+        "mobility"
       ],
       "description": "Step 4.5 m behind the shield in your move direction, untouchable while moving, and gain a stack of Ringing Guard. 2 charges.",
       "cooldown": 6,
@@ -637,11 +683,12 @@
   "loadout": {
     "basic": "pal.toll1",
     "heavy": "pal.censure",
+    "ult": "pal.ult",
+    "dodge": "pal.step",
     "a1": "pal.writ",
     "a2": "pal.stand",
     "a3": "pal.unbowed",
-    "ult": "pal.ult",
-    "dodge": "pal.step"
+    "a4": "pal.ba.knellwave"
   },
   "visual": {
     "archetype": "humanoid",

@@ -214,7 +214,7 @@ test('companions build from their own class at the player\'s level and gear scor
   assert.equal(tank.classKey, ALT.tank);
   assert.equal(tank.classId, cls.id);
   assert.equal(tank.role, 'tank');
-  assert.deepEqual(tank.loadout, cls.loadout);
+  assert.deepEqual(tank.loadout, {...cls.loadout,...(cls.specs?.[0].defaultLoadout[3]?{a4:cls.specs[0].defaultLoadout[3]}:{})});
   const fresh = meta.buildMemberSpec(newProfile(), ALT.tank, { isPlayer: false, playerRole: ALT.dps });
   assert.ok(tank.stats.maxHp > fresh.stats.maxHp, 'companion keeps pace with the played class');
 });
