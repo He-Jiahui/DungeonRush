@@ -41,6 +41,24 @@ export const KITS: readonly ClassKit[] = [
   ASHBINDER_KIT, SNAREWRIGHT_KIT, GALECARVER_KIT, HOLLOWMASK_KIT, HAWKREEVE_KIT,
 ];
 
+// These shipped kits cleared all three dungeons at depth one on seeds 303 and 611.
+// A newly added spec stays player-only until its own acceptance runs succeed.
+const companionReady = new Set([
+  'ashbinder.fiendleash', 'ashbinder.kilnburst', 'ashbinder.slowburn',
+  'dps.gloamedge', 'dps.knifecaster', 'dps.stormtread',
+  'galecarver.groundwire', 'galecarver.rainpost', 'galecarver.thunderhead',
+  'hawkreeve.longcast', 'hawkreeve.skyleash', 'hawkreeve.talonstep',
+  'healer.dawnmender', 'healer.prismward', 'healer.sunlancer',
+  'hollowmask.rainmother', 'hollowmask.stonehide', 'hollowmask.thornfang',
+  'mage.emberquill', 'mage.hoarfrost', 'mage.starscribe',
+  'paladin.bastion', 'paladin.gavel', 'paladin.sanctum',
+  'priest.dirgecaller', 'priest.vigilkeeper', 'priest.votary',
+  'rogue.cutthroat', 'rogue.smokehand', 'rogue.venomcraft',
+  'snarewright.farshot', 'snarewright.gripline', 'snarewright.wayfarer',
+  'tank.breaker', 'tank.bulwark', 'tank.warcaller',
+]);
+for(const kit of KITS) for(const spec of kit.def.specs??[]) if(companionReady.has(spec.id)) spec.ai='ready';
+
 export const CLASS_DEFS: readonly ClassDef[] = KITS.map((k) => k.def);
 export const PLAYER_ABILITIES: readonly AbilityDef[] = KITS.flatMap((k) => k.abilities);
 

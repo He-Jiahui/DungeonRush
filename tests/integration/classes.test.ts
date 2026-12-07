@@ -144,7 +144,8 @@ test('DPS seats resolve independently, including repeats; replay uses actual sea
   const base = opts({ role: 'healer', companions: { dps: 'rogue', dps2: 'priest', dps3: 'rogue' } });
   const s = createSession(base, p);
   const dps = s.world.party().filter(e => e.role === 'dps');
-  assert.deepEqual(dps.map(e => e.classKey), ['rogue', 'rogue', 'rogue']);
+  assert.deepEqual(dps.map(e => e.classKey), ['rogue', 'priest', 'rogue']);
+  assert.equal(dps[1].specId,'priest.dirgecaller');
   assert.equal(new Set(dps.map(e => e.name)).size, 3);
   assert.deepEqual(buildResult(s.run, s.world, false).members.map(m => m.partySeat), s.world.party().map(e => e.partySeat));
   p.companions.dps2 = 'mage';

@@ -220,7 +220,11 @@ export function sanitizeProfile(d: Json): Profile {
   const lastClass: ClassKey = isPlayableClass(d.lastClass) ? d.lastClass : isRole(d.lastRole) ? d.lastRole : 'dps';
   const companions = defaultCompanions();
   const compIn = isObj(d.companions) ? d.companions : {};
-  for (const seat of PARTY_SEATS) companions[seat] = resolveCompanion(seat, compIn[seat]);
+  for (const seat of PARTY_SEATS) {
+    const saved = compIn[seat];
+    const legacyWrongSeat = (!isObj(d.companionSpecs) || d.companionSpecs[seat]===undefined) && isClassKey(saved) && CLASS_ROLE[saved] !== seatRole(seat);
+    companions[seat] = resolveCompanion(seat, legacyWrongSeat ? undefined : saved);
+  }
   const companionSpecs:NonNullable<Profile['companionSpecs']>={};
   if(isObj(d.companionSpecs))for(const seat of PARTY_SEATS){
     const specs=specsFor(classFor(companions[seat])).filter(s=>s.role===seatRole(seat)&&s.ai==='ready');

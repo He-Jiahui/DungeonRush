@@ -227,7 +227,7 @@ test('a three-seat save retains its picks, depth and progress and gains two inde
   assert.deepEqual(p.companions, { ...raw.companions, dps2: 'mage', dps3: 'rogue' });
   assert.equal(p.sealDepth, 6);
   assert.equal(p.roles.mage.level, 8);
-  store.set(PROFILE_KEY, JSON.stringify({ ...raw, companions: { ...raw.companions, dps2: 'tank', dps3: 'mage' } }));
+  store.set(PROFILE_KEY, JSON.stringify({ ...raw, companionSpecs:undefined, companions: { ...raw.companions, dps2: 'tank', dps3: 'mage' } }));
   assert.deepEqual(meta.loadProfile().companions, { ...raw.companions, dps2: 'mage', dps3: 'mage' });
 });
 
