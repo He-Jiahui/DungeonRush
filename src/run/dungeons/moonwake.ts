@@ -287,6 +287,16 @@ function dress(c: LayoutCanvas, rng: Rng, k: { garth: Vec2; belfry: Vec2; nave: 
   moonlight(c, k.nave, SILVER, 14, 24);
   c.prop('drape', { x: 13, z: 28 }, Math.PI / 3, 1.4, 0);
   c.prop('drape', { x: 13, z: 44 }, (Math.PI * 2) / 3, 1.4, 0);
+
+  // lantern posts down both kerbs of the bailey's processional avenue: the gate-to-stair line reads as a lit street
+  // across the dark court. Placed last and without the rng, so nothing above moves when one of them does not fit.
+  // A large room carries at most twelve lights (tests/run/layout.test.ts), and the seeded dressing above leaves the
+  // bailey eight or nine, so the second pair only goes in where there is room for it.
+  const inBailey = (): number => c.lights.filter((l) => l.pos.x >= 86 && l.pos.x < 180 && l.pos.z >= 58 && l.pos.z < 116).length;
+  for (const z of [75, 88]) {
+    if (inBailey() + 2 > 12) break;
+    for (const x of [118.6, 129.4]) lamp(c, { x, z });
+  }
 }
 
 const PACK_LIST: PackSpec[] = [

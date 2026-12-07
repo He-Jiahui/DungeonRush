@@ -66,11 +66,11 @@ export function lightLook(t: ThemeDef): LightLook {
     const zenith = t.sky.zenith;
     const horizon = t.sky.horizon;
     return {
-      hemiSky: mixHex(t.ambient, 0x6a7fb8, 0.35),
+      hemiSky: mixHex(t.ambient, 0x7f8fbc, 0.4),
       hemiGround: mixHex(scaleHex(t.floor, 0.2), 0x161c2c, 0.65),
-      hemiIntensity: 1.2,
-      keyColor: mixHex(t.key, 0x8eaaff, 0.45),
-      keyIntensity: 2.75,
+      hemiIntensity: 1.5,
+      keyColor: mixHex(t.key, 0x8eaaff, 0.18),
+      keyIntensity: 3.1,
       shadowHalf: 30,
       cameraFar: 900,
       shadowRadius: 2.5,
@@ -83,7 +83,7 @@ export function lightLook(t: ThemeDef): LightLook {
       envBand: 0xffb066,
       envBandStrength: 0.18,
       lampColor: 0xffb466,
-      lampScale: 2.7,
+      lampScale: 3.0,
       fillScale: 0.55,
       shaftStrength: 1,
       wetness: 0.35,

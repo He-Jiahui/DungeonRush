@@ -89,7 +89,7 @@ export function atmosphereLook(theme: ThemeDef): AtmosphereLook {
       glowStrength: 0.22,
       glowPower: 10,
       mistColor: 0x34446a,
-      mistNoise: 0.35,
+      mistNoise: 0.22,
       mistScale: 26,
       clearNear: 4,
       clearFar: 28,

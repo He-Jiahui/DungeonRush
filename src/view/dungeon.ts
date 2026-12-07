@@ -921,7 +921,7 @@ export class DungeonView {
           const g = this.ground(p.pos.x, p.pos.z);
           const top = Math.max(5, this.roomHeight(p.pos)) * 0.82;
           const len = top / Math.max(0.3, -dir.y);
-          shafts.push({ x: p.pos.x, y: g + top, z: p.pos.z, dx: dir.x, dy: dir.y, dz: dir.z, length: len * 1.05, width: span * 0.42, color: moon, strength: 0.3 * look.shaftStrength });
+          shafts.push({ x: p.pos.x, y: g + top, z: p.pos.z, dx: dir.x, dy: dir.y, dz: dir.z, length: len * 1.05, width: span * 0.42, color: moon, strength: 0.17 * look.shaftStrength });
         } else if (p.kind === 'window') {
           const w = this.windowFrame(p);
           const s = Number.isFinite(p.scale) && p.scale > 0 ? p.scale : 1;
