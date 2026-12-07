@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { DungeonLayout, LightDef } from '../core/types';
 import { STAIR_MIN_FLIGHT, STAIR_RISER, type GroundFn } from './ground';
 import type { QualityProfile } from './quality';
+import { withAtmosphere } from './atmosphere';
 import { addPointedArch, citadelStone } from './props';
 import { PartSet } from './parts';
 import { roomAround, roomCells } from './rooms';
@@ -380,6 +381,7 @@ function drawRunner(ctx: CanvasRenderingContext2D, s: number): void {
 export function bakedMaterial(params: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial(params);
   mat.onBeforeCompile = (shader) => {
+    withAtmosphere(shader);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aBake;\nvarying vec3 vBake;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBake = aBake;');

@@ -1,58 +1,26 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import type { AimState, Entity, IGameSession, IView, Settings, SimEvent, Vec2 } from '../core/types';
 import { ActorManager } from './actors';
+import { Atmosphere, installAtmosphere } from './atmosphere';
 import { GlyphLayer, HealthBars } from './billboards';
 import { CameraRig } from './camera';
 import { DecalPool } from './decals';
 import { DungeonView } from './dungeon';
 import { FxSystem } from './fx';
+import { LightRig, SHADOW_HALF } from './lightrig';
 import { LookCache } from './looks';
 import { FloatingText } from './numbers';
 import { ROLE_COLOR } from './palette';
 import { ParticleSystem } from './particles';
+import { PostStack, postLook } from './post';
 import { qualityProfile, type QualityProfile } from './quality';
 import { RigLibrary } from './rig';
 import { ScreenOverlay } from './screen';
-import { finiteOr, mixHex, scaleHex } from './util';
+import { finiteOr } from './util';
 
 const KEY_DIR = new THREE.Vector3(0.42, 1, 0.3).normalize();
-const SHADOW_HALF = 22;
 const _v = new THREE.Vector3();
 const _ghost = new THREE.Color();
-
-/** before bloom: clamp HDR and drop non-finite pixels, so no single hot or broken pixel can flood the bloom chain */
-const ClampShader = {
-  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uMax: { value: 4.0 } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse; uniform float uMax; varying vec2 vUv;
-    void main() {
-      vec4 c = texture2D(tDiffuse, vUv);
-      if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0);
-      gl_FragColor = vec4(min(c.rgb, vec3(uMax)), c.a);
-    }`,
-};
-
-/** final pass after OutputPass: tiny contrast curve plus dither so dark fog gradients do not band */
-const GradeShader = {
-  uniforms: { tDiffuse: { value: null as THREE.Texture | null }, uSeed: { value: 0 } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse; uniform float uSeed; varying vec2 vUv;
-    float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed) * 43758.5453); }
-    void main() {
-      vec4 c = texture2D(tDiffuse, vUv);
-      vec3 s = c.rgb * c.rgb * (3.0 - 2.0 * c.rgb);
-      c.rgb = mix(c.rgb, s, 0.12);
-      c.rgb += (h(gl_FragCoord.xy) - 0.5) / 255.0;
-      gl_FragColor = c;
-    }`,
-};
 
 class View implements IView {
   private renderer: THREE.WebGLRenderer | null = null;
@@ -63,11 +31,11 @@ class View implements IView {
   private appliedQuality: Settings['quality'] = 'medium';
   private readonly scene = new THREE.Scene();
   private rig: CameraRig | null = null;
-  private composer: EffectComposer | null = null;
-  private bloom: UnrealBloomPass | null = null;
-  private grade: ShaderPass | null = null;
+  private post: PostStack | null = null;
+  private readonly atmo = new Atmosphere();
   private readonly hemi = new THREE.HemisphereLight(0xffffff, 0x202020, 1);
   private readonly key = new THREE.DirectionalLight(0xffffff, 1.8);
+  private readonly lights = new LightRig(this.hemi, this.key);
   private readonly lightRot = new THREE.Matrix4();
   private readonly lightInv = new THREE.Matrix4();
   private readonly time: THREE.IUniform = { value: 0 };
@@ -111,6 +79,8 @@ class View implements IView {
     this.settings = settings;
     this.q = qualityProfile(settings.quality);
     this.appliedQuality = settings.quality;
+    // the shared fog model must be in place before the first material compiles
+    installAtmosphere();
     const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -181,25 +151,10 @@ class View implements IView {
     }
     if (this.add) this.add.scale = q.particleScale;
     if (this.norm) this.norm.scale = q.particleScale;
-    this.composer?.dispose();
-    this.bloom?.dispose();
-    this.grade?.dispose();
-    this.composer = null;
-    this.bloom = null;
-    this.grade = null;
-    if (q.composer && this.rig) {
-      const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q.msaaSamples });
-      const composer = new EffectComposer(r, target);
-      composer.addPass(new RenderPass(this.scene, this.rig.camera));
-      composer.addPass(new ShaderPass(ClampShader));
-      // only genuinely hot signals (emissive glows, hostile telegraph rims) cross the threshold
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(this.width, this.height), q.bloomStrength, 0.32, 1.15);
-      composer.addPass(this.bloom);
-      composer.addPass(new OutputPass());
-      this.grade = new ShaderPass(GradeShader);
-      composer.addPass(this.grade);
-      this.composer = composer;
-    }
+    this.post?.dispose();
+    this.post = this.rig ? new PostStack(r, this.scene, this.rig.camera, q) : null;
+    const theme = this.session?.world.layout.theme;
+    if (this.post && theme) this.post.setLook(postLook(theme));
     this.scene.traverse((o) => {
       const m = (o as THREE.Mesh).material;
       if (Array.isArray(m)) for (const x of m) x.needsUpdate = true;
@@ -214,25 +169,11 @@ class View implements IView {
     if (!session || !this.renderer || !this.rig) return;
     const L = session.world.layout;
     const t = L.theme;
-    this.scene.fog = new THREE.FogExp2(t.fog, Math.max(0, Math.min(0.2, finiteOr(t.fogDensity, 0.02))));
-    this.scene.background = new THREE.Color(t.sky ? t.sky.horizon : t.fog);
-    this.hemi.color.setHex(t.ambient);
-    this.hemi.groundColor.setHex(scaleHex(t.floor, 0.5));
-    this.hemi.intensity = 2.1;
-    this.key.color.setHex(t.key);
-    this.key.intensity = 1.9;
-    const open = !!t.sky;
-    if (open) {
-      // moonlit open air: a stronger cool key carries the shapes, a softer sky fill keeps faces out of black
-      // the sky fill is a pale moonlit blue (not the theme's deep ambient), so stone in moon shadow stays a readable
-      // grey-blue instead of sinking to brown-black; the ground bounce is a neutral cool grey
-      this.hemi.color.setHex(mixHex(t.ambient, 0xb2bdd2, 0.58));
-      this.hemi.intensity = 2.5;
-      this.hemi.groundColor.setHex(mixHex(scaleHex(t.floor, 0.32), 0x2c3240, 0.5));
-      this.key.intensity = 2.6;
-    }
-    this.setShadowHalf(open ? 30 : SHADOW_HALF);
-    this.rig.camera.far = open ? 900 : 220;
+    this.atmo.apply(this.scene, L, KEY_DIR);
+    const lit = this.lights.apply(this.scene, this.renderer, t, KEY_DIR);
+    this.post?.setLook(postLook(t));
+    this.setShadowHalf(lit.shadowHalf);
+    this.rig.camera.far = lit.cameraFar;
     this.rig.camera.updateProjectionMatrix();
     this.dungeon = new DungeonView(L, this.q, this.time, this.renderer.capabilities.getMaxAnisotropy() >= 4 ? 4 : 1, KEY_DIR);
     this.scene.add(this.dungeon.root);
@@ -277,8 +218,8 @@ class View implements IView {
     this.numbers?.clear();
     this.overlay?.clear();
     this.looks.clear();
-    this.scene.fog = null;
-    this.scene.background = null;
+    this.atmo.clear(this.scene);
+    this.lights.clear(this.scene);
     this.session = null;
   }
 
@@ -391,7 +332,6 @@ class View implements IView {
     this.norm.flush();
     this.numbers.update(rdt, rig.camera);
     this.overlay.update(rdt);
-    if (this.grade) this.grade.uniforms.uSeed.value = (this.grade.uniforms.uSeed.value + 0.618) % 7;
     this.draw();
   }
 
@@ -399,7 +339,8 @@ class View implements IView {
     const r = this.renderer;
     const rig = this.rig;
     if (!r || !rig) return;
-    if (this.composer) this.composer.render();
+    this.atmo.update(!this.post?.active);
+    if (this.post) this.post.render();
     else r.render(this.scene, rig.camera);
   }
 
@@ -409,10 +350,7 @@ class View implements IView {
     if (!this.renderer) return;
     this.renderer.setSize(this.width, this.height);
     this.rig?.setSize(this.width, this.height);
-    if (this.composer) {
-      this.composer.setPixelRatio(this.renderer.getPixelRatio());
-      this.composer.setSize(this.width, this.height);
-    }
+    this.post?.setSize(this.width, this.height);
   }
 
   applySettings(settings: Settings): void {
@@ -427,7 +365,7 @@ class View implements IView {
       const s = this.session;
       if (s) this.setSession(s);
     }
-    if (this.bloom) this.bloom.strength = this.q.bloomStrength * (settings.reduceFlash ? 0.7 : 1);
+    this.post?.setBloomScale(settings.reduceFlash ? 0.7 : 1);
   }
 
   project(pos: Vec2, height: number): { x: number; y: number } | null {
@@ -475,14 +413,13 @@ class View implements IView {
     this.numbers?.dispose();
     this.overlay?.dispose();
     this.lib?.dispose();
-    this.composer?.dispose();
-    this.bloom?.dispose();
-    this.grade?.dispose();
+    this.post?.dispose();
+    this.lights.dispose();
     this.key.shadow.map?.dispose();
     this.key.shadow.map = null;
     this.scene.remove(this.hemi, this.key, this.key.target, this.fxRoot);
     this.fx = this.actors = this.decals = this.add = this.norm = this.glyphs = this.bars = this.numbers = this.overlay = this.lib = null;
-    this.composer = this.bloom = this.grade = null;
+    this.post = null;
     if (this.canvas) {
       this.canvas.removeEventListener('webglcontextlost', this.onLost);
       this.canvas.removeEventListener('webglcontextrestored', this.onRestored);

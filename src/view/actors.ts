@@ -3,6 +3,7 @@ import { SIM_DT, type Entity, type IWorld, type Vec2 } from '../core/types';
 import { TUNING } from '../core/tuning';
 import { CH, CH_COUNT, CLIPS, STANCES, animate, poseArray, type Clip, type PoseIn } from './anim';
 import { getClass, hasClass } from '../core/registry';
+import { withAtmosphere } from './atmosphere';
 import type { AbilityLook, LookCache } from './looks';
 import { DANGER_FILL, ROLE_COLOR } from './palette';
 import type { RigLibrary, RigTemplate } from './rig';
@@ -24,6 +25,7 @@ function rimMaterial(rim: THREE.Color): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.62, metalness: 0.16, alphaHash: true });
   const uRim = { value: rim };
   mat.onBeforeCompile = (shader) => {
+    withAtmosphere(shader);
     shader.uniforms.uRimColor = uRim;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor;')

@@ -7,6 +7,7 @@ import { buildCitadel, type CitadelStats } from './citadel';
 import { groundOf, type GroundFn } from './ground';
 import { roomAround, roomCells } from './rooms';
 import { SkyView } from './sky';
+import { VegetationView } from './vegetation';
 import { DANGER_FILL } from './palette';
 import { Disposer, clamp01, damp, hash2, mixHex, scaleHex, valueNoise } from './util';
 
@@ -178,6 +179,8 @@ export class DungeonView {
   readonly ground: GroundFn;
   readonly citadel: boolean;
   readonly sky: SkyView | null;
+  /** grass, ground plants and creepers (open-air themes only) */
+  readonly vegetation: VegetationView | null;
   stats: CitadelStats | null = null;
   private wallTop: ((x: number, z: number) => number) | null = null;
 
@@ -197,6 +200,9 @@ export class DungeonView {
     }
     this.sky = t.sky ? new SkyView(layout, time, keyDir ?? new THREE.Vector3(0.42, 1, 0.3).normalize(), q.ambientCount >= 300 ? 1 : 0) : null;
     if (this.sky) this.root.add(this.sky.root);
+    const kd = keyDir ?? new THREE.Vector3(0.42, 1, 0.3).normalize();
+    this.vegetation = this.citadel ? new VegetationView(layout, q, time, this.ground, kd) : null;
+    if (this.vegetation) this.root.add(this.vegetation.root);
     for (const door of layout.doors) this.buildDoor(door, time);
     this.buildProps(layout.props, time);
     this.buildPortals(layout.rooms);
@@ -1097,6 +1103,7 @@ export class DungeonView {
     this.beaconMat.uniforms.uAlpha.value = this.beaconAlpha * clamp01((near - 1.5) / 4) * clamp01((camNear - 2) / 5);
     if (this.ambient) (this.ambient.material.uniforms.uFocus.value as THREE.Vector3).set(focus.x, this.ground(focus.x, focus.z), focus.z);
     this.sky?.update(camera);
+    this.vegetation?.update(realDt, focus, camera);
   }
 
   /** current beacon placement for the ground marker (null when hidden) */
@@ -1112,6 +1119,7 @@ export class DungeonView {
     });
     // the sky keeps its dome, scenery and materials in its own disposer
     this.sky?.dispose();
+    this.vegetation?.dispose();
     this.d.dispose();
   }
 }
