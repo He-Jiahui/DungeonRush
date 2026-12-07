@@ -27,6 +27,7 @@ export interface ShieldInstance {
 
 /** per-entity simulation state that is not part of the shared Entity contract */
 export interface EntityRuntime {
+  castSnapshot?:{def:import('../core/types').AbilityDef;potency:number};
   jumpCooldown:number; jumpBuffer:number;
   requests: PendingRequest[];
   /** decaying knockback velocity (m/s) */

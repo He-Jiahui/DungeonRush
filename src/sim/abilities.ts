@@ -1,4 +1,4 @@
-import { hasAbility } from '../core/registry';
+import { hasAbility,getStatus } from '../core/registry';
 import { angleDiff, clamp, DEG, vdist, yawDir, yawTo } from '../core/math';
 import { TUNING } from '../core/tuning';
 import { INPUT_BUFFER } from '../core/types';
@@ -10,6 +10,19 @@ import type { World } from './world';
 /** tracking abilities stop following their target this long before release (the dodge window) */
 const TRACK_LOCK = 0.2;
 const DEFAULT_COMBO_WINDOW = 1;
+function castModifiers(e:Entity,def:AbilityDef){
+  return e.statuses.flatMap(s=>{const mod=getStatus(s.id).castModifier;
+    return mod&&(!mod.ability||mod.ability===def.id)&&(!mod.tag||def.tags?.includes(mod.tag))?[{s,mod}]:[];});
+}
+function modifiedCast(e:Entity,base:AbilityDef){
+  const mods=castModifiers(e,base);let def=base,potency=1;
+  if(mods.length){def={...base};for(const {mod} of mods){
+    for(const field of ['cost','castTime','cooldown','gain'] as const)if(mod[field]!==undefined)def[field]=(def[field]??0)*mod[field]!;
+    potency*=mod.potency??1;if(mod.extra)def.effects=[...def.effects,...mod.extra];
+    if(mod.nextStep)def.comboNext=mod.nextStep;
+  }}
+  return {def,potency,mods};
+}
 /** a basic-chain step may cut its predecessor's recovery once this fraction of it has elapsed */
 const CHAIN_CANCEL_AT = 0.5;
 /** aim assist narrows from the soft-lock arc to this half-angle at the edge of its reach */
@@ -188,7 +201,7 @@ export function checkUse(w: World, e: Entity, requested: string, aim: AimInput |
   if (w.rt(e).dash && !def.cancelsRecovery) return { check: 'busy', state };
   if (state.charges <= 0) return { check: 'cooldown', state };
   if (state.lockout > 0) return { check: 'locked', state };
-  if ((def.cost ?? 0) > e.resource + 1e-9) return { check: 'cost', state };
+  if ((modifiedCast(e,def).def.cost ?? 0) > e.resource + 1e-9) return { check: 'cost', state };
   const t = planTargeting(w, e, def, aim);
   return { check: t.check, state, plan: t.plan };
 }
@@ -201,9 +214,11 @@ export function startAbility(w: World, e: Entity, abilityId: string, aim: AimInp
 }
 
 function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void {
-  const def = st.def;
+  const {def,potency,mods}=modifiedCast(e,st.def);
   const r = w.rt(e);
   if (e.action) w.endAction(e);
+  r.castSnapshot=mods.length?{def,potency}:undefined;
+  for(const {s,mod} of mods)if(mod.consume){if(s.stacks>1){s.stacks--;w.recomputeStats(e);}else w.removeStatus(e,s.id);}
   if (e.comboNext !== def.id) r.chainRoot = def.comboNext ? def.id : null;
   e.comboNext = null;
   e.comboTimer = 0;
@@ -242,12 +257,12 @@ function actionTarget(w: World, a: ActionState): Entity | null {
 function effectCtx(w: World, e: Entity, a: ActionState): EffectCtx {
   return {
     caster: e, abilityId: a.abilityId, origin: { x: e.pos.x, z: e.pos.z }, yaw: a.yaw,
-    aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, target: actionTarget(w, a), amountMult: 1,
+    aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, target: actionTarget(w, a), amountMult: w.rt(e).castSnapshot?.potency??1,
   };
 }
 
 function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
-  const def = st.def;
+  const def = w.rt(e).castSnapshot?.def??st.def;
   w.emit({
     type: 'abilityRelease', id: e.id, abilityId: def.id, yaw: a.yaw, pos: { x: e.pos.x, z: e.pos.z },
     aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, feel: def.feel ?? 'small',
@@ -307,7 +322,7 @@ export function advanceActions(w: World, dt: number): void {
       w.endAction(e);
       continue;
     }
-    const def = st.def;
+    const def = r.castSnapshot?.def??st.def;
     a.t += dt;
     if (a.phase === 'windup') {
       // The previous footprint was visible over the interval that just elapsed.

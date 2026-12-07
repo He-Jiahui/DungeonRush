@@ -457,6 +457,7 @@ export interface StatusDef {
   surface?: (typeof SURFACE_OVERLAYS)[number];
   surfaceBy?: 'stacks';
   onMaxStacks?: string;
+  castModifier?:{ability?:string;tag?:string;cost?:number;castTime?:number;cooldown?:number;potency?:number;gain?:number;extra?:EffectDef[];consume?:boolean;nextStep?:string};
   redirect?:{pct:number};
   /** The bearer receives this share of the applier's effective damage/healing to other targets. */
   convert?:{event:'damage'|'heal';pct:number};
