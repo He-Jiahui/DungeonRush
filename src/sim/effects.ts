@@ -259,17 +259,19 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
       return;
     }
     case 'cleanse': {
-      const hits = collect(w, ctx, eff.shape, eff.affects ?? 'allies');
+      const kind=eff.kind??'debuff';
+      const hits = collect(w, ctx, eff.shape, eff.affects ?? (kind==='buff'?'enemies':'allies'));
       const count = Math.max(1, Math.floor(eff.count ?? 1));
       for (const t of hits.targets) {
         let removed = 0;
         for (let i = t.statuses.length - 1; i >= 0 && removed < count; i--) {
           const s = t.statuses[i];
           const d = getStatus(s.id);
-          if (d.kind !== 'debuff' || !d.dispellable) continue;
+          if (d.kind !== kind || !d.dispellable) continue;
           w.removeStatusInternal(t, s.id, false);
           removed++;
         }
+        if(kind==='buff'&&removed<count){const shields=w.rt(t).shields;shields.splice(0,count-removed);t.shield=shields.reduce((sum,s)=>sum+s.amount,0);}
       }
       return;
     }

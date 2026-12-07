@@ -255,6 +255,7 @@ export interface ResourceEffect extends EffectBase {
   amount: number;
 }
 export interface CleanseEffect extends EffectBase {
+  kind?: 'buff' | 'debuff';
   type: 'cleanse';
   shape: Shape;
   /** number of dispellable debuffs removed per target (default 1) */
@@ -456,6 +457,9 @@ export interface StatusDef {
   surface?: (typeof SURFACE_OVERLAYS)[number];
   surfaceBy?: 'stacks';
   onMaxStacks?: string;
+  redirect?:{pct:number};
+  /** The bearer receives this share of the applier's effective damage/healing to other targets. */
+  convert?:{event:'damage'|'heal';pct:number};
   id: string;
   name: string;
   description: string;

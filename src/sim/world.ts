@@ -521,7 +521,7 @@ export class World implements IWorld {
     return this.damageInternal(src, target, amount, opts).dealt;
   }
 
-  damageInternal(src: Entity | null, target: Entity, amount: number, opts: DamageOpts): DamageResult {
+  damageInternal(src: Entity | null, target: Entity, amount: number, opts: DamageOpts, redirected=false): DamageResult {
     const res: DamageResult = { dealt: 0, absorbed: 0, dodged: false, killed: false };
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return res;
     const school: School = opts.school ?? 'physical';
@@ -543,6 +543,14 @@ export class World implements IWorld {
         amt *= src.stats.critMult;
       }
     }
+    if(!redirected)for(const s of target.statuses){
+      const link=getStatus(s.id).redirect, protector=s.srcId===null?undefined:this.byId.get(s.srcId);
+      if(!link||!protector?.alive||protector===target||protector.team!==target.team)continue;
+      const share=amt*clamp(link.pct,0,1);
+      if(share>0)this.damageInternal(src,protector,share,{...opts,raw:true,canCrit:false,knockback:0,stagger:0},true);
+      amt-=share;break;
+    }
+    if(amt<=0)return res;
     if (!opts.ignoreArmor) amt *= 1 - clamp(target.stats.armor, -1, ARMOR_CAP);
     if (src && target.defId.endsWith('.watch.liveryman') && Math.cos(yawTo(target.pos,src.pos)-target.yaw)>0 && this.query(target.pos,2.1,e=>e!==target && e.defId===target.defId).length) amt*=.7;
     amt *= target.stats.damageTakenMult;
@@ -590,6 +598,7 @@ export class World implements IWorld {
     if (overkill > 0) ev.overkill = overkill;
     this.emit(ev);
 
+    if(src && !redirected && src.team!==target.team)this.convertHealing('damage',src,target,dealt);
     if (src && src.team !== target.team) {
       if (target.team === 'hostile') {
         this.addThreat(target, src.id, (dealt + absorbed) * src.stats.threatMult * (opts.threatMult ?? 1));
@@ -650,7 +659,15 @@ export class World implements IWorld {
     return this.healInternal(src, target, amount, opts);
   }
 
-  healInternal(src: Entity | null, target: Entity, amount: number, opts: { abilityId?: string; canCrit?: boolean; hot?: boolean; raw?: boolean }): number {
+  private convertHealing(event:'damage'|'heal',src:Entity,target:Entity,actual:number):void {
+    if(actual<=0)return;
+    for(const bearer of this.party())if(bearer!==target && bearer.team===src.team){
+      for(const s of bearer.statuses){const link=getStatus(s.id).convert;
+        if(link?.event===event && s.srcId===src.id)this.healInternal(src,bearer,actual*link.pct,{raw:true,abilityId:s.id},true);
+      }
+    }
+  }
+  healInternal(src: Entity | null, target: Entity, amount: number, opts: { abilityId?: string; canCrit?: boolean; hot?: boolean; raw?: boolean },converted=false): number {
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return 0;
     let amt = amount;
     let crit = false;
@@ -678,6 +695,7 @@ export class World implements IWorld {
     if (opts.abilityId !== undefined) ev.abilityId = opts.abilityId;
     if (opts.hot) ev.hot = true;
     this.emit(ev);
+    if(src&&!converted)this.convertHealing('heal',src,target,actual);
     return actual;
   }
 
