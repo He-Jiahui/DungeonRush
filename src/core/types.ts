@@ -1366,6 +1366,30 @@ export interface IInput {
   actionLabel(action: InputAction): string;
 }
 
+/** what the view reports about the environment look of the session on screen (self-tests and scripts/playtest.mjs) */
+export interface LookStatus {
+  theme: string;
+  /** an open-air theme (ThemeDef.sky): sky dome, sea of clouds, moon shafts */
+  openAir: boolean;
+  /** frames go through the post stack (false on the low tier: straight to the canvas) */
+  composer: boolean;
+  fog: boolean;
+  /** density of the height-mist layer (0 = none) */
+  heightFog: number;
+  /** metres at which the haze has drifted to its far colour (0 = no drift) */
+  farHaze: number;
+  /** an image-based environment light is bound */
+  environment: boolean;
+  sky: boolean;
+  toneMapping: number;
+  exposure: number;
+  /** layout lights, and how many of them are warm flickering ones (lanterns, torches, braziers) */
+  lights: number;
+  lamps: number;
+  /** instanced plant counts, null when the theme grows none */
+  vegetation: { blades: number; plants: number } | null;
+}
+
 export interface IView {
   /** create renderer, scene, camera rig, post-processing */
   init(canvas: HTMLCanvasElement, settings: Settings): void;
@@ -1387,6 +1411,8 @@ export interface IView {
   stats(): { drawCalls: number; triangles: number; fps: number };
   /** camera world position + current shake trauma, for self-tests (3C invariant: camera never inside a solid cell) */
   debugState(): { camera: { x: number; y: number; z: number }; trauma: number };
+  /** the environment look in effect, null without a session (self-tests) */
+  debugLook?(): LookStatus | null;
   dispose(): void;
 }
 

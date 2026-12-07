@@ -109,5 +109,30 @@ export function runSelfTests(session: IGameSession | null, view: IView, liveHitS
     out.runStateSane = { pass: true, detail: 'hub' };
   }
 
+  // 7. the environment look is in effect: fog with its height layer, an environment light, a tone curve with a sane
+  //    exposure, and, under an open sky, the sky dome and growing things (a view without the hook reports nothing)
+  const look = session ? view.debugLook?.() : null;
+  if (look) {
+    const problems: string[] = [];
+    if (!look.fog) problems.push('no fog');
+    if (!(look.heightFog > 0)) problems.push('no height mist');
+    if (!(look.farHaze > 0)) problems.push('no far haze');
+    if (!look.environment) problems.push('no environment light');
+    if (!(look.toneMapping > 0)) problems.push('no tone curve');
+    if (!(Number.isFinite(look.exposure) && look.exposure > 0.3 && look.exposure < 3)) problems.push('exposure ' + look.exposure);
+    if (!(look.lights > 0)) problems.push('no lights');
+    if (look.openAir) {
+      if (!(look.lamps > 0)) problems.push('no lanterns');
+      if (!look.sky) problems.push('no sky');
+      if (!look.vegetation || !(look.vegetation.blades > 0) || !(look.vegetation.plants > 0)) problems.push('no vegetation');
+    } else if (look.sky) problems.push('sky inside an enclosed dungeon');
+    out.environmentLook = {
+      pass: problems.length === 0,
+      detail: problems.join('; ') || look.theme + ': ' + (look.composer ? 'post stack' : 'direct') + ', exposure ' + look.exposure.toFixed(2) + ', mist ' + look.heightFog + ', haze to ' + look.farHaze + ' m, ' + look.lights + ' lights (' + look.lamps + ' warm)' + (look.vegetation ? ', ' + look.vegetation.blades + ' blades / ' + look.vegetation.plants + ' plants' : ''),
+    };
+  } else {
+    out.environmentLook = { pass: true, detail: session ? 'view reports no look' : 'no session' };
+  }
+
   return out;
 }

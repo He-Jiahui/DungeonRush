@@ -3,7 +3,7 @@
 // console error, failed self-test or failed assertion. Usage: npm run playtest [-- --headed] [--keep]
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const headed = process.argv.includes('--headed');
@@ -23,8 +23,10 @@ const run = (cmd, args) => new Promise((resolve, reject) => {
   p.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(cmd + ' ' + args.join(' ') + ' exited ' + code))));
 });
 
-await rm(outDir, { recursive: true, force: true });
+// start from an empty playtest-out/, but keep playtest-out/env-look/: the environment-look screenshot sets live there
+// (scripts/shots-view.mjs --set envlook) and are not this script's to delete
 await mkdir(outDir, { recursive: true });
+for (const name of await readdir(outDir)) if (name !== 'env-look') await rm(outDir + '/' + name, { recursive: true, force: true });
 await run('node', ['scripts/build.mjs']);
 const server = spawn('node', ['scripts/serve.mjs', 'dist'], { env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
 await sleep(600);

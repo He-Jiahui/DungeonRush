@@ -1,7 +1,8 @@
 // View screenshot rig: bundles the view dev harness (src/view/dev/harness.ts) into .cache/harness, serves it, drives
 // headless Chrome through a fixed, reproducible table of camera shots and writes PNGs plus a stats JSON.
 // Usage: node scripts/shots-view.mjs [--set <name>] [--out <dir>] [--quality low|medium|high] [--only <shot,...>] [--harness <dir>] [--headed]
-//   sets: baseline (the two original dungeons), moonwake (the citadel art-direction angles), synthetic (dev test map)
+//   sets: baseline (the two original dungeons), moonwake (the citadel art-direction angles), envlook (the environment-look
+//   handoff frames across all three dungeons), synthetic (dev test map)
 // Shots stand the player on a fixed spot (debug teleport) with a fixed camera yaw / pitch / distance, so every round of
 // the art-direction loop captures exactly the same frames. Nothing here touches dist/ or playtest-out/.
 import { build } from 'esbuild';
@@ -40,6 +41,7 @@ await build({ entryPoints: ['src/view/dev/harness.ts'], bundle: true, format: 'e
 await writeFile(dir + '/index.html', '<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>view harness</title></head><body><script type="module" src="harness.js"></script></body></html>');
 
 // pose: player spot (x, z), camera yaw (radians, 0 = looking toward +z), pitch (radians, + looks down), distance (m)
+const still = ([name, x, z, yaw, pitch, distance]) => ({ name, run: new Function('h', 'h.ensure("dg.moonwake", Q); (' + standParty.toString() + ')(h, ' + JSON.stringify({ x, z, yaw }) + '); h.pose(' + JSON.stringify({ x, z, yaw, pitch, distance }) + ');') });
 const SETS = {
   baseline: [
     { name: 'ember-start', run: (h) => { h.start({ dungeonId: 'dg.emberfall', seed: 7, quality: Q }); h.frames(90); } },
@@ -69,10 +71,32 @@ const SETS = {
     ['14-postcard-rampart', 84, 80, Math.PI / 2 + 0.25, 0.38, 13],
     ['15-garth-overlook', 128, 116, Math.PI - 0.16, 0.36, 10],
     ['16-boss-door', 71, 35, -Math.PI / 2, 0.04, 12],
-  ].map(([name, x, z, yaw, pitch, distance]) => ({ name, run: new Function('h', 'h.ensure("dg.moonwake", Q); (' + standParty.toString() + ')(h, ' + JSON.stringify({ x, z, yaw }) + '); h.pose(' + JSON.stringify({ x, z, yaw, pitch, distance }) + ');') })).concat([
+  ].map(still).concat([
     { name: '13-combat-garth', run: (h) => { h.start({ dungeonId: 'dg.moonwake', seed: 7, quality: Q }); h.runToRoom('garth', 900); h.runUntil('windup', 90); } },
     // the final boss with its telegraphs, from a fixed high orbit behind the party (the autoplay bot plays the run)
     { name: '17-nave-boss', run: (h) => { h.start({ dungeonId: 'dg.moonwake', seed: 7, quality: Q }); h.runToRoom('nave', 2400); h.fastForward(6); h.view.debugPose(-Math.PI / 2, 0.55, 15); h.runUntil('windup', 90); } },
+  ]),
+  // the environment-look handoff set: Moonwake's hub entry, courtyard, wings, overlooks and boss approach, then one
+  // exploring and one fighting frame of each enclosed dungeon (node scripts/shots-view.mjs --set envlook --out
+  // playtest-out/env-look/after)
+  envlook: [
+    ['moonwake-01-hub-entry', 124, 47, 0, 0.06, 9],
+    ['moonwake-02-courtyard', 124, 64, 0, 0.22, 17],
+    ['moonwake-03-courtyard-stair', 124, 98, 0, 0.3, 11],
+    ['moonwake-04-wing-cloister', 104, 132, Math.PI / 2, 0.3, 13],
+    ['moonwake-05-wing-scriptorium', 66, 134, -Math.PI / 2, 0.32, 12],
+    ['moonwake-06-wing-belfry', 35, 93, 2.58, 0.16, 11],
+    ['moonwake-07-overlook-rampart', 84, 80, Math.PI / 2 + 0.25, 0.38, 13],
+    ['moonwake-08-overlook-garth', 128, 116, Math.PI - 0.16, 0.36, 10],
+    ['moonwake-09-overlook-outward', 124, 50, Math.PI, 0.1, 10],
+    ['moonwake-10-boss-approach', 71, 35, -Math.PI / 2, 0.04, 12],
+    ['moonwake-11-boss-nave', 52, 36, -Math.PI / 2, 0.12, 11],
+  ].map(still).concat([
+    { name: 'moonwake-12-combat-garth', run: (h) => { h.start({ dungeonId: 'dg.moonwake', seed: 7, quality: Q }); h.runToRoom('garth', 900); h.runUntil('windup', 90); } },
+    { name: 'emberfall-01-start', run: (h) => { h.start({ dungeonId: 'dg.emberfall', seed: 7, quality: Q }); h.frames(90); } },
+    { name: 'emberfall-02-combat', run: (h) => { h.start({ dungeonId: 'dg.emberfall', seed: 7, quality: Q }); h.fastForward(20); h.runUntil('windup', 40); } },
+    { name: 'reliquary-01-start', run: (h) => { h.start({ dungeonId: 'dg.reliquary', seed: 7, quality: Q }); h.frames(90); } },
+    { name: 'reliquary-02-combat', run: (h) => { h.start({ dungeonId: 'dg.reliquary', seed: 7, quality: Q }); h.fastForward(20); h.runUntil('windup', 40); } },
   ]),
 };
 let SHOTS = SETS[set];

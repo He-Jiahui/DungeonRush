@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { AimState, Entity, IGameSession, IView, Settings, SimEvent, Vec2 } from '../core/types';
+import type { AimState, Entity, IGameSession, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
 import { ActorManager } from './actors';
 import { Atmosphere, installAtmosphere } from './atmosphere';
 import { GlyphLayer, HealthBars } from './billboards';
@@ -390,6 +390,32 @@ class View implements IView {
       textures: r?.info.memory.textures ?? 0,
       programs: r?.info.programs?.length ?? 0,
       architecture: this.dungeon?.stats ?? null,
+      look: this.debugLook(),
+    };
+  }
+
+  debugLook(): LookStatus | null {
+    const s = this.session;
+    const r = this.renderer;
+    const d = this.dungeon;
+    if (!s || !r || !d) return null;
+    const L = s.world.layout;
+    const a = this.atmo.look;
+    const v = d.vegetation?.stats;
+    return {
+      theme: L.theme.id,
+      openAir: !!L.theme.sky,
+      composer: !!this.post?.active,
+      fog: !!this.scene.fog,
+      heightFog: a?.heightDensity ?? 0,
+      farHaze: a?.farDistance ?? 0,
+      environment: !!this.scene.environment,
+      sky: !!d.sky,
+      toneMapping: r.toneMapping,
+      exposure: r.toneMappingExposure,
+      lights: L.lights.length,
+      lamps: L.lights.filter((l) => !!l.flicker).length,
+      vegetation: v ? { blades: v.blades, plants: v.plants } : null,
     };
   }
 
