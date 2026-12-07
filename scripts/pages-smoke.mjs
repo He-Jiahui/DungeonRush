@@ -1,0 +1,77 @@
+// Build once, then exercise fresh Chrome contexts against the real loopback server.
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createInterface } from 'node:readline';
+import { chromium } from 'playwright-core';
+
+if (process.argv.length > 2) throw new Error('Local smoke only. Use BASE=/ or BASE=/DungeonRush/.');
+const base = ('/' + (process.env.BASE || '/DungeonRush/') + '/').replace(/\/{2,}/g, '/');
+execFileSync(process.execPath, ['scripts/build.mjs', '--pages'], { stdio: 'inherit' });
+const server = spawn(process.execPath, ['scripts/serve.mjs'], {
+  env: { ...process.env, BASE: base, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'],
+});
+let browser;
+try {
+  const lines = createInterface({ input: server.stdout });
+  const [line] = await Promise.race([
+    once(lines, 'line', { signal: AbortSignal.timeout(10000) }),
+    once(server, 'exit').then(([code]) => { throw new Error(`server stopped: ${code}`); }),
+  ]);
+  const port = /http:\/\/localhost:(\d+)\//.exec(line)?.[1];
+  assert.ok(port, `missing listener address: ${line}`);
+  const origin = `http://127.0.0.1:${port}`;
+  if (base !== '/') {
+    const outside = await fetch(origin + '/');
+    assert.equal(outside.status, 404);
+    console.log('GET / outside the mount: 404');
+  }
+  browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+
+  async function boot(path, { redirect = false, partySize = 0 } = {}) {
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    try {
+      const errors = [];
+      const responses = [];
+      const document = redirect ? base : path;
+      const expected = [[200, document], [200, base + 'build/main.js'], [200, base + 'tuning.json']];
+      if (redirect) expected.push([301, path]);
+      const allowed = new Set(expected.map(([, p]) => origin + p));
+      await context.route('**/*', (route) => {
+        if (allowed.has(route.request().url())) return route.continue();
+        errors.push('unexpected request: ' + route.request().url());
+        return route.abort();
+      });
+      await context.routeWebSocket('**/*', (ws) => { errors.push('WebSocket attempt: ' + ws.url()); ws.close(); });
+      const page = await context.newPage();
+      page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+      page.on('pageerror', (e) => errors.push(e.message));
+      page.on('requestfailed', (r) => errors.push('failed request: ' + r.url()));
+      page.on('response', (r) => responses.push([r.status(), r.url()]));
+      await page.goto(origin + path, { waitUntil: 'networkidle' });
+      assert.equal(page.url(), origin + document);
+      if (partySize) {
+        await page.waitForFunction((size) => {
+          const state = window.__omGame?.getState();
+          return state?.phase !== 'hub' && state?.run?.party.length === size;
+        }, partySize, { timeout: 20000 });
+      } else {
+        await page.waitForFunction(() => window.__omGame?.getState().phase === 'hub', null, { timeout: 20000 });
+        const modes = page.getByRole('radiogroup', { name: 'Party mode' }).getByRole('radio');
+        assert.deepEqual(await modes.allTextContents(), ['Party', 'Solo']);
+        assert.ok(await page.getByText(/portable LAN server.*local network/).isVisible(), 'missing offline play guidance');
+      }
+      assert.deepEqual(errors, []);
+      const format = ([status, url]) => `${status} ${url}`;
+      assert.deepEqual(responses.map(format).sort(), expected.map(([s, p]) => format([s, origin + p])).sort());
+      console.log(`${path}: ${partySize ? `run with ${partySize} player(s) including AI` : 'hub'}; ` +
+        responses.map(([s, u]) => `${s} ${u.slice(origin.length)}`).join(', ') + '; no errors or sockets');
+    } finally { await context.close(); }
+  }
+  await boot(base);
+  if (base !== '/') await boot(base.slice(0, -1), { redirect: true });
+  await boot(base + '?autostart=dps&autoplay=1', { partySize: 5 });
+  await boot(base + '?autostart=dps&autoplay=1&mode=solo', { partySize: 1 });
+} finally {
+  try { await browser?.close(); } finally { server.kill(); }
+}

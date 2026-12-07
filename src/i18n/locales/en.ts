@@ -415,6 +415,7 @@ export const en = {
   'play.fiveSeatParty': "You and 4 AI companions: 1 tank, 1 healer and 3 DPS.",
   'play.solo': "Solo",
   'play.justYouEnemiesAreAlso': "Just you. Enemies are also scaled for a single player.",
+  'play.pagesLanNote': "Play Solo or Party with AI companions here. For LAN multiplayer, run the portable LAN server from its zip on your local network.",
 
   'play.xpToLevel': "{xp} / {need} xp to level {level}",
   'play.lv': "Lv {level}",

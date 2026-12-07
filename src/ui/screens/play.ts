@@ -12,6 +12,8 @@ import { h } from '../dom';
 import { fmtClock, hex, ROLE_GLYPH, roleLabel, ROLE_ORDER, rgbTriplet } from '../format';
 import { newItemCount, type HubState, type HubTab } from './state';
 
+declare const DUNGEONRUSH_PAGES: boolean;
+
 const PARTY_COPY: Record<PartyMode, { title: LabelKey; line: LabelKey }> = {
   party: { title: 'play.party', line: 'play.fiveSeatParty' },
   solo: { title: 'play.solo', line: 'play.justYouEnemiesAreAlso' },
@@ -248,6 +250,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     affixList,
     h('h3', { class: 'dr-h3' }, tr('play.party')),
     partySeg,
+    typeof DUNGEONRUSH_PAGES !== 'undefined' && DUNGEONRUSH_PAGES && h('p', { class: 'dr-muted' }, tr('play.pagesLanNote')),
     h('p', { class: 'dr-muted dr-mode-line' }, tr(PARTY_COPY[state.partyMode].line)),
     companions ? h('h3', { class: 'dr-h3' }, tr('play.companions')) : null,
     companions,

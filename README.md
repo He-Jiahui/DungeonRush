@@ -10,7 +10,7 @@ only design *methods* are borrowed from the timed-instanced-dungeon and action-R
 
 ## Run it
 
-Requirements: Node.js 20+ (developed on Node 26) and a desktop browser with WebGL 2 (Chrome recommended).
+Requirements: Node.js 22+ (developed on Node 26) and a desktop browser with WebGL 2 (Chrome recommended).
 
 ```sh
 npm install
@@ -26,6 +26,17 @@ npm run serve        # serves dist/ → http://localhost:4173   (any static file
 
 `npm install` may print an "install scripts" notice for esbuild on recent npm versions; the build works without approving it.
 Click **Enter the Dungeon**, then **Click to enter** on the intro card (this captures the mouse).
+
+
+### Local Pages build
+
+```sh
+npm run build:pages   # creates dist/ without sourcemaps
+npm run verify:pages  # checks the files in dist/
+npm run smoke:pages   # rebuilds and boots /DungeonRush/ in locally installed Chrome
+```
+
+Use `BASE=/ npm run smoke:pages` to test the same build at the site root.
 
 ## Controls
 

@@ -1,13 +1,14 @@
 // Production build: bundles src/main.ts and copies public/ into dist/ (static, serve with any file server).
 import { build } from 'esbuild';
-import { cp, mkdir, rm } from 'node:fs/promises';
-
+import { execFileSync } from 'node:child_process';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync, realpathSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 
 // DR_DIST lets parallel jobs build into their own directory (default dist/). The directory is deleted first, so it must
 // be dist itself or a directory under .cache/ — never the project, its sources or public/. Links are resolved first, so
 // a link inside .cache/ cannot point the delete somewhere else.
+const pages = process.argv.includes('--pages');
 const out = process.env.DR_DIST || 'dist';
 const abs = resolve(out);
 let existing = abs;
@@ -26,12 +27,27 @@ const result = await build({
   format: 'esm',
   target: 'es2022',
   outfile: out + '/build/main.js',
-  define:{DUNGEONRUSH_PAGES:String(process.argv.includes('--pages'))},
+  define: { DUNGEONRUSH_PAGES: String(pages) },
   minify: true,
   // An eliminated network module must not be recoverable from a downloadable Pages source map.
-  sourcemap: !process.argv.includes('--pages'),
+  sourcemap: !pages,
   metafile: true,
   logLevel: 'info',
 });
+if (pages) {
+  let commit = process.env.GITHUB_SHA;
+  if (!commit) {
+    try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
+    catch { commit = 'unknown'; }
+  }
+  const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+  const html = await readFile(out + '/index.html', 'utf8');
+  await Promise.all([
+    cp('NOTICE', out + '/NOTICE.txt'),
+    cp('LICENSES', out + '/LICENSES', { recursive: true }),
+    writeFile(out + '/build-info.json', JSON.stringify({ commit, version }, null, 2) + '\n'),
+    writeFile(out + '/index.html', html.replace('</head>', '<meta name="robots" content="noindex">\n</head>')),
+  ]);
+}
 const bytes = Object.values(result.metafile.outputs).reduce((n, o) => n + o.bytes, 0);
-console.log(out + '/ ready (' + (bytes / 1024).toFixed(0) + ' KiB incl. sourcemap). Serve with: npm run serve');
+console.log(out + '/ ready (' + (bytes / 1024).toFixed(0) + ' KiB ' + (pages ? 'bundle' : 'incl. sourcemap') + '). Serve with: npm run serve');

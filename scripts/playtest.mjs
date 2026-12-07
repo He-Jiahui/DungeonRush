@@ -10,6 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 const headed = process.argv.includes('--headed');
 const port = Number(process.env.PLAYTEST_PORT) || 4300 + Math.floor(Math.random() * 600);
+const base = ('/' + (process.env.PLAYTEST_BASE || '') + '/').replace(/\/{2,}/g, '/');
 const outDir = 'playtest-out';
 const results = [];
 const errors = [];
@@ -30,7 +31,7 @@ const run = (cmd, args) => new Promise((resolve, reject) => {
 await mkdir(outDir, { recursive: true });
 for (const name of await readdir(outDir)) if (name !== 'env-look') await rm(outDir + '/' + name, { recursive: true, force: true });
 await run('node', ['scripts/build.mjs']);
-const server = spawn('node', ['scripts/serve.mjs', 'dist'], { env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
+const server = spawn('node', ['scripts/serve.mjs', 'dist'], { env: { ...process.env, PORT: String(port), BASE: base }, stdio: 'ignore' });
 await sleep(600);
 
 const browser = await chromium.launch({ channel: 'chrome', headless: !headed, args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
@@ -45,7 +46,7 @@ try {
   const action = (a, arg) => page.evaluate(([a, arg]) => window.__omGame.sendAction(a, arg), [a, arg]);
 
   // ── 1. boot → hub ──
-  await page.goto('http://127.0.0.1:' + port + '/');
+  await page.goto('http://127.0.0.1:' + port + base);
   await page.waitForFunction(() => !!window.__omGame, null, { timeout: 20000 });
   await sleep(800);
   let s = await state();

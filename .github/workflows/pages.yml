@@ -1,0 +1,85 @@
+# GitHub Pages workflow (DungeonRush PAGES-1).
+# Deploys only from main when Pages Source is GitHub Actions and repository variable
+# DUNGEONRUSH_PAGES_DEPLOY=true. Action SHAs resolved 2026-12-07 to current tags.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege by default; only the deploy job is granted Pages + OIDC.
+permissions:
+  contents: read
+
+# One run per ref. PR runs replace each other. On main, a run in progress is never cancelled; at most one newer
+# run waits, and a still-newer push replaces that pending run (so the latest commit is what deploys).
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Check and build static site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          # No dependency cache in a workflow that deploys (cache-poisoning guidance); npm ci takes ~1 s here.
+          package-manager-cache: false
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit and integration tests
+        run: npm test
+
+      - name: Build for Pages (no sourcemaps, licences included)
+        run: npm run build:pages
+
+      - name: Verify the Pages artifact
+        run: npm run verify:pages
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    # Deploys only from main, never from PRs, and only after John has turned the switch on.
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main' &&
+      vars.DUNGEONRUSH_PAGES_DEPLOY == 'true'
+    runs-on: ubuntu-24.04
+    # Above deploy-pages' own 10-minute deployment timeout, so the action can cancel cleanly first.
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -419,6 +419,7 @@ export const zhCN = {
     "play.solo": "单人",
     "play.justYouEnemiesAreAlso": "独自出战，敌人强度将按单人调整。",
 
+    "play.pagesLanNote": "可在此进行单人或组队（电脑同伴）。局域网联机请在本地网络运行便携版局域网服务器压缩包。",
     "play.xpToLevel": "升至{level}级：经验{xp}/{need}",
     "play.lv": "{level}级",
     "play.unspentTalentPoint": { other: "{n}点未分配天赋点" },
