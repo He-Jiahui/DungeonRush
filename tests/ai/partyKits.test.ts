@@ -55,7 +55,7 @@ test('a self-centred taunt that burns is laid in the rotation when it covers a p
   world.alertPack(pack[0], pal.id);
   const log = run(world, 10);
   const stands = starts(log.events, pal.id, 'pal.stand');
-  assert.ok(stands.length >= 1, 'Hallowed Stand laid on the pack: ' + JSON.stringify(log.events.filter((e) => e.type === 'abilityStart' && e.id === pal.id).map((e) => (e as SimEventOf<'abilityStart'>).abilityId)));
+  assert.ok(stands.length >= 1, 'Sworn Ground laid on the pack: ' + JSON.stringify(log.events.filter((e) => e.type === 'abilityStart' && e.id === pal.id).map((e) => (e as SimEventOf<'abilityStart'>).abilityId)));
   // every hostile stayed on the paladin, so it was not cast as a pick-up
   assert.ok(pack.every((h) => !h.alive || world.topThreat(h)?.id === pal.id));
 });
@@ -65,7 +65,7 @@ test('alone, a burning self-centred taunt is plain damage: an autoplay paladin l
   const pal = member(world, 'paladin', { x: 20, z: 14 }, 'autoplay');
   world.spawnEnemy('mob.ember.thrall', { x: 20, z: 19 }, { hpMult: 3 });
   const log = run(world, 12);
-  assert.ok(starts(log.events, pal.id, 'pal.stand').length >= 1, 'Hallowed Stand used solo');
+  assert.ok(starts(log.events, pal.id, 'pal.stand').length >= 1, 'Sworn Ground used solo');
 });
 
 test('a ranged single-target taunt is held for pick-ups in a party and spent on the hostile that turns on an ally', () => {

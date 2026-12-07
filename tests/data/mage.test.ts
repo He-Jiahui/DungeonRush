@@ -22,7 +22,7 @@ installContent();
 function installContent(): void {
   registerSimContent();
   registerClassContent();
-  // CORE may also list the kit in src/data KITS; registerClassKit is idempotent per class key
+  // the kit is also listed in src/data KITS; registerClassKit is idempotent per class key
   registerClassKit(MAGE_KIT);
   registerAi();
 }

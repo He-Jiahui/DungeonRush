@@ -169,7 +169,7 @@ export const MAGE_STATUSES: StatusDef[] = [
 ];
 
 const talents: TalentDef[] = [
-  // ── Starfire: the charged nuke and the barrage ──
+  // ── Emberquill: the charged nuke and the barrage ──
   {
     id: 'mage.t.bright', name: 'Bright Ink', icon: '✒️', branch: 0, tier: 0, maxRank: 5,
     description: '+3 power per rank.', mods: [{ kind: 'stat', mod: { stat: 'power', add: 3 } }],
@@ -252,7 +252,7 @@ export const MAGE: ClassDef = {
     damageDealtMult: 1, damageTakenMult: 1, threatMult: 1, maxResource: 100, resourceRegen: 5, poise: 90,
   },
   loadout: { basic: 'mage.bolt1', heavy: 'mage.lodestar', a1: 'mage.rime', a2: 'mage.hush', a3: 'mage.cinderfall', ult: 'mage.ult', dodge: 'mage.fold' },
-  branchNames: ['Starfire', 'Hoarfrost', 'Wardscript'],
+  branchNames: ['Emberquill', 'Hoarfrost', 'Wardscript'],
   talents,
   visual: { archetype: 'humanoid', build: 'slim', scale: 1, primary: INDIGO, secondary: 0x1b2040, glow: STARLIGHT, weapon: 'tome', headgear: 'hat', extras: ['robe', 'crystals'] },
   passives: [ST_PASSIVE],

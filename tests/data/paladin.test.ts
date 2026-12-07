@@ -266,7 +266,7 @@ test('paladin: the hammer chain advances 1 → 2 → 3 with the stated damage, s
   assert.equal(stacks(w2.world, q, 'st.pal.guard'), 0);
 });
 
-test('paladin: Censure interrupts a cast, stuns for 1 s and Cracks armour (primer); Writ of Summons then detonates it from range', () => {
+test('paladin: Overrule interrupts a cast, stuns for 1 s and Cracks armour (primer); Writ of Summons then detonates it from range', () => {
   const { world, events } = sandbox(4);
   const p = palAt(world, 20, 20);
   const caster = world.spawnEnemy(CASTER, { x: 20, z: 22.2 }, { inCombat: true });
@@ -315,7 +315,7 @@ test('paladin: Writ of Summons reaches a far enemy, taunts it for 4 s and takes 
   assert.equal(world.topThreat(foe)?.id, p.id, 'threat kept after the taunt fades');
 });
 
-test('paladin: Hallowed Stand taunts and burns enemies within 7 m, renews the taunt while they stay, and heals allies inside', () => {
+test('paladin: Sworn Ground taunts and burns enemies within 7 m, renews the taunt while they stay, and heals allies inside', () => {
   const { world, events } = sandbox(6);
   const p = palAt(world, 20, 20);
   const inside = world.spawnEnemy(BAG, { x: 25, z: 20 }, { inCombat: true });
@@ -327,12 +327,15 @@ test('paladin: Hallowed Stand taunts and burns enemies within 7 m, renews the ta
   assert.ok(world.tryUseAbility(p, 'pal.stand', {}));
   step(world, 0.3);
   assert.ok(world.getStatus(inside, ST_TAUNTED)?.srcId === p.id, 'taunted inside');
+  assert.ok((world.getStatus(inside, ST_TAUNTED)?.timeLeft ?? 9) <= 1.2, 'the hold is a short one, renewed by the ground');
   assert.ok(!world.hasStatus(outside, ST_TAUNTED), 'not outside 7 m');
   const burst = ofType(events, 'damage').filter((e) => e.srcId === p.id && e.targetId === inside.id);
   assert.ok(near(burst[0].amount, 0.2 * p.stats.power), 'burst ' + burst[0].amount);
   step(world, 4);
-  assert.ok(world.hasStatus(inside, ST_TAUNTED), 'taunt renewed past its first 3 s');
+  assert.ok(world.hasStatus(inside, ST_TAUNTED), 'taunt renewed every second while the enemy stays');
   step(world, 2.5);
+  // the ground lasted 6 s; its last tick's 1.2 s hold has run out by now, as the description says
+  assert.ok(!world.hasStatus(inside, ST_TAUNTED), 'the hold lapses about a second after the ground fades');
   const ticks = ofType(events, 'damage').filter((e) => e.srcId === p.id && e.targetId === inside.id).slice(1);
   assert.equal(ticks.length, 6, 'six burn ticks');
   assert.ok(near(ticks[0].amount, 0.08 * p.stats.power), 'tick ' + ticks[0].amount);

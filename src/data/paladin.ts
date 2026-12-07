@@ -76,13 +76,13 @@ const basic3: AbilityDef = {
     type: 'damage', shape: { kind: 'cone', range: 3.2, arcDeg: 120 }, amount: { power: 0.25 }, school: 'holy', stagger: 22, knockback: 0.6, feel: 'medium',
     onHit: [GUARD, { type: 'heal', affects: 'self', shape: { kind: 'target' }, amount: { casterMaxHpPct: 0.015 } }, { type: 'status', status: 'st.marked' }],
   }],
-  // the Mark is the paladin's steady primer for the party's detonators (Censure is held for casts)
+  // the Mark is the paladin's steady primer for the party's detonators (Overrule is held for casts)
   feel: 'medium', tags: ['basic', 'melee', 'finisher', 'heal', 'primer'],
   vfx: { cast: 'weapon_glow', release: 'smite', impact: 'holy', anim: 'overhead', color: GILT },
 };
 
 const censure: AbilityDef = {
-  id: 'pal.censure', name: 'Censure', icon: '🛡️', school: 'physical',
+  id: 'pal.censure', name: 'Overrule', icon: '🛡️', school: 'physical',
   description: 'Slam the shield into enemies in front for 50% power: interrupts casts (3 s lockout), stuns for 1 s and leaves them Cracked (15% less armor, primed for detonation). Builds 10 Fervor.',
   cooldown: 9, castTime: 0.2, recovery: 0.35, range: 3.2, targeting: 'direction', gain: 10,
   telegraph: { kind: 'cone', range: 3.2, arcDeg: 80 },
@@ -117,12 +117,14 @@ const writ: AbilityDef = {
 };
 
 const stand: AbilityDef = {
-  id: 'pal.stand', name: 'Hallowed Stand', icon: '✨', school: 'holy',
-  description: 'Hallow the ground within 7 m of you for 6 s: taunts enemies inside (3 s, renewed every second they stay), burns them for 20% power at once and 8% power every second with triple threat, and heals allies inside for 10% power every second. Builds 10 Fervor.',
+  id: 'pal.stand', name: 'Sworn Ground', icon: '✨', school: 'holy',
+  description: 'Hallow the ground within 7 m of you for 6 s: taunts enemies inside for as long as they stay (the hold lapses about a second after they leave or the ground fades), burns them for 20% power at once and 8% power every second with triple threat, and heals allies inside for 10% power every second. Builds 10 Fervor.',
   cooldown: 14, castTime: 0.15, recovery: 0.3, range: 7, targeting: 'none', gain: 10,
   telegraph: { kind: 'circle', radius: 7 },
   effects: [
-    { type: 'taunt', shape: { kind: 'circle', radius: 7 }, duration: 3 },
+    // the ground ticks as it is laid and every second after; each tick renews a 1.2 s taunt (a re-applied status takes
+    // the new duration), so the hold lasts exactly as long as the enemy stands on the ground, plus that last 1.2 s
+    { type: 'taunt', shape: { kind: 'circle', radius: 7 }, duration: 1.2 },
     { type: 'damage', shape: { kind: 'circle', radius: 7 }, amount: { power: 0.2 }, school: 'holy', threatMult: 3, stagger: 8, feel: 'medium' },
     {
       type: 'zone', at: 'self', shape: { kind: 'circle', radius: 7 }, duration: 6, interval: 1, visual: 'hallowed',
@@ -200,14 +202,14 @@ const talents: TalentDef[] = [
     description: 'Capstone: permanently +6% armor and restore 1% of your max health every 2 s.',
     mods: [{ kind: 'passive', status: 'st.pal.vow' }],
   },
-  // ── Verdict: damage ──
+  // ── Gavel: damage ──
   {
     id: 'pal.t.weight', name: 'Blessed Weight', icon: '💪', branch: 1, tier: 0, maxRank: 5,
     description: '+3 power per rank.', mods: [{ kind: 'stat', mod: { stat: 'power', add: 3 } }],
   },
   {
     id: 'pal.t.resound', name: 'Resounding Knell', icon: '🔊', branch: 1, tier: 1, maxRank: 3,
-    description: 'Sanctus Knell and Censure deal 10% more damage per rank.',
+    description: 'Sanctus Knell and Overrule deal 10% more damage per rank.',
     mods: [{ kind: 'ability', abilityId: 'pal.toll3', field: 'damage', mul: 1.1 }, { kind: 'ability', abilityId: 'pal.censure', field: 'damage', mul: 1.1 }],
   },
   {
@@ -217,7 +219,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'pal.t.toll', name: 'Final Toll', icon: '💥', branch: 1, tier: 3, maxRank: 1,
-    description: 'Capstone: Hallowed Stand detonates every primed enemy inside it as it is laid, for 60% power each (refunds 6 Fervor each).',
+    description: 'Capstone: Sworn Ground detonates every primed enemy inside it as it is laid, for 60% power each (refunds 6 Fervor each).',
     mods: [{
       kind: 'addEffect', abilityId: 'pal.stand', effect: {
         type: 'detonate', shape: { kind: 'circle', radius: 7 }, refund: 6,
@@ -231,13 +233,13 @@ const talents: TalentDef[] = [
     description: '+0.5 Fervor per second per rank.', mods: [{ kind: 'stat', mod: { stat: 'resourceRegen', add: 0.5 } }],
   },
   {
-    id: 'pal.t.broad', name: 'Broad Stand', icon: '⭕', branch: 2, tier: 1, maxRank: 3,
-    description: 'Hallowed Stand covers 8% more ground and recharges 1 s faster per rank.',
+    id: 'pal.t.broad', name: 'Broad Ground', icon: '⭕', branch: 2, tier: 1, maxRank: 3,
+    description: 'Sworn Ground covers 8% more ground and recharges 1 s faster per rank.',
     mods: [{ kind: 'ability', abilityId: 'pal.stand', field: 'radius', mul: 1.08 }, { kind: 'ability', abilityId: 'pal.stand', field: 'cooldown', add: -1 }],
   },
   {
-    id: 'pal.t.shelter', name: 'Sheltering Stand', icon: '🤝', branch: 2, tier: 2, maxRank: 1,
-    description: 'Hallowed Stand also shields allies within 7 m (you included) for 4% of your max health for 6 s.',
+    id: 'pal.t.shelter', name: 'Sheltering Ground', icon: '🤝', branch: 2, tier: 2, maxRank: 1,
+    description: 'Sworn Ground also shields allies within 7 m (you included) for 4% of your max health for 6 s.',
     mods: [{ kind: 'addEffect', abilityId: 'pal.stand', effect: { type: 'shield', shape: { kind: 'circle', radius: 7 }, amount: { casterMaxHpPct: 0.04 }, duration: 6 } }],
   },
   {
@@ -262,7 +264,7 @@ export const PALADIN: ClassDef = {
     damageDealtMult: 1, damageTakenMult: 1, threatMult: 4, maxResource: 100, resourceRegen: 1, poise: 220,
   },
   loadout: { basic: 'pal.toll1', heavy: 'pal.censure', a1: 'pal.writ', a2: 'pal.stand', a3: 'pal.unbowed', ult: 'pal.ult', dodge: 'pal.step' },
-  branchNames: ['Bastion', 'Verdict', 'Sanctum'],
+  branchNames: ['Bastion', 'Gavel', 'Sanctum'],
   talents,
   visual: { archetype: 'humanoid', build: 'heavy', scale: 1.06, primary: 0xd9c27a, secondary: NAVY, glow: GILT_BRIGHT, weapon: 'shield_hammer', headgear: 'winged_helm', extras: ['tabard', 'cape'] },
   passives: ['st.pal.oath'],
@@ -278,7 +280,7 @@ export const PALADIN_COMPANION_BUILD: string[] = [
 const perks: ClassPerk[] = [
   { id: 'perk.pal.step', name: 'Sure Footing', description: '+1 Shieldstep charge.', mods: [{ kind: 'ability', abilityId: 'pal.step', field: 'charges', add: 1 }] },
   { id: 'perk.pal.writ', name: 'Heavy Writ', description: 'Writ of Summons and its detonation hit 20% harder.', mods: [{ kind: 'ability', abilityId: 'pal.writ', field: 'damage', mul: 1.2 }] },
-  { id: 'perk.pal.stand', name: 'Lasting Stand', description: 'Hallowed Stand lasts 30% longer.', mods: [{ kind: 'ability', abilityId: 'pal.stand', field: 'duration', mul: 1.3 }] },
+  { id: 'perk.pal.stand', name: 'Lasting Ground', description: 'Sworn Ground lasts 30% longer.', mods: [{ kind: 'ability', abilityId: 'pal.stand', field: 'duration', mul: 1.3 }] },
   { id: 'perk.pal.unbowed', name: 'Ready Defiance', description: 'Unbowed recharges 3 s faster.', mods: [{ kind: 'ability', abilityId: 'pal.unbowed', field: 'cooldown', add: -3 }] },
 ];
 
