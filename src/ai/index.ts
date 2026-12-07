@@ -30,3 +30,4 @@ export function registerAi(): void {
     if (ctx.caster.alive) world.kill(ctx.caster, null);
   });
 }
+export { yukaSeek, yukaArrive, yukaFlee } from './yukaSteer';

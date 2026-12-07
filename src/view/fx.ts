@@ -15,6 +15,7 @@ import {
   PRIMER_GLYPH, ROLE_COLOR, SCHOOL_COLOR, SHIELD_COLOR, zoneLook, type ZoneLook,
 } from './palette';
 import { DUST, EMBER, GLOW, MOTE, SHARD, SPARK, type ParticleSystem } from './particles';
+import type { QuarksLayer } from './quarksLayer';
 import type { ScreenOverlay } from './screen';
 import type { GroundFn } from './ground';
 import { clamp01, easeOutCubic, finiteOr, hashStr, makeRadialTexture, mixHex } from './util';
@@ -112,6 +113,8 @@ export interface FxDeps {
   camera: CameraRig;
   overlay: ScreenOverlay;
   settings: () => Settings;
+  /** optional three.quarks accent layer (crit / heavy hits) */
+  quarks?: QuarksLayer | null;
 }
 
 /** turns sim state and events into transient visuals; never mutates the sim */
@@ -338,6 +341,7 @@ export class FxSystem {
           const n = (ev.feel === 'large' ? 22 : ev.feel === 'medium' ? 13 : 8) + (ev.crit ? 8 : 0);
           A.burst(p.x, p.y, p.z, C1, n, ev.feel === 'large' ? 9 : 6.5, SPARK, { up: 0.35, dx, dz, bias: 0.55 });
           A.emit(p.x, p.y, p.z, 0, 0, 0, C2.copy(C1).multiplyScalar(0.5), GLOW, 1, ev.feel === 'large' ? 1.0 : ev.crit ? 0.8 : 0.55);
+          if ((ev.crit || ev.feel === 'large') && this.d.quarks) this.d.quarks.burst(p.x, p.y, p.z, C1.getHex(), ev.crit ? 28 : 16);
           if (preset === 'fire' || preset === 'shadow' || preset === 'nature') A.burst(p.x, p.y, p.z, C1, 5, 1.5, EMBER, { up: 1 });
           if (preset === 'frost') N.burst(p.x, p.y, p.z, C2.setHex(0xdff6ff), 6, 4, SHARD, { up: 0.6 });
           if (ev.feel === 'large') {

@@ -12,6 +12,7 @@ import { LookCache } from './looks';
 import { FloatingText } from './numbers';
 import { ROLE_COLOR } from './palette';
 import { ParticleSystem } from './particles';
+import { QuarksLayer } from './quarksLayer';
 import { PostStack, postLook } from './post';
 import { qualityProfile, type QualityProfile } from './quality';
 import { RigLibrary } from './rig';
@@ -46,6 +47,7 @@ class View implements IView {
   private decals: DecalPool | null = null;
   private add: ParticleSystem | null = null;
   private norm: ParticleSystem | null = null;
+  private quarks: QuarksLayer | null = null;
   private glyphs: GlyphLayer | null = null;
   private bars: HealthBars | null = null;
   private numbers: FloatingText | null = null;
@@ -115,6 +117,7 @@ class View implements IView {
     this.add = new ParticleSystem(6144, true, this.time);
     this.norm = new ParticleSystem(2048, false, this.time);
     this.fxRoot.add(this.add.mesh, this.norm.mesh);
+    this.quarks = new QuarksLayer(this.fxRoot, 8);
     this.glyphs = new GlyphLayer(160);
     this.bars = new HealthBars(64);
     this.fxRoot.add(this.glyphs.mesh, this.bars.mesh);
@@ -134,6 +137,7 @@ class View implements IView {
       camera: this.rig,
       overlay: this.overlay,
       settings: () => this.settings as Settings,
+      quarks: this.quarks,
     });
     this.applyQuality();
     this.applySettings(settings);
@@ -332,6 +336,7 @@ class View implements IView {
     this.fx.begin();
     this.fx.update(world, sdt, rdt, alpha);
     this.fx.end();
+    this.quarks?.update(rdt);
     this.glyphs.end();
     this.decals.end();
     this.add.flush();
@@ -437,6 +442,8 @@ class View implements IView {
   dispose(): void {
     this.teardownSession();
     this.fx?.dispose();
+    this.quarks?.dispose();
+    this.quarks = null;
     this.actors?.dispose();
     this.decals?.dispose();
     this.add?.dispose();
@@ -451,7 +458,7 @@ class View implements IView {
     this.key.shadow.map?.dispose();
     this.key.shadow.map = null;
     this.scene.remove(this.hemi, this.key, this.key.target, this.fxRoot);
-    this.fx = this.actors = this.decals = this.add = this.norm = this.glyphs = this.bars = this.numbers = this.overlay = this.lib = null;
+    this.fx = this.actors = this.decals = this.add = this.norm = this.quarks = this.glyphs = this.bars = this.numbers = this.overlay = this.lib = null;
     this.post = null;
     if (this.canvas) {
       this.canvas.removeEventListener('webglcontextlost', this.onLost);
