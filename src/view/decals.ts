@@ -684,13 +684,19 @@ class ConformEntry {
   lastUse = -1;
   /** layout and lattice the heights were built for */
   layout: DungeonLayout | null = null;
-  private sig = new Float64Array(7).fill(NaN);
-  /** covers the box with the same lattice? */
-  covers(L: DungeonLayout, box: Box): boolean {
+  private sig = new Float64Array(8).fill(NaN);
+  /**
+   * How well this patch fits the box: its vertex count when it covers the box with the same lattice and is not far
+   * larger than the box needs, else Infinity. (A small ring handed the 128 m patch of a boss ring would re-cut and
+   * re-upload that whole patch every frame it moved, and the big ring would have to build a second one.)
+   */
+  fit(L: DungeonLayout, box: Box): number {
     const g = this.grid;
-    if (!g || this.layout !== L) return false;
+    if (!g || this.layout !== L) return Infinity;
     const lat = conformLattice(L, box, 0, Infinity, g.stride);
-    return lat.i0 >= g.i0 && lat.j0 >= g.j0 && lat.i0 + lat.nx <= g.i0 + g.nx && lat.j0 + lat.nz <= g.j0 + g.nz;
+    if (!(lat.i0 >= g.i0 && lat.j0 >= g.j0 && lat.i0 + lat.nx <= g.i0 + g.nx && lat.j0 + lat.nz <= g.j0 + g.nz)) return Infinity;
+    const size = g.nx * g.nz;
+    return size <= Math.max(CONFORM_SMALL, CONFORM_OVERSIZE * lat.nx * lat.nz) ? size : Infinity;
   }
   build(L: DungeonLayout, box: Box): void {
     const prevPos = this.grid?.pos;
@@ -713,8 +719,8 @@ class ConformEntry {
     const g = this.grid as ConformGrid;
     const S = this.sig;
     if (S[0] === kind && Math.abs(S[1] - x) < 0.02 && Math.abs(S[2] - z) < 0.02 && Math.abs(S[3] - yaw) < 0.002 &&
-      Math.abs(S[4] - rect.sx) < 0.02 && Math.abs(S[5] - rect.maxX) < 0.02 && Math.abs(S[6] - rect.maxY) < 0.02) return;
-    S[0] = kind; S[1] = x; S[2] = z; S[3] = yaw; S[4] = rect.sx; S[5] = rect.maxX; S[6] = rect.maxY;
+      Math.abs(S[4] - rect.sx) < 0.02 && Math.abs(S[5] - rect.maxX) < 0.02 && Math.abs(S[6] - rect.maxY) < 0.02 && Math.abs(S[7] - rect.minY) < 0.02) return;
+    S[0] = kind; S[1] = x; S[2] = z; S[3] = yaw; S[4] = rect.sx; S[5] = rect.maxX; S[6] = rect.maxY; S[7] = rect.minY;
     // a little slack beyond the rect so small moves between rewrites never clip the drawn shape
     const n = cullConformIndices(g, kind, x, z, yaw, rect);
     (this.idxAttr as THREE.BufferAttribute).needsUpdate = true;
@@ -728,6 +734,10 @@ class ConformEntry {
 const CONFORM_MARGIN = 2;
 /** patches kept for reuse; a frame that needs more falls back to the flat quad for the rest */
 const CONFORM_ENTRIES = 16;
+/** a patch of up to this many vertices may serve any box it covers (cheap to re-cut) ... */
+const CONFORM_SMALL = 4096;
+/** ... a larger one only a box that needs at least 1/CONFORM_OVERSIZE of it */
+const CONFORM_OVERSIZE = 8;
 
 /** one pooled decal; set shape then look every frame it is used */
 export class DecalSlot {
@@ -849,6 +859,8 @@ export class DecalPool {
   conform = true;
   private frame = 0;
   private readonly entries: ConformEntry[] = [];
+  /** the layout the kept patches were built for */
+  private entriesFor: DungeonLayout | null = null;
   constructor(parent: THREE.Object3D, capacity: number, time: THREE.IUniform) {
     this.base = new THREE.ShaderMaterial({
       vertexShader: VERT,
@@ -885,6 +897,12 @@ export class DecalPool {
   begin(): void {
     this.used = 0;
     this.frame++;
+    // patches belong to one layout: a new run (or teardown) releases the previous run's buffers and its floor model
+    if (this.entriesFor !== this.layout) {
+      for (const e of this.entries) e.dispose();
+      this.entries.length = 0;
+      this.entriesFor = this.layout;
+    }
   }
 
   /**
@@ -894,10 +912,13 @@ export class DecalPool {
    */
   conformFor(L: DungeonLayout, kind: number, x: number, z: number, yaw: number, rect: ShapeRect, box: Box): ConformEntry | null {
     if (!floorVariesUnder(L, box)) return null;
+    // the tightest free patch that covers the box
     let pick: ConformEntry | null = null;
+    let best = Infinity;
     for (const e of this.entries) {
       if (e.usedFrame === this.frame) continue;
-      if (e.covers(L, box)) { pick = e; break; }
+      const f = e.fit(L, box);
+      if (f < best) { best = f; pick = e; }
     }
     if (!pick) {
       if (this.entries.length < CONFORM_ENTRIES) {

@@ -242,9 +242,15 @@ test('moonwake: navigation — every entry, anchor, portal and boss reachable by
 
 test('moonwake: doors seal every room; opening them in route order opens one room at a time', () => {
   const l = buildLayout(ID, 3);
+  // a room is open when its entry AND its centre are reachable, and sealed only when NEITHER is: a leak into part of a
+  // room would make the two lists disagree
+  let seen = floodFrom(l, l.spawn, 'current');
   const open = (): string[] => {
-    const seen = floodFrom(l, l.spawn, 'current');
-    return l.rooms.filter((r) => reached(l, seen, r.center) && reached(l, seen, r.entry)).map((r) => r.id);
+    seen = floodFrom(l, l.spawn, 'current');
+    const full = l.rooms.filter((r) => reached(l, seen, r.center) && reached(l, seen, r.entry)).map((r) => r.id);
+    const any = l.rooms.filter((r) => reached(l, seen, r.center) || reached(l, seen, r.entry)).map((r) => r.id);
+    assert.deepEqual(any, full, 'a room is only partly reachable');
+    return full;
   };
   // at the start: the landing, the bailey and (through the arena door, which only locks during the fight) the garth
   const route = l.rooms.map((r) => r.id);

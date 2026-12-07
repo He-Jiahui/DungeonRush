@@ -431,7 +431,7 @@ test('paladin: each talent changes what it claims', () => {
   assert.ok(shared.effects.some((e) => e.type === 'cleanse') && shared.effects.some((e) => e.type === 'heal' && e.shape.kind === 'circle'));
 });
 
-test('paladin: Final Toll detonates primers as the Stand is laid; Unbroken Vow adds armor; Shared Rampart heals and cleanses the party', () => {
+test('paladin: Final Toll detonates primers as the Ground is laid; Unbroken Vow adds armor; Shared Rampart heals and cleanses the party', () => {
   {
     const { world, events } = sandbox(10);
     const p = palAt(world, 20, 20, { talents: { 'pal.t.toll': 1 } });

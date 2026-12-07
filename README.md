@@ -193,7 +193,9 @@ design/plan.md  design intent and rules                 tests/     node:test sui
   down the wall as a skirt.
 - Enemies no longer reset by distance while they are inside their own room (a 45 m leash still applies once they are
   dragged out of it): the citadel's courts are wider than the leash, and a wave that reset mid-fight could never be
-  cleared. In the two older dungeons no room is that wide, so nothing changes there.
+  cleared. In the two older dungeons the only hostiles this reaches are the adds Vharn summons at one end of the Ember
+  Gallery: dragged to the far corner (47–48 m) they now keep fighting instead of resetting. No pack there can get 45 m
+  from home inside its room.
 - A save written by this build still opens in an older build, but that build drops what it does not know (the newer
   classes' progress and gear, their perks, the class and companion picks). Going back is not supported.
 - The four added classes are balanced against the bot only. As the bot plays them, a party with a new class clears within

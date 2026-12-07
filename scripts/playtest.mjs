@@ -204,16 +204,26 @@ try {
     await page.mouse.down();
     await sleep(900);
     await page.mouse.up();
-    await page.mouse.click(700, 360, { button: 'right' });
-    await sleep(500);
-    for (const k of ['q', 'e', 'r']) { await page.keyboard.press(k); await sleep(450); }
+    // let the chain's recovery end, then hold the heavy like a hand would, and give each skill room to start
+    await sleep(700);
+    await page.mouse.down({ button: 'right' });
+    await sleep(250);
+    await page.mouse.up({ button: 'right' });
+    await sleep(1300);
+    for (const k of ['q', 'e', 'r']) { await page.keyboard.press(k); await sleep(800); }
     await page.keyboard.press('Space');
     await sleep(400);
     const sAfter = await state();
     const q1 = sAfter.players['player-1'];
-    // the keys must have started abilities of THIS kit: the basic chain plus at least three of heavy / skills / dodge
+    // the keys must have started abilities of THIS kit: the basic chain (ids ending in a step number) plus at least
+    // three different ones among heavy / skills / dodge
     const usedNow = sAfter.run ? sAfter.run.playerAbilitiesUsed : [];
-    check('run: ' + c.key + ' answers real inputs', Math.hypot(q1.x - q0.x, q1.z - q0.z) > 1.5 && q1.alive && usedNow.length >= 4, 'moved ' + Math.hypot(q1.x - q0.x, q1.z - q0.z).toFixed(2) + ' m, abilities started: ' + usedNow.join(', '));
+    const chainUsed = usedNow.filter((id) => /\d$/.test(id));
+    const othersUsed = usedNow.filter((id) => !/\d$/.test(id));
+    // right mouse must start the heavy (the Rogue's spends Tally notches, and a fresh Rogue has none to spend)
+    const HEAVY = { mage: 'mage.lodestar', priest: 'priest.hush', paladin: 'pal.censure' };
+    const heavyOk = c.key === 'rogue' || usedNow.includes(HEAVY[c.key]);
+    check('run: ' + c.key + ' answers real inputs', Math.hypot(q1.x - q0.x, q1.z - q0.z) > 1.5 && q1.alive && chainUsed.length >= 1 && othersUsed.length >= 3 && heavyOk, 'moved ' + Math.hypot(q1.x - q0.x, q1.z - q0.z).toFixed(2) + ' m, abilities started: ' + usedNow.join(', '));
     await page.evaluate(() => document.exitPointerLock());
     await sleep(200);
     await action('failRun');

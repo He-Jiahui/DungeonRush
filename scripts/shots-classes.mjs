@@ -67,9 +67,9 @@ const SHOTS = [
   // Paladin
   shot('60-paladin-knell-smite', G(['paladin'], [DUMMY], 2.6) + SIDE(6) + 'h.fire(me, "pal.toll3", { targetId: foe, seconds: 0.3 });'),
   shot('61-paladin-writ-flight', G(['paladin']) + SIDE(7) + 'h.fire(me, "pal.writ", { targetId: foe, seconds: 0.4 });'),
-  shot('62-paladin-hallowed-stand', G(['paladin', 'priest']) + BEHIND(11, 0.5) + 'h.fire(me, "pal.stand", { seconds: 0.9 });'),
+  shot('62-paladin-sworn-ground', G(['paladin', 'priest']) + BEHIND(11, 0.5) + 'h.fire(me, "pal.stand", { seconds: 0.9 });'),
   shot('63-paladin-unbowed', G(['paladin']) + FRONT(5, 0.25) + 'h.fire(me, "pal.unbowed", { seconds: 0.5 });'),
-  shot('64-paladin-censure', G(['paladin'], [DUMMY], 2.6) + SIDE(6) + 'h.fire(me, "pal.censure", { targetId: foe, seconds: 0.22 });'),
+  shot('64-paladin-overrule', G(['paladin'], [DUMMY], 2.6) + SIDE(6) + 'h.fire(me, "pal.censure", { targetId: foe, seconds: 0.22 });'),
   shot('65-paladin-last-rampart', G(['paladin', 'rogue', 'mage']) + BEHIND(12, 0.5) + 'h.fire(me, "pal.ult", { seconds: 0.45 });'),
   // Moonwake roster weapons and a combat frame
   shot('70-moonwake-roster', 'const ids = h.gallery({ dungeonId: "dg.moonwake", classes: ["paladin"], enemies: ["mob.moon.vigilant", "mob.moon.bowman", "mob.moon.cantor", "mob.moon.stalker", "mob.moon.censer", "mob.moon.templar"], enemyDist: -4, quality: Q }); const y = h.entity(ids.paladin).yaw; h.camera(y + Math.PI, 0.22, 10);'),

@@ -2,12 +2,17 @@
 import { build } from 'esbuild';
 import { cp, mkdir, rm } from 'node:fs/promises';
 
-import { relative, resolve, sep } from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
+import { dirname, relative, resolve, sep } from 'node:path';
 
 // DR_DIST lets parallel jobs build into their own directory (default dist/). The directory is deleted first, so it must
-// be dist itself or a directory under .cache/ — never the project, its sources or public/.
+// be dist itself or a directory under .cache/ — never the project, its sources or public/. Links are resolved first, so
+// a link inside .cache/ cannot point the delete somewhere else.
 const out = process.env.DR_DIST || 'dist';
-const rel = relative(process.cwd(), resolve(out));
+const abs = resolve(out);
+let existing = abs;
+while (!existsSync(existing)) existing = dirname(existing);
+const rel = relative(realpathSync(process.cwd()), realpathSync(existing) + abs.slice(existing.length));
 if (rel !== 'dist' && !(rel.startsWith('.cache' + sep) && rel.length > 7)) {
   console.error('DR_DIST must be "dist" or a directory under .cache/ (got "' + out + '")');
   process.exit(1);

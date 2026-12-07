@@ -162,3 +162,39 @@ test('the decal pool conforms over the dais and keeps the flat quad on flat floo
     q.dispose();
   }
 });
+
+test('a small decal on the dais never takes the boss ring\'s patch: each keeps a patch of its own size', () => {
+  const col = new THREE.Color(1, 0.3, 0.1);
+  const mw = buildLayout('dg.moonwake', 7);
+  const nave = mw.rooms.find((r) => r.id === 'nave');
+  assert.ok(nave);
+  // a spot on the dais steps: the floor under a 1 m ring varies there
+  let spot: { x: number; z: number } | null = null;
+  for (let r = Math.floor(nave.minZ) + 2; r < nave.maxZ - 2 && !spot; r++) for (let c = Math.floor(nave.minX) + 2; c < nave.maxX - 2; c++) {
+    const i = r * mw.cols + c;
+    if (mw.tiles[i] !== 1 || (mw.elevation as Float32Array)[i] < 10.2) continue;
+    if (floorVariesUnder(mw, { x0: c - 0.7, z0: r - 0.7, x1: c + 1.7, z1: r + 1.7 })) { spot = { x: c + 0.5, z: r + 0.5 }; break; }
+  }
+  assert.ok(spot, 'found a spot on the dais steps');
+  const p = pool(mw);
+  // frame 1: the ring alone builds the big patch
+  p.begin();
+  const ring1 = p.next()?.look(DS.teleHostile, col, col, 1, 1, { layer: 3 }).shape(DK.ring, nave.center.x, nave.center.z, 0, 10, 64);
+  assert.ok(ring1?.isConformed);
+  const bigGeo = ring1.mesh.geometry;
+  const bigVerts = bigGeo.getAttribute('position').count;
+  p.end();
+  // frame 2 and 3: a party ring is drawn BEFORE the boss ring (as the effects layer does) and moves a little
+  for (const dx of [0, 0.2]) {
+    p.begin();
+    const small = p.next()?.look(DS.disc, col, col, 1, 1).shape(DK.circle, spot.x + dx, spot.z, 0, 0.8);
+    assert.ok(small?.isConformed, 'the small ring on the steps is conformed');
+    assert.notEqual(small.mesh.geometry, bigGeo, 'the small ring does not take the 128 m patch');
+    const n = small.mesh.geometry.getAttribute('position').count;
+    assert.ok(n < 1000 && n * 20 < bigVerts, 'the small ring has a small patch (' + n + ' vertices against ' + bigVerts + ')');
+    const ringGeo: THREE.BufferGeometry | undefined = p.next()?.look(DS.teleHostile, col, col, 1, 1, { layer: 3 }).shape(DK.ring, nave.center.x, nave.center.z, 0, 10, 64).mesh.geometry;
+    assert.equal(ringGeo, bigGeo, 'the boss ring keeps the patch it built');
+    p.end();
+  }
+  p.dispose();
+});
