@@ -46,6 +46,12 @@ if (pages) {
       }
     }
   }
+  const inputs = Object.values(result.metafile.outputs).flatMap(o => Object.entries(o.inputs));
+  for (const directory of ['src/net/', 'src/server/']) {
+    const bytes = inputs.reduce((n, [file, data]) => n + (file.startsWith(directory) ? data.bytesInOutput : 0), 0);
+    console.log(`Pages ${directory}: ${bytes} bytes in output`);
+  }
+  }
   let commit = process.env.GITHUB_SHA;
   if (!commit) {
     try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
