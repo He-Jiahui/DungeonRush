@@ -44,7 +44,7 @@ if (pages) {
   const html = await readFile(out + '/index.html', 'utf8');
   await Promise.all([
     cp('NOTICE', out + '/NOTICE.txt'),
-    cp('LICENSES', out + '/LICENSES', { recursive: true }),
+    cp('LICENSES', out + '/LICENSES', { recursive: true, filter: src => !src.endsWith('/MIT-ws.txt') }),
     writeFile(out + '/build-info.json', JSON.stringify({ commit, version }, null, 2) + '\n'),
     writeFile(out + '/index.html', html.replace('</head>', '<meta name="robots" content="noindex">\n</head>')),
   ]);

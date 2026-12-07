@@ -1,0 +1,4 @@
+4. LAN server runtime dependency (bundled in the Tier A release)
+
+   - ws — MIT License. Source: https://github.com/websockets/ws
+     Full copyright and license text: LICENSES/MIT-ws.txt. No Node.js runtime is distributed.

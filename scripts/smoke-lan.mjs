@@ -27,6 +27,7 @@ try {
     'start-server.sh',
   ])
     await access(join(cwd, name));
+  assert.ok((await readFile(join(cwd, 'NOTICE'), 'utf8')).includes('https://github.com/websockets/ws'), 'LAN dependency credited in the extracted release');
   const versionData = JSON.parse(await readFile(join(cwd, 'VERSION'), 'utf8'));
   // Run the real launcher with a Node 23 version descriptor to cover its refusal path.
   const stub = join(tmp, 'old-node.cjs');

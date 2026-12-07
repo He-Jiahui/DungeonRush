@@ -12,7 +12,8 @@ for (const file of ['server.mjs', 'server.mjs.map', 'client'])
 for (const f of ['start-server.sh', 'start-server.command', 'start-server.bat', 'README-LAN.txt'])
   await cp('packaging/' + f, root + '/' + f);
 for (const f of ['start-server.sh', 'start-server.command']) await chmod(root + '/' + f, 0o755);
-for (const f of ['NOTICE', 'LICENSES']) await cp(f, root + '/' + f, { recursive: true });
+await writeFile(root + '/NOTICE', (await readFile('NOTICE', 'utf8')) + '\n' + (await readFile('packaging/NOTICE-LAN.txt', 'utf8')));
+await cp('LICENSES', root + '/LICENSES', { recursive: true });
 const info = execFileSync(process.execPath, [root + '/server.mjs', '--version'], { encoding: 'utf8' })
   .trim()
   .match(/^(\S+) protocol (\d+) content (\w+) catalog (\w+) seats (\d+)$/);
