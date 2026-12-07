@@ -66,3 +66,8 @@ Third-party material distributed in or with this repository
 
 Reference repositories and the local file esc.html were studied for METHODS only (see README "Method references").
 No code, assets or text from them is included in this repository.
+
+4. LAN server runtime dependency (bundled in the Tier A release)
+
+   - ws — MIT License. Source: https://github.com/websockets/ws
+     Full copyright and license text: LICENSES/MIT-ws.txt. No Node.js runtime is distributed.

@@ -25,7 +25,7 @@ else if (process.argv[2] === '--replay') {
   if (c.tuning) applyTuning(JSON.parse(await readFile(c.tuning, 'utf8')));
   const assets = await loadAssets(fileURLToPath(new URL('./client/', import.meta.url)));
   const h = await startHost(c, assets, { buildId });
-  console.log(`${c.name} LAN server ${buildId}, protocol ${PROTOCOL}`);
+  console.log(`${c.name} LAN server ${buildId}, protocol ${PROTOCOL} · Players: 0/5 · waiting 0`);
   for (const ip of new Set(['localhost', localName(), ...c.hosts.filter((ip) => !ip.includes('%'))]))
     console.log(`  http://${authority(ip, h.port)}/#join=${c.code}`);
   console.log(`Join code: ${c.code || '(disabled)'}   Press Ctrl+C to stop.`);

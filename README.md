@@ -270,3 +270,7 @@ are laid out in the genre in general; no map, room, name or encounter of any gam
 The project was built with the project-local agent skills under `.claude/skills/` —
 `gamedev-skills/awesome-gamedev-agent-skills` and `nexu-io/opengame` (both Apache-2.0). See `NOTICE` and `LICENSES/`.
 three.js is MIT.
+
+### Local network co-op
+
+Run `npm run server` to host the five-seat Party on a private network, or `npm run package:lan` to build its portable Node 24+ zip. Players open the address printed by the server. See [the host and player guide](packaging/README-LAN.txt) for seats, reconnects, progression, and firewall setup. Ordinary static builds and Pages keep solo and offline Party available.

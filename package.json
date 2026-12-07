@@ -1,6 +1,6 @@
 {
   "name": "dungeonrush",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "DungeonRush — a third-person timed dungeon action game for the browser (three.js + esbuild).",
@@ -16,7 +16,11 @@
     "i18n:report": "tsx scripts/i18n-report.ts",
     "playtest:lan": "node scripts/stage-lan.mjs && node scripts/playtest-lan.mjs",
     "playtest:lan:lifecycle": "node scripts/stage-lan.mjs && node --import tsx scripts/lifecycle-lan.mjs",
-    "playtest:lan:offline": "node scripts/offline-lan-entry.mjs"
+    "playtest:lan:offline": "node scripts/offline-lan-entry.mjs",
+    "server": "node scripts/stage-lan.mjs && node dist-lan/server.mjs",
+    "build:server": "node scripts/build-server.mjs",
+    "package:lan": "node scripts/package-lan.mjs",
+    "smoke:lan": "node scripts/smoke-lan.mjs"
   },
   "dependencies": {
     "three": "0.187.0",

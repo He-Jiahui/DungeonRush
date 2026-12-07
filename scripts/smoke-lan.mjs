@@ -1,0 +1,142 @@
+// Smoke only the extracted release. The host cannot resolve dependencies from the checkout.
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { mkdtemp, readdir, readFile, rm, access } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { once } from 'node:events';
+const version = JSON.parse(await readFile('package.json')).version;
+const zip = resolve(process.argv[2] ?? `dist-lan/dungeonrush-lan-${version}.zip`);
+const entries = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' }).trim().split('\n');
+for (const p of entries)
+  assert.ok(!/(^|\/)(src|\.git|\.claude|node_modules|esc\.html|\.\.)($|\/)/.test(p) && !p.startsWith('/'), p);
+const tmp = await mkdtemp(join(tmpdir(), 'dungeonrush-release-'));
+let host;
+try {
+  execFileSync('unzip', ['-q', zip, '-d', tmp]);
+  const [dir] = await readdir(tmp);
+  const cwd = join(tmp, dir);
+  for (const name of [
+    'README-LAN.txt',
+    'NOTICE',
+    'LICENSES/MIT-ws.txt',
+    'server.mjs.map',
+    'client/manifest.json',
+    'start-server.command',
+    'start-server.bat',
+    'start-server.sh',
+  ])
+    await access(join(cwd, name));
+  const versionData = JSON.parse(await readFile(join(cwd, 'VERSION'), 'utf8'));
+  const record = join(tmp, 'records');
+  host = spawn(
+    process.execPath,
+    ['server.mjs', '--port', '0', '--host', '127.0.0.1', '--code', 'K7QP2M', '--record', record],
+    {
+      cwd,
+      stdio: ['ignore', 'pipe', 'inherit'],
+      env: { ...process.env, NODE_PATH: '', NODE_OPTIONS: '' },
+    },
+  );
+  const port = await new Promise((resolve, reject) => {
+    let buf = '';
+    host.stdout.on('data', (b) => {
+      buf += b;
+      const m = buf.match(/localhost:(\d+)/);
+      if (m) resolve(m[1]);
+    });
+    host.once('exit', (c) => reject(Error('Early exit: ' + c)));
+  });
+  const origin = `http://127.0.0.1:${port}`;
+  const root = await fetch(origin + '/');
+  assert.equal(root.status, 200);
+  const html = await root.text();
+  assert.ok(html.includes('<meta name="dungeonrush-lan" content="1">'));
+  const asset = html.match(/src="(.+?\.js)"/)[1];
+  assert.equal((await fetch(new URL(asset, origin))).status, 200);
+  const info = await (await fetch(origin + '/api/lan')).json();
+  for (const k of ['contentHash','catalogHash','seats', 'protocol', 'buildId']) assert.equal(info[k], versionData[k]);
+  assert.equal(info.seats,5); assert.equal(info.protocol,3);
+  assert.match(execFileSync('./start-server.sh',['--version'],{cwd,encoding:'utf8'}),new RegExp('protocol '+versionData.protocol+' '));
+  assert.match(execFileSync('./start-server.command',['--version'],{cwd,encoding:'utf8'}),new RegExp('protocol '+versionData.protocol+' '));
+  for (const mismatch of ['protocol','contentHash','catalogHash',null]) {const valid=!mismatch;
+    const ws = new WebSocket(origin.replace('http', 'ws') + '/ws', { headers: { Origin: origin } });
+    await once(ws, 'open');
+    const msg = once(ws, 'message');
+    ws.send(
+      JSON.stringify({
+        type: 'hello',
+        protocol: info.protocol,
+        contentHash:info.contentHash,catalogHash:info.catalogHash,...(mismatch?{[mismatch]:mismatch==='protocol'?2:'outdated'}:{}),
+        name: 'Smoke',
+        code: 'K7QP2M',
+      }),
+    );
+    const m = JSON.parse((await msg)[0].data);
+    assert.equal(valid ? m.type : m.code, valid ? 'welcome' : 'version');
+    if (valid) {
+      const waitFor = (type) =>
+        new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            ws.removeEventListener('message', listen);
+            reject(Error('Timed out: ' + type));
+          }, 8000);
+          function listen(e) {
+            const m = JSON.parse(e.data);
+            if (m.type === type) {
+              clearTimeout(timer);
+              ws.removeEventListener('message', listen);
+              resolve(m);
+            }
+          }
+          ws.addEventListener('message', listen);
+        });
+      const start = waitFor('runStart');
+      const send = (m) => ws.send(JSON.stringify(m));
+      send({
+        type: 'sit',
+        seat:'dps3',classKey:'rogue',
+        summary: {
+          level: 1,
+          xp: 0,
+          sealDepth: 1,
+          gear: { weapon: null, armor: null, charm: null, relic: null },
+          talents: {},
+        },
+      });
+      send({ type: 'ready', ready: true });
+      send({ type: 'start' });
+      await start;
+      send({
+        type: 'input',
+        seq: 1,
+        intent: { move: { x: 0, z: 1 }, aimYaw: 0, aimPoint: null, targetId: null, use: [] },
+      });
+      await new Promise((r) => setTimeout(r, 100));
+      const complete = waitFor('complete');
+      send({ type: 'abandon' });
+      const result=(await complete).result;assert.ok(result.lan);
+      const files = await readdir(record);
+      assert.equal(files.length, 1);
+      const played = JSON.parse(
+        execFileSync(process.execPath, ['server.mjs', '--replay', join(record, files[0])], { cwd, encoding: 'utf8' }),
+      );
+      assert.deepEqual(played, result);
+      const end = once(host, 'exit');
+      const closing = new Promise((r) =>
+        ws.addEventListener('message', (e) => {
+          if (JSON.parse(e.data).type === 'serverClosing') r();
+        }),
+      );
+      host.kill('SIGINT');
+      await closing;
+      assert.equal((await end)[0], 0);
+    } else ws.close();
+  }
+  console.log(
+    `PASS ${process.platform}/${process.arch} ${process.version}: ${dir} (${entries.length} entries); extracted outside checkout, no project dependencies, served client assets, exact metadata/handshake, old client refused, recording replayed by packaged CLI, clean SIGINT.`,
+  );
+} finally {
+  if (host && host.exitCode === null) host.kill('SIGTERM');
+  await rm(tmp, { recursive: true, force: true });
+}
