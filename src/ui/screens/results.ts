@@ -1,3 +1,5 @@
+import { enrichResult } from './resultTally';
+import { resultSummary } from '../tally/postRun';
 import { className, dungeonName, itemName, memberName } from '../content';
 import { tn } from '../i18n-dom';
 import { t as tr } from '../../i18n';
@@ -76,6 +78,9 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
       }));
     })));
 
+  const tally = resultSummary(result,app.session?.tally);
+  const performanceTable = tally ? enrichResult(ctx,result,tally,table) : table;
+
   // ── rewards ──
   const prog = app.profile.roles[role];
   const need = Math.max(1, meta.xpToNext(prog.level));
@@ -146,7 +151,7 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
       h('div', null, h('small', null, tr('results.score')), h('b', null, fmtInt(result.score))),
     ),
     h('div', { class: 'dr-res-body' },
-      h('section', { class: 'dr-res-meters' }, h('h3', { class: 'dr-h3' }, tr('results.partyPerformance')), table,
+      h('section', { class: 'dr-res-meters' }, h('h3', { class: 'dr-h3' }, tr('results.partyPerformance')), performanceTable,
         h('p', { class: 'dr-muted dr-adaptive' }, adaptiveNote(scaling, result.partyMode === 'solo'))),
       h('section', { class: 'dr-res-rewards' }, h('h3', { class: 'dr-h3' }, tr('results.rewards')),
         reward.unrewarded ? h('p', { class: 'dr-muted', 'data-k': 'res-unrewarded' }, reward.unrewarded === 'assisted' ? tr('results.practiceRunsGrantNothing') : tr('results.abandonedRunsGrantNothing')) : null,

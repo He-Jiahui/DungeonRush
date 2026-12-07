@@ -59,9 +59,11 @@ export async function partyLayouts(browser, url, out, check, errors) {
       await page.locator('.dr-results:visible').waitFor();
       const resultNames = await page.locator('.dr-meters tbody th').allTextContents();
       check(`${locale} results keep the four fielded names`, chosenNames.every((n,i)=>resultNames[i+1]?.includes(n)));
+      await page.locator('[data-k="result-member"]').first().click();
+      await page.locator('[data-k="result-detail"]:visible').waitFor();
       await widths('results', () => {
         const rows = [...document.querySelectorAll('.dr-meters tbody tr')];
-        const meters = document.querySelector('.dr-meters').getBoundingClientRect();
+        const meters = document.querySelector('.dr-result-tally').getBoundingClientRect();
         const rewards = document.querySelector('.dr-res-rewards').getBoundingClientRect();
         const issues = [];
         if (meters.left < rewards.right && rewards.left < meters.right && meters.top < rewards.bottom && rewards.top < meters.bottom) issues.push('meter columns overlap rewards');
@@ -71,6 +73,14 @@ export async function partyLayouts(browser, url, out, check, errors) {
           return r.width>0 && r.height>0 && r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight;
         })) issues.push('five meter rows not reachable');
         return issues;
+      });
+      await action('hub');
+      await action('startRun',{partyMode:'solo',role:'dps',autoplay:true});
+      await action('failRun');
+      await page.locator('.dr-results:visible [data-k="result-member"]').first().click();
+      await widths('solo-open-detail',()=>{
+        const detail=document.querySelector('[data-k="result-detail"]').getBoundingClientRect(),reward=document.querySelector('.dr-res-rewards').getBoundingClientRect();
+        return detail.width>0&&detail.height>0&&!(detail.left<reward.right&&reward.left<detail.right&&detail.top<reward.bottom&&reward.top<detail.bottom)?[]:['opened Solo breakdown overlaps rewards'];
       });
     } finally { await page.close(); }
   }

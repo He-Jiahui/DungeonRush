@@ -92,6 +92,14 @@ try {
   assert.ok(s.run.result.success && s.run.result.timed);
   await p.getByRole('button', { name: 'Return to lobby' }).waitFor();
   await late.getByRole('button', { name: 'Return to lobby' }).waitFor();
+  const scores=async page=>{
+    const scopes=page.locator('[data-k="result-scope"]');
+    const ids=await scopes.locator('option').evaluateAll(options=>options.map(o=>o.value));
+    assert.ok(ids.length>1);await scopes.selectOption(ids.at(-1));
+    return page.locator('.dr-meters .dr-meter-val').allTextContents();
+  };
+  assert.deepEqual(await scores(p),await scores(late));
+  console.log('PASS: two seats display identical final boss numbers in all six result columns.');
   const drop = await late.evaluate((k) => JSON.parse(localStorage.getItem(k)), PROFILE_KEY);
   assert.deepEqual(await p.evaluate(k => JSON.parse(localStorage.getItem(k)).inventory.filter(it=>it.uid==='lifecycle-loan'),PROFILE_KEY), [loan]);
   assert.equal(drop.inventory.some(it=>it.uid===loan.uid),false);

@@ -10,6 +10,7 @@ import { Announcer } from './announcer';
 import { BossFrame, PartyFrames, PlayerHud, TargetFrame } from './frames';
 import { DownedOverlay, ObjectiveMarker, Reticle, Vignette, WipeOverlay } from './overlays';
 import { RunPanel } from './runPanel';
+import { FightSlip } from './slip';
 import { TallyDock } from './tally';
 import { DownedRecap } from '../tally/recap';
 
@@ -18,6 +19,7 @@ const COMBO_CHAIN_WINDOW = 2.5;
 
 export class Hud {
   readonly tally: TallyDock;
+  private readonly slip: FightSlip;
   readonly el: HTMLElement;
   private readonly player: PlayerHud;
   private readonly party: PartyFrames;
@@ -45,6 +47,7 @@ export class Hud {
 
   constructor(private readonly ctx: UiCtx) {
     this.tally = new TallyDock(ctx);
+    this.slip = new FightSlip(ctx);
     this.player = new PlayerHud(ctx);
     this.party = new PartyFrames(ctx);
     this.runPanel = new RunPanel(ctx);
@@ -61,9 +64,9 @@ export class Hud {
       this.announcer.bannerLayer,
       this.announcer.calloutLayer,
       h('div', { class: 'dr-hud-left' }, this.party.el),
-      h('div', { class: 'dr-hud-right' }, this.runPanel.el, this.autoTag, this.announcer.toastLayer),
+      h('div', { class: 'dr-hud-right' }, this.runPanel.el, this.autoTag, this.slip.el, this.announcer.toastLayer),
       h('div', { class: 'dr-hud-bottom' }, this.player.el),
-      this.tally.el,
+      this.tally.el, this.tally.notice.el,
       this.downed.el,
       this.recap.el, this.recap.status,
       this.wipe.el,
@@ -128,6 +131,7 @@ export class Hud {
     this.announcer.update(dt);
     const low = p.alive && !p.downed && p.hp / Math.max(1, p.stats.maxHp) < 0.3;
     this.vignette.update(dt, low);
+    this.slip.update(session,showTally);
     this.downed.update(session);
     this.recap.update(session, showTally);
     this.wipe.update(dt);
