@@ -1,5 +1,5 @@
-import { localGearPlan, lanGearPlan, plannedItems } from '../meta/gearPlan';
-import { resolvePreset, validSkills } from '../meta/presets';
+import {specOf,specRole,specsFor} from '../core/specs';
+import {getClass} from '../core/registry';
 /**
  * A game session = one dungeon run: world + party + director.
  * Headless-safe (no DOM, no three.js): the browser app and the node bot tests share this code path.
@@ -37,17 +37,9 @@ import { buildLayout, createDirector } from '../run';
 export function playerClassOf(options: RunOptions): ClassKey {
   const key: unknown = options.classKey ?? options.role;
   if (!isClassKey(key)) throw new Error('unknown class "' + String(key) + '"');
-  if (CLASS_ROLE[key] !== options.role)
-    throw new Error(
-      'class "' +
-        key +
-        '" fills the ' +
-        CLASS_ROLE[key] +
-        ' seat, not the ' +
-        options.role +
-        ' seat the run was started for',
-    );
   if (!hasClass(key)) throw new Error('class "' + key + '" is not registered (its kit is not installed)');
+  const role=specRole({classKey:key,spec:options.spec ?? 0});
+  if(role!==options.role) throw new Error(`class "${key}" fills the ${role} seat, not the ${options.role} seat the run was started for`);
   return key;
 }
 
@@ -90,9 +82,12 @@ export function defaultSeed(options: RunOptions): number {
   let key = options.dungeonId + '#' + options.depth + '#' + options.role + '#' + options.partyMode;
   const cls = options.classKey ?? options.role;
   if (cls !== options.role) key += '#c=' + cls;
+  if(options.spec)key+='#spec='+options.spec;
+  if(options.loadout && options.loadout.join(',')!==specOf({classKey:cls,spec:options.spec ?? 0}).defaultLoadout.join(','))key+='#skills='+options.loadout.join(',');
   if (options.partyMode === 'party') {
     for (const seat of SEED_SEAT_ORDER) {
       if (seat === options.role) continue;
+      if(options.companionSpecs?.[seat])key+='#'+seat+':spec='+options.companionSpecs[seat];
       const pick = options.companions?.[seat];
       if (pick !== undefined && pick !== SEAT_DEFAULTS[seat]) key += '#' + seat + '=' + pick;
     }
@@ -105,24 +100,22 @@ export function createSession(options: RunOptions, profile: Profile): IGameSessi
   const playerCls = playerClassOf(options);
   const party: { seat: PartySeat; cls: ClassKey }[] = [{ seat: options.role, cls: playerCls }];
   const companions: Partial<CompanionPicks> = {};
+  const companionSpecs:NonNullable<RunOptions['companionSpecs']>={};
   if (options.partyMode === 'party') {
     for (const seat of companionSeats(options.role)) {
       const cls = resolveCompanion(seat, options.companions?.[seat], profile.companions[seat]);
+      const available=specsFor(getClass(cls)).filter(s=>s.role===seatRole(seat)&&s.ai==='ready');
+      const saved=options.companionSpecs?.[seat] ?? profile.companionSpecs?.[seat];
+      companionSpecs[seat]=(available.find(s=>s.index===saved) ?? available[0]).index;
       companions[seat] = cls;
       party.push({ seat, cls });
     }
   }
   // Run again and the seed use the four picks actually fielded, independent of future profile edits.
-  options = { ...options, classKey: playerCls, companions: options.partyMode === 'party' ? companions : undefined };
-  const cls = getClass(playerCls);
-  options.loadout = options.loadout && validSkills(cls,options.loadout) ? [...options.loadout] : resolvePreset(profile,cls).skills;
-  const plan = options.partyMode === 'party' ? localGearPlan(profile,playerCls,companions) : {};
-  return assemble(options, party, companionOrdinalsFor(companionSeats(options.role), companions), (seat, key) => {
-    const gear = plan[seat];
-    const spec = meta.buildMemberSpec(profile,key,{isPlayer:seat === options.role,playerRole:playerCls,loan:gear && plannedItems(gear)});
-    if (spec.isPlayer) [spec.loadout.a1,spec.loadout.a2,spec.loadout.a3] = options.loadout!;
-    return spec;
-  });
+  options = { ...options, spec:options.spec ?? 0,loadout:[...(options.loadout ?? profile.roles[playerCls].specs?.[options.spec ?? 0]?.loadout ?? specOf({classKey:playerCls,spec:options.spec ?? 0}).defaultLoadout)], companionSpecs, classKey: playerCls, companions: options.partyMode === 'party' ? companions : undefined };
+  return assemble(options, party, companionOrdinalsFor(companionSeats(options.role), companions), (seat, cls) =>
+    meta.buildMemberSpec(profile, cls, { isPlayer: seat === options.role, playerRole: playerCls,spec:seat===options.role?options.spec:companionSpecs[seat],loadout:seat===options.role?options.loadout:undefined }),
+  );
 }
 export function createLanSession(
   options: RunOptions,

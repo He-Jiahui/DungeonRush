@@ -47,7 +47,7 @@ export const PAD_BINDINGS: Readonly<Record<number, Action>> = {
   9: 'pause',
   11: 'lockTarget',
 };
-export const PAD_LABELS: Readonly<Record<SlotKey, string>> = { basic: 'RT', heavy: 'LT', a1: 'X', a2: 'Y', a3: 'B', ult: 'RB', dodge: 'A' };
+export const PAD_LABELS: Readonly<Record<SlotKey, string>> = { basic: 'RT', heavy: 'LT', a1: 'X', a2: 'Y', a3: 'B', a4:'LB', ult: 'RB', dodge: 'A' };
 export const TRIGGER_THRESHOLD = 0.35;
 export const LEFT_DEADZONE = 0.2;
 export const RIGHT_DEADZONE = 0.15;

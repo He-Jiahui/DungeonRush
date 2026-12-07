@@ -258,6 +258,7 @@ export const en = {
   'fmt.abilitySlot.a1': "Skill 1",
   'fmt.abilitySlot.a2': "Skill 2",
   'fmt.abilitySlot.a3': "Skill 3",
+  'fmt.abilitySlot.a4': "Skill 4",
   'fmt.abilitySlot.ult': "Ultimate",
   'fmt.abilitySlot.dodge': "Dodge",
   'fmt.tag.interrupt': "Interrupt",

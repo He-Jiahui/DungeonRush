@@ -18,6 +18,7 @@ const SLOT_NAME_KEYS = {
   a1: 'fmt.abilitySlot.a1',
   a2: 'fmt.abilitySlot.a2',
   a3: 'fmt.abilitySlot.a3',
+  a4: 'fmt.abilitySlot.a4',
   ult: 'fmt.abilitySlot.ult',
   dodge: 'fmt.abilitySlot.dodge',
 } as const;

@@ -246,13 +246,14 @@ export class World implements IWorld {
     const stats = applyStatMods(spec.stats, []);
     const e = this.baseEntity(spec.isPlayer ? 'player' : 'companion', 'party', spec.classId, spec.name, stats, pos, yaw, 0.45);
     e.role = spec.role;
+    e.specId = spec.specId;
     e.classKey = spec.classKey ?? spec.role;
     e.abilities = this.abilityStates(spec.abilities);
     e.loadout = { ...spec.loadout };
     e.visual = spec.visual;
     e.tags = ['party', ...spec.flags];
     // build-and-spend pools start empty (tanks by default); hand-built test specs fall back to the seat's rule
-    const start = hasClass(e.classKey) ? getClass(e.classKey).resourceStart : undefined;
+    const start = spec.resourceStart ?? (hasClass(e.classKey) ? getClass(e.classKey).resourceStart : undefined);
     e.resource = (start ?? (spec.role === 'tank' ? 'empty' : 'full')) === 'empty' ? 0 : stats.maxResource;
     this.register(e);
     for (const st of spec.passives) this.applyStatus(e, st, { srcId: e.id });

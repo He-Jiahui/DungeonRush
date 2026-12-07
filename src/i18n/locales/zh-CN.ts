@@ -262,6 +262,7 @@ export const zhCN = {
     "fmt.abilitySlot.a1": "技能 1",
     "fmt.abilitySlot.a2": "技能 2",
     "fmt.abilitySlot.a3": "技能 3",
+    "fmt.abilitySlot.a4": "技能 4",
     "fmt.abilitySlot.ult": "终极技能",
     "fmt.abilitySlot.dodge": "闪避",
     "fmt.tag.interrupt": "打断",

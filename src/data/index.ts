@@ -1,3 +1,4 @@
+import {heritageSpec} from '../core/specs';
 /**
  * Player-facing content: the classes (one ClassKit each), the shared primer statuses and the gear tables.
  * Entry point: registerClassContent() (called once by src/content.ts; repeated calls are no-ops). Everything that
@@ -85,6 +86,7 @@ export function registerClassKit(kit: ClassKit): void {
   registerStatuses([...kit.statuses]);
   registerAbilities([...kit.abilities]);
   for (const [id, fn] of Object.entries(kit.customEffects ?? {})) registerCustomEffect(id, fn);
+  kit.def.specs ??= [heritageSpec(kit.def)];
   registerClasses([kit.def]);
   COMPANION_TALENT_ORDER[key] = kit.companionBuild;
   addClassPerks(key, kit.perks);

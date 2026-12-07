@@ -1,3 +1,4 @@
+import {specOf} from '../core/specs';
 /**
  * Equipment rules: equip / unequip, shard upgrades, salvage, gear score and loot rolls.
  * Inventory holds unequipped items only; equipped items live in RoleProgress.gear.
@@ -18,24 +19,27 @@ export const INVENTORY_CAP = 40;
  * Starter piece of a class: the seat's starter base. The uid carries the class key, so two classes of one seat never
  * share a uid (the founding classes keep their version-1 uids, 'starter-<role>-<slot>').
  */
-export function starterItem(cls: ClassKey, slot: GearSlot): Item {
-  const role = CLASS_ROLE[cls];
+export function starterItem(cls: ClassKey, slot: GearSlot,role=CLASS_ROLE[cls]): Item {
   const base = getItemBase(STARTER_BASES[role][slot]);
   if (!base) throw new Error('missing starter base for ' + role + '/' + slot);
-  return makeItem('starter-' + cls + '-' + slot, base, 'common', STARTER_ILVL);
+  return makeItem('starter-' + cls + (role===CLASS_ROLE[cls]?'':'-'+role) + '-' + slot, base, 'common', STARTER_ILVL);
 }
 
-export function starterGear(cls: ClassKey): Record<GearSlot, Item> {
-  return { weapon: starterItem(cls, 'weapon'), armor: starterItem(cls, 'armor'), charm: starterItem(cls, 'charm'), relic: starterItem(cls, 'relic') };
+export function starterGear(cls: ClassKey,role=CLASS_ROLE[cls]): Record<GearSlot, Item> {
+  return { weapon: starterItem(cls, 'weapon',role), armor: starterItem(cls, 'armor',role), charm: starterItem(cls, 'charm',role), relic: starterItem(cls, 'relic',role) };
 }
 
 /**
  * may this class wear the item? Gear is seat-based: role-flavoured bases are restricted to the classes of their
  * seat (a class perk on another class of the seat is inert; see perkActiveFor).
  */
-export function canWear(item: Item, cls: ClassKey): boolean {
+export function gearForRole(p:Profile,cls:ClassKey,role=specOf({classKey:cls,spec:p.roles[cls].spec ?? 0}).role) {
+  const rp=p.roles[cls];if(role===CLASS_ROLE[cls])return rp.gear;
+  return (rp.gearByRole ??= {})[role] ??= starterGear(cls,role);
+}
+export function canWear(item: Item, cls: ClassKey,role=CLASS_ROLE[cls]): boolean {
   const base = getItemBase(item.baseId);
-  return !!base && base.slot === item.slot && (base.role === undefined || base.role === CLASS_ROLE[cls]);
+  return !!base && base.slot === item.slot && (base.role === undefined || base.role === role);
 }
 
 export interface ItemLocation { item: Item; cls: ClassKey | null; slot: GearSlot | null; index: number }
@@ -44,9 +48,8 @@ export function findItem(p: Profile, uid: string): ItemLocation | null {
   const index = p.inventory.findIndex((it) => it.uid === uid);
   if (index >= 0) return { item: p.inventory[index], cls: null, slot: null, index };
   for (const cls of CLASS_KEYS) {
-    const gear = p.roles[cls]?.gear;
-    if (!gear) continue;
-    for (const slot of GEAR_SLOTS) {
+    const sets = [p.roles[cls]?.gear,...Object.values(p.roles[cls]?.gearByRole ?? {})];
+    for(const gear of sets) if(gear) for (const slot of GEAR_SLOTS) {
       const it = gear[slot];
       if (it && it.uid === uid) return { item: it, cls, slot, index: -1 };
     }
@@ -58,9 +61,9 @@ export function equip(p: Profile, cls: ClassKey, uid: string): boolean {
   const index = p.inventory.findIndex((it) => it.uid === uid);
   if (index < 0) return false;
   const item = p.inventory[index];
-  if (!canWear(item, cls)) return false;
+  if (!canWear(item, cls,specOf({classKey:cls,spec:p.roles[cls].spec ?? 0}).role)) return false;
   p.inventory.splice(index, 1);
-  const gear = p.roles[cls].gear;
+  const gear = gearForRole(p,cls);
   const prev = gear[item.slot];
   if (prev) p.inventory.push(prev);
   gear[item.slot] = item;
@@ -68,7 +71,7 @@ export function equip(p: Profile, cls: ClassKey, uid: string): boolean {
 }
 
 export function unequip(p: Profile, cls: ClassKey, slot: GearSlot): boolean {
-  const gear = p.roles[cls].gear;
+  const gear = gearForRole(p,cls);
   const item = gear[slot];
   if (!item) return false;
   gear[slot] = null;
@@ -139,7 +142,7 @@ export function salvage(p: Profile, uid: string): number {
 
 /** average equipped item level; empty slots count as 0 */
 export function gearScore(p: Profile, cls: ClassKey): number {
-  const gear = p.roles[cls].gear;
+  const gear = gearForRole(p,cls);
   let sum = 0;
   for (const slot of GEAR_SLOTS) sum += gear[slot]?.ilvl ?? 0;
   return sum / GEAR_SLOTS.length;
@@ -177,8 +180,7 @@ function allUids(p: Profile): Set<string> {
   const out = new Set<string>();
   for (const it of p.inventory) out.add(it.uid);
   for (const cls of CLASS_KEYS) for (const slot of GEAR_SLOTS) {
-    const it = p.roles[cls]?.gear[slot];
-    if (it) out.add(it.uid);
+    for(const gear of [p.roles[cls]?.gear,...Object.values(p.roles[cls]?.gearByRole ?? {})]) { const it=gear?.[slot];if(it)out.add(it.uid); }
   }
   return out;
 }
@@ -216,13 +218,13 @@ export function rollItem(rng: Rng, role: Role, depth: number, rarity: Rarity, ta
   return makeItem(newUid(rng, taken), base, rarity, lootIlvl(depth, rarity), secondaries, perk);
 }
 
-export interface LootRequest { cls: ClassKey; depth: number; count: number; luck: number; guaranteeRare: boolean }
+export interface LootRequest { cls: ClassKey; role?: Role; depth: number; count: number; luck: number; guaranteeRare: boolean }
 
 /** roll loot: mostly for the played class's seat and perks (75%), the rest for the other seats */
 export function rollLoot(p: Profile, rng: Rng, req: LootRequest): Item[] {
   const taken = allUids(p);
   const items: Item[] = [];
-  const seat = CLASS_ROLE[req.cls];
+  const seat = req.role ?? CLASS_ROLE[req.cls];
   for (let i = 0; i < req.count; i++) {
     const own = rng.chance(0.75);
     const role = own ? seat : rng.pick(ROLES.filter((r) => r !== seat));

@@ -1,3 +1,5 @@
+import {specsFor} from '../core/specs';
+import {hasClass,getClass} from '../core/registry';
 /**
  * Gear tables: base items per slot (role-flavoured or shared), rarity tiers, perks and the stat budget.
  *
@@ -176,17 +178,20 @@ export function addClassPerks(cls: ClassKey, perks: readonly ClassPerk[]): void 
  * the perks of `cls` (loot for the class that was played), or, when no class is named (loot for another seat),
  * the perks of every class registered for the base's seat.
  */
+function fillsRole(cls:ClassKey,role:Role) {
+  return CLASS_ROLE[cls]===role || (hasClass(cls) && specsFor(getClass(cls)).some(s=>s.role===role));
+}
 export function perkPoolFor(base: ItemBase, cls?: ClassKey): PerkDef[] {
   return PERKS.filter((p) => {
     if (p.cls === undefined) return true;
     if (base.role === undefined) return false;
-    return cls !== undefined ? p.cls === cls : CLASS_ROLE[p.cls] === base.role;
+    return cls !== undefined ? p.cls === cls : fillsRole(p.cls,base.role);
   });
 }
 
 /** may a perk sit on an item of this base? (shared perks anywhere, class perks only on a base of that class's seat) */
 export function perkFitsBase(perk: PerkDef, base: ItemBase): boolean {
-  return perk.cls === undefined || (base.role !== undefined && CLASS_ROLE[perk.cls] === base.role);
+  return perk.cls === undefined || (base.role !== undefined && fillsRole(perk.cls,base.role));
 }
 
 /** does an item's perk work for this class? (shared perks always; a class perk only for its own class) */

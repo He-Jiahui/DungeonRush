@@ -1,3 +1,5 @@
+import {specsFor} from './specs';
+import {getClass} from './registry';
 import { hasClass } from './registry';
 import { CLASS_ROLE, PARTY_SEATS, classesForRole, isClassKey, seatRole } from './types';
 import type { ClassKey, CompanionPicks, PartySeat, Vec2 } from './types';
@@ -12,7 +14,7 @@ export const SEAT_DEFAULTS: Readonly<CompanionPicks> = { tank: 'tank', healer: '
 export function resolveCompanion(seat: PartySeat, ...preferences: unknown[]): ClassKey {
   const role = seatRole(seat);
   for (const pick of [...preferences, SEAT_DEFAULTS[seat], ...classesForRole(role)]) {
-    if (isClassKey(pick) && CLASS_ROLE[pick] === role && hasClass(pick)) return pick;
+    if (isClassKey(pick) && hasClass(pick) && specsFor(getClass(pick)).some(s=>s.role===role&&s.ai==='ready')) return pick;
   }
   throw new Error('No registered class for party seat ' + seat);
 }

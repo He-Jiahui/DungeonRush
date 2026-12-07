@@ -1,3 +1,5 @@
+import {getClass,hasClass} from '../core/registry';
+import {specsFor} from '../core/specs';
 /**
  * End-of-run rewards: XP to the played class, shards, loot and seal progression.
  *
@@ -15,7 +17,7 @@ import { addXp } from './progression';
 /** the class a result was played as: its classKey when that fills the result's seat, else the seat's founding class */
 export function playedClass(result: RunResult): ClassKey {
   const k = result.classKey;
-  return isClassKey(k) && CLASS_ROLE[k] === result.role ? k : result.role;
+  return isClassKey(k) && (CLASS_ROLE[k] === result.role || (hasClass(k) && specsFor(getClass(k)).some(s=>s.id===result.specId && s.role===result.role))) ? k : result.role;
 }
 
 export function applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardSummary {
@@ -32,7 +34,7 @@ export function applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardS
 
   const count = result.success ? 1 + (result.timed ? 1 : 0) + (upgrade >= 2 ? 1 : 0) + (depth >= 5 ? 1 : 0) : abandoned ? 0 : 1;
   const rolled = rollLoot(p, rng, {
-    cls, depth, count, luck: 0.6 * depth + 1.5 * upgrade + (result.timed && result.success ? 2 : 0), guaranteeRare: result.success && result.timed,
+    cls, role:result.role, depth, count, luck: 0.6 * depth + 1.5 * upgrade + (result.timed && result.success ? 2 : 0), guaranteeRare: result.success && result.timed,
   });
   const items = [];
   for (const item of rolled) {
@@ -64,7 +66,7 @@ export function applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardS
   }
   if (result.success) p.runsCompleted += 1;
   p.lastClass = cls;
-  p.lastRole = CLASS_ROLE[cls];
+  p.lastRole = result.role;
   p.lastDungeon = result.dungeonId;
   p.lastPartyMode = result.partyMode;
 

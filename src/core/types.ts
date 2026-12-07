@@ -524,8 +524,10 @@ export interface VisualDef {
   extras?: string[];
 }
 
-export type SlotKey = 'basic' | 'heavy' | 'a1' | 'a2' | 'a3' | 'ult' | 'dodge';
-export const SLOT_KEYS: readonly SlotKey[] = ['basic', 'heavy', 'a1', 'a2', 'a3', 'ult', 'dodge'];
+export type HeritageSlot = 'basic' | 'heavy' | 'a1' | 'a2' | 'a3' | 'ult' | 'dodge';
+export type SlotKey = HeritageSlot | 'a4';
+export const EQUIPPED_SLOTS: readonly SlotKey[] = ['basic','heavy','a1','a2','a3','a4','ult','dodge'];
+export const SLOT_KEYS: readonly HeritageSlot[] = ['basic', 'heavy', 'a1', 'a2', 'a3', 'ult', 'dodge'];
 
 /** what an entity wants to do this tick — written by input (player) or a Brain (AI), consumed by the sim */
 export interface Intent {
@@ -556,7 +558,7 @@ export type BrainFactory = (self: Entity, world: IWorld, params: Record<string, 
 export interface Entity {
   traits?: CreatureTrait[];
   stance?: 'wander' | 'hold' | 'dormant';
-  faded?: boolean;
+  specId?: string;
   partySeat?: PartySeat;
   companionOrdinal?: number;
   id: number;
@@ -690,6 +692,8 @@ export interface SpawnOpts {
 
 /** everything the sim needs to spawn a party member; produced by meta.buildMemberSpec */
 export interface PartyMemberSpec {
+  specId?: string;
+  resourceStart?: 'full'|'empty';
   classId: string;
   /** class key (defaults to the founding class of `role` when a hand-built spec leaves it out) */
   classKey?: ClassKey;
@@ -1100,7 +1104,19 @@ export interface TalentDef {
   mods: TalentMod[];
 }
 
+export type SpecIndex = 0 | 1 | 2;
+export interface ClassPick { classKey: ClassKey; spec: SpecIndex }
+export interface SpecDef {
+  id: string; index: SpecIndex; name: string; tagline: string; description: string; role: Role;
+  baseStats: Stats; resourceName?: string; resourceColor?: number; resourceStart?: 'full'|'empty';
+  gauge?: {status:string; max:number; label:string};
+  kit: Record<'basic'|'heavy'|'ult'|'dodge',string>;
+  pool: readonly string[]; defaultLoadout: readonly string[]; passives?: string[];
+  visual?: Partial<VisualDef>; ai: 'ready'|'player-only';
+}
+export interface MemberOptions {isPlayer:boolean; playerRole?:ClassKey; spec?:SpecIndex; loadout?:readonly string[]}
 export interface ClassDef {
+  specs?: readonly SpecDef[];
   id: string;
   /** registry / save key of this class */
   key: ClassKey;
@@ -1114,7 +1130,7 @@ export interface ClassDef {
   resourceColor: number;
   /** level-1 stats */
   baseStats: Stats;
-  loadout: Record<SlotKey, string>;
+  loadout: Record<HeritageSlot, string> & {a4?:string};
   branchNames: [string, string, string];
   talents: TalentDef[];
   visual: VisualDef;
@@ -1164,7 +1180,10 @@ export interface Item {
   icon?: string;
 }
 
+export interface SpecProgress {loadout:string[]; talents:Record<string,number>}
 export interface RoleProgress {
+  spec?:SpecIndex; specs?:Partial<Record<SpecIndex,SpecProgress>>;
+  gearByRole?:Partial<Record<Role,Record<GearSlot,Item|null>>>;
   level: number;
   xp: number;
   talents: Record<string, number>;
@@ -1215,6 +1234,7 @@ export interface Profile {
   lastClass: ClassKey;
   /** which class the AI companion plays in each seat when that seat is not the player's */
   companions: CompanionPicks;
+  companionSpecs?: Partial<Record<PartySeat,SpecIndex>>;
   lastDungeon: string | null;
   lastPartyMode: PartyMode;
   runsCompleted: number;
@@ -1269,7 +1289,7 @@ export interface IMeta {
    * (companions keep pace with the player's level and gear score, with a sensible default talent build).
    * playerRole is the class key the player is on (the name predates classes; a Role is a valid key).
    */
-  buildMemberSpec(p: Profile, cls: ClassKey, opts: { isPlayer: boolean; playerRole?: ClassKey; loan?: Item[] }): PartyMemberSpec;
+  buildMemberSpec(p: Profile, cls: ClassKey, opts: MemberOptions): PartyMemberSpec;
   /** roll loot + xp + shards + seal progression and write them into the profile (does not save) */
   applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardSummary;
 }
@@ -1278,7 +1298,7 @@ export interface IMeta {
 
 export type PartyMode = 'party' | 'solo';
 export interface RunOptions {
-  loadout?: string[];
+  spec?:SpecIndex; loadout?:string[]; companionSpecs?:Partial<Record<PartySeat,SpecIndex>>;
   seat?: PartySeat; lanSeats?: CompanionPicks;
   dungeonId: string;
   depth: number;
@@ -1329,8 +1349,9 @@ export interface RoomRuntime {
   wave: number;
   waves: number;
 }
-export interface MemberStats { human?: boolean; seatName?: string; partySeat?: PartySeat; companionOrdinal?: number; id: number; name: string; role: Role; classKey?: ClassKey; isPlayer: boolean; damageDone: number; healingDone: number; damageTaken: number; deaths: number; interrupts: number; combos: number }
+export interface MemberStats { specId?:string; human?: boolean; seatName?: string; partySeat?: PartySeat; companionOrdinal?: number; id: number; name: string; role: Role; classKey?: ClassKey; isPlayer: boolean; damageDone: number; healingDone: number; damageTaken: number; deaths: number; interrupts: number; combos: number }
 export interface RunResult {
+  specId?:string;
   lan?: true; selfId?: number;
   dungeonId: string;
   depth: number;
@@ -1418,7 +1439,7 @@ export interface SeatSpec {
   summary: RoleSummary;
 }
 export const replicatedKeys = [
-  'faded','partySeat','classKey','companionOrdinal',
+  'partySeat','specId','classKey','companionOrdinal',
   'id',
   'kind',
   'team',

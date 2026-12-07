@@ -181,7 +181,7 @@ class App implements IApp {
     this.teardownSession();
     this.assisted = !!opts.autoplay || opts.depth > this.profile.sealDepth || this.tuned;
     this.profile.lastClass = session.options.classKey ?? opts.role;
-    this.profile.lastRole = CLASS_ROLE[this.profile.lastClass];
+    this.profile.lastRole = session.player.role ?? opts.role;
     this.profile.lastDungeon = opts.dungeonId;
     this.profile.lastPartyMode = opts.partyMode;
     meta.saveProfile(this.profile);

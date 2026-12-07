@@ -1,4 +1,4 @@
-import { readPresets } from './presets';
+import {specsFor,validateLoadout,specRole} from '../core/specs';
 /**
  * Profile persistence (save-systems pattern): JSON with an integer version, a migration chain, load-time validation
  * that repairs or drops bad fields, a backup of the last good save, and a corrupt-save fallback that never throws.
@@ -19,7 +19,7 @@ import { readPresets } from './presets';
  * saving from the older build persists the repair. Keep PROFILE_VERSION at 1 while changes stay additive in the forward direction.
  */
 import type { ClassKey, Item, PartyMode, Profile, Rarity, Role, RoleProgress, Settings, StatKey } from '../core/types';
-import { CLASS_KEYS, CLASS_ROLE, GEAR_SLOTS, PARTY_SEATS, isClassKey } from '../core/types';
+import { CLASS_KEYS, CLASS_ROLE, GEAR_SLOTS, PARTY_SEATS, seatRole, isClassKey } from '../core/types';
 import { resolveCompanion, SEAT_DEFAULTS } from '../core/party';
 import { TUNING } from '../core/tuning';
 import { hasClass } from '../core/registry';
@@ -51,7 +51,7 @@ export function defaultSettings(): Settings {
 }
 
 export function newRoleProgress(cls: ClassKey): RoleProgress {
-  return { level: 1, xp: 0, talents: {}, gear: starterGear(cls) };
+  return { spec:0, level: 1, xp: 0, talents: {}, gear: starterGear(cls) };
 }
 
 // Additive v1 migration: retain the original three keys; missing DPS 2 and 3 get their own defaults.
@@ -74,7 +74,7 @@ export function newProfile(settings: Settings = defaultSettings()): Profile {
     sealDepth: TUNING.seal.defaultDepth,
     lastRole: 'dps',
     lastClass: 'dps',
-    companions: defaultCompanions(),
+    companions: defaultCompanions(), companionSpecs:{},
     lastDungeon: null,
     lastPartyMode: 'party',
     runsCompleted: 0,
@@ -145,7 +145,24 @@ function sanitizeRole(v: unknown, cls: ClassKey, seen: Set<string>): RoleProgres
       }
     }
   }
-  return out;
+  if(hasClass(cls)) {
+    const def=classFor(cls), specs=specsFor(def);
+    out.spec=specs.find(s=>s.index===v.spec)?.index ?? 0;
+    if(isObj(v.specs))for(const spec of specs) {
+      const raw=v.specs[spec.index];if(!isObj(raw))continue;
+      const ranks=isObj(raw.talents)?raw.talents:{};
+      const talents=Object.fromEntries(Object.entries(ranks).filter((pair):pair is [string,number]=>typeof pair[1]==='number'));
+      (out.specs ??= {})[spec.index]={...raw,loadout:Array.isArray(raw.loadout)&&validateLoadout(def,spec.index,raw.loadout).ok?[...raw.loadout]:[...spec.defaultLoadout],talents:spec.index===0?out.talents:talentsValid(def,talents,out.level)?talents:{}};
+    }
+    if(isObj(v.gearByRole))for(const role of new Set(specs.map(s=>s.role))) {
+      const raw=v.gearByRole[role];if(role===CLASS_ROLE[cls]||!isObj(raw))continue;
+      const gear:RoleProgress['gear']=starterGear(cls,role);
+      for(const slot of GEAR_SLOTS){const it=sanitizeItem(raw[slot]);if(raw[slot]===null)gear[slot]=null;else if(it&&it.slot===slot&&canWear(it,cls,role)&&!seen.has(it.uid))gear[slot]=it;if(gear[slot])seen.add(gear[slot]!.uid);}
+      (out.gearByRole ??= {})[role]=gear;
+    }
+  }
+  const {spec: _spec, specs: _specs, gearByRole: _gear, ...extensions}=v;
+  return {...extensions,...out};
 }
 
 function sanitizeSettings(v: unknown): Settings {
@@ -201,15 +218,20 @@ export function sanitizeProfile(d: Json): Profile {
   const companions = defaultCompanions();
   const compIn = isObj(d.companions) ? d.companions : {};
   for (const seat of PARTY_SEATS) companions[seat] = resolveCompanion(seat, compIn[seat]);
+  const companionSpecs:NonNullable<Profile['companionSpecs']>={};
+  if(isObj(d.companionSpecs))for(const seat of PARTY_SEATS){
+    const specs=specsFor(classFor(companions[seat])).filter(s=>s.role===seatRole(seat)&&s.ai==='ready');
+    const index=(specs.find(s=>s.index===(d.companionSpecs as Json)[seat]) ?? specs[0])?.index;
+    if(index)companionSpecs[seat]=index;
+  }
   return {
-    version: PROFILE_VERSION,lanApplied:Array.isArray(d.lanApplied)?[...new Set(d.lanApplied.filter((x):x is string=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x)))].slice(-32):[],
+    ...d,companionSpecs,version: PROFILE_VERSION,lanApplied:Array.isArray(d.lanApplied)?[...new Set(d.lanApplied.filter((x):x is string=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x)))].slice(-32):[],
     shards: int(d.shards, 0, 0, 1e9),
     roles,
     inventory,
     bestDepth,
-    ...readPresets(d), records, timedClears: int(d.timedClears, 0, 0, Number.MAX_SAFE_INTEGER),
-    sealDepth: typeof d.sealDepth === 'number' && d.sealDepth <= 999 ? int(d.sealDepth, TUNING.seal.defaultDepth, TUNING.seal.defaultDepth) : TUNING.seal.defaultDepth,
-    lastRole: CLASS_ROLE[lastClass],
+    sealDepth: int(d.sealDepth, 1, 1, 999),
+    lastRole: specRole({classKey:lastClass,spec:roles[lastClass].spec ?? 0}),
     lastClass,
     companions,
     lastDungeon: typeof d.lastDungeon === 'string' ? d.lastDungeon : null,
