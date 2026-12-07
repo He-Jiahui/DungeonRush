@@ -128,7 +128,7 @@ export const en = {
   'hud.float.interrupted': "Interrupted",
   'hud.float.combo': "COMBO",
   'boot.failed': "DungeonRush failed to start — see the console.",
-  'gear.role': "Role",
+
   'gear.new': ", new",
   'gear.itemLevel': "{name}, {rarity} {slot}, item level {ilvl}{fresh}",
   'gear.new2': "New",
@@ -276,7 +276,7 @@ export const en = {
   'intro.sealOfDepth': "Seal of depth {depth}",
   'intro.timeLimit': "Time limit",
   'intro.deathLimit': "Death limit",
-  'intro.role': "Role",
+
   'intro.party': "Party",
   'intro.withCompanions': "With companions",
   'intro.solo': "Solo",
@@ -292,10 +292,10 @@ export const en = {
   'pause.youReturnToTheHub': "You return to the hub. The run ends without rewards and your Seal is not deepened.",
   'pause.abandonRun': "Abandon run",
   'play.party': "Party",
-  'play.youPlusTwoAiCompanions': "You plus two AI companions who fill the other roles.",
+  'play.youPlusTwoAiCompanions': "You plus two AI companions who fill the other seats.",
   'play.solo': "Solo",
   'play.justYouEnemiesAreAlso': "Just you. Enemies are also scaled for a single player.",
-  'play.chooseYourRole': "Choose your role",
+
   'play.xpToLevel': "{xp} / {need} xp to level {level}",
   'play.lv': "Lv {level}",
   'play.unspentTalentPoint': {"one":"{n} unspent talent point","other":"{n} unspent talent points"},
@@ -321,7 +321,7 @@ export const en = {
   'play.toSpendOn': "{points} to spend on {name}",
   'play.newItem': {"one":"{n} new item","other":"{n} new items"},
   'play.inYourBag': "{items} in your bag",
-  'play.role': "Role",
+
   'play.readyToUse': "Ready to use",
   'results.sealedInTime': "Sealed in time",
   'results.completedOvertime': "Completed overtime",
@@ -353,7 +353,7 @@ export const en = {
   'results.notWearableBy': "Not wearable by {name}",
   'results.equipped': "Equipped",
   'results.equip': "Equip",
-  'results.otherRole': "Other seat",
+  'results.otherSeat': "Other seat",
   'results.ilvl': "{rarity} {slot} · ilvl {ilvl}",
   'results.spendTalentPoint': {"one":"Spend {n} talent point","other":"Spend {n} talent points"},
   'results.on': "{points} on {name}",

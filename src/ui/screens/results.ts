@@ -99,7 +99,7 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
           fillSteps();
         } else ctx.sfx('deny');
       },
-    }, wearable ? tr('results.equip') : tr('results.otherRole'));
+    }, wearable ? tr('results.equip') : tr('results.otherSeat'));
     const card = h('div', { class: 'dr-loot-card dr-r-' + item.rarity },
       h('span', { class: 'dr-item-glyph big', 'aria-hidden': 'true' }, itemGlyph(item)),
       h('span', { class: 'dr-loot-text' },

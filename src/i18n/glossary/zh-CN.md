@@ -16,5 +16,14 @@ This is an AI draft. Native-speaker review is pending. The endonym is **简体�
 | Break / Staggered / Poise | 破防 / 失衡 / 韧性 | Boss vulnerability, loss of control, and resistance. |
 | Shards / Salvage | 碎片 / 分解 | Currency and the action that destroys gear for it. |
 | Orrin / Vesh / Maelis | 奥林 / 维什 / 梅莉丝 | Transliterated companion names, in roster order. |
+| Paladin / Fervor | 圣骑士 / 热忱 | Class and resource. |
+| Rogue / Tally | 潜行者 / 账点 | Class and resource. |
+| Mage / Ink | 法师 / 墨能 | Class and resource. |
+| Priest / Piety | 牧师 / 虔诚 | Class and resource. |
+| Haldis / Tamsk / Ysmer / Lioren | 哈尔迪斯 / 塔姆斯克 / 伊斯默 / 利奥伦 | Companions in class order. |
+| Moonwake Citadel | 月守要塞 | Match run objectives and HUD. |
+| Bell-Warden Ostric / Saint Ilvane the Eclipsed | 守钟人奥斯特里克 / 蚀月圣者伊尔凡 | Match run objectives and HUD. |
 
 Translate descriptive names for classes, abilities, enemies, bosses, rooms, dungeons, affixes and statuses. For a named boss, transliterate the personal name and translate the title; use the same name in announcements and target frames. Keep the endonym English in the picker. Native reviewers should compare short HUD labels against their full tooltip and confirm the combat instructions clearly distinguish spreading out, stacking and interrupting.
+
+For Moonwake and the four additional classes, use the preview catalog's class name and resourceName pairs, and the companion names keyed by class (not seat). Keep the same terms for each room's wing in the run panel and arrival card. In boss instructions, “guardian” as a player target means the tank; distinguish that from a named enemy guardian. In Shared Vigil the party stacks to split the hit; in Umbral Brand the marked players spread. Native review of these additions is PENDING.
