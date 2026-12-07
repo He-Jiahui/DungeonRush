@@ -191,7 +191,7 @@ const talents: TalentDef[] = [
 ];
 
 export const VESPERBLADE: ClassDef = {
-  id: 'class.vesperblade', role: 'dps', name: 'Vesperblade',
+  id: 'class.vesperblade', key: 'dps', role: 'dps', name: 'Vesperblade',
   tagline: 'Mark them. Break them.',
   description: 'A twin-blade skirmisher. Primes enemies with sigil knives and storm steps, then rips the primers open with Gloam Lunge for huge bursts and refunded Verve. Gloaming Frenzy turns a primed pack into a crater.',
   color: VIOLET, resourceName: 'Verve', resourceColor: 0xd17cff,

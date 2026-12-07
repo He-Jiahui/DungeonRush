@@ -6,8 +6,8 @@
  * UNREADABLE_KEY the raw text of a primary save that could not be loaded (corrupt or from a newer build),
  * so it is never silently destroyed.
  */
-import type { Item, PartyMode, Profile, Rarity, Role, RoleProgress, Settings, StatKey } from '../core/types';
-import { GEAR_SLOTS } from '../core/types';
+import type { ClassKey, Item, PartyMode, Profile, Rarity, Role, RoleProgress, Settings, StatKey } from '../core/types';
+import { CLASS_KEYS, CLASS_ROLE, GEAR_SLOTS } from '../core/types';
 import { TUNING } from '../core/tuning';
 import { RARITY, getItemBase, getPerk, makeItem } from '../data/items';
 import { ROLES, canWear, refreshItemStats, starterGear } from './gear';
@@ -44,11 +44,13 @@ export function newProfile(settings: Settings = defaultSettings()): Profile {
   return {
     version: PROFILE_VERSION,
     shards: 0,
-    roles: { tank: newRoleProgress('tank'), dps: newRoleProgress('dps'), healer: newRoleProgress('healer') },
+    roles: Object.fromEntries(CLASS_KEYS.map((k) => [k, newRoleProgress(CLASS_ROLE[k])])) as Record<ClassKey, RoleProgress>,
     inventory: [],
     bestDepth: {},
     sealDepth: 1,
     lastRole: 'dps',
+    lastClass: 'dps',
+    companions: { tank: 'tank', dps: 'dps', healer: 'healer' },
     lastDungeon: null,
     lastPartyMode: 'party',
     runsCompleted: 0,
@@ -141,7 +143,8 @@ function sanitizeSettings(v: unknown): Settings {
 export function sanitizeProfile(d: Json): Profile {
   const seen = new Set<string>();
   const rolesIn = isObj(d.roles) ? d.roles : {};
-  const roles = {} as Record<Role, RoleProgress>;
+  // TODO(classes): the class plumbing pass replaces this with per-class sanitising of every registered class
+  const roles = Object.fromEntries(CLASS_KEYS.map((k) => [k, newRoleProgress(CLASS_ROLE[k])])) as Record<ClassKey, RoleProgress>;
   for (const role of ROLES) roles[role] = sanitizeRole(rolesIn[role], role, seen);
   const inventory: Item[] = [];
   if (Array.isArray(d.inventory)) {
@@ -164,6 +167,8 @@ export function sanitizeProfile(d: Json): Profile {
     bestDepth,
     sealDepth: int(d.sealDepth, 1, 1, 999),
     lastRole: isRole(d.lastRole) ? d.lastRole : 'dps',
+    lastClass: isRole(d.lastRole) ? d.lastRole : 'dps',
+    companions: { tank: 'tank', dps: 'dps', healer: 'healer' },
     lastDungeon: typeof d.lastDungeon === 'string' ? d.lastDungeon : null,
     lastPartyMode: lastMode,
     runsCompleted: int(d.runsCompleted, 0, 0, 1e9),

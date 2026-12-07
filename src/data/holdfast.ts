@@ -193,7 +193,7 @@ const talents: TalentDef[] = [
 ];
 
 export const HOLDFAST: ClassDef = {
-  id: 'class.holdfast', role: 'tank', name: 'Holdfast',
+  id: 'class.holdfast', key: 'tank', role: 'tank', name: 'Holdfast',
   tagline: 'Shield up. Hold the line.',
   description: 'A shield-and-mace vanguard. Charges into packs, roars them into place, slams interrupts through casts and raises a wall when the hits get heavy. Builds Grit by fighting.',
   color: STEEL, resourceName: 'Grit', resourceColor: 0x6fa8ff,

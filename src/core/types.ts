@@ -20,6 +20,23 @@ export interface Vec2 { x: number; z: number }
 
 export type Team = 'party' | 'hostile';
 export type Role = 'tank' | 'dps' | 'healer';
+/**
+ * A playable class. Roles are the three party seats; several classes can fill one seat.
+ * The three founding classes are keyed by their role name ('tank' = Holdfast, 'dps' = Vesperblade,
+ * 'healer' = Lumenweaver): that is the key version-1 saves and every role-typed call already use, so a Role is
+ * always a valid ClassKey. Later classes have their own key.
+ */
+export type ClassKey = Role | 'paladin' | 'rogue' | 'mage' | 'priest';
+export const ROLES: readonly Role[] = ['tank', 'dps', 'healer'];
+/** every class, grouped by seat (tank, damage, healer) in hub order */
+export const CLASS_KEYS: readonly ClassKey[] = ['tank', 'paladin', 'dps', 'rogue', 'mage', 'healer', 'priest'];
+/** the party seat each class fills */
+export const CLASS_ROLE: Readonly<Record<ClassKey, Role>> = {
+  tank: 'tank', paladin: 'tank', dps: 'dps', rogue: 'dps', mage: 'dps', healer: 'healer', priest: 'healer',
+};
+export const isClassKey = (v: unknown): v is ClassKey => typeof v === 'string' && Object.prototype.hasOwnProperty.call(CLASS_ROLE, v);
+/** classes that can fill a seat, founding class first */
+export const classesForRole = (role: Role): ClassKey[] => CLASS_KEYS.filter((k) => CLASS_ROLE[k] === role).sort((a, b) => (a === role ? -1 : b === role ? 1 : 0));
 export type School = 'physical' | 'fire' | 'frost' | 'storm' | 'shadow' | 'holy' | 'nature' | 'arcane';
 /** Feedback tier for game feel (hit-stop / shake / particles). See .claude/skills/game-feel. */
 export type FeelTier = 'none' | 'small' | 'medium' | 'large';
@@ -460,9 +477,10 @@ export interface VisualDef {
   primary: number;
   secondary: number;
   glow?: number;
-  weapon?: 'sword' | 'greatsword' | 'axe' | 'hammer' | 'staff' | 'bow' | 'daggers' | 'shield_sword' | 'shield_mace' | 'claws' | 'orb' | 'none';
-  headgear?: 'helm' | 'hood' | 'horns' | 'crown' | 'mask' | 'none';
-  /** extra flair the view may honour: 'cape' | 'pauldrons' | 'halo' | 'embers' | 'frost' | 'tendrils' | 'crystals' */
+  weapon?: 'sword' | 'greatsword' | 'axe' | 'hammer' | 'staff' | 'bow' | 'daggers' | 'shield_sword' | 'shield_mace' | 'claws' | 'orb' | 'none'
+    | 'wand' | 'tome' | 'shortswords' | 'shield_hammer' | 'censer' | 'halberd' | 'scythe';
+  headgear?: 'helm' | 'hood' | 'horns' | 'crown' | 'mask' | 'none' | 'hat' | 'mitre' | 'cowl' | 'winged_helm' | 'circlet';
+  /** extra flair the view may honour: 'cape' | 'pauldrons' | 'halo' | 'embers' | 'frost' | 'tendrils' | 'crystals' | 'robe' | 'tabard' | 'scarf' | 'wings' | 'lantern' */
   extras?: string[];
 }
 
@@ -501,6 +519,8 @@ export interface Entity {
   team: Team;
   /** ClassDef.id for party members, EnemyDef.id for enemies */
   defId: string;
+  /** party members: the class they play (absent on hostiles and on hand-built test entities) */
+  classKey?: ClassKey;
   name: string;
   role: Role | null;
   tier: EnemyTier | null;
@@ -613,6 +633,8 @@ export interface SpawnOpts {
 /** everything the sim needs to spawn a party member; produced by meta.buildMemberSpec */
 export interface PartyMemberSpec {
   classId: string;
+  /** class key (defaults to the founding class of `role` when a hand-built spec leaves it out) */
+  classKey?: ClassKey;
   role: Role;
   name: string;
   isPlayer: boolean;
@@ -688,9 +710,21 @@ export interface ThemeDef {
   glow: number;
   /** wall height in metres */
   wallHeight: number;
-  /** ambience hints for audio/view: 'embers' | 'drips' | 'motes' | 'snow' | 'spores' */
+  /** ambience hints for audio/view: 'embers' | 'drips' | 'motes' | 'snow' | 'spores' | 'petals' | 'fireflies' */
   particles?: string;
+  /**
+   * Architecture family the view builds. 'dungeon' (default): low enclosed masonry halls under a black void.
+   * 'citadel': an open-air instance — tall ashlar walls with buttresses and crenellations, parapets, a sky dome.
+   */
+  style?: 'dungeon' | 'citadel';
+  /** open-air sky dome colours (omit = enclosed: the background is the fog colour) */
+  sky?: { zenith: number; horizon: number; /** moon / sun disc colour (omit = none) */ orb?: number; stars?: boolean };
+  /** height of a ledge's parapet (tiles === 3) above the floor it guards, metres (default 1.1) */
+  ledgeHeight?: number;
 }
+
+/** largest floor-height difference between two neighbouring walkable cells (see DungeonLayout.elevation) */
+export const MAX_FLOOR_STEP = 0.5;
 
 export type RoomKind = 'start' | 'corridor' | 'pack' | 'arena' | 'miniboss' | 'boss' | 'treasure';
 export interface RoomDef {
@@ -704,6 +738,12 @@ export interface RoomDef {
   entry: Vec2;
   /** points where wave spawns / portals appear */
   portals: Vec2[];
+  /** named wing of the instance this room belongs to, e.g. 'Outer Ward' (HUD; several rooms may share one) */
+  zone?: string;
+  /** wall height of this room in metres (default: theme.wallHeight) */
+  wallHeight?: number;
+  /** 'open' = courtyard / terrace under the sky; 'hall' = a roofed interior the view spans with ribs or arches (default 'open' when the theme has a sky, else 'hall') */
+  ceiling?: 'open' | 'hall';
 }
 export interface DoorDef {
   id: string;
@@ -718,12 +758,16 @@ export interface DoorDef {
   kind: 'gate' | 'arena' | 'boss';
 }
 export interface PropDef {
-  kind: 'pillar' | 'brazier' | 'crate' | 'crystal' | 'statue' | 'rubble' | 'banner' | 'chest' | 'altar' | 'stalagmite' | 'chain' | 'bones';
+  kind: 'pillar' | 'brazier' | 'crate' | 'crystal' | 'statue' | 'rubble' | 'banner' | 'chest' | 'altar' | 'stalagmite' | 'chain' | 'bones'
+    /** citadel set: tall column (to the room's wall height), free-standing arch across `span` metres, landmark colossus statue, tree in a stone ring, fountain basin, bookshelf, bench, lamp post, great fallen bell, tall glowing window set against a wall, sarcophagus, hedge planter, hanging drape */
+    | 'column' | 'arch' | 'colossus' | 'tree' | 'fountain' | 'bookshelf' | 'pew' | 'lamp' | 'bell' | 'window' | 'tomb' | 'planter' | 'drape';
   pos: Vec2;
   yaw: number;
   scale: number;
   /** true if the prop blocks movement (then it is already rasterised into solid[]) */
   solid: boolean;
+  /** arches: clear width in metres between the two piers, across the prop's local X axis */
+  span?: number;
 }
 export interface LightDef { pos: Vec2; height: number; color: number; intensity: number; radius: number; flicker?: boolean }
 
@@ -738,8 +782,20 @@ export interface DungeonLayout {
   origin: Vec2;
   /** row-major, index = r*cols + c. 1 = blocked (wall, void, closed door, solid prop), 0 = walkable. Mutated when doors open/close. */
   solid: Uint8Array;
-  /** row-major. 0 = void (nothing rendered), 1 = floor, 2 = wall. Static; doors/props are separate. */
+  /**
+   * row-major. 0 = void (nothing rendered), 1 = floor, 2 = wall, 3 = ledge. Static; doors/props are separate.
+   * A ledge is a parapet or the lip of a drop: it blocks movement, line of sight and projectiles in the sim exactly
+   * like a wall (solid[] is 1), but the view draws it waist-high so the space beyond reads as open — overlooks,
+   * balconies, bridges and terraces are edged with ledges, rooms are closed with walls.
+   */
   tiles: Uint8Array;
+  /**
+   * Optional floor height per cell in metres (row-major, value at the cell centre). VISUAL ONLY: gameplay stays planar
+   * on XZ and the sim never reads it. Absent = flat at 0. Neighbouring walkable cells differ by at most MAX_FLOOR_STEP;
+   * larger level changes are ramps (the view draws them as stairs) or are separated by wall / ledge cells.
+   * For a wall or ledge cell the value is the height of the highest floor it borders.
+   */
+  elevation?: Float32Array;
   rooms: RoomDef[];
   doors: DoorDef[];
   props: PropDef[];
@@ -970,6 +1026,8 @@ export interface TalentDef {
 
 export interface ClassDef {
   id: string;
+  /** registry / save key of this class */
+  key: ClassKey;
   role: Role;
   name: string;
   tagline: string;
@@ -986,6 +1044,24 @@ export interface ClassDef {
   visual: VisualDef;
   /** passive statuses always applied */
   passives?: string[];
+}
+
+/** a gear perk that rewrites one class's kit (rolled on epic+ items for that class's seat; inert on other classes) */
+export interface ClassPerk { id: string; name: string; description: string; mods: TalentMod[] }
+
+/** everything one class module (src/data/<class>.ts) contributes; src/data/index.ts registers it */
+export interface ClassKit {
+  def: ClassDef;
+  /** every ability of the kit, basic-chain follow-ups included */
+  abilities: AbilityDef[];
+  /** statuses only this class applies (buffs, debuffs, passives). The shared combo primers live in src/data/statuses.ts. */
+  statuses: StatusDef[];
+  /** talent ids in the order an automatic build (AI companions) takes them: 20 entries = a full level-20 build */
+  companionBuild: string[];
+  /** four gear perks for this class, ids 'perk.<class>.*' */
+  perks: ClassPerk[];
+  /** custom effect functions this kit's abilities call ({ type: 'custom', id }), keyed by id '<class>.*' */
+  customEffects?: Record<string, CustomEffectFn>;
 }
 
 export type GearSlot = 'weapon' | 'armor' | 'charm' | 'relic';
@@ -1031,13 +1107,19 @@ export interface Profile {
   version: number;
   /** upgrade currency */
   shards: number;
-  roles: Record<Role, RoleProgress>;
+  /** progress per class, keyed by ClassKey (the field keeps its version-1 name: the founding classes are keyed by role) */
+  roles: Record<ClassKey, RoleProgress>;
   inventory: Item[];
   /** highest depth cleared in time, per dungeon */
   bestDepth: Record<string, number>;
   /** highest depth the player may start (grows by clearing in time) */
   sealDepth: number;
+  /** seat of lastClass (kept in step with it; version-1 builds read this) */
   lastRole: Role;
+  /** class picked last in the hub */
+  lastClass: ClassKey;
+  /** which class the AI companion plays in each seat when that seat is not the player's */
+  companions: Record<Role, ClassKey>;
   lastDungeon: string | null;
   lastPartyMode: PartyMode;
   runsCompleted: number;
@@ -1066,15 +1148,16 @@ export interface IMeta {
   resetProfile(): Profile;
   defaultSettings(): Settings;
 
-  getClass(role: Role): ClassDef;
+  /** every argument named cls below takes a ClassKey; a Role names the founding class of that seat */
+  getClass(cls: ClassKey): ClassDef;
   xpToNext(level: number): number;
-  talentPoints(p: Profile, role: Role): { total: number; spent: number; free: number };
-  canAllocate(p: Profile, role: Role, talentId: string): { ok: boolean; reason?: string };
-  allocate(p: Profile, role: Role, talentId: string): boolean;
-  refundTalents(p: Profile, role: Role): void;
+  talentPoints(p: Profile, cls: ClassKey): { total: number; spent: number; free: number };
+  canAllocate(p: Profile, cls: ClassKey, talentId: string): { ok: boolean; reason?: string };
+  allocate(p: Profile, cls: ClassKey, talentId: string): boolean;
+  refundTalents(p: Profile, cls: ClassKey): void;
 
-  equip(p: Profile, role: Role, itemUid: string): boolean;
-  unequip(p: Profile, role: Role, slot: GearSlot): boolean;
+  equip(p: Profile, cls: ClassKey, itemUid: string): boolean;
+  unequip(p: Profile, cls: ClassKey, slot: GearSlot): boolean;
   upgradeCost(item: Item): number;
   /** max upgrade steps for an item */
   upgradeCap(item: Item): number;
@@ -1082,15 +1165,16 @@ export interface IMeta {
   salvageValue(item: Item): number;
   salvage(p: Profile, itemUid: string): number;
   /** average equipped item level (empty slots count as 0) */
-  gearScore(p: Profile, role: Role): number;
+  gearScore(p: Profile, cls: ClassKey): number;
   /** final sheet stats (class base + level + gear + talents), for the character screen */
-  computeStats(p: Profile, role: Role): Stats;
+  computeStats(p: Profile, cls: ClassKey): Stats;
 
   /**
    * Build the spawn spec. For companions (isPlayer false) the spec is derived from the PLAYER's overall progress
    * (companions keep pace with the player's level and gear score, with a sensible default talent build).
+   * playerRole is the class key the player is on (the name predates classes; a Role is a valid key).
    */
-  buildMemberSpec(p: Profile, role: Role, opts: { isPlayer: boolean; playerRole?: Role }): PartyMemberSpec;
+  buildMemberSpec(p: Profile, cls: ClassKey, opts: { isPlayer: boolean; playerRole?: ClassKey }): PartyMemberSpec;
   /** roll loot + xp + shards + seal progression and write them into the profile (does not save) */
   applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardSummary;
 }
@@ -1101,7 +1185,12 @@ export type PartyMode = 'party' | 'solo';
 export interface RunOptions {
   dungeonId: string;
   depth: number;
+  /** the player's seat */
   role: Role;
+  /** the player's class; must fill `role`. Omitted = the founding class of the seat. */
+  classKey?: ClassKey;
+  /** classes the AI companions play in the other two seats (party mode). Omitted seats use the founding class. */
+  companions?: Partial<Record<Role, ClassKey>>;
   /** 'party' = you + two AI companions filling the other roles; 'solo' = alone with solo scaling */
   partyMode: PartyMode;
   seed?: number;
@@ -1136,17 +1225,21 @@ export interface RoomRuntime {
   id: string;
   kind: RoomKind;
   name: string;
+  /** wing of the instance (RoomDef.zone), when the dungeon names one */
+  zone?: string;
   state: 'pending' | 'active' | 'cleared';
   wave: number;
   waves: number;
 }
-export interface MemberStats { id: number; name: string; role: Role; isPlayer: boolean; damageDone: number; healingDone: number; damageTaken: number; deaths: number; interrupts: number; combos: number }
+export interface MemberStats { id: number; name: string; role: Role; classKey?: ClassKey; isPlayer: boolean; damageDone: number; healingDone: number; damageTaken: number; deaths: number; interrupts: number; combos: number }
 export interface RunResult {
   dungeonId: string;
   depth: number;
   affixes: string[];
   partyMode: PartyMode;
   role: Role;
+  /** the player's class (absent on results built before classes existed = the founding class of `role`) */
+  classKey?: ClassKey;
   /** boss defeated */
   success: boolean;
   /** finished within the time limit */

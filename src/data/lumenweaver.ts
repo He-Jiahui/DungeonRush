@@ -197,7 +197,7 @@ const talents: TalentDef[] = [
 ];
 
 export const LUMENWEAVER: ClassDef = {
-  id: 'class.lumenweaver', role: 'healer', name: 'Lumenweaver',
+  id: 'class.lumenweaver', key: 'healer', role: 'healer', name: 'Lumenweaver',
   tagline: 'Light holds them up.',
   description: 'A ranged light-caster. Mends the most wounded ally, lays healing ground, wards and cleanses, and keeps Glow flowing by weaving light darts. Dawn Chorus brings the fallen back.',
   color: GOLD, resourceName: 'Glow', resourceColor: 0xffd76a,
