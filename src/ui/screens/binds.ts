@@ -42,7 +42,7 @@ export function bindEditor(ctx:UiCtx) {
           cap.onmousedown=e=>{e.preventDefault();e.stopPropagation();void take('Mouse'+e.button);};
         };
       }
-      panel.append(h('div',{class:'dr-set-row'},h('span',null,actionName(action)),controls));
+      panel.append(h('div',{class:'dr-set-row','data-bind-action':action},h('span',null,actionName(action)),controls));
     }
   }
   render();return panel;

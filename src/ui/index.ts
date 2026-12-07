@@ -121,8 +121,7 @@ class Ui implements UiShell {
 
   hubSelect(sel: HubSelection): boolean {
     if (this.menu !== 'hub' || !sel || typeof sel !== 'object') return false;
-    this.hub.select(sel);
-    return true;
+    return this.hub.select(sel);
   }
 
   onRunStart(session: ISessionView): void {
@@ -165,6 +164,7 @@ class Ui implements UiShell {
           depth: nextRunDepth(result, this.app.profile.sealDepth),
           role: result.role,
           classKey: result.classKey,
+          spec: opts?.spec, loadout: opts?.loadout, companionSpecs: opts?.companionSpecs,
           companions: opts?.companions,
           partyMode: result.partyMode,
           autoplay: opts?.autoplay,

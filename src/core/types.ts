@@ -477,7 +477,7 @@ export interface StatusDef {
   onAvoid?:EffectDef[];
   threshold?:{below:number;effects:EffectDef[]};
   onHolderDeath?:EffectDef[];
-  castModifier?:{moveMult?:number;requiresWindup?:boolean;echo?:number;ability?:string;tag?:string;cost?:number;castTime?:number;cooldown?:number;potency?:number;gain?:number;extra?:EffectDef[];consume?:boolean;nextStep?:string};
+  castModifier?:{targetInOwnedZone?:string;moveMult?:number;requiresWindup?:boolean;echo?:number;ability?:string;tag?:string;cost?:number;castTime?:number;cooldown?:number;potency?:number;gain?:number;extra?:EffectDef[];consume?:boolean;nextStep?:string};
   redirect?:{pct:number};
   /** The bearer receives this share of the applier's effective damage/healing to other targets. */
   convert?:{event:'damage'|'heal';pct:number};
@@ -1139,7 +1139,7 @@ export interface ClassPick { classKey: ClassKey; spec: SpecIndex }
 export interface SpecDef {
   id: string; index: SpecIndex; name: string; tagline: string; description: string; role: Role;
   baseStats: Stats; resourceName?: string; resourceColor?: number; resourceStart?: 'full'|'empty';
-  gauge?: {status:string; max:number; label:string};
+  gauge?: {status:string;states?:string[]; max:number; label:string};
   kit: Record<'basic'|'heavy'|'ult'|'dodge',string>;
   pool: readonly string[]; defaultLoadout: readonly string[]; passives?: string[];
   companionBuild?:string[];

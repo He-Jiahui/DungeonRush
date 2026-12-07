@@ -86,7 +86,16 @@ try {
           await hub({classKey:'mage',spec:2,partyMode:'solo',tab:'play'});
           await page.locator('[data-k="loadout-4"]').selectOption('mage.ss.trailing');
           await hub({tab:'settings'});
-          await page.getByRole('combobox',{name:'Key layout'}).selectOption('hybrid');
+          const layouts=page.getByRole('combobox',{name:'Key layout'});
+          await layouts.selectOption('custom');
+          const capture=page.locator('[data-bind-action="a1"] button').first();
+          await capture.click();await page.keyboard.press('Escape');assert.equal(await capture.textContent(),'Q');
+          await capture.click();await page.keyboard.press('KeyT');assert.equal(await capture.textContent(),'T');
+          await capture.click();await page.keyboard.press('KeyE');
+          await page.getByRole('alertdialog').getByRole('button',{name:'Custom',exact:true}).click();
+          assert.equal(await capture.textContent(),'E');
+          assert.equal(await page.locator('[data-bind-action="a2"] button').first().textContent(),'T');
+          await layouts.selectOption('hybrid');
           assert.equal(await page.getByRole('combobox',{name:'Key layout'}).inputValue(),'hybrid');
           await page.evaluate(()=>window.__omGame.sendAction('startRun',{classKey:'mage',partyMode:'solo'}));
           await page.locator('.dr-enter').click();

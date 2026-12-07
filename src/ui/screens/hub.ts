@@ -114,15 +114,14 @@ export class HubScreen {
    * set hub selections from outside (the automation hook / screenshot script) and re-render. Invalid picks are ignored:
    * a class must be registered, a companion must be a registered class of its own seat.
    */
-  select(sel: HubSelection): void {
+  select(sel: HubSelection): boolean {
     const { state } = this;
     const p = this.ctx.app.profile;
-    if (sel.classKey && isClassKey(sel.classKey) && hasClass(sel.classKey)) {
-      state.classKey = sel.classKey;
-      p.lastClass = sel.classKey;
-    }
-    const cls=this.ctx.app.meta.getClass(state.classKey);
-    chooseKit(p,cls,sel.spec??p.roles[state.classKey].spec??0,sel.loadout);
+    const key = sel.classKey ?? state.classKey;
+    if (!isClassKey(key) || !hasClass(key)) return false;
+    const cls = this.ctx.app.meta.getClass(key);
+    if (!chooseKit(p,cls,sel.spec??p.roles[key].spec??0,sel.loadout).ok) return false;
+    state.classKey = key;
     if (sel.dungeonId && this.ctx.app.listDungeons().some((d) => d.id === sel.dungeonId)) state.dungeonId = p.lastDungeon = sel.dungeonId;
     if (sel.partyMode === 'party' || sel.partyMode === 'solo') state.partyMode = p.lastPartyMode = sel.partyMode;
     if (state.partyMode === 'party') {
@@ -137,6 +136,7 @@ export class HubScreen {
     this.ctx.app.commitProfile();
     if (sel.tab && HUB_TABS.includes(sel.tab) && sel.tab !== state.tab) this.setTab(sel.tab);
     else this.render(false);
+    return true;
   }
 
   /** back out of a secondary tab; false when already on Play */

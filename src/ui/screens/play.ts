@@ -2,6 +2,7 @@ import { presetPanel } from './presetEditor';
 import { localGearPlan, planScore } from '../../meta/gearPlan';
 import { itemName, abilityDesc, abilityName, affixDesc, affixName, className, classText, companionName, dungeonBlurb, dungeonName, finalBossName, initial, vigilText } from '../content';
 import { companionOrdinals } from '../../data';
+import {tc} from '../../i18n/messages';
 import {specOf,specsFor} from '../../core/specs';
 import {EQUIPPED_SLOTS} from '../../core/types';
 import {specEditor,specName} from './specEditor';
@@ -119,6 +120,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
   // ── class kit ──
   const cls = app.meta.getClass(state.classKey);
   const active=specOf({classKey:cls.key,spec:profile.roles[cls.key].spec??0});
+  const resource=active.resourceName?tc('class',cls.id,`spec.${active.index}.resourceName`,active.resourceName):classText(cls,'resourceName');
   const member=app.meta.buildMemberSpec(profile,cls.key,{isPlayer:true});
   const kit = h('ul', { class: 'dr-kit' }, EQUIPPED_SLOTS.map((slot) => {
     const def = member.abilities.find(a=>a.id===member.loadout[slot]);
@@ -128,11 +130,11 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
       h('span', { class: 'dr-kit-icon', 'aria-hidden': 'true' }, abilityGlyph(def), h('kbd', { class: 'dr-kbd' }, key)),
       h('span', { class: 'dr-kit-text' },
         h('span', { class: 'dr-kit-name' }, abilityName(def), h('small', null, slotName(slot))),
-        h('span', { class: 'dr-kit-facts' }, abilityFacts(def, classText(cls,'resourceName'))),
+        h('span', { class: 'dr-kit-facts' }, abilityFacts(def, resource)),
         h('span', { class: 'dr-kit-desc' }, abilityDesc(def)),
         h('span', { class: 'dr-chips' }, tagChips(def)),
       ));
-    ctx.tip.bind(row, () => abilityTip(def, key, classText(cls,'resourceName')));
+    ctx.tip.bind(row, () => abilityTip(def, key, resource));
     return row;
   }));
   const classPanel = h('section', { class: 'dr-panel dr-class-panel', style: roleStyle(cls), 'aria-label': className(cls) },
@@ -140,11 +142,11 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
       h('span', { class: 'dr-role-badge big', 'aria-hidden': 'true' }, ROLE_GLYPH[active.role]),
       h('div', null,
         h('h2', { class: 'dr-class-name' }, className(cls)),
-        h('div', { class: 'dr-class-tagline' }, roleLabel(active.role) + ' \u00B7 ' + classText(cls,'tagline')),
+        h('div', { class: 'dr-class-tagline' }, roleLabel(active.role) + ' · ' + specName(cls,active)),
       ),
-      h('span', { class: 'dr-res-chip', title:classText(cls,'resourceName') }, h('i', { 'aria-hidden': 'true' }), classText(cls,'resourceName')),
+      h('span', { class: 'dr-res-chip', title:resource }, h('i', { 'aria-hidden': 'true' }), resource),
     ),
-    h('p', { class: 'dr-class-desc' }, classText(cls,'description')),
+    h('p', { class: 'dr-class-desc' }, active.index ? tc('class',cls.id,`spec.${active.index}.description`,active.description) : classText(cls,'description')),
     specEditor(ctx,cls,active,refresh),kit,
   );
 

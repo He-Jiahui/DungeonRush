@@ -4,8 +4,8 @@ import {chooseKit} from '../../meta/specPick';
 import {t} from '../../i18n';
 import {tc} from '../../i18n/messages';
 import {getAbility} from '../../core/registry';
-import {abilityName} from '../content';
-import {slotName} from '../components';
+import {abilityDesc,abilityName,classText} from '../content';
+import {abilityTip,slotName} from '../components';
 import {roleLabel} from '../format';
 import {h} from '../dom';
 import type {UiCtx} from '../context';
@@ -24,13 +24,20 @@ export function specEditor(ctx:UiCtx,cls:ClassDef,active:SpecDef,refresh:()=>voi
         const group=h('optgroup',{label:specName(cls,s)});
         for(const id of s.pool){const next=[...ids];const old=next.indexOf(id);if(old>=0)next[old]=ids[i];next[i]=id;
           const valid=validateLoadout(cls,active.index,next).ok;
-          group.append(h('option',{value:id,disabled:!valid,title:valid?getAbility(id).description:t('loadout.minCurrent',{spec:name})},abilityName(id)));}
+          group.append(h('option',{value:id,disabled:!valid,title:valid?abilityDesc(getAbility(id)):t('loadout.minCurrent',{spec:name})},abilityName(id)));}
         select.append(group);
       }
       select.value=ids[i];select.onchange=()=>{const next=[...ids],old=next.indexOf(select.value);if(old>=0)next[old]=ids[i];next[i]=select.value;edit(active,next);};
       editor.append(h('label',{class:'dr-set-row'},slotName(`a${i+1}` as SlotKey),select));
     }
     editor.append(h('small',null,t('loadout.count',{spec:name,n:ids.filter(id=>active.pool.includes(id)).length})),h('button',{type:'button',class:'dr-btn',onclick:()=>edit(active,active.defaultLoadout)},t('loadout.recommended')));
+  }
+  const resource=active.resourceName ? tc('class',cls.id,`spec.${active.index}.resourceName`,active.resourceName) : classText(cls,'resourceName');
+  editor.append(h('small',null,t('loadout.specOwned')+' · '+Object.values(active.kit).map(id=>abilityName(id)).join(' · ')));
+  for(const spec of [active,...specs.filter(s=>s!==active)]) {
+    const pool=h('details',{class:'dr-pool'},h('summary',null,specName(cls,spec)));
+    for(const id of spec.pool) pool.append(abilityTip(getAbility(id),'',resource));
+    editor.append(pool);
   }
   return editor;
 }

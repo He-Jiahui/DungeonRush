@@ -10,12 +10,14 @@ import type { World } from './world';
 /** tracking abilities stop following their target this long before release (the dodge window) */
 const TRACK_LOCK = 0.2;
 const DEFAULT_COMBO_WINDOW = 1;
-function castModifiers(e:Entity,def:AbilityDef){
+function castModifiers(e:Entity,def:AbilityDef,world?:World,target?:Entity|null){
   return e.statuses.flatMap(s=>{const mod=getStatus(s.id).castModifier;
+    if(mod?.targetInOwnedZone && (!world || !target || !world.zones.some(zone => zone.ownerId===e.id && zone.abilityId===mod.targetInOwnedZone &&
+      zone.shape.kind==='circle' && vdist(target.pos,zone.shape.pos)<=(zone.shape.radius??0))))return [];
     return mod&&(!mod.requiresWindup||def.castTime>0)&&(!mod.ability||mod.ability===def.id)&&(!mod.tag||def.tags?.includes(mod.tag))?[{s,mod}]:[];});
 }
-function modifiedCast(e:Entity,base:AbilityDef){
-  const mods=castModifiers(e,base);let def=base,potency=1,echo=0;
+function modifiedCast(e:Entity,base:AbilityDef,world?:World,target?:Entity|null){
+  const mods=castModifiers(e,base,world,target);let def=base,potency=1,echo=0;
   if(mods.length){def={...base};for(const {mod} of mods){
     for(const field of ['cost','castTime','cooldown','gain'] as const)if(mod[field]!==undefined)def[field]=(def[field]??0)*mod[field]!;
     if(mod.moveMult!==undefined)def.moveMult=mod.moveMult;
@@ -216,7 +218,7 @@ export function startAbility(w: World, e: Entity, abilityId: string, aim: AimInp
 }
 
 function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void {
-  const {def,potency,mods,echo}=modifiedCast(e,st.def);
+  const {def,potency,mods,echo}=modifiedCast(e,st.def,w,plan.target);
   const r = w.rt(e);
   if (e.action) w.endAction(e);
   r.castSnapshot=mods.length?{def,potency,echo}:undefined;

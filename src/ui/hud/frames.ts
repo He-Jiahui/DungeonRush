@@ -52,6 +52,7 @@ export class PlayerHud {
   private readonly ticks=h('span',{class:'dr-spender-ticks','aria-hidden':'true'});
   private readonly gauge=h('div',{class:'dr-gauge'});
   private gaugeStatus='';
+  private gaugeStates?:string[];
 
   constructor(private readonly ctx: UiCtx) {
     this.res = new Bar('dr-res', 'dr-res-fill');
@@ -99,6 +100,7 @@ export class PlayerHud {
     this.costs=spenderCosts(p.abilities.map(a=>a.def));
     this.ticks.replaceChildren(...this.costs.map(cost=>h('i',{style:`left:${100*cost/Math.max(1,p.stats.maxResource)}%`})));
     this.gaugeStatus=spec?.gauge?.status??(cls.key==='paladin'&&spec?.index===0?'st.pal.guard':'');
+    this.gaugeStates=spec?.gauge?.states;
     const max=spec?.gauge?.max??(this.gaugeStatus?3:0);
     this.gauge.replaceChildren(...Array.from({length:max},()=>h('i')));
     this.gauge.hidden=!max;this.gauge.title=spec?.gauge ? tc('class',cls.id,`spec.${spec.index}.gauge`,spec.gauge.label) : this.resourceName;
@@ -157,7 +159,7 @@ export class PlayerHud {
     this.res.set(maxRes > 0 ? p.resource / maxRes : 0);
     flag(this.res.el,'is-poor',this.costs.length>0 && p.resource<this.costs[0]);
     flag(this.res.el,'is-full',maxRes>0&&p.resource>=maxRes);
-    if(this.gaugeStatus){const count=p.statuses.find(s=>s.id===this.gaugeStatus)?.stacks??0;Array.from(this.gauge.children).forEach((el,i)=>flag(el,'on',i<count));}
+    if(this.gaugeStatus){const count=p.statuses.find(s=>s.id===this.gaugeStatus)?.stacks??0;Array.from(this.gauge.children).forEach((el,i)=>flag(el,'on',this.gaugeStates?p.statuses.some(s=>s.id===this.gaugeStates![i]):i<count));}
     this.resText.set(maxRes > 0 ? Math.floor(Math.max(0, p.resource)) + ' / ' + Math.round(maxRes) : '');
     this.statuses.update(p.statuses);
     this.cast.update(dt, p);
