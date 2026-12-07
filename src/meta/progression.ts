@@ -373,18 +373,13 @@ export function buildMemberSpec(p: Profile, cls: ClassKey, opts: MemberOptions):
   const b = opts.isPlayer ? playerBuild(p, cls,index) : companionBuild(p, cls, opts.playerRole ?? p.lastClass ?? p.lastRole,index);
   return memberSpec(cls,b,opts.isPlayer,index,opts.loadout ?? (opts.isPlayer?p.roles[cls].specs?.[index]?.loadout:undefined));
 }
-export function humanAverageBuild(summaries: RoleSummary[], cls: ClassKey) {
+export function companionBuildFromHumans(summaries: RoleSummary[], cls: ClassKey,index:SpecIndex=0) {
   const level = Math.round(summaries.reduce((sum,s)=>sum+s.level,0)/summaries.length);
   const score = summaries.reduce((sum,s)=>sum+equippedItems(s.gear).reduce((n,i)=>n+i.ilvl,0),0)/summaries.length/GEAR_SLOTS.length;
-  return averageBuild(cls,level,score);
-}
-export function companionBuildFromHumans(summaries: RoleSummary[], cls: ClassKey, gear?:Item[]) {
-  const build = humanAverageBuild(summaries,cls);
-  if (gear) build.gear = gear;
-  return memberSpec(cls,build,false);
+  return memberSpec(cls,averageBuild(cls,level,score,index),false,index);
 }
 export function buildMemberSpecFromSummary(s: RoleSummary, cls: ClassKey) {
-  return memberSpec(cls,{cls:classFor(cls),level:s.level,talents:s.talents,gear:equippedItems(s.gear)},true);
+  return memberSpec(cls,{cls:classFor(cls),level:s.level,talents:s.talents,gear:equippedItems(s.gear)},true,s.spec??0,s.loadout);
 }
 function memberSpec(cls: ClassKey,b:Build,isPlayer:boolean,index:SpecIndex=0,ids?:readonly string[]): PartyMemberSpec {
   const spec=specOf({classKey:cls,spec:index});

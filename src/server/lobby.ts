@@ -1,9 +1,8 @@
-import { lanGearPlan, planScore } from '../meta/gearPlan';
-import type { GearPreview } from '../net/protocol';
-import type { Item } from '../core/types';
+import {specsFor,specOf} from '../core/specs';
+import {getClass} from '../core/registry';
 import { randomBytes, randomInt } from 'node:crypto';
 import { listDungeons } from '../run';
-import { PARTY_SEATS, seatRole, CLASS_ROLE, type PartySeat, type ClassKey, type CompanionPicks } from '../core/types';
+import { PARTY_SEATS, seatRole, CLASS_ROLE, type SpecIndex,type PartySeat, type ClassKey, type CompanionPicks } from '../core/types';
 import { companionOrdinalsFor, COMPANION_NAMES } from '../data';
 import { resolveCompanion, SEAT_DEFAULTS } from '../core/party';
 import type { RoleSummary, SimEvent } from '../core/types';
@@ -55,6 +54,7 @@ export class Room {
   private trade: { from: number; to: number; until: number; classKey: ClassKey; bag:Item[]; summary: RoleSummary } | null = null;
   private frozenGear: LobbyState['aiGear'];
   private aiPicks: CompanionPicks = { ...SEAT_DEFAULTS };
+  private aiSpecs:Partial<Record<PartySeat,SpecIndex>>={};
   private prefilled = false;
   private leftNames = new Set<string>();
   private leftTokens = new Set<string>();
@@ -107,7 +107,7 @@ export class Room {
         return [
           seat,
           {
-            classKey: cls,
+            classKey: cls, spec:specsFor(getClass(cls)).find(s=>s.id===e?.specId)?.index ?? p?.summary?.spec ?? this.aiSpecs[seat] ?? 0,
             human: !!p?.send,
             reserved: !!p && !p.send,
             name: e?.name ?? p?.name ?? COMPANION_NAMES[cls] + (ord[seat] ? ' ' + ord[seat] : ''),
@@ -137,7 +137,7 @@ export class Room {
         id: p.id,
         name: p.name,
         seat: p.seat,
-        classKey: p.classKey,
+        classKey: p.classKey, spec:p.seat?fielded[p.seat].spec:null,
         waiting: !p.seat,
         canMove: p.movable,
         ready: p.ready,
@@ -355,10 +355,14 @@ export class Room {
         if (!lobby || id !== this.leader || !p.seat) return deny('notLeader');
         if (m.type === 'aiPicks') {
           if (this.prefilled || !m.prefill) return;
-          for (const seat of PARTY_SEATS) this.aiPicks[seat] = resolveCompanion(seat, m.picks[seat]);
+          for (const seat of PARTY_SEATS) {
+            const key=resolveCompanion(seat,m.picks[seat]), eligible=specsFor(getClass(key)).filter(s=>s.role===seatRole(seat)&&s.ai==='ready');
+            this.aiPicks[seat]=key;this.aiSpecs[seat]=(eligible.find(s=>s.index===m.specs[seat])??eligible[0]).index;
+          }
         } else {
           if (resolveCompanion(m.seat, m.classKey) !== m.classKey) return deny('aiClass');
-          this.aiPicks[m.seat] = m.classKey;
+          if(!specsFor(getClass(m.classKey)).some(s=>s.index===m.spec&&s.role===seatRole(m.seat)&&s.ai==='ready'))return deny('seatSpec');
+          this.aiPicks[m.seat] = m.classKey; this.aiSpecs[m.seat]=m.spec;
         }
         this.prefilled = true;
         this.changed();
@@ -375,22 +379,20 @@ export class Room {
           if (m.summary.sealDepth < this.depth) return deny('seal');
           p.seat = m.seat;
           p.classKey = m.classKey;
-          p.summary = m.summary;
-          p.bag = m.bag;
+          p.summary = {...m.summary,spec:m.spec,loadout:m.loadout};
           p.seq = -1;
           p.applied = -1;
           this.run!.drive(m.seat, this.bots ? 'bot' : 'player', p.name);
           this.seatChanged(m.seat);
           this.startMessage(p);
         } else {
-          if (p.seat === m.seat && p.classKey === m.classKey && JSON.stringify(p.summary) === JSON.stringify(m.summary) && JSON.stringify(p.bag) === JSON.stringify(m.bag))
+          if (p.seat === m.seat && p.classKey === m.classKey && JSON.stringify(p.summary) === JSON.stringify({...m.summary,spec:m.spec,loadout:m.loadout}))
             return;
           const same = p.seat === m.seat,
             cap = this.cap();
           p.seat = m.seat;
           p.classKey = m.classKey;
-          p.summary = m.summary;
-          p.bag = m.bag;
+          p.summary = {...m.summary,spec:m.spec,loadout:m.loadout};
           if (same && cap === this.cap()) {
             this.unready(p);
             this.phase = 'lobby';
@@ -408,7 +410,7 @@ export class Room {
         const other = this.all().find((x) => x.seat === m.seat && x.send && x !== p);
         if (!other) return deny('seatTaken');
         if (this.trade) return deny('swapPending');
-        this.trade = { classKey: m.classKey, from: id, to: other.id, bag:m.bag, summary: m.summary, until: this.now() + 20000 };
+        this.trade = { classKey: m.classKey, from: id, to: other.id, summary: {...m.summary,spec:m.spec,loadout:m.loadout}, until: this.now() + 20000 };
         break;
       }
       case 'answer': {
@@ -423,9 +425,7 @@ export class Room {
           this.unready(a, true);
           this.unready(p, true);
           a.summary = t.summary;
-          a.bag = t.bag;
-          p.summary = m.summary;
-          p.bag = m.bag;
+          p.summary = {...m.summary,spec:m.spec,loadout:m.loadout};
           this.changed();
         }
         break;
@@ -519,7 +519,7 @@ export class Room {
       {
         seat: this.peers.get(this.leader!)!.seat!,
         role: seatRole(this.peers.get(this.leader!)!.seat!),
-        partyMode: 'party',
+        partyMode: 'party',companionSpecs:{...this.aiSpecs},
         depth: this.depth,
         dungeonId: this.dungeonId,
         seed: randomInt(0x100000000),
@@ -558,7 +558,7 @@ export class Room {
       humans: this.seated()
         .filter((p) => p.send)
         .map((p) => p.seat!),
-      options: { ...s.options, role: seatRole(p.seat!), seat: p.seat!, classKey: p.classKey! },
+      options: { ...s.options, role: seatRole(p.seat!), seat: p.seat!, classKey: p.classKey!,spec:this.state().fielded[p.seat!].spec,loadout:['a1','a2','a3','a4'].map(k=>this.run!.entity(p.seat!).loadout[k as 'a1']!) },
       playerId: seats[p.seat!],
       seats,
       layout: wireLayout(s.world.layout),
@@ -624,7 +624,7 @@ export class Room {
       for (const p of this.seated()) {
         if (!p.send && this.now() - p.away >= 90000) continue;
         p.complete = {
-          type: 'complete',
+          type: 'complete',specId:run.entity(p.seat!).specId!,
           runId: this.runId,
           result: { ...s.run.result, lan: true },
           seat: p.seat!,

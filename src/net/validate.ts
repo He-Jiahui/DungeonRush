@@ -5,9 +5,18 @@ import type { Entity, Intent, IWorld, PartySeat, Vec2 } from '../core/types';
 import { integer, object, readSummary } from '../meta/summary';
 import type { ClientMessage } from './protocol';
 import { PARTY_SEATS, seatRole, isClassKey, CLASS_ROLE } from '../core/types';
-import { hasClass } from '../core/registry';
+import {specsFor,validateLoadout} from '../core/specs';
+import {getClass, hasClass } from '../core/registry';
 const seat = (x: unknown): x is PartySeat => PARTY_SEATS.includes(x as PartySeat);
-const fits = (s: PartySeat, c: unknown) => isClassKey(c) && hasClass(c) && CLASS_ROLE[c] === seatRole(s);
+const index = (x:unknown):x is 0|1|2=>x===0||x===1||x===2;
+function wireBuild(v:Record<string,unknown>,seat:PartySeat) {
+  if(!isClassKey(v.classKey)||!hasClass(v.classKey)||!index(v.spec)||!Array.isArray(v.loadout)) return null;
+  const cls=getClass(v.classKey), spec=specsFor(cls).find(s=>s.index===v.spec);
+  if(spec?.role!==seatRole(seat)||!validateLoadout(cls,v.spec,v.loadout).ok)return null;
+  const summary=readSummary(v.summary,v.classKey,v.spec);
+  if(!summary)return null;
+  return {classKey:v.classKey,spec:v.spec,loadout:[...v.loadout] as string[],summary:{...summary,spec:v.spec,loadout:[...v.loadout] as string[]}};
+}
 const text = (x: unknown, max: number): x is string => typeof x === 'string' && x.length <= max;
 const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const vec = (v: unknown): v is Vec2 => object(v) && finite(v.x) && finite(v.z);
@@ -85,45 +94,24 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
           token: v.token,
         };
       break;
-    case 'sit':
-    case 'swap':
-      if (
-        only(v, 'seat', 'classKey', 'summary', 'bag') &&
-        seat(v.seat) &&
-        isClassKey(v.classKey) &&
-        fits(v.seat, v.classKey)
-      ) {
-        const summary = readSummary(v.summary, v.classKey);
-        const bag = summary && readBag(v.bag,summary);
-        if (summary && bag) return { type: t, bag, seat: v.seat, classKey: v.classKey, summary };
-      }
+    case 'sit': case 'swap': {
+      if(!seat(v.seat)||!only(v,'seat','classKey','spec','loadout','summary'))break;
+      const build=wireBuild(v,v.seat);
+      if(build)return {type:t,seat:v.seat,...build};
       break;
-    case 'answer':
-      if (only(v, 'accept') && v.accept === false) return { type: t, accept: false };
-      if (
-        only(v, 'accept', 'classKey', 'summary', 'bag') &&
-        v.accept === true &&
-        swapSeat &&
-        isClassKey(v.classKey) &&
-        fits(swapSeat, v.classKey)
-      ) {
-        const summary = readSummary(v.summary, v.classKey);
-        const bag = summary && readBag(v.bag,summary);
-        if (summary && bag) return { type: t, bag, accept: true, summary, classKey: v.classKey };
-      }
+    }
+    case 'answer': {
+      if(only(v,'accept')&&v.accept===false)return {type:t,accept:false};
+      if(!swapSeat||v.accept!==true||!only(v,'accept','classKey','spec','loadout','summary'))break;
+      const build=wireBuild(v,swapSeat);
+      if(build)return {type:t,accept:true,...build};
       break;
+    }
     case 'aiClass':
-      if (only(v, 'classKey', 'seat') && seat(v.seat) && isClassKey(v.classKey))
-        return { type: t, seat: v.seat, classKey: v.classKey };
+      if(only(v,'classKey','seat','spec')&&seat(v.seat)&&isClassKey(v.classKey)&&index(v.spec))return {type:t,seat:v.seat,classKey:v.classKey,spec:v.spec};
       break;
     case 'aiPicks':
-      if (
-        only(v, 'picks', 'prefill') &&
-        typeof v.prefill === 'boolean' &&
-        object(v.picks) &&
-        Object.entries(v.picks).every(([s, c]) => seat(s) && text(c, 64))
-      )
-        return { type: t, picks: v.picks, prefill: v.prefill };
+      if(only(v,'picks','prefill','specs')&&typeof v.prefill==='boolean'&&object(v.picks)&&object(v.specs)&&Object.entries(v.picks).every(([s,c])=>seat(s)&&text(c,64))&&Object.entries(v.specs).every(([s,i])=>seat(s)&&index(i)))return {type:t,picks:v.picks,prefill:v.prefill,specs:v.specs};
       break;
     case 'idle':
       if (only(v, 'seq') && integer(v.seq, 0, Number.MAX_SAFE_INTEGER)) return { type: t, seq: v.seq };

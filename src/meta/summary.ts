@@ -1,16 +1,19 @@
-import { resolvePreset, validSkills } from './presets';
-import { GEAR_SLOTS, type ClassKey, type Profile, type RoleSummary } from '../core/types';
+import { GEAR_SLOTS, type ClassKey, type Profile, type SpecIndex,type RoleSummary } from '../core/types';
 import { sanitizeItem } from './profile';
-import { canWear } from './gear';
-import { classFor, talentsValid, LEVEL_CAP } from './progression';
-export function summaryFromProfile(p: Profile, role: ClassKey): RoleSummary {
-  const { level, xp, talents, gear } = p.roles[role];
-  return { level, xp, talents, gear, sealDepth: p.sealDepth, loadout:resolvePreset(p,classFor(role)).skills };
+import {specOf,validateLoadout} from '../core/specs';
+import { canWear,gearForRole } from './gear';
+import { classFor,ranksFor, talentsValid, LEVEL_CAP } from './progression';
+export function summaryFromProfile(p: Profile, cls: ClassKey, index:SpecIndex=p.roles[cls].spec??0):RoleSummary {
+  const {level,xp}=p.roles[cls], spec=specOf({classKey:cls,spec:index});
+  return {level,xp,talents:ranksFor(p,cls,index),gear:gearForRole(p,cls,spec.role),sealDepth:p.sealDepth};
+}
+export function seatBuild(p:Profile,cls:ClassKey,index:SpecIndex=p.roles[cls].spec??0) {
+  return {spec:index,loadout:p.roles[cls].specs?.[index]?.loadout??specOf({classKey:cls,spec:index}).defaultLoadout,summary:summaryFromProfile(p,cls,index)};
 }
 export const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 export const integer = (v: unknown, lo: number, hi: number): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= lo && v <= hi;
-export function readSummary(v: unknown, role: ClassKey): RoleSummary | null {
+export function readSummary(v: unknown, role: ClassKey,index:SpecIndex=0): RoleSummary | null {
   if (
     !object(v) ||
     !integer(v.level, 1, LEVEL_CAP) ||
@@ -35,7 +38,7 @@ export function readSummary(v: unknown, role: ClassKey): RoleSummary | null {
       continue;
     }
     const item = sanitizeItem(raw);
-    if (!item || item.slot !== slot || !canWear(item, role) || seen.has(item.uid)) return null;
+    if (!item || item.slot !== slot || !canWear(item, role,specOf({classKey:role,spec:index}).role) || seen.has(item.uid)) return null;
     gear[slot] = item;
     seen.add(item.uid);
   }

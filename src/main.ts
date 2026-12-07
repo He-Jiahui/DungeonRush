@@ -15,6 +15,7 @@ import { applyTuning, getTuning, setTuning, TUNING } from './core/tuning';
 import { installContent } from './content';
 import { meta } from './meta';
 import { affixesFor, deathLimitFor, listDungeons, oathDescription, timeLimitFor } from './run';
+import {specRole} from './core/specs';
 import { createSession } from './game/session';
 import { frameTimes, HitStop } from './game/feel';
 import { PlayerControl } from './game/playerControl';
@@ -432,13 +433,13 @@ class App implements IApp {
           run: s
             ? {
                 dungeon: s.run.info.id, depth: s.options.depth, role: s.options.role, classKey: s.options.classKey ?? s.options.role,
-                companions: s.options.companions ?? null, partyMode: s.options.partyMode,
+                specId:p?.specId,loadout:p?.loadout,air:p?.air??0,companions: s.options.companions ?? null, partyMode: s.options.partyMode,
                 elapsed: s.run.elapsed, penalty: s.run.penalty, timeLimit: s.run.timeLimit, deaths: s.run.deaths, deathLimit: s.run.deathLimit,
                 forces: s.run.forces, forcesRequired: s.run.forcesRequired, roomIndex: s.run.roomIndex,
                 room: s.run.rooms[s.run.roomIndex]?.id ?? null, zone: s.run.rooms[s.run.roomIndex]?.zone ?? null, roomKind: s.run.rooms[s.run.roomIndex]?.kind ?? null,
                 wave: s.run.rooms[s.run.roomIndex]?.wave ?? 0, waves: s.run.rooms[s.run.roomIndex]?.waves ?? 0,
                 objectivePos:s.run.objectivePos, objective: renderMsg(s.run.objective, 'en'), objectiveKey: msgKey(s.run.objective), bossId: s.run.bossId, bossPhase: s.run.bossPhase, playerAbilitiesUsed: [...app.playerUsed],
-                hostiles: s.world.hostiles().length, party: s.world.party(true).map((e) => ({ id: e.id, kind:e.kind,seat:e.partySeat,role: e.role, classKey: e.classKey ?? e.role, name: e.name, hp: Math.round(e.hp), alive: e.alive })),
+                hostiles: s.world.hostiles().length, party: s.world.party(true).map((e) => ({ id: e.id, kind:e.kind,seat:e.partySeat,specId:e.specId,role: e.role, classKey: e.classKey ?? e.role, name: e.name, hp: Math.round(e.hp), alive: e.alive })),
               }
             : null,
           profile: {
@@ -467,7 +468,8 @@ class App implements IApp {
               app.startRun({
                 dungeonId: (arg.dungeonId as string) ?? dungeons[0].id,
                 depth: (arg.depth as number) ?? 1,
-                role: (arg.role as Role) ?? (classKey ? CLASS_ROLE[classKey] : 'dps'),
+                role: (arg.role as Role) ?? (classKey ? specRole({classKey,spec:(arg.spec as RunOptions['spec'])??app.profile.roles[classKey].spec??0}) : 'dps'),
+                spec:(arg.spec as RunOptions['spec'])??(classKey?app.profile.roles[classKey].spec:0),loadout:arg.loadout as RunOptions['loadout'],companionSpecs:arg.companionSpecs as RunOptions['companionSpecs'],
                 classKey,
                 companions: arg.companions as RunOptions['companions'],
                 partyMode: ((arg.partyMode as PartyMode) ?? 'party'),

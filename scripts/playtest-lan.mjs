@@ -73,7 +73,7 @@ try {
     const pick = a.locator(`[data-pick=${seat}]`);
     const options = await pick.locator('option').evaluateAll(nodes => nodes.map(n => n.value));
     assert.ok(ranged.every(cls => options.includes(cls)), seat + ' offers all ranged classes');
-    await pick.selectOption(ranged[i]);
+    await pick.selectOption(ranged[i]+[':1',':2',':2'][i]);
     await b.waitForFunction(([s, cls]) => document.querySelector(`[data-lan-seat=${s}]`).textContent.toLowerCase().includes(cls), [seat, ranged[i]]);
   }
   for (const p of [a, b]) await p.getByRole('button', { name: 'Ready', exact: true }).click();
@@ -122,7 +122,7 @@ try {
   ]) {
     await page.getByRole('button', { name: 'Take over DPS ' + seat, exact: true }).click();
     await page.locator('.dr-enter').waitFor();
-    assert.equal(await page.evaluate(() => window.__omGame.getState().run.classKey), ranged[seat - 1]);
+    assert.equal(await page.evaluate(() => window.__omGame.getState().run.specId), ['ashbinder.slowburn','snarewright.wayfarer','galecarver.groundwire'][seat-1]);
   }
   const sixth = await client('Waiting');
   await sixth.getByText(/Waiting: 1/).waitFor();

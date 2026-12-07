@@ -81,6 +81,22 @@ try {
         const modes = page.getByRole('radiogroup', { name: 'Party mode' }).getByRole('radio');
         assert.deepEqual(await modes.allTextContents(), ['Party', 'Solo']);
         assert.ok(await page.getByText(/portable LAN server.*local network/).isVisible(), 'missing offline play guidance');
+        if (!redirect) {
+          const hub = arg => page.evaluate(arg=>window.__omGame.sendAction('hubSelect',arg),arg);
+          await hub({classKey:'mage',spec:2,partyMode:'solo',tab:'play'});
+          await page.locator('[data-k="loadout-4"]').selectOption('mage.ss.trailing');
+          await hub({tab:'settings'});
+          await page.getByRole('combobox',{name:'Key layout'}).selectOption('hybrid');
+          assert.equal(await page.getByRole('combobox',{name:'Key layout'}).inputValue(),'hybrid');
+          await page.evaluate(()=>window.__omGame.sendAction('startRun',{classKey:'mage',partyMode:'solo'}));
+          await page.locator('.dr-enter').click();
+          await page.waitForFunction(()=>!!document.pointerLockElement);
+          const airborne=page.waitForFunction(()=>window.__omGame.getState().run.air>0,null,{polling:'raf',timeout:4500});
+          await page.keyboard.press('Space');await airborne;
+          const run=await page.evaluate(()=>window.__omGame.getState().run);
+          assert.equal(run.specId,'mage.hoarfrost');assert.equal(run.loadout.a4,'mage.ss.trailing');
+          console.log('Offline Hoarfrost borrowed Trailing Star, selected Hybrid, and jumped.');
+        }
       }
       assert.deepEqual(errors, []);
       const format = ([status, url]) => `${status} ${url}`;

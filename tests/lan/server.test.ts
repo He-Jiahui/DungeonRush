@@ -7,7 +7,7 @@ import { privateAddress } from '../../src/server/addresses';
 import { parseCli } from '../../src/server/cli';
 import { replay } from '../../src/server/runHost';
 import { catalogHash, contentHash } from '../../src/net/contentHash';
-import { summaryFromProfile } from '../../src/meta/summary';
+import {seatBuild, summaryFromProfile } from '../../src/meta/summary';
 import { newProfile } from '../../src/meta/profile';
 import { SEAT_DEFAULTS } from '../../src/core/party';
 import { PARTY_SEATS, type PartySeat } from '../../src/core/types';
@@ -15,7 +15,7 @@ import type { ClientMessage, ServerMessage } from '../../src/net/protocol';
 const opts = () => parseCli(['--port', '0', '--host', '127.0.0.1', '--code', 'K7QP2M', '--dev']);
 const hello = (name: string, token?: string) => ({
   type: 'hello' as const,
-  protocol: 5,
+  protocol: 4,
   catalogHash: catalogHash(),
   contentHash: contentHash(),
   name,
@@ -26,6 +26,7 @@ const seat = (role: PartySeat, sealDepth = 1) => ({
   type: 'sit' as const, bag: [],
   seat: role,
   classKey: SEAT_DEFAULTS[role],
+  ...seatBuild(newProfile(),SEAT_DEFAULTS[role]),
   summary: { ...summaryFromProfile(newProfile(), SEAT_DEFAULTS[role]), sealDepth },
 });
 test('private interface binding, explicit port and invalid public defaults', () => {
@@ -173,8 +174,8 @@ test('authenticated HTTP and WebSocket admission, static allowlist and rate limi
     const [ev] = await closed;
     return { code, status: ev.code };
   }
-  assert.equal((await refused(' '.repeat(65537))).status, 1008);
-  assert.equal((await refused({ ...hello('A'), contentHash: 'old' })).code, 'version');
+  assert.equal((await refused(' '.repeat(16385))).status, 1008);
+  assert.equal((await refused({ ...hello('A'), protocol:3 })).code, 'version');
   for (let i = 0; i < 4; i++) assert.equal((await refused({ ...hello('A'), code: 'WRONG' })).code, 'code');
   assert.equal((await refused(hello('A'))).code, 'rate');
 });
@@ -274,7 +275,7 @@ test('swaps require consent; unready cancels countdown; personal practice does n
   b.send(seat('dps'));
   a.send({ ...seat('dps'), type: 'swap' });
   assert.equal(room.swapRole(b.id), 'tank');
-  b.send({ type: 'answer', accept: true, bag:[], classKey: 'tank', summary: seat('tank').summary });
+  b.send({ type: 'answer', accept: true, classKey: 'tank',...seatBuild(newProfile(),'tank') });
   assert.equal(room.state().people.find((p) => p.id === a.id)?.seat, 'dps');
   for (const x of [a, b]) x.send({ type: 'ready', ready: true });
   a.send({ type: 'start' });
@@ -330,10 +331,10 @@ test('eight slot admission, duplicate names, AI edits, idle move and waiting Sta
   );
   a.send(seat('tank'));
   b.send(seat('dps3'));
-  a.send({ type: 'aiPicks', prefill: true, picks: { dps: 'mage' } });
-  b.send({ type: 'aiClass', seat: 'dps', classKey: 'rogue' });
+  a.send({ type: 'aiPicks', prefill: true,specs:{}, picks: { dps: 'mage' } });
+  b.send({ type: 'aiClass',spec:0, seat: 'dps', classKey: 'rogue' });
   assert.equal(room.state().aiPicks.dps, 'mage');
-  a.send({ type: 'aiClass', seat: 'dps', classKey: 'rogue' });
+  a.send({ type: 'aiClass',spec:0, seat: 'dps', classKey: 'rogue' });
   assert.equal(room.state().fielded.dps.classKey, 'rogue');
   advance(119999);
   a.send({ type: 'moveWaiting', id: b.id });

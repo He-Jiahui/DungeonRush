@@ -74,7 +74,7 @@ try {
   const info = await (await fetch(origin + '/api/lan')).json();
   for (const k of ['contentHash', 'catalogHash', 'seats', 'protocol', 'buildId']) assert.equal(info[k], versionData[k]);
   assert.equal(info.seats, 5);
-  assert.equal(info.protocol, 5);
+  assert.equal(info.protocol, 4);
   assert.match(
     execFileSync('./start-server.sh', ['--version'], { cwd, encoding: 'utf8' }),
     new RegExp('protocol ' + versionData.protocol + ' '),
@@ -123,7 +123,7 @@ try {
       send({
         type: 'sit', bag: [],
         seat: 'dps3',
-        classKey: 'rogue',
+        classKey: 'rogue',spec:0,loadout:['rog.turncloak','rog.kick','rog.smoke','rog.ct.double'],
         summary: {
           level: 1,
           xp: 0,

@@ -128,12 +128,12 @@ export function createLanSession(
       !PARTY_SEATS.includes(s.seat) ||
       !isClassKey(s.classKey) ||
       !hasClass(s.classKey) ||
-      CLASS_ROLE[s.classKey] !== seatRole(s.seat)
+      specRole({classKey:s.classKey,spec:s.summary.spec??0}) !== seatRole(s.seat)
     )
       throw new Error('Invalid seat or class');
-    const summary = readSummary(s.summary, s.classKey);
+    const summary = readSummary(s.summary, s.classKey,s.summary.spec??0);
     if (!summary) throw new Error('Invalid class summary');
-    return { ...s, summary };
+    return { ...s, summary:{...summary,spec:s.summary.spec,loadout:s.summary.loadout} };
   });
   const plan = lanGearPlan(seats,aiPicks);
   const humans = new Map(seats.map((s) => [s.seat, s]));
@@ -151,7 +151,7 @@ export function createLanSession(
     partyMode: 'party',
     seat: view,
     role: seatRole(view),
-    classKey: leader.classKey,
+    classKey: leader.classKey,spec:leader.summary.spec??0,loadout:leader.summary.loadout?[...leader.summary.loadout]:undefined,
     companions: undefined,
     lanSeats,
     seed: options.seed ?? Math.floor(Math.random() * 0x100000000),
@@ -168,7 +168,7 @@ export function createLanSession(
       if (!human)
         return companionBuildFromHumans(
           seats.map((s) => s.summary),
-          cls, plannedItems(plan[seat]!),
+          cls,options.companionSpecs?.[seat]??0,
         );
       const spec = buildMemberSpecFromSummary(human.summary, cls);
       if (human.summary.loadout) [spec.loadout.a1,spec.loadout.a2,spec.loadout.a3] = human.summary.loadout;

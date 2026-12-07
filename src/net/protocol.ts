@@ -1,5 +1,5 @@
 import type {
-  ClassKey, Item, GearSlot, Rarity,
+  ClassKey, SpecIndex,
   PartySeat,
   CompanionPicks,
   DungeonLayout,
@@ -11,7 +11,7 @@ import type {
 } from '../core/types';
 import type { Snapshot } from './replicate';
 // Never reuse a protocol number for another wire shape.
-export const PROTOCOL = 5;
+export const PROTOCOL = 4;
 
 export type WireLayout = Omit<DungeonLayout, 'solid' | 'tiles' | 'elevation'> & {
   elevation?: number[];
@@ -28,13 +28,13 @@ export type ClientMessage =
       name: string;
       token?: string;
     }
-  | { type: 'sit' | 'swap'; seat: PartySeat; classKey: ClassKey; summary: RoleSummary; bag: Item[] }
-  | { type: 'answer'; accept: true; classKey: ClassKey; summary: RoleSummary; bag: Item[] }
+  | { type: 'sit' | 'swap'; seat: PartySeat; classKey: ClassKey; spec:SpecIndex; loadout:readonly string[]; summary: RoleSummary }
+  | { type: 'answer'; accept: true; classKey: ClassKey; spec:SpecIndex; loadout:readonly string[]; summary: RoleSummary }
   | { type: 'answer'; accept: false }
   | { type: 'ready'; ready: boolean }
   | { type: 'stand' }
-  | { type: 'aiClass'; seat: PartySeat; classKey: ClassKey }
-  | { type: 'aiPicks'; picks: Partial<CompanionPicks>; prefill: boolean }
+  | { type: 'aiClass'; seat: PartySeat; classKey: ClassKey; spec:SpecIndex }
+  | { type: 'aiPicks'; picks: Partial<CompanionPicks>; specs:Partial<Record<PartySeat,SpecIndex>>; prefill: boolean }
   | { type: 'moveWaiting'; id: number }
   | { type: 'leader'; id: number }
   | { type: 'settings'; depth: number; dungeonId: string }
@@ -46,6 +46,7 @@ export interface Occupant {
   name: string;
   seat: PartySeat | null;
   classKey: ClassKey | null;
+  spec:SpecIndex|null;
   waiting: boolean;
   canMove: boolean;
   ready: boolean;
@@ -66,7 +67,7 @@ export interface LobbyState {
   cap: number;
   aiPicks: CompanionPicks;
   prefilled: boolean;
-  fielded: Record<PartySeat, { classKey: ClassKey; human: boolean; name: string; reserved: boolean }>;
+  fielded: Record<PartySeat, { classKey: ClassKey; spec:SpecIndex; human: boolean; name: string; reserved: boolean }>;
   counts: { seated: number; reserved: number; waiting: number; seats: 5; slots: 8 };
   people: Occupant[];
   swap: { from: number; to: number } | null;
@@ -98,6 +99,7 @@ export type ServerMessage =
   | { type: 'snap'; snap: Snapshot; ack: number }
   | {
       type: 'complete';
+      specId:string;
       runId: string;
       result: RunResult;
       seat: PartySeat;

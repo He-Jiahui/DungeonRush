@@ -7,7 +7,7 @@ import { NetSession } from '../../src/net/netSession';
 import { readMessage, validatedIntent } from '../../src/net/validate';
 import { SEAT_DEFAULTS } from '../../src/core/party';
 import { PARTY_SEATS, replicatedKeys } from '../../src/core/types';
-import { summaryFromProfile } from '../../src/meta/summary';
+import {seatBuild, summaryFromProfile } from '../../src/meta/summary';
 import { contentHash } from '../../src/net/contentHash';
 // Optional properties explicitly set to undefined and absent JSON keys read identically.
 // Resolved ability definitions are immutable; check each received definition once.
@@ -70,12 +70,12 @@ test('closed message schemas and contextual input limits', () => {
   const p = s.player;
   const summary = summaryFromProfile(newProfile(), 'tank');
   const specimens: Record<string, unknown>[] = [
-    { type: 'hello', protocol: 5, catalogHash: 'b', contentHash: 'a', name: 'One', code: 'ABCDEF' },
-    { type: 'sit', seat: 'tank', classKey: 'tank', bag:[], summary },
-    { type: 'swap', seat: 'tank', classKey: 'tank', bag:[], summary },
-    { type: 'answer', accept: true, classKey: 'tank', bag:[], summary },
-    { type: 'aiPicks', picks: { dps: 'rogue' }, prefill: true },
-    { type: 'aiClass', seat: 'dps2', classKey: 'mage' },
+    { type: 'hello', protocol: 4, catalogHash: 'b', contentHash: 'a', name: 'One', code: 'ABCDEF' },
+    { type: 'sit', seat: 'tank', classKey: 'tank', ...seatBuild(newProfile(),'tank') },
+    { type: 'swap', seat: 'tank', classKey: 'tank', ...seatBuild(newProfile(),'tank') },
+    { type: 'answer', accept: true, classKey: 'tank', ...seatBuild(newProfile(),'tank') },
+    { type: 'aiPicks',specs:{}, picks: { dps: 'rogue' }, prefill: true },
+    { type: 'aiClass',spec:0, seat: 'dps2', classKey: 'mage' },
     { type: 'moveWaiting', id: 2 },
     { type: 'ready', ready: true },
     { type: 'settings', depth: 1, dungeonId: 'dg.emberfall' },
@@ -92,7 +92,7 @@ test('closed message schemas and contextual input limits', () => {
     for (let i = 0; i < 10000; i++) {
       const k = keys[Math.floor(rand() * keys.length)] ?? 'unexpected';
       let bad: unknown = [NaN, Infinity, [], {}, false, null][Math.floor(rand() * 6)];
-      if (k === 'picks') bad = { bad: 1 };
+      if (k === 'picks'||k==='specs') bad = { bad: 1 };
       if (k === 'prefill') bad = 1;
       if (k === 'ready' || k === 'accept') bad = [];
       if (k === 'intent') bad = { ...p.intent, aimYaw: bad === false ? NaN : bad };

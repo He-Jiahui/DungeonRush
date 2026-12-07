@@ -8,8 +8,7 @@ import { NetSession } from '../net/netSession';
 import { settle } from '../net/clientRules';
 import type { ServerMessage, LobbyState } from '../net/protocol';
 import { LanPanel } from '../ui/screens/lan';
-export { LanPanel };
-import { summaryFromProfile } from '../meta/summary';
+import { seatBuild } from '../meta/summary';
 interface Shell {
   start: (s: NetSession) => void;
   reset: () => void;
@@ -161,7 +160,7 @@ export class LanMode {
         }
         if (this.leader && me?.seat && this.state.phase === 'lobby' && !this.state.prefilled && !this.prefillSent) {
           this.prefillSent = true;
-          this.client.send({ type: 'aiPicks', prefill: true, picks: this.app.profile.companions });
+          this.client.send({ type: 'aiPicks', prefill: true, picks: this.app.profile.companions,specs:this.app.profile.companionSpecs??{} });
         }
         if (this.recovering) {
           this.recovering = false;
@@ -175,7 +174,7 @@ export class LanMode {
               type: 'sit',
               seat: me.seat,
               classKey: me.classKey,
-              bag:this.app.profile.inventory, summary: summaryFromProfile(this.app.profile, me.classKey),
+              ...seatBuild(this.app.profile, me.classKey,me.spec??0),
             });
         }
         if (!this.editing && !this.session && !this.staged && !this.displayingResult) this.panel.lobby(m.state);
@@ -225,7 +224,7 @@ export class LanMode {
         this.refreshSummary = true;
         const { result, reward, alreadyPaid } = settle(
           this.app.profile,
-          { ...m.result, classKey: m.classKey, selfId: m.playerId },
+          { ...m.result, classKey: m.classKey,specId:m.specId, selfId: m.playerId },
           m.role,
           {
             assisted: m.assisted || this.serverAssist || this.shell.assisted(),
@@ -279,7 +278,7 @@ export class LanMode {
         type: 'sit',
         seat: me.seat,
         classKey: me.classKey,
-        bag:this.app.profile.inventory, summary: summaryFromProfile(this.app.profile, me.classKey),
+        ...seatBuild(this.app.profile, me.classKey,me.spec??0),
       });
   }
   due(now: number) {

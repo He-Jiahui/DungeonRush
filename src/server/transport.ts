@@ -181,7 +181,8 @@ export async function startHost(
             id = result;
             clearTimeout(timeout);
           } else if (!m || m.type === 'hello') {
-            reject('invalid');
+            if(raw && typeof raw==='object' && ['sit','swap','answer','aiClass','aiPicks'].includes((raw as {type:string}).type)) send({type:'error',code:'loadout'});
+            else reject('invalid');
           } else room.act(id, m);
         });
         s.on('close', () => {

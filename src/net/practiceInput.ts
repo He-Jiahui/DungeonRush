@@ -35,7 +35,7 @@ export class PracticeInput {
     }
     if (enemy) {
       intent.targetId = enemy.id;
-      intent.use = ['a1', 'a2', 'a3', 'heavy', 'basic'].flatMap((slot) => {
+      intent.use = ['a1', 'a2', 'a3','a4', 'heavy', 'basic'].flatMap((slot) => {
         const id = p.loadout[slot as keyof typeof p.loadout];
         return id ? [id] : [];
       });

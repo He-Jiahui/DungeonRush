@@ -1,5 +1,5 @@
 import {specsFor,validateLoadout,specRole} from '../core/specs';
-import {readBindSettings} from '../input/bindings';
+import {readBindSettings} from '../core/bindSettings';
 /**
  * Profile persistence (save-systems pattern): JSON with an integer version, a migration chain, load-time validation
  * that repairs or drops bad fields, a backup of the last good save, and a corrupt-save fallback that never throws.

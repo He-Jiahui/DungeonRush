@@ -1222,7 +1222,7 @@ export interface RoleProgress {
 }
 export interface Settings {
   bindMode?: 'classic'|'numbers'|'hybrid'|'custom';
-  customBinds?: import('../input/bindings').CustomBinds;
+  customBinds?: import('./bindSettings').CustomBinds;
   masterVolume: number;
   sfxVolume: number;
   musicVolume: number;
@@ -1462,7 +1462,7 @@ export interface IRunDirector {
   abandon(): void;
 }
 
-export type RoleSummary = Pick<RoleProgress, 'level' | 'xp' | 'talents' | 'gear'> & { sealDepth: number; loadout?: string[] };
+export type RoleSummary = Pick<RoleProgress, 'level' | 'xp' | 'talents' | 'gear'> & { sealDepth: number; spec?:SpecIndex;loadout?:readonly string[] };
 export interface SeatSpec {
   peerId?: number;
   bag?: Item[];
