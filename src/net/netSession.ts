@@ -14,6 +14,7 @@ import type {
 import { Grid } from '../sim/geometry';
 import type { WireLayout } from './protocol';
 import type { Snapshot, Rows } from './replicate';
+import { TallyMirror } from './tallyMirror';
 export const idleIntent = (): Intent => ({ move: { x: 0, z: 0 }, aimYaw: 0, aimPoint: null, targetId: null, use: [] });
 function update<T extends { id: number }>(map: Map<number, T>, rows: Rows<T>) {
   for (const id of rows.remove) map.delete(id);
@@ -118,6 +119,7 @@ export class ReplicaWorld extends Grid implements WorldView {
   }
 }
 export class NetSession implements ISessionView {
+  tally?: TallyMirror;
   readonly networked = true as const;
   readonly world: ReplicaWorld;
   run = {} as RunState;
@@ -136,6 +138,7 @@ export class NetSession implements ISessionView {
     return Object.assign(e, { intent: this.intent });
   }
   apply(s: Snapshot, at = performance.now()) {
+    if (s.tally && (s.tally.full || this.tally)) (this.tally ??= new TallyMirror()).apply(s.tally,at);
     this.world.apply(s, at);
     if(s.run.fallenPiers){
       for(const i of this.run.fallenPiers??[]) if(!s.run.fallenPiers.includes(i)) changePier(this.world.layout,i,false);

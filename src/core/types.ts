@@ -1418,6 +1418,7 @@ export interface RoomRuntime {
 export interface MemberStats { specId?:string; human?: boolean; seatName?: string; partySeat?: PartySeat; companionOrdinal?: number; id: number; name: string; role: Role; classKey?: ClassKey; isPlayer: boolean; damageDone: number; healingDone: number; damageTaken: number; deaths: number; interrupts: number; combos: number }
 export interface RunResult {
   specId?:string;
+  tally?: import('../tally/summary').TallySummary;
   lan?: true; selfId?: number;
   dungeonId: string;
   depth: number;

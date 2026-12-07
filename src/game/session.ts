@@ -33,6 +33,7 @@ import { meta } from '../meta';
 import { createAutoplayBrain, createCompanionBrain } from '../ai';
 import { buildLayout, createDirector } from '../run';
 import { Ledger } from '../tally/ledger';
+import { buildTallySummary } from '../tally/summary';
 
 /** the player's class for a run; throws a clear Error when it is unknown, unregistered or does not fill options.role */
 export function playerClassOf(options: RunOptions): ClassKey {
@@ -56,7 +57,10 @@ class GameSession implements IGameSession {
     this.world = world;
     this.director = director;
     this.playerId = playerId;
-    if (observe) this.tally = new Ledger(world, director.state);
+    if (observe) {
+      const ledger = this.tally = new Ledger(world,director.state);
+      world.onEvent(event => { if(event.type==='runComplete')event.result.tally=buildTallySummary(ledger); });
+    }
   }
   get run(): RunState {
     return this.director.state;

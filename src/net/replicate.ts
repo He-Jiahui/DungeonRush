@@ -9,6 +9,7 @@ import {
   type SimEvent,
 } from '../core/types';
 import type { WireLayout } from './protocol';
+import { TallyWriter, type TallyWire } from './tallyWire';
 // Permanent statuses use Infinity. Preserve them across JSON without reserving a player-visible string.
 export const stringify = (v: unknown) => JSON.stringify(v, (_k, x) => (x === Infinity ? { $infinity: 1 } : x));
 export const parse = (s: string) => JSON.parse(s, (_k, x) => (x?.$infinity === 1 ? Infinity : x));
@@ -20,6 +21,7 @@ export const wireLayout = (l: DungeonLayout): WireLayout => ({
 });
 export type Rows<T> = { set: (Partial<T> & { id: number })[]; remove: number[] };
 export interface Snapshot {
+  tally?: TallyWire;
   full: boolean;
   tick: number;
   time: number;
@@ -65,6 +67,7 @@ class Table<T extends { id: number }> {
 }
 /** One writer per delivery baseline. A skipped consumer resumes with a full frame. */
 export class Writer {
+  private tallyWriter = new TallyWriter();
   private watching = false;
   private born = new Map<number, ReplicatedEntity>();
   constructor(private trackBirths = true) {}
@@ -110,8 +113,10 @@ export class Writer {
       if (dirty) clocks.push([e.id, values]);
       return true;
     });
+    const tally = s.tally ? this.tallyWriter.snap(s.tally,s.world.tick,full) : undefined;
     return {
       full,
+      ...(tally ? { tally } : {}),
       retired,
       tick: s.world.tick,
       time: s.world.time,

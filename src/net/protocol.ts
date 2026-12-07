@@ -11,7 +11,7 @@ import type {
 } from '../core/types';
 import type { Snapshot } from './replicate';
 // Never reuse a protocol number for another wire shape.
-export const PROTOCOL = 6;
+export const PROTOCOL = 8;
 
 export type WireLayout = Omit<DungeonLayout, 'solid' | 'tiles' | 'elevation'> & {
   elevation?: number[];

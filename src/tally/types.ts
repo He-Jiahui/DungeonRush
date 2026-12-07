@@ -16,6 +16,7 @@ export interface DeathRecapLine {
 }
 export interface DeathRecap { id: number; actor: ActorId; spanId: number; time: number; lines: DeathRecapLine[] }
 export interface TallyView {
+  stale?(now:number):boolean;
   readonly revision: number;
   spans(): readonly Span[];
   currentSpanId(): number | null;

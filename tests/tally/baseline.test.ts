@@ -7,4 +7,5 @@ for (const mode of ['solo','party'] as const) test('I7: ' + mode + ' combat matc
   assert.deepEqual(combatBaseline(mode), expected[mode]);
   assert.deepEqual(combatBaseline(mode,false), expected[mode]);
 });
-test('serialized lobby wire matches its protocol golden', () => assert.deepEqual(wireBaseline(), expected.wire));
+const protocolFour = JSON.parse(readFileSync(new URL('./wire-v4.json', import.meta.url), 'utf8'));
+test('serialized lobby wire matches its protocol 4 golden', () => assert.deepEqual(wireBaseline(), protocolFour));

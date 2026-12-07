@@ -35,7 +35,8 @@ export class TallyDock {
     if(!on)return;
     this.clock+=dt;
     const view=s.tally,id=p.span==='run'?0:view?.currentSpanId()??-1;
-    const signature=[p.mode,p.view,p.span,id,this.compact.matches].join(':');
+    const stale=!!s.networked && !!view?.stale?.(performance.now());
+    const signature=[p.mode,p.view,p.span,id,this.compact.matches,stale].join(':');
     const changed=signature!==this.signature||s!==this.bound;
     const rev=view?.revision??s.world.tick;
     if(!changed && (this.clock-this.refreshed<.25 || this.revision===rev))return;
@@ -48,8 +49,8 @@ export class TallyDock {
     if(changed)this.order=new RankOrder();
     this.refreshed=this.clock;this.signature=signature;this.revision=rev;this.bound=s;
     const span=view?.spans().find(x=>x.id===id), mode=modeLabel(p.mode), scope=view?spanLabel(s,span):t('tally.span.run');
-    this.title.set(mode+' · '+scope+(span?' · '+fmtClock(span.fightTime):''));
-    flag(this.el,'is-quiet',!!view&&view.spans().at(-1)?.end!=null);
+    this.title.set(mode+' · '+scope+(span?' · '+fmtClock(span.fightTime):'')+(stale?' · '+t('tally.waitingForHost'):''));
+    flag(this.el,'is-quiet',stale || (!!view&&view.spans().at(-1)?.end!=null));
     if(changed){this.el.setAttribute('aria-label',t('tally.a11y.panel',{mode,span:scope}));this.notice!.set(t('tally.a11y.changed',{mode,span:scope}));}
     const rows:{name:string;value:string;fraction:number;style?:string;self?:boolean}[]=[];
     if(p.view==='party'||this.compact.matches||!view){

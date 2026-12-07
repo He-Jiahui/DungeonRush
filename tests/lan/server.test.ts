@@ -15,7 +15,7 @@ import type { ClientMessage, ServerMessage } from '../../src/net/protocol';
 const opts = () => parseCli(['--port', '0', '--host', '127.0.0.1', '--code', 'K7QP2M', '--dev']);
 const hello = (name: string, token?: string) => ({
   type: 'hello' as const,
-  protocol: 6,
+  protocol: 8,
   catalogHash: catalogHash(),
   contentHash: contentHash(),
   name,

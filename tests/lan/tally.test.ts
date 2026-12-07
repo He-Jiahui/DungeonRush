@@ -8,6 +8,7 @@ import { PROTOCOL } from '../../src/net/protocol';
 import { Writer, wireLayout, parse, stringify } from '../../src/net/replicate';
 import { MODES, type TallyView } from '../../src/tally/types';
 import { buildTallySummary } from '../../src/tally/summary';
+import { replay, type Recording } from '../../src/server/runHost';
 
 const options={role:'dps',partyMode:'party',depth:1,dungeonId:'dg.emberfall',seed:422,autoplay:true} as const;
 const host=()=>createLanSession(options,[{seat:'dps',classKey:'dps',summary:summaryFromProfile(newProfile(),'dps')}]);
@@ -39,4 +40,25 @@ test('I9: absolute host state survives full, delta, late join overlap, reconnect
   const final=parse(stringify(w.snap(s,s.world.drainEvents())));assert.ok(final.tally);
   existing.apply(final);close(existing);
   assert.deepEqual(s.run.result?.tally,buildTallySummary(s.tally!));
+});
+
+test('recordings with the old result contract are refused before replay',()=>{
+  assert.throws(()=>replay({version:3} as unknown as Recording),/Recording version mismatch/);
+});
+
+test('clean protocol-4 run agrees at each flush, with a bounded final summary',()=>{
+  const s=host(), w=new Writer(), c=new NetSession(s.options,s.playerId,wireLayout(s.world.layout));
+  const actors=s.world.party(true).map(p=>p.id);
+  let flushes=0;
+  while(!s.run.result&&s.world.tick<65000){
+    const events=[...s.step(),...s.step()];
+    const snap=parse(stringify(w.snap(s,events)));
+    c.apply(snap);
+    if(snap.tally){flushes++;assert.deepEqual(visible(c.tally!,actors),visible(s.tally!,actors));}
+  }
+  assert.ok(flushes>100&&s.run.result?.success);
+  const summary=s.run.result.tally;
+  assert.ok(summary);assert.deepEqual(summary,buildTallySummary(c.tally!));
+  for(const scope of [summary.run,...summary.encounters])for(const member of scope.members)for(const detail of Object.values(member.modes))assert.ok(detail.sources.length<=6);
+  assert.ok(summary.recaps.every(r=>r.lines.length<=12));
 });

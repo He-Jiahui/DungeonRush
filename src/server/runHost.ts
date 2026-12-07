@@ -12,7 +12,7 @@ type Change =
   | { tick: number; seat: PartySeat; intent: Intent }
   | { tick: number; abandon: true };
 export interface Recording {
-  version: 3;
+  version: 4;
   hash: string;
   options: RunOptions;
   seats: SeatSpec[];
@@ -29,7 +29,7 @@ export class RunHost {
     this.session = createLanSession(options, seats, aiPicks);
     this.record = record
       ? {
-          version: 3,
+          version: 4,
           hash: contentHash(),
           options,
           seats,
@@ -96,7 +96,7 @@ export class RunHost {
   }
 }
 export function replay(r: Recording) {
-  if (r.version !== 3 || r.hash !== contentHash()) throw Error('Recording version mismatch');
+  if (r.version !== 4 || r.hash !== contentHash()) throw Error('Recording version mismatch');
   const saved = structuredClone({ run: TUNING.run, player: TUNING.player });
   try {
     applyTuning(r.rules);
