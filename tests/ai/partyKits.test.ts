@@ -34,7 +34,7 @@ test('build-and-spend pools start empty, drain-only pools full, seats keep their
   assert.equal(at('rogue', 0).resource, 0, 'rogue Tally');
   assert.equal(at('tank', 1).resource, 0, 'Holdfast Grit (tank seat)');
   assert.equal(at('paladin', 2).resource, 0, 'Paladin Fervor (tank seat)');
-  for (const [i, cls] of (['dps', 'healer', 'mage', 'priest'] as ClassKey[]).entries()) assert.ok(full(at(cls, 3 + i)), cls + ' starts full');
+  for (const [i, cls] of (['dps', 'healer', 'mage', 'priest', 'ashbinder', 'snarewright', 'galecarver'] as ClassKey[]).entries()) assert.ok(full(at(cls, 3 + i)), cls + ' starts full');
 });
 
 test('ultimates are never routine area heals; the kit still finds them as revives', () => {

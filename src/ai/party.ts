@@ -641,14 +641,44 @@ function tryRotation(bb: PartyBB, target: Entity, allowMobility: boolean): boole
     }
   }
   if (!primed) {
-    for (const k of kit.primers) if (usable(k) && !k.mobility && reaches(self, target, k) && aimAt(bb, k, target)) return true;
+    for (const k of kit.primers) if (usable(k) && !k.mobility && !k.escape && reaches(self, target, k) && aimAt(bb, k, target)) return true;
   }
   for (const k of kit.damage) {
-    if (k.mobility || k.revive) continue;
+    // backward leaps are spent by tryEscape, when something is actually too close
+    if (k.mobility || k.escape || k.revive) continue;
     // alone, a taunt is just damage; with a party, single-target taunts stay ready for pick-ups
     if (k.taunt ? !(areaTauntWorthIt(bb, k) || (k.tauntRadius === 0 && alone(bb))) : k.healGround) continue;
     if (k.detonator && !primed && kit.primers.length > 0) continue;
     if (usable(k) && reaches(self, target, k) && aimAt(bb, k, target)) return true;
+  }
+  return false;
+}
+
+/** a hostile this close to a ranged fighter is answered with a backward leap (m, edge to edge) */
+const ESCAPE_NEAR = 4;
+
+/**
+ * A ranged fighter with a ready backward leap opens distance when an engaged hostile is on top of it: the leap is aimed
+ * at that hostile, so it carries the fighter straight away from it. A leap that is also the interrupt is kept while
+ * casters are around.
+ */
+function tryEscape(bb: PartyBB): boolean {
+  const { self, world, kit } = bb;
+  if (!kit.ranged || kit.escapes.length === 0) return false;
+  let near: Entity | null = null;
+  let nearD = ESCAPE_NEAR;
+  for (const h of bb.engaged) {
+    const d = vdist(self.pos, h.pos) - h.radius - self.radius;
+    if (d < nearD) {
+      nearD = d;
+      near = h;
+    }
+  }
+  if (!near) return false;
+  const holdInterrupts = castersAround(bb);
+  for (const k of kit.escapes) {
+    if (k.interrupt && holdInterrupts) continue;
+    if (isReady(world, self, k) && aimAt(bb, k, near)) return true;
   }
   return false;
 }
@@ -670,7 +700,7 @@ function fighterCombat(bb: PartyBB): Status {
   face(self, target.pos);
   self.custom.aiState = 'fighting';
   if (!tryInterrupt(bb) && !tryDefensive(bb)) {
-    const acted = (bb.role === 'tank' && tryTaunt(bb, target)) || tryUltimate(bb, target) || tryRotation(bb, target, true);
+    const acted = (bb.role === 'tank' && tryTaunt(bb, target)) || tryEscape(bb) || tryUltimate(bb, target) || tryRotation(bb, target, true);
     if (!acted) basicAttack(bb, target);
   }
   // positioning: running down an interruptible cast beats everything else
@@ -1011,6 +1041,8 @@ function evade(bb: PartyBB): Status {
     return RUNNING;
   }
   self.custom.aiState = 'evading';
+  // a ranged fighter with a hostile on top of it leaps back first: most blows land around their source
+  if (tryEscape(bb)) return RUNNING;
   const spot = escapeSpot(bb);
   if (!spot) {
     // nowhere obviously safe: back away from the source

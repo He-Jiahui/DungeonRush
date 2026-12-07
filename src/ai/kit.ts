@@ -18,8 +18,10 @@ export interface KitAbility {
   taunt: boolean;
   /** radius of a self-centred taunt (0 when the taunt is not a circle around the caster) */
   tauntRadius: number;
-  /** gap closer (a dash that is not the dodge) */
+  /** gap closer (a dash that is not the dodge and does not leap backwards) */
   mobility: boolean;
+  /** a backward leap that is not the dodge (direction 'back'): a ranged fighter's way to open distance again */
+  escape: boolean;
   dashDistance: number;
   /** the dash homes onto the aimed target (lands on it), so it can be spent in melee without throwing the caster out */
   dashToTarget: boolean;
@@ -51,6 +53,8 @@ export interface Kit {
   interrupts: KitAbility[];
   taunts: KitAbility[];
   mobility: KitAbility[];
+  /** backward leaps (KitAbility.escape) */
+  escapes: KitAbility[];
   defensives: KitAbility[];
   healsSingle: KitAbility[];
   healsGround: KitAbility[];
@@ -84,6 +88,7 @@ function analyze(def: AbilityDef, slot: SlotKey | null): KitAbility {
   let tauntRadius = 0;
   let dash = 0;
   let dashToTarget = false;
+  let dashBack = false;
   let healSingle = false;
   let healGround = false;
   let healAoe = false;
@@ -97,6 +102,7 @@ function analyze(def: AbilityDef, slot: SlotKey | null): KitAbility {
     if (e.type === 'dash') {
       dash = Math.max(dash, e.distance);
       if (e.direction === 'toTarget') dashToTarget = true;
+      if (e.direction === 'back') dashBack = true;
     }
     if (e.type === 'zone') {
       let heals = false;
@@ -131,7 +137,8 @@ function analyze(def: AbilityDef, slot: SlotKey | null): KitAbility {
   const dodge = slot === 'dodge' || has('dodge');
   const basic = slot === 'basic' || has('basic');
   const ult = slot === 'ult' || has('ultimate');
-  const mobility = !dodge && dash > 0;
+  const escape = !dodge && dash > 0 && dashBack;
+  const mobility = !dodge && dash > 0 && !escape;
   // reach: projectiles fly their range, dashes carry the caster, shapes reach their extent, ally/ground use range
   let reach = def.range;
   const proj = def.effects.find((e) => e.type === 'projectile');
@@ -154,6 +161,7 @@ function analyze(def: AbilityDef, slot: SlotKey | null): KitAbility {
     taunt,
     tauntRadius,
     mobility,
+    escape,
     dashDistance: dash,
     dashToTarget,
     defensive,
@@ -198,6 +206,7 @@ export function analyzeKit(self: Entity): Kit {
     interrupts: pick((k) => k.interrupt),
     taunts: pick((k) => k.taunt && !k.ult),
     mobility: pick((k) => k.mobility),
+    escapes: pick((k) => k.escape),
     defensives: pick((k) => k.defensive && !k.dodge),
     healsSingle: pick((k) => k.healSingle).sort((a, b) => (b.def.cooldown || 0) - (a.def.cooldown || 0)),
     healsGround: pick((k) => k.healGround),

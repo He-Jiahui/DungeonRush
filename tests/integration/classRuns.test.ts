@@ -22,7 +22,8 @@ import { listDungeons } from '../../src/run';
 
 installContent();
 
-const SEED = 303;
+/** DR_CLASSRUN_SEED re-runs the whole table on another seed (the bands were measured over several) */
+const SEED = Number(process.env.DR_CLASSRUN_SEED ?? 303);
 const DUNGEONS = listDungeons().map((d) => d.id);
 /** party (and companion) runs within ±15% of the founding seat's time; solo runs at most 20% slower */
 const PARTY_BAND = 0.15;
@@ -135,6 +136,16 @@ const CASES: Case[] = [
   { label: 'mage companion', opts: party('tank', { companions: { dps: 'mage' } }), ref: 'tank-party' },
   { label: 'rogue companion', opts: party('healer', { companions: { dps: 'rogue' } }), ref: 'healer-party' },
   { label: 'paladin + priest companions', opts: party('dps', { companions: { tank: 'paladin', healer: 'priest' } }), ref: 'dps-party' },
+  // the three ranged damage classes of t612u: as the player in Party and Solo, and as the damage companion
+  { label: 'ashbinder (party)', opts: party('dps', { classKey: 'ashbinder' }), ref: 'dps-party' },
+  { label: 'snarewright (party)', opts: party('dps', { classKey: 'snarewright' }), ref: 'dps-party' },
+  { label: 'galecarver (party)', opts: party('dps', { classKey: 'galecarver' }), ref: 'dps-party' },
+  { label: 'ashbinder (solo)', opts: solo('dps', 'ashbinder'), ref: 'dps-solo' },
+  { label: 'snarewright (solo)', opts: solo('dps', 'snarewright'), ref: 'dps-solo' },
+  { label: 'galecarver (solo)', opts: solo('dps', 'galecarver'), ref: 'dps-solo' },
+  { label: 'ashbinder companion', opts: party('tank', { companions: { dps: 'ashbinder' } }), ref: 'tank-party' },
+  { label: 'snarewright companion', opts: party('healer', { companions: { dps: 'snarewright' } }), ref: 'healer-party' },
+  { label: 'galecarver companion', opts: party('tank', { companions: { dps: 'galecarver', healer: 'priest' } }), ref: 'tank-party' },
 ];
 
 const refRuns = new Map<string, Outcome>();
@@ -149,7 +160,7 @@ function ref(dungeonId: string, key: string): Outcome {
 
 /** every run of each new class, for the ability-coverage check */
 const played = new Map<ClassKey, Member[]>();
-const NEW_CLASSES: ClassKey[] = ['paladin', 'rogue', 'mage', 'priest'];
+const NEW_CLASSES: ClassKey[] = ['paladin', 'rogue', 'mage', 'priest', 'ashbinder', 'snarewright', 'galecarver'];
 
 for (const dungeonId of DUNGEONS) for (const c of CASES) {
   test('AI plays ' + c.label + ' through ' + dungeonId, () => {
