@@ -1,0 +1,217 @@
+{
+  "solo": {
+    "result": {
+      "dungeonId": "dg.emberfall",
+      "depth": 1,
+      "affixes": [],
+      "partyMode": "solo",
+      "role": "dps",
+      "classKey": "dps",
+      "success": true,
+      "timed": true,
+      "upgrade": 2,
+      "elapsed": 401.1499999999638,
+      "timeLimit": 510,
+      "finalTime": 401.1499999999638,
+      "deaths": 0,
+      "deathLimit": 8,
+      "forcesPct": 100,
+      "members": [
+        {
+          "id": 1,
+          "partySeat": "dps",
+          "name": "Vesperblade",
+          "role": "dps",
+          "classKey": "dps",
+          "isPlayer": true,
+          "damageDone": 37789,
+          "healingDone": 3200,
+          "damageTaken": 3230,
+          "deaths": 0,
+          "interrupts": 14,
+          "combos": 52
+        }
+      ],
+      "score": 1213
+    },
+    "meters": [
+      {
+        "seat": "dps",
+        "meters": {
+          "damageDone": 37788.899999999994,
+          "healingDone": 3200,
+          "damageTaken": 3230,
+          "kills": 50,
+          "deaths": 0,
+          "interrupts": 14,
+          "combos": 52
+        }
+      }
+    ],
+    "events": "40e2e9fe4b8580c342eb9126ba1865f312d99366ac60b13c5af5fb920976806b",
+    "count": 7373
+  },
+  "party": {
+    "result": {
+      "dungeonId": "dg.emberfall",
+      "depth": 1,
+      "affixes": [],
+      "partyMode": "party",
+      "role": "dps",
+      "classKey": "dps",
+      "success": true,
+      "timed": true,
+      "upgrade": 2,
+      "elapsed": 330.7000000000279,
+      "timeLimit": 510,
+      "finalTime": 330.7000000000279,
+      "deaths": 0,
+      "deathLimit": 13,
+      "forcesPct": 100,
+      "members": [
+        {
+          "id": 1,
+          "partySeat": "dps",
+          "name": "Vesperblade",
+          "role": "dps",
+          "classKey": "dps",
+          "isPlayer": true,
+          "damageDone": 30714,
+          "healingDone": 0,
+          "damageTaken": 2090,
+          "deaths": 0,
+          "interrupts": 0,
+          "combos": 38
+        },
+        {
+          "id": 2,
+          "partySeat": "tank",
+          "name": "Orrin",
+          "role": "tank",
+          "classKey": "tank",
+          "isPlayer": false,
+          "damageDone": 14061,
+          "healingDone": 0,
+          "damageTaken": 3158,
+          "deaths": 0,
+          "interrupts": 2,
+          "combos": 13
+        },
+        {
+          "id": 3,
+          "partySeat": "healer",
+          "name": "Maelis",
+          "role": "healer",
+          "classKey": "healer",
+          "isPlayer": false,
+          "damageDone": 18840,
+          "healingDone": 10281,
+          "damageTaken": 1808,
+          "deaths": 0,
+          "interrupts": 3,
+          "combos": 129
+        },
+        {
+          "id": 4,
+          "partySeat": "dps2",
+          "name": "Ysmer",
+          "role": "dps",
+          "classKey": "mage",
+          "isPlayer": false,
+          "damageDone": 28428,
+          "healingDone": 0,
+          "damageTaken": 2373,
+          "deaths": 0,
+          "interrupts": 6,
+          "combos": 23
+        },
+        {
+          "id": 5,
+          "partySeat": "dps3",
+          "name": "Tamsk",
+          "role": "dps",
+          "classKey": "rogue",
+          "isPlayer": false,
+          "damageDone": 27829,
+          "healingDone": 0,
+          "damageTaken": 1632,
+          "deaths": 0,
+          "interrupts": 1,
+          "combos": 22
+        }
+      ],
+      "score": 1352
+    },
+    "meters": [
+      {
+        "seat": "dps",
+        "meters": {
+          "damageDone": 30714,
+          "healingDone": 0,
+          "damageTaken": 2090,
+          "kills": 22,
+          "deaths": 0,
+          "interrupts": 0,
+          "combos": 38
+        }
+      },
+      {
+        "seat": "tank",
+        "meters": {
+          "damageDone": 14061,
+          "healingDone": 0,
+          "damageTaken": 3158,
+          "kills": 10,
+          "deaths": 0,
+          "interrupts": 2,
+          "combos": 13
+        }
+      },
+      {
+        "seat": "healer",
+        "meters": {
+          "damageDone": 18840,
+          "healingDone": 10280.855,
+          "damageTaken": 1808,
+          "kills": 12,
+          "deaths": 0,
+          "interrupts": 3,
+          "combos": 129
+        }
+      },
+      {
+        "seat": "dps2",
+        "meters": {
+          "damageDone": 28428,
+          "healingDone": 0,
+          "damageTaken": 2373,
+          "kills": 10,
+          "deaths": 0,
+          "interrupts": 6,
+          "combos": 23
+        }
+      },
+      {
+        "seat": "dps3",
+        "meters": {
+          "damageDone": 27829,
+          "healingDone": 0,
+          "damageTaken": 1632,
+          "kills": 25,
+          "deaths": 0,
+          "interrupts": 1,
+          "combos": 22
+        }
+      }
+    ],
+    "events": "f8d7ebf8d4863e30effba01a390eba64944fe30f617f5594040b9d7e0b90e0e7",
+    "count": 22674
+  },
+  "wire": {
+    "protocol": 3,
+    "frames": 362,
+    "started": 1,
+    "completed": 1,
+    "hash": "4bfa24b836274afc237468555b9c40bc747ded8d92ec6b6936d07ef79a3ebb87"
+  }
+}
