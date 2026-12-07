@@ -172,11 +172,13 @@ class View implements IView {
     this.atmo.apply(this.scene, L, KEY_DIR);
     const lit = this.lights.apply(this.scene, this.renderer, t, KEY_DIR);
     this.post?.setLook(postLook(t));
+    this.overlay?.setVignette(this.post?.overlayVignette ?? postLook(t).vignette);
     this.setShadowHalf(lit.shadowHalf);
     this.rig.camera.far = lit.cameraFar;
     this.rig.camera.updateProjectionMatrix();
     this.dungeon = new DungeonView(L, this.q, this.time, this.renderer.capabilities.getMaxAnisotropy() >= 4 ? 4 : 1, KEY_DIR);
     this.scene.add(this.dungeon.root);
+    this.post?.setKeyLight(this.dungeon.sky?.moonDir ?? null);
     this.rig.setLayout(L);
     if (this.actors) this.actors.ground = this.dungeon.ground;
     if (this.decals) this.decals.ground = this.dungeon.ground;
@@ -220,6 +222,7 @@ class View implements IView {
     this.looks.clear();
     this.atmo.clear(this.scene);
     this.lights.clear(this.scene);
+    this.post?.setKeyLight(null);
     this.session = null;
   }
 
@@ -339,7 +342,7 @@ class View implements IView {
     const r = this.renderer;
     const rig = this.rig;
     if (!r || !rig) return;
-    this.atmo.update(!this.post?.active);
+    this.atmo.update(!this.post?.active, this.time.value as number);
     if (this.post) this.post.render();
     else r.render(this.scene, rig.camera);
   }

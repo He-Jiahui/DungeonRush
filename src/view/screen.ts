@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
 /**
- * Full-screen overlay drawn last: vignette, hurt edge and flashes. With reduceFlash the flash never fills the
+ * Full-screen overlay drawn last: vignette (only where the post grade does not own it; see PostStack.overlayVignette),
+ * hurt edge and flashes. With reduceFlash the flash never fills the
  * screen; it becomes an edge tint capped at 0.15.
  */
 export class ScreenOverlay {
@@ -59,6 +60,10 @@ export class ScreenOverlay {
     (u.uFlash.value as THREE.Vector4).set(this.flashCol.r, this.flashCol.g, this.flashCol.b, this.flashAmt < 0.002 ? 0 : this.flashAmt);
     u.uHurt.value = this.hurtAmt < 0.002 ? 0 : this.hurtAmt;
     u.uEdgeOnly.value = this.reduceFlash ? 1 : 0;
+  }
+  /** edge darkening 0..1; the theme drives it through the post stack (0 when the grade draws the vignette) */
+  setVignette(amount: number): void {
+    this.mesh.material.uniforms.uVig.value = Number.isFinite(amount) ? Math.max(0, Math.min(1, amount)) : 0.32;
   }
   clear(): void {
     this.flashAmt = 0;
