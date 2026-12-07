@@ -1,0 +1,56 @@
+import type { ClassKey, PartySeat, CompanionPicks, DungeonLayout, Intent, Role, RoleSummary, RunOptions, RunResult } from '../core/types';
+import type { Snapshot } from './replicate';
+// Never reuse a protocol number for another wire shape.
+export const PROTOCOL = 3;
+
+export type WireLayout = Omit<DungeonLayout, 'solid' | 'tiles' | 'elevation'> & { elevation?:number[]; solid: number[]; tiles: number[] };
+export type ClientMessage =
+  | { type: 'hello'; protocol: number; contentHash: string; catalogHash:string; code: string; name: string; token?: string }
+  | { type: 'sit' | 'swap'; seat:PartySeat; classKey:ClassKey; summary: RoleSummary }
+  | { type: 'answer'; accept: true; classKey: ClassKey; summary: RoleSummary }
+  | { type:'answer';accept:false }
+  | { type: 'ready'; ready: boolean }
+  | {type:'stand'} | {type:'aiClass';seat:PartySeat;classKey:ClassKey} | {type:'aiPicks';picks:Partial<CompanionPicks>;prefill:boolean} | {type:'moveWaiting';id:number}
+  | { type: 'leader'; id: number }
+  | { type: 'settings'; depth: number; dungeonId: string }
+  | { type: 'start' | 'leave' | 'abandon' | 'ack' | 'assist' | 'autoplay' | 'bots' }
+  | { type: 'idle'; seq: number }
+  | { type: 'input'; seq: number; intent: Intent };
+export interface Occupant {
+  id: number;
+  name: string;
+  seat:PartySeat|null; classKey:ClassKey|null; waiting:boolean; canMove:boolean;
+  ready: boolean;
+  online: boolean;
+  seal: number;
+  cover: boolean;
+}
+export interface LobbyState {
+  phase: 'lobby' | 'starting' | 'running' | 'results';
+  leader: number | null;
+  dungeonId: string;
+  depth: number;
+  cap: number;
+  aiPicks: CompanionPicks; prefilled:boolean;
+  fielded: Record<PartySeat,{classKey:ClassKey; human:boolean; name:string; reserved:boolean}>;
+  counts:{seated:number;reserved:number;waiting:number;seats:5;slots:8}; people: Occupant[];
+  swap: { from: number; to: number } | null;
+}
+export type ServerMessage =
+  | { type: 'welcome'; id: number; token: string; protocol:number; contentHash:string; catalogHash:string; buildId:string }
+  | { type: 'lobby'; state: LobbyState }
+  | { type: 'error'; code: string; fatal?: boolean }
+  | {
+      type: 'runStart';
+      runId: string;
+      options: RunOptions;
+      playerId: number;
+      seed:number; seat:PartySeat; humans:PartySeat[]; seats: Record<PartySeat, number>;
+      layout: WireLayout;
+      assisted: boolean;
+    }
+  | { type: 'snap'; snap: Snapshot; ack: number }
+  | { type: 'complete'; runId: string; result: RunResult; seat:PartySeat; role: Role; classKey:ClassKey; playerId:number; assisted: boolean }
+  | {type:'status';phase:string;elapsed:number;deaths:number;deathLimit:number;bossName?:string}
+  | {type:'seatChanged';seat:PartySeat;entityId:number;human:boolean;name:string}
+  | { type: 'left' | 'serverClosing' };

@@ -1,0 +1,41 @@
+import { installContent } from '../content';
+import { allAbilities, allStatuses, allClasses, allEnemies, allAffixes } from '../core/registry';
+import { hashString } from '../core/math';
+import { TUNING } from '../core/tuning';
+import { buildLayout } from '../run/layout';
+import { BLUEPRINTS } from '../run/dungeons';
+import { ITEM_BASES, PERKS, RARITY, PER_ILVL, COMPANION_TALENT_ORDER } from '../data';
+import { PARTY_SEATS } from '../core/types';
+import { SEAT_DEFAULTS, FORMATION, AUTHORED_PARTY, MAX_PARTY } from '../core/party';
+import { COMPANION_NAMES } from '../data';
+import { deathLimitFor } from '../run/scaling';
+import { en } from '../i18n/locales/en';
+import { zhCN } from '../i18n/locales/zh-CN';
+import { contentManifest } from '../i18n/content';
+installContent();
+export const RULES_REVISION=1;
+export const rulesFingerprint=(revision=RULES_REVISION)=>hashString(
+  JSON.stringify([
+    revision, PARTY_SEATS, SEAT_DEFAULTS, FORMATION, AUTHORED_PARTY, MAX_PARTY, COMPANION_NAMES, Array.from({length:20},(_,i)=>[deathLimitFor(i+1,'solo'),deathLimitFor(i+1,'party')]),
+    allAbilities(),
+    allStatuses(),
+    allClasses(),
+    allEnemies(),
+    allAffixes(),
+    BLUEPRINTS,
+    BLUEPRINTS.map((b) => buildLayout(b.info.id, 0)),
+    ITEM_BASES,
+    PERKS,
+    RARITY,
+    PER_ILVL,
+    COMPANION_TALENT_ORDER,
+    TUNING.player,
+    TUNING.run,
+  ]),
+)
+  .toString(16)
+  .padStart(8, '0');
+const hash=rulesFingerprint();
+export const catalogFingerprint=(english:object=en)=>hashString(JSON.stringify([english,zhCN,contentManifest()])).toString(16).padStart(8,'0');
+const catalogs=catalogFingerprint(); export const catalogHash=()=>catalogs;
+export const contentHash = () => hash;
