@@ -460,6 +460,10 @@ export interface StatusDef {
   surface?: (typeof SURFACE_OVERLAYS)[number];
   surfaceBy?: 'stacks';
   onMaxStacks?: string;
+  stationaryStacks?:{status:string;interval:number};
+  projectileModifier?:{pierce?:number;homing?:number;onHit?:EffectDef[]};
+  sustainPeriodic?:{status:string;potency:number};
+  schoolVulnerability?:{school:School;multiplier:number};
   periodicHeal?:{radius:number;pct:number};
   timerRate?:{status?:string;zone?:string;mult:number};
   knockbackImmune?:boolean;blockDebuffs?:boolean;breakOnDamage?:boolean;endOnMove?:boolean;endOnDodge?:boolean;endOnJump?:boolean;frontReduction?:number;
@@ -471,7 +475,7 @@ export interface StatusDef {
   onAvoid?:EffectDef[];
   threshold?:{below:number;effects:EffectDef[]};
   onHolderDeath?:EffectDef[];
-  castModifier?:{requiresWindup?:boolean;echo?:number;ability?:string;tag?:string;cost?:number;castTime?:number;cooldown?:number;potency?:number;gain?:number;extra?:EffectDef[];consume?:boolean;nextStep?:string};
+  castModifier?:{moveMult?:number;requiresWindup?:boolean;echo?:number;ability?:string;tag?:string;cost?:number;castTime?:number;cooldown?:number;potency?:number;gain?:number;extra?:EffectDef[];consume?:boolean;nextStep?:string};
   redirect?:{pct:number};
   /** The bearer receives this share of the applier's effective damage/healing to other targets. */
   convert?:{event:'damage'|'heal';pct:number};

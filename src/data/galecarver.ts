@@ -1,3 +1,4 @@
+import * as variants from './specs/galecarver';
 /**
  * Galecarver — a ranged storm-caller for the damage seat. Fights from 18–22 m: carves storm-posts into the floor that
  * pulse lightning over everything around them, snaps casts with a point-blank gale, and drives a charged Stormnail
@@ -283,10 +284,12 @@ export const GALECARVER_PERKS: ClassPerk[] = [
 ];
 
 /** everything the Galecarver contributes; src/data/index.ts registers it */
+GALECARVER.specs = variants.specs(GALECARVER);
 export const GALECARVER_KIT: ClassKit = {
+  customEffects: variants.customEffects,
   def: GALECARVER,
-  abilities: GALECARVER_ABILITIES,
-  statuses: GALECARVER_STATUSES,
+  abilities: [...GALECARVER_ABILITIES, ...variants.skills],
+  statuses: [...GALECARVER_STATUSES, ...variants.statuses],
   companionBuild: GALECARVER_COMPANION_BUILD,
   perks: GALECARVER_PERKS,
 };

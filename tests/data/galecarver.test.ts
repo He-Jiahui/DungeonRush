@@ -233,10 +233,10 @@ test('galecarver kit: nine abilities in seven slots, namespaced ids, complete pr
   assert.equal(KIT.def.id, 'class.galecarver');
   assert.equal(KIT.def.key, 'galecarver');
   assert.equal(KIT.def.role, 'dps');
-  assert.equal(KIT.abilities.length, 9);
-  assert.deepEqual([...ids].sort(), KIT.abilities.map((a) => a.id).sort(), 'loadout + chain cover exactly the kit');
+  assert.equal(KIT.abilities.length, 36);
+  assert.deepEqual([...ids].sort(), KIT.abilities.filter(a=>kitAbilityIds(KIT.def).includes(a.id)).map(a=>a.id).sort(), 'loadout + chain cover exactly the kit');
   for (const slot of SLOT_KEYS) assert.ok(KIT.def.loadout[slot], 'slot ' + slot);
-  for (const a of KIT.abilities) {
+  for (const a of KIT.abilities.filter(a=>kitAbilityIds(KIT.def).includes(a.id))) {
     assert.ok(a.id.startsWith('gale.'), a.id);
     assert.notEqual(a.targeting, 'enemy', a.id + ': player kits aim by direction/ground/ally');
     assert.ok(a.recovery >= 0.15 && a.recovery <= 0.45, a.id + ' recovery ' + a.recovery);
@@ -292,8 +292,10 @@ test('galecarver kit: nine abilities in seven slots, namespaced ids, complete pr
   assert.ok(ult.tags?.includes('ultimate') && ult.tags.includes('burst'));
 });
 
-test('galecarver kit: not a healer: no heal, heal-over-time, revive, cleanse or ally shield anywhere in the kit, talents or perks', () => {
-  for (const { owner, e } of everyEffect()) {
+test('Thunderhead heritage kit: not a healer: no heal, heal-over-time, revive, cleanse or ally shield anywhere in the kit, talents or perks', () => {
+  const heritage = kitAbilityIds(KIT.def);
+  const heritageEffects = everyEffect().filter(({owner}) => !KIT.abilities.some(a=>a.id===owner) || heritage.includes(owner));
+  for (const { owner, e } of heritageEffects) {
     assert.ok(e.type !== 'heal' && e.type !== 'revive' && e.type !== 'cleanse', owner + ' has a ' + e.type + ' effect');
     if (e.type === 'shield') assert.equal(e.affects, 'self', owner + ' shields someone other than the caster');
     if (e.type === 'status' && hasStatusDef(e.status)) assert.ok(!getStatus(e.status).hot, owner + ' applies a heal-over-time');
@@ -306,9 +308,9 @@ test('galecarver kit: not a healer: no heal, heal-over-time, revive, cleanse or 
     assert.ok(!(m.kind === 'ability' && m.field === 'healing'), t.id + ' tunes healing');
     assert.ok(!(m.kind === 'stat' && m.mod.stat === 'healPower'), t.id + ' boosts healing');
   }
-  for (const a of KIT.abilities) assert.ok(!/\b(heal|revive|mend|restore health)/i.test(a.description), a.id + ' description promises healing');
+  for (const a of KIT.abilities.filter(a=>heritage.includes(a.id))) assert.ok(!/\b(heal|revive|mend|restore health)/i.test(a.description), a.id + ' description promises healing');
   // the ultimate's shield covers the caster only
-  const shields = everyEffect().filter(({ e }) => e.type === 'shield');
+  const shields = heritageEffects.filter(({ e }) => e.type === 'shield');
   assert.ok(shields.length >= 1 && shields.every(({ e }) => e.type === 'shield' && e.affects === 'self'));
 });
 

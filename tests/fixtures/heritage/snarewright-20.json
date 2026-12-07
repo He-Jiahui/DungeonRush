@@ -305,8 +305,8 @@
       "icon": "🪤",
       "school": "physical",
       "hudTags": [
-        "crowd_control",
-        "aoe_damage"
+        "aoe_damage",
+        "crowd_control"
       ],
       "description": "Toss a jaw trap up to 24 m. It arms after 0.5 s and waits up to 20 s; the first enemy to step within 2.5 m springs it: 60% power to everything inside, held fast for 2 s and Marked (primed). 2 charges. Costs 15 Tension.",
       "cooldown": 8,
@@ -387,9 +387,9 @@
       "icon": "↩️",
       "school": "physical",
       "hudTags": [
-        "interrupt",
         "mobility",
-        "single_damage"
+        "single_damage",
+        "interrupt"
       ],
       "description": "Instantly snap an arrow along a 26 m line: interrupts every cast it crosses (4 s lockout) and hits the first enemy for 40% power, while the recoil throws you 5 m back. Builds 10 Tension.",
       "cooldown": 12,
@@ -543,6 +543,53 @@
       "charges": 2
     },
     {
+      "id": "snare.gl.net",
+      "name": "Weighted Net",
+      "description": "Root and Mark enemies caught in the net. Costs 20 Tension.",
+      "school": "physical",
+      "icon": "➶",
+      "hudTags": [
+        "aoe_damage",
+        "crowd_control"
+      ],
+      "targeting": "ground",
+      "range": 22,
+      "cooldown": 14,
+      "cost": 20,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "status",
+          "status": "st.snare.gripped",
+          "shape": {
+            "kind": "circle",
+            "radius": 4,
+            "at": "aim"
+          },
+          "duration": 2.5
+        },
+        {
+          "type": "status",
+          "status": "st.marked",
+          "shape": {
+            "kind": "circle",
+            "radius": 4,
+            "at": "aim"
+          }
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "physical"
+      ],
+      "vfx": {
+        "release": "arrow_loose",
+        "impact": "spark"
+      }
+    },
+    {
       "id": "snare.ult",
       "name": "Thousandfletch",
       "icon": "🌧️",
@@ -646,11 +693,12 @@
   "loadout": {
     "basic": "snare.shot1",
     "heavy": "snare.longdraw",
+    "ult": "snare.ult",
+    "dodge": "snare.tumble",
     "a1": "snare.gripjaw",
     "a2": "snare.recoil",
     "a3": "snare.cask",
-    "ult": "snare.ult",
-    "dodge": "snare.tumble"
+    "a4": "snare.gl.net"
   },
   "visual": {
     "archetype": "humanoid",

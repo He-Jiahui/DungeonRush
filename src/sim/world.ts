@@ -477,8 +477,19 @@ export class World implements IWorld {
       if (!e.alive) return;
       if (!e.statuses.includes(s)) continue;
       const def = getStatus(s.id);
+      if (def.stationaryStacks) {
+        const {status,interval} = def.stationaryStacks;
+        if (e.intent.move.x || e.intent.move.z || e.dashing || (e.air??0)>0) {
+          s.tickLeft = 0;
+          this.removeStatus(e,status);
+        } else if ((s.tickLeft += dt) >= interval) {
+          s.tickLeft -= interval;
+          this.applyStatus(e,status,{srcId:e.id});
+        }
+      }
       const periodic = def.dot ?? def.hot;
-      s.timeLeft -= dt;
+      const sustained = periodic && s.srcId !== null && this.byId.get(s.srcId)?.statuses.some(buff=>getStatus(buff.id).sustainPeriodic?.status===s.id);
+      if (!sustained) s.timeLeft -= dt;
       if (periodic && periodic.interval > 0) {
         s.tickLeft -= dt*this.timerRate(s.srcId,'status',s.id);
         while (s.tickLeft <= 1e-6 && e.alive && e.statuses.includes(s)) {
@@ -499,10 +510,14 @@ export class World implements IWorld {
 
   private periodicTick(e: Entity, s: StatusInstance, def: StatusDef): void {
     const per = this.rt(e).snaps.get(s.id) ?? 0;
-    const amount = per * s.stacks;
+    let amount = per * s.stacks;
     if (!(amount > 0)) return;
     const src = s.srcId !== null ? this.byId.get(s.srcId) ?? null : null;
     if (def.dot) {
+      for (const buff of src?.statuses ?? []) {
+        const sustain = getStatus(buff.id).sustainPeriodic;
+        if (sustain?.status === s.id) amount *= sustain.potency;
+      }
       const hit=this.damageInternal(src, e, amount, { school: def.dot.school ?? 'physical', dot: true, raw: true, canCrit: false, feel: 'none' });
       if (src?.alive && hit.dealt > 0) for (const buff of src.statuses) {
         const conversion = getStatus(buff.id).periodicHeal;
@@ -590,6 +605,10 @@ export class World implements IWorld {
     if (!opts.ignoreArmor) amt *= 1 - clamp(target.stats.armor, -1, ARMOR_CAP);
     if(src && !opts.dot){const front=(src.pos.x-target.pos.x)*Math.sin(target.yaw)+(src.pos.z-target.pos.z)*Math.cos(target.yaw)>0;
       if(front)for(const s of target.statuses){const dr=getStatus(s.id).frontReduction;if(dr)amt*=1-clamp(dr,0,1);}}
+    for (const status of target.statuses) {
+      const weakness = getStatus(status.id).schoolVulnerability;
+      if (weakness?.school === school) amt *= weakness.multiplier;
+    }
     amt *= target.stats.damageTakenMult;
     if (typeof target.custom.roadGuard === 'number') amt *= target.custom.roadGuard;
     amt = Math.max(1, Math.round(finiteOr(amt, 1)));
@@ -1082,7 +1101,7 @@ export class World implements IWorld {
         if (a.phase === 'recovery') mult = party ? 0.6 : 0;
         else {
           const st = e.abilities.find((s) => s.def.id === a.abilityId);
-          mult = st?.def.moveMult ?? (party ? 1 : 0);
+          mult = r.castSnapshot?.def.moveMult ?? st?.def.moveMult ?? (party ? 1 : 0);
         }
       }
       if (e.stunned || e.rooted) mult = 0;

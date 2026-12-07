@@ -275,8 +275,8 @@
       "icon": "🪵",
       "school": "storm",
       "hudTags": [
-        "summon",
-        "aoe_damage"
+        "aoe_damage",
+        "summon"
       ],
       "description": "Carve a storm-post into the floor up to 22 m away. After 0.4 s it pulses once a second for 10 s, striking enemies within 7 m for 16% power and Shocking them (primed). Costs 25 Static.",
       "cooldown": 14,
@@ -347,9 +347,9 @@
       "icon": "🌬️",
       "school": "storm",
       "hudTags": [
-        "interrupt",
+        "aoe_damage",
         "crowd_control",
-        "aoe_damage"
+        "interrupt"
       ],
       "description": "Instantly snap a gale through a 70° cone out to 9 m: interrupts every cast in it (4 s lockout), strikes for 35% power and pushes enemies 3 m away. Restores 10 Static.",
       "cooldown": 12,
@@ -478,14 +478,63 @@
       }
     },
     {
+      "id": "gale.th.skip",
+      "name": "Skipping Bolt",
+      "description": "Send a bolt jumping between nearby enemies, Shocking each one. Costs 20 Static.",
+      "school": "storm",
+      "icon": "ϟ",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "targeting": "enemy",
+      "range": 22,
+      "cooldown": 8,
+      "cost": 20,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "target"
+          },
+          "amount": {
+            "power": 0.55
+          },
+          "onHit": [
+            {
+              "type": "status",
+              "status": "st.shocked",
+              "shape": {
+                "kind": "target"
+              }
+            },
+            {
+              "type": "custom",
+              "id": "gale.skip"
+            }
+          ]
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "storm"
+      ],
+      "vfx": {
+        "release": "lightning",
+        "impact": "spark"
+      }
+    },
+    {
       "id": "gale.ult",
       "name": "Stormcrown Post",
       "icon": "🌪️",
       "school": "storm",
       "hudTags": [
-        "summon",
+        "shield",
         "aoe_damage",
-        "shield"
+        "summon"
       ],
       "description": "Shield yourself for 80% power for 4 s and raise a great storm-post up to 20 m away. After 0.5 s it strikes everything within 9 m every 0.5 s for 8 s, 24% power each time.",
       "cooldown": 60,
@@ -598,11 +647,12 @@
   "loadout": {
     "basic": "gale.spark1",
     "heavy": "gale.nail",
+    "ult": "gale.ult",
+    "dodge": "gale.drift",
     "a1": "gale.post",
     "a2": "gale.snapgale",
     "a3": "gale.ridge",
-    "ult": "gale.ult",
-    "dodge": "gale.drift"
+    "a4": "gale.th.skip"
   },
   "visual": {
     "archetype": "humanoid",

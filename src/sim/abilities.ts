@@ -18,6 +18,7 @@ function modifiedCast(e:Entity,base:AbilityDef){
   const mods=castModifiers(e,base);let def=base,potency=1,echo=0;
   if(mods.length){def={...base};for(const {mod} of mods){
     for(const field of ['cost','castTime','cooldown','gain'] as const)if(mod[field]!==undefined)def[field]=(def[field]??0)*mod[field]!;
+    if(mod.moveMult!==undefined)def.moveMult=mod.moveMult;
     echo = Math.max(echo, mod.echo ?? 0);
     potency*=mod.potency??1;if(mod.extra)def.effects=[...def.effects,...mod.extra];
     if(mod.nextStep)def.comboNext=mod.nextStep;

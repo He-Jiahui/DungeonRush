@@ -215,13 +215,13 @@ const zonesOf = (world: IWorld, id: string): Zone[] => world.zones.filter((z) =>
 
 test('snarewright kit: nine abilities in seven slots, namespaced ids, complete presentation', () => {
   const ids = kitAbilityIds(KIT.def);
-  assert.equal(KIT.abilities.length, 9);
-  assert.deepEqual([...ids].sort(), KIT.abilities.map((a) => a.id).sort(), 'loadout + chain cover exactly the kit');
+  assert.equal(KIT.abilities.length, 36);
+  assert.deepEqual([...ids].sort(), KIT.abilities.filter(a=>kitAbilityIds(KIT.def).includes(a.id)).map(a=>a.id).sort(), 'loadout + chain cover exactly the kit');
   for (const slot of SLOT_KEYS) assert.ok(KIT.def.loadout[slot], 'slot ' + slot);
   const RELEASES = ['arrow_loose', 'trap_toss', 'beam', 'blink', 'nova', 'none'];
   const IMPACT = ['spark', 'burst', 'fire', 'frost', 'shadow', 'holy', 'storm', 'nature', 'heal'];
   const ANIM = ['swing_r', 'swing_l', 'overhead', 'thrust', 'spin', 'cast_fwd', 'cast_up', 'slam', 'shield_bash', 'roar', 'shoot', 'channel'];
-  for (const a of KIT.abilities) {
+  for (const a of KIT.abilities.filter(a=>kitAbilityIds(KIT.def).includes(a.id))) {
     assert.ok(a.id.startsWith(P), a.id);
     assert.notEqual(a.targeting, 'enemy', a.id + ': player kits aim by direction/ground/ally');
     assert.ok(a.recovery >= 0.15 && a.recovery <= 0.45, a.id + ' recovery ' + a.recovery);

@@ -171,6 +171,13 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
       return;
     }
     case 'projectile': {
+      let projectile = eff;
+      for (const buff of caster.statuses) {
+        const mod = getStatus(buff.id).projectileModifier;
+        if (mod) projectile = {...projectile, homing:mod.homing??projectile.homing,
+          pierce:projectile.pierce===-1?-1:(projectile.pierce??0)+(mod.pierce??0),
+          onHit:[...(projectile.onHit??[]),...(mod.onHit??[])]};
+      }
       const count = Math.max(1, Math.floor(eff.count ?? 1));
       const spread = (eff.spreadDeg ?? 0) * DEG;
       const school = abilitySchool(ctx);
@@ -186,7 +193,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
           aim = { x: ctx.origin.x + ax * c + az * s, z: ctx.origin.z - ax * s + az * c };
         }
         createProjectile(w, {
-          ownerId: caster.id, team: caster.team, pos: ctx.origin, yaw: ctx.yaw + off, def: eff, school,
+          ownerId: caster.id, team: caster.team, pos: ctx.origin, yaw: ctx.yaw + off, def: projectile, school,
           abilityId: ctx.abilityId, targetId: ctx.target ? ctx.target.id : null, aimPoint: aim, amountMult: mult,
         }, caster, serial);
       }

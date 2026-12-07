@@ -1,3 +1,4 @@
+import * as variants from './specs/snarewright';
 /**
  * Snarewright — a fletcher-trapper for the damage seat. Fights from 22–26 m with a longbow and seeds the ground with
  * snares: Gripjaw Snare waits armed until prey steps in, then bites, holds and Marks it; Blastcask Snare waits the same
@@ -296,10 +297,12 @@ export const SNAREWRIGHT_PERKS: ClassPerk[] = [
 ];
 
 /** everything the Snarewright contributes; src/data/index.ts registers it */
+SNAREWRIGHT.specs = variants.specs(SNAREWRIGHT);
 export const SNAREWRIGHT_KIT: ClassKit = {
+  customEffects: variants.customEffects,
   def: SNAREWRIGHT,
-  abilities: SNAREWRIGHT_ABILITIES,
-  statuses: SNAREWRIGHT_STATUSES,
+  abilities: [...SNAREWRIGHT_ABILITIES, ...variants.skills],
+  statuses: [...SNAREWRIGHT_STATUSES, ...variants.statuses],
   companionBuild: SNAREWRIGHT_COMPANION_BUILD,
   perks: SNAREWRIGHT_PERKS,
 };

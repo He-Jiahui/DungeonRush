@@ -1,3 +1,4 @@
+import * as variants from './specs/ashbinder';
 /**
  * Ashbinder — a ranged binder of ash-born fiends for the damage seat. Fights from 18–22 m: flicks cinders, sets a
  * Gnawling on one enemy to chew and burn whatever stands near it, chokes casts with a brand of smoke, tears a
@@ -294,10 +295,12 @@ export const ASHBINDER_PERKS: ClassPerk[] = [
 ];
 
 /** everything the Ashbinder contributes; src/data/index.ts registers it */
+ASHBINDER.specs = variants.specs(ASHBINDER);
 export const ASHBINDER_KIT: ClassKit = {
+  customEffects: variants.customEffects,
   def: ASHBINDER,
-  abilities: ASHBINDER_ABILITIES,
-  statuses: ASHBINDER_STATUSES,
+  abilities: [...ASHBINDER_ABILITIES, ...variants.skills],
+  statuses: [...ASHBINDER_STATUSES, ...variants.statuses],
   companionBuild: ASHBINDER_COMPANION_BUILD,
   perks: ASHBINDER_PERKS,
 };

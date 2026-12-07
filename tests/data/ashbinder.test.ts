@@ -210,10 +210,10 @@ test('ashbinder kit: nine abilities in seven slots, namespaced ids, complete pre
   assert.equal(KIT.def.key, 'ashbinder');
   assert.equal(KIT.def.id, 'class.ashbinder');
   assert.equal(KIT.def.role, 'dps');
-  assert.equal(KIT.abilities.length, 9);
-  assert.deepEqual([...ids].sort(), KIT.abilities.map((a) => a.id).sort(), 'loadout + chain cover exactly the kit');
+  assert.equal(KIT.abilities.length, 36);
+  assert.deepEqual([...ids].sort(), KIT.abilities.filter(a=>kitAbilityIds(KIT.def).includes(a.id)).map(a=>a.id).sort(), 'loadout + chain cover exactly the kit');
   for (const slot of SLOT_KEYS) assert.ok(KIT.def.loadout[slot], 'slot ' + slot);
-  for (const a of KIT.abilities) {
+  for (const a of KIT.abilities.filter(a=>kitAbilityIds(KIT.def).includes(a.id))) {
     assert.ok(a.id.startsWith('ash.'), a.id);
     assert.notEqual(a.targeting, 'enemy', a.id + ': player kits aim by direction/ground/ally');
     assert.ok(a.recovery >= 0.15 && a.recovery <= 0.45, a.id + ' recovery ' + a.recovery);
@@ -238,7 +238,7 @@ test('ashbinder kit: nine abilities in seven slots, namespaced ids, complete pre
   const ult = getAbility(KIT.def.loadout.ult);
   assert.ok(ult.tags?.includes('ultimate') && ult.tags.includes('burst'));
   // no movement skill besides the dodge (the lead lists the class in integrity NO_MOBILITY_SKILL)
-  assert.ok(!KIT.abilities.filter((a) => a.id !== KIT.def.loadout.dodge).some((a) => effectsOf(a).some((e) => e.type === 'dash')));
+  assert.ok(!KIT.abilities.filter((a) => ids.includes(a.id) && a.id !== KIT.def.loadout.dodge).some((a) => effectsOf(a).some((e) => e.type === 'dash')));
 });
 
 test('ashbinder presentation uses the shared preset names (no Mage-only presets)', () => {

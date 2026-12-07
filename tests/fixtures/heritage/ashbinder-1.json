@@ -266,8 +266,8 @@
       "icon": "👹",
       "school": "fire",
       "hudTags": [
-        "summon",
-        "aoe_damage"
+        "aoe_damage",
+        "summon"
       ],
       "description": "Hurl a brimstone seed up to 24 m: 30% power to the first enemy hit, and a Gnawling latches onto it for 8 s, biting everything within 2.5 m of it every second for 12% power and Igniting it (primed). Costs 25 Kindling.",
       "cooldown": 12,
@@ -349,8 +349,8 @@
       "icon": "🌫️",
       "school": "shadow",
       "hudTags": [
-        "interrupt",
-        "single_damage"
+        "single_damage",
+        "interrupt"
       ],
       "description": "Instantly lash a brand of choking smoke along a 22 m line: interrupts every cast it crosses (4 s lockout) and sears the first enemy for 40% power, Igniting it (primed). Restores 10 Kindling.",
       "cooldown": 12,
@@ -518,14 +518,74 @@
       }
     },
     {
+      "id": "ash.fl.hound",
+      "name": "Bind Coalhound",
+      "description": "Bind a hound that pursues your target and periodically Ignites it. Costs 30 Kindling.",
+      "school": "fire",
+      "icon": "♨",
+      "hudTags": [
+        "single_damage",
+        "summon"
+      ],
+      "targeting": "none",
+      "range": 0,
+      "cooldown": 30,
+      "cost": 30,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "zone",
+          "shape": {
+            "kind": "circle",
+            "radius": 2,
+            "at": "self"
+          },
+          "at": "self",
+          "duration": 30,
+          "interval": 1,
+          "onTick": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.22
+              },
+              "onHit": [
+                {
+                  "type": "custom",
+                  "id": "ash.houndBite"
+                }
+              ]
+            }
+          ],
+          "followSpeed": 9,
+          "visual": "fiend_latch"
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "fire"
+      ],
+      "vfx": {
+        "release": "cinder_cast",
+        "impact": "spark",
+        "anim": "cast_fwd",
+        "color": 16742954
+      }
+    },
+    {
       "id": "ash.ult",
       "name": "Call the Ruinmaw",
       "icon": "🐲",
       "school": "fire",
       "hudTags": [
-        "summon",
+        "shield",
         "aoe_damage",
-        "shield"
+        "summon"
       ],
       "description": "Ward yourself with a shield of 80% power for 4 s and call the Ruinmaw up to 20 m away: 0.6 s later it rises and mauls everything within 5 m every 0.6 s for 6 s, 40% power a bite (10 bites), Igniting what it bites (primed).",
       "cooldown": 60,
@@ -642,11 +702,12 @@
   "loadout": {
     "basic": "ash.flick1",
     "heavy": "ash.cinderheart",
+    "ult": "ash.ult",
+    "dodge": "ash.slip",
     "a1": "ash.gnawling",
     "a2": "ash.brand",
     "a3": "ash.gate",
-    "ult": "ash.ult",
-    "dodge": "ash.slip"
+    "a4": "ash.fl.hound"
   },
   "visual": {
     "archetype": "humanoid",
