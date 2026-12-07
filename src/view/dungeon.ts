@@ -2,7 +2,11 @@ import * as THREE from 'three';
 import type { DoorDef, DungeonLayout, LightDef, PropDef, RoomDef, Vec2 } from '../core/types';
 import type { QualityProfile } from './quality';
 import { PartSet, makeGlowMaterial } from './parts';
-import { buildProp } from './props';
+import { addPointedArch, buildProp, type PropFit } from './props';
+import { buildCitadel, type CitadelStats } from './citadel';
+import { groundOf, type GroundFn } from './ground';
+import { roomAround, roomCells } from './rooms';
+import { SkyView } from './sky';
 import { DANGER_FILL } from './palette';
 import { Disposer, clamp01, damp, hash2, mixHex, scaleHex, valueNoise } from './util';
 
@@ -12,6 +16,18 @@ const _q = new THREE.Quaternion();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _up = new THREE.Vector3(0, 1, 0);
+
+const smoothSwing = (t: number): number => t * t * (3 - 2 * t);
+
+/**
+ * Candela of a citadel light spot: scaled by its height so the pool on the floor straight below has the same
+ * brightness whatever radius the layout gave it (a 24 m landmark light 4 m from a statue must not blow it out).
+ * Lanterns (flickering) are the warm accents, a little brighter than the moonlit stone; cool lights are a soft fill.
+ */
+function citadelCandela(l: LightDef): number {
+  const h = Math.max(2, l.height);
+  return Math.max(0, Math.min(4, l.intensity)) * (l.flicker ? 2.6 : 0.9) * h * h;
+}
 
 function canvasTexture(size: number, draw: (ctx: CanvasRenderingContext2D, s: number) => void, anisotropy: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -105,9 +121,16 @@ interface DoorView {
   barrier: THREE.ShaderMaterial | null;
   open: number;
   height: number;
+  /** how the leaf opens: sink into the floor (dungeon), rise into the arch (portcullis), swing (double leaves) */
+  mode: 'sink' | 'rise' | 'swing';
+  /** swinging leaves (hinged at their outer edge) */
+  wings: THREE.Object3D[];
+  /** the boss door's seal glow: bright while sealed, dimming as the leaves open */
+  seal?: THREE.MeshBasicMaterial;
 }
 interface LightSlot {
-  light: THREE.PointLight;
+  /** a point light in the enclosed dungeons; a downward spot over the citadel's open courts */
+  light: THREE.PointLight | THREE.SpotLight;
   index: number;
   fade: number;
 }
@@ -129,6 +152,8 @@ const AMBIENT_TYPES: Record<string, { vel: [number, number, number]; sway: numbe
   motes: { vel: [0.06, 0.09, 0.04], sway: 0.6, size: 0.07, color: 0xd8e6ff, intensity: 1.4, stretch: 0 },
   snow: { vel: [0.05, -0.7, 0.02], sway: 0.5, size: 0.05, color: 0xffffff, intensity: 1.0, stretch: 0 },
   spores: { vel: [0.02, 0.22, 0.03], sway: 0.8, size: 0.06, color: 0x9dff7a, intensity: 1.5, stretch: 0 },
+  fireflies: { vel: [0.04, 0.06, 0.03], sway: 1.3, size: 0.05, color: 0xb8ffd8, intensity: 2.6, stretch: 0 },
+  petals: { vel: [0.35, -0.32, 0.12], sway: 1.1, size: 0.075, color: 0xf0dcef, intensity: 0.75, stretch: 0 },
 };
 
 /** everything static (or door-animated) about a dungeon layout, plus its light pool and ambience */
@@ -149,19 +174,39 @@ export class DungeonView {
   private readonly layout: DungeonLayout;
   private flickerT = 0;
   private readonly ambient: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> | null;
+  /** floor height under a point (flat 0 for layouts without elevation) */
+  readonly ground: GroundFn;
+  readonly citadel: boolean;
+  readonly sky: SkyView | null;
+  stats: CitadelStats | null = null;
+  private wallTop: ((x: number, z: number) => number) | null = null;
 
-  constructor(layout: DungeonLayout, q: QualityProfile, time: THREE.IUniform, anisotropy: number) {
+  constructor(layout: DungeonLayout, q: QualityProfile, time: THREE.IUniform, anisotropy: number, keyDir?: THREE.Vector3) {
     this.layout = layout;
     const t = layout.theme;
-    this.buildFloor(layout, anisotropy);
-    this.buildWalls(layout, anisotropy);
+    this.ground = groundOf(layout);
+    this.citadel = t.style === 'citadel';
+    if (this.citadel) {
+      const built = buildCitadel(layout, q, this.root, this.d, anisotropy, this.ground);
+      this.stats = built.stats;
+      this.wallTop = built.wallTop;
+      this.buildHallRibs(layout);
+    } else {
+      this.buildFloor(layout, anisotropy);
+      this.buildWalls(layout, anisotropy);
+    }
+    this.sky = t.sky ? new SkyView(layout, time, keyDir ?? new THREE.Vector3(0.42, 1, 0.3).normalize(), q.ambientCount >= 300 ? 1 : 0) : null;
+    if (this.sky) this.root.add(this.sky.root);
     for (const door of layout.doors) this.buildDoor(door, time);
     this.buildProps(layout.props, time);
     this.buildPortals(layout.rooms);
     this.buildHalos(layout.lights, time);
     for (let i = 0; i < q.torchLights; i++) {
-      const light = new THREE.PointLight(0xffffff, 0, 10, 2);
+      // over the open citadel a lantern is shaded from above: a downward spot pools its light on the paving and the
+      // foot of the walls instead of washing whole facades orange (the baked lamp light follows the same cone)
+      const light = this.citadel ? new THREE.SpotLight(0xffffff, 0, 10, 1.2, 0.8, 2) : new THREE.PointLight(0xffffff, 0, 10, 2);
       this.root.add(light);
+      if ((light as THREE.SpotLight).isSpotLight) this.root.add((light as THREE.SpotLight).target);
       this.torches.push({ light, index: -1, fade: 0 });
     }
     for (let i = 0; i < q.impactLights; i++) {
@@ -350,6 +395,10 @@ export class DungeonView {
         depth = Math.min(wx, wz);
       }
     }
+    if (this.citadel) {
+      this.buildGate(def, time, cx, cz, width, depth, yaw);
+      return;
+    }
     const group = new THREE.Group();
     group.position.set(cx, 0, cz);
     group.rotation.y = yaw;
@@ -419,8 +468,188 @@ export class DungeonView {
       if (built.glow) leaf.add(new THREE.Mesh(this.d.add(built.glow), this.d.add(new THREE.MeshBasicMaterial({ vertexColors: true }))));
     }
     const open = def.open ? 1 : 0;
-    this.doors.set(def.id, { def, group, leaf, barrier, open, height: h });
+    this.doors.set(def.id, { def, group, leaf, barrier, open, height: h, mode: 'sink', wings: [] });
     this.applyDoor(this.doors.get(def.id) as DoorView);
+    this.root.add(group);
+  }
+
+  /** barrier shader shared by arena doors (a sealed arena reads as a wall of danger light) */
+  private barrierMaterial(time: THREE.IUniform): THREE.ShaderMaterial {
+    return this.d.add(new THREE.ShaderMaterial({
+      uniforms: { uTime: time, uAlpha: { value: 1 }, uColor: { value: new THREE.Color(DANGER_FILL).multiplyScalar(0.9) } },
+      vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
+      fragmentShader: /* glsl */ `
+        uniform float uTime; uniform float uAlpha; uniform vec3 uColor; varying vec2 vUv; varying vec3 vW;
+        void main() {
+          float runs = pow(max(0.5 + 0.5 * sin(vUv.x * 60.0 + sin(vUv.y * 8.0 + uTime) * 2.0), 0.0), 6.0);
+          float climb = pow(max(0.5 + 0.5 * cos(vUv.y * 18.0 - uTime * 3.0), 0.0), 8.0);
+          float edge = smoothstep(0.0, 0.035, vUv.y) * (1.0 - smoothstep(0.85, 1.0, vUv.y));
+          float a = (0.12 + runs * 0.2 + climb * 0.22) * edge * uAlpha * smoothstep(1.5, 5.0, distance(cameraPosition, vW));
+          gl_FragColor = vec4(uColor * (1.0 + climb), a);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    }));
+  }
+
+  /**
+   * Citadel doorway: a gatehouse arch the full height of the wall (piers proud of both faces, a pointed arch ring, the
+   * masonry above it, a cornice and merlons). Gates and arenas close with a portcullis that rises into the arch or a
+   * danger barrier; the boss door is a pair of heavy leaves with a glowing seal that swing open, under a rose and
+   * pinnacles so it reads as the special door from across a court.
+   */
+  private buildGate(def: DoorDef, time: THREE.IUniform, cx: number, cz: number, width: number, depth: number, yaw: number): void {
+    const L = this.layout;
+    const t = L.theme;
+    const gy = this.ground(cx, cz);
+    let top = NaN;
+    for (const i of def.cells) {
+      const c = i % L.cols;
+      const r = Math.floor(i / L.cols);
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const v = this.wallTop ? this.wallTop(L.origin.x + (c + dc + 0.5) * L.cell, L.origin.z + (r + dr + 0.5) * L.cell) : NaN;
+        if (Number.isFinite(v)) top = Number.isFinite(top) ? Math.max(top, v) : v;
+      }
+    }
+    const Hw = Math.max(6, (Number.isFinite(top) ? top : gy + t.wallHeight) - gy);
+    const w = Math.max(2, width);
+    const dpt = Math.max(1, depth);
+    const boss = def.kind === 'boss';
+    const crownRise = 0.742 * w;
+    const spring = Math.max(2.6, Math.min(Hw - crownRise - 1.8, 3.0 + w * 0.3));
+    const oh = spring + crownRise * 0.92;
+    const pale = mixHex(t.wall, 0xffffff, 0.12);
+    const copper = mixHex(t.trim, 0x5f9a8a, 0.4);
+    const group = new THREE.Group();
+    group.position.set(cx, gy, cz);
+    group.rotation.y = yaw;
+    const ps = new PartSet();
+    const pierW = boss ? 1.5 : 1.1;
+    for (const sx of [-1, 1]) {
+      const x = sx * (w / 2 + pierW / 2);
+      ps.add(new THREE.BoxGeometry(pierW + 0.3, 0.6, dpt + 1.0), scaleHex(pale, 0.8), [x, 0.3, 0]);
+      ps.add(new THREE.BoxGeometry(pierW, Hw + 0.4, dpt + 0.7), pale, [x, (Hw + 0.4) / 2, 0]);
+      ps.add(new THREE.BoxGeometry(pierW + 0.2, 0.3, dpt + 0.9), copper, [x, spring - 0.15, 0]);
+      if (boss) {
+        ps.add(new THREE.BoxGeometry(pierW * 0.8, 1.4, pierW * 0.8), pale, [x, Hw + 1.1, 0]);
+        ps.add(new THREE.ConeGeometry(pierW * 0.55, 3.2, 4), pale, [x, Hw + 3.4, 0], [0, Math.PI / 4, 0]);
+        ps.add(new THREE.OctahedronGeometry(0.22, 0), mixHex(t.glow, 0xe8f2ff, 0.4), [x, Hw + 5.2, 0], [0, 0, 0], [1, 1.6, 1], 1.6);
+      }
+    }
+    addPointedArch(ps, w, spring, boss ? 0.75 : 0.55, dpt + 0.5, pale, 8);
+    // a hood mould over the arch ring and a copper keystone give every gate a carved, deliberate frame
+    const hoodCrown = addPointedArch(ps, w + (boss ? 1.9 : 1.4), spring - 0.1, 0.22, dpt + 0.9, scaleHex(pale, 0.9), 8);
+    ps.add(new THREE.BoxGeometry(0.7, 1.1, dpt + 1.0), copper, [0, hoodCrown - 0.75, 0]);
+    const headY = spring + crownRise * 0.55;
+    if (Hw > headY) ps.add(new THREE.BoxGeometry(w + 0.1, Hw - headY, dpt), scaleHex(t.wall, 0.95), [0, (Hw + headY) / 2, 0]);
+    for (const sx of [-1, 1]) {
+      const y0 = spring + crownRise * 0.2;
+      if (headY > y0) ps.add(new THREE.BoxGeometry(w * 0.16, headY - y0, dpt), scaleHex(t.wall, 0.95), [sx * (w / 2 - w * 0.08), (y0 + headY) / 2, 0]);
+    }
+    ps.add(new THREE.BoxGeometry(w + pierW * 2 + 0.6, 0.4, dpt + 0.9), pale, [0, Hw - 0.2, 0]);
+    const merl = Math.max(2, Math.round((w + pierW * 2) / 1.6));
+    for (let k = 0; k < merl; k++) ps.add(new THREE.BoxGeometry(0.8, 1.0, dpt + 0.6), pale, [-(w / 2 + pierW) + ((w + pierW * 2) / merl) * (k + 0.5), Hw + 0.5, 0]);
+    if (boss) {
+      // a great rose over the doors on both faces: the landmark that marks the sanctum from the courts below
+      const rr = Math.max(1.6, Math.min(2.6, (Hw - (spring + crownRise) - 1.2) / 2));
+      const ry = Math.min(Hw - rr - 0.6, spring + crownRise + rr + 0.9);
+      for (const sz of [-1, 1]) {
+        const zf = sz * (dpt / 2 + 0.05);
+        ps.add(new THREE.TorusGeometry(rr, 0.22, 5, 32), pale, [0, ry, zf]);
+        ps.add(new THREE.TorusGeometry(rr * 0.42, 0.12, 4, 20), pale, [0, ry, zf]);
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          ps.add(new THREE.BoxGeometry(0.11, rr * 0.6, 0.14), pale, [Math.sin(a) * rr * 0.71, ry + Math.cos(a) * rr * 0.71, zf], [0, 0, -a]);
+          ps.add(new THREE.TorusGeometry(rr * 0.2, 0.06, 4, 10), scaleHex(pale, 0.95), [Math.sin(a + Math.PI / 8) * rr * 0.7, ry + Math.cos(a + Math.PI / 8) * rr * 0.7, zf]);
+        }
+        ps.add(new THREE.CylinderGeometry(rr - 0.1, rr - 0.1, 0.05, 32), mixHex(t.glow, 0xdfeaff, 0.45), [0, ry, sz * (dpt / 2 + 0.0)], [Math.PI / 2, 0, 0], [1, 1, 1], 1.15);
+        ps.add(new THREE.BoxGeometry(w + 0.6, 0.14, 0.12), copper, [0, spring + crownRise + 0.35, sz * (dpt / 2 + 0.06)]);
+      }
+    }
+    const frame = ps.build();
+    if (frame.body) {
+      const mesh = new THREE.Mesh(this.d.add(frame.body), this.d.add(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.06, flatShading: true })));
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+    if (frame.glow) group.add(new THREE.Mesh(this.d.add(frame.glow), this.d.add(new THREE.MeshBasicMaterial({ vertexColors: true }))));
+
+    const leaf = new THREE.Group();
+    group.add(leaf);
+    const wings: THREE.Object3D[] = [];
+    let barrier: THREE.ShaderMaterial | null = null;
+    let mode: DoorView['mode'] = 'rise';
+    const metal = this.d.add(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.6, flatShading: true }));
+    const glowMat = this.d.add(new THREE.MeshBasicMaterial({ vertexColors: true }));
+    let seal: THREE.MeshBasicMaterial | undefined;
+    if (def.kind === 'arena') {
+      barrier = this.barrierMaterial(time);
+      const plane = new THREE.Mesh(this.d.add(new THREE.PlaneGeometry(w, oh).translate(0, oh / 2, 0)), barrier);
+      plane.renderOrder = 25;
+      leaf.add(plane);
+      mode = 'sink';
+    } else if (boss) {
+      mode = 'swing';
+      for (const sx of [-1, 1]) {
+        const hinge = new THREE.Group();
+        hinge.position.set(sx * (w / 2), 0, 0);
+        const lp = new PartSet();
+        const lw = w / 2 - 0.02;
+        lp.add(new THREE.BoxGeometry(lw, oh, 0.4), mixHex(t.trim, 0x3a3026, 0.55), [-sx * lw / 2, oh / 2, 0]);
+        for (const y of [0.15, 0.45, 0.75]) lp.add(new THREE.BoxGeometry(lw, 0.16, 0.46), 0x2e3134, [-sx * lw / 2, oh * y, 0]);
+        lp.add(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 8), copper, [-sx * (lw - 0.35), oh * 0.42, 0.25], [Math.PI / 2, 0, 0]);
+        // moon-silver inlay: a border, a tall lancet line and a crescent on each face of each leaf
+        const silver = 0xc9d5e6;
+        for (const fz of [-0.21, 0.21]) {
+          lp.add(new THREE.BoxGeometry(0.1, oh * 0.9, 0.04), silver, [-sx * 0.25, oh * 0.5, fz]);
+          lp.add(new THREE.BoxGeometry(0.1, oh * 0.9, 0.04), silver, [-sx * (lw - 0.25), oh * 0.5, fz]);
+          lp.add(new THREE.BoxGeometry(0.08, oh * 0.62, 0.04), silver, [-sx * lw * 0.5, oh * 0.36, fz]);
+          lp.add(new THREE.TorusGeometry(lw * 0.26, 0.06, 4, 16, Math.PI * 1.2), silver, [-sx * lw * 0.5, oh * 0.8, fz], [0, 0, sx > 0 ? 0.6 : Math.PI - 0.6]);
+        }
+        // each leaf carries half of the seal
+        lp.add(new THREE.TorusGeometry(Math.min(w, oh) * 0.2, 0.07, 4, 24, Math.PI), t.glow, [0, oh * 0.55, 0.23], [0, 0, sx > 0 ? Math.PI / 2 : -Math.PI / 2], [1, 1, 1], 2.6);
+        lp.add(new THREE.TorusGeometry(Math.min(w, oh) * 0.2, 0.07, 4, 24, Math.PI), t.glow, [0, oh * 0.55, -0.23], [0, 0, sx > 0 ? Math.PI / 2 : -Math.PI / 2], [1, 1, 1], 2.6);
+        // a line of light down the meeting edge of the leaves while the seal holds
+        for (const fz of [-0.22, 0.22]) lp.add(new THREE.BoxGeometry(0.06, oh * 0.92, 0.05), mixHex(t.glow, 0xe8f2ff, 0.5), [-sx * 0.04, oh * 0.48, fz], [0, 0, 0], [1, 1, 1], 1.6);
+        const built = lp.build();
+        if (built.body) {
+          const m = new THREE.Mesh(this.d.add(built.body), metal);
+          m.castShadow = true;
+          hinge.add(m);
+        }
+        seal ??= this.d.add(new THREE.MeshBasicMaterial({ vertexColors: true }));
+        if (built.glow) hinge.add(new THREE.Mesh(this.d.add(built.glow), seal));
+        leaf.add(hinge);
+        wings.push(hinge);
+      }
+    } else {
+      // portcullis: an iron grid with spiked feet that rises into the arch
+      const lp = new PartSet();
+      const iron = scaleHex(mixHex(t.trim, 0x40444a, 0.6), 0.8);
+      const bars = Math.max(4, Math.round(w / 0.38));
+      for (let k = 0; k < bars; k++) {
+        const x = -w / 2 + (w / bars) * (k + 0.5);
+        lp.add(new THREE.BoxGeometry(0.09, oh, 0.09), iron, [x, oh / 2, 0]);
+        lp.add(new THREE.ConeGeometry(0.1, 0.3, 4), iron, [x, 0.0, 0], [Math.PI, 0, 0]);
+      }
+      for (let y = 0.6; y < oh; y += 0.75) lp.add(new THREE.BoxGeometry(w, 0.08, 0.12), iron, [0, y, 0]);
+      lp.add(new THREE.BoxGeometry(w * 0.7, 0.05, 0.14), t.glow, [0, Math.min(oh - 0.5, 2.4), 0], [0, 0, 0], [1, 1, 1], 1.6);
+      const built = lp.build();
+      if (built.body) {
+        const m = new THREE.Mesh(this.d.add(built.body), metal);
+        m.castShadow = true;
+        leaf.add(m);
+      }
+      if (built.glow) leaf.add(new THREE.Mesh(this.d.add(built.glow), glowMat));
+    }
+    const dv: DoorView = { def, group, leaf, barrier, open: def.open ? 1 : 0, height: oh, mode, wings, seal };
+    this.doors.set(def.id, dv);
+    this.applyDoor(dv);
     this.root.add(group);
   }
 
@@ -428,6 +657,19 @@ export class DungeonView {
     if (dv.barrier) {
       dv.barrier.uniforms.uAlpha.value = 1 - dv.open;
       dv.leaf.scale.y = Math.max(0.001, 1 - dv.open * 0.6);
+    } else if (dv.mode === 'rise') {
+      // a raised portcullis stays hanging in the arch
+      dv.leaf.position.y = dv.open * dv.height * 0.86;
+      dv.leaf.visible = true;
+      return;
+    } else if (dv.mode === 'swing') {
+      const a = smoothSwing(dv.open) * 1.75;
+      if (dv.wings[0]) dv.wings[0].rotation.y = -a;
+      if (dv.wings[1]) dv.wings[1].rotation.y = a;
+      // the seal is spent once the doors part
+      dv.seal?.color.setScalar(Math.max(0.12, 1 - dv.open * 1.6));
+      dv.leaf.visible = true;
+      return;
     } else {
       dv.leaf.position.y = -dv.open * dv.height * 1.02;
     }
@@ -444,6 +686,10 @@ export class DungeonView {
     }
     const bodyMat = this.d.add(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, metalness: 0.12 }));
     const glowMat = this.d.add(makeGlowMaterial(time));
+    if (this.citadel) {
+      this.buildCitadelProps(byKind, bodyMat, glowMat);
+      return;
+    }
     for (const [kind, list] of byKind) {
       const { body, glow } = buildProp(kind, this.layout.theme);
       const meshes: THREE.InstancedMesh[] = [];
@@ -466,6 +712,138 @@ export class DungeonView {
     }
   }
 
+  /** wall height of the room a point stands in (theme height outside every room) */
+  private roomHeight(p: Vec2): number {
+    const L = this.layout;
+    this.owner ??= roomCells(L);
+    const k = roomAround(L, this.owner, Math.floor((p.x - L.origin.x) / L.cell), Math.floor((p.z - L.origin.z) / L.cell), 3);
+    return k >= 0 ? L.rooms[k].wallHeight ?? L.theme.wallHeight : L.theme.wallHeight;
+  }
+  private owner: Int16Array | null = null;
+
+  /** for props that hang on a wall: the nearest wall direction within 2 cells (unit grid step), or null */
+  private wallSide(p: Vec2): [number, number] | null {
+    const L = this.layout;
+    const c = Math.floor((p.x - L.origin.x) / L.cell);
+    const r = Math.floor((p.z - L.origin.z) / L.cell);
+    for (let k = 0; k <= 2; k++) {
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const cc = c + dc * k;
+        const rr = r + dr * k;
+        if (cc >= 0 && rr >= 0 && cc < L.cols && rr < L.rows && L.tiles[rr * L.cols + cc] === 2) return [dc, dr];
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Citadel props sit on the floor under them; columns, arches and drapes are fitted to their room's wall height and
+   * an arch to its span (one geometry per distinct fit), windows and drapes turn their face away from the wall they
+   * hang on and are pushed back against it.
+   */
+  private buildCitadelProps(byKind: Map<PropDef['kind'], PropDef[]>, bodyMat: THREE.Material, glowMat: THREE.Material): void {
+    const L = this.layout;
+    const groups = new Map<string, { kind: PropDef['kind']; fit: PropFit; items: { p: PropDef; m: THREE.Matrix4 }[] }>();
+    for (const [kind, list] of byKind) {
+      for (const p of list) {
+        const s = Number.isFinite(p.scale) && p.scale > 0 ? p.scale : 1;
+        const fit: PropFit = {};
+        let x = p.pos.x;
+        let z = p.pos.z;
+        let yaw = p.yaw || 0;
+        const y = this.ground(x, z);
+        let sc: [number, number, number] = [s, s, s];
+        if (kind === 'column' || kind === 'arch' || kind === 'drape') {
+          fit.height = Math.round((this.roomHeight(p.pos) - (kind === 'column' ? 0.4 : 0)) * 2) / 2;
+          sc = [s, 1, s];
+        }
+        if (kind === 'arch') {
+          fit.span = Math.round(Math.max(2, p.span ?? 6) * 2) / 2;
+          sc = [1, 1, s];
+        }
+        if (kind === 'window' || kind === 'drape') {
+          const side = this.wallSide(p.pos);
+          if (side) {
+            yaw = Math.atan2(-side[0], -side[1]);
+            const cell = L.cell;
+            if (side[0] !== 0) x = L.origin.x + (Math.floor((x - L.origin.x) / cell) + (side[0] > 0 ? 1 : 0)) * cell - side[0] * 0.36;
+            if (side[1] !== 0) z = L.origin.z + (Math.floor((z - L.origin.z) / cell) + (side[1] > 0 ? 1 : 0)) * cell - side[1] * 0.36;
+            // look one more cell out: the face may be one cell further than the prop's own cell
+            const c2 = Math.floor((x + side[0] * 0.5 - L.origin.x) / cell);
+            const r2 = Math.floor((z + side[1] * 0.5 - L.origin.z) / cell);
+            if (L.tiles[r2 * L.cols + c2] !== 2) {
+              x += side[0] * cell;
+              z += side[1] * cell;
+            }
+          }
+        }
+        const key = kind + '|' + (fit.height ?? '') + '|' + (fit.span ?? '');
+        let g = groups.get(key);
+        if (!g) {
+          g = { kind, fit, items: [] };
+          groups.set(key, g);
+        }
+        const m = new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromAxisAngle(_up, yaw), _s.set(sc[0], sc[1], sc[2]));
+        g.items.push({ p, m });
+      }
+    }
+    for (const g of groups.values()) {
+      const { body, glow } = buildProp(g.kind, L.theme, g.fit);
+      const meshes: THREE.InstancedMesh[] = [];
+      if (body) {
+        const m = new THREE.InstancedMesh(this.d.add(body), bodyMat, g.items.length);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        meshes.push(m);
+      }
+      if (glow) meshes.push(new THREE.InstancedMesh(this.d.add(glow), glowMat, g.items.length));
+      g.items.forEach((it, k) => {
+        for (const m of meshes) m.setMatrixAt(k, it.m);
+      });
+      for (const m of meshes) {
+        m.computeBoundingSphere();
+        this.root.add(m);
+      }
+    }
+  }
+
+  /** transverse ribs across rooms marked as halls: pointed arches springing from the wall tops, a roof in outline only */
+  private buildHallRibs(L: DungeonLayout): void {
+    const pale = mixHex(L.theme.wall, 0xffffff, 0.1);
+    const mat = this.d.add(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.05, flatShading: true }));
+    for (const room of L.rooms) {
+      if (room.ceiling !== 'hall') continue;
+      const wx = room.maxX - room.minX;
+      const wz = room.maxZ - room.minZ;
+      const alongX = wx >= wz;
+      const span = alongX ? wz : wx;
+      const length = alongX ? wx : wz;
+      if (span < 4 || span > 40 || length < 6) continue;
+      const g = this.ground(room.center.x, room.center.z);
+      const H = room.wallHeight ?? L.theme.wallHeight;
+      const ps = new PartSet();
+      addPointedArch(ps, span + 0.6, 0, 0.55, 0.8, pale, 9);
+      const geo = ps.build().body;
+      if (!geo) continue;
+      const rise = 0.742 * (span + 0.6);
+      // flatten tall ribs so the crown stays a few metres over the wall tops
+      const k = Math.min(1, 5 / rise);
+      const n = Math.max(1, Math.floor((length - 2) / 6));
+      const mesh = new THREE.InstancedMesh(this.d.add(geo), mat, n);
+      for (let i = 0; i < n; i++) {
+        const f = room[alongX ? 'minX' : 'minZ'] + (length / n) * (i + 0.5);
+        const x = alongX ? f : room.center.x;
+        const z = alongX ? room.center.z : f;
+        _m.compose(_p.set(x, g + H - 0.6, z), _q.setFromAxisAngle(_up, alongX ? Math.PI / 2 : 0), _s.set(1, k, 1));
+        mesh.setMatrixAt(i, _m);
+      }
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      this.root.add(mesh);
+    }
+  }
+
   private buildPortals(rooms: RoomDef[]): void {
     const geo = this.d.add(new THREE.TorusGeometry(1.15, 0.07, 6, 36).translate(0, 1.4, 0));
     for (const room of rooms) {
@@ -473,7 +851,7 @@ export class DungeonView {
         if (!Number.isFinite(pos.x + pos.z)) continue;
         const mat = this.d.add(new THREE.MeshBasicMaterial({ color: new THREE.Color(this.layout.theme.glow).multiplyScalar(2.2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
         const ring = new THREE.Mesh(geo, mat);
-        ring.position.set(pos.x, 0, pos.z);
+        ring.position.set(pos.x, this.ground(pos.x, pos.z), pos.z);
         ring.rotation.y = Math.atan2(room.center.x - pos.x, room.center.z - pos.z);
         ring.visible = false;
         ring.renderOrder = 21;
@@ -485,7 +863,9 @@ export class DungeonView {
 
   /** soft additive halo at every light source so each light has a visible emitter */
   private buildHalos(lights: LightDef[], time: THREE.IUniform): void {
-    const valid = lights.filter((l) => Number.isFinite(l.pos.x + l.pos.z + l.height));
+    // in the open citadel only lanterns are visible emitters: the cool moonlight fills have no source to draw (a halo
+    // floating in mid-air in front of a statue reads as a blown-out highlight)
+    const valid = lights.filter((l) => Number.isFinite(l.pos.x + l.pos.z + l.height) && (!this.citadel || !!l.flicker));
     if (valid.length === 0) return;
     const quad = new THREE.PlaneGeometry(1, 1);
     const geo = this.d.add(new THREE.InstancedBufferGeometry());
@@ -495,7 +875,7 @@ export class DungeonView {
     const P = new Float32Array(valid.length * 4);
     const C = new Float32Array(valid.length * 3);
     valid.forEach((l, i) => {
-      P.set([l.pos.x, l.height, l.pos.z, l.flicker ? 1 : 0], i * 4);
+      P.set([l.pos.x, l.height + this.ground(l.pos.x, l.pos.z), l.pos.z, l.flicker ? 1 : 0], i * 4);
       _c.setHex(l.color);
       C.set([_c.r, _c.g, _c.b], i * 3);
     });
@@ -566,14 +946,14 @@ export class DungeonView {
           p.x += sin(uTime * 0.7 + aSeed.w * 40.0) * uSway;
           p.z += cos(uTime * 0.6 + aSeed.w * 30.0) * uSway;
           vec3 rel = mod(p - uFocus + uBox * 0.5, uBox) - uBox * 0.5;
-          vec3 wp = vec3(uFocus.x + rel.x, mod(p.y, uBox.y), uFocus.z + rel.z);
+          vec3 wp = vec3(uFocus.x + rel.x, uFocus.y + mod(p.y, uBox.y), uFocus.z + rel.z);
           float edge = 1.0 - smoothstep(0.32, 0.5, max(abs(rel.x) / uBox.x, abs(rel.z) / uBox.z));
           vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
           vec3 u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
           float sy = 1.0 + uStretch * 6.0;
           vec3 pos = wp + (r * position.x + u * position.y * sy) * uSize * (0.6 + aSeed.w * 0.8);
           vUv = position.xy * 2.0;
-          vA = edge * (0.55 + 0.45 * sin(uTime * 2.7 + aSeed.w * 20.0)) * smoothstep(0.0, 0.6, wp.y);
+          vA = edge * (0.55 + 0.45 * sin(uTime * 2.7 + aSeed.w * 20.0)) * smoothstep(0.0, 0.6, wp.y - uFocus.y);
           gl_Position = projectionMatrix * viewMatrix * vec4(pos, 1.0);
         }`,
       fragmentShader: /* glsl */ `
@@ -655,7 +1035,12 @@ export class DungeonView {
           t.index = free ?? -1;
           if (t.index >= 0) {
             const l = L.lights[t.index];
-            t.light.position.set(l.pos.x, l.height, l.pos.z);
+            t.light.position.set(l.pos.x, l.height + this.ground(l.pos.x, l.pos.z), l.pos.z);
+            if ((t.light as THREE.SpotLight).isSpotLight) {
+              const tg = (t.light as THREE.SpotLight).target;
+              tg.position.set(l.pos.x, t.light.position.y - 4, l.pos.z);
+              tg.updateMatrixWorld();
+            }
             t.light.color.setHex(l.color);
             t.light.distance = Math.max(2, l.radius) * 1.5;
           }
@@ -665,7 +1050,7 @@ export class DungeonView {
       }
       if (t.index >= 0) {
         const l = L.lights[t.index];
-        const base = Math.max(0, Math.min(4, l.intensity)) * 0.55 * Math.max(2, l.radius) ** 2;
+        const base = this.citadel ? citadelCandela(l) : Math.max(0, Math.min(4, l.intensity)) * 0.55 * Math.max(2, l.radius) ** 2;
         let fl = 1;
         if (l.flicker) {
           const ph = t.index * 2.39996;
@@ -707,10 +1092,11 @@ export class DungeonView {
     // fade the pillar when the player stands on it so it never blinds the view
     const near = Math.hypot(focus.x - this.beaconPos.x, focus.z - this.beaconPos.y);
     this.beacon.visible = this.beaconHas && this.beaconAlpha > 0.01;
-    this.beacon.position.set(this.beaconPos.x, 0, this.beaconPos.y);
+    this.beacon.position.set(this.beaconPos.x, this.ground(this.beaconPos.x, this.beaconPos.y), this.beaconPos.y);
     const camNear = Math.hypot(camera.x - this.beaconPos.x, camera.z - this.beaconPos.y);
     this.beaconMat.uniforms.uAlpha.value = this.beaconAlpha * clamp01((near - 1.5) / 4) * clamp01((camNear - 2) / 5);
-    if (this.ambient) (this.ambient.material.uniforms.uFocus.value as THREE.Vector3).set(focus.x, 0, focus.z);
+    if (this.ambient) (this.ambient.material.uniforms.uFocus.value as THREE.Vector3).set(focus.x, this.ground(focus.x, focus.z), focus.z);
+    this.sky?.update(camera);
   }
 
   /** current beacon placement for the ground marker (null when hidden) */
@@ -722,7 +1108,7 @@ export class DungeonView {
     this.root.removeFromParent();
     this.root.traverse((o) => {
       if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
-      if ((o as THREE.PointLight).isPointLight) (o as THREE.PointLight).dispose();
+      if ((o as THREE.PointLight).isPointLight || (o as THREE.SpotLight).isSpotLight) (o as THREE.PointLight).dispose();
     });
     this.d.dispose();
   }

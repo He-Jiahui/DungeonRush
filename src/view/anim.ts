@@ -80,6 +80,68 @@ export const CLIPS: Record<string, Clip> = {
     S: { armRP: 1.35, armLP: 1.35, elbowR: 0.4, elbowL: 0.4, lean: 0.1, raise: 0.3 },
     swing: 0.15,
   },
+  // ── weapon-specific variants (picked by ActorView.clipFor for the later classes' weapons) ──
+  /** off-hand stab: paired blades alternate thrusts */
+  thrust_l: {
+    A: { twist: -0.5, armLP: 0.4, elbowL: 1.7, lean: -0.12, crouch: 0.25, jaw: 0.4 },
+    S: { twist: 0.35, armLP: 1.55, elbowL: 0.0, lean: 0.3, lunge: 0.6 },
+    swing: 0.1,
+  },
+  /** both blades driven in together, low and committed */
+  twin_thrust: {
+    A: { armRP: 0.5, armLP: 0.5, elbowR: 1.9, elbowL: 1.9, armRR: 0.25, armLR: 0.25, lean: -0.2, crouch: 0.38, jaw: 0.5 },
+    S: { armRP: 1.5, armLP: 1.5, elbowR: 0.1, elbowL: 0.1, armRR: -0.18, armLR: -0.18, lean: 0.5, lunge: 0.8, crouch: 0.32 },
+    swing: 0.1,
+  },
+  /** overarm throw (hammers, smoke pots) */
+  throw: {
+    A: { armRP: 2.7, elbowR: 1.2, twist: 0.7, lean: -0.22, armLP: 0.9, crouch: 0.15, jaw: 0.4 },
+    S: { armRP: 1.1, elbowR: 0.1, twist: -0.6, lean: 0.38, lunge: 0.3, armLP: 0.3, crouch: 0.25 },
+    swing: 0.12,
+  },
+  /** wand caster: draw the glyph beside the head, then point the wand down the line */
+  wand_fwd: {
+    A: { armRP: 2.1, elbowR: 1.5, armRR: 0.15, armLP: 0.75, elbowL: 1.2, twist: 0.3, lean: -0.1, raise: 0.2 },
+    S: { armRP: 1.6, elbowR: 0.0, armLP: 0.45, elbowL: 1.0, twist: -0.2, lean: 0.15, lunge: 0.1 },
+    swing: 0.1,
+  },
+  /** wand raised to the sky (ground runes, falling stars) */
+  wand_up: {
+    A: { armRP: 1.2, elbowR: 0.9, armLP: 0.7, elbowL: 0.9, crouch: 0.15, head: 0.1, pulse: 0.04 },
+    S: { armRP: 3.0, elbowR: 0.1, armRR: 0.15, armLP: 1.0, elbowL: 0.6, head: -0.35, lean: -0.15, raise: 0.5, pulse: 0.05 },
+    swing: 0.16,
+  },
+  /** crook held up, open palm pushed forward */
+  // the staff hand stays low with the forearm near upright, so the crook (and the censer hung from it) stays up beside
+  // the head instead of tipping back over the shoulder; the off hand does the pushing
+  bless_fwd: {
+    A: { armRP: -0.25, elbowR: 0.45, armRR: 0.1, armLP: 1.1, elbowL: 1.2, lean: -0.1, raise: 0.25 },
+    S: { armRP: -0.35, elbowR: 0.6, armRR: 0.12, armLP: 1.6, elbowL: 0.05, lean: 0.12, lunge: 0.08 },
+    swing: 0.12,
+  },
+  /** censer channel: crook kept upright at the side, the free hand held out over the target */
+  censer_hold: {
+    A: { armRP: -0.2, elbowR: 0.4, armRR: 0.1, armLP: 0.9, elbowL: 0.9, pulse: 0.03 },
+    S: { armRP: -0.3, elbowR: 0.55, armRR: 0.12, armLP: 1.35, elbowL: 0.35, lean: 0.08, raise: 0.3 },
+    swing: 0.15,
+  },
+  /** censer invocation: crook upright, the free hand raised to the sky */
+  censer_up: {
+    A: { armRP: -0.2, elbowR: 0.4, armRR: 0.1, armLP: 0.6, elbowL: 0.7, crouch: 0.2, head: 0.2, pulse: 0.05 },
+    S: { armRP: -0.3, elbowR: 0.5, armRR: 0.12, armLP: 2.8, armLR: 0.3, head: -0.4, lean: -0.15, raise: 0.6, pulse: 0.06 },
+    swing: 0.16,
+  },
+};
+
+/** resting arm channels per weapon, held while no action plays (only the later classes' weapons carry one) */
+export const STANCES: Record<string, Pose> = {
+  // shield carried across the body, hammer low
+  shield_hammer: { armLP: 0.75, elbowL: 1.0, armLR: -0.12 },
+  // blades held low and out, ready
+  shortswords: { armRR: 0.32, armLR: 0.32, elbowR: 0.55, elbowL: 0.55, armRP: 0.25, armLP: 0.25 },
+  // wand hand up at the waist
+  tome: { armRP: 0.4, elbowR: 0.9 },
+  wand: { armRP: 0.4, elbowR: 0.9 },
 };
 
 const KEYS = Object.keys(CH) as (keyof typeof CH)[];

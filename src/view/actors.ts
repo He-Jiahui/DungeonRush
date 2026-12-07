@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { SIM_DT, type Entity, type IWorld, type Vec2 } from '../core/types';
 import { TUNING } from '../core/tuning';
-import { CH, CH_COUNT, CLIPS, animate, poseArray, type Clip, type PoseIn } from './anim';
+import { CH, CH_COUNT, CLIPS, STANCES, animate, poseArray, type Clip, type PoseIn } from './anim';
+import { getClass, hasClass } from '../core/registry';
 import type { AbilityLook, LookCache } from './looks';
 import { DANGER_FILL, ROLE_COLOR } from './palette';
 import type { RigLibrary, RigTemplate } from './rig';
 import type { HealthBars } from './billboards';
+import type { GroundFn } from './ground';
 import { clamp01, damp, easeOutBack, easeOutCubic, finiteOr, lerpAngle, makeRadialTexture, smoothstep, wrapPi } from './util';
 
 const TAU = Math.PI * 2;
@@ -53,6 +55,8 @@ export class ActorView {
 
   prevX = 0; prevZ = 0; currX = 0; currZ = 0; prevYaw = 0; currYaw = 0;
   x = 0; z = 0; yaw = 0;
+  /** floor height under the actor (written by the manager each frame; 0 on flat layouts) */
+  gy = 0;
   speed = 0; gait = 0; amp = 0; fwd = 0; side = 0;
   readonly ch = new Float32Array(CH_COUNT);
   private readonly target = new Float32Array(CH_COUNT);
@@ -71,6 +75,13 @@ export class ActorView {
   swingClip: Clip | null = null;
   swingT = 0;
   castLook: AbilityLook | null = null;
+  /** alternates paired-blade strikes between the hands */
+  alt = 0;
+  /** stealth fade 0..1 (veilT is written by the effects layer each frame while a veiling status holds) */
+  veil = 0;
+  veilT = 0;
+  /** resting arm pose of the weapon (later classes only), dense channels or null */
+  private readonly stance: Float32Array | null;
   lastStepPhase = 0;
   stepped = false;
 
@@ -79,6 +90,7 @@ export class ActorView {
     this.tpl = tpl;
     this.scale = Math.max(0.2, finiteOr(e.visual.scale ?? 1, 1));
     this.weapon = e.visual.weapon ?? 'none';
+    this.stance = STANCES[this.weapon] ? poseArray(STANCES[this.weapon]) : null;
     this.bones = tpl.bones.map((b) => {
       const bone = new THREE.Bone();
       bone.name = b.name;
@@ -88,7 +100,11 @@ export class ActorView {
     tpl.bones.forEach((b, i) => (b.parent >= 0 ? this.bones[b.parent] : this.tilt).add(this.bones[i]));
     this.group.add(this.tilt);
     this.skeleton = new THREE.Skeleton(this.bones, tpl.inverses.map((m) => m.clone()));
-    if (e.team === 'party' && e.role) this.rim.setHex(ROLE_COLOR[e.role]).multiplyScalar(0.55);
+    if (e.team === 'party' && e.role) {
+      // the later classes wear their own identity colour on the rim; the founding three keep their seat colour
+      const own = e.classKey && e.classKey !== e.role && hasClass(e.classKey) ? getClass(e.classKey).color : ROLE_COLOR[e.role];
+      this.rim.setHex(own).multiplyScalar(0.55);
+    }
     else this.rim.setHex(e.visual.glow ?? e.visual.secondary).multiplyScalar(0.18);
     this.mat = rimMaterial(this.rim);
     this.body = new THREE.SkinnedMesh(tpl.body, this.mat);
@@ -121,6 +137,29 @@ export class ActorView {
       if (look.projectile && this.weapon === 'bow') name = 'shoot';
       else if (name === 'thrust' && (this.weapon === 'shield_sword' || this.weapon === 'shield_mace') && look.feel !== 'large') name = 'shield_bash';
     }
+    // the later classes' weapons pick their own variant of a generic clip (founding weapons are never remapped)
+    switch (this.weapon) {
+      case 'shortswords':
+        if (look.release === 'backstab') name = 'twin_thrust';
+        else if (name === 'thrust' && this.alt) name = 'thrust_l';
+        else if (name === 'shoot') name = 'throw';
+        break;
+      case 'shield_hammer':
+        if (name === 'shoot') name = 'throw';
+        break;
+      case 'tome':
+      case 'wand':
+        if (name === 'cast_fwd') name = 'wand_fwd';
+        else if (name === 'cast_up') name = 'wand_up';
+        break;
+      case 'censer':
+        if (name === 'cast_fwd') name = 'bless_fwd';
+        else if (name === 'channel') name = 'censer_hold';
+        else if (name === 'cast_up') name = 'censer_up';
+        break;
+      default:
+        break;
+    }
     return CLIPS[name] ?? CLIPS.swing_r;
   }
 
@@ -132,6 +171,7 @@ export class ActorView {
     if (look.dash && look.release === 'none') return;
     this.swingClip = this.clipFor(look);
     this.swingT = 0;
+    this.alt ^= 1;
   }
 
   onHit(src: Vec2 | null, heavy: boolean, resist: boolean): void {
@@ -159,10 +199,30 @@ export class ActorView {
   socket(which: 'handR' | 'handL' | 'head', out: THREE.Vector3): THREE.Vector3 {
     return this.bones[this.tpl[which]].getWorldPosition(out);
   }
+  /** where this body gathers casts and looses bolts: the weapon focus (wand tip, censer, hammer head), else the hand */
+  castPoint(out: THREE.Vector3, fallback: 'handR' | 'handL' = 'handR'): THREE.Vector3 {
+    const f = this.tpl.focus;
+    if (!f) return this.socket(fallback, out);
+    return this.bones[f.bone].localToWorld(out.set(f.off[0], f.off[1], f.off[2]));
+  }
+  /** true when the rig carries its own cast focus (the later classes' weapons) */
+  hasFocus(): boolean {
+    return this.tpl.focus !== null;
+  }
+  /** world height of the chest (floor height included) */
   chestY(): number {
+    return this.gy + this.tpl.chestY * this.scale;
+  }
+  /** world height of the top of the body (floor height included) */
+  topY(): number {
+    return this.gy + this.tpl.height * this.scale;
+  }
+  /** chest height above the actor's own floor */
+  chestH(): number {
     return this.tpl.chestY * this.scale;
   }
-  topY(): number {
+  /** body height above the actor's own floor */
+  topH(): number {
     return this.tpl.height * this.scale;
   }
 
@@ -238,6 +298,11 @@ export class ActorView {
       }
       this.target[CH.spin] = 0;
     }
+    if (this.stance && !this.swingClip && !(a && (a.phase === 'windup' || a.phase === 'channel'))) {
+      const st = this.stance;
+      const k = 1 - Math.min(1, this.downed + this.slump);
+      for (let i = 0; i < CH_COUNT; i++) this.target[i] += st[i] * k;
+    }
     const rate = damp(this.swingClip ? 60 : 28, simDt);
     for (let i = 0; i < CH_COUNT; i++) this.ch[i] += (this.target[i] - this.ch[i]) * rate;
     this.ch[CH.spin] = spin;
@@ -295,13 +360,14 @@ export class ActorView {
     t.scale.set((1 - 0.12 * d) * (1 + fl * 0.5), (1 - 0.06 * d) * (1 - fl), (1 + 0.32 * d) * (1 + fl * 0.5));
 
     const spawnS = this.spawnT < 1 ? Math.max(0.02, easeOutBack(this.spawnT, 1.6)) : 1;
-    this.group.position.set(this.x, 0, this.z);
+    this.group.position.set(this.x, this.gy, this.z);
     this.group.rotation.y = this.yaw;
     this.group.scale.setScalar(this.scale * spawnS);
     this.group.visible = this.fade > 0.001;
 
     // materials
-    const opacity = this.fade * clamp01(this.spawnT * 2.2) * this.cameraFade;
+    this.veil += (this.veilT - this.veil) * damp(this.veilT > this.veil ? 14 : 6, realDt);
+    const opacity = this.fade * clamp01(this.spawnT * 2.2) * this.cameraFade * (1 - 0.62 * this.veil);
     this.mat.opacity = opacity;
     // a sharp pop that falls off fast; bosses take hits constantly, so their flash is kept below the bloom threshold
     this.mat.emissive.copy(FLASH).multiplyScalar(this.flash * this.flash * (isBossish ? 0.4 : 0.85));
@@ -409,6 +475,8 @@ export class ActorManager {
   private readonly seen = new Set<number>();
   private started = false;
   private lastTick = -1;
+  /** floor height lookup for the bound layout (flat until the view binds one) */
+  ground: GroundFn = () => 0;
 
   constructor(private readonly parent: THREE.Object3D, private readonly lib: RigLibrary, private readonly looks: LookCache) {
     this.ghosts = new GhostPool(parent, 16);
@@ -476,6 +544,7 @@ export class ActorManager {
         }
       }
       const bossish = e.tier === 'elite' || e.tier === 'miniboss' || e.tier === 'boss';
+      v.gy = this.ground(v.prevX + (v.currX - v.prevX) * a, v.prevZ + (v.currZ - v.prevZ) * a);
       v.update(e, this.looks, a, simDt, realDt, bossish);
 
       if (e.dashing) {
@@ -489,7 +558,7 @@ export class ActorManager {
 
       if (v.group.visible && blobCount < 160) {
         const r = Math.max(0.35, e.radius) * 2.6 * (v.tpl.archetype === 'floater' || v.tpl.archetype === 'swarm' ? 0.8 : 1);
-        _m.compose(_v.set(v.x, 0.012, v.z), _q.identity(), _s.set(r, 1, r));
+        _m.compose(_v.set(v.x, v.gy + 0.012, v.z), _q.identity(), _s.set(r, 1, r));
         this.blobs.setMatrixAt(blobCount++, _m);
       }
 

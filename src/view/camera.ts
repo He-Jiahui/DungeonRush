@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import type { AimState, DungeonLayout, FeelTier, Settings, Vec2 } from '../core/types';
 import { TUNING } from '../core/tuning';
+import { cellElevation, groundY } from './ground';
 import { damp, finiteOr } from './util';
 
-export type BlockedFn = (x: number, z: number) => boolean;
+/** y is the height of the sample (the camera boom rises with pitch); undefined = test the cell at any height */
+export type BlockedFn = (x: number, z: number, y?: number) => boolean;
 
 /** true when (x, z) lies in a solid grid cell or outside the grid */
 export function layoutBlocked(layout: DungeonLayout, x: number, z: number): boolean {
@@ -13,14 +15,41 @@ export function layoutBlocked(layout: DungeonLayout, x: number, z: number): bool
   return layout.solid[r * layout.cols + c] !== 0;
 }
 
+/** true for layouts the view builds as an open-air, multi-level instance (camera collision is then height-aware) */
+export function isOpenLayout(layout: DungeonLayout): boolean {
+  return !!layout.elevation || !!layout.theme?.sky;
+}
+
+/**
+ * Camera collision for open-air, multi-level layouts. Walls (and solid props or closed doors standing on the floor)
+ * block at any height. A ledge blocks only below the top of its parapet, a floor cell only below its own surface (the
+ * underside of a terrace), and void never: the camera may swing out over a parapet into the night. Outside the grid
+ * is open sky. Enclosed layouts keep the plain grid test (layoutBlocked), so they behave exactly as before.
+ */
+export function cameraBlocked(layout: DungeonLayout, x: number, z: number, y?: number): boolean {
+  if (!isOpenLayout(layout)) return layoutBlocked(layout, x, z);
+  const c = Math.floor((x - layout.origin.x) / layout.cell);
+  const r = Math.floor((z - layout.origin.z) / layout.cell);
+  if (!(c >= 0 && r >= 0 && c < layout.cols && r < layout.rows)) return false;
+  const i = r * layout.cols + c;
+  const t = layout.tiles[i];
+  if (t === 2) return true;
+  if (t === 0) return false;
+  if (y === undefined) return t === 1 && layout.solid[i] !== 0;
+  if (t === 3) return y < cellElevation(layout, c, r) + (layout.theme.ledgeHeight ?? 1.1) + 0.3;
+  // floor: a solid prop or closed door blocks like a wall; otherwise only the space under the floor is solid
+  if (layout.solid[i] !== 0) return true;
+  return y < groundY(layout, x, z) + 0.25;
+}
+
 /** blocked test of a square probe (centre + 4 corners) so the near plane never pokes into a wall */
-export function probeBlocked(blocked: BlockedFn, x: number, z: number, probe: number): boolean {
+export function probeBlocked(blocked: BlockedFn, x: number, z: number, probe: number, y?: number): boolean {
   return (
-    blocked(x, z) ||
-    blocked(x - probe, z - probe) ||
-    blocked(x + probe, z - probe) ||
-    blocked(x - probe, z + probe) ||
-    blocked(x + probe, z + probe)
+    blocked(x, z, y) ||
+    blocked(x - probe, z - probe, y) ||
+    blocked(x + probe, z - probe, y) ||
+    blocked(x - probe, z + probe, y) ||
+    blocked(x + probe, z + probe, y)
   );
 }
 
@@ -28,6 +57,7 @@ export function probeBlocked(blocked: BlockedFn, x: number, z: number, probe: nu
  * March a boom from (px, pz) along the horizontal direction (dirX, dirZ) — the horizontal part of a unit 3D boom,
  * so its length may be below 1 — in steps of at most `step` metres of boom length, and return the longest boom
  * length (≤ maxDist) whose every sample is free. Returns 0 when the start itself is blocked.
+ * With py / dirY given, each sample is also tested at its height py + dirY * t (height-aware collision).
  */
 export function boomLength(
   blocked: BlockedFn,
@@ -38,16 +68,18 @@ export function boomLength(
   maxDist: number,
   step = 0.25,
   probe = 0.3,
+  py?: number,
+  dirY = 0,
 ): number {
   if (!(maxDist > 0)) return 0;
-  if (probeBlocked(blocked, px, pz, probe)) return 0;
+  if (probeBlocked(blocked, px, pz, probe, py)) return 0;
   const horiz = Math.hypot(dirX, dirZ);
   // shrink the step when the boom is mostly horizontal so ground distance between samples stays ≤ step
   const s = Math.min(step, step / Math.max(horiz, 1e-3));
   let free = 0;
   for (let t = s; ; t += s) {
     const tt = Math.min(t, maxDist);
-    if (probeBlocked(blocked, px + dirX * tt, pz + dirZ * tt, probe)) return free;
+    if (probeBlocked(blocked, px + dirX * tt, pz + dirZ * tt, probe, py === undefined ? undefined : py + dirY * tt)) return free;
     free = tt;
     if (tt >= maxDist) return free;
   }
@@ -72,6 +104,11 @@ export class CameraRig {
   private fovPunch = 0;
   private hasFocus = false;
   private readonly focus = new THREE.Vector3();
+  /** smoothed floor height under the focus (follows stairs without popping) */
+  private focusY = 0;
+  private layout: DungeonLayout | null = null;
+  /** open-air layouts allow a slightly longer zoom */
+  private openAir = false;
   readonly pivot = new THREE.Vector3();
   /** camera position before shake (used for aim so aim never jitters) */
   readonly basePos = new THREE.Vector3();
@@ -107,8 +144,28 @@ export class CameraRig {
     this.trauma = 0;
     this.pendingTrauma = 0;
     this.fovPunch = 0;
-    this.focus.set(at.x, 0, at.z);
+    this.focusY = groundY(this.layout, at.x, at.z);
+    this.focus.set(at.x, this.focusY, at.z);
     this.hasFocus = true;
+  }
+
+  /** dev / screenshot rig: set the orbit directly */
+  setPose(yaw: number, pitch: number, distance: number): void {
+    const c = TUNING.camera;
+    this.yaw = finiteOr(yaw, this.yaw);
+    this.pitch = Math.min(c.maxPitch, Math.max(c.minPitch, finiteOr(pitch, this.pitch)));
+    this.distance = Math.min(this.maxDistance(), Math.max(c.minDistance, finiteOr(distance, this.distance)));
+    this.boom = this.distance;
+  }
+
+  /** the layout the rig collides with and stands on (set by the view per session; update() also takes it) */
+  setLayout(layout: DungeonLayout | null): void {
+    this.layout = layout;
+    this.openAir = !!layout && isOpenLayout(layout);
+  }
+
+  private maxDistance(): number {
+    return TUNING.camera.maxDistance * (this.openAir ? 1.25 : 1);
   }
 
   look(dx: number, dy: number, zoom: number): void {
@@ -119,7 +176,7 @@ export class CameraRig {
     const c = TUNING.camera;
     this.pitch = Math.min(c.maxPitch, Math.max(c.minPitch, this.pitch + finiteOr(dy, 0) * k * inv));
     const z = finiteOr(zoom, 0);
-    if (z !== 0) this.distance = Math.min(c.maxDistance, Math.max(c.minDistance, this.distance * (1 + z * 0.12)));
+    if (z !== 0) this.distance = Math.min(this.maxDistance(), Math.max(c.minDistance, this.distance * (1 + z * 0.12)));
   }
 
   /** damped auto-align of the yaw toward targetYaw (attract / autoplay framing); rate in 1/s */
@@ -149,24 +206,31 @@ export class CameraRig {
     const dt = Math.min(Math.max(finiteOr(realDt, 0), 0), 0.1);
     const tx = finiteOr(target.x, this.focus.x);
     const tz = finiteOr(target.z, this.focus.z);
+    if (layout !== this.layout) this.setLayout(layout);
+    const gy = groundY(layout, tx, tz);
     if (!this.hasFocus || Math.hypot(tx - this.focus.x, tz - this.focus.z) > 6) {
-      this.focus.set(tx, 0, tz);
+      this.focusY = gy;
+      this.focus.set(tx, gy, tz);
       this.hasFocus = true;
     } else {
       const k = damp(c.followRate, dt);
       this.focus.x += (tx - this.focus.x) * k;
       this.focus.z += (tz - this.focus.z) * k;
+      // a gentler rate on height so a walk up a stair glides instead of bobbing tread by tread
+      this.focusY += (gy - this.focusY) * damp(7, dt);
+      this.focus.y = this.focusY;
     }
-    const blocked: BlockedFn = layout ? (x, z) => layoutBlocked(layout, x, z) : () => false;
+    const blocked: BlockedFn = layout ? (x, z, y) => cameraBlocked(layout, x, z, y) : () => false;
+    const baseY = this.focusY;
 
     const sy = Math.sin(this.yaw);
     const cy = Math.cos(this.yaw);
     // shoulder offset toward screen-right, shortened when the player hugs a wall
     const rightX = -cy;
     const rightZ = sy;
-    const shoulder = boomLength(blocked, tx, tz, rightX, rightZ, c.shoulder, 0.2, 0.25);
-    this.pivot.set(this.focus.x + rightX * shoulder, c.height, this.focus.z + rightZ * shoulder);
-    if (probeBlocked(blocked, this.pivot.x, this.pivot.z, 0.25)) this.pivot.set(tx, c.height, tz);
+    const shoulder = boomLength(blocked, tx, tz, rightX, rightZ, c.shoulder, 0.2, 0.25, baseY + c.height, 0);
+    this.pivot.set(this.focus.x + rightX * shoulder, baseY + c.height, this.focus.z + rightZ * shoulder);
+    if (probeBlocked(blocked, this.pivot.x, this.pivot.z, 0.25, this.pivot.y)) this.pivot.set(tx, baseY + c.height, tz);
 
     this.bossBlend += ((bossActive ? 1 : 0) - this.bossBlend) * damp(2, dt);
     let want = this.distance * (1 + (c.bossDistanceMult - 1) * this.bossBlend);
@@ -176,7 +240,7 @@ export class CameraRig {
     const bx = -sy * cp;
     const bz = -cy * cp;
     if (sp < 0) want = Math.min(want, (c.height - 0.35) / -sp);
-    const hit = Math.max(MIN_BOOM, boomLength(blocked, this.pivot.x, this.pivot.z, bx, bz, want));
+    const hit = Math.max(MIN_BOOM, boomLength(blocked, this.pivot.x, this.pivot.z, bx, bz, want, 0.25, 0.3, this.pivot.y, sp));
     const goal = Math.min(want, hit);
     this.boom += (goal - this.boom) * damp(goal < this.boom ? 18 : 4, dt);
     this.boom = Math.min(this.boom, hit);
@@ -193,9 +257,9 @@ export class CameraRig {
     const oy = SHAKE_OFFSET * 0.7 * shake * (Math.sin(t * 1.57 + 1.3) * 0.6 + Math.sin(t * 3.19) * 0.4);
     const roll = SHAKE_ROLL * shake * Math.sin(t * 0.93 + 0.7);
     this.finalPos.set(this.basePos.x + rightX * ox, this.basePos.y + oy, this.basePos.z + rightZ * ox);
-    if (probeBlocked(blocked, this.finalPos.x, this.finalPos.z, 0.2)) this.finalPos.copy(this.basePos);
+    if (probeBlocked(blocked, this.finalPos.x, this.finalPos.z, 0.2, this.finalPos.y)) this.finalPos.copy(this.basePos);
     this.lookTarget.set(this.pivot.x + rightX * ox, this.pivot.y + oy, this.pivot.z + rightZ * ox);
-    if (probeBlocked(blocked, this.finalPos.x, this.finalPos.z, 0.05)) {
+    if (probeBlocked(blocked, this.finalPos.x, this.finalPos.z, 0.05, this.finalPos.y)) {
       this.finalPos.copy(this.pivot);
       this.lookTarget.set(this.pivot.x + sy, this.pivot.y - 0.2, this.pivot.z + cy);
     }
@@ -226,7 +290,8 @@ export class CameraRig {
     let x = px + Math.sin(yaw) * 20;
     let z = pz + Math.cos(yaw) * 20;
     if (this.fwd.y < -1e-4) {
-      const t = -this.basePos.y / this.fwd.y;
+      // the aim ray meets the floor level the player stands on
+      const t = (this.focusY - this.basePos.y) / this.fwd.y;
       x = this.basePos.x + this.fwd.x * t;
       z = this.basePos.z + this.fwd.z * t;
       const d = Math.hypot(x - px, z - pz);
@@ -239,8 +304,9 @@ export class CameraRig {
   }
 
   private readonly projV = new THREE.Vector3();
+  /** screen position of a point `height` metres above the floor at pos */
   project(pos: Vec2, height: number): { x: number; y: number } | null {
-    const v = this.projV.set(pos.x, height, pos.z);
+    const v = this.projV.set(pos.x, height + groundY(this.layout, pos.x, pos.z), pos.z);
     if (!Number.isFinite(v.x + v.y + v.z)) return null;
     v.applyMatrix4(this.camera.matrixWorldInverse);
     if (v.z > -this.camera.near) return null;

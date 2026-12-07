@@ -18,7 +18,7 @@ import { ParticleSystem } from './particles';
 import { qualityProfile, type QualityProfile } from './quality';
 import { RigLibrary } from './rig';
 import { ScreenOverlay } from './screen';
-import { finiteOr, scaleHex } from './util';
+import { finiteOr, mixHex, scaleHex } from './util';
 
 const KEY_DIR = new THREE.Vector3(0.42, 1, 0.3).normalize();
 const SHADOW_HALF = 22;
@@ -84,6 +84,8 @@ class View implements IView {
   private overlay: ScreenOverlay | null = null;
   private fx: FxSystem | null = null;
   private dungeon: DungeonView | null = null;
+  /** half extent of the key light's shadow box (wider over open-air instances) */
+  private shadowHalf = SHADOW_HALF;
   private session: IGameSession | null = null;
   private width = 1;
   private height = 1;
@@ -213,15 +215,31 @@ class View implements IView {
     const L = session.world.layout;
     const t = L.theme;
     this.scene.fog = new THREE.FogExp2(t.fog, Math.max(0, Math.min(0.2, finiteOr(t.fogDensity, 0.02))));
-    this.scene.background = new THREE.Color(t.fog);
+    this.scene.background = new THREE.Color(t.sky ? t.sky.horizon : t.fog);
     this.hemi.color.setHex(t.ambient);
     this.hemi.groundColor.setHex(scaleHex(t.floor, 0.5));
     this.hemi.intensity = 2.1;
     this.key.color.setHex(t.key);
     this.key.intensity = 1.9;
-    this.dungeon = new DungeonView(L, this.q, this.time, this.renderer.capabilities.getMaxAnisotropy() >= 4 ? 4 : 1);
+    const open = !!t.sky;
+    if (open) {
+      // moonlit open air: a stronger cool key carries the shapes, a softer sky fill keeps faces out of black
+      // the sky fill is a pale moonlit blue (not the theme's deep ambient), so stone in moon shadow stays a readable
+      // grey-blue instead of sinking to brown-black; the ground bounce is a neutral cool grey
+      this.hemi.color.setHex(mixHex(t.ambient, 0xb2bdd2, 0.58));
+      this.hemi.intensity = 2.5;
+      this.hemi.groundColor.setHex(mixHex(scaleHex(t.floor, 0.32), 0x2c3240, 0.5));
+      this.key.intensity = 2.6;
+    }
+    this.setShadowHalf(open ? 30 : SHADOW_HALF);
+    this.rig.camera.far = open ? 900 : 220;
+    this.rig.camera.updateProjectionMatrix();
+    this.dungeon = new DungeonView(L, this.q, this.time, this.renderer.capabilities.getMaxAnisotropy() >= 4 ? 4 : 1, KEY_DIR);
     this.scene.add(this.dungeon.root);
-    this.fx?.bind(session.world, session.playerId, this.dungeon);
+    this.rig.setLayout(L);
+    if (this.actors) this.actors.ground = this.dungeon.ground;
+    if (this.decals) this.decals.ground = this.dungeon.ground;
+    this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground);
     const p = session.player;
     this.rig.reset(p.yaw, p.pos);
     this.warm(session);
@@ -250,6 +268,9 @@ class View implements IView {
   private teardownSession(): void {
     this.dungeon?.dispose();
     this.dungeon = null;
+    this.rig?.setLayout(null);
+    if (this.actors) this.actors.ground = () => 0;
+    if (this.decals) this.decals.ground = () => 0;
     this.actors?.reset();
     this.fx?.reset();
     this.fx?.bind(null, -1, null);
@@ -283,14 +304,26 @@ class View implements IView {
     return this.rig.getAim(p);
   }
 
+  private setShadowHalf(half: number): void {
+    this.shadowHalf = half;
+    const sc = this.key.shadow.camera;
+    sc.left = -half;
+    sc.right = half;
+    sc.top = half;
+    sc.bottom = -half;
+    sc.far = half > SHADOW_HALF ? 140 : 90;
+    sc.updateProjectionMatrix();
+  }
+
   private updateKeyLight(focus: Vec2): void {
-    const texel = (SHADOW_HALF * 2) / Math.max(256, this.q.shadowMapSize);
-    _v.set(focus.x, 0, focus.z).applyMatrix4(this.lightInv);
+    const half = this.shadowHalf;
+    const texel = (half * 2) / Math.max(256, this.q.shadowMapSize);
+    _v.set(focus.x, this.dungeon ? this.dungeon.ground(focus.x, focus.z) : 0, focus.z).applyMatrix4(this.lightInv);
     _v.x = Math.round(_v.x / texel) * texel;
     _v.y = Math.round(_v.y / texel) * texel;
     _v.applyMatrix4(this.lightRot);
     this.key.target.position.copy(_v);
-    this.key.position.copy(_v).addScaledVector(KEY_DIR, 40);
+    this.key.position.copy(_v).addScaledVector(KEY_DIR, half > SHADOW_HALF ? 60 : 40);
     this.key.target.updateMatrixWorld();
   }
 
@@ -404,6 +437,25 @@ class View implements IView {
   stats(): { drawCalls: number; triangles: number; fps: number } {
     const info = this.renderer?.info.render;
     return { drawCalls: info?.calls ?? 0, triangles: info?.triangles ?? 0, fps: Math.round(this.fps * 10) / 10 };
+  }
+
+  /** dev harness: renderer counters and what the architecture builder produced */
+  debugInfo(): Record<string, unknown> {
+    const r = this.renderer;
+    return {
+      calls: r?.info.render.calls ?? 0,
+      triangles: r?.info.render.triangles ?? 0,
+      geometries: r?.info.memory.geometries ?? 0,
+      textures: r?.info.memory.textures ?? 0,
+      programs: r?.info.programs?.length ?? 0,
+      architecture: this.dungeon?.stats ?? null,
+    };
+  }
+
+  /** dev harness: hard-set the camera orbit (yaw, pitch in radians; distance in metres) */
+  debugPose(yaw: number, pitch: number, distance: number): void {
+    this.rig?.setPose(yaw, pitch, distance);
+    this.manualLook = 1e9;
   }
 
   debugState(): { camera: { x: number; y: number; z: number }; trauma: number } {

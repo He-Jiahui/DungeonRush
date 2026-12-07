@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { PartSet } from './parts';
 import { GLSL_NOISE } from './util';
+import { PROJECTILE_PRESETS, type ProjectilePreset } from './presets';
+
+export { PROJECTILE_PRESETS, type ProjectilePreset };
 
 /** immediate-mode pool of meshes sharing one geometry; each mesh owns a material clone */
 export class MeshPool {
@@ -189,13 +192,57 @@ export function pillarPool(parent: THREE.Object3D, n: number, time: THREE.IUnifo
   return new MeshPool(parent, n, geo, mat, time, 29);
 }
 
-export const PROJECTILE_PRESETS = ['bolt', 'orb', 'arrow', 'wave', 'shard', 'bomb', 'axe'] as const;
-export type ProjectilePreset = (typeof PROJECTILE_PRESETS)[number];
+/**
+ * thin flat ring in the local XZ plane (radius 1 at scale 1): halos, muzzle rings at a casting hand, rising hallow rings.
+ * uTicks > 0 cuts it into that many plates (bulwark); the band is drawn just inside radius 1.
+ */
+export function ringPool(parent: THREE.Object3D, n: number, time: THREE.IUniform): MeshPool {
+  const geo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color() }, uAlpha: { value: 1 }, uWidth: { value: 0.12 }, uTicks: { value: 0 }, uSpin: { value: 0 }, uTime: time },
+    vertexShader: /* glsl */ `
+      varying vec2 vL; varying vec3 vW;
+      void main() {
+        vL = position.xz;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vW = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor; uniform float uAlpha; uniform float uWidth; uniform float uTicks; uniform float uSpin; uniform float uTime;
+      varying vec2 vL; varying vec3 vW;
+      void main() {
+        float vNear = smoothstep(1.2, 4.0, distance(cameraPosition, vW));
+        float d = length(vL);
+        float c = 1.0 - uWidth;
+        float aa = max(fwidth(d), 1e-4);
+        float band = 1.0 - smoothstep(uWidth - aa, uWidth + aa, abs(d - c));
+        float halo = exp(-pow((d - c) / (uWidth * 2.5), 2.0)) * 0.35;
+        float plates = 1.0;
+        if (uTicks > 0.5) {
+          float ang = atan(vL.x, vL.y) / 6.2831853 + uTime * uSpin;
+          plates = step(0.22, fract(ang * uTicks)) ;
+        }
+        float a = (band * plates + halo * plates) * uAlpha * vNear * step(d, 1.0);
+        if (a < 0.002) discard;
+        gl_FragColor = vec4(uColor * (1.0 + 0.6 * band), clamp(a, 0.0, 1.0));
+        ${OUT}
+      }`,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+  });
+  return new MeshPool(parent, n, geo, mat, time, 33);
+}
 
 /** shared geometries for projectile presets; glow presets use an HDR basic material, solid ones a lit material */
 export class ProjectileShapes {
   readonly geo: Record<ProjectilePreset, THREE.BufferGeometry>;
-  readonly solid: Record<ProjectilePreset, boolean> = { bolt: false, orb: false, arrow: true, wave: false, shard: false, bomb: true, axe: true };
+  readonly solid: Record<ProjectilePreset, boolean> = {
+    bolt: false, orb: false, arrow: true, wave: false, shard: false, bomb: true, axe: true,
+    arcane_bolt: false, frost_shard: false, fire_lance: false, holy_bolt: false, hammer: true, dagger: true,
+  };
   constructor() {
     const arrow = new PartSet()
       .add(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 5), 0x6a4a2a, [0, 0, 0], [Math.PI / 2, 0, 0])
@@ -211,6 +258,18 @@ export class ProjectileShapes {
       .add(new THREE.SphereGeometry(0.22, 10, 8), 0x2a2622, [0, 0, 0])
       .add(new THREE.CylinderGeometry(0.05, 0.06, 0.1, 6), 0x5a5048, [0, 0.22, 0])
       .build().body as THREE.BufferGeometry;
+    // a thrown warhammer (spun end over end about X) and a thrown knife
+    const hammer = new PartSet()
+      .add(new THREE.CylinderGeometry(0.035, 0.035, 0.56, 5), 0x4a3424, [0, -0.06, 0])
+      .add(new THREE.BoxGeometry(0.34, 0.2, 0.2), 0xd8c07a, [0, 0.26, 0])
+      .add(new THREE.BoxGeometry(0.36, 0.06, 0.06), 0xfff0b8, [0, 0.26, 0])
+      .add(new THREE.ConeGeometry(0.05, 0.14, 4), 0xd8c07a, [0, 0.43, 0])
+      .build().body as THREE.BufferGeometry;
+    const dagger = new PartSet()
+      .add(new THREE.BoxGeometry(0.05, 0.02, 0.36), 0xd0d8d0, [0, 0, 0.12])
+      .add(new THREE.BoxGeometry(0.14, 0.025, 0.03), 0x3a4030, [0, 0, -0.07])
+      .add(new THREE.BoxGeometry(0.03, 0.03, 0.12), 0x2a2620, [0, 0, -0.14])
+      .build().body as THREE.BufferGeometry;
     this.geo = {
       bolt: new THREE.SphereGeometry(1, 10, 8).scale(0.55, 0.55, 2.0),
       orb: new THREE.IcosahedronGeometry(1, 2),
@@ -219,6 +278,13 @@ export class ProjectileShapes {
       shard: new THREE.OctahedronGeometry(1, 0).scale(0.55, 0.55, 1.8),
       bomb,
       axe,
+      // the later classes: a faceted arcane quill-bolt, a long ice splinter, a flame lance (tip forward), a holy gem
+      arcane_bolt: new THREE.OctahedronGeometry(1, 0).scale(0.45, 0.45, 1.6),
+      frost_shard: new THREE.OctahedronGeometry(1, 0).scale(0.28, 0.28, 1.8),
+      fire_lance: new THREE.ConeGeometry(0.42, 2.6, 7).rotateX(Math.PI / 2),
+      holy_bolt: new THREE.OctahedronGeometry(1, 0).scale(0.5, 0.5, 0.9),
+      hammer,
+      dagger,
     };
   }
   dispose(): void {

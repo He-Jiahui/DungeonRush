@@ -30,6 +30,8 @@ export interface RigTemplate {
   head: number;
   /** stride per step at scale 1 (gait phase advances by distance / stride) */
   stride: number;
+  /** where casts gather and bolts leave (weapon tip / book / censer); null = the hand rules the founding looks use */
+  focus: Focus;
 }
 
 /** humanoid / golem bone layout (shared by both animators) */
@@ -139,144 +141,398 @@ function humanoidBones(b: Builder, leg: number, torso: number, sh: number, hipW:
   b.bone('cape', HB.chest, 0, torso * 0.42, -chestD * 0.55);
 }
 
-function addWeapon(b: Builder, v: VisualDef, c: Palette, scale: number): void {
-  const w = v.weapon ?? 'none';
-  const hR = HB.haR;
-  const hL = HB.haL;
-  const blade = mixHex(c.metal, 0xffffff, 0.35);
-  const sword = (bone: number, len: number, width: number): void => {
-    b.part(cyl(0.025, 0.025, 0.2, 5), bone, c.dark, [0, -0.02, 0.02], [Math.PI / 2, 0, 0]);
-    b.part(box(0.24 * scale, 0.04, 0.05), bone, c.s, [0, -0.02, 0.12]);
-    b.part(box(width, 0.025, len), bone, blade, [0, -0.02, 0.14 + len / 2]);
-    b.part(box(width * 0.35, 0.03, len * 0.9), bone, c.g, [0, -0.02, 0.14 + len * 0.47], [0, 0, 0], [1, 1, 1], c.glowK * 0.55);
-  };
-  const shield = (): void => {
-    b.part(cyl(0.36, 0.36, 0.06, 8), HB.elL, c.s, [0.06, -0.15, 0.13], [Math.PI / 2, 0, 0]);
-    b.part(cyl(0.29, 0.29, 0.07, 8), HB.elL, c.metal, [0.06, -0.15, 0.15], [Math.PI / 2, 0, 0]);
-    b.part(ball(0.07, 0), HB.elL, c.g, [0.06, -0.15, 0.2], [0, 0, 0], [1, 1, 1], c.glowK);
-  };
-  switch (w) {
-    case 'sword':
-      sword(hR, 0.82, 0.075);
-      break;
-    case 'greatsword':
-      sword(hR, 1.3, 0.13);
-      break;
-    case 'axe':
-      b.part(cyl(0.03, 0.03, 0.95, 5), hR, c.dark, [0, -0.02, 0.35], [Math.PI / 2, 0, 0]);
-      b.part(box(0.05, 0.34, 0.3), hR, blade, [0, 0.12, 0.72]);
-      b.part(box(0.06, 0.05, 0.26), hR, c.g, [0, 0.27, 0.72], [0, 0, 0], [1, 1, 1], c.glowK * 0.6);
-      break;
-    case 'hammer':
-      b.part(cyl(0.035, 0.035, 1.0, 5), hR, c.dark, [0, -0.02, 0.38], [Math.PI / 2, 0, 0]);
-      b.part(box(0.36, 0.24, 0.24), hR, c.metal, [0, -0.02, 0.86]);
-      b.part(box(0.38, 0.06, 0.06), hR, c.g, [0, -0.02, 0.86], [0, 0, 0], [1, 1, 1], c.glowK * 0.7);
-      break;
-    case 'staff':
-      b.part(cyl(0.03, 0.035, 1.8, 6), hR, c.dark, [0, 0.25, 0.05]);
-      b.part(cone(0.09, 0.22, 5), hR, c.s, [0, 1.12, 0.05], [Math.PI, 0, 0]);
-      b.part(oct(0.12), hR, c.g, [0, 1.3, 0.05], [0, 0, 0], [1, 1.4, 1], c.glowK * 1.2);
-      break;
-    case 'bow':
-      b.part(new THREE.TorusGeometry(0.55, 0.028, 4, 10, Math.PI), hL, c.s, [0, -0.02, 0.06], [0, Math.PI / 2, Math.PI / 2]);
-      b.part(box(0.012, 1.08, 0.012), hL, c.g, [0, -0.02, 0.06], [0, 0, 0], [1, 1, 1], c.glowK * 0.5);
-      break;
-    case 'daggers':
-      for (const bone of [hR, hL]) {
-        b.part(box(0.05, 0.03, 0.12), bone, c.dark, [0, -0.02, 0.05]);
-        b.part(box(0.05, 0.02, 0.42), bone, blade, [0, -0.02, 0.32]);
-        b.part(box(0.018, 0.024, 0.38), bone, c.g, [0, -0.02, 0.32], [0, 0, 0], [1, 1, 1], c.glowK * 0.6);
-      }
-      break;
-    case 'shield_sword':
-      shield();
-      sword(hR, 0.75, 0.07);
-      break;
-    case 'shield_mace':
-      shield();
-      b.part(cyl(0.03, 0.03, 0.6, 5), hR, c.dark, [0, -0.02, 0.22], [Math.PI / 2, 0, 0]);
-      b.part(new THREE.DodecahedronGeometry(0.14, 0), hR, c.metal, [0, -0.02, 0.55]);
-      b.part(box(0.04, 0.32, 0.04), hR, c.g, [0, -0.02, 0.55], [0, 0, 0], [1, 1, 1], c.glowK * 0.6);
-      break;
-    case 'claws':
-      for (const [bone, sx] of [[hR, -1], [hL, 1]] as const) {
-        for (let k = -1; k <= 1; k++) b.part(cone(0.025, 0.34, 4), bone, c.g, [k * 0.04, -0.05, 0.18], [Math.PI / 2, 0, sx * 0.1 * k], [1, 1, 1], c.glowK * 0.8);
-      }
-      break;
-    case 'orb':
-      b.part(ball(0.13, 1), hL, c.g, [0, 0.12, 0.22], [0, 0, 0], [1, 1, 1], c.glowK * 1.3);
-      b.part(new THREE.TorusGeometry(0.19, 0.012, 3, 14), hL, c.s, [0, 0.12, 0.22], [Math.PI / 2, 0, 0]);
-      break;
-    default:
-      break;
+/** where a weapon gathers casts and looses bolts: a bone plus a bind-space offset (null = the old hand rules) */
+export type Focus = { bone: number; off: [number, number, number] } | null;
+
+type Weapon = NonNullable<VisualDef['weapon']>;
+type Headgear = NonNullable<VisualDef['headgear']>;
+interface WeaponCtx { b: Builder; c: Palette; m: number; blade: number }
+
+function swordPart(k: WeaponCtx, bone: number, len: number, width: number): void {
+  const { b, c } = k;
+  b.part(cyl(0.025, 0.025, 0.2, 5), bone, c.dark, [0, -0.02, 0.02], [Math.PI / 2, 0, 0]);
+  b.part(box(0.24 * k.m, 0.04, 0.05), bone, c.s, [0, -0.02, 0.12]);
+  b.part(box(width, 0.025, len), bone, k.blade, [0, -0.02, 0.14 + len / 2]);
+  b.part(box(width * 0.35, 0.03, len * 0.9), bone, c.g, [0, -0.02, 0.14 + len * 0.47], [0, 0, 0], [1, 1, 1], c.glowK * 0.55);
+}
+function roundShield(k: WeaponCtx): void {
+  const { b, c } = k;
+  b.part(cyl(0.36, 0.36, 0.06, 8), HB.elL, c.s, [0.06, -0.15, 0.13], [Math.PI / 2, 0, 0]);
+  b.part(cyl(0.29, 0.29, 0.07, 8), HB.elL, c.metal, [0.06, -0.15, 0.15], [Math.PI / 2, 0, 0]);
+  b.part(ball(0.07, 0), HB.elL, c.g, [0.06, -0.15, 0.2], [0, 0, 0], [1, 1, 1], c.glowK);
+}
+/**
+ * A short casting rod held like a pointer: it leaves the fist tilted WAND_TILT down from the hand's +Z, so with the arm
+ * thrust forward (the casting poses) it points mostly ahead instead of straight up, and hangs forward-down at rest.
+ */
+const WAND_TILT = 1.25;
+function wandPart(k: WeaponCtx): Focus {
+  const { b, c } = k;
+  const dy = -Math.sin(WAND_TILT);
+  const dz = Math.cos(WAND_TILT);
+  const at = (d: number): [number, number, number] => [0, -0.02 + dy * d, dz * d];
+  const r: [number, number, number] = [WAND_TILT, 0, 0];
+  b.part(cyl(0.016, 0.024, 0.42, 5), HB.haR, c.dark, at(0.2), [Math.PI / 2 + WAND_TILT, 0, 0]);
+  b.part(box(0.05, 0.05, 0.05), HB.haR, c.s, at(-0.01), r);
+  b.part(new THREE.TorusGeometry(0.03, 0.01, 3, 8), HB.haR, c.s, at(0.36), r);
+  b.part(oct(0.05), HB.haR, c.g, at(0.45), r, [1, 1, 1.7], c.glowK * 1.4);
+  return { bone: HB.haR, off: at(0.47) };
+}
+/** an open book that floats beside the off-hand shoulder (it never fights the arm poses) */
+function tomePart(k: WeaponCtx): void {
+  const { b, c } = k;
+  const o: [number, number, number] = [0.42, 0.2, 0.2];
+  for (const sx of [-1, 1]) {
+    b.part(box(0.16, 0.025, 0.24), HB.chest, c.s, [o[0] + sx * 0.075, o[1] + 0.02 * -sx, o[2]], [0, 0, sx * 0.28 - 0.35]);
+    b.part(box(0.14, 0.02, 0.21), HB.chest, mixHex(c.light, 0xfff4dc, 0.6), [o[0] + sx * 0.07, o[1] + 0.03 - 0.02 * sx, o[2]], [0, 0, sx * 0.28 - 0.35]);
   }
+  b.part(box(0.1, 0.01, 0.13), HB.chest, c.g, [o[0] - 0.02, o[1] + 0.07, o[2]], [0, 0, -0.35], [1, 1, 1], c.glowK * 1.1);
+}
+function polearm(k: WeaponCtx, len: number): number {
+  const { b, c } = k;
+  const mid = len / 2 - 0.65;
+  b.part(cyl(0.028, 0.032, len, 6), HB.haR, c.dark, [0, mid, 0.05]);
+  b.part(cyl(0.04, 0.04, 0.06, 6), HB.haR, c.s, [0, -0.62, 0.05]);
+  return len - 0.65;
 }
 
+/** every VisualDef weapon; returns the cast focus (null keeps the founding classes' hand rules) */
+export const WEAPON_PARTS: Record<Weapon, (k: WeaponCtx) => Focus> = {
+  none: () => null,
+  sword: (k) => { swordPart(k, HB.haR, 0.82, 0.075); return null; },
+  greatsword: (k) => { swordPart(k, HB.haR, 1.3, 0.13); return null; },
+  axe: ({ b, c, blade }) => {
+    b.part(cyl(0.03, 0.03, 0.95, 5), HB.haR, c.dark, [0, -0.02, 0.35], [Math.PI / 2, 0, 0]);
+    b.part(box(0.05, 0.34, 0.3), HB.haR, blade, [0, 0.12, 0.72]);
+    b.part(box(0.06, 0.05, 0.26), HB.haR, c.g, [0, 0.27, 0.72], [0, 0, 0], [1, 1, 1], c.glowK * 0.6);
+    return null;
+  },
+  hammer: ({ b, c }) => {
+    b.part(cyl(0.035, 0.035, 1.0, 5), HB.haR, c.dark, [0, -0.02, 0.38], [Math.PI / 2, 0, 0]);
+    b.part(box(0.36, 0.24, 0.24), HB.haR, c.metal, [0, -0.02, 0.86]);
+    b.part(box(0.38, 0.06, 0.06), HB.haR, c.g, [0, -0.02, 0.86], [0, 0, 0], [1, 1, 1], c.glowK * 0.7);
+    return null;
+  },
+  staff: ({ b, c }) => {
+    b.part(cyl(0.03, 0.035, 1.8, 6), HB.haR, c.dark, [0, 0.25, 0.05]);
+    b.part(cone(0.09, 0.22, 5), HB.haR, c.s, [0, 1.12, 0.05], [Math.PI, 0, 0]);
+    b.part(oct(0.12), HB.haR, c.g, [0, 1.3, 0.05], [0, 0, 0], [1, 1.4, 1], c.glowK * 1.2);
+    return null;
+  },
+  bow: ({ b, c }) => {
+    b.part(new THREE.TorusGeometry(0.55, 0.028, 4, 10, Math.PI), HB.haL, c.s, [0, -0.02, 0.06], [0, Math.PI / 2, Math.PI / 2]);
+    b.part(box(0.012, 1.08, 0.012), HB.haL, c.g, [0, -0.02, 0.06], [0, 0, 0], [1, 1, 1], c.glowK * 0.5);
+    return null;
+  },
+  daggers: ({ b, c, blade }) => {
+    for (const bone of [HB.haR, HB.haL]) {
+      b.part(box(0.05, 0.03, 0.12), bone, c.dark, [0, -0.02, 0.05]);
+      b.part(box(0.05, 0.02, 0.42), bone, blade, [0, -0.02, 0.32]);
+      b.part(box(0.018, 0.024, 0.38), bone, c.g, [0, -0.02, 0.32], [0, 0, 0], [1, 1, 1], c.glowK * 0.6);
+    }
+    return null;
+  },
+  shield_sword: (k) => { roundShield(k); swordPart(k, HB.haR, 0.75, 0.07); return null; },
+  shield_mace: (k) => {
+    const { b, c } = k;
+    roundShield(k);
+    b.part(cyl(0.03, 0.03, 0.6, 5), HB.haR, c.dark, [0, -0.02, 0.22], [Math.PI / 2, 0, 0]);
+    b.part(new THREE.DodecahedronGeometry(0.14, 0), HB.haR, c.metal, [0, -0.02, 0.55]);
+    b.part(box(0.04, 0.32, 0.04), HB.haR, c.g, [0, -0.02, 0.55], [0, 0, 0], [1, 1, 1], c.glowK * 0.6);
+    return null;
+  },
+  claws: ({ b, c }) => {
+    for (const [bone, sx] of [[HB.haR, -1], [HB.haL, 1]] as const) {
+      for (let k = -1; k <= 1; k++) b.part(cone(0.025, 0.34, 4), bone, c.g, [k * 0.04, -0.05, 0.18], [Math.PI / 2, 0, sx * 0.1 * k], [1, 1, 1], c.glowK * 0.8);
+    }
+    return null;
+  },
+  orb: ({ b, c }) => {
+    b.part(ball(0.13, 1), HB.haL, c.g, [0, 0.12, 0.22], [0, 0, 0], [1, 1, 1], c.glowK * 1.3);
+    b.part(new THREE.TorusGeometry(0.19, 0.012, 3, 14), HB.haL, c.s, [0, 0.12, 0.22], [Math.PI / 2, 0, 0]);
+    return null;
+  },
+  wand: (k) => wandPart(k),
+  // the caster's pair: a wand to write with and an open book floating at the shoulder
+  tome: (k) => { tomePart(k); return wandPart(k); },
+  // paired straight short blades with crossguards: longer and plainer than the Vesperblade's knives
+  shortswords: ({ b, c, blade }) => {
+    for (const bone of [HB.haR, HB.haL]) {
+      b.part(ball(0.03, 0), bone, c.s, [0, -0.02, -0.07]);
+      b.part(cyl(0.02, 0.022, 0.13, 5), bone, c.dark, [0, -0.02, 0.0], [Math.PI / 2, 0, 0]);
+      b.part(box(0.2, 0.03, 0.035), bone, c.s, [0, -0.02, 0.075]);
+      b.part(box(0.058, 0.02, 0.6), bone, blade, [0, -0.02, 0.39]);
+      b.part(cone(0.03, 0.08, 4), bone, blade, [0, -0.02, 0.73], [Math.PI / 2, 0, Math.PI / 4], [1, 1, 0.35]);
+      b.part(box(0.016, 0.026, 0.5), bone, c.g, [0, -0.02, 0.37], [0, 0, 0], [1, 1, 1], c.glowK * 0.7);
+    }
+    return null;
+  },
+  // a tall kite shield with a sun boss on the off arm and a one-handed warhammer
+  shield_hammer: ({ b, c }) => {
+    const E = HB.elL;
+    const tri = (r: number): THREE.BufferGeometry => new THREE.CylinderGeometry(r, r, 0.05, 3).rotateX(Math.PI / 2);
+    const r = 0.2656;
+    b.part(box(0.5, 0.35, 0.05), E, c.p, [0.06, -0.08, 0.12]);
+    b.part(tri(r * 1.09), E, c.p, [0.06, -0.24 - 0.5 * r * 1.09 + 0.012, 0.12]);
+    b.part(box(0.46, 0.32, 0.05), E, c.s, [0.06, -0.08, 0.14]);
+    b.part(tri(r), E, c.s, [0.06, -0.24 - 0.5 * r, 0.14]);
+    b.part(ball(0.06, 0), E, c.g, [0.06, -0.17, 0.18], [0, 0, 0], [1, 1, 0.6], c.glowK * 1.2);
+    b.part(box(0.035, 0.5, 0.02), E, c.g, [0.06, -0.24, 0.17], [0, 0, 0], [1, 1, 1], c.glowK * 0.75);
+    b.part(box(0.34, 0.035, 0.02), E, c.g, [0.06, -0.14, 0.17], [0, 0, 0], [1, 1, 1], c.glowK * 0.75);
+    b.part(cyl(0.03, 0.03, 0.72, 5), HB.haR, c.dark, [0, -0.02, 0.27], [Math.PI / 2, 0, 0]);
+    b.part(box(0.3, 0.19, 0.19), HB.haR, c.metal, [0, -0.02, 0.66]);
+    b.part(box(0.32, 0.05, 0.05), HB.haR, c.g, [0, -0.02, 0.66], [0, 0, 0], [1, 1, 1], c.glowK * 0.8);
+    b.part(cone(0.045, 0.16, 4), HB.haR, c.metal, [0, -0.02, 0.83], [Math.PI / 2, 0, 0]);
+    return { bone: HB.haR, off: [0, -0.02, 0.66] };
+  },
+  // a crook staff with a glowing censer swinging from its hook
+  censer: (k) => {
+    const { b, c } = k;
+    b.part(cyl(0.025, 0.03, 1.75, 6), HB.haR, c.dark, [0, 0.25, 0.05]);
+    b.part(new THREE.TorusGeometry(0.12, 0.024, 4, 12, (Math.PI * 4) / 3).rotateZ(-Math.PI / 3).rotateY(-Math.PI / 2), HB.haR, c.s, [0, 1.125, 0.17]);
+    b.part(box(0.012, 0.22, 0.012), HB.haR, c.metal, [0, 0.91, 0.23]);
+    b.part(oct(0.06), HB.haR, c.g, [0, 0.76, 0.23], [0, 0, 0], [1, 1.2, 1], c.glowK * 1.3);
+    b.part(new THREE.TorusGeometry(0.075, 0.01, 3, 10), HB.haR, c.metal, [0, 0.76, 0.23], [Math.PI / 2, 0, 0]);
+    b.part(new THREE.TorusGeometry(0.075, 0.01, 3, 10), HB.haR, c.metal, [0, 0.76, 0.23], [0, 0, 0]);
+    b.part(cone(0.07, 0.07, 6), HB.haR, c.s, [0, 0.84, 0.23]);
+    return { bone: HB.haR, off: [0, 0.76, 0.23] };
+  },
+  halberd: (k) => {
+    const { b, c, blade } = k;
+    const top = polearm(k, 2.1);
+    b.part(box(0.035, 0.34, 0.24), HB.haR, blade, [0, top - 0.3, 0.19]);
+    b.part(box(0.04, 0.3, 0.03), HB.haR, c.g, [0, top - 0.3, 0.315], [0, 0, 0], [1, 1, 1], c.glowK * 0.7);
+    b.part(cone(0.035, 0.34, 5), HB.haR, blade, [0, top + 0.15, 0.05]);
+    b.part(cone(0.03, 0.18, 4), HB.haR, c.metal, [0, top - 0.28, -0.06], [-Math.PI / 2, 0, 0]);
+    return { bone: HB.haR, off: [0, top, 0.05] };
+  },
+  scythe: (k) => {
+    const { b, c, blade } = k;
+    const top = polearm(k, 1.9);
+    const R = 0.48;
+    for (let i = 0; i < 6; i++) {
+      const th = Math.PI / 2 - i * 0.3 - 0.15;
+      const z = 0.05 + R * Math.cos(th);
+      const y = top - R + R * Math.sin(th);
+      const w = 0.13 * (1 - i / 7);
+      b.part(box(0.022, w, 0.17), HB.haR, blade, [0, y - w * 0.3, z], [Math.PI / 2 - th, 0, 0]);
+      b.part(box(0.026, 0.02, 0.17), HB.haR, c.g, [0, y + 0.02, z], [Math.PI / 2 - th, 0, 0], [1, 1, 1], c.glowK * 0.6);
+    }
+    return { bone: HB.haR, off: [0, top, 0.05] };
+  },
+};
+
+function addWeapon(b: Builder, v: VisualDef, c: Palette, scale: number): Focus {
+  const build = WEAPON_PARTS[v.weapon ?? 'none'] ?? WEAPON_PARTS.none;
+  return build({ b, c, m: scale, blade: mixHex(c.metal, 0xffffff, 0.35) });
+}
+
+interface HeadCtx { b: Builder; c: Palette; headR: number; skin: number; hy: number; eyes: (z: number, y: number, color: number, k: number) => void }
+const H = HB.head;
+function bareHead(k: HeadCtx): void {
+  k.b.part(ball(k.headR, 1), H, k.skin, [0, k.hy, 0]);
+}
+function helmShell(k: HeadCtx): void {
+  const { b, c, headR, hy } = k;
+  b.part(cyl(headR * 1.08, headR * 1.14, headR * 1.9, 8), H, c.metal, [0, hy, 0]);
+  b.part(ball(headR * 1.08, 1), H, c.metal, [0, hy + headR * 0.9, 0], [0, 0, 0], [1, 0.6, 1]);
+  b.part(box(headR * 1.5, 0.035, 0.03), H, c.g, [0, hy + 0.02, headR * 1.12], [0, 0, 0], [1, 1, 1], c.glowK);
+}
+
+/** every VisualDef headgear (the head itself is part of the headgear: hoods and helms replace it) */
+export const HEADGEAR_PARTS: Record<Headgear, (k: HeadCtx) => void> = {
+  helm: (k) => {
+    helmShell(k);
+    k.b.part(box(0.05, k.headR * 0.9, k.headR * 1.6), H, k.c.s, [0, k.hy + k.headR * 1.25, -0.02]);
+  },
+  hood: ({ b, c, headR, hy, eyes }) => {
+    b.part(cone(headR * 1.75, headR * 3.2, 7), H, c.s, [0, hy + headR * 0.6, -headR * 0.15], [-0.18, 0, 0]);
+    b.part(ball(headR * 0.95, 1), H, 0x0b0a10, [0, hy, headR * 0.12]);
+    eyes(headR * 0.95, 0.0, c.g, c.glowK * 1.2);
+    b.part(cyl(headR * 2.2, headR * 2.8, headR * 1.0, 8), H, c.s, [0, headR * 0.15, -0.02]);
+  },
+  horns: (k) => {
+    const { b, c, headR, hy, eyes } = k;
+    bareHead(k);
+    eyes(headR * 0.9, 0.02, c.g, c.glowK);
+    for (const sx of [-1, 1]) b.part(cone(headR * 0.32, headR * 2.4, 5), H, c.light, [sx * headR * 0.95, hy + headR * 0.95, -0.02], [0.35, 0, -sx * 0.75]);
+  },
+  crown: (k) => {
+    const { b, c, headR, hy, eyes } = k;
+    bareHead(k);
+    eyes(headR * 0.9, 0.02, c.g, c.glowK);
+    b.part(cyl(headR * 1.05, headR * 1.0, headR * 0.45, 10), H, c.s, [0, hy + headR * 0.75, 0]);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      b.part(cone(headR * 0.18, headR * 0.6, 4), H, c.g, [Math.sin(a) * headR, hy + headR * 1.2, Math.cos(a) * headR], [0, 0, 0], [1, 1, 1], c.glowK * 0.9);
+    }
+  },
+  mask: ({ b, c, headR, hy, eyes }) => {
+    b.part(ball(headR, 1), H, c.dark, [0, hy, 0]);
+    b.part(box(headR * 1.6, headR * 1.8, 0.05), H, c.light, [0, hy, headR * 0.92]);
+    eyes(headR * 1.0, 0.03, c.g, c.glowK * 1.3);
+  },
+  none: (k) => {
+    const { b, c, headR, hy, eyes } = k;
+    bareHead(k);
+    b.part(ball(headR * 1.04, 1), H, scaleHex(c.s, 0.5), [0, hy + headR * 0.3, -headR * 0.15], [0, 0, 0], [1, 0.75, 1]);
+    eyes(headR * 0.92, 0.02, 0x1a1418, 1);
+  },
+  // the caster's tall pointed hat: a wide brim and a crown that bends back, a star at the tip
+  hat: (k) => {
+    const { b, c, headR, hy, eyes } = k;
+    bareHead(k);
+    eyes(headR * 0.92, 0.0, c.g, c.glowK);
+    const brim = hy + headR * 0.55;
+    b.part(cyl(headR * 2.6, headR * 2.6, 0.03, 12), H, c.p, [0, brim, 0], [-0.1, 0, 0]);
+    b.part(cyl(headR * 1.28, headR * 1.28, headR * 0.24, 10), H, c.g, [0, brim + headR * 0.14, -0.01], [0, 0, 0], [1, 1, 1], c.glowK * 0.55);
+    b.part(cone(headR * 1.2, headR * 2.4, 8), H, c.p, [0, brim + headR * 1.3, -headR * 0.12], [-0.16, 0, 0]);
+    b.part(cone(headR * 0.55, headR * 1.5, 6), H, c.p, [0, brim + headR * 2.75, -headR * 0.62], [-0.75, 0, 0]);
+    b.part(oct(headR * 0.26), H, c.g, [0, brim + headR * 3.2, -headR * 1.18], [0, 0, 0], [1, 1, 1], c.glowK * 1.4);
+  },
+  // a tall split mitre with a glowing front band and two ribbons down the back
+  mitre: (k) => {
+    const { b, c, headR, hy, eyes } = k;
+    bareHead(k);
+    eyes(headR * 0.92, 0.0, 0x1a1418, 1);
+    const base = hy + headR * 0.5;
+    b.part(cyl(headR * 1.06, headR * 1.02, headR * 0.34, 10), H, c.s, [0, base, 0]);
+    // the cloth is toned down from the robe colour so a near-white mitre does not bloom into a solid cone of light
+    b.part(cone(headR * 1.25, headR * 2.9, 4).rotateY(Math.PI / 4), H, scaleHex(c.p, 0.74), [0, base + headR * 1.55, 0], [0, 0, 0], [1, 1, 0.58]);
+    b.part(box(headR * 0.14, headR * 2.1, 0.02), H, c.g, [0, base + headR * 1.25, headR * 0.5], [-0.24, 0, 0], [1, 1, 1], c.glowK * 0.5);
+    b.part(box(headR * 1.3, headR * 0.16, 0.02), H, c.g, [0, base + headR * 0.55, headR * 0.66], [-0.24, 0, 0], [1, 1, 1], c.glowK * 0.45);
+    for (const sx of [-1, 1]) b.part(box(0.05, headR * 2.2, 0.015), H, c.s, [sx * headR * 0.38, hy - headR * 0.55, -headR * 0.9], [0.12, 0, 0]);
+  },
+  // a snug cowl with a forward peak and a mask over the mouth: a face you only see by its eyes
+  cowl: ({ b, c, headR, hy, eyes }) => {
+    const cloth = c.p;
+    b.part(ball(headR * 0.95, 1), H, 0x0b0a10, [0, hy, headR * 0.1]);
+    eyes(headR * 0.93, 0.05, c.g, c.glowK * 1.4);
+    b.part(cone(headR * 1.42, headR * 2.3, 7), H, cloth, [0, hy + headR * 0.5, -headR * 0.32], [-0.42, 0, 0]);
+    b.part(cone(headR * 0.5, headR * 0.6, 5), H, cloth, [0, hy + headR * 1.05, headR * 0.55], [1.2, 0, 0]);
+    b.part(box(headR * 1.55, headR * 0.85, 0.05), H, mixHex(c.g, c.s, 0.55), [0, hy - headR * 0.42, headR * 0.86]);
+    b.part(cyl(headR * 1.85, headR * 2.45, headR * 0.75, 8), H, cloth, [0, headR * 0.15, -0.01]);
+  },
+  // a closed helm with swept wings at the temples
+  winged_helm: (k) => {
+    const { b, c, headR, hy } = k;
+    helmShell(k);
+    for (const sx of [-1, 1]) {
+      for (let f = 0; f < 3; f++) {
+        b.part(box(0.028, headR * (1.75 - f * 0.4), headR * 0.42), H, f === 0 ? c.light : mixHex(c.light, c.metal, 0.4),
+          [sx * headR * (1.15 + f * 0.04), hy + headR * (0.95 - f * 0.12), -headR * (0.05 + f * 0.38)], [-0.55 - f * 0.22, 0, -sx * (0.42 + f * 0.12)]);
+      }
+      b.part(box(0.03, headR * 1.5, 0.025), H, c.g, [sx * headR * 1.17, hy + headR * 1.0, headR * 0.12], [-0.55, 0, -sx * 0.42], [1, 1, 1], c.glowK * 0.6);
+    }
+  },
+  // bare head with a thin glowing band and a brow gem
+  circlet: (k) => {
+    const { b, c, headR, hy, eyes } = k;
+    bareHead(k);
+    b.part(ball(headR * 1.04, 1), H, scaleHex(c.s, 0.6), [0, hy + headR * 0.3, -headR * 0.15], [0, 0, 0], [1, 0.75, 1]);
+    eyes(headR * 0.92, 0.02, 0x1a1418, 1);
+    b.part(new THREE.TorusGeometry(headR * 1.07, 0.02, 4, 18), H, c.g, [0, hy + headR * 0.38, 0], [Math.PI / 2 + 0.12, 0, 0], [1, 1, 1], c.glowK * 1.1);
+    b.part(oct(headR * 0.22), H, c.g, [0, hy + headR * 0.42, headR * 1.06], [0, 0, 0], [0.8, 1.2, 0.6], c.glowK * 1.5);
+  },
+};
+
 function addHeadgear(b: Builder, v: VisualDef, c: Palette, headR: number, skin: number): void {
-  const hg = v.headgear ?? 'none';
-  const H = HB.head;
   const hy = headR * 1.15;
   const eyes = (z: number, y: number, color: number, k: number): void => {
     b.part(box(0.045, 0.025, 0.02), H, color, [-headR * 0.38, hy + y, z], [0, 0, 0], [1, 1, 1], k);
     b.part(box(0.045, 0.025, 0.02), H, color, [headR * 0.38, hy + y, z], [0, 0, 0], [1, 1, 1], k);
   };
-  switch (hg) {
-    case 'helm':
-      b.part(cyl(headR * 1.08, headR * 1.14, headR * 1.9, 8), H, c.metal, [0, hy, 0]);
-      b.part(ball(headR * 1.08, 1), H, c.metal, [0, hy + headR * 0.9, 0], [0, 0, 0], [1, 0.6, 1]);
-      b.part(box(headR * 1.5, 0.035, 0.03), H, c.g, [0, hy + 0.02, headR * 1.12], [0, 0, 0], [1, 1, 1], c.glowK);
-      b.part(box(0.05, headR * 0.9, headR * 1.6), H, c.s, [0, hy + headR * 1.25, -0.02]);
-      break;
-    case 'hood':
-      b.part(cone(headR * 1.75, headR * 3.2, 7), H, c.s, [0, hy + headR * 0.6, -headR * 0.15], [-0.18, 0, 0]);
-      b.part(ball(headR * 0.95, 1), H, 0x0b0a10, [0, hy, headR * 0.12]);
-      eyes(headR * 0.95, 0.0, c.g, c.glowK * 1.2);
-      b.part(cyl(headR * 2.2, headR * 2.8, headR * 1.0, 8), H, c.s, [0, headR * 0.15, -0.02]);
-      break;
-    case 'horns':
-      b.part(ball(headR, 1), H, skin, [0, hy, 0]);
-      eyes(headR * 0.9, 0.02, c.g, c.glowK);
-      for (const sx of [-1, 1]) {
-        b.part(cone(headR * 0.32, headR * 2.4, 5), H, c.light, [sx * headR * 0.95, hy + headR * 0.95, -0.02], [0.35, 0, -sx * 0.75]);
+  (HEADGEAR_PARTS[v.headgear ?? 'none'] ?? HEADGEAR_PARTS.none)({ b, c, headR, skin, hy, eyes });
+}
+
+interface ExtraCtx { b: Builder; c: Palette; ex: readonly string[]; chestW: number; chestD: number; torso: number; headR: number; leg: number; hipW: number }
+
+/** every VisualDef extra the view honours, by name */
+export const EXTRA_PARTS: Record<string, (k: ExtraCtx) => void> = {
+  cape: ({ b, c, chestW, leg }) => {
+    b.part(box(chestW * 0.95, leg * 0.95, 0.03), HB.cape, c.s, [0, -leg * 0.47, -0.02], [0.06, 0, 0]);
+    b.part(box(chestW * 0.95, 0.06, 0.035), HB.cape, c.g, [0, -leg * 0.93, -0.02], [0.06, 0, 0], [1, 1, 1], c.glowK * 0.5);
+  },
+  halo: ({ b, c, headR }) => b.part(new THREE.TorusGeometry(headR * 1.5, 0.02, 4, 18), HB.head, c.g, [0, headR * 3.0, -0.05], [Math.PI / 2 - 0.25, 0, 0], [1, 1, 1], c.glowK * 1.2),
+  frost: (k) => crystalsPart(k, 0xbfefff),
+  // drawn once with the frost colour when a def lists both
+  // robed casters (only the later classes wear a robe) get a smaller halo of shards riding behind the shoulders, so the
+  // glow frames the head instead of covering the face; every other def keeps the original chest cluster
+  crystals: (k) => {
+    if (k.ex.includes('frost')) return;
+    if (!k.ex.includes('robe')) return crystalsPart(k, k.c.g);
+    const { b, c, chestW } = k;
+    for (const [x, y, z, rz, s] of [[-1, 0.42, -0.2, 0.5, 1], [1, 0.42, -0.2, -0.5, 1], [-0.55, 0.6, -0.26, 0.25, 0.8], [0.55, 0.6, -0.26, -0.25, 0.8], [0, 0.7, -0.28, 0, 0.7]]) {
+      b.part(oct(0.06 * s), HB.chest, c.g, [x * chestW * 0.75, y, z], [0, 0, rz], [0.55, 1.7, 0.55], c.glowK * 0.5);
+    }
+  },
+  tendrils: ({ b, c, chestW, chestD, leg }) => {
+    for (const x of [-0.12, 0, 0.12]) b.part(cone(0.05, leg * 0.8, 5), HB.spine, c.s, [x * chestW * 4, -leg * 0.3, -chestD * 0.55], [Math.PI - 0.25, 0, x], [1, 1, 1]);
+  },
+  // drawn with the arms (shoulder plates) and the beast tail (glowing tip); nothing more to add here
+  pauldrons: () => undefined,
+  embers: () => undefined,
+  // a long robe flaring from the hips, hem trimmed in the glow colour
+  robe: ({ b, c, hipW, leg }) => {
+    const top = hipW * 0.62;
+    const bot = hipW * 1.05 + 0.12;
+    const len = leg * 0.8;
+    b.part(cyl(top, bot, len, 9), HB.hips, c.p, [0, 0.08 - len / 2, 0], [0, 0, 0], [1, 1, 0.86]);
+    b.part(cyl(bot + 0.012, bot + 0.012, 0.045, 9), HB.hips, c.g, [0, 0.1 - len, 0], [0, 0, 0], [1, 1, 0.86], c.glowK * 0.45);
+    b.part(box(top * 0.55, len * 0.92, 0.02), HB.hips, c.s, [0, 0.08 - len / 2, (top + bot) * 0.5 * 0.86 - 0.005], [-Math.atan((bot - top) / len) * 0.86, 0, 0]);
+  },
+  // a cloth tabard front and back, with a glowing emblem on the chest
+  tabard: ({ b, c, chestW, chestD, torso, hipW, leg }) => {
+    b.part(box(chestW * 0.5, torso * 0.6, 0.03), HB.chest, c.s, [0, torso * 0.08, chestD * 0.98]);
+    b.part(oct(chestW * 0.1), HB.chest, c.g, [0, torso * 0.12, chestD * 1.02], [0, 0, 0], [1, 1.3, 0.4], c.glowK * 0.9);
+    for (const sz of [1, -1]) {
+      b.part(box(hipW * 0.8, leg * 0.55, 0.025), HB.hips, c.s, [0, -leg * 0.24, sz * chestD * 0.58], [sz * -0.06, 0, 0]);
+      b.part(box(hipW * 0.8, 0.04, 0.03), HB.hips, c.g, [0, -leg * 0.5, sz * chestD * 0.6], [sz * -0.06, 0, 0], [1, 1, 1], c.glowK * 0.45);
+    }
+  },
+  // a neck wrap with two tails that stream behind on the cape bone
+  scarf: ({ b, c, chestW, torso, leg }) => {
+    const col = mixHex(c.g, c.p, 0.4);
+    b.part(new THREE.TorusGeometry(chestW * 0.34, 0.055, 5, 12), HB.chest, col, [0, torso * 0.45, 0.01], [Math.PI / 2 - 0.15, 0, 0]);
+    b.part(box(0.1, leg * 0.52, 0.025), HB.cape, col, [0.07, -leg * 0.22, -0.035], [0.2, 0, 0.08]);
+    b.part(box(0.085, leg * 0.36, 0.025), HB.cape, scaleHex(col, 0.8), [-0.06, -leg * 0.15, -0.025], [0.14, 0, -0.12]);
+  },
+  // feathered wings fanned from the shoulder blades
+  wings: ({ b, c, chestW, chestD, torso }) => {
+    for (const sx of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        const a = 0.35 + i * 0.3;
+        const len = torso * (1.55 - i * 0.2);
+        const rx = sx * chestW * 0.2 + sx * Math.sin(a) * len * 0.5;
+        const ry = torso * 0.32 + Math.cos(a) * len * 0.5;
+        b.part(box(0.06, len, 0.2 - i * 0.02), HB.chest, i === 0 ? c.light : mixHex(c.light, c.s, i * 0.12), [rx, ry, -chestD * 0.75 - i * 0.02], [-0.3, 0, -sx * a]);
       }
-      break;
-    case 'crown':
-      b.part(ball(headR, 1), H, skin, [0, hy, 0]);
-      eyes(headR * 0.9, 0.02, c.g, c.glowK);
-      b.part(cyl(headR * 1.05, headR * 1.0, headR * 0.45, 10), H, c.s, [0, hy + headR * 0.75, 0]);
-      for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * Math.PI * 2;
-        b.part(cone(headR * 0.18, headR * 0.6, 4), H, c.g, [Math.sin(a) * headR, hy + headR * 1.2, Math.cos(a) * headR], [0, 0, 0], [1, 1, 1], c.glowK * 0.9);
-      }
-      break;
-    case 'mask':
-      b.part(ball(headR, 1), H, c.dark, [0, hy, 0]);
-      b.part(box(headR * 1.6, headR * 1.8, 0.05), H, c.light, [0, hy, headR * 0.92]);
-      eyes(headR * 1.0, 0.03, c.g, c.glowK * 1.3);
-      break;
-    default:
-      b.part(ball(headR, 1), H, skin, [0, hy, 0]);
-      b.part(ball(headR * 1.04, 1), H, scaleHex(c.s, 0.5), [0, hy + headR * 0.3, -headR * 0.15], [0, 0, 0], [1, 0.75, 1]);
-      eyes(headR * 0.92, 0.02, 0x1a1418, 1);
+      b.part(box(0.03, torso * 1.4, 0.03), HB.chest, c.g, [sx * chestW * 0.2 + sx * Math.sin(0.35) * torso * 0.72, torso * 0.32 + Math.cos(0.35) * torso * 0.72, -chestD * 0.72], [-0.3, 0, -sx * 0.35], [1, 1, 1], c.glowK * 0.4);
+    }
+  },
+  // a small lantern hanging at the off-hand hip
+  lantern: ({ b, c, hipW }) => {
+    const x = hipW * 0.62;
+    b.part(box(0.012, 0.12, 0.012), HB.hips, c.metal, [x, -0.06, 0.06]);
+    b.part(cone(0.07, 0.07, 6), HB.hips, c.s, [x, -0.12, 0.06]);
+    b.part(oct(0.05), HB.hips, c.g, [x, -0.2, 0.06], [0, 0, 0], [1, 1.3, 1], c.glowK * 1.3);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      b.part(box(0.012, 0.13, 0.012), HB.hips, c.metal, [x + Math.cos(a) * 0.055, -0.2, 0.06 + Math.sin(a) * 0.055]);
+    }
+    b.part(cyl(0.065, 0.065, 0.02, 6), HB.hips, c.s, [x, -0.27, 0.06]);
+  },
+};
+function crystalsPart({ b, c, chestW, chestD }: ExtraCtx, col: number): void {
+  for (const [x, y, z, rz] of [[-0.12, 0.1, -0.2, 0.4], [0.1, 0.2, -0.22, -0.3], [0, 0.32, -0.18, 0.1], [-0.25, 0.35, 0, 0.8], [0.25, 0.35, 0, -0.8]]) {
+    b.part(oct(0.09), HB.chest, col, [x * chestW * 2.2, y, z * chestD * 4], [0, 0, rz], [0.6, 1.8, 0.6], c.glowK * 0.8);
   }
 }
 
-function addExtras(b: Builder, v: VisualDef, c: Palette, d: { chestW: number; chestD: number; torso: number; headR: number; leg: number }): void {
+function addExtras(b: Builder, v: VisualDef, c: Palette, d: { chestW: number; chestD: number; torso: number; headR: number; leg: number; hipW: number }): void {
   const ex = v.extras ?? [];
-  if (ex.includes('cape')) {
-    b.part(box(d.chestW * 0.95, d.leg * 0.95, 0.03), HB.cape, c.s, [0, -d.leg * 0.47, -0.02], [0.06, 0, 0]);
-    b.part(box(d.chestW * 0.95, 0.06, 0.035), HB.cape, c.g, [0, -d.leg * 0.93, -0.02], [0.06, 0, 0], [1, 1, 1], c.glowK * 0.5);
-  }
-  if (ex.includes('halo')) b.part(new THREE.TorusGeometry(d.headR * 1.5, 0.02, 4, 18), HB.head, c.g, [0, d.headR * 3.0, -0.05], [Math.PI / 2 - 0.25, 0, 0], [1, 1, 1], c.glowK * 1.2);
-  if (ex.includes('frost') || ex.includes('crystals')) {
-    const col = ex.includes('frost') ? 0xbfefff : c.g;
-    for (const [x, y, z, rz] of [[-0.12, 0.1, -0.2, 0.4], [0.1, 0.2, -0.22, -0.3], [0, 0.32, -0.18, 0.1], [-0.25, 0.35, 0, 0.8], [0.25, 0.35, 0, -0.8]]) {
-      b.part(oct(0.09), HB.chest, col, [x * d.chestW * 2.2, y, z * d.chestD * 4], [0, 0, rz], [0.6, 1.8, 0.6], c.glowK * 0.8);
-    }
-  }
-  if (ex.includes('tendrils')) {
-    for (const x of [-0.12, 0, 0.12]) b.part(cone(0.05, d.leg * 0.8, 5), HB.spine, c.s, [x * d.chestW * 4, -d.leg * 0.3, -d.chestD * 0.55], [Math.PI - 0.25, 0, x], [1, 1, 1]);
-  }
+  // table order, not the def's order, so a def's geometry never depends on how its list happens to be written
+  for (const name of Object.keys(EXTRA_PARTS)) if (ex.includes(name)) EXTRA_PARTS[name]({ b, c, ex, ...d });
 }
 
 function buildHumanoid(key: string, v: VisualDef): RigTemplate {
@@ -316,10 +572,10 @@ function buildHumanoid(key: string, v: VisualDef): RigTemplate {
     b.part(cyl(L * 1.05, L * 0.9, leg * 0.46, 6), kn, c.p, [0, -leg * 0.23, 0]);
     b.part(box(L * 2.0, 0.09, L * 3.2), kn, c.s, [0, -leg * 0.46 - 0.01, L * 0.8]);
   }
-  addWeapon(b, v, c, m);
-  addExtras(b, v, c, { chestW: P.chestW * m, chestD: P.chestD * m, torso, headR: P.headR * m, leg });
+  const focus = addWeapon(b, v, c, m);
+  addExtras(b, v, c, { chestW: P.chestW * m, chestD: P.chestD * m, torso, headR: P.headR * m, leg, hipW: P.hipW * m });
   const height = leg + 0.1 + torso + 0.03 + P.headR * m * 2.4;
-  return b.build(key, 'humanoid', { height, chestY: leg + 0.1 + torso * 0.6, handR: HB.haR, handL: HB.haL, head: HB.head, stride: leg * 0.95 });
+  return b.build(key, 'humanoid', { height, chestY: leg + 0.1 + torso * 0.6, handR: HB.haR, handL: HB.haL, head: HB.head, stride: leg * 0.95, focus });
 }
 
 function buildGolem(key: string, v: VisualDef): RigTemplate {
@@ -355,9 +611,9 @@ function buildGolem(key: string, v: VisualDef): RigTemplate {
     b.part(cyl(0.17 * k, 0.2 * k, leg * 0.5, 6), kn, rock, [0, -leg * 0.24, 0]);
     b.part(box(0.36 * k, 0.12, 0.42 * k), kn, c.s, [0, -leg * 0.46, 0.06]);
   }
-  addExtras(b, v, c, { chestW: 1.0 * k, chestD: 0.5 * k, torso, headR: 0.2 * k, leg });
+  addExtras(b, v, c, { chestW: 1.0 * k, chestD: 0.5 * k, torso, headR: 0.2 * k, leg, hipW: 0.5 * k });
   const height = leg + 0.1 + torso + 0.4 * k;
-  return b.build(key, 'golem', { height, chestY: leg + 0.1 + torso * 0.5, handR: HB.haR, handL: HB.haL, head: HB.head, stride: leg * 1.1 });
+  return b.build(key, 'golem', { height, chestY: leg + 0.1 + torso * 0.5, handR: HB.haR, handL: HB.haL, head: HB.head, stride: leg * 1.1, focus: null });
 }
 
 function buildBeast(key: string, v: VisualDef): RigTemplate {
@@ -406,7 +662,7 @@ function buildBeast(key: string, v: VisualDef): RigTemplate {
   b.part(cone(0.08 * k, 0.28 * L, 5), BB.tail0, c.p, [0, 0, -0.12 * L], [-Math.PI / 2, 0, 0]);
   b.part(cone(0.06 * k, 0.26 * L, 5), BB.tail1, c.dark, [0, 0, -0.12 * L], [-Math.PI / 2, 0, 0]);
   b.part(cone(0.045 * k, 0.22 * L, 4), BB.tail2, (v.extras ?? []).includes('embers') ? c.g : c.s, [0, 0, -0.1 * L], [-Math.PI / 2, 0, 0], [1, 1, 1], (v.extras ?? []).includes('embers') ? c.glowK : 0);
-  return b.build(key, 'beast', { height: h + 0.45 * k, chestY: h, handR: BB.jaw, handL: BB.head, head: BB.head, stride: legLen * 0.9 });
+  return b.build(key, 'beast', { height: h + 0.45 * k, chestY: h, handR: BB.jaw, handL: BB.head, head: BB.head, stride: legLen * 0.9, focus: null });
 }
 
 function buildFloater(key: string, v: VisualDef): RigTemplate {
@@ -445,7 +701,7 @@ function buildFloater(key: string, v: VisualDef): RigTemplate {
   }
   else if (hg === 'helm' || hg === 'mask') b.part(box(r * 1.3, r * 0.6, r * 0.2), FB.crown, c.light, [0, -r * 0.5, r * 0.65]);
   if (v.weapon === 'orb' || v.weapon === 'staff') b.part(ball(r * 0.3, 1), FB.eye, c.g, [0, -r * 0.5, r * 1.2], [0, 0, 0], [1, 1, 1], c.glowK * 1.3);
-  return b.build(key, 'floater', { height: 1.25 * k + r * 1.4, chestY: 1.25 * k, handR: FB.eye, handL: FB.eye, head: FB.core, stride: 1.2 });
+  return b.build(key, 'floater', { height: 1.25 * k + r * 1.4, chestY: 1.25 * k, handR: FB.eye, handL: FB.eye, head: FB.core, stride: 1.2, focus: null });
 }
 
 function buildSerpent(key: string, v: VisualDef): RigTemplate {
@@ -477,7 +733,7 @@ function buildSerpent(key: string, v: VisualDef): RigTemplate {
   if ((v.extras ?? []).includes('crystals') || (v.extras ?? []).includes('frost')) {
     for (let i = 1; i < 6; i += 2) b.part(oct(0.09 * k), SB.body0 + i, c.g, [0, 0.3 * k, -seg * 0.3], [0, 0, 0], [0.6, 1.8, 0.6], c.glowK);
   }
-  return b.build(key, 'serpent', { height: 1.45 * k, chestY: 0.75 * k, handR: SB.head, handL: SB.head, head: SB.head, stride: 1.4 * k });
+  return b.build(key, 'serpent', { height: 1.45 * k, chestY: 0.75 * k, handR: SB.head, handL: SB.head, head: SB.head, stride: 1.4 * k, focus: null });
 }
 
 function buildSwarm(key: string, v: VisualDef): RigTemplate {
@@ -495,7 +751,7 @@ function buildSwarm(key: string, v: VisualDef): RigTemplate {
     b.part(box(0.26 * k, 0.012, 0.12 * k), m + 1, c.s, [0.13 * k, 0, 0]);
     b.part(box(0.26 * k, 0.012, 0.12 * k), m + 2, c.s, [-0.13 * k, 0, 0]);
   }
-  return b.build(key, 'swarm', { height: 1.6 * k, chestY: 1.0, handR: 1, handL: 1, head: 1, stride: 1.2 });
+  return b.build(key, 'swarm', { height: 1.6 * k, chestY: 1.0, handR: 1, handL: 1, head: 1, stride: 1.2, focus: null });
 }
 
 function visualKey(v: VisualDef): string {

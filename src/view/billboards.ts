@@ -193,6 +193,46 @@ function drawGlyphAtlas(): HTMLCanvasElement {
   tile(7, () => poly([[0, -46], [32, 0], [0, 46], [-32, 0]], true));
   // 8 cross
   tile(8, () => poly([[-12, -44], [12, -44], [12, -12], [44, -12], [44, 12], [12, 12], [12, 44], [-12, 44], [-12, 12], [-44, 12], [-44, -12], [-12, -12]], true));
+  // 9 rune: a written sigil (ring, inner triangle, three ticks) for casting hands
+  tile(9, () => {
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 5;
+    poly([[0, -34], [29, 17], [-29, 17]], false);
+    ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.stroke();
+    for (let k = 0; k < 3; k++) {
+      const a = (k * Math.PI * 2) / 3 + Math.PI / 3 - Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * 30, Math.sin(a) * 30); ctx.lineTo(Math.cos(a) * 52, Math.sin(a) * 52); ctx.stroke();
+    }
+  });
+  // 10 ring: a thin halo
+  tile(10, () => {
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.stroke();
+  });
+  // 11 pip: a solid dot (stack counters)
+  tile(11, () => {
+    ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill();
+  });
+  // 12 sun: disc with eight rays (holy flares)
+  tile(12, () => {
+    ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 7;
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      const r1 = k % 2 ? 36 : 52;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * 26, Math.sin(a) * 26); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.stroke();
+    }
+  });
+  // 13 drop: a falling drip (venom)
+  tile(13, () => {
+    ctx.beginPath();
+    ctx.moveTo(0, -46);
+    ctx.bezierCurveTo(14, -18, 30, 4, 30, 18);
+    ctx.arc(0, 18, 30, 0, Math.PI);
+    ctx.bezierCurveTo(-30, 4, -14, -18, 0, -46);
+    ctx.fill();
+  });
   return canvas;
 }
 

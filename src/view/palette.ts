@@ -39,7 +39,7 @@ export const PRIMER_COLOR: Record<string, number> = {
 export const PRIMER_GLYPH: Record<string, number> = { sunder: 0, ignite: 1, chill: 2, mark: 3, shock: 4 };
 
 /** Glyph atlas tiles (see glyphs.ts). */
-export const GLYPH = { sunder: 0, ignite: 1, chill: 2, mark: 3, shock: 4, star: 5, alert: 6, diamond: 7, cross: 8 } as const;
+export const GLYPH = { sunder: 0, ignite: 1, chill: 2, mark: 3, shock: 4, star: 5, alert: 6, diamond: 7, cross: 8, rune: 9, ring: 10, pip: 11, sun: 12, drop: 13 } as const;
 
 /** Impact preset → colour; unknown presets fall back to the school colour. */
 export const IMPACT_COLOR: Record<string, number> = {
@@ -55,7 +55,7 @@ export const IMPACT_COLOR: Record<string, number> = {
 };
 
 /** Zone looks: pattern ids understood by the decal shader. */
-export const ZONE_PATTERN = { fire: 0, frost: 1, radiant: 2, swirl: 3, storm: 4, rune: 5, quake: 6 } as const;
+export const ZONE_PATTERN = { fire: 0, frost: 1, radiant: 2, swirl: 3, storm: 4, rune: 5, quake: 6, starRune: 7, smoke: 8, hallowed: 9 } as const;
 export interface ZoneLook { pattern: number; color: number; rim: number }
 export const ZONE_LOOKS: Record<string, ZoneLook> = {
   fire_pool: { pattern: ZONE_PATTERN.fire, color: 0xff5a14, rim: 0xffb04a },
@@ -67,6 +67,10 @@ export const ZONE_LOOKS: Record<string, ZoneLook> = {
   quake: { pattern: ZONE_PATTERN.quake, color: 0xd8742a, rim: 0xffc27a },
   poison: { pattern: ZONE_PATTERN.swirl, color: 0x6cff3a, rim: 0xd2ff9a },
   holy_ground: { pattern: ZONE_PATTERN.radiant, color: 0xffd25a, rim: 0xfff2c0 },
+  // the later classes: starlight (violet fill, pale gold rim: never the orange-red of danger), soot, consecrated gold
+  star_rune: { pattern: ZONE_PATTERN.starRune, color: 0x5d6cff, rim: 0xfff0cc },
+  smoke: { pattern: ZONE_PATTERN.smoke, color: 0x7f887c, rim: 0xc4ccbc },
+  hallowed: { pattern: ZONE_PATTERN.hallowed, color: 0xffc24a, rim: 0xfff4c8 },
 };
 const ZONE_BY_SCHOOL: Record<School, string> = {
   physical: 'quake', fire: 'fire_pool', frost: 'frost_field', storm: 'storm', shadow: 'void_pool',
@@ -91,4 +95,8 @@ export const AURA_COLOR: Record<string, number> = {
   ward: 0xffd25a,
   bleed: 0xd0102a,
   poison: 0x7dff3a,
+  venom: 0x9cff4a,
+  blessing: 0xffe6a0,
+  bulwark: 0xffd27a,
+  veil: 0xb4a8d8,
 };

@@ -15,7 +15,14 @@ import {
 } from './palette';
 import { DUST, EMBER, GLOW, MOTE, SHARD, SPARK, type ParticleSystem } from './particles';
 import type { ScreenOverlay } from './screen';
+import type { GroundFn } from './ground';
 import { clamp01, easeOutCubic, finiteOr, hashStr, makeRadialTexture, mixHex } from './util';
+import { ClassFx, type ReleaseCtx } from './classFx';
+import { isClassCast, isClassRelease, isClassStatusVfx, type CoreCast, type ProjectilePreset as AnyPreset } from './presets';
+import { getStatus, hasStatusDef } from '../core/registry';
+
+/** presets that came with the later classes: coloured by their ability, with their own trails and impacts */
+const CLASS_PROJECTILES: ReadonlySet<AnyPreset> = new Set<AnyPreset>(['arcane_bolt', 'frost_shard', 'fire_lance', 'holy_bolt', 'hammer', 'dagger']);
 
 const K = { ARC: 0, BEAM: 1, SHELL: 2, PILLAR: 3, SHOCK: 4, SHAPEFLASH: 5, SIGIL: 6, DISC: 7, GLYPH: 8, ZONEFADE: 9 } as const;
 
@@ -31,6 +38,8 @@ class Timed {
   sk = 0;
   flag = 0;
   follow = -1;
+  /** arcs: roll of the slash plane (0 = the default diagonal) */
+  tilt = 0;
   readonly color = new THREE.Color();
   readonly rim = new THREE.Color();
 }
@@ -123,18 +132,66 @@ export class FxSystem {
   private alertBudget = 0;
   private dungeon: DungeonView | null = null;
   private world: IWorld | null = null;
+  /** floor height lookup of the bound layout: every "floor-level" effect is placed relative to it */
+  private ground: GroundFn = () => 0;
   private playerId = -1;
+  /** presets of the later classes (casts, releases, auras, zone shows, projectile trails) */
+  private readonly cfx: ClassFx;
+  private readonly rctx: ReleaseCtx = {
+    id: -1, look: null as unknown as ReleaseCtx['look'], v: undefined, hostile: false, S: 1, sk: 0, a: 0, b: 0, cx: 0, cz: 0, reach: 0,
+    x: 0, z: 0, yaw: 0, base: 0, chestH: 1, gc: 0, dist: 0, aimX: 0, aimZ: 0,
+  };
+  private readonly stealthCache = new Map<string, boolean>();
 
-  constructor(private readonly d: FxDeps) {
+  constructor(readonly d: FxDeps) {
     this.arcs = arcPool(d.parent, 12, d.time);
     this.beams = beamPool(d.parent, 12, d.time);
     this.shells = shellPool(d.parent, 28, d.time);
     this.pillars = pillarPool(d.parent, 12, d.time);
     for (let i = 0; i < 220; i++) this.timed.push(new Timed());
     for (let i = 0; i < 64; i++) this.projFree.push(this.makeProjSlot());
+    this.cfx = new ClassFx(this, d.parent, d.time, (id) => this.isStealth(id));
   }
 
-  bind(world: IWorld | null, playerId: number, dungeon: DungeonView | null): void {
+  // ── what ClassFx borrows ──
+  get pid(): number {
+    return this.playerId;
+  }
+  get dungeonView(): DungeonView | null {
+    return this.dungeon;
+  }
+  groundAt(x: number, z: number): number {
+    return this.ground(x, z);
+  }
+  /** a swept slash arc at (x, y, z) facing yaw (tilt rolls it; mirror sweeps the other way) */
+  slash(x: number, y: number, z: number, yaw: number, radius: number, half: number, sweep: number, mirror: boolean, tilt: number, color: THREE.Color, strength: number): void {
+    const t = this.spawn(K.ARC, sweep + 0.2);
+    t.x = x; t.y = y; t.z = z; t.yaw = yaw;
+    t.a = radius; t.b = half; t.c = sweep;
+    t.flag = mirror ? 1 : 0;
+    t.tilt = tilt;
+    t.color.copy(color);
+    t.sk = strength;
+  }
+  /** a straight energy line between two points */
+  beamLine(x: number, y: number, z: number, x2: number, y2: number, z2: number, width: number, color: THREE.Color, life: number): void {
+    const t = this.spawn(K.BEAM, life);
+    t.x = x; t.y = y; t.z = z; t.x2 = x2; t.y2 = y2; t.z2 = z2; t.a = width;
+    t.color.copy(color);
+  }
+  /** a veil whose holder cast it on itself and that carries no expiry payload is stealth (fades the body) */
+  private isStealth(statusId: string): boolean {
+    let s = this.stealthCache.get(statusId);
+    if (s === undefined) {
+      const def = hasStatusDef(statusId) ? getStatus(statusId) : null;
+      s = !!def && def.kind === 'buff' && !def.onExpire && !def.hot;
+      this.stealthCache.set(statusId, s);
+    }
+    return s;
+  }
+
+  bind(world: IWorld | null, playerId: number, dungeon: DungeonView | null, ground?: GroundFn): void {
+    this.ground = ground ?? (() => 0);
     this.world = world;
     this.playerId = playerId;
     this.dungeon = dungeon;
@@ -146,6 +203,7 @@ export class FxSystem {
     this.zones.clear();
     for (const s of this.proj.values()) this.releaseProj(s);
     this.proj.clear();
+    this.cfx.reset();
     this.lastTick = -1;
     this.d.add.clear();
     this.d.norm.clear();
@@ -167,11 +225,12 @@ export class FxSystem {
     s.life = Math.max(0.01, life);
     s.follow = -1;
     s.flag = 0;
+    s.tilt = 0;
     return s;
   }
 
   /** expanding ground ring; strength < 1 for party effects so they never outshine hostile telegraphs */
-  private shock(x: number, z: number, radius: number, hex: number, life = 0.55, width = 0.18, delay = 0, strength = 1): void {
+  shock(x: number, z: number, radius: number, hex: number, life = 0.55, width = 0.18, delay = 0, strength = 1): void {
     const t = this.spawn(K.SHOCK, life);
     t.x = x; t.z = z; t.a = Math.max(0.3, radius); t.b = width * (0.6 + 0.4 * strength); t.t = -delay;
     t.color.setHex(hex).multiplyScalar(1.1 * strength);
@@ -179,13 +238,13 @@ export class FxSystem {
     t.c = strength;
   }
 
-  private pillar(x: number, z: number, radius: number, height: number, hex: number, life: number): void {
+  pillar(x: number, z: number, radius: number, height: number, hex: number, life: number): void {
     const t = this.spawn(K.PILLAR, life);
-    t.x = x; t.z = z; t.a = radius; t.b = height;
+    t.x = x; t.z = z; t.a = radius; t.b = height; t.y = this.ground(x, z);
     t.color.setHex(hex);
   }
 
-  private shell(x: number, y: number, z: number, radius: number, hex: number, life: number, grow = true, strength = 1): void {
+  shell(x: number, y: number, z: number, radius: number, hex: number, life: number, grow = true, strength = 1): void {
     const t = this.spawn(K.SHELL, life);
     t.x = x; t.y = y; t.z = z; t.a = radius; t.flag = grow ? 1 : 0;
     t.color.setHex(hex).multiplyScalar(strength);
@@ -195,7 +254,7 @@ export class FxSystem {
     return this.world?.getEntity(this.playerId);
   }
 
-  private distToPlayer(x: number, z: number): number {
+  distToPlayer(x: number, z: number): number {
     const v = this.d.actors.get(this.playerId);
     return v ? Math.hypot(v.x - x, v.z - z) : 0;
   }
@@ -203,14 +262,14 @@ export class FxSystem {
   private chest(id: number | null, fallback: Vec2, out: THREE.Vector3): THREE.Vector3 {
     const v = id !== null ? this.d.actors.get(id) : undefined;
     if (v) return out.set(v.x, v.chestY(), v.z);
-    return out.set(fallback.x, 1, fallback.z);
+    return out.set(fallback.x, this.ground(fallback.x, fallback.z) + 1, fallback.z);
   }
 
   private text(s: string, id: number, fallback: Vec2, style: TextStyle, lift = 0.4): void {
     const v = this.d.actors.get(id);
     const x = v ? v.x : fallback.x;
     const z = v ? v.z : fallback.z;
-    const y = (v ? v.topY() : 1.8) + lift;
+    const y = (v ? v.topY() : this.ground(x, z) + 1.8) + lift;
     this.d.numbers.spawn(s, x, y, z, style, TUNING.feel.damageNumberLife * (style.size > 1.2 ? 1.25 : 1));
   }
 
@@ -291,7 +350,7 @@ export class FxSystem {
               if (ev.crit) s += '!';
             } else style = ev.crit ? TEXT_STYLES.dealt : TEXT_STYLES.ally;
           } else break;
-          this.d.numbers.spawn(s, p.x, (tv ? tv.topY() : 1.8) + 0.2, p.z, style, TUNING.feel.damageNumberLife * (ev.crit ? 1.2 : 1));
+          this.d.numbers.spawn(s, p.x, (tv ? tv.topY() : this.ground(p.x, p.z) + 1.8) + 0.2, p.z, style, TUNING.feel.damageNumberLife * (ev.crit ? 1.2 : 1));
         }
         break;
       }
@@ -303,7 +362,7 @@ export class FxSystem {
         if (this.d.settings().showDamageNumbers && ev.amount >= 1) {
           const style = ev.crit ? TEXT_STYLES.healCrit : ev.hot ? { ...TEXT_STYLES.heal, size: 0.72 } : TEXT_STYLES.heal;
           const tv = this.d.actors.get(ev.targetId);
-          this.d.numbers.spawn('+' + Math.round(ev.amount), p.x, (tv ? tv.topY() : 1.8) + 0.2, p.z, style, TUNING.feel.damageNumberLife);
+          this.d.numbers.spawn('+' + Math.round(ev.amount), p.x, (tv ? tv.topY() : this.ground(p.x, p.z) + 1.8) + 0.2, p.z, style, TUNING.feel.damageNumberLife);
         }
         break;
       }
@@ -332,7 +391,7 @@ export class FxSystem {
           N.burst(p.x, p.y, p.z, C1, big ? 40 : 16, big ? 9 : 6, SHARD, { up: 0.8 });
           C2.setHex(e?.visual.glow ?? e?.visual.secondary ?? 0xffa060).multiplyScalar(2.4);
           A.burst(p.x, p.y, p.z, C2, big ? 50 : 16, big ? 7 : 4, EMBER, { up: 1 });
-          N.burst(p.x, 0.2, p.z, C3.setHex(0x6a6058), big ? 24 : 8, 2.5, DUST, { up: 0.2, flat: true, radius: 0.6 * scale });
+          N.burst(p.x, this.ground(p.x, p.z) + 0.2, p.z, C3.setHex(0x6a6058), big ? 24 : 8, 2.5, DUST, { up: 0.2, flat: true, radius: 0.6 * scale });
           this.shock(p.x, p.z, (big ? 6 : 1.8) * Math.max(1, scale * 0.7), C2.getHex(), big ? 0.9 : 0.5);
           if (big || ev.tier === 'elite') this.dungeon?.punchLight(p.x, p.y + 1, p.z, C2.getHex(), big ? 2.5 : 1.2);
           if (big) {
@@ -350,7 +409,7 @@ export class FxSystem {
         const v = this.d.actors.get(ev.id);
         if (!v) break;
         this.pillar(v.x, v.z, 0.9, 6, FRIENDLY_GOLD, 1.1);
-        A.burst(v.x, 0.3, v.z, C1.setHex(FRIENDLY_GOLD).multiplyScalar(2), 24, 2, MOTE, { up: 2, radius: 0.8 });
+        A.burst(v.x, v.gy + 0.3, v.z, C1.setHex(FRIENDLY_GOLD).multiplyScalar(2), 24, 2, MOTE, { up: 2, radius: 0.8 });
         this.shock(v.x, v.z, 2.2, FRIENDLY_GOLD, 0.7);
         this.text('Revived', ev.id, { x: v.x, z: v.z }, { color: '#ffe7a0', size: 0.85 }, 0.2);
         break;
@@ -385,7 +444,7 @@ export class FxSystem {
           this.tele.delete(ev.id);
         }
         if (v) {
-          const hy = v.topY() * 0.85;
+          const hy = v.gy + v.topH() * 0.85;
           this.shell(v.x, hy, v.z, 0.9 * v.scale, INTERRUPT_COLOR, 0.28);
           A.burst(v.x, hy, v.z, C1.setHex(INTERRUPT_COLOR).multiplyScalar(2.4), 20, 6, SPARK, { up: 0.3 });
           this.text('Interrupted', ev.id, { x: v.x, z: v.z }, TEXT_STYLES.callout, 0.55);
@@ -419,13 +478,18 @@ export class FxSystem {
         const pj = world.projectiles.find((q) => q.id === ev.id);
         const school = pj?.school ?? 'physical';
         C1.setHex(SCHOOL_COLOR[school]).multiplyScalar(2.2);
-        const y = ev.type === 'projectileHit' && ev.targetId !== null ? this.chest(ev.targetId, ev.pos, V1).y : slot?.preset === 'bomb' ? 0.3 : 1.0;
+        const gp = this.ground(ev.pos.x, ev.pos.z);
+        const y = ev.type === 'projectileHit' && ev.targetId !== null ? this.chest(ev.targetId, ev.pos, V1).y : gp + (slot?.preset === 'bomb' ? 0.3 : 1.0);
+        if (slot && CLASS_PROJECTILES.has(slot.preset)) {
+          C1.copy(slot.glowMat.color).multiplyScalar(1.4);
+          this.cfx.projectileImpact(slot.preset, ev.pos.x, y, ev.pos.z, C1, ev.type === 'projectileEnd');
+        }
         A.burst(ev.pos.x, y, ev.pos.z, C1, ev.type === 'projectileEnd' ? 10 : 7, 4.5, SPARK, { up: 0.5 });
         A.emit(ev.pos.x, y, ev.pos.z, 0, 0, 0, C1, GLOW, 1, 0.8);
         if (ev.type === 'projectileEnd' && (slot?.preset === 'bomb' || pj?.def.lob)) {
-          N.burst(ev.pos.x, 0.2, ev.pos.z, C2.setHex(0x5a5048), 14, 3, DUST, { up: 0.3, flat: true });
+          N.burst(ev.pos.x, gp + 0.2, ev.pos.z, C2.setHex(0x5a5048), 14, 3, DUST, { up: 0.3, flat: true });
           this.shock(ev.pos.x, ev.pos.z, Math.max(1.2, slot?.expireR ?? 1.5), C1.getHex(), 0.45);
-          this.dungeon?.punchLight(ev.pos.x, 1, ev.pos.z, C1.getHex(), 1);
+          this.dungeon?.punchLight(ev.pos.x, gp + 1, ev.pos.z, C1.getHex(), 1);
         }
         break;
       }
@@ -435,33 +499,43 @@ export class FxSystem {
         const st = this.zoneState(z);
         const r = extentOf(st.sk, st.a, st.b);
         this.shock(z.shape.pos.x, z.shape.pos.z, r, st.hostile ? DANGER_RIM : st.look.rim, 0.45, 0.2);
+        if (!st.hostile) this.cfx.zoneArmed(z, st.look.color);
         if (z.duration <= 0) {
           const t = this.spawn(K.SHAPEFLASH, 0.35);
           t.sk = st.sk; t.a = st.a; t.b = st.b; t.x = st.x; t.z = st.z; t.yaw = st.yaw; t.flag = 0;
           t.color.setHex(st.hostile ? DANGER_FILL : st.look.color);
           t.rim.setHex(st.hostile ? DANGER_RIM : st.look.rim);
-          A.burst(z.shape.pos.x, 0.3, z.shape.pos.z, C1.setHex(st.look.rim).multiplyScalar(2), Math.min(40, 8 + r * 6), 5, SPARK, { up: 1, radius: r * 0.7, flat: true });
-          N.burst(z.shape.pos.x, 0.2, z.shape.pos.z, C2.setHex(0x5a5048), 10, 3, DUST, { up: 0.3, radius: r * 0.6, flat: true });
+          const gz = this.ground(z.shape.pos.x, z.shape.pos.z);
+          A.burst(z.shape.pos.x, gz + 0.3, z.shape.pos.z, C1.setHex(st.look.rim).multiplyScalar(2), Math.min(40, 8 + r * 6), 5, SPARK, { up: 1, radius: r * 0.7, flat: true });
+          N.burst(z.shape.pos.x, gz + 0.2, z.shape.pos.z, C2.setHex(0x5a5048), 10, 3, DUST, { up: 0.3, radius: r * 0.6, flat: true });
           this.d.camera.addImpact('medium', this.distToPlayer(z.shape.pos.x, z.shape.pos.z), 0.6);
         }
         break;
       }
       case 'dash': {
         const e = world.getEntity(ev.id);
-        const blink = e?.action ? this.d.looks.ability(e.action.abilityId).release === 'blink' : false;
-        if (blink) {
+        const rel = e?.action ? this.d.looks.ability(e.action.abilityId).release : '';
+        const blink = rel === 'blink';
+        if (rel === 'vanish') {
+          // a soot burst where the dash began and where it ends; the body itself crosses unseen
+          C1.setHex(0x5c605a);
+          for (const p of [ev.from, ev.to]) this.d.norm.burst(p.x, this.ground(p.x, p.z) + 0.9, p.z, C1, 12, 2.2, DUST, { up: 0.3, radius: 0.35 });
+          this.d.actors.ghost(ev.id, C2.setHex(0x3a3d3a), 0.35, 0.3);
+        } else if (blink) {
           C1.setHex(e?.role ? ROLE_COLOR[e.role] : FRIENDLY_GOLD).multiplyScalar(2.2);
-          A.burst(ev.from.x, 1.1, ev.from.z, C1, 18, 3, MOTE, { up: 0.5, radius: 0.4 });
-          A.burst(ev.to.x, 1.1, ev.to.z, C1, 18, 3, MOTE, { up: 0.5, radius: 0.4 });
+          A.burst(ev.from.x, this.ground(ev.from.x, ev.from.z) + 1.1, ev.from.z, C1, 18, 3, MOTE, { up: 0.5, radius: 0.4 });
+          A.burst(ev.to.x, this.ground(ev.to.x, ev.to.z) + 1.1, ev.to.z, C1, 18, 3, MOTE, { up: 0.5, radius: 0.4 });
           this.d.actors.ghost(ev.id, C1, 0.4, 0.6);
         } else {
-          N.burst(ev.from.x, 0.15, ev.from.z, C1.setHex(0x6a625a), 7, 2.2, DUST, { up: 0.2, flat: true });
+          N.burst(ev.from.x, this.ground(ev.from.x, ev.from.z) + 0.15, ev.from.z, C1.setHex(0x6a625a), 7, 2.2, DUST, { up: 0.2, flat: true });
           const L = Math.hypot(ev.to.x - ev.from.x, ev.to.z - ev.from.z);
           const steps = Math.min(10, Math.ceil(L / 0.6));
           C2.setHex(e?.role ? ROLE_COLOR[e.role] : 0xffffff).multiplyScalar(1.6);
           for (let i = 0; i < steps; i++) {
             const f = i / Math.max(1, steps);
-            A.emit(ev.from.x + (ev.to.x - ev.from.x) * f, 0.9 + Math.random() * 0.6, ev.from.z + (ev.to.z - ev.from.z) * f, 0, 0.3, 0, C2, MOTE, 0.5, 0.8);
+            const ex = ev.from.x + (ev.to.x - ev.from.x) * f;
+            const ez = ev.from.z + (ev.to.z - ev.from.z) * f;
+            A.emit(ex, this.ground(ex, ez) + 0.9 + Math.random() * 0.6, ez, 0, 0.3, 0, C2, MOTE, 0.5, 0.8);
           }
         }
         break;
@@ -473,7 +547,7 @@ export class FxSystem {
         const yaw = dv.group.rotation.y;
         for (let i = 0; i < 14; i++) {
           const f = (i / 13 - 0.5) * w;
-          N.emit(dv.group.position.x + Math.cos(yaw) * f, 0.2, dv.group.position.z - Math.sin(yaw) * f, (Math.random() - 0.5) * 1.5, 0.5, (Math.random() - 0.5) * 1.5, C1.setHex(0x6a625a), DUST);
+          N.emit(dv.group.position.x + Math.cos(yaw) * f, dv.group.position.y + 0.2, dv.group.position.z - Math.sin(yaw) * f, (Math.random() - 0.5) * 1.5, 0.5, (Math.random() - 0.5) * 1.5, C1.setHex(0x6a625a), DUST);
         }
         break;
       }
@@ -488,7 +562,7 @@ export class FxSystem {
         this.pillar(e.pos.x, e.pos.z, 0.75 * scale, 4 * scale, theme, 0.8);
         const t = this.spawn(K.SIGIL, 0.9);
         t.x = e.pos.x; t.z = e.pos.z; t.a = 1.4 * scale; t.color.setHex(theme).multiplyScalar(1.0); t.rim.setHex(theme);
-        A.burst(e.pos.x, 0.2, e.pos.z, C1.setHex(theme).multiplyScalar(2), 14, 1.6, MOTE, { up: 2, radius: 0.6 * scale });
+        A.burst(e.pos.x, this.ground(e.pos.x, e.pos.z) + 0.2, e.pos.z, C1.setHex(theme).multiplyScalar(2), 14, 1.6, MOTE, { up: 2, radius: 0.6 * scale });
         this.dungeon?.flareNear(e.pos);
         break;
       }
@@ -506,7 +580,7 @@ export class FxSystem {
         if (!v) break;
         this.shock(v.x, v.z, 11, DANGER_RIM, 1.0, 0.35);
         this.shell(v.x, v.chestY(), v.z, 4 * v.scale, DANGER_RIM, 0.5);
-        this.dungeon?.punchLight(v.x, 2, v.z, DANGER_RIM, 2.5);
+        this.dungeon?.punchLight(v.x, v.gy + 2, v.z, DANGER_RIM, 2.5);
         this.d.camera.addTrauma(0.5);
         this.d.overlay.flash(0xff8a4a, 0.16);
         break;
@@ -585,17 +659,31 @@ export class FxSystem {
       }
     }
     const reach = sk === DK.line ? a : sk === DK.ring ? b : a;
-    const hand = v ? v.socket('handR', V2) : V2.set(ev.pos.x, 1.1, ev.pos.z);
-    const chestY = v ? v.chestY() : 1.1;
+    // heights: base = the caster's floor, chestH = chest above it; gc = floor at the area centre
+    const base = v ? v.gy : this.ground(ev.pos.x, ev.pos.z);
+    const hand = v ? v.socket('handR', V2) : V2.set(ev.pos.x, base + 1.1, ev.pos.z);
+    const chestH = v ? v.chestH() : 1.1;
+    const chestY = base + chestH;
+    const gc = cx === ev.pos.x && cz === ev.pos.z ? base : this.ground(cx, cz);
     const sy = Math.sin(ev.yaw);
     const cy = Math.cos(ev.yaw);
     const dist = this.distToPlayer(ev.pos.x, ev.pos.z);
-    switch (look.release) {
+    const rel = look.release;
+    if (isClassRelease(rel)) {
+      const c = this.rctx;
+      c.id = ev.id; c.look = look; c.v = v; c.hostile = hostile; c.S = S;
+      c.sk = sk; c.a = a; c.b = b; c.cx = cx; c.cz = cz; c.reach = reach;
+      c.x = ev.pos.x; c.z = ev.pos.z; c.yaw = ev.yaw; c.base = base; c.chestH = chestH; c.gc = gc; c.dist = dist;
+      c.aimX = ev.aimPoint.x; c.aimZ = ev.aimPoint.z;
+      this.cfx.release(rel, c);
+      return;
+    }
+    switch (rel) {
       case 'slash_arc':
       case 'spin': {
         const t = this.spawn(K.ARC, (look.release === 'spin' ? 0.28 : 0.12) + 0.2);
         const clip = v ? v.clipFor(look) : null;
-        t.x = ev.pos.x; t.y = chestY * 0.85; t.z = ev.pos.z; t.yaw = ev.yaw;
+        t.x = ev.pos.x; t.y = base + chestH * 0.85; t.z = ev.pos.z; t.yaw = ev.yaw;
         t.a = Math.min(4.5, Math.max(1.1, reach));
         t.b = look.release === 'spin' ? Math.PI : sk === DK.cone ? Math.min(Math.PI, (b * Math.PI) / 360) : 1.1;
         t.c = look.release === 'spin' ? 0.28 : 0.12;
@@ -610,10 +698,10 @@ export class FxSystem {
         const t = this.spawn(K.BEAM, 0.2);
         t.x = hand.x; t.y = chestY; t.z = hand.z;
         const L = Math.max(1.2, reach);
-        t.x2 = ev.pos.x + sy * L; t.y2 = chestY; t.z2 = ev.pos.z + cy * L;
+        t.x2 = ev.pos.x + sy * L; t.z2 = ev.pos.z + cy * L; t.y2 = this.ground(t.x2, t.z2) + chestH;
         t.a = Math.min(0.12, Math.max(0.06, (sk === DK.line ? b : 0.5) * 0.06));
         t.color.copy(C1);
-        this.d.add.burst(t.x2, chestY, t.z2, C1, 8, 5, SPARK, { up: 0.2, dx: sy, dz: cy, bias: 0.7 });
+        this.d.add.burst(t.x2, t.y2, t.z2, C1, 8, 5, SPARK, { up: 0.2, dx: sy, dz: cy, bias: 0.7 });
         break;
       }
       case 'slam':
@@ -630,29 +718,29 @@ export class FxSystem {
           t.sk = DK.circle; t.a = r * 0.85; t.b = 0; t.x = cx; t.z = cz; t.yaw = 0; t.flag = 6;
           t.color.setHex(color); t.rim.setHex(mixHex(color, 0xffffff, 0.4)); t.c = hashStr(ev.abilityId) % 97;
         }
-        this.d.norm.burst(cx, 0.25, cz, C2.setHex(0x6a625a), 10 + r * 4, 3 + r, DUST, { up: 0.25, flat: true, radius: r * 0.3 });
-        this.d.add.burst(cx, 0.3, cz, C1, (10 + r * 3) * S, 4 + r, SPARK, { up: 0.9, flat: true });
-        this.dungeon?.punchLight(cx, 1.2, cz, color, (look.feel === 'large' ? 1.6 : 0.9) * S);
+        this.d.norm.burst(cx, gc + 0.25, cz, C2.setHex(0x6a625a), 10 + r * 4, 3 + r, DUST, { up: 0.25, flat: true, radius: r * 0.3 });
+        this.d.add.burst(cx, gc + 0.3, cz, C1, (10 + r * 3) * S, 4 + r, SPARK, { up: 0.9, flat: true });
+        this.dungeon?.punchLight(cx, gc + 1.2, cz, color, (look.feel === 'large' ? 1.6 : 0.9) * S);
         if (look.release !== 'roar' || dist < 12) this.d.camera.addImpact(look.feel === 'none' ? 'small' : look.feel, dist, ev.id === this.playerId ? 1 : 0.5);
         break;
       }
       case 'nova': {
         const r = Math.max(1.2, reach);
-        this.shell(cx, chestY * 0.6, cz, r, color, 0.3, true, 0.8 * S);
+        this.shell(cx, gc + chestH * 0.6, cz, r, color, 0.3, true, 0.8 * S);
         this.shock(cx, cz, r, color, 0.45, 0.16, 0, S);
-        this.d.add.burst(cx, chestY, cz, C1, (18 + r * 4) * S, 3 + r * 1.5, SPARK, { up: 0.2, flat: true });
-        this.dungeon?.punchLight(cx, 1.4, cz, color, S);
+        this.d.add.burst(cx, gc + chestH, cz, C1, (18 + r * 4) * S, 3 + r * 1.5, SPARK, { up: 0.2, flat: true });
+        this.dungeon?.punchLight(cx, gc + 1.4, cz, color, S);
         break;
       }
       case 'beam': {
         const t = this.spawn(K.BEAM, 0.35);
         t.x = hand.x; t.y = hand.y; t.z = hand.z;
         const L = sk === DK.line ? a : Math.hypot(ev.aimPoint.x - ev.pos.x, ev.aimPoint.z - ev.pos.z) || 8;
-        t.x2 = ev.pos.x + sy * L; t.y2 = chestY; t.z2 = ev.pos.z + cy * L;
+        t.x2 = ev.pos.x + sy * L; t.z2 = ev.pos.z + cy * L; t.y2 = this.ground(t.x2, t.z2) + chestH;
         t.a = Math.min(0.2, Math.max(0.08, (sk === DK.line ? b : 0.8) * 0.08));
         t.color.copy(C1).multiplyScalar(hostile ? 1 : 0.6);
         this.d.add.burst(t.x2, t.y2, t.z2, C1, 12, 4, SPARK, { up: 0.4 });
-        this.dungeon?.punchLight(t.x2, 1.2, t.z2, color, 0.8);
+        this.dungeon?.punchLight(t.x2, t.y2 - chestH + 1.2, t.z2, color, 0.8);
         break;
       }
       case 'heal_burst': {
@@ -660,13 +748,13 @@ export class FxSystem {
         const t = caster && look.shape?.kind === 'circle' && (look.shape.at ?? 'self') === 'self' ? caster.pos : { x: cx, z: cz };
         this.pillar(t.x, t.z, Math.min(1.6, r * 0.35), 3, color, 0.6);
         this.shock(t.x, t.z, r, color, 0.6, 0.12, 0, S * 0.8);
-        this.d.add.burst(t.x, 0.3, t.z, C1, (16 + r * 3) * 0.6, 1.5, MOTE, { up: 2.2, radius: r * 0.7 });
+        this.d.add.burst(t.x, this.ground(t.x, t.z) + 0.3, t.z, C1, (16 + r * 3) * 0.6, 1.5, MOTE, { up: 2.2, radius: r * 0.7 });
         break;
       }
       case 'buff_aura': {
-        this.shell(ev.pos.x, chestY * 0.7, ev.pos.z, 1.2 * sc, color, 0.45, true, 0.6 * S);
+        this.shell(ev.pos.x, base + chestH * 0.7, ev.pos.z, 1.2 * sc, color, 0.45, true, 0.6 * S);
         this.shock(ev.pos.x, ev.pos.z, 1.8 * sc, color, 0.6, 0.12, 0, S);
-        this.d.add.burst(ev.pos.x, 0.2, ev.pos.z, C1, 16, 1.2, MOTE, { up: 2.4, radius: 0.8 * sc });
+        this.d.add.burst(ev.pos.x, base + 0.2, ev.pos.z, C1, 16, 1.2, MOTE, { up: 2.4, radius: 0.8 * sc });
         break;
       }
       case 'blink':
@@ -747,6 +835,7 @@ export class FxSystem {
       const v = this.d.actors.get(e.id);
       if (!v) continue;
       v.statusTint.setRGB(0, 0, 0);
+      v.veilT = 0;
       if (!v.group.visible) continue;
       // telegraphs (exact resolved shapes from the sim)
       const a = e.alive ? e.action : null;
@@ -756,7 +845,10 @@ export class FxSystem {
         const heal = this.d.looks.ability(a.abilityId).heal;
         const fill = hostile ? DANGER_FILL : heal ? FRIENDLY_GOLD : FRIENDLY_TEAL;
         const rim = hostile ? DANGER_RIM : mixHex(fill, 0xffffff, 0.35);
-        D.next()?.look(hostile ? DS.teleHostile : DS.teleFriendly, C1.setHex(fill), C2.setHex(rim), p, hostile ? 1 : 0.75, { layer: hostile ? 3 : 2 }).resolved(a.telegraph);
+        // the later classes' party-wide casts (10 m+ circles) are kept faint so they never blanket the floor or the
+        // hostile telegraphs inside them; founding telegraphs keep their original strength
+        const wide = !hostile && e.classKey !== undefined && e.classKey !== e.role && (a.telegraph.radius ?? 0) >= 6;
+        D.next()?.look(hostile ? DS.teleHostile : DS.teleFriendly, C1.setHex(fill), C2.setHex(rim), p, hostile ? 1 : wide ? 0.22 : 0.75, { layer: hostile ? 3 : 2 }).resolved(a.telegraph);
         const c = this.tele.get(e.id);
         if (c) shapeOf(a.telegraph, c);
       }
@@ -774,7 +866,7 @@ export class FxSystem {
       if ((e.tier === 'boss' || e.tier === 'miniboss') && e.alive) {
         D.next()?.look(DS.disc, C1.setHex(DANGER_FILL).multiplyScalar(0.35), C1, 1, 0.35, { layer: 0 }).shape(DK.circle, v.x, v.z, 0, e.radius * 1.8 + 1);
         if (v.stepped && v.scale >= 1.6) {
-          N.burst(v.x, 0.15, v.z, C2.setHex(0x6a625a), 6, 2, DUST, { up: 0.2, flat: true, radius: e.radius });
+          N.burst(v.x, v.gy + 0.15, v.z, C2.setHex(0x6a625a), 6, 2, DUST, { up: 0.2, flat: true, radius: e.radius });
           const dPl = this.distToPlayer(v.x, v.z);
           if (dPl < 14) this.d.camera.addTrauma(0.06 * (1 - dPl / 14));
         }
@@ -789,6 +881,10 @@ export class FxSystem {
       if (z.delayLeft > 0) {
         const p = 1 - z.delayLeft / Math.max(1e-3, z.delay);
         D.next()?.look(st.hostile ? DS.teleHostile : DS.teleFriendly, C1.setHex(st.hostile ? DANGER_FILL : st.look.color), C2.setHex(st.hostile ? DANGER_RIM : st.look.rim), p, st.hostile ? 1 : 0.8, { layer: st.hostile ? 3 : 2 }).resolved(z.shape);
+        if (!st.hostile) {
+          const owner = this.d.actors.get(z.ownerId);
+          this.cfx.zoneArming(z, owner ? owner.x : z.shape.pos.x, owner ? owner.z : z.shape.pos.z, st.look.color);
+        }
       } else {
         st.armT += simDt;
         const fadeIn = clamp01(st.armT / 0.25);
@@ -797,13 +893,15 @@ export class FxSystem {
         D.next()?.look(DS.zone, C1.setHex(st.look.color), C2.setHex(rim), 1, fadeIn * Math.max(fadeOut, 0.001), { pattern: st.look.pattern, seed: st.seed, layer: 1, hostile: st.hostile }).resolved(z.shape);
         const r = extentOf(st.sk, st.a, st.b);
         const n = countFor(Math.min(30, 4 + r * r * 1.5) * pScale, simDt);
+        const gz = this.ground(z.shape.pos.x, z.shape.pos.z);
         C2.setHex(st.look.rim).multiplyScalar(2);
-        for (let i = 0; i < n; i++) {
+        const own = this.cfx.zoneActive(z, st.look.rim, gz, r, simDt);
+        for (let i = 0; i < (own ? 0 : n); i++) {
           const ang = Math.random() * Math.PI * 2;
           const rr = Math.sqrt(Math.random()) * r * 0.9;
           const x = st.sk === DK.line ? z.shape.pos.x + Math.sin(st.yaw) * Math.random() * st.a + Math.cos(st.yaw) * (Math.random() - 0.5) * st.b : z.shape.pos.x + Math.cos(ang) * rr;
           const zz = st.sk === DK.line ? z.shape.pos.z + Math.cos(st.yaw) * Math.random() * st.a - Math.sin(st.yaw) * (Math.random() - 0.5) * st.b : z.shape.pos.z + Math.sin(ang) * rr;
-          A.emit(x, 0.1, zz, (Math.random() - 0.5) * 0.3, 0.5 + Math.random(), (Math.random() - 0.5) * 0.3, C2, st.look.pattern === 4 ? SPARK : EMBER, 1, 1.2);
+          A.emit(x, gz + 0.1, zz, (Math.random() - 0.5) * 0.3, 0.5 + Math.random(), (Math.random() - 0.5) * 0.3, C2, st.look.pattern === 4 ? SPARK : EMBER, 1, 1.2);
         }
       }
     }
@@ -818,6 +916,8 @@ export class FxSystem {
 
     this.updateProjectiles(world, steps, alpha, simDt);
     this.updateTimed(simDt);
+    this.cfx.flashK = this.d.settings().reduceFlash ? 0.55 : 1;
+    this.cfx.update(simDt);
   }
 
   private casting(e: Entity, v: ActorView, p: number, dt: number): void {
@@ -836,9 +936,16 @@ export class FxSystem {
       t.a = 0.12; t.color.copy(C1);
       return;
     }
-    switch (look.cast) {
+    const cast = look.cast;
+    if (isClassCast(cast)) {
+      if (e.action) this.cfx.cast(cast, e, v, look, p, dt);
+      return;
+    }
+    const core = cast as CoreCast;
+    switch (core) {
       case 'charge_glow': {
-        const hand = v.socket(v.tpl.archetype === 'humanoid' && v.weapon !== 'staff' ? 'handL' : 'handR', V1);
+        // the later classes' weapons carry their own focus (wand tip, censer, hammer head); the founding rules stay
+        const hand = v.hasFocus() ? v.castPoint(V1) : v.socket(v.tpl.archetype === 'humanoid' && v.weapon !== 'staff' ? 'handL' : 'handR', V1);
         if (v.weapon === 'staff') hand.y += 1.3 * v.scale;
         const n = countFor(24, dt);
         for (let i = 0; i < n; i++) {
@@ -854,7 +961,7 @@ export class FxSystem {
         break;
       }
       case 'weapon_glow': {
-        const hand = v.socket('handR', V1);
+        const hand = v.hasFocus() ? v.castPoint(V1) : v.socket('handR', V1);
         const n = countFor(16, dt);
         for (let i = 0; i < n; i++) A.emit(hand.x + (Math.random() - 0.5) * 0.4, hand.y + Math.random() * 0.4, hand.z + (Math.random() - 0.5) * 0.4, 0, 0.8, 0, C1, MOTE, 0.5, 0.6);
         break;
@@ -862,8 +969,13 @@ export class FxSystem {
       case 'ground_rune':
         this.d.decals.next()?.look(DS.sigil, C1.multiplyScalar(0.6), C2.setHex(look.color).multiplyScalar(1.4), p, 0.9, { additive: true, layer: 1 }).shape(DK.circle, v.x, v.z, 0, 1.3 * v.scale);
         break;
-      default:
+      case 'none':
         break;
+      default: {
+        // exhaustive over CoreCast: a cast preset added to presets.ts without a case here fails to compile
+        const unknown: never = core;
+        void unknown;
+      }
     }
   }
 
@@ -875,6 +987,8 @@ export class FxSystem {
     let ward = false;
     const top = v.topY();
     const chest = v.chestY();
+    const chestH = v.chestH();
+    const topH = v.topH();
     for (const st of e.statuses) {
       const sl = this.d.looks.status(st.id);
       if (st.id === 'st.staggered') stun = true;
@@ -887,6 +1001,10 @@ export class FxSystem {
         primerCount++;
       }
       if (!sl.vfx) continue;
+      if (isClassStatusVfx(sl.vfx)) {
+        this.cfx.aura(sl.vfx, e, v, st, dt, pScale);
+        continue;
+      }
       const hex = AURA_COLOR[sl.vfx];
       if (hex === undefined) continue;
       C2.setHex(hex);
@@ -896,7 +1014,7 @@ export class FxSystem {
           v.statusTint.g += 0.05;
           const n = countFor(14 * pScale, dt);
           C2.multiplyScalar(2.4);
-          for (let i = 0; i < n; i++) A.emit(v.x + (Math.random() - 0.5) * 0.6 * v.scale, Math.random() * chest * 1.4, v.z + (Math.random() - 0.5) * 0.6 * v.scale, 0, 0.6, 0, C2, EMBER, 1, 1);
+          for (let i = 0; i < n; i++) A.emit(v.x + (Math.random() - 0.5) * 0.6 * v.scale, v.gy + Math.random() * chestH * 1.4, v.z + (Math.random() - 0.5) * 0.6 * v.scale, 0, 0.6, 0, C2, EMBER, 1, 1);
           break;
         }
         case 'chill': {
@@ -910,7 +1028,7 @@ export class FxSystem {
         case 'shock': {
           if (Math.random() < 6 * dt) {
             v.statusTint.r += 0.2; v.statusTint.g += 0.15; v.statusTint.b += 0.3;
-            A.burst(v.x, chest + (Math.random() - 0.3) * chest, v.z, C2.multiplyScalar(2.6), 5, 4, SPARK, { up: 0.2 });
+            A.burst(v.x, chest + (Math.random() - 0.3) * chestH, v.z, C2.multiplyScalar(2.6), 5, 4, SPARK, { up: 0.2 });
           }
           break;
         }
@@ -925,7 +1043,7 @@ export class FxSystem {
             const x = v.x + (Math.random() - 0.5) * 0.7 * v.scale;
             const z = v.z + (Math.random() - 0.5) * 0.7 * v.scale;
             if (sl.vfx === 'bleed') N.emit(x, chest, z, 0, 0, 0, C2, SHARD, 0.8, 0.5);
-            else A.emit(x, chest * 0.4 + Math.random() * chest, z, 0, 0.9, 0, C2, MOTE, 1, 0.8);
+            else A.emit(x, v.gy + chestH * 0.4 + Math.random() * chestH, z, 0, 0.9, 0, C2, MOTE, 1, 0.8);
           }
           if (sl.vfx === 'enrage') v.statusTint.r += 0.12 + 0.1 * Math.sin(v.animT * 8);
           if (sl.vfx === 'poison') v.statusTint.g += 0.06;
@@ -933,6 +1051,9 @@ export class FxSystem {
         }
         case 'ward':
           ward = true;
+          break;
+        case 'shield':
+          // drawn by the absorb shell below, from the entity's shield pool
           break;
         case 'stun':
           stun = true;
@@ -957,8 +1078,8 @@ export class FxSystem {
         // a thin tinted shell hugging the body: rim-lit, never a filled disc, so the wearer keeps its colours
         const u = m.material.uniforms;
         const r = Math.max(0.6, e.radius * 1.25 + 0.3);
-        const ry = Math.max(r * 1.15, top * 0.55);
-        m.position.set(v.x, top * 0.5, v.z);
+        const ry = Math.max(r * 1.15, topH * 0.55);
+        m.position.set(v.x, v.gy + topH * 0.5, v.z);
         m.scale.set(r, ry, r);
         (u.uColor.value as THREE.Color).setHex(ward ? AURA_COLOR.ward : SHIELD_COLOR).multiplyScalar(0.45);
         u.uAlpha.value = (0.4 + 0.08 * Math.sin(v.animT * 4)) * v.cameraFade;
@@ -1009,13 +1130,16 @@ export class FxSystem {
         s.core.geometry = this.shapes.geo[preset];
         s.core.material = this.shapes.solid[preset] ? this.solidMat : s.glowMat;
         s.size = Math.max(0.16, Math.min(1.2, p.radius));
-        const sc = preset === 'wave' ? Math.max(0.8, p.radius * 1.2) : preset === 'arrow' || preset === 'axe' || preset === 'bomb' ? 1.3 : s.size * 0.8;
+        const thrown = preset === 'arrow' || preset === 'axe' || preset === 'bomb' || preset === 'hammer' || preset === 'dagger';
+        const sc = preset === 'wave' ? Math.max(0.8, p.radius * 1.2) : thrown ? 1.3 : s.size * 0.8;
         s.core.scale.setScalar(sc);
         // hostile missiles carry more energy than friendly ones so the dodge read always wins
         const hostileP = p.team === 'hostile';
-        s.glowMat.color.setHex(SCHOOL_COLOR[p.school]).multiplyScalar(hostileP ? 2.0 : 1.4);
-        s.haloMat.color.setHex(SCHOOL_COLOR[p.school]).multiplyScalar(preset === 'arrow' || preset === 'axe' ? 0.5 : hostileP ? 1.0 : 0.35);
-        const hs = (preset === 'orb' ? 2.2 : preset === 'bomb' ? 0.9 : 1.6) * s.size * (hostileP ? 1.6 : 1.2);
+        // the later classes' missiles wear their ability's colour (starlight, cinder, candle, gilt), not the school's
+        const hex = CLASS_PROJECTILES.has(preset) && p.abilityId ? this.d.looks.ability(p.abilityId).color : SCHOOL_COLOR[p.school];
+        s.glowMat.color.setHex(hex).multiplyScalar(hostileP ? 2.0 : 1.4);
+        s.haloMat.color.setHex(hex).multiplyScalar(preset === 'arrow' || preset === 'axe' || preset === 'dagger' ? 0.5 : preset === 'hammer' ? 0.6 : hostileP ? 1.0 : 0.35);
+        const hs = (preset === 'orb' ? 2.2 : preset === 'bomb' ? 0.9 : preset === 'hammer' ? 1.2 : 1.6) * s.size * (hostileP ? 1.6 : 1.2);
         s.halo.scale.set(hs, hs, 1);
         s.prevX = s.currX = s.emitX = s.startX = p.pos.x;
         s.prevZ = s.currZ = s.emitZ = s.startZ = p.pos.z;
@@ -1034,11 +1158,14 @@ export class FxSystem {
       s.seen = this.frame;
       const x = s.prevX + (s.currX - s.prevX) * alpha;
       const z = s.prevZ + (s.currZ - s.prevZ) * alpha;
-      let y = 1.1;
+      // flight height is relative to the floor under the missile; a lob arcs from the thrower's floor to the target's
+      let y = this.ground(x, z) + 1.1;
       if (p.def.lob || p.lobTarget) {
         const k = clamp01(p.progress);
         const h = Math.min(4.5, Math.max(1.2, s.lobDist * 0.3));
-        y = 1.1 * (1 - k) + 0.25 * k + 4 * h * k * (1 - k);
+        const g0 = this.ground(s.startX, s.startZ);
+        const g1 = p.lobTarget ? this.ground(p.lobTarget.x, p.lobTarget.z) : g0;
+        y = (g0 + 1.1) * (1 - k) + (g1 + 0.25) * k + 4 * h * k * (1 - k);
         if (p.lobTarget) {
           const r = s.expireR;
           this.d.decals.next()?.look(s.hostile ? DS.teleHostile : DS.teleFriendly, C1.setHex(s.hostile ? DANGER_FILL : FRIENDLY_TEAL), C2.setHex(s.hostile ? DANGER_RIM : 0xffffff), k, 1, { layer: 3 }).shape(DK.circle, p.lobTarget.x, p.lobTarget.z, 0, r);
@@ -1047,14 +1174,17 @@ export class FxSystem {
       s.group.position.set(x, y, z);
       const yaw = Math.hypot(p.vel.x, p.vel.z) > 1e-3 ? Math.atan2(p.vel.x, p.vel.z) : p.yaw;
       s.group.rotation.set(0, finiteOr(yaw, 0), 0);
-      s.spin += simDt * (s.preset === 'axe' ? 18 : s.preset === 'shard' ? 9 : s.preset === 'bomb' ? 5 : 0);
-      if (s.preset === 'axe' || s.preset === 'bomb') s.core.rotation.set(s.spin, 0, 0);
+      s.spin += simDt * (s.preset === 'axe' ? 18 : s.preset === 'shard' || s.preset === 'frost_shard' ? 9 : s.preset === 'bomb' ? 5
+        : s.preset === 'hammer' ? 15 : s.preset === 'dagger' ? 22 : s.preset === 'arcane_bolt' ? 6 : 0);
+      if (s.preset === 'axe' || s.preset === 'bomb' || s.preset === 'hammer' || s.preset === 'dagger') s.core.rotation.set(s.spin, 0, 0);
       else s.core.rotation.set(0, 0, s.spin);
       // missiles passing right in front of the lens fade out instead of flashing the whole frame
       const cam = this.d.camera.finalPos;
       const nearF = clamp01((Math.hypot(x - cam.x, y - cam.y, z - cam.z) - 1.2) / 3);
       s.haloMat.opacity = (s.preset === 'bomb' ? 0.5 + 0.5 * Math.sin(s.spin * 4) : 1) * nearF;
       s.core.visible = nearF > 0.25;
+      // a holy bolt carries a turning sun so it reads as light, not as another orb
+      if (s.preset === 'holy_bolt' && nearF > 0.05) this.d.glyphs.add(x, y, z, 0.55 + s.size * 0.6, GLYPH.sun, C3.copy(s.glowMat.color).multiplyScalar(0.8), 0.85 * nearF, s.spin + this.frame * 0.06);
       // trail sampled by distance, not by frame
       const dd = Math.hypot(x - s.emitX, z - s.emitZ);
       if (dd > 0.2) {
@@ -1064,6 +1194,7 @@ export class FxSystem {
           const f = (i + 1) / n;
           const ex = s.emitX + (x - s.emitX) * f;
           const ez = s.emitZ + (z - s.emitZ) * f;
+          if (this.cfx.trail(s.preset, ex, y, ez, s.glowMat.color, s.size)) continue;
           if (s.preset === 'bomb') this.d.norm.emit(ex, y, ez, 0, 0.4, 0, C2.setHex(0x3a3430), DUST, 0.5, 0.4);
           else A.emit(ex, y + (Math.random() - 0.5) * 0.08, ez, 0, 0, 0, C1, MOTE, 0.35, s.size * 2.2);
         }
@@ -1123,7 +1254,8 @@ export class FxSystem {
             m.rotation.set(0, t.yaw, Math.PI / 2, 'YXZ');
             m.scale.set(-1, 1, 1);
           } else {
-            m.rotation.set(0, t.yaw, t.flag === 1 ? 0.32 : -0.32, 'YXZ');
+            const roll = t.tilt !== 0 ? t.tilt : 0.32;
+            m.rotation.set(0, t.yaw, t.flag === 1 ? roll : -roll, 'YXZ');
             m.scale.set(t.flag === 1 ? -1 : 1, 1, 1);
           }
           break;
@@ -1157,7 +1289,7 @@ export class FxSystem {
         case K.PILLAR: {
           const m = this.pillars.next();
           if (!m) break;
-          m.position.set(t.x, 0, t.z);
+          m.position.set(t.x, t.y, t.z);
           const w = t.a * (1 - 0.5 * k);
           m.scale.set(w, t.b * (0.6 + 0.4 * easeOutCubic(k * 3)), w);
           (m.material.uniforms.uColor.value as THREE.Color).copy(t.color);
@@ -1197,12 +1329,14 @@ export class FxSystem {
   }
 
   begin(): void {
+    this.cfx.begin();
     this.arcs.begin();
     this.beams.begin();
     this.shells.begin();
     this.pillars.begin();
   }
   end(): void {
+    this.cfx.end();
     this.arcs.end();
     this.beams.end();
     this.shells.end();
@@ -1215,6 +1349,7 @@ export class FxSystem {
       pool.begin();
       pool.next();
     }
+    this.cfx.warm();
     const s = this.projFree[this.projFree.length - 1];
     if (s) s.group.visible = true;
   }
@@ -1224,6 +1359,7 @@ export class FxSystem {
   }
 
   dispose(): void {
+    this.cfx.dispose();
     this.arcs.dispose();
     this.beams.dispose();
     this.shells.dispose();

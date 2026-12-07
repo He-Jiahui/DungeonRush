@@ -6,6 +6,7 @@ import { allEnemies, getAbility, hasAbility } from '../core/registry';
 import { TUNING } from '../core/tuning';
 import type { EffectDef, IGameSession, IView, Shape } from '../core/types';
 import { HitStop } from './feel';
+import { cameraBlocked, isOpenLayout } from '../view/camera';
 
 export interface SelfTestResult { pass: boolean; detail?: string }
 
@@ -42,8 +43,12 @@ export function runSelfTests(session: IGameSession | null, view: IView, liveHitS
   if (session) {
     const cam = view.debugState().camera;
     const finite = Number.isFinite(cam.x) && Number.isFinite(cam.y) && Number.isFinite(cam.z);
-    const wallTop = session.world.layout.theme.wallHeight;
-    const inside = cam.y < wallTop && !session.world.isWalkable({ x: cam.x, z: cam.z }, 0);
+    const layout = session.world.layout;
+    // open-air layouts: only a wall cell (below its top) or under a floor / ledge surface counts as inside, so a camera
+    // swung out over a drop or a balustrade is fine; enclosed layouts keep the original rule
+    const inside = isOpenLayout(layout)
+      ? cameraBlocked(layout, cam.x, cam.z, cam.y)
+      : cam.y < layout.theme.wallHeight && !session.world.isWalkable({ x: cam.x, z: cam.z }, 0);
     out.cameraClear = { pass: finite && !inside, detail: 'camera ' + cam.x.toFixed(2) + ',' + cam.y.toFixed(2) + ',' + cam.z.toFixed(2) };
   } else {
     out.cameraClear = { pass: true, detail: 'no session' };

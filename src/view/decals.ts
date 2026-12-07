@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import type { ResolvedShape } from '../core/types';
 import { DEG } from '../core/math';
+import { type GroundFn, groundUnder, isFlatGround } from './ground';
 import { GLSL_NOISE, finiteOr } from './util';
 
 /** decal shape kinds (shader uKind) */
 export const DK = { circle: 0, ring: 1, cone: 2, line: 3 } as const;
 /** decal looks (shader uStyle) */
-export const DS = { teleHostile: 0, teleFriendly: 1, zone: 2, shock: 3, sigil: 4, target: 5, disc: 6 } as const;
+export const DS = { teleHostile: 0, teleFriendly: 1, zone: 2, shock: 3, sigil: 4, target: 5, disc: 6, rune: 7, mark: 8 } as const;
+/** DS.mark patterns: what an impact leaves on the floor for a moment */
+export const MARK = { scorch: 0, rime: 1, rune: 2 } as const;
 
 const VERT = /* glsl */ `
 uniform vec2 uMin;
@@ -36,6 +39,14 @@ uniform float uHostile;
 varying vec2 vLocal;
 ${GLSL_NOISE}
 float sq(float x) { return x * x; }
+/** anti-aliased band of half-width w (in the units of x) centred on c */
+float bandAt(float x, float c, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(x - c)); }
+/** distance-like value to the edges of a regular n-gon of circumradius r (zero on the edge), for drawn star lines */
+float polyEdge(float fc, float ang, float n, float r) {
+  float k = 6.2831853 / n;
+  float sa = mod(ang, k) - k * 0.5;
+  return fc * cos(sa) - r * cos(k * 0.5);
+}
 void shapeSd(vec2 p, out float sd, out float fc, out float d) {
   d = length(p);
   if (uKind == 0) {
@@ -110,6 +121,36 @@ void main() {
       float bolt = smoothstep(0.92, 0.985, rr) * flick;
       col = mix(uColor * 0.55, uRim * 3.0, bolt);
       a = 0.2 + 0.1 * vnoise(q * 3.0 + uTime) + bolt * 0.75;
+    } else if (pt == 7) {
+      // star rune: double rim, a pentagram drawn inside, slow counter-turning ticks
+      float ang = atan(p.x, p.y);
+      float afc = max(fwidth(fc), 1e-4);
+      float w = max(0.05 / max(uShape.x, 1.0), 0.01);
+      float rims = bandAt(fc, 0.9, w, afc) + 0.7 * bandAt(fc, 0.8, w * 0.7, afc);
+      float star = 0.0;
+      for (int k = 0; k < 5; k++) {
+        float th = float(k) * 1.2566371 + uTime * 0.2;
+        star = max(star, bandAt(fc * cos(ang - th) - 0.78 * 0.309, 0.0, w * 0.7, afc));
+      }
+      star *= step(fc, 0.8);
+      float ticks = pow(abs(sin((ang - uTime * 0.35) * 20.0)), 24.0) * step(0.81, fc) * step(fc, 0.89);
+      col = mix(uColor, uRim * 1.8, clamp(rims + star + ticks, 0.0, 1.0));
+      a = 0.08 + 0.55 * clamp(rims + star, 0.0, 1.0) + 0.4 * ticks;
+    } else if (pt == 8) {
+      // smoke: thin drifting soot, low alpha so anything drawn under it still reads
+      float n = fbm(q * 0.45 + vec2(uTime * 0.12, -uTime * 0.08));
+      float n2 = fbm(q * 1.3 - vec2(uTime * 0.2, uTime * 0.05));
+      float s = clamp(n * 0.7 + n2 * 0.4, 0.0, 1.0);
+      col = mix(uColor * 0.55, uRim, s);
+      a = 0.08 + 0.16 * s;
+    } else if (pt == 9) {
+      // hallowed: slow gold rays from the centre, a bright inner ring, a warm wash
+      float ang = atan(p.x, p.y);
+      float rays = pow(abs(cos(ang * 8.0 + uTime * 0.25)), 18.0) * smoothstep(0.12, 0.9, fc);
+      float ringIn = exp(-sq((fc - 0.72) * 38.0));
+      float breath = 0.5 + 0.5 * sin(uTime * 2.0 - fc * 6.0);
+      col = mix(uColor * 0.8, uRim * 1.7, clamp(rays * 0.6 + ringIn, 0.0, 1.0));
+      a = 0.1 + 0.2 * rays + 0.38 * ringIn + 0.06 * breath;
     } else if (pt == 5) {
       float ang = atan(p.x, p.y);
       float rings = pow(max(0.5 + 0.5 * cos(fc * 26.0), 0.0), 12.0);
@@ -151,6 +192,60 @@ void main() {
     float chev = step(0.0, k) * step(k, 1.0) * step(abs(wa) * d, (1.0 - k) * 0.75 * cl);
     a = ring * 0.8 + chev * 0.7;
     col = uColor * (1.0 + 0.3 * chev);
+  } else if (uStyle == 7) {
+    // drawn glyph ring (casting runes): two rims, runic ticks between them, two counter-turning triangles inside.
+    // uProgress sweeps it in around the circle over the wind-up; the middle stays open so bodies inside stay readable.
+    float ang = atan(p.x, p.y);
+    float afc = max(fwidth(fc), 1e-4);
+    float R = max(uShape.x, 0.3);
+    float w = clamp(0.035 / R, 0.006, 0.03);
+    float dir = fract(uSeed * 0.37) > 0.5 ? 1.0 : -1.0;
+    float spin = uTime * 0.7 * dir;
+    float rims = bandAt(fc, 0.96, w * 1.3, afc) + 0.8 * bandAt(fc, 0.8, w, afc) + 0.5 * bandAt(fc, 0.36, w * 0.8, afc);
+    float a1 = (ang + spin) / 6.2831853 * 24.0;
+    float on = step(0.3, h21(vec2(floor(a1), floor(uSeed * 13.0))));
+    float tick = on * (1.0 - smoothstep(0.1, 0.2, abs(fract(a1) - 0.5))) * step(0.83, fc) * step(fc, 0.93);
+    float dash = (1.0 - on) * bandAt(fc, 0.88, w * 0.8, afc) * step(abs(fract(a1) - 0.5), 0.3);
+    float a2 = ang - spin * 0.6;
+    float tri = bandAt(polyEdge(fc, a2, 3.0, 0.78), 0.0, w, afc) + bandAt(polyEdge(fc, a2 + 1.0472, 3.0, 0.78), 0.0, w, afc);
+    tri *= step(fc, 0.8);
+    float lines = clamp(rims + tick + dash + tri * 0.85, 0.0, 1.0);
+    float t = fract(ang / 6.2831853 + 0.5);
+    float pr = clamp(uProgress, 0.0, 1.0);
+    float reveal = pr >= 0.999 ? 1.0 : 1.0 - smoothstep(pr - 0.01, pr + 0.01, t);
+    float front = (1.0 - smoothstep(0.0, 0.04, abs(t - pr))) * step(pr, 0.995) * step(0.75, fc);
+    a = inside * (lines * reveal * (0.65 + 0.35 * pr) + front * 0.6);
+    col = mix(uColor, uRim, clamp(rims * 0.6 + front, 0.0, 1.0)) * (1.3 + 0.5 * pr);
+  } else if (uStyle == 8) {
+    // impact marks left for a moment: uProgress is the mark's age 0..1
+    int pt = int(uPattern + 0.5);
+    float age = clamp(uProgress, 0.0, 1.0);
+    vec2 q = p + uSeed * 11.0;
+    float edge = 1.0 - smoothstep(0.55, 1.0, fc);
+    if (pt == 0) {
+      // scorch: a dark burn with ember cracks that cool first
+      float n = fbm(q * 1.1);
+      float crack = smoothstep(0.86, 0.97, ridged(q * 0.9)) * pow(1.0 - age, 2.0);
+      col = mix(vec3(0.03, 0.025, 0.02), uRim * 2.2, crack);
+      a = edge * (0.5 + 0.25 * n) + crack * 0.8 * edge;
+    } else if (pt == 1) {
+      // rime: pale frost with crystal spokes
+      float ang = atan(p.x, p.y);
+      float spokes = pow(abs(cos(ang * 7.0 + uSeed)), 30.0) * smoothstep(0.1, 0.8, fc);
+      float frost = smoothstep(0.35, 0.8, fbm(q * 2.2));
+      col = mix(uColor, uRim * 1.4, clamp(frost * 0.6 + spokes, 0.0, 1.0));
+      a = edge * (0.18 + 0.3 * frost) + spokes * 0.55 * edge;
+    } else {
+      // rune: a gold seal that fades from the outside in
+      float ang = atan(p.x, p.y);
+      float afc = max(fwidth(fc), 1e-4);
+      float w = max(0.04 / max(uShape.x, 1.0), 0.01);
+      float lines = bandAt(fc, 0.9, w, afc) + bandAt(polyEdge(fc, ang, 4.0, 0.88), 0.0, w, afc) * step(fc, 0.88)
+        + bandAt(polyEdge(fc, ang + 0.7854, 4.0, 0.88), 0.0, w, afc) * step(fc, 0.88);
+      col = uRim * 1.6;
+      a = clamp(lines, 0.0, 1.0) * smoothstep(age * 1.1, age * 1.1 + 0.1, 1.0 - fc + 0.05);
+    }
+    a *= inside;
   } else {
     float f = 1.0 - clamp(fc, 0.0, 1.0);
     a = f * f;
@@ -177,7 +272,9 @@ export class DecalSlot {
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
   private readonly u: Record<string, THREE.IUniform>;
   private style = 0;
-  constructor(geo: THREE.PlaneGeometry, base: THREE.ShaderMaterial, time: THREE.IUniform) {
+  /** layer lift above the floor (set by look) */
+  private lift = 0.025;
+  constructor(geo: THREE.PlaneGeometry, base: THREE.ShaderMaterial, time: THREE.IUniform, private readonly pool: { ground: GroundFn }) {
     const mat = base.clone();
     mat.uniforms.uTime = time;
     this.u = mat.uniforms;
@@ -229,6 +326,9 @@ export class DecalSlot {
     this.mesh.position.x = finiteOr(x, 0);
     this.mesh.position.z = finiteOr(z, 0);
     this.mesh.rotation.y = finiteOr(yaw, 0);
+    // on raised floors the decal sits at the highest tread it covers near its centre, so a stair never buries it
+    const g = this.pool.ground;
+    this.mesh.position.y = (isFlatGround(g) ? 0 : groundUnder(g, this.mesh.position.x, this.mesh.position.z, kind === DK.line ? 0.5 : Math.min(a, 2))) + this.lift;
     return this;
   }
 
@@ -257,7 +357,8 @@ export class DecalSlot {
     const mat = this.mesh.material;
     const blending = opts?.additive ? THREE.AdditiveBlending : THREE.NormalBlending;
     if (mat.blending !== blending) mat.blending = blending;
-    this.mesh.position.y = 0.025 + layer * 0.006;
+    this.lift = 0.025 + layer * 0.006;
+    this.mesh.position.y = this.lift;
     this.mesh.renderOrder = 4 + layer;
     this.mesh.visible = true;
     return this;
@@ -270,6 +371,8 @@ export class DecalPool {
   private used = 0;
   private readonly geo = new THREE.PlaneGeometry(1, 1);
   private readonly base: THREE.ShaderMaterial;
+  /** floor height lookup of the bound layout (decals are placed on it) */
+  ground: GroundFn = () => 0;
   constructor(parent: THREE.Object3D, capacity: number, time: THREE.IUniform) {
     this.base = new THREE.ShaderMaterial({
       vertexShader: VERT,
@@ -294,7 +397,7 @@ export class DecalPool {
       side: THREE.DoubleSide,
     });
     for (let i = 0; i < capacity; i++) {
-      const s = new DecalSlot(this.geo, this.base, time);
+      const s = new DecalSlot(this.geo, this.base, time, this);
       this.slots.push(s);
       parent.add(s.mesh);
     }
@@ -312,7 +415,7 @@ export class DecalPool {
   warm(): void {
     const c = new THREE.Color(1, 1, 1);
     this.begin();
-    for (let s = 0; s <= DS.disc; s++) this.next()?.look(s, c, c, 0.5, 1).shape(DK.circle, 0, 0, 0, 1, 0.2);
+    for (let s = 0; s <= DS.mark; s++) this.next()?.look(s, c, c, 0.5, 1).shape(DK.circle, 0, 0, 0, 1, 0.2);
   }
   dispose(): void {
     this.geo.dispose();

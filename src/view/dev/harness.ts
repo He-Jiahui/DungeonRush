@@ -5,12 +5,15 @@
  */
 import { allEnemies } from '../../core/registry';
 import { SIM_DT } from '../../core/types';
-import type { IGameSession, IView, Settings, SimEvent, Vec2 } from '../../core/types';
+import type { ClassKey, Entity, IGameSession, IView, Settings, SimEvent, Vec2 } from '../../core/types';
+import { CLASS_ROLE } from '../../core/types';
+import { meta } from '../../meta';
 import { HitStop } from '../../game/feel';
 import { runSelfTests } from '../../game/selfTests';
 import { createSession } from '../../game/session';
 import { defaultSettings, newProfile } from '../../meta/profile';
 import { listDungeons } from '../../run';
+import { cameraBlocked } from '../camera';
 import { createView } from '../index';
 
 type Until = 'windup' | 'projectile' | 'zone' | 'combo' | 'damage' | 'arming';
@@ -25,6 +28,8 @@ class Harness {
   frameCount = 0;
   eventCounts: Record<string, number> = {};
   private lastEvents: SimEvent[] = [];
+  /** while true, frames() renders without stepping the sim (still shots) */
+  frozen = false;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     this.view.init(canvas, this.settings);
@@ -35,13 +40,22 @@ class Harness {
     return listDungeons().map((d) => d.id);
   }
 
-  start(opts: { dungeonId?: string; seed?: number; role?: 'tank' | 'dps' | 'healer'; quality?: Settings['quality'] } = {}): string {
+  start(opts: { dungeonId?: string; seed?: number; role?: 'tank' | 'dps' | 'healer'; classKey?: ClassKey; companions?: Partial<Record<'tank' | 'dps' | 'healer', ClassKey>>; autoplay?: boolean; quality?: Settings['quality'] } = {}): string {
     if (opts.quality) this.setQuality(opts.quality);
+    this.frozen = false;
     const dungeonId = opts.dungeonId ?? listDungeons()[0].id;
-    this.session = createSession({ dungeonId, depth: 2, role: opts.role ?? 'dps', partyMode: 'party', autoplay: true, seed: opts.seed ?? 7 }, newProfile(this.settings));
+    const role = opts.classKey ? CLASS_ROLE[opts.classKey] : (opts.role ?? 'dps');
+    this.session = createSession({ dungeonId, depth: 2, role, classKey: opts.classKey, companions: opts.companions, partyMode: 'party', autoplay: opts.autoplay ?? true, seed: opts.seed ?? 7 }, newProfile(this.settings));
     this.view.setSession(this.session);
     this.acc = 0;
     return dungeonId;
+  }
+
+  /** start a session on this dungeon unless one is already running there (shot tables reuse one session) */
+  ensure(dungeonId: string, quality?: Settings['quality']): void {
+    if (quality && quality !== this.settings.quality) this.setQuality(quality);
+    if (this.session && this.session.options.dungeonId === dungeonId) return;
+    this.start({ dungeonId, quality });
   }
 
   stop(): void {
@@ -60,7 +74,7 @@ class Harness {
     for (let i = 0; i < n; i++) {
       const events: SimEvent[] = [];
       let simDt = 0;
-      if (s) {
+      if (s && !this.frozen) {
         this.view.look(0, 0, 0);
         this.view.getAim();
         const scale = this.hitStop.update(dt);
@@ -82,8 +96,9 @@ class Harness {
       if (renderEvery <= 1 || this.frameCount % renderEvery === 0 || i === n - 1) this.view.render(dt * Math.max(1, renderEvery), simDt * Math.max(1, renderEvery), s ? Math.min(this.acc / SIM_DT, 1) : 1);
       this.frameCount++;
       if (s) {
+        // 3C invariant: the lens is never inside a wall (open air over a ledge or the void is allowed)
         const c = this.view.debugState().camera;
-        if (c.y < s.world.layout.theme.wallHeight && !s.world.isWalkable({ x: c.x, z: c.z }, 0)) this.cameraViolations++;
+        if (cameraBlocked(s.world.layout, c.x, c.z, c.y)) this.cameraViolations++;
       }
     }
     return this.frameCount;
@@ -174,6 +189,144 @@ class Harness {
     // camera yaw looks away from the wall, so the boom (behind the camera's forward) runs into it
     this.turnCamera(bestYaw + Math.PI);
     return { wallDist: best, yaw: bestYaw };
+  }
+
+  /**
+   * Still shot: freeze the sim, stand the player at (x, z) facing yaw, set the camera orbit and let it settle.
+   * yaw 0 looks toward +z; pitch is radians above the horizon the camera sits (positive looks down).
+   */
+  pose(o: { x: number; z: number; yaw: number; pitch?: number; distance?: number; settle?: number }): Record<string, unknown> | null {
+    const s = this.session;
+    if (!s) return null;
+    this.frozen = true;
+    const p = s.player;
+    const at = s.world.nearestWalkable({ x: o.x, z: o.z }, p.radius);
+    s.world.teleport(p, at, o.yaw);
+    // one tick so the actor views pick up the new position (they only read the sim when it advances)
+    s.step();
+    s.step();
+    const v = this.view as unknown as { debugPose(yaw: number, pitch: number, d: number): void };
+    v.debugPose(o.yaw, o.pitch ?? 0.42, o.distance ?? 8.5);
+    this.frames(o.settle ?? 45);
+    return { at, camera: this.view.debugState().camera };
+  }
+
+  /** run the sim (no rendering) until the run reaches the room with this id; returns seconds or -1 */
+  runToRoom(id: string, maxSeconds = 900): number {
+    const s = this.session;
+    if (!s) return -1;
+    this.frozen = false;
+    const n = Math.ceil(maxSeconds / SIM_DT);
+    for (let i = 0; i < n; i++) {
+      const r = s.run;
+      if (r.rooms[r.roomIndex]?.id === id) return i * SIM_DT;
+      if (r.phase === 'complete' || r.phase === 'failed') return -1;
+      s.step();
+    }
+    return -1;
+  }
+
+  // ───────── class / preset gallery (scripts/shots-classes.mjs) ─────────
+
+  /**
+   * A still line-up for presentation shots: the first class is the player (the camera follows it), the other classes and
+   * the enemies are spawned in a row beside / in front of it. Every brain is switched off, so nobody moves unless fire()
+   * asks for an ability. Returns the entity ids by class key / enemy def id.
+   */
+  gallery(o: { dungeonId?: string; seed?: number; classes: ClassKey[]; enemies?: string[]; spacing?: number; enemyDist?: number; quality?: Settings['quality'] }): Record<string, number> {
+    const first = o.classes[0] ?? 'tank';
+    this.start({ dungeonId: o.dungeonId, seed: o.seed ?? 7, classKey: first, autoplay: false, quality: o.quality });
+    const s = this.session as IGameSession;
+    const w = s.world;
+    const p = s.player;
+    for (const e of w.party(true)) if (e.id !== p.id) w.despawn(e.id);
+    p.brain = null;
+    const yaw = p.yaw;
+    const fx = Math.sin(yaw);
+    const fz = Math.cos(yaw);
+    const rx = -fz;
+    const rz = fx;
+    const sp = o.spacing ?? 2.2;
+    const ids: Record<string, number> = { [first]: p.id };
+    const profile = newProfile(this.settings);
+    o.classes.slice(1).forEach((cls, i) => {
+      const k = (i % 2 ? -1 : 1) * Math.ceil((i + 1) / 2) * sp;
+      const spec = meta.buildMemberSpec(profile, cls, { isPlayer: false, playerRole: first });
+      const at = w.nearestWalkable({ x: p.pos.x + rx * k, z: p.pos.z + rz * k }, 0.6);
+      const e = w.spawnPartyMember(spec, at, yaw);
+      e.brain = null;
+      ids[cls] = e.id;
+    });
+    const ed = o.enemyDist ?? 9;
+    const n = o.enemies?.length ?? 1;
+    (o.enemies ?? []).forEach((id, i) => {
+      const k = (i - (n - 1) / 2) * 2.6;
+      const at = w.nearestWalkable({ x: p.pos.x + fx * ed + rx * k, z: p.pos.z + fz * ed + rz * k }, 0.8);
+      const e = w.spawnEnemy(id, at);
+      e.brain = null;
+      w.teleport(e, at, Math.atan2(p.pos.x - at.x, p.pos.z - at.z));
+      ids[id] = e.id;
+    });
+    // render a little of the (brainless) sim so every actor view exists and has finished its spawn-in
+    this.advance(0.8);
+    return ids;
+  }
+
+  /** hard-set the camera orbit around the player (yaw 0 looks toward +z) and let it settle */
+  camera(yaw: number, pitch = 0.3, distance = 6, settle = 30): void {
+    const v = this.view as unknown as { debugPose(yaw: number, pitch: number, d: number): void };
+    v.debugPose(yaw, pitch, distance);
+    this.frames(settle);
+  }
+
+  /**
+   * Make an entity use an ability now (resource topped up, cooldowns cleared), aimed at a target entity or at a point
+   * dist metres ahead, then run the sim for the given seconds and freeze it there (a still mid-cast).
+   */
+  fire(id: number, abilityId: string, o: { targetId?: number; dist?: number; seconds?: number } = {}): boolean {
+    const s = this.session;
+    if (!s) return false;
+    const w = s.world;
+    const e = w.getEntity(id);
+    if (!e) return false;
+    e.resource = Math.max(e.resource, e.stats.maxResource);
+    for (const a of e.abilities) {
+      a.cooldownLeft = 0;
+      a.lockout = 0;
+      a.charges = Math.max(a.charges, a.def.charges ?? 1);
+    }
+    const t = o.targetId !== undefined ? w.getEntity(o.targetId) : undefined;
+    const dist = o.dist ?? 8;
+    const point = t ? { x: t.pos.x, z: t.pos.z } : { x: e.pos.x + Math.sin(e.yaw) * dist, z: e.pos.z + Math.cos(e.yaw) * dist };
+    const yaw = Math.atan2(point.x - e.pos.x, point.z - e.pos.z);
+    e.targetId = t ? t.id : null;
+    const ok = w.tryUseAbility(e, abilityId, { yaw, point, targetId: t ? t.id : null });
+    this.advance(o.seconds ?? 0);
+    return ok;
+  }
+
+  /** run the sim (rendering every frame) for a while, then freeze */
+  advance(seconds: number): void {
+    this.frozen = false;
+    this.frames(Math.max(1, Math.round(seconds * 60)));
+    this.frozen = true;
+  }
+
+  /** put a status on an entity (stacks; self = applied by the holder itself) */
+  status(id: number, statusId: string, stacks = 1, self = true): boolean {
+    const w = this.session?.world;
+    const e = w?.getEntity(id);
+    if (!w || !e) return false;
+    return !!w.applyStatus(e, statusId, { srcId: self ? e.id : null, stacks });
+  }
+
+  entity(id: number): Entity | undefined {
+    return this.session?.world.getEntity(id);
+  }
+
+  renderInfo(): Record<string, unknown> {
+    const v = this.view as unknown as { debugInfo(): Record<string, unknown> };
+    return v.debugInfo();
   }
 
   loseContext(): boolean {
