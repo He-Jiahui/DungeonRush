@@ -306,6 +306,7 @@ export const WEAPON_PARTS: Record<Weapon, (k: WeaponCtx) => Focus> = {
     b.part(cone(0.03, 0.18, 4), HB.haR, c.metal, [0, top - 0.28, -0.06], [-Math.PI / 2, 0, 0]);
     return { bone: HB.haR, off: [0, top, 0.05] };
   },
+  carved_staff: (k) => carvedStaffPart(k),
   scythe: (k) => {
     const { b, c, blade } = k;
     const top = polearm(k, 1.9);
@@ -321,6 +322,28 @@ export const WEAPON_PARTS: Record<Weapon, (k: WeaponCtx) => Focus> = {
     return { bone: HB.haR, off: [0, top, 0.05] };
   },
 };
+
+/** a carved staff: a gnarled shaft ringed with cut bands, a three-tined head cradling a storm stone, charms on cords */
+function carvedStaffPart({ b, c }: WeaponCtx): Focus {
+  const wood = mixHex(c.s, 0x5a4430, 0.55);
+  const dark = scaleHex(wood, 0.6);
+  b.part(cyl(0.028, 0.038, 1.85, 6), HB.haR, wood, [0, 0.27, 0.05]);
+  for (const y of [-0.45, 0.55, 0.85]) b.part(cyl(0.045, 0.045, 0.05, 6), HB.haR, dark, [0, y, 0.05]);
+  b.part(box(0.015, 0.36, 0.015), HB.haR, c.g, [0.036, 0.7, 0.05], [0, 0, 0], [1, 1, 1], c.glowK * 0.7);
+  b.part(box(0.015, 0.36, 0.015), HB.haR, c.g, [-0.036, 0.7, 0.05], [0, 0, 0], [1, 1, 1], c.glowK * 0.7);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    b.part(cone(0.026, 0.3, 4), HB.haR, dark, [Math.sin(a) * 0.06, 1.28, 0.05 + Math.cos(a) * 0.06], [Math.cos(a) * 0.4, 0, -Math.sin(a) * 0.4]);
+  }
+  b.part(oct(0.085), HB.haR, c.g, [0, 1.3, 0.05], [0, 0.4, 0], [1, 1.4, 1], c.glowK * 1.3);
+  // two cords of charms under the head
+  for (const sx of [-1, 1]) {
+    b.part(box(0.008, 0.2, 0.008), HB.haR, 0x2a2620, [sx * 0.06, 1.0, 0.05]);
+    b.part(oct(0.025), HB.haR, 0xd8d0b8, [sx * 0.06, 0.88, 0.05], [0, 0, 0], [1, 1.8, 1]);
+    b.part(box(0.04, 0.09, 0.006), HB.haR, mixHex(c.g, 0xffffff, 0.3), [sx * 0.07, 0.83, 0.06], [0, 0, sx * 0.2]);
+  }
+  return { bone: HB.haR, off: [0, 1.3, 0.05] };
+}
 
 function addWeapon(b: Builder, v: VisualDef, c: Palette, scale: number): Focus {
   const build = WEAPON_PARTS[v.weapon ?? 'none'] ?? WEAPON_PARTS.none;
@@ -434,6 +457,35 @@ export const HEADGEAR_PARTS: Record<Headgear, (k: HeadCtx) => void> = {
     b.part(new THREE.TorusGeometry(headR * 1.07, 0.02, 4, 18), H, c.g, [0, hy + headR * 0.38, 0], [Math.PI / 2 + 0.12, 0, 0], [1, 1, 1], c.glowK * 1.1);
     b.part(oct(headR * 0.22), H, c.g, [0, hy + headR * 0.42, headR * 1.06], [0, 0, 0], [0.8, 1.2, 0.6], c.glowK * 1.5);
   },
+  // a deep hood with a pair of horns curling back out of it and a coal-glow in the dark of the face
+  horned_hood: ({ b, c, headR, hy, eyes }) => {
+    b.part(cone(headR * 1.7, headR * 3.0, 7), H, c.s, [0, hy + headR * 0.55, -headR * 0.18], [-0.22, 0, 0]);
+    b.part(ball(headR * 0.95, 1), H, 0x0b0a10, [0, hy, headR * 0.12]);
+    eyes(headR * 0.95, 0.0, c.g, c.glowK * 1.5);
+    b.part(cyl(headR * 2.1, headR * 2.7, headR * 1.0, 8), H, c.s, [0, headR * 0.15, -0.02]);
+    const horn = mixHex(0xd8c4a0, c.s, 0.25);
+    for (const sx of [-1, 1]) {
+      b.part(cone(headR * 0.3, headR * 1.5, 5), H, horn, [sx * headR * 0.95, hy + headR * 0.9, -headR * 0.05], [-0.45, 0, -sx * 1.05]);
+      b.part(cone(headR * 0.2, headR * 1.2, 5), H, horn, [sx * headR * 1.6, hy + headR * 1.45, -headR * 0.4], [-1.25, 0, -sx * 0.4]);
+      b.part(cone(headR * 0.11, headR * 0.75, 4), H, c.g, [sx * headR * 1.72, hy + headR * 1.75, -headR * 1.05], [-2.1, 0, sx * 0.1], [1, 1, 1], c.glowK * 0.6);
+    }
+  },
+  // a bare head under a carved band with two branching antlers and a storm stone at the brow
+  antler_circlet: (k) => {
+    const { b, c, headR, hy, eyes } = k;
+    bareHead(k);
+    b.part(ball(headR * 1.04, 1), H, scaleHex(c.s, 0.55), [0, hy + headR * 0.3, -headR * 0.15], [0, 0, 0], [1, 0.75, 1]);
+    eyes(headR * 0.92, 0.02, c.g, c.glowK * 0.8);
+    const antler = mixHex(0xd8c4a0, c.p, 0.15);
+    b.part(new THREE.TorusGeometry(headR * 1.07, 0.024, 4, 18), H, 0x6a5030, [0, hy + headR * 0.4, 0], [Math.PI / 2 + 0.12, 0, 0]);
+    for (const sx of [-1, 1]) {
+      b.part(cone(headR * 0.14, headR * 2.0, 5), H, antler, [sx * headR * 0.85, hy + headR * 1.25, -headR * 0.1], [-0.2, 0, -sx * 0.55]);
+      b.part(cone(headR * 0.09, headR * 0.9, 4), H, antler, [sx * headR * 1.35, hy + headR * 1.55, headR * 0.15], [0.5, 0, -sx * 1.0]);
+      b.part(cone(headR * 0.08, headR * 0.8, 4), H, antler, [sx * headR * 1.05, hy + headR * 2.0, -headR * 0.35], [-0.7, 0, -sx * 0.2]);
+      b.part(cone(headR * 0.07, headR * 0.7, 4), H, antler, [sx * headR * 1.5, hy + headR * 2.15, -headR * 0.05], [0.1, 0, -sx * 0.9]);
+    }
+    b.part(oct(headR * 0.24), H, c.g, [0, hy + headR * 0.45, headR * 1.08], [0, 0, 0], [0.8, 1.2, 0.6], c.glowK * 1.5);
+  },
 };
 
 function addHeadgear(b: Builder, v: VisualDef, c: Palette, headR: number, skin: number): void {
@@ -471,7 +523,13 @@ export const EXTRA_PARTS: Record<string, (k: ExtraCtx) => void> = {
   },
   // drawn with the arms (shoulder plates) and the beast tail (glowing tip); nothing more to add here
   pauldrons: () => undefined,
-  embers: () => undefined,
+  // the beast tail carries its own; a robed binder gets a few coals drifting at the hem and the hands
+  embers: ({ b, c, ex, hipW, leg }) => {
+    if (!ex.includes('robe')) return;
+    for (const [x, y, z, s] of [[-1.1, -0.55, 0.4, 1], [1.2, -0.35, -0.2, 0.8], [0.4, -0.75, 0.9, 0.7], [-0.6, -0.2, -0.95, 0.75]]) {
+      b.part(oct(0.035 * s), HB.hips, c.g, [x * hipW, y * leg, z * hipW], [0.4, 0.3, 0], [1, 1.5, 1], c.glowK * 1.2);
+    }
+  },
   // a long robe flaring from the hips, hem trimmed in the glow colour
   robe: ({ b, c, hipW, leg }) => {
     const top = hipW * 0.62;
@@ -508,6 +566,57 @@ export const EXTRA_PARTS: Record<string, (k: ExtraCtx) => void> = {
         b.part(box(0.06, len, 0.2 - i * 0.02), HB.chest, i === 0 ? c.light : mixHex(c.light, c.s, i * 0.12), [rx, ry, -chestD * 0.75 - i * 0.02], [-0.3, 0, -sx * a]);
       }
       b.part(box(0.03, torso * 1.4, 0.03), HB.chest, c.g, [sx * chestW * 0.2 + sx * Math.sin(0.35) * torso * 0.72, torso * 0.32 + Math.cos(0.35) * torso * 0.72, -chestD * 0.72], [-0.3, 0, -sx * 0.35], [1, 1, 1], c.glowK * 0.4);
+    }
+  },
+  // a leather quiver slung across the back, fletchings showing over the shoulder
+  quiver: ({ b, c, chestW, chestD, torso }) => {
+    const x = chestW * 0.18;
+    const y = torso * 0.18;
+    const z = -chestD * 0.95;
+    const r: [number, number, number] = [0.15, 0, -0.42];
+    const leather = mixHex(c.s, 0x6a4a2a, 0.5);
+    b.part(cyl(0.075, 0.06, 0.62, 7), HB.chest, leather, [x, y, z], r);
+    b.part(cyl(0.083, 0.083, 0.05, 7), HB.chest, scaleHex(leather, 0.6), [x - 0.12, y + 0.26, z + 0.04], r);
+    b.part(cyl(0.083, 0.083, 0.04, 7), HB.chest, scaleHex(leather, 0.6), [x + 0.1, y - 0.22, z - 0.03], r);
+    const fl = mixHex(c.g, 0xf0f0e0, 0.35);
+    for (let i = 0; i < 5; i++) {
+      const ox = (i - 2) * 0.025;
+      b.part(cyl(0.008, 0.008, 0.2, 4), HB.chest, 0x5a4028, [x - 0.16 + ox, y + 0.38, z + 0.05 + (i % 2) * 0.02], r);
+      b.part(box(0.05, 0.1, 0.006), HB.chest, fl, [x - 0.2 + ox, y + 0.46, z + 0.06 + (i % 2) * 0.02], [0.15, 0, -0.42 + (i - 2) * 0.1]);
+    }
+    // the strap across the chest
+    b.part(box(0.04, torso * 0.85, 0.02), HB.chest, scaleHex(leather, 0.7), [0, torso * 0.12, chestD * 0.52], [0, 0, -0.6]);
+  },
+  // a short hooded travelling cloak over the shoulders with a ragged hem
+  cloak: ({ b, c, chestW, chestD, torso, leg }) => {
+    const col = mixHex(c.s, c.p, 0.35);
+    b.part(cyl(chestW * 0.55, chestW * 0.78, torso * 0.5, 9), HB.chest, col, [0, torso * 0.32, -0.01], [0, 0, 0], [1, 1, (chestD / chestW) * 1.9]);
+    b.part(box(chestW * 1.0, leg * 0.75, 0.03), HB.cape, col, [0, -leg * 0.36, -0.03], [0.08, 0, 0]);
+    for (let i = 0; i < 4; i++) b.part(cone(chestW * 0.13, leg * 0.18, 3), HB.cape, col, [(i - 1.5) * chestW * 0.24, -leg * 0.8, -0.03], [Math.PI, 0, 0], [1, 1, 0.25]);
+    b.part(box(chestW * 0.12, 0.05, 0.03), HB.chest, c.g, [0, torso * 0.42, chestD * 0.75], [0, 0, 0], [1, 1, 1], c.glowK * 0.5);
+  },
+  // charms on cords at the belt: bone beads, feathers, a carved bead that holds a little storm
+  fetishes: ({ b, c, hipW }) => {
+    for (const [x, z, len] of [[-0.85, 0.55, 0.22], [0.9, 0.4, 0.26], [0.55, -0.7, 0.2], [-0.4, 0.95, 0.18]]) {
+      const px = x * hipW;
+      const pz = z * hipW * 0.9;
+      b.part(box(0.008, len, 0.008), HB.hips, 0x2a2620, [px, -len / 2, pz]);
+      b.part(oct(0.03), HB.hips, 0xd8d0b8, [px, -len * 0.55, pz], [0, 0, 0], [1, 1.6, 1]);
+      b.part(box(0.035, 0.1, 0.006), HB.hips, mixHex(c.s, 0xffffff, 0.25), [px + 0.02, -len - 0.03, pz], [0, 0.4, 0.3]);
+    }
+    b.part(oct(0.035), HB.hips, c.g, [0.9 * hipW, -0.27, 0.4 * hipW * 0.9], [0, 0, 0], [1, 1.4, 1], c.glowK * 1.3);
+  },
+  // a feathered mantle round the shoulders, its edge trimmed with storm light
+  mantle: ({ b, c, chestW, chestD, torso }) => {
+    const y = torso * 0.42;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const r = chestW * 0.55;
+      const px = Math.sin(a) * r;
+      const pz = Math.cos(a) * r * (chestD / chestW) * 1.6;
+      b.part(box(0.12, 0.32, 0.025), HB.chest, i % 2 ? c.s : mixHex(c.s, 0xd8d0c0, 0.35), [px, y - 0.07, pz], [Math.cos(a) * 0.9, a, 0]);
+      // every other feather ends in a small storm-lit tip
+      if (i % 2 === 0) b.part(oct(0.022), HB.chest, c.g, [px * 1.12, y - 0.22, pz * 1.12], [0, a, 0], [1, 1.6, 0.6], c.glowK * 0.5);
     }
   },
   // a small lantern hanging at the off-hand hip

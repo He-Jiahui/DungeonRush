@@ -236,12 +236,66 @@ export function ringPool(parent: THREE.Object3D, n: number, time: THREE.IUniform
   return new MeshPool(parent, n, geo, mat, time, 33);
 }
 
+/**
+ * jagged lightning ribbon from uA to uB: a camera-facing strip whose rows are kicked sideways by uOff (one offset per
+ * row, written by the caller so branches can start exactly on the bolt; the end rows stay pinned). One draw per bolt.
+ */
+export const BOLT_SEG = 12;
+export function boltPool(parent: THREE.Object3D, n: number, time: THREE.IUniform): MeshPool {
+  const geo = new THREE.PlaneGeometry(1, 1, 1, BOLT_SEG);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uA: { value: new THREE.Vector3() }, uB: { value: new THREE.Vector3(0, 1, 0) }, uWidth: { value: 0.1 },
+      uOff: { value: Array.from({ length: BOLT_SEG + 1 }, () => new THREE.Vector3()) },
+      uColor: { value: new THREE.Color() }, uAlpha: { value: 1 }, uTime: time,
+    },
+    vertexShader: /* glsl */ `
+      #define SEG ${BOLT_SEG}.0
+      uniform vec3 uA; uniform vec3 uB; uniform float uWidth; uniform vec3 uOff[${BOLT_SEG + 1}];
+      varying float vX; varying vec3 vW;
+      void main() {
+        float t = position.y + 0.5;
+        float i = floor(t * SEG + 0.5);
+        vec3 dir = uB - uA;
+        float L = max(length(dir), 1e-4);
+        vec3 fwd = dir / L;
+        vec3 c = uA + dir * t + uOff[int(i)];
+        vec3 side = normalize(cross(fwd, normalize(cameraPosition - c)) + vec3(1e-5));
+        float taper = 0.45 + 0.55 * sqrt(sin(3.14159 * clamp(t, 0.0, 1.0)));
+        vec3 wp = c + side * position.x * uWidth * taper;
+        vX = position.x * 2.0;
+        vW = wp;
+        gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor; uniform float uAlpha;
+      varying float vX; varying vec3 vW;
+      void main() {
+        float vNear = smoothstep(1.2, 4.0, distance(cameraPosition, vW));
+        float x = min(abs(vX), 1.0);
+        float core = 1.0 - smoothstep(0.0, 0.32, x);
+        float halo = pow(1.0 - x, 2.2);
+        vec3 col = uColor * (0.6 + 0.8 * halo) + vec3(1.0) * core * 0.8;
+        float a = clamp((halo * 0.5 + core) * uAlpha * vNear, 0.0, 1.0);
+        if (a < 0.002) discard;
+        gl_FragColor = vec4(col, a);
+        ${OUT}
+      }`,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+  });
+  return new MeshPool(parent, n, geo, mat, time, 34);
+}
+
 /** shared geometries for projectile presets; glow presets use an HDR basic material, solid ones a lit material */
 export class ProjectileShapes {
   readonly geo: Record<ProjectilePreset, THREE.BufferGeometry>;
   readonly solid: Record<ProjectilePreset, boolean> = {
     bolt: false, orb: false, arrow: true, wave: false, shard: false, bomb: true, axe: true,
     arcane_bolt: false, frost_shard: false, fire_lance: false, holy_bolt: false, hammer: true, dagger: true,
+    ember_flick: false, brimstone: false, hunt_arrow: true, barbed_arrow: false, gale_spark: false,
   };
   constructor() {
     const arrow = new PartSet()
@@ -270,6 +324,35 @@ export class ProjectileShapes {
       .add(new THREE.BoxGeometry(0.14, 0.025, 0.03), 0x3a4030, [0, 0, -0.07])
       .add(new THREE.BoxGeometry(0.03, 0.03, 0.12), 0x2a2620, [0, 0, -0.14])
       .build().body as THREE.BufferGeometry;
+    // the ranged classes: a cinder teardrop, a lumpy brimstone ball, a fletched hunting arrow, a long barbed shaft of light,
+    // a crackling three-axis spark
+    const brimstone = new PartSet()
+      .add(new THREE.IcosahedronGeometry(1, 1), 0xffffff, [0, 0, 0], [0, 0, 0], [1, 0.92, 1.1])
+      .add(new THREE.IcosahedronGeometry(0.55, 0), 0xffffff, [0.55, 0.32, -0.35])
+      .add(new THREE.IcosahedronGeometry(0.5, 0), 0xffffff, [-0.5, -0.3, -0.42])
+      .add(new THREE.IcosahedronGeometry(0.42, 0), 0xffffff, [0.1, -0.55, 0.45])
+      .build().body as THREE.BufferGeometry;
+    const huntArrow = new PartSet()
+      .add(new THREE.CylinderGeometry(0.018, 0.018, 0.86, 5), 0x5a4028, [0, 0, 0], [Math.PI / 2, 0, 0])
+      .add(new THREE.ConeGeometry(0.055, 0.2, 4), 0xd0d4d8, [0, 0, 0.52], [Math.PI / 2, 0, 0], [1, 1, 0.5])
+      .add(new THREE.BoxGeometry(0.13, 0.006, 0.17), 0xa8d878, [0, 0, -0.34], [0, 0, 0])
+      .add(new THREE.BoxGeometry(0.13, 0.006, 0.17), 0xa8d878, [0, 0, -0.34], [0, 0, Math.PI / 3])
+      .add(new THREE.BoxGeometry(0.13, 0.006, 0.17), 0xe8f0d0, [0, 0, -0.34], [0, 0, -Math.PI / 3])
+      .build().body as THREE.BufferGeometry;
+    const barbed = new PartSet()
+      .add(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 5), 0xffffff, [0, 0, 0], [Math.PI / 2, 0, 0])
+      .add(new THREE.ConeGeometry(0.1, 0.38, 4), 0xffffff, [0, 0, 0.92], [Math.PI / 2, 0, 0], [1, 1, 0.45])
+      .add(new THREE.ConeGeometry(0.035, 0.2, 3), 0xffffff, [0.08, 0, 0.72], [-Math.PI / 2, 0, -0.5])
+      .add(new THREE.ConeGeometry(0.035, 0.2, 3), 0xffffff, [-0.08, 0, 0.72], [-Math.PI / 2, 0, 0.5])
+      .add(new THREE.BoxGeometry(0.24, 0.01, 0.3), 0xffffff, [0, 0, -0.62])
+      .add(new THREE.BoxGeometry(0.01, 0.24, 0.3), 0xffffff, [0, 0, -0.62])
+      .build().body as THREE.BufferGeometry;
+    const spark = new PartSet()
+      .add(new THREE.OctahedronGeometry(1, 0), 0xffffff, [0, 0, 0], [0, 0, 0], [0.22, 0.22, 1.7])
+      .add(new THREE.OctahedronGeometry(1, 0), 0xffffff, [0, 0, 0], [0.4, 0, 0], [0.2, 1.3, 0.2])
+      .add(new THREE.OctahedronGeometry(1, 0), 0xffffff, [0, 0, 0], [0, 0.5, 0.3], [1.2, 0.18, 0.18])
+      .add(new THREE.OctahedronGeometry(0.42, 0), 0xffffff, [0, 0, 0])
+      .build().body as THREE.BufferGeometry;
     this.geo = {
       bolt: new THREE.SphereGeometry(1, 10, 8).scale(0.55, 0.55, 2.0),
       orb: new THREE.IcosahedronGeometry(1, 2),
@@ -285,6 +368,11 @@ export class ProjectileShapes {
       holy_bolt: new THREE.OctahedronGeometry(1, 0).scale(0.5, 0.5, 0.9),
       hammer,
       dagger,
+      ember_flick: new THREE.IcosahedronGeometry(1, 1).scale(0.55, 0.55, 1.35),
+      brimstone,
+      hunt_arrow: huntArrow,
+      barbed_arrow: barbed,
+      gale_spark: spark,
     };
   }
   dispose(): void {

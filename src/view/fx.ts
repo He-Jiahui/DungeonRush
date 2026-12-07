@@ -1,6 +1,6 @@
 import { t as tr } from '../i18n';
 import * as THREE from 'three';
-import type { ReplicatedEntity, WorldView, ResolvedShape, School, Settings, SimEvent, Vec2, Zone } from '../core/types';
+import type { ReplicatedEntity, Team, WorldView, ResolvedShape, School, Settings, SimEvent, Vec2, Zone } from '../core/types';
 import { TUNING } from '../core/tuning';
 import type { ActorManager, ActorView } from './actors';
 import type { CameraRig } from './camera';
@@ -23,7 +23,9 @@ import { isClassCast, isClassRelease, isClassStatusVfx, type CoreCast, type Proj
 import { getStatus, hasStatusDef } from '../core/registry';
 
 /** presets that came with the later classes: coloured by their ability, with their own trails and impacts */
-const CLASS_PROJECTILES: ReadonlySet<AnyPreset> = new Set<AnyPreset>(['arcane_bolt', 'frost_shard', 'fire_lance', 'holy_bolt', 'hammer', 'dagger']);
+const CLASS_PROJECTILES: ReadonlySet<AnyPreset> = new Set<AnyPreset>([
+  'arcane_bolt', 'frost_shard', 'fire_lance', 'holy_bolt', 'hammer', 'dagger', 'ember_flick', 'brimstone', 'hunt_arrow', 'barbed_arrow', 'gale_spark',
+]);
 
 const K = { ARC: 0, BEAM: 1, SHELL: 2, PILLAR: 3, SHOCK: 4, SHAPEFLASH: 5, SIGIL: 6, DISC: 7, GLYPH: 8, ZONEFADE: 9 } as const;
 
@@ -179,6 +181,19 @@ export class FxSystem {
     const t = this.spawn(K.BEAM, life);
     t.x = x; t.y = y; t.z = z; t.x2 = x2; t.y2 = y2; t.z2 = z2; t.a = width;
     t.color.copy(color);
+  }
+  /** ids of living entities hostile to team within r of (x, z) (at most max, written to out) */
+  foes(x: number, z: number, r: number, team: Team, out: number[], max: number): number {
+    const w = this.world;
+    if (!w) return 0;
+    let n = 0;
+    for (const e of w.entities) {
+      if (!e.alive || e.team === team) continue;
+      if (Math.hypot(e.pos.x - x, e.pos.z - z) > r + e.radius) continue;
+      out[n++] = e.id;
+      if (n >= max) break;
+    }
+    return n;
   }
   /** a veil whose holder cast it on itself and that carries no expiry payload is stealth (fades the body) */
   private isStealth(statusId: string): boolean {
@@ -881,6 +896,7 @@ export class FxSystem {
     for (const z of world.zones) {
       const st = this.zoneState(z);
       st.seen = this.frame;
+      this.cfx.zoneFrame(z, simDt);
       if (z.delayLeft > 0) {
         const p = 1 - z.delayLeft / Math.max(1e-3, z.delay);
         D.next()?.look(st.hostile ? DS.teleHostile : DS.teleFriendly, C1.setHex(st.hostile ? DANGER_FILL : st.look.color), C2.setHex(st.hostile ? DANGER_RIM : st.look.rim), p, st.hostile ? 1 : 0.8, { layer: st.hostile ? 3 : 2 }).resolved(z.shape);
@@ -1133,16 +1149,16 @@ export class FxSystem {
         s.core.geometry = this.shapes.geo[preset];
         s.core.material = this.shapes.solid[preset] ? this.solidMat : s.glowMat;
         s.size = Math.max(0.16, Math.min(1.2, p.radius));
-        const thrown = preset === 'arrow' || preset === 'axe' || preset === 'bomb' || preset === 'hammer' || preset === 'dagger';
-        const sc = preset === 'wave' ? Math.max(0.8, p.radius * 1.2) : thrown ? 1.3 : s.size * 0.8;
+        const thrown = preset === 'arrow' || preset === 'axe' || preset === 'bomb' || preset === 'hammer' || preset === 'dagger' || preset === 'hunt_arrow';
+        const sc = preset === 'wave' ? Math.max(0.8, p.radius * 1.2) : preset === 'barbed_arrow' ? 1.05 : thrown ? 1.3 : s.size * 0.8;
         s.core.scale.setScalar(sc);
         // hostile missiles carry more energy than friendly ones so the dodge read always wins
         const hostileP = p.team === 'hostile';
         // the later classes' missiles wear their ability's colour (starlight, cinder, candle, gilt), not the school's
         const hex = CLASS_PROJECTILES.has(preset) && p.abilityId ? this.d.looks.ability(p.abilityId).color : SCHOOL_COLOR[p.school];
         s.glowMat.color.setHex(hex).multiplyScalar(hostileP ? 2.0 : 1.4);
-        s.haloMat.color.setHex(hex).multiplyScalar(preset === 'arrow' || preset === 'axe' || preset === 'dagger' ? 0.5 : preset === 'hammer' ? 0.6 : hostileP ? 1.0 : 0.35);
-        const hs = (preset === 'orb' ? 2.2 : preset === 'bomb' ? 0.9 : preset === 'hammer' ? 1.2 : 1.6) * s.size * (hostileP ? 1.6 : 1.2);
+        s.haloMat.color.setHex(hex).multiplyScalar(preset === 'arrow' || preset === 'axe' || preset === 'dagger' || preset === 'hunt_arrow' ? 0.5 : preset === 'hammer' || preset === 'barbed_arrow' ? 0.6 : hostileP ? 1.0 : 0.35);
+        const hs = (preset === 'orb' || preset === 'brimstone' ? 2.2 : preset === 'bomb' ? 0.9 : preset === 'hammer' ? 1.2 : 1.6) * s.size * (hostileP ? 1.6 : 1.2);
         s.halo.scale.set(hs, hs, 1);
         s.prevX = s.currX = s.emitX = s.startX = p.pos.x;
         s.prevZ = s.currZ = s.emitZ = s.startZ = p.pos.z;
@@ -1178,7 +1194,7 @@ export class FxSystem {
       const yaw = Math.hypot(p.vel.x, p.vel.z) > 1e-3 ? Math.atan2(p.vel.x, p.vel.z) : p.yaw;
       s.group.rotation.set(0, finiteOr(yaw, 0), 0);
       s.spin += simDt * (s.preset === 'axe' ? 18 : s.preset === 'shard' || s.preset === 'frost_shard' ? 9 : s.preset === 'bomb' ? 5
-        : s.preset === 'hammer' ? 15 : s.preset === 'dagger' ? 22 : s.preset === 'arcane_bolt' ? 6 : 0);
+        : s.preset === 'hammer' ? 15 : s.preset === 'dagger' ? 22 : s.preset === 'arcane_bolt' ? 6 : s.preset === 'gale_spark' ? 14 : s.preset === 'brimstone' ? 3 : 0);
       if (s.preset === 'axe' || s.preset === 'bomb' || s.preset === 'hammer' || s.preset === 'dagger') s.core.rotation.set(s.spin, 0, 0);
       else s.core.rotation.set(0, 0, s.spin);
       // missiles passing right in front of the lens fade out instead of flashing the whole frame

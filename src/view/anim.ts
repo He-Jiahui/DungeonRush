@@ -111,6 +111,12 @@ export const CLIPS: Record<string, Clip> = {
     S: { armRP: 3.0, elbowR: 0.1, armRR: 0.15, armLP: 1.0, elbowL: 0.6, head: -0.35, lean: -0.15, raise: 0.5, pulse: 0.05 },
     swing: 0.16,
   },
+  /** a bow raised high and drawn for a volley loosed into the sky */
+  shoot_up: {
+    A: { armLP: 2.55, armRP: 2.3, elbowR: 2.1, twist: 0.45, lean: -0.3, head: -0.45, jaw: 0.3 },
+    S: { armLP: 2.55, armRP: 2.1, elbowR: 0.4, twist: 0.35, lean: -0.25, head: -0.4, recoil: 0.12 },
+    swing: 0.1,
+  },
   /** crook held up, open palm pushed forward */
   // the staff hand stays low with the forearm near upright, so the crook (and the censer hung from it) stays up beside
   // the head instead of tipping back over the shoulder; the off hand does the pushing

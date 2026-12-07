@@ -172,6 +172,51 @@ void main() {
       float breath = 0.5 + 0.5 * sin(uTime * 2.0 - fc * 6.0);
       col = mix(uColor * 0.8, uRim * 1.7, clamp(rays * 0.6 + ringIn, 0.0, 1.0));
       a = 0.1 + 0.2 * rays + 0.38 * ringIn + 0.06 * breath;
+    } else if (pt == 10) {
+      // rift: brimstone cracks glowing through a wine-dark floor, a hot seam ring that beats inward
+      float rr = ridged(q * 0.85 + vec2(0.0, -uTime * 0.25));
+      float crack = smoothstep(0.86, 0.96, rr) * (1.0 - smoothstep(0.6, 0.98, fc));
+      float seam = exp(-sq((fc - 0.32) * 12.0));
+      float beat = 0.7 + 0.3 * sin(uTime * 5.0 - fc * 8.0);
+      col = mix(uColor * 0.45, uRim * 2.0 * beat, clamp(crack + seam * 0.7, 0.0, 1.0));
+      a = 0.16 + 0.12 * (1.0 - fc) + (crack * 0.6 + seam * 0.4) * beat;
+    } else if (pt == 11) {
+      // snare: a quiet dashed ring with eight stake ticks: present but never a sheet over the floor
+      float ang = atan(p.x, p.y);
+      float afc = max(fwidth(fc), 1e-4);
+      float w = max(0.05 / max(uShape.x, 1.0), 0.012);
+      float dash = step(0.45, fract(ang / 6.2831853 * 24.0 + uTime * 0.05));
+      float ring = bandAt(fc, 0.86, w, afc) * dash;
+      float ticks = pow(abs(cos(ang * 4.0)), 40.0) * step(0.6, fc) * step(fc, 0.8);
+      float breath = 0.6 + 0.4 * sin(uTime * 2.4);
+      col = mix(uColor * 0.6, uRim * 1.5, clamp(ring + ticks, 0.0, 1.0));
+      a = 0.04 + (ring * 0.55 + ticks * 0.35) * breath;
+    } else if (pt == 12) {
+      // volley: short scattered arrow-strike marks re-dealt a few times a second, faint rings running in
+      vec2 cell = floor(q * 1.6);
+      vec2 f = fract(q * 1.6) - 0.5;
+      float h = h21(cell + floor(uTime * 4.0) * 0.37);
+      float ang2 = h * 6.2831853;
+      vec2 dir = vec2(cos(ang2), sin(ang2));
+      float along = dot(f, dir);
+      float across = dot(f, vec2(-dir.y, dir.x));
+      float mark = step(abs(along), 0.22) * (1.0 - smoothstep(0.015, 0.04, abs(across))) * step(0.45, h);
+      float rings = pow(max(0.5 + 0.5 * cos(fc * 18.0 + uTime * 6.0), 0.0), 14.0);
+      col = mix(uColor * 0.6, uRim * 1.6, clamp(mark + rings * 0.5, 0.0, 1.0));
+      a = 0.1 + mark * 0.5 + rings * 0.18;
+    } else if (pt == 13) {
+      // stormward: a carved double ring, six turning spokes, a pulse running out and stray forks of light
+      float ang = atan(p.x, p.y);
+      float afc = max(fwidth(fc), 1e-4);
+      float w = max(0.04 / max(uShape.x, 1.0), 0.008);
+      float rims = bandAt(fc, 0.93, w, afc) + 0.6 * bandAt(fc, 0.86, w * 0.7, afc);
+      float spokes = pow(abs(cos(ang * 3.0 + uTime * 0.3)), 60.0) * smoothstep(0.08, 0.3, fc) * step(fc, 0.86);
+      float pulse = exp(-sq((fc - fract(uTime * 0.8)) * 16.0)) * 0.6;
+      float flick = step(0.5, h21(vec2(floor(uTime * 12.0), uSeed)));
+      float rr = ridged(q * 0.9 + floor(uTime * 7.0) * 2.3);
+      float bolt = smoothstep(0.93, 0.985, rr) * flick * step(fc, 0.86);
+      col = mix(uColor * 0.6, uRim * 1.8, clamp(rims + spokes + pulse + bolt, 0.0, 1.0));
+      a = 0.05 + 0.5 * rims + 0.3 * spokes + 0.22 * pulse + 0.6 * bolt;
     } else if (pt == 5) {
       float ang = atan(p.x, p.y);
       float rings = pow(max(0.5 + 0.5 * cos(fc * 26.0), 0.0), 12.0);

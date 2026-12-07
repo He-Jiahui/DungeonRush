@@ -39,7 +39,7 @@ function usedVisuals(): { where: string; v: VisualDef }[] {
 
 test('content is installed with the later classes and the Moonwake roster', () => {
   const keys = allClasses().map((c) => c.key);
-  for (const k of ['paladin', 'rogue', 'mage', 'priest']) assert.ok(keys.includes(k as never), k + ' registered');
+  for (const k of ['paladin', 'rogue', 'mage', 'ashbinder', 'snarewright', 'galecarver', 'priest']) assert.ok(keys.includes(k as never), k + ' registered');
   assert.ok(allEnemies().some((e) => e.visual.weapon === 'halberd'), 'a halberd enemy is registered');
 });
 

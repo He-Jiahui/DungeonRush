@@ -55,7 +55,7 @@ export const IMPACT_COLOR: Record<string, number> = {
 };
 
 /** Zone looks: pattern ids understood by the decal shader. */
-export const ZONE_PATTERN = { fire: 0, frost: 1, radiant: 2, swirl: 3, storm: 4, rune: 5, quake: 6, starRune: 7, smoke: 8, hallowed: 9 } as const;
+export const ZONE_PATTERN = { fire: 0, frost: 1, radiant: 2, swirl: 3, storm: 4, rune: 5, quake: 6, starRune: 7, smoke: 8, hallowed: 9, rift: 10, snare: 11, volley: 12, stormward: 13 } as const;
 export interface ZoneLook { pattern: number; color: number; rim: number }
 export const ZONE_LOOKS: Record<string, ZoneLook> = {
   fire_pool: { pattern: ZONE_PATTERN.fire, color: 0xff5a14, rim: 0xffb04a },
@@ -71,6 +71,18 @@ export const ZONE_LOOKS: Record<string, ZoneLook> = {
   star_rune: { pattern: ZONE_PATTERN.starRune, color: 0x5d6cff, rim: 0xfff0cc },
   smoke: { pattern: ZONE_PATTERN.smoke, color: 0x7f887c, rim: 0xc4ccbc },
   hallowed: { pattern: ZONE_PATTERN.hallowed, color: 0xffc24a, rim: 0xfff4c8 },
+  // Ashbinder: wine-dark brimstone with an amber rim (kept off the orange-red danger family; the props carry the fire)
+  fiend_latch: { pattern: ZONE_PATTERN.rift, color: 0x6a1636, rim: 0xffb060 },
+  fiend_colossus: { pattern: ZONE_PATTERN.rift, color: 0x7a1838, rim: 0xffa040 },
+  brimstone_gate: { pattern: ZONE_PATTERN.rift, color: 0x8a1c40, rim: 0xffc070 },
+  // Snarewright: a quiet fletching-green ring for a waiting trap (powder gold for the cask), a scattered volley mark
+  snare_jaw: { pattern: ZONE_PATTERN.snare, color: 0x4f7a32, rim: 0xd8ff8a },
+  snare_cask: { pattern: ZONE_PATTERN.snare, color: 0x7a6a2a, rim: 0xffe08a },
+  arrow_rain: { pattern: ZONE_PATTERN.volley, color: 0x5a7a42, rim: 0xe8ffc0 },
+  // Galecarver: a storm-blue ward with spokes under a post, a forked flash under a sky strike
+  storm_post: { pattern: ZONE_PATTERN.stormward, color: 0x2a6f8a, rim: 0x9ff0ff },
+  storm_crown: { pattern: ZONE_PATTERN.stormward, color: 0x337fa0, rim: 0xc8f8ff },
+  sky_strike: { pattern: ZONE_PATTERN.storm, color: 0x5fa8c8, rim: 0xe0fbff },
 };
 const ZONE_BY_SCHOOL: Record<School, string> = {
   physical: 'quake', fire: 'fire_pool', frost: 'frost_field', storm: 'storm', shadow: 'void_pool',
@@ -99,4 +111,5 @@ export const AURA_COLOR: Record<string, number> = {
   blessing: 0xffe6a0,
   bulwark: 0xffd27a,
   veil: 0xb4a8d8,
+  snared: 0xd8ff8a,
 };

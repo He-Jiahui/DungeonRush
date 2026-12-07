@@ -154,6 +154,12 @@ export class ActorView {
         if (name === 'cast_fwd') name = 'wand_fwd';
         else if (name === 'cast_up') name = 'wand_up';
         break;
+      case 'bow':
+        // only the new trap and volley presets are remapped, so the founding bowmen keep their clips
+        if (look.release === 'trap_toss') name = 'throw';
+        else if (look.release === 'arrow_loose' && name === 'cast_up') name = 'shoot_up';
+        break;
+      case 'carved_staff':
       case 'censer':
         if (name === 'cast_fwd') name = 'bless_fwd';
         else if (name === 'channel') name = 'censer_hold';
