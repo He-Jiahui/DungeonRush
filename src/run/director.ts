@@ -468,7 +468,8 @@ class RunDirector implements IRunDirector {
   /** In a split party any living human can enter the next encounter. */
   private presenceLeader(party: Entity[]): Entity {
     const humans = party.filter(e => e.kind === 'player');
-    return humans.reduce((front, e) => this.roomAt(e.pos) > this.roomAt(front.pos) ? e : front, humans[0] ?? this.player);
+    const navigators = humans.length ? humans : this.state.options.lanSeats ? party : [];
+    return navigators.reduce((front, e) => this.roomAt(e.pos) > this.roomAt(front.pos) ? e : front, navigators[0] ?? this.player);
   }
   private updatePresence(): void {
     const party = this.world.party();

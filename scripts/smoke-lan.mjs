@@ -1,7 +1,7 @@
 // Smoke only the extracted release. The host cannot resolve dependencies from the checkout.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtemp, readdir, readFile, rm, access } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, access, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { once } from 'node:events';
@@ -28,6 +28,18 @@ try {
   ])
     await access(join(cwd, name));
   const versionData = JSON.parse(await readFile(join(cwd, 'VERSION'), 'utf8'));
+  // Run the real launcher with a Node 23 version descriptor to cover its refusal path.
+  const stub = join(tmp, 'old-node.cjs');
+  await writeFile(stub, `Object.defineProperty(process.versions,'node',{value:'23.0.0'})`);
+  assert.throws(
+    () =>
+      execFileSync('./start-server.sh', ['--version'], {
+        cwd,
+        env: { ...process.env, NODE_OPTIONS: '--require=' + JSON.stringify(stub) },
+        stdio: 'pipe',
+      }),
+    (e) => e.status === 1 && String(e.stderr).includes('Install Node.js 24'),
+  );
   const record = join(tmp, 'records');
   host = spawn(
     process.execPath,
@@ -55,11 +67,19 @@ try {
   const asset = html.match(/src="(.+?\.js)"/)[1];
   assert.equal((await fetch(new URL(asset, origin))).status, 200);
   const info = await (await fetch(origin + '/api/lan')).json();
-  for (const k of ['contentHash','catalogHash','seats', 'protocol', 'buildId']) assert.equal(info[k], versionData[k]);
-  assert.equal(info.seats,5); assert.equal(info.protocol,3);
-  assert.match(execFileSync('./start-server.sh',['--version'],{cwd,encoding:'utf8'}),new RegExp('protocol '+versionData.protocol+' '));
-  assert.match(execFileSync('./start-server.command',['--version'],{cwd,encoding:'utf8'}),new RegExp('protocol '+versionData.protocol+' '));
-  for (const mismatch of ['protocol','contentHash','catalogHash',null]) {const valid=!mismatch;
+  for (const k of ['contentHash', 'catalogHash', 'seats', 'protocol', 'buildId']) assert.equal(info[k], versionData[k]);
+  assert.equal(info.seats, 5);
+  assert.equal(info.protocol, 3);
+  assert.match(
+    execFileSync('./start-server.sh', ['--version'], { cwd, encoding: 'utf8' }),
+    new RegExp('protocol ' + versionData.protocol + ' '),
+  );
+  assert.match(
+    execFileSync('./start-server.command', ['--version'], { cwd, encoding: 'utf8' }),
+    new RegExp('protocol ' + versionData.protocol + ' '),
+  );
+  for (const mismatch of ['protocol', 'contentHash', 'catalogHash', null]) {
+    const valid = !mismatch;
     const ws = new WebSocket(origin.replace('http', 'ws') + '/ws', { headers: { Origin: origin } });
     await once(ws, 'open');
     const msg = once(ws, 'message');
@@ -67,7 +87,9 @@ try {
       JSON.stringify({
         type: 'hello',
         protocol: info.protocol,
-        contentHash:info.contentHash,catalogHash:info.catalogHash,...(mismatch?{[mismatch]:mismatch==='protocol'?2:'outdated'}:{}),
+        contentHash: info.contentHash,
+        catalogHash: info.catalogHash,
+        ...(mismatch ? { [mismatch]: mismatch === 'protocol' ? 2 : 'outdated' } : {}),
         name: 'Smoke',
         code: 'K7QP2M',
       }),
@@ -95,7 +117,8 @@ try {
       const send = (m) => ws.send(JSON.stringify(m));
       send({
         type: 'sit',
-        seat:'dps3',classKey:'rogue',
+        seat: 'dps3',
+        classKey: 'rogue',
         summary: {
           level: 1,
           xp: 0,
@@ -115,7 +138,8 @@ try {
       await new Promise((r) => setTimeout(r, 100));
       const complete = waitFor('complete');
       send({ type: 'abandon' });
-      const result=(await complete).result;assert.ok(result.lan);
+      const result = (await complete).result;
+      assert.ok(result.lan);
       const files = await readdir(record);
       assert.equal(files.length, 1);
       const played = JSON.parse(

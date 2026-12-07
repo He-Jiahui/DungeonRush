@@ -28,7 +28,8 @@ const result = await build({
   outfile: out + '/build/main.js',
   define:{DUNGEONRUSH_PAGES:String(process.argv.includes('--pages'))},
   minify: true,
-  sourcemap: true,
+  // An eliminated network module must not be recoverable from a downloadable Pages source map.
+  sourcemap: !process.argv.includes('--pages'),
   metafile: true,
   logLevel: 'info',
 });

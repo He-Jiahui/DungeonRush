@@ -21,13 +21,13 @@ class PolicySocket extends WebSocket {
 export async function startHost(
   c: Config,
   assets: Assets,
-  testing: { manual?: boolean; record?: boolean; buildId?: string } = {},
+  testing: { now?: () => number; manual?: boolean; record?: boolean; buildId?: string } = {},
 ) {
   const buildId = testing.buildId ?? 'development';
   if (c.recordDir) mkdirSync(c.recordDir, { recursive: true });
   const room = new Room(
     c,
-    () => performance.now(),
+    testing.now ?? (() => performance.now()),
     !!c.recordDir || !!testing.record,
     (r) => {
       if (!c.recordDir) return;

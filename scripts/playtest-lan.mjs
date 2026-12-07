@@ -46,7 +46,20 @@ try {
     b = await client('Maelis');
   await a.getByRole('button', { name: 'Sit in Tank' }).click();
   await b.getByRole('button', { name: 'Sit in Healer' }).click();
-  await a.locator('[data-pick=dps3]').selectOption('mage');
+  await a.evaluate(() => {
+    for (const [seat, cls] of [
+      ['dps2', 'rogue'],
+      ['dps3', 'mage'],
+    ]) {
+      const pick = document.querySelector(`[data-pick=${seat}]`);
+      pick.value = cls;
+      pick.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  });
+  await a.waitForFunction(() => {
+    const picks = JSON.parse(localStorage.getItem('dungeonrush.profile.v1')).companions;
+    return picks.dps2 === 'rogue' && picks.dps3 === 'mage';
+  });
   await b.locator('[data-lan-seat=dps3]').filter({ hasText: 'Mage' }).waitFor();
   assert.equal(
     await a.evaluate(() => JSON.parse(localStorage.getItem('dungeonrush.profile.v1')).companions.dps3),

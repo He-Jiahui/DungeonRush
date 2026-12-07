@@ -4,9 +4,24 @@
  */
 import { hashString, vadd, yawDir } from '../core/math';
 import { CLASS_ROLE, PARTY_SEATS, companionSeats, seatRole, SIM_DT, isClassKey } from '../core/types';
-import { readSummary } from "../meta/summary";
-import {buildMemberSpecFromSummary,companionBuildFromHumans} from "../meta/progression";
-import type { SeatSpec, PartyMemberSpec, ClassKey, Entity, IGameSession, IRunDirector, IWorld, CompanionPicks, PartySeat, Profile, RunOptions, RunState, SimEvent, Vec2 } from '../core/types';
+import { readSummary } from '../meta/summary';
+import { buildMemberSpecFromSummary, companionBuildFromHumans } from '../meta/progression';
+import type {
+  SeatSpec,
+  PartyMemberSpec,
+  ClassKey,
+  Entity,
+  IGameSession,
+  IRunDirector,
+  IWorld,
+  CompanionPicks,
+  PartySeat,
+  Profile,
+  RunOptions,
+  RunState,
+  SimEvent,
+  Vec2,
+} from '../core/types';
 import { FORMATION, resolveCompanion, SEAT_DEFAULTS } from '../core/party';
 import { hasClass } from '../core/registry';
 import { installContent } from '../content';
@@ -20,7 +35,16 @@ import { buildLayout, createDirector } from '../run';
 export function playerClassOf(options: RunOptions): ClassKey {
   const key: unknown = options.classKey ?? options.role;
   if (!isClassKey(key)) throw new Error('unknown class "' + String(key) + '"');
-  if (CLASS_ROLE[key] !== options.role) throw new Error('class "' + key + '" fills the ' + CLASS_ROLE[key] + ' seat, not the ' + options.role + ' seat the run was started for');
+  if (CLASS_ROLE[key] !== options.role)
+    throw new Error(
+      'class "' +
+        key +
+        '" fills the ' +
+        CLASS_ROLE[key] +
+        ' seat, not the ' +
+        options.role +
+        ' seat the run was started for',
+    );
   if (!hasClass(key)) throw new Error('class "' + key + '" is not registered (its kit is not installed)');
   return key;
 }
@@ -88,27 +112,74 @@ export function createSession(options: RunOptions, profile: Profile): IGameSessi
   }
   // Run again and the seed use the four picks actually fielded, independent of future profile edits.
   options = { ...options, classKey: playerCls, companions: options.partyMode === 'party' ? companions : undefined };
-  return assemble(options, party, companionOrdinalsFor(companionSeats(options.role),companions), (seat,cls)=>meta.buildMemberSpec(profile,cls,{isPlayer:seat===options.role,playerRole:playerCls}));
+  return assemble(options, party, companionOrdinalsFor(companionSeats(options.role), companions), (seat, cls) =>
+    meta.buildMemberSpec(profile, cls, { isPlayer: seat === options.role, playerRole: playerCls }),
+  );
 }
-export function createLanSession(options:RunOptions, seats:SeatSpec[], aiPicks:Partial<CompanionPicks>={}):IGameSession {
+export function createLanSession(
+  options: RunOptions,
+  seats: SeatSpec[],
+  aiPicks: Partial<CompanionPicks> = {},
+): IGameSession {
   installContent();
-  seats=seats.map(s=>{
-    if(!PARTY_SEATS.includes(s.seat)||!isClassKey(s.classKey)||!hasClass(s.classKey)||CLASS_ROLE[s.classKey]!==seatRole(s.seat))throw new Error('Invalid seat or class');
-    const summary=readSummary(s.summary,s.classKey);if(!summary)throw new Error('Invalid class summary');
-    return {...s,summary};
+  seats = seats.map((s) => {
+    if (
+      !PARTY_SEATS.includes(s.seat) ||
+      !isClassKey(s.classKey) ||
+      !hasClass(s.classKey) ||
+      CLASS_ROLE[s.classKey] !== seatRole(s.seat)
+    )
+      throw new Error('Invalid seat or class');
+    const summary = readSummary(s.summary, s.classKey);
+    if (!summary) throw new Error('Invalid class summary');
+    return { ...s, summary };
   });
-  const humans=new Map(seats.map(s=>[s.seat,s]));if(!seats.length||humans.size!==seats.length)throw new Error('Expected unique human seats');
-  const view=options.seat??seats[0].seat;
-  const leader=humans.get(view); if(!leader) throw new Error('View seat must be occupied');
-  const party=[view,...PARTY_SEATS.filter(s=>s!==view)].map(seat=>({seat, cls:humans.get(seat)?.classKey??resolveCompanion(seat,aiPicks[seat])}));
-  const lanSeats=Object.fromEntries(party.map(s=>[s.seat,s.cls])) as CompanionPicks;
-  options={...options,partyMode:'party',seat:view,role:seatRole(view),classKey:leader.classKey,companions:undefined,lanSeats,seed:options.seed??Math.floor(Math.random()*0x100000000)};
-  return assemble(options,party,companionOrdinalsFor(PARTY_SEATS.filter(s=>!humans.has(s)),lanSeats),(seat,cls)=>{
-    const human=humans.get(seat); if(!human) return companionBuildFromHumans(seats.map(s=>s.summary),cls);
-    const spec=buildMemberSpecFromSummary(human.summary,cls); if(human.name) spec.name=human.name; return spec;
-  });
+  const humans = new Map(seats.map((s) => [s.seat, s]));
+  if (!seats.length || humans.size !== seats.length) throw new Error('Expected unique human seats');
+  const view = options.seat ?? seats[0].seat;
+  const leader = humans.get(view);
+  if (!leader) throw new Error('View seat must be occupied');
+  const party = [view, ...PARTY_SEATS.filter((s) => s !== view)].map((seat) => ({
+    seat,
+    cls: humans.get(seat)?.classKey ?? resolveCompanion(seat, aiPicks[seat]),
+  }));
+  const lanSeats = Object.fromEntries(party.map((s) => [s.seat, s.cls])) as CompanionPicks;
+  options = {
+    ...options,
+    partyMode: 'party',
+    seat: view,
+    role: seatRole(view),
+    classKey: leader.classKey,
+    companions: undefined,
+    lanSeats,
+    seed: options.seed ?? Math.floor(Math.random() * 0x100000000),
+  };
+  return assemble(
+    options,
+    party,
+    companionOrdinalsFor(
+      PARTY_SEATS.filter((s) => !humans.has(s)),
+      lanSeats,
+    ),
+    (seat, cls) => {
+      const human = humans.get(seat);
+      if (!human)
+        return companionBuildFromHumans(
+          seats.map((s) => s.summary),
+          cls,
+        );
+      const spec = buildMemberSpecFromSummary(human.summary, cls);
+      if (human.name) spec.name = human.name;
+      return spec;
+    },
+  );
 }
-function assemble(options: RunOptions,party:{seat:PartySeat;cls:ClassKey}[],ordinals:Partial<Record<PartySeat,number>>,specFor:(seat:PartySeat,cls:ClassKey)=>PartyMemberSpec):IGameSession {
+function assemble(
+  options: RunOptions,
+  party: { seat: PartySeat; cls: ClassKey }[],
+  ordinals: Partial<Record<PartySeat, number>>,
+  specFor: (seat: PartySeat, cls: ClassKey) => PartyMemberSpec,
+): IGameSession {
   const seed = options.seed ?? defaultSeed(options);
   const layout = buildLayout(options.dungeonId, seed);
   const world = createWorld({ layout, seed });
@@ -119,20 +190,22 @@ function assemble(options: RunOptions,party:{seat:PartySeat;cls:ClassKey}[],ordi
   const getRun = (): RunState | null => holder.director?.state ?? null;
   const holder: { director: IRunDirector | null } = { director: null };
 
-
   party.forEach(({ seat, cls }, i) => {
     const role = seatRole(seat);
-    const spec=specFor(seat,cls);
-    const isPlayer=spec.isPlayer;
+    const spec = specFor(seat, cls);
+    const isPlayer = spec.isPlayer;
     const number = ordinals[seat];
     if (!isPlayer) spec.name = COMPANION_NAMES[cls] + (number ? ' ' + number : '');
     const off = i === 0 ? { x: 0, z: 0 } : FORMATION[seat];
-    const pos = world.nearestWalkable(vadd(layout.spawn, { x: right.x * off.x + fwd.x * off.z, z: right.z * off.x + fwd.z * off.z }), 0.6);
+    const pos = world.nearestWalkable(
+      vadd(layout.spawn, { x: right.x * off.x + fwd.x * off.z, z: right.z * off.x + fwd.z * off.z }),
+      0.6,
+    );
     const ent = world.spawnPartyMember(spec, pos, layout.spawnYaw);
     ent.partySeat = seat;
     if (number) ent.companionOrdinal = number;
     if (isPlayer) {
-      if(i===0) playerId = ent.id;
+      if (i === 0) playerId = ent.id;
       if (options.autoplay) ent.brain = createAutoplayBrain(role, getRun);
     } else {
       ent.brain = createCompanionBrain(role);

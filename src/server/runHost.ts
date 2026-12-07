@@ -48,7 +48,6 @@ export class RunHost {
     const e = this.entity(seat);
     this.session.world.clearInputBuffer(e);
     e.intent = idleIntent();
-    e.targetId = null;
     e.name = name;
     e.kind = driver === 'companion' ? 'companion' : 'player';
     e.brain =

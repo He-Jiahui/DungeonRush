@@ -20,6 +20,7 @@ interface Peer {
   seat: PartySeat | null;
   classKey: ClassKey | null;
   typed: string;
+  connectedOrder: number;
   unreadySince: number;
   movable: boolean;
   complete?: Extract<ServerMessage, { type: 'complete' }>;
@@ -40,6 +41,7 @@ export class Room {
   run: RunHost | null = null;
   private runId = '';
   private next = 1;
+  private connectionOrder = 0;
   private peers = new Map<number, Peer>();
   private leader: number | null = null;
   private phase: LobbyState['phase'] = 'lobby';
@@ -126,8 +128,6 @@ export class Room {
     };
   }
   private broadcast() {
-    if (this.phase === 'running' && this.run)
-      for (const p of this.seated()) this.run.entity(p.seat!).custom.lanLeader = p.id === this.leader;
     const msg = { type: 'lobby', state: this.state() } as const;
     for (const p of this.peers.values()) p.send?.(msg);
   }
@@ -147,11 +147,10 @@ export class Room {
   private elect() {
     const current = this.peers.get(this.leader ?? -1);
     if (current?.send && current.seat) return;
-    this.leader =
-      (
-        this.all().find((p) => p.send && p.seat) ??
-        (this.phase === 'lobby' ? this.all().find((p) => p.send) : undefined)
-      )?.id ?? null;
+    const online = this.all()
+      .filter((p) => p.send)
+      .sort((a, b) => a.connectedOrder - b.connectedOrder);
+    this.leader = (online.find((p) => p.seat) ?? (this.phase === 'lobby' ? online[0] : undefined))?.id ?? null;
   }
   join(
     h: Extract<ClientMessage, { type: 'hello' }>,
@@ -171,6 +170,7 @@ export class Room {
         id: this.next++,
         name,
         typed: h.name.toLowerCase(),
+        connectedOrder: 0,
         classKey: null,
         unreadySince: this.now(),
         movable: false,
@@ -193,6 +193,7 @@ export class Room {
       this.peers.set(p.id, p);
     }
     if (!p.send && this.phase === 'lobby') p.token = token();
+    p.connectedOrder = ++this.connectionOrder;
     p.send = send;
     p.slow = slow;
     p.cover = false;
@@ -380,7 +381,8 @@ export class Room {
         break;
       }
       case 'swap': {
-        if (!lobby || !p.seat) return;
+        if (!lobby) return deny('inProgress');
+        if (!p.seat) return;
         const other = this.all().find((x) => x.seat === m.seat && x.send && x !== p);
         if (!other) return deny('seatTaken');
         if (this.trade) return deny('swapPending');
@@ -461,21 +463,21 @@ export class Room {
           p.left = true;
           this.leftNames.add(p.typed);
           this.leftTokens.add(p.token);
-        } else if (lobby) this.changed();
+        }
+        const wasSeated = !!p.seat;
         p.seat = null;
         p.classKey = null;
         p.summary = null;
         p.ready = false;
+        if (lobby && wasSeated) this.changed();
         p.send({ type: 'left' });
-        if (this.leader === id) {
-          this.leader = this.seated().find((x) => x.send)?.id ?? null;
-          this.elect();
-        }
+        this.elect();
         break;
       case 'abandon':
         if (this.phase === 'running' && p.seat && id === this.leader) this.run!.abandon();
         return;
       case 'ack':
+        if (this.phase !== 'results' || !p.complete) return;
         p.ack = true;
         this.poll();
         return;

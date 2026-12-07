@@ -167,7 +167,7 @@ export function chooseAnchor(self: Entity, party: Entity[], previous: Entity | n
   for (const e of humans)
     if (e.alive && (!best || vdist(self.pos, e.pos) + (best === previous ? 2 : 0) < vdist(self.pos, best.pos)))
       best = e;
-  return best ?? humans.find((e) => e.custom.lanLeader === true) ?? humans[0] ?? null;
+  return best ?? humans[0] ?? null;
 }
 function perceive(bb: PartyBB): void {
   const { self, world } = bb;

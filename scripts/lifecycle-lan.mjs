@@ -6,9 +6,11 @@ import { startHost } from '../src/server/transport.ts';
 import { loadAssets } from '../src/server/http.ts';
 import { newProfile, PROFILE_KEY, BACKUP_KEY } from '../src/meta/profile.ts';
 import { createAutoplayBrain } from '../src/ai/index.ts';
+let clockOffset = 0;
 const host = await startHost(
   parseCli(['--host', '127.0.0.1', '--port', '0', '--code', 'K7QP2M']),
   await loadAssets('dist-lan/client'),
+  { now: () => performance.now() + clockOffset },
 );
 let browser;
 const until = async (f) => {
@@ -115,9 +117,25 @@ try {
   host.room.tick();
   await p.getByRole('button', { name: 'Return to lobby' }).waitFor();
   assert.equal(await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).runsCompleted, PROFILE_KEY), 2);
+  await p.getByRole('button', { name: 'Return to lobby' }).click();
+  await until(() => host.room.state().phase === 'lobby');
+  await start();
+  const unchanged = await p.evaluate((k) => localStorage.getItem(k), PROFILE_KEY);
+  await p.evaluate(() => window.testSocket.close());
+  await until(() => host.room.state().people.every((x) => !x.online));
+  const missed = host.room.run.session;
+  for (const e of missed.world.party())
+    if (e.kind === 'player') e.brain = createAutoplayBrain(e.role, () => missed.run);
+  for (let i = 0; i < 80000 && !missed.run.result; i++) missed.step();
+  assert.ok(missed.run.result?.success);
+  host.room.tick();
+  clockOffset += 90001;
+  host.room.poll();
+  await p.getByText('You were away when the run ended or your reservation expired. No rewards.').waitFor();
+  assert.equal(await p.evaluate((k) => localStorage.getItem(k), PROFILE_KEY), unchanged);
   assert.deepEqual(errors, []);
   console.log(
-    'PASS: profile import/backup, duplicate-tab exclusion, invite scrub, paid full drop-in reward to the correct role, paid result once, next Seal cap, reconnect and full page reload during results, reserved settlement on reconnect.',
+    'PASS: profile import/backup, duplicate-tab exclusion, invite scrub, paid full drop-in reward to the correct role, paid result once, next Seal cap, reconnect and full page reload during results, reserved settlement on reconnect, expired reservation unpaid.',
   );
 } finally {
   await browser?.close();

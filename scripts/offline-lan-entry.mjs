@@ -1,7 +1,7 @@
 // Inspect both build products and trap socket construction on every non-hosted entry path.
 import { chromium } from 'playwright-core';
 import { execFileSync, spawn } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
 try {
@@ -11,7 +11,15 @@ try {
       env: { ...process.env, DR_DIST: dir },
     });
     const bundle = await readFile(dir + '/build/main.js', 'utf8');
-    if (pages) assert.doesNotMatch(bundle, /WebSocket|\/ws\b/);
+    if (pages) {
+      assert.doesNotMatch(bundle, /WebSocket|\/ws\b/);
+      for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
+        if (!entry.isFile()) continue;
+        const path = entry.parentPath + '/' + entry.name;
+        assert.ok(!path.endsWith('.map'), path);
+        assert.doesNotMatch(await readFile(path, 'utf8'), /WebSocket|\/ws\b/, path);
+      }
+    }
     const port = 48000 + Math.floor(Math.random() * 12000),
       url = `http://127.0.0.1:${port}/`,
       server = spawn(process.execPath, ['scripts/serve.mjs', dir], {
@@ -64,6 +72,14 @@ try {
               await page.getByRole('button', { name: 'Open server address' }).click();
               await page.getByText('Enter a valid server address.').waitFor();
               assert.equal(page.url(), url);
+              assert.equal(await page.evaluate(() => window.socketCount), 0);
+              const destination = 'http://127.0.0.1:47615/';
+              await page.route(destination, (r) =>
+                r.fulfill({ contentType: 'text/html', body: '<title>Host page</title>' }),
+              );
+              await field.fill('127.0.0.1:47615');
+              await page.getByRole('button', { name: 'Open server address' }).click();
+              await page.waitForURL(destination);
             }
           }
           assert.equal(await page.evaluate(() => window.socketCount), 0);
