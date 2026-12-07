@@ -95,6 +95,7 @@ class App implements IApp {
     this.view.resize(window.innerWidth, window.innerHeight);
     this.audio.applySettings(this.profile.settings);
     this.input.attach(this.canvas);
+    this.input.applySettings?.(this.profile.settings);
     this.ui.init(this.uiRoot, this);
     this.ui.showHub();
     if(!DUNGEONRUSH_PAGES && document.querySelector('meta[name="dungeonrush-lan"][content="1"]')){
@@ -217,6 +218,7 @@ class App implements IApp {
 
   updateSettings(patch: Partial<Settings>): void {
     Object.assign(this.profile.settings, patch);
+    this.input.applySettings?.(this.profile.settings);
     this.view.applySettings(this.profile.settings);
     this.audio.applySettings(this.profile.settings);
     meta.saveProfile(this.profile);

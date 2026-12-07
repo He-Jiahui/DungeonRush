@@ -1,4 +1,6 @@
 import { t as tr } from '../i18n';
+import { EQUIPPED_SLOTS, type Settings } from '../core/types';
+import { bindingsFor, type BindMap } from './bindings';
 import type { ControlState, IInput, InputAction, SlotKey } from '../core/types';
 import {
   KEY_BINDINGS, LEFT_DEADZONE, MAX_MOUSE_DELTA, MOUSE_BINDINGS, PAD_BINDINGS, PAD_LABELS, PAD_LOOK_SPEED, PREVENT_DEFAULT,
@@ -28,7 +30,7 @@ export interface InputEnv {
   layoutMap?(): Promise<{ get(code: string): string | undefined }>;
 }
 
-const SLOTS: readonly SlotKey[] = ['basic', 'heavy', 'a1', 'a2', 'a3', 'ult', 'dodge'];
+const SLOTS = EQUIPPED_SLOTS;
 const isSlot = (a: Action): a is SlotKey => (SLOTS as readonly string[]).includes(a);
 const isMove = (a: Action): a is MoveAction => a === 'forward' || a === 'back' || a === 'left' || a === 'right';
 
@@ -44,6 +46,11 @@ function browserEnv(): InputEnv {
 }
 
 export class Input implements IInput {
+  private bindings: BindMap = KEY_BINDINGS;
+  private jump=false;
+  applySettings(settings:Pick<Settings,'bindMode'|'customBinds'>):void {
+    this.bindings=bindingsFor(settings);this.resetHeld();this.clearEdges();
+  }
   private env: InputEnv | null = null;
   private target: (Target & { requestPointerLock?: () => unknown }) | null = null;
   /** move key → press order (larger = more recent); 0 = up */
@@ -165,13 +172,14 @@ export class Input implements IInput {
   }
 
   private onKey(e: KeyboardEvent, down: boolean): void {
-    const action = KEY_BINDINGS[e.code];
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    const action = this.bindings[e.code];
     if (!action) return;
     const live = this.active;
     if (action === 'pause') {
       if (!down || e.repeat) return;
       // leaving pointer lock with Esc already produced the pause; do not toggle it back
-      if (this.locked() || (this.env && this.env.now() - this.lockLostAt < 350)) return;
+      if (e.code==='Escape' && (this.locked() || (this.env && this.env.now() - this.lockLostAt < 350))) return;
       this.pause = true;
       return;
     }
@@ -179,7 +187,7 @@ export class Input implements IInput {
       if (!down) this.release1(action);
       return;
     }
-    if (PREVENT_DEFAULT.has(e.code)) e.preventDefault();
+    e.preventDefault();
     this.lastDevice = 'kbm';
     if (!down) {
       this.release1(action);
@@ -190,7 +198,8 @@ export class Input implements IInput {
     else if (isSlot(action)) {
       this.keySlots.set(action, (this.keySlots.get(action) ?? 0) + 1);
       this.press(action);
-    } else if (action === 'lockTarget') this.lockTarget = true;
+    } else if (action === 'jump') this.jump=true;
+    else if (action === 'lockTarget') this.lockTarget = true;
     else if (action === 'interact') this.interact = true;
   }
 
@@ -204,8 +213,12 @@ export class Input implements IInput {
   }
 
   private onMouse(e: MouseEvent, down: boolean): void {
-    const slot = MOUSE_BINDINGS[e.button];
+    const slot = this.bindings['Mouse'+e.button];
     if (!slot) return;
+    if(!isSlot(slot)) {
+      if(!this.locked())return;
+      this.onKey({code:'Mouse'+e.button,preventDefault:()=>e.preventDefault()} as KeyboardEvent,down);return;
+    }
     if (!down) {
       this.mouseSlots.delete(slot);
       return;
@@ -229,7 +242,7 @@ export class Input implements IInput {
   private onWheel(e: WheelEvent): void {
     if (!this.active) return;
     e.preventDefault();
-    this.zoom += wheelNotches(e.deltaY, e.deltaMode);
+    this.zoom += wheelNotches(e.deltaY || e.deltaX, e.deltaMode);
   }
 
   private press(slot: SlotKey): void {
@@ -246,7 +259,7 @@ export class Input implements IInput {
   private clearEdges(): void {
     this.pressed.length = 0;
     this.lookX = this.lookY = this.zoom = 0;
-    this.pause = this.lockTarget = this.interact = false;
+    this.jump=this.pause = this.lockTarget = this.interact = false;
   }
 
   /** polls the first connected standard gamepad; returns its move vector contribution */
@@ -287,6 +300,7 @@ export class Input implements IInput {
         if (down) this.padSlots.add(action);
         if (down && !was && this.padEngaged) this.press(action);
       } else if (down && !was && this.padEngaged) {
+        if(action==='jump')this.jump=true;
         if (action === 'lockTarget') this.lockTarget = true;
         else if (action === 'interact') this.interact = true;
       }
@@ -336,6 +350,7 @@ export class Input implements IInput {
       lookY: this.lookY,
       zoom: Math.max(-5, Math.min(5, this.zoom)),
       pause: this.pause,
+      jump: this.active && this.jump,
       lockTarget: this.lockTarget,
       interact: this.interact,
     };
@@ -348,13 +363,15 @@ export class Input implements IInput {
     switch (action) {
       case 'move':
         if (pad) return 'L Stick';
-        return ['forward', 'left', 'back', 'right'].map((a) => this.keyLabel(Object.keys(KEY_BINDINGS).find((c) => KEY_BINDINGS[c] === a) ?? '')).join(' ');
+        return ['forward', 'left', 'back', 'right'].map((a) => this.keyLabel(codeForSlot(a as Action,this.bindings) ?? '')).join(' ');
       case 'look':
         return pad ? 'R Stick' : tr('input.mouse');
       case 'zoom':
         return pad ? 'D-pad' : tr('input.wheel');
       case 'lockTarget':
-        return pad ? 'LB' : this.keyLabel('Tab');
+        return pad ? 'R3' : this.keyLabel(codeForSlot(action,this.bindings) ?? '');
+      case 'jump': return pad?'A':this.keyLabel(codeForSlot(action,this.bindings) ?? '');
+      case 'interact': return pad?'Back':this.keyLabel(codeForSlot(action,this.bindings) ?? '');
       case 'pause':
         return pad ? 'Start' : this.keyLabel('Escape');
     }
@@ -369,9 +386,7 @@ export class Input implements IInput {
 
   label(slot: SlotKey): string {
     if (this.lastDevice === 'pad') return PAD_LABELS[slot];
-    const m = MOUSE_BINDINGS;
-    for (const b of Object.keys(m)) if (m[Number(b)] === slot) return Number(b) === 0 ? 'LMB' : 'RMB';
-    const code = codeForSlot(slot);
+    const code = codeForSlot(slot,this.bindings);
     if (!code) return '';
     return this.keyLabel(code);
   }

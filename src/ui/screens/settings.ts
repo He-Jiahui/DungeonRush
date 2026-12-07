@@ -8,6 +8,7 @@ import { t as tr } from '../../i18n';
 import type { Settings } from '../../core/types';
 import type { UiCtx } from '../context';
 import { h } from '../dom';
+import { bindEditor } from './binds';
 
 type NumKey = 'masterVolume' | 'sfxVolume' | 'musicVolume' | 'shake' | 'mouseSensitivity' | 'fov';
 type BoolKey = 'reduceFlash' | 'invertY' | 'showDamageNumbers';
@@ -99,6 +100,7 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?:
     LOCALES.map(l=>h('option',{value:l.id},l.status==='preview'?tr('settings.language.preview',{language:l.endonym}):l.endonym)));
   select.value = choice;
   const groups: HTMLElement[] = [
+    bindEditor(ctx),
     h('fieldset',{class:'dr-set-group'},h('legend',null,tr('settings.language.label')),
       h('label',{class:'dr-set-row'},h('span',{class:'dr-set-label'},tr('settings.language.label')),select)),
     h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('settings.audio')), slider(SLIDERS.masterVolume), slider(SLIDERS.sfxVolume), slider(SLIDERS.musicVolume)),

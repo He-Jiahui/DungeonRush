@@ -1,4 +1,5 @@
 import {specsFor,validateLoadout,specRole} from '../core/specs';
+import {readBindSettings} from '../input/bindings';
 /**
  * Profile persistence (save-systems pattern): JSON with an integer version, a migration chain, load-time validation
  * that repairs or drops bad fields, a backup of the last good save, and a corrupt-save fallback that never throws.
@@ -45,6 +46,7 @@ const MIGRATIONS: Record<number, (d: Json) => Json> = {
 
 export function defaultSettings(): Settings {
   return {
+    bindMode:'classic',
     masterVolume: 0.8, sfxVolume: 0.9, musicVolume: 0.6, shake: 1, reduceFlash: false, mouseSensitivity: 1,
     invertY: false, quality: 'high', showDamageNumbers: true, fov: TUNING.camera.fov,
   };
@@ -169,6 +171,7 @@ function sanitizeSettings(v: unknown): Settings {
   const d = defaultSettings();
   if (!isObj(v)) return d;
   return {
+    ...readBindSettings(v),
     masterVolume: num(v.masterVolume, d.masterVolume, 0, 1),
     sfxVolume: num(v.sfxVolume, d.sfxVolume, 0, 1),
     musicVolume: num(v.musicVolume, d.musicVolume, 0, 1),

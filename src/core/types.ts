@@ -1190,6 +1190,8 @@ export interface RoleProgress {
   gear: Record<GearSlot, Item | null>;
 }
 export interface Settings {
+  bindMode?: 'classic'|'numbers'|'hybrid'|'custom';
+  customBinds?: import('../input/bindings').CustomBinds;
   masterVolume: number;
   sfxVolume: number;
   musicVolume: number;
@@ -1518,10 +1520,11 @@ export interface AimState {
   point: Vec2;
 }
 
-export type InputAction = 'move' | 'look' | 'zoom' | 'lockTarget' | 'pause';
+export type InputAction = 'move' | 'look' | 'zoom' | 'lockTarget' | 'pause' | 'jump' | 'interact';
 
 /** raw per-frame control state gathered by the input module */
 export interface ControlState {
+  jump?:boolean;
   /** camera-relative: x = strafe right (+1) / left (−1), y = forward (+1) / back (−1) */
   moveX: number;
   moveY: number;
@@ -1540,6 +1543,7 @@ export interface ControlState {
 }
 
 export interface IInput {
+  applySettings?(settings:Settings):void;
   attach(target: HTMLElement): void;
   detach(): void;
   /** true while the pointer is locked / gameplay input is live */

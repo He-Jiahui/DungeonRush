@@ -3,7 +3,7 @@ import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
 import { tn } from '../i18n-dom';
 /** How to Play: controls from the live bindings, run rules, roles, combos, dodging and interrupts. */
-import { SLOT_KEYS } from '../../core/types';
+import { EQUIPPED_SLOTS } from '../../core/types';
 import type { InputAction } from '../../core/types';
 import { TUNING } from '../../core/tuning';
 import type { UiCtx } from '../context';
@@ -18,6 +18,7 @@ const ACTION_ROWS: readonly { action: InputAction; text: LabelKey }[] = [
   { action: 'zoom', text: 'howto.zoomTheCamera' },
   { action: 'lockTarget', text: 'howto.lockOntoTheEnemyNearest' },
   { action: 'pause', text: 'howto.pauseAndReleaseTheMouse' },
+  { action:'jump',text:'input.jump' }, { action:'interact',text:'input.interact' },
 ];
 
 const PRIMER_LABEL: Record<string, LabelKey> = { sunder: 'howto.cracked', ignite: 'howto.ignited', chill: 'howto.chilled', mark: 'howto.marked', shock: 'howto.shocked' };
@@ -31,7 +32,7 @@ export function controlTable(ctx: UiCtx): HTMLElement {
   return h('table', { class: 'dr-keys' },
     h('tbody', null,
       ACTION_ROWS.slice(0, 3).map((r) => keyRow(app.input.actionLabel(r.action), tr(r.text))),
-      SLOT_KEYS.map((slot) => keyRow(app.input.label(slot), slotName(slot))),
+      EQUIPPED_SLOTS.map((slot) => keyRow(app.input.label(slot), slotName(slot))),
       ACTION_ROWS.slice(3).map((r) => keyRow(app.input.actionLabel(r.action), tr(r.text))),
     ));
 

@@ -181,7 +181,7 @@ test('gamepad: stick moves, triggers fire slots, labels follow the last device',
   assert.equal(input.label('basic'), 'LMB');
   assert.equal(input.label('heavy'), 'RMB');
   assert.equal(input.label('a1'), 'Q');
-  assert.equal(input.label('dodge'), 'Space');
+  assert.equal(input.label('dodge'), 'Shift');
   assert.equal(input.actionLabel('move'), 'W A S D');
   assert.equal(input.actionLabel('look'), 'Mouse');
   assert.equal(input.actionLabel('zoom'), 'Wheel');
@@ -207,4 +207,21 @@ test('gamepad: stick moves, triggers fire slots, labels follow the last device',
   buttons[9] = { pressed: true, value: 1 };
   tick(16);
   assert.equal(input.consume().pause, true);
+});
+
+import { bindingsFor, rebind, toCustom, readBindSettings } from '../../src/input/bindings';
+test('all layouts keep the full action set and labels track the live layout',()=>{
+ const {input,win,canvas}=rig(); input.capture();
+ for(const [mode,skill4,dodge] of [['classic','X','Shift'],['numbers','4','Shift'],['hybrid','Q','E']] as const){
+  input.applySettings({bindMode:mode}); assert.equal(input.label('a4'),skill4);assert.equal(input.label('dodge'),dodge);
+  assert.equal(new Set(Object.values(bindingsFor({bindMode:mode}))).size,16);
+  key(win,'keydown','Space');assert.equal(input.consume().jump,true);assert.ok(!input.consume().jump);key(win,'keyup','Space');
+ }
+ canvas.fire('wheel',{deltaX:100,deltaY:0,deltaMode:0});assert.equal(input.consume().zoom,1);
+});
+test('custom bindings swap, reserve browser shortcuts, and reject malformed saves',()=>{
+ const custom=toCustom(bindingsFor({bindMode:'hybrid'}));const updated=rebind(custom,'dodge','KeyQ');assert.ok(updated);assert.deepEqual(updated.a4,['KeyE']);assert.deepEqual(updated.dodge,['KeyQ']);
+ assert.equal(rebind(custom,'jump','F1'),null);assert.equal(rebind(custom,'jump','Mouse3'),null);
+ assert.equal(readBindSettings({bindMode:'custom',customBinds:{jump:['F2']}}).bindMode,'classic');
+ assert.equal(bindingsFor({bindMode:'custom',customBinds:updated}).KeyQ,'dodge');
 });
