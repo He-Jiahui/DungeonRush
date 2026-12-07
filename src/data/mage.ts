@@ -1,3 +1,4 @@
+import * as variants from './specs/mage';
 /**
  * Mage — a ranged glyph-caster for the damage seat. Fights from 16–22 m and writes every strike in the air first:
  * Rime Seal roots and Chills, Hushing Arc silences a cast and Shocks, Cinderfall drops a slow, clearly marked blow
@@ -285,10 +286,12 @@ export const MAGE_PERKS: ClassPerk[] = [
 ];
 
 /** everything the Mage contributes; src/data/index.ts registers it */
+MAGE.specs = variants.specs(MAGE);
 export const MAGE_KIT: ClassKit = {
+  customEffects: variants.customEffects,
   def: MAGE,
-  abilities: MAGE_ABILITIES,
-  statuses: MAGE_STATUSES,
+  abilities: [...MAGE_ABILITIES, ...variants.skills],
+  statuses: [...MAGE_STATUSES, ...variants.statuses],
   companionBuild: MAGE_COMPANION_BUILD,
   perks: MAGE_PERKS,
 };

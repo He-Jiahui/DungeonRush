@@ -123,6 +123,10 @@ function analyze(def: AbilityDef, slot: SlotKey | null): KitAbility {
         area = Math.max(area, shapeReach(e.shape));
       }
     }
+    if (e.type === 'status' && e.shape?.kind === 'circle' && hasStatusDef(e.status) && getStatus(e.status).hot) {
+      healAoe = true;
+      area = Math.max(area, e.shape.radius);
+    }
     if (e.type === 'shield' && e.affects !== 'self') shieldAlly = true;
   }
   allEffectsOf(def, (e) => {

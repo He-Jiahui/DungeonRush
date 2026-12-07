@@ -460,13 +460,18 @@ export interface StatusDef {
   surface?: (typeof SURFACE_OVERLAYS)[number];
   surfaceBy?: 'stacks';
   onMaxStacks?: string;
+  periodicHeal?:{radius:number;pct:number};
   timerRate?:{status?:string;zone?:string;mult:number};
   knockbackImmune?:boolean;blockDebuffs?:boolean;breakOnDamage?:boolean;endOnMove?:boolean;endOnDodge?:boolean;endOnJump?:boolean;frontReduction?:number;
+  /** Apply to the next direct hit landed by the holder. One stack is spent per hit. */
+  nextHit?: { multiplier?: number; effects?: EffectDef[] };
+  /** Damage bonus for the applier against this marked target with a listed finisher. */
+  finisherBonus?: { abilities: readonly string[]; multiplier: number };
   onStruck?:EffectDef[];
   onAvoid?:EffectDef[];
   threshold?:{below:number;effects:EffectDef[]};
   onHolderDeath?:EffectDef[];
-  castModifier?:{ability?:string;tag?:string;cost?:number;castTime?:number;cooldown?:number;potency?:number;gain?:number;extra?:EffectDef[];consume?:boolean;nextStep?:string};
+  castModifier?:{requiresWindup?:boolean;echo?:number;ability?:string;tag?:string;cost?:number;castTime?:number;cooldown?:number;potency?:number;gain?:number;extra?:EffectDef[];consume?:boolean;nextStep?:string};
   redirect?:{pct:number};
   /** The bearer receives this share of the applier's effective damage/healing to other targets. */
   convert?:{event:'damage'|'heal';pct:number};

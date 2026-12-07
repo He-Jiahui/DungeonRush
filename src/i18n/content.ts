@@ -24,6 +24,10 @@ for (const c of CLASS_DEFS) {
   for (const field of ['name','description','tagline','resourceName'] as const) add('class',c.id,field,c[field]);
   for(const spec of specsFor(c))add('class',c.id,`spec.${spec.index}.name`,spec.name);
   for(const spec of specsFor(c).filter(s=>s.index>0))add('class',c.id,`spec.${spec.index}.tagline`,spec.tagline),add('class',c.id,`spec.${spec.index}.description`,spec.description);
+  for(const spec of specsFor(c)){
+    if(spec.resourceName) add('class',c.id,`spec.${spec.index}.resourceName`,spec.resourceName);
+    if(spec.gauge) add('class',c.id,`spec.${spec.index}.gauge`,spec.gauge.label);
+  }
   c.branchNames.forEach((s,i)=>add('class',c.id,'branch.'+i,s));
   for (const t of c.talents) for (const field of ['name','description'] as const) add('talent',t.id,field,t[field]);
 }

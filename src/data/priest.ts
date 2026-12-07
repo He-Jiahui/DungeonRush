@@ -1,3 +1,4 @@
+import * as variants from './specs/priest';
 /**
  * Priest: the second healer. A censer-bearing cleric whose healing is patient rather than instant: blessings that
  * keep mending over time, votive mantles that soak the next blows and soften into a heal when they fade, and one
@@ -297,11 +298,12 @@ const perks: ClassPerk[] = [
   { id: 'perk.priest.word', name: 'Hard Silence', description: 'Word of Stillness recharges 2 s faster.', mods: [{ kind: 'ability', abilityId: 'priest.hush', field: 'cooldown', add: -2 }] },
 ];
 
+PRIEST.specs = variants.specs(PRIEST);
 export const PRIEST_KIT: ClassKit = {
   def: PRIEST,
-  abilities: PRIEST_ABILITIES,
-  statuses,
+  abilities: [...PRIEST_ABILITIES, ...variants.skills],
+  statuses: [...statuses,...variants.statuses],
   companionBuild: PRIEST_COMPANION_BUILD,
   perks,
-  customEffects: { 'priest.mend_lowest': mendLowest },
+  customEffects: { 'priest.mend_lowest': mendLowest, ...variants.customEffects },
 };

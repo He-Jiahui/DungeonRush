@@ -215,9 +215,9 @@
       "icon": "🤫",
       "school": "holy",
       "hudTags": [
+        "single_damage",
         "silence",
-        "interrupt",
-        "single_damage"
+        "interrupt"
       ],
       "description": "Speak a word that flies 20 m: 45% power, interrupts casts (3 s lockout), silences for 2.5 s and Marks the target (takes 8% more damage, primed for detonation). Restores 6 Piety.",
       "cooldown": 10,
@@ -389,8 +389,8 @@
       "school": "holy",
       "hudTags": [
         "shield",
-        "single_heal",
-        "group_shield"
+        "group_shield",
+        "single_heal"
       ],
       "description": "Wrap an ally (or the most hurt ally) in a mantle that absorbs 160% power of damage for 10 s; when the mantle fades it heals them for 50% power. 2 charges. Costs 18 Piety.",
       "cooldown": 10,
@@ -447,13 +447,50 @@
       }
     },
     {
+      "id": "priest.vk.bell",
+      "name": "Vesper Bell",
+      "description": "Tend every ally within the sound of the bell.",
+      "school": "holy",
+      "icon": "✦",
+      "hudTags": [
+        "group_heal"
+      ],
+      "targeting": "none",
+      "range": 14,
+      "cooldown": 14,
+      "cost": 25,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "status",
+          "status": "st.priest.tended",
+          "shape": {
+            "kind": "circle",
+            "radius": 14,
+            "at": "self"
+          },
+          "duration": 6
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "holy"
+      ],
+      "vfx": {
+        "release": "hallow",
+        "impact": "spark"
+      }
+    },
+    {
       "id": "priest.ult",
       "name": "Undying Canticle",
       "icon": "🎶",
       "school": "holy",
       "hudTags": [
-        "revive",
-        "group_heal"
+        "group_heal",
+        "revive"
       ],
       "description": "Raise every fallen ally within 20 m with 40% health and heal all allies within 20 m for 100% power, then sing for 4 s, healing them for 45% power every second.",
       "cooldown": 65,
@@ -567,11 +604,12 @@
   "loadout": {
     "basic": "priest.psalm1",
     "heavy": "priest.hush",
+    "ult": "priest.ult",
+    "dodge": "priest.glide",
     "a1": "priest.prayer",
     "a2": "priest.rite",
     "a3": "priest.mantle",
-    "ult": "priest.ult",
-    "dodge": "priest.glide"
+    "a4": "priest.vk.bell"
   },
   "visual": {
     "archetype": "humanoid",

@@ -503,7 +503,14 @@ export class World implements IWorld {
     if (!(amount > 0)) return;
     const src = s.srcId !== null ? this.byId.get(s.srcId) ?? null : null;
     if (def.dot) {
-      this.damageInternal(src, e, amount, { school: def.dot.school ?? 'physical', dot: true, raw: true, canCrit: false, feel: 'none' });
+      const hit=this.damageInternal(src, e, amount, { school: def.dot.school ?? 'physical', dot: true, raw: true, canCrit: false, feel: 'none' });
+      if (src?.alive && hit.dealt > 0) for (const buff of src.statuses) {
+        const conversion = getStatus(buff.id).periodicHeal;
+        if (!conversion) continue;
+        const ally = this.party().filter(a=>a.alive && a.team===src.team && Math.hypot(a.pos.x-src.pos.x,a.pos.z-src.pos.z)<=conversion.radius)
+          .sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id)[0];
+        if (ally) this.heal(src.id,ally,hit.dealt*conversion.pct,{abilityId:buff.id,canCrit:false});
+      }
     } else if (def.hot) {
       this.healInternal(src, e, amount, { hot: true, raw: true, canCrit: false });
     }
@@ -554,6 +561,19 @@ export class World implements IWorld {
     let crit = false;
     if (!opts.raw && src) {
       amt *= src.stats.damageDealtMult;
+      if (!opts.dot && !redirected && src.team !== target.team) {
+        for (const instance of src.statuses.slice()) {
+          const hit = getStatus(instance.id).nextHit;
+          if (!hit) continue;
+          amt *= hit.multiplier ?? 1;
+          if (--instance.stacks <= 0) this.removeStatus(src, instance.id);
+          if (hit.effects) this.applyEffects(src, hit.effects, {target, abilityId: instance.id});
+        }
+        for (const mark of target.statuses) {
+          const bonus = getStatus(mark.id).finisherBonus;
+          if (bonus && mark.srcId === src.id && opts.abilityId && bonus.abilities.includes(opts.abilityId)) amt *= bonus.multiplier;
+        }
+      }
       if (opts.canCrit !== false && !opts.dot && this.rng.chance(src.stats.crit)) {
         crit = true;
         amt *= src.stats.critMult;

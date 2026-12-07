@@ -266,8 +266,8 @@
       "icon": "❄️",
       "school": "frost",
       "hudTags": [
-        "crowd_control",
-        "aoe_damage"
+        "aoe_damage",
+        "crowd_control"
       ],
       "description": "Stamp a frost seal on the ground up to 22 m away: 70% power to enemies within 4 m, Chilling them (primed) and rooting them for 1.5 s. Costs 20 Ink.",
       "cooldown": 10,
@@ -329,8 +329,8 @@
       "icon": "⚡",
       "school": "storm",
       "hudTags": [
-        "interrupt",
-        "single_damage"
+        "single_damage",
+        "interrupt"
       ],
       "description": "Instantly snap an arc of static along a 24 m line: interrupts every cast it crosses (4 s lockout) and hits the first enemy for 45% power, Shocking it (primed). Restores 10 Ink.",
       "cooldown": 12,
@@ -480,13 +480,76 @@
       }
     },
     {
+      "id": "mage.ss.trailing",
+      "name": "Trailing Star",
+      "description": "Pierce enemies in a line and detonate their primers. Costs 20 Ink.",
+      "school": "arcane",
+      "icon": "✧",
+      "hudTags": [
+        "aoe_damage"
+      ],
+      "targeting": "direction",
+      "range": 26,
+      "cooldown": 9,
+      "cost": 20,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "line",
+            "length": 26,
+            "width": 1.4
+          },
+          "amount": {
+            "power": 1.1
+          },
+          "onHit": [
+            {
+              "type": "detonate",
+              "shape": {
+                "kind": "target"
+              },
+              "refund": 0,
+              "bonus": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 0.8
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "castTime": 0.5,
+      "recovery": 0.3,
+      "feel": "medium",
+      "tags": [
+        "arcane"
+      ],
+      "vfx": {
+        "release": "bolt_cast",
+        "impact": "spark"
+      },
+      "telegraph": {
+        "kind": "line",
+        "length": 26,
+        "width": 1.4
+      }
+    },
+    {
       "id": "mage.ult",
       "name": "Glyphstorm",
       "icon": "🌌",
       "school": "arcane",
       "hudTags": [
-        "aoe_damage",
-        "shield"
+        "shield",
+        "aoe_damage"
       ],
       "description": "Ward yourself with a shield of 100% power for 4 s, then channel for 3 s: every 0.25 s a glyph seeks your target and bursts for 38% power on everything within 2.5 m (12 glyphs).",
       "cooldown": 60,
@@ -597,11 +660,12 @@
   "loadout": {
     "basic": "mage.bolt1",
     "heavy": "mage.lodestar",
+    "ult": "mage.ult",
+    "dodge": "mage.fold",
     "a1": "mage.rime",
     "a2": "mage.hush",
     "a3": "mage.cinderfall",
-    "ult": "mage.ult",
-    "dodge": "mage.fold"
+    "a4": "mage.ss.trailing"
   },
   "visual": {
     "archetype": "humanoid",

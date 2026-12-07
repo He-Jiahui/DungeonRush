@@ -12,16 +12,17 @@ const TRACK_LOCK = 0.2;
 const DEFAULT_COMBO_WINDOW = 1;
 function castModifiers(e:Entity,def:AbilityDef){
   return e.statuses.flatMap(s=>{const mod=getStatus(s.id).castModifier;
-    return mod&&(!mod.ability||mod.ability===def.id)&&(!mod.tag||def.tags?.includes(mod.tag))?[{s,mod}]:[];});
+    return mod&&(!mod.requiresWindup||def.castTime>0)&&(!mod.ability||mod.ability===def.id)&&(!mod.tag||def.tags?.includes(mod.tag))?[{s,mod}]:[];});
 }
 function modifiedCast(e:Entity,base:AbilityDef){
-  const mods=castModifiers(e,base);let def=base,potency=1;
+  const mods=castModifiers(e,base);let def=base,potency=1,echo=0;
   if(mods.length){def={...base};for(const {mod} of mods){
     for(const field of ['cost','castTime','cooldown','gain'] as const)if(mod[field]!==undefined)def[field]=(def[field]??0)*mod[field]!;
+    echo = Math.max(echo, mod.echo ?? 0);
     potency*=mod.potency??1;if(mod.extra)def.effects=[...def.effects,...mod.extra];
     if(mod.nextStep)def.comboNext=mod.nextStep;
   }}
-  return {def,potency,mods};
+  return {def,potency,mods,echo};
 }
 /** a basic-chain step may cut its predecessor's recovery once this fraction of it has elapsed */
 const CHAIN_CANCEL_AT = 0.5;
@@ -214,10 +215,10 @@ export function startAbility(w: World, e: Entity, abilityId: string, aim: AimInp
 }
 
 function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void {
-  const {def,potency,mods}=modifiedCast(e,st.def);
+  const {def,potency,mods,echo}=modifiedCast(e,st.def);
   const r = w.rt(e);
   if (e.action) w.endAction(e);
-  r.castSnapshot=mods.length?{def,potency}:undefined;
+  r.castSnapshot=mods.length?{def,potency,echo}:undefined;
   if(def.tags?.includes('dodge'))for(const s of e.statuses.slice())if(getStatus(s.id).endOnDodge)w.removeStatus(e,s.id);
   for(const {s,mod} of mods)if(mod.consume){if(s.stacks>1){s.stacks--;w.recomputeStats(e);}else w.removeStatus(e,s.id);}
   if (e.comboNext !== def.id) r.chainRoot = def.comboNext ? def.id : null;
@@ -268,7 +269,10 @@ function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
     type: 'abilityRelease', id: e.id, abilityId: def.id, yaw: a.yaw, pos: { x: e.pos.x, z: e.pos.z },
     aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, feel: def.feel ?? 'small',
   });
-  runEffects(w, def.effects, effectCtx(w, e, a), w.newSerial());
+  const context = effectCtx(w,e,a);
+  const echo = w.rt(e).castSnapshot?.echo ?? 0;
+  runEffects(w, def.effects, context, w.newSerial());
+  if (echo && e.alive) runEffects(w, def.effects, {...context,amountMult:(context.amountMult??1)*echo}, w.newSerial());
   if (!e.alive) return;
   if (def.gain) e.resource = clamp(e.resource + def.gain, 0, Math.max(0, e.stats.maxResource));
   if (def.comboNext) {

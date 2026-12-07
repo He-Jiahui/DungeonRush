@@ -136,9 +136,9 @@ test('priest: kit shape, namespaces, presentation hooks and original names', () 
   assert.equal(cls.key, 'priest');
   assert.equal(cls.id, 'class.priest');
   assert.equal(cls.role, 'healer');
-  assert.equal(KIT.abilities.length, 9);
-  assert.deepEqual(kitAbilityIds(cls).sort(), KIT.abilities.map((a) => a.id).sort());
-  for (const a of KIT.abilities) {
+  assert.equal(KIT.abilities.length, 36);
+  assert.deepEqual(kitAbilityIds(cls).sort(), KIT.abilities.filter(a=>kitAbilityIds(KIT.def).includes(a.id)).map(a=>a.id).sort());
+  for (const a of KIT.abilities.filter(a=>kitAbilityIds(KIT.def).includes(a.id))) {
     assert.ok(a.id.startsWith('priest.'), a.id);
     assert.ok(a.school && a.feel && a.vfx && a.icon && a.tags && a.tags.length > 0, a.id + ' presentation');
     assert.ok(a.description.length > 20 && /\d/.test(a.description), a.id + ' description states numbers');

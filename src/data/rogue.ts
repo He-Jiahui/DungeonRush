@@ -1,3 +1,4 @@
+import * as variants from './specs/rogue';
 /**
  * Rogue — a knife-fighter for the damage seat, built on build-and-spend rather than primer loops.
  * Quick cuts fill the Tally (one notch per 20) and coat the target in stacking Venom; Settle the Tally spends every
@@ -416,11 +417,12 @@ export const ROGUE_PERKS: ClassPerk[] = [
 ];
 
 /** everything the Rogue contributes; src/data/index.ts registers it */
+ROGUE.specs = variants.specs(ROGUE);
 export const ROGUE_KIT: ClassKit = {
   def: ROGUE,
-  abilities: ROGUE_ABILITIES,
-  statuses: ROGUE_STATUSES,
+  abilities: [...ROGUE_ABILITIES, ...variants.skills],
+  statuses: [...ROGUE_STATUSES, ...variants.statuses],
   companionBuild: ROGUE_COMPANION_BUILD,
   perks: ROGUE_PERKS,
-  customEffects: ROGUE_CUSTOM_EFFECTS,
+  customEffects: {...ROGUE_CUSTOM_EFFECTS, ...variants.customEffects},
 };

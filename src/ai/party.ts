@@ -923,6 +923,9 @@ function healerCombat(bb: PartyBB): Status {
       }
       case 'heal': {
         if (bb.healTarget) {
+          const groupHot = kit.healsAoe.find(skill => skill.def.effects.some(e => e.type === 'status' && e.shape?.kind === 'circle' &&
+            world.party().filter(ally=>ally.alive && hpPct(ally)<.93 && vdist(ally.pos,self.pos)<=skill.area && !world.hasStatus(ally,e.status)).length >= 2));
+          if (groupHot && healOn(bb,[groupHot],self)==='fired') { acted = true; break; }
           const r = healOn(bb, singleHealOrder(bb, bb.healTarget), bb.healTarget);
           acted = r === 'fired';
           if (r === 'none' && kit.healsAoe.length > 0 && vdist(self.pos, bb.healTarget.pos) < (kit.healsAoe[0].area || 6)) {

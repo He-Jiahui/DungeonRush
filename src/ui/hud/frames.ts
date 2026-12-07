@@ -101,7 +101,7 @@ export class PlayerHud {
     this.gaugeStatus=spec?.gauge?.status??(cls.key==='paladin'&&spec?.index===0?'st.pal.guard':'');
     const max=spec?.gauge?.max??(this.gaugeStatus?3:0);
     this.gauge.replaceChildren(...Array.from({length:max},()=>h('i')));
-    this.gauge.hidden=!max;this.gauge.title=spec?.gauge?.label??this.resourceName;
+    this.gauge.hidden=!max;this.gauge.title=spec?.gauge ? tc('class',cls.id,`spec.${spec.index}.gauge`,spec.gauge.label) : this.resourceName;
     flag(this.res.el,'is-tally',cls.key==='rogue');
     this.hp.snap();
     this.slotOf.clear();

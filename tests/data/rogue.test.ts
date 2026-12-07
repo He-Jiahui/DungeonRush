@@ -208,10 +208,10 @@ function checkMods(label: string, mods: readonly TalentMod[], rank: number, rank
 
 test('rog kit: nine abilities in seven slots, namespaced ids, complete presentation', () => {
   const ids = kitAbilityIds(KIT.def);
-  assert.equal(KIT.abilities.length, 9);
-  assert.deepEqual([...ids].sort(), KIT.abilities.map((a) => a.id).sort(), 'loadout + chain cover exactly the kit');
+  assert.equal(KIT.abilities.length, 36);
+  assert.deepEqual([...ids].sort(), KIT.abilities.filter(a=>ids.includes(a.id)).map((a) => a.id).sort(), 'loadout + chain cover exactly the kit');
   for (const slot of SLOT_KEYS) assert.ok(KIT.def.loadout[slot], 'slot ' + slot);
-  for (const a of KIT.abilities) {
+  for (const a of KIT.abilities.filter(a=>ids.includes(a.id))) {
     assert.ok(a.id.startsWith('rog.'), a.id);
     assert.notEqual(a.targeting, 'enemy', a.id + ': player kits aim by direction/ground/ally');
     assert.ok(a.recovery >= 0.15 && a.recovery <= 0.45, a.id + ' recovery ' + a.recovery);
@@ -280,7 +280,7 @@ test('rog names are original within the game: no ability, talent, status or perk
   const mine = new Set(KIT.abilities.map((a) => a.id));
   const others = allClasses().filter((c) => c.key !== KIT.def.key).flatMap((c) => kitAbilityIds(c).map((id) => getAbility(id).name));
   assert.equal(new Set(KIT.abilities.map((a) => a.name)).size, KIT.abilities.length, 'ability names are distinct within the kit');
-  assert.ok(allAbilities().length > 0 && mine.size === 9);
+  assert.ok(allAbilities().length > 0 && mine.size === 36);
   for (const a of KIT.abilities) assert.ok(!others.includes(a.name), 'ability name taken: ' + a.name);
   const otherTalents = allClasses().filter((c) => c.key !== KIT.def.key).flatMap((c) => c.talents.map((t) => t.name));
   for (const t of KIT.def.talents) assert.ok(!otherTalents.includes(t.name), 'talent name taken: ' + t.name);

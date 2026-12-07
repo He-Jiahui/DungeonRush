@@ -309,9 +309,9 @@
       "icon": "🦶",
       "school": "physical",
       "hudTags": [
-        "interrupt",
+        "aoe_damage",
         "crowd_control",
-        "aoe_damage"
+        "interrupt"
       ],
       "description": "A low kick for 35% power that interrupts casts (4 s lockout), stuns for 1 s and leaves the target Cracked (primed, 15% less armor). Builds 20 Tally.",
       "cooldown": 12,
@@ -424,6 +424,46 @@
         "impact": "nature",
         "anim": "shoot",
         "color": 7040872
+      }
+    },
+    {
+      "id": "rog.ct.double",
+      "name": "Double Entry",
+      "description": "Strike twice. The second stab critically hits stunned or Cracked foes. Costs 20 Tally.",
+      "school": "physical",
+      "icon": "🗡",
+      "hudTags": [
+        "single_damage"
+      ],
+      "targeting": "enemy",
+      "range": 3,
+      "cooldown": 8,
+      "cost": 20,
+      "gain": 0,
+      "effects": [
+        {
+          "type": "damage",
+          "shape": {
+            "kind": "target"
+          },
+          "amount": {
+            "power": 0.45
+          }
+        },
+        {
+          "type": "custom",
+          "id": "rog.double"
+        }
+      ],
+      "castTime": 0,
+      "recovery": 0.25,
+      "feel": "medium",
+      "tags": [
+        "physical"
+      ],
+      "vfx": {
+        "release": "slash_arc",
+        "impact": "spark"
       }
     },
     {
@@ -564,11 +604,12 @@
   "loadout": {
     "basic": "rog.jab1",
     "heavy": "rog.settle",
+    "ult": "rog.ult",
+    "dodge": "rog.roll",
     "a1": "rog.turncloak",
     "a2": "rog.kick",
     "a3": "rog.smoke",
-    "ult": "rog.ult",
-    "dodge": "rog.roll"
+    "a4": "rog.ct.double"
   },
   "visual": {
     "archetype": "humanoid",
