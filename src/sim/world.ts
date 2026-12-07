@@ -70,6 +70,7 @@ export class World implements IWorld {
   nextHazardId = 1;
   private scheduleSeq = 0;
   private serialCounter = 0;
+  private resolvingReaction=false;
   /** serial of the effect application currently running (0 = direct API call) */
   currentSerial = 0;
 
@@ -521,6 +522,14 @@ export class World implements IWorld {
     return this.damageInternal(src, target, amount, opts).dealt;
   }
 
+  private react(holder:Entity,attacker:Entity|null,when:'onStruck'|'onAvoid'):void {
+    if(this.resolvingReaction||!attacker?.alive||holder.team===attacker.team)return;
+    this.resolvingReaction=true;
+    try{for(const s of holder.statuses.slice()){
+      const effects=getStatus(s.id)[when];if(effects)this.applyEffects(holder,effects,{target:attacker,abilityId:s.id});
+    }}finally{this.resolvingReaction=false;}
+  }
+
   damageInternal(src: Entity | null, target: Entity, amount: number, opts: DamageOpts, redirected=false): DamageResult {
     const res: DamageResult = { dealt: 0, absorbed: 0, dodged: false, killed: false };
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return res;
@@ -531,6 +540,7 @@ export class World implements IWorld {
       if (!opts.dot && (this.currentSerial === 0 || r.lastDodgeSerial !== this.currentSerial)) {
         r.lastDodgeSerial = this.currentSerial;
         this.emit({ type: 'dodged', targetId: target.id, srcId: src ? src.id : null, pos: { x: target.pos.x, z: target.pos.z } });
+        this.react(target,src,'onAvoid');
       }
       return res;
     }
@@ -620,6 +630,7 @@ export class World implements IWorld {
       this.kill(target, src ? src.id : null);
       return res;
     }
+    if(!opts.dot && !redirected)this.react(target,src,'onStruck');
     if (opts.stagger && opts.stagger > 0) this.addStagger(target, opts.stagger, src);
     if (opts.knockback && opts.knockback > 0) this.knockback(target, opts.knockback, opts.from ?? (src ? src.pos : null), src);
     return res;

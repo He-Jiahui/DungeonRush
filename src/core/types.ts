@@ -457,6 +457,8 @@ export interface StatusDef {
   surface?: (typeof SURFACE_OVERLAYS)[number];
   surfaceBy?: 'stacks';
   onMaxStacks?: string;
+  onStruck?:EffectDef[];
+  onAvoid?:EffectDef[];
   threshold?:{below:number;effects:EffectDef[]};
   onHolderDeath?:EffectDef[];
   castModifier?:{ability?:string;tag?:string;cost?:number;castTime?:number;cooldown?:number;potency?:number;gain?:number;extra?:EffectDef[];consume?:boolean;nextStep?:string};
