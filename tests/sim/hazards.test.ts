@@ -14,6 +14,7 @@ function shoot(def: ProjectileEffect, targeting: 'direction' | 'ground' = 'direc
 
 test('projectiles pierce a set number of targets then stop', () => {
   const { world, events } = arena(40, 20);
+  const credits: string[]=[];world.onTally(s=>{if(s.type==='damage')credits.push(s.abilityId??'');});
   const bolt = shoot({ type: 'projectile', speed: 30, range: 25, radius: 0.3, pierce: 1, onHit: [hit(10)] });
   const p = member(world, 'dps', [bolt], 5, 10);
   const targets = [10, 14, 18].map((x) => dummy(world, x, 10));
@@ -21,6 +22,7 @@ test('projectiles pierce a set number of targets then stop', () => {
   run(world, 1.2);
   const hitIds = ofType(events, 'damage').map((e) => e.targetId);
   assert.deepEqual(hitIds, [targets[0].id, targets[1].id]);
+  assert.deepEqual(credits,[bolt.id,bolt.id]);
   assert.equal(ofType(events, 'projectileEnd').length, 1);
   assert.equal(world.projectiles.length, 0);
 });
@@ -76,6 +78,7 @@ test('homing projectiles curve onto their target', () => {
 
 test('zones arm after their delay, tick every interval for their duration, then end', () => {
   const { world, events } = arena();
+  const credits: string[]=[];world.onTally(s=>{if(s.type==='damage')credits.push(s.abilityId??'');});
   const z: ZoneEffect = { type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 2 }, delay: 1, duration: 2, interval: 0.5, onTick: [hit(5)] };
   const pool = ability('t.pool', { targeting: 'ground', range: 10, effects: [z] });
   const p = member(world, 'dps', [pool], 5, 5);
@@ -92,6 +95,7 @@ test('zones arm after their delay, tick every interval for their duration, then 
   assert.equal(ofType(events, 'zoneEnd').length, 1);
   assert.equal(world.zones.length, 0);
   assert.equal(d.hp, d.stats.maxHp - 20);
+  assert.ok(credits.length>0&&credits.every(id=>id===ofType(events,'damage')[0].abilityId && id.length>0));
 });
 
 test('a zone with duration 0 bursts exactly once; follow zones move with their entity', () => {

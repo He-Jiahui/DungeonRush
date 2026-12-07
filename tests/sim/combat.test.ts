@@ -21,6 +21,7 @@ function caster(id: string, interruptible: boolean): EnemyDef {
 
 test('interrupts cancel interruptible wind-ups, lock the ability and credit the interrupter', () => {
   const { world, events } = arena(40, 40);
+  const credits: import('../../src/core/types').TallySignal[]=[];world.onTally(s=>credits.push(s));
   caster('acolyte', true);
   caster('brute', false);
   const kick = ability('t.kick', { range: 30, targeting: 'none', effects: [{ type: 'interrupt', shape: { kind: 'circle', radius: 30 } }] });
@@ -37,6 +38,8 @@ test('interrupts cancel interruptible wind-ups, lock the ability and credit the 
   assert.equal(ev.length, 1);
   assert.equal(ev[0].byId, tank.id);
   assert.equal(tank.meters.interrupts, 1);
+  assert.deepEqual(credits.filter(s=>s.type==='interrupt'),[{type:'interrupt',byId:tank.id,targetId:soft.id,abilityId:'e.t.acolyte'}]);
+  world.interrupt(hard,{force:true,byId:tank.id});assert.equal(credits.filter(s=>s.type==='interrupt').length,1);
   assert.equal(soft.abilities[0].lockout, 3);
   run(world, 0.6);
   assert.equal(world.canUse(soft, 'e.t.acolyte'), 'locked');
