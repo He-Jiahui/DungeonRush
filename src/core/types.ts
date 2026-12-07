@@ -27,13 +27,14 @@ export type Role = 'tank' | 'dps' | 'healer';
  * 'healer' = Lumenweaver): that is the key version-1 saves and every role-typed call already use, so a Role is
  * always a valid ClassKey. Later classes have their own key.
  */
-export type ClassKey = Role | 'paladin' | 'rogue' | 'mage' | 'priest';
+export type ClassKey = Role | 'paladin' | 'rogue' | 'mage' | 'ashbinder' | 'snarewright' | 'galecarver' | 'priest';
 export const ROLES: readonly Role[] = ['tank', 'dps', 'healer'];
 /** every class, grouped by seat (tank, damage, healer) in hub order */
-export const CLASS_KEYS: readonly ClassKey[] = ['tank', 'paladin', 'dps', 'rogue', 'mage', 'healer', 'priest'];
+export const CLASS_KEYS: readonly ClassKey[] = ['tank', 'paladin', 'dps', 'rogue', 'mage', 'ashbinder', 'snarewright', 'galecarver', 'healer', 'priest'];
 /** the party seat each class fills */
 export const CLASS_ROLE: Readonly<Record<ClassKey, Role>> = {
-  tank: 'tank', paladin: 'tank', dps: 'dps', rogue: 'dps', mage: 'dps', healer: 'healer', priest: 'healer',
+  tank: 'tank', paladin: 'tank', dps: 'dps', rogue: 'dps', mage: 'dps', ashbinder: 'dps', snarewright: 'dps', galecarver: 'dps',
+  healer: 'healer', priest: 'healer',
 };
 export const isClassKey = (v: unknown): v is ClassKey => typeof v === 'string' && Object.prototype.hasOwnProperty.call(CLASS_ROLE, v);
 /** classes that can fill a seat, founding class first */
@@ -205,6 +206,12 @@ export interface ZoneEffect extends EffectBase {
   follow?: 'caster' | 'target';
   /** view preset: 'fire_pool' | 'frost_field' | 'heal_circle' | 'void_pool' | 'storm' | 'rune' | 'quake' | 'poison' | 'holy_ground' */
   visual?: string;
+  /**
+   * A trap: once armed, the zone waits (up to its duration, which must be > 0) without ticking until a living entity
+   * hostile to the zone's team is inside its shape, then runs onTick exactly once on everything inside and ends
+   * (Zone.triggered is set). A trap whose duration runs out unsprung ends without ticking. interval is ignored.
+   */
+  trap?: boolean;
 }
 export interface DashEffect extends EffectBase {
   type: 'dash';
@@ -486,9 +493,9 @@ export interface VisualDef {
   secondary: number;
   glow?: number;
   weapon?: 'sword' | 'greatsword' | 'axe' | 'hammer' | 'staff' | 'bow' | 'daggers' | 'shield_sword' | 'shield_mace' | 'claws' | 'orb' | 'none'
-    | 'wand' | 'tome' | 'shortswords' | 'shield_hammer' | 'censer' | 'halberd' | 'scythe';
-  headgear?: 'helm' | 'hood' | 'horns' | 'crown' | 'mask' | 'none' | 'hat' | 'mitre' | 'cowl' | 'winged_helm' | 'circlet';
-  /** extra flair the view may honour: 'cape' | 'pauldrons' | 'halo' | 'embers' | 'frost' | 'tendrils' | 'crystals' | 'robe' | 'tabard' | 'scarf' | 'wings' | 'lantern' */
+    | 'wand' | 'tome' | 'shortswords' | 'shield_hammer' | 'censer' | 'halberd' | 'scythe' | 'carved_staff';
+  headgear?: 'helm' | 'hood' | 'horns' | 'crown' | 'mask' | 'none' | 'hat' | 'mitre' | 'cowl' | 'winged_helm' | 'circlet' | 'horned_hood' | 'antler_circlet';
+  /** extra flair the view may honour: 'cape' | 'pauldrons' | 'halo' | 'embers' | 'frost' | 'tendrils' | 'crystals' | 'robe' | 'tabard' | 'scarf' | 'wings' | 'lantern' | 'quiver' | 'cloak' | 'fetishes' | 'mantle' */
   extras?: string[];
 }
 
@@ -699,6 +706,8 @@ export interface Zone {
   school: School;
   followId: number | null;
   amountMult: number;
+  /** a trap zone (ZoneEffect.trap) that was sprung by a hostile; set on the step it fires, just before it ends */
+  triggered?: boolean;
 }
 
 // ───────────────────────────── dungeon layout ─────────────────────────────

@@ -124,3 +124,48 @@ test('a zone tick that hits an invulnerable target twice emits one dodged', () =
   run(world, 0.1);
   assert.equal(ofType(events, 'dodged').length, 1);
 });
+
+test('a trap zone waits unsprung, then fires once on the hostile that steps in and ends', () => {
+  const { world, events } = arena(40, 20);
+  const trap: ZoneEffect = { type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 2 }, delay: 0.5, duration: 20, trap: true, interval: 0.25, onTick: [hit(9)] };
+  const toss = ability('t.trap', { targeting: 'ground', range: 20, effects: [trap] });
+  const p = member(world, 'dps', [toss], 5, 10);
+  const ally = member(world, 'tank', [], 20, 10.5);
+  const d = dummy(world, 28, 10);
+  assert.ok(world.tryUseAbility(p, toss.id, { point: { x: 20, z: 10 } }));
+  run(world, 3);
+  assert.equal(ofType(events, 'zoneArmed').length, 1, 'armed after its delay');
+  assert.equal(ofType(events, 'damage').length, 0, 'an ally standing on it does not spring it, and it never ticks while waiting');
+  assert.equal(world.zones.length, 1);
+  assert.ok(!world.zones[0].triggered);
+  // walk the hostile onto the trap
+  d.pos.x = 20.5;
+  run(world, 0.05);
+  const dmg = ofType(events, 'damage');
+  assert.deepEqual(dmg.map((e) => e.targetId), [d.id], 'one tick, only the hostile (the ally inside is not an enemy)');
+  assert.equal(ofType(events, 'zoneEnd').length, 1);
+  assert.equal(world.zones.length, 0);
+  run(world, 2);
+  assert.equal(ofType(events, 'damage').length, 1, 'a sprung trap is gone');
+  assert.equal(ally.hp, ally.stats.maxHp);
+});
+
+test('a trap with a hostile already inside springs as it arms; an unsprung trap expires silently', () => {
+  const { world, events } = arena(40, 20);
+  const trap: ZoneEffect = { type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 2 }, delay: 0.5, duration: 2, trap: true, onTick: [hit(4)] };
+  const toss = ability('t.trap2', { targeting: 'ground', range: 30, cooldown: 0, effects: [trap] });
+  const p = member(world, 'dps', [toss], 5, 10);
+  const d = dummy(world, 15, 10);
+  assert.ok(world.tryUseAbility(p, toss.id, { point: { x: 15, z: 10 } }));
+  run(world, 0.45);
+  assert.equal(ofType(events, 'damage').length, 0, 'nothing before arming');
+  run(world, 0.1);
+  assert.deepEqual(ofType(events, 'damage').map((e) => e.targetId), [d.id]);
+  assert.equal(world.zones.length, 0);
+  run(world, 0.5);
+  assert.ok(world.tryUseAbility(p, toss.id, { point: { x: 30, z: 10 } }));
+  run(world, 3);
+  assert.equal(ofType(events, 'damage').length, 1, 'the second trap caught nothing');
+  assert.equal(ofType(events, 'zoneEnd').length, 2, 'and ended when its duration ran out');
+  assert.equal(world.zones.length, 0);
+});

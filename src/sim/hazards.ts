@@ -238,6 +238,18 @@ function defaultAffects(eff: EffectDef): 'enemies' | 'allies' | 'all' {
   }
 }
 
+/** an armed trap waits for a living entity hostile to its team inside its shape */
+function trapHasPrey(w: World, z: Zone): boolean {
+  return w.queryShape(z.shape, (e) => e.alive && e.team !== z.team).length > 0;
+}
+
+/** a sprung trap runs its onTick once on everything inside, then ends */
+function springTrap(w: World, z: Zone, m: HazardMeta): void {
+  z.triggered = true;
+  tickZone(w, z, m);
+  endZone(w, z, m);
+}
+
 function endZone(w: World, z: Zone, m: HazardMeta): void {
   if (m.ended) return;
   m.ended = true;
@@ -282,6 +294,11 @@ export function updateZones(w: World, dt: number): void {
       m.armed = true;
       z.tickLeft = Math.max(1e-3, z.def.interval ?? 0.5);
       w.emit({ type: 'zoneArmed', id: z.id });
+      if (z.def.trap) {
+        if (z.duration <= 0) endZone(w, z, m);
+        else if (trapHasPrey(w, z)) springTrap(w, z, m);
+        continue;
+      }
       tickZone(w, z, m);
       if (z.duration <= 0) endZone(w, z, m);
       continue;
@@ -289,6 +306,10 @@ export function updateZones(w: World, dt: number): void {
     z.timeLeft -= dt;
     if (z.timeLeft <= 1e-6) {
       endZone(w, z, m);
+      continue;
+    }
+    if (z.def.trap) {
+      if (trapHasPrey(w, z)) springTrap(w, z, m);
       continue;
     }
     z.tickLeft -= dt;
