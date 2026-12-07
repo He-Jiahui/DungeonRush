@@ -231,7 +231,7 @@ try {
     // Read the combat bar with the pointer captured, including both jobs of signature tools.
     const roleSamples = {
       paladin: ['a2', ['Area taunt', 'Party heal']], priest: ['ult', ['Revive', 'Party heal']],
-      rogue: ['a2', ['Interrupt', 'Control']], mage: ['a1', ['Control', 'AoE']],
+      rogue: ['a2', ['Stop cast', 'Control']], mage: ['a1', ['Control', 'AoE']],
       ashbinder: ['a1', ['Summon', 'AoE']], snarewright: ['a1', ['Control', 'AoE']],
       galecarver: ['a3', ['Move', 'Shield', 'AoE']],
     };

@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync, realpathSync } from 'node:fs';
-import { dirname, relative, resolve, sep } from 'node:path';
+import { basename, dirname, relative, resolve, sep } from 'node:path';
 
 // DR_DIST lets parallel jobs build into their own directory (default dist/). The directory is deleted first, so it must
 // be dist itself or a directory under .cache/ — never the project, its sources or public/. Links are resolved first, so
@@ -44,7 +44,7 @@ if (pages) {
   const html = await readFile(out + '/index.html', 'utf8');
   await Promise.all([
     cp('NOTICE', out + '/NOTICE.txt'),
-    cp('LICENSES', out + '/LICENSES', { recursive: true, filter: src => !src.endsWith('/MIT-ws.txt') }),
+    cp('LICENSES', out + '/LICENSES', { recursive: true, filter: src => basename(src) !== 'MIT-ws.txt' }),
     writeFile(out + '/build-info.json', JSON.stringify({ commit, version }, null, 2) + '\n'),
     writeFile(out + '/index.html', html.replace('</head>', '<meta name="robots" content="noindex">\n</head>')),
   ]);

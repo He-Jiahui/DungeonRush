@@ -15,7 +15,7 @@ export const en = {
   'hud.role.crowd_control': 'Control',
   'hud.role.summon': 'Summon',
   'hud.role.revive': 'Revive',
-  'hud.role.interrupt': 'Interrupt',
+  'hud.role.interrupt': 'Stop cast',
   'hud.role.cleanse': 'Cleanse',
       "lan.waitingTag": "Waiting",
       "lan.aiPicksTitle": "AI companion classes",
