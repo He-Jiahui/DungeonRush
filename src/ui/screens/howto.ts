@@ -63,7 +63,7 @@ export function buildHowTo(ctx: UiCtx): HTMLElement {
         h('li', null, h('b', null, tr('howto.arenas')), tr('howto.someRoomsSealShutAnd')),
       )),
     h('section', { class: 'dr-panel' }, h('h3', { class: 'dr-h3' }, tr('howto.roles')), roles,
-      h('p', { class: 'dr-muted' }, tr('howto.inPartyModeTwoAi'))),
+      h('p', { class: 'dr-muted' }, tr('howto.partySetup'))),
     h('section', { class: 'dr-panel dr-howto-solo' }, h('h3', { class: 'dr-h3' }, tr('howto.soloTheLoneVigil')),
       h('p', null, tr('howto.playingAloneEnemiesAreScaled')),
       h('ul', { class: 'dr-howto-roles' }, ROLE_ORDER.map((role) => h('li', null,

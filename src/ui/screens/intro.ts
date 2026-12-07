@@ -37,7 +37,7 @@ export function buildIntro(ctx: UiCtx, session: IGameSession, onEnter: () => voi
     h('div', null, h('small', null, tr('intro.timeLimit')), h('b', null, fmtClock(run.timeLimit))),
     h('div', null, h('small', null, tr('intro.deathLimit')), h('b', null, String(run.deathLimit))),
     h('div', null, h('small', null, tr('ui.class')), h('b', { class: 'dr-role-ink' }, ROLE_GLYPH[session.options.role] + ' ' + className(cls)), h('small', null, roleLabel(session.options.role))),
-    h('div', null, h('small', null, tr('intro.party')), h('b', null, session.options.partyMode === 'party' ? tr('intro.withCompanions') : tr('intro.solo'))),
+    h('div', null, h('small', null, tr('intro.party')), h('b', null, session.options.partyMode === 'party' ? tr('intro.fiveSeatParty') : tr('intro.solo'))),
   ),
   h('h3', { class: 'dr-h3' }, tr('intro.affixes')),
   affixes,

@@ -3,6 +3,7 @@
  * safe in-room positions, party queries, epoch-guarded scheduling, summons and zone ownership cleanup.
  */
 import type { Entity, IWorld, RoomDef, Vec2 } from '../core/types';
+import { PARTY_SEATS } from '../core/types';
 import { clamp, vdistSq } from '../core/math';
 
 export interface Arena {
@@ -79,25 +80,20 @@ export function edgePoints(world: IWorld, arena: Arena, n: number, phase = 0): V
 
 export const livingParty = (world: IWorld): Entity[] => world.party(false);
 
-/** the party size every encounter is designed around */
-export const FULL_PARTY = 3;
-
-/**
- * Living party size as a share of a full party, in [1/3, 1]. Party-shaped mechanics (shared blows, add waves,
- * unavoidable pulses) scale by it, so a lone delver or a party that lost members faces a fight sized for them.
- */
+/** Authored damage totals and add counts are calibrated for three. Retain the solo
+ * portion and extend that curve through all five living seats (deaths reduce it). */
 export function partyShare(world: IWorld): number {
-  return clamp(livingParty(world).length, 1, FULL_PARTY) / FULL_PARTY;
+  return clamp(livingParty(world).length, 1, PARTY_SEATS.length) / 3;
 }
 
-/** an add count designed for a full party, for the current party (never below one) */
-export const addCount = (world: IWorld, full: number): number => Math.max(1, Math.round(full * partyShare(world)));
+/** Above the authored trio, grow add waves at half rate: there is still only one tank and healer. */
+export function addCount(world: IWorld, authored: number): number {
+  const share = partyShare(world);
+  return Math.max(1, Math.round(authored * (share <= 1 ? share : 1 + (share - 1) / 2)));
+}
 
-/**
- * Uptime multiplier for unavoidable party-wide pressure: a full party has a healer to absorb it, a lone delver
- * only their own sustain. 1 for three players, 0.6 alone.
- */
-export const pressureShare = (world: IWorld): number => 0.4 + 0.6 * partyShare(world);
+/** Only one healer even in a full group; avoid increasing unavoidable pressure per target past the authored maximum. */
+export const pressureShare = (world: IWorld): number => Math.min(1, 0.4 + 0.6 * partyShare(world));
 
 /** farthest living party member from p (ranged pressure), or null */
 export function farthestFrom(list: readonly Entity[], p: Vec2): Entity | null {

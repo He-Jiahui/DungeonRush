@@ -1,8 +1,8 @@
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
 /** Hub shell: title bar, tabs (Play / Talents / Gear / Settings / How to Play) and the shard balance. */
-import type { ClassKey, PartyMode, Profile, Role } from '../../core/types';
-import { CLASS_ROLE, ROLES, isClassKey } from '../../core/types';
+import type { ClassKey, PartyMode, Profile, RunOptions } from '../../core/types';
+import { CLASS_ROLE, PARTY_SEATS, seatRole, isClassKey } from '../../core/types';
 import { hasClass } from '../../core/registry';
 import type { UiCtx } from '../context';
 import { h } from '../dom';
@@ -19,7 +19,7 @@ export interface HubSelection {
   classKey?: ClassKey;
   dungeonId?: string;
   partyMode?: PartyMode;
-  companions?: Partial<Record<Role, ClassKey>>;
+  companions?: RunOptions['companions'];
   tab?: HubTab;
 }
 
@@ -118,9 +118,9 @@ export class HubScreen {
     }
     if (sel.dungeonId && this.ctx.app.listDungeons().some((d) => d.id === sel.dungeonId)) state.dungeonId = p.lastDungeon = sel.dungeonId;
     if (sel.partyMode === 'party' || sel.partyMode === 'solo') state.partyMode = p.lastPartyMode = sel.partyMode;
-    for (const seat of ROLES) {
+    for (const seat of PARTY_SEATS) {
       const pick = sel.companions?.[seat];
-      if (isClassKey(pick) && CLASS_ROLE[pick] === seat && hasClass(pick)) p.companions[seat] = pick;
+      if (isClassKey(pick) && CLASS_ROLE[pick] === seatRole(seat) && hasClass(pick)) p.companions[seat] = pick;
     }
     this.ctx.app.commitProfile();
     if (sel.tab && HUB_TABS.includes(sel.tab) && sel.tab !== state.tab) this.setTab(sel.tab);

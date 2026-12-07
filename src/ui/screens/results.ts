@@ -66,7 +66,7 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
     h('tbody', null, result.members.map((m) => {
       const mc = classDefOf(ctx, m.classKey, m.role);
       return h('tr', { class: m.isPlayer ? 'is-player' : '', style: mc ? roleStyle(mc) : '' },
-      h('th', { scope: 'row' }, h('span', { class: 'dr-meter-role', 'aria-hidden': 'true' }, ROLE_GLYPH[m.role]), memberName(mc?.key ?? m.role, m.isPlayer),
+      h('th', { scope: 'row' }, h('span', { class: 'dr-meter-role', 'aria-hidden': 'true' }, ROLE_GLYPH[m.role]), memberName(mc?.key ?? m.role, m.isPlayer, m.partySeat),
         mc && mc.name !== m.name ? h('small', { class: 'dr-meter-cls' }, ' ' + className(mc)) : null, m.isPlayer ? h('small', null, tr('results.you')) : null),
       cols.map((c) => {
         const val = Number.isFinite(m[c.key]) ? m[c.key] : 0;

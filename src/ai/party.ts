@@ -10,6 +10,7 @@
  *   ├─ combat    role logic (tank / dps rotations; healer picks via a utility selector with commitment)
  *   └─ travel    companions follow in formation; autoplay walks to the run objective or explores
  */
+import { FORMATION } from '../core/party';
 import { getStatus, hasStatusDef } from '../core/registry';
 import { vdist } from '../core/math';
 import type { AbilityDef, Brain, Entity, IWorld, Role, RunState, Vec2 } from '../core/types';
@@ -41,9 +42,6 @@ const BURN_HURT = 0.95;
 /** the biggest single-target heal goes first once the deficit is this share of what it restores (party / alone) */
 const BIG_HEAL_SHARE = 0.9;
 const BIG_HEAL_SHARE_ALONE = 0.5;
-
-/** leader-relative formation offsets: x = right, z = forward */
-const FORMATION: Record<Role, Vec2> = { tank: { x: 1.6, z: -0.6 }, dps: { x: -1.6, z: -1.2 }, healer: { x: 0, z: -3.4 } };
 
 export class PartyBB extends Blackboard {
   readonly self: Entity;
@@ -290,9 +288,10 @@ function meleeSpot(bb: PartyBB, target: Entity, range: number): Vec2 {
       dz = target.pos.z - c.z;
     }
   } else if (bb.role === 'dps' && world.topThreat(target)?.id !== self.id) {
-    // behind the target, away from where it is facing
-    dx = -Math.sin(target.yaw) * 0.7 + dx * 0.3;
-    dz = -Math.cos(target.yaw) * 0.7 + dz * 0.3;
+    // Three melee damage dealers can flank the same target without aiming for the same point.
+    const flank = target.yaw + (self.partySeat === 'dps2' ? -0.55 : self.partySeat === 'dps3' ? 0.55 : 0);
+    dx = -Math.sin(flank) * 0.7 + dx * 0.3;
+    dz = -Math.cos(flank) * 0.7 + dz * 0.3;
   }
   const len = Math.hypot(dx, dz);
   if (len < 1e-4) {
@@ -1073,7 +1072,7 @@ function regroupNeeded(bb: PartyBB): boolean {
 function regroup(bb: PartyBB): Status {
   const { self, world, leader } = bb;
   if (!leader) return FAILURE;
-  const off = FORMATION[bb.role];
+  const off = FORMATION[self.partySeat ?? bb.role];
   const p = formationPoint(leader, off);
   world.teleport(self, world.nearestWalkable(p, self.radius));
   bb.nav.forget(self.id);
@@ -1099,7 +1098,7 @@ function follow(bb: PartyBB): Status {
     return RUNNING;
   }
   // aim slightly ahead of a moving leader so the formation keeps pace instead of trailing
-  const slot = formationPoint(leader, FORMATION[bb.role]);
+  const slot = formationPoint(leader, FORMATION[self.partySeat ?? bb.role]);
   let p = { x: slot.x + leader.vel.x * 0.4, z: slot.z + leader.vel.z * 0.4 };
   if (!world.isWalkable(p, self.radius)) p = world.nearestWalkable(p, self.radius);
   const d = vdist(self.pos, p);

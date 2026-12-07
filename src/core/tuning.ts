@@ -48,6 +48,9 @@ export const TUNING = {
     /** enemy scaling per depth */
     hpPerDepth: 1.2,
     dmgPerDepth: 1.13,
+    /** Five-seat groups have two additional damage dealers; keep enemy hit strength unchanged. */
+    partyHpMult: 1.65,
+    partyBossHpMult: 1.95,
     /** enemy hp multiplier in solo mode (relative to the 3-player baseline) */
     soloHpMult: 0.95,
     soloDmgMult: 0.7,

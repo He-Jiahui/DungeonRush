@@ -58,7 +58,7 @@ test('a version-1 save loads with fresh progress for every later class and defau
   }
   assert.equal(p.lastClass, 'healer', 'lastClass comes from lastRole');
   assert.equal(p.lastRole, 'healer');
-  assert.deepEqual(p.companions, { tank: 'tank', dps: 'dps', healer: 'healer' });
+  assert.deepEqual(p.companions, { tank: 'tank', dps: 'dps', dps2: 'mage', dps3: 'rogue', healer: 'healer' });
 });
 
 test('every class starts with its own starter uids (no uid is shared between classes)', () => {
@@ -72,7 +72,7 @@ test('round-trip keeps lastClass, companions and per-class progress', () => {
   const p = newProfile();
   p.lastClass = ALT.dps;
   p.lastRole = 'dps';
-  p.companions = { tank: ALT.tank, dps: 'dps', healer: ALT.healer };
+  p.companions = { tank: ALT.tank, dps: 'dps', dps2: 'rogue', dps3: 'mage', healer: ALT.healer };
   p.roles[ALT.dps].level = 9;
   p.roles[ALT.dps].xp = 12;
   meta.saveProfile(p);
@@ -93,7 +93,7 @@ test('load repairs lastClass and companion picks that are unknown, unregistered 
   const p = meta.loadProfile();
   assert.equal(p.lastClass, 'tank');
   assert.equal(p.lastRole, 'tank');
-  assert.deepEqual(p.companions, { tank: 'tank', dps: 'dps', healer: ALT.healer });
+  assert.deepEqual(p.companions, { tank: 'tank', dps: 'dps', dps2: 'mage', dps3: 'rogue', healer: ALT.healer });
 
   // a class whose kit this build does not ship is repaired to the founding class of its seat
   const missing = CLASS_KEYS.find((k) => !hasClass(k));
@@ -217,4 +217,16 @@ test('companions build from their own class at the player\'s level and gear scor
   assert.deepEqual(tank.loadout, cls.loadout);
   const fresh = meta.buildMemberSpec(newProfile(), ALT.tank, { isPlayer: false, playerRole: ALT.dps });
   assert.ok(tank.stats.maxHp > fresh.stats.maxHp, 'companion keeps pace with the played class');
+});
+
+test('a three-seat save retains its picks, depth and progress and gains two independent DPS preferences', () => {
+  const raw = { ...newProfile(), sealDepth: 6, companions: { tank: 'paladin', healer: 'priest', dps: 'rogue' } };
+  raw.roles.mage.level = 8;
+  store.set(PROFILE_KEY, JSON.stringify(raw));
+  const p = meta.loadProfile();
+  assert.deepEqual(p.companions, { ...raw.companions, dps2: 'mage', dps3: 'rogue' });
+  assert.equal(p.sealDepth, 6);
+  assert.equal(p.roles.mage.level, 8);
+  store.set(PROFILE_KEY, JSON.stringify({ ...raw, companions: { ...raw.companions, dps2: 'tank', dps3: 'mage' } }));
+  assert.deepEqual(meta.loadProfile().companions, { ...raw.companions, dps2: 'mage', dps3: 'mage' });
 });

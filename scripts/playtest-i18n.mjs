@@ -92,7 +92,7 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
     const zone=await p.locator('.dr-zone').innerText();
     check(label+' Moonwake wing localized',xa ? zone.includes('⟦') : zone===zhCN.content['room:dg.moonwake/gate.zone'],zone);
     const members=await p.locator('.dr-pf-name').allTextContents();
-    check(label+' chosen companion identities reach the HUD',xa ? members.length===3 && members.every(n=>n.includes('⟦')) : ['class:class.mage.name','companion:paladin.name','companion:priest.name'].map(k=>zhCN.content[k]).every(n=>members.some(text=>text.includes(n))),members.join(' | '));
+    check(label+' chosen companion identities reach the HUD',members.length===5 && (xa ? members.every(n=>n.includes('⟦')) : ['class:class.mage.name','companion:paladin.name','companion:priest.name','companion:mage.name','companion:rogue.name'].map(k=>zhCN.content[k]).every(n=>members.some(text=>text.includes(n)))),members.join(' | '));
     await act('pause');await p.locator('.dr-pause-card:visible').waitFor();await scan('pause');
     for(const [i,name] of [[1,'settings'],[2,'howto']]){await p.locator('.dr-menu-col button').nth(i).click();await scan('pause-'+name);await p.locator('.dr-sub-head button').click();}
     await act('resume');await act('failRun');await p.locator('.dr-results:visible').waitFor();await scan('failed');await act('hub');

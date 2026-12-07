@@ -118,11 +118,11 @@ test('Last Light\'s rest survives death: a wipe does not hand out a fresh one', 
   assert.ok(f.world.hasStatus(p, ST_LAST_LIGHT), 'and Last Light answers again');
 });
 
-test('solo bosses use their own hp share; party bosses keep full depth scaling', () => {
+test('solo bosses use their own hp share; five-seat party bosses use a larger health pool', () => {
   for (const depth of [1, 4, 9]) {
     const party = bossHpMult(depth, 'party');
-    assert.ok(Math.abs(party - TUNING.run.hpPerDepth ** (depth - 1)) < 1e-9);
-    assert.ok(Math.abs(bossHpMult(depth, 'solo') - party * TUNING.run.soloBossHpMult) < 1e-9);
+    assert.ok(Math.abs(party - TUNING.run.partyBossHpMult * TUNING.run.hpPerDepth ** (depth - 1)) < 1e-9);
+    assert.ok(Math.abs(bossHpMult(depth, 'solo') - TUNING.run.hpPerDepth ** (depth - 1) * TUNING.run.soloBossHpMult) < 1e-9);
   }
 });
 

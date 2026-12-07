@@ -17,12 +17,14 @@ function standParty(h, o) {
   if (!s) return;
   const fx = Math.sin(o.yaw);
   const fz = Math.cos(o.yaw);
-  let side = -1;
+  let i = 0;
   for (const e of s.world.entities) {
     if (!e.alive || e.team !== 'party' || e.id === s.playerId) continue;
-    const at = s.world.nearestWalkable({ x: o.x + fx * 3.2 + fz * side * 1.8, z: o.z + fz * 3.2 - fx * side * 1.8 }, e.radius);
+    const side = i % 2 ? 1.8 : -1.8;
+    const ahead = 3.2 + 2 * Math.floor(i / 2);
+    const at = s.world.nearestWalkable({ x: o.x + fx * ahead + fz * side, z: o.z + fz * ahead - fx * side }, e.radius);
     s.world.teleport(e, at, o.yaw);
-    side = -side;
+    i++;
   }
 }
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
@@ -51,7 +53,7 @@ const SETS = {
     { name: 'reliq-25s', run: (h) => { h.start({ dungeonId: 'dg.reliquary', seed: 7, quality: Q }); h.fastForward(25); h.frames(60); } },
     { name: 'reliq-combat', run: (h) => { h.start({ dungeonId: 'dg.reliquary', seed: 7, quality: Q }); h.fastForward(20); h.runUntil('windup', 40); } },
   ],
-  // the citadel art-direction angles: [name, player x, z, camera yaw, pitch, distance]. The two companions are stood
+  // the citadel art-direction angles: [name, player x, z, camera yaw, pitch, distance]. The four companions are stood
   // just ahead of the player on every still, so they never sit between the lens and the scene (they would fade there)
   moonwake: [
     ['01-arrival', 124, 47, 0, 0.06, 9],

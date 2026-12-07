@@ -1,0 +1,20 @@
+import { hasClass } from './registry';
+import { CLASS_ROLE, classesForRole, isClassKey, seatRole } from './types';
+import type { ClassKey, CompanionPicks, PartySeat, Vec2 } from './types';
+
+export const SEAT_DEFAULTS: Readonly<CompanionPicks> = { tank: 'tank', healer: 'healer', dps: 'dps', dps2: 'mage', dps3: 'rogue' };
+
+/** Only field a registered kit; an invalid override must not hide a valid saved preference. */
+export function resolveCompanion(seat: PartySeat, ...preferences: unknown[]): ClassKey {
+  const role = seatRole(seat);
+  for (const pick of [...preferences, SEAT_DEFAULTS[seat], ...classesForRole(role)]) {
+    if (isClassKey(pick) && CLASS_ROLE[pick] === role && hasClass(pick)) return pick;
+  }
+  throw new Error('No registered class for party seat ' + seat);
+}
+
+/** Leader-relative offsets in metres (right, forward), shared by spawn, follow and regroup. */
+export const FORMATION: Readonly<Record<PartySeat, Vec2>> = {
+  tank: { x: 1.6, z: -0.6 }, healer: { x: 0, z: -3.4 }, dps: { x: -1.6, z: -1.2 },
+  dps2: { x: 2.6, z: -2.8 }, dps3: { x: -2.6, z: -2.8 },
+};

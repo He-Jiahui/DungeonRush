@@ -26,7 +26,7 @@ const opts = (over: Partial<RunOptions> = {}): RunOptions => ({ dungeonId: DUNGE
 test('a session started with a class and companion picks spawns exactly those classes', () => {
   const s = createSession(opts({ classKey: ALT.dps, companions: { tank: ALT.tank, healer: ALT.healer }, seed: 7 }), newProfile());
   const party = s.world.party(true);
-  assert.equal(party.length, 3);
+  assert.equal(party.length, 5);
   assert.equal(s.player.classKey, ALT.dps);
   assert.equal(s.player.defId, getClass(ALT.dps).id);
   assert.equal(s.player.role, 'dps');
@@ -38,7 +38,7 @@ test('a session started with a class and companion picks spawns exactly those cl
     assert.ok(e.brain, seat + ' companion has a brain');
   }
   assert.equal(s.options.classKey, ALT.dps);
-  assert.deepEqual(s.options.companions, { tank: ALT.tank, healer: ALT.healer });
+  assert.deepEqual(s.options.companions, { tank: ALT.tank, healer: ALT.healer, dps2: 'mage', dps3: 'rogue' });
   for (let i = 0; i < 60; i++) s.step(); // the mixed party simulates without throwing
 });
 
@@ -112,4 +112,49 @@ test('defaultSeed is unchanged for founding runs and differs once a pick differs
   const a = createSession(base, newProfile());
   const b = createSession({ ...base, seed: hashString(DUNGEON + '#3#dps#party') }, newProfile());
   assert.equal(a.world.rng.next(), b.world.rng.next());
+});
+
+test('each of the seven players occupies one of five seats on every map; Solo keeps only their Lone Vigil', () => {
+  const p = newProfile();
+  assert.equal(p.lastPartyMode, 'party');
+  for (const { id: dungeonId } of listDungeons()) for (const classKey of CLASS_KEYS) {
+    const role = CLASS_ROLE[classKey];
+    const base = opts({ dungeonId, role, classKey, depth: 5, partyMode: p.lastPartyMode });
+    const s = createSession(base, p);
+    const party = s.world.party();
+    assert.deepEqual(party.map(e => e.role).sort(), ['dps', 'dps', 'dps', 'healer', 'tank']);
+    assert.deepEqual(party.filter(e => e.kind === 'player').map(e => e.classKey), [classKey]);
+    assert.equal(s.player.partySeat, role);
+    assert.ok(party.filter(e => e.kind === 'companion').every(e => e.brain));
+    assert.equal(new Set(party.map(e => e.partySeat)).size, 5);
+    assert.equal(new Set(party.map(e => `${e.pos.x},${e.pos.z}`)).size, 5);
+    assert.ok(party.every(e => s.world.isWalkable(e.pos, e.radius)));
+    assert.equal(s.world.hasStatus(s.player, 'st.solo.vigil.' + role), false);
+    const solo = createSession({ ...base, partyMode: 'solo', companions: p.companions }, p);
+    assert.deepEqual(solo.world.party().map(e => e.classKey), [classKey]);
+    solo.step();
+    assert.ok(solo.world.hasStatus(solo.player, 'st.solo.vigil.' + role));
+    assert.equal(solo.options.companions, undefined);
+  }
+});
+
+test('DPS seats resolve independently, including repeats; replay uses actual seats and only those enter the seed', () => {
+  const p = newProfile();
+  p.companions.dps2 = 'rogue';
+  const base = opts({ role: 'healer', companions: { dps: 'rogue', dps2: 'priest', dps3: 'rogue' } });
+  const s = createSession(base, p);
+  const dps = s.world.party().filter(e => e.role === 'dps');
+  assert.deepEqual(dps.map(e => e.classKey), ['rogue', 'rogue', 'rogue']);
+  assert.equal(new Set(dps.map(e => e.name)).size, 3);
+  assert.deepEqual(buildResult(s.run, s.world, false).members.map(m => m.partySeat), s.world.party().map(e => e.partySeat));
+  p.companions.dps2 = 'mage';
+  const again = createSession(s.options, p);
+  assert.deepEqual(again.options.companions, s.options.companions);
+  assert.equal(again.world.rng.next(), s.world.rng.next());
+  const seed = (picks: RunOptions['companions'], mode: RunOptions['partyMode'] = 'party') => defaultSeed(opts({ companions: picks, partyMode: mode }));
+  assert.notEqual(seed({ dps2: 'rogue' }), seed({ dps3: 'mage' }));
+  assert.notEqual(seed({ dps2: 'rogue' }), seed({}));
+  assert.notEqual(seed({ dps3: 'mage' }), seed({}));
+  assert.equal(seed({ dps: 'rogue' }), seed({}), 'occupied DPS 1 is ignored');
+  assert.equal(seed({ dps2: 'rogue', dps3: 'mage' }, 'solo'), seed({}, 'solo'));
 });

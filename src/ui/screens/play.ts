@@ -3,8 +3,8 @@ import { tn } from '../i18n-dom';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
 /** Hub "Play" tab: class picker (cards grouped by seat), class kit, dungeon + Seal depth + party mode + companions, Start. */
-import type { ClassDef, ClassKey, DungeonInfo, PartyMode, Role } from '../../core/types';
-import { CLASS_ROLE, SLOT_KEYS } from '../../core/types';
+import type { ClassDef, ClassKey, DungeonInfo, PartyMode, PartySeat } from '../../core/types';
+import { CLASS_ROLE, companionSeats, seatNumber, seatRole, SLOT_KEYS } from '../../core/types';
 import type { UiCtx } from '../context';
 import { abilityDef, abilityFacts, abilityGlyph, abilityTip, classesInSeat, registeredClasses, roleStyle, slotName, tagChips } from '../components';
 import { h } from '../dom';
@@ -12,7 +12,7 @@ import { fmtClock, hex, ROLE_GLYPH, roleLabel, ROLE_ORDER, rgbTriplet } from '..
 import { newItemCount, type HubState, type HubTab } from './state';
 
 const PARTY_COPY: Record<PartyMode, { title: LabelKey; line: LabelKey }> = {
-  party: { title: 'play.party', line: 'play.youPlusTwoAiCompanions' },
+  party: { title: 'play.party', line: 'play.fiveSeatParty' },
   solo: { title: 'play.solo', line: 'play.justYouEnemiesAreAlso' },
 };
 
@@ -185,25 +185,28 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     }, tr(PARTY_COPY[mode].title));
   }));
 
-  // ── companions: the class each AI companion plays in the other two seats (party mode) ──
+  // ── companions: the class each AI companion plays in the four unoccupied seats (party mode) ──
   const companions = state.partyMode === 'party'
-    ? h('div', { class: 'dr-companions', 'data-k': 'companions' }, ROLE_ORDER.filter((seat) => seat !== cls.role).map((seat) => companionRow(seat)))
+    ? h('div', { class: 'dr-companions', 'data-k': 'companions' }, companionSeats(cls.role).map(companionRow))
     : null;
-  function companionRow(seat: Role): HTMLElement {
-    const options = classesInSeat(seat);
-    const picked = options.find((c) => c.key === profile.companions[seat]) ?? options.find((c) => c.key === seat) ?? options[0];
-    const label = h('span', { class: 'dr-comp-seat' }, h('span', { 'aria-hidden': 'true' }, ROLE_GLYPH[seat] + ' '), roleLabel(seat));
+  function companionRow(seat: PartySeat): HTMLElement {
+    const role = seatRole(seat);
+    const n = seatNumber(seat);
+    const seatLabel = n ? tr('party.numbered', { name: roleLabel(role), n }) : roleLabel(role);
+    const options = classesInSeat(role);
+    const picked = options.find((c) => c.key === profile.companions[seat]) ?? options.find((c) => c.key === role) ?? options[0];
+    const label = h('span', { class: 'dr-comp-seat' }, h('span', { 'aria-hidden': 'true' }, ROLE_GLYPH[role] + ' '), seatLabel);
     if (!picked) return h('div', { class: 'dr-comp-row' }, label, h('span', { class: 'dr-muted' }, tr('play.noClass')));
     if (options.length < 2) {
       return h('div', { class: 'dr-comp-row', style: roleStyle(picked) }, label,
-        h('span', { class: 'dr-comp-one', 'data-k': 'comp-' + seat + '-' + picked.key }, h('b', null, className(picked)), ' \u00B7 ' + companionName(picked.key)));
+        h('span', { class: 'dr-comp-one', 'data-k': 'comp-' + seat + '-' + picked.key }, h('b', null, className(picked)), ' \u00B7 ' + companionName(picked.key, seat)));
     }
     return h('div', { class: 'dr-comp-row' }, label,
-      h('div', { class: 'dr-seg dr-role-switch dr-comp-seg', role: 'radiogroup', 'aria-label': tr('play.companionSeat', { seat: roleLabel(seat) }) }, options.map((c) => {
+      h('div', { class: 'dr-seg dr-role-switch dr-comp-seg', role: 'radiogroup', 'aria-label': tr('play.companionSeat', { seat: seatLabel }) }, options.map((c) => {
         const on = c.key === picked.key;
         return h('button', {
           class: 'dr-seg-btn' + (on ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), style: roleStyle(c),
-          'data-k': 'comp-' + seat + '-' + c.key, title: tr('play.companionClass', { name: companionName(c.key), cls: className(c) }),
+          'data-k': 'comp-' + seat + '-' + c.key, title: tr('play.companionClass', { name: companionName(c.key, seat), cls: className(c) }),
           onclick: () => {
             if (on) return;
             profile.companions[seat] = c.key;
@@ -211,7 +214,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
             remember();
             refresh();
           },
-        }, className(c), h('small', null, companionName(c.key)));
+        }, className(c), h('small', null, companionName(c.key, seat)));
       })));
   }
 

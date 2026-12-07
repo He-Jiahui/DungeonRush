@@ -5,7 +5,7 @@ import { renderMsg, msgKey } from './i18n/messages';
  * and exposes the window.__omGame automation hook (OpenGame convention: getState / getStats / sendAction /
  * runSelfTests / tuning) used by scripts/playtest.mjs.
  */
-import { CLASS_ROLE, ROLES, SIM_DT, isClassKey } from './core/types';
+import { CLASS_ROLE, PARTY_SEATS, seatRole, SIM_DT, isClassKey } from './core/types';
 import type {
   AffixDef, ClassKey, DungeonInfo, IApp, IAudio, IGameSession, IInput, IMeta, IView, PartyMode, Profile, RewardSummary, Role,
   RunOptions, RunResult, Settings, SimEvent,
@@ -282,10 +282,10 @@ class App implements IApp {
     const q = new URLSearchParams(location.search);
     const pick = q.get('autostart');
     if (!isClassKey(pick)) return;
-    const companions: Partial<Record<Role, ClassKey>> = {};
-    for (const seat of ROLES) {
+    const companions: RunOptions['companions'] = {};
+    for (const seat of PARTY_SEATS) {
       const c = q.get(seat);
-      if (isClassKey(c) && CLASS_ROLE[c] === seat) companions[seat] = c;
+      if (isClassKey(c) && CLASS_ROLE[c] === seatRole(seat)) companions[seat] = c;
     }
     const dungeons = listDungeons();
     const dungeonId = q.get('dungeon') ?? dungeons[0].id;
@@ -358,7 +358,7 @@ class App implements IApp {
                 depth: (arg.depth as number) ?? 1,
                 role: (arg.role as Role) ?? (classKey ? CLASS_ROLE[classKey] : 'dps'),
                 classKey,
-                companions: arg.companions as Partial<Record<Role, ClassKey>> | undefined,
+                companions: arg.companions as RunOptions['companions'],
                 partyMode: ((arg.partyMode as PartyMode) ?? 'party'),
                 autoplay: !!arg.autoplay,
                 seed: arg.seed as number | undefined,

@@ -127,7 +127,7 @@ for (const dungeonId of ['dg.emberfall', 'dg.reliquary', 'dg.moonwake']) {
     assert.ok(r.success && r.timed);
     assert.equal(r.upgrade, 3);
     assert.equal(r.deaths, 0);
-    assert.equal(r.members.length, 3);
+    assert.equal(r.members.length, 5);
     assert.ok(r.members.some((m) => m.isPlayer));
     assert.ok(s.forces >= s.forcesRequired && r.forcesPct === 100);
     assert.ok(r.score > 0);
@@ -223,8 +223,8 @@ test('wipe: penalty, party back at the checkpoint at full hp after 2 s, pulled e
   for (const p of f.party) f.world.kill(p, null);
   const evs = f.run(0.1);
   assert.equal(eventsOf(evs, 'wipe').length, 1);
-  assert.equal(s.deaths, 3);
-  assert.equal(s.penalty, 3 * TUNING.run.deathPenalty + TUNING.run.wipePenalty);
+  assert.equal(s.deaths, 5);
+  assert.equal(s.penalty, 5 * TUNING.run.deathPenalty + TUNING.run.wipePenalty);
   assert.ok(eventsOf(evs, 'timerPenalty').some((e) => e.reason === 'wipe' && e.seconds === TUNING.run.wipePenalty));
   f.run(1.7);
   assert.ok(f.party.every((p) => !p.alive));
@@ -317,7 +317,7 @@ test('solo scaling: weaker hostiles and smaller wave budgets than party mode', (
   assert.equal(solo.director.state.scaling.dmgMult, TUNING.run.soloDmgMult);
   assert.ok(solo.director.state.scaling.partyScale < 1);
   const hp = (f: RunFixture): number => f.world.hostiles().find((h) => h.defId === 'mob.ember.thrall')?.stats.maxHp ?? NaN;
-  assert.ok(Math.abs(hp(solo) - hp(party) * TUNING.run.soloHpMult) < 1e-6);
+  assert.ok(Math.abs(hp(solo) - hp(party) / party.director.state.scaling.hpMult * TUNING.run.soloHpMult) < 1e-6);
   assert.ok(solo.director.state.forcesRequired < party.director.state.forcesRequired, 'smaller planned waves');
   const deep = makeRun('dg.emberfall', { seed: 4, depth: 6 });
   assert.ok(Math.abs(hp(deep) - hp(party) * TUNING.run.hpPerDepth ** 5) < 1e-6);

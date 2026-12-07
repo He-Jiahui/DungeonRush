@@ -17,7 +17,8 @@
  * makes the loss permanent. Keep PROFILE_VERSION at 1 while changes stay additive in the forward direction.
  */
 import type { ClassKey, Item, PartyMode, Profile, Rarity, Role, RoleProgress, Settings, StatKey } from '../core/types';
-import { CLASS_KEYS, CLASS_ROLE, GEAR_SLOTS, ROLES, isClassKey } from '../core/types';
+import { CLASS_KEYS, CLASS_ROLE, GEAR_SLOTS, PARTY_SEATS, isClassKey } from '../core/types';
+import { resolveCompanion, SEAT_DEFAULTS } from '../core/party';
 import { TUNING } from '../core/tuning';
 import { hasClass } from '../core/registry';
 import { RARITY, getItemBase, getPerk, makeItem, perkFitsBase, registerClassContent } from '../data';
@@ -51,8 +52,8 @@ export function newRoleProgress(cls: ClassKey): RoleProgress {
   return { level: 1, xp: 0, talents: {}, gear: starterGear(cls) };
 }
 
-/** the seats' founding classes: the default companion in every seat */
-export const defaultCompanions = (): Record<Role, ClassKey> => ({ tank: 'tank', dps: 'dps', healer: 'healer' });
+// Additive v1 migration: retain the original three keys; missing DPS 2 and 3 get their own defaults.
+export const defaultCompanions = (): Profile['companions'] => ({ ...SEAT_DEFAULTS });
 
 /** a class the game can field right now: a known key whose kit is registered */
 export function isPlayableClass(v: unknown): v is ClassKey {
@@ -187,10 +188,7 @@ export function sanitizeProfile(d: Json): Profile {
   const lastClass: ClassKey = isPlayableClass(d.lastClass) ? d.lastClass : isRole(d.lastRole) ? d.lastRole : 'dps';
   const companions = defaultCompanions();
   const compIn = isObj(d.companions) ? d.companions : {};
-  for (const seat of ROLES) {
-    const pick = compIn[seat];
-    if (isPlayableClass(pick) && CLASS_ROLE[pick] === seat) companions[seat] = pick;
-  }
+  for (const seat of PARTY_SEATS) companions[seat] = resolveCompanion(seat, compIn[seat]);
   return {
     version: PROFILE_VERSION,
     shards: int(d.shards, 0, 0, 1e9),

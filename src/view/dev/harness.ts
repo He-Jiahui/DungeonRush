@@ -5,7 +5,7 @@
  */
 import { allEnemies } from '../../core/registry';
 import { SIM_DT } from '../../core/types';
-import type { ClassKey, Entity, IGameSession, IView, Settings, SimEvent, Vec2 } from '../../core/types';
+import type { ClassKey, Entity, IGameSession, IView, RunOptions, Settings, SimEvent, Vec2 } from '../../core/types';
 import { CLASS_ROLE } from '../../core/types';
 import { meta } from '../../meta';
 import { HitStop } from '../../game/feel';
@@ -40,7 +40,7 @@ class Harness {
     return listDungeons().map((d) => d.id);
   }
 
-  start(opts: { dungeonId?: string; seed?: number; role?: 'tank' | 'dps' | 'healer'; classKey?: ClassKey; companions?: Partial<Record<'tank' | 'dps' | 'healer', ClassKey>>; autoplay?: boolean; quality?: Settings['quality'] } = {}): string {
+  start(opts: { dungeonId?: string; seed?: number; role?: 'tank' | 'dps' | 'healer'; classKey?: ClassKey; companions?: RunOptions['companions']; autoplay?: boolean; quality?: Settings['quality'] } = {}): string {
     if (opts.quality) this.setQuality(opts.quality);
     this.frozen = false;
     const dungeonId = opts.dungeonId ?? listDungeons()[0].id;

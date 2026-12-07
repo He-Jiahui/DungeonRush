@@ -22,7 +22,7 @@ export interface Vec2 { x: number; z: number }
 export type Team = 'party' | 'hostile';
 export type Role = 'tank' | 'dps' | 'healer';
 /**
- * A playable class. Roles are the three party seats; several classes can fill one seat.
+ * A playable class. Several classes can fill each of the three combat roles.
  * The three founding classes are keyed by their role name ('tank' = Holdfast, 'dps' = Vesperblade,
  * 'healer' = Lumenweaver): that is the key version-1 saves and every role-typed call already use, so a Role is
  * always a valid ClassKey. Later classes have their own key.
@@ -38,6 +38,13 @@ export const CLASS_ROLE: Readonly<Record<ClassKey, Role>> = {
 export const isClassKey = (v: unknown): v is ClassKey => typeof v === 'string' && Object.prototype.hasOwnProperty.call(CLASS_ROLE, v);
 /** classes that can fill a seat, founding class first */
 export const classesForRole = (role: Role): ClassKey[] => CLASS_KEYS.filter((k) => CLASS_ROLE[k] === role).sort((a, b) => (a === role ? -1 : b === role ? 1 : 0));
+/** Stable saved seat IDs. The player occupies the seat named for their role (DPS 1 for damage). */
+export const PARTY_SEATS = ['tank', 'healer', 'dps', 'dps2', 'dps3'] as const;
+export type PartySeat = typeof PARTY_SEATS[number];
+export type CompanionPicks = Record<PartySeat, ClassKey>;
+export const seatRole = (seat: PartySeat): Role => seat === 'dps2' || seat === 'dps3' ? 'dps' : seat;
+export const companionSeats = (playerRole: Role): PartySeat[] => PARTY_SEATS.filter(seat => seat !== playerRole);
+export const seatNumber = (seat?: PartySeat): number | undefined => seat === 'dps' ? 1 : seat === 'dps2' ? 2 : seat === 'dps3' ? 3 : undefined;
 export type School = 'physical' | 'fire' | 'frost' | 'storm' | 'shadow' | 'holy' | 'nature' | 'arcane';
 /** Feedback tier for game feel (hit-stop / shake / particles). See .claude/skills/game-feel. */
 export type FeelTier = 'none' | 'small' | 'medium' | 'large';
@@ -515,6 +522,7 @@ export interface Brain {
 export type BrainFactory = (self: Entity, world: IWorld, params: Record<string, number | string | boolean>) => Brain;
 
 export interface Entity {
+  partySeat?: PartySeat;
   id: number;
   kind: 'player' | 'companion' | 'enemy';
   team: Team;
@@ -1125,7 +1133,7 @@ export interface Profile {
   /** class picked last in the hub */
   lastClass: ClassKey;
   /** which class the AI companion plays in each seat when that seat is not the player's */
-  companions: Record<Role, ClassKey>;
+  companions: CompanionPicks;
   lastDungeon: string | null;
   lastPartyMode: PartyMode;
   runsCompleted: number;
@@ -1195,9 +1203,9 @@ export interface RunOptions {
   role: Role;
   /** the player's class; must fill `role`. Omitted = the founding class of the seat. */
   classKey?: ClassKey;
-  /** classes the AI companions play in the other two seats (party mode). Omitted seats use the founding class. */
-  companions?: Partial<Record<Role, ClassKey>>;
-  /** 'party' = you + two AI companions filling the other roles; 'solo' = alone with solo scaling */
+  /** Class overrides for the four AI seats in Party mode. */
+  companions?: Partial<CompanionPicks>;
+  /** 'party' = you + four AI companions filling the remaining seats; 'solo' = alone with solo scaling */
   partyMode: PartyMode;
   seed?: number;
   /** drive the player entity with an AI brain (headless tests / attract mode) */
@@ -1237,7 +1245,7 @@ export interface RoomRuntime {
   wave: number;
   waves: number;
 }
-export interface MemberStats { id: number; name: string; role: Role; classKey?: ClassKey; isPlayer: boolean; damageDone: number; healingDone: number; damageTaken: number; deaths: number; interrupts: number; combos: number }
+export interface MemberStats { partySeat?: PartySeat; id: number; name: string; role: Role; classKey?: ClassKey; isPlayer: boolean; damageDone: number; healingDone: number; damageTaken: number; deaths: number; interrupts: number; combos: number }
 export interface RunResult {
   dungeonId: string;
   depth: number;

@@ -20,7 +20,7 @@ export function baseScaling(depth: number, partyMode: PartyMode): BaseScaling {
   const d = Math.max(1, Math.floor(Number.isFinite(depth) ? depth : 1));
   const solo = partyMode === 'solo';
   return {
-    hpMult: TUNING.run.hpPerDepth ** (d - 1) * (solo ? TUNING.run.soloHpMult : 1),
+    hpMult: TUNING.run.hpPerDepth ** (d - 1) * (solo ? TUNING.run.soloHpMult : TUNING.run.partyHpMult),
     dmgMult: TUNING.run.dmgPerDepth ** (d - 1) * (solo ? TUNING.run.soloDmgMult : 1),
     partyScale: solo ? SOLO_WAVE_SCALE : 1,
   };
@@ -32,7 +32,7 @@ export function baseScaling(depth: number, partyMode: PartyMode): BaseScaling {
  */
 export function bossHpMult(depth: number, partyMode: PartyMode): number {
   const d = Math.max(1, Math.floor(Number.isFinite(depth) ? depth : 1));
-  return TUNING.run.hpPerDepth ** (d - 1) * (partyMode === 'solo' ? TUNING.run.soloBossHpMult : 1);
+  return TUNING.run.hpPerDepth ** (d - 1) * (partyMode === 'solo' ? TUNING.run.soloBossHpMult : TUNING.run.partyBossHpMult);
 }
 
 /** the run fails when deaths exceed this */

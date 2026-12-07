@@ -6,7 +6,7 @@ Single source of truth for every builder. The type contract is `src/core/types.t
 A browser, third-person, timed dungeon-run action game. Pick a role (tank / damage / healer), take a **Seal** of a chosen
 **Depth** into a dungeon instance, fight through pulled packs and locked wave arenas, defeat a mini-boss and a three-phase
 final boss before the clock runs out. Beat the timer to deepen your Seal; spend loot, shards and talent points between runs.
-Solo-complete: the two roles you did not pick are filled by AI companions (Party mode) or you go fully alone with solo scaling
+Solo-complete: AI fills the four remaining seats to form one tank, one healer and three damage dealers (Party mode) or you go fully alone with solo scaling
 (Solo mode). An adaptive director nudges difficulty to how the run is going.
 
 Methods are borrowed from instanced timed-dungeon and action-RPG design in general. **All names, prose, art, UI and
@@ -59,13 +59,14 @@ Gear: 4 slots (weapon, armor, charm, relic), rarities common→mythic, item leve
 - Dodge i-frames emit a `dodged` event (perfect-dodge feedback).
 - Skill combos: primer statuses (sunder / ignite / chill / mark / shock) + detonate effects → `combo` event, bonus effects.
 
-## Balance baselines (depth 1, 3-player party, starter gear)
+## Authored balance baselines (depth 1, before party-size multipliers)
 - Player power 100. Tank 1700 hp / 30% armor; Damage 1050 hp / 10%; Healer 950 hp / 8%. Move speed 6 m/s.
 - Sustained output: damage role ≈ 110–130 dps single target, tank ≈ 55–65, healer ≈ 40 dps + ≈ 90 hps.
   Basic chain hits ≈ 0.35 / 0.4 / 0.7 × power; abilities 1.0–2.6 × power; ultimates ≈ 5–6 × power total.
 - Trash: minion 110 hp, normal 300 hp, elite 900 hp. Normal melee hit ≈ 30 (≈ every 1.6 s), elite ≈ 55;
   avoidable telegraphed abilities 100–170; unavoidable party-wide pulses stay under 8% of the squishiest hp per second.
 - Mini-boss ≈ 12 000 hp (≈ 45–60 s). Final boss ≈ 30 000 hp (≈ 2.5–3 min incl. phase transitions).
+- The five-seat Party uses larger health pools for trash and bosses. Shared blows and intermission adds scale with the living party; per-target unavoidable pressure is capped for a single healer.
 - Solo mode multiplies hostile hp/damage by TUNING.run.soloHpMult / soloDmgMult (bosses: soloBossHpMult), bosses scale
   party-shaped mechanics (shared hits, add counts, pulses) to the living party size, and the solo player carries the
   visible **Lone Vigil** passive (sustain, resilience, a death-save) in place of a party.

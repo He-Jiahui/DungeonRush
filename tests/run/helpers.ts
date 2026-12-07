@@ -1,11 +1,11 @@
 /**
  * Shared fixtures for the RUN tests: brainless stand-ins for every fixed enemy id (registered only when the real
- * content is absent), a three-member test party, and a world + director built on a real dungeon layout.
+ * content is absent), a five-member test party, and a world + director built on a real dungeon layout.
  */
 import { createWorld, registerSimContent } from '../../src/sim';
 import { makeTestMemberSpec } from '../../src/sim/testing';
 import { hasEnemy, hasStatusDef, registerEnemies } from '../../src/core/registry';
-import { SIM_DT } from '../../src/core/types';
+import { companionSeats, seatRole, SIM_DT } from '../../src/core/types';
 import type { EnemyDef, EnemyTier, Entity, IRunDirector, IWorld, PartyMode, Role, SimEvent, Vec2 } from '../../src/core/types';
 import { buildLayout, createDirector, registerRunContent } from '../../src/run';
 
@@ -61,9 +61,9 @@ export function makeRun(dungeonId: string, opts: { seed?: number; depth?: number
   const layout = buildLayout(dungeonId, seed);
   const world = createWorld({ layout, seed });
   const role = opts.role ?? 'dps';
-  const roles: Role[] = opts.partyMode === 'solo' ? [role] : [role, ...(['tank', 'dps', 'healer'] as Role[]).filter((r) => r !== role)];
+  const roles: Role[] = opts.partyMode === 'solo' ? [role] : [role, ...companionSeats(role).map(seatRole)];
   const party = roles.map((r, i) => {
-    const pos: Vec2 = world.nearestWalkable({ x: layout.spawn.x + (i - 1) * 1.6, z: layout.spawn.z }, 0.6);
+    const pos: Vec2 = world.nearestWalkable({ x: layout.spawn.x + (i % 3 - 1) * 1.6, z: layout.spawn.z + Math.floor(i / 3) * 1.6 }, 0.6);
     return world.spawnPartyMember(makeTestMemberSpec(r, { isPlayer: i === 0, name: 'Test ' + r }), pos, layout.spawnYaw);
   });
   const director = createDirector(world, { dungeonId, depth: opts.depth ?? 1, role, partyMode: opts.partyMode ?? 'party', seed });
@@ -85,7 +85,7 @@ export function makeRun(dungeonId: string, opts: { seed?: number; depth?: number
 
 /** move every living party member next to p (a teleport, so tests can follow the objective without pathing) */
 export function moveParty(f: RunFixture, p: Vec2): void {
-  f.world.party().forEach((m, i) => f.world.teleport(m, { x: p.x + (i - 1) * 1.2, z: p.z }));
+  f.world.party().forEach((m, i) => f.world.teleport(m, { x: p.x + (i % 3 - 1) * 1.2, z: p.z + Math.floor(i / 3) * 1.2 }));
 }
 
 export function eventsOf<T extends SimEvent['type']>(evs: SimEvent[], type: T): Extract<SimEvent, { type: T }>[] {

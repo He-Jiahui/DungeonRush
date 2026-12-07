@@ -41,21 +41,21 @@ function step(world: IWorld, seconds: number, each?: () => boolean): void {
   }
 }
 
-test('party share helpers: one living member is a third of a party', () => {
+test('party share helpers: scaling follows all five living seats and preserves the solo portion', () => {
   const s = setup('boss.vharn', ['dps']);
   assert.equal(partyShare(s.world), 1 / 3);
   assert.equal(addCount(s.world, 2), 1);
   assert.equal(addCount(s.world, 4), 1);
   assert.ok(Math.abs(pressureShare(s.world) - 0.6) < 1e-9);
-  const full = setup('boss.vharn', ['tank', 'dps', 'healer']);
-  assert.equal(partyShare(full.world), 1);
-  assert.equal(addCount(full.world, 3), 3);
+  const full = setup('boss.vharn', ['tank', 'dps', 'healer', 'dps', 'dps']);
+  assert.equal(partyShare(full.world), 5 / 3);
+  assert.equal(addCount(full.world, 3), 4);
   assert.equal(pressureShare(full.world), 1);
 });
 
-test('intermission adds shrink for a lone delver and stay whole for a full party', () => {
+test('intermission adds shrink for a lone delver and grow for five living players', () => {
   const counts: number[] = [];
-  for (const roles of [['dps'], ['tank', 'dps', 'healer']] as Role[][]) {
+  for (const roles of [['dps'], ['tank', 'dps', 'healer', 'dps', 'dps']] as Role[][]) {
     const s = setup('boss.vharn', roles);
     s.world.alertPack(s.boss, s.party[0].id);
     step(s.world, 1);
@@ -63,7 +63,7 @@ test('intermission adds shrink for a lone delver and stay whole for a full party
     step(s.world, 4, () => summonsOf(s.world, s.boss, true).length > 0);
     counts.push(summonsOf(s.world, s.boss, true).length);
   }
-  assert.deepEqual(counts, [2, 5], 'oathsworn 2 + mites 3 → one of each alone');
+  assert.deepEqual(counts, [2, 7], 'one of each alone; three oathsworn and four mites with five alive');
 });
 
 test('a shared blow keeps each member\'s portion: alone you take one share, not the whole', () => {
@@ -77,7 +77,7 @@ test('a shared blow keeps each member\'s portion: alone you take one share, not 
     return hits[0].amount;
   };
   const alone = portion(['dps']);
-  const stacked = portion(['dps', 'dps', 'dps']);
+  const stacked = portion(['dps', 'dps', 'dps', 'dps', 'dps']);
   assert.ok(alone > 0 && Math.abs(alone - stacked) <= 1, 'alone ' + alone + ' vs stacked ' + stacked);
 });
 

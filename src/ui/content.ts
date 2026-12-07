@@ -1,3 +1,4 @@
+import { seatNumber, type PartySeat } from '../core/types';
 import { getAbility, hasAbility, getClass, getEnemy, hasEnemy, hasStatusDef, getStatus } from '../core/registry';
 import type { ClassKey, AbilityDef, AffixDef, ClassDef, DungeonInfo, Entity, Item, Role, TalentDef } from '../core/types';
 import { getItemBase, getPerk, RARITY } from '../data/items';
@@ -24,11 +25,15 @@ export const affixName=(d:AffixDef)=>tc('affix',d.id,'name',d.name);
 export const affixDesc=(d:AffixDef)=>tc('affix',d.id,'description',d.description);
 export const vigilText=(role:Role)=>tc('status',vigilStatusId(role),'description',getStatus(vigilStatusId(role)).description);
 export const statusName=(id:string)=>tc('status',id,'name',hasStatusDef(id)?getStatus(id).name:undefined);
-export const companionName=(key:ClassKey)=>tc('companion',key,'name');
-export const memberName=(key:ClassKey,isPlayer:boolean)=>isPlayer?className(getClass(key)):companionName(key);
+export function companionName(key:ClassKey, seat?:PartySeat) {
+  const name=tc('companion',key,'name');
+  const n=seatNumber(seat);
+  return n ? t('party.numbered', { name, n }) : name;
+}
+export const memberName=(key:ClassKey,isPlayer:boolean,seat?:PartySeat)=>isPlayer?className(getClass(key)):companionName(key,seat);
 export const roomZone=(dungeon:string,id:string)=>tc('room',dungeon+'/'+id,'zone');
 export function entityName(e:Entity) {
-  if(e.kind==='companion' && e.role) return companionName(e.classKey ?? e.role);
+  if(e.kind==='companion' && e.role) return companionName(e.classKey ?? e.role,e.partySeat);
   if(e.kind==='player') return tc('class',e.defId,'name');
   if(e.tier==='boss'||e.tier==='miniboss') return bossName(e.defId);
   return tc('enemy',e.defId,'name',hasEnemy(e.defId)?getEnemy(e.defId).name:undefined);

@@ -10,9 +10,9 @@ import { timeLimitFor } from '../../src/run';
 
 test('depth and party-mode multipliers follow TUNING.run', () => {
   const d1 = baseScaling(1, 'party');
-  assert.deepEqual(d1, { hpMult: 1, dmgMult: 1, partyScale: 1 });
+  assert.deepEqual(d1, { hpMult: TUNING.run.partyHpMult, dmgMult: 1, partyScale: 1 });
   const d5 = baseScaling(5, 'party');
-  assert.ok(Math.abs(d5.hpMult - TUNING.run.hpPerDepth ** 4) < 1e-9);
+  assert.ok(Math.abs(d5.hpMult - d1.hpMult * TUNING.run.hpPerDepth ** 4) < 1e-9);
   assert.ok(Math.abs(d5.dmgMult - TUNING.run.dmgPerDepth ** 4) < 1e-9);
   const solo = baseScaling(1, 'solo');
   assert.equal(solo.hpMult, TUNING.run.soloHpMult);

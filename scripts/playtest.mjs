@@ -72,7 +72,7 @@ try {
   await sleep(500);
   await shot('02-intro');
   s = await state();
-  check('run starts', s.run !== null && s.run.party.length === 3, JSON.stringify(s.run && { dungeon: s.run.dungeon, party: s.run.party.length }));
+  check('run starts', s.run !== null && s.run.party.map(p => p.role).sort().join(',') === 'dps,dps,dps,healer,tank', JSON.stringify(s.run && { dungeon: s.run.dungeon, party: s.run.party.length }));
 
   // ── 3. real inputs: click to capture, walk, look, attack, dodge ──
   await page.locator('.dr-enter').first().click();
@@ -121,9 +121,20 @@ try {
   await sleep(3500);
   await shot('05-results-fail');
   check('lose path shows results', await page.locator('.dr-results, [class*="results"]').count() > 0);
+  check('results list all five party members', await page.locator('.dr-meters tbody tr').count() === 5);
   await action('hub');
   await sleep(400);
   check('returns to hub after a failed run', (await state()).phase === 'hub');
+
+  await page.locator('[data-k="mode-solo"]').click();
+  check('Solo hides companion seats and shows Lone Vigil', await page.locator('.dr-comp-row').count() === 0 && await page.locator('[data-k="oath"]').isVisible());
+  await page.locator('[data-k="start"]').click();
+  s = await state();
+  check('Solo from the hub fields only the player', s.run?.partyMode === 'solo' && s.run.party.length === 1);
+  await action('failRun');
+  await action('hub');
+  await page.locator('[data-k="mode-party"]').click();
+  check('returning to Party restores four pickers', await page.locator('.dr-comp-row').count() === 4);
 
   // ── 6. full dungeon with the autoplay bot (real sim + AI + rendering + HUD + audio), fast-forwarded ──
   const profileBefore = (await state()).profile;
@@ -171,18 +182,18 @@ try {
   await shot('14-hub-after-win');
 
   // ── 7. the four added classes: pick each in the hub with real clicks, start from the UI, then an in-run combat smoke
-  //      with the bot; the other two seats are filled by added classes too, so AI companions play them here as well ──
+  //      with the bot; the four AI seats are filled by added classes too, so AI companions play them here as well ──
   const ADDED = [
-    { key: 'mage', seat: 'dps', companions: { tank: 'paladin', healer: 'priest' } },
-    { key: 'rogue', seat: 'dps', companions: { tank: 'paladin', healer: 'priest' } },
-    { key: 'priest', seat: 'healer', companions: { tank: 'paladin', dps: 'mage' } },
-    { key: 'paladin', seat: 'tank', companions: { dps: 'rogue', healer: 'priest' } },
+    { key: 'mage', seat: 'dps', companions: { tank: 'paladin', healer: 'priest', dps2: 'rogue', dps3: 'mage' } },
+    { key: 'rogue', seat: 'dps', companions: { tank: 'paladin', healer: 'priest', dps2: 'rogue', dps3: 'mage' } },
+    { key: 'priest', seat: 'healer', companions: { tank: 'paladin', dps: 'mage', dps2: 'rogue', dps3: 'mage' } },
+    { key: 'paladin', seat: 'tank', companions: { dps: 'rogue', healer: 'priest', dps2: 'rogue', dps3: 'mage' } },
   ];
   let shotNo = 15;
   const nn = () => String(shotNo++).padStart(2, '0');
   for (const c of ADDED) {
     // start every class from the founding companions so the picker clicks below have to do the work
-    await action('hubSelect', { tab: 'play', partyMode: 'party', dungeonId: 'dg.emberfall', companions: { tank: 'tank', dps: 'dps', healer: 'healer' } });
+    await action('hubSelect', { tab: 'play', partyMode: 'party', dungeonId: 'dg.emberfall', companions: { tank: 'tank', dps: 'dps', healer: 'healer', dps2: 'dps', dps3: 'dps' } });
     await sleep(200);
     const card = page.locator('[data-k="class-' + c.key + '"]').first();
     const hasCard = (await card.count()) > 0;
@@ -250,7 +261,7 @@ try {
     await sleep(600);
     // the HUD must describe THIS party (entity ids repeat between runs; frames once kept the previous run's names)
     const frameNames = await page.evaluate(() => [...document.querySelectorAll('.dr-pf-name')].map((e) => (e.textContent || '').toLowerCase()));
-    check('hud: party frames show the ' + c.key + ' party', frameNames.length === 3 && frameNames[0].includes(c.key) && Object.values(c.companions).every((k) => frameNames.some((n) => n.includes(k))), frameNames.join(' | '));
+    check('hud: party frames show the ' + c.key + ' party', frameNames.length === 5 && new Set(frameNames).size === 5 && frameNames[0].includes(c.key) && Object.values(c.companions).every((k) => frameNames.some((n) => n.includes(k))), frameNames.join(' | '));
     await action('speed', { mult: 4 });
     let fought = false;
     let last = null;
@@ -270,7 +281,7 @@ try {
       if (fought && s.run.roomIndex >= 2) break;
     }
     await action('speed', { mult: 1 });
-    check('run: ' + c.key + ' bot fights through the opening rooms', fought && !!last && last.roomIndex >= 2 && last.party.filter((p) => p.alive).length === 3 && s.phase !== 'failed',
+    check('run: ' + c.key + ' bot fights through the opening rooms', fought && !!last && last.roomIndex >= 2 && last.party.filter((p) => p.alive).length === 5 && s.phase !== 'failed',
       JSON.stringify(last && { room: last.room, forces: Math.round(last.forces), deaths: last.deaths, alive: last.party.filter((p) => p.alive).length }));
     if (s.run && s.phase !== 'complete' && s.phase !== 'failed') { await action('failRun'); await sleep(300); }
     await action('hub');
@@ -292,7 +303,7 @@ try {
   await page.waitForFunction(() => window.__omGame.getState().phase !== 'hub', null, { timeout: 15000 });
   await sleep(500);
   s = await state();
-  check('Moonwake run starts from the hub', !!s.run && s.run.dungeon === 'dg.moonwake' && s.run.party.length === 3 && typeof s.run.zone === 'string' && s.run.zone.length > 0, JSON.stringify(s.run && { dungeon: s.run.dungeon, room: s.run.room, zone: s.run.zone }));
+  check('Moonwake run starts from the hub', !!s.run && s.run.dungeon === 'dg.moonwake' && s.run.party.map(p => p.role).sort().join(',') === 'dps,dps,dps,healer,tank' && typeof s.run.zone === 'string' && s.run.zone.length > 0, JSON.stringify(s.run && { dungeon: s.run.dungeon, room: s.run.room, zone: s.run.zone }));
   await page.locator('.dr-enter').first().click();
   await sleep(400);
   const m0 = (await state()).players['player-1'];

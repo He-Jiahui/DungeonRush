@@ -62,11 +62,11 @@ Ground-targeted abilities land under the crosshair. Gamepad support is basic and
 - **Reading a fight.** Orange-red ground shapes are enemy attacks: what the decal shows is exactly what gets hit. Cast bars
   marked **INTERRUPT** can be stopped with your interrupt. Dodging through an attack avoids it entirely.
 
-### Classes (seven, across three seats)
+### Classes (seven, across three roles)
 
-A party has three seats — tank, damage, healer — and each seat can be filled by more than one class.
+A five-person party has one tank, one healer and three damage dealers. Pick any of the seven classes for your seat.
 
-| Seat | Class | Kit highlights |
+| Role | Class | Kit highlights |
 |---|---|---|
 | Tank | **Holdfast** | 3-hit mace chain · Rimbreaker Bash (interrupt + primer) · Breakline Rush (gap-closer, detonator) · Iron Bellow (AoE taunt) · Lattice Barrier (party mitigation) · Riftcleave (ultimate) · Guard Roll |
 | Tank | **Paladin** | shield-and-hammer chain that stacks Ringing Guard and self-heals · Overrule (interrupt + stun + primer) · Writ of Summons (thrown-hammer ranged taunt, detonator) · Sworn Ground (ground that taunts, burns and heals allies) · Unbowed (active mitigation) · Last Rampart (party-save ultimate) · Shieldstep |
@@ -81,9 +81,9 @@ abilities consume any primer — yours or an ally's — for bonus damage and res
 
 ### Solo, party and dynamic difficulty
 
-- **Party** — you plus two AI companions who fill the other two seats (they tank, heal, interrupt, combo, dodge telegraphs
+- **Party** — you plus four AI companions who fill the remaining seats (they tank, heal, interrupt, combo, dodge telegraphs
   and keep pace with your level and gear). In the hub you choose which class each companion plays; any of the seven
-  classes can be an AI companion. There is no fourth seat.
+  classes can be an AI companion. Each damage seat has its own pick. A damage player takes DPS 1; DPS 2 and 3 default to Mage and Rogue. Repeated classes are allowed.
 - **Solo** — just you. Enemies are scaled for one player, bosses scale their party-shaped mechanics, and you carry the
   visible **Lone Vigil** passive (sustain, resilience and a "Last Light" death-save) in place of a party.
 - **Adaptive director** — the dungeon measures how the run is going (recent deaths, party health, clear speed) and nudges
@@ -159,7 +159,7 @@ node scripts/shots-view.mjs --set moonwake --quality low                        
 | Instances / dungeons | ✅ three seeded dungeons, eight spaces each; one is an open-air, multi-level instance |
 | Timed death challenge | ✅ Seal timer, death penalties, death limit, wipes and checkpoints |
 | Co-op and/or dynamic difficulty, plus complete solo | ✅ AI-companion party, true Solo mode, adaptive director · ❌ no networked co-op |
-| Role assignment: tank / damage / healer | ✅ seven classes over three seats; companions fill the other two seats with the classes you pick |
+| Role assignment: tank / damage / healer | ✅ seven classes over five seats; companions fill the other four seats with the classes you pick |
 | Increasing key / layer difficulty | ✅ Seal Depth scaling + six affixes |
 | Wave-based trash packs | ✅ pulled packs and locked wave arenas |
 | Epic phased bosses | ✅ three mini-bosses, three three-phase final bosses |
@@ -192,7 +192,7 @@ npm run check        # typecheck + test + build
 **Automation hook.** `window.__omGame` exposes `getState()`, `getStats()`, `sendAction(name, arg)`,
 `runSelfTests()` and `tuning.get/set(path, value)` (live feel/balance knobs from `src/core/tuning.ts`; optional overrides
 in `public/tuning.json`). Watch the AI play: `http://localhost:5173/?autostart=dps&autoplay=1` (also `dungeon=dg.reliquary`
-or `dg.moonwake`, `mode=solo`, `depth=N`; `autostart` takes a seat or a class, and `tank=`, `dps=`, `healer=` pick companion
+or `dg.moonwake`, `mode=solo`, `depth=N`; `autostart` takes a seat or a class, and `tank=`, `healer=`, `dps=`, `dps2=`, `dps3=` pick companion
 classes, e.g. `?autostart=mage&tank=paladin&healer=priest&dungeon=dg.moonwake&autoplay=1`). Bot-played, fast-forwarded, debug-assisted, above-Seal or tuning-modified runs are "assisted", and abandoned runs are
 unrewarded: none of them write xp, loot, shards or Seal progress to your profile.
 
@@ -216,7 +216,7 @@ design/plan.md  design intent and rules                 tests/     node:test sui
   basis for adding lockstep or host-authoritative play later, but none exists today.
 - **Not yet played or listened to by a person.** All verification is automated (headless sim, headless Chrome with software
   GL). Game feel, difficulty for humans, audio mix, and frame rate on real GPUs are unverified.
-- Human pacing is a guess: the bot clears depth 1 in about 5.5–6.5 minutes with a party and 5.5–7.5 minutes solo, of an
+- Human pacing is a guess: the bot clears depth 1 in about 5–6 minutes with a party and 5.5–7.5 minutes solo, of an
   8:30–9:00 clock (Moonwake Citadel: about 6–7 minutes with a party and 6.5–8.5 solo, of a 10:00 clock). Solo falls behind party as depth grows (at depth 10 the solo bot rarely beats the clock).
 - Emberfall's orange-red floor makes busy fights visually dense; readability was tuned from screenshots only.
 - The environment look was art-directed from fixed-angle screenshots rendered by headless Chrome with software GL. It
@@ -236,7 +236,7 @@ design/plan.md  design intent and rules                 tests/     node:test sui
 - A save written by this build still opens in an older build, but that build drops what it does not know (the newer
   classes' progress and gear, their perks, the class and companion picks). Going back is not supported.
 - The four added classes are balanced against the bot only. As the bot plays them, a party with a new class clears within
-  about 10% of the founding class of the same seat; solo, the Mage and the Priest run 10–19% slower on the older dungeons.
+  15% of the founding class of the same seat; solo, the Mage and the Priest run 10–19% slower on the older dungeons.
   The solo Priest bot rarely needs its cast-time heal. Bot runs at Seal depth 3–4 are measured with a profile progressed
   to that depth; an ungeared level-1 profile at those depths wipes repeatedly on the final bosses for most solo damage
   dealers (founding and new), and the solo Mage is the weakest of them on Emberfall.
