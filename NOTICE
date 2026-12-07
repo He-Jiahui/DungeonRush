@@ -66,3 +66,33 @@ Third-party material distributed in or with this repository
 
 Reference repositories and the local file esc.html were studied for METHODS only (see README "Method references").
 No code, assets or text from them is included in this repository.
+
+-------------------------------------------------------------------------------
+Ext library installs (t651u / 需求4) — vendored via npm where the game is vanilla
+three.js (not React). Official Ext shallow clones live under
+/Volumes/Ext/worktrees/_ref/ for on-demand use. R3F wrapper repos are cached but
+not installed as React dependencies (no @react-three/fiber / React migration).
+
+- yuka 0.7.8 — MIT License, Copyright © 2023 Yuka authors.
+  https://github.com/Mugen87/yuka (clone Mugen87__yuka)
+  Used: src/ai/yukaSteer.ts (seek / arrive / flee on the XZ plane).
+
+- three.quarks 0.18.0 — MIT License, Copyright (c) 2019 Forrest Sun.
+  https://github.com/Alchemist0823/three.quarks (clone Alchemist0823__three.quarks)
+  Used: src/view/quarksLayer.ts (additive crit/heavy-hit bursts beside custom particles).
+
+- @dimforge/rapier3d-compat 0.19.2 — Apache-2.0 (Rapier).
+  Underlying physics engine for https://github.com/pmndrs/react-three-rapier
+  (clone pmndrs__react-three-rapier, MIT). Used: src/physics/rapierReady.ts smoke only;
+  does not replace DungeonRush sim collision.
+
+Cached on Ext (not npm-wired into the React-less client):
+- pmndrs/drei (MIT) — R3F helpers; needs React + @react-three/fiber.
+- pmndrs/react-postprocessing (MIT) — R3F post stack; client already uses three/addons EffectComposer.
+- colyseus/colyseus (MIT) — evaluated vs working five-seat ws LAN; not swapped in.
+- VAST-AI-Research/TripoSR (MIT) — image→mesh prototype tool on Ext; do not bulk-commit weights.
+- mrdoob/codevember-2026 (MIT) — WebGPU daily experiments inventory; vendor chosen bits only later.
+
+Licence texts: LICENSES/MIT-yuka.txt, MIT-three.quarks.txt, MIT-react-three-rapier.txt,
+MIT-drei.txt, MIT-react-postprocessing.txt, MIT-colyseus.txt, MIT-TripoSR.txt,
+MIT-codevember-2026.txt, Apache-2.0-rapier3d-compat.txt (if present).
