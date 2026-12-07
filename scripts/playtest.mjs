@@ -183,13 +183,16 @@ try {
   check('returns to hub after the win', (await state()).phase === 'hub');
   await shot('14-hub-after-win');
 
-  // ── 7. the four added classes: pick each in the hub with real clicks, start from the UI, then an in-run combat smoke
+  // ── 7. the added classes: pick each in the hub with real clicks, start from the UI, then an in-run combat smoke
   //      with the bot; the four AI seats are filled by added classes too, so AI companions play them here as well ──
   const ADDED = [
     { key: 'mage', seat: 'dps', companions: { tank: 'paladin', healer: 'priest', dps2: 'rogue', dps3: 'mage' } },
     { key: 'rogue', seat: 'dps', companions: { tank: 'paladin', healer: 'priest', dps2: 'rogue', dps3: 'mage' } },
     { key: 'priest', seat: 'healer', companions: { tank: 'paladin', dps: 'mage', dps2: 'rogue', dps3: 'mage' } },
     { key: 'paladin', seat: 'tank', companions: { dps: 'rogue', healer: 'priest', dps2: 'rogue', dps3: 'mage' } },
+    { key: 'ashbinder', seat: 'dps', companions: { tank: 'paladin', healer: 'priest', dps2: 'snarewright', dps3: 'ashbinder' } },
+    { key: 'snarewright', seat: 'dps', companions: { tank: 'paladin', healer: 'priest', dps2: 'galecarver', dps3: 'snarewright' } },
+    { key: 'galecarver', seat: 'dps', companions: { tank: 'paladin', healer: 'priest', dps2: 'ashbinder', dps3: 'galecarver' } },
   ];
   let shotNo = 15;
   const nn = () => String(shotNo++).padStart(2, '0');
@@ -249,7 +252,7 @@ try {
     const chainUsed = usedNow.filter((id) => /\d$/.test(id));
     const othersUsed = usedNow.filter((id) => !/\d$/.test(id));
     // right mouse must start the heavy (the Rogue's spends Tally notches, and a fresh Rogue has none to spend)
-    const HEAVY = { mage: 'mage.lodestar', priest: 'priest.hush', paladin: 'pal.censure' };
+    const HEAVY = { mage: 'mage.lodestar', priest: 'priest.hush', paladin: 'pal.censure', ashbinder: 'ash.cinderheart', snarewright: 'snare.longdraw', galecarver: 'gale.nail' };
     const heavyOk = c.key === 'rogue' || usedNow.includes(HEAVY[c.key]);
     check('run: ' + c.key + ' answers real inputs', Math.hypot(q1.x - q0.x, q1.z - q0.z) > 1.5 && q1.alive && chainUsed.length >= 1 && othersUsed.length >= 3 && heavyOk, 'moved ' + Math.hypot(q1.x - q0.x, q1.z - q0.z).toFixed(2) + ' m, abilities started: ' + usedNow.join(', '));
     await page.evaluate(() => document.exitPointerLock());
@@ -265,7 +268,7 @@ try {
     const frameNames = await page.evaluate(() => [...document.querySelectorAll('.dr-pf-name')].map((e) => (e.textContent || '').toLowerCase()));
     check('hud: party frames show the ' + c.key + ' party', frameNames.length === 5 && new Set(frameNames).size === 5 && frameNames[0].includes(c.key) && Object.values(c.companions).every((k) => frameNames.some((n) => n.includes(k))), frameNames.join(' | '));
     const names = (await state()).run.party.slice(1).map(p => p.name);
-    const baseNames = {paladin:'Haldis', priest:'Lioren', rogue:'Tamsk', mage:'Ysmer'};
+    const baseNames = {paladin:'Haldis', priest:'Lioren', rogue:'Tamsk', mage:'Ysmer', ashbinder:'Corvane', snarewright:'Ettra', galecarver:'Brannoch'};
     const seats = ['tank','healer','dps','dps2','dps3'].filter(seat=>seat!==c.seat);
     const classes = seats.map(seat=>c.companions[seat]);
     const expectedNames = classes.map((key,i)=>baseNames[key]+(classes.filter(k=>k===key).length>1 ? ' '+classes.slice(0,i+1).filter(k=>k===key).length : ''));

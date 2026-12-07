@@ -72,7 +72,7 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
       await key('tab-play').click();
     }
     // Walk the added classes and the new dungeon through the same controls a player uses.
-    for (const cls of ['paladin','priest','rogue','mage']) {
+    for (const cls of ['paladin','priest','rogue','mage','ashbinder','snarewright','galecarver']) {
       const card=key('class-'+cls); await card.click();
       check(label+' selected '+cls+' kit', await p.locator('.dr-class-name').innerText() === await card.locator('.dr-role-name').innerText());
     }

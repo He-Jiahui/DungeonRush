@@ -73,9 +73,9 @@ Ground-targeted abilities land under the crosshair. Gamepad support is basic and
 - **Reading a fight.** Orange-red ground shapes are enemy attacks: what the decal shows is exactly what gets hit. Cast bars
   marked **INTERRUPT** can be stopped with your interrupt. Dodging through an attack avoids it entirely.
 
-### Classes (seven, across three roles)
+### Classes (ten, across three roles)
 
-A five-person party has one tank, one healer and three damage dealers. Pick any of the seven classes for your seat.
+A five-person party has one tank, one healer and three damage dealers. Pick any of the ten classes for your seat.
 
 | Role | Class | Kit highlights |
 |---|---|---|
@@ -84,6 +84,9 @@ A five-person party has one tank, one healer and three damage dealers. Pick any 
 | Damage | **Vesperblade** | 3-hit blade chain · Gloam Lunge (detonator) · Sigil Knife (ranged primer) · Gloamstride (dash-through primer) · Cutting Heel (interrupt) · Gloaming Frenzy (burst ultimate) · Smoke Slip |
 | Damage | **Rogue** | melee build-and-spend: fast chain builds Tally notches and Venom stacks · Settle the Tally (finisher, stronger from behind) · Turncloak (step behind the target, detonator) · Shinsplitter (kick interrupt + stun + primer) · Gutter Smoke (weakening cloud) · Call In Every Debt (flurry ultimate) · Fade Roll (drops threat) |
 | Damage | **Mage** | ranged caster, 16–22 m: 3-bolt chain · Lodestar Bolt (charged detonator) · Rime Seal (ground-targeted frost, root + primer) · Hushing Arc (line interrupt + primer) · Cinderfall (marked, delayed falling star) · Glyphstorm (channelled ultimate) · Fold Step (blink) |
+| Damage | **Ashbinder** | ranged fiend-binder and flame, 18–22 m, resource Kindling: 3-cinder chain · Cinderheart (charged detonator) · Call Gnawling (a bound fiend latches onto one enemy and Ignites what stands near it) · Choking Brand (line interrupt + primer) · Brimstone Gate (delayed rift that detonates Ignite, then smoulders) · Call the Ruinmaw (a great fiend mauls an area for 6 s) · Cinder Slip (blink) |
+| Damage | **Snarewright** | bow and snares, 22–26 m, resource Tension: 3-arrow chain ending in a Marking broadhead · Longdraw (0.75 s draw, piercing detonator) · Gripjaw Snare (trap that waits for prey, roots + Marks) · Recoil Shot (line interrupt that springs you back) · Blastcask Snare (powder-cask trap, detonates Marks + Ignites) · Thousandfletch (arrow rain ultimate) · Briar Tumble |
+| Damage | **Galecarver** | storm posts and lightning, 18–22 m, resource Static, not a healer: 3-spark chain ending in an instant Thunderlash · Stormnail (charged sky strike, detonator) · Carve Stormpost (a post that pulses lightning and Shocks for 10 s) · Snapgale (cone interrupt + push) · Ridgeleap (crack the ground, leap back behind a self-shield) · Stormcrown Post (great post ultimate) · Static Drift (blink) |
 | Healer | **Lumenweaver** | 3-shot dart chain (finisher detonates) · Glarebrand (interrupt + primer) · Lantern Touch (smart heal) · Gleaming Ground (heal zone) · Facet Shield (ward + cleanse) · Dawn Chorus (revive + heal ultimate) · Glimmer Hop |
 | Healer | **Priest** | holy bolt chain whose finisher mends the most wounded ally · Word of Stillness (interrupt + silence + primer) · Graven Prayer (cast-time big heal) · Tending Rite (heal over time + cleanse) · Votive Mantle (absorb shield, 2 charges) · Undying Canticle (revive + song ultimate) · Drifting Step |
 
@@ -93,7 +96,7 @@ abilities consume any primer — yours or an ally's — for bonus damage and res
 ### Solo, party and dynamic difficulty
 
 - **Party** — you plus four AI companions who fill the remaining seats (they tank, heal, interrupt, combo, dodge telegraphs
-  and keep pace with your level and gear). In the hub you choose which class each companion plays; any of the seven
+  and keep pace with your level and gear). In the hub you choose which class each companion plays; any of the ten
   classes can be an AI companion. Each damage seat has its own pick. A damage player takes DPS 1; DPS 2 and 3 default to Mage and Rogue. Repeated classes are allowed.
 - **Solo** — just you. Enemies are scaled for one player, bosses scale their party-shaped mechanics, and you carry the
   visible **Lone Vigil** passive (sustain, resilience and a "Last Light" death-save) in place of a party.
@@ -170,7 +173,7 @@ node scripts/shots-view.mjs --set moonwake --quality low                        
 | Instances / dungeons | ✅ three seeded dungeons, eight spaces each; one is an open-air, multi-level instance |
 | Timed death challenge | ✅ Seal timer, death penalties, death limit, wipes and checkpoints |
 | Co-op and/or dynamic difficulty, plus complete solo | ✅ AI-companion party, true Solo mode, adaptive director · ❌ no networked co-op |
-| Role assignment: tank / damage / healer | ✅ seven classes over five seats; companions fill the other four seats with the classes you pick |
+| Role assignment: tank / damage / healer | ✅ ten classes over five seats; companions fill the other four seats with the classes you pick |
 | Increasing key / layer difficulty | ✅ Seal Depth scaling + six affixes |
 | Wave-based trash packs | ✅ pulled packs and locked wave arenas |
 | Epic phased bosses | ✅ three mini-bosses, three three-phase final bosses |
@@ -188,8 +191,8 @@ npm run check        # typecheck + test + build
 
 - The simulation is deterministic and headless (no DOM, no three.js), so **whole dungeon runs are tested in node**: an
   autoplay AI plays every founding class through all three dungeons, in Party and in Solo mode, and must defeat the
-  final boss (`tests/integration/botRun.test.ts`); the four added classes get the same full runs as the player and as
-  AI companions (`tests/integration/classRuns.test.ts`).
+  final boss (`tests/integration/botRun.test.ts`); the seven added classes get the same full runs as the player and as
+  AI companions (`tests/integration/classRuns.test.ts`; `DR_CLASSRUN_SEED=<n>` re-runs that table on another seed).
 - `npm run playtest` starts a run by clicking the real UI, moves with real key presses under pointer lock, checks pause,
   the lose path, a bot-played full dungeon through all boss phases to the win screen, the runtime self-tests
   (`window.__omGame.runSelfTests()`, including an `environmentLook` check that fog, height mist, environment light,
@@ -246,6 +249,8 @@ design/plan.md  design intent and rules                 tests/     node:test sui
   from home inside its room.
 - A save written by this build still opens in an older build, but that build drops what it does not know (the newer
   classes' progress and gear, their perks, the class and companion picks). Going back is not supported.
+- The ranged kits use existing combat rules. Their fiends, snares and storm posts are ground zones, not bodies: enemies cannot attack
+  them, and there is no pet command bar.
 - The four added classes are balanced against the bot only. As the bot plays them, a party with a new class clears within
   15% of the founding class of the same seat; solo, the Mage and the Priest run 10–19% slower on the older dungeons.
   The solo Priest bot rarely needs its cast-time heal. Bot runs at Seal depth 3–4 are measured with a profile progressed
@@ -271,7 +276,7 @@ carry no reusable third-party art, so the look here is new procedural code writt
 copied. `StarKnightt/sky-islands` and `yisky/rainy-night-webgpu` have no licence: ideas only (a sea of clouds below
 the play space, backlit haze, warm pools in cold fog).
 
-For Moonwake Citadel and the four added classes, only those repositories' READMEs, design notes and source comment headers were read, for
+For Moonwake Citadel, the four added classes and the three ranged damage classes, only those repositories' READMEs, design notes and source comment headers were read, for
 methods: building architecture from a small parametric kit at three scales of detail, far silhouettes and fog that keep
 distant wings readable, cool key light with warm lamp pools, a fixed-angle screenshot loop for art direction, and staging
 an ability as arm → wind-up → release → travel → impact → decay with a ground indicator that shows the space it will take.

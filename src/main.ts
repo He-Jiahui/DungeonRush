@@ -349,7 +349,8 @@ class App implements IApp {
 
   /**
    * ?autostart=<role or class key> starts a run at once: a role plays that seat's founding class, a class key plays
-   * that class in its own seat (?autostart=mage = the dps seat as Mage). Companion picks: &tank=paladin&dps=rogue&healer=priest.
+   * that class in its own seat (?autostart=mage = the dps seat as Mage; ashbinder / snarewright / galecarver likewise).
+   * Companion picks: &tank=paladin&dps=rogue&healer=priest.
    */
   private autostartFromUrl(): void {
     const q = new URLSearchParams(location.search);
