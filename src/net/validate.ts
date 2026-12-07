@@ -3,8 +3,8 @@ import { integer, object, readSummary } from '../meta/summary';
 import type { ClientMessage } from './protocol';
 import { PARTY_SEATS, seatRole, isClassKey, CLASS_ROLE } from '../core/types';
 import { hasClass } from '../core/registry';
-const seat=(x:unknown):x is PartySeat=>PARTY_SEATS.includes(x as PartySeat);
-const fits=(s:PartySeat,c:unknown)=>isClassKey(c)&&hasClass(c)&&CLASS_ROLE[c]===seatRole(s);
+const seat = (x: unknown): x is PartySeat => PARTY_SEATS.includes(x as PartySeat);
+const fits = (s: PartySeat, c: unknown) => isClassKey(c) && hasClass(c) && CLASS_ROLE[c] === seatRole(s);
 const text = (x: unknown, max: number): x is string => typeof x === 'string' && x.length <= max;
 const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const vec = (v: unknown): v is Vec2 => object(v) && finite(v.x) && finite(v.z);
@@ -52,7 +52,8 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
       if (
         only(v, 'protocol', 'contentHash', 'catalogHash', 'code', 'name', 'token') &&
         integer(v.protocol, 0, 65535) &&
-        text(v.contentHash, 128) && text(v.catalogHash,128) &&
+        text(v.contentHash, 128) &&
+        text(v.catalogHash, 128) &&
         text(v.code, 16) &&
         text(v.name, 20) &&
         v.name.trim() &&
@@ -62,23 +63,51 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
         return {
           type: t,
           protocol: v.protocol,
-          contentHash: v.contentHash,catalogHash:v.catalogHash,
+          contentHash: v.contentHash,
+          catalogHash: v.catalogHash,
           code: v.code,
           name: v.name.trim(),
           token: v.token,
         };
       break;
-    case 'sit': case 'swap':
-      if(only(v,'seat','classKey','summary') && seat(v.seat) && isClassKey(v.classKey) && fits(v.seat,v.classKey)) {
-        const summary=readSummary(v.summary,v.classKey);if(summary) return {type:t,seat:v.seat,classKey:v.classKey,summary};
-      } break;
+    case 'sit':
+    case 'swap':
+      if (
+        only(v, 'seat', 'classKey', 'summary') &&
+        seat(v.seat) &&
+        isClassKey(v.classKey) &&
+        fits(v.seat, v.classKey)
+      ) {
+        const summary = readSummary(v.summary, v.classKey);
+        if (summary) return { type: t, seat: v.seat, classKey: v.classKey, summary };
+      }
+      break;
     case 'answer':
-      if(only(v,'accept') && v.accept===false) return {type:t,accept:false};
-      if(only(v,'accept','classKey','summary') && v.accept===true && swapSeat && isClassKey(v.classKey)&&fits(swapSeat,v.classKey)) {
-        const summary=readSummary(v.summary,v.classKey);if(summary)return {type:t,accept:true,summary,classKey:v.classKey};
-      } break;
-    case 'aiClass': if(only(v,'classKey','seat') && seat(v.seat) && isClassKey(v.classKey)) return {type:t,seat:v.seat,classKey:v.classKey}; break;
-    case 'aiPicks': if(only(v,'picks','prefill') && typeof v.prefill==='boolean' && object(v.picks) && Object.entries(v.picks).every(([s,c])=>seat(s)&&text(c,64))) return {type:t,picks:v.picks,prefill:v.prefill};break;
+      if (only(v, 'accept') && v.accept === false) return { type: t, accept: false };
+      if (
+        only(v, 'accept', 'classKey', 'summary') &&
+        v.accept === true &&
+        swapSeat &&
+        isClassKey(v.classKey) &&
+        fits(swapSeat, v.classKey)
+      ) {
+        const summary = readSummary(v.summary, v.classKey);
+        if (summary) return { type: t, accept: true, summary, classKey: v.classKey };
+      }
+      break;
+    case 'aiClass':
+      if (only(v, 'classKey', 'seat') && seat(v.seat) && isClassKey(v.classKey))
+        return { type: t, seat: v.seat, classKey: v.classKey };
+      break;
+    case 'aiPicks':
+      if (
+        only(v, 'picks', 'prefill') &&
+        typeof v.prefill === 'boolean' &&
+        object(v.picks) &&
+        Object.entries(v.picks).every(([s, c]) => seat(s) && text(c, 64))
+      )
+        return { type: t, picks: v.picks, prefill: v.prefill };
+      break;
     case 'idle':
       if (only(v, 'seq') && integer(v.seq, 0, Number.MAX_SAFE_INTEGER)) return { type: t, seq: v.seq };
       break;
@@ -90,13 +119,15 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
       if (only(v, 'dungeonId', 'depth') && text(v.dungeonId, 64) && integer(v.depth, 1, 999))
         return { type: t, depth: v.depth, dungeonId: v.dungeonId };
       break;
-    case 'moveWaiting': case 'leader':
+    case 'moveWaiting':
+    case 'leader':
       if (only(v, 'id') && integer(v.id, 1, Number.MAX_SAFE_INTEGER)) return { type: t, id: v.id };
       break;
     case 'ready':
       if (only(v, 'ready') && typeof v.ready === 'boolean') return { type: t, ready: v.ready };
       break;
-    case 'stand': case 'start':
+    case 'stand':
+    case 'start':
     case 'abandon':
     case 'leave':
     case 'ack':

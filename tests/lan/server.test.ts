@@ -9,13 +9,14 @@ import { replay } from '../../src/server/runHost';
 import { catalogHash, contentHash } from '../../src/net/contentHash';
 import { summaryFromProfile } from '../../src/meta/summary';
 import { newProfile } from '../../src/meta/profile';
-import {SEAT_DEFAULTS} from '../../src/core/party';
+import { SEAT_DEFAULTS } from '../../src/core/party';
 import { PARTY_SEATS, type PartySeat } from '../../src/core/types';
 import type { ClientMessage, ServerMessage } from '../../src/net/protocol';
 const opts = () => parseCli(['--port', '0', '--host', '127.0.0.1', '--code', 'K7QP2M', '--dev']);
 const hello = (name: string, token?: string) => ({
   type: 'hello' as const,
-  protocol: 3, catalogHash:catalogHash(),
+  protocol: 3,
+  catalogHash: catalogHash(),
   contentHash: contentHash(),
   name,
   token,
@@ -23,7 +24,8 @@ const hello = (name: string, token?: string) => ({
 });
 const seat = (role: PartySeat, sealDepth = 1) => ({
   type: 'sit' as const,
-  seat:role, classKey:SEAT_DEFAULTS[role],
+  seat: role,
+  classKey: SEAT_DEFAULTS[role],
   summary: { ...summaryFromProfile(newProfile(), SEAT_DEFAULTS[role]), sealDepth },
 });
 test('private interface binding, explicit port and invalid public defaults', () => {
@@ -272,7 +274,7 @@ test('swaps require consent; unready cancels countdown; personal practice does n
   b.send(seat('dps'));
   a.send({ ...seat('dps'), type: 'swap' });
   assert.equal(room.swapRole(b.id), 'tank');
-  b.send({ type: 'answer', accept: true, classKey:'tank',summary: seat('tank').summary });
+  b.send({ type: 'answer', accept: true, classKey: 'tank', summary: seat('tank').summary });
   assert.equal(room.state().people.find((p) => p.id === a.id)?.seat, 'dps');
   for (const x of [a, b]) x.send({ type: 'ready', ready: true });
   a.send({ type: 'start' });
@@ -317,17 +319,89 @@ test('recording is published before any terminal snapshot or completion message'
   room.tick();
   assert.equal(reports, 2);
 });
-test('eight slot admission, duplicate names, AI edits, idle move and waiting Start',()=>{
- const {room,join,advance}=harness(),clients=Array.from({length:8},()=>join('Alex'));const [a,b]=clients;
- assert.equal(room.state().people[1].name,'Alex 2');assert.equal(room.join(hello('Full'),()=>{}),'full');a.send(seat('tank'));b.send(seat('dps3'));
- a.send({type:'aiPicks',prefill:true,picks:{dps:'mage'}});b.send({type:'aiClass',seat:'dps',classKey:'rogue'});assert.equal(room.state().aiPicks.dps,'mage');a.send({type:'aiClass',seat:'dps',classKey:'rogue'});assert.equal(room.state().fielded.dps.classKey,'rogue');
- advance(119999);a.send({type:'moveWaiting',id:b.id});assert.equal(room.state().people[1].seat,'dps3');advance(1);a.send({type:'moveWaiting',id:b.id});assert.equal(room.state().counts.waiting,7);
- a.send({type:'ready',ready:true});a.send({type:'start'});advance(3000);assert.equal(room.state().phase,'running');const token=a.messages.find(m=>m.type==='welcome')!.token;room.disconnect(a.id);assert.equal(room.join(hello('Full'),()=>{}),'full');const back=join('Alex',token);assert.equal(back.id,a.id);assert.equal(room.state().counts.seated,1);
+test('eight slot admission, duplicate names, AI edits, idle move and waiting Start', () => {
+  const { room, join, advance } = harness(),
+    clients = Array.from({ length: 8 }, () => join('Alex'));
+  const [a, b] = clients;
+  assert.equal(room.state().people[1].name, 'Alex 2');
+  assert.equal(
+    room.join(hello('Full'), () => {}),
+    'full',
+  );
+  a.send(seat('tank'));
+  b.send(seat('dps3'));
+  a.send({ type: 'aiPicks', prefill: true, picks: { dps: 'mage' } });
+  b.send({ type: 'aiClass', seat: 'dps', classKey: 'rogue' });
+  assert.equal(room.state().aiPicks.dps, 'mage');
+  a.send({ type: 'aiClass', seat: 'dps', classKey: 'rogue' });
+  assert.equal(room.state().fielded.dps.classKey, 'rogue');
+  advance(119999);
+  a.send({ type: 'moveWaiting', id: b.id });
+  assert.equal(room.state().people[1].seat, 'dps3');
+  advance(1);
+  a.send({ type: 'moveWaiting', id: b.id });
+  assert.equal(room.state().counts.waiting, 7);
+  a.send({ type: 'ready', ready: true });
+  a.send({ type: 'start' });
+  advance(3000);
+  assert.equal(room.state().phase, 'running');
+  const token = a.messages.find((m) => m.type === 'welcome')!.token;
+  room.disconnect(a.id);
+  assert.equal(
+    room.join(hello('Full'), () => {}),
+    'full',
+  );
+  const back = join('Alex', token);
+  assert.equal(back.id, a.id);
+  assert.equal(room.state().counts.seated, 1);
 });
-test('reserved result survives ack and normal results timeout until original grace expires',()=>{
- const {room,join,advance}=harness();const a=join('A'),b=join('B');a.send(seat('tank'));b.send(seat('dps3'));for(const c of [a,b]) c.send({type:'ready',ready:true});a.send({type:'start'});advance(3000);const token=b.messages.find(m=>m.type==='welcome')!.token;room.disconnect(b.id);advance(3000);a.send({type:'abandon'});room.tick();a.send({type:'ack'});advance(50000);const back=join('B',token);const paid=back.messages.find(m=>m.type==='complete');assert.equal(paid?.seat,'dps3');assert.equal(paid?.classKey,'rogue');
+test('reserved result survives ack and normal results timeout until original grace expires', () => {
+  const { room, join, advance } = harness();
+  const a = join('A'),
+    b = join('B');
+  a.send(seat('tank'));
+  b.send(seat('dps3'));
+  for (const c of [a, b]) c.send({ type: 'ready', ready: true });
+  a.send({ type: 'start' });
+  advance(3000);
+  const token = b.messages.find((m) => m.type === 'welcome')!.token;
+  room.disconnect(b.id);
+  advance(3000);
+  a.send({ type: 'abandon' });
+  room.tick();
+  a.send({ type: 'ack' });
+  advance(50000);
+  const back = join('B', token);
+  const paid = back.messages.find((m) => m.type === 'complete');
+  assert.equal(paid?.seat, 'dps3');
+  assert.equal(paid?.classKey, 'rogue');
 });
-test('all AI finishes a run after the only human leaves; same typed name cannot rejoin',()=>{
- const {room,join,advance}=harness();const a=join('Alex');a.send(seat('tank'));a.send({type:'ready',ready:true});a.send({type:'start'});advance(3000);a.send({type:'leave'});const other=join('alex');other.send(seat('tank'));assert.ok(other.messages.some(m=>m.type==='error'&&m.code==='leftThisRun'));advance(31000);assert.equal(room.state().phase,'running');for(let i=0;i<65000&&!room.run!.session.run.result;i++)room.tick();assert.ok(room.run!.session.run.result?.success);assert.ok(!a.messages.some(m=>m.type==='complete'));
+test('all AI finishes a run after the only human leaves; same typed name cannot rejoin', () => {
+  const { room, join, advance } = harness();
+  const a = join('Alex');
+  a.send(seat('tank'));
+  a.send({ type: 'ready', ready: true });
+  a.send({ type: 'start' });
+  advance(3000);
+  a.send({ type: 'leave' });
+  const other = join('alex');
+  other.send(seat('tank'));
+  assert.ok(other.messages.some((m) => m.type === 'error' && m.code === 'leftThisRun'));
+  advance(31000);
+  assert.equal(room.state().phase, 'running');
+  for (let i = 0; i < 65000 && !room.run!.session.run.result; i++) room.tick();
+  assert.ok(room.run!.session.run.result?.success);
+  assert.ok(!a.messages.some((m) => m.type === 'complete'));
 });
-test('refreshing an unready build preserves the host waiting deadline',()=>{const {room,join,advance}=harness();const a=join('A'),b=join('B');a.send(seat('tank'));b.send(seat('dps'));advance(119000);b.send({...seat('dps'),summary:{...seat('dps').summary,xp:18}});advance(1000);a.send({type:'moveWaiting',id:b.id});assert.equal(room.state().people[1].waiting,true);});
+test('refreshing an unready build preserves the host waiting deadline', () => {
+  const { room, join, advance } = harness();
+  const a = join('A'),
+    b = join('B');
+  a.send(seat('tank'));
+  b.send(seat('dps'));
+  advance(119000);
+  b.send({ ...seat('dps'), summary: { ...seat('dps').summary, xp: 18 } });
+  advance(1000);
+  a.send({ type: 'moveWaiting', id: b.id });
+  assert.equal(room.state().people[1].waiting, true);
+});

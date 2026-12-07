@@ -1121,6 +1121,7 @@ export interface Settings {
   fov: number;
 }
 export interface Profile {
+  lanApplied:string[];
   version: number;
   /** upgrade currency */
   shards: number;
@@ -1513,6 +1514,7 @@ export interface IAudio {
 
 /** what the app shell (src/main.ts) exposes to the UI layer */
 export interface IApp {
+  openLan?():void; readonly lan?: {profileChanged():void;open():void;readonly session:ISessionView|null;readonly leader:boolean;abandon():void;exit():void};
   readonly meta: IMeta;
   profile: Profile;
   readonly session: ISessionView | null;

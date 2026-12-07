@@ -1,0 +1,291 @@
+import { h } from '../dom';
+import { t } from '../../i18n';
+import { en } from '../../i18n/locales/en';
+import type { LabelKey } from '../../i18n/types';
+import {
+  PARTY_SEATS,
+  seatRole,
+  classesForRole,
+  CLASS_ROLE,
+  type ClassKey,
+  type PartySeat,
+  type Profile,
+} from '../../core/types';
+import { hasClass, getClass } from '../../core/registry';
+import type { ClientMessage, LobbyState, ServerMessage } from '../../net/protocol';
+import { invite } from '../../net/clientRules';
+import { summaryFromProfile } from '../../meta/summary';
+import { className, companionName, dungeonName, affixName } from '../content';
+import { listDungeons, affixesFor } from '../../run';
+import { roleLabel } from '../format';
+const button = (label: string, fn: () => void, disabled = false) =>
+  h('button', { type: 'button', class: 'dr-btn', onclick: fn, disabled }, label);
+const error = (code: string) =>
+  Object.hasOwn(en, 'lan.error.' + code) ? t(('lan.error.' + code) as LabelKey) : code ? t('lan.error.invalid') : '';
+export const seatLabel = (seat: PartySeat) =>
+  seatRole(seat) === 'dps'
+    ? t('party.numbered', { name: t('party.dpsSeat'), n: seat === 'dps' ? 1 : seat === 'dps2' ? 2 : 3 })
+    : roleLabel(seatRole(seat));
+interface Actions {
+  profile: () => Profile;
+  send: (m: ClientMessage) => void;
+  join: (name: string, code: string) => void;
+  back: () => void;
+  edit: () => void;
+}
+export class LanPanel {
+  readonly el = h('div', { class: 'dr-screen dr-pause', hidden: true });
+  id = 0;
+  private state: LobbyState | null = null;
+  private notice = '';
+  private liveText = '';
+  constructor(private a: Actions) {}
+  private show(...children: (HTMLElement | null)[]) {
+    const scroll = this.el.firstElementChild?.scrollTop ?? 0;
+    this.el.hidden = false;
+    const body = h(
+      'div',
+      {
+        class: 'dr-panel dr-pause-sub',
+        style: 'display:block;overflow:auto;max-height:92vh;width:min(46rem,94vw);padding:1rem',
+      },
+      ...children,
+    );
+    this.el.replaceChildren(body);
+    for (const input of body.querySelectorAll<HTMLElement>('select,input,option')) {
+      input.style.backgroundColor = '#1b2430';
+      input.style.color = '#f1efdf';
+      input.style.colorScheme = 'dark';
+    }
+    body.scrollTop = scroll;
+  }
+  hide() {
+    this.el.hidden = true;
+  }
+  form(mode: 'pages' | 'local' | 'hosted' | 'version' | 'checking', code: string, name: string, reason = '') {
+    this.state = null;
+    this.notice = '';
+    const head = h('h2', null, t('lan.entry')),
+      back = button(t('lan.back'), this.a.back);
+    const msg = h('p', { 'aria-live': 'polite' }, error(reason));
+    if (mode === 'pages' || mode === 'local') {
+      const address = h('input', { 'aria-label': t('lan.address'), placeholder: '192.168.1.20:47615' });
+      this.show(
+        head,
+        h('p', null, t('lan.requires')),
+        mode === 'pages' ? h('p', null, t('lan.pagesOnly')) : h('label', null, t('lan.address'), ' ', address),
+        mode === 'local'
+          ? button(t('lan.openAddress'), () => {
+              const url = invite(address.value, '');
+              if (url) location.assign(url);
+              else msg.textContent = error('address');
+            })
+          : null,
+        msg,
+        back,
+      );
+      return;
+    }
+    if (mode !== 'hosted') {
+      this.show(
+        head,
+        h('p', null, error(mode === 'version' ? 'version' : reason || 'connecting')),
+        button(t('lan.reload'), () => location.reload()),
+        back,
+      );
+      return;
+    }
+    const who = h('input', { maxLength: 20, value: name || t('lan.defaultName'), 'aria-label': t('lan.name') }),
+      key = h('input', { maxLength: 6, value: code, 'aria-label': t('lan.code') });
+    this.show(
+      head,
+      h('p', null, t('lan.hostedPrompt')),
+      h('label', null, t('lan.name'), ' ', who),
+      h('label', null, t('lan.code'), ' ', key),
+      button(t('lan.join'), () => {
+        if (who.value.trim()) this.a.join(who.value.trim(), key.value.trim().toUpperCase());
+      }),
+      msg,
+      back,
+    );
+  }
+  resetNotice() {
+    this.notice = '';
+  }
+  message(code: string) {
+    this.notice = error(code);
+    if (this.state) this.lobby(this.state);
+    else this.el.querySelector('[aria-live]')?.replaceChildren(this.notice);
+  }
+  status(m: Extract<ServerMessage, { type: 'status' }>) {
+    this.liveText = t('lan.status', { seconds: Math.floor(m.elapsed), deaths: m.deaths, limit: m.deathLimit });
+    this.el.querySelector('[data-status]')?.replaceChildren(this.liveText);
+  }
+  lobby(state: LobbyState) {
+    this.state = state;
+    const me = state.people.find((p) => p.id === this.id);
+    if (!me) return;
+    const leader = state.leader === me.id,
+      live = state.phase === 'running',
+      setup = state.phase === 'lobby' || state.phase === 'starting',
+      send = this.a.send,
+      profile = this.a.profile();
+    const sit = (seat: PartySeat, cls: ClassKey, type: 'sit' | 'swap' = 'sit') =>
+      send({ type, seat, classKey: cls, summary: summaryFromProfile(profile, cls) });
+    const rows = PARTY_SEATS.map((seat) => {
+      const label = seatLabel(seat),
+        f = state.fielded[seat],
+        holder = state.people.find((p) => p.seat === seat),
+        own = holder?.id === me.id,
+        classes = classesForRole(seatRole(seat)).filter(hasClass);
+      const preferred =
+        me.classKey && CLASS_ROLE[me.classKey] === seatRole(seat)
+          ? me.classKey
+          : CLASS_ROLE[profile.lastClass] === seatRole(seat)
+            ? profile.lastClass
+            : classes[0];
+      const picker = h(
+        'select',
+        { 'aria-label': own ? t('lan.yourClass') : t('lan.aiPick', { seat: label }), 'data-pick': seat },
+        classes.map((c) =>
+          h(
+            'option',
+            { value: c, selected: f.classKey === c },
+            className(getClass(c)) + (own ? '' : ' · ' + companionName(c)),
+          ),
+        ),
+      );
+      picker.onchange = () => {
+        const c = picker.value as ClassKey;
+        if (own) sit(seat, c);
+        else send({ type: 'aiClass', seat, classKey: c });
+      };
+      return h(
+        'div',
+        { 'data-lan-seat': seat, style: 'padding:.35rem 0;border-bottom:1px solid #4b515d' },
+        h('strong', null, label),
+        ' · ',
+        holder
+          ? holder.name + ' · ' + className(getClass(f.classKey))
+          : companionName(
+              f.classKey,
+              state.fielded[seat].name.match(/ (\d+)$/)?.[1] ? Number(f.name.split(' ').pop()) : undefined,
+            ) +
+              ' · ' +
+              t('lan.aiTag') +
+              ' · ' +
+              className(getClass(f.classKey)),
+        holder?.id === state.leader ? ' · ' + t('lan.leaderTag') : '',
+        holder?.ready ? ' · ' + t('lan.readyTag') : '',
+        f.reserved ? ' · ' + t('lan.coverTag') : '',
+        ' ',
+        setup && (own || (leader && !holder)) ? picker : null,
+        !holder && (setup || (live && !me.seat))
+          ? button(live ? t('lan.takeOver', { seat: label }) : t('lan.claim', { seat: label }), () =>
+              sit(seat, live ? f.classKey : preferred),
+            )
+          : null,
+        setup && holder?.online && !own && me.seat
+          ? button(t('lan.requestSwap'), () => sit(seat, preferred, 'swap'))
+          : null,
+        leader && holder?.online && !own
+          ? button(t('lan.makeLeader'), () => send({ type: 'leader', id: holder.id }))
+          : null,
+        setup && leader && holder?.canMove && !own
+          ? button(t('lan.moveWaiting'), () => send({ type: 'moveWaiting', id: holder.id }))
+          : null,
+      );
+    });
+    const ds = listDungeons(),
+      pick = h(
+        'select',
+        { 'aria-label': t('lan.dungeon'), disabled: !leader || !setup },
+        ds.map((d) => h('option', { value: d.id, selected: d.id === state.dungeonId }, dungeonName(d))),
+      ),
+      depth = h('input', {
+        type: 'number',
+        min: 1,
+        max: state.cap,
+        value: state.depth,
+        'aria-label': t('lan.sealDepth'),
+        disabled: !leader || !setup,
+      });
+    pick.onchange = depth.onchange = () =>
+      send({ type: 'settings', dungeonId: pick.value, depth: Number(depth.value) });
+    const other = state.people.find((p) => p.id === state.swap?.from);
+    const target = other?.seat;
+    this.show(
+      h('h2', null, t('lan.lobby')),
+      h('p', null, t(('lan.phase.' + state.phase) as LabelKey)),
+      h(
+        'p',
+        null,
+        t('lan.players', { n: state.counts.seated }),
+        ' · ',
+        t('lan.waiting', { n: state.counts.waiting }),
+        ' ',
+        state.people
+          .filter((p) => p.waiting)
+          .map((p) => p.name)
+          .join(', '),
+      ),
+      h('strong',null,t('lan.aiPicksTitle')), ...rows,
+      h('p', null, live ? t('lan.inherit') : leader ? t('lan.aiPicksLeader') : t('lan.aiPicksOther')),
+      live ? h('p', { 'data-status': '1' }, this.liveText) : null,
+      h(
+        'p',
+        null,
+        pick,
+        ' ',
+        t('lan.depth'),
+        ' ',
+        depth,
+        ' / ' + state.cap,
+        ' · ',
+        affixesFor(state.dungeonId, state.depth).map(affixName).join(', ') || t('lan.noAffixes'),
+      ),
+      h('small', null, t('lan.capNote')),
+      setup && state.swap?.to === me.id && target && other
+        ? h(
+            'div',
+            null,
+            t('lan.swapRequest', { name: other.name, seat: seatLabel(target) }),
+            button(t('lan.accept'), () => {
+              const c = CLASS_ROLE[profile.lastClass] === seatRole(target) ? profile.lastClass : seatRole(target);
+              send({ type: 'answer', accept: true, classKey: c, summary: summaryFromProfile(profile, c) });
+            }),
+            button(t('lan.decline'), () => send({ type: 'answer', accept: false })),
+          )
+        : null,
+      setup
+        ? h(
+            'div',
+            null,
+            button(
+              me.ready ? t('lan.unready') : t('lan.ready'),
+              () => send({ type: 'ready', ready: !me.ready }),
+              !me.seat,
+            ),
+            me.seat ? button(t('lan.stand'), () => send({ type: 'stand' })) : null,
+            leader
+              ? button(
+                  t('lan.start'),
+                  () => {
+                    if (
+                      !state.counts.waiting ||
+                      state.counts.seated + state.counts.reserved === 5 ||
+                      confirm(t('lan.startWithWaiting', { n: state.counts.waiting }))
+                    )
+                      send({ type: 'start' });
+                  },
+                  !me.ready || state.people.some((p) => p.seat && (!p.ready || !p.online)),
+                )
+              : null,
+            button(t('lan.editProfile'), this.a.edit),
+          )
+        : null,
+      h('p', { 'aria-live': 'polite' }, this.notice),
+      button(t('lan.disconnect'), this.a.back),
+    );
+  }
+}

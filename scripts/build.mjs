@@ -26,6 +26,7 @@ const result = await build({
   format: 'esm',
   target: 'es2022',
   outfile: out + '/build/main.js',
+  define:{DUNGEONRUSH_PAGES:String(process.argv.includes('--pages'))},
   minify: true,
   sourcemap: true,
   metafile: true,

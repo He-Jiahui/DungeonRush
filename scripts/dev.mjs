@@ -5,6 +5,8 @@ const port = Number(process.env.PORT || 5173);
 const ctx = await context({
   entryPoints: ['src/main.ts'],
   bundle: true,
+  define:{DUNGEONRUSH_PAGES:"false"},
+
   format: 'esm',
   target: 'es2022',
   outfile: 'public/build/main.js',

@@ -219,6 +219,7 @@ export class PartyFrames {
     for (const v of this.views) {
       const e = w.getEntity(v.id);
       if (!e) continue;
+      if(session.networked){const name=e.kind==='player'?e.name:entityName(e);v.name.set(e.id===session.playerId?tr('hud.you',{name}):name);const badge=v.el.querySelector<HTMLElement>('.dr-ai-badge');if(badge)badge.hidden=e.kind!=='companion';}
       const down = e.downed || !e.alive;
       v.hp.update(dt, down ? 0 : e.hp, e.stats.maxHp, down ? 0 : e.shield, 'none');
       flag(v.el, 'is-down', down);
@@ -249,7 +250,7 @@ export class PartyFrames {
       const cls = classDefOf(this.ctx, e.classKey, role);
       const el = h('div', { class: 'dr-pf' + (e.id === session.playerId ? ' is-you' : ''), style: cls ? roleStyle(cls) : '' },
         h('span', { class: 'dr-pf-role', 'aria-hidden': 'true' }, role ? ROLE_GLYPH[role] : '?'),
-        h('div', { class: 'dr-pf-main' }, h('div', { class: 'dr-pf-top' }, nameEl, stateEl), hp.el, st.el));
+        h('div', { class: 'dr-pf-main' }, h('div', { class: 'dr-pf-top' }, nameEl,session.networked?h('small',{class:'dr-ai-badge'},tr('lan.aiTag')):null, stateEl), hp.el, st.el));
       const v: MemberView = { id: e.id, el, hp, name: new Txt(nameEl,true), state: new Txt(stateEl), st, key: NaN };
       // companions are named people; the class beside the name tells two classes of one seat apart
       v.name.set(e.id === session.playerId ? tr('hud.you', { name: entityName(e) }) : cls && cls.name !== e.name ? entityName(e) + ' \u00B7 ' + className(cls) : entityName(e));

@@ -13,7 +13,10 @@
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
     "playtest": "node scripts/playtest.mjs",
     "check": "npm run typecheck && npm test && npm run build",
-    "i18n:report": "tsx scripts/i18n-report.ts"
+    "i18n:report": "tsx scripts/i18n-report.ts",
+    "playtest:lan": "node scripts/stage-lan.mjs && node scripts/playtest-lan.mjs",
+    "playtest:lan:lifecycle": "node scripts/stage-lan.mjs && node --import tsx scripts/lifecycle-lan.mjs",
+    "playtest:lan:offline": "node scripts/offline-lan-entry.mjs"
   },
   "dependencies": {
     "three": "0.187.0",

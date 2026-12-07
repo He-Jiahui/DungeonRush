@@ -13,7 +13,8 @@ import type { WireLayout } from './protocol';
 export const stringify = (v: unknown) => JSON.stringify(v, (_k, x) => (x === Infinity ? { $infinity: 1 } : x));
 export const parse = (s: string) => JSON.parse(s, (_k, x) => (x?.$infinity === 1 ? Infinity : x));
 export const wireLayout = (l: DungeonLayout): WireLayout => ({
-  ...l,elevation:l.elevation && Array.from(l.elevation),
+  ...l,
+  elevation: l.elevation && Array.from(l.elevation),
   solid: Array.from(l.solid),
   tiles: Array.from(l.tiles),
 });

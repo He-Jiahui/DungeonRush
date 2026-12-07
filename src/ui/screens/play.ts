@@ -290,6 +290,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
 
   return h('div', { class: 'dr-play' },
     h('section', { class: 'dr-roles', 'aria-label': tr('ui.class') }, h('h2', { class: 'dr-h2' }, tr('ui.class')), roleCards,
+      h('button',{type:'button',class:'dr-btn','data-k':'lan',onclick:()=>app.openLan?.()},tr('lan.entry')),
       nudges.length ? h('div', { class: 'dr-nudges', 'aria-label': tr('play.readyToUse') }, nudges) : null),
     classPanel,
     setup,

@@ -43,6 +43,6 @@ export function buildIntro(ctx: UiCtx, session: ISessionView, onEnter: () => voi
   affixes,
   h('div', { class: 'dr-intro-foot' },
     enter,
-    h('p', { class: 'dr-muted' }, tr('intro.theClockStartsWhenThe', { bossName: finalBossName(info) })),
+    h('p', { class: 'dr-muted' }, session.networked ? tr('lan.intro',{bossName:finalBossName(info)}) : tr('intro.theClockStartsWhenThe', { bossName: finalBossName(info) })),
   ));
 }

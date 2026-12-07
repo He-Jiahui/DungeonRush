@@ -28,7 +28,12 @@ const MAX_TICKS_PER_FRAME = 5;
 /** seconds the world keeps running after the run ends before the results screen appears (victory / defeat beat) */
 const RESULTS_DELAY = 2.4;
 
+declare const DUNGEONRUSH_PAGES:boolean;
+import {LanMode} from './game/lanMode';
+import {LanPanel} from './ui/screens/lan';
 class App implements IApp {
+  lan?:LanMode;private offlinePanel?:LanPanel;
+  openLan(){if(this.lan){this.lan.open();return;}this.offlinePanel??=new LanPanel({profile:()=>this.profile,send:()=>{},join:()=>{},edit:()=>{},back:()=>this.offlinePanel!.hide()});document.querySelector('#ui .dr')!.append(this.offlinePanel.el);this.offlinePanel.form(DUNGEONRUSH_PAGES?'pages':'local','','');}
   readonly meta: IMeta = meta;
   profile: Profile;
   readonly view: IView = createView();
@@ -65,7 +70,7 @@ class App implements IApp {
     this.profile = meta.loadProfile();
   }
 
-  get session(): IGameSession | null { return this._session; }
+  get session(){return this.lan?.session??this._session;}
   get paused(): boolean { return this._paused; }
   get lastReward(): RewardSummary | null { return this._lastReward; }
 
@@ -76,6 +81,40 @@ class App implements IApp {
     this.input.attach(this.canvas);
     this.ui.init(this.uiRoot, this);
     this.ui.showHub();
+    if(!DUNGEONRUSH_PAGES && document.querySelector('meta[name="dungeonrush-lan"][content="1"]')){
+    this.lan = new LanMode(this, {
+      start: (s) => {
+        this.teardownSession();
+        this._paused = false;
+        this.runEnded = false;
+        this.assisted = this.tuned;
+        this.hitStop.reset();
+        this.control.reset();
+        this.view.setSession(s);
+        this.ui.onRunStart(s);
+        this.audio.setMusic('explore');
+      },
+      reset: () => {
+        this.control.reset();
+        this.hitStop.reset();
+        this.input.release();
+        this.view.setSession(null);
+        this._paused = false;
+        this.runEnded = false;
+        this.ui.showHub();
+        this.audio.setMusic('menu');
+      },
+      result: (result, reward) => {
+        this.runEnded = true;
+        this._lastReward = reward;
+        this.input.release();
+        this.ui.onRunEnd(result, reward);
+        this.audio.setMusic(result.success ? 'victory' : 'defeat');
+      },
+      assisted: () => this.tuned,
+    });
+    this.lan.boot();
+    }else if(location.hash.startsWith('#join=')){history.replaceState(null,'',location.pathname+location.search);this.openLan();}
     this.audio.setMusic('menu');
 
     window.addEventListener('resize', () => this.view.resize(window.innerWidth, window.innerHeight));
@@ -85,13 +124,13 @@ class App implements IApp {
     window.addEventListener('keydown', unlock);
     // clicking the playfield during a run re-captures the mouse
     this.canvas.addEventListener('click', () => {
-      if (this._session && !this._paused && !this.runEnded && !this.input.active) this.input.capture();
+      if (this.session && !this._paused && !this.runEnded && !this.input.active) this.input.capture();
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this._session && !this.runEnded) this.setPaused(true);
+      if (document.hidden && this.session && !this.runEnded) this.setPaused(true);
     });
 
-    fetch('./tuning.json').then((r) => (r.ok ? r.json() : null)).then((j) => applyTuning(j)).catch(() => undefined);
+    fetch('./tuning.json').then((r) => (r.ok ? r.json() : null)).then((j) => applyTuning(this.lan?.hosted?{feel:j?.feel}:j)).catch(() => undefined);
     this.installHook();
     this.autostartFromUrl();
 
@@ -119,6 +158,7 @@ class App implements IApp {
   soloOathText(role: Role): string { return oathDescription(role); }
 
   startRun(opts: RunOptions): void {
+    if(this.lan?.state){this.openLan();return;}
     opts = { ...opts, depth: Math.max(1, Math.floor(opts.depth) || 1) };
     // built before anything is torn down or saved: a class that does not fill the seat (or is not installed) throws here
     const session = createSession(opts, this.profile);
@@ -145,16 +185,17 @@ class App implements IApp {
   }
 
   exitRun(): void {
+    if(this.lan?.session||this.lan?.ended){this.lan.exit();return;}
     this.teardownSession();
     this.ui.showHub();
     this.audio.setMusic('menu');
   }
 
   setPaused(paused: boolean): void {
-    if (!this._session || this.runEnded) paused = false;
+    if (!this.session || this.runEnded) paused = false;
     if (paused === this._paused) return;
     this._paused = paused;
-    if (paused) this.input.release();
+    if(paused){this.input.release();this.control.idle();this.lan?.idle();}
     this.ui.setPaused(paused);
   }
 
@@ -166,6 +207,7 @@ class App implements IApp {
   }
 
   commitProfile(): void {
+    this.lan?.profileChanged();
     meta.saveProfile(this.profile);
   }
 
@@ -174,6 +216,37 @@ class App implements IApp {
   private frame(realDt: number): void {
     const session = this._session;
     const ctl = this.input.consume();
+    const lan = this.lan,
+      replica = lan?.session;
+    if (lan && replica) {
+      if (ctl.pause && !lan.ended) this.setPaused(!this._paused);
+      const playing = this.input.active && !document.hidden && !this._paused && !lan.ended;
+      if (playing) {
+        this.view.look(ctl.lookX, ctl.lookY, ctl.zoom);
+        this.control.frame(replica, ctl, this.view.getAim());
+      } else {
+        this.control.idle();
+        replica.player.intent.move = { x: 0, z: 0 };
+      }
+      const now = performance.now();
+      if (!lan.ended && lan.due(now)) {
+        this.control.beforeTick(replica);
+        lan.input(replica.player.intent, now);
+        this.control.afterTick(replica);
+      }
+      const ev = replica.drain();
+      if (ev.length) {
+        this.hitStop.onEvents(ev, replica);
+        this.view.handleEvents(ev);
+        this.audio.handleEvents(ev, replica);
+        this.ui.handleEvents(ev, replica);
+      }
+      const dt = frameTimes(realDt, this.hitStop.update(realDt), true);
+      this.view.render(realDt, dt.presentation, 1);
+      this.audio.update(realDt, replica);
+      this.ui.update(realDt, replica);
+      return;
+    }
     let simDt = 0;
     const events: SimEvent[] = [];
 
@@ -309,12 +382,30 @@ class App implements IApp {
     const app = this;
     const hook = {
       getState() {
-        const s = app._session;
+        const s = app.session;
         const p = s?.player;
         return {
           i18n: { locale:getLocale(), missing:missing.size },
-          selfId: 'player-1',
-          players: { 'player-1': { connected: true, x: p?.pos.x ?? 0, y: 0, z: p?.pos.z ?? 0, hp: p?.hp ?? 0, alive: p?.alive ?? false } },
+          selfId: app.lan?.session ? 'seat-' + s!.playerId : 'player-1',
+          players: app.lan?.session
+            ? Object.fromEntries(
+                s!.world
+                  .party(true)
+                  .map((e) => [
+                    'seat-' + e.id,
+                    { connected: e.kind === 'player', x: e.pos.x, y: 0, z: e.pos.z, hp: e.hp, alive: e.alive },
+                  ]),
+              )
+            : {
+                'player-1': {
+                  connected: true,
+                  x: p?.pos.x ?? 0,
+                  y: 0,
+                  z: p?.pos.z ?? 0,
+                  hp: p?.hp ?? 0,
+                  alive: p?.alive ?? false,
+                },
+              },
           phase: s ? s.run.phase : 'hub',
           result: s?.run.result ?? null,
           paused: app._paused,
@@ -327,8 +418,8 @@ class App implements IApp {
                 forces: s.run.forces, forcesRequired: s.run.forcesRequired, roomIndex: s.run.roomIndex,
                 room: s.run.rooms[s.run.roomIndex]?.id ?? null, zone: s.run.rooms[s.run.roomIndex]?.zone ?? null, roomKind: s.run.rooms[s.run.roomIndex]?.kind ?? null,
                 wave: s.run.rooms[s.run.roomIndex]?.wave ?? 0, waves: s.run.rooms[s.run.roomIndex]?.waves ?? 0,
-                objective: renderMsg(s.run.objective, 'en'), objectiveKey: msgKey(s.run.objective), bossId: s.run.bossId, bossPhase: s.run.bossPhase, playerAbilitiesUsed: [...app.playerUsed],
-                hostiles: s.world.hostiles().length, party: s.world.party(true).map((e) => ({ id: e.id, role: e.role, classKey: e.classKey ?? e.role, name: e.name, hp: Math.round(e.hp), alive: e.alive })),
+                objectivePos:s.run.objectivePos, objective: renderMsg(s.run.objective, 'en'), objectiveKey: msgKey(s.run.objective), bossId: s.run.bossId, bossPhase: s.run.bossPhase, playerAbilitiesUsed: [...app.playerUsed],
+                hostiles: s.world.hostiles().length, party: s.world.party(true).map((e) => ({ id: e.id, kind:e.kind,seat:e.partySeat,role: e.role, classKey: e.classKey ?? e.role, name: e.name, hp: Math.round(e.hp), alive: e.alive })),
               }
             : null,
           profile: {
@@ -339,7 +430,7 @@ class App implements IApp {
       },
       getStats() {
         const v = app.view.stats();
-        return { fps: v.fps, drawCalls: v.drawCalls, triangles: v.triangles, entities: app._session?.world.entities.length ?? 0, tick: app.tickCount };
+        return { fps: v.fps, drawCalls: v.drawCalls, triangles: v.triangles, entities: app.session?.world.entities.length ?? 0, tick: app.lan?.session?.world.tick??app.tickCount };
       },
       /**
        * actions: startRun {dungeonId?, depth?, role?, classKey?, companions?, partyMode?, autoplay?, seed?} (false when the class
@@ -348,6 +439,7 @@ class App implements IApp {
        */
       sendAction(action: string, arg: Record<string, unknown> = {}) {
         const s = app._session;
+        if(app.lan?.state){if(['pause','resume','capture'].includes(action)){app.lan.client.send({type:'assist'});}else return false;}
         switch (action) {
           case 'startRun': {
             const dungeons = listDungeons();
@@ -396,6 +488,7 @@ class App implements IApp {
         get: (path?: string) => (path ? getTuning(path) : JSON.parse(JSON.stringify(TUNING))),
         set: (path: string, value: number) => {
           // changed rules are not the real game: this run and every later one on this page grant nothing
+          if(app.lan?.state){app.lan.client.send({type:'assist'});if(!path.startsWith('feel.'))return false;}
           app.tuned = true;
           app.assisted = true;
           return setTuning(path, value);

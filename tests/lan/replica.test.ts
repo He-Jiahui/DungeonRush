@@ -5,7 +5,7 @@ import { newProfile } from '../../src/meta/profile';
 import { Writer, wireLayout, stringify, parse } from '../../src/net/replicate';
 import { NetSession } from '../../src/net/netSession';
 import { readMessage, validatedIntent } from '../../src/net/validate';
-import { SEAT_DEFAULTS } from "../../src/core/party";
+import { SEAT_DEFAULTS } from '../../src/core/party';
 import { PARTY_SEATS, replicatedKeys } from '../../src/core/types';
 import { summaryFromProfile } from '../../src/meta/summary';
 import { contentHash } from '../../src/net/contentHash';
@@ -26,56 +26,63 @@ function equal(a: unknown, b: unknown, field = ''): void {
   assert.equal(a, b, field);
 }
 for (const dungeonId of ['dg.emberfall', 'dg.reliquary', 'dg.moonwake'])
-  for(const n of [1,5]) test(`${n} humans: delta fidelity, ordered events, recovery and traffic: ${dungeonId}`, () => {
-    const s = createLanSession(
-      { role: 'dps', partyMode: 'party', depth: 1, autoplay: true, seed: 422, dungeonId },
-      PARTY_SEATS.slice(0,n).map(seat=>({seat,classKey:SEAT_DEFAULTS[seat],summary:summaryFromProfile(newProfile(),SEAT_DEFAULTS[seat])})),
-    );
-    const net = new NetSession(s.options, s.playerId, wireLayout(s.world.layout));
-    const writer = new Writer();
-    let bytes = 0;
-    const seen = new Set<number>();
-    while (!s.run.result && s.world.tick < 60000) {
-      const events = [...s.step(), ...s.step()];
-      const raw = stringify(writer.snap(s, events, s.world.tick === 1500));
-      bytes += Buffer.byteLength(raw);
-      const snap = parse(raw);
-      net.apply(snap);
-      assert.equal(net.world.tick, s.world.tick);
-      assert.equal(net.world.entities.length, s.world.entities.length);
-      for (const e of s.world.entities) {
-        seen.add(e.id);
-        const r = net.world.getEntity(e.id)!;
-        for (const k of replicatedKeys) equal(r[k], e[k], k);
+  for (const n of [1, 5])
+    test(`${n} humans: delta fidelity, ordered events, recovery and traffic: ${dungeonId}`, () => {
+      const s = createLanSession(
+        { role: 'dps', partyMode: 'party', depth: 1, autoplay: true, seed: 422, dungeonId },
+        PARTY_SEATS.slice(0, n).map((seat) => ({
+          seat,
+          classKey: SEAT_DEFAULTS[seat],
+          summary: summaryFromProfile(newProfile(), SEAT_DEFAULTS[seat]),
+        })),
+      );
+      const net = new NetSession(s.options, s.playerId, wireLayout(s.world.layout));
+      const writer = new Writer();
+      let bytes = 0;
+      const seen = new Set<number>();
+      while (!s.run.result && s.world.tick < 60000) {
+        const events = [...s.step(), ...s.step()];
+        const raw = stringify(writer.snap(s, events, s.world.tick === 1500));
+        bytes += Buffer.byteLength(raw);
+        const snap = parse(raw);
+        net.apply(snap);
+        assert.equal(net.world.tick, s.world.tick);
+        assert.equal(net.world.entities.length, s.world.entities.length);
+        for (const e of s.world.entities) {
+          seen.add(e.id);
+          const r = net.world.getEntity(e.id)!;
+          for (const k of replicatedKeys) equal(r[k], e[k], k);
+        }
+        equal(net.run, s.run);
+        equal(net.world.zones, s.world.zones);
+        equal(net.world.projectiles, s.world.projectiles);
+        equal(net.drain(), events);
+        for (const ev of events)
+          if (ev.type === 'damage' || ev.type === 'abilityStart')
+            assert.ok(seen.has('targetId' in ev ? ev.targetId : ev.id));
       }
-      equal(net.run, s.run);
-      equal(net.world.zones, s.world.zones);
-      equal(net.world.projectiles, s.world.projectiles);
-      equal(net.drain(), events);
-      for (const ev of events)
-        if (ev.type === 'damage' || ev.type === 'abilityStart')
-          assert.ok(seen.has('targetId' in ev ? ev.targetId : ev.id));
-    }
-    assert.ok(s.run.result?.success);
-    console.log(`${n} humans ${dungeonId}: ${Math.round(bytes / s.world.time)} bytes/client/s`);
-    assert.ok(bytes / s.world.time <= 200000);
-  });
+      assert.ok(s.run.result?.success);
+      console.log(`${n} humans ${dungeonId}: ${Math.round(bytes / s.world.time)} bytes/client/s`);
+      assert.ok(bytes / s.world.time <= 200000);
+    });
 test('closed message schemas and contextual input limits', () => {
   const s = createSession({ role: 'dps', partyMode: 'party', dungeonId: 'dg.emberfall', depth: 1 }, newProfile());
   const p = s.player;
   const summary = summaryFromProfile(newProfile(), 'tank');
   const specimens: Record<string, unknown>[] = [
-    { type: 'hello', protocol: 3, catalogHash:"b", contentHash: 'a', name: 'One', code: 'ABCDEF' },
-    { type: 'sit', seat: 'tank',classKey:'tank', summary },
-    { type: 'swap', seat: 'tank',classKey:'tank', summary },
-    { type: 'answer', accept: true, classKey:'tank', summary },
-    { type:'aiPicks', picks:{dps:'rogue'},prefill:true },{type:'aiClass',seat:'dps2',classKey:'mage'},{type:'moveWaiting',id:2},
+    { type: 'hello', protocol: 3, catalogHash: 'b', contentHash: 'a', name: 'One', code: 'ABCDEF' },
+    { type: 'sit', seat: 'tank', classKey: 'tank', summary },
+    { type: 'swap', seat: 'tank', classKey: 'tank', summary },
+    { type: 'answer', accept: true, classKey: 'tank', summary },
+    { type: 'aiPicks', picks: { dps: 'rogue' }, prefill: true },
+    { type: 'aiClass', seat: 'dps2', classKey: 'mage' },
+    { type: 'moveWaiting', id: 2 },
     { type: 'ready', ready: true },
     { type: 'settings', depth: 1, dungeonId: 'dg.emberfall' },
     { type: 'input', seq: 1, intent: p.intent },
     { type: 'leader', id: 1 },
     { type: 'idle', seq: 1 },
-    ...['stand','start', 'leave', 'ack', 'abandon', 'assist', 'autoplay', 'bots'].map((type) => ({ type })),
+    ...['stand', 'start', 'leave', 'ack', 'abandon', 'assist', 'autoplay', 'bots'].map((type) => ({ type })),
   ];
   let seed = 43;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -85,7 +92,8 @@ test('closed message schemas and contextual input limits', () => {
     for (let i = 0; i < 10000; i++) {
       const k = keys[Math.floor(rand() * keys.length)] ?? 'unexpected';
       let bad: unknown = [NaN, Infinity, [], {}, false, null][Math.floor(rand() * 6)];
-      if(k==='picks') bad={bad:1};if(k==='prefill')bad=1;
+      if (k === 'picks') bad = { bad: 1 };
+      if (k === 'prefill') bad = 1;
       if (k === 'ready' || k === 'accept') bad = [];
       if (k === 'intent') bad = { ...p.intent, aimYaw: bad === false ? NaN : bad };
       if (k === 'summary') bad = { ...summary, level: bad };
@@ -139,8 +147,48 @@ test('an actor born and removed between snapshots is known when its events arriv
   assert.ok(!net.world.entities.some((e) => e.id === id));
   assert.ok(net.drain().some((ev) => ev.type === 'spawn' && ev.id === id));
 });
-test('fingerprints distinguish rules and shipped copy from presentation tuning',async()=>{
- const {rulesFingerprint,catalogFingerprint}=await import('../../src/net/contentHash');const {TUNING}=await import('../../src/core/tuning');const {COMPANION_NAMES}=await import('../../src/data');
- const original=rulesFingerprint();for(const [obj,key,value] of [[TUNING.run,'partyHpMult',99],[SEAT_DEFAULTS,'dps3','mage'],[COMPANION_NAMES,'mage','Changed']] as const){const before=Reflect.get(obj,key);try{Reflect.set(obj,key,value);assert.notEqual(rulesFingerprint(),original);}finally{Reflect.set(obj,key,before);}}
- const before=TUNING.feel.hitStopScale;try{TUNING.feel.hitStopScale=0.123;assert.equal(rulesFingerprint(),original);}finally{TUNING.feel.hitStopScale=before;}assert.notEqual(rulesFingerprint(99),original);assert.notEqual(catalogFingerprint({changed:true}),catalogFingerprint());
+test('fingerprints distinguish rules and shipped copy from presentation tuning', async () => {
+  const { rulesFingerprint, catalogFingerprint } = await import('../../src/net/contentHash');
+  const { TUNING } = await import('../../src/core/tuning');
+  const { COMPANION_NAMES } = await import('../../src/data');
+  const original = rulesFingerprint();
+  for (const [obj, key, value] of [
+    [TUNING.run, 'partyHpMult', 99],
+    [SEAT_DEFAULTS, 'dps3', 'mage'],
+    [COMPANION_NAMES, 'mage', 'Changed'],
+  ] as const) {
+    const before = Reflect.get(obj, key);
+    try {
+      Reflect.set(obj, key, value);
+      assert.notEqual(rulesFingerprint(), original);
+    } finally {
+      Reflect.set(obj, key, before);
+    }
+  }
+  const before = TUNING.feel.hitStopScale;
+  try {
+    TUNING.feel.hitStopScale = 0.123;
+    assert.equal(rulesFingerprint(), original);
+  } finally {
+    TUNING.feel.hitStopScale = before;
+  }
+  assert.notEqual(rulesFingerprint(99), original);
+  assert.notEqual(catalogFingerprint({ changed: true }), catalogFingerprint());
+});
+test('takeover and cover replicate driver and name with no change of seat or build', () => {
+  const s = createSession({ role: 'tank', partyMode: 'party', depth: 1, dungeonId: 'dg.moonwake' }, newProfile());
+  const w = new Writer(),
+    net = new NetSession(s.options, s.playerId, wireLayout(s.world.layout));
+  const e = s.world.party(true).find((e) => e.partySeat === 'dps3')!;
+  for (const [kind, name] of [
+    ['companion', 'Tamsk'],
+    ['player', 'Alex'],
+    ['companion', 'Tamsk'],
+  ] as const) {
+    e.kind = kind;
+    e.name = name;
+    net.apply(parse(stringify(w.snap(s, []))));
+    const r = net.world.getEntity(e.id)!;
+    for (const k of replicatedKeys) equal(r[k], e[k], k);
+  }
 });

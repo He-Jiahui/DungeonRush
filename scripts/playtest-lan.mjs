@@ -1,0 +1,126 @@
+// Two independent browser profiles on loopback. This is automation, not real LAN acceptance.
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+const server = spawn(
+  process.execPath,
+  ['dist-lan/server.mjs', '--port', '0', '--host', '127.0.0.1', '--code', 'K7QP2M'],
+  { stdio: ['ignore', 'pipe', 'inherit'] },
+);
+let browser;
+try {
+  const port = await new Promise((resolve, reject) => {
+    let log = '';
+    server.stdout.on('data', (b) => {
+      log += b;
+      const m = log.match(/http:\/\/localhost:(\d+)/);
+      if (m) resolve(m[1]);
+    });
+    server.once('exit', (c) => reject(Error('Server exited: ' + c)));
+  });
+  const url = `http://127.0.0.1:${port}/#join=K7QP2M`;
+  browser = await chromium.launch({
+    channel: 'chrome',
+    args: [
+      '--ignore-gpu-blocklist',
+      '--enable-unsafe-swiftshader',
+      '--disable-background-timer-throttling',
+      '--disable-renderer-backgrounding',
+      '--disable-backgrounding-occluded-windows',
+    ],
+  });
+  const errors = [];
+  const client = async (name) => {
+    const page = await browser.newPage({ viewport: { width: 800, height: 520 } });
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    await page.goto(url);
+    await page.getByLabel('Player name').fill(name);
+    await page.getByRole('button', { name: 'Join lobby', exact: true }).click();
+    return page;
+  };
+  const a = await client('Orrin'),
+    b = await client('Maelis');
+  await a.getByRole('button', { name: 'Sit in Tank' }).click();
+  await b.getByRole('button', { name: 'Sit in Healer' }).click();
+  await a.locator('[data-pick=dps3]').selectOption('mage');
+  await b.locator('[data-lan-seat=dps3]').filter({ hasText: 'Mage' }).waitFor();
+  assert.equal(
+    await a.evaluate(() => JSON.parse(localStorage.getItem('dungeonrush.profile.v1')).companions.dps3),
+    'mage',
+  );
+  for (const p of [a, b]) await p.getByRole('button', { name: 'Ready', exact: true }).click();
+  await a.getByRole('button', { name: 'Start run', exact: true }).click();
+  for (const [actor, observer] of [
+    [a, b],
+    [b, a],
+  ]) {
+    await actor.bringToFront();
+    await actor.locator('.dr-enter').click();
+    const own = await actor.evaluate(() => window.__omGame.getState().selfId);
+    const start = await observer.evaluate((id) => window.__omGame.getState().players[id], own);
+    await actor.keyboard.down('w');
+    try {
+      await observer.waitForFunction(
+        ([id, x, z]) => {
+          const p = window.__omGame.getState().players[id];
+          return p && Math.hypot(p.x - x, p.z - z) > 0.4;
+        },
+        [own, start.x, start.z],
+      );
+    } finally {
+      await actor.keyboard.up('w');
+    }
+  }
+  for (const [page, other] of [
+    [a, b],
+    [b, a],
+  ]) {
+    await page.waitForFunction(() => {
+      const s = window.__omGame.getState(),
+        p = s.players[s.selfId],
+        g = s.run?.objectivePos,
+        el = document.querySelector('.dr-obj:not([hidden])');
+      return !!(g && p && el && Math.abs(parseInt(el.textContent) - Math.hypot(g.x - p.x, g.z - p.z)) <= 1);
+    });
+  }
+  const c = await client('Vesper');
+  for (const [page, seat] of [
+    [c, 1],
+    [await client('Fourth'), 2],
+    [await client('Fifth'), 3],
+  ]) {
+    await page.getByRole('button', { name: 'Take over DPS ' + seat, exact: true }).click();
+    await page.locator('.dr-enter').waitFor();
+  }
+  const sixth = await client('Waiting');
+  await sixth.getByText(/Waiting: 1/).waitFor();
+  assert.equal(await sixth.locator('.dr-enter:visible').count(), 0);
+  await a.locator('.dr-pf-name').filter({ hasText: 'Vesper' }).waitFor();
+  await b.close();
+  await a.waitForFunction(() =>
+    window.__omGame.getState().run.party.some((e) => e.role === 'healer' && e.kind === 'companion'),
+  );
+  await c.bringToFront();
+  await c.locator('.dr-enter').click();
+  await c.waitForFunction(() => !!document.pointerLockElement);
+  await c.waitForTimeout(150);
+  await c.evaluate(() => document.exitPointerLock());
+  await c.getByText('The run continues while this menu is open.').waitFor();
+  const tick = await c.evaluate(() => window.__omGame.getStats().tick);
+  await c.waitForFunction((n) => window.__omGame.getStats().tick > n + 10, tick);
+  assert.deepEqual(errors, []);
+  console.log(
+    'PASS: two humans moved on each other’s screens, disconnect/AI cover, three DPS takeovers, sixth waited, AI pick persisted and propagated, own objective distance, menu kept ticking, no browser errors.',
+  );
+} finally {
+  await browser?.close();
+  if (server.exitCode === null) {
+    const end = once(server, 'exit');
+    server.kill('SIGINT');
+    await end;
+  }
+}

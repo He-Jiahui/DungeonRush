@@ -64,7 +64,7 @@ export function isPlayableClass(v: unknown): v is ClassKey {
 
 export function newProfile(settings: Settings = defaultSettings()): Profile {
   return {
-    version: PROFILE_VERSION,
+    version: PROFILE_VERSION, lanApplied:[],
     shards: 0,
     roles: Object.fromEntries(CLASS_KEYS.map((k) => [k, newRoleProgress(k)])) as Record<ClassKey, RoleProgress>,
     inventory: [],
@@ -191,7 +191,7 @@ export function sanitizeProfile(d: Json): Profile {
   const compIn = isObj(d.companions) ? d.companions : {};
   for (const seat of PARTY_SEATS) companions[seat] = resolveCompanion(seat, compIn[seat]);
   return {
-    version: PROFILE_VERSION,
+    version: PROFILE_VERSION,lanApplied:Array.isArray(d.lanApplied)?[...new Set(d.lanApplied.filter((x):x is string=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x)))].slice(-32):[],
     shards: int(d.shards, 0, 0, 1e9),
     roles,
     inventory,

@@ -61,14 +61,15 @@ export class PauseScreen {
       return;
     }
     const s = app.session;
+    const lan=!!s?.networked;
     const summary = s
       ? h('div', { class: 'dr-pause-run' },
         h('b', null, dungeonName(s.run.info)),
         h('span', null, tr('pause.depthLeftDeaths', { depth: s.options.depth, value: fmtClock(Math.max(0, s.run.timeLimit - s.run.elapsed - s.run.penalty)), deaths: s.run.deaths, deathLimit: s.run.deathLimit })))
       : null;
-    this.el.replaceChildren(h('div', { class: 'dr-panel dr-pause-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('pause.paused') },
-      h('h2', { class: 'dr-pause-title' }, tr('pause.paused')),
-      summary,
+    this.el.replaceChildren(h('div', { class: 'dr-panel dr-pause-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': lan?tr('lan.menu'):tr('pause.paused') },
+      h('h2', { class: 'dr-pause-title' }, lan?tr('lan.menu'):tr('pause.paused')),
+      summary, lan?h('p',null,tr('lan.live')):null,
       h('div', { class: 'dr-menu-col' },
         h('button', {
           class: 'dr-btn dr-btn-primary', type: 'button', 'data-autofocus': '',
@@ -80,17 +81,18 @@ export class PauseScreen {
         }, tr('pause.resume')),
         h('button', { class: 'dr-btn', type: 'button', onclick: () => this.go('settings') }, tr('pause.settings')),
         h('button', { class: 'dr-btn', type: 'button', onclick: () => this.go('howto') }, tr('pause.howToPlay')),
-        h('button', {
+        lan?h('button',{class:'dr-btn',type:'button',onclick:()=>app.exitRun()},tr('lan.leave')):null,
+        (!lan||app.lan?.leader)?h('button', {
           class: 'dr-btn dr-btn-danger', type: 'button',
           onclick: async () => {
             const ok = await ctx.modal.confirm({
-              title: tr('pause.abandonThisRun'),
-              body: tr('pause.youReturnToTheHub'),
+              title: lan?tr('lan.abandon'):tr('pause.abandonThisRun'),
+              body: lan?tr('lan.confirm'):tr('pause.youReturnToTheHub'),
               confirm: tr('pause.abandonRun'), danger: true,
             });
-            if (ok) app.exitRun();
+            if (ok){if(lan)app.lan?.abandon();else app.exitRun();}
           },
-        }, tr('pause.abandonRun')),
+        },lan?tr('lan.abandon'):tr('pause.abandonRun')):null,
       )));
     this.focusDefault();
   }

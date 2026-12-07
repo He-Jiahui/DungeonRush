@@ -1,3 +1,4 @@
+import { parseProfile } from '../../meta/profile';
 import { autoLocale, LOCALES, setLocale, storedChoice } from '../../i18n';
 import type { LocaleId } from '../../i18n/types';
 import type { LabelKey } from '../../i18n/types';
@@ -104,6 +105,64 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?:
     h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('settings.displayComfort')), quality, toggle('showDamageNumbers'), toggle('reduceFlash')),
   ];
   if (opts.allowReset) {
+    const status = h('p', { 'aria-live': 'polite' });
+    const upload = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+    upload.onchange = async () => {
+      const file = upload.files?.[0];
+      upload.value = '';
+      if (!file) return;
+      try {
+        if (file.size > 4 * 1024 * 1024) throw Error();
+        const raw = await file.text();
+        const obj = JSON.parse(raw);
+        if (!obj?.roles || typeof obj.roles !== 'object') throw Error();
+        const parsed = parseProfile(raw);
+        if (!parsed.ok) throw Error();
+        if (
+          !(await ctx.modal.confirm({
+            title: tr('lan.importTitle'),
+            body: tr('lan.importBody'),
+            confirm: tr('lan.import'),
+            danger: true,
+          }))
+        )
+          return;
+        app.profile = parsed.profile;
+        app.updateSettings({});
+        app.lan?.profileChanged();
+        opts.onReset?.();
+        status.textContent = tr('lan.saved');
+      } catch {
+        status.textContent = tr('lan.invalidProfile');
+      }
+    };
+    groups.push(
+      h(
+        'fieldset',
+        { class: 'dr-set-group' },
+        h('legend', null, tr('lan.portability')),
+        h(
+          'button',
+          {
+            class: 'dr-btn',
+            type: 'button',
+            onclick: () => {
+              const url = URL.createObjectURL(
+                new Blob([JSON.stringify(app.profile, null, 2)], { type: 'application/json' }),
+              );
+              const a = h('a', { href: url, download: 'dungeonrush-profile.json' });
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(url), 1000);
+            },
+          },
+          tr('lan.export'),
+        ),
+        h('button', { class: 'dr-btn', type: 'button', onclick: () => upload.click() }, tr('lan.import')),
+        upload,
+        status,
+      ),
+    );
+
     groups.push(h('fieldset', { class: 'dr-set-group dr-danger-zone' }, h('legend', null, tr('settings.profile')),
       h('div', { class: 'dr-set-row' },
         h('span', { class: 'dr-set-label' }, tr('settings.resetAllProgress'), h('small', null, tr('settings.levelsTalentsGearShardsAnd'))),

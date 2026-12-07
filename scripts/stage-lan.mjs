@@ -1,0 +1,27 @@
+// Build the matching client served by the LAN process. Offline dist remains usable on ordinary static servers.
+import { execFileSync } from 'node:child_process';
+import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+execFileSync(process.execPath, ['scripts/build.mjs'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['scripts/build-server.mjs'], { stdio: 'inherit' });
+const hash = (b) => createHash('sha256').update(b).digest('hex');
+const js = await readFile('dist/build/main.js');
+const filename = 'main-' + hash(js).slice(0, 12) + '.js';
+const root = 'dist-lan/client';
+await rm(root, { recursive: true, force: true });
+await mkdir(root + '/build', { recursive: true });
+const files = {};
+for (const [path, data] of [
+  [
+    'index.html',
+    (await readFile('dist/index.html', 'utf8'))
+      .replace('./build/main.js', './build/' + filename),
+  ],
+  ['build/' + filename, js],
+  ['build/main.js.map', await readFile('dist/build/main.js.map')],
+  ['tuning.json', await readFile('dist/tuning.json')],
+]) {
+  await writeFile(root + '/' + path, data);
+  files[path] = hash(data);
+}
+await writeFile(root + '/manifest.json', JSON.stringify(files, null, 2) + '\n');

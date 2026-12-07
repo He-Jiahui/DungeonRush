@@ -3,7 +3,11 @@ import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 export type Assets = Map<string, { body: Buffer; mime: string }>;
 const types: Record<string, string> = {
-  woff2:'font/woff2',png:'image/png',svg:'image/svg+xml',css:'text/css',html: 'text/html; charset=utf-8',
+  woff2: 'font/woff2',
+  png: 'image/png',
+  svg: 'image/svg+xml',
+  css: 'text/css',
+  html: 'text/html; charset=utf-8',
   js: 'text/javascript',
   json: 'application/json',
   map: 'application/json',
@@ -17,7 +21,13 @@ export async function loadAssets(root: string): Promise<Assets> {
     if (!/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*[.][a-zA-Z0-9.-]+$/.test(path)) throw Error('Invalid manifest entry');
     const body = await readFile(resolve(root, path));
     if (createHash('sha256').update(body).digest('hex') !== hash) throw Error('Damaged package file: ' + path);
-    assets.set('/' + path, { body:path==='index.html'?Buffer.from(body.toString('utf8').replace('<head>', '<head><meta name="dungeonrush-lan" content="1">')):body, mime: types[path.split('.').pop()!] ?? 'application/octet-stream' });
+    assets.set('/' + path, {
+      body:
+        path === 'index.html'
+          ? Buffer.from(body.toString('utf8').replace('<head>', '<head><meta name="dungeonrush-lan" content="1">'))
+          : body,
+      mime: types[path.split('.').pop()!] ?? 'application/octet-stream',
+    });
   }
   if (!assets.has('/index.html')) throw Error('Missing client index');
   assets.set('/', assets.get('/index.html')!);

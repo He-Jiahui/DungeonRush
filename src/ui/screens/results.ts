@@ -65,9 +65,9 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
     h('thead', null, h('tr', null, h('th', { scope: 'col' }, tr('results.member')), cols.map((c) => h('th', { scope: 'col' }, c.label)))),
     h('tbody', null, result.members.map((m) => {
       const mc = classDefOf(ctx, m.classKey, m.role);
-      return h('tr', { class: m.isPlayer ? 'is-player' : '', style: mc ? roleStyle(mc) : '' },
-      h('th', { scope: 'row' }, h('span', { class: 'dr-meter-role', 'aria-hidden': 'true' }, ROLE_GLYPH[m.role]), memberName(mc?.key ?? m.role, m.isPlayer, m.companionOrdinal),
-        mc && mc.name !== m.name ? h('small', { class: 'dr-meter-cls' }, ' ' + className(mc)) : null, m.isPlayer ? h('small', null, tr('results.you')) : null),
+      return h('tr', { class: (result.lan?m.id===result.selfId:m.isPlayer) ? 'is-player' : '', style: mc ? roleStyle(mc) : '' },
+      h('th', { scope: 'row' }, h('span', { class: 'dr-meter-role', 'aria-hidden': 'true' }, ROLE_GLYPH[m.role]), result.lan&&m.human?m.name:memberName(mc?.key ?? m.role, m.isPlayer, m.companionOrdinal),result.lan&&!m.human?h('small',{class:'dr-ai-badge'},tr('lan.aiTag')):null,
+        mc && mc.name !== m.name ? h('small', { class: 'dr-meter-cls' }, ' ' + className(mc)) : null, (result.lan?m.id===result.selfId:m.isPlayer) ? h('small', null, tr('results.you')) : null),
       cols.map((c) => {
         const val = Number.isFinite(m[c.key]) ? m[c.key] : 0;
         return h('td', { class: c.bar ? 'has-bar' : '' },
@@ -156,8 +156,8 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
         steps),
     ),
     h('footer', { class: 'dr-res-actions' },
-      h('button', { class: 'dr-btn', type: 'button', 'data-k': 'res-hub', onclick: () => actions.hub() }, tr('results.returnToHub')),
-      h('button', { class: 'dr-btn dr-btn-primary', type: 'button', 'data-autofocus': '', 'data-depth': String(nextDepth), onclick: actions.again },
+      h('button', { class: 'dr-btn', type: 'button', 'data-k': 'res-hub', onclick: () => actions.hub() }, result.lan?tr('lan.done'):tr('results.returnToHub')),
+      !result.lan&&h('button', { class: 'dr-btn dr-btn-primary', type: 'button', 'data-autofocus': '', 'data-depth': String(nextDepth), onclick: actions.again },
         tr('results.runAgain'), h('small', null, tr('results.depth2', { nextDepth }))),
     ),
   );

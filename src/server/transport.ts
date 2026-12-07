@@ -39,7 +39,8 @@ export async function startHost(
       } finally {
         rmSync(pending, { force: true });
       }
-    },buildId,
+    },
+    buildId,
   );
   const ws = new WebSocketServer({
     WebSocket: PolicySocket,
@@ -54,7 +55,7 @@ export async function startHost(
   let allowed = new Set<string>();
   let servers: Server[] = [];
   let port = c.port;
-  const compatible = { seats:5,catalogHash:catalogHash(), protocol: PROTOCOL, contentHash: contentHash(), buildId };
+  const compatible = { seats: 5, catalogHash: catalogHash(), protocol: PROTOCOL, contentHash: contentHash(), buildId };
   const make = () => {
     const server = createServer({ headersTimeout: 5000, requestTimeout: 10000 }, (req, res) => {
       const host = req.headers.host?.toLowerCase();
@@ -157,8 +158,18 @@ export async function startHost(
               reject('rate');
               return;
             }
-            const head=raw as Partial<typeof compatible & {type:string;code:string}>|null;
-            const result = head?.type==='hello' && (head.protocol!==PROTOCOL || head.contentHash!==compatible.contentHash || head.catalogHash!==compatible.catalogHash)?'version': head?.type==='hello' && !c.noCode && head.code!==c.code?'code': m?.type === 'hello' ? room.join(m, send, () => s.bufferedAmount > 1048576) : 'invalid';
+            const head = raw as Partial<typeof compatible & { type: string; code: string }> | null;
+            const result =
+              head?.type === 'hello' &&
+              (head.protocol !== PROTOCOL ||
+                head.contentHash !== compatible.contentHash ||
+                head.catalogHash !== compatible.catalogHash)
+                ? 'version'
+                : head?.type === 'hello' && !c.noCode && head.code !== c.code
+                  ? 'code'
+                  : m?.type === 'hello'
+                    ? room.join(m, send, () => s.bufferedAmount > 1048576)
+                    : 'invalid';
             if (typeof result === 'string') {
               if (['invalid', 'code', 'version'].includes(result)) {
                 const count = f && now < f.until ? f.count + 1 : 1;

@@ -37,7 +37,12 @@ export class ReplicaWorld extends Grid implements WorldView {
     layout: WireLayout,
     private own: number,
   ) {
-    super({ ...layout, elevation:layout.elevation && Float32Array.from(layout.elevation), solid: Uint8Array.from(layout.solid), tiles: Uint8Array.from(layout.tiles) });
+    super({
+      ...layout,
+      elevation: layout.elevation && Float32Array.from(layout.elevation),
+      solid: Uint8Array.from(layout.solid),
+      tiles: Uint8Array.from(layout.tiles),
+    });
   }
   getEntity(id: number) {
     return this.ids.get(id) ?? this.retired.get(id)?.entity;

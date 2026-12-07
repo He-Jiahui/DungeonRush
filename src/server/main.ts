@@ -7,11 +7,12 @@ import { startHost } from './transport';
 import { applyTuning } from '../core/tuning';
 import { replay } from './runHost';
 import { parse } from '../net/replicate';
-import {PROTOCOL} from '../net/protocol';
+import { PROTOCOL } from '../net/protocol';
 import { catalogHash, contentHash } from '../net/contentHash';
 declare const BUILD_ID: string;
 const buildId = typeof BUILD_ID === 'undefined' ? 'development' : BUILD_ID;
-if (process.argv.includes('--version')) console.log(`${buildId} protocol ${PROTOCOL} content ${contentHash()} catalog ${catalogHash()} seats 5`);
+if (process.argv.includes('--version'))
+  console.log(`${buildId} protocol ${PROTOCOL} content ${contentHash()} catalog ${catalogHash()} seats 5`);
 else if (process.argv.includes('--help'))
   console.log(
     'DungeonRush LAN: --port N --host ADDRESS (repeatable) --name NAME --code CODE | --no-code --allow-public --dev --tuning FILE --record DIR --replay FILE --version',

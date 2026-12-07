@@ -15,7 +15,8 @@ export interface Recording {
   version: 3;
   hash: string;
   options: RunOptions;
-  seats: SeatSpec[]; aiPicks: Partial<CompanionPicks>;
+  seats: SeatSpec[];
+  aiPicks: Partial<CompanionPicks>;
   rules: { run: typeof TUNING.run; player: typeof TUNING.player };
   changes: Change[];
   ticks: number;
@@ -24,14 +25,15 @@ export interface Recording {
 export class RunHost {
   readonly session;
   readonly record: Recording | null;
-  constructor(options: RunOptions, seats: SeatSpec[], record: boolean, aiPicks:Partial<CompanionPicks>={}) {
+  constructor(options: RunOptions, seats: SeatSpec[], record: boolean, aiPicks: Partial<CompanionPicks> = {}) {
     this.session = createLanSession(options, seats, aiPicks);
     this.record = record
       ? {
           version: 3,
           hash: contentHash(),
           options,
-          seats,aiPicks,
+          seats,
+          aiPicks,
           rules: structuredClone({ run: TUNING.run, player: TUNING.player }),
           changes: [],
           ticks: 0,
@@ -75,11 +77,16 @@ export class RunHost {
     this.record?.changes.push({ tick: this.session.world.tick, abandon: true });
     this.session.director.abandon();
   }
-  private autonomous=false;
+  private autonomous = false;
   step(): SimEvent[] {
     // Without a human navigator, companions advance the dungeon objectives themselves.
-    const autonomous=this.session.world.party(true).every(e=>e.kind==='companion');
-    if(autonomous!==this.autonomous){this.autonomous=autonomous;for(const e of this.session.world.party(true)) if(e.kind==='companion') e.brain=autonomous?createAutoplayBrain(e.role!,()=>this.session.run):createCompanionBrain(e.role!);}
+    const autonomous = this.session.world.party(true).every((e) => e.kind === 'companion');
+    if (autonomous !== this.autonomous) {
+      this.autonomous = autonomous;
+      for (const e of this.session.world.party(true))
+        if (e.kind === 'companion')
+          e.brain = autonomous ? createAutoplayBrain(e.role!, () => this.session.run) : createCompanionBrain(e.role!);
+    }
     const events = this.session.step();
     for (const e of this.session.world.party(true)) if (!e.brain) e.intent.use = [];
     if (this.record) {
@@ -94,7 +101,7 @@ export function replay(r: Recording) {
   const saved = structuredClone({ run: TUNING.run, player: TUNING.player });
   try {
     applyTuning(r.rules);
-    const run = new RunHost(r.options, r.seats, false,r.aiPicks);
+    const run = new RunHost(r.options, r.seats, false, r.aiPicks);
     let i = 0;
     for (let tick = 0; tick < r.ticks; tick++) {
       while (r.changes[i]?.tick === tick) {
