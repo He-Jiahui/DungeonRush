@@ -319,7 +319,14 @@ export function updateZones(w: World, dt: number): void {
   for (const z of w.zones.slice()) {
     const m = w.hazardMeta.get(z.id);
     if (!m || m.ended) continue;
-    if (z.followId !== null) {
+    if (z.def.followSpeed !== undefined && m.owner) {
+      const owner=m.owner, target=owner.targetId===null?undefined:w.getEntity(owner.targetId);
+      const dest=target?.alive && target.team!==owner.team?target:owner;
+      const dx=dest.pos.x-z.shape.pos.x,dz=dest.pos.z-z.shape.pos.z;
+      const step=Math.min(1,Math.max(0,z.def.followSpeed)*dt/Math.max(1e-9,Math.hypot(dx,dz)));
+      z.shape.pos.x+=dx*step;z.shape.pos.z+=dz*step;
+      z.followId=dest.id;
+    } else if (z.followId !== null) {
       const f = w.getEntity(z.followId);
       if (f && f.alive) {
         z.shape.pos.x = f.pos.x;
