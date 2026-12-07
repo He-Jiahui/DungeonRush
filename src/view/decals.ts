@@ -57,6 +57,7 @@ uniform float uTime;
 uniform float uPattern;
 uniform float uSeed;
 uniform float uHostile;
+uniform float uLow;
 varying vec2 vLocal;
 ${GLSL_NOISE}
 float sq(float x) { return x * x; }
@@ -319,6 +320,12 @@ void main() {
   }
   a = clamp(a, 0.0, 1.0);
   if (uHostile > 0.5) {
+    if(uLow>.5){
+      float teeth=abs(fract((p.x+p.y)*1.6)-.5);
+      float edge=bandAt(sd,.16+teeth*.32,.045,aa)*inside;
+      float arrow=bandAt(fract(p.y*.9),.65-abs(fract(p.x*.9)-.5),.045,.02)*inside;
+      col=mix(col,vec3(1.,.97,.79),max(edge,arrow*.7));a=max(a,max(edge,arrow*.65));
+    }
     // contrast underlay for danger shapes on any floor: a dark wash inside and a thin dark lip just outside the hit
     // edge, composited under the bright rim, so the shape separates by luminance even on a floor of the same hue
     float lip = (1.0 - inside) * (1.0 - smoothstep(0.0, 0.11, -sd));
@@ -858,6 +865,7 @@ export class DecalSlot {
 
   /** resolved sim shape, verbatim (telegraph honesty) */
   resolved(s: ResolvedShape): this {
+    this.u.uLow.value=s.low?1:0;
     switch (s.kind) {
       case 'circle': return this.shape(DK.circle, s.pos.x, s.pos.z, s.yaw, s.radius ?? 0);
       case 'ring': return this.shape(DK.ring, s.pos.x, s.pos.z, s.yaw, s.inner ?? 0, s.outer ?? 0);
@@ -924,6 +932,7 @@ export class DecalPool {
         uPattern: { value: 0 },
         uSeed: { value: 0 },
         uHostile: { value: 0 },
+        uLow: {value:0},
         uConform: { value: 0 },
         uCenter: { value: new THREE.Vector2() },
         uYaw: { value: 0 },

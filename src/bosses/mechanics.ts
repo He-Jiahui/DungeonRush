@@ -79,7 +79,7 @@ export function spawnHazard(world: IWorld, boss: Entity, hazardId: string, pos: 
   const h = getHazard(hazardId);
   const base = h.zone.delay ?? 0;
   const delay = (base > 0 ? Math.max(Math.min(base, 0.6), base * windupMult(boss)) : 0) + (opts.delayAdd ?? 0);
-  const def: ZoneEffect = delay === base && !opts.shape ? h.zone : { ...h.zone, delay, shape: opts.shape ?? h.zone.shape };
+  const def: ZoneEffect = delay === base && !opts.shape ? h.zone : { ...h.zone, delay, shape: opts.shape ? {...opts.shape,plane:h.zone.shape.plane}: h.zone.shape };
   const zone = world.spawnZone({
     ownerId: boss.id,
     team: boss.team,

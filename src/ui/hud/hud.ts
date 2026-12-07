@@ -152,7 +152,7 @@ export class Hud {
           this.target.interrupted(ev.id);
           break;
         case 'dodged':
-          if (ev.targetId === me) a.callout(tr('hud.dodge'), 'dodge');
+          if (ev.targetId === me) a.callout(tr(ev.how==='jump'?'hud.jump.cleared':'hud.dodge'), 'dodge');
           break;
         case 'combo':
           if (ev.srcId === me) {

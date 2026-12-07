@@ -98,9 +98,9 @@ const statuses: StatusDef[] = [
 
 const hazards = [
   // declared as the innermost ring; each toll re-spawns it at the other radii (same kind and damage)
-  hazard(TOLL_RING, 'boss.bellwarden.toll', BELLWARDEN, 'arcane', { kind: 'ring', inner: 0, outer: TOLL_BAND }, { delay: 1.4, visual: 'rune' },
+  hazard(TOLL_RING, 'boss.bellwarden.toll', BELLWARDEN, 'arcane', { plane:'ground', kind: 'ring', inner: 0, outer: TOLL_BAND }, { delay: 1.4, visual: 'rune' },
     [dmg({ kind: 'target' }, 1.2, 'arcane', { feel: 'medium' })]),
-  hazard(ROPE, 'boss.bellwarden.ropes', BELLWARDEN, 'physical', { kind: 'line', length: 40, width: ROPE_WIDTH }, { delay: 1.3, visual: 'quake' },
+  hazard(ROPE, 'boss.bellwarden.ropes', BELLWARDEN, 'physical', { plane:'ground', kind: 'line', length: 40, width: ROPE_WIDTH }, { delay: 1.3, visual: 'quake' },
     [dmg({ kind: 'target' }, 1.2, 'physical', { feel: 'medium', knockback: 1 })]),
 ];
 

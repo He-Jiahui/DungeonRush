@@ -27,6 +27,7 @@ export interface ShieldInstance {
 
 /** per-entity simulation state that is not part of the shared Entity contract */
 export interface EntityRuntime {
+  jumpCooldown:number; jumpBuffer:number;
   requests: PendingRequest[];
   /** decaying knockback velocity (m/s) */
   knock: Vec2;
@@ -54,6 +55,7 @@ export interface EntityRuntime {
 
 export function createRuntime(e: Entity): EntityRuntime {
   return {
+    jumpCooldown:0,jumpBuffer:0,
     requests: [],
     knock: { x: 0, z: 0 },
     moveVel: { x: 0, z: 0 },

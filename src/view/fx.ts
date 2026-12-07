@@ -409,7 +409,7 @@ export class FxSystem {
         C1.setHex(target?.role ? ROLE_COLOR[target.role] : INTERRUPT_COLOR).multiplyScalar(0.9);
         this.d.actors.ghost(ev.targetId, C1, 0.4, 0.45);
         A.burst(p.x, p.y, p.z, C2.setHex(INTERRUPT_COLOR).multiplyScalar(1.5), 10, 3, SPARK, { up: 0.5 });
-        if (target && target.team === 'party') this.text(tr('hud.float.dodge'), ev.targetId, ev.pos, TEXT_STYLES.callout, 0.1);
+        if (target && target.team === 'party') this.text(tr(ev.how==='jump'?'hud.jump.cleared':'hud.float.dodge'), ev.targetId, ev.pos, TEXT_STYLES.callout, 0.1);
         break;
       }
       case 'death': {

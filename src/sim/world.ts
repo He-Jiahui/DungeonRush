@@ -111,7 +111,7 @@ export class World implements IWorld {
 
   // ───────────── lookup ─────────────
 
-  clearInputBuffer(e: Entity): void { this.rt(e).requests.length=0; e.intent.use=[]; }
+  clearInputBuffer(e: Entity): void { this.rt(e).requests.length=0; this.rt(e).jumpBuffer=0;e.intent.jump=false;e.intent.use=[]; }
 
   rt(e: Entity): EntityRuntime {
     let r = this.runtimes.get(e.id);
@@ -149,11 +149,17 @@ export class World implements IWorld {
     }
     return out;
   }
-  queryShape(shape: ResolvedShape, filter?: (e: Entity) => boolean): Entity[] {
+  queryShape(shape: ResolvedShape, filter?: (e: Entity) => boolean, source?:Entity): Entity[] {
     const out: Entity[] = [];
     for (const e of this.entities) {
       if (!e.alive || !pointInShape(shape, e.pos, e.radius)) continue;
       if (filter && !filter(e)) continue;
+      if(shape.low && source?.team==='hostile' && e.team==='party' && (e.air??0)>0){
+        const j=TUNING.player.jump,t=j.airtime-e.air!;
+        if(t>=j.clearStart-1e-9 && t<=j.clearEnd+1e-9){
+          this.emit({type:'dodged',how:'jump',srcId:source.id,targetId:e.id,pos:{...e.pos}});continue;
+        }
+      }
       out.push(e);
     }
     return out;
@@ -247,6 +253,7 @@ export class World implements IWorld {
     const e = this.baseEntity(spec.isPlayer ? 'player' : 'companion', 'party', spec.classId, spec.name, stats, pos, yaw, 0.45);
     e.role = spec.role;
     e.specId = spec.specId;
+    e.air=0;
     e.classKey = spec.classKey ?? spec.role;
     e.abilities = this.abilityStates(spec.abilities);
     e.loadout = { ...spec.loadout };
@@ -799,6 +806,7 @@ export class World implements IWorld {
     e.comboTimer = 0;
     e.intent.move.x = e.intent.move.z = 0;
     e.intent.use.length = 0;
+    e.intent.jump=false;e.air=0;this.rt(e).jumpCooldown=this.rt(e).jumpBuffer=0;
     e.vel.x = e.vel.z = 0;
     this.clearStatuses(e, true);
     e.stunned = e.rooted = e.silenced = e.invulnerable = e.dashing = false;
@@ -890,6 +898,15 @@ export class World implements IWorld {
       if (e.alive && e.brain) e.brain.update(e, this, dt);
     }
     for (const e of this.entities) if (e.alive) this.deriveFlags(e);
+    for(const e of this.entities)if(e.team==='party' && e.alive){
+      const r=this.rt(e),j=TUNING.player.jump;
+      if(e.intent.jump)r.jumpBuffer=j.buffer;
+      e.intent.jump=false;
+      if(r.jumpBuffer>1e-9 && !(e.air!>0) && r.jumpCooldown<=1e-9 && !e.stunned&&!e.rooted&&!e.dashing && (!e.action||e.action.phase==='recovery')){
+        e.air=j.airtime;r.jumpBuffer=0;r.jumpCooldown=j.airtime+j.cooldown;
+      }
+      r.jumpBuffer=Math.max(0,r.jumpBuffer-dt);r.jumpCooldown=Math.max(0,r.jumpCooldown-dt);
+    }
     for (const e of this.entities.slice()) if (e.alive) processRequests(this, e, dt);
     advanceActions(this, dt);
     this.moveEntities(dt);
@@ -899,6 +916,7 @@ export class World implements IWorld {
     for (const e of this.entities) if (e.alive) this.recover(e, dt);
     this.cleanup();
     this.deliverBrainEvents();
+    for(const e of this.entities)if(e.air)e.air=e.air-dt>1e-9?e.air-dt:0;
 
     this.time += dt;
     this.tick++;

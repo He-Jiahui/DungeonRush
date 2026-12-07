@@ -16,7 +16,7 @@ const only = (v: Record<string, unknown>, ...keys: string[]) =>
 function intent(v: unknown): v is Intent {
   return (
     object(v) &&
-    only(v, 'move', 'aimPoint', 'aimYaw', 'targetId', 'use') &&
+    only(v, 'move', 'aimPoint', 'aimYaw', 'targetId', 'use','jump') && (v.jump===undefined||typeof v.jump==='boolean') &&
     vec(v.move) &&
     finite(v.aimYaw) &&
     (v.aimPoint === null || vec(v.aimPoint)) &&
@@ -36,6 +36,7 @@ export function validatedIntent(v: unknown, p: Entity, world: IWorld): Intent | 
     aimPoint: pt && Math.hypot(pt.x - p.pos.x, pt.z - p.pos.z) <= 40 ? pt : null,
     targetId: v.targetId !== null && world.getEntity(v.targetId) ? v.targetId : null,
     use: v.use.slice(),
+    ...(v.jump?{jump:true}:{}),
   };
 }
 function readBag(raw:unknown, summary:RoleSummary):Item[]|null {

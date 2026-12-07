@@ -111,7 +111,7 @@ export interface Scaling {
 // ───────────────────────────── shapes & effects (ability DSL) ─────────────────────────────
 
 export type Anchor = 'self' | 'aim' | 'target';
-export type Shape =
+export type Shape = { plane?:'ground' } & (
   /** circle centred on anchor (default 'self') */
   | { kind: 'circle'; radius: number; at?: Anchor }
   /** cone from the caster along the action yaw; arcDeg is the full angle */
@@ -121,7 +121,7 @@ export type Shape =
   /** ring (donut) centred on anchor */
   | { kind: 'ring'; inner: number; outer: number; at?: Anchor }
   /** exactly the contextual target entity (the resolved ability target, or the hit entity inside onHit/onTick/bonus) */
-  | { kind: 'target' };
+  | { kind: 'target' });
 
 /** who an effect can touch, relative to the caster's team. Default: 'enemies' for damage/status-debuff/interrupt/taunt/displace/detonate, 'allies' for heal/shield/cleanse/revive. */
 export type Affects = 'enemies' | 'allies' | 'self' | 'all';
@@ -435,6 +435,7 @@ export interface ActionState {
 
 /** a shape pinned in world space (for telegraph decals and hit tests) */
 export interface ResolvedShape {
+  low?:boolean;
   kind: 'circle' | 'cone' | 'line' | 'ring';
   pos: Vec2;
   yaw: number;
@@ -531,6 +532,7 @@ export const SLOT_KEYS: readonly HeritageSlot[] = ['basic', 'heavy', 'a1', 'a2',
 
 /** what an entity wants to do this tick — written by input (player) or a Brain (AI), consumed by the sim */
 export interface Intent {
+  jump?:boolean;
   /** world-space move direction, length 0..1 */
   move: Vec2;
   /** where the entity is aiming (attack direction) */
@@ -558,6 +560,7 @@ export type BrainFactory = (self: Entity, world: IWorld, params: Record<string, 
 export interface Entity {
   traits?: CreatureTrait[];
   stance?: 'wander' | 'hold' | 'dormant';
+  air?:number;
   specId?: string;
   partySeat?: PartySeat;
   companionOrdinal?: number;
@@ -887,7 +890,7 @@ export type SimEvent =
   | { type: 'despawn'; id: number }
   | { type: 'damage'; srcId: number | null; targetId: number; amount: number; absorbed: number; crit: boolean; school: School; pos: Vec2; feel: FeelTier; killed: boolean; abilityId?: string; dot?: boolean; overkill?: number }
   | { type: 'heal'; srcId: number | null; targetId: number; amount: number; crit: boolean; pos: Vec2; abilityId?: string; hot?: boolean }
-  | { type: 'dodged'; targetId: number; srcId: number | null; pos: Vec2 }
+  | { type: 'dodged'; targetId: number; srcId: number | null; pos: Vec2; how?:'jump' }
   | { type: 'death'; id: number; killerId: number | null; pos: Vec2; team: Team; tier: EnemyTier | null }
   | { type: 'revive'; id: number; byId: number | null }
   | { type: 'abilityStart'; id: number; abilityId: string; castTime: number; telegraph: ResolvedShape | null; interruptible: boolean; yaw: number }
@@ -1441,7 +1444,7 @@ export interface SeatSpec {
   summary: RoleSummary;
 }
 export const replicatedKeys = [
-  'partySeat','specId','classKey','companionOrdinal',
+  'partySeat','specId','classKey','companionOrdinal','air',
   'id',
   'kind',
   'team',

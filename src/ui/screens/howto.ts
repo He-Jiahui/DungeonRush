@@ -58,7 +58,7 @@ export function buildHowTo(ctx: UiCtx): HTMLElement {
   return h('div', { class: 'dr-howto' },
     h('section', { class: 'dr-panel' }, h('h3', { class: 'dr-h3' }, tr('howto.controls')), controls,
       h('p', { class: 'dr-muted' }, tr('howto.abilitiesAimWhereTheCamera')),
-      h('p', { class: 'dr-muted' }, tr('howto.skillChips'))),
+      h('p', { class: 'dr-muted' }, tr('howto.skillChips')),h('p',null,tr('howto.jumpBody'))),
     h('section', { class: 'dr-panel' }, h('h3', { class: 'dr-h3' }, tr('howto.theRun')),
       h('ul', { class: 'dr-howto-list' },
         h('li', null, h('b', null, tr('howto.beatTheClock')), tr('howto.theTimerStartsTheMoment')),

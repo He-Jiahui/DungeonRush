@@ -17,6 +17,11 @@ function anchorPos(at: Anchor | undefined, origin: Vec2, aimPoint: Vec2, target:
  * telegraph decals: effect code hits the contextual target directly.
  */
 export function resolveShape(shape: Shape, origin: Vec2, yaw: number, aimPoint: Vec2, target: Entity | null): ResolvedShape | null {
+  const result=pin(shape,origin,yaw,aimPoint,target);
+  if(result && shape.plane==='ground')result.low=true;
+  return result;
+}
+function pin(shape: Shape, origin: Vec2, yaw: number, aimPoint: Vec2, target: Entity | null): ResolvedShape | null {
   const y = Number.isFinite(yaw) ? yaw : 0;
   switch (shape.kind) {
     case 'circle': {

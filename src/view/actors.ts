@@ -359,7 +359,8 @@ export class ActorView {
     const t = this.tilt;
     const arch = this.tpl.archetype;
     t.rotation.set(0, 0, 0);
-    t.position.set(0, 0, 0);
+    const hop=clamp01((e.air??0)/TUNING.player.jump.airtime);
+    t.position.set(0, 4*hop*(1-hop)*TUNING.player.jump.apex/this.scale, 0);
     if (this.collapse > 0) {
       if (arch === 'humanoid' || arch === 'golem') t.rotation.x = -this.collapse * 1.42;
       else if (arch === 'beast' || arch === 'serpent') t.rotation.z = this.collapse * 1.3;

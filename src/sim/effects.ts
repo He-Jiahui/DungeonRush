@@ -35,7 +35,7 @@ function collect(w: World, ctx: EffectCtx, shape: Shape, affects: Affects, maxTa
   }
   const resolved = resolveShape(shape, ctx.origin, ctx.yaw, ctx.aimPoint, ctx.target);
   if (!resolved) return { targets: [], center: { x: ctx.origin.x, z: ctx.origin.z } };
-  const targets = w.queryShape(resolved, (e) => affectsOk(caster, e, affects));
+  const targets = w.queryShape(resolved, (e) => affectsOk(caster, e, affects),caster);
   if (maxTargets !== undefined && maxTargets >= 0 && targets.length > maxTargets) {
     const c = resolved.pos;
     targets.sort((a, b) => vdist(a.pos, c) - vdist(b.pos, c) || a.id - b.id);

@@ -65,7 +65,7 @@ const statuses: StatusDef[] = [
 ];
 
 const hazards = [
-  hazard('boss.abbot.undertow.lane', 'boss.abbot.undertow', ABBOT, 'shadow', { kind: 'line', length: 16, width: 2.4 }, { delay: 1.3, visual: 'void_pool' },
+  hazard('boss.abbot.undertow.lane', 'boss.abbot.undertow', ABBOT, 'shadow', { plane:'ground', kind: 'line', length: 16, width: 2.4 }, { delay: 1.3, visual: 'void_pool' },
     [dmg({ kind: 'target' }, 1.35, 'shadow', { feel: 'medium' })]),
   hazard('boss.abbot.bell.burst', 'boss.abbot.bell', ABBOT, 'frost', { kind: 'circle', radius: 3.5 }, { delay: 4.5, visual: 'frost_field', follow: true },
     [dmg({ kind: 'target' }, 1.1, 'frost', { feel: 'medium' }), primer('st.chilled', 4)]),

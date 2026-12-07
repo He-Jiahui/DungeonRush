@@ -1045,6 +1045,7 @@ function evade(bb: PartyBB): Status {
   if (tryEscape(bb)) return RUNNING;
   const spot = escapeSpot(bb);
   if (!spot) {
+    if(danger.shape.low && danger.timeLeft<=.25 && danger.timeLeft>=.05)self.intent.jump=true;
     // nowhere obviously safe: back away from the source
     const src = bb.world.getEntity(danger.srcId);
     if (src) moveTo(bb, awayFrom(bb, src.pos, 8), 0.3);

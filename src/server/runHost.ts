@@ -69,7 +69,7 @@ export class RunHost {
     if (e.brain) return;
     if (intent.targetId !== null) e.targetId = intent.targetId;
     const use = [...new Set([...e.intent.use, ...intent.use])].slice(0, 8);
-    e.intent = { ...intent, use };
+    e.intent = { ...intent, use, ...(intent.jump||e.intent.jump?{jump:true}:{}) };
     this.record?.changes.push({ tick: this.session.world.tick, seat, intent: structuredClone(intent) });
   }
   abandon() {

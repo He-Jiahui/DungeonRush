@@ -35,6 +35,7 @@ export const TUNING = {
     bossDistanceMult: 1.22,
   },
   player: {
+    jump:{airtime:.5,clearStart:.05,clearEnd:.45,cooldown:.35,buffer:.15,apex:1.1},
     /** degrees: soft-lock cone for auto-acquiring a target around the aim direction */
     softLockArc: 60,
     turnRate: 14,

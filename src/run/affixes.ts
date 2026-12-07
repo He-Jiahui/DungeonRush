@@ -143,10 +143,10 @@ const LASTGASP_ZONE: ZoneEffect = {
   visual: 'void_pool',
 };
 
-const GROUNDSWELL_ZONE: ZoneEffect = {
+export const GROUNDSWELL_ZONE: ZoneEffect = {
   type: 'zone',
   at: 'self',
-  shape: { kind: 'circle', radius: GROUNDSWELL_RADIUS },
+  shape: { kind: 'circle', plane:'ground', radius: GROUNDSWELL_RADIUS },
   delay: GROUNDSWELL_DELAY,
   duration: 0,
   onTick: [{ type: 'damage', shape: { kind: 'target' }, amount: { base: GROUNDSWELL_DAMAGE }, school: 'physical', canCrit: false, feel: 'medium', knockback: 1.5 }],

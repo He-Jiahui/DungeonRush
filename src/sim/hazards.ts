@@ -257,7 +257,7 @@ function tickZone(w: World, z: Zone, m: HazardMeta): void {
   const once = each.length === z.def.onTick.length ? null : z.def.onTick.filter((e) => !perTarget(e));
   if (once) runEffects(w, once, base, serial);
   if (each.length === 0) return;
-  for (const e of w.queryShape(z.shape)) {
+  for (const e of w.queryShape(z.shape,undefined,owner)) {
     if (!each.some((eff) => affectsOk(owner, e, eff.affects ?? defaultAffects(eff)))) continue;
     runEffects(w, each, { ...base, target: e }, serial);
   }
