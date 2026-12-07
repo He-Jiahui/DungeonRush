@@ -126,7 +126,7 @@ export class Room {
         ready: false,
         away: 0,
         cover: false,
-        left: false,
+        left: !!h.token && this.leftTokens.has(h.token),
         ack: false,
         seq: -1,
         applied: -1,
@@ -223,6 +223,7 @@ export class Room {
     if (!p?.send) return;
     const deny = (code: string) => p.send?.({ type: 'error', code });
     const lobby = this.phase === 'lobby' || this.phase === 'starting';
+    if(['leader','settings','abandon','start','moveWaiting','aiClass','aiPicks','bots'].includes(m.type)&&id!==this.leader)return deny('notLeader');
     switch (m.type) {
       case 'stand': case 'moveWaiting': {
         if(!lobby)return deny('inProgress');const target=m.type==='stand'?p:this.peers.get(m.id);
@@ -252,7 +253,7 @@ export class Room {
         } else {
           if (p.seat === m.seat && p.classKey===m.classKey && JSON.stringify(p.summary) === JSON.stringify(m.summary)) return;
           const same=p.seat===m.seat,cap=this.cap();p.seat=m.seat;p.classKey=m.classKey;p.summary=m.summary;
-          if(same && cap===this.cap()){this.unready(p,true);this.phase='lobby';this.trade=null;}else{this.unready(p,true);this.changed();}
+          if(same && cap===this.cap()){this.unready(p);this.phase='lobby';this.trade=null;}else{this.unready(p,true);this.changed();}
         }
         break;
       }

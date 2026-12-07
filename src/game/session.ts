@@ -92,9 +92,12 @@ export function createSession(options: RunOptions, profile: Profile): IGameSessi
 }
 export function createLanSession(options:RunOptions, seats:SeatSpec[], aiPicks:Partial<CompanionPicks>={}):IGameSession {
   installContent();
-  const humans = new Map(seats.map(s=>[s.seat,s]));
-  if (!seats.length || humans.size!==seats.length) throw new Error('Expected unique human seats');
-  for(const s of seats) if(!PARTY_SEATS.includes(s.seat) || !isClassKey(s.classKey) || !hasClass(s.classKey) || CLASS_ROLE[s.classKey]!==seatRole(s.seat) || !readSummary(s.summary,s.classKey)) throw new Error('Invalid seat or class summary');
+  seats=seats.map(s=>{
+    if(!PARTY_SEATS.includes(s.seat)||!isClassKey(s.classKey)||!hasClass(s.classKey)||CLASS_ROLE[s.classKey]!==seatRole(s.seat))throw new Error('Invalid seat or class');
+    const summary=readSummary(s.summary,s.classKey);if(!summary)throw new Error('Invalid class summary');
+    return {...s,summary};
+  });
+  const humans=new Map(seats.map(s=>[s.seat,s]));if(!seats.length||humans.size!==seats.length)throw new Error('Expected unique human seats');
   const view=options.seat??seats[0].seat;
   const leader=humans.get(view); if(!leader) throw new Error('View seat must be occupied');
   const party=[view,...PARTY_SEATS.filter(s=>s!==view)].map(seat=>({seat, cls:humans.get(seat)?.classKey??resolveCompanion(seat,aiPicks[seat])}));
