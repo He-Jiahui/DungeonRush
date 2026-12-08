@@ -295,3 +295,7 @@ three.js is MIT.
 ### Local network co-op
 
 Run `npm run server` to host the five-seat Party on a private network, or `npm run package:lan` to build its portable Node 24+ zip. Players open the address printed by the server. See [the host and player guide](packaging/README-LAN.txt) for seats, reconnects, progression, and firewall setup. Ordinary static builds and Pages keep solo and offline Party available.
+
+The Burgrave’s Toll adds three roads to the Play screen after Moonwake Citadel. Ashwind Steppe (recommended Depth 1) crosses herd country under a storm. Tallowgate (Depth 3) follows the shard trade through lamp-lit streets to the Burgrave’s hall. The Shriven Crags (Depth 6) climb from the pilgrim shrine to the Scale Gate. Recommendations are labels. Each road supports Solo, offline Party and the five-seat LAN host at every unlocked Seal Depth.
+
+Watch the wind and leave the marked herd lane on the Steppe. Stand by a dark lamp to relight it in Tallowgate. On the Crags, draw the Wayworn onto silver ground and bring a warded opponent across the chalk-and-ink seam. Weather, terrain, architecture and the three music arrangements are generated locally. Simplified Chinese remains a preview.

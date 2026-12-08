@@ -15,8 +15,8 @@ export const MUSIC_STATES: readonly MusicState[] = ['menu', 'explore', 'combat',
 export type ScoredState = Exclude<MusicState, 'none'>;
 export const isMusicState = (s: unknown): s is MusicState => typeof s === 'string' && (MUSIC_STATES as readonly string[]).includes(s);
 
-export type Flavour = 'neutral' | 'foundry' | 'reliquary';
-export const FLAVOURS: readonly Flavour[] = ['neutral', 'foundry', 'reliquary'];
+export type Flavour = 'neutral' | 'foundry' | 'reliquary' | 'steppe' | 'town' | 'crags';
+export const FLAVOURS: readonly Flavour[] = ['neutral', 'foundry', 'reliquary', 'steppe', 'town', 'crags'];
 
 export type Track = 'pad' | 'bass' | 'arp' | 'lead' | 'perc';
 export const TRACKS: readonly Track[] = ['pad', 'bass', 'arp', 'lead', 'perc'];
@@ -58,6 +58,9 @@ export interface Arrangement {
 /** dungeon id (or theme particle hint) → tonal colour */
 export function flavourFor(dungeonId: string | null | undefined, particles?: string): Flavour {
   const id = dungeonId ?? '';
+  if (id==='dg.steppe') return 'steppe';
+  if (id==='dg.tallowgate') return 'town';
+  if (id==='dg.crags') return 'crags';
   if (id.includes('emberfall') || id.includes('foundry') || particles === 'embers') return 'foundry';
   if (id.includes('reliquary') || particles === 'drips' || particles === 'snow') return 'reliquary';
   return 'neutral';
@@ -82,9 +85,9 @@ const L = (a: number, b = a, c = b): [number, number, number] => [a, b, c];
 
 const STYLES: Record<ScoredState, StateStyle> = {
   menu: {
-    bpm: { neutral: 68, foundry: 62, reliquary: 64 },
-    root: { neutral: 57, foundry: 50, reliquary: 52 },
-    scale: { neutral: 'dorian', foundry: 'phrygian', reliquary: 'aeolian' },
+    bpm: { neutral: 68, foundry: 62, reliquary: 64, steppe: 72, town: 64, crags: 60 },
+    root: { neutral: 57, foundry: 50, reliquary: 52, steppe: 55, town: 51, crags: 59 },
+    scale: { neutral: 'dorian', foundry: 'phrygian', reliquary: 'aeolian', steppe: 'dorian', town: 'harmonicMinor', crags: 'aeolian' },
     bars: 4,
     oneShot: false,
     progressions: [[0, 5, 3, 4], [0, 3, 5, 6], [0, 6, 5, 4]],
@@ -94,9 +97,9 @@ const STYLES: Record<ScoredState, StateStyle> = {
     levels: { pad: L(0.9), bass: L(0.35), arp: L(0.45), lead: L(0), perc: L(0.5) },
   },
   explore: {
-    bpm: { neutral: 84, foundry: 80, reliquary: 76 },
-    root: { neutral: 57, foundry: 50, reliquary: 52 },
-    scale: { neutral: 'aeolian', foundry: 'phrygian', reliquary: 'harmonicMinor' },
+    bpm: { neutral: 84, foundry: 80, reliquary: 76, steppe: 88, town: 80, crags: 76 },
+    root: { neutral: 57, foundry: 50, reliquary: 52, steppe: 55, town: 51, crags: 59 },
+    scale: { neutral: 'aeolian', foundry: 'phrygian', reliquary: 'harmonicMinor', steppe: 'dorian', town: 'harmonicMinor', crags: 'aeolian' },
     bars: 4,
     oneShot: false,
     progressions: [[0, 0, 5, 6], [0, 5, 0, 6], [0, 3, 0, 6]],
@@ -106,9 +109,9 @@ const STYLES: Record<ScoredState, StateStyle> = {
     levels: { pad: L(0.7, 0.65, 0.6), bass: L(0.45, 0.55, 0.65), arp: L(0.3, 0.42, 0.5), lead: L(0), perc: L(0.3, 0.45, 0.55) },
   },
   combat: {
-    bpm: { neutral: 126, foundry: 120, reliquary: 132 },
-    root: { neutral: 57, foundry: 50, reliquary: 52 },
-    scale: { neutral: 'aeolian', foundry: 'phrygian', reliquary: 'harmonicMinor' },
+    bpm: { neutral: 126, foundry: 120, reliquary: 132, steppe: 130, town: 122, crags: 118 },
+    root: { neutral: 57, foundry: 50, reliquary: 52, steppe: 55, town: 51, crags: 59 },
+    scale: { neutral: 'aeolian', foundry: 'phrygian', reliquary: 'harmonicMinor', steppe: 'dorian', town: 'harmonicMinor', crags: 'aeolian' },
     bars: 4,
     oneShot: false,
     progressions: [[0, 5, 3, 6], [0, 6, 5, 6], [0, 3, 4, 0], [0, 5, 6, 4]],
@@ -118,9 +121,9 @@ const STYLES: Record<ScoredState, StateStyle> = {
     levels: { pad: L(0.45), bass: L(0.8, 0.88, 0.95), arp: L(0.5, 0.6, 0.7), lead: L(0, 0.3, 0.55), perc: L(0.8, 0.9, 1) },
   },
   boss: {
-    bpm: { neutral: 138, foundry: 134, reliquary: 140 },
-    root: { neutral: 57, foundry: 50, reliquary: 52 },
-    scale: { neutral: 'phrygianDominant', foundry: 'phrygianDominant', reliquary: 'harmonicMinor' },
+    bpm: { neutral: 138, foundry: 134, reliquary: 140, steppe: 142, town: 134, crags: 130 },
+    root: { neutral: 57, foundry: 50, reliquary: 52, steppe: 55, town: 51, crags: 59 },
+    scale: { neutral: 'phrygianDominant', foundry: 'phrygianDominant', reliquary: 'harmonicMinor', steppe: 'dorian', town: 'harmonicMinor', crags: 'aeolian' },
     bars: 4,
     oneShot: false,
     progressions: [[0, 1, 0, 6], [0, 6, 5, 1], [0, 1, 5, 6]],
@@ -130,9 +133,9 @@ const STYLES: Record<ScoredState, StateStyle> = {
     levels: { pad: L(0.5, 0.5, 0.55), bass: L(0.9, 0.95, 1), arp: L(0.55, 0.65, 0.75), lead: L(0.45, 0.6, 0.8), perc: L(0.9, 1, 1) },
   },
   victory: {
-    bpm: { neutral: 96, foundry: 96, reliquary: 96 },
-    root: { neutral: 48, foundry: 48, reliquary: 48 },
-    scale: { neutral: 'ionian', foundry: 'ionian', reliquary: 'ionian' },
+    bpm: { neutral: 96, foundry: 96, reliquary: 96, steppe: 100, town: 92, crags: 88 },
+    root: { neutral: 48, foundry: 48, reliquary: 48, steppe: 55, town: 51, crags: 59 },
+    scale: { neutral: 'ionian', foundry: 'ionian', reliquary: 'ionian', steppe: 'dorian', town: 'harmonicMinor', crags: 'aeolian' },
     bars: 3,
     oneShot: true,
     progressions: [[3, 4, 0]],
@@ -142,9 +145,9 @@ const STYLES: Record<ScoredState, StateStyle> = {
     levels: { pad: L(0.9), bass: L(0.6), arp: L(0.45), lead: L(0.7), perc: L(0.8) },
   },
   defeat: {
-    bpm: { neutral: 66, foundry: 66, reliquary: 66 },
-    root: { neutral: 48, foundry: 48, reliquary: 48 },
-    scale: { neutral: 'aeolian', foundry: 'aeolian', reliquary: 'aeolian' },
+    bpm: { neutral: 66, foundry: 66, reliquary: 66, steppe: 70, town: 62, crags: 58 },
+    root: { neutral: 48, foundry: 48, reliquary: 48, steppe: 55, town: 51, crags: 59 },
+    scale: { neutral: 'aeolian', foundry: 'aeolian', reliquary: 'aeolian', steppe: 'dorian', town: 'harmonicMinor', crags: 'aeolian' },
     bars: 3,
     oneShot: true,
     progressions: [[5, 3, 0]],
@@ -156,12 +159,16 @@ const STYLES: Record<ScoredState, StateStyle> = {
 };
 
 const INST: Record<Flavour, { pad: InstrumentKey; bass: InstrumentKey; arp: InstrumentKey; lead: InstrumentKey; accent: InstrumentKey }> = {
+  steppe: { pad:'pad.warm', bass:'bass.grit', arp:'arp.pluck', lead:'lead.brass', accent:'metal' },
+  town: { pad:'pad.dark', bass:'bass.round', arp:'arp.bell', lead:'lead.glass', accent:'metal' },
+  crags: { pad:'pad.glass', bass:'bass.cold', arp:'arp.pluck', lead:'lead.glass', accent:'glass' },
   neutral: { pad: 'pad.warm', bass: 'bass.round', arp: 'arp.pluck', lead: 'lead.brass', accent: 'metal' },
   foundry: { pad: 'pad.dark', bass: 'bass.grit', arp: 'arp.pluck', lead: 'lead.brass', accent: 'metal' },
   reliquary: { pad: 'pad.glass', bass: 'bass.cold', arp: 'arp.bell', lead: 'lead.glass', accent: 'glass' },
 };
 
 const ECHO: Record<Flavour, Arrangement['echo']> = {
+  steppe: {send:.12,steps:3,feedback:.28}, town:{send:.22,steps:2,feedback:.3}, crags:{send:.33,steps:4,feedback:.42},
   neutral: { send: 0.18, steps: 3, feedback: 0.3 },
   foundry: { send: 0.1, steps: 2, feedback: 0.22 },
   reliquary: { send: 0.34, steps: 3, feedback: 0.45 },

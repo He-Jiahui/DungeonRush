@@ -42,8 +42,8 @@ test('the stable fields other systems read are present', () => {
   }
 });
 
-test('open air: a cold moon key over warm lamps, a darker fill, lamps over fills', () => {
-  const open = themes().filter((t) => !!t.sky);
+test('moonlit citadel: a cold moon key over warm lamps, a darker fill, lamps over fills', () => {
+  const open = themes().filter((t) => t.style==='citadel');
   assert.ok(open.length >= 1, 'at least one open-air theme');
   for (const t of open) {
     const L = lightLook(t);
@@ -130,4 +130,8 @@ test('light fx builders: one instanced draw per kind, nothing for an empty list'
     for (const call of src.match(/pow\(([^,]+),/g) ?? []) assert.ok(/clamp|max|1\.0 \+/.test(call), 'guarded pow: ' + call);
   }
   d.dispose();
+});
+
+test('roads use the authored storm, lamplight and dawn key colours', () => {
+  for(const t of themes().filter(x=>['steppe','town','crag'].includes(x.style??''))) assert.equal(lightLook(t).keyColor,t.key);
 });

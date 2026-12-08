@@ -170,6 +170,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     h('span', { class: 'dr-dungeon-name' }, dungeonName(d)),
     h('span', { class: 'dr-dungeon-blurb' }, dungeonBlurb(d)),
     h('span', { class: 'dr-dungeon-meta' },
+      d.recommendedDepth ? h('span',null,tr('play.recommendedFrom',{depth:d.recommendedDepth})) : null,
       h('span', null, '\u2620 ' + finalBossName(d)),
       h('span', null, best > 0 ? tr('play.bestDepth', { best }) : tr('play.notYetSealed')),
     ));

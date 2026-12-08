@@ -1,3 +1,4 @@
+import { roadScripts } from '../bosses/roadBosses';
 import { bossScript as bellwarden } from '../bosses/bellwarden';
 import { bossScript as eclipsed } from '../bosses/eclipsed';
 import { allAbilities, allStatuses, allEnemies, allAffixes, hasAbility, getAbility, hasEnemy, getEnemy, hasStatusDef, getStatus } from '../core/registry';
@@ -33,7 +34,7 @@ for (const d of BLUEPRINTS) for (const r of d.rooms) {
   add('room',d.info.id+'/'+r.id,'name',r.name);
   add('room',d.info.id+'/'+r.id,'zone',r.zone);
 }
-for (const script of [abbot,dross,vharn,ysolde,bellwarden,eclipsed]) {
+for (const script of [abbot,dross,vharn,ysolde,bellwarden,eclipsed,...roadScripts]) {
   const info = BOSS_INFO[script.id];
   for (const field of ['name','title','intro'] as const) add('boss',script.id,field,info[field]);
   add('boss',script.id,'enrage',script.enrageText);

@@ -271,6 +271,14 @@ export class LayoutCanvas {
     return true;
   }
 
+  /** Fixed pieces can abut a ledge. Unlike scattered props, their exact positions are covered by route tests. */
+  landmark(kind:PropDef['kind'],pos:Vec2,yaw:number,scale:number,radius:number) {
+    const cells=this.cellsWithin(pos,radius+.25);
+    if(cells.some(i=>i<0 || !this.floor[i] || this.doorCell[i] || this.propSolid[i])) throw Error(`Invalid ${kind} footprint at ${pos.x},${pos.z}`);
+    for(const i of cells)this.propSolid[i]=1;
+    this.props.push({kind,pos,yaw,scale,solid:true});
+  }
+
   /**
    * Place a big citadel prop with its standard solid footprint (PROP_FOOTPRINTS × scale) under the same clearance
    * rules as prop(); returns false (and places nothing) where it does not fit.

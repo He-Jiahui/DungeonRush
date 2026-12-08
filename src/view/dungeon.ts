@@ -172,6 +172,7 @@ const AMBIENT_TYPES: Record<string, { vel: [number, number, number]; sway: numbe
 
 /** everything static (or door-animated) about a dungeon layout, plus its light pool and ambience */
 export class DungeonView {
+  private updatePiers?: (fallen:readonly number[])=>void;
   private updateOverlays?: (run:RunState)=>void;
   readonly root = new THREE.Group();
   readonly portals: PortalView[] = [];
@@ -213,7 +214,7 @@ export class DungeonView {
       this.buildHallRibs(layout);
     } else if (t.sky && t.style && t.style !== 'dungeon') {
       roadTerrain(layout,this.root,this.d,q);
-      dressRoad(layout,this.root,this.d);
+      this.updatePiers=dressRoad(layout,this.root,this.d);
       this.updateOverlays=roadOverlays(layout,this.root,this.d,getBlueprint(layout.dungeonId).overlays??[]);
     } else {
       this.buildFloor(layout, anisotropy);
@@ -225,7 +226,7 @@ export class DungeonView {
     this.vegetation = this.citadel ? new VegetationView(layout, q, time, kd) : null;
     if (this.vegetation) this.root.add(this.vegetation.root);
     for (const door of layout.doors) this.buildDoor(door, time);
-    this.buildProps(layout.props, time);
+    this.buildProps(t.style==='steppe'?layout.props.filter(p=>p.kind!=='stalagmite'):layout.props, time);
     this.buildPortals(layout.rooms);
     // drawn straight to the canvas (no composer) the additive fx add in display space and read much stronger
     this.buildHalos(layout.lights, time, kd, q.composer ? 1 : 0.5);
@@ -1088,6 +1089,7 @@ export class DungeonView {
 
   update(realDt: number, simDt: number, focus: Vec2, objective: Vec2 | null, camera: THREE.Vector3, run?:RunState): void {
     if(run) this.updateOverlays?.(run);
+    if(run?.fallenPiers) this.updatePiers?.(run.fallenPiers);
     const L = this.layout;
     this.flickerT += simDt;
     // doors

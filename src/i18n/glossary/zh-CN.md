@@ -33,3 +33,71 @@ Translate descriptive names for classes, abilities, enemies, bosses, rooms, dung
 For Moonwake and the four additional classes, use the preview catalog's class name and resourceName pairs, and the companion names keyed by class (not seat). Keep the same terms for each room's wing in the run panel and arrival card. In boss instructions, “guardian” as a player target means the tank; distinguish that from a named enemy guardian. In Shared Vigil the party stacks to split the hit; in Umbral Brand the marked players spread. Native review of these additions is PENDING.
 
 The three ranged damage classes (t612u) follow the same rules: bound fiends, snares and storm posts are translated descriptively, never as a borrowed term from another game. A Gnawling clings to one enemy, a snare waits until an enemy steps in, and a storm post stays where it was carved; native reviewers should check that the tooltips make those three behaviours distinct. Native review of these additions is PENDING.
+
+## The Burgrave’s Toll (preview, native review pending)
+
+- Ashwind Steppe — 灰风草原
+- Tallowgate — 脂灯关
+- The Shriven Crags — 赦罪群崖
+- The Wagon-Ring — 环车营地
+- The Long Grass — 长草地
+- The Leaning Ring — 倾斜石环
+- The Dry Ford — 干涸渡口
+- The Branding Ground — 烙印场
+- Shelfcloud Rise — 棚云高地
+- The Stone Row — 列石长堤
+- The Unbroken Ring — 未破之环
+- Tollgate Yard — 关卡前庭
+- Chandlers' Row — 制烛街
+- Assay Square — 鉴定广场
+- The Snuffed Quarter — 熄灯区
+- The Dousing Floor — 熄灯工坊
+- Watchgate Parade — 卫门校场
+- The Gilded Stair — 镀金阶梯
+- The Counting Hall — 清账大厅
+- Roadfoot Shrine — 山脚神龛
+- The Switchback Meadows — 回折草甸
+- Veilwater Shelf — 纱瀑岩台
+- The Hanging Cloisters — 悬空回廊
+- The Guest-Hall — 待客厅
+- The Weighing Floor — 称量台
+- The Last Flight — 末段石阶
+- The Scale Gate — 衡门
+- Cinderhorn, the Branded Bull — 烙印公牛烬角
+- Orrun the Unbridled — 不羁者奥伦
+- The Wickless Queen — 无芯女王
+- Burgrave Anselm Vasse — 城伯安塞尔姆·瓦斯
+- The Pale Hosteller — 苍白旅舍主人
+- Meridane the Half-Lit — 半明者梅里丹
+- Ringbreaker Reaver — 破环劫掠者
+- Cindershod Bowrider — 烬蹄骑射手
+- Ringbreaker Frontcaller — 破环唤风者
+- Ash Jackal — 灰原胡狼
+- Ringbreaker Torchrunner — 破环持炬者
+- Cindershod Outrider — 烬蹄游骑兵
+- Wickless Footpad — 无芯会劫匪
+- Wickless Snuffer — 无芯会熄灯人
+- Cutpurse — 扒手
+- Vat-Yard Bruiser — 油坊打手
+- Gilt Liveryman — 镀金卫士
+- Gilt Boltman — 镀金弩手
+- Link-Boy — 执炬童
+- Gate-Bailiff — 城门执事
+- Scree Ram — 碎坡岩羊
+- Scarpkin Talon — 崖民投矛手
+- Cliff Shrike — 崖伯劳
+- Scarpkin Roost-Guard — 崖民守巢者
+- Gorge Gust — 峡谷风灵
+- Screeling — 碎石灵
+- Tor Elemental — 岩峰元素
+- Wayworn Pilgrim — 磨尽的朝圣者
+- Pale Cupbearer — 苍白执杯者
+- Hollow Penitent — 空壳忏悔者
+- Laud — 颂使
+- Lapse — 堕使
+- Lesser Weigher — 次席司衡者
+- Eaves Dartsman — 檐上投镖手
+- Tallyman — 计税吏
+- Scarpkin Gustcaller — 崖民唤风者
+- Fallwater Sprite — 瀑水精灵
+- Rafter Bat — 梁间蝠群

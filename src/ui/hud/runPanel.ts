@@ -1,3 +1,5 @@
+import { getBlueprint } from '../../run/dungeons';
+import { onPatch,chalkAt } from '../../run/roadFloors';
 import { affixDesc, affixName, roomName, roomZone } from '../content';
 import { t as tr } from '../../i18n';
 import { renderMsg } from '../../i18n/messages';
@@ -26,6 +28,7 @@ export class RunPanel {
   private readonly room: Txt;
   private readonly wave: Txt;
   private readonly objective: Txt;
+  private readonly groundCue=new Txt(h('span',{class:'dr-zone'}));
   private readonly penaltyEl: HTMLElement;
   private lastSecond = NaN;
   private deathLimit = -1;
@@ -64,7 +67,7 @@ export class RunPanel {
       h('div', { class: 'dr-run-row' }, h('small', null, tr('hud.deaths')), this.deaths, deathTextEl),
       this.forcesEl,
       this.affixes,
-      this.zoneEl,
+      this.zoneEl, this.groundCue.el,
       h('div', { class: 'dr-run-room' }, roomEl, waveEl),
       objEl,
     );
@@ -127,6 +130,13 @@ export class RunPanel {
     flag(this.forcesEl, 'is-done', frac >= 1);
     show(this.forcesEl, req > 0);
 
+    let cue='';
+    if(run.wind!==undefined) cue=tr('hud.wind')+' '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(run.wind/(Math.PI/4))+8)%8];
+    if(run.floorActive){const patches=getBlueprint(run.info.id).overlays??[],i=patches.findIndex((p,i)=>run.floorActive![i]&&onPatch(p,session.player.pos));
+      if(i>=0){const p=patches[i];cue=tr(p.kind==='unlit'?'hud.overlay.unlit':p.kind==='wornway'?'hud.overlay.wornway':chalkAt(p,session.player.pos,run.scaleAngle??0)?'hud.overlay.chalk':'hud.overlay.ink');}}
+    const marked=run.weighMarks?.[session.playerId];
+    if(marked!==undefined)cue+=' → '+tr(marked?'hud.overlay.chalk':'hud.overlay.ink');
+    this.groundCue.set(cue);show(this.groundCue.el,!!cue);
     const room = run.rooms[run.roomIndex];
     this.zone.set(room?.zone ? roomZone(run.info.id,room.id) : '');
     show(this.zoneEl, !!room?.zone);

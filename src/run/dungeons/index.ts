@@ -8,10 +8,10 @@ import { RELIQUARY } from './reliquary';
 import { STEPPE } from './steppe';
 export const ROADS: readonly Blueprint[] = [STEPPE, TALLOWGATE, CRAGS];
 
-export const BLUEPRINTS: readonly Blueprint[] = [EMBERFALL, RELIQUARY, MOONWAKE];
+export const BLUEPRINTS: readonly Blueprint[] = [EMBERFALL, RELIQUARY, MOONWAKE, ...ROADS];
 
 export function getBlueprint(dungeonId: string): Blueprint {
-  const bp = ROADS.find((b) => b.info.id === dungeonId) ?? BLUEPRINTS.find((b) => b.info.id === dungeonId);
+  const bp = BLUEPRINTS.find((b) => b.info.id === dungeonId);
   if (!bp) throw new Error('unknown dungeon id: ' + dungeonId);
   return bp;
 }

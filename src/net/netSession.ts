@@ -1,3 +1,4 @@
+import { changePier } from '../run/standingStones';
 import type {
   ISessionView,
   WorldView,
@@ -136,6 +137,10 @@ export class NetSession implements ISessionView {
   }
   apply(s: Snapshot, at = performance.now()) {
     this.world.apply(s, at);
+    if(s.run.fallenPiers){
+      for(const i of this.run.fallenPiers??[]) if(!s.run.fallenPiers.includes(i)) changePier(this.world.layout,i,false);
+      for(const i of s.run.fallenPiers) changePier(this.world.layout,i,true);
+    }
     Object.assign(this.run, s.run);
     this.queue.push({ tick: s.tick, events: s.events });
     while (this.queue.length > 1 && this.queue[0].tick < s.tick - 120) {

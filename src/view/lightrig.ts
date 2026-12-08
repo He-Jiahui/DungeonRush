@@ -63,13 +63,14 @@ export function lightLook(t: ThemeDef): LightLook {
   if (t.sky) {
     // moonlit open air (the LanternTown family): a cold key, a darker navy fill so lamp pools pop, a navy sky dome
     // for reflections, lanterns pulled toward a rich amber
+    const road = t.style === 'steppe' || t.style === 'town' || t.style === 'crag';
     const zenith = t.sky.zenith;
     const horizon = t.sky.horizon;
     return {
       hemiSky: mixHex(t.ambient, 0x7f8fbc, 0.4),
       hemiGround: mixHex(scaleHex(t.floor, 0.2), 0x161c2c, 0.65),
       hemiIntensity: 1.5,
-      keyColor: mixHex(t.key, 0x8eaaff, 0.18),
+      keyColor: road ? t.key : mixHex(t.key, 0x8eaaff, 0.18),
       keyIntensity: 3.1,
       shadowHalf: 30,
       cameraFar: 900,
@@ -86,7 +87,7 @@ export function lightLook(t: ThemeDef): LightLook {
       lampScale: 3.0,
       fillScale: 0.55,
       shaftStrength: 1,
-      wetness: 0.35,
+      wetness: t.style==='town'?.86:t.style==='steppe'?.06:.35,
     };
   }
   // enclosed: the theme's own colours; the dome is dim, the floor side carries the glow colour as bounce

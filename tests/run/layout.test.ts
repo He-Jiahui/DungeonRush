@@ -29,7 +29,7 @@ function digest(l: DungeonLayout): number {
 
 test('listDungeons exposes every dungeon with its fixed name and boss names (Emberfall first, Reliquary second)', () => {
   const list = listDungeons();
-  assert.deepEqual(list.map((d) => d.id), DUNGEONS);
+  assert.deepEqual(list.map((d) => d.id), [...DUNGEONS, 'dg.steppe', 'dg.tallowgate', 'dg.crags']);
   assert.equal(list[0].name, 'Emberfall Foundry');
   assert.equal(list[0].bossName, 'Vharn the Unquenched');
   assert.equal(list[0].minibossName, 'Kiln-Warden Dross');

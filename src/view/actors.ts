@@ -387,10 +387,10 @@ export class ActorView {
 
     // materials
     this.veil += (this.veilT - this.veil) * damp(this.veilT > this.veil ? 14 : 6, realDt);
-    let opacity = this.fade * clamp01(this.spawnT * 2.2) * this.cameraFade * (1 - 0.62 * this.veil);
+    let opacity = this.fade * clamp01(this.spawnT * 2.2) * this.cameraFade * (e.faded ? 0.4 : 1 - 0.62 * this.veil);
     if (u.y===OVERLAY.phased) opacity*=1-u.z*(low?.4:.60);
     if (u.y===OVERLAY.veil && !this.veilT) opacity*=1-.3*u.z;
-    if (active>=5) opacity=this.fade*clamp01(this.spawnT*2.2)*this.cameraFade;
+    if (active>=5) opacity=this.fade*clamp01(this.spawnT*2.2)*this.cameraFade*(e.faded?0.4:1);
     this.mat.opacity = opacity;
     // a sharp pop that falls off fast; bosses take hits constantly, so their flash is kept below the bloom threshold
     this.mat.emissive.copy(FLASH).multiplyScalar(this.flash * this.flash * (isBossish ? 0.4 : 0.85));

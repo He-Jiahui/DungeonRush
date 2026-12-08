@@ -67,6 +67,8 @@ Third-party material distributed in or with this repository
 The method references listed above and the local file esc.html were studied for METHODS only (see README "Method references").
 No code, assets or text from them is included in this repository.
 
+The Burgrave's Toll environments use original procedural meshes and arrangements. The four environment-look references above informed methods only. No reference code, artwork, shader or audio file was ported for these roads. Sky-islands informed the idea of distant rock stacks only.
+
 -------------------------------------------------------------------------------
 Ext library installs (t651u / 需求4) — vendored via npm where the game is vanilla
 three.js (not React). Official Ext shallow clones live under

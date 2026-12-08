@@ -1,3 +1,4 @@
+import { roadBosses } from './roadInfo';
 /** Display info for the run director / HUD. Names are fixed by design/plan.md; titles and intro lines are original. */
 export interface BossInfo {
   name: string;
@@ -8,6 +9,7 @@ export interface BossInfo {
 }
 
 export const BOSS_INFO: Record<string, BossInfo> = {
+  ...Object.fromEntries(roadBosses.map(b=>[b.id,{name:b.name,title:b.title,intro:b.intro,phases:b.phases.length}])),
   'boss.dross': {
     name: 'Kiln-Warden Dross',
     title: 'Keeper of the Kiln Gate',
