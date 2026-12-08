@@ -5,7 +5,6 @@ export type Assets = Map<string, { body: Buffer; mime: string }>;
 const types: Record<string, string> = {
   woff2: 'font/woff2',
   ogg: 'audio/ogg',
-  webp: 'image/webp',
   png: 'image/png',
   webp: 'image/webp',
   svg: 'image/svg+xml',

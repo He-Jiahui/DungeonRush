@@ -1,3 +1,5 @@
+import { gzipSync } from 'node:zlib';
+import { pagesEntry } from '../../scripts/pages-entry.mjs';
 import {sceneFiles} from '../../scripts/scene-files.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -17,7 +19,8 @@ test('Pages verifier rejects absolute links, sourcemaps and unlisted art assets 
     'assets/icons/manifest.json': JSON.stringify(icons),
     ...Object.fromEntries(Object.keys(icons.atlases).map(name => [`assets/icons/${name}.webp`, 'atlas'])),
     'index.html': html, 'tuning.json': '{}', 'build-info.json': '{"commit":"unknown","version":"0.1.0"}',
-    'build/main.js': '/*! @license Three.js Authors SPDX-License-Identifier: MIT */',
+    'build/main.js': pagesEntry,
+    'build/game.js.gz': gzipSync('/*! @license Three.js Authors SPDX-License-Identifier: MIT */'),
     ...Object.fromEntries(sceneFiles.map(path=>[path,'scene fixture'])),
     ...Object.fromEntries(Object.keys(cues).map(name => [`sfx/${name}.ogg`, 'sample'])),
     'LICENSES/MIT-earshot.txt': 'license', 'LICENSES/MIT-combat-vfx.txt': 'license',
@@ -40,6 +43,11 @@ test('Pages verifier rejects absolute links, sourcemaps and unlisted art assets 
   const extraArt = verify();
   assert.equal(extraArt.status, 1);
   assert.match(extraArt.stderr, /unexpected entry: assets\/icons\/unlisted\.webp/);
+  await rm(join(root, 'assets/icons/unlisted.webp'));
+  await writeFile(join(root, 'build/game.js.gz'), gzipSync('/*! @license Three.js Authors SPDX-License-Identifier: MIT */ new WebSocket()'));
+  const transport = verify();
+  assert.equal(transport.status, 1);
+  assert.match(transport.stderr, /LAN transport/);
   t.diagnostic(absolute.stderr.trim());
   t.diagnostic(map.stderr.trim());
 });

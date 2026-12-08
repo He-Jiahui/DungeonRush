@@ -1,4 +1,6 @@
 // Production build: bundles src/main.ts and copies public/ into dist/ (static, serve with any file server).
+import { gzipSync } from 'node:zlib';
+import { pagesEntry } from './pages-entry.mjs';
 import { iconFiles } from './icon-files.mjs';
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
@@ -59,6 +61,9 @@ if (pages) {
     try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
     catch { commit = 'unknown'; }
   }
+  const program = await readFile(out + '/build/main.js');
+  await writeFile(out + '/build/game.js.gz', gzipSync(program, { level: 9 }));
+  await writeFile(out + '/build/main.js', pagesEntry);
   const { version } = JSON.parse(await readFile('package.json', 'utf8'));
   const html = await readFile(out + '/index.html', 'utf8');
   await Promise.all([

@@ -37,7 +37,7 @@ try {
       const errors = [];
       const responses = [];
       const document = redirect ? base : path;
-      const expected = [[200, document], [200, base + 'build/main.js'], [200, base + 'tuning.json']];
+      const expected = [[200, document], [200, base + 'build/main.js'], [200, base + 'build/game.js.gz'], [200, base + 'tuning.json']];
       if (redirect) expected.push([301, path]);
       // Audio cues load on demand after a user gesture, from the same static mount.
       const media = new Set([...sampleFiles, ...sceneFiles, ...atlasFiles].map(file => origin + base + file));
