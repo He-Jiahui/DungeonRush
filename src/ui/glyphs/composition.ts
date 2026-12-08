@@ -13,8 +13,8 @@ function periodic(effect: EffectDef): boolean {
   if (effect.type === 'zone') {
     return !effect.oncePerTarget && !effect.trap && effect.duration > (effect.interval ?? 0.5) && effect.onTick.length > 0;
   }
-  // Sear Shut schedules three heals in its custom effect instead of applying a status.
-  if (effect.type === 'custom') return effect.id === 'mage.sear';
+  // These custom effects schedule repeated heals directly instead of applying a status.
+  if (effect.type === 'custom') return ['mage.sear', 'ash.warm', 'mask.moss'].includes(effect.id);
   if (effect.type !== 'status' || !hasStatusDef(effect.status)) return false;
   const status = getStatus(effect.status);
   return !!(status.hot || status.dot || status.periodicHeal);

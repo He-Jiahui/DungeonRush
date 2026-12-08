@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { installContent } from '../../src/content';
-import { allAbilities, allAffixes, allStatuses } from '../../src/core/registry';
+import { allAbilities, allAffixes, allStatuses, getAbility } from '../../src/core/registry';
 import { CLASS_DEFS, ITEM_BASES, PLAYER_ABILITIES } from '../../src/data';
+import { skillLayers } from '../../src/ui/glyphs/composition';
 import manifest from '../../assets/icons/manifest.json';
 
 const icons: Record<string, {atlas: string; x: number; y: number; w: number; h: number}> = manifest.icons;
@@ -37,4 +38,31 @@ test('every playable kit, item base, status and boss cast has sourced artwork', 
     assert.ok(record.source && record.sourcePath && record.license && record.groundingQuote, id);
     if (record.source === 'astra-imagegen') assert.ok(provenance.sheets[record.promptRef].prompt.includes(record.cellPrompt), id);
   }
+});
+
+
+test('skill composition retains the source class, distinct actions and resolved timing', () => {
+  installContent();
+  for (const cls of CLASS_DEFS) {
+    for (const spec of cls.specs ?? []) {
+      const rects = new Set<string>();
+      for (const id of new Set([...spec.pool, ...Object.values(spec.kit)])) {
+        const layers = skillLayers(getAbility(id));
+        assert.ok(layers, id);
+        assert.equal(layers.owner.key, cls.key, id);
+        assert.equal(layers.ultimate, id === spec.kit.ult, id);
+        assert.ok(layers.mods.length <= 2, id);
+        const rect = JSON.stringify(icons[layers.subject]);
+        assert.ok(rect && !rects.has(rect), id);
+        rects.add(rect);
+      }
+    }
+  }
+  assert.deepEqual(skillLayers(getAbility('mage.eq.sear'))?.mods, ['overtime']);
+  assert.deepEqual(skillLayers(getAbility('mage.ult'))?.mods, ['channel', 'area']);
+  const fold = getAbility('mage.fold');
+  // A self-only talent shield uses a tiny circle but cannot affect an area.
+  assert.deepEqual(skillLayers({ ...fold, effects: [...fold.effects, {
+    type: 'shield', affects: 'self', shape: { kind: 'circle', radius: 0.5 }, amount: { power: 0.6 }, duration: 3,
+  }] })?.mods, []);
 });
