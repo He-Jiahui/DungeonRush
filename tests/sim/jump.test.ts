@@ -29,7 +29,9 @@ test('Longcast jumps out of Planted Stance once every other root is clear', () =
   for (let i = 0; i < 36; i++) w.step(SIM_DT);
   assert.ok(hawk.rooted && w.hasStatus(hawk, 'st.hawk.plant'));
 
-  w.applyStatus(hawk, 'st.hawk.root', {srcId:boss.id});
+  // Main's worldview rule (74ed7e1): hostile control on a party member only lands through a completed, warned windup.
+  // Apply the second root through that warned path so it still represents an external hostile root.
+  w.applyStatusInternal(hawk, 'st.hawk.root', boss.id, undefined, undefined, 1, true);
   hawk.intent.jump = true;
   w.step(SIM_DT);
   assert.ok(!hawk.air && w.hasStatus(hawk, 'st.hawk.plant'));
