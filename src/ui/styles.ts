@@ -81,7 +81,7 @@ border-radius:.5em;padding:.7em .85em;box-shadow:0 .8em 2.4em rgba(0,0,0,.6);fon
 .dr-modal-actions{display:flex;justify-content:flex-end;gap:.6em;flex-wrap:wrap}
 
 /* hub */
-.dr-hub{display:grid;grid-template-rows:auto minmax(0,1fr);background:#08090e;overflow:hidden}
+.dr-hub{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:#08090e;overflow:hidden}
 .dr-hub-bg{position:absolute;inset:0;pointer-events:none;background:
 radial-gradient(60% 50% at 18% 108%,rgba(255,140,50,.20),transparent 70%),radial-gradient(50% 45% at 92% -8%,rgba(110,120,255,.14),transparent 70%),
 radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.65) 100%),
