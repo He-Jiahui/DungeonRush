@@ -1010,6 +1010,8 @@ export const en = {
   'play.seal': "+2 / +3 Seal",
   'play.noAffixesAtThisDepth': "No affixes at this depth. They join at depth 3, 6 and 10.",
   'play.partyMode': "Party mode",
+  'play.preparingDungeon': 'Preparing the dungeon…',
+  'play.entryFailed': 'The dungeon could not open. Try again.',
   'play.enterTheDungeon': "Enter the dungeon",
   'play.depth': "{name} · {value} · depth {depth}",
   'play.runSetup': "Run setup",

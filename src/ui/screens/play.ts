@@ -304,7 +304,6 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
       if (!dungeon) return;
       ctx.sfx('confirm');
       app.audio.unlock();
-      remember();
       app.startRun({
         dungeonId: dungeon.id, depth: state.depth, role: active.role, spec:active.index,classKey: cls.key, partyMode: state.partyMode,
         companions: state.partyMode === 'party' ? { ...profile.companions } : undefined,

@@ -179,7 +179,29 @@ class App implements IApp {
   soloOathText(role: Role): string { return oathDescription(role); }
 
   startRun(opts: RunOptions): void {
-    if(this.lan?.state){this.openLan();return;}
+    if (this.lan?.state) {
+      this.profile.lastClass = opts.classKey ?? opts.role;
+      this.profile.lastRole = opts.role;
+      this.profile.lastDungeon = opts.dungeonId;
+      this.profile.lastPartyMode = opts.partyMode;
+      this.commitProfile();
+      this.openLan();
+      return;
+    }
+    this.ui.prepareRun(opts, () => {
+      // A hosted lobby can reconnect between the click and the next frame.
+      if (this.lan?.state) { this.ui.showHub(); this.openLan(); return; }
+      try {
+        this.startLocalSession(opts);
+      } catch (err) {
+        console.warn('[DungeonRush] dungeon entry failed:', err);
+        this.exitRun();
+        this.ui.showEntryError();
+      }
+    });
+  }
+
+  private startLocalSession(opts: RunOptions): void {
     opts = { ...opts, depth: Math.max(1, Math.floor(opts.depth) || 1) };
     // built before anything is torn down or saved: a class that does not fill the seat (or is not installed) throws here
     const session = createSession(opts, this.profile);
@@ -392,20 +414,16 @@ class App implements IApp {
     }
     const dungeons = listDungeons();
     const dungeonId = q.get('dungeon') ?? dungeons[0].id;
-    try {
-      this.startRun({
-        dungeonId,
-        depth: Math.max(1, Number(q.get('depth') ?? 1) | 0),
-        role: CLASS_ROLE[pick],
-        classKey: pick,
-        companions,
-        partyMode: q.get('mode') === 'solo' ? 'solo' : 'party',
-        autoplay: q.get('autoplay') === '1',
-        seed: q.has('seed') ? Number(q.get('seed')) >>> 0 : undefined,
-      });
-    } catch (err) {
-      console.warn('[DungeonRush] autostart refused:', err);
-    }
+    this.startRun({
+      dungeonId,
+      depth: Math.max(1, Number(q.get('depth') ?? 1) | 0),
+      role: CLASS_ROLE[pick],
+      classKey: pick,
+      companions,
+      partyMode: q.get('mode') === 'solo' ? 'solo' : 'party',
+      autoplay: q.get('autoplay') === '1',
+      seed: q.has('seed') ? Number(q.get('seed')) >>> 0 : undefined,
+    });
   }
 
   private installHook(): void {
@@ -469,6 +487,7 @@ class App implements IApp {
        * outside the hub) | hub | pause | resume | capture | speed {mult} | killHostiles | failRun
        */
       sendAction(action: string, arg: Record<string, unknown> = {}) {
+        if (app.ui.preparingRun && action !== 'hub') return false;
         const s = app._session;
         if(app.lan?.state){if(['pause','resume','capture'].includes(action)){app.lan.client.send({type:'assist'});}else return false;}
         switch (action) {
@@ -477,7 +496,8 @@ class App implements IApp {
             const dungeons = listDungeons();
             const classKey = isClassKey(arg.classKey) ? arg.classKey : undefined;
             try {
-              app.startRun({
+              // Automation callers inspect the session or a validation refusal in this same turn.
+              app.startLocalSession({
                 dungeonId: (arg.dungeonId as string) ?? dungeons[0].id,
                 depth: (arg.depth as number) ?? 1,
                 role: (arg.role as Role) ?? (classKey ? specRole({classKey,spec:(arg.spec as RunOptions['spec'])??app.profile.roles[classKey].spec??0}) : 'dps'),
