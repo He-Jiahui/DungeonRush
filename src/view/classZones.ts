@@ -55,6 +55,8 @@ interface ZState {
   dropAcc: number;
   crackle: number;
   previousTick: number;
+  /** During a re-post the telegraph uses the new sim position while the old body sinks. */
+  previousPost?: {x:number; z:number};
 }
 
 const V1 = new THREE.Vector3();
@@ -89,7 +91,10 @@ export class ClassZones {
       s = this.make(z, vis as Vis);
       this.states.set(z.id, s);
     }
-    if(z.delayLeft>0 && s.armT>=0){this.puff(s.x,s.g,s.zz,.6,EMBER_HOT);s.t=0;s.armT=-1;s.k=-1;}
+    if(z.delayLeft>0 && s.armT>=0){
+      s.previousPost={x:s.x,z:s.zz};this.puff(s.x,s.g,s.zz,.6,EMBER_HOT);
+      s.t=0;s.armT=-1;s.k=-1;s.previousTick=-1;
+    }
     s.seen = this.frame;
     s.z = z;
     s.t += dt;
@@ -127,7 +132,7 @@ export class ClassZones {
       vis, z, seen: 0, t: 0, armT: -1, k: -1, goneT: -1, sprung: false, x: 0, zz: 0, g: 0, ownerX: 0, ownerZ: 0, sx: 0, sy: 0, sz: 0,
       yaw: 0, seed: 0, drops: null, previousTick:-1, dropN: 0, dropAcc: 0, crackle: 0,
     };
-    s.vis = vis; s.z = z; s.previousTick=-1; s.t = 0; s.armT = -1; s.k = -1; s.goneT = -1; s.sprung = false; s.dropN = 0; s.dropAcc = 0; s.crackle = 0;
+    s.vis = vis; s.z = z; s.previousPost=undefined; s.previousTick=-1; s.t = 0; s.armT = -1; s.k = -1; s.goneT = -1; s.sprung = false; s.dropN = 0; s.dropAcc = 0; s.crackle = 0;
     s.x = z.shape.pos.x; s.zz = z.shape.pos.z; s.g = this.fx.k.groundAt(s.x, s.zz);
     s.seed = Math.random() * 100;
     const ov = this.fx.k.d.actors.get(z.ownerId);
@@ -438,18 +443,19 @@ export class ClassZones {
     const hawk=s.vis==='hawk_wing', circle=s.vis==='hawk_circle', swarm=s.vis==='fiend_swarm';
     const extras=hawk && k.hasActorStatus(z.ownerId,'st.hawk.mews')?2:0;
     if(hawk){const perch=owner?.bones.find(b=>b.name==='gloveHawk');perch?.scale.setScalar(prey?.fade?0:1);}
-    if(z.delayLeft>0)return;
+    const sinking=swarm && z.delayLeft>0 ? s.previousPost : undefined;
+    if(z.delayLeft>0 && !sinking)return;
     const n=swarm?6:1+extras;
     for(let i=0;i<n;i++){
       if(hawk && !prey && i===0)continue; // the rig owns the perched silhouette
       const body=(hawk||circle?P.hawk:s.vis==='fiend_hound'?P.hound:P.sprite).next();if(!body)continue;
       const a=s.t*(swarm?1.6:2)+i*Math.PI*2/n, stride=Math.sin(10*s.t+i), airborne=hawk||circle;
       const orbit=swarm?2.4+Math.sin(i*2.4+s.t):circle?3:hawk?(i?1.1:.42):0;
-      const x=s.x+Math.sin(a)*orbit, zz=s.zz+Math.cos(a)*orbit;
+      const x=(sinking?.x??s.x)+Math.sin(a)*orbit, zz=(sinking?.z??s.zz)+Math.cos(a)*orbit;
       const strike=1-clamp01(z.tickLeft/(z.def.interval??1));
       const y=k.groundAt(x,zz)+(airborne?2.2-.9*Math.pow(strike,6):s.vis==='fiend_hound'?.025+.035*Math.abs(stride):.08+.17*Math.abs(stride));
       body.group.position.set(x,y,zz);body.group.rotation.set(airborne?strike*.28:s.vis==='fiend_hound'?(prey?.fade ? .18*Math.pow(strike,4) : -.18):0,orbit?a+Math.PI/2:z.shape.yaw,airborne?.16*Math.sin(a):0,'YXZ');
-      body.group.scale.setScalar(Math.max(.01,easeOutBack(s.t/.28)));propLook(body,z.ownerId===k.pid?1:.78,1);
+      body.group.scale.setScalar(Math.max(.01,sinking?z.delayLeft/z.delay:easeOutBack(s.t/.28)));propLook(body,z.ownerId===k.pid?1:.78,1);
     }
   }
 
@@ -528,11 +534,13 @@ export class ClassZones {
     // turns to the middle, slamming its fists down there
     const fx = Math.sin(s.yaw);
     const fz = Math.cos(s.yaw);
-    const bx = s.x - fx * R * 0.15 + fz * R * 0.62;
-    const bz = s.zz - fz * R * 0.15 - fx * R * 0.62;
+    const old = z.delayLeft>0 ? s.previousPost : undefined;
+    const cx=old?.x??s.x, cz=old?.z??s.zz;
+    const bx = cx - fx * R * 0.15 + fz * R * 0.62;
+    const bz = cz - fz * R * 0.15 - fx * R * 0.62;
     const bg = k.groundAt(bx, bz);
-    const face = Math.atan2(s.x - bx, s.zz - bz);
-    const rise = easeOutCubic(clamp01(s.t / (z.delay + 0.55)));
+    const face = Math.atan2(cx - bx, cz - bz);
+    const rise = old ? clamp01(z.delayLeft/z.delay) : s.previousPost ? easeOutCubic(clamp01(s.armT/.28)) : easeOutCubic(clamp01(s.t / (z.delay + 0.55)));
     const sink = out * out;
     const H = 3.6 * S;
     const baseY = bg - (1 - rise) * H - sink * H;
