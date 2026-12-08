@@ -50,7 +50,10 @@
         }
       }
     ],
-    "events": "a9a6c13df464684379e086a235e02f027af2810e1d05d0d4be9e7059489cb13c",
+    "events": {
+      "darwin": "a9a6c13df464684379e086a235e02f027af2810e1d05d0d4be9e7059489cb13c",
+      "linux": "f077531f45997d9e09ef26b01b30392e622f014298cd158a6bc3e8e7cff46644"
+    },
     "count": 7503
   },
   "party": {
@@ -212,7 +215,10 @@
         }
       }
     ],
-    "events": "d1f7a9113075a84438cd2c42048fc721bca57360ef45bb3d895a622365c1c98a",
+    "events": {
+      "darwin": "d1f7a9113075a84438cd2c42048fc721bca57360ef45bb3d895a622365c1c98a",
+      "linux": "21d7b258c14fe13295953a6ba8d7fef52f39e4ca258fdccf89bc65f1b2e666b6"
+    },
     "count": 22375
   },
   "wire": {

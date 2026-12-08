@@ -3,5 +3,8 @@
   "frames": 362,
   "started": 1,
   "completed": 1,
-  "hash": "db1e4672fe661b6f64d91d61af43bf02d252b83b41c7604b162be6b12b2c2c1c"
+  "hash": {
+    "darwin": "db1e4672fe661b6f64d91d61af43bf02d252b83b41c7604b162be6b12b2c2c1c",
+    "linux": "ae74b55794c4f88ba1bca00ad4dcbd3a915878f4dce612f7cfe55bd42e77164d"
+  }
 }
