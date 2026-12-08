@@ -1,5 +1,6 @@
 import { BODY_CAP, chainPack, cue, engaged } from '../sim/gathering';
 import { validatePatrol } from './patrol';
+import { wildernessRuntime } from './wilderness';
 import type { Msg } from '../i18n/types';
 /**
  * The run director: owns every hostile of a run and drives the timed dungeon — phases, rooms and doors, idle packs,
@@ -145,6 +146,7 @@ class RunDirector implements IRunDirector {
   private readonly player: Entity;
   private playerRoom = 0;
   private wipeTimer: number | null = null;
+  private readonly wilderness?: ReturnType<typeof wildernessRuntime>;
   private aggressionTimer = 0;
   private shortfallAt = -Infinity;
   private nextPackId = FIRST_PACK_ID;
@@ -198,6 +200,7 @@ class RunDirector implements IRunDirector {
       ? createSoloRuntime(world, player, { live: () => !this.terminal() && this.wipeTimer === null })
       : null;
 
+    if (this.bp.ambient) this.wilderness=wildernessRuntime(world,this.bp,this.state);
     this.buildRooms();
     this.cellRoom = this.mapCells();
     for (const d of layout.doors) this.progress.set(d.id, d.open);
@@ -241,6 +244,7 @@ class RunDirector implements IRunDirector {
         if (room.packs.length > 0 && room.rt.state !== 'cleared' && this.packsDone(room)) this.clearRoom(room);
       }
       this.updateBossDoors();
+      this.wilderness?.(step, this.rooms[this.playerRoom].spec.id);
     }
     this.updateAdaptive(step);
     this.affixes.update(step);

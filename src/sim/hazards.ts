@@ -207,6 +207,13 @@ function perTarget(eff: EffectDef): boolean {
 }
 
 function tickZone(w: World, z: Zone, m: HazardMeta): void {
+  if (z.def.neutralDamage !== undefined) {
+    for (const target of w.queryShape(z.shape, e => e.team === 'party' || e.inCombat)) {
+      w.dealDamage(null, target, z.def.neutralDamage, { raw:true, canCrit:false, abilityId:z.abilityId,
+        from:z.shape.pos, stagger:z.abilityId==='herd.stampede'?100:0 });
+    }
+    return;
+  }
   const owner = m.owner;
   if (!owner) return;
   const serial = w.newSerial();
@@ -303,6 +310,10 @@ export function updateZones(w: World, dt: number): void {
       tickZone(w, z, m);
       if (z.duration <= 0) endZone(w, z, m);
       continue;
+    }
+    if (z.def.drift) {
+      z.shape.pos.x += z.def.drift.x * dt;
+      z.shape.pos.z += z.def.drift.z * dt;
     }
     z.timeLeft -= dt;
     if (z.timeLeft <= 1e-6) {

@@ -1,3 +1,4 @@
+import { ROADS } from '../../src/run/dungeons';
 /**
  * Shared fixtures for the RUN tests: brainless stand-ins for every fixed enemy id (registered only when the real
  * content is absent), a five-member test party, and a world + director built on a real dungeon layout.
@@ -20,6 +21,11 @@ const STUBS: Array<[string, EnemyTier, number]> = [
   ['boss.bellwarden', 'miniboss', 0], ['boss.eclipsed', 'boss', 0],
 ];
 
+for (const road of ROADS) {
+  const costs = new Map(Object.values(road.tables).flatMap(t => [...t.entries,t.elite]).map(e => [e.id,e.cost]));
+  for (const [id,cost] of costs) STUBS.push([id,cost === 6 ? 'elite' : cost === 1 ? 'minion' : 'normal',cost]);
+  for (const b of road.bosses) STUBS.push([b.enemyId,b.final ? 'boss' : 'miniboss',0]);
+}
 let installed = false;
 
 /** sim built-ins + run content + brainless stubs for the fixed enemy ids (registered once per process) */

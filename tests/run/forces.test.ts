@@ -8,11 +8,11 @@ import assert from 'node:assert/strict';
 import { makeRng } from '../../src/core/math';
 import { TUNING } from '../../src/core/tuning';
 import type { Entity, Vec2 } from '../../src/core/types';
-import { getBlueprint } from '../../src/run/dungeons';
+import { getBlueprint, ROADS } from '../../src/run/dungeons';
 import { compositionCost, minRolledForces, rollComposition } from '../../src/run/encounters';
 import { eventsOf, makeRun, moveParty, type RunFixture } from './helpers';
 
-const DUNGEONS = ['dg.emberfall', 'dg.reliquary', 'dg.moonwake'];
+const DUNGEONS = ['dg.emberfall', 'dg.reliquary', 'dg.moonwake', ...ROADS.map(b => b.info.id)];
 
 test('minRolledForces is a true floor for every table, budget and elite request', () => {
   const rng = makeRng(99);

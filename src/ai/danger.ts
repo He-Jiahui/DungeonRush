@@ -58,7 +58,7 @@ export function collectThreats(world: IWorld, self: Entity, out: Threat[], opts:
     if (z.delayLeft <= 0 && z.timeLeft <= 0 && z.duration > 0) continue;
     // a zone pinned to this entity cannot be outrun: its bearer only answers it with a late dodge
     const pinned = z.followId === self.id;
-    let harmful = pinned;
+    let harmful = pinned || (z.def.neutralDamage ?? 0) > 0;
     let coef = 0;
     for (const e of z.def.onTick) {
       if (e.type === 'damage') {
@@ -69,7 +69,7 @@ export function collectThreats(world: IWorld, self: Entity, out: Threat[], opts:
     if (!harmful || (pinned && z.delayLeft <= 0)) continue;
     const owner = world.getEntity(z.ownerId);
     // pinned zones may resolve their damage in script (shared blows): treat them as heavy
-    const damage = pinned && coef === 0 ? Infinity : coef * (owner ? owner.stats.power : 0) * z.amountMult;
+    const damage = z.def.neutralDamage ?? (pinned && coef === 0 ? Infinity : coef * (owner ? owner.stats.power : 0) * z.amountMult);
     out.push({ shape: z.shape, timeLeft: Math.max(0, z.delayLeft), srcId: z.ownerId, tracking: pinned, damage, swing: false });
   }
   return out;

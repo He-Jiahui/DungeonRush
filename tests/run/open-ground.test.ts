@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildLayout } from '../../src/run/layout';
-import { BLUEPRINTS } from '../../src/run/dungeons';
+import { BLUEPRINTS, ROADS } from '../../src/run/dungeons';
 import { cellIndex, clearAt, floodFrom, reached } from '../../src/run/validate';
 import { largestOpenSquare, narrowShare, overlooks, roomArea, stairs, walkableOpen } from './metrics';
 
 const vertical: Record<string, [number, number]> = { citadel: [3, 4], steppe: [3, 3], town: [1, 2], crag: [2, 6] };
-for (const bp of BLUEPRINTS.filter(b => b.info.theme.sky)) test(`${bp.info.id} offers open, reachable fighting ground`, () => {
+for (const bp of [...BLUEPRINTS, ...ROADS].filter(b => b.info.theme.sky)) test(`${bp.info.id} offers open, reachable fighting ground`, () => {
   for (const seed of [1, 3, 42]) {
     const layout = buildLayout(bp.info.id, seed);
     const walk = walkableOpen(layout);

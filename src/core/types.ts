@@ -191,6 +191,8 @@ export interface ProjectileEffect extends EffectBase {
   visual?: string;
 }
 export interface ZoneEffect extends EffectBase {
+  neutralDamage?: number;
+  drift?: Vec2;
   type: 'zone';
   at: Anchor;
   /** circle / ring are centred on the zone; cone / line start at the zone position along the action yaw */
@@ -1347,6 +1349,7 @@ export interface RunResult {
 }
 
 export interface RunState {
+  wind?: number;
   options: RunOptions;
   info: DungeonInfo;
   affixes: AffixDef[];
