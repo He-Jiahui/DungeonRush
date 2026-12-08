@@ -1,3 +1,4 @@
+import { gearDrawing, currencies } from './equipment';
 import { ultimates } from './skill/ultimates';
 import type { AbilityDef, Grade, GearSlot, HudRoleTag, Role, School } from '../../core/types';
 import { skillArt } from './skill/recipes';
@@ -138,15 +139,8 @@ export function gearGlyph(
     primary = slot === 'weapon' ? (bases[base ?? ''] ?? 'spear') : slot;
   const mark = bases[base ?? ''] ?? (role ? roleMark[role] : 'sigil');
   const color = grade ? GRADE[grade].hue : '#D9D6CC';
-  const layers: Layer[] = [
-    {
-      mark: primary,
-      color: color,
-      scale: role === 'dps' ? 0.76 : role === 'healer' ? 0.83 : 0.91,
-      x: role === 'dps' ? 8 : 4,
-      y: 3,
-    },
-  ];
+  const drawing = gearDrawing(slot, role, base);
+  const layers: Layer[] = drawing ? [] : [{ mark: primary, color, scale: 0.91, x: 3, y: 3 }];
   if (baseId)
     layers.push({
       mark: setEmblem ?? (slot === 'weapon' && role ? roleMark[role] : mark),
@@ -159,7 +153,7 @@ export function gearGlyph(
   if (grade === 'gold') layers.push({ mark: 'crown', color: '#FFE9A8', x: 17, y: -2, scale: 0.42 });
   for (let i = 0; i < stars; i++)
     layers.push({ mark: 'star', color: '#FFF2D3', scale: 0.24, x: 3 + i * 15, y: 0 });
-  return glyph({ layers }, label, 32);
+  return glyph({ layers, drawing, tint: color }, label, 32);
 }
 
 export function specGlyph(id: string, heavy: string, role: Role, label: string) {
@@ -181,4 +175,8 @@ export function specGlyph(id: string, heavy: string, role: Role, label: string) 
 }
 const affixes:Record<string,Mark>={'affix.lastgasp':'burst','affix.groundswell':'wave','affix.kinship':'chain','affix.gnaw':'claw','affix.cornered':'snare','affix.aegis':'shield'};
 export const affixGlyph=(id:string,name:string)=>glyph(symbol(affixes[id]??'sigil'),name,24);
-export const currencyGlyph=(key:'shards'|'xp'|'talent'|'seal'|'bindthread'|'emberglass',label:string)=>glyph(symbol(({shards:'sigil',xp:'leap',talent:'star',seal:'signet',bindthread:'knot',emberglass:'crack'} as const)[key]),label,16);
+export function currencyGlyph(key: 'shards' | 'xp' | 'talent' | 'seal' | 'bindthread' | 'emberglass', label: string) {
+  if (key === 'bindthread' || key === 'emberglass')
+    return glyph({ layers: [], drawing: currencies[key], tint: key === 'bindthread' ? '#B8D3AD' : '#EBA070' }, label, 16);
+  return glyph(symbol(({ shards: 'sigil', xp: 'leap', talent: 'star', seal: 'signet' } as const)[key]), label, 16);
+}

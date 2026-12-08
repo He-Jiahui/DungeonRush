@@ -1,6 +1,6 @@
 import {hostileMark} from '../../view/cues';
 import {VERB_PATH} from '../../data/verbGlyphs';
-import { statusMark } from '../glyphs/status/marks';
+import { statusDrawings } from '../glyphs/status/marks';
 import { glyph, symbol, skillGlyphDef } from '../glyphs';
 import type { Mark } from '../glyphs/verb/paths';
 import { abilityName, initial, statusName } from '../content';
@@ -271,7 +271,7 @@ export function statusLook(id: string): StatusLook {
                       ? 'claw'
                       : 'sigil';
   const look = {
-    mark: statusMark(id, mark),
+    mark,
     name: d ? statusName(id) : prettyId(id),
     debuff: d?.kind === 'debuff',
     primer: !!d?.primer,
@@ -280,34 +280,6 @@ export function statusLook(id: string): StatusLook {
   };
   LOOK.set(key, look);
   return look;
-}
-const sourceSubject: Record<string, Mark> = {
-  tank: 'maul',
-  dps: 'edge',
-  heal: 'lamp',
-  pal: 'bell',
-  rog: 'knot',
-  mage: 'feather',
-  priest: 'book',
-  ash: 'ember',
-  snare: 'bow',
-  gale: 'post',
-  hawk: 'wing',
-  mask: 'helm',
-  boss: 'crown',
-  affix: 'sigil',
-  solo: 'star',
-  e: 'claw',
-  road: 'banner',
-};
-function statusArt(id: string, mark: Mark) {
-  const art = symbol(mark);
-  const subject = sourceSubject[id.split('.')[1]];
-  if (subject) {
-    art.layers[0].scale = 0.84;
-    art.layers.push({ mark: subject, color: '#A8C3CE', scale: 0.42, x: 32, y: 33 });
-  }
-  return art;
 }
 interface StatusSlot {
   el: HTMLElement;
@@ -345,7 +317,7 @@ export class StatusStrip {
         if (slot.id !== s.id) {
           slot.id = s.id;
           slot.el.title = look.name;
-          slot.icon.replaceChildren(glyph(statusArt(s.id, look.mark), look.name, 24));
+          slot.icon.replaceChildren(glyph(statusDrawings[s.id] ? { layers: [], drawing: statusDrawings[s.id] } : symbol(look.mark), look.name, 24));
           flag(slot.el, 'is-debuff', look.debuff);
           flag(slot.el, 'is-primer', look.primer);
           flag(slot.el, 'is-dispellable', look.dispellable);

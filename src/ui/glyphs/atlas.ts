@@ -1,3 +1,4 @@
+import { paintDrawing, type Drawing } from './flat';
 import { paths, type Mark } from './verb/paths';
 export interface Layer {
   mark: Mark;
@@ -9,6 +10,8 @@ export interface Layer {
 }
 export interface Glyph {
   layers: Layer[];
+  drawing?: Drawing;
+  tint?: string;
   rim?: string;
   double?: boolean;
   field?: string;
@@ -46,6 +49,7 @@ export function paint(c: CanvasRenderingContext2D, def: Glyph) {
     c.strokeRect(3, 3, 58, 58);
     if (def.double) c.strokeRect(7, 7, 50, 50);
   }
+  if (def.drawing) paintDrawing(c, def.drawing, def.tint ?? ink);
   for (const l of def.layers) layer(c, l);
   def.pips
     ?.slice(0, 2)
