@@ -19,7 +19,15 @@ function road(id, poses) {
     },
   ];
 }
+// Frame sets for a source comparison: reachable player position, unchanged game renderer and actors.
+const fidelity = [
+  ['steppe','drove-road',43,48,.14,.105,6.4], ['steppe','wardrings',112,73,1.45,.09,5.8],
+  ['tallowgate','assay-court',138,102,1.64,.105,7], ['tallowgate','river-gate',100,16,0,.14,8],
+  ['crags','dawn-terrace',50,16,0,.095,7], ['crags','vale-overlook',101,213,-.04,.26,5.1], ['crags','veilwater-lookout',132,125,.24,.2,6], ['crags','hanging-cloister',202,101,1.17,.22,5], ['crags','lake-rim',32,146,-.72,.18,6],
+  ['moonwake','bailey',116,74,.64,.11,7], ['emberfall','causeway',28,17,0,.15,5.4], ['reliquary','nave',32,16,1.55,.18,7],
+].map(([id,name,x,z,yaw,pitch,distance])=>({name,run:new Function('h',`h.ensure('dg.${id}',Q);h.pose(${JSON.stringify({x,z,yaw,pitch,distance,settle:16})});`)}));
 export const SETS = {
+  fidelity,
   steppe: road('dg.steppe', [
     ['wagon-ring', 44, 22, 0, 0.16, 7],
     ['leaning-ring', 110, 74, 1.4, 0.24, 10],

@@ -152,9 +152,9 @@ a handful of numbers rather than scattered constants:
 |---|---|---|
 | Atmosphere | `atmosphere.ts` | one fog model for every material: distance haze that drifts to the horizon colour, a height mist pooled below the floor with slow drifting noise, a glow in the haze toward the moon, a clear zone around the camera so fights stay readable |
 | Sky | `sky.ts` | cloud dome with a soft moon, corona and stars; a sea of clouds under the citadel; five hazed ridge lines and distant lit towers for scale |
-| Light | `lightrig.ts`, `lampfx.ts`, `citadel.ts` | a cold moon key with soft shadows over a darker fill, warm baked lantern pools with a wash at the wall feet, a procedural sky environment map for stone and armour sheen, wet paving, lantern glare, mist cones under lamp posts and moon shafts through arches |
+| Light | `lightrig.ts`, `lampfx.ts`, `citadel.ts` | a cold moon key with soft shadows over a darker fill, warm baked lantern pools with a wash at the wall feet, the source sky probe for stone and armour sheen, wet paving, lantern glare, mist cones under lamp posts and moon shafts through arches |
 | Vegetation | `vegplan.ts`, `vegetation.ts` | a deterministic planting plan (lawn in the cloister garth, verges at wall feet, tufts in paving joints, ferns, flower drifts, ivy, leaf-card tree crowns, conifer silhouettes beyond the walls) drawn instanced with gust-and-flutter wind |
-| Post | `post.ts` | Neutral tone curve (keeps the danger orange-red on hue), soft-knee bloom, one grade pass (contrast, saturation, hue-preserving split tone, vignette, grain, dither), light shafts from the visible moon |
+| Post | `post.ts` | Scene-specific ACES / AgX, HDR bloom, one grade pass (contrast, saturation, hue-preserving split tone, vignette, grain, dither), light shafts from the visible moon |
 
 **Moonwake Citadel** is the showcase: amber lamps on a navy night above a sea of clouds. **Emberfall Foundry** gets a
 low warm smoke, ember-brown far haze and forge bounce in its environment light; **The Drowned Reliquary** a cold floor
@@ -273,19 +273,11 @@ design/plan.md  design intent and rules                 tests/     node:test sui
 
 ## Method references and licences
 
-Design methods only — no code, assets, names or text — were studied from: World of Warcraft Mythic+/raid and Diablo design in
-general; the MIT-licensed repos `StarKnightt/golden-line`, `zalo/LanternTown`,
-`MeltTheManual/stonehenge-solstice`, `Leonxlnx/unsung-vale`; `StarKnightt/sky-islands` (no licence → methods only); and a
-local single-file reference game (hit feel and enemy AI methods). None of their content is in this repository.
-
-For the environment look (see "Environment look" above), the four MIT scenes were studied again for their recipes and
-are credited in `NOTICE` section 4: `zalo/LanternTown` (amber lanterns on navy, a halo on every fitting, wet paving,
-moonlit cloud), `StarKnightt/golden-line` (layered hazed ridges, land fading into the sky colour, restrained bloom),
-`MeltTheManual/stonehenge-solstice` (instanced grass with gusts, haze tinted by the light) and `Leonxlnx/unsung-vale`
-(leaf-cluster crowns, flower spikes, height haze, light shafts, split-tone grade). All four are fully procedural and
-carry no reusable third-party art, so the look here is new procedural code written for this renderer; nothing was
-copied. `StarKnightt/sky-islands` and `yisky/rainy-night-webgpu` have no licence: ideas only (a sea of clouds below
-the play space, backlit haze, warm pools in cold fog).
+The three roads and the sealed dungeons use scenery adapted from `StarKnightt/golden-line`,
+`MeltTheManual/stonehenge-solstice`, `zalo/LanternTown`, and `Leonxlnx/unsung-vale`. The playable renderer uses
+local meshes, source-authored shaders and offline bakes; it never contacts the upstream demos. See `NOTICE` §4
+and `LICENSES` for exact sources, revisions and rights. Sky-islands, rainy-night-webgpu, the local reference game
+and general raid and action-RPG designs remain methods only.
 
 For the original implementation of Moonwake Citadel, the four added classes and the three ranged damage classes, only those repositories' READMEs, design notes and source comment headers were read, for
 methods: building architecture from a small parametric kit at three scales of detail, far silhouettes and fog that keep

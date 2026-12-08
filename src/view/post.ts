@@ -1,3 +1,4 @@
+import {valeCurve} from './scenes/vale-curve';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -31,6 +32,7 @@ export interface PostLook {
   // ---- tone mapping (scene-referred HDR -> display) ----
   /** tone curve under OutputPass (and in the materials on the low tier) */
   toneMapping: ToneCurve;
+  scatter?: boolean;
   /** renderer.toneMappingExposure on the composer tiers */
   exposure: number;
   /** low tier only (no bloom, no grade): tone curve and exposure used there, tuned to land near the graded frame */
@@ -118,11 +120,18 @@ const BASE: PostLook = {
 /** per-theme finishing; unknown themes derive their split tone from their fog and key colours */
 export function postLook(theme: ThemeDef): PostLook {
   switch (theme.id) {
+    // adapted from StarKnightt/golden-line/src/render/pipeline.js at 279ad16b35cb5518c3bb581a433df336e0761625
+    case 'theme.steppe': return {...BASE,toneMapping:'aces',lowToneMapping:'aces',exposure:1.02,lowExposure:1.02,bloom:.45,bloomRadius:.55,bloomThreshold:1.35,bloomKnee:.01,contrast:1,saturation:1,shadowTintAmount:0,highlightTintAmount:0,lift:0,grain:0,vignette:0};
+    // adapted from zalo/LanternTown/web/glbtown/main.js at 35caee91a7f8f2bbebe07b7da8265c80dc333ca6
+    case 'theme.tallowgate': return {...BASE,scatter:true,toneMapping:'aces',lowToneMapping:'aces',exposure:.72,lowExposure:.72,bloom:.8,bloomThreshold:.72,bloomRadius:.72,contrast:1,shadowTintAmount:0,highlightTintAmount:0,lift:0,vignette:.2,grain:0,saturation:1};
+    // adapted from Leonxlnx/unsung-vale/src/engine/pipeline.js at 9f61b0d80b18c6cf661f72372545b3f9214fb455
+    case 'theme.crags': return {...BASE,toneMapping:'agx',lowToneMapping:'agx',exposure:.64,lowExposure:.64,bloom:.24,bloomRadius:.66,bloomThreshold:1.2,contrast:1,saturation:1,shadowTintAmount:0,highlightTintAmount:0,lift:0,vignette:.22,grain:.004};
     case 'theme.moonwake':
       // LanternTown night + golden-line dusk: navy shadows, amber/cream highlights, wide soft lamp halos, moon shafts
       return {
         ...BASE,
-        exposure: 1.08,
+        scatter:true,toneMapping:'aces',lowToneMapping:'aces',
+        exposure: .8,
         lowExposure: 1.1,
         bloom: 0.85,
         bloomRadius: 0.7,
@@ -149,9 +158,10 @@ export function postLook(theme: ThemeDef): PostLook {
       // forge: deep warm shadows, ember highlights; enclosed, so no shafts
       return {
         ...BASE,
-        exposure: 1.3,
+        toneMapping:'aces',lowToneMapping:'aces',
+        exposure: 1.1,
         lowExposure: 1.1,
-        bloom: 1,
+        bloom: .55,
         bloomRadius: 0.55,
         bloomThreshold: 0.85,
         bloomKnee: 0.6,
@@ -170,7 +180,8 @@ export function postLook(theme: ThemeDef): PostLook {
       // drowned crypt: teal-black shadows, pale aqua highlights
       return {
         ...BASE,
-        exposure: 1.3,
+        toneMapping:'agx',lowToneMapping:'agx',
+        exposure: 1.12,
         lowExposure: 1.1,
         bloom: 1,
         bloomRadius: 0.6,
@@ -575,6 +586,7 @@ export class PostStack {
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), q.bloomStrength, BASE.bloomRadius, BASE.bloomThreshold);
     composer.addPass(this.bloom);
     this.output = new OutputPass();
+    this.output.material.fragmentShader=this.output.material.fragmentShader.replace('varying vec2 vUv;',valeCurve+'\nvarying vec2 vUv;').replace('AgXToneMapping( gl_FragColor.rgb )','valeCurve( gl_FragColor.rgb * toneMappingExposure )');
     composer.addPass(this.output);
     this.grade = new ShaderPass(GradeShader);
     composer.addPass(this.grade);
@@ -603,7 +615,13 @@ export class PostStack {
     }
     if (this.bloom) {
       this.bloom.radius = look.bloomRadius;
-      this.bloom.threshold = look.bloomThreshold;
+      // adapted from zalo/LanternTown/web/engine/natbloom.js at 35caee91a7f8f2bbebe07b7da8265c80dc333ca6
+      // Its natural bloom interpolates toward the normalized pyramid without a bright-pass threshold.
+      this.bloom.threshold = look.scatter ? -.1 : look.bloomThreshold;
+      const blend=this.bloom.blendMaterial;
+      blend.blending=look.scatter?THREE.CustomBlending:THREE.AdditiveBlending;
+      if(look.scatter){blend.blendSrc=THREE.OneFactor;blend.blendDst=THREE.OneMinusConstantAlphaFactor;blend.blendAlpha=.14*this.bloomScale;}
+      blend.needsUpdate=true;
       (this.bloom.highPassUniforms as Record<string, THREE.IUniform>).smoothWidth.value = Math.max(0.01, look.bloomKnee);
     }
     if (this.grade) {
@@ -637,6 +655,12 @@ export class PostStack {
     this.applyShafts();
   }
 
+  /** No bloom in the Solstice source; blend the two rigs at the edge of the Wardrings. */
+  setSolsticeWeight(w:number) {
+    this.renderer.toneMappingExposure=1.02-.16*w;
+    if(this.bloom)this.bloom.strength=this.q.bloomStrength*.45*this.bloomScale*(1-w);
+  }
+
   /** player setting: reduce-flash scales the bloom down */
   setBloomScale(k: number): void {
     this.bloomScale = k;
@@ -645,7 +669,10 @@ export class PostStack {
   }
 
   private applyBloom(): void {
-    if (this.bloom) this.bloom.strength = this.q.bloomStrength * (this.look?.bloom ?? 1) * this.bloomScale;
+    if (this.bloom) {
+      if(this.look?.scatter){this.bloom.blendMaterial.blendAlpha=.14*this.bloomScale;this.bloom.strength=.14*this.bloomScale/9;}
+      else this.bloom.strength = this.q.bloomStrength * (this.look?.bloom ?? 1) * this.bloomScale;
+    }
   }
 
   private applyShafts(): void {

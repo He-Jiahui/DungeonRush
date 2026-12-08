@@ -1,3 +1,4 @@
+import {sceneryReady} from '../scenes/assets';
 /**
  * Development harness for the view: boots a real session (autoplay party) in a bare page and exposes a frame-stepped
  * driver on window.__viewHarness so headless browsers can stage deterministic scenes and screenshots.
@@ -19,6 +20,7 @@ import { createView } from '../index';
 type Until = 'windup' | 'projectile' | 'zone' | 'combo' | 'damage' | 'arming';
 
 class Harness {
+  readonly sceneryReady = sceneryReady;
   readonly view: IView = createView();
   session: IGameSession | null = null;
   settings: Settings = { ...defaultSettings(), quality: 'medium' };

@@ -124,9 +124,9 @@ export function runSelfTests(session: IGameSession | null, view: IView, liveHitS
     if (look.shaderFailures > 0) problems.push(look.shaderFailures + ' shader programs failed to link');
     if (!(look.lights > 0)) problems.push('no lights');
     if (look.openAir) {
-      if (!(look.lamps > 0)) problems.push('no lanterns');
+      if ((look.theme==='theme.tallowgate'||look.theme==='theme.moonwake') && !(look.lamps > 0)) problems.push('no lanterns');
       if (!look.sky) problems.push('no sky');
-      if (!look.vegetation || !(look.vegetation.blades > 0) || !(look.vegetation.plants > 0)) problems.push('no vegetation');
+      if (look.theme!=='theme.tallowgate' && (!look.vegetation || !(look.vegetation.blades > 0) || !(look.vegetation.plants > 0))) problems.push('no vegetation');
     } else if (look.sky) problems.push('sky inside an enclosed dungeon');
     out.environmentLook = {
       pass: problems.length === 0,

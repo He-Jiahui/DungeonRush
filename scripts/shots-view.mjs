@@ -8,7 +8,7 @@
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile, cp } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 /** stand the companions a few metres ahead of the player, either side of the view line (runs inside the page) */
@@ -39,6 +39,7 @@ const dir = arg('harness', '.cache/harness');
 
 await mkdir(dir, { recursive: true });
 await mkdir(out, { recursive: true });
+await cp('public/scenes',dir+'/scenes',{recursive:true});
 await build({ entryPoints: ['src/view/dev/harness.ts'], bundle: true, format: 'esm', target: 'es2022', outfile: dir + '/harness.js', sourcemap: true, logLevel: 'warning' });
 await writeFile(dir + '/index.html', '<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>view harness</title></head><body><script type="module" src="harness.js"></script></body></html>');
 
@@ -115,7 +116,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: !headed, ar
 const errors = [];
 const stats = {};
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const page = await browser.newPage({ viewport: { width: Number(arg('width','1280')), height: Number(arg('height','800')) } });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
   await page.goto('http://127.0.0.1:' + port + '/');
@@ -124,6 +125,7 @@ try {
     const t0 = Date.now();
     const src = '(' + shot.run.toString() + ')(window.__viewHarness)';
     await page.evaluate(([src, q]) => { window.Q = q; return (0, eval)(src); }, [src, quality]);
+    await page.evaluate(() => window.__viewHarness.sceneryReady());
     await page.evaluate(() => window.__viewHarness.frames(2));
     await page.screenshot({ path: out + '/' + shot.name + '.png' });
     const rep = await page.evaluate(() => { const r = window.__viewHarness.report(); return { stats: r.stats, camera: r.debug.camera, cameraViolations: r.cameraViolations, render: window.__viewHarness.renderInfo?.() }; });
@@ -149,3 +151,5 @@ try {
 }
 await writeFile(out + '/stats.json', JSON.stringify({ set, quality, stats, errors }, null, 2));
 console.log(errors.length ? 'console errors/warnings:\n' + errors.slice(0, 12).join('\n') : 'no console errors', '\nshots in ' + out);
+
+if (errors.some(e=>e.startsWith('error:')||e.startsWith('pageerror:')) || Object.values(stats).some(r=>r.render?.look?.shaderFailures)) process.exitCode=1;

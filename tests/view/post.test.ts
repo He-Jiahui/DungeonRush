@@ -40,7 +40,7 @@ test('postLook is finite and in range for every shipped theme', () => {
     assert.ok(L.bloomThreshold > 0.2 && L.bloomKnee > 0 && L.bloomKnee <= 2, t.id + ' bloom must not catch the whole floor');
     assert.ok(L.contrast >= 1 && L.contrast <= 1.6, t.id + ' contrast');
     assert.ok(L.saturation >= 0.8 && L.saturation <= 1.5, t.id + ' saturation');
-    assert.ok(L.vignette >= 0.2 && L.vignette <= 0.35, t.id + ' vignette');
+    assert.ok(L.vignette >= (t.id === 'theme.steppe' ? 0 : 0.2) && L.vignette <= 0.35, t.id + ' vignette');
     assert.ok(L.grain >= 0 && L.grain <= 0.03, t.id + ' grain');
     assert.ok(L.lift >= 0 && L.lift <= 0.04, t.id + ' lift');
     for (const c of [L.shadowTint, L.highlightTint, L.shaftColor]) assert.ok(Number.isInteger(c) && c >= 0 && c <= 0xffffff);

@@ -28,29 +28,25 @@ export function roadOverlays(l: DungeonLayout, root: THREE.Group, d: Disposer, p
           }),
         ),
       );
+      if(!inner && p.kind==='unlit')mesh.material.onBeforeCompile=shader=>{
+        shader.vertexShader='varying vec2 lampUV;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nlampUV=uv*2.-1.;');
+        shader.fragmentShader='varying vec2 lampUV;\n'+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=max(0.,1.-smoothstep(.1,1.,length(lampUV)));');
+      };
       mesh.rotation.x = -Math.PI / 2;
       group.add(mesh);
       return mesh;
     }
     if (p.kind === 'unlit') {
-      const post = new THREE.Mesh(
-        d.add(new THREE.CylinderGeometry(0.13, 0.21, 3.8, 6)),
-        d.add(new THREE.MeshStandardMaterial({ color: 0x54483a })),
-      );
-      post.position.y = 1.9;
-      group.add(post);
-      const bulb = new THREE.Mesh(
-        d.add(new THREE.OctahedronGeometry(0.55)),
-        d.add(new THREE.MeshBasicMaterial({ color: 0xffcb79 })),
-      );
-      bulb.position.y = 3.9;
-      group.add(bulb);
-      const lit = disk(p.radius, p.room === 'watchgate' ? 0xfff0cc : 0xffbd66, 0.22),
+      group.name='town-lamp-mount';
+      const bulb = new THREE.Mesh(d.add(new THREE.SphereGeometry(.105,10,8)),d.add(new THREE.MeshBasicMaterial({color:0xffdf99})));
+      bulb.position.set(.51,3.67,0);group.add(bulb);
+      const lit = disk(p.radius, p.room === 'watchgate' ? 0xfff0cc : 0xffbd66, 0.12),
         dark = disk(p.radius, 0x293d32, 0.22),
         edge = disk(p.radius, 0x88aa80, 0.85, p.radius - 0.16);
       return (on: boolean) => {
         lit.visible = !on;
         dark.visible = edge.visible = on;
+        group.userData.setLamp?.(!on);
         bulb.material.color.setHex(on ? 0x536457 : p.room === 'watchgate' ? 0xf1efd7 : 0xffcd86);
         group.visible = true;
       };

@@ -37,42 +37,43 @@ Third-party material distributed in or with this repository
 3. Development-only tools (not distributed): esbuild (MIT), TypeScript (Apache-2.0), tsx (MIT),
    playwright-core (Apache-2.0), @types/* (MIT).
 
-4. Environment-look references (methods; nothing copied)
+4. Adapted scenery (MIT)
 
-   The lighting, atmosphere, vegetation and post-processing of the game (src/view/atmosphere.ts, sky.ts, lightrig.ts,
-   lampfx.ts, post.ts, vegetation.ts, vegplan.ts) were written for this repository after studying how the following
-   MIT-licensed scenes build their look. All of them are fully procedural and ship no third-party art that could be
-   reused; no source code, shader text, texture, model, audio or prose from them is included here. They are credited
-   because their recipes informed the look (see README "Environment look"):
+   DungeonRush distributes code and offline bakes derived from these original scenes. Source-specific
+   copyright and permission notices are in LICENSES/MIT-{golden-line,stonehenge-solstice,LanternTown,unsung-vale}.txt.
+   Asset filenames below are relative to public/scenes; JavaScript and shader adaptations are in src/view/scenes
+   and the lighting / atmosphere / post stack in src/view. No upstream audio or reference stills are distributed.
 
-   - zalo/LanternTown — MIT License, Copyright (c) 2026 Johnathon Selstad.
-     https://github.com/zalo/LanternTown (studied at commit 35caee91a7f8f2bbebe07b7da8265c80dc333ca6)
-     Informed: amber lanterns on a navy night, a halo on every fitting, wet paving, a moonlit cloud deck.
-   - StarKnightt/golden-line — MIT License, Copyright (c) 2026 Prasenjit (StarKnightt).
-     https://github.com/StarKnightt/golden-line (studied at commit 279ad16b35cb5518c3bb581a433df336e0761625)
-     Informed: layered hazed ridges with mist at their feet, land fading to the sky colour, restrained bloom.
-   - MeltTheManual/stonehenge-solstice — MIT License, Copyright (c) 2026 MeltTheManual.
-     https://github.com/MeltTheManual/stonehenge-solstice (studied at commit fa8720e58d437c9aee07043b21b7658d536e669e)
-     Informed: instanced grass with a travelling gust and tip flutter, haze tinted by the light, streaked cloud.
-   - Leonxlnx/unsung-vale — MIT License, Copyright (c) 2026 The Unsung Vale contributors.
-     https://github.com/Leonxlnx/unsung-vale (studied at commit 9f61b0d80b18c6cf661f72372545b3f9214fb455)
-     Informed: leaf-cluster tree crowns, flower spikes, height haze, light shafts, a split-tone grade.
-     (That repository's audio is third-party CC BY / CC0 material, not MIT; none of it is used.)
+   StarKnightt/golden-line at 279ad16b35cb5518c3bb581a433df336e0761625 (Copyright 2026 Prasenjit):
+   https://github.com/StarKnightt/golden-line
+   src/render/{atmosphere,ridges,noise-textures,timeofday,lighting,pipeline,terrain-material}.js → golden-sky.webp,
+   sun, haze, ACES, bloom and field shader. src/vegetation/{grass,grass-geometry,grass-textures,atlas,treegen,textures}.js
+   and src/core/rng.js → wheat.webp, foliage.webp, clumps and tree geometry. src/world/{world,chunk,terrain}.js and
+   vegetation/impostor.js → golden-fields.json, woods-frames.json and woods-{albedo,normal}.webp (eight views). src/structures/
+   {tunnel,writer,textures,lineside}.js → portal and brick bore, golden-{brick,ashlar}{,-normal}.webp.
 
-   The MIT licence text with these copyright lines is in LICENSES/MIT-look-references.txt.
+   MeltTheManual/stonehenge-solstice at fa8720e58d437c9aee07043b21b7658d536e669e (Copyright 2026 MeltTheManual):
+   https://github.com/MeltTheManual/stonehenge-solstice
+   index.html → seeded weathered sarsens, triplanar lichen, layered grain/normal noise, turf, directional sun,
+   hemispheric fill and cloud dome at the Wardrings. Source lighting blends at the edge of each monument.
 
-   StarKnightt/sky-islands and yisky/rainy-night-webgpu carry NO licence. Only ideas were taken from them (a sea
-   of clouds below the play space, backlit haze, warm light pools in cold fog); no asset, code or text was copied.
+   zalo/LanternTown at 35caee91a7f8f2bbebe07b7da8265c80dc333ca6 (Copyright 2026 Johnathon Selstad):
+   https://github.com/zalo/LanternTown
+   town/layout.py, release/ generators and the portable bake documented in the pinned README (town_lo.glb,
+   out/town/town.json) → lantern.mesh.gz, lantern-{materials,cobble,sky}.webp. Baked COLOR_0, texture and glass
+   coverage are retained. web/glbtown/main.js, web/engine/{lite,natbloom}.js → sky/exposure, burner cores,
+   wet paving planar reflections and threshold-free bloom. The natural bloom method adapts Sonic Ether (Cody Darr), MIT; see the upstream
+   notices reproduced in LICENSES/LanternTown-third-party.txt. No runtime Draco or Blender is distributed.
 
-The method references listed above and the local file esc.html were studied for METHODS only (see README "Method references").
-No code, assets or text from them is included in this repository.
+   Leonxlnx/unsung-vale at 9f61b0d80b18c6cf661f72372545b3f9214fb455 (Copyright 2026 The Unsung Vale contributors):
+   https://github.com/Leonxlnx/unsung-vale
+   src/world/{terrain,terrainMaterials,landmarks,water,waterfalls,meadow,arch/*,flora/{treegen,leafAtlas,forest,grass}}.js and
+   src/engine/{sky,lighting,forge,pipeline,post}.js → court meshes, tuning spires, lattice, trees, cascade,
+   material/relief atlases, foliage, atmospheric sky probe and AgX curve. public/world/{core_h.bin,region_h.bin,world.json}
+   → resampled vale-{heights,region}.json. No public/audio or other third-party sound is used.
 
-The Burgrave's Toll environments use original procedural meshes and arrangements. Informed (Ashwind Steppe): stonehenge-solstice, standing-stone placement and ground variation.
-Informed (Ashwind Steppe): golden-line, storm horizon and distant flock silhouettes.
-Informed (Tallowgate): LanternTown, procedural upper storeys and coloured street lamps.
-Informed (Tallowgate): golden-line, coordinated sky, haze and light colours.
-Informed (The Shriven Crags): unsung-vale, terrace lips and waterfall silhouettes.
-Informed (The Shriven Crags): golden-line, far ridges in dawn light. No reference code, artwork, shader or audio file was ported for these roads. Sky-islands informed the idea of distant rock stacks only.
+   StarKnightt/sky-islands, yisky/rainy-night-webgpu and the local esc.html remain ideas only; no files, code
+   or media from them are included. DungeonRush owns the encounter geometry, mechanics, labels and layout.
 
 -------------------------------------------------------------------------------
 Ext library installs (t651u / 需求4) — vendored via npm where the game is vanilla
