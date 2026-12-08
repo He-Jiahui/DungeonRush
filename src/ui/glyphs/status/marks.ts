@@ -1,7 +1,9 @@
+import { gearPortraits } from './gear';
 import { polygon as p, line as l, disc as d, ring as r, shade as s, type Drawing } from '../flat';
 
 /** Each portrait is drawn for the named status. Positions are in the final 16px grid. */
 export const statusDrawings: Record<string, Drawing> = {
+  ...gearPortraits,
   'st.bared': [p(2,3,7,5,5,10,2,12),p(14,3,10,5,11,10,14,12),l(6,14,10,12)],
   'st.staggered': [l(2,4,7,4,4,8,10,8,6,13),d(12,5,2)],
   'st.taunted': [p(2,3,13,3,13,10,8,10,4,14,4,10,2,10),s(l(5,6,10,6))],
