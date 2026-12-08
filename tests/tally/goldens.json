@@ -10,10 +10,10 @@
       "classKey": "dps",
       "success": true,
       "timed": true,
-      "upgrade": 2,
-      "elapsed": 401.1499999999638,
+      "upgrade": 1,
+      "elapsed": 410.1999999999556,
       "timeLimit": 510,
-      "finalTime": 401.1499999999638,
+      "finalTime": 410.1999999999556,
       "deaths": 0,
       "deathLimit": 8,
       "forcesPct": 100,
@@ -27,31 +27,31 @@
           "classKey": "dps",
           "isPlayer": true,
           "damageDone": 37789,
-          "healingDone": 3200,
-          "damageTaken": 3230,
+          "healingDone": 3497,
+          "damageTaken": 3631,
           "deaths": 0,
           "interrupts": 14,
-          "combos": 52
+          "combos": 47
         }
       ],
-      "score": 1213
+      "score": 1196
     },
     "meters": [
       {
         "seat": "dps",
         "meters": {
           "damageDone": 37788.899999999994,
-          "healingDone": 3200,
-          "damageTaken": 3230,
+          "healingDone": 3497,
+          "damageTaken": 3631,
           "kills": 50,
           "deaths": 0,
           "interrupts": 14,
-          "combos": 52
+          "combos": 47
         }
       }
     ],
-    "events": "ed57983b8301ae86df1dc8401e6946da5495f5f627976ad4363a75e5e71d4eb9",
-    "count": 7373
+    "events": "a9a6c13df464684379e086a235e02f027af2810e1d05d0d4be9e7059489cb13c",
+    "count": 7503
   },
   "party": {
     "result": {
@@ -65,10 +65,10 @@
       "success": true,
       "timed": true,
       "upgrade": 2,
-      "elapsed": 315.60000000004163,
+      "elapsed": 327.8500000000305,
       "timeLimit": 510,
-      "finalTime": 315.60000000004163,
-      "deaths": 0,
+      "finalTime": 337.8500000000305,
+      "deaths": 1,
       "deathLimit": 13,
       "forcesPct": 100,
       "members": [
@@ -80,12 +80,12 @@
           "specId": "dps.gloamedge",
           "classKey": "dps",
           "isPlayer": true,
-          "damageDone": 27713,
+          "damageDone": 27780,
           "healingDone": 0,
-          "damageTaken": 2462,
-          "deaths": 0,
+          "damageTaken": 2678,
+          "deaths": 1,
           "interrupts": 2,
-          "combos": 30
+          "combos": 32
         },
         {
           "id": 2,
@@ -95,12 +95,12 @@
           "specId": "tank.bulwark",
           "classKey": "tank",
           "isPlayer": false,
-          "damageDone": 15575,
+          "damageDone": 17117,
           "healingDone": 0,
-          "damageTaken": 3873,
+          "damageTaken": 4169,
           "deaths": 0,
           "interrupts": 1,
-          "combos": 14
+          "combos": 13
         },
         {
           "id": 3,
@@ -110,12 +110,12 @@
           "specId": "healer.dawnmender",
           "classKey": "healer",
           "isPlayer": false,
-          "damageDone": 17878,
-          "healingDone": 11199,
-          "damageTaken": 1882,
+          "damageDone": 17409,
+          "healingDone": 10828,
+          "damageTaken": 1683,
           "deaths": 0,
-          "interrupts": 1,
-          "combos": 125
+          "interrupts": 0,
+          "combos": 118
         },
         {
           "id": 4,
@@ -125,12 +125,12 @@
           "specId": "mage.starscribe",
           "classKey": "mage",
           "isPlayer": false,
-          "damageDone": 32581,
-          "healingDone": 0,
-          "damageTaken": 2003,
+          "damageDone": 29702,
+          "healingDone": 51,
+          "damageTaken": 1398,
           "deaths": 0,
           "interrupts": 3,
-          "combos": 33
+          "combos": 34
         },
         {
           "id": 5,
@@ -140,80 +140,80 @@
           "specId": "rogue.cutthroat",
           "classKey": "rogue",
           "isPlayer": false,
-          "damageDone": 26619,
+          "damageDone": 28328,
           "healingDone": 0,
-          "damageTaken": 2274,
+          "damageTaken": 1940,
           "deaths": 0,
-          "interrupts": 2,
+          "interrupts": 4,
           "combos": 23
         }
       ],
-      "score": 1381
+      "score": 1297
     },
     "meters": [
       {
         "seat": "dps",
         "meters": {
-          "damageDone": 27713,
+          "damageDone": 27780,
           "healingDone": 0,
-          "damageTaken": 2462,
-          "kills": 18,
-          "deaths": 0,
+          "damageTaken": 2678,
+          "kills": 23,
+          "deaths": 1,
           "interrupts": 2,
-          "combos": 30
+          "combos": 32
         }
       },
       {
         "seat": "tank",
         "meters": {
-          "damageDone": 15574.5,
+          "damageDone": 17116.5,
           "healingDone": 0,
-          "damageTaken": 3873,
-          "kills": 13,
+          "damageTaken": 4168.985000000001,
+          "kills": 14,
           "deaths": 0,
           "interrupts": 1,
-          "combos": 14
+          "combos": 13
         }
       },
       {
         "seat": "healer",
         "meters": {
-          "damageDone": 17878,
-          "healingDone": 11198.71,
-          "damageTaken": 1882,
-          "kills": 6,
+          "damageDone": 17408.5,
+          "healingDone": 10827.84,
+          "damageTaken": 1683,
+          "kills": 8,
           "deaths": 0,
-          "interrupts": 1,
-          "combos": 125
+          "interrupts": 0,
+          "combos": 118
         }
       },
       {
         "seat": "dps2",
         "meters": {
-          "damageDone": 32580.5,
-          "healingDone": 0,
-          "damageTaken": 2003,
-          "kills": 30,
+          "damageDone": 29701.5,
+          "healingDone": 51,
+          "damageTaken": 1397.855,
+          "kills": 18,
           "deaths": 0,
           "interrupts": 3,
-          "combos": 33
+          "combos": 34
         }
       },
       {
         "seat": "dps3",
         "meters": {
-          "damageDone": 26619,
+          "damageDone": 28328,
           "healingDone": 0,
-          "damageTaken": 2274,
-          "kills": 16,
+          "damageTaken": 1940,
+          "kills": 19,
           "deaths": 0,
-          "interrupts": 2,
+          "interrupts": 4,
           "combos": 23
         }
       }
     ],
-    "events": "60f258fa43a8a834a42b19366aa3044c23e53b451b6effdf3f1a15c84c6b9cdf",
-    "count": 21429
+    "events": "d1f7a9113075a84438cd2c42048fc721bca57360ef45bb3d895a622365c1c98a",
+    "count": 22375
   },
   "wire": {
     "protocol": 3,
