@@ -56,7 +56,7 @@ export const AFFIX_STATUSES: readonly StatusDef[] = [
   {
     id: 'st.affix.kinship',
     name: 'Blood Kinship',
-    description: 'Avenging a fallen ally: +10% damage and +8% haste per stack.',
+    description: 'Avenging a fallen ally: +10% damage [×] and +8% haste per stack.',
     kind: 'buff',
     duration: 20,
     maxStacks: 6,
@@ -67,7 +67,7 @@ export const AFFIX_STATUSES: readonly StatusDef[] = [
   {
     id: 'st.affix.cornered',
     name: 'Cornered',
-    description: 'Frenzied at low health: +30% damage, +25% haste, +15% movement speed.',
+    description: 'Frenzied at low health: +30% damage [×], +25% haste, +15% movement speed.',
     kind: 'buff',
     duration: Infinity,
     mods: [{ stat: 'damageDealtMult', mul: 1.3 }, { stat: 'haste', add: 0.25 }, { stat: 'moveSpeed', mul: 1.15 }],

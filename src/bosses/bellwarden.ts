@@ -89,7 +89,7 @@ const abilities: AbilityDef[] = [
 
 const statuses: StatusDef[] = [
   { id: RESONANT, name: 'Resonant', kind: 'buff', duration: 12, mods: [{ stat: 'power', mul: 1.25 }], vfx: 'enrage', icon: '🛎',
-    description: 'The knell went uninterrupted: +25% damage.' },
+    description: 'The knell went uninterrupted: +25% damage [×].' },
   { id: DEAFENED, name: 'Deafened', kind: 'debuff', duration: 4, slow: 0.25, dispellable: true, vfx: 'stun', icon: '🔕',
     description: 'Ears ringing from the knell: 25% slower.' },
   { id: SHELTERED, name: 'Sheltered', kind: 'buff', duration: 0.25, invulnerable: true, vfx: 'ward', icon: '⛨',

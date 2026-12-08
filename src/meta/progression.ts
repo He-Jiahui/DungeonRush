@@ -21,7 +21,7 @@ import type { Msg } from '../i18n/types';
 import type {
   Role, RoleSummary, AbilityDef, ClassDef, ClassKey, EffectDef, GearSlot, Item, PartyMemberSpec, Profile, Scaling, Shape, SlotKey, StatMod, Stats, TalentDef, TalentMod,
 } from '../core/types';
-import { LEGACY_HIT_SHARE } from '../core/damage';
+import { rankedDamageMod, LEGACY_HIT_SHARE } from '../core/damage';
 import { CLASS_APTITUDE, CLASS_ROLE, GEAR_SLOTS, EQUIPPED_SLOTS } from '../core/types';
 import { getAbility, getClass, getStatus, hasStatusDef } from '../core/registry';
 import { applyStatMods } from '../core/stats';
@@ -414,6 +414,7 @@ function memberSpec(cls: ClassKey,b:Build,isPlayer:boolean,index:SpecIndex=0,ids
     // companions are renamed by the session; the class name is the neutral default
     name: b.cls.name,
     isPlayer,
+    damageMods: mods.flatMap(({mod,rank}) => mod.kind === 'damage' ? [rankedDamageMod(mod.mod,rank)] : []),
     stats: buildStats({...b,cls:{...b.cls,baseStats:spec.baseStats}}),
     abilities: kitAbilityIds(b.cls,loadout).map((id) => resolveAbility(id, mods)),
     loadout,

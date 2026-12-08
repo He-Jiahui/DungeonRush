@@ -303,7 +303,7 @@ export const ROGUE_STATUSES: StatusDef[] = [
   },
   {
     id: ST_CHOKED, name: 'Choked', icon: '😶‍🌫️', kind: 'debuff', duration: 1, dispellable: true, slow: 0.25,
-    description: 'Lost in the smoke: deals 20% less damage and moves 25% slower.',
+    description: 'Lost in the smoke: deals 20% less damage [×] and moves 25% slower.',
     mods: [{ stat: 'damageDealtMult', mul: 0.8 }], vfx: 'poison',
   },
   {
@@ -320,7 +320,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'rog.t.ledger', name: 'Heavier Ledger', icon: '⚖️', branch: 0, tier: 1, maxRank: 3,
-    description: 'Settle the Tally deals 10% more damage per rank.',
+    description: 'Settle the Tally deals 10% more damage per rank [×].',
     mods: [{ kind: 'ability', abilityId: 'rog.settle', field: 'damage', mul: 1.1 }],
   },
   {
@@ -336,11 +336,11 @@ const talents: TalentDef[] = [
   // ── Venomcraft: the poison ──
   {
     id: 'rog.t.brew', name: 'Potent Brew', icon: '🧪', branch: 1, tier: 0, maxRank: 4,
-    description: '+2% damage dealt per rank.', mods: [{ kind: 'stat', mod: { stat: 'damageDealtMult', mul: 1.02 } }],
+    description: '+2% damage dealt per rank [×].', mods: [{ kind: 'stat', mod: { stat: 'damageDealtMult', mul: 1.02 } }],
   },
   {
     id: 'rog.t.fangs', name: 'Long Fangs', icon: '🐍', branch: 1, tier: 1, maxRank: 2,
-    description: 'Venom Twist deals 12% more damage per rank.',
+    description: 'Venom Twist deals 12% more damage per rank [×].',
     mods: [{ kind: 'ability', abilityId: 'rog.jab3', field: 'damage', mul: 1.12 }],
   },
   {
@@ -410,7 +410,7 @@ export const ROGUE_COMPANION_BUILD: string[] = [
 export const ROGUE_PERKS: ClassPerk[] = [
   { id: 'perk.rog.roll', name: 'Third Roll', description: '+1 Fade Roll charge.', mods: [{ kind: 'ability', abilityId: 'rog.roll', field: 'charges', add: 1 }] },
   {
-    id: 'perk.rog.ledger', name: 'Short Accounts', description: 'Settle the Tally can be spent from 1 notch (costs 20 Tally) and deals 10% more damage.',
+    id: 'perk.rog.ledger', name: 'Short Accounts', description: 'Settle the Tally can be spent from 1 notch (costs 20 Tally) and deals 10% more damage [×].',
     mods: [{ kind: 'ability', abilityId: 'rog.settle', field: 'cost', add: -20 }, { kind: 'ability', abilityId: 'rog.settle', field: 'damage', mul: 1.1 }],
   },
   { id: 'perk.rog.cloak', name: 'Restless Cloak', description: 'Turncloak recharges 3 s faster.', mods: [{ kind: 'ability', abilityId: 'rog.turncloak', field: 'cooldown', add: -3 }] },

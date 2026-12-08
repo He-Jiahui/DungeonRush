@@ -212,7 +212,7 @@ export function registerSharedBossContent(): void {
     {
       id: ST_ENRAGE, name: 'Mounting Wrath', kind: 'buff', duration: Infinity, maxStacks: 30, vfx: 'enrage', icon: '🔥',
       mods: [{ stat: 'power', mul: 1.08 }],
-      description: 'The fight has gone on too long: +8% damage per stack, one stack every 10 s.',
+      description: 'The fight has gone on too long: +8% damage per stack [×], one stack every 10 s.',
     },
     {
       id: ST_QUICKEN, name: 'Quickened', kind: 'buff', duration: Infinity, maxStacks: 1, vfx: 'enrage', icon: '⏩',

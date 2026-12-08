@@ -57,7 +57,7 @@ const abilities: AbilityDef[] = [
 
 const statuses: StatusDef[] = [
   { id: STOKED, name: 'Stoked', kind: 'buff', duration: 12, mods: [{ stat: 'power', mul: 1.25 }], vfx: 'burn', icon: '♨',
-    description: 'The furnace cast went uninterrupted: +25% damage.' },
+    description: 'The furnace cast went uninterrupted: +25% damage [×].' },
 ];
 
 const hazards = [

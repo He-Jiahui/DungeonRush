@@ -226,12 +226,12 @@ const talents: TalentDef[] = [
   },
   {
     id: 'priest.t.word', name: 'Sharper Word', icon: '🤫', branch: 1, tier: 1, maxRank: 3,
-    description: 'Word of Stillness deals 15% more damage and recharges 1 s faster per rank.',
+    description: 'Word of Stillness deals 15% more damage [×] and recharges 1 s faster per rank.',
     mods: [{ kind: 'ability', abilityId: 'priest.hush', field: 'damage', mul: 1.15 }, { kind: 'ability', abilityId: 'priest.hush', field: 'cooldown', add: -1 }],
   },
   {
     id: 'priest.t.echo', name: 'Hymnal Echo', icon: '🔥', branch: 1, tier: 2, maxRank: 2,
-    description: 'Hymnal Flare and its detonation deal 15% more damage per rank.',
+    description: 'Hymnal Flare and its detonation deal 15% more damage per rank [×].',
     mods: [{ kind: 'ability', abilityId: 'priest.psalm3', field: 'damage', mul: 1.15 }],
   },
   {

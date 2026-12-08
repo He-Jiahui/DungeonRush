@@ -1,6 +1,6 @@
 import { hardControl, protectedControl, immuneToMaterial } from './materialStatuses';
 import { BODY_CAP, engaged, collapse, gatheringDeath, resetChainIfQuiet } from './gathering';
-import { CRIT_ZONE, steadyCrit, resolveHit, gatherZone, compoundZone } from '../core/damage';
+import { collectZones, rankedDamageMod, type DamageMod, CRIT_ZONE, steadyCrit, resolveHit, gatherZone, compoundZone } from '../core/damage';
 import type { Msg } from '../i18n/types';
 import { applyStatMods, defaultStats, ARMOR_CAP } from '../core/stats';
 import { getAbility, getBrainFactory, getClass, getEnemy, getStatus, hasAbility, hasBrain, hasClass } from '../core/registry';
@@ -253,6 +253,7 @@ export class World implements IWorld {
   spawnPartyMember(spec: PartyMemberSpec, pos: Vec2, yaw = 0): Entity {
     const stats = applyStatMods(spec.stats, []);
     const e = this.baseEntity(spec.isPlayer ? 'player' : 'companion', 'party', spec.classId, spec.name, stats, pos, yaw, 0.45);
+    e.damageMods = spec.damageMods?.slice();
     e.role = spec.role;
     e.specId = spec.specId;
     e.air=0;
@@ -384,7 +385,7 @@ export class World implements IWorld {
   }
 
   applyStatusInternal(
-    target: Entity, statusId: string, srcId: number | null, duration: number | undefined, stacks: number | undefined, amountMult: number, warned = false,
+    target: Entity, statusId: string, srcId: number | null, duration: number | undefined, stacks: number | undefined, amountMult: number, warned = false, abilityId?: string,
   ): StatusInstance | null {
     const def = getStatus(statusId);
     if (!target.alive) return null;
@@ -420,7 +421,7 @@ export class World implements IWorld {
       inst = { id: statusId, srcId, timeLeft: dur, duration: dur, stacks: Math.min(max, add), tickLeft: interval };
       target.statuses.push(inst);
     }
-    this.snapshotPeriodic(target, def, src, amountMult);
+    this.snapshotPeriodic(target, def, src, amountMult, abilityId);
     if(def.onApply&&src)this.applyEffects(src,def.onApply,{target,abilityId:def.id});
     if (def.mods && def.mods.length) this.recomputeStats(target);
     this.deriveFlags(target);
@@ -432,18 +433,21 @@ export class World implements IWorld {
     }
     if (def.onMaxStacks && inst.stacks >= max) {
       this.removeStatus(target,statusId);
-      return this.applyStatusInternal(target,def.onMaxStacks,srcId,undefined,1,1,warned);
+      return this.applyStatusInternal(target,def.onMaxStacks,srcId,undefined,1,1,warned,abilityId);
     }
     if (statusId === 'st.e.shelled') this.addShield(target,target.stats.maxHp*.25,dur,srcId);
     return inst;
   }
 
-  private snapshotPeriodic(target: Entity, def: StatusDef, src: Entity | null, amountMult: number): void {
+  private snapshotPeriodic(target: Entity, def: StatusDef, src: Entity | null, amountMult: number, abilityId?: string): void {
     const periodic = def.dot?.amount ?? def.hot?.amount;
     if (!periodic) return;
     const caster = src ?? target;
     let amount = this.evalScaling(periodic, caster, target) * amountMult;
-    if (def.dot && src) amount = amount * steadyCrit(src.stats.crit, src.stats.critBonus) * gatherZone(src.stats.gather, []) * compoundZone(src.stats.damageDealtMult, []);
+    if (def.dot && src) {
+      const mods = this.hitMods(src, target, def.dot.school ?? 'physical', abilityId, true, false);
+      amount = amount * steadyCrit(src.stats.crit, src.stats.critBonus) * gatherZone(src.stats.gather, mods.gather) * compoundZone(src.stats.damageDealtMult, mods.compound);
+    }
     if (def.hot && src) amount *= src.stats.healPower;
     this.rt(target).snaps.set(def.id, finiteOr(amount, 0));
   }
@@ -569,6 +573,22 @@ export class World implements IWorld {
     }}finally{this.resolvingReaction=false;}
   }
 
+  private hitMods(src: Entity, target: Entity, school: School, abilityId: string | undefined, dot: boolean, crit: boolean) {
+    const mods: DamageMod[] = [...src.damageMods ?? []];
+    for (const [entity, key] of [[src,'damageMods'], [target,'takenMods']] as const) {
+      for (const s of entity.statuses) for (const m of getStatus(s.id)[key] ?? []) mods.push(m.perStack ? rankedDamageMod(m,s.stacks) : m);
+    }
+    if (!mods.length) return {gather: [] as number[], compound: [] as number[]};
+    const marks = new Set<string>();
+    for (const s of target.statuses) {
+      marks.add(s.id); const d = getStatus(s.id);
+      if (d.primer) marks.add('primer:'+d.primer);
+      for (const tag of d.tags ?? []) marks.add('tag:'+tag);
+    }
+    return collectZones(mods,{school,abilityId,dot,crit,targetTier:target.tier ?? null,targetBared:target.bared,
+      targetShielded:target.shield>0,targetHpFrac:target.hp/target.stats.maxHp,targetMarks:marks,selfMarks:new Set(src.statuses.map(s=>s.id))});
+  }
+
   damageInternal(src: Entity | null, target: Entity, amount: number, opts: DamageOpts, redirected=false): DamageResult {
     const res: DamageResult = { dealt: 0, absorbed: 0, dodged: false, killed: false };
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return res;
@@ -613,8 +633,10 @@ export class World implements IWorld {
       if (weakness?.school === school) sceneTaken *= weakness.multiplier;
     }
     if (typeof target.custom.roadGuard === 'number') sceneTaken *= target.custom.roadGuard;
-    const critGather = crit && attacker ? [attacker.stats.critBonus] : [];
-    const probe = resolveHit({strike: amount, gatherBase: attacker?.stats.gather ?? 0, gather: critGather,
+    const mods = attacker ? this.hitMods(attacker,target,school,opts.abilityId,!!opts.dot,crit) : {gather:[] as number[], compound:[] as number[]};
+    if (crit && attacker) mods.gather.push(attacker.stats.critBonus);
+    compound.push(...mods.compound);
+    const probe = resolveHit({strike: amount, gatherBase: attacker?.stats.gather ?? 0, gather: mods.gather,
       compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: target.bared,
       armor: 0, taken: 1, shield: 0});
     let strike = amount;
@@ -629,7 +651,7 @@ export class World implements IWorld {
       }
     }
     if (strike <= 0) return res;
-    const hit = resolveHit({strike, gatherBase: attacker?.stats.gather ?? 0, gather: critGather,
+    const hit = resolveHit({strike, gatherBase: attacker?.stats.gather ?? 0, gather: mods.gather,
       compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: target.bared,
       armor: opts.ignoreArmor ? 0 : clamp(target.stats.armor, -1, ARMOR_CAP), taken: sceneTaken, shield: target.shield});
 

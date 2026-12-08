@@ -186,7 +186,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'mage.t.lodestar', name: 'Heavier Star', icon: '🌠', branch: 0, tier: 1, maxRank: 3,
-    description: 'Lodestar Bolt deals 10% more damage per rank (detonations included).',
+    description: 'Lodestar Bolt deals 10% more damage per rank (detonations included) [×].',
     mods: [{ kind: 'ability', abilityId: 'mage.lodestar', field: 'damage', mul: 1.1 }],
   },
   {
@@ -201,13 +201,13 @@ const talents: TalentDef[] = [
   },
   {
     id: 'mage.t.unwritten', name: 'Unwritten Sky', icon: '🌌', branch: 0, tier: 3, maxRank: 1,
-    description: 'Capstone: Glyphstorm recharges 15 s faster and its glyphs hit 20% harder.',
+    description: 'Capstone: Glyphstorm recharges 15 s faster and its glyphs hit 20% harder [×].',
     mods: [{ kind: 'ability', abilityId: 'mage.ult', field: 'cooldown', add: -15 }, { kind: 'ability', abilityId: 'mage.ult', field: 'damage', mul: 1.2 }],
   },
   // ── Hoarfrost: control and shatter ──
   {
     id: 'mage.t.lens', name: 'Cold Lens', icon: '🔍', branch: 1, tier: 0, maxRank: 4,
-    description: '+5% critical strike damage per rank.', mods: [{ kind: 'stat', mod: { stat: 'critBonus', add: 0.05 } }],
+    description: '+5% critical strike damage per rank [+].', mods: [{ kind: 'stat', mod: { stat: 'critBonus', add: 0.05 } }],
   },
   {
     id: 'mage.t.wide', name: 'Wider Seal', icon: '❄️', branch: 1, tier: 1, maxRank: 2,

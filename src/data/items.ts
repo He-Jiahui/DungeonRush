@@ -9,6 +9,7 @@ import {hasClass,getClass} from '../core/registry';
  * A common ilvl-10 weapon therefore gives +10 power, a mythic ilvl-66 weapon +92 power.
  * Loot item level: 10 + 5 × depth + RARITY[rarity].ilvlBonus. Upgrades add UPGRADE_ILVL per step up to RARITY.upgradeCap.
  */
+import { validateDamageCopy, validateStatMod } from '../core/damageContent';
 import type { ClassKey, ClassPerk, GearSlot, Item, Rarity, Role, StatKey, StatMod, TalentMod } from '../core/types';
 import { CLASS_ROLE } from '../core/types';
 
@@ -102,6 +103,7 @@ export const ITEM_BASES: ItemBase[] = [
   { id: 'rlc.wayfarer', slot: 'relic', name: 'Roamer\'s Compass', icon: '🧭', main: 'moveSpeed', secondaries: ['haste', 'maxHp', 'power'] },
 ];
 
+for (const b of ITEM_BASES) for (const stat of [b.main, ...b.secondaries]) validateStatMod({stat, add: 1}, true);
 const BASES_BY_ID = new Map(ITEM_BASES.map((b) => [b.id, b] as const));
 export function getItemBase(id: string): ItemBase | undefined {
   return BASES_BY_ID.get(id);
@@ -129,26 +131,27 @@ export interface PerkDef {
 export const PERKS: PerkDef[] = [
   // shared stat packages
   { id: 'perk.stalwart', name: 'Stalwart Heart', description: '+6% max health.', mods: [{ kind: 'stat', mod: { stat: 'maxHp', mul: 1.06 } }] },
-  { id: 'perk.honed', name: 'Keener Edge', description: '+5% power.', mods: [{ kind: 'stat', mod: { stat: 'power', mul: 1.05 } }] },
+  { id: 'perk.honed', name: 'Keener Edge', description: '+5% power [×].', mods: [{ kind: 'stat', mod: { stat: 'power', mul: 1.05 } }] },
   { id: 'perk.swiftfoot', name: 'Light Step', description: '+0.5 m/s move speed and +3% haste.', mods: [{ kind: 'stat', mod: { stat: 'moveSpeed', add: 0.5 } }, { kind: 'stat', mod: { stat: 'haste', add: 0.03 } }] },
   { id: 'perk.reserves', name: 'Deep Reserves', description: '+20 maximum resource and +1 resource per second.', mods: [{ kind: 'stat', mod: { stat: 'maxResource', add: 20 } }, { kind: 'stat', mod: { stat: 'resourceRegen', add: 1 } }] },
   // Holdfast
   { id: 'perk.tank.roll', name: 'Tireless Guard', cls: 'tank', description: '+1 Guard Roll charge.', mods: [{ kind: 'ability', abilityId: 'tank.dodge', field: 'charges', add: 1 }] },
-  { id: 'perk.tank.charge', name: 'Headlong', cls: 'tank', description: 'Breakline Rush recharges 2 s faster and its detonations hit 15% harder.', mods: [{ kind: 'ability', abilityId: 'tank.charge', field: 'cooldown', add: -2 }, { kind: 'ability', abilityId: 'tank.charge', field: 'damage', mul: 1.15 }] },
+  { id: 'perk.tank.charge', name: 'Headlong', cls: 'tank', description: 'Breakline Rush recharges 2 s faster and its detonations hit 15% harder [×].', mods: [{ kind: 'ability', abilityId: 'tank.charge', field: 'cooldown', add: -2 }, { kind: 'ability', abilityId: 'tank.charge', field: 'damage', mul: 1.15 }] },
   { id: 'perk.tank.roar', name: 'Thunderous Lungs', cls: 'tank', description: 'Iron Bellow reaches 25% further.', mods: [{ kind: 'ability', abilityId: 'tank.roar', field: 'radius', mul: 1.25 }] },
   { id: 'perk.tank.wall', name: 'Long Watch', cls: 'tank', description: 'Lattice Barrier lasts 30% longer.', mods: [{ kind: 'ability', abilityId: 'tank.aegis', field: 'duration', mul: 1.3 }] },
   // Vesperblade
   { id: 'perk.dps.dash', name: 'Second Shadow', cls: 'dps', description: '+1 Smoke Slip charge.', mods: [{ kind: 'ability', abilityId: 'dps.dodge', field: 'charges', add: 1 }] },
-  { id: 'perk.dps.siphon', name: 'Siphoning Edge', cls: 'dps', description: 'Gloam Lunge grants 10 Verve on use and its detonations hit 10% harder.', mods: [{ kind: 'ability', abilityId: 'dps.rend', field: 'gain', add: 10 }, { kind: 'ability', abilityId: 'dps.rend', field: 'damage', mul: 1.1 }] },
+  { id: 'perk.dps.siphon', name: 'Siphoning Edge', cls: 'dps', description: 'Gloam Lunge grants 10 Verve on use and its detonations hit 10% harder [×].', mods: [{ kind: 'ability', abilityId: 'dps.rend', field: 'gain', add: 10 }, { kind: 'ability', abilityId: 'dps.rend', field: 'damage', mul: 1.1 }] },
   { id: 'perk.dps.hex', name: 'Twin Sigils', cls: 'dps', description: '+1 Sigil Knife charge.', mods: [{ kind: 'ability', abilityId: 'dps.toss', field: 'charges', add: 1 }] },
   { id: 'perk.dps.step', name: 'Restless Step', cls: 'dps', description: 'Gloamstride recharges 2 s faster.', mods: [{ kind: 'ability', abilityId: 'dps.step', field: 'cooldown', add: -2 }] },
   // Lumenweaver
   { id: 'perk.heal.blink', name: 'Flickering Soul', cls: 'healer', description: '+1 Glimmer Hop charge.', mods: [{ kind: 'ability', abilityId: 'heal.blink', field: 'charges', add: 1 }] },
   { id: 'perk.heal.mend', name: 'Tender Light', cls: 'healer', description: 'Lantern Touch heals 12% more and costs 4 less Glow.', mods: [{ kind: 'ability', abilityId: 'heal.mend', field: 'healing', mul: 1.12 }, { kind: 'ability', abilityId: 'heal.mend', field: 'cost', add: -4 }] },
   { id: 'perk.heal.sanctuary', name: 'Wide Ground', cls: 'healer', description: 'Gleaming Ground covers a 20% wider circle.', mods: [{ kind: 'ability', abilityId: 'heal.sanctuary', field: 'radius', mul: 1.2 }] },
-  { id: 'perk.heal.lance', name: 'Refracting Lance', cls: 'healer', description: 'Prism Lance detonations hit 20% harder.', mods: [{ kind: 'ability', abilityId: 'heal.lance', field: 'damage', mul: 1.2 }] },
+  { id: 'perk.heal.lance', name: 'Refracting Lance', cls: 'healer', description: 'Prism Lance detonations hit 20% harder [×].', mods: [{ kind: 'ability', abilityId: 'heal.lance', field: 'damage', mul: 1.2 }] },
 ];
 
+for (const p of PERKS) validateDamageCopy(p, true);
 const PERKS_BY_ID = new Map(PERKS.map((p) => [p.id, p] as const));
 export function getPerk(id: string): PerkDef | undefined {
   return PERKS_BY_ID.get(id);
@@ -166,6 +169,7 @@ export function foundingPerks(cls: ClassKey): ClassPerk[] {
  */
 export function addClassPerks(cls: ClassKey, perks: readonly ClassPerk[]): void {
   for (const p of perks) {
+    validateDamageCopy(p, true);
     if (PERKS_BY_ID.has(p.id)) continue;
     const def: PerkDef = { id: p.id, name: p.name, description: p.description, cls, mods: p.mods };
     PERKS.push(def);

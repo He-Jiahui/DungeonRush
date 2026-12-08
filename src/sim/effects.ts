@@ -166,7 +166,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
         const warned = !!a && a.abilityId === ctx.abilityId && a.phase === 'windup' && a.t >= a.duration - 1e-9 &&
           ((a.duration >= 1.6 && !!ability?.interruptible) ||
            (!!footprints?.length && footprints.every(mark => pointInShape(mark, t.pos, t.radius))));
-        w.applyStatusInternal(t, eff.status, caster.id, eff.duration, eff.stacks, mult, warned);
+        w.applyStatusInternal(t, eff.status, caster.id, eff.duration, eff.stacks, mult, warned, ctx.abilityId);
       }
       return;
     }

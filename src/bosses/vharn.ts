@@ -102,7 +102,7 @@ const abilities: AbilityDef[] = [
 
 const statuses: StatusDef[] = [
   { id: STOKED, name: 'Pyre-Fed', kind: 'buff', duration: 15, mods: [{ stat: 'power', mul: 1.2 }], vfx: 'burn', icon: '🕯',
-    description: 'The pyre cast went uninterrupted: +20% damage.' },
+    description: 'The pyre cast went uninterrupted: +20% damage [×].' },
   { id: SEARING, name: 'Searing Air', kind: 'debuff', duration: SEARING_TIME, dot: { interval: 1, amount: { power: 0.2 }, school: 'fire' }, vfx: 'burn', icon: '♨',
     description: 'The forge air burns: 20 fire per second.' },
 ];

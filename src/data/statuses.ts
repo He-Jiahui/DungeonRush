@@ -71,12 +71,12 @@ export const CLASS_STATUSES: StatusDef[] = [
   },
   {
     id: 'st.nightfall', name: 'Gloaming Frenzy', icon: '🌑', kind: 'buff', duration: 6,
-    description: '+20% critical strike chance and +10% damage dealt.',
+    description: '+20% critical strike chance and +10% damage dealt [×].',
     mods: [{ stat: 'crit', add: 0.2 }, { stat: 'damageDealtMult', mul: 1.1 }], vfx: 'enrage',
   },
   {
     id: 'st.veiled', surface: 'veil', name: 'Afterimage', icon: '🌫️', kind: 'buff', duration: 3,
-    description: 'Talent: +15% damage dealt for a moment after slipping away.',
+    description: 'Talent: +15% damage dealt for a moment after slipping away [×].',
     mods: [{ stat: 'damageDealtMult', mul: 1.15 }], vfx: 'enrage', tags: ['talent'],
   },
   // ── Lumenweaver ──

@@ -80,7 +80,7 @@ test('heal and shield scale with healPower; heals are capped at max hp', () => {
 test('status effect defaults: debuffs go to the contextual enemy, buffs fall back to the caster', () => {
   const { world } = arena();
   status({ id: 'st.t.weak', kind: 'debuff', duration: 3 });
-  status({ id: 'st.t.might', kind: 'buff', duration: 3, mods: [{ stat: 'power', mul: 1.2 }] });
+  status({ id: 'st.t.might', description: 'Power [×]', kind: 'buff', duration: 3, mods: [{ stat: 'power', mul: 1.2 }] });
   const p = member(world, 'dps', [], 10, 10);
   const d = dummy(world, 10, 12);
   p.targetId = d.id;

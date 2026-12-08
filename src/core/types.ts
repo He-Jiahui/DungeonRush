@@ -1,4 +1,5 @@
 import type { SURFACE_SKINS, SURFACE_RIMS, SURFACE_OVERLAYS } from '../view/presets';
+import type { DamageMod } from './damage';
 import type { Msg } from '../i18n/types';
 /**
  * DungeonRush — SHARED CONTRACT.
@@ -489,6 +490,8 @@ export interface StatusDef {
   redirect?:{pct:number};
   /** The bearer receives this share of the applier's effective damage/healing to other targets. */
   convert?:{event:'damage'|'heal';pct:number};
+  damageMods?: DamageMod[];
+  takenMods?: DamageMod[];
   id: string;
   name: string;
   description: string;
@@ -600,6 +603,7 @@ export interface Entity {
   faded?: boolean;
   air?:number;
   specId?: string;
+  damageMods?: DamageMod[];
   partySeat?: PartySeat;
   companionOrdinal?: number;
   id: number;
@@ -736,6 +740,7 @@ export interface SpawnOpts {
 export interface PartyMemberSpec {
   specId?: string;
   resourceStart?: 'full'|'empty';
+  damageMods?: DamageMod[];
   classId: string;
   /** class key (defaults to the founding class of `role` when a hand-built spec leaves it out) */
   classKey?: ClassKey;
@@ -1116,6 +1121,7 @@ export interface INav {
 // ───────────────────────────── classes, talents, gear, profile ─────────────────────────────
 
 export type TalentMod =
+  | { kind: 'damage'; mod: DamageMod }
   /** per rank */
   | { kind: 'stat'; mod: StatMod }
   /**

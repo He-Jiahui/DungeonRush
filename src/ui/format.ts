@@ -1,4 +1,5 @@
-import { t, prettyId } from '../i18n';
+import type { DamageMod } from '../core/damage';
+import { t, tc, prettyId } from '../i18n';
 import { fmtInt, fmtPercent } from '../i18n/numbers';
 export { fmtInt };
 /**
@@ -223,9 +224,28 @@ function fieldLabel(id: string) {
   return key ? t(key) : undefined;
 }
 
+/** Describe every active condition; the literal operator remains readable in all locales. */
+export function fmtDamageMod(m: DamageMod): string {
+  const c=m.when ?? {}, parts:string[]=[];
+  const join=(a:readonly string[])=>a.join(t('fmt.damage.list'));
+  if(c.school) parts.push(t('fmt.damage.school',{v:join(c.school.map(x=>t(`fmt.damage.${x}`)))}));
+  if(c.targetTier) parts.push(t('fmt.damage.tier',{v:join(c.targetTier.map(x=>t(`fmt.damage.${x}`)))}));
+  if(c.abilityId) parts.push(t('fmt.damage.ability',{v:join(c.abilityId.map(x=>tc('ability',x,'name')))}));
+  if(c.crit) parts.push(t('fmt.damage.critical'));
+  if(c.dot!==undefined) parts.push(t(c.dot?'fmt.damage.dot':'fmt.damage.direct'));
+  if(c.targetBared!==undefined) parts.push(t(c.targetBared?'fmt.damage.bared':'fmt.damage.covered'));
+  if(c.targetShielded!==undefined) parts.push(t(c.targetShielded?'fmt.damage.shield':'fmt.damage.noShield'));
+  if(c.targetHpBelow!==undefined) parts.push(t('fmt.damage.below',{v:fmtPercent(c.targetHpBelow)}));
+  if(c.targetHpAbove!==undefined) parts.push(t('fmt.damage.above',{v:fmtPercent(c.targetHpAbove)}));
+  if(c.targetHas) parts.push(t('fmt.damage.targetHas',{v:join(c.targetHas.map(x=>x.includes(':') ? prettyId(x.split(':')[1]) : tc('status',x,'name')))}));
+  if(c.selfHas) parts.push(t('fmt.damage.selfHas',{v:join(c.selfHas.map(x=>tc('status',x,'name')))}));
+  return t('fmt.damage.line',{value:(m.value>=0?'+':'−')+trimNum(Math.abs(m.value)*100)+'%',conditions:parts.join(''),tag:m.zone==='gather'?'[+]':'[×]'});
+}
+
 /** one-line summary of a talent modifier per rank; abilityName resolves ability ids to display names */
 export function fmtTalentMod(mod: TalentMod, abilityName: (id: string) => string): string {
   switch (mod.kind) {
+    case 'damage': return fmtDamageMod(mod.mod);
     case 'stat':
       return fmtStatMod(mod.mod);
     case 'ability': {

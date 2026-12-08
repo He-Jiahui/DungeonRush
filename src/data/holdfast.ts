@@ -164,7 +164,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'tank.t.momentum', name: 'Follow-Through', icon: '🔨', branch: 1, tier: 1, maxRank: 3,
-    description: 'Anvil Drop deals 12% and Rimbreaker Bash 8% more damage per rank.',
+    description: 'Anvil Drop deals 12% [×] and Rimbreaker Bash 8% more damage per rank [×].',
     mods: [{ kind: 'ability', abilityId: 'tank.bash3', field: 'damage', mul: 1.12 }, { kind: 'ability', abilityId: 'tank.slam', field: 'damage', mul: 1.08 }],
   },
   {

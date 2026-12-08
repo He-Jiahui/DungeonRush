@@ -181,7 +181,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'gale.t.nail', name: 'Deeper Nail', icon: '🔩', branch: 0, tier: 1, maxRank: 3,
-    description: 'Stormnail deals 10% more damage per rank (detonations included).',
+    description: 'Stormnail deals 10% more damage per rank (detonations included) [×].',
     mods: [{ kind: 'ability', abilityId: 'gale.nail', field: 'damage', mul: 1.1 }],
   },
   {
@@ -196,13 +196,13 @@ const talents: TalentDef[] = [
   },
   {
     id: 'gale.t.peal', name: 'Pealing Crown', icon: '🌪️', branch: 0, tier: 3, maxRank: 1,
-    description: 'Capstone: Stormcrown Post recharges 15 s faster and its strikes hit 20% harder.',
+    description: 'Capstone: Stormcrown Post recharges 15 s faster and its strikes hit 20% harder [×].',
     mods: [{ kind: 'ability', abilityId: 'gale.ult', field: 'cooldown', add: -15 }, { kind: 'ability', abilityId: 'gale.ult', field: 'damage', mul: 1.2 }],
   },
   // ── Stormposts: the carved posts ──
   {
     id: 'gale.t.grain', name: 'Seasoned Grain', icon: '🪵', branch: 1, tier: 0, maxRank: 4,
-    description: '+5% critical strike damage per rank.', mods: [{ kind: 'stat', mod: { stat: 'critBonus', add: 0.05 } }],
+    description: '+5% critical strike damage per rank [+].', mods: [{ kind: 'stat', mod: { stat: 'critBonus', add: 0.05 } }],
   },
   {
     id: 'gale.t.carving', name: 'Deep Carving', icon: '🪓', branch: 1, tier: 1, maxRank: 2,

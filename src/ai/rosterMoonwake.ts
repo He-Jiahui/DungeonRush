@@ -37,7 +37,7 @@ export const MOON_ENEMY_STATUSES: StatusDef[] = [
   {
     id: HALLOWED,
     name: 'Hallowed',
-    description: 'Wrapped in a completed canticle: takes 25% less damage and deals 20% more.',
+    description: 'Wrapped in a completed canticle: takes 25% less damage and deals 20% more [×].',
     icon: '☾',
     kind: 'buff',
     duration: 6,

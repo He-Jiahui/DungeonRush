@@ -207,7 +207,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'snare.t.barbs', name: 'Barbed Heads', icon: '🪶', branch: 0, tier: 1, maxRank: 3,
-    description: 'Longdraw deals 10% more damage per rank (detonations included).',
+    description: 'Longdraw deals 10% more damage per rank (detonations included) [×].',
     mods: [{ kind: 'ability', abilityId: 'snare.longdraw', field: 'damage', mul: 1.1 }],
   },
   {
@@ -237,7 +237,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'snare.t.hoard', name: 'Powder Hoard', icon: '🧨', branch: 1, tier: 3, maxRank: 1,
-    description: 'Capstone: Blastcask Snare holds 2 charges and blasts 20% harder.',
+    description: 'Capstone: Blastcask Snare holds 2 charges and blasts 20% harder [×].',
     mods: [{ kind: 'ability', abilityId: 'snare.cask', field: 'charges', add: 1 }, { kind: 'ability', abilityId: 'snare.cask', field: 'damage', mul: 1.2 }],
   },
   // ── Wayfaring: staying out of reach ──

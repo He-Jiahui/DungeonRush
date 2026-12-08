@@ -190,7 +190,7 @@ export const ASHBINDER_ABILITIES: AbilityDef[] = [flick1, flick2, flick3, cinder
 export const ASHBINDER_STATUSES: StatusDef[] = [
   {
     id: ST_PASSIVE, name: 'Banked Coals', icon: '♨️', kind: 'buff', duration: Infinity,
-    description: 'Ashbinder passive: +3% damage dealt and +1 Kindling per second.',
+    description: 'Ashbinder passive: +3% damage dealt [×] and +1 Kindling per second.',
     mods: [{ stat: 'damageDealtMult', mul: 1.03 }, { stat: 'resourceRegen', add: 1 }], tags: ['passive'],
   },
 ];
@@ -203,7 +203,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'ash.t.gnaw', name: 'Ravenous Gnawling', icon: '👹', branch: 0, tier: 1, maxRank: 3,
-    description: 'Call Gnawling deals 10% more damage per rank (the seed and every bite).',
+    description: 'Call Gnawling deals 10% more damage per rank (the seed and every bite) [×].',
     mods: [{ kind: 'ability', abilityId: 'ash.gnawling', field: 'damage', mul: 1.1 }],
   },
   {
@@ -213,7 +213,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'ash.t.ruinmaw', name: 'Ruinmaw Unchained', icon: '🐲', branch: 0, tier: 3, maxRank: 1,
-    description: 'Capstone: Call the Ruinmaw recharges 15 s faster and the Ruinmaw bites 20% harder.',
+    description: 'Capstone: Call the Ruinmaw recharges 15 s faster and the Ruinmaw bites 20% harder [×].',
     mods: [{ kind: 'ability', abilityId: 'ash.ult', field: 'cooldown', add: -15 }, { kind: 'ability', abilityId: 'ash.ult', field: 'damage', mul: 1.2 }],
   },
   // ── Kindled Ruin: Cinderheart and the Gate ──
@@ -223,7 +223,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'ash.t.heart', name: 'Molten Heart', icon: '❤️‍🔥', branch: 1, tier: 1, maxRank: 3,
-    description: 'Cinderheart deals 10% more damage per rank (detonations included).',
+    description: 'Cinderheart deals 10% more damage per rank (detonations included) [×].',
     mods: [{ kind: 'ability', abilityId: 'ash.cinderheart', field: 'damage', mul: 1.1 }],
   },
   {

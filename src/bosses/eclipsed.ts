@@ -112,7 +112,7 @@ const abilities: AbilityDef[] = [
 
 const statuses: StatusDef[] = [
   { id: FERVOR, name: 'Lunar Fervour', kind: 'buff', duration: 15, mods: [{ stat: 'power', mul: 1.2 }], vfx: 'enrage', icon: '🕯',
-    description: 'The litany went uninterrupted: +20% damage.' },
+    description: 'The litany went uninterrupted: +20% damage [×].' },
   { id: UMBRAL, name: 'Umbral Chill', kind: 'debuff', duration: UMBRAL_TIME, dot: { interval: 1, amount: { power: 0.16 }, school: 'shadow' }, vfx: 'chill', icon: '🌑',
     description: 'The eclipse leaches the warmth from you: 16 shadow per second.' },
 ];

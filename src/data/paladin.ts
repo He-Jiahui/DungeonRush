@@ -219,7 +219,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'pal.t.resound', name: 'Resounding Knell', icon: '🔊', branch: 1, tier: 1, maxRank: 3,
-    description: 'Sanctus Knell and Overrule deal 10% more damage per rank.',
+    description: 'Sanctus Knell and Overrule deal 10% more damage per rank [×].',
     mods: [{ kind: 'ability', abilityId: 'pal.toll3', field: 'damage', mul: 1.1 }, { kind: 'ability', abilityId: 'pal.censure', field: 'damage', mul: 1.1 }],
   },
   {
@@ -290,7 +290,7 @@ export const PALADIN_COMPANION_BUILD: string[] = [
 
 const perks: ClassPerk[] = [
   { id: 'perk.pal.step', name: 'Sure Footing', description: '+1 Shieldstep charge.', mods: [{ kind: 'ability', abilityId: 'pal.step', field: 'charges', add: 1 }] },
-  { id: 'perk.pal.writ', name: 'Heavy Writ', description: 'Writ of Summons and its detonation hit 20% harder.', mods: [{ kind: 'ability', abilityId: 'pal.writ', field: 'damage', mul: 1.2 }] },
+  { id: 'perk.pal.writ', name: 'Heavy Writ', description: 'Writ of Summons and its detonation hit 20% harder [×].', mods: [{ kind: 'ability', abilityId: 'pal.writ', field: 'damage', mul: 1.2 }] },
   { id: 'perk.pal.stand', name: 'Lasting Ground', description: 'Sworn Ground lasts 30% longer.', mods: [{ kind: 'ability', abilityId: 'pal.stand', field: 'duration', mul: 1.3 }] },
   { id: 'perk.pal.unbowed', name: 'Ready Defiance', description: 'Unbowed recharges 3 s faster.', mods: [{ kind: 'ability', abilityId: 'pal.unbowed', field: 'cooldown', add: -3 }] },
 ];

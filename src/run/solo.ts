@@ -50,7 +50,7 @@ const pct = (x: number): string => Math.round(x * 100) + '%';
 /** the player-facing text of a role's vigil, built from the same numbers the runtime uses */
 export function vigilDescription(role: Role): string {
   const o = SOLO_VIGIL[role];
-  const parts = ['You fight without a party. Take ' + pct(1 - o.taken) + ' less damage' + (o.dealt > 1 ? ' and deal ' + pct(o.dealt - 1) + ' more' : '') + '.'];
+  const parts = ['You fight without a party. Take ' + pct(1 - o.taken) + ' less damage' + (o.dealt > 1 ? ' and deal ' + pct(o.dealt - 1) + ' more [×]' : '') + '.'];
   if (o.leech > 0) parts.push(pct(o.leech) + ' of the damage you deal heals you.');
   parts.push('Each combo restores ' + pct(COMBO_HEAL) + ' health and each kill ' + pct(KILL_HEAL) + '; out of combat you recover ' + pct(CALM_REGEN) + ' health per second.');
   parts.push('A blow that leaves you alive below ' + pct(LAST_LIGHT_AT) + ' health calls Last Light, at most once every ' + LAST_LIGHT_COOLDOWN + ' s (dying does not reset it).');

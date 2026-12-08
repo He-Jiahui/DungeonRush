@@ -4,6 +4,7 @@
  * Lookups throw on unknown ids so typos fail loudly in tests.
  */
 import type { AbilityDef, AffixDef, BrainFactory, ClassDef, ClassKey, CustomEffectFn, EnemyDef, StatusDef } from './types';
+import { validateDamageCopy } from './damageContent';
 import { CLASS_KEYS } from './types';
 
 const abilities = new Map<string, AbilityDef>();
@@ -26,12 +27,12 @@ function get<K, V>(map: Map<K, V>, kind: string, key: K): V {
 }
 
 export const registerAbilities = (defs: AbilityDef[]): void => defs.forEach((d) => put(abilities, 'ability', d.id, d));
-export const registerStatuses = (defs: StatusDef[]): void => defs.forEach((d) => put(statuses, 'status', d.id, d));
+export const registerStatuses = (defs: StatusDef[]): void => defs.forEach((d) => { validateDamageCopy(d); put(statuses, 'status', d.id, d); });
 export const registerEnemies = (defs: EnemyDef[]): void => defs.forEach((d) => put(enemies, 'enemy', d.id, d));
 export const registerBrain = (id: string, factory: BrainFactory): void => put(brains, 'brain', id, factory);
 export const registerCustomEffect = (id: string, fn: CustomEffectFn): void => put(customEffects, 'custom effect', id, fn);
-export const registerClasses = (defs: ClassDef[]): void => defs.forEach((d) => put(classes, 'class', d.key, d));
-export const registerAffixes = (defs: AffixDef[]): void => defs.forEach((d) => put(affixes, 'affix', d.id, d));
+export const registerClasses = (defs: ClassDef[]): void => defs.forEach((d) => { d.talents.forEach(t => validateDamageCopy(t)); put(classes, 'class', d.key, d); });
+export const registerAffixes = (defs: AffixDef[]): void => defs.forEach((d) => { validateDamageCopy(d); put(affixes, 'affix', d.id, d); });
 
 export const getAbility = (id: string): AbilityDef => get(abilities, 'ability', id);
 export const hasAbility = (id: string): boolean => abilities.has(id);

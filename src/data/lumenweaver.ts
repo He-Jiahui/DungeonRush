@@ -167,7 +167,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'heal.t.gaze', name: 'Brighter Brand', icon: '☀️', branch: 1, tier: 1, maxRank: 3,
-    description: 'Glarebrand deals 12% more damage and reaches 6% further per rank.',
+    description: 'Glarebrand deals 12% more damage [×] and reaches 6% further per rank.',
     mods: [{ kind: 'ability', abilityId: 'heal.glare', field: 'damage', mul: 1.12 }, { kind: 'ability', abilityId: 'heal.glare', field: 'radius', mul: 1.06 }],
   },
   {

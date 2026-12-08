@@ -142,7 +142,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'dps.t.deeprend', name: 'Deeper Lunge', icon: '🌒', branch: 0, tier: 1, maxRank: 3,
-    description: 'Gloam Lunge deals 10% more damage per rank (detonations included).',
+    description: 'Gloam Lunge deals 10% more damage per rank (detonations included) [×].',
     mods: [{ kind: 'ability', abilityId: 'dps.rend', field: 'damage', mul: 1.1 }],
   },
   {
@@ -152,7 +152,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'dps.t.eclipse', name: 'Long Dusk', icon: '🌘', branch: 0, tier: 3, maxRank: 1,
-    description: 'Capstone: Gloaming Frenzy recharges 15 s faster and deals 20% more damage.',
+    description: 'Capstone: Gloaming Frenzy recharges 15 s faster and deals 20% more damage [×].',
     mods: [{ kind: 'ability', abilityId: 'dps.ult', field: 'cooldown', add: -15 }, { kind: 'ability', abilityId: 'dps.ult', field: 'damage', mul: 1.2 }],
   },
   // ── Tempo: speed and spread ──
@@ -162,7 +162,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'dps.t.volley', name: 'Knife Volley', icon: '🔮', branch: 1, tier: 1, maxRank: 2,
-    description: 'Sigil Knife recharges 1 s faster and deals 10% more damage per rank.',
+    description: 'Sigil Knife recharges 1 s faster and deals 10% more damage per rank [×].',
     mods: [{ kind: 'ability', abilityId: 'dps.toss', field: 'cooldown', add: -1 }, { kind: 'ability', abilityId: 'dps.toss', field: 'damage', mul: 1.1 }],
   },
   {

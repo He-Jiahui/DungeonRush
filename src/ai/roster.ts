@@ -20,7 +20,7 @@ export const ENEMY_STATUSES: StatusDef[] = [
   {
     id: 'st.e.stoked',
     name: 'Stoked',
-    description: 'Fanned to a white heat: deals 30% more damage and moves faster.',
+    description: 'Fanned to a white heat: deals 30% more damage [×] and moves faster.',
     icon: '♨',
     kind: 'buff',
     duration: 8,
