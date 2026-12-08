@@ -363,7 +363,7 @@ void main() {
     if(uVerb==8&&uKind==3&&uGapEnd!=0.){float endY=uGapEnd>0.?uShape.x+.18:-.18;float cap=bandAt(p.y,endY,.065,aa)*step(abs(p.x),uShape.y*.43);float hook=bandAt(abs(p.x),uShape.y*.43,.065,aa)*step(abs(p.y-endY-uGapEnd*.13),.13);mark=max(cap,hook);}
     else if(uVerb==8){mark=uKind==1?bandAt(d,max(.1,uShape.x-.19),.065,aa)*step(.3,fract(ang*1.27)):bandAt(abs(p.x),uShape.y*.5+.18,.065,aa)*step(.6,fract(p.y*.22));}
     if(uVerb==9){rimOnly=1.;saw=0.;mark=bandAt(sd,.12,.06,aa)*step(.45,fc);}
-    if(uVerb==10||uSecondary==10){rimOnly=step(1.5,uSeed);float order=uSeed;vec2 q=uKind==3?vec2(p.y-uShape.x*.52,p.x-uShape.y*.5+.26):vec2(p.x,p.y-radius+.28);float dots=1.-smoothstep(.10,.16,length(q));if(order>1.)dots=max(dots,1.-smoothstep(.10,.16,length(q-vec2(.38,0.))));if(order>2.)dots=max(dots,1.-smoothstep(.10,.16,length(q-vec2(-.38,0.))));mark=max(mark,dots);}
+    if(uVerb==10||uSecondary==10){rimOnly=1.-step(0.,uSeed);float order=abs(uSeed);vec2 q=uKind==3?vec2(p.y-uShape.x*.52,p.x-uShape.y*.5+.26):vec2(p.x,p.y-radius+.28);float dots=1.-smoothstep(.10,.16,length(q));if(order>1.)dots=max(dots,1.-smoothstep(.10,.16,length(q-vec2(.38,0.))));if(order>2.)dots=max(dots,1.-smoothstep(.10,.16,length(q-vec2(-.38,0.))));mark=max(mark,dots);}
 
     if(uVerb==11){rimOnly=1.;saw=0.;mark=bandAt(d,radius*uProgress,.08,aa)*.5;}
     a*=uFill;if(uUrgent<.5&&riskAt(vGroundXZ,0.)<.5)a*=.7;if(rimOnly>.5){a=0.;}

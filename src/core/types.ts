@@ -202,6 +202,8 @@ export interface ProjectileEffect extends EffectBase {
   visual?: string;
 }
 export interface ZoneEffect extends EffectBase {
+  /** Authored wave number of a fixed sequence; presentation only, replicated with the zone. */
+  presentationWave?: 1|2|3;
   neutralDamage?: number;
   drift?: Vec2;
   type: 'zone';

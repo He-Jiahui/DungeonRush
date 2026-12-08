@@ -26,7 +26,7 @@ import {WaveOrder} from './waveOrder';
 import {ClarityGovernor} from './clarity';
 import {SignatureLayer,playerSignature,signatureTint,lifeFor,type Stamp} from './signatureLayer';
 import type {VfxSignature} from '../data/sigForms';
-import {passiveBrace,detonates,clarityOf,hostileMark,verbTile,type VerbMark} from './cues';
+import {passiveBrace,detonationReady,clarityOf,hostileMark,verbTile,type VerbMark} from './cues';
 import {pointInShape} from '../core/math';
 import { getAbility,hasAbility,getStatus, hasStatusDef } from '../core/registry';
 
@@ -1188,7 +1188,7 @@ export class FxSystem {
               1,
             );
         }
-      const order = waves.order.get(z.id) ?? 1;
+      const order = (waves.order.get(z.id)??1)*(waves.waiting.has(z.id)?-1:1);
       if (player && pointInShape(z.shape, player.pos, player.radius) && !visible(z.shape.pos)) {
         if (id.includes('stampede') && z.shape.kind === 'line') {
           const nx = Math.cos(z.shape.yaw),
@@ -1753,7 +1753,7 @@ export class FxSystem {
         const p = this.player();
         const opportunity =
           p?.targetId === e.id &&
-          p.abilities.some((a) => a.charges > 0 && a.lockout <= 0 && detonates(a.def, [sl.primer!]));
+          p.abilities.some((a) => detonationReady(p,a,e,[sl.primer!],this.world!));
         const off = (primerCount - 0.5 * (Math.min(3, this.countPrimers(e)) - 1)) * 0.42;
         const bob = Math.sin(v.animT * 3 + primerCount) * 0.05;
         const pulse = st.timeLeft < 1.2 ? 0.68 + 0.32 * clamp01(st.timeLeft / 1.2) : 1;

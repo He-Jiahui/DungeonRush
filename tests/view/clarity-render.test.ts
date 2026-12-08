@@ -80,3 +80,35 @@ test('successive danger bands are ranked by their arm time; spent hatch lasts 60
   assert.equal(r.spent[0].shape.pos.x, 1);
   assert.equal(w.update(1.12, []).spent.length, 0);
 });
+
+test('fixed pips survive joining between Toll waves, and selected scripted detonators report only payable casts', async () => {
+  const { getAbility } = await import('../../src/core/registry');
+  const { detonationReady, detonates } = await import('../../src/view/cues');
+  const { WaveOrder } = await import('../../src/view/waveOrder');
+  const wave = {
+    id: 2,
+    ownerId: 4,
+    abilityId: 'boss.bellwarden.toll',
+    team: 'hostile',
+    shape: { kind: 'ring', inner: 3, outer: 6, pos: { x: 0, z: 0 }, yaw: 0 },
+    delayLeft: 1.4,
+    def: { presentationWave: 2 },
+  } as import('../../src/core/types').Zone;
+  const fixed = new WaveOrder().update(19, [wave]);
+  assert.equal(fixed.order.get(2), 2);
+  assert.equal(fixed.waiting.has(2), false);
+  for (const id of ['dps.kc.recall', 'dps.kc.closing']) {
+    assert.ok(detonates(getAbility(id), ['mark']));
+    assert.ok(!detonates(getAbility(id), ['ignite']));
+  }
+  const { createWorld } = await import('../../src/sim');
+  const { makeTestLayout, makeTestMemberSpec, registerTestDummy } = await import('../../src/sim/testing');
+  const w = createWorld({ layout: makeTestLayout(20, 20), seed: 7 });
+  const p = w.spawnPartyMember(makeTestMemberSpec('dps'), { x: 4, z: 4 }),
+    t = w.spawnEnemy(registerTestDummy(), { x: 6, z: 4 });
+  p.resource = 0;
+  const a = { def: getAbility('mage.cinderfall'), charges: 1, cooldownLeft: 4, lockout: 0 };
+  assert.equal(detonationReady(p, a, t, ['chill'], w), false);
+  p.resource = a.def.cost!;
+  assert.ok(detonationReady(p, a, t, ['chill'], w));
+});

@@ -1,3 +1,5 @@
+import type {GlyphLayer} from './billboards';
+import type {ClarityGovernor} from './clarity';
 import {beatMarkers} from './beatMarkers';
 import { getBlueprint } from '../run/dungeons';
 import { roadOverlays } from './roadOverlays';
@@ -177,7 +179,7 @@ const AMBIENT_TYPES: Record<string, { vel: [number, number, number]; sway: numbe
 /** everything static (or door-animated) about a dungeon layout, plus its light pool and ambience */
 export class DungeonView {
   private updatePiers?: (fallen: readonly number[], outward?: number) => void;
-  private updateBeats: (s: RunState) => void;
+  private updateBeats: ReturnType<typeof beatMarkers>;
   private updateOverlays?: (run: RunState, gain: number) => void;
   readonly root = new THREE.Group();
   readonly portals: PortalView[] = [];
@@ -1461,8 +1463,8 @@ export class DungeonView {
     slot.light.color.setHex(hex);
   }
 
-  update(realDt: number, simDt: number, focus: Vec2, objective: Vec2 | null, camera: THREE.Vector3, run?: RunState): void {
-    if(run){this.updateOverlays?.(run,this.attention.gain);this.updateBeats(run);}
+  update(realDt: number, simDt: number, focus: Vec2, objective: Vec2 | null, camera: THREE.Vector3, run?: RunState,glyphs?:GlyphLayer,governor?:ClarityGovernor): void {
+    if(run){this.updateOverlays?.(run,this.attention.gain);if(glyphs&&governor)this.updateBeats(run,focus,glyphs,governor);}
     if(run&&(run.fallenPiers||run.fallenWorks))this.updatePiers?.([...(run.fallenPiers??[]),...(run.fallenWorks??[])],run.outwardPier);
     const L = this.layout;
     this.flickerT += simDt;

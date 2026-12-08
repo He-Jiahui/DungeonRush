@@ -346,7 +346,7 @@ class View implements IView {
       this.dungeon.ambientBudget = gov.reserveAmbient(reserve);
     }
     if (this.post) this.post.ambientGain = att.gain;
-    this.dungeon?.update(rdt, sdt, focus, boss ? null : session.run.objectivePos, rig.finalPos, session.run);
+    this.dungeon?.update(rdt, sdt, focus, boss ? null : session.run.objectivePos, rig.finalPos, session.run,this.glyphs,gov);
     this.quarks?.update(rdt);
     this.glyphs.end();
     this.decals.end();

@@ -177,8 +177,8 @@ function waxAndWane(world: IWorld, boss: Entity): void {
   // front half first (where the tank stands) or back half first
   const first = world.rng.chance(0.5) ? 0 : Math.PI;
   const origin = vcopy(boss.pos);
-  spawnHazard(world, boss, HALF, origin, axis + first);
-  later(world, boss, armDelay(boss, HALF), () => spawnHazard(world, boss, HALF, origin, axis + first + Math.PI));
+  spawnHazard(world, boss, HALF, origin, axis + first,{presentationWave:1});
+  later(world, boss, armDelay(boss, HALF), () => spawnHazard(world, boss, HALF, origin, axis + first + Math.PI,{presentationWave:2}));
 }
 
 /**

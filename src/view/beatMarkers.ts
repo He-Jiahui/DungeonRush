@@ -1,16 +1,17 @@
+import type { GlyphLayer } from './billboards';
+import type { ClarityGovernor } from './clarity';
+import { FRIENDLY_GOLD } from './palette';
 import * as THREE from 'three';
 import type { RunState, Vec2 } from '../core/types';
 import { Disposer } from './util';
 /** Fixed pools: no scene-graph allocation on a tick, and no collider for any marker. */
 export function beatMarkers(root: THREE.Group, d: Disposer, ground: (x: number, z: number) => number) {
   const ring = d.add(new THREE.RingGeometry(0.94, 1, 32)),
-    diamond = d.add(new THREE.OctahedronGeometry(0.58)),
-    figure = d.add(new THREE.ConeGeometry(0.4, 1.6, 6)),
     disc = d.add(new THREE.CircleGeometry(1, 36));
   const rows = Array.from({ length: 20 }, () => {
     const mat = d.add(
       new THREE.MeshBasicMaterial({
-        color: 0xd8f27a,
+        color: FRIENDLY_GOLD,
         side: THREE.DoubleSide,
         transparent: true,
         opacity: 0.9,
@@ -23,10 +24,12 @@ export function beatMarkers(root: THREE.Group, d: Disposer, ground: (x: number, 
       m.visible = false;
       return m;
     };
-    return { mark: mesh(ring), icon: mesh(diamond), fill: mesh(ring), mat };
+    return { mark: mesh(ring), fill: mesh(ring), mat };
   });
   const bar = d.add(new THREE.BoxGeometry(0.15, 0.07, 1)),
-    ink = d.add(new THREE.MeshBasicMaterial({ color: 0xd8f27a, transparent: true, opacity: 0.8 }));
+    ink = d.add(
+      new THREE.MeshBasicMaterial({ color: FRIENDLY_GOLD, transparent: true, opacity: 0.8, depthWrite: false }),
+    );
   const lines = Array.from({ length: 160 }, () => {
     const m = new THREE.Mesh(bar, ink);
     root.add(m);
@@ -45,28 +48,63 @@ export function beatMarkers(root: THREE.Group, d: Disposer, ground: (x: number, 
     m.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
     m.visible = true;
   }
-  return (s: RunState) => {
+  const gold = new THREE.Color(FRIENDLY_GOLD);
+  return (s: RunState, focus: Vec2, glyphs: GlyphLayer, governor: ClarityGovernor) => {
     const b = s.beat;
     used = 0;
-    rows.forEach(({ mark, icon, fill, mat }, i) => {
+    rows.forEach(({ mark, fill, mat }, i) => {
       const a = b?.actors[i];
       mark.visible = !!(a && !a.done && !b?.grade);
-      icon.visible = fill.visible = false;
+      fill.visible = false;
       if (!a || !mark.visible) return;
+      const distance = Math.hypot(focus.x - a.x, focus.z - a.z);
+      if (distance > 40) {
+        mark.visible = false;
+        return;
+      }
       const y = ground(a.x, a.z);
       mark.position.set(a.x, y + 0.11, a.z);
       mark.rotation.set(-Math.PI / 2, 0, 0);
       const r = a.radius ?? 2.2;
       mark.scale.setScalar(r);
-      mark.geometry = a.kind === 'zone' ? disc : ring;
+      const overlap = governor.overlap(a),
+        gain = governor.attention.state === 'hush' ? 0.6 : 1;
+      mark.geometry = a.kind === 'zone' && overlap > 1 ? disc : ring;
       mat.opacity = a.cooldown ? 0.25 : a.kind === 'zone' ? 0.38 : 0.9;
-      mat.color.setHex(b?.cue === i || a.lit ? 0xffffff : 0xd8f27a);
-      icon.visible = a.kind === 'item' || a.kind === 'captive' || a.kind === 'mover' || b?.cue === i;
-      icon.geometry = a.kind === 'item' || b?.cue === i ? diamond : figure;
-      icon.position.set(a.x, y + 1.2, a.z);
+      mat.opacity *= gain;
+      mat.color.copy(gold);
+      if (a.kind !== 'watch') {
+        const tile =
+          b?.cue === i || a.lit
+            ? 41
+            : a.kind === 'item'
+              ? 36
+              : a.kind === 'works'
+                ? 39
+                : a.kind === 'captive' || a.kind === 'mover'
+                  ? 38
+                  : a.kind === 'zone'
+                    ? 37
+                    : a.progress
+                      ? 40
+                      : 29;
+        glyphs.add(
+          a.x,
+          y + 1.2,
+          a.z,
+          distance <= 12 ? 0.72 : distance * 0.008,
+          distance <= 12 ? tile : 7,
+          gold,
+          gain * (a.cooldown ? 0.4 : 0.9),
+        );
+      }
+      if (distance > 12) {
+        mark.visible = false;
+        return;
+      }
       let progress = a.progress;
       if (!progress && ['works', 'captive', 'mover'].includes(a.kind)) progress = a.meter / Math.max(100, a.meter);
-      fill.visible = progress > 0;
+      fill.visible = progress > 0 && overlap > 0;
       fill.rotation.x = -Math.PI / 2;
       fill.position.set(a.x, y + 0.13, a.z);
       fill.scale.setScalar(r * Math.min(1, progress));

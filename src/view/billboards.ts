@@ -294,6 +294,9 @@ function drawGlyphAtlas(): HTMLCanvasElement {
     ctx.lineWidth = 8;
     stroke([-32, -9], [0, 17], [32, -9]);
   });
+  for(let n=36;n<=40;n++)tile(n,()=>{ctx.lineWidth=6;stroke([-37,-10],[-37,-36],[-12,-36]);stroke([37,10],[37,36],[12,36]);
+    if(n===36){stroke([0,22],[0,-22]);stroke([-15,-7],[0,-22],[15,-7]);}else if(n===37||n===40)ring(20,0,n===37?2*Math.PI:1.46*Math.PI);else if(n===38)stroke([-12,-18],[12,0],[-12,18]);else{poly([[0,-21],[21,0],[0,21],[-21,0]],false);stroke([3,-19],[-5,0],[5,2],[-3,19]);}});
+  tile(41,()=>{ctx.lineWidth=5;for(let i=0;i<4;i++){stroke([-38,-15],[-38,-38],[-15,-38]);ctx.rotate(Math.PI/2);}poly([[0,-19],[17,0],[0,19],[-17,0]],true);});
   return canvas;
 }
 

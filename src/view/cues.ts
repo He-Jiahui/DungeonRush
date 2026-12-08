@@ -1,4 +1,5 @@
-import type { AbilityDef, EnemyTier, ResolvedShape } from '../core/types';
+import { modifiedCast } from '../core/castModifiers';
+import type { AbilityState, ReplicatedEntity, WorldView, AbilityDef, EnemyTier, ResolvedShape } from '../core/types';
 export const VERBS = [
   'avoid',
   'frontal',
@@ -146,10 +147,26 @@ export function readyEdge(wasCooling: boolean, cooling: boolean, ultimate: boole
 export const passiveBrace = (id: string) =>
   id === 'st.boss.vharn.searing' || id === 'st.boss.ysolde.deepcold' || id === 'st.boss.eclipsed.umbral';
 /** Match the actual resolved payload, including projectile, zone and dash carriers. */
-export function detonates(def: AbilityDef, primers: readonly string[]): boolean {
+export function detonates(def: AbilityDef, primers: readonly string[], overchargedPost = false): boolean {
   if (!primers.length) return false;
   const walk = (effects: readonly import('../core/types').EffectDef[] | undefined): boolean =>
     !!effects?.some((e) => {
+      if (e.type === 'custom') {
+        switch (e.id) {
+          case 'dps.recall':
+          case 'dps.closing':
+            return primers.includes('mark');
+          case 'dps.discharge':
+          case 'mask.bite':
+          case 'snare.breath':
+          case 'snare.chop':
+            return true;
+          case 'ash.flare':
+            return primers.includes('ignite');
+          case 'gale.overcharge':
+            return overchargedPost && primers.includes('shock');
+        }
+      }
       if (e.type === 'detonate') return !e.primers || e.primers.some((p) => primers.includes(p));
       return (
         ('onHit' in e && walk(e.onHit)) ||
@@ -160,4 +177,48 @@ export function detonates(def: AbilityDef, primers: readonly string[]): boolean 
       );
     });
   return walk(def.effects) || walk(def.channelEffects);
+}
+
+/** Shared availability for HUD and world: both consume the caster's resolved cost/extra effects. */
+export function detonationReady(
+  p: ReplicatedEntity,
+  a: AbilityState,
+  target: ReplicatedEntity | undefined,
+  primers: readonly string[],
+  world: WorldView,
+) {
+  if (
+    !target?.alive ||
+    target.team === p.team ||
+    !p.alive ||
+    !primers.length ||
+    p.stunned ||
+    (p.silenced && !a.def.tags?.includes('basic')) ||
+    !a.charges ||
+    a.lockout > 0 ||
+    p.statuses.some((s) => s.id === 'st.phased')
+  )
+    return false;
+  const busy = p.action;
+  if (
+    (busy &&
+      (busy.phase === 'recovery'
+        ? !a.def.cancelsRecovery && !(a.def.id === p.comboNext && busy.t >= 0.5 * busy.duration)
+        : !a.def.cancelsWindup)) ||
+    (p.dashing && !a.def.cancelsRecovery)
+  )
+    return false;
+  const def = modifiedCast(p, a.def, world, target).def;
+  if ((def.cost ?? 0) > p.resource + 1e-9) return false;
+  const distance = Math.hypot(p.pos.x - target.pos.x, p.pos.z - target.pos.z);
+  if (distance - target.radius > def.range + 1e-6) return false;
+  const post =
+    a.def.id === 'gale.th.overcharge' &&
+    world.zones.some(
+      (z) =>
+        z.ownerId === p.id &&
+        z.def.visual?.includes('post') &&
+        Math.hypot(z.shape.pos.x - target.pos.x, z.shape.pos.z - target.pos.z) <= (z.shape.radius ?? 6),
+    );
+  return detonates(def, primers, post);
 }

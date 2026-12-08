@@ -1,5 +1,5 @@
 import {getStatus,hasStatusDef} from '../../core/registry';
-import {detonates,readyEdge} from '../../view/cues';
+import {detonationReady,readyEdge} from '../../view/cues';
 import {interactPrompt} from '../beatLabels';
 import { abilityName, classText, className, entityName } from '../content';
 import type { LabelKey } from '../../i18n/types';
@@ -203,7 +203,7 @@ export class PlayerHud {
       s.wasCooling = cooling;
       s.readyTimer = Math.max(0, (s.readyTimer ?? 0) - dt);
       flag(s.el, 'is-ready-cue', s.readyTimer > 0);
-      flag(s.el, 'is-opportunity', !cooling && a.lockout <= 0 && detonates(def, primers));
+      flag(s.el, 'is-opportunity', detonationReady(p,a,selected,primers,session.world));
       s.cd.set(cooling ? Math.min(1, a.cooldownLeft / cdTotal) : 0);
       const empty = a.charges <= 0 && cooling;
       s.cdText.set(empty ? a.cooldownLeft : a.lockout > 0 ? a.lockout : -1);
