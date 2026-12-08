@@ -646,7 +646,7 @@ export class BeatRoom extends BossRoom {
         break;
       }
       case 'surge': {
-        this.streamTimed(this.banded(26, 24, 22, 20) + (solo ? 4 : 0),true);
+        this.streamTimed(this.banded(26, 24, 22, 20) + (solo ? 4 : 0));
         const goal = a.length - 1,
           p = this.presses.get(goal),
           item = p && a.find((x) => x.carrier === p.id);
@@ -723,7 +723,7 @@ export class BeatRoom extends BossRoom {
       }
       case 'weigh': {
         if (this.room === 'weighing') {
-          this.streamTimed(24,true);
+          this.streamTimed(24);
           if (this.hard)
             for (let i = 0; i < h.groups - 1; i++)
               if (h.spawned(i) && !this.idsAt(i).length && !this.jobs.has(i)) {

@@ -6,12 +6,15 @@ import { bandOf, patterns } from '../src/mechanics/library';
 import { asks, density } from '../src/mechanics/packs';
 import { conflict } from '../src/mechanics/conflicts';
 import { rollComposition } from '../src/run/encounters';
+import { getEnemy } from '../src/core/registry';
 import { makeRng } from '../src/core/math';
 installContent();
 const count = 5000,
   failures: Record<string, number> = {},
   exceptions: Record<string, number> = {},
   witnesses: Record<string, unknown> = {};
+// Numeric legality and preservation of the authored kit are independent questions.
+const changedKits = new Map<string, { draws: number; seed: number; missing: string[] }>();
 let draws = 0;
 for (const bp of BLUEPRINTS)
   for (const depth of [1, 4, 8, 12])
@@ -87,6 +90,17 @@ for (const bp of BLUEPRINTS)
             limit = bandOf(solo ? [1, 1, 4, 8][band - 1] : depth),
             cost = costs(rows, limit),
             v = nativeException(bodies, s, rows);
+          for (const id of new Set(s.required)) {
+            for (const body of bodies.filter((body) => body.id === id && body.opts.nativeAbilities)) {
+              const missing = getEnemy(id).abilities.filter((ability) => !body.opts.nativeAbilities!.includes(ability));
+              if (!missing.length) continue;
+              const key = [s.dungeon, site, depth, solo ? 'solo' : 'party', id, ...missing].join('/');
+              const witness = changedKits.get(key) ?? { draws: 0, seed: s.seed, missing };
+              witness.draws++;
+              changedKits.set(key, witness);
+              break;
+            }
+          }
           if (v) exceptions[v.dungeon + '/' + v.site] = (exceptions[v.dungeon + '/' + v.site] ?? 0) + 1;
           if (cost.ask > (v?.ask ?? asks.perPack[limit - 1])) bad('ask', bodies);
           if (cost.breakers > (v?.breakers ?? asks.breakers[limit - 1])) bad('breakers', bodies);
@@ -108,10 +122,12 @@ console.log(
       scenario: 'Authored pack and stream sites, empty/partial/full discovery, solo/small/full party',
       failures,
       witnesses,
+      changedRequiredKits: Object.fromEntries(changedKits),
       exceptions,
     },
     null,
     2,
   ),
 );
-if (Object.keys(failures).length) process.exitCode = 1;
+if (Object.keys(failures).length || (process.argv.includes('--require-native-kits') && changedKits.size))
+  process.exitCode = 1;

@@ -298,3 +298,41 @@ test('an entered objective keeps its clock when the party falls back through the
   assert.equal(f.director.state.threadTokens, 0);
   assert.ok(f.world.layout.doors.find((d) => d.id === 'ossuary>cistern')?.open);
 });
+
+for (const [dungeon, intervals] of [
+  ["dg.steppe", [26, 24, 22, 20]],
+  ["dg.crags", [24, 24, 24, 24]],
+] as const) {
+  test(`${dungeon} keeps the authored cohort intervals when every wave dies immediately`, () => {
+    for (const [band, depth] of [1, 3, 6, 10].entries()) {
+      for (const partyMode of ["solo", "party"] as const) {
+        const f = makeRun(dungeon, { depth, partyMode, seed: 242 });
+        enter(f, 5);
+        const interval =
+          intervals[band] +
+          (dungeon === "dg.steppe" && partyMode === "solo" ? 4 : 0);
+        const arrivals = new Map<number, number>();
+        for (
+          let tick = 0;
+          tick < (interval * 3 + 6) * 60 && arrivals.size < 4;
+          tick++
+        ) {
+          f.tick();
+          for (const e of f.world.hostiles()) {
+            if (e.packId === null || !e.tags.includes("run:wave")) continue;
+            if (!arrivals.has(e.packId)) arrivals.set(e.packId, f.world.time);
+            f.world.kill(e);
+          }
+        }
+        const times = [...arrivals.values()];
+        assert.equal(times.length, 4, `${partyMode} Depth ${depth}`);
+        for (let i = 1; i < times.length; i++) {
+          assert.ok(
+            Math.abs(times[i] - times[i - 1] - interval) <= 2 / 60 + 1e-8,
+            `${partyMode} Depth ${depth} wave ${i + 1} arrived ${times[i] - times[i - 1]} s after its predecessor`,
+          );
+        }
+      }
+    }
+  });
+}

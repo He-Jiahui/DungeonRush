@@ -121,7 +121,7 @@ function restoreOrdinaryTotals(base: string[], bodies: Body[], s: Site): void {
 
 /** Redraw the actual equipped cards. Traits remain intrinsic. An enemy without an executable
  * native kit (for example a bomber without Fuse) can never fill a slot in this draw. */
-function nativeLesson(base: string[], s: Site): Body[] | undefined {
+function nativeLesson(base: string[], s: Site, requiredPatterns: ReadonlySet<string> = new Set()): Body[] | undefined {
   const source = plain(base),
     rows = carried(source);
   const ordered = [...new Set(rows.map((a) => a.row.id))];
@@ -146,7 +146,7 @@ function nativeLesson(base: string[], s: Site): Body[] | undefined {
   }
   // Start with a single-pattern lesson and add back compatible cards in priority order.
   for (const first of choices) {
-    const ids = new Set([first]);
+    const ids = new Set([...requiredPatterns, first]);
     let selected = equip(ids);
     if (!selected || !legal(selected, s)) continue;
     for (const extra of choices) {
@@ -248,18 +248,27 @@ export function composeEncounter(base: string[], s: Site, rng: Rng): Body[] {
     const fallback = plain(chosen);
     if (legal(fallback, s)) return finish(fallback);
   }
-  const lesson = nativeLesson(base, s);
-  if (lesson) return finish(lesson);
-  // Some one-ability escorts cannot share a lesson. Retain the required bodies and try a local escort.
-  if (!s.fixed)
-    for (const e of s.table.entries) {
+  function redrawLesson(requiredPatterns?: ReadonlySet<string>): Body[] | undefined {
+    const lesson = nativeLesson(base, s, requiredPatterns);
+    if (lesson || s.fixed) return lesson;
+    for (const entry of s.table.entries) {
       const escort = [...req];
-      while (escort.length < base.length && escort.filter((id) => id === e.id).length < (e.max ?? Infinity))
-        escort.push(e.id);
+      while (escort.length < base.length && escort.filter((id) => id === entry.id).length < (entry.max ?? Infinity))
+        escort.push(entry.id);
       if (escort.length < 2) continue;
-      const selected = nativeLesson(escort, s);
-      if (selected && keep(selected)) return finish(selected);
+      const selected = nativeLesson(escort, s, requiredPatterns);
+      if (selected && keep(selected)) return selected;
     }
+  }
+  // Try every local escort with the required elite's complete kit before thinning native cards.
+  const elites = plain(req.filter((id) => getEnemy(id).tier === 'elite'));
+  if (elites.length && legal(elites, s)) {
+    const signatures = new Set(carried(elites).map(({ row }) => row.id));
+    const intact = redrawLesson(signatures);
+    if (intact) return finish(intact);
+  }
+  const lesson = redrawLesson();
+  if (lesson) return finish(lesson);
   throw new Error(
     `No legal formation for ${s.dungeon}:${s.site} at depth ${s.depth} (${s.solo ? 'solo' : 'party'}), required ${s.required.join(', ')}`,
   );
