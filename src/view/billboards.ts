@@ -74,9 +74,10 @@ export class HealthBars extends BillboardLayer {
             float border = step(u, bx) + step(1.0 - bx, u) + step(y, 0.018) + step(0.082, y);
             float hp = vData.x; float shield = vData.y; float lag = vData.z;
             vec3 fill = mix(vec3(0.72, 0.06, 0.04), vec3(1.0, 0.24, 0.12), smoothstep(0.02, 0.09, y));
-            if (vMisc.z > 0.5) fill = mix(fill, vec3(1.0, 0.55, 0.12), 0.35);
+            if (mod(vMisc.z,2.) > 0.5) fill = mix(fill, vec3(1.0, 0.55, 0.12), 0.35);
             col = vec3(0.05, 0.03, 0.04);
             if (u < lag) col = vec3(0.95, 0.85, 0.7);
+            if (vMisc.z >= 2.) fill *= .48+.52*step(.5,fract(14.*u+y*10.));
             if (u < hp) col = fill;
             if (u >= hp && u < min(1.0, hp + shield)) col = vec3(0.75, 0.88, 1.0);
             col = mix(col, vec3(0.0), clamp(border, 0.0, 1.0));
@@ -99,7 +100,7 @@ export class HealthBars extends BillboardLayer {
     this.mesh.renderOrder = 40;
   }
   /** hp/shield/lag/cast as fractions 0..1; cast 0 hides the cast bar */
-  add(x: number, y: number, z: number, width: number, hp: number, shield: number, lag: number, cast: number, interruptible: boolean, elite: boolean, alpha: number): void {
+  add(x: number, y: number, z: number, width: number, hp: number, shield: number, lag: number, cast: number, interruptible: boolean, elite: boolean, alpha: number, phased = false): void {
     if (this.count >= this.cap || !Number.isFinite(x + y + z)) return;
     const i = this.count++;
     const P = this.attrs[0].array as Float32Array;
@@ -107,7 +108,7 @@ export class HealthBars extends BillboardLayer {
     const M = this.attrs[2].array as Float32Array;
     P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
     D[i * 4] = hp; D[i * 4 + 1] = shield; D[i * 4 + 2] = lag; D[i * 4 + 3] = cast;
-    M[i * 4] = width; M[i * 4 + 1] = interruptible ? 1 : 0; M[i * 4 + 2] = elite ? 1 : 0; M[i * 4 + 3] = alpha;
+    M[i * 4] = width; M[i * 4 + 1] = interruptible ? 1 : 0; M[i * 4 + 2] = (elite ? 1 : 0) + (phased ? 2 : 0); M[i * 4 + 3] = alpha;
   }
 }
 

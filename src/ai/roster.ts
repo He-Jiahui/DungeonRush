@@ -798,7 +798,7 @@ export const ENEMY_DEFS: EnemyDef[] = [
     brainParams: { pool: 'e.wisp.mire', hoverMin: 5, hoverMax: 9, attackDelay: 0.7 },
     forces: 1,
     aggroRadius: 12,
-    visual: v({ archetype: 'floater', build: 'slim', scale: 0.7, primary: TIDE.silt, secondary: TIDE.pale, glow: TIDE.glow, weapon: 'orb', headgear: 'none', extras: ['frost'] }),
+    visual: v({ surface: { skin: 'ghost_water' }, archetype: 'floater', build: 'slim', scale: 0.7, primary: TIDE.silt, secondary: TIDE.pale, glow: TIDE.glow, weapon: 'orb', headgear: 'none', extras: ['frost'] }),
     tags: ['tide', 'ranged'],
   },
 ];

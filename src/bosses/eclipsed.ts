@@ -153,7 +153,7 @@ const enemies: EnemyDef[] = [
     stats: { maxHp: 160, power: 100, moveSpeed: 5.5, crit: 0 },
     abilities: ['boss.eclipsed.add.mote.sting'],
     brain: ADD_BRAIN, brainParams: { prefer: 'ai.melee', style: 'melee' },
-    visual: { archetype: 'floater', build: 'slim', scale: 0.55, primary: 0x1b2236, secondary: 0x9ff5ff, glow: MOON, extras: ['tendrils'] },
+    visual: { surface: { skin: 'ghost' }, archetype: 'floater', build: 'slim', scale: 0.55, primary: 0x1b2236, secondary: 0x9ff5ff, glow: MOON, extras: ['tendrils'] },
   },
 ];
 

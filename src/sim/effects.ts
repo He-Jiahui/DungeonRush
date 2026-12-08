@@ -158,7 +158,18 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
         if (t && t.alive && affectsOk(caster, t, affects)) targets = [t];
         else targets = caster.alive && affectsOk(caster, caster, affects) ? [caster] : [];
       }
-      for (const t of targets) w.applyStatusInternal(t, eff.status, caster.id, eff.duration, eff.stacks, mult);
+      for (const t of targets) {
+        // Only a completed windup can authorize enemy control. Delayed or scripted effects have no such proof.
+        const a = caster.action;
+        const ability = a && caster.abilities.find(state => state.def.id === a.abilityId)?.def;
+        const ground = ability?.telegraph;
+        const fixedFootprint = ground && typeof ground === 'object' && ground.kind !== 'target' &&
+          !(('at' in ground) && ground.at === 'target') && !ability.tracking && !(ability.moveMult && ability.moveMult > 0);
+        const warned = !!a && a.abilityId === ctx.abilityId && a.phase === 'windup' && a.t >= a.duration - 1e-9 &&
+          ((a.duration >= 1.6 && !!ability?.interruptible) ||
+           (a.duration >= 1 && fixedFootprint && !!a.telegraph && pointInShape(a.telegraph,t.pos,t.radius)));
+        w.applyStatusInternal(t, eff.status, caster.id, eff.duration, eff.stacks, mult, warned);
+      }
       return;
     }
     case 'projectile': {

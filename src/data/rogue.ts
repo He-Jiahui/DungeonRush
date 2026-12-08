@@ -307,7 +307,7 @@ export const ROGUE_STATUSES: StatusDef[] = [
   },
   {
     id: ST_VEIL, name: 'Veiled', icon: '🌫️', kind: 'buff', duration: 2,
-    description: 'Out of sight: your next Settle the Tally counts as striking from behind.', vfx: 'veil',
+    description: 'Out of sight: your next Settle the Tally counts as striking from behind.', vfx: 'veil', surface: 'veil',
   },
 ];
 

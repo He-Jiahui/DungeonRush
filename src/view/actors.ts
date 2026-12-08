@@ -1,3 +1,4 @@
+import { patchSurface, surfaceUniforms, resolveOverlay, SKIN, OVERLAY, RIM } from './surfaces';
 import * as THREE from 'three';
 import { SIM_DT, type ReplicatedEntity, type WorldView, type Vec2 } from '../core/types';
 import { TUNING } from '../core/tuning';
@@ -21,24 +22,21 @@ const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 
-function rimMaterial(rim: THREE.Color): THREE.MeshStandardMaterial {
+function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUniforms>): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.62, metalness: 0.16, alphaHash: true });
   const uRim = { value: rim };
   mat.onBeforeCompile = (shader) => {
     withAtmosphere(shader);
     shader.uniforms.uRimColor = uRim;
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor;')
-      .replace(
-        '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uRimColor * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);',
-      );
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRimColor;');
+    patchSurface(shader, uniforms);
   };
   mat.customProgramCacheKey = () => 'dr-actor-rim';
   return mat;
 }
 
 export class ActorView {
+  readonly uniforms = surfaceUniforms();
   readonly id: number;
   readonly tpl: RigTemplate;
   readonly group = new THREE.Group();
@@ -108,7 +106,7 @@ export class ActorView {
       this.rim.setHex(own).multiplyScalar(0.55);
     }
     else this.rim.setHex(e.visual.glow ?? e.visual.secondary).multiplyScalar(0.18);
-    this.mat = rimMaterial(this.rim);
+    this.mat = rimMaterial(this.rim,this.uniforms);
     this.body = new THREE.SkinnedMesh(tpl.body, this.mat);
     this.body.castShadow = true;
     this.body.receiveShadow = true;
@@ -235,11 +233,24 @@ export class ActorView {
   }
 
   /** advance animation (simDt) and visuals (realDt) from the entity's current state */
-  update(e: ReplicatedEntity, looks: LookCache, alpha: number, simDt: number, realDt: number, isBossish: boolean): void {
+  update(e: ReplicatedEntity, looks: LookCache, alpha: number, simDt: number, realDt: number, isBossish: boolean, low = false, dungeon = ''): void {
     this.x = this.prevX + (this.currX - this.prevX) * alpha;
     this.z = this.prevZ + (this.currZ - this.prevZ) * alpha;
     const yawTarget = lerpAngle(this.prevYaw, this.currYaw, alpha);
-    this.animT += simDt;
+    const surface=e.visual.surface, overlay=resolveOverlay(e.statuses);
+    const u=this.uniforms.uSurface.value;
+    const active=overlay ? OVERLAY[overlay.id] : 0;
+    const held=active>=5 || e.statuses.some(s=>s.id==='st.e.dormant');
+    if(!held)this.animT+=simDt;
+    u.x=SKIN[surface?.skin ?? 'default'];
+    if(active && u.y!==active){u.y=active;u.z=0;}
+    u.z=active ? Math.min(1,u.z+realDt/(held?.1:.15)) : Math.max(0,u.z-realDt/.25);
+    if(u.z===0)u.y=0;
+    u.w=overlay?.height ?? u.w;
+    this.uniforms.uMotion.value.set(this.animT,this.tpl.height,low?0:1,e.team==='party'?.6:0);
+    const stone=surface?.stone ?? (dungeon==='dg.reliquary'?'marble':dungeon==='dg.moonwake'?'ashlar':'basalt');
+    this.uniforms.uFinish.value.set(stone==='marble'?1:stone==='ashlar'?2:0,RIM[surface?.rim ?? 'none'],surface?.tideline??0,surface?.seams??(e.statuses.some(s=>s.id==='st.e.dormant')?.14:0));
+    this.body.castShadow=u.x<2 || active>=5;
 
     // locomotion from the sim velocity
     const vx = finiteOr(e.vel.x, 0);
@@ -342,7 +353,7 @@ export class ActorView {
     P.t = this.animT; P.gait = this.gait; P.amp = this.amp; P.fwd = this.fwd; P.side = this.side; P.ch = this.ch;
     P.flinch = this.flinch; P.flinchX = this.flinchX; P.flinchZ = this.flinchZ; P.slump = this.slump;
     P.collapse = this.collapse; P.downed = this.downed; P.charge = this.charge; P.armed = this.weapon !== 'none';
-    animate(this.bones, this.tpl, P);
+    if(!held) animate(this.bones, this.tpl, P);
 
     // whole-body posture
     const t = this.tilt;
@@ -358,6 +369,7 @@ export class ActorView {
       }
       t.position.y -= clamp01((this.deathT - 1.1) / 1.4) * 0.6;
     }
+    if (e.statuses.some(s=>s.id==='st.e.fallen'))t.rotation.x=-1.4;
     if (this.downed > 0) {
       t.rotation.z = this.downed * 1.38;
       t.position.y += this.downed * 0.1;
@@ -375,12 +387,15 @@ export class ActorView {
 
     // materials
     this.veil += (this.veilT - this.veil) * damp(this.veilT > this.veil ? 14 : 6, realDt);
-    const opacity = this.fade * clamp01(this.spawnT * 2.2) * this.cameraFade * (1 - 0.62 * this.veil);
+    let opacity = this.fade * clamp01(this.spawnT * 2.2) * this.cameraFade * (1 - 0.62 * this.veil);
+    if (u.y===OVERLAY.phased) opacity*=1-u.z*(low?.4:.60);
+    if (u.y===OVERLAY.veil && !this.veilT) opacity*=1-.3*u.z;
+    if (active>=5) opacity=this.fade*clamp01(this.spawnT*2.2)*this.cameraFade;
     this.mat.opacity = opacity;
     // a sharp pop that falls off fast; bosses take hits constantly, so their flash is kept below the bloom threshold
     this.mat.emissive.copy(FLASH).multiplyScalar(this.flash * this.flash * (isBossish ? 0.4 : 0.85));
     if (e.team === 'hostile' && a && a.phase === 'windup') this.mat.emissive.add(_col.copy(DANGER).multiplyScalar(0.38 * this.charge * this.charge));
-    this.mat.emissive.add(this.statusTint);
+    this.mat.emissive.add(_col.copy(this.statusTint).multiplyScalar(active>=5?.3:1));
     // hard cap: an actor's own colours and silhouette must always survive hit flashes and status tints
     const cap = isBossish ? 0.22 : e.team === 'party' ? 0.3 : 0.38;
     const em = this.mat.emissive;
@@ -390,7 +405,8 @@ export class ActorView {
     if (this.glowMat) {
       this.glowMat.opacity = opacity;
       const g = Math.min(isBossish ? 1.6 : 2.0, 1 + 1.2 * this.charge + this.flash * 0.4) * (this.downed > 0.5 ? 0.3 : 1);
-      this.glowMat.color.setScalar(g);
+      this.glowMat.color.setScalar(g*(active===OVERLAY.frozen?.3:active===OVERLAY.phased?.6:1));
+      if(this.glow)this.glow.visible=active!==OVERLAY.petrified;
     }
     this.group.updateMatrixWorld(true);
   }
@@ -484,6 +500,7 @@ export class ActorManager {
   private started = false;
   private lastTick = -1;
   /** floor height lookup for the bound layout (flat until the view binds one) */
+  low = false;
   ground: GroundFn = () => 0;
 
   constructor(private readonly parent: THREE.Object3D, private readonly lib: RigLibrary, private readonly looks: LookCache) {
@@ -555,9 +572,9 @@ export class ActorManager {
       const pose = world.renderPosition?.(e.id);
       if (pose) { v.prevX = v.currX = pose.x; v.prevZ = v.currZ = pose.z; v.prevYaw = v.currYaw = pose.yaw; }
       v.gy = this.ground(v.prevX + (v.currX - v.prevX) * a, v.prevZ + (v.currZ - v.prevZ) * a);
-      v.update(e, this.looks, a, simDt, realDt, bossish);
+      v.update(e, this.looks, a, simDt, realDt, bossish,this.low,world.layout.dungeonId);
 
-      if (e.dashing) {
+      if (e.dashing || v.uniforms.uSurface.value.y===OVERLAY.phased) {
         v.ghostT += simDt;
         if (v.ghostT >= 0.07) {
           // sparse, faint afterimages: overlapping additive copies must not sum to a white silhouette
@@ -566,7 +583,7 @@ export class ActorManager {
         }
       }
 
-      if (v.group.visible && blobCount < 160) {
+      if (v.body.castShadow && v.group.visible && blobCount < 160) {
         const r = Math.max(0.35, e.radius) * 2.6 * (v.tpl.archetype === 'floater' || v.tpl.archetype === 'swarm' ? 0.8 : 1);
         _m.compose(_v.set(v.x, v.gy + 0.012, v.z), _q.identity(), _s.set(r, 1, r));
         this.blobs.setMatrixAt(blobCount++, _m);
@@ -588,7 +605,7 @@ export class ActorManager {
             intr = this.looks.ability(act.abilityId).interruptible;
           }
           const w = e.tier === 'elite' ? 1.55 : e.tier === 'minion' ? 0.85 : 1.1;
-          bars.add(v.x, v.topY() + 0.42, v.z, w, hpF, clamp01(e.shield / Math.max(1, e.stats.maxHp)), v.lagHp, cast, intr, e.tier === 'elite', v.barAlpha);
+          bars.add(v.x, v.topY() + 0.42, v.z, w, hpF, clamp01(e.shield / Math.max(1, e.stats.maxHp)), v.lagHp, cast, intr, e.tier === 'elite', v.barAlpha,v.uniforms.uSurface.value.y===OVERLAY.phased);
         }
       }
     }

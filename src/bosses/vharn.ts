@@ -147,7 +147,7 @@ const enemies: EnemyDef[] = [
     stats: { maxHp: 160, power: 100, moveSpeed: 5.5, crit: 0 },
     abilities: ['boss.vharn.add.cinder.bite'],
     brain: ADD_BRAIN, brainParams: { prefer: 'ai.melee', style: 'melee' },
-    visual: { archetype: 'beast', build: 'slim', scale: 0.55, primary: 0x2a1812, secondary: 0xff7a20, glow: FLAME, extras: ['embers'] },
+    visual: { surface: { skin: 'ghost_fire' }, archetype: 'beast', build: 'slim', scale: 0.55, primary: 0x2a1812, secondary: 0xff7a20, glow: FLAME, extras: ['embers'] },
   },
 ];
 

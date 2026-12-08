@@ -172,7 +172,7 @@ export const MAGE_STATUSES: StatusDef[] = [
     mods: [{ stat: 'haste', add: 0.05 }, { stat: 'resourceRegen', add: 1 }], tags: ['passive'],
   },
   {
-    id: ST_ROOT, name: 'Rimebound', icon: '🧊', kind: 'debuff', duration: 1.5, root: true, dispellable: true,
+    id: ST_ROOT, name: 'Rimebound', surface: 'rime', icon: '🧊', kind: 'debuff', duration: 1.5, root: true, dispellable: true,
     description: 'Frozen to the ground: cannot move.', vfx: 'chill', tags: ['cc'],
   },
 ];

@@ -474,12 +474,17 @@ export class FxSystem {
         }
         break;
       }
+      case 'materialImmune': {
+        const v=this.d.actors.get(ev.id);
+        if(v)this.text(tr('hud.float.immune'),ev.id,{x:v.x,z:v.z},TEXT_STYLES.callout,.5);
+        break;
+      }
       case 'gatherTell': {
         const t = this.spawn(K.SHAPEFLASH, ev.duration);
         t.x = ev.pos.x; t.z = ev.pos.z;
         t.sk = ev.end ? DK.line : DK.ring;
         t.a = ev.end ? Math.hypot(ev.end.x-t.x, ev.end.z-t.z) : Math.max(0, ev.radius-.14);
-        t.b = ev.end ? ev.radius : ev.radius;
+        t.b = ev.radius;
         t.yaw = ev.end ? Math.atan2(ev.end.x-t.x,ev.end.z-t.z) : 0;
         t.color.setHex(0x664a82); t.rim.setHex(0xbb8aca);
         break;
@@ -491,6 +496,13 @@ export class FxSystem {
         this.shock(v.x, v.z, 1.6 * v.scale, 0xfff07a, 0.5);
         A.burst(v.x, v.topY(), v.z, C1.setHex(0xfff07a).multiplyScalar(2), 12, 3, SPARK, { up: 0.8 });
         if (e && e.team === 'hostile') this.text(tr('hud.float.staggered'), ev.id, e.pos, { color: '#fff07a', size: e.tier === 'boss' || e.tier === 'miniboss' ? 1.2 : 0.85, stroke: '#2a2000' }, 0.6);
+        break;
+      }
+      case 'statusRemoved': {
+        const v=this.d.actors.get(ev.id);
+        if (!v || !['st.frozen','st.petrified','st.phased','st.unmoored'].includes(ev.statusId)) break;
+        v.flash=Math.max(.35,v.flash);
+        A.burst(v.x,v.chestY(),v.z,C1.setHex(ev.statusId==='st.petrified'?0x999596:0xbcd8ff),10,3,SPARK,{up:.35});
         break;
       }
       case 'statusApplied': {
@@ -906,6 +918,18 @@ export class FxSystem {
           if (dPl < 14) this.d.camera.addTrauma(0.06 * (1 - dPl / 14));
         }
       }
+      const dormant=e.statuses.some(s=>s.id==='st.e.dormant');
+      if(e.alive && dormant && this.distToPlayer(v.x,v.z)<=14){
+        D.next()?.look(DS.target,C1.setHex(0x986eb4),C1,1,.48,{layer:1}).shape(DK.circle,v.x,v.z,0,e.radius+.35);
+      }
+      if(e.alive && e.tags.some(tag=>tag.startsWith('court:')))this.d.glyphs.add(v.x,v.topY()+.6,v.z,.28,GLYPH.diamond,C1.setHex(0xb193c4),.7);
+      const skin=e.visual.surface?.skin;
+      if (e.alive && skin?.startsWith('ghost') && !e.statuses.some(s=>s.id==='st.petrified' || s.id==='st.frozen')) {
+        const water=skin==='ghost_water', fire=skin==='ghost_fire';
+        const glow=C1.setHex(water?0xab95c7:fire?0xbd8552:0x9b85ba).multiplyScalar(.26);
+        D.next()?.look(water?DS.shock:DS.disc,glow,glow,1,.24,{additive:true}).shape(DK.circle,v.x,v.z,0,e.radius*(water?1.4+.15*Math.sin(v.animT*4):1.6),.045);
+        if ((fire || water) && countFor(4*pScale,simDt)) A.emit(v.x+e.radius*.55,v.chestY(),v.z,0,fire?.7:-.65,0,C2.setHex(fire?0xf1a04a:0xb1c8db),fire?EMBER:MOTE,.5,.45);
+      }
       if (e.alive) this.auras(e, v, simDt, pScale);
     }
 
@@ -1021,6 +1045,8 @@ export class FxSystem {
     let primerCount = 0;
     let stun = e.stunned;
     let ward = false;
+    if(e.statuses.some(s=>s.id==='st.petrified'))return;
+    if(e.statuses.some(s=>s.id==='st.phased'))this.d.glyphs.add(v.x,v.topY()+.65,v.z,.38,GLYPH.diamond,C1.setHex(0xb9a7ce),1);
     const top = v.topY();
     const chest = v.chestY();
     const chestH = v.chestH();

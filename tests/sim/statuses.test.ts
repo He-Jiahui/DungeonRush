@@ -49,8 +49,8 @@ test('hots snapshot the applier healPower; onExpire runs with the applier as cas
 test('invulnerable targets reject hostile debuffs but accept allied buffs; flags derive from statuses', () => {
   const { world } = arena();
   status({ id: 'st.t.aegis', kind: 'buff', duration: 3, invulnerable: true });
-  status({ id: 'st.t.root', kind: 'debuff', duration: 3, root: true });
-  status({ id: 'st.t.haste', kind: 'buff', duration: 3, slow: 0.5 });
+  status({ id: 'st.t.root', kind: 'debuff', duration: 3, root: true, dispellable: true });
+  status({ id: 'st.t.haste', kind: 'buff', duration: 6, slow: 0.5 });
   const p = member(world, 'dps', [], 10, 10);
   const d = dummy(world, 15, 10);
   world.applyStatus(p, 'st.t.aegis');
@@ -59,7 +59,10 @@ test('invulnerable targets reject hostile debuffs but accept allied buffs; flags
   assert.ok(world.applyStatus(p, 'st.t.haste', { srcId: p.id }));
   assert.equal(world.dealDamage(d.id, p, 500), 0);
   world.removeStatus(p, 'st.t.aegis');
-  world.applyStatus(p, 'st.t.root', { srcId: d.id });
+  const cast = ability('t.net', { castTime: 1.6, interruptible: true, targeting: 'enemy', range: 10, effects: [{type:'status',status:'st.t.root'}] });
+  d.abilities.push({def:cast,cooldownLeft:0,charges:1,lockout:0});
+  assert.ok(world.tryUseAbility(d,cast.id,{targetId:p.id}));
+  run(world,1.7);
   assert.ok(p.rooted);
   p.intent.move = { x: 1, z: 0 };
   run(world, 0.5);

@@ -566,5 +566,6 @@ export const en = {
   'settings.language.auto': "Automatic ({detected})",
   'settings.language.preview': "{language} (preview)",
   'hud.float.revived': "Revived",
+  'hud.float.immune': 'Immune',
   'hud.float.staggered': "Staggered",
 } as const;

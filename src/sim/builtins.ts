@@ -1,3 +1,4 @@
+import { MATERIAL_STATUSES } from './materialStatuses';
 import { hasStatusDef, registerStatuses } from '../core/registry';
 import type { StatusDef } from '../core/types';
 
@@ -48,5 +49,5 @@ const SIM_STATUSES: StatusDef[] = [
 /** registers the statuses the simulation itself relies on; repeated calls are no-ops */
 export function registerSimContent(): void {
   if (hasStatusDef(ST_STAGGERED)) return;
-  registerStatuses(SIM_STATUSES);
+  registerStatuses([...SIM_STATUSES,...MATERIAL_STATUSES]);
 }

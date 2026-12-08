@@ -132,7 +132,7 @@ test('stun blocks everything; silence blocks all but basics; a fresh stun breaks
   assert.equal(world.canUse(p, basic.id), 'cc');
   run(world, 1.3);
   assert.equal(p.stunned, false);
-  world.applyStatus(p, 'st.t.silence');
+  world.applyStatus(p, 'st.t.silence', {srcId:p.id});
   assert.equal(world.canUse(p, spell.id), 'cc');
   assert.equal(world.canUse(p, basic.id), 'ok');
 });

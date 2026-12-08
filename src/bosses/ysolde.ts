@@ -153,7 +153,7 @@ const enemies: EnemyDef[] = [
     stats: { maxHp: 600, power: 100, moveSpeed: 3.8, crit: 0 },
     abilities: ['boss.ysolde.add.reflection.bolt'],
     brain: ADD_BRAIN, brainParams: { prefer: 'ai.ranged', style: 'ranged', keepRange: 11 },
-    visual: { archetype: 'floater', build: 'slim', scale: 1.0, primary: 0x27445e, secondary: 0xbfe6f2, glow: MERE, weapon: 'orb', headgear: 'crown', extras: ['frost'] },
+    visual: { surface: { skin: 'ghost_water' }, archetype: 'floater', build: 'slim', scale: 1.0, primary: 0x27445e, secondary: 0xbfe6f2, glow: MERE, weapon: 'orb', headgear: 'crown', extras: ['frost'] },
   },
   {
     id: THRALL,

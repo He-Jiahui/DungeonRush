@@ -75,7 +75,7 @@ export const CLASS_STATUSES: StatusDef[] = [
     mods: [{ stat: 'crit', add: 0.2 }, { stat: 'damageDealtMult', mul: 1.1 }], vfx: 'enrage',
   },
   {
-    id: 'st.veiled', name: 'Afterimage', icon: '🌫️', kind: 'buff', duration: 3,
+    id: 'st.veiled', surface: 'veil', name: 'Afterimage', icon: '🌫️', kind: 'buff', duration: 3,
     description: 'Talent: +15% damage dealt for a moment after slipping away.',
     mods: [{ stat: 'damageDealtMult', mul: 1.15 }], vfx: 'enrage', tags: ['talent'],
   },

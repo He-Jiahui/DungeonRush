@@ -31,7 +31,7 @@ const statuses: StatusDef[] = [
   {
     id: 'st.priest.mantle', name: 'Mantled', icon: '🧣', kind: 'buff', duration: 10, maxStacks: 1,
     description: 'Wrapped in a votive mantle. When it fades it heals for 50% of the priest\'s power.',
-    vfx: 'veil',
+    vfx: 'veil', surface: 'veil',
     onExpire: [{ type: 'heal', shape: { kind: 'target' }, affects: 'allies', amount: { power: 0.5 }, feel: 'small' }],
   },
   {

@@ -864,6 +864,7 @@ export interface DungeonLayout {
 // ───────────────────────────── events ─────────────────────────────
 
 export type SimEvent =
+  | { type: 'materialImmune'; id: number }
   | { type: 'gatherTell'; pos: Vec2; end?: Vec2; radius: number; duration: number }
   | { type: 'spawn'; id: number }
   | { type: 'despawn'; id: number }
@@ -958,6 +959,7 @@ export interface ProjectileSpec {
 export interface IWorld {
   partyMode?: PartyMode;
   bloodKinship?: boolean;
+  gatheringEnabled?: boolean;
   readonly time: number;
   readonly tick: number;
   readonly rng: Rng;

@@ -1,4 +1,4 @@
-import { entityName, roomName, roomZone } from '../content';
+import { statusName, entityName, roomName, roomZone } from '../content';
 import { t as tr } from '../../i18n';
 import { renderMsg } from '../../i18n/messages';
 /** HUD root: lays out every HUD part, routes sim events to them, and refreshes them per frame from cheap reads. */
@@ -139,6 +139,9 @@ export class Hud {
           break;
         case 'abilityFailed':
           if (ev.id === me) this.player.abilityFailed(ev.abilityId, ev.reason);
+          break;
+        case 'statusApplied':
+          if (ev.id===me && ['st.frozen','st.petrified','st.unmoored','st.e.netted','st.e.pounced','st.e.interdicted'].includes(ev.statusId)) a.callout(statusName(ev.statusId),'bad');
           break;
         case 'interrupted':
           if (ev.id === me) {

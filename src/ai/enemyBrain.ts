@@ -781,7 +781,10 @@ export class EnemyBrain implements Brain {
       return;
     }
     if(self.inCombat && self.custom.patrol)self.custom.resumePatrol=true;
-    if (self.traits && this.bb.target && !draggedOff(this.bb) && gatheringAction(world,self,this.bb.target)) return;
+    if (self.traits && this.bb.target && !draggedOff(this.bb) && gatheringAction(world,self,this.bb.target)) {
+      if(world.hasStatus(self,'st.phased') && this.bb.hasSlot){ releaseMeleeSlot(world,self); this.bb.hasSlot=false; }
+      return;
+    }
     this.tree.tick(dt);
   }
 

@@ -3,95 +3,199 @@ import { vdist } from '../core/math';
 import type { Entity, IWorld, Vec2, StatusDef } from '../core/types';
 
 export const BODY_CAP = 14;
-export const engaged = (w: IWorld) => w.hostiles().filter(e => e.inCombat);
+export const engaged = (w: IWorld) => w.hostiles().filter((e) => e.inCombat);
 const linked = new WeakSet<IWorld>();
 export function resetChainIfQuiet(w: IWorld): void {
-  if (linked.has(w) && !w.entities.some(e => e.alive && e.inCombat && e.team === 'hostile')) linked.delete(w);
+  if (linked.has(w) && !w.entities.some((e) => e.alive && e.inCombat && e.team === 'hostile')) linked.delete(w);
 }
 export function chainPack(w: IWorld, head: Entity, other: Entity, targetId: number): boolean {
-  if (w.partyMode === 'solo' || linked.has(w) || other.inCombat || !other.alive || other.packId === null || other.packId === head.packId || other.custom.optional || other.custom.room !== head.custom.room) return false;
-  const members = w.hostiles().filter(e => e.packId === other.packId);
-  if (members.some(e=>e.inCombat) || engaged(w).length + members.length > BODY_CAP) return false;
-  linked.add(w); w.alertPack(other,targetId); return true;
+  if (
+    w.partyMode === 'solo' ||
+    linked.has(w) ||
+    other.inCombat ||
+    !other.alive ||
+    other.packId === null ||
+    other.packId === head.packId ||
+    other.custom.optional ||
+    other.custom.room !== head.custom.room
+  )
+    return false;
+  const members = w.hostiles().filter((e) => e.packId === other.packId);
+  if (members.some((e) => e.inCombat) || engaged(w).length + members.length > BODY_CAP) return false;
+  linked.add(w);
+  w.alertPack(other, targetId);
+  return true;
 }
 function candidate(w: IWorld, e: Entity): Entity | undefined {
   if (linked.has(w) || w.partyMode === 'solo') return;
-  return w.hostiles().filter(h => h.packId !== e.packId && h.packId !== null && h.custom.room === e.custom.room && !h.custom.optional && !h.inCombat && !h.tags.includes('run:boss') && !h.tags.includes('run:wave') && vdist(e.pos,h.pos)<=30).sort((a,b)=>vdist(a.pos,e.pos)-vdist(b.pos,e.pos))[0];
+  return w
+    .hostiles()
+    .filter(
+      (h) =>
+        h.packId !== e.packId &&
+        h.packId !== null &&
+        h.custom.room === e.custom.room &&
+        !h.custom.optional &&
+        !h.inCombat &&
+        !h.tags.includes('run:boss') &&
+        !h.tags.includes('run:wave') &&
+        vdist(e.pos, h.pos) <= 30,
+    )
+    .sort((a, b) => vdist(a.pos, e.pos) - vdist(b.pos, e.pos))[0];
 }
-export function cue(w:IWorld, pos:Vec2, duration:number, radius:number, end?:Vec2):void {
-  w.emit({type:'gatherTell',pos:{...pos},duration,radius,end:end && {...end}});
+export function cue(w: IWorld, pos: Vec2, duration: number, radius: number, end?: Vec2): void {
+  w.emit({ type: 'gatherTell', pos: { ...pos }, duration, radius, end: end && { ...end } });
 }
-const packmates = (w:IWorld,e:Entity) => w.hostiles().filter(h=>h===e || (e.packId!==null && h.packId===e.packId));
-function children(w:IWorld,e:Entity,split:boolean):void {
-  const params=getEnemy(e.defId).brainParams ?? {};
-  const id=params[split?'splitId':'summonId'];
-  if(typeof id!=='string' || !hasEnemy(id) || (split && w.partyMode==='solo')) return;
-  const cap=w.partyMode==='solo'?2:params.summonCap===6?6:4;
-  const count=Math.max(0, Math.min(Number(params[split?'splitCount':'summonCount'] ?? 2),cap-w.hostiles().filter(h=>h.tags.includes('summoner:'+e.id)).length,BODY_CAP-engaged(w).length));
-  const generation=e.custom.generation;
-  const points=Array.from({length:count},(_,i)=>w.nearestWalkable({x:e.pos.x+2*Math.sin(i*2*Math.PI/count),z:e.pos.z+2*Math.cos(i*2*Math.PI/count)},getEnemy(id).radius));
-  const delay=split?1.5:1;
-  for(const pos of points)cue(w,pos,delay,.8);
-  w.schedule(delay,()=>{
-    if(w.getEntity(e.id)!==e || generation!==e.custom.generation || (!split && (!e.alive || !e.inCombat)))return;
-    for(const pos of points){
-      if(engaged(w).length>=BODY_CAP || w.hostiles().filter(h=>h.tags.includes('summoner:'+e.id)).length>=cap)break;
-      const h=w.spawnEnemy(id,pos,{packId:e.packId??undefined,inCombat:true,summonerId:e.id,forces:0,hpMult:Number(e.custom.hpMult),dmgMult:Number(e.custom.dmgMult)});
-      h.custom.room=e.custom.room;
+const packmates = (w: IWorld, e: Entity) =>
+  w.hostiles().filter((h) => h === e || (e.packId !== null && h.packId === e.packId));
+function children(w: IWorld, e: Entity, split: boolean): void {
+  const params = getEnemy(e.defId).brainParams ?? {};
+  const id = params[split ? 'splitId' : 'summonId'];
+  if (typeof id !== 'string' || !hasEnemy(id) || (split && w.partyMode === 'solo')) return;
+  const cap = w.partyMode === 'solo' ? 2 : params.summonCap === 6 ? 6 : 4;
+  const count = Math.max(
+    0,
+    Math.min(
+      Number(params[split ? 'splitCount' : 'summonCount'] ?? 2),
+      cap - w.hostiles().filter((h) => h.tags.includes('summoner:' + e.id)).length,
+      BODY_CAP - engaged(w).length,
+    ),
+  );
+  const generation = e.custom.generation;
+  const points = Array.from({ length: count }, (_, i) =>
+    w.nearestWalkable(
+      { x: e.pos.x + 2 * Math.sin((i * 2 * Math.PI) / count), z: e.pos.z + 2 * Math.cos((i * 2 * Math.PI) / count) },
+      getEnemy(id).radius,
+    ),
+  );
+  const delay = split ? 1.5 : 1;
+  for (const pos of points) cue(w, pos, delay, 0.8);
+  w.schedule(delay, () => {
+    if (w.getEntity(e.id) !== e || generation !== e.custom.generation || (!split && (!e.alive || !e.inCombat))) return;
+    for (const pos of points) {
+      if (
+        engaged(w).length >= BODY_CAP ||
+        w.hostiles().filter((h) => h.tags.includes('summoner:' + e.id)).length >= cap
+      )
+        break;
+      const h = w.spawnEnemy(id, pos, {
+        packId: e.packId ?? undefined,
+        inCombat: true,
+        summonerId: e.id,
+        forces: 0,
+        hpMult: Number(e.custom.hpMult),
+        dmgMult: Number(e.custom.dmgMult),
+      });
+      h.custom.room = e.custom.room;
     }
   });
 }
-export function gatheringDeath(w:IWorld,e:Entity):void {
-  if(e.traits?.includes('split'))children(w,e,true);
-  if(e.packId===null || e.team!=='hostile')return;
-  for(const h of packmates(w,e)) {
-    if(h.traits?.includes('bond') && (getEnemy(h.defId).brainParams?.bondWith ?? h.defId)===e.defId) w.applyStatus(h,w.bloodKinship?'st.e.unleashedStride':'st.e.unleashed',{srcId:h.id});
+export function gatheringDeath(w: IWorld, e: Entity): void {
+  if (e.traits?.includes('split')) children(w, e, true);
+  if (e.packId === null || e.team !== 'hostile') return;
+  for (const h of packmates(w, e)) {
+    if (h.traits?.includes('bond') && (getEnemy(h.defId).brainParams?.bondWith ?? h.defId) === e.defId)
+      w.applyStatus(h, w.bloodKinship ? 'st.e.unleashedStride' : 'st.e.unleashed', { srcId: h.id });
   }
 }
-export function collapse(w:IWorld,e:Entity):boolean {
-  if(!e.traits?.includes('reassemble') || e.custom.reassembled)return false;
-  e.custom.reassembled=true;e.hp=60*Number(e.custom.hpMult);
-  const duration=w.partyMode==='solo'?6:4;
-  w.applyStatus(e,'st.e.fallen',{duration});cue(w,e.pos,duration,e.radius*2);
+export function collapse(w: IWorld, e: Entity): boolean {
+  if (!e.traits?.includes('reassemble') || e.custom.reassembled) return false;
+  e.custom.reassembled = true;
+  e.hp = 60 * Number(e.custom.hpMult);
+  const duration = w.partyMode === 'solo' ? 6 : 4;
+  w.applyStatus(e, 'st.e.fallen', { duration });
+  cue(w, e.pos, duration, e.radius * 2);
   return true;
 }
-export function gatheringAction(w:IWorld,e:Entity,target:Entity):boolean {
-  const traits=e.traits;
-  if(!traits || e.action || e.stunned)return false;
-  const params=getEnemy(e.defId).brainParams ?? {};
-  if(traits.includes('aura') && w.time>=Number(e.custom.nextAura??0)){
-    e.custom.nextAura=w.time+.5;const r=Number(params.auraRadius??6);cue(w,e.pos,.55,r);
-    for(const h of w.query(e.pos,r,h=>h.team===e.team))w.applyStatus(h,String(params.auraStatus??'st.e.heldline'),{srcId:e.id,duration:1});
+export function gatheringAction(w: IWorld, e: Entity, target: Entity): boolean {
+  const traits = e.traits;
+  if (!traits || e.stunned) return false;
+  const params = getEnemy(e.defId).brainParams ?? {};
+  if (traits.includes('aura') && w.time >= Number(e.custom.nextAura ?? 0)) {
+    e.custom.nextAura = w.time + 0.5;
+    const r = Number(params.auraRadius ?? 6);
+    cue(w, e.pos, 0.55, r);
+    for (const h of w.query(e.pos, r, (h) => h.team === e.team))
+      w.applyStatus(h, String(params.auraStatus ?? 'st.e.heldline'), { srcId: e.id, duration: 1 });
   }
-  if(traits.includes('phase')){
-    e.custom.phaseAt??=w.time+4;
-    if(w.time>=Number(e.custom.phaseAt)){e.custom.phaseAt=w.time+10;w.applyStatus(e,'st.phased',{srcId:e.id,duration:params.hollowStride?2:3});}
-    if(w.hasStatus(e,'st.phased')){
-      const x=target.pos.x-Math.sin(target.yaw)*2-e.pos.x,z=target.pos.z-Math.cos(target.yaw)*2-e.pos.z,d=Math.max(1,Math.hypot(x,z));
-      e.intent.move={x:x/d,z:z/d};return true;
+  if (e.action) return false;
+  if (traits.includes('phase')) {
+    e.custom.phaseAt ??= w.time + 4;
+    if (w.time >= Number(e.custom.phaseAt)) {
+      e.custom.phaseAt = w.time + 10;
+      w.applyStatus(e, 'st.phased', { srcId: e.id, duration: params.hollowStride ? 2 : 3 });
+    }
+    if (w.hasStatus(e, 'st.phased')) {
+      const x = target.pos.x - Math.sin(target.yaw) * 2 - e.pos.x,
+        z = target.pos.z - Math.cos(target.yaw) * 2 - e.pos.z,
+        d = Math.max(1, Math.hypot(x, z));
+      e.intent.move = { x: x / d, z: z / d };
+      return true;
     }
   }
-  if(traits.includes('caller') && !e.custom.called && w.tryUseAbility(e,'mw.call')){
-    e.custom.called=true;const to=candidate(w,e);e.custom.callTarget=to?.id;if(to)cue(w,e.pos,2,.1,to.pos);return true;
+  if (traits.includes('caller') && !e.custom.called && w.tryUseAbility(e, 'mw.call')) {
+    e.custom.called = true;
+    const to = candidate(w, e);
+    e.custom.callTarget = to?.id;
+    if (to) cue(w, e.pos, 2, 0.1, to.pos);
+    return true;
   }
-  return traits.includes('summoner') && w.tryUseAbility(e,'mw.summon');
+  return traits.includes('summoner') && w.tryUseAbility(e, 'mw.summon');
 }
-const buff=(id:string,name:string,description:string,duration:number,extra:Partial<StatusDef>={}):StatusDef=>({id,name,description,duration,kind:'buff',...extra});
-export function registerGathering():void {
+const buff = (
+  id: string,
+  name: string,
+  description: string,
+  duration: number,
+  extra: Partial<StatusDef> = {},
+): StatusDef => ({ id, name, description, duration, kind: 'buff', ...extra });
+export function registerGathering(): void {
   registerStatuses([
-    buff('st.e.dormant','Dormant','Motionless until approached or struck.',Infinity),
-    buff('st.e.fallen','Fallen','Break the bones before they rise.',4,{stun:true}),
-    buff('st.e.rallied','Rallied','Acts faster.',8,{mods:[{stat:'haste',add:.15}]}),
-    buff('st.e.unleashed','Unleashed','Strikes harder and moves faster.',8,{mods:[{stat:'damageDealtMult',mul:1.25},{stat:'moveSpeed',mul:1.15}]}),
-    buff('st.e.unleashedStride','Unleashed Stride','Moves faster after losing a partner.',8,{mods:[{stat:'moveSpeed',mul:1.15}]}),
-    buff('st.e.heldline','Held Line','Takes less damage near the guard.',1,{mods:[{stat:'damageTakenMult',mul:.8}]}),
-    buff('st.phased','Phased','Moves through the fight and takes less damage.',3,{mods:[{stat:'moveSpeed',mul:1.2},{stat:'damageTakenMult',mul:.3}]}),
+    buff('st.e.dormant', 'Dormant', 'Motionless until approached or struck.', Infinity),
+    buff('st.e.fallen', 'Fallen', 'Break the bones before they rise.', 4, { stun: true }),
+    buff('st.e.rallied', 'Rallied', 'Acts faster.', 8, { mods: [{ stat: 'haste', add: 0.15 }] }),
+    buff('st.e.unleashed', 'Unleashed', 'Strikes harder and moves faster.', 8, {
+      mods: [
+        { stat: 'damageDealtMult', mul: 1.25 },
+        { stat: 'moveSpeed', mul: 1.15 },
+      ],
+    }),
+    buff('st.e.unleashedStride', 'Unleashed Stride', 'Moves faster after losing a partner.', 8, {
+      mods: [{ stat: 'moveSpeed', mul: 1.15 }],
+    }),
+    buff('st.e.heldline', 'Held Line', 'Takes less damage near the guard.', 1, {
+      mods: [{ stat: 'damageTakenMult', mul: 0.8 }],
+    }),
+    buff('st.phased', 'Phased', 'Moves through the fight and takes less damage.', 3, {
+      surface: 'phased',
+      icon: '◌',
+      mods: [
+        { stat: 'moveSpeed', mul: 1.2 },
+        { stat: 'damageTakenMult', mul: 0.3 },
+      ],
+    }),
   ]);
-  registerAbilities(['call','summon'].map(key=>({id:'mw.'+key,name:key==='call'?'Call for Aid':'Summon Allies',description:key==='call'?'Rallies allies or calls a nearby pack.':'Calls reinforcements to marked positions.',cooldown:12,castTime:2,recovery:.3,range:0,targeting:'none',interruptible:true,tags:['gather'],effects:[{type:'custom',id:'mw.'+key}]})));
-  registerCustomEffect('mw.summon',(w,{caster})=>children(w,caster,false));
-  registerCustomEffect('mw.call',(w,{caster})=>{
-    const other=w.getEntity(Number(caster.custom.callTarget)),target=w.topThreat(caster);
-    if(other && target && vdist(caster.pos,other.pos)<=30 && chainPack(w,caster,other,target.id))return;
-    for(const h of packmates(w,caster))w.applyStatus(h,'st.e.rallied',{srcId:caster.id});
+  registerAbilities(
+    ['call', 'summon'].map((key) => ({
+      id: 'mw.' + key,
+      name: key === 'call' ? 'Call for Aid' : 'Summon Allies',
+      description:
+        key === 'call' ? 'Rallies allies or calls a nearby pack.' : 'Calls reinforcements to marked positions.',
+      cooldown: 12,
+      castTime: 2,
+      recovery: 0.3,
+      range: 0,
+      targeting: 'none',
+      interruptible: true,
+      tags: ['gather'],
+      effects: [{ type: 'custom', id: 'mw.' + key }],
+    })),
+  );
+  registerCustomEffect('mw.summon', (w, { caster }) => children(w, caster, false));
+  registerCustomEffect('mw.call', (w, { caster }) => {
+    const other = w.getEntity(Number(caster.custom.callTarget)),
+      target = w.topThreat(caster);
+    if (other && target && vdist(caster.pos, other.pos) <= 30 && chainPack(w, caster, other, target.id)) return;
+    for (const h of packmates(w, caster)) w.applyStatus(h, 'st.e.rallied', { srcId: caster.id });
   });
 }

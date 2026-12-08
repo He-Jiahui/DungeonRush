@@ -113,6 +113,7 @@ class View implements IView {
 
     this.lib = new RigLibrary();
     this.actors = new ActorManager(this.scene, this.lib, this.looks);
+    this.actors.low=settings.quality==='low';
     this.decals = new DecalPool(this.fxRoot, 180, this.time);
     this.add = new ParticleSystem(6144, true, this.time);
     this.norm = new ParticleSystem(2048, false, this.time);
@@ -369,6 +370,7 @@ class View implements IView {
     this.settings = settings;
     this.rig?.applySettings(settings);
     if (this.overlay) this.overlay.reduceFlash = !!settings.reduceFlash;
+    if (this.actors) this.actors.low=settings.quality==='low';
     if (qualityChanged) {
       this.appliedQuality = settings.quality;
       this.q = qualityProfile(settings.quality);

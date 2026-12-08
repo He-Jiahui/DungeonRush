@@ -82,7 +82,7 @@ const enemies: EnemyDef[] = [
     stats: { maxHp: 260, power: 100, moveSpeed: 5.2, crit: 0 },
     abilities: ['boss.dross.add.mite.bite'],
     brain: ADD_BRAIN, brainParams: { prefer: 'ai.melee', style: 'melee' },
-    visual: { archetype: 'beast', build: 'slim', scale: 0.6, primary: 0x2a1c16, secondary: 0xe0601e, glow: EMBER, extras: ['embers'] },
+    visual: { surface: { skin: 'ghost_fire' }, archetype: 'beast', build: 'slim', scale: 0.6, primary: 0x2a1c16, secondary: 0xe0601e, glow: EMBER, extras: ['embers'] },
   },
 ];
 

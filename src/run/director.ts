@@ -70,6 +70,7 @@ interface WaveCtl {
   minimum: number;
   pending: string[];
   portals: Vec2[];
+  slots?: Vec2[][];
   members: number[];
   spawned: boolean;
   cleared: boolean;
@@ -322,6 +323,11 @@ class RunDirector implements IRunDirector {
   private spawnPacks(): void {
     const layout = this.world.layout;
     if (this.bp.packs.filter(p=>p.patrol).length>1) throw new Error('Only one patrol per dungeon');
+    const courts = new Map<string, PackSpec[]>();
+    for (const p of this.bp.packs) if(p.court) courts.set(p.court.id,[...(courts.get(p.court.id)??[]),p]);
+    for (const packs of courts.values()) {
+      if(packs.length<2 || packs.length>3 || packs.filter(p=>p.court?.head).length!==1 || packs.some(p=>p.room!==packs[0].room || (!p.court?.head && p.optional))) throw new Error('Invalid court membership');
+    }
     for (const spec of this.bp.packs) {
       if (spec.needsFloorAt) {
         const i = cellIndex(layout, spec.needsFloorAt);
@@ -329,6 +335,7 @@ class RunDirector implements IRunDirector {
       }
       const room = this.roomById.get(spec.room);
       if (!room) throw new Error('pack references unknown room ' + spec.room);
+      if(spec.ambush || spec.patrol || spec.court) this.world.gatheringEnabled=true;
       const table = this.table(spec.table);
       const ids = rollComposition(table, spec.budget, !!spec.elite, this.rng);
       const pack: PackCtl = { room, spec, packId: this.nextPackId++, members: [], forces: 0 };
@@ -387,6 +394,7 @@ class RunDirector implements IRunDirector {
     for (const spec of this.bp.arenas) {
       const room = this.roomById.get(spec.room);
       if (!room) throw new Error('arena references unknown room ' + spec.room);
+      if(spec.waves.some(w=>w.ambush))this.world.gatheringEnabled=true;
       room.arena = {
         spec,
         table: this.table(spec.table),
@@ -678,7 +686,7 @@ class RunDirector implements IRunDirector {
         a.timer -= dt;
         if (a.timer <= 0) {
           const wave=a.waves[a.current];
-          if(wave.spec.ambush && engaged(this.world).length + wave.pending.length > BODY_CAP) return;
+          if(this.world.gatheringEnabled && engaged(this.world).length + wave.pending.length > BODY_CAP) return;
           this.spawnWave(room, wave);
           a.state = 'fighting';
         }
@@ -719,7 +727,8 @@ class RunDirector implements IRunDirector {
     wave.portals = this.pickPortals(room);
     if (wave.spec.ambush) {
       a.timer=Math.max(1.2,a.timer);
-      for(const pos of wave.portals)cue(this.world,pos,a.timer,3);
+      wave.slots = wave.portals.map((portal,j)=>formation(portal,wave.pending.filter((_,k)=>k%wave.portals.length===j).length,this.rng));
+      for(const slots of wave.slots)for(const pos of slots)cue(this.world,pos,a.timer,.9);
     }
     room.rt.wave = i + 1;
     const of = a.waves.length;
@@ -752,7 +761,7 @@ class RunDirector implements IRunDirector {
     const spawned: Entity[] = [];
     for (let j = 0; j < perPortal.length; j++) {
       const portal = wave.portals[j];
-      const slots = formation(portal, perPortal[j].length, this.rng);
+      const slots = wave.slots?.[j] ?? formation(portal, perPortal[j].length, this.rng);
       for (let k = 0; k < perPortal[j].length; k++) {
         const e = this.spawnHostile(perPortal[j][k], slots[k], this.spawnOpts(wave.packId, yawTo(portal, room.def.center), true, 'wave'));
         wave.members.push(e.id);

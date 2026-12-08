@@ -1,4 +1,5 @@
-import { collapse, gatheringDeath, resetChainIfQuiet } from './gathering';
+import { hardControl, protectedControl, immuneToMaterial } from './materialStatuses';
+import { BODY_CAP, engaged, collapse, gatheringDeath, resetChainIfQuiet } from './gathering';
 import type { Msg } from '../i18n/types';
 import { applyStatMods, defaultStats, ARMOR_CAP } from '../core/stats';
 import { getAbility, getBrainFactory, getClass, getEnemy, getStatus, hasAbility, hasBrain, hasClass } from '../core/registry';
@@ -48,6 +49,7 @@ const finiteOr = (x: number, fallback: number): number => (Number.isFinite(x) ? 
 export class World implements IWorld {
   partyMode: import('../core/types').PartyMode = 'party';
   bloodKinship = false;
+  gatheringEnabled = false;
   time = 0;
   tick = 0;
   readonly rng: Rng;
@@ -268,8 +270,11 @@ export class World implements IWorld {
     const e = this.baseEntity('enemy', 'hostile', def.id, def.name, base, pos, opts.yaw ?? 0, def.radius);
     e.tier = def.tier;
     e.traits = def.traits;
+    if(e.traits?.length)this.gatheringEnabled=true;
     const rooted = def.traits?.includes('rooted');
     if (rooted) e.baseStats.moveSpeed = e.stats.moveSpeed = 0;
+    if (def.brainParams?.wakeRadius !== undefined) e.custom.wakeRadius=clamp(Number(def.brainParams.wakeRadius),6,8);
+    e.custom.postYaw=e.yaw;
     e.stance = def.traits?.includes('dormant') ? 'dormant' : def.traits?.includes('hold') ? 'hold' : undefined;
     e.abilities = this.abilityStates(def.abilities.map((id) => getAbility(id)));
     for (const [trait,id] of [['caller','mw.call'],['summoner','mw.summon']] as const) {
@@ -281,6 +286,10 @@ export class World implements IWorld {
     e.forces = opts.forces ?? def.forces;
     e.knockbackImmune = rooted || (def.knockbackImmune ?? (def.tier === 'boss' || def.tier === 'miniboss'));
     e.visual = def.visual;
+    if (!def.visual.surface && (def.family==='graven' || def.family==='lingerer')) {
+      const skin=def.family==='graven'?'stone':def.faction?.startsWith('ember.')?'ghost_fire':def.faction?.startsWith('tide.')?'ghost_water':'ghost';
+      e.visual={...def.visual,surface:{skin}};
+    }
     e.tags = [...(def.tags ?? []), ...(opts.tags ?? [])];
     if (opts.summonerId !== undefined) {
       const tag = 'summoner:' + opts.summonerId;
@@ -332,7 +341,7 @@ export class World implements IWorld {
       if (d.root) root = true;
       if (d.silence) silence = true;
       if (d.invulnerable) invuln = true;
-      if (d.slow !== undefined && d.slow > slow) slow = d.slow;
+      if (d.slow !== undefined) slow = Math.max(slow,d.slow * (d.surfaceBy === 'stacks' ? s.stacks : 1));
     }
     const r = this.rt(e);
     if (r.dash && r.dash.iframes) invuln = true;
@@ -361,15 +370,28 @@ export class World implements IWorld {
   }
 
   applyStatusInternal(
-    target: Entity, statusId: string, srcId: number | null, duration: number | undefined, stacks: number | undefined, amountMult: number,
+    target: Entity, statusId: string, srcId: number | null, duration: number | undefined, stacks: number | undefined, amountMult: number, warned = false,
   ): StatusInstance | null {
     const def = getStatus(statusId);
     if (!target.alive) return null;
     const src = srcId !== null ? this.byId.get(srcId) ?? null : null;
     const hostileSource = !src || src.team !== target.team;
     if (def.kind === 'debuff' && hostileSource && target.invulnerable) return null;
+
+    const partyControl = target.team === 'party' && hostileSource && protectedControl(def);
+    if (partyControl && (!warned || !src || !def.dispellable || this.hasStatus(target,'st.cc_grace') || target.statuses.some(s => hardControl(getStatus(s.id))))) return null;
+    if (target.team === 'hostile' && immuneToMaterial(target,getEnemy(target.defId).kind,statusId)) {
+      this.emit({type:'materialImmune',id:target.id}); return null;
+    }
     if (src && src.team === 'party' && ccImmune(target, statusId, def)) return null;
-    const dur = duration !== undefined && duration >= 0 && !Number.isNaN(duration) ? duration : def.duration;
+    if (statusId==='st.phased' && (target.team!=='hostile' || srcId!==target.id || !target.traits?.includes('phase'))) return null;
+    let dur = duration !== undefined && duration >= 0 && !Number.isNaN(duration) ? duration : def.duration;
+    if (target.team === 'hostile') {
+      if (statusId === 'st.frozen') {
+        const skin = target.visual.surface?.skin;
+        dur = (duration ?? 2) * (skin === 'ghost_water' ? 1.5 : skin === 'ghost_fire' ? .5 : 1);
+      } else if (statusId === 'st.petrified') dur = duration ?? 2.5;
+    } else if (partyControl && hardControl(def) && this.partyMode === 'solo') dur *= .6;
     const add = Math.max(1, Math.floor(stacks ?? 1));
     const max = Math.max(1, def.maxStacks ?? 1);
     let inst = target.statuses.find((s) => s.id === statusId);
@@ -388,6 +410,11 @@ export class World implements IWorld {
     this.deriveFlags(target);
     if (def.taunt && src && target.team === 'hostile') this.liftThreatToTop(target, src.id);
     this.emit({ type: 'statusApplied', id: target.id, statusId, srcId, stacks: inst.stacks, duration: dur });
+    if (def.onMaxStacks && inst.stacks >= max) {
+      this.removeStatus(target,statusId);
+      return this.applyStatusInternal(target,def.onMaxStacks,srcId,undefined,1,1,warned);
+    }
+    if (statusId === 'st.e.shelled') this.addShield(target,target.stats.maxHp*.25,dur,srcId);
     return inst;
   }
 
@@ -408,7 +435,7 @@ export class World implements IWorld {
   removeStatusInternal(target: Entity, statusId: string, expired: boolean): boolean {
     const i = target.statuses.findIndex((s) => s.id === statusId);
     if (i < 0) return false;
-    target.statuses.splice(i, 1);
+    const previous = target.statuses.splice(i, 1)[0];
     if (expired && statusId === 'st.e.fallen') {
       target.hp = target.stats.maxHp*.4;
       target.custom.wakingUntil = this.time+1;
@@ -418,6 +445,7 @@ export class World implements IWorld {
     if (def.mods && def.mods.length) this.recomputeStats(target);
     this.deriveFlags(target);
     this.emit({ type: 'statusRemoved', id: target.id, statusId, expired });
+    if (target.alive && target.team === 'party' && hardControl(def) && previous.srcId !== target.id) this.applyStatus(target,'st.cc_grace',{duration:this.partyMode==='solo'?8:6});
     return true;
   }
   hasStatus(e: Entity, statusId: string): boolean {
@@ -561,6 +589,7 @@ export class World implements IWorld {
       }
     }
 
+    if (src?.alive && dealt>0 && this.hasStatus(src,'st.e.communion')) this.healInternal(src,src,dealt*.5,{raw:true,canCrit:false});
     if (killed) {
       this.kill(target, src ? src.id : null);
       return res;
@@ -571,6 +600,7 @@ export class World implements IWorld {
   }
 
   private addStagger(target: Entity, amount: number, src: Entity | null): void {
+    if (target.team==='party' && (this.hasStatus(target,'st.cc_grace') || target.statuses.some(s=>hardControl(getStatus(s.id))))) return;
     const poise = target.stats.poise;
     const r = this.rt(target);
     if (!(poise > 0) || r.staggerImmune > 0) return;
@@ -578,6 +608,7 @@ export class World implements IWorld {
     if (target.stagger < poise) return;
     target.stagger = 0;
     r.staggerImmune = STAGGER_IMMUNITY;
+    if(target.team==='party')this.applyStatus(target,'st.cc_grace',{duration:STAGGER_IMMUNITY});
     const big = target.tier === 'boss' || target.tier === 'miniboss';
     const duration = big ? BOSS_STAGGER_DURATION : getStatus(ST_STAGGERED).duration;
     this.interrupt(target, { force: true, lockout: 0, byId: src ? src.id : null });
@@ -621,6 +652,7 @@ export class World implements IWorld {
       }
     }
     amt = Math.max(1, Math.round(finiteOr(amt, 1)));
+    if (this.hasStatus(target,'st.e.litany')) amt = Math.round(amt*.8);
     const actual = Math.max(0, Math.min(amt, target.stats.maxHp - target.hp));
     if (actual <= 0) return 0;
     target.hp += actual;
@@ -684,6 +716,7 @@ export class World implements IWorld {
     const members = hostile.packId === null
       ? [hostile]
       : this.entities.filter((e) => e.alive && e.team === hostile.team && e.packId === hostile.packId);
+    if (this.gatheringEnabled && engaged(this).length+members.filter(m=>!m.inCombat).length>BODY_CAP) return;
     if (!members.includes(hostile) && hostile.alive) members.unshift(hostile);
     for (const m of members) {
       if (m.inCombat) continue;
@@ -704,6 +737,7 @@ export class World implements IWorld {
     hostile.targetId = null;
     this.endAction(hostile);
     this.clearStatuses(hostile, true);
+    if(hostile.stance==='dormant')this.applyStatus(hostile,'st.e.dormant');
     const r = this.rt(hostile);
     r.shields = [];
     hostile.shield = 0;
@@ -748,7 +782,7 @@ export class World implements IWorld {
     e.alive = false;
     e.hp = 0;
     e.deathTime = this.time;
-    gatheringDeath(this,e);
+    if(this.gatheringEnabled)gatheringDeath(this,e);
     this.endAction(e);
     const r = this.rt(e);
     r.dash = null;
