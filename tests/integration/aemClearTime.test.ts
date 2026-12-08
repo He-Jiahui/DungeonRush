@@ -19,9 +19,9 @@ for (const [dungeonId, depth, baseline] of [
       { dungeonId, depth, seed, role: 'dps', partyMode: 'party', autoplay: true },
       progressedProfile('dps', depth, seed),
     );
-    while (!session.run.result && session.world.time <= baseline * 1.1 + 1) session.step();
+    for (let step = 0; step < 40 * 60 * 30 && !session.run.result; step++) session.step();
     const result = session.run.result;
-    assert.ok(result?.success, 'The party must clear within the timing window');
+    assert.ok(result?.success, 'The party must complete the dungeon');
     assert.ok(Math.abs(result.finalTime - baseline) <= baseline * 0.1, `${result.finalTime}s against ${baseline}s`);
   });
 }
