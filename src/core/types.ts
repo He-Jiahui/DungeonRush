@@ -587,6 +587,7 @@ export type BrainFactory = (self: Entity, world: IWorld, params: Record<string, 
 export interface Entity {
   traits?: CreatureTrait[];
   stance?: 'wander' | 'hold' | 'dormant';
+  faded?: boolean;
   air?:number;
   specId?: string;
   partySeat?: PartySeat;
@@ -1472,7 +1473,7 @@ export interface SeatSpec {
   summary: RoleSummary;
 }
 export const replicatedKeys = [
-  'partySeat','specId','classKey','companionOrdinal','air',
+  'faded','partySeat','specId','classKey','companionOrdinal','air',
   'id',
   'kind',
   'team',

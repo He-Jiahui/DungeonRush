@@ -605,6 +605,7 @@ export class World implements IWorld {
     }
     if(amt<=0)return res;
     if (!opts.ignoreArmor) amt *= 1 - clamp(target.stats.armor, -1, ARMOR_CAP);
+    if (src && target.defId.endsWith('.watch.liveryman') && Math.cos(yawTo(target.pos,src.pos)-target.yaw)>0 && this.query(target.pos,2.1,e=>e!==target && e.defId===target.defId).length) amt*=.7;
     if(src && !opts.dot){const front=(src.pos.x-target.pos.x)*Math.sin(target.yaw)+(src.pos.z-target.pos.z)*Math.cos(target.yaw)>0;
       if(front)for(const s of target.statuses){const dr=getStatus(s.id).frontReduction;if(dr)amt*=1-clamp(dr,0,1);}}
     for (const status of target.statuses) {

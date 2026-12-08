@@ -112,6 +112,8 @@ try {
   for (const p of [a, b]) await p.getByRole('button', { name: 'Ready', exact: true }).click();
   await a.getByRole('button', { name: 'Start run', exact: true }).click();
   await a.waitForFunction(classes => classes.every(cls => window.__omGame.getState().run?.party.some(p => p.kind === 'companion' && p.classKey === cls)), ranged);
+  assert.equal(await a.evaluate(()=>window.__omGame.getState().run.dungeon),dungeonId);
+  console.log('LAN dungeon',dungeonId);
   await b.waitForFunction(()=>window.__omGame.getState().run?.specId==='paladin.sanctum');
   const loadout = await b.evaluate(()=>window.__omGame.getState().run.loadout);
   assert.deepEqual([loadout.a1,loadout.a2,loadout.a3,loadout.a4],skills);

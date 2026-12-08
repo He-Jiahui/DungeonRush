@@ -1,3 +1,4 @@
+import { roadScripts } from '../bosses/roadBosses';
 import {specsFor} from '../core/specs';
 import { bossScript as bellwarden } from '../bosses/bellwarden';
 import { bossScript as eclipsed } from '../bosses/eclipsed';
