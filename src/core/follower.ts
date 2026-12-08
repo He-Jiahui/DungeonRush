@@ -8,7 +8,7 @@ const slotTurns = [0, 1, -1, 2, -2, 3, -3, 4];
 /** The same destination is used for ordinary pursuit, spawning at heel and an instant Sic. */
 export function followerSlot(world: IWorld, pet: Zone, owner: Entity, prey?: Entity): Vec2 {
   const anchor = prey ?? owner;
-  const side = pet.id % 2 ? 1 : -1;
+  const side = pet.def.bound?.fiend === 'emberling' ? -1 : pet.def.bound?.fiend === 'coalhound' ? 1 : pet.id % 2 ? 1 : -1;
   const heading = Math.hypot(owner.vel.x, owner.vel.z) > 0.1 ? yawOf(owner.vel) : owner.yaw;
   const yaw = prey ? yawTo(prey.pos, owner.pos) + side * 0.65 : heading + side * behindFlank;
   const radius = prey ? prey.radius + PET_RADIUS : 2;

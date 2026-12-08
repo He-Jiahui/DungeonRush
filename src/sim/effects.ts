@@ -124,7 +124,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
       for (const t of hits.targets) {
         const amount = w.evalScaling(eff.amount, caster, t) * mult;
         const res = w.damageInternal(caster, t, amount, {
-          school, canCrit: eff.canCrit ?? true, abilityId: ctx.abilityId, statusId: ctx.statusId, feel: eff.feel ?? 'small',
+          school, boundBite: ctx.boundBite, canCrit: eff.canCrit ?? true, abilityId: ctx.abilityId, statusId: ctx.statusId, feel: eff.feel ?? 'small',
           knockback: eff.knockback, from: eff.shape.kind === 'target' ? caster.pos : hits.center,
           stagger: eff.stagger, threatMult: eff.threatMult,
         });

@@ -20,7 +20,7 @@ import {
 } from './builtins';
 import { advanceActions, checkUse, processRequests, startAbility, tickAbilityTimers } from './abilities';
 import { runEffects } from './effects';
-import { createProjectile, createZone, removeZone, updateProjectiles, updateZones, type HazardMeta } from './hazards';
+import { commandLeash, createProjectile, createZone, removeZone, updateProjectiles, updateZones, type HazardMeta } from './hazards';
 
 const FEEL_ORDER: FeelTier[] = ['none', 'small', 'medium', 'large'];
 const raiseFeel = (f: FeelTier, min: FeelTier): FeelTier =>
@@ -555,9 +555,9 @@ export class World implements IWorld {
       this.healInternal(src, e, amount, { statusId: s.id, hot: true, raw: true, canCrit: false });
     }
   }
-  timerRate(owner:number|null,kind:'status'|'zone',id:string|undefined):number {
-    if(owner===null||!id)return 1;
-    let rate=1;for(const s of this.byId.get(owner)?.statuses??[]){const mod=getStatus(s.id).timerRate;if(mod?.[kind]===id)rate*=mod.mult;}
+  timerRate(owner:number|null,kind:'status'|'zone',id:string|undefined,bound=false):number {
+    if(owner===null)return 1;
+    let rate=1;for(const s of this.byId.get(owner)?.statuses??[]){const mod=getStatus(s.id).timerRate;if(mod && ((!!id && mod[kind]===id) || (bound && mod.bound)))rate*=mod.mult;}
     return clamp(rate,0,20);
   }
 
@@ -583,7 +583,7 @@ export class World implements IWorld {
     }}finally{this.resolvingReaction=false;}
   }
 
-  private hitMods(src: Entity, target: Entity, school: School, abilityId: string | undefined, dot: boolean, crit: boolean) {
+  private hitMods(src: Entity, target: Entity, school: School, abilityId: string | undefined, dot: boolean, crit: boolean, bound = false) {
     const mods: DamageMod[] = [...src.damageMods ?? []];
     for (const [entity, key] of [[src,'damageMods'], [target,'takenMods']] as const) {
       for (const s of entity.statuses) for (const m of getStatus(s.id)[key] ?? []) mods.push(m.perStack ? rankedDamageMod(m,s.stacks) : m);
@@ -595,7 +595,7 @@ export class World implements IWorld {
       if (d.primer) marks.add('primer:'+d.primer);
       for (const tag of d.tags ?? []) marks.add('tag:'+tag);
     }
-    return collectZones(mods,{school,abilityId,dot,crit,targetTier:target.tier ?? null,targetBared:target.bared,
+    return collectZones(mods,{bound,school,abilityId,dot,crit,targetTier:target.tier ?? null,targetBared:target.bared,
       targetShielded:target.shield>0,targetHpFrac:target.hp/target.stats.maxHp,targetMarks:marks,selfMarks:new Set(src.statuses.map(s=>s.id))});
   }
 
@@ -643,7 +643,7 @@ export class World implements IWorld {
       if (weakness?.school === school) sceneTaken *= weakness.multiplier;
     }
     if (typeof target.custom.roadGuard === 'number') sceneTaken *= target.custom.roadGuard;
-    const mods = attacker ? this.hitMods(attacker,target,school,opts.abilityId,!!opts.dot,crit) : {gather:[] as number[], compound:[] as number[]};
+    const mods = attacker ? this.hitMods(attacker,target,school,opts.abilityId,!!opts.dot,crit,opts.boundBite) : {gather:[] as number[], compound:[] as number[]};
     if (crit && attacker) mods.gather.push(attacker.stats.critBonus);
     compound.push(...mods.compound);
     const probe = resolveHit({strike: amount, gatherBase: attacker?.stats.gather ?? 0, gather: mods.gather,
@@ -1027,7 +1027,7 @@ export class World implements IWorld {
       yaw: ctx.yaw ?? caster.yaw,
       aimPoint: ctx.aimPoint ?? caster.intent.aimPoint ?? { x: origin.x, z: origin.z },
       target,
-      amountMult: ctx.amountMult ?? 1,
+      amountMult: ctx.amountMult ?? 1, boundBite: ctx.boundBite,
     };
     if (ctx.abilityId !== undefined) full.abilityId = ctx.abilityId;
     if (ctx.statusId !== undefined) full.statusId = ctx.statusId;
@@ -1039,6 +1039,7 @@ export class World implements IWorld {
   spawnProjectile(spec: ProjectileSpec): Projectile {
     return createProjectile(this, spec, null, this.currentSerial);
   }
+  commandLeash(owner: Entity, prey: Entity): void { commandLeash(this, owner, prey); }
   removeZone(id: number): boolean {
     return removeZone(this, id);
   }

@@ -18,6 +18,7 @@ export interface HazardMeta {
   lobAim?: Vec2;
   /** Heading before the local wind is added, including any homing turn this tick. */
   flightYaw?: number;
+  command?: { id: number; until: number };
   armed: boolean;
   ended: boolean;
 }
@@ -80,7 +81,13 @@ export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, seria
   };
   const m = meta(w, z.id, owner ?? w.getEntity(spec.ownerId) ?? null, serial);
   m.statusId = statusId;
-  if (def.followSpeed !== undefined && m.owner) {
+  if (def.bound && m.owner) {
+    const cap = def.bound.cap ?? m.owner.abilities.find(a => a.def.id === spec.abilityId)?.def.charges ?? 1;
+    const siblings = w.zones.filter(p => p.ownerId === z.ownerId && p.def.bound?.fiend === def.bound!.fiend);
+    while (siblings.length >= Math.max(1,cap)) removeZone(w,siblings.shift()!.id);
+    if (def.bound.hold === 'heel' || def.bound.hold === 'guard') z.followId = m.owner.id;
+  }
+  if ((def.followSpeed !== undefined || def.bound?.hold === 'guard') && m.owner) {
     z.shape.pos = followerSlot(w, z, m.owner);
     z.shape.yaw = m.owner.yaw;
   }
@@ -257,16 +264,27 @@ function tickZone(w: World, z: Zone, m: HazardMeta): void {
   }
   const owner = m.owner;
   if (!owner) return;
+  const hold = z.def.bound?.hold;
+  if (hold === 'guard') return;
+  let shape = z.shape;
+  if (hold === 'heel' || hold === 'latch') {
+    const prey = z.followId === null ? undefined : w.getEntity(z.followId);
+    if (!prey?.alive || prey.team === owner.team || vdist(z.shape.pos, prey.pos) > prey.radius + 2.5) {
+      z.tickLeft = 0; // carry one ready bite through travel
+      return;
+    }
+    shape = { ...z.shape, pos: prey.pos };
+  }
   const serial = w.newSerial();
   const base: EffectCtx = {
-    caster: owner, abilityId: z.abilityId, statusId: m.statusId, origin: { x: z.shape.pos.x, z: z.shape.pos.z }, yaw: z.shape.yaw,
-    aimPoint: { x: z.shape.pos.x, z: z.shape.pos.z }, target: null, amountMult: z.amountMult,
+    caster: owner, abilityId: z.abilityId, statusId: m.statusId, boundBite: !!hold, origin: { ...shape.pos }, yaw: z.shape.yaw,
+    aimPoint: { ...shape.pos }, target: null, amountMult: z.amountMult,
   };
   const each = z.def.onTick.filter(perTarget);
   const once = each.length === z.def.onTick.length ? null : z.def.onTick.filter((e) => !perTarget(e));
   if (once) runEffects(w, once, base, serial);
   if (each.length === 0) return;
-  for (const e of w.queryShape(z.shape,undefined,owner)) {
+  for (const e of w.queryShape(shape,undefined,owner)) {
     if (!each.some((eff) => affectsOk(owner, e, eff.affects ?? defaultAffects(eff)))) continue;
     if(z.def.oncePerTarget){const hit=m.affected??=new Set();if(hit.has(e.id))continue;hit.add(e.id);}
     runEffects(w, each, { ...base, target: e }, serial);
@@ -324,15 +342,62 @@ export function removeZone(w: World, id: number): boolean {
   return true;
 }
 
+function selectPrey(w: World, z: Zone, m: HazardMeta, owner: Entity): Entity | undefined {
+  const live = (id: number | null | undefined) => {
+    const e = id == null ? undefined : w.getEntity(id);
+    return e?.alive && e.team !== owner.team && vdist(owner.pos, e.pos) <= 30 ? e : undefined;
+  };
+  if (vdist(owner.pos,z.shape.pos) > 45) {
+    z.shape.pos = followerSlot(w,z,owner); z.followId = owner.id; return;
+  }
+  const commanded = m.command && w.time < m.command.until ? live(m.command.id) : undefined;
+  if (commanded) return commanded;
+  const current = live(z.followId);
+  const lostHost = z.def.bound?.hold === 'latch' && z.followId !== owner.id && z.followId !== null;
+  if (lostHost && current) return current;
+  if (!lostHost) {
+    const preferred = live(owner.targetId) ?? current;
+    if (preferred) return preferred;
+  }
+  let nearest: Entity | undefined, distance = lostHost ? 8 : 10;
+  for (const e of w.enemiesOf(owner)) {
+    if (!e.inCombat || !live(e.id)) continue;
+    const d = vdist(z.shape.pos,e.pos);
+    if (d < distance || (d === distance && (!nearest || e.id < nearest.id))) { nearest = e; distance = d; }
+  }
+  return nearest;
+}
+
+export function commandLeash(w: World, owner: Entity, prey: Entity): void {
+  if (!prey.alive || prey.team === owner.team) return;
+  for (const z of w.zones) {
+    const hold = z.def.bound?.hold, m = w.hazardMeta.get(z.id);
+    if (z.ownerId !== owner.id || !hold || hold === 'guard' || !m || m.ended) continue;
+    if (hold === 'post') {
+      z.shape.pos = {...prey.pos}; z.delayLeft = z.delay = 0.6; m.armed = false;
+    } else {
+      m.command = {id:prey.id, until:w.time+6}; z.followId = prey.id;
+      z.shape.pos = hold === 'latch' ? {...prey.pos} : followerSlot(w,z,owner,prey);
+      z.shape.yaw = yawTo(z.shape.pos,prey.pos); z.tickLeft = 0;
+    }
+  }
+}
+
 export function updateZones(w: World, dt: number): void {
   if (w.zones.length === 0) return;
   for (const z of w.zones.slice()) {
     const m = w.hazardMeta.get(z.id);
     if (!m || m.ended) continue;
-    if (z.def.followSpeed !== undefined && m.owner) {
+    const hold = z.def.bound?.hold;
+    if ((hold === 'guard' || hold === 'latch') && m.owner) {
+      const prey = hold === 'latch' ? selectPrey(w,z,m,m.owner) : undefined;
+      z.followId = prey?.id ?? m.owner.id;
+      z.shape.pos = prey ? {...prey.pos} : followerSlot(w,z,m.owner);
+      z.shape.yaw = prey?.yaw ?? m.owner.yaw;
+    } else if (z.def.followSpeed !== undefined && m.owner) {
       const owner = m.owner;
       const target = owner.targetId === null ? undefined : w.getEntity(owner.targetId);
-      const prey = target?.alive && target.team !== owner.team ? target : undefined;
+      const prey = hold ? selectPrey(w,z,m,owner) : target?.alive && target.team !== owner.team ? target : undefined;
       const dest = followerSlot(w, z, owner, prey);
       const pos = z.shape.pos;
       const dist = vdist(pos, dest);
@@ -352,7 +417,7 @@ export function updateZones(w: World, dt: number): void {
       if (prey) clearFollowerBody(pos, prey, dest);
       clearFollowerBody(pos, owner, dest);
       z.shape.yaw = prey && dist < 0.12 ? yawTo(pos, prey.pos) : dist > 0.05 ? yaw : owner.yaw;
-      z.followId = prey?.id ?? null;
+      z.followId = prey?.id ?? (hold ? owner.id : null);
     } else if (z.followId !== null) {
       const f = w.getEntity(z.followId);
       if (f && f.alive) {
@@ -390,9 +455,9 @@ export function updateZones(w: World, dt: number): void {
       if (trapHasPrey(w, z)) springTrap(w, z, m);
       continue;
     }
-    z.tickLeft -= dt*w.timerRate(z.ownerId,'zone',z.abilityId);
+    z.tickLeft -= dt*w.timerRate(z.ownerId,'zone',z.abilityId,!!hold);
     if (z.tickLeft <= 1e-6) {
-      z.tickLeft += Math.max(1e-3, z.def.interval ?? 0.5);
+      z.tickLeft = Math.max(-dt,z.tickLeft) + Math.max(1e-3, z.def.interval ?? 0.5);
       tickZone(w, z, m);
     }
   }
