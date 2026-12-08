@@ -1103,6 +1103,20 @@ rooms, **Threshold** the last third before the boss, **Middle** the rest.
 recipe that would combine two patterns the party has not yet met alone is re-drawn as Keyed Rabble carrying one of
 them. Each dungeon therefore teaches before it tests.
 
+### Band 1 founding native exceptions (John t726u, December 8, 2026)
+
+Only the following `dg.emberfall` authored elites may exceed §6.4 and C10. Match the entire final body multiset, dungeon, depth, site and any listed seed. No overlay, extra pattern or other conflict is exempt. MP-011 is retained below its library band **only** as the listed native quake. The first-meet exemption covers only unseen members of that exact pattern set; the encounter never teaches those patterns as solitary exposures. All §9.5 tolerances remain unchanged.
+
+| Room / phase / authored site | Depth and seed | Exact final members | Native patterns | Ask (over 3) | Breakers (over 1) |
+| --- | --- | --- | --- | ---: | ---: |
+| gallery@65,81 / Middle / PR-04 authored elite | 1, 2; any seed | 1 × `mob.ember.crusher`, 2 × `mob.ember.slinger` | MP-079, MP-011 | 4 (+1) | 2 (+1) |
+| gallery@79,73 / Middle / PR-04 authored elite | 1, 2; any seed | 1 × `mob.ember.crusher`, 2 × `mob.ember.slinger` | MP-079, MP-011 | 4 (+1) | 2 (+1) |
+| crucible#wave4 / Threshold / PR-14 last wave | 1, 2; any seed | 1 × `mob.ember.crusher`, 2 × `mob.ember.slinger` | MP-079, MP-011 | 4 (+1) | 2 (+1) |
+| gallery@65,81 / Middle / PR-04 authored elite | 1; 242 | 1 × `mob.ember.crusher`, 2 × `mob.ember.thrall`, 1 × `mob.ember.acolyte` | MP-079, MP-011, MP-102, MP-001, MP-048 | 8 (+5) | 3 (+2) |
+| gallery@79,73 / Middle / PR-04 authored elite | 1; 242 | 1 × `mob.ember.crusher`, 2 × `mob.ember.slinger`, 1 × `mob.ember.acolyte` | MP-079, MP-011, MP-001, MP-048 | 7 (+4) | 3 (+2) |
+
+Native bindings: `mob.ember.crusher`: `e.crusher.slam` → MP-079, `e.crusher.quake` → MP-011; `mob.ember.thrall`: `e.thrall.cleave` → MP-102; `mob.ember.acolyte`: `e.acolyte.bolt` → MP-001, `e.acolyte.stoke` → MP-048; `mob.ember.slinger`: no registered ask. Seed 242 depth 1 Gallery anchors correspond to packs 1004 and 1005 respectively. Optional pack 1006 is excluded. The other five founding dungeons need no native exception: their tables provide escorts compatible with their required lead.
+
 **The density dial (AEM-D17).** Today's packs are sparse: a corridor pack for a party of five is 3 to 5 bodies and
 the cap is 7. The dial adds bodies and thins each one, so a pull reads as a crowd while the pack's total health
 and damage stay where the par times were measured.
@@ -2028,3 +2042,4 @@ new enemy tiers; new story or lore text; text search or dropdowns in any new int
 | --- | --- | --- |
 | r1 | 2026-12-07 | First complete design: sections 0 to 14, 122 patterns, AEM-D1 to AEM-D34, Q1 to Q10. |
 | r2 | 2026-12-08 | Address Opus review A FAIL + B PASS WITH NOTES; see R2-FINDINGS-PLAN.md; no AEM-D/Q answer flips. |
+| r3 | 2026-12-08 | John t726u: enumerate the Band 1 native exceptions in §6; no other budgets or decisions changed. |
