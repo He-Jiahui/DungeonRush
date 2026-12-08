@@ -141,8 +141,8 @@ export function salvage(p: Profile, uid: string): number {
 }
 
 /** average equipped item level; empty slots count as 0 */
-export function gearScore(p: Profile, cls: ClassKey): number {
-  const gear = gearForRole(p,cls);
+export function gearScore(p: Profile, cls: ClassKey, role?: Role): number {
+  const gear = gearForRole(p,cls,role);
   let sum = 0;
   for (const slot of GEAR_SLOTS) sum += gear[slot]?.ilvl ?? 0;
   return sum / GEAR_SLOTS.length;

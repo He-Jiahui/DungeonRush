@@ -16,7 +16,7 @@ import { invite } from '../../net/clientRules';
 import {picksForRole,specOf} from '../../core/specs';
 import {specName} from './specEditor';
 import { seatBuild } from '../../meta/summary';
-import { className, companionName, dungeonName, affixName } from '../content';
+import { itemName, className, companionName, dungeonName, affixName } from '../content';
 import { listDungeons, affixesFor } from '../../run';
 import { roleLabel } from '../format';
 const button = (label: string, fn: () => void, disabled = false) =>

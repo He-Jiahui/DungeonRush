@@ -1,4 +1,4 @@
-import type { IApp, RewardSummary, RunResult, Intent } from '../core/types';
+import type { ClassPick, PartySeat, IApp, RewardSummary, RunResult, Intent } from '../core/types';
 import { catalogHash, contentHash } from '../net/contentHash';
 import { PROTOCOL } from '../net/protocol';
 import { makeRng } from '../core/math';
@@ -8,6 +8,7 @@ import { NetSession } from '../net/netSession';
 import { settle } from '../net/clientRules';
 import type { ServerMessage, LobbyState } from '../net/protocol';
 import { LanPanel } from '../ui/screens/lan';
+export { LanPanel };
 import { seatBuild } from '../meta/summary';
 interface Shell {
   start: (s: NetSession) => void;
@@ -34,7 +35,7 @@ export class LanMode {
   private verified = false;
   private mismatch = false;
   private prefillSent = false;
-  private pendingPicks = new Map<import('../core/types').PartySeat, import('../core/types').ClassKey>();
+  private pendingPicks = new Map<PartySeat,ClassPick>();
   readonly hosted = !!document.querySelector('meta[name="dungeonrush-lan"][content="1"]');
   readonly invited = location.hash.startsWith('#join=');
   private code = new URLSearchParams(location.hash.slice(1)).get('join') ?? '';
@@ -61,7 +62,7 @@ export class LanMode {
     this.panel = new LanPanel({
       profile: () => app.profile,
       send: (m) => {
-        if (m.type === 'aiClass') this.pendingPicks.set(m.seat, m.classKey);
+        if (m.type === 'aiClass') this.pendingPicks.set(m.seat, {classKey:m.classKey,spec:m.spec});
         this.client.send(m);
       },
       join: (n, c) => {
@@ -151,9 +152,11 @@ export class LanMode {
         this.state = m.state;
         const me = m.state.people.find((p) => p.id === this.id);
         if (!this.leader) this.pendingPicks.clear();
-        for (const [seat, cls] of this.pendingPicks) {
-          if (this.state.aiPicks[seat] === cls) {
-            this.app.profile.companions[seat] = cls;
+        for (const [seat, pick] of this.pendingPicks) {
+          const fielded = this.state.fielded[seat];
+          if (this.state.aiPicks[seat] === pick.classKey && fielded.spec === pick.spec) {
+            this.app.profile.companions[seat] = pick.classKey;
+            (this.app.profile.companionSpecs ??= {})[seat] = pick.spec;
             this.app.meta.saveProfile(this.app.profile);
             this.pendingPicks.delete(seat);
           }

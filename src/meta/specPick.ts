@@ -8,6 +8,9 @@ export function chooseKit(p:Profile,cls:ClassDef,index:SpecIndex,ids?:readonly s
   const progress=p.roles[cls.key],saved=progress.specs?.[index];
   const loadout=ids??saved?.loadout??def.defaultLoadout,check=validateLoadout(cls,index,loadout);
   if(!check.ok)return check;
+  const key = `${cls.key}/${def.id}`;
+  const selected = p.skillPresets[key]?.find(pr=>pr.id===p.sortiePreset[key]);
+  if (ids && selected && ids.some((id,i)=>id!==selected.skills[i])) delete p.sortiePreset[key];
   (progress.specs??={})[index]={loadout:[...loadout],talents:index===0?progress.talents:saved?.talents??{}};
   progress.spec=index;p.lastClass=cls.key;p.lastRole=def.role;return check;
 }

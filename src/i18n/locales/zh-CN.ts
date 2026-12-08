@@ -4,6 +4,48 @@ import type { Catalog } from '../types';
 export const zhCN = {
   ui: {
     'hud.float.immune': '免疫',
+      "hub.skills": "职业技能",
+  "hub.records": "纪录",
+  "records.best": "最高通关深度",
+  "records.steps": "封印提升",
+  "records.time": "用时",
+  "records.seal": "封印深度 {seal}",
+  "records.frontier": "当前可挑战的最高深度。",
+  "records.count": "限时通关次数：{n}",
+  "records.empty": "暂无纪录。深度1至{seal}已开放，首次限时通关即可留下纪录。",
+  "sortie.open": "深度1至{seal}已开放。只有限时通关才会留下纪录。",
+  "skills.spec": "专精",
+
+  "skills.preset": "技能预设",
+  "skills.recommended": "推荐",
+  "skills.fallback": "预设“{name}”需要修复，现使用推荐配置。",
+  "skills.slot": "技能{n}",
+
+  "skills.edit": "前往职业技能编辑",
+  "skills.name": "预设名称",
+  "skills.defaultName": "预设{n}",
+  "skills.limit": "每个专精最多可保存六个预设。",
+  "skills.invalid": "请选择四个不同的技能，其中至少两个来自当前专精，并输入1至24个字符的名称。",
+  "skills.current": "当前配置",
+  "skills.new": "新建预设",
+  "skills.duplicate": "复制",
+  "skills.save": "保存技能与名称",
+  "skills.delete": "删除",
+  "skills.use": "用于出战",
+  "skills.selected": "已选作出战预设",
+  "skills.settings": "前往设置查看按键",
+
+
+
+
+  "sortie.loanNote": "同伴仅在本次出战中借用装备，物品不会离开你的背包。每位同伴会选用其职业可穿戴的最高物品等级装备。若你与某位同伴职业相同，你保留自己的装备，它取次优；同职业同伴按座位顺序挑选。",
+  "sortie.loanNoteLan": "局域网合作中，所有已入座玩家的背包组成AI座位的共享装备池。每件借出的装备都会显示其主人的名字。物品仅为借用，仍归原主所有。",
+  "sortie.loanEmpty": "你的背包里没有它们可用的装备——它们使用标准配给。",
+  "sortie.score": "装备评分 {n}",
+  "sortie.piece": "{name} · 物品等级{n} · {source}",
+  "sortie.equipped": "职业装备",
+  "sortie.bag": "背包借用",
+  "sortie.standard": "标准配给",
   "hud.role.charge": "蓄力",
   "hud.role.channel": "吟唱",
   "hud.role.empower": "增益",

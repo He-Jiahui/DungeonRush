@@ -2,7 +2,7 @@ import {specsFor} from './specs';
 import {getClass} from './registry';
 import { hasClass } from './registry';
 import { CLASS_ROLE, PARTY_SEATS, classesForRole, isClassKey, seatRole } from './types';
-import type { ClassKey, CompanionPicks, PartySeat, Vec2 } from './types';
+import type { ClassKey, CompanionPicks, PartySeat, SpecIndex, Vec2 } from './types';
 
 /** Encounter totals were authored for the original trio. */
 export const AUTHORED_PARTY = 3;
@@ -17,6 +17,12 @@ export function resolveCompanion(seat: PartySeat, ...preferences: unknown[]): Cl
     if (isClassKey(pick) && hasClass(pick) && specsFor(getClass(pick)).some(s=>s.role===role&&s.ai==='ready')) return pick;
   }
   throw new Error('No registered class for party seat ' + seat);
+}
+
+/** Resolve saved AI specialization for both the preview and the spawned member. */
+export function companionSpec(seat: PartySeat, cls: ClassKey, saved?: SpecIndex): SpecIndex {
+  const available = specsFor(getClass(cls)).filter(spec => spec.role === seatRole(seat) && spec.ai === 'ready');
+  return (available.find(spec => spec.index === saved) ?? available[0]).index;
 }
 
 /** Leader-relative offsets in metres (right, forward), shared by spawn, follow and regroup. */

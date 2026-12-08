@@ -4,18 +4,22 @@ import type { Item,RoleSummary } from '../core/types';
 import type { Entity, Intent, IWorld, PartySeat, Vec2 } from '../core/types';
 import { integer, object, readSummary } from '../meta/summary';
 import type { ClientMessage } from './protocol';
-import { PARTY_SEATS, seatRole, isClassKey, CLASS_ROLE } from '../core/types';
+import { PARTY_SEATS, seatRole, isClassKey } from '../core/types';
 import {specsFor,validateLoadout} from '../core/specs';
 import {getClass, hasClass } from '../core/registry';
 const seat = (x: unknown): x is PartySeat => PARTY_SEATS.includes(x as PartySeat);
 const index = (x:unknown):x is 0|1|2=>x===0||x===1||x===2;
-function wireBuild(v:Record<string,unknown>,seat:PartySeat) {
-  if(!isClassKey(v.classKey)||!hasClass(v.classKey)||!index(v.spec)||!Array.isArray(v.loadout)) return null;
-  const cls=getClass(v.classKey), spec=specsFor(cls).find(s=>s.index===v.spec);
-  if(spec?.role!==seatRole(seat)||!validateLoadout(cls,v.spec,v.loadout).ok)return null;
-  const summary=readSummary(v.summary,v.classKey,v.spec);
-  if(!summary)return null;
-  return {classKey:v.classKey,spec:v.spec,loadout:[...v.loadout] as string[],summary:{...summary,spec:v.spec,loadout:[...v.loadout] as string[]}};
+function wireBuild(v: Record<string, unknown>, seat: PartySeat) {
+  const {classKey, spec, loadout} = v;
+  if (!isClassKey(classKey) || !hasClass(classKey) || !index(spec) || !Array.isArray(loadout)) return null;
+  const cls = getClass(classKey);
+  const selected = specsFor(cls).find(s => s.index === spec);
+  if (selected?.role !== seatRole(seat) || !validateLoadout(cls, spec, loadout).ok) return null;
+  const summary = readSummary(v.summary, classKey, spec);
+  if (!summary || summary.loadout?.some((id,i) => id !== loadout[i])) return null;
+  const bag = readBag(v.bag, summary);
+  if (!bag) return null;
+  return {classKey, spec, loadout: [...loadout] as string[], summary, bag};
 }
 const text = (x: unknown, max: number): x is string => typeof x === 'string' && x.length <= max;
 const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -95,14 +99,14 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
         };
       break;
     case 'sit': case 'swap': {
-      if(!seat(v.seat)||!only(v,'seat','classKey','spec','loadout','summary'))break;
+      if(!seat(v.seat)||!only(v,'seat','classKey','spec','loadout','summary','bag'))break;
       const build=wireBuild(v,v.seat);
       if(build)return {type:t,seat:v.seat,...build};
       break;
     }
     case 'answer': {
       if(only(v,'accept')&&v.accept===false)return {type:t,accept:false};
-      if(!swapSeat||v.accept!==true||!only(v,'accept','classKey','spec','loadout','summary'))break;
+      if(!swapSeat||v.accept!==true||!only(v,'accept','classKey','spec','loadout','summary','bag'))break;
       const build=wireBuild(v,swapSeat);
       if(build)return {type:t,accept:true,...build};
       break;

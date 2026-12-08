@@ -19,7 +19,7 @@ import type { Msg } from '../i18n/types';
  *    subject to the numeric modifiers too.
  */
 import type {
-  RoleSummary, AbilityDef, ClassDef, ClassKey, EffectDef, GearSlot, Item, PartyMemberSpec, Profile, Scaling, Shape, SlotKey, StatMod, Stats, TalentDef, TalentMod,
+  Role, RoleSummary, AbilityDef, ClassDef, ClassKey, EffectDef, GearSlot, Item, PartyMemberSpec, Profile, Scaling, Shape, SlotKey, StatMod, Stats, TalentDef, TalentMod,
 } from '../core/types';
 import { CLASS_ROLE, GEAR_SLOTS, EQUIPPED_SLOTS } from '../core/types';
 import { getAbility, getClass, getStatus, hasStatusDef } from '../core/registry';
@@ -201,8 +201,8 @@ function playerBuild(p: Profile, cls: ClassKey, index=p.roles[cls].spec ?? 0): B
 }
 
 /** companions mirror the player's class level and ~90% of its gear score on their seat's starter bases */
-function companionBuild(p: Profile, cls: ClassKey, playerCls: ClassKey, index:SpecIndex): Build {
-  return averageBuild(cls, p.roles[playerCls].level, gearScore(p, playerCls),index);
+export function companionBuild(p: Profile, cls: ClassKey, playerCls: ClassKey, index:SpecIndex=0, playerSeat?: Role): Build {
+  return averageBuild(cls, p.roles[playerCls].level, gearScore(p, playerCls, playerSeat),index);
 }
 function averageBuild(cls: ClassKey, level: number, score: number,index:SpecIndex=0): Build {
   const ilvl = Math.max(STARTER_ILVL, Math.round(score * COMPANION_GEAR_FRACTION));
@@ -377,12 +377,18 @@ export function kitAbilityIds(cls: ClassDef,slots:Partial<Record<SlotKey,string>
 export function buildMemberSpec(p: Profile, cls: ClassKey, opts: MemberOptions): PartyMemberSpec {
   const index = opts.spec ?? (opts.isPlayer ? p.roles[cls].spec ?? 0 : 0);
   const b = opts.isPlayer ? playerBuild(p, cls,index) : companionBuild(p, cls, opts.playerRole ?? p.lastClass ?? p.lastRole,index);
+  if (!opts.isPlayer && opts.loan) b.gear = opts.loan;
   return memberSpec(cls,b,opts.isPlayer,index,opts.loadout ?? (opts.isPlayer?p.roles[cls].specs?.[index]?.loadout:undefined));
 }
-export function companionBuildFromHumans(summaries: RoleSummary[], cls: ClassKey,index:SpecIndex=0) {
+export function humanAverageBuild(summaries: RoleSummary[], cls: ClassKey,index:SpecIndex=0) {
   const level = Math.round(summaries.reduce((sum,s)=>sum+s.level,0)/summaries.length);
   const score = summaries.reduce((sum,s)=>sum+equippedItems(s.gear).reduce((n,i)=>n+i.ilvl,0),0)/summaries.length/GEAR_SLOTS.length;
-  return memberSpec(cls,averageBuild(cls,level,score,index),false,index);
+  return averageBuild(cls,level,score,index);
+}
+export function companionBuildFromHumans(summaries: RoleSummary[], cls: ClassKey, index:SpecIndex=0, loan?: Item[]) {
+  const build = humanAverageBuild(summaries,cls,index);
+  if (loan) build.gear = loan;
+  return memberSpec(cls,build,false,index);
 }
 export function buildMemberSpecFromSummary(s: RoleSummary, cls: ClassKey) {
   return memberSpec(cls,{cls:classFor(cls),level:s.level,talents:s.talents,gear:equippedItems(s.gear)},true,s.spec??0,s.loadout);

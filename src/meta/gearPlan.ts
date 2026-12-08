@@ -1,5 +1,5 @@
 import {
-  CLASS_ROLE,
+  CLASS_ROLE, seatRole, type Role, type SpecIndex,
   GEAR_SLOTS,
   PARTY_SEATS,
   type ClassKey,
@@ -10,7 +10,8 @@ import {
   type Profile,
   type SeatSpec,
 } from '../core/types';
-import { resolveCompanion } from '../core/party';
+import { specRole } from '../core/specs';
+import { companionSpec, resolveCompanion } from '../core/party';
 import { perkActiveFor } from '../data';
 import { canWear } from './gear';
 import { companionBuild, humanAverageBuild } from './progression';
@@ -56,7 +57,7 @@ export function planCompanionGear(ai: AiSeat[], bag: LoanPiece[]): GearPlan {
       const candidates: LoanPiece[] = [{ item, source: 'standard' }, ...bag.filter((p) => p.item.slot === slot)];
       if (own) candidates.push({ item: own, source: 'equipped' });
       const best = candidates
-        .filter((p) => p.source === 'standard' || (!claimed.has(identity(p)) && canWear(p.item, cls)))
+        .filter((p) => p.source === 'standard' || (!claimed.has(identity(p)) && canWear(p.item, cls, seatRole(seat))))
         .sort((a, b) => comparePieces(a, b, cls))[0];
       gear[slot] = best;
       if (best.source !== 'standard') claimed.add(identity(best));
@@ -65,14 +66,15 @@ export function planCompanionGear(ai: AiSeat[], bag: LoanPiece[]): GearPlan {
   }
   return plan;
 }
-export function localGearPlan(p: Profile, player: ClassKey, picks: Partial<CompanionPicks>): GearPlan {
-  const ai = PARTY_SEATS.filter((seat) => seat !== CLASS_ROLE[player]).map((seat) => {
+export function localGearPlan(p: Profile, player: ClassKey, picks: Partial<CompanionPicks>,
+  playerSeat: Role = specRole({classKey:player,spec:p.roles[player].spec??0}), specs = p.companionSpecs): GearPlan {
+  const ai = PARTY_SEATS.filter((seat) => seat !== playerSeat).map((seat) => {
     const cls = resolveCompanion(seat, picks[seat], p.companions[seat]);
     return {
       seat,
       cls,
-      floor: companionBuild(p, cls, player).gear,
-      equipped: cls === player ? undefined : p.roles[cls].gear,
+      floor: companionBuild(p, cls, player, companionSpec(seat, cls, specs?.[seat]), playerSeat).gear,
+      equipped: cls === player ? undefined : (seatRole(seat) === CLASS_ROLE[cls] ? p.roles[cls].gear : p.roles[cls].gearByRole?.[seatRole(seat)]),
     };
   });
   return planCompanionGear(
@@ -80,12 +82,12 @@ export function localGearPlan(p: Profile, player: ClassKey, picks: Partial<Compa
     p.inventory.map((item) => ({ item, source: 'bag' })),
   );
 }
-export function lanGearPlan(seats: SeatSpec[], picks: Partial<CompanionPicks>): GearPlan {
+export function lanGearPlan(seats: SeatSpec[], picks: Partial<CompanionPicks>, specs?: Partial<Record<PartySeat,SpecIndex>>): GearPlan {
   if (!seats.length) return {};
   const summaries = seats.map((s) => s.summary);
   const ai = PARTY_SEATS.filter((seat) => !seats.some((s) => s.seat === seat)).map((seat) => {
     const cls = resolveCompanion(seat, picks[seat]);
-    return { seat, cls, floor: humanAverageBuild(summaries, cls).gear };
+    return { seat, cls, floor: humanAverageBuild(summaries, cls, companionSpec(seat, cls, specs?.[seat])).gear };
   });
   return planCompanionGear(
     ai,

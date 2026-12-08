@@ -1,5 +1,5 @@
 import type {
-  ClassKey, SpecIndex,
+  ClassKey, SpecIndex, Item, GearSlot, Rarity,
   PartySeat,
   CompanionPicks,
   DungeonLayout,
@@ -11,13 +11,20 @@ import type {
 } from '../core/types';
 import type { Snapshot } from './replicate';
 // Never reuse a protocol number for another wire shape.
-export const PROTOCOL = 4;
+export const PROTOCOL = 6;
 
 export type WireLayout = Omit<DungeonLayout, 'solid' | 'tiles' | 'elevation'> & {
   elevation?: number[];
   solid: number[];
   tiles: number[];
 };
+interface SeatBuild {
+  classKey: ClassKey;
+  spec: SpecIndex;
+  loadout: readonly string[];
+  summary: RoleSummary;
+  bag: Item[];
+}
 export type ClientMessage =
   | {
       type: 'hello';
@@ -28,8 +35,8 @@ export type ClientMessage =
       name: string;
       token?: string;
     }
-  | { type: 'sit' | 'swap'; seat: PartySeat; classKey: ClassKey; spec:SpecIndex; loadout:readonly string[]; summary: RoleSummary }
-  | { type: 'answer'; accept: true; classKey: ClassKey; spec:SpecIndex; loadout:readonly string[]; summary: RoleSummary }
+  | ({ type: 'sit' | 'swap'; seat: PartySeat } & SeatBuild)
+  | ({ type: 'answer'; accept: true } & SeatBuild)
   | { type: 'answer'; accept: false }
   | { type: 'ready'; ready: boolean }
   | { type: 'stand' }

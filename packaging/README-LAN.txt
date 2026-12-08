@@ -20,7 +20,9 @@ Host a party
    The host can confirm Start with open seats even when others are still waiting.
 
 Companion gear
-Protocol 5 pools the bags of seated players when the run starts. Each human
+Protocol 6 sends each seated player’s specialization, four equipped skills,
+progression summary and bag together. Protocol 4 and 5 clients cannot join.
+The host pools the bags of seated players when the run starts. Each human
 keeps their equipped items. AI seats borrow compatible pieces in seat order,
 with standard gear as a floor. The lobby lists each selected piece and lender.
 Waiting players do not lend items. Takeovers keep the gear already in the run.
@@ -30,7 +32,7 @@ as it trusts their equipped gear. Loans never transfer items between profiles.
 During play
 Escape opens the menu while everyone and the clock keep moving. A waiting player
 whose Seal meets the depth can take an open AI seat. They inherit its class,
-gear, health, cooldowns, position and any remaining respawn time.
+specialization, skills, gear, health, cooldowns, position and any remaining respawn time.
 After a disconnect your seat stands still for three seconds, then AI covers it.
 Reconnect in the same tab within 90 seconds to reclaim it. Leave run gives up
 that seat immediately; you cannot return to that run. AI plays on if no humans

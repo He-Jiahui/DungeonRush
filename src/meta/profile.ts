@@ -1,3 +1,4 @@
+import {readPresets, presetKey, validSkills} from './presets';
 import {specsFor,validateLoadout,specRole} from '../core/specs';
 import {readBindSettings} from '../core/bindSettings';
 /**
@@ -231,13 +232,24 @@ export function sanitizeProfile(d: Json): Profile {
     const index=(specs.find(s=>s.index===(d.companionSpecs as Json)[seat]) ?? specs[0])?.index;
     if(index)companionSpecs[seat]=index;
   }
+  // Older Sortie saves kept the selected skills only in the named preset.
+  const presets = readPresets(d);
+  for (const cls of CLASS_KEYS) for (const spec of specsFor(classFor(cls))) {
+    const key = presetKey(classFor(cls),spec.index);
+    const selected = presets.skillPresets[key]?.find(pr => pr.id === presets.sortiePreset[key]);
+    if (!selected) continue;
+    const progress = roles[cls];
+    const skills = validSkills(classFor(cls),selected.skills,spec.index) ? selected.skills : spec.defaultLoadout;
+    (progress.specs ??= {})[spec.index] = {talents: spec.index === 0 ? progress.talents : {}, ...progress.specs?.[spec.index], loadout:[...skills]};
+  }
   return {
     ...d,companionSpecs,version: PROFILE_VERSION,lanApplied:Array.isArray(d.lanApplied)?[...new Set(d.lanApplied.filter((x):x is string=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x)))].slice(-32):[],
     shards: int(d.shards, 0, 0, 1e9),
     roles,
     inventory,
     bestDepth,
-    sealDepth: int(d.sealDepth, 1, 1, 999),
+    ...presets, records, timedClears: int(d.timedClears, 0, 0, Number.MAX_SAFE_INTEGER),
+    sealDepth: typeof d.sealDepth === 'number' && d.sealDepth <= 999 ? int(d.sealDepth, TUNING.seal.defaultDepth, TUNING.seal.defaultDepth) : TUNING.seal.defaultDepth,
     lastRole: specRole({classKey:lastClass,spec:roles[lastClass].spec ?? 0}),
     lastClass,
     companions,

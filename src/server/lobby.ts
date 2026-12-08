@@ -1,3 +1,6 @@
+import { lanGearPlan, planScore } from '../meta/gearPlan';
+import type { GearPreview } from '../net/protocol';
+import type { Item } from '../core/types';
 import {specsFor,specOf} from '../core/specs';
 import {getClass} from '../core/registry';
 import { randomBytes, randomInt } from 'node:crypto';
@@ -84,7 +87,7 @@ export class Room {
     return this.seated().map(p => ({seat:p.seat!,classKey:p.classKey!,name:p.name,peerId:p.id,summary:p.summary!,bag:p.bag}));
   }
   private previewGear() {
-    const plan = lanGearPlan(this.seatSpecs(),this.aiPicks);
+    const plan = lanGearPlan(this.seatSpecs(),this.aiPicks,this.aiSpecs);
     const preview:Partial<Record<PartySeat,GearPreview>> = {};
     for (const seat of PARTY_SEATS) {
       const gear = plan[seat];
@@ -379,6 +382,7 @@ export class Room {
           if (m.summary.sealDepth < this.depth) return deny('seal');
           p.seat = m.seat;
           p.classKey = m.classKey;
+          p.bag = m.bag;
           p.summary = {...m.summary,spec:m.spec,loadout:m.loadout};
           p.seq = -1;
           p.applied = -1;
@@ -386,12 +390,13 @@ export class Room {
           this.seatChanged(m.seat);
           this.startMessage(p);
         } else {
-          if (p.seat === m.seat && p.classKey === m.classKey && JSON.stringify(p.summary) === JSON.stringify({...m.summary,spec:m.spec,loadout:m.loadout}))
+          if (p.seat === m.seat && p.classKey === m.classKey && JSON.stringify(p.summary) === JSON.stringify({...m.summary,spec:m.spec,loadout:m.loadout}) && JSON.stringify(p.bag) === JSON.stringify(m.bag))
             return;
           const same = p.seat === m.seat,
             cap = this.cap();
           p.seat = m.seat;
           p.classKey = m.classKey;
+          p.bag = m.bag;
           p.summary = {...m.summary,spec:m.spec,loadout:m.loadout};
           if (same && cap === this.cap()) {
             this.unready(p);
@@ -410,7 +415,7 @@ export class Room {
         const other = this.all().find((x) => x.seat === m.seat && x.send && x !== p);
         if (!other) return deny('seatTaken');
         if (this.trade) return deny('swapPending');
-        this.trade = { classKey: m.classKey, from: id, to: other.id, summary: {...m.summary,spec:m.spec,loadout:m.loadout}, until: this.now() + 20000 };
+        this.trade = { classKey: m.classKey, from: id, to: other.id, bag:m.bag, summary: {...m.summary,spec:m.spec,loadout:m.loadout}, until: this.now() + 20000 };
         break;
       }
       case 'answer': {
@@ -425,6 +430,8 @@ export class Room {
           this.unready(a, true);
           this.unready(p, true);
           a.summary = t.summary;
+          a.bag = t.bag;
+          p.bag = m.bag;
           p.summary = {...m.summary,spec:m.spec,loadout:m.loadout};
           this.changed();
         }

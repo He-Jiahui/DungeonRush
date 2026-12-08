@@ -1145,7 +1145,7 @@ export interface SpecDef {
   companionBuild?:string[];
   visual?: Partial<VisualDef>; ai: 'ready'|'player-only';
 }
-export interface MemberOptions {isPlayer:boolean; playerRole?:ClassKey; spec?:SpecIndex; loadout?:readonly string[]}
+export interface MemberOptions {isPlayer:boolean; playerRole?:ClassKey; loan?:Item[]; spec?:SpecIndex; loadout?:readonly string[]}
 export interface ClassDef {
   specs?: readonly SpecDef[];
   id: string;

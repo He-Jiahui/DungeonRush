@@ -8,7 +8,7 @@ export function summaryFromProfile(p: Profile, cls: ClassKey, index:SpecIndex=p.
   return {level,xp,talents:ranksFor(p,cls,index),gear:gearForRole(p,cls,spec.role),sealDepth:p.sealDepth};
 }
 export function seatBuild(p:Profile,cls:ClassKey,index:SpecIndex=p.roles[cls].spec??0) {
-  return {spec:index,loadout:p.roles[cls].specs?.[index]?.loadout??specOf({classKey:cls,spec:index}).defaultLoadout,summary:summaryFromProfile(p,cls,index)};
+  return {bag:p.inventory,spec:index,loadout:p.roles[cls].specs?.[index]?.loadout??specOf({classKey:cls,spec:index}).defaultLoadout,summary:summaryFromProfile(p,cls,index)};
 }
 export const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 export const integer = (v: unknown, lo: number, hi: number): v is number =>
@@ -16,6 +16,7 @@ export const integer = (v: unknown, lo: number, hi: number): v is number =>
 export function readSummary(v: unknown, role: ClassKey,index:SpecIndex=0): RoleSummary | null {
   if (
     !object(v) ||
+    (v.spec !== undefined && v.spec !== index) ||
     !integer(v.level, 1, LEVEL_CAP) ||
     !integer(v.xp, 0, 1e8) ||
     !integer(v.sealDepth, 1, 999) ||
@@ -42,6 +43,6 @@ export function readSummary(v: unknown, role: ClassKey,index:SpecIndex=0): RoleS
     gear[slot] = item;
     seen.add(item.uid);
   }
-  if (v.loadout !== undefined && (!Array.isArray(v.loadout) || !validSkills(classFor(role),v.loadout))) return null;
+  if (v.loadout !== undefined && (!Array.isArray(v.loadout) || !validateLoadout(classFor(role),index,v.loadout).ok)) return null;
   return { ...(v.loadout ? {loadout:[...v.loadout]} : {}), level: v.level, xp: v.xp, sealDepth: v.sealDepth, talents, gear };
 }

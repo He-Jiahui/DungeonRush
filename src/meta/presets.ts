@@ -1,52 +1,34 @@
 import { allClasses } from '../core/registry';
-import type { ClassDef, ClassKey, Profile, SkillPreset } from '../core/types';
+import { specsFor, validateLoadout } from '../core/specs';
+import type { ClassDef, Profile, SkillPreset, SpecIndex } from '../core/types';
+import { chooseKit } from './specPick';
 
-// SR-R14: the registered heritage defaults on 631afaf. Replace this adapter with
-// specsFor / validateLoadout / chooseKit when the multispec work is integrated.
-const heritage: Record<ClassKey, [string, string]> = {
-  tank: ['bulwark', 'tank.bw.chain'],
-  paladin: ['bastion', 'pal.ba.knellwave'],
-  dps: ['gloamedge', 'dps.ge.brand'],
-  rogue: ['cutthroat', 'rog.ct.double'],
-  mage: ['starscribe', 'mage.ss.trailing'],
-  healer: ['dawnmender', 'heal.dm.clear'],
-  priest: ['vigilkeeper', 'priest.vk.bell'],
-  ashbinder: ['fiendleash', 'ash.fl.hound'],
-  snarewright: ['gripline', 'snare.gl.net'],
-  galecarver: ['thunderhead', 'gale.th.skip'],
-};
-export const presetKey = (cls: ClassDef) => `${cls.key}/${cls.key}.${heritage[cls.key][0]}`;
-export const builtinId = (cls: ClassDef) => `${presetKey(cls)}#builtin`;
-export const recommended = (cls: ClassDef) => [
-  cls.loadout.a1,
-  cls.loadout.a2,
-  cls.loadout.a3,
-  heritage[cls.key][1],
-];
-export function validSkills(cls: ClassDef, ids: readonly unknown[]): ids is readonly string[] {
-  const pool = recommended(cls);
-  return (
-    ids.length === 4 &&
-    new Set(ids).size === 4 &&
-    ids[3] === pool[3] &&
-    ids.every((id) => typeof id === 'string' && pool.includes(id))
-  );
+const definition = (cls: ClassDef, index: SpecIndex) => specsFor(cls).find(s => s.index === index)!;
+export const presetKey = (cls: ClassDef, index: SpecIndex = 0) => `${cls.key}/${definition(cls,index).id}`;
+export const builtinId = (cls: ClassDef, index: SpecIndex = 0) => `${presetKey(cls,index)}#builtin`;
+export const recommended = (cls: ClassDef, index: SpecIndex = 0) => [...definition(cls,index).defaultLoadout];
+export function validSkills(cls: ClassDef, ids: readonly unknown[], index: SpecIndex = 0): ids is readonly string[] {
+  return ids.every((id): id is string => typeof id === 'string') && validateLoadout(cls,index,ids).ok;
 }
 export function resolvePreset(p: Profile, cls: ClassDef) {
-  const key = presetKey(cls),
+  const index = p.roles[cls.key].spec ?? 0, key = presetKey(cls,index),
     id = p.sortiePreset[key];
   const pick = p.skillPresets[key]?.find((pr) => pr.id === id);
-  if (pick && validSkills(cls, pick.skills)) return { id: pick.id, skills: [...pick.skills], invalid: undefined };
-  return { id: builtinId(cls), skills: recommended(cls), invalid: pick?.name };
+  if (pick && validSkills(cls, pick.skills,index)) return { id: pick.id, skills: [...pick.skills], invalid: undefined };
+  const saved = p.roles[cls.key].specs?.[index]?.loadout;
+  if (!pick && saved && saved.some((id,i)=>id !== definition(cls,index).defaultLoadout[i]))
+    return {id: `${key}#current`, skills:[...saved], invalid:undefined};
+  return { id: builtinId(cls,index), skills: recommended(cls,index), invalid: pick?.name };
 }
 export function usePreset(p: Profile, cls: ClassDef, id: string) {
-  const key = presetKey(cls);
-  if (id === builtinId(cls)) {
+  const index = p.roles[cls.key].spec ?? 0, key = presetKey(cls,index);
+  if (id === builtinId(cls,index)) {
+    chooseKit(p,cls,index,recommended(cls,index));
     delete p.sortiePreset[key];
     return true;
   }
   const preset = p.skillPresets[key]?.find((pr) => pr.id === id);
-  if (!preset || !validSkills(cls, preset.skills)) return false;
+  if (!preset || !validSkills(cls, preset.skills,index) || !chooseKit(p,cls,index,preset.skills).ok) return false;
   p.sortiePreset[key] = id;
   return true;
 }
@@ -58,13 +40,14 @@ export function savePreset(
   id?: string,
 ) {
   name = name.trim();
-  if (!name || Array.from(name).length > 24 || !validSkills(cls, skills)) return null;
-  const key = presetKey(cls),
+  if (!name || Array.from(name).length > 24 || !validSkills(cls, skills,p.roles[cls.key].spec ?? 0)) return null;
+  const index = p.roles[cls.key].spec ?? 0, key = presetKey(cls,index),
     list = (p.skillPresets[key] ??= []);
   if (id) {
     const existing = list.find((pr) => pr.id === id);
     if (!existing) return null;
     Object.assign(existing, { name, skills: [...skills] });
+    if (p.sortiePreset[key] === id) usePreset(p,cls,id);
     return existing;
   }
   if (list.length >= 6) return null;
@@ -76,17 +59,16 @@ export function savePreset(
 export const nextNumber = (list: SkillPreset[]) =>
   1 + Math.max(0, ...list.map((pr) => Number(pr.id.split('#')[1])));
 export function deletePreset(p: Profile, cls: ClassDef, id: string) {
-  const key = presetKey(cls);
+  const index = p.roles[cls.key].spec ?? 0, key = presetKey(cls,index);
   p.skillPresets[key] = (p.skillPresets[key] ?? []).filter((pr) => pr.id !== id);
-  if (p.sortiePreset[key] === id) delete p.sortiePreset[key];
+  if (p.sortiePreset[key] === id) usePreset(p,cls,builtinId(cls,index));
 }
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 export function readPresets(data: Record<string, unknown>) {
   const skillPresets: Profile['skillPresets'] = {},
     sortiePreset: Profile['sortiePreset'] = {};
-  for (const cls of allClasses()) {
-    const key = presetKey(cls),
-      pool = recommended(cls);
+  for (const cls of allClasses()) for (const spec of specsFor(cls)) {
+    const key = presetKey(cls,spec.index), pool = specsFor(cls).flatMap(s=>s.pool);
     const raw = record(data.skillPresets) && data.skillPresets[key];
     if (!Array.isArray(raw)) continue;
     const list: SkillPreset[] = [];
@@ -105,7 +87,7 @@ export function readPresets(data: Record<string, unknown>) {
       list.push({
         id: row.id,
         name: Array.from(row.name.trim()).slice(0, 24).join(''),
-        skills: pool.map((_, i) => (pool.includes(ids[i]) ? ids[i] : null)),
+        skills: spec.defaultLoadout.map((_, i) => (pool.includes(ids[i]) ? ids[i] : null)),
       });
       if (list.length === 6) break;
     }
