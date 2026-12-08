@@ -11,7 +11,8 @@ import * as presets from '../../src/view/presets';
 installAll();
 registerBosses();
 test('the named bestiary preserves its founding identities and labels every road creature', () => {
-  const defs = allEnemies();
+  // The practice target is a range fixture, not a named bestiary identity.
+  const defs = allEnemies().filter((d) => !d.tags?.includes('dummy'));
   assert.deepEqual(Object.fromEntries(defs.map((d) => [d.id, d.name])), { ...names, ...roadNames });
   for (const d of defs) {
     assert.ok(d.kind && d.faction, d.id);
@@ -19,7 +20,7 @@ test('the named bestiary preserves its founding identities and labels every road
   }
 });
 test('all trash fits the founding combat bands and every spawn entry buys its forces', () => {
-  for (const d of allEnemies().filter((e) => e.id.startsWith('mob.'))) {
+  for (const d of allEnemies().filter((e) => e.id.startsWith('mob.') && !e.tags?.includes('dummy'))) {
     const band =
       d.tier === 'elite'
         ? [900, 55, 55, 0.2, 0.25, 220, 240]

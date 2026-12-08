@@ -154,7 +154,7 @@ export function registerGathering(): void {
     buff('st.e.dormant', 'Dormant', 'Motionless until approached or struck.', Infinity),
     buff('st.e.fallen', 'Fallen', 'Break the bones before they rise.', 4, { stun: true }),
     buff('st.e.rallied', 'Rallied', 'Acts faster.', 8, { mods: [{ stat: 'haste', add: 0.15 }] }),
-    buff('st.e.unleashed', 'Unleashed', 'Strikes harder and moves faster.', 8, {
+    buff('st.e.unleashed', 'Unleashed', 'Strikes harder and moves faster [×].', 8, {
       mods: [
         { stat: 'damageDealtMult', mul: 1.25 },
         { stat: 'moveSpeed', mul: 1.15 },

@@ -49,7 +49,7 @@ export const MATERIAL_STATUSES: StatusDef[] = [
   debuff('st.e.webbed', 'Webbed', 'Sticky strands slow movement.', 1, { slow: 0.4 }),
   debuff('st.e.interdicted', 'Interdicted', 'Cannot cast spells.', 2, { silence: true }),
   buff('st.e.tempered', 'Tempered', 'Takes less damage.', 8, { mods: [{ stat: 'damageTakenMult', mul: 0.7 }] }),
-  buff('st.e.goaded', 'Goaded', 'Moves faster and deals more damage.', 6, {
+  buff('st.e.goaded', 'Goaded', 'Moves faster and deals more damage [×].', 6, {
     mods: [
       { stat: 'damageDealtMult', mul: 1.2 },
       { stat: 'moveSpeed', mul: 1.2 },
