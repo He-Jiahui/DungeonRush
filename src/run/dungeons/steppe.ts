@@ -51,7 +51,8 @@ export const STEPPE: Blueprint = {
     c.room('camp', 'start', 'The Wagon-Ring', p(44, 24), p(44, 21), [], { floor: 0, zone: 'The Drove Road' });
     c.circle(44, 24, 13);
     c.rect(38, 36, 50, 44);
-    c.light(p(44, 21), 4, 0xecb884, 0.8, 12);
+    // The camp's warm pool belongs to the fire bowl inside its turning circle.
+    c.light(p(44, 24), 0.74, 0xffb46a, 1.1, 5, true);
     // The Long Grass
     c.room('longgrass', 'pack', 'The Long Grass', p(57, 74), p(44, 46.5), [], { floor: 0, zone: 'The Drove Road' });
     c.chamferRect(16, 44, 98, 104, 12);

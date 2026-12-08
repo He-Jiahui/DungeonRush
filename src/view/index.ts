@@ -347,7 +347,7 @@ class View implements IView {
       this.lightRot.lookAt(this.keyDir,_v.set(0,0,0),_upAxis);this.lightInv.copy(this.lightRot).transpose();
       this.key.color.setHex(rig.keyColor).lerp(_wardSunColor,w);this.key.intensity=5+w*(2.9*Math.PI*.72-5);
       this.hemi.color.setHex(rig.hemiSky).lerp(_wardFill,w);this.hemi.intensity=.92+w*(.56*Math.PI*1.25-.92);
-      this.atmo.setGlowDir(this.keyDir);if(this.scene.fog instanceof THREE.FogExp2)this.scene.fog.density=THREE.MathUtils.lerp(.0021,.00115,w);
+      this.atmo.setFieldLight(this.keyDir,1-w);if(this.scene.fog instanceof THREE.FogExp2)this.scene.fog.density=THREE.MathUtils.lerp(.0021,.00115,w);
       this.scene.environmentIntensity=(this.scene.background instanceof THREE.Texture?4.4:rig.envIntensity)*(1-w);
       this.post?.setSolsticeWeight(w);
     }

@@ -636,7 +636,8 @@ export class PostStack {
   /** No bloom in the Solstice source; blend the two rigs at the edge of the Wardrings. */
   setSolsticeWeight(w:number) {
     this.renderer.toneMappingExposure=1.02-.16*w;
-    if(this.bloom)this.bloom.strength=this.q.bloomStrength*.45*this.bloomScale*(1-w);
+    // Golden Line's resting HDR bloom strength is absolute; the monument has no bloom.
+    if(this.bloom)this.bloom.strength=.2*this.bloomScale*(1-w);
   }
 
   /** player setting: reduce-flash scales the bloom down */

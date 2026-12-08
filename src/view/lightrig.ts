@@ -179,6 +179,7 @@ export function buildEnvironment(renderer: THREE.WebGLRenderer, look: LightLook,
 export class LightRig {
   look: LightLook | null = null;
   private env: THREE.WebGLRenderTarget | null = null;
+  private fieldProbe: THREE.Texture | null = null;
   private panorama: THREE.Texture | null = null;
   private readonly keyDir = new THREE.Vector3(0, 1, 0);
   constructor(private readonly hemi: THREE.HemisphereLight, private readonly key: THREE.DirectionalLight) {}
@@ -196,14 +197,30 @@ export class LightRig {
     this.keyDir.copy(keyDir);
     const name=theme.style==='steppe'?'golden':theme.style==='crag'?'vale':theme.style==='town'||theme.style==='citadel'?'lantern':null;
     this.bindEnv(scene, renderer, look);
-    if(name && typeof Image!=='undefined'){
-      const tex=new THREE.Texture();this.panorama=tex;
-      tex.mapping=THREE.EquirectangularReflectionMapping;tex.colorSpace=THREE.SRGBColorSpace;
-      const img=new Image();img.src=`./scenes/${name}-sky.webp`;
-      void track(img.decode().then(()=>{if(this.panorama!==tex)return;tex.image=img;tex.needsUpdate=true;
-        this.dropEnv(scene);scene.background=tex;scene.backgroundRotation.y=scene.environmentRotation.y=name==='vale'?Math.PI/2:0;scene.backgroundIntensity=name==='lantern'?1:8;
-        scene.environment=tex;scene.environmentIntensity=name==='lantern'?.65:name==='golden'?4.4:8;
-      })).catch(err=>console.error('Sky bake',name,err));
+    if (name && typeof Image !== 'undefined') {
+      const makeTexture = () => {
+        const tex = new THREE.Texture();
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      };
+      const sky = this.panorama = makeTexture();
+      // Golden Line lights surfaces with its separate, disk-free ground/sky dome. The visible sun is the key.
+      const probe = name === 'golden' ? (this.fieldProbe = makeTexture()) : sky;
+      const decode = async (tex: THREE.Texture, file: string) => {
+        const img = new Image(); img.src = `./scenes/${file}.webp`; await img.decode();
+        if (this.panorama === sky) { tex.image = img; tex.needsUpdate = true; }
+      };
+      const images = [decode(sky, `${name}-sky`)];
+      if (probe !== sky) images.push(decode(probe, 'golden-ibl'));
+      void track(Promise.all(images).then(() => {
+        if (this.panorama !== sky) return;
+        this.dropEnv(scene);
+        scene.background = sky; scene.environment = probe;
+        scene.backgroundRotation.y = scene.environmentRotation.y = name === 'vale' ? Math.PI / 2 : 0;
+        scene.backgroundIntensity = name === 'lantern' ? 1 : 8;
+        scene.environmentIntensity = name === 'lantern' ? .65 : name === 'golden' ? 4.4 : 8;
+      })).catch(err => console.error('Sky bake', name, err));
     }
     return look;
   }
@@ -237,6 +254,10 @@ export class LightRig {
   /** drop anything the rig added to the scene for the session */
   clear(scene: THREE.Scene): void {
     this.dropEnv(scene);
+    if (this.fieldProbe) {
+      if (scene.environment === this.fieldProbe) scene.environment = null;
+      this.fieldProbe.dispose(); this.fieldProbe = null;
+    }
     if(this.panorama){if(scene.background===this.panorama)scene.background=null;if(scene.environment===this.panorama)scene.environment=null;this.panorama.dispose();this.panorama=null;}
     scene.backgroundRotation.y=scene.environmentRotation.y=0;scene.backgroundIntensity=1;
     scene.environmentIntensity = 1;
@@ -245,6 +266,8 @@ export class LightRig {
 
   dispose(): void {
     this.dropEnv(null);
+    this.fieldProbe?.dispose(); this.fieldProbe = null;
+    this.panorama?.dispose(); this.panorama = null;
     this.look = null;
   }
 }

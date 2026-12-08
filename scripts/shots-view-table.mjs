@@ -28,6 +28,17 @@ const fidelity = [
 ].map(([id,name,x,z,yaw,pitch,distance])=>({name,run:new Function('h',`h.ensure('dg.${id}',Q);h.pose(${JSON.stringify({x,z,yaw,pitch,distance,settle:16})});`)}));
 export const SETS = {
   fidelity,
+  // The first pledge is at the west wagon. Include its ordinary steep orbit as well as the field skyline.
+  'steppe-field': [
+    ['west-wagon', 38.4, 27.4, -.72, .84, 6.7],
+    ['crop-detail', 36, 61, -.72, .84, 6.7],
+    ['camp-entry', 44, 21, 0, .42, 8.5],
+    ['camp-gate', 44, 25, .12, .13, 7],
+    ['drove-road', 43, 48, .14, .105, 6.4],
+    ['wardrings', 112, 73, 1.45, .09, 5.8],
+  ].map(([name,x,z,yaw,pitch,distance]) => ({ name, run: new Function('h',
+    `h.start({dungeonId:'dg.steppe',seed:7,quality:Q,autoplay:false});h.pose(${JSON.stringify({x,z,yaw,pitch,distance,settle:18})});`)
+  })),
   steppe: road('dg.steppe', [
     ['wagon-ring', 44, 22, 0, 0.16, 7],
     ['leaning-ring', 110, 74, 1.4, 0.24, 10],

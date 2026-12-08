@@ -184,6 +184,7 @@ export function moonDirection(keyDir: THREE.Vector3, out = new THREE.Vector3()):
 }
 
 const U = {
+  uAtmoDroveAir: { value: new THREE.Vector2() },
   uAtmoHeight: { value: new THREE.Vector4(0, 0, 0, 1) },
   uAtmoGlow: { value: new THREE.Vector4(0, 0, 0, 0) },
   uAtmoDir: { value: new THREE.Vector4(0, 1, 0, 8) },
@@ -200,6 +201,7 @@ export function atmosphereUniforms(): Record<string, THREE.IUniform> {
 
 /** give a program the shared atmosphere uniforms (call from any material's own onBeforeCompile) */
 export function withAtmosphere(shader: { uniforms: Record<string, THREE.IUniform> }): void {
+  shader.uniforms.uAtmoDroveAir = U.uAtmoDroveAir;
   shader.uniforms.uAtmoHeight = U.uAtmoHeight;
   shader.uniforms.uAtmoGlow = U.uAtmoGlow;
   shader.uniforms.uAtmoDir = U.uAtmoDir;
@@ -235,6 +237,7 @@ export const FOG_PARS_FRAGMENT = /* glsl */ `
   #endif
   // x: density of the height layer at its base, y: base height (world Y), z: falloff per metre, w: opacity cap
   uniform vec4 uAtmoHeight;
+  uniform vec2 uAtmoDroveAir; // field weight, direct-to-display flag
   // rgb: in-scatter colour toward the key light, a: strength
   uniform vec4 uAtmoGlow;
   // xyz: unit vector toward the key light, w: lobe exponent
@@ -290,7 +293,24 @@ export const FOG_FRAGMENT = /* glsl */ `
   if ( uAtmoMist.a > 0.0 && atmoTotal > 1e-5 ) atmoColor = mix( fogColor, uAtmoMist.rgb, atmoMistDepth / atmoTotal );
   if ( uAtmoFar.a > 0.0 ) atmoColor = mix( atmoColor, uAtmoFar.rgb, clamp( atmoLen / uAtmoFar.a, 0.0, 1.0 ) );
   if ( uAtmoGlow.a > 0.0 ) atmoColor += uAtmoGlow.rgb * ( uAtmoGlow.a * pow( max( dot( atmoView, uAtmoDir.xyz ), 0.0 ), max( uAtmoDir.w, 1.0 ) ) );
-  gl_FragColor.rgb = mix( gl_FragColor.rgb, atmoColor, fogFactor );
+  vec3 layered = mix(gl_FragColor.rgb, atmoColor, fogFactor);
+  if (uAtmoDroveAir.x > 0.) {
+    // Golden Line render/atmosphere.js, 279ad16: air and valley extinction, then directional in-scatter.
+    // The source field occupies 2.2 metres per game metre. Its valley base is 33 m below the rail.
+    float dist=atmoLen*2.2, h=max((vFogWorld.y-cameraPosition.y)*2.2/19.,-40.);
+    float integral=abs(h)<.001 ? 1.-h*.5 : (1.-exp(-h))/h;
+    float valley=.0021*exp(min(-(cameraPosition.y*2.2+33.)/19.,2.2))*dist*integral;
+    float depth=.00021*max(dist-35.,0.) + valley*smoothstep(20.,220.,dist);
+    vec3 trans=exp(-vec3(.9,1.,1.16)*depth);
+    float toward=max(dot(normalize(atmoView.xz+vec2(.00001,0.)),normalize(uAtmoDir.xz)),0.);
+    float mu=max(dot(atmoView,uAtmoDir.xyz),0.);
+    vec3 away=mix(vec3(.3564,.3372,.4125),vec3(.6314,.6157,.6745),uAtmoDroveAir.y);
+    vec3 sun=mix(vec3(.8228,.3467,.1384),vec3(.9176,.6235,.4078),uAtmoDroveAir.y);
+    vec3 glow=mix(vec3(1.,.3813,.0865),vec3(1.,.651,.3255),uAtmoDroveAir.y);
+    vec3 haze=mix(away,sun,pow(toward,3.))+glow*1.15*(.2*pow(mu,7.)+.45*pow(mu,48.));
+    layered=mix(layered,gl_FragColor.rgb*trans+haze*(1.-trans),uAtmoDroveAir.x);
+  }
+  gl_FragColor.rgb = layered;
 #endif`;
 
 let installed = false;
@@ -320,6 +340,7 @@ export class Atmosphere {
     const t = layout.theme;
     const look = atmosphereLook(t);
     this.look = look;
+    U.uAtmoDroveAir.value.x = t.style === 'steppe' ? 1 : 0;
     scene.fog = new THREE.FogExp2(look.color, look.density);
     scene.background = new THREE.Color(t.sky ? t.sky.horizon : t.fog);
     let minE = 0;
@@ -331,8 +352,9 @@ export class Atmosphere {
     this.update(false);
   }
 
-  /** point the haze glow somewhere else (unit vector toward the light) */
-  setGlowDir(dir: THREE.Vector3): void {
+  /** Blend the field air into the local monument light at the Wardrings. */
+  setFieldLight(dir: THREE.Vector3, fieldWeight: number): void {
+    U.uAtmoDroveAir.value.x = fieldWeight;
     if (dir.lengthSq() > 1e-8) this.dir.copy(dir).normalize();
   }
 
@@ -345,6 +367,7 @@ export class Atmosphere {
     const look = this.look;
     if (!look) return;
     U.uAtmoTime.value = time !== undefined && Number.isFinite(time) ? time : (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+    U.uAtmoDroveAir.value.y = direct ? 1 : 0;
     const space = direct ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace;
     U.uAtmoHeight.value.set(look.heightDensity, this.baseY, look.heightFalloff, look.maxOpacity);
     _col.setHex(look.glowColor).getRGB(_col, space);

@@ -1,4 +1,5 @@
 // adapted from MeltTheManual/stonehenge-solstice/index.html at fa8720e58d437c9aee07043b21b7658d536e669e
+import { withAtmosphere } from '../atmosphere';
 import * as THREE from 'three';
 const DEG = Math.PI / 180,
   TAU = Math.PI * 2;
@@ -326,6 +327,7 @@ export function stoneMaterial(d, sunDir, noise) {
   const [a, b] = noise;
   function patch(mat, o) {
     mat.onBeforeCompile = (sh) => {
+    withAtmosphere(sh);
       Object.assign(sh.uniforms, {
         uNoise: { value: a },
         uNoiseN: { value: b },

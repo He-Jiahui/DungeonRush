@@ -1,4 +1,5 @@
 // adapted from StarKnightt/golden-line/src/vegetation/{impostor,trees}.js at 279ad16b35cb5518c3bb581a433df336e0761625
+import { withAtmosphere } from '../atmosphere';
 import * as T from 'three';
 import { picture } from './assets';
 import type { Disposer } from '../util';
@@ -12,6 +13,7 @@ export function treeCard(type: number, d: Disposer) {
   color.flipY = normals.flipY = false;
   const m = d.add(new T.MeshStandardMaterial({ map: color, roughness: 0.9, alphaTest: 0.42, side: T.DoubleSide }));
   m.onBeforeCompile = (s) => {
+    withAtmosphere(s);
     s.uniforms.treeNormal = { value: normals };
     s.vertexShader =
       'varying vec2 treeUv; varying vec2 treeRot;\n' +

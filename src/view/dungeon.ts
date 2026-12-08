@@ -9,6 +9,7 @@ import type { RunState } from '../core/types';
 import { sealedScenery, sealedSurface } from './scenes/sealed';
 import { lanternTown } from './scenes/lantern';
 import { dressRoad } from './roadScenery';
+import { isDroveWagon } from './scenes/drove-camp';
 import { roadTerrain } from './roadTerrain';
 import * as THREE from 'three';
 import type { DoorDef, DungeonLayout, LightDef, PropDef, RoomDef, Vec2 } from '../core/types';
@@ -183,7 +184,7 @@ const AMBIENT_TYPES: Record<string, { vel: [number, number, number]; sway: numbe
 /** everything static (or door-animated) about a dungeon layout, plus its light pool and ambience */
 export class DungeonView {
   private wardSky?:THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial>;
-  private animateRoad?: (dt:number)=>void;
+  private animateRoad?: (dt:number, eye:THREE.Vector3)=>void;
   private updatePiers?: (fallen: readonly number[], outward?: number) => void;
   private updateBeats: ReturnType<typeof beatMarkers>;
   private updateOverlays?: (run: RunState, gain: number) => void;
@@ -241,7 +242,7 @@ export class DungeonView {
       this.trackCard(lanternTown(layout,this.root,this.d,time));
     } else if (t.sky && t.style && t.style !== 'dungeon') {
       roadTerrain(layout,this.root,this.d,q);
-      const road=dressRoad(layout,this.root,this.d,time,keyDir ?? new THREE.Vector3(.6,.11,.79));
+      const road=dressRoad(layout,this.root,this.d,time,keyDir ?? new THREE.Vector3(.6,.11,.79),q);
       this.trackCard(road.halos);
       this.updatePiers=road.piers;this.animateRoad=road.animate;
       this.wardSky=this.root.getObjectByName("Solstice sky") as typeof this.wardSky;
@@ -258,7 +259,7 @@ export class DungeonView {
     if (this.vegetation) this.root.add(this.vegetation.root);
     for (const door of layout.doors) this.buildDoor(door, time);
     const replaced = t.style==='steppe' ? ['stalagmite'] : t.style==='crag' ? ['pillar','column','statue','colossus','altar','fountain'] : t.style==='town' ? ['column','pillar','fountain','statue'] : t.style==='citadel'?['colossus']: layout.dungeonId==='dg.reliquary'?['pillar','altar']: [];
-    this.buildProps(layout.props.filter(p=>!replaced.includes(p.kind)), time);
+    this.buildProps(layout.props.filter(p=>!replaced.includes(p.kind) && !(t.style==='steppe' && isDroveWagon(p))), time);
     this.buildPortals(layout.rooms);
     // drawn straight to the canvas (no composer) the additive fx add in display space and read much stronger
     this.buildHalos(layout.lights, time, kd, q.composer ? 1 : 0.5);
@@ -1149,7 +1150,8 @@ export class DungeonView {
   private buildHalos(lights: LightDef[], time: THREE.IUniform, keyDir: THREE.Vector3, direct = 1): void {
     const L = this.layout;
     const look = { ...this.lit, shaftStrength: this.lit.shaftStrength * direct };
-    const valid = lights.filter((l) => Number.isFinite(l.pos.x + l.pos.z + l.height) && (!this.citadel || !!l.flicker));
+    // The daylight field uses its modeled lantern glass and embers; fill lights have no visible fixture.
+    const valid = lights.filter((l) => Number.isFinite(l.pos.x + l.pos.z + l.height) && L.theme.style !== 'steppe' && (!this.citadel || !!l.flicker));
     // a lantern's glare sits on its glass, not at the light's nominal height
     const lamps = L.props.filter((p) => p.kind === 'lamp' && Number.isFinite(p.pos.x + p.pos.z));
     const glare: GlareDef[] = [];
@@ -1436,7 +1438,7 @@ export class DungeonView {
   update(realDt: number, simDt: number, focus: Vec2, objective: Vec2 | null, camera: THREE.Vector3, run?: RunState,glyphs?:GlyphLayer,governor?:ClarityGovernor): void {
     if(run){this.updateOverlays?.(run,this.attention.gain);if(glyphs&&governor)this.updateBeats(run,focus,glyphs,governor);}
     if(run&&(run.fallenPiers||run.fallenWorks))this.updatePiers?.([...(run.fallenPiers??[]),...(run.fallenWorks??[])],run.outwardPier);
-    this.animateRoad?.(realDt);
+    this.animateRoad?.(realDt,camera);
     const L = this.layout;
     this.flickerT += simDt;
     // doors
