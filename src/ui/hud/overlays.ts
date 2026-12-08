@@ -1,3 +1,6 @@
+import { playerObjectivePos } from '../../run/beats/interact';
+import { currentTask } from '../../run/beats/guidance';
+import { targetName } from '../taskGuidance';
 import { t as tr } from '../../i18n';
 /** Screen-space overlays: damage vignette + low-hp pulse, downed / wipe overlays, reticle, objective marker. */
 import type { ISessionView } from '../../core/types';
@@ -119,65 +122,116 @@ export class Reticle {
   }
 }
 
-/** objective waypoint: diamond on screen, or an edge arrow pointing the way when off screen */
-export class ObjectiveMarker {
-  readonly el: HTMLElement;
-  private readonly dist: Txt;
+/** A named waypoint sits above the world brackets, or points in from the screen edge. */
+class WaypointPin {
+  private readonly caption = new Txt(h('span', { class: 'dr-obj-dist' }));
+  readonly el = h('div', { class: 'dr-obj', hidden: true }, h('span', { class: 'dr-obj-icon' }), this.caption.el);
   private lastKey = '';
+  private lastCaption = '';
+  private revision = -1;
+  private size = { half: 0, above: 0, below: 0 };
 
-  constructor(private readonly ctx: UiCtx) {
-    const distEl = h('span', { class: 'dr-obj-dist' });
-    this.dist = new Txt(distEl);
-    this.el = h('div', { class: 'dr-obj', hidden: true, 'aria-hidden': 'true' }, h('span', { class: 'dr-obj-icon' }), distEl);
+  measure(caption: string, revision: number) {
+    show(this.el, true);
+    if (caption !== this.lastCaption || revision !== this.revision) {
+      this.lastCaption = caption;
+      this.revision = revision;
+      this.caption.set(caption);
+      const el = this.caption.el;
+      this.size = { half: el.offsetWidth / 2 + 4, above: 14, below: el.offsetTop + el.offsetHeight + 4 };
+    }
+    return this.size;
   }
 
-  update(session: ISessionView): void {
-    const run = session.run;
-    const goal = run.objectivePos;
-    const p = session.player;
-    if (!goal || (run.phase !== 'active' && run.phase !== 'intro')) {
-      this.dist.set('');
-      show(this.el, false);
-      return;
-    }
-    const d = vdist(p.pos, goal);
-    if (!Number.isFinite(d) || d < 2.5) {
-      this.dist.set('');
-      show(this.el, false);
-      return;
-    }
-    show(this.el, true);
-    this.dist.set(tr('hud.m', { value: Math.round(d) }));
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const margin = Math.max(36, Math.min(vw, vh) * 0.07);
-    const sp = this.ctx.app.view.project(goal, 1.2);
-    const onScreen = !!sp && Number.isFinite(sp.x) && Number.isFinite(sp.y) && sp.x >= margin && sp.x <= vw - margin && sp.y >= margin && sp.y <= vh - margin;
-    let x: number;
-    let y: number;
-    let rot = 0;
-    if (onScreen && sp) {
-      show(this.el, false);
-      return; // The world brackets own visible objectives.
-    } else {
-      // clockwise screen angle from "up": a goal to the camera's right has a negative yaw delta (see core yaw convention)
-      const aim = this.ctx.app.view.getAim().yaw;
-      const a = -angleDiff(aim, yawTo(p.pos, goal));
-      // the ellipse keeps clear of the player frame + action bar along the bottom edge
-      const top = margin;
-      const bottom = vh - Math.max(margin, vh * 0.26);
-      const rx = vw / 2 - margin;
-      const ry = (bottom - top) / 2;
-      x = vw / 2 + Math.sin(a) * rx;
-      y = (top + bottom) / 2 - Math.cos(a) * ry;
-      rot = a;
-    }
-    const key = Math.round(x) + ',' + Math.round(y) + ',' + (onScreen ? 'on' : Math.round(rot * 100));
+  place(x: number, y: number, angle: number | undefined): void {
+    const key = `${Math.round(x)},${Math.round(y)},${angle === undefined ? 'on' : Math.round(angle * 100)}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
-    flag(this.el, 'is-edge', !onScreen);
-    this.el.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
-    this.el.style.setProperty('--rot', rot.toFixed(3) + 'rad');
+    flag(this.el, 'is-edge', angle !== undefined);
+    this.el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`;
+    if (angle !== undefined) this.el.style.setProperty('--rot', angle.toFixed(3) + 'rad');
+  }
+}
+
+export class ObjectiveMarker {
+  private readonly primary = new WaypointPin();
+  private readonly other = new WaypointPin();
+  readonly el = h('div', { class: 'dr-waypoints', 'aria-hidden': 'true' }, this.primary.el, this.other.el);
+
+  private panels: HTMLElement[] = [];
+  private observer?: ResizeObserver;
+  private occupied: DOMRect[] = [];
+  private dirty = true;
+  private revision = 0;
+  private viewport = '';
+
+  constructor(private readonly ctx: UiCtx) {}
+
+  avoidPanels(...panels: HTMLElement[]): void {
+    this.panels = panels;
+    if (typeof ResizeObserver === 'function') {
+      this.observer = new ResizeObserver(() => { this.dirty = true; });
+      panels.forEach(el => this.observer!.observe(el));
+    }
+  }
+
+  dispose(): void { this.observer?.disconnect(); }
+
+  update(session: ISessionView): void {
+    const { run, player } = session, b = currentTask(run);
+    const goal = playerObjectivePos(session);
+    if (!goal || !player.alive || (run.phase !== 'active' && run.phase !== 'intro')) {
+      show(this.primary.el, false); show(this.other.el, false); return;
+    }
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const viewport = `${vw},${vh}`;
+    if (this.dirty || viewport !== this.viewport) {
+      this.occupied = this.panels.map(el => el.getBoundingClientRect()).filter(r => r.width && r.height);
+      this.viewport = viewport; this.dirty = false; this.revision++;
+    }
+    // Keep the entire caption inside the viewport, including on a narrow screen.
+    const mx = Math.min(vw * 0.23, 102), my = Math.max(32, Math.min(vw, vh) * 0.07);
+    const place = (pin: WaypointPin, target: typeof goal, otherPin?: DOMRect) => {
+      const d = vdist(player.pos, target);
+      if (!Number.isFinite(d)) { show(pin.el, false); return; }
+      const sp = this.ctx.app.view.project(target, 2.4);
+      const visible = sp && Number.isFinite(sp.x + sp.y) && sp.x >= mx && sp.x <= vw - mx && sp.y >= my && sp.y <= vh - my;
+      let x: number, y: number, angle: number | undefined;
+      if (sp && visible) {
+        if (b?.type === 'boss' || b?.type === 'miniboss') { show(pin.el, false); return; }
+        x = sp.x; y = sp.y;
+      }
+      else {
+        angle = -angleDiff(this.ctx.app.view.getAim().yaw, yawTo(player.pos, target));
+        const bottom = vh * 0.72;
+        x = vw / 2 + Math.sin(angle) * (vw / 2 - mx);
+        y = (my + bottom) / 2 - Math.cos(angle) * (bottom - my) / 2;
+      }
+      const caption = targetName(run, target) + ' · ' + tr('hud.m', { value: Math.round(d) });
+      const { half, above, below } = pin.measure(caption, this.revision);
+      const obstacles = otherPin ? [...this.occupied, otherPin] : this.occupied;
+      const free = (px: number, py: number) => px >= half && px <= vw - half && py >= above && py <= vh - below &&
+        obstacles.every(r => px + half <= r.left || px - half >= r.right || py + below <= r.top || py - above >= r.bottom);
+      // A target behind the mission panel still needs a readable name. Find the nearest free
+      // screen position and point back to its projection. No layout read on ordinary camera motion.
+      if (!free(x, y)) {
+        const xs = [x, ...obstacles.flatMap(r => [r.left - half, r.right + half]), half, vw - half];
+        const ys = [y, ...obstacles.flatMap(r => [r.top - below, r.bottom + above]), above, vh - below];
+        let best = Infinity, bx = x, by = y;
+        for (const px of xs) for (const py of ys) {
+          const cost = (px - x) ** 2 + (py - y) ** 2;
+          if (cost < best && free(px, py)) { best = cost; bx = px; by = py; }
+        }
+        if (best < Infinity && angle === undefined) angle = Math.atan2(x - bx, by - y);
+        x = bx; y = by;
+      }
+      pin.place(x, y, angle);
+      return new DOMRect(x - half, y - above, 2 * half, above + below);
+    };
+    const first = place(this.primary, goal);
+    const alternative = b?.type === 'pledge' && run.pledge === undefined ? b.actors.find(a => !a.done && a !== goal) : undefined;
+    if (alternative) place(this.other, alternative, first);
+    else show(this.other.el, false);
   }
 }
 

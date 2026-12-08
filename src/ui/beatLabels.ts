@@ -1,6 +1,7 @@
-import { nearestUse } from '../run/beats/interact';
+import { nearestUse, pledgeLabel } from '../run/beats/interact';
 import type { ISessionView } from '../core/types';
-import { t, renderMsg } from '../i18n';
+import { interactiveTask, clearingRemainder, itemLabel } from '../run/beats/guidance';
+import { t } from '../i18n';
 import type { SlotType } from '../run/beats/types';
 export function pips(n: number) {
   const k = Math.max(0, Math.min(4, Math.floor(n)));
@@ -35,36 +36,21 @@ export const glyph: Record<SlotType, string> = {
 };
 
 export function interactPrompt(session: ISessionView, key: string) {
-  const { run, player } = session,
-    b = run.beat;
-  if (!b || b.grade || !player.alive || player.stunned || player.action?.phase === 'windup') return '';
-  const i = nearestUse(b.actors, player),
-    a = b.actors[i ?? -1];
-  if (!a)
-    return b.room === 'chandlers' && run.pockets.includes('dark-lantern') && run.lanternUntil === undefined
-      ? key + ' · ' + t('beat.lantern')
-      : '';
-  const verb =
-    b.type === 'pledge'
-      ? renderMsg({ key: `beat.${run.info.thread!.id}.pledge${i}` as import('../i18n/types').LabelKey })
-      : a.kind === 'item'
-        ? t(a.carrier === player.id ? 'beat.putdown' : 'beat.pickup')
-        : t(
-            b.type === 'hunt'
-              ? 'beat.decoy'
-              : b.type === 'toll'
-                ? 'beat.strike'
-                : b.type === 'hold'
-                  ? 'beat.stage'
-                  : b.room === 'branding'
-                    ? a.kind === 'captive'
-                      ? 'beat.horn'
-                      : 'beat.hobble'
-                    : b.room === 'greatring'
-                      ? 'beat.horn'
-                      : b.type === 'boss' || b.type === 'miniboss' || b.type === 'lesson'
-                        ? 'beat.ring'
-                        : 'beat.deliver',
-          );
-  return key + ' · ' + verb;
+  const { run, player } = session, b = interactiveTask(run);
+  if (!b || b.grade || clearingRemainder(run) || !player.alive || player.downed || player.stunned || player.action?.phase === 'windup') return '';
+  const i = nearestUse(b.actors, player, b.room);
+  let verb: string;
+  if (i === undefined) {
+    if (b.type !== 'slip' || !run.pockets.includes('dark-lantern') || run.lanternUntil !== undefined) return '';
+    verb = t('beat.lantern');
+  } else {
+    const a = b.actors[i];
+    if (b.type === 'pledge') verb = t('beat.pledgePrompt', { choice: t(pledgeLabel(run.info.thread!.id, i)) });
+    else if (a.kind === 'item') verb = t(a.carrier === player.id ? 'beat.guide.putDown' : 'beat.guide.take', { item: t(itemLabel(b.room)) });
+    else if (b.room === 'ossuary' || b.room === 'assay' || b.room === 'rise') verb = t('beat.guide.deliver', { item: t(itemLabel(b.room)) });
+    else if (b.type === 'toll') verb = t('beat.guide.strike', { n: i + 1 });
+    else if (b.room === 'branding') verb = t(a.kind === 'captive' ? 'beat.horn' : 'beat.hobble');
+    else verb = t(b.type === 'hunt' ? 'beat.decoy' : b.type === 'hold' ? 'beat.stage' : b.room === 'greatring' ? 'beat.horn' : 'beat.ring');
+  }
+  return key ? t('beat.use', { key, verb }) : verb;
 }

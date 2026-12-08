@@ -311,6 +311,7 @@ class RunDirector implements IRunDirector {
       const beat = this.encounters.get(room.spec.id);
       if (beat) {
         this.state.beat = beat.live;
+        const wasLapsing = beat.lapsing;
         const arena = room.arena;
         if (arena && beat.spec.type === 'surge' && !beat.finished) {
           this.markClearedWaves(room, arena);
@@ -319,6 +320,8 @@ class RunDirector implements IRunDirector {
             if (arena.timer <= 0) this.lock(room);
           } else beat.tick(step);
         } else beat.tick(step);
+        if (!wasLapsing && beat.lapsing && !beat.finished)
+          this.world.announce({ key: 'beat.feedback.missed', params: { title: { label: beat.spec.title } } });
         this.pocket(occupied, step);
       }
       for (const p of this.world.party(true)) {
@@ -1006,7 +1009,9 @@ class RunDirector implements IRunDirector {
           ? waves.reduce((n, v) => n + (v.spawned ? v.spawnForces : v.planned), 0)
           : packs.reduce((n, p) => n + p.forces, 0),
       spawned: (i) => (waves ? waves[i].spawned : true),
-      remaining: () => !!(members().length || waves?.some((v) => !v.spawned) || packs.some((p) => p.pending?.length)),
+      remaining: (i) => i === undefined
+        ? !!(members().length || waves?.some((v) => !v.spawned) || packs.some((p) => p.pending?.length))
+        : !!(members(i).length || (waves ? !waves[i].spawned : packs[i].pending?.length)),
       stream: (i, at, lead, posted, exact) => {
         const wave = waves?.[i],
           arena = room.arena;
@@ -1126,6 +1131,7 @@ class RunDirector implements IRunDirector {
           w.emit({ type: 'tokenEarn', id: spec.id, tokens: s.threadTokens });
         }
         if (s.beat) s.beat.tokens = s.threadTokens;
+        // The HUD names all three grades from beatResolve. Keep the established success cue for other listeners.
         if (grade !== 'lapsed') w.announce({ key: grade === 'full' ? 'beat.full' : 'beat.partial' }, 'success', 2);
         if (room.arena) room.arena.state = 'done';
         this.recomputeRequired();
@@ -1480,19 +1486,13 @@ class RunDirector implements IRunDirector {
       const wrapper = ['pledge', 'lesson', 'reckoning', 'miniboss', 'boss'].includes(beat.spec.type);
       const target = beat.guide();
       if (!wrapper) {
-        s.objective = { key: beat.spec.instruction };
         const enemies = beat.host.enemies();
+        s.objective = beat.lapsing ? { key: 'beat.guide.clear', params: { n: enemies.length } } : { key: beat.live.instruction };
         const focus =
           beat.lapsing ||
           beat.spec.type === 'pull' ||
-          beat.spec.type === 'quell' ||
-          beat.spec.type === 'hunt' ||
           (beat.spec.type === 'weigh' && room.spec.id === 'weighing');
-        const enemy =
-          (beat.spec.type === 'hunt'
-            ? enemies.find((e) => e.defId.endsWith('crusher') && e.homePos.x > 74)
-            : undefined) ??
-          enemies.sort((a, b) => vdistSq(a.pos, this.player.pos) - vdistSq(b.pos, this.player.pos))[0];
+        const enemy = enemies.sort((a, b) => vdistSq(a.pos, this.player.pos) - vdistSq(b.pos, this.player.pos))[0];
         this.setObjectivePos((focus ? enemy?.pos : target) ?? enemy?.pos ?? room.def.center);
         return;
       }
@@ -1502,10 +1502,21 @@ class RunDirector implements IRunDirector {
           next &&
           (beat.spec.slot === 'start' || room.doors.some((d) => doorRooms(d.id)?.to === next.spec.id && d.open))
         ) {
-          s.objective = { key: beat.spec.instruction };
+          const pending = beat.spec.type === 'pledge' ? s.pledge === undefined : beat.spec.type === 'lesson' && beat.a.some(a => !a.done);
+          s.objective = pending ? { key: beat.spec.instruction } : { key: 'objective.advance', params: { room: this.roomRef(next.spec.id) } };
           this.setObjectivePos(next.def.entry);
           return;
         }
+      }
+    }
+    // Routed survivors remain alive until their retreat animation ends. A graded room has
+    // already opened its exit; keep the party off those survivors and the optional packs.
+    if (beat?.live.grade && room.rt.state === 'cleared') {
+      const next = this.rooms[room.index + 1];
+      if (next) {
+        s.objective = { key: 'objective.advance', params: { room: this.roomRef(next.spec.id) } };
+        this.setObjectivePos(next.def.entry);
+        return;
       }
     }
     const fight = this.nearestHostile((h) => h.inCombat);

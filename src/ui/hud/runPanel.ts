@@ -1,3 +1,5 @@
+import { currentTask } from '../../run/beats/guidance';
+import { taskReadout } from '../taskGuidance';
 import {pips} from '../beatLabels';
 import {glyph,symbol} from '../glyphs';
 import { iconArt } from '../iconArt';
@@ -5,7 +7,6 @@ import { getBlueprint } from '../../run/dungeons';
 import { onPatch,chalkAt } from '../../run/roadFloors';
 import { affixDesc, affixName, roomName, roomZone } from '../content';
 import { t as tr } from '../../i18n';
-import { renderMsg } from '../../i18n/messages';
 /** Top-right run panel: countdown with Seal tiers, penalties, death pips, forces, affixes, room / wave, objective. */
 import type { ISessionView } from '../../core/types';
 import type { UiCtx } from '../context';
@@ -31,10 +32,11 @@ export class RunPanel {
   private readonly room: Txt;
   private readonly wave: Txt;
   private readonly objective: Txt;
+  private readonly taskTitle = new Txt(h('strong', { class: 'dr-task-title' }));
   private readonly thread=new Txt(h('span',{class:'dr-zone',style:'color:#d8f27a'}));
   private readonly notch=h('i',{style:'position:absolute;top:0;bottom:0;border-left:2px solid white;background:#d8f27a44'});
-  private readonly beatMeter=new Bar('dr-forces','dr-forces-fill',[this.notch]);
-  private readonly beatRead=new Txt(h('small',{style:'color:#d8f27a'}));
+  private readonly beatMeter=new Bar('dr-task-meter','dr-task-fill',[this.notch]);
+  private readonly beatRead=new Txt(h('span',{class:'dr-task-read'}));
   private readonly groundCue=new Txt(h('span',{class:'dr-zone'}));
   private readonly penaltyEl: HTMLElement;
   private lastSecond = NaN;
@@ -76,7 +78,7 @@ export class RunPanel {
       this.affixes,
       this.zoneEl, this.groundCue.el,
       h('div', { class: 'dr-run-room' }, roomEl, waveEl),
-      objEl,this.beatMeter.el,this.beatRead.el,
+      h('div', { class: 'dr-task' }, this.taskTitle.el, objEl, this.beatMeter.el, this.beatRead.el),
     );
   }
 
@@ -109,9 +111,21 @@ export class RunPanel {
     const run = session.run;
     const beat=run.beat;
     this.thread.set(run.info.thread?tr(run.info.thread.label)+' '+pips(run.threadTokens):'');
-    const live=beat&&!beat.grade&&beat.meter.max>0;show(this.beatMeter.el,!!live&&!beat.hideMeter);this.beatMeter.fill.style.background='#d8f27a';if(live)this.beatMeter.set(beat.meter.value/beat.meter.max);
-    show(this.notch,!!live&&beat.meter.centre!==undefined);if(live&&beat.meter.centre!==undefined){const span=beat.meter.tolerance??0;this.notch.style.left=100*(beat.meter.centre-span)/beat.meter.max+'%';this.notch.style.width=200*span/beat.meter.max+'%'}
-    this.beatRead.set(live?(beat.hideMeter?'—':Math.floor(beat.meter.value)+'/'+Math.ceil(beat.meter.max))+(beat.notes?.length?' · '+beat.notes.map(i=>i+1).join(' '):''):'');
+    const task = taskReadout(run, session.player, this.ctx.app.input.actionLabel('interact'));
+    this.taskTitle.set(task.title);
+    show(this.taskTitle.el.parentElement!, !!task.job);
+    this.beatRead.set(task.readout);
+    show(this.beatRead.el, !!task.readout);
+    show(this.beatMeter.el, task.fraction !== undefined);
+    if (task.fraction !== undefined) this.beatMeter.set(task.fraction);
+    const meter = beat?.meter;
+    const notched = task.fraction !== undefined && meter?.centre !== undefined;
+    show(this.notch, notched);
+    if (notched) {
+      const span = meter.tolerance ?? 0;
+      this.notch.style.left = 100 * (meter.centre! - span) / meter.max + '%';
+      this.notch.style.width = 200 * span / meter.max + '%';
+    }
     const t = readTimer(run.timeLimit, run.elapsed, run.penalty);
     const sec = Math.floor(t.remaining);
     if (sec !== this.lastSecond) {
@@ -152,9 +166,9 @@ export class RunPanel {
     const room = run.rooms[run.roomIndex];
     this.zone.set(room?.zone ? roomZone(run.info.id,room.id) : '');
     show(this.zoneEl, !!room?.zone);
-    const key=room?.id+':'+room?.wave;if(key!==this.roomKey){this.roomKey=key;this.roomAt=run.elapsed;}show(this.room.el.parentElement!,run.elapsed-this.roomAt<=4);
+    const key=room?.id+':'+room?.wave;if(key!==this.roomKey){this.roomKey=key;this.roomAt=run.elapsed;}show(this.room.el.parentElement!,run.elapsed-this.roomAt<=4 || (beat?.type === 'surge' && !beat.grade));
     this.room.set(room ? roomName(run.info.id,room.id) : '');
-    this.wave.set(room && room.waves > 0 && room.state === 'active' ? tr('hud.wave', { value: Math.max(1, room.wave), waves: room.waves }) : '');
-    this.objective.set(cue===tr('hud.overlay.unlit') ? renderMsg(run.objective)+' · '+tr('objective.relight') : renderMsg(run.objective));
+    this.wave.set(room && beat?.type === 'surge' && room.wave > 0 && room.state === 'active' ? tr('hud.wave', { value: Math.max(1, room.wave), waves: room.waves }) : '');
+    this.objective.set(!currentTask(run) && cue===tr('hud.overlay.unlit') ? task.job+' · '+tr('objective.relight') : task.job);
   }
 }

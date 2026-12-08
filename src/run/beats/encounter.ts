@@ -1,4 +1,6 @@
 import { changePier } from '../standingStones';
+import { pledgeLabel } from './interact';
+import { itemLabel } from './guidance';
 import { getNav } from '../../ai/nav';
 import { call } from './casts';
 import { vdist, yawTo } from '../../core/math';
@@ -157,6 +159,7 @@ export class BeatRoom extends BossRoom {
       for (const [i, p] of this.presses) {
         if (s.pledge !== undefined) break;
         s.pledge = i;
+        this.count(1, 1);
         a.forEach((x) => (x.done = true));
         w.emit({ type: 'pledgeChosen', id: this.spec.id, choice: i, hero: p.id });
         w.announce(
@@ -164,7 +167,7 @@ export class BeatRoom extends BossRoom {
             key: 'beat.choose',
             params: {
               name: p.name,
-              choice: { label: `beat.${s.info.thread!.id}.pledge${i}` as import('../../i18n/types').LabelKey },
+              choice: { label: pledgeLabel(s.info.thread!.id, i) },
             },
           },
           'success',
@@ -174,7 +177,10 @@ export class BeatRoom extends BossRoom {
       return;
     }
     if (type === 'lesson') {
-      if (this.room === 'narthex' ? this.presses.has(0) : this.stand(0, 2)) a[0].done = true;
+      if (!a[0].done && (this.room === 'narthex' ? this.presses.has(0) : this.stand(0, 2))) {
+        a[0].done = true;
+        w.announce({ key: 'beat.feedback.practiced', params: { title: { label: this.spec.title } } }, 'success');
+      }
       return;
     }
     if (this.lapsing) {
@@ -189,6 +195,7 @@ export class BeatRoom extends BossRoom {
             this.hazard('slag', { x: 28, z }, i === 1 ? 6 : 5, 8, 0, 1.6, 45, 2.5);
         if (this.first < 0 && this.humans.some((p) => p.pos.z >= 20)) this.first = this.time;
         if (this.stand(0, this.banded(3, 3, 4, 4), this.humans, true)) this.timedFull([34, 30, 27, 24]);
+        this.count(a[0].progress, 1);
         if (this.hard && !a[0].used && a[0].progress > 0 && this.steps++ === 0) {
           this.hazard('slag', { x: 28, z: 52 }, 5, 8, 0, 1.6, 45, 2.5);
         }
@@ -289,6 +296,7 @@ export class BeatRoom extends BossRoom {
             const rng = w.rng.fork(this.spec.id + ':' + this.errors);
             this.seq = this.seq.map(() => rng.int(0, 3));
             this.elapsedBy.set('call', this.time + 4);
+            if (this.errors < 3) w.announce({ key: 'beat.feedback.wrongBell' });
             for (const e of w.hostiles().filter((e) => e.custom.room === this.room)) w.alertPack(e, this.humans[0].id);
           }
           if (this.errors >= 3) {
@@ -300,6 +308,8 @@ export class BeatRoom extends BossRoom {
             break;
           }
         }
+        // During the replay delay no strike is accepted; retire the prompt until the call returns.
+        for (const bell of a) bell.usable = !this.lapsing && this.time >= (this.elapsedBy.get('call') ?? 0);
         this.count(this.stage, this.seq.length);
         break;
       }
@@ -308,6 +318,7 @@ export class BeatRoom extends BossRoom {
           this.judged = true;
           if (h.stream(this.stage)) {
             this.stageLive = true;
+            w.announce({ key: 'beat.feedback.font', params: { stage: this.stage + 1 } });
             this.judged = false;
             if (this.first < 0) this.first = this.time;
           }
@@ -348,6 +359,7 @@ export class BeatRoom extends BossRoom {
           this.stageLive = false;
           if (this.stage === 3) this.timedFull([75, 70, 66, 62]);
         }
+        a[0].usable = !this.stageLive;
         break;
       }
       case 'carry': {
@@ -430,6 +442,7 @@ export class BeatRoom extends BossRoom {
             .some((e) => e.inCombat)
         )
           this.errors = 1;
+        this.count(Array.from({ length: h.groups }, (_, i) => !h.remaining(i)).filter(Boolean).length, h.groups);
         if (!h.remaining()) this.grade(!this.errors);
         break;
       }
@@ -655,6 +668,7 @@ export class BeatRoom extends BossRoom {
           item.done = true;
           this.counter++;
           s.cairn = this.counter;
+          w.announce({ key: 'beat.feedback.delivered', params: { item: { label: itemLabel(this.room) } } });
           if (!h.spawned(3) && this.counter === goal) this.judged = true;
         }
         this.count(this.counter, goal);
@@ -732,7 +746,7 @@ export class BeatRoom extends BossRoom {
                   s.scaleAdvance = (s.scaleAdvance ?? 0) + 5;
               }
           const total = this.score + this.counted;
-          this.count(this.score, total || 1);
+          this.count(this.score, total);
           this.live.meter.centre = total / 2;
           this.live.meter.tolerance = (this.banded(5, 4, 4, 3) + (solo ? 2 : 0)) / 2;
           if (!h.remaining()) {
@@ -757,6 +771,7 @@ export class BeatRoom extends BossRoom {
           this.drop(item, p);
           Object.assign(item, { x: a[6].x, z: a[6].z });
           item.used = true;
+          w.announce({ key: 'beat.feedback.delivered', params: { item: { label: itemLabel(this.room) } } });
         }
         const weight = a.slice(0, 6).filter((x) => x.carrier === undefined && near(x, a[6])).length * 2 + this.score;
         const target = solo ? 4 : 6;
@@ -800,11 +815,10 @@ export class BeatRoom extends BossRoom {
           this.judged = true;
           x.meter = solo ? 5 : this.banded(4, 3, 3, 2);
         }
-        if (
-          w.party().some((p) => near(p.pos, x, 10)) &&
-          !foes.some((e) => near(e.pos, x, 4)) &&
-          travel(x, path[this.stage], 1.8 * dt)
-        ) {
+        const accompanied = w.party().some(p => near(p.pos, x, 10));
+        const blocked = foes.some(e => near(e.pos, x, 4));
+        this.live.instruction = blocked ? 'beat.guide.pilgrimBlocked' : accompanied ? 'beat.guide.pilgrimWalking' : 'beat.guide.pilgrimWaiting';
+        if (accompanied && !blocked && travel(x, path[this.stage], 1.8 * dt)) {
           this.stage++;
           if (this.stage === path.length) {
             s.pilgrim = true;
@@ -838,7 +852,15 @@ export class BeatRoom extends BossRoom {
             }
           }
         }
-        this.count(x.meter, solo ? 5 : this.banded(4, 3, 3, 2));
+        // Remaining resolve lives on the pilgrim; the route meter measures metres actually walked.
+        let total = 0, walked = 0;
+        for (const [i, end] of path.entries()) {
+          const start = i ? path[i - 1] : x.anchor!;
+          const leg = vdist(start, end);
+          total += leg;
+          walked += i < this.stage ? leg : i === this.stage ? Math.max(0, leg - vdist(x, end)) : 0;
+        }
+        this.count(walked, total);
         break;
       }
       case 'seize': {
@@ -908,6 +930,13 @@ export class BeatRoom extends BossRoom {
       xs.filter((x) => !x.done && !x.cooldown).sort((x, y) => vdist(p.pos, x) - vdist(p.pos, y))[0];
     if (this.lapsing) return h.enemies().sort((x, y) => vdist(p.pos, x.pos) - vdist(p.pos, y.pos))[0]?.pos;
     switch (this.spec.type) {
+      case 'hunt':
+        return this.idsAt(2).find(e => e.defId.endsWith('.crusher'))?.pos;
+      case 'quell': {
+        // Only Voices sing. Later streams contain ordinary guards and can be closer to the party.
+        const voices = Array.from({ length: this.solo ? 3 : 4 }, (_, i) => this.idsAt(i)[0]).filter(Boolean);
+        return voices.sort((x, y) => vdist(p.pos, x.pos) - vdist(p.pos, y.pos))[0]?.pos;
+      }
       case 'cleanse': {
         // Clear a station already calling relief before travelling to an inactive crew.
         const calling = this.solo ? a.filter((x,i)=>!x.done && h.spawned(i) && this.idsAt(i).length) : [];

@@ -1,3 +1,4 @@
+import { itemLabel, meterLabel } from './guidance';
 import { nearestUse } from './interact';
 import { vdist, yawTo } from '../../core/math';
 import { PARTY_SEATS, type Entity, type IWorld, type RunState, type Vec2 } from '../../core/types';
@@ -17,7 +18,7 @@ export interface Encounter {
   hasDebt: () => boolean;
   recall: (group: number) => void;
   pressure: (budget: number, at: Vec2, exact?: string[]) => Entity[];
-  remaining: () => boolean;
+  remaining: (group?: number) => boolean;
   quota: () => number;
   boss: () => Entity | undefined;
   finish: (grade: BeatGrade) => void;
@@ -98,7 +99,7 @@ export class Parts {
         cooldown: 0,
         used: false,
       })),
-      meter: { value: 0, max: 1, label: spec.instruction },
+      meter: { value: 0, max: spec.type === 'pledge' ? 1 : 0, label: meterLabel(spec) },
     };
   }
   get a() {
@@ -151,8 +152,8 @@ export class Parts {
     for (const p of this.humans) {
       if (!p.intent.interact) continue;
       p.intent.interact = false;
-      if (p.stunned || p.action?.phase === 'windup') continue;
-      const k = nearestUse(this.a, p);
+      if (this.lapsing || p.stunned || p.action?.phase === 'windup') continue;
+      const k = nearestUse(this.a, p, this.room);
       if (
         k === undefined &&
         this.spec.type === 'slip' &&
@@ -172,16 +173,23 @@ export class Parts {
     delete a.carrier;
     delete p.custom.beatCarry;
     Object.assign(a, this.w.nearestWalkable(p.pos, 0.35));
-    if (forced) this.errors++;
+    if (forced) {
+      this.errors++;
+      this.w.announce({ key: 'beat.feedback.dropped', params: { item: { label: itemLabel(this.room) } } });
+    }
   }
   items() {
     for (const [i, p] of this.presses) {
       const a = this.a[i];
       if (a.kind !== 'item') continue;
-      if (a.carrier === p.id) this.drop(a, p);
+      if (a.carrier === p.id) {
+        this.drop(a, p);
+        this.w.announce({ key: 'beat.feedback.setDown', params: { item: { label: itemLabel(this.room) } } });
+      }
       else if (a.carrier === undefined && !p.custom.beatCarry) {
         a.carrier = p.id;
         p.custom.beatCarry = true;
+        this.w.announce({ key: 'beat.feedback.pickedUp', params: { item: { label: itemLabel(this.room) } } });
       }
     }
   }

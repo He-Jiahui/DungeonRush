@@ -562,8 +562,13 @@ background:radial-gradient(circle at 50% 35%,rgba(var(--role-rgb),.28),rgba(6,7,
 .dr-run-room{display:flex;justify-content:space-between;gap:.5em;font-size:.76em;font-weight:700;color:var(--gold)}
 .dr-zone{font-size:.62em;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:-.15em}
 .dr-wave{color:#ff9b80}
-.dr-objective{font-size:.8em;color:#d7d1c4}
-.dr-objective:not(:empty)::before{content:"\25C6  ";color:var(--gold)}
+.dr-task{display:grid;gap:.24em;padding:.38em .5em;border-inline-start:3px solid #d8f27a;background:rgba(6,12,10,.78);line-height:1.25}
+.dr-task-title{font-size:max(13px,.9em);color:#e3f5a5}.dr-task-title::before{content:"◇ ";color:#d8f27a}
+.dr-objective{font-size:max(12px,.86em);color:#fff8e9}
+.dr-task-meter{height:.38em}.dr-task-fill{height:100%;transform-origin:left;background:#d8f27a}
+.dr-task-read{color:#e3f5a5;font-weight:600;font-size:max(11px,.78em);font-variant-numeric:tabular-nums}
+.dr-interact-prompt:not(:empty){font-size:max(14px,1em);max-width:100%;padding:.24em .76em;border:1px solid #d8f27a;border-radius:.35em;background:rgba(10,18,12,.94);color:#ecffae;font-weight:750;text-align:center;line-height:1.25}
+.dr-interact-prompt:empty{display:none}
 .dr-toasts{display:flex;flex-direction:column;align-items:flex-end;gap:.3em}
 .dr-toast{padding:.3em .7em;border-radius:.4em;background:rgba(8,9,14,.78);border:1px solid var(--line);font-size:.8em;font-weight:600}
 .dr-toast.is-good{border-color:rgba(95,214,180,.55);color:#bff3e3}
@@ -612,10 +617,9 @@ background:radial-gradient(circle at 50% 35%,rgba(var(--role-rgb),.28),rgba(6,7,
 .dr-reticle.is-far i{background:rgba(255,179,64,.7)}
 .dr-reticle.is-ally i,.dr-reticle.is-ally b{background:var(--good)}
 .dr-obj{position:absolute;left:0;top:0;width:0;height:0}
-.dr-obj-icon{position:absolute;left:-.55em;top:-.55em;width:1.1em;height:1.1em;transform:rotate(45deg);background:var(--gold2);border:2px solid #3a2a10;box-shadow:0 0 .8em rgba(255,217,143,.8)}
-.dr-obj.is-edge .dr-obj-icon{transform:rotate(var(--rot,0rad));background:none;border:0;box-shadow:none;width:0;height:0;left:-.7em;top:-.9em;
-border-left:.7em solid transparent;border-right:.7em solid transparent;border-bottom:1.3em solid var(--gold2);filter:drop-shadow(0 0 .4em rgba(255,217,143,.8));transform-origin:50% 70%}
-.dr-obj-dist{position:absolute;top:.9em;left:50%;transform:translateX(-50%);font-size:.7em;font-weight:800;color:var(--gold2);text-shadow:0 1px 2px #000;white-space:nowrap}
+.dr-obj-icon{position:absolute;left:-.36em;top:-.36em;width:.72em;height:.72em;transform:rotate(45deg);background:#d8f27a;border:1.5px solid #26351e;box-shadow:0 1px 3px #0009}
+.dr-obj.is-edge .dr-obj-icon{transform:rotate(var(--rot,0rad));background:none;border:0;box-shadow:none;width:0;height:0;left:-.55em;top:-.72em;border-left:.55em solid transparent;border-right:.55em solid transparent;border-bottom:1em solid #d8f27a;filter:drop-shadow(0 1px 2px #162012);transform-origin:50% 70%}
+.dr-obj-dist{position:absolute;top:.8em;left:0;transform:translateX(-50%);width:max-content;max-width:min(180px,43vw);padding:.15em .45em;border-radius:.28em;background:rgba(10,18,12,.9);color:#edffb3;font-size:max(.78em,12px);font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere}
 .dr-downed{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;background:radial-gradient(ellipse at center,rgba(10,10,14,.15),rgba(10,10,14,.7));backdrop-filter:grayscale(.85) brightness(.85)}
 .dr-down-title{font:700 2.2em/1 var(--font-display);color:#ffcbbd;text-shadow:0 2px 8px #000;letter-spacing:.04em}
 .dr-down-sub{font-weight:600;color:var(--text);text-shadow:0 1px 4px #000}
@@ -687,7 +691,7 @@ color:var(--good);font-size:.72em;font-weight:900;letter-spacing:.25em;text-tran
 .dr-callouts{top:47%}
 .dr-toast:nth-child(n+3){display:none}
 .dr-nudges{flex-direction:column}
-.dr-hud-right{width:min(12.5em,46vw);font-size:.85em}
+.dr-hud-right{width:min(15em,48vw);font-size:.85em}
 }
 /* Layout for expanded labels and script-appropriate system typography. */
 /* English uses the original glyph fallback (including the wallet diamond) and chip painting.
@@ -699,7 +703,7 @@ color:var(--good);font-size:.72em;font-weight:900;letter-spacing:.25em;text-tran
 .dr:not([lang="en"]) .dr-pf-name{white-space:normal;overflow-wrap:anywhere}
 .dr-pf-state{margin-inline-start:auto}
 .dr:not([lang="en"]) :is(.dr-chip,.dr-res-chip),.dr-boss-phase,.dr-target-name{max-width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dr-objective{max-width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.dr-objective,.dr-task-title,.dr-task-read{max-width:100%;overflow-wrap:anywhere}
 .dr-banner,.dr-toast,.dr-bosscard,.dr-callout{max-width:min(80vw,40em);white-space:normal;overflow-wrap:anywhere}
 .dr-start,.dr-start small,.dr-results button small{white-space:normal}
 .dr:lang(zh){--font-display:var(--font-ui);line-break:strict;word-break:normal}

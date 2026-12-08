@@ -1,3 +1,7 @@
+import { resultToast, taskReadout } from '../taskGuidance';
+import { clearingRemainder, currentTask } from '../../run/beats/guidance';
+import { scriptFor } from '../../run/beats/scripts';
+import type { LabelKey } from '../../i18n/types';
 import {getStatus,hasStatusDef} from '../../core/registry';
 import { statusName, entityName, roomName, roomZone } from '../content';
 import { t as tr } from '../../i18n';
@@ -37,6 +41,7 @@ export class Hud {
   private readonly edges:EdgeThreats;
   private bound: ISessionView | null = null;
   private jumpHintShown=false;
+  private taskId = '';
   private comboCount = 0;
   private comboClock = 0;
   private forcesDone = false;
@@ -73,6 +78,7 @@ export class Hud {
       this.recap.el, this.recap.status,
       this.wipe.el,
     );
+    this.objective.avoidPanels(this.party.el, this.runPanel.el.parentElement!, this.topStack, this.announcer.bannerLayer, this.player.el);
     // banners and callouts sit below whatever the top stack (boss + target frames) currently occupies
     if (typeof ResizeObserver === 'function') {
       this.observer = new ResizeObserver(() => {
@@ -94,6 +100,11 @@ export class Hud {
       if (session.run.bossPhase > 1) this.boss.setPhaseName(boss.id,renderMsg({content:'boss',id:boss.defId,field:`phase.${session.run.bossPhase}.name`}));
     }
     this.announcer.reset();
+    this.taskId = '';
+    // The opening beat starts before the HUD (and late LAN seats) subscribe.
+    const task = currentTask(session.run);
+    if (task && !task.grade && !clearingRemainder(session.run) && !(task.type === 'pledge' && session.run.pledge !== undefined) && !(task.type === 'lesson' && task.actors[0]?.done))
+      this.introduce(task);
     this.vignette.reset();
     this.wipe.reset();
     this.comboCount = 0;
@@ -104,8 +115,20 @@ export class Hud {
     show(this.el, true);
   }
 
+  private introduce(task: { id: string; title: LabelKey; instruction: LabelKey }): void {
+    if (task.id === this.taskId) return;
+    this.taskId = task.id;
+    const session = this.bound;
+    const job = session && currentTask(session.run)?.id === task.id
+      ? taskReadout(session.run, session.player, this.ctx.app.input.actionLabel('interact')).job : tr(task.instruction);
+    const title = tr(task.title);
+    this.announcer.dismiss('beat.banner');
+    this.announcer.announce(title, 'info', 4, job === title ? '' : job, 'beat.banner');
+  }
+
   dispose(): void {
     this.observer?.disconnect();
+    this.objective.dispose();
     this.unbind();
     this.el.remove();
   }
@@ -195,6 +218,8 @@ export class Hud {
           this.runPanel.penalty(ev.seconds, ev.reason);
           break;
         case 'wipe':
+          this.taskId = '';
+          a.dismiss('beat.banner');
           this.wipe.trigger();
           break;
         case 'bossEngage':
@@ -209,9 +234,28 @@ export class Hud {
         case 'bossDefeated':
           a.announce(tr('hud.falls', { value: renderMsg({content:'boss',id:ev.defId,field:'name'}) }), 'success', 3);
           break;
-        case 'announce':
-          a.announce(renderMsg(ev.msg), ev.style, ev.duration);
+        case 'beatStart': {
+          const task = scriptFor(session.run.info.id).beats.find(b => b.id === ev.id);
+          if (task) this.introduce(task);
           break;
+        }
+        case 'pledgeChosen':
+          a.dismiss('beat.banner');
+          break;
+        case 'beatResolve':
+          a.dismiss('beat.banner');
+          a.toast(resultToast(session.run, ev.id, ev.grade), ev.grade === 'full' ? 'good' : ev.grade === 'lapsed' ? 'bad' : 'info');
+          break;
+        case 'announce': {
+          const key = 'key' in ev.msg ? ev.msg.key : '';
+          if (key === 'beat.banner' || key === 'beat.full' || key === 'beat.partial') break; // Handled by beatStart/beatResolve.
+          if (key === 'beat.feedback.practiced' || key === 'beat.feedback.missed') {
+            a.dismiss('beat.banner');
+            a.toast(renderMsg(ev.msg), key === 'beat.feedback.missed' ? 'bad' : 'good');
+          } else if (key.startsWith('beat.feedback.')) a.toast(renderMsg(ev.msg));
+          else a.announce(renderMsg(ev.msg), ev.style, ev.duration, '', key || undefined);
+          break;
+        }
         case 'waveStart':
           a.toast(tr('hud.waveOf', { wave: ev.wave, of: ev.of }), 'bad');
           break;
@@ -224,6 +268,7 @@ export class Hud {
           break;
         }
         case 'roomCleared': {
+          if (session.run.beats.some(b => b.room === ev.roomId)) break; // The named grade is the clear toast.
           const room = session.run.rooms.find((r) => r.id === ev.roomId);
           a.toast(tr('hud.cleared', { value: (room ? roomName(session.run.info.id,room.id) : tr('hud.room')) }), 'good');
           break;
