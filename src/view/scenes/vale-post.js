@@ -63,10 +63,7 @@ export class ValePost extends RenderPass {
       this.air?.dispose();
       this.source = makeTarget(w, h, { depthBuffer: true, depthTexture: new THREE.DepthTexture(w, h) });
       this.air = makeTarget(w, h);
-      if (this.town) {
-        this.scatter ??= new TownScatter(this.camUniforms);
-        this.scatter.setSize(w, h);
-      }
+      this.scatter?.setSize(w, h);
       this.ao.setSize(w, h);
       this.taa.setSize(w, h);
       this.bloom.setSize(w, h);
