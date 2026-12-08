@@ -129,7 +129,7 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
     }
     if (job === 'gust' && target)
       world.applyEffects(e, [{ type: 'displace', shape: { kind: 'circle', radius: 7 }, distance: 2, mode: 'pull' }]);
-    if (job === 'frontcaller' && ev.abilityId.endsWith('.main'))
+    if (ev.abilityId === 'e.frontcaller.callthefront')
       for (const h of world
         .party()
         .filter((p) => p.id !== target?.id)

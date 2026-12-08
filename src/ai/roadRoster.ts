@@ -380,6 +380,36 @@ export function registerRoadFighters() {
     const id = 'e.' + job + '.' + f.attack.toLowerCase().replace(/[^a-z]/g, '');
     const ranged = ['shot', 'mark', 'call', 'drain'].includes(f.move);
     abilities.push(roadAttack(id, f.attack, f.move, f.forces === 6 ? 1.4 : 1));
+    const owned = [id];
+    if (job === 'frontcaller') {
+      const tailwind: AbilityDef = {
+        id: 'e.frontcaller.tailwind',
+        name: 'Tailwind',
+        description: 'Interrupt the chant to keep the warband from quickening.',
+        range: 15,
+        targeting: 'ally',
+        castTime: 2.5,
+        cooldown: 16,
+        recovery: 0.7,
+        interruptible: true,
+        effects: [
+          {
+            type: 'status',
+            affects: 'allies',
+            status: 'st.boss.quicken',
+            duration: 5,
+            shape: { kind: 'circle', radius: 6, at: 'target' },
+          },
+        ],
+      };
+      owned.push(tailwind.id);
+      abilities.push(tailwind);
+    }
+    if (job === 'snuffer') {
+      const bolt = roadAttack('e.snuffer.sootbolt', 'Soot Bolt', 'shot', 0.75);
+      owned.push(bolt.id);
+      abilities.push(bolt);
+    }
     const air = f.faction === 'scarpkin' || f.faction === 'host';
     const skin =
       f.faction === 'lingerers'
@@ -424,9 +454,16 @@ export function registerRoadFighters() {
         moveSpeed: f.move === 'pounce' ? 6 : 4.2,
         poise: tier === 'elite' ? 180 : 40,
       },
-      abilities: [id],
-      brain: ranged ? 'ai.ranged' : f.move === 'pounce' ? 'ai.flanker' : 'ai.melee',
-      brainParams: { minRange: 12, maxRange: 17 },
+      abilities: owned,
+      brain:
+        job === 'frontcaller' ? 'ai.caster' : ranged ? 'ai.ranged' : f.move === 'pounce' ? 'ai.flanker' : 'ai.melee',
+      brainParams: {
+        minRange: job === 'bowrider' ? 14 : 12,
+        maxRange: job === 'bowrider' ? 18 : 17,
+        ...(job === 'frontcaller'
+          ? { signature: id, support: 'e.frontcaller.tailwind', supportStatus: 'st.boss.quicken' }
+          : {}),
+      },
       tags: [kind, f.faction, f.move === 'call' ? 'caller' : ranged ? 'ranged' : 'melee'],
       visual: {
         archetype: f.visual,
