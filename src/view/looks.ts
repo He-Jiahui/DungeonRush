@@ -129,7 +129,7 @@ export interface StatusLook {
 }
 export function deriveStatusLook(def: StatusDef | null): StatusLook {
   if (!def) return { vfx: null, primer: null, stun: false };
-  let vfx = def.vfx ?? null;
+  let vfx = def.vfx === 'bared' ? 'mark' : def.vfx ?? null;
   if (!vfx) {
     const dotSchool = def.dot?.school;
     if (def.stun) vfx = 'stun';

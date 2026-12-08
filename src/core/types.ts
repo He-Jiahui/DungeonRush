@@ -497,7 +497,7 @@ export interface StatusDef {
   /** default duration in seconds (Infinity allowed for auras) */
   duration: number;
   maxStacks?: number;
-  /** re-application: 'refresh' (default) resets duration and adds stacks up to max; 'independent' is not supported */
+  refresh?: 'replace' | 'extend';
   mods?: StatMod[];
   /** periodic damage to the holder; amount scales from the applier's stats */
   dot?: { interval: number; amount: Scaling; school?: School };
@@ -523,6 +523,8 @@ export interface StatusDef {
   tags?: string[];
 }
 export interface StatusInstance {
+  /** End of the stagger-earned portion of a Bared window, in simulation time. */
+  breakUntil?: number;
   id: string;
   /** entity id of the applier (null = environment) */
   srcId: number | null;
@@ -640,6 +642,7 @@ export interface Entity {
 
   statuses: StatusInstance[];
   /** derived each tick from statuses / dash state */
+  bared: boolean;
   stunned: boolean;
   rooted: boolean;
   silenced: boolean;
@@ -1505,7 +1508,7 @@ export const replicatedKeys = [
   'comboNext',
   'comboTimer',
   'statuses',
-  'stunned',
+  'bared', 'stunned',
   'rooted',
   'silenced',
   'invulnerable',

@@ -381,7 +381,7 @@ export const en = {
   'hud.down': "Down",
   'hud.you': "{name} (you)",
   'hud.enraged': "Enraged",
-  'hud.brokenDamage': "Broken · +25% damage",
+  'hud.brokenDamage': "Broken · Bared",
   'hud.break': "Break",
   'hud.phaseOf': "Phase {phase} of {of}",
   'hud.minion': "Minion",

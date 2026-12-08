@@ -3,6 +3,7 @@ import { hasStatusDef, registerStatuses } from '../core/registry';
 import type { StatusDef } from '../core/types';
 
 /** stun applied when accumulated stagger reaches poise */
+export const ST_BARED = 'st.bared';
 export const ST_STAGGERED = 'st.staggered';
 /** applied by taunt effects; forces topThreat() to return the applier */
 export const ST_TAUNTED = 'st.taunted';
@@ -21,15 +22,16 @@ export const INTERRUPT_LOCKOUT = 3;
 export const KNOCK_DECAY = 8;
 
 const SIM_STATUSES: StatusDef[] = [
+  {id: ST_BARED, name: 'Bared', description: 'Guard pulled open: every hit on this target deals 20% more damage.',
+    icon: '◇', kind: 'debuff', duration: 4, maxStacks: 1, refresh: 'extend', dispellable: true, vfx: 'bared', tags: ['bared']},
   {
     id: ST_STAGGERED,
     name: 'Staggered',
-    description: 'Reeling: cannot act and takes 25% more damage.',
+    description: 'Reeling: cannot act, and is Bared.',
     icon: '💫',
     kind: 'debuff',
     duration: 1.2,
     stun: true,
-    mods: [{ stat: 'damageTakenMult', mul: 1.25 }],
     vfx: 'stun',
     tags: ['cc', 'stagger'],
   },

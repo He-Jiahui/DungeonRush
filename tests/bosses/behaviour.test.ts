@@ -66,7 +66,8 @@ test('breaking a boss opens a 2.5 s window of +25% damage taken', () => {
   world.dealDamage(f.party[0].id, boss, 10, { raw: true, stagger: boss.stats.poise + 1 });
   const ev = world.drainEvents().find((e) => e.type === 'staggered' && e.id === boss.id);
   assert.ok(ev && ev.type === 'staggered' && ev.duration === 2.5, 'boss stagger lasts 2.5 s');
-  assert.ok(Math.abs(boss.stats.damageTakenMult - 1.25) < 1e-9, '+25% damage taken');
+  assert.ok(boss.bared);
+  assert.equal(boss.stats.damageTakenMult, 1);
   drive(f, { bossDps: 0, addDps: 0, until: (x) => !x.boss.stunned, maxSeconds: 3 });
   assert.ok(world.time > 2.4, 'the boss acts again after the window');
 });

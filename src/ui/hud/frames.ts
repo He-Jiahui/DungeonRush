@@ -15,6 +15,10 @@ import { CastBar, CooldownTxt, findAbility, HpBar, StatusStrip, statusLook } fro
 
 // ───────────── player frame + action bar ─────────────
 
+export function bossBreakVisible(e: Pick<ReplicatedEntity,'statuses'>, now: number): boolean {
+  return e.statuses.some(s => s.id === 'st.staggered' || (s.id === 'st.bared' && (s.breakUntil ?? 0) > now));
+}
+
 interface SlotView {
   key: SlotKey;
   el: HTMLElement;
@@ -379,6 +383,7 @@ export class BossFrame {
     if (!visible || !e || id === null) return;
     if (this.bossId !== id) this.engage(id);
     this.name.set(entityName(e));
+    flag(this.hp.el, 'is-bared', e.bared);
     this.hp.update(dt, e.hp, e.stats.maxHp, e.shield, 'pct');
     const of = Math.max(1, run.bossPhases | 0);
     if (of !== this.pipCount) {
@@ -394,10 +399,9 @@ export class BossFrame {
       this.phaseLabel.set(of > 1 ? (this.phaseName ? this.phaseName : tr('hud.phaseOf', { phase, of })) : '');
     }
     const poise = e.stats.poise;
-    let broken = false;
+    const broken = bossBreakVisible(e, session.world.time);
     let enraged = false;
     for (const s of e.statuses) {
-      if (s.id === 'st.staggered') broken = e.stunned;
       if (statusLook(s.id).enrage) enraged = true;
     }
     this.stagger.set(broken ? 1 : poise > 0 ? e.stagger / poise : 0);
@@ -454,6 +458,7 @@ export class TargetFrame {
       this.tier.set(TIER_LABEL[tier] ? tr(TIER_LABEL[tier]) : prettyId(tier));
       this.el.dataset.tier = tier;
     }
+    flag(this.hp.el, 'is-bared', e.bared);
     this.hp.update(dt, e.hp, e.stats.maxHp, e.shield, 'value');
     this.st.update(e.statuses, true);
     this.cast.update(dt, e);

@@ -183,6 +183,8 @@ test('Aegis-Bound: elites spawn warded for 30% hp; breaking the ward staggers th
   s.step(0.05);
   assert.equal(elite.shield, 0);
   assert.ok(s.world.hasStatus(elite, 'st.staggered'), 'ward break staggers');
+  assert.ok(elite.bared, 'ward break leaves the elite Bared');
+  assert.equal(s.world.getStatus(elite, 'st.bared')?.duration, 4);
   assert.equal(s.world.hasStatus(elite, 'st.affix.aegis'), false);
   s.world.resetHostile(elite, true);
   s.runtime.onHostileReset(elite);

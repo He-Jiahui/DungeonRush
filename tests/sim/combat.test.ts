@@ -62,7 +62,8 @@ test('stagger: accumulates to poise, stuns, interrupts, boosts damage taken, the
   assert.equal(ofType(events, 'staggered')[0].duration, 1.2);
   assert.ok(h.stunned && h.action === null);
   assert.equal(h.stagger, 0);
-  assert.equal(h.stats.damageTakenMult, 1.25);
+  assert.equal(h.stats.damageTakenMult, 1);
+  assert.equal(world.getStatus(h, 'st.bared')?.duration, 2.7);
   world.dealDamage(p.id, h, 200, { stagger: 500, canCrit: false });
   assert.equal(ofType(events, 'staggered').length, 1, 'immune to stagger right after a stagger');
   assert.equal(h.stagger, 0);

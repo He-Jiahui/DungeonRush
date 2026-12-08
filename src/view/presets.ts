@@ -31,7 +31,7 @@ export const PROJECTILE_PRESETS = [
 export type ProjectilePreset = (typeof PROJECTILE_PRESETS)[number];
 
 /** status aura presets (StatusDef.vfx) drawn by FxSystem.auras / ClassFx.aura */
-export const CORE_STATUS_VFX = ['burn', 'chill', 'shock', 'mark', 'shield', 'regen', 'enrage', 'stun', 'ward', 'bleed', 'poison'] as const;
+export const CORE_STATUS_VFX = ['bared', 'burn', 'chill', 'shock', 'mark', 'shield', 'regen', 'enrage', 'stun', 'ward', 'bleed', 'poison'] as const;
 export const CLASS_STATUS_VFX = ['venom', 'blessing', 'bulwark', 'veil', 'snared'] as const;
 export type CoreStatusVfx = (typeof CORE_STATUS_VFX)[number];
 export type ClassStatusVfx = (typeof CLASS_STATUS_VFX)[number];

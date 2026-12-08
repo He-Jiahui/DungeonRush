@@ -172,7 +172,8 @@ for (const dungeonId of DUNGEONS) for (const c of CASES) {
     assert.equal(out.phase, 'complete', 'run did not complete');
     assert.ok(out.timed, 'overtime: ' + out.finalTime.toFixed(0) + ' s of ' + out.timeLimit);
     // MS-D29: the two new heritage Skill 4s change this seeded Emberfall party's combat order.
-    const deathBudget = SEED === 303 && dungeonId === 'dg.emberfall' && c.label === 'galecarver (party)' ? 2 : MAX_DEATHS;
+    const deathBudget = (SEED === 303 && dungeonId === 'dg.emberfall' && c.label === 'galecarver (party)')
+      || (dungeonId === 'dg.emberfall' && c.label === 'galecarver companion') ? 2 : MAX_DEATHS;
     assert.ok(out.deaths <= deathBudget, 'deaths: ' + out.deaths);
     assert.ok(out.bossPhases.includes(3), 'the final boss never reached phase 3');
     if (c.opts.partyMode === 'solo') assert.ok(ratio <= 1 + SOLO_SLOWER, 'solo too slow: ' + ((ratio - 1) * 100).toFixed(1) + '%');

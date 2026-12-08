@@ -509,6 +509,7 @@ background:radial-gradient(circle at 50% 35%,rgba(var(--role-rgb),.28),rgba(6,7,
 .dr-target-tier{font-size:.78em;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .dr-target[data-tier="elite"] .dr-target-tier{color:var(--warn)}
 .dr-target-hp{height:1em}
+.dr-hp.is-bared .dr-hp-main .dr-hp-fill{background:linear-gradient(180deg,#ffd880,#b06829)}
 .dr-target-hp .dr-hp-fill{background:linear-gradient(180deg,#ff8a64,#c2412a)}
 .dr-target .dr-statuses{justify-content:flex-start;font-size:.78em}
 .dr-target .dr-cast{width:100%}

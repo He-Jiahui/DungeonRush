@@ -15,7 +15,7 @@ import { pointInShape } from '../core/math';
 import { Grid } from './geometry';
 import { createRuntime, type EntityRuntime } from './runtime';
 import {
-  BOSS_STAGGER_DURATION, CORPSE_TIME, INTERRUPT_LOCKOUT, KNOCK_DECAY, ST_STAGGERED, STAGGER_DECAY, STAGGER_IMMUNITY,
+  BOSS_STAGGER_DURATION, CORPSE_TIME, INTERRUPT_LOCKOUT, KNOCK_DECAY, ST_BARED, ST_STAGGERED, STAGGER_DECAY, STAGGER_IMMUNITY,
 } from './builtins';
 import { advanceActions, checkUse, processRequests, startAbility, tickAbilityTimers } from './abilities';
 import { runEffects } from './effects';
@@ -210,7 +210,7 @@ export class World implements IWorld {
       hp: stats.maxHp, shield: 0, resource: 0, baseStats: stats, stats: { ...stats },
       alive: true, downed: false,
       abilities: [], loadout: {}, action: null, comboNext: null, comboTimer: 0,
-      statuses: [], stunned: false, rooted: false, silenced: false, invulnerable: false, dashing: false,
+      statuses: [], bared: false, stunned: false, rooted: false, silenced: false, invulnerable: false, dashing: false,
       intent: { move: { x: 0, z: 0 }, aimYaw: y, aimPoint: null, targetId: null, use: [] },
       brain: null,
       threat: {}, inCombat: false, packId: null, homePos: { x: p.x, z: p.z }, aggroRadius: 0, targetId: null,
@@ -358,6 +358,7 @@ export class World implements IWorld {
     if(r.circuit)invuln=true;
     const newlyStunned = stun && !e.stunned;
     const newlySilenced = silence && !e.silenced;
+    e.bared = this.hasStatus(e, ST_BARED);
     e.stunned = stun;
     e.rooted = root;
     e.silenced = silence;
@@ -407,6 +408,7 @@ export class World implements IWorld {
     const max = Math.max(1, def.maxStacks ?? 1);
     let inst = target.statuses.find((s) => s.id === statusId);
     if (inst) {
+      if (def.refresh === 'extend' && dur <= inst.timeLeft) return inst;
       inst.timeLeft = dur;
       inst.duration = dur;
       inst.stacks = Math.min(max, inst.stacks + add);
@@ -422,6 +424,10 @@ export class World implements IWorld {
     this.deriveFlags(target);
     if (def.taunt && src && target.team === 'hostile') this.liftThreatToTop(target, src.id);
     this.emit({ type: 'statusApplied', id: target.id, statusId, srcId, stacks: inst.stacks, duration: dur });
+    if (statusId === ST_STAGGERED) {
+      const bared = this.applyStatus(target, ST_BARED, {srcId, duration: dur + 1.5});
+      if (bared) bared.breakUntil = Math.max(bared.breakUntil ?? 0, this.time + dur + 1.5);
+    }
     if (def.onMaxStacks && inst.stacks >= max) {
       this.removeStatus(target,statusId);
       return this.applyStatusInternal(target,def.onMaxStacks,srcId,undefined,1,1,warned);
@@ -607,7 +613,7 @@ export class World implements IWorld {
     if (typeof target.custom.roadGuard === 'number') sceneTaken *= target.custom.roadGuard;
     const critGather = crit && attacker ? [attacker.stats.critBonus] : [];
     const probe = resolveHit({strike: amount, gatherBase: attacker?.stats.gather ?? 0, gather: critGather,
-      compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: false,
+      compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: target.bared,
       armor: 0, taken: 1, shield: 0});
     let strike = amount;
     if (!redirected) {
@@ -622,7 +628,7 @@ export class World implements IWorld {
     }
     if (strike <= 0) return res;
     const hit = resolveHit({strike, gatherBase: attacker?.stats.gather ?? 0, gather: critGather,
-      compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: false,
+      compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: target.bared,
       armor: opts.ignoreArmor ? 0 : clamp(target.stats.armor, -1, ARMOR_CAP), taken: sceneTaken, shield: target.shield,
       legacy: {shieldAfterGuard: true}});
 
