@@ -158,21 +158,27 @@ export function roadFloors(world: IWorld, bp: Blueprint, state: RunState) {
           dir = state.weighMarks[e.id] ? -1 : 1;
         e.custom.roadGoal = { x: scale.at.x + dir * Math.cos(a) * 4, z: scale.at.z + dir * Math.sin(a) * 4 };
       }
-      if (
-        e.kind === 'player' ||
-        (e.role !== 'healer' && e.role !== 'dps') ||
-        (e.inCombat && !enemies.some((h) => h.inCombat && (h.custom.roadGuard as number) < 1))
-      )
-        continue;
-      const safe = patches.find(
-        (p, i) =>
-          p.kind === 'unlit' &&
-          active[i] &&
-          p.room === room &&
-          vdistSq(e.pos, p.at) < 18 ** 2 &&
-          !enemies.some((h) => vdistSq(h.pos, p.at) < 64),
-      );
-      if (safe) e.custom.roadGoal = safe.at;
     }
+    // One ranged companion or healer tends the nearest safe lamp. Everyone else keeps fighting.
+    let helper: Entity | undefined;
+    let lamp: Vec2 | undefined;
+    let nearest = 18 ** 2;
+    for (const [i, patch] of patches.entries()) {
+      if (patch.kind !== 'unlit' || !active[i] || patch.room !== room) continue;
+      if (enemies.some(h => vdistSq(h.pos, patch.at) < 8 ** 2)) continue;
+      for (const e of world.party()) {
+        if (e.kind === 'player') continue;
+        const basic = e.abilities.find(a => a.def.id === e.loadout.basic);
+        if (e.role !== 'healer' && !(e.role === 'dps' && (basic?.def.range ?? 0) > 8)) continue;
+        if (e.inCombat && !enemies.some(h => h.inCombat && Number(h.custom.roadGuard) < 1)) continue;
+        const distance = vdistSq(e.pos, patch.at);
+        if (distance < nearest) {
+          nearest = distance;
+          helper = e;
+          lamp = patch.at;
+        }
+      }
+    }
+    if (helper) helper.custom.roadGoal = lamp;
   };
 }

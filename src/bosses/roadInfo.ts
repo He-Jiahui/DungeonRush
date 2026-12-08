@@ -2,6 +2,8 @@ import type { EnemyDef } from '../core/types';
 import type { roadAttack } from '../ai/roadRoster';
 type Move = Parameters<typeof roadAttack>[2];
 interface Encounter {
+  kind: NonNullable<EnemyDef['kind']>;
+  faction: string;
   id: string;
   name: string;
   title: string;
@@ -14,6 +16,8 @@ interface Encounter {
 export const roadBosses: Encounter[] = [
   {
     id: 'boss.cinderhorn',
+    kind: 'beast',
+    faction: 'steppe.herd',
     name: 'Cinderhorn, the Branded Bull',
     title: 'Lead Bull of the Branded Herd',
     intro: 'Branded, shod and driven mad, the lead bull lowers its iron horns.',
@@ -35,6 +39,8 @@ export const roadBosses: Encounter[] = [
   },
   {
     id: 'boss.unbridled',
+    kind: 'humanoid',
+    faction: 'steppe.cindershod',
     name: 'Orrun the Unbridled',
     title: 'First Hoof of the Cindershod',
     intro: 'No fence, no ring, no bridle. The grass was ours before your stones stood on it.',
@@ -57,6 +63,8 @@ export const roadBosses: Encounter[] = [
   },
   {
     id: 'boss.wickless',
+    kind: 'humanoid',
+    faction: 'town.wickless',
     name: 'The Wickless Queen',
     title: 'Mistress of the Unlit Wards',
     intro: 'Lamps out, my loves. What you cannot see, you never owned.',
@@ -78,6 +86,8 @@ export const roadBosses: Encounter[] = [
   },
   {
     id: 'boss.burgrave',
+    kind: 'humanoid',
+    faction: 'town.watch',
     name: 'Burgrave Anselm Vasse',
     title: 'Lord of the Toll',
     intro: 'Everything that passes my gate is weighed. You have come up short.',
@@ -100,6 +110,8 @@ export const roadBosses: Encounter[] = [
   },
   {
     id: 'boss.hosteller',
+    kind: 'undead',
+    faction: 'crag.bloodless',
     name: 'The Pale Hosteller',
     title: 'Keeper of the Pilgrims\u2019 Table',
     intro: 'A place is laid for you. Sit. I have fed pilgrims here a very long time.',
@@ -121,6 +133,8 @@ export const roadBosses: Encounter[] = [
   },
   {
     id: 'boss.halflit',
+    kind: 'celestial',
+    faction: 'crag.weighers',
     name: 'Meridane the Half-Lit',
     title: 'Weigher of the Scale Gate',
     intro: 'One wing would let you pass. The other would not. Stand still while I decide.',

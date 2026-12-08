@@ -357,6 +357,8 @@ class RunDirector implements IRunDirector {
   private placeMember(pack:PackCtl,id:string,pos:Vec2,facing:number):Entity {
     const {room,spec}=pack;
     const e=this.spawnHostile(id,pos,this.spawnOpts(pack.packId,facing,false,'pack'));
+    // A jackal concealed in a tuft waits until the party is within 9 m. Arena waves are already engaged.
+    if (id === 'mob.steppe.herd.jackal') e.aggroRadius = 9;
     e.custom.room=spec.room; e.custom.optional=!!spec.optional; e.custom.postYaw=facing;
     e.stance=spec.stance ?? e.stance;
     if(e.stance==='dormant') this.world.applyStatus(e,'st.e.dormant');

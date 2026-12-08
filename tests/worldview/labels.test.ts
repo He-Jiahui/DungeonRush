@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import names from './roster.json';
+import roadNames from './road-roster.json';
 import { installAll } from '../ai/harness';
 import { registerBosses } from '../../src/bosses';
 import { allEnemies, getEnemy } from '../../src/core/registry';
@@ -9,9 +10,9 @@ import * as presets from '../../src/view/presets';
 
 installAll();
 registerBosses();
-test('the named bestiary keeps its 33 identities and every creature has a body and allegiance', () => {
+test('the named bestiary preserves its founding identities and labels every road creature', () => {
   const defs = allEnemies();
-  assert.deepEqual(Object.fromEntries(defs.map((d) => [d.id, d.name])), names);
+  assert.deepEqual(Object.fromEntries(defs.map((d) => [d.id, d.name])), { ...names, ...roadNames });
   for (const d of defs) {
     assert.ok(d.kind && d.faction, d.id);
     if (d.tier !== 'boss' && d.tier !== 'miniboss') assert.ok(d.role, d.id);

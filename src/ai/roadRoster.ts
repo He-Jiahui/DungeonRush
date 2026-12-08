@@ -303,6 +303,16 @@ export const fighters: Fighter[] = [
   },
 ];
 
+const factionKinds: Partial<Record<string, NonNullable<EnemyDef['kind']>>> = {
+  lingerers: 'undead', interred: 'undead', bloodless: 'undead', host: 'celestial', weighers: 'celestial',
+  umbral: 'fiend', elemental: 'elemental', vermin: 'vermin', wildlife: 'beast', herd: 'beast',
+};
+
+const roles: Record<Move, NonNullable<EnemyDef['role']>> = {
+  hook: 'frontliner', shot: 'shooter', charge: 'charger', mark: 'caster', pounce: 'skirmisher',
+  pool: 'frontliner', sweep: 'brute', call: 'caller', ring: 'guardian', drain: 'caster',
+};
+
 const descriptions: Record<Move, string> = {
   hook: 'Hooks enemies in a short slowing arc.',
   shot: 'Shoots a bolt that stops at cover.',
@@ -427,32 +437,26 @@ export function registerRoadFighters() {
                   : f.faction === 'cindershod'
                     ? 0x574236
                     : 0x807969;
-    const kind =
-      f.faction === 'lingerers' || f.faction === 'interred' || f.faction === 'bloodless'
-        ? 'undead'
-        : f.faction === 'host'
-          ? 'celestial'
-          : f.faction === 'umbral'
-            ? 'fiend'
-            : f.faction === 'elemental'
-              ? 'elemental'
-              : ['wildlife', 'herd', 'vermin'].includes(f.faction)
-                ? 'beast'
-                : 'humanoid';
+    const kind = factionKinds[f.faction] ?? 'humanoid';
     const tier = f.forces === 6 ? 'elite' : f.forces === 1 ? 'minion' : 'normal';
     return {
       id: f.id,
       name: f.name,
+      kind,
+      faction: f.id.split('.')[1] + '.' + f.faction,
+      role: f.visual === 'swarm' ? 'swarm' : roles[f.move],
+      knockbackImmune: tier === 'elite',
       description: descriptions[f.move],
       tier,
       forces: f.forces,
       radius: tier === 'elite' ? 0.78 : 0.48,
-      aggroRadius: f.move === 'pounce' ? 9 : 12,
+      aggroRadius: 12,
       stats: {
         maxHp: tier === 'elite' ? 900 : tier === 'minion' ? 110 : 300,
-        power: tier === 'elite' ? 48 : 26,
+        power: tier === 'elite' ? 55 : tier === 'normal' ? 30 : 26,
+        armor: tier === 'elite' ? 0.2 : 0,
         moveSpeed: f.move === 'pounce' ? 6 : 4.2,
-        poise: tier === 'elite' ? 180 : 40,
+        poise: tier === 'elite' ? 220 : tier === 'normal' ? 45 : 25,
       },
       abilities: owned,
       brain: ranged ? 'ai.ranged' : f.move === 'pounce' ? 'ai.flanker' : 'ai.melee',

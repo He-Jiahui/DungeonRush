@@ -65,6 +65,8 @@ export function registerRoadBosses() {
       {
         id: b.id,
         name: b.name,
+        kind: b.kind,
+        faction: b.faction,
         tier: final ? 'boss' : 'miniboss',
         forces: 0,
         radius: 1.5,
