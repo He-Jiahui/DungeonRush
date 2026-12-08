@@ -73,6 +73,7 @@ uniform float uPattern;
 uniform float uSeed;
 uniform float uHostile,uSeverity,uPips,uFlash,uFill;
 uniform vec3 uProfile;
+uniform float uInkGain;
 uniform int uVerb,uSecondary,uMaskCount;uniform float uUrgent,uExtraRisk,uGapEnd;
 uniform vec4 uMasks[12],uSizes[12];
 float riskAt(vec2 world,float pad){float risk=uExtraRisk;
@@ -380,6 +381,7 @@ void main() {
     // edge, composited under the bright rim, so the shape separates by luminance even on a floor of the same hue
     float lip = (1.0 - inside) * (1.0 - smoothstep(0.43, 0.55, -sd));
     float shadeA = inside*uProfile.x*(1.-rimOnly)*uFill+lip*uProfile.y;
+    col *= mix(1., uInkGain, max(saw,mark));
     float outA = a + shadeA * (1.0 - a);
     col = (col * a + vec3(0.008, 0.004, 0.003) * shadeA * (1.0 - a)) / max(outA, 1e-4);
     a = outA;
@@ -978,6 +980,9 @@ export class DecalSlot {
     this.u.uFill.value = opts?.fill ?? 1;
     const profile = PROFILES[this.pool.layout?.theme.id ?? ''] ?? PROFILES['theme.moonwake'];
     this.u.uProfile.value.set(...profile);
+    // Only the warning ink compensates for the scene exposure. Keep the source grade on the scenery.
+    const theme = this.pool.layout?.theme.id;
+    this.u.uInkGain.value = theme === 'theme.crags' ? 3.5 : theme === 'theme.reliquary' ? 2.1 : 1;
     // hostile telegraphs always get the contrast underlay; zones opt in (additive looks cannot darken, so never)
     this.u.uHostile.value =
       !opts?.additive && (style === DS.teleHostile || (style === DS.zone && opts?.hostile === true)) ? 1 : 0;
@@ -997,11 +1002,11 @@ export class DecalSlot {
 /** immediate-mode decal pool: begin() each frame, next() per decal, end() hides the rest */
 const PROFILES: Record<string, [number, number, number]> = {
   'theme.emberfall': [0.5, 0.85, 1],
-  'theme.reliquary': [0.34, 0.72, 0],
-  'theme.moonwake': [0.34, 0.72, 0],
-  'theme.steppe': [0.45, 0.85, 0],
-  'theme.tallowgate': [0.4, 0.8, 0],
-  'theme.crags': [0.55, 0.9, 1],
+  'theme.reliquary': [0.34, 0.98, 1],
+  'theme.moonwake': [0.34, 0.90, 1],
+  'theme.steppe': [0.45, 0.98, 1],
+  'theme.tallowgate': [0.4, 0.94, 1],
+  'theme.crags': [0.55, 0.99, 1],
 };
 export class DecalPool {
   reduceFlash = false;
@@ -1058,6 +1063,7 @@ export class DecalPool {
         uPips: { value: 0 },
         uFlash: { value: 1 },
         uFill: { value: 1 },
+        uInkGain: { value: 1 },
         uProfile: { value: new THREE.Vector3(0.34, 0.72, 0) },
         uMin: { value: new THREE.Vector2(-1, -1) },
         uMax: { value: new THREE.Vector2(1, 1) },

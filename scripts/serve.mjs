@@ -16,6 +16,7 @@ const types = {
   '.map': 'application/json',
   '.ogg': 'audio/ogg',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',

@@ -2,11 +2,12 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { sceneFiles } from './scene-files.mjs';
 import { sampleFiles } from './sample-files.mjs';
 
 const root = process.argv[2] ?? 'dist';
 const required = [
-  ...sampleFiles,
+  ...sampleFiles, ...sceneFiles,
   'LICENSES/MIT-earshot.txt',
   'LICENSES/MIT-combat-vfx.txt',
   'index.html',
@@ -24,7 +25,7 @@ async function walk(dir = '') {
   for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
     const name = dir + entry.name;
     if (entry.name.startsWith('.')) errors.push(`dotfile: ${name}`);
-    if (entry.isDirectory() && (name === 'build' || name === 'LICENSES' || name === 'sfx')) await walk(name + '/');
+    if (entry.isDirectory() && (name === 'build' || name === 'LICENSES' || name === 'sfx' || name === 'scenes')) await walk(name + '/');
     else if (entry.isFile() && (required.includes(name) || name.startsWith('LICENSES/'))) {
       files.add(name);
       bytes += (await stat(join(root, name))).size;

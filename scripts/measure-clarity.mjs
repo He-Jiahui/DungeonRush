@@ -5,6 +5,7 @@ import { chromium } from 'playwright-core';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
+import { sceneFiles } from './scene-files.mjs';
 const out = process.argv[2] ?? '.cache/clarity',
   dir = '.cache/clarity-harness';
 await mkdir(out, { recursive: true });
@@ -18,7 +19,9 @@ await build({
 const js = await readFile(join(dir, 'harness.js'));
 const server = createServer((req, res) => {
   if (req.url === '/harness.js') res.writeHead(200, { 'Content-Type': 'text/javascript' }).end(js);
-  else
+  else if (sceneFiles.includes(req.url?.slice(1))) {
+    readFile(join('public',req.url.slice(1))).then(bytes=>res.writeHead(200,{'Content-Type':req.url.endsWith('.webp')?'image/webp':'application/octet-stream'}).end(bytes)).catch(()=>res.writeHead(404).end());
+  } else
     res
       .writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
       .end(
@@ -49,7 +52,7 @@ try {
   for (const quality of process.argv.slice(3).length ? process.argv.slice(3) : ['low', 'medium', 'high'])
     for (const scene of ['emberfall', 'steppe', 'reliquary', 'moonwake', 'tallowgate', 'crags']) {
       const data = await page.evaluate(
-        ({ quality, scene }) => {
+        async ({ quality, scene }) => {
           let visualSeed = 251;
           Math.random = () => {
             visualSeed = (Math.imul(1664525, visualSeed) + 1013904223) >>> 0;
@@ -63,6 +66,7 @@ try {
             quality,
             enemyDist: 9,
           });
+          await h.sceneryReady();
           const s = h.session,
             p = s.player,
             w = s.world;

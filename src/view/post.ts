@@ -1,3 +1,5 @@
+import {ValePost} from './scenes/vale-post';
+import {valeCurve} from './scenes/vale-curve';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -31,7 +33,9 @@ export interface PostLook {
   // ---- tone mapping (scene-referred HDR -> display) ----
   /** tone curve under OutputPass (and in the materials on the low tier) */
   toneMapping: ToneCurve;
+  scatter?: boolean;
   /** renderer.toneMappingExposure on the composer tiers */
+  valeScene?: "open" | "closed";
   exposure: number;
   /** low tier only (no bloom, no grade): tone curve and exposure used there, tuned to land near the graded frame */
   lowToneMapping: ToneCurve;
@@ -118,12 +122,19 @@ const BASE: PostLook = {
 /** per-theme finishing; unknown themes derive their split tone from their fog and key colours */
 export function postLook(theme: ThemeDef): PostLook {
   switch (theme.id) {
+    // adapted from StarKnightt/golden-line/src/render/pipeline.js at 279ad16b35cb5518c3bb581a433df336e0761625
+    case 'theme.steppe': return {...BASE,toneMapping:'aces',lowToneMapping:'aces',exposure:1.02,lowExposure:1.02,bloom:.45,bloomRadius:.55,bloomThreshold:1.35,bloomKnee:.01,contrast:1,saturation:1,shadowTintAmount:0,highlightTintAmount:0,lift:0,grain:0,vignette:0};
+    // adapted from zalo/LanternTown/web/glbtown/main.js at 35caee91a7f8f2bbebe07b7da8265c80dc333ca6
+    case 'theme.tallowgate': return {...BASE,scatter:true,toneMapping:'aces',lowToneMapping:'aces',exposure:.72,lowExposure:.72,bloom:.8,bloomThreshold:.72,bloomRadius:.72,contrast:1,shadowTintAmount:0,highlightTintAmount:0,lift:0,vignette:.2,grain:0,saturation:1};
+    // adapted from Leonxlnx/unsung-vale/src/engine/pipeline.js at 9f61b0d80b18c6cf661f72372545b3f9214fb455
+    case 'theme.crags': return {...BASE,valeScene:'open',toneMapping:'agx',lowToneMapping:'agx',exposure:.29,lowExposure:.29,bloom:.24,bloomRadius:.66,bloomThreshold:1.2,contrast:1,saturation:1,shadowTintAmount:0,highlightTintAmount:0,lift:0,vignette:.22,grain:.004};
     case 'theme.moonwake':
       // LanternTown night + golden-line dusk: navy shadows, amber/cream highlights, wide soft lamp halos, moon shafts
       return {
         ...BASE,
-        exposure: 1.08,
-        lowExposure: 1.1,
+        scatter:true,toneMapping:'aces',lowToneMapping:'aces',
+        exposure: .72,
+        lowExposure: .72,
         bloom: 0.85,
         bloomRadius: 0.7,
         bloomThreshold: 0.62,
@@ -146,47 +157,11 @@ export function postLook(theme: ThemeDef): PostLook {
         shaftLength: 0.9,
       };
     case 'theme.emberfall':
-      // forge: deep warm shadows, ember highlights; enclosed, so no shafts
-      return {
-        ...BASE,
-        exposure: 1.3,
-        lowExposure: 1.1,
-        bloom: 1,
-        bloomRadius: 0.55,
-        bloomThreshold: 0.85,
-        bloomKnee: 0.6,
-        contrast: 1.14,
-        pivot: 0.36,
-        saturation: 1.04,
-        shadowTint: 0x40160c,
-        shadowTintAmount: 0.3,
-        highlightTint: 0xffb070,
-        highlightTintAmount: 0.18,
-        tintBalance: 0.4,
-        lift: 0.012,
-        vignette: 0.32,
-      };
+      // Golden Line's ACES with HDR bloom before display conversion. The interior keeps a fixed adapted eye.
+      return {...BASE,toneMapping:'aces',lowToneMapping:'aces',exposure:1.1,lowExposure:1.1,bloom:.45,bloomRadius:.55,bloomThreshold:1.35,bloomKnee:.01,contrast:1,saturation:1,shadowTintAmount:0,highlightTintAmount:0,lift:0,grain:0,vignette:0};
     case 'theme.reliquary':
-      // drowned crypt: teal-black shadows, pale aqua highlights
-      return {
-        ...BASE,
-        exposure: 1.3,
-        lowExposure: 1.1,
-        bloom: 1,
-        bloomRadius: 0.6,
-        bloomThreshold: 0.8,
-        bloomKnee: 0.6,
-        contrast: 1.14,
-        pivot: 0.36,
-        saturation: 1.06,
-        shadowTint: 0x0c3a44,
-        shadowTintAmount: 0.34,
-        highlightTint: 0xc0f4f0,
-        highlightTintAmount: 0.18,
-        tintBalance: 0.42,
-        lift: 0.014,
-        vignette: 0.3,
-      };
+      // Reuse Vale's display curve and temporal chain, with a fixed eye for an enclosed room.
+      return {...BASE,valeScene:'closed',toneMapping:'agx',lowToneMapping:'agx',exposure:1.12,lowExposure:1.12,bloom:.24,bloomRadius:.66,bloomThreshold:1.2,contrast:1,saturation:1,shadowTintAmount:0,highlightTintAmount:0,lift:0,vignette:.22,grain:.004};
     default:
       return {
         ...BASE,
@@ -558,6 +533,8 @@ const _p = new THREE.Vector3();
 
 export class PostStack {
   private composer: EffectComposer | null = null;
+  private direct:RenderPass | null=null;
+  private vale:ValePost | null=null;
   private bloom: UnrealBloomPass | null = null;
   private grade: ShaderPass | null = null;
   private shafts: ShaftsPass | null = null;
@@ -576,7 +553,8 @@ export class PostStack {
     if (!q.composer) return;
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q.msaaSamples });
     const composer = new EffectComposer(renderer, target);
-    composer.addPass(new RenderPass(scene, camera));
+    this.direct=new RenderPass(scene,camera);composer.addPass(this.direct);
+    this.vale=new ValePost(scene,camera);composer.addPass(this.vale);
     this.clamp = new ShaderPass(ClampShader);
     composer.addPass(this.clamp);
     if (q.shafts) {
@@ -587,6 +565,7 @@ export class PostStack {
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), q.bloomStrength, BASE.bloomRadius, BASE.bloomThreshold);
     composer.addPass(this.bloom);
     this.output = new OutputPass();
+    this.output.material.fragmentShader=this.output.material.fragmentShader.replace('varying vec2 vUv;',valeCurve+'\nvarying vec2 vUv;').replace('AgXToneMapping( gl_FragColor.rgb )','valeCurve( gl_FragColor.rgb * toneMappingExposure )');
     composer.addPass(this.output);
     this.grade = new ShaderPass(GradeShader);
     composer.addPass(this.grade);
@@ -605,6 +584,7 @@ export class PostStack {
 
   setLook(look: PostLook): void {
     this.look = look;
+    if(this.vale && this.direct && this.bloom){this.vale.town=!!look.scatter;this.vale.enabled=!!look.valeScene || !!look.scatter;this.vale.terrainFog=look.valeScene==='open';this.vale.taa.reset=true;this.direct.enabled=this.bloom.enabled=!this.vale.enabled;}
     const r = this.renderer;
     if (this.composer) {
       r.toneMapping = CURVES[look.toneMapping] ?? THREE.NeutralToneMapping;
@@ -622,6 +602,7 @@ export class PostStack {
       );
     }
     if (this.grade) {
+      this.grade.enabled=!look.scatter;
       const g = gradeParams(look);
       const u = this.grade.uniforms;
       (u.uLift.value as THREE.Vector3).fromArray(g.lift);
@@ -652,20 +633,34 @@ export class PostStack {
     this.applyShafts();
   }
 
+  /** No bloom in the Solstice source; blend the two rigs at the edge of the Wardrings. */
+  setSolsticeWeight(w:number) {
+    this.renderer.toneMappingExposure=1.02-.16*w;
+    if(this.bloom)this.bloom.strength=this.q.bloomStrength*.45*this.bloomScale*(1-w);
+  }
+
   /** player setting: reduce-flash scales the bloom down */
   private shaftGain = 1;
   set ambientGain(g: number) {
     this.shaftGain = g;
+    if (this.vale) {
+      // Do not retain old warnings in temporal history when a wind-up takes priority.
+      this.vale.taa.blend.value = 1 - .9 * g;
+      this.vale.bloomScale = this.bloomScale * g;
+    }
     this.applyShafts();
   }
   setBloomScale(k: number): void {
     this.bloomScale = k;
+    if(this.vale)this.vale.bloomScale=k*this.shaftGain;
     this.applyBloom();
     this.applyShafts();
   }
 
   private applyBloom(): void {
-    if (this.bloom) this.bloom.strength = this.q.bloomStrength * (this.look?.bloom ?? 1) * this.bloomScale;
+    if (this.bloom) {
+      this.bloom.strength = this.q.bloomStrength * (this.look?.bloom ?? 1) * this.bloomScale;
+    }
   }
 
   private applyShafts(): void {
@@ -694,6 +689,7 @@ export class PostStack {
   }
 
   dispose(): void {
+    this.vale?.dispose();this.vale=null;
     this.composer?.dispose();
     this.bloom?.dispose();
     this.grade?.dispose();

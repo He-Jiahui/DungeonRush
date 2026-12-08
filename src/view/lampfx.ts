@@ -92,7 +92,7 @@ function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, order: number): TH
 }
 
 /** glare at every visible light fitting */
-export function buildGlare(list: GlareDef[], time: THREE.IUniform, d: Disposer): THREE.Mesh | null {
+export function buildGlare(list: GlareDef[], time: THREE.IUniform, d: Disposer, lantern = false): THREE.Mesh | null {
   if (list.length === 0) return null;
   // a 2:1 card: the round halo fills the middle square, the horizontal streak runs the full width
   const geo = instanced(new THREE.PlaneGeometry(2, 1), d, list.length);
@@ -131,7 +131,8 @@ export function buildGlare(list: GlareDef[], time: THREE.IUniform, d: Disposer):
         float core = exp(-r2 * 70.0) * 2.4;
         float halo = exp(-r2 * 7.0) * 0.32 + 0.1 / (1.0 + r2 * 30.0) * (1.0 - smoothstep(0.5, 1.0, r2));
         float streak = exp(-vUv.y * vUv.y * 600.0) * exp(-vUv.x * vUv.x * 1.4) * 0.22;
-        float a = core + halo + streak;
+        // adapted from zalo/LanternTown/web/engine/lite.js at 35caee91a7f8f2bbebe07b7da8265c80dc333ca6
+        float a = ${lantern ? 'max(0.,exp(-r2*5.)-.0067)*.18 + exp(-r2*98.)*3.2' : 'core + halo + streak'};
         gl_FragColor = vec4(vCol * a, 1.0);
         ${OUT}
       }`,

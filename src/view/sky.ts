@@ -180,6 +180,7 @@ export class SkyView {
     // the sky draws after the opaque scene (dome last): depth testing then skips every sky pixel a wall or floor covers
     this.dome.renderOrder = 10;
     this.dome.frustumCulled = false;
+    this.dome.visible = layout.dungeonId !== 'dg.moonwake'; // the town panorama supplies its visible sky
     this.root.add(this.dome);
     this.buildSea(layout, shared, detail);
     this.buildFar(layout, shared, detail);

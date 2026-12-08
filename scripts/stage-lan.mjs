@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { sceneFiles } from './scene-files.mjs';
 import { sampleFiles } from './sample-files.mjs';
 execFileSync(process.execPath, ['scripts/build.mjs'], { stdio: 'inherit' });
 execFileSync(process.execPath, ['scripts/build-server.mjs'], { stdio: 'inherit' });
@@ -12,6 +13,7 @@ const root = 'dist-lan/client';
 await rm(root, { recursive: true, force: true });
 await mkdir(root + '/build', { recursive: true });
 await mkdir(root + '/sfx');
+await mkdir(root + '/scenes');
 const files = {};
 for (const [path, data] of [
   [
@@ -21,7 +23,7 @@ for (const [path, data] of [
   ],
   ['build/' + filename, js],
   ['build/main.js.map', await readFile('dist/build/main.js.map')],
-  ...await Promise.all(sampleFiles.map(async path => [path, await readFile('dist/' + path)])),
+  ...await Promise.all([...sampleFiles,...sceneFiles].map(async path => [path, await readFile('dist/' + path)])),
   ['tuning.json', await readFile('dist/tuning.json')],
 ]) {
   await writeFile(root + '/' + path, data);

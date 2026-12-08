@@ -1,0 +1,59 @@
+import * as THREE from 'three';
+import type { Disposer } from '../util';
+
+// Textures belong to the session; the browser may cache the source bytes across runs.
+const maps = new WeakMap<Disposer, Map<string, THREE.Texture>>();
+const pending = new Set<Promise<unknown>>();
+export function track<T>(job: Promise<T>): Promise<T> {
+  pending.add(job);
+  job.then(
+    () => pending.delete(job),
+    () => pending.delete(job),
+  );
+  return job;
+}
+export async function sceneryReady() {
+  await Promise.all([...pending]);
+}
+export function picture(d: Disposer, name: string, data = false) {
+  let cache = maps.get(d);
+  if (!cache) maps.set(d, (cache = new Map()));
+  const old = cache.get(name);
+  if (old) return old;
+  const t = d.add(new THREE.Texture());
+  cache.set(name, t);
+  t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  if (typeof Image !== 'undefined') {
+    const img = new Image();
+    img.src = `./scenes/${name}.webp`;
+    void track(
+      img.decode().then(() => {
+        t.image = img;
+        t.needsUpdate = true;
+      }),
+    ).catch((e) => console.error('Scene texture:', name, e));
+  }
+  return t;
+}
+export function batch(
+  root: THREE.Group,
+  geometry: THREE.BufferGeometry,
+  material: THREE.Material | THREE.Material[],
+  matrices: THREE.Matrix4[],
+  shadow = true,
+) {
+  if (!matrices.length) return;
+  const m = new THREE.InstancedMesh(geometry, material, matrices.length);
+  matrices.forEach((v, i) => m.setMatrixAt(i, v));
+  m.castShadow = shadow;
+  m.receiveShadow = true;
+  root.add(m);
+  return m;
+}
+export function pose(x: number, y: number, z: number, yaw = 0, s = 1) {
+  return new THREE.Matrix4()
+    .makeRotationY(yaw)
+    .scale(new THREE.Vector3(s, s, s))
+    .setPosition(x, y, z);
+}

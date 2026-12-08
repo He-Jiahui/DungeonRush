@@ -70,6 +70,10 @@ export function atmosphereLook(theme: ThemeDef): AtmosphereLook {
     clearNear: 0,
     clearFar: 0,
   };
+  if(theme.style==='steppe'||theme.style==='crag'||theme.style==='town'){
+    const town=theme.style==='town',vale=theme.style==='crag';
+    return {...base,heightDensity:town?.0011:vale?.0024:.0017,heightBase:-1,heightFalloff:.1,farDistance:town?150:vale?330:480,maxOpacity:.88,glowStrength:town?0:.13,glowColor:theme.key,glowPower:6,mistNoise:.07,clearNear:4,clearFar:18};
+  }
   if (theme.style === 'citadel' && theme.sky) {
     // open-air night instance on a mountain: a thin clear exp2 for depth, a moonlit mist pooled a few metres under the
     // lowest court that thickens toward the sea of clouds below, haze that takes the horizon colour at distance and a
@@ -322,7 +326,7 @@ export class Atmosphere {
     if (layout.elevation) for (const v of layout.elevation) if (Number.isFinite(v)) minE = Math.min(minE, v);
     this.baseY = minE + look.heightBase;
     // under a sky with a visible moon the haze glows toward the disc the player sees, not toward the (higher) shadow key
-    if (t.sky && t.sky.orb !== undefined) moonDirection(keyDir, this.dir);
+    if (t.style==='citadel' && t.sky && t.sky.orb !== undefined) moonDirection(keyDir, this.dir);
     else this.dir.copy(keyDir).normalize();
     this.update(false);
   }

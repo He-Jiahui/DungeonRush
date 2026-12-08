@@ -1,9 +1,13 @@
+import {gateLeaf} from './scenes/gates';
+import {wardWeight} from './scenes/solstice';
 import type {GlyphLayer} from './billboards';
 import type {ClarityGovernor} from './clarity';
 import {beatMarkers} from './beatMarkers';
 import { getBlueprint } from '../run/dungeons';
 import { roadOverlays } from './roadOverlays';
 import type { RunState } from '../core/types';
+import { sealedScenery, sealedSurface } from './scenes/sealed';
+import { lanternTown } from './scenes/lantern';
 import { dressRoad } from './roadScenery';
 import { roadTerrain } from './roadTerrain';
 import * as THREE from 'three';
@@ -178,6 +182,8 @@ const AMBIENT_TYPES: Record<string, { vel: [number, number, number]; sway: numbe
 
 /** everything static (or door-animated) about a dungeon layout, plus its light pool and ambience */
 export class DungeonView {
+  private wardSky?:THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial>;
+  private animateRoad?: (dt:number)=>void;
   private updatePiers?: (fallen: readonly number[], outward?: number) => void;
   private updateBeats: ReturnType<typeof beatMarkers>;
   private updateOverlays?: (run: RunState, gain: number) => void;
@@ -232,23 +238,27 @@ export class DungeonView {
       this.stats = built.stats;
       this.wallTop = built.wallTop;
       this.buildHallRibs(layout);
+      this.trackCard(lanternTown(layout,this.root,this.d,time));
     } else if (t.sky && t.style && t.style !== 'dungeon') {
-      roadTerrain(layout, this.root, this.d, q);
-      this.updatePiers = dressRoad(layout, this.root, this.d);
-      this.updateOverlays = roadOverlays(layout, this.root, this.d, getBlueprint(layout.dungeonId).overlays ?? []);
+      roadTerrain(layout,this.root,this.d,q);
+      const road=dressRoad(layout,this.root,this.d,time,keyDir ?? new THREE.Vector3(.6,.11,.79));
+      this.trackCard(road.halos);
+      this.updatePiers=road.piers;this.animateRoad=road.animate;
+      this.wardSky=this.root.getObjectByName("Solstice sky") as typeof this.wardSky;
+      this.updateOverlays=roadOverlays(layout,this.root,this.d,getBlueprint(layout.dungeonId).overlays??[]);
     } else {
       this.buildFloor(layout, anisotropy);
       this.buildWalls(layout, anisotropy);
+      sealedScenery(layout,this.root,this.d);
     }
-    this.sky = t.sky
-      ? new SkyView(layout, time, keyDir ?? new THREE.Vector3(0.42, 1, 0.3).normalize(), q.ambientCount >= 300 ? 1 : 0)
-      : null;
+    this.sky = t.sky && t.style === 'citadel' ? new SkyView(layout, time, keyDir ?? new THREE.Vector3(0.42, 1, 0.3).normalize(), q.ambientCount >= 300 ? 1 : 0) : null;
     if (this.sky) this.root.add(this.sky.root);
     const kd = keyDir ?? new THREE.Vector3(0.42, 1, 0.3).normalize();
     this.vegetation = this.citadel ? new VegetationView(layout, q, time, kd) : null;
     if (this.vegetation) this.root.add(this.vegetation.root);
     for (const door of layout.doors) this.buildDoor(door, time);
-    this.buildProps(t.style === 'steppe' ? layout.props.filter((p) => p.kind !== 'stalagmite') : layout.props, time);
+    const replaced = t.style==='steppe' ? ['stalagmite'] : t.style==='crag' ? ['pillar','column','statue','colossus','altar','fountain'] : t.style==='town' ? ['column','pillar','fountain','statue'] : t.style==='citadel'?['colossus']: layout.dungeonId==='dg.reliquary'?['pillar','altar']: [];
+    this.buildProps(layout.props.filter(p=>!replaced.includes(p.kind)), time);
     this.buildPortals(layout.rooms);
     // drawn straight to the canvas (no composer) the additive fx add in display space and read much stronger
     this.buildHalos(layout.lights, time, kd, q.composer ? 1 : 0.5);
@@ -377,16 +387,10 @@ export class DungeonView {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeBoundingSphere();
-    const tex = this.d.add(canvasTexture(512, drawFlagstones, anisotropy));
+    const source = sealedSurface(L,this.d,false);
+    const tex = source ? null : this.d.add(canvasTexture(512, drawFlagstones, anisotropy));
     // wet themes (lightLook.wetness) get a glossier floor that holds the environment's cold sheen and the torch glints
-    const mat = this.d.add(
-      new THREE.MeshStandardMaterial({
-        map: tex,
-        vertexColors: true,
-        roughness: 0.88 - 0.5 * this.lit.wetness,
-        metalness: 0.02,
-      }),
-    );
+    const mat = source ?? this.d.add(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.88 - 0.5 * this.lit.wetness, metalness: 0.02 }));
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
     this.root.add(mesh);
@@ -427,8 +431,9 @@ export class DungeonView {
       else uv.setXY(i, x, z);
     }
     geo.translate(0, H / 2, 0);
-    const tex = this.d.add(canvasTexture(256, drawBricks, anisotropy));
-    const mat = this.d.add(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.0 }));
+    const source = sealedSurface(L,this.d,true);
+    const tex = source ? null : this.d.add(canvasTexture(256, drawBricks, anisotropy));
+    const mat = source ?? this.d.add(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0.0 }));
     const walls = new THREE.InstancedMesh(geo, mat, list.length);
     const capGeo = this.d.add(new THREE.BoxGeometry(cs * 1.08, 0.18, cs * 1.08).translate(0, H + 0.09, 0));
     const capMat = this.d.add(new THREE.MeshStandardMaterial({ color: L.theme.trim, roughness: 0.7, metalness: 0.25 }));
@@ -447,7 +452,7 @@ export class DungeonView {
       caps.setMatrixAt(k, _m);
       bases.setMatrixAt(k, _m);
       const v = 0.78 + 0.3 * valueNoise(c * 0.21, r * 0.21) + 0.08 * hash2(c, r);
-      walls.setColorAt(k, _c.copy(wall).multiplyScalar(v));
+      walls.setColorAt(k, source ? _c.setScalar(v) : _c.copy(wall).multiplyScalar(v));
     });
     for (const m of [walls, caps, bases]) {
       m.castShadow = true;
@@ -489,50 +494,12 @@ export class DungeonView {
       }
     }
     if (def.skin) {
-      const group = new THREE.Group(),
-        leaf = new THREE.Group();
-      group.position.set(cx, this.ground(cx, cz), cz);
-      group.rotation.y = yaw;
-      group.add(leaf);
-      const natural = ['firebreak', 'thornbrake', 'rockfall', 'stonegate', 'lightcurtain', 'mistwall'].includes(
-        def.skin,
-      );
-      const translucent = ['firebreak', 'lightcurtain', 'mistwall'].includes(def.skin);
-      const color =
-        def.skin === 'firebreak'
-          ? 0xc56b36
-          : def.skin === 'thornbrake'
-            ? 0x615735
-            : translucent
-              ? 0xb7cfe0
-              : L.theme.trim;
-      const mat = this.d.add(
-        new THREE.MeshStandardMaterial({ color, transparent: translucent, opacity: translucent ? 0.56 : 1 }),
-      );
-      const h = def.skin === 'marketchain' ? 1.1 : natural ? 2.8 : 4;
-      const geo = this.d.add(natural ? new THREE.ConeGeometry(0.85, 1, 5) : new THREE.BoxGeometry(0.8, 1, 0.5));
-      const count = Math.ceil(width / 0.85),
-        bars = this.d.add(new THREE.InstancedMesh(geo, mat, count));
-      for (let i = 0; i < count; i++) {
-        const y = h * (natural ? 0.72 + hash2(i, 3) * 0.52 : 1);
-        _m.makeScale(1, y, 1).setPosition(((i + 0.5) * width) / count - width / 2, y / 2, 0);
-        bars.setMatrixAt(i, _m);
-      }
-      leaf.add(bars);
+      const group = new THREE.Group(), leaf = new THREE.Group();
+      group.position.set(cx,this.ground(cx,cz),cz); group.rotation.y=yaw; group.add(leaf);
+      const h=gateLeaf(L.theme.style,width,leaf,this.d);
       this.root.add(group);
-      const door: DoorView = {
-        def,
-        group,
-        leaf,
-        barrier: null,
-        open: def.open ? 1 : 0,
-        height: h,
-        mode: 'sink',
-        wings: [],
-      };
-      this.doors.set(def.id, door);
-      this.applyDoor(door);
-      return;
+      const door:DoorView={def,group,leaf,barrier:null,open:def.open?1:0,height:h,mode:'sink',wings:[]};
+      this.doors.set(def.id,door);this.applyDoor(door);return;
     }
     if (this.citadel) {
       this.buildGate(def, time, cx, cz, width, depth, yaw);
@@ -1173,6 +1140,12 @@ export class DungeonView {
    * visible emitters: the cool moonlight fills have no source to draw (a glare floating in mid-air in front of a statue
    * reads as a blown-out highlight).
    */
+  private fixtureColor(light:LightDef):number {
+    // Vale's scene lantern irradiance is (1, .6, .27) in linear light; leave crystals on their authored channels.
+    if(this.layout.dungeonId==='dg.emberfall' && light.height===3.2)return 0xffbc73;
+    if(this.layout.dungeonId==='dg.reliquary' && light.height===3.4)return 0xffcba0;
+    return this.citadel&&light.flicker ? mixHex(light.color,this.lit.lampColor,.35) : light.color;
+  }
   private buildHalos(lights: LightDef[], time: THREE.IUniform, keyDir: THREE.Vector3, direct = 1): void {
     const L = this.layout;
     const look = { ...this.lit, shaftStrength: this.lit.shaftStrength * direct };
@@ -1186,16 +1159,8 @@ export class DungeonView {
       const post = lamps.find((p) => Math.abs(p.pos.x - l.pos.x) < 0.4 && Math.abs(p.pos.z - l.pos.z) < 0.4);
       const s = post && Number.isFinite(post.scale) && post.scale > 0 ? post.scale : 1;
       const y = post ? g + LANTERN_Y * s : g + l.height;
-      const col = this.citadel ? mixHex(l.color, look.lampColor, 0.35) : l.color;
-      glare.push({
-        x: l.pos.x,
-        y,
-        z: l.pos.z,
-        color: col,
-        size: this.citadel ? 2.8 : 1.6,
-        strength: (this.citadel ? 1.0 : 0.55) * (0.5 + 0.5 * direct),
-        flicker: !!l.flicker,
-      });
+      const col = this.fixtureColor(l);
+      glare.push({ x: l.pos.x, y, z: l.pos.z, color: col, size: this.citadel ? 2.8 : 1.6, strength: (this.citadel ? 1.0 : 0.55) * (0.5 + 0.5 * direct), flicker: !!l.flicker });
       if (this.citadel && look.shaftStrength > 0 && post) {
         const h = y - g - 0.15;
         cones.push({
@@ -1329,9 +1294,14 @@ export class DungeonView {
     ])
       if (m) {
         this.root.add(m);
-        this.cards.push(m);
-        if (m.renderOrder !== 3) this.airCardCount += (m.geometry as THREE.InstancedBufferGeometry).instanceCount;
+        this.trackCard(m);
       }
+  }
+
+  private trackCard(m?: THREE.Mesh | null): void {
+    if (!m) return;
+    this.cards.push(m);
+    if (m.renderOrder !== 3) this.airCardCount += (m.geometry as THREE.InstancedBufferGeometry).instanceCount;
   }
 
   /** where a window or drape ends up: turned away from its wall and pushed back against it */
@@ -1466,6 +1436,7 @@ export class DungeonView {
   update(realDt: number, simDt: number, focus: Vec2, objective: Vec2 | null, camera: THREE.Vector3, run?: RunState,glyphs?:GlyphLayer,governor?:ClarityGovernor): void {
     if(run){this.updateOverlays?.(run,this.attention.gain);if(glyphs&&governor)this.updateBeats(run,focus,glyphs,governor);}
     if(run&&(run.fallenPiers||run.fallenWorks))this.updatePiers?.([...(run.fallenPiers??[]),...(run.fallenWorks??[])],run.outwardPier);
+    this.animateRoad?.(realDt);
     const L = this.layout;
     this.flickerT += simDt;
     // doors
@@ -1506,7 +1477,7 @@ export class DungeonView {
               tg.position.set(l.pos.x, t.light.position.y - 4, l.pos.z);
               tg.updateMatrixWorld();
             }
-            t.light.color.setHex(this.citadel && l.flicker ? mixHex(l.color, this.lit.lampColor, 0.35) : l.color);
+            t.light.color.setHex(this.fixtureColor(l));
             t.light.distance = Math.max(2, l.radius) * (this.citadel && l.flicker ? 2 : 1.5);
           }
         }
@@ -1601,6 +1572,7 @@ export class DungeonView {
         this.ground(focus.x, focus.z),
         focus.z,
       );
+    if(this.wardSky){const w=wardWeight(focus.x,focus.z);this.wardSky.visible=w>.001;this.wardSky.material.uniforms.wardMix.value=w;}
     this.sky?.update(camera);
     if (this.vegetation) this.vegetation.windAttention.value.set(focus.x, focus.z, this.attention.motion);
     this.vegetation?.update(realDt, focus, camera);

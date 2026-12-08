@@ -1,7 +1,6 @@
 The MIT License
 
-The scenes below were studied for their look METHODS (see NOTICE, section 4). No source code, shader text, texture,
-model, audio or prose from them is included in this repository; their licence notice is reproduced here as attribution.
+The four MIT scenes below supply adapted code and baked scenery (NOTICE, section 4).
 
 Copyright (c) 2026 Johnathon Selstad                 (zalo/LanternTown)
 Copyright (c) 2026 Prasenjit (StarKnightt)           (StarKnightt/golden-line)
