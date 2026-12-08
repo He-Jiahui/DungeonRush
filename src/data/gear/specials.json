@@ -254,10 +254,10 @@
     "form": "conditional",
     "condition": "resourceAbove(80%)",
     "effects": [
-      "status(damage dealt, +7%)"
+      "status(damage dealt, +5.25%)"
     ],
     "magnitude": {
-      "base": 7,
+      "base": 5.25,
       "unit": "%"
     },
     "stacking": "unique",
@@ -274,7 +274,7 @@
       "offense",
       "resource"
     ],
-    "text": "While your class resource is above 80%, you deal **7%** more damage."
+    "text": "While your class resource is above 80%, you deal **5.25%** more damage."
   },
   {
     "id": "sp.offense.stopped-clock",
@@ -1048,10 +1048,10 @@
       "kind": "onTaunt"
     },
     "effects": [
-      "shield(self, 2.7% max HP per enemy taunted, up to 12%, 5 s)"
+      "shield(self, 3% max HP per enemy taunted, up to 12%, 5 s)"
     ],
     "magnitude": {
-      "base": 2.7,
+      "base": 3,
       "unit": "%",
       "scaleWith": "maxHp"
     },
@@ -1074,7 +1074,7 @@
       "absorb",
       "threat"
     ],
-    "text": "<u>When you taunt</u>, gain a shield of **2.7%** of your max health for each enemy taunted (up to 12%) for 5 s."
+    "text": "<u>When you taunt</u>, gain a shield of **3%** of your max health for each enemy taunted (up to 12%) for 5 s."
   },
   {
     "id": "sp.absorb.double-glazing",
@@ -1706,10 +1706,10 @@
       "kind": "onKill"
     },
     "effects": [
-      "heal(self, 3.6% max HP)"
+      "heal(self, 1.8% max HP)"
     ],
     "magnitude": {
-      "base": 3.6,
+      "base": 1.8,
       "unit": "%",
       "scaleWith": "maxHp"
     },
@@ -1724,7 +1724,7 @@
       "heal",
       "survival"
     ],
-    "text": "<u>When an enemy you damaged dies</u>, you heal **3.6%** of your max health."
+    "text": "<u>When an enemy you damaged dies</u>, you heal **1.8%** of your max health."
   },
   {
     "id": "sp.hot.kind-echo",

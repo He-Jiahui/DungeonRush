@@ -1,7 +1,7 @@
 import type { EffectCtx, EffectDef, Entity, Projectile, ProjectileSpec, Team, Vec2, Zone, ZoneSpec } from '../core/types';
 import { clearFollowerBody, followerSlot } from '../core/follower';
 import { angleDiff, damp, turnToward, vdist, yawTo } from '../core/math';
-import { affectsOk, runEffects } from './effects';
+import { affectsOk, finishTaunt, runEffects } from './effects';
 import { eastwardDrift } from './projectileWind';
 import { resolveShape } from './shapes';
 import type { World } from './world';
@@ -285,13 +285,14 @@ function tickZone(w: World, z: Zone, m: HazardMeta): void {
   };
   const each = z.def.onTick.filter(perTarget);
   const once = each.length === z.def.onTick.length ? null : z.def.onTick.filter((e) => !perTarget(e));
-  if (once) runEffects(w, once, base, serial);
-  if (each.length === 0) return;
-  for (const e of w.queryShape(shape,undefined,owner)) {
+  const taunted=new Set<Entity>();
+  if (once) runEffects(w, once, base, serial, taunted);
+  if(each.length) for (const e of w.queryShape(shape,undefined,owner)) {
     if (!each.some((eff) => affectsOk(owner, e, eff.affects ?? defaultAffects(eff)))) continue;
     if(z.def.oncePerTarget){const hit=m.affected??=new Set();if(hit.has(e.id))continue;hit.add(e.id);}
-    runEffects(w, each, { ...base, target: e }, serial);
+    runEffects(w, each, { ...base, target: e }, serial, taunted);
   }
+  finishTaunt(w,owner,taunted);
 }
 
 function defaultAffects(eff: EffectDef): 'enemies' | 'allies' | 'all' {

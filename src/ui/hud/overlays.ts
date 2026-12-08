@@ -136,11 +136,13 @@ export class ObjectiveMarker {
     const goal = run.objectivePos;
     const p = session.player;
     if (!goal || (run.phase !== 'active' && run.phase !== 'intro')) {
+      this.dist.set('');
       show(this.el, false);
       return;
     }
     const d = vdist(p.pos, goal);
     if (!Number.isFinite(d) || d < 2.5) {
+      this.dist.set('');
       show(this.el, false);
       return;
     }

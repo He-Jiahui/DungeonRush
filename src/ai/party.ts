@@ -724,6 +724,14 @@ function fighterCombat(bb: PartyBB): Status {
   }
   if (kit.ranged) {
     const d = vdist(self.pos, target.pos);
+    // After a leash reset, fight from the home side. Standing at maximum range on
+    // the far side continually pulls the same hostile past its reset boundary.
+    if (bb.mode === 'autoplay' && typeof target.custom.lastLeashReset === 'number' &&
+      bb.now - target.custom.lastLeashReset < 15 && vdist(self.pos, target.homePos) > vdist(target.pos, target.homePos)) {
+      moveTo(bb, target.homePos, kit.fightRange * 0.7);
+      face(self, target.pos);
+      return RUNNING;
+    }
     const caster = castersOutOfReach(bb);
     if (caster) {
       // a back-row caster beyond the ready interrupt: close to well inside its reach before it starts a cast

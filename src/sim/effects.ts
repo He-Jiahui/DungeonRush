@@ -102,20 +102,27 @@ function dashEnd(w: World, e: Entity, yaw: number, dist: number, through: boolea
 }
 
 /** Runs an effect list. serial groups everything one release (or zone tick) does, for 'dodged' de-duplication. */
-export function runEffects(w: World, effects: readonly EffectDef[], ctx: EffectCtx, serial: number): void {
+export function runEffects(w: World, effects: readonly EffectDef[], ctx: EffectCtx, serial: number, collected?: Set<Entity>): void {
+  const taunted = collected ?? new Set<Entity>();
   const prev = w.currentSerial;
   w.currentSerial = serial;
   try {
     for (const eff of effects) {
       if (eff.chance !== undefined && eff.chance < 1 && !w.rng.chance(eff.chance)) continue;
-      applyEffect(w, eff, ctx, serial);
+      applyEffect(w, eff, ctx, serial, taunted);
     }
+    if (!collected) finishTaunt(w,ctx.caster,taunted);
   } finally {
     w.currentSerial = prev;
   }
 }
 
-function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): void {
+/** Per-victim taunt events still drive Warcaller; Crowded Shield resolves once per action. */
+export function finishTaunt(w:World, caster:Entity, victims:Set<Entity>):void {
+  if(victims.size) w.gear.signal(caster,{kind:'onTaunt',stacks:victims.size,of:'action'});
+}
+
+function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, taunted: Set<Entity>): void {
   const caster = ctx.caster;
   const mult = ctx.amountMult ?? 1;
   switch (eff.type) {
@@ -129,7 +136,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
           detonation:ctx.detonation,direct:!ctx.zoneTick&&!ctx.statusId, single:eff.shape.kind==='target',aoeTargets:hits.targets.length,knockback: eff.knockback, from: eff.shape.kind === 'target' ? caster.pos : hits.center,
           stagger: eff.stagger, threatMult: eff.threatMult,
         });
-        if (!res.dodged && eff.onHit && eff.onHit.length) runEffects(w, eff.onHit, withTarget(ctx, t), serial);
+        if (!res.dodged && eff.onHit && eff.onHit.length) runEffects(w, eff.onHit, withTarget(ctx, t), serial, taunted);
       }
       return;
     }
@@ -251,6 +258,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
       for (const t of hits.targets) {
         if (!w.applyStatusInternal(t, ST_TAUNTED, caster.id, eff.duration, 1, 1)) continue;
         if (!t.inCombat) w.alertPack(t, caster.id);
+        taunted.add(t);
         w.emit({ type: 'taunt', id: t.id, byId: caster.id });
       }
       return;
@@ -303,7 +311,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
         w.emit({ type: 'combo', srcId: caster.id, targetId: t.id, primer, pos: { x: t.pos.x, z: t.pos.z } });
         caster.meters.combos++;if(caster.gearBuild){caster.custom.gearDetonations=Number(caster.custom.gearDetonations??0)+1;w.gear.signal(caster,{kind:'onDetonate',target:t,ability:ctx.abilityId,primer});}
         if (eff.refund) caster.resource = clamp(caster.resource + eff.refund, 0, Math.max(0, caster.stats.maxResource));
-        if (eff.bonus.length) runEffects(w,eff.bonus,{...withTarget(ctx,t),detonation:true},serial);
+        if (eff.bonus.length) runEffects(w,eff.bonus,{...withTarget(ctx,t),detonation:true},serial,taunted);
       }
       return;
     }

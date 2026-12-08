@@ -27,8 +27,9 @@ export class GearEngine {
  const fire=(id:string,f:number,icd:number,body:(c:GearEffect)=>boolean,key=id)=>{
    const c=new GearEffect(this.w,e,r,v,id,f);if(r.clocks.tryFire(key,this.w.time,icd,()=>this.proc(()=>body(c)))){r.counts.set(id,(r.counts.get(id)??0)+1);this.proc(()=>{if(!e.statuses.some(s=>s.id===id))c.stat(e,.6);});}
  };
- const set=b.set&&sets.get(b.set);if(set&&b.crown&&set.bonus6.crown.trigger?.kind===v.kind)fire(set.id,b.crown,set.bonus6.crown.icd??.5,crown);
+ const set=b.set&&sets.get(b.set);if(v.of!=='action'&&set&&b.crown&&set.bonus6.crown.trigger?.kind===v.kind)fire(set.id,b.crown,set.bonus6.crown.icd??.5,crown);
  for(const s of b.specials){const d=specials.get(s.id)!;if(d.roles&&!d.roles.includes(e.role!))continue;const kind=d.trigger?.kind??transformTriggers[d.id];if(kind!==v.kind)continue;
+ if(kind==='onTaunt' && (d.id==='sp.absorb.crowded-shield')!==(v.of==='action'))continue;
  const filter=d.trigger?.filter;if(filter && ((typeof filter.min==='number'&&(v.amount??0)<filter.min)||(filter.direct&&!v.direct)||(filter.within&&v.target&&dist(e.pos,v.target.pos)>4)||(filter.orTankbuster&&!v.tankbuster&&(v.amount??0)<e.stats.maxHp*.2)||(filter.of==='damage'&&v.of!=='damage')||(filter.of==='room'&&v.of!=='room')))continue;
  if(d.id.endsWith('thread-through')&&!v.single)continue;
  fire(s.id,s.factor,s.icd,c=>(!d.trigger?.chance||this.w.rng.chance(d.trigger.chance))&&triggerSpecial(c,d),s.id+(s.id.endsWith('spare-coat')?':'+v.target?.id:''));}
@@ -69,7 +70,7 @@ export class GearEngine {
  switch(slug){case 'common-cause':range=10;mods=[{stat:'bearing',add:180*f}];break;case 'good-company':range=10;mods=[{stat:'resolve',add:(e.baseStats.resolve??0)*.12*f}];break;
  case 'campfire':if(r.still<2)continue;range=6;mods=[{stat:'resourceRegen',mul:1+.12*f}];break;
  case 'home-ground':if(!this.w.zones.some(z=>z.ownerId===e.id&&!isGearId(z.abilityId)&&dist(z.shape.pos,e.pos)<=(z.shape.radius??0)))continue;mods=[{stat:'damageDealtMult',mul:1+.06*f},{stat:'healPower',mul:1+.06*f}];break;
- case 'full-measure':if(e.resource<=e.stats.maxResource*.8)continue;mods=[{stat:'damageDealtMult',mul:1+.07*f}];break;
+ case 'full-measure':if(e.resource<=e.stats.maxResource*.8)continue;mods=[{stat:'damageDealtMult',mul:1+specials.get(s.id)!.magnitude.base/100*f}];break;
  case 'whole-cloth':if(!e.gearBuild!.pure)continue;mods=[{stat:'damageDealtMult',mul:1+.06*f},{stat:'healPower',mul:1+.06*f},{stat:'attunement',add:120*f}];break;
  case 'rooted-oak':if(r.still<2)continue;mods=[{stat:'damageTakenMult',mul:1-.08*f},{stat:'poise',mul:1+.25*f}];break;
  case 'back-to-the-wall':if(c.near(8).some(a=>a!==e))continue;mods=[{stat:'damageTakenMult',mul:1-.08*f}];break;
