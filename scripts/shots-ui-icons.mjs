@@ -39,7 +39,7 @@ try {
       await page.screenshot({path:`${shots}/${width}-${name}.png`});
     };
     await hub('skills');await shot('class-picker','.dr-role-card');await shot('spec-picker','.dr-set-group legend');
-    await shot('preset','.dr-preset [data-k="skill-1"]');
+    await shot('preset','.dr-preset .dr-skill-preview');
     await shot('kit','.dr-kit-row');
     await page.locator('.dr-pool summary').first().click();await shot('spec-pool','.dr-pool[open] .dr-tip-body');
     await hub('talents');await shot('talents','.dr-talent');

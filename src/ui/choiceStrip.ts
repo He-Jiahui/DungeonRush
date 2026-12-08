@@ -1,3 +1,4 @@
+import type { TipContent } from './tooltip';
 import type { UiCtx } from './context';
 import { h } from './dom';
 
@@ -6,21 +7,26 @@ interface Choice<V extends string> {
   label: string;
   disabled?: boolean;
   title?: string;
+  face?: Node;
+  description?: string;
+  tip?: TipContent;
   group?: string;
 }
 
 /** The container identifies the setting; each button carries its persisted value. */
-export function choiceStrip<V extends string>(ctx: Pick<UiCtx, 'sfx'>, config: {
+export function choiceStrip<V extends string>(ctx: Pick<UiCtx, 'sfx'> & Partial<Pick<UiCtx, 'tip'>>, config: {
   key: string; label: string; value: string; options: readonly Choice<V>[];
-  kind?: 'segments'; disabled?: boolean; onPick: (value: V) => void;
+  kind?: 'segments'; iconGrid?: boolean; disabled?: boolean; onPick: (value: V) => void;
 }) {
   const radio = config.kind === 'segments';
   const state = radio ? 'aria-checked' : 'aria-selected';
-  const el = h('div', { class: (radio ? 'dr-seg' : 'dr-tabs') + ' dr-choice',
+  const el = h('div', { class: (radio ? 'dr-seg' : 'dr-tabs') + ' dr-choice' + (config.iconGrid ? ' dr-skill-grid' : ''),
     role: radio ? 'radiogroup' : 'tablist', 'aria-label': config.label, 'data-k': config.key });
   const buttons: HTMLButtonElement[] = [];
   function setValue(value: string) {
+    const entry = config.iconGrid && (buttons.find(b => b.dataset.value === value) ?? buttons[0]);
     for (const button of buttons) {
+      if (entry) button.tabIndex = button === entry ? 0 : -1;
       const on = button.dataset.value === value;
       button.classList.toggle('is-on', on);
       button.setAttribute(state, String(on));
@@ -35,19 +41,28 @@ export function choiceStrip<V extends string>(ctx: Pick<UiCtx, 'sfx'>, config: {
         h('small', { 'aria-hidden': 'true' }, group)) : el;
       if (row !== el) el.append(row);
     }
+    const disabled = config.disabled || option.disabled;
     const button = h('button', { type: 'button', role: radio ? 'radio' : 'tab',
       class: radio ? 'dr-seg-btn' : 'dr-tab', 'data-value': option.value,
-      disabled: config.disabled || option.disabled, title: option.title,
+      // Unavailable illustrated choices remain inspectable, including the reason they are locked.
+      disabled: disabled && !option.tip, 'aria-disabled': disabled && option.tip ? 'true' : undefined,
+      'aria-label': option.face ? option.label : undefined, 'aria-description': option.description, title: option.title,
       onclick: () => {
-        if (button.getAttribute(state) === 'true') return;
+        if (disabled || button.getAttribute(state) === 'true') return;
         setValue(option.value);
         ctx.sfx('click');
         config.onPick(option.value);
       },
-    }, option.label);
+    }, option.face ?? option.label);
+    if (option.tip) ctx.tip?.bind(button, option.tip);
     buttons.push(button);
     row.append(button);
   }
+  if (config.iconGrid) el.addEventListener('focusin', e => {
+    if (e.target instanceof HTMLButtonElement) {
+      for (const button of buttons) button.tabIndex = button === e.target ? 0 : -1;
+    }
+  });
   setValue(config.value);
   return { el, setValue };
 }
