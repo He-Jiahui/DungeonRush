@@ -271,7 +271,7 @@ export const en = {
   'fmt.stat.armor': "Armor",
   'fmt.stat.haste': "Haste",
   'fmt.stat.crit': "Critical chance",
-  'fmt.stat.critMult': "Critical damage",
+  'fmt.stat.critBonus': "Critical damage [+]",
   'fmt.stat.moveSpeed': "Move speed",
   'fmt.stat.healPower': "Healing done",
   'fmt.stat.damageDealtMult': "Damage dealt",

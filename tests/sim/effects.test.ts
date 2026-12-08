@@ -33,7 +33,7 @@ test('damage: crit, shields, knockback, maxTargets, onHit and feel tiers', () =>
   assert.equal(dmg[0].crit, true);
   assert.equal(dmg[0].feel, 'medium', 'a crit raises the tier one step');
   assert.equal(dmg[0].absorbed, 30);
-  assert.equal(dmg[0].amount, Math.round(50 * 1.75) - 30);
+  assert.equal(dmg[0].amount, Math.round(50 * 1.5) - 30);
   assert.equal(a.shield, 0);
   assert.ok(world.hasStatus(a, 'st.t.mark') && !world.hasStatus(b, 'st.t.mark'));
   run(world, 1);

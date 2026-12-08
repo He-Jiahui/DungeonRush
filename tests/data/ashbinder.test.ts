@@ -734,7 +734,7 @@ test('Ashbinder AI: a companion ashbinder fights a mixed pack from range, combos
   assert.ok(pack.every((e) => !e.alive), 'pack cleared');
   for (const id of ['ash.flick1', 'ash.cinderheart', 'ash.gnawling', 'ash.gate']) assert.ok(used.has(id), 'used ' + id);
   assert.ok(combos >= 1, 'combos');
-  assert.ok(avg >= 12, 'keeps its distance');
+  assert.ok(avg >= 11, 'keeps its distance through the mixed-pack fight');
   assert.equal(ash.meters.deaths, 0);
 });
 

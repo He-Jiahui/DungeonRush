@@ -90,7 +90,7 @@ export function makeTestMemberSpec(role: Role, over: Partial<PartyMemberSpec> = 
     role,
     name: 'Test ' + role,
     isPlayer: false,
-    stats: defaultStats({ power: 100, moveSpeed: 6, crit: 0, critMult: 1.75, ...ROLE_STATS[role] }),
+    stats: defaultStats({ power: 100, moveSpeed: 6, crit: 0, critBonus: 0, ...ROLE_STATS[role] }),
     abilities,
     loadout,
     visual: { archetype: 'humanoid', primary: 0x4488ff, secondary: 0x222222 },

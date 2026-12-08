@@ -7,7 +7,7 @@ export const ARMOR_CAP = 0.75;
 export function defaultStats(over: Partial<Stats> = {}): Stats {
   return {
     weaponHit: 0, mainAttr: 0, attrCoef: 0, gather: 0,
-    maxHp: 100, power: 10, armor: 0, haste: 0, crit: BASE_CRIT_CHANCE, critMult: 1.75, moveSpeed: 4,
+    maxHp: 100, power: 10, armor: 0, haste: 0, crit: BASE_CRIT_CHANCE, critBonus: 0, moveSpeed: 4,
     healPower: 1, damageDealtMult: 1, damageTakenMult: 1, threatMult: 1, maxResource: 0, resourceRegen: 0, poise: 0,
     ...over,
   };

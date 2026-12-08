@@ -207,7 +207,7 @@ const talents: TalentDef[] = [
   // ── Hoarfrost: control and shatter ──
   {
     id: 'mage.t.lens', name: 'Cold Lens', icon: '🔍', branch: 1, tier: 0, maxRank: 4,
-    description: '+5% critical strike damage per rank.', mods: [{ kind: 'stat', mod: { stat: 'critMult', add: 0.05 } }],
+    description: '+5% critical strike damage per rank.', mods: [{ kind: 'stat', mod: { stat: 'critBonus', add: 0.05 } }],
   },
   {
     id: 'mage.t.wide', name: 'Wider Seal', icon: '❄️', branch: 1, tier: 1, maxRank: 2,
@@ -259,7 +259,7 @@ export const MAGE: ClassDef = {
   // level-1 values before starter gear; frailer than the Vesperblade (less health, armor and poise), same power
   baseStats: {
     weaponHit: 0, mainAttr: 0, attrCoef: 0, gather: 0,
-    maxHp: 800, power: 90, armor: 0.06, haste: 0, crit: 0.05, critMult: 1.75, moveSpeed: 5.8, healPower: 1,
+    maxHp: 800, power: 90, armor: 0.06, haste: 0, crit: 0.05, critBonus: 0, moveSpeed: 5.8, healPower: 1,
     damageDealtMult: 1, damageTakenMult: 1, threatMult: 1, maxResource: 100, resourceRegen: 5, poise: 90,
   },
   loadout: { basic: 'mage.bolt1', heavy: 'mage.lodestar', a1: 'mage.rime', a2: 'mage.hush', a3: 'mage.cinderfall', ult: 'mage.ult', dodge: 'mage.fold' },

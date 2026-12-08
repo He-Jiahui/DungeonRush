@@ -85,8 +85,8 @@ export interface Stats {
   haste: number;
   /** crit chance 0..1 */
   crit: number;
-  /** crit damage multiplier (default 1.75) */
-  critMult: number;
+  /** critical damage added to Gather on a critical hit */
+  critBonus: number;
   /** metres / second */
   moveSpeed: number;
   /** multiplier on healing done (default 1) */
@@ -695,7 +695,7 @@ export interface EnemyDef {
   id: string;
   name: string;
   tier: EnemyTier;
-  /** depth-1, 3-player baseline. Missing keys default to: armor 0, haste 0, crit 0.05, critMult 1.5, moveSpeed 4, mults 1, resource 0. */
+  /** depth-1, 3-player baseline. Missing keys default to: armor 0, haste 0, crit 0.05, critBonus 0, moveSpeed 4, mults 1, resource 0. */
   stats: Partial<Stats> & { maxHp: number; power: number };
   radius: number;
   /** ability ids (must be registered) */

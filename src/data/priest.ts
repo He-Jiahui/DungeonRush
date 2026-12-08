@@ -275,7 +275,7 @@ export const PRIEST: ClassDef = {
   // priest's healing is spread over time and its mantles have no cleanse to fall back on
   baseStats: {
     weaponHit: 0, mainAttr: 0, attrCoef: 0, gather: 0,
-    maxHp: 840, power: 90, armor: 0.08, haste: 0, crit: 0.05, critMult: 1.75, moveSpeed: 6, healPower: 0.97,
+    maxHp: 840, power: 90, armor: 0.08, haste: 0, crit: 0.05, critBonus: 0, moveSpeed: 6, healPower: 0.97,
     damageDealtMult: 1, damageTakenMult: 1, threatMult: 1, maxResource: 100, resourceRegen: 4.5, poise: 100,
   },
   loadout: { basic: 'priest.psalm1', heavy: 'priest.hush', a1: 'priest.prayer', a2: 'priest.rite', a3: 'priest.mantle', ult: 'priest.ult', dodge: 'priest.glide' },

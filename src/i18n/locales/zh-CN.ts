@@ -275,7 +275,7 @@ export const zhCN = {
     "fmt.stat.armor": "护甲",
     "fmt.stat.haste": "急速",
     "fmt.stat.crit": "暴击率",
-    "fmt.stat.critMult": "暴击伤害",
+    "fmt.stat.critBonus": "暴击伤害 [+]",
     "fmt.stat.moveSpeed": "移动速度",
     "fmt.stat.healPower": "治疗量",
     "fmt.stat.damageDealtMult": "造成的伤害",

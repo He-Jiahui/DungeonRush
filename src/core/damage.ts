@@ -39,7 +39,7 @@ export function collectZones(mods: readonly DamageMod[], tags?: HitTags) {
 export interface HitInput {
   strike: number; gatherBase: number; gather: readonly number[]; compoundBase: number; compound: readonly number[];
   crit: boolean; bared: boolean; armor: number; taken: number; shield: number;
-  legacy?: {critMult?: number; shieldAfterGuard?: true};
+  legacy?: {shieldAfterGuard?: true};
 }
 export const aptitude = (attr: number, coef: number) => coef > 0 ? 1 + Math.max(0, attr) / coef : 1;
 export const steadyCrit = (chance: number, bonus: number) => 1 + Math.max(0, Math.min(1, chance)) * (CRIT_ZONE - 1 + bonus);
@@ -50,7 +50,7 @@ const round = (x: number) => Math.round(Number.isFinite(x) ? x : 1);
 export function resolveHit(i: HitInput) {
   const {strike, armor, taken, shield} = i;
   const zones = {strike, gather:gatherZone(i.gatherBase,i.gather), compound:compoundZone(i.compoundBase,i.compound),
-    critical:i.crit ? i.legacy?.critMult ?? CRIT_ZONE : 1, bared:i.bared ? BARED_MULT : 1, guard:guardZone(armor,taken)};
+    critical:i.crit ? CRIT_ZONE : 1, bared:i.bared ? BARED_MULT : 1, guard:guardZone(armor,taken)};
   const preGuard = strike * zones.gather * zones.compound * zones.critical * zones.bared;
   // Keep armor and taken separate: regrouping can move a half-integer below the rounding boundary.
   const through = (v: number) => v * (1-armor) * taken;

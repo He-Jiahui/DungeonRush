@@ -216,7 +216,7 @@ export const LUMENWEAVER: ClassDef = {
   // level-1 values before starter gear (starter gear adds +10 power, +100 max health, +1% haste, +3% healing)
   baseStats: {
     weaponHit: 0, mainAttr: 0, attrCoef: 0, gather: 0,
-    maxHp: 850, power: 90, armor: 0.08, haste: 0, crit: 0.05, critMult: 1.75, moveSpeed: 6, healPower: 0.97,
+    maxHp: 850, power: 90, armor: 0.08, haste: 0, crit: 0.05, critBonus: 0, moveSpeed: 6, healPower: 0.97,
     damageDealtMult: 1, damageTakenMult: 1, threatMult: 1, maxResource: 100, resourceRegen: 4, poise: 100,
   },
   loadout: { basic: 'heal.dart1', heavy: 'heal.glare', a1: 'heal.mend', a2: 'heal.sanctuary', a3: 'heal.ward', ult: 'heal.ult', dodge: 'heal.blink' },

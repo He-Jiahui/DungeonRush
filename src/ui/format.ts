@@ -134,7 +134,7 @@ const STAT_LABEL_KEYS = {
   armor: 'fmt.stat.armor',
   haste: 'fmt.stat.haste',
   crit: 'fmt.stat.crit',
-  critMult: 'fmt.stat.critMult',
+  critBonus: 'fmt.stat.critBonus',
   moveSpeed: 'fmt.stat.moveSpeed',
   healPower: 'fmt.stat.healPower',
   damageDealtMult: 'fmt.stat.damageDealtMult',
@@ -149,13 +149,13 @@ export function statLabel(id: StatKey) {
 }
 
 /** stats stored as fractions (0.1 = 10 %) */
-const FRACTION_STATS: ReadonlySet<StatKey> = new Set<StatKey>(['armor', 'haste', 'crit']);
+const FRACTION_STATS: ReadonlySet<StatKey> = new Set<StatKey>(['armor', 'haste', 'crit', 'critBonus', 'gather']);
 /** stats stored as multipliers around 1 */
-const MULT_STATS: ReadonlySet<StatKey> = new Set<StatKey>(['critMult', 'healPower', 'damageDealtMult', 'damageTakenMult']);
+const MULT_STATS: ReadonlySet<StatKey> = new Set<StatKey>(['healPower', 'damageDealtMult', 'damageTakenMult']);
 
 /** the order a character sheet lists stats in */
 export const SHEET_STATS: readonly StatKey[] = [
-  'maxHp', 'power', 'armor', 'haste', 'crit', 'critMult', 'healPower', 'damageDealtMult', 'damageTakenMult',
+  'maxHp', 'power', 'armor', 'haste', 'crit', 'critBonus', 'healPower', 'damageDealtMult', 'damageTakenMult',
   'moveSpeed', 'maxResource', 'resourceRegen', 'threatMult', 'poise',
 ];
 

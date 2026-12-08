@@ -1,6 +1,6 @@
 import { hardControl, protectedControl, immuneToMaterial } from './materialStatuses';
 import { BODY_CAP, engaged, collapse, gatheringDeath, resetChainIfQuiet } from './gathering';
-import { resolveHit, gatherZone, compoundZone } from '../core/damage';
+import { CRIT_ZONE, steadyCrit, resolveHit, gatherZone, compoundZone } from '../core/damage';
 import type { Msg } from '../i18n/types';
 import { applyStatMods, defaultStats, ARMOR_CAP } from '../core/stats';
 import { getAbility, getBrainFactory, getClass, getEnemy, getStatus, hasAbility, hasBrain, hasClass } from '../core/registry';
@@ -273,7 +273,7 @@ export class World implements IWorld {
     const def = getEnemy(defId);
     const hpMult = finiteOr(opts.hpMult ?? 1, 1);
     const dmgMult = finiteOr(opts.dmgMult ?? 1, 1);
-    let base = defaultStats({ critMult: 1.5, ...def.stats });
+    let base = defaultStats({ critBonus: 0, ...def.stats });
     base.maxHp *= hpMult;
     base.power *= dmgMult;
     base = applyStatMods(base, opts.extraMods ?? []);
@@ -435,7 +435,7 @@ export class World implements IWorld {
     if (!periodic) return;
     const caster = src ?? target;
     let amount = this.evalScaling(periodic, caster, target) * amountMult;
-    if (def.dot && src) amount = amount * gatherZone(src.stats.gather, []) * compoundZone(src.stats.damageDealtMult, []);
+    if (def.dot && src) amount = amount * steadyCrit(src.stats.crit, src.stats.critBonus) * gatherZone(src.stats.gather, []) * compoundZone(src.stats.damageDealtMult, []);
     if (def.hot && src) amount *= src.stats.healPower;
     this.rt(target).snaps.set(def.id, finiteOr(amount, 0));
   }
@@ -605,7 +605,8 @@ export class World implements IWorld {
       if (weakness?.school === school) sceneTaken *= weakness.multiplier;
     }
     if (typeof target.custom.roadGuard === 'number') sceneTaken *= target.custom.roadGuard;
-    const probe = resolveHit({strike: amount, gatherBase: attacker?.stats.gather ?? 0, gather: [],
+    const critGather = crit && attacker ? [attacker.stats.critBonus] : [];
+    const probe = resolveHit({strike: amount, gatherBase: attacker?.stats.gather ?? 0, gather: critGather,
       compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: false,
       armor: 0, taken: 1, shield: 0});
     let strike = amount;
@@ -620,10 +621,10 @@ export class World implements IWorld {
       }
     }
     if (strike <= 0) return res;
-    const hit = resolveHit({strike, gatherBase: attacker?.stats.gather ?? 0, gather: [],
+    const hit = resolveHit({strike, gatherBase: attacker?.stats.gather ?? 0, gather: critGather,
       compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: false,
       armor: opts.ignoreArmor ? 0 : clamp(target.stats.armor, -1, ARMOR_CAP), taken: sceneTaken, shield: target.shield,
-      legacy: {critMult: attacker?.stats.critMult, shieldAfterGuard: true}});
+      legacy: {shieldAfterGuard: true}});
 
     const r = this.rt(target);
     let absorbed = 0;
@@ -754,7 +755,7 @@ export class World implements IWorld {
       amt *= src.stats.healPower;
       if (opts.canCrit && this.rng.chance(src.stats.crit)) {
         crit = true;
-        amt *= src.stats.critMult;
+        amt *= CRIT_ZONE * (1 + src.stats.critBonus);
       }
     }
     amt = Math.max(1, Math.round(finiteOr(amt, 1)));

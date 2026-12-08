@@ -270,7 +270,7 @@ export const SNAREWRIGHT: ClassDef = {
   // level-1 values before starter gear: frail at range, like the Mage
   baseStats: {
     weaponHit: 0, mainAttr: 0, attrCoef: 0, gather: 0,
-    maxHp: 820, power: 90, armor: 0.06, haste: 0, crit: 0.05, critMult: 1.75, moveSpeed: 5.8, healPower: 1,
+    maxHp: 820, power: 90, armor: 0.06, haste: 0, crit: 0.05, critBonus: 0, moveSpeed: 5.8, healPower: 1,
     damageDealtMult: 1, damageTakenMult: 1, threatMult: 1, maxResource: 100, resourceRegen: 5, poise: 90,
   },
   loadout: { basic: 'snare.shot1', heavy: 'snare.longdraw', a1: 'snare.gripjaw', a2: 'snare.recoil', a3: 'snare.cask', ult: 'snare.ult', dodge: 'snare.tumble' },

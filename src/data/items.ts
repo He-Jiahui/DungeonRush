@@ -49,7 +49,7 @@ export const PER_ILVL: Partial<Record<StatKey, number>> = {
   armor: 0.0015,
   haste: 0.001,
   crit: 0.001,
-  critMult: 0.004,
+  critBonus: 0.004,
   healPower: 0.003,
   resourceRegen: 0.05,
   maxResource: 0.6,
@@ -83,8 +83,8 @@ export const ITEM_BASES: ItemBase[] = [
   // weapons
   { id: 'wpn.wardmaul', slot: 'weapon', name: 'Wardmaul and Kite Shield', icon: '🔨', role: 'tank', main: 'power', secondaries: ['maxHp', 'armor', 'resourceRegen', 'haste'] },
   { id: 'wpn.oathbreaker', slot: 'weapon', name: 'Cragbreaker Mace', icon: '🛡️', role: 'tank', main: 'power', secondaries: ['armor', 'maxHp', 'crit', 'maxResource'] },
-  { id: 'wpn.gloamfangs', slot: 'weapon', name: 'Gloamfang Blades', icon: '🗡️', role: 'dps', main: 'power', secondaries: ['crit', 'critMult', 'haste', 'resourceRegen'] },
-  { id: 'wpn.thornpair', slot: 'weapon', name: 'Thornpair Knives', icon: '⚔️', role: 'dps', main: 'power', secondaries: ['haste', 'crit', 'moveSpeed', 'critMult'] },
+  { id: 'wpn.gloamfangs', slot: 'weapon', name: 'Gloamfang Blades', icon: '🗡️', role: 'dps', main: 'power', secondaries: ['crit', 'critBonus', 'haste', 'resourceRegen'] },
+  { id: 'wpn.thornpair', slot: 'weapon', name: 'Thornpair Knives', icon: '⚔️', role: 'dps', main: 'power', secondaries: ['haste', 'crit', 'moveSpeed', 'critBonus'] },
   { id: 'wpn.lumenrod', slot: 'weapon', name: 'Lumen Rod', icon: '🪄', role: 'healer', main: 'power', secondaries: ['healPower', 'resourceRegen', 'haste', 'maxResource'] },
   { id: 'wpn.dawnstaff', slot: 'weapon', name: 'Dawnspire Staff', icon: '✨', role: 'healer', main: 'power', secondaries: ['haste', 'healPower', 'crit', 'maxHp'] },
   // armor
@@ -92,12 +92,12 @@ export const ITEM_BASES: ItemBase[] = [
   { id: 'arm.gloamleathers', slot: 'armor', name: 'Gloam Leathers', icon: '🧥', role: 'dps', main: 'maxHp', secondaries: ['crit', 'power', 'moveSpeed', 'armor'] },
   { id: 'arm.sunwovenrobe', slot: 'armor', name: 'Sunwoven Robe', icon: '👘', role: 'healer', main: 'maxHp', secondaries: ['healPower', 'armor', 'resourceRegen', 'power'] },
   // charms (shared)
-  { id: 'chm.keen', slot: 'charm', name: 'Keen-Eye Charm', icon: '👁️', main: 'crit', secondaries: ['critMult', 'power', 'haste'] },
+  { id: 'chm.keen', slot: 'charm', name: 'Keen-Eye Charm', icon: '👁️', main: 'crit', secondaries: ['critBonus', 'power', 'haste'] },
   { id: 'chm.quickening', slot: 'charm', name: 'Hastening Charm', icon: '⏳', main: 'haste', secondaries: ['moveSpeed', 'resourceRegen', 'power'] },
   { id: 'chm.warding', slot: 'charm', name: 'Warding Charm', icon: '🧿', main: 'armor', secondaries: ['maxHp', 'healPower', 'resourceRegen'] },
   // relics
   { id: 'rlc.resolve', slot: 'relic', name: 'Unbending Sigil', icon: '🔷', role: 'tank', main: 'resourceRegen', secondaries: ['maxHp', 'armor', 'power'] },
-  { id: 'rlc.duelist', slot: 'relic', name: 'Fencer\'s Token', icon: '🎴', role: 'dps', main: 'critMult', secondaries: ['crit', 'power', 'haste'] },
+  { id: 'rlc.duelist', slot: 'relic', name: 'Fencer\'s Token', icon: '🎴', role: 'dps', main: 'critBonus', secondaries: ['crit', 'power', 'haste'] },
   { id: 'rlc.chalice', slot: 'relic', name: 'Sunlit Chalice', icon: '🏆', role: 'healer', main: 'healPower', secondaries: ['resourceRegen', 'maxResource', 'haste'] },
   { id: 'rlc.wayfarer', slot: 'relic', name: 'Roamer\'s Compass', icon: '🧭', main: 'moveSpeed', secondaries: ['haste', 'maxHp', 'power'] },
 ];

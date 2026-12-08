@@ -212,7 +212,7 @@ export const HOLDFAST: ClassDef = {
   // level-1 values before starter gear (starter gear adds +10 power, +100 max health, +1.5% armor, +0.5 Grit/s)
   baseStats: {
     weaponHit: 0, mainAttr: 0, attrCoef: 0, gather: 0,
-    maxHp: 1600, power: 90, armor: 0.285, haste: 0, crit: 0.05, critMult: 1.75, moveSpeed: 6, healPower: 1,
+    maxHp: 1600, power: 90, armor: 0.285, haste: 0, crit: 0.05, critBonus: 0, moveSpeed: 6, healPower: 1,
     damageDealtMult: 1, damageTakenMult: 1, threatMult: 4, maxResource: 100, resourceRegen: 1.5, poise: 240,
   },
   loadout: { basic: 'tank.bash1', heavy: 'tank.slam', a1: 'tank.charge', a2: 'tank.roar', a3: 'tank.aegis', ult: 'tank.ult', dodge: 'tank.dodge' },

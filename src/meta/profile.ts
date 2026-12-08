@@ -106,8 +106,10 @@ export function sanitizeItem(v: unknown): Item | null {
   const secondaries: StatKey[] = [];
   if (Array.isArray(v.stats)) {
     for (const line of v.stats.slice(1)) {
-      if (isObj(line) && typeof line.stat === 'string' && base.secondaries.includes(line.stat as StatKey) && !secondaries.includes(line.stat as StatKey)) {
-        secondaries.push(line.stat as StatKey);
+      if (!isObj(line) || typeof line.stat !== 'string') continue;
+      const key = (line.stat === 'critMult' ? 'critBonus' : line.stat) as StatKey;
+      if (base.secondaries.includes(key) && !secondaries.includes(key)) {
+        secondaries.push(key);
       }
     }
   }
