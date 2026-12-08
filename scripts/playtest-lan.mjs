@@ -90,8 +90,8 @@ try {
     }
   });
   await a.waitForFunction(() => {
-    const picks = JSON.parse(localStorage.getItem('dungeonrush.profile.v1')).companions;
-    return picks.dps2 === 'rogue' && picks.dps3 === 'mage';
+    const picks = JSON.parse(localStorage.getItem('dungeonrush.profile.v1'))?.companions;
+    return picks?.dps2 === 'rogue' && picks.dps3 === 'mage';
   });
   await b.locator('[data-lan-seat=dps3]').filter({ hasText: 'Mage' }).waitFor();
   assert.equal(
