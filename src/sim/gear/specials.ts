@@ -21,7 +21,7 @@ export function triggerSpecial(c:GearEffect,d:SpecialDef):boolean{
  case 'glass-teeth':for(const t of c.around(4)){c.hit(t,c.power()*.45*f);c.cc(t,'slow',2);}break;
  case 'opening-courtesy':for(const a of c.near(10))c.shield(a,(a===e?.10:.03)*e.stats.maxHp*f,8);break;
  case 'final-bow':c.shield(e,e.stats.maxHp*.1*f,6);c.shield(c.low(20,e.pos,true),e.stats.maxHp*.1*f,6);break;
- case 'crowded-shield':c.shield(e,e.stats.maxHp*Math.min(.12,.03*(v.stacks??1))*f,5);break;
+ case 'crowded-shield':c.shield(e,e.stats.maxHp*Math.min(.12,(d.magnitude.base/100)*(v.stacks??1))*f,5);break;
  case 'sugar-glass':c.heal(e,(v.amount??0)*.5*f);break;
  case 'closed-ranks':for(const a of c.near(8))c.dr(a,4,.05*f);break;
  case 'held-tongue':c.stat(t,5,[{stat:'damageTakenMult',mul:1+.08*f}]);break;
@@ -35,7 +35,7 @@ export function triggerSpecial(c:GearEffect,d:SpecialDef):boolean{
  case 'fresh-linen':if(!t)return false;for(const a of c.near(5,t.pos))c.heal(a,.35*c.power('heal')*f);break;
  case 'clean-hands':c.heal(t,.45*(v.stacks??1)*c.power('heal')*f);break;
  case 'between-waves':for(const a of c.allies)c.hp(a,.06);break;
- case 'taken-breath':c.hp(e,.04);break;
+ case 'taken-breath':c.hp(e,d.magnitude.base/100);break;
  case 'kind-echo':case 'kept-warm':c.timed(t,slug==='kind-echo'?5:6,a=>c.heal(a,c.power('heal')*val/100*(1+(e.stats.bloom??0)),true));break;
  case 'steeping':{const s=t?.statuses.find(s=>s.id===v.status&&s.srcId===e.id);if(!s)return false;s.timeLeft+=1;break;}
  case 'last-spoonful':c.heal(t,(v.amount??0)*1.5*f,true);break;

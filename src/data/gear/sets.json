@@ -135,7 +135,7 @@
           }
         },
         "effects": [
-          "grantAttr(brisk, +3% per stack, 15 s, up to 4 stacks)",
+          "grantAttr(brisk, +2.7% per stack, 15 s, up to 4 stacks)",
           "rule: at 4 stacks your next Splitblow has no wind-up and spends the stacks"
         ],
         "icd": 0.5,
@@ -148,7 +148,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+140 Opportune**.",
       "b4": "Cracked from Felling Arc lasts **4 s** longer. Splitblow's line reaches **7 m** (from 5 m).",
-      "b6": "<u>Each Splitblow that detonates a primer</u> grants a stack of Rubble (15 s, up to 4): **+3%**◊ Briskness per stack. At 4 stacks your next Splitblow has no wind-up and spends them."
+      "b6": "<u>Each Splitblow that detonates a primer</u> grants a stack of Rubble (15 s, up to 4): **+2.7%**◊ Briskness per stack. At 4 stacks your next Splitblow has no wind-up and spends them."
     }
   },
   {
@@ -366,7 +366,7 @@
           }
         },
         "effects": [
-          "status(Closing Argument damage +8% per stack, 15 s, up to 3 stacks)",
+          "status(Closing Argument damage +8.8% per stack, 15 s, up to 3 stacks)",
           "rule: at 3 stacks Closing Argument also uses applyPrimer(sunder)"
         ],
         "icd": 0.5,
@@ -379,7 +379,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+8% Reaping**.",
       "b4": "Pass Sentence's low-health bonus starts at **35%** health (from 25%). The Mark from Closing Argument lasts **4 s** longer.",
-      "b6": "<u>Each Pass Sentence that detonates a primer</u> adds a stack of Standing Verdict (15 s, up to 3): Closing Argument deals **8%**◊ more damage per stack. At 3 stacks it also Cracks its target."
+      "b6": "<u>Each Pass Sentence that detonates a primer</u> adds a stack of Standing Verdict (15 s, up to 3): Closing Argument deals **8.8%**◊ more damage per stack. At 3 stacks it also Cracks its target."
     }
   },
   {
@@ -442,7 +442,7 @@
           }
         },
         "effects": [
-          "hot(the ally it healed, 8 P a second, 5 s)"
+          "hot(the ally it healed, 7.2 P a second, 5 s)"
         ],
         "icd": 2,
         "cue": {
@@ -454,7 +454,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+9% Bloom**.",
       "b4": "Your Mending strokes reach the most hurt ally within **13 m** (from 10 m). Benediction Blow restores **9** Fervor (from 6).",
-      "b6": "<u>When Benediction Blow heals an ally</u>, it leaves Alms on them: **8 P**◊ a second for 5 s."
+      "b6": "<u>When Benediction Blow heals an ally</u>, it leaves Alms on them: **7.2 P**◊ a second for 5 s."
     }
   },
   {
@@ -517,8 +517,8 @@
           }
         },
         "effects": [
-          "grantAttr(sharpsight, +4% per stack, 15 s, up to 3 stacks)",
-          "grantAttr(ruin, +4% per stack, 15 s, up to 3 stacks)"
+          "grantAttr(sharpsight, +4.4% per stack, 15 s, up to 3 stacks)",
+          "grantAttr(ruin, +4.4% per stack, 15 s, up to 3 stacks)"
         ],
         "icd": 0.5,
         "cue": {
@@ -530,7 +530,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+140 Opportune**.",
       "b4": "Spiral Gash's Bleed lasts **6 s** (from 4 s). Gloam Lunge detonates a Bleeding enemy as if it were primed, and that Bleed ends.",
-      "b6": "<u>Each Gloam Lunge that detonates a primer</u> grants a stack of Dusk-Lit (15 s, up to 3): **+4%**◊ Sharpsight and Ruin per stack."
+      "b6": "<u>Each Gloam Lunge that detonates a primer</u> grants a stack of Dusk-Lit (15 s, up to 3): **+4.4%**◊ Sharpsight and Ruin per stack."
     }
   },
   {
@@ -823,7 +823,7 @@
         },
         "condition": "the enemy carried your Venom",
         "effects": [
-          "damage(enemiesAround(4 m), 50% of the Venom damage it still had to take)",
+          "damage(enemiesAround(4 m), 45% of the Venom damage it still had to take)",
           "dot(Venom, 2 stacks) on those enemies"
         ],
         "icd": 1,
@@ -836,7 +836,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+9% Fester**.",
       "b4": "Your Venom lasts **11 s** (from 8 s). Turn Septic copies stacks to enemies within **6 m** (from 4 m).",
-      "b6": "<u>When an enemy carrying your Venom dies</u>, **50%**◊ of the Venom damage it still had to take hits enemies within 4 m at once, and they gain 2 Venom stacks."
+      "b6": "<u>When an enemy carrying your Venom dies</u>, **45%**◊ of the Venom damage it still had to take hits enemies within 4 m at once, and they gain 2 Venom stacks."
     }
   },
   {
@@ -976,7 +976,7 @@
         },
         "effects": [
           "status(next Lodestar Bolt cast time −35%, 10 s)",
-          "status(next Lodestar Bolt damage +10%, 10 s)"
+          "status(next Lodestar Bolt damage +11%, 10 s)"
         ],
         "icd": 6,
         "cue": {
@@ -988,7 +988,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+140 Opportune**.",
       "b4": "Inkfire Lance Marks the first enemy it hits and restores **12** Ink (from 8).",
-      "b6": "<u>When Lodestar Bolt detonates a primer</u>, your next Lodestar Bolt within 10 s charges **35%** faster. It also deals **10%**◊ more damage."
+      "b6": "<u>When Lodestar Bolt detonates a primer</u>, your next Lodestar Bolt within 10 s charges **35%** faster. It also deals **11%**◊ more damage."
     }
   },
   {
@@ -1052,7 +1052,7 @@
         },
         "condition": "gaugeFull (cast at 5 Heat)",
         "effects": [
-          "dot(enemies it hits, 10 P a second, 4 s)",
+          "dot(enemies it hits, 11 P a second, 4 s)",
           "resource(10)"
         ],
         "icd": 3,
@@ -1065,7 +1065,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+6% Briskness**.",
       "b4": "Cinder Signature adds **2** Heat (from 1). An instant Brandscript leaves you **1** Heat instead of none.",
-      "b6": "<u>When you release an instant Brandscript</u>, enemies it hits burn for **10 P**◊ a second for 4 s and you regain 10 Ink."
+      "b6": "<u>When you release an instant Brandscript</u>, enemies it hits burn for **11 P**◊ a second for 4 s and you regain 10 Ink."
     }
   },
   {
@@ -1204,7 +1204,7 @@
           }
         },
         "effects": [
-          "zone(Landing Light, 3 m, 4 s) where you land: heal 20 P a second"
+          "zone(Landing Light, 3 m, 4 s) where you land: heal 18 P a second"
         ],
         "icd": 6,
         "cue": {
@@ -1216,7 +1216,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+9% Bloom**.",
       "b4": "Prism Lance restores **9** Glow (from 6) and refunds **7** per detonation (from 5).",
-      "b6": "<u>When you use Glimmer Hop</u>, it leaves a Landing Light where you land for 4 s (3 m): allies inside heal **20 P**◊ a second."
+      "b6": "<u>When you use Glimmer Hop</u>, it leaves a Landing Light where you land for 4 s (3 m): allies inside heal **18 P**◊ a second."
     }
   },
   {
@@ -1584,7 +1584,7 @@
         },
         "condition": "gaugeFull (3 Verses)",
         "effects": [
-          "grantAttr(fester, +12%, 6 s)",
+          "grantAttr(fester, +13.2%, 6 s)",
           "rule: this Requiem keeps 1 Verse"
         ],
         "icd": 5,
@@ -1597,7 +1597,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+9% Fester**.",
       "b4": "Falling Cadence also leaves Undertone on its target: **8 P** shadow a second for 6 s. It is a lingering effect of yours and adds a Verse. Requiem heals you for **40%** of its damage (from 30%).",
-      "b6": "<u>When Requiem is released at 3 Verses</u>, you keep 1 Verse and gain **+12%**◊ Fester for 6 s."
+      "b6": "<u>When Requiem is released at 3 Verses</u>, you keep 1 Verse and gain **+13.2%**◊ Fester for 6 s."
     }
   },
   {
@@ -1737,7 +1737,7 @@
         },
         "condition": "the target is at 5 Smoulder",
         "effects": [
-          "heal(self, 1% max HP per Smouldering enemy within 10 m, up to 6%)",
+          "heal(self, 1.1% max HP per Smouldering enemy within 10 m, up to 6%)",
           "dot(Smoulder, +1 stack) on each enemy Stoke reaches"
         ],
         "icd": 5,
@@ -1750,7 +1750,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+9% Fester**.",
       "b4": "Smoulder lasts **14 s** (from 10 s). Raked Coals adds **2** stacks (from 1).",
-      "b6": "<u>When Stoke hits an enemy at full Smoulder</u>, it throws 1 more stack to each enemy it reaches and you heal **1%**◊ of your max health for each Smouldering enemy within 10 m (up to 6%)."
+      "b6": "<u>When Stoke hits an enemy at full Smoulder</u>, it throws 1 more stack to each enemy it reaches and you heal **1.1%**◊ of your max health for each Smouldering enemy within 10 m (up to 6%)."
     }
   },
   {
@@ -1889,7 +1889,7 @@
           }
         },
         "effects": [
-          "zone(Burr Snare trap, 2 m, waits 10 s) where you started: damage 30 P, root 1.5 s, applyPrimer(mark) on the first enemy to enter"
+          "zone(Burr Snare trap, 2 m, waits 10 s) where you started: damage 33 P, root 1.5 s, applyPrimer(mark) on the first enemy to enter"
         ],
         "icd": 6,
         "cue": {
@@ -1901,7 +1901,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+8% Grip**.",
       "b4": "Broadhead's Mark lasts **4 s** longer. Longdraw pierces **4** enemies (from 3).",
-      "b6": "<u>When you use Briar Tumble</u>, it drops a Burr Snare where you started (arms in 0.5 s, waits 10 s): the first enemy within 2 m takes **30 P**◊, is rooted 1.5 s and Marked."
+      "b6": "<u>When you use Briar Tumble</u>, it drops a Burr Snare where you started (arms in 0.5 s, waits 10 s): the first enemy within 2 m takes **33 P**◊, is rooted 1.5 s and Marked."
     }
   },
   {

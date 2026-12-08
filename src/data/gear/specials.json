@@ -503,11 +503,11 @@
     "category": "defense",
     "form": "fixed",
     "effects": [
-      "grantAttr(physDef, +260)",
-      "grantAttr(magDef, +260)"
+      "grantAttr(physDef, +234)",
+      "grantAttr(magDef, +234)"
     ],
     "magnitude": {
-      "base": 260,
+      "base": 234.0,
       "unit": "pts"
     },
     "stacking": "unique",
@@ -519,7 +519,7 @@
     "tags": [
       "defense"
     ],
-    "text": "**+260 Plating** and **+260 Warding**."
+    "text": "**+234 Plating** and **+234 Warding**."
   },
   {
     "id": "sp.defense.angle-of-the-shield",
@@ -1048,10 +1048,10 @@
       "kind": "onTaunt"
     },
     "effects": [
-      "shield(self, 3% max HP per enemy taunted, up to 12%, 5 s)"
+      "shield(self, 2.7% max HP per enemy taunted, up to 12%, 5 s)"
     ],
     "magnitude": {
-      "base": 3,
+      "base": 2.7,
       "unit": "%",
       "scaleWith": "maxHp"
     },
@@ -1074,7 +1074,7 @@
       "absorb",
       "threat"
     ],
-    "text": "<u>When you taunt</u>, gain a shield of **3%** of your max health for each enemy taunted (up to 12%) for 5 s."
+    "text": "<u>When you taunt</u>, gain a shield of **2.7%** of your max health for each enemy taunted (up to 12%) for 5 s."
   },
   {
     "id": "sp.absorb.double-glazing",
@@ -1706,10 +1706,10 @@
       "kind": "onKill"
     },
     "effects": [
-      "heal(self, 4% max HP)"
+      "heal(self, 3.6% max HP)"
     ],
     "magnitude": {
-      "base": 4,
+      "base": 3.6,
       "unit": "%",
       "scaleWith": "maxHp"
     },
@@ -1724,7 +1724,7 @@
       "heal",
       "survival"
     ],
-    "text": "<u>When an enemy you damaged dies</u>, you heal **4%** of your max health."
+    "text": "<u>When an enemy you damaged dies</u>, you heal **3.6%** of your max health."
   },
   {
     "id": "sp.hot.kind-echo",
