@@ -119,8 +119,9 @@ function bodyInTheWay(world: IWorld, self: Entity, p: Vec2): boolean {
  * Nearest reachable spot outside every threat. `prefer` biases the choice toward where the brain wants to be
  * (e.g. its fighting position) so escaping does not throw it out of the fight.
  */
-export function findSafeSpot(world: IWorld, nav: GridNav, self: Entity, threats: readonly Threat[], prefer: Vec2 | null): Vec2 | null {
-  const pad = self.radius + 0.45;
+export function findSafeSpot(world: IWorld, nav: GridNav, self: Entity, threats: readonly Threat[], prefer: Vec2 | null, secondChoice=false, margin=.45): Vec2 | null {
+  const pad = self.radius + margin;
+  let second:Vec2|null=null,runnerUp=Infinity;
   let best: Vec2 | null = null;
   let bestScore = Infinity;
   for (const r of RINGS) {
@@ -133,12 +134,13 @@ export function findSafeSpot(world: IWorld, nav: GridNav, self: Entity, threats:
       // a walk through a boss's body stalls against it: prefer a spot around it, but not at any price
       const score = r + (prefer ? Math.hypot(prefer.x - p.x, prefer.z - p.z) * 0.35 : 0) + (bodyInTheWay(world, self, p) ? BODY_DETOUR : 0);
       if (score < bestScore) {
+        runnerUp=bestScore;second=best;
         bestScore = score;
         best = p;
-      }
+      }else if(score<runnerUp){runnerUp=score;second=p;}
     }
     // rings are ordered by distance: once something safe is found, larger rings only lose
     if (best && bestScore <= r + 3) break;
   }
-  return best;
+  return secondChoice?(second??best):best;
 }

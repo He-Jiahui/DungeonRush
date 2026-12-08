@@ -4,7 +4,7 @@ import { pattern } from '../mechanics/library';
 import { conflict } from '../mechanics/conflicts';
 import { vdist, vlerp, pointInShape } from '../core/math';
 import { FAILURE, RUNNING } from './bt';
-import { analyzeKit } from './kit';
+
 import type { Entity } from '../core/types';
 const gates = [
   'lead',
@@ -90,6 +90,7 @@ export function checkMerge(bb: PartyBB, candidate: Entity[], engaged: Entity[]) 
     ),
   ]);
 }
+const routes = new WeakMap<PartyBB, { at: number; candidates: { group: Entity[]; dist: number; load: number }[] }>();
 export function waymake(bb: PartyBB) {
   const s = bb.slate,
     run = bb.getRun();
@@ -109,26 +110,59 @@ export function waymake(bb: PartyBB) {
   const far = Math.max(...humans.map((e) => vdist(e.pos, self.pos)));
   if (far >= 18) return stop('leash');
   const obj = run.objectivePos;
-  const packs = new Map<number, Entity[]>();
-  for (const h of w.hostiles()) {
-    if (h.inCombat || !bb.nav.reachable(self.pos, h.pos)) continue;
-    const key = h.packId ?? -h.id;
-    const group = packs.get(key) ?? [];
-    group.push(h);
-    packs.set(key, group);
+  // Route distances use the same navigable paths the tank will actually walk.
+  const cache = routes.get(bb);
+  let candidates: { group: Entity[]; dist: number; load: number }[];
+  if (cache?.at === s.updated) candidates = cache.candidates;
+  else {
+    const distance = (from: Entity['pos'], to: Entity['pos']) => {
+      const path = bb.nav.findPath(from, to);
+      if (!path) return Infinity;
+      let prev = from,
+        sum = 0;
+      for (const p of path) {
+        sum += vdist(prev, p);
+        prev = p;
+      }
+      return sum + vdist(prev, to);
+    };
+    const packs = new Map<number, Entity[]>();
+    for (const h of w.hostiles()) {
+      if (h.inCombat || !bb.nav.reachable(self.pos, h.pos)) continue;
+      const key = h.packId ?? -h.id;
+      const group = packs.get(key) ?? [];
+      group.push(h);
+      packs.set(key, group);
+    }
+    const required = w
+      .hostiles()
+      .filter((e) => !e.custom.optional)
+      .reduce((a, e) => a + e.forces, run.forces);
+    candidates = [...packs.values()]
+      .filter((group) => !group[0].custom.optional || required < run.forcesRequired)
+      .map((group) => ({
+        group,
+        dist: distance(self.pos, group[0].pos),
+        load: group.reduce((n, e) => n + loadOf(e), 0),
+      }))
+      .filter(
+        (g) =>
+          Number.isFinite(g.dist) &&
+          g.dist + distance(g.group[0].pos, obj) <= distance(self.pos, obj) + 8 &&
+          (!engaged.length || g.dist <= 22),
+      )
+      .sort((a, b) => (engaged.length ? a.load - b.load : 0) || a.dist - b.dist);
+    routes.set(bb, { at: s.updated, candidates });
   }
-  const required = w
-    .hostiles()
-    .filter((e) => !e.custom.optional)
-    .reduce((a, e) => a + e.forces, run.forces);
-  const candidates = [...packs.values()]
-    .filter((group) => !group[0].custom.optional || required < run.forcesRequired)
-    .map((group) => ({ group, dist: vdist(self.pos, group[0].pos), load: group.reduce((n, e) => n + loadOf(e), 0) }))
-    .filter((g) => g.dist + vdist(g.group[0].pos, obj) <= vdist(self.pos, obj) + 8 && (!engaged.length || g.dist <= 22))
-    .sort((a, b) => (engaged.length ? a.load - b.load : 0) || a.dist - b.dist);
   let candidate: Entity | undefined;
   for (const { group } of candidates) {
+    if (!group[0].alive || group[0].inCombat) continue;
     const refusal = engaged.length ? checkMerge(bb, group, engaged) : null;
+    if (engaged.length && bb.lastGateAt !== s.updated) {
+      s.counters.mergeAttempts++;
+      if (refusal) s.counters.refusals[refusal] = (s.counters.refusals[refusal] ?? 0) + 1;
+      bb.lastGateAt = s.updated;
+    }
     if (refusal) {
       way.reason = refusal;
       continue;
@@ -147,6 +181,23 @@ export function waymake(bb: PartyBB) {
     if (far < 12) bb.nav.moveToward(self, w, candidate.pos, { stopDist: Math.max(16, candidate.aggroRadius + 3) });
     return RUNNING;
   }
+  const behind = run.elapsed / run.timeLimit - run.forces / Math.max(1, run.forcesRequired) > 0.1;
+  const waiting =
+    w.party(true).some((m) => m.downed || (m.role === 'healer' && m.resource < 0.35 * m.stats.maxResource)) ||
+    (candidate.tier === 'elite' &&
+      !bb.kit.defensives.some((k) =>
+        self.abilities.some((a) => a.def.id === k.id && (a.charges > 0 || a.cooldownLeft <= 4)),
+      ));
+  if (!behind && waiting) {
+    if (bb.waitPack !== candidate.id) {
+      bb.waitPack = candidate.id;
+      bb.waitStarted = bb.now;
+    }
+    if (bb.now - bb.waitStarted < 6) {
+      way.reason = 'waiting';
+      return RUNNING;
+    }
+  }
   const id = candidate.tier === 'boss' ? 'ai.point.boss' : 'ai.point';
   if (way.candidate !== candidate.id || way.pointUntil === 0) {
     if (
@@ -162,6 +213,11 @@ export function waymake(bb: PartyBB) {
     return RUNNING;
   }
   if (bb.now < way.pointUntil || self.action?.abilityId === id) return RUNNING;
+  if (s.releasedPointAt + 1e-6 < way.pointUntil) {
+    way.pointUntil = 0;
+    way.reason = 'point-interrupted';
+    return RUNNING;
+  }
   if (!w.lineOfSight(self.pos, candidate.pos)) return stop('sight');
   const pull = [...bb.kit.taunts, ...bb.kit.mobility, ...bb.kit.damage, ...(bb.kit.basic ? [bb.kit.basic] : [])].find(
     (k) => k.reach + candidate.radius >= vdist(self.pos, candidate!.pos) && w.canUse(self, k.id) === 'ok',

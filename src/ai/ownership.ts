@@ -1,7 +1,7 @@
 import { vdist } from '../core/math';
 import type { AbilityDef, Entity } from '../core/types';
 import { pattern, severityOf } from '../mechanics/library';
-import { analyzeKit, isReady } from './kit';
+import { analyzeKit } from './kit';
 import { castKey } from './slate';
 import { delay } from './slips';
 import type { PartyBB } from './party';
@@ -14,7 +14,7 @@ function kit(e: Entity) {
   }
   return c.kit;
 }
-export function ownsKick(bb: PartyBB, h: Entity, ability: AbilityDef) {
+export function ownsKick(bb: PartyBB, h: Entity, ability: AbilityDef, reserve = false) {
   const s = bb.slate,
     a = h.action;
   if (!s || !a) return true;
@@ -28,7 +28,14 @@ export function ownsKick(bb: PartyBB, h: Entity, ability: AbilityDef) {
       kit(m).interrupts.some(
         (k) =>
           !k.ult &&
-          isReady(world, m, k) &&
+          (world.canUse(m, k.id) === 'ok' ||
+            (reserve &&
+              m.kind === 'companion' &&
+              !!m.action &&
+              !m.stunned &&
+              !m.silenced &&
+              m.abilities.some((st) => st.def === k.def && st.charges > 0 && st.lockout <= 0) &&
+              m.resource >= (k.def.cost ?? 0))) &&
           vdist(m.pos, h.pos) <= k.reach + h.radius + allowance &&
           world.lineOfSight(m.pos, h.pos),
       );

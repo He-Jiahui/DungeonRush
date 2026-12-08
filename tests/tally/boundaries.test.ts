@@ -74,6 +74,9 @@ test('long trash splits at arena engagement; wave gaps stay open; cleared and wi
     { world, player } = s,
     t = s.tally!,
     enemy = world.hostiles()[0];
+  // This fixture scripts both arena boundaries and its hits. Do not let a real caster leave a
+  // firepot on the player: that would correctly reopen combat during the asserted quiet window.
+  for (const h of world.hostiles()) h.brain = null;
   const tick = (n: number) => {
     for (let i = 0; i < n; i++) s.step();
   };

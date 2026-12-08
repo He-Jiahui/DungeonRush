@@ -36,7 +36,7 @@ export function bindMechanics() {
       ] as Severity;
   }
   for (const s of allStatuses())
-    s.pattern =
+    s.pattern ??=
       native.get(s.id) ??
       native.get(s.id.replace(/^st\.affix\./, 'affix.')) ??
       (s.id === 'st.boss.ward' ? 'MP-039' : s.schoolVulnerability ? 'MP-084' : undefined);

@@ -42,12 +42,14 @@ function add(
 }
 const lane: Shape = { kind: 'line', length: 12, width: 2 };
 const cone: Shape = { kind: 'cone', range: 6, arcDeg: 90 };
-add(7, 2, 'none', [{ type: 'custom', id: 'mech.peal' }], { cooldown: 16 });
+add(7, 2, 'none', [{ type: 'custom', id: 'mech.peal', params: { partyHitPower: 3 } }], { cooldown: 16 });
 add(18, 1.1, lane, [zone(lane, 5, [hit(target, 0.5)], 'self')]);
 add(28, 1, cone, [hit(cone, 0.65), { type: 'displace', shape: cone, mode: 'push', distance: 3.5 }]);
 add(34, 2.4, 'none', [hit(target, 3)]);
 add(50, 1.6, 'none', [{ type: 'heal', shape: target, amount: { targetMaxHpPct: 0.2 } }], { targeting: 'ally' });
-add(60, 2, circle(3, 'aim'), [{ type: 'custom', id: 'mech.count' }], { targeting: 'ground' });
+add(60, 2, circle(3, 'aim'), [{ type: 'custom', id: 'mech.count', params: { partyHitPower: 3 } }], {
+  targeting: 'ground',
+});
 add(67, 1, circle(3, 'aim'), [{ type: 'custom', id: 'mech.wash' }], { targeting: 'ground' });
 add(78, 1.2, target, [hit(target, 1), apply('st.mech.notch')]);
 add(83, 1.8, 'none', [], {
@@ -124,15 +126,21 @@ export function registerMechanicAbilities() {
       });
     }
   });
-  registerCustomEffect('mech.peal', (w, c) => {
+  registerCustomEffect('mech.peal', (w, c, params) => {
     for (const m of w.party())
-      w.dealDamage(c.caster.id, m, c.caster.stats.power * 3, { abilityId: c.abilityId, canCrit: false });
+      w.dealDamage(c.caster.id, m, c.caster.stats.power * Number(params.partyHitPower), {
+        abilityId: c.abilityId,
+        canCrit: false,
+      });
   });
-  registerCustomEffect('mech.count', (w, c) => {
+  registerCustomEffect('mech.count', (w, c, params) => {
     const party = w.party();
     if (party.filter((m) => vdist(m.pos, c.aimPoint) <= 3 + m.radius).length < Math.min(3, party.length))
       for (const m of party)
-        w.dealDamage(c.caster.id, m, c.caster.stats.power * 3, { abilityId: c.abilityId, canCrit: false });
+        w.dealDamage(c.caster.id, m, c.caster.stats.power * Number(params.partyHitPower), {
+          abilityId: c.abilityId,
+          canCrit: false,
+        });
   });
   registerCustomEffect('mech.wash', (w, c) => {
     const z = w.spawnZone({

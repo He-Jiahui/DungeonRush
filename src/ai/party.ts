@@ -10,6 +10,9 @@
  *   ├─ combat    role logic (tank / dps rotations; healer picks via a utility selector with commitment)
  *   └─ travel    companions follow in formation; autoplay walks to the run objective or explores
  */
+import {stationFor} from './stations';
+import {tankBearing,wedgesFor} from './wedges';
+import {pointInShape} from '../core/math';
 import {clutchHeld,planGuard,canCleanse,bindThreat} from './planning';
 import { getSlate, type Slate, castKey } from './slate';
 import { ownsKick } from './ownership';
@@ -58,6 +61,10 @@ export class PartyBB extends Blackboard {
   readonly getRun: () => RunState | null;
   slate?: Slate;
   depth?:number; leadSetting?:'auto'|'follow';
+  slipShape:'late'|'long'|'early'|null=null;
+  lastGateAt=-Infinity;
+  waitPack=-1;waitStarted=0;
+  lastFatalEvent='';
   sinceNeed=new Map<number,number>();
   kit: Kit;
   private kitCount: number;
@@ -186,12 +193,16 @@ function perceive(bb: PartyBB): void {
   collectThreats(world, self, bb.threats, { swingsAtSelf: watchesSwings(bb) });
   bb.danger = threatAt(bb.threats, self.pos, self.radius + 0.3);
 
+  bb.slipShape=null;
   if(bb.slate&&bb.danger){const s=bb.slate,d=bb.danger,src=world.getEntity(d.srcId),f=s.forecast.find(f=>f.source===d.srcId&&f.member===self.id);const sev=f?.severity??'strike';
-    const fatal=!!f?.fatal||d.damage>=self.hp*.9+self.shield;
+    const fatal=f?f.fatal:d.damage>=self.hp*.9+self.shield;
     const id=bb.role==='tank'?(sev==='breaker'?'SL-T3':'SL-T2'):bb.role==='healer'?(sev==='breaker'?'SL-H2':'SL-H1'):(sev==='breaker'?'SL-D2':'SL-D1');
     const age=src?.action?.t??1;const key=f?.event??d.event??'zone:'+d.srcId;
     if(age<delay(fatal?'SD-R3':sev==='breaker'?'SD-R2':'SD-R1',bb.depth)&&!fatal)bb.danger=null;
-    else if(s.slips.decide(self.id,key,id,bb.now,self.stats.maxHp,fatal,s.trouble,true)==='taken'&&d.timeLeft>.15)bb.danger=null;
+    else if(s.slips.decide(self.id,key,id,bb.now,self.stats.maxHp,fatal,s.trouble,true)==='taken'){
+      const pick=s.roll(key+':shape:'+self.id);bb.slipShape=pick<.5?'late':pick<.8?'long':'early';
+      if(bb.slipShape==='late'){const spot=escapeSpot(bb);if(spot&&d.timeLeft>.6*vdist(self.pos,spot)/Math.max(1,self.stats.moveSpeed))bb.danger=null;}
+    }
   }
   if (bb.now < bb.nextPerceive) return;
   bb.nextPerceive = bb.now + PERCEIVE_INTERVAL;
@@ -284,6 +295,8 @@ function bestOf(list: readonly Entity[], from: Vec2, weight: (e: Entity) => numb
 // ───────────── movement ─────────────
 
 function moveTo(bb: PartyBB, goal: Vec2, stopDist: number, speed = 1): boolean {
+  if(bb.slate&&bb.role!=='tank'&&!bb.danger){for(const id of bb.slate.wedges){const h=bb.world.getEntity(id);if(!h)continue;const wedges=wedgesFor(h);if(!wedges.some(w=>pointInShape(w,goal,bb.self.radius)))continue;
+    const reach=Math.max(2,Math.min(10,vdist(goal,h.pos)));const alt=[2,-2,2.6,-2.6,Math.PI].map(angle=>({x:h.pos.x+reach*Math.sin(h.yaw+angle),z:h.pos.z+reach*Math.cos(h.yaw+angle)})).filter(p=>bb.world.isWalkable(p,bb.self.radius)&&!wedges.some(w=>pointInShape(w,p,bb.self.radius))).sort((a,b)=>vdist(a,goal)-vdist(b,goal))[0];if(alt)goal=alt;}}
   bb.desired = goal;
   const ok = bb.nav.moveToward(bb.self, bb.world, goal, { stopDist, speed });
   return ok;
@@ -311,12 +324,14 @@ function meleeSpot(bb: PartyBB, target: Entity, range: number): Vec2 {
   const big = target.tier === 'elite' || target.tier === 'miniboss' || target.tier === 'boss';
   if (bb.role === 'tank' && (big||bb.slate?.wedges.includes(target.id))) {
     const c = partyCentroid(bb, true);
+    if(c&&bb.slate?.wedges.includes(target.id))return tankBearing(world,self,target,c,stand);
     if (c) {
       dx = target.pos.x - c.x;
       dz = target.pos.z - c.z;
     }
   } else if (bb.role === 'dps' && world.topThreat(target)?.id !== self.id) {
     // Three melee damage dealers can flank the same target without aiming for the same point.
+    if(bb.slate?.wedges.includes(target.id)){const a=target.yaw+(self.partySeat==='dps2'?-1:1)*Math.PI*2/3;return world.nearestWalkable({x:target.pos.x+Math.sin(a)*stand,z:target.pos.z+Math.cos(a)*stand},self.radius);}
     const flank = target.yaw + (self.partySeat === 'dps2' ? -0.55 : self.partySeat === 'dps3' ? 0.55 : 0);
     dx = -Math.sin(flank) * 0.7 + dx * 0.3;
     dz = -Math.cos(flank) * 0.7 + dz * 0.3;
@@ -734,6 +749,8 @@ function fighterCombat(bb: PartyBB): Status {
     if (!acted) basicAttack(bb, target);
   }
   // positioning: running down an interruptible cast beats everything else
+  const way=bb.slate?.way;
+  if(way?.gather&&leads(bb)){if(vdist(self.pos,way.gather)>1&&bb.now-(bb.slate?.opened??0)<4){moveTo(bb,way.gather,.8);return RUNNING;}way.gather=null;}
   const chase = bb.interruptChase;
   if (chase) {
     const k = kit.interrupts[0];
@@ -1023,7 +1040,7 @@ function escapeSpot(bb: PartyBB): Vec2 | null {
   const { self } = bb;
   const pad = self.radius + 0.45;
   if (bb.safeSpot && bb.now - bb.safeSpotT < 0.3 && !threatAt(bb.threats, bb.safeSpot, pad)) return bb.safeSpot;
-  bb.safeSpot = findSafeSpot(bb.world, bb.nav, self, bb.threats, bb.desired ?? escapePreference(bb));
+  bb.safeSpot = findSafeSpot(bb.world, bb.nav, self, bb.threats, bb.desired ?? escapePreference(bb),bb.slipShape==='long',bb.depth===undefined?.45:.4+.5*Math.min(1,(bb.depth-1)/14));
   bb.safeSpotT = bb.now;
   return bb.safeSpot;
 }
@@ -1057,6 +1074,7 @@ function evade(bb: PartyBB): Status {
   const { self } = bb;
   const danger = bb.danger;
   if (!danger) return SUCCESS;
+  if(bb.slipShape==='early'&&danger.timeLeft>.35){const spot=escapeSpot(bb);if(spot&&dodgeToward(bb,spot))return RUNNING;}
   // an interruptible cast in reach beats stepping aside (a failed interrupt costs more than a hit)
   if (tryInterrupt(bb)) return RUNNING;
   // a tank braces for a heavy blow it is about to take with a defensive it is meant to roll through fights
@@ -1292,8 +1310,10 @@ function lead(bb: PartyBB): Status {
 function heldDuty(bb:PartyBB):Status {
   if(!bb.slate)return FAILURE;
   const {self,world}=bb,party=world.party();const host=party.find(e=>e.kind==='player');const companions=party.filter(e=>e.kind==='companion').sort((a,b)=>a.id-b.id);
+  const plates=world.zones.filter(z=>{const owner=world.getEntity(z.ownerId);const id=owner?.abilities.find(a=>a.def.id===z.abilityId)?.def.pattern??z.abilityId;return ['MP-061','MP-068','MP-070'].includes(id??'')&&z.delayLeft>0;});
+  if(plates.length){const point=stationFor(self,party,plates.map(z=>z.shape.pos),Math.min(...plates.map(z=>z.delayLeft)));if(point){moveTo(bb,point,.25);return RUNNING;}}
   const spread=party.filter(e=>world.hasStatus(e,'st.boss.spread'));
-  if(spread.includes(self)){const centre=party.reduce((p,e)=>({x:p.x+e.pos.x/party.length,z:p.z+e.pos.z/party.length}),{x:0,z:0});const angle=2*Math.PI*party.indexOf(self)/party.length;
+  if(spread.includes(self)){const mark=world.getStatus(self,'st.boss.spread')!;if(bb.role==='dps'&&bb.slate.slips.decide(self.id,'spread:'+Math.round((bb.now+mark.timeLeft)*30),'SL-D5',bb.now,self.stats.maxHp,bb.slate.forecast.some(f=>f.member===self.id&&f.fatal),bb.slate.trouble)==='taken'&&mark.duration-mark.timeLeft<.5)return FAILURE;const centre=party.reduce((p,e)=>({x:p.x+e.pos.x/party.length,z:p.z+e.pos.z/party.length}),{x:0,z:0});const angle=2*Math.PI*party.indexOf(self)/party.length;
     moveTo(bb,world.nearestWalkable({x:centre.x+Math.sin(angle)*6,z:centre.z+Math.cos(angle)*6},self.radius),.3);return RUNNING;}
   const gather=party.find(e=>world.hasStatus(e,'st.boss.stack'));
   if(gather){const point=gather===self?(host??companions.find(e=>e!==self))?.pos:gather.pos;if(point){moveTo(bb,point,.6);return RUNNING;}}
@@ -1308,12 +1328,17 @@ function buildPartyTree(): BtNode<PartyBB> {
   return new ReactiveSelector<PartyBB>([
     new Action<PartyBB>(bb=>{
       if(!bb.slate)return FAILURE;
+      // A covering kicker is often not the victim. Release its own commitment in time to save the other seat.
+      for(const hit of bb.slate.forecast){if(!hit.fatal)continue;const src=bb.world.getEntity(hit.source),a=src?.action,def=a&&src&&findAbility(src,a.abilityId)?.def;
+        if(!src||!def?.interruptible||!ownsKick(bb,src,def,true))continue;
+        if(bb.self.action)bb.world.interrupt(bb.self,{force:true});if(tryInterrupt(bb))return RUNNING;
+      }
       const fatal=bb.slate.forecast.find(f=>f.member===bb.self.id&&f.fatal);
       if(!fatal)return FAILURE;
-      if(bb.self.action&&bb.self.action.phase!=='recovery')bb.world.interrupt(bb.self,{force:true});
+      if(bb.lastFatalEvent!==fatal.event){bb.lastFatalEvent=fatal.event;if(bb.self.action&&bb.self.action.phase!=='recovery')bb.world.interrupt(bb.self,{force:true});}
       if(tryInterrupt(bb))return RUNNING;
       if(fatal.partyFail)return heldDuty(bb);
-      return bb.danger?evade(bb):tryDefensive(bb)?RUNNING:FAILURE;
+      return fatal.avoidable&&bb.danger?evade(bb):planGuard(bb)||tryDefensive(bb)?RUNNING:FAILURE;
     }),
     new Action<PartyBB>(busy),
     new Action<PartyBB>(heldDuty),

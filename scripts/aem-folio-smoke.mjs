@@ -33,11 +33,11 @@ try {
   await action('pause');
   await page.getByRole('button', { name: 'Folio', exact: true }).click();
   await check();
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: /Back$/ }).click();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: 'Open the Folio' }).click();
   await check();
-  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.getByRole('button', { name: /Back$/ }).click();
   await page.getByRole('button', { name: 'Open the Folio' }).waitFor();
   assert.deepEqual(errors, []);
   console.log(

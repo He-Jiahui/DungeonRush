@@ -59,3 +59,17 @@ export function signStrip(
   const ids = [...new Set(candidates.map((x) => x.id))];
   return ids.length <= cap ? ids : [...ids.slice(0, cap - 1), 'mech.sign.more'];
 }
+
+/** Interaction frames are derived locally from replicated actions, shields and lockouts. */
+export function signFrame(e: ReplicatedEntity, id: string): 'bare' | 'open' | 'locked' | 'cracked' {
+  const acting = e.action?.phase !== 'recovery' && e.abilities.find((a) => a.def.id === e.action?.abilityId);
+  if (e.stunned || e.bared || e.abilities.some((a) => a.lockout > 0 && pattern(a.def.pattern)?.signs.includes(id)))
+    return 'cracked';
+  if (!acting) return 'bare';
+  const row = pattern(acting.def.pattern);
+  if (!row?.signs.includes(id)) return 'bare';
+  return (acting.def.interruptible && !(row.id === 'MP-034' && e.shield > 0)) ||
+    row.answers.some((v) => ['enter', 'post', 'gather'].includes(v))
+    ? 'open'
+    : 'locked';
+}

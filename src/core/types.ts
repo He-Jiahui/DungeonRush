@@ -1046,6 +1046,7 @@ export interface ProjectileSpec {
 
 export interface IWorld {
   readonly seed: number;
+  evalScaling(s:Scaling,caster:Entity,target:Entity|null):number;
   estimateLoss(src:Entity,target:Entity,strike:number,def:AbilityDef):number;
   partyMode?: PartyMode;
   bloodKinship?: boolean;

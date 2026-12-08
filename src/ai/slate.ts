@@ -30,21 +30,16 @@ export const loadOf = (e: Entity) =>
 export function estimateHit(w: IWorld, src: Entity, def: AbilityDef, target: Entity) {
   let strike = 0;
   allEffectsOf(def, (e) => {
-    if (e.type === 'damage') {
-      const a = e.amount;
-      strike +=
-        (a.base ?? 0) +
-        (a.power ?? 0) * src.stats.power +
-        (a.targetMaxHpPct ?? 0) * target.stats.maxHp +
-        (a.casterMaxHpPct ?? 0) * src.stats.maxHp +
-        (a.targetMissingHpPct ?? 0) * (target.stats.maxHp - target.hp);
-    }
+    if (e.type === 'damage') strike += w.evalScaling(e.amount, src, target);
+    if (e.type === 'custom' && typeof e.params?.partyHitPower === 'number')
+      strike += w.evalScaling({ power: e.params.partyHitPower }, src, target);
   });
   return w.estimateLoss(src, target, strike, def);
 }
 export class Slate {
   readonly band;
   readonly slips;
+  releasedPointAt = -Infinity;
   firstClutch = '';
   pressure = 0;
   phase = 'Lull';
@@ -56,6 +51,7 @@ export class Slate {
   updated = -Infinity;
   loadCap = 9;
   extras = 0;
+  counters = { humanKicks: 0, companionKicks: 0, mergeAttempts: 0, refusals: {} as Record<string, number> };
   way: { reason: string; candidate: number | null; pointUntil: number; gather: Vec2 | null } = {
     reason: 'idle',
     candidate: null,
@@ -72,6 +68,12 @@ export class Slate {
     this.band = bandOf(depth);
     this.slips = new SlipLedger(world.seed, depth);
     world.onEvent((ev) => {
+      if (ev.type === 'abilityRelease' && ev.abilityId.startsWith('ai.point')) this.releasedPointAt = world.time;
+      if (ev.type === 'interrupted' && ev.byId !== null) {
+        const by = world.getEntity(ev.byId);
+        if (by?.kind === 'player') this.counters.humanKicks++;
+        else if (by?.kind === 'companion') this.counters.companionKicks++;
+      }
       if (ev.type !== 'damage') return;
       const target = world.getEntity(ev.targetId);
       if (target?.team !== 'party') return;
@@ -140,7 +142,7 @@ export class Slate {
           !row?.partyFail &&
           (a.telegraph
             ? !pointInShape(a.telegraph, m.pos, m.radius)
-            : a.targetId !== m.id && !row?.tags.includes('pulse'))
+            : a.targetId !== m.id && !row?.tags.includes('pulse') && !row?.tags.includes('signature'))
         )
           continue;
         const loss = estimateHit(w, e, def, m),
@@ -230,12 +232,22 @@ export class Slate {
       forecast: this.forecast,
       wedges: this.wedges,
       way: this.way,
+      counters: this.counters,
       ledger: this.slips.entries,
     };
   }
 }
-export const castKey = (e: Entity, now: number) =>
-  `${e.id}:${e.action?.abilityId}:${Math.round((now - (e.action?.t ?? 0)) * 30)}`;
+const keys = new WeakMap<NonNullable<Entity['action']>, string>();
+export function castKey(e: Entity, now: number) {
+  const a = e.action;
+  if (!a) return `${e.id}:idle`;
+  let key = keys.get(a);
+  if (!key) {
+    key = `${e.id}:${a.abilityId}:${Math.round((now - a.t) * 60)}`;
+    keys.set(a, key);
+  }
+  return key;
+}
 const shared = new WeakMap<IWorld, Slate>();
 export function getSlate(w: IWorld, depth: number) {
   let s = shared.get(w);

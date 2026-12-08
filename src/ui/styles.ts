@@ -7,7 +7,7 @@ export const CSS_TEXT = String.raw`.dr{--font-ui:system-ui,-apple-system,"Segoe 
 position:absolute;inset:0;pointer-events:none;color:var(--text);font:400 clamp(12.5px,calc(.95vmin + 7px),21px)/1.35 var(--font-ui);
 -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;user-select:none}
 .dr *,.dr *::before,.dr *::after{box-sizing:border-box}
-.dr-folio-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:.7em}.dr-folio .dr-choice{max-width:100%;overflow-x:auto}.dr-folio-columns .dr-seg{display:flex;flex-wrap:wrap}.dr-folio article{padding:.65em;border-bottom:1px solid var(--line)}.dr-folio-glyphs{display:inline-flex;align-items:center;gap:.2em;color:var(--gold)}
+.dr-folio-glyphs [data-frame=bare]{opacity:.8}.dr-folio-glyphs [data-frame=open]{outline:2px solid currentColor;clip-path:polygon(0 0,35% 0,35% 9%,65% 9%,65% 0,100% 0,100% 100%,0 100%)}.dr-folio-glyphs [data-frame=locked]{border:2px solid currentColor;background:linear-gradient(135deg,transparent 74%,currentColor 75%,currentColor 86%,transparent 87%)}.dr-folio-glyphs [data-frame=cracked]{outline:2px dashed currentColor}.dr-folio-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:.7em}.dr-folio .dr-choice{max-width:100%;overflow-x:auto}.dr-folio-columns .dr-seg{display:flex;flex-wrap:wrap}.dr-folio article{padding:.65em;border-bottom:1px solid var(--line)}.dr-folio-glyphs{display:inline-flex;align-items:center;gap:.2em;color:var(--gold)}
 .dr [hidden]{display:none!important}
 :where(.dr) :where(h1,h2,h3,p){margin:0}
 :where(.dr) :where(button,input){font:inherit;color:inherit}

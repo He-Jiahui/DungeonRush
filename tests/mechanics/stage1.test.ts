@@ -243,3 +243,226 @@ test('folio-discovery / folio-autoplay: only a visible cast and credited interru
     assert.deepEqual(readFolio(p.folio), p.folio);
   }
 });
+
+test('fatal-guard / plan-guard: Heavy Peal forecasts actual shielded health loss on every member before release', () => {
+  const w = arenaWorld(),
+    tank = spawnDummy(w, { x: 15, z: 16 }, 950),
+    dps = spawnDummy(w, { x: 23, z: 18 }, 950);
+  const e = w.spawnEnemy('mob.ember.crusher', { x: 15, z: 20 }, { inCombat: true, abilities: ['mech.007'] });
+  e.brain = null;
+  dps.hp = 100;
+  w.addShield(tank, 25, 4);
+  w.alertPack(e, tank.id);
+  assert.ok(w.tryUseAbility(e, 'mech.007', { targetId: tank.id }));
+  run(w, 0.25);
+  const f = getSlate(w, 1).forecast.filter((x) => x.source === e.id);
+  assert.equal(f.length, 2);
+  assert.ok(f.find((x) => x.member === dps.id)?.fatal);
+  const prediction = f.find((x) => x.member === tank.id)!;
+  assert.equal(prediction.avoidable, false);
+  const before = tank.hp;
+  run(w, 2);
+  assert.equal(before - tank.hp, prediction.loss);
+});
+test('Washing Pool removes a registered Fray and shrinks only for a cleansed bearer', () => {
+  const w = arenaWorld(),
+    m = spawnDummy(w, { x: 15, z: 16 }),
+    e = w.spawnEnemy('mob.ember.crusher', { x: 16, z: 18 }, { abilities: ['mech.067'] });
+  e.brain = null;
+  w.applyStatus(m, 'st.mech.notch', { srcId: e.id, stacks: 3 });
+  assert.ok(w.tryUseAbility(e, 'mech.067', { point: m.pos }));
+  run(w, 1.25);
+  assert.equal(w.hasStatus(m, 'st.mech.notch'), false);
+  const z = w.zones.find((z) => z.abilityId === 'mech.067')!;
+  assert.ok(z.shape.radius! < 3);
+  const r = z.shape.radius;
+  run(w, 0.5);
+  assert.equal(z.shape.radius, r);
+});
+
+test('lan-signs / lan-folio: serialized full frame and delta preserve open, cracked and Answered states', async () => {
+  const { Writer, wireLayout, stringify, parse } = await import('../../src/net/replicate');
+  const { NetSession } = await import('../../src/net/netSession');
+  const { signFrame } = await import('../../src/mechanics/signs');
+  const profile = newProfile(),
+    other = newProfile();
+  const host = createSession(
+    { role: 'dps', partyMode: 'solo', dungeonId: 'dg.emberfall', depth: 1, seed: 242 },
+    profile,
+  );
+  const w = host.world,
+    m = host.player;
+  const carrier = w.spawnEnemy(
+    'mob.ember.acolyte',
+    { x: m.pos.x + 1, z: m.pos.z },
+    { packId: 500, abilities: ['mech.097'], tags: ['rank.duty', 'duty.binder'] },
+  );
+  carrier.brain = null;
+  w.alertPack(carrier, m.id);
+  const wire = new Writer(),
+    replica = new NetSession(host.options, m.id, wireLayout(w.layout));
+  assert.ok(w.tryUseAbility(carrier, 'mech.097', { targetId: m.id }));
+  const sync = () => {
+    const events = w.drainEvents();
+    replica.apply(parse(stringify(wire.snap(host, events))));
+    observeFolio(host, events);
+    observeFolio(replica, replica.drain());
+    return replica.world.getEntity(carrier.id)!;
+  };
+  const shadow = sync();
+  assert.deepEqual(signStrip(shadow, 'dps', 1, 'target', true), signStrip(carrier, 'dps', 1, 'target', true));
+  assert.equal(signFrame(shadow, 'mech.sign.cast'), 'open');
+  assert.ok(w.interrupt(carrier, { byId: m.id }));
+  assert.equal(signFrame(sync(), 'mech.sign.cast'), 'cracked');
+  commitFolio(host, profile);
+  commitFolio(replica, other);
+  assert.equal(other.folio!.rows[carrier.defId + '|MP-097'], 2);
+  assert.deepEqual(other.folio, profile.folio);
+});
+
+test('soak-spread: companions take distant Many Bowls plates while preserving the near slot to its cover point', async () => {
+  const { stationFor } = await import('../../src/ai/stations');
+  const w = arenaWorld(),
+    human = spawnDummy(w, { x: 10, z: 10 });
+  human.kind = 'player';
+  const a = spawnDummy(w, { x: 15, z: 10 }),
+    b = spawnDummy(w, { x: 23, z: 10 }),
+    c = spawnDummy(w, { x: 28, z: 10 });
+  const plates = [
+      { x: 12, z: 10 },
+      { x: 22, z: 10 },
+      { x: 28, z: 10 },
+    ],
+    party = [human, a, b, c];
+  assert.deepEqual(stationFor(c, party, plates, 2), plates[2]);
+  assert.deepEqual(stationFor(b, party, plates, 2), plates[1]);
+  assert.equal(stationFor(a, party, plates, 2), undefined);
+  assert.deepEqual(stationFor(a, party, plates, 0.65), plates[0]);
+});
+test('kick-ownership: a human-targeted lethal wind-up remains theirs until cover, then one companion interrupts', async () => {
+  const { makeTestMemberSpec } = await import('../../src/sim/testing');
+  const w = arenaWorld(240),
+    ability = {
+      ...getAbility('tank.bash1'),
+      id: 'test.aem.reliable-kick',
+      castTime: 0,
+      cooldown: 8,
+      recovery: 0,
+      range: 16,
+      targeting: 'enemy' as const,
+      hudTags: ['interrupt' as const],
+      tags: ['interrupt'],
+      effects: [{ type: 'interrupt' as const, shape: { kind: 'target' as const } }],
+    };
+  const spawn = (human: boolean, x: number) =>
+    w.spawnPartyMember(makeTestMemberSpec('dps', { isPlayer: human, abilities: [ability], loadout: {} }), { x, z: 15 });
+  const player = spawn(true, 15),
+    bot = spawn(false, 16);
+  player.hp = 12;
+  bot.brain = createCompanionBrain('dps', { depth: 4 });
+  const foe = w.spawnEnemy('mob.ember.crusher', { x: 17, z: 16 }, { inCombat: true, abilities: ['mech.034'] });
+  foe.brain = null;
+  player.targetId = foe.id;
+  w.alertPack(foe, player.id);
+  w.drainEvents();
+  assert.ok(w.tryUseAbility(foe, 'mech.034', { targetId: player.id }));
+  w.dealDamage(player.id, foe, foe.stats.maxHp * 0.25, { raw: true, canCrit: false, ignoreArmor: true });
+  let t = 0,
+    count = 0;
+  w.onEvent((e) => {
+    if (e.type === 'interrupted' && e.id === foe.id) {
+      t = w.time;
+      count++;
+    }
+  });
+  run(w, 3);
+  assert.equal(count, 1);
+  assert.ok(t >= 2.4 - 0.45 && t < 2.4, `interrupt at ${t}`);
+});
+
+test('merge-gates: isolated simulation facts veto each gate, and one legal candidate is pulled after Point', async () => {
+  const { PartyBB } = await import('../../src/ai/party');
+  const { checkMerge } = await import('../../src/ai/waymaking');
+  const { makeTestMemberSpec, makeTestAbility } = await import('../../src/sim/testing');
+  const cases = [
+    'pass',
+    'lead',
+    'kind',
+    'bodies',
+    'pressure',
+    'mostly-won',
+    'load',
+    'party',
+    'count',
+    'conflict',
+    'humans',
+    'ground',
+  ];
+  for (const cause of cases) {
+    const w = arenaWorld(242, 55, 40),
+      self = spawnCompanion(w, 'tank', { x: 15, z: 18 });
+    self.brain = null;
+    const human = w.spawnPartyMember(makeTestMemberSpec('healer', { isPlayer: true }), { x: 13, z: 18 });
+    human.resource = human.stats.maxResource;
+    const spawn = (engaged: boolean, i: number) => {
+      const e = w.spawnEnemy(
+        'mob.ember.thrall',
+        { x: engaged ? 16 : 27, z: 17 + i * 0.1 },
+        { packId: engaged ? 8 : 9, inCombat: engaged },
+      );
+      e.brain = null;
+      return e;
+    };
+    const group = [spawn(true, 0)],
+      candidate = [spawn(false, 0)];
+    const objective = candidate[0].pos;
+    const runState = {
+      options: { depth: 6, partyMode: 'party' },
+      roomIndex: 0,
+      rooms: [{ kind: 'pack' }],
+      objectivePos: objective,
+      phase: 'active',
+      elapsed: 5,
+      timeLimit: 600,
+      forces: 1,
+      forcesRequired: 10,
+    } as RunState;
+    run(w, 3);
+    const bb = new PartyBB(self, w, 'tank', 'companion', () => runState);
+    bb.slate = getSlate(w, 6);
+    bb.depth = 6;
+    if (cause === 'lead') bb.leadSetting = 'follow';
+    if (cause === 'kind') runState.rooms[0].kind = 'arena';
+    if (cause === 'bodies') for (let i = 0; i < 9; i++) candidate.push(spawn(false, i + 1));
+    if (cause === 'pressure') bb.slate.pressure = 0.8;
+    if (cause === 'mostly-won') for (let i = 0; i < 3; i++) group.push(spawn(true, i + 1));
+    if (cause === 'load') {
+      group[0].tier = 'elite';
+      candidate.push(spawn(false, 1));
+      candidate.forEach((e) => (e.tier = 'elite'));
+    }
+    if (cause === 'party') human.resource = 0;
+    if (cause === 'count') bb.slate.extras = 2;
+    if (cause === 'conflict')
+      for (const e of [group[0], candidate[0]])
+        e.abilities.push({ def: getAbility('mech.096'), charges: 1, cooldownLeft: 0, lockout: 0 });
+    if (cause === 'humans') w.teleport(human, { x: 39, z: 18 });
+    if (cause === 'ground')
+      w.spawnZone({
+        ownerId: group[0].id,
+        team: 'hostile',
+        pos: self.pos,
+        def: { type: 'zone', at: 'self', shape: { kind: 'circle', radius: 2 }, duration: 9, onTick: [] },
+      });
+    assert.equal(checkMerge(bb, candidate, group), cause === 'pass' ? null : cause, cause);
+    if (cause === 'pass') {
+      self.brain = createCompanionBrain('tank', { depth: 6, getRun: () => runState });
+      let sign = -1;
+      w.onEvent((ev) => {
+        if (ev.type === 'abilityRelease' && ev.abilityId === 'ai.point') sign = w.time;
+      });
+      run(w, 8, () => candidate[0].inCombat);
+      assert.ok(sign >= 0 && candidate[0].inCombat);
+    }
+  }
+});

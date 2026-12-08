@@ -129,7 +129,14 @@ export function planPack(base: string[], s: Draw, rng: Rng): Body[] {
     if (kits.length) {
       const kit = rng.pick(kits);
       b.opts = { hpMult: 2.5, dmgMult: 1.15, forces: 14 };
-      tags(b, 'rank.great', 'kit.' + kit.id.split('.')[1], 'recipe.PR-07');
+      tags(
+        b,
+        'rank.great',
+        'kit.' + kit.id.split('.')[1],
+        'recipe.PR-07',
+        'band.' + band,
+        'budget.' + (s.small ? asks.smallKicks : asks.kicks)[limit - 1],
+      );
       attach(
         b,
         kit.patterns.slice(0, 2).map((id) => pattern(id)!),
