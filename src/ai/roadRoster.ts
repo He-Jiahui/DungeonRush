@@ -385,13 +385,26 @@ export function roadAttack(id: string, name: string, move: Move, power: number, 
   };
 }
 export function registerRoadFighters() {
-  const abilities: AbilityDef[] = [];
+  const jab: AbilityDef = {
+    id: 'e.road.haftjab', name: 'Haft Jab', description: 'A short, dodgeable jab with the haft of the weapon.',
+    range: 3, targeting: 'direction', cooldown: 0, castTime: 0.65, recovery: 0.65, tracking: true, tags: ['basic','melee'],
+    effects: [dmg({ kind: 'cone', range: 3, arcDeg: 70 }, 1.05, 'physical')], vfx: { release: 'thrust', anim: 'thrust' }, feel: 'small',
+  };
+  const abilities: AbilityDef[] = [jab];
   const enemies = fighters.map((f): EnemyDef => {
     const job = f.id.split('.').at(-1)!;
     const id = 'e.' + job + '.' + f.attack.toLowerCase().replace(/[^a-z]/g, '');
     const ranged = ['shot', 'mark', 'call', 'drain'].includes(f.move);
-    abilities.push(roadAttack(id, f.attack, f.move, f.forces === 6 ? 1.4 : 1));
+    const elite = f.forces === 6;
+    const committed = ['charge', 'ring', 'sweep'].includes(f.move);
+    const attack = roadAttack(id, f.attack, f.move, elite ? (committed ? 2.45 : 1.8) : 1);
+    if (elite) {
+      if (committed) attack.castTime = Math.max(1.2, attack.castTime);
+      else attack.cooldown *= 0.8;
+    }
+    abilities.push(attack);
     const owned = [id];
+    if (elite && f.move === 'charge') owned.push(jab.id);
     if (job === 'frontcaller') {
       const tailwind: AbilityDef = {
         id: 'e.frontcaller.tailwind',
@@ -462,7 +475,7 @@ export function registerRoadFighters() {
       abilities: owned,
       brain: ranged ? 'ai.ranged' : f.move === 'pounce' ? 'ai.flanker' : 'ai.melee',
       // The second spell answers a completed primary cast. Ordinary attack selection reserves it.
-      brainParams: { minRange: 12, maxRange: 17, ...(owned[1] ? { support: owned[1] } : {}) },
+      brainParams: { minRange: 12, maxRange: 17, ...(owned[1] && owned[1] !== jab.id ? { support: owned[1] } : {}) },
       tags: [kind, f.faction, f.move === 'call' ? 'caller' : ranged ? 'ranged' : 'melee'],
       visual: {
         archetype: f.visual,

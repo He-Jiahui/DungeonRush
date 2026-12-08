@@ -1,3 +1,5 @@
+import type { Band } from '../mechanics/library';
+import { WEAK_LINK, markedMember } from '../mechanics/pressure';
 /**
  * Generic boss brain: one behavior tree shared by every boss, driven by a per-boss BossScript (phases,
  * ability decks, intermissions, phase passives, soft enrage).
@@ -10,7 +12,7 @@
  *   4. committed    — an ability is winding up / channelling / recovering, or the boss is staggered: hold and face
  *   5. intermission — warded while adds / patterns play out; ends when adds die (after a minimum) or on timeout
  *   6. cast         — pick a card from the phase deck (distance band, no immediate repeat, forced ranged/area
- *                     cast after 3–4 melee actions, recent-use damping) once the between-action gap has elapsed
+ *                     cast after two melee actions, mark and party deadlines) once the between-action gap has elapsed
  *   7. approach     — path toward the current target (threat holder)
  */
 import type { Brain, Entity, IWorld, Vec2 } from '../core/types';
@@ -24,12 +26,12 @@ import {
 import { ST_ENRAGE, ST_QUICKEN, ST_SPREAD, ST_STACK, ST_WARD } from './mechanics';
 
 export type CardKind = 'melee' | 'ranged' | 'area' | 'signature';
-/** who a card is aimed at: the threat holder, the farthest party member (ranged pressure) or a random one */
-export type CardAim = 'threat' | 'far' | 'random';
+/** The victim is chosen before the cast. Wounded marks the lowest health fraction. */
+export type CardAim = 'threat' | 'far' | 'random' | 'wounded';
 
 export interface DeckCard {
   pattern?: string;
-  minBand?: import('../mechanics/library').Band;
+  minBand?: Band;
   ability: string;
   kind: CardKind;
   /** max edge-to-edge distance to the aimed target for the card to be playable (Infinity = any range) */
@@ -61,6 +63,7 @@ export interface PhaseScript {
   name: string;
   /** hp fraction at or below which the phase begins (phase 1 uses 1) */
   at: number;
+  /** Native cards in teaching order; marks and signatures reserve two slots. */
   deck: DeckCard[];
   /** apply the shared quickening (≈0.9× wind-ups) from this phase on */
   quicken?: boolean;
@@ -69,6 +72,22 @@ export interface PhaseScript {
   /** summoned at phase start without an intermission (mini-boss escalation) */
   adds?: { id: string; count: number }[];
   passive?: PatternScript;
+}
+
+// These arrays also feed the HUD. Card objects are shared with the Folio's later pattern binding.
+const bandDecks = new WeakMap<PhaseScript, Map<number, DeckCard[]>>();
+/** Count every playable card, even a native card without a Folio pattern binding. */
+export function phaseCards(phase: PhaseScript, band: Band, solo = false): DeckCard[] {
+  const limit = 3 + Math.max(1, band - Number(solo));
+  let bands = bandDecks.get(phase);
+  if (!bands) { bands = new Map(); bandDecks.set(phase, bands); }
+  const key = band * 2 + Number(solo), cached = bands.get(key);
+  if (cached) return cached;
+  const available = phase.deck.filter(c => !c.minBand || c.minBand <= band);
+  const pressure = (c: DeckCard) => c.ability === WEAK_LINK || c.kind === 'signature';
+  const cards = [...available.filter(pressure), ...available.filter(c => !pressure(c))].slice(0, limit);
+  bands.set(key, cards);
+  return cards;
 }
 
 export interface BossScript {
@@ -119,14 +138,13 @@ class BossBrain implements Brain {
   private lastAbility: string | null = null;
   private readonly history: string[] = [];
   private meleeStreak = 0;
-  private meleeLimit = 3;
   // seekSight: time without sight of the target, stall watch and detour state (execution-local)
   private sightLostT = 0;
   private stallT = 0;
   private readonly stallFrom: Vec2 = { x: 0, z: 0 };
   private readonly detourPath: Vec2[] = [];
   private detourT = 0;
-  // reused per decision so card selection does not allocate
+  // Reuse candidate buffers across decisions.
   private readonly cands: DeckCard[] = [];
   private readonly candTargets: Entity[] = [];
   private readonly candWeights: number[] = [];
@@ -180,12 +198,18 @@ class BossBrain implements Brain {
     if (this.script.seekSight) this.sightLostT = t && self.inCombat && !world.lineOfSight(self.pos, t.pos) ? this.sightLostT + dt : 0;
   }
 
+  // Deadlines count real combat time. They never interrupt a committed tell or an intermission.
+  private markDue = 0;
+  private partyDue = 0;
+  private previousMark?: number;
+
   private engage(): void {
     this.engaged = true;
     bumpEpoch(this.self);
     this.setPhase(1);
     this.fightTime = 0;
     this.gap = 0.8;
+    this.markDue = 3; this.partyDue = 7; this.previousMark = undefined;
     this.passiveT = 0;
     this.passiveRuns = 0;
   }
@@ -356,6 +380,7 @@ class BossBrain implements Brain {
 
   private aimTarget(aim: CardAim): Entity | null {
     if (aim === 'threat') return this.target;
+    if (aim === 'wounded') return markedMember(this.world, this.self, 45, true, this.previousMark);
     const party = livingParty(this.world);
     if (party.length === 0) return null;
     if (aim === 'far') return farthestFrom(party, this.self.pos);
@@ -368,8 +393,7 @@ class BossBrain implements Brain {
     if (this.script.seekSight && this.target && !world.lineOfSight(self.pos, this.target.pos) && this.sightLostT < SIGHT_PATIENCE) return 'failure';
     cands.length = 0;
     candTargets.length = 0;
-    for (const card of this.phaseScript.deck) {
-      if(card.minBand && card.minBand>Number(self.custom.band??1))continue;
+    for (const card of phaseCards(this.phaseScript, (self.custom.band ?? 1) as Band, world.partyMode === 'solo')) {
       if (world.canUse(self, card.ability) !== 'ok') continue;
       const t = this.aimTarget(card.aim);
       if (!t) continue;
@@ -378,15 +402,17 @@ class BossBrain implements Brain {
       candTargets.push(t);
     }
     if (cands.length === 0) return 'failure';
-    // variety: no immediate repeat; after 3–4 melee actions only ranged / area / signature cards qualify
-    let forceRanged = false;
-    if (this.meleeStreak >= this.meleeLimit) for (const c of cands) if (c.kind !== 'melee') forceRanged = true;
+    // Give each due pressure lane the first playable turn; interleave the boss's own deck between deadlines.
+    const dueAt = (c: DeckCard) => c.ability === WEAK_LINK ? this.markDue : c.kind === 'signature' ? this.partyDue : Infinity;
+    const oldest = Math.min(...cands.map(dueAt));
+    const active = (c: DeckCard) => dueAt(c) === (oldest <= this.fightTime ? oldest : Infinity);
+    const alternate = cands.some(c => active(c) && c.ability !== this.lastAbility);
+    const eligible = (c: DeckCard) => active(c) && (!alternate || c.ability !== this.lastAbility);
+    const forceRanged = this.meleeStreak >= 2 && cands.some(c => eligible(c) && c.kind !== 'melee');
     let total = 0;
     candWeights.length = 0;
     for (const c of cands) {
-      let w = c.weight;
-      if (cands.length > 1 && c.ability === this.lastAbility) w = 0;
-      if (forceRanged && c.kind === 'melee') w = 0;
+      let w = eligible(c) && (!forceRanged || c.kind !== 'melee') ? c.weight : 0;
       if (this.history.includes(c.ability)) w *= 0.35;
       candWeights.push(w);
       total += w;
@@ -403,14 +429,16 @@ class BossBrain implements Brain {
     if (!world.tryUseAbility(self, card.ability, { yaw: yawTo(self.pos, t.pos), point: vcopy(t.pos), targetId: t.id })) return 'failure';
     // heavy blows are aimed at a guardian; against anyone else they land where the target stood when the wind-up began
     if (t.role !== 'tank' && self.action && isTankbuster(self, card.ability)) self.action.targetId = null;
+    if (card.ability === WEAK_LINK || card.kind === 'signature') {
+      const due = this.fightTime + self.abilities.find(s => s.def.id === card.ability)!.def.cooldown;
+      if (card.ability === WEAK_LINK) { this.markDue = due; this.previousMark = t.id; }
+      else this.partyDue = due;
+    }
     this.lastAbility = card.ability;
     this.history.push(card.ability);
     if (this.history.length > 3) this.history.shift();
     if (card.kind === 'melee') this.meleeStreak++;
-    else {
-      this.meleeStreak = 0;
-      this.meleeLimit = world.rng.chance(0.5) ? 3 : 4;
-    }
+    else this.meleeStreak = 0;
     const aggression = typeof self.custom.aggression === 'number' && self.custom.aggression > 0 ? self.custom.aggression : 1;
     this.gap = this.script.gap / Math.max(0.25, aggression);
     return 'success';
@@ -498,6 +526,13 @@ function isTankbuster(self: Entity, abilityId: string): boolean {
 
 export const bossThresholds=new Map<string,number[]>();
 export function registerBossBrain(script: BossScript): void {
+  const cards = getEnemy(script.id).abilities;
+  if (!cards.includes(WEAK_LINK)) cards.push(WEAK_LINK);
+  for (const phase of script.phases) {
+    if (!phase.deck.some(c => c.ability === WEAK_LINK))
+      phase.deck.push({ ability: WEAK_LINK, pattern: 'MP-005', kind: 'ranged', aim: 'wounded', reach: 45, weight: 1 });
+    bandDecks.delete(phase);
+  }
   bossThresholds.set(script.id,script.phases.slice(1).map(p=>p.at));
   registerBrain(script.id, (self, world) => new BossBrain(self, world, script));
 }

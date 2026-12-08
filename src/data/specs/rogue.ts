@@ -1,9 +1,11 @@
 import { CRIT_ZONE } from '../../core/damage';
-import type { AbilityDef, ClassDef, CustomEffectFn, EffectDef, SpecDef } from '../../core/types';
+import type { AbilityDef, ClassDef, CustomEffectFn, EffectDef, Entity, SpecDef } from '../../core/types';
 import {delivers, buff, builder, circle, damage, dash, debuff, dodge, heritageWithFourth, interrupt, script, self, specialization, status, target, zone } from './skills';
 
 const venom = (stacks = 1): EffectDef => ({type:'status', status:'st.rog.venom', stacks});
 const shroud = 'st.rog.shroud';
+const hidden = (source: Entity) => source.statuses.some(s => s.id === shroud);
+const coshStun = (s: Entity, t: Entity) => hidden(s) || (s.pos.x-t.pos.x)*Math.sin(t.yaw)+(s.pos.z-t.pos.z)*Math.cos(t.yaw)<0;
 const cracked = status('st.sundered');
 export const statuses = [
   debuff('st.rog.wire','Wire Wound','Bleeds while the wire holds.',6,{dot:{interval:1,amount:{power:.08}}}),
@@ -36,11 +38,11 @@ export const customEffects: Record<string,CustomEffectFn> = {
   'rog.septic':delivers({effects: [venom()]}, byStacks(false)), 'rog.consumeVenom':byStacks(true),
   'rog.collectDebt':(_w,{caster})=>{caster.resource=Math.min(caster.stats.maxResource,caster.resource+60);const skill=caster.abilities.find(a=>a.def.id==='rog.turncloak');if(skill){skill.charges=skill.def.charges??1;skill.cooldownLeft=0;}},
   'rog.double':(w,c)=>{const t=c.target;if(!t)return;const crit=t.stunned||w.hasStatus(t,'st.sundered');w.applyEffects(c.caster,[{type:'damage',shape:target,amount:{power:.45*(crit?CRIT_ZONE * (1 + c.caster.stats.critBonus):1)},canCrit:!crit}],c);},
-  'rog.dust':(w,c)=>{const t=c.target;if(!t)return;if(t.tier==='boss'||t.tier==='miniboss')w.dealDamage(c.caster.id,t,1,{stagger:60,abilityId:c.abilityId});else w.applyStatus(t,'st.rog.dazed',{duration:t.tier==='elite'?1.2:2.5,srcId:c.caster.id});},
-  'rog.cosh':(w,c)=>{const t=c.target;if(t && (w.hasStatus(c.caster,shroud)||(c.caster.pos.x-t.pos.x)*Math.sin(t.yaw)+(c.caster.pos.z-t.pos.z)*Math.cos(t.yaw)<0))w.applyStatus(t,'st.rog.dazed',{duration:.8,srcId:c.caster.id});},
-  'rog.arrive':(w,c)=>{const hidden=w.hasStatus(c.caster,shroud);w.applyEffects(c.caster,[blinkBehind,damage(hidden?192:120),...(hidden?[status('st.rog.dazed',target,1.5)]:[])],c);},
-  'rog.lull':(w,c)=>{const t=c.target;if(!t||t.tier==='boss'||t.tier==='miniboss')return;w.applyStatus(t,'st.rog.lull',{srcId:c.caster.id,duration:(w.hasStatus(c.caster,shroud)?6:4)*(t.tier==='elite'?.5:1)});},
-  'rog.coin':(w,c)=>{for(const e of w.enemiesOf(c.caster)){if(Math.hypot(e.pos.x-c.aimPoint.x,e.pos.z-c.aimPoint.z)>6)continue;e.yaw=Math.atan2(c.aimPoint.x-e.pos.x,c.aimPoint.z-e.pos.z);w.applyStatus(e,'st.rog.coin',{srcId:c.caster.id});for(const ally of w.party())if(ally.role!=='tank'&&e.threat[ally.id])e.threat[ally.id]*=.7;}},
+  'rog.dust':delivers({effects:[status('st.rog.dazed')]},(w,c)=>{const t=c.target;if(!t)return;if(t.tier==='boss'||t.tier==='miniboss')w.dealDamage(c.caster.id,t,1,{stagger:60,abilityId:c.abilityId});else w.applyStatus(t,'st.rog.dazed',{duration:t.tier==='elite'?1.2:2.5,srcId:c.caster.id});}),
+  'rog.cosh':delivers({controlStatus:(s,t)=>coshStun(s,t)?'st.rog.dazed':undefined},(w,c)=>{const t=c.target;if(t && coshStun(c.caster,t))w.applyStatus(t,'st.rog.dazed',{duration:.8,srcId:c.caster.id});}),
+  'rog.arrive':delivers({controlStatus:s=>hidden(s)?'st.rog.dazed':undefined},(w,c)=>{const stun=hidden(c.caster);w.applyEffects(c.caster,[blinkBehind,damage(stun?192:120),...(stun?[status('st.rog.dazed',target,1.5)]:[])],c);}),
+  'rog.lull':delivers({effects:[status('st.rog.lull')]},(w,c)=>{const t=c.target;if(!t||t.tier==='boss'||t.tier==='miniboss')return;w.applyStatus(t,'st.rog.lull',{srcId:c.caster.id,duration:(w.hasStatus(c.caster,shroud)?6:4)*(t.tier==='elite'?.5:1)});}),
+  'rog.coin':delivers({effects:[status('st.rog.coin')]},(w,c)=>{for(const e of w.enemiesOf(c.caster)){if(Math.hypot(e.pos.x-c.aimPoint.x,e.pos.z-c.aimPoint.z)>6)continue;e.yaw=Math.atan2(c.aimPoint.x-e.pos.x,c.aimPoint.z-e.pos.z);w.applyStatus(e,'st.rog.coin',{srcId:c.caster.id});for(const ally of w.party())if(ally.role!=='tank'&&e.threat[ally.id])e.threat[ally.id]*=.7;}}),
 };
 // Skill catalogue
 const skill = builder('rog', 'physical', '🗡', 'slash_arc');

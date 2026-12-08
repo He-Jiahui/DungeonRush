@@ -386,6 +386,9 @@ background:linear-gradient(180deg,rgba(var(--accent-rgb),.10),transparent 35%),v
 
 /* ───────── HUD ───────── */
 .dr-hud{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.dr-pressure-warnings{display:grid;gap:.18em;max-width:100%;font-size:.92em;font-weight:700;color:#fff7c9;text-shadow:0 1px 2px #101017}
+.dr-pressure-warning{display:flex;align-items:center;justify-content:space-between;gap:.7em;padding:.25em .65em;border:1px solid #c6ab80;border-left:4px double #fff7c9;background:#22202bf2;border-radius:.2em;line-height:1.25}
+.dr-pressure-warning time{white-space:nowrap;font-variant-numeric:tabular-nums}.dr-pressure-warning[hidden],.dr-pressure-warnings[hidden]{display:none}
 .dr-hud-top{position:absolute;top:calc(var(--pad) * .9);left:50%;transform:translateX(-50%);width:min(44em,54vw);display:flex;flex-direction:column;align-items:center;gap:.5em}
 .dr-hud-left{position:absolute;top:calc(var(--pad) * .9);left:var(--pad);width:min(14.5em,30vw)}
 .dr-hud-right{position:absolute;top:calc(var(--pad) * .9);right:var(--pad);width:min(16em,34vw);display:flex;flex-direction:column;gap:.5em;align-items:stretch}

@@ -144,6 +144,8 @@ interface EffectBase {
 
 export interface DamageEffect extends EffectBase {
   type: 'damage';
+  /** Hostile cast only: resolves on the warned seats, even through a dodge. */
+  unavoidable?: 'marked' | 'party';
   shape: Shape;
   amount: Scaling;
   school?: School;
@@ -340,9 +342,11 @@ export interface EffectCtx {
   amountMult?: number;
 }
 export type CustomEffectFn = ((world: IWorld, ctx: EffectCtx, params: Record<string, number | string | boolean>) => void) & {
-  /** Read by UI composition. The simulation invokes only the callback itself. */
+  /** Declarative payload for UI composition and cast assist. */
   readonly delivery?: {
     readonly effects?: readonly EffectDef[];
+    /** Status this scripted control can actually apply to this candidate at aim time. */
+    readonly controlStatus?: (source: Entity, target: Entity) => string | undefined;
     readonly pulses?: {kind: 'heal' | 'cleanse'; count: number; interval: number};
   };
 };
@@ -464,6 +468,8 @@ export interface ActionState {
   yaw: number;
   aimPoint: Vec2;
   targetId: number | null;
+  /** Seats warned when a guaranteed hit began. A late arrival never inherits that hit. */
+  warnedIds?: number[];
   /** time until next channel tick */
   tickLeft: number;
   /** telegraph resolved in world space (null when none) */
@@ -1067,7 +1073,7 @@ export interface ProjectileSpec {
 
 export interface IWorld {
   readonly seed: number;
-  evalScaling(s:Scaling,caster:Entity,target:Entity|null):number;
+  evalScaling(s:Scaling,caster:Entity,target:Entity|null,kind?:School|'heal'):number;
   estimateLoss(src:Entity,target:Entity,strike:number,def:AbilityDef):number;
   partyMode?: PartyMode;
   bloodKinship?: boolean;

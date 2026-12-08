@@ -1,3 +1,4 @@
+import { pressureHit } from '../core/castResponse';
 import { pointInShape, vdist } from '../core/math';
 import type { AbilityDef, Entity, IWorld, Vec2 } from '../core/types';
 import { bandOf, pattern, severityOf, type Severity } from '../mechanics/library';
@@ -28,6 +29,8 @@ export const loadOf = (e: Entity) =>
             ? 3
             : 8;
 export function estimateHit(w: IWorld, src: Entity, def: AbilityDef, target: Entity) {
+  const guaranteed = pressureHit(def);
+  if (guaranteed) return w.estimateLoss(src, target, w.evalScaling(guaranteed.amount, src, target, guaranteed.school ?? def.school), def);
   let strike = 0;
   allEffectsOf(def, (e) => {
     if (e.type === 'damage') strike += w.evalScaling(e.amount, src, target);
@@ -134,12 +137,12 @@ export class Slate {
       const def = e.abilities.find((x) => x.def.id === a.abilityId)?.def;
       if (!def) continue;
       const row = pattern(def.pattern);
-      if (!a.telegraph && !row) continue;
-      const left = a.phase === 'channel' ? a.tickLeft : a.duration - a.t;
+      if (!a.telegraph && !row && !a.warnedIds) continue;
+      const left = a.phase === 'channel' ? a.tickLeft : a.duration - a.t + (a.warnedIds ? def.channel?.interval ?? 0 : 0);
       if (left > 3) continue;
       for (const m of party) {
         if (
-          !row?.partyFail &&
+          a.warnedIds ? !a.warnedIds.includes(m.id) : !row?.partyFail &&
           (a.telegraph
             ? !pointInShape(a.telegraph, m.pos, m.radius)
             : a.targetId !== m.id && !row?.tags.includes('pulse') && !row?.tags.includes('signature'))
@@ -157,7 +160,7 @@ export class Slate {
           severity,
           fatal: loss >= 0.9 * m.hp || severity === 'knell' || !!row?.partyFail,
           partyFail: !!row?.partyFail,
-          avoidable: !!a.telegraph && !row?.partyFail && !row?.tags.includes('unavoidable'),
+          avoidable: !a.warnedIds && !!a.telegraph && !row?.partyFail && !row?.tags.includes('unavoidable'),
         });
       }
     }

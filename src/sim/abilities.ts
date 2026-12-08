@@ -1,10 +1,11 @@
+import { assistHalfAngle, preferCasting } from './castAssist';
+import { pressureHit } from '../core/castResponse';
 import {modifiedCast as statusCast} from '../core/castModifiers';
 import {gearCast} from './gear/casts';
 import {factor} from './gear/engine';
 import {packCast} from '../mechanics/castBudget';
 import { hasAbility,getStatus } from '../core/registry';
 import { angleDiff, clamp, DEG, vdist, yawDir, yawTo } from '../core/math';
-import { TUNING } from '../core/tuning';
 import { INPUT_BUFFER } from '../core/types';
 import type { AbilityDef, AbilityState, ActionState, AimInput, EffectCtx, Entity, UseCheck, Vec2 } from '../core/types';
 import { runEffects } from './effects';
@@ -21,11 +22,9 @@ function modifiedCast(e:Entity, base:AbilityDef, world?:World, target?:Entity|nu
 }
 /** a basic-chain step may cut its predecessor's recovery once this fraction of it has elapsed */
 const CHAIN_CANCEL_AT = 0.5;
-/** aim assist narrows from the soft-lock arc to this half-angle at the edge of its reach */
-const ASSIST_MIN_HALF = 10 * DEG;
-const ASSIST_NEAR = 4;
 
 export interface UsePlan {
+  preserveLock?: boolean;
   yaw: number;
   aimPoint: Vec2;
   target: Entity | null;
@@ -63,7 +62,6 @@ function assistTarget(w: World, e: Entity, def: AbilityDef, yaw: number): Entity
   if (def.tags?.includes('dodge')) return null;
   const reach = Math.max(0, def.range) * 1.2;
   if (reach <= 0) return null;
-  const wide = (TUNING.player.softLockArc * DEG) / 2;
   let best: Entity | null = null;
   let bestD = Infinity;
   for (const c of w.entities) {
@@ -71,9 +69,7 @@ function assistTarget(w: World, e: Entity, def: AbilityDef, yaw: number): Entity
     const d = vdist(e.pos, c.pos);
     const edge = Math.max(0, d - c.radius);
     if (edge > reach) continue;
-    const half = edge <= ASSIST_NEAR || reach <= ASSIST_NEAR
-      ? wide
-      : wide + (ASSIST_MIN_HALF - wide) * clamp((edge - ASSIST_NEAR) / (reach - ASSIST_NEAR), 0, 1);
+    const half = assistHalfAngle(edge, reach);
     if (Math.abs(angleDiff(yaw, yawTo(e.pos, c.pos))) > half) continue;
     if (!w.lineOfSight(e.pos, c.pos)) continue;
     // keep the current soft-lock when it qualifies, so assist does not hop between adjacent targets
@@ -110,6 +106,11 @@ function planTargeting(w: World, e: Entity, def: AbilityDef, aim: AimInput | und
   const point = aim && aim.point !== undefined ? aim.point : e.intent.aimPoint;
   const tid = aim && aim.targetId !== undefined ? aim.targetId : e.intent.targetId;
   const validPoint = point && Number.isFinite(point.x) && Number.isFinite(point.z) ? point : null;
+  const caster = preferCasting(w, e, def, yaw0, validPoint, tid);
+  if (caster) {
+    const aimPoint = def.targeting === 'ground' ? clampGround(w, e, def, caster.pos) : { ...caster.pos };
+    return { check: 'ok', plan: { yaw: yawTo(e.pos, caster.pos), aimPoint, target: caster, preserveLock: !!aliveEnemy(w, e, e.intent.targetId) && caster.id !== e.intent.targetId } };
+  }
   switch (def.targeting) {
     case 'none': {
       const target = aliveEnemy(w, e, tid) ?? aliveEnemy(w, e, e.targetId);
@@ -235,13 +236,17 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   }
   e.resource = Math.max(0, e.resource - (def.cost ?? 0));
 
-  const cast = (Math.max(0, def.castTime)+(def.id==='boss.vharn.pyre'?.25*Number(e.custom.threadTokens??0):0)) * (def.id.startsWith('ai.point')?1:hasteScale(e)/Number(e.custom.beatHaste??1));
-  if (e.kind === 'player' && plan.target && plan.target.team !== e.team) e.targetId = plan.target.id;
+  const scaledCast = (Math.max(0, def.castTime)+(def.id==='boss.vharn.pyre'?.25*Number(e.custom.threadTokens??0):0)) * (def.id.startsWith('ai.point')?1:hasteScale(e)/Number(e.custom.beatHaste??1));
+  const pressure = e.team === 'hostile' ? pressureHit(def)?.unavoidable : undefined;
+  // The advertised preparation window survives quickening, enrage and objective haste.
+  const cast = pressure ? Math.max(1.6, st.def.castTime, scaledCast) : scaledCast;
+  if (e.kind === 'player' && !plan.preserveLock && plan.target && plan.target.team !== e.team) e.targetId = plan.target.id;
   const telegraph = telegraphFor(def, e.team === 'hostile', e.pos, plan.yaw, plan.aimPoint, plan.target);
   const action: ActionState = {
     abilityId: def.id, phase: 'windup', t: 0, duration: cast, yaw: plan.yaw, aimPoint: plan.aimPoint,
     targetId: plan.target ? plan.target.id : null, tickLeft: 0, telegraph,
   };
+  if (pressure) action.warnedIds = pressure === 'party' ? w.party().map(m => m.id) : plan.target ? [plan.target.id] : [];
   e.action = action;
   e.yaw = plan.yaw;
   r.actionTick = w.tick;
@@ -268,11 +273,15 @@ function effectCtx(w: World, e: Entity, a: ActionState): EffectCtx {
 
 function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
   const def = w.rt(e).castSnapshot?.def??st.def;
+  const context = effectCtx(w, e, a);
+  // Body separation can move a caster on the release tick. A committed cone or lane lands
+  // at the last origin shown to players, even if the caster has since been nudged sideways.
+  if (e.team === 'hostile' && (a.telegraph?.kind === 'cone' || a.telegraph?.kind === 'line'))
+    context.origin = { ...a.telegraph.pos };
   w.emit({
-    type: 'abilityRelease', id: e.id, abilityId: def.id, yaw: a.yaw, pos: { x: e.pos.x, z: e.pos.z },
+    type: 'abilityRelease', id: e.id, abilityId: def.id, yaw: a.yaw, pos: { ...context.origin },
     aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, feel: def.feel ?? 'small',
   });
-  const context = effectCtx(w,e,a);
   const echo = w.rt(e).castSnapshot?.echo ?? 0;
   runEffects(w, def.effects, context, w.newSerial());
   if (echo && e.alive) runEffects(w, def.effects, {...context,amountMult:(context.amountMult??1)*echo}, w.newSerial());
@@ -290,8 +299,9 @@ function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
     if(def.circuit){w.rt(e).circuit={origin:{...e.pos},visited:new Set()};w.deriveFlags(e);}
     a.phase = 'channel';
     a.t = 0;
-    a.duration = def.channel.duration * hasteScale(e)/Number(e.custom.beatHaste??1);
-    a.tickLeft = Math.max(1e-3, def.channel.interval) * hasteScale(e)/Number(e.custom.beatHaste??1);
+    const tempo = a.warnedIds ? 1 : hasteScale(e) / Number(e.custom.beatHaste ?? 1);
+    a.duration = def.channel.duration * tempo;
+    a.tickLeft = Math.max(1e-3, def.channel.interval) * tempo;
     return;
   }
   toRecovery(w, e, def, a);
@@ -353,7 +363,7 @@ export function advanceActions(w: World, dt: number): void {
     } else if (a.phase === 'channel') {
       if (def.tracking) retarget(w, e, def, a);
       a.tickLeft -= dt;
-      const interval = Math.max(1e-3, def.channel?.interval ?? 1) * hasteScale(e)/Number(e.custom.beatHaste??1);
+      const interval = Math.max(1e-3, def.channel?.interval ?? 1) * (a.warnedIds ? 1 : hasteScale(e) / Number(e.custom.beatHaste ?? 1));
       while (a.tickLeft <= 1e-6 && e.action === a && e.alive) {
         a.tickLeft += interval;
         if(def.circuit&&r.circuit){

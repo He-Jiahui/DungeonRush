@@ -29,15 +29,15 @@ const abilities: AbilityDef[] = [
     { id: 'boss.vharn.arc', name: 'Unquenched Arc', description: 'A burning greatsword arc: 150 fire in an 8 m, 110° cone, knocking back and igniting.',
       icon: '🗡', school: 'fire', tags: ['melee', 'aoe', 'cleave'], feel: 'medium', sfx: 'boss_swing',
       vfx: { cast: 'weapon_glow', release: 'slash_arc', impact: 'fire', anim: 'swing_r', color: FLAME } },
-    { cooldown: 6, castTime: 1.2, recovery: 1.0, range: 8 }, 'direction',
+    { cooldown: 4.5, castTime: 1.2, recovery: 1.0, range: 8 }, 'direction',
     [dmg({ kind: 'cone', range: 8, arcDeg: 110 }, 1.5, 'fire', { knockback: 3, feel: 'medium', onHit: [primer('st.ignited', 6)] })],
   ),
   strike(
-    { id: 'boss.vharn.brand', name: 'Searing Brand', description: 'Drives the blade into its target: 280 physical in a 2.4 m circle. Mitigate, or dodge at the last moment. Against anyone but a guardian it lands where they stood when the wind-up began.',
+    { id: 'boss.vharn.brand', name: 'Searing Brand', description: 'Drives the blade into its target: 340 physical in a 2.4 m circle. Mitigate, or dodge at the last moment. Against anyone but a guardian it lands where they stood when the wind-up began.',
       icon: '⚔', school: 'physical', tags: ['melee', 'heavy', 'tankbuster'], feel: 'large', sfx: 'boss_slam',
       vfx: { cast: 'weapon_glow', release: 'slam', impact: 'burst', anim: 'overhead', color: FLAME } },
     { cooldown: 12, castTime: 1.5, recovery: 1.1, range: 7 }, 'enemy',
-    [dmg({ kind: 'circle', radius: 2.4, at: 'aim' }, 2.8, 'physical', { feel: 'large' })],
+    [dmg({ kind: 'circle', radius: 2.4, at: 'aim' }, 3.4, 'physical', { feel: 'large' })],
   ),
   scripted(
     { id: 'boss.vharn.lances', name: 'Cinder Lances', description: 'Hurls a lane of cinders at every player: 140 fire along each 24 m lane after 1.3 s. In the last phase more lanes fan out.',
@@ -56,7 +56,7 @@ const abilities: AbilityDef[] = [
   {
     id: 'boss.vharn.pyre', name: 'Pyre Invocation',
     description: 'Interruptible. Calls the forge for 3 s; if it finishes, every player takes 160 fire and Vharn deals 20% more damage [×] for 15 s.',
-    icon: '🕯', school: 'fire', cooldown: 26, castTime: 3.0, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
+    icon: '🕯', school: 'fire', cooldown: 15, castTime: 3.0, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
     interruptible: true, tags: ['signature', 'aoe', 'interruptible'], feel: 'large', sfx: 'boss_signature',
     vfx: { cast: 'charge_glow', release: 'nova', impact: 'fire', anim: 'channel', color: FLAME },
     effects: [partyWide(1.6, 'fire'), onSelf(STOKED)],
@@ -168,9 +168,9 @@ export const bossScript: BossScript = {
   gap: 0.6,
   selfStatuses: [STOKED],
   phases: [
-    { name: 'The Blade', at: 1, deck: [ARC, BRAND, LANCES, KINDLE, PYRE] },
+    { name: 'The Blade', at: 1, deck: [BRAND, KINDLE, LANCES, ARC, PYRE] },
     {
-      name: 'The Forge', at: 0.66, deck: [ARC, BRAND, LANCES, SLAGFALL, BURDEN, TURN, PYRE],
+      name: 'The Forge', at: 0.66, deck: [BURDEN, SLAGFALL, BRAND, TURN, LANCES, ARC, PYRE],
       announce: 'Vharn rises into the forge-light.',
       intermission: {
         announce: 'His oathsworn answer the forge. Cut them down!',
@@ -180,7 +180,7 @@ export const bossScript: BossScript = {
       },
     },
     {
-      name: 'Unquenched', at: 0.33, quicken: true, deck: [ARC, BRAND, LANCES, SLAGFALL, KINDLE, TURN, PYRE],
+      name: 'Unquenched', at: 0.33, quicken: true, deck: [LANCES, TURN, ARC, KINDLE, SLAGFALL, BRAND, PYRE],
       announce: 'The forge floor buckles. Hold the centre!',
       intermission: {
         announce: 'Cinders boil up from the cracks.',

@@ -1,3 +1,4 @@
+import { kickWindow } from '../core/castResponse';
 import { vdist } from '../core/math';
 import type { AbilityDef, Entity } from '../core/types';
 import { pattern, severityOf } from '../mechanics/library';
@@ -17,7 +18,8 @@ function kit(e: Entity) {
 export function ownsKick(bb: PartyBB, h: Entity, ability: AbilityDef, reserve = false) {
   const s = bb.slate,
     a = h.action;
-  if (!s || !a) return true;
+  if (!a || !kickWindow(h, ability)) return false;
+  if (!s) return true;
   const row = pattern(ability.pattern),
     sev = row ? severityOf(row, s.band, ability) : 'strike';
   const world = bb.world,

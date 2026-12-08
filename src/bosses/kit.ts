@@ -14,7 +14,7 @@ export const primer = (status: string, duration: number): CustomEffect => script
 /** radius that covers any arena: used by party-wide signature punishments */
 export const ARENA_WIDE = 40;
 export const partyWide = (power: number, school: School, onHit?: EffectDef[]): DamageEffect =>
-  dmg({ kind: 'circle', radius: ARENA_WIDE }, power, school, { feel: 'large', onHit });
+  dmg({ kind: 'circle', radius: ARENA_WIDE }, power, school, { feel: 'large', unavoidable: 'party', onHit });
 export const onSelf = (status: string, duration?: number): EffectDef => ({
   type: 'status', status, duration, affects: 'self', shape: { kind: 'circle', radius: 1 },
 });

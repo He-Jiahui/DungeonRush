@@ -1,3 +1,4 @@
+import { kickWindow, pressureHit } from '../core/castResponse';
 import {signStrip} from '../mechanics/signs';
 import {atlasSigns} from '../ui/glyphs/mech';
 import {pattern,severityOf,bandOf} from '../mechanics/library';
@@ -1082,7 +1083,7 @@ export class FxSystem {
       const inside = !!player && pointInShape(shape, player.pos, player.radius),
         priority = clarityOf(mark.severity, p, inside, personal);
       marks.push({ shape, mark, p, priority, armed, pattern, order });
-      if (mark.verb !== 'hide' && mark.verb !== 'interrupt') this.clarity.hazards.push({ shape, priority });
+      if (mark.verb !== 'hide' && mark.verb !== 'interrupt' && mark.verb !== 'brace') this.clarity.hazards.push({ shape, priority });
       if (!priority && (visible(shape.pos) || inside || this.distToPlayer(shape.pos.x, shape.pos.z) <= 25))
         urgent = true;
     };
@@ -1091,13 +1092,14 @@ export class FxSystem {
       const a = e.action,
         v = this.d.actors.get(e.id);
       if (!a || !(a.phase === 'windup' || a.phase === 'channel')) continue;
-      const def = hasAbility(a.abilityId) ? getAbility(a.abilityId) : undefined;
+      const def = e.abilities.find(st => st.def.id === a.abilityId)?.def ?? (hasAbility(a.abilityId) ? getAbility(a.abilityId) : undefined);
       let shape = a.telegraph;
       const dash = def?.effects.find((f) => f.type === 'dash');
       if (shape?.kind === 'line' && dash?.distance === 5 && shape.length === 12) shape = { ...shape, length: 5 };
       const m = hostileMark(a.abilityId, def, shape, e.tier),
         p = clamp01(a.t / Math.max(0.001, a.duration)),
         personal = a.targetId === this.playerId;
+      if (m.verb === 'interrupt' && def?.interruptible && !kickWindow(e, def)) { m.verb = 'brace'; m.also = undefined; }
       if ((m.severity >= 2 || m.verb === 'interrupt') && v)
         this.d.glyphs.add(
           v.x,
@@ -1108,7 +1110,8 @@ export class FxSystem {
           C1.setHex(m.verb === 'interrupt' ? INTERRUPT_COLOR : INSTRUCT_COLOR),
           1,
         );
-      if (m.verb === 'tankbuster' && a.targetId !== null) {
+      const pressure = a.warnedIds && pressureHit(def)?.unavoidable;
+      if ((m.verb === 'tankbuster' || pressure === 'marked') && a.targetId !== null) {
         const target = this.d.actors.get(a.targetId);
         if (target)
           this.d.glyphs.add(
@@ -1116,12 +1119,18 @@ export class FxSystem {
             target.topY() + 1.25,
             target.z,
             0.62,
-            verbTile('tankbuster'),
+            verbTile(pressure ? 'brace' : 'tankbuster'),
             C1.setHex(INSTRUCT_COLOR),
             1,
           );
       }
-      if (personal || (shape && player && pointInShape(shape, player.pos, player.radius))) direction(e.pos, m.severity);
+      if (personal || a.warnedIds?.includes(this.playerId) || (shape && player && pointInShape(shape, player.pos, player.radius))) direction(e.pos, m.severity);
+      const marked = pressure === 'marked' && a.targetId !== null ? world.getEntity(a.targetId) : undefined;
+      if (marked?.alive) add({ kind: 'circle', pos: marked.pos, yaw: 0, radius: marked.radius + 0.5 }, { verb: 'brace', severity: 3 }, p, personal);
+      if (pressure === 'party' && a.phase === 'windup')
+        add({ kind: 'circle', pos: e.pos, yaw: 0, radius: 1 + 9 * p }, { verb: 'brace', severity: 3 }, p, true);
+      // A marked seat carries the tell with them; do not paint a second, dodgeable floor footprint.
+      if (pressure) shape = null;
       if (m.verb === 'interrupt') {
         const ready = player && anySlotAction(player,
           (a) =>

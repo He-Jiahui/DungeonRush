@@ -388,7 +388,7 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     range: 5,
     targeting: 'enemy',
     tracking: false,
-    effects: [dmg(2.3, { kind: 'cone', range: 6, arcDeg: 150 }, { school: 'holy', knockback: 3, stagger: 22, feel: 'large' })],
+    effects: [dmg(3.1, { kind: 'cone', range: 6, arcDeg: 150 }, { school: 'holy', knockback: 3, stagger: 22, feel: 'large' })],
     tags: ['melee', 'heavy', 'aoe'],
     vfx: { cast: 'weapon_glow', release: 'slash_arc', impact: 'holy', anim: 'swing_l', color: MOON.silver },
     sfx: 'enemy_slam',
@@ -406,7 +406,7 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     targeting: 'enemy',
     tracking: false,
     effects: [
-      dmg(2.0, { kind: 'line', length: 10, width: 2.4 }, { school: 'physical', knockback: 2.5, stagger: 20, feel: 'large' }),
+      dmg(2.8, { kind: 'line', length: 10, width: 2.4 }, { school: 'physical', knockback: 2.5, stagger: 20, feel: 'large' }),
       { type: 'dash', distance: 10, duration: 0.45, direction: 'aim', through: true, onArrive: [self(WINDED, 3)] },
     ],
     tags: ['melee', 'heavy', 'mobility'],

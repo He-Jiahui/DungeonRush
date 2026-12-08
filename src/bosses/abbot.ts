@@ -19,30 +19,30 @@ const SILT = 0x7fe0d0;
 
 const abilities: AbilityDef[] = [
   strike(
-    { id: 'boss.abbot.censer', name: 'Censer Swing', description: 'Swings a censer of cold silt: 120 frost in a 6.5 m, 120° cone, chilling those hit.',
-      icon: '🪔', school: 'frost', tags: ['melee', 'aoe', 'cleave'], feel: 'medium', sfx: 'boss_swing',
+    { id: 'boss.abbot.censer', name: 'Censer Swing', description: 'Swings a censer of cold silt: 195 frost in a 6.5 m, 120° cone, chilling those hit.',
+      tracking: false, icon: '🪔', school: 'frost', tags: ['melee', 'aoe', 'cleave'], feel: 'medium', sfx: 'boss_swing',
       vfx: { cast: 'weapon_glow', release: 'slash_arc', impact: 'frost', anim: 'swing_l', color: SILT } },
-    { cooldown: 6, castTime: 1.0, recovery: 0.9, range: 6.5 }, 'direction',
-    [dmg({ kind: 'cone', range: 6.5, arcDeg: 120 }, 1.2, 'frost', { feel: 'medium', onHit: [primer('st.chilled', 4)] })],
+    { cooldown: 6, castTime: 1.35, recovery: 0.9, range: 6.5 }, 'direction',
+    [dmg({ kind: 'cone', range: 6.5, arcDeg: 120 }, 1.95, 'frost', { feel: 'medium', onHit: [primer('st.chilled', 4)] })],
   ),
   scripted(
     { id: 'boss.abbot.undertow', name: 'Undertow', description: 'Drags lanes of black water outward: 135 shadow along each 16 m lane after 1.3 s. A lane follows every player; later, a full fan.',
       icon: '🌊', school: 'shadow', tags: ['ranged', 'aoe'], feel: 'medium', sfx: 'boss_wave',
       vfx: { cast: 'ground_rune', release: 'none', anim: 'cast_up', color: SILT } },
-    { cooldown: 10, castTime: 0.8, recovery: 0.8, range: 40 },
+    { cooldown: 8, castTime: 0.8, recovery: 0.8, range: 40 },
     script('boss.abbot.undertow'),
   ),
   scripted(
     { id: 'boss.abbot.bell', name: 'Grave Bell', description: 'Two players are tolled: after 4.5 s each releases 110 frost to everyone within 3.5 m. Spread out.',
       icon: '🔔', school: 'frost', tags: ['aoe', 'spread'], feel: 'medium', sfx: 'boss_mark',
       vfx: { cast: 'charge_glow', release: 'roar', anim: 'cast_up', color: SILT } },
-    { cooldown: 18, castTime: 0.6, recovery: 0.6, range: 40 },
+    { cooldown: 14, castTime: 0.6, recovery: 0.6, range: 40 },
     script('boss.abbot.bell'),
   ),
   {
     id: 'boss.abbot.litany', name: 'Silt Litany',
     description: 'Interruptible. A 2.6 s prayer; if it finishes, every player takes 100 shadow and is slowed 30% for 5 s, and the Abbot heals 5% of its health.',
-    icon: '📿', school: 'shadow', cooldown: 20, castTime: 2.6, recovery: 1.0, range: 40, targeting: 'none', telegraph: 'none',
+    icon: '📿', school: 'shadow', cooldown: 15, castTime: 2.6, recovery: 1.0, range: 40, targeting: 'none', telegraph: 'none',
     interruptible: true, tags: ['signature', 'aoe', 'interruptible', 'heal'], feel: 'large', sfx: 'boss_signature',
     vfx: { cast: 'charge_glow', release: 'nova', impact: 'shadow', anim: 'channel', color: SILT },
     effects: [
@@ -90,7 +90,7 @@ const enemies: EnemyDef[] = [
   },
 ];
 
-const deck: DeckCard[] = [
+const [CENSER, UNDERTOW, BELL, LITANY]: DeckCard[] = [
   { ability: 'boss.abbot.censer', kind: 'melee', reach: 5, weight: 3, aim: 'threat' },
   { ability: 'boss.abbot.undertow', kind: 'ranged', reach: Infinity, weight: 2, aim: 'threat' },
   { ability: 'boss.abbot.bell', kind: 'area', reach: Infinity, weight: 1.2, aim: 'threat' },
@@ -103,9 +103,9 @@ export const bossScript: BossScript = {
   enrageText: 'The Abbot\'s hymn turns to a roar. Its strikes grow heavier.',
   gap: 0.75,
   phases: [
-    { name: 'Low Mass', at: 1, deck },
+    { name: 'Low Mass', at: 1, deck: [CENSER, UNDERTOW, BELL, LITANY] },
     {
-      name: 'Rising Silt', at: 0.5, deck, quicken: true,
+      name: 'Rising Silt', at: 0.5, deck: [BELL, UNDERTOW, CENSER, LITANY], quicken: true,
       announce: 'The Abbot calls its choir up from the silt!',
       adds: [{ id: CHORISTER, count: 2 }],
     },

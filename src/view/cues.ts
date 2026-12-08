@@ -1,3 +1,4 @@
+import { pressureHit } from '../core/castResponse';
 import { EQUIPPED_SLOTS } from '../core/types';
 import { overchargePost, overchargeRadius } from '../data/galePosts';
 import { modifiedCast } from '../core/castModifiers';
@@ -91,6 +92,8 @@ export function hostileMark(
   tier?: EnemyTier | null,
   lingers = false,
 ): VerbMark {
+  if (pressureHit(def)) return { verb: def?.interruptible ? 'interrupt' : 'brace', severity: 3,
+    also: id === 'boss.bellwarden.knell' ? 'hide' : def?.interruptible ? 'brace' : undefined };
   const fixed = named[id.replace(/^boss\./, '')];
   if (fixed) return { verb: fixed[0], severity: fixed[1], also: fixed[2] };
   const tags = def?.tags ?? [];

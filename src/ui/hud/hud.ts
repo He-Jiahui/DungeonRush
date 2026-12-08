@@ -1,3 +1,4 @@
+import { PressureWarnings } from './pressure';
 import {getStatus,hasStatusDef} from '../../core/registry';
 import { statusName, entityName, roomName, roomZone } from '../content';
 import { t as tr } from '../../i18n';
@@ -25,6 +26,7 @@ export class Hud {
   private readonly player: PlayerHud;
   private readonly party: PartyFrames;
   private readonly boss = new BossFrame();
+  private readonly pressure = new PressureWarnings();
   private readonly target:TargetFrame;
   private readonly runPanel: RunPanel;
   private readonly announcer: Announcer;
@@ -57,7 +59,7 @@ export class Hud {
     this.vignette = new Vignette(ctx);
     this.objective = new ObjectiveMarker(ctx);this.edges=new EdgeThreats(ctx);
     this.autoTag = h('div', { class: 'dr-autoplay', hidden: true, role: 'status' }, tr('hud.autoplay'));
-    this.topStack = h('div', { class: 'dr-hud-top' }, this.boss.el, this.target.el);
+    this.topStack = h('div', { class: 'dr-hud-top' }, this.boss.el, this.target.el, this.pressure.el);
     this.el = h('div', { class: 'dr-hud', hidden: true },
       this.vignette.el,
       this.edges.el,this.objective.el,
@@ -127,6 +129,7 @@ export class Hud {
     this.tally.update(dt, session, showTally && !this.el.hidden);
     this.player.update(dt, session);
     this.party.update(dt, session);
+    this.pressure.update(session);
     this.boss.update(dt, session,this.ctx.app.profile.settings.enemySigns);
     this.target.update(dt, session,this.ctx.app.profile.settings.enemySigns);
     this.runPanel.update(session);

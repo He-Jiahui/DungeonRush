@@ -355,8 +355,8 @@ export class PartyFrames {
 // ───────────── boss frame ─────────────
 
 function frameSigns(el:HTMLElement,session:ISessionView,e:ReplicatedEntity,place:'boss'|'target',mode:Settings['enemySigns']) {
-  const ids=signStrip(e,session.player.role??'dps',session.options.depth,place,true,mode);
-  const dim=place==='boss'?laterBossSigns(e,session.run.bossPhase):new Set<string>();
+  const ids=signStrip(e,session.player.role??'dps',session.options.depth,place,true,mode,session.options.partyMode==='solo');
+  const dim=place==='boss'?laterBossSigns(e,session.run.bossPhase,session.options.depth,session.options.partyMode==='solo'):new Set<string>();
   const key=ids.map(id=>id+':'+signFrame(e,id)+':'+dim.has(id)).join('|');
   if(el.dataset.signs===key)return;
   el.replaceChildren(...ids.map(id=>{const state=signFrame(e,id),svg=mechanicGlyph(id,tokenLabel(id));svg.dataset.frame=state;if(dim.has(id))svg.style.opacity='.4';return svg;}));el.dataset.signs=key;

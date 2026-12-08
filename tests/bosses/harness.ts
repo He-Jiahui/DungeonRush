@@ -1,3 +1,4 @@
+import { pressureHit } from '../../src/core/castResponse';
 /** Shared harness for boss tests: registries, an arena, a sturdy dummy party, a fight driver and checkers. */
 import assert from 'node:assert/strict';
 import { clearRegistries, getAbility } from '../../src/core/registry';
@@ -133,6 +134,7 @@ export class HonestyMonitor {
   /** abilities whose telegraph-vs-release check ran, with counts */
   readonly releasesChecked = new Map<string, number>();
   damageChecked = 0;
+  private readonly warnings = new Map<number, { abilityId: string; releaseAt: number; seats: number[] }>();
   private readonly windup = new Map<number, { abilityId: string; tele: ResolvedShape | null; targetId: number | null }>();
   private shown: { abilityId: string; shape: ResolvedShape }[] = [];
   private readonly unsubscribe: () => void;
@@ -152,7 +154,14 @@ export class HonestyMonitor {
   }
 
   private onEvent(ev: SimEvent): void {
-    if (ev.type === 'zoneArmed') {
+    if (ev.type === 'abilityStart' && this.ours(ev.id)) {
+      this.warnings.delete(ev.id);
+      if (pressureHit(getAbility(ev.abilityId))) {
+        const seats = this.world.getEntity(ev.id)?.action?.warnedIds;
+        assert.ok(seats?.length && ev.castTime >= 1.6, `${ev.abilityId} announced seats and a preparation window`);
+        this.warnings.set(ev.id, { abilityId: ev.abilityId, releaseAt: this.world.time + ev.castTime, seats: [...seats] });
+      }
+    } else if (ev.type === 'zoneArmed') {
       const z = this.world.zones.find((x) => x.id === ev.id);
       if (z && this.ours(z.ownerId) && z.abilityId) this.shown.push({ abilityId: z.abilityId, shape: copyShape(z.shape) });
     } else if (ev.type === 'abilityRelease' && this.ours(ev.id)) {
@@ -179,6 +188,13 @@ export class HonestyMonitor {
       if (ev.type !== 'damage' || ev.srcId === null || ev.dot || !this.ours(ev.srcId)) continue;
       assert.ok(ev.abilityId, 'boss damage carries an ability id');
       const def = getAbility(ev.abilityId);
+      if (pressureHit(def)) {
+        const tell = this.warnings.get(ev.srcId);
+        assert.ok(tell && tell.abilityId === def.id && tell.seats.includes(ev.targetId), `${def.id} hit an unwarned seat`);
+        assert.ok(this.world.time + SIM_DT >= tell.releaseAt, `${def.id} landed before its advertised release`);
+        this.damageChecked++;
+        continue;
+      }
       const shown = this.shown.filter((s) => s.abilityId === ev.abilityId);
       if (def.telegraph === 'none' && shown.length === 0) {
         assert.ok(def.tags?.includes('signature'), ev.abilityId + ' dealt damage with nothing shown and is not a signature cast');

@@ -1,3 +1,4 @@
+import { AIM, WEAK_LINK, markedMember } from '../mechanics/pressure';
 import { cue, gatheringAction } from '../sim/gathering';
 /**
  * Trash-enemy brains: one behavior tree per archetype assembled from shared leaves.
@@ -81,6 +82,7 @@ export class EnemyBB extends Blackboard {
   // combat memory
   lastAbility: string | null = null;
   nextAttackAt = 0;
+  lastMarked?: number;
   wasActing = false;
   returning = false;
   returnStart = 0;
@@ -97,7 +99,7 @@ export class EnemyBB extends Blackboard {
     this.rng = world.rng.fork('brain:' + self.id);
     this.arch = arch;
     const melee = arch === 'melee' || arch === 'brute' || arch === 'guardian' || arch === 'swarm' || arch === 'leaper' || arch === 'flanker';
-    this.attackDelay = num(p, 'attackDelay', melee ? 0.6 : 0.8);
+    this.attackDelay = num(p, 'attackDelay', melee ? 0.6 : 0.8) * (self.tier === 'elite' ? 0.8 : 1);
     this.minRange = num(p, 'minRange', arch === 'floater' ? num(p, 'hoverMin', 5) : 6);
     this.maxRange = num(p, 'maxRange', arch === 'floater' ? num(p, 'hoverMax', 9) : 13);
     this.slotWeight = num(p, 'slotWeight', 1);
@@ -199,6 +201,7 @@ function pickAbility(bb: EnemyBB, allow: (d: AbilityDef) => boolean): AbilityDef
   let options = 0;
   for (const st of self.abilities) {
     const d = st.def;
+    if (d.id === AIM || d.id === WEAK_LINK) continue; // the marked seat is chosen by the pressure leaf
     if (d.tags?.includes('gather') || !allow(d) || d.targeting === 'ally') continue;
     if (d.id === bb.signature || d.id === bb.support || d.id === bb.special) continue;
     if (bb.world.canUse(self, d.id) !== 'ok') continue;
@@ -787,9 +790,14 @@ export class EnemyBrain implements Brain {
     if(this.bb.target && self.inCombat && !self.action && !draggedOff(this.bb) && world.time>=this.bb.nextAttackAt){
       const added=(self.custom.overlayAbilities as string[]|undefined)??[];
       for(const id of added){const st=ready(this.bb,id);if(!st)continue;let target=this.bb.target;
+        const picksMark = id === AIM || id === WEAK_LINK;
+        if(picksMark){const marked=markedMember(world,self,st.range,id===WEAK_LINK,this.bb.lastMarked);if(!marked)continue;target=marked;}
         if(st.targeting==='ally'){target=world.alliesOf(self).filter(e=>vdist(self.pos,e.pos)<=st.range).sort((a,b)=>hpPct(a)-hpPct(b))[0]??self;if(st.pattern==='MP-050'&&hpPct(target)>.85)continue;}
         if(id==='mw.call'){const other=world.hostiles().filter(h=>!h.inCombat&&h.packId!==self.packId&&vdist(h.pos,self.pos)<=30).sort((a,b)=>vdist(a.pos,self.pos)-vdist(b.pos,self.pos))[0];if(other)self.custom.callTarget=other.id;}
-        if((st.targeting==='none'||abilityReaches(self,target,st))&&useOn(this.bb,st,target))return;
+        if((st.targeting==='none'||abilityReaches(self,target,st,picksMark ? 1 : .9))&&useOn(this.bb,st,target)){
+          if(picksMark)this.bb.lastMarked=target.id;
+          return;
+        }
       }
     }
     if (self.traits && this.bb.target && !draggedOff(this.bb) && gatheringAction(world,self,this.bb.target)) {

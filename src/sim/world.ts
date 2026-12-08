@@ -1,3 +1,5 @@
+import { bandOf } from '../mechanics/library';
+import { immuneToHardControl, kickWindow, pressureHit } from '../core/castResponse';
 import { watchMechanics,pointAbilities } from '../mechanics/abilities';
 import { EMBERLING } from '../data/emberling';
 import {GearEngine,factor as powerFactor} from './gear/engine';
@@ -39,14 +41,8 @@ const ELITE_KNOCK_SCALE = 0.3;
 
 interface Scheduled { at: number; seq: number; fn: () => void }
 
-/**
- * Bosses and mini-bosses shrug off party stuns, roots and silences; their only "stunned" state is the stagger
- * break window earned by filling their poise bar.
- */
-function ccImmune(target: Entity, statusId: string, def: StatusDef): boolean {
-  if (target.tier !== 'boss' && target.tier !== 'miniboss' && !target.tags.includes('rank.great')) return false;
-  return statusId !== ST_STAGGERED && (!!def.stun || !!def.root || !!def.silence);
-}
+/** Only the cast resolver and its forecast can carry this proof past evasion. */
+type ResolvedDamageOpts = DamageOpts & { unavoidable?: boolean };
 
 export interface DamageResult { dealt: number; absorbed: number; dodged: boolean; killed: boolean }
 
@@ -305,6 +301,7 @@ export class World implements IWorld {
     base = applyStatMods(base, opts.extraMods ?? []);
     const e = this.baseEntity('enemy', 'hostile', def.id, def.name, base, pos, opts.yaw ?? 0, def.radius*(opts.tags?.includes('rank.great')?1.35:1));
     e.tier = def.tier;
+    e.custom.band = bandOf(this.depth);
     e.traits = def.traits;
     if(e.traits?.length)this.gatheringEnabled=true;
     const rooted = def.traits?.includes('rooted');
@@ -427,7 +424,7 @@ export class World implements IWorld {
     if (target.team === 'hostile' && immuneToMaterial(target,getEnemy(target.defId).kind,statusId)) {
       this.emit({type:'materialImmune',id:target.id}); return null;
     }
-    if (src && src.team === 'party' && ccImmune(target, statusId, def)) return null;
+    if (src && src.team === 'party' && immuneToHardControl(target, def)) return null;
     if (statusId==='st.phased' && (target.team!=='hostile' || srcId!==target.id || !target.traits?.includes('phase'))) return null;
     let dur = duration !== undefined && duration >= 0 && !Number.isNaN(duration) ? duration : def.duration;
     if (target.team === 'hostile') {
@@ -627,10 +624,10 @@ export class World implements IWorld {
   }
 
   estimateLoss(src: Entity,target: Entity,strike: number,def: AbilityDef): number {
-    return this.damageInternal(src,target,strike,{abilityId:def.id,school:def.school,canCrit:false},false,true).dealt;
+    return this.damageInternal(src,target,strike,{abilityId:def.id,school:def.school,canCrit:false,unavoidable:!!pressureHit(def)},false,true).dealt;
   }
 
-  damageInternal(src: Entity | null, target: Entity, amount: number, opts: DamageOpts, redirected=false, preview=false): DamageResult {
+  damageInternal(src: Entity | null, target: Entity, amount: number, opts: ResolvedDamageOpts, redirected=false, preview=false): DamageResult {
     const res: DamageResult = { dealt: 0, absorbed: 0, dodged: false, killed: false };
     if (target.custom.routing || (target.custom.moonCover && opts.abilityId==='boss.eclipsed.dark')) return res;
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return res;
@@ -639,10 +636,13 @@ export class World implements IWorld {
     // Only ordinary declared direct blows are eligible. Scripted damage has no direct provenance;
     // zones, casts with a telegraph, boss abilities and tankbusters cannot be dodged by gear.
     const attack=src?.abilities.find(a=>a.def.id===opts.abilityId)?.def;
-    const avoidable=!!(src && attack && opts.direct && !opts.dot && !opts.raw && !opts.proc && !redirected &&
+    const avoidable=!!(!opts.unavoidable && src && attack && opts.direct && !opts.dot && !opts.raw && !opts.proc && !redirected &&
       src.team!==target.team && src.tier!=='boss' && src.tier!=='miniboss' && !attack.tags?.includes('tankbuster') &&
       (attack.telegraph==='none'||!attack.telegraph&&attack.castTime===0));
-    if (target.invulnerable || (avoidable && target.stats.sidestep && this.rng.chance(target.stats.sidestep))) {
+    // Ignore the dash contribution alone. Independent immunity statuses and an active ultimate still protect.
+    const immune = target.invulnerable && (!opts.unavoidable || !this.rt(target).dash?.iframes || this.rt(target).circuit ||
+      target.statuses.some(s => getStatus(s.id).invulnerable));
+    if (immune || (avoidable && target.stats.sidestep && this.rng.chance(target.stats.sidestep))) {
       if (preview) return res;
       res.dodged = true;
       const r = this.rt(target);
@@ -1011,9 +1011,7 @@ export class World implements IWorld {
       return false;
     }
     const st = e.abilities.find((s) => s.def.id === a.abilityId);
-    if(st?.def.pattern==='MP-034' && e.shield>0 && !opts.force)return false;
-    const interruptible = st ? !!st.def.interruptible : false;
-    if (!interruptible && !opts.force) return false;
+    if (!opts.force && !kickWindow(e, st?.def)) return false;
     const lockout = opts.lockout ?? (opts.force ? 0 : INTERRUPT_LOCKOUT);
     if (st && lockout > 0) st.lockout = Math.max(st.lockout, lockout);
     this.emit({ type: 'interrupted', id: e.id, abilityId: a.abilityId, byId: opts.byId ?? null });

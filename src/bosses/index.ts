@@ -1,3 +1,4 @@
+import { registerMechanicAbilities } from '../mechanics/abilities';
 import { registerRoadBosses } from './roadBosses';
 /**
  * Boss encounters: Kiln-Warden Dross and Vharn the Unquenched (Emberfall Foundry), The Silt Abbot and
@@ -20,6 +21,7 @@ export { BOSS_INFO, type BossInfo } from './info';
 /** installs every boss; repeated calls are no-ops */
 export function registerBosses(): void {
   if (hasEnemy(VHARN)) return;
+  registerMechanicAbilities();
   registerSharedBossContent();
   registerAddBrain();
   registerDross();

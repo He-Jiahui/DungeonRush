@@ -127,13 +127,20 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
   const mult = ctx.amountMult ?? 1;
   switch (eff.type) {
     case 'damage': {
-      const hits = collect(w, ctx, eff.shape, eff.affects ?? 'enemies', eff.maxTargets);
+      // A pressure effect cannot fire without its own completed warning (including on scripted replay).
+      const a = caster.action;
+      const warned = eff.unavoidable && a?.abilityId === ctx.abilityId && a?.warnedIds &&
+        (a.phase === 'channel' || (a.phase === 'windup' && a.t >= a.duration - 1e-9)) ? a.warnedIds : undefined;
+      if (eff.unavoidable && !warned) return;
+      const hits = warned ? { center: ctx.origin, targets: warned.flatMap(id => {
+        const m = w.getEntity(id); return m?.alive && m.team === 'party' ? [m] : [];
+      }) } : collect(w, ctx, eff.shape, eff.affects ?? 'enemies', eff.maxTargets);
       const school = eff.school ?? abilitySchool(ctx);
       for (const t of hits.targets) {
         const amount = w.evalScaling(eff.amount, caster, t, school) * mult;
         const res = w.damageInternal(caster, t, amount, {
-          school, boundBite:ctx.boundBite, canCrit: eff.canCrit ?? true, abilityId: ctx.abilityId, statusId: ctx.statusId, feel: eff.feel ?? 'small',
-          detonation:ctx.detonation,direct:!ctx.zoneTick&&!ctx.statusId, single:eff.shape.kind==='target',aoeTargets:hits.targets.length,knockback: eff.knockback, from: eff.shape.kind === 'target' ? caster.pos : hits.center,
+          unavoidable: !!warned, school, boundBite:ctx.boundBite, canCrit: eff.canCrit ?? true, abilityId: ctx.abilityId, statusId: ctx.statusId, feel: eff.feel ?? 'small',
+          detonation:ctx.detonation,direct:!ctx.zoneTick&&!ctx.statusId, single:eff.unavoidable ? eff.unavoidable === 'marked' : eff.shape.kind==='target',aoeTargets:hits.targets.length,knockback: eff.knockback, from: eff.shape.kind === 'target' ? caster.pos : hits.center,
           stagger: eff.stagger, threatMult: eff.threatMult,
         });
         if (!res.dodged && eff.onHit && eff.onHit.length) runEffects(w, eff.onHit, withTarget(ctx, t), serial, taunted);
