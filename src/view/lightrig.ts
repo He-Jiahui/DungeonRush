@@ -1,3 +1,6 @@
+// adapted from StarKnightt/golden-line/src/render/{lighting,timeofday}.js at 279ad16b35cb5518c3bb581a433df336e0761625
+// adapted from Leonxlnx/unsung-vale/src/engine/{sky,lighting}.js at 9f61b0d80b18c6cf661f72372545b3f9214fb455
+import { track } from './scenes/assets';
 import * as THREE from 'three';
 import type { ThemeDef } from '../core/types';
 import { mixHex, scaleHex } from './util';
@@ -67,14 +70,14 @@ export function lightLook(t: ThemeDef): LightLook {
     const zenith = t.sky.zenith;
     const horizon = t.sky.horizon;
     return {
-      hemiSky: mixHex(t.ambient, 0x7f8fbc, 0.4),
-      hemiGround: mixHex(scaleHex(t.floor, 0.2), 0x161c2c, 0.65),
-      hemiIntensity: 1.5,
+      hemiSky: t.style==='steppe'?0x93a8d2:t.style==='crag'?0xb1c2da:mixHex(t.ambient, 0x7f8fbc, 0.4),
+      hemiGround: t.style==='steppe'?0x7f5b3c:t.style==='crag'?0xa78365:mixHex(scaleHex(t.floor, 0.2), 0x161c2c, 0.65),
+      hemiIntensity: t.style==='steppe'?.92:t.style==='crag'?1.52:t.style==='town'?.46:1.5,
       keyColor: road ? t.key : mixHex(t.key, 0x8eaaff, 0.18),
-      keyIntensity: 3.1,
+      keyIntensity: t.style==='steppe'?5:t.style==='crag'?18.103:t.style==='town'?.48:3.1,
       shadowHalf: 30,
       cameraFar: 900,
-      shadowRadius: 2.5,
+      shadowRadius: t.style==='steppe'?1.6:2.5,
       envIntensity: 0.5,
       envZenith: mixHex(zenith, 0x3a4c80, 0.5),
       envHorizon: mixHex(horizon, 0x7487bd, 0.3),
@@ -110,7 +113,7 @@ export function lightLook(t: ThemeDef): LightLook {
     envBand: t.glow,
     envBandStrength: wet ? 0.1 : 0.16,
     lampColor: mixHex(t.glow, 0xffd8a0, 0.35),
-    lampScale: 1,
+    lampScale: wet ? .35 : .72,
     fillScale: 1,
     shaftStrength: 0,
     wetness: wet ? 0.55 : 0,
@@ -176,6 +179,7 @@ export function buildEnvironment(renderer: THREE.WebGLRenderer, look: LightLook,
 export class LightRig {
   look: LightLook | null = null;
   private env: THREE.WebGLRenderTarget | null = null;
+  private panorama: THREE.Texture | null = null;
   private readonly keyDir = new THREE.Vector3(0, 1, 0);
   constructor(private readonly hemi: THREE.HemisphereLight, private readonly key: THREE.DirectionalLight) {}
 
@@ -190,13 +194,23 @@ export class LightRig {
     this.key.intensity = look.keyIntensity;
     this.key.shadow.radius = look.shadowRadius;
     this.keyDir.copy(keyDir);
+    const name=theme.style==='steppe'?'golden':theme.style==='crag'?'vale':theme.style==='town'||theme.style==='citadel'?'lantern':null;
     this.bindEnv(scene, renderer, look);
+    if(name && typeof Image!=='undefined'){
+      const tex=new THREE.Texture();this.panorama=tex;
+      tex.mapping=THREE.EquirectangularReflectionMapping;tex.colorSpace=THREE.SRGBColorSpace;
+      const img=new Image();img.src=`./scenes/${name}-sky.webp`;
+      void track(img.decode().then(()=>{if(this.panorama!==tex)return;tex.image=img;tex.needsUpdate=true;
+        this.dropEnv(scene);scene.background=tex;scene.backgroundRotation.y=scene.environmentRotation.y=name==='vale'?Math.PI/2:0;scene.backgroundIntensity=name==='lantern'?1:8;
+        scene.environment=tex;scene.environmentIntensity=name==='lantern'?.65:name==='golden'?4.4:8;
+      })).catch(err=>console.error('Sky bake',name,err));
+    }
     return look;
   }
 
   /** the environment map is rendered content: a restored WebGL context has lost it, so render it again */
   restore(scene: THREE.Scene, renderer: THREE.WebGLRenderer): void {
-    if (this.look) this.bindEnv(scene, renderer, this.look);
+    if (this.look && !this.panorama?.image) this.bindEnv(scene, renderer, this.look);
   }
 
   private bindEnv(scene: THREE.Scene, renderer: THREE.WebGLRenderer, look: LightLook): void {
@@ -223,6 +237,8 @@ export class LightRig {
   /** drop anything the rig added to the scene for the session */
   clear(scene: THREE.Scene): void {
     this.dropEnv(scene);
+    if(this.panorama){if(scene.background===this.panorama)scene.background=null;if(scene.environment===this.panorama)scene.environment=null;this.panorama.dispose();this.panorama=null;}
+    scene.backgroundRotation.y=scene.environmentRotation.y=0;scene.backgroundIntensity=1;
     scene.environmentIntensity = 1;
     this.look = null;
   }

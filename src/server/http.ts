@@ -6,6 +6,7 @@ const types: Record<string, string> = {
   woff2: 'font/woff2',
   ogg: 'audio/ogg',
   png: 'image/png',
+  webp: 'image/webp',
   svg: 'image/svg+xml',
   css: 'text/css',
   html: 'text/html; charset=utf-8',

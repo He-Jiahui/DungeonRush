@@ -1,3 +1,4 @@
+import {sceneryReady} from '../scenes/assets';
 import {coverageProbe} from './coverageProbe';
 /**
  * Development harness for the view: boots a real session (autoplay party) in a bare page and exposes a frame-stepped
@@ -20,6 +21,7 @@ import { createView } from '../index';
 type Until = 'windup' | 'projectile' | 'zone' | 'combo' | 'damage' | 'arming';
 
 class Harness {
+  readonly sceneryReady = sceneryReady;
   readonly view: IView = createView();
   session: IGameSession | null = null;
   settings: Settings = { ...defaultSettings(), quality: 'medium' };

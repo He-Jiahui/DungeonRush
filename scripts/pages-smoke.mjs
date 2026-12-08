@@ -4,6 +4,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { chromium } from 'playwright-core';
+import { sceneFiles } from './scene-files.mjs';
 import { sampleFiles } from './sample-files.mjs';
 
 if (process.argv.length > 2) throw new Error('Local smoke only. Use BASE=/ or BASE=/DungeonRush/.');
@@ -38,7 +39,7 @@ try {
       const expected = [[200, document], [200, base + 'build/main.js'], [200, base + 'tuning.json']];
       if (redirect) expected.push([301, path]);
       // Audio cues load on demand after a user gesture, from the same static mount.
-      const samples = new Set(sampleFiles.map(file => origin + base + file));
+      const samples = new Set([...sampleFiles,...sceneFiles].map(file => origin + base + file));
       const allowed = new Set([...expected.map(([, p]) => origin + p), ...samples]);
       await context.route('**/*', (route) => {
         if (allowed.has(route.request().url())) return route.continue();

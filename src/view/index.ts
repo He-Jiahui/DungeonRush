@@ -1,3 +1,4 @@
+import {wardWeight,wardSun} from './scenes/solstice';
 import * as THREE from 'three';
 import type { AimState, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
 import { ActorManager } from './actors';
@@ -37,6 +38,7 @@ class View implements IView {
   private readonly hemi = new THREE.HemisphereLight(0xffffff, 0x202020, 1);
   private readonly key = new THREE.DirectionalLight(0xffffff, 1.8);
   private readonly lights = new LightRig(this.hemi, this.key);
+  private readonly keyDir = KEY_DIR.clone();
   private readonly lightRot = new THREE.Matrix4();
   private readonly lightInv = new THREE.Matrix4();
   private readonly time: THREE.IUniform = { value: 0 };
@@ -177,14 +179,19 @@ class View implements IView {
     if (!session || !this.renderer || !this.rig) return;
     const L = session.world.layout;
     const t = L.theme;
-    this.atmo.apply(this.scene, L, KEY_DIR);
-    const lit = this.lights.apply(this.scene, this.renderer, t, KEY_DIR);
+    this.keyDir.copy(KEY_DIR);
+    if(t.style==='steppe')this.keyDir.set(.612,.108,.783).normalize(); // golden-line: azimuth 38°, elevation 6.2°
+    if(t.style==='crag')this.keyDir.set(.53274,.20791,-.82034).normalize(); // Vale: WORLD.sun, azimuth 33°, elevation 12°
+    this.lightRot.lookAt(this.keyDir,new THREE.Vector3(),new THREE.Vector3(0,1,0));
+    this.lightInv.copy(this.lightRot).transpose();
+    this.atmo.apply(this.scene, L, this.keyDir);
+    const lit = this.lights.apply(this.scene, this.renderer, t, this.keyDir);
     this.post?.setLook(postLook(t));
     this.overlay?.setVignette(this.post?.overlayVignette ?? postLook(t).vignette);
     this.setShadowHalf(lit.shadowHalf);
     this.rig.camera.far = lit.cameraFar;
     this.rig.camera.updateProjectionMatrix();
-    this.dungeon = new DungeonView(L, this.q, this.time, this.renderer.capabilities.getMaxAnisotropy() >= 4 ? 4 : 1, KEY_DIR);
+    this.dungeon = new DungeonView(L, this.q, this.time, this.renderer.capabilities.getMaxAnisotropy() >= 4 ? 4 : 1, this.keyDir);
     this.scene.add(this.dungeon.root);
     this.post?.setKeyLight(this.dungeon.sky?.moonDir ?? null);
     this.rig.setLayout(L);
@@ -275,7 +282,7 @@ class View implements IView {
     _v.y = Math.round(_v.y / texel) * texel;
     _v.applyMatrix4(this.lightRot);
     this.key.target.position.copy(_v);
-    this.key.position.copy(_v).addScaledVector(KEY_DIR, half > SHADOW_HALF ? 60 : 40);
+    this.key.position.copy(_v).addScaledVector(this.keyDir, half > SHADOW_HALF ? 60 : 40);
     this.key.target.updateMatrixWorld();
   }
 
@@ -328,6 +335,16 @@ class View implements IView {
       const near = 1.1 + 0.6 * v.scale;
       const target = d < near * 2.2 ? Math.max(0.1, Math.min(1, (d - near) / (near * 1.2))) : 1;
       v.cameraFade += (target - v.cameraFade) * Math.min(1, rdt * 14);
+    }
+    if(world.layout.theme.style==='steppe'){
+      const w=wardWeight(focus.x,focus.z),rig=this.lights.look!;
+      this.keyDir.set(.612,.108,.783).lerp(wardSun,w).normalize();
+      this.lightRot.lookAt(this.keyDir,_v.set(0,0,0),_upAxis);this.lightInv.copy(this.lightRot).transpose();
+      this.key.color.setHex(rig.keyColor).lerp(_wardSunColor,w);this.key.intensity=5+w*(2.9*Math.PI*.72-5);
+      this.hemi.color.setHex(rig.hemiSky).lerp(_wardFill,w);this.hemi.intensity=.92+w*(.56*Math.PI*1.25-.92);
+      this.atmo.setGlowDir(this.keyDir);if(this.scene.fog instanceof THREE.FogExp2)this.scene.fog.density=THREE.MathUtils.lerp(.0021,.00115,w);
+      this.scene.environmentIntensity=(this.scene.background instanceof THREE.Texture?4.4:rig.envIntensity)*(1-w);
+      this.post?.setSolsticeWeight(w);
     }
     this.updateKeyLight(focus);
 
@@ -432,7 +449,15 @@ class View implements IView {
     if (!s || !r || !d) return null;
     const L = s.world.layout;
     const a = this.atmo.look;
-    const v = d.vegetation?.stats;
+    let v:{blades:number;plants:number}|undefined=d.vegetation?.stats;
+    let bakedLamps=0;
+    if(L.theme.style==='steppe'||L.theme.style==='crag'||L.theme.style==='town'){
+      let blades=0,plants=0;d.root.traverse(o=>{const n=(o as THREE.InstancedMesh).count??0;
+        if(o.name==='Golden clumps'||o.name==='Solstice blades'||o.name==='Vale blades')blades+=n;
+        if(o.name==='Golden trees'||o.name==='Vale trees')plants+=n;
+        if(o.name==='Baked gas lamps')bakedLamps+=n;
+      });if(blades||plants)v={blades,plants};
+    }
     return {
       theme: L.theme.id,
       openAir: !!L.theme.sky,
@@ -441,12 +466,12 @@ class View implements IView {
       heightFog: a?.heightDensity ?? 0,
       farHaze: a?.farDistance ?? 0,
       environment: !!this.scene.environment,
-      sky: !!d.sky,
+      sky: !!d.sky || (!!L.theme.sky && this.scene.background instanceof THREE.Texture),
       toneMapping: r.toneMapping,
       exposure: r.toneMappingExposure,
       shaderFailures: (r.info.programs ?? []).filter((p) => (p as unknown as { diagnostics?: { runnable: boolean } }).diagnostics?.runnable === false).length,
       lights: L.lights.length,
-      lamps: L.lights.filter((l) => !!l.flicker).length,
+      lamps: bakedLamps+L.lights.filter((l) => !!l.flicker).length,
       vegetation: v ? { blades: v.blades, plants: v.plants } : null,
     };
   }
@@ -497,3 +522,5 @@ class View implements IView {
 export function createView(): IView {
   return new View();
 }
+
+const _upAxis=new THREE.Vector3(0,1,0),_wardSunColor=new THREE.Color(1,.83,.64),_wardFill=new THREE.Color(.46,.55,.82);
