@@ -158,7 +158,7 @@ export const CRAGS: Blueprint = {
     {"room": "meadows", "at": {"x": 70, "z": 108}, "budget": 11, "table": "crag.wild.pack", "elite": true},
     {"room": "meadows", "at": {"x": 28, "z": 56}, "budget": 6, "table": "crag.wild.pack", "optional": true, "needsFloorAt": {"x": 28, "z": 56}},
     {"room": "meadows", "at": {"x": 74, "z": 37}, "budget": 6, "table": "crag.wild.pack", "optional": true, "needsFloorAt": {"x": 74, "z": 37}},
-    {"room": "cloisters", "at": {"x": 186, "z": 104}, "budget": 9, "table": "crag.ruin.pack", "lead": "mob.crag.wayworn"},
+    {"room": "cloisters", "at": {"x": 186, "z": 104}, "budget": 9, "table": "crag.ruin.pack", "lead": "mob.crag.lingerers.wayworn"},
     {"room": "cloisters", "at": {"x": 168, "z": 160}, "budget": 12, "table": "crag.ruin.pack", "elite": true},
     {"room": "cloisters", "at": {"x": 198, "z": 160}, "budget": 12, "table": "crag.ruin.pack", "elite": true},
     {"room": "cloisters", "at": {"x": 217, "z": 104}, "budget": 7, "table": "crag.ruin.pack", "optional": true, "needsFloorAt": {"x": 217, "z": 104}},
@@ -185,45 +185,51 @@ export const CRAGS: Blueprint = {
   tables: {
     "crag.wild.pack": {
       entries: [
-        {"id": "mob.crag.ram", "cost": 2, "weight": 5},
-        {"id": "mob.crag.talon", "cost": 2, "weight": 3, "max": 2},
-        {"id": "mob.crag.shrike", "cost": 1, "weight": 1.5, "max": 2, "group": 2},
+        {"id": "mob.crag.wildlife.ram", "cost": 2, "weight": 5},
+        {"id": "mob.crag.scarpkin.talon", "cost": 2, "weight": 3, "max": 2},
+        {"id": "mob.crag.elemental.gustcaller", "cost": 3, "weight": 2, "max": 1},
+        {"id": "mob.crag.wildlife.shrike", "cost": 1, "weight": 1.5, "max": 2, "group": 2},
       ],
-      elite: {"id": "mob.crag.roostguard", "cost": 6}, maxCount: 7,
+      elite: {"id": "mob.crag.scarpkin.roostguard", "cost": 6}, maxCount: 7,
     },
     "crag.falls.wave": {
       entries: [
-        {"id": "mob.crag.gust", "cost": 2, "weight": 4},
-        {"id": "mob.crag.talon", "cost": 2, "weight": 3, "max": 3},
-        {"id": "mob.crag.screeling", "cost": 1, "weight": 2, "max": 4, "group": 2},
+        {"id": "mob.crag.elemental.gust", "cost": 2, "weight": 4},
+        {"id": "mob.crag.scarpkin.talon", "cost": 2, "weight": 3, "max": 3},
+        {"id": "mob.crag.elemental.sprite", "cost": 3, "weight": 2, "max": 2},
+        {"id": "mob.crag.elemental.screeling", "cost": 1, "weight": 2, "max": 4, "group": 2},
       ],
-      elite: {"id": "mob.crag.tor", "cost": 6}, maxCount: 7,
+      elite: {"id": "mob.crag.elemental.tor", "cost": 6}, maxCount: 7,
     },
     "crag.ruin.pack": {
       entries: [
-        {"id": "mob.crag.wayworn", "cost": 2, "weight": 5},
-        {"id": "mob.crag.cupbearer", "cost": 3, "weight": 2, "max": 1},
+        {"id": "mob.crag.lingerers.wayworn", "cost": 2, "weight": 5},
+        {"id": "mob.crag.bloodless.cupbearer", "cost": 3, "weight": 2, "max": 1},
+        {"id": "mob.crag.vermin.rafterbat", "cost": 1, "weight": 2, "max": 2},
       ],
-      elite: {"id": "mob.crag.penitent", "cost": 6}, maxCount: 7,
+      elite: {"id": "mob.crag.interred.penitent", "cost": 6}, maxCount: 7,
     },
     "crag.scale.wave": {
       entries: [
-        {"id": "mob.crag.laud", "cost": 2, "weight": 4},
-        {"id": "mob.crag.lapse", "cost": 2, "weight": 4},
+        {"id": "mob.crag.host.laud", "cost": 2, "weight": 4},
+        {"id": "mob.crag.umbral.lapse", "cost": 2, "weight": 4},
+        {"id": "mob.crag.vermin.rafterbat", "cost": 1, "weight": 2, "max": 4},
       ],
-      elite: {"id": "mob.crag.weigher", "cost": 6}, maxCount: 7,
+      elite: {"id": "mob.crag.weighers.weigher", "cost": 6}, maxCount: 7,
     },
     "crag.scale.pale": {
       entries: [
-        {"id": "mob.crag.laud", "cost": 2, "weight": 5},
+        {"id": "mob.crag.host.laud", "cost": 2, "weight": 5},
+        {"id": "mob.crag.vermin.rafterbat", "cost": 1, "weight": 2, "max": 4},
       ],
-      elite: {"id": "mob.crag.weigher", "cost": 6}, maxCount: 7,
+      elite: {"id": "mob.crag.weighers.weigher", "cost": 6}, maxCount: 7,
     },
     "crag.scale.dark": {
       entries: [
-        {"id": "mob.crag.lapse", "cost": 2, "weight": 5},
+        {"id": "mob.crag.umbral.lapse", "cost": 2, "weight": 5},
+        {"id": "mob.crag.vermin.rafterbat", "cost": 1, "weight": 2, "max": 4},
       ],
-      elite: {"id": "mob.crag.weigher", "cost": 6}, maxCount: 7,
+      elite: {"id": "mob.crag.weighers.weigher", "cost": 6}, maxCount: 7,
     },
   },
   overlays: [

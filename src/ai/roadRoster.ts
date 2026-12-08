@@ -5,33 +5,38 @@ import { dmg } from '../bosses/kit';
 type Move = 'hook' | 'shot' | 'charge' | 'mark' | 'pounce' | 'pool' | 'sweep' | 'call' | 'ring' | 'drain';
 interface Fighter { id:string; name:string; move:Move; attack:string; forces:number; visual:VisualDef['archetype']; faction:string; }
 export const fighters: Fighter[] = [
-  {id:'mob.steppe.reaver',name:'Ringbreaker Reaver',move:'hook',attack:'Hamstring Hook',forces:2,visual:'humanoid',faction:'ringbreaker'},
-  {id:'mob.steppe.bowrider',name:'Cindershod Bowrider',move:'shot',attack:'Parting Shot',forces:2,visual:'beast',faction:'cindershod'},
-  {id:'mob.steppe.frontcaller',name:'Ringbreaker Frontcaller',move:'mark',attack:'Call the Front',forces:3,visual:'humanoid',faction:'ringbreaker'},
-  {id:'mob.steppe.jackal',name:'Ash Jackal',move:'pounce',attack:'Jackal Pounce',forces:1,visual:'beast',faction:'herd'},
-  {id:'mob.steppe.torchrunner',name:'Ringbreaker Torchrunner',move:'pool',attack:'Scatter Embers',forces:1,visual:'humanoid',faction:'ringbreaker'},
-  {id:'mob.steppe.outrider',name:'Cindershod Outrider',move:'charge',attack:'Doubled Pass',forces:6,visual:'beast',faction:'cindershod'},
-  {"id": "mob.town.footpad", "name": "Wickless Footpad", "move": "pounce", "attack": "Smoke Step", "forces": 2, "visual": "humanoid", "faction": "wickless"},
-  {"id": "mob.town.snuffer", "name": "Wickless Snuffer", "move": "mark", "attack": "Douse", "forces": 3, "visual": "humanoid", "faction": "wickless"},
-  {"id": "mob.town.cutpurse", "name": "Cutpurse", "move": "pounce", "attack": "Snatch", "forces": 1, "visual": "humanoid", "faction": "wickless"},
-  {"id": "mob.town.bruiser", "name": "Vat-Yard Bruiser", "move": "pool", "attack": "Hot Tallow", "forces": 6, "visual": "humanoid", "faction": "wickless"},
-  {"id": "mob.town.liveryman", "name": "Gilt Liveryman", "move": "sweep", "attack": "Shield Line", "forces": 2, "visual": "humanoid", "faction": "watch"},
-  {"id": "mob.town.boltman", "name": "Gilt Boltman", "move": "shot", "attack": "Marked Bolt", "forces": 2, "visual": "humanoid", "faction": "watch"},
-  {"id": "mob.town.linkboy", "name": "Link-Boy", "move": "call", "attack": "Raise the Link", "forces": 3, "visual": "humanoid", "faction": "watch"},
-  {"id": "mob.town.bailiff", "name": "Gate-Bailiff", "move": "charge", "attack": "Toll-Bar Sweep", "forces": 6, "visual": "humanoid", "faction": "watch"},
-  {"id": "mob.crag.ram", "name": "Scree Ram", "move": "charge", "attack": "Scree Rush", "forces": 2, "visual": "beast", "faction": "wildlife"},
-  {"id": "mob.crag.talon", "name": "Scarpkin Talon", "move": "shot", "attack": "Perch Javelin", "forces": 2, "visual": "humanoid", "faction": "scarpkin"},
-  {"id": "mob.crag.shrike", "name": "Cliff Shrike", "move": "pounce", "attack": "Cliff Stoop", "forces": 1, "visual": "floater", "faction": "wildlife"},
-  {"id": "mob.crag.roostguard", "name": "Scarpkin Roost-Guard", "move": "sweep", "attack": "Wing Buffet", "forces": 6, "visual": "humanoid", "faction": "scarpkin"},
-  {"id": "mob.crag.gust", "name": "Gorge Gust", "move": "hook", "attack": "Gorge Pull", "forces": 2, "visual": "floater", "faction": "elemental"},
-  {"id": "mob.crag.screeling", "name": "Screeling", "move": "charge", "attack": "Stone Roll", "forces": 1, "visual": "golem", "faction": "elemental"},
-  {"id": "mob.crag.tor", "name": "Tor Elemental", "move": "ring", "attack": "Shelf Slam", "forces": 6, "visual": "golem", "faction": "elemental"},
-  {"id": "mob.crag.wayworn", "name": "Wayworn Pilgrim", "move": "hook", "attack": "Pilgrim Grasp", "forces": 2, "visual": "humanoid", "faction": "lingerers"},
-  {"id": "mob.crag.cupbearer", "name": "Pale Cupbearer", "move": "drain", "attack": "The Poured Cup", "forces": 3, "visual": "humanoid", "faction": "bloodless"},
-  {"id": "mob.crag.penitent", "name": "Hollow Penitent", "move": "sweep", "attack": "Scourge", "forces": 6, "visual": "humanoid", "faction": "interred"},
-  {"id": "mob.crag.laud", "name": "Laud", "move": "charge", "attack": "Pale Thrust", "forces": 2, "visual": "humanoid", "faction": "host"},
-  {"id": "mob.crag.lapse", "name": "Lapse", "move": "pool", "attack": "Ink Brand", "forces": 2, "visual": "humanoid", "faction": "umbral"},
-  {"id": "mob.crag.weigher", "name": "Lesser Weigher", "move": "ring", "attack": "The Turning Face", "forces": 6, "visual": "golem", "faction": "weighers"},
+  {id:'mob.steppe.ringbreaker.reaver',name:'Ringbreaker Reaver',move:'hook',attack:'Hamstring Hook',forces:2,visual:'humanoid',faction:'ringbreaker'},
+  {id:'mob.steppe.cindershod.bowrider',name:'Cindershod Bowrider',move:'shot',attack:'Parting Shot',forces:2,visual:'beast',faction:'cindershod'},
+  {id:'mob.steppe.ringbreaker.frontcaller',name:'Ringbreaker Frontcaller',move:'mark',attack:'Call the Front',forces:3,visual:'humanoid',faction:'ringbreaker'},
+  {id:'mob.steppe.herd.jackal',name:'Ash Jackal',move:'pounce',attack:'Jackal Pounce',forces:1,visual:'beast',faction:'herd'},
+  {id:'mob.steppe.ringbreaker.torchrunner',name:'Ringbreaker Torchrunner',move:'pool',attack:'Scatter Embers',forces:1,visual:'humanoid',faction:'ringbreaker'},
+  {id:'mob.steppe.cindershod.outrider',name:'Cindershod Outrider',move:'charge',attack:'Doubled Pass',forces:6,visual:'beast',faction:'cindershod'},
+  {"id": "mob.town.wickless.footpad", "name": "Wickless Footpad", "move": "pounce", "attack": "Smoke Step", "forces": 2, "visual": "humanoid", "faction": "wickless"},
+  {"id": "mob.town.wickless.snuffer", "name": "Wickless Snuffer", "move": "mark", "attack": "Douse", "forces": 3, "visual": "humanoid", "faction": "wickless"},
+  {"id": "mob.town.wickless.cutpurse", "name": "Cutpurse", "move": "pounce", "attack": "Snatch", "forces": 1, "visual": "humanoid", "faction": "wickless"},
+  {"id": "mob.town.wickless.bruiser", "name": "Vat-Yard Bruiser", "move": "pool", "attack": "Hot Tallow", "forces": 6, "visual": "humanoid", "faction": "wickless"},
+  {"id": "mob.town.watch.liveryman", "name": "Gilt Liveryman", "move": "sweep", "attack": "Shield Line", "forces": 2, "visual": "humanoid", "faction": "watch"},
+  {"id": "mob.town.watch.boltman", "name": "Gilt Boltman", "move": "shot", "attack": "Marked Bolt", "forces": 2, "visual": "humanoid", "faction": "watch"},
+  {"id": "mob.town.watch.linkboy", "name": "Link-Boy", "move": "call", "attack": "Raise the Link", "forces": 3, "visual": "humanoid", "faction": "watch"},
+  {"id": "mob.town.watch.bailiff", "name": "Gate-Bailiff", "move": "charge", "attack": "Toll-Bar Sweep", "forces": 6, "visual": "humanoid", "faction": "watch"},
+  {"id": "mob.crag.wildlife.ram", "name": "Scree Ram", "move": "charge", "attack": "Scree Rush", "forces": 2, "visual": "beast", "faction": "wildlife"},
+  {"id": "mob.crag.scarpkin.talon", "name": "Scarpkin Talon", "move": "shot", "attack": "Perch Javelin", "forces": 2, "visual": "humanoid", "faction": "scarpkin"},
+  {"id": "mob.crag.wildlife.shrike", "name": "Cliff Shrike", "move": "pounce", "attack": "Cliff Stoop", "forces": 1, "visual": "floater", "faction": "wildlife"},
+  {"id": "mob.crag.scarpkin.roostguard", "name": "Scarpkin Roost-Guard", "move": "sweep", "attack": "Wing Buffet", "forces": 6, "visual": "humanoid", "faction": "scarpkin"},
+  {"id": "mob.crag.elemental.gust", "name": "Gorge Gust", "move": "hook", "attack": "Gorge Pull", "forces": 2, "visual": "floater", "faction": "elemental"},
+  {"id": "mob.crag.elemental.screeling", "name": "Screeling", "move": "charge", "attack": "Stone Roll", "forces": 1, "visual": "golem", "faction": "elemental"},
+  {"id": "mob.crag.elemental.tor", "name": "Tor Elemental", "move": "ring", "attack": "Shelf Slam", "forces": 6, "visual": "golem", "faction": "elemental"},
+  {"id": "mob.crag.lingerers.wayworn", "name": "Wayworn Pilgrim", "move": "hook", "attack": "Pilgrim Grasp", "forces": 2, "visual": "humanoid", "faction": "lingerers"},
+  {"id": "mob.crag.bloodless.cupbearer", "name": "Pale Cupbearer", "move": "drain", "attack": "The Poured Cup", "forces": 3, "visual": "humanoid", "faction": "bloodless"},
+  {"id": "mob.crag.interred.penitent", "name": "Hollow Penitent", "move": "sweep", "attack": "Scourge", "forces": 6, "visual": "humanoid", "faction": "interred"},
+  {"id": "mob.crag.host.laud", "name": "Laud", "move": "charge", "attack": "Pale Thrust", "forces": 2, "visual": "humanoid", "faction": "host"},
+  {"id": "mob.crag.umbral.lapse", "name": "Lapse", "move": "pool", "attack": "Ink Brand", "forces": 2, "visual": "humanoid", "faction": "umbral"},
+  {"id": "mob.crag.weighers.weigher", "name": "Lesser Weigher", "move": "ring", "attack": "The Turning Face", "forces": 6, "visual": "golem", "faction": "weighers"},
+  {"id": "mob.town.wickless.dartsman", "name": "Eaves Dartsman", "move": "shot", "attack": "Perch Dart", "forces": 2, "visual": "humanoid", "faction": "wickless"},
+  {"id": "mob.town.tallymen.tallyman", "name": "Tallyman", "move": "mark", "attack": "Arrears", "forces": 3, "visual": "humanoid", "faction": "tallymen"},
+  {"id": "mob.crag.elemental.gustcaller", "name": "Scarpkin Gustcaller", "move": "mark", "attack": "Updraft", "forces": 3, "visual": "humanoid", "faction": "scarpkin"},
+  {"id": "mob.crag.elemental.sprite", "name": "Fallwater Sprite", "move": "mark", "attack": "Cloudburst", "forces": 3, "visual": "floater", "faction": "elemental"},
+  {"id": "mob.crag.vermin.rafterbat", "name": "Rafter Bat", "move": "pounce", "attack": "Rafter Swarm", "forces": 1, "visual": "swarm", "faction": "vermin"},
 ];
 
 const descriptions:Record<Move,string>={hook:'Hooks enemies in a short slowing arc.',shot:'Shoots a bolt that stops at cover.',charge:'Charges down the marked lane.',mark:'Calls a strike on marked ground. Interrupt the cast or leave the circle.',pounce:'Springs along the marked lane.',pool:'Spills burning ground underfoot.',sweep:'Sweeps enemies away in a broad cone.',call:'Interrupt the call before it reaches the watch.',ring:'A ring expands around the caster. Stand close or move away.',drain:'Drains a marked target and restores nearby allies.'};
@@ -54,11 +59,14 @@ export function registerRoadFighters() {
     const id=f.id.replace('mob.','e.')+'.main';
     const ranged=['shot','mark','call','drain'].includes(f.move);
     abilities.push(roadAttack(id,f.attack,f.move,f.forces===6?1.4:1));
+    const air=f.faction==='scarpkin'||f.faction==='host';
+    const skin=f.faction==='lingerers'?0xaab8bc:f.faction==='bloodless'?0xc2b1ad:f.faction==='host'?0xcdc9b9:f.faction==='umbral'?0x463b50:f.faction==='watch'?0xbbb9a8:f.faction==='wickless'?0x45473c:f.faction==='cindershod'?0x574236:0x807969;
+    const kind=f.faction==='lingerers'||f.faction==='interred'||f.faction==='bloodless'?'undead':f.faction==='host'?'celestial':f.faction==='umbral'?'fiend':f.faction==='elemental'?'elemental':['wildlife','herd','vermin'].includes(f.faction)?'beast':'humanoid';
     const tier=f.forces===6?'elite':f.forces===1?'minion':'normal';
     return {id:f.id,name:f.name,description:descriptions[f.move],tier,forces:f.forces,radius:tier==='elite'?.78:.48,aggroRadius:f.move==='pounce'?9:12,
       stats:{maxHp:tier==='elite'?900:tier==='minion'?110:300,power:tier==='elite'?48:26,moveSpeed:f.move==='pounce'?6:4.2,poise:tier==='elite'?180:40},
-      abilities:[id],brain:ranged?'ai.ranged':f.move==='pounce'?'ai.flanker':'ai.melee',brainParams:{minRange:12,maxRange:17},tags:[f.faction,ranged?'ranged':'melee'],
-      visual:{archetype:f.visual,build:tier==='elite'?'heavy':'medium',primary:f.faction==='cindershod'?0x4b3932:0x6e6552,secondary:0x86775b,weapon:ranged?'bow':'axe',extras:f.faction==='cindershod'?['embers']:[]}};
+      abilities:[id],brain:ranged?'ai.ranged':f.move==='pounce'?'ai.flanker':'ai.melee',brainParams:{minRange:12,maxRange:17},tags:[kind,f.faction,f.move==='call'?'caller':ranged?'ranged':'melee'],
+      visual:{archetype:f.visual,build:tier==='elite'?'heavy':'medium',primary:skin,secondary:0x86775b,weapon:ranged?'bow':'axe',extras:air?['wings']:f.faction==='cindershod'?['embers']:f.faction==='wickless'?['cloak']:[]}};
   });
   registerAbilities(abilities); registerEnemies(enemies);
 }

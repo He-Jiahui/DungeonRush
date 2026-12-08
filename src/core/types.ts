@@ -1351,6 +1351,7 @@ export interface RunResult {
 
 export interface RunState {
   wind?: number;
+  looseSeal?: Vec2 | null;
   floorActive?: boolean[];
   scaleAngle?: number;
   options: RunOptions;

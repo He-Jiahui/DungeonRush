@@ -116,7 +116,7 @@ export const TALLOWGATE: Blueprint = {
   },
   packs: [
     {"room": "chandlers", "at": {"x": 100, "z": 52}, "budget": 8, "table": "town.wickless.pack"},
-    {"room": "chandlers", "at": {"x": 118, "z": 64}, "budget": 9, "table": "town.watch.pack", "lead": "mob.town.linkboy"},
+    {"room": "chandlers", "at": {"x": 118, "z": 64}, "budget": 9, "table": "town.watch.pack", "lead": "mob.town.watch.linkboy"},
     {"room": "chandlers", "at": {"x": 138, "z": 64}, "budget": 11, "table": "town.watch.pack", "elite": true},
     {"room": "chandlers", "at": {"x": 115, "z": 43}, "budget": 6, "table": "town.wickless.pack", "optional": true, "needsFloorAt": {"x": 115, "z": 43}},
     {"room": "chandlers", "at": {"x": 135, "z": 49}, "budget": 6, "table": "town.wickless.pack", "optional": true, "needsFloorAt": {"x": 135, "z": 49}},
@@ -127,8 +127,8 @@ export const TALLOWGATE: Blueprint = {
     {"room": "snuffed", "at": {"x": 73, "z": 135}, "budget": 7, "table": "town.wickless.pack", "optional": true, "needsFloorAt": {"x": 73, "z": 135}},
   ],
   arenas: [
-    {"room": "assay", "table": "town.wickless.wave", "waves": [{"budget": 6, "lead": "mob.town.snuffer"}, {"budget": 8}, {"budget": 10, "elite": true}]},
-    {"room": "watchgate", "table": "town.watch.wave", "waves": [{"budget": 7}, {"budget": 9}, {"budget": 10}, {"budget": 12, "elite": true, "lead": "mob.town.linkboy"}]},
+    {"room": "assay", "table": "town.wickless.wave", "waves": [{"budget": 6, "lead": "mob.town.wickless.snuffer"}, {"budget": 8}, {"budget": 10, "elite": true}]},
+    {"room": "watchgate", "table": "town.watch.wave", "waves": [{"budget": 7}, {"budget": 9}, {"budget": 10}, {"budget": 12, "elite": true, "lead": "mob.town.watch.linkboy"}]},
   ],
   bosses: [
     {"room": "dousing", "enemyId": "boss.wickless", "final": false},
@@ -147,35 +147,39 @@ export const TALLOWGATE: Blueprint = {
   tables: {
     "town.wickless.pack": {
       entries: [
-        {"id": "mob.town.footpad", "cost": 2, "weight": 5},
-        {"id": "mob.town.snuffer", "cost": 3, "weight": 2, "max": 1},
-        {"id": "mob.town.cutpurse", "cost": 1, "weight": 2, "max": 4, "group": 2},
+        {"id": "mob.town.wickless.footpad", "cost": 2, "weight": 5},
+        {"id": "mob.town.wickless.dartsman", "cost": 2, "weight": 3, "max": 2},
+        {"id": "mob.town.wickless.snuffer", "cost": 3, "weight": 2, "max": 1},
+        {"id": "mob.town.wickless.cutpurse", "cost": 1, "weight": 2, "max": 4, "group": 2},
       ],
-      elite: {"id": "mob.town.bruiser", "cost": 6}, maxCount: 7,
+      elite: {"id": "mob.town.wickless.bruiser", "cost": 6}, maxCount: 7,
     },
     "town.watch.pack": {
       entries: [
-        {"id": "mob.town.liveryman", "cost": 2, "weight": 5},
-        {"id": "mob.town.boltman", "cost": 2, "weight": 3, "max": 2},
-        {"id": "mob.town.linkboy", "cost": 3, "weight": 2, "max": 1},
+        {"id": "mob.town.watch.liveryman", "cost": 2, "weight": 5},
+        {"id": "mob.town.watch.boltman", "cost": 2, "weight": 3, "max": 2},
+        {"id": "mob.town.tallymen.tallyman", "cost": 3, "weight": 2, "max": 1},
+        {"id": "mob.town.watch.linkboy", "cost": 3, "weight": 2, "max": 1},
       ],
-      elite: {"id": "mob.town.bailiff", "cost": 6}, maxCount: 7,
+      elite: {"id": "mob.town.watch.bailiff", "cost": 6}, maxCount: 7,
     },
     "town.wickless.wave": {
       entries: [
-        {"id": "mob.town.footpad", "cost": 2, "weight": 4},
-        {"id": "mob.town.snuffer", "cost": 3, "weight": 2, "max": 2},
-        {"id": "mob.town.cutpurse", "cost": 1, "weight": 3, "max": 4, "group": 2},
+        {"id": "mob.town.wickless.footpad", "cost": 2, "weight": 4},
+        {"id": "mob.town.wickless.dartsman", "cost": 2, "weight": 3, "max": 3},
+        {"id": "mob.town.wickless.snuffer", "cost": 3, "weight": 2, "max": 2},
+        {"id": "mob.town.wickless.cutpurse", "cost": 1, "weight": 3, "max": 4, "group": 2},
       ],
-      elite: {"id": "mob.town.bruiser", "cost": 6}, maxCount: 7,
+      elite: {"id": "mob.town.wickless.bruiser", "cost": 6}, maxCount: 7,
     },
     "town.watch.wave": {
       entries: [
-        {"id": "mob.town.liveryman", "cost": 2, "weight": 4},
-        {"id": "mob.town.boltman", "cost": 2, "weight": 3, "max": 3},
-        {"id": "mob.town.linkboy", "cost": 3, "weight": 3, "max": 2},
+        {"id": "mob.town.watch.liveryman", "cost": 2, "weight": 4},
+        {"id": "mob.town.watch.boltman", "cost": 2, "weight": 3, "max": 3},
+        {"id": "mob.town.tallymen.tallyman", "cost": 3, "weight": 2, "max": 2},
+        {"id": "mob.town.watch.linkboy", "cost": 3, "weight": 3, "max": 2},
       ],
-      elite: {"id": "mob.town.bailiff", "cost": 6}, maxCount: 7,
+      elite: {"id": "mob.town.watch.bailiff", "cost": 6}, maxCount: 7,
     },
   },
   overlays: [

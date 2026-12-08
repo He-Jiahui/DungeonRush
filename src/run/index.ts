@@ -17,7 +17,9 @@ export { SOLO_PASSIVE_NAME, SOLO_VIGIL, vigilDescription, vigilDescription as oa
 export function registerRunContent(): void {
   if (hasStatusDef(SOLO_STATUSES[0].id)) return;
   registerAffixes([...AFFIX_DEFS]);
-  registerStatuses([...AFFIX_STATUSES, ...SOLO_STATUSES]);
+  registerStatuses([...AFFIX_STATUSES, ...SOLO_STATUSES,
+    {id:'st.road.arrears',name:'Arrears',description:'Break sight with the assayer to clear the mark.',kind:'debuff',duration:60,mods:[{stat:'damageTakenMult',mul:1.15}]},
+    {id:'st.road.returned',name:'A Seal Returned',description:'A reclaimed Seal strengthens your attacks.',kind:'buff',duration:9,mods:[{stat:'damageDealtMult',mul:1.18}]}]);
 }
 
 export function listDungeons(): DungeonInfo[] {

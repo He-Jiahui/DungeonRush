@@ -130,7 +130,7 @@ export const STEPPE: Blueprint = {
     c.prop("rubble", p(130, 112), rng.range(-0.2, 0.2), 1.6, 1.6); // cairn
   },
   packs: [
-    {"room": "longgrass", "at": {"x": 38, "z": 72}, "budget": 8, "table": "steppe.pack", "lead": "mob.steppe.torchrunner"},
+    {"room": "longgrass", "at": {"x": 38, "z": 72}, "budget": 8, "table": "steppe.pack", "lead": "mob.steppe.ringbreaker.torchrunner"},
     {"room": "longgrass", "at": {"x": 74, "z": 62}, "budget": 9, "table": "steppe.pack"},
     {"room": "longgrass", "at": {"x": 66, "z": 90}, "budget": 11, "table": "steppe.pack", "elite": true},
     {"room": "longgrass", "at": {"x": 9, "z": 61}, "budget": 6, "table": "steppe.pack", "optional": true, "needsFloorAt": {"x": 9, "z": 61}},
@@ -162,23 +162,23 @@ export const STEPPE: Blueprint = {
   tables: {
     "steppe.pack": {
       entries: [
-        {"id": "mob.steppe.reaver", "cost": 2, "weight": 5},
-        {"id": "mob.steppe.bowrider", "cost": 2, "weight": 3, "max": 2},
-        {"id": "mob.steppe.frontcaller", "cost": 3, "weight": 2, "max": 1},
-        {"id": "mob.steppe.jackal", "cost": 1, "weight": 1, "max": 2, "group": 2},
-        {"id": "mob.steppe.torchrunner", "cost": 1, "weight": 1, "max": 2},
+        {"id": "mob.steppe.ringbreaker.reaver", "cost": 2, "weight": 5},
+        {"id": "mob.steppe.cindershod.bowrider", "cost": 2, "weight": 3, "max": 2},
+        {"id": "mob.steppe.ringbreaker.frontcaller", "cost": 3, "weight": 2, "max": 1},
+        {"id": "mob.steppe.herd.jackal", "cost": 1, "weight": 1, "max": 2, "group": 2},
+        {"id": "mob.steppe.ringbreaker.torchrunner", "cost": 1, "weight": 1, "max": 2},
       ],
-      elite: {"id": "mob.steppe.outrider", "cost": 6}, maxCount: 7,
+      elite: {"id": "mob.steppe.cindershod.outrider", "cost": 6}, maxCount: 7,
     },
     "steppe.wave": {
       entries: [
-        {"id": "mob.steppe.reaver", "cost": 2, "weight": 4},
-        {"id": "mob.steppe.bowrider", "cost": 2, "weight": 3, "max": 3},
-        {"id": "mob.steppe.frontcaller", "cost": 3, "weight": 2, "max": 2},
-        {"id": "mob.steppe.jackal", "cost": 1, "weight": 1.2, "max": 4, "group": 2},
-        {"id": "mob.steppe.torchrunner", "cost": 1, "weight": 1.2, "max": 2},
+        {"id": "mob.steppe.ringbreaker.reaver", "cost": 2, "weight": 4},
+        {"id": "mob.steppe.cindershod.bowrider", "cost": 2, "weight": 3, "max": 3},
+        {"id": "mob.steppe.ringbreaker.frontcaller", "cost": 3, "weight": 2, "max": 2},
+        {"id": "mob.steppe.herd.jackal", "cost": 1, "weight": 1.2, "max": 4, "group": 2},
+        {"id": "mob.steppe.ringbreaker.torchrunner", "cost": 1, "weight": 1.2, "max": 2},
       ],
-      elite: {"id": "mob.steppe.outrider", "cost": 6}, maxCount: 7,
+      elite: {"id": "mob.steppe.cindershod.outrider", "cost": 6}, maxCount: 7,
     },
   },
   ambient: [
