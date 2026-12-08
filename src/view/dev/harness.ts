@@ -40,12 +40,12 @@ class Harness {
     return listDungeons().map((d) => d.id);
   }
 
-  start(opts: { dungeonId?: string; seed?: number; role?: 'tank' | 'dps' | 'healer'; classKey?: ClassKey; companions?: RunOptions['companions']; autoplay?: boolean; quality?: Settings['quality'] } = {}): string {
+  start(opts: { depth?: number; dungeonId?: string; seed?: number; role?: 'tank' | 'dps' | 'healer'; classKey?: ClassKey; companions?: RunOptions['companions']; autoplay?: boolean; quality?: Settings['quality'] } = {}): string {
     if (opts.quality) this.setQuality(opts.quality);
     this.frozen = false;
     const dungeonId = opts.dungeonId ?? listDungeons()[0].id;
     const role = opts.classKey ? CLASS_ROLE[opts.classKey] : (opts.role ?? 'dps');
-    this.session = createSession({ dungeonId, depth: 2, role, classKey: opts.classKey, companions: opts.companions, partyMode: 'party', autoplay: opts.autoplay ?? true, seed: opts.seed ?? 7 }, newProfile(this.settings));
+    this.session = createSession({ dungeonId, depth: opts.depth ?? 2, role, classKey: opts.classKey, companions: opts.companions, partyMode: 'party', autoplay: opts.autoplay ?? true, seed: opts.seed ?? 7 }, newProfile(this.settings));
     this.view.setSession(this.session);
     this.acc = 0;
     return dungeonId;
@@ -233,9 +233,9 @@ class Harness {
    * the enemies are spawned in a row beside / in front of it. Every brain is switched off, so nobody moves unless fire()
    * asks for an ability. Returns the entity ids by class key / enemy def id.
    */
-  gallery(o: { dungeonId?: string; seed?: number; classes: ClassKey[]; enemies?: string[]; spacing?: number; enemyDist?: number; quality?: Settings['quality'] }): Record<string, number> {
+  gallery(o: { depth?: number; dungeonId?: string; seed?: number; classes: ClassKey[]; enemies?: string[]; spacing?: number; enemyDist?: number; quality?: Settings['quality'] }): Record<string, number> {
     const first = o.classes[0] ?? 'tank';
-    this.start({ dungeonId: o.dungeonId, seed: o.seed ?? 7, classKey: first, autoplay: false, quality: o.quality });
+    this.start({ depth:o.depth, dungeonId: o.dungeonId, seed: o.seed ?? 7, classKey: first, autoplay: false, quality: o.quality });
     const s = this.session as IGameSession;
     const w = s.world;
     const p = s.player;

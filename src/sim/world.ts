@@ -1,3 +1,4 @@
+import { EMBERLING } from '../data/emberling';
 import { hardControl, protectedControl, immuneToMaterial } from './materialStatuses';
 import { BODY_CAP, engaged, collapse, gatheringDeath, resetChainIfQuiet } from './gathering';
 import { collectZones, rankedDamageMod, type DamageMod, CRIT_ZONE, steadyCrit, resolveHit, gatherZone, compoundZone } from '../core/damage';
@@ -1039,7 +1040,16 @@ export class World implements IWorld {
   spawnProjectile(spec: ProjectileSpec): Projectile {
     return createProjectile(this, spec, null, this.currentSerial);
   }
-  commandLeash(owner: Entity, prey: Entity): void { commandLeash(this, owner, prey); }
+  answerEmptyLeash(owner: Entity, ctx: Partial<EffectCtx>): void {
+    if (!this.zones.some(z=>z.ownerId===owner.id && (z.def.bound?.hold==='heel' || z.def.bound?.hold==='latch'))) {
+      this.applyEffects(owner,[EMBERLING],ctx);
+    }
+  }
+  commandLeash(owner: Entity, prey: Entity, ctx: Partial<EffectCtx> = {}): void {
+    if (prey.team === owner.team) return;
+    this.answerEmptyLeash(owner,ctx);
+    commandLeash(this,owner,prey);
+  }
   removeZone(id: number): boolean {
     return removeZone(this, id);
   }

@@ -149,7 +149,12 @@ function planTargeting(w: World, e: Entity, def: AbilityDef, aim: AimInput | und
         }
         target = bestCone ?? bestAny;
       }
-      if (!target) return { check: explicit ? 'range' : 'noTarget' };
+      if (!target) {
+        // A bind or leash command has no valid recipient. Use the same refusal for an expired lock.
+        const bindsOrCommands = def.effects.some(e => (e.type === 'zone' && e.bound?.hold === 'latch') ||
+          (e.type === 'custom' && (e.id === 'ash.sic' || e.id === 'hawk.command')));
+        return {check:explicit && !bindsOrCommands ? 'range' : 'noTarget'};
+      }
       return { check: 'ok', plan: { yaw: yawTo(e.pos, target.pos), aimPoint: { x: target.pos.x, z: target.pos.z }, target } };
     }
     case 'ally': {

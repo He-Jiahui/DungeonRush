@@ -1,13 +1,9 @@
-import type {AbilityDef,ClassDef,CustomEffectFn,EffectCtx,IWorld,EffectDef,SpecDef} from '../../core/types';
+import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
 import {buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
 const smoulder='st.ash.smoulder',ignite=status('st.ignited');
 const applySmoulder=(stacks:number):EffectDef=>({type:'status',status:smoulder,stacks});
 const chain=(slug:string,step:number):Partial<AbilityDef>=>({tags:['basic','ranged'],castTime:.16,recovery:.34,comboNext:step<3?`ash.${slug}${step+1}`:undefined});
 const ignition=(amount:number):EffectDef=>({type:'detonate',primers:['ignite'],shape:target,bonus:[damage(amount)]});
-function answerEmptyLeash(w:IWorld,c:EffectCtx) {
-  if (w.zones.some(z=>z.ownerId===c.caster.id && (z.def.bound?.hold==='heel' || z.def.bound?.hold==='latch'))) return;
-  w.applyEffects(c.caster,[zone(circle(2),'self',8,1,[damage(7)],{followSpeed:14,visual:'fiend_emberling',bound:{fiend:'emberling',hold:'heel',cap:1}})],c);
-}
 export const statuses=[
  debuff(smoulder,'Smoulder','Stacking embers burn the target.',10,{maxStacks:5,dot:{interval:1,amount:{power:.05},school:'fire'}}),
  buff('st.ash.everburn','Undying Embers','Your Smoulder lasts and burns harder.',10,{sustainPeriodic:{status:smoulder,potency:1.5}}),
@@ -23,9 +19,9 @@ export const statuses=[
 export const customEffects:Record<string,CustomEffectFn>={
  'ash.stoke':(w,c)=>{const t=c.target;if(!t)return;const n=w.getStatus(t,smoulder)?.stacks??0;if(!n)return;w.applyEffects(c.caster,[damage(20*n)],c);for(const e of w.enemiesOf(c.caster))if(e!==t&&Math.hypot(e.pos.x-t.pos.x,e.pos.z-t.pos.z)<=5)w.applyStatus(e,smoulder,{stacks:2,srcId:c.caster.id});},
  'ash.flare':(w,c)=>{const t=c.target;if(!t)return;const n=w.getStatus(t,smoulder)?.stacks??0;w.removeStatus(t,smoulder);w.applyEffects(c.caster,[damage(30*n),damage(15*n,circle(4,'target')),ignition(90)],c);},
- 'ash.sic':(w,c)=>{if(c.target){answerEmptyLeash(w,c);w.commandLeash(c.caster,c.target);}},
+ 'ash.sic':(w,c)=>{if(c.target)w.commandLeash(c.caster,c.target,c);},
  'ash.feed':(w,c)=>{
-   answerEmptyLeash(w,c);
+   w.answerEmptyLeash(c.caster,c);
    for(const z of w.zones) if(z.ownerId===c.caster.id && z.def.bound && z.def.bound.hold!=='guard') z.timeLeft+=3;
  },
  'ash.wardenBite':(w,c,p)=>{if(c.target&&Math.hypot(c.target.pos.x-c.caster.pos.x,c.target.pos.z-c.caster.pos.z)<=4)w.applyEffects(c.caster,[damage(Number(p.powerPercent))],c);},

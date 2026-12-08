@@ -457,7 +457,7 @@ export function updateZones(w: World, dt: number): void {
     }
     z.tickLeft -= dt*w.timerRate(z.ownerId,'zone',z.abilityId,!!hold);
     if (z.tickLeft <= 1e-6) {
-      z.tickLeft = Math.max(-dt,z.tickLeft) + Math.max(1e-3, z.def.interval ?? 0.5);
+      z.tickLeft += Math.max(1e-3, z.def.interval ?? 0.5);
       tickZone(w, z, m);
     }
   }

@@ -54,6 +54,7 @@ interface ZState {
   dropN: number;
   dropAcc: number;
   crackle: number;
+  previousTick: number;
 }
 
 const V1 = new THREE.Vector3();
@@ -107,10 +108,15 @@ export class ClassZones {
       } else s.armT += dt;
       if (!z.def.trap && z.duration > 0) {
         const iv = Math.max(1e-3, z.def.interval ?? 0.5);
+        if(z.def.bound){
+          if((s.previousTick<0 || z.tickLeft>s.previousTick+1e-5) && z.tickLeft>0){s.k++;this.tick(s);}
+          s.previousTick=z.tickLeft;
+        } else {
         const k = Math.floor((z.duration - z.timeLeft) / iv + 1e-4);
         if (k !== s.k) {
           s.k = k;
           this.tick(s);
+        }
         }
       }
     }
@@ -119,9 +125,9 @@ export class ClassZones {
   private make(z: Zone, vis: Vis): ZState {
     const s: ZState = this.free.pop() ?? {
       vis, z, seen: 0, t: 0, armT: -1, k: -1, goneT: -1, sprung: false, x: 0, zz: 0, g: 0, ownerX: 0, ownerZ: 0, sx: 0, sy: 0, sz: 0,
-      yaw: 0, seed: 0, drops: null, dropN: 0, dropAcc: 0, crackle: 0,
+      yaw: 0, seed: 0, drops: null, previousTick:-1, dropN: 0, dropAcc: 0, crackle: 0,
     };
-    s.vis = vis; s.z = z; s.t = 0; s.armT = -1; s.k = -1; s.goneT = -1; s.sprung = false; s.dropN = 0; s.dropAcc = 0; s.crackle = 0;
+    s.vis = vis; s.z = z; s.previousTick=-1; s.t = 0; s.armT = -1; s.k = -1; s.goneT = -1; s.sprung = false; s.dropN = 0; s.dropAcc = 0; s.crackle = 0;
     s.x = z.shape.pos.x; s.zz = z.shape.pos.z; s.g = this.fx.k.groundAt(s.x, s.zz);
     s.seed = Math.random() * 100;
     const ov = this.fx.k.d.actors.get(z.ownerId);
@@ -180,7 +186,8 @@ export class ClassZones {
     const k = this.fx.k;
     const A = k.d.add;
     switch (s.vis) {
-      case 'fiend_latch': {
+      case 'fiend_hound': case 'fiend_emberling': case 'hawk_wing': case 'fiend_latch': {
+        if(s.z.followId===s.z.ownerId)break;
         const follower = s.z.def.followSpeed !== undefined;
         if (follower && (s.z.followId === null || !k.foes(s.x, s.zz, s.z.shape.radius ?? 2, s.z.team, this.foes, 1))) break;
         const hv = this.latchHost(s);
@@ -188,7 +195,7 @@ export class ClassZones {
         const z = hv ? hv.z : s.zz;
         const y = hv ? hv.chestY() : s.g + 0.5;
         A.burst(x, y, z, C1.setHex(EMBER_HOT).multiplyScalar(2), 10, 3.5, SPARK, { up: 0.5 });
-        A.burst(x, y, z, C1, 5, 1.2, EMBER, { up: 1 });
+
         C2.setHex(EMBER_HOT).multiplyScalar(1.3);
         k.slash(x, y, z, Math.atan2(x - s.ownerX, z - s.ownerZ) + Math.PI, 0.6, 0.7, 0.08, (s.k & 1) === 1, 1.2, C2, 0.7);
         break;
@@ -441,7 +448,7 @@ export class ClassZones {
       const x=s.x+Math.sin(a)*orbit, zz=s.zz+Math.cos(a)*orbit;
       const strike=1-clamp01(z.tickLeft/(z.def.interval??1));
       const y=k.groundAt(x,zz)+(airborne?2.2-.9*Math.pow(strike,6):s.vis==='fiend_hound'?.025+.035*Math.abs(stride):.08+.17*Math.abs(stride));
-      body.group.position.set(x,y,zz);body.group.rotation.set(airborne?strike*.28:s.vis==='fiend_hound'&&!prey?-.18:0,orbit?a+Math.PI/2:z.shape.yaw,airborne?.16*Math.sin(a):0,'YXZ');
+      body.group.position.set(x,y,zz);body.group.rotation.set(airborne?strike*.28:s.vis==='fiend_hound'?(prey?.fade ? .18*Math.pow(strike,4) : -.18):0,orbit?a+Math.PI/2:z.shape.yaw,airborne?.16*Math.sin(a):0,'YXZ');
       body.group.scale.setScalar(Math.max(.01,easeOutBack(s.t/.28)));propLook(body,z.ownerId===k.pid?1:.78,1);
     }
   }

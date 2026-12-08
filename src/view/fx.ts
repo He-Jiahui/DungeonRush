@@ -50,7 +50,7 @@ class Timed {
 }
 
 interface ShapeCache { sk: number; a: number; b: number; x: number; z: number; yaw: number; hostile: boolean; heal: boolean }
-interface ZoneState { seen: number; armT: number; acc: number; sk: number; a: number; b: number; x: number; z: number; yaw: number; look: ZoneLook; hostile: boolean; heal: boolean; seed: number }
+interface ZoneState { bound:boolean; seen: number; armT: number; acc: number; sk: number; a: number; b: number; x: number; z: number; yaw: number; look: ZoneLook; hostile: boolean; heal: boolean; seed: number }
 interface ProjSlot {
   group: THREE.Group;
   core: THREE.Mesh;
@@ -857,7 +857,7 @@ export class FxSystem {
     if (!st) {
       const healing = z.def.onTick.some((e) => e.type === 'heal' || e.type === 'shield');
       st = {
-        seen: this.frame, armT: 0, acc: 0, sk: 0, a: 0, b: 0, x: 0, z: 0, yaw: 0,
+        bound:!!z.def.bound, seen: this.frame, armT: 0, acc: 0, sk: 0, a: 0, b: 0, x: 0, z: 0, yaw: 0,
         look: dangerTint(zoneLook(z.def.visual, z.school, healing), z.team === 'hostile'), hostile: z.team === 'hostile', heal: healing, seed: (z.id * 0.37) % 7,
       };
       this.zones.set(z.id, st);
@@ -985,6 +985,7 @@ export class FxSystem {
     }
     for (const [id, st] of this.zones) {
       if (st.seen === this.frame) continue;
+      if(st.bound){this.zones.delete(id);continue;}
       const t = this.spawn(K.ZONEFADE, 0.35);
       t.sk = st.sk; t.a = st.a; t.b = st.b; t.x = st.x; t.z = st.z; t.yaw = st.yaw; t.flag = st.look.pattern; t.c = st.seed;
       t.color.setHex(st.look.color);
