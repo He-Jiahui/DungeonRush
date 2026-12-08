@@ -1,3 +1,4 @@
+import { floorCoverDepth } from './cover-depth';
 import { treeCard } from './woods';
 import { field } from './fields';
 import { trees as fieldTrees } from './golden-fields.json';
@@ -72,6 +73,8 @@ export function grassland(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
         '#include <color_fragment>\ndiffuseColor.rgb*=mix(.70,1.3,tip);',
       );
   };
+  floorCoverDepth(wm);
+  floorCoverDepth(green);
   for (let z0 = -32; z0 < l.rows + 32; z0 += 16)
     for (let x0 = -32; x0 < l.cols + 32; x0 += 16) {
       const matrices: T.Matrix4[] = [],
@@ -212,7 +215,11 @@ export function grassland(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
     } else slab(2.1, h, 1.35, 0, -0.15, index + 51);
     moving.push({ index, group, angle: 0.055 * Math.sin(index) });
   });
-  return (fallen: readonly number[]) => {
-    for (const p of moving) p.group.rotation.z = fallen.includes(p.index) ? Math.PI * 0.47 : p.angle;
+  return (fallen: readonly number[], outward?: number) => {
+    for (const p of moving) {
+      const down = fallen.includes(p.index);
+      p.group.visible = !(down && p.index === outward);
+      p.group.rotation.z = down ? Math.PI * 0.47 : p.angle;
+    }
   };
 }

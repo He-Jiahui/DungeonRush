@@ -31,7 +31,7 @@ for (const c of [{ seed: 2, depth: 3 }, { seed: 18, depth: 2 }]) {
       if (t % 6 === 0 && world.party(false).length > 0) {
         for (const h of world.hostiles()) {
           if (!h.tags.includes('run:wave')) continue;
-          if (inCombat.get(h.id) && !h.inCombat && h.hp > 0) waveResets++;
+          if (inCombat.get(h.id) && !h.inCombat && !h.custom.routing && h.hp > 0) waveResets++;
           inCombat.set(h.id, h.inCombat);
         }
       }

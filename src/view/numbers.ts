@@ -1,4 +1,6 @@
 import { FONT_STACK_CANVAS } from '../i18n/fonts';
+import { NumberBudget, type NumberHit } from './numberBudget';
+import type {Settings} from '../core/types';
 import * as THREE from 'three';
 
 export interface TextStyle {
@@ -37,6 +39,11 @@ const OFFSCREEN_SLACK = 1.1;
 const _ndc = new THREE.Vector3();
 
 interface Floater {
+  numberId: number;
+  actorWord: number;
+  lastText: string;
+  alpha: number;
+  direction: number;
   sprite: THREE.Sprite;
   ctx: CanvasRenderingContext2D;
   tex: THREE.CanvasTexture;
@@ -54,6 +61,11 @@ interface Floater {
 export class FloatingText {
   private readonly pool: Floater[] = [];
   private clock = 0;
+  readonly budget = new NumberBudget();
+  reduceMotion = false;
+  hit(h: NumberHit, mode: Settings['numberMode']) {
+    this.budget.submit(h, mode);
+  }
   constructor(parent: THREE.Object3D, capacity = 40) {
     for (let i = 0; i < capacity; i++) {
       const canvas = document.createElement('canvas');
@@ -69,17 +81,57 @@ export class FloatingText {
       sprite.visible = false;
       sprite.renderOrder = 60;
       parent.add(sprite);
-      this.pool.push({ sprite, ctx, tex, life: 0, maxLife: 1, vx: 0, size: 1, aspect: 1, born: 0, anchor: new THREE.Vector3() });
+      this.pool.push({
+        numberId: 0,
+        actorWord: -1,
+        lastText: '',
+        alpha: 1,
+        direction: 1,
+        sprite,
+        ctx,
+        tex,
+        life: 0,
+        maxLife: 1,
+        vx: 0,
+        size: 1,
+        aspect: 1,
+        born: 0,
+        anchor: new THREE.Vector3(),
+      });
     }
   }
 
-  spawn(text: string, x: number, y: number, z: number, style: TextStyle, life: number): void {
+  spawn(
+    text: string,
+    x: number,
+    y: number,
+    z: number,
+    style: TextStyle,
+    life: number,
+    numberId = 0,
+    alpha = 1,
+    direction = 1,
+    side = 0,
+    actorWord = -1,
+  ): void {
     if (!Number.isFinite(x + y + z) || this.pool.length === 0) return;
     let f = this.pool[0];
     for (const p of this.pool) {
-      if (p.life <= 0) { f = p; break; }
+      if (p.life <= 0) {
+        f = p;
+        break;
+      }
       if (p.born < f.born) f = p;
     }
+    if (actorWord >= 0) f = this.pool.find((p) => p.actorWord === actorWord && p.life > 0) ?? f;
+    if (numberId) f = this.pool.find((p) => p.numberId === numberId) ?? f;
+    f.actorWord = actorWord;
+    const existing = numberId !== 0 && f.numberId === numberId;
+    f.numberId = numberId;
+    f.direction = direction;
+    f.alpha = alpha;
+    if (existing && text === f.lastText) return;
+    f.lastText = text;
     const ctx = f.ctx;
     ctx.clearRect(0, 0, CW, CH);
     const px = 52;
@@ -93,12 +145,16 @@ export class FloatingText {
     ctx.fillStyle = style.color;
     ctx.fillText(text, CW / 2, CH / 2 + 2, CW - 12);
     f.tex.needsUpdate = true;
+    if (existing) {
+      f.life = life;
+      return;
+    }
     f.aspect = CW / CH;
     f.size = 0.42 * style.size;
     f.maxLife = f.life = Math.max(0.2, life);
-    f.vx = (Math.random() - 0.5) * 0.6;
+    f.vx = side * 0.55;
     f.born = this.clock;
-    f.anchor.set(x + (Math.random() - 0.5) * 0.6, y, z);
+    f.anchor.set(x, y, z);
     f.sprite.position.copy(f.anchor);
     f.sprite.visible = true;
   }
@@ -106,6 +162,29 @@ export class FloatingText {
   /** text is scaled with camera distance (clamped) and kept inside the viewport, clear of the top-centre frame */
   update(realDt: number, camera: THREE.PerspectiveCamera): void {
     this.clock += realDt;
+    this.budget.flush(this.clock);
+    for (const f of this.pool)
+      if (f.numberId && !this.budget.entries.some((e) => e.id === f.numberId)) {
+        f.life = 0;
+        f.numberId = 0;
+        f.sprite.visible = false;
+      }
+    for (const h of this.budget.entries) {
+      const style = TEXT_STYLES[h.style as keyof typeof TEXT_STYLES];
+      const text = (h.heal ? '+' : h.received ? '−' : '') + Math.round(h.amount) + (h.n >= 3 ? ' ×' + h.n : '');
+      this.spawn(
+        text,
+        h.x,
+        h.y,
+        h.z,
+        { ...style, size: (h.large ? 1 : 0.7) * h.alpha },
+        h.expires - this.clock,
+        h.id,
+        h.alpha,
+        h.received && !h.heal ? -1 : 1,
+        h.heal || h.received ? -1 : 1,
+      );
+    }
     camera.updateMatrixWorld();
     const halfFovTan = Math.tan((camera.fov * Math.PI) / 360);
     for (const f of this.pool) {
@@ -116,21 +195,30 @@ export class FloatingText {
         continue;
       }
       const frac = f.life / f.maxLife;
-      const pop = 1 + Math.max(0, frac - 0.8) * 2.5;
-      f.anchor.y += RISE * realDt;
-      f.anchor.x += f.vx * realDt;
+      const pop = this.reduceMotion ? 1 : 1 + Math.max(0, frac - 0.8) * 2.5;
+      f.anchor.y += f.direction * RISE * realDt * (this.reduceMotion ? 0.4 : 1);
+      f.anchor.addScaledVector(
+        _ndc.setFromMatrixColumn(camera.matrixWorld, 0),
+        f.vx * realDt * (this.reduceMotion ? 0.4 : 1),
+      );
       const dist = Math.max(0.1, f.anchor.distanceTo(camera.position));
       const h = f.size * pop * Math.min(1.5, Math.max(0.4, dist / 10));
       f.sprite.scale.set(h * f.aspect, h, 1);
       this.clampToView(f, camera, dist, h, halfFovTan);
-      (f.sprite.material as THREE.SpriteMaterial).opacity = Math.min(1, frac * 2.5);
+      (f.sprite.material as THREE.SpriteMaterial).opacity = f.alpha * Math.min(1, frac * 2.5);
     }
   }
 
   private clampToView(f: Floater, camera: THREE.PerspectiveCamera, dist: number, h: number, halfFovTan: number): void {
     _ndc.copy(f.anchor).project(camera);
     // behind the camera or degenerate: leave it at the anchor (depthTest is off, the frustum culls it)
-    if (!Number.isFinite(_ndc.x + _ndc.y + _ndc.z) || _ndc.z > 1 || _ndc.z < -1 || Math.abs(_ndc.x) > OFFSCREEN_SLACK || _ndc.y < -OFFSCREEN_SLACK) {
+    if (
+      !Number.isFinite(_ndc.x + _ndc.y + _ndc.z) ||
+      _ndc.z > 1 ||
+      _ndc.z < -1 ||
+      Math.abs(_ndc.x) > OFFSCREEN_SLACK ||
+      _ndc.y < -OFFSCREEN_SLACK
+    ) {
       f.sprite.position.copy(f.anchor);
       return;
     }
@@ -152,7 +240,9 @@ export class FloatingText {
   }
 
   clear(): void {
+    this.budget.clear();
     for (const f of this.pool) {
+      f.numberId = 0;
       f.life = 0;
       f.sprite.visible = false;
     }

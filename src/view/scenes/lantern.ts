@@ -219,4 +219,5 @@ export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: 
         if (!abort.signal.aborted) throw e;
       }),
   ).catch((e) => console.error('LanternTown', e));
+  return halos;
 }

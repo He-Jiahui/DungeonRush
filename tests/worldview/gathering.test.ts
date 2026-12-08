@@ -229,8 +229,8 @@ test('a pulled ambush still appears if its visible guard dies during the tell', 
 });
 
 test('wave override selects its own elite and marks each ambush position before the bodies arrive', () => {
-  const bp = BLUEPRINTS[0],
-    arena = bp.arenas[0],
+  const bp = BLUEPRINTS.find(b=>b.info.id==='dg.steppe')!,
+    arena = bp.arenas[1],
     original = arena.waves[0];
   const id = 'fixture.wave';
   bp.tables[id] = {
@@ -285,7 +285,7 @@ test('a required ambush survives losing its guard at the engagement cap', () => 
     f.run(1.4);
     assert.equal(survivors().length, 0);
     assert.equal(roomCleared(), false);
-    const marks = f.events.filter(ev => ev.type === 'gatherTell');
+    const marks = f.events.filter(ev => ev.type === 'gatherTell' && ev.radius===.9);
     assert.equal(marks.length, 4, 'each hidden member gets a reveal mark');
     for (const blocker of blockers.slice(0, marks.length)) {
       w.kill(blocker);
@@ -296,6 +296,7 @@ test('a required ambush survives losing its guard at the engagement cap', () => 
     assert.ok(survivors().every(e => e.inCombat));
     for (const e of survivors()) w.kill(e);
     f.tick();
+    for(const e of w.party())w.teleport(e,w.layout.rooms[1].entry);f.run(8.1);
     assert.ok(roomCleared());
   } finally {
     delete spec.ambush;
@@ -304,7 +305,7 @@ test('a required ambush survives losing its guard at the engagement cap', () => 
 
 test('the first trait-bearing wave waits until the whole roll fits under the cap', () => {
   arenaWorld();
-  const bp = BLUEPRINTS[0], arena = bp.arenas[0], original = arena.waves[0];
+  const bp = BLUEPRINTS.find(b=>b.info.id==='dg.steppe')!, arena = bp.arenas[1], original = arena.waves[0];
   const id = 'fixture.wave.hold';
   registerEnemies([{ ...getEnemy('mob.ember.thrall'), id, traits: ['hold'], brain: 'fixture.none' }]);
   bp.tables[id] = { ...bp.tables[arena.table], entries: [{ id, cost: 1, weight: 1 }], maxCount: 3 };

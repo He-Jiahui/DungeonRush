@@ -1,3 +1,9 @@
+import { changePier } from './standingStones';
+import { getNav } from '../ai/nav';
+import { BeatRoom } from './beats/encounter';
+import { scriptFor, shapeFor } from './beats/scripts';
+import type { BeatGrade, BeatType } from './beats/types';
+import type { Encounter } from './beats/parts';
 import { BODY_CAP, chainPack, cue, engaged } from '../sim/gathering';
 import { validatePatrol } from './patrol';
 import { wildernessRuntime } from './wilderness';
@@ -12,10 +18,30 @@ import { vdistSq, yawTo } from '../core/math';
 import { getEnemy, hasEnemy } from '../core/registry';
 import { TUNING } from '../core/tuning';
 import type {
-  DoorDef, Entity, IRunDirector, IWorld, Rng, RoomDef, RoomRuntime, RunOptions, RunState, SimEvent, SpawnOpts, Vec2,
+  DoorDef,
+  Entity,
+  IRunDirector,
+  IWorld,
+  Rng,
+  RoomDef,
+  RoomRuntime,
+  RunOptions,
+  RunState,
+  SimEvent,
+  SpawnOpts,
+  Vec2,
 } from '../core/types';
 import { createAffixRuntime, affixesFor, type AffixRuntime } from './affixes';
-import { doorRooms, type ArenaSpec, type Blueprint, type BossSpec, type PackSpec, type RoomSpec, type SpawnTable, type WaveSpec } from './blueprint';
+import {
+  doorRooms,
+  type ArenaSpec,
+  type Blueprint,
+  type BossSpec,
+  type PackSpec,
+  type RoomSpec,
+  type SpawnTable,
+  type WaveSpec,
+} from './blueprint';
 import { getBlueprint } from './dungeons';
 import { formation, minRolledForces, rollComposition } from './encounters';
 import { buildResult } from './result';
@@ -73,6 +99,7 @@ interface WaveCtl {
   portals: Vec2[];
   slots?: Vec2[][];
   members: number[];
+  warnAt?: number;
   spawned: boolean;
   cleared: boolean;
   /** forces actually spawned / already credited from this wave's kills */
@@ -107,6 +134,7 @@ interface RoomCtl {
   packs: PackCtl[];
   arena: ArenaCtl | null;
   boss: BossCtl | null;
+  stoodDown?: Map<number, { id: string; forces: number }[]>;
   entered: boolean;
   enteredAt: number;
   locked: boolean;
@@ -144,6 +172,12 @@ class RunDirector implements IRunDirector {
   private readonly adaptive: AdaptiveDirector;
   private readonly queue: SimEvent[] = [];
   private readonly player: Entity;
+  private encounters = new Map<string, BeatRoom>();
+  private pressureIds = new Map<string, Set<number>>();
+  private escaped: { id: string; forces: number }[] = [];
+  private owed: number[] = [];
+  private movedForces = 0;
+  private pocketWork = new Map<number, number>();
   private playerRoom = 0;
   private wipeTimer: number | null = null;
   private readonly wilderness?: ReturnType<typeof wildernessRuntime>;
@@ -155,7 +189,7 @@ class RunDirector implements IRunDirector {
 
   constructor(world: IWorld, options: RunOptions) {
     this.world = world;
-    world.partyMode=options.partyMode;
+    world.partyMode = options.partyMode;
     this.adaptive = new AdaptiveDirector(options.partyMode);
     this.bp = getBlueprint(options.dungeonId);
     this.rng = world.rng.fork('run.director');
@@ -168,7 +202,10 @@ class RunDirector implements IRunDirector {
 
     this.state = {
       options: { ...options, depth },
-      info: { ...this.bp.info },
+      info: { ...this.bp.info, ...shapeFor(this.bp.info.id) },
+      beats: [],
+      threadTokens: 0,
+      pockets: [],
       affixes: affixesFor(options.dungeonId, depth),
       phase: 'intro',
       timeLimit: timeLimitFor(options.dungeonId, depth),
@@ -190,20 +227,28 @@ class RunDirector implements IRunDirector {
       respawns: {},
       result: null,
     };
-    world.bloodKinship=this.state.affixes.some(a=>a.id==='affix.kinship');
-    this.affixes = createAffixRuntime(this.state.affixes.map((a) => a.id), {
-      world,
-      dmgMult: () => this.state.scaling.dmgMult,
-      live: () => this.state.phase === 'active' && this.wipeTimer === null,
-    });
-    this.solo = options.partyMode === 'solo'
-      ? createSoloRuntime(world, player, { live: () => !this.terminal() && this.wipeTimer === null })
-      : null;
+    world.bloodKinship = this.state.affixes.some((a) => a.id === 'affix.kinship');
+    this.affixes = createAffixRuntime(
+      this.state.affixes.map((a) => a.id),
+      {
+        world,
+        dmgMult: () => this.state.scaling.dmgMult,
+        live: () => this.state.phase === 'active' && this.wipeTimer === null,
+      },
+    );
+    this.solo =
+      options.partyMode === 'solo'
+        ? createSoloRuntime(world, player, { live: () => !this.terminal() && this.wipeTimer === null })
+        : null;
 
-    if (this.bp.ambient) this.wilderness=wildernessRuntime(world,this.bp,this.state);
+    if (this.bp.ambient) this.wilderness = wildernessRuntime(world, this.bp, this.state);
     this.buildRooms();
     this.cellRoom = this.mapCells();
     for (const d of layout.doors) this.progress.set(d.id, d.open);
+    for (const room of this.rooms)
+      if ([1, 2, 3, 5].includes(room.index))
+        for (const d of room.doors) if (doorRooms(d.id)?.from === room.spec.id) this.progress.set(d.id, false);
+    this.applyDoors();
     this.spawnPacks();
     this.planArenas();
     this.spawnBosses();
@@ -213,6 +258,7 @@ class RunDirector implements IRunDirector {
     start.entered = true;
     start.rt.state = 'cleared';
     world.onEvent((ev) => this.onWorldEvent(ev));
+    this.activateBeat(start);
     this.sendForces();
     this.updateObjective();
   }
@@ -238,13 +284,37 @@ class RunDirector implements IRunDirector {
     if (this.terminal()) return;
     if (this.wipeTimer === null) {
       for (const room of this.rooms) {
-        if (room.packs.some(p=>p.spec.court || p.pending?.length)) this.updateGathering(room);
-        if (room.arena) this.updateArena(room, room.arena, step);
+        if (room.packs.some((p) => p.pending?.length || (p.spec.court && (room.entered || p.courtAt !== undefined))))
+          this.updateGathering(room);
         if (room.boss) this.updateBoss(room, room.boss);
-        if (room.packs.length > 0 && room.rt.state !== 'cleared' && this.packsDone(room)) this.clearRoom(room);
+      }
+      const occupied = this.rooms[this.playerRoom];
+      // Backtracking out of a live encounter does not pause its calls, carts or stall clock.
+      const frontier = this.rooms[this.state.roomIndex];
+      const room =
+        frontier.entered && [1, 2, 3, 5].includes(frontier.index) && frontier.rt.state !== 'cleared'
+          ? frontier
+          : occupied;
+      this.wilderness?.(step, occupied.spec.id);
+      const beat = this.encounters.get(room.spec.id);
+      if (beat) {
+        this.state.beat = beat.live;
+        const arena = room.arena;
+        if (arena && beat.spec.type === 'surge' && !beat.finished) {
+          this.markClearedWaves(room, arena);
+          if (arena.timer > 0) {
+            arena.timer -= step;
+            if (arena.timer <= 0) this.lock(room);
+          } else beat.tick(step);
+        } else beat.tick(step);
+        this.pocket(occupied, step);
+      }
+      for (const p of this.world.party(true)) {
+        p.intent.interact = false;
+        p.custom.hotHand = this.bp.info.id === 'dg.emberfall' && this.state.pledge === 1;
+        p.custom.coldHand = this.bp.info.id === 'dg.emberfall' && this.state.pledge === 0;
       }
       this.updateBossDoors();
-      this.wilderness?.(step, this.rooms[this.playerRoom].spec.id);
     }
     this.updateAdaptive(step);
     this.affixes.update(step);
@@ -261,10 +331,29 @@ class RunDirector implements IRunDirector {
       const def = layout.rooms.find((r) => r.id === spec.id);
       if (!def) throw new Error('layout has no room ' + spec.id + ' for ' + this.bp.info.id);
       const arenaSpec = this.bp.arenas.find((a) => a.room === spec.id);
-      const rt: RoomRuntime = { id: spec.id, kind: spec.kind, name: spec.name, state: 'pending', wave: 0, waves: arenaSpec ? arenaSpec.waves.length : 0 };
+      const rt: RoomRuntime = {
+        id: spec.id,
+        kind: spec.kind,
+        name: spec.name,
+        state: 'pending',
+        wave: 0,
+        waves: arenaSpec ? arenaSpec.waves.length : 0,
+      };
       const zone = spec.zone ?? def.zone;
       if (zone !== undefined) rt.zone = zone;
-      const room: RoomCtl = { index, def, spec, rt, packs: [], arena: null, boss: null, entered: false, enteredAt: 0, locked: false, doors: [] };
+      const room: RoomCtl = {
+        index,
+        def,
+        spec,
+        rt,
+        packs: [],
+        arena: null,
+        boss: null,
+        entered: false,
+        enteredAt: 0,
+        locked: false,
+        doors: [],
+      };
       this.rooms.push(room);
       this.roomById.set(spec.id, room);
       this.state.rooms.push(rt);
@@ -293,7 +382,12 @@ class RunDirector implements IRunDirector {
         const i = stack.pop() as number;
         const c = i % cols;
         const r = (i - c) / cols;
-        const nb = [c > minX ? i - 1 : -1, c + 1 < maxX ? i + 1 : -1, r > minZ ? i - cols : -1, r + 1 < maxZ ? i + cols : -1];
+        const nb = [
+          c > minX ? i - 1 : -1,
+          c + 1 < maxX ? i + 1 : -1,
+          r > minZ ? i - cols : -1,
+          r + 1 < maxZ ? i + cols : -1,
+        ];
         for (const j of nb) {
           if (j < 0 || map[j] !== -1 || tiles[j] !== 1 || door[j]) continue;
           map[j] = room.index;
@@ -310,7 +404,14 @@ class RunDirector implements IRunDirector {
   }
 
   private spawnOpts(packId: number, yaw: number, inCombat: boolean, tag: string): SpawnOpts {
-    return { yaw, packId, hpMult: this.state.scaling.hpMult, dmgMult: this.state.scaling.dmgMult, inCombat, tags: ['run:' + tag] };
+    return {
+      yaw,
+      packId,
+      hpMult: this.state.scaling.hpMult,
+      dmgMult: this.state.scaling.dmgMult,
+      inCombat,
+      tags: ['run:' + tag],
+    };
   }
 
   private bodyRadius(id: string): number {
@@ -326,73 +427,118 @@ class RunDirector implements IRunDirector {
 
   private spawnPacks(): void {
     const layout = this.world.layout;
-    if (this.bp.packs.filter(p=>p.patrol).length>1) throw new Error('Only one patrol per dungeon');
+    if (this.bp.packs.filter((p) => p.patrol).length > 1) throw new Error('Only one patrol per dungeon');
     const courts = new Map<string, PackSpec[]>();
-    for (const p of this.bp.packs) if(p.court) courts.set(p.court.id,[...(courts.get(p.court.id)??[]),p]);
+    for (const p of this.bp.packs) if (p.court) courts.set(p.court.id, [...(courts.get(p.court.id) ?? []), p]);
     for (const packs of courts.values()) {
-      if(packs.length<2 || packs.length>3 || packs.filter(p=>p.court?.head).length!==1 || packs.some(p=>p.room!==packs[0].room || (!p.court?.head && p.optional))) throw new Error('Invalid court membership');
+      if (
+        packs.length < 2 ||
+        packs.length > 3 ||
+        packs.filter((p) => p.court?.head).length !== 1 ||
+        packs.some((p) => p.room !== packs[0].room || (!p.court?.head && p.optional))
+      )
+        throw new Error('Invalid court membership');
     }
-    for (const spec of this.bp.packs) {
+    for (const authored of this.bp.packs) {
+      const spec = { ...authored };
+      if (!spec.optional) {
+        if (spec.room === 'gallery') spec.court = { id: 'shift', head: spec.at.x === 79 };
+        if (spec.room === 'bailey') {
+          if (spec.at.x === 104)
+            spec.patrol ??= [
+              { x: 104, z: 78 },
+              { x: 108, z: 96 },
+              { x: 136, z: 96 },
+              { x: 136, z: 78 },
+            ];
+          else if (this.state.options.partyMode !== 'solo') {
+            spec.court = { id: 'watch', head: !!spec.elite };
+            spec.formation = 'ranks';
+            spec.stance = 'hold';
+          }
+        }
+        if (spec.room === 'bailey' && spec.patrol && this.state.options.depth >= 6) spec.lead = 'mob.moon.cantor';
+        if (spec.room === 'scriptorium') spec.lead = 'mob.moon.cantor';
+        if (spec.room === 'snuffed') spec.lead = 'mob.town.wickless.snuffer';
+        if (spec.room === 'longgrass') spec.lead = 'mob.steppe.ringbreaker.torchrunner';
+        if (spec.room === 'chandlers' && spec.at.x > 105) spec.stance = 'hold';
+      }
       if (spec.needsFloorAt) {
         const i = cellIndex(layout, spec.needsFloorAt);
         if (i < 0 || layout.tiles[i] !== 1) continue;
       }
       const room = this.roomById.get(spec.room);
       if (!room) throw new Error('pack references unknown room ' + spec.room);
-      if(spec.ambush || spec.patrol || spec.court) this.world.gatheringEnabled=true;
+      if (spec.ambush || spec.patrol || spec.court) this.world.gatheringEnabled = true;
       const table = this.table(spec.table);
       const ids = rollComposition(table, spec.budget, !!spec.elite, this.rng, spec.lead);
       const pack: PackCtl = { room, spec, packId: this.nextPackId++, members: [], forces: 0 };
       const facing = spec.facing ?? yawTo(spec.at, room.def.entry);
-      const slots = formation(spec.at, ids.length, this.rng, {...spec,facing}, ids);
+      const slots = formation(spec.at, ids.length, this.rng, { ...spec, facing }, ids);
       ids.forEach((id, k) => {
         pack.forces += getEnemy(id).forces;
-        if (spec.ambush && k>0) (pack.pending ??= []).push({id,pos:slots[k]});
-        else this.placeMember(pack,id,slots[k],facing);
+        if (spec.ambush && k > 0) (pack.pending ??= []).push({ id, pos: slots[k] });
+        else this.placeMember(pack, id, slots[k], facing);
       });
       room.packs.push(pack);
     }
   }
 
-  private placeMember(pack:PackCtl,id:string,pos:Vec2,facing:number):Entity {
-    const {room,spec}=pack;
-    const e=this.spawnHostile(id,pos,this.spawnOpts(pack.packId,facing,false,'pack'));
+  private placeMember(pack: PackCtl, id: string, pos: Vec2, facing: number): Entity {
+    const { room, spec } = pack;
+    const e = this.spawnHostile(id, pos, this.spawnOpts(pack.packId, facing, false, 'pack'));
     // A jackal concealed in a tuft waits until the party is within 9 m. Arena waves are already engaged.
     if (id === 'mob.steppe.herd.jackal') e.aggroRadius = 9;
-    e.custom.room=spec.room; e.custom.optional=!!spec.optional; e.custom.postYaw=facing;
-    e.stance=spec.stance ?? e.stance;
-    if(e.stance==='dormant') this.world.applyStatus(e,'st.e.dormant');
-    if(spec.court) e.tags.push('court:'+spec.court.id);
-    if(spec.patrol){
-      const route=spec.patrol.map(p=>({x:p.x+pos.x-spec.at.x,z:p.z+pos.z-spec.at.z}));
-      validatePatrol(this.world, room.def, route, e.radius, e.pos);
-      e.custom.patrol=route; e.stance='hold';
+    e.custom.room = spec.room;
+    e.custom.optional = !!spec.optional;
+    e.custom.postYaw = facing;
+    if (spec.room === 'chandlers' && spec.at.x > 105) e.custom.watching = true;
+    e.stance = spec.stance ?? e.stance;
+    if (e.stance === 'dormant') this.world.applyStatus(e, 'st.e.dormant');
+    if (spec.court) e.tags.push('court:' + spec.court.id);
+    if (spec.patrol) {
+      const route = spec.patrol.map((p) => ({ x: p.x + pos.x - spec.at.x, z: p.z + pos.z - spec.at.z }));
+      if (this.bp.packs.some((p) => p.patrol) || spec.room !== 'bailey')
+        validatePatrol(this.world, room.def, route, e.radius, e.pos);
+      e.custom.patrol = route;
+      e.stance = 'hold';
     }
-    pack.members.push(e.id); this.memberOf.set(e.id,{kind:'pack',room,pack});
+    pack.members.push(e.id);
+    this.memberOf.set(e.id, { kind: 'pack', room, pack });
     return e;
   }
 
-  private updateGathering(room:RoomCtl):void {
-    const w=this.world;
-    for(const pack of room.packs){
-      if(pack.pending?.length && pack.revealAt!==undefined && w.time>=pack.revealAt){
-        while(pack.pending.length && engaged(w).length<BODY_CAP){
-          const body=pack.pending.shift()!;
-          const e=this.placeMember(pack,body.id,body.pos,pack.spec.facing ?? yawTo(pack.spec.at,room.def.entry));
-          w.alertPack(e,pack.target ?? this.player.id);
+  private updateGathering(room: RoomCtl): void {
+    const w = this.world;
+    for (const pack of room.packs) {
+      if (pack.pending?.length && pack.revealAt !== undefined && w.time >= pack.revealAt) {
+        while (pack.pending.length && engaged(w).length < BODY_CAP) {
+          const body = pack.pending.shift()!;
+          const e = this.placeMember(pack, body.id, body.pos, pack.spec.facing ?? yawTo(pack.spec.at, room.def.entry));
+          w.alertPack(e, pack.target ?? this.player.id);
         }
       }
-      if(!pack.spec.court?.head)continue;
-      const head=pack.members.map(id=>w.getEntity(id)).find(e=>e?.alive);
-      if(!head)continue;
-      const satellites=room.packs.filter(p=>p!==pack && !p.spec.optional && p.spec.court?.id===pack.spec.court!.id);
-      for(const other of satellites){
-        const guard=other.members.map(id=>w.getEntity(id)).find(e=>e?.alive && !e.inCombat);
-        if(!guard)continue;
-        if(head.inCombat && pack.courtAt!==undefined && w.time>=pack.courtAt)chainPack(w,head,guard,pack.target ?? this.player.id);
-        else if(!head.inCombat && w.time >= (pack.nextTell??0))cue(w,head.pos,1.1,.12,guard.pos);
+      if (!pack.spec.court?.head) continue;
+      const head = pack.members.map((id) => w.getEntity(id)).find((e) => e?.alive);
+      if (!head) continue;
+      const satellites = room.packs.filter(
+        (p) => p !== pack && !p.spec.optional && p.spec.court?.id === pack.spec.court!.id,
+      );
+      for (const other of satellites) {
+        const guard = other.members.map((id) => w.getEntity(id)).find((e) => e?.alive && !e.inCombat);
+        if (room.spec.id === 'bailey' && !head.inCombat && other.members.some((id) => w.getEntity(id)?.inCombat)) {
+          const leader = other.members.map((id) => w.getEntity(id)).find((e) => e?.alive && e.inCombat);
+          if (leader) chainPack(w, leader, head, leader.targetId ?? this.player.id);
+        }
+        if (!guard) continue;
+        if (head.inCombat && pack.courtAt !== undefined && w.time >= pack.courtAt)
+          chainPack(w, head, guard, pack.target ?? this.player.id);
+        else if (!head.inCombat && w.time >= (pack.nextTell ?? 0)) cue(w, head.pos, 1.1, 0.12, guard.pos);
       }
-      if(!head.inCombat){pack.courtAt=undefined;if(w.time >= (pack.nextTell??0))pack.nextTell=w.time+1;}
+      if (!head.inCombat) {
+        pack.courtAt = undefined;
+        if (w.time >= (pack.nextTell ?? 0)) pack.nextTell = w.time + 1;
+      }
     }
   }
 
@@ -400,17 +546,42 @@ class RunDirector implements IRunDirector {
     for (const spec of this.bp.arenas) {
       const room = this.roomById.get(spec.room);
       if (!room) throw new Error('arena references unknown room ' + spec.room);
-      if(spec.waves.some(w=>w.ambush))this.world.gatheringEnabled=true;
+      if (spec.waves.some((w) => w.ambush)) this.world.gatheringEnabled = true;
+      const recipe = scriptFor(this.bp.info.id).beats[room.index];
+      const waves = recipe.params.budgets.map((budget, i) => ({
+        ...spec.waves[Math.min(i, spec.waves.length - 1)],
+        budget,
+        elite:
+          recipe.params.budgets.length === spec.waves.length
+            ? !!spec.waves[i].elite
+            : i === recipe.params.budgets.length - 1 && !!spec.waves.at(-1)?.elite,
+      }));
+      room.rt.waves = recipe.type === 'surge' ? waves.length : 0;
       room.arena = {
         spec,
         table: this.table(spec.table),
-        waves: spec.waves.map((w) => ({
-          spec: w, packId: this.nextPackId++, planned: Math.round(this.waveBudget(w, 0)),
-          minimum: minRolledForces(this.table(w.table ?? spec.table), this.waveBudget(w, -Math.max(0, TUNING.run.adaptiveRange)), !!w.elite),
-          pending: [], portals: [], members: [],
-          spawned: false, cleared: false, spawnForces: 0, killedForces: 0,
+        waves: waves.map((w) => ({
+          spec: w,
+          packId: this.nextPackId++,
+          planned: Math.round(this.waveBudget(w, 0)),
+          minimum: minRolledForces(
+            this.table(w.table ?? spec.table),
+            this.waveBudget(w, -Math.max(0, TUNING.run.adaptiveRange)),
+            !!w.elite,
+          ),
+          pending: [],
+          portals: [],
+          members: [],
+          spawned: false,
+          cleared: false,
+          spawnForces: 0,
+          killedForces: 0,
         })),
-        state: 'idle', current: -1, timer: 0, lowTimer: 0, rearm: 0,
+        state: 'idle',
+        current: -1,
+        timer: 0,
+        lowTimer: 0,
+        rearm: 0,
       };
     }
   }
@@ -442,23 +613,29 @@ class RunDirector implements IRunDirector {
 
   private readonly watchCalls = new Set<number>();
 
-  private ringCurfew(caller:Entity):void {
-    const group=this.memberOf.get(caller.id);
-    if (!group || caller.packId===null || this.watchCalls.has(caller.packId)) return;
+  private ringCurfew(caller: Entity): void {
+    const group = this.memberOf.get(caller.id);
+    if (!group || caller.packId === null || this.watchCalls.has(caller.packId)) return;
     this.watchCalls.add(caller.packId);
-    const room=group.room;
-    if(this.state.options.partyMode!=='solo') {
-      if(room.spec.id==='watchgate' && room.arena && room.arena.current+1<room.arena.waves.length && room.arena.state==='fighting') {
-        this.world.announce({key:'announce.ambient.curfew'},'warning',2);
-        this.startWave(room,room.arena,room.arena.current+1); return;
+    const room = group.room;
+    if (this.state.options.partyMode !== 'solo') {
+      const eligible = room.packs
+        .filter((p) => !p.spec.optional && p.packId !== caller.packId)
+        .flatMap((p) => p.members.map((id) => this.world.getEntity(id)))
+        .filter(
+          (e): e is Entity =>
+            !!e && e.alive && !e.inCombat && e.tags.includes('watch') && vdistSq(e.pos, caller.pos) <= 900,
+        )
+        .sort((a, b) => vdistSq(a.pos, caller.pos) - vdistSq(b.pos, caller.pos));
+      if (eligible[0]) {
+        if (eligible[0].packId !== null) this.watchCalls.add(eligible[0].packId);
+        this.world.alertPack(eligible[0], caller.targetId ?? this.player.id);
+        return;
       }
-      const eligible=room.packs.filter(p=>!p.spec.optional && p.packId!==caller.packId)
-        .flatMap(p=>p.members.map(id=>this.world.getEntity(id)))
-        .filter((e):e is Entity=>!!e && e.alive && !e.inCombat && e.tags.includes('watch') && vdistSq(e.pos,caller.pos)<=900)
-        .sort((a,b)=>vdistSq(a.pos,caller.pos)-vdistSq(b.pos,caller.pos));
-      if(eligible[0]) { if(eligible[0].packId!==null) this.watchCalls.add(eligible[0].packId); this.world.alertPack(eligible[0],caller.targetId??this.player.id);return; }
     }
-    for(const ally of this.world.hostiles()) if(ally.packId===caller.packId) this.world.applyStatus(ally,'st.boss.quicken',{duration:6,srcId:caller.id});
+    for (const ally of this.world.hostiles())
+      if (ally.packId === caller.packId)
+        this.world.applyStatus(ally, 'st.boss.quicken', { duration: 6, srcId: caller.id });
   }
 
   private onWorldEvent(ev: SimEvent): void {
@@ -477,12 +654,27 @@ class RunDirector implements IRunDirector {
             pack.target = ev.killerId;
           }
           pack.revealAt = this.world.time + 1.2;
-          for (const body of pack.pending) cue(this.world, body.pos, 1.2, .9);
+          for (const body of pack.pending) cue(this.world, body.pos, 1.2, 0.9);
         }
       }
     }
-    if (ev.type==='abilityRelease' && ev.abilityId==='e.linkboy.raisethelink') {
-      const caller=this.world.getEntity(ev.id); if(caller) this.ringCurfew(caller);
+    const ctl = (this.state.beat && this.roomById.get(this.state.beat.room)) || this.rooms[this.playerRoom];
+    const membership = 'id' in ev && typeof ev.id === 'number' ? this.memberOf.get(ev.id) : undefined;
+    this.encounters
+      .get(ctl.spec.id)
+      ?.event(
+        ev,
+        membership?.room === ctl
+          ? membership.kind === 'pack' && !membership.pack.spec.optional
+            ? ctl.packs.filter((p) => !p.spec.optional).indexOf(membership.pack)
+            : membership.kind === 'wave'
+              ? ctl.arena!.waves.indexOf(membership.wave)
+              : undefined
+          : undefined,
+      );
+    if (ev.type === 'abilityRelease' && ev.abilityId === 'e.linkboy.raisethelink') {
+      const caller = this.world.getEntity(ev.id);
+      if (caller && ctl.spec.id !== 'watchgate') this.ringCurfew(caller);
     }
     if (ev.type === 'death' || ev.type === 'bossPhase') this.queue.push(ev);
     else if (ev.type === 'damage' && (this.affixes.wantsDamage || this.solo)) this.queue.push(ev);
@@ -553,7 +745,7 @@ class RunDirector implements IRunDirector {
     const s = this.state;
     s.phase = 'complete';
     s.result = buildResult(s, this.world, true);
-    s.objective = {key:'objective.cleared'};
+    s.objective = { key: 'objective.cleared' };
     s.objectivePos = null;
     this.world.emit({ type: 'runPhase', phase: 'complete' });
     this.world.emit({ type: 'runComplete', result: s.result });
@@ -563,7 +755,7 @@ class RunDirector implements IRunDirector {
     const s = this.state;
     s.phase = 'failed';
     s.result = buildResult(s, this.world, false, reason);
-    s.objective = reason === 'abandoned' ? {key:'objective.abandoned'} : {key:'objective.broken'};
+    s.objective = reason === 'abandoned' ? { key: 'objective.abandoned' } : { key: 'objective.broken' };
     s.objectivePos = null;
     this.world.emit({ type: 'runPhase', phase: 'failed' });
     this.world.emit({ type: 'runComplete', result: s.result });
@@ -573,9 +765,12 @@ class RunDirector implements IRunDirector {
 
   /** In a split party any living human can enter the next encounter. */
   private presenceLeader(party: Entity[]): Entity {
-    const humans = party.filter(e => e.kind === 'player');
+    const humans = party.filter((e) => e.kind === 'player');
     const navigators = humans.length ? humans : this.state.options.lanSeats ? party : [];
-    return navigators.reduce((front, e) => this.roomAt(e.pos) > this.roomAt(front.pos) ? e : front, navigators[0] ?? this.player);
+    return navigators.reduce(
+      (front, e) => (this.roomAt(e.pos) > this.roomAt(front.pos) ? e : front),
+      navigators[0] ?? this.player,
+    );
   }
   private updatePresence(): void {
     const party = this.world.party();
@@ -583,6 +778,19 @@ class RunDirector implements IRunDirector {
     if (front.alive) {
       const idx = this.roomAt(front.pos);
       if (idx >= 0) {
+        if (this.playerRoom !== idx) {
+          const old = this.encounters.get(this.rooms[this.playerRoom].spec.id);
+          for (const a of old?.a ?? [])
+            if (a.carrier !== undefined) {
+              const carrier = this.world.getEntity(a.carrier);
+              if (carrier) delete carrier.custom.beatCarry;
+              delete a.carrier;
+            }
+          for (const p of party) {
+            delete p.custom.moonCover;
+            delete p.custom.beatSlow;
+          }
+        }
         this.playerRoom = idx;
         const room = this.rooms[idx];
         if (!room.entered) this.enterRoom(room);
@@ -599,6 +807,7 @@ class RunDirector implements IRunDirector {
     room.entered = true;
     room.enteredAt = this.world.time;
     this.world.emit({ type: 'roomEnter', roomId: room.spec.id, kind: room.spec.kind });
+    this.activateBeat(room);
     const cp = this.checkpointFor(room);
     this.state.checkpoint = cp;
     this.world.emit({ type: 'checkpoint', pos: { x: cp.x, z: cp.z } });
@@ -619,7 +828,9 @@ class RunDirector implements IRunDirector {
     // the door's walking axis: yaw 0 → along Z, yaw π/2 → along X
     const alongX = Math.abs(Math.sin(door.yaw)) > 0.5;
     const sign = Math.sign(alongX ? from.def.center.x - door.pos.x : from.def.center.z - door.pos.z) || 1;
-    const out = alongX ? { x: door.pos.x + sign * BOSS_CHECKPOINT_OFFSET, z: door.pos.z } : { x: door.pos.x, z: door.pos.z + sign * BOSS_CHECKPOINT_OFFSET };
+    const out = alongX
+      ? { x: door.pos.x + sign * BOSS_CHECKPOINT_OFFSET, z: door.pos.z }
+      : { x: door.pos.x, z: door.pos.z + sign * BOSS_CHECKPOINT_OFFSET };
     return this.roomAt(out) === from.index ? this.world.nearestWalkable(out, 0.5) : entry;
   }
 
@@ -632,7 +843,11 @@ class RunDirector implements IRunDirector {
     room.rt.state = 'cleared';
     room.locked = false;
     if (!silent) this.world.emit({ type: 'roomCleared', roomId: room.spec.id });
-    if (room.entered && room.spec.expectedClear > 0) this.adaptive.recordClear(room.spec.expectedClear, this.world.time - room.enteredAt);
+    if (room.entered && room.spec.expectedClear > 0)
+      this.adaptive.recordClear(
+        this.encounters.get(room.spec.id)?.host.expected ?? room.spec.expectedClear,
+        this.world.time - room.enteredAt,
+      );
     for (const d of room.doors) {
       const joined = doorRooms(d.id);
       if (joined?.from === room.spec.id && d.kind !== 'boss') this.progress.set(d.id, true);
@@ -681,11 +896,19 @@ class RunDirector implements IRunDirector {
       if (s.forces >= s.forcesRequired || !this.trashLeft()) {
         this.progress.set(d.id, true);
         this.applyDoors();
-        this.world.announce(to ? {key:'announce.wayOpen',params:{room:this.roomRef(to.spec.id)}} : {key:'announce.depthsOpen'}, 'success', 3);
+        this.world.announce(
+          to ? { key: 'announce.wayOpen', params: { room: this.roomRef(to.spec.id) } } : { key: 'announce.depthsOpen' },
+          'success',
+          3,
+        );
       } else if (this.playerRoom === from.index && this.world.time >= this.shortfallAt) {
         this.shortfallAt = this.world.time + SHORTFALL_REPEAT;
         const need = s.forcesRequired - s.forces;
-        this.world.announce({key:'announce.sealHolds',params:{need,have:s.forces,required:s.forcesRequired}}, 'warning', 3.5);
+        this.world.announce(
+          { key: 'announce.sealHolds', params: { need, have: s.forces, required: s.forcesRequired } },
+          'warning',
+          3.5,
+        );
       }
     }
   }
@@ -696,81 +919,242 @@ class RunDirector implements IRunDirector {
 
   // ───────────── arenas ─────────────
 
-  private updateArena(room: RoomCtl, a: ArenaCtl, dt: number): void {
-    if (a.state !== 'idle' && a.state !== 'done') this.markClearedWaves(room, a);
-    switch (a.state) {
-      case 'idle':
-        if (a.rearm > 0) {
-          a.rearm -= dt;
-          return;
-        }
-        if (this.playerRoom === room.index && this.presenceLeader(this.world.party()).alive) {
-          a.state = 'grace';
-          a.timer = ARENA_GRACE;
-          room.rt.state = 'active';
-          this.world.announce({key:'announce.hold',params:{room:this.roomRef(room.spec.id)}}, 'warning', 2.5);
-        }
-        return;
-      case 'grace':
-        a.timer -= dt;
-        if (a.timer <= 0) {
-          this.lock(room);
-          this.startWave(room, a, a.current + 1);
-        }
-        return;
-      case 'warn':
-        a.timer -= dt;
-        if (a.timer <= 0) {
-          const wave=a.waves[a.current];
-          if(this.world.gatheringEnabled && engaged(this.world).length + wave.pending.length > BODY_CAP) return;
-          this.spawnWave(room, wave);
-          a.state = 'fighting';
-        }
-        return;
-      case 'between':
-        a.timer -= dt;
-        if (a.timer <= 0) this.startWave(room, a, a.current + 1);
-        return;
-      case 'fighting': {
-        if (a.current === a.waves.length - 1) {
-          if (a.waves.every((w) => w.cleared)) this.finishArena(room, a);
-          return;
-        }
-        const living = this.living(a.waves[a.current].members);
-        if (living === 0) {
-          a.state = 'between';
-          a.timer = WAVE_BREATHER;
-        } else if (living <= WAVE_LOW_COUNT) {
-          a.lowTimer += dt;
-          if (a.lowTimer >= WAVE_LOW_TIME) this.startWave(room, a, a.current + 1);
-        } else {
-          a.lowTimer = 0;
-        }
-        return;
+  private activateBeat(room: RoomCtl): void {
+    const w = this.world,
+      s = this.state,
+      spec = scriptFor(s.info.id).beats[room.index];
+    if (spec.type === 'surge' && room.arena) room.arena.timer = ARENA_GRACE;
+    if (spec.room !== room.spec.id) throw Error('Route/script mismatch: ' + room.spec.id);
+    const packs = room.packs.filter((p) => !p.spec.optional),
+      waves = room.arena?.waves;
+    const ids = (i: number) => (waves ? waves[i].members : packs[i].members);
+    const groups = waves?.length ?? packs.length;
+    const members = (i?: number) =>
+      (i === undefined ? Array.from({ length: groups }, (_, j) => ids(j)).flat() : ids(i))
+        .map((id) => w.getEntity(id))
+        .filter((e): e is Entity => !!e?.alive && !e.custom.routing);
+    const routBody = (e: Entity) => {
+      if (e.custom.routing) return;
+      s.forces += e.forces;
+      e.forces = 0;
+      e.custom.routing = true;
+      w.interrupt(e, { force: true });
+      w.resetHostile(e);
+      e.aggroRadius = 0;
+      e.custom.watching = true;
+      e.custom.objGoal = room.def.portals[0] ?? room.def.entry;
+      w.schedule(2.9, () => w.despawn(e.id));
+    };
+    const cancel = (i: number) => {
+      const wave = waves?.[i];
+      if (wave && !wave.spawned) {
+        s.forces += wave.planned;
+        wave.spawned = true;
+        wave.cleared = true;
+        wave.spawnForces = wave.planned;
+        wave.killedForces = wave.planned;
       }
-      case 'done':
-        return;
-    }
+    };
+    const stoodDown = (room.stoodDown ??= new Map<number, { id: string; forces: number }[]>());
+    const rout = (i?: number) => {
+      if (spec.room === 'meadows' && i !== undefined)
+        stoodDown.set(
+          i,
+          members(i).map((e) => ({ id: e.defId, forces: e.forces })),
+        );
+      members(i).forEach(routBody);
+      if (!waves) {
+        for (const pack of i === undefined ? packs : [packs[i]]) {
+          for (const b of pack.pending ?? []) s.forces += getEnemy(b.id).forces;
+          pack.pending = [];
+        }
+      }
+    };
+    const pressure = this.pressureIds.get(spec.room) ?? new Set<number>();
+    this.pressureIds.set(spec.room, pressure);
+    const host: Encounter = {
+      entry: room.def.entry,
+      centre: room.def.center,
+      groups,
+      enemies: members,
+      rout,
+      cancel,
+      boss: () => (room.boss ? w.getEntity(room.boss.id) : undefined),
+      expected:
+        spec.room === 'longgrass'
+          ? 55
+          : spec.room === 'leaning'
+            ? 75
+            : spec.room === 'ford'
+              ? 65
+              : room.spec.expectedClear,
+      quota: () =>
+        waves
+          ? waves.reduce((n, v) => n + (v.spawned ? v.spawnForces : v.planned), 0)
+          : packs.reduce((n, p) => n + p.forces, 0),
+      spawned: (i) => (waves ? waves[i].spawned : true),
+      remaining: () => !!(members().length || waves?.some((v) => !v.spawned) || packs.some((p) => p.pending?.length)),
+      stream: (i, at, lead, posted, exact) => {
+        const wave = waves?.[i],
+          arena = room.arena;
+        if (!arena || !wave) return false;
+        if (wave.spawned) return true;
+        const table = wave.spec.table ? this.table(wave.spec.table) : arena.table;
+        if (!wave.pending.length) {
+          wave.pending =
+            exact ??
+            rollComposition(
+              table,
+              this.waveBudget(wave.spec, s.scaling.adaptive),
+              !!wave.spec.elite,
+              this.rng,
+              lead ?? wave.spec.lead,
+            );
+          if (wave.pending.some((id) => getEnemy(id).traits?.length)) w.gatheringEnabled = true;
+          if (!at && spec.room === 'crucible')
+            at = this.rng.pick([
+              { x: 90, z: 106 },
+              { x: 112, z: 106 },
+              { x: 101, z: 117 },
+            ]);
+          wave.portals = at ? [at] : this.pickPortals(room);
+          wave.warnAt =
+            w.time + (wave.spec.ambush ? 1.2 : spec.room === 'crucible' ? 3 : spec.type === 'surge' ? 1 : 0);
+          if (wave.spec.ambush) {
+            wave.slots = wave.portals.map((p, j) =>
+              formation(p, wave.pending.filter((_, k) => k % wave.portals.length === j).length, this.rng),
+            );
+            for (const slots of wave.slots) for (const pos of slots) cue(w, pos, 1.2, 0.9);
+          } else if (spec.room === 'crucible') cue(w, wave.portals[0], 3, 2);
+          if (spec.type === 'surge') {
+            room.rt.wave = i + 1;
+            w.emit({ type: 'waveStart', roomId: spec.room, wave: i + 1, of: groups });
+          }
+        }
+        if (w.time < (wave.warnAt ?? 0)) return false;
+        if (engaged(w).length + wave.pending.length > BODY_CAP) return false;
+        this.spawnWave(room, wave, !!posted);
+        arena.current = Math.max(arena.current, i);
+        arena.state = 'fighting';
+        if (posted)
+          for (const e of members(i)) {
+            e.stance = 'hold';
+            if (spec.type === 'quell' && i < 4) e.baseStats.moveSpeed = e.stats.moveSpeed = 0;
+          }
+        return true;
+      },
+      moveCrew: (i) => {
+        const pack = packs[i];
+        for (const e of members(i)) {
+          this.escaped.push({ id: e.defId, forces: e.forces });
+          pack.forces -= e.forces;
+          this.movedForces += e.forces;
+          w.despawn(e.id);
+        }
+      },
+      recall: (i) => {
+        const list = stoodDown.get(i);
+        if (!list) return;
+        stoodDown.delete(i);
+        const pack = packs[i];
+        for (const b of list) {
+          s.forces -= b.forces;
+          const e = this.placeMember(pack, b.id, pack.spec.at, 0);
+          e.forces = b.forces;
+          w.alertPack(e, this.player.id);
+        }
+      },
+      hasDebt: () =>
+        spec.room === 'leaning' && (this.escaped.length > 0 || this.owed.some((id) => w.getEntity(id)?.alive)),
+      debt: () => {
+        if (spec.room !== 'leaning') return [];
+        const allowed = !this.solo || waves?.[1].spawned;
+        if (allowed)
+          while (this.escaped.length && engaged(w).length < BODY_CAP) {
+            const v = this.escaped.shift()!,
+              e = this.spawnHostile(v.id, room.def.entry, this.spawnOpts(this.nextPackId++, 0, true, 'debt'));
+            e.forces = v.forces;
+            this.owed.push(e.id);
+            w.alertPack(e, this.player.id);
+          }
+        return this.owed.map((id) => w.getEntity(id)).filter((e): e is Entity => !!e?.alive);
+      },
+      pressure: (budget, at, exact) => {
+        if (!host.remaining() && spec.type !== 'weigh') return [];
+        const table = room.arena?.table ?? (packs[0] && this.table(packs[0].spec.table));
+        if (!table) return [];
+        const arr = exact ?? rollComposition(table, budget, false, this.rng);
+        if (engaged(w).length + arr.length > BODY_CAP) return [];
+        const group = this.nextPackId++;
+        return arr.map((id, i) => {
+          const e = this.spawnHostile(id, this.around(at, i, arr.length), this.spawnOpts(group, 0, true, 'pressure'));
+          e.forces = 0;
+          pressure.add(e.id);
+          w.alertPack(e, this.player.id);
+          return e;
+        });
+      },
+      finish: (grade: BeatGrade) => {
+        if (s.beats.some((v) => v.room === spec.room)) return;
+        for (let i = 0; i < groups; i++) cancel(i);
+        rout();
+        for (const id of pressure) {
+          const e = w.getEntity(id);
+          if (e?.alive) routBody(e);
+        }
+        pressure.clear();
+        s.beats.push({ room: spec.room, type: spec.type as BeatType, grade });
+        w.emit({ type: 'beatResolve', id: spec.id, grade });
+        if (grade === 'full') {
+          s.threadTokens = Math.min(4, s.threadTokens + 1);
+          w.emit({ type: 'tokenEarn', id: spec.id, tokens: s.threadTokens });
+        }
+        if (s.beat) s.beat.tokens = s.threadTokens;
+        if (grade !== 'lapsed') w.announce({ key: grade === 'full' ? 'beat.full' : 'beat.partial' }, 'success', 2);
+        if (room.arena) room.arena.state = 'done';
+        this.recomputeRequired();
+        this.clearRoom(room);
+      },
+    };
+    const beat = new BeatRoom(w, s, spec, host);
+    this.encounters.set(spec.room, beat);
+    beat.initialize();
+    if (spec.type === 'reckoning' || spec.slot === 'rest')
+      w.announce(
+        {
+          key: 'beat.reckon',
+          params: {
+            thread: { label: s.info.thread!.label },
+            value: s.threadTokens,
+            rooms: {
+              labels: s.beats
+                .filter((b) => b.grade === 'full')
+                .map((b) => s.info.shape!.find((r) => r.room === b.room)!.title)
+                .concat(`beat.thread.${s.info.thread!.id}` as import('../i18n/types').LabelKey),
+            },
+          },
+        },
+        'info',
+        4,
+      );
   }
-
-  private startWave(room: RoomCtl, a: ArenaCtl, i: number): void {
-    const wave = a.waves[i];
-    a.current = i;
-    a.state = 'warn';
-    a.timer = WAVE_WARN;
-    a.lowTimer = 0;
-    wave.pending = rollComposition(wave.spec.table ? this.table(wave.spec.table) : a.table, this.waveBudget(wave.spec, this.state.scaling.adaptive), !!wave.spec.elite, this.rng, wave.spec.lead);
-    if (wave.pending.some(id => getEnemy(id).traits?.length)) this.world.gatheringEnabled = true;
-    wave.portals = this.pickPortals(room);
-    if (wave.spec.ambush) {
-      a.timer=Math.max(1.2,a.timer);
-      wave.slots = wave.portals.map((portal,j)=>formation(portal,wave.pending.filter((_,k)=>k%wave.portals.length===j).length,this.rng));
-      for(const slots of wave.slots)for(const pos of slots)cue(this.world,pos,a.timer,.9);
+  private pocket(room: RoomCtl, dt: number) {
+    const p = this.encounters.get(room.spec.id)?.spec.pocket;
+    if (!p || this.state.pockets.includes(p.id)) return;
+    for (const pack of room.packs) {
+      if (!pack.spec.optional || this.living(pack.members) || pack.pending?.length) continue;
+      if (p.kind === 'ally') {
+        const close = this.world
+          .party()
+          .some((e) => e.kind === 'player' && !e.stunned && vdistSq(e.pos, pack.spec.at) <= 2.2 ** 2);
+        const t = Math.max(0, (this.pocketWork.get(pack.packId) ?? 0) + (close ? dt : -dt * 0.5));
+        this.pocketWork.set(pack.packId, t);
+        if (t < (this.solo ? 1 : 2)) continue;
+      }
+      this.state.pockets.push(p.id);
+      if (p.id === 'taper') this.state.tapers = (this.state.tapers ?? 0) + 1;
+      break;
     }
-    room.rt.wave = i + 1;
-    const of = a.waves.length;
-    this.world.emit({ type: 'waveStart', roomId: room.spec.id, wave: i + 1, of });
-    this.world.announce(i === of - 1 ? {key:'announce.finalWave'} : {key:'announce.wave',params:{wave:i+1,of}}, i === of - 1 ? 'danger' : 'warning', 1.6);
   }
 
   /** up to two portals, preferring those farthest from the party (never on top of it) */
@@ -790,7 +1174,7 @@ class RunDirector implements IRunDirector {
     return second ? [first.p, second.p] : [first.p];
   }
 
-  private spawnWave(room: RoomCtl, wave: WaveCtl): void {
+  private spawnWave(room: RoomCtl, wave: WaveCtl, posted = false): void {
     const perPortal: string[][] = wave.portals.map(() => []);
     wave.pending.forEach((id, k) => perPortal[k % perPortal.length].push(id));
     wave.members = [];
@@ -800,7 +1184,11 @@ class RunDirector implements IRunDirector {
       const portal = wave.portals[j];
       const slots = wave.slots?.[j] ?? formation(portal, perPortal[j].length, this.rng);
       for (let k = 0; k < perPortal[j].length; k++) {
-        const e = this.spawnHostile(perPortal[j][k], slots[k], this.spawnOpts(wave.packId, yawTo(portal, room.def.center), true, 'wave'));
+        const e = this.spawnHostile(
+          perPortal[j][k],
+          slots[k],
+          this.spawnOpts(wave.packId, yawTo(portal, room.def.center), !posted, 'wave'),
+        );
         wave.members.push(e.id);
         wave.spawnForces += e.forces;
         this.memberOf.set(e.id, { kind: 'wave', room, wave });
@@ -810,7 +1198,7 @@ class RunDirector implements IRunDirector {
     wave.spawned = true;
     wave.pending = [];
     const target = spawned.length > 0 ? this.nearestParty(spawned[0].pos) : null;
-    if (target) this.world.alertPack(spawned[0], target.id);
+    if (target && !posted) this.world.alertPack(spawned[0], target.id);
     this.recomputeRequired();
   }
 
@@ -834,6 +1222,7 @@ class RunDirector implements IRunDirector {
     if (first < 0) return;
     for (let i = first; i < a.waves.length; i++) {
       const w = a.waves[i];
+      if (w.cleared) continue;
       if (w.spawned) {
         this.state.forces -= w.killedForces;
         for (const id of w.members) {
@@ -845,6 +1234,8 @@ class RunDirector implements IRunDirector {
       w.spawned = false;
       w.members = [];
       w.pending = [];
+      w.slots = undefined;
+      w.warnAt = undefined;
       w.spawnForces = 0;
       w.killedForces = 0;
     }
@@ -870,7 +1261,7 @@ class RunDirector implements IRunDirector {
     b.engaged = true;
     const info = BOSS_INFO[e.defId];
     this.world.emit({ type: 'bossEngage', id: e.id, defId: e.defId });
-    if (info?.intro) this.world.announce({content:'boss',id:e.defId,field:'intro'}, 'boss', 3.5);
+    if (info?.intro) this.world.announce({ content: 'boss', id: e.defId, field: 'intro' }, 'boss', 3.5);
     this.state.bossId = e.id;
     this.state.bossPhase = 1;
     this.state.bossPhases = info?.phases ?? 1;
@@ -932,7 +1323,10 @@ class RunDirector implements IRunDirector {
         continue;
       }
       delete s.respawns[id];
-      const side = { x: ally.pos.x + Math.sin(ally.yaw + Math.PI / 2) * 1.5, z: ally.pos.z + Math.cos(ally.yaw + Math.PI / 2) * 1.5 };
+      const side = {
+        x: ally.pos.x + Math.sin(ally.yaw + Math.PI / 2) * 1.5,
+        z: ally.pos.z + Math.cos(ally.yaw + Math.PI / 2) * 1.5,
+      };
       this.world.revive(e, RESPAWN_HP, this.world.nearestWalkable(side, e.radius), null);
     }
   }
@@ -959,6 +1353,30 @@ class RunDirector implements IRunDirector {
 
   private resetAfterWipe(): void {
     const current = this.rooms[this.state.roomIndex];
+    const old = this.encounters.get(current.spec.id);
+    if (old && !old.finished) {
+      old.release();
+      if (current.spec.id === 'leaning') {
+        for (const i of this.state.fallenWorks ?? []) changePier(this.world.layout, i, false);
+        this.state.fallenWorks = [];
+        getNav(this.world).invalidate();
+      }
+      if (current.boss) {
+        this.state.protectedLamps = [];
+        this.state.braced = [];
+        const boss = this.world.getEntity(current.boss.id);
+        if (boss)
+          for (const k of ['clinkered', 'hobbled', 'stoked', 'fellOutward', 'spentFires', 'beatGuard'])
+            delete boss.custom[k];
+      }
+      if (current.arena) {
+        for (const [i, wave] of current.arena.waves.entries()) wave.cleared = old.preserveGroup(i);
+        this.resetArena(current, current.arena);
+      }
+      this.activateBeat(current);
+      this.encounters.get(current.spec.id)!.restore(old);
+    }
+    for (const id of this.pressureIds.get(current.spec.id) ?? []) this.world.despawn(id);
     for (const h of this.world.hostiles()) {
       if (isSummon(h)) {
         this.world.despawn(h.id);
@@ -973,7 +1391,8 @@ class RunDirector implements IRunDirector {
       }
     }
     for (const room of this.rooms) {
-      if (room.arena && room.arena.state !== 'idle' && room.arena.state !== 'done') this.resetArena(room, room.arena);
+      if (room !== current && room.arena && room.arena.state !== 'idle' && room.arena.state !== 'done')
+        this.resetArena(room, room.arena);
       if (room.boss?.engaged) this.disengageBoss(room, room.boss);
       room.locked = false;
     }
@@ -1006,8 +1425,8 @@ class RunDirector implements IRunDirector {
    * of the lowest adaptive budget), so a struggling party that skips every optional pack can still open the door.
    */
   private recomputeRequired(): void {
-    let total = 0;
-    let mandatory = 0;
+    let total = this.movedForces;
+    let mandatory = this.movedForces;
     for (const room of this.rooms) {
       for (const p of room.packs) {
         total += p.forces;
@@ -1033,45 +1452,84 @@ class RunDirector implements IRunDirector {
   // ───────────── objective ─────────────
 
   private roomRef(roomId: string) {
-    return {content: 'room' as const, id: this.bp.info.id + '/' + roomId};
+    return { content: 'room' as const, id: this.bp.info.id + '/' + roomId };
   }
 
   private updateObjective(): void {
     const s = this.state;
     if (this.wipeTimer !== null) {
-      s.objective = {key:'objective.regroup'};
+      s.objective = { key: 'objective.regroup' };
       this.setObjectivePos(s.checkpoint);
       return;
     }
     const room = this.rooms[s.roomIndex];
+    const beat = this.encounters.get(room.spec.id);
+    if (beat && !beat.finished && this.state.beat === beat.live) {
+      const wrapper = ['pledge', 'lesson', 'reckoning', 'miniboss', 'boss'].includes(beat.spec.type);
+      const target = beat.guide();
+      if (!wrapper) {
+        s.objective = { key: beat.spec.instruction };
+        const enemies = beat.host.enemies();
+        const focus =
+          beat.lapsing ||
+          beat.spec.type === 'pull' ||
+          beat.spec.type === 'quell' ||
+          beat.spec.type === 'hunt' ||
+          (beat.spec.type === 'weigh' && room.spec.id === 'weighing');
+        const enemy =
+          (beat.spec.type === 'hunt'
+            ? enemies.find((e) => e.defId.endsWith('crusher') && e.homePos.x > 74)
+            : undefined) ??
+          enemies.sort((a, b) => vdistSq(a.pos, this.player.pos) - vdistSq(b.pos, this.player.pos))[0];
+        this.setObjectivePos((focus ? enemy?.pos : target) ?? enemy?.pos ?? room.def.center);
+        return;
+      }
+      if (beat.spec.slot === 'start' || beat.spec.slot === 'rest') {
+        const next = this.rooms[room.index + 1];
+        if (
+          next &&
+          (beat.spec.slot === 'start' || room.doors.some((d) => doorRooms(d.id)?.to === next.spec.id && d.open))
+        ) {
+          s.objective = { key: beat.spec.instruction };
+          this.setObjectivePos(next.def.entry);
+          return;
+        }
+      }
+    }
     const fight = this.nearestHostile((h) => h.inCombat);
     let text: Msg | null = null;
     let pos: Vec2 | null = null;
     const boss = room.boss && !room.boss.dead ? this.world.getEntity(room.boss.id) : undefined;
     if (boss?.alive) {
-      text = {key:'objective.defeat',params:{boss:{content:'boss',id:boss.defId}}};
+      text = { key: 'objective.defeat', params: { boss: { content: 'boss', id: boss.defId } } };
       pos = boss.pos;
     } else if (room.arena && room.arena.state !== 'done') {
-      text = room.arena.state === 'idle' ? {key:'objective.enter',params:{room:this.roomRef(room.spec.id)}} : {key:'objective.hold',params:{room:this.roomRef(room.spec.id),wave:Math.max(1,room.rt.wave),of:room.rt.waves}};
+      text =
+        room.arena.state === 'idle'
+          ? { key: 'objective.enter', params: { room: this.roomRef(room.spec.id) } }
+          : {
+              key: 'objective.hold',
+              params: { room: this.roomRef(room.spec.id), wave: Math.max(1, room.rt.wave), of: room.rt.waves },
+            };
       pos = room.def.center;
     } else {
       const required = room.packs.filter((p) => !p.spec.optional && this.living(p.members) > 0);
       const optional = room.packs.filter((p) => p.spec.optional && this.living(p.members) > 0);
       if (required.length > 0) {
-        text = {key:'objective.clearPacks',params:{room:this.roomRef(room.spec.id),n:required.length}};
+        text = { key: 'objective.clearPacks', params: { room: this.roomRef(room.spec.id), n: required.length } };
         pos = this.nearestPack(required);
       } else if (optional.length > 0 && this.projectedForces() < s.forcesRequired) {
-        text = {key:'objective.thin',params:{have:s.forces,required:s.forcesRequired}};
+        text = { key: 'objective.thin', params: { have: s.forces, required: s.forcesRequired } };
         pos = this.nearestPack(optional);
       } else {
         const next = this.rooms[s.roomIndex + 1];
         if (next) {
           const gate = room.doors.find((d) => doorRooms(d.id)?.to === next.spec.id);
           if (gate?.kind === 'boss' && !this.progress.get(gate.id) && room.rt.state === 'cleared') {
-            text = {key:'objective.slay',params:{have:s.forces,required:s.forcesRequired}};
+            text = { key: 'objective.slay', params: { have: s.forces, required: s.forcesRequired } };
             pos = this.nearestHostile((h) => h.forces > 0 && this.memberOf.get(h.id)?.kind !== 'boss')?.pos ?? null;
           } else {
-            text = {key:'objective.advance',params:{room:this.roomRef(next.spec.id)}};
+            text = { key: 'objective.advance', params: { room: this.roomRef(next.spec.id) } };
             pos = next.def.entry;
           }
         }
@@ -1094,7 +1552,9 @@ class RunDirector implements IRunDirector {
   private projectedForces(): number {
     let total = this.state.forces;
     for (const room of this.rooms) {
-      for (const p of room.packs) if (!p.spec.optional) total += this.livingForces(p.members) + (p.pending?.reduce((sum,b)=>sum+getEnemy(b.id).forces,0) ?? 0);
+      for (const p of room.packs)
+        if (!p.spec.optional)
+          total += this.livingForces(p.members) + (p.pending?.reduce((sum, b) => sum + getEnemy(b.id).forces, 0) ?? 0);
       if (room.arena) for (const w of room.arena.waves) total += w.spawned ? this.livingForces(w.members) : w.planned;
     }
     return total;

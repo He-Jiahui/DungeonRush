@@ -1,3 +1,4 @@
+import {getStatus,hasStatusDef} from '../../core/registry';
 import { statusName, entityName, roomName, roomZone } from '../content';
 import { t as tr } from '../../i18n';
 import { renderMsg } from '../../i18n/messages';
@@ -160,7 +161,7 @@ export class Hud {
           if (ev.id === me) this.player.abilityFailed(ev.abilityId, ev.reason);
           break;
         case 'statusApplied':
-          if (ev.id===me && ['st.frozen','st.petrified','st.unmoored','st.e.netted','st.e.pounced','st.e.interdicted'].includes(ev.statusId)) a.callout(statusName(ev.statusId),'bad');
+          if (ev.id===me && hasStatusDef(ev.statusId)&&((d)=>d.stun||d.root||d.silence)(getStatus(ev.statusId))) a.callout(statusName(ev.statusId),'bad');
           break;
         case 'interrupted':
           if (ev.id === me) {

@@ -144,14 +144,14 @@ const armDelay = (boss: Entity, hazardId: string): number => {
 };
 
 /** one toll: every other ring outward from origin, starting with ring `first` (0 = the innermost disc) */
-function toll(world: IWorld, boss: Entity, origin: Vec2, first: number): void {
+function toll(world: IWorld, boss: Entity, origin: Vec2, first: number, wave:1|2=1): void {
   for (let k = first; k < TOLL_BANDS; k += 2) {
-    spawnHazard(world, boss, TOLL_RING, origin, 0, { shape: { kind: 'ring', inner: k * TOLL_BAND, outer: (k + 1) * TOLL_BAND } });
+    spawnHazard(world, boss, TOLL_RING, origin, 0, {presentationWave:wave, shape: { kind: 'ring', inner: k * TOLL_BAND, outer: (k + 1) * TOLL_BAND } });
   }
 }
 
 /** parallel lanes across the whole arena through `center`, perpendicular offsets shifted by `shift` */
-function lash(world: IWorld, boss: Entity, arena: Arena, center: Vec2, yaw: number, shift: number): void {
+function lash(world: IWorld, boss: Entity, arena: Arena, center: Vec2, yaw: number, shift: number, wave:1|2=1): void {
   const span = Math.hypot(arena.maxX - arena.minX, arena.maxZ - arena.minZ);
   const dx = Math.sin(yaw);
   const dz = Math.cos(yaw);
@@ -163,7 +163,7 @@ function lash(world: IWorld, boss: Entity, arena: Arena, center: Vec2, yaw: numb
     const o = k * ROPE_SPACING + shift;
     if (Math.abs(o) > span / 2) continue;
     const pos = { x: center.x + px * o - dx * (span / 2), z: center.z + pz * o - dz * (span / 2) };
-    spawnHazard(world, boss, ROPE, pos, yaw, { shape: { kind: 'line', length: span, width: ROPE_WIDTH } });
+    spawnHazard(world, boss, ROPE, pos, yaw, {presentationWave:wave, shape: { kind: 'line', length: span, width: ROPE_WIDTH } });
   }
 }
 
@@ -206,7 +206,7 @@ export function registerBellwarden(): void {
     boss.custom.tolls = n + 1;
     const first = n % 2;
     toll(world, boss, origin, first);
-    if (cracked(boss)) later(world, boss, armDelay(boss, TOLL_RING), () => toll(world, boss, origin, 1 - first));
+    if (cracked(boss)) later(world, boss, armDelay(boss, TOLL_RING), () => toll(world, boss, origin, 1 - first,2));
   });
   registerCustomEffect('boss.bellwarden.ropes', (world, ctx) => {
     const boss = ctx.caster;
@@ -215,7 +215,7 @@ export function registerBellwarden(): void {
     const yaw = world.rng.int(0, 3) * (Math.PI / 4);
     const shift = world.rng.range(-1, 1);
     lash(world, boss, arena, center, yaw, shift);
-    if (cracked(boss)) later(world, boss, armDelay(boss, ROPE), () => lash(world, boss, arena, center, yaw, shift + ROPE_SPACING / 2));
+    if (cracked(boss)) later(world, boss, armDelay(boss, ROPE), () => lash(world, boss, arena, center, yaw, shift + ROPE_SPACING / 2,2));
   });
   // runs at the knell's release, before its damage: whoever the warden cannot see is spared
   registerCustomEffect('boss.bellwarden.shelter', (world, ctx) => {

@@ -25,6 +25,7 @@ export const DUST: EmitSpec = { life: 0.9, size: 0.45, gravity: -0.3, drag: 2.6,
 export const SHARD: EmitSpec = { life: 0.7, size: 0.12, gravity: 12, drag: 1.2, growth: 0.6, stretch: 0.02, shape: 1, alpha: 0.9 };
 
 const VERT = /* glsl */ `
+attribute float aVisible;
 attribute vec4 aA;
 attribute vec4 aB;
 attribute vec4 aC;
@@ -37,7 +38,7 @@ varying float vShape;
 void main() {
   float age = uTime - aA.w;
   float life = aB.w;
-  if (age < 0.0 || age > life || life <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec4(0.0); return; }
+  if (aVisible < .5 || age < 0.0 || age > life || life <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec4(0.0); return; }
   float t = age / life;
   float k = aD.z;
   float dragF = k > 1e-4 ? (1.0 - exp(-k * age)) / k : age;
@@ -88,6 +89,11 @@ void main() {
 export class ParticleSystem {
   readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   private readonly cap: number;
+  private readonly visible: THREE.InstancedBufferAttribute;
+  private alive = new Set<number>();
+  private classes: Uint8Array;
+  priority = 6;
+  private readonly point = new THREE.Vector3();
   private head = 0;
   private dirtyFrom = -1;
   private dirtyCount = 0;
@@ -102,6 +108,7 @@ export class ParticleSystem {
 
   constructor(capacity: number, additive: boolean, time: THREE.IUniform) {
     this.cap = capacity;
+    this.classes = new Uint8Array(capacity);
     this.time = time;
     const quad = new THREE.PlaneGeometry(1, 1);
     const geo = new THREE.InstancedBufferGeometry();
@@ -112,6 +119,9 @@ export class ParticleSystem {
       attr.setUsage(THREE.DynamicDrawUsage);
       return attr;
     };
+    this.visible = mk(1);
+    this.visible.array.fill(1);
+    geo.setAttribute('aVisible', this.visible);
     this.a = mk(4);
     this.b = mk(4);
     this.c = mk(4);
@@ -137,9 +147,22 @@ export class ParticleSystem {
     this.mesh.renderOrder = additive ? 20 : 12;
   }
 
-  emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, col: THREE.Color, s: EmitSpec, lifeMul = 1, sizeMul = 1): void {
+  emit(
+    x: number,
+    y: number,
+    z: number,
+    vx: number,
+    vy: number,
+    vz: number,
+    col: THREE.Color,
+    s: EmitSpec,
+    lifeMul = 1,
+    sizeMul = 1,
+  ): void {
     if (!Number.isFinite(x + y + z + vx + vy + vz)) return;
     const i = this.head;
+    this.alive.add(i);
+    this.classes[i] = this.priority;
     this.head = (this.head + 1) % this.cap;
     const now = this.time.value as number;
     const A = this.a.array as Float32Array;
@@ -147,11 +170,24 @@ export class ParticleSystem {
     const C = this.c.array as Float32Array;
     const D = this.d.array as Float32Array;
     const E = this.e.array as Float32Array;
-    A[i * 4] = x; A[i * 4 + 1] = y; A[i * 4 + 2] = z; A[i * 4 + 3] = now;
-    B[i * 4] = vx; B[i * 4 + 1] = vy; B[i * 4 + 2] = vz; B[i * 4 + 3] = s.life * lifeMul;
-    C[i * 4] = col.r; C[i * 4 + 1] = col.g; C[i * 4 + 2] = col.b; C[i * 4 + 3] = s.alpha;
-    D[i * 4] = s.size * sizeMul; D[i * 4 + 1] = s.gravity; D[i * 4 + 2] = s.drag; D[i * 4 + 3] = s.growth;
-    E[i * 2] = s.stretch; E[i * 2 + 1] = s.shape;
+    A[i * 4] = x;
+    A[i * 4 + 1] = y;
+    A[i * 4 + 2] = z;
+    A[i * 4 + 3] = now;
+    B[i * 4] = vx;
+    B[i * 4 + 1] = vy;
+    B[i * 4 + 2] = vz;
+    B[i * 4 + 3] = s.life * lifeMul;
+    C[i * 4] = col.r;
+    C[i * 4 + 1] = col.g;
+    C[i * 4 + 2] = col.b;
+    C[i * 4 + 3] = s.alpha;
+    D[i * 4] = s.size * sizeMul;
+    D[i * 4 + 1] = s.gravity;
+    D[i * 4 + 2] = s.drag;
+    D[i * 4 + 3] = s.growth;
+    E[i * 2] = s.stretch;
+    E[i * 2 + 1] = s.shape;
     if (this.dirtyFrom < 0) {
       this.dirtyFrom = i;
       this.dirtyCount = 1;
@@ -164,8 +200,16 @@ export class ParticleSystem {
    * Random burst. dir (dx, dz) with bias 0..1 pushes velocities toward a direction; up adds vertical speed;
    * radius scatters spawn positions on a disc.
    */
-  burst(x: number, y: number, z: number, col: THREE.Color, count: number, speed: number, s: EmitSpec,
-    o: { up?: number; dx?: number; dz?: number; bias?: number; radius?: number; flat?: boolean } = {}): void {
+  burst(
+    x: number,
+    y: number,
+    z: number,
+    col: THREE.Color,
+    count: number,
+    speed: number,
+    s: EmitSpec,
+    o: { up?: number; dx?: number; dz?: number; bias?: number; radius?: number; flat?: boolean } = {},
+  ): void {
     const n = Math.max(0, Math.round(count * this.scale));
     const up = o.up ?? 0.4;
     const bias = o.bias ?? 0;
@@ -182,16 +226,69 @@ export class ParticleSystem {
       const sp = speed * (0.35 + Math.random() * 0.65);
       const r = o.radius ? Math.sqrt(Math.random()) * o.radius : 0;
       const rt = Math.random() * Math.PI * 2;
-      this.emit(x + Math.cos(rt) * r, y, z + Math.sin(rt) * r, vx * sp, vy * sp, vz * sp, col, s, 0.6 + Math.random() * 0.7, 0.6 + Math.random() * 0.8);
+      this.emit(
+        x + Math.cos(rt) * r,
+        y,
+        z + Math.sin(rt) * r,
+        vx * sp,
+        vy * sp,
+        vz * sp,
+        col,
+        s,
+        0.6 + Math.random() * 0.7,
+        0.6 + Math.random() * 0.8,
+      );
     }
   }
 
+  /** Count a conservative projected rectangle for every additive quad before submission.
+   * Rotation preserves area. The shader bounds velocity stretch by 8. Offscreen/overlapping pixels
+   * can be counted more than once; this number is an upper bound, never a sampled luminance. */
+  limitCoverage(camera: THREE.PerspectiveCamera, g: { admitCoverage(share: number): boolean }) {
+    const A = this.a.array,
+      B = this.b.array,
+      D = this.d.array,
+      E = this.e.array,
+      now = Number(this.time.value);
+    const scale = (camera.projectionMatrix.elements[0] * camera.projectionMatrix.elements[5]) / 2.4;
+    let dirty = false;
+    for (const rank of [5, 6])
+      for (const i of this.alive) {
+        if (this.classes[i] !== rank) continue;
+        const k = i * 4,
+          age = now - A[k + 3],
+          life = B[k + 3];
+        if (age > life || !life) {
+          this.alive.delete(i);
+          continue;
+        }
+        const drag = D[k + 2],
+          f = drag > 0.0001 ? (1 - Math.exp(-drag * age)) / drag : age;
+        const depth = -this.point
+          .set(A[k] + B[k] * f, A[k + 1] + B[k + 1] * f - 0.5 * D[k + 1] * age * age, A[k + 2] + B[k + 2] * f)
+          .applyMatrix4(camera.matrixWorldInverse).z;
+        const size = D[k] * (1 + ((D[k + 3] - 1) * age) / life);
+        const area = depth < camera.near ? 0 : (size * size * (E[i * 2] > 0 ? 8 : 1) * scale) / (depth * depth);
+        const vis = g.admitCoverage(area) ? 1 : 0;
+        if (this.visible.array[i] !== vis) {
+          this.visible.setX(i, vis);
+          dirty = true;
+        }
+      }
+    if (dirty) this.visible.needsUpdate = true;
+  }
   /** upload only the slots written since the last flush */
   flush(): void {
     if (this.dirtyFrom < 0) return;
     const start = this.dirtyFrom;
     const count = this.dirtyCount;
-    const attrs: [THREE.InstancedBufferAttribute, number][] = [[this.a, 4], [this.b, 4], [this.c, 4], [this.d, 4], [this.e, 2]];
+    const attrs: [THREE.InstancedBufferAttribute, number][] = [
+      [this.a, 4],
+      [this.b, 4],
+      [this.c, 4],
+      [this.d, 4],
+      [this.e, 2],
+    ];
     for (const [attr, size] of attrs) {
       attr.clearUpdateRanges();
       if (start + count <= this.cap) {
@@ -211,6 +308,7 @@ export class ParticleSystem {
     (this.b.array as Float32Array).fill(0);
     this.b.clearUpdateRanges();
     this.b.needsUpdate = true;
+    this.alive.clear();
     this.head = 0;
     this.dirtyFrom = -1;
     this.dirtyCount = 0;

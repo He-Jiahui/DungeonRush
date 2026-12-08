@@ -20,6 +20,7 @@ export const ROLE_COLOR: Record<Role, number> = {
 };
 
 /** Hostile telegraph fill and rim: saturated orange-red, reserved for danger only. */
+export const INSTRUCT_COLOR=0xfff7c9;
 export const DANGER_FILL = 0xff3a12;
 export const DANGER_RIM = 0xff8a2a;
 /** Friendly ground effects. */

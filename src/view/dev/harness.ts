@@ -1,4 +1,5 @@
 import {sceneryReady} from '../scenes/assets';
+import {coverageProbe} from './coverageProbe';
 /**
  * Development harness for the view: boots a real session (autoplay party) in a bare page and exposes a frame-stepped
  * driver on window.__viewHarness so headless browsers can stage deterministic scenes and screenshots.
@@ -42,12 +43,34 @@ class Harness {
     return listDungeons().map((d) => d.id);
   }
 
-  start(opts: { dungeonId?: string; seed?: number; role?: 'tank' | 'dps' | 'healer'; classKey?: ClassKey; companions?: RunOptions['companions']; autoplay?: boolean; quality?: Settings['quality'] } = {}): string {
+  start(
+    opts: {
+      dungeonId?: string;
+      seed?: number;
+      role?: 'tank' | 'dps' | 'healer';
+      classKey?: ClassKey;
+      companions?: RunOptions['companions'];
+      autoplay?: boolean;
+      quality?: Settings['quality'];
+    } = {},
+  ): string {
     if (opts.quality) this.setQuality(opts.quality);
     this.frozen = false;
     const dungeonId = opts.dungeonId ?? listDungeons()[0].id;
     const role = opts.classKey ? CLASS_ROLE[opts.classKey] : (opts.role ?? 'dps');
-    this.session = createSession({ dungeonId, depth: 2, role, classKey: opts.classKey, companions: opts.companions, partyMode: 'party', autoplay: opts.autoplay ?? true, seed: opts.seed ?? 7 }, newProfile(this.settings));
+    this.session = createSession(
+      {
+        dungeonId,
+        depth: 2,
+        role,
+        classKey: opts.classKey,
+        companions: opts.companions,
+        partyMode: 'party',
+        autoplay: opts.autoplay ?? true,
+        seed: opts.seed ?? 7,
+      },
+      newProfile(this.settings),
+    );
     this.view.setSession(this.session);
     this.acc = 0;
     return dungeonId;
@@ -95,7 +118,12 @@ class Harness {
         }
       }
       this.lastEvents = events;
-      if (renderEvery <= 1 || this.frameCount % renderEvery === 0 || i === n - 1) this.view.render(dt * Math.max(1, renderEvery), simDt * Math.max(1, renderEvery), s ? Math.min(this.acc / SIM_DT, 1) : 1);
+      if (renderEvery <= 1 || this.frameCount % renderEvery === 0 || i === n - 1)
+        this.view.render(
+          dt * Math.max(1, renderEvery),
+          simDt * Math.max(1, renderEvery),
+          s ? Math.min(this.acc / SIM_DT, 1) : 1,
+        );
       this.frameCount++;
       if (s) {
         // 3C invariant: the lens is never inside a wall (open air over a ledge or the void is allowed)
@@ -112,7 +140,14 @@ class Harness {
     const w = s.world;
     switch (kind) {
       case 'windup':
-        return w.entities.some((e) => e.alive && e.team === 'hostile' && e.action?.phase === 'windup' && !!e.action.telegraph && e.action.t > e.action.duration * 0.55);
+        return w.entities.some(
+          (e) =>
+            e.alive &&
+            e.team === 'hostile' &&
+            e.action?.phase === 'windup' &&
+            !!e.action.telegraph &&
+            e.action.t > e.action.duration * 0.55,
+        );
       case 'projectile':
         return w.projectiles.length >= 1;
       case 'zone':
@@ -197,7 +232,14 @@ class Harness {
    * Still shot: freeze the sim, stand the player at (x, z) facing yaw, set the camera orbit and let it settle.
    * yaw 0 looks toward +z; pitch is radians above the horizon the camera sits (positive looks down).
    */
-  pose(o: { x: number; z: number; yaw: number; pitch?: number; distance?: number; settle?: number }): Record<string, unknown> | null {
+  pose(o: {
+    x: number;
+    z: number;
+    yaw: number;
+    pitch?: number;
+    distance?: number;
+    settle?: number;
+  }): Record<string, unknown> | null {
     const s = this.session;
     if (!s) return null;
     this.frozen = true;
@@ -235,7 +277,15 @@ class Harness {
    * the enemies are spawned in a row beside / in front of it. Every brain is switched off, so nobody moves unless fire()
    * asks for an ability. Returns the entity ids by class key / enemy def id.
    */
-  gallery(o: { dungeonId?: string; seed?: number; classes: ClassKey[]; enemies?: string[]; spacing?: number; enemyDist?: number; quality?: Settings['quality'] }): Record<string, number> {
+  gallery(o: {
+    dungeonId?: string;
+    seed?: number;
+    classes: ClassKey[];
+    enemies?: string[];
+    spacing?: number;
+    enemyDist?: number;
+    quality?: Settings['quality'];
+  }): Record<string, number> {
     const first = o.classes[0] ?? 'tank';
     this.start({ dungeonId: o.dungeonId, seed: o.seed ?? 7, classKey: first, autoplay: false, quality: o.quality });
     const s = this.session as IGameSession;
@@ -299,7 +349,9 @@ class Harness {
     }
     const t = o.targetId !== undefined ? w.getEntity(o.targetId) : undefined;
     const dist = o.dist ?? 8;
-    const point = t ? { x: t.pos.x, z: t.pos.z } : { x: e.pos.x + Math.sin(e.yaw) * dist, z: e.pos.z + Math.cos(e.yaw) * dist };
+    const point = t
+      ? { x: t.pos.x, z: t.pos.z }
+      : { x: e.pos.x + Math.sin(e.yaw) * dist, z: e.pos.z + Math.cos(e.yaw) * dist };
     const yaw = Math.atan2(point.x - e.pos.x, point.z - e.pos.z);
     e.targetId = t ? t.id : null;
     const ok = w.tryUseAbility(e, abilityId, { yaw, point, targetId: t ? t.id : null });
@@ -335,7 +387,21 @@ class Harness {
    * Put a bare ground zone in the world (no damage): its decal is drawn exactly as a real one, which lets shots show
    * hazards over stairs and daises. Hostile by default; the owner is the player unless given.
    */
-  zone(o: { shape: { kind: 'circle'; radius: number } | { kind: 'ring'; inner: number; outer: number } | { kind: 'line'; length: number; width: number } | { kind: 'cone'; range: number; arcDeg: number }; x: number; z: number; yaw?: number; delay?: number; duration?: number; visual?: string; team?: 'hostile' | 'party'; ownerId?: number }): number {
+  zone(o: {
+    shape:
+      | { kind: 'circle'; radius: number }
+      | { kind: 'ring'; inner: number; outer: number }
+      | { kind: 'line'; length: number; width: number }
+      | { kind: 'cone'; range: number; arcDeg: number };
+    x: number;
+    z: number;
+    yaw?: number;
+    delay?: number;
+    duration?: number;
+    visual?: string;
+    team?: 'hostile' | 'party';
+    ownerId?: number;
+  }): number {
     const s = this.session;
     if (!s) return -1;
     const z = s.world.spawnZone({
@@ -343,7 +409,16 @@ class Harness {
       team: o.team ?? 'hostile',
       pos: { x: o.x, z: o.z },
       yaw: o.yaw ?? 0,
-      def: { type: 'zone', at: 'self', shape: o.shape, delay: o.delay ?? 1.5, duration: o.duration ?? 6, interval: 0.5, onTick: [], visual: o.visual },
+      def: {
+        type: 'zone',
+        at: 'self',
+        shape: o.shape,
+        delay: o.delay ?? 1.5,
+        duration: o.duration ?? 6,
+        interval: 0.5,
+        onTick: [],
+        visual: o.visual,
+      },
     });
     return z.id;
   }
@@ -358,6 +433,9 @@ class Harness {
     return this.session?.world.getEntity(id);
   }
 
+  coverageProbe() {
+    return coverageProbe((this.view as unknown as { renderer: import('three').WebGLRenderer }).renderer);
+  }
   renderInfo(): Record<string, unknown> {
     const v = this.view as unknown as { debugInfo(): Record<string, unknown> };
     return v.debugInfo();

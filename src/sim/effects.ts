@@ -227,7 +227,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
         caster.yaw = yaw;
         if (caster.action && caster.action.abilityId === ctx.abilityId) caster.action.yaw = yaw;
       }
-      w.startDash(caster, to, eff.duration, !!eff.iframes, eff.onArrive, { ...ctx, yaw }, serial);
+      w.startDash(caster, to, eff.duration*(caster.custom.hobbled?1.25:1), !!eff.iframes, eff.onArrive, { ...ctx, yaw }, serial);
       return;
     }
     case 'displace': {

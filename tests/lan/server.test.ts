@@ -56,16 +56,16 @@ function harness() {
     },
   };
 }
-test('with current hashes, the lobby rejects protocol 8 and welcomes protocol 9', () => {
+test('with current hashes, the lobby rejects protocol 9 and welcomes protocol 10', () => {
   const { room } = harness();
-  const current = { ...hello('One'), protocol: 9 };
+  const current = { ...hello('One'), protocol: 10 };
   const messages: ServerMessage[] = [];
   const receive = (m: ServerMessage) => messages.push(m);
-  assert.equal(room.join({ ...current, protocol: 8 }, receive), 'version');
+  assert.equal(room.join({ ...current, protocol: 9 }, receive), 'version');
   assert.equal(room.state().people.length, 0);
   const id = room.join(current, receive);
   assert.equal(typeof id, 'number');
-  assert.ok(messages.some(m => m.type === 'welcome' && m.id === id && m.protocol === 9));
+  assert.ok(messages.some(m => m.type === 'welcome' && m.id === id && m.protocol === 10));
 });
 test('lowest Seal, contested seat, drop-in grace, abandon and replay', () => {
   const { room, join, advance } = harness();
@@ -451,10 +451,11 @@ test('accepting a swap replaces both builds and both bags before the gear plan f
   assert.deepEqual([entity.loadout.a1,entity.loadout.a2,entity.loadout.a3,entity.loadout.a4],skills);
 });
 
-test('revision 5 host refuses otherwise identical earlier rules',async()=>{
+test('revision 6 host refuses otherwise identical earlier rules',async()=>{
   const {RULES_REVISION,rulesFingerprint}=await import('../../src/net/contentHash');
-  const room=new Room(opts(),()=>0);assert.equal(RULES_REVISION,5);
+  const room=new Room(opts(),()=>0);assert.equal(RULES_REVISION,6);
   assert.equal(room.join({...hello('Earlier rules'),contentHash:rulesFingerprint(2)},()=>{}),'version');
+  assert.equal(room.join({...hello('Earlier rules 5'),contentHash:rulesFingerprint(5)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 4'),contentHash:rulesFingerprint(4)},()=>{}),'version');
   assert.equal(typeof room.join(hello('Current rules'),()=>{}),'number');
 });

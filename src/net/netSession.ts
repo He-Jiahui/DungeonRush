@@ -140,6 +140,7 @@ export class NetSession implements ISessionView {
   apply(s: Snapshot, at = performance.now()) {
     if (s.tally && (s.tally.full || this.tally)) (this.tally ??= new TallyMirror()).apply(s.tally,at);
     this.world.apply(s, at);
+    if(s.run.fallenWorks){for(const i of this.run.fallenWorks??[])if(!s.run.fallenWorks.includes(i))changePier(this.world.layout,i,false);for(const i of s.run.fallenWorks)changePier(this.world.layout,i,true)}
     if(s.run.fallenPiers){
       for(const i of this.run.fallenPiers??[]) if(!s.run.fallenPiers.includes(i)) changePier(this.world.layout,i,false);
       for(const i of s.run.fallenPiers) changePier(this.world.layout,i,true);

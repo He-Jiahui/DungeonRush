@@ -7,6 +7,7 @@ import { groundOf } from './ground';
 // Draw flat cues below combat decals at every quality level. Only visibility changes when a lamp is relit.
 export function roadOverlays(l: DungeonLayout, root: THREE.Group, d: Disposer, patches: OverlaySpec[]) {
   const ground = groundOf(l);
+  const floorCards: { m: THREE.MeshBasicMaterial; alpha: number }[] = [];
   const rows = patches.map((p) => {
     const group = new THREE.Group();
     group.position.set(p.at.x, ground(p.at.x, p.at.z) + 0.045, p.at.z);
@@ -34,6 +35,7 @@ export function roadOverlays(l: DungeonLayout, root: THREE.Group, d: Disposer, p
       };
       mesh.rotation.x = -Math.PI / 2;
       group.add(mesh);
+      if (p.kind === 'unlit') floorCards.push({ m: mesh.material, alpha: opacity });
       return mesh;
     }
     if (p.kind === 'unlit') {
@@ -93,7 +95,8 @@ export function roadOverlays(l: DungeonLayout, root: THREE.Group, d: Disposer, p
   );
   root.add(seal);
   seal.visible = false;
-  return (run: RunState) => {
+  return (run: RunState,gain=1) => {
+    for(const c of floorCards)c.m.opacity=c.alpha*gain*gain;
     rows.forEach((draw, i) => draw(run.floorActive?.[i] ?? false, run.scaleAngle ?? 0));
     seal.visible = !!run.looseSeal;
     if (run.looseSeal) {

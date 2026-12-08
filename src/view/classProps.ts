@@ -128,10 +128,10 @@ export class InstPool {
 
 // ───────────────────────── shapes ─────────────────────────
 
-const HIDE = 0x5a1c26;
+const HIDE = 0xc8325a;
 const HIDE_D = 0x380f18;
 const HORN = 0xd8c4a0;
-const EMBERG = 0xff7a2a;
+const EMBERG = 0xffb060;
 const GLOWK = 2.6;
 
 /** a crouched horned fiend (≈0.8 m) facing +Z, origin at its haunches; arms are separate (FIEND_SHOULDER) */
@@ -374,6 +374,7 @@ function greatPost(): PartSet {
 
 /** every pool the zone shows and the snare aura draw from */
 export class ClassProps {
+  readonly hawk:PropPool;
   readonly fiend: PropPool;
   readonly fiendArm: PropPool;
   readonly colossus: PropPool;
@@ -392,6 +393,20 @@ export class ClassProps {
 
   constructor(parent: THREE.Object3D) {
     const P = (n: number, s: PartSet, shadow: boolean): PropPool => new PropPool(parent, n, s.build(), this.bodyMat, this.glowMat, shadow);
+    const hawk = new PartSet();
+    hawk.add(oct(0.22), 0xc09952, [0, 0, 0], [0, 0, 0], [0.62, 0.67, 1.8]);
+    hawk.add(ball(0.105), 0xf0d890, [0, 0.09, 0.28]);
+    hawk.add(cone(0.056, 0.14), 0x4b3925, [0, 0.055, 0.39], [Math.PI * 0.64, 0, 0]);
+    for (const side of [-1, 1])
+      for (let i = 0; i < 3; i++)
+        hawk.add(
+          oct(0.23),
+          i === 0 ? 0xe8ca80 : 0x826941,
+          [side * (0.17 + i * 0.1), 0.02 + i * 0.014, -i * 0.09],
+          [0, side * (0.42 + i * 0.12), side * 0.1],
+          [1.12, 0.1, 0.48],
+        );
+    this.hawk = P(8, hawk, true);
     this.fiend = P(8, fiendBody(), true);
     this.fiendArm = P(16, fiendArm(), false);
     this.colossus = P(2, colossusBody(), true);
@@ -403,7 +418,19 @@ export class ClassProps {
     this.post = P(6, stormPost(), true);
     this.greatPost = P(2, greatPost(), true);
     this.arrows = new InstPool(parent, 160, volleyArrow(), this.arrowMat);
-    this.pools = [this.fiend, this.fiendArm, this.colossus, this.colossusArm, this.rift, this.jawBase, this.jawHalf, this.cask, this.post, this.greatPost];
+    this.pools = [
+      this.hawk,
+      this.fiend,
+      this.fiendArm,
+      this.colossus,
+      this.colossusArm,
+      this.rift,
+      this.jawBase,
+      this.jawHalf,
+      this.cask,
+      this.post,
+      this.greatPost,
+    ];
   }
   begin(): void {
     for (const p of this.pools) p.begin();

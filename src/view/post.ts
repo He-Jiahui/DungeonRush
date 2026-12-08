@@ -163,7 +163,14 @@ export function postLook(theme: ThemeDef): PostLook {
       // Reuse Vale's display curve and temporal chain, with a fixed eye for an enclosed room.
       return {...BASE,valeScene:'closed',toneMapping:'agx',lowToneMapping:'agx',exposure:1.12,lowExposure:1.12,bloom:.24,bloomRadius:.66,bloomThreshold:1.2,contrast:1,saturation:1,shadowTintAmount:0,highlightTintAmount:0,lift:0,vignette:.22,grain:.004};
     default:
-      return { ...BASE, shadowTint: theme.fog, highlightTint: theme.key, shafts: theme.sky ? 0.4 : 0, shaftColor: theme.sky?.orb ?? 0xffffff };
+      return {
+        ...BASE,
+        shadowTint: theme.fog,
+        highlightTint: theme.key,
+        shafts: theme.sky ? 0.4 : 0,
+        shaftThreshold: 0.9,
+        shaftColor: theme.sky?.orb ?? 0xffffff,
+      };
   }
 }
 
@@ -407,7 +414,7 @@ const SHAFT_BLUR = /* glsl */ `
 const SHAFT_COMPOSITE = /* glsl */ `
   uniform sampler2D tInput; uniform vec3 uColor;
   varying vec2 vUv;
-  void main() { gl_FragColor = vec4(texture2D(tInput, vUv).rgb * uColor, 1.0); }`;
+  void main() { gl_FragColor = vec4(texture2D(tInput, vUv).rgb * uColor*smoothstep(.6,.68,vUv.y), 1.0); }`;
 
 class ShaftsPass extends Pass {
   readonly light = new THREE.Vector2(0.5, 0.5);
@@ -537,7 +544,12 @@ export class PostStack {
   private bloomScale = 1;
   private keyDir: THREE.Vector3 | null = null;
 
-  constructor(private readonly renderer: THREE.WebGLRenderer, private readonly scene: THREE.Scene, private readonly camera: THREE.Camera, private readonly q: QualityProfile) {
+  constructor(
+    private readonly renderer: THREE.WebGLRenderer,
+    private readonly scene: THREE.Scene,
+    private readonly camera: THREE.Camera,
+    private readonly q: QualityProfile,
+  ) {
     if (!q.composer) return;
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q.msaaSamples });
     const composer = new EffectComposer(renderer, target);
@@ -583,14 +595,11 @@ export class PostStack {
     }
     if (this.bloom) {
       this.bloom.radius = look.bloomRadius;
-      // adapted from zalo/LanternTown/web/engine/natbloom.js at 35caee91a7f8f2bbebe07b7da8265c80dc333ca6
-      // Its natural bloom interpolates toward the normalized pyramid without a bright-pass threshold.
-      this.bloom.threshold = look.scatter ? -.1 : look.bloomThreshold;
-      const blend=this.bloom.blendMaterial;
-      blend.blending=look.scatter?THREE.CustomBlending:THREE.AdditiveBlending;
-      if(look.scatter){blend.blendSrc=THREE.OneFactor;blend.blendDst=THREE.OneMinusConstantAlphaFactor;blend.blendAlpha=.14*this.bloomScale;}
-      blend.needsUpdate=true;
-      (this.bloom.highPassUniforms as Record<string, THREE.IUniform>).smoothWidth.value = Math.max(0.01, look.bloomKnee);
+      this.bloom.threshold = look.bloomThreshold;
+      (this.bloom.highPassUniforms as Record<string, THREE.IUniform>).smoothWidth.value = Math.max(
+        0.01,
+        look.bloomKnee,
+      );
     }
     if (this.grade) {
       this.grade.enabled=!look.scatter;
@@ -631,24 +640,33 @@ export class PostStack {
   }
 
   /** player setting: reduce-flash scales the bloom down */
+  private shaftGain = 1;
+  set ambientGain(g: number) {
+    this.shaftGain = g;
+    if (this.vale) {
+      // Do not retain old warnings in temporal history when a wind-up takes priority.
+      this.vale.taa.blend.value = 1 - .9 * g;
+      this.vale.bloomScale = this.bloomScale * g;
+    }
+    this.applyShafts();
+  }
   setBloomScale(k: number): void {
     this.bloomScale = k;
-    if(this.vale)this.vale.bloomScale=k;
+    if(this.vale)this.vale.bloomScale=k*this.shaftGain;
     this.applyBloom();
     this.applyShafts();
   }
 
   private applyBloom(): void {
     if (this.bloom) {
-      if(this.look?.scatter){this.bloom.blendMaterial.blendAlpha=.14*this.bloomScale;this.bloom.strength=.14*this.bloomScale/9;}
-      else this.bloom.strength = this.q.bloomStrength * (this.look?.bloom ?? 1) * this.bloomScale;
+      this.bloom.strength = this.q.bloomStrength * (this.look?.bloom ?? 1) * this.bloomScale;
     }
   }
 
   private applyShafts(): void {
     const s = this.shafts;
     if (!s) return;
-    const k = this.keyDir ? Math.max(0, fin(this.look?.shafts ?? 0, 0)) * this.bloomScale : 0;
+    const k = this.keyDir ? Math.max(0, fin(this.look?.shafts ?? 0, 0)) * this.bloomScale * this.shaftGain : 0;
     s.strength = k;
     s.enabled = k > 0;
   }

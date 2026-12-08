@@ -1,4 +1,5 @@
 // adapted from Leonxlnx/unsung-vale/src/world/{flora/grass,meadow}.js at 9f61b0d80b18c6cf661f72372545b3f9214fb455
+import { floorCoverDepth } from './cover-depth';
 import * as T from 'three';
 import type { DungeonLayout } from '../../core/types';
 import { type Disposer, hash2 } from '../util';
@@ -54,6 +55,7 @@ export function valeMeadow(
   const flowers = ['lupin', 'poppy'].map((n) =>
     d.add(new T.MeshLambertMaterial({ map: picture(d, 'vale-' + n), alphaTest: 0.42, side: T.DoubleSide })),
   );
+  for (const m of [mat,...flowers]) floorCoverDepth(m);
   for (let z0 = 0; z0 < l.rows; z0 += 24)
     for (let x0 = 0; x0 < l.cols; x0 += 24) {
       const grass: T.Matrix4[] = [],

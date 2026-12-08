@@ -13,6 +13,8 @@ import { Room } from '../../src/server/lobby';
 import { parseCli } from '../../src/server/cli';
 import type { PartyMode } from '../../src/core/types';
 
+// Round only sub-micrometre floating-point noise before hashing. Preserve every field and event order.
+function canonical(v:unknown,omitTally=false){return JSON.stringify(v,(k,x)=>omitTally&&k==='tally'?undefined:typeof x==='number'&&Number.isFinite(x)?Math.round(x*1e6)/1e6:x)}
 export function combatBaseline(partyMode: PartyMode, observe = true) {
   const session = createSession(
     { role: 'dps', partyMode, dungeonId: 'dg.emberfall', depth: 1, seed: 422, autoplay: true },
@@ -22,12 +24,12 @@ export function combatBaseline(partyMode: PartyMode, observe = true) {
   const events = createHash('sha256');
   let count = 0;
   session.world.onEvent((event) => {
-    events.update(JSON.stringify(event, (key, value) => (key === 'tally' ? undefined : value)) + '\n');
+    events.update(canonical(event,true) + '\n');
     count++;
   });
   // Spawn events queued during construction precede all subscribed events.
   for (const event of session.world.drainEvents()) {
-    events.update(JSON.stringify(event) + '\n');
+    events.update(canonical(event) + '\n');
     count++;
   }
   while (!session.run.result && session.world.tick < 65000) session.step();
@@ -65,7 +67,7 @@ export function wireBaseline() {
         if (m.type === 'snap') frames++;
         else if (m.type === 'runStart') started++;
         else completed++;
-        hash.update(stringify(m.type === 'snap' ? m : { ...m, runId: 'fixture' }) + '\n');
+        hash.update(canonical(JSON.parse(stringify(m.type === 'snap' ? m : {...m,runId:'fixture'})))+'\n');
       },
     );
     assert.equal(typeof peer, 'number');

@@ -264,6 +264,7 @@ export class TAAPass {
   constructor(pipe) {
     this.pipe = pipe;
     this.prevViewProj = new THREE.Matrix4();
+    this.blend = { value: 0.1 };
     this.jitter = new THREE.Vector2();
     this.index = 0;
     this.reset = true;
@@ -280,7 +281,7 @@ export class TAAPass {
         uJitter: { value: this.jitter },
         uRenderSize: { value: new THREE.Vector2() },
         uOutSize: { value: new THREE.Vector2() },
-        uBlend: { value: 0.1 },
+        uBlend: this.blend,
         uReset: { value: 1 },
       },
     });

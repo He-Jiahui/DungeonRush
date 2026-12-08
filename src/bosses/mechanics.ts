@@ -67,6 +67,7 @@ function shareTable(world: IWorld): Map<number, ShareInfo> {
 }
 
 export interface HazardOpts {
+  presentationWave?: ZoneEffect['presentationWave'];
   followId?: number;
   /** extra seconds before arming (staggered patterns); not shortened by quickening */
   delayAdd?: number;
@@ -76,16 +77,17 @@ export interface HazardOpts {
 
 /** spawn a declared hazard as a boss-owned zone; quickened bosses arm 0.9× sooner, never under 0.6 s */
 export function spawnHazard(world: IWorld, boss: Entity, hazardId: string, pos: Vec2, yaw: number, opts: HazardOpts = {}): void {
+  if(hazardId==='boss.vharn.slagfall.pool' && (boss.custom.darkMouths as Vec2[]|undefined)?.some(p=>Math.hypot(p.x-pos.x,p.z-pos.z)<=4))return;
   const h = getHazard(hazardId);
   const base = h.zone.delay ?? 0;
   const delay = (base > 0 ? Math.max(Math.min(base, 0.6), base * windupMult(boss)) : 0) + (opts.delayAdd ?? 0);
-  const def: ZoneEffect = delay === base && !opts.shape ? h.zone : { ...h.zone, delay, shape: opts.shape ? {...opts.shape,plane:h.zone.shape.plane}: h.zone.shape };
+  const def: ZoneEffect = delay === base && !opts.shape && !opts.presentationWave ? h.zone : { ...h.zone, delay, ...(opts.presentationWave?{presentationWave:opts.presentationWave}:{}), shape: opts.shape ? {...opts.shape,plane:h.zone.shape.plane}: h.zone.shape };
   const zone = world.spawnZone({
     ownerId: boss.id,
     team: boss.team,
     pos: vcopy(pos),
     yaw,
-    def,
+    def:hazardId==='boss.vharn.slagfall.pool'&&boss.custom.pledge===0?{...def,duration:(def.duration??5)*.75}:def,
     school: h.school,
     abilityId: h.abilityId,
     followId: opts.followId ?? null,
@@ -167,7 +169,7 @@ export function tideSweep(world: IWorld, boss: Entity, hazardId: string, arena: 
 /** concentric bands that erupt outward from the boss, each declared as its own hazard */
 export function ripple(world: IWorld, boss: Entity, hazardIds: readonly string[]): void {
   const origin = vcopy(boss.pos);
-  for (const id of hazardIds) spawnHazard(world, boss, id, origin, 0);
+  hazardIds.forEach((id,i)=>spawnHazard(world,boss,id,origin,0,{presentationWave:Math.min(i+1,3) as 1|2|3}));
 }
 
 /** impacts on every living party member plus extra random spots (each impact may leave a lingering pool) */

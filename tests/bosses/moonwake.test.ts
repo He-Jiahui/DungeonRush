@@ -71,6 +71,7 @@ test('tolls ring every other 3 m ring, alternate between tolls, and once cracked
   s.boss.custom.phase = 2;
   s.world.applyEffects(s.boss, [{ type: 'custom', id: 'boss.bellwarden.toll' }]);
   const firstSet = zonesOf(s.world, 'boss.bellwarden.toll');
+  assert.ok(firstSet.every(z=>z.def.presentationWave===1));
   assert.deepEqual(firstSet.map((z) => z.shape.inner).sort((a, b) => (a ?? 0) - (b ?? 0)), [0, 6, 12]);
   let secondAt = -1;
   let firstArmedAt = -1;
@@ -84,6 +85,7 @@ test('tolls ring every other 3 m ring, alternate between tolls, and once cracked
   assert.ok(secondAt > 0, 'cracked: a second toll follows');
   assert.ok(Math.abs(secondAt - 1.4) < 0.05, 'it is shown as the first lands (' + secondAt.toFixed(2) + ' s)');
   const second = zonesOf(s.world, 'boss.bellwarden.toll').filter((z) => z.delayLeft > 0);
+  assert.ok(second.length&&second.every(z=>z.def.presentationWave===2));
   assert.deepEqual(second.map((z) => z.shape.inner).sort((a, b) => (a ?? 0) - (b ?? 0)), [3, 9, 15], 'the silent rings ring second');
   assert.ok(second.every((z) => z.delay >= 1.0), 'with a full warning of its own');
 });
@@ -119,6 +121,7 @@ test('rope lanes are parallel with standing room between them; once cracked the 
   s.world.applyEffects(s.boss, [{ type: 'custom', id: 'boss.bellwarden.ropes' }]);
   const firstSet = zonesOf(s.world, 'boss.bellwarden.ropes').map((z) => z.shape);
   step(s.world, 1.45);
+  assert.ok(zonesOf(s.world,'boss.bellwarden.ropes').filter(z=>z.delayLeft>0).every(z=>z.def.presentationWave===2));
   const secondSet = zonesOf(s.world, 'boss.bellwarden.ropes').filter((z) => z.delayLeft > 0).map((z) => z.shape);
   assert.ok(secondSet.length >= 4, 'the second set followed');
   const left = freeRuns([...firstSet, ...secondSet]).filter((g) => g < 10);

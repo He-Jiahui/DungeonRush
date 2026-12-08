@@ -45,6 +45,12 @@ const OUT = /* glsl */ `
 `;
 
 function additive(mat: THREE.ShaderMaterial): THREE.ShaderMaterial {
+  mat.uniforms.uAttention = { value: 1 };
+  mat.uniforms.uMotion = { value: 1 };
+  mat.fragmentShader =
+    'uniform float uAttention;\n' +
+    mat.fragmentShader.replace('gl_FragColor = vec4(vCol *', 'gl_FragColor = vec4(vCol * uAttention *');
+  mat.vertexShader = 'uniform float uMotion;\n' + mat.vertexShader;
   mat.transparent = true;
   mat.depthWrite = false;
   mat.blending = THREE.AdditiveBlending;
@@ -53,6 +59,33 @@ function additive(mat: THREE.ShaderMaterial): THREE.ShaderMaterial {
 
 function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, order: number): THREE.Mesh {
   const m = new THREE.Mesh(geo, mat);
+  if (order !== 3 && mat instanceof THREE.ShaderMaterial) {
+    // Bound each air card in normalized screen area. Glare is centred on its lamp, cones at the
+    // luminous upper section, shafts at the midpoint. Floor spill is below decals and exempt.
+    const center = order === 16 ? 'mid' : order === 17 ? 'iPos.xyz-vec3(0.,iH*.22,0.)' : 'c';
+    mat.uniforms.uViewport = { value: new THREE.Vector4() };
+    mat.uniforms.uCardShare = { value: 1 };
+    mat.vertexShader =
+      'varying vec2 vBudgetCenter;\n' +
+      mat.vertexShader.replace(
+        'gl_Position = projectionMatrix',
+        `vec4 clipCenter=projectionMatrix*viewMatrix*vec4(${center},1.);vBudgetCenter=clipCenter.xy/max(.001,clipCenter.w)*.5+.5;\n        gl_Position = projectionMatrix`,
+      );
+    mat.fragmentShader =
+      'uniform vec4 uViewport;uniform float uCardShare;varying vec2 vBudgetCenter;\n' +
+      mat.fragmentShader
+        .replace(
+          'void main() {',
+          `void main() {
+      vec2 uv=(gl_FragCoord.xy-uViewport.xy)/uViewport.zw;vec2 delta=(uv-vBudgetCenter)*vec2(uViewport.z/uViewport.w,1.);
+      if(uv.y<=.6&&uCardShare<=0.)discard;float radius=sqrt(.6*uCardShare*uViewport.z/(3.14159*uViewport.w));float falloff=uv.y>.6?1.:1.-smoothstep(.65*radius,radius,max(.00001,length(delta)));
+      if(falloff<=0.)discard;`,
+        )
+        .replace('vCol * uAttention *', 'vCol * falloff * uAttention *');
+    m.onBeforeRender = (renderer) => {
+      renderer.getCurrentViewport(mat.uniforms.uViewport.value);
+    };
+  }
   m.frustumCulled = false;
   m.renderOrder = order;
   return m;
@@ -78,7 +111,7 @@ export function buildGlare(list: GlareDef[], time: THREE.IUniform, d: Disposer, 
       attribute vec4 iPos; attribute vec2 iSize; attribute vec3 iCol; uniform float uTime;
       varying vec2 vUv; varying vec3 vCol;
       void main() {
-        float fl = iPos.w > 0.5 ? 0.9 + 0.1 * sin(uTime * 8.3 + iSize.y * 5.0) * sin(uTime * 3.1 + iSize.y) : 1.0;
+        float fl = iPos.w > 0.5 ? 0.9 + 0.1 * uMotion * sin(uTime * 8.3 + iSize.y * 5.0) * sin(uTime * 3.1 + iSize.y) : 1.0;
         vec3 toCam = cameraPosition - iPos.xyz;
         float dist = length(toCam);
         // pulled a little toward the camera so the lantern's own glass never clips the core
@@ -248,7 +281,7 @@ export function buildSpill(list: SpillDef[], d: Disposer): THREE.Mesh | null {
     // cards face either way (a floor card is wound facing down)
     side: THREE.DoubleSide,
   })));
-  return mesh(geo, mat, 15);
+  return mesh(geo, mat, 3);
 }
 
 /** the shaft colour for a theme: the moon key, paled toward white, at the look's shaft strength */
