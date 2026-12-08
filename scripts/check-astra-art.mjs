@@ -47,6 +47,14 @@ try {
   await page.locator('[data-k=folio-bosses] [data-value="boss.vharn"]').click();
   await image('foe.boss.vharn'); await shot('after-folio-vharn');
   assert.equal(await page.locator('[data-k=folio-bosses] :focus').getAttribute('data-value'),'boss.vharn','Folio keeps keyboard focus on the selected boss after repaint');
+  await page.setViewportSize({width:390,height:844});
+  const painted = await (await image('foe.boss.vharn')).evaluate(img=>{
+    const box=img.getBoundingClientRect(), scale=Math.min(box.width/img.naturalWidth,box.height/img.naturalHeight);
+    return {width:img.naturalWidth*scale,height:img.naturalHeight*scale};
+  });
+  assert.ok(painted.width>=108 && painted.height>=162,'phone boss painting must retain its readable area: '+JSON.stringify(painted));
+  await shot('after-narrow-folio');
+  await page.setViewportSize({width:1440,height:900});
   await page.locator('[data-k=folio-place] [data-value="dg.reliquary"]').click();
   await page.locator('.dr-folio-columns [data-value="mob.tide.leech"]').click();
   await image('foe.mob.tide.leech'); await shot('after-folio-leech');
@@ -83,7 +91,7 @@ try {
     await compact.close();
   }
   assert.deepEqual(errors,[]);
-  const receipt={mount:base,build:await (await fetch(new URL('build-info.json',url))).json(),visibleEditions:[...seen].map(u=>u.slice(url.length)).sort(),errors};
+  const receipt={mount:base,build:await (await fetch(new URL('build-info.json',url))).json(),phoneBossPaintedPixels:painted,visibleEditions:[...seen].map(u=>u.slice(url.length)).sort(),errors};
   if(out) await writeFile(resolve(out,'browser-art.json'),JSON.stringify(receipt,null,2)+'\n');
   console.log(`PASS: Sortie, spec switch, ultimate, boss and enemy leaves, discovery gating, entry, five portraits and narrow layout (${seen.size} art responses).`);
 } finally { try {await browser?.close();} finally {server.kill();} }

@@ -47,5 +47,5 @@ export const ASTRA_CSS = `
  .dr-intro-card>.dr-loading-vignette{grid-column:1;grid-row:1 / span 7;height:100%;min-height:0;object-fit:contain;background:#141b23}
  .dr-intro-card>:not(.dr-loading-vignette){grid-column:2}.dr-intro-foot{gap:.25em}.dr-intro-facts{margin-top:0}
 }
-@media(max-width:600px){.dr-class-head{flex-wrap:wrap}.dr-folio-leaf.has-art{grid-template-columns:minmax(5.8em,32%) minmax(0,1fr);gap:.7em}.dr-folio-portrait{height:clamp(7em,19vh,11em)}.dr-hero-portrait{height:7em}}
+@media(max-width:600px){.dr-class-head{flex-wrap:wrap}.dr-folio-leaf.has-art{grid-template-columns:minmax(5.8em,38%) minmax(0,1fr);gap:.7em}.dr-folio-portrait{height:clamp(10em,24vh,15em)}.dr-hero-portrait{height:7em}}
 `;
