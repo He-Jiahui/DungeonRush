@@ -1,5 +1,5 @@
 import type { DamageMod, HitCondition } from './damage';
-import type { StatMod, TalentMod } from './types';
+import type { StatMod, StatusDef, TalentMod } from './types';
 
 const activeConditions = new Set<keyof HitCondition>([
   'school',
@@ -30,7 +30,7 @@ interface CopyDef {
   takenMods?: readonly DamageMod[];
 }
 /** Check the declaration against both operators, including the case where a line requires both. */
-export function validateDamageCopy(d: CopyDef, worn = false): void {
+export function validateDamageCopy(d: CopyDef, worn = false, status?: (id: string) => StatusDef | undefined): void {
   const required = new Set<string>();
   function damage(m: DamageMod) {
     if (!m.source?.trim() || !Number.isFinite(m.value) || !['gather', 'compound'].includes(m.zone))
@@ -40,7 +40,16 @@ export function validateDamageCopy(d: CopyDef, worn = false): void {
     required.add(m.zone === 'gather' ? '[+]' : '[×]');
   }
   for (const m of [...(d.damageMods ?? []), ...(d.takenMods ?? [])]) damage(m);
+  const entries = [...(d.mods ?? [])];
+  // A talent can grant its bonus by applying a status (Afterimage does this on dodge).
   for (const entry of d.mods ?? []) {
+    if (!('kind' in entry) || entry.kind !== 'addEffect' || entry.effect.type !== 'status') continue;
+    const applied = status?.(entry.effect.status);
+    if (!applied) continue;
+    entries.push(...(applied.mods ?? []));
+    for (const m of [...(applied.damageMods ?? []), ...(applied.takenMods ?? [])]) damage(m);
+  }
+  for (const entry of entries) {
     if ('kind' in entry && entry.kind === 'damage') {
       damage(entry.mod);
       continue;

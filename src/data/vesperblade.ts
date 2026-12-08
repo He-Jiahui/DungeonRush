@@ -107,7 +107,7 @@ const kick: AbilityDef = {
 const ult: AbilityDef = {
   id: 'dps.ult', name: 'Gloaming Frenzy', icon: '🌑', school: 'shadow',
   hudTags: ['aoe_damage'],
-  description: 'Detonate every primer in front of you for 120% power each, gain Gloaming Frenzy (+20% crit, +10% damage for 6 s), then carve the dark for 1.5 s: 6 slashes of 60% power in a wide arc.',
+  description: 'Detonate every primer in front of you for 120% power each, gain Gloaming Frenzy (+20% crit, +10% damage [×] for 6 s), then carve the dark for 1.5 s: 6 slashes of 60% power in a wide arc.',
   cooldown: 60, castTime: 0.15, recovery: 0.35, range: 4.5, targeting: 'direction', moveMult: 0.5,
   channel: { duration: 1.5, interval: 0.25 },
   effects: [
@@ -197,7 +197,7 @@ const talents: TalentDef[] = [
   },
   {
     id: 'dps.t.veil', name: 'Afterimage', icon: '🌫️', branch: 2, tier: 3, maxRank: 1,
-    description: 'Capstone: after a Smoke Slip you deal 15% more damage for 3 s.',
+    description: 'Capstone: after a Smoke Slip you deal 15% more damage [×] for 3 s.',
     mods: [{ kind: 'addEffect', abilityId: 'dps.dodge', effect: { type: 'status', affects: 'self', status: 'st.veiled' } }],
   },
 ];

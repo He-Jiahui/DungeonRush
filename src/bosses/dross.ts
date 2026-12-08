@@ -41,7 +41,7 @@ const abilities: AbilityDef[] = [
   ),
   {
     id: 'boss.dross.heart', name: 'Furnace Heart',
-    description: 'Interruptible. Stokes its core for 3 s; if it finishes, the whole room takes 140 fire and Dross deals 25% more damage for 12 s.',
+    description: 'Interruptible. Stokes its core for 3 s; if it finishes, the whole room takes 140 fire and Dross deals 25% more damage [×] for 12 s.',
     icon: '♨', school: 'fire', cooldown: 22, castTime: 3.0, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
     interruptible: true, tags: ['signature', 'aoe', 'interruptible'], feel: 'large', sfx: 'boss_signature',
     vfx: { cast: 'charge_glow', release: 'nova', impact: 'fire', anim: 'channel', color: EMBER },

@@ -72,7 +72,7 @@ const abilities: AbilityDef[] = [
   ),
   {
     id: 'boss.eclipsed.litany', name: 'Litany of the Pale Moon',
-    description: 'Interruptible. A 3 s prayer to the moon; if it finishes, every player takes 150 holy and she burns with fervour (+20% damage) for 15 s.',
+    description: 'Interruptible. A 3 s prayer to the moon; if it finishes, every player takes 150 holy and she burns with fervour (+20% damage [×]) for 15 s.',
     icon: '🕯', school: 'holy', cooldown: 25, castTime: 3.0, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
     interruptible: true, tags: ['signature', 'aoe', 'interruptible'], feel: 'large', sfx: 'boss_signature',
     vfx: { cast: 'charge_glow', release: 'nova', impact: 'holy', anim: 'channel', color: MOON },

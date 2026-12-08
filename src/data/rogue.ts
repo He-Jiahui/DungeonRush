@@ -235,7 +235,7 @@ const kick: AbilityDef = {
 const smoke: AbilityDef = {
   id: 'rog.smoke', name: 'Gutter Smoke', icon: '💨', school: 'nature',
   hudTags: ['crowd_control'],
-  description: 'Smash a smoke pot up to 10 m away: for 6 s, enemies inside the 4.5 m cloud are Choked (deal 20% less damage, move 25% slower) and Marked (primed, take 8% more damage).',
+  description: 'Smash a smoke pot up to 10 m away: for 6 s, enemies inside the 4.5 m cloud are Choked (deal 20% less damage [×], move 25% slower) and Marked (primed, take 8% more damage).',
   cooldown: 16, castTime: 0.1, recovery: 0.25, range: 10, targeting: 'ground', telegraph: { kind: 'circle', radius: 4.5, at: 'aim' },
   effects: [{
     type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 4.5 }, duration: 6, interval: 0.5, visual: 'smoke',

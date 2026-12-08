@@ -55,7 +55,7 @@ const abilities: AbilityDef[] = [
   ),
   {
     id: 'boss.vharn.pyre', name: 'Pyre Invocation',
-    description: 'Interruptible. Calls the forge for 3 s; if it finishes, every player takes 160 fire and Vharn deals 20% more damage for 15 s.',
+    description: 'Interruptible. Calls the forge for 3 s; if it finishes, every player takes 160 fire and Vharn deals 20% more damage [×] for 15 s.',
     icon: '🕯', school: 'fire', cooldown: 26, castTime: 3.0, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
     interruptible: true, tags: ['signature', 'aoe', 'interruptible'], feel: 'large', sfx: 'boss_signature',
     vfx: { cast: 'charge_glow', release: 'nova', impact: 'fire', anim: 'channel', color: FLAME },

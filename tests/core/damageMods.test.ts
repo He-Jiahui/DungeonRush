@@ -122,7 +122,7 @@ test('copy rejects missing, wrong and stray tags and formats a conditional line'
 test('registered English and preview Chinese descriptions declare the same damage operators', async () => {
   const { installContent } = await import('../../src/content');
   installContent();
-  const { allStatuses, allClasses, allAffixes } = await import('../../src/core/registry');
+  const { allStatuses, allClasses, allAffixes, getStatus } = await import('../../src/core/registry');
   const { PERKS } = await import('../../src/data');
   const { zhCN } = await import('../../src/i18n/locales/zh-CN');
   const preview: Record<string, string> = zhCN.content;
@@ -134,10 +134,10 @@ test('registered English and preview Chinese descriptions declare the same damag
   ] as const) {
     for (const d of defs) {
       if (d.id.startsWith('st.t.')) continue;
-      validateDamageCopy(d, kind === 'perk');
+      validateDamageCopy(d, kind === 'perk', getStatus);
       const description = preview[`${kind}:${d.id}.description`];
       assert.ok(description, d.id);
-      validateDamageCopy({ ...d, description }, kind === 'perk');
+      validateDamageCopy({ ...d, description }, kind === 'perk', getStatus);
     }
   }
 });

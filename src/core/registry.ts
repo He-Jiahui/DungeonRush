@@ -31,7 +31,7 @@ export const registerStatuses = (defs: StatusDef[]): void => defs.forEach((d) =>
 export const registerEnemies = (defs: EnemyDef[]): void => defs.forEach((d) => put(enemies, 'enemy', d.id, d));
 export const registerBrain = (id: string, factory: BrainFactory): void => put(brains, 'brain', id, factory);
 export const registerCustomEffect = (id: string, fn: CustomEffectFn): void => put(customEffects, 'custom effect', id, fn);
-export const registerClasses = (defs: ClassDef[]): void => defs.forEach((d) => { d.talents.forEach(t => validateDamageCopy(t)); put(classes, 'class', d.key, d); });
+export const registerClasses = (defs: ClassDef[]): void => defs.forEach((d) => { d.talents.forEach(t => validateDamageCopy(t, false, id => statuses.get(id))); put(classes, 'class', d.key, d); });
 export const registerAffixes = (defs: AffixDef[]): void => defs.forEach((d) => { validateDamageCopy(d); put(affixes, 'affix', d.id, d); });
 
 export const getAbility = (id: string): AbilityDef => get(abilities, 'ability', id);

@@ -249,7 +249,7 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
   {
     id: 'e.cantor.canticle',
     name: 'Canticle of Mending',
-    description: 'An interruptible hymn: if it finishes, every ally within 12 m is mended for 15% of its health and hallowed (25% less damage taken, 20% more dealt) for 6 s.',
+    description: 'An interruptible hymn: if it finishes, every ally within 12 m is mended for 15% of its health and hallowed (25% less damage taken, 20% more dealt [×]) for 6 s.',
     school: 'holy',
     cooldown: 14,
     castTime: 2.0,

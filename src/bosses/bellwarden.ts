@@ -69,7 +69,7 @@ const abilities: AbilityDef[] = [
   ),
   {
     id: 'boss.bellwarden.knell', name: 'Great Knell',
-    description: 'Interruptible. Gathers the whole bell\'s voice for 3 s; if it finishes, everyone in its sight takes 130 arcane and is deafened (25% slower) for 4 s, and the warden resonates (+25% damage) for 12 s. The fallen bell blocks it: anyone out of the warden\'s sight behind it is spared.',
+    description: 'Interruptible. Gathers the whole bell\'s voice for 3 s; if it finishes, everyone in its sight takes 130 arcane and is deafened (25% slower) for 4 s, and the warden resonates (+25% damage [×]) for 12 s. The fallen bell blocks it: anyone out of the warden\'s sight behind it is spared.',
     icon: '🛎', school: 'arcane', cooldown: 22, castTime: 3.0, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
     interruptible: true, tags: ['signature', 'aoe', 'interruptible'], feel: 'large', sfx: 'boss_signature',
     vfx: { cast: 'charge_glow', release: 'nova', impact: 'storm', anim: 'channel', color: BRONZE },
