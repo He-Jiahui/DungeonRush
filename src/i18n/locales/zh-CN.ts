@@ -1,4 +1,4 @@
-import {gearNames} from './gear.zh-CN';
+import {gearNames,gearStatusDescriptions} from './gear.zh-CN';
 import { roadContent } from './roads.zh-CN';
 import type { Catalog } from '../types';
 
@@ -2353,6 +2353,8 @@ export const zhCN = {
     "itemBase:boots.healer.name": "靴子",
     "itemBase:signet.shared.name": "印戒",
     ...Object.fromEntries(Object.entries(gearNames).flatMap(([id,name])=>[['gear:'+id+'.name',name],['status:'+id+'.name',name]])),
+    ...Object.fromEntries(Object.entries(gearStatusDescriptions).map(([id,text])=>[`status:${id}.description`,text])),
+    'status:st.gear.root.description':'无法移动。','status:st.gear.silence.description':'无法施法。','status:st.gear.slow.description':'移动速度降低 40%。',
     'status:st.gear.doorfast.name':'闭门坚守','status:st.gear.doorfast.description':'2 秒内受到的伤害降低 15%。','status:st.gear.undertone.name':'低音','status:st.gear.undertone.description':'持续暗影伤害。','status:st.gear.root.name':'定身','status:st.gear.slow.name':'减速','status:st.gear.silence.name':'沉默',
     "itemBase:wpn.wardmaul.name": "守卫重锤与鸢盾",
     "itemBase:wpn.oathbreaker.name": "碎岩锤",

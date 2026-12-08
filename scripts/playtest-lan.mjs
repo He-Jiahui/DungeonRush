@@ -174,7 +174,7 @@ try {
       const s = window.__omGame.getState(),
         p = s.players[s.selfId],
         g = s.run?.objectivePos,
-        el = document.querySelector('.dr-obj:not([hidden])');
+        el = document.querySelector('.dr-obj-dist'); // On-screen goals use world brackets; both presentations update distance.
       return !!(g && p && el && Math.abs(parseInt(el.textContent) - Math.hypot(g.x - p.x, g.z - p.z)) <= 1);
     });
   }

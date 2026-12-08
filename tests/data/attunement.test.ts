@@ -9,7 +9,8 @@ test('every playable spec exposes its named Attunement target independently of t
   assert.equal(specs.length, 36);
   assert.deepEqual(Object.keys(targets).sort(), specs.map(s => s.id).sort());
   for (const spec of specs) {
-    assert.ok(spec.attunement?.target.trim(), spec.id);
+    assert.ok(spec.attunement, spec.id);
+    assert.ok(spec.attunement.target.trim(), spec.id);
     assert.equal(spec.attunement.perPct, 1);
     assert.equal(spec.attunement.target, targets[spec.id]);
   }

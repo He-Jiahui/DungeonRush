@@ -1,3 +1,4 @@
+import { SETS, SPECIALS } from '../../src/data/gear/powers';
 /**
  * Data integrity for player content: every id resolves, every class kit covers its required roles,
  * slot timing rules hold, talent trees are well-formed and satisfiable, presentation keys use the shared vocabularies.
@@ -81,7 +82,8 @@ test('registry holds exactly the declared classes, abilities and statuses', () =
   assert.equal(allClasses().length, KITS.length);
   assert.ok(KITS.length >= 3 && KITS.length <= CLASS_KEYS.length);
   assert.equal(allAbilities().length, PLAYER_ABILITIES.length);
-  assert.equal(allStatuses().length, PLAYER_STATUSES.length);
+  const gearIds = ['st.gear.doorfast', 'st.gear.undertone', 'st.gear.root', 'st.gear.silence', 'st.gear.slow', ...SETS.map(s => s.id), ...SPECIALS.map(s => s.id)];
+  assert.deepEqual(allStatuses().map(s => s.id).sort(), [...PLAYER_STATUSES.map(s => s.id), ...gearIds].sort());
   for (const role of ROLES) {
     assert.ok(allClasses().some((c) => c.role === role), 'missing class for ' + role);
     assert.ok(hasClass(role), 'the founding class of ' + role + ' is keyed by the role');
