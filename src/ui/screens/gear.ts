@@ -2,6 +2,7 @@ import {currencyGlyph} from '../glyphs';
 import {PRIMARY,SECONDARY,ADVANCED,type AttrKey} from '../../data/gear/attributes';
 import {gearGlyph} from '../glyphs';
 import { choiceStrip } from '../choiceStrip';
+import { iconArt } from '../iconArt';
 import { className, classText, itemName } from '../content';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
@@ -84,7 +85,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
         }
       },
     },
-    h('span', { class: 'dr-item-glyph', 'aria-hidden': 'true' }, it ? itemGlyph(it) : gearGlyph(slot,slotLabel(slot))),
+    h('span', { class: 'dr-item-glyph', 'aria-hidden': 'true' }, it ? itemGlyph(it) : iconArt('slot.' + slot, () => gearGlyph(slot, slotLabel(slot)))),
     h('span', { class: 'dr-eq-text' },
       h('small', null, slotLabel(slot)),
       h('b', null, it ? itemName(it) : tr('gear.empty')),
@@ -184,7 +185,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
         } else ctx.sfx('deny');
         refresh();
       },
-    }, maxed ? tr('gear.upgradeMaxed') : h('span', null, tr('gear.upgrade'), h('b', { class: 'dr-shard' }, currencyGlyph('shards',tr('gear.shards')),' ',fmtInt(cost)))));
+    }, maxed ? tr('gear.upgradeMaxed') : h('span', null, tr('gear.upgrade'), h('b', { class: 'dr-shard' }, iconArt('res.shards', '\u25C6'), ' ' + fmtInt(cost)))));
     if (!equippedBy) {
       const value = meta.salvageValue(item);
       actions.appendChild(h('button', {
@@ -206,7 +207,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
           }
           refresh();
         },
-      }, h('span', null, tr('gear.salvage3'), h('b', { class: 'dr-shard' }, currencyGlyph('shards',tr('gear.shards')),' +',fmtInt(value)))));
+      }, h('span', null, tr('gear.salvage3'), h('b', { class: 'dr-shard' }, '+', iconArt('res.shards', '\u25C6'), ' ' + fmtInt(value)))));
     }
     append(insp, [
       itemDetail(ctx, item, deltas, role),
@@ -223,7 +224,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
         state.classKey = k;
         refresh();
       }),
-      h('div', { class: 'dr-points' }, h('span', null, h('small', null, tr('gear.shards')), h('b', { class: 'dr-shard' }, currencyGlyph('shards',tr('gear.shards')),' ',fmtInt(p.shards)))),
+      h('div', { class: 'dr-points' }, h('span', null, h('small', null, tr('gear.shards')), h('b', { class: 'dr-shard' }, iconArt('res.shards', '\u25C6'), ' ' + fmtInt(p.shards)))),
     ),
     h('div', { class: 'dr-gear-body' }, left, inv, insp),
   );

@@ -339,7 +339,13 @@ export interface EffectCtx {
   /** multiplier applied to damage/heal amounts (talents, channel ramp, etc.). default 1 */
   amountMult?: number;
 }
-export type CustomEffectFn = (world: IWorld, ctx: EffectCtx, params: Record<string, number | string | boolean>) => void;
+export type CustomEffectFn = ((world: IWorld, ctx: EffectCtx, params: Record<string, number | string | boolean>) => void) & {
+  /** Read by UI composition. The simulation invokes only the callback itself. */
+  readonly delivery?: {
+    readonly effects?: readonly EffectDef[];
+    readonly pulses?: {kind: 'heal' | 'cleanse'; count: number; interval: number};
+  };
+};
 
 // ───────────────────────────── abilities ─────────────────────────────
 

@@ -1,5 +1,5 @@
-import {affixGlyph,glyph,symbol} from '../glyphs';
 import {roleGlyph} from '../components';
+import { iconArt } from '../iconArt';
 import { affixDesc, affixName, className, dungeonBlurb, dungeonName, finalBossName } from '../content';
 import { t as tr } from '../../i18n';
 /** Run intro card: dungeon, Seal depth, affixes, limits, role; "Click to enter" captures the mouse. */
@@ -25,7 +25,7 @@ export function buildIntro(ctx: UiCtx, session: ISessionView, onEnter: () => voi
   }, tr('intro.clickToEnter'));
   const affixes = run.affixes.length
     ? h('ul', { class: 'dr-affixes compact' }, run.affixes.map((a) => h('li', { class: 'dr-affix' },
-      h('span', { class: 'dr-affix-icon', 'aria-hidden': 'true' }, affixGlyph(a.id,affixName(a))),
+      h('span', { class: 'dr-affix-icon', 'aria-hidden': 'true' }, iconArt(a.id, a.icon ?? '\u2726')),
       h('span', null, h('b', null, affixName(a)), h('small', null, affixDesc(a))))))
     : h('p', { class: 'dr-muted' }, tr('intro.noAffixesAtThisDepth'));
   return h('div', {
@@ -38,7 +38,7 @@ export function buildIntro(ctx: UiCtx, session: ISessionView, onEnter: () => voi
   h('div', { class: 'dr-facts dr-intro-facts' },
     h('div', null, h('small', null, tr('intro.timeLimit')), h('b', null, fmtClock(run.timeLimit))),
     h('div', null, h('small', null, tr('intro.deathLimit')), h('b', null, String(run.deathLimit))),
-    h('div', null, h('small', null, tr('ui.class')), h('b', { class: 'dr-role-ink' }, roleGlyph(session.options.role), ' ', className(cls)), h('small', null, roleLabel(session.options.role))),
+    h('div', null, h('small', null, tr('ui.class')), h('b', { class: 'dr-role-ink' }, iconArt('class.crest.' + cls.key, () => roleGlyph(session.options.role)), ' ', className(cls)), h('small', null, roleLabel(session.options.role))),
     h('div', null, h('small', null, tr('intro.party')), h('b', null, session.options.partyMode === 'party' ? tr('intro.fiveSeatParty') : tr('intro.solo'))),
   ),
   h('h3', { class: 'dr-h3' }, tr('intro.affixes')),

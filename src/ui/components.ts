@@ -1,8 +1,9 @@
 import {powerDetail} from './powerDetail';
 import {attrMark} from './glyphs/attr/marks';
 import {isAttribute,isAdvanced,isSecondary,ADVANCED} from '../data/gear/attributes';
-import {skillGlyphDef,glyph,symbol,roleMark,gearGlyph} from './glyphs';
+import {glyph,symbol,roleMark,gearGlyph} from './glyphs';
 import {getItemBase} from '../data/items';
+import { iconArt } from './iconArt';
 import { abilityDesc, abilityName, className, initial, itemName, perkDesc, perkName } from './content';
 import { t, t as tr } from '../i18n';
 /** Reusable presentation pieces shared by several screens (ability rows, class switch, item cells and details). */
@@ -13,6 +14,7 @@ import { perkClassOf } from '../data';
 import {missingAbility} from '../meta/specPick';
 import type { UiCtx } from './context';
 import { h } from './dom';
+import { skillArt } from './composedArt';
 import {
   fmtStatDelta, fmtStatMod, hex, prettyId, rarityLabel, rgbTriplet, roleLabel, slotLabel,
   statLabel, statHigherIsBetter,
@@ -52,14 +54,28 @@ function tagLabel(id: string) {
   return key ? t(key) : undefined;
 }
 
-export function abilityDef(id: string | undefined): AbilityDef | undefined {
+const TAG_GLYPH: [string, string][] = [
+  ['dodge', '\u{1F4A8}'], ['ultimate', '\u2728'], ['interrupt', '\u270B'], ['heal', '\u271A'], ['taunt', '\u{1F4E2}'],
+  ['defensive', '\u{1F6E1}\uFE0F'], ['mobility', '\u27A4'], ['detonator', '\u{1F4A5}'], ['primer', '\u{1F3AF}'], ['heavy', '\u{1F528}'],
+  ['ranged', '\u{1F3F9}'], ['basic', '\u2694\uFE0F'],
+];
+
+export function abilityDef(id: string | null | undefined): AbilityDef | undefined {
   return id && hasAbility(id) ? getAbility(id) : undefined;
 }
 
 export { abilityName } from './content';
 
-export function abilityGlyph(def:AbilityDef|undefined) {
-  return def?glyph(skillGlyphDef(def),abilityName(def),48):document.createTextNode('');
+export function abilityGlyph(def: AbilityDef | undefined): HTMLElement {
+  return skillArt(def, abilityFallback(def));
+}
+
+function abilityFallback(def: AbilityDef | undefined): string {
+  if (!def) return '\u00B7';
+  if (def.icon) return def.icon;
+  const tags = def.tags ?? [];
+  for (const [tag, glyph] of TAG_GLYPH) if (tags.includes(tag)) return glyph;
+  return initial(abilityName(def));
 }
 export const roleGlyph=(r:Role)=>glyph(symbol(roleMark[r]),roleLabel(r),24);
 export function tagChips(def: AbilityDef): HTMLElement[] {
@@ -146,7 +162,7 @@ export function classSwitch(ctx: UiCtx, selected: ClassKey, onPick: (cls: ClassK
         ctx.sfx('click');
         onPick(cls.key);
       },
-    }, h('span', { class: 'dr-seg-glyph', 'aria-hidden': 'true' }, roleGlyph(cls.role)), className(cls), h('small', null, roleLabel(cls.role))));
+    }, h('span', { class: 'dr-seg-glyph', 'aria-hidden': 'true' }, iconArt('class.crest.' + cls.key, () => roleGlyph(cls.role))), className(cls), h('small', null, roleLabel(cls.role))));
   }
   return group;
 }
@@ -199,7 +215,7 @@ export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null, v
   const missing=!inert&&viewer&&item.perk?missingAbility(item.perk.mods??[],new Set(ctx.app.meta.buildMemberSpec(ctx.app.profile,viewer,{isPlayer:true}).abilities.map(a=>a.id))):undefined;
   const perk = item.perk
     ? h('div', { class: 'dr-perk' + (inert||missing ? ' is-inert' : '') },
-      h('b', null, glyph(symbol(inert||missing?'pin':'sigil'),perkName(item.perk),16),' ',perkName(item.perk)),
+      h('b', null, inert||missing?glyph(symbol('pin'),perkName(item.perk),16):iconArt('ui.perk', '\u2726'), ' ', perkName(item.perk)),
       perkCls ? h('span', { class: 'dr-perk-cls', 'data-k': 'perk-cls' }, t('gear.classOnly', { name: classKeyName(ctx, perkCls) })) : null,
       h('p', null, perkDesc(item.perk)),
       missing?h('p',{class:'dr-perk-inert'},t('talents.inactive',{ability:abilityName(missing)})):null,
@@ -222,7 +238,7 @@ export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null, v
   }
   return h('div', { class: 'dr-item-detail dr-r-' + item.grade },
     h('div', { class: 'dr-item-detail-head' },
-      h('span', { class: 'dr-item-glyph big', 'aria-hidden': 'true' }, itemGlyph(item)),
+      h('span', { class: 'dr-item-glyph big', 'aria-hidden': 'true' }, iconArt('gear.' + item.baseId, () => itemGlyph(item))),
       h('div', null,
         h('div',{class:'dr-item-name'},itemName(item),item.legacy?h('small',{class:'dr-heritage'},tr('gear.legacy')):null),
         h('div', { class: 'dr-item-sub' }, tr('gear.itemLevelUpgrades', { rarity: rarityLabel(item.grade), slot: slotLabel(item.slot), ilvl: item.ilvl, upgrade: item.upgrade, cap })),

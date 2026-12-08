@@ -19,7 +19,8 @@ import { t } from '../../i18n';
 import type { UiCtx } from '../context';
 import { h } from '../dom';
 import { abilityName } from '../content';
-import { abilityDef, abilityGlyph } from '../components';
+import { playerAbilityResolver } from '../../meta/progression';
+import { abilityGlyph } from '../components';
 import type { HubState, HubTab } from './state';
 
 export function presetPanel(
@@ -77,14 +78,17 @@ export function presetPanel(
   };
   if(editing && (cls.key==='ashbinder'||cls.key==='hawkreeve')){field.append(preview);updatePreview();}
   const controls: { setValue(value: string): void }[] = [];
+  const resolve = playerAbilityResolver(p, cls.key, index);
+  const picture = (id: string | null) => abilityGlyph(id ? resolve(id) : undefined);
+  const art: HTMLElement[] = [];
   ids.forEach((_, i) => {
-    const id = ids[i],
-      def = id && abilityDef(id);
+    const id = ids[i];
     const title = t('skills.slot', { n: i + 1 });
     if (!editing) {
-      field.append(h('div', null, title, ' · ', def && abilityGlyph(def), ' ', id && abilityName(id)));
+      field.append(h('div', null, title, ' · ', id && picture(id), ' ', id && abilityName(id)));
       return;
     }
+    art.push(h('span', null, picture(id)));
     const slot = (['a1', 'a2', 'a3', 'a4'] as const)[i];
     const strip = choiceStrip(ctx, { key: `skill-${i + 1}`, label: title, value: ids[i] ?? '', disabled: !user,
       options: pool.map(id => ({ value: id, label: abilityName(id) })),
@@ -93,12 +97,15 @@ export function presetPanel(
         if (other >= 0 && other !== i) {
           ids[other] = ids[i];
           controls[other].setValue(ids[other] ?? '');
+          art[other].replaceChildren(picture(ids[other]));
         }
-        ids[i] = value;updatePreview();
+        ids[i] = value;
+        art[i].replaceChildren(picture(ids[i]));
+        updatePreview();
       },
     });
     controls.push(strip);
-    field.append(h('div', null, title, ' ', h('kbd', null, ctx.app.input.label(slot)), strip.el));
+    field.append(h('div', null, h('span', {class:'dr-choice-name'}, art[i], title, h('kbd', null, ctx.app.input.label(slot))), strip.el));
   });
   if (!editing) {
     field.append(

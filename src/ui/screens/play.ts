@@ -1,7 +1,7 @@
 import {pips,glyph as beatGlyph} from '../beatLabels';
-import {affixGlyph,glyph,symbol} from '../glyphs';
-import {roleGlyph} from '../components';
+import { specArt } from '../composedArt';
 import { choiceStrip } from '../choiceStrip';
+import { iconArt, roleArt, resourceArt } from '../iconArt';
 import { presetPanel } from './presetEditor';
 import { localGearPlan, planScore } from '../../meta/gearPlan';
 import { itemName, abilityDesc, abilityName, affixDesc, affixName, className, classText, companionName, dungeonBlurb, dungeonName, finalBossName, initial, vigilText } from '../content';
@@ -72,7 +72,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
         refresh();
       },
     },
-    h('span', { class: 'dr-role-badge', 'aria-hidden': 'true' }, initial(className(cls))),
+    h('span', { class: 'dr-role-badge', 'aria-hidden': 'true' }, iconArt('class.crest.' + cls.key, initial(className(cls)))),
     h('span', { class: 'dr-role-text' },
       h('span', { class: 'dr-role-name' }, className(cls)),
       state.tab === 'skills' ? h('span', { class: 'dr-role-tag' }, classText(cls,'tagline')) : null,
@@ -88,7 +88,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
       const list = classesInSeat(seat);
       if (!list.length) return null;
       return h('div', { class: 'dr-seat', role: 'group', 'aria-label': roleLabel(seat) },
-        h('h3', { class: 'dr-seat-head', 'aria-hidden': 'true' }, h('span', null, roleGlyph(seat)), roleLabel(seat)),
+        h('h3', { class: 'dr-seat-head', 'aria-hidden': 'true' }, h('span', null, roleArt(seat)), roleLabel(seat)),
         list.map(classCard));
     }));
 
@@ -107,7 +107,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
         state.talentFocus = null;
         goTab('talents');
       },
-    }, h('span', { class: 'dr-nudge-icon', 'aria-hidden': 'true' }, '⬆'), h('span', null, ...tn('play.toSpendOn', {points:h('b', null, tr('play.talentPoint', { n: free })), name}))));
+    }, h('span', { class: 'dr-nudge-icon', 'aria-hidden': 'true' }, iconArt('ui.up', '⬆')), h('span', null, ...tn('play.toSpendOn', {points:h('b', null, tr('play.talentPoint', { n: free })), name}))));
   }
   const fresh = newItemCount(ctx, state);
   if (fresh > 0) {
@@ -118,7 +118,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
         state.gearSort = 'new';
         goTab('gear');
       },
-    }, h('span', { class: 'dr-nudge-icon', 'aria-hidden': 'true' }, '✦'), h('span', null, ...tn('play.inYourBag', {items:h('b', null, tr('play.newItem', { n: fresh }))}))));
+    }, h('span', { class: 'dr-nudge-icon', 'aria-hidden': 'true' }, iconArt('ui.loot', '✦')), h('span', null, ...tn('play.inYourBag', {items:h('b', null, tr('play.newItem', { n: fresh }))}))));
   }
 
   // ── class kit ──
@@ -147,12 +147,12 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     }));
     const classPanel = h('section', { class: 'dr-panel dr-class-panel', style: roleStyle(cls), 'aria-label': className(cls) },
       h('header', { class: 'dr-class-head' },
-        h('span', { class: 'dr-role-badge big', 'aria-hidden': 'true' }, roleGlyph(active.role)),
+        h('span', { class: 'dr-role-badge big', 'aria-hidden': 'true' }, specArt(active)),
         h('div', null,
           h('h2', { class: 'dr-class-name' }, className(cls)),
           h('div', { class: 'dr-class-tagline' }, roleLabel(active.role) + ' · ' + specName(cls,active)),
         ),
-        h('span', { class: 'dr-res-chip', title:resource }, h('i', { 'aria-hidden': 'true' }), resource),
+        h('span', { class: 'dr-res-chip', title:resource }, resourceArt(cls, active), resource),
       ),
       h('p', { class: 'dr-class-desc' }, active.index ? tc('class',cls.id,`spec.${active.index}.description`,active.description) : classText(cls,'description')),
       specEditor(ctx,cls,active,refresh),kit,
@@ -182,7 +182,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     d.thread?h('small',null,tr(d.thread.label)+' '+pips(profile.records[d.id]?.tokens??0)):null,
     h('span', { class: 'dr-dungeon-meta' },
       d.recommendedDepth ? h('span',null,tr('play.recommendedFrom',{depth:d.recommendedDepth})) : null,
-      h('span', null, glyph(symbol('crown'),finalBossName(d),16),' ',finalBossName(d)),
+      h('span', null, iconArt('ui.boss', '\u2620'), ' ', finalBossName(d)),
       h('span', null, best > 0 ? tr('play.bestDepth', { best }) : tr('play.notYetSealed')),
     ));
   }));
@@ -217,7 +217,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     affixList = affixes.length
       ? h('ul', { class: 'dr-affixes' }, affixes.map((a) => {
         const li = h('li', { class: 'dr-affix', tabindex: '0' },
-          h('span', { class: 'dr-affix-icon', 'aria-hidden': 'true' }, affixGlyph(a.id,affixName(a))),
+          h('span', { class: 'dr-affix-icon', 'aria-hidden': 'true' }, iconArt(a.id, a.icon ?? '\u2726')),
           h('span', null, h('b', null, affixName(a)), h('small', null, affixDesc(a))));
         ctx.tip.bind(li, () => h('div', { class: 'dr-tip-body' }, h('div', { class: 'dr-tip-title' }, affixName(a)), h('p', { class: 'dr-tip-text' }, affixDesc(a))));
         return li;
@@ -255,7 +255,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     const seatLabel = n ? tr('party.numbered', { name: tr('party.dpsSeat'), n }) : roleLabel(role);
     const options = registeredClasses().filter(c=>specsFor(c).some(s=>s.role===role&&s.ai==='ready'));
     const picked = options.find((c) => c.key === profile.companions[seat]) ?? options.find((c) => c.key === role) ?? options[0];
-    const label = h('span', { class: 'dr-comp-seat' }, h('span', { 'aria-hidden': 'true' }, roleGlyph(role)), seatLabel);
+    const label = h('span', { class: 'dr-comp-seat' }, h('span', { 'aria-hidden': 'true' }, roleArt(role), ' '), seatLabel);
     if (!picked) return h('div', { class: 'dr-comp-row' }, label, h('span', { class: 'dr-muted' }, tr('play.noClass')));
     const ready=specsFor(picked).filter(s=>s.role===role&&s.ai==='ready');
     if(ready.length>1 || options.some(c=>c.role!==role)){

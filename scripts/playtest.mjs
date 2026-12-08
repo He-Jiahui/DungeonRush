@@ -32,7 +32,7 @@ const run = (cmd, args) => new Promise((resolve, reject) => {
 await mkdir(outDir, { recursive: true });
 for (const name of await readdir(outDir)) if (name !== 'env-look') await rm(outDir + '/' + name, { recursive: true, force: true });
 await run('node', ['scripts/build.mjs']);
-const server = spawn('node', ['scripts/serve.mjs', 'dist'], { env: { ...process.env, PORT: String(port), BASE: base }, stdio: 'ignore' });
+const server = spawn('node', ['scripts/serve.mjs', process.env.DR_DIST || 'dist'], { env: { ...process.env, PORT: String(port), BASE: base }, stdio: 'ignore' });
 await sleep(600);
 
 const browser = await chromium.launch({ channel: 'chrome', headless: !headed, args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
@@ -252,8 +252,16 @@ try {
     const issues = await page.evaluate(([key, wanted]) => {
       const slots = [...document.querySelectorAll('.dr-actionbar .dr-skill')];
       const issues = slots.length === 8 ? [] : ['expected eight slots'];
+      const rects = new Set();
       for (const s of slots) {
         const col = s.getBoundingClientRect(), icon = s.querySelector('.dr-slot').getBoundingClientRect();
+        const art = s.querySelector('.dr-slot-icon .dr-art');
+        if (!art?.style.backgroundImage || art.textContent || art.clientWidth < 24 || art.clientHeight < 24) issues.push('missing or undersized skill illustration');
+        else {
+          const rect = art.style.backgroundImage + ' ' + art.style.backgroundPosition;
+          if (rects.has(rect)) issues.push('repeated equipped skill illustration');
+          rects.add(rect);
+        }
         const chips = [...s.querySelectorAll('.dr-skill-tags[aria-hidden=false] .dr-skill-chip')];
         const shown = chips.filter(chip => chip.checkVisibility({visibilityProperty:true}));
         if (!shown.length) issues.push('unlabelled slot');

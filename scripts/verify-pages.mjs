@@ -2,17 +2,21 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { gunzipSync } from 'node:zlib';
+import { pagesEntry } from './pages-entry.mjs';
 import { sceneFiles } from './scene-files.mjs';
+import { iconFiles } from './icon-files.mjs';
 import { sampleFiles } from './sample-files.mjs';
 
 const root = process.argv[2] ?? 'dist';
 const required = [
-  ...sampleFiles, ...sceneFiles,
+  ...sampleFiles, ...sceneFiles, ...iconFiles,
   'LICENSES/MIT-earshot.txt',
   'LICENSES/MIT-combat-vfx.txt',
   'index.html',
   'tuning.json',
   'build/main.js',
+  'build/game.js.gz',
   'NOTICE.txt',
   'LICENSES/Apache-2.0.txt',
   'LICENSES/MIT-three.js.txt',
@@ -24,12 +28,13 @@ let bytes = 0;
 async function walk(dir = '') {
   for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
     const name = dir + entry.name;
+    if (/\.map$/i.test(name)) { errors.push(`sourcemap is forbidden: ${name}`); continue; }
     if (entry.name.startsWith('.')) errors.push(`dotfile: ${name}`);
-    if (entry.isDirectory() && (name === 'build' || name === 'LICENSES' || name === 'sfx' || name === 'scenes')) await walk(name + '/');
+    if (entry.isDirectory() && (name === 'build' || name === 'LICENSES' || name === 'sfx' || name === 'scenes' || name === 'assets' || name === 'assets/icons')) await walk(name + '/');
     else if (entry.isFile() && (required.includes(name) || name.startsWith('LICENSES/'))) {
       files.add(name);
       bytes += (await stat(join(root, name))).size;
-    } else errors.push(/\.map$/i.test(name) ? `sourcemap is forbidden: ${name}` : `unexpected entry: ${name}`);
+    } else errors.push(`unexpected entry: ${name}`);
   }
 }
 
@@ -71,16 +76,19 @@ for (const file of ['tuning.json', 'build-info.json']) {
   }
 }
 if (files.has('index.html')) checkHtml(await readFile(join(root, 'index.html'), 'utf8'));
-if (files.has('build/main.js')) {
-  const js = await readFile(join(root, 'build/main.js'), 'utf8');
+if (files.has('build/main.js') && await readFile(join(root, 'build/main.js'), 'utf8') !== pagesEntry) {
+  errors.push('unexpected Pages entry module');
+}
+if (files.has('build/game.js.gz')) {
+  const js = gunzipSync(await readFile(join(root, 'build/game.js.gz'))).toString('utf8');
   if (/\bWebSocket\b|\baiGear\b/.test(js)) errors.push('LAN transport or pooled gear code in Pages bundle');
   if (js.includes('sourceMappingURL')) errors.push('sourceMappingURL found in build/main.js');
   const licensed = [...js.matchAll(/\/\*![\s\S]*?\*\//g)].some(([block]) =>
     block.includes('@license') && /three\.js authors/i.test(block) && block.includes('SPDX-License-Identifier: MIT'));
-  if (!licensed) errors.push('missing three.js @license block in build/main.js');
+  if (!licensed) errors.push('missing three.js @license block in the game bundle');
   // Check literal fetch targets, asset directories and filenames in the emitted code.
   const absolute = js.match(/\bfetch\s*\(\s*["'`]\/|["'`]\/(?:[\w@%.~-]+\/|[\w@%~-]+\.[\w-]+(?:[?#/"'`]|$))/);
-  if (absolute) errors.push(`root-absolute fetch or asset in build/main.js: ${absolute[0]}`);
+  if (absolute) errors.push(`root-absolute fetch or asset in the game bundle: ${absolute[0]}`);
 }
 if (errors.length) {
   console.error(errors.join('\n'));

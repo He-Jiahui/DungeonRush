@@ -1,0 +1,13 @@
+import type { EffectDef } from './types';
+
+/** Look through effect carriers; nested payloads describe the hit, not its delivery shape. */
+export function effectPayloads(list: readonly EffectDef[], out: EffectDef[] = []) {
+  for (const e of list) {
+    out.push(e);
+    for (const key of ['onHit', 'onExpire', 'onArrive', 'onTick', 'bonus', 'onEnd'] as const) {
+      const children = (e as Partial<Record<typeof key, EffectDef[]>>)[key];
+      if (children) effectPayloads(children, out);
+    }
+  }
+  return out;
+}

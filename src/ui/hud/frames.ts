@@ -3,8 +3,8 @@ import {getStatus,hasStatusDef} from '../../core/registry';
 import {slotAction,detonationReady,readyEdge} from '../../view/cues';
 import {interactPrompt} from '../beatLabels';
 import {bossThresholds} from '../../bosses/brain';
-import {dutyGlyph,resourceMarks,symbol,glyph} from '../glyphs';
-import {roleGlyph} from '../components';
+import {dutyGlyph,symbol,glyph} from '../glyphs';
+import { iconArt, roleArt, resourceArt } from '../iconArt';
 import { abilityName, classText, className, entityName } from '../content';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
@@ -50,8 +50,8 @@ export class PlayerHud {
   private readonly hp = new HpBar('dr-player-hp', true);
   private readonly res: Bar;
   private readonly resText: Txt;
-  private readonly resName: Txt;
-  private readonly statuses = new StatusStrip('dr-player-st', 10);
+  private readonly resName: HTMLElement;
+  private readonly statuses: StatusStrip;
   private readonly cast = new CastBar('dr-player-cast', 0.25);
   private readonly slots: SlotView[] = [];
   private readonly slotOf = new Map<string, SlotView>();
@@ -67,16 +67,18 @@ export class PlayerHud {
   private readonly ticks=h('span',{class:'dr-spender-ticks','aria-hidden':'true'});
   private readonly gauge=h('div',{class:'dr-gauge'});
   private readonly leash=new LeashStrip();
+  private gaugePips: HTMLElement[] = [];
   private gaugeStatus='';
   private gaugeStates?:string[];
 
   constructor(private readonly ctx: UiCtx) {
+    this.statuses = new StatusStrip('dr-player-st', 10, false, ctx.tip);
     this.res = new Bar('dr-res', 'dr-res-fill');
     const resTextEl = h('span', { class: 'dr-res-text' });
     const resNameEl = h('span', { class: 'dr-res-name' });
     this.res.el.append(this.ticks,resNameEl, resTextEl);
     this.resText = new Txt(resTextEl);
-    this.resName = new Txt(resNameEl);
+    this.resName = resNameEl;
     this.failEl = h('div', { class: 'dr-fail', 'aria-live': 'polite' });
     this.failText = new Txt(this.failEl);
     const bar = h('div', { class: 'dr-actionbar' });
@@ -117,14 +119,16 @@ export class PlayerHud {
     this.resourceName = classText(cls,'resourceName');
     const spec=specsFor(cls).find(s=>s.id===p.specId);
     if(spec?.resourceName)this.resourceName=tc('class',cls.id,`spec.${spec.index}.resourceName`,spec.resourceName);
-    this.res.el.querySelector('canvas')?.remove();const raw=spec?.resourceName??cls.resourceName;this.res.el.prepend(glyph(symbol(resourceMarks[raw]??'tonic'),this.resourceName,16));
-    this.res.el.dataset.direction=(spec?.resourceStart??cls.resourceStart)==='empty'?'build':'pool';this.resName.set(this.resourceName);this.res.el.title=this.resourceName;
+    this.res.el.dataset.direction=(spec?.resourceStart??cls.resourceStart)==='empty'?'build':'pool';
+    this.resName.replaceChildren(resourceArt(cls, spec), this.resourceName);this.res.el.title=this.resourceName;
     this.costs=spenderCosts(p.abilities.map(a=>a.def));
     this.ticks.replaceChildren(...this.costs.map(cost=>h('i',{style:`left:${100*cost/Math.max(1,p.stats.maxResource)}%`})));
     this.gaugeStatus=spec?.gauge?.status??(cls.key==='paladin'&&spec?.index===0?'st.pal.guard':'');
     this.gaugeStates=spec?.gauge?.states;
     const max=spec?.gauge?.max??(this.gaugeStatus?3:0);
-    this.gauge.replaceChildren(...Array.from({length:max},()=>h('i')));
+    this.gaugePips = Array.from({length:max}, () => h('i'));
+    this.gauge.replaceChildren(...this.gaugePips);
+    if (spec?.gauge) this.gauge.prepend(iconArt('gauge.' + spec.id));
     this.gauge.hidden=!max;this.gauge.title=spec?.gauge ? tc('class',cls.id,`spec.${spec.index}.gauge`,spec.gauge.label) : this.resourceName;
     flag(this.res.el,'is-tally',cls.key==='rogue');
     this.hp.snap();
@@ -187,7 +191,7 @@ export class PlayerHud {
     this.res.set(maxRes > 0 ? p.resource / maxRes : 0);
     flag(this.res.el,'is-poor',this.costs.length>0 && p.resource<this.costs[0]);
     flag(this.res.el,'is-full',maxRes>0&&p.resource>=maxRes);
-    if(this.gaugeStatus){const count=p.statuses.find(s=>s.id===this.gaugeStatus)?.stacks??0;Array.from(this.gauge.children).forEach((el,i)=>flag(el,'on',this.gaugeStates?p.statuses.some(s=>s.id===this.gaugeStates![i]):i<count));}
+    if(this.gaugeStatus){const count=p.statuses.find(s=>s.id===this.gaugeStatus)?.stacks??0;this.gaugePips.forEach((el,i)=>flag(el,'on',this.gaugeStates?p.statuses.some(s=>s.id===this.gaugeStates![i]):i<count));}
     this.resText.set(maxRes > 0 ? Math.floor(Math.max(0, p.resource)) + ' / ' + Math.round(maxRes) : '');
     this.statuses.update(p.statuses);
     this.cast.update(dt, p);
@@ -329,11 +333,11 @@ export class PartyFrames {
       const nameEl = h('span', { class: 'dr-pf-name' });
       const stateEl = h('span', { class: 'dr-pf-state' });
       const hp = new HpBar('dr-pf-hp', false);
-      const st = new StatusStrip('dr-pf-st', 3,true);
+      const st = new StatusStrip('dr-pf-st', 3, true, this.ctx.tip);
       const role = e.role;
       const cls = classDefOf(this.ctx, e.classKey, role);
       const el = h('div', { class: 'dr-pf' + (e.id === session.playerId ? ' is-you' : ''), style: cls ? roleStyle(cls) : '' },
-        h('span', { class: 'dr-pf-role', 'aria-hidden': 'true' }, role ? roleGlyph(role) : null,role==='dps'?h('small',{class:'dr-seat-pips'},Array.from({length:e.partySeat==='dps3'?3:e.partySeat==='dps2'?2:1},()=>h('i'))):null),
+        h('span', { class: 'dr-pf-role', 'aria-hidden': 'true' }, role ? roleArt(role) : null,role==='dps'?h('small',{class:'dr-seat-pips'},Array.from({length:e.partySeat==='dps3'?3:e.partySeat==='dps2'?2:1},()=>h('i'))):null),
         h('div', { class: 'dr-pf-main' }, h('div', { class: 'dr-pf-top' }, nameEl,session.networked?h('small',{class:'dr-ai-badge'},glyph(symbol('star'),tr('lan.aiTag'),16)):null,session.networked&&e.id!==session.playerId?h('small',{class:'dr-link-badge',hidden:e.kind!=='player'},glyph(symbol('chain'),tr('lan.human'),16)):null, stateEl), hp.el, st.el));
       const v: MemberView = { id: e.id, el, hp, name: new Txt(nameEl,true), state: new Txt(stateEl), st, key: NaN };
       // companions are named people; the class beside the name tells two classes of one seat apart
@@ -461,12 +465,13 @@ export class TargetFrame {
   private readonly hp = new HpBar('dr-target-hp', true);
   private readonly name: Txt;
   private readonly tier: Txt;
-  private readonly st = new StatusStrip('dr-target-st', 6);
+  private readonly st: StatusStrip;
   private readonly cast = new CastBar('dr-target-cast');
   private targetId: number | null = null;
   private readonly threat=h('span',{class:'dr-threat',hidden:true,'aria-label':tr('hud.threatProximity')},[h('i'),h('i'),h('i')]);
 
   constructor(private readonly ctx:UiCtx) {
+    this.st = new StatusStrip('dr-target-st', 6, false, ctx.tip);
     const nameEl = h('span', { class: 'dr-target-name' });
     const tierEl = h('span', { class: 'dr-target-tier' });
     this.name = new Txt(nameEl,true);

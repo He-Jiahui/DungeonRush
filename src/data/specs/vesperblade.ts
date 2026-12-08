@@ -1,5 +1,5 @@
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,Entity,SpecDef} from '../../core/types';
-import {buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
+import {delivers,buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
 const ability=builder('dps','storm','⚡','slash_arc');
 const mark=status('st.marked'),shock=status('st.shocked'),momentum=self('st.dps.momentum');
 const arc={kind:'cone',range:3.4,arcDeg:110} as const;
@@ -44,7 +44,7 @@ export const bladeEffects:Record<string,CustomEffectFn>={
  'dps.recall':(w,c)=>{let found=false;for(const e of w.hostiles())if(distance(e,c.caster)<=20&&w.hasStatus(e,'st.marked')){w.applyEffects(c.caster,[damage(90),{type:'detonate',shape:target,primers:['mark'],bonus:[damage(100)]}],{...c,target:e});found=true;}if(found)c.caster.resource=Math.min(c.caster.stats.maxResource,c.caster.resource+(c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='dps.knifecaster.set'?20:12));},
  'dps.brand':(w,c)=>{const off=w.onEvent(ev=>{if(ev.type==='damage'&&ev.abilityId===c.abilityId&&ev.srcId===c.caster.id&&ev.crit)c.caster.resource=Math.min(c.caster.stats.maxResource,c.caster.resource+15);});try{w.applyEffects(c.caster,[damage(70),mark],c);}finally{off();}},
  'dps.backknife':(w,c)=>{const nearest=w.hostiles().sort((a,b)=>distance(a,c.caster)-distance(b,c.caster)||a.id-b.id)[0];if(nearest)w.applyEffects(c.caster,[damage(30)],{...c,target:nearest});},
- 'dps.leaping':bounce(3,6,40,true),'dps.bounce':bounce(3,8,50,false),
+ 'dps.leaping':delivers({effects: [shock]}, bounce(3,6,40,true)),'dps.bounce':bounce(3,8,50,false),
  'dps.overrun':(w,c)=>{const n=w.queryShape({kind:'line',length:10,width:2,pos:c.origin,yaw:c.yaw},e=>e.team!==c.caster.team).length;if(n)w.applyStatus(c.caster,'st.dps.momentum',{srcId:c.caster.id,stacks:Math.min(2,n)});},
  'dps.closing':(w,c)=>{if(c.target&&w.hasStatus(c.target,'st.marked')){w.applyEffects(c.caster,[{type:'detonate',shape:target,primers:['mark'],bonus:[damage(100)]}],c);const back=c.caster.abilities.find(a=>a.def.id==='dps.kc.backflip');if(back)back.charges=Math.min(back.def.charges??1,back.charges+1);}},
 };

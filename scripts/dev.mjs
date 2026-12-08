@@ -1,6 +1,10 @@
 // Dev server: esbuild watch + static serve of public/ on http://localhost:5173 (override with PORT).
+import { iconFiles } from './icon-files.mjs';
+import { cp, mkdir } from 'node:fs/promises';
 import { context } from 'esbuild';
 
+await mkdir('public/assets/icons', { recursive: true });
+await Promise.all(iconFiles.map(file => cp(file, 'public/' + file)));
 const port = Number(process.env.PORT || 5173);
 const ctx = await context({
   entryPoints: ['src/main.ts'],

@@ -3,6 +3,9 @@ import {VERB_PATH} from '../../data/verbGlyphs';
 import { statusDrawings } from '../glyphs/status/marks';
 import { glyph, symbol, skillGlyphDef } from '../glyphs';
 import type { Mark } from '../glyphs/verb/paths';
+import type { Tooltip } from '../tooltip';
+import { tc } from '../../i18n/messages';
+import { iconArt, statusArtId } from '../iconArt';
 import { abilityName, initial, statusName } from '../content';
 import { getLocale } from '../../i18n';
 import { t as tr } from '../../i18n';
@@ -194,6 +197,8 @@ export class CastBar {
       this.lastAbility = act.abilityId;
       const def = findAbility(e, act.abilityId);
       this.name.set(abilityName(def ?? act.abilityId));
+      this.name.el.querySelector('.dr-art')?.remove();
+      if (act.abilityId.startsWith('boss.')) this.name.el.prepend(iconArt('skill.' + act.abilityId, def?.icon));
       const kick = !!def?.interruptible;
       this.glyph.style.display = e.team === 'hostile' ? '' : 'none';
       if (e.team === 'hostile')
@@ -296,6 +301,7 @@ export class StatusStrip {
     cls: string,
     private readonly max: number,
     private readonly debuffsOnly = false,
+    private readonly tip?: Tooltip,
   ) {
     this.el = h('div', { class: 'dr-statuses ' + cls });
   }
@@ -317,7 +323,12 @@ export class StatusStrip {
         if (slot.id !== s.id) {
           slot.id = s.id;
           slot.el.title = look.name;
-          slot.icon.replaceChildren(glyph(statusDrawings[s.id] ? { layers: [], drawing: statusDrawings[s.id] } : symbol(look.mark), look.name, 24));
+          const id = s.id;
+          const portrait = () => glyph(statusDrawings[id] ? { layers: [], drawing: statusDrawings[id] } : symbol(look.mark), look.name, 24);
+          slot.icon.replaceChildren(portrait());
+          this.tip?.bind(slot.el, () => h('div', { class: 'dr-tip-body' },
+            h('div', { class: 'dr-tip-head' }, h('span', { class: 'dr-tip-icon' }, iconArt(statusArtId(id), portrait)), h('b', null, look.name)),
+            hasStatusDef(id) ? h('p', { class: 'dr-tip-text' }, tc('status', id, 'description', getStatus(id).description)) : null));
           flag(slot.el, 'is-debuff', look.debuff);
           flag(slot.el, 'is-primer', look.primer);
           flag(slot.el, 'is-dispellable', look.dispellable);

@@ -15,9 +15,9 @@ export class Tooltip {
   constructor(private readonly host: HTMLElement) {
     this.el = h('div', { class: 'dr-tip', role: 'tooltip', hidden: true });
     host.appendChild(this.el);
-    window.addEventListener('keydown',e=>{if(e.key==='Alt')this.inspect=true;});
-    window.addEventListener('keyup',e=>{if(e.key==='Alt'){this.inspect=false;this.hide();}});
-    window.addEventListener('blur',()=>{this.inspect=false;this.hide();});
+    window.addEventListener('keydown',e=>{if(e.key==='Alt'){this.inspect=true;host.classList.add('is-inspecting');}});
+    window.addEventListener('keyup',e=>{if(e.key==='Alt'){this.inspect=false;host.classList.remove('is-inspecting');this.hide();}});
+    window.addEventListener('blur',()=>{this.inspect=false;host.classList.remove('is-inspecting');this.hide();});
     host.addEventListener('pointerover', (e) => this.onOver(e as PointerEvent));
     host.addEventListener('pointermove', (e) => this.onMove(e as PointerEvent));
     host.addEventListener('pointerout', (e) => this.onOut(e as PointerEvent));
