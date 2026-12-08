@@ -666,7 +666,7 @@ export class World implements IWorld {
     if(attacker?.gearBuild){
       if(crit===false&&powerFactor(attacker,'level-scales'))compound.push((attacker.stats.sharpsight??0)*.7*powerFactor(attacker,'level-scales'));
       const fingers=powerFactor(attacker,'five-fingers');if(fingers)compound.push(Math.min(5,new Set(target.statuses.map(s=>getStatus(s.id).primer).filter(Boolean)).size)*.04*fingers);
-      for(const s of target.statuses)if(s.srcId===attacker.id){if(s.id==='sp.control.wide-open'||s.id==='rogue.smokehand.set')compound.push(.1*(s.id.endsWith('.set')?attacker.gearBuild.crown??1:powerFactor(attacker,'wide-open')));if(s.id==='sp.threat.first-name-basis')compound.push(.06*powerFactor(attacker,'first-name-basis'));}
+      for(const s of target.statuses)if(s.srcId===attacker.id){if(s.id==='sp.control.wide-open'||s.id==='rogue.smokehand.set')compound.push((s.id.endsWith('.set')?0.16*(attacker.gearBuild.crown??1):.1*powerFactor(attacker,'wide-open')));if(s.id==='sp.threat.first-name-basis')compound.push(.06*powerFactor(attacker,'first-name-basis'));}
     }
     if(opts.dot&&src?.gearBuild&&target.hp<target.stats.maxHp*.35)compound.push(.18*powerFactor(src,'overripe'));
     if(avoidable&&target.statuses.some(s=>s.id==='sp.absorb.hourglass-pane')&&amount<=target.stats.maxHp*.15*powerFactor(target,'hourglass-pane')){this.removeStatus(target,'sp.absorb.hourglass-pane');res.absorbed=amount;return res;}

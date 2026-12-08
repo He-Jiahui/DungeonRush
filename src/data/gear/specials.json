@@ -12,10 +12,10 @@
       "kind": "onFinisher"
     },
     "effects": [
-      "status(heavy damage, +12%, until your next heavy or 4 s)"
+      "status(heavy damage, +7%, until your next heavy or 4 s)"
     ],
     "magnitude": {
-      "base": 12,
+      "base": 7,
       "unit": "%"
     },
     "icd": 2,
@@ -34,7 +34,7 @@
       "offense",
       "burst"
     ],
-    "text": "<u>After your basic finisher</u>, your next heavy within 4 s deals **12%** more damage."
+    "text": "<u>After your basic finisher</u>, your next heavy within 4 s deals **7%** more damage."
   },
   {
     "id": "sp.offense.spent-coin",
@@ -636,11 +636,11 @@
     "form": "conditional",
     "condition": "stillFor(2 s)",
     "effects": [
-      "status(damage taken, −8%)",
+      "status(damage taken, −7%)",
       "status(poise, +25%)"
     ],
     "magnitude": {
-      "base": 8,
+      "base": 7,
       "unit": "%"
     },
     "stacking": "unique",
@@ -657,7 +657,7 @@
     "tags": [
       "defense"
     ],
-    "text": "While you have stood still for 2 s, you take **8%** less damage and have **25%** more poise."
+    "text": "While you have stood still for 2 s, you take **7%** less damage and have **25%** more poise."
   },
   {
     "id": "sp.defense.back-to-the-wall",

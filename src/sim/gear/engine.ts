@@ -72,7 +72,7 @@ export class GearEngine {
  case 'home-ground':if(!this.w.zones.some(z=>z.ownerId===e.id&&!isGearId(z.abilityId)&&dist(z.shape.pos,e.pos)<=(z.shape.radius??0)))continue;mods=[{stat:'damageDealtMult',mul:1+.06*f},{stat:'healPower',mul:1+.06*f}];break;
  case 'full-measure':if(e.resource<=e.stats.maxResource*.8)continue;mods=[{stat:'damageDealtMult',mul:1+specials.get(s.id)!.magnitude.base/100*f}];break;
  case 'whole-cloth':if(!e.gearBuild!.pure)continue;mods=[{stat:'damageDealtMult',mul:1+.06*f},{stat:'healPower',mul:1+.06*f},{stat:'attunement',add:120*f}];break;
- case 'rooted-oak':if(r.still<2)continue;mods=[{stat:'damageTakenMult',mul:1-.08*f},{stat:'poise',mul:1+.25*f}];break;
+ case 'rooted-oak':if(r.still<2)continue;mods=[{stat:'damageTakenMult',mul:1-0.07*f},{stat:'poise',mul:1+.25*f}];break;
  case 'back-to-the-wall':if(c.near(8).some(a=>a!==e))continue;mods=[{stat:'damageTakenMult',mul:1-.08*f}];break;
  case 'moving-target':if(r.moving<2)continue;mods=[{stat:'sidestep',add:.05*f}];break;default:continue;}
  for(const a of range?c.near(range):[e]){if(slug==='good-company'&&a===e)continue;const active=this.w.getStatus(a,s.id);if(active&&active.srcId===e.id&&active.gearMods){active.timeLeft=.35;continue;}this.proc(()=>c.stat(a,.35,mods));}

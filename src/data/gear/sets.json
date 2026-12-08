@@ -135,7 +135,7 @@
           }
         },
         "effects": [
-          "grantAttr(brisk, +2.7% per stack, 15 s, up to 4 stacks)",
+          "grantAttr(brisk, +3.5% per stack, 15 s, up to 4 stacks)",
           "rule: at 4 stacks your next Splitblow has no wind-up and spends the stacks"
         ],
         "icd": 0.5,
@@ -148,7 +148,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+140 Opportune**.",
       "b4": "Cracked from Felling Arc lasts **4 s** longer. Splitblow's line reaches **7 m** (from 5 m).",
-      "b6": "<u>Each Splitblow that detonates a primer</u> grants a stack of Rubble (15 s, up to 4): **+2.7%**◊ Briskness per stack. At 4 stacks your next Splitblow has no wind-up and spends them."
+      "b6": "<u>Each Splitblow that detonates a primer</u> grants a stack of Rubble (15 s, up to 4): **+3.5%**◊ Briskness per stack. At 4 stacks your next Splitblow has no wind-up and spends them."
     }
   },
   {
@@ -211,7 +211,7 @@
           }
         },
         "effects": [
-          "shield(party(10 m), 1.86% of your max HP, 5 s)",
+          "shield(party(10 m), 1% of your max HP, 5 s)",
           "resource(5)"
         ],
         "icd": 8,
@@ -225,7 +225,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+8% Crescendo**.",
       "b4": "Rallying Blow's ally bonus lasts **6 s** (from 4 s) and reaches **10 m** (from 8 m).",
-      "b6": "<u>When you taunt</u>, allies within 10 m gain a shield of **1.86%**◊ of your max health for 5 s and you gain 5 Grit."
+      "b6": "<u>When you taunt</u>, allies within 10 m gain a shield of **1%**◊ of your max health for 5 s and you gain 5 Grit."
     }
   },
   {
@@ -289,7 +289,7 @@
         },
         "condition": "gaugeFull (3 Ringing Guard)",
         "effects": [
-          "partyDr(5%, 4 s, 8 m)",
+          "partyDr(20%, 4 s, 8 m)",
           "extendStatus(Ringing Guard, to full length)"
         ],
         "icd": 6,
@@ -303,7 +303,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+9% Shieldcraft**.",
       "b4": "Ringing Guard lasts **2 s** longer. Shieldstep adds **2** stacks of it (from 1).",
-      "b6": "<u>When Sanctus Knell lands at full Ringing Guard</u>, you and allies within 8 m take **5%**◊ less damage for 4 s. Your Ringing Guard is renewed."
+      "b6": "<u>When Sanctus Knell lands at full Ringing Guard</u>, you and allies within 8 m take **20%**◊ less damage for 4 s. Your Ringing Guard is renewed."
     }
   },
   {
@@ -366,7 +366,7 @@
           }
         },
         "effects": [
-          "status(Closing Argument damage +8.8% per stack, 15 s, up to 3 stacks)",
+          "status(Closing Argument damage +190% per stack, 15 s, up to 3 stacks)",
           "rule: at 3 stacks Closing Argument also uses applyPrimer(sunder)"
         ],
         "icd": 0.5,
@@ -379,7 +379,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+8% Reaping**.",
       "b4": "Pass Sentence's low-health bonus starts at **35%** health (from 25%). The Mark from Closing Argument lasts **4 s** longer.",
-      "b6": "<u>Each Pass Sentence that detonates a primer</u> adds a stack of Standing Verdict (15 s, up to 3): Closing Argument deals **8.8%**◊ more damage per stack. At 3 stacks it also Cracks its target."
+      "b6": "<u>Each Pass Sentence that detonates a primer</u> adds a stack of Standing Verdict (15 s, up to 3): Closing Argument deals **190%**◊ more damage per stack. At 3 stacks it also Cracks its target."
     }
   },
   {
@@ -517,8 +517,8 @@
           }
         },
         "effects": [
-          "grantAttr(sharpsight, +6.38% per stack, 15 s, up to 3 stacks)",
-          "grantAttr(ruin, +6.38% per stack, 15 s, up to 3 stacks)"
+          "grantAttr(sharpsight, +7.5% per stack, 15 s, up to 3 stacks)",
+          "grantAttr(ruin, +7.5% per stack, 15 s, up to 3 stacks)"
         ],
         "icd": 0.5,
         "cue": {
@@ -530,7 +530,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+140 Opportune**.",
       "b4": "Spiral Gash's Bleed lasts **6 s** (from 4 s). Gloam Lunge detonates a Bleeding enemy as if it were primed, and that Bleed ends.",
-      "b6": "<u>Each Gloam Lunge that detonates a primer</u> grants a stack of Dusk-Lit (15 s, up to 3): **+6.38%**◊ Sharpsight and Ruin per stack."
+      "b6": "<u>Each Gloam Lunge that detonates a primer</u> grants a stack of Dusk-Lit (15 s, up to 3): **+7.5%**◊ Sharpsight and Ruin per stack."
     }
   },
   {
@@ -745,7 +745,7 @@
           }
         },
         "effects": [
-          "grantAttr(brisk, +12%, 5 s)",
+          "grantAttr(brisk, +40%, 5 s)",
           "refund(dodge, 50% of one charge's cooldown)"
         ],
         "icd": 6,
@@ -759,7 +759,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+12% Ruin**.",
       "b4": "Fade Roll's Veiled lasts **4 s** (from 2 s). Venom Twist builds **20** Tally (from 15).",
-      "b6": "<u>When Settle the Tally spends five notches</u>, you gain **+12%**◊ Briskness for 5 s and Fade Roll recovers half a charge's recharge."
+      "b6": "<u>When Settle the Tally spends five notches</u>, you gain **+40%**◊ Briskness for 5 s and Fade Roll recovers half a charge's recharge."
     }
   },
   {
@@ -899,7 +899,7 @@
           }
         },
         "effects": [
-          "status(damage dealt to that enemy, +10%, 3 s)",
+          "status(damage dealt to that enemy, +16%, 3 s)",
           "resource(10)"
         ],
         "icd": 4,
@@ -912,7 +912,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+9% Footwork**.",
       "b4": "Shrouded lasts **1 s** longer. Cosh's stun lasts **1.2 s** (from 0.8 s).",
-      "b6": "<u>When you stun or silence an enemy</u>, you deal **10%**◊ more damage to it for 3 s and gain 10 Tally."
+      "b6": "<u>When you stun or silence an enemy</u>, you deal **16%**◊ more damage to it for 3 s and gain 10 Tally."
     }
   },
   {
@@ -1584,7 +1584,7 @@
         },
         "condition": "gaugeFull (3 Verses)",
         "effects": [
-          "grantAttr(fester, +13.2%, 6 s)",
+          "grantAttr(fester, +28%, 6 s)",
           "rule: this Requiem keeps 1 Verse"
         ],
         "icd": 5,
@@ -1597,7 +1597,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+9% Fester**.",
       "b4": "Falling Cadence also leaves Undertone on its target: **8 P** shadow a second for 6 s. It is a lingering effect of yours and adds a Verse. Requiem heals you for **40%** of its damage (from 30%).",
-      "b6": "<u>When Requiem is released at 3 Verses</u>, you keep 1 Verse and gain **+13.2%**◊ Fester for 6 s."
+      "b6": "<u>When Requiem is released at 3 Verses</u>, you keep 1 Verse and gain **+28%**◊ Fester for 6 s."
     }
   },
   {
@@ -1660,7 +1660,7 @@
           }
         },
         "effects": [
-          "damage(each fiend you have out bites its own target once, 100% of its bite; with none out, one ember-imp bite of 40 P on the target)",
+          "damage(each fiend you have out bites its own target once, 400% of its bite; with none out, one ember-imp bite of 140 P on the target)",
           "extendStatus(your fiends, +1 s, at most +4 s each)"
         ],
         "icd": 3,
@@ -1673,7 +1673,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+6% Linger**.",
       "b4": "Furnace Dart restores **12** Kindling (from 8) and Ignites the enemies it pierces.",
-      "b6": "<u>When Cinderheart detonates a primer</u>, each fiend you have out bites its target at once for **100%**◊ of its bite and stays 1 s longer (at most +4 s each). With no fiend out, an ember-imp bites the target for **40 P**◊."
+      "b6": "<u>When Cinderheart detonates a primer</u>, each fiend you have out bites its target at once for **400%**◊ of its bite and stays 1 s longer (at most +4 s each). With no fiend out, an ember-imp bites the target for **140 P**◊."
     }
   },
   {
@@ -1737,7 +1737,7 @@
         },
         "condition": "the target is at 5 Smoulder",
         "effects": [
-          "heal(self, 2.2% max HP per Smouldering enemy within 10 m, up to 6%)",
+          "heal(self, 3% max HP per Smouldering enemy within 10 m, up to 6%)",
           "dot(Smoulder, +1 stack) on each enemy Stoke reaches"
         ],
         "icd": 5,
@@ -1750,7 +1750,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+9% Fester**.",
       "b4": "Smoulder lasts **14 s** (from 10 s). Raked Coals adds **2** stacks (from 1).",
-      "b6": "<u>When Stoke hits an enemy at full Smoulder</u>, it throws 1 more stack to each enemy it reaches and you heal **2.2%**◊ of your max health for each Smouldering enemy within 10 m (up to 6%)."
+      "b6": "<u>When Stoke hits an enemy at full Smoulder</u>, it throws 1 more stack to each enemy it reaches and you heal **3%**◊ of your max health for each Smouldering enemy within 10 m (up to 6%)."
     }
   },
   {
@@ -1813,7 +1813,7 @@
           }
         },
         "effects": [
-          "zone(Slagpool, 3 m, 4 s) under the target: damage 15 P every 0.5 s, applyPrimer(ignite)",
+          "zone(Slagpool, 3 m, 4 s) under the target: damage 31 P every 0.5 s, applyPrimer(ignite)",
           "resource(15)"
         ],
         "icd": 6,
@@ -1826,7 +1826,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+12% Ruin**.",
       "b4": "Ignited from White Shot lasts **3 s** longer. Crucible Bolt reaches **30 m** (from 26 m).",
-      "b6": "<u>When Crucible Bolt crits</u>, you regain 15 Kindling and a Slagpool opens under the target for 4 s (3 m): **15 P**◊ every 0.5 s, and it Ignites."
+      "b6": "<u>When Crucible Bolt crits</u>, you regain 15 Kindling and a Slagpool opens under the target for 4 s (3 m): **31 P**◊ every 0.5 s, and it Ignites."
     }
   },
   {
@@ -1889,7 +1889,7 @@
           }
         },
         "effects": [
-          "zone(Burr Snare trap, 2 m, waits 10 s) where you started: damage 132 P, root 1.5 s, applyPrimer(mark) on the first enemy to enter"
+          "zone(Burr Snare trap, 2 m, waits 10 s) where you started: damage 112 P, root 1.5 s, applyPrimer(mark) on the first enemy to enter"
         ],
         "icd": 6,
         "cue": {
@@ -1901,7 +1901,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+8% Grip**.",
       "b4": "Broadhead's Mark lasts **4 s** longer. Longdraw pierces **4** enemies (from 3).",
-      "b6": "<u>When you use Briar Tumble</u>, it drops a Burr Snare where you started (arms in 0.5 s, waits 10 s): the first enemy within 2 m takes **132 P**◊, is rooted 1.5 s and Marked."
+      "b6": "<u>When you use Briar Tumble</u>, it drops a Burr Snare where you started (arms in 0.5 s, waits 10 s): the first enemy within 2 m takes **112 P**◊, is rooted 1.5 s and Marked."
     }
   },
   {
@@ -1965,7 +1965,7 @@
         },
         "condition": "gaugeFull (3 Steady)",
         "effects": [
-          "damage(one enemy behind the target on the line, 150% of the shot)",
+          "damage(one enemy behind the target on the line, 119% of the shot)",
           "resource(12)"
         ],
         "icd": 6,
@@ -1978,7 +1978,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+12% Ruin**.",
       "b4": "Steady pips build every **0.8 s** standing still (from 1 s). Bowstring Vault keeps **1** pip instead of clearing them.",
-      "b6": "<u>When Held Breath is loosed at 3 Steady</u>, it pierces to one enemy behind the target for **150%**◊ of its damage and you regain 12 Tension."
+      "b6": "<u>When Held Breath is loosed at 3 Steady</u>, it pierces to one enemy behind the target for **119%**◊ of its damage and you regain 12 Tension."
     }
   },
   {
@@ -2118,7 +2118,7 @@
           }
         },
         "effects": [
-          "damage(each of your posts pulses once, 100% of its pulse; with none out, a 50 P bolt within 3 m of the target)"
+          "damage(each of your posts pulses once, 100% of its pulse; with none out, a 210 P bolt within 3 m of the target)"
         ],
         "icd": 2,
         "cue": {
@@ -2130,7 +2130,7 @@
     "text": {
       "b2": "**+180 Attunement** and **+4.5% Reach**.",
       "b4": "Thunderlash strikes the first **3** enemies on its line (from 2). Shocked from Thunderlash lasts **2 s** longer.",
-      "b6": "<u>When Stormnail detonates a primer</u>, each of your posts pulses at once for **100%**◊ of its pulse. With no post out, a bolt strikes for **50 P**◊ within 3 m of the target."
+      "b6": "<u>When Stormnail detonates a primer</u>, each of your posts pulses at once for **100%**◊ of its pulse. With no post out, a bolt strikes for **210 P**◊ within 3 m of the target."
     }
   },
   {
