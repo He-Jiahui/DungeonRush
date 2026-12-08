@@ -57,6 +57,12 @@ try {
   const a = await client('Orrin', {version:1, inventory:[loan('orrin-loan',40)]}),
     b = await client('Maelis', {version:1, inventory:[loan('maelis-loan',39)], lastClass:'paladin',
       roles:{paladin:{spec:2, specs:{2:{loadout:skills}}}}});
+  await a.setViewportSize({width:1280, height:800});
+  assert.ok(await a.locator('[data-k=start]').evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return document.elementFromPoint(r.x+r.width/2, r.y+r.height/2)?.closest('.dr-lan');
+  }), 'lobby covers the sticky Sortie button');
+  await a.setViewportSize({width:800, height:520});
   await a.getByRole('button', { name: 'Sit in Healer' }).click();
   await b.getByRole('button', { name: 'Sit in Tank' }).click();
   await a.locator('[data-lan-seat=tank]').getByRole('button', {name:'Request swap'}).click();

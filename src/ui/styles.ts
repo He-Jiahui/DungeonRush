@@ -329,6 +329,7 @@ background:linear-gradient(180deg,rgba(var(--accent-rgb),.10),transparent 35%),v
 .dr-intro-foot{display:flex;flex-direction:column;align-items:center;gap:.6em;margin-top:.8em;text-align:center}
 .dr-enter{font-size:1.15em;padding:.8em 2.4em;letter-spacing:.08em;text-transform:uppercase;animation:dr-glow 2.4s ease-in-out infinite}
 .dr-pause{background:rgba(4,5,9,.62);backdrop-filter:blur(3px) saturate(.7)}
+.dr-lan{z-index:2} /* Above the hub's sticky Start button. */
 .dr-pause-card{width:min(24em,100%);display:flex;flex-direction:column;gap:.8em;text-align:center;background:var(--glass2)}
 .dr-pause-title{font:700 1.8em/1 var(--font-display);letter-spacing:.08em;text-transform:uppercase;color:var(--gold2)}
 .dr-pause-run{display:flex;flex-direction:column;font-size:.86em;color:var(--muted)}
