@@ -43,7 +43,8 @@ export function gearDrawing(slot: GearSlot, role?: Role, base?: string) {
   if (slot === 'weapon' && base && weapons[base]) return weapons[base];
   return role && slot !== 'charm' && slot !== 'signet' ? seats[slot][role] : undefined;
 }
-export const currencies: Record<'bindthread' | 'emberglass', Drawing> = {
+export const currencies: Record<'shards' | 'bindthread' | 'emberglass', Drawing> = {
+  shards: [p(2,5,8,2,14,5,12,11,7,15,3,11), s(p(2,5,7,7,7,15,3,11)), light(p(2,5,8,2,14,5,7,7))],
   // Cord loop, two loose ends and a contrasting strand crossing the tied bight.
   bindthread: [r(7,7,4.7),l(9,11,11,14),l(11,10,14,12),s(r(10.7,10.2,2.1)),light(l(9.1,9.3,12,11))],
   // Two separated pieces, faceted faces, and the spark clear of the fracture.

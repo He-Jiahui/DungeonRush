@@ -4,6 +4,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { chromium } from 'playwright-core';
+import { checkGearInspection } from './check-gear-inspection.mjs';
 import { checkLanternPips } from './check-skill-pips.mjs';
 import { sceneFiles } from './scene-files.mjs';
 import { atlasFiles } from './icon-files.mjs';
@@ -158,6 +159,7 @@ try {
         responses.map(([s, u]) => `${s} ${u.slice(origin.length)}`).join(', ') + '; no errors or sockets');
     } finally { await context.close(); }
   }
+  await checkGearInspection(browser, origin + base);
   await checkLanternPips(browser, origin + base, process.env.DR_PIP_SHOTS);
   await boot(base);
   if (base !== '/') await boot(base.slice(0, -1), { redirect: true });

@@ -185,7 +185,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
         } else ctx.sfx('deny');
         refresh();
       },
-    }, maxed ? tr('gear.upgradeMaxed') : h('span', null, tr('gear.upgrade'), h('b', { class: 'dr-shard' }, iconArt('res.shards', '\u25C6'), ' ' + fmtInt(cost)))));
+    }, maxed ? tr('gear.upgradeMaxed') : h('span', null, tr('gear.upgrade'), h('b', { class: 'dr-shard' }, currencyGlyph('shards', tr('gear.shards')), ' ' + fmtInt(cost)))));
     if (!equippedBy) {
       const value = meta.salvageValue(item);
       actions.appendChild(h('button', {
@@ -207,7 +207,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
           }
           refresh();
         },
-      }, h('span', null, tr('gear.salvage3'), h('b', { class: 'dr-shard' }, '+', iconArt('res.shards', '\u25C6'), ' ' + fmtInt(value)))));
+      }, h('span', null, tr('gear.salvage3'), h('b', { class: 'dr-shard' }, '+', currencyGlyph('shards', tr('gear.shards')), ' ' + fmtInt(value)))));
     }
     append(insp, [
       itemDetail(ctx, item, deltas, role),
@@ -224,7 +224,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
         state.classKey = k;
         refresh();
       }),
-      h('div', { class: 'dr-points' }, h('span', null, h('small', null, tr('gear.shards')), h('b', { class: 'dr-shard' }, iconArt('res.shards', '\u25C6'), ' ' + fmtInt(p.shards)))),
+      h('div', { class: 'dr-points' }, h('span', null, h('small', null, tr('gear.shards')), h('b', { class: 'dr-shard' }, currencyGlyph('shards', tr('gear.shards')), ' ' + fmtInt(p.shards)))),
     ),
     h('div', { class: 'dr-gear-body' }, left, inv, insp),
   );

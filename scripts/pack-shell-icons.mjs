@@ -6,9 +6,10 @@ const folder = 'assets/icons/', atlas = 'atlas_shell';
 const [manifest, provenance] = await Promise.all(['manifest','PROVENANCE'].map(async name => JSON.parse(await readFile(folder + name + '.json'))));
 const program = await build({stdin:{resolveDir:process.cwd(),contents:`
   import { installContent } from './src/content'; import { allStatuses } from './src/core/registry';
-  import { ITEM_BASES } from './src/data/items'; import { gearGlyph, glyph } from './src/ui/glyphs';
+  import { GEAR_SLOTS } from './src/core/types'; import { ITEM_BASES } from './src/data/items'; import { gearGlyph, glyph } from './src/ui/glyphs';
   import { statusDrawings } from './src/ui/glyphs/status/marks'; import { statusArtId } from './src/ui/iconArt';
   installContent(); window.tiles = () => [
+    ...GEAR_SLOTS.map(slot => ({id:'slot.'+slot, text:slot, file:'src/ui/glyphs/verb/paths.ts', draw:()=>gearGlyph(slot,slot)})),
     ...ITEM_BASES.map(b => ({id:'gear.'+b.id, text:b.name, file:'src/ui/glyphs/equipment.ts', draw:()=>gearGlyph(b.slot,b.name,b.id,undefined,b.role)})),
     ...allStatuses().map(s => ({id:statusArtId(s.id), text:s.description, file:'src/ui/glyphs/status/gear.ts', draw:()=>glyph({layers:[],drawing:statusDrawings[s.id]},s.name,32)}))];
 `},bundle:true,write:false});

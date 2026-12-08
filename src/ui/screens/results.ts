@@ -160,7 +160,7 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
       h('section', { class: 'dr-res-rewards' }, h('h3', { class: 'dr-h3' }, tr('results.rewards')),
         reward.unrewarded ? h('p', { class: 'dr-muted', 'data-k': 'res-unrewarded' }, reward.unrewarded === 'assisted' ? tr('results.practiceRunsGrantNothing') : tr('results.abandonedRunsGrantNothing')) : null,
         xpBlock,
-        h('div', { class: 'dr-reward-line' }, h('b', { class: 'dr-shard' }, '+', iconArt('res.shards', '\u25C6'), ' ' + fmtInt(reward.shards)), h('span', null, tr('results.shardsBalance', { value: fmtInt(app.profile.shards) }))),
+        h('div', { class: 'dr-reward-line' }, h('b', { class: 'dr-shard' }, '+', currencyGlyph('shards', tr('gear.shards')), ' ' + fmtInt(reward.shards)), h('span', null, tr('results.shardsBalance', { value: fmtInt(app.profile.shards) }))),
         reward.items.length ? loot : h('p', { class: 'dr-muted' }, tr('results.noItemsThisTime')),
         steps),
     ),

@@ -176,7 +176,7 @@ export function specGlyph(id: string, heavy: string, role: Role, label: string) 
 const affixes:Record<string,Mark>={'affix.lastgasp':'burst','affix.groundswell':'wave','affix.kinship':'chain','affix.gnaw':'claw','affix.cornered':'snare','affix.aegis':'shield'};
 export const affixGlyph=(id:string,name:string)=>glyph(symbol(affixes[id]??'sigil'),name,24);
 export function currencyGlyph(key: 'shards' | 'xp' | 'talent' | 'seal' | 'bindthread' | 'emberglass', label: string) {
-  if (key === 'bindthread' || key === 'emberglass')
-    return glyph({ layers: [], drawing: currencies[key], tint: key === 'bindthread' ? '#B8D3AD' : '#EBA070' }, label, 16);
-  return glyph(symbol(({ shards: 'sigil', xp: 'leap', talent: 'star', seal: 'signet' } as const)[key]), label, 16);
+  if (key === 'shards' || key === 'bindthread' || key === 'emberglass')
+    return glyph({ layers: [], drawing: currencies[key], tint: key === 'shards' ? '#86C9EF' : key === 'bindthread' ? '#B8D3AD' : '#EBA070' }, label, 16);
+  return glyph(symbol(({ xp: 'leap', talent: 'star', seal: 'signet' } as const)[key]), label, 16);
 }

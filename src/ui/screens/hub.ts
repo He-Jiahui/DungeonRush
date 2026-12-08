@@ -170,7 +170,7 @@ export class HubScreen {
       return btn;
     }));
     const p = ctx.app.profile;
-    this.shards.replaceChildren(iconArt('res.shards', '\u25C6'), ' ' + fmtInt(p.shards));
+    this.shards.replaceChildren(iconArt('res.shards', () => currencyGlyph('shards', tr('gear.shards'))), ' ' + fmtInt(p.shards));
     const free = ctx.app.meta.talentPoints(p, state.classKey).free;
     this.freePts.hidden = free <= 0;
     this.freePts.textContent = String(free);
