@@ -70,7 +70,7 @@ export function wireBaseline() {
     );
     assert.equal(typeof peer, 'number');
     const id = Number(peer);
-    room.act(id, { type: 'sit', seat: 'dps', classKey: 'dps', summary: summaryFromProfile(newProfile(), 'dps') });
+    room.act(id, { type: 'sit', seat: 'dps', classKey: 'dps', bag: [], summary: summaryFromProfile(newProfile(), 'dps') });
     room.act(id, { type: 'ready', ready: true });
     room.act(id, { type: 'bots' });
     room.act(id, { type: 'start' });
