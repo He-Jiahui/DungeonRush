@@ -5,6 +5,32 @@ export async function pickCompanion(page,seat,cls) {
   else await page.locator(`[data-k="comp-${seat}"] [data-value="${cls}:0"]`).click();
 }
 
+// Start on the default party with fresh storage; only arrow navigation may reveal the target.
+export async function narrowCompanionFocus(browser, url, check, errors) {
+  const page = await browser.newPage({viewport:{width:390, height:844}});
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  try {
+    await page.goto(url);
+    await page.locator('[data-k="comp-tank"] [data-value="tank:0"][aria-checked="true"]').click();
+    const stormtread = page.locator('[data-k="comp-dps2"] [data-value="dps:1"]');
+    const inspect = () => stormtread.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x + r.width/2, r.y + r.height/2);
+      return {focused:el === document.activeElement, checked:el.getAttribute('aria-checked'),
+        hit:el.contains(hit), hitText:hit?.closest('button')?.textContent, y:r.y + r.height/2};
+    });
+    for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowDown');
+    const arrow = await inspect();
+    check('Narrow Sortie: eight ArrowDown presses reveal DPS 2 Stormtread',
+      arrow.focused && arrow.checked === 'false' && arrow.hit, JSON.stringify(arrow));
+    await page.keyboard.press('Enter');
+    const enter = await inspect();
+    check('Narrow Sortie: Enter keeps the checked Stormtread visible and focused',
+      enter.focused && enter.checked === 'true' && enter.hit, JSON.stringify(enter));
+  } finally { await page.close(); }
+}
+
 async function companionFocus(page, check) {
   await page.setViewportSize({width:1280, height:800});
   const panel = page.locator('.dr-setup');
@@ -30,8 +56,8 @@ async function companionFocus(page, check) {
       wasUnchecked && confirmed && before > 0 && after === before, `setup scroll ${before} to ${after}`);
     if (seat === 'dps2' && value === 'hawkreeve:2') {
       await page.keyboard.press('ArrowRight');
-      check('ArrowRight from Talonstep reaches another DPS 2 choice', await page.evaluate(() =>
-        document.activeElement.closest('[data-k="comp-dps2"]') && document.activeElement.dataset.value !== 'hawkreeve:2'));
+      check('ArrowRight from Talonstep reaches DPS 2 Skyleash', await page.evaluate(() =>
+        document.activeElement.matches('[data-k="comp-dps2"] [data-value="hawkreeve:0"]')));
     }
   }
 }

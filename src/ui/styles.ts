@@ -655,6 +655,8 @@ color:var(--good);font-size:.72em;font-weight:900;letter-spacing:.25em;text-tran
 }
 @media (max-width:900px){
 .dr-hub{overflow:auto;display:block}
+/* The hub now scrolls the Sortie; keep keyboard targets above its sticky Start button. */
+.dr-hub:has(>.dr-hub-body>.dr-sortie){scroll-padding-block:.5em 7em}
 .dr-hub-top{flex-wrap:wrap;gap:.4em .8em}
 .dr-tabs{order:3;flex-basis:100%;justify-content:flex-start}
 .dr-hub-body{overflow:visible}

@@ -1,7 +1,7 @@
 // Browser playtest (OpenGame-style gate without the Studio): builds dist/, serves it, drives REAL inputs in headless
 // Chrome, runs window.__omGame.runSelfTests(), captures screenshots into playtest-out/, and exits non-zero on any
 // console error, failed self-test or failed assertion. Usage: npm run playtest [-- --headed] [--keep]
-import { partyLayouts, pickCompanion, soloEntries } from './playtest-party.mjs';
+import { narrowCompanionFocus, partyLayouts, pickCompanion, soloEntries } from './playtest-party.mjs';
 import { tallyControls, tallyRefresh } from './playtest-tally.mjs';
 import { walkLocale, switchLive } from './playtest-i18n.mjs';
 import { chromium } from 'playwright-core';
@@ -411,6 +411,7 @@ try {
   await sleep(500);
   check('returns to hub after Moonwake', (await state()).phase === 'hub');
 
+  await narrowCompanionFocus(browser, page.url(), check, errors);
   await partyLayouts(browser, page.url(), outDir, check, errors);
   await soloEntries(browser, page.url(), check, errors);
   await switchLive(browser,page.url(),check,errors);
