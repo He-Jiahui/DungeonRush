@@ -22,8 +22,14 @@ export function roadOverlays(l:DungeonLayout, root:THREE.Group,d:Disposer,patche
       return (on:boolean)=>{lit.visible=!on;dark.visible=edge.visible=on;bulb.material.color.setHex(on?0x536457:p.room==='watchgate'?0xf1efd7:0xffcd86);group.visible=true;};
     }
     if(p.kind==='scale') {disk(p.radius,0xc0c3be,.34,0,Math.PI/2,Math.PI);disk(p.radius,0x37334c,.63,0,-Math.PI/2,Math.PI);const seam=new THREE.Mesh(d.add(new THREE.BoxGeometry(.14,.02,2*p.radius)),d.add(new THREE.MeshBasicMaterial({color:0xceccd5})));group.add(seam);return (_on:boolean,angle:number)=>{group.rotation.y=-angle;};}
+    if(p.rect) {
+      const width=p.rect[2]-p.rect[0],depth=p.rect[3]-p.rect[1];
+      const base=new THREE.Mesh(d.add(new THREE.PlaneGeometry(width,depth)),d.add(new THREE.MeshBasicMaterial({color:0xacb7bd,transparent:true,opacity:.35,depthWrite:false})));
+      base.rotation.x=-Math.PI/2;group.add(base);
+      const edge=new THREE.LineSegments(d.add(new THREE.EdgesGeometry(base.geometry)),d.add(new THREE.LineBasicMaterial({color:0xd9dfe0})));base.add(edge);
+      return (on:boolean)=>{group.visible=on;};
+    }
     disk(p.radius,0xacb7bd,.35);disk(p.radius,0xc1c9d2,.85,p.radius-.16);
-    if(p.rect) group.scale.set((p.rect[2]-p.rect[0])/(2*p.radius),1,(p.rect[3]-p.rect[1])/(2*p.radius));
     return (on:boolean)=>{group.visible=on;};
   });
   return (run:RunState)=>rows.forEach((draw,i)=>draw(run.floorActive?.[i]??false,run.scaleAngle??0));

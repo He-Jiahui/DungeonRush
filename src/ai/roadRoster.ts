@@ -19,6 +19,19 @@ export const fighters: Fighter[] = [
   {"id": "mob.town.boltman", "name": "Gilt Boltman", "move": "shot", "attack": "Marked Bolt", "forces": 2, "visual": "humanoid", "faction": "watch"},
   {"id": "mob.town.linkboy", "name": "Link-Boy", "move": "call", "attack": "Raise the Link", "forces": 3, "visual": "humanoid", "faction": "watch"},
   {"id": "mob.town.bailiff", "name": "Gate-Bailiff", "move": "charge", "attack": "Toll-Bar Sweep", "forces": 6, "visual": "humanoid", "faction": "watch"},
+  {"id": "mob.crag.ram", "name": "Scree Ram", "move": "charge", "attack": "Scree Rush", "forces": 2, "visual": "beast", "faction": "wildlife"},
+  {"id": "mob.crag.talon", "name": "Scarpkin Talon", "move": "shot", "attack": "Perch Javelin", "forces": 2, "visual": "humanoid", "faction": "scarpkin"},
+  {"id": "mob.crag.shrike", "name": "Cliff Shrike", "move": "pounce", "attack": "Cliff Stoop", "forces": 1, "visual": "floater", "faction": "wildlife"},
+  {"id": "mob.crag.roostguard", "name": "Scarpkin Roost-Guard", "move": "sweep", "attack": "Wing Buffet", "forces": 6, "visual": "humanoid", "faction": "scarpkin"},
+  {"id": "mob.crag.gust", "name": "Gorge Gust", "move": "hook", "attack": "Gorge Pull", "forces": 2, "visual": "floater", "faction": "elemental"},
+  {"id": "mob.crag.screeling", "name": "Screeling", "move": "charge", "attack": "Stone Roll", "forces": 1, "visual": "golem", "faction": "elemental"},
+  {"id": "mob.crag.tor", "name": "Tor Elemental", "move": "ring", "attack": "Shelf Slam", "forces": 6, "visual": "golem", "faction": "elemental"},
+  {"id": "mob.crag.wayworn", "name": "Wayworn Pilgrim", "move": "hook", "attack": "Pilgrim Grasp", "forces": 2, "visual": "humanoid", "faction": "lingerers"},
+  {"id": "mob.crag.cupbearer", "name": "Pale Cupbearer", "move": "drain", "attack": "The Poured Cup", "forces": 3, "visual": "humanoid", "faction": "bloodless"},
+  {"id": "mob.crag.penitent", "name": "Hollow Penitent", "move": "sweep", "attack": "Scourge", "forces": 6, "visual": "humanoid", "faction": "interred"},
+  {"id": "mob.crag.laud", "name": "Laud", "move": "charge", "attack": "Pale Thrust", "forces": 2, "visual": "humanoid", "faction": "host"},
+  {"id": "mob.crag.lapse", "name": "Lapse", "move": "pool", "attack": "Ink Brand", "forces": 2, "visual": "humanoid", "faction": "umbral"},
+  {"id": "mob.crag.weigher", "name": "Lesser Weigher", "move": "ring", "attack": "The Turning Face", "forces": 6, "visual": "golem", "faction": "weighers"},
 ];
 
 const descriptions:Record<Move,string>={hook:'Hooks enemies in a short slowing arc.',shot:'Shoots a bolt that stops at cover.',charge:'Charges down the marked lane.',mark:'Calls a strike on marked ground. Interrupt the cast or leave the circle.',pounce:'Springs along the marked lane.',pool:'Spills burning ground underfoot.',sweep:'Sweeps enemies away in a broad cone.',call:'Interrupt the call before it reaches the watch.',ring:'A ring expands around the caster. Stand close or move away.',drain:'Drains a marked target and restores nearby allies.'};

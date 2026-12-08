@@ -46,6 +46,16 @@ export function dressRoad(l:DungeonLayout, root:THREE.Group, d:Disposer) {
     for(const x of [149,161]) {piece('box',x,10,106,.13,6,.13,0xbfb18a);piece('stone',x,7,106,3,.8,3,0x75908b);}
     for(let k=0;k<8;k++) {piece('box',154+k*4,11,225,2.1,3.2,.7,0x79624b);piece('round',154+k*4,12,224.5,.9,.9,.25,0xc99d54);}
   }
+  if(l.theme.style==='crag') {
+    for(const [x,z,height] of [[93,217,18],[107,217,18],[38,152,12],[74,152,12]]) {
+      const g=floor(x,z);piece('stone',x,g+height/2,z,4,height,4,0xa7a49d);
+      if(z===152) for(const side of [-1,1]) piece('stone',x+side*2.7,g+height*.74,z,2.2,6,1,0x93928d,-side*.62);
+    }
+    piece('box',100,44,217,17,2.3,3,0x9d9791);
+    for(let i=0;i<16;i++) {const x=128+i*.53;piece('box',x,9+rng.range(-2,2),134,.55,40,1.3, i%3?0x8db6bc:0xc2d0c8,.02);}
+    for(let i=0;i<12;i++){const x=rng.range(-38,12),z=rng.range(100,230);piece('stone',x,-9,z,8+rng.range(0,8),27,11,0x788390);}
+    for(let i=0;i<700;i++){const x=rng.range(25,114),z=rng.range(45,119);if(l.tiles[Math.floor(z)*l.cols+Math.floor(x)]===1)piece('round',x,floor(x,z)+.2,z,.2,.3,.2,i%2?0xa38a95:0xafa181);}
+  }
   const mat=d.add(new THREE.MeshStandardMaterial({roughness:.88,flatShading:true}));
   for(const [kind,batch] of batches){
     const geometry=kind==='box'?new THREE.BoxGeometry():kind==='roof'?new THREE.ConeGeometry(.7,1,4):kind==='stone'?new THREE.CylinderGeometry(.42,.55,1,6):new THREE.IcosahedronGeometry(.55,0);
