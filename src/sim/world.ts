@@ -1004,9 +1004,17 @@ export class World implements IWorld {
       if(e.intent.move.x||e.intent.move.z)for(const s of e.statuses.slice())if(getStatus(s.id).endOnMove)this.removeStatus(e,s.id);
       if(e.intent.jump)r.jumpBuffer=j.buffer;
       e.intent.jump=false;
-      if(r.jumpBuffer>1e-9 && !(e.air!>0) && r.jumpCooldown<=1e-9 && !e.stunned&&!e.rooted&&!e.dashing && (!e.action||e.action.phase==='recovery')){
-        e.air=j.airtime;r.jumpBuffer=0;r.jumpCooldown=j.airtime+j.cooldown;
-        for(const s of e.statuses.slice())if(getStatus(s.id).endOnJump)this.removeStatus(e,s.id);
+      if (r.jumpBuffer > 1e-9 && !e.air && r.jumpCooldown <= 1e-9 && !e.stunned && !e.dashing && (!e.action || e.action.phase === 'recovery')) {
+        const blocked = e.rooted && e.statuses.some(s => {
+          const def = getStatus(s.id);
+          return def.root && !def.endOnJump;
+        });
+        if (!blocked) {
+          e.air = j.airtime;
+          r.jumpBuffer = 0;
+          r.jumpCooldown = j.airtime + j.cooldown;
+          for (const s of e.statuses.slice()) if (getStatus(s.id).endOnJump) this.removeStatus(e, s.id);
+        }
       }
       r.jumpBuffer=Math.max(0,r.jumpBuffer-dt);r.jumpCooldown=Math.max(0,r.jumpCooldown-dt);
     }

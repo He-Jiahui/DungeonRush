@@ -8,6 +8,7 @@ import {allHazards} from '../../src/bosses/mechanics';
 import {getAbility} from '../../src/core/registry';
 import {GROUNDSWELL_ZONE} from '../../src/run/affixes';
 import {runEffects} from '../../src/sim/effects';
+import {meta, newProfile} from '../../src/meta';
 import {World} from '../../src/sim/world';
 installContent();
 const ids=['e.crusher.quake','e.thrall.cleave','e.sentinel.sweep','affix.groundswell','boss.abbot.undertow','boss.ysolde.ripple','boss.bellwarden.toll','boss.bellwarden.ropes'];
@@ -18,6 +19,25 @@ test('air lasts thirty ticks, has no invulnerability, and takes twenty-one groun
  for(let i=1;i<30;i++)w.step(SIM_DT);assert.equal(p.air,0);
  for(let i=0;i<21;i++){p.intent.jump=true;w.step(SIM_DT);assert.equal(p.air,0);}
  p.intent.jump=true;w.step(SIM_DT);assert.ok(p.air!>0);
+});
+test('Longcast jumps out of Planted Stance once every other root is clear', () => {
+  const {w,boss} = arena();
+  const kit = meta.buildMemberSpec(newProfile(), 'hawkreeve', {isPlayer:true, spec:1,
+    loadout:['hawk.lc.plant', 'hawk.lc.quiver', 'hawk.lc.stake', 'hawk.lc.whistle']});
+  const hawk = w.spawnPartyMember(kit, {x:25,z:25}, 0);
+  assert.ok(w.tryUseAbility(hawk, 'hawk.lc.plant'));
+  for (let i = 0; i < 36; i++) w.step(SIM_DT);
+  assert.ok(hawk.rooted && w.hasStatus(hawk, 'st.hawk.plant'));
+
+  w.applyStatus(hawk, 'st.hawk.root', {srcId:boss.id});
+  hawk.intent.jump = true;
+  w.step(SIM_DT);
+  assert.ok(!hawk.air && w.hasStatus(hawk, 'st.hawk.plant'));
+  w.removeStatus(hawk, 'st.hawk.root');
+  w.step(SIM_DT); // The buffered jump now has only the stance root to clear.
+  assert.ok(hawk.air! > 0, 'take off while Planted Stance is still active');
+  assert.equal(w.hasStatus(hawk, 'st.hawk.plant'), false);
+  assert.equal(hawk.rooted, false);
 });
 for(const id of ids)test(`${id}: low hit and all riders miss only inside the jump window or outside the footprint`,()=>{
  const zone=id==='affix.groundswell'?GROUNDSWELL_ZONE:allHazards().find(h=>h.abilityId===id)?.zone;
