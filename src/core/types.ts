@@ -339,8 +339,11 @@ export interface EffectCtx {
   amountMult?: number;
 }
 export type CustomEffectFn = ((world: IWorld, ctx: EffectCtx, params: Record<string, number | string | boolean>) => void) & {
-  /** Presentation hint for an opaque callback that schedules repeated applications to a target. */
-  readonly recurringPayload?: true;
+  /** Read by UI composition. The simulation invokes only the callback itself. */
+  readonly delivery?: {
+    readonly effects?: readonly EffectDef[];
+    readonly pulses?: {kind: 'heal' | 'cleanse'; count: number; interval: number};
+  };
 };
 
 // ───────────────────────────── abilities ─────────────────────────────

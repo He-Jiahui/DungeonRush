@@ -1,5 +1,5 @@
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
-import {buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
+import {delivers,buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
 const mark=status('st.marked'),bleed=status('st.hawk.bleed');
 const cone=(range:number)=>({kind:'cone',range,arcDeg:80} as const);
 const chain=(slug:string,i:number):Partial<AbilityDef>=>({tags:['basic',slug==='ts.chop'?'near':'far',slug==='ts.chop'?'melee':'ranged'],feel:i===3?'large':'small',castTime:.15,recovery:.34,comboWindow:1,comboNext:i<3?`hawk.${slug}${i+1}`:undefined});
@@ -18,10 +18,11 @@ export const statuses=[
  buff('st.hawk.open','Opening','Your next far attack deals extra damage.',5,{castModifier:{tag:'far',potency:1.3,consume:true}}),
  buff('st.hawk.close','Closing','Your next near attack deals extra damage.',5,{castModifier:{tag:'near',potency:1.3,consume:true}}),
 ];
+const hawkFollowers = [10, 11].map(power => zone(circle(1.8),'self',86400,1,[damage(power,target,[script('hawk.extraRake')])],{followSpeed:12,visual:'hawk_follow',bound:{fiend:'hawk',hold:'heel',cap:1}}));
 const stride=(side:'near'|'far'):EffectDef=>({type:'custom',id:'hawk.stride',params:{side}});
 export const customEffects:Record<string,CustomEffectFn>={
  'hawk.command':(w,c)=>{if(c.target)w.commandLeash(c.caster,c.target,c);},
- 'hawk.call':(w,c)=>{if(w.zones.some(z=>z.ownerId===c.caster.id&&z.abilityId==='hawk.follower'))return;w.applyEffects(c.caster,[zone(circle(1.8),'self',86400,1,[damage(c.caster.specId==='hawkreeve.skyleash'?11:10,target,[script('hawk.extraRake')])],{followSpeed:12,visual:'hawk_follow',bound:{fiend:'hawk',hold:'heel',cap:1}})],{...c,abilityId:'hawk.follower'});},
+ 'hawk.call':delivers({effects: hawkFollowers}, (w,c)=>{if(w.zones.some(z=>z.ownerId===c.caster.id&&z.abilityId==='hawk.follower'))return;w.applyEffects(c.caster,[hawkFollowers[c.caster.specId==='hawkreeve.skyleash'?1:0]],{...c,abilityId:'hawk.follower'});}),
  'hawk.extraRake':(w,c)=>{if(w.hasStatus(c.caster,'st.hawk.mews'))w.applyEffects(c.caster,[damage(w.hasStatus(c.caster,'st.hawk.mewsPower')?50.4:42)],c);},
  'hawk.drag':(w,c)=>{const t=c.target;if(!t)return;w.applyEffects(c.caster,t.knockbackImmune?[status('st.hawk.slow')]:[{type:'displace',mode:'pull',shape:target,distance:6},status('st.hawk.root')],c);},
  'hawk.firstMark':(w,c)=>{const e=w.enemiesOf(c.caster).filter(e=>Math.hypot(e.pos.x-c.caster.pos.x,e.pos.z-c.caster.pos.z)<=10).sort((a,b)=>a.id-b.id)[0];if(e)w.applyStatus(e,'st.marked',{srcId:c.caster.id});},

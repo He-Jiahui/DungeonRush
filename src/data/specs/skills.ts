@@ -12,8 +12,8 @@ export const self = (id:string):EffectDef => ({type:'status',status:id,affects:'
 export const interrupt = (lockout:number,shape:Shape=target):EffectDef => ({type:'interrupt',shape,lockout});
 export const cleanse = (count:number,shape:Shape=target):EffectDef => ({type:'cleanse',count,shape});
 export const detonate = (amount:number,refund=0,shape:Shape=target):EffectDef => ({type:'detonate',shape,refund,bonus:[damage(amount)]});
-export function recurringPayload(handler: CustomEffectFn): CustomEffectFn {
-  return Object.assign(handler, { recurringPayload: true as const });
+export function delivers(delivery: NonNullable<CustomEffectFn['delivery']>, handler: CustomEffectFn): CustomEffectFn {
+  return Object.assign(handler, { delivery });
 }
 export const script = (id:string):EffectDef => ({type:'custom',id});
 export const dash = (distance:number,direction:'aim'|'back'|'toTarget',iframes=false,onArrive?:EffectDef[]):EffectDef => ({type:'dash',distance,direction,through:true,iframes,duration:.18,onArrive});

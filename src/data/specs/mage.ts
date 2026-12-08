@@ -1,5 +1,5 @@
 import type {AbilityDef, ClassDef, CustomEffectFn, EffectDef, SpecDef} from '../../core/types';
-import {recurringPayload,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
+import {delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
 const heat='st.mage.heat', chill=status('st.chilled'), ignite=status('st.ignited');
 const root=status('st.mage.rimebound',target,1.5);
 const cone={kind:'cone',range:8,arcDeg:80} as const;
@@ -23,7 +23,7 @@ export const statuses=[
 export const customEffects:Record<string,CustomEffectFn>={
   'mage.addHeat':(w,c,p)=>{if(c.caster.specId!=='mage.emberquill')return;const stacks=w.applyStatus(c.caster,heat,{srcId:c.caster.id,stacks:Number(p.amount)});if(stacks?.stacks===5)w.applyStatus(c.caster,'st.mage.hotbrand',{srcId:c.caster.id});},
   'mage.spendHeat':(w,c)=>{if(w.getStatus(c.caster,heat)?.stacks===5)w.removeStatus(c.caster,heat);},
-  'mage.sear':recurringPayload((w,c)=>{const n=w.getStatus(c.caster,heat)?.stacks??0;w.removeStatus(c.caster,heat);w.removeStatus(c.caster,'st.mage.hotbrand');for(let i=1;i<=3;i++)w.schedule(i,()=>{if(c.caster.alive)w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*(.05+.01*n),{abilityId:c.abilityId,hot:true});});}),
+  'mage.sear':delivers({pulses: {kind: 'heal', count: 3, interval: 1}}, (w,c)=>{const n=w.getStatus(c.caster,heat)?.stacks??0;w.removeStatus(c.caster,heat);w.removeStatus(c.caster,'st.mage.hotbrand');for(let i=1;i<=3;i++)w.schedule(i,()=>{if(c.caster.alive)w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*(.05+.01*n),{abilityId:c.abilityId,hot:true});});}),
   'mage.shatter':(w,c)=>{const e=c.target;if(e&&(e.rooted||e.stunned||w.hasStatus(e,'st.chilled')))w.applyEffects(c.caster,[damage(130),damage(80,circle(4,'target'))],c);},
   'mage.hail':(w,c)=>{if(c.target)w.applyEffects(c.caster,[damage(w.hasStatus(c.target,'st.chilled')?36.4:28)],c);},
   'mage.whiteout':(w,c)=>{const e=c.target;if(!e)return;const key=`whiteout:${c.caster.id}`;const last=Number(e.custom[key+'last']??-100);const ticks=w.time-last>.8?1:Number(e.custom[key]??0)+1;e.custom[key]=ticks;e.custom[key+'last']=w.time;if(ticks===3)w.applyStatus(e,'st.mage.frozen',{srcId:c.caster.id});},

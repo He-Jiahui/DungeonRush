@@ -19,6 +19,7 @@ function hasAreaPayload(effect: Extract<EffectDef, {type: 'zone'}>): boolean {
 
 function deliveryModifiers(def: AbilityDef) {
   let area = false, overtime = false;
+  const visitedHandlers = new Set<string>();
   const visited = new Set<string>();
   const effects = effectPayloads([...def.effects, ...(def.channelEffects ?? [])]);
   // A status may apply another status or reapply itself. Expand each definition only once per skill.
@@ -43,7 +44,13 @@ function deliveryModifiers(def: AbilityDef) {
     } else {
       area ||= effect.affects !== 'self' && !(effect.type === 'damage' && effect.maxTargets === 1) &&
         'shape' in effect && !!effect.shape && effect.shape.kind !== 'target';
-      if (effect.type === 'custom') overtime ||= !!getCustomEffect(effect.id).recurringPayload;
+      if (effect.type === 'custom' && !visitedHandlers.has(effect.id)) {
+        visitedHandlers.add(effect.id);
+        const delivery = getCustomEffect(effect.id).delivery;
+        if (delivery?.effects) effectPayloads(delivery.effects, effects);
+        const pulses = delivery?.pulses;
+        if (pulses && pulses.count > 1 && pulses.interval > 0) overtime = true;
+      }
       if (effect.type === 'status') visitStatus(effect.status);
     }
   }
