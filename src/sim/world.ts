@@ -1,3 +1,4 @@
+import { collapse, gatheringDeath, resetChainIfQuiet } from './gathering';
 import type { Msg } from '../i18n/types';
 import { applyStatMods, defaultStats, ARMOR_CAP } from '../core/stats';
 import { getAbility, getBrainFactory, getClass, getEnemy, getStatus, hasAbility, hasBrain, hasClass } from '../core/registry';
@@ -45,6 +46,8 @@ const finiteOr = (x: number, fallback: number): number => (Number.isFinite(x) ? 
 
 /** The deterministic headless combat simulation. See IWorld in src/core/types.ts for the public contract. */
 export class World implements IWorld {
+  partyMode: import('../core/types').PartyMode = 'party';
+  bloodKinship = false;
   time = 0;
   tick = 0;
   readonly rng: Rng;
@@ -264,12 +267,19 @@ export class World implements IWorld {
     base = applyStatMods(base, opts.extraMods ?? []);
     const e = this.baseEntity('enemy', 'hostile', def.id, def.name, base, pos, opts.yaw ?? 0, def.radius);
     e.tier = def.tier;
+    e.traits = def.traits;
+    const rooted = def.traits?.includes('rooted');
+    if (rooted) e.baseStats.moveSpeed = e.stats.moveSpeed = 0;
+    e.stance = def.traits?.includes('dormant') ? 'dormant' : def.traits?.includes('hold') ? 'hold' : undefined;
     e.abilities = this.abilityStates(def.abilities.map((id) => getAbility(id)));
+    for (const [trait,id] of [['caller','mw.call'],['summoner','mw.summon']] as const) {
+      if (def.traits?.includes(trait)) e.abilities.push(...this.abilityStates([getAbility(id)]));
+    }
     e.packId = opts.packId ?? null;
     e.inCombat = opts.inCombat ?? false;
     e.aggroRadius = def.aggroRadius;
     e.forces = opts.forces ?? def.forces;
-    e.knockbackImmune = def.knockbackImmune ?? (def.tier === 'boss' || def.tier === 'miniboss');
+    e.knockbackImmune = rooted || (def.knockbackImmune ?? (def.tier === 'boss' || def.tier === 'miniboss'));
     e.visual = def.visual;
     e.tags = [...(def.tags ?? []), ...(opts.tags ?? [])];
     if (opts.summonerId !== undefined) {
@@ -281,6 +291,7 @@ export class World implements IWorld {
     e.custom.hpMult = hpMult;
     e.custom.dmgMult = dmgMult;
     this.register(e);
+    if (e.stance === 'dormant') this.applyStatus(e,'st.e.dormant');
     for (const st of def.spawnStatuses ?? []) this.applyStatus(e, st, { srcId: null });
     for (const st of opts.statuses ?? []) this.applyStatus(e, st, { srcId: null });
     if (hasBrain(def.brain)) e.brain = getBrainFactory(def.brain)(e, this, def.brainParams ?? {});
@@ -398,6 +409,10 @@ export class World implements IWorld {
     const i = target.statuses.findIndex((s) => s.id === statusId);
     if (i < 0) return false;
     target.statuses.splice(i, 1);
+    if (expired && statusId === 'st.e.fallen') {
+      target.hp = target.stats.maxHp*.4;
+      target.custom.wakingUntil = this.time+1;
+    }
     this.rt(target).snaps.delete(statusId);
     const def = getStatus(statusId);
     if (def.mods && def.mods.length) this.recomputeStats(target);
@@ -517,7 +532,7 @@ export class World implements IWorld {
     target.hp -= hpLoss;
     const dealt = Math.min(hpLoss, Math.max(0, before));
     const overkill = Math.max(0, hpLoss - dealt);
-    const killed = target.hp <= 0;
+    const killed = target.hp <= 0 && !collapse(this,target);
     res.dealt = dealt;
     res.absorbed = absorbed;
     res.killed = killed;
@@ -679,6 +694,11 @@ export class World implements IWorld {
   }
 
   resetHostile(hostile: Entity, healToFull = false): void {
+    if (hostile.traits?.length) {
+      hostile.custom.generation = Number(hostile.custom.generation ?? 0)+1;
+      for (const h of this.hostiles()) if (h.tags.includes('summoner:'+hostile.id)) this.despawn(h.id);
+      delete hostile.custom.called; delete hostile.custom.phaseAt; delete hostile.custom.wakingUntil;
+    }
     hostile.threat = {};
     hostile.inCombat = false;
     hostile.targetId = null;
@@ -706,8 +726,9 @@ export class World implements IWorld {
   }
 
   interrupt(e: Entity, opts: { lockout?: number; byId?: number | null; force?: boolean } = {}): boolean {
+    const phased = this.hasStatus(e,'st.phased') && this.removeStatus(e,'st.phased');
     const a = e.action;
-    if (!a) return false;
+    if (!a) return phased;
     if (a.phase === 'recovery') {
       if (opts.force) this.endAction(e);
       return false;
@@ -727,6 +748,7 @@ export class World implements IWorld {
     e.alive = false;
     e.hp = 0;
     e.deathTime = this.time;
+    gatheringDeath(this,e);
     this.endAction(e);
     const r = this.rt(e);
     r.dash = null;
@@ -822,6 +844,7 @@ export class World implements IWorld {
 
   step(dt: number): void {
     if (!(dt > 0) || !Number.isFinite(dt)) return;
+    resetChainIfQuiet(this);
     this.runScheduled();
 
     const n = this.entities.length;

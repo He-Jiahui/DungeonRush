@@ -552,6 +552,8 @@ export interface Brain {
 export type BrainFactory = (self: Entity, world: IWorld, params: Record<string, number | string | boolean>) => Brain;
 
 export interface Entity {
+  traits?: CreatureTrait[];
+  stance?: 'wander' | 'hold' | 'dormant';
   partySeat?: PartySeat;
   companionOrdinal?: number;
   id: number;
@@ -862,6 +864,7 @@ export interface DungeonLayout {
 // ───────────────────────────── events ─────────────────────────────
 
 export type SimEvent =
+  | { type: 'gatherTell'; pos: Vec2; end?: Vec2; radius: number; duration: number }
   | { type: 'spawn'; id: number }
   | { type: 'despawn'; id: number }
   | { type: 'damage'; srcId: number | null; targetId: number; amount: number; absorbed: number; crit: boolean; school: School; pos: Vec2; feel: FeelTier; killed: boolean; abilityId?: string; dot?: boolean; overkill?: number }
@@ -953,6 +956,8 @@ export interface ProjectileSpec {
 }
 
 export interface IWorld {
+  partyMode?: PartyMode;
+  bloodKinship?: boolean;
   readonly time: number;
   readonly tick: number;
   readonly rng: Rng;

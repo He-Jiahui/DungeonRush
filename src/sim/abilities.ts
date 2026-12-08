@@ -173,7 +173,7 @@ export function checkUse(w: World, e: Entity, requested: string, aim: AimInput |
     return { check: 'unknown' };
   }
   const def = state.def;
-  if (e.stunned) return { check: 'cc', state };
+  if (e.stunned || w.hasStatus(e,'st.phased') || w.time < Number(e.custom.wakingUntil ?? 0)) return { check: 'cc', state };
   if (e.silenced && !w.isBasic(e, id)) return { check: 'cc', state };
   const a = e.action;
   if (a) {

@@ -474,6 +474,16 @@ export class FxSystem {
         }
         break;
       }
+      case 'gatherTell': {
+        const t = this.spawn(K.SHAPEFLASH, ev.duration);
+        t.x = ev.pos.x; t.z = ev.pos.z;
+        t.sk = ev.end ? DK.line : DK.ring;
+        t.a = ev.end ? Math.hypot(ev.end.x-t.x, ev.end.z-t.z) : Math.max(0, ev.radius-.14);
+        t.b = ev.end ? ev.radius : ev.radius;
+        t.yaw = ev.end ? Math.atan2(ev.end.x-t.x,ev.end.z-t.z) : 0;
+        t.color.setHex(0x664a82); t.rim.setHex(0xbb8aca);
+        break;
+      }
       case 'staggered': {
         const v = this.d.actors.get(ev.id);
         const e = world.getEntity(ev.id);

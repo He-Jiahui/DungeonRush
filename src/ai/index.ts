@@ -1,3 +1,4 @@
+import { registerGathering } from '../sim/gathering';
 /**
  * AI module entry point: navigation, enemy brains + trash rosters, companion and autoplay brains.
  */
@@ -16,6 +17,7 @@ export { MELEE_SLOT_CAP, meleeSlotHolders } from './slots';
  */
 export function registerAi(): void {
   if (hasBrain('ai.melee')) return;
+  registerGathering();
   registerStatuses(ENEMY_STATUSES);
   registerStatuses(MOON_ENEMY_STATUSES);
   registerAbilities(ENEMY_ABILITIES);

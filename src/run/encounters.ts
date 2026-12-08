@@ -3,7 +3,8 @@
  * spawn-budget pattern), and lay a pack out in a loose formation around its anchor.
  */
 import type { Rng, Vec2 } from '../core/types';
-import type { SpawnEntry, SpawnTable } from './blueprint';
+import { getEnemy } from '../core/registry';
+import type { PackSpec, SpawnEntry, SpawnTable } from './blueprint';
 
 function weightedPick(rng: Rng, entries: readonly SpawnEntry[]): SpawnEntry {
   let total = 0;
@@ -25,15 +26,16 @@ export function rollComposition(table: SpawnTable, budget: number, elite: boolea
   const counts = new Map<string, number>();
   let left = Math.max(0, Math.floor(budget));
   if (elite) {
-    out.push(table.elite.id);
-    left -= table.elite.cost;
+    const pick = table.elitePool?.length ? weightedPick(rng, table.elitePool) : table.elite;
+    out.push(pick.id);
+    left -= pick.cost;
   }
-  while (out.length < table.maxCount) {
+  while (out.length < Math.min(7, table.maxCount)) {
     const choices = table.entries.filter((e) => e.cost <= left && (counts.get(e.id) ?? 0) < (e.max ?? Infinity));
     if (choices.length === 0) break;
     const e = weightedPick(rng, choices);
     const have = counts.get(e.id) ?? 0;
-    const n = Math.max(1, Math.min(e.group ?? 1, Math.floor(left / e.cost), (e.max ?? Infinity) - have, table.maxCount - out.length));
+    const n = Math.max(1, Math.min(e.group ?? 1, Math.floor(left / e.cost), (e.max ?? Infinity) - have, Math.min(7, table.maxCount) - out.length));
     for (let i = 0; i < n; i++) out.push(e.id);
     counts.set(e.id, have + n);
     left -= n * e.cost;
@@ -51,9 +53,9 @@ export function rollComposition(table: SpawnTable, budget: number, elite: boolea
 export function minRolledForces(table: SpawnTable, budget: number, elite: boolean): number {
   const cheapest = table.entries.reduce((m, e) => Math.min(m, e.cost), Infinity);
   if (!Number.isFinite(cheapest)) return 0;
-  const head = elite ? table.elite.cost : 0;
+  const head = elite ? (table.elitePool?.length ? Math.min(...table.elitePool.map(e => e.cost)) : table.elite.cost) : 0;
   const underSpent = Math.max(0, Math.floor(Number.isFinite(budget) ? budget : 0)) - (cheapest - 1);
-  const capped = head + Math.max(0, table.maxCount - (elite ? 1 : 0)) * cheapest;
+  const capped = head + Math.max(0, Math.min(7, table.maxCount) - (elite ? 1 : 0)) * cheapest;
   let exhausted = head;
   for (const e of table.entries) if (e.cost === cheapest) exhausted += (e.max ?? Infinity) * e.cost;
   const twoBodies = head + (elite ? 1 : 2) * cheapest;
@@ -63,7 +65,7 @@ export function minRolledForces(table: SpawnTable, budget: number, elite: boolea
 /** planned forces of a composition, from table costs (used before the enemies exist) */
 export function compositionCost(table: SpawnTable, ids: readonly string[]): number {
   let sum = 0;
-  for (const id of ids) sum += id === table.elite.id ? table.elite.cost : (table.entries.find((e) => e.id === id)?.cost ?? 0);
+  for (const id of ids) sum += id === table.elite.id ? table.elite.cost : (table.elitePool?.find(e => e.id === id)?.cost ?? table.entries.find((e) => e.id === id)?.cost ?? 0);
   return sum;
 }
 
@@ -71,7 +73,23 @@ export function compositionCost(table: SpawnTable, ids: readonly string[]): numb
  * Formation slots around an anchor: the first body stands at the anchor, the rest on a loose ring (2–2.8 m)
  * with seeded angular jitter so packs do not look stamped.
  */
-export function formation(anchor: Vec2, count: number, rng: Rng): Vec2[] {
+export function formation(anchor: Vec2, count: number, rng: Rng, spec: Pick<PackSpec, 'formation'|'posts'|'facing'> = {}, ids: string[] = []): Vec2[] {
+  if (spec.formation === 'posts') {
+    if (!spec.posts || spec.posts.length < count) throw new Error('Each guard needs an authored post');
+    return spec.posts.slice(0, count).map(p => ({ ...p }));
+  }
+  if (spec.formation === 'ranks' || spec.formation === 'scatter') {
+    const yaw = spec.facing ?? 0;
+    const back = ids.map(id => ['caster','shooter','caller','summoner','controller','warcaster'].includes(getEnemy(id).role ?? ''));
+    const row = [0,0];
+    return Array.from({length:count}, (_,i) => {
+      const rank = Number(back[i] ?? false);
+      const width = back.filter(v => Number(v) === rank).length;
+      const x = spec.formation === 'scatter' ? (i%3-1)*5+rng.range(-.3,.3) : (row[rank]++-(width-1)/2)*2.5;
+      const z = spec.formation === 'scatter' ? (Math.floor(i/3)-1)*5+rng.range(-.3,.3) : -4.5*rank;
+      return {x:anchor.x+x*Math.cos(yaw)+z*Math.sin(yaw), z:anchor.z-x*Math.sin(yaw)+z*Math.cos(yaw)};
+    });
+  }
   const out: Vec2[] = [{ x: anchor.x, z: anchor.z }];
   const ringCount = count - 1;
   const a0 = rng.range(0, Math.PI * 2);

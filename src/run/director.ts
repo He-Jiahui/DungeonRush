@@ -1,3 +1,5 @@
+import { BODY_CAP, chainPack, cue, engaged } from '../sim/gathering';
+import { validatePatrol } from './patrol';
 import type { Msg } from '../i18n/types';
 /**
  * The run director: owns every hostile of a run and drives the timed dungeon — phases, rooms and doors, idle packs,
@@ -47,6 +49,11 @@ const FIRST_PACK_ID = 1000;
 const BOSS_CHECKPOINT_OFFSET = 4;
 
 interface PackCtl {
+  pending?: { id: string; pos: Vec2 }[];
+  revealAt?: number;
+  target?: number;
+  courtAt?: number;
+  nextTell?: number;
   room: RoomCtl;
   spec: PackSpec;
   packId: number;
@@ -145,6 +152,7 @@ class RunDirector implements IRunDirector {
 
   constructor(world: IWorld, options: RunOptions) {
     this.world = world;
+    world.partyMode=options.partyMode;
     this.adaptive = new AdaptiveDirector(options.partyMode);
     this.bp = getBlueprint(options.dungeonId);
     this.rng = world.rng.fork('run.director');
@@ -179,6 +187,7 @@ class RunDirector implements IRunDirector {
       respawns: {},
       result: null,
     };
+    world.bloodKinship=this.state.affixes.some(a=>a.id==='affix.kinship');
     this.affixes = createAffixRuntime(this.state.affixes.map((a) => a.id), {
       world,
       dmgMult: () => this.state.scaling.dmgMult,
@@ -225,6 +234,7 @@ class RunDirector implements IRunDirector {
     if (this.terminal()) return;
     if (this.wipeTimer === null) {
       for (const room of this.rooms) {
+        if (room.packs.some(p=>p.spec.court || p.pending?.length)) this.updateGathering(room);
         if (room.arena) this.updateArena(room, room.arena, step);
         if (room.boss) this.updateBoss(room, room.boss);
         if (room.packs.length > 0 && room.rt.state !== 'cleared' && this.packsDone(room)) this.clearRoom(room);
@@ -311,6 +321,7 @@ class RunDirector implements IRunDirector {
 
   private spawnPacks(): void {
     const layout = this.world.layout;
+    if (this.bp.packs.filter(p=>p.patrol).length>1) throw new Error('Only one patrol per dungeon');
     for (const spec of this.bp.packs) {
       if (spec.needsFloorAt) {
         const i = cellIndex(layout, spec.needsFloorAt);
@@ -321,15 +332,54 @@ class RunDirector implements IRunDirector {
       const table = this.table(spec.table);
       const ids = rollComposition(table, spec.budget, !!spec.elite, this.rng);
       const pack: PackCtl = { room, spec, packId: this.nextPackId++, members: [], forces: 0 };
-      const facing = yawTo(spec.at, room.def.entry);
-      const slots = formation(spec.at, ids.length, this.rng);
+      const facing = spec.facing ?? yawTo(spec.at, room.def.entry);
+      const slots = formation(spec.at, ids.length, this.rng, {...spec,facing}, ids);
       ids.forEach((id, k) => {
-        const e = this.spawnHostile(id, slots[k], this.spawnOpts(pack.packId, facing, false, 'pack'));
-        pack.members.push(e.id);
-        pack.forces += e.forces;
-        this.memberOf.set(e.id, { kind: 'pack', room, pack });
+        pack.forces += getEnemy(id).forces;
+        if (spec.ambush && k>0) (pack.pending ??= []).push({id,pos:slots[k]});
+        else this.placeMember(pack,id,slots[k],facing);
       });
       room.packs.push(pack);
+    }
+  }
+
+  private placeMember(pack:PackCtl,id:string,pos:Vec2,facing:number):Entity {
+    const {room,spec}=pack;
+    const e=this.spawnHostile(id,pos,this.spawnOpts(pack.packId,facing,false,'pack'));
+    e.custom.room=spec.room; e.custom.optional=!!spec.optional; e.custom.postYaw=facing;
+    e.stance=spec.stance ?? e.stance;
+    if(e.stance==='dormant') this.world.applyStatus(e,'st.e.dormant');
+    if(spec.court) e.tags.push('court:'+spec.court.id);
+    if(spec.patrol){
+      const route=spec.patrol.map(p=>({x:p.x+pos.x-spec.at.x,z:p.z+pos.z-spec.at.z}));
+      validatePatrol(this.world,room.def,[e.pos,...route],e.radius);
+      e.custom.patrol=route; e.stance='hold';
+    }
+    pack.members.push(e.id); this.memberOf.set(e.id,{kind:'pack',room,pack});
+    return e;
+  }
+
+  private updateGathering(room:RoomCtl):void {
+    const w=this.world;
+    for(const pack of room.packs){
+      if(pack.pending?.length && pack.revealAt!==undefined && w.time>=pack.revealAt){
+        while(pack.pending.length && engaged(w).length<BODY_CAP){
+          const body=pack.pending.shift()!;
+          const e=this.placeMember(pack,body.id,body.pos,pack.spec.facing ?? yawTo(pack.spec.at,room.def.entry));
+          w.alertPack(e,pack.target ?? this.player.id);
+        }
+      }
+      if(!pack.spec.court?.head)continue;
+      const head=pack.members.map(id=>w.getEntity(id)).find(e=>e?.alive);
+      if(!head)continue;
+      const satellites=room.packs.filter(p=>p!==pack && !p.spec.optional && p.spec.court?.id===pack.spec.court!.id);
+      for(const other of satellites){
+        const guard=other.members.map(id=>w.getEntity(id)).find(e=>e?.alive && !e.inCombat);
+        if(!guard)continue;
+        if(head.inCombat && pack.courtAt!==undefined && w.time>=pack.courtAt)chainPack(w,head,guard,pack.target ?? this.player.id);
+        else if(!head.inCombat && w.time >= (pack.nextTell??0))cue(w,head.pos,1.1,.12,guard.pos);
+      }
+      if(!head.inCombat){pack.courtAt=undefined;if(w.time >= (pack.nextTell??0))pack.nextTell=w.time+1;}
     }
   }
 
@@ -342,7 +392,7 @@ class RunDirector implements IRunDirector {
         table: this.table(spec.table),
         waves: spec.waves.map((w) => ({
           spec: w, packId: this.nextPackId++, planned: Math.round(this.waveBudget(w, 0)),
-          minimum: minRolledForces(this.table(spec.table), this.waveBudget(w, -Math.max(0, TUNING.run.adaptiveRange)), !!w.elite),
+          minimum: minRolledForces(this.table(w.table ?? spec.table), this.waveBudget(w, -Math.max(0, TUNING.run.adaptiveRange)), !!w.elite),
           pending: [], portals: [], members: [],
           spawned: false, cleared: false, spawnForces: 0, killedForces: 0,
         })),
@@ -378,6 +428,18 @@ class RunDirector implements IRunDirector {
 
   private onWorldEvent(ev: SimEvent): void {
     if (this.terminal()) return;
+    if (ev.type==='aggro') {
+      const m=this.memberOf.get(ev.id);
+      if(m?.kind==='pack'){
+        const p=m.pack;
+        p.target=ev.targetId;
+        if(p.spec.court?.head) p.courtAt ??= this.world.time+8;
+        if(p.pending?.length && p.revealAt===undefined){
+          p.revealAt=this.world.time+1.2;
+          for(const b of p.pending)cue(this.world,b.pos,1.2,.9);
+        }
+      }
+    }
     if (ev.type === 'death' || ev.type === 'bossPhase') this.queue.push(ev);
     else if (ev.type === 'damage' && (this.affixes.wantsDamage || this.solo)) this.queue.push(ev);
     else if (ev.type === 'combo' && this.solo) this.queue.push(ev);
@@ -518,7 +580,7 @@ class RunDirector implements IRunDirector {
   }
 
   private packsDone(room: RoomCtl): boolean {
-    return room.packs.every((p) => p.spec.optional || this.living(p.members) === 0);
+    return room.packs.every((p) => p.spec.optional || (!p.pending?.length && this.living(p.members) === 0));
   }
 
   private clearRoom(room: RoomCtl, silent = false): void {
@@ -615,7 +677,9 @@ class RunDirector implements IRunDirector {
       case 'warn':
         a.timer -= dt;
         if (a.timer <= 0) {
-          this.spawnWave(room, a.waves[a.current]);
+          const wave=a.waves[a.current];
+          if(wave.spec.ambush && engaged(this.world).length + wave.pending.length > BODY_CAP) return;
+          this.spawnWave(room, wave);
           a.state = 'fighting';
         }
         return;
@@ -651,8 +715,12 @@ class RunDirector implements IRunDirector {
     a.state = 'warn';
     a.timer = WAVE_WARN;
     a.lowTimer = 0;
-    wave.pending = rollComposition(a.table, this.waveBudget(wave.spec, this.state.scaling.adaptive), !!wave.spec.elite, this.rng);
+    wave.pending = rollComposition(wave.spec.table ? this.table(wave.spec.table) : a.table, this.waveBudget(wave.spec, this.state.scaling.adaptive), !!wave.spec.elite, this.rng);
     wave.portals = this.pickPortals(room);
+    if (wave.spec.ambush) {
+      a.timer=Math.max(1.2,a.timer);
+      for(const pos of wave.portals)cue(this.world,pos,a.timer,3);
+    }
     room.rt.wave = i + 1;
     const of = a.waves.length;
     this.world.emit({ type: 'waveStart', roomId: room.spec.id, wave: i + 1, of });
@@ -980,7 +1048,7 @@ class RunDirector implements IRunDirector {
   private projectedForces(): number {
     let total = this.state.forces;
     for (const room of this.rooms) {
-      for (const p of room.packs) if (!p.spec.optional) total += this.livingForces(p.members);
+      for (const p of room.packs) if (!p.spec.optional) total += this.livingForces(p.members) + (p.pending?.reduce((sum,b)=>sum+getEnemy(b.id).forces,0) ?? 0);
       if (room.arena) for (const w of room.arena.waves) total += w.spawned ? this.livingForces(w.members) : w.planned;
     }
     return total;

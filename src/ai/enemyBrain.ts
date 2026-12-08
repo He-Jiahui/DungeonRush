@@ -1,3 +1,4 @@
+import { cue, gatheringAction } from '../sim/gathering';
 /**
  * Trash-enemy brains: one behavior tree per archetype assembled from shared leaves.
  *
@@ -129,7 +130,8 @@ function perceive(bb: EnemyBB, dt: number): void {
 
   if (!self.inCombat && !bb.returning && bb.now >= bb.nextPerceive) {
     bb.nextPerceive = bb.now + PERCEIVE_INTERVAL;
-    const r2 = self.aggroRadius * self.aggroRadius;
+    const radius = self.stance === 'dormant' ? Number(self.custom.wakeRadius ?? 7) : self.aggroRadius;
+    const r2 = radius * radius;
     let spotted: Entity | null = null;
     let best = Infinity;
     for (const m of party) {
@@ -197,7 +199,7 @@ function pickAbility(bb: EnemyBB, allow: (d: AbilityDef) => boolean): AbilityDef
   let options = 0;
   for (const st of self.abilities) {
     const d = st.def;
-    if (!allow(d) || d.targeting === 'ally') continue;
+    if (d.tags?.includes('gather') || !allow(d) || d.targeting === 'ally') continue;
     if (d.id === bb.signature || d.id === bb.support || d.id === bb.special) continue;
     if (bb.world.canUse(self, d.id) !== 'ok') continue;
     if (!abilityReaches(self, target, d)) continue;
@@ -328,7 +330,7 @@ function draggedOff(bb: EnemyBB): boolean {
 
 function leashBranch(): BtNode<EnemyBB> {
   return new Sequence<EnemyBB>([
-    new Condition((bb) => bb.self.inCombat && (draggedOff(bb) || bb.noPartyTime >= NO_PARTY_RESET)),
+    new Condition((bb) => bb.self.inCombat && !bb.self.traits?.includes('rooted') && (draggedOff(bb) || bb.noPartyTime >= NO_PARTY_RESET)),
     new Action((bb) => {
       const { self, world } = bb;
       if (bb.hasSlot) releaseMeleeSlot(world, self);
@@ -751,6 +753,35 @@ export class EnemyBrain implements Brain {
       return;
     }
     perceive(this.bb, dt);
+    if (self.inCombat && self.stance === 'dormant' && world.removeStatus(self,'st.e.dormant')) self.custom.wakingUntil=world.time+1.2;
+    if (world.time < Number(self.custom.wakingUntil ?? 0)) return;
+    if (!self.inCombat && (self.stance === 'hold' || self.stance === 'dormant')) {
+      const route=self.custom.patrol as Vec2[] | undefined;
+      if(route){
+        if(this.bb.returning || self.custom.resumePatrol){
+          self.custom.post=route.reduce((best,p,i)=>vdist(p,self.pos)<vdist(route[best],self.pos)?i:best,0);
+          self.custom.resumePatrol=false; this.bb.returning=false;
+        }
+        const index=Number(self.custom.post ?? 0), point=route[index];
+        if(world.time>=Number(self.custom.holdUntil??0)){
+          if(this.bb.nav.moveToward(self,world,point,{stopDist:.15,speed:.45})){
+            self.custom.post=(index+1)%route.length; self.custom.holdUntil=world.time+3;
+          }
+          if(world.time>=Number(self.custom.pathTell??0)){
+            const d=Math.max(1,vdist(self.pos,point)/12);
+            cue(world,self.pos,1,.1,{x:self.pos.x+(point.x-self.pos.x)/d,z:self.pos.z+(point.z-self.pos.z)/d});self.custom.pathTell=world.time+1;
+          }
+        }
+        self.homePos={...self.pos}; return;
+      }
+      if (this.bb.returning && this.bb.nav.moveToward(self,world,self.homePos,{stopDist:.08})) {
+        world.teleport(self,self.homePos); this.bb.returning=false;
+      }
+      if (!this.bb.returning) self.intent.aimYaw=Number(self.custom.postYaw ?? self.yaw);
+      return;
+    }
+    if(self.inCombat && self.custom.patrol)self.custom.resumePatrol=true;
+    if (self.traits && this.bb.target && !draggedOff(this.bb) && gatheringAction(world,self,this.bb.target)) return;
     this.tree.tick(dt);
   }
 

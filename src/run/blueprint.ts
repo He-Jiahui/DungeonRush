@@ -19,6 +19,7 @@ export interface SpawnEntry {
 
 export interface SpawnTable {
   entries: SpawnEntry[];
+  elitePool?: SpawnEntry[];
   /** enemy used when a pack / wave asks for an elite */
   elite: { id: string; cost: number };
   /** hard cap on bodies per pack / wave so pulls stay readable */
@@ -26,6 +27,13 @@ export interface SpawnTable {
 }
 
 export interface PackSpec {
+  formation?: 'ring' | 'ranks' | 'scatter' | 'posts';
+  posts?: Vec2[];
+  facing?: number;
+  stance?: 'wander' | 'hold' | 'dormant';
+  patrol?: Vec2[];
+  court?: { id: string; head: boolean };
+  ambush?: boolean;
   room: string;
   /** world-space anchor (metres) */
   at: Vec2;
@@ -39,6 +47,8 @@ export interface PackSpec {
 }
 
 export interface WaveSpec {
+  table?: string;
+  ambush?: boolean;
   budget: number;
   elite?: boolean;
 }
