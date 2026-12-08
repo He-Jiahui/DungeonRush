@@ -143,7 +143,10 @@ export function roadFloors(world: IWorld, bp: Blueprint, state: RunState) {
           .sort((a, b) => vdistSq(a.at, e.pos) - vdistSq(b.at, e.pos))[0];
         if (goal && vdistSq(e.pos, goal.at) > 4) e.custom.roadGoal = goal.at;
       }
-      if (scale && target && target.custom.roadGuard === 0.65 && e.kind !== 'player') {
+      // Guard depends on the enemy's position. The party member it follows can lure it
+      // across the line; the other companions should keep attacking and healing.
+      if (scale && target?.custom.roadGuard === 0.65 && world.topThreat(target)?.id === e.id &&
+          (e.kind !== 'player' || state.options.autoplay)) {
         const a = state.scaleAngle ?? 0,
           dir = chalkAt(scale, target.pos, a) ? 1 : -1;
         const goal = { x: scale.at.x + dir * Math.cos(a) * 5, z: scale.at.z + dir * Math.sin(a) * 5 };
