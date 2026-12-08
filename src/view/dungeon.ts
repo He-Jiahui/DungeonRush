@@ -7,7 +7,7 @@ import { getBlueprint } from '../run/dungeons';
 import { roadOverlays } from './roadOverlays';
 import type { RunState } from '../core/types';
 import { sealedScenery, sealedSurface } from './scenes/sealed';
-import { lanternTown } from './scenes/lantern';
+import { CITADEL_LAMP_Y, lanternTown } from './scenes/lantern';
 import { dressRoad } from './roadScenery';
 import { roadTerrain } from './roadTerrain';
 import * as THREE from 'three';
@@ -42,8 +42,6 @@ const smoothSwing = (t: number): number => t * t * (3 - 2 * t);
  * Lanterns (flickering) are the warm accents that must pop against the navy night; cool lights are a faint fill.
  */
 const SPOT_DECAY = 1.5;
-/** height of a lamp post's lantern glass above its foot (props.ts 'lamp') */
-const LANTERN_Y = 3.88;
 /** a lit window's spill: moon-silver teal, so it never reads as a hostile telegraph on the floor */
 const WINDOW_SPILL = 0x9fe0e6;
 function citadelCandela(l: LightDef, look: LightLook): number {
@@ -257,7 +255,7 @@ export class DungeonView {
     this.vegetation = this.citadel ? new VegetationView(layout, q, time, kd) : null;
     if (this.vegetation) this.root.add(this.vegetation.root);
     for (const door of layout.doors) this.buildDoor(door, time);
-    const replaced = t.style==='steppe' ? ['stalagmite'] : t.style==='crag' ? ['pillar','column','statue','colossus','altar','fountain'] : t.style==='town' ? ['column','pillar','fountain','statue'] : t.style==='citadel'?['colossus']: layout.dungeonId==='dg.reliquary'?['pillar','altar']: [];
+    const replaced = t.style==='steppe' ? ['stalagmite'] : t.style==='crag' ? ['pillar','column','statue','colossus','altar','fountain'] : t.style==='town' ? ['column','pillar','fountain','statue'] : t.style==='citadel'?['colossus','lamp']: layout.dungeonId==='dg.reliquary'?['pillar','altar']: [];
     this.buildProps(layout.props.filter(p=>!replaced.includes(p.kind)), time);
     this.buildPortals(layout.rooms);
     // drawn straight to the canvas (no composer) the additive fx add in display space and read much stronger
@@ -1158,9 +1156,10 @@ export class DungeonView {
       const g = this.ground(l.pos.x, l.pos.z);
       const post = lamps.find((p) => Math.abs(p.pos.x - l.pos.x) < 0.4 && Math.abs(p.pos.z - l.pos.z) < 0.4);
       const s = post && Number.isFinite(post.scale) && post.scale > 0 ? post.scale : 1;
-      const y = post ? g + LANTERN_Y * s : g + l.height;
+      const y = post ? g + CITADEL_LAMP_Y * s : g + l.height;
       const col = this.fixtureColor(l);
-      glare.push({ x: l.pos.x, y, z: l.pos.z, color: col, size: this.citadel ? 2.8 : 1.6, strength: (this.citadel ? 1.0 : 0.55) * (0.5 + 0.5 * direct), flicker: !!l.flicker });
+      // Moonwake's two baked gas mantles already emit glare; retain the light pool and cone below them.
+      if (!this.citadel) glare.push({ x: l.pos.x, y, z: l.pos.z, color: col, size: 1.6, strength: 0.55 * (0.5 + 0.5 * direct), flicker: !!l.flicker });
       if (this.citadel && look.shaftStrength > 0 && post) {
         const h = y - g - 0.15;
         cones.push({
