@@ -28,7 +28,7 @@ export class QuarksLayer {
   private disposed = false;
   private clock = 0;
 
-  constructor(parent: THREE.Object3D, pool = 8) {
+  constructor(private readonly parent: THREE.Object3D, pool = 8) {
     this.mat = new THREE.MeshBasicMaterial({
       transparent: true,
       depthWrite: false,
@@ -64,6 +64,8 @@ export class QuarksLayer {
       renderMode: RenderMode.BillBoard,
     });
     system.stop();
+    // Quarks checks the emitter itself for a Scene ancestor on update.
+    this.parent.add(system.emitter);
     this.batch.addSystem(system);
     const slot: Slot = { system, busyUntil: 0 };
     this.slots.push(slot);
@@ -101,8 +103,7 @@ export class QuarksLayer {
     this.free.length = 0;
     for (const slot of this.slots) {
       try {
-        slot.system.dispose();
-        this.batch.deleteSystem(slot.system);
+        slot.system.dispose(); // Unregisters the system and detaches its emitter.
       } catch {
         /* ignore */
       }
