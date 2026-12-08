@@ -40,7 +40,7 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
     if(run.braced?.includes(i)){run.braced=run.braced.filter(k=>k!==i);world.applyStatus(e,'st.staggered',{duration:1.5});return}
     pending.add(i);
     const at = world.layout.props[i].pos;
-    const outward=run.threadTokens===4&&e.custom.phase===3&&!e.custom.fellOutward;if(outward)e.custom.fellOutward=true;
+    const outward=run.threadTokens===4&&e.custom.phase===3&&!e.custom.fellOutward;if(outward){e.custom.fellOutward=true;run.outwardPier=i}
     marked(e, at, { kind: 'line', length: 8, width: 2.8 }, 1.6, 1, yawTo(at, e.pos)+(outward?Math.PI:0));
     world.schedule(1.6, () => {
       pending.delete(i);
@@ -105,7 +105,7 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
     const target = world.getEntity(e.targetId ?? -1);
     const job = e.defId.split('.').at(-1);
     if (
-      (job === 'unbridled' && e.custom.phase === 2 && ev.abilityId.endsWith('.2')) ||
+      (job === 'unbridled' && (e.custom.phase===2 || e.custom.phase===3 && run.threadTokens===4 && !e.custom.fellOutward) && ev.abilityId.endsWith('.2')) ||
       (job === 'reaver' && e.tags.some((t) => t.startsWith('summoner:')))
     )
       topple(e);

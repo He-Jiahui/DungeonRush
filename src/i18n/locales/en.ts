@@ -22,6 +22,7 @@ export const en = {
   "beat.thread.steppe": "Brace a pier in the ring: stand by it.",
   "beat.thread.tallow": "Links keep the Counting Hall pillars lit.",
   "beat.thread.crags": "A Laud speaks for a hero on the wrong side.",
+  "beat.patrolCall": "Call the watch",
   "beat.fullPeal": "Full peal",
   "beat.ember.thread": "Banked fires",
   "beat.idg.ember.1.title": "The Cold Hand or the Hot",

@@ -324,7 +324,7 @@ const inRoom = (r: RoomDef, p: Vec2, slack: number): boolean => p.x >= r.minX - 
  */
 function draggedOff(bb: EnemyBB): boolean {
   const { self } = bb;
-  if (vdist(self.pos, self.homePos) <= LEASH_DIST) return false;
+  if(self.tags.includes('run:wave')||vdist(self.pos, self.homePos) <= LEASH_DIST) return false;
   return !bb.homeRoom || !inRoom(bb.homeRoom, self.pos, 0);
 }
 

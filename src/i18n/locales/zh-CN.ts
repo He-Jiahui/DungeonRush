@@ -26,6 +26,7 @@ export const zhCN = {
   "beat.thread.steppe": "站在石柱旁可将其加固。",
   "beat.thread.tallow": "火把能让大厅的柱子保持明亮。",
   "beat.thread.crags": "站错位置时，赞词可为英雄辩护。",
+  "beat.patrolCall": "呼叫守卫",
   "beat.fullPeal": "合鸣",
   "beat.ember.thread": "封存炉火",
   "beat.idg.ember.1.job": "选择冷手或热手",

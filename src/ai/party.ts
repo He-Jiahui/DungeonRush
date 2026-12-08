@@ -181,6 +181,8 @@ function perceive(bb: PartyBB): void {
   const anchor = bb.leader && bb.leader.alive ? bb.leader.pos : self.pos;
   bb.engaged.length = 0;
   for (const h of world.hostiles()) {
+    if(h.custom.routing)continue;
+    if(bb.mode==='autoplay'&&!h.inCombat&&h.custom.optional&&bb.getRun()?.rooms.some(r=>r.id===h.custom.room&&r.state==='cleared'))continue;
     const dA = vdist(h.pos, anchor);
     const dS = vdist(h.pos, self.pos);
     if (h.inCombat && (dA <= ENGAGE_RADIUS || dS <= ENGAGE_RADIUS * 0.75)) bb.engaged.push(h);
@@ -956,6 +958,7 @@ function healerCombat(bb: PartyBB): Status {
     if (!trySpecUtility(bb,target) && !tryRotation(bb, target, false)) basicAttack(bb, target);
   }
   // positioning (only when nothing above already chose a destination this tick)
+  if (bb.desired === null && target && alone(bb) && !world.lineOfSight(self.pos,target.pos)){moveTo(bb,target.pos,1);}
   if (bb.desired === null) {
     const healRange = kit.healsSingle[0]?.def.range ?? 20;
     const spot = healerSpot(bb, healRange);
@@ -1273,8 +1276,9 @@ function buildPartyTree(): BtNode<PartyBB> {
       const goal=run.objectivePos,hero=bb.self;const item=b.actors.find(a=>a.carrier===hero.id);
       if(['toll','hold','carry','slip','weigh','surge'].includes(b.type)&&vdist(hero.pos,goal)<2&&bb.now>=Number(hero.custom.nextBeatUse??0)){
         if(b.actors.some(a=>a.usable&&!a.done&&!a.cooldown&&vdist(a,goal)<.5)&&!(b.type==='carry'&&item&&b.room==='meadows')){hero.intent.interact=true;hero.custom.nextBeatUse=bb.now+.6}}
-      if((b.type==='kindle'||b.type==='carry'&&b.room==='meadows'||b.type==='seize')&&hero.hp>hero.stats.maxHp*.65&&b.actors.some(a=>vdist(a,goal)<.5&&!a.done)){
-        if(vdist(hero.pos,goal)>1.5)moveTo(bb,goal,1);else if(bb.target)return FAILURE;return RUNNING}
+      if(b.room==='meadows'&&b.meter.value>=2&&bb.target)return FAILURE;
+      if((b.type==='cleanse'||b.type==='kindle'||b.type==='carry'||b.type==='seize')&&hero.hp>hero.stats.maxHp*.5&&b.actors.some(a=>vdist(a,goal)<.5&&!a.done)){
+        if(vdist(hero.pos,goal)>1.3){moveTo(bb,goal,.8);return RUNNING}if(b.type==='carry'&&b.room==='meadows'&&item){setMove(hero,0,0);return RUNNING}return FAILURE}
       return FAILURE;
     }),
     new ReactiveSequence<PartyBB>([new Condition(regroupNeeded), new Action<PartyBB>(regroup)]),

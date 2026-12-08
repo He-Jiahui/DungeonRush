@@ -7,7 +7,7 @@ export class BossRoom extends Parts {
   private fullPealAt = -Infinity;
   private taperSaved = false;
   private outLamps = new Set<number>();
-  private siltScrape = 0;
+  private guestHelper?: number;
   private guest: number | undefined;
   private silted = false;
   private usedMotes = new Set<number>();
@@ -121,7 +121,13 @@ export class BossRoom extends Parts {
           this.clock -= this.dt;
           if (this.clock <= 0 && !call(w, b, 'beat.siltBell', 'Silt the bell', 2.5)) this.clock = 0.25;
         }
-        if (phase >= 2 && this.silted && a[0].used && this.humans.some((p) => near(p.pos, a[0]))) {
+        if (phase >= 2 && this.silted && a[0].used) {
+          const helper = this.helpers.find((p) => p.role === 'healer') ?? this.helpers.find((p) => p.role === 'dps');
+          if (helper) helper.custom.beatGoal = a[0];
+          if (!this.humans.concat(helper ? [helper] : []).some((p) => !p.stunned && near(p.pos, a[0]))) {
+            a[0].progress = Math.max(0, a[0].progress - this.dt / 6);
+            break;
+          }
           a[0].progress += this.dt / 3;
           if (a[0].progress >= 1) {
             a[0].cooldown = Math.min(a[0].cooldown, this.solo ? 18 : 25);
@@ -202,7 +208,19 @@ export class BossRoom extends Parts {
         if (phase >= 2) {
           const indices = getBlueprint(s.info.id).overlays!.flatMap((p, i) => (p.room === 'guesthall' ? [i] : []));
           for (const [i, x] of a.entries()) {
-            if ((s.pilgrim && i === 0) || (this.humans.some((p) => near(x, p.pos)) && (x.used || this.stand(i, 3)))) {
+            const human = this.humans.some((p) => !p.stunned && near(p.pos, x));
+            let held = false;
+            if (!human && x.used && !x.cooldown && (this.guestHelper === undefined || this.guestHelper === i)) {
+              const helper =
+                this.helpers.find((p) => p.role === 'healer') ?? this.helpers.find((p) => p.role === 'dps');
+              if (helper) {
+                this.guestHelper = i;
+                helper.custom.beatGoal = x;
+                held = !helper.stunned && near(helper.pos, x);
+              }
+            }
+            if (human && this.guestHelper === i) this.guestHelper = undefined;
+            if ((s.pilgrim && i === 0) || held || (human && !x.cooldown && (x.used || this.stand(i, 3)))) {
               if (s.floorActive) s.floorActive[indices[i]] = true;
               if (
                 !(s.pilgrim && i === 0) &&

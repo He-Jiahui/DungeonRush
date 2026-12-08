@@ -105,12 +105,11 @@ export class RunPanel {
 
   update(session: ISessionView): void {
     const run = session.run;
-    const beat=run.beat,actor=beat?.actors.filter(a=>a.usable&&!a.done&&!a.cooldown&&Math.hypot(a.x-session.player.pos.x,a.z-session.player.pos.z)<=2.2).sort((a,b)=>Math.hypot(a.x-session.player.pos.x,a.z-session.player.pos.z)-Math.hypot(b.x-session.player.pos.x,b.z-session.player.pos.z))[0];
+    const beat=run.beat;
     this.thread.set(run.info.thread?tr(run.info.thread.label)+' '+pips(run.threadTokens):'');
     const live=beat&&!beat.grade&&beat.meter.max>0;show(this.beatMeter.el,!!live&&!beat.hideMeter);this.beatMeter.fill.style.background='#d8f27a';if(live)this.beatMeter.set(beat.meter.value/beat.meter.max);
     show(this.notch,!!live&&beat.meter.centre!==undefined);if(live&&beat.meter.centre!==undefined){const span=beat.meter.tolerance??0;this.notch.style.left=100*(beat.meter.centre-span)/beat.meter.max+'%';this.notch.style.width=200*span/beat.meter.max+'%'}
-    const verb=actor&&beat?(beat.type==='pledge'?renderMsg({key:`beat.${run.info.thread!.id}.pledge${beat.actors.indexOf(actor)}` as import('../../i18n/types').MsgKey}):actor.kind==='item'?tr(actor.carrier===session.playerId?'beat.putdown':'beat.pickup'):tr(beat.type==='hunt'?'beat.decoy':beat.type==='toll'?'beat.strike':beat.type==='hold'?'beat.stage':beat.room==='branding'?(actor.kind==='captive'?'beat.horn':'beat.hobble'):beat.room==='greatring'?'beat.horn':beat.type==='boss'||beat.type==='miniboss'||beat.type==='lesson'?'beat.ring':'beat.deliver')):'';
-    this.beatRead.set(live?(actor?this.ctx.app.input.actionLabel('interact')+' · '+verb+' · ':beat.room==='chandlers'&&run.pockets.includes('dark-lantern')&&run.lanternUntil===undefined?this.ctx.app.input.actionLabel('interact')+' · '+tr('beat.lantern')+' · ':'')+(beat.hideMeter?'—':Math.floor(beat.meter.value)+'/'+Math.ceil(beat.meter.max))+(beat.notes?.length?' · '+beat.notes.map(i=>i+1).join(' '):''):'');
+    this.beatRead.set(live?(beat.hideMeter?'—':Math.floor(beat.meter.value)+'/'+Math.ceil(beat.meter.max))+(beat.notes?.length?' · '+beat.notes.map(i=>i+1).join(' '):''):'');
     const t = readTimer(run.timeLimit, run.elapsed, run.penalty);
     const sec = Math.floor(t.remaining);
     if (sec !== this.lastSecond) {

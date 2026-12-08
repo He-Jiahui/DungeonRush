@@ -1467,7 +1467,7 @@ export interface RunState {
   scaleAdvance?:number; protectedLamps?:number[];
   tapers?:number; cairn?:number; pilgrim?:boolean; lauds?:number; braced?:number[];
   wind?: number;
-  fallenPiers?: number[];
+  fallenPiers?: number[];fallenWorks?:number[];outwardPier?:number;
   weighMarks?: Record<number, boolean>;
   looseSeal?: Vec2 | null;
   floorActive?: boolean[];

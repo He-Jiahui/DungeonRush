@@ -228,3 +228,64 @@ test('Meridane: a Laud excuses a wrong-side mark without changing the result tok
   assert.equal(f.director.state.lauds, 0);
   assert.equal(f.director.state.threadTokens, 1);
 });
+test('hard Bailey patrol must bring its interruptible Cantor on every seed', () => {
+  for (const seed of [1, 2, 11]) {
+    const f = makeRun('dg.moonwake', { depth: 6, seed });
+    enter(f, 1);
+    const singer = f.world.hostiles().find((e) => e.packId === 1000 && e.defId === 'mob.moon.cantor')!;
+    assert.ok(singer);
+    f.world.alertPack(singer, f.player.id);
+    f.tick();
+    assert.equal(singer.action?.abilityId, 'beat.patrolCall');
+    assert.ok(f.world.interrupt(singer, { byId: f.player.id }));
+    f.run(3);
+    assert.ok(
+      !f.world
+        .hostiles()
+        .filter((e) => e.packId === 1001)
+        .some((e) => e.inCombat),
+    );
+  }
+});
+test('Moonwell pace station brings the early cohort through that arch', () => {
+  const f = makeRun('dg.moonwake', { partyMode: 'solo' }),
+    b = enter(f, 2),
+    arch = b.actors[2];
+  f.world.teleport(f.player, arch);
+  f.run(1.15);
+  const members = f.world.hostiles().filter((e) => e.tags.includes('run:wave'));
+  const id = Math.max(...members.map((e) => e.packId ?? 0));
+  assert.ok(
+    members.filter((e) => e.packId === id).every((e) => Math.hypot(e.homePos.x - arch.x, e.homePos.z - arch.z) < 4.5),
+  );
+  assert.ok(b.actors[4].radius! > 9);
+});
+test('four wedges turn only the first final-phase pier kick outward', () => {
+  const f = makeRun('dg.steppe');
+  f.director.state.threadTokens = 4;
+  enter(f, 7);
+  const e = f.world.hostiles().find((e) => e.defId === 'boss.unbridled')!;
+  f.world.alertPack(e, f.player.id);
+  e.custom.phase = 3;
+  const release = () =>
+    f.world.emit({
+      type: 'abilityRelease',
+      id: e.id,
+      abilityId: 'boss.unbridled.2',
+      yaw: 0,
+      aimPoint: e.pos,
+      pos: e.pos,
+      feel: 'large',
+    });
+  release();
+  f.run(1.7);
+  const i = f.director.state.outwardPier;
+  assert.notEqual(i, undefined);
+  assert.ok(f.director.state.fallenPiers?.includes(i!));
+  assert.equal(
+    f.world.layout.solid[
+      Math.floor(f.world.layout.props[i!].pos.z) * f.world.layout.cols + Math.floor(f.world.layout.props[i!].pos.x)
+    ],
+    0,
+  );
+});

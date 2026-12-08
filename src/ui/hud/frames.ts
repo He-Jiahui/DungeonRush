@@ -1,3 +1,4 @@
+import {interactPrompt} from '../beatLabels';
 import { abilityName, classText, className, entityName } from '../content';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
@@ -52,6 +53,7 @@ export class PlayerHud {
   private readonly bars: HTMLElement;
   private failTimer = 0;
   private resourceName = '';
+  private readonly prompt=new Txt(h('div',{class:'dr-interact-prompt',style:'text-align:center;color:#d8f27a'}));
   private costs:number[]=[];
   private readonly ticks=h('span',{class:'dr-spender-ticks','aria-hidden':'true'});
   private readonly gauge=h('div',{class:'dr-gauge'});
@@ -89,7 +91,7 @@ export class PlayerHud {
       this.bars,
       this.failEl,
       this.res.el,this.gauge,
-      bar,
+      this.prompt.el,bar,
     );
   }
 
@@ -161,6 +163,7 @@ export class PlayerHud {
   update(dt: number, session: ISessionView): void {
     const p = session.player;
     const st = p.stats;
+    this.prompt.set(interactPrompt(session,this.ctx.app.input.actionLabel('interact')));
     this.hp.update(dt, p.hp, st.maxHp, p.shield);
     flag(this.bars, 'is-low', p.alive && p.hp / Math.max(1, st.maxHp) < 0.3);
     const maxRes = st.maxResource > 0 ? st.maxResource : 0;

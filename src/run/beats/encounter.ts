@@ -1,3 +1,5 @@
+import { changePier } from '../standingStones';
+import { getNav } from '../../ai/nav';
 import { call } from './casts';
 import { vdist, yawTo } from '../../core/math';
 import { getBlueprint } from '../dungeons';
@@ -9,6 +11,7 @@ import type { MsgKey } from '../../i18n/types';
 export class BeatRoom extends BossRoom {
   private jobs = new Map<number, number>();
   private lastInterrupt = -Infinity;
+  private archQueue: number[] = [];
   private seq: number[] = [];
   private prevNote = -1;
   private autoResolved = false;
@@ -257,7 +260,7 @@ export class BeatRoom extends BossRoom {
             a[i].done = ++a[i].progress >= this.banded(2, 2, 1, 1);
           }
         }
-        this.count(this.counter, 1);
+        this.count(head.alive ? 0 : 1, 1);
         break;
       }
       case 'toll': {
@@ -270,12 +273,21 @@ export class BeatRoom extends BossRoom {
         this.prevNote = note;
         if (s.pockets.includes('mural') && this.time < replay) this.live.cue = this.seq[this.stage];
         if (!this.hard) this.live.notes = this.seq.slice(0, t >= 0 ? note + 1 : 0);
+        if (!this.hard) {
+          const hint = a[this.seq[this.stage]],
+            helper = this.helpers
+              .filter((p) => p.role !== 'tank')
+              .sort((l, r) => vdist(l.pos, hint) - vdist(r.pos, hint))[0];
+          if (helper && !helper.inCombat) helper.custom.beatGoal = hint;
+        }
         for (const [i] of this.presses) {
           if (t < 0) break;
           if (i === this.seq[this.stage]) this.stage++;
           else {
             this.stage = 0;
             this.errors++;
+            const rng = w.rng.fork(this.spec.id + ':' + this.errors);
+            this.seq = this.seq.map(() => rng.int(0, 3));
             this.elapsedBy.set('call', this.time + 4);
             for (const e of w.hostiles().filter((e) => e.custom.room === this.room)) w.alertPack(e, this.humans[0].id);
           }
@@ -405,6 +417,12 @@ export class BeatRoom extends BossRoom {
         break;
       }
       case 'pull': {
+        if (this.hard) {
+          const cantor = this.idsAt(0).find((e) => e.defId.endsWith('.cantor') && e.inCombat);
+          if (cantor && !cantor.custom.calledWatch && call(w, cantor, 'beat.patrolCall', 'Call the watch', 2.5))
+            cantor.custom.calledWatch = true;
+        }
+
         if (
           this.idsAt(0).length &&
           this.idsAt(1)
@@ -422,11 +440,12 @@ export class BeatRoom extends BossRoom {
           if (this.stand(i, 2)) {
             a[i].done = true;
             zone.radius!++;
-            this.steps++;
+            this.archQueue.push(i);
           }
-        this.streamTimed(18);
         const next = Array.from({ length: h.groups }, (_, i) => i).find((i) => !h.spawned(i));
-        if (this.steps && next !== undefined && h.stream(next)) this.steps--;
+        if (this.archQueue.length && next !== undefined) {
+          if (h.stream(next, a[this.archQueue[0]])) this.archQueue.shift();
+        } else this.streamTimed(18);
         for (const e of foes) e.custom.beatGuard = this.inBeam(e.pos) ? 1 : 0.65;
         const tank = this.helpers.find((p) => p.role === 'tank');
         if (tank && !near(tank.pos, zone, 2)) tank.custom.beatGoal = zone;
@@ -466,7 +485,7 @@ export class BeatRoom extends BossRoom {
             x.lit = !s.floorActive?.[idx];
             if (x.lit) x.used = true;
           }
-          if (!x.lit && this.stand(i, moon ? 3 : s.pockets.includes('link') ? 0.5 : 2)) {
+          if (!x.lit && this.stand(i, moon ? 3 : s.pockets.includes('link') ? 0.5 : 2, this.humans, !moon && x.used)) {
             if (this.first < 0) this.first = this.time;
             x.lit = true;
             x.meter = this.banded(30, 26, 22, 20) * (solo ? 2 : 1);
@@ -486,9 +505,15 @@ export class BeatRoom extends BossRoom {
         if (moon && solo && a[2].used && !h.spawned(3)) h.stream(3, a[2]);
         if (moon)
           for (const e of foes) {
-            const light = a.find((x) => x.lit && near(e.pos, x, 8));
-            e.custom.beatGuard = light ? 1 : 0.65;
-            if (light && e.defId.endsWith('.censer') && task(w, e, 'sabotage', light)) {
+            const light = a.filter((x) => x.lit).sort((l, r) => vdist(e.pos, l) - vdist(e.pos, r))[0];
+            e.custom.beatGuard = light && near(e.pos, light, 8) ? 1 : 0.65;
+            if (
+              light &&
+              a.indexOf(light) >= (s.tapers ?? 0) &&
+              this.errors < 4 &&
+              e.defId.endsWith('.censer') &&
+              task(w, e, 'sabotage', light)
+            ) {
               e.custom.dousing = Number(e.custom.dousing ?? 0) + dt;
               if (Number(e.custom.dousing) >= 3) {
                 light.lit = false;
@@ -557,6 +582,15 @@ export class BeatRoom extends BossRoom {
                 if (!x.meter && this.errors < 3) {
                   x.done = true;
                   this.errors++;
+                  const anchor = x.anchor ?? x,
+                    idx = w.layout.props.findIndex((p) => p.kind === 'stalagmite' && near(p.pos, anchor, 0.1));
+                  if (idx >= 0)
+                    w.schedule(1.6, () => {
+                      if (s.beat !== this.live || !w.party().length) return;
+                      (s.fallenWorks ??= []).push(idx);
+                      changePier(w.layout, idx, true);
+                      getNav(w).invalidate();
+                    });
                   this.hazard('topple', x, 8, 2.8, yawTo(x, h.centre), 1.6, 140);
                 }
               }
@@ -577,7 +611,10 @@ export class BeatRoom extends BossRoom {
             for (const e of foes) if (e.defId.endsWith('.crusher')) e.custom.beatGuard = this.hits.has(e.id) ? 1 : 0.6;
         } else
           for (const e of foes)
-            if (e.defId.includes('cindershod')) e.custom.beatGuard = this.hits.has(e.id) ? 1 : solo ? 0.8 : 0.7;
+            if (e.defId.includes('cindershod')) {
+              e.custom.beatGuard = this.hits.has(e.id) ? 1 : solo ? 0.8 : 0.7;
+              e.custom.hardHerd = this.hard && e.defId.endsWith('.outrider');
+            }
         for (const [i, x] of a.entries()) {
           if (!this.stand(i, foundry ? (s.pockets.includes('pour-hook') ? 1 : 2) : i < 6 ? 3 : s.pledge === 0 ? 1 : 2))
             continue;
@@ -630,7 +667,7 @@ export class BeatRoom extends BossRoom {
             x.x = 123 + 5 * Math.sin(this.time / 4);
             const bailiff = this.idsAt(2).find((e) => e.defId.endsWith('.bailiff'));
             if (bailiff && !bailiff.inCombat) {
-              task(w, bailiff, 'watch', x);
+              task(w, bailiff, 'watch', { x: x.x, z: 64 });
               Object.assign(x, bailiff.pos);
             }
           }
@@ -781,11 +818,13 @@ export class BeatRoom extends BossRoom {
             e.faded = false;
           }
         }
-        if (this.due('take', 10))
-          for (const e of this.idsAt(1)
-            .concat(this.idsAt(2))
-            .slice(0, solo ? 1 : this.banded(1, 2, 2, 3)))
-            e.custom.taker = true;
+        if (this.due('take', 10)) {
+          const limit = this.banded(1, 2, 2, 3);
+          const takers = solo
+            ? this.idsAt(1).concat(this.idsAt(2)).slice(0, 1)
+            : [...this.idsAt(1).slice(0, limit), ...this.idsAt(2).slice(0, limit)];
+          for (const e of takers) e.custom.taker = true;
+        }
         for (const e of foes.filter((e) => e.custom.taker)) {
           const t = task(w, e, 'reach', x) ? (this.escrow.get(e.id) ?? 0) + dt : 0;
           this.escrow.set(e.id, t);
@@ -858,6 +897,7 @@ export class BeatRoom extends BossRoom {
     }
     if (this.spec.type === 'hold') this.stage = old.stage;
     if (this.spec.type === 'seize') this.score = Math.floor(old.score * 4) / 4;
+    if (this.spec.type === 'surge') this.judged = old.judged;
     this.lapsing = old.lapsing;
   }
   override guide() {
@@ -918,15 +958,29 @@ export class BeatRoom extends BossRoom {
       for (const p of this.helpers) p.custom.chainUntil = this.w.time + 8;
     this.bossEvent(ev);
     const { a, w, h } = this;
+    if (ev.type === 'abilityStart') {
+      const p = w.getEntity(ev.id);
+      const item = a.find((x) => x.carrier === ev.id);
+      if (
+        p &&
+        item &&
+        (ev.abilityId === p.loadout.dodge ||
+          p.abilities.find((k) => k.def.id === ev.abilityId)?.def.tags?.includes('dodge'))
+      )
+        this.drop(item, p, true);
+    }
     if (ev.type === 'damage') {
       const e = w.getEntity(ev.targetId);
       if (e && ev.abilityId === 'beat.gust') {
+        const worked = a.filter((x) => x.progress > 0 && near(x, e.pos));
         for (let j = 0; j < 8; j++) {
           const q = { x: e.pos.x + 0.5, z: e.pos.z };
           if (!w.isWalkable(q, e.radius)) break;
           Object.assign(e.pos, q);
         }
-        if (this.hard && e.kind === 'player') for (const x of a) if (!near(e.pos, x)) x.progress = 0;
+        if (this.hard && e.kind === 'player')
+          for (const x of worked)
+            if (!near(e.pos, x) && !this.humans.some((p) => p !== e && near(x, p.pos))) x.progress = 0;
       }
       if (
         this.hard &&
@@ -995,6 +1049,12 @@ export class BeatRoom extends BossRoom {
       }
     }
     if (ev.type === 'abilityRelease') {
+      if (ev.abilityId === 'beat.patrolCall') {
+        for (const i of [1, 2]) {
+          const e = this.idsAt(i)[0];
+          if (e) w.alertPack(e, this.humans[0]?.id ?? w.party()[0]?.id);
+        }
+      }
       if (this.hard && this.room === 'leaning' && ev.abilityId === 'e.frontcaller.callthefront' && group !== undefined)
         this.jobs.set(group, 1);
       if (ev.abilityId === 'beat.shiftWhistle') {

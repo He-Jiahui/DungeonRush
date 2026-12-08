@@ -128,7 +128,7 @@ export function roadFloors(world: IWorld, bp: Blueprint, state: RunState) {
       delete e.custom.roadGoal;
       const target = world.getEntity(e.targetId ?? -1);
       if (
-        target &&
+        target?.alive && target.inCombat &&
         ((target.defId === 'boss.hosteller' && target.custom.roadGuard === 0) ||
           (target.tags.includes('lingerers') && target.custom.roadGuard === 0.3)) &&
         (e.kind !== 'player' || state.options.autoplay)

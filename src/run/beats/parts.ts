@@ -1,3 +1,4 @@
+import { nearestUse } from './interact';
 import { vdist, yawTo } from '../../core/math';
 import { PARTY_SEATS, type Entity, type IWorld, type RunState, type Vec2 } from '../../core/types';
 import type { Actor, BeatBlueprint, BeatGrade, LiveBeat } from './types';
@@ -142,7 +143,7 @@ export class Parts {
             this.errors++;
           } else {
             Object.assign(a, this.w.nearestWalkable(p.pos, 0.35));
-            if (!p.alive || p.dashing || p.stunned) this.drop(a, p, true);
+            if (!p.alive || p.stunned) this.drop(a, p, true);
           }
         } else delete a.carrier;
       }
@@ -151,16 +152,7 @@ export class Parts {
       if (!p.intent.interact) continue;
       p.intent.interact = false;
       if (p.stunned || p.action?.phase === 'windup') continue;
-      const i = this.a
-        .map((a, i) => ({ a, i, d: vdist(p.pos, a) }))
-        .filter(
-          ({ a, d }) =>
-            a.usable && !a.done && !a.cooldown && d <= 2.2 && (a.carrier === undefined || a.carrier === p.id),
-        )
-        .sort((l, r) => l.d - r.d)[0]?.i;
-      // A carried item follows its owner. Prefer a receptacle in reach over putting it down.
-      const target = this.a.findIndex((a) => a.usable && !a.done && a.kind !== 'item' && !a.cooldown && near(p.pos, a));
-      const k = this.a.some((a) => a.carrier === p.id) && target >= 0 ? target : i;
+      const k = nearestUse(this.a, p);
       if (
         k === undefined &&
         this.spec.type === 'slip' &&
@@ -256,6 +248,7 @@ export class Parts {
     this.release();
   }
   release() {
+    for (const z of this.w.zones.slice()) if (z.abilityId?.startsWith('beat.')) this.w.removeZone(z.id);
     for (const p of this.w.party(true)) {
       delete p.custom.beatSlow;
       delete p.custom.beatChain;
@@ -308,19 +301,21 @@ export class Parts {
       }));
     const target = foes.filter((e) => e.custom.objTask).sort((a, b) => vdist(a.pos, p.pos) - vdist(b.pos, p.pos))[0];
     for (const h of this.helpers) {
-      if (h.role === 'tank' && this.spec.type === 'lure') {
+      if (this.spec.type === 'lure') {
         const i = this.a.findIndex((x) => near(x, p.pos));
         if (i >= 0 && this.room === 'crucible') {
-          const x = this.a[i];
-          h.custom.beatGoal = { x: x.x + (i === 0 ? -5 : i === 1 ? 5 : 0), z: x.z + (i === 2 ? 5 : 0) };
-        } else if (this.room === 'ford' && i >= 6) h.custom.beatGoal = { x: 189, z: 54 };
+          const lever = this.a[i],
+            dx = i === 0 ? -1 : i === 1 ? 1 : 0,
+            dz = i === 2 ? 1 : 0;
+          // Hold the gang in the arm while signalling the pour. Step clear during the work, before the lethal warning.
+          if (lever.progress > 0.15) {
+            const along = (h.pos.x - lever.x) * dx + (h.pos.z - lever.z) * dz,
+              side = Math.abs((h.pos.x - lever.x) * dz - (h.pos.z - lever.z) * dx);
+            if (along >= -2 && along <= 15 && side < 5) h.custom.beatGoal = this.h.centre;
+          } else if (h.role === 'tank' && !lever.cooldown)
+            h.custom.beatGoal = { x: lever.x + dx * 4, z: lever.z + dz * 4 };
+        } else if (h.role === 'tank' && this.room === 'ford' && i >= 6) h.custom.beatGoal = { x: 189, z: 54 };
       }
-      if (
-        this.spec.type === 'escort' &&
-        (h.role === 'healer' || h === this.helpers.find((e) => e.role === 'dps')) &&
-        !near(h.pos, this.a[0], 8)
-      )
-        h.custom.beatGoal = this.a[0];
       if (target) h.custom.objFocus = target.id;
       if (h.role === 'healer') {
         const carrier = this.w.party().find((e) => e.custom.beatCarry);

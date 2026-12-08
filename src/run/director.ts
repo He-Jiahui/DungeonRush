@@ -1,3 +1,5 @@
+import {changePier} from './standingStones';
+import {getNav} from '../ai/nav';
 import {BeatRoom} from './beats/encounter';
 import {scriptFor,shapeFor} from './beats/scripts';
 import type {BeatGrade,BeatType} from './beats/types';
@@ -112,6 +114,7 @@ interface RoomCtl {
   packs: PackCtl[];
   arena: ArenaCtl | null;
   boss: BossCtl | null;
+  stoodDown?:Map<number,{id:string;forces:number}[]>;
   entered: boolean;
   enteredAt: number;
   locked: boolean;
@@ -352,6 +355,7 @@ class RunDirector implements IRunDirector {
       const spec={...authored};
       if(!spec.optional){if(spec.room==='gallery')spec.court={id:'shift',head:spec.at.x===79};
         if(spec.room==='bailey'){if(spec.at.x===104)spec.patrol??=[{x:104,z:78},{x:108,z:96},{x:136,z:96},{x:136,z:78}];else if(this.state.options.partyMode!=='solo'){spec.court={id:'watch',head:!!spec.elite};spec.formation='ranks';spec.stance='hold'}}
+        if(spec.room==='bailey'&&spec.patrol&&this.state.options.depth>=6)spec.lead='mob.moon.cantor';
         if(spec.room==='scriptorium')spec.lead='mob.moon.cantor';if(spec.room==='snuffed')spec.lead='mob.town.wickless.snuffer';if(spec.room==='longgrass')spec.lead='mob.steppe.ringbreaker.torchrunner';
         if(spec.room==='chandlers'&&spec.at.x>105)spec.stance='hold';
       }
@@ -411,8 +415,8 @@ class RunDirector implements IRunDirector {
       const satellites=room.packs.filter(p=>p!==pack && !p.spec.optional && p.spec.court?.id===pack.spec.court!.id);
       for(const other of satellites){
         const guard=other.members.map(id=>w.getEntity(id)).find(e=>e?.alive && !e.inCombat);
-        if(!guard)continue;
         if(room.spec.id==='bailey'&&!head.inCombat&&other.members.some(id=>w.getEntity(id)?.inCombat)){const leader=other.members.map(id=>w.getEntity(id)).find(e=>e?.alive&&e.inCombat);if(leader)chainPack(w,leader,head,leader.targetId??this.player.id)}
+        if(!guard)continue;
         if(head.inCombat && pack.courtAt!==undefined && w.time>=pack.courtAt)chainPack(w,head,guard,pack.target ?? this.player.id);
         else if(!head.inCombat && w.time >= (pack.nextTell??0))cue(w,head.pos,1.1,.12,guard.pos);
       }
@@ -733,7 +737,7 @@ class RunDirector implements IRunDirector {
     const members=(i?:number)=>(i===undefined?Array.from({length:groups},(_,j)=>ids(j)).flat():ids(i)).map(id=>w.getEntity(id)).filter((e):e is Entity=>!!e?.alive&&!e.custom.routing);
     const routBody=(e:Entity)=>{if(e.custom.routing)return;s.forces+=e.forces;e.forces=0;e.custom.routing=true;w.interrupt(e,{force:true});w.resetHostile(e);e.aggroRadius=0;e.custom.watching=true;e.custom.objGoal=room.def.portals[0]??room.def.entry;w.schedule(2.9,()=>w.despawn(e.id))};
     const cancel=(i:number)=>{const wave=waves?.[i];if(wave&&!wave.spawned){s.forces+=wave.planned;wave.spawned=true;wave.cleared=true;wave.spawnForces=wave.planned;wave.killedForces=wave.planned}};
-    const stoodDown=new Map<number,{id:string;forces:number}[]>();
+    const stoodDown=room.stoodDown??=new Map<number,{id:string;forces:number}[]>();
     const rout=(i?:number)=>{if(spec.room==='meadows'&&i!==undefined)stoodDown.set(i,members(i).map(e=>({id:e.defId,forces:e.forces})));members(i).forEach(routBody);if(!waves){for(const pack of i===undefined?packs:[packs[i]]){for(const b of pack.pending??[])s.forces+=getEnemy(b.id).forces;pack.pending=[]}}};
     const pressure=this.pressureIds.get(spec.room)??new Set<number>();this.pressureIds.set(spec.room,pressure);
     const host:Encounter={entry:room.def.entry,centre:room.def.center,groups,enemies:members,rout,cancel,boss:()=>room.boss?w.getEntity(room.boss.id):undefined,
@@ -956,7 +960,7 @@ class RunDirector implements IRunDirector {
   private resetAfterWipe(): void {
     const current = this.rooms[this.state.roomIndex];
     const old=this.encounters.get(current.spec.id);
-    if(old&&!old.finished){old.release();if(current.boss){this.state.protectedLamps=[];this.state.braced=[];const boss=this.world.getEntity(current.boss.id);if(boss)for(const k of ['clinkered','hobbled','stoked','fellOutward','spentFires','beatGuard'])delete boss.custom[k]}if(current.arena){for(const [i,wave] of current.arena.waves.entries())wave.cleared=old.preserveGroup(i);this.resetArena(current,current.arena)}this.activateBeat(current);this.encounters.get(current.spec.id)!.restore(old)}
+    if(old&&!old.finished){old.release();if(current.spec.id==='leaning'){for(const i of this.state.fallenWorks??[])changePier(this.world.layout,i,false);this.state.fallenWorks=[];getNav(this.world).invalidate()}if(current.boss){this.state.protectedLamps=[];this.state.braced=[];const boss=this.world.getEntity(current.boss.id);if(boss)for(const k of ['clinkered','hobbled','stoked','fellOutward','spentFires','beatGuard'])delete boss.custom[k]}if(current.arena){for(const [i,wave] of current.arena.waves.entries())wave.cleared=old.preserveGroup(i);this.resetArena(current,current.arena)}this.activateBeat(current);this.encounters.get(current.spec.id)!.restore(old)}
     for(const id of this.pressureIds.get(current.spec.id)??[])this.world.despawn(id);
     for (const h of this.world.hostiles()) {
       if (isSummon(h)) {
