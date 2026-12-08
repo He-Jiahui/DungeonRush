@@ -34,6 +34,6 @@ export const meta: IMeta = {
 
 export { PROFILE_VERSION, PROFILE_KEY, BACKUP_KEY, UNREADABLE_KEY, newProfile, parseProfile } from './profile';
 export { LEVEL_CAP, autoTalents, resolveAbility, kitAbilityIds } from './progression';
-export { INVENTORY_CAP, lootIlvl, rarityWeights } from './gear';
+export { INVENTORY_CAP } from './gear';
 export { setStore, createMemoryStore } from './storage';
 export type { KeyValueStore } from './storage';

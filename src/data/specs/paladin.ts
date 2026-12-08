@@ -53,8 +53,8 @@ export const palSpecAbilities:AbilityDef[]=[
  ab('sc.between','Stand Between','Grant another ally immunity for 2 seconds at the cost of 10% of your maximum health.',['damage_reduction'],'ally',18,25,0,[script('pal.sc.intercede')]),
 ];
 export const palSpecEffects:Record<string,CustomEffectFn>={
- 'pal.gv.execute':(w,c)=>{if(c.target)w.applyEffects(c.caster,[damage(1.3*(c.target.hp<c.target.stats.maxHp*.25?1.3:1))],c);},
- 'pal.sc.strokeHeal':(w,c)=>{const a=w.party().filter(p=>Math.hypot(p.pos.x-c.caster.pos.x,p.pos.z-c.caster.pos.z)<=10).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id)[0];if(a)w.heal(c.caster.id,a,c.caster.stats.power*(c.abilityId?.endsWith('3')?.45:.2),{abilityId:c.abilityId});},
+ 'pal.gv.execute':(w,c)=>{if(c.target)w.applyEffects(c.caster,[damage(1.3*(c.target.hp<c.target.stats.maxHp*(c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='paladin.gavel.set'?.35:.25)?1.3:1))],c);},
+ 'pal.sc.strokeHeal':(w,c)=>{const a=w.party().filter(p=>Math.hypot(p.pos.x-c.caster.pos.x,p.pos.z-c.caster.pos.z)<=(c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='paladin.sanctum.set'?13:10)).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id)[0];if(a)w.heal(c.caster.id,a,c.caster.stats.power*(c.abilityId?.endsWith('3')?.45:.2),{abilityId:c.abilityId});},
  'pal.sc.touchHeal':(w,c)=>{if(c.target)w.heal(c.caster.id,c.target,1.9*c.caster.stats.power*(c.target.hp<c.target.stats.maxHp*.35?1.3:1),{abilityId:c.abilityId});},
  'pal.ba.lift':(w,c)=>{w.applyStatus(c.caster,'st.pal.front',{srcId:c.caster.id});for(const a of w.party()){const x=a.pos.x-c.caster.pos.x,z=a.pos.z-c.caster.pos.z;if(a!==c.caster&&Math.hypot(x,z)<=4&&x*Math.sin(c.yaw)+z*Math.cos(c.yaw)<0)w.applyStatus(a,'st.pal.cover',{srcId:c.caster.id});}},
  'pal.ba.cleansePlate':delivers({pulses: {kind: 'cleanse', count: 4, interval: 2}}, (w,c)=>{for(const t of [2,4,6,8])w.schedule(t,()=>{if(c.caster.alive&&c.caster.shield>0)w.applyEffects(c.caster,[{type:'cleanse',affects:'self',shape:circle(1)}]);});}),

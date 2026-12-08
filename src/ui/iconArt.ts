@@ -1,6 +1,7 @@
 import atlasMap from '../../assets/icons/manifest.json';
 import { h } from './dom';
-import { ROLE_GLYPH } from './format';
+import { roleLabel } from './format';
+import { glyph, symbol, roleMark } from './glyphs';
 import type { ClassDef, Role, SpecDef } from '../core/types';
 
 interface Rect { atlas: string; x: number; y: number; w: number; h: number }
@@ -23,10 +24,16 @@ function load(url: string): Promise<boolean> {
   return result;
 }
 
-export function iconArt(id: string, fallback = ''): HTMLSpanElement {
+export function statusArtId(id: string): string {
+  if (id.startsWith('sp.')) return id;
+  if (!id.startsWith('st.') && id.endsWith('.set')) return 'set.' + id.slice(0, -4);
+  return 'status.' + id;
+}
+
+export function iconArt(id: string, fallback: string | (() => Node) = ''): HTMLSpanElement {
   const el = h('span', { class: 'dr-art', 'aria-hidden': 'true', 'data-icon': id });
   const r = icons[id];
-  if (!r || typeof Image === 'undefined') { el.textContent = fallback; return el; }
+  if (!r || typeof Image === 'undefined') { el.replaceChildren(typeof fallback === 'function' ? fallback() : fallback); return el; }
   const size = atlases[r.atlas];
   const url = `./assets/icons/${r.atlas}.webp`;
   el.style.backgroundSize = `${100 * size.w / r.w}% ${100 * size.h / r.h}%`;
@@ -34,11 +41,12 @@ export function iconArt(id: string, fallback = ''): HTMLSpanElement {
   el.style.backgroundPosition = `${percent(r.x, size.w - r.w)}% ${percent(r.y, size.h - r.h)}%`;
   void load(url).then(ok => {
     if (ok) { el.style.backgroundImage = `url("${url}")`; el.dataset.loaded = 'true'; }
-    else el.textContent = fallback;
+    else el.replaceChildren(typeof fallback === 'function' ? fallback() : fallback);
   });
   return el;
 }
 
-export const roleArt = (role: Role) => iconArt('role.' + role, ROLE_GLYPH[role]);
+export const roleFallback = (role: Role) => () => glyph(symbol(roleMark[role]), roleLabel(role), 24);
+export const roleArt = (role: Role) => iconArt('role.' + role, roleFallback(role));
 export const resourceArt = (cls: ClassDef, spec?: SpecDef) => iconArt('res.' +
   (spec?.resourceName && spec.resourceName !== cls.resourceName ? spec.id : cls.key), '◆');

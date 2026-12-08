@@ -1,7 +1,10 @@
+import {LEGACY_GRADE,type Grade} from './gear/budget';
+import {shownLevel,valueLines} from './gear/lines';
+import type {ItemLine} from './gear/attributes';
 import {specsFor} from '../core/specs';
 import {hasClass,getClass} from '../core/registry';
 /**
- * Gear tables: base items per slot (role-flavoured or shared), rarity tiers, perks and the stat budget.
+ * Item bases, kit powers and the frozen v1 derivation used for migrated saves. Current budgets live in gear/.
  *
  * Stat budget (linear in item level, so upgrades can re-derive every line exactly):
  *   lineValue(stat, ilvl, rarity, weight) = PER_ILVL[stat] × ilvl × RARITY[rarity].quality × weight
@@ -103,6 +106,10 @@ export const ITEM_BASES: ItemBase[] = [
   { id: 'rlc.wayfarer', slot: 'relic', name: 'Roamer\'s Compass', icon: '🧭', main: 'moveSpeed', secondaries: ['haste', 'maxHp', 'power'] },
 ];
 
+for(const slot of ['helm','grips','boots','signet'] as const) {
+  const roles = slot==='signet' ? [undefined] : ['tank','dps','healer'] as const;
+  for(const role of roles)ITEM_BASES.push({slot,role,id:slot+'.'+(role??'shared'),name:slot[0].toUpperCase()+slot.slice(1),icon:'',main:slot==='helm'?'maxHp':slot==='boots'?'physDef':slot==='grips'?'brawn':'resolve',secondaries:[]});
+}
 for (const b of ITEM_BASES) for (const stat of [b.main, ...b.secondaries]) validateStatMod({stat, add: 1}, true);
 const BASES_BY_ID = new Map(ITEM_BASES.map((b) => [b.id, b] as const));
 export function getItemBase(id: string): ItemBase | undefined {
@@ -111,9 +118,9 @@ export function getItemBase(id: string): ItemBase | undefined {
 
 /** starter base per role (party seat) and slot (common, ilvl 10, equipped on new profiles; every class of the seat starts with these) */
 export const STARTER_BASES: Record<Role, Record<GearSlot, string>> = {
-  tank: { weapon: 'wpn.wardmaul', armor: 'arm.bulwarkplate', charm: 'chm.warding', relic: 'rlc.resolve' },
-  dps: { weapon: 'wpn.gloamfangs', armor: 'arm.gloamleathers', charm: 'chm.keen', relic: 'rlc.duelist' },
-  healer: { weapon: 'wpn.lumenrod', armor: 'arm.sunwovenrobe', charm: 'chm.quickening', relic: 'rlc.chalice' },
+  tank: { helm:'helm.tank', grips:'grips.tank', boots:'boots.tank', signet:'signet.shared', weapon: 'wpn.wardmaul', armor: 'arm.bulwarkplate', charm: 'chm.warding', relic: 'rlc.resolve' },
+  dps: { helm:'helm.dps', grips:'grips.dps', boots:'boots.dps', signet:'signet.shared', weapon: 'wpn.gloamfangs', armor: 'arm.gloamleathers', charm: 'chm.keen', relic: 'rlc.duelist' },
+  healer: { helm:'helm.healer', grips:'grips.healer', boots:'boots.healer', signet:'signet.shared', weapon: 'wpn.lumenrod', armor: 'arm.sunwovenrobe', charm: 'chm.quickening', relic: 'rlc.chalice' },
 };
 
 export interface PerkDef {
@@ -229,12 +236,20 @@ export function makeItem(uid: string, base: ItemBase, rarity: Rarity, ilvl: numb
     baseId: base.id,
     name: itemName(base, rarity),
     slot: base.slot,
-    rarity,
+    grade:LEGACY_GRADE[rarity], legacy:true, dropIlvl:ilvl, lines:[],
     ilvl,
     upgrade: 0,
     stats: deriveItemStats(base, secondaries, ilvl, rarity),
     icon: base.icon,
   };
   if (perk) item.perk = { id: perk.id, name: perk.name, description: perk.description, mods: perk.mods.map((m) => structuredClone(m)) };
+  return item;
+}
+
+export function gradedItem(uid:string,base:ItemBase,grade:Grade,dropIlvl:number,lines:ItemLine[],upgrade=0):Item {
+  const item:Item={uid,baseId:base.id,slot:base.slot,name:grade==='blue'?itemName(base,'rare'):grade==='purple'?itemName(base,'epic'):grade==='yellow'?itemName(base,'mythic'):base.name,grade,dropIlvl,upgrade,lines,
+    ilvl:shownLevel(dropIlvl,upgrade,lines),stats:valueLines(base.slot,grade,dropIlvl+2*upgrade,lines,base.role)};
+  const kit=lines.find(l=>l.attr==='kit');const perk=kit?.attr==='kit'?getPerk(kit.perkId):undefined;
+  if(perk)item.perk={id:perk.id,name:perk.name,description:perk.description,mods:structuredClone(perk.mods)};
   return item;
 }

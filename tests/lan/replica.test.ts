@@ -222,7 +222,7 @@ test('atomic seat updates sanitize, deduplicate and bound a full bag',()=>{
   for (const request of [{type:'sit',seat:'tank'},{type:'swap',seat:'tank'},{type:'answer',accept:true}]) {
     const read=(bag:unknown)=>readMessage({...request,classKey:'tank',...seatBuild(p,'tank'),summary,bag},'tank');
     assert.equal(read(undefined),null);assert.equal(read([{}]),null);
-    const bag=Array.from({length:40},(_,i)=>({...item,uid:String(i)}));
+    const bag=Array.from({length:60},(_,i)=>({...item,uid:String(i)}));
     assert.ok(read(bag));assert.equal(read([...bag,item]),null);
     const accepted=read([item,item,p.roles.tank.gear.weapon]);
     assert.ok(accepted && 'bag' in accepted);assert.equal(accepted.bag.length,1);

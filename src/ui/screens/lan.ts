@@ -1,3 +1,4 @@
+import {specGlyph} from '../glyphs';
 import { choiceFocus, choiceStrip } from '../choiceStrip';
 import { h } from '../dom';
 import { t } from '../../i18n';
@@ -165,7 +166,7 @@ export class LanPanel {
       return h(
         'div',
         { 'data-lan-seat': seat, style: 'padding:.35rem 0;border-bottom:1px solid #4b515d' },
-        h('strong', null, label),
+        h('strong',null,specGlyph(specOf(f).id,specOf(f).kit.heavy,seatRole(seat),specName(getClass(f.classKey),specOf(f))),' ',label),
         ' · ',
         holder
           ? holder.name + ' · ' + className(getClass(f.classKey))

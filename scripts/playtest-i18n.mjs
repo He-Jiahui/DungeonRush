@@ -107,7 +107,7 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
       if(tab==='settings'){await key('reset').click();await scan('reset');await p.locator('.dr-modal-actions button').first().click();}
     }
     await key('tab-play').click();await key('start').click();await p.locator('.dr-enter').waitFor();await scan('intro');await p.locator('.dr-enter').click();
-    const labels = await p.locator('.dr-slot-a1 + .dr-skill-captions .dr-skill-tags[aria-hidden=false] .dr-skill-chip').allTextContents();
+    const labels = await p.locator('.dr-slot-a1 + .dr-skill-captions .dr-skill-tags[aria-hidden=false] .dr-skill-chip canvas').evaluateAll(els=>els.map(el=>el.getAttribute('aria-label')));
     check(label+' combat chips localize control and area damage', labels.length >= 2 && (xa ? labels.every(n => n.includes('⟦')) : ['crowd_control','aoe_damage'].every(k => labels.includes(zhCN.ui['hud.role.'+k]))));
     const zone=await p.locator('.dr-run > div.dr-zone').innerText();
     check(label+' Moonwake wing localized',xa ? zone.includes('⟦') : zone===zhCN.content['room:dg.moonwake/gate.zone'],zone);

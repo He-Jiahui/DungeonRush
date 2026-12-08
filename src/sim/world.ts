@@ -1,5 +1,8 @@
 import { watchMechanics,pointAbilities } from '../mechanics/abilities';
 import { EMBERLING } from '../data/emberling';
+import {GearEngine,factor as powerFactor} from './gear/engine';
+import {isGearId} from './gear/effects';
+import {ADVANCED,isAdvanced} from '../data/gear/attributes';
 import { hardControl, protectedControl, immuneToMaterial } from './materialStatuses';
 import { BODY_CAP, engaged, collapse, gatheringDeath, resetChainIfQuiet } from './gathering';
 import { collectZones, rankedDamageMod, type DamageMod, CRIT_ZONE, steadyCrit, resolveHit, gatherZone, compoundZone } from '../core/damage';
@@ -51,6 +54,7 @@ const finiteOr = (x: number, fallback: number): number => (Number.isFinite(x) ? 
 
 /** The deterministic headless combat simulation. See IWorld in src/core/types.ts for the public contract. */
 export class World implements IWorld {
+  readonly gear=new GearEngine(this);
   partyMode: import('../core/types').PartyMode = 'party';
   bloodKinship = false;
   gatheringEnabled = false;
@@ -87,7 +91,7 @@ export class World implements IWorld {
   /** serial of the effect application currently running (0 = direct API call) */
   currentSerial = 0;
 
-  constructor(layout: DungeonLayout, readonly seed: number) {
+  constructor(layout: DungeonLayout, readonly seed: number, readonly depth=1) {
     this.layout = layout;
     this.rng = makeRng(seed);
     this.grid = new Grid(layout);
@@ -100,6 +104,7 @@ export class World implements IWorld {
     this.queue.push(ev);
     this.tickEvents.push(ev);
     for (let i = 0; i < this.listeners.length; i++) this.listeners[i](ev);
+    if(this.gear.active)this.gear.sim(ev);
   }
   drainEvents(): SimEvent[] {
     const out = this.queue;
@@ -266,6 +271,7 @@ export class World implements IWorld {
   spawnPartyMember(spec: PartyMemberSpec, pos: Vec2, yaw = 0): Entity {
     const stats = applyStatMods(spec.stats, []);
     const e = this.baseEntity(spec.isPlayer ? 'player' : 'companion', 'party', spec.classId, spec.name, stats, pos, yaw, 0.45);
+    e.gearBuild=spec.gearBuild;
     e.damageMods = spec.damageMods?.slice();
     e.role = spec.role;
     e.specId = spec.specId;
@@ -278,7 +284,7 @@ export class World implements IWorld {
     // build-and-spend pools start empty (tanks by default); hand-built test specs fall back to the seat's rule
     const start = spec.resourceStart ?? (hasClass(e.classKey) ? getClass(e.classKey).resourceStart : undefined);
     e.resource = (start ?? (spec.role === 'tank' ? 'empty' : 'full')) === 'empty' ? 0 : stats.maxResource;
-    this.register(e);
+    this.register(e);this.gear.attach(e);
     for (const st of spec.passives) this.applyStatus(e, st, { srcId: e.id });
     return e;
   }
@@ -291,6 +297,9 @@ export class World implements IWorld {
     const dmgMult = finiteOr(opts.dmgMult ?? 1, 1);
     let base = defaultStats({ critBonus: 0, ...def.stats });
     if(opts.tags?.includes('rank.great'))base.poise*=2;
+    if(this.depth>=5 && ['elite','boss','miniboss'].includes(def.tier) && defId!==QUINTAIN_ID){
+      const reduction=def.tier==='boss'?.2:.1;base.armor=1-(1-base.armor)*(1-reduction);base.maxHp*=1-reduction;
+    }
     base.maxHp *= hpMult;
     base.power *= dmgMult;
     base = applyStatMods(base, opts.extraMods ?? []);
@@ -351,11 +360,14 @@ export class World implements IWorld {
     let mods: StatMod[] | null = null;
     for (const s of e.statuses) {
       const def = getStatus(s.id);
+      if(s.gearMods){mods??=[];for(let i=0;i<s.stacks;i++)mods.push(...s.gearMods);}
+      if(s.id==='sp.party.door-left-ajar'||s.id==='galecarver.rainpost.set'&&!s.gearSource){mods??=[];const owner=s.srcId===null?null:this.getEntity(s.srcId);mods.push({stat:'damageTakenMult',mul:1-(s.id.startsWith('sp.')?.08*powerFactor(owner,'door-left-ajar'):.10*(owner?.gearBuild?.crown??1))});}
       if (!def.mods || def.mods.length === 0) continue;
       mods ??= [];
       for (let k = 0; k < s.stacks; k++) for (const m of def.mods) mods.push(m);
     }
     e.stats = applyStatMods(e.baseStats, mods ?? []);
+    for(const m of mods??[])if(isAdvanced(m.stat))e.stats[m.stat]=Math.max(m.stat==='menace'?-.4:0,Math.min(ADVANCED[m.stat].cap,e.stats[m.stat]??0));
     if (e.hp > e.stats.maxHp) e.hp = e.stats.maxHp;
     if (e.resource > e.stats.maxResource) e.resource = Math.max(0, e.stats.maxResource);
   }
@@ -404,6 +416,8 @@ export class World implements IWorld {
   ): StatusInstance | null {
     const def = getStatus(statusId);
     if (!target.alive) return null;
+    if((def.slow||def.root)&&this.hasStatus(target,'sp.anticc.clean-heels'))return null;
+    if((def.stun||def.silence)&&this.hasStatus(target,'sp.anticc.thick-skull')){this.removeStatus(target,'sp.anticc.thick-skull');return null;}
     const src = srcId !== null ? this.byId.get(srcId) ?? null : null;
     const hostileSource = !src || src.team !== target.team;
     if (def.kind === 'debuff' && hostileSource && (target.invulnerable || target.statuses.some(s=>getStatus(s.id).blockDebuffs))) return null;
@@ -422,6 +436,12 @@ export class World implements IWorld {
         dur = (duration ?? 2) * (skin === 'ghost_water' ? 1.5 : skin === 'ghost_fire' ? .5 : 1);
       } else if (statusId === 'st.petrified') dur = duration ?? 2.5;
     } else if (partyControl && hardControl(def) && this.partyMode === 'solo') dur *= .6;
+    if(def.kind==='buff'||def.dot||def.hot)dur*=1+(src?.stats.linger??0);
+    if(hostileSource&&(def.stun||def.root||def.silence||def.slow))dur*=(1-Math.min(.5,(target.stats.bearing??0)/3000+.15*powerFactor(target,'short-tether')))*(1+(src?.stats.grip??0)*(target.tier==='boss'?0:target.tier==='elite'?.5:1));
+    if(src?.gearBuild?.bind){
+      const adjusted:Record<string,[string,number]>={'st.pal.guard':['paladin.bastion.set',2],'st.dps.momentum':['dps.stormtread.set',3],'st.rog.venom':['rogue.venomcraft.set',3],'st.rog.shroud':['rogue.smokehand.set',1],'st.priest.vow':['priest.votary.set',3],'st.ash.smoulder':['ashbinder.slowburn.set',4]};
+      const row=adjusted[statusId];if(row && src.gearBuild.set===row[0])dur+=row[1];
+    }
     const add = Math.max(1, Math.floor(stacks ?? 1));
     const max = Math.max(1, def.maxStacks ?? 1);
     let inst = target.statuses.find((s) => s.id === statusId);
@@ -438,7 +458,7 @@ export class World implements IWorld {
     }
     this.snapshotPeriodic(target, def, src, amountMult, abilityId);
     if(def.onApply&&src)this.applyEffects(src,def.onApply,{target,abilityId:def.id});
-    if (def.mods && def.mods.length) this.recomputeStats(target);
+    if (def.mods?.length||isGearId(statusId)) this.recomputeStats(target);
     this.deriveFlags(target);
     if (def.taunt && src && target.team === 'hostile') this.liftThreatToTop(target, src.id);
     this.emit({ type: 'statusApplied', id: target.id, statusId, srcId, stacks: inst.stacks, duration: dur });
@@ -458,12 +478,12 @@ export class World implements IWorld {
     const periodic = def.dot?.amount ?? def.hot?.amount;
     if (!periodic) return;
     const caster = src ?? target;
-    let amount = this.evalScaling(periodic, caster, target) * amountMult;
+    let amount = this.evalScaling(periodic,caster,target,def.hot?'heal':def.dot?.school??'physical') * amountMult;
     if (def.dot && src) {
       const mods = this.hitMods(src, target, def.dot.school ?? 'physical', abilityId, true, false);
-      amount = amount * steadyCrit(src.stats.crit, src.stats.critBonus) * gatherZone(src.stats.gather, mods.gather) * compoundZone(src.stats.damageDealtMult, mods.compound);
+      amount = amount * (1+(src.stats.fester??0)) * (powerFactor(src,'caught-cold')?1:steadyCrit(src.stats.crit,src.stats.critBonus)) * gatherZone(src.stats.gather, mods.gather) * compoundZone(src.stats.damageDealtMult, mods.compound);
     }
-    if (def.hot && src) amount *= src.stats.healPower;
+    if (def.hot && src) amount *= src.stats.healPower*(1+(src.stats.bloom??0));
     this.rt(target).snaps.set(def.id, finiteOr(amount, 0));
   }
 
@@ -475,13 +495,14 @@ export class World implements IWorld {
     const i = target.statuses.findIndex((s) => s.id === statusId);
     if (i < 0) return false;
     const previous = target.statuses.splice(i, 1)[0];
+    const applier=previous.srcId===null?undefined:this.byId.get(previous.srcId);if(expired&&getStatus(statusId).hot)this.gear.signal(applier,{kind:'onHotEnd',target,status:statusId,amount:this.rt(target).snaps.get(statusId)??0});
     if (expired && statusId === 'st.e.fallen') {
       target.hp = target.stats.maxHp*.4;
       target.custom.wakingUntil = this.time+1;
     }
     this.rt(target).snaps.delete(statusId);
     const def = getStatus(statusId);
-    if (def.mods && def.mods.length) this.recomputeStats(target);
+    if (def.mods?.length||isGearId(statusId)) this.recomputeStats(target);
     this.deriveFlags(target);
     this.emit({ type: 'statusRemoved', id: target.id, statusId, expired });
     if (target.alive && target.team === 'party' && hardControl(def) && previous.srcId !== target.id) this.applyStatus(target,'st.cc_grace',{duration:this.partyMode==='solo'?8:6});
@@ -507,10 +528,10 @@ export class World implements IWorld {
       if (!e.statuses.includes(s)) continue;
       const def = getStatus(s.id);
       if (def.stationaryStacks) {
-        const {status,interval} = def.stationaryStacks;
+        const {status}=def.stationaryStacks;const interval=e.gearBuild?.bind&&e.gearBuild.set==='snarewright.farshot.set'?.8:def.stationaryStacks.interval;
         if (e.intent.move.x || e.intent.move.z || e.dashing || (e.air??0)>0) {
           s.tickLeft = 0;
-          this.removeStatus(e,status);
+          if(e.gearBuild?.bind&&e.gearBuild.set==='snarewright.farshot.set'&&e.dashing&&e.action?.abilityId==='snare.fs.vault'){const steady=this.getStatus(e,status);if(steady)steady.stacks=1;}else this.removeStatus(e,status);
         } else if ((s.tickLeft += dt) >= interval) {
           s.tickLeft -= interval;
           this.applyStatus(e,status,{srcId:e.id});
@@ -569,8 +590,9 @@ export class World implements IWorld {
   // ───────────── combat ─────────────
 
   evalScaling(s: { base?: number; power?: number; targetMaxHpPct?: number; casterMaxHpPct?: number; targetMissingHpPct?: number },
-    caster: Entity, target: Entity | null): number {
-    let v = (s.base ?? 0) + (s.power ?? 0) * caster.stats.power + (s.casterMaxHpPct ?? 0) * caster.stats.maxHp;
+    caster: Entity, target: Entity | null, kind:School|'heal'='physical'): number {
+    const schoolPower = caster.stats[kind==='heal'?'healAtk':kind==='physical'?'physAtk':'magAtk']??0;
+    let v = (s.base ?? 0) + (s.power ?? 0) * (caster.stats.power+schoolPower) + (s.casterMaxHpPct ?? 0) * caster.stats.maxHp;
     if (target) v += (s.targetMaxHpPct ?? 0) * target.stats.maxHp + (s.targetMissingHpPct ?? 0) * Math.max(0, target.stats.maxHp - target.hp);
     return finiteOr(v, 0);
   }
@@ -614,7 +636,13 @@ export class World implements IWorld {
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return res;
     if(target.custom.coldHand && /slag|fire|pour/.test(opts.abilityId??''))amount*=.75;
     const school: School = opts.school ?? 'physical';
-    if (target.invulnerable) {
+    // Only ordinary declared direct blows are eligible. Scripted damage has no direct provenance;
+    // zones, casts with a telegraph, boss abilities and tankbusters cannot be dodged by gear.
+    const attack=src?.abilities.find(a=>a.def.id===opts.abilityId)?.def;
+    const avoidable=!!(src && attack && opts.direct && !opts.dot && !opts.raw && !opts.proc && !redirected &&
+      src.team!==target.team && src.tier!=='boss' && src.tier!=='miniboss' && !attack.tags?.includes('tankbuster') &&
+      (attack.telegraph==='none'||!attack.telegraph&&attack.castTime===0));
+    if (target.invulnerable || (avoidable && target.stats.sidestep && this.rng.chance(target.stats.sidestep))) {
       if (preview) return res;
       res.dodged = true;
       const r = this.rt(target);
@@ -625,8 +653,10 @@ export class World implements IWorld {
       }
       return res;
     }
+    const fromGear=opts.proc||this.gear.proccing||isGearId(opts.abilityId)||isGearId(opts.statusId);
+    if(fromGear)opts={...opts,proc:true};
     const attacker = opts.raw ? null : src;
-    const crit = !!attacker && opts.canCrit !== false && !opts.dot && this.rng.chance(attacker.stats.crit);
+    const crit=!fromGear&&!!src&&!powerFactor(src,'level-scales')&&((!!attacker&&opts.canCrit!==false&&!opts.dot)||(!!opts.dot&&!!powerFactor(src,'caught-cold')))&&this.rng.chance(src.stats.crit);
     const compound: number[] = [];
     if (attacker && !opts.dot && !redirected && attacker.team !== target.team) {
       for (const instance of attacker.statuses.slice()) {
@@ -642,9 +672,20 @@ export class World implements IWorld {
       }
     }
     let sceneTaken = target.stats.damageTakenMult;
+    if(attacker?.gearBuild){
+      if(crit===false&&powerFactor(attacker,'level-scales'))compound.push((attacker.stats.sharpsight??0)*.7*powerFactor(attacker,'level-scales'));
+      const fingers=powerFactor(attacker,'five-fingers');if(fingers)compound.push(Math.min(5,new Set(target.statuses.map(s=>getStatus(s.id).primer).filter(Boolean)).size)*.04*fingers);
+      for(const s of target.statuses)if(s.srcId===attacker.id){if(s.id==='sp.control.wide-open'||s.id==='rogue.smokehand.set')compound.push((s.id.endsWith('.set')?0.16*(attacker.gearBuild.crown??1):.1*powerFactor(attacker,'wide-open')));if(s.id==='sp.threat.first-name-basis')compound.push(.06*powerFactor(attacker,'first-name-basis'));}
+    }
+    if(opts.dot&&src?.gearBuild&&target.hp<target.stats.maxHp*.35)compound.push(.18*powerFactor(src,'overripe'));
+    if(avoidable&&target.statuses.some(s=>s.id==='sp.absorb.hourglass-pane')&&amount<=target.stats.maxHp*.15*powerFactor(target,'hourglass-pane')){this.removeStatus(target,'sp.absorb.hourglass-pane');res.absorbed=amount;return res;}
+    if(opts.dot)sceneTaken*=1-(target.stats.weathering??0);
+    if(attacker && target.hp<target.stats.maxHp*.30)compound.push(attacker.stats.reaping??0);
+    if(attacker?.stats.opportune && (opts.detonation||target.stunned||target.rooted||target.statuses.some(s=>getStatus(s.id).primer)))compound.push(attacker.stats.opportune/3000);
     if (src && target.defId.endsWith('.watch.liveryman') && Math.cos(yawTo(target.pos,src.pos)-target.yaw)>0 && this.query(target.pos,2.1,e=>e!==target && e.defId===target.defId).length) sceneTaken *= .7;
     if (src && !opts.dot) {
       const front = (src.pos.x - target.pos.x) * Math.sin(target.yaw) + (src.pos.z - target.pos.z) * Math.cos(target.yaw) > 0;
+      if((front||powerFactor(target,'no-blind-side'))&&avoidable&&target.stats.brace&&this.rng.chance(target.stats.brace)){sceneTaken*=powerFactor(target,'no-blind-side')?.7:.6;this.gear.signal(target,{kind:'onBlock',target:src});}
       if (front) for (const s of target.statuses) {
         const dr = getStatus(s.id).frontReduction;
         if (dr) sceneTaken *= 1 - clamp(dr, 0, 1);
@@ -660,7 +701,7 @@ export class World implements IWorld {
     if (crit && attacker) mods.gather.push(attacker.stats.critBonus);
     compound.push(...mods.compound);
     const probe = resolveHit({strike: amount, gatherBase: attacker?.stats.gather ?? 0, gather: mods.gather,
-      compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: target.bared,
+      compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: !opts.proc&&target.bared,
       armor: 0, taken: 1, shield: 0});
     let strike = amount * (1+.1*Number(src?.custom.stoked??0));
     if (!redirected) {
@@ -674,9 +715,12 @@ export class World implements IWorld {
       }
     }
     if (strike <= 0) return res;
+    const defense=target.stats[school==='physical'?'physDef':'magDef']??0;
+    const mit=defense?1-(1-target.stats.armor)*(400+40*this.depth)/(400+40*this.depth+defense):target.stats.armor;
+    const pierce=(attacker?.stats.pierce??0)/3000;
     const hit = resolveHit({strike, gatherBase: attacker?.stats.gather ?? 0, gather: mods.gather,
-      compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: target.bared,
-      armor: opts.ignoreArmor ? 0 : clamp(target.stats.armor, -1, ARMOR_CAP), taken: sceneTaken, shield: target.shield});
+      compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: !opts.proc&&target.bared,
+      armor: opts.ignoreArmor ? 0 : clamp(mit*(1-pierce), -1, ARMOR_CAP), taken: sceneTaken, shield: target.shield*(1-pierce)});
 
     if (preview) return {dealt:hit.hp,absorbed:hit.absorbed,dodged:false,killed:hit.hp>=target.hp};
     const r = this.rt(target);
@@ -699,7 +743,8 @@ export class World implements IWorld {
       target.shield = r.shields.reduce((a, s) => a + s.amount, 0);
       for(const sh of ended)this.shieldEnded(target,sh);
     }
-    const hpLoss = hit.hp;
+    let hpLoss=hit.hp;
+    if(target.hp>1&&hpLoss>=target.hp&&powerFactor(target,'not-yet')&&avoidable&&this.gear.preventDeath(target)){hpLoss=target.hp-1;}
     const before = target.hp;
     target.hp -= hpLoss;
     if(hpLoss>0)for(const s of target.statuses.slice())if(getStatus(s.id).breakOnDamage)this.removeStatus(target,s.id);
@@ -712,6 +757,7 @@ export class World implements IWorld {
     }
     const dealt = Math.min(hpLoss, Math.max(0, before));
     const overkill = Math.max(0, hpLoss - dealt);
+    if(this.gear.active)this.gear.hit(src,target,Math.max(0,dealt),before,opts,crit);
     const killed = target.hp <= 0 && !collapse(this,target);
     res.dealt = dealt;
     res.absorbed = absorbed;
@@ -733,10 +779,10 @@ export class World implements IWorld {
     if (overkill > 0) ev.overkill = overkill;
     this.emit(ev);
 
-    if(src && !redirected && src.team!==target.team)this.convertHealing('damage',src,target,dealt);
+    if(src && !opts.proc && !redirected && src.team!==target.team)this.convertHealing('damage',src,target,dealt);
     if (src && src.team !== target.team) {
       if (target.team === 'hostile') {
-        this.addThreat(target, src.id, (dealt + absorbed) * src.stats.threatMult * (opts.threatMult ?? 1));
+        const aoe=attack?.hudTags?.includes('aoe_damage');const loud=aoe?1+.4*powerFactor(src,'loud-steel'):1;this.addThreat(target,src.id,(dealt+absorbed)*src.stats.threatMult*(opts.threatMult??1)*loud);
         if (!target.inCombat && src.team === 'party') this.alertPack(target, src.id);
       } else if (src.team === 'hostile' && !src.inCombat && src.alive) {
         this.alertPack(src, target.id);
@@ -744,21 +790,32 @@ export class World implements IWorld {
     }
 
     if (src?.alive && dealt>0 && this.hasStatus(src,'st.e.communion')) this.healInternal(src,src,dealt*.5,{raw:true,canCrit:false});
+    if(src?.alive && attacker && dealt>0 && !opts.proc && !redirected){
+      if(src.stats.siphon){const n=this.healInternal(src,src,dealt*src.stats.siphon/4000*((opts.aoeTargets??1)>3?.5:1),{raw:true,canCrit:false});if(n)this.gear.signal(src,{kind:'onSiphon',amount:n});}
+      if(opts.direct&&!opts.dot){
+        const follow={...opts,raw:true,canCrit:false,proc:true,stagger:0,knockback:0};
+        if(!killed && src.stats.echo && this.rng.chance(src.stats.echo))this.damageInternal(src,target,hit.preGuard*.3,follow);
+        if(opts.single && src.stats.sweep && this.rng.chance(src.stats.sweep))for(const e of this.query(target.pos,3,e=>e.id!==target.id&&e.alive&&e.team===target.team).slice(0,2))this.damageInternal(src,e,hit.preGuard*.35,follow);
+      }
+    }
     if (killed) {
       this.kill(target, src ? src.id : null);
       return res;
     }
-    if(!opts.dot && !redirected)this.react(target,src,'onStruck');
+    if(!opts.dot && !redirected && !opts.proc)this.react(target,src,'onStruck');
     if (opts.stagger && opts.stagger > 0) this.addStagger(target, opts.stagger * (src?.custom.hotHand?1.15:1), src);
     if (opts.knockback && opts.knockback > 0) this.knockback(target, opts.knockback, opts.from ?? (src ? src.pos : null), src);
     return res;
   }
 
   private addStagger(target: Entity, amount: number, src: Entity | null): void {
+    if(this.hasStatus(target,'sp.defense.once-bitten'))return;
     if (target.team==='party' && (this.hasStatus(target,'st.cc_grace') || target.statuses.some(s=>hardControl(getStatus(s.id))))) return;
     const poise = target.stats.poise;
     const r = this.rt(target);
     if (!(poise > 0) || r.staggerImmune > 0) return;
+    amount*=1-(target.stats.bearing??0)/3000;
+    amount*=1+(src?.stats.brawn??0)/3000+(['elite','miniboss','boss'].includes(target.tier??'')?(src?.stats.breakforce??0):0);
     target.stagger += amount;
     if (target.stagger < poise) return;
     target.stagger = 0;
@@ -773,7 +830,7 @@ export class World implements IWorld {
 
   /** pushes target away from 'from' by roughly distance metres (negative distance pulls) */
   knockback(target: Entity, distance: number, from: Vec2 | null, src: Entity | null): void {
-    if (target.knockbackImmune || !target.alive || target.statuses.some(s=>getStatus(s.id).knockbackImmune)) return;
+    if (powerFactor(target,'dropped-anchor') || target.knockbackImmune || !target.alive || target.statuses.some(s=>getStatus(s.id).knockbackImmune)) return;
     let dx = from ? target.pos.x - from.x : 0;
     let dz = from ? target.pos.z - from.z : 0;
     let len = Math.hypot(dx, dz);
@@ -805,7 +862,7 @@ export class World implements IWorld {
   }
   healInternal(src: Entity | null, target: Entity, amount: number, opts: { abilityId?: string; statusId?: string; canCrit?: boolean; hot?: boolean; raw?: boolean }, conversion?: 'periodic' | 'linked'): number {
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return 0;
-    let amt = amount;
+    let amt = amount*(1+(target.stats.rally??0)/3000)*(target.hp<target.stats.maxHp*.35?1+(src?.stats.brinkmend??0):1);
     let crit = false;
     if (!opts.raw && src) {
       amt *= src.stats.healPower;
@@ -819,6 +876,12 @@ export class World implements IWorld {
     const actual = Math.max(0, Math.min(amt, target.stats.maxHp - target.hp));
     if (actual > 0) target.hp += actual;
     if (this.tracksTally) this.emitTally({type:'heal', srcId:src?.id ?? null, targetId:target.id, healed:actual, overheal:amt-actual, crit, hot:opts.hot, abilityId:opts.abilityId, statusId:opts.statusId});
+    if(this.gear.active&&src&&!this.gear.proccing&&!isGearId(opts.abilityId)&&!isGearId(opts.statusId)){
+      const context={target,ability:opts.abilityId,status:opts.statusId,amount:actual};
+      if(amt>actual)this.gear.signal(src,{...context,kind:'x.onOverheal',overheal:amt-actual});
+      if(crit){this.gear.signal(src,{...context,kind:'onHealCrit'});this.gear.signal(src,{...context,kind:'onCrit',of:'heal'});}
+      if(opts.hot)this.gear.signal(src,{...context,kind:'onHotTick'});else if(!conversion){this.gear.signal(src,{...context,kind:'onHeal',single:src.abilities.find(a=>a.def.id===opts.abilityId)?.def.hudTags?.includes('single_heal')});if(opts.abilityId==='priest.psalm3'||opts.abilityId==='pal.sc.mend3')this.gear.signal(src,{...context,kind:'onFinisher'});}
+    }
     if (actual <= 0) return 0;
     if (src) {
       src.meters.healingDone += actual;
@@ -834,18 +897,21 @@ export class World implements IWorld {
     if (eventSource !== undefined) ev.abilityId = eventSource;
     if (opts.hot) ev.hot = true;
     this.emit(ev);
-    if(src && conversion !== 'linked')this.convertHealing('heal',src,target,actual);
+    if(src && !this.gear.proccing && !isGearId(opts.abilityId) && conversion !== 'linked')this.convertHealing('heal',src,target,actual);
     return actual;
   }
 
   private shieldEnded(holder:Entity,shield:import('./runtime').ShieldInstance):void {
+    if(!isGearId(shield.abilityId)){this.gear.signal(holder,{kind:shield.amount<=0?'onShieldBroken':'onShieldExpired',ability:shield.abilityId,amount:Math.max(0,shield.amount)});}
     if(!shield.onEnd)return;
     const caster=shield.srcId===null?holder:this.byId.get(shield.srcId);
     if(caster)this.applyEffects(caster,shield.onEnd,{target:holder,origin:{...holder.pos},aimPoint:{...holder.pos}});
   }
   addShield(target: Entity, amount: number, duration: number, srcId: number | null = null, abilityId?: string, onEnd?:EffectDef[]): void {
+    amount*=(1+(target.stats.rally??0)/3000)*(1+(srcId===null?0:this.getEntity(srcId)?.stats.shieldcraft??0));
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount) || !(duration > 0)) return;
     const r = this.rt(target);
+    if(srcId!==null&&!isGearId(abilityId))this.gear.signal(this.byId.get(srcId),{kind:'onShieldApplied',ability:abilityId,target});
     r.shields.push({ amount, timeLeft: duration, srcId, abilityId, onEnd });
     // soonest-expiring absorbs first
     r.shields.sort((a, b) => a.timeLeft - b.timeLeft);
@@ -957,7 +1023,7 @@ export class World implements IWorld {
 
   kill(e: Entity, killerId: number | null = null): void {
     if (!e.alive) return;
-    e.alive = false;
+    this.gear.killed(e);e.alive = false;
     for(const s of e.statuses.slice()){
       const effects=getStatus(s.id).onHolderDeath,applier=s.srcId===null?undefined:this.byId.get(s.srcId);
       if(effects && applier?.alive){this.removeStatus(e,s.id);this.applyEffects(applier,effects,{origin:{...e.pos},target:e,abilityId:s.id});}
@@ -1092,7 +1158,7 @@ export class World implements IWorld {
           return def.root && !def.endOnJump;
         });
         if (!blocked) {
-          e.air = j.airtime;
+          e.air = j.airtime;this.gear.signal(e,{kind:'onJump'});
           r.jumpBuffer = 0;
           r.jumpCooldown = j.airtime + j.cooldown;
           for (const s of e.statuses.slice()) if (getStatus(s.id).endOnJump) this.removeStatus(e, s.id);
@@ -1107,7 +1173,7 @@ export class World implements IWorld {
     updateZones(this, dt);
     for (const e of this.entities.slice()) if (e.alive) this.updateStatuses(e, dt);
     for (const e of this.entities) if (e.alive) this.recover(e, dt);
-    this.cleanup();
+    this.gear.tick(dt);this.cleanup();
     this.deliverBrainEvents();
     for(const e of this.entities)if(e.air)e.air=e.air-dt>1e-9?e.air-dt:0;
 
@@ -1129,6 +1195,7 @@ export class World implements IWorld {
     const poise = e.stats.poise;
     if (e.stagger > 0) e.stagger = Math.max(0, e.stagger - STAGGER_DECAY * poise * dt);
     if (r.staggerImmune > 0) r.staggerImmune = Math.max(0, r.staggerImmune - dt);
+    if(e.stats.knit&&Math.floor(this.time/5)!==Math.floor((this.time-dt)/5)&&this.hostiles().some(h=>h.inCombat&&h.alive))this.healInternal(e,e,e.stats.maxHp*e.stats.knit,{raw:true,canCrit:false});
     if (e.stats.resourceRegen !== 0) e.resource = clamp(e.resource + e.stats.resourceRegen * dt, 0, Math.max(0, e.stats.maxResource));
     if (r.shields.length) {
       for (const s of r.shields) s.timeLeft -= dt;
@@ -1204,7 +1271,8 @@ export class World implements IWorld {
         mx /= ml;
         mz /= ml;
       }
-      const speed = Number(e.custom.beatSlow??1) * (e.custom.beatCarry ? .8 : 1) * e.stats.moveSpeed * (1 - r.slow) * mult;
+      const outside=powerFactor(e,'long-legs')&&!this.hostiles().some(h=>h.inCombat&&h.alive)?1+.15*powerFactor(e,'long-legs'):1;
+      const speed = outside * Number(e.custom.beatSlow??1) * (e.custom.beatCarry ? .8 : 1) * e.stats.moveSpeed * (e.stats.stride&&this.hostiles().some(h=>h.inCombat&&h.alive)?1+e.stats.stride:1) * (1 - r.slow) * mult;
       const tx = mx * speed;
       const tz = mz * speed;
       if (party && accel > 0) {

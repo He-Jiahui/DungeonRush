@@ -1,10 +1,10 @@
 import type { AbilityDef, SpecDef, TalentDef } from '../core/types';
 import { SCHOOL_COLOR } from '../view/palette';
 import { h } from './dom';
-import { hex, ROLE_GLYPH } from './format';
+import { hex } from './format';
 import { skillLayers } from './glyphs/composition';
 import { mark } from './glyphs/marks';
-import { iconArt } from './iconArt';
+import { iconArt, roleFallback } from './iconArt';
 
 export function skillArt(def: AbilityDef | undefined, fallback: string): HTMLElement {
   const layers = def && skillLayers(def);
@@ -19,7 +19,7 @@ export function skillArt(def: AbilityDef | undefined, fallback: string): HTMLEle
 
 export function specArt(spec: SpecDef): HTMLElement {
   return h('span', { class: 'dr-composed dr-spec-art', 'aria-hidden': 'true', 'data-role': spec.role },
-    iconArt('spec.' + spec.id, ROLE_GLYPH[spec.role]), mark(spec.role, 'role'));
+    iconArt('spec.' + spec.id, roleFallback(spec.role)), mark(spec.role, 'role'));
 }
 
 export function talentArt(def: TalentDef, inactive: boolean): HTMLElement {

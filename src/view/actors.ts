@@ -621,7 +621,8 @@ export class ActorManager {
     if (v && v.group.visible) this.ghosts.spawn(v, color, life, alpha);
   }
 
-  sync(world: WorldView, alpha: number, simDt: number, realDt: number, bars: HealthBars, ghostColor: (e: ReplicatedEntity) => THREE.Color): void {
+  sync(world: WorldView, alpha: number, simDt: number, realDt: number, bars: HealthBars, ghostColor: (e: ReplicatedEntity) => THREE.Color, player?:ReplicatedEntity): void {
+    const room=player&&world.layout.rooms.find(r=>player.pos.x>=r.minX && player.pos.x<=r.maxX && player.pos.z>=r.minZ && player.pos.z<=r.maxZ);
     const tick = world.tick;
     const steps = this.lastTick < 0 ? 0 : tick - this.lastTick;
     this.lastTick = tick;
@@ -679,7 +680,9 @@ export class ActorManager {
 
       if (e.team === 'hostile' && e.tier !== 'boss' && (e.tier!=='miniboss'||e.action?.phase==='windup'||e.action?.phase==='channel')) {
         const hpF = clamp01(e.hp / Math.max(1, e.stats.maxHp));
-        const show = e.alive && (e.inCombat || hpF < 0.999);
+        const targetsYou=e.targetId===player?.id;
+        const show=e.alive&&(e.tier==='minion'?hpF<.999||targetsYou:e.tier==='miniboss'?room&&e.pos.x>=room.minX&&e.pos.x<=room.maxX&&e.pos.z>=room.minZ&&e.pos.z<=room.maxZ:e.inCombat);
+        const cue=player?.role==='tank'&&e.inCombat&&e.targetId!==null&&!targetsYou?2:targetsYou&&player?.role!=='tank'?1:0;
         v.barAlpha += ((show ? 1 : 0) - v.barAlpha) * damp(show ? 12 : 5, realDt);
         if (hpF > v.lagHp) v.lagHp = hpF;
         else v.lagHp = Math.max(hpF, v.lagHp - 0.55 * realDt);
@@ -692,8 +695,8 @@ export class ActorManager {
             cast = Math.max(cast, 0.001);
             intr = this.looks.ability(act.abilityId).interruptible;
           }
-          const w = e.tier === 'elite' ? 1.55 : e.tier === 'minion' ? 0.85 : 1.1;
-          bars.add(v.x, v.topY() + 0.42, v.z, w, hpF, clamp01(e.shield / Math.max(1, e.stats.maxHp)), v.lagHp, cast, intr, e.tier === 'elite', v.barAlpha,v.uniforms.uSurface.value.y===OVERLAY.phased);
+          const w = e.tier==='miniboss'?1.8:e.tier==='elite'?1.55:e.tier==='minion'?.66:1.1;
+          bars.add(v.x, v.topY() + 0.42, v.z, w, hpF, clamp01(e.shield / Math.max(1, e.stats.maxHp)), v.lagHp, cast,intr,e.tier==='miniboss'?3:e.tier==='elite'?2:e.tier==='minion'?0:1,v.barAlpha,v.uniforms.uSurface.value.y===OVERLAY.phased,cue,e.bared);
         }
       }
     }

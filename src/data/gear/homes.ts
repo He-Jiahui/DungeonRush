@@ -1,0 +1,31 @@
+import type { Slot } from './budget';
+import type { ADVANCED } from './attributes';
+/** Full-weight homes in MB-247 §4.3. Other eligible slots get a quarter weight. */
+export const homes: Record<keyof typeof ADVANCED, readonly Slot[]> = {
+  brisk: ['grips', 'charm'],
+  cadence: ['helm', 'signet'],
+  crescendo: ['helm', 'relic'],
+  footwork: ['boots'],
+  stride: ['boots', 'charm'],
+  sharpsight: ['grips', 'signet'],
+  ruin: ['weapon', 'signet'],
+  echo: ['weapon', 'grips'],
+  sweep: ['weapon', 'grips'],
+  reaping: ['weapon', 'signet'],
+  breakforce: ['weapon', 'grips'],
+  grip: ['grips', 'signet'],
+  snapback: ['helm', 'grips'],
+  flow: ['relic', 'charm'],
+  thrift: ['relic', 'signet'],
+  brace: ['weapon', 'armor'],
+  sidestep: ['boots', 'charm'],
+  weathering: ['armor', 'helm'],
+  knit: ['armor', 'charm'],
+  shieldcraft: ['relic', 'charm'],
+  bloom: ['relic', 'grips'],
+  brinkmend: ['relic', 'helm'],
+  fester: ['weapon', 'signet'],
+  linger: ['relic', 'signet'],
+  reach: ['helm', 'relic'],
+  menace: ['weapon', 'helm'],
+};

@@ -1,4 +1,5 @@
 import {patterns, overlays} from '../mechanics/library';
+import {SETS,SPECIALS} from '../data/gear/powers';
 import { roadScripts } from '../bosses/roadBosses';
 import {specsFor} from '../core/specs';
 import { bossScript as bellwarden } from '../bosses/bellwarden';
@@ -24,6 +25,8 @@ function add(kind:Ref['content'],id:string,field:string,text?:string) {
 }
 for(const row of patterns.values())for(const field of ['name','description'] as const)add('pattern',row.id,field,row[field]);
 for(const o of overlays)add('overlay',o.id,'name',o.name);
+for(const set of SETS){add('gear',set.id,'name',set.name);for(const [k,v] of Object.entries(set.text))add('gear',set.id,k,v);}
+for(const special of SPECIALS){add('gear',special.id,'name',special.name);add('gear',special.id,'text',special.text);}
 for (const c of CLASS_DEFS) {
   for (const field of ['name','description','tagline','resourceName'] as const) add('class',c.id,field,c[field]);
   for(const spec of specsFor(c))add('class',c.id,`spec.${spec.index}.name`,spec.name);

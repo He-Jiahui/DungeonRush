@@ -1,5 +1,5 @@
+import {pips,glyph as beatGlyph} from '../beatLabels';
 import { specArt } from '../composedArt';
-import {pips,glyph} from '../beatLabels';
 import { choiceStrip } from '../choiceStrip';
 import { iconArt, roleArt, resourceArt } from '../iconArt';
 import { presetPanel } from './presetEditor';
@@ -178,7 +178,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     },
     h('span', { class: 'dr-dungeon-name' }, dungeonName(d)),
     h('span', { class: 'dr-dungeon-blurb' }, dungeonBlurb(d)),
-    h('span',{class:'dr-beat-strip'},(d.shape??[]).map((r,i)=>h('span',{title:(i+1)+': '+tr(r.title),'aria-label':(i+1)+': '+tr(r.title),tabindex:'0',style:'padding:.12em;font-size:'+([1,2,3,5].includes(i)?'1.15em':'.8em')},glyph[r.type]))),
+    h('span',{class:'dr-beat-strip'},(d.shape??[]).map((r,i)=>h('span',{title:(i+1)+': '+tr(r.title),'aria-label':(i+1)+': '+tr(r.title),tabindex:'0',style:'padding:.12em;font-size:'+([1,2,3,5].includes(i)?'1.15em':'.8em')},beatGlyph[r.type]))),
     d.thread?h('small',null,tr(d.thread.label)+' '+pips(profile.records[d.id]?.tokens??0)):null,
     h('span', { class: 'dr-dungeon-meta' },
       d.recommendedDepth ? h('span',null,tr('play.recommendedFrom',{depth:d.recommendedDepth})) : null,

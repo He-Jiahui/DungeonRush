@@ -1535,6 +1535,7 @@ export class FxSystem {
           ?.look(DS.target, C1.setHex(0x986eb4), C1, 1, 0.48, { layer: 1 })
           .shape(DK.circle, v.x, v.z, 0, e.radius + 0.35);
       }
+      if(e.alive && e.tags.some(tag=>tag.startsWith('summoner:')))this.d.glyphs.add(v.x,v.topY()+.65,v.z,.3,GLYPH.diamond,C1.setHex(0xffb340),1);
       if (e.alive && e.tags.some((tag) => tag.startsWith('court:')))
         this.d.glyphs.add(v.x, v.topY() + 0.6, v.z, 0.28, GLYPH.diamond, C1.setHex(0xb193c4), 0.7);
       const skin = e.visual.surface?.skin;

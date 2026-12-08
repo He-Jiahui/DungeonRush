@@ -9,7 +9,7 @@ import { h, show } from '../dom';
 import { comboName } from '../format';
 import { Announcer } from './announcer';
 import { BossFrame, PartyFrames, PlayerHud, TargetFrame } from './frames';
-import { DownedOverlay, ObjectiveMarker, Reticle, Vignette, WipeOverlay } from './overlays';
+import { EdgeThreats, DownedOverlay, ObjectiveMarker, Reticle, Vignette, WipeOverlay } from './overlays';
 import { RunPanel } from './runPanel';
 import { FightSlip } from './slip';
 import { TallyDock } from './tally';
@@ -25,7 +25,7 @@ export class Hud {
   private readonly player: PlayerHud;
   private readonly party: PartyFrames;
   private readonly boss = new BossFrame();
-  private readonly target = new TargetFrame();
+  private readonly target:TargetFrame;
   private readonly runPanel: RunPanel;
   private readonly announcer: Announcer;
   private readonly vignette: Vignette;
@@ -34,6 +34,7 @@ export class Hud {
   private readonly wipe = new WipeOverlay();
   private readonly reticle = new Reticle();
   private readonly objective: ObjectiveMarker;
+  private readonly edges:EdgeThreats;
   private bound: ISessionView | null = null;
   private jumpHintShown=false;
   private comboCount = 0;
@@ -50,16 +51,16 @@ export class Hud {
     this.tally = new TallyDock(ctx);
     this.slip = new FightSlip(ctx);
     this.player = new PlayerHud(ctx);
-    this.party = new PartyFrames(ctx);
+    this.party = new PartyFrames(ctx);this.target=new TargetFrame(ctx);
     this.runPanel = new RunPanel(ctx);
     this.announcer = new Announcer(ctx);
     this.vignette = new Vignette(ctx);
-    this.objective = new ObjectiveMarker(ctx);
+    this.objective = new ObjectiveMarker(ctx);this.edges=new EdgeThreats(ctx);
     this.autoTag = h('div', { class: 'dr-autoplay', hidden: true, role: 'status' }, tr('hud.autoplay'));
     this.topStack = h('div', { class: 'dr-hud-top' }, this.boss.el, this.target.el);
     this.el = h('div', { class: 'dr-hud', hidden: true },
       this.vignette.el,
-      this.objective.el,
+      this.edges.el,this.objective.el,
       this.reticle.el,
       this.topStack,
       this.announcer.bannerLayer,
@@ -137,7 +138,7 @@ export class Hud {
     this.recap.update(session, showTally);
     this.wipe.update(dt);
     this.reticle.update(session);
-    this.objective.update(session);
+    this.objective.update(session);this.edges.update(session);
     if (this.comboClock > 0) this.comboClock -= dt;
   }
 

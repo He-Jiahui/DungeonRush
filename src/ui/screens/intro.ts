@@ -1,3 +1,4 @@
+import {roleGlyph} from '../components';
 import { iconArt } from '../iconArt';
 import { affixDesc, affixName, className, dungeonBlurb, dungeonName, finalBossName } from '../content';
 import { t as tr } from '../../i18n';
@@ -6,7 +7,7 @@ import type { ISessionView } from '../../core/types';
 import type { UiCtx } from '../context';
 import { classDefOf, roleStyle } from '../components';
 import { h } from '../dom';
-import { fmtClock, hex, ROLE_GLYPH, roleLabel, rgbTriplet } from '../format';
+import { fmtClock, hex, roleLabel, rgbTriplet } from '../format';
 
 export function buildIntro(ctx: UiCtx, session: ISessionView, onEnter: () => void): HTMLElement {
   const run = session.run;
@@ -37,7 +38,7 @@ export function buildIntro(ctx: UiCtx, session: ISessionView, onEnter: () => voi
   h('div', { class: 'dr-facts dr-intro-facts' },
     h('div', null, h('small', null, tr('intro.timeLimit')), h('b', null, fmtClock(run.timeLimit))),
     h('div', null, h('small', null, tr('intro.deathLimit')), h('b', null, String(run.deathLimit))),
-    h('div', null, h('small', null, tr('ui.class')), h('b', { class: 'dr-role-ink' }, iconArt('class.crest.' + cls.key, ROLE_GLYPH[session.options.role]), ' ', className(cls)), h('small', null, roleLabel(session.options.role))),
+    h('div', null, h('small', null, tr('ui.class')), h('b', { class: 'dr-role-ink' }, iconArt('class.crest.' + cls.key, () => roleGlyph(session.options.role)), ' ', className(cls)), h('small', null, roleLabel(session.options.role))),
     h('div', null, h('small', null, tr('intro.party')), h('b', null, session.options.partyMode === 'party' ? tr('intro.fiveSeatParty') : tr('intro.solo'))),
   ),
   h('h3', { class: 'dr-h3' }, tr('intro.affixes')),

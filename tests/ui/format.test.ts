@@ -49,7 +49,7 @@ test('timer tiers follow the Seal thresholds (+3 at >= 40% left, +2 at >= 20%, +
 });
 
 test('stat lines', () => {
-  assert.equal(fmtStatMod({ stat: 'maxHp', add: 40 }), '+40 Health');
+  assert.equal(fmtStatMod({ stat: 'maxHp', add: 40 }), '+40 Vitality');
   assert.equal(fmtStatMod({ stat: 'haste', add: 0.03 }), '+3% Haste');
   assert.equal(fmtStatMod({ stat: 'power', mul: 1.08 }), '+8% Power [×]');
   assert.equal(fmtStatMod({ stat: 'damageTakenMult', mul: 0.9 }), '\u221210% Damage taken');

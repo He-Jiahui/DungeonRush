@@ -35,6 +35,7 @@ function collect(w: World, ctx: EffectCtx, shape: Shape, affects: Affects, maxTa
   }
   const resolved = resolveShape(shape, ctx.origin, ctx.yaw, ctx.aimPoint, ctx.target);
   if (!resolved) return { targets: [], center: { x: ctx.origin.x, z: ctx.origin.z } };
+  const reach=caster.stats.reach??0;if(resolved.radius)resolved.radius*=1+reach;if(resolved.outer)resolved.outer*=1+reach;if(resolved.inner)resolved.inner*=1+reach;
   const targets = w.queryShape(resolved, (e) => affectsOk(caster, e, affects),caster);
   if (maxTargets !== undefined && maxTargets >= 0 && targets.length > maxTargets) {
     const c = resolved.pos;
@@ -101,20 +102,27 @@ function dashEnd(w: World, e: Entity, yaw: number, dist: number, through: boolea
 }
 
 /** Runs an effect list. serial groups everything one release (or zone tick) does, for 'dodged' de-duplication. */
-export function runEffects(w: World, effects: readonly EffectDef[], ctx: EffectCtx, serial: number): void {
+export function runEffects(w: World, effects: readonly EffectDef[], ctx: EffectCtx, serial: number, collected?: Set<Entity>): void {
+  const taunted = collected ?? new Set<Entity>();
   const prev = w.currentSerial;
   w.currentSerial = serial;
   try {
     for (const eff of effects) {
       if (eff.chance !== undefined && eff.chance < 1 && !w.rng.chance(eff.chance)) continue;
-      applyEffect(w, eff, ctx, serial);
+      applyEffect(w, eff, ctx, serial, taunted);
     }
+    if (!collected) finishTaunt(w,ctx.caster,taunted);
   } finally {
     w.currentSerial = prev;
   }
 }
 
-function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): void {
+/** Per-victim taunt events still drive Warcaller; Crowded Shield resolves once per action. */
+export function finishTaunt(w:World, caster:Entity, victims:Set<Entity>):void {
+  if(victims.size) w.gear.signal(caster,{kind:'onTaunt',stacks:victims.size,of:'action'});
+}
+
+function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, taunted: Set<Entity>): void {
   const caster = ctx.caster;
   const mult = ctx.amountMult ?? 1;
   switch (eff.type) {
@@ -122,27 +130,27 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'enemies', eff.maxTargets);
       const school = eff.school ?? abilitySchool(ctx);
       for (const t of hits.targets) {
-        const amount = w.evalScaling(eff.amount, caster, t) * mult;
+        const amount = w.evalScaling(eff.amount, caster, t, school) * mult;
         const res = w.damageInternal(caster, t, amount, {
-          school, boundBite: ctx.boundBite, canCrit: eff.canCrit ?? true, abilityId: ctx.abilityId, statusId: ctx.statusId, feel: eff.feel ?? 'small',
-          knockback: eff.knockback, from: eff.shape.kind === 'target' ? caster.pos : hits.center,
+          school, boundBite:ctx.boundBite, canCrit: eff.canCrit ?? true, abilityId: ctx.abilityId, statusId: ctx.statusId, feel: eff.feel ?? 'small',
+          detonation:ctx.detonation,direct:!ctx.zoneTick&&!ctx.statusId, single:eff.shape.kind==='target',aoeTargets:hits.targets.length,knockback: eff.knockback, from: eff.shape.kind === 'target' ? caster.pos : hits.center,
           stagger: eff.stagger, threatMult: eff.threatMult,
         });
-        if (!res.dodged && eff.onHit && eff.onHit.length) runEffects(w, eff.onHit, withTarget(ctx, t), serial);
+        if (!res.dodged && eff.onHit && eff.onHit.length) runEffects(w, eff.onHit, withTarget(ctx, t), serial, taunted);
       }
       return;
     }
     case 'heal': {
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'allies');
       for (const t of hits.targets) {
-        w.healInternal(caster, t, w.evalScaling(eff.amount, caster, t) * mult, { abilityId: ctx.abilityId, statusId: ctx.statusId, canCrit: true });
+        w.healInternal(caster, t, w.evalScaling(eff.amount,caster,t,'heal') * mult, { abilityId: ctx.abilityId, statusId: ctx.statusId, canCrit: true });
       }
       return;
     }
     case 'shield': {
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'allies');
       for (const t of hits.targets) {
-        const amount = w.evalScaling(eff.amount, caster, t) * mult * caster.stats.healPower;
+        const amount = w.evalScaling(eff.amount,caster,t,'heal') * mult * caster.stats.healPower;
         w.addShield(t, amount, eff.duration, caster.id, ctx.abilityId, eff.onEnd);
       }
       return;
@@ -250,6 +258,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
       for (const t of hits.targets) {
         if (!w.applyStatusInternal(t, ST_TAUNTED, caster.id, eff.duration, 1, 1)) continue;
         if (!t.inCombat) w.alertPack(t, caster.id);
+        taunted.add(t);
         w.emit({ type: 'taunt', id: t.id, byId: caster.id });
       }
       return;
@@ -260,6 +269,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
         const abilityId = t.action?.abilityId;
         if (w.interrupt(t, { lockout: eff.lockout ?? INTERRUPT_LOCKOUT, byId: caster.id })) {
           caster.meters.interrupts++;
+          const skill=caster.abilities.find(a=>a.def.id===ctx.abilityId);if(skill && caster.stats.snapback)skill.cooldownLeft=Math.max(0,skill.cooldownLeft-skill.def.cooldown*caster.stats.snapback);
           if (w.tracksTally && abilityId !== undefined) w.emitTally({type:'interrupt', byId:caster.id, targetId:t.id, abilityId});
         }
       }
@@ -283,6 +293,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
           if (w.tracksTally) w.emitTally({type:'cleanse', byId:caster.id, targetId:t.id, statusId:s.id});
           removed++;
         }
+        if(removed)w.gear.signal(caster,{kind:'x.onCleanse',target:t,stacks:removed,ability:ctx.abilityId});
         if(kind==='buff'&&removed<count){const shields=w.rt(t).shields;shields.splice(0,count-removed);t.shield=shields.reduce((sum,s)=>sum+s.amount,0);}
       }
       return;
@@ -292,15 +303,15 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
       for (const t of hits.targets) {
         const primed = t.statuses.find((s) => {
           const p = getStatus(s.id).primer;
-          return p !== undefined && (!eff.primers || eff.primers.includes(p));
+          return p !== undefined && (!eff.primers || eff.primers.includes(p)) || (s.id==='st.bleeding'&&ctx.abilityId==='dps.rend'&&caster.gearBuild?.bind&&caster.gearBuild.set==='dps.gloamedge.set');
         });
         if (!primed) continue;
-        const primer = getStatus(primed.id).primer as string;
+        const primer = getStatus(primed.id).primer??'bleed';
         w.removeStatusInternal(t, primed.id, false);
         w.emit({ type: 'combo', srcId: caster.id, targetId: t.id, primer, pos: { x: t.pos.x, z: t.pos.z } });
-        caster.meters.combos++;
+        caster.meters.combos++;if(caster.gearBuild){caster.custom.gearDetonations=Number(caster.custom.gearDetonations??0)+1;w.gear.signal(caster,{kind:'onDetonate',target:t,ability:ctx.abilityId,primer});}
         if (eff.refund) caster.resource = clamp(caster.resource + eff.refund, 0, Math.max(0, caster.stats.maxResource));
-        if (eff.bonus.length) runEffects(w, eff.bonus, withTarget(ctx, t), serial);
+        if (eff.bonus.length) runEffects(w,eff.bonus,{...withTarget(ctx,t),detonation:true},serial,taunted);
       }
       return;
     }

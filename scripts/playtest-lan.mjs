@@ -90,8 +90,8 @@ try {
     }
   });
   await a.waitForFunction(() => {
-    const picks = JSON.parse(localStorage.getItem('dungeonrush.profile.v1')).companions;
-    return picks.dps2 === 'rogue' && picks.dps3 === 'mage';
+    const picks = JSON.parse(localStorage.getItem('dungeonrush.profile.v1'))?.companions;
+    return picks?.dps2 === 'rogue' && picks.dps3 === 'mage';
   });
   await b.locator('[data-lan-seat=dps3]').filter({ hasText: 'Mage' }).waitFor();
   assert.equal(
@@ -174,8 +174,10 @@ try {
       const s = window.__omGame.getState(),
         p = s.players[s.selfId],
         g = s.run?.objectivePos,
-        el = document.querySelector('.dr-obj:not([hidden])');
-      return !!(g && p && el && Math.abs(parseInt(el.textContent) - Math.hypot(g.x - p.x, g.z - p.z)) <= 1);
+        el = document.querySelector('.dr-obj-dist'); // On-screen goals use world brackets; both presentations update distance.
+      if (!g || !p || !el || !['active','intro'].includes(s.phase)) return false;
+      const distance = Math.hypot(g.x - p.x, g.z - p.z);
+      return Number.isFinite(distance) && distance >= 2.5 && parseInt(el.textContent) === Math.round(distance);
     });
   }
   const c = await client('Vesper');

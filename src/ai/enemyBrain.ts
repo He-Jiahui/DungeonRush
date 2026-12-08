@@ -335,6 +335,7 @@ function leashBranch(): BtNode<EnemyBB> {
       const { self, world } = bb;
       if (bb.hasSlot) releaseMeleeSlot(world, self);
       bb.hasSlot = false;
+      if (draggedOff(bb)) self.custom.lastLeashReset = world.time;
       world.resetHostile(self, true);
       bb.returning = true;
       bb.returnStart = bb.now;

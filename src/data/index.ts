@@ -1,3 +1,5 @@
+import {registerGearStatuses} from './gear/statuses';
+import {targets} from './gear/attunement';
 import {heritageSpec} from '../core/specs';
 import {timingTags} from '../core/abilityTags';
 /**
@@ -57,7 +59,7 @@ const companionReady = new Set([
   'snarewright.farshot', 'snarewright.gripline', 'snarewright.wayfarer',
   'tank.breaker', 'tank.bulwark', 'tank.warcaller',
 ]);
-for(const kit of KITS) for(const spec of kit.def.specs??[]) if(companionReady.has(spec.id)) spec.ai='ready';
+for(const kit of KITS) for(const spec of kit.def.specs??[]) {if(companionReady.has(spec.id))spec.ai='ready';if(targets[spec.id])spec.attunement={target:targets[spec.id],perPct:1};if(spec.id==='rogue.cutthroat')spec.resourceCapFixed=true;}
 
 export const CLASS_DEFS: readonly ClassDef[] = KITS.map((k) => k.def);
 export const PLAYER_ABILITIES: readonly AbilityDef[] = KITS.flatMap((k) => k.abilities);
@@ -114,6 +116,7 @@ export function registerClassKit(kit: ClassKit): void {
 }
 
 export function registerClassContent(): void {
+  registerGearStatuses();
   if (!hasStatusDef(PRIMER_STATUSES[0].id)) {
     // primers are shared by every class; a class status no kit claims would otherwise never be registered
     const claimed = new Set(KITS.flatMap((k) => k.statuses.map((s) => s.id)));

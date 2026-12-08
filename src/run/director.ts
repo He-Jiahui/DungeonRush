@@ -731,7 +731,7 @@ class RunDirector implements IRunDirector {
     }
     if (this.wipeTimer !== null) return;
     if (this.world.party().length === 0) this.startWipe();
-    else s.respawns[e.id] = TUNING.run.respawnDelay;
+    else {const power=e.gearBuild?.specials.find(p=>p.id==='sp.defense.forty-winks');const use=!!power&&e.custom.fortyWinksRoom!==s.roomIndex;if(use)e.custom.fortyWinksRoom=s.roomIndex;e.custom.fortyWinks=use;s.respawns[e.id]=use?5:TUNING.run.respawnDelay;}
   }
 
   // ───────────── phases ─────────────
@@ -1330,7 +1330,7 @@ class RunDirector implements IRunDirector {
         x: ally.pos.x + Math.sin(ally.yaw + Math.PI / 2) * 1.5,
         z: ally.pos.z + Math.cos(ally.yaw + Math.PI / 2) * 1.5,
       };
-      this.world.revive(e, RESPAWN_HP, this.world.nearestWalkable(side, e.radius), null);
+      this.world.revive(e, e.custom.fortyWinks === true ? 0.60 : RESPAWN_HP, this.world.nearestWalkable(side, e.radius), null);
     }
   }
 

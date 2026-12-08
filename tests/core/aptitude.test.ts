@@ -1,3 +1,4 @@
+import {legacyKit} from '../fixtures/legacyGear';
 import { CLASS_KEYS, CLASS_ROLE, GEAR_SLOTS } from '../../src/core/types';
 import { newProfile, meta } from '../../src/meta';
 import { makeItem, getItemBase, STARTER_BASES, getPerk } from '../../src/data';
@@ -62,25 +63,17 @@ for (const cls of CLASS_KEYS)
       for (const rolled of [false, true]) {
         const p = newProfile();
         p.roles[cls].level = level;
-        if (rolled)
-          for (const slot of GEAR_SLOTS) {
-            const b = getItemBase(STARTER_BASES[CLASS_ROLE[cls]][slot])!;
-            p.roles[cls].gear[slot] = makeItem(
-              'audit-' + slot,
-              b,
-              'mythic',
-              17,
-              b.secondaries.slice(0, 3),
-              getPerk('perk.honed'),
-            );
-          }
-        for (const isPlayer of [true, false])
-          nums.push(meta.buildMemberSpec(p, cls, { isPlayer, playerRole: cls }).stats.power);
+        for(const slot of GEAR_SLOTS)p.roles[cls].gear[slot]=null;
+        for(const it of rolled?legacyKit(cls,'mythic',17,3,'perk.honed'):legacyKit(cls))p.roles[cls].gear[it.slot]=it;
+        nums.push(meta.buildMemberSpec(p,cls,{isPlayer:true}).stats.power);
+        nums.push(meta.buildMemberSpec(p,cls,{isPlayer:false,playerRole:cls,loan:rolled?legacyKit(cls,'rare',15,1):legacyKit(cls)}).stats.power);
       }
     assert.deepEqual(nums, baseline[cls]);
   });
 test('V15: derived power keeps the original rounding and add order', () => {
   const p = newProfile();
+  for(const slot of GEAR_SLOTS)p.roles.dps.gear[slot]=null;
+  for(const it of legacyKit('dps'))p.roles.dps.gear[it.slot]=it;
   p.roles.dps.level = 4;
   const starter = meta.buildMemberSpec(p, 'dps', { isPlayer: true }).stats;
   assert.equal(starter.weaponHit, (98.1 + 10) / 2);

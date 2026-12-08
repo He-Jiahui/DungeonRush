@@ -193,7 +193,7 @@ function assemble(
 ): IGameSession {
   const seed = options.seed ?? defaultSeed(options);
   const layout = buildLayout(options.dungeonId, seed);
-  const world = createWorld({ layout, seed });
+  const world = createWorld({layout,seed,depth:options.depth});
 
   const fwd = yawDir(layout.spawnYaw);
   const right: Vec2 = { x: -fwd.z, z: fwd.x };

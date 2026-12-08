@@ -19,7 +19,7 @@ export const statuses=[
  buff('st.gale.sheath','Charged Sheath','Shock enemies that strike from close range.',6,{onStruck:[script('gale.returnBolt')]}),
 ];
 export const customEffects:Record<string,CustomEffectFn>={
- 'gale.mend':(w,c)=>{const ally=w.party().filter(e=>e.alive&&gap(e.pos,c.caster.pos)<=12).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id)[0];if(ally)w.applyEffects(c.caster,[heal(35)],{...c,target:ally});},
+ 'gale.mend':(w,c)=>{const allies=w.party().filter(e=>e.alive&&gap(e.pos,c.caster.pos)<=12).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id);for(const ally of allies.slice(0,c.caster.gearBuild?.bind&&c.abilityId==='gale.rp.flick3'?2:1))w.applyEffects(c.caster,[heal(35)],{...c,target:ally});},
  'gale.skip':delivers({effects: [shock]}, (w,c)=>{let from=c.target;if(!from)return;const seen=new Set<number>();for(let i=0;i<4&&from;i++){seen.add(from.id);if(i>0)w.applyEffects(c.caster,[damage(55),shock],{...c,target:from});const pos:{x:number;z:number}=from.pos;from=w.enemiesOf(c.caster).filter(e=>!seen.has(e.id)&&gap(e.pos,pos)<=7).sort((a,b)=>gap(a.pos,pos)-gap(b.pos,pos)||a.id-b.id)[0];}}),
  'gale.overcharge':(w,c)=>{const p=overchargePost(w.zones,c.caster.id,c.aimPoint);if(!p){w.applyEffects(c.caster,[damage(90,circle(3,'aim'))],c);return;}const aimPoint={...p.shape.pos};w.removeZone(p.id);w.applyEffects(c.caster,[damage(150,circle(overchargeRadius(p),'aim'),[lightning(80)])],{...c,aimPoint});},
  'gale.shower':(w,c)=>{const t=c.target;if(!t)return;const post=w.zones.find(z=>z.ownerId===c.caster.id&&z.abilityId==='gale.rp.post'&&gap(z.shape.pos,t.pos)<=7);if(!post)return;for(const ally of w.party())if(ally!==t&&gap(ally.pos,post.shape.pos)<=7)w.applyEffects(c.caster,[heal(50)],{...c,target:ally});},

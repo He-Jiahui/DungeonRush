@@ -26,7 +26,7 @@ export const customEffects:Record<string,CustomEffectFn>={
  'priest.extend':(w,c)=>{for(const s of c.target?.statuses??[])if(s.srcId===c.caster.id&&harms.includes(s.id))s.timeLeft+=2;},
  'priest.verse':(w,c)=>{if(c.caster.specId==='priest.dirgecaller')w.applyStatus(c.caster,verses,{srcId:c.caster.id});},
  'priest.prepareRequiem':(w,c)=>{const full=w.getStatus(c.caster,verses)?.stacks===3;c.caster.custom.wideRequiem=full;if(full)w.removeStatus(c.caster,verses);},
- 'priest.drain':(w,c)=>{let amount=0;const off=w.onEvent(e=>{if(e.type==='damage'&&e.srcId===c.caster.id&&e.abilityId===c.abilityId)amount+=e.amount;});try{w.applyEffects(c.caster,[damage(50,c.caster.custom.wideRequiem?circle(4,'target'):target)],c);}finally{off();}w.heal(c.caster.id,c.caster,amount*.3,{abilityId:c.abilityId,canCrit:false});},
+ 'priest.drain':(w,c)=>{let amount=0;const off=w.onEvent(e=>{if(e.type==='damage'&&e.srcId===c.caster.id&&e.abilityId===c.abilityId)amount+=e.amount;});try{w.applyEffects(c.caster,[damage(50,c.caster.custom.wideRequiem?circle(4,'target'):target)],c);}finally{off();}w.heal(c.caster.id,c.caster,amount*(c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='priest.dirgecaller.set'?.4:.3),{abilityId:c.abilityId,canCrit:false});},
  'priest.pall':(w,c)=>{for(const e of w.enemiesOf(c.caster))if(e.threat[c.caster.id])e.threat[c.caster.id]*=.5;},
  'priest.extendTended':(w,c)=>{const s=c.target&&w.getStatus(c.target,'st.priest.tended');if(s)s.timeLeft++;},
  'priest.candle':(_w,c)=>{if(c.target===c.caster)c.caster.resource=Math.min(c.caster.stats.maxResource,c.caster.resource+2);},

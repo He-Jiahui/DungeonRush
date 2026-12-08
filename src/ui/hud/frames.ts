@@ -2,9 +2,11 @@ import { LeashStrip } from './leash';
 import {getStatus,hasStatusDef} from '../../core/registry';
 import {slotAction,detonationReady,readyEdge} from '../../view/cues';
 import {interactPrompt} from '../beatLabels';
+import {bossThresholds} from '../../bosses/brain';
+import {dutyGlyph,symbol,glyph} from '../glyphs';
 import { iconArt, roleArt, resourceArt } from '../iconArt';
 import {laterBossSigns,signFrame,signStrip} from '../../mechanics/signs';
-import {glyph} from '../glyphs/mech';
+import {glyph as mechanicGlyph} from '../glyphs/mech';
 import {tokenLabel} from '../screens/folio';
 import type {Settings} from '../../core/types';
 import { abilityName, classText, className, entityName } from '../content';
@@ -53,13 +55,15 @@ export class PlayerHud {
   private readonly res: Bar;
   private readonly resText: Txt;
   private readonly resName: HTMLElement;
-  private readonly statuses = new StatusStrip('dr-player-st', 10);
+  private readonly statuses: StatusStrip;
   private readonly cast = new CastBar('dr-player-cast', 0.25);
   private readonly slots: SlotView[] = [];
   private readonly slotOf = new Map<string, SlotView>();
   private readonly failText: Txt;
   private readonly failEl: HTMLElement;
   private readonly bars: HTMLElement;
+  private readonly loose=h('span',{class:'dr-loose',hidden:true},glyph(symbol('knot'),tr('hud.loose'),16),h('b'));
+  private looseCount=-1;
   private failTimer = 0;
   private resourceName = '';
   private readonly prompt=new Txt(h('div',{class:'dr-interact-prompt',style:'text-align:center;color:#d8f27a'}));
@@ -72,6 +76,7 @@ export class PlayerHud {
   private gaugeStates?:string[];
 
   constructor(private readonly ctx: UiCtx) {
+    this.statuses = new StatusStrip('dr-player-st', 10, false, ctx.tip);
     this.res = new Bar('dr-res', 'dr-res-fill');
     const resTextEl = h('span', { class: 'dr-res-text' });
     const resNameEl = h('span', { class: 'dr-res-name' });
@@ -95,7 +100,7 @@ export class PlayerHud {
         captions, steps: [], shownStep: 0, pipsEl, pips: [], ids: [],
       });
     }
-    this.bars = h('div', { class: 'dr-player-bars' }, this.hp.el);
+    this.bars = h('div', { class: 'dr-player-bars' }, this.hp.el,this.loose);
     this.el = h('div', { class: 'dr-player' },
       this.cast.el,
       this.statuses.el,
@@ -118,6 +123,7 @@ export class PlayerHud {
     this.resourceName = classText(cls,'resourceName');
     const spec=specsFor(cls).find(s=>s.id===p.specId);
     if(spec?.resourceName)this.resourceName=tc('class',cls.id,`spec.${spec.index}.resourceName`,spec.resourceName);
+    this.res.el.dataset.direction=(spec?.resourceStart??cls.resourceStart)==='empty'?'build':'pool';
     this.resName.replaceChildren(resourceArt(cls, spec), this.resourceName);this.res.el.title=this.resourceName;
     this.costs=spenderCosts(p.abilities.map(a=>a.def));
     this.ticks.replaceChildren(...this.costs.map(cost=>h('i',{style:`left:${100*cost/Math.max(1,p.stats.maxResource)}%`})));
@@ -150,9 +156,11 @@ export class PlayerHud {
       // Stack chain captions in the same grid cell: switching steps never moves the bar.
       s.steps = s.ids.map((aid, i) => {
         const step = findAbility(p, aid);
-        const chips = (step?.hudTags ?? []).map(tag => h('span', { class: 'dr-skill-chip' }, tr(`hud.role.${tag}`)));
+        const jobs=(step?.hudTags??[]).filter(tag=>tag!=='charge'&&tag!=='channel');
+        const chips=jobs.map(tag=>h('span',{class:'dr-skill-chip','aria-label':tr(`hud.role.${tag}`)},dutyGlyph(tag,tr(`hud.role.${tag}`))));
+        const timing=step?.channel?'channel':step?.hudTags?.includes('charge')?'charge':undefined;
         const labels=(step?.hudTags??[]).map(tag=>tr(`hud.role.${tag}`));
-        return h('div', { class: 'dr-skill-tags', 'aria-hidden': String(i !== 0), title: step && [abilityName(step),...labels].join(' · ') }, chips,
+        return h('div', { class: 'dr-skill-tags', 'aria-hidden': String(i !== 0), 'data-timing':timing, title: step && [abilityName(step),...labels].join(' · ') }, chips,
           chips.length>3?h('span',{class:'dr-more-wide'},tr('hud.chips.more',{n:chips.length-3})):null,
           chips.length>2?h('span',{class:'dr-more-small'},tr('hud.chips.more',{n:chips.length-2})):null);
       });
@@ -177,6 +185,8 @@ export class PlayerHud {
   update(dt: number, session: ISessionView): void {
     const p = session.player;
     this.leash.update(session,this.ctx.app.paused);
+    const count=p.role==='tank'?session.world.entities.reduce((n,e)=>n+Number(e.team==='hostile'&&e.inCombat&&e.alive&&e.targetId!==null&&e.targetId!==p.id),0):0;
+    if(count!==this.looseCount){this.looseCount=count;this.loose.lastChild!.textContent=String(count);show(this.loose,count>0);}
     const st = p.stats;
     this.prompt.set(interactPrompt(session,this.ctx.app.input.actionLabel('interact')));
     this.hp.update(dt, p.hp, st.maxHp, p.shield);
@@ -205,7 +215,8 @@ export class PlayerHud {
       if (!a) continue;
       const def = a.def;
       const maxCharges = Math.max(1, def.charges ?? 1);
-      const cdTotal = def.cooldown > 0 ? def.cooldown / haste : 0;
+      const rate=haste+(s.key==='ult'?st.crescendo??0:s.key==='dodge'?st.footwork??0:st.cadence??0);
+      const cdTotal = def.cooldown/rate;
       const cooling = a.cooldownLeft > 0.001 && cdTotal > 0;
       if (readyEdge(!!s.wasCooling, cooling, s.key === 'ult', !!def.hudTags?.includes('interrupt'))) s.readyTimer = 0.4;
       s.wasCooling = cooling;
@@ -300,7 +311,7 @@ export class PartyFrames {
     for (const v of this.views) {
       const e = w.getEntity(v.id);
       if (!e) continue;
-      if(session.networked){const name=e.kind==='player'?e.name:entityName(e);v.name.set(e.id===session.playerId?tr('hud.you',{name}):name);const badge=v.el.querySelector<HTMLElement>('.dr-ai-badge');if(badge)badge.hidden=e.kind!=='companion';}
+      if(session.networked){const name=e.kind==='player'?e.name:entityName(e);v.name.set(e.id===session.playerId?tr('hud.you',{name}):name);const badge=v.el.querySelector<HTMLElement>('.dr-ai-badge');if(badge)badge.hidden=e.kind!=='companion';const link=v.el.querySelector<HTMLElement>('.dr-link-badge');if(link)link.hidden=e.kind!=='player';}
       const down = e.downed || !e.alive;
       v.hp.update(dt, down ? 0 : e.hp, e.stats.maxHp, down ? 0 : e.shield, 'none');
       flag(v.el, 'is-down', down);
@@ -326,12 +337,12 @@ export class PartyFrames {
       const nameEl = h('span', { class: 'dr-pf-name' });
       const stateEl = h('span', { class: 'dr-pf-state' });
       const hp = new HpBar('dr-pf-hp', false);
-      const st = new StatusStrip('dr-pf-st', 4);
+      const st = new StatusStrip('dr-pf-st', 3, true, this.ctx.tip);
       const role = e.role;
       const cls = classDefOf(this.ctx, e.classKey, role);
       const el = h('div', { class: 'dr-pf' + (e.id === session.playerId ? ' is-you' : ''), style: cls ? roleStyle(cls) : '' },
-        h('span', { class: 'dr-pf-role', 'aria-hidden': 'true' }, role ? roleArt(role) : '?'),
-        h('div', { class: 'dr-pf-main' }, h('div', { class: 'dr-pf-top' }, nameEl,session.networked?h('small',{class:'dr-ai-badge'},tr('lan.aiTag')):null, stateEl), hp.el, st.el));
+        h('span', { class: 'dr-pf-role', 'aria-hidden': 'true' }, role ? roleArt(role) : null,role==='dps'?h('small',{class:'dr-seat-pips'},Array.from({length:e.partySeat==='dps3'?3:e.partySeat==='dps2'?2:1},()=>h('i'))):null),
+        h('div', { class: 'dr-pf-main' }, h('div', { class: 'dr-pf-top' }, nameEl,session.networked?h('small',{class:'dr-ai-badge'},glyph(symbol('star'),tr('lan.aiTag'),16)):null,session.networked&&e.id!==session.playerId?h('small',{class:'dr-link-badge',hidden:e.kind!=='player'},glyph(symbol('chain'),tr('lan.human'),16)):null, stateEl), hp.el, st.el));
       const v: MemberView = { id: e.id, el, hp, name: new Txt(nameEl,true), state: new Txt(stateEl), st, key: NaN };
       // companions are named people; the class beside the name tells two classes of one seat apart
       v.name.set(e.id === session.playerId ? tr('hud.you', { name: entityName(e) }) : cls && cls.name !== e.name ? entityName(e) + ' \u00B7 ' + className(cls) : entityName(e));
@@ -348,7 +359,7 @@ function frameSigns(el:HTMLElement,session:ISessionView,e:ReplicatedEntity,place
   const dim=place==='boss'?laterBossSigns(e,session.run.bossPhase):new Set<string>();
   const key=ids.map(id=>id+':'+signFrame(e,id)+':'+dim.has(id)).join('|');
   if(el.dataset.signs===key)return;
-  el.replaceChildren(...ids.map(id=>{const state=signFrame(e,id),svg=glyph(id,tokenLabel(id));svg.dataset.frame=state;if(dim.has(id))svg.style.opacity='.4';return svg;}));el.dataset.signs=key;
+  el.replaceChildren(...ids.map(id=>{const state=signFrame(e,id),svg=mechanicGlyph(id,tokenLabel(id));svg.dataset.frame=state;if(dim.has(id))svg.style.opacity='.4';return svg;}));el.dataset.signs=key;
 }
 export class BossFrame {
   private readonly signs=h('span',{class:'dr-folio-glyphs'});
@@ -361,8 +372,10 @@ export class BossFrame {
   private readonly stagger: Bar;
   private readonly chips: { enrage: HTMLElement; broken: HTMLElement };
   private readonly cast = new CastBar('dr-boss-cast');
+  private readonly phaseTicks=h('span',{class:'dr-phase-ticks'});
   private bossId: number | null = null;
   private phaseName = '';
+  private readonly adds=h('span',{class:'dr-adds',hidden:true},glyph(symbol('sigil'),tr('hud.adds'),16),h('b'));
   private pipCount = -1;
   private lastPhase = -1;
 
@@ -373,16 +386,17 @@ export class BossFrame {
     this.pips = h('span', { class: 'dr-boss-pips', 'aria-hidden': 'true' });
     this.stagger = new Bar('dr-stagger', 'dr-stagger-fill');
     this.chips = {
-      enrage: h('span', { class: 'dr-boss-chip is-enrage', hidden: true }, tr('hud.enraged')),
-      broken: h('span', { class: 'dr-boss-chip is-broken', hidden: true }, tr('hud.brokenDamage')),
+      enrage: h('span', { class: 'dr-boss-chip is-enrage', hidden: true },glyph(symbol('horn'),tr('hud.enraged'),24)),
+      broken: h('span', { class: 'dr-boss-chip is-broken', hidden: true },glyph(symbol('crack'),tr('hud.brokenDamage'),24)),
     };
+    this.hp.el.append(this.phaseTicks);
     this.name = new Txt(nameEl,true);
     this.title = new Txt(titleEl);
     this.phaseLabel = new Txt(phaseEl,true);
     this.el = h('div', { class: 'dr-boss', hidden: true },
-      h('div', { class: 'dr-boss-head' }, h('span', { class: 'dr-boss-names' }, titleEl, nameEl,this.signs), h('span', { class: 'dr-boss-right' }, phaseEl, this.pips)),
+      h('div', { class: 'dr-boss-head' }, h('span', { class: 'dr-boss-names' }, titleEl, nameEl,this.signs), h('span', { class: 'dr-boss-right' }, phaseEl,this.pips,this.adds)),
       this.hp.el,
-      h('div', { class: 'dr-boss-sub' }, h('span', { class: 'dr-stagger-wrap' }, h('small', null, tr('hud.break')), this.stagger.el), this.chips.enrage, this.chips.broken),
+      h('div', { class: 'dr-boss-sub' }, h('span', { class: 'dr-stagger-wrap' }, glyph(symbol('crack'),tr('hud.break'),16), this.stagger.el), this.chips.enrage, this.chips.broken),
       this.cast.el,
     );
   }
@@ -390,7 +404,7 @@ export class BossFrame {
   engage(id: number, title?: string): void {
     if (this.bossId !== id) {
       this.hp.snap();
-      this.phaseName = '';
+      this.phaseName = '';this.pipCount=-1;
       this.lastPhase = -1;
     }
     this.bossId = id;
@@ -426,6 +440,7 @@ export class BossFrame {
     const of = Math.max(1, run.bossPhases | 0);
     if (of !== this.pipCount) {
       this.pipCount = of;
+      this.phaseTicks.replaceChildren(...(bossThresholds.get(e.defId)??[]).map(at=>h('i',{style:`left:${at*100}%` })));
       this.pips.replaceChildren();
       for (let i = 0; i < of; i++) this.pips.appendChild(h('i'));
       this.lastPhase = -1;
@@ -436,19 +451,21 @@ export class BossFrame {
       for (let i = 0; i < this.pips.children.length; i++) flag(this.pips.children[i], 'on', i < phase);
       this.phaseLabel.set(of > 1 ? (this.phaseName ? this.phaseName : tr('hud.phaseOf', { phase, of })) : '');
     }
+    const adds=session.world.entities.filter(a=>a.alive&&a.tags.includes('summoner:'+id)).length;show(this.adds,!!adds);if(this.adds.lastChild!.textContent!==String(adds))this.adds.lastChild!.textContent=String(adds);flag(this.el,'is-immune',e.invulnerable);
     const poise = e.stats.poise;
     const broken = bossBreakVisible(e, session.world.time);
     let enraged = false;
     for (const s of e.statuses) {
       if (statusLook(s.id).enrage) enraged = true;
     }
-    this.stagger.set(broken ? 1 : poise > 0 ? e.stagger / poise : 0);
+    const window=e.statuses.find(s=>s.id==='st.bared'&&(s.breakUntil??0)>session.world.time);
+    this.stagger.set(broken ? Math.min(1,(window?(window.breakUntil!-session.world.time)/window.duration:0)) : poise > 0 ? e.stagger / poise : 0);
     flag(this.el, 'has-poise', poise > 0);
     show(this.chips.broken, broken);
     show(this.chips.enrage, enraged);
     flag(this.el, 'is-broken', broken);
     flag(this.el, 'is-enraged', enraged);
-    this.cast.update(dt, e);
+    this.cast.update(dt,e,session.player);
   }
 }
 
@@ -462,17 +479,19 @@ export class TargetFrame {
   private readonly hp = new HpBar('dr-target-hp', true);
   private readonly name: Txt;
   private readonly tier: Txt;
-  private readonly st = new StatusStrip('dr-target-st', 6);
+  private readonly st: StatusStrip;
   private readonly cast = new CastBar('dr-target-cast');
   private targetId: number | null = null;
+  private readonly threat=h('span',{class:'dr-threat',hidden:true,'aria-label':tr('hud.threatProximity')},[h('i'),h('i'),h('i')]);
 
-  constructor() {
+  constructor(private readonly ctx:UiCtx) {
+    this.st = new StatusStrip('dr-target-st', 6, false, ctx.tip);
     const nameEl = h('span', { class: 'dr-target-name' });
     const tierEl = h('span', { class: 'dr-target-tier' });
     this.name = new Txt(nameEl,true);
     this.tier = new Txt(tierEl);
     this.el = h('div', { class: 'dr-target', hidden: true },
-      h('div', { class: 'dr-target-head' }, nameEl, tierEl,this.signs), this.hp.el, this.st.el, this.cast.el);
+      h('div', { class: 'dr-target-head' }, nameEl,tierEl,this.threat,this.signs), this.hp.el, this.st.el, this.cast.el);
   }
 
   interrupted(id: number): void {
@@ -495,13 +514,15 @@ export class TargetFrame {
       this.hp.snap();
       this.name.set(entityName(e) || prettyId(e.defId));
       const tier = e.tier ?? 'normal';
-      this.tier.set(TIER_LABEL[tier] ? tr(TIER_LABEL[tier]) : prettyId(tier));
+      const label=tr(TIER_LABEL[tier]);this.tier.el.replaceChildren(...(tier==='minion'||tier==='normal'?[]:[glyph(symbol(tier==='elite'?'crown':tier==='miniboss'?'wall':'horn'),label,24)]));this.tier.el.setAttribute('aria-label',label);
       this.el.dataset.tier = tier;
     }
     flag(this.hp.el, 'is-bared', e.bared);
     this.hp.update(dt, e.hp, e.stats.maxHp, e.shield, 'value');
+    const tank=session.world.entities.find(a=>a.role==='tank'&&a.team==='party'&&a.alive);const ratio=tank&&e.threat[tank.id]?(e.threat[p.id]??0)/e.threat[tank.id]:0;
+    show(this.threat,!!this.ctx.app.profile.settings.threatProximity&&!!tank&&p.role!=='tank');[.70,.85,.95].forEach((v,i)=>flag(this.threat.children[i],'on',ratio>=v));
     this.st.update(e.statuses, true);
-    this.cast.update(dt, e);
+    this.cast.update(dt,e,session.player);
   }
 }
 

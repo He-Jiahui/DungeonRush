@@ -107,7 +107,7 @@ test('AI uses rounded average human level and gear for its own class', () => {
     [b, 'priest', 24],
     [mean, 'rogue', 18],
   ] as const)
-    for (const it of Object.values(profile.roles[cls].gear)) if (it) it.ilvl = ilvl;
+    for (const it of Object.values(profile.roles[cls].gear)) if (it) it.ilvl = it.dropIlvl = ilvl;
   const picks = { ...p.companions, tank: 'paladin' } as const;
   const lan = createLanSession(
     opts,

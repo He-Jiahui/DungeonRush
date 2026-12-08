@@ -5,6 +5,7 @@ import { installContent } from '../../src/content';
 import { allAbilities, allAffixes, allStatuses, getAbility, registerStatuses } from '../../src/core/registry';
 import { CLASS_DEFS, ITEM_BASES, PLAYER_ABILITIES } from '../../src/data';
 import { skillLayers } from '../../src/ui/glyphs/composition';
+import { statusArtId } from '../../src/ui/iconArt';
 import manifest from '../../assets/icons/manifest.json';
 
 const icons: Record<string, {atlas: string; x: number; y: number; w: number; h: number}> = manifest.icons;
@@ -15,7 +16,7 @@ test('every playable kit, item base, status and boss cast has sourced artwork', 
   installContent();
   const ids = [
     ...PLAYER_ABILITIES.map(a => 'skill.' + a.id), ...ITEM_BASES.map(i => 'gear.' + i.id),
-    ...allStatuses().map(s => 'status.' + s.id), ...allAffixes().map(a => a.id),
+    ...allStatuses().map(s => statusArtId(s.id)), ...allAffixes().map(a => a.id),
     ...allAbilities().filter(a => a.id.startsWith('boss.')).map(a => 'skill.' + a.id),
     ...CLASS_DEFS.flatMap(c => ['class.crest.' + c.key, 'role.' + c.role, 'res.' + c.key,
       ...c.talents.map(t => 'talent.' + t.id), ...(c.specs ?? []).flatMap(s => [

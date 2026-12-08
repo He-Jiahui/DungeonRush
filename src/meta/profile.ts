@@ -1,4 +1,11 @@
 import {emptyFolio,readFolio} from './folio';
+import {powerName,setSpec} from './powerLoot';
+import {itemRecord} from '../data/gear/record';
+import {GRADE,LEGACY_GRADE,specialRange,type Grade} from '../data/gear/budget';
+import {isAttribute,isAdvanced,type ItemLine} from '../data/gear/attributes';
+import {advancedLimit,mainPool} from '../data/gear/lines';
+import {SETS,SPECIALS} from '../data/gear/powers';
+import {gradedItem} from '../data/items';
 import {readPresets, presetKey, validSkills} from './presets';
 import {specsFor,validateLoadout,specRole} from '../core/specs';
 import {readBindSettings} from '../core/bindSettings';
@@ -15,11 +22,9 @@ import {readBindSettings} from '../core/bindSettings';
  * `companions` are new fields beside the version-1 `lastRole`. A version-1 save loads here with nothing lost and fresh
  * progress for the new classes.
  *
- * Going back is NOT lossless and is not supported: an older (version-1) build still opens a save written here (it would
- * refuse a higher version and start a fresh profile), but it drops what it does not know — the progress and equipped
- * gear of the newer classes, their perks on any item, and the class and companion picks — and saving from that build
- * makes the loss permanent. An unknown newer-build companion class is repaired to that seat's default on load;
- * saving from the older build persists the repair. Keep PROFILE_VERSION at 1 while changes stay additive in the forward direction.
+ * Version 2 migrates equipment while preserving additive spec and sortie fields. The storage key stays
+ * stable so existing profiles are found. Older builds reject the newer version; the backup retains the
+ * last good save under the same backup key as before.
  */
 import type { ClassKey, Item, PartyMode, Profile, Rarity, Role, RoleProgress, Settings, StatKey } from '../core/types';
 import { CLASS_KEYS, CLASS_ROLE, GEAR_SLOTS, PARTY_SEATS, seatRole, isClassKey } from '../core/types';
@@ -31,7 +36,7 @@ import { canWear, refreshItemStats, starterGear } from './gear';
 import { LEVEL_CAP, classFor, talentsValid, xpToNext } from './progression';
 import { getStore } from './storage';
 
-export const PROFILE_VERSION = 1;
+export const PROFILE_VERSION = 2;
 export const PROFILE_KEY = 'dungeonrush.profile.v1';
 export const BACKUP_KEY = PROFILE_KEY + '.bak';
 export const UNREADABLE_KEY = PROFILE_KEY + '.unreadable';
@@ -44,6 +49,15 @@ type Json = Record<string, unknown>;
  */
 const MIGRATIONS: Record<number, (d: Json) => Json> = {
   0: (d) => ({ ...d }),
+  1: (d) => {
+    // Convert the original four slots and the bag, including off-role equipment. Missing new slots
+    // are filled by sanitizeRole; an explicitly unequipped slot stays empty.
+    const migrate = upgradeV1Item;
+    const gear = (x:unknown) => isObj(x)?Object.fromEntries(Object.entries(x).map(([slot,item])=>[slot,migrate(item)])):x;
+    const roles = isObj(d.roles)?Object.fromEntries(Object.entries(d.roles).map(([cls,r])=>[cls,isObj(r)?{...r,gear:gear(r.gear),
+      gearByRole:isObj(r.gearByRole)?Object.fromEntries(Object.entries(r.gearByRole).map(([role,g])=>[role,gear(g)])):undefined}:r])):d.roles;
+    return {...d,roles,inventory:Array.isArray(d.inventory)?d.inventory.map(migrate):[]};
+  },
 };
 
 export const defaultTally = (): import('../core/types').TallyPreferences => ({show:true,roleView:true,slips:true,mode:'damage',view:'party',span:'fight'});
@@ -63,6 +77,7 @@ export function defaultSettings(): Settings {
     numberMode: 'mine',
     fxDensity: 'focus',
     reduceMotion: false,
+    threatProximity: false,
     fov: TUNING.camera.fov,
     tally: defaultTally(),
   };
@@ -82,8 +97,9 @@ export function isPlayableClass(v: unknown): v is ClassKey {
 }
 
 export function newProfile(settings: Settings = defaultSettings()): Profile {
+  registerClassContent();
   return {
-    version: PROFILE_VERSION, lanApplied:[], folio:emptyFolio(),
+    version: PROFILE_VERSION, lanApplied:[], folio:emptyFolio(), pity:{orange:0,gold:0},
     shards: 0,
     roles: Object.fromEntries(CLASS_KEYS.map((k) => [k, newRoleProgress(k)])) as Record<ClassKey, RoleProgress>,
     inventory: [],
@@ -110,17 +126,53 @@ const isRole = (v: unknown): v is Role => v === 'tank' || v === 'dps' || v === '
 
 const isRarity = (v: unknown): v is Rarity => typeof v === 'string' && Object.hasOwn(RARITY, v);
 
+export function upgradeV1Item(v:unknown):unknown {
+  if(!isObj(v)||!isRarity(v.rarity)||typeof v.baseId!=='string')return v;
+  const upgrade=int(v.upgrade,0,0,RARITY[v.rarity].upgradeCap);
+  return {...v,slot:getItemBase(v.baseId)?.slot,grade:LEGACY_GRADE[v.rarity],legacy:true,upgrade,dropIlvl:Math.max(1,int(v.ilvl,10,1,999)-2*upgrade)};
+}
 /** rebuild an item from its identifying fields; derived fields (name, stats, perk text) come from current tables */
 export function sanitizeItem(v: unknown): Item | null {
-  if (!isObj(v) || typeof v.uid !== 'string' || v.uid.length === 0 || typeof v.baseId !== 'string' || !isRarity(v.rarity)) return null;
+  if (!isObj(v) || typeof v.uid !== 'string' || v.uid.length === 0 || typeof v.baseId !== 'string') return null;
   const base = getItemBase(v.baseId);
-  if (!base) return null;
-  const rarity = v.rarity;
-  const upgrade = int(v.upgrade, 0, 0, RARITY[rarity].upgradeCap);
-  const ilvl = int(v.ilvl, 10, 1, 999);
+  if (!base || typeof v.grade!=='string'||!Object.hasOwn(GRADE,v.grade)||v.slot!==base.slot)return null;
+  const grade=v.grade as Grade, row=GRADE[grade];
+  const validInt=(n:unknown,lo:number,hi:number):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=lo&&n<=hi;
+  if(!validInt(v.dropIlvl,1,5050)||!validInt(v.upgrade,0,row.upgradeCap))return null;
+  const upgrade=v.upgrade,ilvl=v.dropIlvl+2*upgrade;
+  if(!v.legacy){
+    if(!Array.isArray(v.lines)||v.lines.length<row.min||v.lines.length>row.max)return null;
+    const lines:ItemLine[]=[];
+    for(const line of v.lines){
+      if(!isObj(line)||typeof line.q!=='number'||!Number.isFinite(line.q)||line.q<.85||line.q>1.15||Math.abs(line.q*1000-Math.round(line.q*1000))>1e-8||typeof line.attr!=='string'||lines.some(l=>l.attr===line.attr))return null;
+      if(line.attr==='kit'){
+        const perk=typeof line.perkId==='string'?getPerk(line.perkId):undefined;
+        if(!perk||!row.perkChance||!lines.length||!perkFitsBase(perk,base))return null;
+        lines.push({attr:'kit',q:line.q,perkId:perk.id});
+      }else if(isAttribute(line.attr))lines.push({attr:line.attr,q:line.q});else return null;
+    }
+    const main=lines[0];if(main.attr==='kit'||!mainPool(base.slot,base.role??'dps',grade).includes(main.attr)||lines.filter(l=>isAdvanced(l.attr)).length>advancedLimit(base.slot,grade))return null;
+    const item=gradedItem(v.uid,base,grade,v.dropIlvl,lines,upgrade);
+    if(grade==='green'){
+      const set=SETS.find(s=>s.id===v.setId);if(!set||!Object.hasOwn(set.pieces,base.slot)||!isClassKey(v.cls)||set.spec.split('.')[0]!==v.cls||!lines.some(l=>l.attr===set.setLine.attr))return null;
+      if(base.role&&base.role!==setSpec(set).role)return null;
+      item.setId=set.id;item.cls=v.cls;
+    }else if(v.setId!==undefined||v.cls!==undefined)return null;
+    const [min,max]=specialRange(grade,v.dropIlvl);const specials=v.specials??[];
+    if(!Array.isArray(specials)||specials.length<min||specials.length>max||specials.length+lines.length>7)return null;
+    for(const sp of specials){
+      if(!isObj(sp)||typeof sp.id!=='string'||typeof sp.roll!=='number'||!Number.isFinite(sp.roll)||sp.roll<0||sp.roll>1||
+        !SPECIALS.some(s=>s.id===sp.id&&s.grades.some(g=>g===grade)&&(!s.slots||s.slots.includes(base.slot)))||item.specials?.some(s=>s.id===sp.id))return null;
+      (item.specials??=[]).push({id:sp.id,roll:sp.roll});
+    }
+    item.name=powerName(item);return item;
+  }
+  const rarity=(Object.keys(LEGACY_GRADE) as Rarity[]).find(k=>LEGACY_GRADE[k]===grade);
+  if (!rarity||v.legacy!==true||!['armor','weapon','charm','relic'].includes(base.slot)||v.specials!==undefined||v.setId!==undefined||v.cls!==undefined)return null;
   const secondaries: StatKey[] = [];
-  if (Array.isArray(v.stats)) {
-    for (const line of v.stats.slice(1)) {
+  const frozen=Array.isArray(v.lines)&&v.lines.length?v.lines.map(l=>isObj(l)?{stat:l.attr}:{}):v.stats;
+  if (Array.isArray(frozen)) {
+    for (const line of frozen.slice(1)) {
       if (!isObj(line) || typeof line.stat !== 'string') continue;
       const key = (line.stat === 'critMult' ? 'critBonus' : line.stat) as StatKey;
       if (base.secondaries.includes(key) && !secondaries.includes(key)) {
@@ -128,10 +180,11 @@ export function sanitizeItem(v: unknown): Item | null {
       }
     }
   }
-  const perkId = isObj(v.perk) && typeof v.perk.id === 'string' ? v.perk.id : null;
+  const kit=Array.isArray(v.lines)?v.lines.find(l=>isObj(l)&&l.attr==='kit'):null;
+  const perkId=kit&&typeof kit.perkId==='string'?kit.perkId:isObj(v.perk)&&typeof v.perk.id==='string'?v.perk.id:null;
   const perk = perkId ? getPerk(perkId) : undefined;
   const item = makeItem(v.uid, base, rarity, ilvl, secondaries.slice(0, RARITY[rarity].lines - 1), perk && perkFitsBase(perk, base) ? perk : undefined);
-  item.upgrade = upgrade;
+  item.upgrade = upgrade;item.dropIlvl=v.dropIlvl;
   refreshItemStats(item);
   return item;
 }
@@ -203,6 +256,7 @@ function sanitizeSettings(v: unknown): Settings {
     sfxVolume: num(v.sfxVolume, d.sfxVolume, 0, 1),
     musicVolume: num(v.musicVolume, d.musicVolume, 0, 1),
     shake: num(v.shake, d.shake, 0, 1),
+    threatProximity:v.threatProximity===true,
     reduceFlash: typeof v.reduceFlash === 'boolean' ? v.reduceFlash : d.reduceFlash,
     mouseSensitivity: num(v.mouseSensitivity, d.mouseSensitivity, 0.1, 5),
     invertY: typeof v.invertY === 'boolean' ? v.invertY : d.invertY,
@@ -271,7 +325,7 @@ export function sanitizeProfile(d: Json): Profile {
     (progress.specs ??= {})[spec.index] = {talents: spec.index === 0 ? progress.talents : {}, ...progress.specs?.[spec.index], loadout:[...skills]};
   }
   return {
-    ...d,folio:readFolio(d.folio),companionSpecs,version: PROFILE_VERSION,lanApplied:Array.isArray(d.lanApplied)?[...new Set(d.lanApplied.filter((x):x is string=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x)))].slice(-32):[],
+    ...d,folio:readFolio(d.folio),pity:{orange:int(isObj(d.pity)?d.pity.orange:0,0,0,80),gold:int(isObj(d.pity)?d.pity.gold:0,0,0,80)},companionSpecs,version: PROFILE_VERSION,lanApplied:Array.isArray(d.lanApplied)?[...new Set(d.lanApplied.filter((x):x is string=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x)))].slice(-32):[],
     shards: int(d.shards, 0, 0, 1e9),
     roles,
     inventory,
@@ -343,7 +397,7 @@ export function saveProfile(p: Profile): void {
     const store = getStore();
     const current = store.get(PROFILE_KEY);
     if (current !== null && parseProfile(current).ok) store.set(BACKUP_KEY, current);
-    store.set(PROFILE_KEY, JSON.stringify({ ...p, version: PROFILE_VERSION }));
+    store.set(PROFILE_KEY, JSON.stringify({ ...p, version: PROFILE_VERSION },itemRecord));
   } catch (err) {
     console.warn('[meta] profile could not be saved:', err);
   }

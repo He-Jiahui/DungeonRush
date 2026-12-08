@@ -136,11 +136,13 @@ export class ObjectiveMarker {
     const goal = run.objectivePos;
     const p = session.player;
     if (!goal || (run.phase !== 'active' && run.phase !== 'intro')) {
+      this.dist.set('');
       show(this.el, false);
       return;
     }
     const d = vdist(p.pos, goal);
     if (!Number.isFinite(d) || d < 2.5) {
+      this.dist.set('');
       show(this.el, false);
       return;
     }
@@ -176,5 +178,22 @@ export class ObjectiveMarker {
     flag(this.el, 'is-edge', !onScreen);
     this.el.style.transform = 'translate3d(' + Math.round(x) + 'px,' + Math.round(y) + 'px,0)';
     this.el.style.setProperty('--rot', rot.toFixed(3) + 'rad');
+  }
+}
+
+/** Threat already belongs to the host. Project only active threats, and pool the off-screen chevrons. */
+export class EdgeThreats {
+  readonly el=h('div',{class:'dr-edge-threats','aria-hidden':'true'});
+  private pool:HTMLElement[]=[];
+  constructor(private readonly ctx:UiCtx){}
+  update(session:ISessionView){const me=session.player;let n=0;
+    for(const e of session.world.entities){if(!e.alive||e.team!=='hostile'||e.targetId!==me.id||!e.inCombat)continue;
+      if(me.role==='tank' && !['elite','miniboss','boss'].includes(e.tier??''))continue;
+      const projection=this.ctx.app.view.project(e.pos,1.2),w=innerWidth,hg=innerHeight;
+      if(projection&&projection.x>=0&&projection.x<=w&&projection.y>=0&&projection.y<=hg)continue;
+      let mark=this.pool[n++];if(!mark){mark=h('i');this.pool.push(mark);this.el.append(mark);}
+      const a=-angleDiff(this.ctx.app.view.getAim().yaw,yawTo(me.pos,e.pos));
+      mark.dataset.tier=e.tier??'normal';mark.style.transform=`translate(${Math.round(w*.5+Math.sin(a)*(w*.5-20))}px,${Math.round(hg*.5-Math.cos(a)*(hg*.5-24))}px) rotate(${a}rad)`;show(mark,true);
+    }for(let i=n;i<this.pool.length;i++)show(this.pool[i],false);
   }
 }

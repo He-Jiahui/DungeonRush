@@ -43,7 +43,7 @@ const lowest=(w:Parameters<CustomEffectFn>[0],point:{x:number;z:number},range:nu
 function beam(n:number,range:number,effects:EffectDef[]):CustomEffectFn {return (w,c)=>{const first=c.target;if(!first)return;const distance=(e:{pos:{x:number;z:number}})=>Math.hypot(e.pos.x-first.pos.x,e.pos.z-first.pos.z);for(const e of [first,...w.hostiles().filter(e=>e!==first&&distance(e)<=range).sort((a,b)=>distance(a)-distance(b)||a.id-b.id)].slice(0,n))w.applyEffects(c.caster,effects,{...c,target:e});};}
 export const lumenEffects:Record<string,CustomEffectFn>={
  'heal.refract':beam(3,6,[damage(45),interrupt(3),mark]),'heal.split':beam(4,8,[damage(60)]),
- 'heal.settingShield':(w,c)=>{const ally=lowest(w,c.caster.pos,15);if(ally)w.applyEffects(c.caster,[shield(40,5)],{...c,target:ally});},
+ 'heal.settingShield':(w,c)=>{const ally=lowest(w,c.caster.pos,15);if(ally)w.applyEffects(c.caster,[c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='healer.prismward.set'?shield(60,7):shield(40,5)],{...c,target:ally});},
  'heal.lamp':(w,c)=>{const ally=lowest(w,c.origin,12);if(ally)w.applyEffects(c.caster,[heal(45)],{...c,target:ally});},
  'heal.glint':(w,c)=>{if(c.target)w.applyEffects(c.caster,[heal(c.target.hp<c.target.stats.maxHp*.3?180:90)],c);},
  'heal.facet':(w,c)=>{if(!c.target)return;const h=c.caster.stats.power*1.5*c.caster.stats.healPower;const excess=h-(c.target.stats.maxHp-c.target.hp);w.heal(c.caster.id,c.target,c.caster.stats.power*1.5,{abilityId:c.abilityId});if(excess>0)w.addShield(c.target,Math.min(excess,c.caster.stats.power*.8),6,c.caster.id);},

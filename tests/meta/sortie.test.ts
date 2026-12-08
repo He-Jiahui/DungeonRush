@@ -112,8 +112,8 @@ test('loan tiebreaks use rarity, upgrade, active perk, source, lender seat and p
     assert.ok(comparePieces(a, b, 'tank') < 0);
     assert.ok(comparePieces(b, a, 'tank') > 0);
   };
-  first({ ...base, item: { ...item, ilvl: 30 } }, { ...base, item: { ...item, rarity: 'mythic' } });
-  first({ ...base, item: { ...item, rarity: 'epic' } }, { ...base, item: { ...item, upgrade: 3 } });
+  first({ ...base, item: { ...item, ilvl: 30 } }, { ...base, item: { ...item, grade: 'yellow' } });
+  first({ ...base, item: { ...item, grade: 'purple' } }, { ...base, item: { ...item, upgrade: 3 } });
   first({ ...base, item: { ...item, upgrade: 1 } }, base);
   first(
     { ...base, item: { ...item, perk: { id: 'shared', name: 'Shared', description: 'Shared', mods: [] } } },
@@ -136,7 +136,7 @@ test('a Sanctum sortie keeps its named mixed-pool kit, role gear and companion l
   assert.ok(chooseKit(p,cls,2).ok);
   const preset = savePreset(p,cls,'Bell and lamp',skills)!;
   assert.ok(usePreset(p,cls,preset.id));
-  p.inventory.push({...p.roles.tank.gear.weapon!,uid:'borrowed-maul',ilvl:50});
+  p.inventory.push({...p.roles.tank.gear.weapon!,uid:'borrowed-maul',dropIlvl:50,ilvl:50});
   const loaded = parseProfile(JSON.stringify(p));
   assert.ok(loaded.ok);
   const profile = loaded.profile;

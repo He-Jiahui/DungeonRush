@@ -13,12 +13,14 @@ test('Dirgecaller periodic conversion keeps the public heal and credits Wake Hel
   ally.hp = 1;
   world.applyStatus(player, 'st.priest.wake', {srcId:playerId});
   world.applyStatus(world.hostiles()[0], 'st.priest.censersmoke', {srcId:playerId});
+  let damage=0;world.onEvent(e=>{if(e.type==='damage'&&e.srcId===playerId&&e.dot)damage+=e.amount;});
   const heals: SimEventOf<'heal'>[] = [];
   world.onEvent(e => { if (e.type === 'heal' && e.srcId === playerId) heals.push(e); });
   for (let i = 0; i < 60; i++) s.step(); // First Censer Smoke tick.
-  assert.deepEqual(heals, [{type:'heal', srcId:playerId, targetId:ally.id, amount:4, crit:false, pos:{...ally.pos}, abilityId:'st.priest.wake'}]);
+  const converted=Math.round(damage*.25*player.stats.healPower);assert.ok(converted>0);
+  assert.deepEqual(heals, [{type:'heal', srcId:playerId, targetId:ally.id, amount:converted, crit:false, pos:{...ally.pos}, abilityId:'st.priest.wake'}]);
   const sources = [...s.tally!.bySource(0, 'healing', playerId)];
-  assert.deepEqual(sources.map(([key, row]) => [key, row.total, row.count]), [['s:st.priest.wake', 4, 1]]);
+  assert.deepEqual(sources.map(([key, row]) => [key, row.total, row.count]), [['s:st.priest.wake', converted, 1]]);
   const choice = storedChoice();
   try {
     for (const [locale, name] of [['en','Wake Held'], ['zh-CN','守灵中']] as const) {

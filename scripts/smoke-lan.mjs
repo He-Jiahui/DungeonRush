@@ -74,7 +74,7 @@ try {
   const info = await (await fetch(origin + '/api/lan')).json();
   for (const k of ['contentHash', 'catalogHash', 'seats', 'protocol', 'buildId']) assert.equal(info[k], versionData[k]);
   assert.equal(info.seats, 5);
-  assert.equal(info.protocol, 9);
+  assert.equal(info.protocol, 11);
   assert.match(
     execFileSync('./start-server.sh', ['--version'], { cwd, encoding: 'utf8' }),
     new RegExp('protocol ' + versionData.protocol + ' '),
@@ -128,7 +128,7 @@ try {
           level: 1,
           xp: 0,
           sealDepth: 1,
-          gear: { weapon: null, armor: null, charm: null, relic: null },
+          gear: { weapon: null, helm: null, armor: null, grips: null, boots: null, charm: null, signet: null, relic: null },
           talents: {},
         },
       });

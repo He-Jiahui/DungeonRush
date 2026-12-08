@@ -1,3 +1,4 @@
+import { SETS, SPECIALS } from '../../src/data/gear/powers';
 /**
  * Data integrity for player content: every id resolves, every class kit covers its required roles,
  * slot timing rules hold, talent trees are well-formed and satisfiable, presentation keys use the shared vocabularies.
@@ -81,7 +82,8 @@ test('registry holds exactly the declared classes, abilities and statuses', () =
   assert.equal(allClasses().length, KITS.length);
   assert.ok(KITS.length >= 3 && KITS.length <= CLASS_KEYS.length);
   assert.equal(allAbilities().length, PLAYER_ABILITIES.length);
-  assert.equal(allStatuses().length, PLAYER_STATUSES.length);
+  const gearIds = ['st.gear.doorfast', 'st.gear.undertone', 'st.gear.root', 'st.gear.silence', 'st.gear.slow', ...SETS.map(s => s.id), ...SPECIALS.map(s => s.id)];
+  assert.deepEqual(allStatuses().map(s => s.id).sort(), [...PLAYER_STATUSES.map(s => s.id), ...gearIds].sort());
   for (const role of ROLES) {
     assert.ok(allClasses().some((c) => c.role === role), 'missing class for ' + role);
     assert.ok(hasClass(role), 'the founding class of ' + role + ' is keyed by the role');
@@ -377,7 +379,8 @@ test('gear tables: starter bases exist per role and slot, perks are well-formed'
       assert.ok(base && base.slot === slot && (base.role === undefined || base.role === role), role + '/' + slot);
     }
   }
-  for (const b of ITEM_BASES) assert.ok(!b.secondaries.includes(b.main) && b.secondaries.length >= 3, b.id);
+  // Only the historical four slots use the frozen rarity secondary pools.
+  for (const b of ITEM_BASES.filter(b=>['weapon','armor','charm','relic'].includes(b.slot))) assert.ok(!b.secondaries.includes(b.main) && b.secondaries.length >= 3, b.id);
   for (const p of PERKS) assert.ok(p.mods.length > 0 && p.name && p.description, p.id);
   // every class perk belongs to a registered class, and a seat base can roll it (shared bases never roll class perks)
   for (const p of PERKS) if (p.cls) assert.ok(hasClass(p.cls), p.id + ' class registered');

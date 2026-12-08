@@ -18,9 +18,12 @@ export function applyStatMods(base: Stats, mods: readonly StatMod[]): Stats {
   const out: Stats = { ...base };
   for (const m of mods) if (m.add) {
     if (base.attrCoef > 0 && m.stat === 'power') out.weaponHit += m.add * LEGACY_HIT_SHARE;
-    else out[m.stat] += m.add;
+    else out[m.stat] = (out[m.stat]??0)+m.add;
   }
-  for (const m of mods) if (m.mul !== undefined) out[base.attrCoef > 0 && m.stat === 'power' ? 'weaponHit' : m.stat] *= m.mul;
+  for (const m of mods) if (m.mul !== undefined) {
+    const key=base.attrCoef>0&&m.stat==='power'?'weaponHit':m.stat; out[key]=(out[key]??0)*m.mul;
+    if(m.stat==='power')for(const split of ['physAtk','magAtk','healAtk'] as const)if(out[split])out[split]!*=m.mul;
+  }
   if (base.attrCoef > 0) out.power = out.weaponHit * aptitude(out.mainAttr, base.attrCoef);
   out.armor = Math.min(ARMOR_CAP, Math.max(-1, out.armor));
   out.crit = Math.min(1, Math.max(0, out.crit));

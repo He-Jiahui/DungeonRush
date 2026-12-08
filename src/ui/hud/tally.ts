@@ -3,7 +3,7 @@ import type { ISessionView, Role } from '../../core/types';
 import { getClass } from '../../core/registry';
 import { t } from '../../i18n';
 import type { UiCtx } from '../context';
-import { roleStyle } from '../components';
+import { roleGlyph,roleStyle } from '../components';
 import { Bar, flag, h, show, Txt } from '../dom';
 import { fmtClock, fmtCompact, roleLabel } from '../format';
 import { accessibleRateLabel, actorLabel, modeLabel, rateLabel, sourceLabel, spanLabel, tallyKeyHints } from '../tally/labels';

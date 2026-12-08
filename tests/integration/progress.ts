@@ -7,7 +7,7 @@
 import { makeRng } from '../../src/core/math';
 import { CLASS_ROLE, GEAR_SLOTS } from '../../src/core/types';
 import type { ClassKey, Item, Profile, RunResult } from '../../src/core/types';
-import { RARITY } from '../../src/data';
+import {GRADE} from '../../src/data/gear/budget';
 import { LEVEL_CAP, autoTalents, meta, newProfile } from '../../src/meta';
 import { deathLimitFor, listDungeons, timeLimitFor } from '../../src/run';
 
@@ -16,7 +16,7 @@ const CLEARS_PER_DEPTH = 2;
 
 export const progressedLevel = (depth: number): number => Math.min(LEVEL_CAP, 1 + 2 * (Math.max(1, Math.floor(depth)) - 1));
 
-const worth = (it: Item): number => it.ilvl * RARITY[it.rarity].quality;
+const worth = (it: Item): number => it.ilvl * GRADE[it.grade].quality;
 
 function timedClear(dungeonId: string, depth: number, cls: ClassKey): RunResult {
   const timeLimit = timeLimitFor(dungeonId, depth);
