@@ -14,7 +14,7 @@ import { clamp01, easeOutCubic } from './util';
  * and fizzles when it ran out). Ticks are read from the zone clock, so slams and bolts land on the real damage ticks.
  */
 
-export const CLASS_ZONE_VISUALS = ['fiend_latch', 'fiend_colossus', 'brimstone_gate', 'snare_jaw', 'snare_cask', 'arrow_rain', 'storm_post', 'storm_crown', 'sky_strike'] as const;
+export const CLASS_ZONE_VISUALS = ['fiend_hound', 'fiend_emberling', 'fiend_swarm', 'fiend_warden', 'hawk_wing', 'hawk_circle', 'fiend_latch', 'fiend_colossus', 'brimstone_gate', 'snare_jaw', 'snare_cask', 'arrow_rain', 'storm_post', 'storm_crown', 'sky_strike'] as const;
 type Vis = (typeof CLASS_ZONE_VISUALS)[number];
 const VIS = new Set<string>(CLASS_ZONE_VISUALS);
 
@@ -70,6 +70,7 @@ export class ClassZones {
   private readonly states = new Map<number, ZState>();
   private readonly free: ZState[] = [];
   private frame = 0;
+  private readonly ringTargets=new Set<number>();
   private readonly foes: number[] = [];
 
   constructor(private readonly fx: ClassFx) {}
@@ -87,6 +88,7 @@ export class ClassZones {
       s = this.make(z, vis as Vis);
       this.states.set(z.id, s);
     }
+    if(z.delayLeft>0 && s.armT>=0){this.puff(s.x,s.g,s.zz,.6,EMBER_HOT);s.t=0;s.armT=-1;s.k=-1;}
     s.seen = this.frame;
     s.z = z;
     s.t += dt;
@@ -130,6 +132,10 @@ export class ClassZones {
       s.sx = h.x; s.sy = h.y; s.sz = h.z;
     } else {
       s.sx = s.x; s.sy = s.g + 1.2; s.sz = s.zz;
+    }
+    if(z.def.bound && ov){
+      this.fx.k.beamLine(s.sx,s.sy,s.sz,s.x,s.g+.35,s.zz,.018,C1.setHex(0xc8684a),.6);
+      this.puff(s.x,s.g,s.zz,.45,EMBER_HOT);
     }
     s.yaw = Math.atan2(s.ownerX - s.x, s.ownerZ - s.zz);
     if (vis === 'arrow_rain' && !s.drops) s.drops = new Float32Array(DROPS * 4);
@@ -313,6 +319,7 @@ export class ClassZones {
           N.burst(x, g + FUSE_TIP[1], zz, C2.setHex(0x5a5654), 5, 0.8, WISP, { up: 1 });
         }
         break;
+      case 'hawk_wing': case 'fiend_swarm': case 'fiend_hound': case 'fiend_emberling': case 'fiend_warden':
       case 'fiend_latch':
         this.puff(x, g, zz, 0.5, EMBER_HOT);
         break;
@@ -349,7 +356,13 @@ export class ClassZones {
     k.d.add.burst(x, g + 0.5, z, C2.setHex(hex).multiplyScalar(1.8), 14, 2.6, EMBER, { up: 1.2, radius: r });
   }
 
+  commandStreak(owner:number,x:number,z:number):void {
+    for(const s of this.states.values())if(s.goneT<0 && s.z.ownerId===owner && ['heel','latch'].includes(s.z.def.bound?.hold??''))
+      this.fx.k.beamLine(s.x,s.g+.45,s.zz,x,this.fx.k.groundAt(x,z)+.5,z,.05,C1.setHex(EMBER_HOT),.4);
+  }
+  wardenStrike(owner:number):void {for(const s of this.states.values())if(s.z.ownerId===owner && s.vis==='fiend_warden')s.crackle=.28;}
   update(dt: number): void {
+    this.ringTargets.clear();
     for (const [id, s] of this.states) {
       if (s.seen !== this.frame) {
         if (s.goneT < 0) {
@@ -376,6 +389,8 @@ export class ClassZones {
 
   private draw(s: ZState, dt: number): void {
     switch (s.vis) {
+      case 'hawk_wing': case 'hawk_circle': case 'fiend_swarm': case 'fiend_emberling': case 'fiend_hound': this.drawSummon(s); break;
+      case 'fiend_warden':
       case 'fiend_latch': this.drawLatch(s, dt); break;
       case 'fiend_colossus': this.drawColossus(s, dt); break;
       case 'brimstone_gate': this.drawGate(s, dt); break;
@@ -405,6 +420,32 @@ export class ClassZones {
     return this.fx.k.d.actors.get(followId);
   }
 
+  private drawSummon(s: ZState):void {
+    const z=s.z, P=this.fx.props, k=this.fx.k, owner=k.d.actors.get(z.ownerId);
+    const prey=z.followId!=null && z.followId!==z.ownerId?k.d.actors.get(z.followId):undefined;
+    if(z.def.bound?.hold==='heel' && prey && z.ownerId===k.pid && !this.ringTargets.has(prey.id)){
+      this.ringTargets.add(prey.id);
+      const ring=(k.hasActorStatus(prey.id,'st.ash.prey')?P.markedPrey:P.prey).next();
+      if(ring){ring.group.position.set(prey.x,prey.gy+.045,prey.z);ring.group.scale.setScalar(prey.scale*.85);}
+    }
+    const hawk=s.vis==='hawk_wing', circle=s.vis==='hawk_circle', swarm=s.vis==='fiend_swarm';
+    const extras=hawk && k.hasActorStatus(z.ownerId,'st.hawk.mews')?2:0;
+    if(hawk){const perch=owner?.bones.find(b=>b.name==='gloveHawk');perch?.scale.setScalar(prey?.fade?0:1);}
+    if(z.delayLeft>0)return;
+    const n=swarm?6:1+extras;
+    for(let i=0;i<n;i++){
+      if(hawk && !prey && i===0)continue; // the rig owns the perched silhouette
+      const body=(hawk||circle?P.hawk:s.vis==='fiend_hound'?P.hound:P.sprite).next();if(!body)continue;
+      const a=s.t*(swarm?1.6:2)+i*Math.PI*2/n, stride=Math.sin(10*s.t+i), airborne=hawk||circle;
+      const orbit=swarm?2.4+Math.sin(i*2.4+s.t):circle?3:hawk?(i?1.1:.42):0;
+      const x=s.x+Math.sin(a)*orbit, zz=s.zz+Math.cos(a)*orbit;
+      const strike=1-clamp01(z.tickLeft/(z.def.interval??1));
+      const y=k.groundAt(x,zz)+(airborne?2.2-.9*Math.pow(strike,6):s.vis==='fiend_hound'?.025+.035*Math.abs(stride):.08+.17*Math.abs(stride));
+      body.group.position.set(x,y,zz);body.group.rotation.set(airborne?strike*.28:s.vis==='fiend_hound'&&!prey?-.18:0,orbit?a+Math.PI/2:z.shape.yaw,airborne?.16*Math.sin(a):0,'YXZ');
+      body.group.scale.setScalar(Math.max(.01,easeOutBack(s.t/.28)));propLook(body,z.ownerId===k.pid?1:.78,1);
+    }
+  }
+
   private drawLatch(s: ZState, dt: number): void {
     const P = this.fx.props;
     const hv = this.latchHost(s);
@@ -432,7 +473,7 @@ export class ClassZones {
       z = s.zz;
       y = s.g + (s.z.abilityId === 'hawk.follower' ? 1.25 : 0.12);
       yaw = s.z.shape.yaw;
-      sc = 1;
+      sc = s.vis==='fiend_warden'?1.9:1;
     }
     const pop = easeOutBack(s.t / 0.28);
     const out = ClassZones.out(s);
@@ -441,13 +482,14 @@ export class ClassZones {
     if (!body) return;
     const bob = Math.sin(s.t * 7 + s.seed) * (s.z.def.followSpeed !== undefined ? 0.055 : 0.02);
     body.group.position.set(x, y + bob, z);
-    body.group.rotation.set(0.35, yaw, 0, 'YXZ');
+    body.group.rotation.set(s.vis==='fiend_warden'?-.18:.35, yaw, 0, 'YXZ');
     body.group.scale.setScalar(S);
     propLook(body, 1 - out, 1 + 0.25 * Math.sin(s.t * 11));
     // rake on the damage ticks: the striking arm swings down through the tick, the other scratches
     const iv = Math.max(1e-3, s.z.def.interval ?? 1);
     const p = s.armT >= 0 && s.goneT < 0 ? 1 - clamp01(s.z.tickLeft / iv) : 0.5;
-    const strike = p < 0.14 ? -2.5 + (2.9 * p) / 0.14 : 0.4 - 2.9 * clamp01((p - 0.35) / 0.6);
+    s.crackle=Math.max(0,s.crackle-dt);
+    const strike = s.vis==='fiend_warden' ? -2.4+2.9*Math.sin(Math.PI*s.crackle/.28) : p < 0.14 ? -2.5 + (2.9 * p) / 0.14 : 0.4 - 2.9 * clamp01((p - 0.35) / 0.6);
     for (let si = 0; si < 2; si++) {
       const sx = si ? 1 : -1;
       const arm = P.fiendArm.next();

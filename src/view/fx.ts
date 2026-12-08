@@ -165,6 +165,7 @@ export class FxSystem {
   }
 
   // ── what ClassFx borrows ──
+  hasActorStatus(id:number,status:string):boolean {return !!this.world?.getEntity(id)?.statuses.some(s=>s.id===status);}
   get pid(): number {
     return this.playerId;
   }
@@ -321,6 +322,7 @@ export class FxSystem {
     const N = this.d.norm;
     switch (ev.type) {
       case 'damage': {
+        if(ev.abilityId==='st.ash.warden' && ev.srcId!=null)this.cfx.wardenStrike(ev.srcId);
         const tv = this.d.actors.get(ev.targetId);
         const target = world.getEntity(ev.targetId);
         const src = ev.srcId !== null ? world.getEntity(ev.srcId) : undefined;
@@ -722,6 +724,11 @@ export class FxSystem {
     const chestH = v ? v.chestH() : 1.1;
     const chestY = base + chestH;
     const gc = cx === ev.pos.x && cz === ev.pos.z ? base : this.ground(cx, cz);
+    if(ev.abilityId==='ash.gnawling') {
+      const host=caster?.targetId!=null?this.d.actors.get(caster.targetId):undefined;
+      this.beamLine(hand.x,hand.y,hand.z,host?.x??ev.aimPoint.x,host?.chestY()??gc+1,host?.z??ev.aimPoint.z,.045,C2.setHex(0xff963f),.28);
+    }
+    if(['ash.fl.sic','hawk.sl.stoop','hawk.sl.harry','hawk.sl.talon','hawk.ts.signal'].includes(ev.abilityId))this.cfx.commandStreak(ev.id,ev.aimPoint.x,ev.aimPoint.z);
     const sy = Math.sin(ev.yaw);
     const cy = Math.cos(ev.yaw);
     const dist = this.distToPlayer(ev.pos.x, ev.pos.z);
@@ -960,7 +967,8 @@ export class FxSystem {
         const fadeIn = clamp01(st.armT / 0.25);
         const fadeOut = z.duration > 0 ? clamp01(z.timeLeft / 0.3) : 0;
         const rim = st.hostile ? mixHex(st.look.rim, DANGER_RIM, 0.55) : st.look.rim;
-        D.next()?.look(DS.zone, C1.setHex(st.look.color), C2.setHex(rim), 1, fadeIn * Math.max(fadeOut, 0.001), { pattern: st.look.pattern, seed: st.seed, layer: 1, hostile: st.hostile }).resolved(z.shape);
+        if(!z.def.bound) D.next()?.look(DS.zone, C1.setHex(st.look.color), C2.setHex(rim), 1, fadeIn * Math.max(fadeOut, 0.001), { pattern: st.look.pattern, seed: st.seed, layer: 1, hostile: st.hostile }).resolved(z.shape);
+        else if(z.ownerId===this.pid && ['post','latch'].includes(z.def.bound.hold)) D.next()?.look(DS.shock,C1.setHex(0x744543),C2.setHex(0xc18c72),1,.45).resolved(z.shape);
         const r = extentOf(st.sk, st.a, st.b);
         const n = countFor(Math.min(30, 4 + r * r * 1.5) * pScale, simDt);
         const gz = this.ground(z.shape.pos.x, z.shape.pos.z);
