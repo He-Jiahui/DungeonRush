@@ -330,7 +330,7 @@ class View implements IView {
       v.cameraFade += (target - v.cameraFade) * Math.min(1, rdt * 14);
     }
     this.updateKeyLight(focus);
-    this.dungeon?.update(rdt, sdt, focus, boss ? null : session.run.objectivePos, rig.finalPos);
+    this.dungeon?.update(rdt, sdt, focus, boss ? null : session.run.objectivePos, rig.finalPos, session.run);
 
     this.decals.begin();
     this.glyphs.begin();

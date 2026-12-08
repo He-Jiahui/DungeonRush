@@ -1,0 +1,30 @@
+import * as THREE from 'three';
+import type { DungeonLayout, RunState } from '../core/types';
+import type { OverlaySpec } from '../run/blueprint';
+import { Disposer } from './util';
+import { groundOf } from './ground';
+
+// Draw flat cues below combat decals at every quality level. Only visibility changes when a lamp is relit.
+export function roadOverlays(l:DungeonLayout, root:THREE.Group,d:Disposer,patches:OverlaySpec[]) {
+  const ground=groundOf(l);
+  const rows=patches.map(p=>{
+    const group=new THREE.Group();group.position.set(p.at.x,ground(p.at.x,p.at.z)+.045,p.at.z); root.add(group);
+    function disk(r:number,color:number,opacity:number,inner=0,start=0,arc=2*Math.PI) {
+      const g=inner?new THREE.RingGeometry(inner,r,48,1,start,arc):new THREE.CircleGeometry(r,48,start,arc);
+      const mesh=new THREE.Mesh(d.add(g),d.add(new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})));
+      mesh.rotation.x=-Math.PI/2;group.add(mesh);return mesh;
+    }
+    if(p.kind==='unlit') {
+      const post=new THREE.Mesh(d.add(new THREE.CylinderGeometry(.13,.21,3.8,6)),d.add(new THREE.MeshStandardMaterial({color:0x54483a})));
+      post.position.y=1.9;group.add(post);
+      const bulb=new THREE.Mesh(d.add(new THREE.OctahedronGeometry(.55)),d.add(new THREE.MeshBasicMaterial({color:0xffcb79})));bulb.position.y=3.9;group.add(bulb);
+      const lit=disk(p.radius, p.room==='watchgate'?0xfff0cc:0xffbd66,.22), dark=disk(p.radius,0x293d32,.22),edge=disk(p.radius,0x88aa80,.85,p.radius-.16);
+      return (on:boolean)=>{lit.visible=!on;dark.visible=edge.visible=on;bulb.material.color.setHex(on?0x536457:p.room==='watchgate'?0xf1efd7:0xffcd86);group.visible=true;};
+    }
+    if(p.kind==='scale') {disk(p.radius,0xc0c3be,.34,0,Math.PI/2,Math.PI);disk(p.radius,0x37334c,.63,0,-Math.PI/2,Math.PI);const seam=new THREE.Mesh(d.add(new THREE.BoxGeometry(.14,.02,2*p.radius)),d.add(new THREE.MeshBasicMaterial({color:0xceccd5})));group.add(seam);return (_on:boolean,angle:number)=>{group.rotation.y=-angle;};}
+    disk(p.radius,0xacb7bd,.35);disk(p.radius,0xc1c9d2,.85,p.radius-.16);
+    if(p.rect) group.scale.set((p.rect[2]-p.rect[0])/(2*p.radius),1,(p.rect[3]-p.rect[1])/(2*p.radius));
+    return (on:boolean)=>{group.visible=on;};
+  });
+  return (run:RunState)=>rows.forEach((draw,i)=>draw(run.floorActive?.[i]??false,run.scaleAngle??0));
+}

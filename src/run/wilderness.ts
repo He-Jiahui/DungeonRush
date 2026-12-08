@@ -1,3 +1,4 @@
+import { roadFloors } from './roadFloors';
 import { makeRng, vdistSq } from '../core/math';
 import type { IWorld, RunState, Shape, Vec2 } from '../core/types';
 import type { Blueprint } from './blueprint';
@@ -14,10 +15,12 @@ export function wildernessRuntime(world: IWorld, bp: Blueprint, state: RunState)
   const hazards=bp.ambient?.filter(a=>a.kind==='hazard') ?? [];
   const wind=-(Math.PI/4+rng.next()*Math.PI/2);
   if (bp.info.theme.style==='steppe') state.wind=wind;
+  const floors=bp.overlays ? roadFloors(world,bp,state) : undefined;
   let pull=0, lastRoom='';
   const next=new Map<string,number>();
   const ash=new Set<string>();
   return (dt:number, room:string) => {
+    floors?.(dt,room);
     const party=world.party();
     const boss=state.bossId===null ? undefined : world.getEntity(state.bossId);
     if (room!==lastRoom || !world.hostiles().some(h=>h.inCombat) || (boss && world.hasStatus(boss,'st.boss.ward'))) {

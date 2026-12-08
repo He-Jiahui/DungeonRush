@@ -96,6 +96,7 @@ export interface AmbientSpec {
   lane?: [number, number, number, number];
 }
 export interface OverlaySpec {
+  rect?: [number, number, number, number];
   room: string;
   kind: 'unlit' | 'wornway' | 'scale';
   at: Vec2;

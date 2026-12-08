@@ -11,6 +11,14 @@ export const fighters: Fighter[] = [
   {id:'mob.steppe.jackal',name:'Ash Jackal',move:'pounce',attack:'Jackal Pounce',forces:1,visual:'beast',faction:'herd'},
   {id:'mob.steppe.torchrunner',name:'Ringbreaker Torchrunner',move:'pool',attack:'Scatter Embers',forces:1,visual:'humanoid',faction:'ringbreaker'},
   {id:'mob.steppe.outrider',name:'Cindershod Outrider',move:'charge',attack:'Doubled Pass',forces:6,visual:'beast',faction:'cindershod'},
+  {"id": "mob.town.footpad", "name": "Wickless Footpad", "move": "pounce", "attack": "Smoke Step", "forces": 2, "visual": "humanoid", "faction": "wickless"},
+  {"id": "mob.town.snuffer", "name": "Wickless Snuffer", "move": "mark", "attack": "Douse", "forces": 3, "visual": "humanoid", "faction": "wickless"},
+  {"id": "mob.town.cutpurse", "name": "Cutpurse", "move": "pounce", "attack": "Snatch", "forces": 1, "visual": "humanoid", "faction": "wickless"},
+  {"id": "mob.town.bruiser", "name": "Vat-Yard Bruiser", "move": "pool", "attack": "Hot Tallow", "forces": 6, "visual": "humanoid", "faction": "wickless"},
+  {"id": "mob.town.liveryman", "name": "Gilt Liveryman", "move": "sweep", "attack": "Shield Line", "forces": 2, "visual": "humanoid", "faction": "watch"},
+  {"id": "mob.town.boltman", "name": "Gilt Boltman", "move": "shot", "attack": "Marked Bolt", "forces": 2, "visual": "humanoid", "faction": "watch"},
+  {"id": "mob.town.linkboy", "name": "Link-Boy", "move": "call", "attack": "Raise the Link", "forces": 3, "visual": "humanoid", "faction": "watch"},
+  {"id": "mob.town.bailiff", "name": "Gate-Bailiff", "move": "charge", "attack": "Toll-Bar Sweep", "forces": 6, "visual": "humanoid", "faction": "watch"},
 ];
 
 const descriptions:Record<Move,string>={hook:'Hooks enemies in a short slowing arc.',shot:'Shoots a bolt that stops at cover.',charge:'Charges down the marked lane.',mark:'Calls a strike on marked ground. Interrupt the cast or leave the circle.',pounce:'Springs along the marked lane.',pool:'Spills burning ground underfoot.',sweep:'Sweeps enemies away in a broad cone.',call:'Interrupt the call before it reaches the watch.',ring:'A ring expands around the caster. Stand close or move away.',drain:'Drains a marked target and restores nearby allies.'};

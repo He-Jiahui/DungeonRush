@@ -47,6 +47,7 @@ export const en = {
   "sortie.bag": "from bag",
   "sortie.standard": "standard issue",
 'howto.skillChips': 'The labels beneath each skill show its combat jobs. AoE is area damage; DR is damage reduction. The basic attack shows the next chain step.',
+  'announce.ambient.curfew':'The curfew bell: the Watch is early',
   'hud.role.damage_reduction': 'DR',
   'hud.role.group_damage_reduction': 'Party DR',
   'hud.role.mobility': 'Move',

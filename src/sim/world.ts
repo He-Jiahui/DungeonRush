@@ -537,6 +537,7 @@ export class World implements IWorld {
     }
     if (!opts.ignoreArmor) amt *= 1 - clamp(target.stats.armor, -1, ARMOR_CAP);
     amt *= target.stats.damageTakenMult;
+    if (typeof target.custom.roadGuard === 'number') amt *= target.custom.roadGuard;
     amt = Math.max(1, Math.round(finiteOr(amt, 1)));
 
     const r = this.rt(target);

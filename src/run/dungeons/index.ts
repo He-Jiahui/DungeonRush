@@ -1,10 +1,11 @@
+import { TALLOWGATE } from './tallowgate';
 import type { Blueprint } from '../blueprint';
 import { EMBERFALL } from './emberfall';
 import { MOONWAKE } from './moonwake';
 import { RELIQUARY } from './reliquary';
 
 import { STEPPE } from './steppe';
-export const ROADS: readonly Blueprint[] = [STEPPE];
+export const ROADS: readonly Blueprint[] = [STEPPE, TALLOWGATE];
 
 export const BLUEPRINTS: readonly Blueprint[] = [EMBERFALL, RELIQUARY, MOONWAKE];
 

@@ -1351,6 +1351,8 @@ export interface RunResult {
 
 export interface RunState {
   wind?: number;
+  floorActive?: boolean[];
+  scaleAngle?: number;
   options: RunOptions;
   info: DungeonInfo;
   affixes: AffixDef[];

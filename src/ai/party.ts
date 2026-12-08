@@ -1247,6 +1247,12 @@ function buildPartyTree(): BtNode<PartyBB> {
   return new ReactiveSelector<PartyBB>([
     new Action<PartyBB>(busy),
     new ReactiveSequence<PartyBB>([new Condition((bb) => bb.danger !== null), new Action<PartyBB>(evade)]),
+    new Action<PartyBB>((bb) => {
+      const goal = bb.self.custom.roadGoal as Vec2 | undefined;
+      if (!goal) return FAILURE;
+      bb.nav.moveToward(bb.self,bb.world,goal,{stopDist:1.2});
+      return RUNNING;
+    }),
     new ReactiveSequence<PartyBB>([new Condition(regroupNeeded), new Action<PartyBB>(regroup)]),
     new ReactiveSequence<PartyBB>([
       new Condition((bb) => bb.target !== null || (bb.role === 'healer' && bb.engaged.length > 0)),

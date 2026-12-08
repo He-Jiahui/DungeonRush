@@ -1,3 +1,6 @@
+import { getBlueprint } from '../run/dungeons';
+import { roadOverlays } from './roadOverlays';
+import type { RunState } from '../core/types';
 import { dressRoad } from './roadScenery';
 import { roadTerrain } from './roadTerrain';
 import * as THREE from 'three';
@@ -169,6 +172,7 @@ const AMBIENT_TYPES: Record<string, { vel: [number, number, number]; sway: numbe
 
 /** everything static (or door-animated) about a dungeon layout, plus its light pool and ambience */
 export class DungeonView {
+  private updateOverlays?: (run:RunState)=>void;
   readonly root = new THREE.Group();
   readonly portals: PortalView[] = [];
   readonly doors = new Map<string, DoorView>();
@@ -210,6 +214,7 @@ export class DungeonView {
     } else if (t.sky && t.style && t.style !== 'dungeon') {
       roadTerrain(layout,this.root,this.d,q);
       dressRoad(layout,this.root,this.d);
+      this.updateOverlays=roadOverlays(layout,this.root,this.d,getBlueprint(layout.dungeonId).overlays??[]);
     } else {
       this.buildFloor(layout, anisotropy);
       this.buildWalls(layout, anisotropy);
@@ -1081,7 +1086,8 @@ export class DungeonView {
     slot.light.color.setHex(hex);
   }
 
-  update(realDt: number, simDt: number, focus: Vec2, objective: Vec2 | null, camera: THREE.Vector3): void {
+  update(realDt: number, simDt: number, focus: Vec2, objective: Vec2 | null, camera: THREE.Vector3, run?:RunState): void {
+    if(run) this.updateOverlays?.(run);
     const L = this.layout;
     this.flickerT += simDt;
     // doors

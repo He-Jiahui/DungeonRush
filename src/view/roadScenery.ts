@@ -30,9 +30,25 @@ export function dressRoad(l:DungeonLayout, root:THREE.Group, d:Disposer) {
     }
     for(let i=0;i<35;i++) {const x=rng.range(65,103),y=rng.range(13,20),z=rng.range(114,128);for(const s of [-1,1]) piece('box',x+s*.47,y,z,1.1,.09,.28,0x363736,s*.23);}
   }
+  if(l.theme.style==='town') {
+    // Street walls carry jettied upper storeys. Their roofs and windows are entirely scenery.
+    for(let z=6;z<l.rows-6;z+=6) for(let x=6;x<l.cols-6;x+=6) {
+      const i=z*l.cols+x;
+      if(l.tiles[i]!==0) continue;
+      const axis=[[0,1],[0,-1],[1,0],[-1,0]].find(([dx,dz])=>l.tiles[(z+dz*4)*l.cols+x+dx*4]===2);
+      if(!axis) continue;
+      const [dx,dz]=axis, y=floor(x+dx*5,z+dz*5),h=rng.range(7,11);
+      piece('box',x,y+h/2,z,5.6,h,5.6,0x88765e);piece('roof',x,y+h+1.35,z,6.1,3.2,6.1,0x494848,0,Math.PI/4);
+      for(const sy of [.4,.8]) {piece('box',x,y+h*sy,z,5.8,.22,5.8,0x352e27);piece('box',x+dx*2.85,y+h*sy+.9,z+dz*2.85,dx?.14:1.2,1.3,dz?.14:1.2,0xecc17b);}
+    }
+    piece('box',168,30,228,7,43,7,0x544638);piece('round',168,52,228,5,6,5,0xffcf7c);
+    piece('box',155,7,106,1.25,14,1.25,0x867758);piece('box',155,13,106,13,.55,.72,0xaa9471);
+    for(const x of [149,161]) {piece('box',x,10,106,.13,6,.13,0xbfb18a);piece('stone',x,7,106,3,.8,3,0x75908b);}
+    for(let k=0;k<8;k++) {piece('box',154+k*4,11,225,2.1,3.2,.7,0x79624b);piece('round',154+k*4,12,224.5,.9,.9,.25,0xc99d54);}
+  }
   const mat=d.add(new THREE.MeshStandardMaterial({roughness:.88,flatShading:true}));
   for(const [kind,batch] of batches){
-    const geometry=kind==='box'?new THREE.BoxGeometry():kind==='stone'?new THREE.CylinderGeometry(.42,.55,1,6):new THREE.IcosahedronGeometry(.55,0);
+    const geometry=kind==='box'?new THREE.BoxGeometry():kind==='roof'?new THREE.ConeGeometry(.7,1,4):kind==='stone'?new THREE.CylinderGeometry(.42,.55,1,6):new THREE.IcosahedronGeometry(.55,0);
     const mesh=d.add(new THREE.InstancedMesh(d.add(geometry),mat,batch.length));
     batch.forEach((v,i)=>{mesh.setMatrixAt(i,v.m);mesh.setColorAt(i,new THREE.Color(v.color));});mesh.castShadow=true;root.add(mesh);
   }

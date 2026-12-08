@@ -51,6 +51,7 @@ export const zhCN = {
   "sortie.equipped": "职业装备",
   "sortie.bag": "背包借用",
   "sortie.standard": "标准配给",
+    'announce.ambient.curfew': '宵禁钟响，卫队提前到了',
     'howto.skillChips': '技能下方的标签说明战斗用途。群伤可命中多个敌人，减伤可降低受到的伤害。普攻标签显示连击的下一段。',
   'hud.role.damage_reduction': '减伤',
     'hud.role.group_damage_reduction': '群减伤',

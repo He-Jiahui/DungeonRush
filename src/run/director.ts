@@ -438,6 +438,27 @@ class RunDirector implements IRunDirector {
 
   // ───────────── events ─────────────
 
+  private readonly watchCalls = new Set<number>();
+
+  private ringCurfew(caller:Entity):void {
+    const group=this.memberOf.get(caller.id);
+    if (!group || caller.packId===null || this.watchCalls.has(caller.packId)) return;
+    this.watchCalls.add(caller.packId);
+    const room=group.room;
+    if(this.state.options.partyMode!=='solo') {
+      if(room.spec.id==='watchgate' && room.arena && room.arena.current+1<room.arena.waves.length && room.arena.state==='fighting') {
+        this.world.announce({key:'announce.ambient.curfew'},'warning',2);
+        this.startWave(room,room.arena,room.arena.current+1); return;
+      }
+      const eligible=room.packs.filter(p=>!p.spec.optional && p.packId!==caller.packId)
+        .flatMap(p=>p.members.map(id=>this.world.getEntity(id)))
+        .filter((e):e is Entity=>!!e && e.alive && !e.inCombat && e.tags.includes('watch') && vdistSq(e.pos,caller.pos)<=900)
+        .sort((a,b)=>vdistSq(a.pos,caller.pos)-vdistSq(b.pos,caller.pos));
+      if(eligible[0]) { if(eligible[0].packId!==null) this.watchCalls.add(eligible[0].packId); this.world.alertPack(eligible[0],caller.targetId??this.player.id);return; }
+    }
+    for(const ally of this.world.hostiles()) if(ally.packId===caller.packId) this.world.applyStatus(ally,'st.boss.quicken',{duration:6,srcId:caller.id});
+  }
+
   private onWorldEvent(ev: SimEvent): void {
     if (this.terminal()) return;
     if (ev.type === 'aggro' || ev.type === 'death') {
@@ -457,6 +478,9 @@ class RunDirector implements IRunDirector {
           for (const body of pack.pending) cue(this.world, body.pos, 1.2, .9);
         }
       }
+    }
+    if (ev.type==='abilityRelease' && ev.abilityId.endsWith('linkboy.main')) {
+      const caller=this.world.getEntity(ev.id); if(caller) this.ringCurfew(caller);
     }
     if (ev.type === 'death' || ev.type === 'bossPhase') this.queue.push(ev);
     else if (ev.type === 'damage' && (this.affixes.wantsDamage || this.solo)) this.queue.push(ev);
