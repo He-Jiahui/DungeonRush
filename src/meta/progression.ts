@@ -355,6 +355,12 @@ export function resolveAbility(id: string, mods: readonly RankedMod[]): AbilityD
   return def;
 }
 
+/** Resolve pool skills as they would play when borrowed into this build. */
+export function playerAbilityResolver(profile: Profile, cls: ClassKey, spec: SpecIndex) {
+  const mods = collectMods(playerBuild(profile, cls, spec));
+  return (id: string) => resolveAbility(id, mods);
+}
+
 /** loadout ability ids plus every basic-chain follow-up, in slot order */
 export function kitAbilityIds(cls: ClassDef,slots:Partial<Record<SlotKey,string>>=cls.loadout): string[] {
   const ids: string[] = [];

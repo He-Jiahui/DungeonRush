@@ -43,6 +43,12 @@ try {
         return route.abort();
       });
       await context.routeWebSocket('**/*', (ws) => { errors.push('WebSocket attempt: ' + ws.url()); ws.close(); });
+      if (!partySize && !redirect) await context.addInitScript(() => {
+        // Prismward has two ranks of Quick Lantern. The borrowed skill belongs to Dawnmender.
+        localStorage.setItem('dungeonrush.profile.v1', JSON.stringify({version:1, roles:{healer:{
+          level:4, spec:2, specs:{2:{talents:{'heal.t.hands':2, 'heal.t.swift':2}}},
+        }}}));
+      });
       const page = await context.newPage();
       page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
       page.on('pageerror', (e) => errors.push(e.message));
@@ -83,7 +89,18 @@ try {
         assert.ok(await page.getByText(/portable LAN server.*local network/).isVisible(), 'missing offline play guidance');
         if (!redirect) {
           const hub = arg => page.evaluate(arg=>window.__omGame.sendAction('hubSelect',arg),arg);
+          const poolCard = name => page.locator('.dr-pool .dr-tip-body').filter({
+            has:page.getByText(name, {exact:true}),
+          });
+          await hub({classKey:'healer', spec:2, tab:'play'});
+          const lantern = poolCard('Lantern Touch');
+          const lanternFacts = await lantern.locator('.dr-tip-facts').textContent();
+          assert.match(lanternFacts, /0\.4 s/, 'borrowed Lantern Touch uses Prismward talent ranks');
+          assert.equal(await lantern.getByText('Charge', {exact:true}).count(), 0);
           await hub({classKey:'mage',spec:2,partyMode:'solo',tab:'play'});
+          assert.equal(await poolCard('Trailing Star').getByText('Charge', {exact:true}).count(), 1);
+          assert.equal(await poolCard('Hail Quills').getByText('Channel', {exact:true}).count(), 1);
+          console.log('PASS: pool cards show Charge, Channel and the active spec’s ranked cast time.');
           await page.locator('[data-k="loadout-4"]').selectOption('mage.ss.trailing');
           await hub({tab:'settings'});
           const layouts=page.getByRole('combobox',{name:'Key layout'});

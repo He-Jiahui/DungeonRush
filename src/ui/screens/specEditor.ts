@@ -1,5 +1,6 @@
 import type {ClassDef,SpecDef,SlotKey} from '../../core/types';
 import {specsFor,validateLoadout} from '../../core/specs';
+import {playerAbilityResolver} from '../../meta/progression';
 import {chooseKit} from '../../meta/specPick';
 import {t} from '../../i18n';
 import {tc} from '../../i18n/messages';
@@ -34,9 +35,10 @@ export function specEditor(ctx:UiCtx,cls:ClassDef,active:SpecDef,refresh:()=>voi
   }
   const resource=active.resourceName ? tc('class',cls.id,`spec.${active.index}.resourceName`,active.resourceName) : classText(cls,'resourceName');
   editor.append(h('small',null,t('loadout.specOwned')+' · '+Object.values(active.kit).map(id=>abilityName(id)).join(' · ')));
+  const resolve = playerAbilityResolver(p, cls.key, active.index);
   for(const spec of [active,...specs.filter(s=>s!==active)]) {
     const pool=h('details',{class:'dr-pool'},h('summary',null,specName(cls,spec)));
-    for(const id of spec.pool) pool.append(abilityTip(getAbility(id),'',resource));
+    for(const id of spec.pool) pool.append(abilityTip(resolve(id),'',resource));
     editor.append(pool);
   }
   return editor;
