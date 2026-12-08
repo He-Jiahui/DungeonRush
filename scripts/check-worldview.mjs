@@ -79,7 +79,7 @@ try {
             const s = h.session,
               w = s.world;
             for (const e of [...w.hostiles()]) w.despawn(e.id);
-            const room = w.layout.rooms.find((r) => r.kind === 'pack' || r.kind === 'corridor');
+            const room = w.layout.rooms.find((r) => dungeon === 'reliquary' ? r.kind === 'arena' : r.kind === 'pack' || r.kind === 'corridor');
             const center = room.center;
             for (const e of w.party()) e.brain = null;
 
