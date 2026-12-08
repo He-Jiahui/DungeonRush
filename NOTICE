@@ -1,7 +1,7 @@
 DungeonRush
 Copyright 2026 John He
 
-Game code, design, names, prose, procedural art and procedural audio in this repository are original work.
+DungeonRush game design, names and prose are original. Third-party contributions are listed below.
 Design METHODS are informed by timed instanced-dungeon and action-RPG games in general (including World of Warcraft's
 Mythic+/raid design and Diablo's combat pacing); no story, prose, names, art, UI, encounter design text or other
 expressive content from those games is included. No Unreal Engine code or structure is used.
@@ -64,7 +64,7 @@ Third-party material distributed in or with this repository
    StarKnightt/sky-islands and yisky/rainy-night-webgpu carry NO licence. Only ideas were taken from them (a sea
    of clouds below the play space, backlit haze, warm light pools in cold fog); no asset, code or text was copied.
 
-Reference repositories and the local file esc.html were studied for METHODS only (see README "Method references").
+The method references listed above and the local file esc.html were studied for METHODS only (see README "Method references").
 No code, assets or text from them is included in this repository.
 
 -------------------------------------------------------------------------------
@@ -96,3 +96,17 @@ Cached on Ext (not npm-wired into the React-less client):
 Licence texts: LICENSES/MIT-yuka.txt, MIT-three.quarks.txt, MIT-react-three-rapier.txt,
 MIT-drei.txt, MIT-react-postprocessing.txt, MIT-colyseus.txt, MIT-TripoSR.txt,
 MIT-codevember-2026.txt, Apache-2.0-rapier3d-compat.txt (if present).
+
+5. Combat effects and generated audio distributed with the game
+
+   - achrefelouafi/LinearAbiltyCastingThreeJS at 97f1de19617e9a2e3af3c8021c8c21c8f58b40f3
+     and achrefelouafi/SamuraiThirdPersonTemplateThreeJS at 496862cda55bfba3be6d02eec5aee3ca808a31a3.
+     src/view/vfx/vendor/combat.ts adapts the BeamMaterial.js charge-orb pass and the BladeImpact.js
+     burst pass for DungeonRush mesh pools, noise, palette and reduced flashes.
+     src/view/vfx/vendor/crystal.ts adapts Linear's src/assets/ProceduralGeometry.js crystal generator
+     and src/utils/math.js hash11 for the shard and frost_shard projectile meshes.
+     MIT, Copyright (c) 2026 mohamedachrefelouafi. Both licenses match LICENSES/MIT-combat-vfx.txt.
+
+   - Leonxlnx/earshot at 7a7f7c5c70d4a763a1eca4b3666af7c77e313f97 generated the Ogg Vorbis one-shots
+     in public/sfx. scripts/render-sfx.py records the catalogue designs, seed, duration and levels.
+     Generator license: MIT, Copyright (c) 2026 Leon Lin. Full text in LICENSES/MIT-earshot.txt.

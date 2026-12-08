@@ -4,8 +4,8 @@ A playable, browser-based, third-person **timed dungeon-run action game**. Pick 
 **Depth** into a dungeon instance, pull trash packs, hold locked wave arenas, beat a mini-boss and a three-phase final
 boss before the clock runs out — then spend loot, shards and talent points and go deeper.
 
-Built with **three.js + TypeScript + esbuild**. Everything you see and hear is procedural (geometry, shaders, canvas
-textures, WebAudio synthesis): there are no third-party art or audio assets. All names, prose, encounters and UI are original;
+Built with **three.js + TypeScript + esbuild**. Combat pairs procedural geometry and shaders with selected MIT casting and hit effects.
+Short earshot samples play through WebAudio alongside synthesized effects and music (see NOTICE). All names, prose, encounters and UI are original;
 only design *methods* are borrowed from the timed-instanced-dungeon and action-RPG genres.
 
 ## Run it
@@ -170,7 +170,7 @@ node scripts/shots-view.mjs --set moonwake --quality low                        
 
 | Requirement | Status |
 |---|---|
-| Skills / ability casting with hit feel and presentation | ✅ wind-up → release → recovery, telegraphs, hit-stop, trauma shake, flashes, knockback/stagger, damage numbers, VFX and synthesized SFX |
+| Skills / ability casting with hit feel and presentation | ✅ wind-up → release → recovery, telegraphs, hit-stop, trauma shake, flashes, knockback/stagger, damage numbers, VFX and sampled/synthesized SFX |
 | Third-person camera and controls | ✅ orbit camera with wall collision, pointer-lock mouse look, aim assist, target lock |
 | Instances / dungeons | ✅ three seeded dungeons, eight spaces each; one is an open-air, multi-level instance |
 | Timed death challenge | ✅ Seal timer, death penalties, death limit, wipes and checkpoints |
@@ -221,7 +221,7 @@ src/data      classes, abilities, talents, items        src/meta   profile save,
 src/ai        behavior trees, utility AI, grid nav, enemy roster, companion + autoplay brains
 src/bosses    the six boss encounters                   src/run    dungeon layouts, encounters, run director, affixes
 src/view      three.js renderer, characters, VFX, camera   src/input  keyboard / mouse / gamepad
-src/ui        hub, talents, gear, HUD, results           src/audio  WebAudio synth SFX + adaptive music
+src/ui        hub, talents, gear, HUD, results           src/audio  sample bank, synth SFX + adaptive music
 src/game      session wiring, hit-stop, player control, self-tests     src/main.ts  app shell
 design/plan.md  design intent and rules                 tests/     node:test suites        scripts/  build, dev, serve, playtest
 ```
@@ -265,7 +265,7 @@ design/plan.md  design intent and rules                 tests/     node:test sui
 ## Method references and licences
 
 Design methods only — no code, assets, names or text — were studied from: World of Warcraft Mythic+/raid and Diablo design in
-general; the MIT-licensed repos `achrefelouafi/*AbilityCasting*ThreeJS`, `StarKnightt/golden-line`, `zalo/LanternTown`,
+general; the MIT-licensed repos `StarKnightt/golden-line`, `zalo/LanternTown`,
 `MeltTheManual/stonehenge-solstice`, `Leonxlnx/unsung-vale`; `StarKnightt/sky-islands` (no licence → methods only); and a
 local single-file reference game (hit feel and enemy AI methods). None of their content is in this repository.
 
@@ -278,12 +278,15 @@ carry no reusable third-party art, so the look here is new procedural code writt
 copied. `StarKnightt/sky-islands` and `yisky/rainy-night-webgpu` have no licence: ideas only (a sea of clouds below
 the play space, backlit haze, warm pools in cold fog).
 
-For Moonwake Citadel, the four added classes and the three ranged damage classes, only those repositories' READMEs, design notes and source comment headers were read, for
+For the original implementation of Moonwake Citadel, the four added classes and the three ranged damage classes, only those repositories' READMEs, design notes and source comment headers were read, for
 methods: building architecture from a small parametric kit at three scales of detail, far silhouettes and fog that keep
 distant wings readable, cool key light with warm lamp pools, a fixed-angle screenshot loop for art direction, and staging
 an ability as arm → wind-up → release → travel → impact → decay with a ground indicator that shows the space it will take.
 The instance's spatial language (wings, courtyards, overlooks, staged boss rooms) follows how instanced dungeons and raids
 are laid out in the genre in general; no map, room, name or encounter of any game was reproduced.
+
+The combat renderer now uses portions of `LinearAbiltyCastingThreeJS` and `SamuraiThirdPersonTemplateThreeJS`.
+The audio bank uses one-shots generated with earshot. `NOTICE` section 5 records the source revisions and licenses.
 
 The project was built with the project-local agent skills under `.claude/skills/` —
 `gamedev-skills/awesome-gamedev-agent-skills` and `nexu-io/opengame` (both Apache-2.0). See `NOTICE` and `LICENSES/`.

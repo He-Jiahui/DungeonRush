@@ -14,6 +14,7 @@ const types = {
   '.json': 'application/json',
   '.css': 'text/css',
   '.map': 'application/json',
+  '.ogg': 'audio/ogg',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',

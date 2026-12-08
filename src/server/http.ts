@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 export type Assets = Map<string, { body: Buffer; mime: string }>;
 const types: Record<string, string> = {
   woff2: 'font/woff2',
+  ogg: 'audio/ogg',
   png: 'image/png',
   svg: 'image/svg+xml',
   css: 'text/css',

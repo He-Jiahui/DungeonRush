@@ -110,6 +110,8 @@ export function releaseKey(def: AbilityDef | undefined, feel: FeelTier): string 
   const tags = def.tags ?? [];
   const explicit = resolveSfxKey(def.sfx, ['rel.', 'move.', '']);
   if (explicit) return explicit;
+  if (def.sfx === 'boss_swing') return 'rel.heavy';
+  if (def.sfx === 'boss_slam') return 'rel.slam';
   const heavy = feel === 'large' || def.feel === 'large' || tags.includes('heavy');
   const vfxRelease = def.vfx?.release;
   if (vfxRelease === 'slash_arc' && heavy) return 'rel.heavy';

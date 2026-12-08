@@ -1,0 +1,11 @@
+{
+  "confirm": ["ui.confirm"],
+  "swing": ["rel.swing", "rel.heavy"],
+  "cast": ["cast.arcane", "rel.cast.arcane", "rel.beam"],
+  "hit": ["hit.physical.small", "hit.physical.medium"],
+  "crit": ["hit.crit"],
+  "block": ["hit.absorb"],
+  "death": ["death.minion", "death.normal"],
+  "warning": ["warn.interrupt"],
+  "slam": ["rel.slam", "hit.physical.large"]
+}

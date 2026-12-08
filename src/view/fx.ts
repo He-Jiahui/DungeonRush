@@ -19,6 +19,7 @@ import type { QuarksLayer } from './quarksLayer';
 import type { ScreenOverlay } from './screen';
 import type { GroundFn } from './ground';
 import { clamp01, easeOutCubic, finiteOr, hashStr, makeRadialTexture, mixHex } from './util';
+import { chargePool, impactPool } from './vfx/vendor/combat';
 import { ClassFx, type ReleaseCtx } from './classFx';
 import { isClassCast, isClassRelease, isClassStatusVfx, type CoreCast, type ProjectilePreset as AnyPreset } from './presets';
 import { getStatus, hasStatusDef } from '../core/registry';
@@ -28,7 +29,7 @@ const CLASS_PROJECTILES: ReadonlySet<AnyPreset> = new Set<AnyPreset>([
   'arcane_bolt', 'frost_shard', 'fire_lance', 'holy_bolt', 'hammer', 'dagger', 'ember_flick', 'brimstone', 'hunt_arrow', 'barbed_arrow', 'gale_spark',
 ]);
 
-const K = { ARC: 0, BEAM: 1, SHELL: 2, PILLAR: 3, SHOCK: 4, SHAPEFLASH: 5, SIGIL: 6, DISC: 7, GLYPH: 8, ZONEFADE: 9 } as const;
+const K = { ARC: 0, BEAM: 1, SHELL: 2, PILLAR: 3, SHOCK: 4, SHAPEFLASH: 5, SIGIL: 6, DISC: 7, GLYPH: 8, ZONEFADE: 9, BLADE_IMPACT: 10 } as const;
 
 class Timed {
   alive = false;
@@ -119,6 +120,8 @@ export interface FxDeps {
 
 /** turns sim state and events into transient visuals; never mutates the sim */
 export class FxSystem {
+  private readonly charges: MeshPool;
+  private readonly impacts: MeshPool;
   private readonly arcs: MeshPool;
   private readonly beams: MeshPool;
   private readonly shells: MeshPool;
@@ -150,6 +153,8 @@ export class FxSystem {
   private readonly stealthCache = new Map<string, boolean>();
 
   constructor(readonly d: FxDeps) {
+    this.charges = chargePool(d.parent, d.time);
+    this.impacts = impactPool(d.parent, d.time);
     this.arcs = arcPool(d.parent, 12, d.time);
     this.beams = beamPool(d.parent, 12, d.time);
     this.shells = shellPool(d.parent, 28, d.time);
@@ -340,7 +345,12 @@ export class FxSystem {
         } else {
           const n = (ev.feel === 'large' ? 22 : ev.feel === 'medium' ? 13 : 8) + (ev.crit ? 8 : 0);
           A.burst(p.x, p.y, p.z, C1, n, ev.feel === 'large' ? 9 : 6.5, SPARK, { up: 0.35, dx, dz, bias: 0.55 });
-          A.emit(p.x, p.y, p.z, 0, 0, 0, C2.copy(C1).multiplyScalar(0.5), GLOW, 1, ev.feel === 'large' ? 1.0 : ev.crit ? 0.8 : 0.55);
+          if (ev.amount > 0 && (ev.school === 'physical' || ev.crit)) {
+            const hit = this.spawn(K.BLADE_IMPACT, ev.crit ? 0.30 : 0.22);
+            hit.x = p.x; hit.y = p.y; hit.z = p.z;
+            hit.a = ev.crit ? 1.7 : heavy ? 1.25 : 0.9;
+            hit.color.copy(C1);
+          } else A.emit(p.x, p.y, p.z, 0, 0, 0, C2.copy(C1).multiplyScalar(0.5), GLOW, 1, ev.feel === 'large' ? 1.0 : ev.crit ? 0.8 : 0.55);
           if ((ev.crit || ev.feel === 'large') && this.d.quarks) this.d.quarks.burst(p.x, p.y, p.z, C1.getHex(), ev.crit ? 28 : 16);
           if (preset === 'fire' || preset === 'shadow' || preset === 'nature') A.burst(p.x, p.y, p.z, C1, 5, 1.5, EMBER, { up: 1 });
           if (preset === 'frost') N.burst(p.x, p.y, p.z, C2.setHex(0xdff6ff), 6, 4, SHARD, { up: 0.6 });
@@ -986,6 +996,16 @@ export class FxSystem {
     const A = this.d.add;
     C1.setHex(look.color).multiplyScalar(2);
     const a = e.action;
+    // The orb follows the cast socket on the sim clock, disappearing immediately on release/interrupt.
+    if (a?.phase === 'windup' && (look.cast === 'charge_glow' || (e.team === 'hostile' && a.telegraph) || (look.school !== 'physical' && look.cast !== 'none'))) {
+      const orb = this.charges.next();
+      if (orb) {
+        orb.position.copy(v.castPoint(V1));
+        orb.scale.setScalar((0.12 + p * 0.25) * v.scale);
+        orb.material.uniforms.uColor.value.setHex(e.team === 'hostile' ? DANGER_RIM : look.color);
+        orb.material.uniforms.uCharge.value = (0.35 + 0.5 * p) * (this.d.settings().reduceFlash ? 0.45 : 1);
+      }
+    }
     if (a && a.phase === 'channel' && look.release === 'beam') {
       const hand = v.socket('handR', V1);
       const yaw = a.yaw;
@@ -1299,6 +1319,17 @@ export class FxSystem {
       if (t.t < 0) continue;
       const k = t.t / t.life;
       switch (t.kind) {
+        case K.BLADE_IMPACT: {
+          const mesh = this.impacts.next();
+          if (!mesh) break;
+          mesh.position.set(t.x, t.y, t.z);
+          const u = mesh.material.uniforms;
+          u.uColor.value.copy(t.color);
+          u.uAge.value = k;
+          u.uSize.value = t.a;
+          u.uOpacity.value = this.d.settings().reduceFlash ? 0.3 : 0.8;
+          break;
+        }
         case K.ARC: {
           const m = this.arcs.next();
           if (!m) break;
@@ -1392,6 +1423,8 @@ export class FxSystem {
 
   begin(): void {
     this.cfx.begin();
+    this.charges.begin();
+    this.impacts.begin();
     this.arcs.begin();
     this.beams.begin();
     this.shells.begin();
@@ -1399,6 +1432,8 @@ export class FxSystem {
   }
   end(): void {
     this.cfx.end();
+    this.charges.end();
+    this.impacts.end();
     this.arcs.end();
     this.beams.end();
     this.shells.end();
@@ -1407,7 +1442,7 @@ export class FxSystem {
 
   /** make every pooled mesh visible once so all programs compile during warm-up */
   warm(): void {
-    for (const pool of [this.arcs, this.beams, this.shells, this.pillars]) {
+    for (const pool of [this.arcs, this.beams, this.shells, this.pillars, this.charges, this.impacts]) {
       pool.begin();
       pool.next();
     }
@@ -1422,6 +1457,8 @@ export class FxSystem {
 
   dispose(): void {
     this.cfx.dispose();
+    this.charges.dispose();
+    this.impacts.dispose();
     this.arcs.dispose();
     this.beams.dispose();
     this.shells.dispose();

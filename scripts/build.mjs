@@ -34,6 +34,10 @@ const result = await build({
   metafile: true,
   logLevel: 'info',
 });
+await Promise.all([
+  cp('NOTICE', out + '/NOTICE.txt'),
+  cp('LICENSES', out + '/LICENSES', { recursive: true, filter: src => basename(src) !== 'MIT-ws.txt' }),
+]);
 if (pages) {
   for (const output of Object.values(result.metafile.outputs)) {
     for (const [file, input] of Object.entries(output.inputs)) {
@@ -50,8 +54,6 @@ if (pages) {
   const { version } = JSON.parse(await readFile('package.json', 'utf8'));
   const html = await readFile(out + '/index.html', 'utf8');
   await Promise.all([
-    cp('NOTICE', out + '/NOTICE.txt'),
-    cp('LICENSES', out + '/LICENSES', { recursive: true, filter: src => basename(src) !== 'MIT-ws.txt' }),
     writeFile(out + '/build-info.json', JSON.stringify({ commit, version }, null, 2) + '\n'),
     writeFile(out + '/index.html', html.replace('</head>', '<meta name="robots" content="noindex">\n</head>')),
   ]);

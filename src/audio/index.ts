@@ -1,5 +1,5 @@
 /**
- * AUDIO module entry point: createAudio(): IAudio. All sound is WebAudio synthesis (no files).
+ * AUDIO module entry point: createAudio(): IAudio. Selected one-shots use decoded samples, with an immediate synth fallback.
  * The AudioContext is created lazily in unlock() (user gesture); before that, and under node, every method is a
  * silent no-op. Hit-stop does not touch audio: impacts are short by design so they never outlast a freeze.
  * Music: while a session exists its state is derived from the run (explore / combat / boss / victory / defeat);
@@ -16,6 +16,7 @@ import { mergePlays, newSelectState, selectSounds, type PlayAction, type SoundAc
 import { musicInputs, sessionSoundCtx } from './session';
 import { spatialize, type SpatialOut } from './spatial';
 import { playRecipe, type VoiceHandle } from './synth';
+import { SampleBank, playSample } from './samples';
 import { VoiceGate } from './voices';
 
 /** seconds of music scheduled ahead of the clock (covers frame hitches up to this long) */
@@ -35,6 +36,7 @@ interface Live {
   ctx: AudioContext;
   graph: MixGraph;
   seq: MusicSequencer;
+  samples: SampleBank;
 }
 
 export function createAudio(): IAudio {
@@ -79,12 +81,16 @@ export function createAudio(): IAudio {
     const now = ctx.currentTime;
     const hold = a.hold ?? 0;
     const priority = a.priority ?? preset.priority;
-    if (!gate.admit(preset.key, preset.gap, priority, now, recipeDuration(preset.recipe, hold))) return;
     const v = preset.vary;
     const pitch = a.pitch * (1 + (Math.random() * 2 - 1) * v);
+    // A sustained cast must track the wind-up and remain interruptible until release.
+    const buffer = hold > 0 ? null : live.samples.get(preset.key);
+    const duration = buffer ? buffer.duration / pitch : recipeDuration(preset.recipe, hold);
+    if (!gate.admit(preset.key, preset.gap, priority, now, duration)) return;
     const g = gain * (1 + (Math.random() * 2 - 1) * v * 1.6);
     const dest = preset.kind === 'ui' ? graph.ui : graph.sfx;
-    const handle = playRecipe(ctx, dest, preset.recipe, now + 0.005, { pitch, gain: g, pan: spatial.pan, hold });
+    const handle = buffer ? playSample(ctx, dest, buffer, now + 0.005, pitch, g, spatial.pan)
+      : playRecipe(ctx, dest, preset.recipe, now + 0.005, { pitch, gain: g, pan: spatial.pan, hold });
     if (a.castOwner !== undefined) {
       const prev = casts.get(a.castOwner);
       if (prev && prev.end > now) prev.release(now, 0.04);
@@ -115,7 +121,8 @@ export function createAudio(): IAudio {
       }
       const graph = createMixGraph(ctx);
       graph.setVolumes(volumes.master, volumes.sfx, volumes.music);
-      live = { ctx, graph, seq: new MusicSequencer(ctx, graph.music) };
+      live = { ctx, graph, samples: new SampleBank(ctx), seq: new MusicSequencer(ctx, graph.music) };
+      live.samples.get('ui.confirm');
       if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
       if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
     },

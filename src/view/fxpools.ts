@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createCrystalGeometry } from './vfx/vendor/crystal';
 import { PartSet } from './parts';
 import { GLSL_NOISE } from './util';
 import { PROJECTILE_PRESETS, type ProjectilePreset } from './presets';
@@ -358,12 +359,12 @@ export class ProjectileShapes {
       orb: new THREE.IcosahedronGeometry(1, 2),
       arrow,
       wave: new THREE.TorusGeometry(1, 0.1, 4, 18, Math.PI * 0.8).rotateZ(Math.PI * 0.1).rotateX(Math.PI / 2),
-      shard: new THREE.OctahedronGeometry(1, 0).scale(0.55, 0.55, 1.8),
+      shard: createCrystalGeometry({ seed: 3 }).translate(0, -0.5, 0).scale(1.1, 3.6, 1.1).rotateX(Math.PI / 2),
       bomb,
       axe,
       // the later classes: a faceted arcane quill-bolt, a long ice splinter, a flame lance (tip forward), a holy gem
       arcane_bolt: new THREE.OctahedronGeometry(1, 0).scale(0.45, 0.45, 1.6),
-      frost_shard: new THREE.OctahedronGeometry(1, 0).scale(0.28, 0.28, 1.8),
+      frost_shard: createCrystalGeometry({ seed: 7 }).translate(0, -0.5, 0).scale(0.62, 3.6, 0.62).rotateX(Math.PI / 2),
       fire_lance: new THREE.ConeGeometry(0.42, 2.6, 7).rotateX(Math.PI / 2),
       holy_bolt: new THREE.OctahedronGeometry(1, 0).scale(0.5, 0.5, 0.9),
       hammer,

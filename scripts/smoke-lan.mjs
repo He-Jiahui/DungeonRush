@@ -67,6 +67,10 @@ try {
   assert.ok(html.includes('<meta name="dungeonrush-lan" content="1">'));
   const asset = html.match(/src="(.+?\.js)"/)[1];
   assert.equal((await fetch(new URL(asset, origin))).status, 200);
+  const confirm = await fetch(origin + '/sfx/confirm.ogg');
+  assert.equal(confirm.status, 200);
+  assert.equal(confirm.headers.get('content-type'), 'audio/ogg');
+  assert.equal(Buffer.from(await confirm.arrayBuffer()).toString('ascii', 0, 4), 'OggS');
   const info = await (await fetch(origin + '/api/lan')).json();
   for (const k of ['contentHash', 'catalogHash', 'seats', 'protocol', 'buildId']) assert.equal(info[k], versionData[k]);
   assert.equal(info.seats, 5);
