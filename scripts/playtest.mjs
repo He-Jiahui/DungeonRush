@@ -1,7 +1,7 @@
 // Browser playtest (OpenGame-style gate without the Studio): builds dist/, serves it, drives REAL inputs in headless
 // Chrome, runs window.__omGame.runSelfTests(), captures screenshots into playtest-out/, and exits non-zero on any
 // console error, failed self-test or failed assertion. Usage: npm run playtest [-- --headed] [--keep]
-import { partyLayouts, soloEntries } from './playtest-party.mjs';
+import { partyLayouts, pickCompanion, soloEntries } from './playtest-party.mjs';
 import { tallyControls, tallyRefresh } from './playtest-tally.mjs';
 import { walkLocale, switchLive } from './playtest-i18n.mjs';
 import { chromium } from 'playwright-core';
@@ -209,8 +209,8 @@ try {
     await sleep(200);
     let pickersFound = 0;
     for (const [seat, cls] of Object.entries(c.companions)) {
-      const pick = page.locator('button[data-k="comp-' + seat + '-' + cls + '"]').first();
-      if ((await pick.count()) > 0) { pickersFound++; await pick.click(); }
+      await pickCompanion(page,seat,cls);
+      pickersFound++;
       await sleep(120);
     }
     s = await state();
@@ -240,21 +240,27 @@ try {
     };
     const issues = await page.evaluate(([key, wanted]) => {
       const slots = [...document.querySelectorAll('.dr-actionbar .dr-skill')];
-      const issues = slots.length === 7 ? [] : ['expected seven slots'];
+      const issues = slots.length === 8 ? [] : ['expected eight slots'];
       for (const s of slots) {
         const col = s.getBoundingClientRect(), icon = s.querySelector('.dr-slot').getBoundingClientRect();
         const chips = [...s.querySelectorAll('.dr-skill-tags[aria-hidden=false] .dr-skill-chip')];
-        if (!chips.length) issues.push('unlabelled slot');
-        for (const chip of chips) {
+        const shown = chips.filter(chip => chip.checkVisibility({visibilityProperty:true}));
+        if (!shown.length) issues.push('unlabelled slot');
+        if (chips.length > shown.length) {
+          const tags = chips[0].parentElement, more = tags.querySelector('.dr-more-wide');
+          if (shown.length !== 3 || !more?.checkVisibility() || more.textContent !== '+'+(chips.length-shown.length) ||
+              !chips.every(chip => tags.title.includes(chip.textContent))) issues.push('missing overflow tag summary');
+        }
+        for (const chip of shown) {
           const r = chip.getBoundingClientRect();
-          if (!chip.checkVisibility({visibilityProperty:true}) || r.width <= 0 || r.top < icon.bottom || r.bottom > innerHeight ||
+          if (r.width <= 0 || r.top < icon.bottom || r.bottom > innerHeight ||
             r.left < Math.max(0,col.left)-1 || r.right > Math.min(innerWidth,col.right)+1 || chip.scrollWidth > chip.clientWidth+1) issues.push(chip.textContent);
         }
         if (s.querySelector('.dr-slot-'+key) && !wanted.every(text => chips.some(chip => chip.textContent === text))) issues.push('signature labels');
       }
       return issues;
     }, roleSamples[c.key]);
-    check('hud: ' + c.key + ' jobs visible below all seven combat slots', !issues.length, issues.join(', '));
+    check('hud: ' + c.key + ' jobs visible below all eight combat slots', !issues.length, issues.join(', '));
     const q0 = (await state()).players['player-1'];
     await page.keyboard.down('w');
     await sleep(900);

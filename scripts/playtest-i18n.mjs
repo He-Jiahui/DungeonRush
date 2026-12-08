@@ -1,4 +1,5 @@
 // Browser coverage for user-visible localization. Run against the production bundle, with isolated storage.
+import { pickCompanion } from './playtest-party.mjs';
 import { tsImport } from 'tsx/esm/api';
 const { pending } = await tsImport('../src/i18n/pending.ts', import.meta.url);
 
@@ -44,7 +45,7 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
           if(label.startsWith('⟦') && text===Array.from(label.slice(1))[0]?.toUpperCase()) continue;
         }
         if(el.closest('.dr-title') && /^(Dungeon|Rush)$/.test(text)) continue;
-        if(el.closest('kbd,.dr-slot-key') && /^(WASD|W A S D|W\/A\/S\/D|[A-Z0-9]|LMB|RMB|MMB|Space|Esc|Tab|RT|LT|RB|LB|D-pad|[LR] Stick|Start|Arrow Keys)$/.test(text)) continue;
+        if(el.closest('kbd,.dr-slot-key') && /^(WASD|W A S D|W\/A\/S\/D|[A-Z0-9]|LMB|RMB|MMB|Space|Shift|Esc|Tab|RT|LT|RB|LB|D-pad|[LR] Stick|Start|Arrow Keys)$/.test(text)) continue;
         if(el.closest('[data-k="set-locale"]') && text==='English') continue;
         if(/^(?:I|II|III|IV|[\d,.]+[kM])$/.test(text)) continue;
         bad.add(text.slice(0,100));
@@ -61,9 +62,16 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
     await p.goto(url); await key('tab-play').waitFor();
     if (!xa) {
       const lang = () => p.locator('html').getAttribute('lang');
-      check('Simplified Chinese browser boots in English on Automatic', await lang()==='en');
+      check('Simplified Chinese browser boots into the translated hub on Automatic', await lang()===locale && await key('tab-play').textContent()===zhCN.ui['hub.play']);
       await key('tab-settings').click();
       const picker = key('set-locale');
+      check('automatic detection leaves the preference unset', await picker.inputValue()==='auto' &&
+        await p.evaluate(()=>localStorage.getItem('dungeonrush.locale')===null));
+      await picker.selectOption('en');
+      await p.reload(); await key('tab-settings').click();
+      check('stored English wins over the Chinese browser after reload', await lang()==='en' && await picker.inputValue()==='en');
+      await picker.selectOption('auto');
+      check('returning to Automatic restores the Chinese browser locale', await lang()===locale && await picker.inputValue()==='auto');
       await picker.selectOption(locale);
       check('explicit preview selection updates the page and label', await lang()===locale &&
         await picker.locator('option:checked').textContent()==='简体中文（预览）');
@@ -74,14 +82,14 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
     // Walk the added classes and the new dungeon through the same controls a player uses.
     // Mage last: the HUD check below expects the Mage as the chosen class.
     await key('tab-skills').click();
-    for (const cls of ['paladin','priest','rogue','ashbinder','snarewright','galecarver','mage']) {
+    for (const cls of ['tank','dps','healer','paladin','priest','rogue','ashbinder','snarewright','galecarver','hollowmask','hawkreeve','mage']) {
       const card=key('class-'+cls); await card.click();
       check(label+' selected '+cls+' kit', await p.locator('.dr-class-name').innerText() === await card.locator('.dr-role-name').innerText());
     }
     await scan('skills');
     await key('kit-basic').hover(); await p.locator('.dr-tip:visible').waitFor();await scan('tooltip');
     await key('tab-play').click();
-    await key('comp-tank-paladin').click(); await key('comp-healer-priest').click();
+    await pickCompanion(p,'tank','paladin'); await pickCompanion(p,'healer','priest');
     await key('dg-dg.moonwake').click();
     await scan('play');
     for(const tab of ['records','talents','gear','settings','howto']){
@@ -95,12 +103,12 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
     await key('tab-play').click();await key('start').click();await p.locator('.dr-enter').waitFor();await scan('intro');await p.locator('.dr-enter').click();
     const labels = await p.locator('.dr-slot-a1 + .dr-skill-captions .dr-skill-tags[aria-hidden=false] .dr-skill-chip').allTextContents();
     check(label+' combat chips localize control and area damage', labels.length >= 2 && (xa ? labels.every(n => n.includes('⟦')) : ['crowd_control','aoe_damage'].every(k => labels.includes(zhCN.ui['hud.role.'+k]))));
-    const zone=await p.locator('.dr-zone').innerText();
+    const zone=await p.locator('.dr-run > div.dr-zone').innerText();
     check(label+' Moonwake wing localized',xa ? zone.includes('⟦') : zone===zhCN.content['room:dg.moonwake/gate.zone'],zone);
     const members=await p.locator('.dr-pf-name').allTextContents();
     check(label+' chosen companion identities reach the HUD',members.length===5 && (xa ? members.every(n=>n.includes('⟦')) : ['class:class.mage.name','companion:paladin.name','companion:priest.name','companion:mage.name','companion:rogue.name'].map(k=>zhCN.content[k]).every(n=>members.some(text=>text.includes(n)))),members.join(' | '));
     await act('pause');await p.locator('.dr-pause-card:visible').waitFor();await scan('pause');
-    for(const [i,name] of [[1,'settings'],[2,'howto']]){await p.locator('.dr-menu-col button').nth(i).click();await scan('pause-'+name);await p.locator('.dr-sub-head button').click();}
+    for(const [i,name] of [[1,'settings'],[2,'ledger'],[3,'howto']]){await p.locator('.dr-menu-col button').nth(i).click();await scan('pause-'+name);await p.locator('.dr-sub-head button').click();}
     await act('resume');await act('failRun');await p.locator('.dr-results:visible').waitFor();await scan('failed');await act('hub');
     await act('startRun',{role:'dps',partyMode:'party',companions:{tank:'tank',healer:'healer'},dungeonId:'dg.emberfall',autoplay:true,seed:794});await act('speed',{mult:4});
     // Capture a real non-boss target before it dies; freeze the same frame for both measurements.
