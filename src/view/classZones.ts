@@ -7,7 +7,7 @@ import { DUST, EMBER, GLOW, MOTE, SHARD, SPARK, type EmitSpec } from './particle
 import { clamp01, easeOutCubic } from './util';
 
 /**
- * Zone shows of the ranged classes: the bound fiends (a small one riding its target, a colossus slamming out of a rift),
+ * Zone shows of the ranged classes: the roaming familiars, the enemy-latched Gnawling, the colossus slamming out of a rift,
  * the brimstone gate, the thrown traps (jaw and powder cask), the arrow volley, the storm-posts and the sky strike.
  * Each zone keeps a small state record from the frame it is first seen until its exit show has played; the exit is
  * driven by removal and its outcome (a duration-0 zone erupts as it leaves, a trap snaps or bursts when sprung,
@@ -175,7 +175,9 @@ export class ClassZones {
     const A = k.d.add;
     switch (s.vis) {
       case 'fiend_latch': {
-        const hv = s.z.followId !== null ? k.d.actors.get(s.z.followId) : undefined;
+        const follower = s.z.def.followSpeed !== undefined;
+        if (follower && (s.z.followId === null || !k.foes(s.x, s.zz, s.z.shape.radius ?? 2, s.z.team, this.foes, 1))) break;
+        const hv = this.latchHost(s);
         const x = hv ? hv.x : s.x;
         const z = hv ? hv.z : s.zz;
         const y = hv ? hv.chestY() : s.g + 0.5;
@@ -397,10 +399,15 @@ export class ClassZones {
     return L > 0 ? clamp01(s.goneT / L) : 1;
   }
 
+  private latchHost(s: ZState) {
+    const { def, followId, ownerId } = s.z;
+    if (def.follow !== 'target' || def.followSpeed !== undefined || followId === null || followId === ownerId || s.goneT >= 0) return undefined;
+    return this.fx.k.d.actors.get(followId);
+  }
+
   private drawLatch(s: ZState, dt: number): void {
-    const k = this.fx.k;
     const P = this.fx.props;
-    const hv = s.z.followId !== null && s.goneT < 0 ? k.d.actors.get(s.z.followId) : undefined;
+    const hv = this.latchHost(s);
     let x: number;
     let y: number;
     let z: number;
@@ -423,8 +430,8 @@ export class ClassZones {
     } else {
       x = s.x;
       z = s.zz;
-      y = s.g + 0.12;
-      yaw = Math.atan2(s.ownerX - x, s.ownerZ - z) + Math.PI;
+      y = s.g + (s.z.abilityId === 'hawk.follower' ? 1.25 : 0.12);
+      yaw = s.z.shape.yaw;
       sc = 1;
     }
     const pop = easeOutBack(s.t / 0.28);
@@ -432,7 +439,7 @@ export class ClassZones {
     const S = sc * Math.max(0.01, pop) * (1 - 0.6 * out);
     const body = P.fiend.next();
     if (!body) return;
-    const bob = Math.sin(s.t * 9 + s.seed) * 0.02;
+    const bob = Math.sin(s.t * 7 + s.seed) * (s.z.def.followSpeed !== undefined ? 0.055 : 0.02);
     body.group.position.set(x, y + bob, z);
     body.group.rotation.set(0.35, yaw, 0, 'YXZ');
     body.group.scale.setScalar(S);

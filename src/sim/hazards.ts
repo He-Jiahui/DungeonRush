@@ -1,5 +1,6 @@
 import type { EffectCtx, EffectDef, Entity, Projectile, ProjectileSpec, Team, Vec2, Zone, ZoneSpec } from '../core/types';
-import { turnToward, yawTo } from '../core/math';
+import { clearFollowerBody, followerSlot } from '../core/follower';
+import { angleDiff, damp, turnToward, vdist, yawTo } from '../core/math';
 import { affectsOk, runEffects } from './effects';
 import { eastwardDrift } from './projectileWind';
 import { resolveShape } from './shapes';
@@ -77,7 +78,12 @@ export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, seria
     delayLeft: delay, delay, timeLeft: Math.max(0, def.duration), duration: Math.max(0, def.duration), tickLeft: 0,
     def, school: spec.school ?? 'physical', followId: spec.followId ?? null, amountMult: spec.amountMult ?? 1,
   };
-  meta(w, z.id, owner ?? w.getEntity(spec.ownerId) ?? null, serial).statusId = statusId;
+  const m = meta(w, z.id, owner ?? w.getEntity(spec.ownerId) ?? null, serial);
+  m.statusId = statusId;
+  if (def.followSpeed !== undefined && m.owner) {
+    z.shape.pos = followerSlot(w, z, m.owner);
+    z.shape.yaw = m.owner.yaw;
+  }
   w.zones.push(z);
   w.emit({ type: 'zoneSpawn', id: z.id });
   return z;
@@ -324,12 +330,29 @@ export function updateZones(w: World, dt: number): void {
     const m = w.hazardMeta.get(z.id);
     if (!m || m.ended) continue;
     if (z.def.followSpeed !== undefined && m.owner) {
-      const owner=m.owner, target=owner.targetId===null?undefined:w.getEntity(owner.targetId);
-      const dest=target?.alive && target.team!==owner.team?target:owner;
-      const dx=dest.pos.x-z.shape.pos.x,dz=dest.pos.z-z.shape.pos.z;
-      const step=Math.min(1,Math.max(0,z.def.followSpeed)*dt/Math.max(1e-9,Math.hypot(dx,dz)));
-      z.shape.pos.x+=dx*step;z.shape.pos.z+=dz*step;
-      z.followId=dest.id;
+      const owner = m.owner;
+      const target = owner.targetId === null ? undefined : w.getEntity(owner.targetId);
+      const prey = target?.alive && target.team !== owner.team ? target : undefined;
+      const dest = followerSlot(w, z, owner, prey);
+      const pos = z.shape.pos;
+      const dist = vdist(pos, dest);
+      const stride = Math.min(Math.max(0, z.def.followSpeed) * dt, dist * damp(8, dt));
+      let yaw = yawTo(pos, dest);
+      // Steer around the owner when a turn or target switch takes the path through their body.
+      const toOwner = yawTo(pos, owner.pos);
+      const clearance = owner.radius + 0.4;
+      const d = vdist(pos, owner.pos);
+      if (d < dist + clearance) {
+        const tangent = Math.asin(Math.min(1, clearance / Math.max(d, 1e-6)));
+        const turn = angleDiff(toOwner, yaw);
+        if (Math.abs(turn) < tangent) yaw = toOwner + (turn >= 0 ? tangent : -tangent);
+      }
+      pos.x += Math.sin(yaw) * stride;
+      pos.z += Math.cos(yaw) * stride;
+      if (prey) clearFollowerBody(pos, prey, dest);
+      clearFollowerBody(pos, owner, dest);
+      z.shape.yaw = prey && dist < 0.12 ? yawTo(pos, prey.pos) : dist > 0.05 ? yaw : owner.yaw;
+      z.followId = prey?.id ?? null;
     } else if (z.followId !== null) {
       const f = w.getEntity(z.followId);
       if (f && f.alive) {

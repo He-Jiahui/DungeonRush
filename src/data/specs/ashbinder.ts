@@ -1,3 +1,4 @@
+import { followerSlot } from '../../core/follower';
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
 import {buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
 const smoulder='st.ash.smoulder',ignite=status('st.ignited');
@@ -18,7 +19,22 @@ export const statuses=[
 export const customEffects:Record<string,CustomEffectFn>={
  'ash.stoke':(w,c)=>{const t=c.target;if(!t)return;const n=w.getStatus(t,smoulder)?.stacks??0;if(!n)return;w.applyEffects(c.caster,[damage(20*n)],c);for(const e of w.enemiesOf(c.caster))if(e!==t&&Math.hypot(e.pos.x-t.pos.x,e.pos.z-t.pos.z)<=5)w.applyStatus(e,smoulder,{stacks:2,srcId:c.caster.id});},
  'ash.flare':(w,c)=>{const t=c.target;if(!t)return;const n=w.getStatus(t,smoulder)?.stacks??0;w.removeStatus(t,smoulder);w.applyEffects(c.caster,[damage(30*n),damage(15*n,circle(4,'target')),ignition(90)],c);},
- 'ash.sic':(w,c)=>{if(!c.target)return;const pets=w.zones.filter(z=>z.ownerId===c.caster.id&&fiends.has(z.abilityId??''));for(const pet of pets)Object.assign(pet.shape.pos,c.target.pos);w.applyEffects(c.caster,[damage(60*Math.max(1,pets.length))],c);},
+ 'ash.sic':(w,c)=>{
+   const prey=c.target;
+   if(!prey?.alive || prey.team===c.caster.team)return;
+   const pets=w.zones.filter(z=>z.ownerId===c.caster.id&&fiends.has(z.abilityId??''));
+   c.caster.targetId=prey.id;
+   for(const pet of pets){
+     if(pet.def.followSpeed!==undefined){
+       pet.shape.pos=followerSlot(w,pet,c.caster,prey);
+       pet.followId=prey.id;
+     }else{
+       Object.assign(pet.shape.pos,prey.pos);
+       if(pet.def.follow==='target')pet.followId=prey.id;
+     }
+   }
+   w.applyEffects(c.caster,[damage(60*Math.max(1,pets.length))],c);
+ },
  'ash.houndBite':(w,c)=>{const n=Number(c.caster.custom.houndBites??0)+1;c.caster.custom.houndBites=n;if(n%4===0)w.applyEffects(c.caster,[ignite],c);},
  'ash.feed':(w,c)=>{const pets=w.zones.filter(z=>z.ownerId===c.caster.id&&fiends.has(z.abilityId??''));if(!pets.length){w.applyEffects(c.caster,[zone(circle(2.5),'self',8,1,[damage(15)],{followSpeed:9,visual:'fiend_latch'})],c);return;}for(const pet of pets){pet.timeLeft+=3;pet.amountMult*=1.4;const before=pet.def;pet.def={...before,interval:(before.interval??1)/1.3};w.schedule(8,()=>{pet.amountMult/=1.4;pet.def=before;});}},
  'ash.wardenBite':(w,c)=>{if(c.target&&Math.hypot(c.target.pos.x-c.caster.pos.x,c.target.pos.z-c.caster.pos.z)<=4)w.applyEffects(c.caster,[damage(30)],c);},

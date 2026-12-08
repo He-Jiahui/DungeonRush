@@ -218,7 +218,7 @@ export interface ZoneEffect extends EffectBase {
   onTick: EffectDef[];
   /** zone follows this entity */
   follow?: 'caster' | 'target';
-  /** Seek the owner's current hostile, or return to the owner, in metres per second. */
+  /** Seek the edge of the owner's hostile target or trail beside the owner, in metres per second. */
   followSpeed?: number;
   oncePerTarget?:boolean;
   /** view preset: 'fire_pool' | 'frost_field' | 'heal_circle' | 'void_pool' | 'storm' | 'rune' | 'quake' | 'poison' | 'holy_ground' */
