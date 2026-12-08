@@ -36,7 +36,8 @@ export interface BeatBlueprint {
   instruction: MsgKey;
   slot: RouteSlot;
   params: { points: Vec2[]; budgets: number[] };
-  budget: { forces: number };
+  /** Total budgeted body ceiling (actual rosters are seeded); forces are the authored spend. */
+  budget: { bodies: number; forces: number };
   pocket?: { kind: 'tool' | 'ally' | 'boon' | 'scout'; id: string };
 }
 export interface ThreadDef {

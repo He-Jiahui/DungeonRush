@@ -289,3 +289,12 @@ test('four wedges turn only the first final-phase pier kick outward', () => {
     0,
   );
 });
+test('an entered objective keeps its clock when the party falls back through the previous room', () => {
+  const f = makeRun('dg.reliquary', { partyMode: 'solo' });
+  const b = enter(f, 3);
+  moveParty(f, f.world.layout.rooms[2].entry);
+  for (let i = 0; i < 196; i++) f.director.update(1);
+  assert.equal(b.grade, 'partial');
+  assert.equal(f.director.state.threadTokens, 0);
+  assert.ok(f.world.layout.doors.find((d) => d.id === 'ossuary>cistern')?.open);
+});

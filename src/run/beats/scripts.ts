@@ -1,3 +1,4 @@
+import { getBlueprint } from '../dungeons';
 import type { DungeonBeatScript, SlotType, BeatBlueprint } from './types';
 import { slots } from './types';
 import type { LabelKey as MsgKey } from '../../i18n/types';
@@ -8,6 +9,13 @@ function scene(dungeonId: string, key: string, spendAtBoss: string, rows: Row[])
     thread: { id: key, label: `beat.${key}.thread` as MsgKey, tokenMax: 4, spendAtBoss },
     beats: rows.map(([room, type, points, budgets, pocket], i) => {
       const id = `idg.${key}.${i + 1}`;
+      const bp = getBlueprint(dungeonId),
+        arena = bp.arenas.find((a) => a.room === room),
+        packs = bp.packs.filter((p) => p.room === room && !p.optional);
+      const bodies = budgets.reduce((total, _, j) => {
+        const table = arena ? (arena.waves[j]?.table ?? arena.table) : packs[j].table;
+        return total + (type === 'quell' && j < 4 ? 1 : Math.min(7, bp.tables[table].maxCount));
+      }, 0);
       return {
         id,
         room,
@@ -16,7 +24,7 @@ function scene(dungeonId: string, key: string, spendAtBoss: string, rows: Row[])
         title: `beat.${id}.title` as MsgKey,
         instruction: `beat.${id}.job` as MsgKey,
         params: { points: points.map(([x, z]) => ({ x, z })), budgets },
-        budget: { forces: budgets.reduce((a, b) => a + b, 0) },
+        budget: { bodies, forces: budgets.reduce((a, b) => a + b, 0) },
         pocket,
       };
     }),
