@@ -20,10 +20,13 @@ export class GearEngine {
  attach(e:Entity){if(e.gearBuild)this.wearers.set(e,{clocks:new GearClocks(),moving:0,still:0,combat:false,lastFull:e.resource>=e.stats.maxResource,castId:'',gauge:0,spent:0,origin:{...e.pos},counts:new Map(),lastHit:new Map()});}
  shieldBudget(t:Entity){let c=this.shields.get(t.id);if(!c)this.shields.set(t.id,c=new GearClocks());return c;}
  refundShare(e:Entity,id:string,n:number){const key=e.id+':'+id,used=this.refunds.get(key)??0,v=Math.min(n,Math.max(0,.5-used));this.refunds.set(key,v+used);return v;}
- beforeCast(e:Entity,def:AbilityDef){const r=this.wearers.get(e);if(!r)return;r.castId=def.id;r.origin={...e.pos};r.spent=def.id==='rog.settle'?Math.floor(e.resource/20)*20:def.cost??0;r.gauge=Math.max(0,...e.statuses.filter(s=>['st.dps.momentum','st.mage.heat','st.priest.verses','st.snare.steady'].includes(s.id)).map(s=>s.stacks));
+ beforeCast(e:Entity,def:AbilityDef){const r=this.wearers.get(e);if(!r)return;r.zenithFirstTarget=undefined;r.castId=def.id;r.origin={...e.pos};r.spent=def.id==='rog.settle'?Math.floor(e.resource/20)*20:def.cost??0;r.gauge=Math.max(0,...e.statuses.filter(s=>['st.dps.momentum','st.mage.heat','st.priest.verses','st.snare.steady'].includes(s.id)).map(s=>s.stacks));
  e.custom.gearCastSeq=Number(e.custom.gearCastSeq??0)+1;e.custom.gearDetonations=0;this.refunds.delete(e.id+':'+def.id);
  if(r.spent)this.signal(e,{kind:'onSpend',ability:def.id,amount:r.spent});}
  signal(e:Entity|undefined|null,v:Trigger){if(!e||this.proccing||isGearId(v.ability))return;const r=this.wearers.get(e),b=e.gearBuild;if(!r||!b||!e.alive)return;
+ // The first victim starts the Crown ICD; other victims of that same Lance
+ // may upgrade its pending bonus without refreshing its duration or ICD.
+ if(v.kind==='onDetonate'&&v.ability==='heal.sl.zenith'&&v.target&&r.zenithFirstTarget!==undefined&&v.target.id!==r.zenithFirstTarget)e.custom.gearZenithTargets=2;
  const fire=(id:string,f:number,icd:number,body:(c:GearEffect)=>boolean,key=id)=>{
    const c=new GearEffect(this.w,e,r,v,id,f);if(r.clocks.tryFire(key,this.w.time,icd,()=>this.proc(()=>body(c)))){r.counts.set(id,(r.counts.get(id)??0)+1);this.proc(()=>{if(!e.statuses.some(s=>s.id===id))c.stat(e,.6);});}
  };

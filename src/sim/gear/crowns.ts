@@ -24,7 +24,9 @@ export function crown(c:GearEffect):boolean{
  case 'mage.emberquill.set':if(!heavy||r.gauge<5||!t)return false;c.timed(t,4,a=>c.hit(a,c.power('fire')*0.44*f,'fire',true));c.resource(10);break;
  case 'mage.hoarfrost.set':for(const a of c.around(4)){c.primer(a,'chill');c.cc(a,'root',1.5);}break;
  case 'healer.dawnmender.set':{const end=w.rt(e).dash?.to??e.pos;c.zone(end,3,4,[heal(0.261*f)],true);break;}
- case 'healer.sunlancer.set':if(!heavy)return false;c.stat(e,10);break;
+ case 'healer.sunlancer.set':
+   if(v.ability!=='heal.sl.zenith'||!t)return false;
+   c.stat(e,10);r.zenithFirstTarget=t.id;e.custom.gearZenithTargets=1;break;
  case 'healer.prismward.set':if(!t)return false;c.dr(t,6,.05*f);break;
  case 'priest.vigilkeeper.set':if(!fin||!t||t.team!==e.team)return false;c.heal(t,c.power('heal')*0.075*f);{const old=w.getStatus(t,'st.priest.tended');if(old)old.timeLeft+=2;else w.applyStatus(t,'st.priest.tended',{srcId:e.id,duration:3});}break;
  case 'priest.votary.set':{if(!heavy)return false;const a=c.allies.filter(a=>a.statuses.some(s=>s.id==='st.priest.vow'&&s.srcId===e.id)).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp)[0];if(!a)return false;c.shield(a,c.power('heal')*1.6*f,6);const vow=w.getStatus(a,'st.priest.vow')!;vow.timeLeft=Math.min(15,vow.timeLeft+4);break;}

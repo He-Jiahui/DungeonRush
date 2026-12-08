@@ -5,7 +5,7 @@ import {GearClocks} from '../gearRules';
 export const dist=(a:Vec2,b:Vec2)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const isGearId=(id?:string)=>!!id&&(id.startsWith('sp.')||id.endsWith('.set')||id.startsWith('st.gear.'));
 export interface Trigger {kind:string;target?:Entity;ability?:string;status?:string;primer?:string;amount?:number;overheal?:number;stacks?:number;direct?:boolean;single?:boolean;tankbuster?:boolean;of?:string;cast?:number}
-export interface Wearer {clocks:GearClocks; moving:number;still:number;combat:boolean;lastFull:boolean;castId:string;gauge:number;spent:number;origin:Vec2;lastHit:Map<number,number>;counts:Map<string,number>}
+export interface Wearer {zenithFirstTarget?:number;clocks:GearClocks; moving:number;still:number;combat:boolean;lastFull:boolean;castId:string;gauge:number;spent:number;origin:Vec2;lastHit:Map<number,number>;counts:Map<string,number>}
 export class GearEffect {
  constructor(readonly w:World,readonly e:Entity,readonly r:Wearer,readonly event:Trigger,readonly id:string,readonly f:number){}
  get t(){return this.event.target;}get allies(){return this.w.party().filter(a=>a.alive);}get enemies(){return this.w.enemiesOf(this.e).filter(t=>t.alive);}

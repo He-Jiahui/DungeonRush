@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {installContent} from '../../src/content';
+import {getAbility} from '../../src/core/registry';
 import {World} from '../../src/sim/world';
 import {makeTestLayout,makeTestMemberSpec,registerTestDummy} from '../../src/sim/testing';
 installContent();
@@ -36,3 +37,22 @@ test('the first taunting ground pulse counts the whole group before the shield c
   w.applyEffects(e,[{type:'zone',at:'self',shape:{kind:'circle',radius:6},duration:2,interval:1,onTick:[{type:'taunt',shape:{kind:'target'},duration:1.2}]}]);
   w.step(1/60);assert.ok(Math.abs(e.shield/e.stats.maxHp-.09)<1e-8);assert.equal(w.gear.counts(e).get('sp.absorb.crowded-shield'),1);
 });
+
+for(const [count,expected] of [[1,.49],[2,.35]] as const){
+  test(`Zenith Lance detonating ${count} distinct enemies sets the next cast to ${expected} s`,()=>{
+    const w=new World(makeTestLayout(36,36),303),p=w.layout.spawn;
+    const lance=getAbility('heal.sl.zenith'),set='healer.sunlancer.set';
+    const e=w.spawnPartyMember(makeTestMemberSpec('dps',{abilities:[lance],loadout:{heavy:lance.id},gearBuild:{set,crown:1,pure:true,specials:[]}}),p);
+    const victims=Array.from({length:count},(_,i)=>w.spawnEnemy(dummy,{x:p.x,z:p.z+2+i*2}));
+    const hits=new Set<number>(),times:number[]=[];
+    w.onEvent(ev=>{if(ev.type==='combo'&&ev.srcId===e.id)hits.add(ev.targetId);if(ev.type==='abilityStart'&&ev.id===e.id&&ev.abilityId===lance.id)times.push(ev.castTime);});
+    for(const t of victims)w.applyStatus(t,'st.ignited',{srcId:e.id});
+    const aim={yaw:0,point:victims[0].pos,targetId:victims[0].id};
+    assert.ok(w.tryUseAbility(e,lance.id,aim));for(let i=0;i<390;i++)w.step(1/60);
+    assert.equal(hits.size,count);
+    // A repeated notification for an already-counted enemy is not a second victim.
+    if(count===1)w.gear.signal(e,{kind:'onDetonate',ability:lance.id,target:victims[0]});
+    assert.ok(w.tryUseAbility(e,lance.id,aim));assert.equal(times.length,2);
+    assert.equal(times[0],.7);assert.ok(Math.abs(times[1]-expected)<1e-9);
+  });
+}
