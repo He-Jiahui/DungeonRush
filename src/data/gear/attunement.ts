@@ -32,4 +32,10 @@ export const targets: Readonly<Record<string, string>> = {
   'galecarver.thunderhead': "The damage of your storm-posts' pulses",
   'galecarver.rainpost': 'The healing of your rain-posts',
   'galecarver.groundwire': 'The bonuses your posts and Stormwalk give allies',
+  'hollowmask.rainmother': 'The healing of each Bloom tick',
+  'hollowmask.stonehide': 'The damage reduction of each Rind stack',
+  'hollowmask.thornfang': 'Gullet Snap’s damage bonus per Frenzy stack',
+  'hawkreeve.longcast': 'Skyfall Spear damage, detonations included',
+  'hawkreeve.skyleash': 'The damage your hunting hawks deal with their rakes',
+  'hawkreeve.talonstep': 'The damage bonus Opening and Closing give your next attack of the opposite range',
 };
