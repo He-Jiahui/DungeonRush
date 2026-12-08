@@ -220,7 +220,7 @@ export const roadContent = {
   "status:st.road.arrears.name": "欠税",
   "status:st.road.arrears.description": "脱离鉴定师的视线即可清除标记。",
   "status:st.road.returned.name": "收回的封印",
-  "status:st.road.returned.description": "收回的封印会增强你的攻击。",
+  "status:st.road.returned.description": "收回的封印会增强你的攻击 [×]。",
   "enemy:mob.steppe.ringbreaker.reaver.name": "破环劫掠者",
   "enemy:mob.steppe.ringbreaker.reaver.description": "挥钩横扫近处敌人，使其减速。",
   "enemy:mob.steppe.cindershod.bowrider.name": "烬蹄骑射手",

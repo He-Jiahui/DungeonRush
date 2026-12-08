@@ -20,7 +20,7 @@ export function registerRunContent(): void {
   registerStatuses([...AFFIX_STATUSES, ...SOLO_STATUSES,
     {id:'st.road.penance',name:'Penance',description:'The kneeling knight returns half the damage it receives.',kind:'buff',duration:3,root:true,icon:'◈'},
     {id:'st.road.arrears',name:'Arrears',description:'Break sight with the assayer to clear the mark.',kind:'debuff',duration:60,mods:[{stat:'damageTakenMult',mul:1.15}]},
-    {id:'st.road.returned',name:'A Seal Returned',description:'A reclaimed Seal strengthens your attacks.',kind:'buff',duration:9,mods:[{stat:'damageDealtMult',mul:1.18}]}]);
+    {id:'st.road.returned',name:'A Seal Returned',description:'A reclaimed Seal strengthens your attacks [×].',kind:'buff',duration:9,mods:[{stat:'damageDealtMult',mul:1.18}]}]);
 }
 
 export function listDungeons(): DungeonInfo[] {
