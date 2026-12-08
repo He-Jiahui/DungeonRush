@@ -1,3 +1,4 @@
+import { registerRoadBosses } from './roadBosses';
 /**
  * Boss encounters: Kiln-Warden Dross and Vharn the Unquenched (Emberfall Foundry), The Silt Abbot and
  * Ysolde of the Still Water (Drowned Reliquary), Bell-Warden Ostric and Saint Ilvane the Eclipsed (Moonwake
@@ -22,6 +23,7 @@ export function registerBosses(): void {
   registerSharedBossContent();
   registerAddBrain();
   registerDross();
+  registerRoadBosses();
   registerAbbot();
   registerVharn();
   registerYsolde();

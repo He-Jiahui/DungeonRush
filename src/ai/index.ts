@@ -1,4 +1,5 @@
 import { registerGathering } from '../sim/gathering';
+import { registerRoadFighters } from './roadRoster';
 /**
  * AI module entry point: navigation, enemy brains + trash rosters, companion and autoplay brains.
  */
@@ -23,6 +24,7 @@ export function registerAi(): void {
   registerAbilities(ENEMY_ABILITIES);
   registerAbilities(MOON_ENEMY_ABILITIES);
   registerEnemies(ENEMY_DEFS);
+  registerRoadFighters();
   registerEnemies(MOON_ENEMY_DEFS);
   for (const [id, arch] of Object.entries(ENEMY_BRAINS)) {
     registerBrain(id, (self, world, params) => new EnemyBrain(self, world, arch, params));

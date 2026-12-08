@@ -649,6 +649,7 @@ export interface EnemyDef {
   family?: string;
   role?: CreatureRole;
   traits?: CreatureTrait[];
+  description?: string;
   id: string;
   name: string;
   tier: EnemyTier;

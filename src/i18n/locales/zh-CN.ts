@@ -1,3 +1,4 @@
+import { roadContent } from './roads.zh-CN';
 import type { Catalog } from '../types';
 
 export const zhCN = {
@@ -620,6 +621,7 @@ export const zhCN = {
     "hud.float.staggered": "失衡",
   },
   content: {
+    ...roadContent,
     "status:st.e.dormant.name": "休眠",
     "status:st.e.dormant.description": "靠近或受到攻击时苏醒。",
     "status:st.e.fallen.name": "倒下",
