@@ -39,6 +39,8 @@ test('all installed classes, named spec halves, ultimate abilities and dungeon i
     assert.ok(astraUrl('crest.'+cls.key));
     for (const spec of specsFor(cls)) {
       const sheet = byPath.get(fileFor(`hero.${cls.key}.${spec.index}`).path)!;
+      const face = fileFor(`face.${cls.key}.${spec.index}`);
+      assert.equal(face.path,sheet.path); assert.deepEqual([face.width,face.height],[112,112]);
       if (spec.index) assert.equal(sheet.crop_regions_px?.[spec.index===1?'left':'right'].name,spec.name);
       else assert.ok(sheet.path.endsWith('/'+cls.id.slice('class.'.length)+'.png'));
       const ult = getAbility(spec.kit.ult);

@@ -22,10 +22,14 @@ export const ASTRA_CSS = `
 .dr-route-matte{width:100%;height:clamp(3.5em,8.5vh,6.5em);object-fit:cover;border-radius:.15em;margin-bottom:.2em}
 .dr .dr-companions[data-astra-plate]{padding:.7em;border:1px solid var(--line);border-radius:var(--rad)}
 .dr-loading-vignette{width:100%;height:clamp(5em,24vh,15em);object-fit:cover;object-position:center 49%;border-radius:.3em;border:1px solid var(--line)}
-.dr-folio-leaf{display:flex;align-items:center;gap:1.1em;flex-wrap:wrap;background:#151b24;border:1px solid var(--line2);border-radius:.35em;padding:.8em;margin-block:.7em}
-.dr-folio-leaf>div{flex:1 1 12em}.dr-folio-leaf h3{font:700 1.4em/1.2 var(--font-display);color:var(--gold2)}.dr-folio-leaf p{margin:.45em 0}
-.dr-folio-portrait{width:auto;max-width:min(40%,22em);height:clamp(7em,22vh,13em);object-fit:contain;border-radius:.2em}
-.dr-member-portrait,.dr-foe-medallion img{width:2em;height:2.45em;object-fit:cover;object-position:50% 25%;border:1px solid var(--line2);border-radius:.2em;flex:none}
+.dr-folio-leaf{background:#151b24;border:1px solid var(--line2);border-radius:.35em;padding:1em;margin-block:.8em;max-width:68em}
+.dr-folio-leaf.has-art{display:grid;grid-template-columns:clamp(10em,22vw,20em) minmax(0,1fr);align-items:center;gap:1.3em;padding:.55em 1em .55em .55em}
+.dr-leaf-picture{margin:0;background:#0e121a;border:1px solid var(--line);border-radius:.2em;overflow:hidden}
+.dr-folio-portrait{width:100%;height:clamp(12em,28vh,20em);object-fit:contain}
+.dr-leaf-copy{min-width:0}.dr-leaf-copy h3{font:700 1.55em/1.15 var(--font-display);color:#ffe4a7;margin:.25em 0}
+.dr-leaf-copy p{margin:.45em 0}.dr-leaf-location{color:#dfc994;font-size:.86em}.dr-leaf-counts{display:flex;gap:.45em;flex-wrap:wrap}
+.dr-leaf-counts span{background:#222d39;border:1px solid #495667;border-radius:.2em;padding:.22em .55em;color:#f1ecdf;font-variant-numeric:tabular-nums}
+.dr-member-portrait,.dr-foe-medallion img{width:2.3em;height:2.3em;object-fit:cover;object-position:50% 25%;border:1px solid var(--line2);border-radius:.25em;flex:none}
 .dr-foe-medallion{flex:none;align-self:center}.dr-boss-names{flex:1}
 .dr .dr-grade-surround[data-astra-plate]{border:0;outline:0;clip-path:none;background-image:var(--astra-plate);background-size:100% 100%;border-image:none}
 .dr .dr-item-detail-head>.dr-grade-surround{padding:.16em}.dr-grade-surround>.dr-composed,.dr-grade-surround>.dr-art,.dr-grade-surround>.dr-glyph{max-width:74%;max-height:74%}
@@ -43,5 +47,5 @@ export const ASTRA_CSS = `
  .dr-intro-card>.dr-loading-vignette{grid-column:1;grid-row:1 / span 7;height:100%;min-height:0;object-fit:contain;background:#141b23}
  .dr-intro-card>:not(.dr-loading-vignette){grid-column:2}.dr-intro-foot{gap:.25em}.dr-intro-facts{margin-top:0}
 }
-@media(max-width:600px){.dr-class-head{flex-wrap:wrap}.dr-folio-portrait{max-width:38%}.dr-hero-portrait{height:7em}}
+@media(max-width:600px){.dr-class-head{flex-wrap:wrap}.dr-folio-leaf.has-art{grid-template-columns:minmax(5.8em,32%) minmax(0,1fr);gap:.7em}.dr-folio-portrait{height:clamp(7em,19vh,11em)}.dr-hero-portrait{height:7em}}
 `;

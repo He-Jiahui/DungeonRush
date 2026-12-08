@@ -15,7 +15,7 @@ import { emptyFolio } from '../../meta/folio';
 import { t, tc, renderTemplate } from '../../i18n';
 import type { MsgKey } from '../../i18n/types';
 import type { UiCtx } from '../context';
-import { choiceStrip } from '../choiceStrip';
+import { choiceFocus, choiceStrip } from '../choiceStrip';
 import { glyph } from '../glyphs/mech';
 import { h } from '../dom';
 export const tokenLabel = (id: string) =>
@@ -48,8 +48,10 @@ export function buildFolio(ctx: UiCtx, paused = false) {
       options: opts,
       kind: tabs ? undefined : 'segments',
       onPick(v) {
+        const restore = choiceFocus(root);
         pick(v);
         render();
+        restore?.();
       },
     }).el;
   const row = (p: PatternDef, answered: boolean) =>
@@ -153,6 +155,8 @@ export function buildFolio(ctx: UiCtx, paused = false) {
     root.append(
       h('p', null, t('folio.progress', { n: ids.filter((id) => record.leaves[id]).length, total: ids.length })),
     );
+    if (!greatKits.some(k => k.id === state.leaf) && !ids.includes(state.leaf))
+      state.leaf = ids.find(id => record.leaves[id]) ?? ids[0];
     const columns = h('div', { class: 'dr-folio-columns' });
     root.append(columns);
     for (const column of ['trash', 'specials', 'elites', 'greats', 'bosses'] as const) {
@@ -197,7 +201,6 @@ export function buildFolio(ctx: UiCtx, paused = false) {
         );
       return;
     }
-    if (!ids.includes(state.leaf)) state.leaf = ids.find((id) => record.leaves[id]) ?? ids[0];
     const id = state.leaf,
       l = record.leaves[id];
     if (!all && !l) {
@@ -206,21 +209,16 @@ export function buildFolio(ctx: UiCtx, paused = false) {
     }
     const e = getEnemy(id);
     const art = illustration('foe.' + id, 'dr-folio-portrait');
-    root.append(h('section', { class: 'dr-folio-leaf' }, art, h('div', null,
-      h('h3', null, tc('enemy', id, 'name')),
-      h('p', null, t('folio.leaf.met', { n: l?.met ?? 0 }) + ' · ' + t('folio.leaf.felled', { n: l?.felled ?? 0 })),
-      h('p', null, t('folio.leaf.found') + ': ' + tc('dungeon', bp.info.id, 'name')),
-      h(
-        'p',
-        null,
-        t('folio.leaf.canCarry') +
-          ': ' +
-          duties
-            .filter((d) => d.roles.includes(e.role ?? ''))
-            .map((d) => tc('overlay', d.id, 'name'))
-            .join(' · '),
-      ),
-    )));
+    const assignments = duties.filter(d => d.roles.includes(e.role ?? '')).map(d => tc('overlay', d.id, 'name'));
+    root.append(h('section', { class: 'dr-folio-leaf' + (art ? ' has-art' : '') },
+      art && h('figure', { class: 'dr-leaf-picture' }, art),
+      h('div', { class: 'dr-leaf-copy' },
+        h('p', { class: 'dr-leaf-location' }, t('folio.leaf.found') + ': ' + tc('dungeon', bp.info.id, 'name')),
+        h('h3', null, tc('enemy', id, 'name')),
+        h('p', { class: 'dr-leaf-counts' }, h('span', null, t('folio.leaf.met', { n: l?.met ?? 0 })),
+          h('span', null, t('folio.leaf.felled', { n: l?.felled ?? 0 }))),
+        assignments.length ? h('p', null, t('folio.leaf.canCarry') + ': ' + assignments.join(' · ')) : null,
+      )));
     const rows = new Set([
       ...(e.patterns ?? []),
       ...e.abilities.map((a) => getAbility(a).pattern),

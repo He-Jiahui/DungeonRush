@@ -1,4 +1,4 @@
-import { illustration, portrait } from '../astraArt';
+import { illustration } from '../astraArt';
 import { LeashStrip } from './leash';
 import {getStatus,hasStatusDef} from '../../core/registry';
 import {slotAction,detonationReady,readyEdge} from '../../view/cues';
@@ -342,7 +342,7 @@ export class PartyFrames {
       const role = e.role;
       const cls = classDefOf(this.ctx, e.classKey, role);
       const el = h('div', { class: 'dr-pf' + (e.id === session.playerId ? ' is-you' : ''), style: cls ? roleStyle(cls) : '' },
-        cls && portrait(cls.key, specsFor(cls).find(s => s.id === e.specId)?.index ?? 0, 'dr-member-portrait'),
+        cls && illustration(`face.${cls.key}.${specsFor(cls).find(s => s.id === e.specId)?.index ?? 0}`, 'dr-member-portrait'),
         h('span', { class: 'dr-pf-role', 'aria-hidden': 'true' }, role ? roleArt(role) : null,role==='dps'?h('small',{class:'dr-seat-pips'},Array.from({length:e.partySeat==='dps3'?3:e.partySeat==='dps2'?2:1},()=>h('i'))):null),
         h('div', { class: 'dr-pf-main' }, h('div', { class: 'dr-pf-top' }, nameEl,session.networked?h('small',{class:'dr-ai-badge'},glyph(symbol('star'),tr('lan.aiTag'),16)):null,session.networked&&e.id!==session.playerId?h('small',{class:'dr-link-badge',hidden:e.kind!=='player'},glyph(symbol('chain'),tr('lan.human'),16)):null, stateEl), hp.el, st.el));
       const v: MemberView = { id: e.id, el, hp, name: new Txt(nameEl,true), state: new Txt(stateEl), st, key: NaN };

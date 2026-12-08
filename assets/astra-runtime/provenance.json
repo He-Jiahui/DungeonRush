@@ -132,6 +132,582 @@
       "technical_checks_passed": true,
       "width": 96
     },
+    "face.ashbinder.0": {
+      "batch": 1,
+      "cropXYWH": [
+        248,
+        85,
+        352,
+        352
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/ashbinder.png",
+      "quality": 80,
+      "sha256": "699364eef6aeaa2a9f97af1c02e1978c39861579d496a699ac23dbddd3d0d880",
+      "sourceSha256": "d95cb0b9b823e2ec7000cbfe9b20a11a580eb2c086e2a807a6e118c18ad18300",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.ashbinder.1": {
+      "batch": 5,
+      "cropXYWH": [
+        0,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/ashbinder-spec-portraits-revised.png",
+      "quality": 80,
+      "sha256": "1ce2c785d0852a5d3bc47acd257e81d01deab7a4a884802817401827ad82e21c",
+      "sourceSha256": "fe721b32adbd350088a2f5b855a65373f0cb1813125c32865fb77a522b7d7048",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.ashbinder.2": {
+      "batch": 5,
+      "cropXYWH": [
+        512,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/ashbinder-spec-portraits-revised.png",
+      "quality": 80,
+      "sha256": "1934da7dd64d28657136f71886d41b008d855a69f22f9fecaf698a07bde35fa4",
+      "sourceSha256": "fe721b32adbd350088a2f5b855a65373f0cb1813125c32865fb77a522b7d7048",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.dps.0": {
+      "batch": 1,
+      "cropXYWH": [
+        290,
+        188,
+        352,
+        352
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/vesperblade.png",
+      "quality": 80,
+      "sha256": "7e680444e813fbe8cc75b3f9bc884edc55ddbc8b7ef8f33bb57cc6efcb637899",
+      "sourceSha256": "0fdca74f99d5f65f34f8f9d1b6f369265d9be129df0c635bb326a1832b68f65a",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.dps.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        190,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/vesperblade-spec-portraits.png",
+      "quality": 80,
+      "sha256": "fc4638e64090b618ef01b4907b70d7a237ef0602cfb98c0be2438e30f50a463c",
+      "sourceSha256": "58d62df498370e0b7dffa0d685f5bd83a866cf7cf1bbdaaf83709e3f3b26dfca",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.dps.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        52,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/vesperblade-spec-portraits.png",
+      "quality": 80,
+      "sha256": "f480e3039d71c8fbea806e18d950eb834182cd09708049ffcc961548fe44cbc0",
+      "sourceSha256": "58d62df498370e0b7dffa0d685f5bd83a866cf7cf1bbdaaf83709e3f3b26dfca",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.galecarver.0": {
+      "batch": 1,
+      "cropXYWH": [
+        290,
+        198,
+        352,
+        352
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/galecarver.png",
+      "quality": 80,
+      "sha256": "0b7bd5db5d83bb578ea724500718fb7197662b7cdcf5cd4b15ffbeac6a7482d6",
+      "sourceSha256": "3c706ba0aec18418382a66cf9c1058cb878109cd6c4b623c427c34f1e4e5543a",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.galecarver.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/galecarver-spec-portraits.png",
+      "quality": 80,
+      "sha256": "b3561b10a1d070ce5a778a3947f9987683cb6519bd2122dc46fe8248a02feb6f",
+      "sourceSha256": "a129a546a2c909a6c2979e9f3cbff660bd199410dbd5220acb64f27eee4a8d58",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.galecarver.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/galecarver-spec-portraits.png",
+      "quality": 80,
+      "sha256": "e074efd0127fb92ab3a147b7fbbae2b1b1b142e8894e047c8a9781ab7cd776aa",
+      "sourceSha256": "a129a546a2c909a6c2979e9f3cbff660bd199410dbd5220acb64f27eee4a8d58",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.hawkreeve.0": {
+      "batch": 1,
+      "cropXYWH": [
+        257,
+        178,
+        352,
+        352
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/hawkreeve.png",
+      "quality": 80,
+      "sha256": "caeabe567c194228fb65d79d29b6f1887ec67920d3ea0bd90debf8f2c3779859",
+      "sourceSha256": "cfa96f37517786ff39de901dd4ddfb18e285e2cff4b12fac527bd78446fdb500",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.hawkreeve.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/hawkreeve-spec-portraits.png",
+      "quality": 80,
+      "sha256": "8e6e2fc8745a1aa994277b36a967242ee6e8f8217aeb76031d4d85154f6cd97f",
+      "sourceSha256": "82406458579faadeb094ec225e58f7f3f5c1400617a272e1b38e0808827a4a1e",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.hawkreeve.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/hawkreeve-spec-portraits.png",
+      "quality": 80,
+      "sha256": "79ff6901e151c68cc5fe4d8a01ba0f20cd22c12504f013da189a317238d7f07e",
+      "sourceSha256": "82406458579faadeb094ec225e58f7f3f5c1400617a272e1b38e0808827a4a1e",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.healer.0": {
+      "batch": 1,
+      "cropXYWH": [
+        278,
+        84,
+        352,
+        352
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/lumenweaver.png",
+      "quality": 80,
+      "sha256": "fad77abbb13c250c78b98ffe089525a946327670a020bfba931467c36d4052aa",
+      "sourceSha256": "fee1ffd09e130b9099254f37921a9a9ca97bfe6f75395f583e14dc5baa983117",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.healer.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        64,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/lumenweaver-spec-portraits.png",
+      "quality": 80,
+      "sha256": "9744a180c87e2a0a0c0f5ff62b492ac9518bbbc07b14b9bd628dd4c9b7df2247",
+      "sourceSha256": "673db3b7755ba4cc63aeb37eab4f858e2ddce8522ad703959d25ea7073afd0af",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.healer.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        40,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/lumenweaver-spec-portraits.png",
+      "quality": 80,
+      "sha256": "d36abc49739498f48f2d395b2587fda0c17b99866a1c4ab4eb7650729a8fa77a",
+      "sourceSha256": "673db3b7755ba4cc63aeb37eab4f858e2ddce8522ad703959d25ea7073afd0af",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.hollowmask.0": {
+      "batch": 1,
+      "cropXYWH": [
+        287,
+        291,
+        352,
+        352
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/hollowmask.png",
+      "quality": 80,
+      "sha256": "d9c99144b639a92c25d5123a882e4de20031db951779957aa8fbe9cff5dd1abe",
+      "sourceSha256": "3c399195a80a3104795aecbf144413dbc6565a2ed5300db0174493cc203a1da9",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.hollowmask.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/hollowmask-spec-portraits.png",
+      "quality": 80,
+      "sha256": "9f7b0a5c42a40d12f4071d030fa053536e0e7b95d7d5a34919f82e3562e412e7",
+      "sourceSha256": "b0b916f23cba425c7b66aad1f2e3d58917e399269cc94bde803cb349ddba805b",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.hollowmask.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/hollowmask-spec-portraits.png",
+      "quality": 80,
+      "sha256": "b70f9a25d615b8a2843aef81c70eadde49f6a282aa21e3b873e0f3282ca596ff",
+      "sourceSha256": "b0b916f23cba425c7b66aad1f2e3d58917e399269cc94bde803cb349ddba805b",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.mage.0": {
+      "batch": 1,
+      "cropXYWH": [
+        353,
+        183,
+        352,
+        352
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/mage.png",
+      "quality": 80,
+      "sha256": "dbb68b87e452a7992622a11dfc3e61745c146ca69755fa27c808522a593649b0",
+      "sourceSha256": "9806cce85a9b5ccb77f6409924cda4f5ad4a91050a5b0516a902e51ee3fd9e11",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.mage.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/mage-spec-portraits.png",
+      "quality": 80,
+      "sha256": "f3ac9545cffaa393cd1ff6d13499c7f51256ec40043872635f70748963f3bb11",
+      "sourceSha256": "997c4202a31e27f0ca63af1ada9e4490cd222e739cba2235e5126879c551d3f6",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.mage.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/mage-spec-portraits.png",
+      "quality": 80,
+      "sha256": "9a705086401cb6f707259f8c349ba35f59c005e63a2f67a97b587f5d17f8bf28",
+      "sourceSha256": "997c4202a31e27f0ca63af1ada9e4490cd222e739cba2235e5126879c551d3f6",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.paladin.0": {
+      "batch": 1,
+      "cropXYWH": [
+        336,
+        48,
+        352,
+        352
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/paladin.png",
+      "quality": 80,
+      "sha256": "eb4e9a7ca5c5499596149f5f5365c957c32690ef0bdd5385806d7bf564d76742",
+      "sourceSha256": "0a8f36c55260918c8b50b365b10973e688d4dcc34c33a312c669308bf0c83e6d",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.paladin.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/paladin-spec-portraits.png",
+      "quality": 80,
+      "sha256": "d4dba3419d0a9783182336ecd695d199cb3e81298c0b0830b701eb0ff7e0f0f5",
+      "sourceSha256": "ea381501b0b5bc9f9aadb17f0bb07f92f69c8e197c101a9e83217e7cc3a0d9e1",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.paladin.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/paladin-spec-portraits.png",
+      "quality": 80,
+      "sha256": "46717f63edf27a687f869e2425e77436351cf8cc28eec5a123d78a3dae440d68",
+      "sourceSha256": "ea381501b0b5bc9f9aadb17f0bb07f92f69c8e197c101a9e83217e7cc3a0d9e1",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.priest.0": {
+      "batch": 1,
+      "cropXYWH": [
+        285,
+        81,
+        352,
+        352
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/priest.png",
+      "quality": 80,
+      "sha256": "691ef352a0095d1165ae99f47735bf6c4bd619fa161f4cc3bdb7303139bf58af",
+      "sourceSha256": "6130de47c50347bde65a9b95e31de0c05ace0b638a46401fa27876ff3d0be700",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.priest.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/priest-spec-portraits.png",
+      "quality": 80,
+      "sha256": "7e702cb1f3d13e62052b487649c8bae6d9ebb0efe2055cabec592d3d7843029c",
+      "sourceSha256": "5982bf8f37dea1f59ad181f2655ea66a9e7cbdd1196e46316c01220c2d5086c2",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.priest.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/priest-spec-portraits.png",
+      "quality": 80,
+      "sha256": "a14ad45a2be765faa99e4de63bc6e3f7b429281883e5e0b75229561b059eb27f",
+      "sourceSha256": "5982bf8f37dea1f59ad181f2655ea66a9e7cbdd1196e46316c01220c2d5086c2",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.rogue.0": {
+      "batch": 1,
+      "cropXYWH": [
+        538,
+        199,
+        352,
+        352
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/rogue.png",
+      "quality": 80,
+      "sha256": "88a9dc5e98563992da957db9ca7859780d04254614c6ecf59c3c50f53c9177e4",
+      "sourceSha256": "ffafe5fce1963d7a4de19426dc74309b6c58bc27a832c01a5bbd87751c4eded6",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.rogue.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/rogue-spec-portraits.png",
+      "quality": 80,
+      "sha256": "d18a9effde4139b1abf227db53f0027eb2660e92cc79676aa2b58f01c7f48fee",
+      "sourceSha256": "fb26b6fc00355e16ff7c58b4bd30dc45d737944b2c7208308efb6626497d801b",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.rogue.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/rogue-spec-portraits.png",
+      "quality": 80,
+      "sha256": "fa287b3493d65806be3fcd9a416ba7d07a6e8920ee3605be70649d4dbab6b61c",
+      "sourceSha256": "fb26b6fc00355e16ff7c58b4bd30dc45d737944b2c7208308efb6626497d801b",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.snarewright.0": {
+      "batch": 1,
+      "cropXYWH": [
+        542,
+        229,
+        352,
+        352
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/snarewright.png",
+      "quality": 80,
+      "sha256": "43c207523f8620258233311adc823e377addabe83a699426dee08503dcd69ce6",
+      "sourceSha256": "13fead44634d0e2df5ae8499766f39744956c7eb2df93d04cbbeacf4cb06a360",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.snarewright.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/snarewright-spec-portraits.png",
+      "quality": 80,
+      "sha256": "baf15de2915fdd6dbc9c96bce72ab6b44286b927f4a645e329aaf1317a8f6d23",
+      "sourceSha256": "23774a1159fd997851e778ee16b854acab28c77df89216d8113a3dcfc635c36a",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.snarewright.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/snarewright-spec-portraits.png",
+      "quality": 80,
+      "sha256": "1ebc24829dee8a8da7fc3c0a1a4cfc4360bbe4199844835f99decb5015486957",
+      "sourceSha256": "23774a1159fd997851e778ee16b854acab28c77df89216d8113a3dcfc635c36a",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.tank.0": {
+      "batch": 1,
+      "cropXYWH": [
+        327,
+        171,
+        352,
+        352
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/holdfast.png",
+      "quality": 80,
+      "sha256": "dba680b1cbd9fc5f3154362265a8733c9f5c9b2222e97985877165a8e5bcc2c0",
+      "sourceSha256": "8dd5d8de699f70aac53341a456eaca5ef2eb426ebeea0fb7773949ba1a6652a9",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.tank.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/holdfast-spec-portraits.png",
+      "quality": 80,
+      "sha256": "6d406f60440c913e88a9ed986e2542a76cb36f2ca84c102f12fb5e29eeb1ea62",
+      "sourceSha256": "a426deefa988042a7111994587843eec43a112bc291aefb69fa6bc25ac913cbf",
+      "technical_checks_passed": true,
+      "width": 112
+    },
+    "face.tank.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        24,
+        512,
+        512
+      ],
+      "height": 112,
+      "path": "assets/generated/astra/heroes/holdfast-spec-portraits.png",
+      "quality": 80,
+      "sha256": "099ae9247186d89c27342684b46d85f07c876a3da6fa97878688107c808d8b38",
+      "sourceSha256": "a426deefa988042a7111994587843eec43a112bc291aefb69fa6bc25ac913cbf",
+      "technical_checks_passed": true,
+      "width": 112
+    },
     "foe.boss.abbot": {
       "batch": 1,
       "cropXYWH": null,

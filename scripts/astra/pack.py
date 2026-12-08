@@ -70,12 +70,25 @@ classes = {
     'priest': ('priest', 78, 5), 'ashbinder': ('ashbinder', 115, 0), 'snarewright': ('snarewright', 240, 190),
     'galecarver': ('galecarver', 135, 140), 'hawkreeve': ('hawkreeve', 80, 130), 'hollowmask': ('hollowmask', 124, 95),
 }
+# Head centers within the framed upper-body sources. At a 24px party-frame size the full
+# wardrobe obscures faces; sample a separate square medallion from the same original pixels.
+head_centers = {
+    'tank': (.51,.19), 'dps': (.37,.23), 'healer': (.40,.21), 'paladin': (.54,.22),
+    'rogue': (.62,.24), 'mage': (.55,.23), 'priest': (.52,.25), 'ashbinder': (.42,.26),
+    'snarewright': (.65,.21), 'galecarver': (.45,.23), 'hawkreeve': (.48,.22), 'hollowmask': (.46,.38),
+}
 for key, (slug, left, top) in classes.items():
     emit(f'hero.{key}.0', current('heroes/'+slug), (336, 420), (left, top, 736, 920))
+    hx, hy = head_centers[key]
+    emit(f'face.{key}.0', current('heroes/'+slug), (112, 112),
+         (round(left+736*hx-176), max(0,round(top+920*hy-154)), 352, 352))
     sheet = current(f'heroes/{slug}-spec-portraits')
     for index, side in enumerate(['left', 'right'], 1):
         x, y, w, h = sheet['crop_regions_px'][side]['xywh']
         emit(f'hero.{key}.{index}', sheet, (336, 420), (x, y+20, w, w*5//4))
+        # Stormtread's crouched face sits below the raised blade; retain eyes and jaw at HUD size.
+        face_top = {'dps': (190, 52), 'healer': (64, 40)}.get(key, (24, 24))[index-1]
+        emit(f'face.{key}.{index}', sheet, (112, 112), (x, y+face_top, w, w))
     emit('crest.'+key, current('ui/crests/'+slug+'-standard'), (96, 96))
 
 # Only exact identities in the installed enemy registry. Never present a proposed creature as a live one.

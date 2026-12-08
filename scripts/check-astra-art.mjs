@@ -46,6 +46,7 @@ try {
   await select({tab:'folio'});
   await page.locator('[data-k=folio-bosses] [data-value="boss.vharn"]').click();
   await image('foe.boss.vharn'); await shot('after-folio-vharn');
+  assert.equal(await page.locator('[data-k=folio-bosses] :focus').getAttribute('data-value'),'boss.vharn','Folio keeps keyboard focus on the selected boss after repaint');
   await page.locator('[data-k=folio-place] [data-value="dg.reliquary"]').click();
   await page.locator('.dr-folio-columns [data-value="mob.tide.leech"]').click();
   await image('foe.mob.tide.leech'); await shot('after-folio-leech');
@@ -55,6 +56,7 @@ try {
   await page.locator('[data-k=start]').click(); await image('loading.dg.emberfall'); await shot('after-intro');
   await page.locator('.dr-enter').click();
   await page.waitForFunction(() => [...document.querySelectorAll('.dr-pf img')].filter(img=>img.complete && img.naturalWidth>0).length===5);
+  assert.equal(await page.locator('.dr-pf img[data-astra^="face."]').count(),5);
   await shot('after-party-hud');
   const narrow = await browser.newPage({viewport:{width:390,height:844}, locale:'zh-CN'});
   await narrow.goto(url); await narrow.waitForFunction(() => window.__omGame?.getState().phase==='hub');
