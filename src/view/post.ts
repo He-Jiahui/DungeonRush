@@ -133,8 +133,8 @@ export function postLook(theme: ThemeDef): PostLook {
       return {
         ...BASE,
         scatter:true,toneMapping:'aces',lowToneMapping:'aces',
-        exposure: .8,
-        lowExposure: 1.1,
+        exposure: .72,
+        lowExposure: .72,
         bloom: 0.85,
         bloomRadius: 0.7,
         bloomThreshold: 0.62,
@@ -572,7 +572,7 @@ export class PostStack {
 
   setLook(look: PostLook): void {
     this.look = look;
-    if(this.vale && this.direct && this.bloom){this.vale.enabled=!!look.valeScene;this.vale.terrainFog=look.valeScene==='open';this.vale.taa.reset=true;this.direct.enabled=this.bloom.enabled=!look.valeScene;}
+    if(this.vale && this.direct && this.bloom){this.vale.town=!!look.scatter;this.vale.enabled=!!look.valeScene || !!look.scatter;this.vale.terrainFog=look.valeScene==='open';this.vale.taa.reset=true;this.direct.enabled=this.bloom.enabled=!this.vale.enabled;}
     const r = this.renderer;
     if (this.composer) {
       r.toneMapping = CURVES[look.toneMapping] ?? THREE.NeutralToneMapping;
@@ -593,6 +593,7 @@ export class PostStack {
       (this.bloom.highPassUniforms as Record<string, THREE.IUniform>).smoothWidth.value = Math.max(0.01, look.bloomKnee);
     }
     if (this.grade) {
+      this.grade.enabled=!look.scatter;
       const g = gradeParams(look);
       const u = this.grade.uniforms;
       (u.uLift.value as THREE.Vector3).fromArray(g.lift);

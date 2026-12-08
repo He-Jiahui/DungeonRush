@@ -192,7 +192,6 @@ export class LightRig {
     this.hemi.intensity = look.hemiIntensity;
     this.key.color.setHex(look.keyColor);
     this.key.intensity = look.keyIntensity;
-    if(theme.style==='crag')this.key.color.setRGB(1,14.155/18.103,10.320/18.103);
     this.key.shadow.radius = look.shadowRadius;
     this.keyDir.copy(keyDir);
     const name=theme.style==='steppe'?'golden':theme.style==='crag'?'vale':theme.style==='town'||theme.style==='citadel'?'lantern':null;

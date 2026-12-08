@@ -7,9 +7,13 @@ import { MOONWAKE } from '../../src/run/dungeons/moonwake';
 import { EMBERFALL } from '../../src/run/dungeons/emberfall';
 import { RELIQUARY } from '../../src/run/dungeons/reliquary';
 
-/** the three shipped themes, straight from the dungeon blueprints (Moonwake first) */
+import { STEPPE } from '../../src/run/dungeons/steppe';
+import { TALLOWGATE } from '../../src/run/dungeons/tallowgate';
+import { CRAGS } from '../../src/run/dungeons/crags';
+
+/** All six shipped themes, straight from their dungeon blueprints. */
 function themes(): ThemeDef[] {
-  return [MOONWAKE, EMBERFALL, RELIQUARY].map((b) => b.info.theme);
+  return [MOONWAKE, EMBERFALL, RELIQUARY, STEPPE, TALLOWGATE, CRAGS].map((b) => b.info.theme);
 }
 
 /** display sRGB 0..1 -> HSV hue in degrees and saturation */

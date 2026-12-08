@@ -31,7 +31,7 @@ export const CRAGS: Blueprint = {
       fog: 0x9fb2c8,
       fogDensity: 0.0018,
       ambient: 0x5a6a80,
-      key: 0xffddba,
+      key: 0xffe5c7,
       glow: 0xc9d6ff,
       wallHeight: 10,
       particles: 'petals',

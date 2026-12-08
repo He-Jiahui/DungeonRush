@@ -28,7 +28,7 @@ window.bake = async () => {
         grain = raw[k + 2] / 255,
         joint = raw[k + 1] / 255,
         ao = raw[k + 3] / 255;
-      const c = layer ? [147, 86, 64] : [143, 132, 113];
+      const c = layer ? [85, 66, 58] : [143, 132, 113];
       for (let h = 0; h < 3; h++)
         dat[j + h] = c[h] * (0.65 + 0.38 * tone + 0.25 * grain) * (1 - 0.52 * joint) * (0.7 + 0.3 * ao);
       dat[j + 3] = 255;

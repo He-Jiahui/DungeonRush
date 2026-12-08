@@ -1,3 +1,4 @@
+import { TownScatter } from './lantern-post.js';
 // adapted from Leonxlnx/unsung-vale/src/engine/{pipeline,post}.js at 9f61b0d80b18c6cf661f72372545b3f9214fb455
 import * as THREE from 'three';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -11,6 +12,7 @@ export class ValePost extends RenderPass {
     this.enabled = false;
     this.terrainFog = true;
     this.bloomScale = 1;
+    this.town = false;
     this.camUniforms = {
       uProjInv: { value: camera.projectionMatrixInverse },
       uCamWorld: { value: camera.matrixWorld },
@@ -61,6 +63,10 @@ export class ValePost extends RenderPass {
       this.air?.dispose();
       this.source = makeTarget(w, h, { depthBuffer: true, depthTexture: new THREE.DepthTexture(w, h) });
       this.air = makeTarget(w, h);
+      if (this.town) {
+        this.scatter ??= new TownScatter(this.camUniforms);
+        this.scatter.setSize(w, h);
+      }
       this.ao.setSize(w, h);
       this.taa.setSize(w, h);
       this.bloom.setSize(w, h);
@@ -79,6 +85,16 @@ export class ValePost extends RenderPass {
       renderer.clear();
       renderer.render(scene, camera);
       const depth = this.source.depthTexture;
+      if (this.town) {
+        if (!this.scatter) {
+          this.scatter = new TownScatter(this.camUniforms);
+          this.scatter.setSize(w, h);
+        }
+        const current = this.taa.render(renderer, this.source.texture, depth, w, h);
+        this.taa.prevViewProj.copy(this.stable);
+        this.scatter.render(renderer, current, depth, read, this.bloomScale);
+        return;
+      }
       this.fog.uniforms.uAo.value = this.ao.render(renderer, depth, camera);
       this.fog.uniforms.uColor.value = this.source.texture;
       this.fog.uniforms.uDepth.value = depth;
@@ -98,6 +114,7 @@ export class ValePost extends RenderPass {
     }
   }
   dispose() {
+    this.scatter?.dispose();
     for (const obj of [
       this.source,
       this.air,

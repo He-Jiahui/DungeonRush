@@ -61,8 +61,8 @@ Third-party material distributed in or with this repository
    https://github.com/zalo/LanternTown
    town/layout.py, release/ generators and the portable bake documented in the pinned README (town_lo.glb,
    out/town/town.json) → lantern.mesh.gz, lantern-{materials,cobble,sky}.webp. Baked COLOR_0, texture and glass
-   coverage are retained. web/glbtown/main.js, web/engine/{lite,natbloom}.js → sky/exposure, burner cores,
-   wet paving planar reflections and threshold-free bloom. The natural bloom method adapts Sonic Ether (Cody Darr), MIT; see the upstream
+   coverage are retained. web/glbtown/main.js, web/master/{post,look,stage}.js and web/engine/{lite,natbloom}.js → sky/exposure, burner cores,
+   wet paving planar reflections, six-level Gaussian bloom, guarded depth fog scattering and the pre-ACES grade. The natural bloom method adapts Sonic Ether (Cody Darr), MIT; see the upstream
    notices reproduced in LICENSES/LanternTown-third-party.txt. No runtime Draco or Blender is distributed.
 
    Leonxlnx/unsung-vale at 9f61b0d80b18c6cf661f72372545b3f9214fb455 (Copyright 2026 The Unsung Vale contributors):

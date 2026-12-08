@@ -24,7 +24,9 @@ test('every shipped theme has a finite, in-range light look', () => {
       assert.ok(Number.isInteger(v) && v >= 0 && v <= 0xffffff, t.id + ' ' + k + ' is a 24-bit colour');
     }
     assert.ok(L.hemiIntensity > 0 && L.hemiIntensity < 6, t.id + ' hemi intensity');
-    assert.ok(L.keyIntensity > 0 && L.keyIntensity < 8, t.id + ' key intensity');
+    // The Vale beam is the unnormalized irradiance from its sky bake at 33°/12°.
+    if (t.style === 'crag') assert.equal(L.keyIntensity, 18.103);
+    else assert.ok(L.keyIntensity > 0 && L.keyIntensity < 8, t.id + ' key intensity');
     assert.ok(L.shadowHalf >= 10 && L.shadowHalf <= 60, t.id + ' shadow box');
     assert.ok(L.cameraFar > L.shadowHalf * 2, t.id + ' far plane covers the shadow box');
     assert.ok(L.shadowRadius >= 0 && L.shadowRadius <= 6, t.id + ' PCF radius');
