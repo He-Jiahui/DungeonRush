@@ -92,12 +92,12 @@ try {
           const poolCard = name => page.locator('.dr-pool .dr-tip-body').filter({
             has:page.getByText(name, {exact:true}),
           });
-          await hub({classKey:'healer', spec:2, tab:'play'});
+          await hub({classKey:'healer', spec:2, tab:'skills'});
           const lantern = poolCard('Lantern Touch');
           const lanternFacts = await lantern.locator('.dr-tip-facts').textContent();
           assert.match(lanternFacts, /0\.4 s/, 'borrowed Lantern Touch uses Prismward talent ranks');
           assert.equal(await lantern.getByText('Charge', {exact:true}).count(), 0);
-          await hub({classKey:'mage',spec:2,partyMode:'solo',tab:'play'});
+          await hub({classKey:'mage',spec:2,partyMode:'solo',tab:'skills'});
           assert.equal(await poolCard('Trailing Star').getByText('Charge', {exact:true}).count(), 1);
           assert.equal(await poolCard('Hail Quills').getByText('Channel', {exact:true}).count(), 1);
           console.log('PASS: pool cards show Charge, Channel and the active spec’s ranked cast time.');

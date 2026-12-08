@@ -15,7 +15,7 @@ import type { ClientMessage, ServerMessage } from '../../src/net/protocol';
 const opts = () => parseCli(['--port', '0', '--host', '127.0.0.1', '--code', 'K7QP2M', '--dev']);
 const hello = (name: string, token?: string) => ({
   type: 'hello' as const,
-  protocol: 4,
+  protocol: 6,
   catalogHash: catalogHash(),
   contentHash: contentHash(),
   name,
@@ -23,7 +23,7 @@ const hello = (name: string, token?: string) => ({
   code: 'K7QP2M',
 });
 const seat = (role: PartySeat, sealDepth = 1) => ({
-  type: 'sit' as const, bag: [],
+  type: 'sit' as const,
   seat: role,
   classKey: SEAT_DEFAULTS[role],
   ...seatBuild(newProfile(),SEAT_DEFAULTS[role]),
@@ -174,9 +174,10 @@ test('authenticated HTTP and WebSocket admission, static allowlist and rate limi
     const [ev] = await closed;
     return { code, status: ev.code };
   }
-  assert.equal((await refused(' '.repeat(16385))).status, 1008);
-  assert.equal((await refused({ ...hello('A'), protocol:3 })).code, 'version');
-  for (let i = 0; i < 4; i++) assert.equal((await refused({ ...hello('A'), code: 'WRONG' })).code, 'code');
+  assert.equal((await refused(' '.repeat(65537))).status, 1008);
+  for (const protocol of [4,5]) assert.equal((await refused({ ...hello('A'), protocol })).code, 'version');
+  assert.equal((await refused({ ...hello('A'), contentHash: 'old' })).code, 'version');
+  for (let i = 0; i < 2; i++) assert.equal((await refused({ ...hello('A'), code: 'WRONG' })).code, 'code');
   assert.equal((await refused(hello('A'))).code, 'rate');
 });
 test('expired run reservations become available and old tokens cannot evict the new holder', () => {
@@ -420,4 +421,21 @@ test('pooled bags use peer identity, exclude waiting players and freeze at Start
   a.send({type:'start'}); advance(3001); assert.ok(room.run);
   assert.deepEqual(room.state().aiGear,preview); b.send({type:'leave'});
   assert.deepEqual(room.state().aiGear,preview);
+});
+
+test('accepting a swap replaces both builds and both bags before the gear plan freezes', () => {
+  const {room,join,advance}=harness(), a=join('First'), b=join('Second');
+  a.send(seat('healer')); b.send(seat('tank'));
+  const profile=newProfile(), weapon=profile.roles.mage.gear.weapon!;
+  const tank=seatBuild(profile,'tank'), healer=seatBuild(profile,'paladin',2);
+  const skills=[...healer.loadout.slice(0,3),'pal.ba.knellwave'];
+  a.send({type:'swap',seat:'tank',classKey:'tank',...tank,bag:[{...weapon,uid:'first',ilvl:40}]});
+  b.send({type:'answer',accept:true,classKey:'paladin',...healer,loadout:skills,bag:[{...weapon,uid:'second',ilvl:39}]});
+  const pieces=Object.values(room.state().aiGear!).flatMap(g=>g.pieces.filter(p=>p.source==='bag'));
+  assert.deepEqual(pieces.map(p=>[p.owner,p.ilvl]),[['First',40],['Second',39]]);
+  for(const peer of [a,b]) peer.send({type:'ready',ready:true});
+  a.send({type:'start'}); advance(3001);
+  const entity=room.run!.entity('healer');
+  assert.equal(entity.specId,'paladin.sanctum');
+  assert.deepEqual([entity.loadout.a1,entity.loadout.a2,entity.loadout.a3,entity.loadout.a4],skills);
 });

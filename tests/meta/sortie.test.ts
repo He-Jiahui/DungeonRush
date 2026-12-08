@@ -125,3 +125,33 @@ test('loan tiebreaks use rarity, upgrade, active perk, source, lender seat and p
   first({ ...base, peerId: 1 }, base);
   first({ ...base, item: { ...item, uid: 'Z' } }, { ...base, item: { ...item, uid: 'a' } });
 });
+
+test('a Sanctum sortie keeps its named mixed-pool kit, role gear and companion loans after reload', async () => {
+  const {chooseKit} = await import('../../src/meta/specPick');
+  const {specOf} = await import('../../src/core/specs');
+  const {seatBuild} = await import('../../src/meta/summary');
+  const p = newProfile(), cls = getClass('paladin');
+  const sanctum = specOf({classKey:'paladin',spec:2});
+  const skills = [...sanctum.defaultLoadout.slice(0,3),'pal.ba.knellwave'];
+  assert.ok(chooseKit(p,cls,2).ok);
+  const preset = savePreset(p,cls,'Bell and lamp',skills)!;
+  assert.ok(usePreset(p,cls,preset.id));
+  p.inventory.push({...p.roles.tank.gear.weapon!,uid:'borrowed-maul',ilvl:50});
+  const loaded = parseProfile(JSON.stringify(p));
+  assert.ok(loaded.ok);
+  const profile = loaded.profile;
+  assert.equal(resolvePreset(profile,cls).id,preset.id);
+  const seat = seatBuild(profile,'paladin');
+  assert.deepEqual(seat.loadout,skills);
+  assert.equal(seat.summary.gear.weapon!.baseId,'wpn.lumenrod');
+  const plan = localGearPlan(profile,'paladin',profile.companions);
+  assert.equal(plan.healer,undefined);
+  assert.equal(plan.tank!.weapon.item.uid,'borrowed-maul');
+  const run = createSession({dungeonId:'dg.emberfall',role:'healer',spec:2,classKey:'paladin',depth:1,partyMode:'party'},profile);
+  assert.equal(run.player.specId,sanctum.id);
+  assert.equal(run.player.loadout.a4,skills[3]);
+  assert.deepEqual(run.options.loadout,skills);
+  assert.ok(chooseKit(profile,cls,2,sanctum.defaultLoadout).ok);
+  assert.equal(profile.sortiePreset[presetKey(cls,2)],undefined);
+  assert.ok(usePreset(profile,cls,preset.id));
+});

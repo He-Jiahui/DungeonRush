@@ -31,8 +31,15 @@ try {
     ],
   });
   const errors = [];
+  const sent = new Map();
   const client = async (name, profile) => {
     const page = await browser.newPage({ viewport: { width: 800, height: 520 } });
+    const frames = [];
+    sent.set(name, frames);
+    page.on('websocket', socket => socket.on('framesent', ({payload}) => {
+      const message = JSON.parse(payload);
+      if (['sit','swap','answer'].includes(message.type)) frames.push(message);
+    }));
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
@@ -45,15 +52,29 @@ try {
     await page.getByRole('button', { name: 'Join lobby', exact: true }).click();
     return page;
   };
-  const a = await client('Orrin'),
-    b = await client('Maelis', {version:1, lastClass:'paladin', roles:{paladin:{spec:2}}});
+  const loan = (uid, ilvl) => ({uid, baseId:'wpn.gloamfangs', rarity:'common', ilvl});
+  const skills = ['pal.sc.touch','pal.sc.respite','pal.sc.unburden','pal.ba.knellwave'];
+  const a = await client('Orrin', {version:1, inventory:[loan('orrin-loan',40)]}),
+    b = await client('Maelis', {version:1, inventory:[loan('maelis-loan',39)], lastClass:'paladin',
+      roles:{paladin:{spec:2, specs:{2:{loadout:skills}}}}});
   await a.getByRole('button', { name: 'Sit in Healer' }).click();
   await b.getByRole('button', { name: 'Sit in Tank' }).click();
   await a.locator('[data-lan-seat=tank]').getByRole('button', {name:'Request swap'}).click();
   await b.getByRole('button', {name:'Accept', exact:true}).click();
   await b.locator('[data-pick=healer]').waitFor();
   assert.equal(await b.locator('[data-pick=healer]').inputValue(), 'paladin:2');
-  console.log('PASS: accepted healer swap kept saved Paladin Sanctum.');
+  for (const [name, types] of [['Orrin',['sit','swap']],['Maelis',['sit','answer']]]) {
+    for (const type of types) {
+      const message = sent.get(name).find(m=>m.type===type);
+      assert.equal(message.bag[0].uid,name.toLowerCase()+'-loan');
+      assert.equal(message.summary.level,1);
+      assert.ok(Number.isInteger(message.spec));
+      assert.equal(message.loadout.length,4);
+    }
+    await a.locator('[data-k=aiGear]').filter({hasText:name}).first().waitFor();
+  }
+  assert.deepEqual(sent.get('Maelis').find(m=>m.type==='answer').loadout,skills);
+  console.log('PASS: sit, swap and accepted answer sent summary, nonempty bag, spec and four skills. Both lenders appear in the AI gear preview.');
   await a.evaluate(() => {
     for (const [seat, cls] of [
       ['dps2', 'rogue'],
@@ -84,11 +105,17 @@ try {
     await pick.selectOption(ranged[i]+[':1',':2',':2'][i]);
     await b.waitForFunction(([s, cls]) => document.querySelector(`[data-lan-seat=${s}]`).textContent.toLowerCase().includes(cls), [seat, ranged[i]]);
   }
+  await a.waitForFunction(()=>{
+    const saved=JSON.parse(localStorage.getItem('dungeonrush.profile.v1')).companionSpecs;
+    return ['dps','dps2','dps3'].every((seat,i)=>saved?.[seat] === [1,2,2][i]);
+  });
   for (const p of [a, b]) await p.getByRole('button', { name: 'Ready', exact: true }).click();
   await a.getByRole('button', { name: 'Start run', exact: true }).click();
   await a.waitForFunction(classes => classes.every(cls => window.__omGame.getState().run?.party.some(p => p.kind === 'companion' && p.classKey === cls)), ranged);
-  assert.equal(await a.evaluate(()=>window.__omGame.getState().run.dungeon),dungeonId);
-  console.log('LAN dungeon',dungeonId);
+  await b.waitForFunction(()=>window.__omGame.getState().run?.specId==='paladin.sanctum');
+  const loadout = await b.evaluate(()=>window.__omGame.getState().run.loadout);
+  assert.deepEqual([loadout.a1,loadout.a2,loadout.a3,loadout.a4],skills);
+  console.log('PASS: swapped Paladin Sanctum spawned with the saved borrowed fourth skill.');
   for (const [actor, observer] of [
     [a, b],
     [b, a],

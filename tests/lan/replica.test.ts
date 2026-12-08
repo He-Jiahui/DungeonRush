@@ -70,7 +70,7 @@ test('closed message schemas and contextual input limits', () => {
   const p = s.player;
   const summary = summaryFromProfile(newProfile(), 'tank');
   const specimens: Record<string, unknown>[] = [
-    { type: 'hello', protocol: 4, catalogHash: 'b', contentHash: 'a', name: 'One', code: 'ABCDEF' },
+    { type: 'hello', protocol: 6, catalogHash: 'b', contentHash: 'a', name: 'One', code: 'ABCDEF' },
     { type: 'sit', seat: 'tank', classKey: 'tank', ...seatBuild(newProfile(),'tank') },
     { type: 'swap', seat: 'tank', classKey: 'tank', ...seatBuild(newProfile(),'tank') },
     { type: 'answer', accept: true, classKey: 'tank', ...seatBuild(newProfile(),'tank') },
@@ -219,7 +219,7 @@ test('a retired trap carries its outcome across the wire even without a final zo
 test('atomic seat updates sanitize, deduplicate and bound a full bag',()=>{
   const p=newProfile(), summary=summaryFromProfile(p,'tank'), item={...p.roles.mage.gear.weapon!,uid:'shared',name:'forged'};
   for (const request of [{type:'sit',seat:'tank'},{type:'swap',seat:'tank'},{type:'answer',accept:true}]) {
-    const read=(bag:unknown)=>readMessage({...request,classKey:'tank',summary,bag},'tank');
+    const read=(bag:unknown)=>readMessage({...request,classKey:'tank',...seatBuild(p,'tank'),summary,bag},'tank');
     assert.equal(read(undefined),null);assert.equal(read([{}]),null);
     const bag=Array.from({length:40},(_,i)=>({...item,uid:String(i)}));
     assert.ok(read(bag));assert.equal(read([...bag,item]),null);
