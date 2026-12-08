@@ -1,6 +1,7 @@
 /** Normalized world-space paths: x across, y up, z along the aim. Shared by every LOD. */
 import * as THREE from 'three';
 import type { VfxSignature } from '../data/sigForms';
+import { signatureBody, SKIN } from './signatureSurfaces';
 type P = [number, number, number];
 type Path = P[];
 const tau = 2 * Math.PI;
@@ -233,13 +234,13 @@ export function formPaths(s: VfxSignature, detail: boolean, drop: DropStage = 'w
   return p;
 }
 
-/** Sweep a four-sided strip along the actual form. Motif changes the cross section, repeats and edges;
- * even the no-emblem silhouette retains class penmanship and the ability's stroke count. */
+/** Bake the shaped FX and the class pen into one draw. The pen engraves small accents on
+ * the skin; only instruction marks and the spec emblem keep a complete stroke. */
 export function signatureGeometry(s: VfxSignature, detail: boolean, drop: DropStage = 'whole') {
-  const positions: number[] = [],
-    indices: number[] = [],
-    ink: number[] = [],
-    centers: number[] = [];
+  const base = formPaths(s, false, drop);
+  const extras = detail ? formPaths(s, true, drop).slice(base.length) : [];
+  const { positions, faces: indices, skin, guides } = signatureBody(s, detail, drop, base);
+  const centers = positions.slice(), ink: number[] = Array(positions.length / 3).fill(0);
   let pen = 0;
   const tube = (a: THREE.Vector3, b: THREE.Vector3, w: number, w2 = w, channel = pen) => {
     const d = b.clone().sub(a);
@@ -265,6 +266,7 @@ export function signatureGeometry(s: VfxSignature, detail: boolean, drop: DropSt
           v.y + r * (side.y * u + up.y * k),
           v.z + r * (side.z * u + up.z * k),
         );
+        skin.push(0, 0, SKIN.pen, 0);
         ink.push(channel);
         centers.push(v.x, v.y, v.z);
       }
@@ -273,12 +275,13 @@ export function signatureGeometry(s: VfxSignature, detail: boolean, drop: DropSt
       indices.push(start + j, start + 4 + j, start + k, start + k, start + 4 + j, start + 4 + k);
     }
   };
-  const paths = formPaths(s, detail, drop),
-    emblemStart = formPaths(s, false, drop).length;
+  const primary = guides.length ? guides : base;
+  const paths = [...primary, ...extras];
+  const emblemStart = primary.length;
   for (let copy = 0; copy < s.variant; copy++)
     for (const [pathIndex, path] of paths.entries()) {
       pen = pathIndex >= emblemStart ? 1 : 0;
-      let points = path.map((p) => new THREE.Vector3(...p));
+      const points = path.map((p) => new THREE.Vector3(...p));
       if (points.length < 2) continue;
       const lens = [0];
       for (let i = 1; i < points.length; i++) lens.push(lens[i - 1] + points[i].distanceTo(points[i - 1]));
@@ -296,6 +299,8 @@ export function signatureGeometry(s: VfxSignature, detail: boolean, drop: DropSt
       };
       const count = Math.max(1, Math.ceil(len / (s.classKey === 'healer' ? 0.49 : 0.13)));
       for (let i = 0; i < count; i++) {
+        // Leave a short sample of the class pen, rather than tracing every petal and blade a second time.
+        if (!guides.length && !pen && count > 3 && i % 11 > 2 && s.form !== 'kick' && s.form !== 'brand') continue;
         const a = sample(i / count),
           b = sample((i + 1) / count),
           d = b.clone().sub(a).normalize(),
@@ -377,6 +382,7 @@ export function signatureGeometry(s: VfxSignature, detail: boolean, drop: DropSt
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   g.setAttribute('strokeCenter', new THREE.Float32BufferAttribute(centers, 3));
+  g.setAttribute('fxSkin', new THREE.Float32BufferAttribute(skin, 4));
   g.setAttribute('ink', new THREE.Float32BufferAttribute(ink, 1));
   g.setIndex(indices);
   g.computeBoundingSphere();

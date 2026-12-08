@@ -3,28 +3,19 @@ import type { ClarityGovernor } from './clarity';
 import { FRIENDLY_GOLD } from './palette';
 import * as THREE from 'three';
 import type { RunState, Vec2 } from '../core/types';
+import { objectiveMaterial } from './vfx/objectiveMaterial';
 import { Disposer } from './util';
 /** Fixed pools: no scene-graph allocation on a tick, and no collider for any marker. */
 export function beatMarkers(root: THREE.Group, d: Disposer, ground: (x: number, z: number) => number) {
-  const ring = d.add(new THREE.RingGeometry(0.94, 1, 32)),
-    disc = d.add(new THREE.CircleGeometry(1, 36));
+  const disc = d.add(new THREE.CircleGeometry(1, 48));
   const rows = Array.from({ length: 20 }, () => {
-    const mat = d.add(
-      new THREE.MeshBasicMaterial({
-        color: FRIENDLY_GOLD,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.9,
-        depthWrite: false,
-      }),
-    );
-    const mesh = (geo: THREE.BufferGeometry) => {
-      const m = new THREE.Mesh(geo, mat);
-      root.add(m);
-      m.visible = false;
-      return m;
-    };
-    return { mark: mesh(ring), fill: mesh(ring), mat };
+    const mat = d.add(objectiveMaterial());
+    const mark = new THREE.Mesh(disc, mat);
+    mark.rotation.x = -Math.PI / 2;
+    mark.renderOrder = 6;
+    mark.visible = false;
+    root.add(mark);
+    return { mark, u: mat.uniforms };
   });
   const bar = d.add(new THREE.BoxGeometry(0.15, 0.07, 1)),
     ink = d.add(
@@ -52,10 +43,9 @@ export function beatMarkers(root: THREE.Group, d: Disposer, ground: (x: number, 
   return (s: RunState, focus: Vec2, glyphs: GlyphLayer, governor: ClarityGovernor) => {
     const b = s.beat;
     used = 0;
-    rows.forEach(({ mark, fill, mat }, i) => {
+    rows.forEach(({ mark, u }, i) => {
       const a = b?.actors[i];
       mark.visible = !!(a && !a.done && !b?.grade);
-      fill.visible = false;
       if (!a || !mark.visible) return;
       const distance = Math.hypot(focus.x - a.x, focus.z - a.z);
       if (distance > 40 && a.kind !== 'watch') {
@@ -64,15 +54,14 @@ export function beatMarkers(root: THREE.Group, d: Disposer, ground: (x: number, 
       }
       const y = ground(a.x, a.z);
       mark.position.set(a.x, y + 0.11, a.z);
-      mark.rotation.set(-Math.PI / 2, 0, 0);
       const r = a.radius ?? 2.2;
       mark.scale.setScalar(r);
-      const overlap = governor.overlap(a),
+      const overlap = governor.overlap(a, r + 1),
         gain = governor.attention.state === 'hush' ? 0.6 : 1;
-      mark.geometry = a.kind === 'zone' && overlap > 1 ? disc : ring;
-      mat.opacity = a.cooldown ? 0.25 : a.kind === 'zone' ? 0.38 : 0.9;
-      mat.opacity *= gain;
-      mat.color.copy(gold);
+      u.uAlpha.value = (a.cooldown ? 0.25 : a.kind === 'zone' ? 0.65 : 0.90) * gain;
+      u.uFill.value = overlap === 0 ? 0 : overlap === 1 ? 0.5 : 1;
+      u.uLit.value = a.lit || b?.cue === i ? 1 : 0;
+      u.uArea.value = a.kind === 'zone' ? 1 : 0;
       if (a.kind !== 'watch') {
         const tile =
           b?.cue === i || a.lit
@@ -104,10 +93,7 @@ export function beatMarkers(root: THREE.Group, d: Disposer, ground: (x: number, 
       }
       let progress = a.progress;
       if (!progress && ['works', 'captive', 'mover'].includes(a.kind)) progress = a.meter / Math.max(100, a.meter);
-      fill.visible = progress > 0 && overlap > 0;
-      fill.rotation.x = -Math.PI / 2;
-      fill.position.set(a.x, y + 0.13, a.z);
-      fill.scale.setScalar(r * Math.min(1, progress));
+      u.uProgress.value = Math.min(1, progress || 0);
       if (a.kind === 'watch') {
         mark.visible = false;
         let last: Vec2 | undefined;
