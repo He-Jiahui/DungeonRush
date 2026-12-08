@@ -1,6 +1,5 @@
 import { installContent } from '../src/content';
-import { createSession } from '../src/game/session';
-import { progressedProfile } from '../tests/integration/progress';
+import { auditSeeds, causewayCheck, galleryCheck, gallerySites, onlyMaul } from './aem-live-kits';
 import { BLUEPRINTS } from '../src/run/dungeons';
 import { authoredPack, authoredWaves } from '../src/run/encounterSites';
 import { composeEncounter, carried, costs, nativeException, type Site } from '../src/mechanics/composition';
@@ -17,22 +16,11 @@ const count = 5000,
   witnesses: Record<string, unknown> = {};
 // Numeric legality and preservation of the authored kit are independent questions.
 const changedKits = new Map<string, { draws: number; seed: number; missing: string[] }>();
-// t729s names two live packs. Draw seeds in the matrix do not replay a host's pack history.
-const galleryRun = { dungeonId: 'dg.emberfall', depth: 4, seed: 244, role: 'dps', partyMode: 'party' } as const;
-const gallery = createSession(galleryRun, progressedProfile('dps', galleryRun.depth, galleryRun.seed));
-const galleryPacks = new Map([['gallery@65,81', 1004], ['gallery@79,73', 1005]]);
-const crusher = 'mob.ember.crusher';
-function maulOnly(kit: readonly string[], missing: readonly string[]) {
-  return kit.length === 1 && kit[0] === 'e.crusher.maul' && missing.length === 2 &&
-    missing.includes('e.crusher.slam') && missing.includes('e.crusher.quake');
+const galleryKitChecks = [], causewayKitChecks = [];
+for (const seed of auditSeeds) for (const mode of ['party', 'solo'] as const) for (const role of ['dps', 'tank', 'healer'] as const) {
+  galleryKitChecks.push(...galleryCheck(seed, mode, role));
+  causewayKitChecks.push(causewayCheck(seed, mode, role));
 }
-const galleryKitChecks = [...galleryPacks].map(([site, pack]) => {
-  const crushers = gallery.world.hostiles().filter(e => e.packId === pack && e.custom.room === 'gallery' && e.defId === crusher);
-  const kits = crushers.map(e => e.abilities.map(a => a.def.id));
-  const missing = getEnemy(crusher).abilities.filter(id => !kits[0]?.includes(id));
-  return { decision: 't729s', ...galleryRun, site, pack, species: crusher, kits, missing,
-    status: kits.length === 1 && maulOnly(kits[0], missing) ? 'accepted-by-John' : 'unexpected-kit' };
-});
 const acceptedDraws = new Map<string, { draws: number; seed: number; missing: string[] }>();
 let draws = 0;
 for (const bp of BLUEPRINTS)
@@ -109,14 +97,17 @@ for (const bp of BLUEPRINTS)
             limit = bandOf(solo ? [1, 1, 4, 8][band - 1] : depth),
             cost = costs(rows, limit),
             v = nativeException(bodies, s, rows);
+          const gallery = s.dungeon === 'dg.emberfall' && depth === 4 && gallerySites.some(anchor => anchor === site);
+          const crushers = bodies.filter(b => b.id === 'mob.ember.crusher');
+          const kit = (b: typeof bodies[number]) => [...(b.opts.nativeAbilities ?? getEnemy(b.id).abilities), ...(b.opts.abilities ?? [])];
+          if (gallery && (crushers.length !== 1 || !onlyMaul(kit(crushers[0])))) bad('gallery-crusher-kit', bodies);
           for (const id of new Set(s.required)) {
             for (const body of bodies.filter((body) => body.id === id && body.opts.nativeAbilities)) {
               const missing = getEnemy(id).abilities.filter((ability) => !body.opts.nativeAbilities!.includes(ability));
               if (!missing.length) continue;
               const key = [s.dungeon, site, depth, solo ? 'solo' : 'party', id, ...missing].join('/');
-              const accepted = s.dungeon === galleryRun.dungeonId && depth === galleryRun.depth && s.seed === galleryRun.seed &&
-                !solo && galleryPacks.has(site) && id === crusher && !body.opts.abilities?.length &&
-                maulOnly(body.opts.nativeAbilities!, missing);
+              const accepted = gallery && id === 'mob.ember.crusher' && crushers.length === 1 && onlyMaul(kit(body)) &&
+                missing.length === 2 && missing.includes('e.crusher.slam') && missing.includes('e.crusher.quake');
               const ledger = accepted ? acceptedDraws : changedKits;
               const witness = ledger.get(key) ?? { draws: 0, seed: s.seed, missing };
               witness.draws++;
@@ -146,6 +137,8 @@ console.log(
       failures,
       witnesses,
       galleryKitChecks,
+      causewayKitChecks,
+      acceptedDrawDecision: 't729s4815',
       acceptedByJohnDraws: Object.fromEntries(acceptedDraws),
       changedRequiredKits: Object.fromEntries(changedKits),
       exceptions,
@@ -154,5 +147,6 @@ console.log(
     2,
   ),
 );
-if (galleryKitChecks.some(check => check.status !== 'accepted-by-John') || Object.keys(failures).length || (process.argv.includes('--require-native-kits') && changedKits.size))
+if (galleryKitChecks.some(check => check.status !== 'accepted-by-John') ||
+    causewayKitChecks.some(check => check.status === 'unexpected-kit') || Object.keys(failures).length || (process.argv.includes('--require-native-kits') && changedKits.size))
   process.exitCode = 1;

@@ -181,6 +181,16 @@ export function composeEncounter(base: string[], s: Site, rng: Rng): Body[] {
   const band = bandOf(s.depth),
     limit = s.solo ? Math.max(1, band - 1) : band;
   const finish = (bodies: Body[]) => {
+    // t729s4815 changes only the equipped Crusher at these two authored anchors.
+    // Apply after the draw to preserve its escorts, density and RNG consumption.
+    if (s.dungeon === 'dg.emberfall' && s.depth === 4 && (s.site === 'gallery@65,81' || s.site === 'gallery@79,73')) {
+      for (const body of bodies) {
+        if (body.id !== 'mob.ember.crusher') continue;
+        body.opts = { ...body.opts, nativeAbilities: ['e.crusher.maul'] };
+        delete body.opts.abilities;
+        if (body.opts.tags) body.opts.tags = body.opts.tags.filter(tag => !tag.startsWith('pattern.'));
+      }
+    }
     restoreOrdinaryTotals(base, bodies, s);
     for (const opts of new Set(bodies.map((b) => b.opts))) {
       const tags = (opts.tags ??= []);
