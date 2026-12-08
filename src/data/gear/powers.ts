@@ -1,3 +1,5 @@
+import setRows from './sets.json';
+import specialRows from './specials.json';
 import type { AttrKey } from './attributes';
 import type { Slot } from './budget';
 import type { Role } from '../../core/types';
@@ -45,5 +47,5 @@ export interface SpecialDef extends Power {
   tags: string[];
   text: string;
 }
-export const SETS: readonly SetDef[] = [];
-export const SPECIALS: readonly SpecialDef[] = [];
+export const SETS: readonly SetDef[] = setRows as SetDef[];
+export const SPECIALS: readonly SpecialDef[] = specialRows as SpecialDef[];

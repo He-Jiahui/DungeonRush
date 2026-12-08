@@ -1,3 +1,4 @@
+import {powerName,setSpec} from './powerLoot';
 import {itemRecord} from '../data/gear/record';
 import {GRADE,LEGACY_GRADE,specialRange,type Grade} from '../data/gear/budget';
 import {isAttribute,isAdvanced,type ItemLine} from '../data/gear/attributes';
@@ -152,6 +153,7 @@ export function sanitizeItem(v: unknown): Item | null {
     const item=gradedItem(v.uid,base,grade,v.dropIlvl,lines,upgrade);
     if(grade==='green'){
       const set=SETS.find(s=>s.id===v.setId);if(!set||!Object.hasOwn(set.pieces,base.slot)||!isClassKey(v.cls)||set.spec.split('.')[0]!==v.cls||!lines.some(l=>l.attr===set.setLine.attr))return null;
+      if(base.role&&base.role!==setSpec(set).role)return null;
       item.setId=set.id;item.cls=v.cls;
     }else if(v.setId!==undefined||v.cls!==undefined)return null;
     const [min,max]=specialRange(grade,v.dropIlvl);const specials=v.specials??[];
@@ -161,7 +163,7 @@ export function sanitizeItem(v: unknown): Item | null {
         !SPECIALS.some(s=>s.id===sp.id&&s.grades.some(g=>g===grade)&&(!s.slots||s.slots.includes(base.slot)))||item.specials?.some(s=>s.id===sp.id))return null;
       (item.specials??=[]).push({id:sp.id,roll:sp.roll});
     }
-    return item;
+    item.name=powerName(item);return item;
   }
   const rarity=(Object.keys(LEGACY_GRADE) as Rarity[]).find(k=>LEGACY_GRADE[k]===grade);
   if (!rarity||v.legacy!==true||!['armor','weapon','charm','relic'].includes(base.slot)||v.specials!==undefined||v.setId!==undefined||v.cls!==undefined)return null;

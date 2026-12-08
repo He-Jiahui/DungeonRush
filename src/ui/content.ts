@@ -1,3 +1,5 @@
+import {getLocale} from '../i18n';
+import {SETS,SPECIALS} from '../data/gear/powers';
 import { getAbility, hasAbility, getClass, getEnemy, hasEnemy, hasStatusDef, getStatus } from '../core/registry';
 import type { ClassKey, AbilityDef, AffixDef, ClassDef, DungeonInfo, ReplicatedEntity, Item, Role, TalentDef } from '../core/types';
 import { getItemBase, getPerk, RARITY } from '../data/items';
@@ -38,8 +40,11 @@ export function entityName(e:ReplicatedEntity) {
   if(e.tier==='boss'||e.tier==='miniboss') return bossName(e.defId);
   return tc('enemy',e.defId,'name',hasEnemy(e.defId)?getEnemy(e.defId).name:undefined);
 }
-export function itemName(item:Pick<Item,'baseId'|'grade'>) {
+export function itemName(item:Pick<Item,'baseId'|'grade'> & Partial<Pick<Item,'setId'|'slot'|'specials'|'name'>>) {
   const base=tc('itemBase',item.baseId,'name',getItemBase(item.baseId)?.name);
+  if(item.setId&&item.slot){const set=SETS.find(s=>s.id===item.setId);if(set&&item.slot in set.pieces&&getLocale()==='en')return set.pieces[item.slot as keyof typeof set.pieces].name;if(set&&item.slot in set.pieces)return tc('gear',set.id,'name',set.name)+' · '+t(`fmt.slot.${item.slot}`);}
+  if(item.specials?.length){const first=SPECIALS.find(s=>s.id===item.specials![0].id);if(first)return base+', '+tc('gear',first.id,'name',first.name);}
+  if(item.grade==='green'||item.grade==='orange'||item.grade==='gold')return item.name??base;
   const old=item.grade==='blue'?'rare':item.grade==='purple'?'epic':item.grade==='yellow'?'mythic':'common';
   const prefix=RARITY[old].prefix;
   return prefix?t('fmt.item.name',{prefix:tc('rarity',old,'prefix',prefix),base}):base;

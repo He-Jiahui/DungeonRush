@@ -1,3 +1,4 @@
+import {gearNames} from './gear.zh-CN';
 import { roadContent } from './roads.zh-CN';
 import type { Catalog } from '../types';
 
@@ -508,6 +509,17 @@ export const zhCN = {
   'hud.adds':'首领增援',
   'hud.threatProximity':'仇恨接近度',
   'hud.threatHint':'达到坦克仇恨的 70%、85% 和 95% 时显示标记。',
+  'gear.set':"套装",
+  'gear.special':"特殊效果",
+  'gear.pieces':"{n}/6 件",
+  'gear.inactiveSpec':"未激活：请使用{name}",
+  'gear.attune':"契合",
+  'gear.bind':"绑定",
+  'gear.crown':"加冕",
+  'gear.roll':"强度：熔炉基准的 {v}%",
+  'gear.icd':"内置冷却",
+  'gear.duplicate':"重复",
+  'gear.hookFull':"触发位置已满",
   'attr.maxHp': '体魄',
   'attr.maxResource': '储能',
   'attr.physAtk': '锋锐',
@@ -2340,6 +2352,8 @@ export const zhCN = {
     "itemBase:boots.dps.name": "靴子",
     "itemBase:boots.healer.name": "靴子",
     "itemBase:signet.shared.name": "印戒",
+    ...Object.fromEntries(Object.entries(gearNames).flatMap(([id,name])=>[['gear:'+id+'.name',name],['status:'+id+'.name',name]])),
+    'status:st.gear.doorfast.name':'闭门坚守','status:st.gear.doorfast.description':'2 秒内受到的伤害降低 15%。','status:st.gear.undertone.name':'低音','status:st.gear.undertone.description':'持续暗影伤害。','status:st.gear.root.name':'定身','status:st.gear.slow.name':'减速','status:st.gear.silence.name':'沉默',
     "itemBase:wpn.wardmaul.name": "守卫重锤与鸢盾",
     "itemBase:wpn.oathbreaker.name": "碎岩锤",
     "itemBase:wpn.gloamfangs.name": "暮牙双刃",

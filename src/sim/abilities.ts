@@ -1,4 +1,6 @@
-import {modifiedCast} from '../core/castModifiers';
+import {modifiedCast as statusCast} from '../core/castModifiers';
+import {gearCast} from './gear/casts';
+import {factor} from './gear/engine';
 import { hasAbility,getStatus } from '../core/registry';
 import { angleDiff, clamp, DEG, vdist, yawDir, yawTo } from '../core/math';
 import { TUNING } from '../core/tuning';
@@ -11,6 +13,11 @@ import type { World } from './world';
 /** tracking abilities stop following their target this long before release (the dodge window) */
 const TRACK_LOCK = 0.2;
 const DEFAULT_COMBO_WINDOW = 1;
+function modifiedCast(e:Entity, base:AbilityDef, world?:World, target?:Entity|null) {
+  const cast = statusCast(e, base, world, target);
+  const gear = gearCast(e, cast.def);
+  return { ...cast, def: gear.def, potency: cast.potency * gear.potency, consume: gear.consume };
+}
 /** a basic-chain step may cut its predecessor's recovery once this fraction of it has elapsed */
 const CHAIN_CANCEL_AT = 0.5;
 /** aim assist narrows from the soft-lock arc to this half-angle at the edge of its reach */
@@ -207,10 +214,11 @@ export function startAbility(w: World, e: Entity, abilityId: string, aim: AimInp
 }
 
 function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void {
-  const {def,potency,mods,echo}=modifiedCast(e,st.def,w,plan.target);
-  const r = w.rt(e);
+  const {def,potency,consume,mods,echo}=modifiedCast(e,st.def,w,plan.target);
+  const r = w.rt(e);w.gear.beforeCast(e,def);
   if (e.action) w.endAction(e);
-  r.castSnapshot=mods.length?{def,potency,echo}:undefined;
+  r.castSnapshot=mods.length||def!==st.def||potency!==1?{def,potency,echo}:undefined;
+  for(const id of consume)w.removeStatus(e,id);if(def.id===e.loadout.heavy&&e.custom.gearBank)e.custom.gearBank=0;
   if(def.tags?.includes('dodge'))for(const s of e.statuses.slice())if(getStatus(s.id).endOnDodge)w.removeStatus(e,s.id);
   for(const {s,mod} of mods)if(mod.consume){if(s.stacks>1){s.stacks--;w.recomputeStats(e);}else w.removeStatus(e,s.id);}
   if (e.comboNext !== def.id) r.chainRoot = def.comboNext ? def.id : null;
@@ -266,7 +274,9 @@ function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
   runEffects(w, def.effects, context, w.newSerial());
   if (echo && e.alive) runEffects(w, def.effects, {...context,amountMult:(context.amountMult??1)*echo}, w.newSerial());
   if (!e.alive) return;
+  if(def.gain&&factor(e,'brimful')&&e.resource>=e.stats.maxResource)e.custom.gearBank=Math.min(30,Number(e.custom.gearBank??0)+def.gain);
   if (def.gain) e.resource = clamp(e.resource + def.gain, 0, Math.max(0, e.stats.maxResource));
+  if(def.id===e.loadout.dodge)w.gear.signal(e,{kind:'onDodge',ability:def.id});
   if (def.comboNext) {
     e.comboNext = def.comboNext;
     e.comboTimer = def.comboWindow ?? DEFAULT_COMBO_WINDOW;

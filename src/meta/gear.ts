@@ -1,3 +1,4 @@
+import {pickSet,missingSlot,setClass,setSpec,fillSpecials,powerName} from './powerLoot';
 import { SETS, SPECIALS } from '../data/gear/powers';
 import { getClass, getAbility, hasAbility, hasClass } from '../core/registry';
 import { specsFor, specOf } from '../core/specs';
@@ -77,7 +78,7 @@ export function canWear(item: Item, cls: ClassKey, role = CLASS_ROLE[cls]): bool
   return (
     !!base &&
     base.slot === item.slot &&
-    (!item.cls || item.cls === cls) &&
+    (!item.cls || item.cls === cls) && (!item.setId||SETS.some(set=>set.id===item.setId&&setSpec(set).role===role)) &&
     (base.role === undefined || base.role === role)
   );
 }
@@ -290,8 +291,10 @@ export function rollLoot(p: Profile, rng: Rng, req: LootRequest): Item[] {
     for (const g of ['orange', 'gold'] as const)
       if (!SPECIALS.some((s) => s.grades.includes(g))) weights[g] = 0;
     const grade = drawGrade(rng.next(), weights, p.pity, i === 0 && req.guaranteeRare);
-    const slot = rng.pick(GEAR_SLOTS),
-      base = rng.pick(basesFor(role, slot));
+    const specId=req.specId??specOf({classKey:req.cls,spec:p.roles[req.cls].spec??0}).id;
+    const set=grade==='green'?pickSet(rng,req.cls,specId,role,own):undefined;
+    const slot=set?missingSlot(rng,p,set,items):rng.pick(grade==='orange'||grade==='gold'?[...GEAR_SLOTS,'weapon','relic'] as GearSlot[]:GEAR_SLOTS);
+    const base=rng.pick(basesFor(role,slot));
     const kit = rng.chance(GRADE[grade].perkChance)
       ? rng.pick(perkPoolFor(base, own ? req.cls : undefined)).id
       : undefined;
@@ -301,15 +304,10 @@ export function rollLoot(p: Profile, rng: Rng, req: LootRequest): Item[] {
         specsFor(getClass(cls)).find((s) => s.role === role))
       : undefined;
     const lines = rollLines(rng, slot, role, grade, schoolMix(cls, spec?.index ?? 0), kit);
-    items.push(
-      gradedItem(
-        newUid(rng, taken),
-        base,
-        grade,
-        dropLevel(req.depth, req.sealUpgrade ?? 0, req.sources?.[i] ?? 0, grade),
-        lines,
-      ),
-    );
+    if(set&&!lines.some(l=>l.attr===set.setLine.attr))lines[1]={attr:set.setLine.attr,q:lines[1].q};
+    const item=gradedItem(newUid(rng,taken),base,grade,dropLevel(req.depth,req.sealUpgrade??0,req.sources?.[i]??0,grade),lines);
+    if(set){item.setId=set.id;item.cls=setClass(set);}else fillSpecials(item,role,spec?.id,rng);
+    item.name=powerName(item);items.push(item);
   }
   return items;
 }

@@ -1,3 +1,4 @@
+import {registerGearStatuses} from './gear/statuses';
 import {targets} from './gear/attunement';
 import {heritageSpec} from '../core/specs';
 import {timingTags} from '../core/abilityTags';
@@ -115,6 +116,7 @@ export function registerClassKit(kit: ClassKit): void {
 }
 
 export function registerClassContent(): void {
+  registerGearStatuses();
   if (!hasStatusDef(PRIMER_STATUSES[0].id)) {
     // primers are shared by every class; a class status no kit claims would otherwise never be registered
     const claimed = new Set(KITS.flatMap((k) => k.statuses.map((s) => s.id)));

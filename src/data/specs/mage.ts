@@ -22,7 +22,7 @@ export const statuses=[
 ];
 export const customEffects:Record<string,CustomEffectFn>={
   'mage.addHeat':(w,c,p)=>{if(c.caster.specId!=='mage.emberquill')return;const stacks=w.applyStatus(c.caster,heat,{srcId:c.caster.id,stacks:Number(p.amount)});if(stacks?.stacks===5)w.applyStatus(c.caster,'st.mage.hotbrand',{srcId:c.caster.id});},
-  'mage.spendHeat':(w,c)=>{if(w.getStatus(c.caster,heat)?.stacks===5)w.removeStatus(c.caster,heat);},
+  'mage.spendHeat':(w,c)=>{if(w.getStatus(c.caster,heat)?.stacks===5){w.removeStatus(c.caster,heat);if(c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='mage.emberquill.set')w.applyStatus(c.caster,heat,{srcId:c.caster.id});}},
   'mage.sear':(w,c)=>{const n=w.getStatus(c.caster,heat)?.stacks??0;w.removeStatus(c.caster,heat);w.removeStatus(c.caster,'st.mage.hotbrand');for(let i=1;i<=3;i++)w.schedule(i,()=>{if(c.caster.alive)w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*(.05+.01*n),{abilityId:c.abilityId,hot:true});});},
   'mage.shatter':(w,c)=>{const e=c.target;if(e&&(e.rooted||e.stunned||w.hasStatus(e,'st.chilled')))w.applyEffects(c.caster,[damage(130),damage(80,circle(4,'target'))],c);},
   'mage.hail':(w,c)=>{if(c.target)w.applyEffects(c.caster,[damage(w.hasStatus(c.target,'st.chilled')?36.4:28)],c);},

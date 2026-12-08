@@ -285,6 +285,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
           if (w.tracksTally) w.emitTally({type:'cleanse', byId:caster.id, targetId:t.id, statusId:s.id});
           removed++;
         }
+        if(removed)w.gear.signal(caster,{kind:'x.onCleanse',target:t,stacks:removed,ability:ctx.abilityId});
         if(kind==='buff'&&removed<count){const shields=w.rt(t).shields;shields.splice(0,count-removed);t.shield=shields.reduce((sum,s)=>sum+s.amount,0);}
       }
       return;
@@ -294,13 +295,13 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
       for (const t of hits.targets) {
         const primed = t.statuses.find((s) => {
           const p = getStatus(s.id).primer;
-          return p !== undefined && (!eff.primers || eff.primers.includes(p));
+          return p !== undefined && (!eff.primers || eff.primers.includes(p)) || (s.id==='st.bleeding'&&ctx.abilityId==='dps.rend'&&caster.gearBuild?.bind&&caster.gearBuild.set==='dps.gloamedge.set');
         });
         if (!primed) continue;
-        const primer = getStatus(primed.id).primer as string;
+        const primer = getStatus(primed.id).primer??'bleed';
         w.removeStatusInternal(t, primed.id, false);
         w.emit({ type: 'combo', srcId: caster.id, targetId: t.id, primer, pos: { x: t.pos.x, z: t.pos.z } });
-        caster.meters.combos++;
+        caster.meters.combos++;if(caster.gearBuild){caster.custom.gearDetonations=Number(caster.custom.gearDetonations??0)+1;w.gear.signal(caster,{kind:'onDetonate',target:t,ability:ctx.abilityId,primer});}
         if (eff.refund) caster.resource = clamp(caster.resource + eff.refund, 0, Math.max(0, caster.stats.maxResource));
         if (eff.bonus.length) runEffects(w,eff.bonus,{...withTarget(ctx,t),detonation:true},serial);
       }

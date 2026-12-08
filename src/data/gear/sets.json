@@ -1,0 +1,2287 @@
+[
+  {
+    "id": "tank.bulwark.set",
+    "spec": "tank.bulwark",
+    "name": "Threshold Watch",
+    "emblem": "set.tank.bulwark",
+    "setLine": {
+      "attr": "rally"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Threshold Helm",
+        "baseVariant": "helm.tank.plate"
+      },
+      "armor": {
+        "name": "Threshold Cuirass",
+        "baseVariant": "armor.tank.plate"
+      },
+      "grips": {
+        "name": "Threshold Gauntlets",
+        "baseVariant": "grips.tank.plate"
+      },
+      "boots": {
+        "name": "Threshold Sabatons",
+        "baseVariant": "boots.tank.plate"
+      },
+      "charm": {
+        "name": "Threshold Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Threshold Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "brace",
+          "value": 6
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "addEffect tank.dodge: status Doorfast (damageTakenMult ×0.85, 2 s)",
+          "ability tank.slam gain +6"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onHeavy",
+          "filter": {
+            "by": "Rimbreaker Bash"
+          }
+        },
+        "effects": [
+          "partyDr(4%, 4 s, 8 m); 8% if the cast interrupted"
+        ],
+        "icd": 8,
+        "family": "party-dr",
+        "cue": {
+          "glyph": "set.tank.bulwark",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+6% Brace**.",
+      "b4": "Guard Roll leaves you Doorfast for 2 s (**15%** less damage taken). Rimbreaker Bash builds **16** Grit (from 10).",
+      "b6": "<u>When Rimbreaker Bash lands</u>, you and allies within 8 m take **4%**◊ less damage for 4 s. If it interrupted a cast, the reduction is **8%**◊."
+    }
+  },
+  {
+    "id": "tank.breaker.set",
+    "spec": "tank.breaker",
+    "name": "Splitstone Rig",
+    "emblem": "set.tank.breaker",
+    "setLine": {
+      "attr": "brawn"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Splitstone Helm",
+        "baseVariant": "helm.dps.plate"
+      },
+      "armor": {
+        "name": "Splitstone Cuirass",
+        "baseVariant": "armor.dps.plate"
+      },
+      "grips": {
+        "name": "Splitstone Gauntlets",
+        "baseVariant": "grips.dps.plate"
+      },
+      "boots": {
+        "name": "Splitstone Sabatons",
+        "baseVariant": "boots.dps.plate"
+      },
+      "charm": {
+        "name": "Splitstone Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Splitstone Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "opportune",
+          "value": 140
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "status-duration: st.sundered applied by tank.br.arc3 +4 s",
+          "ability tank.br.split radius (line length) ×1.4"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onDetonate",
+          "filter": {
+            "by": "Splitblow"
+          }
+        },
+        "effects": [
+          "grantAttr(brisk, +3% per stack, 15 s, up to 4 stacks)",
+          "rule: at 4 stacks your next Splitblow has no wind-up and spends the stacks"
+        ],
+        "icd": 0.5,
+        "cue": {
+          "glyph": "set.tank.breaker",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+140 Opportune**.",
+      "b4": "Cracked from Felling Arc lasts **4 s** longer. Splitblow's line reaches **7 m** (from 5 m).",
+      "b6": "<u>Each Splitblow that detonates a primer</u> grants a stack of Rubble (15 s, up to 4): **+3%**◊ Briskness per stack. At 4 stacks your next Splitblow has no wind-up and spends them."
+    }
+  },
+  {
+    "id": "tank.warcaller.set",
+    "spec": "tank.warcaller",
+    "name": "Hoarse Standard",
+    "emblem": "set.tank.warcaller",
+    "setLine": {
+      "attr": "hardiness"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Hoarse Helm",
+        "baseVariant": "helm.tank.plate"
+      },
+      "armor": {
+        "name": "Hoarse Cuirass",
+        "baseVariant": "armor.tank.plate"
+      },
+      "grips": {
+        "name": "Hoarse Gauntlets",
+        "baseVariant": "grips.tank.plate"
+      },
+      "boots": {
+        "name": "Hoarse Sabatons",
+        "baseVariant": "boots.tank.plate"
+      },
+      "charm": {
+        "name": "Hoarse Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Hoarse Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "crescendo",
+          "value": 8
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "tank.wc.strike3: ally-bonus duration 4 → 6 s",
+          "tank.wc.strike3: ally-bonus radius 8 → 10 m (the bonus only, not the strike's own shape)"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onTaunt",
+          "filter": {
+            "by": "Haft Check, or any taunt of yours"
+          }
+        },
+        "effects": [
+          "shield(party(10 m), 3% of your max HP, 5 s)",
+          "resource(5)"
+        ],
+        "icd": 8,
+        "family": "proc-shield",
+        "cue": {
+          "glyph": "set.tank.warcaller",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+8% Crescendo**.",
+      "b4": "Rallying Blow's ally bonus lasts **6 s** (from 4 s) and reaches **10 m** (from 8 m).",
+      "b6": "<u>When you taunt</u>, allies within 10 m gain a shield of **3%**◊ of your max health for 5 s and you gain 5 Grit."
+    }
+  },
+  {
+    "id": "paladin.bastion.set",
+    "spec": "paladin.bastion",
+    "name": "Ringing Cloister",
+    "emblem": "set.paladin.bastion",
+    "setLine": {
+      "attr": "rally"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Cloister Helm",
+        "baseVariant": "helm.tank.plate"
+      },
+      "armor": {
+        "name": "Cloister Cuirass",
+        "baseVariant": "armor.tank.plate"
+      },
+      "grips": {
+        "name": "Cloister Gauntlets",
+        "baseVariant": "grips.tank.plate"
+      },
+      "boots": {
+        "name": "Cloister Sabatons",
+        "baseVariant": "boots.tank.plate"
+      },
+      "charm": {
+        "name": "Cloister Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Cloister Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "shieldcraft",
+          "value": 9
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "status-duration: st.pal.guard +2 s",
+          "ability pal.step: stacks applied +1"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onFinisher",
+          "filter": {
+            "by": "Sanctus Knell"
+          }
+        },
+        "condition": "gaugeFull (3 Ringing Guard)",
+        "effects": [
+          "partyDr(5%, 4 s, 8 m)",
+          "extendStatus(Ringing Guard, to full length)"
+        ],
+        "icd": 6,
+        "family": "party-dr",
+        "cue": {
+          "glyph": "set.paladin.bastion",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+9% Shieldcraft**.",
+      "b4": "Ringing Guard lasts **2 s** longer. Shieldstep adds **2** stacks of it (from 1).",
+      "b6": "<u>When Sanctus Knell lands at full Ringing Guard</u>, you and allies within 8 m take **5%**◊ less damage for 4 s. Your Ringing Guard is renewed."
+    }
+  },
+  {
+    "id": "paladin.gavel.set",
+    "spec": "paladin.gavel",
+    "name": "Docket of Iron",
+    "emblem": "set.paladin.gavel",
+    "setLine": {
+      "attr": "deftness"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Docket Helm",
+        "baseVariant": "helm.dps.plate"
+      },
+      "armor": {
+        "name": "Docket Cuirass",
+        "baseVariant": "armor.dps.plate"
+      },
+      "grips": {
+        "name": "Docket Gauntlets",
+        "baseVariant": "grips.dps.plate"
+      },
+      "boots": {
+        "name": "Docket Sabatons",
+        "baseVariant": "boots.dps.plate"
+      },
+      "charm": {
+        "name": "Docket Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Docket Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "reaping",
+          "value": 8
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "ability pal.gv.sentence: execute threshold 0.25 → 0.35",
+          "status-duration: st.marked applied by pal.gv.stroke3 +4 s"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onDetonate",
+          "filter": {
+            "by": "Pass Sentence"
+          }
+        },
+        "effects": [
+          "status(Closing Argument damage +8% per stack, 15 s, up to 3 stacks)",
+          "rule: at 3 stacks Closing Argument also uses applyPrimer(sunder)"
+        ],
+        "icd": 0.5,
+        "cue": {
+          "glyph": "set.paladin.gavel",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+8% Reaping**.",
+      "b4": "Pass Sentence's low-health bonus starts at **35%** health (from 25%). The Mark from Closing Argument lasts **4 s** longer.",
+      "b6": "<u>Each Pass Sentence that detonates a primer</u> adds a stack of Standing Verdict (15 s, up to 3): Closing Argument deals **8%**◊ more damage per stack. At 3 stacks it also Cracks its target."
+    }
+  },
+  {
+    "id": "paladin.sanctum.set",
+    "spec": "paladin.sanctum",
+    "name": "Almoner's Mail",
+    "emblem": "set.paladin.sanctum",
+    "setLine": {
+      "attr": "hardiness"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Almoner's Helm",
+        "baseVariant": "helm.healer.plate"
+      },
+      "armor": {
+        "name": "Almoner's Cuirass",
+        "baseVariant": "armor.healer.plate"
+      },
+      "grips": {
+        "name": "Almoner's Gauntlets",
+        "baseVariant": "grips.healer.plate"
+      },
+      "boots": {
+        "name": "Almoner's Sabatons",
+        "baseVariant": "boots.healer.plate"
+      },
+      "charm": {
+        "name": "Almoner's Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Almoner's Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "bloom",
+          "value": 9
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "ability pal.sc.mend1-3 range (ally search) ×1.3",
+          "ability pal.sc.mend3 gain +3"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onFinisher",
+          "filter": {
+            "by": "Benediction Blow"
+          }
+        },
+        "effects": [
+          "hot(the ally it healed, 8 P a second, 5 s)"
+        ],
+        "icd": 2,
+        "cue": {
+          "glyph": "set.paladin.sanctum",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+9% Bloom**.",
+      "b4": "Your Mending strokes reach the most hurt ally within **13 m** (from 10 m). Benediction Blow restores **9** Fervor (from 6).",
+      "b6": "<u>When Benediction Blow heals an ally</u>, it leaves Alms on them: **8 P**◊ a second for 5 s."
+    }
+  },
+  {
+    "id": "dps.gloamedge.set",
+    "spec": "dps.gloamedge",
+    "name": "Last Light Leathers",
+    "emblem": "set.dps.gloamedge",
+    "setLine": {
+      "attr": "deftness"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Last Light Hood",
+        "baseVariant": "helm.dps.leather"
+      },
+      "armor": {
+        "name": "Last Light Jerkin",
+        "baseVariant": "armor.dps.leather"
+      },
+      "grips": {
+        "name": "Last Light Grips",
+        "baseVariant": "grips.dps.leather"
+      },
+      "boots": {
+        "name": "Last Light Treads",
+        "baseVariant": "boots.dps.leather"
+      },
+      "charm": {
+        "name": "Last Light Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Last Light Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "opportune",
+          "value": 140
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "ability dps.cut3 duration ×1.5",
+          "ability dps.rend: st.bleeding counts as a primer for its detonation and is consumed"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onDetonate",
+          "filter": {
+            "by": "Gloam Lunge"
+          }
+        },
+        "effects": [
+          "grantAttr(sharpsight, +4% per stack, 15 s, up to 3 stacks)",
+          "grantAttr(ruin, +4% per stack, 15 s, up to 3 stacks)"
+        ],
+        "icd": 0.5,
+        "cue": {
+          "glyph": "set.dps.gloamedge",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+140 Opportune**.",
+      "b4": "Spiral Gash's Bleed lasts **6 s** (from 4 s). Gloam Lunge detonates a Bleeding enemy as if it were primed, and that Bleed ends.",
+      "b6": "<u>Each Gloam Lunge that detonates a primer</u> grants a stack of Dusk-Lit (15 s, up to 3): **+4%**◊ Sharpsight and Ruin per stack."
+    }
+  },
+  {
+    "id": "dps.stormtread.set",
+    "spec": "dps.stormtread",
+    "name": "Circuit Runner's Wrap",
+    "emblem": "set.dps.stormtread",
+    "setLine": {
+      "attr": "deftness"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Circuit Hood",
+        "baseVariant": "helm.dps.leather"
+      },
+      "armor": {
+        "name": "Circuit Jerkin",
+        "baseVariant": "armor.dps.leather"
+      },
+      "grips": {
+        "name": "Circuit Grips",
+        "baseVariant": "grips.dps.leather"
+      },
+      "boots": {
+        "name": "Circuit Treads",
+        "baseVariant": "boots.dps.leather"
+      },
+      "charm": {
+        "name": "Circuit Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Circuit Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "sweep",
+          "value": 6
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "gauge: dps.st.arc3 adds 1 Momentum",
+          "gauge: Momentum pip duration 6 → 9 s"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onHeavy",
+          "filter": {
+            "by": "Discharge"
+          }
+        },
+        "condition": "gaugeFull (4 Momentum)",
+        "effects": [
+          "zone(Live Ground, 5 m, 4 s): damage 12 P every 0.5 s, applyPrimer(shock)"
+        ],
+        "icd": 6,
+        "cue": {
+          "glyph": "set.dps.stormtread",
+          "show": "worldRing"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+6% Sweep**.",
+      "b4": "Storm Gash adds **1** Momentum. Momentum pips last **9 s** (from 6 s).",
+      "b6": "<u>When Discharge spends 4 Momentum</u>, it leaves Live Ground for 4 s (5 m): **12 P**◊ every 0.5 s, and it Shocks."
+    }
+  },
+  {
+    "id": "dps.knifecaster.set",
+    "spec": "dps.knifecaster",
+    "name": "Fanmaker's Bandolier",
+    "emblem": "set.dps.knifecaster",
+    "setLine": {
+      "attr": "deftness"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Fanmaker's Hood",
+        "baseVariant": "helm.dps.leather"
+      },
+      "armor": {
+        "name": "Fanmaker's Jerkin",
+        "baseVariant": "armor.dps.leather"
+      },
+      "grips": {
+        "name": "Fanmaker's Grips",
+        "baseVariant": "grips.dps.leather"
+      },
+      "boots": {
+        "name": "Fanmaker's Treads",
+        "baseVariant": "boots.dps.leather"
+      },
+      "charm": {
+        "name": "Fanmaker's Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Fanmaker's Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "echo",
+          "value": 4.5
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "ability dps.kc.flick3: Mark applies to all targets",
+          "ability dps.kc.recall: refund cap +8"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onDodge",
+          "filter": {
+            "by": "Backflip Toss"
+          }
+        },
+        "effects": [
+          "damage(3 knives at the nearest enemies, 30 P each)",
+          "applyPrimer(mark) on each"
+        ],
+        "icd": 4,
+        "cue": {
+          "glyph": "set.dps.knifecaster",
+          "show": "procFlash"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+4.5% Echo**.",
+      "b4": "Fanned Sigils Marks **every** enemy it hits (not only the first). Recall Blades' total refund rises to **20** Verve (from 12).",
+      "b6": "<u>When you use Backflip Toss</u>, it throws a fan of three knives (**30 P**◊ each) that Mark."
+    }
+  },
+  {
+    "id": "rogue.cutthroat.set",
+    "spec": "rogue.cutthroat",
+    "name": "Paid-in-Full Garb",
+    "emblem": "set.rogue.cutthroat",
+    "setLine": {
+      "attr": "deftness"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Paid-in-Full Hood",
+        "baseVariant": "helm.dps.leather"
+      },
+      "armor": {
+        "name": "Paid-in-Full Jerkin",
+        "baseVariant": "armor.dps.leather"
+      },
+      "grips": {
+        "name": "Paid-in-Full Grips",
+        "baseVariant": "grips.dps.leather"
+      },
+      "boots": {
+        "name": "Paid-in-Full Treads",
+        "baseVariant": "boots.dps.leather"
+      },
+      "charm": {
+        "name": "Paid-in-Full Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Paid-in-Full Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "ruin",
+          "value": 12
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "status-duration: st.rog.veil applied by rog.roll 2 → 4 s",
+          "ability rog.jab3 gain +5"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onSpend",
+          "filter": {
+            "by": "Settle the Tally spending five notches"
+          }
+        },
+        "effects": [
+          "grantAttr(brisk, +12%, 5 s)",
+          "refund(dodge, 50% of one charge's cooldown)"
+        ],
+        "icd": 6,
+        "family": "cd-refund",
+        "cue": {
+          "glyph": "set.rogue.cutthroat",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+12% Ruin**.",
+      "b4": "Fade Roll's Veiled lasts **4 s** (from 2 s). Venom Twist builds **20** Tally (from 15).",
+      "b6": "<u>When Settle the Tally spends five notches</u>, you gain **+12%**◊ Briskness for 5 s and Fade Roll recovers half a charge's recharge."
+    }
+  },
+  {
+    "id": "rogue.venomcraft.set",
+    "spec": "rogue.venomcraft",
+    "name": "Stillroom Kit",
+    "emblem": "set.rogue.venomcraft",
+    "setLine": {
+      "attr": "siphon"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Stillroom Hood",
+        "baseVariant": "helm.dps.leather"
+      },
+      "armor": {
+        "name": "Stillroom Jerkin",
+        "baseVariant": "armor.dps.leather"
+      },
+      "grips": {
+        "name": "Stillroom Grips",
+        "baseVariant": "grips.dps.leather"
+      },
+      "boots": {
+        "name": "Stillroom Treads",
+        "baseVariant": "boots.dps.leather"
+      },
+      "charm": {
+        "name": "Stillroom Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Stillroom Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "fester",
+          "value": 9
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "status-duration: st.rog.venom 8 → 11 s",
+          "ability rog.vc.septic radius ×1.5"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onKill",
+          "filter": {
+            "by": "any kill"
+          }
+        },
+        "condition": "the enemy carried your Venom",
+        "effects": [
+          "damage(enemiesAround(4 m), 50% of the Venom damage it still had to take)",
+          "dot(Venom, 2 stacks) on those enemies"
+        ],
+        "icd": 1,
+        "cue": {
+          "glyph": "set.rogue.venomcraft",
+          "show": "procFlash"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+9% Fester**.",
+      "b4": "Your Venom lasts **11 s** (from 8 s). Turn Septic copies stacks to enemies within **6 m** (from 4 m).",
+      "b6": "<u>When an enemy carrying your Venom dies</u>, **50%**◊ of the Venom damage it still had to take hits enemies within 4 m at once, and they gain 2 Venom stacks."
+    }
+  },
+  {
+    "id": "rogue.smokehand.set",
+    "spec": "rogue.smokehand",
+    "name": "Nobody's Coat",
+    "emblem": "set.rogue.smokehand",
+    "setLine": {
+      "attr": "deftness"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Nobody's Hood",
+        "baseVariant": "helm.dps.leather"
+      },
+      "armor": {
+        "name": "Nobody's Jerkin",
+        "baseVariant": "armor.dps.leather"
+      },
+      "grips": {
+        "name": "Nobody's Grips",
+        "baseVariant": "grips.dps.leather"
+      },
+      "boots": {
+        "name": "Nobody's Treads",
+        "baseVariant": "boots.dps.leather"
+      },
+      "charm": {
+        "name": "Nobody's Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Nobody's Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "footwork",
+          "value": 9
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "status-duration: Shrouded +1 s",
+          "ability rog.sh.tap3 duration ×1.5"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onCcDealt",
+          "filter": {
+            "by": "Cosh, Dark Arrival, or any stun or silence of yours"
+          }
+        },
+        "effects": [
+          "status(damage dealt to that enemy, +10%, 3 s)",
+          "resource(10)"
+        ],
+        "icd": 4,
+        "cue": {
+          "glyph": "set.rogue.smokehand",
+          "show": "procFlash"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+9% Footwork**.",
+      "b4": "Shrouded lasts **1 s** longer. Cosh's stun lasts **1.2 s** (from 0.8 s).",
+      "b6": "<u>When you stun or silence an enemy</u>, you deal **10%**◊ more damage to it for 3 s and gain 10 Tally."
+    }
+  },
+  {
+    "id": "mage.starscribe.set",
+    "spec": "mage.starscribe",
+    "name": "Fixed-Star Folio",
+    "emblem": "set.mage.starscribe",
+    "setLine": {
+      "attr": "acuity"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Fixed-Star Cowl",
+        "baseVariant": "helm.dps.cloth"
+      },
+      "armor": {
+        "name": "Fixed-Star Robe",
+        "baseVariant": "armor.dps.cloth"
+      },
+      "grips": {
+        "name": "Fixed-Star Wraps",
+        "baseVariant": "grips.dps.cloth"
+      },
+      "boots": {
+        "name": "Fixed-Star Slippers",
+        "baseVariant": "boots.dps.cloth"
+      },
+      "charm": {
+        "name": "Fixed-Star Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Fixed-Star Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "opportune",
+          "value": 140
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "addEffect mage.bolt3: status st.marked on the first enemy hit",
+          "ability mage.bolt3 gain +4"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onDetonate",
+          "filter": {
+            "by": "Lodestar Bolt"
+          }
+        },
+        "effects": [
+          "status(next Lodestar Bolt cast time −35%, 10 s)",
+          "status(next Lodestar Bolt damage +10%, 10 s)"
+        ],
+        "icd": 6,
+        "cue": {
+          "glyph": "set.mage.starscribe",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+140 Opportune**.",
+      "b4": "Inkfire Lance Marks the first enemy it hits and restores **12** Ink (from 8).",
+      "b6": "<u>When Lodestar Bolt detonates a primer</u>, your next Lodestar Bolt within 10 s charges **35%** faster. It also deals **10%**◊ more damage."
+    }
+  },
+  {
+    "id": "mage.emberquill.set",
+    "spec": "mage.emberquill",
+    "name": "Singed Vellum Smock",
+    "emblem": "set.mage.emberquill",
+    "setLine": {
+      "attr": "acuity"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Singed Cowl",
+        "baseVariant": "helm.dps.cloth"
+      },
+      "armor": {
+        "name": "Singed Robe",
+        "baseVariant": "armor.dps.cloth"
+      },
+      "grips": {
+        "name": "Singed Wraps",
+        "baseVariant": "grips.dps.cloth"
+      },
+      "boots": {
+        "name": "Singed Slippers",
+        "baseVariant": "boots.dps.cloth"
+      },
+      "charm": {
+        "name": "Singed Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Singed Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "brisk",
+          "value": 6
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "gauge: Heat from mage.eq.stroke3 +1",
+          "ability mage.eq.brand: Heat kept after an instant cast 0 → 1"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onHeavy",
+          "filter": {
+            "by": "Brandscript"
+          }
+        },
+        "condition": "gaugeFull (cast at 5 Heat)",
+        "effects": [
+          "dot(enemies it hits, 10 P a second, 4 s)",
+          "resource(10)"
+        ],
+        "icd": 3,
+        "cue": {
+          "glyph": "set.mage.emberquill",
+          "show": "procFlash"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+6% Briskness**.",
+      "b4": "Cinder Signature adds **2** Heat (from 1). An instant Brandscript leaves you **1** Heat instead of none.",
+      "b6": "<u>When you release an instant Brandscript</u>, enemies it hits burn for **10 P**◊ a second for 4 s and you regain 10 Ink."
+    }
+  },
+  {
+    "id": "mage.hoarfrost.set",
+    "spec": "mage.hoarfrost",
+    "name": "Stillwater Mantle",
+    "emblem": "set.mage.hoarfrost",
+    "setLine": {
+      "attr": "bearing"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Stillwater Cowl",
+        "baseVariant": "helm.dps.cloth"
+      },
+      "armor": {
+        "name": "Stillwater Robe",
+        "baseVariant": "armor.dps.cloth"
+      },
+      "grips": {
+        "name": "Stillwater Wraps",
+        "baseVariant": "grips.dps.cloth"
+      },
+      "boots": {
+        "name": "Stillwater Slippers",
+        "baseVariant": "boots.dps.cloth"
+      },
+      "charm": {
+        "name": "Stillwater Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Stillwater Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "grip",
+          "value": 8
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "ability mage.hf.quill3 duration ×1.5",
+          "ability mage.hf.shell duration ×1.33"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onShieldBroken",
+          "filter": {
+            "by": "Hoar Shell, or any skill-made shield on you"
+          }
+        },
+        "effects": [
+          "applyPrimer(chill) on enemiesAround(4 m)",
+          "status(root, 1.5 s) on enemiesAround(4 m)"
+        ],
+        "icd": 6,
+        "cue": {
+          "glyph": "set.mage.hoarfrost",
+          "show": "worldRing"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+8% Grip**.",
+      "b4": "Hoar Spike's slow lasts **3 s** (from 2 s). Hoar Shell lasts **4 s** (from 3 s).",
+      "b6": "<u>When a shield on you breaks</u>, enemies within 4 m are Chilled and rooted for **1.5 s**."
+    }
+  },
+  {
+    "id": "healer.dawnmender.set",
+    "spec": "healer.dawnmender",
+    "name": "First Light Linens",
+    "emblem": "set.healer.dawnmender",
+    "setLine": {
+      "attr": "upwell"
+    },
+    "pieces": {
+      "helm": {
+        "name": "First Light Cowl",
+        "baseVariant": "helm.healer.cloth"
+      },
+      "armor": {
+        "name": "First Light Robe",
+        "baseVariant": "armor.healer.cloth"
+      },
+      "grips": {
+        "name": "First Light Wraps",
+        "baseVariant": "grips.healer.cloth"
+      },
+      "boots": {
+        "name": "First Light Slippers",
+        "baseVariant": "boots.healer.cloth"
+      },
+      "charm": {
+        "name": "First Light Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "First Light Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "bloom",
+          "value": 9
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "ability heal.lance gain +3",
+          "ability heal.lance: refund per detonation +2"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onDodge",
+          "filter": {
+            "by": "Glimmer Hop"
+          }
+        },
+        "effects": [
+          "zone(Landing Light, 3 m, 4 s) where you land: heal 20 P a second"
+        ],
+        "icd": 6,
+        "cue": {
+          "glyph": "set.healer.dawnmender",
+          "show": "worldRing"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+9% Bloom**.",
+      "b4": "Prism Lance restores **9** Glow (from 6) and refunds **7** per detonation (from 5).",
+      "b6": "<u>When you use Glimmer Hop</u>, it leaves a Landing Light where you land for 4 s (3 m): allies inside heal **20 P**◊ a second."
+    }
+  },
+  {
+    "id": "healer.sunlancer.set",
+    "spec": "healer.sunlancer",
+    "name": "Meridian Harness",
+    "emblem": "set.healer.sunlancer",
+    "setLine": {
+      "attr": "acuity"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Meridian Cowl",
+        "baseVariant": "helm.dps.cloth"
+      },
+      "armor": {
+        "name": "Meridian Robe",
+        "baseVariant": "armor.dps.cloth"
+      },
+      "grips": {
+        "name": "Meridian Wraps",
+        "baseVariant": "grips.dps.cloth"
+      },
+      "boots": {
+        "name": "Meridian Slippers",
+        "baseVariant": "boots.dps.cloth"
+      },
+      "charm": {
+        "name": "Meridian Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Meridian Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "opportune",
+          "value": 140
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "status-duration: st.ignited applied by heal.sl.dart3 +3 s",
+          "ability heal.sl.zenith radius (width) ×1.25"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onDetonate",
+          "filter": {
+            "by": "Zenith Lance"
+          }
+        },
+        "effects": [
+          "status(next Zenith Lance cast time −30%, 10 s); −50% if the cast detonated 2 or more enemies"
+        ],
+        "icd": 6,
+        "cue": {
+          "glyph": "set.healer.sunlancer",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+140 Opportune**.",
+      "b4": "Ignited from Flare Lance lasts **3 s** longer. Zenith Lance's beam is **2.5 m** wide (from 2 m).",
+      "b6": "<u>When Zenith Lance detonates a primer</u>, your next Zenith Lance within 10 s casts **30%** faster. If it detonated 2 or more enemies, it casts **50%** faster."
+    }
+  },
+  {
+    "id": "healer.prismward.set",
+    "spec": "healer.prismward",
+    "name": "Glazier's Habit",
+    "emblem": "set.healer.prismward",
+    "setLine": {
+      "attr": "acuity"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Glazier's Cowl",
+        "baseVariant": "helm.healer.cloth"
+      },
+      "armor": {
+        "name": "Glazier's Robe",
+        "baseVariant": "armor.healer.cloth"
+      },
+      "grips": {
+        "name": "Glazier's Wraps",
+        "baseVariant": "grips.healer.cloth"
+      },
+      "boots": {
+        "name": "Glazier's Slippers",
+        "baseVariant": "boots.healer.cloth"
+      },
+      "charm": {
+        "name": "Glazier's Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Glazier's Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "shieldcraft",
+          "value": 9
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "ability heal.pw.dart3 healing (shield amount) ×1.5",
+          "ability heal.pw.dart3 duration ×1.4"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onShieldApplied",
+          "filter": {
+            "by": "Setting Dart, Prism Shell, or any shield a skill of yours places"
+          }
+        },
+        "effects": [
+          "partyDr(5%, while that shield holds, at most 6 s) on the shielded ally"
+        ],
+        "icd": 3,
+        "family": "party-dr",
+        "cue": {
+          "glyph": "set.healer.prismward",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+9% Shieldcraft**.",
+      "b4": "Setting Dart's shield is **60 P** (from 40 P) and lasts **7 s** (from 5 s).",
+      "b6": "<u>When you place a shield</u>, its holder takes **5%**◊ less damage while it holds (at most 6 s). Once every 3 s per ally."
+    }
+  },
+  {
+    "id": "priest.vigilkeeper.set",
+    "spec": "priest.vigilkeeper",
+    "name": "Night-Office Cassock",
+    "emblem": "set.priest.vigilkeeper",
+    "setLine": {
+      "attr": "upwell"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Night-Office Cowl",
+        "baseVariant": "helm.healer.cloth"
+      },
+      "armor": {
+        "name": "Night-Office Robe",
+        "baseVariant": "armor.healer.cloth"
+      },
+      "grips": {
+        "name": "Night-Office Wraps",
+        "baseVariant": "grips.healer.cloth"
+      },
+      "boots": {
+        "name": "Night-Office Slippers",
+        "baseVariant": "boots.healer.cloth"
+      },
+      "charm": {
+        "name": "Night-Office Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Night-Office Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "thrift",
+          "value": 4.5
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "priest.psalm3: custom effect priest.mend_lowest power 0.30 → 0.45",
+          "priest.psalm3: custom effect priest.mend_lowest radius 12 → 15"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onFinisher",
+          "filter": {
+            "by": "Hymnal Flare"
+          }
+        },
+        "effects": [
+          "heal(the ally it mends, 10 P)",
+          "hot(that ally, Tended, 3 s; or extendStatus(Tended, +2 s) if they have it)"
+        ],
+        "icd": 2,
+        "cue": {
+          "glyph": "set.priest.vigilkeeper",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+4.5% Thrift**.",
+      "b4": "Hymnal Flare's mend heals **45 P** (from 30 P) and reaches **15 m** (from 12 m).",
+      "b6": "<u>When Hymnal Flare mends an ally</u>, they heal **10 P**◊ more and are Tended for 3 s, or their Tended lasts 2 s longer."
+    }
+  },
+  {
+    "id": "priest.votary.set",
+    "spec": "priest.votary",
+    "name": "Promise-Keeper's Stole",
+    "emblem": "set.priest.votary",
+    "setLine": {
+      "attr": "resolve"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Promise-Keeper's Cowl",
+        "baseVariant": "helm.healer.cloth"
+      },
+      "armor": {
+        "name": "Promise-Keeper's Robe",
+        "baseVariant": "armor.healer.cloth"
+      },
+      "grips": {
+        "name": "Promise-Keeper's Wraps",
+        "baseVariant": "grips.healer.cloth"
+      },
+      "boots": {
+        "name": "Promise-Keeper's Slippers",
+        "baseVariant": "boots.healer.cloth"
+      },
+      "charm": {
+        "name": "Promise-Keeper's Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Promise-Keeper's Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "shieldcraft",
+          "value": 9
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "status-duration: Vow 12 → 15 s",
+          "addEffect priest.vo.flick3: status st.marked on its target"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onDetonate",
+          "filter": {
+            "by": "Reckoning Word"
+          }
+        },
+        "effects": [
+          "shield(lowest Vowed ally, 80 P, 6 s)",
+          "extendStatus(that ally's Vow, +4 s, never past 15 s)"
+        ],
+        "icd": 6,
+        "family": "proc-shield",
+        "cue": {
+          "glyph": "set.priest.votary",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+9% Shieldcraft**.",
+      "b4": "Vows last **15 s** (from 12 s). Vow-Giver also Marks the enemy it strikes.",
+      "b6": "<u>When Reckoning Word detonates a primer</u>, the most hurt ally with a Vow gains a shield of **80 P**◊ for 6 s and their Vow lasts 4 s longer (never past 15 s)."
+    }
+  },
+  {
+    "id": "priest.dirgecaller.set",
+    "spec": "priest.dirgecaller",
+    "name": "Graveside Weeds",
+    "emblem": "set.priest.dirgecaller",
+    "setLine": {
+      "attr": "acuity"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Graveside Cowl",
+        "baseVariant": "helm.dps.cloth"
+      },
+      "armor": {
+        "name": "Graveside Robe",
+        "baseVariant": "armor.dps.cloth"
+      },
+      "grips": {
+        "name": "Graveside Wraps",
+        "baseVariant": "grips.dps.cloth"
+      },
+      "boots": {
+        "name": "Graveside Slippers",
+        "baseVariant": "boots.dps.cloth"
+      },
+      "charm": {
+        "name": "Graveside Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Graveside Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "fester",
+          "value": 9
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "addEffect priest.dc.note3: status Undertone (8 P shadow a second, 6 s; refreshes, does not stack; counts as a lingering effect; adds one Verse per cast)",
+          "ability priest.dc.requiem: self-heal share 0.30 → 0.40"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onHeavy",
+          "filter": {
+            "by": "Requiem"
+          }
+        },
+        "condition": "gaugeFull (3 Verses)",
+        "effects": [
+          "grantAttr(fester, +12%, 6 s)",
+          "rule: this Requiem keeps 1 Verse"
+        ],
+        "icd": 5,
+        "cue": {
+          "glyph": "set.priest.dirgecaller",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+9% Fester**.",
+      "b4": "Falling Cadence also leaves Undertone on its target: **8 P** shadow a second for 6 s. It is a lingering effect of yours and adds a Verse. Requiem heals you for **40%** of its damage (from 30%).",
+      "b6": "<u>When Requiem is released at 3 Verses</u>, you keep 1 Verse and gain **+12%**◊ Fester for 6 s."
+    }
+  },
+  {
+    "id": "ashbinder.fiendleash.set",
+    "spec": "ashbinder.fiendleash",
+    "name": "Ashkennel Tack",
+    "emblem": "set.ashbinder.fiendleash",
+    "setLine": {
+      "attr": "acuity"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Ashkennel Hood",
+        "baseVariant": "helm.dps.leather"
+      },
+      "armor": {
+        "name": "Ashkennel Jerkin",
+        "baseVariant": "armor.dps.leather"
+      },
+      "grips": {
+        "name": "Ashkennel Grips",
+        "baseVariant": "grips.dps.leather"
+      },
+      "boots": {
+        "name": "Ashkennel Treads",
+        "baseVariant": "boots.dps.leather"
+      },
+      "charm": {
+        "name": "Ashkennel Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Ashkennel Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "linger",
+          "value": 6
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "ability ash.flick3 gain +4",
+          "addEffect ash.flick3: status st.ignited"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onDetonate",
+          "filter": {
+            "by": "Cinderheart"
+          }
+        },
+        "effects": [
+          "damage(each fiend you have out bites its own target once, 100% of its bite; with none out, one ember-imp bite of 40 P on the target)",
+          "extendStatus(your fiends, +1 s, at most +4 s each)"
+        ],
+        "icd": 3,
+        "cue": {
+          "glyph": "set.ashbinder.fiendleash",
+          "show": "procFlash"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+6% Linger**.",
+      "b4": "Furnace Dart restores **12** Kindling (from 8) and Ignites the enemies it pierces.",
+      "b6": "<u>When Cinderheart detonates a primer</u>, each fiend you have out bites its target at once for **100%**◊ of its bite and stays 1 s longer (at most +4 s each). With no fiend out, an ember-imp bites the target for **40 P**◊."
+    }
+  },
+  {
+    "id": "ashbinder.slowburn.set",
+    "spec": "ashbinder.slowburn",
+    "name": "Banked-Coal Wraps",
+    "emblem": "set.ashbinder.slowburn",
+    "setLine": {
+      "attr": "acuity"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Banked-Coal Hood",
+        "baseVariant": "helm.dps.leather"
+      },
+      "armor": {
+        "name": "Banked-Coal Jerkin",
+        "baseVariant": "armor.dps.leather"
+      },
+      "grips": {
+        "name": "Banked-Coal Grips",
+        "baseVariant": "grips.dps.leather"
+      },
+      "boots": {
+        "name": "Banked-Coal Treads",
+        "baseVariant": "boots.dps.leather"
+      },
+      "charm": {
+        "name": "Banked-Coal Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Banked-Coal Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "fester",
+          "value": 9
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "status-duration: Smoulder 10 → 14 s",
+          "ability ash.sb.flick3: stacks applied +1"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onHeavy",
+          "filter": {
+            "by": "Stoke"
+          }
+        },
+        "condition": "the target is at 5 Smoulder",
+        "effects": [
+          "heal(self, 1% max HP per Smouldering enemy within 10 m, up to 6%)",
+          "dot(Smoulder, +1 stack) on each enemy Stoke reaches"
+        ],
+        "icd": 5,
+        "cue": {
+          "glyph": "set.ashbinder.slowburn",
+          "show": "procFlash"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+9% Fester**.",
+      "b4": "Smoulder lasts **14 s** (from 10 s). Raked Coals adds **2** stacks (from 1).",
+      "b6": "<u>When Stoke hits an enemy at full Smoulder</u>, it throws 1 more stack to each enemy it reaches and you heal **1%**◊ of your max health for each Smouldering enemy within 10 m (up to 6%)."
+    }
+  },
+  {
+    "id": "ashbinder.kilnburst.set",
+    "spec": "ashbinder.kilnburst",
+    "name": "Kilnwhite Leathers",
+    "emblem": "set.ashbinder.kilnburst",
+    "setLine": {
+      "attr": "acuity"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Kilnwhite Hood",
+        "baseVariant": "helm.dps.leather"
+      },
+      "armor": {
+        "name": "Kilnwhite Jerkin",
+        "baseVariant": "armor.dps.leather"
+      },
+      "grips": {
+        "name": "Kilnwhite Grips",
+        "baseVariant": "grips.dps.leather"
+      },
+      "boots": {
+        "name": "Kilnwhite Treads",
+        "baseVariant": "boots.dps.leather"
+      },
+      "charm": {
+        "name": "Kilnwhite Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Kilnwhite Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "ruin",
+          "value": 12
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "status-duration: st.ignited applied by ash.kb.shot3 +3 s",
+          "ability ash.kb.crucible range +4"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onCrit",
+          "filter": {
+            "by": "Crucible Bolt"
+          }
+        },
+        "effects": [
+          "zone(Slagpool, 3 m, 4 s) under the target: damage 15 P every 0.5 s, applyPrimer(ignite)",
+          "resource(15)"
+        ],
+        "icd": 6,
+        "cue": {
+          "glyph": "set.ashbinder.kilnburst",
+          "show": "worldRing"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+12% Ruin**.",
+      "b4": "Ignited from White Shot lasts **3 s** longer. Crucible Bolt reaches **30 m** (from 26 m).",
+      "b6": "<u>When Crucible Bolt crits</u>, you regain 15 Kindling and a Slagpool opens under the target for 4 s (3 m): **15 P**◊ every 0.5 s, and it Ignites."
+    }
+  },
+  {
+    "id": "snarewright.gripline.set",
+    "spec": "snarewright.gripline",
+    "name": "Tripwarden's Motley",
+    "emblem": "set.snarewright.gripline",
+    "setLine": {
+      "attr": "deftness"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Tripwarden's Cap",
+        "baseVariant": "helm.dps.hide"
+      },
+      "armor": {
+        "name": "Tripwarden's Coat",
+        "baseVariant": "armor.dps.hide"
+      },
+      "grips": {
+        "name": "Tripwarden's Mitts",
+        "baseVariant": "grips.dps.hide"
+      },
+      "boots": {
+        "name": "Tripwarden's Boots",
+        "baseVariant": "boots.dps.hide"
+      },
+      "charm": {
+        "name": "Tripwarden's Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Tripwarden's Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "grip",
+          "value": 8
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "status-duration: st.marked applied by snare.shot3 +4 s",
+          "snare.longdraw: projectile pierce 2 → 3"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onDodge",
+          "filter": {
+            "by": "Briar Tumble"
+          }
+        },
+        "effects": [
+          "zone(Burr Snare trap, 2 m, waits 10 s) where you started: damage 30 P, root 1.5 s, applyPrimer(mark) on the first enemy to enter"
+        ],
+        "icd": 6,
+        "cue": {
+          "glyph": "set.snarewright.gripline",
+          "show": "worldRing"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+8% Grip**.",
+      "b4": "Broadhead's Mark lasts **4 s** longer. Longdraw pierces **4** enemies (from 3).",
+      "b6": "<u>When you use Briar Tumble</u>, it drops a Burr Snare where you started (arms in 0.5 s, waits 10 s): the first enemy within 2 m takes **30 P**◊, is rooted 1.5 s and Marked."
+    }
+  },
+  {
+    "id": "snarewright.farshot.set",
+    "spec": "snarewright.farshot",
+    "name": "Long Quiet Mantle",
+    "emblem": "set.snarewright.farshot",
+    "setLine": {
+      "attr": "brawn"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Long Quiet Cap",
+        "baseVariant": "helm.dps.hide"
+      },
+      "armor": {
+        "name": "Long Quiet Coat",
+        "baseVariant": "armor.dps.hide"
+      },
+      "grips": {
+        "name": "Long Quiet Mitts",
+        "baseVariant": "grips.dps.hide"
+      },
+      "boots": {
+        "name": "Long Quiet Boots",
+        "baseVariant": "boots.dps.hide"
+      },
+      "charm": {
+        "name": "Long Quiet Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Long Quiet Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "ruin",
+          "value": 12
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "gauge: Steady build interval 1.0 → 0.8 s",
+          "ability snare.fs.vault: pips kept 0 → 1"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onHeavy",
+          "filter": {
+            "by": "Held Breath"
+          }
+        },
+        "condition": "gaugeFull (3 Steady)",
+        "effects": [
+          "damage(one enemy behind the target on the line, 50% of the shot)",
+          "resource(12)"
+        ],
+        "icd": 6,
+        "cue": {
+          "glyph": "set.snarewright.farshot",
+          "show": "procFlash"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+12% Ruin**.",
+      "b4": "Steady pips build every **0.8 s** standing still (from 1 s). Bowstring Vault keeps **1** pip instead of clearing them.",
+      "b6": "<u>When Held Breath is loosed at 3 Steady</u>, it pierces to one enemy behind the target for **50%**◊ of its damage and you regain 12 Tension."
+    }
+  },
+  {
+    "id": "snarewright.wayfarer.set",
+    "spec": "snarewright.wayfarer",
+    "name": "Dust-of-the-Road Leathers",
+    "emblem": "set.snarewright.wayfarer",
+    "setLine": {
+      "attr": "deftness"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Roaddust Cap",
+        "baseVariant": "helm.dps.hide"
+      },
+      "armor": {
+        "name": "Roaddust Coat",
+        "baseVariant": "armor.dps.hide"
+      },
+      "grips": {
+        "name": "Roaddust Mitts",
+        "baseVariant": "grips.dps.hide"
+      },
+      "boots": {
+        "name": "Roaddust Boots",
+        "baseVariant": "boots.dps.hide"
+      },
+      "charm": {
+        "name": "Roaddust Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Roaddust Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "stride",
+          "value": 4.5
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "ability snare.wf.shot3: stacks applied +1",
+          "addEffect snare.wf.shot3: status st.marked on its target"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onDetonate",
+          "filter": {
+            "by": "Hatchet Rush"
+          }
+        },
+        "effects": [
+          "refund(dodge, 50% of one charge's cooldown)",
+          "moveBurst(20%, 2 s)"
+        ],
+        "icd": 6,
+        "family": "cd-refund",
+        "cue": {
+          "glyph": "set.snarewright.wayfarer",
+          "show": "procFlash"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+4.5% Stride**.",
+      "b4": "Parting Barb adds **2** Toxin stacks (from 1) and Marks its target.",
+      "b6": "<u>When Hatchet Rush detonates a primer</u>, Brushrunner recovers half a charge's recharge and you move **20%**◊ faster for 2 s."
+    }
+  },
+  {
+    "id": "galecarver.thunderhead.set",
+    "spec": "galecarver.thunderhead",
+    "name": "Postcarver's Oilskins",
+    "emblem": "set.galecarver.thunderhead",
+    "setLine": {
+      "attr": "acuity"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Postcarver's Cap",
+        "baseVariant": "helm.dps.hide"
+      },
+      "armor": {
+        "name": "Postcarver's Coat",
+        "baseVariant": "armor.dps.hide"
+      },
+      "grips": {
+        "name": "Postcarver's Mitts",
+        "baseVariant": "grips.dps.hide"
+      },
+      "boots": {
+        "name": "Postcarver's Boots",
+        "baseVariant": "boots.dps.hide"
+      },
+      "charm": {
+        "name": "Postcarver's Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Postcarver's Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "reach",
+          "value": 4.5
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "gale.spark3: maxTargets 2 → 3",
+          "status-duration: st.shocked applied by gale.spark3 +2 s"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onDetonate",
+          "filter": {
+            "by": "Stormnail"
+          }
+        },
+        "effects": [
+          "damage(each of your posts pulses once, 100% of its pulse; with none out, a 50 P bolt within 3 m of the target)"
+        ],
+        "icd": 2,
+        "cue": {
+          "glyph": "set.galecarver.thunderhead",
+          "show": "procFlash"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+4.5% Reach**.",
+      "b4": "Thunderlash strikes the first **3** enemies on its line (from 2). Shocked from Thunderlash lasts **2 s** longer.",
+      "b6": "<u>When Stormnail detonates a primer</u>, each of your posts pulses at once for **100%**◊ of its pulse. With no post out, a bolt strikes for **50 P**◊ within 3 m of the target."
+    }
+  },
+  {
+    "id": "galecarver.rainpost.set",
+    "spec": "galecarver.rainpost",
+    "name": "Rainbarrel Wools",
+    "emblem": "set.galecarver.rainpost",
+    "setLine": {
+      "attr": "upwell"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Rainbarrel Cap",
+        "baseVariant": "helm.healer.hide"
+      },
+      "armor": {
+        "name": "Rainbarrel Coat",
+        "baseVariant": "armor.healer.hide"
+      },
+      "grips": {
+        "name": "Rainbarrel Mitts",
+        "baseVariant": "grips.healer.hide"
+      },
+      "boots": {
+        "name": "Rainbarrel Boots",
+        "baseVariant": "boots.healer.hide"
+      },
+      "charm": {
+        "name": "Rainbarrel Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Rainbarrel Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "reach",
+          "value": 4.5
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "ability gale.rp.flick3: heal targets 1 → 2",
+          "ability gale.rp.flick3 gain +3"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onDodge",
+          "filter": {
+            "by": "Mistform"
+          }
+        },
+        "effects": [
+          "zone(Soft Rain, 4 m, 3 s) around you: partyDr(10%) and heal 15 P a second"
+        ],
+        "icd": 6,
+        "family": "party-dr",
+        "cue": {
+          "glyph": "set.galecarver.rainpost",
+          "show": "worldRing"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+4.5% Reach**.",
+      "b4": "Mending Drop heals the **two** most hurt allies within 12 m and restores **9** Rain (from 6).",
+      "b6": "<u>When you use Mistform</u>, Soft Rain stays around that spot for 3 s (4 m). Allies inside take **10%**◊ less damage and heal **15 P**◊ a second."
+    }
+  },
+  {
+    "id": "galecarver.groundwire.set",
+    "spec": "galecarver.groundwire",
+    "name": "Lineman's Copper",
+    "emblem": "set.galecarver.groundwire",
+    "setLine": {
+      "attr": "resolve"
+    },
+    "pieces": {
+      "helm": {
+        "name": "Lineman's Cap",
+        "baseVariant": "helm.dps.hide"
+      },
+      "armor": {
+        "name": "Lineman's Coat",
+        "baseVariant": "armor.dps.hide"
+      },
+      "grips": {
+        "name": "Lineman's Mitts",
+        "baseVariant": "grips.dps.hide"
+      },
+      "boots": {
+        "name": "Lineman's Boots",
+        "baseVariant": "boots.dps.hide"
+      },
+      "charm": {
+        "name": "Lineman's Charm",
+        "baseVariant": "charm.set"
+      },
+      "signet": {
+        "name": "Lineman's Signet",
+        "baseVariant": "signet.set"
+      }
+    },
+    "bonus2": {
+      "attune": {
+        "attunement": 180,
+        "extra": {
+          "attr": "sweep",
+          "value": 6
+        }
+      }
+    },
+    "bonus4": {
+      "bind": {
+        "notation": [
+          "ability gale.gw.strike3 gain +4",
+          "ability gale.gw.strike3: Shocked also applied to 1 enemy within 4 m"
+        ]
+      }
+    },
+    "bonus6": {
+      "crown": {
+        "trigger": {
+          "kind": "onDetonate",
+          "filter": {
+            "by": "Ground Out"
+          }
+        },
+        "effects": [
+          "grantAttr(brisk, +4%, 4 s) for party(8 m) and self"
+        ],
+        "icd": 4,
+        "cue": {
+          "glyph": "set.galecarver.groundwire",
+          "show": "buffStrip"
+        }
+      }
+    },
+    "text": {
+      "b2": "**+180 Attunement** and **+6% Sweep**.",
+      "b4": "Live Notch builds **14** Static (from 10), and its Shock arcs to **one more** enemy within 4 m.",
+      "b6": "<u>When Ground Out detonates a primer</u>, you and allies within 8 m gain **+4%**◊ Briskness for 4 s."
+    }
+  }
+]

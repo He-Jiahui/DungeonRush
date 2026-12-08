@@ -1,3 +1,4 @@
+import {powerBuild,permanentMods,bindAbility} from '../data/gear/build';
 import {gearConversions} from '../data/gear/conversions';
 import {SLOT_WEIGHT} from '../data/gear/budget';
 import {mainPool} from '../data/gear/lines';
@@ -180,8 +181,8 @@ export function levelStats(cls: ClassDef, level: number): Stats {
 
 interface Build { cls: ClassDef; level: number; talents: Record<string, number>; gear: Item[] }
 
-function buildStats(b: Build,fixedReserve=false): Stats {
-  const mods: StatMod[] = [];
+function buildStats(b: Build,fixedReserve=false,index:SpecIndex=0): Stats {
+  const mods:StatMod[]=permanentMods(b.gear,specOf({classKey:b.cls.key,spec:index}));
   for (const it of b.gear) {
     for (const m of it.stats) if (Number.isFinite(m.add ?? 0) && Number.isFinite(m.mul ?? 1)) mods.push(fixedReserve && !it.legacy && m.stat==='maxResource'?{stat:'resourceRegen',add:(m.add??0)*.04}:m);
     if (it.perk?.mods && perkActiveFor(it, b.cls.key)) rankedStatMods(it.perk.mods, 1, mods);
@@ -227,7 +228,7 @@ function averageBuild(cls: ClassKey, level: number, score: number,index:SpecInde
 /** sheet stats: class base + level + gear + talent/perk stat mods. Passive statuses are applied by the sim at spawn, so they are not folded in here. */
 export function computeStats(p: Profile, cls: ClassKey): Stats {
   const b=playerBuild(p,cls),spec=specOf({classKey:cls,spec:p.roles[cls].spec ?? 0});
-  return buildStats({...b,cls:{...b.cls,baseStats:spec.baseStats}},spec.resourceCapFixed);
+  return buildStats({...b,cls:{...b.cls,baseStats:spec.baseStats}},spec.resourceCapFixed,spec.index);
 }
 
 // ───────── ability resolution ─────────
@@ -411,8 +412,13 @@ function memberSpec(cls: ClassKey,b:Build,isPlayer:boolean,index:SpecIndex=0,ids
     if (mod.kind === 'flag' && !flags.includes(mod.flag)) flags.push(mod.flag);
     else if (mod.kind === 'passive' && !passives.includes(mod.status)) passives.push(mod.status);
   }
+  const powers=powerBuild(b.gear,spec,ids);
+  const abilities=kitAbilityIds(b.cls,loadout).map(id=>{const a=resolveAbility(id,mods);if(powers){bindAbility(a,powers);
+    const anchor=powers.specials.some(s=>s.id==='sp.anticc.dropped-anchor');if(anchor&&a.id===loadout.dodge)a.charges=Math.max(1,(a.charges??1)-1);
+    const borrow=powers.specials.find(s=>s.id==='sp.resource.borrowed-hands');if(borrow&&[loadout.a1,loadout.a2,loadout.a3,loadout.a4].includes(a.id)){if(spec.pool.includes(a.id))a.cost=(a.cost??0)*(1+.1*borrow.factor);else a.cooldown/=1+.2*borrow.factor;}
+  }return a;});
   return {
-    classId: b.cls.id,
+    ...(powers?{gearBuild:powers}:{}),classId: b.cls.id,
     classKey: b.cls.key,
     specId:spec.id,role:spec.role,
     ...(spec.resourceStart?{resourceStart:spec.resourceStart}:{}),
@@ -420,8 +426,8 @@ function memberSpec(cls: ClassKey,b:Build,isPlayer:boolean,index:SpecIndex=0,ids
     name: b.cls.name,
     isPlayer,
     damageMods: mods.flatMap(({mod,rank}) => mod.kind === 'damage' ? [rankedDamageMod(mod.mod,rank)] : []),
-    stats: buildStats({...b,cls:{...b.cls,baseStats:spec.baseStats}},spec.resourceCapFixed),
-    abilities: kitAbilityIds(b.cls,loadout).map((id) => resolveAbility(id, mods)),
+    stats: buildStats({...b,cls:{...b.cls,baseStats:spec.baseStats}},spec.resourceCapFixed,spec.index),
+    abilities,
     loadout,
     visual: cloneDeep({...b.cls.visual,...spec.visual}),
     flags,

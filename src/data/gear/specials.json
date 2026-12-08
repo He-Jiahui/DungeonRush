@@ -1,0 +1,3424 @@
+[
+  {
+    "id": "sp.offense.last-syllable",
+    "name": "Last Syllable",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "offense",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onFinisher"
+    },
+    "effects": [
+      "status(heavy damage, +12%, until your next heavy or 4 s)"
+    ],
+    "magnitude": {
+      "base": 12,
+      "unit": "%"
+    },
+    "icd": 2,
+    "stacking": "unique",
+    "affinity": [
+      "tank.breaker",
+      "paladin.gavel",
+      "mage.starscribe"
+    ],
+    "cue": {
+      "glyph": "special.offense",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "offense",
+      "burst"
+    ],
+    "text": "<u>After your basic finisher</u>, your next heavy within 4 s deals **12%** more damage."
+  },
+  {
+    "id": "sp.offense.spent-coin",
+    "name": "Spent Coin",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "offense",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onSpend",
+      "filter": {
+        "min": 25
+      }
+    },
+    "effects": [
+      "damage(enemiesAround(3 m, 4), 40% of your next direct single-target hit)"
+    ],
+    "magnitude": {
+      "base": 40,
+      "unit": "%"
+    },
+    "icd": 4,
+    "stacking": "unique",
+    "affinity": [
+      "dps.gloamedge",
+      "rogue.cutthroat",
+      "ashbinder.kilnburst"
+    ],
+    "cue": {
+      "glyph": "special.offense",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "offense",
+      "cleave"
+    ],
+    "text": "<u>When one cast spends 25 or more class resource</u>, your next direct single-target hit also strikes up to 4 enemies within 3 m for **40%** of its damage."
+  },
+  {
+    "id": "sp.offense.narrow-margin",
+    "name": "Narrow Margin",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "offense",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(reaping, +9%)"
+    ],
+    "magnitude": {
+      "base": 9,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "affinity": [
+      "paladin.gavel",
+      "rogue.cutthroat",
+      "snarewright.farshot"
+    ],
+    "cue": {
+      "glyph": "special.offense",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "offense",
+      "execute"
+    ],
+    "text": "**+9% Reaping** (damage to enemies below 30% health)."
+  },
+  {
+    "id": "sp.offense.sharp-practice",
+    "name": "Sharp Practice",
+    "grades": [
+      "orange"
+    ],
+    "category": "offense",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(sharpsight, +6%)",
+      "grantAttr(ruin, +16%)"
+    ],
+    "magnitude": {
+      "base": 6,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.offense",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "offense",
+      "burst"
+    ],
+    "text": "**+6% Sharpsight** and **+16% Ruin**."
+  },
+  {
+    "id": "sp.offense.twice-told",
+    "name": "Twice-Told",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "offense",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onCrit",
+      "filter": {
+        "of": "damage"
+      }
+    },
+    "effects": [
+      "grantAttr(echo, +2.5%, 5 s)"
+    ],
+    "magnitude": {
+      "base": 2.5,
+      "unit": "%"
+    },
+    "icd": 0.5,
+    "stacking": {
+      "stacks": 3
+    },
+    "affinity": [
+      "dps.knifecaster",
+      "galecarver.thunderhead"
+    ],
+    "cue": {
+      "glyph": "special.offense",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "offense"
+    ],
+    "text": "<u>When a hit of yours crits</u>, gain **+2.5% Echo** for 5 s, stacking 3 times."
+  },
+  {
+    "id": "sp.offense.quiet-hour",
+    "name": "Quiet Hour",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "offense",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onInterrupt"
+    },
+    "effects": [
+      "grantAttr(brisk, +15%, 5 s)"
+    ],
+    "magnitude": {
+      "base": 15,
+      "unit": "%"
+    },
+    "icd": 10,
+    "stacking": "refresh",
+    "cue": {
+      "glyph": "special.offense",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "offense",
+      "control"
+    ],
+    "text": "<u>When you interrupt a cast</u>, gain **+15% Briskness** for 5 s."
+  },
+  {
+    "id": "sp.offense.home-ground",
+    "name": "Home Ground",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "offense",
+    "form": "conditional",
+    "condition": "inOwnZone",
+    "effects": [
+      "status(damage and healing dealt, +6%)"
+    ],
+    "magnitude": {
+      "base": 6,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "affinity": [
+      "galecarver.thunderhead",
+      "galecarver.groundwire",
+      "healer.dawnmender"
+    ],
+    "cue": {
+      "glyph": "special.offense",
+      "show": "frameMark",
+      "family": "orange"
+    },
+    "tags": [
+      "offense",
+      "support"
+    ],
+    "text": "While you stand inside a zone a skill of yours made, you deal and heal **6%** more."
+  },
+  {
+    "id": "sp.offense.full-measure",
+    "name": "Full Measure",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "offense",
+    "form": "conditional",
+    "condition": "resourceAbove(80%)",
+    "effects": [
+      "status(damage dealt, +7%)"
+    ],
+    "magnitude": {
+      "base": 7,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "affinity": [
+      "mage.emberquill",
+      "healer.sunlancer"
+    ],
+    "cue": {
+      "glyph": "special.offense",
+      "show": "frameMark",
+      "family": "orange"
+    },
+    "tags": [
+      "offense",
+      "resource"
+    ],
+    "text": "While your class resource is above 80%, you deal **7%** more damage."
+  },
+  {
+    "id": "sp.offense.stopped-clock",
+    "name": "Stopped Clock",
+    "grades": [
+      "gold"
+    ],
+    "category": "offense",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onUltimate"
+    },
+    "effects": [
+      "grantAttr(cadence, +25%, 8 s)"
+    ],
+    "magnitude": {
+      "base": 25,
+      "unit": "%"
+    },
+    "icd": 45,
+    "stacking": "refresh",
+    "cue": {
+      "glyph": "special.offense",
+      "show": "buffStrip",
+      "family": "gold"
+    },
+    "tags": [
+      "offense",
+      "burst"
+    ],
+    "text": "<u>When you cast your ultimate</u>, gain **+25% Cadence** for 8 s."
+  },
+  {
+    "id": "sp.offense.unfinished-business",
+    "name": "Unfinished Business",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "offense",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onKill"
+    },
+    "effects": [
+      "status(next skill damage, +20%, 10 s)"
+    ],
+    "magnitude": {
+      "base": 20,
+      "unit": "%"
+    },
+    "icd": 3,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.offense",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "offense",
+      "burst"
+    ],
+    "text": "<u>When an enemy you damaged dies</u>, your next Skill 1–4 within 10 s deals **20%** more damage."
+  },
+  {
+    "id": "sp.offense.thin-ice",
+    "name": "Thin Ice",
+    "grades": [
+      "gold"
+    ],
+    "category": "offense",
+    "form": "fixed",
+    "effects": [
+      "status(damage dealt, +12%)",
+      "status(damage taken, +8%)"
+    ],
+    "magnitude": {
+      "base": 12,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "dps"
+    ],
+    "cue": {
+      "glyph": "special.offense",
+      "show": "itemOnly",
+      "family": "gold"
+    },
+    "tags": [
+      "offense"
+    ],
+    "text": "You deal **12%** more damage and take **8%** more damage."
+  },
+  {
+    "id": "sp.offense.single-thread",
+    "name": "Single Thread",
+    "grades": [
+      "gold"
+    ],
+    "category": "offense",
+    "form": "transform",
+    "effects": [
+      "rule: your heavy has no cooldown; its resource cost is 40% higher"
+    ],
+    "magnitude": {
+      "base": 40,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "dps"
+    ],
+    "affinity": [
+      "ashbinder.kilnburst",
+      "snarewright.farshot"
+    ],
+    "cue": {
+      "glyph": "special.offense",
+      "show": "itemOnly",
+      "family": "gold"
+    },
+    "tags": [
+      "offense",
+      "resource"
+    ],
+    "text": "Your heavy has **no cooldown** and costs **40%** more class resource."
+  },
+  {
+    "id": "sp.offense.level-scales",
+    "name": "Level Scales",
+    "grades": [
+      "gold"
+    ],
+    "category": "offense",
+    "form": "transform",
+    "effects": [
+      "rule: your hits cannot crit",
+      "convertAttr(sharpsight, damageDealtMult, 70%)"
+    ],
+    "magnitude": {
+      "base": 70,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "dps"
+    ],
+    "cue": {
+      "glyph": "special.offense",
+      "show": "itemOnly",
+      "family": "gold"
+    },
+    "tags": [
+      "offense"
+    ],
+    "text": "Your hits cannot crit. You deal more damage equal to **70%** of your Sharpsight."
+  },
+  {
+    "id": "sp.offense.whole-cloth",
+    "name": "Whole Cloth",
+    "grades": [
+      "gold"
+    ],
+    "category": "offense",
+    "form": "conditional",
+    "condition": "x.loadoutPure",
+    "effects": [
+      "status(damage and healing dealt, +6%)",
+      "grantAttr(attunement, +120 rating)"
+    ],
+    "magnitude": {
+      "base": 6,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.offense",
+      "show": "frameMark",
+      "family": "gold"
+    },
+    "tags": [
+      "offense",
+      "support"
+    ],
+    "text": "While all four of your skills come from your current spec's pool, you deal and heal **6%** more and gain **+120 Attunement**."
+  },
+  {
+    "id": "sp.defense.low-water-mark",
+    "name": "Low Water Mark",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "defense",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onSelfLow"
+    },
+    "effects": [
+      "status(damage taken, −20%, 5 s)"
+    ],
+    "magnitude": {
+      "base": 20,
+      "unit": "%"
+    },
+    "icd": 45,
+    "stacking": "refresh",
+    "cue": {
+      "glyph": "special.defense",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "defense",
+      "survival"
+    ],
+    "text": "<u>When you drop below 35% health</u>, you take **20%** less damage for 5 s."
+  },
+  {
+    "id": "sp.defense.twice-lined",
+    "name": "Twice-Lined",
+    "grades": [
+      "orange"
+    ],
+    "category": "defense",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(physDef, +260)",
+      "grantAttr(magDef, +260)"
+    ],
+    "magnitude": {
+      "base": 260,
+      "unit": "pts"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.defense",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "defense"
+    ],
+    "text": "**+260 Plating** and **+260 Warding**."
+  },
+  {
+    "id": "sp.defense.angle-of-the-shield",
+    "name": "Angle of the Shield",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "defense",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(brace, +8%)"
+    ],
+    "magnitude": {
+      "base": 8,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "tank",
+      "dps"
+    ],
+    "affinity": [
+      "tank.bulwark",
+      "paladin.bastion"
+    ],
+    "cue": {
+      "glyph": "special.defense",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "defense"
+    ],
+    "text": "**+8% Brace** (chance to block a frontal direct hit for 40% less)."
+  },
+  {
+    "id": "sp.defense.borrowed-footwork",
+    "name": "Borrowed Footwork",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "defense",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onDodge"
+    },
+    "effects": [
+      "grantAttr(sidestep, +8%, 3 s)"
+    ],
+    "magnitude": {
+      "base": 8,
+      "unit": "%"
+    },
+    "icd": 4,
+    "stacking": "refresh",
+    "cue": {
+      "glyph": "special.defense",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "defense",
+      "mobility"
+    ],
+    "text": "<u>When you use your dodge / utility</u> (any kind), gain **+8% Sidestep** for 3 s."
+  },
+  {
+    "id": "sp.defense.once-bitten",
+    "name": "Once Bitten",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "defense",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onDamaged",
+      "filter": {
+        "minPctMaxHp": 20,
+        "orTankbuster": true
+      }
+    },
+    "effects": [
+      "status(damage taken, −15%, 4 s)",
+      "status(stagger immunity, 4 s)"
+    ],
+    "magnitude": {
+      "base": 15,
+      "unit": "%"
+    },
+    "icd": 12,
+    "stacking": "refresh",
+    "cue": {
+      "glyph": "special.defense",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "defense",
+      "survival"
+    ],
+    "text": "<u>After one hit for 20% of your max health or more</u>, you take **15%** less damage and cannot be staggered for 4 s."
+  },
+  {
+    "id": "sp.defense.rooted-oak",
+    "name": "Rooted Oak",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "defense",
+    "form": "conditional",
+    "condition": "stillFor(2 s)",
+    "effects": [
+      "status(damage taken, −8%)",
+      "status(poise, +25%)"
+    ],
+    "magnitude": {
+      "base": 8,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "affinity": [
+      "snarewright.farshot",
+      "mage.hoarfrost",
+      "priest.votary"
+    ],
+    "cue": {
+      "glyph": "special.defense",
+      "show": "frameMark",
+      "family": "orange"
+    },
+    "tags": [
+      "defense"
+    ],
+    "text": "While you have stood still for 2 s, you take **8%** less damage and have **25%** more poise."
+  },
+  {
+    "id": "sp.defense.back-to-the-wall",
+    "name": "Back to the Wall",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "defense",
+    "form": "conditional",
+    "condition": "noAllyWithin(8 m)",
+    "effects": [
+      "status(damage taken, −8%)"
+    ],
+    "magnitude": {
+      "base": 8,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.defense",
+      "show": "frameMark",
+      "family": "orange"
+    },
+    "tags": [
+      "defense",
+      "survival"
+    ],
+    "text": "While no ally is within 8 m of you, you take **8%** less damage."
+  },
+  {
+    "id": "sp.defense.moving-target",
+    "name": "Moving Target",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "defense",
+    "form": "conditional",
+    "condition": "movingFor(2 s)",
+    "effects": [
+      "grantAttr(sidestep, +5%)"
+    ],
+    "magnitude": {
+      "base": 5,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "affinity": [
+      "snarewright.wayfarer",
+      "dps.stormtread"
+    ],
+    "cue": {
+      "glyph": "special.defense",
+      "show": "frameMark",
+      "family": "orange"
+    },
+    "tags": [
+      "defense",
+      "mobility"
+    ],
+    "text": "While you have been moving for 2 s, you have **+5% Sidestep**."
+  },
+  {
+    "id": "sp.defense.not-yet",
+    "name": "Not Yet",
+    "grades": [
+      "gold"
+    ],
+    "category": "defense",
+    "form": "transform",
+    "effects": [
+      "rule x.surviveLethal: a hit that would kill you leaves you at 1 health",
+      "shield(self, 20% max HP, 4 s)"
+    ],
+    "magnitude": {
+      "base": 20,
+      "unit": "%",
+      "scaleWith": "maxHp"
+    },
+    "icd": 120,
+    "family": "proc-shield",
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.defense",
+      "show": "frameMark",
+      "family": "gold"
+    },
+    "tags": [
+      "defense",
+      "survival",
+      "absorb"
+    ],
+    "text": "A hit that would kill you leaves you at 1 health and gives a shield of **20%** of your max health for 4 s. Once per room, and at most every 120 s."
+  },
+  {
+    "id": "sp.defense.no-blind-side",
+    "name": "No Blind Side",
+    "grades": [
+      "gold"
+    ],
+    "category": "defense",
+    "form": "transform",
+    "effects": [
+      "rule: Brace can block direct hits from any side; a block reduces the hit by 30% (from 40%)"
+    ],
+    "magnitude": {
+      "base": 30,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "tank"
+    ],
+    "affinity": [
+      "tank.bulwark",
+      "paladin.bastion"
+    ],
+    "cue": {
+      "glyph": "special.defense",
+      "show": "itemOnly",
+      "family": "gold"
+    },
+    "tags": [
+      "defense"
+    ],
+    "text": "Brace can block direct hits from **any side**. A block reduces the hit by **30%** (from 40%)."
+  },
+  {
+    "id": "sp.defense.forty-winks",
+    "name": "Forty Winks",
+    "grades": [
+      "gold"
+    ],
+    "category": "defense",
+    "form": "transform",
+    "effects": [
+      "rule x.respawnRule: downed, you return after 5 s (from 8 s) at 60% health (from 40%)"
+    ],
+    "magnitude": {
+      "base": 60,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.defense",
+      "show": "frameMark",
+      "family": "gold"
+    },
+    "tags": [
+      "defense",
+      "survival"
+    ],
+    "text": "When you are downed you return after **5 s** (from 8 s) with **60%** health (from 40%). The clock penalty is unchanged. Once per room."
+  },
+  {
+    "id": "sp.absorb.hourglass-pane",
+    "name": "Hourglass Pane",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "absorb",
+    "form": "triggered",
+    "trigger": {
+      "kind": "everyN",
+      "filter": {
+        "n": 20
+      }
+    },
+    "effects": [
+      "absorbNext(≤ 15% max HP)"
+    ],
+    "magnitude": {
+      "base": 15,
+      "unit": "%",
+      "scaleWith": "maxHp"
+    },
+    "icd": 20,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.absorb",
+      "show": "frameMark",
+      "family": "orange"
+    },
+    "tags": [
+      "absorb",
+      "defense"
+    ],
+    "text": "<u>Every 20 s in combat</u> you gain a pane that absorbs the next direct hit completely, if that hit is under **15%** of your max health. Larger hits, tankbusters, zone ticks and mechanics pass through and leave the pane."
+  },
+  {
+    "id": "sp.absorb.where-you-were",
+    "name": "Where You Were",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "absorb",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onDodge"
+    },
+    "effects": [
+      "shield(self, 5% max HP, 4 s)"
+    ],
+    "magnitude": {
+      "base": 5,
+      "unit": "%",
+      "scaleWith": "maxHp"
+    },
+    "icd": 6,
+    "family": "proc-shield",
+    "stacking": "refresh",
+    "cue": {
+      "glyph": "special.absorb",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "absorb",
+      "mobility"
+    ],
+    "text": "<u>When you use your dodge / utility</u> (any kind), gain a shield of **5%** of your max health for 4 s."
+  },
+  {
+    "id": "sp.absorb.spill-the-cup",
+    "name": "Spill the Cup",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "absorb",
+    "form": "triggered",
+    "trigger": {
+      "kind": "x.onOverheal"
+    },
+    "effects": [
+      "shield(target, 35% of the overhealing, 8 s; at most 8% of the target's max HP)"
+    ],
+    "magnitude": {
+      "base": 35,
+      "unit": "%"
+    },
+    "icd": 0.5,
+    "family": "proc-shield",
+    "stacking": "refresh",
+    "roles": [
+      "healer"
+    ],
+    "affinity": [
+      "healer.dawnmender",
+      "priest.vigilkeeper",
+      "paladin.sanctum"
+    ],
+    "cue": {
+      "glyph": "special.absorb",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "absorb",
+      "heal",
+      "support"
+    ],
+    "text": "<u>When a heal of yours goes past full health</u>, **35%** of the excess becomes a shield on that ally for 8 s, up to 8% of their max health."
+  },
+  {
+    "id": "sp.absorb.glass-teeth",
+    "name": "Glass Teeth",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "absorb",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onShieldBroken"
+    },
+    "effects": [
+      "damage(enemiesAround(4 m), 45 P, physical)",
+      "status(slow 30%, 2 s) on those enemies"
+    ],
+    "magnitude": {
+      "base": 45,
+      "unit": "pts"
+    },
+    "icd": 4,
+    "stacking": "unique",
+    "affinity": [
+      "mage.hoarfrost",
+      "healer.prismward",
+      "galecarver.groundwire"
+    ],
+    "cue": {
+      "glyph": "special.absorb",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "absorb",
+      "offense",
+      "control"
+    ],
+    "text": "<u>When a shield on you breaks</u>, enemies within 4 m take **45 P** and are slowed 30% for 2 s."
+  },
+  {
+    "id": "sp.absorb.opening-courtesy",
+    "name": "Opening Courtesy",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "absorb",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onCombatStart"
+    },
+    "effects": [
+      "shield(self, 10% max HP, 8 s)",
+      "shield(party(10 m), 3% of your max HP, 8 s)"
+    ],
+    "magnitude": {
+      "base": 10,
+      "unit": "%",
+      "scaleWith": "maxHp"
+    },
+    "icd": 20,
+    "family": "proc-shield",
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.absorb",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "absorb",
+      "party"
+    ],
+    "text": "<u>When the party enters combat</u>, you gain a shield of **10%** of your max health for 8 s. Allies within 10 m gain one of **3%** of your max health."
+  },
+  {
+    "id": "sp.absorb.final-bow",
+    "name": "Final Bow",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "absorb",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onUltimate"
+    },
+    "effects": [
+      "shield(self, 10% max HP, 6 s)",
+      "shield(lowestAlly, 10% of your max HP, 6 s)"
+    ],
+    "magnitude": {
+      "base": 10,
+      "unit": "%",
+      "scaleWith": "maxHp"
+    },
+    "icd": 45,
+    "family": "proc-shield",
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.absorb",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "absorb",
+      "party",
+      "support"
+    ],
+    "text": "<u>When you cast your ultimate</u>, you and the most hurt ally within 20 m each gain a shield of **10%** of your max health for 6 s."
+  },
+  {
+    "id": "sp.absorb.crowded-shield",
+    "name": "Crowded Shield",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "absorb",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onTaunt"
+    },
+    "effects": [
+      "shield(self, 3% max HP per enemy taunted, up to 12%, 5 s)"
+    ],
+    "magnitude": {
+      "base": 3,
+      "unit": "%",
+      "scaleWith": "maxHp"
+    },
+    "icd": 8,
+    "family": "proc-shield",
+    "stacking": "refresh",
+    "roles": [
+      "tank"
+    ],
+    "affinity": [
+      "tank.warcaller",
+      "paladin.bastion"
+    ],
+    "cue": {
+      "glyph": "special.absorb",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "absorb",
+      "threat"
+    ],
+    "text": "<u>When you taunt</u>, gain a shield of **3%** of your max health for each enemy taunted (up to 12%) for 5 s."
+  },
+  {
+    "id": "sp.absorb.double-glazing",
+    "name": "Double Glazing",
+    "grades": [
+      "gold"
+    ],
+    "category": "absorb",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(shieldcraft, +15%)",
+      "grantAttr(linger, +8%)"
+    ],
+    "magnitude": {
+      "base": 15,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "affinity": [
+      "healer.prismward",
+      "priest.votary"
+    ],
+    "cue": {
+      "glyph": "special.absorb",
+      "show": "itemOnly",
+      "family": "gold"
+    },
+    "tags": [
+      "absorb",
+      "support"
+    ],
+    "text": "**+15% Shieldcraft** and **+8% Linger**."
+  },
+  {
+    "id": "sp.absorb.sugar-glass",
+    "name": "Sugar Glass",
+    "grades": [
+      "gold"
+    ],
+    "category": "absorb",
+    "form": "transform",
+    "effects": [
+      "rule: a shield on you that runs out unbroken heals you for 50% of what remained"
+    ],
+    "magnitude": {
+      "base": 50,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.absorb",
+      "show": "procFlash",
+      "family": "gold"
+    },
+    "tags": [
+      "absorb",
+      "heal"
+    ],
+    "text": "When a shield on you runs out unbroken, you heal for **50%** of what was left of it."
+  },
+  {
+    "id": "sp.party.closed-ranks",
+    "name": "Closed Ranks",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "party",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onFinisher"
+    },
+    "effects": [
+      "partyDr(5%, 4 s, 8 m)"
+    ],
+    "magnitude": {
+      "base": 5,
+      "unit": "%"
+    },
+    "icd": 8,
+    "family": "party-dr",
+    "stacking": "refresh",
+    "affinity": [
+      "tank.warcaller",
+      "paladin.bastion",
+      "galecarver.groundwire"
+    ],
+    "cue": {
+      "glyph": "special.party",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "party",
+      "defense"
+    ],
+    "text": "<u>After your basic finisher</u>, you and allies within 8 m take **5%** less damage for 4 s."
+  },
+  {
+    "id": "sp.party.common-cause",
+    "name": "Common Cause",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "party",
+    "form": "fixed",
+    "effects": [
+      "ccReduce(6%) for party(10 m) and self (aura)"
+    ],
+    "magnitude": {
+      "base": 6,
+      "unit": "%"
+    },
+    "family": "cc-taken",
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.party",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "party",
+      "anti-cc"
+    ],
+    "text": "Aura: crowd control on you and on allies within 10 m is **6%** shorter."
+  },
+  {
+    "id": "sp.party.good-company",
+    "name": "Good Company",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "party",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(resolve, 12% of your Resolve) for party(10 m) (aura)"
+    ],
+    "magnitude": {
+      "base": 12,
+      "unit": "%",
+      "scaleWith": "resolve",
+      "scaleShare": 0.12
+    },
+    "stacking": "unique",
+    "affinity": [
+      "priest.votary",
+      "paladin.sanctum"
+    ],
+    "cue": {
+      "glyph": "special.party",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "party",
+      "support"
+    ],
+    "text": "Aura: allies within 10 m gain Resolve equal to **12%** of yours."
+  },
+  {
+    "id": "sp.party.campfire",
+    "name": "Campfire",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "party",
+    "form": "conditional",
+    "condition": "stillFor(2 s)",
+    "effects": [
+      "grantAttr(flow, +12%) for party(6 m) and self (aura)"
+    ],
+    "magnitude": {
+      "base": 12,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.party",
+      "show": "frameMark",
+      "family": "orange"
+    },
+    "tags": [
+      "party",
+      "resource",
+      "support"
+    ],
+    "text": "While you have stood still for 2 s, you and allies within 6 m have **+12% Flow**."
+  },
+  {
+    "id": "sp.party.held-tongue",
+    "name": "Held Tongue",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "party",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onInterrupt"
+    },
+    "effects": [
+      "status(damage taken, +8%, 5 s) on the interrupted enemy"
+    ],
+    "magnitude": {
+      "base": 8,
+      "unit": "%"
+    },
+    "icd": 8,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.party",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "party",
+      "control"
+    ],
+    "text": "<u>When you interrupt a cast</u>, that enemy takes **8%** more damage from the whole party for 5 s."
+  },
+  {
+    "id": "sp.party.up-you-get",
+    "name": "Up You Get",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "party",
+    "form": "triggered",
+    "trigger": {
+      "kind": "x.onRevive"
+    },
+    "effects": [
+      "status(damage taken, −15%, 6 s) on the raised ally",
+      "moveBurst(30%, 6 s) on the raised ally"
+    ],
+    "magnitude": {
+      "base": 15,
+      "unit": "%"
+    },
+    "icd": 1,
+    "family": "party-dr",
+    "stacking": "refresh",
+    "roles": [
+      "healer"
+    ],
+    "cue": {
+      "glyph": "special.party",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "party",
+      "support",
+      "survival"
+    ],
+    "text": "<u>When you raise an ally</u>, they take **15%** less damage and move 30% faster for 6 s."
+  },
+  {
+    "id": "sp.party.raised-voices",
+    "name": "Raised Voices",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "party",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onUltimate"
+    },
+    "effects": [
+      "grantAttr(brisk, +6%, 8 s) for party(12 m) and self",
+      "grantAttr(cadence, +6%, 8 s) for party(12 m) and self"
+    ],
+    "magnitude": {
+      "base": 6,
+      "unit": "%"
+    },
+    "icd": 45,
+    "stacking": "refresh",
+    "cue": {
+      "glyph": "special.party",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "party",
+      "support"
+    ],
+    "text": "<u>When you cast your ultimate</u>, you and allies within 12 m gain **+6%** Briskness and Cadence for 8 s."
+  },
+  {
+    "id": "sp.party.spare-coat",
+    "name": "Spare Coat",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "party",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onAllyLow"
+    },
+    "effects": [
+      "shield(that ally, 8% of your max HP, 5 s)"
+    ],
+    "magnitude": {
+      "base": 8,
+      "unit": "%",
+      "scaleWith": "maxHp"
+    },
+    "icd": 25,
+    "family": "proc-shield",
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.party",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "party",
+      "absorb"
+    ],
+    "text": "<u>When an ally drops below 35% health</u>, they gain a shield of **8%** of your max health for 5 s."
+  },
+  {
+    "id": "sp.party.door-left-ajar",
+    "name": "Door Left Ajar",
+    "grades": [
+      "gold"
+    ],
+    "category": "party",
+    "form": "transform",
+    "effects": [
+      "rule: your dodge / utility leaves zone(ward, 3 m, 3 s) where you used it",
+      "partyDr(8%) inside the zone"
+    ],
+    "magnitude": {
+      "base": 8,
+      "unit": "%"
+    },
+    "family": "party-dr",
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.party",
+      "show": "worldRing",
+      "family": "gold"
+    },
+    "tags": [
+      "party",
+      "defense",
+      "mobility"
+    ],
+    "text": "Your dodge / utility leaves a 3 m ward for 3 s where you used it: allies inside take **8%** less damage."
+  },
+  {
+    "id": "sp.party.open-table",
+    "name": "Open Table",
+    "grades": [
+      "gold"
+    ],
+    "category": "party",
+    "form": "transform",
+    "effects": [
+      "rule: class resource your basic finisher builds or restores is also given at 50% to the nearest ally within 8 m"
+    ],
+    "magnitude": {
+      "base": 50,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.party",
+      "show": "procFlash",
+      "family": "gold"
+    },
+    "tags": [
+      "party",
+      "resource",
+      "support"
+    ],
+    "text": "The class resource your basic finisher builds or restores is also given, at **50%**, to the nearest ally within 8 m."
+  },
+  {
+    "id": "sp.party.share-and-share",
+    "name": "Share and Share",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "party",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onKill"
+    },
+    "effects": [
+      "resource(5% of each ally's maximum) for party(12 m)"
+    ],
+    "magnitude": {
+      "base": 5,
+      "unit": "%"
+    },
+    "icd": 4,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.party",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "party",
+      "resource",
+      "support"
+    ],
+    "text": "<u>When an enemy you damaged dies</u>, allies within 12 m regain **5%** of their maximum class resource."
+  },
+  {
+    "id": "sp.heal.hand-under-the-elbow",
+    "name": "Hand Under the Elbow",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "heal",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(brinkmend, +12%)"
+    ],
+    "magnitude": {
+      "base": 12,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "healer"
+    ],
+    "cue": {
+      "glyph": "special.heal",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "heal"
+    ],
+    "text": "**+12% Brinkmend** (healing to allies below 35% health)."
+  },
+  {
+    "id": "sp.heal.thread-through",
+    "name": "Thread Through",
+    "grades": [
+      "gold"
+    ],
+    "category": "heal",
+    "form": "transform",
+    "effects": [
+      "rule: 12% of your single-target healing is repeated on the most hurt other ally within 20 m"
+    ],
+    "magnitude": {
+      "base": 12,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "healer"
+    ],
+    "cue": {
+      "glyph": "special.heal",
+      "show": "procFlash",
+      "family": "gold"
+    },
+    "tags": [
+      "heal",
+      "support"
+    ],
+    "text": "**12%** of the single-target healing you do is repeated on the most hurt other ally within 20 m."
+  },
+  {
+    "id": "sp.heal.fresh-linen",
+    "name": "Fresh Linen",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "heal",
+    "form": "triggered",
+    "trigger": {
+      "kind": "x.onCleanse"
+    },
+    "effects": [
+      "heal(party(5 m of the cleansed ally), 35 P)"
+    ],
+    "magnitude": {
+      "base": 35,
+      "unit": "pts"
+    },
+    "icd": 3,
+    "stacking": "unique",
+    "roles": [
+      "healer",
+      "tank"
+    ],
+    "cue": {
+      "glyph": "special.heal",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "heal",
+      "anti-cc",
+      "support"
+    ],
+    "text": "<u>When you remove a harmful effect from an ally</u>, allies within 5 m of them heal **35 P**."
+  },
+  {
+    "id": "sp.heal.clean-hands",
+    "name": "Clean Hands",
+    "grades": [
+      "gold"
+    ],
+    "category": "heal",
+    "form": "transform",
+    "effects": [
+      "rule (needs the x.onCleanse count): your cleanses also heal their target 45 P for each effect removed"
+    ],
+    "magnitude": {
+      "base": 45,
+      "unit": "pts"
+    },
+    "stacking": "unique",
+    "roles": [
+      "healer",
+      "tank"
+    ],
+    "cue": {
+      "glyph": "special.heal",
+      "show": "procFlash",
+      "family": "gold"
+    },
+    "tags": [
+      "heal",
+      "anti-cc"
+    ],
+    "text": "Your cleanses also heal their target for **45 P** for each effect removed."
+  },
+  {
+    "id": "sp.heal.warm-bread",
+    "name": "Warm Bread",
+    "grades": [
+      "gold"
+    ],
+    "category": "heal",
+    "form": "transform",
+    "effects": [
+      "rule: healing you gain from Siphon is repeated at 50% on the most hurt other ally within 10 m"
+    ],
+    "magnitude": {
+      "base": 50,
+      "unit": "%",
+      "scaleWith": "siphon"
+    },
+    "stacking": "unique",
+    "roles": [
+      "dps",
+      "tank"
+    ],
+    "affinity": [
+      "rogue.venomcraft",
+      "priest.dirgecaller"
+    ],
+    "cue": {
+      "glyph": "special.heal",
+      "show": "itemOnly",
+      "family": "gold"
+    },
+    "tags": [
+      "heal",
+      "party"
+    ],
+    "text": "Healing you gain from Siphon is repeated, at **50%**, on the most hurt other ally within 10 m."
+  },
+  {
+    "id": "sp.heal.between-waves",
+    "name": "Between Waves",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "heal",
+    "form": "triggered",
+    "trigger": {
+      "kind": "x.onRoomClear",
+      "filter": {
+        "of": "wave or room"
+      }
+    },
+    "effects": [
+      "heal(party, 6% max HP)"
+    ],
+    "magnitude": {
+      "base": 6,
+      "unit": "%"
+    },
+    "icd": 5,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.heal",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "heal",
+      "party"
+    ],
+    "text": "<u>When an arena wave or a room is cleared</u>, the party heals **6%** of max health."
+  },
+  {
+    "id": "sp.heal.taken-breath",
+    "name": "Taken Breath",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "heal",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onKill"
+    },
+    "effects": [
+      "heal(self, 4% max HP)"
+    ],
+    "magnitude": {
+      "base": 4,
+      "unit": "%",
+      "scaleWith": "maxHp"
+    },
+    "icd": 3,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.heal",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "heal",
+      "survival"
+    ],
+    "text": "<u>When an enemy you damaged dies</u>, you heal **4%** of your max health."
+  },
+  {
+    "id": "sp.hot.kind-echo",
+    "name": "Kind Echo",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "hot",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onHealCrit"
+    },
+    "effects": [
+      "hot(target, 10 P a second, 5 s)"
+    ],
+    "magnitude": {
+      "base": 10,
+      "unit": "pts"
+    },
+    "icd": 1,
+    "stacking": "refresh",
+    "roles": [
+      "healer"
+    ],
+    "cue": {
+      "glyph": "special.hot",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "hot",
+      "heal"
+    ],
+    "text": "<u>When a heal of yours crits</u>, its target also heals **10 P** a second for 5 s."
+  },
+  {
+    "id": "sp.hot.slow-kindness",
+    "name": "Slow Kindness",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "hot",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(bloom, +12%)"
+    ],
+    "magnitude": {
+      "base": 12,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "healer"
+    ],
+    "affinity": [
+      "priest.vigilkeeper",
+      "healer.dawnmender",
+      "galecarver.rainpost"
+    ],
+    "cue": {
+      "glyph": "special.hot",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "hot"
+    ],
+    "text": "**+12% Bloom** (heal-over-time healing)."
+  },
+  {
+    "id": "sp.hot.steeping",
+    "name": "Steeping",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "hot",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onHotTick",
+      "chance": 0.1
+    },
+    "effects": [
+      "extendStatus(that heal over time, +1 s)"
+    ],
+    "magnitude": {
+      "base": 1,
+      "unit": "s"
+    },
+    "icd": 0.5,
+    "stacking": "unique",
+    "roles": [
+      "healer"
+    ],
+    "cue": {
+      "glyph": "special.hot",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "hot"
+    ],
+    "text": "<u>Each tick of a heal over time of yours</u> has a 10% chance to extend that effect by **1 s** (at most +4 s per effect)."
+  },
+  {
+    "id": "sp.hot.kept-warm",
+    "name": "Kept Warm",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "hot",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onAllyLow"
+    },
+    "effects": [
+      "hot(that ally, 12 P a second, 6 s)"
+    ],
+    "magnitude": {
+      "base": 12,
+      "unit": "pts"
+    },
+    "icd": 12,
+    "stacking": "refresh",
+    "cue": {
+      "glyph": "special.hot",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "hot",
+      "heal",
+      "party"
+    ],
+    "text": "<u>When an ally drops below 35% health</u>, they heal **12 P** a second for 6 s."
+  },
+  {
+    "id": "sp.hot.lick-the-wound",
+    "name": "Lick the Wound",
+    "grades": [
+      "orange"
+    ],
+    "category": "hot",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(knit, +0.6% max HP every 5 s)"
+    ],
+    "magnitude": {
+      "base": 0.6,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.hot",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "hot",
+      "survival"
+    ],
+    "text": "**+0.6% Knitting** (max health regenerated every 5 s in combat)."
+  },
+  {
+    "id": "sp.hot.last-spoonful",
+    "name": "Last Spoonful",
+    "grades": [
+      "gold"
+    ],
+    "category": "hot",
+    "form": "transform",
+    "effects": [
+      "rule: a heal over time of yours that runs its full length heals once more for 150% of one tick"
+    ],
+    "magnitude": {
+      "base": 150,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "healer"
+    ],
+    "cue": {
+      "glyph": "special.hot",
+      "show": "itemOnly",
+      "family": "gold"
+    },
+    "tags": [
+      "hot"
+    ],
+    "text": "A heal over time of yours that runs its full length heals once more, for **150%** of one tick."
+  },
+  {
+    "id": "sp.dot.slow-interest",
+    "name": "Slow Interest",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "dot",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(fester, +10%)"
+    ],
+    "magnitude": {
+      "base": 10,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "dps"
+    ],
+    "affinity": [
+      "rogue.venomcraft",
+      "ashbinder.slowburn",
+      "priest.dirgecaller"
+    ],
+    "cue": {
+      "glyph": "special.dot",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "dot"
+    ],
+    "text": "**+10% Fester** (damage-over-time dealt)."
+  },
+  {
+    "id": "sp.dot.second-flowering",
+    "name": "Second Flowering",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "dot",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onDotTick",
+      "chance": 0.1
+    },
+    "effects": [
+      "damage(target, that tick again)"
+    ],
+    "magnitude": {
+      "base": 100,
+      "unit": "%"
+    },
+    "icd": 1,
+    "stacking": "unique",
+    "roles": [
+      "dps"
+    ],
+    "cue": {
+      "glyph": "special.dot",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "dot"
+    ],
+    "text": "<u>Each tick of your damage over time</u> has a 10% chance to tick again at once (at most once a second per enemy)."
+  },
+  {
+    "id": "sp.dot.overripe",
+    "name": "Overripe",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "dot",
+    "form": "conditional",
+    "condition": "targetHealthBelow(35%)",
+    "effects": [
+      "grantAttr(fester, +18%) against that target"
+    ],
+    "magnitude": {
+      "base": 18,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "dps"
+    ],
+    "cue": {
+      "glyph": "special.dot",
+      "show": "frameMark",
+      "family": "orange"
+    },
+    "tags": [
+      "dot",
+      "execute"
+    ],
+    "text": "Your damage over time deals **18%** more to enemies below 35% health."
+  },
+  {
+    "id": "sp.dot.ember-kept",
+    "name": "Ember Kept",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "dot",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onKill",
+      "filter": {
+        "targetCarried": "your damage over time"
+      }
+    },
+    "effects": [
+      "extendStatus(move the effect with the most time left to the nearest enemy within 6 m, keeping 60% of its time)"
+    ],
+    "magnitude": {
+      "base": 60,
+      "unit": "%"
+    },
+    "icd": 2,
+    "stacking": "unique",
+    "roles": [
+      "dps"
+    ],
+    "affinity": [
+      "rogue.venomcraft",
+      "ashbinder.slowburn"
+    ],
+    "cue": {
+      "glyph": "special.dot",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "dot"
+    ],
+    "text": "<u>When an enemy carrying your damage over time dies</u>, the effect with the most time left moves to the nearest enemy within 6 m with **60%** of that time."
+  },
+  {
+    "id": "sp.dot.paid-in-kind",
+    "name": "Paid in Kind",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "dot",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onDamaged",
+      "filter": {
+        "direct": true,
+        "within": "4 m"
+      }
+    },
+    "effects": [
+      "dot(attacker, 9 P physical a second, 4 s)"
+    ],
+    "magnitude": {
+      "base": 9,
+      "unit": "pts"
+    },
+    "icd": 1,
+    "stacking": {
+      "stacks": 3
+    },
+    "roles": [
+      "tank",
+      "dps"
+    ],
+    "cue": {
+      "glyph": "special.dot",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "dot",
+      "defense"
+    ],
+    "text": "<u>When an enemy within 4 m hits you</u>, it takes **9 P** physical damage a second for 4 s, stacking 3 times."
+  },
+  {
+    "id": "sp.dot.long-lease",
+    "name": "Long Lease",
+    "grades": [
+      "orange"
+    ],
+    "category": "dot",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(linger, +10%)"
+    ],
+    "magnitude": {
+      "base": 10,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "affinity": [
+      "ashbinder.fiendleash",
+      "galecarver.thunderhead",
+      "galecarver.rainpost"
+    ],
+    "cue": {
+      "glyph": "special.dot",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "dot",
+      "hot",
+      "support"
+    ],
+    "text": "**+10% Linger** (your buffs, damage and heals over time, and zones last longer)."
+  },
+  {
+    "id": "sp.dot.caught-cold",
+    "name": "Caught Cold",
+    "grades": [
+      "gold"
+    ],
+    "category": "dot",
+    "form": "transform",
+    "effects": [
+      "rule: your damage over time can crit"
+    ],
+    "magnitude": {
+      "base": 0,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "dps"
+    ],
+    "cue": {
+      "glyph": "special.dot",
+      "show": "itemOnly",
+      "family": "gold"
+    },
+    "tags": [
+      "dot",
+      "offense"
+    ],
+    "text": "Your damage over time **can crit**."
+  },
+  {
+    "id": "sp.resource.second-cellar",
+    "name": "Second Cellar",
+    "grades": [
+      "orange"
+    ],
+    "category": "resource",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(maxResource, +36)"
+    ],
+    "magnitude": {
+      "base": 36,
+      "unit": "pts"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.resource",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "resource"
+    ],
+    "text": "**+36 Reserve** (maximum class resource; fixed-cap specs convert it to regeneration, MB-246 §5.1)."
+  },
+  {
+    "id": "sp.resource.running-tap",
+    "name": "Running Tap",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "resource",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onCrit"
+    },
+    "effects": [
+      "resource(3)"
+    ],
+    "magnitude": {
+      "base": 3,
+      "unit": "pts"
+    },
+    "icd": 1,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.resource",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "resource"
+    ],
+    "text": "<u>When a hit or heal of yours crits</u>, regain **3** class resource."
+  },
+  {
+    "id": "sp.resource.on-the-house",
+    "name": "On the House",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "resource",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onSpend",
+      "filter": {
+        "min": 1
+      },
+      "chance": 0.12
+    },
+    "effects": [
+      "status(next skill cost, −100%)"
+    ],
+    "magnitude": {
+      "base": 12,
+      "unit": "%"
+    },
+    "icd": 4,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.resource",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "resource"
+    ],
+    "text": "<u>Each cast that spends class resource</u> has a **12%** chance to make your next skill cost none."
+  },
+  {
+    "id": "sp.resource.topped-glass",
+    "name": "Topped Glass",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "resource",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onGain"
+    },
+    "effects": [
+      "status(next skill cost, −40%)"
+    ],
+    "magnitude": {
+      "base": 40,
+      "unit": "%"
+    },
+    "icd": 8,
+    "stacking": "unique",
+    "affinity": [
+      "tank.bulwark",
+      "rogue.cutthroat",
+      "galecarver.groundwire"
+    ],
+    "cue": {
+      "glyph": "special.resource",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "resource"
+    ],
+    "text": "<u>When your class resource becomes full</u>, your next skill costs **40%** less."
+  },
+  {
+    "id": "sp.resource.found-money",
+    "name": "Found Money",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "resource",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onInterrupt"
+    },
+    "effects": [
+      "resource(18)"
+    ],
+    "magnitude": {
+      "base": 18,
+      "unit": "pts"
+    },
+    "icd": 6,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.resource",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "resource",
+      "control"
+    ],
+    "text": "<u>When you interrupt a cast</u>, regain **18** class resource."
+  },
+  {
+    "id": "sp.resource.slow-clap",
+    "name": "Slow Clap",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "resource",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onSpend",
+      "filter": {
+        "min": 30
+      }
+    },
+    "effects": [
+      "refund(ult, 1.5% of its cooldown)"
+    ],
+    "magnitude": {
+      "base": 1.5,
+      "unit": "%"
+    },
+    "icd": 2,
+    "family": "cd-refund",
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.resource",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "resource"
+    ],
+    "text": "<u>When one cast spends 30 or more class resource</u>, your ultimate's remaining recharge drops by **1.5%** of its cooldown."
+  },
+  {
+    "id": "sp.resource.good-habits",
+    "name": "Good Habits",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "resource",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onFinisher"
+    },
+    "effects": [
+      "refund(the Skill 1–4 with the most recharge left, 4% of its cooldown)"
+    ],
+    "magnitude": {
+      "base": 4,
+      "unit": "%"
+    },
+    "icd": 1,
+    "family": "cd-refund",
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.resource",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "resource"
+    ],
+    "text": "<u>After your basic finisher</u>, whichever of your Skill 1–4 has the most recharge left recovers **4%** of its cooldown."
+  },
+  {
+    "id": "sp.resource.brimful",
+    "name": "Brimful",
+    "grades": [
+      "gold"
+    ],
+    "category": "resource",
+    "form": "transform",
+    "effects": [
+      "rule: class resource gained while full is banked, up to 30; your next heavy spends the bank for +1% damage per 3 banked"
+    ],
+    "magnitude": {
+      "base": 10,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.resource",
+      "show": "buffStrip",
+      "family": "gold"
+    },
+    "tags": [
+      "resource",
+      "offense",
+      "burst"
+    ],
+    "text": "Class resource you gain while full is banked (up to **30**). Your next heavy spends the bank for **+1%** damage per 3 banked."
+  },
+  {
+    "id": "sp.resource.borrowed-hands",
+    "name": "Borrowed Hands",
+    "grades": [
+      "gold"
+    ],
+    "category": "resource",
+    "form": "transform",
+    "effects": [
+      "rule: skills from another spec's pool recharge 20% faster; skills from your current spec's pool cost 10% more"
+    ],
+    "magnitude": {
+      "base": 20,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.resource",
+      "show": "itemOnly",
+      "family": "gold"
+    },
+    "tags": [
+      "resource"
+    ],
+    "text": "Skills in your loadout from another spec's pool recharge **20%** faster. Skills from your current spec's pool cost **10%** more."
+  },
+  {
+    "id": "sp.mobility.following-wind",
+    "name": "Following Wind",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "mobility",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onDodge"
+    },
+    "effects": [
+      "moveBurst(20%, 2.5 s)"
+    ],
+    "magnitude": {
+      "base": 20,
+      "unit": "%"
+    },
+    "icd": 3,
+    "stacking": "refresh",
+    "cue": {
+      "glyph": "special.mobility",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "mobility"
+    ],
+    "text": "<u>When you use your dodge / utility</u> (any kind), you move **20%** faster for 2.5 s."
+  },
+  {
+    "id": "sp.mobility.long-legs",
+    "name": "Long Legs",
+    "grades": [
+      "orange"
+    ],
+    "category": "mobility",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(stride, +5%)",
+      "status(out-of-combat move speed, +15%)"
+    ],
+    "magnitude": {
+      "base": 5,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.mobility",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "mobility"
+    ],
+    "text": "**+5% Stride**, and you move **15%** faster out of combat."
+  },
+  {
+    "id": "sp.mobility.skipping-rope",
+    "name": "Skipping Rope",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "mobility",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onJump"
+    },
+    "effects": [
+      "refund(dodge, 15% of its cooldown)",
+      "moveBurst(15%, 2 s)"
+    ],
+    "magnitude": {
+      "base": 15,
+      "unit": "%"
+    },
+    "icd": 8,
+    "family": "cd-refund",
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.mobility",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "mobility"
+    ],
+    "text": "<u>When you jump</u>, your dodge / utility recovers **15%** of its cooldown and you move 15% faster for 2 s."
+  },
+  {
+    "id": "sp.mobility.heel-dust",
+    "name": "Heel Dust",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "mobility",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onDodge"
+    },
+    "effects": [
+      "zone(slow 40%, 3 m, 2 s) where you used it"
+    ],
+    "magnitude": {
+      "base": 40,
+      "unit": "%"
+    },
+    "icd": 6,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.mobility",
+      "show": "worldRing",
+      "family": "orange"
+    },
+    "tags": [
+      "mobility",
+      "control"
+    ],
+    "text": "<u>When you use your dodge / utility</u>, the spot you used it on slows enemies within 3 m by **40%** for 2 s."
+  },
+  {
+    "id": "sp.mobility.next-door",
+    "name": "Next Door",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "mobility",
+    "form": "triggered",
+    "trigger": {
+      "kind": "x.onRoomClear",
+      "filter": {
+        "of": "room"
+      }
+    },
+    "effects": [
+      "moveBurst(20%, until the next combat starts, at most 10 s) for party"
+    ],
+    "magnitude": {
+      "base": 20,
+      "unit": "%"
+    },
+    "icd": 5,
+    "stacking": "refresh",
+    "cue": {
+      "glyph": "special.mobility",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "mobility",
+      "party"
+    ],
+    "text": "<u>When a room is cleared</u>, the party moves **20%** faster until the next combat starts (at most 10 s)."
+  },
+  {
+    "id": "sp.mobility.back-foot",
+    "name": "Back Foot",
+    "grades": [
+      "gold"
+    ],
+    "category": "mobility",
+    "form": "transform",
+    "effects": [
+      "rule: after your dodge / utility, your next basic attack within 3 s is the chain's finisher (once every 8 s)"
+    ],
+    "magnitude": {
+      "base": 8,
+      "unit": "s"
+    },
+    "icd": 8,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.mobility",
+      "show": "buffStrip",
+      "family": "gold"
+    },
+    "tags": [
+      "mobility",
+      "offense"
+    ],
+    "text": "After your dodge / utility, your next basic attack within 3 s is the chain's **finisher**. Once every 8 s."
+  },
+  {
+    "id": "sp.mobility.walking-verse",
+    "name": "Walking Verse",
+    "grades": [
+      "gold"
+    ],
+    "category": "mobility",
+    "form": "transform",
+    "effects": [
+      "rule: the movement penalty of your wind-ups and channels is halved"
+    ],
+    "magnitude": {
+      "base": 50,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "affinity": [
+      "mage.hoarfrost",
+      "priest.dirgecaller",
+      "ashbinder.slowburn"
+    ],
+    "cue": {
+      "glyph": "special.mobility",
+      "show": "itemOnly",
+      "family": "gold"
+    },
+    "tags": [
+      "mobility"
+    ],
+    "text": "The movement penalty of your wind-ups and channels is **halved**."
+  },
+  {
+    "id": "sp.threat.loud-steel",
+    "name": "Loud Steel",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "threat",
+    "form": "fixed",
+    "effects": [
+      "threat(×1.4) on your skills tagged aoe_damage"
+    ],
+    "magnitude": {
+      "base": 40,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "tank"
+    ],
+    "cue": {
+      "glyph": "special.threat",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "threat"
+    ],
+    "text": "Your skills tagged `aoe_damage` generate **40%** more threat."
+  },
+  {
+    "id": "sp.threat.first-name-basis",
+    "name": "First Name Basis",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "threat",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onTaunt"
+    },
+    "effects": [
+      "extendStatus(your taunt, +1 s)",
+      "status(damage taken from you, +6%) on taunted enemies for the taunt"
+    ],
+    "magnitude": {
+      "base": 6,
+      "unit": "%"
+    },
+    "icd": 4,
+    "stacking": "unique",
+    "roles": [
+      "tank"
+    ],
+    "cue": {
+      "glyph": "special.threat",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "threat",
+      "offense"
+    ],
+    "text": "<u>When you taunt</u>, the taunt lasts 1 s longer and those enemies take **6%** more damage from you while it holds."
+  },
+  {
+    "id": "sp.threat.soft-step",
+    "name": "Soft Step",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "threat",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(menace, −24%)"
+    ],
+    "magnitude": {
+      "base": 24,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "dps",
+      "healer"
+    ],
+    "cue": {
+      "glyph": "special.threat",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "threat"
+    ],
+    "text": "**−24% threat** generated (Menace, on a non-tank)."
+  },
+  {
+    "id": "sp.threat.step-in",
+    "name": "Step In",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "threat",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onAllyLow"
+    },
+    "effects": [
+      "taunt(6 m around that ally, 3 s)"
+    ],
+    "magnitude": {
+      "base": 3,
+      "unit": "s"
+    },
+    "icd": 20,
+    "stacking": "unique",
+    "roles": [
+      "tank"
+    ],
+    "cue": {
+      "glyph": "special.threat",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "threat",
+      "party",
+      "support"
+    ],
+    "text": "<u>When an ally drops below 35% health</u>, enemies within 6 m of them are taunted to you for **3 s**."
+  },
+  {
+    "id": "sp.threat.open-door",
+    "name": "Open Door",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "threat",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onBlock"
+    },
+    "effects": [
+      "threat(×3) on your next basic finisher",
+      "applyPrimer(sunder) on what it hits"
+    ],
+    "magnitude": {
+      "base": 3,
+      "unit": "stacks"
+    },
+    "icd": 4,
+    "stacking": "unique",
+    "roles": [
+      "tank"
+    ],
+    "affinity": [
+      "tank.bulwark",
+      "paladin.bastion"
+    ],
+    "cue": {
+      "glyph": "special.threat",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "threat",
+      "primer"
+    ],
+    "text": "<u>When Brace blocks a hit</u>, your next basic finisher generates **triple** threat and leaves what it hits Cracked."
+  },
+  {
+    "id": "sp.threat.front-of-the-line",
+    "name": "Front of the Line",
+    "grades": [
+      "gold"
+    ],
+    "category": "threat",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(menace, +26%)",
+      "status(maxHp +10%)"
+    ],
+    "magnitude": {
+      "base": 26,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "tank"
+    ],
+    "cue": {
+      "glyph": "special.threat",
+      "show": "itemOnly",
+      "family": "gold"
+    },
+    "tags": [
+      "threat",
+      "defense"
+    ],
+    "text": "**+26% Menace** and **+10%** max health."
+  },
+  {
+    "id": "sp.threat.rude-word",
+    "name": "Rude Word",
+    "grades": [
+      "gold"
+    ],
+    "category": "threat",
+    "form": "transform",
+    "effects": [
+      "rule: your heavy also taunts what it hits for 2 s"
+    ],
+    "magnitude": {
+      "base": 2,
+      "unit": "s"
+    },
+    "stacking": "unique",
+    "roles": [
+      "tank"
+    ],
+    "cue": {
+      "glyph": "special.threat",
+      "show": "procFlash",
+      "family": "gold"
+    },
+    "tags": [
+      "threat"
+    ],
+    "text": "Your heavy also taunts what it hits for **2 s**."
+  },
+  {
+    "id": "sp.threat.quiet-exit",
+    "name": "Quiet Exit",
+    "grades": [
+      "gold"
+    ],
+    "category": "threat",
+    "form": "transform",
+    "effects": [
+      "rule: your dodge / utility also sheds 25% of your threat on every enemy"
+    ],
+    "magnitude": {
+      "base": 25,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "dps",
+      "healer"
+    ],
+    "cue": {
+      "glyph": "special.threat",
+      "show": "procFlash",
+      "family": "gold"
+    },
+    "tags": [
+      "threat",
+      "mobility"
+    ],
+    "text": "Your dodge / utility also sheds **25%** of your threat on every enemy."
+  },
+  {
+    "id": "sp.anticc.short-tether",
+    "name": "Short Tether",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "anticc",
+    "form": "fixed",
+    "effects": [
+      "ccReduce(15%)"
+    ],
+    "magnitude": {
+      "base": 15,
+      "unit": "%"
+    },
+    "family": "cc-taken",
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.anticc",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "anti-cc"
+    ],
+    "text": "Crowd control on you is **15%** shorter."
+  },
+  {
+    "id": "sp.anticc.waxed-coat",
+    "name": "Waxed Coat",
+    "grades": [
+      "orange"
+    ],
+    "category": "anticc",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(weathering, +10%)"
+    ],
+    "magnitude": {
+      "base": 10,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.anticc",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "anti-cc",
+      "defense"
+    ],
+    "text": "**+10% Weathering** (less damage over time taken)."
+  },
+  {
+    "id": "sp.anticc.thick-skull",
+    "name": "Thick Skull",
+    "grades": [
+      "gold"
+    ],
+    "category": "anticc",
+    "form": "triggered",
+    "trigger": {
+      "kind": "everyN",
+      "filter": {
+        "n": 30
+      }
+    },
+    "effects": [
+      "status(immune to the next stun or silence applied to you)"
+    ],
+    "magnitude": {
+      "base": 100,
+      "unit": "%"
+    },
+    "icd": 30,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.anticc",
+      "show": "frameMark",
+      "family": "gold"
+    },
+    "tags": [
+      "anti-cc"
+    ],
+    "text": "<u>Every 30 s in combat</u> you gain a guard that ignores the next stun or silence applied to you."
+  },
+  {
+    "id": "sp.anticc.change-of-scene",
+    "name": "Change of Scene",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "anticc",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onPhase"
+    },
+    "effects": [
+      "cleanse(1) on self",
+      "moveBurst(30%, 4 s)"
+    ],
+    "magnitude": {
+      "base": 1,
+      "unit": "stacks"
+    },
+    "icd": 10,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.anticc",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "anti-cc",
+      "mobility"
+    ],
+    "text": "<u>When a boss changes phase</u>, you lose **1** harmful effect and move 30% faster for 4 s."
+  },
+  {
+    "id": "sp.anticc.slipknot",
+    "name": "Slipknot",
+    "grades": [
+      "gold"
+    ],
+    "category": "anticc",
+    "form": "transform",
+    "effects": [
+      "rule: your dodge / utility also removes roots and slows from you (once every 10 s)"
+    ],
+    "magnitude": {
+      "base": 10,
+      "unit": "s"
+    },
+    "icd": 10,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.anticc",
+      "show": "procFlash",
+      "family": "gold"
+    },
+    "tags": [
+      "anti-cc",
+      "mobility"
+    ],
+    "text": "Your dodge / utility also removes roots and slows from you. Works with every dodge kind. Once every **10 s**."
+  },
+  {
+    "id": "sp.anticc.dropped-anchor",
+    "name": "Dropped Anchor",
+    "grades": [
+      "gold"
+    ],
+    "category": "anticc",
+    "form": "transform",
+    "effects": [
+      "rule: you cannot be knocked back or pulled; your dodge / utility holds 1 fewer charge (never fewer than 1)"
+    ],
+    "magnitude": {
+      "base": 1,
+      "unit": "stacks"
+    },
+    "stacking": "unique",
+    "affinity": [
+      "mage.hoarfrost",
+      "snarewright.farshot"
+    ],
+    "cue": {
+      "glyph": "special.anticc",
+      "show": "itemOnly",
+      "family": "gold"
+    },
+    "tags": [
+      "anti-cc"
+    ],
+    "text": "You cannot be knocked back or pulled. Your dodge / utility holds **1** fewer charge (never fewer than 1)."
+  },
+  {
+    "id": "sp.anticc.clean-heels",
+    "name": "Clean Heels",
+    "grades": [
+      "gold"
+    ],
+    "category": "anticc",
+    "form": "transform",
+    "effects": [
+      "rule: your jump also clears slows from you and makes you immune to slows and roots for 1 s (once every 8 s)"
+    ],
+    "magnitude": {
+      "base": 1,
+      "unit": "s"
+    },
+    "icd": 8,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.anticc",
+      "show": "procFlash",
+      "family": "gold"
+    },
+    "tags": [
+      "anti-cc",
+      "mobility"
+    ],
+    "text": "Your jump also clears slows from you and makes you immune to slows and roots for **1 s**. Once every 8 s."
+  },
+  {
+    "id": "sp.control.hard-stop",
+    "name": "Hard Stop",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "control",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(snapback, +18%)"
+    ],
+    "magnitude": {
+      "base": 18,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.control",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "control"
+    ],
+    "text": "**+18% Snapback** (a successful interrupt refunds this share of the skill's cooldown)."
+  },
+  {
+    "id": "sp.control.dead-weight",
+    "name": "Dead Weight",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "control",
+    "form": "fixed",
+    "effects": [
+      "grantAttr(breakforce, +12%)"
+    ],
+    "magnitude": {
+      "base": 12,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "roles": [
+      "tank",
+      "dps"
+    ],
+    "affinity": [
+      "tank.breaker",
+      "paladin.gavel"
+    ],
+    "cue": {
+      "glyph": "special.control",
+      "show": "itemOnly",
+      "family": "orange"
+    },
+    "tags": [
+      "control",
+      "offense"
+    ],
+    "text": "**+12% Breakforce** (stagger dealt to elites and bosses)."
+  },
+  {
+    "id": "sp.control.dry-tinder",
+    "name": "Dry Tinder",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "control",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onPrimer"
+    },
+    "effects": [
+      "extendStatus(that primer, +3 s)"
+    ],
+    "magnitude": {
+      "base": 3,
+      "unit": "s"
+    },
+    "icd": 0.5,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.control",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "control",
+      "primer"
+    ],
+    "text": "<u>When you apply a primer</u>, it lasts **3 s** longer."
+  },
+  {
+    "id": "sp.control.report",
+    "name": "Report",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "control",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onDetonate"
+    },
+    "effects": [
+      "damage(enemiesAround(3 m of the target), 30 P)"
+    ],
+    "magnitude": {
+      "base": 30,
+      "unit": "pts"
+    },
+    "icd": 1.5,
+    "stacking": "unique",
+    "roles": [
+      "tank",
+      "dps"
+    ],
+    "cue": {
+      "glyph": "special.control",
+      "show": "procFlash",
+      "family": "orange"
+    },
+    "tags": [
+      "primer",
+      "offense",
+      "cleave"
+    ],
+    "text": "<u>When you detonate a primer</u>, the target bursts for **30 P** to other enemies within 3 m."
+  },
+  {
+    "id": "sp.control.passed-flame",
+    "name": "Passed Flame",
+    "grades": [
+      "gold"
+    ],
+    "category": "control",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onDetonate"
+    },
+    "effects": [
+      "applyPrimer(the same kind)"
+    ],
+    "magnitude": {
+      "base": 1,
+      "unit": "stacks"
+    },
+    "icd": 10,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.control",
+      "show": "procFlash",
+      "family": "gold"
+    },
+    "tags": [
+      "primer",
+      "control"
+    ],
+    "text": "<u>When you detonate a primer</u>, the target is primed again with the same primer. Once every **10 s**."
+  },
+  {
+    "id": "sp.control.five-fingers",
+    "name": "Five Fingers",
+    "grades": [
+      "gold"
+    ],
+    "category": "control",
+    "form": "conditional",
+    "condition": "targetHasPrimer",
+    "effects": [
+      "status(damage dealt, +4% per different primer on the target, up to 20%)"
+    ],
+    "magnitude": {
+      "base": 4,
+      "unit": "%"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.control",
+      "show": "frameMark",
+      "family": "gold"
+    },
+    "tags": [
+      "primer",
+      "offense",
+      "party"
+    ],
+    "text": "You deal **4%** more damage to an enemy for each different primer on it, whoever applied them (up to 20%)."
+  },
+  {
+    "id": "sp.control.carried-spark",
+    "name": "Carried Spark",
+    "grades": [
+      "gold"
+    ],
+    "category": "control",
+    "form": "transform",
+    "effects": [
+      "rule: your basic finisher uses pullPrimer(spread one primer from its target to up to 2 enemies within 5 m), once every 4 s"
+    ],
+    "magnitude": {
+      "base": 2,
+      "unit": "stacks"
+    },
+    "icd": 4,
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.control",
+      "show": "procFlash",
+      "family": "gold"
+    },
+    "tags": [
+      "primer",
+      "control"
+    ],
+    "text": "Your basic finisher spreads one primer from its target to up to **2** enemies within 5 m. Once every 4 s."
+  },
+  {
+    "id": "sp.control.swallowed-word",
+    "name": "Swallowed Word",
+    "grades": [
+      "gold"
+    ],
+    "category": "control",
+    "form": "transform",
+    "effects": [
+      "rule: your interrupts also silence for 1.5 s (elites half; bosses not)"
+    ],
+    "magnitude": {
+      "base": 1.5,
+      "unit": "s"
+    },
+    "stacking": "unique",
+    "cue": {
+      "glyph": "special.control",
+      "show": "procFlash",
+      "family": "gold"
+    },
+    "tags": [
+      "control"
+    ],
+    "text": "Your interrupts also silence for **1.5 s** (elites half as long; bosses are not silenced)."
+  },
+  {
+    "id": "sp.control.wide-open",
+    "name": "Wide Open",
+    "grades": [
+      "orange",
+      "gold"
+    ],
+    "category": "control",
+    "form": "triggered",
+    "trigger": {
+      "kind": "onBreak"
+    },
+    "effects": [
+      "status(damage dealt to that enemy, +10%, 4 s)"
+    ],
+    "magnitude": {
+      "base": 10,
+      "unit": "%"
+    },
+    "icd": 10,
+    "stacking": "refresh",
+    "affinity": [
+      "tank.breaker",
+      "paladin.gavel",
+      "rogue.smokehand"
+    ],
+    "cue": {
+      "glyph": "special.control",
+      "show": "buffStrip",
+      "family": "orange"
+    },
+    "tags": [
+      "control",
+      "offense",
+      "burst"
+    ],
+    "text": "<u>When an elite or boss within 20 m is staggered</u>, you deal **10%** more damage to it for 4 s."
+  }
+]

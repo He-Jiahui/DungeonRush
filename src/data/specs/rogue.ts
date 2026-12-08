@@ -27,7 +27,7 @@ const byStacks = (consume:boolean):CustomEffectFn => (world,ctx) => {
   world.applyEffects(ctx.caster,[damage(consume?Math.max(60,35*stacks):40+20*stacks)],ctx);
   if (consume) world.removeStatus(victim,'st.rog.venom');
   else if (stacks) for(const enemy of world.enemiesOf(ctx.caster)) {
-    if(enemy!==victim && Math.hypot(enemy.pos.x-victim.pos.x,enemy.pos.z-victim.pos.z)<=4) world.applyStatus(enemy,'st.rog.venom',{srcId:ctx.caster.id,stacks});
+    if(enemy!==victim && Math.hypot(enemy.pos.x-victim.pos.x,enemy.pos.z-victim.pos.z)<=(ctx.caster.gearBuild?.bind&&ctx.caster.gearBuild.set==='rogue.venomcraft.set'?6:4)) world.applyStatus(enemy,'st.rog.venom',{srcId:ctx.caster.id,stacks});
   }
 };
 const blinkBehind:EffectDef = {type:'custom',id:'rog.behind'};

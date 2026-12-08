@@ -1,7 +1,7 @@
 import type { en } from './locales/en';
 export type LocaleId = 'en' | 'en-XA' | 'zh-CN';
 export type MsgKey = keyof typeof en;
-export type ContentKind = 'class'|'ability'|'talent'|'status'|'itemBase'|'rarity'|'perk'|'affix'|'dungeon'|'room'|'boss'|'enemy'|'companion';
+export type ContentKind = 'gear'|'class'|'ability'|'talent'|'status'|'itemBase'|'rarity'|'perk'|'affix'|'dungeon'|'room'|'boss'|'enemy'|'companion';
 export type Ref = {content:ContentKind; id:string; field?:string};
 export type MsgArg = number | string | Ref | {label:LabelKey} | {labels:LabelKey[]};
 export type Msg = {key:MsgKey; params?:Record<string, MsgArg>} | (Ref & {field:string});

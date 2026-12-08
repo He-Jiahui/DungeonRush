@@ -1,3 +1,4 @@
+import {powerDetail} from './powerDetail';
 import {attrMark} from './glyphs/attr/marks';
 import {isAttribute,isAdvanced,isSecondary,ADVANCED} from '../data/gear/attributes';
 import {skillGlyphDef,glyph,symbol,roleMark,gearGlyph} from './glyphs';
@@ -228,6 +229,7 @@ export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null, v
       ),
     ),
     lines,
+    powerDetail(ctx,item,viewer??ctx.app.profile.lastClass),
     perk,
     compare,
   );

@@ -540,6 +540,7 @@ export interface StatusDef {
   tags?: string[];
 }
 export interface StatusInstance {
+  gearSource?:'set'|'special';gearMods?:StatMod[];
   /** End of the stagger-earned portion of a Bared window, in simulation time. */
   breakUntil?: number;
   id: string;
@@ -613,6 +614,7 @@ export interface Brain {
 export type BrainFactory = (self: Entity, world: IWorld, params: Record<string, number | string | boolean>) => Brain;
 
 export interface Entity {
+  gearBuild?:import('../data/gear/build').PowerBuild;
   traits?: CreatureTrait[];
   stance?: 'wander' | 'hold' | 'dormant';
   faded?: boolean;
@@ -753,6 +755,7 @@ export interface SpawnOpts {
 
 /** everything the sim needs to spawn a party member; produced by meta.buildMemberSpec */
 export interface PartyMemberSpec {
+  gearBuild?:import('../data/gear/build').PowerBuild;
   specId?: string;
   resourceStart?: 'full'|'empty';
   damageMods?: DamageMod[];
