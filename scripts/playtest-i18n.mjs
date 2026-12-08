@@ -5,6 +5,12 @@ const { pending } = await tsImport('../src/i18n/pending.ts', import.meta.url);
 
 const { zhCN } = await tsImport('../src/i18n/locales/zh-CN.ts', import.meta.url);
 
+// Stable HUD instruction keys from the authored arena beats (independent of display locale).
+export const arenaJobs = {
+  'dg.emberfall': { bellows: 'beat.idg.ember.3.job', crucible: 'beat.idg.ember.6.job' }, // sabotage, lure
+  'dg.moonwake': { garth: 'beat.idg.moon.3.job', rampart: 'beat.idg.moon.6.job' }, // feed, kindle
+};
+
 export async function walkLocale(browser, url, out, check, errors, locale) {
   const xa = locale === 'en-XA';
   const label = xa ? 'pseudo' : locale;
@@ -118,7 +124,16 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
       window.__omGame.sendAction('pause'); return true;
     },null,{timeout:90000});
     await scan('target-frame');await act('resume');
-    await p.waitForFunction(()=>window.__omGame.getState().run?.wave>0,null,{timeout:180000});await scan('wave');
+    const frame = await p.waitForFunction(jobs => {
+      const r = window.__omGame.getState().run, hud = document.querySelector('.dr-objective');
+      if (r?.dungeon === 'dg.emberfall' && r.roomKind === 'arena' && r.hostiles > 0 &&
+          jobs[r.room] && r.objectiveKey === jobs[r.room] && hud?.checkVisibility() && hud.textContent.trim()) {
+        return { key: r.objectiveKey, text: hud.textContent.trim(), room: r.room, hostiles: r.hostiles };
+      }
+    }, arenaJobs['dg.emberfall'], {timeout:180000});
+    const objective = await frame.jsonValue();
+    check(label+' active arena instruction is localized', xa ? objective.text.includes('⟦') : objective.text === zhCN.ui[objective.key], JSON.stringify(objective));
+    await act('speed',{mult:1});await scan('arena-objective');await act('speed',{mult:4});
     await p.locator('.dr-bosscard:visible').first().waitFor({timeout:180000});await scan('boss-card');
     await p.waitForFunction(()=>window.__omGame.getState().phase==='complete',null,{timeout:240000});
     await p.locator('.dr-results:visible').waitFor();await scan('complete');

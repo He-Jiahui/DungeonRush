@@ -3,7 +3,7 @@
 // console error, failed self-test or failed assertion. Usage: npm run playtest [-- --headed] [--keep]
 import { narrowCompanionFocus, partyLayouts, pickCompanion, soloEntries } from './playtest-party.mjs';
 import { tallyControls, tallyRefresh } from './playtest-tally.mjs';
-import { walkLocale, switchLive } from './playtest-i18n.mjs';
+import { arenaJobs, walkLocale, switchLive } from './playtest-i18n.mjs';
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
@@ -150,7 +150,25 @@ try {
   await shot('06-explore');
   await action('speed', { mult: 4 });
   const seen = { combat: false, arena: false, miniboss: false, boss: false, phase2: false, phase3: false };
-  let selfTestedInCombat = false;
+  // Sample the instruction, live hostiles, and self-tests in the same browser turn,
+  // before a screenshot or a speed change can advance the encounter.
+  const testedRooms = new Set();
+  async function testArena(r, dungeon, label) {
+    const job = arenaJobs[dungeon][r.room];
+    if (!job || r.objectiveKey !== job || testedRooms.has(r.room)) return false;
+    const sample = await page.evaluate(({ dungeon, room, job }) => {
+      const game = window.__omGame, now = game.getState().run;
+      if (now?.dungeon !== dungeon || now.room !== room || now.roomKind !== 'arena' ||
+          now.objectiveKey !== job || now.hostiles <= 0) return null;
+      return { tests: game.runSelfTests(), stats: game.getStats(), hostiles: now.hostiles };
+    }, { dungeon, room: r.room, job });
+    if (!sample) return false;
+    testedRooms.add(r.room);
+    check(dungeon+' arena: '+r.room, Object.keys(sample.tests).length > 0, `${job}, ${sample.hostiles} hostiles`);
+    for (const [k, v] of Object.entries(sample.tests)) check(`selftest(${label}) ` + k, v.pass, v.detail);
+    check(`${label} frame rate measured in combat`, sample.stats.fps > 0, `fps≈${sample.stats.fps.toFixed(0)} (headless software GL)`);
+    return true;
+  }
   const deadline = Date.now() + 240000;
   while (Date.now() < deadline) {
     await sleep(500);
@@ -158,19 +176,12 @@ try {
     if (!s.run || s.phase === 'complete' || s.phase === 'failed') break;
     const r = s.run;
     const capture = async (key, name) => { if (!seen[key]) { seen[key] = true; await action('speed', { mult: 1 }); await sleep(1400); await shot(name); await action('speed', { mult: 4 }); } };
+    if (await testArena(r, 'dg.emberfall', 'combat')) await capture('arena', '08-arena');
     if (r.hostiles > 0 && r.elapsed > 4 && r.roomIndex >= 1) await capture('combat', '07-combat');
-    if (r.roomKind === 'arena' && r.wave >= 1 && r.hostiles > 0) await capture('arena', '08-arena');
     if (r.bossId !== null && r.roomIndex < 6) await capture('miniboss', '09-miniboss');
     if (r.bossId !== null && r.roomIndex >= 6) await capture('boss', '10-boss');
     if (r.bossId !== null && r.roomIndex >= 6 && r.bossPhase >= 2) await capture('phase2', '11-boss-phase2');
     if (r.bossId !== null && r.roomIndex >= 6 && r.bossPhase >= 3) await capture('phase3', '12-boss-phase3');
-    if (seen.arena && !selfTestedInCombat && r.hostiles > 0) {
-      selfTestedInCombat = true;
-      const t = await page.evaluate(() => window.__omGame.runSelfTests());
-      for (const [k, v] of Object.entries(t)) check('selftest(combat) ' + k, v.pass, v.detail);
-      const st2 = await stats();
-      check('frame rate measured in combat', st2.fps > 0, 'fps≈' + st2.fps.toFixed(0) + ' at 4× sim speed (headless software GL — not representative of a real GPU)');
-    }
   }
   await action('speed', { mult: 1 });
   for (const [k, v] of Object.entries(seen)) check('bot run reached: ' + k, v);
@@ -377,7 +388,6 @@ try {
   const moonRooms = [];
   const moonZones = new Set();
   const moonSeen = { combat: false, arena: false, miniboss: false, boss: false, phase3: false };
-  let moonSelfTested = false;
   const moonDeadline = Date.now() + 330000;
   while (Date.now() < moonDeadline) {
     await sleep(400);
@@ -385,23 +395,18 @@ try {
     if (!s.run || s.phase === 'complete' || s.phase === 'failed') break;
     const r = s.run;
     const still = async (name, settle = 1300) => { await action('speed', { mult: 1 }); await sleep(settle); await shot(nn() + '-' + name); await action('speed', { mult: 4 }); };
+    if (await testArena(r, 'dg.moonwake', 'moonwake combat')) { moonSeen.arena = true; await still('moonwake-arena-' + r.room); }
     if (r.room && !moonRooms.includes(r.room)) { moonRooms.push(r.room); if (r.zone) moonZones.add(r.zone); await still('moonwake-' + r.room, 1800); }
     if (!moonSeen.combat && r.hostiles > 2 && r.room === 'bailey' && r.forces > 0) { moonSeen.combat = true; await still('moonwake-bailey-combat'); }
-    if (!moonSeen.arena && r.roomKind === 'arena' && r.wave >= 2 && r.hostiles > 0) { moonSeen.arena = true; await still('moonwake-arena-wave'); }
     if (!moonSeen.miniboss && r.bossId !== null && r.room === 'belfry') { moonSeen.miniboss = true; await still('moonwake-miniboss', 2600); }
     if (!moonSeen.boss && r.bossId !== null && r.room === 'nave') { moonSeen.boss = true; await still('moonwake-boss', 2600); }
     if (!moonSeen.phase3 && r.bossId !== null && r.room === 'nave' && r.bossPhase >= 3) { moonSeen.phase3 = true; await still('moonwake-boss-phase3', 2000); }
-    if (moonSeen.arena && !moonSelfTested && r.hostiles > 0) {
-      moonSelfTested = true;
-      const t = await page.evaluate(() => window.__omGame.runSelfTests());
-      for (const [k, v] of Object.entries(t)) check('selftest(moonwake combat) ' + k, v.pass, v.detail);
-      const st3 = await stats();
-      check('Moonwake frame rate measured in combat', st3.fps > 0, 'fps≈' + st3.fps.toFixed(0) + ', ' + st3.drawCalls + ' draw calls, ' + st3.triangles + ' triangles at 4× sim speed (headless software GL — not representative of a real GPU)');
-    }
   }
   await action('speed', { mult: 1 });
   check('Moonwake bot run visits all eight spaces in route order', moonRooms.join('>') === 'gate>bailey>garth>scriptorium>belfry>rampart>ascent>nave', moonRooms.join('>'));
   check('Moonwake names at least four wings', moonZones.size >= 4, [...moonZones].join(' | '));
+  for (const rooms of Object.values(arenaJobs)) for (const room of Object.keys(rooms))
+    check('combat self-tests ran during the authored arena: ' + room, testedRooms.has(room));
   for (const [k, v] of Object.entries(moonSeen)) check('Moonwake bot run reached: ' + k, v);
   s = await state();
   check('Moonwake bot run completes the instance (win path)', s.phase === 'complete' && s.result && s.result.success === true, JSON.stringify(s.result && { success: s.result.success, timed: s.result.timed, upgrade: s.result.upgrade, deaths: s.result.deaths, finalTime: Math.round(s.result.finalTime) }));
