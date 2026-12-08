@@ -56,9 +56,17 @@ window.bake = async () => {
     pass.render(r);
     rx.drawImage(r.domElement, (i % 4) * 256, Math.floor(i / 4) * 256);
   }
+  const rock = TERRAIN_MATERIALS.find((v) => v.name === 'rockFar');
+  new FullscreenPass({
+    fragment:
+      FORGE_LIB +
+      rock.code +
+      'void main(){float h,r;vec3 c;material(vUv,h,c,r);outColor=vec4(pow(max(c,0.),vec3(1./2.2)),h);}',
+  }).render(r);
+  await save('vale-cliff', r.domElement);
   await save('vale-relief', relief);
   await save('vale-materials', atlas);
-  const sky = new Sky(r);
+  const sky = new Sky(r, { azimuthDeg: 33, elevationDeg: 12 }); // WORLD.sun from world/layout.js
   sky.bakeFull();
   r.setSize(2048, 1024);
   new FullscreenPass({

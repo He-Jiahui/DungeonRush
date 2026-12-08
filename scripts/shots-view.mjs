@@ -152,4 +152,4 @@ try {
 await writeFile(out + '/stats.json', JSON.stringify({ set, quality, stats, errors }, null, 2));
 console.log(errors.length ? 'console errors/warnings:\n' + errors.slice(0, 12).join('\n') : 'no console errors', '\nshots in ' + out);
 
-if (errors.some(e=>e.startsWith('error:')||e.startsWith('pageerror:')) || Object.values(stats).some(r=>r.render?.look?.shaderFailures)) process.exitCode=1;
+if (errors.some(e=>e.startsWith('error:')||e.startsWith('pageerror:')||/WebGL: INVALID_|GL_INVALID_/.test(e)) || Object.values(stats).some(r=>r.render?.look?.shaderFailures)) process.exitCode=1;

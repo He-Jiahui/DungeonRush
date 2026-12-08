@@ -181,7 +181,7 @@ class View implements IView {
     const t = L.theme;
     this.keyDir.copy(KEY_DIR);
     if(t.style==='steppe')this.keyDir.set(.612,.108,.783).normalize(); // golden-line: azimuth 38°, elevation 6.2°
-    if(t.style==='crag')this.keyDir.set(-.27224,.15643,.94943).normalize(); // Vale: azimuth 16°, elevation 9°
+    if(t.style==='crag')this.keyDir.set(.53274,.20791,-.82034).normalize(); // Vale: WORLD.sun, azimuth 33°, elevation 12°
     this.lightRot.lookAt(this.keyDir,new THREE.Vector3(),new THREE.Vector3(0,1,0));
     this.lightInv.copy(this.lightRot).transpose();
     this.atmo.apply(this.scene, L, this.keyDir);

@@ -50,7 +50,7 @@ Third-party material distributed in or with this repository
    sun, haze, ACES, bloom and field shader. src/vegetation/{grass,grass-geometry,grass-textures,atlas,treegen,textures}.js
    and src/core/rng.js → wheat.webp, foliage.webp, clumps and tree geometry. src/world/{world,chunk,terrain}.js and
    vegetation/impostor.js → golden-fields.json, woods-frames.json and woods-{albedo,normal}.webp (eight views). src/structures/
-   {tunnel,writer,textures,lineside}.js → portal and brick bore, golden-{brick,ashlar}{,-normal}.webp.
+   {tunnel,writer,textures,lineside,materials}.js → ashlar portals, the brick bore, wet lining, mouth bounce and oil-lamp falloff, golden-{brick,ashlar}{,-normal}.webp.
 
    MeltTheManual/stonehenge-solstice at fa8720e58d437c9aee07043b21b7658d536e669e (Copyright 2026 MeltTheManual):
    https://github.com/MeltTheManual/stonehenge-solstice
@@ -68,8 +68,8 @@ Third-party material distributed in or with this repository
    Leonxlnx/unsung-vale at 9f61b0d80b18c6cf661f72372545b3f9214fb455 (Copyright 2026 The Unsung Vale contributors):
    https://github.com/Leonxlnx/unsung-vale
    src/world/{terrain,terrainMaterials,landmarks,water,waterfalls,meadow,arch/*,flora/{treegen,leafAtlas,forest,grass}}.js and
-   src/engine/{sky,lighting,forge,pipeline,post}.js → court meshes, tuning spires, lattice, trees, cascade,
-   material/relief atlases, foliage, atmospheric sky probe and AgX curve. public/world/{core_h.bin,region_h.bin,world.json}
+   src/engine/{fullscreen,glsl,sky,lighting,forge,pipeline,post}.js → court meshes, tuning spires, lattice, great tree, cascade,
+   material/relief atlases, foliage, spectral sky probe, horizon AO, shadow ceiling, analytic mist, contact AO, temporal resolve, six-level bloom and AgX curve. public/world/{core_h.bin,region_h.bin,world.json}
    → resampled vale-{heights,region}.json. No public/audio or other third-party sound is used.
 
    StarKnightt/sky-islands, yisky/rainy-night-webgpu and the local esc.html remain ideas only; no files, code

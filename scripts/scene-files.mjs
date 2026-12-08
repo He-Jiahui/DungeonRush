@@ -11,6 +11,8 @@ export const sceneFiles = [
   'scenes/lantern-sky.webp',
   'scenes/lantern.mesh.gz',
   'scenes/vale-materials.webp',
+  'scenes/vale-cliff.webp',
+  'scenes/vale-terrain-light.webp',
   'scenes/vale-waves.webp',
   'scenes/vale-lupin.webp',
   'scenes/vale-poppy.webp',

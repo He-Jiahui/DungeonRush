@@ -1,5 +1,5 @@
 // adapted from Leonxlnx/unsung-vale/src/world/arch/sites.js at 9f61b0d80b18c6cf661f72372545b3f9214fb455
-import { terrace, arcade, bench, armillary, planter, trough } from './vale-kit.js';
+import { terrace, arcade, bench, armillary, planter, trough, lantern } from './vale-kit.js';
 import { balustrade, M } from './vale-builder.js';
 export function dawnTerrace(q) {
   terrace(q, { w: 42, d: 26, depth: 36, rail: '', detail: 1 });
@@ -58,6 +58,15 @@ export function dawnTerrace(q) {
       );
     }
   });
+  for (const [dx, dz] of [
+    [12.5, 20],
+    [12.5, -20],
+    [-12.5, 20],
+    [-12.5, -20],
+    [14.7, 6.3],
+    [14.7, -6.3],
+  ])
+    q.at(-dz, 0, dx, 0, (g) => lantern(g));
   // Side arcades framing the view.
   for (const sx of [-1, 1])
     q.at(sx * 17.5, 0, -11, -Math.PI / 2, (g) =>

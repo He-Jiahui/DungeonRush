@@ -23,7 +23,7 @@ vec3 waveNormal(vec2 xz, float dist) {
 
 
 void main(){vec3 V=normalize(cameraPosition-vWorld),N=waveNormal(vWorld.xz,distance(cameraPosition,vWorld));vec3 R=reflect(-V,N);R.y=abs(R.y);
-vec2 uv=vec2(atan(-R.x,R.z)*.15915494+.5,asin(R.y)*.3183099+.5);vec3 refl=texture2D(sky,uv).rgb*8.;float fres=.035+.965*pow(1.-max(0.,dot(N,V)),5.);vec3 L=vec3(-.272,.156,.949);vec3 H=normalize(V+L);float a2=.045*.045,nh=max(0.,dot(N,H));float denom=nh*nh*(a2-1.)+1.;vec3 spec=vec3(16.12,11.76,8.)*min(a2/(3.14159*denom*denom),900.)*(.02+.98*pow(1.-max(0.,dot(V,H)),5.))*max(0.,dot(N,L))*.25;
+vec2 uv=vec2(atan(R.x,-R.z)*.15915494+.5,asin(R.y)*.3183099+.5);vec3 refl=texture2D(sky,uv).rgb*8.;float fres=.035+.965*pow(1.-max(0.,dot(N,V)),5.);vec3 L=vec3(.53274,.20791,-.82034);vec3 H=normalize(V+L);float a2=.045*.045,nh=max(0.,dot(N,H));float denom=nh*nh*(a2-1.)+1.;vec3 spec=vec3(18.103,14.155,10.320)*min(a2/(3.14159*denom*denom),900.)*(.02+.98*pow(1.-max(0.,dot(V,H)),5.))*max(0.,dot(N,L))*.25;
 gl_FragColor=vec4(mix(vec3(.014,.1,.105),refl,fres)+spec,1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>

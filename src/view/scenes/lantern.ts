@@ -122,6 +122,8 @@ export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: 
         placements[6].push(pose(155 + side * 7, 0, z));
         placements[8].push(pose(155 + side * 9, 0, z, (side * Math.PI) / 2));
       }
+    // The source court is bracketed by two rows of gas burners; keep the centre aisle open.
+    for (const side of [-1, 1]) for (const x of [147, 160, 173]) placements[6].push(pose(x, 0.01, 103 + side * 9));
     for (const p of l.props.filter((p) => p.kind === 'pillar' || p.kind === 'column'))
       placements[6].push(pose(p.pos.x, floor(p.pos.x, p.pos.z), p.pos.z));
     for (const [x, z] of [
@@ -147,6 +149,7 @@ export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: 
         placements[k % 4].push(pose(side < 0 ? 84 : 162, 0, 65 + k * 9, side < 0 ? Math.PI / 2 : -Math.PI / 2, 1.32));
     for (const side of [-1, 1])
       for (const z of [81, 93]) placements[8].push(pose(124 + side * 8, 0, z, (side * Math.PI) / 2));
+    for (const side of [-1, 1]) for (const z of [77, 88, 99]) placements[6].push(pose(124 + side * 10, 0.02, z));
     for (const lamp of l.lights.filter((a) => a.flicker))
       placements[6].push(pose(lamp.pos.x, floor(lamp.pos.x, lamp.pos.z), lamp.pos.z, 0, 0.67));
   }

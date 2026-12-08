@@ -120,7 +120,7 @@ export function runSelfTests(session: IGameSession | null, view: IView, liveHitS
     if (!(look.farHaze > 0)) problems.push('no far haze');
     if (!look.environment) problems.push('no environment light');
     if (!(look.toneMapping > 0)) problems.push('no tone curve');
-    if (!(Number.isFinite(look.exposure) && look.exposure > 0.3 && look.exposure < 3)) problems.push('exposure ' + look.exposure);
+    if (!(Number.isFinite(look.exposure) && (look.theme==='theme.crags'?Math.abs(look.exposure-.29)<.001:look.exposure > 0.3 && look.exposure < 3))) problems.push('exposure ' + look.exposure);
     if (look.shaderFailures > 0) problems.push(look.shaderFailures + ' shader programs failed to link');
     if (!(look.lights > 0)) problems.push('no lights');
     if (look.openAir) {

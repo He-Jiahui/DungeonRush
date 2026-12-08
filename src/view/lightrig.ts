@@ -74,7 +74,7 @@ export function lightLook(t: ThemeDef): LightLook {
       hemiGround: t.style==='steppe'?0x7f5b3c:t.style==='crag'?0xa78365:mixHex(scaleHex(t.floor, 0.2), 0x161c2c, 0.65),
       hemiIntensity: t.style==='steppe'?.92:t.style==='crag'?1.52:t.style==='town'?.46:1.5,
       keyColor: road ? t.key : mixHex(t.key, 0x8eaaff, 0.18),
-      keyIntensity: t.style==='steppe'?5:t.style==='crag'?7.8:t.style==='town'?.48:3.1,
+      keyIntensity: t.style==='steppe'?5:t.style==='crag'?18.103:t.style==='town'?.48:3.1,
       shadowHalf: 30,
       cameraFar: 900,
       shadowRadius: t.style==='steppe'?1.6:2.5,
@@ -192,6 +192,7 @@ export class LightRig {
     this.hemi.intensity = look.hemiIntensity;
     this.key.color.setHex(look.keyColor);
     this.key.intensity = look.keyIntensity;
+    if(theme.style==='crag')this.key.color.setRGB(1,14.155/18.103,10.320/18.103);
     this.key.shadow.radius = look.shadowRadius;
     this.keyDir.copy(keyDir);
     const name=theme.style==='steppe'?'golden':theme.style==='crag'?'vale':theme.style==='town'||theme.style==='citadel'?'lantern':null;
@@ -201,8 +202,8 @@ export class LightRig {
       tex.mapping=THREE.EquirectangularReflectionMapping;tex.colorSpace=THREE.SRGBColorSpace;
       const img=new Image();img.src=`./scenes/${name}-sky.webp`;
       void track(img.decode().then(()=>{if(this.panorama!==tex)return;tex.image=img;tex.needsUpdate=true;
-        this.dropEnv(scene);scene.background=tex;scene.backgroundRotation.y=scene.environmentRotation.y=name==='vale'?-Math.PI/2:0;scene.backgroundIntensity=name==='lantern'?1:8;
-        scene.environment=tex;scene.environmentIntensity=name==='lantern'?.65:name==='golden'?4.4:3.2;
+        this.dropEnv(scene);scene.background=tex;scene.backgroundRotation.y=scene.environmentRotation.y=name==='vale'?Math.PI/2:0;scene.backgroundIntensity=name==='lantern'?1:8;
+        scene.environment=tex;scene.environmentIntensity=name==='lantern'?.65:name==='golden'?4.4:8;
       })).catch(err=>console.error('Sky bake',name,err));
     }
     return look;

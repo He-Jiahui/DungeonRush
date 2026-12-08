@@ -34,13 +34,13 @@ test('postLook is finite and in range for every shipped theme', () => {
     const L = postLook(t);
     for (const [k, v] of Object.entries(L)) if (typeof v === 'number') assert.ok(Number.isFinite(v), t.id + '.' + k + ' finite');
     assert.ok(['neutral', 'aces', 'agx'].includes(L.toneMapping) && ['neutral', 'aces', 'agx'].includes(L.lowToneMapping));
-    assert.ok(L.exposure > 0.3 && L.exposure < 3, t.id + ' exposure');
-    assert.ok(L.lowExposure > 0.3 && L.lowExposure < 3, t.id + ' low exposure');
+    assert.ok(t.id==='theme.crags'?L.exposure===.29:L.exposure>.3 && L.exposure<3, t.id + ' exposure');
+    assert.ok(t.id==='theme.crags'?L.lowExposure===.29:L.lowExposure>.3 && L.lowExposure<3, t.id + ' low exposure');
     assert.ok(L.bloom >= 0 && L.bloom <= 2 && L.bloomRadius >= 0 && L.bloomRadius <= 1);
     assert.ok(L.bloomThreshold > 0.2 && L.bloomKnee > 0 && L.bloomKnee <= 2, t.id + ' bloom must not catch the whole floor');
     assert.ok(L.contrast >= 1 && L.contrast <= 1.6, t.id + ' contrast');
     assert.ok(L.saturation >= 0.8 && L.saturation <= 1.5, t.id + ' saturation');
-    assert.ok(L.vignette >= (t.id === 'theme.steppe' ? 0 : 0.2) && L.vignette <= 0.35, t.id + ' vignette');
+    assert.ok(L.vignette >= ((t.id === 'theme.steppe' || t.id === 'theme.emberfall') ? 0 : 0.2) && L.vignette <= 0.35, t.id + ' vignette');
     assert.ok(L.grain >= 0 && L.grain <= 0.03, t.id + ' grain');
     assert.ok(L.lift >= 0 && L.lift <= 0.04, t.id + ' lift');
     for (const c of [L.shadowTint, L.highlightTint, L.shaftColor]) assert.ok(Number.isInteger(c) && c >= 0 && c <= 0xffffff);

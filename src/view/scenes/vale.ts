@@ -17,13 +17,23 @@ import { citadel, tuningSpire, pavilion, arcade, armillary, viaduct, tower, clif
 
 /** World-space triplanar stone, paving on horizontal ashlar, brass inlays, slate and stained glass.
  * The offline atlas carries the actual TextureForge pigment and relief of all eight architecture layers. */
-export function valeSurface(d: Disposer, layer: number | 'architecture' | 'meadow', wet = false) {
+export function valeSurface(d: Disposer, layer: number | 'architecture' | 'meadow', wet = false, landscape = false) {
   const m = d.add(new T.MeshStandardMaterial({ roughness: 0.86, side: T.DoubleSide }));
   const pigment = picture(d, 'vale-materials'),
     relief = picture(d, 'vale-relief', true);
+  const outdoor = landscape || layer === 'meadow';
+  const light = outdoor ? picture(d, 'vale-terrain-light', true) : null;
+  if (light) light.flipY = false;
+  const rock = layer === 'meadow' ? picture(d, 'vale-cliff') : null;
+  if (rock) rock.wrapS = rock.wrapT = T.RepeatWrapping;
   const vars = 'varying vec3 vSite; varying vec3 vSiteNormal; varying float vSiteLayer;';
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { siteAtlas: { value: pigment }, siteRelief: { value: relief } });
+    Object.assign(s.uniforms, {
+      siteAtlas: { value: pigment },
+      siteRelief: { value: relief },
+      siteLight: { value: light },
+      cliff: { value: rock },
+    });
     s.vertexShader =
       (layer === 'architecture' ? 'attribute float aMat;' : '') +
       vars +
@@ -39,7 +49,7 @@ export function valeSurface(d: Disposer, layer: number | 'architecture' | 'meado
       );
     s.fragmentShader =
       vars +
-      `uniform sampler2D siteAtlas,siteRelief;
+      `uniform sampler2D siteAtlas,siteRelief,siteLight,cliff;
       vec3 siteSample(sampler2D tex,float layer,vec2 uv){vec2 cells=vec2(4.,3.);vec2 cell=vec2(mod(layer,4.),2.-floor(layer/4.));return textureGrad(tex,(cell+clamp(fract(uv),.003,.997))/cells,dFdx(uv)/cells,dFdy(uv)/cells).rgb;}
       ` +
       s.fragmentShader
@@ -50,7 +60,24 @@ export function valeSurface(d: Disposer, layer: number | 'architecture' | 'meado
       vec3 a=siteSample(siteAtlas,siteId,p.zy)*w.x+siteSample(siteAtlas,siteId,p.xy)*w.z+siteSample(siteAtlas,top,p.xz)*w.y;
       vec3 bx=siteSample(siteRelief,siteId,p.zy),bz=siteSample(siteRelief,siteId,p.xy),by=siteSample(siteRelief,top,p.xz);
       vec3 slopes=(vec3(0.,bx.g,bx.r)-vec3(0.,.5,.5))*w.x+(vec3(bz.r,bz.g,0.)-vec3(.5,.5,0.))*w.z+(vec3(by.r,0.,by.g)-vec3(.5,0.,.5))*w.y;
+      ${
+        layer === 'meadow'
+          ? `vec3 macroX=texture2D(cliff,vSite.zy/39.).rgb,macroZ=texture2D(cliff,vSite.xy/39.).rgb;
+      a=macroX*siteSample(siteAtlas,8.,p.zy)*2.*w.x+macroZ*siteSample(siteAtlas,8.,p.xy)*2.*w.z+siteSample(siteAtlas,10.,p.xz)*w.y;`
+          : ''
+      }
       diffuseColor.rgb*=a;`,
+        )
+        .replace(
+          '#include <lights_fragment_end>',
+          `#include <lights_fragment_end>
+          ${
+            outdoor
+              ? `vec2 original=vec2((18.-vSite.z)/.3-512.,(vSite.x-50.)/.3-70.);vec3 mask=texture2D(siteLight,original/2048.+.5).rgb;
+          float coverage=1.-smoothstep(920.,1008.,max(abs(original.x),abs(original.y)));float pen=max(.35,32.*mask.b);float y=vSite.y/.3+210.4;
+          float vis=mix(1.,smoothstep(-pen,pen,y-(mask.g*320.-24.)+1.),coverage);reflectedLight.directDiffuse*=vis;reflectedLight.directSpecular*=vis;reflectedLight.indirectDiffuse*=mix(1.,.25+.75*mask.r,coverage);`
+              : ''
+          }`,
         )
         .replace('#include <normal_fragment_maps>', `normal=normalize(normal+mat3(viewMatrix)*slopes*1.7);`)
         .replace(
@@ -66,7 +93,7 @@ export function valeSurface(d: Disposer, layer: number | 'architecture' | 'meado
           '#include <emissivemap_fragment>\nif(siteId==6.)totalEmissiveRadiance+=a*vec3(.7,.49,.28);',
         );
   };
-  m.customProgramCacheKey = () => `vale-${layer}-${wet}`;
+  m.customProgramCacheKey = () => `vale-${layer}-${wet}-${outdoor}`;
   return m;
 }
 export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time: T.IUniform) {
@@ -74,12 +101,12 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
   const pos: number[] = [],
     idx: number[] = [];
   // Preserve the camera's altitude above the original valley. The Dawn Terrace is at (-512,210.4,-70).
-  const sx = (z: number) => 50 - (z + 70) * 0.3,
-    sz = (x: number) => 18 + (x + 512) * 0.3,
+  const sx = (z: number) => 50 + (z + 70) * 0.3,
+    sz = (x: number) => 18 - (x + 512) * 0.3,
     sy = (y: number) => (y - 210.4) * 0.3;
   function source(x: number, z: number) {
-    const ox = (z - 18) / 0.3 - 512,
-      oz = (50 - x) / 0.3 - 70;
+    const ox = (18 - z) / 0.3 - 512,
+      oz = (x - 50) / 0.3 - 70;
     const sample = (map: number[], size: number) => {
       const u = T.MathUtils.clamp((ox / size + 0.5) * 192, 0, 191.99),
         v = T.MathUtils.clamp((oz / size + 0.5) * 192, 0, 191.99),
@@ -92,7 +119,7 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
       T.MathUtils.lerp(
         sample(heights, 2048),
         sample(region, 16384),
-        T.MathUtils.smoothstep(Math.max(Math.abs(ox), Math.abs(oz)), 980, 1024),
+        T.MathUtils.smoothstep(Math.max(Math.abs(ox), Math.abs(oz)), 921.6, 1008.64),
       ),
     );
   }
@@ -128,7 +155,7 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
   water.position.set(80, sy(0), 150);
   root.add(water);
   valeMeadow(l, root, d, h, time);
-  const mat = valeSurface(d, 'architecture');
+  const mat = valeSurface(d, 'architecture', false, true);
   const put = (b: MeshBuilder, x: number, y: number, z: number, s: number, yaw = 0) => {
     const m = new T.Mesh(d.add(b.build()), mat);
     m.position.set(x, y, z);
@@ -148,13 +175,13 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
       z = sz(ox),
       b = new MeshBuilder();
     citadel(b, { seed, scale, detail: 0 });
-    put(b, x, h(x, z) - 0.7, z, 0.25, (-Math.sign(oz) * Math.PI) / 2);
+    put(b, x, h(x, z) - 0.7, z, 0.25, (Math.sign(oz) * Math.PI) / 2);
   }
   // The Roadfoot Shrine has the proportions of the Dawn Terrace. Its original two arcades flank the route;
   // the open bay in the lookout railing keeps the north exit clear.
   const dawn = new MeshBuilder();
   dawnTerrace(dawn);
-  put(dawn, 50, 0.022, 18, 0.83, 0);
+  put(dawn, 50, 0.022, 18, 0.83, Math.PI);
   for (const [x, z, y, yaw] of [
     [132, 142, 21, Math.PI],
     [20, 60, 13, Math.PI / 2],
@@ -164,10 +191,34 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
     cliffTiers(b, { w: 64, tiers: 3, step: 13, out: 6, detail: 1, seed: 17 });
     put(b, x, y, z, 0.43, yaw);
   }
+  // The six named quarters from arch/sites.js step down the valley-facing rim.
+  for (const [ox, oz, yaw, w, tiers, seed] of [
+    [150, 296, Math.PI, 96, 4, 1],
+    [-330, 222, Math.PI, 70, 3, 2],
+    [640, 238, Math.PI, 72, 3, 3],
+    [260, -322, 0, 80, 3, 4],
+    [600, -248, 0, 64, 3, 5],
+    [-826, 30, Math.PI / 2, 80, 3, 6],
+  ]) {
+    const x = sx(oz),
+      z = sz(ox),
+      dx = Math.cos(yaw),
+      dz = -Math.sin(yaw),
+      y = h(x, z);
+    let step = 0;
+    while (step < 24 && h(x + dx * (step + 1.8), z + dz * (step + 1.8)) > y - 2.4) step += 0.6;
+    const px = x + dx * step,
+      pz = z + dz * step;
+    if (px >= 0 && pz >= 0 && px < l.cols && pz < l.rows && l.tiles[Math.floor(px) + Math.floor(pz) * l.cols] === 1)
+      continue;
+    const b = new MeshBuilder();
+    cliffTiers(b, { w, tiers, step: 24, out: 10, detail: 0, seed });
+    put(b, px, y + 0.12, pz, 0.3, yaw + Math.PI / 2);
+  }
   const lattice = new Lattice(mat);
   lattice.group.scale.setScalar(0.13);
-  lattice.group.rotation.y = -Math.PI / 2;
-  lattice.group.position.set(50 - 70 * 0.13, -210.4 * 0.13, 18 + 512 * 0.13);
+  lattice.group.rotation.y = Math.PI / 2;
+  lattice.group.position.set(50 + 70 * 0.13, -210.4 * 0.13, 18 - 512 * 0.13);
   for (const r of lattice.rings) d.add(r.mesh.geometry);
   root.add(lattice.group);
   const bridge = new MeshBuilder();
@@ -200,39 +251,48 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
     put(b, p.pos.x, floor(p.pos.x, p.pos.z), p.pos.z, p.kind === 'statue' ? 0.44 : 0.85, p.yaw);
   }
   // The original forest keeps lowland greens and groups its red maple and blossom crowns at the rim.
-  for (const [j, species] of ['ember', 'blossom'].entries()) {
-    const tree = generateTree(species, 73 + j * 17),
+  for (const [j, species] of ['ember', 'blossom', 'great'].entries()) {
+    const tree = generateTree(species, species === 'great' ? 4 : 73 + j * 17),
       matrices: T.Matrix4[] = [];
-    for (const [cx, cz] of [
-      [27, 26],
-      [72, 38],
-      [79, 88],
-      [105, 94],
-      [157, 135],
-      [31, 185],
-      [119, 223],
-      [197, 55],
-      [25, 103],
-      [148, 61],
-    ])
-      for (let i = 0; i < 4; i++) {
-        const a = i * 2.4 + j * 1.15,
-          x = cx + Math.cos(a) * (4 + i * 1.5),
-          z = cz + Math.sin(a) * (4 + i * 1.5),
-          ix = Math.floor(z) * l.cols + Math.floor(x);
-        if (l.tiles[ix] === 1 || h(x, z) < sy(0) + 1) continue;
-        matrices.push(pose(x, h(x, z) - 0.1, z, a, 0.63 + i * 0.065));
-      }
+    if (species === 'great') {
+      // Great tree in the far skyline: use the same distance scale as the Lattice.
+      matrices.push(
+        pose(50 + (1480 + 70) * 0.13, (236 - 6 - 210.4) * 0.13, 18 - (2750 + 512) * 0.13, 0.6 + Math.PI / 2, 0.13),
+      );
+    } else
+      for (const [cx, cz] of [
+        [27, 26],
+        [72, 38],
+        [79, 88],
+        [105, 94],
+        [157, 135],
+        [31, 185],
+        [119, 223],
+        [197, 55],
+        [25, 103],
+        [148, 61],
+      ])
+        for (let i = 0; i < 4; i++) {
+          const a = i * 2.4 + j * 1.15,
+            x = cx + Math.cos(a) * (4 + i * 1.5),
+            z = cz + Math.sin(a) * (4 + i * 1.5),
+            ix = Math.floor(z) * l.cols + Math.floor(x);
+          if (l.tiles[ix] === 1 || h(x, z) < sy(0) + 1) continue;
+          matrices.push(pose(x, h(x, z) - 0.1, z, a, 0.63 + i * 0.065));
+        }
     const bark = d.add(new T.MeshStandardMaterial({ color: 0x655957, roughness: 0.95 }));
     const canopy = d.add(
       new T.MeshStandardMaterial({
-        map: picture(d, 'vale-' + species),
+        map: picture(d, 'vale-' + (species === 'great' ? 'blossom' : species)),
         alphaTest: 0.28,
         side: T.DoubleSide,
         roughness: 0.56,
       }),
     );
-    for (const [k, data] of [buildWood(tree, 1, [7, 4, 3, 3]), buildLeaves(tree, 0.19, 1.5)].entries()) {
+    for (const [k, data] of [
+      buildWood(tree, 1, [7, 4, 3, 3]),
+      buildLeaves(tree, species === 'great' ? 0.36 : 0.19, species === 'great' ? 1 : 1.5),
+    ].entries()) {
       const g = d.add(new T.BufferGeometry());
       for (const [key, size] of [
         ['position', 3],
@@ -267,4 +327,5 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
     f.position.set(x, top - len / 2, z);
     root.add(f);
   }
+  return (dt: number) => lattice.update(dt);
 }

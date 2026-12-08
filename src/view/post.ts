@@ -1,3 +1,4 @@
+import {ValePost} from './scenes/vale-post';
 import {valeCurve} from './scenes/vale-curve';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -34,6 +35,7 @@ export interface PostLook {
   toneMapping: ToneCurve;
   scatter?: boolean;
   /** renderer.toneMappingExposure on the composer tiers */
+  valeScene?: "open" | "closed";
   exposure: number;
   /** low tier only (no bloom, no grade): tone curve and exposure used there, tuned to land near the graded frame */
   lowToneMapping: ToneCurve;
@@ -125,7 +127,7 @@ export function postLook(theme: ThemeDef): PostLook {
     // adapted from zalo/LanternTown/web/glbtown/main.js at 35caee91a7f8f2bbebe07b7da8265c80dc333ca6
     case 'theme.tallowgate': return {...BASE,scatter:true,toneMapping:'aces',lowToneMapping:'aces',exposure:.72,lowExposure:.72,bloom:.8,bloomThreshold:.72,bloomRadius:.72,contrast:1,shadowTintAmount:0,highlightTintAmount:0,lift:0,vignette:.2,grain:0,saturation:1};
     // adapted from Leonxlnx/unsung-vale/src/engine/pipeline.js at 9f61b0d80b18c6cf661f72372545b3f9214fb455
-    case 'theme.crags': return {...BASE,toneMapping:'agx',lowToneMapping:'agx',exposure:.64,lowExposure:.64,bloom:.24,bloomRadius:.66,bloomThreshold:1.2,contrast:1,saturation:1,shadowTintAmount:0,highlightTintAmount:0,lift:0,vignette:.22,grain:.004};
+    case 'theme.crags': return {...BASE,valeScene:'open',toneMapping:'agx',lowToneMapping:'agx',exposure:.29,lowExposure:.29,bloom:.24,bloomRadius:.66,bloomThreshold:1.2,contrast:1,saturation:1,shadowTintAmount:0,highlightTintAmount:0,lift:0,vignette:.22,grain:.004};
     case 'theme.moonwake':
       // LanternTown night + golden-line dusk: navy shadows, amber/cream highlights, wide soft lamp halos, moon shafts
       return {
@@ -155,49 +157,11 @@ export function postLook(theme: ThemeDef): PostLook {
         shaftLength: 0.9,
       };
     case 'theme.emberfall':
-      // forge: deep warm shadows, ember highlights; enclosed, so no shafts
-      return {
-        ...BASE,
-        toneMapping:'aces',lowToneMapping:'aces',
-        exposure: 1.1,
-        lowExposure: 1.1,
-        bloom: .55,
-        bloomRadius: 0.55,
-        bloomThreshold: 0.85,
-        bloomKnee: 0.6,
-        contrast: 1.14,
-        pivot: 0.36,
-        saturation: 1.04,
-        shadowTint: 0x40160c,
-        shadowTintAmount: 0.3,
-        highlightTint: 0xffb070,
-        highlightTintAmount: 0.18,
-        tintBalance: 0.4,
-        lift: 0.012,
-        vignette: 0.32,
-      };
+      // Golden Line's ACES with HDR bloom before display conversion. The interior keeps a fixed adapted eye.
+      return {...BASE,toneMapping:'aces',lowToneMapping:'aces',exposure:1.1,lowExposure:1.1,bloom:.45,bloomRadius:.55,bloomThreshold:1.35,bloomKnee:.01,contrast:1,saturation:1,shadowTintAmount:0,highlightTintAmount:0,lift:0,grain:0,vignette:0};
     case 'theme.reliquary':
-      // drowned crypt: teal-black shadows, pale aqua highlights
-      return {
-        ...BASE,
-        toneMapping:'agx',lowToneMapping:'agx',
-        exposure: 1.12,
-        lowExposure: 1.1,
-        bloom: 1,
-        bloomRadius: 0.6,
-        bloomThreshold: 0.8,
-        bloomKnee: 0.6,
-        contrast: 1.14,
-        pivot: 0.36,
-        saturation: 1.06,
-        shadowTint: 0x0c3a44,
-        shadowTintAmount: 0.34,
-        highlightTint: 0xc0f4f0,
-        highlightTintAmount: 0.18,
-        tintBalance: 0.42,
-        lift: 0.014,
-        vignette: 0.3,
-      };
+      // Reuse Vale's display curve and temporal chain, with a fixed eye for an enclosed room.
+      return {...BASE,valeScene:'closed',toneMapping:'agx',lowToneMapping:'agx',exposure:1.12,lowExposure:1.12,bloom:.24,bloomRadius:.66,bloomThreshold:1.2,contrast:1,saturation:1,shadowTintAmount:0,highlightTintAmount:0,lift:0,vignette:.22,grain:.004};
     default:
       return { ...BASE, shadowTint: theme.fog, highlightTint: theme.key, shafts: theme.sky ? 0.4 : 0, shaftColor: theme.sky?.orb ?? 0xffffff };
   }
@@ -562,6 +526,8 @@ const _p = new THREE.Vector3();
 
 export class PostStack {
   private composer: EffectComposer | null = null;
+  private direct:RenderPass | null=null;
+  private vale:ValePost | null=null;
   private bloom: UnrealBloomPass | null = null;
   private grade: ShaderPass | null = null;
   private shafts: ShaftsPass | null = null;
@@ -575,7 +541,8 @@ export class PostStack {
     if (!q.composer) return;
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q.msaaSamples });
     const composer = new EffectComposer(renderer, target);
-    composer.addPass(new RenderPass(scene, camera));
+    this.direct=new RenderPass(scene,camera);composer.addPass(this.direct);
+    this.vale=new ValePost(scene,camera);composer.addPass(this.vale);
     this.clamp = new ShaderPass(ClampShader);
     composer.addPass(this.clamp);
     if (q.shafts) {
@@ -605,6 +572,7 @@ export class PostStack {
 
   setLook(look: PostLook): void {
     this.look = look;
+    if(this.vale && this.direct && this.bloom){this.vale.enabled=!!look.valeScene;this.vale.terrainFog=look.valeScene==='open';this.vale.taa.reset=true;this.direct.enabled=this.bloom.enabled=!look.valeScene;}
     const r = this.renderer;
     if (this.composer) {
       r.toneMapping = CURVES[look.toneMapping] ?? THREE.NeutralToneMapping;
@@ -664,6 +632,7 @@ export class PostStack {
   /** player setting: reduce-flash scales the bloom down */
   setBloomScale(k: number): void {
     this.bloomScale = k;
+    if(this.vale)this.vale.bloomScale=k;
     this.applyBloom();
     this.applyShafts();
   }
@@ -701,6 +670,7 @@ export class PostStack {
   }
 
   dispose(): void {
+    this.vale?.dispose();this.vale=null;
     this.composer?.dispose();
     this.bloom?.dispose();
     this.grade?.dispose();

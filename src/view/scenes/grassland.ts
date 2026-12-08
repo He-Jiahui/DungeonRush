@@ -17,7 +17,7 @@ export function grassland(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
     height = terrainApron(l, (x, z) => field(x, z, 0), 12);
   const t = picture(d, 'wheat', true);
   t.flipY = false;
-  const wm = d.add(new T.MeshStandardMaterial({ map: t, side: T.DoubleSide, roughness: 0.92, alphaTest: 0.37 }));
+  const wm = d.add(new T.MeshStandardMaterial({ map: t, side: T.DoubleSide, roughness: 0.92, alphaTest: 0.5 }));
   wm.onBeforeCompile = (s) => {
     s.uniforms.uWindTime = time;
     s.vertexShader =
@@ -25,14 +25,17 @@ export function grassland(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-      vec3 ctr=instanceMatrix[3].xyz;vec3 right=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));transformed+=right*aBlade.x;
+      vec3 ctr=instanceMatrix[3].xyz;vec3 right=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));float distanceFromEye=distance(ctr.xz,cameraPosition.xz);
+      // The original shows individual stems near the eye. A distant crop card must never stand at full height in that ring.
+      float ring=aBlade.z>2.5?smoothstep(7.,20.,distanceFromEye):1.;transformed.y=transformed.y*ring-(1.-ring)*.12;
+      transformed+=right*aBlade.x;
       transformed.x+=aBlade.y*aBlade.y*(.07*sin(ctr.x*.34+ctr.z*.19+uWindTime*1.75)+.035*sin(ctr.z+uWindTime*3.));vLift=aBlade.y;vField=.5+.5*sin(ctr.x*.083+sin(ctr.z*.115)*2.)*cos(ctr.z*.056);`,
       );
     s.fragmentShader =
       'varying float vLift; varying float vField;\n' +
       s.fragmentShader.replace(
         '#include <map_fragment>',
-        `vec4 tx=texture2D(map,vMapUv);diffuseColor.a*=tx.a;
+        `vec4 tx=texture2D(map,vMapUv);diffuseColor.a*=clamp((tx.a-.4)/max(fwidth(tx.a),.03)+.5,0.,1.);
       diffuseColor.rgb=mix(mix(vec3(.016,.01,.0025),vec3(.11,.062,.012),smoothstep(.04,.46,vLift)),mix(vec3(.235,.128,.021),vec3(.43,.256,.05),smoothstep(.6,.86,vLift)),smoothstep(.46,.92,vLift))*(.55+.62*vField)*(.34+.95*tx.r)*mix(vec3(1.),vec3(.84,.76,.66),smoothstep(.86,.98,tx.g))*mix(.28,1.,smoothstep(0.,.75,vLift));`,
       );
   };
@@ -126,9 +129,9 @@ export function grassland(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
   near.setAttribute('normal', new T.BufferAttribute(normal, 3));
   for (let z0 = 3; z0 < 100; z0 += 12) {
     const rows: T.Matrix4[] = [];
-    for (let k = 0; k < 145; k++) {
+    for (let k = 0; k < 380; k++) {
       const z = z0 + 12 * hash2(k, z0),
-        x = 44 + 1.2 * Math.sin(z * 0.14) + (k % 2 ? 1 : -1) * (3 + 2.8 * hash2(k + 73, z0));
+        x = 44 + 1.2 * Math.sin(z * 0.14) + (k % 2 ? 1 : -1) * (2.6 + 6.5 * hash2(k + 73, z0));
       rows.push(pose(x, height(x, z), z, 0, 0.81));
     }
     batch(root, near, wm, rows, false);
@@ -144,7 +147,7 @@ export function grassland(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
       'varying float vCrown;\n' +
       s.fragmentShader.replace(
         '#include <map_fragment>',
-        `vec4 tx=texture2D(map,vMapUv);diffuseColor.a*=tx.a;diffuseColor.rgb=mix(vec3(.032,.057,.012),vec3(.14,.155,.033),tx.g)*(.45+1.35*tx.r)*mix(.32,1.,vCrown);`,
+        `vec4 tx=texture2D(map,vMapUv);diffuseColor.a*=clamp((tx.a-.4)/max(fwidth(tx.a),.03)+.5,0.,1.);diffuseColor.rgb=mix(vec3(.032,.057,.012),vec3(.14,.155,.033),tx.g)*(.45+1.35*tx.r)*mix(.32,1.,vCrown);`,
       );
   };
   for (const [type, id] of [0, 2, 4, 6].entries()) {

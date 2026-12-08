@@ -5,8 +5,9 @@ import type { DungeonLayout } from '../../core/types';
 import type { Disposer } from '../util';
 import { picture } from './assets';
 import { portal, vault } from './portal.js';
-import { MeshBuilder,column } from './vale-builder.js';
-import { arcade,lantern,armillary } from './vale-kit.js';
+import { boreLining } from './bore';
+import { MeshBuilder, column } from './vale-builder.js';
+import { arcade, lantern, armillary } from './vale-kit.js';
 import { valeSurface } from './vale';
 export function sealedSurface(l: DungeonLayout, d: Disposer, wall: boolean) {
   if (l.dungeonId === 'dg.reliquary') return valeSurface(d, wall ? 0 : 4, true);
@@ -21,7 +22,7 @@ export function sealedScenery(l: DungeonLayout, root: T.Group, d: Disposer) {
   if (l.dungeonId === 'dg.emberfall') {
     const g = d.add(portal()),
       mat = sealedSurface(l, d, false)!;
-    const barrel = new T.Mesh(d.add(vault()), sealedSurface(l, d, true)!);
+    const barrel = new T.Mesh(d.add(vault()), boreLining(d));
     barrel.position.set(28, 0, 16);
     barrel.scale.x = 0.88;
     barrel.castShadow = barrel.receiveShadow = true;
@@ -37,10 +38,17 @@ export function sealedScenery(l: DungeonLayout, root: T.Group, d: Disposer) {
   } else if (l.dungeonId === 'dg.reliquary') {
     const mat = valeSurface(d, 'architecture', true),
       b = new MeshBuilder();
-    const fittings=new MeshBuilder();
-    for(const light of l.lights.filter(v=>v.height===3.4))fittings.at(light.pos.x,0,light.pos.z,0,(q:MeshBuilder)=>lantern(q,3.64));
-    for(const p of l.props){if(p.kind==='pillar')fittings.at(p.pos.x,0,p.pos.z,p.yaw,(q:MeshBuilder)=>column(q,.53,4.85,{sides:12}));if(p.kind==='altar')fittings.at(p.pos.x,0,p.pos.z,p.yaw,(q:MeshBuilder)=>armillary(q,1.8));}
-    const detail=new T.Mesh(d.add(fittings.build()),mat);detail.castShadow=detail.receiveShadow=true;root.add(detail);
+    const fittings = new MeshBuilder();
+    for (const light of l.lights.filter((v) => v.height === 3.4))
+      fittings.at(light.pos.x, 0, light.pos.z, 0, (q: MeshBuilder) => lantern(q, 3.64));
+    for (const p of l.props) {
+      if (p.kind === 'pillar')
+        fittings.at(p.pos.x, 0, p.pos.z, p.yaw, (q: MeshBuilder) => column(q, 0.53, 4.85, { sides: 12 }));
+      if (p.kind === 'altar') fittings.at(p.pos.x, 0, p.pos.z, p.yaw, (q: MeshBuilder) => armillary(q, 1.8));
+    }
+    const detail = new T.Mesh(d.add(fittings.build()), mat);
+    detail.castShadow = detail.receiveShadow = true;
+    root.add(detail);
     arcade(b, 8, { bay: 4, colH: 2.85, detail: 1 });
     const g = d.add(b.build());
     for (const x of [22, 33, 44, 55])

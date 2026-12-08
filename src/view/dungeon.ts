@@ -179,6 +179,7 @@ const AMBIENT_TYPES: Record<string, { vel: [number, number, number]; sway: numbe
 /** everything static (or door-animated) about a dungeon layout, plus its light pool and ambience */
 export class DungeonView {
   private wardSky?:THREE.Mesh<THREE.BufferGeometry,THREE.ShaderMaterial>;
+  private animateRoad?: (dt:number)=>void;
   private updatePiers?: (fallen:readonly number[])=>void;
   private updateOverlays?: (run:RunState)=>void;
   readonly root = new THREE.Group();
@@ -222,7 +223,8 @@ export class DungeonView {
       lanternTown(layout,this.root,this.d,time);
     } else if (t.sky && t.style && t.style !== 'dungeon') {
       roadTerrain(layout,this.root,this.d,q);
-      this.updatePiers=dressRoad(layout,this.root,this.d,time,keyDir ?? new THREE.Vector3(.6,.11,.79));
+      const road=dressRoad(layout,this.root,this.d,time,keyDir ?? new THREE.Vector3(.6,.11,.79));
+      this.updatePiers=road.piers;this.animateRoad=road.animate;
       this.wardSky=this.root.getObjectByName("Solstice sky") as typeof this.wardSky;
       this.updateOverlays=roadOverlays(layout,this.root,this.d,getBlueprint(layout.dungeonId).overlays??[]);
     } else {
@@ -906,6 +908,7 @@ export class DungeonView {
    */
   private fixtureColor(light:LightDef):number {
     // Vale's scene lantern irradiance is (1, .6, .27) in linear light; leave crystals on their authored channels.
+    if(this.layout.dungeonId==='dg.emberfall' && light.height===3.2)return 0xffbc73;
     if(this.layout.dungeonId==='dg.reliquary' && light.height===3.4)return 0xffcba0;
     return this.citadel&&light.flicker ? mixHex(light.color,this.lit.lampColor,.35) : light.color;
   }
@@ -1097,6 +1100,7 @@ export class DungeonView {
 
   update(realDt: number, simDt: number, focus: Vec2, objective: Vec2 | null, camera: THREE.Vector3, run?:RunState): void {
     if(run) this.updateOverlays?.(run);
+    this.animateRoad?.(realDt);
     if(run?.fallenPiers) this.updatePiers?.(run.fallenPiers);
     const L = this.layout;
     this.flickerT += simDt;
