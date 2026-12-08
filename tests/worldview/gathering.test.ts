@@ -259,3 +259,96 @@ test('wave override selects its own elite and marks each ambush position before 
     delete bp.tables[id];
   }
 });
+
+function occupySlots(w: IWorld) {
+  return Array.from({ length: 14 }, () => {
+    const e = w.spawnEnemy('mob.ember.thrall', w.layout.spawn, { inCombat: true, forces: 0 });
+    e.brain = null;
+    return e;
+  });
+}
+
+test('a required ambush survives losing its guard at the engagement cap', () => {
+  const bp = BLUEPRINTS[0];
+  const spec = bp.packs[0];
+  spec.ambush = true;
+  try {
+    const f = makeRun(bp.info.id);
+    const w = f.world;
+    const guard = w.hostiles().find(e => e.packId === 1000)!;
+    const survivors = () => w.hostiles().filter(e => e.packId === guard.packId);
+    const roomCleared = () => f.events.some(ev => ev.type === 'roomCleared' && ev.roomId === spec.room);
+    const blockers = occupySlots(w);
+    w.dealDamage(f.player.id, guard, 99999);
+    assert.equal(guard.alive, false);
+    for (const e of w.hostiles().filter(e => e.custom.room === spec.room && !e.custom.optional)) w.kill(e);
+    f.run(1.4);
+    assert.equal(survivors().length, 0);
+    assert.equal(roomCleared(), false);
+    const marks = f.events.filter(ev => ev.type === 'gatherTell');
+    assert.equal(marks.length, 4, 'each hidden member gets a reveal mark');
+    for (const blocker of blockers.slice(0, marks.length)) {
+      w.kill(blocker);
+      f.tick();
+      assert.equal(w.hostiles().filter(e => e.inCombat).length, 14);
+    }
+    assert.equal(survivors().length, marks.length);
+    assert.ok(survivors().every(e => e.inCombat));
+    for (const e of survivors()) w.kill(e);
+    f.tick();
+    assert.ok(roomCleared());
+  } finally {
+    delete spec.ambush;
+  }
+});
+
+test('the first trait-bearing wave waits until the whole roll fits under the cap', () => {
+  arenaWorld();
+  const bp = BLUEPRINTS[0], arena = bp.arenas[0], original = arena.waves[0];
+  const id = 'fixture.wave.hold';
+  registerEnemies([{ ...getEnemy('mob.ember.thrall'), id, traits: ['hold'], brain: 'fixture.none' }]);
+  bp.tables[id] = { ...bp.tables[arena.table], entries: [{ id, cost: 1, weight: 1 }], maxCount: 3 };
+  arena.waves[0] = { budget: 6, table: id };
+  try {
+    const f = makeRun(bp.info.id), w = f.world;
+    assert.equal(w.gatheringEnabled, false);
+    const blockers = occupySlots(w);
+    const room = w.layout.rooms.find(r => r.id === arena.room)!;
+    for (const e of w.party()) w.teleport(e, room.center);
+    const count = () => w.hostiles().filter(e => e.inCombat).length;
+    f.run(6);
+    assert.ok(f.events.some(ev => ev.type === 'waveStart'));
+    assert.equal(count(), 14);
+    w.kill(blockers[0]);
+    w.kill(blockers[1]);
+    f.tick();
+    assert.equal(count(), 12);
+    assert.ok(!w.hostiles().some(e => e.defId === id));
+    w.kill(blockers[2]);
+    f.tick();
+    assert.equal(count(), 14);
+    assert.equal(w.hostiles().filter(e => e.defId === id && e.inCombat).length, 3);
+  } finally {
+    arena.waves[0] = original;
+    delete bp.tables[id];
+  }
+});
+
+test('the director validates the patrol approach and the closing leg the AI walks', () => {
+  const bp = BLUEPRINTS[0], i = bp.packs.findIndex(p => p.room === 'gallery'), original = bp.packs[i];
+  // The gallery pillar at (69,69) sits between the west and east posts.
+  const west = { x: 66, z: 69 }, east = { x: 72, z: 69 }, north = { x: 69, z: 75 };
+  const build = (spawn: typeof west, posts: typeof west[]) => {
+    // Patrol points are relative to the pack anchor for each formation slot.
+    const patrol = posts.map(p => ({ x: p.x + north.x - spawn.x, z: p.z + north.z - spawn.z }));
+    bp.packs[i] = { ...original, at: north, formation: 'posts', posts: Array(7).fill(spawn), patrol };
+    return makeRun(bp.info.id);
+  };
+  try {
+    assert.throws(() => build(north, [west, north, east]), /Unsafe patrol segment/);
+    assert.throws(() => build(west, [east, north]), /Unsafe patrol segment/);
+    assert.doesNotThrow(() => build(west, [north, east])); // No return from the last post to spawn.
+  } finally {
+    bp.packs[i] = original;
+  }
+});

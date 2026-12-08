@@ -359,7 +359,7 @@ class RunDirector implements IRunDirector {
     if(spec.court) e.tags.push('court:'+spec.court.id);
     if(spec.patrol){
       const route=spec.patrol.map(p=>({x:p.x+pos.x-spec.at.x,z:p.z+pos.z-spec.at.z}));
-      validatePatrol(this.world,room.def,[e.pos,...route],e.radius);
+      validatePatrol(this.world, room.def, route, e.radius, e.pos);
       e.custom.patrol=route; e.stance='hold';
     }
     pack.members.push(e.id); this.memberOf.set(e.id,{kind:'pack',room,pack});
@@ -436,15 +436,21 @@ class RunDirector implements IRunDirector {
 
   private onWorldEvent(ev: SimEvent): void {
     if (this.terminal()) return;
-    if (ev.type==='aggro') {
-      const m=this.memberOf.get(ev.id);
-      if(m?.kind==='pack'){
-        const p=m.pack;
-        p.target=ev.targetId;
-        if(p.spec.court?.head) p.courtAt ??= this.world.time+8;
-        if(p.pending?.length && p.revealAt===undefined){
-          p.revealAt=this.world.time+1.2;
-          for(const b of p.pending)cue(this.world,b.pos,1.2,.9);
+    if (ev.type === 'aggro' || ev.type === 'death') {
+      const member = this.memberOf.get(ev.id);
+      if (member?.kind === 'pack') {
+        const pack = member.pack;
+        if (ev.type === 'aggro') {
+          pack.target = ev.targetId;
+          if (pack.spec.court?.head) pack.courtAt ??= this.world.time + 8;
+        }
+        // Admission at the body cap can suppress aggro even on the guard's lethal hit.
+        if (pack.pending?.length && pack.revealAt === undefined) {
+          if (ev.type === 'death' && ev.killerId !== null && this.world.getEntity(ev.killerId)?.team === 'party') {
+            pack.target = ev.killerId;
+          }
+          pack.revealAt = this.world.time + 1.2;
+          for (const body of pack.pending) cue(this.world, body.pos, 1.2, .9);
         }
       }
     }
@@ -724,6 +730,7 @@ class RunDirector implements IRunDirector {
     a.timer = WAVE_WARN;
     a.lowTimer = 0;
     wave.pending = rollComposition(wave.spec.table ? this.table(wave.spec.table) : a.table, this.waveBudget(wave.spec, this.state.scaling.adaptive), !!wave.spec.elite, this.rng);
+    if (wave.pending.some(id => getEnemy(id).traits?.length)) this.world.gatheringEnabled = true;
     wave.portals = this.pickPortals(room);
     if (wave.spec.ambush) {
       a.timer=Math.max(1.2,a.timer);
