@@ -1,4 +1,5 @@
-import {readyEdge} from '../../view/cues';
+import {getStatus,hasStatusDef} from '../../core/registry';
+import {detonates,readyEdge} from '../../view/cues';
 import { abilityName, classText, className, entityName } from '../content';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
@@ -21,7 +22,9 @@ export function bossBreakVisible(e: Pick<ReplicatedEntity,'statuses'>, now: numb
 }
 
 interface SlotView {
-  wasCooling?:boolean;readyTimer?:number;key: SlotKey;
+  wasCooling?: boolean;
+  readyTimer?: number;
+  key: SlotKey;
   el: HTMLElement;
   icon: Txt;
   cd: CssVar;
@@ -120,7 +123,9 @@ export class PlayerHud {
     for (const s of this.slots) {
       const id = p.loadout[s.key];
       s.ids = [];
-      s.state = null;s.wasCooling=false;s.readyTimer=0;
+      s.state = null;
+      s.wasCooling = false;
+      s.readyTimer = 0;
       if (id) {
         // follow the basic chain so every step maps back to the slot
         let cur: string | undefined = id;
@@ -176,6 +181,12 @@ export class PlayerHud {
     const haste = 1 + Math.max(-0.75, Number.isFinite(st.haste) ? st.haste : 0);
     const cc = p.stunned || p.silenced || !p.alive;
     const acting = p.action?.abilityId ?? '';
+    const selected = p.targetId === null ? undefined : session.world.getEntity(p.targetId);
+    const primers =
+      selected?.statuses.flatMap((st) => {
+        const p = hasStatusDef(st.id) ? getStatus(st.id).primer : undefined;
+        return p ? [p] : [];
+      }) ?? [];
     for (const s of this.slots) {
       if (!s.ids.length) continue;
       if (!s.state || s.state.def.id !== s.ids[0]) s.state = p.abilities.find((a) => a.def.id === s.ids[0]) ?? null;
@@ -185,9 +196,11 @@ export class PlayerHud {
       const maxCharges = Math.max(1, def.charges ?? 1);
       const cdTotal = def.cooldown > 0 ? def.cooldown / haste : 0;
       const cooling = a.cooldownLeft > 0.001 && cdTotal > 0;
-      if(readyEdge(!!s.wasCooling,cooling,s.key==='ult',!!def.hudTags?.includes('interrupt')))s.readyTimer=.4;
-      s.wasCooling=cooling;s.readyTimer=Math.max(0,(s.readyTimer??0)-dt);flag(s.el,'is-ready-cue',s.readyTimer>0);
-      const target=p.targetId!==null?session.world.getEntity(p.targetId):undefined;flag(s.el,'is-opportunity',!cooling&&!!def.tags?.includes('detonator')&&!!target?.statuses.some(st=>statusLook(st.id).primer));
+      if (readyEdge(!!s.wasCooling, cooling, s.key === 'ult', !!def.hudTags?.includes('interrupt'))) s.readyTimer = 0.4;
+      s.wasCooling = cooling;
+      s.readyTimer = Math.max(0, (s.readyTimer ?? 0) - dt);
+      flag(s.el, 'is-ready-cue', s.readyTimer > 0);
+      flag(s.el, 'is-opportunity', !cooling && a.lockout <= 0 && detonates(def, primers));
       s.cd.set(cooling ? Math.min(1, a.cooldownLeft / cdTotal) : 0);
       const empty = a.charges <= 0 && cooling;
       s.cdText.set(empty ? a.cooldownLeft : a.lockout > 0 ? a.lockout : -1);

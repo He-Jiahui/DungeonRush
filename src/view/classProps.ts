@@ -393,9 +393,20 @@ export class ClassProps {
 
   constructor(parent: THREE.Object3D) {
     const P = (n: number, s: PartSet, shadow: boolean): PropPool => new PropPool(parent, n, s.build(), this.bodyMat, this.glowMat, shadow);
-    const hawk=new PartSet();hawk.add(oct(.22),0xc09952,[0,0,0],[0,0,0],[.62,.67,1.8]);hawk.add(ball(.105),0xf0d890,[0,.09,.28]);hawk.add(cone(.056,.14),0x4b3925,[0,.055,.39],[Math.PI*.64,0,0]);
-    for(const side of [-1,1])for(let i=0;i<3;i++)hawk.add(oct(.23),i===0?0xe8ca80:0x826941,[side*(.17+i*.10),.02+i*.014,-i*.09],[0,side*(.42+i*.12),side*.10],[1.12,.10,.48]);
-    this.hawk=P(8,hawk,true);
+    const hawk = new PartSet();
+    hawk.add(oct(0.22), 0xc09952, [0, 0, 0], [0, 0, 0], [0.62, 0.67, 1.8]);
+    hawk.add(ball(0.105), 0xf0d890, [0, 0.09, 0.28]);
+    hawk.add(cone(0.056, 0.14), 0x4b3925, [0, 0.055, 0.39], [Math.PI * 0.64, 0, 0]);
+    for (const side of [-1, 1])
+      for (let i = 0; i < 3; i++)
+        hawk.add(
+          oct(0.23),
+          i === 0 ? 0xe8ca80 : 0x826941,
+          [side * (0.17 + i * 0.1), 0.02 + i * 0.014, -i * 0.09],
+          [0, side * (0.42 + i * 0.12), side * 0.1],
+          [1.12, 0.1, 0.48],
+        );
+    this.hawk = P(8, hawk, true);
     this.fiend = P(8, fiendBody(), true);
     this.fiendArm = P(16, fiendArm(), false);
     this.colossus = P(2, colossusBody(), true);
@@ -407,7 +418,19 @@ export class ClassProps {
     this.post = P(6, stormPost(), true);
     this.greatPost = P(2, greatPost(), true);
     this.arrows = new InstPool(parent, 160, volleyArrow(), this.arrowMat);
-    this.pools = [this.hawk,this.fiend, this.fiendArm, this.colossus, this.colossusArm, this.rift, this.jawBase, this.jawHalf, this.cask, this.post, this.greatPost];
+    this.pools = [
+      this.hawk,
+      this.fiend,
+      this.fiendArm,
+      this.colossus,
+      this.colossusArm,
+      this.rift,
+      this.jawBase,
+      this.jawHalf,
+      this.cask,
+      this.post,
+      this.greatPost,
+    ];
   }
   begin(): void {
     for (const p of this.pools) p.begin();

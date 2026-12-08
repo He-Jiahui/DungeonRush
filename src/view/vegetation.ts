@@ -758,7 +758,8 @@ function attr(inst: Inst, rows: number[], fields: readonly string[]): THREE.Inst
 }
 
 export class VegetationView {
-  readonly root = new THREE.Group();readonly windAttention={value:new THREE.Vector3(0,0,1)};
+  readonly root = new THREE.Group();
+  readonly windAttention = { value: new THREE.Vector3(0, 0, 1) };
   stats: VegetationStats = { blades: 0, plants: 0, drawCalls: 0, triangles: 0 };
   /** the plan's own numbers (tests and the dev overlay read them) */
   planStats: VegPlanStats | null = null;
@@ -771,14 +772,20 @@ export class VegetationView {
     const look = lightLook(t);
     const kd = keyDir.clone().normalize();
     const tier = vegTier(q);
-    const plan = planVegetation(layout, tier, { keyDir: { x: kd.x, y: kd.y, z: kd.z }, lampColor: look.lampColor, lampScale: look.lampScale, fillScale: look.fillScale });
+    const plan = planVegetation(layout, tier, {
+      keyDir: { x: kd.x, y: kd.y, z: kd.z },
+      lampColor: look.lampColor,
+      lampScale: look.lampScale,
+      fillScale: look.fillScale,
+    });
     this.planStats = plan.stats;
     // the low tier keeps its draw calls few: big grass chunks (its blades are few anyway) and one mesh per plant kind
     const grassChunk = tier === 'low' ? 64 : CHUNK;
     const plantChunk = tier === 'low' ? 4096 : PLANT_CHUNK;
 
     const shared: Record<string, THREE.IUniform> = {
-      uTime: time,uWindAttention:this.windAttention,
+      uTime: time,
+      uWindAttention: this.windAttention,
       uHemiSky: { value: col(look.hemiSky) },
       uHemiGround: { value: col(look.hemiGround) },
       uHemiI: { value: look.hemiIntensity },
@@ -789,7 +796,13 @@ export class VegetationView {
       uAmbient: { value: 1.5 },
     };
     const atmo = atmosphereUniforms();
-    const mat = (vert: string, frag: string, own: Record<string, THREE.IUniform>, defines: Record<string, string> = {}, side: THREE.Side = THREE.DoubleSide): THREE.ShaderMaterial => {
+    const mat = (
+      vert: string,
+      frag: string,
+      own: Record<string, THREE.IUniform>,
+      defines: Record<string, string> = {},
+      side: THREE.Side = THREE.DoubleSide,
+    ): THREE.ShaderMaterial => {
       const m = new THREE.ShaderMaterial({
         uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...atmo, ...shared, ...own },
         vertexShader: vert,
@@ -836,7 +849,13 @@ export class VegetationView {
     }
 
     // ── ferns, flowers, ivy ──
-    const plantMesh = (inst: Inst, base: THREE.InstancedBufferGeometry, m: THREE.ShaderMaterial, name: string, size = plantChunk): void => {
+    const plantMesh = (
+      inst: Inst,
+      base: THREE.InstancedBufferGeometry,
+      m: THREE.ShaderMaterial,
+      name: string,
+      size = plantChunk,
+    ): void => {
       this.disposables.push(base);
       if (inst.n === 0) return;
       for (const rows of chunked(inst, size).values()) {
@@ -865,7 +884,13 @@ export class VegetationView {
     plantMesh(plan.flowers, flowerGeometry(), flowerMat, 'flowers');
     // few and cheap: one draw for all of them
     plantMesh(plan.posies, posyGeometry(), flowerMat, 'posies', 4096);
-    if (leafTex) plantMesh(plan.ivy, cardGeometry(), mat(PLANT_VERT, PLANT_FRAG, { uStem: { value: col(0x3c5a48) }, ...leafU }, { IVY: '' }), 'ivy');
+    if (leafTex)
+      plantMesh(
+        plan.ivy,
+        cardGeometry(),
+        mat(PLANT_VERT, PLANT_FRAG, { uStem: { value: col(0x3c5a48) }, ...leafU }, { IVY: '' }),
+        'ivy',
+      );
 
     // ── tree crowns ──
     const LV = plan.leaves;
@@ -916,7 +941,11 @@ export class VegetationView {
       for (let i = 0; i < SV.n; i++) {
         const o = i * SV.stride;
         const f = (name: string): number => SV.data[o + TREE_FIELDS.indexOf(name as (typeof TREE_FIELDS)[number])];
-        M.compose(P.set(f('x'), f('y'), f('z')), Q.setFromAxisAngle(up, f('yaw')), S.set(f('width'), f('height'), f('width')));
+        M.compose(
+          P.set(f('x'), f('y'), f('z')),
+          Q.setFromAxisAngle(up, f('yaw')),
+          S.set(f('width'), f('height'), f('width')),
+        );
         mesh.setMatrixAt(i, M);
         const tone = 0.75 + f('tone') * 0.5;
         mesh.setColorAt(i, C.setRGB(tone, tone * (0.95 + f('seed') * 0.1), tone));
@@ -936,9 +965,15 @@ export class VegetationView {
       calls++;
       const g = m.geometry as THREE.InstancedBufferGeometry;
       const per = (g.index ? g.index.count : g.getAttribute('position').count) / 3;
-      tris += per * ((o as THREE.InstancedMesh).isInstancedMesh ? (o as THREE.InstancedMesh).count : g.instanceCount ?? 1);
+      tris +=
+        per * ((o as THREE.InstancedMesh).isInstancedMesh ? (o as THREE.InstancedMesh).count : (g.instanceCount ?? 1));
     });
-    this.stats = { blades: plan.stats.blades, plants: plan.stats.flowers + plan.stats.ferns + plan.stats.ivy + plan.stats.leaves, drawCalls: calls, triangles: tris };
+    this.stats = {
+      blades: plan.stats.blades,
+      plants: plan.stats.flowers + plan.stats.ferns + plan.stats.ivy + plan.stats.leaves,
+      drawCalls: calls,
+      triangles: tris,
+    };
   }
 
   private boundsOf(inst: Inst, rows: number[], pad: number): THREE.Box3 {
@@ -946,7 +981,10 @@ export class VegetationView {
     const xi = inst.fields.indexOf('x');
     const yi = inst.fields.indexOf('y');
     const zi = inst.fields.indexOf('z');
-    for (const i of rows) b.expandByPoint(_v.set(inst.data[i * inst.stride + xi], inst.data[i * inst.stride + yi], inst.data[i * inst.stride + zi]));
+    for (const i of rows)
+      b.expandByPoint(
+        _v.set(inst.data[i * inst.stride + xi], inst.data[i * inst.stride + yi], inst.data[i * inst.stride + zi]),
+      );
     b.min.addScalar(-pad);
     b.max.addScalar(pad);
     return b;

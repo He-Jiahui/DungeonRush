@@ -23,6 +23,10 @@ export interface VerbMark {
 }
 // MB-242 join: concrete boss ability ids, shared by the cast, scripted child zones and audio.
 const named: Record<string, [Verb, Severity, Verb?]> = {
+  'herd.stampede': ['avoid', 3],
+  'weather.lightning': ['avoid', 2, 'hide'],
+  grassfire: ['avoid', 1],
+  rockfall: ['avoid', 2],
   'dross.sweep': ['frontal', 2],
   'dross.anvil': ['tankbuster', 3],
   'dross.spit': ['avoid', 2],
@@ -137,4 +141,23 @@ export const verbTile = (v: Verb) => 16 + VERBS.indexOf(v);
 /** Transition facts; the HUD and audio can consume them without advancing any simulation timer. */
 export function readyEdge(wasCooling: boolean, cooling: boolean, ultimate: boolean, interrupt: boolean) {
   return wasCooling && !cooling && (ultimate || interrupt);
+}
+
+export const passiveBrace = (id: string) =>
+  id === 'st.boss.vharn.searing' || id === 'st.boss.ysolde.deepcold' || id === 'st.boss.eclipsed.umbral';
+/** Match the actual resolved payload, including projectile, zone and dash carriers. */
+export function detonates(def: AbilityDef, primers: readonly string[]): boolean {
+  if (!primers.length) return false;
+  const walk = (effects: readonly import('../core/types').EffectDef[] | undefined): boolean =>
+    !!effects?.some((e) => {
+      if (e.type === 'detonate') return !e.primers || e.primers.some((p) => primers.includes(p));
+      return (
+        ('onHit' in e && walk(e.onHit)) ||
+        ('onTick' in e && walk(e.onTick)) ||
+        ('onArrive' in e && walk(e.onArrive)) ||
+        ('onExpire' in e && walk(e.onExpire)) ||
+        ('onEnd' in e && walk(e.onEnd))
+      );
+    });
+  return walk(def.effects) || walk(def.channelEffects);
 }

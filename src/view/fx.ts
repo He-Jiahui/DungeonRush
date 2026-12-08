@@ -11,7 +11,7 @@ import type { GlyphLayer } from './billboards';
 import type { LookCache } from './looks';
 import { TEXT_STYLES, type FloatingText, type TextStyle } from './numbers';
 import {
-  AURA_COLOR, DANGER_FILL, DANGER_RIM, FRIENDLY_GOLD, FRIENDLY_TEAL, GLYPH, HEAL_COLOR, INTERRUPT_COLOR, PRIMER_COLOR,
+  AURA_COLOR, INSTRUCT_COLOR, DANGER_FILL, DANGER_RIM, FRIENDLY_GOLD, FRIENDLY_TEAL, GLYPH, HEAL_COLOR, INTERRUPT_COLOR, PRIMER_COLOR,
   PRIMER_GLYPH, ROLE_COLOR, SCHOOL_COLOR, SHIELD_COLOR, zoneLook, type ZoneLook,
 } from './palette';
 import { DUST, EMBER, GLOW, MOTE, SHARD, SPARK, type ParticleSystem } from './particles';
@@ -22,10 +22,11 @@ import { clamp01, easeOutCubic, finiteOr, hashStr, makeRadialTexture, mixHex } f
 import { chargePool, impactPool } from './vfx/vendor/combat';
 import { ClassFx } from './classFx';
 import { isClassCast, isClassStatusVfx, type CoreCast, type ProjectilePreset as AnyPreset } from './presets';
+import {WaveOrder} from './waveOrder';
 import {ClarityGovernor} from './clarity';
 import {SignatureLayer,playerSignature,signatureTint,lifeFor,type Stamp} from './signatureLayer';
 import type {VfxSignature} from '../data/sigForms';
-import {clarityOf,hostileMark,verbTile,type VerbMark} from './cues';
+import {passiveBrace,detonates,clarityOf,hostileMark,verbTile,type VerbMark} from './cues';
 import {pointInShape} from '../core/math';
 import { getAbility,hasAbility,getStatus, hasStatusDef } from '../core/registry';
 
@@ -137,12 +138,22 @@ export class FxSystem {
   private readonly proj = new Map<number, ProjSlot>();
   private readonly projFree: ProjSlot[] = [];
   private readonly shapes = new ProjectileShapes();
-  private readonly solidMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.4, flatShading: true });
+  private readonly solidMat = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    roughness: 0.5,
+    metalness: 0.4,
+    flatShading: true,
+  });
   private readonly haloTex = makeRadialTexture(64, 1.8);
   private readonly primerStyles = new Map<string, TextStyle>();
   private readonly expireRadius = new WeakMap<object, number>();
-  readonly clarity=new ClarityGovernor();readonly signatures:SignatureLayer;
-  private focus={x:0,z:0};private hits=new Map<string,number>();private hitTick=-1;private hops=new Map<string,Vec2>();
+  private readonly waves = new WaveOrder();
+  readonly clarity = new ClarityGovernor();
+  readonly signatures: SignatureLayer;
+  private focus = { x: 0, z: 0 };
+  private hits = new Map<string, number>();
+  private hitTick = -1;
+  private hops = new Map<string, Vec2>();
   private frame = 0;
   private lastTick = -1;
   private alertBudget = 0;
@@ -156,7 +167,7 @@ export class FxSystem {
   private readonly stealthCache = new Map<string, boolean>();
 
   constructor(readonly d: FxDeps) {
-    this.signatures=new SignatureLayer(d.parent);
+    this.signatures = new SignatureLayer(d.parent);
     this.charges = chargePool(d.parent, d.time);
     this.impacts = impactPool(d.parent, d.time);
     this.arcs = arcPool(d.parent, 12, d.time);
@@ -179,19 +190,52 @@ export class FxSystem {
     return this.ground(x, z);
   }
   /** a swept slash arc at (x, y, z) facing yaw (tilt rolls it; mirror sweeps the other way) */
-  slash(x: number, y: number, z: number, yaw: number, radius: number, half: number, sweep: number, mirror: boolean, tilt: number, color: THREE.Color, strength: number): void {
+  slash(
+    x: number,
+    y: number,
+    z: number,
+    yaw: number,
+    radius: number,
+    half: number,
+    sweep: number,
+    mirror: boolean,
+    tilt: number,
+    color: THREE.Color,
+    strength: number,
+  ): void {
     const t = this.spawn(K.ARC, sweep + 0.2);
-    t.x = x; t.y = y; t.z = z; t.yaw = yaw;
-    t.a = radius; t.b = half; t.c = sweep;
+    t.x = x;
+    t.y = y;
+    t.z = z;
+    t.yaw = yaw;
+    t.a = radius;
+    t.b = half;
+    t.c = sweep;
     t.flag = mirror ? 1 : 0;
     t.tilt = tilt;
     t.color.copy(color);
     t.sk = strength;
   }
   /** a straight energy line between two points */
-  beamLine(x: number, y: number, z: number, x2: number, y2: number, z2: number, width: number, color: THREE.Color, life: number): void {
+  beamLine(
+    x: number,
+    y: number,
+    z: number,
+    x2: number,
+    y2: number,
+    z2: number,
+    width: number,
+    color: THREE.Color,
+    life: number,
+  ): void {
     const t = this.spawn(K.BEAM, life);
-    t.x = x; t.y = y; t.z = z; t.x2 = x2; t.y2 = y2; t.z2 = z2; t.a = width;
+    t.x = x;
+    t.y = y;
+    t.z = z;
+    t.x2 = x2;
+    t.y2 = y2;
+    t.z2 = z2;
+    t.a = width;
     t.color.copy(color);
   }
   /** ids of living entities hostile to team within r of (x, z) (at most max, written to out) */
@@ -221,6 +265,7 @@ export class FxSystem {
   bind(world: WorldView | null, playerId: number, dungeon: DungeonView | null, ground?: GroundFn): void {
     this.ground = ground ?? (() => 0);
     // decals over uneven raised floor conform to it (layouts without elevation keep the flat quads)
+    this.signatures.sceneId = world?.layout.theme.id ?? '';
     this.d.decals.layout = world?.layout ?? null;
     this.world = world;
     this.playerId = playerId;
@@ -229,7 +274,13 @@ export class FxSystem {
 
   reset(): void {
     for (const t of this.timed) t.alive = false;
-    this.signatures.clear();this.hits.clear();this.hops.clear();this.clarity.begin(Infinity);
+    this.delayed.clear();
+    this.braceTick.clear();
+    this.waves.clear();
+    this.signatures.clear();
+    this.hits.clear();
+    this.hops.clear();
+    this.clarity.begin(Infinity);
     this.tele.clear();
     this.zones.clear();
     for (const s of this.proj.values()) this.releaseProj(s);
@@ -246,7 +297,10 @@ export class FxSystem {
     let slot: Timed | null = null;
     let oldest = this.timed[0];
     for (const t of this.timed) {
-      if (!t.alive) { slot = t; break; }
+      if (!t.alive) {
+        slot = t;
+        break;
+      }
       if (t.t / t.life > oldest.t / oldest.life) oldest = t;
     }
     const s = slot ?? oldest;
@@ -263,7 +317,11 @@ export class FxSystem {
   /** expanding ground ring; strength < 1 for party effects so they never outshine hostile telegraphs */
   shock(x: number, z: number, radius: number, hex: number, life = 0.55, width = 0.18, delay = 0, strength = 1): void {
     const t = this.spawn(K.SHOCK, life);
-    t.x = x; t.z = z; t.a = Math.max(0.3, radius); t.b = width * (0.6 + 0.4 * strength); t.t = -delay;
+    t.x = x;
+    t.z = z;
+    t.a = Math.max(0.3, radius);
+    t.b = width * (0.6 + 0.4 * strength);
+    t.t = -delay;
     t.color.setHex(hex).multiplyScalar(1.1 * strength);
     t.rim.copy(t.color);
     t.c = strength;
@@ -271,13 +329,21 @@ export class FxSystem {
 
   pillar(x: number, z: number, radius: number, height: number, hex: number, life: number): void {
     const t = this.spawn(K.PILLAR, life);
-    t.x = x; t.z = z; t.a = radius; t.b = height; t.y = this.ground(x, z);
+    t.x = x;
+    t.z = z;
+    t.a = radius;
+    t.b = height;
+    t.y = this.ground(x, z);
     t.color.setHex(hex);
   }
 
   shell(x: number, y: number, z: number, radius: number, hex: number, life: number, grow = true, strength = 1): void {
     const t = this.spawn(K.SHELL, life);
-    t.x = x; t.y = y; t.z = z; t.a = radius; t.flag = grow ? 1 : 0;
+    t.x = x;
+    t.y = y;
+    t.z = z;
+    t.a = radius;
+    t.flag = grow ? 1 : 0;
     t.color.setHex(hex).multiplyScalar(strength);
   }
 
@@ -301,7 +367,7 @@ export class FxSystem {
     const x = v ? v.x : fallback.x;
     const z = v ? v.z : fallback.z;
     const y = (v ? v.topY() : this.ground(x, z) + 1.8) + lift;
-    this.d.numbers.spawn(s, x, y, z, style,.9,0,1,1,0,id);
+    this.d.numbers.spawn(s, x, y, z, style, 0.9, 0, 1, 1, 0, id);
   }
 
   private primerStyle(primer: string): TextStyle {
@@ -320,6 +386,7 @@ export class FxSystem {
     if (!world) return;
     const A = this.d.add;
     const N = this.d.norm;
+    A.priority = 6;
     switch (ev.type) {
       case 'damage': {
         const tv = this.d.actors.get(ev.targetId);
@@ -328,28 +395,80 @@ export class FxSystem {
         const p = this.chest(ev.targetId, ev.pos, V1);
         const heavy = ev.feel === 'large' || ev.feel === 'medium';
         if (tv && (ev.amount > 0 || ev.absorbed > 0) && !ev.dot) {
-          tv.onHit(src ? src.pos : null, heavy, !!target && (target.knockbackImmune || target.tier === 'boss' || target.tier === 'miniboss'));
+          tv.onHit(
+            src ? src.pos : null,
+            heavy,
+            !!target && (target.knockbackImmune || target.tier === 'boss' || target.tier === 'miniboss'),
+          );
         } else if (tv && ev.dot) {
           tv.flash = Math.max(tv.flash, 0.35);
         }
-        const sig=playerSignature(ev.abilityId),own=ev.srcId===this.playerId;
-        if(this.hitTick!==world.tick){this.hitTick=world.tick;this.hits.clear();}
-        const key=ev.srcId+':'+ev.abilityId, nth=(this.hits.get(key)??0)+1;this.hits.set(key,nth);
-        if(sig&&src&&sig.form==='chain'&&ev.abilityId){const id=src.id+':'+ev.abilityId;const start=this.hops.get(id)??src.pos;const v=this.stamp(sig,src,ev.abilityId,ev.pos,Math.atan2(ev.pos.x-start.x,ev.pos.z-start.z),ev.targetId);v.x=start.x;v.z=start.z;v.y=this.ground(v.x,v.z)+.65;v.width=.16;v.reach=Math.hypot(ev.pos.x-v.x,ev.pos.z-v.z);v.life=.12;this.signatures.spawn(v);this.hops.set(id,{...ev.pos});}
-        if(sig&&src){const style=this.clarity.signature(sig,own,false,p,.3,this.distToPlayer(p.x,p.z),this.d.settings());
-          if(nth<=5&&style.particles>0&&(sig.loudness===0||this.clarity.burst(world.time,.43,this.d.settings().quality))){
-            C1.setHex(signatureTint(sig,src.role??'dps')).multiplyScalar(this.d.settings().reduceFlash?.32:own?.58:.36);
-            A.burst(p.x,p.y,p.z,C1,(ev.dot?2:nth>1?4:[4,8,12,12][sig.loudness])*style.particles,3.5,SPARK,{up:.35});}
-          if(own&&!ev.dot&&sig.loudness>0)this.d.camera.addImpact(ev.feel,this.distToPlayer(p.x,p.z),.6);
+        const sig = playerSignature(ev.abilityId),
+          own = ev.srcId === this.playerId;
+        if (this.hitTick !== world.tick) {
+          this.hitTick = world.tick;
+          this.hits.clear();
+        }
+        const key = ev.srcId + ':' + ev.abilityId,
+          nth = (this.hits.get(key) ?? 0) + 1;
+        this.hits.set(key, nth);
+        if (sig && src && sig.form === 'chain' && ev.abilityId) {
+          const id = src.id + ':' + ev.abilityId;
+          const start = this.hops.get(id) ?? src.pos;
+          const v = this.stamp(
+            sig,
+            src,
+            ev.abilityId,
+            ev.pos,
+            Math.atan2(ev.pos.x - start.x, ev.pos.z - start.z),
+            ev.targetId,
+          );
+          v.x = start.x;
+          v.z = start.z;
+          v.y = this.ground(v.x, v.z) + 0.65;
+          v.width = 0.16;
+          v.reach = Math.hypot(ev.pos.x - v.x, ev.pos.z - v.z);
+          v.life = 0.12;
+          this.signatures.spawn(v);
+          this.hops.set(id, { ...ev.pos });
+        }
+        if (sig && src) {
+          A.priority = own ? 5 : 6;
+          const style = this.clarity.signature(sig, own, false, p, 0.3, this.distToPlayer(p.x, p.z), this.d.settings());
+          if (
+            nth <= 5 &&
+            style.particles > 0 &&
+            (sig.loudness === 0 || this.clarity.burst(world.time, 0.43, this.d.settings().quality))
+          ) {
+            C1.setHex(signatureTint(sig, src.role ?? 'dps')).multiplyScalar(
+              this.d.settings().reduceFlash ? 0.32 : own ? 0.58 : 0.36,
+            );
+            A.burst(
+              p.x,
+              p.y,
+              p.z,
+              C1,
+              (ev.dot ? 2 : nth > 1 ? 4 : [4, 8, 12, 12][sig.loudness]) * style.particles,
+              3.5,
+              SPARK,
+              { up: 0.35 },
+            );
+          }
+          if (own && !ev.dot && sig.loudness > 0) this.d.camera.addImpact(ev.feel, this.distToPlayer(p.x, p.z), 0.6);
         }
         if (target && ev.targetId === this.playerId && ev.amount > 0) {
           const frac = ev.amount / Math.max(1, target.stats.maxHp);
           if (!ev.dot) this.d.camera.addTrauma(TUNING.feel.traumaPlayerHurt * Math.min(1, Math.max(0.35, frac / 0.12)));
           this.d.overlay.hurt(Math.min(0.6, 0.18 + frac * 3));
         }
-        if(target)this.number(ev,target);break;
+        if (target) this.number(ev, target);
+        break;
       }
-      case 'heal': {const target=world.getEntity(ev.targetId);if(target&&ev.amount>0)this.number(ev,target);break;}
+      case 'heal': {
+        const target = world.getEntity(ev.targetId);
+        if (target && ev.amount > 0) this.number(ev, target);
+        break;
+      }
       case 'dodged': {
         const target = world.getEntity(ev.targetId);
         const p = this.chest(ev.targetId, ev.pos, V1);
@@ -361,7 +480,14 @@ export class FxSystem {
         C1.setHex(target?.role ? ROLE_COLOR[target.role] : INTERRUPT_COLOR).multiplyScalar(0.9);
         this.d.actors.ghost(ev.targetId, C1, 0.4, 0.45);
         A.burst(p.x, p.y, p.z, C2.setHex(INTERRUPT_COLOR).multiplyScalar(1.5), 10, 3, SPARK, { up: 0.5 });
-        if (target && target.team === 'party') this.text(tr(ev.how==='jump'?'hud.jump.cleared':'hud.float.dodge'), ev.targetId, ev.pos, TEXT_STYLES.warn, 0.1);
+        if (target && target.team === 'party')
+          this.text(
+            tr(ev.how === 'jump' ? 'hud.jump.cleared' : 'hud.float.dodge'),
+            ev.targetId,
+            ev.pos,
+            TEXT_STYLES.warn,
+            0.1,
+          );
         break;
       }
       case 'death': {
@@ -375,7 +501,11 @@ export class FxSystem {
           N.burst(p.x, p.y, p.z, C1, big ? 40 : 16, big ? 9 : 6, SHARD, { up: 0.8 });
           C2.setHex(e?.visual.glow ?? e?.visual.secondary ?? 0xffa060).multiplyScalar(2.4);
           A.burst(p.x, p.y, p.z, C2, big ? 50 : 16, big ? 7 : 4, EMBER, { up: 1 });
-          N.burst(p.x, this.ground(p.x, p.z) + 0.2, p.z, C3.setHex(0x6a6058), big ? 24 : 8, 2.5, DUST, { up: 0.2, flat: true, radius: 0.6 * scale });
+          N.burst(p.x, this.ground(p.x, p.z) + 0.2, p.z, C3.setHex(0x6a6058), big ? 24 : 8, 2.5, DUST, {
+            up: 0.2,
+            flat: true,
+            radius: 0.6 * scale,
+          });
           this.shock(p.x, p.z, (big ? 6 : 1.8) * Math.max(1, scale * 0.7), C2.getHex(), big ? 0.9 : 0.5);
           if (big || ev.tier === 'elite') this.dungeon?.punchLight(p.x, p.y + 1, p.z, C2.getHex(), big ? 2.5 : 1.2);
           if (big) {
@@ -423,8 +553,15 @@ export class FxSystem {
         const c = this.tele.get(ev.id);
         if (c) {
           const t = this.spawn(K.SHAPEFLASH, 0.3);
-          t.sk = c.sk; t.a = c.a; t.b = c.b; t.x = c.x; t.z = c.z; t.yaw = c.yaw; t.flag = 1;
-          t.color.setRGB(0.5, 0.5, 0.55); t.rim.setRGB(0.8, 0.8, 0.85);
+          t.sk = c.sk;
+          t.a = c.a;
+          t.b = c.b;
+          t.x = c.x;
+          t.z = c.z;
+          t.yaw = c.yaw;
+          t.flag = 1;
+          t.color.setRGB(0.5, 0.5, 0.55);
+          t.rim.setRGB(0.8, 0.8, 0.85);
           this.tele.delete(ev.id);
         }
         if (v) {
@@ -437,18 +574,20 @@ export class FxSystem {
         break;
       }
       case 'materialImmune': {
-        const v=this.d.actors.get(ev.id);
-        if(v)this.text(tr('hud.float.immune'),ev.id,{x:v.x,z:v.z},TEXT_STYLES.warn,.5);
+        const v = this.d.actors.get(ev.id);
+        if (v) this.text(tr('hud.float.immune'), ev.id, { x: v.x, z: v.z }, TEXT_STYLES.warn, 0.5);
         break;
       }
       case 'gatherTell': {
         const t = this.spawn(K.SHAPEFLASH, ev.duration);
-        t.x = ev.pos.x; t.z = ev.pos.z;
+        t.x = ev.pos.x;
+        t.z = ev.pos.z;
         t.sk = ev.end ? DK.line : DK.ring;
-        t.a = ev.end ? Math.hypot(ev.end.x-t.x, ev.end.z-t.z) : Math.max(0, ev.radius-.14);
+        t.a = ev.end ? Math.hypot(ev.end.x - t.x, ev.end.z - t.z) : Math.max(0, ev.radius - 0.14);
         t.b = ev.radius;
-        t.yaw = ev.end ? Math.atan2(ev.end.x-t.x,ev.end.z-t.z) : 0;
-        t.color.setHex(0x664a82); t.rim.setHex(0xbb8aca);
+        t.yaw = ev.end ? Math.atan2(ev.end.x - t.x, ev.end.z - t.z) : 0;
+        t.color.setHex(0x664a82);
+        t.rim.setHex(0xbb8aca);
         break;
       }
       case 'staggered': {
@@ -457,21 +596,46 @@ export class FxSystem {
         if (!v) break;
         this.shock(v.x, v.z, 1.6 * v.scale, 0xfff07a, 0.5);
         A.burst(v.x, v.topY(), v.z, C1.setHex(0xfff07a).multiplyScalar(2), 12, 3, SPARK, { up: 0.8 });
-        if (e && e.team === 'hostile') this.text(tr('hud.float.staggered'), ev.id, e.pos, { color: '#fff07a', size: e.tier === 'boss' || e.tier === 'miniboss' ? 1.2 : 0.85, stroke: '#2a2000' }, 0.6);
+        if (e && e.team === 'hostile')
+          this.text(
+            tr('hud.float.staggered'),
+            ev.id,
+            e.pos,
+            { color: '#fff07a', size: e.tier === 'boss' || e.tier === 'miniboss' ? 1.2 : 0.85, stroke: '#2a2000' },
+            0.6,
+          );
         break;
       }
       case 'statusRemoved': {
-        const v=this.d.actors.get(ev.id);
-        if (!v || !['st.frozen','st.petrified','st.phased','st.unmoored'].includes(ev.statusId)) break;
-        v.flash=Math.max(.35,v.flash);
-        A.burst(v.x,v.chestY(),v.z,C1.setHex(ev.statusId==='st.petrified'?0x999596:0xbcd8ff),10,3,SPARK,{up:.35});
+        const v = this.d.actors.get(ev.id);
+        if (!v || !['st.frozen', 'st.petrified', 'st.phased', 'st.unmoored'].includes(ev.statusId)) break;
+        v.flash = Math.max(0.35, v.flash);
+        A.burst(v.x, v.chestY(), v.z, C1.setHex(ev.statusId === 'st.petrified' ? 0x999596 : 0xbcd8ff), 10, 3, SPARK, {
+          up: 0.35,
+        });
         break;
       }
       case 'statusApplied': {
+        if (passiveBrace(ev.statusId) && ev.srcId !== null && this.braceTick.get(ev.srcId) !== world.tick) {
+          const source = world.getEntity(ev.srcId);
+          if (source) this.shock(source.pos.x, source.pos.z, 22, INSTRUCT_COLOR, 0.4, 0.09, 0, 0.5);
+          this.braceTick.set(ev.srcId, world.tick);
+          break;
+        }
         const sl = this.d.looks.status(ev.statusId);
         if (sl.primer) {
           const v = this.d.actors.get(ev.id);
-          if (v) A.burst(v.x, v.topY() + 0.3, v.z, C1.setHex(PRIMER_COLOR[sl.primer] ?? 0xffffff).multiplyScalar(.7), 4, 2, SPARK, { up: 0.6 });
+          if (v)
+            A.burst(
+              v.x,
+              v.topY() + 0.3,
+              v.z,
+              C1.setHex(PRIMER_COLOR[sl.primer] ?? 0xffffff).multiplyScalar(0.7),
+              4,
+              2,
+              SPARK,
+              { up: 0.6 },
+            );
         }
         break;
       }
@@ -485,8 +649,11 @@ export class FxSystem {
         const school = pj?.school ?? 'physical';
         C1.setHex(SCHOOL_COLOR[school]).multiplyScalar(2.2);
         const gp = this.ground(ev.pos.x, ev.pos.z);
-        const y = ev.type === 'projectileHit' && ev.targetId !== null ? this.chest(ev.targetId, ev.pos, V1).y : gp + (slot?.preset === 'bomb' ? 0.3 : 1.0);
-        if(!slot||!slot.hostile)break;
+        const y =
+          ev.type === 'projectileHit' && ev.targetId !== null
+            ? this.chest(ev.targetId, ev.pos, V1).y
+            : gp + (slot?.preset === 'bomb' ? 0.3 : 1.0);
+        if (!slot || !slot.hostile) break;
         if (slot && CLASS_PROJECTILES.has(slot.preset)) {
           C1.copy(slot.glowMat.color).multiplyScalar(1.4);
           this.cfx.projectileImpact(slot.preset, ev.pos.x, y, ev.pos.z, C1, ev.type === 'projectileEnd');
@@ -501,44 +668,78 @@ export class FxSystem {
         break;
       }
       case 'zoneEnd':
+        this.delayed.delete(ev.id);
         if (ev.triggered) this.cfx.trapSprung(ev.id);
         break;
       case 'zoneArmed': {
+        const delayed = this.delayed.get(ev.id);
+        if (delayed) {
+          this.signatures.spawn({ ...delayed, phase: undefined, ground: false, age: 0, life: 0.37 });
+          this.delayed.delete(ev.id);
+          break;
+        }
         const z = world.zones.find((q) => q.id === ev.id);
-        if (!z||z.team==='party') break;
-        const st = this.zoneState(z);this.zones.delete(z.id);
+        if (!z || z.team === 'party') break;
+        const st = this.zoneState(z);
+        this.zones.delete(z.id);
         const r = extentOf(st.sk, st.a, st.b);
         this.shock(z.shape.pos.x, z.shape.pos.z, r, st.hostile ? DANGER_RIM : st.look.rim, 0.45, 0.2);
         if (!st.hostile) this.cfx.zoneArmed(z, st.look.color);
-        if (z.duration <= 0) {
+        if (z.duration <= 0 && !this.wavesOrderAbility(z.abilityId)) {
           const t = this.spawn(K.SHAPEFLASH, 0.28);
-          t.sk = st.sk; t.a = st.a; t.b = st.b; t.x = st.x; t.z = st.z; t.yaw = st.yaw; t.flag = 0;
+          t.sk = st.sk;
+          t.a = st.a;
+          t.b = st.b;
+          t.x = st.x;
+          t.z = st.z;
+          t.yaw = st.yaw;
+          t.flag = 0;
           t.color.setHex(st.hostile ? DANGER_FILL : st.look.color);
           t.rim.setHex(st.hostile ? DANGER_RIM : st.look.rim);
           const gz = this.ground(z.shape.pos.x, z.shape.pos.z);
-          A.burst(z.shape.pos.x, gz + 0.3, z.shape.pos.z, C1.setHex(st.look.rim).multiplyScalar(2), Math.min(40, 8 + r * 6), 5, SPARK, { up: 1, radius: r * 0.7, flat: true });
-          N.burst(z.shape.pos.x, gz + 0.2, z.shape.pos.z, C2.setHex(0x5a5048), 10, 3, DUST, { up: 0.3, radius: r * 0.6, flat: true });
+          A.burst(
+            z.shape.pos.x,
+            gz + 0.3,
+            z.shape.pos.z,
+            C1.setHex(st.look.rim).multiplyScalar(2),
+            Math.min(40, 8 + r * 6),
+            5,
+            SPARK,
+            { up: 1, radius: r * 0.7, flat: true },
+          );
+          N.burst(z.shape.pos.x, gz + 0.2, z.shape.pos.z, C2.setHex(0x5a5048), 10, 3, DUST, {
+            up: 0.3,
+            radius: r * 0.6,
+            flat: true,
+          });
           this.d.camera.addImpact('medium', this.distToPlayer(z.shape.pos.x, z.shape.pos.z), 0.6);
         }
         break;
       }
       case 'dash': {
         const e = world.getEntity(ev.id);
-        if(e?.team==='party')break;
+        if (e?.team === 'party') break;
         const rel = e?.action ? this.d.looks.ability(e.action.abilityId).release : '';
         const blink = rel === 'blink';
         if (rel === 'vanish') {
           // a soot burst where the dash began and where it ends; the body itself crosses unseen
           C1.setHex(0x5c605a);
-          for (const p of [ev.from, ev.to]) this.d.norm.burst(p.x, this.ground(p.x, p.z) + 0.9, p.z, C1, 12, 2.2, DUST, { up: 0.3, radius: 0.35 });
+          for (const p of [ev.from, ev.to])
+            this.d.norm.burst(p.x, this.ground(p.x, p.z) + 0.9, p.z, C1, 12, 2.2, DUST, { up: 0.3, radius: 0.35 });
           this.d.actors.ghost(ev.id, C2.setHex(0x3a3d3a), 0.35, 0.3);
         } else if (blink) {
           C1.setHex(e?.role ? ROLE_COLOR[e.role] : FRIENDLY_GOLD).multiplyScalar(2.2);
-          A.burst(ev.from.x, this.ground(ev.from.x, ev.from.z) + 1.1, ev.from.z, C1, 18, 3, MOTE, { up: 0.5, radius: 0.4 });
+          A.burst(ev.from.x, this.ground(ev.from.x, ev.from.z) + 1.1, ev.from.z, C1, 18, 3, MOTE, {
+            up: 0.5,
+            radius: 0.4,
+          });
           A.burst(ev.to.x, this.ground(ev.to.x, ev.to.z) + 1.1, ev.to.z, C1, 18, 3, MOTE, { up: 0.5, radius: 0.4 });
           this.d.actors.ghost(ev.id, C1, 0.4, 0.6);
         } else {
-          N.burst(ev.from.x, this.ground(ev.from.x, ev.from.z) + 0.15, ev.from.z, C1.setHex(0x6a625a), 7, 2.2, DUST, { up: 0.2, flat: true });
+          N.burst(ev.from.x, this.ground(ev.from.x, ev.from.z) + 0.15, ev.from.z, C1.setHex(0x6a625a), 7, 2.2, DUST, {
+            up: 0.2,
+            flat: true,
+          });
           const L = Math.hypot(ev.to.x - ev.from.x, ev.to.z - ev.from.z);
           const steps = Math.min(10, Math.ceil(L / 0.6));
           C2.setHex(e?.role ? ROLE_COLOR[e.role] : 0xffffff).multiplyScalar(1.6);
@@ -558,7 +759,16 @@ export class FxSystem {
         const yaw = dv.group.rotation.y;
         for (let i = 0; i < 14; i++) {
           const f = (i / 13 - 0.5) * w;
-          N.emit(dv.group.position.x + Math.cos(yaw) * f, dv.group.position.y + 0.2, dv.group.position.z - Math.sin(yaw) * f, (Math.random() - 0.5) * 1.5, 0.5, (Math.random() - 0.5) * 1.5, C1.setHex(0x6a625a), DUST);
+          N.emit(
+            dv.group.position.x + Math.cos(yaw) * f,
+            dv.group.position.y + 0.2,
+            dv.group.position.z - Math.sin(yaw) * f,
+            (Math.random() - 0.5) * 1.5,
+            0.5,
+            (Math.random() - 0.5) * 1.5,
+            C1.setHex(0x6a625a),
+            DUST,
+          );
         }
         break;
       }
@@ -572,8 +782,21 @@ export class FxSystem {
         const scale = Math.max(0.5, e.visual.scale ?? 1);
         this.pillar(e.pos.x, e.pos.z, 0.75 * scale, 4 * scale, theme, 0.8);
         const t = this.spawn(K.SIGIL, 0.9);
-        t.x = e.pos.x; t.z = e.pos.z; t.a = 1.4 * scale; t.color.setHex(theme).multiplyScalar(1.0); t.rim.setHex(theme);
-        A.burst(e.pos.x, this.ground(e.pos.x, e.pos.z) + 0.2, e.pos.z, C1.setHex(theme).multiplyScalar(2), 14, 1.6, MOTE, { up: 2, radius: 0.6 * scale });
+        t.x = e.pos.x;
+        t.z = e.pos.z;
+        t.a = 1.4 * scale;
+        t.color.setHex(theme).multiplyScalar(1.0);
+        t.rim.setHex(theme);
+        A.burst(
+          e.pos.x,
+          this.ground(e.pos.x, e.pos.z) + 0.2,
+          e.pos.z,
+          C1.setHex(theme).multiplyScalar(2),
+          14,
+          1.6,
+          MOTE,
+          { up: 2, radius: 0.6 * scale },
+        );
         this.dungeon?.flareNear(e.pos);
         break;
       }
@@ -589,7 +812,7 @@ export class FxSystem {
       case 'bossPhase': {
         const v = this.d.actors.get(ev.id);
         if (!v) break;
-        v.flash=.55;
+        v.flash = 0.55;
         break;
       }
       case 'bossDefeated': {
@@ -597,7 +820,9 @@ export class FxSystem {
         if (!v) break;
         this.shock(v.x, v.z, 14, FRIENDLY_GOLD, 1.4, 0.4);
         this.pillar(v.x, v.z, 2 * v.scale, 14, FRIENDLY_GOLD, 1.8);
-        this.d.add.burst(v.x, v.chestY(), v.z, C1.setHex(FRIENDLY_GOLD).multiplyScalar(2.5), 80, 10, SPARK, { up: 0.6 });
+        this.d.add.burst(v.x, v.chestY(), v.z, C1.setHex(FRIENDLY_GOLD).multiplyScalar(2.5), 80, 10, SPARK, {
+          up: 0.6,
+        });
         this.d.camera.addTrauma(0.8);
         this.d.overlay.flash(0xfff2d0, 0.25);
         break;
@@ -605,8 +830,10 @@ export class FxSystem {
       case 'aggro': {
         if (this.alertBudget <= 0) break;
         this.alertBudget -= 1;
-        const t = this.spawn(K.GLYPH,1.5);
-        t.follow = ev.id; t.flag = ev.targetId===this.playerId?verbTile('stack'):verbTile('switch');t.color.setHex(0xfff7c9);
+        const t = this.spawn(K.GLYPH, 1.5);
+        t.follow = ev.id;
+        t.flag = ev.targetId === this.playerId ? 35 : verbTile('switch');
+        t.color.setHex(INSTRUCT_COLOR);
         break;
       }
       case 'taunt': {
@@ -615,7 +842,11 @@ export class FxSystem {
       }
       case 'checkpoint': {
         const t = this.spawn(K.SIGIL, 1.4);
-        t.x = ev.pos.x; t.z = ev.pos.z; t.a = 2.2; t.color.setHex(FRIENDLY_GOLD).multiplyScalar(1.2); t.rim.setHex(0xffffff);
+        t.x = ev.pos.x;
+        t.z = ev.pos.z;
+        t.a = 2.2;
+        t.color.setHex(FRIENDLY_GOLD).multiplyScalar(1.2);
+        t.rim.setHex(0xffffff);
         break;
       }
       case 'wipe':
@@ -626,97 +857,491 @@ export class FxSystem {
     }
   }
 
-  private number(ev:Extract<SimEvent,{type:'damage'|'heal'}>,target:ReplicatedEntity){
-    const cfg=this.d.settings();if(!cfg.showDamageNumbers)return;
-    const heal=ev.type==='heal',amount=ev.amount||(!heal?ev.absorbed:0);if(!amount)return;
-    const mine=ev.srcId===this.playerId,received=target.id===this.playerId,large=ev.crit||amount>=.1*target.stats.maxHp&&(heal||received);
-    const world=this.world!, dot=(heal?ev.hot:ev.dot)||!!ev.abilityId&&world.zones.some(z=>z.abilityId===ev.abilityId&&z.ownerId===ev.srcId&&z.duration>0),style=heal?'heal':received?'hurt':ev.crit?'dealtCrit':dot?'dot':mine?'dealt':'ally';
-    const actor=this.d.actors.get(target.id),p=target.pos;let x=p.x,z=p.z;
-    const dx=Math.cos(this.d.camera.yaw),dz=-Math.sin(this.d.camera.yaw);for(let i=0;i<4&&this.clarity.overlap({x,z},0)<2;i++){x+=dx*.3;z+=dz*.3;}
-    const proj=V2.set(x,actor?.chestY()??1,z).project(this.d.camera.camera);
-    this.d.numbers.hit({src:ev.srcId,target:target.id,amount,style,mine,received,large,crit:ev.crit,killed:!heal&&ev.killed,heal,tick:dot,
-      area:[world.tick,ev.srcId,ev.abilityId,style].join(':'),center:proj?Math.hypot(proj.x,proj.y):Infinity,x,y:(actor?.topY()??this.ground(x,z)+2)+1.5,z},cfg.numberMode??'mine');
+  private number(ev: Extract<SimEvent, { type: 'damage' | 'heal' }>, target: ReplicatedEntity) {
+    const cfg = this.d.settings();
+    if (!cfg.showDamageNumbers) return;
+    const heal = ev.type === 'heal',
+      amount = ev.amount || (!heal ? ev.absorbed : 0);
+    if (!amount) return;
+    const mine = ev.srcId === this.playerId,
+      received = target.id === this.playerId,
+      large = ev.crit || (amount >= 0.1 * target.stats.maxHp && (heal || received));
+    const world = this.world!,
+      dot =
+        (heal ? ev.hot : ev.dot) ||
+        (!!ev.abilityId &&
+          world.zones.some((z) => z.abilityId === ev.abilityId && z.ownerId === ev.srcId && z.duration > 0)),
+      style = heal ? 'heal' : received ? 'hurt' : ev.crit ? 'dealtCrit' : dot ? 'dot' : mine ? 'dealt' : 'ally';
+    const actor = this.d.actors.get(target.id),
+      p = target.pos;
+    let x = p.x,
+      z = p.z;
+    const dx = Math.cos(this.d.camera.yaw),
+      dz = -Math.sin(this.d.camera.yaw);
+    for (let i = 0; i < 4 && this.clarity.overlap({ x, z }, 0) < 2; i++) {
+      x += dx * 0.3;
+      z += dz * 0.3;
+    }
+    const proj = V2.set(x, actor?.chestY() ?? 1, z).project(this.d.camera.camera);
+    this.d.numbers.hit(
+      {
+        src: ev.srcId,
+        target: target.id,
+        amount,
+        style,
+        mine,
+        received,
+        large,
+        crit: ev.crit,
+        killed: !heal && ev.killed,
+        heal,
+        tick: dot,
+        area: [world.tick, ev.srcId, ev.abilityId, style].join(':'),
+        center: proj ? Math.hypot(proj.x, proj.y) : Infinity,
+        x,
+        y: (actor?.topY() ?? this.ground(x, z) + 2) + 1.5,
+        z,
+      },
+      cfg.numberMode ?? 'mine',
+    );
   }
-  private stamp(s:VfxSignature,e:ReplicatedEntity,id:string,aim:Vec2,yaw:number,targetId:number|null):Stamp{
-    const def=getAbility(id),target=targetId===null?undefined:this.world?.getEntity(targetId),shape=this.d.looks.ability(id).shape;
-    const origin=e.pos, end=target?.pos??aim,dist=Math.hypot(end.x-origin.x,end.z-origin.z);
-    const radius=shape?.kind==='circle'?shape.radius:shape?.kind==='cone'?shape.range:shape?.kind==='ring'?shape.outer:1.2;
-    const anchored=def.targeting==='ally'&&s.form!=='tether'||['seal','skyfall','post','field','trap','call','brand','bind','kick','ward','rise','mend','wash'].includes(s.form);
-    const pt=anchored&&(def.targeting==='ground'||def.targeting==='enemy'||def.targeting==='ally')?end:origin;
-    if(s.form==='kick'&&(s.carrier==='line'||s.carrier==='cone')){const distance=shape?.kind==='line'?shape.length:shape?.kind==='cone'?shape.range:def.range??2;return {...this.stamp({...s,carrier:null},e,id,aim,yaw,targetId),x:origin.x+Math.sin(yaw)*distance,z:origin.z+Math.cos(yaw)*distance,s};}
-    const long=['chain','lunge','lance','tether','snap','leap','step','roll','wall','thrust'].includes(s.form);
-    const dash=def.effects.find(e=>e.type==='dash'),len=shape?.kind==='line'?shape.length:dash?.distance??(dist>.5?Math.min(def.range??dist,dist):def.range??2);
-    const body=['stance','ward','brand','kick','mend','wash','rise','post','call'].includes(s.form);
-    let reach=long?Math.max(1,len):body?1.1:Math.max(.75,Math.min(radius,7)),width=long?1:reach;
-    if(s.form==='dart'||s.form==='bolt'||s.form==='volley'){reach=s.form==='bolt'?2:1;width=1;}
-    return {s,own:e.id===this.playerId,received:targetId===this.playerId,role:e.role??'dps',x:pt.x,y:this.ground(pt.x,pt.z)+.09,z:pt.z,yaw,width,reach,height:body?1.4:1,age:0,life:lifeFor(s)*(e.id===this.playerId?1:.7)};
+  private stamp(
+    s: VfxSignature,
+    e: ReplicatedEntity,
+    id: string,
+    aim: Vec2,
+    yaw: number,
+    targetId: number | null,
+  ): Stamp {
+    const def = getAbility(id),
+      target = targetId === null ? undefined : this.world?.getEntity(targetId),
+      shape = this.d.looks.ability(id).shape;
+    const origin = e.pos,
+      end = def.targeting === 'ground' ? aim : (target?.pos ?? aim),
+      dist = Math.hypot(end.x - origin.x, end.z - origin.z);
+    const radius =
+      shape?.kind === 'circle'
+        ? shape.radius
+        : shape?.kind === 'cone'
+          ? shape.range
+          : shape?.kind === 'ring'
+            ? shape.outer
+            : 1.2;
+    const anchored =
+      (def.targeting === 'ally' && s.form !== 'tether') ||
+      [
+        'seal',
+        'skyfall',
+        'post',
+        'field',
+        'trap',
+        'call',
+        'brand',
+        'bind',
+        'kick',
+        'ward',
+        'rise',
+        'mend',
+        'wash',
+      ].includes(s.form);
+    const pt =
+      anchored && (def.targeting === 'ground' || def.targeting === 'enemy' || def.targeting === 'ally') ? end : origin;
+    if (s.form === 'kick' && (s.carrier === 'line' || s.carrier === 'cone')) {
+      const distance = shape?.kind === 'line' ? shape.length : shape?.kind === 'cone' ? shape.range : (def.range ?? 2);
+      return {
+        ...this.stamp({ ...s, carrier: null }, e, id, aim, yaw, targetId),
+        x: origin.x + Math.sin(yaw) * distance,
+        z: origin.z + Math.cos(yaw) * distance,
+        s,
+      };
+    }
+    const long = ['chain', 'lunge', 'lance', 'tether', 'snap', 'leap', 'step', 'roll', 'wall', 'thrust'].includes(
+      s.form,
+    );
+    const dash = def.effects.find((e) => e.type === 'dash'),
+      len =
+        shape?.kind === 'line'
+          ? shape.length
+          : (dash?.distance ?? (dist > 0.5 ? Math.min(def.range ?? dist, dist) : (def.range ?? 2)));
+    const body = ['stance', 'ward', 'brand', 'kick', 'mend', 'wash', 'rise', 'post', 'call'].includes(s.form);
+    let reach = long ? Math.max(1, len) : body ? 1.1 : Math.max(0.75, Math.min(radius, 7)),
+      width = long ? 1 : reach;
+    if (s.form === 'dart' || s.form === 'bolt' || s.form === 'volley') {
+      reach = s.form === 'bolt' ? 2 : 1;
+      width = 1;
+    }
+    return {
+      s,
+      own: e.id === this.playerId,
+      received: targetId === this.playerId,
+      role: e.role ?? 'dps',
+      x: pt.x,
+      y: this.ground(pt.x, pt.z) + 0.09,
+      z: pt.z,
+      yaw,
+      width,
+      reach,
+      height: body ? 1.4 : 1,
+      age: 0,
+      life: lifeFor(s) * (e.id === this.playerId ? 1 : 0.7),
+    };
   }
-  private release(ev:Extract<SimEvent,{type:'abilityRelease'}>){
-    const e=this.world?.getEntity(ev.id);if(!e)return;const look=this.d.looks.ability(ev.abilityId);this.d.actors.get(ev.id)?.onRelease(look);
-    const cached=this.tele.get(ev.id);this.tele.delete(ev.id);
-    const sig=playerSignature(ev.abilityId);if(e.team==='party'&&sig){
+  private release(ev: Extract<SimEvent, { type: 'abilityRelease' }>) {
+    const e = this.world?.getEntity(ev.id);
+    if (!e) return;
+    const look = this.d.looks.ability(ev.abilityId);
+    this.d.actors.get(ev.id)?.onRelease(look);
+    const cached = this.tele.get(ev.id);
+    this.tele.delete(ev.id);
+    const sig = playerSignature(ev.abilityId);
+    if (e.team === 'party' && sig) {
       // In-flight missiles and persistent zones draw their own moving signature, once.
-      if(look.projectile&&['dart','bolt','volley'].includes(sig.form)||getAbility(ev.abilityId).effects.some(f=>f.type==='zone')&&['field','wall','post','call','trap','skyfall'].includes(sig.form))return;
-      if(sig.form==='chain'){this.hops.delete(e.id+':'+ev.abilityId);return;} // Actual hit events connect each hop; never fabricate a nearby target.
-      const stamp=this.stamp(sig,e,ev.abilityId,ev.aimPoint,ev.yaw,e.action?.targetId??e.targetId);
-      if(sig.form==='tether') {stamp.x=ev.pos.x;stamp.z=ev.pos.z;stamp.y=this.ground(stamp.x,stamp.z)+.4;}
-      this.signatures.spawn(stamp);return;}
-    if(cached&&e.team==='hostile'){const t=this.spawn(K.SHAPEFLASH,.28);Object.assign(t,{sk:cached.sk,a:cached.a,b:cached.b,x:cached.x,z:cached.z,yaw:cached.yaw,flag:0});t.color.setHex(DANGER_FILL);t.rim.setHex(DANGER_RIM);}
+      if (
+        (look.projectile && ['dart', 'bolt', 'volley'].includes(sig.form)) ||
+        (getAbility(ev.abilityId).effects.some((f) => f.type === 'zone') &&
+          ['field', 'wall', 'post', 'call', 'trap', 'skyfall'].includes(sig.form))
+      )
+        return;
+      if (sig.form === 'chain') {
+        this.hops.delete(e.id + ':' + ev.abilityId);
+        return;
+      } // Actual hit events connect each hop; never fabricate a nearby target.
+      const stamp = this.stamp(sig, e, ev.abilityId, ev.aimPoint, ev.yaw, e.action?.targetId ?? e.targetId);
+      if (sig.form === 'tether') {
+        stamp.x = ev.pos.x;
+        stamp.z = ev.pos.z;
+        stamp.y = this.ground(stamp.x, stamp.z) + 0.4;
+      }
+      this.signatures.spawn(stamp);
+      return;
+    }
+    if (cached && e.team === 'hostile') {
+      const t = this.spawn(K.SHAPEFLASH, 0.28);
+      Object.assign(t, { sk: cached.sk, a: cached.a, b: cached.b, x: cached.x, z: cached.z, yaw: cached.yaw, flag: 0 });
+      t.color.setHex(DANGER_FILL);
+      t.rim.setHex(DANGER_RIM);
+    }
   }
-  private combo(srcId:number,targetId:number,primer:string,pos:Vec2){
-    const hex=PRIMER_COLOR[primer]??FRIENDLY_GOLD;
-    const t=this.spawn(K.SIGIL,.25);t.flag=1;t.a=1.3;t.x=pos.x;t.z=pos.z;t.color.setHex(hex);t.rim.copy(t.color);
-    this.d.numbers.budget.detonation(srcId,targetId);
+  private combo(srcId: number, targetId: number, primer: string, pos: Vec2) {
+    const hex = PRIMER_COLOR[primer] ?? FRIENDLY_GOLD;
+    const t = this.spawn(K.SIGIL, 0.25);
+    t.flag = 1;
+    t.a = 1.3;
+    t.x = pos.x;
+    t.z = pos.z;
+    t.color.setHex(hex);
+    t.rim.copy(t.color);
+    this.d.numbers.budget.detonation(srcId, targetId);
   }
   // ───────────────────────── per-frame ─────────────────────────
 
-  private hostileFrame(world:WorldView,player:ReplicatedEntity|undefined,dt:number){
-    const D=this.d.decals, marks:{shape:ResolvedShape;mark:VerbMark;p:number;priority:0|1;armed:boolean;pattern:number;order:number}[]=[];
-    let urgent=!!player&&player.hp<.3*player.stats.maxHp;
-    this.d.overlay.beginDirections();const cam=this.d.camera.camera;
-    const visible=(p:Vec2)=>{V2.set(p.x,this.ground(p.x,p.z)+.3,p.z).project(cam);return Math.abs(V2.x)<=1&&Math.abs(V2.y)<=1&&V2.z>=-1&&V2.z<=1;};
-    const direction=(p:Vec2,sev:number)=>{if(!visible(p)){V2.set(p.x,this.ground(p.x,p.z)+.3,p.z).applyMatrix4(cam.matrixWorldInverse);this.d.overlay.direction(V2.x,V2.z>=0?-Math.abs(V2.z):V2.y,sev);}};
-    const add=(shape:ResolvedShape,mark:VerbMark,p:number,personal=false,armed=false,pattern=0,order=1)=>{
-      const inside=!!player&&pointInShape(shape,player.pos,player.radius),priority=clarityOf(mark.severity,p,inside,personal);
-      marks.push({shape,mark,p,priority,armed,pattern,order});if(mark.verb!=='hide'&&mark.verb!=='interrupt')this.clarity.hazards.push({shape,priority});
-      if(!priority&&(visible(shape.pos)||inside||this.distToPlayer(shape.pos.x,shape.pos.z)<=25))urgent=true;
+  private hostileFrame(world: WorldView, player: ReplicatedEntity | undefined, dt: number) {
+    const D = this.d.decals,
+      marks: {
+        shape: ResolvedShape;
+        mark: VerbMark;
+        p: number;
+        priority: 0 | 1;
+        armed: boolean;
+        pattern: number;
+        order: number;
+      }[] = [];
+    let urgent = !!player && player.hp < 0.3 * player.stats.maxHp;
+    this.d.overlay.beginDirections();
+    const cam = this.d.camera.camera;
+    const visible = (p: Vec2) => {
+      V2.set(p.x, this.ground(p.x, p.z) + 0.3, p.z).project(cam);
+      return Math.abs(V2.x) <= 1 && Math.abs(V2.y) <= 1 && V2.z >= -1 && V2.z <= 1;
     };
-    for(const e of world.entities){if(e.team!=='hostile'||!e.alive)continue;const a=e.action,v=this.d.actors.get(e.id);
-      if(!a||!(a.phase==='windup'||a.phase==='channel'))continue;const def=hasAbility(a.abilityId)?getAbility(a.abilityId):undefined;
-      let shape=a.telegraph;const dash=def?.effects.find(f=>f.type==='dash');if(shape?.kind==='line'&&dash?.distance===5&&shape.length===12)shape={...shape,length:5};
-      const m=hostileMark(a.abilityId,def,shape,e.tier),p=clamp01(a.t/Math.max(.001,a.duration)),personal=a.targetId===this.playerId;
-      if((m.severity>=2||m.verb==='interrupt')&&v)this.d.glyphs.add(v.x,v.topY()+1.25,v.z,.62,verbTile(m.verb),C1.setHex(m.verb==='interrupt'?INTERRUPT_COLOR:0xfff7c9),1);
-      if(m.verb==='tankbuster'&&a.targetId!==null){const target=this.d.actors.get(a.targetId);if(target)this.d.glyphs.add(target.x,target.topY()+1.25,target.z,.62,verbTile('tankbuster'),C1.setHex(0xfff7c9),1);}
-      if(personal||shape&&player&&pointInShape(shape,player.pos,player.radius))direction(e.pos,m.severity);
-      if(m.verb==='interrupt'){const ready=player?.abilities.some(a=>a.charges>0&&a.lockout<=0&&playerSignature(a.def.id)?.form==='kick'&&this.distToPlayer(e.pos.x,e.pos.z)<=1.5*(a.def.range??3));add({kind:'circle',pos:e.pos,yaw:this.d.camera.yaw,radius:e.radius*1.2},m,p,!!ready);if(m.also==='hide')for(const prop of world.layout.props){if(prop.kind!=='bell')continue;const dx=prop.pos.x-e.pos.x,dz=prop.pos.z-e.pos.z,l=Math.hypot(dx,dz);if(l<.1||l>35)continue;add({kind:'cone',pos:prop.pos,yaw:Math.atan2(dx,dz),range:Math.min(8,l),arcDeg:2*Math.atan(prop.scale/l)*180/Math.PI},{verb:'hide',severity:3},p);}
-       if(m.also==='brace'&&a.phase==='channel')add({kind:'circle',pos:e.pos,yaw:0,radius:16},{verb:'brace',severity:2},clamp01(1-a.tickLeft/Math.max(.01,def?.channel?.interval??1)));if(m.also!=='avoid')continue;}
-      if(shape)add(shape,{...m,verb:m.verb==='interrupt'?'avoid':m.verb},p,m.verb==='tankbuster'&&personal);
-      else if(m.severity===3&&(visible(e.pos)||this.distToPlayer(e.pos.x,e.pos.z)<=25))urgent=true;
+    const direction = (p: Vec2, sev: number) => {
+      if (!visible(p)) {
+        V2.set(p.x, this.ground(p.x, p.z) + 0.3, p.z).applyMatrix4(cam.matrixWorldInverse);
+        this.d.overlay.direction(V2.x, V2.z >= 0 ? -Math.abs(V2.z) : V2.y, sev);
+      }
+    };
+    const add = (
+      shape: ResolvedShape,
+      mark: VerbMark,
+      p: number,
+      personal = false,
+      armed = false,
+      pattern = 0,
+      order = 1,
+    ) => {
+      const inside = !!player && pointInShape(shape, player.pos, player.radius),
+        priority = clarityOf(mark.severity, p, inside, personal);
+      marks.push({ shape, mark, p, priority, armed, pattern, order });
+      if (mark.verb !== 'hide' && mark.verb !== 'interrupt') this.clarity.hazards.push({ shape, priority });
+      if (!priority && (visible(shape.pos) || inside || this.distToPlayer(shape.pos.x, shape.pos.z) <= 25))
+        urgent = true;
+    };
+    for (const e of world.entities) {
+      if (e.team !== 'hostile' || !e.alive) continue;
+      const a = e.action,
+        v = this.d.actors.get(e.id);
+      if (!a || !(a.phase === 'windup' || a.phase === 'channel')) continue;
+      const def = hasAbility(a.abilityId) ? getAbility(a.abilityId) : undefined;
+      let shape = a.telegraph;
+      const dash = def?.effects.find((f) => f.type === 'dash');
+      if (shape?.kind === 'line' && dash?.distance === 5 && shape.length === 12) shape = { ...shape, length: 5 };
+      const m = hostileMark(a.abilityId, def, shape, e.tier),
+        p = clamp01(a.t / Math.max(0.001, a.duration)),
+        personal = a.targetId === this.playerId;
+      if ((m.severity >= 2 || m.verb === 'interrupt') && v)
+        this.d.glyphs.add(
+          v.x,
+          v.topY() + 1.25,
+          v.z,
+          0.62,
+          verbTile(m.verb),
+          C1.setHex(m.verb === 'interrupt' ? INTERRUPT_COLOR : INSTRUCT_COLOR),
+          1,
+        );
+      if (m.verb === 'tankbuster' && a.targetId !== null) {
+        const target = this.d.actors.get(a.targetId);
+        if (target)
+          this.d.glyphs.add(
+            target.x,
+            target.topY() + 1.25,
+            target.z,
+            0.62,
+            verbTile('tankbuster'),
+            C1.setHex(INSTRUCT_COLOR),
+            1,
+          );
+      }
+      if (personal || (shape && player && pointInShape(shape, player.pos, player.radius))) direction(e.pos, m.severity);
+      if (m.verb === 'interrupt') {
+        const ready = player?.abilities.some(
+          (a) =>
+            a.charges > 0 &&
+            a.lockout <= 0 &&
+            playerSignature(a.def.id)?.form === 'kick' &&
+            this.distToPlayer(e.pos.x, e.pos.z) <= 1.5 * (a.def.range ?? 3),
+        );
+        add({ kind: 'circle', pos: e.pos, yaw: this.d.camera.yaw, radius: e.radius * 1.2 }, m, p, !!ready);
+        if (m.also === 'hide')
+          for (const prop of world.layout.props) {
+            if (prop.kind !== 'bell') continue;
+            const dx = prop.pos.x - e.pos.x,
+              dz = prop.pos.z - e.pos.z,
+              l = Math.hypot(dx, dz);
+            if (l < 0.1 || l > 35) continue;
+            this.d.glyphs.add(
+              prop.pos.x,
+              this.ground(prop.pos.x, prop.pos.z) + 1.5 * prop.scale,
+              prop.pos.z,
+              0.62,
+              verbTile('gap'),
+              C1.setHex(INSTRUCT_COLOR),
+              1,
+            );
+            add(
+              {
+                kind: 'cone',
+                pos: prop.pos,
+                yaw: Math.atan2(dx, dz),
+                range: Math.min(8, l),
+                arcDeg: (2 * Math.atan(prop.scale / l) * 180) / Math.PI,
+              },
+              { verb: 'hide', severity: 3 },
+              p,
+            );
+          }
+        if (m.also === 'brace' && a.phase === 'channel')
+          add(
+            { kind: 'circle', pos: e.pos, yaw: 0, radius: 16 },
+            { verb: 'brace', severity: 2 },
+            clamp01(1 - a.tickLeft / Math.max(0.01, def?.channel?.interval ?? 1)),
+          );
+        if (m.also !== 'avoid') continue;
+      }
+      if (shape)
+        add(shape, { ...m, verb: m.verb === 'interrupt' ? 'avoid' : m.verb }, p, m.verb === 'tankbuster' && personal);
+      else if (m.severity === 3 && (visible(e.pos) || this.distToPlayer(e.pos.x, e.pos.z) <= 25)) urgent = true;
     }
-    for(const z of world.zones){if(z.team!=='hostile')continue;const id=z.abilityId??'',def=hasAbility(id)?getAbility(id):undefined,owner=world.getEntity(z.ownerId);
-      const m=hostileMark(id,def,z.shape,owner?.tier,z.duration>0);if(m.verb==='interrupt')m.verb='avoid';
-      add(z.shape,m,z.delayLeft>0?clamp01(1-z.delayLeft/Math.max(.001,z.delay)):1,(m.verb==='spread'&&z.followId===this.playerId)||m.verb==='soak'||m.verb==='stack',z.delayLeft<=0,zoneLook(z.def.visual,z.school,false).pattern,Math.max(1,Math.min(3,Math.round(z.delayLeft/.6))));}
-    this.clarity.attention.update(dt,world.entities.some(e=>e.team==='party'&&e.inCombat)||marks.length>0,urgent);
+    const waves = this.waves.update(world.time, world.zones);
+    for (const spent of waves.spent)
+      D.next()
+        ?.look(DS.spent, C1.setHex(0x6c7182), C1, 1, clamp01((spent.until - world.time) / 0.6) * 0.55, { layer: 2 })
+        .resolved(spent.shape);
+    for (const z of world.zones) {
+      if (z.team !== 'hostile') continue;
+      const id = z.abilityId ?? '',
+        def = hasAbility(id) ? getAbility(id) : undefined,
+        owner = world.getEntity(z.ownerId);
+      const m = hostileMark(id, def, z.shape, owner?.tier, z.duration > 0);
+      if (m.verb === 'interrupt') m.verb = 'avoid';
+      if (id === 'weather.lightning')
+        for (const prop of world.layout.props) {
+          if (
+            (prop.kind === 'rubble' || prop.kind === 'stalagmite') &&
+            Math.hypot(prop.pos.x - z.shape.pos.x, prop.pos.z - z.shape.pos.z) <= 5
+          )
+            this.d.glyphs.add(
+              prop.pos.x,
+              this.ground(prop.pos.x, prop.pos.z) + prop.scale,
+              prop.pos.z,
+              0.6,
+              verbTile('gap'),
+              C1.setHex(INSTRUCT_COLOR),
+              1,
+            );
+        }
+      const order = waves.order.get(z.id) ?? 1;
+      if (player && pointInShape(z.shape, player.pos, player.radius) && !visible(z.shape.pos)) {
+        if (id.includes('stampede') && z.shape.kind === 'line') {
+          const nx = Math.cos(z.shape.yaw),
+            nz = -Math.sin(z.shape.yaw),
+            off = (player.pos.x - z.shape.pos.x) * nx + (player.pos.z - z.shape.pos.z) * nz,
+            delta = (Math.sign(off || 1) * (z.shape.width ?? 16)) / 2 - off;
+          const edge = { x: player.pos.x + nx * delta, z: player.pos.z + nz * delta };
+          V2.set(edge.x - player.pos.x, 0, edge.z - player.pos.z).applyQuaternion(cam.quaternion.clone().invert());
+          this.d.overlay.direction(V2.x, -V2.z, 3);
+        } else direction(z.shape.pos, m.severity);
+      }
+      add(
+        z.shape,
+        m,
+        z.delayLeft > 0 ? clamp01(1 - z.delayLeft / Math.max(0.001, z.delay)) : 1,
+        (m.verb === 'spread' && z.followId === this.playerId) || m.verb === 'soak' || m.verb === 'stack',
+        z.delayLeft <= 0,
+        zoneLook(z.def.visual, z.school, false).pattern,
+        order,
+      );
+    }
+    this.clarity.attention.update(
+      dt,
+      world.entities.some((e) => e.team === 'party' && e.inCombat) || marks.length > 0,
+      urgent,
+    );
     // The existing HUD vignette owns low health.
-    for(const h of marks.sort((a,b)=>a.priority-b.priority)){const {mark,shape}=h;const pips=(mark.verb==='stack'||mark.verb==='soak')?world.entities.filter(e=>e.team==='party'&&e.alive&&pointInShape(shape,e.pos)).length:0;
-      const overlap=h.priority===1&&marks.some(other=>!other.priority&&pointInShape(other.shape,shape.pos));
-      D.next()?.look(h.armed?DS.zone:DS.teleHostile,C1.setHex(DANGER_FILL),C2.setHex(DANGER_RIM),h.p,1,{hostile:true,layer:3,verb:mark.verb,severity:mark.severity,pips,urgent:!h.priority,pattern:h.pattern,seed:h.order,fill:mark.severity===1&&this.distToPlayer(shape.pos.x,shape.pos.z)>20?0:overlap?.7:1}).resolved(shape);
+    D.setMasks(this.clarity.hazards);
+    for (const h of marks.sort((a, b) => a.priority - b.priority)) {
+      const { mark, shape } = h;
+      const pips =
+        mark.verb === 'stack' || mark.verb === 'soak'
+          ? world.entities.filter((e) => e.team === 'party' && e.alive && pointInShape(shape, e.pos)).length
+          : 0;
+      let gapEnd = 0;
+      if (mark.verb === 'gap' && shape.kind === 'line') {
+        const sx = Math.sin(shape.yaw),
+          sz = Math.cos(shape.yaw);
+        for (const peer of marks) {
+          if (peer === h || peer.mark.verb !== 'gap' || peer.shape.kind !== 'line' || peer.shape.yaw !== shape.yaw)
+            continue;
+          const dx = peer.shape.pos.x - shape.pos.x,
+            dz = peer.shape.pos.z - shape.pos.z;
+          if (Math.abs(dx * sz - dz * sx) > 0.15) continue;
+          const along = dx * sx + dz * sz;
+          if (along > 0 && along - (shape.length ?? 0) <= 5.2) {
+            gapEnd = 1;
+            break;
+          }
+          if (along < 0 && -along - (peer.shape.length ?? 0) <= 5.2) {
+            gapEnd = -1;
+            break;
+          }
+        }
+      }
+      D.next()
+        ?.look(h.armed ? DS.zone : DS.teleHostile, C1.setHex(DANGER_FILL), C2.setHex(DANGER_RIM), h.p, 1, {
+          hostile: true,
+          layer: 3,
+          verb: mark.verb,
+          severity: mark.severity,
+          pips,
+          urgent: !h.priority,
+          pattern: h.pattern,
+          seed: h.order,
+          secondary: mark.also,
+          gapEnd,
+          fill: mark.severity === 1 && this.distToPlayer(shape.pos.x, shape.pos.z) > 20 ? 0 : 1,
+        })
+        .resolved(shape);
     }
   }
 
-  private propCounts=new Map<number,number>();private totalProps=0;
-  private propFrame(z:Zone,e:ReplicatedEntity,s:VfxSignature|undefined){
-    const P=this.cfx.props,vis=z.def.visual,hawk=vis==='hawk_follow'||s?.classKey==='hawkreeve'&&s.form==='call';
-    const pool=hawk?P.hawk:vis==='fiend_latch'?P.fiend:vis==='fiend_colossus'?P.colossus:vis==='snare_jaw'?P.jawBase:vis==='snare_cask'?P.cask:vis==='storm_crown'?P.greatPost:vis==='storm_post'?P.post:undefined;
-    if(!pool&&s?.form!=='post'&&s?.form!=='call'&&s?.form!=='trap')return;
-    const own=e.id===this.playerId,pos=z.shape.pos,body=hawk?0xf0d890:s?.body??FRIENDLY_TEAL,ground=this.ground(pos.x,pos.z),radius=.66;
-    const d=this.d.decals,angle=Math.atan2(e.pos.x-pos.x,e.pos.z-pos.z),remaining=z.timeLeft<=2?2:Math.max(3,Math.ceil(12*z.timeLeft/Math.max(.01,z.duration)));
-    for(let k=0;k<(own?2:1);k++)d.next()?.look(DS.owner,C1.setHex(body),C1,1,own?.8:.4,{layer:2,seed:remaining,pattern:own?1:0}).shape(DK.circle,pos.x,pos.z,angle,radius+k*.13);
-    const age=z.delayLeft>0?z.delay-z.delayLeft:z.delay+z.duration-z.timeLeft;
-    if(age<.6)this.beamLine(pos.x,ground+.45,pos.z,e.pos.x,this.ground(e.pos.x,e.pos.z)+.6,e.pos.z,.024,C1.setHex(body).multiplyScalar(.5),.025);
-    const n=this.propCounts.get(e.id)??0;if(!pool||n>=2||this.totalProps>=8)return;this.propCounts.set(e.id,n+1);this.totalProps++;
-    const it=pool.next();if(!it)return;it.group.position.set(pos.x,ground+(hawk?.78:0),pos.z);it.group.rotation.y=e.yaw;it.group.scale.setScalar(hawk?.92:vis==='fiend_colossus'?.24:vis==='fiend_latch'?.5:vis==='storm_crown'?.33:vis==='storm_post'?.60:.7);
-    const opacity=this.clarity.overlap(pos,0)<2?.35:own?1:.65;it.bodyMat.opacity=opacity;it.bodyMat.color.setHex(vis?.startsWith('fiend')?0xc8325a:0xffffff);if(it.glowMat){it.glowMat.opacity=opacity;it.glowMat.color.setScalar(own?.52:.32);}
+  private delayed = new Map<number, Stamp>();
+  private braceTick = new Map<number, number>();
+  private wavesOrderAbility(id?: string) {
+    return !!id && /\.(turn|wax|procession|toll|ropes|ripple)$/.test(id);
+  }
+  private propCounts = new Map<number, number>();
+  private totalProps = 0;
+  private propFrame(z: Zone, e: ReplicatedEntity, s: VfxSignature | undefined) {
+    const P = this.cfx.props,
+      vis = z.def.visual,
+      hawk = vis === 'hawk_follow' || (s?.classKey === 'hawkreeve' && s.form === 'call');
+    const pool = hawk
+      ? P.hawk
+      : vis === 'fiend_latch'
+        ? P.fiend
+        : vis === 'fiend_colossus'
+          ? P.colossus
+          : vis === 'snare_jaw'
+            ? P.jawBase
+            : vis === 'snare_cask'
+              ? P.cask
+              : vis === 'storm_crown'
+                ? P.greatPost
+                : vis === 'storm_post'
+                  ? P.post
+                  : undefined;
+    if (!pool && s?.form !== 'post' && s?.form !== 'call' && s?.form !== 'trap') return;
+    const own = e.id === this.playerId,
+      pos = z.shape.pos,
+      body = hawk ? 0xf0d890 : (s?.body ?? FRIENDLY_TEAL),
+      ground = this.ground(pos.x, pos.z),
+      radius = 0.66;
+    const d = this.d.decals,
+      angle = Math.atan2(e.pos.x - pos.x, e.pos.z - pos.z),
+      remaining = z.timeLeft <= 2 ? 2 : Math.max(3, Math.ceil((12 * z.timeLeft) / Math.max(0.01, z.duration)));
+    for (let k = 0; k < (own ? 2 : 1); k++)
+      d.next()
+        ?.look(DS.owner, C1.setHex(body), C1, 1, own ? 0.8 : 0.4, { layer: 2, seed: remaining, pattern: own ? 1 : 0 })
+        .shape(DK.circle, pos.x, pos.z, angle, radius + k * 0.13);
+    const age = z.delayLeft > 0 ? z.delay - z.delayLeft : z.delay + z.duration - z.timeLeft;
+    if (age < 0.6)
+      this.beamLine(
+        pos.x,
+        ground + 0.45,
+        pos.z,
+        e.pos.x,
+        this.ground(e.pos.x, e.pos.z) + 0.6,
+        e.pos.z,
+        0.024,
+        C1.setHex(body).multiplyScalar(0.5),
+        0.025,
+      );
+    const n = this.propCounts.get(e.id) ?? 0;
+    if (!pool || n >= 2 || this.totalProps >= 8) return;
+    this.propCounts.set(e.id, n + 1);
+    this.totalProps++;
+    const it = pool.next();
+    if (!it) return;
+    it.group.position.set(pos.x, ground + (hawk ? 0.78 : 0), pos.z);
+    it.group.rotation.y = e.yaw;
+    it.group.scale.setScalar(
+      hawk
+        ? 0.92
+        : vis === 'fiend_colossus'
+          ? 0.24
+          : vis === 'fiend_latch'
+            ? 0.5
+            : vis === 'storm_crown'
+              ? 0.33
+              : vis === 'storm_post'
+                ? 0.6
+                : 0.7,
+    );
+    const opacity = this.clarity.overlap(pos, 0) < 2 ? 0.35 : own ? 1 : 0.65;
+    it.bodyMat.opacity = opacity;
+    it.bodyMat.color.setHex(vis?.startsWith('fiend') ? 0xc8325a : 0xffffff);
+    if (it.glowMat) {
+      it.glowMat.opacity = opacity;
+      it.glowMat.color.setScalar(own ? 0.52 : 0.32);
+    }
   }
 
   private zoneState(z: Zone): ZoneState {
@@ -724,8 +1349,19 @@ export class FxSystem {
     if (!st) {
       const healing = z.def.onTick.some((e) => e.type === 'heal' || e.type === 'shield');
       st = {
-        seen: this.frame, armT: 0, acc: 0, sk: 0, a: 0, b: 0, x: 0, z: 0, yaw: 0,
-        look: dangerTint(zoneLook(z.def.visual, z.school, healing), z.team === 'hostile'), hostile: z.team === 'hostile', heal: healing, seed: (z.id * 0.37) % 7,
+        seen: this.frame,
+        armT: 0,
+        acc: 0,
+        sk: 0,
+        a: 0,
+        b: 0,
+        x: 0,
+        z: 0,
+        yaw: 0,
+        look: dangerTint(zoneLook(z.def.visual, z.school, healing), z.team === 'hostile'),
+        hostile: z.team === 'hostile',
+        heal: healing,
+        seed: (z.id * 0.37) % 7,
       };
       this.zones.set(z.id, st);
     }
@@ -736,10 +1372,15 @@ export class FxSystem {
 
   update(world: WorldView, simDt: number, realDt: number, alpha: number): void {
     this.frame++;
-    const player=world.getEntity(this.playerId);if(player)this.focus=player.pos;
-    this.d.decals.reduceFlash=!!this.d.settings().reduceFlash;this.d.numbers.reduceMotion=!!this.d.settings().reduceMotion;
-    this.clarity.begin(world.time);this.signatures.begin();this.hostileFrame(world,player,realDt);
-    this.signatures.update(simDt,this.focus,this.clarity,this.d.settings());
+    const player = world.getEntity(this.playerId);
+    if (player) this.focus = player.pos;
+    this.d.decals.reduceFlash = !!this.d.settings().reduceFlash;
+    this.d.numbers.reduceMotion = !!this.d.settings().reduceMotion;
+    this.d.add.priority = 6;
+    this.clarity.begin(world.time);
+    this.signatures.begin();
+    this.hostileFrame(world, player, realDt);
+    this.signatures.update(simDt, this.focus, this.clarity, this.d.settings());
     this.alertBudget = Math.min(6, this.alertBudget + realDt * 8);
     const D = this.d.decals;
     const A = this.d.add;
@@ -754,82 +1395,205 @@ export class FxSystem {
     for (const room of layout.rooms) {
       if (room.kind !== 'arena' && room.kind !== 'boss' && room.kind !== 'miniboss') continue;
       const r = Math.min(room.maxX - room.minX, room.maxZ - room.minZ) * 0.32;
-      D.next()?.look(DS.sigil, C1.copy(C3).multiplyScalar(0.5), C2.copy(C3).multiplyScalar(0.7), 1, 0.35, { additive: true }).shape(DK.circle, room.center.x, room.center.z, 0, r);
+      D.next()
+        ?.look(DS.sigil, C1.copy(C3).multiplyScalar(0.5), C2.copy(C3).multiplyScalar(0.7), 1, 0.35, { additive: true })
+        .shape(DK.circle, room.center.x, room.center.z, 0, r);
     }
     if (this.dungeon) {
       for (const p of this.dungeon.portals) {
-        const fl=p.flare>0?p.flare:.32*this.clarity.attention.gain;
-        D.next()?.look(p.flare>0?DS.teleHostile:DS.owner, C1.setHex(p.flare>0?DANGER_FILL:0x6c7182), C2.setHex(p.flare>0?DANGER_RIM:0x6c7182), 1, fl, {layer:1,seed:12,fill:0}).shape(DK.circle, p.pos.x, p.pos.z, 0, 1.4);
+        const fl = p.flare > 0 ? p.flare : 0.32 * this.clarity.attention.gain;
+        D.next()
+          ?.look(
+            p.flare > 0 ? DS.teleHostile : DS.owner,
+            C1.setHex(p.flare > 0 ? DANGER_FILL : 0x6c7182),
+            C2.setHex(p.flare > 0 ? DANGER_RIM : 0x6c7182),
+            1,
+            fl,
+            { layer: 1, seed: 12, fill: 0 },
+          )
+          .shape(DK.circle, p.pos.x, p.pos.z, 0, 1.4);
       }
       const bm = this.dungeon.beaconMarker();
-      if(bm){const dist=this.distToPlayer(bm.x,bm.z);if(dist<=40)this.d.glyphs.add(bm.x,this.ground(bm.x,bm.z)+1.1,bm.z,dist<=12?.72:.4,dist<=12?29:GLYPH.diamond,C1.setHex(FRIENDLY_GOLD),bm.alpha*(this.clarity.attention.state==='hush'?.6:1));}
+      if (bm) {
+        const dist = this.distToPlayer(bm.x, bm.z);
+        if (dist <= 40)
+          this.d.glyphs.add(
+            bm.x,
+            this.ground(bm.x, bm.z) + 1.1,
+            bm.z,
+            dist <= 12 ? 0.72 : 0.4,
+            dist <= 12 ? 29 : GLYPH.diamond,
+            C1.setHex(FRIENDLY_GOLD),
+            bm.alpha * (this.clarity.attention.state === 'hush' ? 0.6 : 1),
+          );
+      }
     }
 
     for (const e of world.entities) {
       const v = this.d.actors.get(e.id);
       if (!v) continue;
-      v.bodyCeiling.value=e.team==='party'&&this.clarity.attention.state!=='calm'?(e.id===this.playerId?.47:.30):100;
+      v.bodyCeiling.value =
+        e.team === 'party' && this.clarity.attention.state !== 'calm' ? (e.id === this.playerId ? 0.47 : 0.3) : 100;
+      v.uniforms.uBreak.value = 0;
       v.statusTint.setRGB(0, 0, 0);
       v.veilT = 0;
       if (!v.group.visible) continue;
       // telegraphs (exact resolved shapes from the sim)
       const a = e.alive ? e.action : null;
-      if(a&&(a.phase==='windup'||a.phase==='channel')){const sig=playerSignature(a.abilityId);
-        if(e.team==='party'&&sig){const v=this.stamp(sig,e,a.abilityId,a.aimPoint,a.yaw,a.targetId);v.windup=a.phase==='windup';v.phase=clamp01(a.t/Math.max(.001,a.duration));this.signatures.draw(v,this.focus,this.clarity,this.d.settings());}
-        else this.casting(e,v,a.phase==='channel'?1:clamp01(a.t/Math.max(.001,a.duration)),simDt);
+      if (a && (a.phase === 'windup' || a.phase === 'channel')) {
+        const sig = playerSignature(a.abilityId);
+        if (e.team === 'party' && sig) {
+          const v = this.stamp(sig, e, a.abilityId, a.aimPoint, a.yaw, a.targetId);
+          v.windup = a.phase === 'windup';
+          v.phase = clamp01(a.t / Math.max(0.001, a.duration));
+          this.signatures.draw(v, this.focus, this.clarity, this.d.settings());
+        } else this.casting(e, v, a.phase === 'channel' ? 1 : clamp01(a.t / Math.max(0.001, a.duration)), simDt);
       }
-      if(e.team==='hostile'&&e.alive&&e.inCombat){const onMe=e.targetId===this.playerId;D.next()?.look(DS.hostileBase,C1.setHex(DANGER_RIM),C1,1,.8,{layer:2,pattern:onMe?1:0}).shape(DK.circle,v.x,v.z,0,e.radius+.15);
-        if(!onMe&&e.targetId!==null&&player?.role==='tank'&&world.getEntity(e.targetId)?.team==='party')this.d.glyphs.add(v.x,v.topY()+.7,v.z,.48,verbTile('switch'),C1.setHex(0xfff7c9),1);}
+      if (e.team === 'hostile' && e.alive && e.inCombat) {
+        const onMe = e.targetId === this.playerId;
+        D.next()
+          ?.look(DS.hostileBase, C1.setHex(DANGER_RIM), C1, 1, 0.8, { layer: 2, pattern: onMe ? 1 : 0 })
+          .shape(DK.circle, v.x, v.z, 0, e.radius + 0.15);
+        if (!onMe && e.targetId !== null && player?.role === 'tank' && world.getEntity(e.targetId)?.team === 'party')
+          this.d.glyphs.add(v.x, v.topY() + 0.7, v.z, 0.48, verbTile('switch'), C1.setHex(INSTRUCT_COLOR), 1);
+      }
 
-      if(e.downed)this.d.glyphs.add(v.x,v.topY()+.65,v.z,.5,GLYPH.cross,C1.setHex(HEAL_COLOR),1);
-      else if(e.team==='party'&&e.id!==this.playerId&&e.hp/e.stats.maxHp<(player?.role==='healer'?.35:.2))this.d.glyphs.add(v.x,v.topY()+.65,v.z,.5,GLYPH.ring,C1.setHex(HEAL_COLOR),1);
-      if(e.team==='hostile'&&e.alive&&/oathsworn|reflection|squire/.test(e.defId))this.d.glyphs.add(v.x,v.topY()+.65,v.z,.5,verbTile('switch'),C1.setHex(0xfff7c9),1);
+      if (e.downed) this.d.glyphs.add(v.x, v.topY() + 0.65, v.z, 0.5, GLYPH.cross, C1.setHex(HEAL_COLOR), 1);
+      else if (
+        e.team === 'party' &&
+        e.id !== this.playerId &&
+        e.hp / e.stats.maxHp < (player?.role === 'healer' ? 0.35 : 0.2)
+      )
+        this.d.glyphs.add(v.x, v.topY() + 0.65, v.z, 0.5, GLYPH.ring, C1.setHex(HEAL_COLOR), 1);
+      if (e.team === 'hostile' && e.alive && /oathsworn|reflection|squire/.test(e.defId))
+        this.d.glyphs.add(v.x, v.topY() + 0.65, v.z, 0.5, verbTile('switch'), C1.setHex(INSTRUCT_COLOR), 1);
       // rings: party identity, current target
       if (e.team === 'party' && e.alive) {
         const role = e.role ?? 'dps';
-        D.next()?.look(DS.shock, C1.setHex(ROLE_COLOR[role]).multiplyScalar(e.id === this.playerId ? 0.9 : 0.6), C1, 1, e.id === this.playerId ? 0.7 : 0.45, { additive: true }).shape(DK.circle, v.x, v.z, 0, e.radius + 0.32, 0.04);
+        D.next()
+          ?.look(
+            DS.shock,
+            C1.setHex(ROLE_COLOR[role]).multiplyScalar(e.id === this.playerId ? 0.9 : 0.6),
+            C1,
+            1,
+            e.id === this.playerId ? 0.7 : 0.45,
+            { additive: true },
+          )
+          .shape(DK.circle, v.x, v.z, 0, e.radius + 0.32, 0.04);
       }
       if (player && player.targetId === e.id && e.alive) {
         const hostileT = e.team === 'hostile';
-        D.next()?.look(DS.target, C1.setHex(hostileT ? 0xffc878 : FRIENDLY_TEAL).multiplyScalar(0.8), C1, 1, 0.7, { additive: true, layer: 2 }).shape(DK.circle, v.x, v.z, 0, e.radius * 0.9 + 0.45);
+        D.next()
+          ?.look(DS.target, C1.setHex(hostileT ? 0xffc878 : FRIENDLY_TEAL).multiplyScalar(0.8), C1, 1, 0.7, {
+            additive: true,
+            layer: 2,
+          })
+          .shape(DK.circle, v.x, v.z, 0, e.radius * 0.9 + 0.45);
       }
       if ((e.tier === 'boss' || e.tier === 'miniboss') && e.alive) {
-        D.next()?.look(DS.disc, C1.setHex(DANGER_FILL).multiplyScalar(0.35), C1, 1, 0.35, { layer: 0 }).shape(DK.circle, v.x, v.z, 0, e.radius * 1.8 + 1);
+        D.next()
+          ?.look(DS.disc, C1.setHex(DANGER_FILL).multiplyScalar(0.35), C1, 1, 0.35, { layer: 0 })
+          .shape(DK.circle, v.x, v.z, 0, e.radius * 1.8 + 1);
         if (v.stepped && v.scale >= 1.6) {
           N.burst(v.x, v.gy + 0.15, v.z, C2.setHex(0x6a625a), 6, 2, DUST, { up: 0.2, flat: true, radius: e.radius });
           const dPl = this.distToPlayer(v.x, v.z);
           if (dPl < 14) this.d.camera.addTrauma(0.06 * (1 - dPl / 14));
         }
       }
-      const dormant=e.statuses.some(s=>s.id==='st.e.dormant');
-      if(e.alive && dormant && this.distToPlayer(v.x,v.z)<=14){
-        D.next()?.look(DS.target,C1.setHex(0x986eb4),C1,1,.48,{layer:1}).shape(DK.circle,v.x,v.z,0,e.radius+.35);
+      const dormant = e.statuses.some((s) => s.id === 'st.e.dormant');
+      if (e.alive && dormant && this.distToPlayer(v.x, v.z) <= 14) {
+        D.next()
+          ?.look(DS.target, C1.setHex(0x986eb4), C1, 1, 0.48, { layer: 1 })
+          .shape(DK.circle, v.x, v.z, 0, e.radius + 0.35);
       }
-      if(e.alive && e.tags.some(tag=>tag.startsWith('court:')))this.d.glyphs.add(v.x,v.topY()+.6,v.z,.28,GLYPH.diamond,C1.setHex(0xb193c4),.7);
-      const skin=e.visual.surface?.skin;
-      if (e.alive && skin?.startsWith('ghost') && !e.statuses.some(s=>s.id==='st.petrified' || s.id==='st.frozen')) {
-        const water=skin==='ghost_water', fire=skin==='ghost_fire';
-        const glow=C1.setHex(water?0xab95c7:fire?0xbd8552:0x9b85ba).multiplyScalar(.26);
-        D.next()?.look(water?DS.shock:DS.disc,glow,glow,1,.24,{additive:true}).shape(DK.circle,v.x,v.z,0,e.radius*(water?1.4+.15*Math.sin(v.animT*4):1.6),.045);
-        if ((fire || water) && countFor(4*pScale,simDt)) A.emit(v.x+e.radius*.55,v.chestY(),v.z,0,fire?.7:-.65,0,C2.setHex(fire?0xf1a04a:0xb1c8db),fire?EMBER:MOTE,.5,.45);
+      if (e.alive && e.tags.some((tag) => tag.startsWith('court:')))
+        this.d.glyphs.add(v.x, v.topY() + 0.6, v.z, 0.28, GLYPH.diamond, C1.setHex(0xb193c4), 0.7);
+      const skin = e.visual.surface?.skin;
+      if (
+        e.alive &&
+        skin?.startsWith('ghost') &&
+        !e.statuses.some((s) => s.id === 'st.petrified' || s.id === 'st.frozen')
+      ) {
+        const water = skin === 'ghost_water',
+          fire = skin === 'ghost_fire';
+        const glow = C1.setHex(water ? 0xab95c7 : fire ? 0xbd8552 : 0x9b85ba).multiplyScalar(0.26);
+        D.next()
+          ?.look(water ? DS.shock : DS.disc, glow, glow, 1, 0.24, { additive: true })
+          .shape(DK.circle, v.x, v.z, 0, e.radius * (water ? 1.4 + 0.15 * Math.sin(v.animT * 4) : 1.6), 0.045);
+        if ((fire || water) && countFor(4 * pScale, simDt))
+          A.emit(
+            v.x + e.radius * 0.55,
+            v.chestY(),
+            v.z,
+            0,
+            fire ? 0.7 : -0.65,
+            0,
+            C2.setHex(fire ? 0xf1a04a : 0xb1c8db),
+            fire ? EMBER : MOTE,
+            0.5,
+            0.45,
+          );
       }
       if (e.alive) this.auras(e, v, simDt, pScale);
     }
 
-    this.propCounts.clear();this.totalProps=0;
+    this.propCounts.clear();
+    this.totalProps = 0;
     // zones
     for (const z of world.zones) {
-      if(z.team==='hostile')continue;const owner=world.getEntity(z.ownerId),sig=playerSignature(z.abilityId);
-      if(!owner)continue;this.propFrame(z,owner,sig);
-      if(!sig&&z.def.visual!=='hawk_follow'){const heal=z.def.onTick.some(f=>f.type==='heal'),c=heal?HEAL_COLOR:FRIENDLY_TEAL;D.next()?.look(DS.teleFriendly,C1.setHex(c),C1,1,.6,{layer:1,fill:this.clarity.overlap(z.shape.pos)<2?0:.5}).resolved(z.shape);}
+      if (z.team === 'hostile') continue;
+      const owner = world.getEntity(z.ownerId),
+        sig = playerSignature(z.abilityId);
+      if (!owner) continue;
+      this.propFrame(z, owner, sig);
+      if (!sig && z.def.visual !== 'hawk_follow') {
+        const heal = z.def.onTick.some((f) => f.type === 'heal'),
+          c = heal ? HEAL_COLOR : FRIENDLY_TEAL;
+        D.next()
+          ?.look(DS.teleFriendly, C1.setHex(c), C1, 1, 0.6, {
+            layer: 1,
+            fill: this.clarity.overlap(z.shape.pos) < 2 ? 0 : 0.5,
+          })
+          .resolved(z.shape);
+      }
 
-      if(sig&&z.abilityId){const v=this.stamp(sig,owner,z.abilityId,z.shape.pos,z.shape.yaw,z.followId);v.x=z.shape.pos.x;v.z=z.shape.pos.z;v.y=this.ground(v.x,v.z)+.09;v.ground=true;
-        v.phase=z.delayLeft>0?1-z.delayLeft/Math.max(.001,z.delay):1-z.tickLeft/Math.max(.001,z.def.interval??.5);
-        v.width=z.shape.radius??z.shape.outer??z.shape.width??1;v.reach=z.shape.length??v.width;
-        if(sig.form==='field'||sig.form==='wall'){const overlap=this.clarity.overlap(v,v.width+1);D.next()?.look(DS.teleFriendly,C1.setHex(signatureTint(sig,owner.role??'dps')),C1,1,.55,{fill:overlap===0?0:overlap===1?.5:1,layer:1}).resolved(z.shape);}
-        if(sig.form==='call'){v.width=v.reach=.6;v.opacity=.45;}if(sig.form==='post'){v.height=1.25;}if(z.def.trap&&z.delayLeft>0)v.opacity=.4;if(sig.tint==='heal'&&player&&player.hp/player.stats.maxHp<.5&&this.distToPlayer(v.x,v.z)<12)v.own=true;this.signatures.draw(v,this.focus,this.clarity,this.d.settings());}
+      if (sig && z.abilityId) {
+        const v = this.stamp(sig, owner, z.abilityId, z.shape.pos, z.shape.yaw, z.followId);
+        v.x = z.shape.pos.x;
+        v.z = z.shape.pos.z;
+        v.y = this.ground(v.x, v.z) + 0.09;
+        v.ground = true;
+        if (sig.form === 'skyfall') {
+          if (z.delayLeft <= 0) continue;
+          this.delayed.set(z.id, { ...v, width: z.shape.radius ?? 1, reach: z.shape.radius ?? 1 });
+          v.windup = true;
+        }
+        v.phase =
+          z.delayLeft > 0
+            ? 1 - z.delayLeft / Math.max(0.001, z.delay)
+            : 1 - z.tickLeft / Math.max(0.001, z.def.interval ?? 0.5);
+        v.width = z.shape.radius ?? z.shape.outer ?? z.shape.width ?? 1;
+        v.reach = z.shape.length ?? v.width;
+        if (sig.form === 'field' || sig.form === 'wall') {
+          D.next()
+            ?.look(DS.teleFriendly, C1.setHex(signatureTint(sig, owner.role ?? 'dps')), C1, 1, 0.55, { layer: 1 })
+            .resolved(z.shape);
+        }
+        if (sig.form === 'call') {
+          v.width = v.reach = 0.6;
+          v.opacity = 0.45;
+        }
+        if (sig.form === 'post') {
+          v.height = 1.25;
+        }
+        if (z.def.trap && z.delayLeft > 0) v.opacity = 0.4;
+        if (sig.tint === 'heal' && player && player.hp / player.stats.maxHp < 0.5 && this.distToPlayer(v.x, v.z) < 12)
+          v.own = true;
+        this.signatures.draw(v, this.focus, this.clarity, this.d.settings());
+      }
     }
-    this.updateProjectiles(world, steps, alpha, simDt);this.signatures.end();
+    this.updateProjectiles(world, steps, alpha, simDt);
+    this.signatures.end();
     this.updateTimed(simDt);
     this.cfx.flashK = this.d.settings().reduceFlash ? 0.55 : 1;
     this.cfx.update(simDt);
@@ -842,7 +1606,12 @@ export class FxSystem {
     C1.setHex(look.color).multiplyScalar(2);
     const a = e.action;
     // The orb follows the cast socket on the sim clock, disappearing immediately on release/interrupt.
-    if (a?.phase === 'windup' && (look.cast === 'charge_glow' || (e.team === 'hostile' && a.telegraph) || (look.school !== 'physical' && look.cast !== 'none'))) {
+    if (
+      a?.phase === 'windup' &&
+      (look.cast === 'charge_glow' ||
+        (e.team === 'hostile' && a.telegraph) ||
+        (look.school !== 'physical' && look.cast !== 'none'))
+    ) {
       const orb = this.charges.next();
       if (orb) {
         orb.position.copy(v.castPoint(V1));
@@ -856,9 +1625,14 @@ export class FxSystem {
       const yaw = a.yaw;
       const L = Math.max(2, Math.hypot(a.aimPoint.x - e.pos.x, a.aimPoint.z - e.pos.z));
       const t = this.spawn(K.BEAM, 0.05);
-      t.x = hand.x; t.y = hand.y; t.z = hand.z;
-      t.x2 = e.pos.x + Math.sin(yaw) * L; t.y2 = v.chestY(); t.z2 = e.pos.z + Math.cos(yaw) * L;
-      t.a = 0.12; t.color.copy(C1);
+      t.x = hand.x;
+      t.y = hand.y;
+      t.z = hand.z;
+      t.x2 = e.pos.x + Math.sin(yaw) * L;
+      t.y2 = v.chestY();
+      t.z2 = e.pos.z + Math.cos(yaw) * L;
+      t.a = 0.12;
+      t.color.copy(C1);
       return;
     }
     const cast = look.cast;
@@ -870,7 +1644,9 @@ export class FxSystem {
     switch (core) {
       case 'charge_glow': {
         // the later classes' weapons carry their own focus (wand tip, censer, hammer head); the founding rules stay
-        const hand = v.hasFocus() ? v.castPoint(V1) : v.socket(v.tpl.archetype === 'humanoid' && v.weapon !== 'staff' ? 'handL' : 'handR', V1);
+        const hand = v.hasFocus()
+          ? v.castPoint(V1)
+          : v.socket(v.tpl.archetype === 'humanoid' && v.weapon !== 'staff' ? 'handL' : 'handR', V1);
         if (v.weapon === 'staff') hand.y += 1.3 * v.scale;
         const n = countFor(24, dt);
         for (let i = 0; i < n; i++) {
@@ -888,11 +1664,29 @@ export class FxSystem {
       case 'weapon_glow': {
         const hand = v.hasFocus() ? v.castPoint(V1) : v.socket('handR', V1);
         const n = countFor(16, dt);
-        for (let i = 0; i < n; i++) A.emit(hand.x + (Math.random() - 0.5) * 0.4, hand.y + Math.random() * 0.4, hand.z + (Math.random() - 0.5) * 0.4, 0, 0.8, 0, C1, MOTE, 0.5, 0.6);
+        for (let i = 0; i < n; i++)
+          A.emit(
+            hand.x + (Math.random() - 0.5) * 0.4,
+            hand.y + Math.random() * 0.4,
+            hand.z + (Math.random() - 0.5) * 0.4,
+            0,
+            0.8,
+            0,
+            C1,
+            MOTE,
+            0.5,
+            0.6,
+          );
         break;
       }
       case 'ground_rune':
-        this.d.decals.next()?.look(DS.sigil, C1.multiplyScalar(0.6), C2.setHex(look.color).multiplyScalar(1.4), p, 0.9, { additive: true, layer: 1 }).shape(DK.circle, v.x, v.z, 0, 1.3 * v.scale);
+        this.d.decals
+          .next()
+          ?.look(DS.sigil, C1.multiplyScalar(0.6), C2.setHex(look.color).multiplyScalar(1.4), p, 0.9, {
+            additive: true,
+            layer: 1,
+          })
+          .shape(DK.circle, v.x, v.z, 0, 1.3 * v.scale);
         break;
       case 'none':
         break;
@@ -908,10 +1702,11 @@ export class FxSystem {
     const A = this.d.add;
     const N = this.d.norm;
     let primerCount = 0;
-    let stun = e.stunned;
+    let stun = e.stunned || (e.id === this.playerId && (e.rooted || e.silenced));
     let ward = false;
-    if(e.statuses.some(s=>s.id==='st.petrified'))return;
-    if(e.statuses.some(s=>s.id==='st.phased'))this.d.glyphs.add(v.x,v.topY()+.65,v.z,.38,GLYPH.diamond,C1.setHex(0xb9a7ce),1);
+    if (e.statuses.some((s) => s.id === 'st.petrified')) return;
+    if (e.statuses.some((s) => s.id === 'st.phased'))
+      this.d.glyphs.add(v.x, v.topY() + 0.65, v.z, 0.38, GLYPH.diamond, C1.setHex(0xb9a7ce), 1);
     const top = v.topY();
     const chest = v.chestY();
     const chestH = v.chestH();
@@ -919,15 +1714,68 @@ export class FxSystem {
     for (const st of e.statuses) {
       const sl = this.d.looks.status(st.id);
       if (st.id === 'st.staggered') stun = true;
-      if(st.id==='st.staggered'||st.id==='st.bared'&&(st.breakUntil??0)>(this.world?.time??0)){if(e.tier==='boss'||e.tier==='miniboss'){v.statusTint.add(C3.setHex(0xffe7a0).multiplyScalar(.24));this.d.decals.next()?.look(DS.owner,C1.setHex(0xffe7a0),C1,1,.9,{seed:5}).shape(DK.circle,v.x,v.z,0,e.radius+.35);}}
-      if(sl.vfx==='enrage'){if(st.id==='st.boss.enrage'){v.statusTint.r+=.24;this.d.glyphs.add(v.x,top+.45,v.z,.56,31,C1.setHex(DANGER_RIM),1);}else if(e.team==='hostile'){const haste=/quicken|stoked|tailwind/.test(st.id);this.d.glyphs.add(v.x,haste?v.gy+.2:chest,v.z,.46,haste?32:33,C1.setHex(0xfff7c9),.8);}continue;}
+      if (st.id === 'st.staggered' || (st.id === 'st.bared' && (st.breakUntil ?? 0) > (this.world?.time ?? 0))) {
+        if (e.tier === 'boss' || e.tier === 'miniboss') {
+          v.uniforms.uBreak.value = clamp01(st.timeLeft);
+          this.d.decals
+            .next()
+            ?.look(DS.owner, C1.setHex(0xffe7a0), C1, 1, 0.9, { seed: 5 })
+            .shape(DK.circle, v.x, v.z, 0, e.radius + 0.35);
+        }
+      }
+      if (sl.vfx === 'enrage') {
+        if (st.id === 'st.boss.enrage') {
+          v.statusTint.r += 0.24;
+          this.d.glyphs.add(v.x, top + 0.45, v.z, 0.56, 31, C1.setHex(DANGER_RIM), 1);
+        } else if (e.team === 'hostile') {
+          const haste = /quicken|stoked|tailwind/.test(st.id);
+          this.d.glyphs.add(
+            v.x,
+            haste ? v.gy + 0.2 : chest,
+            v.z,
+            0.46,
+            haste ? 32 : 33,
+            C1.setHex(INSTRUCT_COLOR),
+            0.8,
+          );
+        }
+        continue;
+      }
 
-      if (sl.primer && primerCount < (e.action?.phase==='windup'||e.statuses.some(s=>s.id==='st.boss.stack'||s.id==='st.boss.spread')?2:3)) {
+      if (
+        sl.primer &&
+        primerCount <
+          (e.action?.phase === 'windup' || e.statuses.some((s) => s.id === 'st.boss.stack' || s.id === 'st.boss.spread')
+            ? 2
+            : 3)
+      ) {
         const tile = PRIMER_GLYPH[sl.primer] ?? GLYPH.diamond;
+        const p = this.player();
+        const opportunity =
+          p?.targetId === e.id &&
+          p.abilities.some((a) => a.charges > 0 && a.lockout <= 0 && detonates(a.def, [sl.primer!]));
         const off = (primerCount - 0.5 * (Math.min(3, this.countPrimers(e)) - 1)) * 0.42;
         const bob = Math.sin(v.animT * 3 + primerCount) * 0.05;
-        const pulse = st.timeLeft < 1.2 ? .68+.32*clamp01(st.timeLeft/1.2) : 1;
-        this.d.glyphs.add(v.x + off * Math.cos(this.d.camera.yaw), top + 0.75 + bob, v.z - off * Math.sin(this.d.camera.yaw), 0.38, tile, C1.setHex(PRIMER_COLOR[sl.primer] ?? 0xffffff).multiplyScalar(1.6), pulse);
+        const pulse = st.timeLeft < 1.2 ? 0.68 + 0.32 * clamp01(st.timeLeft / 1.2) : 1;
+        this.d.glyphs.add(
+          v.x + off * Math.cos(this.d.camera.yaw),
+          top + 0.75 + bob,
+          v.z - off * Math.sin(this.d.camera.yaw),
+          0.38,
+          tile,
+          C1.setHex(PRIMER_COLOR[sl.primer] ?? 0xffffff).multiplyScalar(1.6),
+          pulse,
+        );
+        if (opportunity)
+          this.d.glyphs.add(
+            v.x + off * Math.cos(this.d.camera.yaw),
+            top + 0.75 + bob,
+            v.z - off * Math.sin(this.d.camera.yaw),
+            0.5,
+            34,
+            C1.setHex(0xffe7a0),
+            0.9,
+          );
         primerCount++;
       }
       if (!sl.vfx) continue;
@@ -944,7 +1792,19 @@ export class FxSystem {
           v.statusTint.g += 0.05;
           const n = countFor(14 * pScale, dt);
           C2.multiplyScalar(2.4);
-          for (let i = 0; i < n; i++) A.emit(v.x + (Math.random() - 0.5) * 0.6 * v.scale, v.gy + Math.random() * chestH * 1.4, v.z + (Math.random() - 0.5) * 0.6 * v.scale, 0, 0.6, 0, C2, EMBER, 1, 1);
+          for (let i = 0; i < n; i++)
+            A.emit(
+              v.x + (Math.random() - 0.5) * 0.6 * v.scale,
+              v.gy + Math.random() * chestH * 1.4,
+              v.z + (Math.random() - 0.5) * 0.6 * v.scale,
+              0,
+              0.6,
+              0,
+              C2,
+              EMBER,
+              1,
+              1,
+            );
           break;
         }
         case 'chill': {
@@ -952,12 +1812,26 @@ export class FxSystem {
           v.statusTint.b += 0.16;
           const n = countFor(6 * pScale, dt);
           C2.multiplyScalar(1.6);
-          for (let i = 0; i < n; i++) A.emit(v.x + (Math.random() - 0.5) * 0.8 * v.scale, chest + Math.random() * 0.6, v.z + (Math.random() - 0.5) * 0.8 * v.scale, 0, -0.3, 0, C2, MOTE, 1.2, 0.6);
+          for (let i = 0; i < n; i++)
+            A.emit(
+              v.x + (Math.random() - 0.5) * 0.8 * v.scale,
+              chest + Math.random() * 0.6,
+              v.z + (Math.random() - 0.5) * 0.8 * v.scale,
+              0,
+              -0.3,
+              0,
+              C2,
+              MOTE,
+              1.2,
+              0.6,
+            );
           break;
         }
         case 'shock': {
           if (Math.random() < 6 * dt) {
-            v.statusTint.r += 0.2; v.statusTint.g += 0.15; v.statusTint.b += 0.3;
+            v.statusTint.r += 0.2;
+            v.statusTint.g += 0.15;
+            v.statusTint.b += 0.3;
             A.burst(v.x, chest + (Math.random() - 0.3) * chestH, v.z, C2.multiplyScalar(2.6), 5, 4, SPARK, { up: 0.2 });
           }
           break;
@@ -989,14 +1863,32 @@ export class FxSystem {
           stun = true;
           break;
         case 'mark':
-          if (!sl.primer) this.d.glyphs.add(v.x, top + 1.1, v.z, 0.55, st.id==='st.boss.stack'?verbTile('stack'):st.id==='st.boss.spread'?verbTile('spread'):GLYPH.mark, C1.setHex(hex).multiplyScalar(1.6), 1);
+          if (!sl.primer)
+            this.d.glyphs.add(
+              v.x,
+              top + 1.1,
+              v.z,
+              0.55,
+              st.id === 'st.boss.stack'
+                ? verbTile('stack')
+                : st.id === 'st.boss.spread'
+                  ? verbTile('spread')
+                  : GLYPH.mark,
+              C1.setHex(hex).multiplyScalar(1.6),
+              1,
+            );
           break;
         default:
           break;
       }
     }
     if (stun) {
-      this.d.glyphs.add(v.x,top+.4,v.z,.45,30,C1.setHex(0x9da1b0),1);
+      if (e.id === this.playerId)
+        this.d.decals
+          .next()
+          ?.look(DS.lock, C1.setHex(0x6c7182), C1, 1, 0.86, { layer: 2 })
+          .shape(DK.circle, v.x, v.z, 0, e.radius + 0.29);
+      this.d.glyphs.add(v.x, top + 0.4, v.z, 0.45, 30, C1.setHex(0x9da1b0), 1);
     }
     if (e.shield > 0 || ward) {
       const m = this.shells.next();
@@ -1025,12 +1917,39 @@ export class FxSystem {
     const group = new THREE.Group();
     const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const core = new THREE.Mesh(this.shapes.geo.bolt, glowMat);
-    const haloMat = new THREE.SpriteMaterial({ map: this.haloTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+    const haloMat = new THREE.SpriteMaterial({
+      map: this.haloTex,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      transparent: true,
+    });
     const halo = new THREE.Sprite(haloMat);
     group.add(core, halo);
     group.visible = false;
     this.d.parent.add(group);
-    return { group, core, glowMat, halo, haloMat, id: -1, seen: 0, preset: 'bolt', size: 0.3, prevX: 0, prevZ: 0, currX: 0, currZ: 0, emitX: 0, emitZ: 0, startX: 0, startZ: 0, lobDist: 1, expireR: 1.5, spin: 0, hostile: false };
+    return {
+      group,
+      core,
+      glowMat,
+      halo,
+      haloMat,
+      id: -1,
+      seen: 0,
+      preset: 'bolt',
+      size: 0.3,
+      prevX: 0,
+      prevZ: 0,
+      currX: 0,
+      currZ: 0,
+      emitX: 0,
+      emitZ: 0,
+      startX: 0,
+      startZ: 0,
+      lobDist: 1,
+      expireR: 1.5,
+      spin: 0,
+      hostile: false,
+    };
   }
 
   private releaseProj(s: ProjSlot): void {
@@ -1043,8 +1962,20 @@ export class FxSystem {
     const A = this.d.add;
     for (const p of world.projectiles) {
       if (!Number.isFinite(p.pos.x + p.pos.z)) continue;
-      const sig=playerSignature(p.abilityId);if(p.team==='party'&&sig&&p.abilityId){const owner=world.getEntity(p.ownerId);if(!owner)continue;const v=this.stamp(sig,owner,p.abilityId,p.pos,p.yaw,null);
-        v.x=p.pos.x;v.z=p.pos.z;v.y=this.ground(v.x,v.z)+.85+(p.def.lob?Math.sin(p.progress*Math.PI)*2:0);v.width=.75;v.reach=sig.form==='bolt'?1.7:.8;v.phase=p.progress;this.signatures.draw(v,this.focus,this.clarity,this.d.settings());continue;}
+      const sig = playerSignature(p.abilityId);
+      if (p.team === 'party' && sig && p.abilityId) {
+        const owner = world.getEntity(p.ownerId);
+        if (!owner) continue;
+        const v = this.stamp(sig, owner, p.abilityId, p.pos, p.yaw, null);
+        v.x = p.pos.x;
+        v.z = p.pos.z;
+        v.y = this.ground(v.x, v.z) + 0.85 + (p.def.lob ? Math.sin(p.progress * Math.PI) * 2 : 0);
+        v.width = 0.75;
+        v.reach = sig.form === 'bolt' ? 1.7 : 0.8;
+        v.phase = p.progress;
+        this.signatures.draw(v, this.focus, this.clarity, this.d.settings());
+        continue;
+      }
       let s = this.proj.get(p.id);
       if (!s) {
         const free = this.projFree.pop();
@@ -1052,23 +1983,74 @@ export class FxSystem {
         s = free;
         s.id = p.id;
         const vis = p.def.visual;
-        const preset: ProjectilePreset = vis && (PROJECTILE_PRESETS as readonly string[]).includes(vis) ? (vis as ProjectilePreset)
-          : p.def.lob ? 'bomb' : p.school === 'physical' ? 'arrow' : p.school === 'frost' ? 'shard' : p.school === 'shadow' || p.school === 'arcane' || p.school === 'nature' ? 'orb' : 'bolt';
+        const preset: ProjectilePreset =
+          vis && (PROJECTILE_PRESETS as readonly string[]).includes(vis)
+            ? (vis as ProjectilePreset)
+            : p.def.lob
+              ? 'bomb'
+              : p.school === 'physical'
+                ? 'arrow'
+                : p.school === 'frost'
+                  ? 'shard'
+                  : p.school === 'shadow' || p.school === 'arcane' || p.school === 'nature'
+                    ? 'orb'
+                    : 'bolt';
         s.preset = preset;
         s.core.geometry = this.shapes.geo[preset];
         s.core.material = this.shapes.solid[preset] ? this.solidMat : s.glowMat;
         s.size = Math.max(0.16, Math.min(1.2, p.radius));
-        const thrown = preset === 'arrow' || preset === 'axe' || preset === 'bomb' || preset === 'hammer' || preset === 'dagger' || preset === 'hunt_arrow';
-        const sc = preset === 'wave' ? Math.max(0.8, p.radius * 1.2) : preset === 'barbed_arrow' ? 1.05 : thrown ? 1.3 : s.size * 0.8;
+        const thrown =
+          preset === 'arrow' ||
+          preset === 'axe' ||
+          preset === 'bomb' ||
+          preset === 'hammer' ||
+          preset === 'dagger' ||
+          preset === 'hunt_arrow';
+        const sc =
+          preset === 'wave'
+            ? Math.max(0.8, p.radius * 1.2)
+            : preset === 'barbed_arrow'
+              ? 1.05
+              : thrown
+                ? 1.3
+                : s.size * 0.8;
         s.core.scale.setScalar(sc);
         // hostile missiles carry more energy than friendly ones so the dodge read always wins
         const hostileP = p.team === 'hostile';
         // the later classes' missiles wear their ability's colour (starlight, cinder, candle, gilt), not the school's
-        const hex = CLASS_PROJECTILES.has(preset) && p.abilityId ? this.d.looks.ability(p.abilityId).color : SCHOOL_COLOR[p.school];
+        const hex =
+          CLASS_PROJECTILES.has(preset) && p.abilityId
+            ? this.d.looks.ability(p.abilityId).color
+            : SCHOOL_COLOR[p.school];
         s.glowMat.color.setHex(hex).multiplyScalar(hostileP ? 2.0 : 1.4);
-        s.haloMat.color.setHex(hex).multiplyScalar(preset === 'arrow' || preset === 'axe' || preset === 'dagger' || preset === 'hunt_arrow' ? 0.5 : preset === 'hammer' || preset === 'barbed_arrow' ? 0.6 : hostileP ? 1.0 : 0.35);
-        const hs = (preset === 'orb' || preset === 'brimstone' ? 2.2 : preset === 'bomb' ? 0.9 : preset === 'hammer' ? 1.2 : 1.6) * s.size * (hostileP ? 1.6 : 1.2);
-        if(hostileP){s.core.geometry=this.shapes.geo.arcane_bolt;s.core.material=s.glowMat;s.core.scale.setScalar(Math.max(.22,s.size));s.glowMat.color.setHex(DANGER_RIM);s.haloMat.color.setHex(DANGER_FILL);}
+        s.haloMat.color
+          .setHex(hex)
+          .multiplyScalar(
+            preset === 'arrow' || preset === 'axe' || preset === 'dagger' || preset === 'hunt_arrow'
+              ? 0.5
+              : preset === 'hammer' || preset === 'barbed_arrow'
+                ? 0.6
+                : hostileP
+                  ? 1.0
+                  : 0.35,
+          );
+        const hs =
+          (preset === 'orb' || preset === 'brimstone'
+            ? 2.2
+            : preset === 'bomb'
+              ? 0.9
+              : preset === 'hammer'
+                ? 1.2
+                : 1.6) *
+          s.size *
+          (hostileP ? 1.6 : 1.2);
+        if (hostileP) {
+          s.core.geometry = this.shapes.geo.arcane_bolt;
+          s.core.material = s.glowMat;
+          s.core.scale.setScalar(Math.max(0.22, s.size));
+          s.glowMat.color.setHex(DANGER_RIM);
+          s.haloMat.color.setHex(DANGER_FILL);
+        }
         s.halo.scale.set(hs, hs, 1);
         s.prevX = s.currX = s.emitX = s.startX = p.pos.x;
         s.prevZ = s.currZ = s.emitZ = s.startZ = p.pos.z;
@@ -1097,23 +2079,62 @@ export class FxSystem {
         y = (g0 + 1.1) * (1 - k) + (g1 + 0.25) * k + 4 * h * k * (1 - k);
         if (p.lobTarget) {
           const r = s.expireR;
-          this.d.decals.next()?.look(s.hostile ? DS.teleHostile : DS.teleFriendly, C1.setHex(s.hostile ? DANGER_FILL : FRIENDLY_TEAL), C2.setHex(s.hostile ? DANGER_RIM : 0xffffff), k, 1, { layer: 3 }).shape(DK.circle, p.lobTarget.x, p.lobTarget.z, 0, r);
+          this.d.decals
+            .next()
+            ?.look(
+              s.hostile ? DS.teleHostile : DS.teleFriendly,
+              C1.setHex(s.hostile ? DANGER_FILL : FRIENDLY_TEAL),
+              C2.setHex(s.hostile ? DANGER_RIM : 0xffffff),
+              k,
+              1,
+              { layer: 3 },
+            )
+            .shape(DK.circle, p.lobTarget.x, p.lobTarget.z, 0, r);
         }
       }
       s.group.position.set(x, y, z);
       const yaw = Math.hypot(p.vel.x, p.vel.z) > 1e-3 ? Math.atan2(p.vel.x, p.vel.z) : p.yaw;
       s.group.rotation.set(0, finiteOr(yaw, 0), 0);
-      s.spin += simDt * (s.preset === 'axe' ? 18 : s.preset === 'shard' || s.preset === 'frost_shard' ? 9 : s.preset === 'bomb' ? 5
-        : s.preset === 'hammer' ? 15 : s.preset === 'dagger' ? 22 : s.preset === 'arcane_bolt' ? 6 : s.preset === 'gale_spark' ? 14 : s.preset === 'brimstone' ? 3 : 0);
-      if (s.preset === 'axe' || s.preset === 'bomb' || s.preset === 'hammer' || s.preset === 'dagger') s.core.rotation.set(s.spin, 0, 0);
+      s.spin +=
+        simDt *
+        (s.preset === 'axe'
+          ? 18
+          : s.preset === 'shard' || s.preset === 'frost_shard'
+            ? 9
+            : s.preset === 'bomb'
+              ? 5
+              : s.preset === 'hammer'
+                ? 15
+                : s.preset === 'dagger'
+                  ? 22
+                  : s.preset === 'arcane_bolt'
+                    ? 6
+                    : s.preset === 'gale_spark'
+                      ? 14
+                      : s.preset === 'brimstone'
+                        ? 3
+                        : 0);
+      if (s.preset === 'axe' || s.preset === 'bomb' || s.preset === 'hammer' || s.preset === 'dagger')
+        s.core.rotation.set(s.spin, 0, 0);
       else s.core.rotation.set(0, 0, s.spin);
       // missiles passing right in front of the lens fade out instead of flashing the whole frame
       const cam = this.d.camera.finalPos;
       const nearF = clamp01((Math.hypot(x - cam.x, y - cam.y, z - cam.z) - 1.2) / 3);
-      s.haloMat.opacity = (s.preset === 'bomb' && !this.d.settings().reduceFlash ? 0.8 + 0.2 * Math.sin(s.spin) : 1) * nearF;
+      s.haloMat.opacity =
+        (s.preset === 'bomb' && !this.d.settings().reduceFlash ? 0.8 + 0.2 * Math.sin(s.spin) : 1) * nearF;
       s.core.visible = nearF > 0.25;
       // a holy bolt carries a turning sun so it reads as light, not as another orb
-      if (s.preset === 'holy_bolt' && nearF > 0.05) this.d.glyphs.add(x, y, z, 0.55 + s.size * 0.6, GLYPH.sun, C3.copy(s.glowMat.color).multiplyScalar(0.8), 0.85 * nearF, s.spin + this.frame * 0.06);
+      if (s.preset === 'holy_bolt' && nearF > 0.05)
+        this.d.glyphs.add(
+          x,
+          y,
+          z,
+          0.55 + s.size * 0.6,
+          GLYPH.sun,
+          C3.copy(s.glowMat.color).multiplyScalar(0.8),
+          0.85 * nearF,
+          s.spin + this.frame * 0.06,
+        );
       // trail sampled by distance, not by frame
       const dd = Math.hypot(x - s.emitX, z - s.emitZ);
       if (dd > 0.2) {
@@ -1145,9 +2166,18 @@ export class FxSystem {
     if (cached !== undefined) return cached;
     let r = 1.5;
     for (const e of list as ReadonlyArray<import('../core/types').EffectDef>) {
-      if ((e.type === 'damage' || e.type === 'heal') && e.shape.kind === 'circle') { r = e.shape.radius; break; }
-      if ((e.type === 'damage' || e.type === 'heal') && e.shape.kind === 'ring') { r = e.shape.outer; break; }
-      if (e.type === 'zone' && e.shape.kind === 'circle') { r = e.shape.radius; break; }
+      if ((e.type === 'damage' || e.type === 'heal') && e.shape.kind === 'circle') {
+        r = e.shape.radius;
+        break;
+      }
+      if ((e.type === 'damage' || e.type === 'heal') && e.shape.kind === 'ring') {
+        r = e.shape.outer;
+        break;
+      }
+      if (e.type === 'zone' && e.shape.kind === 'circle') {
+        r = e.shape.radius;
+        break;
+      }
     }
     this.expireRadius.set(list, r);
     return r;
@@ -1239,27 +2269,65 @@ export class FxSystem {
         case K.SHOCK: {
           const r = t.a * Math.pow(Math.max(k, 0.001), 0.55);
           const w = t.b * (1.4 - 0.85 * k);
-          D.next()?.look(DS.shock, t.color, t.rim, k, (1 - k * k) * (0.4 + 0.6 * Math.min(1, t.c)), { additive: true, layer: 2 }).shape(DK.circle, t.x, t.z, 0, r, w);
+          D.next()
+            ?.look(DS.shock, t.color, t.rim, k, (1 - k * k) * (0.4 + 0.6 * Math.min(1, t.c)), {
+              additive: true,
+              layer: 2,
+            })
+            .shape(DK.circle, t.x, t.z, 0, r, w);
           break;
         }
         case K.SHAPEFLASH:
-          D.next()?.look(t.flag === 1 ? DS.teleFriendly : DS.teleHostile, t.color, t.rim, 1, (1 - k) * (t.flag === 1 ? 0.7 : 1), { layer: 3 }).shape(t.sk, t.x, t.z, t.yaw, t.a, t.b);
+          D.next()
+            ?.look(
+              t.flag === 1 ? DS.teleFriendly : DS.teleHostile,
+              t.color,
+              t.rim,
+              1,
+              (1 - k) * (t.flag === 1 ? 0.7 : 1),
+              { layer: 3 },
+            )
+            .shape(t.sk, t.x, t.z, t.yaw, t.a, t.b);
           break;
         case K.ZONEFADE:
-          D.next()?.look(DS.zone, t.color, t.rim, 1, 1 - k, { pattern: t.flag, seed: t.c, layer: 1 }).shape(t.sk, t.x, t.z, t.yaw, t.a, t.b);
+          D.next()
+            ?.look(DS.zone, t.color, t.rim, 1, 1 - k, { pattern: t.flag, seed: t.c, layer: 1 })
+            .shape(t.sk, t.x, t.z, t.yaw, t.a, t.b);
           break;
         case K.SIGIL:
-          D.next()?.look(t.flag===1?DS.owner:DS.sigil, t.color, t.rim, Math.min(1, k * 3), k < 0.7 ? 1 : (1 - k) / 0.3, { additive: true, layer: 1 }).shape(DK.circle, t.x, t.z, 0, t.a);
+          D.next()
+            ?.look(
+              t.flag === 1 ? DS.owner : DS.sigil,
+              t.color,
+              t.rim,
+              Math.min(1, k * 3),
+              k < 0.7 ? 1 : (1 - k) / 0.3,
+              { additive: true, layer: 1 },
+            )
+            .shape(DK.circle, t.x, t.z, 0, t.a);
           break;
         case K.DISC:
-          D.next()?.look(DS.disc, t.color, t.rim, 1, 1 - k, { additive: true, layer: 2 }).shape(DK.circle, t.x, t.z, 0, t.a);
+          D.next()
+            ?.look(DS.disc, t.color, t.rim, 1, 1 - k, { additive: true, layer: 2 })
+            .shape(DK.circle, t.x, t.z, 0, t.a);
           break;
         case K.GLYPH: {
           const v = t.follow >= 0 ? this.d.actors.get(t.follow) : undefined;
           const e = world && t.follow >= 0 ? world.getEntity(t.follow) : undefined;
-          if (!v || !e || !e.alive) { t.alive = false; break; }
+          if (!v || !e || !e.alive) {
+            t.alive = false;
+            break;
+          }
           const pop = 1 + Math.max(0, 0.25 - t.t) * 2.4;
-          this.d.glyphs.add(v.x, v.topY() + 0.75 + t.t * 0.3, v.z, 0.5 * pop, t.flag, t.color, k < 0.7 ? 1 : (1 - k) / 0.3);
+          this.d.glyphs.add(
+            v.x,
+            v.topY() + 0.75 + t.t * 0.3,
+            v.z,
+            0.5 * pop,
+            t.flag,
+            t.color,
+            k < 0.7 ? 1 : (1 - k) / 0.3,
+          );
           break;
         }
         default:
@@ -1303,7 +2371,8 @@ export class FxSystem {
   }
 
   dispose(): void {
-    this.signatures.dispose();this.cfx.dispose();
+    this.signatures.dispose();
+    this.cfx.dispose();
     this.charges.dispose();
     this.impacts.dispose();
     this.arcs.dispose();

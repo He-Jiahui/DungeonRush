@@ -75,12 +75,26 @@ function ink(c: THREE.Color, hex: number, own: boolean, peak: boolean, reduced: 
   const gain = Math.min(own ? 1.6 : 1, (own ? (peak ? 0.8 : 0.47) : 0.3) / Math.max(0.001, L));
   c.multiplyScalar(gain * (reduced ? 0.55 : 1));
 }
-const vertex = `attribute vec3 strokeCenter;attribute float ink;uniform vec3 uWidth;varying float vInk;varying float vEnd;void main(){vInk=ink;vEnd=clamp(abs(position.z)+abs(position.y)*.25,0.,1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(strokeCenter+(position-strokeCenter)*uWidth,1.);}`;
-const fragment = `uniform vec3 uBody,uTint,uTrim;uniform float uAlpha;varying float vInk,vEnd;void main(){gl_FragColor=vec4(mix(mix(uBody,uTint,smoothstep(.32,.87,vEnd)),uTrim,vInk),uAlpha);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`;
+const vertex = `attribute vec3 strokeCenter;attribute float ink;uniform vec3 uWidth;uniform vec4 uViewport;
+uniform float uSilhouette;varying float vInk,vEnd,vFacing;void main(){
+ vec3 radial=(position-strokeCenter)*uWidth;vec4 mv=modelViewMatrix*vec4(strokeCenter+radial,1.);
+ vec4 center=projectionMatrix*modelViewMatrix*vec4(strokeCenter,1.);vec4 pos=projectionMatrix*mv;
+ vec2 offset=(pos.xy/max(.001,pos.w)-center.xy/max(.001,center.w))*uViewport.zw*.5;
+ float px=length(offset);if(uSilhouette>.5&&px>.01&&px<1.)pos.xy+=(1.-px)*normalize(offset)*2.*pos.w/uViewport.zw;
+ vFacing=abs(dot(normalize(normalMatrix*normalize(position-strokeCenter)),normalize(-mv.xyz)));
+ vInk=ink;vEnd=clamp(abs(position.z)+abs(position.y)*.25,0.,1.);gl_Position=pos;}`;
+const fragment = `uniform vec3 uBody,uTint,uTrim;uniform float uAlpha,uFire,uEdge,uSilhouette;varying float vInk,vEnd,vFacing;
+ void main(){vec3 c=mix(mix(uBody,uTint,smoothstep(.32,.87,vEnd)),uTrim,vInk);
+ if(uFire>.5&&uSilhouette<.5){float l=dot(uTint,vec3(.2126,.7152,.0722));c=mix(uTint,vec3(l),smoothstep(.80,.96,vFacing));c=mix(vec3(.042,.023,.016),c,smoothstep(.02,.27,vFacing));}
+ c=mix(c,vec3(.010,.012,.016),uEdge*.60*(1.-smoothstep(.1,.35,vFacing)));gl_FragColor=vec4(c,uAlpha);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`;
 export class SignatureLayer {
   private atlas = new Map<string, THREE.BufferGeometry>();
   private empty = new THREE.BufferGeometry();
   private pool: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[] = [];
+  sceneId = '';
   private used = 0;
   private live: Stamp[] = [];
   constructor(parent: THREE.Object3D) {
@@ -89,6 +103,10 @@ export class SignatureLayer {
         this.empty,
         new THREE.ShaderMaterial({
           uniforms: {
+            uSilhouette: { value: 0 },
+            uFire: { value: 0 },
+            uEdge: { value: 0 },
+            uViewport: { value: new THREE.Vector4(0, 0, 1280, 720) },
             uWidth: { value: new THREE.Vector3(1, 1, 1) },
             uBody: { value: new THREE.Color() },
             uTint: { value: new THREE.Color() },
@@ -103,6 +121,9 @@ export class SignatureLayer {
           forceSinglePass: true,
         }),
       );
+      m.onBeforeRender = (renderer) => {
+        renderer.getCurrentViewport(m.material.uniforms.uViewport.value);
+      };
       m.renderOrder = 29;
       m.visible = false;
       parent.add(m);
@@ -126,7 +147,7 @@ export class SignatureLayer {
     this.live.sort(
       (a, b) => Number(b.received) - Number(a.received) || Number(b.own) - Number(a.own) || b.s.loudness - a.s.loudness,
     );
-    for (let i = 0; i < this.live.length; ) {
+    for (let i = 0; i < this.live.length;) {
       const v = this.live[i];
       if (v.age >= v.life) {
         this.live.splice(i, 1);
@@ -150,7 +171,9 @@ export class SignatureLayer {
     );
     if (style.lod >= 3 || this.used >= this.pool.length) return;
     const detail = style.lod < 2;
+    const drop = s.form !== 'skyfall' ? 'whole' : v.windup ? 'marker' : v.age < 0.12 ? 'fall' : 'landing';
     const key = [
+      drop,
       s.classKey,
       s.emblem,
       s.form,
@@ -164,7 +187,7 @@ export class SignatureLayer {
     ].join(':');
     let geo = this.atlas.get(key);
     if (!geo) {
-      geo = signatureGeometry(s, detail);
+      geo = signatureGeometry(s, detail, drop);
       this.atlas.set(key, geo);
     }
     const m = this.pool[this.used++];
@@ -207,6 +230,19 @@ export class SignatureLayer {
           break;
       }
     }
+    if (drop === 'marker') {
+      scale = 0.7;
+      lift = 0;
+    }
+    if (drop === 'fall') {
+      lift = 1.3 * (1 - v.age / 0.12);
+      scale = 1;
+    }
+    if (drop === 'landing') {
+      lift = 0;
+      scale = 0.35 + 0.65 * sat((v.age - 0.12) / 0.25);
+      alpha = 1 - sat((v.age - 0.12) / 0.25);
+    }
     if (s.form === 'bind' || (s.form === 'trap' && !v.ground)) scale = 1.2 - 0.36 * t;
     if (s.form === 'nova' || s.form === 'rally' || s.form === 'bloom') scale = 0.35 + 0.65 * t;
     if (s.form === 'mend') lift = t * 0.95;
@@ -223,11 +259,20 @@ export class SignatureLayer {
         ? 6
         : 29;
     const u = m.material.uniforms;
+    u.uSilhouette.value = style.lod === 2 ? 1 : 0;
+    u.uFire.value = s.tint === 'fire' ? 1 : 0;
+    u.uEdge.value =
+      this.sceneId === 'theme.steppe' ||
+      this.sceneId === 'theme.crags' ||
+      ((this.sceneId === 'theme.reliquary' || this.sceneId === 'theme.tallowgate') &&
+        ['heal', 'holy', 'cleanse', 'interrupt'].includes(s.tint))
+        ? 1
+        : 0;
     u.uWidth.value.set(...[m.scale.x, m.scale.y, m.scale.z].map((k) => Math.min(1.7, Math.max(0.14, 1.55 / k))));
     const peak = !v.windup && v.phase === undefined && v.age < 0.08 && style.peak;
     ink(u.uTint.value, signatureTint(s, v.role), v.own, peak, !!settings.reduceFlash);
     ink(u.uBody.value, style.lod === 2 ? signatureTint(s, v.role) : s.body, v.own, peak, !!settings.reduceFlash);
-    ink(u.uTrim.value, s.trim, v.own, peak, !!settings.reduceFlash);
+    ink(u.uTrim.value, style.lod === 2 ? signatureTint(s, v.role) : s.trim, v.own, peak, !!settings.reduceFlash);
     u.uAlpha.value = (v.opacity ?? 1) * style.alpha * alpha * (v.ground ? style.rim : 1);
   }
   end() {

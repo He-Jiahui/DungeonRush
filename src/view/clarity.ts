@@ -118,9 +118,18 @@ export class ClarityGovernor {
       peak: !settings.reduceFlash && hazard !== 0 && !ally,
     };
   }
+  private get coverageLimit() {
+    return this.attention.state === 'hush' ? 0.18 : this.attention.state === 'engaged' ? 0.25 : 1;
+  }
+  /** C7 claims only what remains after player and ally confirmation particles. */
+  reserveAmbient(max: number) {
+    const share = Math.max(0, Math.min(max, this.coverageLimit - this.brightPixelShare));
+    this.brightPixelShare += share;
+    return share;
+  }
   /** Conservative sum of projected quad areas / lower 60% of viewport. No GPU readback. */
   admitCoverage(share: number) {
-    const limit = this.attention.state === 'hush' ? 0.18 : this.attention.state === 'engaged' ? 0.25 : 1;
+    const limit = this.coverageLimit;
     if (this.brightPixelShare + share > limit) return false;
     this.brightPixelShare += share;
     return true;

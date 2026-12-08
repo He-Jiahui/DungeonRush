@@ -112,15 +112,66 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?:
   };
   const groups: HTMLElement[] = [
     bindEditor(ctx),
-    h('fieldset',{class:'dr-set-group'},h('legend',null,tr('settings.language.label')),
-      h('div',{class:'dr-choice-field'}, language.el)),
-    h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('settings.audio')), slider(SLIDERS.masterVolume), slider(SLIDERS.sfxVolume), slider(SLIDERS.musicVolume)),
-    h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('settings.cameraControls')), slider(SLIDERS.mouseSensitivity), toggle('invertY'), slider(SLIDERS.fov), slider(SLIDERS.shake)),
+    h(
+      'fieldset',
+      { class: 'dr-set-group' },
+      h('legend', null, tr('settings.language.label')),
+      h('div', { class: 'dr-choice-field' }, language.el),
+    ),
+    h(
+      'fieldset',
+      { class: 'dr-set-group' },
+      h('legend', null, tr('settings.audio')),
+      slider(SLIDERS.masterVolume),
+      slider(SLIDERS.sfxVolume),
+      slider(SLIDERS.musicVolume),
+    ),
+    h(
+      'fieldset',
+      { class: 'dr-set-group' },
+      h('legend', null, tr('settings.cameraControls')),
+      slider(SLIDERS.mouseSensitivity),
+      toggle('invertY'),
+      slider(SLIDERS.fov),
+      slider(SLIDERS.shake),
+    ),
     h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('howto.controls')), controlTable(ctx)),
-    h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('settings.displayComfort')), quality,
-      choiceStrip(ctx,{key:'set-number-mode',label:tr('settings.damageNumbers'),value:s().showDamageNumbers?s().numberMode??'mine':'off',onPick:value=>app.updateSettings({numberMode:value,showDamageNumbers:value!=='off'}),options:(['mine','all','key','off'] as const).map(value=>({value,label:tr(`settings.mode.${value}`)}))}).el,
-      choiceStrip(ctx,{key:'set-fx-density',label:tr('settings.fxDensity'),value:s().fxDensity??'focus',onPick:value=>app.updateSettings({fxDensity:value}),options:(['full','focus','essential'] as const).map(value=>({value,label:tr(`settings.mode.${value}`)}))}).el,toggle('reduceMotion'), toggle('reduceFlash')),
-    h('fieldset', {class:'dr-set-group'}, h('legend',null,tr('tally.name')),tallyToggle('show'),tallyToggle('roleView'),tallyToggle('slips')),
+    h(
+      'fieldset',
+      { class: 'dr-set-group' },
+      h('legend', null, tr('settings.displayComfort')),
+      quality,
+      choiceStrip(ctx, {
+        key: 'set-number-mode',
+        label: tr('settings.damageNumbers'),
+        value: s().showDamageNumbers ? (s().numberMode ?? 'mine') : 'off',
+        onPick: (value) => app.updateSettings({ numberMode: value, showDamageNumbers: value !== 'off' }),
+        options: (['mine', 'all', 'key', 'off'] as const).map((value) => ({
+          value,
+          label: tr(`settings.mode.${value}`),
+        })),
+      }).el,
+      choiceStrip(ctx, {
+        key: 'set-fx-density',
+        label: tr('settings.fxDensity'),
+        value: s().fxDensity ?? 'focus',
+        onPick: (value) => app.updateSettings({ fxDensity: value }),
+        options: (['full', 'focus', 'essential'] as const).map((value) => ({
+          value,
+          label: tr(`settings.mode.${value}`),
+        })),
+      }).el,
+      toggle('reduceMotion'),
+      toggle('reduceFlash'),
+    ),
+    h(
+      'fieldset',
+      { class: 'dr-set-group' },
+      h('legend', null, tr('tally.name')),
+      tallyToggle('show'),
+      tallyToggle('roleView'),
+      tallyToggle('slips'),
+    ),
   ];
   if (opts.allowReset) {
     const status = h('p', { 'aria-live': 'polite' });

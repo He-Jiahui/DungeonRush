@@ -83,7 +83,7 @@ export function arcPool(parent: THREE.Object3D, n: number, time: THREE.IUniform)
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
   });
   return new MeshPool(parent, n, geo, mat, time, 30);
 }
@@ -122,7 +122,7 @@ export function beamPool(parent: THREE.Object3D, n: number, time: THREE.IUniform
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
   });
   return new MeshPool(parent, n, geo, mat, time, 31);
 }
@@ -154,7 +154,7 @@ export function shellPool(parent: THREE.Object3D, n: number, time: THREE.IUnifor
       }`,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
   });
   return new MeshPool(parent, n, geo, mat, time, 32);
 }
@@ -188,7 +188,7 @@ export function pillarPool(parent: THREE.Object3D, n: number, time: THREE.IUnifo
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
   });
   return new MeshPool(parent, n, geo, mat, time, 29);
 }
@@ -232,7 +232,7 @@ export function ringPool(parent: THREE.Object3D, n: number, time: THREE.IUniform
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
   });
   return new MeshPool(parent, n, geo, mat, time, 33);
 }
@@ -285,7 +285,7 @@ export function boltPool(parent: THREE.Object3D, n: number, time: THREE.IUniform
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
   });
   return new MeshPool(parent, n, geo, mat, time, 34);
 }

@@ -10,12 +10,27 @@ export class ScreenOverlay {
   private flashAmt = 0;
   private readonly flashCol = new THREE.Color();
   private hurtAmt = 0;
-  reduceFlash = false;low=false;private count=0;
-  beginDirections(){this.count=0;for(const d of this.mesh.material.uniforms.uDirs.value)d.set(0,0,0);}
-  direction(x:number,y:number,severity:number){if(this.count>=3)return;const l=Math.hypot(x,y)||1;this.mesh.material.uniforms.uDirs.value[this.count++].set(x/l,y/l,severity);}
+  reduceFlash = false;
+  low = false;
+  private count = 0;
+  beginDirections() {
+    this.count = 0;
+    for (const d of this.mesh.material.uniforms.uDirs.value) d.set(0, 0, 0);
+  }
+  direction(x: number, y: number, severity: number) {
+    if (this.count >= 3) return;
+    const l = Math.hypot(x, y) || 1;
+    this.mesh.material.uniforms.uDirs.value[this.count++].set(x / l, y / l, severity);
+  }
   constructor() {
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uDirs:{value:Array.from({length:3},()=>new THREE.Vector3())},uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uHurt: { value: 0 }, uVig: { value: 0.32 }, uEdgeOnly: { value: 0 } },
+      uniforms: {
+        uDirs: { value: Array.from({ length: 3 }, () => new THREE.Vector3()) },
+        uFlash: { value: new THREE.Vector4(0, 0, 0, 0) },
+        uHurt: { value: 0 },
+        uVig: { value: 0.32 },
+        uEdgeOnly: { value: 0 },
+      },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy * 2.0, 0.0, 1.0); }',
       fragmentShader: /* glsl */ `
         uniform vec3 uDirs[3];uniform vec4 uFlash; uniform float uHurt; uniform float uVig; uniform float uEdgeOnly;
@@ -60,8 +75,13 @@ export class ScreenOverlay {
     this.flashAmt *= Math.exp(-7 * realDt);
     this.hurtAmt *= Math.exp(-2.2 * realDt);
     const u = this.mesh.material.uniforms;
-    (u.uFlash.value as THREE.Vector4).set(this.flashCol.r, this.flashCol.g, this.flashCol.b, this.flashAmt < 0.002 ? 0 : this.flashAmt);
-    u.uHurt.value = Math.max(this.low?.35:0,this.hurtAmt < 0.002 ? 0 : this.hurtAmt);
+    (u.uFlash.value as THREE.Vector4).set(
+      this.flashCol.r,
+      this.flashCol.g,
+      this.flashCol.b,
+      this.flashAmt < 0.002 ? 0 : this.flashAmt,
+    );
+    u.uHurt.value = Math.max(this.low ? 0.35 : 0, this.hurtAmt < 0.002 ? 0 : this.hurtAmt);
     u.uEdgeOnly.value = this.reduceFlash ? 1 : 0;
   }
   /** edge darkening 0..1; the theme drives it through the post stack (0 when the grade draws the vignette) */

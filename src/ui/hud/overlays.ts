@@ -155,7 +155,8 @@ export class ObjectiveMarker {
     let y: number;
     let rot = 0;
     if (onScreen && sp) {
-      show(this.el,false);return; // The world brackets own visible objectives.
+      show(this.el, false);
+      return; // The world brackets own visible objectives.
     } else {
       // clockwise screen angle from "up": a goal to the camera's right has a negative yaw delta (see core yaw convention)
       const aim = this.ctx.app.view.getAim().yaw;

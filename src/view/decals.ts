@@ -8,7 +8,21 @@ import { GLSL_NOISE, finiteOr } from './util';
 /** decal shape kinds (shader uKind) */
 export const DK = { circle: 0, ring: 1, cone: 2, line: 3 } as const;
 /** decal looks (shader uStyle) */
-export const DS = { teleHostile: 0, teleFriendly: 1, zone: 2, shock: 3, sigil: 4, target: 5, disc: 6, rune: 7, mark: 8, owner:9,hostileBase:10 } as const;
+export const DS = {
+  teleHostile: 0,
+  teleFriendly: 1,
+  zone: 2,
+  shock: 3,
+  sigil: 4,
+  target: 5,
+  disc: 6,
+  rune: 7,
+  mark: 8,
+  owner: 9,
+  hostileBase: 10,
+  spent: 11,
+  lock: 12,
+} as const;
 /** DS.mark patterns: what an impact leaves on the floor for a moment */
 export const MARK = { scorch: 0, rime: 1, rune: 2 } as const;
 
@@ -23,7 +37,7 @@ uniform float uConform;
 uniform vec2 uCenter;
 uniform float uYaw;
 uniform float uLift;
-varying vec2 vLocal;
+varying vec2 vLocal;varying vec2 vGroundXZ;
 void main() {
   vec2 l;
   vec4 wp;
@@ -37,7 +51,7 @@ void main() {
     l = mix(uMin, uMax, uv);
     wp = modelMatrix * vec4(l.x, 0.0, l.y, 1.0);
   }
-  vLocal = l;
+  vGroundXZ=wp.xz;vLocal = l;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `;
@@ -59,9 +73,15 @@ uniform float uPattern;
 uniform float uSeed;
 uniform float uHostile,uSeverity,uPips,uFlash,uFill;
 uniform vec3 uProfile;
-uniform int uVerb;
+uniform int uVerb,uSecondary,uMaskCount;uniform float uUrgent,uExtraRisk,uGapEnd;
+uniform vec4 uMasks[12],uSizes[12];
+float riskAt(vec2 world,float pad){float risk=uExtraRisk;
+ for(int i=0;i<12;i++){if(i>=uMaskCount)break;vec4 m=uMasks[i],s=uSizes[i];vec2 v=world-m.xy;vec2 q=vec2(dot(v,vec2(m.w,-m.z)),dot(v,m.zw));float dist=length(q);bool hit=false;
+ if(s.x<.5)hit=dist<=s.y+pad;else if(s.x<1.5)hit=dist<=s.z+pad&&dist>=s.y-pad;else if(s.x<2.5)hit=dist<=s.y+pad&&(dist<=pad||abs(atan(q.x,q.y))<=s.z+asin(min(1.,pad/max(.001,dist))));else hit=q.y>=-pad&&q.y<=s.y+pad&&abs(q.x)<=s.z*.5+pad;
+ if(hit)risk=min(risk,s.w);}return risk;}
+
 uniform float uLow;
-varying vec2 vLocal;
+varying vec2 vLocal;varying vec2 vGroundXZ;
 ${GLSL_NOISE}
 float sq(float x) { return x * x; }
 /** anti-aliased band of half-width w (in the units of x) centred on c */
@@ -108,7 +128,7 @@ void main() {
     float pulse = hostile * step(.8,pr) * (uFlash>.5 ? .5+.5*sin(uTime*12.56) : 0.);
     a=inside*min(.48,base+fillA+front*.2);
     col=uColor;
-    if(hostile<.5){rim*=step(.32,fract((atan(p.x,p.y)+3.14159)*2.86));a=inside*step(.96,fract((p.x+p.y)*1.6))*.09*uFill;}
+    if(hostile<.5){float risk=riskAt(vGroundXZ,1.);rim*=risk<.5?.6:1.;rim*=step(.32,fract((atan(p.x,p.y)+3.14159)*2.86));a=inside*step(.96,fract((p.x+p.y)*1.6))*.09*uFill*(risk<.5?0.:risk<1.5?.5:1.);}
     a=max(a,rim*.95);col=mix(col,uRim*(1.5+pr*(uSeverity>2.5&&uFlash>.5?1.3:.67)),rim);
   } else if (uStyle == 2) {
     float rim = inside * (1.0 - smoothstep(0.12 - aa, 0.12 + aa, sd));
@@ -315,6 +335,8 @@ void main() {
       a = clamp(lines, 0.0, 1.0) * smoothstep(age * 1.1, age * 1.1 + 0.1, 1.0 - fc + 0.05);
     }
     a *= inside;
+  } else if(uStyle==12){a=max(bandAt(sd,.075,.05,aa),bandAt(p.y,0.,.05,aa)*inside);col=uRim;
+  } else if(uStyle==11){a=inside*step(.7,fract((p.x+p.y)*1.5))*.55;col=uColor;
   } else if(uStyle==10){float tooth=abs(fract(atan(p.x,p.y)*uShape.x*2.)-.5)*.16;a=bandAt(sd,.04+tooth,.025+uPattern*.02,aa);col=uRim;
   } else if(uStyle==9){float ang=atan(p.x,p.y);float dash=step(.23,fract((ang/6.28318+.5)*max(2.,uSeed)));float ring=bandAt(sd,.075,.04,aa)*dash;float pip=uPattern*(1.-smoothstep(.045,.085,length(p-vec2(0.,uShape.x-.21))));a=max(ring,pip);col=uRim;
   } else {
@@ -328,25 +350,27 @@ void main() {
     float ang=atan(p.x,p.y), radius=max(.2,uKind==1?uShape.y:uShape.x);
     float along=uKind==3?p.y:(ang+3.14159)*radius;
     float tooth=abs(fract(along*1.6)-.5)*.24;
-    float saw=bandAt(sd,.045+tooth,.055,aa)*inside;
+    float strokeW=max(.055,1.35*fwidth(sd));float saw=bandAt(sd,.045+tooth,strokeW,aa)*inside;
     float mark=0.;float rimOnly=0.;
     if(uStyle==2){a=min(.30,a);col=mix(uColor,uRim,.22);}
-    if(uSeverity>2.5||uVerb==2)saw=max(saw,bandAt(sd,.31+tooth,.045,aa)*inside);
-    if(uVerb==1){float side=abs(abs(ang)-radians(uShape.y)*.5);mark=step(side,.06)*bandAt(d,radius*.60,.15,aa);}
+    if(uUrgent>.5||uVerb==2)saw=max(saw,bandAt(sd,.31+tooth,max(.045,1.35*fwidth(sd)),aa)*inside);
+    if(uVerb==1){float side=abs(abs(ang)-uShape.y);mark=step(side,.06)*bandAt(d,radius*.60,.15,aa);}
     if(uVerb==2){rimOnly=1.;mark=bandAt(d,radius*(1.6-.6*uProgress),.05,aa);vec2 q=p/max(.3,radius*.27);float sh=max(abs(q.x)-.68,max(q.y-.8,-q.y+abs(q.x)*.7-.75));mark=max(mark,bandAt(sh,0.,.10,aa));mark=max(mark,bandAt(q.x,.13*sin(q.y*6.),.07,aa)*step(abs(q.y),.63));}
     if(uVerb==3||uVerb==4||uVerb==5){bool outwards=uVerb==3;rimOnly=outwards?1.-step(.8,uProgress):1.;vec2 q=abs(p);q=vec2(min(q.x,q.y),max(q.x,q.y));float at=outwards?radius+.49:radius*.75;float tip=at+(outwards?-1.:1.)*q.x;mark=bandAt(q.y,tip,.065,aa)*step(q.x,min(.38,radius*.22));
       if(!outwards){float n=uVerb==5?1.:5.;float id=floor((ang+3.14159)/6.28318*n);float phase=fract((ang+3.14159)/6.28318*n)-.5;float pd=length(vec2(phase*6.28318*radius/n,d-radius+.27));mark=max(mark,id<uPips?1.-smoothstep(.10,.15,pd):bandAt(pd,.12,.035,aa));}}
     if(uVerb==6){rimOnly=1.;saw=0.;mark=bandAt(sd,.09,.07,aa)*step(.524,abs(ang))*step((ang+3.14159)/6.28318,1.-.82*uProgress);}
     if(uVerb==7||uLow>.5){a*=step(.48,fract(p.y*1.5));}
-    if(uVerb==8){mark=uKind==1?bandAt(d,max(.1,uShape.x-.19),.065,aa)*step(.3,fract(ang*1.27)):bandAt(abs(p.x),uShape.y*.5+.18,.065,aa)*step(.6,fract(p.y*.22));}
+    if(uVerb==8&&uKind==3&&uGapEnd!=0.){float endY=uGapEnd>0.?uShape.x+.18:-.18;float cap=bandAt(p.y,endY,.065,aa)*step(abs(p.x),uShape.y*.43);float hook=bandAt(abs(p.x),uShape.y*.43,.065,aa)*step(abs(p.y-endY-uGapEnd*.13),.13);mark=max(cap,hook);}
+    else if(uVerb==8){mark=uKind==1?bandAt(d,max(.1,uShape.x-.19),.065,aa)*step(.3,fract(ang*1.27)):bandAt(abs(p.x),uShape.y*.5+.18,.065,aa)*step(.6,fract(p.y*.22));}
     if(uVerb==9){rimOnly=1.;saw=0.;mark=bandAt(sd,.12,.06,aa)*step(.45,fc);}
-    if(uVerb==10){rimOnly=1.-step(.34,uProgress);float order=uSeed;float sock=length(vec2((fract(ang/6.28318+.5)-.5)*radius*6.28,d-radius+.36));mark=1.-smoothstep(.09,.16,sock);if(order>1.)mark=max(mark,1.-smoothstep(.09,.16,length(p-vec2(.36,-radius+.36))));if(order>2.)mark=max(mark,1.-smoothstep(.09,.16,length(p-vec2(-.36,-radius+.36))));}
+    if(uVerb==10||uSecondary==10){rimOnly=step(1.5,uSeed);float order=uSeed;vec2 q=uKind==3?vec2(p.y-uShape.x*.52,p.x-uShape.y*.5+.26):vec2(p.x,p.y-radius+.28);float dots=1.-smoothstep(.10,.16,length(q));if(order>1.)dots=max(dots,1.-smoothstep(.10,.16,length(q-vec2(.38,0.))));if(order>2.)dots=max(dots,1.-smoothstep(.10,.16,length(q-vec2(-.38,0.))));mark=max(mark,dots);}
+
     if(uVerb==11){rimOnly=1.;saw=0.;mark=bandAt(d,radius*uProgress,.08,aa)*.5;}
-    a*=uFill;if(rimOnly>.5){a=0.;}
+    a*=uFill;if(uUrgent<.5&&riskAt(vGroundXZ,0.)<.5)a*=.7;if(rimOnly>.5){a=0.;}
     a=max(a,saw*.98);col=mix(col,uRim*(1.5+uProgress*(uSeverity>2.5&&uFlash>.5?1.3:.67)),saw);
-    float core=bandAt(sd,.045+tooth,.015,aa)*uProfile.z;mark=max(core,mark);
+    float core=bandAt(sd,.045+tooth,.015,aa)*uProfile.z*step(.01,saw);mark=max(core,mark);
     col=mix(col,uVerb==6?vec3(.35,.92,1.):vec3(1.,.97,.79),mark);a=max(a,mark);
-    if(uLow>.5||uVerb==7){
+    if(uLow>.5||uVerb==7||uSecondary==7){
       float teeth=abs(fract((p.x+p.y)*1.6)-.5);
       float edge=bandAt(sd,.16+teeth*.32,.045,aa)*inside;
       float arrow=bandAt(fract(p.y*.9),.65-abs(fract(p.x*.9)-.5),.045,.02)*inside;
@@ -354,10 +378,10 @@ void main() {
     }
     // contrast underlay for danger shapes on any floor: a dark wash inside and a thin dark lip just outside the hit
     // edge, composited under the bright rim, so the shape separates by luminance even on a floor of the same hue
-    float lip = (1.0 - inside) * (1.0 - smoothstep(0.31, 0.41, -sd));
+    float lip = (1.0 - inside) * (1.0 - smoothstep(0.43, 0.55, -sd));
     float shadeA = inside*uProfile.x*(1.-rimOnly)*uFill+lip*uProfile.y;
     float outA = a + shadeA * (1.0 - a);
-    col = (col * a + vec3(0.025, 0.004, 0.0) * shadeA * (1.0 - a)) / max(outA, 1e-4);
+    col = (col * a + vec3(0.008, 0.004, 0.003) * shadeA * (1.0 - a)) / max(outA, 1e-4);
     a = outA;
   }
   // the conformed patch is larger than the shape's rect: keep the rect as the outer clip (always 1 on the flat quad)
@@ -827,9 +851,15 @@ export class DecalSlot {
   private conformed = false;
   private readonly rect: ShapeRect = { sx: 0, sy: 0, minX: 0, minY: 0, maxX: 0, maxY: 0 };
   private readonly box: Box = { x0: 0, z0: 0, x1: 0, z1: 0 };
-  constructor(private readonly flatGeo: THREE.PlaneGeometry, base: THREE.ShaderMaterial, time: THREE.IUniform, private readonly pool: DecalPool) {
+  constructor(
+    private readonly flatGeo: THREE.PlaneGeometry,
+    base: THREE.ShaderMaterial,
+    time: THREE.IUniform,
+    private readonly pool: DecalPool,
+  ) {
     const mat = base.clone();
     mat.uniforms.uTime = time;
+    Object.assign(mat.uniforms, pool.maskUniforms);
     this.u = mat.uniforms;
     this.mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>(flatGeo, mat);
     this.mesh.frustumCulled = false;
@@ -861,7 +891,10 @@ export class DecalSlot {
     const g = this.pool.ground;
     const L = this.pool.layout;
     // raised floors whose height changes under the shape: the surface follows them (stairs, dais rings, terraces)
-    const entry = this.pool.conform && !isFlatGround(g) && L && L.elevation ? this.pool.conformFor(L, kind, x, z, yaw, r, rectBox(r, x, z, yaw, this.box)) : null;
+    const entry =
+      this.pool.conform && !isFlatGround(g) && L && L.elevation
+        ? this.pool.conformFor(L, kind, x, z, yaw, r, rectBox(r, x, z, yaw, this.box))
+        : null;
     if (entry) {
       if (!this.conformed) {
         this.mesh.position.set(0, 0, 0);
@@ -885,22 +918,47 @@ export class DecalSlot {
     this.mesh.rotation.y = yaw;
     // flat floor under the shape: the decal sits at the highest tread it covers near its centre
     const a0 = Math.max(0.01, finiteOr(a, 0.01));
-    this.mesh.position.y = (isFlatGround(g) ? 0 : groundUnder(g, x, z, kind === DK.line ? 0.5 : Math.min(a0, 2))) + this.lift;
+    this.mesh.position.y =
+      (isFlatGround(g) ? 0 : groundUnder(g, x, z, kind === DK.line ? 0.5 : Math.min(a0, 2))) + this.lift;
     return this;
   }
 
   /** resolved sim shape, verbatim (telegraph honesty) */
   resolved(s: ResolvedShape): this {
-    this.u.uLow.value=s.low?1:0;
+    this.u.uLow.value = s.low ? 1 : 0;
     switch (s.kind) {
-      case 'circle': return this.shape(DK.circle, s.pos.x, s.pos.z, s.yaw, s.radius ?? 0);
-      case 'ring': return this.shape(DK.ring, s.pos.x, s.pos.z, s.yaw, s.inner ?? 0, s.outer ?? 0);
-      case 'cone': return this.shape(DK.cone, s.pos.x, s.pos.z, s.yaw, s.range ?? 0, s.arcDeg ?? 90);
-      default: return this.shape(DK.line, s.pos.x, s.pos.z, s.yaw, s.length ?? 0, s.width ?? 0);
+      case 'circle':
+        return this.shape(DK.circle, s.pos.x, s.pos.z, s.yaw, s.radius ?? 0);
+      case 'ring':
+        return this.shape(DK.ring, s.pos.x, s.pos.z, s.yaw, s.inner ?? 0, s.outer ?? 0);
+      case 'cone':
+        return this.shape(DK.cone, s.pos.x, s.pos.z, s.yaw, s.range ?? 0, s.arcDeg ?? 90);
+      default:
+        return this.shape(DK.line, s.pos.x, s.pos.z, s.yaw, s.length ?? 0, s.width ?? 0);
     }
   }
 
-  look(style: number, color: THREE.Color, rim: THREE.Color, progress: number, alpha: number, opts?: { pattern?: number; seed?: number; additive?: boolean; layer?: number; hostile?: boolean; verb?:Verb; severity?:number; pips?:number; fill?:number; urgent?:boolean }): this {
+  look(
+    style: number,
+    color: THREE.Color,
+    rim: THREE.Color,
+    progress: number,
+    alpha: number,
+    opts?: {
+      pattern?: number;
+      seed?: number;
+      additive?: boolean;
+      layer?: number;
+      hostile?: boolean;
+      verb?: Verb;
+      severity?: number;
+      pips?: number;
+      fill?: number;
+      urgent?: boolean;
+      secondary?: Verb;
+      gapEnd?: number;
+    },
+  ): this {
     this.style = style;
     this.u.uStyle.value = style;
     (this.u.uColor.value as THREE.Color).copy(color);
@@ -909,27 +967,70 @@ export class DecalSlot {
     this.u.uAlpha.value = Math.max(0, Math.min(1, finiteOr(alpha, 0)));
     this.u.uPattern.value = opts?.pattern ?? 0;
     this.u.uSeed.value = opts?.seed ?? 0;
-    this.u.uLow.value=0;this.u.uVerb.value=VERBS.indexOf(opts?.verb??'avoid');this.u.uSeverity.value=opts?.severity??1;this.u.uPips.value=opts?.pips??0;this.u.uFlash.value=this.pool.reduceFlash?0:1;this.u.uFill.value=opts?.fill??1;
-    const profile=PROFILES[this.pool.layout?.theme.id??'']??PROFILES['theme.moonwake'];this.u.uProfile.value.set(...profile);
+    this.u.uGapEnd.value = opts?.gapEnd ?? 0;
+    this.u.uUrgent.value = opts?.urgent ? 1 : 0;
+    this.u.uLow.value = 0;
+    this.u.uSecondary.value = opts?.secondary ? VERBS.indexOf(opts.secondary) : -1;
+    this.u.uVerb.value = VERBS.indexOf(opts?.verb ?? 'avoid');
+    this.u.uSeverity.value = opts?.severity ?? 1;
+    this.u.uPips.value = opts?.pips ?? 0;
+    this.u.uFlash.value = this.pool.reduceFlash ? 0 : 1;
+    this.u.uFill.value = opts?.fill ?? 1;
+    const profile = PROFILES[this.pool.layout?.theme.id ?? ''] ?? PROFILES['theme.moonwake'];
+    this.u.uProfile.value.set(...profile);
     // hostile telegraphs always get the contrast underlay; zones opt in (additive looks cannot darken, so never)
-    this.u.uHostile.value = !opts?.additive && (style === DS.teleHostile || (style === DS.zone && opts?.hostile === true)) ? 1 : 0;
+    this.u.uHostile.value =
+      !opts?.additive && (style === DS.teleHostile || (style === DS.zone && opts?.hostile === true)) ? 1 : 0;
     const layer = opts?.layer ?? 0;
     const mat = this.mesh.material;
     const blending = opts?.additive ? THREE.AdditiveBlending : THREE.NormalBlending;
     if (mat.blending !== blending) mat.blending = blending;
-    this.lift = this.u.uHostile.value?.05:0.025 + layer * 0.006;
+    this.lift = this.u.uHostile.value ? 0.05 : 0.025 + layer * 0.006;
     this.u.uLift.value = this.lift;
     if (!this.conformed) this.mesh.position.y = this.lift;
-    this.mesh.renderOrder = this.u.uHostile.value?(opts?.urgent?27:26):4 + Math.min(2,layer);
+    this.mesh.renderOrder = this.u.uHostile.value ? (opts?.urgent ? 27 : 26) : 4 + Math.min(2, layer);
     this.mesh.visible = true;
     return this;
   }
 }
 
 /** immediate-mode decal pool: begin() each frame, next() per decal, end() hides the rest */
-const PROFILES:Record<string,[number,number,number]>={'theme.emberfall':[.50,.85,1],'theme.reliquary':[.34,.72,0],'theme.moonwake':[.34,.72,0],'theme.steppe':[.45,.85,0],'theme.tallowgate':[.40,.80,0],'theme.crags':[.55,.90,1]};
+const PROFILES: Record<string, [number, number, number]> = {
+  'theme.emberfall': [0.5, 0.85, 1],
+  'theme.reliquary': [0.34, 0.72, 0],
+  'theme.moonwake': [0.34, 0.72, 0],
+  'theme.steppe': [0.45, 0.85, 0],
+  'theme.tallowgate': [0.4, 0.8, 0],
+  'theme.crags': [0.55, 0.9, 1],
+};
 export class DecalPool {
-  reduceFlash=false;
+  reduceFlash = false;
+  readonly maskUniforms = {
+    uMaskCount: { value: 0 },
+    uExtraRisk: { value: 2 },
+    uMasks: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) },
+    uSizes: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) },
+  };
+  setMasks(hazards: readonly { shape: ResolvedShape; priority: number }[]) {
+    const u = this.maskUniforms;
+    u.uMaskCount.value = Math.min(12, hazards.length);
+    u.uExtraRisk.value = 2;
+    for (let i = 0; i < hazards.length; i++) {
+      const { shape: s, priority } = hazards[i];
+      if (i >= 12) {
+        u.uExtraRisk.value = Math.min(u.uExtraRisk.value, priority);
+        continue;
+      }
+      u.uMasks.value[i].set(s.pos.x, s.pos.z, Math.sin(s.yaw), Math.cos(s.yaw));
+      u.uSizes.value[i].set(
+        DK[s.kind],
+        s.radius ?? s.inner ?? s.range ?? s.length ?? 0,
+        s.outer ?? s.width ?? ((s.arcDeg ?? 90) * Math.PI) / 360,
+        priority,
+      );
+    }
+  }
+
   private readonly slots: DecalSlot[] = [];
   private used = 0;
   private readonly geo = new THREE.PlaneGeometry(1, 1);
@@ -949,7 +1050,15 @@ export class DecalPool {
       vertexShader: VERT,
       fragmentShader: FRAG,
       uniforms: {
-        uVerb:{value:0},uSeverity:{value:1},uPips:{value:0},uFlash:{value:1},uFill:{value:1},uProfile:{value:new THREE.Vector3(.34,.72,0)},
+        uGapEnd: { value: 0 },
+        uUrgent: { value: 0 },
+        uVerb: { value: 0 },
+        uSecondary: { value: -1 },
+        uSeverity: { value: 1 },
+        uPips: { value: 0 },
+        uFlash: { value: 1 },
+        uFill: { value: 1 },
+        uProfile: { value: new THREE.Vector3(0.34, 0.72, 0) },
         uMin: { value: new THREE.Vector2(-1, -1) },
         uMax: { value: new THREE.Vector2(1, 1) },
         uKind: { value: 0 },
@@ -963,7 +1072,7 @@ export class DecalPool {
         uPattern: { value: 0 },
         uSeed: { value: 0 },
         uHostile: { value: 0 },
-        uLow: {value:0},
+        uLow: { value: 0 },
         uConform: { value: 0 },
         uCenter: { value: new THREE.Vector2() },
         uYaw: { value: 0 },
@@ -995,7 +1104,15 @@ export class DecalPool {
    * taken this frame, in which case the decal keeps the flat quad). Patches are reused while the box stays inside
    * them, so a static or slowly moving decal costs nothing after its first frame.
    */
-  conformFor(L: DungeonLayout, kind: number, x: number, z: number, yaw: number, rect: ShapeRect, box: Box): ConformEntry | null {
+  conformFor(
+    L: DungeonLayout,
+    kind: number,
+    x: number,
+    z: number,
+    yaw: number,
+    rect: ShapeRect,
+    box: Box,
+  ): ConformEntry | null {
     if (!floorVariesUnder(L, box)) return null;
     // the tightest free patch that covers the box
     let pick: ConformEntry | null = null;
@@ -1003,7 +1120,10 @@ export class DecalPool {
     for (const e of this.entries) {
       if (e.usedFrame === this.frame) continue;
       const f = e.fit(L, box);
-      if (f < best) { best = f; pick = e; }
+      if (f < best) {
+        best = f;
+        pick = e;
+      }
     }
     if (!pick) {
       if (this.entries.length < CONFORM_ENTRIES) {

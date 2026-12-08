@@ -51,3 +51,32 @@ test('hostile marks preserve the distinct actions and secondary instruction on c
   assert.equal(clarityOf(2, 0.8, false), 0);
   assert.equal(clarityOf(2, 0.3, false), 1);
 });
+
+test('detonation feedback checks the actual nested carrier and primer', async () => {
+  const { detonates, passiveBrace } = await import('../../src/view/cues');
+  const { getAbility } = await import('../../src/core/registry');
+  const a = getAbility('mage.cinderfall');
+  assert.equal(detonates(a, ['ignite']), false);
+  assert.equal(detonates(a, ['chill']), true);
+  for (const s of ['st.boss.ysolde.deepcold', 'st.boss.vharn.searing', 'st.boss.eclipsed.umbral'])
+    assert.ok(passiveBrace(s));
+});
+test('successive danger bands are ranked by their arm time; spent hatch lasts 600 ms', async () => {
+  const { WaveOrder } = await import('../../src/view/waveOrder');
+  const w = new WaveOrder();
+  const z = (id: number, delayLeft: number) =>
+    ({
+      id,
+      abilityId: 'boss.vharn.turn',
+      ownerId: 4,
+      team: 'hostile',
+      shape: { kind: 'line', pos: { x: id, z: 0 }, yaw: 0, length: 10, width: 2 },
+      delayLeft,
+    }) as import('../../src/core/types').Zone;
+  assert.deepEqual([...w.update(0, [z(1, 0.5), z(2, 0.7)]).order.values()], [1, 2]);
+  assert.deepEqual([...w.update(0.4, [z(1, 0.1), z(2, 0.3)]).order.values()], [1, 2]);
+  let r = w.update(0.51, [z(2, 0.19)]);
+  assert.equal(r.order.get(2), 1);
+  assert.equal(r.spent[0].shape.pos.x, 1);
+  assert.equal(w.update(1.12, []).spent.length, 0);
+});

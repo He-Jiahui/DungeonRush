@@ -42,10 +42,19 @@ try {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('http://127.0.0.1:' + server.address().port);
   await page.waitForFunction(() => !!window.__viewHarness, null, { timeout: 60000 });
+  const lampProbe = await page.evaluate(() => window.__viewHarness.coverageProbe());
+  await writeFile(join(out, 'near-camera-lamps.json'), JSON.stringify(lampProbe, null, 2));
+  if (lampProbe.nearVisible || !lampProbe.litPixels || lampProbe.share > lampProbe.budget)
+    errors.push('Near camera or lamp coverage exceeded: ' + JSON.stringify(lampProbe));
   for (const quality of process.argv.slice(3).length ? process.argv.slice(3) : ['low', 'medium', 'high'])
     for (const scene of ['emberfall', 'steppe', 'reliquary', 'moonwake', 'tallowgate', 'crags']) {
       const data = await page.evaluate(
         ({ quality, scene }) => {
+          let visualSeed = 251;
+          Math.random = () => {
+            visualSeed = (Math.imul(1664525, visualSeed) + 1013904223) >>> 0;
+            return visualSeed / 4294967296;
+          };
           const h = window.__viewHarness;
           const ids = h.gallery({
             dungeonId: 'dg.' + scene,
@@ -139,8 +148,8 @@ try {
             [at, 4.5],
             [other, 3],
           ])
-            for (let i = 0; i < 32; i++) {
-              const a = (i * Math.PI) / 16;
+            for (let i = 0; i < 64; i++) {
+              const a = (i * Math.PI) / 32;
               const project = (d) =>
                 h.view.worldToScreen?.({ x: origin.x + d * Math.sin(a), z: origin.z + d * Math.cos(a) }, 0.05) ??
                 h.view.project({ x: origin.x + d * Math.sin(a), z: origin.z + d * Math.cos(a) }, 0.05);

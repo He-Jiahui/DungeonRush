@@ -54,7 +54,7 @@ export class PartSet {
 /** additive-ish emissive material for glow parts; flames (aFlick = 1) sway and flicker per instance */
 export function makeGlowMaterial(time: THREE.IUniform): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: time,uMotion:{value:1},uGain:{value:1},uFocus:{value:new THREE.Vector2()} },
+    uniforms: { uTime: time, uMotion: { value: 1 }, uGain: { value: 1 }, uFocus: { value: new THREE.Vector2() } },
     vertexColors: true,
     vertexShader: /* glsl */ `
       attribute float aFlick;

@@ -188,7 +188,14 @@ export function postLook(theme: ThemeDef): PostLook {
         vignette: 0.3,
       };
     default:
-      return { ...BASE, shadowTint: theme.fog, highlightTint: theme.key, shafts: theme.sky ? 0.4 : 0, shaftThreshold:.9, shaftColor: theme.sky?.orb ?? 0xffffff };
+      return {
+        ...BASE,
+        shadowTint: theme.fog,
+        highlightTint: theme.key,
+        shafts: theme.sky ? 0.4 : 0,
+        shaftThreshold: 0.9,
+        shaftColor: theme.sky?.orb ?? 0xffffff,
+      };
   }
 }
 
@@ -432,7 +439,7 @@ const SHAFT_BLUR = /* glsl */ `
 const SHAFT_COMPOSITE = /* glsl */ `
   uniform sampler2D tInput; uniform vec3 uColor;
   varying vec2 vUv;
-  void main() { gl_FragColor = vec4(texture2D(tInput, vUv).rgb * uColor, 1.0); }`;
+  void main() { gl_FragColor = vec4(texture2D(tInput, vUv).rgb * uColor*smoothstep(.6,.68,vUv.y), 1.0); }`;
 
 class ShaftsPass extends Pass {
   readonly light = new THREE.Vector2(0.5, 0.5);
@@ -560,7 +567,12 @@ export class PostStack {
   private bloomScale = 1;
   private keyDir: THREE.Vector3 | null = null;
 
-  constructor(private readonly renderer: THREE.WebGLRenderer, private readonly scene: THREE.Scene, private readonly camera: THREE.Camera, private readonly q: QualityProfile) {
+  constructor(
+    private readonly renderer: THREE.WebGLRenderer,
+    private readonly scene: THREE.Scene,
+    private readonly camera: THREE.Camera,
+    private readonly q: QualityProfile,
+  ) {
     if (!q.composer) return;
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: q.msaaSamples });
     const composer = new EffectComposer(renderer, target);
@@ -604,7 +616,10 @@ export class PostStack {
     if (this.bloom) {
       this.bloom.radius = look.bloomRadius;
       this.bloom.threshold = look.bloomThreshold;
-      (this.bloom.highPassUniforms as Record<string, THREE.IUniform>).smoothWidth.value = Math.max(0.01, look.bloomKnee);
+      (this.bloom.highPassUniforms as Record<string, THREE.IUniform>).smoothWidth.value = Math.max(
+        0.01,
+        look.bloomKnee,
+      );
     }
     if (this.grade) {
       const g = gradeParams(look);
@@ -638,7 +653,11 @@ export class PostStack {
   }
 
   /** player setting: reduce-flash scales the bloom down */
-  ambientGain=1;
+  private shaftGain = 1;
+  set ambientGain(g: number) {
+    this.shaftGain = g;
+    this.applyShafts();
+  }
   setBloomScale(k: number): void {
     this.bloomScale = k;
     this.applyBloom();
@@ -652,7 +671,7 @@ export class PostStack {
   private applyShafts(): void {
     const s = this.shafts;
     if (!s) return;
-    const k = this.keyDir ? Math.max(0, fin(this.look?.shafts ?? 0, 0)) * this.bloomScale *this.ambientGain : 0;
+    const k = this.keyDir ? Math.max(0, fin(this.look?.shafts ?? 0, 0)) * this.bloomScale * this.shaftGain : 0;
     s.strength = k;
     s.enabled = k > 0;
   }

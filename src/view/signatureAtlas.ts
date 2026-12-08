@@ -11,13 +11,11 @@ const line = (...p: P[]): Path => p;
 const plus = (y: number): Path[] => [line([-0.28, y, 0], [0.28, y, 0]), line([0, y, -0.28], [0, y, 0.28])];
 const radial = (n: number, fn: (i: number) => Path): Path[] =>
   Array.from({ length: n }, (_, i) =>
-    fn(i).map(
-      ([x, y, z]): P => [
-        x * Math.cos((i * tau) / n) + z * Math.sin((i * tau) / n),
-        y,
-        z * Math.cos((i * tau) / n) - x * Math.sin((i * tau) / n),
-      ],
-    ),
+    fn(i).map(([x, y, z]): P => [
+      x * Math.cos((i * tau) / n) + z * Math.sin((i * tau) / n),
+      y,
+      z * Math.cos((i * tau) / n) - x * Math.sin((i * tau) / n),
+    ]),
   );
 const ringMarks = (n: number, r: number, h: number) => radial(n, () => line([0, 0, r], [0, h, r + 0.1]));
 const crown = () => [circle(0.88, 0.04), circle(1, 0.04)];
@@ -66,7 +64,8 @@ export function emblemPaths(emblem: string): Path[] {
     .filter(Boolean)
     .map((part) => part.split(' ').map((v) => [(+v[0] - 4.5) / 4, 0, (+v[1] - 4.5) / 4]));
 }
-export function formPaths(s: VfxSignature, detail: boolean): Path[] {
+export type DropStage = 'whole' | 'marker' | 'fall' | 'landing';
+export function formPaths(s: VfxSignature, detail: boolean, drop: DropStage = 'whole'): Path[] {
   const { form: f } = s;
   const foot = circle(1);
   let p: Path[];
@@ -133,7 +132,14 @@ export function formPaths(s: VfxSignature, detail: boolean): Path[] {
       p = [line([0, 0, 0], [0, 0.35, 0], [0, 0.35, 1], [0, 0, 1], [0, 0, 0])];
       break;
     case 'skyfall':
-      p = [foot, line([0, 1.9, 0], [0, 0.02, 0])];
+      p =
+        drop === 'marker'
+          ? [circle(0.52, 0, 8)]
+          : drop === 'fall'
+            ? [line([0, 1.9, 0], [0, 0.02, 0])]
+            : drop === 'landing'
+              ? [foot]
+              : [foot, line([0, 1.9, 0], [0, 0.02, 0])];
       break;
     case 'post':
       p = [foot, line([-0.1, 0, 0], [-0.1, 0.85, 0], [0, 1, 0], [0.1, 0.85, 0], [0.1, 0, 0])];
@@ -229,7 +235,7 @@ export function formPaths(s: VfxSignature, detail: boolean): Path[] {
 
 /** Sweep a four-sided strip along the actual form. Motif changes the cross section, repeats and edges;
  * even the no-emblem silhouette retains class penmanship and the ability's stroke count. */
-export function signatureGeometry(s: VfxSignature, detail: boolean) {
+export function signatureGeometry(s: VfxSignature, detail: boolean, drop: DropStage = 'whole') {
   const positions: number[] = [],
     indices: number[] = [],
     ink: number[] = [],
@@ -267,8 +273,8 @@ export function signatureGeometry(s: VfxSignature, detail: boolean) {
       indices.push(start + j, start + 4 + j, start + k, start + k, start + 4 + j, start + 4 + k);
     }
   };
-  const paths = formPaths(s, detail),
-    emblemStart = formPaths(s, false).length;
+  const paths = formPaths(s, detail, drop),
+    emblemStart = formPaths(s, false, drop).length;
   for (let copy = 0; copy < s.variant; copy++)
     for (const [pathIndex, path] of paths.entries()) {
       pen = pathIndex >= emblemStart ? 1 : 0;

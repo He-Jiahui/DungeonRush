@@ -48,9 +48,21 @@ const MIGRATIONS: Record<number, (d: Json) => Json> = {
 export const defaultTally = (): import('../core/types').TallyPreferences => ({show:true,roleView:true,slips:true,mode:'damage',view:'party',span:'fight'});
 export function defaultSettings(): Settings {
   return {
-    bindMode:'classic',
-    masterVolume: 0.8, sfxVolume: 0.9, musicVolume: 0.6, shake: 1, reduceFlash: false, mouseSensitivity: 1,
-    invertY: false, quality: 'high', showDamageNumbers: true,numberMode:'mine',fxDensity:'focus',reduceMotion:false, fov: TUNING.camera.fov, tally:defaultTally(),
+    bindMode: 'classic',
+    masterVolume: 0.8,
+    sfxVolume: 0.9,
+    musicVolume: 0.6,
+    shake: 1,
+    reduceFlash: false,
+    mouseSensitivity: 1,
+    invertY: false,
+    quality: 'high',
+    showDamageNumbers: true,
+    numberMode: 'mine',
+    fxDensity: 'focus',
+    reduceMotion: false,
+    fov: TUNING.camera.fov,
+    tally: defaultTally(),
   };
 }
 

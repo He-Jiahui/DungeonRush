@@ -75,7 +75,8 @@ export class QuarksLayer {
   /** One-shot spark burst at a world point (crit / heavy hit accent). */
   burst(x: number, y: number, z: number, hex = 0xffc857, count = 18): void {
     if (this.disposed) return;
-    const slot = this.free.pop();if(!slot)return;
+    const slot = this.free.pop();
+    if (!slot) return;
     const c = new THREE.Color(hex);
     slot.system.startColor = new ConstantColor(new QuarksVector4(c.r, c.g, c.b, 1));
     const burst = slot.system.emissionBursts[0];

@@ -4,7 +4,7 @@
  * Never throws on unknown ids or keys: every path falls back to a generic preset.
  */
 import type { AbilityDef, EnemyTier, FeelTier, School, SimEvent, Team, Vec2 } from '../core/types';
-import {fallbackCue,hostileMark,VERB_CUE} from '../view/cues';
+import {passiveBrace,fallbackCue,hostileMark,VERB_CUE} from '../view/cues';
 import { DUCK, type DuckSpec } from './mix';
 import { hasPreset, type HitTier } from './presets';
 import { PRI, type Priority } from './recipe';
@@ -28,8 +28,8 @@ export interface SoundCtx {
   /** current position of an entity; null when unknown (the sound then plays centred) */
   positionOf(id: number): Vec2 | null;
   /** team and centre of a live zone */
-  zone(id: number): { team: Team; pos: Vec2; abilityId?:string;ownerId?:number; delay?:number } | undefined;
-  hush?:boolean;
+  zone(id: number): { team: Team; pos: Vec2; abilityId?: string; ownerId?: number; delay?: number } | undefined;
+  hush?: boolean;
   state: SelectState;
 }
 
@@ -207,18 +207,32 @@ export function selectSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): v
         return;
       }
       if (ev.amount <= 0) return;
-      const allyHush=ctx.hush&&!fromPlayer&&ctx.entity(ev.srcId)?.team==='party'?.501:1;
+      const allyHush = ctx.hush && !fromPlayer && ctx.entity(ev.srcId)?.team === 'party' ? 0.501 : 1;
       const tierGain = ev.feel === 'none' ? 0.7 : 1;
       if (toPlayer) {
         const heavy = ev.feel === 'large' || ev.crit;
-        out.push(play(heavy ? 'hurt.player.heavy' : 'hurt.player', null, ev.dot ? 0.5 : 1, ev.dot ? { priority: PRI.NORMAL } : {}));
+        out.push(
+          play(
+            heavy ? 'hurt.player.heavy' : 'hurt.player',
+            null,
+            ev.dot ? 0.5 : 1,
+            ev.dot ? { priority: PRI.NORMAL } : {},
+          ),
+        );
         if (!ev.dot) out.push(play(hitKey(ev.school, ev.feel), null, 0.55));
         return;
       }
       const party = target?.team === 'party';
       const priority: Priority = ev.dot ? PRI.LOW : fromPlayer ? PRI.HIGH : party ? PRI.NORMAL : PRI.LOW;
-      out.push(play(hitKey(ev.school, ev.feel), pos, (ev.dot ? 0.45 : fromPlayer ? 1 : 0.75) * tierGain*allyHush, { priority }));
-      if (ev.crit && !ev.dot) out.push(play('hit.crit', pos,(fromPlayer?1:.6)*allyHush, { priority: fromPlayer ? PRI.HIGH : PRI.LOW }));
+      out.push(
+        play(hitKey(ev.school, ev.feel), pos, (ev.dot ? 0.45 : fromPlayer ? 1 : 0.75) * tierGain * allyHush, {
+          priority,
+        }),
+      );
+      if (ev.crit && !ev.dot)
+        out.push(
+          play('hit.crit', pos, (fromPlayer ? 1 : 0.6) * allyHush, { priority: fromPlayer ? PRI.HIGH : PRI.LOW }),
+        );
       if (ev.killed && target?.team !== 'party') out.push(play('hit.kill', pos, fromPlayer ? 1 : 0.7));
       return;
     }
@@ -256,10 +270,28 @@ export function selectSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): v
       const castPos = posOf(ev, ctx);
       const explicit = resolveSfxKey(def?.sfx, ['cast.']);
       const castKey = explicit && explicit.startsWith('cast.') ? explicit : `cast.${schoolOf(def?.school)}`;
-      out.push(play(castKey, castPos, hostile ? 0.7 : 0.85, { hold, castOwner: ev.id, priority: ev.id === pid ? PRI.HIGH : undefined }));
-      if(hostile){const m=hostileMark(ev.abilityId,def,ev.telegraph,caster?.tier);const verb=ev.interruptible?'interrupt':m.verb;
-        const key=fallbackCue(VERB_CUE[verb]);if(key&&(ev.interruptible||m.severity>1||ev.telegraph||ev.castTime>=LONG_WINDUP&&boss))out.push(play(key,castPos,boss?1.1:.85,{hold:ev.interruptible?0:Math.min(MAX_CAST_HOLD,Math.max(0,ev.castTime-.62)),castOwner:ev.interruptible?undefined:ev.id,priority:ev.interruptible||m.severity===3?PRI.CRITICAL:PRI.HIGH}));
-        if(m.severity===3&&key!=='warn.windup')out.push(play('warn.windup',castPos,.85,{priority:PRI.CRITICAL}));}
+      out.push(
+        play(castKey, castPos, hostile ? 0.7 : 0.85, {
+          hold,
+          castOwner: ev.id,
+          priority: ev.id === pid ? PRI.HIGH : undefined,
+        }),
+      );
+      if (hostile) {
+        const m = hostileMark(ev.abilityId, def, ev.telegraph, caster?.tier);
+        const verb = ev.interruptible ? 'interrupt' : m.verb;
+        const key = fallbackCue(VERB_CUE[verb]);
+        if (key && (ev.interruptible || m.severity > 1 || ev.telegraph || (ev.castTime >= LONG_WINDUP && boss)))
+          out.push(
+            play(key, castPos, boss ? 1.1 : 0.85, {
+              hold: ev.interruptible ? 0 : Math.min(MAX_CAST_HOLD, Math.max(0, ev.castTime - 0.62)),
+              castOwner: ev.interruptible ? undefined : ev.id,
+              priority: ev.interruptible || m.severity === 3 ? PRI.CRITICAL : PRI.HIGH,
+            }),
+          );
+        if (m.severity === 3 && key !== 'warn.windup')
+          out.push(play('warn.windup', castPos, 0.85, { priority: PRI.CRITICAL }));
+      }
       return;
     }
     case 'abilityRelease': {
@@ -270,7 +302,14 @@ export function selectSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): v
       const mine = ev.id === pid;
       const boss = caster?.tier === 'boss' || caster?.tier === 'miniboss';
       const priority: Priority = mine || boss ? PRI.HIGH : caster?.team === 'party' ? PRI.NORMAL : PRI.LOW;
-      out.push(play(key, mine ? null : ev.pos, RELEASE_GAIN[ev.feel] * (mine ? 1 : ctx.hush&&caster?.team==='party'?.4:0.8), { priority, pitch: boss ? 0.85 : 1 }));
+      out.push(
+        play(
+          key,
+          mine ? null : ev.pos,
+          RELEASE_GAIN[ev.feel] * (mine ? 1 : ctx.hush && caster?.team === 'party' ? 0.4 : 0.8),
+          { priority, pitch: boss ? 0.85 : 1 },
+        ),
+      );
       return;
     }
     case 'interrupted':
@@ -290,15 +329,37 @@ export function selectSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): v
       out.push(play(ev.targetId === null ? 'proj.impact' : 'proj.whiff', ev.pos, ev.targetId === null ? 0.8 : 0.5));
       return;
     case 'dash':
-      out.push(play('move.dash', ev.id === pid ? null : ev.from, ev.id === pid ? 0.9 : 0.6, { priority: ev.id === pid ? PRI.HIGH : PRI.LOW }));
+      out.push(
+        play('move.dash', ev.id === pid ? null : ev.from, ev.id === pid ? 0.9 : 0.6, {
+          priority: ev.id === pid ? PRI.HIGH : PRI.LOW,
+        }),
+      );
       return;
     case 'taunt':
       out.push(play('taunt', posOf({ id: ev.byId }, ctx), 0.8));
       return;
     case 'abilityFailed':
-      if (ev.id === pid && (ev.reason === 'cooldown' || ev.reason === 'cost' || ev.reason === 'locked')) out.push(play('deny.soft', null, 0.7));
+      if (ev.id === pid && (ev.reason === 'cooldown' || ev.reason === 'cost' || ev.reason === 'locked'))
+        out.push(play('deny.soft', null, 0.7));
       return;
-    case 'zoneSpawn': {const z=ctx.zone(ev.id);if(z?.team==='hostile'&&z.abilityId&&(z.delay??0)>.34){const m=hostileMark(z.abilityId,ctx.ability(z.ownerId??null,z.abilityId),null,ctx.entity(z.ownerId??null)?.tier);const key=fallbackCue(VERB_CUE[m.verb]);if(key)out.push(play(key,z.pos,.8,{priority:PRI.HIGH}));}return;}
+    case 'statusApplied':
+      if (ev.id === pid && passiveBrace(ev.statusId))
+        out.push(play('warn.windup', ctx.positionOf(ev.srcId ?? ev.id), 0.8, { priority: PRI.HIGH }));
+      return;
+    case 'zoneSpawn': {
+      const z = ctx.zone(ev.id);
+      if (z?.team === 'hostile' && z.abilityId && (z.delay ?? 0) > 0.34) {
+        const m = hostileMark(
+          z.abilityId,
+          ctx.ability(z.ownerId ?? null, z.abilityId),
+          null,
+          ctx.entity(z.ownerId ?? null)?.tier,
+        );
+        const key = fallbackCue(VERB_CUE[m.verb]);
+        if (key) out.push(play(key, z.pos, 0.8, { priority: PRI.HIGH }));
+      }
+      return;
+    }
     case 'zoneArmed': {
       const z = zoneInfo(ev.id, ctx);
       out.push(play(z.hostile ? 'zone.armed.hostile' : 'zone.armed.friendly', z.pos, z.hostile ? 0.9 : 0.7));
