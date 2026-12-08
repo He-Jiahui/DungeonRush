@@ -4,6 +4,7 @@ import { createLanSession, createSession } from '../../src/game/session';
 import { newProfile } from '../../src/meta/profile';
 import { Writer, wireLayout, stringify, parse } from '../../src/net/replicate';
 import { NetSession } from '../../src/net/netSession';
+import { PROTOCOL } from '../../src/net/protocol';
 import { readMessage, validatedIntent } from '../../src/net/validate';
 import { SEAT_DEFAULTS } from '../../src/core/party';
 import { PARTY_SEATS, replicatedKeys } from '../../src/core/types';
@@ -70,7 +71,7 @@ test('closed message schemas and contextual input limits', () => {
   const p = s.player;
   const summary = summaryFromProfile(newProfile(), 'tank');
   const specimens: Record<string, unknown>[] = [
-    { type: 'hello', protocol: 8, catalogHash: 'b', contentHash: 'a', name: 'One', code: 'ABCDEF' },
+    { type: 'hello', protocol: PROTOCOL, catalogHash: 'b', contentHash: 'a', name: 'One', code: 'ABCDEF' },
     { type: 'sit', seat: 'tank', classKey: 'tank', ...seatBuild(newProfile(),'tank') },
     { type: 'swap', seat: 'tank', classKey: 'tank', ...seatBuild(newProfile(),'tank') },
     { type: 'answer', accept: true, classKey: 'tank', ...seatBuild(newProfile(),'tank') },

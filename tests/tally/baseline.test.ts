@@ -8,5 +8,5 @@ for (const mode of ['solo', 'party'] as const)
     assert.deepEqual(combatBaseline(mode), expected[mode]);
     assert.deepEqual(combatBaseline(mode, false), expected[mode]);
   });
-const protocolEight = JSON.parse(readFileSync(new URL('./wire-v8.json', import.meta.url), 'utf8'));
-test('serialized lobby wire matches its protocol 8 golden', () => assert.deepEqual(wireBaseline(), protocolEight));
+const protocolNine = JSON.parse(readFileSync(new URL('./wire-v9.json', import.meta.url), 'utf8'));
+test('serialized lobby wire matches its protocol 9 golden', () => assert.deepEqual(wireBaseline(), protocolNine));

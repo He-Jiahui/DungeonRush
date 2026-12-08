@@ -74,7 +74,7 @@ try {
   const info = await (await fetch(origin + '/api/lan')).json();
   for (const k of ['contentHash', 'catalogHash', 'seats', 'protocol', 'buildId']) assert.equal(info[k], versionData[k]);
   assert.equal(info.seats, 5);
-  assert.equal(info.protocol, 8);
+  assert.equal(info.protocol, 9);
   assert.match(
     execFileSync('./start-server.sh', ['--version'], { cwd, encoding: 'utf8' }),
     new RegExp('protocol ' + versionData.protocol + ' '),
@@ -94,7 +94,7 @@ try {
         protocol: info.protocol,
         contentHash: info.contentHash,
         catalogHash: info.catalogHash,
-        ...(mismatch ? { [mismatch]: mismatch === 'protocol' ? 2 : 'outdated' } : {}),
+        ...(mismatch ? { [mismatch]: mismatch === 'protocol' ? 8 : 'outdated' } : {}),
         name: 'Smoke',
         code: 'K7QP2M',
       }),

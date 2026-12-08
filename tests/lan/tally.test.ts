@@ -4,7 +4,6 @@ import { createLanSession } from '../../src/game/session';
 import { newProfile } from '../../src/meta/profile';
 import { summaryFromProfile } from '../../src/meta/summary';
 import { NetSession } from '../../src/net/netSession';
-import { PROTOCOL } from '../../src/net/protocol';
 import { Writer, wireLayout, parse, stringify } from '../../src/net/replicate';
 import { MODES, type TallyView } from '../../src/tally/types';
 import { buildTallySummary } from '../../src/tally/summary';
@@ -44,7 +43,6 @@ function visible(view: TallyView, actors: number[]) {
 }
 
 test('I9: absolute host state survives full, delta, late join overlap, reconnect and resync', () => {
-  assert.equal(PROTOCOL, 8);
   const s = host(),
     w = new Writer(),
     actors = s.world.party(true).map((p) => p.id),
@@ -95,7 +93,7 @@ test('recordings with the old result contract are refused before replay', () => 
   assert.throws(() => replay({ version: 3 } as unknown as Recording), /Recording version mismatch/);
 });
 
-test('clean protocol-4 run agrees at each flush, with a bounded final summary', () => {
+test('clean LAN run agrees at each flush, with a bounded final summary', () => {
   const s = host(),
     w = new Writer(),
     c = new NetSession(s.options, s.playerId, wireLayout(s.world.layout));

@@ -549,7 +549,7 @@ export class World implements IWorld {
         if (!conversion) continue;
         const ally = this.party().filter(a=>a.alive && a.team===src.team && Math.hypot(a.pos.x-src.pos.x,a.pos.z-src.pos.z)<=conversion.radius)
           .sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id)[0];
-        if (ally) this.heal(src.id,ally,hit.dealt*conversion.pct,{abilityId:buff.id,canCrit:false});
+        if (ally) this.healInternal(src, ally, hit.dealt * conversion.pct, {statusId:buff.id, canCrit:false}, 'periodic');
       }
     } else if (def.hot) {
       this.healInternal(src, e, amount, { statusId: s.id, hot: true, raw: true, canCrit: false });
@@ -785,11 +785,11 @@ export class World implements IWorld {
     if(actual<=0)return;
     for(const bearer of this.party())if(bearer!==target && bearer.team===src.team){
       for(const s of bearer.statuses){const link=getStatus(s.id).convert;
-        if(link?.event===event && s.srcId===src.id)this.healInternal(src,bearer,actual*link.pct,{raw:true,statusId:s.id},true);
+        if(link?.event===event && s.srcId===src.id)this.healInternal(src,bearer,actual*link.pct,{raw:true,statusId:s.id},'linked');
       }
     }
   }
-  healInternal(src: Entity | null, target: Entity, amount: number, opts: { abilityId?: string; statusId?: string; canCrit?: boolean; hot?: boolean; raw?: boolean },converted=false): number {
+  healInternal(src: Entity | null, target: Entity, amount: number, opts: { abilityId?: string; statusId?: string; canCrit?: boolean; hot?: boolean; raw?: boolean }, conversion?: 'periodic' | 'linked'): number {
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return 0;
     let amt = amount;
     let crit = false;
@@ -815,12 +815,12 @@ export class World implements IWorld {
       }
     }
     const ev: SimEvent = { type: 'heal', srcId: src ? src.id : null, targetId: target.id, amount: actual, crit, pos: { x: target.pos.x, z: target.pos.z } };
-    // Public conversion events historically carry the linking status in abilityId.
-    const eventSource = converted ? opts.statusId : opts.abilityId;
+    // Public conversion events historically carry the source status in abilityId.
+    const eventSource = conversion ? opts.statusId : opts.abilityId;
     if (eventSource !== undefined) ev.abilityId = eventSource;
     if (opts.hot) ev.hot = true;
     this.emit(ev);
-    if(src&&!converted)this.convertHealing('heal',src,target,actual);
+    if(src && conversion !== 'linked')this.convertHealing('heal',src,target,actual);
     return actual;
   }
 

@@ -11,11 +11,11 @@ import {seatBuild, summaryFromProfile } from '../../src/meta/summary';
 import { newProfile } from '../../src/meta/profile';
 import { SEAT_DEFAULTS } from '../../src/core/party';
 import { PARTY_SEATS, type PartySeat } from '../../src/core/types';
-import type { ClientMessage, ServerMessage } from '../../src/net/protocol';
+import { PROTOCOL, type ClientMessage, type ServerMessage } from '../../src/net/protocol';
 const opts = () => parseCli(['--port', '0', '--host', '127.0.0.1', '--code', 'K7QP2M', '--dev']);
 const hello = (name: string, token?: string) => ({
   type: 'hello' as const,
-  protocol: 8,
+  protocol: PROTOCOL,
   catalogHash: catalogHash(),
   contentHash: contentHash(),
   name,
@@ -56,6 +56,17 @@ function harness() {
     },
   };
 }
+test('with current hashes, the lobby rejects protocol 8 and welcomes protocol 9', () => {
+  const { room } = harness();
+  const current = { ...hello('One'), protocol: 9 };
+  const messages: ServerMessage[] = [];
+  const receive = (m: ServerMessage) => messages.push(m);
+  assert.equal(room.join({ ...current, protocol: 8 }, receive), 'version');
+  assert.equal(room.state().people.length, 0);
+  const id = room.join(current, receive);
+  assert.equal(typeof id, 'number');
+  assert.ok(messages.some(m => m.type === 'welcome' && m.id === id && m.protocol === 9));
+});
 test('lowest Seal, contested seat, drop-in grace, abandon and replay', () => {
   const { room, join, advance } = harness();
   const a = join('One'),
