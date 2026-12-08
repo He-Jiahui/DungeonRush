@@ -87,10 +87,10 @@ const cinderheart: AbilityDef = {
 const gnawling: AbilityDef = {
   id: 'ash.gnawling', name: 'Call Gnawling', icon: '👹', school: 'fire',
   hudTags: ['summon', 'aoe_damage'],
-  description: "Hurl a brimstone seed at an enemy up to 24 m away. It always lands: 30% power, and a Gnawling latches onto that enemy for 8 s, biting everything within 2.5 m of it every second for 12% power and Igniting it (primed). If its host dies, the Gnawling leaps to the nearest enemy in the fight. Costs 25 Kindling.",
+  description: "Hurl a brimstone seed at an enemy up to 24 m away. It always lands: 25% power, and a Gnawling latches onto that enemy for 8 s, biting everything within 2.5 m of it every second for 12% power and Igniting it (primed). If its host dies, the Gnawling leaps to the nearest enemy in the fight. Costs 25 Kindling.",
   cooldown: 12, cost: 25, castTime: 0.3, recovery: 0.3, range: 24, targeting: 'enemy',
   effects: [
-    { type: 'damage', shape: { kind: 'target' }, amount: { power: 0.3 }, school: 'fire', stagger: 8, feel: 'medium' },
+    { type: 'damage', shape: { kind: 'target' }, amount: { power: 0.25 }, school: 'fire', stagger: 8, feel: 'medium' },
     {
       type: 'zone', at: 'target', follow: 'target', shape: { kind: 'circle', radius: 2.5 }, duration: 8, interval: 1,
       visual: 'fiend_latch', bound: {fiend:'gnawling', hold:'latch'}, onTick: [

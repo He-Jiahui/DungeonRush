@@ -476,7 +476,7 @@ test('Ashbinder: Call Gnawling latches a fiend onto the enemy hit; it follows, b
   assert.equal(zone.followId, d.id, 'it follows the enemy the seed hit');
   assert.ok(vdist(zone.shape.pos, d.pos) < 1e-6);
   const onD = hits(events, ash.id, 'ash.gnawling', d.id).map((ev) => ev.amount);
-  assert.ok(onD.some((a) => near(a, 0.3 * p)), 'seed hit for 30% power');
+  assert.ok(onD.some((a) => near(a, 0.25 * p)), 'seed hit for 25% power');
   assert.ok(onD.some((a) => near(a, 0.12 * p)), 'first bite for 12% power');
   assert.ok(has(world, d, 'st.ignited') && has(world, near1, 'st.ignited'), 'bites Ignite the target and its neighbour');
   assert.ok(hits(events, ash.id, 'ash.gnawling', near1.id).every((ev) => near(ev.amount, 0.12 * p)), 'the neighbour only takes bites');
