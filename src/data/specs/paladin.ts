@@ -17,7 +17,7 @@ export const palSpecStatuses:StatusDef[]=[
  {id:'st.pal.lamp',name:'Oathlight',description:'Receives 30% of effective healing the caster gives others.',kind:'buff',duration:12,convert:{event:'heal',pct:.3}},
  {id:'st.pal.cover',name:'Hammer Cover',description:'Incoming damage is reduced by 25%.',kind:'buff',duration:.3,mods:[{stat:'damageTakenMult',mul:.75}]},
  {id:'st.pal.front',name:'Raised Guard',description:'Reduces frontal damage by 60%.',kind:'buff',duration:.3,frontReduction:.6},
- {id:'st.pal.court',name:'Open Court',description:'Gain 20% haste and 15% damage. Closing Argument calls down another hammer.',kind:'buff',duration:8,mods:[{stat:'haste',add:.2},{stat:'damageDealtMult',mul:1.15}],castModifier:{ability:'pal.gv.stroke3',extra:[damage(.8,{kind:'circle',radius:3,at:'target'})]}},
+ {id:'st.pal.court',name:'Open Court',description:'Gain 20% haste and 15% damage [×]. Closing Argument calls down another hammer.',kind:'buff',duration:8,mods:[{stat:'haste',add:.2},{stat:'damageDealtMult',mul:1.15}],castModifier:{ability:'pal.gv.stroke3',extra:[damage(.8,{kind:'circle',radius:3,at:'target'})]}},
  {id:'st.pal.zeal',name:'Quickened Zeal',description:'The next basic swing gains double Fervor.',kind:'buff',duration:3,castModifier:{tag:'basic',gain:2,consume:true}},
  {id:'st.pal.silence',name:'Objection Sustained',description:'Cannot cast for 2 seconds.',kind:'debuff',duration:2,silence:true,dispellable:true},
  {id:'st.pal.root',name:'Summary Restraint',description:'Rooted for 1.5 seconds.',kind:'debuff',duration:1.5,root:true,dispellable:true},

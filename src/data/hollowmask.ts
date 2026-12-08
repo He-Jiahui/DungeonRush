@@ -12,7 +12,7 @@ const talents=talentTree('mask',[
   ["season", "Long Season", "Fen Garden lasts longer.", 2, [{kind:'ability',abilityId:'mask.rm.garden',field:'duration',mul:1.2}]],
   ["spring", "Early Spring", "Spring Returns recharges faster and leaves Blooms.", 1, [{kind:'ability',abilityId:'mask.rm.ult',field:'cooldown',add:-25},{kind:'flag',flag:'mask.earlySpring'}]],
   ["claws", "Long Claws", "Increase power per rank.", 5, [{kind:'stat',mod:{stat:'power',add:3}}]],
-  ["thorns", "Deep Thorns", "Briar Rend and Gullet Snap hit harder.", 3, [{kind:'ability',abilityId:'mask.tf.rend',field:'damage',mul:1.1},{kind:'flag',flag:'mask.deepThorns'}]],
+  ["thorns", "Deep Thorns", "Briar Rend and Gullet Snap hit harder [×].", 3, [{kind:'ability',abilityId:'mask.tf.rend',field:'damage',mul:1.1},{kind:'flag',flag:'mask.deepThorns'}]],
   ["coil", "Coiled", "Fen Leap gains a charge.", 1, [{kind:'ability',abilityId:'mask.tf.leap',field:'charges',add:1}]],
   ["night", "Long Night", "Red Moon Hunt lasts longer and recharges sooner.", 1, [{kind:'ability',abilityId:'mask.tf.ult',field:'duration',add:2},{kind:'ability',abilityId:'mask.tf.ult',field:'cooldown',add:-15}]],
 ]);
@@ -25,7 +25,7 @@ const perks:ClassPerk[]=[
 const definition:ClassDef={
   key:'hollowmask',id:'class.hollowmask',name:'Hollowmask',role:'tank',tagline:"Wear the mask that your party needs.",description:"Carved masks shape a fen dancer into a defender, a healer or a claw fighter.",
   color:0x7fae6a,resourceName:'Resin',resourceColor:0xe0a84a,branchNames:["Stonehide", "Rainmother", "Thornfang"],talents,
-  baseStats:defaultStats({power:90,maxResource:100,critMult:1.75,maxHp:1550,armor:.27,poise:220,threatMult:4,moveSpeed:6,resourceRegen:1.5}),
+  baseStats:defaultStats({power:90,maxResource:100,critBonus:0,maxHp:1550,armor:.27,poise:220,threatMult:4,moveSpeed:6,resourceRegen:1.5}),
   loadout:{"basic": "mask.sh.fist1", "heavy": "mask.sh.buck", "a1": "mask.sh.mire", "a2": "mask.sh.stare", "a3": "mask.sh.thicket", "ult": "mask.sh.ult", "dodge": "mask.sh.sethard"},
   visual:{archetype:'humanoid',build:'heavy',scale:1,primary:0x7fae6a,secondary:0x333943,glow:0xe0a84a,weapon:'claws',headgear:'mask',extras:['fetishes']},
 };

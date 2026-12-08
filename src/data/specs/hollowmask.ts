@@ -1,3 +1,4 @@
+import {CRIT_ZONE} from '../../core/damage';
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
 import {buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
 const rind='st.mask.rind', bloom='st.mask.bloom', frenzy='st.mask.frenzy', bleed=status('st.mask.bleed');
@@ -13,14 +14,14 @@ export const statuses=[
  debuff('st.mask.bleed','Briar Wound','Bleeds while thorns cling to the wound.',6,{dot:{amount:{power:.08},interval:1}}),
  buff('st.mask.old','Old-Growth Bark','Maximum health rises and Rind stays full.',8,{mods:[{stat:'maxHp',mul:1.3}]}),
  buff('st.mask.hard','Hardened Grain','Resin hardens against incoming blows.',1.2,{mods:[{stat:'damageTakenMult',mul:.6}]}),
- debuff('st.mask.stare','Held Gaze','Deals less damage and moves slowly.',5,{slow:.3,mods:[{stat:'damageDealtMult',mul:.85}]}),
+ debuff('st.mask.stare','Held Gaze','Deals less damage and moves slowly [×].',5,{slow:.3,mods:[{stat:'damageDealtMult',mul:.85}]}),
  debuff('st.mask.snag','Snagged','Thorns slow movement.',1.1,{slow:.4}),
  buff('st.mask.briarward','Thicket Shelter','Thorns shelter allies from damage.',1.1,{mods:[{stat:'damageTakenMult',mul:.85}]}),
  debuff('st.mask.root','Fen Roots','Roots hold the target still.',1,{root:true}),
  debuff('st.mask.slow','Spore Haze','Spores slow movement.',3,{slow:.3}),
- debuff('st.mask.howl','Faltering Prey','Deals less damage.',4,{mods:[{stat:'damageDealtMult',mul:.9}]}),
+ debuff('st.mask.howl','Faltering Prey','Deals less damage [×].',4,{mods:[{stat:'damageDealtMult',mul:.9}]}),
  buff('st.mask.amber','Amber Shell','Takes less damage.',6,{mods:[{stat:'damageTakenMult',mul:.7}]}),
- buff('st.mask.red','Red Moon','The hunt empowers your attacks.',8,{mods:[{stat:'damageDealtMult',mul:1.2}]}),
+ buff('st.mask.red','Red Moon','The hunt empowers your attacks [×].',8,{mods:[{stat:'damageDealtMult',mul:1.2}]}),
  buff('st.mask.stalk','Stalking Pace','Run faster and prime a critical bite.',4,{mods:[{stat:'moveSpeed',mul:1.4}]}),
  debuff('st.mask.daze','Tossed','Unable to act after being thrown.',1,{stun:true}),
 ];
@@ -33,7 +34,7 @@ export const customEffects:Record<string,CustomEffectFn>={
  'mask.graft':(w,c)=>{if(c.target&&w.removeStatus(c.target,bloom))w.applyEffects(c.caster,[heal(60)],c);},
  'mask.garden':(w,c)=>{for(const ally of w.party())if(Math.hypot(ally.pos.x-c.origin.x,ally.pos.z-c.origin.z)<=5){const s=w.getStatus(ally,bloom);if(s)s.timeLeft=Math.min(s.duration,s.timeLeft+1);}},
  'mask.petal':(w,c)=>{const e=w.party().filter(e=>e.alive&&e!==c.caster).sort((a,b)=>Math.hypot(a.pos.x-c.caster.pos.x,a.pos.z-c.caster.pos.z)-Math.hypot(b.pos.x-c.caster.pos.x,b.pos.z-c.caster.pos.z)||a.id-b.id)[0];if(e)w.applyStatus(e,bloom,{srcId:c.caster.id});},
- 'mask.bite':(w,c)=>{let pct=130*(1+.1*(w.getStatus(c.caster,frenzy)?.stacks??0));if(w.removeStatus(c.caster,'st.mask.stalk'))pct*=c.caster.stats.critMult;w.applyEffects(c.caster,[damage(pct),detonate(100)],c);},
+ 'mask.bite':(w,c)=>{let pct=130*(1+.1*(w.getStatus(c.caster,frenzy)?.stacks??0));if(w.removeStatus(c.caster,'st.mask.stalk'))pct*=CRIT_ZONE * (1 + c.caster.stats.critBonus);w.applyEffects(c.caster,[damage(pct),detonate(100)],c);},
  'mask.toss':(w,c)=>{const t=c.target;if(!t||t.knockbackImmune)return;const pos={x:c.caster.pos.x-5*Math.sin(c.yaw),z:c.caster.pos.z-5*Math.cos(c.yaw)};if(w.lineOfSight(t.pos,pos))w.teleport(t,w.nearestWalkable(pos,t.radius));},
  'mask.redClaw':(w,c)=>{if(w.hasStatus(c.caster,'st.mask.red')&&c.target)w.applyEffects(c.caster,[dash(8,'toTarget')],c);w.applyStatus(c.caster,frenzy,{srcId:c.caster.id});},
 };

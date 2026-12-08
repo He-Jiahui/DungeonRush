@@ -4,13 +4,18 @@
   "role": "dps",
   "name": "Galecarver",
   "isPlayer": true,
+  "damageMods": [],
   "stats": {
+    "weaponHit": 50,
+    "mainAttr": 315,
+    "attrCoef": 315,
+    "gather": 0,
     "maxHp": 920,
     "power": 100,
     "armor": 0.06,
     "haste": 0,
     "crit": 0.060000000000000005,
-    "critMult": 1.79,
+    "critBonus": 0.04,
     "moveSpeed": 5.8,
     "healPower": 1,
     "damageDealtMult": 1,
@@ -412,9 +417,9 @@
       "icon": "🏔️",
       "school": "storm",
       "hudTags": [
+        "aoe_damage",
         "mobility",
-        "shield",
-        "aoe_damage"
+        "shield"
       ],
       "description": "Crack the ground where you stand (60% power to enemies within 3.5 m, Shocking them (primed)) and leap 8 m back, away from your aim, wrapped in a static shield of 40% power for 3 s (yours only). Costs 15 Static.",
       "cooldown": 10,
@@ -532,8 +537,8 @@
       "icon": "🌪️",
       "school": "storm",
       "hudTags": [
-        "shield",
         "aoe_damage",
+        "shield",
         "summon"
       ],
       "description": "Shield yourself for 80% power for 4 s and raise a great storm-post up to 20 m away. After 0.5 s it strikes everything within 9 m every 0.5 s for 8 s, 24% power each time.",

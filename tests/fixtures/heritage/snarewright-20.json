@@ -4,13 +4,18 @@
   "role": "dps",
   "name": "Snarewright",
   "isPlayer": true,
+  "damageMods": [],
   "stats": {
+    "weaponHit": 83.15,
+    "mainAttr": 300,
+    "attrCoef": 300,
+    "gather": 0,
     "maxHp": 1668.9088000000002,
     "power": 166.3,
     "armor": 0.06,
     "haste": 0,
     "crit": 0.09,
-    "critMult": 1.79,
+    "critBonus": 0.04,
     "moveSpeed": 5.8,
     "healPower": 1,
     "damageDealtMult": 1,
@@ -387,9 +392,9 @@
       "icon": "↩️",
       "school": "physical",
       "hudTags": [
+        "interrupt",
         "mobility",
-        "single_damage",
-        "interrupt"
+        "single_damage"
       ],
       "description": "Instantly snap an arrow along a 26 m line: interrupts every cast it crosses (4 s lockout) and hits the first enemy for 40% power, while the recoil throws you 5 m back. Builds 10 Tension.",
       "cooldown": 12,

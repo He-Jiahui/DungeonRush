@@ -14,7 +14,7 @@ export const statuses=[
  buff('st.gale.spring','Spring Breeze','Movement and resource recovery increase.',1.1,{mods:[{stat:'moveSpeed',mul:1.15},{stat:'resourceRegen',mul:1.2}]}),
  buff('st.gale.walk','Walking Current','Move faster while carrying a storm.',10,{mods:[{stat:'moveSpeed',mul:1.2}]}),
  buff('st.gale.haste','Storm Rhythm','The storm quickens nearby allies.',1.1,{mods:[{stat:'haste',add:.1}]}),
- buff('st.gale.war','Warpost Surge','Deal more damage beside the post.',1.1,{mods:[{stat:'damageDealtMult',mul:1.1}]}),
+ buff('st.gale.war','Warpost Surge','Deal more damage beside the post [×].',1.1,{mods:[{stat:'damageDealtMult',mul:1.1}]}),
  debuff('st.gale.stun','Thunderstruck Palm','Cannot act.',1,{stun:true}),
  buff('st.gale.sheath','Charged Sheath','Shock enemies that strike from close range.',6,{onStruck:[script('gale.returnBolt')]}),
 ];

@@ -4,10 +4,10 @@ const skill=builder('heal','holy','✦','hallow');
 const ignite=status('st.ignited'), mark=status('st.marked');
 export const lumenStatuses=[
  debuff('st.heal.brand','Solar Scorch','Burns over time.',8,{dot:{interval:1,amount:{power:.12},school:'fire'}}),
- debuff('st.heal.dazzle','Dazzled','Deals less damage.',2,{mods:[{stat:'damageDealtMult',mul:.8}]}),
- debuff('st.heal.glare','Pinned by Light','Deals less damage.',4,{mods:[{stat:'damageDealtMult',mul:.85}]}),
+ debuff('st.heal.dazzle','Dazzled','Deals less damage [×].',2,{mods:[{stat:'damageDealtMult',mul:.8}]}),
+ debuff('st.heal.glare','Pinned by Light','Deals less damage [×].',4,{mods:[{stat:'damageDealtMult',mul:.85}]}),
  debuff('st.heal.lens','Under the Lens','Vulnerable to lances.',.6),
- buff('st.heal.corona','Solar Corona','Deals more damage. Darts also mend a nearby ally.',8,{mods:[{stat:'damageDealtMult',mul:1.2}]}),
+ buff('st.heal.corona','Solar Corona','Deals more damage [×]. Darts also mend a nearby ally.',8,{mods:[{stat:'damageDealtMult',mul:1.2}]}),
  buff('st.heal.thread','Thread of Light','The linked ally receives healing while in range.',8),
  buff('st.heal.bend','Deflected Blow','Reduces incoming damage.',6,{mods:[{stat:'damageTakenMult',mul:.65}]}),
  buff('st.heal.pane','Clear Ward','Prevents incoming harmful effects.',5,{blockDebuffs:true}),

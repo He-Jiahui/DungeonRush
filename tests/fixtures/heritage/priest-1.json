@@ -4,13 +4,18 @@
   "role": "healer",
   "name": "Priest",
   "isPlayer": true,
+  "damageMods": [],
   "stats": {
+    "weaponHit": 50,
+    "mainAttr": 330,
+    "attrCoef": 330,
+    "gather": 0,
     "maxHp": 940,
     "power": 100,
     "armor": 0.08,
     "haste": 0.01,
     "crit": 0.05,
-    "critMult": 1.75,
+    "critBonus": 0,
     "moveSpeed": 6,
     "healPower": 1,
     "damageDealtMult": 1,
@@ -215,9 +220,9 @@
       "icon": "🤫",
       "school": "holy",
       "hudTags": [
-        "single_damage",
+        "interrupt",
         "silence",
-        "interrupt"
+        "single_damage"
       ],
       "description": "Speak a word that flies 20 m: 45% power, interrupts casts (3 s lockout), silences for 2.5 s and Marks the target (takes 8% more damage, primed for detonation). Restores 6 Piety.",
       "cooldown": 10,
@@ -328,8 +333,8 @@
       "icon": "🌿",
       "school": "holy",
       "hudTags": [
-        "single_heal",
-        "cleanse"
+        "cleanse",
+        "single_heal"
       ],
       "description": "Instantly bless an ally (or the most hurt ally): heal 35% power, then Tended restores 20% power every second for 10 s; removes 1 harmful effect. Costs 14 Piety.",
       "cooldown": 4,

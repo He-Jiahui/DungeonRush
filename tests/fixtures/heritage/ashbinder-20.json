@@ -4,13 +4,18 @@
   "role": "dps",
   "name": "Ashbinder",
   "isPlayer": true,
+  "damageMods": [],
   "stats": {
+    "weaponHit": 81.65,
+    "mainAttr": 300,
+    "attrCoef": 300,
+    "gather": 0,
     "maxHp": 1668.9088000000002,
     "power": 163.3,
     "armor": 0.06,
     "haste": 0,
     "crit": 0.1,
-    "critMult": 1.79,
+    "critBonus": 0.04,
     "moveSpeed": 5.8,
     "healPower": 1,
     "damageDealtMult": 1,
@@ -350,8 +355,8 @@
       "icon": "🌫️",
       "school": "shadow",
       "hudTags": [
-        "single_damage",
-        "interrupt"
+        "interrupt",
+        "single_damage"
       ],
       "description": "Instantly lash a brand of choking smoke along a 22 m line: interrupts every cast it crosses (4 s lockout) and sears the first enemy for 40% power, Igniting it (primed). Restores 10 Kindling.",
       "cooldown": 10,
@@ -593,8 +598,8 @@
       "icon": "🐲",
       "school": "fire",
       "hudTags": [
-        "shield",
         "aoe_damage",
+        "shield",
         "summon"
       ],
       "description": "Ward yourself with a shield of 80% power for 4 s and call the Ruinmaw up to 20 m away: 0.6 s later it rises and mauls everything within 5 m every 0.6 s for 6 s, 40% power a bite (10 bites), Igniting what it bites (primed).",

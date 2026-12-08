@@ -4,13 +4,18 @@
   "role": "dps",
   "name": "Vesperblade",
   "isPlayer": true,
+  "damageMods": [],
   "stats": {
+    "weaponHit": 75.65,
+    "mainAttr": 300,
+    "attrCoef": 300,
+    "gather": 0,
     "maxHp": 1993.2590080000002,
     "power": 151.3,
     "armor": 0.1,
     "haste": 0.07500000000000001,
     "crit": 0.16,
-    "critMult": 1.75,
+    "critBonus": 0.04,
     "moveSpeed": 6,
     "healPower": 1,
     "damageDealtMult": 1,
@@ -440,7 +445,7 @@
       "hudTags": [
         "aoe_damage"
       ],
-      "description": "Detonate every primer in front of you for 120% power each, gain Gloaming Frenzy (+20% crit, +10% damage for 6 s), then carve the dark for 1.5 s: 6 slashes of 60% power in a wide arc.",
+      "description": "Detonate every primer in front of you for 120% power each, gain Gloaming Frenzy (+20% crit, +10% damage [×] for 6 s), then carve the dark for 1.5 s: 6 slashes of 60% power in a wide arc.",
       "cooldown": 45,
       "castTime": 0.15,
       "recovery": 0.35,

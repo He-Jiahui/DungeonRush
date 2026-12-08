@@ -44,6 +44,7 @@ export const CLASS_APTITUDE: Readonly<Record<ClassKey, {attr: MainAttr; coef: nu
   dps: {attr:'deftness',coef:300}, rogue: {attr:'deftness',coef:300}, snarewright: {attr:'deftness',coef:300},
   mage: {attr:'acuity',coef:300}, ashbinder: {attr:'acuity',coef:300}, galecarver: {attr:'acuity',coef:315},
   healer: {attr:'acuity',coef:330}, priest: {attr:'acuity',coef:330},
+  hollowmask: {attr:'brawn',coef:345}, hawkreeve: {attr:'deftness',coef:300},
 };
 export const isClassKey = (v: unknown): v is ClassKey => typeof v === 'string' && Object.prototype.hasOwnProperty.call(CLASS_ROLE, v);
 /** classes that can fill a seat, founding class first */

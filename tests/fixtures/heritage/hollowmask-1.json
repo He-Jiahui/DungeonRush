@@ -5,13 +5,18 @@
   "resourceStart": "empty",
   "name": "Hollowmask",
   "isPlayer": true,
+  "damageMods": [],
   "stats": {
+    "weaponHit": 50,
+    "mainAttr": 345,
+    "attrCoef": 345,
+    "gather": 0,
     "maxHp": 1650,
     "power": 100,
     "armor": 0.28500000000000003,
     "haste": 0,
     "crit": 0.05,
-    "critMult": 1.75,
+    "critBonus": 0,
     "moveSpeed": 6,
     "healPower": 1,
     "damageDealtMult": 1,
@@ -228,9 +233,9 @@
       "school": "nature",
       "icon": "❖",
       "hudTags": [
-        "group_taunt",
         "aoe_damage",
-        "crowd_control"
+        "crowd_control",
+        "group_taunt"
       ],
       "targeting": "none",
       "range": 0,
@@ -288,9 +293,9 @@
       "school": "nature",
       "icon": "❖",
       "hudTags": [
+        "crowd_control",
         "damage_reduction",
-        "taunt",
-        "crowd_control"
+        "taunt"
       ],
       "targeting": "enemy",
       "range": 20,
@@ -331,9 +336,9 @@
       "school": "nature",
       "icon": "❖",
       "hudTags": [
-        "group_damage_reduction",
         "aoe_damage",
-        "crowd_control"
+        "crowd_control",
+        "group_damage_reduction"
       ],
       "targeting": "none",
       "range": 0,
@@ -410,8 +415,8 @@
       "school": "nature",
       "icon": "❖",
       "hudTags": [
-        "mobility",
-        "aoe_damage"
+        "aoe_damage",
+        "mobility"
       ],
       "targeting": "direction",
       "range": 20,
@@ -484,9 +489,9 @@
       "school": "nature",
       "icon": "❖",
       "hudTags": [
+        "aoe_damage",
         "damage_reduction",
-        "group_taunt",
-        "aoe_damage"
+        "group_taunt"
       ],
       "targeting": "none",
       "range": 10,

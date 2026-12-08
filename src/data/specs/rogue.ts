@@ -1,3 +1,4 @@
+import { CRIT_ZONE } from '../../core/damage';
 import type { AbilityDef, ClassDef, CustomEffectFn, EffectDef, SpecDef } from '../../core/types';
 import { buff, builder, circle, damage, dash, debuff, dodge, heritageWithFourth, interrupt, script, self, specialization, status, target, zone } from './skills';
 
@@ -10,8 +11,8 @@ export const statuses = [
   debuff('st.rog.debtor','Named Debtor','Your finishers hit harder. Collect the debt on death.',10,{finisherBonus:{abilities:['rog.settle','rog.vc.septic','rog.sh.arrival'],multiplier:1.2},onHolderDeath:[script('rog.collectDebt')]}),
   buff('st.rog.plague','Plague Ledger','Your Venom ticks twice as fast.',8,{timerRate:{status:'st.rog.venom',mult:2}}),
   buff('st.rog.coat','Deadening Coat','Your attacks leave their victims numb.',16,{maxStacks:4,nextHit:{effects:[status('st.rog.numb')]}}),
-  debuff('st.rog.numb','Numbed','Deals less damage.',4,{mods:[{stat:'damageDealtMult',mul:.85}]}),
-  debuff('st.rog.miasma','Miasma','Enemies in the cloud deal less damage.',1.1,{mods:[{stat:'damageDealtMult',mul:.9}]}),
+  debuff('st.rog.numb','Numbed','Deals less damage [×].',4,{mods:[{stat:'damageDealtMult',mul:.85}]}),
+  debuff('st.rog.miasma','Miasma','Enemies in the cloud deal less damage [×].',1.1,{mods:[{stat:'damageDealtMult',mul:.9}]}),
   buff(shroud,'Shrouded','Your next attack from the smoke deals extra damage.',2,{nextHit:{multiplier:1.5}}),
   buff('st.rog.cover','Smoke Cover','Smoke softens incoming blows.',1,{mods:[{stat:'damageTakenMult',mul:.5}]}),
   buff('st.rog.refuge','Smoke Refuge','The smoke protects allies within it.',1.1,{mods:[{stat:'damageTakenMult',mul:.8}]}),
@@ -34,7 +35,7 @@ const smokeZone = (friendly:boolean):EffectDef => zone(circle(8),'self',6,.5,fri
 export const customEffects: Record<string,CustomEffectFn> = {
   'rog.septic':byStacks(false), 'rog.consumeVenom':byStacks(true),
   'rog.collectDebt':(_w,{caster})=>{caster.resource=Math.min(caster.stats.maxResource,caster.resource+60);const skill=caster.abilities.find(a=>a.def.id==='rog.turncloak');if(skill){skill.charges=skill.def.charges??1;skill.cooldownLeft=0;}},
-  'rog.double':(w,c)=>{const t=c.target;if(!t)return;const crit=t.stunned||w.hasStatus(t,'st.sundered');w.applyEffects(c.caster,[{type:'damage',shape:target,amount:{power:.45*(crit?c.caster.stats.critMult:1)},canCrit:!crit}],c);},
+  'rog.double':(w,c)=>{const t=c.target;if(!t)return;const crit=t.stunned||w.hasStatus(t,'st.sundered');w.applyEffects(c.caster,[{type:'damage',shape:target,amount:{power:.45*(crit?CRIT_ZONE * (1 + c.caster.stats.critBonus):1)},canCrit:!crit}],c);},
   'rog.dust':(w,c)=>{const t=c.target;if(!t)return;if(t.tier==='boss'||t.tier==='miniboss')w.dealDamage(c.caster.id,t,1,{stagger:60,abilityId:c.abilityId});else w.applyStatus(t,'st.rog.dazed',{duration:t.tier==='elite'?1.2:2.5,srcId:c.caster.id});},
   'rog.cosh':(w,c)=>{const t=c.target;if(t && (w.hasStatus(c.caster,shroud)||(c.caster.pos.x-t.pos.x)*Math.sin(t.yaw)+(c.caster.pos.z-t.pos.z)*Math.cos(t.yaw)<0))w.applyStatus(t,'st.rog.dazed',{duration:.8,srcId:c.caster.id});},
   'rog.arrive':(w,c)=>{const hidden=w.hasStatus(c.caster,shroud);w.applyEffects(c.caster,[blinkBehind,damage(hidden?192:120),...(hidden?[status('st.rog.dazed',target,1.5)]:[])],c);},
