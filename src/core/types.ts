@@ -985,7 +985,7 @@ export type UseCheck = 'ok' | 'cooldown' | 'cost' | 'busy' | 'cc' | 'range' | 'n
 export interface AimInput { yaw?: number; point?: Vec2 | null; targetId?: number | null }
 export type TallySignal =
   | { type: 'damage'; srcId: number | null; targetId: number; dealt: number; absorbed: number; overkill: number; crit: boolean; killed: boolean; abilityId?: string; statusId?: string; absorbs?: { srcId: number | null; abilityId?: string; amount: number }[] }
-  | { type: 'heal'; srcId: number | null; targetId: number; healed: number; overheal: number; crit: boolean; abilityId?: string; statusId?: string }
+  | { type: 'heal'; srcId: number | null; targetId: number; healed: number; overheal: number; crit: boolean; hot?: boolean; abilityId?: string; statusId?: string }
   | { type: 'interrupt'; byId: number; targetId: number; abilityId: string }
   | { type: 'cleanse'; byId: number; targetId: number; statusId: string };
 export interface DamageOpts {
@@ -1586,7 +1586,7 @@ export interface AimState {
   point: Vec2;
 }
 
-export type InputAction = 'move' | 'look' | 'zoom' | 'lockTarget' | 'pause' | 'jump' | 'interact' | 'tallyView' | 'tallyMode' | 'tallySpan';
+export type InputAction = 'move' | 'look' | 'zoom' | 'lockTarget' | 'pause' | 'jump' | 'interact' | 'tallyView' | 'tallyMode' | 'tallyPrevious' | 'tallySpan';
 
 /** raw per-frame control state gathered by the input module */
 export interface ControlState {

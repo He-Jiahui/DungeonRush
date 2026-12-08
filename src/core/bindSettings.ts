@@ -1,9 +1,11 @@
 import type { Settings, SlotKey } from './types';
 
 /** gameplay actions that are not ability slots */
-export type UiAction = 'pause' | 'lockTarget' | 'interact' | 'jump' | 'tallyView' | 'tallyMode' | 'tallySpan';
+export type UiAction = 'pause' | 'lockTarget' | 'interact' | 'jump' | 'tallyView' | 'tallyMode' | 'tallyPrevious' | 'tallySpan';
 export type MoveAction = 'forward' | 'back' | 'left' | 'right';
 export type Action = SlotKey | UiAction | MoveAction;
+
+const TALLY_DEFAULTS = { KeyM: 'tallyView', KeyN: 'tallyMode', KeyB: 'tallySpan', KeyV: 'tallyPrevious' } as const;
 
 /** KeyboardEvent.code → action (physical keys, so WASD stays WASD on AZERTY etc.) */
 export const KEY_BINDINGS: Readonly<Record<string, Action>> = {
@@ -23,9 +25,7 @@ export const KEY_BINDINGS: Readonly<Record<string, Action>> = {
   Tab: 'lockTarget',
   Escape: 'pause',
   KeyG: 'interact',
-  KeyM: 'tallyView',
-  KeyN: 'tallyMode',
-  KeyB: 'tallySpan',
+  ...TALLY_DEFAULTS,
   Enter: 'interact',
   NumpadEnter: 'interact',
 };
@@ -44,12 +44,30 @@ export function readBindSettings(raw:{bindMode?:unknown;customBinds?:unknown}):B
   const data=raw.customBinds;
   if(!data||typeof data!=='object'||Array.isArray(data))return {bindMode:'classic'};
   const seen=new Set<string>(), binds:CustomBinds={};
+  // Accept the two earlier layouts: before Tally, or before Previous got its own key.
+  const added = Object.entries(TALLY_DEFAULTS);
+  const missing = added.filter(([, action]) => !Object.hasOwn(data, action));
+  if (missing.length !== added.length && missing.length && !(missing.length === 1 && missing[0][1] === 'tallyPrevious'))
+    return {bindMode:'classic'};
   for(const act of ACTIONS){
+    if (missing.some(([, action]) => action === act)) continue;
     const codes=Reflect.get(data,act);if(!Array.isArray(codes)||!codes.length||codes.length>3)return {bindMode:'classic'};
     for(const code of codes){if(typeof code!=='string'||seen.has(code)||!validCode(code,act))return {bindMode:'classic'};seen.add(code);}
     binds[act]=[...codes];
   }
-  return binds.pause?.includes('Escape')?{bindMode:'custom',customBinds:binds}:{bindMode:'classic'};
+  if (!binds.pause?.includes('Escape')) return {bindMode:'classic'};
+  if (missing.length) {
+    // Claim free defaults first, so a fallback never displaces another Tally shortcut.
+    for (const [code, action] of missing) if (!seen.has(code)) { binds[action] = [code]; seen.add(code); }
+    const spare = [
+      ...Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ', c => 'Key' + c),
+      ...Array.from('1234567890', c => 'Digit' + c),
+      ...Array.from('1234567890', c => 'Numpad' + c),
+      'BracketLeft','BracketRight','Backslash','Semicolon','Quote','Comma','Period','Slash','Minus','Equal','Backquote','Backspace',
+    ].filter(code => !seen.has(code));
+    for (const [, action] of missing) if (!binds[action]) binds[action] = [spare.shift()!];
+  }
+  return {bindMode:'custom',customBinds:binds};
 }
 export function bindingsFor(settings:BindSettings):BindMap {
   const {bindMode,customBinds}=readBindSettings(settings);

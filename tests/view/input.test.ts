@@ -214,7 +214,7 @@ test('all layouts keep the full action set and labels track the live layout',()=
  const {input,win,canvas}=rig(); input.capture();
  for(const [mode,skill4,dodge] of [['classic','X','Shift'],['numbers','4','Shift'],['hybrid','Q','E']] as const){
   input.applySettings({bindMode:mode}); assert.equal(input.label('a4'),skill4);assert.equal(input.label('dodge'),dodge);
-  assert.equal(new Set(Object.values(bindingsFor({bindMode:mode}))).size,19);
+  assert.equal(new Set(Object.values(bindingsFor({bindMode:mode}))).size,20);
   key(win,'keydown','Space');assert.equal(input.consume().jump,true);assert.ok(!input.consume().jump);key(win,'keyup','Space');
  }
  canvas.fire('wheel',{deltaX:100,deltaY:0,deltaMode:0});assert.equal(input.consume().zoom,1);
@@ -224,4 +224,59 @@ test('custom bindings swap, reserve browser shortcuts, and reject malformed save
  assert.equal(rebind(custom,'jump','F1'),null);assert.equal(rebind(custom,'jump','Mouse3'),null);
  assert.equal(readBindSettings({bindMode:'custom',customBinds:{jump:['F2']}}).bindMode,'classic');
  assert.equal(bindingsFor({bindMode:'custom',customBinds:updated}).KeyQ,'dodge');
+});
+
+for (const mode of ['classic', 'numbers', 'custom'] as const)
+  test(`saving M/N/B preferences preserves held movement and attacks in ${mode}`, () => {
+    const {input, win, canvas} = rig();
+    const settings = {bindMode:mode, customBinds:toCustom(bindingsFor({bindMode:'classic'}))};
+    input.applySettings(settings);
+    input.capture();
+    key(win, 'keydown', 'KeyW');
+    canvas.fire('mousedown', {button:0});
+    const skill = mode === 'numbers' ? 'Digit1' : 'KeyQ';
+    key(win, 'keydown', skill);
+    assert.deepEqual(input.consume().pressed, ['basic', 'a1']);
+    for (const [code, action] of [['KeyM','view'], ['KeyN','next'], ['KeyB','span']]) {
+      key(win, 'keydown', code);
+      assert.equal(input.consume().tallyAction, action);
+      input.applySettings(structuredClone(settings)); // App.updateSettings reapplies the saved bindings.
+      key(win, 'keyup', code);
+      const next = input.consume();
+      assert.equal(next.moveY, 1);
+      assert.deepEqual(next.held, {a1:true, basic:true});
+      assert.deepEqual(next.pressed, []);
+    }
+    input.applySettings({bindMode:'hybrid'});
+    const reset = input.consume();
+    assert.equal(reset.moveY, 0);
+    assert.deepEqual(reset.held, {});
+  });
+
+test('previous mode and Dodge have independent presses, and every custom Tally hint matches its key', () => {
+  const {input, win} = rig();
+  input.capture();
+  key(win, 'keydown', 'ShiftLeft');
+  const dodge = input.consume();
+  assert.deepEqual(dodge.pressed, ['dodge']);
+  assert.equal(dodge.tallyAction, undefined);
+  key(win, 'keyup', 'ShiftLeft');
+  key(win, 'keydown', 'KeyV');
+  const previous = input.consume();
+  assert.equal(previous.tallyAction, 'previous');
+  assert.deepEqual(previous.pressed, []);
+  assert.deepEqual(previous.held, {});
+  key(win, 'keyup', 'KeyV');
+  const custom = {...toCustom(bindingsFor({bindMode:'classic'})), tallyView:['KeyI'], tallyMode:['KeyL'], tallySpan:['KeyP'], tallyPrevious:['KeyO']};
+  input.applySettings({bindMode:'custom', customBinds:custom});
+  for (const [binding, hint, command] of [['tallyView','I','view'], ['tallyMode','L','next'], ['tallyPrevious','O','previous'], ['tallySpan','P','span']] as const) {
+    assert.equal(input.actionLabel(binding), hint);
+    key(win, 'keydown', 'Key'+hint);
+    const state = input.consume();
+    assert.equal(state.tallyAction, command);
+    assert.deepEqual(state.pressed, []);
+    key(win, 'keyup', 'Key'+hint);
+  }
+  key(win, 'keydown', 'KeyN');
+  assert.equal(input.consume().tallyAction, undefined);
 });

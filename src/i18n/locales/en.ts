@@ -164,6 +164,8 @@ export const en = {
   "tally.heal": "Heal",
   "tally.scope": "Scope",
   "tally.mode": "Mode",
+  "tally.mode.next": "Next mode",
+  "tally.mode.previous": "Previous mode",
   "tally.view": "View",
   "tally.partyLine": "Party: {rate} DPS · {deaths} deaths",
   "tally.outcome.ended": "Ended",

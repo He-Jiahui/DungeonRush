@@ -5,7 +5,7 @@ import type { UiCtx } from '../context';
 import { roleStyle } from '../components';
 import { Bar, flag, h, show, Txt } from '../dom';
 import { fmtClock, fmtCompact, ROLE_GLYPH } from '../format';
-import { accessibleRateLabel, actorLabel, modeLabel, rateLabel, sourceLabel, spanLabel } from '../tally/labels';
+import { accessibleRateLabel, actorLabel, modeLabel, rateLabel, sourceLabel, spanLabel, tallyKeyHints } from '../tally/labels';
 import { partyRows, RankOrder, rate } from '../tally/model';
 import { preferences } from '../tally/preferences';
 
@@ -75,14 +75,7 @@ export class TallyDock {
     );
     flag(this.el, 'is-quiet', stale || (!!view && view.spans().at(-1)?.end != null));
     if (changed) {
-      this.el.title = ['tallyView', 'tallyMode', 'tallySpan']
-        .map(
-          (key, i) =>
-            this.ctx.app.input.actionLabel(key as 'tallyView' | 'tallyMode' | 'tallySpan') +
-            ' · ' +
-            t((['tally.view', 'tally.mode', 'tally.scope'] as const)[i]),
-        )
-        .join(' / ');
+      this.el.title = tallyKeyHints(this.ctx.app.input);
       this.el.setAttribute('aria-label', t('tally.a11y.panel', { mode, span: scope }));
       this.notice.set(t('tally.a11y.changed', { mode, span: scope }) + ' · ' + t(`tally.view.${p.view}`));
     }

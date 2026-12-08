@@ -1,10 +1,14 @@
-import type { ISessionView, ReplicatedEntity } from '../../core/types';
+import type { IInput, ISessionView, ReplicatedEntity } from '../../core/types';
 import { getEnemy, hasEnemy } from '../../core/registry';
 import { t, tc } from '../../i18n';
 import type { Span, TallyMode } from '../../tally/types';
 import { abilityName, bossName, entityName, roomName, statusName } from '../content';
 import { comboName, fmtCompact, fmtInt } from '../format';
 
+export function tallyKeyHints(input: IInput): string {
+  return ([['tallyView', 'tally.view'], ['tallyMode', 'tally.mode.next'], ['tallyPrevious', 'tally.mode.previous'],
+    ['tallySpan', 'tally.scope']] as const).map(([action, label]) => input.actionLabel(action) + ' · ' + t(label)).join(' / ');
+}
 export const modeLabel = (mode: TallyMode) => t(`tally.mode.${mode}`);
 export function actorLabel(s: ISessionView, e: ReplicatedEntity) {
   return s.networked && e.kind === 'player' ? e.name : entityName(e);

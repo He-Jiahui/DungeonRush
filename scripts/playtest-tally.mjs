@@ -14,9 +14,9 @@ export async function tallyControls(page, check) {
     original.mode,
   );
   const forward = await key('n'),
-    back = await key('Shift+n');
+    back = await key('v');
   check(
-    'N and Shift-N cycle modes in opposite directions',
+    'N and V cycle modes in opposite directions',
     forward.mode !== original.mode && back.mode === original.mode,
   );
   const run = await key('b');
@@ -56,7 +56,7 @@ export async function tallyControls(page, check) {
   await page.setViewportSize(base);
   await wait(400);
   for (let i = 0; i < 12; i++) {
-    const state = await key(i % 2 ? 'Shift+n' : 'n');
+    const state = await key(i % 2 ? 'v' : 'n');
     costs.push(state.refreshMs);
   }
   costs.sort((a, b) => a - b);

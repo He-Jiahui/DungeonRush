@@ -5,7 +5,7 @@ import { MODES, type DeathRecap, type TallyMode, type TallyRow } from '../../tal
 import type { UiCtx } from '../context';
 import { h } from '../dom';
 import { fmtClock, fmtCompact, fmtInt } from '../format';
-import { actorLabel, modeLabel, peerLabel, sourceLabel, spanLabel } from '../tally/labels';
+import { actorLabel, modeLabel, peerLabel, sourceLabel, spanLabel, tallyKeyHints } from '../tally/labels';
 import { partyRows } from '../tally/model';
 import { preferences, setTallyPreferences } from '../tally/preferences';
 import { recapEntry } from '../tally/recap';
@@ -106,22 +106,7 @@ export class LedgerPage {
   ) {
     this.selected = preferences(ctx.app, s).span;
     this.actor = s.playerId;
-    const hints = h(
-      'small',
-      null,
-      [
-        ['tallyView', 'tally.view'],
-        ['tallyMode', 'tally.mode'],
-        ['tallySpan', 'tally.scope'],
-      ]
-        .map(
-          ([key, label]) =>
-            ctx.app.input.actionLabel(key as 'tallyView' | 'tallyMode' | 'tallySpan') +
-            ' · ' +
-            t(label as 'tally.view' | 'tally.mode' | 'tally.scope'),
-        )
-        .join(' / '),
-    );
+    const hints = h('small', null, tallyKeyHints(ctx.app.input));
     this.el.append(this.controls, hints, this.data, this.recaps);
     this.renderControls();
     this.refresh(true);

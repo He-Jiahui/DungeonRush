@@ -10,7 +10,8 @@ function actionName(action:Action) {
     case 'forward':case 'back':case 'left':case 'right':case 'jump':case 'pause':case 'lockTarget':case 'interact':return t(`input.${action}`);
     case 'dodge':return t('input.utility');
     case 'tallyView':return t('tally.name');
-    case 'tallyMode':return t('tally.mode');
+    case 'tallyMode':return t('tally.mode.next');
+    case 'tallyPrevious':return t('tally.mode.previous');
     case 'tallySpan':return t('tally.span.fight');
     default:return slotName(action);
   }

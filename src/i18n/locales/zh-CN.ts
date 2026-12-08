@@ -167,6 +167,8 @@ export const zhCN = {
     "tally.heal": "治疗",
     "tally.scope": "范围",
     "tally.mode": "模式",
+    "tally.mode.next": "下一个模式",
+    "tally.mode.previous": "上一个模式",
     "tally.view": "视图",
     "tally.partyLine": "队伍：{rate} DPS · 死亡{deaths}次",
     "tally.outcome.ended": "结束",

@@ -7,7 +7,7 @@ import {summaryFromProfile} from '../../src/meta/summary';
 import {readMessage} from '../../src/net/validate';
 import {PROTOCOL} from '../../src/net/protocol';
 installContent();
-test('protocol six admits a cross-role spec with four legal skills and rejects swapped roles and duplicate skills',()=>{
+test('protocol eight admits a cross-role spec with four legal skills and rejects swapped roles and duplicate skills',()=>{
  const profile=newProfile();profile.roles.paladin.spec=2;
  const spec=specOf({classKey:'paladin',spec:2});
  const message={type:'sit',bag:[],seat:'healer',classKey:'paladin',spec:2,loadout:spec.defaultLoadout,summary:summaryFromProfile(profile,'paladin')};

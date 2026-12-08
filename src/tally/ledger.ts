@@ -207,7 +207,7 @@ export class Ledger extends TallyStore {
         peer: who,
         hpAfter: Math.max(0, target.hp),
         hpMax: target.stats.maxHp,
-        periodic: !!s.statusId,
+        periodic: s.type === 'heal' ? !!s.hot : !!s.statusId,
         ...(s.type === 'damage' && s.killed ? { lethal: true as const } : {}),
       });
   }

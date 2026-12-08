@@ -785,7 +785,7 @@ export class World implements IWorld {
     if(actual<=0)return;
     for(const bearer of this.party())if(bearer!==target && bearer.team===src.team){
       for(const s of bearer.statuses){const link=getStatus(s.id).convert;
-        if(link?.event===event && s.srcId===src.id)this.healInternal(src,bearer,actual*link.pct,{raw:true,abilityId:s.id},true);
+        if(link?.event===event && s.srcId===src.id)this.healInternal(src,bearer,actual*link.pct,{raw:true,statusId:s.id},true);
       }
     }
   }
@@ -804,7 +804,7 @@ export class World implements IWorld {
     if (this.hasStatus(target,'st.e.litany')) amt = Math.round(amt*.8);
     const actual = Math.max(0, Math.min(amt, target.stats.maxHp - target.hp));
     if (actual > 0) target.hp += actual;
-    if (this.tracksTally) this.emitTally({type:'heal', srcId:src?.id ?? null, targetId:target.id, healed:actual, overheal:amt-actual, crit, abilityId:opts.abilityId, statusId:opts.statusId});
+    if (this.tracksTally) this.emitTally({type:'heal', srcId:src?.id ?? null, targetId:target.id, healed:actual, overheal:amt-actual, crit, hot:opts.hot, abilityId:opts.abilityId, statusId:opts.statusId});
     if (actual <= 0) return 0;
     if (src) {
       src.meters.healingDone += actual;
@@ -815,7 +815,9 @@ export class World implements IWorld {
       }
     }
     const ev: SimEvent = { type: 'heal', srcId: src ? src.id : null, targetId: target.id, amount: actual, crit, pos: { x: target.pos.x, z: target.pos.z } };
-    if (opts.abilityId !== undefined) ev.abilityId = opts.abilityId;
+    // Public conversion events historically carry the linking status in abilityId.
+    const eventSource = converted ? opts.statusId : opts.abilityId;
+    if (eventSource !== undefined) ev.abilityId = eventSource;
     if (opts.hot) ev.hot = true;
     this.emit(ev);
     if(src&&!converted)this.convertHealing('heal',src,target,actual);

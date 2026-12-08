@@ -49,7 +49,12 @@ export class Input implements IInput {
   private bindings: BindMap = KEY_BINDINGS;
   private jump=false;
   applySettings(settings:Pick<Settings,'bindMode'|'customBinds'>):void {
-    this.bindings=bindingsFor(settings);this.resetHeld();this.clearEdges();
+    const before = this.bindings, next = bindingsFor(settings);
+    this.bindings = next; // Keep the preferred label even if only the order of aliases changed.
+    if (before === next || (Object.keys(before).length === Object.keys(next).length &&
+        Object.entries(next).every(([code, action]) => before[code] === action))) return;
+    this.resetHeld();
+    this.clearEdges();
   }
   private env: InputEnv | null = null;
   private target: (Target & { requestPointerLock?: () => unknown }) | null = null;
@@ -202,7 +207,8 @@ export class Input implements IInput {
     } else if (action === 'jump') this.jump=true;
     else if (action === 'lockTarget') this.lockTarget = true;
     else if (action === 'tallyView') this.tallyAction = 'view';
-    else if (action === 'tallyMode') this.tallyAction = e.shiftKey ? 'previous' : 'next';
+    else if (action === 'tallyMode') this.tallyAction = 'next';
+    else if (action === 'tallyPrevious') this.tallyAction = 'previous';
     else if (action === 'tallySpan') this.tallyAction = 'span';
     else if (action === 'interact') this.interact = true;
   }
@@ -382,10 +388,11 @@ export class Input implements IInput {
       case 'interact': return pad?'Back':this.keyLabel(codeForSlot(action,this.bindings) ?? '');
       case 'pause':
         return pad ? 'Start' : this.keyLabel('Escape');
-      case 'tallyView': return pad ? 'D-pad ←' : this.keyLabel('KeyM');
-      case 'tallyMode': return pad ? 'D-pad →' : this.keyLabel('KeyN');
-      case 'tallySpan': return this.keyLabel('KeyB');
+      case 'tallyView': if (pad) return 'D-pad ←'; break;
+      case 'tallyMode': if (pad) return 'D-pad →'; break;
+      case 'tallyPrevious': case 'tallySpan': break;
     }
+    return this.keyLabel(codeForSlot(action, this.bindings) ?? '');
   }
 
   private keyLabel(code: string): string {
