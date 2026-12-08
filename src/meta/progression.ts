@@ -21,7 +21,8 @@ import type { Msg } from '../i18n/types';
 import type {
   Role, RoleSummary, AbilityDef, ClassDef, ClassKey, EffectDef, GearSlot, Item, PartyMemberSpec, Profile, Scaling, Shape, SlotKey, StatMod, Stats, TalentDef, TalentMod,
 } from '../core/types';
-import { CLASS_ROLE, GEAR_SLOTS, EQUIPPED_SLOTS } from '../core/types';
+import { LEGACY_HIT_SHARE } from '../core/damage';
+import { CLASS_APTITUDE, CLASS_ROLE, GEAR_SLOTS, EQUIPPED_SLOTS } from '../core/types';
 import { getAbility, getClass, getStatus, hasStatusDef } from '../core/registry';
 import { applyStatMods } from '../core/stats';
 import { COMPANION_TALENT_ORDER, RARITY, STARTER_BASES, STARTER_ILVL, getItemBase, makeItem, perkActiveFor, registerClassContent } from '../data';
@@ -164,10 +165,12 @@ function rankedStatMods(mods: readonly TalentMod[], rank: number, out: StatMod[]
 /** class base grown by level (gear and talents excluded) */
 export function levelStats(cls: ClassDef, level: number): Stats {
   const l = Math.min(LEVEL_CAP, Math.max(1, level));
+  const power = Math.round(cls.baseStats.power * (1 + POWER_PER_LEVEL * (l - 1)) * 10) / 10;
+  const {coef} = CLASS_APTITUDE[cls.key];
   return {
     ...cls.baseStats,
     maxHp: Math.round(cls.baseStats.maxHp * (1 + HP_PER_LEVEL * (l - 1))),
-    power: Math.round(cls.baseStats.power * (1 + POWER_PER_LEVEL * (l - 1)) * 10) / 10,
+    power, weaponHit: power * LEGACY_HIT_SHARE, mainAttr: coef, attrCoef: coef,
   };
 }
 

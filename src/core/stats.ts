@@ -1,10 +1,13 @@
 import type { StatMod, Stats } from './types';
 
+import { aptitude, BASE_CRIT_CHANCE, LEGACY_HIT_SHARE } from './damage';
+
 export const ARMOR_CAP = 0.75;
 
 export function defaultStats(over: Partial<Stats> = {}): Stats {
   return {
-    maxHp: 100, power: 10, armor: 0, haste: 0, crit: 0.05, critMult: 1.75, moveSpeed: 4,
+    weaponHit: 0, mainAttr: 0, attrCoef: 0, gather: 0,
+    maxHp: 100, power: 10, armor: 0, haste: 0, crit: BASE_CRIT_CHANCE, critMult: 1.75, moveSpeed: 4,
     healPower: 1, damageDealtMult: 1, damageTakenMult: 1, threatMult: 1, maxResource: 0, resourceRegen: 0, poise: 0,
     ...over,
   };
@@ -13,8 +16,12 @@ export function defaultStats(over: Partial<Stats> = {}): Stats {
 /** final = (base + Σ add) × Π mul, with armor/crit/haste clamped to sane ranges. Never mutates base. */
 export function applyStatMods(base: Stats, mods: readonly StatMod[]): Stats {
   const out: Stats = { ...base };
-  for (const m of mods) if (m.add) out[m.stat] += m.add;
-  for (const m of mods) if (m.mul !== undefined) out[m.stat] *= m.mul;
+  for (const m of mods) if (m.add) {
+    if (base.attrCoef > 0 && m.stat === 'power') out.weaponHit += m.add * LEGACY_HIT_SHARE;
+    else out[m.stat] += m.add;
+  }
+  for (const m of mods) if (m.mul !== undefined) out[base.attrCoef > 0 && m.stat === 'power' ? 'weaponHit' : m.stat] *= m.mul;
+  if (base.attrCoef > 0) out.power = out.weaponHit * aptitude(out.mainAttr, base.attrCoef);
   out.armor = Math.min(ARMOR_CAP, Math.max(-1, out.armor));
   out.crit = Math.min(1, Math.max(0, out.crit));
   out.haste = Math.max(-0.75, out.haste);

@@ -37,6 +37,13 @@ export const CLASS_ROLE: Readonly<Record<ClassKey, Role>> = {
   tank: 'tank', paladin: 'tank', dps: 'dps', rogue: 'dps', mage: 'dps', ashbinder: 'dps', snarewright: 'dps', galecarver: 'dps',
   healer: 'healer', priest: 'healer', hollowmask:'tank', hawkreeve:'dps',
 };
+export type MainAttr = 'brawn' | 'deftness' | 'acuity';
+export const CLASS_APTITUDE: Readonly<Record<ClassKey, {attr: MainAttr; coef: number}>> = {
+  tank: {attr:'brawn',coef:345}, paladin: {attr:'brawn',coef:345},
+  dps: {attr:'deftness',coef:300}, rogue: {attr:'deftness',coef:300}, snarewright: {attr:'deftness',coef:300},
+  mage: {attr:'acuity',coef:300}, ashbinder: {attr:'acuity',coef:300}, galecarver: {attr:'acuity',coef:315},
+  healer: {attr:'acuity',coef:330}, priest: {attr:'acuity',coef:330},
+};
 export const isClassKey = (v: unknown): v is ClassKey => typeof v === 'string' && Object.prototype.hasOwnProperty.call(CLASS_ROLE, v);
 /** classes that can fill a seat, founding class first */
 export const classesForRole = (role: Role): ClassKey[] => CLASS_KEYS.filter((k) => CLASS_ROLE[k] === role).sort((a, b) => (a === role ? -1 : b === role ? 1 : 0));
@@ -68,6 +75,7 @@ export interface Rng {
 // ───────────────────────────── stats ─────────────────────────────
 
 export interface Stats {
+  weaponHit: number; mainAttr: number; attrCoef: number; gather: number;
   maxHp: number;
   /** offensive scalar; ability amounts are coefficients of power. Baseline player power is 100. */
   power: number;

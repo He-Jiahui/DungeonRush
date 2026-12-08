@@ -1,5 +1,6 @@
 import { hardControl, protectedControl, immuneToMaterial } from './materialStatuses';
 import { BODY_CAP, engaged, collapse, gatheringDeath, resetChainIfQuiet } from './gathering';
+import { resolveHit, gatherZone, compoundZone } from '../core/damage';
 import type { Msg } from '../i18n/types';
 import { applyStatMods, defaultStats, ARMOR_CAP } from '../core/stats';
 import { getAbility, getBrainFactory, getClass, getEnemy, getStatus, hasAbility, hasBrain, hasClass } from '../core/registry';
@@ -434,7 +435,7 @@ export class World implements IWorld {
     if (!periodic) return;
     const caster = src ?? target;
     let amount = this.evalScaling(periodic, caster, target) * amountMult;
-    if (def.dot && src) amount *= src.stats.damageDealtMult;
+    if (def.dot && src) amount = amount * gatherZone(src.stats.gather, []) * compoundZone(src.stats.damageDealtMult, []);
     if (def.hot && src) amount *= src.stats.healPower;
     this.rt(target).snaps.set(def.id, finiteOr(amount, 0));
   }
@@ -574,52 +575,60 @@ export class World implements IWorld {
       }
       return res;
     }
-    let amt = amount;
-    let crit = false;
-    if (!opts.raw && src) {
-      amt *= src.stats.damageDealtMult;
-      if (!opts.dot && !redirected && src.team !== target.team) {
-        for (const instance of src.statuses.slice()) {
-          const hit = getStatus(instance.id).nextHit;
-          if (!hit) continue;
-          amt *= hit.multiplier ?? 1;
-          if (--instance.stacks <= 0) this.removeStatus(src, instance.id);
-          if (hit.effects) this.applyEffects(src, hit.effects, {target, abilityId: instance.id});
-        }
-        for (const mark of target.statuses) {
-          const bonus = getStatus(mark.id).finisherBonus;
-          if (bonus && mark.srcId === src.id && opts.abilityId && bonus.abilities.includes(opts.abilityId)) amt *= bonus.multiplier;
-        }
+    const attacker = opts.raw ? null : src;
+    const crit = !!attacker && opts.canCrit !== false && !opts.dot && this.rng.chance(attacker.stats.crit);
+    const compound: number[] = [];
+    if (attacker && !opts.dot && !redirected && attacker.team !== target.team) {
+      for (const instance of attacker.statuses.slice()) {
+        const next = getStatus(instance.id).nextHit;
+        if (!next) continue;
+        compound.push((next.multiplier ?? 1) - 1);
+        if (--instance.stacks <= 0) this.removeStatus(attacker, instance.id);
+        if (next.effects) this.applyEffects(attacker, next.effects, {target, abilityId: instance.id});
       }
-      if (opts.canCrit !== false && !opts.dot && this.rng.chance(src.stats.crit)) {
-        crit = true;
-        amt *= src.stats.critMult;
+      for (const mark of target.statuses) {
+        const bonus = getStatus(mark.id).finisherBonus;
+        if (bonus && mark.srcId === attacker.id && opts.abilityId && bonus.abilities.includes(opts.abilityId)) compound.push(bonus.multiplier - 1);
       }
     }
-    if(!redirected)for(const s of target.statuses){
-      const link=getStatus(s.id).redirect, protector=s.srcId===null?undefined:this.byId.get(s.srcId);
-      if(!link||!protector?.alive||protector===target||protector.team!==target.team)continue;
-      const share=amt*clamp(link.pct,0,1);
-      if(share>0)this.damageInternal(src,protector,share,{...opts,raw:true,canCrit:false,knockback:0,stagger:0},true);
-      amt-=share;break;
+    let sceneTaken = target.stats.damageTakenMult;
+    if (src && target.defId.endsWith('.watch.liveryman') && Math.cos(yawTo(target.pos,src.pos)-target.yaw)>0 && this.query(target.pos,2.1,e=>e!==target && e.defId===target.defId).length) sceneTaken *= .7;
+    if (src && !opts.dot) {
+      const front = (src.pos.x - target.pos.x) * Math.sin(target.yaw) + (src.pos.z - target.pos.z) * Math.cos(target.yaw) > 0;
+      if (front) for (const s of target.statuses) {
+        const dr = getStatus(s.id).frontReduction;
+        if (dr) sceneTaken *= 1 - clamp(dr, 0, 1);
+      }
     }
-    if(amt<=0)return res;
-    if (!opts.ignoreArmor) amt *= 1 - clamp(target.stats.armor, -1, ARMOR_CAP);
-    if (src && target.defId.endsWith('.watch.liveryman') && Math.cos(yawTo(target.pos,src.pos)-target.yaw)>0 && this.query(target.pos,2.1,e=>e!==target && e.defId===target.defId).length) amt*=.7;
-    if(src && !opts.dot){const front=(src.pos.x-target.pos.x)*Math.sin(target.yaw)+(src.pos.z-target.pos.z)*Math.cos(target.yaw)>0;
-      if(front)for(const s of target.statuses){const dr=getStatus(s.id).frontReduction;if(dr)amt*=1-clamp(dr,0,1);}}
     for (const status of target.statuses) {
       const weakness = getStatus(status.id).schoolVulnerability;
-      if (weakness?.school === school) amt *= weakness.multiplier;
+      if (weakness?.school === school) sceneTaken *= weakness.multiplier;
     }
-    amt *= target.stats.damageTakenMult;
-    if (typeof target.custom.roadGuard === 'number') amt *= target.custom.roadGuard;
-    amt = Math.max(1, Math.round(finiteOr(amt, 1)));
+    if (typeof target.custom.roadGuard === 'number') sceneTaken *= target.custom.roadGuard;
+    const probe = resolveHit({strike: amount, gatherBase: attacker?.stats.gather ?? 0, gather: [],
+      compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: false,
+      armor: 0, taken: 1, shield: 0});
+    let strike = amount;
+    if (!redirected) {
+      for (const s of target.statuses) {
+        const link = getStatus(s.id).redirect, protector = s.srcId === null ? undefined : this.byId.get(s.srcId);
+        if (!link || !protector?.alive || protector === target || protector.team !== target.team) continue;
+        const share = probe.preGuard * clamp(link.pct, 0, 1);
+        if (share > 0) this.damageInternal(src, protector, share, {...opts, raw: true, canCrit: false, knockback: 0, stagger: 0}, true);
+        strike = amount * (1 - clamp(link.pct, 0, 1));
+        break;
+      }
+    }
+    if (strike <= 0) return res;
+    const hit = resolveHit({strike, gatherBase: attacker?.stats.gather ?? 0, gather: [],
+      compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: false,
+      armor: opts.ignoreArmor ? 0 : clamp(target.stats.armor, -1, ARMOR_CAP), taken: sceneTaken, shield: target.shield,
+      legacy: {critMult: attacker?.stats.critMult, shieldAfterGuard: true}});
 
     const r = this.rt(target);
     let absorbed = 0;
     if (target.shield > 0 && r.shields.length) {
-      let left = amt;
+      let left = hit.absorbed;
       for (const sh of r.shields) {
         if (left <= 0) break;
         const take = Math.min(sh.amount, left);
@@ -634,7 +643,7 @@ export class World implements IWorld {
       target.shield = r.shields.reduce((a, s) => a + s.amount, 0);
       for(const sh of ended)this.shieldEnded(target,sh);
     }
-    const hpLoss = amt - absorbed;
+    const hpLoss = hit.hp;
     const before = target.hp;
     target.hp -= hpLoss;
     if(hpLoss>0)for(const s of target.statuses.slice())if(getStatus(s.id).breakOnDamage)this.removeStatus(target,s.id);

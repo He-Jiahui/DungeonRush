@@ -258,6 +258,7 @@ export const MAGE: ClassDef = {
   color: INDIGO, resourceName: 'Ink', resourceColor: 0x7f9cff,
   // level-1 values before starter gear; frailer than the Vesperblade (less health, armor and poise), same power
   baseStats: {
+    weaponHit: 0, mainAttr: 0, attrCoef: 0, gather: 0,
     maxHp: 800, power: 90, armor: 0.06, haste: 0, crit: 0.05, critMult: 1.75, moveSpeed: 5.8, healPower: 1,
     damageDealtMult: 1, damageTakenMult: 1, threatMult: 1, maxResource: 100, resourceRegen: 5, poise: 90,
   },

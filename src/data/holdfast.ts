@@ -211,6 +211,7 @@ export const HOLDFAST: ClassDef = {
   color: STEEL, resourceName: 'Grit', resourceColor: 0x6fa8ff,
   // level-1 values before starter gear (starter gear adds +10 power, +100 max health, +1.5% armor, +0.5 Grit/s)
   baseStats: {
+    weaponHit: 0, mainAttr: 0, attrCoef: 0, gather: 0,
     maxHp: 1600, power: 90, armor: 0.285, haste: 0, crit: 0.05, critMult: 1.75, moveSpeed: 6, healPower: 1,
     damageDealtMult: 1, damageTakenMult: 1, threatMult: 4, maxResource: 100, resourceRegen: 1.5, poise: 240,
   },

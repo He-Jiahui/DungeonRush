@@ -125,6 +125,10 @@ export const SLOT_GLYPH: Record<GearSlot, string> = { weapon: '\u{1F5E1}\uFE0F',
 // ───────────── stats ─────────────
 
 const STAT_LABEL_KEYS = {
+  weaponHit: 'fmt.stat.weaponHit',
+  mainAttr: 'fmt.stat.mainAttr',
+  attrCoef: 'fmt.stat.attrCoef',
+  gather: 'fmt.stat.gather',
   maxHp: 'fmt.stat.maxHp',
   power: 'fmt.stat.power',
   armor: 'fmt.stat.armor',

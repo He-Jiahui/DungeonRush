@@ -268,6 +268,7 @@ export const ASHBINDER: ClassDef = {
   color: SCARLET, resourceName: 'Kindling', resourceColor: 0xff8a2a,
   // level-1 values before starter gear: frail like the Mage, slightly more health for the long Cinderheart wind-up
   baseStats: {
+    weaponHit: 0, mainAttr: 0, attrCoef: 0, gather: 0,
     maxHp: 820, power: 90, armor: 0.06, haste: 0, crit: 0.05, critMult: 1.75, moveSpeed: 5.8, healPower: 1,
     damageDealtMult: 1, damageTakenMult: 1, threatMult: 1, maxResource: 100, resourceRegen: 5, poise: 90,
   },

@@ -270,6 +270,7 @@ export const PALADIN: ClassDef = {
   // level-1 values before starter gear. Holdfast's band: slightly less health, armor and poise, because the
   // paladin heals itself (Kept Oath, Sanctus Knell, Unbowed) and blocks with Ringing Guard
   baseStats: {
+    weaponHit: 0, mainAttr: 0, attrCoef: 0, gather: 0,
     maxHp: 1550, power: 88, armor: 0.27, haste: 0, crit: 0.05, critMult: 1.75, moveSpeed: 6, healPower: 1,
     damageDealtMult: 1, damageTakenMult: 1, threatMult: 4, maxResource: 100, resourceRegen: 1, poise: 220,
   },
