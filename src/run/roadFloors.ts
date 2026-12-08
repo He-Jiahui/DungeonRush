@@ -130,7 +130,7 @@ export function roadFloors(world: IWorld, bp: Blueprint, state: RunState) {
       if (
         target?.alive && target.inCombat &&
         ((target.defId === 'boss.hosteller' && target.custom.roadGuard === 0) ||
-          (target.tags.includes('lingerers') && target.custom.roadGuard === 0.3)) &&
+          (target.tags.includes('lingerers') && target.custom.roadGuard === 0.3 && world.topThreat(target)?.id === e.id)) &&
         (e.kind !== 'player' || state.options.autoplay)
       ) {
         const goal = patches

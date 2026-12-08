@@ -466,3 +466,25 @@ test('merge-gates: isolated simulation facts veto each gate, and one legal candi
     }
   }
 });
+
+test('t726u: only the complete founding variant at its own site can exceed the Band 1 caps', async () => {
+  const { nativeException, legal, carried, costs } = await import('../../src/mechanics/composition');
+  const { getBlueprint } = await import('../../src/run/dungeons');
+  const table = getBlueprint('dg.emberfall').tables['ember.pack'];
+  const s = { dungeon: 'dg.emberfall', site: 'gallery@65,81', seed: 242, table, budget: 11, phase: 'Middle' as const, depth: 1, solo: false, small: false, eliteId: table.elite.id, elite: true, required: [table.elite.id], greatLeft: 0, met: new Set<string>() };
+  const bodies = [table.elite.id,'mob.ember.thrall','mob.ember.acolyte','mob.ember.thrall'].map(id=>({id,opts:{}}));
+  assert.deepEqual(costs(carried(bodies),1),{ask:8,breakers:3});assert.ok(nativeException(bodies,s));
+  assert.ok(!legal(bodies,{...s,site:'gallery@60,62'}));assert.ok(!legal(bodies,{...s,seed:243}));
+  assert.ok(!legal([...bodies,bodies[1]],s));assert.ok(!legal([{...bodies[0],opts:{abilities:['mech.007']}},...bodies.slice(1)],s));
+  const ordinary=['mob.ember.thrall','mob.ember.hound'].map(id=>({id,opts:{}}));
+  assert.ok(!legal(ordinary,s));assert.ok(legal(ordinary,{...s,met:new Set(['MP-102','MP-022'])}));
+});
+
+test('Unbridled shows its later rush dim until the second phase',async()=>{
+  const {laterBossSigns}=await import('../../src/mechanics/signs');
+  const w=arenaWorld(),boss=w.spawnEnemy('boss.unbridled',{x:18,z:18});
+  assert.ok(signStrip(boss,'tank',1,'boss',true).includes('mech.sign.rush'));
+  assert.ok(laterBossSigns(boss,1).has('mech.sign.rush'));
+  assert.ok(!laterBossSigns(boss,1).has('mech.sign.bolt'));
+  assert.ok(!laterBossSigns(boss,2).has('mech.sign.rush'));
+});

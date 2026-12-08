@@ -215,7 +215,7 @@ export function analyzeKit(self: Entity): Kit {
     ult: all.find((k) => k.ult) ?? null,
     interrupts: pick((k) => k.interrupt),
     controls:pick(k=>k.control), guardsAlly:pick(k=>k.guardsAlly),
-    taunts: pick((k) => k.taunt && !k.ult),
+    taunts: pick((k) => k.taunt),
     mobility: pick((k) => k.mobility),
     escapes: pick((k) => k.escape),
     defensives: pick((k) => k.dodge ? !k.def.hudTags?.includes('mobility') && k.dashDistance===0 : k.defensive),

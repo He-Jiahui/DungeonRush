@@ -52,7 +52,7 @@ export const skills: AbilityDef[] = [
   skill("kb.crucible", "Crucible Bolt", "Charge a heavy bolt and detonate primers on impact. Costs 35 Kindling.",
     ["single_damage"], "enemy", 26, 6, -35, [damage(230),detonate(140)], {castTime:1,tags:['heavy','ranged','detonator']}),
   skill("kb.ult", "Blow the Kiln", "Blast enemies away and briefly empower Crucible Bolt.",
-    ["aoe_damage", "empower"], "none", 6, 60, 0, [damage(150,circle(6)),{type:'displace',mode:'push',shape:circle(6),distance:4},self('st.ash.openkiln')], {tags:['ultimate','aoe']}),
+    ["aoe_damage", "empower", "crowd_control"], "none", 6, 60, 0, [damage(150,circle(6)),{type:'displace',mode:'push',shape:circle(6),distance:4},self('st.ash.openkiln')], {tags:['ultimate','aoe']}),
   skill("kb.vent", "Vent", "Rocket backward and burn enemies where you stood. 2 charges.",
     ["mobility", "aoe_damage"], "direction", 8, 6, 0, [damage(40,circle(3)),dash(8,'back',true)], dodge),
   skill("fl.hound", "Bind Coalhound", "Bind a hound that pursues your target and periodically Ignites it. Costs 30 Kindling.",

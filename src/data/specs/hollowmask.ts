@@ -66,7 +66,7 @@ export const skills: AbilityDef[] = [
   skill("sh.sethard", "Set Hard", "Harden your mask, gain Rind and resist damage. 2 charges.",
     ["damage_reduction"], "none", 0, 7, 0, [addRind(2),self('st.mask.hard')], dodge),
   skill("rm.spore", "Sporeburst", "Burst spores around an enemy to interrupt and slow the pack. Restores 10 Resin.",
-    ["interrupt", "aoe_damage"], "enemy", 20, 9, 10, [damage(50,circle(6,'target'),[interrupt(3),status('st.mask.slow')])], {tags:['heavy','interrupt']}),
+    ["crowd_control", "interrupt", "aoe_damage"], "enemy", 20, 9, 10, [damage(50,circle(6,'target'),[interrupt(3),status('st.mask.slow')])], {tags:['heavy','interrupt']}),
   skill("rm.ult", "Spring Returns", "Revive fallen allies and channel healing Blooms around you.",
     ["revive", "group_heal"], "none", 20, 90, 0, [{type:'revive',shape:circle(20),hpPct:.4}], {tags:['ultimate','revive'],channel:{duration:4,interval:1},channelEffects:[heal(70,circle(20)),status(bloom,circle(20))]}),
   skill("rm.petal", "Petalfall", "Recover health and plant Blooms on yourself and the nearest ally. 2 charges.",

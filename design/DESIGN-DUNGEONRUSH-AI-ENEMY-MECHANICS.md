@@ -1105,17 +1105,29 @@ them. Each dungeon therefore teaches before it tests.
 
 ### Band 1 founding native exceptions (John t726u, December 8, 2026)
 
-Only the following `dg.emberfall` authored elites may exceed §6.4 and C10. Match the entire final body multiset, dungeon, depth, site and any listed seed. No overlay, extra pattern or other conflict is exempt. MP-011 is retained below its library band **only** as the listed native quake. The first-meet exemption covers only unseen members of that exact pattern set; the encounter never teaches those patterns as solitary exposures. All §9.5 tolerances remain unchanged.
+Only the following authored formations may exceed §6.4 and C10. Match the entire final body multiset, dungeon, depth, site and any listed seed. No overlay, extra pattern or other conflict is exempt. MP-011 is retained below its library band **only** as the listed native quake. The first-meet exemption covers only unseen members of that exact pattern set; the encounter never teaches those patterns as solitary exposures. All §9.5 tolerances remain unchanged.
 
 | Room / phase / authored site | Depth and seed | Exact final members | Native patterns | Ask (over 3) | Breakers (over 1) |
 | --- | --- | --- | --- | ---: | ---: |
-| gallery@65,81 / Middle / PR-04 authored elite | 1, 2; any seed | 1 × `mob.ember.crusher`, 2 × `mob.ember.slinger` | MP-079, MP-011 | 4 (+1) | 2 (+1) |
-| gallery@79,73 / Middle / PR-04 authored elite | 1, 2; any seed | 1 × `mob.ember.crusher`, 2 × `mob.ember.slinger` | MP-079, MP-011 | 4 (+1) | 2 (+1) |
-| crucible#wave4 / Threshold / PR-14 last wave | 1, 2; any seed | 1 × `mob.ember.crusher`, 2 × `mob.ember.slinger` | MP-079, MP-011 | 4 (+1) | 2 (+1) |
-| gallery@65,81 / Middle / PR-04 authored elite | 1; 242 | 1 × `mob.ember.crusher`, 2 × `mob.ember.thrall`, 1 × `mob.ember.acolyte` | MP-079, MP-011, MP-102, MP-001, MP-048 | 8 (+5) | 3 (+2) |
-| gallery@79,73 / Middle / PR-04 authored elite | 1; 242 | 1 × `mob.ember.crusher`, 2 × `mob.ember.slinger`, 1 × `mob.ember.acolyte` | MP-079, MP-011, MP-001, MP-048 | 7 (+4) | 3 (+2) |
+| gallery@65,81 / Middle / authored elite in Shift Court | 1, 2; any seed | 1 × `mob.ember.crusher`, 2 × `mob.ember.slinger` | MP-079, MP-011 | 4 (+1) | 2 (+1) |
+| gallery@79,73 / Middle / authored elite in Shift Court | 1, 2; any seed | 1 × `mob.ember.crusher`, 2 × `mob.ember.slinger` | MP-079, MP-011 | 4 (+1) | 2 (+1) |
+| crucible#wave6 / Threshold / PR-12 final Led wave | 1, 2; any seed | 1 × `mob.ember.crusher`, 2 × `mob.ember.slinger` | MP-079, MP-011 | 4 (+1) | 2 (+1) |
+| gallery@65,81 / Middle / authored elite in Shift Court | 1; 242 | 1 × `mob.ember.crusher`, 2 × `mob.ember.thrall`, 1 × `mob.ember.acolyte` | MP-079, MP-011, MP-102, MP-001, MP-048 | 8 (+5) | 3 (+2) |
+| gallery@79,73 / Middle / authored elite in Shift Court | 1; 242 | 1 × `mob.ember.crusher`, 2 × `mob.ember.slinger`, 1 × `mob.ember.acolyte` | MP-079, MP-011, MP-001, MP-048 | 7 (+4) | 3 (+2) |
 
-Native bindings: `mob.ember.crusher`: `e.crusher.slam` → MP-079, `e.crusher.quake` → MP-011; `mob.ember.thrall`: `e.thrall.cleave` → MP-102; `mob.ember.acolyte`: `e.acolyte.bolt` → MP-001, `e.acolyte.stoke` → MP-048; `mob.ember.slinger`: no registered ask. Seed 242 depth 1 Gallery anchors correspond to packs 1004 and 1005 respectively. Optional pack 1006 is excluded. The other five founding dungeons need no native exception: their tables provide escorts compatible with their required lead.
+Native bindings: `mob.ember.crusher`: `e.crusher.slam` → MP-079, `e.crusher.quake` → MP-011; `mob.ember.thrall`: `e.thrall.cleave` → MP-102; `mob.ember.acolyte`: `e.acolyte.bolt` → MP-001, `e.acolyte.stoke` → MP-048; `mob.ember.slinger`: no registered ask. Seed 242 depth 1 Gallery anchors correspond to packs 1004 and 1005 respectively. Optional pack 1006 is excluded.
+
+On official main `a2e923f`, the Crucible has six streams; only stream 6 is the founding elite. Three other authored formations need C10 alone. The exact sites follow (one-based wave indices; depths 1–2, any seed). All have ask 3/3, Breakers 1/1, zero excess on both. Only the two named patterns may co-occur before being taught; the exception does not confer discovery.
+
+- `dg.emberfall` Approach `bellows#wave1`: 1 × `mob.ember.acolyte`, 1 × `mob.ember.slinger`; `e.acolyte.bolt` → MP-001, `e.acolyte.stoke` → MP-048.
+- `dg.emberfall` Approach `bellows#wave2`: 1 × `mob.ember.acolyte`, 1 × `mob.ember.slinger`; `e.acolyte.bolt` → MP-001, `e.acolyte.stoke` → MP-048.
+- `dg.emberfall` Approach `bellows#wave3`: 1 × `mob.ember.acolyte`, 1 × `mob.ember.slinger`; `e.acolyte.bolt` → MP-001, `e.acolyte.stoke` → MP-048.
+- `dg.reliquary` Threshold `choir#wave1`: 1 × `mob.tide.chanter`; `e.chanter.dirge` → MP-006, `e.chanter.veil` → MP-035.
+- `dg.reliquary` Threshold `choir#wave2`: 1 × `mob.tide.chanter`; `e.chanter.dirge` → MP-006, `e.chanter.veil` → MP-035.
+- `dg.reliquary` Threshold `choir#wave3`: 1 × `mob.tide.chanter`; `e.chanter.dirge` → MP-006, `e.chanter.veil` → MP-035.
+- `dg.reliquary` Threshold `choir#wave4`: 1 × `mob.tide.chanter`; `e.chanter.dirge` → MP-006, `e.chanter.veil` → MP-035.
+- `dg.moonwake` Middle `scriptorium@52,125`: 1 × `mob.moon.templar`, 1 × `mob.moon.cantor`, 1 × `mob.moon.vigilant`; `e.templar.charge` → MP-021, `e.cantor.reproach` → MP-001.
+- `dg.moonwake` Middle `scriptorium@44,139`: 1 × `mob.moon.templar`, 1 × `mob.moon.cantor`, 1 × `mob.moon.vigilant`; `e.templar.charge` → MP-021, `e.cantor.reproach` → MP-001.
 
 **The density dial (AEM-D17).** Today's packs are sparse: a corridor pack for a party of five is 3 to 5 bodies and
 the cap is 7. The dial adds bodies and thins each one, so a pull reads as a crowd while the pack's total health

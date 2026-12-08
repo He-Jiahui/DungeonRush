@@ -1,7 +1,7 @@
 import {getStatus,hasStatusDef} from '../../core/registry';
 import {slotAction,detonationReady,readyEdge} from '../../view/cues';
 import {interactPrompt} from '../beatLabels';
-import {signFrame,signStrip} from '../../mechanics/signs';
+import {laterBossSigns,signFrame,signStrip} from '../../mechanics/signs';
 import {glyph} from '../glyphs/mech';
 import {tokenLabel} from '../screens/folio';
 import type {Settings} from '../../core/types';
@@ -338,9 +338,10 @@ export class PartyFrames {
 
 function frameSigns(el:HTMLElement,session:ISessionView,e:ReplicatedEntity,place:'boss'|'target',mode:Settings['enemySigns']) {
   const ids=signStrip(e,session.player.role??'dps',session.options.depth,place,true,mode);
-  const key=ids.map(id=>id+':'+signFrame(e,id)).join('|');
+  const dim=place==='boss'?laterBossSigns(e,session.run.bossPhase):new Set<string>();
+  const key=ids.map(id=>id+':'+signFrame(e,id)+':'+dim.has(id)).join('|');
   if(el.dataset.signs===key)return;
-  el.replaceChildren(...ids.map(id=>{const state=signFrame(e,id),svg=glyph(id,tokenLabel(id));svg.dataset.frame=state;return svg;}));el.dataset.signs=key;
+  el.replaceChildren(...ids.map(id=>{const state=signFrame(e,id),svg=glyph(id,tokenLabel(id));svg.dataset.frame=state;if(dim.has(id))svg.style.opacity='.4';return svg;}));el.dataset.signs=key;
 }
 export class BossFrame {
   private readonly signs=h('span',{class:'dr-folio-glyphs'});

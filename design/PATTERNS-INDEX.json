@@ -5027,8 +5027,6 @@
  },
  "band1Grandfather": {
   "authority": "t726u",
-  "dungeon": "dg.emberfall",
-  "requiresAuthoredElite": true,
   "moves": {
    "mob.ember.crusher": {
     "e.crusher.slam": "MP-079",
@@ -5041,7 +5039,18 @@
     "e.acolyte.bolt": "MP-001",
     "e.acolyte.stoke": "MP-048"
    },
-   "mob.ember.slinger": {}
+   "mob.ember.slinger": {},
+   "mob.moon.vigilant": {},
+   "mob.moon.templar": {
+    "e.templar.charge": "MP-021"
+   },
+   "mob.moon.cantor": {
+    "e.cantor.reproach": "MP-001"
+   },
+   "mob.tide.chanter": {
+    "e.chanter.dirge": "MP-006",
+    "e.chanter.veil": "MP-035"
+   }
   },
   "variants": [
    {
@@ -5056,7 +5065,11 @@
      "mob.ember.slinger": 2
     },
     "ask": 4,
-    "breakers": 2
+    "breakers": 2,
+    "dungeon": "dg.emberfall",
+    "required": [
+     "mob.ember.crusher"
+    ]
    },
    {
     "site": "gallery@79,73",
@@ -5070,10 +5083,14 @@
      "mob.ember.slinger": 2
     },
     "ask": 4,
-    "breakers": 2
+    "breakers": 2,
+    "dungeon": "dg.emberfall",
+    "required": [
+     "mob.ember.crusher"
+    ]
    },
    {
-    "site": "crucible#wave4",
+    "site": "crucible#wave6",
     "phase": "Threshold",
     "depths": [
      1,
@@ -5084,7 +5101,11 @@
      "mob.ember.slinger": 2
     },
     "ask": 4,
-    "breakers": 2
+    "breakers": 2,
+    "dungeon": "dg.emberfall",
+    "required": [
+     "mob.ember.crusher"
+    ]
    },
    {
     "site": "gallery@65,81",
@@ -5099,7 +5120,11 @@
      "mob.ember.acolyte": 1
     },
     "ask": 8,
-    "breakers": 3
+    "breakers": 3,
+    "dungeon": "dg.emberfall",
+    "required": [
+     "mob.ember.crusher"
+    ]
    },
    {
     "site": "gallery@79,73",
@@ -5114,7 +5139,173 @@
      "mob.ember.acolyte": 1
     },
     "ask": 7,
-    "breakers": 3
+    "breakers": 3,
+    "dungeon": "dg.emberfall",
+    "required": [
+     "mob.ember.crusher"
+    ]
+   },
+   {
+    "dungeon": "dg.emberfall",
+    "site": "bellows#wave1",
+    "phase": "Approach",
+    "depths": [
+     1,
+     2
+    ],
+    "members": {
+     "mob.ember.acolyte": 1,
+     "mob.ember.slinger": 1
+    },
+    "ask": 3,
+    "breakers": 1,
+    "required": [
+     "mob.ember.acolyte"
+    ]
+   },
+   {
+    "dungeon": "dg.emberfall",
+    "site": "bellows#wave2",
+    "phase": "Approach",
+    "depths": [
+     1,
+     2
+    ],
+    "members": {
+     "mob.ember.acolyte": 1,
+     "mob.ember.slinger": 1
+    },
+    "ask": 3,
+    "breakers": 1,
+    "required": [
+     "mob.ember.acolyte"
+    ]
+   },
+   {
+    "dungeon": "dg.emberfall",
+    "site": "bellows#wave3",
+    "phase": "Approach",
+    "depths": [
+     1,
+     2
+    ],
+    "members": {
+     "mob.ember.acolyte": 1,
+     "mob.ember.slinger": 1
+    },
+    "ask": 3,
+    "breakers": 1,
+    "required": [
+     "mob.ember.acolyte"
+    ]
+   },
+   {
+    "dungeon": "dg.reliquary",
+    "site": "choir#wave1",
+    "phase": "Threshold",
+    "depths": [
+     1,
+     2
+    ],
+    "members": {
+     "mob.tide.chanter": 1
+    },
+    "ask": 3,
+    "breakers": 1,
+    "required": [
+     "mob.tide.chanter"
+    ]
+   },
+   {
+    "dungeon": "dg.reliquary",
+    "site": "choir#wave2",
+    "phase": "Threshold",
+    "depths": [
+     1,
+     2
+    ],
+    "members": {
+     "mob.tide.chanter": 1
+    },
+    "ask": 3,
+    "breakers": 1,
+    "required": [
+     "mob.tide.chanter"
+    ]
+   },
+   {
+    "dungeon": "dg.reliquary",
+    "site": "choir#wave3",
+    "phase": "Threshold",
+    "depths": [
+     1,
+     2
+    ],
+    "members": {
+     "mob.tide.chanter": 1
+    },
+    "ask": 3,
+    "breakers": 1,
+    "required": [
+     "mob.tide.chanter"
+    ]
+   },
+   {
+    "dungeon": "dg.reliquary",
+    "site": "choir#wave4",
+    "phase": "Threshold",
+    "depths": [
+     1,
+     2
+    ],
+    "members": {
+     "mob.tide.chanter": 1
+    },
+    "ask": 3,
+    "breakers": 1,
+    "required": [
+     "mob.tide.chanter"
+    ]
+   },
+   {
+    "dungeon": "dg.moonwake",
+    "site": "scriptorium@52,125",
+    "phase": "Middle",
+    "depths": [
+     1,
+     2
+    ],
+    "members": {
+     "mob.moon.templar": 1,
+     "mob.moon.cantor": 1,
+     "mob.moon.vigilant": 1
+    },
+    "ask": 3,
+    "breakers": 1,
+    "required": [
+     "mob.moon.templar",
+     "mob.moon.cantor"
+    ]
+   },
+   {
+    "dungeon": "dg.moonwake",
+    "site": "scriptorium@44,139",
+    "phase": "Middle",
+    "depths": [
+     1,
+     2
+    ],
+    "members": {
+     "mob.moon.templar": 1,
+     "mob.moon.cantor": 1,
+     "mob.moon.vigilant": 1
+    },
+    "ask": 3,
+    "breakers": 1,
+    "required": [
+     "mob.moon.templar",
+     "mob.moon.cantor"
+    ]
    }
   ]
  }

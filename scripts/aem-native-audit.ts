@@ -1,81 +1,117 @@
-/** Check final bodies, including native moves; do not assume successful overlay selection makes a pack legal. */
 import { installContent } from '../src/content';
 import { BLUEPRINTS } from '../src/run/dungeons';
-import { getAbility, getEnemy } from '../src/core/registry';
-import { pattern, severityOf } from '../src/mechanics/library';
-import { asks, planPack } from '../src/mechanics/packs';
+import { authoredPack, authoredWaves } from '../src/run/encounterSites';
+import { composeEncounter, carried, costs, nativeException, type Site } from '../src/mechanics/composition';
+import { bandOf, patterns } from '../src/mechanics/library';
+import { asks, density } from '../src/mechanics/packs';
 import { conflict } from '../src/mechanics/conflicts';
-import { makeRng } from '../src/core/math';
 import { rollComposition } from '../src/run/encounters';
+import { makeRng } from '../src/core/math';
 installContent();
 const count = 5000,
   failures: Record<string, number> = {},
+  exceptions: Record<string, number> = {},
   witnesses: Record<string, unknown> = {};
 let draws = 0;
 for (const bp of BLUEPRINTS)
-  for (const [index, depth] of [1, 4, 8, 12].entries())
+  for (const depth of [1, 4, 8, 12])
     for (const phase of ['Approach', 'Middle', 'Threshold'] as const) {
-      const band = (index + 1) as 1 | 2 | 3 | 4;
-      for (let seed = 0; seed < count; seed++) {
-        const rng = makeRng(242 + seed);
-        const spec = bp.packs[seed % bp.packs.length],
-          tab = bp.tables[spec.table];
-        const base = rollComposition(tab, spec.budget, !!spec.elite, rng, spec.lead);
-        const bodies = planPack(
-          base,
-          {
-            phase,
-            depth,
-            solo: false,
-            small: false,
-            patrol: !!spec.patrol,
-            court: !!spec.court,
-            elite: spec.elite,
-            eliteId: tab.elite.id,
-            greatLeft: band - 1,
-            met: new Set(),
-          },
-          rng,
-        );
+      const band = bandOf(depth);
+      const sites = (solo: boolean) =>
+        bp.rooms.flatMap((room, i) => {
+          if ((i / 7 < 1 / 3 ? 'Approach' : i / 7 < 2 / 3 ? 'Middle' : 'Threshold') !== phase) return [];
+          const arena = bp.arenas.find((a) => a.room === room.id);
+          return [
+            ...bp.packs
+              .filter((p) => p.room === room.id)
+              .map((p) => {
+                const spec = authoredPack(p, depth, solo ? 'solo' : 'party');
+                return {
+                  spec,
+                  site: `${room.id}@${p.at.x},${p.at.z}`,
+                  table: bp.tables[p.table],
+                  exact: undefined as string[] | undefined,
+                  recipe: undefined as number | undefined,
+                };
+              }),
+            ...(!arena
+              ? []
+              : authoredWaves(bp.info.id, i, arena).waves.map((w, n) => ({
+                  spec: { ...w, lead: room.id === 'bellows' ? 'mob.ember.acolyte' : w.lead },
+                  site: `${room.id}#wave${n + 1}`,
+                  table: bp.tables[w.table ?? arena.table],
+                  exact: room.id === 'choir' && n < 4 ? ['mob.tide.chanter'] : undefined,
+                  recipe: w.elite ? 4 : n === 0 ? 1 : 2,
+                }))),
+          ];
+        });
+      const available = [sites(false), sites(true)];
+      for (let j = 0; j < count; j++) {
+        const solo = !!(j % 2),
+          small = j % 4 !== 0,
+          rng = makeRng(j + 242),
+          pool = available[+solo],
+          { spec, site, table, exact, recipe } = pool[Math.floor(j / 2) % pool.length];
+        const base = exact ?? rollComposition(table, spec.budget, !!spec.elite, rng, spec.lead);
+        const met = new Set([...patterns.keys()].filter((_, k) => j % 3 === 2 || (j % 3 === 1 && k % 3 === 0)));
+        const s: Site = {
+          seed: j + 242,
+          dungeon: bp.info.id,
+          site,
+          phase,
+          depth,
+          solo,
+          small,
+          budget: spec.budget,
+          table,
+          required: exact ?? [...(spec.elite ? [base[0]] : []), ...(spec.lead ? [spec.lead] : [])],
+          elite: spec.elite,
+          eliteId: table.elite.id,
+          authoredCap: table.maxCount < 7 ? table.maxCount : undefined,
+          fixed: !!exact || !!spec.ambush || ('posts' in spec && !!spec.posts),
+          court: 'court' in spec && !!spec.court,
+          patrol: 'patrol' in spec && !!spec.patrol,
+          recipe,
+          greatLeft: band - 1,
+          met,
+        };
         draws++;
-        const rows = bodies.flatMap((b, body) =>
-          [
-            ...new Set(
-              [...getEnemy(b.id).abilities, ...(b.opts.abilities ?? [])]
-                .map((a) => getAbility(a).pattern)
-                .concat(
-                  getEnemy(b.id).patterns ?? [],
-                  (b.opts.tags ?? []).filter((t) => t.startsWith('pattern.')).map((t) => t.slice(8)),
-                ),
-            ),
-          ].flatMap((id) => {
-            const row = pattern(id);
-            return row ? [{ body, row }] : [];
-          }),
-        );
-        const distinct = [...new Set(rows.map((r) => r.row))];
-        const cost = distinct.reduce((n, r) => n + asks.weight[severityOf(r, band)], 0);
-        for (const key of [
-          ...(cost > asks.perPack[index] ? ['ask'] : []),
-          ...(distinct.filter((r) => severityOf(r, band) === 'breaker').length > asks.breakers[index]
-            ? ['breakers']
-            : []),
-          ...(distinct.some((r) => r.minBand > band) ? ['below-band'] : []),
-          conflict(rows, band, { met: new Set() }),
-        ].filter((s): s is string => !!s)) {
+        const bad = (code: string, bodies: unknown) => {
+          const key = `B${band}:${code}`;
           failures[key] = (failures[key] ?? 0) + 1;
-          witnesses[key] ??= {
-            dungeon: bp.info.id,
-            phase,
-            band,
-            seed,
-            room: spec.room,
-            ids: bodies.map((b) => b.id),
-            patterns: distinct.map((r) => r.id),
-            cost,
-          };
+          witnesses[key] ??= { dungeon: s.dungeon, site, depth, solo, seed: s.seed, bodies };
+        };
+        try {
+          const bodies = composeEncounter(base, s, rng),
+            rows = carried(bodies),
+            limit = bandOf(solo ? [1, 1, 4, 8][band - 1] : depth),
+            cost = costs(rows, limit),
+            v = nativeException(bodies, s, rows);
+          if (v) exceptions[v.dungeon + '/' + v.site] = (exceptions[v.dungeon + '/' + v.site] ?? 0) + 1;
+          if (cost.ask > (v?.ask ?? asks.perPack[limit - 1])) bad('ask', bodies);
+          if (cost.breakers > (v?.breakers ?? asks.breakers[limit - 1])) bad('breakers', bodies);
+          const c = conflict(rows, limit, { met });
+          if (c && !(v && c === 'C10')) bad(c, bodies);
+          if (rows.some((a) => a.row.minBand > band && !(v && a.row.id === 'MP-011'))) bad('minimum-band', bodies);
+          if (bodies.length > (small ? density.smallCap : density.packCap)[band - 1]) bad('body-cap', bodies);
+          if (s.required.some((id) => !bodies.some((b) => id === b.id))) bad('mandatory', bodies);
+        } catch (e) {
+          bad(String(e), base);
         }
       }
     }
-console.log(JSON.stringify({ draws, perCell: count, scenario: 'empty run history', failures, witnesses }, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      draws,
+      perCell: count,
+      scenario: 'Authored pack and stream sites, empty/partial/full discovery, solo/small/full party',
+      failures,
+      witnesses,
+      exceptions,
+    },
+    null,
+    2,
+  ),
+);
 if (Object.keys(failures).length) process.exitCode = 1;

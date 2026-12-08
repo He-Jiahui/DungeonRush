@@ -1,6 +1,7 @@
 import type { ReplicatedEntity, Role, Settings } from '../core/types';
 import { getEnemy, hasEnemy, hasStatusDef, getStatus } from '../core/registry';
 import { pattern, severityOrder, bandOf, severityOf } from './library';
+import {mechanicDecks} from './bindings';
 const seatSigns = {
   tank: ['maul', 'cleft', 'fray', 'rage', 'ward'],
   healer: ['rot', 'burst', 'drain', 'snare', 'share'],
@@ -18,6 +19,14 @@ export function entityPatterns(e: ReplicatedEntity) {
     const r = pattern(id);
     return r ? [r] : [];
   });
+}
+/** Shared signs stay lit when a current card and a later card use the same glyph. */
+export function laterBossSigns(e:ReplicatedEntity, phase:number):Set<string>{
+  const script=mechanicDecks.find(s=>s.id===e.defId);if(!script)return new Set();
+  const decks=script.phases.map(p=>new Set(p.deck.flatMap(c=>pattern(c.pattern)?.signs??[])));
+  const now=Math.max(1,phase)-1,lit=decks[now]??new Set();
+  const live=pattern(e.abilities.find(a=>a.def.id===e.action?.abilityId)?.def.pattern)?.signs??[];
+  return new Set(decks.slice(now+1).flatMap(s=>[...s]).filter(id=>!lit.has(id)&&!live.includes(id)));
 }
 export function signStrip(
   e: ReplicatedEntity,
@@ -40,7 +49,9 @@ export function signStrip(
   )
     return [];
   const cap = place === 'target' ? 5 : place === 'boss' ? 6 : elite ? 3 : special ? 2 : 1;
-  const candidates = entityPatterns(e)
+  const rows=entityPatterns(e);
+  if(place==='boss')for(const phase of mechanicDecks.find(s=>s.id===e.defId)?.phases??[])for(const card of phase.deck){const r=pattern(card.pattern);if(r&&!rows.includes(r))rows.push(r);}
+  const candidates = rows
     .filter((r) => place !== 'plate' || targeted || special || elite || r.id === live)
     .flatMap((row) =>
       row.signs.map((id) => ({

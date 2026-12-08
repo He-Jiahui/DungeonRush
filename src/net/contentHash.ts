@@ -1,3 +1,4 @@
+import {nativeExceptions} from '../mechanics/composition';
 import {density,asks} from '../mechanics/packs';
 import { patterns, overlays, recipes, recipeWeights, slipTuning } from '../mechanics/library';
 import { mechanicDecks } from '../mechanics/bindings';
@@ -29,7 +30,7 @@ export const rulesFingerprint = (revision = RULES_REVISION) =>
       MAX_PARTY,
       COMPANION_NAMES,
       Array.from({ length: 20 }, (_, i) => [deathLimitFor(i + 1, 'solo'), deathLimitFor(i + 1, 'party')]),
-      [...patterns.values()], overlays, recipes, recipeWeights, slipTuning, density, asks, mechanicDecks.map(s=>s.phases.map(p=>p.deck)),
+      [...patterns.values()], overlays, recipes, recipeWeights, slipTuning, density, asks, nativeExceptions, mechanicDecks.map(s=>s.phases.map(p=>p.deck)),
       allAbilities(),
       allStatuses(),
       allClasses(),

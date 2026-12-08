@@ -469,6 +469,7 @@ function tryTaunt(bb: PartyBB, target: Entity): boolean {
   const victim = world.topThreat(target);
   if (!victim || victim.id === self.id) return false;
   for (const k of kit.taunts) {
+    if(k.ult)continue;
     if (!isReady(world, self, k)) continue;
     const r = k.tauntRadius > 0 ? k.tauntRadius : k.reach;
     if (vdist(self.pos, target.pos) - target.radius > r * 0.9) continue;

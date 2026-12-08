@@ -220,7 +220,7 @@ export function waymake(bb: PartyBB) {
   }
   if (!w.lineOfSight(self.pos, candidate.pos)) return stop('sight');
   const pull = [...bb.kit.taunts, ...bb.kit.mobility, ...bb.kit.damage, ...(bb.kit.basic ? [bb.kit.basic] : [])].find(
-    (k) => k.reach + candidate.radius >= vdist(self.pos, candidate!.pos) && w.canUse(self, k.id) === 'ok',
+    (k) => !k.ult && k.reach + candidate.radius >= vdist(self.pos, candidate!.pos) && w.canUse(self, k.id) === 'ok',
   );
   if (
     pull &&

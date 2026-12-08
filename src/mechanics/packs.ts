@@ -62,6 +62,7 @@ export interface Body {
 }
 export interface Draw {
   authoredCap?: number;
+  lead?: string;
   phase: Phase;
   depth: number;
   solo: boolean;
@@ -176,7 +177,7 @@ export function planPack(base: string[], s: Draw, rng: Rng): Body[] {
       duty = true;
     }
   }
-  const ordinary = bodies.filter((b) => getEnemy(b.id).tier !== 'elite' && !b.opts.hpMult),
+  const ordinary = bodies.filter((b) => getEnemy(b.id).tier !== 'elite' && b.id !== s.lead && !b.opts.hpMult),
     cap = Math.min(s.authoredCap ?? Infinity, (s.small ? density.smallCap : density.packCap)[i]);
   if (!s.patrol && ordinary.length) {
     const total = Math.min(cap - bodies.length + ordinary.length, Math.round(ordinary.length * density.bodyMult[i]));

@@ -1,3 +1,4 @@
+import {authoredPack,authoredWaves} from './encounterSites';
 import { changePier } from './standingStones';
 import { getNav } from '../ai/nav';
 import { BeatRoom } from './beats/encounter';
@@ -5,7 +6,9 @@ import { scriptFor, shapeFor } from './beats/scripts';
 import type { BeatGrade, BeatType } from './beats/types';
 import type { Encounter } from './beats/parts';
 import {makeRng,hashString} from '../core/math';
-import { planPack,type Body } from '../mechanics/packs';
+import {composeEncounter,carried} from '../mechanics/composition';
+import {entityPatterns} from '../mechanics/signs';
+import {type Body } from '../mechanics/packs';
 import {bandOf} from '../mechanics/library';
 import { BODY_CAP, chainPack, cue, engaged } from '../sim/gathering';
 import { validatePatrol } from './patrol';
@@ -435,10 +438,17 @@ class RunDirector implements IRunDirector {
     return e;
   }
 
-  private compose(ids:string[],room:RoomCtl,table:SpawnTable,spec:Pick<PackSpec,'patrol'|'court'|'elite'|'recipe'>,recipe?:number):Body[] {
-    const options=this.state.options, fraction=this.bp.rooms.findIndex(r=>r.id===room.spec.id)/Math.max(1,this.bp.rooms.length-1),band=bandOf(options.depth);
-    const bodies=planPack(ids,{depth:options.depth,phase:fraction<1/3?'Approach':fraction<2/3?'Middle':'Threshold',solo:options.partyMode==='solo',small:this.world.party(true).length<=3,patrol:!!spec.patrol,court:!!spec.court,elite:spec.elite,eliteId:table.elite.id,recipe:spec.recipe?Number(spec.recipe.slice(3)):recipe,greatLeft:[0,1,2,2][band-1]-this.greatCount,met:this.metPatterns,authoredCap:table.maxCount<7?table.maxCount:undefined},this.mechanicRng);
-    if(bodies.some(b=>b.opts.tags?.includes('rank.great')))this.greatCount++;return bodies;
+  private compose(ids:string[],room:RoomCtl,table:SpawnTable,spec:Partial<PackSpec>,site:string,budget:number,recipe?:number,exact?:string[]):Body[] {
+    const options=this.state.options, fraction=room.index/Math.max(1,this.bp.rooms.length-1),band=bandOf(options.depth);
+    const bodies=composeEncounter(ids,{dungeon:this.bp.info.id,site,seed:this.world.seed,table,budget,
+      required:exact??[...(spec.elite?[ids[0]]:[]),...(spec.lead?[spec.lead]:[])],fixed:!!(exact||spec.ambush||spec.posts),
+      depth:options.depth,phase:fraction<1/3?'Approach':fraction<2/3?'Middle':'Threshold',solo:options.partyMode==='solo',small:this.world.party(true).length<=3,
+      patrol:!!spec.patrol,court:!!spec.court,elite:spec.elite,eliteId:table.elite.id,recipe:spec.recipe?Number(spec.recipe.slice(3)):recipe,
+      greatLeft:[0,1,2,2][band-1]-this.greatCount,met:this.metPatterns,authoredCap:table.maxCount<7?table.maxCount:undefined},this.mechanicRng);
+    const group=new Set(carried(bodies).map(a=>a.row.id));
+    if(group.size===1)for(const opts of new Set(bodies.map(b=>b.opts)))(opts.tags??=[]).push('lesson.'+[...group][0]);
+    if(bodies.some(b=>b.opts.tags?.includes('rank.great')))this.greatCount++;
+    return bodies;
   }
   private ranked(base:SpawnOpts,rank:SpawnOpts):SpawnOpts{return {...base,...rank,hpMult:(base.hpMult??1)*(rank.hpMult??1),dmgMult:(base.dmgMult??1)*(rank.dmgMult??1),tags:[...(base.tags??[]),...(rank.tags??[])]};}
   private spawnPacks(): void {
@@ -456,29 +466,7 @@ class RunDirector implements IRunDirector {
         throw new Error('Invalid court membership');
     }
     for (const authored of this.bp.packs) {
-      const spec = { ...authored };
-      if (!spec.optional) {
-        if (spec.room === 'gallery') spec.court = { id: 'shift', head: spec.at.x === 79 };
-        if (spec.room === 'bailey') {
-          if (spec.at.x === 104)
-            spec.patrol ??= [
-              { x: 104, z: 78 },
-              { x: 108, z: 96 },
-              { x: 136, z: 96 },
-              { x: 136, z: 78 },
-            ];
-          else if (this.state.options.partyMode !== 'solo') {
-            spec.court = { id: 'watch', head: !!spec.elite };
-            spec.formation = 'ranks';
-            spec.stance = 'hold';
-          }
-        }
-        if (spec.room === 'bailey' && spec.patrol && this.state.options.depth >= 6) spec.lead = 'mob.moon.cantor';
-        if (spec.room === 'scriptorium') spec.lead = 'mob.moon.cantor';
-        if (spec.room === 'snuffed') spec.lead = 'mob.town.wickless.snuffer';
-        if (spec.room === 'longgrass') spec.lead = 'mob.steppe.ringbreaker.torchrunner';
-        if (spec.room === 'chandlers' && spec.at.x > 105) spec.stance = 'hold';
-      }
+      const spec=authoredPack(authored,this.state.options.depth,this.state.options.partyMode);
       if (spec.needsFloorAt) {
         const i = cellIndex(layout, spec.needsFloorAt);
         if (i < 0 || layout.tiles[i] !== 1) continue;
@@ -488,7 +476,7 @@ class RunDirector implements IRunDirector {
       if (spec.ambush || spec.patrol || spec.court) this.world.gatheringEnabled = true;
       const table = this.table(spec.table);
       const ids = rollComposition(table, spec.budget, !!spec.elite, this.rng, spec.lead);
-      const bodies=spec.ambush?ids.map(id=>({id,opts:{} as SpawnOpts})):this.compose(ids,room,table,spec);
+      const bodies=this.compose(ids,room,table,spec,`${spec.room}@${spec.at.x},${spec.at.z}`,spec.budget);
       const pack: PackCtl = { room, spec, packId: this.nextPackId++, members: [], forces: 0 };
       const facing = spec.facing ?? yawTo(spec.at, room.def.entry);
       const originalSlots=formation(spec.at,ids.length,this.rng,{...spec,facing},ids);
@@ -565,15 +553,7 @@ class RunDirector implements IRunDirector {
       const room = this.roomById.get(spec.room);
       if (!room) throw new Error('arena references unknown room ' + spec.room);
       if (spec.waves.some((w) => w.ambush)) this.world.gatheringEnabled = true;
-      const recipe = scriptFor(this.bp.info.id).beats[room.index];
-      const waves = recipe.params.budgets.map((budget, i) => ({
-        ...spec.waves[Math.min(i, spec.waves.length - 1)],
-        budget,
-        elite:
-          recipe.params.budgets.length === spec.waves.length
-            ? !!spec.waves[i].elite
-            : i === recipe.params.budgets.length - 1 && !!spec.waves.at(-1)?.elite,
-      }));
+      const {waves,recipe}=authoredWaves(this.bp.info.id,room.index,spec);
       room.rt.waves = recipe.type === 'surge' ? waves.length : 0;
       room.arena = {
         spec,
@@ -657,7 +637,10 @@ class RunDirector implements IRunDirector {
   }
 
   private onWorldEvent(ev: SimEvent): void {
-    if(ev.type==='abilityStart'){const e=this.world.getEntity(ev.id);if(e?.team==='hostile'){const p=e.abilities.find(a=>a.def.id===ev.abilityId)?.def.pattern;if(p){const asks=new Set(this.world.hostiles().filter(h=>h.inCombat).flatMap(h=>h.abilities.flatMap(a=>a.def.pattern?[a.def.pattern]:[])));if(asks.size===1)this.metPatterns.add(p);}}}
+    if(ev.type==='abilityStart'){
+      const e=this.world.getEntity(ev.id),id=e?.abilities.find(a=>a.def.id===ev.abilityId)?.def.pattern;
+      if(id&&e?.team==='hostile'&&e.tags.includes('lesson.'+id)&&this.world.hostiles().filter(h=>h.inCombat).every(h=>entityPatterns(h).every(r=>r.id===id)))this.metPatterns.add(id);
+    }
     if (this.terminal()) return;
     if (ev.type === 'aggro' || ev.type === 'death') {
       const member = this.memberOf.get(ev.id);
@@ -1029,6 +1012,8 @@ class RunDirector implements IRunDirector {
               this.rng,
               lead ?? wave.spec.lead,
             );
+          const bodies=this.compose(wave.pending,room,table,{...wave.spec,lead:lead??wave.spec.lead},`${spec.room}#wave${i+1}`,this.waveBudget(wave.spec,s.scaling.adaptive),wave.spec.elite?4:i===0?1:2,exact);
+          wave.pending=bodies.map(b=>b.id);wave.bodyOpts=bodies.map(b=>b.opts);
           if (wave.pending.some((id) => getEnemy(id).traits?.length)) w.gatheringEnabled = true;
           if (!at && spec.room === 'crucible')
             at = this.rng.pick([
@@ -1102,11 +1087,12 @@ class RunDirector implements IRunDirector {
         if (!host.remaining() && spec.type !== 'weigh') return [];
         const table = room.arena?.table ?? (packs[0] && this.table(packs[0].spec.table));
         if (!table) return [];
-        const arr = exact ?? rollComposition(table, budget, false, this.rng);
+        const roll = exact ?? rollComposition(table, budget, false, this.rng);
+        const bodies=this.compose(roll,room,table,{},spec.room+'#pressure',budget,1,exact),arr=bodies.map(b=>b.id);
         if (engaged(w).length + arr.length > BODY_CAP) return [];
         const group = this.nextPackId++;
         return arr.map((id, i) => {
-          const e = this.spawnHostile(id, this.around(at, i, arr.length), this.spawnOpts(group, 0, true, 'pressure'));
+          const e = this.spawnHostile(id, this.around(at, i, arr.length), this.ranked(this.spawnOpts(group, 0, true, 'pressure'),bodies[i].opts));
           e.forces = 0;
           pressure.add(e.id);
           w.alertPack(e, this.player.id);
