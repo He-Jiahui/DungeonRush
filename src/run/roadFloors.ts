@@ -21,7 +21,7 @@ export function roadFloors(world: IWorld, bp: Blueprint, state: RunState) {
     progress = patches.map(() => 0);
   function douse(at: Vec2, radius: number, room?: string) {
     patches.forEach((p, i) => {
-      if (p.kind === 'unlit' && (!room || room === p.room) && vdistSq(p.at, at) <= radius * radius) {
+      if (!state.protectedLamps?.includes(i) && p.kind === 'unlit' && (!room || room === p.room) && vdistSq(p.at, at) <= radius * radius) {
         active[i] = true;
         progress[i] = 0;
       }
@@ -35,22 +35,22 @@ export function roadFloors(world: IWorld, bp: Blueprint, state: RunState) {
       const marks = Object.fromEntries(world.party().map((h, i) => [h.id, i % 2 === 0]));
       state.weighMarks = marks;
       world.announce({ key: 'announce.ambient.scale' }, 'warning', 3);
-      world.schedule(3, () => {
+      world.schedule(state.threadTokens===4?5:3, () => {
         if (boss.alive && boss.inCombat)
           for (const h of world.party())
             if (chalkAt(ward, h.pos, state.scaleAngle ?? 0) !== marks[h.id])
-              world.dealDamage(boss.id, h, 85, { abilityId: 'boss.halflit.weighing', canCrit: false });
+              if((state.lauds??0)>0)state.lauds!--;else world.dealDamage(boss.id, h, 85*(state.pledge===(chalkAt(ward,h.pos,state.scaleAngle??0)?0:1)?.5:1), { abilityId: 'boss.halflit.weighing', canCrit: false });
         state.weighMarks = {};
       });
     }
 
-    if (ev.type === 'abilityRelease' && ev.abilityId === 'e.snuffer.douse') douse(ev.pos, 10);
+    if (ev.type === 'abilityRelease' && ev.abilityId === 'e.snuffer.douse') douse(ev.pos, state.beat?.room==='snuffed'&&state.options.depth>=6?14:10);
     if (ev.type === 'abilityRelease' && ev.abilityId === 'boss.wickless.1') {
       const lamps = patches
         .flatMap((p, i) => (p.room === 'dousing' ? [i] : []))
         .slice(0, state.options.partyMode === 'solo' ? 3 : 4);
       const next = lamps
-        .filter((i) => !active[i])
+        .filter((i) => !active[i]&&!state.protectedLamps?.includes(i))
         .sort((a, b) => vdistSq(patches[a].at, ev.pos) - vdistSq(patches[b].at, ev.pos))[0];
       if (next !== undefined) {
         active[next] = true;
@@ -68,7 +68,7 @@ export function roadFloors(world: IWorld, bp: Blueprint, state: RunState) {
   return (dt: number, room: string) => {
     const scale = patches.find((p) => p.kind === 'scale' && p.room === room);
     if (scale) {
-      scaleTime += dt;
+      scaleTime += dt+(state.scaleAdvance??0);state.scaleAdvance=0;
       const turn = Math.floor(scaleTime / 30),
         sweep = Math.min(1, Math.max(0, ((scaleTime % 30) - 27) / 3));
       state.scaleAngle =
@@ -86,7 +86,7 @@ export function roadFloors(world: IWorld, bp: Blueprint, state: RunState) {
     );
 
     for (const [i, p] of patches.entries()) {
-      if (p.kind !== 'unlit' || !active[i]) continue;
+      if (p.kind !== 'unlit' || !active[i] || p.room==='snuffed'&&state.beat?.room==='snuffed'&&!state.beat.grade) continue;
       if (!world.party().some((e) => vdistSq(e.pos, p.at) <= 2.2 ** 2)) {
         progress[i] = 0;
         continue;

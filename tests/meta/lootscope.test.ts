@@ -15,7 +15,7 @@ registerClassContent();
 
 const result = (over: Partial<RunResult>): RunResult => ({
   dungeonId: 'dg.emberfall', depth: 7, affixes: [], partyMode: 'party', role: 'dps', success: true, timed: true, upgrade: 3,
-  elapsed: 400, timeLimit: 500, finalTime: 410, deaths: 0, deathLimit: 8, forcesPct: 100, members: [], score: 1000, ...over,
+  elapsed: 400, timeLimit: 500, finalTime: 410, deaths: 0, deathLimit: 8, beats: [], tokens: 0, forcesPct: 100, members: [], score: 1000, ...over,
 });
 
 function rollMany(): Item[][] {

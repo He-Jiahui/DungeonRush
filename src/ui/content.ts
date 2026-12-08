@@ -9,6 +9,8 @@ export const className=(d:ClassDef)=>tc('class',d.id,'name',d.name);
 export const classText=(d:ClassDef,field:'resourceName'|'tagline'|'description')=>tc('class',d.id,field,d[field]);
 export const branchName=(d:ClassDef,i:number)=>tc('class',d.id,`branch.${i}`,d.branchNames[i]);
 export function abilityName(value:string|AbilityDef) {
+  const id=typeof value==='string'?value:value.id;
+  if(id==='beat.shiftWhistle'||id==='beat.choirLine'||id==='beat.stoke'||id==='beat.pourGuest'||id==='beat.siltBell')return t(id);
   const d=typeof value==='string'?(hasAbility(value)?getAbility(value):undefined):value;
   return tc('ability',d?.id??String(value),'name',d?.name);
 }

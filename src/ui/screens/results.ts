@@ -1,3 +1,4 @@
+import {pips,glyph} from '../beatLabels';
 import { enrichResult } from './resultTally';
 import { resultSummary } from '../tally/postRun';
 import { className, dungeonName, itemName, memberName } from '../content';
@@ -148,6 +149,7 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
       h('div', null, h('small', null, tr('results.deaths')), h('b', null, result.deaths + ' / ' + result.deathLimit)),
       h('div', null, h('small', null, tr('results.forces')), h('b', null, forcesPercent(result.forcesPct) + '%')),
       h('div', null, h('small', null, tr('results.seal2')), h('b', null, sealLine), reward.newBest ? h('small', { class: 'dr-best' }, tr('results.newBest')) : null),
+      h('div',null,h('small',null,tr('beat.objectives')),h('b',null,(result.beats??[]).map(b=>h('span',{title:(dungeon?.shape?.find(v=>v.room===b.room)?tr(dungeon.shape.find(v=>v.room===b.room)!.title)+' · ':'')+tr(`beat.${b.grade}`)},glyph[b.type]+' '+tr(`beat.${b.grade}`)+' '))),h('small',null,pips(result.tokens??0))),
       h('div', null, h('small', null, tr('results.score')), h('b', null, fmtInt(result.score))),
     ),
     h('div', { class: 'dr-res-body' },

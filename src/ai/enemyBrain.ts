@@ -128,7 +128,7 @@ function perceive(bb: EnemyBB, dt: number): void {
   const party = world.party();
   bb.noPartyTime = party.length === 0 ? bb.noPartyTime + dt : 0;
 
-  if (!self.inCombat && !bb.returning && bb.now >= bb.nextPerceive) {
+  if (!self.custom.watching && !self.inCombat && !bb.returning && bb.now >= bb.nextPerceive) {
     bb.nextPerceive = bb.now + PERCEIVE_INTERVAL;
     const radius = self.stance === 'dormant' ? Number(self.custom.wakeRadius ?? 7) : self.aggroRadius;
     const r2 = radius * radius;
@@ -747,6 +747,8 @@ export class EnemyBrain implements Brain {
 
   update(self: Entity, world: IWorld, dt: number): void {
     resetIntent(self);
+    const goal=self.custom.objGoal as Vec2|undefined;
+    if(goal&&!self.stunned&&!self.action&&(!self.custom.objUntil||Number(self.custom.objUntil)>world.time)&&!world.hasStatus(self,'st.taunted')&&!(Number(self.custom.beatHeldUntil)>world.time&&world.party().some(p=>p.id===self.custom.beatHitBy&&vdist(p.pos,self.pos)<6))){moveTo(this.bb,goal,.8,1);return}
     if (!self.alive) {
       if (this.bb.hasSlot) releaseMeleeSlot(world, self);
       this.bb.hasSlot = false;

@@ -44,6 +44,7 @@ function cheatRun(f: RunFixture, opts: CheatOpts = {}): void {
       if (!h.inCombat && Math.hypot(h.pos.x - f.player.pos.x, h.pos.z - f.player.pos.z) <= ENGAGE_RANGE) f.world.alertPack(h, f.player.id);
     }
     let goal: Vec2 | null = s.objectivePos;
+    if(goal&&s.beat?.actors.some(a=>a.usable&&!a.done&&Math.hypot(a.x-goal!.x,a.z-goal!.z)<.5)&&i%40===0)f.player.intent.interact=true;
     if (opts.careless && (msgKey(s.objective) === 'objective.thin')) goal = layout.rooms[s.roomIndex + 1].entry;
     if (goal && i % 10 === 0) moveParty(f, goal);
     const evs = f.tick();
@@ -98,20 +99,10 @@ for (const dungeonId of ['dg.emberfall', 'dg.reliquary', 'dg.moonwake']) {
       }
     });
 
-    const waves = eventsOf(evs, 'waveStart');
-    assert.deepEqual(waves.map((w) => w.roomId + ':' + w.wave + '/' + w.of), [
-      ids[2] + ':1/3', ids[2] + ':2/3', ids[2] + ':3/3', ids[5] + ':1/4', ids[5] + ':2/4', ids[5] + ':3/4', ids[5] + ':4/4',
-    ]);
-    assert.equal(eventsOf(evs, 'waveCleared').length, 7);
-
-    // arena entry locks after the grace and reopens on clear; gates open once and boss rooms lock while engaged
-    assert.deepEqual(doorLog(evs, ids[1] + '>' + ids[2]), [false, true]);
-    assert.deepEqual(doorLog(evs, ids[2] + '>' + ids[3]), [true]);
-    assert.deepEqual(doorLog(evs, ids[3] + '>' + ids[4]), [true, false, true]);
-    assert.deepEqual(doorLog(evs, ids[4] + '>' + ids[5]), [true, false, true]);
-    assert.deepEqual(doorLog(evs, ids[5] + '>' + ids[6]), [true]);
-    assert.deepEqual(doorLog(evs, ids[6] + '>' + ids[7]), [true, false, true]);
-
+    assert.equal(eventsOf(evs,'waveStart').length,0,'sealed dungeons have no surge');
+    assert.deepEqual(eventsOf(evs,'beatResolve').map(e=>e.id),[1,2,3,5].map(i=>eventsOf(evs,'beatStart')[i].id));
+    for(const i of [1,2,3,5])assert.ok(doorLog(evs,ids[i]+'>'+ids[i+1]).includes(true),'objective unlocked the exit');
+    assert.deepEqual(doorLog(evs,ids[6]+'>'+ids[7]),[true,false,true]);
     const engage = eventsOf(evs, 'bossEngage');
     const defeated = eventsOf(evs, 'bossDefeated');
     const names = BOSS_NAMES[dungeonId];
@@ -245,32 +236,12 @@ test('wipe: penalty, party back at the checkpoint at full hp after 2 s, pulled e
 });
 
 test('wipe in an arena takes the unfinished wave back (forces too) and the arena re-arms', () => {
-  const f = makeRun('dg.reliquary');
-  const s = f.director.state;
-  const arena = f.world.layout.rooms[2];
-  const entry = f.world.layout.doors.find((d) => d.id === s.rooms[1].id + '>' + arena.id);
-  assert.ok(entry);
-  moveParty(f, arena.entry);
-  f.run(1.0);
-  assert.equal(entry.open, true, 'grace period before the lock');
-  f.run(0.7);
-  assert.equal(entry.open, false, 'arena locked');
-  f.run(1.2);
-  const wave = f.world.hostiles().filter((h) => h.tags.includes('run:wave'));
-  assert.ok(wave.length >= 2);
-  for (const h of wave) assert.ok(Math.hypot(h.pos.x - f.player.pos.x, h.pos.z - f.player.pos.z) > 5, 'spawned out of immediate reach');
-  f.world.kill(wave[0], f.player.id);
-  f.run(0.1);
-  assert.equal(s.forces, wave[0].forces);
-  for (const p of f.party) f.world.kill(p, null);
-  f.run(2.2);
-  assert.equal(s.forces, 0, 'credit for the restarted wave is taken back');
-  assert.equal(f.world.hostiles().filter((h) => h.tags.includes('run:wave')).length, 0);
-  assert.equal(entry.open, true, 'doors unlock after the wipe');
-  assert.equal(s.rooms[2].wave, 0);
-  const evs = f.run(3 + 1.6 + 1.1);
-  assert.deepEqual(eventsOf(evs, 'waveStart').map((e) => e.wave), [1], 'the arena restarts from wave 1');
-  assert.ok(f.world.hostiles().some((h) => h.tags.includes('run:wave')));
+  const f=makeRun('dg.reliquary');const s=f.director.state;const room=f.world.layout.rooms[2];
+  moveParty(f,room.entry);f.tick();const font=s.beat!.actors[0];f.world.teleport(f.player,font);f.player.intent.interact=true;f.tick();
+  const cohort=f.world.hostiles().filter(e=>e.tags.includes('run:wave'));assert.ok(cohort.length>=2);
+  f.world.kill(cohort[0],f.player.id);f.tick();assert.equal(s.forces,cohort[0].forces);
+  for(const p of f.party)f.world.kill(p);f.run(2.2);assert.equal(s.forces,0);assert.equal(f.world.hostiles().filter(h=>h.tags.includes('run:wave')).length,0);
+  f.world.teleport(f.player,font);f.player.intent.interact=true;f.tick();assert.ok(f.world.hostiles().some(h=>h.tags.includes('run:wave')));
 });
 
 test('death limit: exceeding it fails the run with a result', () => {

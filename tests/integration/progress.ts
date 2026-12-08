@@ -23,7 +23,7 @@ function timedClear(dungeonId: string, depth: number, cls: ClassKey): RunResult 
   const elapsed = timeLimit * 0.75;
   return {
     dungeonId, depth, affixes: [], partyMode: 'party', role: CLASS_ROLE[cls], classKey: cls, success: true, timed: true, upgrade: 1,
-    elapsed, timeLimit, finalTime: elapsed, deaths: 1, deathLimit: deathLimitFor(depth, 'party'), forcesPct: 1, members: [], score: 0,
+    elapsed, timeLimit, finalTime: elapsed, deaths: 1, deathLimit: deathLimitFor(depth, 'party'), beats: [], tokens: 0, forcesPct: 1, members: [], score: 0,
   };
 }
 

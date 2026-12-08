@@ -17,7 +17,7 @@ export function renderMsg(msg:Msg|null,lang:LocaleId=getLocale()):string {
   if (!msg) return '';
   if ('content' in msg) return renderRef(msg,lang);
   const params:Record<string,number|string> = {};
-  for (const [name,v] of Object.entries(msg.params ?? {})) params[name] = typeof v === 'object' ? renderRef(v,lang) : v;
+  for (const [name,v] of Object.entries(msg.params ?? {})) params[name] = typeof v === 'object' ? 'labels' in v ? v.labels.map(k=>renderTemplate(k,{},lang)).join(', ') : 'label' in v ? renderTemplate(v.label,{},lang) : renderRef(v,lang) : v;
   return renderTemplate(msg.key,params,lang);
 }
 export function tc(kind:Ref['content'],id:string,field:string,english?:string):string {

@@ -37,9 +37,11 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
       .filter((k) => !fallen.includes(k) && !pending.has(k))
       .sort((a, b) => vdistSq(e.pos, world.layout.props[a].pos) - vdistSq(e.pos, world.layout.props[b].pos))[0];
     if (i === undefined) return;
+    if(run.braced?.includes(i)){run.braced=run.braced.filter(k=>k!==i);world.applyStatus(e,'st.staggered',{duration:1.5});return}
     pending.add(i);
     const at = world.layout.props[i].pos;
-    marked(e, at, { kind: 'line', length: 8, width: 2.8 }, 1.6, 1, yawTo(at, e.pos));
+    const outward=run.threadTokens===4&&e.custom.phase===3&&!e.custom.fellOutward;if(outward)e.custom.fellOutward=true;
+    marked(e, at, { kind: 'line', length: 8, width: 2.8 }, 1.6, 1, yawTo(at, e.pos)+(outward?Math.PI:0));
     world.schedule(1.6, () => {
       pending.delete(i);
       if (!e.alive || !e.inCombat || world.party().length === 0) return;
@@ -51,7 +53,7 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
   const penance = new Map<number, number>();
   const smoke = new Map<number, number>();
   world.onEvent((ev) => {
-    if (ev.type === 'bossEngage' && ev.defId === 'boss.burgrave') {
+    if (ev.type === 'bossEngage' && ev.defId === 'boss.burgrave' && run.pledge!==0) {
       const lord = world.getEntity(ev.id);
       if (lord)
         for (const pos of edgePoints(world, arenaOf(world, lord), 2))
@@ -109,8 +111,7 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
       topple(e);
     if (job === 'cinderhorn' && ev.abilityId.endsWith('.1'))
       world.schedule(0.5, () => {
-        if (e.alive && world.layout.props.some((p) => p.kind === 'brazier' && vdistSq(e.pos, p.pos) < 16))
-          world.applyStatus(e, 'st.e.winded', { duration: 3, srcId: e.id });
+        if(!e.alive)return;const fire=world.layout.props.findIndex((p,i)=>p.kind==='brazier'&&!(e.custom.spentFires as number[]|undefined)?.includes(i)&&vdistSq(e.pos,p.pos)<16);if(fire>=0){world.applyStatus(e,'st.e.winded',{duration:3,srcId:e.id});if(e.custom.phase===2)e.custom.spentFires=[...(e.custom.spentFires as number[]??[]),fire]}
       });
     if (job === 'penitent' && world.time >= (penance.get(e.id) ?? -12) + 12) {
       penance.set(e.id, world.time + 3);
@@ -161,7 +162,7 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
     }
     if (job === 'cinderhorn' && e.custom.phase === 2) {
       const room = world.layout.rooms[4],
-        n = run.options.partyMode === 'solo' ? 2 : 3;
+        n = (run.options.partyMode === 'solo' ? 2 : 3)-Number(!!e.custom.hobbled);
       for (let i = 0; i < n; i++)
         marked(
           e,

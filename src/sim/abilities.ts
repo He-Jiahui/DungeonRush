@@ -235,7 +235,7 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   }
   e.resource = Math.max(0, e.resource - (def.cost ?? 0));
 
-  const cast = Math.max(0, def.castTime) * hasteScale(e);
+  const cast = (Math.max(0, def.castTime)+(def.id==='boss.vharn.pyre'?.25*Number(e.custom.threadTokens??0):0)) * hasteScale(e)/Number(e.custom.beatHaste??1);
   if (e.kind === 'player' && plan.target && plan.target.team !== e.team) e.targetId = plan.target.id;
   const telegraph = telegraphFor(def, e.team === 'hostile', e.pos, plan.yaw, plan.aimPoint, plan.target);
   const action: ActionState = {
@@ -288,8 +288,8 @@ function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
     if(def.circuit){w.rt(e).circuit={origin:{...e.pos},visited:new Set()};w.deriveFlags(e);}
     a.phase = 'channel';
     a.t = 0;
-    a.duration = def.channel.duration * hasteScale(e);
-    a.tickLeft = Math.max(1e-3, def.channel.interval) * hasteScale(e);
+    a.duration = def.channel.duration * hasteScale(e)/Number(e.custom.beatHaste??1);
+    a.tickLeft = Math.max(1e-3, def.channel.interval) * hasteScale(e)/Number(e.custom.beatHaste??1);
     return;
   }
   toRecovery(w, e, def, a);
@@ -351,7 +351,7 @@ export function advanceActions(w: World, dt: number): void {
     } else if (a.phase === 'channel') {
       if (def.tracking) retarget(w, e, def, a);
       a.tickLeft -= dt;
-      const interval = Math.max(1e-3, def.channel?.interval ?? 1) * hasteScale(e);
+      const interval = Math.max(1e-3, def.channel?.interval ?? 1) * hasteScale(e)/Number(e.custom.beatHaste??1);
       while (a.tickLeft <= 1e-6 && e.action === a && e.alive) {
         a.tickLeft += interval;
         if(def.circuit&&r.circuit){

@@ -56,7 +56,7 @@ export function applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardS
     p.timedClears++;
     if (depth > best || (depth === best && (!prior || upgrade > prior.upgrade ||
       (upgrade === prior.upgrade && result.finalTime < prior.finalTime)))) {
-      p.records[result.dungeonId] = {depth, upgrade, finalTime:result.finalTime, classKey:cls,
+      p.records[result.dungeonId] = {tokens:result.tokens,depth, upgrade, finalTime:result.finalTime, classKey:cls,
         mode:result.lan ? 'lan' : result.partyMode, at:new Date().toISOString()};
     }
     if (depth > (p.bestDepth[result.dungeonId] ?? 0)) {

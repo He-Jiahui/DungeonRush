@@ -123,7 +123,7 @@ export class World implements IWorld {
 
   // ───────────── lookup ─────────────
 
-  clearInputBuffer(e: Entity): void { this.rt(e).requests.length=0; this.rt(e).jumpBuffer=0;e.intent.jump=false;e.intent.use=[]; }
+  clearInputBuffer(e: Entity): void { this.rt(e).requests.length=0; this.rt(e).jumpBuffer=0;e.intent.jump=false;e.intent.interact=false;e.intent.use=[]; }
 
   rt(e: Entity): EntityRuntime {
     let r = this.runtimes.get(e.id);
@@ -601,7 +601,9 @@ export class World implements IWorld {
 
   damageInternal(src: Entity | null, target: Entity, amount: number, opts: DamageOpts, redirected=false): DamageResult {
     const res: DamageResult = { dealt: 0, absorbed: 0, dodged: false, killed: false };
+    if (target.custom.routing || (target.custom.moonCover && opts.abilityId==='boss.eclipsed.dark')) return res;
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return res;
+    if(target.custom.coldHand && /slag|fire|pour/.test(opts.abilityId??''))amount*=.75;
     const school: School = opts.school ?? 'physical';
     if (target.invulnerable) {
       res.dodged = true;
@@ -642,6 +644,7 @@ export class World implements IWorld {
       const weakness = getStatus(status.id).schoolVulnerability;
       if (weakness?.school === school) sceneTaken *= weakness.multiplier;
     }
+    sceneTaken *= Number(target.custom.beatGuard ?? 1);
     if (typeof target.custom.roadGuard === 'number') sceneTaken *= target.custom.roadGuard;
     const mods = attacker ? this.hitMods(attacker,target,school,opts.abilityId,!!opts.dot,crit) : {gather:[] as number[], compound:[] as number[]};
     if (crit && attacker) mods.gather.push(attacker.stats.critBonus);
@@ -649,7 +652,7 @@ export class World implements IWorld {
     const probe = resolveHit({strike: amount, gatherBase: attacker?.stats.gather ?? 0, gather: mods.gather,
       compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: target.bared,
       armor: 0, taken: 1, shield: 0});
-    let strike = amount;
+    let strike = amount * (1+.1*Number(src?.custom.stoked??0));
     if (!redirected) {
       for (const s of target.statuses) {
         const link = getStatus(s.id).redirect, protector = s.srcId === null ? undefined : this.byId.get(s.srcId);
@@ -735,7 +738,7 @@ export class World implements IWorld {
       return res;
     }
     if(!opts.dot && !redirected)this.react(target,src,'onStruck');
-    if (opts.stagger && opts.stagger > 0) this.addStagger(target, opts.stagger, src);
+    if (opts.stagger && opts.stagger > 0) this.addStagger(target, opts.stagger * (src?.custom.hotHand?1.15:1), src);
     if (opts.knockback && opts.knockback > 0) this.knockback(target, opts.knockback, opts.from ?? (src ? src.pos : null), src);
     return res;
   }
@@ -751,7 +754,7 @@ export class World implements IWorld {
     r.staggerImmune = STAGGER_IMMUNITY;
     if(target.team==='party')this.applyStatus(target,'st.cc_grace',{duration:STAGGER_IMMUNITY});
     const big = target.tier === 'boss' || target.tier === 'miniboss';
-    const duration = big ? BOSS_STAGGER_DURATION : getStatus(ST_STAGGERED).duration;
+    const duration = big ? BOSS_STAGGER_DURATION+Number(target.defId==='boss.vharn'&&target.custom.pledge===1) : getStatus(ST_STAGGERED).duration;
     this.interrupt(target, { force: true, lockout: 0, byId: src ? src.id : null });
     this.applyStatusInternal(target, ST_STAGGERED, src ? src.id : null, duration, 1, 1);
     this.emit({ type: 'staggered', id: target.id, duration });
@@ -963,7 +966,7 @@ export class World implements IWorld {
     e.comboTimer = 0;
     e.intent.move.x = e.intent.move.z = 0;
     e.intent.use.length = 0;
-    e.intent.jump=false;e.air=0;this.rt(e).jumpCooldown=this.rt(e).jumpBuffer=0;
+    e.intent.interact=false;e.intent.jump=false;e.air=0;this.rt(e).jumpCooldown=this.rt(e).jumpBuffer=0;
     e.vel.x = e.vel.z = 0;
     this.clearStatuses(e, true);
     e.stunned = e.rooted = e.silenced = e.invulnerable = e.dashing = false;
@@ -1179,7 +1182,7 @@ export class World implements IWorld {
         mx /= ml;
         mz /= ml;
       }
-      const speed = e.stats.moveSpeed * (1 - r.slow) * mult;
+      const speed = Number(e.custom.beatSlow??1) * (e.custom.beatCarry ? .8 : 1) * e.stats.moveSpeed * (1 - r.slow) * mult;
       const tx = mx * speed;
       const tz = mz * speed;
       if (party && accel > 0) {

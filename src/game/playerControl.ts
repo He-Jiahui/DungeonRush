@@ -9,11 +9,13 @@ import type { AimState, ControlState, ReplicatedEntity, ISessionView, SlotKey } 
 const LOCK_RANGE = 32;
 
 export class PlayerControl {
+  private interact=false;
   private jump=false;
   private pending: string[] = [];
   private lockId: number | null = null;
 
   reset(): void {
+    this.interact=false;
     this.jump=false;
     this.pending.length = 0;
     this.lockId = null;
@@ -21,12 +23,14 @@ export class PlayerControl {
 
   /** call on frames where the player is not in control: drops queued presses (the target lock is kept) */
   idle(): void {
+    this.interact=false;
     this.jump=false;
     this.pending.length = 0;
   }
 
   /** call once per rendered frame */
   frame(session: ISessionView, ctl: ControlState, aim: AimState): void {
+    this.interact ||= ctl.interact;
     this.jump ||= !!ctl.jump;
     const p = session.player;
     const it = p.intent;
@@ -56,12 +60,14 @@ export class PlayerControl {
   beforeTick(session: ISessionView): void {
     const it = session.player.intent;
     it.use = this.pending;
+    it.interact=this.interact;this.interact=false;
     it.jump=this.jump;this.jump=false;
     this.pending = [];
   }
   /** call after each sim tick */
   afterTick(session: ISessionView): void {
     session.player.intent.use = [];
+    session.player.intent.interact=false;
     session.player.intent.jump=false;
   }
 

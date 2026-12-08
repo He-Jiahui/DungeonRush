@@ -225,7 +225,7 @@ export function sanitizeProfile(d: Json): Profile {
       typeof r.finalTime !== 'number' || !Number.isFinite(r.finalTime) || r.finalTime < 0 || !isClassKey(r.classKey) ||
       (r.mode !== 'solo' && r.mode !== 'party' && r.mode !== 'lan') || typeof r.at !== 'string' ||
       !Number.isFinite(Date.parse(r.at)) || new Date(r.at).toISOString() !== r.at) continue;
-    records[id] = {depth:r.depth, upgrade:r.upgrade, finalTime:r.finalTime, classKey:r.classKey, mode:r.mode, at:r.at};
+    records[id] = {...(Number.isInteger(r.tokens) && Number(r.tokens)>=0 && Number(r.tokens)<=4 ? {tokens:Number(r.tokens)}:{}),depth:r.depth, upgrade:r.upgrade, finalTime:r.finalTime, classKey:r.classKey, mode:r.mode, at:r.at};
   }
   const lastMode: PartyMode = d.lastPartyMode === 'solo' ? 'solo' : 'party';
   // lastClass wins when it is playable; a version-1 save only has lastRole, which names that seat's founding class

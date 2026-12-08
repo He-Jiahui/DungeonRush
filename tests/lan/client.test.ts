@@ -16,7 +16,7 @@ const result: RunResult = {
   timeLimit: 120,
   deaths: 0,
   deathLimit: 5,
-  forcesPct: 100,
+  beats: [], tokens: 0, forcesPct: 100,
   score: 2000,
   members: [],
   success: true,

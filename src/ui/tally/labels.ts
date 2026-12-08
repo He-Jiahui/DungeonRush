@@ -36,7 +36,8 @@ export function peerLabel(key: string, s: ISessionView, mode: TallyMode) {
 export function spanLabel(s: ISessionView, span: Span | undefined) {
   if (!span) return t('tally.span.fight');
   if (span.kind === 'run') return t('tally.span.run');
-  const name = span.bossDefId
+  const tagged=span.beat && s.run.info.shape?.find(r=>r.room===span.roomId);
+  const name = tagged ? t(tagged.title) : span.bossDefId
     ? bossName(span.bossDefId)
     : span.roomId
       ? roomName(s.run.info.id, span.roomId)
