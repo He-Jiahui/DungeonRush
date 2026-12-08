@@ -1,5 +1,6 @@
 {
 "atlases":{
+  "atlas_mechanics":{"w":256,"h":128},
   "atlas_boss":{"w":832,"h":260},
   "atlas_class_spec":{"w":832,"h":156},
   "atlas_corrections":{"w":208,"h":156},
@@ -13,6 +14,14 @@
   "atlas_ui":{"w":832,"h":156}
 },
 "icons":{
+  "status.st.mech.cadence":{"atlas":"atlas_mechanics","x":192,"y":64,"w":64,"h":64},
+  "status.st.mech.facing":{"atlas":"atlas_mechanics","x":128,"y":64,"w":64,"h":64},
+  "status.st.mech.fray":{"atlas":"atlas_mechanics","x":64,"y":0,"w":64,"h":64},
+  "status.st.mech.hush":{"atlas":"atlas_mechanics","x":0,"y":64,"w":64,"h":64},
+  "status.st.mech.net":{"atlas":"atlas_mechanics","x":192,"y":0,"w":64,"h":64},
+  "status.st.mech.notch":{"atlas":"atlas_mechanics","x":0,"y":0,"w":64,"h":64},
+  "status.st.mech.rot":{"atlas":"atlas_mechanics","x":128,"y":0,"w":64,"h":64},
+  "status.st.mech.web":{"atlas":"atlas_mechanics","x":64,"y":64,"w":64,"h":64},
   "affix.aegis":{"atlas":"atlas_ui","x":260,"y":0,"w":52,"h":52},
   "affix.cornered":{"atlas":"atlas_ui","x":208,"y":0,"w":52,"h":52},
   "affix.gnaw":{"atlas":"atlas_ui","x":156,"y":0,"w":52,"h":52},

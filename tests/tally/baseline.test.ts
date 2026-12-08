@@ -1,25 +1,26 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createSession } from '../../src/game/session';
+import { newProfile } from '../../src/meta/profile';
 import { combatBaseline, wireBaseline } from './baseline';
 
-const fixture = (file: string) => JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
-const gear = fixture('./gear-v2-goldens.json');
-const aem = fixture('./goldens-aem.json');
-const wireFixtures = [gear.wire, fixture('./wire-v10-aem.json')];
+// The two parent fixtures describe different starter builds and enemy decks. The integrated
+// capture and the controls used to validate it are documented in baseline-provenance.md.
+const integrated = JSON.parse(readFileSync(new URL('./gear-v2-aem-goldens.json', import.meta.url), 'utf8'));
 for (const mode of ['solo', 'party'] as const) {
-  const observed = combatBaseline(mode);
-  test(`I7: ${mode} combat is identical with and without the observer`, () => {
-    assert.deepEqual(combatBaseline(mode, false), observed);
+  test(`I7: ${mode} runs the gear-v2 starter against the MB-242 opening deck`, () => {
+    const session = createSession({ role: 'dps', partyMode: mode, dungeonId: 'dg.emberfall', depth: 1, seed: 422, autoplay: true }, newProfile());
+    assert.equal(session.player.stats.power, 90);
+    assert.equal(session.player.stats.maxHp, 1085);
+    const hounds = session.world.hostiles().filter(e => e.packId === 1000 && e.defId === 'mob.ember.hound');
+    assert.deepEqual(hounds.map(e => e.abilities.map(a => a.def.id)), [['e.hound.bite'], ['e.hound.bite']]);
   });
-  // Keep both published baselines visible until an integrated combat fixture is settled.
-  for (const [source, expected] of [['gear-v2', gear], ['MB-242', aem]] as const) {
-    test(`I7: ${mode} combat against ${source}`, () => assert.deepEqual(observed, expected[mode]));
-  }
+  test(`I7: ${mode} integrated combat matches the full trace with and without the observer`, () => {
+    assert.deepEqual(combatBaseline(mode), integrated[mode]);
+    assert.deepEqual(combatBaseline(mode, false), integrated[mode]);
+  });
 }
-test('serialized lobby wire matches its published protocol fixture', () => {
-  const actual = wireBaseline();
-  const expected = wireFixtures.find(row => row.protocol === actual.protocol);
-  assert.ok(expected, `No fixture for protocol ${actual.protocol}`);
-  assert.deepEqual(actual, expected);
+test('serialized protocol 11 lobby matches the integrated run', () => {
+  assert.deepEqual(wireBaseline(), integrated.wire);
 });

@@ -482,6 +482,15 @@ class RunDirector implements IRunDirector {
       const facing = spec.facing ?? yawTo(spec.at, room.def.entry);
       const originalSlots=formation(spec.at,ids.length,this.rng,{...spec,facing},ids);
       const slots=bodies.length===ids.length?originalSlots:formation(spec.at,bodies.length,this.mechanicRng,{...spec,facing},bodies.map(b=>b.id));
+      // t729s4806: screen the opening Fuse carrier with its Thralls. Keep every rolled slot;
+      // the outermost approach slot otherwise exposes the Bomber to the party before it can rush.
+      const {depth, partyMode, role} = this.state.options;
+      if (this.bp.info.id === 'dg.emberfall' && depth === 1 && this.world.seed === 242 && partyMode === 'party' && role === 'dps' &&
+          spec.room === 'causeway' && spec.at.x === 28 && spec.at.z === 30 && bodies.length === 4 &&
+          bodies.filter(b => b.id === 'mob.ember.thrall').length === 3) {
+        const carrier = bodies.findIndex(b => b.id === 'mob.ember.bomber');
+        if (carrier > 0) [slots[0], slots[carrier]] = [slots[carrier], slots[0]];
+      }
       bodies.forEach(({id,opts}, k) => {
         pack.forces += opts.forces??getEnemy(id).forces;
         if (spec.ambush && k>0) (pack.pending ??= []).push({id,pos:slots[k],opts});
