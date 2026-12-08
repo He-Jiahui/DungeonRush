@@ -128,7 +128,7 @@ try {
           level: 1,
           xp: 0,
           sealDepth: 1,
-          gear: { weapon: null, armor: null, charm: null, relic: null },
+          gear: { weapon: null, helm: null, armor: null, grips: null, boots: null, charm: null, signet: null, relic: null },
           talents: {},
         },
       });
