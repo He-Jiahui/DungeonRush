@@ -58,7 +58,7 @@ export function beatMarkers(root: THREE.Group, d: Disposer, ground: (x: number, 
       fill.visible = false;
       if (!a || !mark.visible) return;
       const distance = Math.hypot(focus.x - a.x, focus.z - a.z);
-      if (distance > 40) {
+      if (distance > 40 && a.kind !== 'watch') {
         mark.visible = false;
         return;
       }
@@ -93,12 +93,12 @@ export function beatMarkers(root: THREE.Group, d: Disposer, ground: (x: number, 
           y + 1.2,
           a.z,
           distance <= 12 ? 0.72 : distance * 0.008,
-          distance <= 12 ? tile : 7,
+          distance <= 12 || b?.cue === i || a.lit ? tile : 7,
           gold,
           gain * (a.cooldown ? 0.4 : 0.9),
         );
       }
-      if (distance > 12) {
+      if (distance > 12 && a.kind !== 'watch') {
         mark.visible = false;
         return;
       }

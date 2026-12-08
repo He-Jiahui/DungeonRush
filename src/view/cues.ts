@@ -1,5 +1,7 @@
+import { EQUIPPED_SLOTS } from '../core/types';
+import { overchargePost, overchargeRadius } from '../data/galePosts';
 import { modifiedCast } from '../core/castModifiers';
-import type { AbilityState, ReplicatedEntity, WorldView, AbilityDef, EnemyTier, ResolvedShape } from '../core/types';
+import type { SlotKey, AbilityState, ReplicatedEntity, WorldView, AbilityDef, EnemyTier, ResolvedShape } from '../core/types';
 export const VERBS = [
   'avoid',
   'frontal',
@@ -179,6 +181,22 @@ export function detonates(def: AbilityDef, primers: readonly string[], overcharg
   return walk(def.effects) || walk(def.channelEffects);
 }
 
+/** The key requests the equipped chain root; during its combo window the sim executes the next step. */
+export function slotAction(p: ReplicatedEntity, key: SlotKey) {
+  const root = p.abilities.find(a => a.def.id === p.loadout[key]);
+  if (!root || !p.comboNext || p.comboTimer <= 0) return root;
+  let next = root.def.comboNext;
+  for (let i = 0; next && i < p.abilities.length; i++) {
+    const step = p.abilities.find(a => a.def.id === next);
+    if (!step || next === p.comboNext) return step ?? root;
+    next = step.def.comboNext;
+  }
+  return root;
+}
+export function anySlotAction(p: ReplicatedEntity, test: (a: AbilityState) => boolean) {
+  return EQUIPPED_SLOTS.some(key => { const a = slotAction(p, key); return !!a && test(a); });
+}
+
 /** Shared availability for HUD and world: both consume the caster's resolved cost/extra effects. */
 export function detonationReady(
   p: ReplicatedEntity,
@@ -212,13 +230,6 @@ export function detonationReady(
   if ((def.cost ?? 0) > p.resource + 1e-9) return false;
   const distance = Math.hypot(p.pos.x - target.pos.x, p.pos.z - target.pos.z);
   if (distance - target.radius > def.range + 1e-6) return false;
-  const post =
-    a.def.id === 'gale.th.overcharge' &&
-    world.zones.some(
-      (z) =>
-        z.ownerId === p.id &&
-        z.def.visual?.includes('post') &&
-        Math.hypot(z.shape.pos.x - target.pos.x, z.shape.pos.z - target.pos.z) <= (z.shape.radius ?? 6),
-    );
-  return detonates(def, primers, post);
+  const post = a.def.id === 'gale.th.overcharge' ? overchargePost(world.zones, p.id, target.pos) : undefined;
+  return detonates(def, primers, !!post && Math.hypot(post.shape.pos.x - target.pos.x, post.shape.pos.z - target.pos.z) <= overchargeRadius(post) + target.radius);
 }

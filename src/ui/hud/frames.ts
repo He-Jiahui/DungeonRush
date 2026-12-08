@@ -1,11 +1,11 @@
 import {getStatus,hasStatusDef} from '../../core/registry';
-import {detonationReady,readyEdge} from '../../view/cues';
+import {slotAction,detonationReady,readyEdge} from '../../view/cues';
 import {interactPrompt} from '../beatLabels';
 import { abilityName, classText, className, entityName } from '../content';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
 /** HUD unit frames: player frame + action bar, party frames, boss frame, target frame. */
-import type { AbilityState, ReplicatedEntity, ISessionView, SlotKey } from '../../core/types';
+import type { ReplicatedEntity, ISessionView, SlotKey } from '../../core/types';
 import { EQUIPPED_SLOTS } from '../../core/types';
 import { spenderCosts } from '../../core/abilityTags';
 import { specsFor } from '../../core/specs';
@@ -39,7 +39,6 @@ interface SlotView {
   pips: HTMLElement[];
   /** ability ids that resolve to this slot (basic chain steps included) */
   ids: string[];
-  state: AbilityState | null;
 }
 
 export class PlayerHud {
@@ -85,7 +84,7 @@ export class PlayerHud {
       bar.appendChild(h('div', { class: 'dr-skill' }, el, captions));
       this.slots.push({
         key, el, icon: new Txt(icon), cd: new CssVar(el, '--cd', 0.004), cdText: new CooldownTxt(new Txt(cdText)), charges: new Txt(charges), keyLabel: new Txt(keyLabel),
-        captions, steps: [], shownStep: 0, pipsEl, pips: [], ids: [], state: null,
+        captions, steps: [], shownStep: 0, pipsEl, pips: [], ids: [],
       });
     }
     this.bars = h('div', { class: 'dr-player-bars' }, this.hp.el);
@@ -125,7 +124,6 @@ export class PlayerHud {
     for (const s of this.slots) {
       const id = p.loadout[s.key];
       s.ids = [];
-      s.state = null;
       s.wasCooling = false;
       s.readyTimer = 0;
       if (id) {
@@ -192,8 +190,7 @@ export class PlayerHud {
       }) ?? [];
     for (const s of this.slots) {
       if (!s.ids.length) continue;
-      if (!s.state || s.state.def.id !== s.ids[0]) s.state = p.abilities.find((a) => a.def.id === s.ids[0]) ?? null;
-      const a = s.state;
+      const a = slotAction(p, s.key);
       if (!a) continue;
       const def = a.def;
       const maxCharges = Math.max(1, def.charges ?? 1);
@@ -215,12 +212,13 @@ export class PlayerHud {
       flag(s.el, 'is-active', acting !== '' && s.ids.includes(acting));
       if (s.pips.length) {
         // pips lit = chain steps already landed; the finisher pip glows when it is next
-        const next = p.comboNext && p.comboTimer > 0 ? s.ids.indexOf(p.comboNext) : -1;
+        const next = p.comboNext && p.comboTimer > 0 ? s.ids.indexOf(def.id) : -1;
         const step = Math.max(0, next);
         if (step !== s.shownStep) {
           s.steps[s.shownStep].setAttribute('aria-hidden', 'true');
           s.steps[step].setAttribute('aria-hidden', 'false');
           s.el.title = s.steps[step].title;
+          s.icon.set(abilityGlyph(def));
           s.shownStep = step;
         }
         for (let i = 0; i < s.pips.length; i++) {
