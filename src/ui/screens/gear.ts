@@ -8,7 +8,7 @@ import {gearForRole} from '../../meta/gear';
 import type { UiCtx } from '../context';
 import { classSwitch, itemCell, itemDetail, itemGlyph, roleStyle, type StatDelta } from '../components';
 import { append, h } from '../dom';
-import { rarityLabel, fmtInt, fmtStatValue, RARITY_ORDER, SHEET_STATS, SLOT_GLYPH, slotLabel, statLabel } from '../format';
+import { damageSheetRows, rarityLabel, fmtInt, fmtStatValue, RARITY_ORDER, SHEET_STATS, SLOT_GLYPH, slotLabel, statLabel } from '../format';
 import type { GearSort, HubState } from './state';
 
 const SORT_LABEL: Record<GearSort, LabelKey> = { rarity: 'gear.rarity', ilvl: 'gear.itemLevel2', slot: 'gear.slot', new: 'gear.newest' };
@@ -36,7 +36,7 @@ function compareDeltas(ctx: UiCtx, role: ClassKey, item: Item): StatDelta[] | nu
   if (!meta.equip(scratch, role, item.uid)) return null;
   const before = meta.computeStats(profile, role);
   const after = meta.computeStats(scratch, role);
-  return SHEET_STATS.map((stat) => ({ stat, before: before[stat], after: after[stat] }));
+  return (['weaponHit','mainAttr','gather',...SHEET_STATS] as const).map((stat) => ({ stat, before: before[stat], after: after[stat] }));
 }
 
 function sortItems(items: Item[], sort: GearSort): Item[] {
@@ -90,7 +90,8 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
     return btn;
   }));
   const stats = meta.computeStats(p, role);
-  const sheet = h('dl', { class: 'dr-sheet' }, SHEET_STATS.filter((s) => s !== 'poise' || stats.poise > 0).flatMap((s) => [
+  const sheet = h('dl', { class: 'dr-sheet' }, damageSheetRows(role,stats).flatMap(([label,value]) => [h('dt',null,label),h('dd',null,value)]),
+    SHEET_STATS.filter((s) => s !== 'damageDealtMult' && s !== 'critBonus' && (s !== 'poise' || stats.poise > 0)).flatMap((s) => [
     h('dt', null, s === 'maxResource' || s === 'resourceRegen' ? tr(s === 'maxResource' ? 'fmt.stat.maxNamedResource' : 'fmt.stat.namedRegen', {resource:classText(cls,'resourceName')}) : statLabel(s)),
     h('dd', null, fmtStatValue(s, stats[s])),
   ]));

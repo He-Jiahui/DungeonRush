@@ -1,11 +1,13 @@
 import type { DamageMod } from '../core/damage';
 import { t, tc, prettyId } from '../i18n';
-import { fmtInt, fmtPercent } from '../i18n/numbers';
+import { fmtDecimal, fmtInt, fmtPercent } from '../i18n/numbers';
 export { fmtInt };
 /**
  * Pure presentation helpers (no DOM): number / time / stat formatting and run-timer tiers.
  * Kept DOM-free so they are unit-testable under node.
  */
+import { aptitude } from '../core/damage';
+import { CLASS_APTITUDE, type ClassKey, type Stats } from '../core/types';
 import type { GearSlot, Rarity, Role, StatKey, StatMod, TalentMod } from '../core/types';
 
 /** 0xRRGGBB → "#rrggbb" */
@@ -160,6 +162,18 @@ export const SHEET_STATS: readonly StatKey[] = [
   'moveSpeed', 'maxResource', 'resourceRegen', 'threatMult', 'poise',
 ];
 
+/** The six damage rows share one presentation between the sheet and its acceptance check. */
+export function damageSheetRows(cls: ClassKey, stats: Stats): [string,string][] {
+  return [
+    [statLabel('weaponHit'), String(Number(stats.weaponHit.toFixed(2)))],
+    [t(`fmt.attr.${CLASS_APTITUDE[cls].attr}`), fmtInt(stats.mainAttr)],
+    [t('fmt.aptitude'), '×'+fmtDecimal(aptitude(stats.mainAttr,stats.attrCoef),2)],
+    [statLabel('gather'), fmtStatValue('gather',stats.gather)],
+    [statLabel('damageDealtMult'), '×'+fmtDecimal(stats.damageDealtMult,2)],
+    [statLabel('critBonus'), fmtStatValue('critBonus',stats.critBonus)],
+  ];
+}
+
 /** a final stat value as shown on the sheet */
 export function fmtStatValue(stat: StatKey, value: number): string {
   const v = finite(value);
@@ -196,7 +210,7 @@ export function fmtStatMod(mod: StatMod): string {
   }
   if (mod.mul !== undefined && mod.mul !== 1) {
     const p = (mod.mul - 1) * 100;
-    parts.push(t('fmt.modifier', {value:(p > 0 ? '+' : '\u2212') + trimNum(Math.abs(p)) + '%', label}));
+    parts.push(t('fmt.modifier', {value:(p > 0 ? '+' : '\u2212') + trimNum(Math.abs(p)) + '%', label:label + (mod.stat === 'power' ? ' [×]' : '')}));
   }
   return parts.join(t('fmt.list.sep')) || label;
 }
@@ -257,7 +271,7 @@ export function fmtTalentMod(mod: TalentMod, abilityName: (id: string) => string
         parts.push(unit ? t(unit, {v}) : v);
       }
       if (mod.mul !== undefined && mod.mul !== 1) parts.push((mod.mul > 1 ? '+' : '\u2212') + trimNum(Math.abs(mod.mul - 1) * 100) + '%');
-      return t('fmt.abilityMod', {ability:abilityName(mod.abilityId), field, change:parts.join(' ') || t('fmt.changed')});
+      return t('fmt.abilityMod', {ability:abilityName(mod.abilityId), field, change:parts.join(' ') || t('fmt.changed')}) + (mod.field === 'damage' ? ' [×]' : '');
     }
     case 'addEffect':
       return t('fmt.addEffect', {ability:abilityName(mod.abilityId)});

@@ -51,7 +51,7 @@ test('timer tiers follow the Seal thresholds (+3 at >= 40% left, +2 at >= 20%, +
 test('stat lines', () => {
   assert.equal(fmtStatMod({ stat: 'maxHp', add: 40 }), '+40 Health');
   assert.equal(fmtStatMod({ stat: 'haste', add: 0.03 }), '+3% Haste');
-  assert.equal(fmtStatMod({ stat: 'power', mul: 1.08 }), '+8% Power');
+  assert.equal(fmtStatMod({ stat: 'power', mul: 1.08 }), '+8% Power [×]');
   assert.equal(fmtStatMod({ stat: 'damageTakenMult', mul: 0.9 }), '\u221210% Damage taken');
   assert.equal(fmtStatValue('armor', 0.3), '30%');
   assert.equal(fmtStatValue('moveSpeed', 6), '6.0 m/s');
@@ -64,7 +64,7 @@ test('stat lines', () => {
 test('talent modifiers and failure text', () => {
   const name = (id: string) => (id === 'dps.rend' ? 'Shadow Rend' : id);
   assert.equal(fmtTalentMod({ kind: 'ability', abilityId: 'dps.rend', field: 'cooldown', add: -1 }, name), 'Shadow Rend cooldown \u22121 s');
-  assert.equal(fmtTalentMod({ kind: 'ability', abilityId: 'dps.rend', field: 'damage', mul: 1.1 }, name), 'Shadow Rend damage +10%');
+  assert.equal(fmtTalentMod({ kind: 'ability', abilityId: 'dps.rend', field: 'damage', mul: 1.1 }, name), 'Shadow Rend damage +10% [×]');
   assert.equal(fmtTalentMod({ kind: 'stat', mod: { stat: 'crit', add: 0.02 } }, name), '+2% Critical chance');
   assert.equal(useFailText('cost', 'Focus'), 'Not enough Focus');
   assert.equal(useFailText('busy', 'Focus'), '');

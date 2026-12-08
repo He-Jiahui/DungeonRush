@@ -97,6 +97,10 @@ Choose a specialization in the hub. It determines your seat, basic chain, heavy 
 
 **Action bar:** The chips below each skill show its combat jobs. AoE means area damage; DR means damage reduction. The basic slot shows the next chain step.
 
+**Reading damage:** Weapon Hit and the class attribute determine Power. Percentage lines marked `[+]` add together. Lines marked `[×]` multiply. A critical hit deals ×1.5, and a Bared target takes ×1.2. Stagger exposes a target for another 1.5 seconds after the stun ends. Status damage over time snapshots the attacker when applied and never rolls a critical hit.
+
+**Combat meters:** Damage counts health removed plus damage absorbed by shields. Shields absorb damage before armor and other damage reduction. Each shield giver receives credit for the amount their shield absorbed. Overkill gives no credit.
+
 **Skill combos:** *primer* abilities leave a mark on enemies (Cracked, Marked, Shocked, Ignited, Chilled); *detonator*
 abilities consume any primer — yours or an ally's — for bonus damage and resource. The HUD calls out each combo.
 

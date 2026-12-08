@@ -49,7 +49,7 @@ function talentTip(v: TalentView, cls: { talents: TalentDef[] }): HTMLElement {
     ),
     h('p', { class: 'dr-tip-text' }, talentDesc(v.def)),
     v.def.mods.length
-      ? h('ul', { class: 'dr-statlines' }, v.def.mods.map((m) => h('li', null, fmtTalentMod(m, abilityName) + (m.kind === 'stat' || m.kind === 'ability' ? tr('talents.perRank') : ''))))
+      ? h('ul', { class: 'dr-statlines' }, v.def.mods.map((m) => h('li', null, fmtTalentMod(m, abilityName) + (m.kind === 'stat' || m.kind === 'ability' || m.kind === 'damage' ? tr('talents.perRank') : ''))))
       : null,
     h('div', { class: 'dr-tip-facts' }, tr('talents.tier', { tier: TIER_NAME[v.def.tier], unlock: (v.def.tier === 0 ? tr('talents.openFromTheStart') : tr('talents.needsPointsInThisBranch', { value: v.def.tier * 2 })), requires: (req ? tr('talents.requires', { name: talentName(req) }) : '') })),
     v.reason && v.state !== 'maxed' ? h('div', { class: 'dr-tip-warn' }, v.reason) : null,
