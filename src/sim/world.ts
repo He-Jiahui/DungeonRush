@@ -15,7 +15,7 @@ import { pointInShape } from '../core/math';
 import { Grid } from './geometry';
 import { createRuntime, type EntityRuntime } from './runtime';
 import {
-  BOSS_STAGGER_DURATION, CORPSE_TIME, INTERRUPT_LOCKOUT, KNOCK_DECAY, ST_BARED, ST_STAGGERED, STAGGER_DECAY, STAGGER_IMMUNITY,
+  BOSS_STAGGER_DURATION, CORPSE_TIME, INTERRUPT_LOCKOUT, KNOCK_DECAY, ST_BARED, ST_STAGGERED, QUINTAIN_ID, STAGGER_DECAY, STAGGER_IMMUNITY,
 } from './builtins';
 import { advanceActions, checkUse, processRequests, startAbility, tickAbilityTimers } from './abilities';
 import { runEffects } from './effects';
@@ -271,6 +271,8 @@ export class World implements IWorld {
 
   spawnEnemy(defId: string, pos: Vec2, opts: SpawnOpts = {}): Entity {
     const def = getEnemy(defId);
+    // The range target has no encounter scaling or spawn buffs; ordinary player effects still apply.
+    if (defId === QUINTAIN_ID) opts = {yaw: opts.yaw, inCombat: opts.inCombat};
     const hpMult = finiteOr(opts.hpMult ?? 1, 1);
     const dmgMult = finiteOr(opts.dmgMult ?? 1, 1);
     let base = defaultStats({ critBonus: 0, ...def.stats });
@@ -629,8 +631,7 @@ export class World implements IWorld {
     if (strike <= 0) return res;
     const hit = resolveHit({strike, gatherBase: attacker?.stats.gather ?? 0, gather: critGather,
       compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: target.bared,
-      armor: opts.ignoreArmor ? 0 : clamp(target.stats.armor, -1, ARMOR_CAP), taken: sceneTaken, shield: target.shield,
-      legacy: {shieldAfterGuard: true}});
+      armor: opts.ignoreArmor ? 0 : clamp(target.stats.armor, -1, ARMOR_CAP), taken: sceneTaken, shield: target.shield});
 
     const r = this.rt(target);
     let absorbed = 0;

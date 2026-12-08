@@ -4,6 +4,7 @@
  */
 import { hashString, makeRng, vdistSq } from '../core/math';
 import type { AffixDef, Entity, IWorld, SimEventOf, StatusDef, Vec2, ZoneEffect } from '../core/types';
+import { QUINTAIN_ID } from '../sim/builtins';
 import { pressureShare } from '../bosses/arena';
 
 export const AFFIX_DEFS: readonly AffixDef[] = [
@@ -220,7 +221,7 @@ export function createAffixRuntime(ids: readonly string[], ctx: AffixContext): A
     swellTimer -= dt;
     if (swellTimer > 0) return;
     swellTimer += GROUNDSWELL_PERIOD;
-    const owners = world.hostiles().filter((h) => h.inCombat);
+    const owners = world.hostiles().filter((h) => h.inCombat && h.defId !== QUINTAIN_ID);
     if (owners.length === 0) return;
     for (const p of party) {
       let owner: Entity | null = null;
@@ -242,7 +243,7 @@ export function createAffixRuntime(ids: readonly string[], ctx: AffixContext): A
     if (cornerTimer > 0) return;
     cornerTimer = 0.25;
     for (const h of world.hostiles()) {
-      if (!h.inCombat || isBoss(h) || h.hp > h.stats.maxHp * CORNERED_HP) continue;
+      if (h.defId === QUINTAIN_ID || !h.inCombat || isBoss(h) || h.hp > h.stats.maxHp * CORNERED_HP) continue;
       if (!world.hasStatus(h, 'st.affix.cornered')) world.applyStatus(h, 'st.affix.cornered', { srcId: null });
     }
   }
@@ -277,14 +278,14 @@ export function createAffixRuntime(ids: readonly string[], ctx: AffixContext): A
       if (has('affix.aegis')) ward(e);
     },
     onHostileDeath(e, pos) {
-      if (!ctx.live() || isSummon(e) || isBoss(e)) return;
+      if (e.defId === QUINTAIN_ID || !ctx.live() || isSummon(e) || isBoss(e)) return;
       if (has('affix.lastgasp') && (e.tier === 'normal' || e.tier === 'elite')) {
         world.spawnZone({ ownerId: e.id, team: 'hostile', pos: { x: pos.x, z: pos.z }, def: LASTGASP_ZONE, school: 'shadow', abilityId: 'affix.lastgasp', amountMult: ctx.dmgMult() });
       }
       if (has('affix.kinship')) {
         const r2 = KINSHIP_RADIUS * KINSHIP_RADIUS;
         for (const h of world.hostiles()) {
-          if (h.id !== e.id && !isBoss(h) && vdistSq(h.pos, pos) <= r2) world.applyStatus(h, 'st.affix.kinship', { srcId: null, stacks: 1 });
+          if (h.defId !== QUINTAIN_ID && h.id !== e.id && !isBoss(h) && vdistSq(h.pos, pos) <= r2) world.applyStatus(h, 'st.affix.kinship', { srcId: null, stacks: 1 });
         }
       }
     },

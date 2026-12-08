@@ -2354,6 +2354,7 @@ export const zhCN = {
     "status:st.solo.lastlight.spent.name": "最后之光待续",
     "status:st.solo.lastlight.spent.description": "此效果消退后可再次触发最后之光。死亡期间仍会倒计时。",
 
+    "enemy:mob.range.quintain.name": "练习靶偶",
     "enemy:mob.ember.thrall.name": "铸炉奴仆",
     "enemy:mob.ember.slinger.name": "投渣手",
     "enemy:mob.ember.acolyte.name": "窑炉侍僧",

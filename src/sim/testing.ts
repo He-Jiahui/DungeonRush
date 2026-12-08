@@ -114,7 +114,7 @@ export const TEST_DUMMY_ID = 'mob.test.dummy';
 export function registerTestDummy(id = TEST_DUMMY_ID, over: Partial<EnemyDef> = {}): string {
   if (hasEnemy(id)) return id;
   registerEnemies([{
-    id, name: 'Training Dummy', tier: 'normal', stats: { maxHp: 1000, power: 10, crit: 0 }, radius: 0.5, abilities: [],
+    id, name: 'Test Target', tier: 'normal', stats: { maxHp: 1000, power: 10, crit: 0 }, radius: 0.5, abilities: [],
     brain: 'brain.none', forces: 1, aggroRadius: 10,
     visual: { archetype: 'golem', primary: 0x886644, secondary: 0x443322 }, ...over,
   }]);

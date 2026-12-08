@@ -39,7 +39,6 @@ export function collectZones(mods: readonly DamageMod[], tags?: HitTags) {
 export interface HitInput {
   strike: number; gatherBase: number; gather: readonly number[]; compoundBase: number; compound: readonly number[];
   crit: boolean; bared: boolean; armor: number; taken: number; shield: number;
-  legacy?: {shieldAfterGuard?: true};
 }
 export const aptitude = (attr: number, coef: number) => coef > 0 ? 1 + Math.max(0, attr) / coef : 1;
 export const steadyCrit = (chance: number, bonus: number) => 1 + Math.max(0, Math.min(1, chance)) * (CRIT_ZONE - 1 + bonus);
@@ -56,9 +55,8 @@ export function resolveHit(i: HitInput) {
   const through = (v: number) => v * (1-armor) * taken;
   let hp=0, absorbed=0;
   if (Number.isFinite(strike) && strike > 0) {
-    if (shield <= 0 || i.legacy?.shieldAfterGuard) {
-      const total=Math.max(1,round(through(preGuard)));
-      absorbed=Math.min(shield,total); hp=total-absorbed;
+    if (shield <= 0) {
+      hp=Math.max(1,round(through(preGuard)));
     } else {
       const whole=Math.max(1,round(preGuard)); absorbed=Math.min(whole,shield);
       if (whole > shield) hp=Math.max(absorbed < 1 ? 1 : 0, round(through(preGuard-shield)));

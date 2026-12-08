@@ -1,8 +1,10 @@
 import { MATERIAL_STATUSES } from './materialStatuses';
-import { hasStatusDef, registerStatuses } from '../core/registry';
+import { QUINTAIN_GUARD } from '../core/damage';
+import { hasStatusDef, registerEnemies, registerStatuses } from '../core/registry';
 import type { StatusDef } from '../core/types';
 
 /** stun applied when accumulated stagger reaches poise */
+export const QUINTAIN_ID = 'mob.range.quintain';
 export const ST_BARED = 'st.bared';
 export const ST_STAGGERED = 'st.staggered';
 /** applied by taunt effects; forces topThreat() to return the applier */
@@ -52,4 +54,8 @@ const SIM_STATUSES: StatusDef[] = [
 export function registerSimContent(): void {
   if (hasStatusDef(ST_STAGGERED)) return;
   registerStatuses([...SIM_STATUSES,...MATERIAL_STATUSES]);
+  registerEnemies([{id: QUINTAIN_ID, name: 'Practice Quintain', tier: 'normal',
+    stats: {maxHp: 1e9, power: 0, crit: 0, armor: QUINTAIN_GUARD, poise: 200},
+    radius: 0.6, abilities: [], brain: 'brain.none', forces: 0, aggroRadius: 0, tags: ['dummy'],
+    visual: {archetype:'golem',build:'medium',primary:0x8a6f4d,secondary:0x3d2f22}}]);
 }
