@@ -1,0 +1,1285 @@
+{
+ "designOnly": true,
+ "schema": "dungeonrush-level-stub/1",
+ "note": "DESIGN-ONLY blockout for Astra. Not imported by the game. Coordinates are cells (1 cell = 1 m), +Z north, rects are [x0,z0,x1,z1) half-open like LayoutCanvas.rect.",
+ "id": "dg.steppe",
+ "name": "Ashwind Steppe",
+ "theme": "theme.steppe",
+ "style": "steppe",
+ "cols": 240,
+ "rows": 192,
+ "spawn": {
+  "x": 44,
+  "z": 21
+ },
+ "spawnYaw": 0,
+ "parTime": 660,
+ "rooms": [
+  {
+   "id": "camp",
+   "kind": "start",
+   "name": "The Wagon-Ring",
+   "zone": "The Drove Road",
+   "floor": 0,
+   "expectedClear": 0,
+   "center": {
+    "x": 44,
+    "z": 24
+   },
+   "entry": {
+    "x": 44,
+    "z": 21
+   },
+   "portals": [],
+   "carve": [
+    {
+     "op": "circle",
+     "a": [
+      44,
+      24,
+      13
+     ]
+    },
+    {
+     "op": "rect",
+     "a": [
+      38,
+      36,
+      50,
+      44
+     ]
+    }
+   ]
+  },
+  {
+   "id": "longgrass",
+   "kind": "pack",
+   "name": "The Long Grass",
+   "zone": "The Drove Road",
+   "floor": 0,
+   "expectedClear": 60,
+   "center": {
+    "x": 57,
+    "z": 74
+   },
+   "entry": {
+    "x": 44,
+    "z": 46.5
+   },
+   "portals": [],
+   "carve": [
+    {
+     "op": "chamferRect",
+     "a": [
+      16,
+      44,
+      98,
+      104,
+      12
+     ]
+    }
+   ]
+  },
+  {
+   "id": "leaning",
+   "kind": "arena",
+   "name": "The Leaning Ring",
+   "zone": "The Wardrings",
+   "floor": 0,
+   "expectedClear": 65,
+   "center": {
+    "x": 128,
+    "z": 74
+   },
+   "entry": {
+    "x": 104.5,
+    "z": 74
+   },
+   "portals": [
+    {
+     "x": 135,
+     "z": 94
+    },
+    {
+     "x": 148,
+     "z": 80
+    },
+    {
+     "x": 146,
+     "z": 62
+    },
+    {
+     "x": 128,
+     "z": 53
+    },
+    {
+     "x": 112,
+     "z": 58
+    }
+   ],
+   "carve": [
+    {
+     "op": "rect",
+     "a": [
+      101,
+      66,
+      108,
+      82
+     ]
+    },
+    {
+     "op": "circle",
+     "a": [
+      128,
+      74,
+      25
+     ]
+    },
+    {
+     "op": "rect",
+     "a": [
+      148,
+      67,
+      153,
+      81
+     ]
+    },
+    {
+     "op": "rect",
+     "a": [
+      118,
+      96,
+      138,
+      104
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ford",
+   "kind": "pack",
+   "name": "The Dry Ford",
+   "zone": "The Herd Trail",
+   "floor": 0,
+   "expectedClear": 70,
+   "center": {
+    "x": 189,
+    "z": 74
+   },
+   "entry": {
+    "x": 158.5,
+    "z": 74
+   },
+   "portals": [],
+   "carve": [
+    {
+     "op": "rect",
+     "a": [
+      156,
+      44,
+      172,
+      104
+     ]
+    },
+    {
+     "op": "ramp",
+     "a": [
+      172,
+      44,
+      180,
+      104
+     ],
+     "from": 0,
+     "to": -3,
+     "axis": "x"
+    },
+    {
+     "op": "rect",
+     "a": [
+      180,
+      44,
+      198,
+      104
+     ],
+     "h": -3
+    },
+    {
+     "op": "ramp",
+     "a": [
+      198,
+      44,
+      206,
+      104
+     ],
+     "from": -3,
+     "to": 0,
+     "axis": "x"
+    },
+    {
+     "op": "rect",
+     "a": [
+      206,
+      44,
+      222,
+      104
+     ]
+    }
+   ]
+  },
+  {
+   "id": "branding",
+   "kind": "miniboss",
+   "name": "The Branding Ground",
+   "zone": "The Herd Trail",
+   "floor": 0,
+   "expectedClear": 55,
+   "center": {
+    "x": 214,
+    "z": 140
+   },
+   "entry": {
+    "x": 214,
+    "z": 109.5
+   },
+   "portals": [
+    {
+     "x": 201,
+     "z": 146
+    },
+    {
+     "x": 227,
+     "z": 146
+    },
+    {
+     "x": 214,
+     "z": 154
+    }
+   ],
+   "carve": [
+    {
+     "op": "rect",
+     "a": [
+      207,
+      107,
+      221,
+      124
+     ]
+    },
+    {
+     "op": "circle",
+     "a": [
+      214,
+      140,
+      19
+     ]
+    },
+    {
+     "op": "rect",
+     "a": [
+      195,
+      128,
+      201,
+      142
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rise",
+   "kind": "arena",
+   "name": "Shelfcloud Rise",
+   "zone": "The High Ground",
+   "floor": 6,
+   "expectedClear": 90,
+   "center": {
+    "x": 130,
+    "z": 130
+   },
+   "entry": {
+    "x": 189,
+    "z": 135
+   },
+   "portals": [
+    {
+     "x": 98,
+     "z": 118
+    },
+    {
+     "x": 98,
+     "z": 142
+    },
+    {
+     "x": 130,
+     "z": 148
+    },
+    {
+     "x": 162,
+     "z": 146
+    },
+    {
+     "x": 150,
+     "z": 112
+    }
+   ],
+   "carve": [
+    {
+     "op": "ramp",
+     "a": [
+      176,
+      128,
+      192,
+      142
+     ],
+     "from": 6,
+     "to": 0,
+     "axis": "x"
+    },
+    {
+     "op": "chamferRect",
+     "a": [
+      84,
+      106,
+      176,
+      154,
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "id": "stonerow",
+   "kind": "corridor",
+   "name": "The Stone Row",
+   "zone": "The High Ground",
+   "floor": 6,
+   "expectedClear": 0,
+   "center": {
+    "x": 56,
+    "z": 117
+   },
+   "entry": {
+    "x": 78.5,
+    "z": 120
+   },
+   "portals": [],
+   "carve": [
+    {
+     "op": "rect",
+     "a": [
+      64,
+      106,
+      81,
+      128
+     ]
+    },
+    {
+     "op": "ramp",
+     "a": [
+      56,
+      106,
+      64,
+      128
+     ],
+     "from": 8,
+     "to": 6,
+     "axis": "x"
+    },
+    {
+     "op": "rect",
+     "a": [
+      30,
+      106,
+      56,
+      128
+     ],
+     "h": 8
+    }
+   ]
+  },
+  {
+   "id": "greatring",
+   "kind": "boss",
+   "name": "The Unbroken Ring",
+   "zone": "The Wardrings",
+   "floor": 8,
+   "expectedClear": 180,
+   "center": {
+    "x": 44,
+    "z": 162
+   },
+   "entry": {
+    "x": 44,
+    "z": 133.5
+   },
+   "portals": [
+    {
+     "x": 44,
+     "z": 183
+    },
+    {
+     "x": 24,
+     "z": 168
+    },
+    {
+     "x": 64,
+     "z": 168
+    },
+    {
+     "x": 30,
+     "z": 146
+    }
+   ],
+   "carve": [
+    {
+     "op": "rect",
+     "a": [
+      37,
+      131,
+      51,
+      142
+     ]
+    },
+    {
+     "op": "circle",
+     "a": [
+      44,
+      162,
+      24
+     ]
+    }
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "longgrass>leaning",
+   "kind": "arena",
+   "a": [
+    98,
+    66,
+    101,
+    82
+   ],
+   "open": true,
+   "skin": "firebreak"
+  },
+  {
+   "id": "leaning>ford",
+   "kind": "gate",
+   "a": [
+    153,
+    67,
+    156,
+    81
+   ],
+   "open": false,
+   "skin": "thornbrake"
+  },
+  {
+   "id": "ford>branding",
+   "kind": "gate",
+   "a": [
+    207,
+    104,
+    221,
+    107
+   ],
+   "open": false,
+   "skin": "drovegate"
+  },
+  {
+   "id": "branding>rise",
+   "kind": "gate",
+   "a": [
+    192,
+    128,
+    195,
+    142
+   ],
+   "open": false,
+   "skin": "drovegate"
+  },
+  {
+   "id": "rise>stonerow",
+   "kind": "gate",
+   "a": [
+    81,
+    114,
+    84,
+    126
+   ],
+   "open": false,
+   "skin": "stonegate"
+  },
+  {
+   "id": "stonerow>greatring",
+   "kind": "boss",
+   "a": [
+    37,
+    128,
+    51,
+    131
+   ],
+   "open": false,
+   "skin": "stonegate"
+  }
+ ],
+ "ledges": [
+  {
+   "a": [
+    28,
+    104,
+    86,
+    106
+   ],
+   "note": "crest lip: the Stone Row looks down over the Long Grass"
+  },
+  {
+   "a": [
+    118,
+    104,
+    138,
+    106
+   ],
+   "note": "escarpment lip: Shelfcloud Rise over the Leaning Ring"
+  },
+  {
+   "a": [
+    156,
+    104,
+    176,
+    106
+   ],
+   "note": "escarpment lip: Shelfcloud Rise over the Dry Ford"
+  }
+ ],
+ "openEdges": [
+  {
+   "a": [
+    0,
+    0,
+    240,
+    192
+   ],
+   "note": "whole map: every boundary is a see-through barrier (thorn brake, gully lip, drystone row, tall-grass bank), never a masonry wall"
+  }
+ ],
+ "optional": [
+  {
+   "room": "longgrass",
+   "group": "wallows",
+   "a": [
+    2,
+    54,
+    16,
+    68
+   ],
+   "at": {
+    "x": 9,
+    "z": 61
+   },
+   "note": "south wallow"
+  },
+  {
+   "room": "longgrass",
+   "group": "wallows",
+   "a": [
+    2,
+    80,
+    16,
+    94
+   ],
+   "at": {
+    "x": 9,
+    "z": 87
+   },
+   "note": "north wallow"
+  },
+  {
+   "room": "ford",
+   "group": "cutbanks",
+   "a": [
+    222,
+    50,
+    236,
+    64
+   ],
+   "at": {
+    "x": 229,
+    "z": 57
+   },
+   "note": "south cut bank"
+  },
+  {
+   "room": "ford",
+   "group": "cutbanks",
+   "a": [
+    222,
+    86,
+    236,
+    100
+   ],
+   "at": {
+    "x": 229,
+    "z": 93
+   },
+   "note": "north cut bank"
+  }
+ ],
+ "groups": {
+  "wallows": {
+   "pick": [
+    1,
+    2
+   ]
+  },
+  "cutbanks": {
+   "pick": [
+    1,
+    1
+   ]
+  }
+ },
+ "solids": [
+  {
+   "kind": "megalith",
+   "room": "leaning",
+   "at": {
+    "x": 128,
+    "z": 90
+   },
+   "r": 1.3,
+   "landmark": true,
+   "note": "leaning stone"
+  },
+  {
+   "kind": "megalith",
+   "room": "leaning",
+   "at": {
+    "x": 141.9,
+    "z": 82
+   },
+   "r": 1.3,
+   "landmark": false,
+   "note": "standing stone"
+  },
+  {
+   "kind": "megalith",
+   "room": "leaning",
+   "at": {
+    "x": 141.9,
+    "z": 66
+   },
+   "r": 1.3,
+   "landmark": false,
+   "note": "leaning stone"
+  },
+  {
+   "kind": "megalith",
+   "room": "leaning",
+   "at": {
+    "x": 128,
+    "z": 58
+   },
+   "r": 1.3,
+   "landmark": false,
+   "note": "standing stone"
+  },
+  {
+   "kind": "megalith",
+   "room": "leaning",
+   "at": {
+    "x": 114.1,
+    "z": 66
+   },
+   "r": 1.3,
+   "landmark": false,
+   "note": "leaning stone"
+  },
+  {
+   "kind": "megalith",
+   "room": "leaning",
+   "at": {
+    "x": 114.1,
+    "z": 82
+   },
+   "r": 1.3,
+   "landmark": false,
+   "note": "standing stone"
+  },
+  {
+   "kind": "megalith",
+   "room": "greatring",
+   "at": {
+    "x": 49.3,
+    "z": 178.2
+   },
+   "r": 1.4,
+   "note": "trilithon pier of the Unbroken Ring"
+  },
+  {
+   "kind": "megalith",
+   "room": "greatring",
+   "at": {
+    "x": 57.8,
+    "z": 172
+   },
+   "r": 1.4,
+   "note": "trilithon pier of the Unbroken Ring"
+  },
+  {
+   "kind": "megalith",
+   "room": "greatring",
+   "at": {
+    "x": 61,
+    "z": 162
+   },
+   "r": 1.4,
+   "note": "trilithon pier of the Unbroken Ring"
+  },
+  {
+   "kind": "megalith",
+   "room": "greatring",
+   "at": {
+    "x": 57.8,
+    "z": 152
+   },
+   "r": 1.4,
+   "note": "trilithon pier of the Unbroken Ring"
+  },
+  {
+   "kind": "megalith",
+   "room": "greatring",
+   "at": {
+    "x": 49.3,
+    "z": 145.8
+   },
+   "r": 1.4,
+   "note": "trilithon pier of the Unbroken Ring"
+  },
+  {
+   "kind": "megalith",
+   "room": "greatring",
+   "at": {
+    "x": 38.7,
+    "z": 145.8
+   },
+   "r": 1.4,
+   "note": "trilithon pier of the Unbroken Ring"
+  },
+  {
+   "kind": "megalith",
+   "room": "greatring",
+   "at": {
+    "x": 30.2,
+    "z": 152
+   },
+   "r": 1.4,
+   "note": "trilithon pier of the Unbroken Ring"
+  },
+  {
+   "kind": "megalith",
+   "room": "greatring",
+   "at": {
+    "x": 27,
+    "z": 162
+   },
+   "r": 1.4,
+   "note": "trilithon pier of the Unbroken Ring"
+  },
+  {
+   "kind": "megalith",
+   "room": "greatring",
+   "at": {
+    "x": 30.2,
+    "z": 172
+   },
+   "r": 1.4,
+   "note": "trilithon pier of the Unbroken Ring"
+  },
+  {
+   "kind": "megalith",
+   "room": "greatring",
+   "at": {
+    "x": 38.7,
+    "z": 178.2
+   },
+   "r": 1.4,
+   "note": "trilithon pier of the Unbroken Ring"
+  },
+  {
+   "kind": "wagon",
+   "room": "camp",
+   "at": {
+    "x": 36,
+    "z": 30
+   },
+   "r": 1.5
+  },
+  {
+   "kind": "wagon",
+   "room": "camp",
+   "at": {
+    "x": 52,
+    "z": 30
+   },
+   "r": 1.5
+  },
+  {
+   "kind": "wagon",
+   "room": "camp",
+   "at": {
+    "x": 36,
+    "z": 18
+   },
+   "r": 1.5
+  },
+  {
+   "kind": "wagon",
+   "room": "camp",
+   "at": {
+    "x": 52,
+    "z": 18
+   },
+   "r": 1.5
+  },
+  {
+   "kind": "brandfire",
+   "room": "branding",
+   "at": {
+    "x": 201,
+    "z": 131
+   },
+   "r": 0.8
+  },
+  {
+   "kind": "brandfire",
+   "room": "branding",
+   "at": {
+    "x": 227,
+    "z": 131
+   },
+   "r": 0.8
+  },
+  {
+   "kind": "cairn",
+   "room": "rise",
+   "at": {
+    "x": 130,
+    "z": 112
+   },
+   "r": 1.6,
+   "landmark": true,
+   "note": "the lightning cairn"
+  }
+ ],
+ "landmarks": [
+  {
+   "id": "greatring",
+   "at": {
+    "x": 44,
+    "z": 162
+   },
+   "room": "greatring",
+   "note": "the Unbroken Ring: ten trilithon piers on +8 m ground, at least 9 m tall with their lintels so they clear the Stone Row crest when seen from the camp (about 140 m)"
+  },
+  {
+   "id": "leaningring",
+   "at": {
+    "x": 128,
+    "z": 74
+   },
+   "room": "leaning",
+   "note": "six stones, three of them leaning; a fallen lintel as low cover"
+  },
+  {
+   "id": "wagonring",
+   "at": {
+    "x": 44,
+    "z": 24
+   },
+   "room": "camp",
+   "note": "ring of Drovekin wagons round a dung fire; the only warm light south of the ford"
+  },
+  {
+   "id": "wash",
+   "at": {
+    "x": 189,
+    "z": 74
+   },
+   "room": "ford",
+   "note": "the dry wash, 18 m wide, 3 m deep, banks as 8 m grassed slopes; the herd runs it north to south"
+  },
+  {
+   "id": "brandingfires",
+   "at": {
+    "x": 214,
+    "z": 140
+   },
+   "room": "branding",
+   "note": "trampled bare earth, two branding fires, iron-capped stakes"
+  },
+  {
+   "id": "cairn",
+   "at": {
+    "x": 130,
+    "z": 112
+   },
+   "room": "rise",
+   "note": "lightning cairn on the hilltop; the storm front stands behind it"
+  },
+  {
+   "id": "stonerow",
+   "at": {
+    "x": 56,
+    "z": 117
+   },
+   "room": "stonerow",
+   "note": "standing stones in facing pairs down the crest, one on each long edge of the row, a pair every 10 m"
+  },
+  {
+   "id": "foundryglow",
+   "at": {
+    "x": 236,
+    "z": 20
+   },
+   "room": "*",
+   "note": "far scenery, not on the map: a dull orange glow under the cloud on the south-east horizon, the direction the wind comes from"
+  }
+ ],
+ "tables": {
+  "steppe.pack": {
+   "entries": [
+    {
+     "id": "mob.steppe.reaver",
+     "cost": 2,
+     "weight": 5
+    },
+    {
+     "id": "mob.steppe.bowrider",
+     "cost": 2,
+     "weight": 3,
+     "max": 2
+    },
+    {
+     "id": "mob.steppe.frontcaller",
+     "cost": 3,
+     "weight": 2,
+     "max": 1
+    },
+    {
+     "id": "mob.steppe.jackal",
+     "cost": 1,
+     "weight": 1,
+     "max": 2,
+     "group": 2
+    },
+    {
+     "id": "mob.steppe.torchrunner",
+     "cost": 1,
+     "weight": 1,
+     "max": 2
+    }
+   ],
+   "elite": {
+    "id": "mob.steppe.outrider",
+    "cost": 6
+   },
+   "maxCount": 7
+  },
+  "steppe.wave": {
+   "entries": [
+    {
+     "id": "mob.steppe.reaver",
+     "cost": 2,
+     "weight": 4
+    },
+    {
+     "id": "mob.steppe.bowrider",
+     "cost": 2,
+     "weight": 3,
+     "max": 3
+    },
+    {
+     "id": "mob.steppe.frontcaller",
+     "cost": 3,
+     "weight": 2,
+     "max": 2
+    },
+    {
+     "id": "mob.steppe.jackal",
+     "cost": 1,
+     "weight": 1.2,
+     "max": 4,
+     "group": 2
+    },
+    {
+     "id": "mob.steppe.torchrunner",
+     "cost": 1,
+     "weight": 1.2,
+     "max": 2
+    }
+   ],
+   "elite": {
+    "id": "mob.steppe.outrider",
+    "cost": 6
+   },
+   "maxCount": 7
+  }
+ },
+ "packs": [
+  {
+   "room": "longgrass",
+   "at": {
+    "x": 38,
+    "z": 72
+   },
+   "budget": 8,
+   "table": "steppe.pack",
+   "lead": "mob.steppe.torchrunner"
+  },
+  {
+   "room": "longgrass",
+   "at": {
+    "x": 74,
+    "z": 62
+   },
+   "budget": 9,
+   "table": "steppe.pack"
+  },
+  {
+   "room": "longgrass",
+   "at": {
+    "x": 66,
+    "z": 90
+   },
+   "budget": 11,
+   "table": "steppe.pack",
+   "elite": true
+  },
+  {
+   "room": "longgrass",
+   "at": {
+    "x": 9,
+    "z": 61
+   },
+   "budget": 6,
+   "table": "steppe.pack",
+   "optional": true,
+   "needsFloorAt": {
+    "x": 9,
+    "z": 61
+   }
+  },
+  {
+   "room": "longgrass",
+   "at": {
+    "x": 9,
+    "z": 87
+   },
+   "budget": 6,
+   "table": "steppe.pack",
+   "optional": true,
+   "needsFloorAt": {
+    "x": 9,
+    "z": 87
+   }
+  },
+  {
+   "room": "ford",
+   "at": {
+    "x": 166,
+    "z": 94
+   },
+   "budget": 9,
+   "table": "steppe.pack"
+  },
+  {
+   "room": "ford",
+   "at": {
+    "x": 189,
+    "z": 60
+   },
+   "budget": 12,
+   "table": "steppe.pack",
+   "elite": true
+  },
+  {
+   "room": "ford",
+   "at": {
+    "x": 214,
+    "z": 90
+   },
+   "budget": 12,
+   "table": "steppe.pack",
+   "elite": true
+  },
+  {
+   "room": "ford",
+   "at": {
+    "x": 229,
+    "z": 57
+   },
+   "budget": 7,
+   "table": "steppe.pack",
+   "optional": true,
+   "needsFloorAt": {
+    "x": 229,
+    "z": 57
+   }
+  },
+  {
+   "room": "ford",
+   "at": {
+    "x": 229,
+    "z": 93
+   },
+   "budget": 7,
+   "table": "steppe.pack",
+   "optional": true,
+   "needsFloorAt": {
+    "x": 229,
+    "z": 93
+   }
+  }
+ ],
+ "arenas": [
+  {
+   "room": "leaning",
+   "table": "steppe.wave",
+   "waves": [
+    {
+     "budget": 6
+    },
+    {
+     "budget": 8
+    },
+    {
+     "budget": 10,
+     "elite": true
+    }
+   ]
+  },
+  {
+   "room": "rise",
+   "table": "steppe.wave",
+   "waves": [
+    {
+     "budget": 7
+    },
+    {
+     "budget": 9
+    },
+    {
+     "budget": 10
+    },
+    {
+     "budget": 12,
+     "elite": true
+    }
+   ]
+  }
+ ],
+ "bosses": [
+  {
+   "room": "branding",
+   "enemyId": "boss.cinderhorn",
+   "final": false
+  },
+  {
+   "room": "greatring",
+   "enemyId": "boss.unbridled",
+   "final": true
+  }
+ ],
+ "beats": [
+  {
+   "room": "camp",
+   "type": "teach",
+   "intensity": 0.1
+  },
+  {
+   "room": "longgrass",
+   "type": "combat",
+   "intensity": 0.45
+  },
+  {
+   "room": "leaning",
+   "type": "combat",
+   "intensity": 0.7
+  },
+  {
+   "room": "ford",
+   "type": "combat",
+   "intensity": 0.6
+  },
+  {
+   "room": "branding",
+   "type": "combat",
+   "intensity": 0.8
+  },
+  {
+   "room": "rise",
+   "type": "combat",
+   "intensity": 0.85
+  },
+  {
+   "room": "stonerow",
+   "type": "rest",
+   "intensity": 0.15
+  },
+  {
+   "room": "greatring",
+   "type": "climax",
+   "intensity": 1
+  }
+ ],
+ "ambient": [
+  {
+   "id": "herd.graze",
+   "room": "longgrass",
+   "kind": "scenery",
+   "note": "two grazing bison herds beyond the east and north lips; never enter the play space"
+  },
+  {
+   "id": "herd.stampede",
+   "room": "ford",
+   "kind": "hazard",
+   "lane": [
+    181,
+    44,
+    197,
+    104
+   ],
+   "period": 38,
+   "warn": 4,
+   "note": "the herd runs the wash north to south: 4 s of dust, rumble and a lane decal, then 3 s of bodies. It hits heroes and engaged enemies; an idle pack is never harmed (the herd parts round it). First run 20 s after the room opens and never during the first 6 s of a pull"
+  },
+  {
+   "id": "weather.lightning",
+   "room": "rise,greatring",
+   "kind": "hazard",
+   "note": "a 4 m marked circle on a hero every 9 s, 1.6 s warning. A strike marked within 5 m of a tall stone (the cairn on the Rise; a standing pier of the Unbroken Ring in the last phase of the boss) is drawn to the stone and hits nobody"
+  },
+  {
+   "id": "weather.wind",
+   "room": "*",
+   "kind": "modifier",
+   "note": "one wind heading per run, seeded inside a 90 degree arc that always blows from the Foundry side (out of the east to south-east). Grassfire creeps downwind; hostile arrows and thrown pots carry 10% further downwind"
+  },
+  {
+   "id": "grassfire",
+   "room": "camp,longgrass,leaning,ford,rise,greatring",
+   "kind": "hazard",
+   "note": "burning-grass zones from Torchrunners and Cindershod hoofprints creep 1 m/s downwind for 6 s and leave ash that cannot burn again. One harmless strip outside the Wagon-Ring shows the rule before anything can be hurt by it"
+  }
+ ],
+ "roster": [
+  "mob.steppe.reaver",
+  "mob.steppe.bowrider",
+  "mob.steppe.frontcaller",
+  "mob.steppe.jackal",
+  "mob.steppe.torchrunner",
+  "mob.steppe.outrider"
+ ]
+}

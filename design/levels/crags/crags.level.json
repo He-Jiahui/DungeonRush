@@ -1,0 +1,1568 @@
+{
+ "designOnly": true,
+ "schema": "dungeonrush-level-stub/1",
+ "note": "DESIGN-ONLY blockout for Astra. Not imported by the game. Coordinates are cells (1 cell = 1 m), +Z north, rects are [x0,z0,x1,z1) half-open like LayoutCanvas.rect.",
+ "id": "dg.crags",
+ "name": "The Shriven Crags",
+ "theme": "theme.crags",
+ "style": "crag",
+ "cols": 232,
+ "rows": 226,
+ "spawn": {
+  "x": 50,
+  "z": 12
+ },
+ "spawnYaw": 0,
+ "parTime": 690,
+ "roster": [
+  "mob.crag.ram",
+  "mob.crag.talon",
+  "mob.crag.gustcaller",
+  "mob.crag.shrike",
+  "mob.crag.roostguard",
+  "mob.crag.gust",
+  "mob.crag.sprite",
+  "mob.crag.screeling",
+  "mob.crag.tor",
+  "mob.crag.wayworn",
+  "mob.crag.cupbearer",
+  "mob.crag.rafterbat",
+  "mob.crag.penitent",
+  "mob.crag.laud",
+  "mob.crag.lapse",
+  "mob.crag.weigher"
+ ],
+ "rooms": [
+  {
+   "id": "roadfoot",
+   "kind": "start",
+   "name": "Roadfoot Shrine",
+   "zone": "The Low Road",
+   "floor": 0,
+   "expectedClear": 0,
+   "center": {
+    "x": 50,
+    "z": 18
+   },
+   "entry": {
+    "x": 50,
+    "z": 12
+   },
+   "portals": [],
+   "carve": [
+    {
+     "op": "chamferRect",
+     "a": [
+      32,
+      6,
+      68,
+      30,
+      4
+     ]
+    },
+    {
+     "op": "rect",
+     "a": [
+      42,
+      30,
+      58,
+      34
+     ]
+    }
+   ]
+  },
+  {
+   "id": "meadows",
+   "kind": "pack",
+   "name": "The Switchback Meadows",
+   "zone": "The Low Road",
+   "floor": 3,
+   "expectedClear": 65,
+   "center": {
+    "x": 68,
+    "z": 56
+   },
+   "entry": {
+    "x": 50,
+    "z": 36
+   },
+   "portals": [],
+   "carve": [
+    {
+     "op": "ramp",
+     "a": [
+      42,
+      34,
+      58,
+      44
+     ],
+     "from": 0,
+     "to": 3,
+     "axis": "z"
+    },
+    {
+     "op": "rect",
+     "a": [
+      36,
+      44,
+      100,
+      68
+     ],
+     "h": 3
+    },
+    {
+     "op": "rect",
+     "a": [
+      100,
+      44,
+      116,
+      58
+     ],
+     "h": 3
+    },
+    {
+     "op": "ramp",
+     "a": [
+      102,
+      58,
+      116,
+      72
+     ],
+     "from": 3,
+     "to": 7,
+     "axis": "z"
+    },
+    {
+     "op": "rect",
+     "a": [
+      102,
+      72,
+      116,
+      86
+     ],
+     "h": 7
+    },
+    {
+     "op": "rect",
+     "a": [
+      100,
+      72,
+      102,
+      86
+     ],
+     "h": 7
+    },
+    {
+     "op": "rect",
+     "a": [
+      36,
+      70,
+      100,
+      94
+     ],
+     "h": 7
+    },
+    {
+     "op": "rect",
+     "a": [
+      20,
+      70,
+      36,
+      82
+     ],
+     "h": 7
+    },
+    {
+     "op": "ramp",
+     "a": [
+      20,
+      82,
+      34,
+      98
+     ],
+     "from": 7,
+     "to": 11,
+     "axis": "z"
+    },
+    {
+     "op": "rect",
+     "a": [
+      20,
+      98,
+      34,
+      112
+     ],
+     "h": 11
+    },
+    {
+     "op": "rect",
+     "a": [
+      34,
+      98,
+      36,
+      112
+     ],
+     "h": 11
+    },
+    {
+     "op": "rect",
+     "a": [
+      36,
+      96,
+      100,
+      120
+     ],
+     "h": 11
+    }
+   ]
+  },
+  {
+   "id": "veilwater",
+   "kind": "arena",
+   "name": "Veilwater Shelf",
+   "zone": "The Falls",
+   "floor": 11,
+   "expectedClear": 60,
+   "center": {
+    "x": 132,
+    "z": 108
+   },
+   "entry": {
+    "x": 105.5,
+    "z": 108
+   },
+   "portals": [
+    {
+     "x": 118,
+     "z": 96
+    },
+    {
+     "x": 146,
+     "z": 96
+    },
+    {
+     "x": 150,
+     "z": 112
+    },
+    {
+     "x": 142,
+     "z": 126
+    },
+    {
+     "x": 118,
+     "z": 124
+    }
+   ],
+   "carve": [
+    {
+     "op": "rect",
+     "a": [
+      103,
+      101,
+      112,
+      115
+     ]
+    },
+    {
+     "op": "circle",
+     "a": [
+      132,
+      110,
+      25
+     ]
+    },
+    {
+     "op": "rect",
+     "a": [
+      152,
+      103,
+      157,
+      117
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cloisters",
+   "kind": "pack",
+   "name": "The Hanging Cloisters",
+   "zone": "The Hermitage",
+   "floor": 11,
+   "expectedClear": 70,
+   "center": {
+    "x": 184,
+    "z": 104
+   },
+   "entry": {
+    "x": 162.5,
+    "z": 110
+   },
+   "portals": [],
+   "carve": [
+    {
+     "op": "rect",
+     "a": [
+      160,
+      90,
+      210,
+      118
+     ],
+     "h": 11
+    },
+    {
+     "op": "rect",
+     "a": [
+      178,
+      118,
+      190,
+      134
+     ],
+     "h": 11
+    },
+    {
+     "op": "ramp",
+     "a": [
+      178,
+      134,
+      190,
+      146
+     ],
+     "from": 11,
+     "to": 16,
+     "axis": "z"
+    },
+    {
+     "op": "rect",
+     "a": [
+      150,
+      146,
+      214,
+      174
+     ],
+     "h": 16
+    }
+   ]
+  },
+  {
+   "id": "guesthall",
+   "kind": "miniboss",
+   "name": "The Guest-Hall",
+   "zone": "The Hermitage",
+   "floor": 16,
+   "expectedClear": 55,
+   "center": {
+    "x": 126,
+    "z": 160
+   },
+   "entry": {
+    "x": 145,
+    "z": 160
+   },
+   "portals": [
+    {
+     "x": 114,
+     "z": 168
+    },
+    {
+     "x": 114,
+     "z": 152
+    },
+    {
+     "x": 126,
+     "z": 174
+    }
+   ],
+   "carve": [
+    {
+     "op": "rect",
+     "a": [
+      141,
+      153,
+      147,
+      167
+     ]
+    },
+    {
+     "op": "circle",
+     "a": [
+      126,
+      160,
+      19
+     ]
+    },
+    {
+     "op": "rect",
+     "a": [
+      107,
+      147,
+      112,
+      161
+     ]
+    }
+   ]
+  },
+  {
+   "id": "weighing",
+   "kind": "arena",
+   "name": "The Weighing Floor",
+   "zone": "The High Road",
+   "floor": 22,
+   "expectedClear": 90,
+   "center": {
+    "x": 56,
+    "z": 146
+   },
+   "entry": {
+    "x": 101.5,
+    "z": 154
+   },
+   "portals": [
+    {
+     "x": 34,
+     "z": 134
+    },
+    {
+     "x": 78,
+     "z": 134
+    },
+    {
+     "x": 34,
+     "z": 160
+    },
+    {
+     "x": 78,
+     "z": 162
+    },
+    {
+     "x": 56,
+     "z": 164
+    }
+   ],
+   "carve": [
+    {
+     "op": "ramp",
+     "a": [
+      88,
+      147,
+      104,
+      161
+     ],
+     "from": 22,
+     "to": 16,
+     "axis": "x"
+    },
+    {
+     "op": "chamferRect",
+     "a": [
+      24,
+      122,
+      88,
+      170,
+      8
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lastflight",
+   "kind": "corridor",
+   "name": "The Last Flight",
+   "zone": "The High Road",
+   "floor": 22,
+   "expectedClear": 0,
+   "center": {
+    "x": 56,
+    "z": 198
+   },
+   "entry": {
+    "x": 56,
+    "z": 174.5
+   },
+   "portals": [],
+   "carve": [
+    {
+     "op": "rect",
+     "a": [
+      46,
+      173,
+      66,
+      176
+     ]
+    },
+    {
+     "op": "ramp",
+     "a": [
+      46,
+      176,
+      66,
+      192
+     ],
+     "from": 22,
+     "to": 27,
+     "axis": "z"
+    },
+    {
+     "op": "rect",
+     "a": [
+      46,
+      192,
+      66,
+      206
+     ],
+     "h": 27
+    },
+    {
+     "op": "rect",
+     "a": [
+      66,
+      192,
+      76,
+      206
+     ],
+     "h": 27
+    }
+   ]
+  },
+  {
+   "id": "scalegate",
+   "kind": "boss",
+   "name": "The Scale Gate",
+   "zone": "The High Road",
+   "floor": 27,
+   "expectedClear": 180,
+   "center": {
+    "x": 100,
+    "z": 200
+   },
+   "entry": {
+    "x": 81.5,
+    "z": 199
+   },
+   "portals": [
+    {
+     "x": 100,
+     "z": 216
+    },
+    {
+     "x": 114,
+     "z": 208
+    },
+    {
+     "x": 114,
+     "z": 192
+    },
+    {
+     "x": 100,
+     "z": 184
+    }
+   ],
+   "carve": [
+    {
+     "op": "rect",
+     "a": [
+      79,
+      193,
+      84,
+      205
+     ]
+    },
+    {
+     "op": "circle",
+     "a": [
+      100,
+      200,
+      21
+     ]
+    }
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "meadows>veilwater",
+   "kind": "arena",
+   "a": [
+    100,
+    101,
+    103,
+    115
+   ],
+   "open": true,
+   "skin": "mistwall"
+  },
+  {
+   "id": "veilwater>cloisters",
+   "kind": "gate",
+   "a": [
+    157,
+    103,
+    160,
+    117
+   ],
+   "open": false,
+   "skin": "rockfall"
+  },
+  {
+   "id": "cloisters>guesthall",
+   "kind": "gate",
+   "a": [
+    147,
+    153,
+    150,
+    167
+   ],
+   "open": false,
+   "skin": "cloistergate"
+  },
+  {
+   "id": "guesthall>weighing",
+   "kind": "gate",
+   "a": [
+    104,
+    147,
+    107,
+    161
+   ],
+   "open": false,
+   "skin": "cloistergate"
+  },
+  {
+   "id": "weighing>lastflight",
+   "kind": "gate",
+   "a": [
+    49,
+    170,
+    63,
+    173
+   ],
+   "open": false,
+   "skin": "lightcurtain"
+  },
+  {
+   "id": "lastflight>scalegate",
+   "kind": "boss",
+   "a": [
+    76,
+    193,
+    79,
+    205
+   ],
+   "open": false,
+   "skin": "lightcurtain"
+  }
+ ],
+ "ledges": [
+  {
+   "a": [
+    36,
+    68,
+    100,
+    70
+   ],
+   "note": "retaining lip: second meadow over the first"
+  },
+  {
+   "a": [
+    100,
+    58,
+    102,
+    72
+   ],
+   "note": "lip beside the east switchback"
+  },
+  {
+   "a": [
+    36,
+    94,
+    100,
+    96
+   ],
+   "note": "retaining lip: third meadow over the second"
+  },
+  {
+   "a": [
+    34,
+    82,
+    36,
+    98
+   ],
+   "note": "lip beside the west switchback"
+  },
+  {
+   "a": [
+    36,
+    120,
+    80,
+    122
+   ],
+   "note": "the Weighing Floor juts out 11 m above the third meadow"
+  }
+ ],
+ "openEdges": [
+  {
+   "a": [
+    0,
+    0,
+    120,
+    124
+   ],
+   "note": "meadow terraces end in drops to the gorge on their outer sides"
+  },
+  {
+   "a": [
+    174,
+    116,
+    194,
+    148
+   ],
+   "note": "the bridge of the Hanging Cloisters: void on both sides"
+  },
+  {
+   "a": [
+    20,
+    118,
+    92,
+    174
+   ],
+   "note": "the Weighing Floor is a platform over the void on three sides"
+  },
+  {
+   "a": [
+    40,
+    170,
+    82,
+    210
+   ],
+   "note": "the Last Flight climbs the rim: cloud sea to the west"
+  },
+  {
+   "a": [
+    76,
+    176,
+    124,
+    224
+   ],
+   "note": "the Scale Gate court stands on the summit shelf"
+  }
+ ],
+ "optional": [
+  {
+   "room": "meadows",
+   "group": "niches",
+   "a": [
+    20,
+    48,
+    36,
+    64
+   ],
+   "at": {
+    "x": 28,
+    "z": 56
+   },
+   "note": "nest ledge west of the first meadow"
+  },
+  {
+   "room": "meadows",
+   "group": "niches",
+   "a": [
+    66,
+    30,
+    82,
+    44
+   ],
+   "at": {
+    "x": 74,
+    "z": 37
+   },
+   "note": "fallen wayside shrine below the first meadow"
+  },
+  {
+   "room": "cloisters",
+   "group": "cells",
+   "a": [
+    210,
+    97,
+    224,
+    111
+   ],
+   "at": {
+    "x": 217,
+    "z": 104
+   },
+   "note": "hermit cell off the lower cloister"
+  },
+  {
+   "room": "cloisters",
+   "group": "cells",
+   "a": [
+    214,
+    153,
+    228,
+    167
+   ],
+   "at": {
+    "x": 221,
+    "z": 160
+   },
+   "note": "ossuary cell off the upper cloister"
+  }
+ ],
+ "groups": {
+  "niches": {
+   "pick": [
+    1,
+    2
+   ]
+  },
+  "cells": {
+   "pick": [
+    1,
+    1
+   ]
+  }
+ },
+ "solids": [
+  {
+   "kind": "shrine",
+   "room": "roadfoot",
+   "at": {
+    "x": 39,
+    "z": 11
+   },
+   "r": 1.3,
+   "landmark": true
+  },
+  {
+   "kind": "waystone",
+   "room": "roadfoot",
+   "at": {
+    "x": 61,
+    "z": 11
+   },
+   "r": 0.9
+  },
+  {
+   "kind": "boulder",
+   "room": "meadows",
+   "at": {
+    "x": 84,
+    "z": 50
+   },
+   "r": 1.6
+  },
+  {
+   "kind": "boulder",
+   "room": "meadows",
+   "at": {
+    "x": 48,
+    "z": 88
+   },
+   "r": 1.6
+  },
+  {
+   "kind": "boulder",
+   "room": "meadows",
+   "at": {
+    "x": 88,
+    "z": 114
+   },
+   "r": 1.6
+  },
+  {
+   "kind": "fallpool",
+   "room": "veilwater",
+   "at": {
+    "x": 132,
+    "z": 131
+   },
+   "r": 3.2,
+   "landmark": true,
+   "note": "plunge pool under the Veilwater; the fall itself is beyond the north rim"
+  },
+  {
+   "kind": "boulder",
+   "room": "veilwater",
+   "at": {
+    "x": 120,
+    "z": 112
+   },
+   "r": 1.4
+  },
+  {
+   "kind": "boulder",
+   "room": "veilwater",
+   "at": {
+    "x": 144,
+    "z": 104
+   },
+   "r": 1.4
+  },
+  {
+   "kind": "cloisterpier",
+   "room": "cloisters",
+   "at": {
+    "x": 170,
+    "z": 94
+   },
+   "r": 1
+  },
+  {
+   "kind": "cloisterpier",
+   "room": "cloisters",
+   "at": {
+    "x": 200,
+    "z": 94
+   },
+   "r": 1
+  },
+  {
+   "kind": "cloisterpier",
+   "room": "cloisters",
+   "at": {
+    "x": 156,
+    "z": 150
+   },
+   "r": 1
+  },
+  {
+   "kind": "cloisterpier",
+   "room": "cloisters",
+   "at": {
+    "x": 208,
+    "z": 150
+   },
+   "r": 1
+  },
+  {
+   "kind": "weigher",
+   "room": "weighing",
+   "at": {
+    "x": 38,
+    "z": 152
+   },
+   "r": 2.4,
+   "landmark": true,
+   "note": "colossus of a Weigher, winged, holding an empty scale-pan"
+  },
+  {
+   "kind": "weigher",
+   "room": "weighing",
+   "at": {
+    "x": 74,
+    "z": 152
+   },
+   "r": 2.4,
+   "landmark": true
+  },
+  {
+   "kind": "gatepier",
+   "room": "scalegate",
+   "at": {
+    "x": 93,
+    "z": 217
+   },
+   "r": 1.6,
+   "landmark": true
+  },
+  {
+   "kind": "gatepier",
+   "room": "scalegate",
+   "at": {
+    "x": 107,
+    "z": 217
+   },
+   "r": 1.6,
+   "landmark": true
+  }
+ ],
+ "landmarks": [
+  {
+   "id": "roadfootshrine",
+   "at": {
+    "x": 39,
+    "z": 11
+   },
+   "room": "roadfoot",
+   "note": "the first wayside shrine; pilgrim ribbons; the gorge road starts here"
+  },
+  {
+   "id": "switchbacks",
+   "at": {
+    "x": 68,
+    "z": 82
+   },
+   "room": "meadows",
+   "note": "three flower meadows stacked up the gorge wall, each 64 m long, joined by 14 m ramps at alternating ends"
+  },
+  {
+   "id": "veilwater",
+   "at": {
+    "x": 132,
+    "z": 134
+   },
+   "room": "veilwater",
+   "note": "a 40 m fall blown into veils; the shelf is wet, mist stands on it"
+  },
+  {
+   "id": "bridge",
+   "at": {
+    "x": 184,
+    "z": 126
+   },
+   "room": "cloisters",
+   "note": "stone bridge 12 m wide and 16 m long between the lower and upper cloister, void either side"
+  },
+  {
+   "id": "guesthall",
+   "at": {
+    "x": 126,
+    "z": 160
+   },
+   "room": "guesthall",
+   "note": "roofless round refectory where the abbey fed pilgrims"
+  },
+  {
+   "id": "weighers",
+   "at": {
+    "x": 56,
+    "z": 152
+   },
+   "room": "weighing",
+   "note": "two 12 m winged colossi; the floor between them is split into a pale half and a dark half"
+  },
+  {
+   "id": "cloudsea",
+   "at": {
+    "x": 40,
+    "z": 196
+   },
+   "room": "lastflight",
+   "note": "west of the stair: cloud sea, detached rock stacks with falls that never reach the ground, Moonwake Citadel lit on the mountain above"
+  },
+  {
+   "id": "scalegate",
+   "at": {
+    "x": 100,
+    "z": 219
+   },
+   "room": "scalegate",
+   "note": "the shut gate of the pilgrim road, an arch at least 18 m tall so that it shows on the skyline above the Weighing Floor from Roadfoot Shrine; beyond it the path climbs to Pilgrim's Landing"
+  }
+ ],
+ "tables": {
+  "crag.wild.pack": {
+   "entries": [
+    {
+     "id": "mob.crag.ram",
+     "cost": 2,
+     "weight": 5
+    },
+    {
+     "id": "mob.crag.talon",
+     "cost": 2,
+     "weight": 3,
+     "max": 2
+    },
+    {
+     "id": "mob.crag.gustcaller",
+     "cost": 3,
+     "weight": 2,
+     "max": 1
+    },
+    {
+     "id": "mob.crag.shrike",
+     "cost": 1,
+     "weight": 1.5,
+     "max": 2,
+     "group": 2
+    }
+   ],
+   "elite": {
+    "id": "mob.crag.roostguard",
+    "cost": 6
+   },
+   "maxCount": 7
+  },
+  "crag.falls.wave": {
+   "entries": [
+    {
+     "id": "mob.crag.gust",
+     "cost": 2,
+     "weight": 4
+    },
+    {
+     "id": "mob.crag.talon",
+     "cost": 2,
+     "weight": 3,
+     "max": 3
+    },
+    {
+     "id": "mob.crag.sprite",
+     "cost": 3,
+     "weight": 2,
+     "max": 2
+    },
+    {
+     "id": "mob.crag.screeling",
+     "cost": 1,
+     "weight": 2,
+     "max": 4,
+     "group": 2
+    }
+   ],
+   "elite": {
+    "id": "mob.crag.tor",
+    "cost": 6
+   },
+   "maxCount": 7
+  },
+  "crag.ruin.pack": {
+   "entries": [
+    {
+     "id": "mob.crag.wayworn",
+     "cost": 2,
+     "weight": 5
+    },
+    {
+     "id": "mob.crag.cupbearer",
+     "cost": 3,
+     "weight": 2,
+     "max": 1
+    },
+    {
+     "id": "mob.crag.rafterbat",
+     "cost": 1,
+     "weight": 2,
+     "max": 2,
+     "group": 2
+    }
+   ],
+   "elite": {
+    "id": "mob.crag.penitent",
+    "cost": 6
+   },
+   "maxCount": 7
+  },
+  "crag.scale.wave": {
+   "entries": [
+    {
+     "id": "mob.crag.laud",
+     "cost": 2,
+     "weight": 4
+    },
+    {
+     "id": "mob.crag.lapse",
+     "cost": 2,
+     "weight": 4
+    },
+    {
+     "id": "mob.crag.rafterbat",
+     "cost": 1,
+     "weight": 2,
+     "max": 4,
+     "group": 2
+    }
+   ],
+   "elite": {
+    "id": "mob.crag.weigher",
+    "cost": 6
+   },
+   "maxCount": 7
+  },
+  "crag.scale.pale": {
+   "entries": [
+    {
+     "id": "mob.crag.laud",
+     "cost": 2,
+     "weight": 5
+    },
+    {
+     "id": "mob.crag.rafterbat",
+     "cost": 1,
+     "weight": 2,
+     "max": 4,
+     "group": 2
+    }
+   ],
+   "elite": {
+    "id": "mob.crag.weigher",
+    "cost": 6
+   },
+   "maxCount": 7
+  },
+  "crag.scale.dark": {
+   "entries": [
+    {
+     "id": "mob.crag.lapse",
+     "cost": 2,
+     "weight": 5
+    },
+    {
+     "id": "mob.crag.rafterbat",
+     "cost": 1,
+     "weight": 2,
+     "max": 4,
+     "group": 2
+    }
+   ],
+   "elite": {
+    "id": "mob.crag.weigher",
+    "cost": 6
+   },
+   "maxCount": 7
+  }
+ },
+ "packs": [
+  {
+   "room": "meadows",
+   "at": {
+    "x": 68,
+    "z": 56
+   },
+   "budget": 8,
+   "table": "crag.wild.pack"
+  },
+  {
+   "room": "meadows",
+   "at": {
+    "x": 66,
+    "z": 82
+   },
+   "budget": 9,
+   "table": "crag.wild.pack"
+  },
+  {
+   "room": "meadows",
+   "at": {
+    "x": 70,
+    "z": 108
+   },
+   "budget": 11,
+   "table": "crag.wild.pack",
+   "elite": true
+  },
+  {
+   "room": "meadows",
+   "at": {
+    "x": 28,
+    "z": 56
+   },
+   "budget": 6,
+   "table": "crag.wild.pack",
+   "optional": true,
+   "needsFloorAt": {
+    "x": 28,
+    "z": 56
+   }
+  },
+  {
+   "room": "meadows",
+   "at": {
+    "x": 74,
+    "z": 37
+   },
+   "budget": 6,
+   "table": "crag.wild.pack",
+   "optional": true,
+   "needsFloorAt": {
+    "x": 74,
+    "z": 37
+   }
+  },
+  {
+   "room": "cloisters",
+   "at": {
+    "x": 186,
+    "z": 104
+   },
+   "budget": 9,
+   "table": "crag.ruin.pack",
+   "lead": "mob.crag.wayworn"
+  },
+  {
+   "room": "cloisters",
+   "at": {
+    "x": 168,
+    "z": 160
+   },
+   "budget": 12,
+   "table": "crag.ruin.pack",
+   "elite": true
+  },
+  {
+   "room": "cloisters",
+   "at": {
+    "x": 198,
+    "z": 160
+   },
+   "budget": 12,
+   "table": "crag.ruin.pack",
+   "elite": true
+  },
+  {
+   "room": "cloisters",
+   "at": {
+    "x": 217,
+    "z": 104
+   },
+   "budget": 7,
+   "table": "crag.ruin.pack",
+   "optional": true,
+   "needsFloorAt": {
+    "x": 217,
+    "z": 104
+   }
+  },
+  {
+   "room": "cloisters",
+   "at": {
+    "x": 221,
+    "z": 160
+   },
+   "budget": 7,
+   "table": "crag.ruin.pack",
+   "optional": true,
+   "needsFloorAt": {
+    "x": 221,
+    "z": 160
+   }
+  }
+ ],
+ "arenas": [
+  {
+   "room": "veilwater",
+   "table": "crag.falls.wave",
+   "waves": [
+    {
+     "budget": 6
+    },
+    {
+     "budget": 8
+    },
+    {
+     "budget": 10,
+     "elite": true
+    }
+   ]
+  },
+  {
+   "room": "weighing",
+   "table": "crag.scale.wave",
+   "waves": [
+    {
+     "budget": 7,
+     "table": "crag.scale.pale"
+    },
+    {
+     "budget": 9,
+     "table": "crag.scale.dark"
+    },
+    {
+     "budget": 10
+    },
+    {
+     "budget": 12,
+     "elite": true
+    }
+   ]
+  }
+ ],
+ "bosses": [
+  {
+   "room": "guesthall",
+   "enemyId": "boss.hosteller",
+   "final": false
+  },
+  {
+   "room": "scalegate",
+   "enemyId": "boss.halflit",
+   "final": true
+  }
+ ],
+ "beats": [
+  {
+   "room": "roadfoot",
+   "type": "teach",
+   "intensity": 0.1
+  },
+  {
+   "room": "meadows",
+   "type": "combat",
+   "intensity": 0.45
+  },
+  {
+   "room": "veilwater",
+   "type": "combat",
+   "intensity": 0.7
+  },
+  {
+   "room": "cloisters",
+   "type": "combat",
+   "intensity": 0.6
+  },
+  {
+   "room": "guesthall",
+   "type": "combat",
+   "intensity": 0.8
+  },
+  {
+   "room": "weighing",
+   "type": "combat",
+   "intensity": 0.9
+  },
+  {
+   "room": "lastflight",
+   "type": "rest",
+   "intensity": 0.1
+  },
+  {
+   "room": "scalegate",
+   "type": "climax",
+   "intensity": 1
+  }
+ ],
+ "ambient": [
+  {
+   "id": "wildlife.graze",
+   "room": "meadows",
+   "kind": "scenery",
+   "note": "scree rams on the far lips and shrike flocks wheeling over the terraces; only pack members fight"
+  },
+  {
+   "id": "rockfall",
+   "room": "meadows,veilwater",
+   "kind": "hazard",
+   "note": "scree chutes at marked spots under the cliff, armed while a fight is in progress in the room: first fall 6 s after the pull, then every 14 s, each a 3 m circle with a 1.8 s dust warning. A chute never moves",
+   "spots": [
+    {
+     "x": 90,
+     "z": 64
+    },
+    {
+     "x": 56,
+     "z": 90
+    },
+    {
+     "x": 60,
+     "z": 116
+    },
+    {
+     "x": 148,
+     "z": 120
+    }
+   ],
+   "radius": 3
+  },
+  {
+   "id": "updraft",
+   "room": "cloisters",
+   "kind": "modifier",
+   "note": "a steady wind crosses the bridge: projectiles flying across it drift 1 m downwind per 10 m; decals show the drift"
+  },
+  {
+   "id": "way.overlay",
+   "room": "roadfoot,cloisters,guesthall",
+   "kind": "overlay",
+   "note": "the Worn Way: inside marked ruin floor the grade desaturates and the Wayworn become solid and can be hit; outside it they are faint and take 60% less damage. The patch at the shrine is a harmless demonstration",
+   "regions": [
+    {
+     "room": "roadfoot",
+     "circle": [
+      40,
+      21,
+      4
+     ]
+    },
+    {
+     "room": "cloisters",
+     "rect": [
+      176,
+      96,
+      196,
+      104
+     ]
+    },
+    {
+     "room": "cloisters",
+     "rect": [
+      156,
+      152,
+      176,
+      168
+     ]
+    },
+    {
+     "room": "cloisters",
+     "rect": [
+      190,
+      152,
+      210,
+      168
+     ]
+    },
+    {
+     "room": "guesthall",
+     "circle": [
+      116,
+      152,
+      6
+     ]
+    },
+    {
+     "room": "guesthall",
+     "circle": [
+      136,
+      152,
+      6
+     ]
+    },
+    {
+     "room": "guesthall",
+     "circle": [
+      116,
+      168,
+      6
+     ]
+    },
+    {
+     "room": "guesthall",
+     "circle": [
+      136,
+      168,
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "id": "scale.overlay",
+   "room": "weighing,scalegate",
+   "kind": "overlay",
+   "note": "the Scale: the floor is split into a chalk half (chalk-silver) and an ink half (ink-indigo). Lauds are warded on chalk floor, Lapses on ink floor; each is exposed on the other. The halves swap every 30 s with a 3 s sweep",
+   "regions": [
+    {
+     "room": "weighing",
+     "seam": "x = 56",
+     "chalk": [
+      24,
+      122,
+      56,
+      170
+     ],
+     "ink": [
+      56,
+      122,
+      88,
+      170
+     ]
+    },
+    {
+     "room": "scalegate",
+     "seam": "through 100, 200; turns in phase three"
+    }
+   ],
+   "period": 30,
+   "sweep": 3
+  }
+ ]
+}

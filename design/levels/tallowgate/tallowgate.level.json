@@ -1,0 +1,1227 @@
+{
+ "designOnly": true,
+ "schema": "dungeonrush-level-stub/1",
+ "note": "DESIGN-ONLY blockout for Astra. Not imported by the game. Coordinates are cells (1 cell = 1 m), +Z north, rects are [x0,z0,x1,z1) half-open like LayoutCanvas.rect.",
+ "id": "dg.tallowgate",
+ "name": "Tallowgate",
+ "theme": "theme.tallowgate",
+ "style": "town",
+ "cols": 204,
+ "rows": 234,
+ "spawn": {
+  "x": 100,
+  "z": 12
+ },
+ "spawnYaw": 0,
+ "parTime": 630,
+ "roster": [
+  "mob.town.footpad",
+  "mob.town.dartsman",
+  "mob.town.snuffer",
+  "mob.town.cutpurse",
+  "mob.town.bruiser",
+  "mob.town.liveryman",
+  "mob.town.boltman",
+  "mob.town.tallyman",
+  "mob.town.linkboy",
+  "mob.town.bailiff"
+ ],
+ "rooms": [
+  {
+   "id": "tollyard",
+   "kind": "start",
+   "name": "Tollgate Yard",
+   "zone": "The Low Town",
+   "floor": 0,
+   "expectedClear": 0,
+   "center": {
+    "x": 100,
+    "z": 18
+   },
+   "entry": {
+    "x": 100,
+    "z": 12
+   },
+   "portals": [],
+   "carve": [
+    {
+     "op": "chamferRect",
+     "a": [
+      84,
+      6,
+      116,
+      30,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "id": "chandlers",
+   "kind": "pack",
+   "name": "Chandlers' Row",
+   "zone": "The Low Town",
+   "floor": 0,
+   "expectedClear": 55,
+   "center": {
+    "x": 100,
+    "z": 62
+   },
+   "entry": {
+    "x": 100,
+    "z": 32
+   },
+   "portals": [],
+   "carve": [
+    {
+     "op": "rect",
+     "a": [
+      92,
+      30,
+      108,
+      72
+     ]
+    },
+    {
+     "op": "rect",
+     "a": [
+      108,
+      56,
+      164,
+      72
+     ]
+    },
+    {
+     "op": "rect",
+     "a": [
+      88,
+      52,
+      92,
+      72
+     ],
+     "note": "the Wax Market widening at the corner"
+    },
+    {
+     "op": "rect",
+     "a": [
+      108,
+      52,
+      112,
+      56
+     ]
+    }
+   ]
+  },
+  {
+   "id": "assay",
+   "kind": "arena",
+   "name": "Assay Square",
+   "zone": "The Market",
+   "floor": 0,
+   "expectedClear": 60,
+   "center": {
+    "x": 155,
+    "z": 96
+   },
+   "entry": {
+    "x": 155,
+    "z": 77.5
+   },
+   "portals": [
+    {
+     "x": 134,
+     "z": 82
+    },
+    {
+     "x": 176,
+     "z": 82
+    },
+    {
+     "x": 134,
+     "z": 114
+    },
+    {
+     "x": 176,
+     "z": 114
+    },
+    {
+     "x": 155,
+     "z": 116
+    }
+   ],
+   "carve": [
+    {
+     "op": "chamferRect",
+     "a": [
+      128,
+      75,
+      182,
+      121,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "id": "snuffed",
+   "kind": "pack",
+   "name": "The Snuffed Quarter",
+   "zone": "The Unlit Wards",
+   "floor": 0,
+   "expectedClear": 65,
+   "center": {
+    "x": 79,
+    "z": 109
+   },
+   "entry": {
+    "x": 123.5,
+    "z": 97
+   },
+   "portals": [],
+   "carve": [
+    {
+     "op": "rect",
+     "a": [
+      96,
+      84,
+      125,
+      110
+     ]
+    },
+    {
+     "op": "rect",
+     "a": [
+      62,
+      92,
+      96,
+      126
+     ]
+    },
+    {
+     "op": "rect",
+     "a": [
+      80,
+      126,
+      112,
+      152
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dousing",
+   "kind": "miniboss",
+   "name": "The Dousing Floor",
+   "zone": "The Unlit Wards",
+   "floor": 0,
+   "ceiling": "hall",
+   "wallHeight": 9,
+   "expectedClear": 55,
+   "center": {
+    "x": 96,
+    "z": 170
+   },
+   "entry": {
+    "x": 96,
+    "z": 156.5
+   },
+   "portals": [
+    {
+     "x": 84,
+     "z": 176
+    },
+    {
+     "x": 108,
+     "z": 176
+    },
+    {
+     "x": 96,
+     "z": 181
+    }
+   ],
+   "carve": [
+    {
+     "op": "chamferRect",
+     "a": [
+      78,
+      155,
+      114,
+      185,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "id": "watchgate",
+   "kind": "arena",
+   "name": "Watchgate Parade",
+   "zone": "The High Ward",
+   "floor": 4,
+   "expectedClear": 85,
+   "center": {
+    "x": 155,
+    "z": 143
+   },
+   "entry": {
+    "x": 119.5,
+    "z": 170
+   },
+   "portals": [
+    {
+     "x": 130,
+     "z": 130
+    },
+    {
+     "x": 180,
+     "z": 130
+    },
+    {
+     "x": 180,
+     "z": 156
+    },
+    {
+     "x": 155,
+     "z": 127
+    },
+    {
+     "x": 166,
+     "z": 158
+    }
+   ],
+   "carve": [
+    {
+     "op": "ramp",
+     "a": [
+      117,
+      163,
+      133,
+      177
+     ],
+     "from": 0,
+     "to": 4,
+     "axis": "x"
+    },
+    {
+     "op": "rect",
+     "a": [
+      133,
+      163,
+      150,
+      177
+     ]
+    },
+    {
+     "op": "rect",
+     "a": [
+      122,
+      123,
+      188,
+      163
+     ]
+    }
+   ]
+  },
+  {
+   "id": "giltstair",
+   "kind": "corridor",
+   "name": "The Gilded Stair",
+   "zone": "The High Ward",
+   "floor": 4,
+   "expectedClear": 0,
+   "center": {
+    "x": 168,
+    "z": 178
+   },
+   "entry": {
+    "x": 168,
+    "z": 167.5
+   },
+   "portals": [],
+   "carve": [
+    {
+     "op": "rect",
+     "a": [
+      160,
+      166,
+      176,
+      170
+     ]
+    },
+    {
+     "op": "ramp",
+     "a": [
+      160,
+      170,
+      176,
+      186
+     ],
+     "from": 4,
+     "to": 9,
+     "axis": "z"
+    },
+    {
+     "op": "rect",
+     "a": [
+      160,
+      186,
+      176,
+      190
+     ],
+     "h": 9
+    }
+   ]
+  },
+  {
+   "id": "counting",
+   "kind": "boss",
+   "name": "The Counting Hall",
+   "zone": "The Burgrave's Seat",
+   "floor": 9,
+   "ceiling": "hall",
+   "wallHeight": 12,
+   "expectedClear": 175,
+   "center": {
+    "x": 168,
+    "z": 211
+   },
+   "entry": {
+    "x": 168,
+    "z": 195.5
+   },
+   "portals": [
+    {
+     "x": 150,
+     "z": 202
+    },
+    {
+     "x": 186,
+     "z": 202
+    },
+    {
+     "x": 150,
+     "z": 222
+    },
+    {
+     "x": 186,
+     "z": 222
+    }
+   ],
+   "carve": [
+    {
+     "op": "chamferRect",
+     "a": [
+      144,
+      193,
+      192,
+      229,
+      4
+     ]
+    }
+   ]
+  }
+ ],
+ "doors": [
+  {
+   "id": "chandlers>assay",
+   "kind": "arena",
+   "a": [
+    148,
+    72,
+    162,
+    75
+   ],
+   "open": true,
+   "skin": "marketchain"
+  },
+  {
+   "id": "assay>snuffed",
+   "kind": "gate",
+   "a": [
+    125,
+    90,
+    128,
+    104
+   ],
+   "open": false,
+   "skin": "alleygate"
+  },
+  {
+   "id": "snuffed>dousing",
+   "kind": "gate",
+   "a": [
+    89,
+    152,
+    103,
+    155
+   ],
+   "open": false,
+   "skin": "warehouse"
+  },
+  {
+   "id": "dousing>watchgate",
+   "kind": "gate",
+   "a": [
+    114,
+    163,
+    117,
+    177
+   ],
+   "open": false,
+   "skin": "warehouse"
+  },
+  {
+   "id": "watchgate>giltstair",
+   "kind": "gate",
+   "a": [
+    160,
+    163,
+    176,
+    166
+   ],
+   "open": false,
+   "skin": "portcullis"
+  },
+  {
+   "id": "giltstair>counting",
+   "kind": "boss",
+   "a": [
+    160,
+    190,
+    176,
+    193
+   ],
+   "open": false,
+   "skin": "halldoors"
+  }
+ ],
+ "ledges": [
+  {
+   "a": [
+    117,
+    161,
+    133,
+    163
+   ],
+   "note": "balustrade between the ramp from the tallow works and the parade above it"
+  },
+  {
+   "a": [
+    128,
+    121,
+    182,
+    123
+   ],
+   "note": "the parade balustrade over Assay Square"
+  }
+ ],
+ "openEdges": [
+  {
+   "a": [
+    126,
+    119,
+    184,
+    125
+   ],
+   "note": "the parade looks down into the square it was fought in"
+  },
+  {
+   "a": [
+    158,
+    164,
+    178,
+    192
+   ],
+   "note": "the Gilded Stair is open to the roofs on both sides"
+  }
+ ],
+ "optional": [
+  {
+   "room": "chandlers",
+   "group": "backcourts",
+   "a": [
+    108,
+    36,
+    122,
+    50
+   ],
+   "at": {
+    "x": 115,
+    "z": 43
+   },
+   "note": "wax-renderers' back court"
+  },
+  {
+   "room": "chandlers",
+   "group": "backcourts",
+   "a": [
+    128,
+    42,
+    142,
+    56
+   ],
+   "at": {
+    "x": 135,
+    "z": 49
+   },
+   "note": "wick-spinners' back court"
+  },
+  {
+   "room": "snuffed",
+   "group": "stores",
+   "a": [
+    48,
+    100,
+    62,
+    114
+   ],
+   "at": {
+    "x": 55,
+    "z": 107
+   },
+   "note": "fence store (roofed)"
+  },
+  {
+   "room": "snuffed",
+   "group": "stores",
+   "a": [
+    66,
+    128,
+    80,
+    142
+   ],
+   "at": {
+    "x": 73,
+    "z": 135
+   },
+   "note": "tallow store (roofed)"
+  }
+ ],
+ "groups": {
+  "backcourts": {
+   "pick": [
+    1,
+    2
+   ]
+  },
+  "stores": {
+   "pick": [
+    1,
+    1
+   ]
+  }
+ },
+ "solids": [
+  {
+   "kind": "tollbar",
+   "room": "tollyard",
+   "at": {
+    "x": 91,
+    "z": 24
+   },
+   "r": 1
+  },
+  {
+   "kind": "tollbooth",
+   "room": "tollyard",
+   "at": {
+    "x": 110,
+    "z": 24
+   },
+   "r": 1.4,
+   "landmark": true
+  },
+  {
+   "kind": "assayscales",
+   "room": "assay",
+   "at": {
+    "x": 155,
+    "z": 106
+   },
+   "r": 2.4,
+   "landmark": true,
+   "note": "the great assay balance on its plinth"
+  },
+  {
+   "kind": "marketstall",
+   "room": "assay",
+   "at": {
+    "x": 138,
+    "z": 100
+   },
+   "r": 1.3
+  },
+  {
+   "kind": "marketstall",
+   "room": "assay",
+   "at": {
+    "x": 172,
+    "z": 100
+   },
+   "r": 1.3
+  },
+  {
+   "kind": "wellhead",
+   "room": "snuffed",
+   "at": {
+    "x": 70,
+    "z": 118
+   },
+   "r": 1.2
+  },
+  {
+   "kind": "tallowvat",
+   "room": "dousing",
+   "at": {
+    "x": 82,
+    "z": 160
+   },
+   "r": 1.6
+  },
+  {
+   "kind": "tallowvat",
+   "room": "dousing",
+   "at": {
+    "x": 110,
+    "z": 160
+   },
+   "r": 1.6
+  },
+  {
+   "kind": "tallowvat",
+   "room": "dousing",
+   "at": {
+    "x": 82,
+    "z": 181
+   },
+   "r": 1.6
+  },
+  {
+   "kind": "tallowvat",
+   "room": "dousing",
+   "at": {
+    "x": 110,
+    "z": 181
+   },
+   "r": 1.6
+  },
+  {
+   "kind": "gatehouse",
+   "room": "watchgate",
+   "at": {
+    "x": 157,
+    "z": 160.5
+   },
+   "r": 1.5,
+   "note": "pier of the Watchgate arch (west)"
+  },
+  {
+   "kind": "gatehouse",
+   "room": "watchgate",
+   "at": {
+    "x": 179,
+    "z": 160.5
+   },
+   "r": 1.5,
+   "note": "pier of the Watchgate arch (east)"
+  },
+  {
+   "kind": "hallpillar",
+   "room": "counting",
+   "at": {
+    "x": 152,
+    "z": 199
+   },
+   "r": 1
+  },
+  {
+   "kind": "hallpillar",
+   "room": "counting",
+   "at": {
+    "x": 184,
+    "z": 199
+   },
+   "r": 1
+  },
+  {
+   "kind": "hallpillar",
+   "room": "counting",
+   "at": {
+    "x": 152,
+    "z": 223
+   },
+   "r": 1
+  },
+  {
+   "kind": "hallpillar",
+   "room": "counting",
+   "at": {
+    "x": 184,
+    "z": 223
+   },
+   "r": 1
+  }
+ ],
+ "landmarks": [
+  {
+   "id": "tollgate",
+   "at": {
+    "x": 100,
+    "z": 8
+   },
+   "room": "tollyard",
+   "note": "the river gate and its toll-bar: the only way in, shut behind the party"
+  },
+  {
+   "id": "chandlersigns",
+   "at": {
+    "x": 100,
+    "z": 50
+   },
+   "room": "chandlers",
+   "note": "hanging shop signs and candle racks; amber lamps every 12 m"
+  },
+  {
+   "id": "assayscales",
+   "at": {
+    "x": 155,
+    "z": 106
+   },
+   "room": "assay",
+   "note": "a balance three storeys tall; shard-pans glow teal"
+  },
+  {
+   "id": "unlit",
+   "at": {
+    "x": 79,
+    "z": 109
+   },
+   "room": "snuffed",
+   "note": "every lamp is out; the only light is green shuttered Wickless lamps and the sky"
+  },
+  {
+   "id": "tallowworks",
+   "at": {
+    "x": 96,
+    "z": 170
+   },
+   "room": "dousing",
+   "note": "roofed rendering hall, four vats, the Wickless Queen holds court on the vat floor"
+  },
+  {
+   "id": "watchgate",
+   "at": {
+    "x": 168,
+    "z": 160
+   },
+   "room": "watchgate",
+   "note": "gatehouse arch with a portcullis; brass lamps in white glass"
+  },
+  {
+   "id": "giltstair",
+   "at": {
+    "x": 168,
+    "z": 178
+   },
+   "room": "giltstair",
+   "note": "16 m stair between gilded lamp standards; roofs and the river fall away behind"
+  },
+  {
+   "id": "sealhoard",
+   "at": {
+    "x": 168,
+    "z": 224
+   },
+   "room": "counting",
+   "note": "the confiscated Seals racked behind the dais like a wall of coins"
+  },
+  {
+   "id": "burgraveslamp",
+   "at": {
+    "x": 168,
+    "z": 226
+   },
+   "room": "counting",
+   "note": "the Burgrave's Lamp: a beacon tower about 45 m tall on the Counting Hall. Its light on the low cloud is visible from Tollgate Yard; the tower itself from Assay Square onward"
+  }
+ ],
+ "tables": {
+  "town.wickless.pack": {
+   "entries": [
+    {
+     "id": "mob.town.footpad",
+     "cost": 2,
+     "weight": 5
+    },
+    {
+     "id": "mob.town.dartsman",
+     "cost": 2,
+     "weight": 3,
+     "max": 2
+    },
+    {
+     "id": "mob.town.snuffer",
+     "cost": 3,
+     "weight": 2,
+     "max": 1
+    },
+    {
+     "id": "mob.town.cutpurse",
+     "cost": 1,
+     "weight": 2,
+     "max": 4,
+     "group": 2
+    }
+   ],
+   "elite": {
+    "id": "mob.town.bruiser",
+    "cost": 6
+   },
+   "maxCount": 7
+  },
+  "town.watch.pack": {
+   "entries": [
+    {
+     "id": "mob.town.liveryman",
+     "cost": 2,
+     "weight": 5
+    },
+    {
+     "id": "mob.town.boltman",
+     "cost": 2,
+     "weight": 3,
+     "max": 2
+    },
+    {
+     "id": "mob.town.tallyman",
+     "cost": 3,
+     "weight": 2,
+     "max": 1
+    },
+    {
+     "id": "mob.town.linkboy",
+     "cost": 3,
+     "weight": 2,
+     "max": 1
+    }
+   ],
+   "elite": {
+    "id": "mob.town.bailiff",
+    "cost": 6
+   },
+   "maxCount": 7
+  },
+  "town.wickless.wave": {
+   "entries": [
+    {
+     "id": "mob.town.footpad",
+     "cost": 2,
+     "weight": 4
+    },
+    {
+     "id": "mob.town.dartsman",
+     "cost": 2,
+     "weight": 3,
+     "max": 3
+    },
+    {
+     "id": "mob.town.snuffer",
+     "cost": 3,
+     "weight": 2,
+     "max": 2
+    },
+    {
+     "id": "mob.town.cutpurse",
+     "cost": 1,
+     "weight": 3,
+     "max": 4,
+     "group": 2
+    }
+   ],
+   "elite": {
+    "id": "mob.town.bruiser",
+    "cost": 6
+   },
+   "maxCount": 7
+  },
+  "town.watch.wave": {
+   "entries": [
+    {
+     "id": "mob.town.liveryman",
+     "cost": 2,
+     "weight": 4
+    },
+    {
+     "id": "mob.town.boltman",
+     "cost": 2,
+     "weight": 3,
+     "max": 3
+    },
+    {
+     "id": "mob.town.tallyman",
+     "cost": 3,
+     "weight": 2,
+     "max": 2
+    },
+    {
+     "id": "mob.town.linkboy",
+     "cost": 3,
+     "weight": 3,
+     "max": 2
+    }
+   ],
+   "elite": {
+    "id": "mob.town.bailiff",
+    "cost": 6
+   },
+   "maxCount": 7
+  }
+ },
+ "packs": [
+  {
+   "room": "chandlers",
+   "at": {
+    "x": 100,
+    "z": 52
+   },
+   "budget": 8,
+   "table": "town.wickless.pack"
+  },
+  {
+   "room": "chandlers",
+   "at": {
+    "x": 118,
+    "z": 64
+   },
+   "budget": 9,
+   "table": "town.watch.pack",
+   "lead": "mob.town.linkboy"
+  },
+  {
+   "room": "chandlers",
+   "at": {
+    "x": 138,
+    "z": 64
+   },
+   "budget": 11,
+   "table": "town.watch.pack",
+   "elite": true
+  },
+  {
+   "room": "chandlers",
+   "at": {
+    "x": 115,
+    "z": 43
+   },
+   "budget": 6,
+   "table": "town.wickless.pack",
+   "optional": true,
+   "needsFloorAt": {
+    "x": 115,
+    "z": 43
+   }
+  },
+  {
+   "room": "chandlers",
+   "at": {
+    "x": 135,
+    "z": 49
+   },
+   "budget": 6,
+   "table": "town.wickless.pack",
+   "optional": true,
+   "needsFloorAt": {
+    "x": 135,
+    "z": 49
+   }
+  },
+  {
+   "room": "snuffed",
+   "at": {
+    "x": 106,
+    "z": 98
+   },
+   "budget": 9,
+   "table": "town.wickless.pack"
+  },
+  {
+   "room": "snuffed",
+   "at": {
+    "x": 76,
+    "z": 108
+   },
+   "budget": 12,
+   "table": "town.wickless.pack",
+   "elite": true
+  },
+  {
+   "room": "snuffed",
+   "at": {
+    "x": 96,
+    "z": 140
+   },
+   "budget": 12,
+   "table": "town.wickless.pack",
+   "elite": true
+  },
+  {
+   "room": "snuffed",
+   "at": {
+    "x": 55,
+    "z": 107
+   },
+   "budget": 7,
+   "table": "town.wickless.pack",
+   "optional": true,
+   "needsFloorAt": {
+    "x": 55,
+    "z": 107
+   }
+  },
+  {
+   "room": "snuffed",
+   "at": {
+    "x": 73,
+    "z": 135
+   },
+   "budget": 7,
+   "table": "town.wickless.pack",
+   "optional": true,
+   "needsFloorAt": {
+    "x": 73,
+    "z": 135
+   }
+  }
+ ],
+ "arenas": [
+  {
+   "room": "assay",
+   "table": "town.wickless.wave",
+   "waves": [
+    {
+     "budget": 6,
+     "lead": "mob.town.snuffer"
+    },
+    {
+     "budget": 8
+    },
+    {
+     "budget": 10,
+     "elite": true
+    }
+   ]
+  },
+  {
+   "room": "watchgate",
+   "table": "town.watch.wave",
+   "waves": [
+    {
+     "budget": 7
+    },
+    {
+     "budget": 9
+    },
+    {
+     "budget": 10
+    },
+    {
+     "budget": 12,
+     "elite": true,
+     "lead": "mob.town.linkboy"
+    }
+   ]
+  }
+ ],
+ "bosses": [
+  {
+   "room": "dousing",
+   "enemyId": "boss.wickless",
+   "final": false
+  },
+  {
+   "room": "counting",
+   "enemyId": "boss.burgrave",
+   "final": true
+  }
+ ],
+ "beats": [
+  {
+   "room": "tollyard",
+   "type": "teach",
+   "intensity": 0.1
+  },
+  {
+   "room": "chandlers",
+   "type": "combat",
+   "intensity": 0.4
+  },
+  {
+   "room": "assay",
+   "type": "combat",
+   "intensity": 0.7
+  },
+  {
+   "room": "snuffed",
+   "type": "combat",
+   "intensity": 0.6
+  },
+  {
+   "room": "dousing",
+   "type": "combat",
+   "intensity": 0.8
+  },
+  {
+   "room": "watchgate",
+   "type": "combat",
+   "intensity": 0.85
+  },
+  {
+   "room": "giltstair",
+   "type": "rest",
+   "intensity": 0.15
+  },
+  {
+   "room": "counting",
+   "type": "climax",
+   "intensity": 1
+  }
+ ],
+ "ambient": [
+  {
+   "id": "lamps.snuff",
+   "room": "*",
+   "kind": "modifier",
+   "note": "street lamps are objects with two states in every room of the town. A Snuffer channel puts out every lamp within 10 m; an unlit lamp makes a 9 m Unlit pool in which Wickless take 20% less damage. Any hero standing 2 s at the post relights it (no button: proximity). The Snuffed Quarter starts with every lamp out; the Dousing Floor and the Counting Hall use the rule in their boss fights"
+  },
+  {
+   "id": "checkpoint",
+   "room": "chandlers",
+   "kind": "scenery",
+   "note": "the second and third packs stand at a Gilt Watch barricade (two cart barriers, non-solid dressing, a brazier): the faction checkpoint the brief asks for"
+  },
+  {
+   "id": "citizens",
+   "room": "tollyard,chandlers",
+   "kind": "scenery",
+   "note": "shuttered windows, faces behind them; no civilians on the street (a challenge instance, not a city sim)"
+  },
+  {
+   "id": "eaves.drop",
+   "room": "assay,snuffed",
+   "kind": "spawn-style",
+   "note": "Wickless waves and boss adds arrive by dropping from marked eaves or climbing out of marked sewer grates: the portal positions"
+  },
+  {
+   "id": "bell.curfew",
+   "room": "watchgate",
+   "kind": "modifier",
+   "note": "on the parade, where no pack stands idle, a Link-Boy's finished call rings the curfew bell: the next wave arrives 6 s early (never in Solo). On the street his call alerts the nearest idle Watch pack instead, by the caller rule of the monster / worldview design"
+  },
+  {
+   "id": "hoard.surge",
+   "room": "counting",
+   "kind": "hazard",
+   "note": "boss-owned: the Seal racks are the phase-three mechanic of the Burgrave (see the boss brief)"
+  }
+ ]
+}
