@@ -52,6 +52,21 @@ function remaining(kit: KitAbility, target: Entity, loss: number) {
   });
   return target.hp - Math.max(0, loss - shield * (1 - target.stats.armor) * target.stats.damageTakenMult) * reduction;
 }
+/** Pick who will be in most danger after the tell, including overlapping forecasts and existing shields. */
+export function foreWardTarget(bb: PartyBB) {
+  const s = bb.slate;
+  if (!s) return;
+  let best: (typeof s.forecast)[number] | undefined, lowest = Infinity;
+  for (const f of s.forecast) {
+    const left = f.at - bb.now, m = bb.world.getEntity(f.member);
+    if (left < .5 || left > 1.5 || f.loss <= 0 || !m?.alive) continue;
+    const health = s.effective(m);
+    if (!best || health < lowest || (health === lowest && (f.at < best.at || (f.at === best.at && f.loss > best.loss)))) {
+      best = f; lowest = health;
+    }
+  }
+  return best;
+}
 export function planGuard(bb: PartyBB) {
   const { self, world, kit, slate: s } = bb;
   if (!s) return false;

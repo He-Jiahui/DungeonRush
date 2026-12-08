@@ -13,7 +13,7 @@
 import {stationFor} from './stations';
 import {tankBearing,wedgesFor} from './wedges';
 import {pointInShape} from '../core/math';
-import {clutchHeld,planGuard,canCleanse,bindThreat} from './planning';
+import { foreWardTarget, clutchHeld, planGuard, canCleanse, bindThreat } from './planning';
 import { getSlate, type Slate, castKey } from './slate';
 import { ownsKick } from './ownership';
 import { waymake,leads } from './waymaking';
@@ -960,7 +960,7 @@ function healerCombat(bb: PartyBB): Status {
   healerFacts(bb);
   const s=bb.slate;
   let acted=false;
-  const incoming=s?.forecast.filter(f=>f.at-bb.now>=.5&&f.at-bb.now<=1.5).sort((a,b)=>b.loss-a.loss)[0];
+  const incoming = foreWardTarget(bb);
   if(incoming&&s){const ally=world.getEntity(incoming.member);if(ally&&s.slips.decide(self.id,incoming.event,incoming.severity==='breaker'?'SL-H5':'SL-H4',bb.now,self.stats.maxHp,incoming.fatal,s.trouble||world.party().some(m=>s.effective(m)<.35))!=='taken')acted=healOn(bb,[...kit.guardsAlly,...kit.shields],ally)==='fired';}
   if(!acted)acted = tryInterrupt(bb) || trySaveUltimate(bb);
   if (!acted) {

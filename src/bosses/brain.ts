@@ -167,7 +167,15 @@ class BossBrain implements Brain {
     ]);
     const unsubscribe = world.onEvent((ev) => {
       if (ev.type === 'death' && ev.id === self.id) world.schedule(0, () => this.cleanup(true));
-      else if (ev.type === 'despawn' && ev.id === self.id) unsubscribe();
+      else if (ev.type === 'interrupted' && ev.id === self.id && ev.byId !== null && world.getEntity(ev.byId)?.team === 'party') {
+        const stopped = self.abilities.find(a => a.def.id === ev.abilityId)?.def;
+        // A successful signature stop buys a real opportunity to cast a heal or attack.
+        // Phase hazards and adds still run; only this boss's next draw waits.
+        if (stopped?.tags?.includes('signature')) {
+          this.gap = Math.max(this.gap, 1.5, stopped.recovery);
+          this.nativeReply = true;
+        }
+      } else if (ev.type === 'despawn' && ev.id === self.id) unsubscribe();
     });
   }
 
@@ -202,6 +210,9 @@ class BossBrain implements Brain {
   private markDue = 0;
   private partyDue = 0;
   private previousMark?: number;
+  private introducePhase = true;
+  private lastWasPressure = false;
+  private nativeReply = false;
 
   private engage(): void {
     this.engaged = true;
@@ -210,6 +221,8 @@ class BossBrain implements Brain {
     this.fightTime = 0;
     this.gap = 0.8;
     this.markDue = 3; this.partyDue = 7; this.previousMark = undefined;
+    this.introducePhase = true;
+    this.lastWasPressure = this.nativeReply = false;
     this.passiveT = 0;
     this.passiveRuns = 0;
   }
@@ -321,6 +334,7 @@ class BossBrain implements Brain {
     // a committed wind-up resolves first; the recovery after it is cut short by the transition
     if (self.action) world.interrupt(self, { force: true, lockout: 0 });
     this.setPhase(this.phase + 1);
+    this.introducePhase = true;
     const ps = this.phaseScript;
     world.emit({ type: 'bossPhase', id: self.id, phase: this.phase, of: script.phases.length, defId:self.defId });
     if (ps.announce) world.announce({content:'boss',id:self.defId,field:`phase.${this.phase}.announce`}, 'boss', 3);
@@ -404,8 +418,15 @@ class BossBrain implements Brain {
     if (cands.length === 0) return 'failure';
     // Give each due pressure lane the first playable turn; interleave the boss's own deck between deadlines.
     const dueAt = (c: DeckCard) => c.ability === WEAK_LINK ? this.markDue : c.kind === 'signature' ? this.partyDue : Infinity;
+    // Introduce the first playable native card in the authored teaching order. Never stall an
+    // out-of-reach party or interrupt an intermission to do this; due pressure can still fire.
+    const introduction = this.introducePhase ? cands.find(c => dueAt(c) === Infinity) : undefined;
+    // After a mark/party pair or an answered signature, give the formation a positional
+    // or threat mechanic. If none is playable, keep the pressure deadlines moving.
+    const reply = this.nativeReply && cands.some(c => dueAt(c) === Infinity);
     const oldest = Math.min(...cands.map(dueAt));
-    const active = (c: DeckCard) => dueAt(c) === (oldest <= this.fightTime ? oldest : Infinity);
+    const active = (c: DeckCard) => introduction ? c === introduction : reply ? dueAt(c) === Infinity :
+      dueAt(c) === (oldest <= this.fightTime ? oldest : Infinity);
     const alternate = cands.some(c => active(c) && c.ability !== this.lastAbility);
     const eligible = (c: DeckCard) => active(c) && (!alternate || c.ability !== this.lastAbility);
     const forceRanged = this.meleeStreak >= 2 && cands.some(c => eligible(c) && c.kind !== 'melee');
@@ -434,6 +455,10 @@ class BossBrain implements Brain {
       if (card.ability === WEAK_LINK) { this.markDue = due; this.previousMark = t.id; }
       else this.partyDue = due;
     }
+    const pressure = Number.isFinite(dueAt(card));
+    this.nativeReply = pressure && (this.nativeReply || this.lastWasPressure);
+    this.lastWasPressure = pressure;
+    if (card === introduction) this.introducePhase = false;
     this.lastAbility = card.ability;
     this.history.push(card.ability);
     if (this.history.length > 3) this.history.shift();

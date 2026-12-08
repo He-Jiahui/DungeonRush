@@ -1,4 +1,5 @@
-import { PressureWarnings } from './pressure';
+import { PressureWarnings, stopLabel } from './pressure';
+import { readCombat } from './combatRead';
 import {getStatus,hasStatusDef} from '../../core/registry';
 import { statusName, entityName, roomName, roomZone } from '../content';
 import { t as tr } from '../../i18n';
@@ -128,10 +129,12 @@ export class Hud {
     const p = session.player;
     this.tally.update(dt, session, showTally && !this.el.hidden);
     this.player.update(dt, session);
-    this.party.update(dt, session);
-    this.pressure.update(session);
-    this.boss.update(dt, session,this.ctx.app.profile.settings.enemySigns);
-    this.target.update(dt, session,this.ctx.app.profile.settings.enemySigns);
+    const read = readCombat(session, slot => !!this.ctx.app.input.label(slot)), call = read.call;
+    const hint = call && { id: call.target.id, label: stopLabel(call.rank, this.ctx.app.input.label(call.slot)) };
+    this.party.update(dt, session, read.marked);
+    this.pressure.update(session, read, slot => this.ctx.app.input.label(slot));
+    this.boss.update(dt, session, this.ctx.app.profile.settings.enemySigns, hint);
+    this.target.update(dt, session, this.ctx.app.profile.settings.enemySigns, hint);
     this.runPanel.update(session);
     this.announcer.update(dt);
     const low = p.alive && !p.downed && p.hp / Math.max(1, p.stats.maxHp) < 0.3;

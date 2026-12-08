@@ -277,7 +277,7 @@ export class PlayerHud {
 
 // ───────────── party frames ─────────────
 
-interface MemberView { id: number; el: HTMLElement; hp: HpBar; name: Txt; state: Txt; st: StatusStrip; key: number }
+interface MemberView { id: number; el: HTMLElement; hp: HpBar; name: Txt; state: Txt; mark: HTMLElement; st: StatusStrip; key: number }
 
 export class PartyFrames {
   readonly el: HTMLElement;
@@ -290,7 +290,7 @@ export class PartyFrames {
     this.el = h('div', { class: 'dr-party', 'aria-label': tr('hud.party') });
   }
 
-  update(dt: number, session: ISessionView): void {
+  update(dt: number, session: ISessionView, marked: ReadonlySet<number>): void {
     const w = session.world;
     // membership key: count and id sum (party members are only ever added, never swapped mid-run)
     let count = 0;
@@ -314,6 +314,7 @@ export class PartyFrames {
       if(session.networked){const name=e.kind==='player'?e.name:entityName(e);v.name.set(e.id===session.playerId?tr('hud.you',{name}):name);const badge=v.el.querySelector<HTMLElement>('.dr-ai-badge');if(badge)badge.hidden=e.kind!=='companion';const link=v.el.querySelector<HTMLElement>('.dr-link-badge');if(link)link.hidden=e.kind!=='player';}
       const down = e.downed || !e.alive;
       v.hp.update(dt, down ? 0 : e.hp, e.stats.maxHp, down ? 0 : e.shield, 'none');
+      show(v.mark, !down && marked.has(e.id));
       flag(v.el, 'is-down', down);
       const r = respawns[e.id];
       const pct = Math.round((e.hp / Math.max(1, e.stats.maxHp)) * 100);
@@ -336,14 +337,15 @@ export class PartyFrames {
     for (const e of members) {
       const nameEl = h('span', { class: 'dr-pf-name' });
       const stateEl = h('span', { class: 'dr-pf-state' });
+      const mark = h('strong', { class: 'dr-pf-mark', hidden: true }, tr('hud.markBadge'));
       const hp = new HpBar('dr-pf-hp', false);
       const st = new StatusStrip('dr-pf-st', 3, true, this.ctx.tip);
       const role = e.role;
       const cls = classDefOf(this.ctx, e.classKey, role);
       const el = h('div', { class: 'dr-pf' + (e.id === session.playerId ? ' is-you' : ''), style: cls ? roleStyle(cls) : '' },
         h('span', { class: 'dr-pf-role', 'aria-hidden': 'true' }, role ? roleArt(role) : null,role==='dps'?h('small',{class:'dr-seat-pips'},Array.from({length:e.partySeat==='dps3'?3:e.partySeat==='dps2'?2:1},()=>h('i'))):null),
-        h('div', { class: 'dr-pf-main' }, h('div', { class: 'dr-pf-top' }, nameEl,session.networked?h('small',{class:'dr-ai-badge'},glyph(symbol('star'),tr('lan.aiTag'),16)):null,session.networked&&e.id!==session.playerId?h('small',{class:'dr-link-badge',hidden:e.kind!=='player'},glyph(symbol('chain'),tr('lan.human'),16)):null, stateEl), hp.el, st.el));
-      const v: MemberView = { id: e.id, el, hp, name: new Txt(nameEl,true), state: new Txt(stateEl), st, key: NaN };
+        h('div', { class: 'dr-pf-main' }, h('div', { class: 'dr-pf-top' }, mark, nameEl,session.networked?h('small',{class:'dr-ai-badge'},glyph(symbol('star'),tr('lan.aiTag'),16)):null,session.networked&&e.id!==session.playerId?h('small',{class:'dr-link-badge',hidden:e.kind!=='player'},glyph(symbol('chain'),tr('lan.human'),16)):null, stateEl), hp.el, st.el));
+      const v: MemberView = { id: e.id, el, hp, name: new Txt(nameEl,true), state: new Txt(stateEl), mark, st, key: NaN };
       // companions are named people; the class beside the name tells two classes of one seat apart
       v.name.set(e.id === session.playerId ? tr('hud.you', { name: entityName(e) }) : cls && cls.name !== e.name ? entityName(e) + ' \u00B7 ' + className(cls) : entityName(e));
       this.el.appendChild(el);
@@ -425,7 +427,7 @@ export class BossFrame {
     return this.bossId;
   }
 
-  update(dt: number, session: ISessionView,mode?:Settings['enemySigns']): void {
+  update(dt: number, session: ISessionView,mode?:Settings['enemySigns'], hint?: {id: number; label: string}): void {
     const run = session.run;
     const id = run.bossId;
     const e = id !== null ? session.world.getEntity(id) : undefined;
@@ -465,7 +467,7 @@ export class BossFrame {
     show(this.chips.enrage, enraged);
     flag(this.el, 'is-broken', broken);
     flag(this.el, 'is-enraged', enraged);
-    this.cast.update(dt,e,session.player);
+    this.cast.update(dt, e, session.player, hint?.id === e.id ? hint.label : undefined);
   }
 }
 
@@ -498,7 +500,7 @@ export class TargetFrame {
     if (id === this.targetId) this.cast.interrupted();
   }
 
-  update(dt: number, session: ISessionView,mode?:Settings['enemySigns']): void {
+  update(dt: number, session: ISessionView,mode?:Settings['enemySigns'], hint?: {id: number; label: string}): void {
     const p = session.player;
     const id = p.targetId;
     const e: ReplicatedEntity | undefined = id !== null ? session.world.getEntity(id) : undefined;
@@ -522,7 +524,7 @@ export class TargetFrame {
     const tank=session.world.entities.find(a=>a.role==='tank'&&a.team==='party'&&a.alive);const ratio=tank&&e.threat[tank.id]?(e.threat[p.id]??0)/e.threat[tank.id]:0;
     show(this.threat,!!this.ctx.app.profile.settings.threatProximity&&!!tank&&p.role!=='tank');[.70,.85,.95].forEach((v,i)=>flag(this.threat.children[i],'on',ratio>=v));
     this.st.update(e.statuses, true);
-    this.cast.update(dt,e,session.player);
+    this.cast.update(dt, e, session.player, hint?.id === e.id ? hint.label : undefined);
   }
 }
 

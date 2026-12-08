@@ -346,7 +346,7 @@ export type CustomEffectFn = ((world: IWorld, ctx: EffectCtx, params: Record<str
   readonly delivery?: {
     readonly effects?: readonly EffectDef[];
     /** Status this scripted control can actually apply to this candidate at aim time. */
-    readonly controlStatus?: (source: Entity, target: Entity) => string | undefined;
+    readonly controlStatus?: (source: ReplicatedEntity, target: ReplicatedEntity) => string | undefined;
     readonly pulses?: {kind: 'heal' | 'cleanse'; count: number; interval: number};
   };
 };
@@ -375,7 +375,7 @@ export type UseTargeting =
   | 'direction'
   /** needs a hostile target: Intent.targetId, else auto-acquired (nearest hostile within range and ±60° of aim yaw, else nearest within range) */
   | 'enemy'
-  /** needs an ally: Intent.targetId if it is an ally in range, else smart-picked (lowest hp% living ally in range, including self) */
+  /** needs an ally: Intent.targetId if it is an ally in range, else smart-picked (lowest hp% living ally in range, including self; direct player shields account for incoming marks) */
   | 'ally'
   /** uses the aim point, clamped to range and to the nearest walkable position */
   | 'ground';

@@ -1,3 +1,4 @@
+import { pointInShape } from './math';
 import { getStatus } from './registry';
 import type { AbilityDef, DamageEffect, EffectDef, ReplicatedEntity, StatusDef } from './types';
 
@@ -31,4 +32,18 @@ export function controlWindow(e: ReplicatedEntity, cast = liveCast(e)): boolean 
 export function immuneToHardControl(e: ReplicatedEntity, def: StatusDef): boolean {
   return hardControlImmune(e) &&
     def.id !== 'st.staggered' && !!(def.stun || def.root || def.silence);
+}
+
+/** Tracking winds up on the threat holder; inside the final lock window the floor footprint wins. */
+export const FACING_LOCK = .2;
+export function positionalAnswer(caster: ReplicatedEntity, viewer: ReplicatedEntity, def = liveCast(caster)) {
+  const a = caster.action, shape = a?.telegraph;
+  if (!a || a.phase !== 'windup' || caster.team !== 'hostile' || !viewer.alive || !shape || !def || a.warnedIds) return;
+  const held = a.targetId === viewer.id && viewer.role === 'tank';
+  const inside = pointInShape(shape, viewer.pos, viewer.radius);
+  if (def.tags?.includes('tankbuster')) return held ? 'hud.braceHeavy' : inside ? 'hud.leaveImpact' : undefined;
+  if (a.duration < .6 || def.tags?.includes('basic') || (shape.kind !== 'cone' && shape.kind !== 'line')) return;
+  if (shape.low) return inside ? 'hud.jumpSweep' : undefined;
+  if (held && def.tracking && a.duration - a.t > FACING_LOCK) return 'hud.holdFacing';
+  if (inside) return shape.kind === 'cone' ? 'hud.leaveFront' : 'hud.leaveLane';
 }

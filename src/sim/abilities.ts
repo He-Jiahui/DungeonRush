@@ -1,5 +1,6 @@
-import { assistHalfAngle, preferCasting } from './castAssist';
-import { pressureHit } from '../core/castResponse';
+import { assistHalfAngle, chooseCast } from './castAssist';
+import { warnedWardTarget } from './wardAssist';
+import { FACING_LOCK, pressureHit } from '../core/castResponse';
 import {modifiedCast as statusCast} from '../core/castModifiers';
 import {gearCast} from './gear/casts';
 import {factor} from './gear/engine';
@@ -12,8 +13,6 @@ import { runEffects } from './effects';
 import { telegraphFor } from './shapes';
 import type { World } from './world';
 
-/** tracking abilities stop following their target this long before release (the dodge window) */
-const TRACK_LOCK = 0.2;
 const DEFAULT_COMBO_WINDOW = 1;
 function modifiedCast(e:Entity, base:AbilityDef, world?:World, target?:Entity|null) {
   const cast = statusCast(e, base, world, target);
@@ -106,7 +105,7 @@ function planTargeting(w: World, e: Entity, def: AbilityDef, aim: AimInput | und
   const point = aim && aim.point !== undefined ? aim.point : e.intent.aimPoint;
   const tid = aim && aim.targetId !== undefined ? aim.targetId : e.intent.targetId;
   const validPoint = point && Number.isFinite(point.x) && Number.isFinite(point.z) ? point : null;
-  const caster = preferCasting(w, e, def, yaw0, validPoint, tid);
+  const caster = e.kind === 'player' && !e.brain ? chooseCast(w, e, def, yaw0, validPoint, tid)?.target : null;
   if (caster) {
     const aimPoint = def.targeting === 'ground' ? clampGround(w, e, def, caster.pos) : { ...caster.pos };
     return { check: 'ok', plan: { yaw: yawTo(e.pos, caster.pos), aimPoint, target: caster, preserveLock: !!aliveEnemy(w, e, e.intent.targetId) && caster.id !== e.intent.targetId } };
@@ -163,6 +162,7 @@ function planTargeting(w: World, e: Entity, def: AbilityDef, aim: AimInput | und
           const frac = c.hp / Math.max(1, c.stats.maxHp);
           if (frac < best - 1e-9) { best = frac; target = c; }
         }
+        if (target) target = warnedWardTarget(w, e, def, target);
       }
       if (!target) return { check: 'noTarget' };
       const yaw = target === e ? yaw0 : yawTo(e.pos, target.pos);
@@ -354,7 +354,7 @@ export function advanceActions(w: World, dt: number): void {
           r.groundWarning.push(mark);
         }
       }
-      if (def.tracking && a.duration - a.t > TRACK_LOCK) retarget(w, e, def, a);
+      if (def.tracking && a.duration - a.t > FACING_LOCK) retarget(w, e, def, a);
       if (a.t >= a.duration - 1e-9) {
         release(w, e, st, a);
       } else {

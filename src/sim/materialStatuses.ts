@@ -66,7 +66,7 @@ export const MATERIAL_STATUSES: StatusDef[] = [
 export const hardControl = (d: StatusDef) =>
   d.id !== 'st.staggered' && d.kind === 'debuff' && !!(d.stun || d.root || d.silence);
 export const protectedControl = (d: StatusDef) => d.id === 'st.calcifying' || hardControl(d);
-export function immuneToMaterial(target: Entity, kind: string | undefined, status: string): boolean {
+export function immuneToMaterial(target: Pick<Entity, 'tier' | 'visual' | 'statuses'>, kind: string | undefined, status: string): boolean {
   if (target.tier === 'boss' || target.tier === 'miniboss')
     return ['st.frozen', 'st.calcifying', 'st.petrified', 'st.unmoored', 'st.phased'].includes(status);
   if (status === 'st.calcifying' || status === 'st.petrified') return kind === 'construct' || kind === 'elemental';

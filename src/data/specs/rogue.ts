@@ -1,11 +1,11 @@
 import { CRIT_ZONE } from '../../core/damage';
-import type { AbilityDef, ClassDef, CustomEffectFn, EffectDef, Entity, SpecDef } from '../../core/types';
+import type { AbilityDef, ClassDef, CustomEffectFn, EffectDef, ReplicatedEntity, SpecDef } from '../../core/types';
 import {delivers, buff, builder, circle, damage, dash, debuff, dodge, heritageWithFourth, interrupt, script, self, specialization, status, target, zone } from './skills';
 
 const venom = (stacks = 1): EffectDef => ({type:'status', status:'st.rog.venom', stacks});
 const shroud = 'st.rog.shroud';
-const hidden = (source: Entity) => source.statuses.some(s => s.id === shroud);
-const coshStun = (s: Entity, t: Entity) => hidden(s) || (s.pos.x-t.pos.x)*Math.sin(t.yaw)+(s.pos.z-t.pos.z)*Math.cos(t.yaw)<0;
+const hidden = (source: ReplicatedEntity) => source.statuses.some(s => s.id === shroud);
+const coshStun = (s: ReplicatedEntity, t: ReplicatedEntity) => hidden(s) || (s.pos.x-t.pos.x)*Math.sin(t.yaw)+(s.pos.z-t.pos.z)*Math.cos(t.yaw)<0;
 const cracked = status('st.sundered');
 export const statuses = [
   debuff('st.rog.wire','Wire Wound','Bleeds while the wire holds.',6,{dot:{interval:1,amount:{power:.08}}}),

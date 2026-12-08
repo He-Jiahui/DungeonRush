@@ -103,7 +103,7 @@ const sanctuary: AbilityDef = {
 const ward: AbilityDef = {
   id: 'heal.ward', name: 'Facet Shield', icon: '💠', school: 'arcane',
   hudTags: ['shield', 'cleanse'],
-  description: 'Instantly ward an ally (or the most hurt ally) with a shield of 170% power for 8 s and cleanse up to 2 harmful effects. Costs 20 Glow.',
+  description: 'Shield an ally for 170% power for 8 s and cleanse up to 2 harmful effects. With no ally selected, protects the lowest health fraction, accounting for incoming marks. Costs 20 Glow.',
   cooldown: 10, cost: 20, castTime: 0, recovery: 0.2, range: 25, targeting: 'ally',
   effects: [
     { type: 'shield', shape: { kind: 'target' }, amount: { power: 1.7 }, duration: 8 },

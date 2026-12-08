@@ -1,5 +1,5 @@
-import { controlWindow, kickWindow } from '../../core/castResponse';
-import {anySlotAction,hostileMark} from '../../view/cues';
+import { controlWindow, kickWindow, positionalAnswer } from '../../core/castResponse';
+import {hostileMark} from '../../view/cues';
 import {VERB_PATH} from '../../data/verbGlyphs';
 import { statusDrawings } from '../glyphs/status/marks';
 import { glyph, symbol, skillGlyphDef } from '../glyphs';
@@ -131,6 +131,7 @@ export class CastBar {
   private readonly glyph = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   private readonly path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   private readonly cue = h('span', { class: 'dr-cast-cue' });
+  private readonly answer = new Txt(h('span', { class: 'dr-cast-answer' }));
   private interruptedFor = 0;
   private lastAbility = '';
 
@@ -153,12 +154,13 @@ export class CastBar {
     this.bar.el.append(this.cue, nameEl, this.glyph, this.tag, timeEl);
     this.name = new Txt(nameEl);
     this.time = new CooldownTxt(new Txt(timeEl));
-    this.el = h('div', { class: 'dr-cast ' + cls, hidden: true }, this.bar.el);
+    this.el = h('div', { class: 'dr-cast ' + cls, hidden: true }, this.bar.el, this.answer.el);
   }
 
   /** show "Interrupted" on the bar for a moment */
   interrupted(): void {
     this.interruptedFor = 0.5;
+    this.answer.set('');
     this.tag.replaceChildren(glyph(symbol('cut'), tr('hud.interrupted'), 16));
     this.name.set(tr('hud.interrupted'));
     this.time.set(-1);
@@ -168,7 +170,7 @@ export class CastBar {
     show(this.el, true);
   }
 
-  update(dt: number, e: ReplicatedEntity | null, viewer?: ReplicatedEntity): void {
+  update(dt: number, e: ReplicatedEntity | null, viewer?: ReplicatedEntity, stop?: string): void {
     if (this.interruptedFor > 0) {
       this.interruptedFor = e?.action && e.action.phase !== 'recovery' ? 0 : this.interruptedFor - dt;
       if (this.interruptedFor > 0) return;
@@ -183,17 +185,14 @@ export class CastBar {
       this.lastAbility = '';
       return;
     }
-    const distance = viewer
-      ? Math.hypot(viewer.pos.x - e.pos.x, viewer.pos.z - e.pos.z) - e.radius
-      : Infinity;
-    const reachable = viewer?.alive && !viewer.stunned && !viewer.silenced && anySlotAction(viewer,
-      a => !!a.def.hudTags?.includes('interrupt') && a.charges > 0 && a.lockout <= 0 && a.def.range >= distance);
-    flag(this.el, 'can-reach', !!reachable);
+    flag(this.el, 'can-reach', !!stop);
     const dur = act.duration > 0 ? act.duration : 1;
     const t = Math.max(0, Math.min(1, act.t / dur));
     const channel = act.phase === 'channel';
     this.bar.set(channel ? 1 - t : t);
     const def = findAbility(e, act.abilityId), kick = kickWindow(e, def);
+    const position = viewer && !stop ? positionalAnswer(e, viewer, def) : undefined;
+    this.answer.set(stop ?? (position ? tr(position) : ''));
     const controllable = !kick && controlWindow(e, def);
     const appearance = controllable + act.abilityId + ':' + kick + ':' + channel;
     if (appearance !== this.lastAbility) {

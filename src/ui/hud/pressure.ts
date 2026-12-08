@@ -1,41 +1,59 @@
-import { controlWindow, kickWindow, liveCast, pressureHit } from '../../core/castResponse';
-import type { ISessionView, ReplicatedEntity } from '../../core/types';
+import { liveCast } from '../../core/castResponse';
+import { vdist } from '../../core/math';
+import type { ISessionView, SlotKey } from '../../core/types';
 import { t } from '../../i18n';
-import { entityName } from '../content';
+import { abilityName, entityName } from '../content';
 import { h, show, Txt } from '../dom';
+import type { CombatRead, Warning } from './combatRead';
 
-/** Keep a named hit and a party hit visible together, including when the caster is off screen or untargeted. */
+export function stopLabel(rank: number, key: string) {
+  return t(rank === 3 ? 'hud.stopKey' : 'hud.controlKey', { key });
+}
+function roleAnswer(s: ISessionView, warning: Warning, read: CombatRead, key: (slot: SlotKey) => string) {
+  const { caster, member } = warning, p = s.player;
+  if (caster.action?.abilityId === 'boss.bellwarden.knell') return t('hud.takeBellCover');
+  if (p.role === 'healer') {
+    if (!member) return t('hud.prepareParty');
+    const canWard = read.ward && vdist(p.pos, member.pos) - member.radius <= read.ward.range && s.world.lineOfSight(p.pos, member.pos);
+    return t(canWard ? 'hud.prepareMark' : 'hud.healMark');
+  }
+  if (member && member.id !== p.id) return t(p.role === 'tank' ? 'hud.holdThreat' : 'hud.keepAttacking');
+  return read.guard ? t('hud.guardKey', { key: key(read.guard) }) : t('hud.prepareImpact');
+}
+
+/** Separate lanes stay readable even with an idle lock and a caster off screen. */
 export class PressureWarnings {
   private readonly lanes = [this.row(), this.row()];
-  readonly el = h('div', { class: 'dr-pressure-warnings', hidden: true }, ...this.lanes.map(l => l.el));
+  private readonly otherCast = this.row();
+  readonly el = h('div', { class: 'dr-pressure-warnings', hidden: true }, ...this.lanes.map(l => l.el), this.otherCast.el);
   private row() {
-    const label = new Txt(h('span', { role: 'status' })), time = new Txt(h('time'));
-    return { label, time, el: h('div', { class: 'dr-pressure-warning', hidden: true }, label.el, time.el) };
+    const who = new Txt(h('b')), answer = new Txt(h('span')), time = new Txt(h('time'));
+    return { who, answer, time, el: h('div', { class: 'dr-pressure-warning', hidden: true },
+      h('span', { class: 'dr-pressure-info', role: 'status' }, who.el, answer.el), time.el) };
   }
-  update(session: ISessionView) {
-    const { world, playerId } = session;
-    const lanes: ({ caster: ReplicatedEntity; member?: ReplicatedEntity; left: number } | undefined)[] = [];
-    for (const caster of world.entities) {
-      const a = caster.action;
-      if (!caster.alive || !a?.warnedIds?.length || a.phase === 'recovery') continue;
-      const def = liveCast(caster), party = pressureHit(def)?.unavoidable === 'party';
-      const member = party ? undefined : world.getEntity(a.warnedIds[0]);
-      if (party ? !a.warnedIds.includes(playerId) : !member?.alive) continue;
-      const lane = party ? 1 : 0;
-      const left = a.phase === 'channel' ? a.tickLeft : a.duration - a.t + (def?.channel?.interval ?? 0);
-      const prior = lanes[lane];
-      const personal = member?.id === playerId, priorPersonal = prior?.member?.id === playerId;
-      if (!prior || (personal && !priorPersonal) || (personal === priorPersonal && left < prior.left)) lanes[lane] = { caster, member, left };
-    }
+  update(session: ISessionView, read: CombatRead, keyLabel: (slot: SlotKey) => string) {
     this.lanes.forEach((row, i) => {
-      const threat = lanes[i]; show(row.el, !!threat);
+      const threat = read.lanes[i]; show(row.el, !!threat);
       if (!threat) return;
       const { caster, member, left } = threat;
-      const who = i === 1 ? t('hud.pressureParty') : member!.id === playerId ? t('hud.pressureYou') : t('hud.pressureAlly', { name: session.networked && member!.kind === 'player' ? member!.name : entityName(member!) });
-      const answer = caster.action?.abilityId === 'boss.bellwarden.knell' ? t('hud.pressureCover') : kickWindow(caster) ? t('hud.pressureKick') : controlWindow(caster) ? t('hud.pressureControl') : t('hud.pressureGuard');
-      row.label.set(who + ' · ' + answer);
-      row.time.set(t('hud.pressureSeconds', { time: Math.max(0, left).toFixed(1) }));
+      const who = i === 1 ? t('hud.pressureParty') : member!.id === session.playerId ? t('hud.pressureYou') :
+        t('hud.pressureAlly', { name: session.networked && member!.kind === 'player' ? member!.name : entityName(member!) });
+      const call = read.call?.target.id === caster.id ? read.call : undefined;
+      const count = read.counts[i];
+      row.who.set((count > 1 ? t('hud.multipleWarns', { who, n: count }) : who) + ' · ' + entityName(caster));
+      row.answer.set(call ? stopLabel(call.rank, keyLabel(call.slot)) : roleAnswer(session, threat, read, keyLabel));
+      row.time.set(t(i === 1 && count > 1 ? 'hud.firstImpactSeconds' : 'hud.pressureSeconds', { time: Math.max(0, left).toFixed(1) }));
     });
-    show(this.el, lanes.some(Boolean));
+    const call = read.call;
+    const offFrame = call && !read.lanes.some(l => l?.caster.id === call.target.id) && call.target.id !== session.player.targetId &&
+      !(call.target.id === session.run.bossId && session.run.phase === 'active');
+    show(this.otherCast.el, !!offFrame);
+    if (call && offFrame) {
+      const e = call.target, a = e.action!;
+      this.otherCast.who.set(entityName(e) + ' · ' + abilityName(liveCast(e) ?? a.abilityId));
+      this.otherCast.answer.set(stopLabel(call.rank, keyLabel(call.slot)));
+      this.otherCast.time.set(t('hud.pressureSeconds', { time: Math.max(0, a.duration - a.t).toFixed(1) }));
+    }
+    show(this.el, read.lanes.some(Boolean) || !!offFrame);
   }
 }
