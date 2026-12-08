@@ -22,7 +22,8 @@ import { en } from '../i18n/locales/en';
 import { zhCN } from '../i18n/locales/zh-CN';
 import { contentManifest } from '../i18n/content';
 installContent();
-export const RULES_REVISION = 9;
+// MB-261 uses 10 for pledge reach. This candidate also changes which delivery presses can succeed.
+export const RULES_REVISION = 11;
 export const rulesFingerprint = (revision = RULES_REVISION) =>
   hashString(
     JSON.stringify([
