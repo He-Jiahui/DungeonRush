@@ -141,7 +141,7 @@ interface RoomCtl {
   packs: PackCtl[];
   arena: ArenaCtl | null;
   boss: BossCtl | null;
-  stoodDown?: Map<number, { id: string; forces: number }[]>;
+  stoodDown?: Map<number, { id: string; forces: number; opts?: SpawnOpts }[]>;
   entered: boolean;
   enteredAt: number;
   locked: boolean;
@@ -173,6 +173,7 @@ class RunDirector implements IRunDirector {
   private readonly mechanicRng:Rng;
   private readonly rooms: RoomCtl[] = [];
   private readonly cellRoom: Int16Array;
+  private readonly spawnKits = new WeakMap<Entity, SpawnOpts>();
   private readonly memberOf = new Map<number, Membership>();
   private readonly progress = new Map<string, boolean>();
   private readonly roomById = new Map<string, RoomCtl>();
@@ -184,7 +185,7 @@ class RunDirector implements IRunDirector {
   private readonly player: Entity;
   private encounters = new Map<string, BeatRoom>();
   private pressureIds = new Map<string, Set<number>>();
-  private escaped: { id: string; forces: number }[] = [];
+  private escaped: { id: string; forces: number; opts?: SpawnOpts }[] = [];
   private owed: number[] = [];
   private movedForces = 0;
   private pocketWork = new Map<number, number>();
@@ -493,6 +494,7 @@ class RunDirector implements IRunDirector {
   private placeMember(pack:PackCtl,id:string,pos:Vec2,facing:number,opts:SpawnOpts={}):Entity {
     const {room,spec}=pack;
     const e=this.spawnHostile(id,pos,this.ranked(this.spawnOpts(pack.packId,facing,false,'pack'),opts));
+    this.spawnKits.set(e,opts);
     // A jackal concealed in a tuft waits until the party is within 9 m. Arena waves are already engaged.
     if (id === 'mob.steppe.herd.jackal') e.aggroRadius = 9;
     e.custom.room = spec.room;
@@ -957,12 +959,12 @@ class RunDirector implements IRunDirector {
         wave.killedForces = wave.planned;
       }
     };
-    const stoodDown = (room.stoodDown ??= new Map<number, { id: string; forces: number }[]>());
+    const stoodDown = (room.stoodDown ??= new Map<number, { id: string; forces: number; opts?: SpawnOpts }[]>());
     const rout = (i?: number) => {
       if (spec.room === 'meadows' && i !== undefined)
         stoodDown.set(
           i,
-          members(i).map((e) => ({ id: e.defId, forces: e.forces })),
+          members(i).map((e) => ({ id: e.defId, forces: e.forces, opts: this.spawnKits.get(e) })),
         );
       members(i).forEach(routBody);
       if (!waves) {
@@ -1003,7 +1005,7 @@ class RunDirector implements IRunDirector {
         if (wave.spawned) return true;
         const table = wave.spec.table ? this.table(wave.spec.table) : arena.table;
         if (!wave.pending.length) {
-          wave.pending =
+          const authored =
             exact ??
             rollComposition(
               table,
@@ -1012,7 +1014,7 @@ class RunDirector implements IRunDirector {
               this.rng,
               lead ?? wave.spec.lead,
             );
-          const bodies=this.compose(wave.pending,room,table,{...wave.spec,lead:lead??wave.spec.lead},`${spec.room}#wave${i+1}`,this.waveBudget(wave.spec,s.scaling.adaptive),wave.spec.elite?4:i===0?1:2,exact);
+          const bodies=this.compose(authored,room,table,{...wave.spec,lead:lead??wave.spec.lead},`${spec.room}#wave${i+1}`,this.waveBudget(wave.spec,s.scaling.adaptive),wave.spec.elite?4:i===0?1:2,exact);
           wave.pending=bodies.map(b=>b.id);wave.bodyOpts=bodies.map(b=>b.opts);
           if (wave.pending.some((id) => getEnemy(id).traits?.length)) w.gatheringEnabled = true;
           if (!at && spec.room === 'crucible')
@@ -1050,7 +1052,7 @@ class RunDirector implements IRunDirector {
       moveCrew: (i) => {
         const pack = packs[i];
         for (const e of members(i)) {
-          this.escaped.push({ id: e.defId, forces: e.forces });
+          this.escaped.push({ id: e.defId, forces: e.forces, opts: this.spawnKits.get(e) });
           pack.forces -= e.forces;
           this.movedForces += e.forces;
           w.despawn(e.id);
@@ -1063,7 +1065,7 @@ class RunDirector implements IRunDirector {
         const pack = packs[i];
         for (const b of list) {
           s.forces -= b.forces;
-          const e = this.placeMember(pack, b.id, pack.spec.at, 0);
+          const e = this.placeMember(pack, b.id, pack.spec.at, 0,b.opts);
           e.forces = b.forces;
           w.alertPack(e, this.player.id);
         }
@@ -1076,7 +1078,7 @@ class RunDirector implements IRunDirector {
         if (allowed)
           while (this.escaped.length && engaged(w).length < BODY_CAP) {
             const v = this.escaped.shift()!,
-              e = this.spawnHostile(v.id, room.def.entry, this.spawnOpts(this.nextPackId++, 0, true, 'debt'));
+              e = this.spawnHostile(v.id, room.def.entry, this.ranked(this.spawnOpts(this.nextPackId++, 0, true, 'debt'),v.opts??{}));
             e.forces = v.forces;
             this.owed.push(e.id);
             w.alertPack(e, this.player.id);

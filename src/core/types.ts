@@ -739,6 +739,8 @@ export interface EnemyDef {
 }
 
 export interface SpawnOpts {
+  /** Native cards equipped for this encounter. Omitted on a full founding kit. */
+  nativeAbilities?: string[];
   abilities?: string[];
   yaw?: number;
   packId?: number | null;

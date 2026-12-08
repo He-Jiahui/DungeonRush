@@ -34,9 +34,9 @@
       "success": true,
       "timed": true,
       "upgrade": 2,
-      "elapsed": 381.71666666664817,
+      "elapsed": 398.4833333332996,
       "timeLimit": 510,
-      "finalTime": 381.71666666664817,
+      "finalTime": 398.4833333332996,
       "deaths": 0,
       "deathLimit": 8,
       "forcesPct": 100,
@@ -49,32 +49,32 @@
           "specId": "dps.gloamedge",
           "classKey": "dps",
           "isPlayer": true,
-          "damageDone": 35256,
-          "healingDone": 3028,
-          "damageTaken": 3099,
+          "damageDone": 34370,
+          "healingDone": 3569,
+          "damageTaken": 3920,
           "deaths": 0,
-          "interrupts": 11,
-          "combos": 42
+          "interrupts": 9,
+          "combos": 48
         }
       ],
-      "score": 1252
+      "score": 1219
     },
     "meters": [
       {
         "seat": "dps",
         "meters": {
-          "damageDone": 35256.399999999994,
-          "healingDone": 3028,
-          "damageTaken": 3099,
-          "kills": 47,
+          "damageDone": 34370.399999999994,
+          "healingDone": 3569,
+          "damageTaken": 3920,
+          "kills": 42,
           "deaths": 0,
-          "interrupts": 11,
-          "combos": 42
+          "interrupts": 9,
+          "combos": 48
         }
       }
     ],
-    "events": "baada23063f34f3db73fee2e713d88b1aead7eb8970e1c1aa2826e78e8ee012a",
-    "count": 7340
+    "events": "cf50bb8e69055349561dc0230719e0e6412ed86552e62d264d141692e5aae1a9",
+    "count": 7567
   },
   "party": {
     "result": {
@@ -82,7 +82,7 @@
         {
           "room": "causeway",
           "type": "gauntlet",
-          "grade": "full"
+          "grade": "partial"
         },
         {
           "room": "bellows",
@@ -100,7 +100,7 @@
           "grade": "partial"
         }
       ],
-      "tokens": 2,
+      "tokens": 1,
       "dungeonId": "dg.emberfall",
       "depth": 1,
       "affixes": [],
@@ -110,10 +110,10 @@
       "classKey": "dps",
       "success": true,
       "timed": true,
-      "upgrade": 3,
-      "elapsed": 301.36666666672124,
+      "upgrade": 2,
+      "elapsed": 314.15000000004295,
       "timeLimit": 510,
-      "finalTime": 301.36666666672124,
+      "finalTime": 314.15000000004295,
       "deaths": 0,
       "deathLimit": 13,
       "forcesPct": 100,
@@ -126,12 +126,12 @@
           "specId": "dps.gloamedge",
           "classKey": "dps",
           "isPlayer": true,
-          "damageDone": 26423,
+          "damageDone": 26044,
           "healingDone": 0,
-          "damageTaken": 2244,
+          "damageTaken": 2106,
           "deaths": 0,
-          "interrupts": 2,
-          "combos": 34
+          "interrupts": 3,
+          "combos": 32
         },
         {
           "id": 2,
@@ -141,12 +141,12 @@
           "specId": "tank.bulwark",
           "classKey": "tank",
           "isPlayer": false,
-          "damageDone": 13318,
+          "damageDone": 12757,
           "healingDone": 0,
-          "damageTaken": 4190,
+          "damageTaken": 4225,
           "deaths": 0,
           "interrupts": 1,
-          "combos": 12
+          "combos": 10
         },
         {
           "id": 3,
@@ -156,12 +156,12 @@
           "specId": "healer.dawnmender",
           "classKey": "healer",
           "isPlayer": false,
-          "damageDone": 16077,
-          "healingDone": 10105,
-          "damageTaken": 3385,
+          "damageDone": 16751,
+          "healingDone": 10440,
+          "damageTaken": 2197,
           "deaths": 0,
           "interrupts": 0,
-          "combos": 101
+          "combos": 114
         },
         {
           "id": 4,
@@ -171,12 +171,12 @@
           "specId": "mage.starscribe",
           "classKey": "mage",
           "isPlayer": false,
-          "damageDone": 28601,
+          "damageDone": 28849,
           "healingDone": 0,
-          "damageTaken": 1434,
+          "damageTaken": 1478,
           "deaths": 0,
-          "interrupts": 1,
-          "combos": 37
+          "interrupts": 3,
+          "combos": 33
         },
         {
           "id": 5,
@@ -186,79 +186,79 @@
           "specId": "rogue.cutthroat",
           "classKey": "rogue",
           "isPlayer": false,
-          "damageDone": 25764,
+          "damageDone": 26405,
           "healingDone": 0,
-          "damageTaken": 2461,
+          "damageTaken": 1367,
           "deaths": 0,
-          "interrupts": 2,
-          "combos": 22
+          "interrupts": 1,
+          "combos": 17
         }
       ],
-      "score": 1409
+      "score": 1384
     },
     "meters": [
       {
         "seat": "dps",
         "meters": {
-          "damageDone": 26422.5,
+          "damageDone": 26044,
           "healingDone": 0,
-          "damageTaken": 2244,
-          "kills": 18,
+          "damageTaken": 2105.855,
+          "kills": 7,
           "deaths": 0,
-          "interrupts": 2,
-          "combos": 34
+          "interrupts": 3,
+          "combos": 32
         }
       },
       {
         "seat": "tank",
         "meters": {
-          "damageDone": 13318,
+          "damageDone": 12756.5,
           "healingDone": 0,
-          "damageTaken": 4190.13,
-          "kills": 6,
+          "damageTaken": 4225.13,
+          "kills": 19,
           "deaths": 0,
           "interrupts": 1,
-          "combos": 12
+          "combos": 10
         }
       },
       {
         "seat": "healer",
         "meters": {
-          "damageDone": 16077,
-          "healingDone": 10105.13,
-          "damageTaken": 3385,
-          "kills": 11,
+          "damageDone": 16751,
+          "healingDone": 10439.984999999999,
+          "damageTaken": 2197,
+          "kills": 7,
           "deaths": 0,
           "interrupts": 0,
-          "combos": 101
+          "combos": 114
         }
       },
       {
         "seat": "dps2",
         "meters": {
-          "damageDone": 28601.25,
+          "damageDone": 28848.75,
           "healingDone": 0,
-          "damageTaken": 1434,
-          "kills": 19,
+          "damageTaken": 1478,
+          "kills": 9,
           "deaths": 0,
-          "interrupts": 1,
-          "combos": 37
+          "interrupts": 3,
+          "combos": 33
         }
       },
       {
         "seat": "dps3",
         "meters": {
-          "damageDone": 25763.75,
+          "damageDone": 26404.75,
           "healingDone": 0,
-          "damageTaken": 2461,
-          "kills": 9,
+          "damageTaken": 1367,
+          "kills": 14,
           "deaths": 0,
-          "interrupts": 2,
-          "combos": 22
+          "interrupts": 1,
+          "combos": 17
         }
       }
     ],
-    "events": "956cfea18e5194a0fb6423790273cd73f19b2f69a53d1f68e8a1e023109f1763",
-    "count": 19859
+    "events": "3339b2ec4c23e70ec5b288a9cf54228c352752f086f986b544caf1fb9a1a08b3",
+    "count": 20541
   }
 }

@@ -303,7 +303,7 @@ export class World implements IWorld {
     if (def.brainParams?.wakeRadius !== undefined) e.custom.wakeRadius=clamp(Number(def.brainParams.wakeRadius),6,8);
     e.custom.postYaw=e.yaw;
     e.stance = def.traits?.includes('dormant') ? 'dormant' : def.traits?.includes('hold') ? 'hold' : undefined;
-    e.abilities = this.abilityStates([...new Set([...def.abilities,...(opts.abilities??[])])].map((id) => getAbility(id)));
+    e.abilities = this.abilityStates([...new Set([...(opts.nativeAbilities ?? def.abilities),...(opts.abilities??[])])].map((id) => getAbility(id)));
     for (const [trait,id] of [['caller','mw.call'],['summoner','mw.summon']] as const) {
       if (def.traits?.includes(trait)) e.abilities.push(...this.abilityStates([getAbility(id)]));
     }

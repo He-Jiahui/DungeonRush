@@ -22,7 +22,7 @@ export function carried(bodies: Body[]): Ask[] {
   return bodies.flatMap(({ id, opts }, body) => {
     const e = getEnemy(id);
     const ids = new Set(
-      [...e.abilities, ...(opts.abilities ?? [])]
+      [...(opts.nativeAbilities ?? e.abilities), ...(opts.abilities ?? [])]
         .map((a) => getAbility(a).pattern)
         .concat(
           e.patterns ?? [],
@@ -49,7 +49,12 @@ function variants(s: Site) {
 export function nativeException(bodies: Body[], s: Site, rows = carried(bodies)) {
   if (
     bandOf(s.depth) !== 1 ||
-    bodies.some((b) => b.opts.abilities?.length || b.opts.tags?.some((t) => /^(rank\.|pattern\.)/.test(t)))
+    bodies.some(
+      (b) =>
+        b.opts.nativeAbilities !== undefined ||
+        b.opts.abilities?.length ||
+        b.opts.tags?.some((t) => /^(rank\.|pattern\.)/.test(t)),
+    )
   )
     return;
   const moves: Record<string, Record<string, string>> = nativeExceptions.moves;
@@ -81,6 +86,80 @@ export function legal(bodies: Body[], s: Site) {
   return (rows.every((a) => a.row.minBand <= band) && fits(rows, limit, s.met)) || !!nativeException(bodies, s, rows);
 }
 const plain = (ids: string[]): Body[] => ids.map((id) => ({ id, opts: {} }));
+/** Density redistributes the original ordinary bodies' total statistics, even after a legality redraw. */
+function restoreOrdinaryTotals(base: string[], bodies: Body[], s: Site): void {
+  if (
+    bandOf(s.depth) !== 1 ||
+    bodies.some((b) => getEnemy(b.id).tier === 'elite' || b.opts.tags?.some((t) => t.startsWith('rank.'))) ||
+    base.some((id) => getEnemy(id).tier === 'elite')
+  )
+    return;
+  const totals = (group: Body[]) =>
+    group.reduce(
+      (sum, { id, opts }) => {
+        const e = getEnemy(id);
+        sum[0] += e.stats.maxHp * (opts.hpMult ?? 1);
+        sum[1] += e.stats.power * (opts.dmgMult ?? 1);
+        sum[2] += opts.forces ?? e.forces;
+        return sum;
+      },
+      [0, 0, 0],
+    );
+  const target = totals(plain(base)),
+    actual = totals(bodies);
+  if (target.every((n, i) => Math.abs(n - actual[i]) < 1e-8)) return;
+  for (const b of bodies) {
+    const opts = b.opts;
+    b.opts = {
+      ...opts,
+      hpMult: ((opts.hpMult ?? 1) * target[0]) / actual[0],
+      dmgMult: actual[1] ? ((opts.dmgMult ?? 1) * target[1]) / actual[1] : 1,
+      forces: actual[2] ? ((opts.forces ?? getEnemy(b.id).forces) * target[2]) / actual[2] : 0,
+    };
+  }
+}
+
+/** Redraw the actual equipped cards. Traits remain intrinsic. An enemy without an executable
+ * native kit (for example a bomber without Fuse) can never fill a slot in this draw. */
+function nativeLesson(base: string[], s: Site): Body[] | undefined {
+  const source = plain(base),
+    rows = carried(source);
+  const ordered = [...new Set(rows.map((a) => a.row.id))];
+  // Prefer one of the lead's moves and use the encounter seed to vary lessons between runs.
+  const rotation = Math.abs(s.seed) % Math.max(1, ordered.length);
+  const leadPatterns = new Set(carried(plain(s.required)).map((a) => a.row.id));
+  const choices = [...ordered.slice(rotation), ...ordered.slice(0, rotation)].sort(
+    (a, b) => Number(leadPatterns.has(b)) - Number(leadPatterns.has(a)),
+  );
+  function equip(ids: Set<string>) {
+    const bodies: Body[] = [];
+    for (const id of base) {
+      const def = getEnemy(id),
+        kit = def.abilities.filter((a) => {
+          const p = getAbility(a).pattern;
+          return !p || ids.has(p);
+        });
+      if (!kit.length) return;
+      bodies.push({ id, opts: kit.length === def.abilities.length ? {} : { nativeAbilities: kit } });
+    }
+    return bodies;
+  }
+  // Start with a single-pattern lesson and add back compatible cards in priority order.
+  for (const first of choices) {
+    const ids = new Set([first]);
+    let selected = equip(ids);
+    if (!selected || !legal(selected, s)) continue;
+    for (const extra of choices) {
+      if (ids.has(extra)) continue;
+      ids.add(extra);
+      const next = equip(ids);
+      if (next && legal(next, s)) selected = next;
+      else ids.delete(extra);
+    }
+    return selected;
+  }
+}
+
 /** The last decision before spawning. Rank selection alone cannot validate native moves or duplicated bodies. */
 export function composeEncounter(base: string[], s: Site, rng: Rng): Body[] {
   const candidate = (ids: string[], recipe?: number) => {
@@ -102,6 +181,7 @@ export function composeEncounter(base: string[], s: Site, rng: Rng): Body[] {
   const band = bandOf(s.depth),
     limit = s.solo ? Math.max(1, band - 1) : band;
   const finish = (bodies: Body[]) => {
+    restoreOrdinaryTotals(base, bodies, s);
     for (const opts of new Set(bodies.map((b) => b.opts))) {
       const tags = (opts.tags ??= []);
       if (!tags.some((t) => t.startsWith('recipe.')))
@@ -135,6 +215,11 @@ export function composeEncounter(base: string[], s: Site, rng: Rng): Body[] {
   }
   const elite = s.elite === true,
     lead = s.required.find((id) => s.table.entries.some((e) => e.id === id));
+  // Ordinary Band 1 redraws keep the authored roster and its original totals whenever possible.
+  if (band === 1 && !elite) {
+    const lesson = nativeLesson(base, s);
+    if (lesson) return finish(lesson);
+  }
   if (!s.fixed)
     for (let i = 0; i < 12; i++) {
       const draw = rollComposition(s.table, s.budget, elite, rng, lead),
@@ -163,10 +248,21 @@ export function composeEncounter(base: string[], s: Site, rng: Rng): Body[] {
     const fallback = plain(chosen);
     if (legal(fallback, s)) return finish(fallback);
   }
-  // A higher-band mandatory encounter may conflict with C10 or the Breaker limit. t726u
-  // does not authorize removing its lead or extending its exception. The audit reports this gap.
-  if (band === 1) throw new Error(`No permitted Band 1 formation for ${s.dungeon}:${s.site}: ${s.required}`);
-  return finish(plain(base));
+  const lesson = nativeLesson(base, s);
+  if (lesson) return finish(lesson);
+  // Some one-ability escorts cannot share a lesson. Retain the required bodies and try a local escort.
+  if (!s.fixed)
+    for (const e of s.table.entries) {
+      const escort = [...req];
+      while (escort.length < base.length && escort.filter((id) => id === e.id).length < (e.max ?? Infinity))
+        escort.push(e.id);
+      if (escort.length < 2) continue;
+      const selected = nativeLesson(escort, s);
+      if (selected && keep(selected)) return finish(selected);
+    }
+  throw new Error(
+    `No legal formation for ${s.dungeon}:${s.site} at depth ${s.depth} (${s.solo ? 'solo' : 'party'}), required ${s.required.join(', ')}`,
+  );
 }
 export function costs(rows: Ask[], band: Band) {
   const sevs = [...new Set(rows.map((a) => a.row))].map((r) => severityOf(r, band));

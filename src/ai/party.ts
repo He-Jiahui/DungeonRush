@@ -1355,6 +1355,11 @@ function buildPartyTree(): BtNode<PartyBB> {
       const goal=run.objectivePos,hero=bb.self;const item=b.actors.find(a=>a.carrier===hero.id);
       if(['toll','hold','carry','slip','weigh','surge'].includes(b.type)&&vdist(hero.pos,goal)<2&&bb.now>=Number(hero.custom.nextBeatUse??0)){
         if(b.actors.some(a=>a.usable&&!a.done&&!a.cooldown&&vdist(a,goal)<.5)&&!(b.type==='carry'&&item&&b.room==='meadows')){hero.intent.interact=true;hero.custom.nextBeatUse=bb.now+.6}}
+      const station=b.actors.find(a=>!a.done&&vdist(a,goal)<.5);
+      if(station && ((b.type==='lure'&&b.room==='ford')||b.type==='cleanse') && hero.hp>hero.stats.maxHp*.5){
+        if(vdist(hero.pos,station)>1.5){moveTo(bb,station,1);return RUNNING;}
+        if(station.work && station.progress>0 && station.progress<1){setMove(hero,0,0);return RUNNING;}
+      }
       if(b.room==='meadows'&&bb.target&&(b.meter.value>=2||bb.engaged.some(e=>e.inCombat&&e.packId===hero.custom.offeringFight)))return FAILURE;
       if((b.type==='cleanse'||b.type==='kindle'||b.type==='carry'||b.type==='seize')&&hero.hp>hero.stats.maxHp*.5&&b.actors.some(a=>vdist(a,goal)<.5&&!a.done)){
         if(vdist(hero.pos,goal)>1.3){moveTo(bb,goal,.8);return RUNNING}if(b.type==='carry'&&b.room==='meadows'&&item){setMove(hero,0,0);return RUNNING}return FAILURE}

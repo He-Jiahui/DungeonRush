@@ -646,7 +646,7 @@ export class BeatRoom extends BossRoom {
         break;
       }
       case 'surge': {
-        this.streamTimed(this.banded(26, 24, 22, 20) + (solo ? 4 : 0));
+        this.streamTimed(this.banded(26, 24, 22, 20) + (solo ? 4 : 0),true);
         const goal = a.length - 1,
           p = this.presses.get(goal),
           item = p && a.find((x) => x.carrier === p.id);
@@ -723,7 +723,7 @@ export class BeatRoom extends BossRoom {
       }
       case 'weigh': {
         if (this.room === 'weighing') {
-          this.streamTimed(24);
+          this.streamTimed(24,true);
           if (this.hard)
             for (let i = 0; i < h.groups - 1; i++)
               if (h.spawned(i) && !this.idsAt(i).length && !this.jobs.has(i)) {
@@ -908,6 +908,11 @@ export class BeatRoom extends BossRoom {
       xs.filter((x) => !x.done && !x.cooldown).sort((x, y) => vdist(p.pos, x) - vdist(p.pos, y))[0];
     if (this.lapsing) return h.enemies().sort((x, y) => vdist(p.pos, x.pos) - vdist(p.pos, y.pos))[0]?.pos;
     switch (this.spec.type) {
+      case 'cleanse': {
+        // Clear a station already calling relief before travelling to an inactive crew.
+        const calling = this.solo ? a.filter((x,i)=>!x.done && h.spawned(i) && this.idsAt(i).length) : [];
+        return nearest(calling) ?? nearest(a);
+      }
       case 'kindle':
         return nearest(a.filter((x) => !x.lit));
       case 'carry':

@@ -451,12 +451,13 @@ test('accepting a swap replaces both builds and both bags before the gear plan f
   assert.deepEqual([entity.loadout.a1,entity.loadout.a2,entity.loadout.a3,entity.loadout.a4],skills);
 });
 
-test('revision 7 host refuses otherwise identical earlier rules',async()=>{
+test('revision 8 host refuses otherwise identical earlier rules',async()=>{
   const {RULES_REVISION,rulesFingerprint}=await import('../../src/net/contentHash');
-  const room=new Room(opts(),()=>0);assert.equal(RULES_REVISION,7);
+  const room=new Room(opts(),()=>0);assert.equal(RULES_REVISION,8);
   assert.equal(room.join({...hello('Earlier rules'),contentHash:rulesFingerprint(2)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 5'),contentHash:rulesFingerprint(5)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 4'),contentHash:rulesFingerprint(4)},()=>{}),'version');
+  assert.equal(room.join({...hello('Earlier rules 7'),contentHash:rulesFingerprint(7)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 6'),contentHash:rulesFingerprint(6)},()=>{}),'version');
   assert.equal(typeof room.join(hello('Current rules'),()=>{}),'number');
 });

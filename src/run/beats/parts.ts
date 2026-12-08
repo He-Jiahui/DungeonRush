@@ -230,7 +230,18 @@ export class Parts {
     this.elapsedBy.set(key, this.time + period);
     return true;
   }
-  streamTimed(interval: number) {
+  private lowWaveSince = -1;
+  streamTimed(interval: number, clearAdvance = false) {
+    if (clearAdvance) {
+      const next = Array.from({ length: this.h.groups }, (_, i) => i).find((i) => !this.h.spawned(i));
+      if (next === undefined) return;
+      const remaining = this.h.enemies().length;
+      if (next === 0 || remaining > 2) this.lowWaveSince = -1;
+      else if (this.lowWaveSince < 0) this.lowWaveSince = this.time;
+      const recovered = this.lowWaveSince >= 0 && this.time - this.lowWaveSince >= (remaining === 0 ? 1.5 : 6);
+      if ((recovered || this.time >= interval * next) && this.h.stream(next)) this.lowWaveSince = -1;
+      return;
+    }
     for (let i = 0; i < this.h.groups; i++)
       if (!this.h.spawned(i) && this.time >= interval * i) {
         this.h.stream(i);

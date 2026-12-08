@@ -488,3 +488,29 @@ test('Unbridled shows its later rush dim until the second phase',async()=>{
   assert.ok(!laterBossSigns(boss,1).has('mech.sign.bolt'));
   assert.ok(!laterBossSigns(boss,2).has('mech.sign.rush'));
 });
+
+test('founding Causeway keeps the original bodies, forces and HP with a live single-pattern opener', () => {
+  const session = createSession({dungeonId:'dg.emberfall',role:'dps',partyMode:'party',depth:1,seed:242,autoplay:true},newProfile());
+  const group=session.world.hostiles().filter(h=>h.packId===1000);
+  assert.deepEqual(group.map(h=>h.defId),['mob.ember.thrall','mob.ember.thrall','mob.ember.thrall','mob.ember.bomber']);
+  assert.equal(group.reduce((sum,h)=>sum+h.hp,0),1666.5);
+  assert.equal(group.reduce((sum,h)=>sum+h.forces,0),7);
+  assert.deepEqual([...new Set(group.flatMap(h=>h.abilities.flatMap(a=>a.def.pattern?[a.def.pattern]:[])))],['MP-045']);
+  const casts=new Set<string>();
+  for(let i=0;i<60*90&&casts.size<2;i++)for(const ev of session.step())if(ev.type==='abilityStart'&&group.some(h=>h.id===ev.id))casts.add(ev.abilityId);
+  assert.ok(casts.has('e.thrall.hack'));assert.ok(casts.has('e.bomber.fuse'));
+});
+
+test('party-fail forecast preempts an active companion channel and moves it toward the far soak', async()=>{
+  const {makeTestMemberSpec}=await import('../../src/sim/testing');const w=arenaWorld(242);
+  spawnDummy(w,{x:10,z:16});
+  const bot=w.spawnPartyMember(makeTestMemberSpec('healer',{abilities:[getAbility('priest.ult')]}),{x:15,z:16});
+  assert.ok(w.tryUseAbility(bot,'priest.ult',{}));run(w,.8);assert.equal(bot.action?.phase,'channel');
+  bot.brain=createCompanionBrain('healer',{depth:4});
+  const foe=w.spawnEnemy('mob.ember.thrall',{x:21,z:18},{inCombat:true,abilities:['mech.060']});foe.brain=null;
+  assert.ok(w.tryUseAbility(foe,'mech.060',{point:{x:19,z:16}}));
+  const events=run(w,.6).events;
+  const forecast=getSlate(w,4).forecast.find(f=>f.member===bot.id&&f.patternId==='MP-060');
+  assert.ok(forecast?.partyFail&&forecast.fatal);assert.ok(events.some(e=>e.type==='interrupted'&&e.id===bot.id&&e.abilityId==='priest.ult'));
+  assert.ok(bot.pos.x>15,'the healer approached the soak after cancelling');
+});
