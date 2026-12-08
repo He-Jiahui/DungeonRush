@@ -25,6 +25,9 @@ This is an AI draft. Native-speaker review is pending. The endonym is **简体�
 | Snarewright / Tension | 罗网匠 / 弦力 | Class and resource (t612u ranged damage). |
 | Galecarver / Static | 刻风师 / 静电 | Class and resource (t612u ranged damage). |
 | Corvane / Ettra / Brannoch | 科尔瓦恩 / 埃特拉 / 布兰诺赫 | Companions of the three ranged classes, in class order. |
+| Hollowmask / Resin | 空面舞者 / 树脂 | Class and resource. |
+| Hawkreeve / Keen | 鹰监 / 锐意 | Class and resource. |
+| Sortie / Skill preset | 出战 / 技能预设 | Hub tab and saved skills for a specialization. |
 | Moonwake Citadel | 月守要塞 | Match run objectives and HUD. |
 | Bell-Warden Ostric / Saint Ilvane the Eclipsed | 守钟人奥斯特里克 / 蚀月圣者伊尔凡 | Match run objectives and HUD. |
 

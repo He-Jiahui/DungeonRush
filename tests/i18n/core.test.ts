@@ -28,13 +28,14 @@ test('catalog placeholders, plural branches, and pseudo text preserve the format
   assert.deepEqual([0,1,2].map(n => plural('zh-CN', n)), ['other','other','other']);
   assert.equal(t('fmt.charges', {n: 2}), '2 charges');
 });
-test('locale resolution honors storage, script and preview status', () => {
-  const locales = [{id:'en', status:'complete'}, {id:'zh-CN', status:'preview'}] as const;
-  assert.equal(resolveLocale(null, ['zh-SG'], locales), 'en');
-  assert.equal(resolveLocale('zh-CN', [], locales), 'zh-CN');
-  const complete = [{id:'en', status:'complete'}, {id:'zh-CN', status:'complete'}] as const;
-  assert.equal(resolveLocale('removed', ['zh-Hans-SG'], complete), 'zh-CN');
-  for (const lang of ['zh-TW','zh-Hant-CN','zh-MO','zh-HK']) assert.equal(resolveLocale(null,[lang],complete),'en');
+test('locale resolution honors stored choices, browser order and available catalogs', () => {
+  assert.equal(resolveLocale('en', ['zh-CN']), 'en');
+  assert.equal(resolveLocale('zh-CN', ['zh-TW']), 'zh-CN');
+  assert.equal(resolveLocale('removed', ['bad_tag','fr','zh-SG']), 'zh-CN');
+  assert.equal(resolveLocale(null, ['en-US','zh-Hans']), 'en');
+  assert.equal(resolveLocale(null, ['zh-Hant','zh-CN']), 'en');
+  assert.equal(resolveLocale(null, ['zh-CN'], [{id:'en',status:'complete'}]), 'en');
+  assert.equal(resolveLocale(null, []), 'en');
   const store = createMemoryStore(); setStore(store); setLocale('en-XA');
   assert.equal(store.get(LOCALE_KEY), getLocale()); assert.equal(resolveLocale(store.get(LOCALE_KEY), []), 'en-XA');
   setLocale('auto'); assert.equal(store.get(LOCALE_KEY), null);

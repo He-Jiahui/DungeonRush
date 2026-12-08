@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { LOCALES, resolveLocale } from '../../src/i18n/detect';
 import { missing, renderMsg, renderTemplate } from '../../src/i18n';
 
-test('the shipped preview requires explicit selection regardless of browser script or region', () => {
+test('Automatic selects the shipped Simplified Chinese preview but not Traditional Chinese', () => {
   assert.equal(LOCALES.find(l=>l.id==='zh-CN')?.status, 'preview');
-  for (const tag of ['zh','zh-CN','zh-SG','zh-Hans','zh-Hans-CN','zh-TW','zh-HK','zh-MO','zh-Hant-TW']) {
+  for (const tag of ['zh','zh-CN','zh-SG','zh-Hans','zh-Hans-CN','zh-Hans-MY','ZH-hans-sg-u-nu-latn']) {
+    assert.equal(resolveLocale(null,[tag,'en-US']), 'zh-CN', tag);
+  }
+  for (const tag of ['zh-TW','zh-HK','zh-MO','zh-Hant','zh-Hant-CN','zh-Hans-TW','zh-Latn']) {
     assert.equal(resolveLocale(null,[tag,'en-US']), 'en', tag);
-    assert.equal(resolveLocale('zh-CN',[tag]), 'zh-CN', tag);
   }
 });
 

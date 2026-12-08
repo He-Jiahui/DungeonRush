@@ -15,7 +15,8 @@ export function resolveLocale(stored:string|null, languages:readonly string[], l
     if (l.language === 'en') return 'en';
     if (l.language === 'zh') {
       if (l.script === 'Hant' || ['TW','HK','MO'].includes(l.region ?? '')) return 'en';
-      if (locales.some(x => x.id === 'zh-CN' && x.status === 'complete')) return 'zh-CN';
+      // MB-241: Simplified Chinese is eligible for Automatic while still labelled preview.
+      if (l.maximize().script === 'Hans' && locales.some(x => x.id === 'zh-CN')) return 'zh-CN';
     }
   }
   return 'en';
