@@ -43,7 +43,8 @@ class Harness {
 
   start(
     opts: {
-      dungeonId?: string;
+      depth?: number;
+    dungeonId?: string;
       seed?: number;
       role?: 'tank' | 'dps' | 'healer';
       classKey?: ClassKey;
@@ -59,7 +60,7 @@ class Harness {
     this.session = createSession(
       {
         dungeonId,
-        depth: 2,
+        depth: opts.depth ?? 2,
         role,
         classKey: opts.classKey,
         companions: opts.companions,
@@ -276,6 +277,7 @@ class Harness {
    * asks for an ability. Returns the entity ids by class key / enemy def id.
    */
   gallery(o: {
+    depth?: number;
     dungeonId?: string;
     seed?: number;
     classes: ClassKey[];
@@ -285,7 +287,7 @@ class Harness {
     quality?: Settings['quality'];
   }): Record<string, number> {
     const first = o.classes[0] ?? 'tank';
-    this.start({ dungeonId: o.dungeonId, seed: o.seed ?? 7, classKey: first, autoplay: false, quality: o.quality });
+    this.start({ depth:o.depth, dungeonId: o.dungeonId, seed: o.seed ?? 7, classKey: first, autoplay: false, quality: o.quality });
     const s = this.session as IGameSession;
     const w = s.world;
     const p = s.player;

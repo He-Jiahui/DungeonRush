@@ -183,6 +183,7 @@ export class FxSystem {
   }
 
   // ── what ClassFx borrows ──
+  hasActorStatus(id:number,status:string):boolean {return !!this.world?.getEntity(id)?.statuses.some(s=>s.id===status);}
   get pid(): number {
     return this.playerId;
   }
@@ -392,6 +393,7 @@ export class FxSystem {
     A.priority = 6;
     switch (ev.type) {
       case 'damage': {
+        if(ev.abilityId==='st.ash.warden' && ev.srcId!=null)this.cfx.wardenStrike(ev.srcId);
         const tv = this.d.actors.get(ev.targetId);
         const target = world.getEntity(ev.targetId);
         const src = ev.srcId !== null ? world.getEntity(ev.srcId) : undefined;
@@ -998,6 +1000,12 @@ export class FxSystem {
     this.tele.delete(ev.id);
     const sig = playerSignature(ev.abilityId);
     if (e.team === 'party' && sig) {
+      // Summon arrival/command cues complement the palette and signature chosen below.
+      if(ev.abilityId==='ash.gnawling') {
+        const v=this.d.actors.get(e.id), host=this.d.actors.get(e.action?.targetId ?? e.targetId ?? -1);
+        if(v && host){const hand=v.socket('handR',V2);this.beamLine(hand.x,hand.y,hand.z,host.x,host.chestY(),host.z,.045,C2.setHex(0xff963f),.28);}
+      }
+      if(['ash.fl.sic','hawk.sl.stoop','hawk.sl.harry','hawk.sl.talon','hawk.ts.signal'].includes(ev.abilityId))this.cfx.commandStreak(ev.id,ev.aimPoint.x,ev.aimPoint.z);
       // In-flight missiles and persistent zones draw their own moving signature, once.
       if (
         (look.projectile && ['dart', 'bolt', 'volley'].includes(sig.form)) ||
@@ -1272,7 +1280,7 @@ export class FxSystem {
   }
   private propCounts = new Map<number, number>();
   private totalProps = 0;
-  private propFrame(z: Zone, e: ReplicatedEntity, s: VfxSignature | undefined) {
+  private propFrame(z: Zone, e: ReplicatedEntity, s: VfxSignature | undefined, dt:number) {
     const P = this.cfx.props,
       vis = z.def.visual,
       hawk = vis === 'hawk_follow' || (s?.classKey === 'hawkreeve' && s.form === 'call');
@@ -1291,7 +1299,8 @@ export class FxSystem {
                 : vis === 'storm_post'
                   ? P.post
                   : undefined;
-    if (!pool && s?.form !== 'post' && s?.form !== 'call' && s?.form !== 'trap') return;
+    const binding=!!z.def.bound || vis==='hawk_circle';
+    if (!binding && !pool && s?.form !== 'post' && s?.form !== 'call' && s?.form !== 'trap') return;
     const own = e.id === this.playerId,
       pos = z.shape.pos,
       body = hawk ? 0xf0d890 : (s?.body ?? FRIENDLY_TEAL),
@@ -1318,6 +1327,13 @@ export class FxSystem {
         0.025,
       );
     const n = this.propCounts.get(e.id) ?? 0;
+    if (binding) {
+      const visible=n<2 && this.totalProps<8;
+      if (visible) { this.propCounts.set(e.id,n+1); this.totalProps++; }
+      const alpha=this.clarity.overlap(pos,0)<2 ? .35 : own ? 1 : .65;
+      this.cfx.zoneFrame(z,dt,visible?alpha:0);
+      return; // One renderer owns the creature; keep clarity's owner mark and effect budget above.
+    }
     if (!pool || n >= 2 || this.totalProps >= 8) return;
     this.propCounts.set(e.id, n + 1);
     this.totalProps++;
@@ -1558,7 +1574,10 @@ export class FxSystem {
       const owner = world.getEntity(z.ownerId),
         sig = playerSignature(z.abilityId);
       if (!owner) continue;
-      this.propFrame(z, owner, sig);
+      this.propFrame(z, owner, sig, simDt);
+      if(z.def.bound?.hold==='post' && z.delayLeft>0){
+        D.next()?.look(DS.teleFriendly,C1.setHex(FRIENDLY_TEAL),C2.setHex(0xc18c72),1-z.delayLeft/z.delay,.55,{layer:1,fill:this.clarity.overlap(z.shape.pos)<2?0:.5}).resolved(z.shape);
+      }
       if (!sig && z.def.visual !== 'hawk_follow') {
         const heal = z.def.onTick.some((f) => f.type === 'heal'),
           c = heal ? HEAL_COLOR : FRIENDLY_TEAL;

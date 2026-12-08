@@ -1,4 +1,5 @@
 import {buildFolio} from './folio';
+import { LeashStrip } from '../hud/leash';
 import { dungeonName } from '../content';
 import { t as tr } from '../../i18n';
 /** Pause overlay: Resume, Settings, How to Play, Abandon run (confirmed). */
@@ -16,7 +17,12 @@ export class PauseScreen {
   private page: PausePage = 'root';
   private returnPage:PausePage='root';
   private ledger?: LedgerPage;
-  updateLedger() { this.ledger?.refresh(); }
+  private leash?:LeashStrip;
+  updateLedger() {
+    this.ledger?.refresh();
+    const session=this.ctx.app.session;
+    if(this.leash && session)this.leash.update(session,true);
+  }
 
   constructor(private readonly ctx: UiCtx) {
     this.el = h('div', { class: 'dr-screen dr-pause', hidden: true });
@@ -55,7 +61,7 @@ export class PauseScreen {
     const { ctx } = this;
     const { app } = ctx;
     ctx.tip.hide();
-    this.ledger=undefined;
+    this.ledger=undefined;this.leash=undefined;
     if (this.page !== 'root') {
       const title = this.page==='folio'?tr('folio.title'):this.page === 'ledger' ? tr('pause.ledger') : this.page === 'settings' ? tr('pause.settings') : tr('pause.howToPlay');
       const body = this.page==='folio'?buildFolio(ctx,true):this.page === 'ledger' && app.session ? (this.ledger=new LedgerPage(ctx,app.session)).el : this.page === 'settings' ? buildSettings(ctx, { allowReset: false,openFolio:()=>this.go('folio') }) : buildHowTo(ctx);
@@ -68,6 +74,7 @@ export class PauseScreen {
       return;
     }
     const s = app.session;
+    if(s && (s.player.classKey==='ashbinder'||s.player.classKey==='hawkreeve')){this.leash=new LeashStrip(ctx.tip);this.leash.update(s,true);}
     const lan=!!s?.networked;
     const summary = s
       ? h('div', { class: 'dr-pause-run' },
@@ -76,7 +83,7 @@ export class PauseScreen {
       : null;
     this.el.replaceChildren(h('div', { class: 'dr-panel dr-pause-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': lan?tr('lan.menu'):tr('pause.paused') },
       h('h2', { class: 'dr-pause-title' }, lan?tr('lan.menu'):tr('pause.paused')),
-      summary, lan?h('p',null,tr('lan.live')):null,
+      summary, this.leash?.el??null, lan?h('p',null,tr('lan.live')):null,
       h('div', { class: 'dr-menu-col' },
         h('button', {
           class: 'dr-btn dr-btn-primary', type: 'button', 'data-autofocus': '',

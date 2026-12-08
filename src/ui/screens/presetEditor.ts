@@ -1,3 +1,4 @@
+import { leashPreview } from '../hud/leash';
 import { choiceStrip } from '../choiceStrip';
 import { specsFor } from '../../core/specs';
 import { chooseKit } from '../../meta/specPick';
@@ -69,6 +70,12 @@ export function presetPanel(
     h('div', null, t('skills.spec'), spec.el), h('div', null, t('skills.preset'), picker.el));
   if (!editing && current.invalid)
     field.append(h('p', { role: 'status' }, t('skills.fallback', { name: current.invalid })));
+  const preview=h('div');
+  const updatePreview=()=>{
+    if(cls.key!=='ashbinder' && cls.key!=='hawkreeve')return;
+    preview.replaceChildren(leashPreview(cls.key,[...ids,specs.find(s=>s.index===index)!.kit.ult],ctx.tip));
+  };
+  if(editing && (cls.key==='ashbinder'||cls.key==='hawkreeve')){field.append(preview);updatePreview();}
   const controls: { setValue(value: string): void }[] = [];
   ids.forEach((_, i) => {
     const id = ids[i],
@@ -87,7 +94,7 @@ export function presetPanel(
           ids[other] = ids[i];
           controls[other].setValue(ids[other] ?? '');
         }
-        ids[i] = value;
+        ids[i] = value;updatePreview();
       },
     });
     controls.push(strip);

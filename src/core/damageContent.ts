@@ -2,7 +2,7 @@ import type { DamageMod, HitCondition } from './damage';
 import type { StatMod, StatusDef, TalentMod } from './types';
 
 const activeConditions = new Set<keyof HitCondition>([
-  'school',
+  'bound', 'school',
   'dot',
   'abilityId',
   'crit',

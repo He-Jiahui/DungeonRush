@@ -4,13 +4,14 @@ const smoulder='st.ash.smoulder',ignite=status('st.ignited');
 const applySmoulder=(stacks:number):EffectDef=>({type:'status',status:smoulder,stacks});
 const chain=(slug:string,step:number):Partial<AbilityDef>=>({tags:['basic','ranged'],castTime:.16,recovery:.34,comboNext:step<3?`ash.${slug}${step+1}`:undefined});
 const ignition=(amount:number):EffectDef=>({type:'detonate',primers:['ignite'],shape:target,bonus:[damage(amount)]});
-const fiends=new Set(['ash.gnawling','ash.ult','ash.fl.hound','ash.fl.feed','ash.fl.swarm','ash.fl.warden']);
 export const statuses=[
  debuff(smoulder,'Smoulder','Stacking embers burn the target.',10,{maxStacks:5,dot:{interval:1,amount:{power:.05},school:'fire'}}),
  buff('st.ash.everburn','Undying Embers','Your Smoulder lasts and burns harder.',10,{sustainPeriodic:{status:smoulder,potency:1.5}}),
  buff('st.ash.husk','Husk of Ash','Incoming blows are softened and scatter embers on the attacker.',1,{mods:[{stat:'damageTakenMult',mul:.3}],onStruck:[applySmoulder(2)]}),
  buff('st.ash.openkiln','Open Kiln','Crucible Bolt casts faster, costs nothing and recharges quickly.',8,{castModifier:{ability:'ash.kb.crucible',cost:0,cooldown:1/3,castTime:.5}}),
- buff('st.ash.warden','Warden at Heel','A guarding fiend softens blows and bites nearby attackers.',8,{mods:[{stat:'damageTakenMult',mul:.7}],onStruck:[script('ash.wardenBite')]}),
+ debuff('st.ash.prey','Prey','Bound fiends bite it 30% harder [×].',6,{takenMods:[{zone:'compound',value:.3,source:'st.ash.prey',when:{bound:true}}]}),
+ buff('st.ash.fed','Fed Leash','Your bound fiends bite 40% harder [×] and 30% faster.',8,{damageMods:[{zone:'compound',value:.4,source:'st.ash.fed',when:{bound:true}}],timerRate:{bound:true,mult:1.3}}),
+ buff('st.ash.warden','Warden at Heel','An Ash Warden at your side softens blows and bites enemies within 4 m that strike you.',8,{mods:[{stat:'damageTakenMult',mul:.7}],onStruck:[{type:'custom',id:'ash.wardenBite',params:{powerPercent:30}}]}),
  debuff('st.ash.grip','Fiend Grip','A fiend pins the target.',1.5,{root:true}),debuff('st.ash.soot','Sootbound','Soot slows movement.',1.1,{slow:.2}),debuff('st.ash.throat','Ashen Throat','Cannot begin a cast.',2,{silence:true}),
  buff('st.ash.bellows','Bellows Draft','Gain critical chance and cast faster.',6,{mods:[{stat:'crit',add:.25}],castModifier:{castTime:.8}}),
  debuff('st.ash.stopper','Heat Fracture','Fire deals more damage to the target.',5,{schoolVulnerability:{school:'fire',multiplier:1.1}}),
@@ -18,10 +19,12 @@ export const statuses=[
 export const customEffects:Record<string,CustomEffectFn>={
  'ash.stoke':(w,c)=>{const t=c.target;if(!t)return;const n=w.getStatus(t,smoulder)?.stacks??0;if(!n)return;w.applyEffects(c.caster,[damage(20*n)],c);for(const e of w.enemiesOf(c.caster))if(e!==t&&Math.hypot(e.pos.x-t.pos.x,e.pos.z-t.pos.z)<=5)w.applyStatus(e,smoulder,{stacks:2,srcId:c.caster.id});},
  'ash.flare':(w,c)=>{const t=c.target;if(!t)return;const n=w.getStatus(t,smoulder)?.stacks??0;w.removeStatus(t,smoulder);w.applyEffects(c.caster,[damage(30*n),damage(15*n,circle(4,'target')),ignition(90)],c);},
- 'ash.sic':(w,c)=>{if(!c.target)return;const pets=w.zones.filter(z=>z.ownerId===c.caster.id&&fiends.has(z.abilityId??''));for(const pet of pets)Object.assign(pet.shape.pos,c.target.pos);w.applyEffects(c.caster,[damage(60*Math.max(1,pets.length))],c);},
- 'ash.houndBite':(w,c)=>{const n=Number(c.caster.custom.houndBites??0)+1;c.caster.custom.houndBites=n;if(n%4===0)w.applyEffects(c.caster,[ignite],c);},
- 'ash.feed':(w,c)=>{const pets=w.zones.filter(z=>z.ownerId===c.caster.id&&fiends.has(z.abilityId??''));if(!pets.length){w.applyEffects(c.caster,[zone(circle(2.5),'self',8,1,[damage(15)],{followSpeed:9,visual:'fiend_latch'})],c);return;}for(const pet of pets){pet.timeLeft+=3;pet.amountMult*=1.4;const before=pet.def;pet.def={...before,interval:(before.interval??1)/1.3};w.schedule(8,()=>{pet.amountMult/=1.4;pet.def=before;});}},
- 'ash.wardenBite':(w,c)=>{if(c.target&&Math.hypot(c.target.pos.x-c.caster.pos.x,c.target.pos.z-c.caster.pos.z)<=4)w.applyEffects(c.caster,[damage(30)],c);},
+ 'ash.sic':(w,c)=>{if(c.target)w.commandLeash(c.caster,c.target,c);},
+ 'ash.feed':(w,c)=>{
+   w.answerEmptyLeash(c.caster,c);
+   for(const z of w.zones) if(z.ownerId===c.caster.id && z.def.bound && z.def.bound.hold!=='guard') z.timeLeft+=3;
+ },
+ 'ash.wardenBite':(w,c,p)=>{if(c.target&&Math.hypot(c.target.pos.x-c.caster.pos.x,c.target.pos.z-c.caster.pos.z)<=4)w.applyEffects(c.caster,[damage(Number(p.powerPercent))],c);},
  'ash.warm':(w,c)=>{for(let tick=1;tick<=8;tick++)w.schedule(tick,()=>{if(c.caster.alive&&w.enemiesOf(c.caster).some(e=>e.statuses.some(s=>s.srcId===c.caster.id&&(s.id===smoulder||s.id==='st.ignited'))))w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*.02,{hot:true,abilityId:c.abilityId});});},
 };
 // Skill catalogue
@@ -55,16 +58,16 @@ export const skills: AbilityDef[] = [
     ["aoe_damage", "empower", "crowd_control"], "none", 6, 60, 0, [damage(150,circle(6)),{type:'displace',mode:'push',shape:circle(6),distance:4},self('st.ash.openkiln')], {tags:['ultimate','aoe']}),
   skill("kb.vent", "Vent", "Rocket backward and burn enemies where you stood. 2 charges.",
     ["mobility", "aoe_damage"], "direction", 8, 6, 0, [damage(40,circle(3)),dash(8,'back',true)], dodge),
-  skill("fl.hound", "Bind Coalhound", "Bind a hound that pursues your target and periodically Ignites it. Costs 30 Kindling.",
-    ["summon", "single_damage"], "none", 0, 30, -30, [zone(circle(2),'self',30,1,[damage(22,target,[script('ash.houndBite')])],{followSpeed:9,visual:'fiend_latch'})]),
-  skill("fl.sic", "Sic", "Send every active fiend to bite and pin the enemy. An imp answers if you have no fiend. Restores 10 Kindling.",
-    ["crowd_control", "single_damage"], "enemy", 24, 8, 10, [script('ash.sic'),status('st.ash.grip')]),
-  skill("fl.feed", "Feed the Leash", "Extend active fiends and quicken their bites, or call an imp. Costs 20 Kindling.",
-    ["empower"], "none", 0, 20, -20, [script('ash.feed')]),
-  skill("fl.swarm", "Emberling Swarm", "Summon emberlings to burn and Ignite a patch of ground. Costs 25 Kindling.",
-    ["summon", "aoe_damage"], "ground", 22, 14, -25, [zone(circle(5),'aim',6,.5,[damage(10),ignite],{visual:'fire_pool'})]),
-  skill("fl.warden", "Ash Warden", "A guarding fiend reduces damage taken and bites melee attackers.",
-    ["summon", "damage_reduction"], "none", 0, 25, 0, [self('st.ash.warden')]),
+  skill("fl.hound", "Bind Coalhound", "Bind a Coalhound to your heel for 30 s. It runs down the enemy you attack and bites it and every enemy within 2 m of it each second for 22% power, Igniting them (primed). With nothing to hunt it returns to your heel. Casting again rebinds it for a full 30 s. Costs 30 Kindling.",
+    ["summon", "single_damage"], "none", 0, 30, -30, [zone(circle(2),'self',30,1,[damage(22),ignite],{followSpeed:14,visual:'fiend_hound',bound:{fiend:'coalhound',hold:'heel'}})]),
+  skill("fl.sic", "Sic", "Lash an enemy up to 24 m away for 60% power, pin it for 1.5 s and mark it as Prey for 6 s. Every fiend you have bound goes for it at once, and fiends bite Prey 30% harder. With an empty leash, an Emberling answers first. Restores 10 Kindling.",
+    ["crowd_control", "single_damage"], "enemy", 24, 8, 10, [damage(60),status('st.ash.grip'),status('st.ash.prey'),script('ash.sic')]),
+  skill("fl.feed", "Feed the Leash", "Feed the leash for 8 s: your bound fiends bite 40% harder and 30% faster, and every binding lasts 3 s longer. Fiends you call while it lasts are fed too; feeding the Ruinmaw is your strongest moment. With an empty leash, an Emberling answers first. Costs 20 Kindling.",
+    ["empower"], "none", 0, 20, -20, [script('ash.feed'),self('st.ash.fed')]),
+  skill("fl.swarm", "Emberling Swarm", "Loose a swarm of Emberlings on a 5 m patch of ground up to 22 m away for 6 s. They burn every enemy on it every 0.5 s for 10% power and Ignite it (primed). Costs 25 Kindling.",
+    ["summon", "aoe_damage"], "ground", 22, 14, -25, [zone(circle(5),'aim',6,.5,[damage(10),ignite],{visual:'fiend_swarm',bound:{fiend:'swarm',hold:'post'}})], {telegraph:circle(5,'aim')}),
+  skill("fl.warden", "Ash Warden", "Call an Ash Warden to your side for 8 s. You take 30% less damage, and it bites any enemy within 4 m that strikes you for 30% power. The Warden never leaves your side and takes no commands.",
+    ["summon", "damage_reduction"], "none", 0, 25, 0, [self('st.ash.warden'),zone(circle(1),'self',8,1,[],{follow:'caster',visual:'fiend_warden',bound:{fiend:'warden',hold:'guard'}})]),
   skill("sb.wick", "Long Wick", "Strike the target and add several Smoulder stacks. Costs 12 Kindling.",
     ["single_damage"], "enemy", 24, 6, -12, [damage(30,target,[applySmoulder(3)])]),
   skill("sb.bank", "Soot Bank", "Lay a cloud that slows enemies and builds Smoulder. Costs 22 Kindling.",

@@ -124,6 +124,7 @@ function statedPowersMatch(a: AbilityDef): string[] {
   for (const e of effectsOf(a)) {
     if ((e.type === 'damage' || e.type === 'heal' || e.type === 'shield') && e.amount.power !== undefined) coefs.add(Math.round(e.amount.power * 100));
     if (e.type === 'status' && hasStatusDef(e.status)) {
+      for(const hit of getStatus(e.status).onStruck??[]) if(hit.type==='custom' && typeof hit.params?.powerPercent==='number') coefs.add(hit.params.powerPercent);
       const p = getStatus(e.status).dot?.amount.power ?? getStatus(e.status).hot?.amount.power;
       if (p !== undefined) coefs.add(Math.round(p * 100));
     }
@@ -216,7 +217,7 @@ test('ashbinder kit: nine abilities in seven slots, namespaced ids, complete pre
   for (const slot of SLOT_KEYS) assert.ok(KIT.def.loadout[slot], 'slot ' + slot);
   for (const a of KIT.abilities.filter(a=>kitAbilityIds(KIT.def).includes(a.id))) {
     assert.ok(a.id.startsWith('ash.'), a.id);
-    assert.notEqual(a.targeting, 'enemy', a.id + ': player kits aim by direction/ground/ally');
+    assert.equal(a.targeting === 'enemy', a.id === 'ash.gnawling', a.id + ': only Gnawling binds a chosen enemy');
     assert.ok(a.recovery >= 0.15 && a.recovery <= 0.45, a.id + ' recovery ' + a.recovery);
     assert.ok(a.castTime >= 0 && a.castTime <= (a.tags?.includes('charged') ? 0.9 : 0.35), a.id + ' wind-up ' + a.castTime);
     assert.ok(a.icon && a.name && a.description.length > 20, a.id + ' presentation');
@@ -248,7 +249,7 @@ test('ashbinder presentation uses the shared preset names (no Mage-only presets)
   const IMPACT = ['spark', 'burst', 'fire', 'frost', 'shadow', 'holy', 'storm', 'nature', 'heal'];
   const ANIM = ['swing_r', 'swing_l', 'overhead', 'thrust', 'spin', 'cast_fwd', 'cast_up', 'slam', 'shield_bash', 'roar', 'shoot', 'channel'];
   const PROJ = ['ember_flick', 'brimstone'];
-  const ZONE = ['fiend_latch', 'fiend_colossus', 'brimstone_gate', 'fire_pool'];
+  const ZONE = ['fiend_latch', 'fiend_colossus', 'fiend_hound', 'fiend_warden', 'fiend_swarm', 'brimstone_gate', 'fire_pool'];
   for (const a of KIT.abilities) {
     const v = a.vfx ?? {};
     if (v.cast) assert.ok(CAST.includes(v.cast), a.id + ' cast ' + v.cast);
@@ -497,7 +498,7 @@ test('Ashbinder: Call Gnawling latches a fiend onto the enemy hit; it follows, b
   assert.equal(hits(events, ash.id, 'ash.gnawling', d.id).filter((ev) => near(ev.amount, 0.12 * p)).length, bites, 'no bites after it leaves');
 });
 
-test('Ashbinder: a Gnawling whose target dies keeps biting where it fell until its binding runs out', () => {
+test('Ashbinder: a Gnawling whose target dies hops to a fighting neighbour until its binding runs out', () => {
   const { world, events } = arena();
   const ash = spawn(world, 22, 6);
   const d = dummyAt(world, 22, 24);
@@ -506,11 +507,12 @@ test('Ashbinder: a Gnawling whose target dies keeps biting where it fell until i
   step(world, 1);
   const zone = world.zones.find((z) => z.abilityId === 'ash.gnawling');
   assert.ok(zone);
-  const fell = { x: d.pos.x, z: d.pos.z };
+  other.inCombat = true;
   world.kill(d, ash.id);
   const before = hits(events, ash.id, 'ash.gnawling', other.id).length;
   step(world, 3);
-  assert.ok(vdist(zone.shape.pos, fell) < 1e-6, 'stays where its target fell');
+  assert.equal(zone.followId,other.id);
+  assert.ok(vdist(zone.shape.pos, other.pos) < 1e-6, 'clings to its new host');
   assert.ok(hits(events, ash.id, 'ash.gnawling', other.id).length >= before + 3, 'keeps biting the enemy beside it');
   step(world, 5);
   assert.ok(!world.zones.some((z) => z.abilityId === 'ash.gnawling'), 'ends on schedule');

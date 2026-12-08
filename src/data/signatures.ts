@@ -45,6 +45,8 @@ export function resolveSignature(a: AbilityDef, cls: ClassDef, spec: SpecDef): V
           ? 'ward'
           : 'stance';
     if (has('revive')) return 'rise';
+    // Circle High directs the existing hawk; its call silhouette does not require a summon HUD tag.
+    if (zone?.visual === 'hawk_circle') return 'call';
     if (summon)
       return tags.includes('totem') || zone?.visual?.includes('post') || zone?.visual === 'heal_circle'
         ? 'post'

@@ -22,6 +22,7 @@ This is an AI draft. Native-speaker review is pending. The endonym is **简体�
 | Priest / Piety | 牧师 / 虔诚 | Class and resource. |
 | Haldis / Tamsk / Ysmer / Lioren | 哈尔迪斯 / 塔姆斯克 / 伊斯默 / 利奥伦 | Companions in class order. |
 | Ashbinder / Kindling | 缚烬师 / 薪火 | Class and resource (t612u ranged damage). |
+| Leash / Prey / Emberling | 缚链 / 猎物 / 烬灵 | Bound fiends, their command mark and the spirit that answers an empty leash. |
 | Snarewright / Tension | 罗网匠 / 弦力 | Class and resource (t612u ranged damage). |
 | Galecarver / Static | 刻风师 / 静电 | Class and resource (t612u ranged damage). |
 | Corvane / Ettra / Brannoch | 科尔瓦恩 / 埃特拉 / 布兰诺赫 | Companions of the three ranged classes, in class order. |

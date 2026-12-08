@@ -261,7 +261,7 @@ design/plan.md  design intent and rules                 tests/     node:test sui
 - A save written by this build still opens in an older build, but that build drops what it does not know (the newer
   classes' progress and gear, their perks, the class and companion picks). Going back is not supported.
 - The ranged kits use existing combat rules. Their fiends, snares and storm posts are ground zones, not bodies: enemies cannot attack
-  them, and there is no pet command bar.
+  them. Sic and Feed the Leash command the fiends; the Leash strip shows their prey and remaining binding time.
 - The four added classes are balanced against the bot only. As the bot plays them, a party with a new class clears within
   15% of the founding class of the same seat; solo, the Mage and the Priest run 10–19% slower on the older dungeons.
   The solo Priest bot rarely needs its cast-time heal. Bot runs at Seal depth 3–4 are measured with a profile progressed

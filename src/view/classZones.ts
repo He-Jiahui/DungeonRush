@@ -7,14 +7,14 @@ import { DUST, EMBER, GLOW, MOTE, SHARD, SPARK, type EmitSpec } from './particle
 import { clamp01, easeOutCubic } from './util';
 
 /**
- * Zone shows of the ranged classes: the bound fiends (a small one riding its target, a colossus slamming out of a rift),
+ * Zone shows of the ranged classes: the roaming familiars, the enemy-latched Gnawling, the colossus slamming out of a rift,
  * the brimstone gate, the thrown traps (jaw and powder cask), the arrow volley, the storm-posts and the sky strike.
  * Each zone keeps a small state record from the frame it is first seen until its exit show has played; the exit is
  * driven by removal and its outcome (a duration-0 zone erupts as it leaves, a trap snaps or bursts when sprung,
  * and fizzles when it ran out). Ticks are read from the zone clock, so slams and bolts land on the real damage ticks.
  */
 
-export const CLASS_ZONE_VISUALS = ['fiend_latch', 'fiend_colossus', 'brimstone_gate', 'snare_jaw', 'snare_cask', 'arrow_rain', 'storm_post', 'storm_crown', 'sky_strike'] as const;
+export const CLASS_ZONE_VISUALS = ['fiend_hound', 'fiend_emberling', 'fiend_swarm', 'fiend_warden', 'hawk_follow', 'hawk_circle', 'fiend_latch', 'fiend_colossus', 'brimstone_gate', 'snare_jaw', 'snare_cask', 'arrow_rain', 'storm_post', 'storm_crown', 'sky_strike'] as const;
 type Vis = (typeof CLASS_ZONE_VISUALS)[number];
 const VIS = new Set<string>(CLASS_ZONE_VISUALS);
 
@@ -54,6 +54,10 @@ interface ZState {
   dropN: number;
   dropAcc: number;
   crackle: number;
+  opacity?:number;
+  previousTick: number;
+  /** During a re-post the telegraph uses the new sim position while the old body sinks. */
+  previousPost?: {x:number; z:number};
 }
 
 const V1 = new THREE.Vector3();
@@ -70,6 +74,7 @@ export class ClassZones {
   private readonly states = new Map<number, ZState>();
   private readonly free: ZState[] = [];
   private frame = 0;
+  private readonly ringTargets=new Set<number>();
   private readonly foes: number[] = [];
 
   constructor(private readonly fx: ClassFx) {}
@@ -79,7 +84,7 @@ export class ClassZones {
   }
 
   /** every frame, for every zone in the world (arming or active) */
-  frame1(z: Zone, dt: number): void {
+  frame1(z: Zone, dt: number, opacity=1): void {
     const vis = z.def.visual;
     if (!vis || !VIS.has(vis)) return;
     let s = this.states.get(z.id);
@@ -87,6 +92,11 @@ export class ClassZones {
       s = this.make(z, vis as Vis);
       this.states.set(z.id, s);
     }
+    if(z.delayLeft>0 && s.armT>=0){
+      s.previousPost={x:s.x,z:s.zz};this.puff(s.x,s.g,s.zz,.6,EMBER_HOT);
+      s.t=0;s.armT=-1;s.k=-1;s.previousTick=-1;
+    }
+    s.opacity=opacity;
     s.seen = this.frame;
     s.z = z;
     s.t += dt;
@@ -105,10 +115,15 @@ export class ClassZones {
       } else s.armT += dt;
       if (!z.def.trap && z.duration > 0) {
         const iv = Math.max(1e-3, z.def.interval ?? 0.5);
+        if(z.def.bound){
+          if((s.previousTick<0 || z.tickLeft>s.previousTick+1e-5) && z.tickLeft>0){s.k++;this.tick(s);}
+          s.previousTick=z.tickLeft;
+        } else {
         const k = Math.floor((z.duration - z.timeLeft) / iv + 1e-4);
         if (k !== s.k) {
           s.k = k;
           this.tick(s);
+        }
         }
       }
     }
@@ -117,9 +132,9 @@ export class ClassZones {
   private make(z: Zone, vis: Vis): ZState {
     const s: ZState = this.free.pop() ?? {
       vis, z, seen: 0, t: 0, armT: -1, k: -1, goneT: -1, sprung: false, x: 0, zz: 0, g: 0, ownerX: 0, ownerZ: 0, sx: 0, sy: 0, sz: 0,
-      yaw: 0, seed: 0, drops: null, dropN: 0, dropAcc: 0, crackle: 0,
+      yaw: 0, seed: 0, drops: null, previousTick:-1, dropN: 0, dropAcc: 0, crackle: 0,
     };
-    s.vis = vis; s.z = z; s.t = 0; s.armT = -1; s.k = -1; s.goneT = -1; s.sprung = false; s.dropN = 0; s.dropAcc = 0; s.crackle = 0;
+    s.vis = vis; s.z = z; s.previousPost=undefined; s.previousTick=-1; s.t = 0; s.armT = -1; s.k = -1; s.goneT = -1; s.sprung = false; s.dropN = 0; s.dropAcc = 0; s.crackle = 0;
     s.x = z.shape.pos.x; s.zz = z.shape.pos.z; s.g = this.fx.k.groundAt(s.x, s.zz);
     s.seed = Math.random() * 100;
     const ov = this.fx.k.d.actors.get(z.ownerId);
@@ -130,6 +145,10 @@ export class ClassZones {
       s.sx = h.x; s.sy = h.y; s.sz = h.z;
     } else {
       s.sx = s.x; s.sy = s.g + 1.2; s.sz = s.zz;
+    }
+    if(z.def.bound && ov){
+      this.fx.k.beamLine(s.sx,s.sy,s.sz,s.x,s.g+.35,s.zz,.018,C1.setHex(0xc8684a),.6);
+      this.puff(s.x,s.g,s.zz,.45,EMBER_HOT);
     }
     s.yaw = Math.atan2(s.ownerX - s.x, s.ownerZ - s.zz);
     if (vis === 'arrow_rain' && !s.drops) s.drops = new Float32Array(DROPS * 4);
@@ -174,13 +193,16 @@ export class ClassZones {
     const k = this.fx.k;
     const A = k.d.add;
     switch (s.vis) {
-      case 'fiend_latch': {
-        const hv = s.z.followId !== null ? k.d.actors.get(s.z.followId) : undefined;
+      case 'fiend_hound': case 'fiend_emberling': case 'hawk_follow': case 'fiend_latch': {
+        if(s.z.followId===s.z.ownerId)break;
+        const follower = s.z.def.followSpeed !== undefined;
+        if (follower && (s.z.followId === null || !k.foes(s.x, s.zz, s.z.shape.radius ?? 2, s.z.team, this.foes, 1))) break;
+        const hv = this.latchHost(s);
         const x = hv ? hv.x : s.x;
         const z = hv ? hv.z : s.zz;
         const y = hv ? hv.chestY() : s.g + 0.5;
         A.burst(x, y, z, C1.setHex(EMBER_HOT).multiplyScalar(2), 10, 3.5, SPARK, { up: 0.5 });
-        A.burst(x, y, z, C1, 5, 1.2, EMBER, { up: 1 });
+
         C2.setHex(EMBER_HOT).multiplyScalar(1.3);
         k.slash(x, y, z, Math.atan2(x - s.ownerX, z - s.ownerZ) + Math.PI, 0.6, 0.7, 0.08, (s.k & 1) === 1, 1.2, C2, 0.7);
         break;
@@ -311,6 +333,7 @@ export class ClassZones {
           N.burst(x, g + FUSE_TIP[1], zz, C2.setHex(0x5a5654), 5, 0.8, WISP, { up: 1 });
         }
         break;
+      case 'hawk_follow': case 'fiend_swarm': case 'fiend_hound': case 'fiend_emberling': case 'fiend_warden':
       case 'fiend_latch':
         this.puff(x, g, zz, 0.5, EMBER_HOT);
         break;
@@ -347,7 +370,13 @@ export class ClassZones {
     k.d.add.burst(x, g + 0.5, z, C2.setHex(hex).multiplyScalar(1.8), 14, 2.6, EMBER, { up: 1.2, radius: r });
   }
 
+  commandStreak(owner:number,x:number,z:number):void {
+    for(const s of this.states.values())if(s.goneT<0 && s.z.ownerId===owner && ['heel','latch'].includes(s.z.def.bound?.hold??''))
+      this.fx.k.beamLine(s.x,s.g+.45,s.zz,x,this.fx.k.groundAt(x,z)+.5,z,.05,C1.setHex(EMBER_HOT),.4);
+  }
+  wardenStrike(owner:number):void {for(const s of this.states.values())if(s.z.ownerId===owner && s.vis==='fiend_warden')s.crackle=.28;}
   update(dt: number): void {
+    this.ringTargets.clear();
     for (const [id, s] of this.states) {
       if (s.seen !== this.frame) {
         if (s.goneT < 0) {
@@ -360,7 +389,7 @@ export class ClassZones {
           continue;
         }
       }
-      this.draw(s, dt);
+      if(s.opacity) this.draw(s, dt);
     }
     this.frame++;
   }
@@ -374,6 +403,8 @@ export class ClassZones {
 
   private draw(s: ZState, dt: number): void {
     switch (s.vis) {
+      case 'hawk_follow': case 'hawk_circle': case 'fiend_swarm': case 'fiend_emberling': case 'fiend_hound': this.drawSummon(s); break;
+      case 'fiend_warden':
       case 'fiend_latch': this.drawLatch(s, dt); break;
       case 'fiend_colossus': this.drawColossus(s, dt); break;
       case 'brimstone_gate': this.drawGate(s, dt); break;
@@ -397,10 +428,42 @@ export class ClassZones {
     return L > 0 ? clamp01(s.goneT / L) : 1;
   }
 
+  private latchHost(s: ZState) {
+    const { def, followId, ownerId } = s.z;
+    if (def.follow !== 'target' || def.followSpeed !== undefined || followId === null || followId === ownerId || s.goneT >= 0) return undefined;
+    return this.fx.k.d.actors.get(followId);
+  }
+
+  private drawSummon(s: ZState):void {
+    const z=s.z, P=this.fx.props, k=this.fx.k, owner=k.d.actors.get(z.ownerId);
+    const prey=z.followId!=null && z.followId!==z.ownerId?k.d.actors.get(z.followId):undefined;
+    if(z.def.bound?.hold==='heel' && prey && z.ownerId===k.pid && !this.ringTargets.has(prey.id)){
+      this.ringTargets.add(prey.id);
+      const ring=(k.hasActorStatus(prey.id,'st.ash.prey')?P.markedPrey:P.prey).next();
+      if(ring){ring.group.position.set(prey.x,prey.gy+.045,prey.z);ring.group.scale.setScalar(prey.scale*.85);}
+    }
+    const hawk=s.vis==='hawk_follow', circle=s.vis==='hawk_circle', swarm=s.vis==='fiend_swarm';
+    const extras=hawk && k.hasActorStatus(z.ownerId,'st.hawk.mews')?2:0;
+    if(hawk){const perch=owner?.bones.find(b=>b.name==='gloveHawk');perch?.scale.setScalar(prey?.fade?0:1);}
+    const sinking=swarm && z.delayLeft>0 ? s.previousPost : undefined;
+    if(z.delayLeft>0 && !sinking)return;
+    const n=swarm?6:1+extras;
+    for(let i=0;i<n;i++){
+      if(hawk && !prey && i===0)continue; // the rig owns the perched silhouette
+      const body=(hawk||circle?P.hawk:s.vis==='fiend_hound'?P.hound:P.sprite).next();if(!body)continue;
+      const a=s.t*(swarm?1.6:2)+i*Math.PI*2/n, stride=Math.sin(10*s.t+i), airborne=hawk||circle;
+      const orbit=swarm?2.4+Math.sin(i*2.4+s.t):circle?3:hawk?(i?1.1:.42):0;
+      const x=(sinking?.x??s.x)+Math.sin(a)*orbit, zz=(sinking?.z??s.zz)+Math.cos(a)*orbit;
+      const strike=1-clamp01(z.tickLeft/(z.def.interval??1));
+      const y=k.groundAt(x,zz)+(airborne?2.2-.9*Math.pow(strike,6):s.vis==='fiend_hound'?.025+.035*Math.abs(stride):.08+.17*Math.abs(stride));
+      body.group.position.set(x,y,zz);body.group.rotation.set(airborne?strike*.28:s.vis==='fiend_hound'?(prey?.fade ? .18*Math.pow(strike,4) : -.18):0,orbit?a+Math.PI/2:z.shape.yaw,airborne?.16*Math.sin(a):0,'YXZ');
+      body.group.scale.setScalar(Math.max(.01,sinking?z.delayLeft/z.delay:easeOutBack(s.t/.28)));propLook(body,s.opacity??1,1);
+    }
+  }
+
   private drawLatch(s: ZState, dt: number): void {
-    const k = this.fx.k;
     const P = this.fx.props;
-    const hv = s.z.followId !== null && s.goneT < 0 ? k.d.actors.get(s.z.followId) : undefined;
+    const hv = this.latchHost(s);
     let x: number;
     let y: number;
     let z: number;
@@ -423,24 +486,25 @@ export class ClassZones {
     } else {
       x = s.x;
       z = s.zz;
-      y = s.g + 0.12;
-      yaw = Math.atan2(s.ownerX - x, s.ownerZ - z) + Math.PI;
-      sc = 1;
+      y = s.g + (s.z.abilityId === 'hawk.follower' ? 1.25 : 0.12);
+      yaw = s.z.shape.yaw;
+      sc = s.vis==='fiend_warden'?1.9:1;
     }
     const pop = easeOutBack(s.t / 0.28);
     const out = ClassZones.out(s);
     const S = sc * Math.max(0.01, pop) * (1 - 0.6 * out);
     const body = P.fiend.next();
     if (!body) return;
-    const bob = Math.sin(s.t * 9 + s.seed) * 0.02;
+    const bob = Math.sin(s.t * 7 + s.seed) * (s.z.def.followSpeed !== undefined ? 0.055 : 0.02);
     body.group.position.set(x, y + bob, z);
-    body.group.rotation.set(0.35, yaw, 0, 'YXZ');
+    body.group.rotation.set(s.vis==='fiend_warden'?-.18:.35, yaw, 0, 'YXZ');
     body.group.scale.setScalar(S);
-    propLook(body, 1 - out, 1 + 0.25 * Math.sin(s.t * 11));
+    propLook(body, (s.opacity??1)*(1-out), 1 + 0.25 * Math.sin(s.t * 11));
     // rake on the damage ticks: the striking arm swings down through the tick, the other scratches
     const iv = Math.max(1e-3, s.z.def.interval ?? 1);
     const p = s.armT >= 0 && s.goneT < 0 ? 1 - clamp01(s.z.tickLeft / iv) : 0.5;
-    const strike = p < 0.14 ? -2.5 + (2.9 * p) / 0.14 : 0.4 - 2.9 * clamp01((p - 0.35) / 0.6);
+    s.crackle=Math.max(0,s.crackle-dt);
+    const strike = s.vis==='fiend_warden' ? -2.4+2.9*Math.sin(Math.PI*s.crackle/.28) : p < 0.14 ? -2.5 + (2.9 * p) / 0.14 : 0.4 - 2.9 * clamp01((p - 0.35) / 0.6);
     for (let si = 0; si < 2; si++) {
       const sx = si ? 1 : -1;
       const arm = P.fiendArm.next();
@@ -453,7 +517,7 @@ export class ClassZones {
       arm.group.position.copy(V1);
       arm.group.rotation.set(0.35 + ang, yaw, -sx * 0.25, 'YXZ');
       arm.group.scale.setScalar(S);
-      propLook(arm, 1 - out, 1);
+      propLook(arm, (s.opacity??1)*(1-out), 1);
     }
     const A = this.fx.k.d.add;
     const n = Math.min(4, Math.floor(dt * 14 * A.scale + Math.random()));
@@ -472,11 +536,13 @@ export class ClassZones {
     // turns to the middle, slamming its fists down there
     const fx = Math.sin(s.yaw);
     const fz = Math.cos(s.yaw);
-    const bx = s.x - fx * R * 0.15 + fz * R * 0.62;
-    const bz = s.zz - fz * R * 0.15 - fx * R * 0.62;
+    const old = z.delayLeft>0 ? s.previousPost : undefined;
+    const cx=old?.x??s.x, cz=old?.z??s.zz;
+    const bx = cx - fx * R * 0.15 + fz * R * 0.62;
+    const bz = cz - fz * R * 0.15 - fx * R * 0.62;
     const bg = k.groundAt(bx, bz);
-    const face = Math.atan2(s.x - bx, s.zz - bz);
-    const rise = easeOutCubic(clamp01(s.t / (z.delay + 0.55)));
+    const face = Math.atan2(cx - bx, cz - bz);
+    const rise = old ? clamp01(z.delayLeft/z.delay) : s.previousPost ? easeOutCubic(clamp01(s.armT/.28)) : easeOutCubic(clamp01(s.t / (z.delay + 0.55)));
     const sink = out * out;
     const H = 3.6 * S;
     const baseY = bg - (1 - rise) * H - sink * H;
@@ -484,7 +550,7 @@ export class ClassZones {
     if (rift) {
       rift.group.position.set(bx, bg + 0.02, bz);
       rift.group.scale.set(1.6 * S * Math.max(0.05, rise) * (1 - out * 0.9), 1, 1.6 * S * Math.max(0.05, rise) * (1 - out * 0.9));
-      propLook(rift, 1, 0.8 + 0.4 * Math.sin(s.t * 6));
+      propLook(rift, s.opacity??1, 0.8 + 0.4 * Math.sin(s.t * 6));
     }
     const body = P.colossus.next();
     if (!body) return;
@@ -499,7 +565,7 @@ export class ClassZones {
     body.group.position.set(bx, baseY, bz);
     body.group.rotation.set(lean + 0.05 * Math.sin(s.t * 1.7), face, 0, 'YXZ');
     body.group.scale.setScalar(S);
-    propLook(body, 1, 1 + 0.3 * Math.sin(s.t * 4));
+    propLook(body, s.opacity??1, 1 + 0.3 * Math.sin(s.t * 4));
     body.group.updateMatrixWorld();
     for (let si = 0; si < 2; si++) {
       const sx = si ? 1 : -1;
@@ -512,7 +578,7 @@ export class ClassZones {
       arm.group.position.copy(V1);
       arm.group.rotation.set(lean + ang, face, -sx * 0.18, 'YXZ');
       arm.group.scale.setScalar(S * 1.15);
-      propLook(arm, 1, 1);
+      propLook(arm, s.opacity??1, 1);
       // the frame the fist lands, the floor under it takes the blow
       if (mine && active && p < 0.12 && p + dt / iv >= 0.12) {
         arm.group.updateMatrixWorld();
