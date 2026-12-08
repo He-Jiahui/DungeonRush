@@ -60,7 +60,7 @@ for (const id of ['ash.fl.hound', 'ash.fl.feed', 'hawk.follower']) {
     assert.ok(events.some(e => e.type === 'damage' && e.abilityId === id && e.targetId === foe.id));
     world.dealDamage(owner.id, foe, 1e6, { raw: true });
     run(world, 2);
-    assert.equal(pet.followId, null);
+    assert.equal(pet.followId, owner.id);
     assert.ok(vdist(pet.shape.pos, owner.pos) > 1.5 && vdist(pet.shape.pos, owner.pos) < 2.5);
   });
 }

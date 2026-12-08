@@ -87,21 +87,18 @@ const cinderheart: AbilityDef = {
 const gnawling: AbilityDef = {
   id: 'ash.gnawling', name: 'Call Gnawling', icon: '👹', school: 'fire',
   hudTags: ['summon', 'aoe_damage'],
-  description: 'Hurl a brimstone seed up to 24 m: 30% power to the first enemy hit, and a Gnawling latches onto it for 8 s, biting everything within 2.5 m of it every second for 12% power and Igniting it (primed). Costs 25 Kindling.',
-  cooldown: 12, cost: 25, castTime: 0.3, recovery: 0.3, range: 24, targeting: 'direction',
-  effects: [{
-    type: 'projectile', speed: 30, range: 24, radius: 0.45, visual: 'brimstone',
-    onHit: [
-      { type: 'damage', shape: { kind: 'target' }, amount: { power: 0.3 }, school: 'fire', stagger: 8, feel: 'medium' },
-      {
-        type: 'zone', at: 'target', follow: 'target', shape: { kind: 'circle', radius: 2.5 }, duration: 8, interval: 1, visual: 'fiend_latch',
-        onTick: [
-          { type: 'damage', shape: { kind: 'target' }, amount: { power: 0.12 }, school: 'fire', stagger: 4, feel: 'small' },
-          { type: 'status', status: 'st.ignited' },
-        ],
-      },
-    ],
-  }],
+  description: "Hurl a brimstone seed at an enemy up to 24 m away. It always lands: 30% power, and a Gnawling latches onto that enemy for 8 s, biting everything within 2.5 m of it every second for 12% power and Igniting it (primed). If its host dies, the Gnawling leaps to the nearest enemy in the fight. Costs 25 Kindling.",
+  cooldown: 12, cost: 25, castTime: 0.3, recovery: 0.3, range: 24, targeting: 'enemy',
+  effects: [
+    { type: 'damage', shape: { kind: 'target' }, amount: { power: 0.3 }, school: 'fire', stagger: 8, feel: 'medium' },
+    {
+      type: 'zone', at: 'target', follow: 'target', shape: { kind: 'circle', radius: 2.5 }, duration: 8, interval: 1,
+      visual: 'fiend_latch', bound: {fiend:'gnawling', hold:'latch'}, onTick: [
+        { type: 'damage', shape: { kind: 'target' }, amount: { power: 0.12 }, school: 'fire', stagger: 4, feel: 'small' },
+        { type: 'status', status: 'st.ignited' },
+      ],
+    },
+  ],
   feel: 'medium', tags: ['summon', 'primer', 'ranged'],
   vfx: { cast: 'fiend_brand', release: 'summon_rift', impact: 'fire', anim: 'cast_fwd', color: SCARLET },
 };
@@ -162,7 +159,7 @@ const ult: AbilityDef = {
   effects: [
     { type: 'shield', affects: 'self', shape: { kind: 'circle', radius: 0.5 }, amount: { power: 0.8 }, duration: 4 },
     {
-      type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 5 }, delay: 0.6, duration: 6, interval: 0.6, visual: 'fiend_colossus',
+      type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 5 }, delay: 0.6, duration: 6, interval: 0.6, visual: 'fiend_colossus', bound: {fiend:'ruinmaw',hold:'post'},
       onTick: [
         { type: 'damage', shape: { kind: 'target' }, amount: { power: 0.4 }, school: 'fire', stagger: 12, feel: 'medium' },
         { type: 'status', status: 'st.ignited' },
@@ -291,7 +288,7 @@ export const ASHBINDER_PERKS: ClassPerk[] = [
     id: 'perk.ash.heart', name: 'Hasty Heart', description: 'Cinderheart charges 0.15 s faster and costs 5 less Kindling.',
     mods: [{ kind: 'ability', abilityId: 'ash.cinderheart', field: 'castTime', add: -0.15 }, { kind: 'ability', abilityId: 'ash.cinderheart', field: 'cost', add: -5 }],
   },
-  { id: 'perk.ash.leash', name: 'Twinned Leash', description: 'Call Gnawling holds 2 charges.', mods: [{ kind: 'ability', abilityId: 'ash.gnawling', field: 'charges', add: 1 }] },
+  { id: 'perk.ash.leash', name: 'Twinned Leash', description: 'Call Gnawling holds 2 charges, and you can keep two Gnawlings bound at once.', mods: [{ kind: 'ability', abilityId: 'ash.gnawling', field: 'charges', add: 1 }] },
   { id: 'perk.ash.gate', name: 'Yawning Gate', description: 'Brimstone Gate tears open a 20% wider circle.', mods: [{ kind: 'ability', abilityId: 'ash.gate', field: 'radius', mul: 1.2 }] },
 ];
 

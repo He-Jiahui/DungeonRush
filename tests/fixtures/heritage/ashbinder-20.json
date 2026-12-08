@@ -274,63 +274,58 @@
         "aoe_damage",
         "summon"
       ],
-      "description": "Hurl a brimstone seed up to 24 m: 30% power to the first enemy hit, and a Gnawling latches onto it for 8 s, biting everything within 2.5 m of it every second for 12% power and Igniting it (primed). Costs 25 Kindling.",
+      "description": "Hurl a brimstone seed at an enemy up to 24 m away. It always lands: 30% power, and a Gnawling latches onto that enemy for 8 s, biting everything within 2.5 m of it every second for 12% power and Igniting it (primed). If its host dies, the Gnawling leaps to the nearest enemy in the fight. Costs 25 Kindling.",
       "cooldown": 12,
       "cost": 25,
       "castTime": 0.3,
       "recovery": 0.3,
       "range": 24,
-      "targeting": "direction",
+      "targeting": "enemy",
       "effects": [
         {
-          "type": "projectile",
-          "speed": 30,
-          "range": 24,
-          "radius": 0.45,
-          "visual": "brimstone",
-          "onHit": [
+          "type": "damage",
+          "shape": {
+            "kind": "target"
+          },
+          "amount": {
+            "power": 0.3993000000000001
+          },
+          "school": "fire",
+          "stagger": 8,
+          "feel": "medium"
+        },
+        {
+          "type": "zone",
+          "at": "target",
+          "follow": "target",
+          "shape": {
+            "kind": "circle",
+            "radius": 2.5
+          },
+          "duration": 10,
+          "interval": 1,
+          "visual": "fiend_latch",
+          "bound": {
+            "fiend": "gnawling",
+            "hold": "latch"
+          },
+          "onTick": [
             {
               "type": "damage",
               "shape": {
                 "kind": "target"
               },
               "amount": {
-                "power": 0.3993000000000001
+                "power": 0.15972000000000006
               },
               "school": "fire",
-              "stagger": 8,
-              "feel": "medium"
+              "stagger": 4,
+              "feel": "small"
             },
             {
-              "type": "zone",
-              "at": "target",
-              "follow": "target",
-              "shape": {
-                "kind": "circle",
-                "radius": 2.5
-              },
-              "duration": 10,
-              "interval": 1,
-              "visual": "fiend_latch",
-              "onTick": [
-                {
-                  "type": "damage",
-                  "shape": {
-                    "kind": "target"
-                  },
-                  "amount": {
-                    "power": 0.15972000000000006
-                  },
-                  "school": "fire",
-                  "stagger": 4,
-                  "feel": "small"
-                },
-                {
-                  "type": "status",
-                  "status": "st.ignited",
-                  "duration": 7.5
-                }
-              ]
+              "type": "status",
+              "status": "st.ignited",
+              "duration": 7.5
             }
           ]
         }
@@ -355,8 +350,8 @@
       "icon": "🌫️",
       "school": "shadow",
       "hudTags": [
-        "interrupt",
-        "single_damage"
+        "single_damage",
+        "interrupt"
       ],
       "description": "Instantly lash a brand of choking smoke along a 22 m line: interrupts every cast it crosses (4 s lockout) and sears the first enemy for 40% power, Igniting it (primed). Restores 10 Kindling.",
       "cooldown": 10,
@@ -535,7 +530,7 @@
     {
       "id": "ash.fl.hound",
       "name": "Bind Coalhound",
-      "description": "Bind a hound that pursues your target and periodically Ignites it. Costs 30 Kindling.",
+      "description": "Bind a Coalhound to your heel for 30 s. It runs down the enemy you attack and bites it and every enemy within 2 m of it each second for 22% power, Igniting them (primed). With nothing to hunt it returns to your heel. Casting again rebinds it for a full 30 s. Costs 30 Kindling.",
       "school": "fire",
       "icon": "♨",
       "hudTags": [
@@ -566,17 +561,22 @@
               },
               "amount": {
                 "power": 0.22
-              },
-              "onHit": [
-                {
-                  "type": "custom",
-                  "id": "ash.houndBite"
-                }
-              ]
+              }
+            },
+            {
+              "type": "status",
+              "status": "st.ignited",
+              "shape": {
+                "kind": "target"
+              }
             }
           ],
-          "followSpeed": 9,
-          "visual": "fiend_latch"
+          "followSpeed": 14,
+          "visual": "fiend_hound",
+          "bound": {
+            "fiend": "coalhound",
+            "hold": "heel"
+          }
         }
       ],
       "castTime": 0,
@@ -598,8 +598,8 @@
       "icon": "🐲",
       "school": "fire",
       "hudTags": [
-        "aoe_damage",
         "shield",
+        "aoe_damage",
         "summon"
       ],
       "description": "Ward yourself with a shield of 80% power for 4 s and call the Ruinmaw up to 20 m away: 0.6 s later it rises and mauls everything within 5 m every 0.6 s for 6 s, 40% power a bite (10 bites), Igniting what it bites (primed).",
@@ -637,6 +637,10 @@
           "duration": 6,
           "interval": 0.6,
           "visual": "fiend_colossus",
+          "bound": {
+            "fiend": "ruinmaw",
+            "hold": "post"
+          },
           "onTick": [
             {
               "type": "damage",
