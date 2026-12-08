@@ -105,6 +105,7 @@ export class Hud {
   }
 
   setVisible(on: boolean): void {
+    if (on && this.bound) this.player.refreshKeyLabels();
     show(this.el, on && this.bound !== null);
   }
 

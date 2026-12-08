@@ -89,7 +89,12 @@ export class PlayerHud {
     );
   }
 
+  refreshKeyLabels(): void {
+    for (const slot of this.slots) slot.keyLabel.set(this.ctx.app.input.label(slot.key));
+  }
+
   bind(session: ISessionView): void {
+    this.refreshKeyLabels();
     const p = session.player;
     const cls = classDefOf(this.ctx, session.options.classKey, session.options.role) ?? this.ctx.app.meta.getClass(session.options.role);
     this.el.setAttribute('style', roleStyle(cls));
@@ -122,7 +127,6 @@ export class PlayerHud {
       for (const aid of s.ids) this.slotOf.set(aid, s);
       const def = id ? findAbility(p, id) : undefined;
       s.icon.set(abilityGlyph(def));
-      s.keyLabel.set(this.ctx.app.input.label(s.key));
       // Stack chain captions in the same grid cell: switching steps never moves the bar.
       s.steps = s.ids.map((aid, i) => {
         const step = findAbility(p, aid);
