@@ -5,15 +5,15 @@ import type { UiCtx } from '../context';
 import { roleStyle } from '../components';
 import { Bar, flag, h, show, Txt } from '../dom';
 import { fmtClock, fmtCompact, ROLE_GLYPH } from '../format';
-import { actorLabel, modeLabel, rateLabel, sourceLabel, spanLabel } from '../tally/labels';
+import { accessibleRateLabel, actorLabel, modeLabel, rateLabel, sourceLabel, spanLabel } from '../tally/labels';
 import { partyRows, RankOrder, rate } from '../tally/model';
 import { preferences } from '../tally/preferences';
 
 function row() {
-  const name = new Txt(h('span', { class: 'dr-tally-name' }), true),
-    number = new Txt(h('b')),
+  const name = new Txt(h('span', { class: 'dr-tally-name', 'aria-hidden': 'true' }), true),
+    number = new Txt(h('b', { 'aria-hidden': 'true' })),
     bar = new Bar('dr-tally-meter');
-  return { name, number, bar, el: h('div', { class: 'dr-tally-row' }, bar.el, name.el, number.el) };
+  return { name, number, bar, el: h('div', { class: 'dr-tally-row', role: 'group' }, bar.el, name.el, number.el) };
 }
 export class TallyDock {
   readonly el = h('section', { class: 'dr-hud-tally', role: 'group', hidden: true });
@@ -86,7 +86,7 @@ export class TallyDock {
       this.el.setAttribute('aria-label', t('tally.a11y.panel', { mode, span: scope }));
       this.notice.set(t('tally.a11y.changed', { mode, span: scope }) + ' · ' + t(`tally.view.${p.view}`));
     }
-    const rows: { name: string; value: string; fraction: number; style?: string; self?: boolean }[] = [];
+    const rows: { name: string; value: string; spokenValue?: string; fraction: number; style?: string; self?: boolean }[] = [];
     if (p.view === 'party' || this.compact.matches || !view) {
       const due = this.clock - this.rankAt >= 1,
         party = partyRows(s, id, p.mode, due);
@@ -105,7 +105,8 @@ export class TallyDock {
         const { entity: e, value } = entry,
           self = actor === s.playerId;
         if (this.compact.matches && !self) continue;
-        const per = rate(p.mode, value, span?.fightTime ?? 0),
+        const total = fmtCompact(value),
+          per = rate(p.mode, value, span?.fightTime ?? 0),
           death =
             p.mode === 'deaths'
               ? view
@@ -124,9 +125,13 @@ export class TallyDock {
             (self ? t('results.you') : '') +
             (s.networked && e.kind === 'companion' ? ' · ' + t('lan.aiTag') : ''),
           value:
-            fmtCompact(value) +
+            total +
             (per === null ? '' : ' · ' + rateLabel(p.mode, per)) +
             (death ? ' · ' + fmtClock(death.time) : ''),
+          spokenValue:
+            per !== null && (p.mode === 'healing' || p.mode === 'damage')
+              ? total + ' · ' + accessibleRateLabel(p.mode, per)
+              : undefined,
           fraction: max ? value / max : 0,
           self,
           style: roleStyle(getClass(e.classKey ?? e.role ?? 'dps')),
@@ -160,6 +165,8 @@ export class TallyDock {
       if (!data) return;
       line.name.set(data.name);
       line.number.set(data.value);
+      const label = (data.name + ' ' + (data.spokenValue ?? data.value)).trimEnd();
+      if (line.el.ariaLabel !== label) line.el.ariaLabel = label;
       line.bar.set(data.fraction);
       flag(line.el, 'is-self', !!data.self);
       if (data.style && line.el.getAttribute('style') !== data.style) line.el.setAttribute('style', data.style);

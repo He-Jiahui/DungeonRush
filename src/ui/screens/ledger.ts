@@ -1,7 +1,7 @@
 import type { ISessionView } from '../../core/types';
 import { t } from '../../i18n';
 import { fmtPercent } from '../../i18n/numbers';
-import { MODES, type TallyMode, type TallyRow } from '../../tally/types';
+import { MODES, type DeathRecap, type TallyMode, type TallyRow } from '../../tally/types';
 import type { UiCtx } from '../context';
 import { h } from '../dom';
 import { fmtClock, fmtCompact, fmtInt } from '../format';
@@ -92,6 +92,8 @@ export class LedgerPage {
   readonly el = h('section', { class: 'dr-tally-details' });
   private controls = h('div', { class: 'dr-tally-controls' });
   private data = h('div', { class: 'dr-tally-details' });
+  private recaps = h('section', { hidden: true }, h('h3', null, t('tally.lastMoments')));
+  private entries = new Map<number, HTMLDetailsElement>();
   private selected: string;
   private actor: number;
   private cut = 'source';
@@ -120,7 +122,7 @@ export class LedgerPage {
         )
         .join(' / '),
     );
-    this.el.append(this.controls, hints, this.data);
+    this.el.append(this.controls, hints, this.data, this.recaps);
     this.renderControls();
     this.refresh(true);
   }
@@ -140,6 +142,9 @@ export class LedgerPage {
       : s.options.partyMode === 'solo'
         ? ['mine', 'hidden']
         : ['party', 'mine', 'hidden'];
+    const focused = document.activeElement;
+    const controlKey =
+      focused instanceof HTMLSelectElement && this.controls.contains(focused) ? focused.dataset.k : null;
     this.controls.replaceChildren(
       select(
         t('tally.mode'),
@@ -190,6 +195,31 @@ export class LedgerPage {
           },
         ),
       );
+    if (controlKey)
+      this.controls.querySelector<HTMLSelectElement>(`[data-k="${controlKey}"]`)?.focus({ preventScroll: true });
+  }
+  private updateRecaps(visible: readonly DeathRecap[]) {
+    const ids = new Set(visible.map((r) => r.id));
+    for (const [id, entry] of this.entries) {
+      if (ids.has(id)) continue;
+      if (entry.contains(document.activeElement))
+        this.controls.querySelector<HTMLSelectElement>('[data-k="ledger-scope"]')?.focus({ preventScroll: true });
+      entry.remove();
+      this.entries.delete(id);
+    }
+    // Recaps are chronological and immutable. Insert missing entries without detaching survivors.
+    let next: HTMLDetailsElement | null = null;
+    for (let i = visible.length - 1; i >= 0; i--) {
+      const recap = visible[i];
+      let entry = this.entries.get(recap.id);
+      if (!entry) {
+        entry = recapEntry(this.s, recap);
+        this.recaps.insertBefore(entry, next);
+        this.entries.set(recap.id, entry);
+      }
+      next = entry;
+    }
+    this.recaps.hidden = visible.length === 0;
   }
   refresh(force = false) {
     const { s, ctx } = this,
@@ -276,14 +306,6 @@ export class LedgerPage {
       ),
     );
     const recaps = view.recaps().filter((r) => r.actor === this.actor && (id === 0 || r.spanId === id));
-    if (recaps.length)
-      this.data.append(
-        h(
-          'section',
-          null,
-          h('h3', null, t('tally.lastMoments')),
-          recaps.map((r) => recapEntry(s, r)),
-        ),
-      );
+    this.updateRecaps(recaps);
   }
 }

@@ -66,3 +66,54 @@ export async function tallyControls(page, check) {
     JSON.stringify({ median: costs[6], p95: costs[11], samples: costs }),
   );
 }
+
+// Exercise the mounted UI with the same host writer and client mirror used by LAN.
+export async function tallyRefresh(browser, check) {
+  const { build } = await import('esbuild');
+  const bundle = await build({
+    entryPoints: ['tests/ui/tallyRefreshFixture.ts'],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    globalName: 'tallyFixture',
+  });
+  const page = await browser.newPage();
+  try {
+    await page.addScriptTag({ content: bundle.outputFiles[0].text });
+    await page.evaluate(() => { window.fixture = tallyFixture.mount(); });
+    const recap = page.locator('details');
+    await recap.locator('summary').focus();
+    await page.keyboard.press('Enter');
+    const originalRecap = await recap.elementHandle();
+    if (!(await originalRecap.evaluate((el) => el.open))) throw Error('Enter did not open the recap');
+    const totals = page.locator('table').first().locator('tbody td');
+    const before = await totals.allTextContents();
+    await wait(550);
+    const [from, to] = await page.evaluate(() => window.fixture.advance());
+    const after = await totals.allTextContents();
+    check(
+      'LAN delta updates Ledger totals',
+      to > from && before.join() !== after.join(),
+      `revision ${from} to ${to}, totals ${before} to ${after}`,
+    );
+    check(
+      'Last Moments stays open with keyboard focus on the same recap',
+      await originalRecap.evaluate((el) => el.isConnected && el.open && el.querySelector('summary') === document.activeElement),
+      await page.evaluate(() => document.activeElement.tagName),
+    );
+    for (const [mode, short, long] of [
+      ['damage', 'DPS', 'damage per second'],
+      ['healing', 'HPS', 'healing per second'],
+    ]) {
+      await page.locator('[data-k=ledger-mode]').selectOption(mode);
+      await page.evaluate(() => window.fixture.refreshDock());
+      const row = page.locator('.dr-tally-row:visible').first();
+      const text = await row.innerText();
+      const accessible = await row.ariaSnapshot();
+      check('Live ' + short + ' row exposes ' + long, text.includes(short) && accessible.includes(long),
+        JSON.stringify({ text, accessible }));
+    }
+  } finally {
+    await page.close();
+  }
+}

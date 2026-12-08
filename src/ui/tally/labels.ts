@@ -3,7 +3,7 @@ import { getEnemy, hasEnemy } from '../../core/registry';
 import { t, tc } from '../../i18n';
 import type { Span, TallyMode } from '../../tally/types';
 import { abilityName, bossName, entityName, roomName, statusName } from '../content';
-import { comboName, fmtCompact } from '../format';
+import { comboName, fmtCompact, fmtInt } from '../format';
 
 export const modeLabel = (mode: TallyMode) => t(`tally.mode.${mode}`);
 export function actorLabel(s: ISessionView, e: ReplicatedEntity) {
@@ -44,4 +44,8 @@ export function rateLabel(mode: TallyMode, value: number) {
   return mode === 'taken'
     ? t('fmt.unit.perSecond', { v })
     : v + ' ' + t(mode === 'healing' ? 'tally.unit.hps' : 'tally.unit.dps');
+}
+
+export function accessibleRateLabel(mode: 'healing' | 'damage', value: number) {
+  return t(mode === 'healing' ? 'tally.unit.hpsLong' : 'tally.unit.dpsLong') + ' ' + fmtInt(value);
 }

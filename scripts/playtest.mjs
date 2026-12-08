@@ -2,7 +2,7 @@
 // Chrome, runs window.__omGame.runSelfTests(), captures screenshots into playtest-out/, and exits non-zero on any
 // console error, failed self-test or failed assertion. Usage: npm run playtest [-- --headed] [--keep]
 import { partyLayouts, soloEntries } from './playtest-party.mjs';
-import { tallyControls } from './playtest-tally.mjs';
+import { tallyControls, tallyRefresh } from './playtest-tally.mjs';
 import { walkLocale, switchLive } from './playtest-i18n.mjs';
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
@@ -37,6 +37,7 @@ await sleep(600);
 
 const browser = await chromium.launch({ channel: 'chrome', headless: !headed, args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 try {
+  await tallyRefresh(browser, check);
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });

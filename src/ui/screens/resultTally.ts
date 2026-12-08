@@ -6,7 +6,7 @@ import { bossName, memberName, roomName } from '../content';
 import type { UiCtx } from '../context';
 import { h } from '../dom';
 import { fmtClock, fmtCompact, fmtInt } from '../format';
-import { modeLabel, rateLabel, sourceLabel } from '../tally/labels';
+import { accessibleRateLabel, modeLabel, rateLabel, sourceLabel } from '../tally/labels';
 import { rate } from '../tally/model';
 import { scopeFor } from '../tally/postRun';
 import { recapEntry } from '../tally/recap';
@@ -123,13 +123,13 @@ export function enrichResult(ctx: UiCtx, result: RunResult, summary: TallySummar
         if (bar) bar.style.transform = 'scaleX(' + val / Math.max(1, ...values.map((v) => v[j])) + ')';
         cell.querySelector('small')?.remove();
         const per = rate(mode, val, scope.span.fightTime);
-        if (j < 2 && per !== null)
+        if ((mode === 'damage' || mode === 'healing') && per !== null)
           cell.append(
             h(
               'small',
               {
                 class: 'dr-tally-rate',
-                'aria-label': t(mode === 'healing' ? 'tally.unit.hpsLong' : 'tally.unit.dpsLong') + ' ' + fmtInt(per),
+                'aria-label': accessibleRateLabel(mode, per),
               },
               rateLabel(mode, per),
             ),
