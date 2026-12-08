@@ -51,7 +51,7 @@ test('a version-1 save loads with fresh progress for every later class and defau
     assert.deepEqual(rp.talents, {}, k);
     for (const slot of GEAR_SLOTS) {
       const it = rp.gear[slot];
-      assert.ok(it && it.rarity === 'common' && it.uid === 'starter-' + k + '-' + slot, k + ' ' + slot + ' starter piece');
+      assert.ok(it && it.grade === 'white' && it.uid === 'starter-' + k + '-' + slot, k + ' ' + slot + ' starter piece');
       const base = getItemBase(it.baseId)!;
       assert.ok(base.role === undefined || base.role === CLASS_ROLE[k], k + ' wears its seat\'s starter base');
     }
@@ -77,7 +77,7 @@ test('round-trip keeps lastClass, companions and per-class progress', () => {
   p.roles[ALT.dps].xp = 12;
   meta.saveProfile(p);
   const saved = JSON.parse(store.get(PROFILE_KEY)!);
-  assert.equal(saved.version, 1, 'still a version-1 save, so a version-1 build can read it');
+  assert.equal(saved.version, 2, 'wire-incompatible gear uses the next save version');
   assert.ok(saved.roles.tank && saved.roles.dps && saved.roles.healer, 'version-1 keys are still there');
   assert.equal(saved.lastRole, CLASS_ROLE[saved.lastClass as ClassKey], 'lastRole stays the seat of lastClass');
   const back = meta.loadProfile();

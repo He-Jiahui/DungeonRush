@@ -1,3 +1,4 @@
+import {itemRecord} from '../data/gear/record';
 import { catalogHash, contentHash } from './contentHash';
 import { PROTOCOL, type ClientMessage, type ServerMessage } from './protocol';
 import { parse } from './replicate';
@@ -107,7 +108,7 @@ export class LanClient {
   }
   send(m: ClientMessage) {
     if (this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(m));
+      this.ws.send(JSON.stringify(m,itemRecord));
       return true;
     }
     return false;

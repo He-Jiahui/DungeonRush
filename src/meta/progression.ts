@@ -1,3 +1,7 @@
+import {gearConversions} from '../data/gear/conversions';
+import {SLOT_WEIGHT} from '../data/gear/budget';
+import {mainPool} from '../data/gear/lines';
+import {gradedItem} from '../data/items';
 import { equippedSlots, specOf } from '../core/specs';
 import {timingTags} from '../core/abilityTags';
 import type { MemberOptions, SpecIndex } from '../core/types';
@@ -26,7 +30,7 @@ import { CLASS_APTITUDE, CLASS_ROLE, GEAR_SLOTS, EQUIPPED_SLOTS } from '../core/
 import { getAbility, getClass, getStatus, hasStatusDef } from '../core/registry';
 import { applyStatMods } from '../core/stats';
 import { COMPANION_TALENT_ORDER, RARITY, STARTER_BASES, STARTER_ILVL, getItemBase, makeItem, perkActiveFor, registerClassContent } from '../data';
-import { gearForRole, gearScore } from './gear';
+import { gearForRole, gearScore, standardMain } from './gear';
 
 export const LEVEL_CAP = 20;
 /** per-level growth of the class base (not of gear) */
@@ -176,17 +180,17 @@ export function levelStats(cls: ClassDef, level: number): Stats {
 
 interface Build { cls: ClassDef; level: number; talents: Record<string, number>; gear: Item[] }
 
-function buildStats(b: Build): Stats {
+function buildStats(b: Build,fixedReserve=false): Stats {
   const mods: StatMod[] = [];
   for (const it of b.gear) {
-    for (const m of it.stats) if (Number.isFinite(m.add ?? 0) && Number.isFinite(m.mul ?? 1)) mods.push(m);
+    for (const m of it.stats) if (Number.isFinite(m.add ?? 0) && Number.isFinite(m.mul ?? 1)) mods.push(fixedReserve && !it.legacy && m.stat==='maxResource'?{stat:'resourceRegen',add:(m.add??0)*.04}:m);
     if (it.perk?.mods && perkActiveFor(it, b.cls.key)) rankedStatMods(it.perk.mods, 1, mods);
   }
   for (const t of b.cls.talents) {
     const rank = b.talents[t.id] ?? 0;
     if (rank > 0) rankedStatMods(t.mods, rank, mods);
   }
-  return applyStatMods(levelStats(b.cls, b.level), mods);
+  return applyStatMods(levelStats(b.cls, b.level), gearConversions(mods));
 }
 
 function equippedItems(gear: Record<GearSlot, Item | null>): Item[] {
@@ -209,12 +213,13 @@ export function companionBuild(p: Profile, cls: ClassKey, playerCls: ClassKey, i
 }
 function averageBuild(cls: ClassKey, level: number, score: number,index:SpecIndex=0): Build {
   const ilvl = Math.max(STARTER_ILVL, Math.round(score * COMPANION_GEAR_FRACTION));
-  const rarity = ilvl > STARTER_ILVL ? 'rare' : 'common';
+  const grade = ilvl > STARTER_ILVL ? 'blue' : 'white';
   const gear: Item[] = [];
   for (const slot of GEAR_SLOTS) {
     const base = getItemBase(STARTER_BASES[specOf({classKey:cls,spec:index}).role][slot]);
     if (!base) continue;
-    gear.push(makeItem('companion-' + cls + '-' + slot, base, rarity, ilvl, base.secondaries.slice(0, RARITY[rarity].lines - 1)));
+    const main=standardMain(cls,slot,specOf({classKey:cls,spec:index}).role,index);
+    gear.push(gradedItem('companion-'+cls+'-'+slot,base,grade,ilvl,[{attr:main,q:1},...grade==='blue'?[{attr:'resolve' as const,q:1}]:[]]));
   }
   return { cls: classFor(cls), level, talents: autoTalents(cls, level,index), gear };
 }
@@ -222,7 +227,7 @@ function averageBuild(cls: ClassKey, level: number, score: number,index:SpecInde
 /** sheet stats: class base + level + gear + talent/perk stat mods. Passive statuses are applied by the sim at spawn, so they are not folded in here. */
 export function computeStats(p: Profile, cls: ClassKey): Stats {
   const b=playerBuild(p,cls),spec=specOf({classKey:cls,spec:p.roles[cls].spec ?? 0});
-  return buildStats({...b,cls:{...b.cls,baseStats:spec.baseStats}});
+  return buildStats({...b,cls:{...b.cls,baseStats:spec.baseStats}},spec.resourceCapFixed);
 }
 
 // ───────── ability resolution ─────────
@@ -385,7 +390,7 @@ export function buildMemberSpec(p: Profile, cls: ClassKey, opts: MemberOptions):
 }
 export function humanAverageBuild(summaries: RoleSummary[], cls: ClassKey,index:SpecIndex=0) {
   const level = Math.round(summaries.reduce((sum,s)=>sum+s.level,0)/summaries.length);
-  const score = summaries.reduce((sum,s)=>sum+equippedItems(s.gear).reduce((n,i)=>n+i.ilvl,0),0)/summaries.length/GEAR_SLOTS.length;
+  const score = summaries.reduce((sum,s)=>sum+equippedItems(s.gear).reduce((n,i)=>n+i.ilvl*SLOT_WEIGHT[i.slot],0),0)/summaries.length/4.8;
   return averageBuild(cls,level,score,index);
 }
 export function companionBuildFromHumans(summaries: RoleSummary[], cls: ClassKey, index:SpecIndex=0, loan?: Item[]) {
@@ -415,7 +420,7 @@ function memberSpec(cls: ClassKey,b:Build,isPlayer:boolean,index:SpecIndex=0,ids
     name: b.cls.name,
     isPlayer,
     damageMods: mods.flatMap(({mod,rank}) => mod.kind === 'damage' ? [rankedDamageMod(mod.mod,rank)] : []),
-    stats: buildStats({...b,cls:{...b.cls,baseStats:spec.baseStats}}),
+    stats: buildStats({...b,cls:{...b.cls,baseStats:spec.baseStats}},spec.resourceCapFixed),
     abilities: kitAbilityIds(b.cls,loadout).map((id) => resolveAbility(id, mods)),
     loadout,
     visual: cloneDeep({...b.cls.visual,...spec.visual}),

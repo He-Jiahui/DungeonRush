@@ -377,7 +377,8 @@ test('gear tables: starter bases exist per role and slot, perks are well-formed'
       assert.ok(base && base.slot === slot && (base.role === undefined || base.role === role), role + '/' + slot);
     }
   }
-  for (const b of ITEM_BASES) assert.ok(!b.secondaries.includes(b.main) && b.secondaries.length >= 3, b.id);
+  // Only the historical four slots use the frozen rarity secondary pools.
+  for (const b of ITEM_BASES.filter(b=>['weapon','armor','charm','relic'].includes(b.slot))) assert.ok(!b.secondaries.includes(b.main) && b.secondaries.length >= 3, b.id);
   for (const p of PERKS) assert.ok(p.mods.length > 0 && p.name && p.description, p.id);
   // every class perk belongs to a registered class, and a seat base can roll it (shared bases never roll class perks)
   for (const p of PERKS) if (p.cls) assert.ok(hasClass(p.cls), p.id + ' class registered');

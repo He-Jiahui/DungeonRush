@@ -25,12 +25,12 @@ export interface LoanPiece {
 }
 export type SeatGear = Record<GearSlot, LoanPiece>;
 export type GearPlan = Partial<Record<PartySeat, SeatGear>>;
-const rarity = { common: 0, rare: 1, epic: 2, mythic: 3 };
+import {GRADE_ORDER,SLOT_WEIGHT} from '../data/gear/budget';
 const priority = { standard: 0, bag: 1, equipped: 2 };
 export function comparePieces(a: LoanPiece, b: LoanPiece, cls: ClassKey) {
   return (
     b.item.ilvl - a.item.ilvl ||
-    rarity[b.item.rarity] - rarity[a.item.rarity] ||
+    GRADE_ORDER.indexOf(b.item.grade) - GRADE_ORDER.indexOf(a.item.grade) ||
     b.item.upgrade - a.item.upgrade ||
     Number(perkActiveFor(b.item, cls)) - Number(perkActiveFor(a.item, cls)) ||
     priority[b.source] - priority[a.source] ||
@@ -104,4 +104,4 @@ export function lanGearPlan(seats: SeatSpec[], picks: Partial<CompanionPicks>, s
 }
 export const plannedItems = (gear: SeatGear) => GEAR_SLOTS.map((slot) => gear[slot].item);
 export const planScore = (gear: SeatGear) =>
-  Math.round(plannedItems(gear).reduce((sum, it) => sum + it.ilvl, 0) / GEAR_SLOTS.length);
+  Math.round(plannedItems(gear).reduce((sum, it) => sum + it.ilvl*SLOT_WEIGHT[it.slot], 0) / 4.8);

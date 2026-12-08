@@ -12,7 +12,7 @@ import { h } from '../dom';
 import { bindEditor } from './binds';
 
 type NumKey = 'masterVolume' | 'sfxVolume' | 'musicVolume' | 'shake' | 'mouseSensitivity' | 'fov';
-type BoolKey = 'reduceMotion'|'reduceFlash' | 'invertY' | 'showDamageNumbers';
+type BoolKey = 'threatProximity'|'reduceMotion' | 'reduceFlash' | 'invertY' | 'showDamageNumbers';
 
 interface SliderSpec { key: NumKey; label: LabelKey; min: number; max: number; step: number; fmt: (v: number) => string; hint?: LabelKey }
 
@@ -28,6 +28,7 @@ const SLIDERS: Record<NumKey, SliderSpec> = {
 };
 
 const TOGGLES: Record<BoolKey, { label: LabelKey; hint: LabelKey }> = {
+  threatProximity:{label:'hud.threatProximity',hint:'hud.threatHint'},
   reduceMotion:{label:'settings.reduceMotion',hint:'settings.reduceMotionHint'},
   reduceFlash: { label: 'settings.reduceFlashing', hint: 'settings.replacesScreenFlashesAndPulses' },
   invertY: { label: 'settings.invertCameraY', hint: 'settings.mouseUpLooksDown' },
@@ -163,6 +164,7 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?:
       }).el,
       toggle('reduceMotion'),
       toggle('reduceFlash'),
+      toggle('threatProximity'),
     ),
     h(
       'fieldset',

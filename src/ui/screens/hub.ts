@@ -1,3 +1,4 @@
+import {currencyGlyph} from '../glyphs';
 import { choiceFocus } from '../choiceStrip';
 import { buildRecords } from './records';
 import type { LabelKey } from '../../i18n/types';
@@ -168,7 +169,7 @@ export class HubScreen {
       return btn;
     }));
     const p = ctx.app.profile;
-    this.shards.textContent = '\u25C6 ' + fmtInt(p.shards);
+    this.shards.replaceChildren(currencyGlyph('shards',tr('gear.shards')),' ',fmtInt(p.shards));
     const free = ctx.app.meta.talentPoints(p, state.classKey).free;
     this.freePts.hidden = free <= 0;
     this.freePts.textContent = String(free);

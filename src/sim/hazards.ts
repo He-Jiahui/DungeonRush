@@ -73,10 +73,12 @@ export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, seria
   const yaw = finiteOr(spec.yaw ?? 0, 0);
   const pos = { x: spec.pos.x, z: spec.pos.z };
   const shape = resolveShape(def.shape, pos, yaw, pos, null) ?? { kind: 'circle' as const, pos, yaw, radius: 1 };
+  if(owner?.stats.reach){if(shape.radius)shape.radius*=1+owner.stats.reach;if(shape.outer)shape.outer*=1+owner.stats.reach;if(shape.inner)shape.inner*=1+owner.stats.reach;}
+  const duration=Math.max(0,def.duration)*(1+(owner?.stats.linger??0));
   const delay = Math.max(0, def.delay ?? 0);
   const z: Zone = {
     id: w.nextHazardId++, ownerId: spec.ownerId, team: spec.team, abilityId: spec.abilityId, shape,
-    delayLeft: delay, delay, timeLeft: Math.max(0, def.duration), duration: Math.max(0, def.duration), tickLeft: 0,
+    delayLeft: delay, delay, timeLeft:duration,duration, tickLeft: 0,
     def, school: spec.school ?? 'physical', followId: spec.followId ?? null, amountMult: spec.amountMult ?? 1,
   };
   const m = meta(w, z.id, owner ?? w.getEntity(spec.ownerId) ?? null, serial);
@@ -278,7 +280,7 @@ function tickZone(w: World, z: Zone, m: HazardMeta): void {
   }
   const serial = w.newSerial();
   const base: EffectCtx = {
-    caster: owner, abilityId: z.abilityId, statusId: m.statusId, boundBite: !!hold, origin: { ...shape.pos }, yaw: z.shape.yaw,
+    caster: owner, zoneTick:true, abilityId: z.abilityId, statusId: m.statusId, boundBite: !!hold, origin: { ...shape.pos }, yaw: z.shape.yaw,
     aimPoint: { ...shape.pos }, target: null, amountMult: z.amountMult,
   };
   const each = z.def.onTick.filter(perTarget);

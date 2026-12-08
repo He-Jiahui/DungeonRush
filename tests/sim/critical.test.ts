@@ -1,7 +1,7 @@
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { arena, member, dummy, status, resetContent, ofType, run } from './helpers';
-import { sanitizeItem } from '../../src/meta/profile';
+import { upgradeV1Item,sanitizeItem } from '../../src/meta/profile';
 beforeEach(resetContent);
 test('fixed Critical and crit-only Gather; disabled crit preserves RNG stream', () => {
   const { world } = arena(),
@@ -60,7 +60,7 @@ for (const baseId of ['rlc.duelist', 'wpn.gloamfangs', 'wpn.thornpair', 'chm.kee
       rarity: 'rare',
       stats: [{ stat: main ? 'critMult' : 'power' }, { stat: main ? 'crit' : 'critMult' }],
     };
-    const item = sanitizeItem(saved)!;
+    const item = sanitizeItem(upgradeV1Item(saved))!;
     assert.equal(item.stats.length, 2);
     assert.equal(item.stats[main ? 0 : 1].stat, 'critBonus');
     assert.equal(item.stats[main ? 0 : 1].add, main ? 0.09 : 0.045);

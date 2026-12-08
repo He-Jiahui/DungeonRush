@@ -1,3 +1,7 @@
+import {attrMark} from './glyphs/attr/marks';
+import {isAttribute,isAdvanced,isSecondary,ADVANCED} from '../data/gear/attributes';
+import {skillGlyphDef,glyph,symbol,roleMark,gearGlyph} from './glyphs';
+import {getItemBase} from '../data/items';
 import { abilityDesc, abilityName, className, initial, itemName, perkDesc, perkName } from './content';
 import { t, t as tr } from '../i18n';
 /** Reusable presentation pieces shared by several screens (ability rows, class switch, item cells and details). */
@@ -9,7 +13,7 @@ import {missingAbility} from '../meta/specPick';
 import type { UiCtx } from './context';
 import { h } from './dom';
 import {
-  fmtStatDelta, fmtStatMod, hex, prettyId, rarityLabel, rgbTriplet, ROLE_GLYPH, roleLabel, SLOT_GLYPH, slotLabel,
+  fmtStatDelta, fmtStatMod, hex, prettyId, rarityLabel, rgbTriplet, roleLabel, slotLabel,
   statLabel, statHigherIsBetter,
 } from './format';
 
@@ -47,26 +51,16 @@ function tagLabel(id: string) {
   return key ? t(key) : undefined;
 }
 
-const TAG_GLYPH: [string, string][] = [
-  ['dodge', '\u{1F4A8}'], ['ultimate', '\u2728'], ['interrupt', '\u270B'], ['heal', '\u271A'], ['taunt', '\u{1F4E2}'],
-  ['defensive', '\u{1F6E1}\uFE0F'], ['mobility', '\u27A4'], ['detonator', '\u{1F4A5}'], ['primer', '\u{1F3AF}'], ['heavy', '\u{1F528}'],
-  ['ranged', '\u{1F3F9}'], ['basic', '\u2694\uFE0F'],
-];
-
 export function abilityDef(id: string | undefined): AbilityDef | undefined {
   return id && hasAbility(id) ? getAbility(id) : undefined;
 }
 
 export { abilityName } from './content';
 
-export function abilityGlyph(def: AbilityDef | undefined): string {
-  if (!def) return '\u00B7';
-  if (def.icon) return def.icon;
-  const tags = def.tags ?? [];
-  for (const [tag, glyph] of TAG_GLYPH) if (tags.includes(tag)) return glyph;
-  return initial(abilityName(def));
+export function abilityGlyph(def:AbilityDef|undefined) {
+  return def?glyph(skillGlyphDef(def),abilityName(def),48):document.createTextNode('');
 }
-
+export const roleGlyph=(r:Role)=>glyph(symbol(roleMark[r]),roleLabel(r),24);
 export function tagChips(def: AbilityDef): HTMLElement[] {
   const out: HTMLElement[] = (def.hudTags??[]).map(tag => {
     const label = t(`hud.role.${tag}`);
@@ -151,15 +145,12 @@ export function classSwitch(ctx: UiCtx, selected: ClassKey, onPick: (cls: ClassK
         ctx.sfx('click');
         onPick(cls.key);
       },
-    }, h('span', { class: 'dr-seg-glyph', 'aria-hidden': 'true' }, ROLE_GLYPH[cls.role]), className(cls), h('small', null, roleLabel(cls.role))));
+    }, h('span', { class: 'dr-seg-glyph', 'aria-hidden': 'true' }, roleGlyph(cls.role)), className(cls), h('small', null, roleLabel(cls.role))));
   }
   return group;
 }
 
-export function itemGlyph(item: Item): string {
-  return item.icon ?? SLOT_GLYPH[item.slot];
-}
-
+export function itemGlyph(item:Item){return gearGlyph(item.slot,itemName(item),item.baseId,item.grade,getItemBase(item.baseId)?.role,item.specials?.length??0);}
 /** a square inventory cell; the caller wires the click */
 /** whether the class may wear the item (tried on a scratch copy of the profile, so the real one is untouched) */
 export function canEquip(ctx: UiCtx, cls: ClassKey, uid: string): boolean {
@@ -172,9 +163,9 @@ export function itemCell(ctx: UiCtx, item: Item, opts: { selected?: boolean; fre
   const cap = Math.max(0, Math.min(10, opts.cap));
   for (let i = 0; i < cap; i++) pips.appendChild(h('i', { class: i < item.upgrade ? 'on' : '' }));
   const btn = h('button', {
-    class: 'dr-item dr-r-' + item.rarity + (opts.selected ? ' is-selected' : '') + (opts.fresh ? ' is-new' : ''),
+    class: 'dr-item dr-r-' + item.grade + (opts.selected ? ' is-selected' : '') + (opts.fresh ? ' is-new' : ''),
     type: 'button',
-    'aria-label': tr('gear.itemLevel', { name: itemName(item), rarity: rarityLabel(item.rarity), slot: slotLabel(item.slot), ilvl: item.ilvl, fresh: (opts.fresh ? tr('gear.new') : '') }),
+    'aria-label': tr('gear.itemLevel', { name: itemName(item), rarity: rarityLabel(item.grade), slot: slotLabel(item.slot), ilvl: item.ilvl, fresh: (opts.fresh ? tr('gear.new') : '') }),
     'aria-pressed': String(!!opts.selected),
     onclick: () => {
       ctx.sfx('click');
@@ -197,13 +188,17 @@ export interface StatDelta { stat: StatKey; before: number; after: number }
  */
 export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null, viewer?: ClassKey): HTMLElement {
   const cap = ctx.app.meta.upgradeCap(item);
-  const lines = h('ul', { class: 'dr-statlines' }, item.stats.map((m) => h('li', null, fmtStatMod(m))));
+  const sheet=viewer?ctx.app.meta.computeStats(ctx.app.profile,viewer):null;
+  const lines=h('ul',{class:'dr-statlines'},item.stats.map(m=>{
+    const key=m.stat;const label=statLabel(key);const txt=fmtStatMod(m);const attr=isAttribute(key)?attrMark[key]:key==='power'?'edge':key==='armor'?'armor':key==='haste'?'clock':'sigil';
+    const capped=isAdvanced(key)&&sheet&&(sheet[key]??0)>=ADVANCED[key].cap;
+    return h('li',{class:'dr-property '+(isAdvanced(key)?'advanced':isSecondary(key)?'secondary':'primary')+(capped?' at-cap':'')},glyph(symbol(attr),label,16),h('b',null,txt.replace(label,'').trim()),' ',label); }));
   const perkCls = perkClassOf(item);
   const inert = !!perkCls && !!viewer && perkCls !== viewer;
   const missing=!inert&&viewer&&item.perk?missingAbility(item.perk.mods??[],new Set(ctx.app.meta.buildMemberSpec(ctx.app.profile,viewer,{isPlayer:true}).abilities.map(a=>a.id))):undefined;
   const perk = item.perk
     ? h('div', { class: 'dr-perk' + (inert||missing ? ' is-inert' : '') },
-      h('b', null, '\u2726 ' + perkName(item.perk)),
+      h('b', null, glyph(symbol(inert||missing?'pin':'sigil'),perkName(item.perk),16),' ',perkName(item.perk)),
       perkCls ? h('span', { class: 'dr-perk-cls', 'data-k': 'perk-cls' }, t('gear.classOnly', { name: classKeyName(ctx, perkCls) })) : null,
       h('p', null, perkDesc(item.perk)),
       missing?h('p',{class:'dr-perk-inert'},t('talents.inactive',{ability:abilityName(missing)})):null,
@@ -224,12 +219,12 @@ export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null, v
         : h('div', { class: 'dr-muted' }, tr('gear.noChangeToYourSheet')),
     );
   }
-  return h('div', { class: 'dr-item-detail dr-r-' + item.rarity },
+  return h('div', { class: 'dr-item-detail dr-r-' + item.grade },
     h('div', { class: 'dr-item-detail-head' },
       h('span', { class: 'dr-item-glyph big', 'aria-hidden': 'true' }, itemGlyph(item)),
       h('div', null,
-        h('div', { class: 'dr-item-name' }, itemName(item)),
-        h('div', { class: 'dr-item-sub' }, tr('gear.itemLevelUpgrades', { rarity: rarityLabel(item.rarity), slot: slotLabel(item.slot), ilvl: item.ilvl, upgrade: item.upgrade, cap })),
+        h('div',{class:'dr-item-name'},itemName(item),item.legacy?h('small',{class:'dr-heritage'},tr('gear.legacy')):null),
+        h('div', { class: 'dr-item-sub' }, tr('gear.itemLevelUpgrades', { rarity: rarityLabel(item.grade), slot: slotLabel(item.slot), ilvl: item.ilvl, upgrade: item.upgrade, cap })),
       ),
     ),
     lines,

@@ -1,3 +1,4 @@
+import {ADVANCED,isAttribute} from '../data/gear/attributes';
 import type { DamageMod } from '../core/damage';
 import { t, tc, prettyId } from '../i18n';
 import { fmtDecimal, fmtInt, fmtPercent } from '../i18n/numbers';
@@ -8,7 +9,7 @@ export { fmtInt };
  */
 import { aptitude } from '../core/damage';
 import { CLASS_APTITUDE, type ClassKey, type Stats } from '../core/types';
-import type { GearSlot, Rarity, Role, StatKey, StatMod, TalentMod } from '../core/types';
+import type { GearSlot, Grade, Role, StatKey, StatMod, TalentMod } from '../core/types';
 
 /** 0xRRGGBB → "#rrggbb" */
 export function hex(color: number): string {
@@ -102,19 +103,11 @@ const ROLE_LABEL_KEYS = {
 export function roleLabel(id: Role) {
   return t(ROLE_LABEL_KEYS[id]);
 }
-export const ROLE_GLYPH: Record<Role, string> = { tank: '\u{1F6E1}\uFE0F', dps: '\u2694\uFE0F', healer: '\u271A' };
 
-export const RARITY_ORDER: readonly Rarity[] = ['common', 'rare', 'epic', 'mythic'];
-const RARITY_LABEL_KEYS = {
-  common: 'fmt.rarity.common',
-  rare: 'fmt.rarity.rare',
-  epic: 'fmt.rarity.epic',
-  mythic: 'fmt.rarity.mythic',
-} as const;
-export function rarityLabel(id: Rarity) {
-  return t(RARITY_LABEL_KEYS[id]);
-}
+export {GRADE_ORDER as RARITY_ORDER} from '../data/gear/budget';
+export function rarityLabel(id:Grade){return t(`fmt.grade.${id}`);}
 const SLOT_LABEL_KEYS = {
+  helm:'fmt.slot.helm',grips:'fmt.slot.grips',boots:'fmt.slot.boots',signet:'fmt.slot.signet',
   weapon: 'fmt.slot.weapon',
   armor: 'fmt.slot.armor',
   charm: 'fmt.slot.charm',
@@ -123,7 +116,6 @@ const SLOT_LABEL_KEYS = {
 export function slotLabel(id: GearSlot) {
   return t(SLOT_LABEL_KEYS[id]);
 }
-export const SLOT_GLYPH: Record<GearSlot, string> = { weapon: '\u{1F5E1}\uFE0F', armor: '\u{1F9E5}', charm: '\u{1F4FF}', relic: '\u{1F52E}' };
 
 // ───────────── stats ─────────────
 
@@ -148,11 +140,11 @@ const STAT_LABEL_KEYS = {
   poise: 'fmt.stat.poise',
 } as const;
 export function statLabel(id: StatKey) {
-  return t(STAT_LABEL_KEYS[id]);
+  return isAttribute(id)?t(`attr.${id}`):t(STAT_LABEL_KEYS[id]);
 }
 
 /** stats stored as fractions (0.1 = 10 %) */
-const FRACTION_STATS: ReadonlySet<StatKey> = new Set<StatKey>(['armor', 'haste', 'crit', 'critBonus', 'gather']);
+const FRACTION_STATS: ReadonlySet<StatKey> = new Set<StatKey>(['armor','haste','crit','critBonus','gather',...Object.keys(ADVANCED) as (keyof typeof ADVANCED)[]]);
 /** stats stored as multipliers around 1 */
 const MULT_STATS: ReadonlySet<StatKey> = new Set<StatKey>(['healPower', 'damageDealtMult', 'damageTakenMult']);
 

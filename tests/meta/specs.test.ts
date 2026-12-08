@@ -1,3 +1,5 @@
+import {legacyKit} from '../fixtures/legacyGear';
+import {GEAR_SLOTS} from '../../src/core/types';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,6 +10,8 @@ import { registerClassContent } from '../../src/data';
 registerClassContent();
 for(const classKey of CLASS_KEYS) test(`${classKey}: heritage resolution matches both complete base snapshots`,()=>{
   const p=newProfile();
+  for(const slot of GEAR_SLOTS)p.roles[classKey].gear[slot]=null;
+  for(const it of legacyKit(classKey))p.roles[classKey].gear[it.slot]=it;
   for (const level of [1,20]) {
     const rp=p.roles[classKey]; rp.level=level; if(level===20) rp.talents=autoTalents(classKey,level);
     const {specId,...kit}=meta.buildMemberSpec(p,classKey,{isPlayer:true});

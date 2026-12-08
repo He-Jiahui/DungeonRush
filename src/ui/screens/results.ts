@@ -1,4 +1,6 @@
 import {pips,glyph} from '../beatLabels';
+import {currencyGlyph} from '../glyphs';
+import {roleGlyph} from '../components';
 import { enrichResult } from './resultTally';
 import { resultSummary } from '../tally/postRun';
 import { className, dungeonName, itemName, memberName } from '../content';
@@ -10,7 +12,7 @@ import type { UiCtx } from '../context';
 import { canEquip, classDefOf, itemDetail, itemGlyph, roleStyle } from '../components';
 import { h } from '../dom';
 import type { HubTab } from './state';
-import { fmtClock, fmtCompact, fmtInt, forcesPercent, nextRunDepth, rarityLabel, ROLE_GLYPH, slotLabel } from '../format';
+import { fmtClock, fmtCompact, fmtInt, forcesPercent, nextRunDepth, rarityLabel, slotLabel } from '../format';
 
 type Verdict = { cls: string; title: string; line: string };
 
@@ -69,7 +71,7 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
     h('tbody', null, result.members.map((m) => {
       const mc = classDefOf(ctx, m.classKey, m.role);
       return h('tr', { class: (result.lan?m.id===result.selfId:m.isPlayer) ? 'is-player' : '', style: mc ? roleStyle(mc) : '' },
-      h('th', { scope: 'row' }, h('span', { class: 'dr-meter-role', 'aria-hidden': 'true' }, ROLE_GLYPH[m.role]), result.lan&&m.human?m.name:memberName(mc?.key ?? m.role, m.isPlayer, m.companionOrdinal),result.lan&&!m.human?h('small',{class:'dr-ai-badge'},tr('lan.aiTag')):null,
+      h('th', { scope: 'row' }, h('span', { class: 'dr-meter-role', 'aria-hidden': 'true' }, roleGlyph(m.role)), result.lan&&m.human?m.name:memberName(mc?.key ?? m.role, m.isPlayer, m.companionOrdinal),result.lan&&!m.human?h('small',{class:'dr-ai-badge'},tr('lan.aiTag')):null,
         mc && mc.name !== m.name ? h('small', { class: 'dr-meter-cls' }, ' ' + className(mc)) : null, (result.lan?m.id===result.selfId:m.isPlayer) ? h('small', null, tr('results.you')) : null),
       cols.map((c) => {
         const val = Number.isFinite(m[c.key]) ? m[c.key] : 0;
@@ -106,11 +108,11 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
         } else ctx.sfx('deny');
       },
     }, wearable ? tr('results.equip') : tr('results.otherSeat'));
-    const card = h('div', { class: 'dr-loot-card dr-r-' + item.rarity },
+    const card = h('div', { class: 'dr-loot-card dr-r-' + item.grade },
       h('span', { class: 'dr-item-glyph big', 'aria-hidden': 'true' }, itemGlyph(item)),
       h('span', { class: 'dr-loot-text' },
         h('b', { class: 'dr-item-name' }, itemName(item)),
-        h('small', null, tr('results.ilvl', { rarity: rarityLabel(item.rarity), slot: slotLabel(item.slot), ilvl: item.ilvl }))),
+        h('small', null, tr('results.ilvl', { rarity: rarityLabel(item.grade), slot: slotLabel(item.slot), ilvl: item.ilvl }))),
       eqBtn);
     ctx.tip.bind(card, () => itemDetail(ctx, item, null, role));
     return card;
@@ -158,7 +160,7 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
       h('section', { class: 'dr-res-rewards' }, h('h3', { class: 'dr-h3' }, tr('results.rewards')),
         reward.unrewarded ? h('p', { class: 'dr-muted', 'data-k': 'res-unrewarded' }, reward.unrewarded === 'assisted' ? tr('results.practiceRunsGrantNothing') : tr('results.abandonedRunsGrantNothing')) : null,
         xpBlock,
-        h('div', { class: 'dr-reward-line' }, h('b', { class: 'dr-shard' }, '+\u25C6 ' + fmtInt(reward.shards)), h('span', null, tr('results.shardsBalance', { value: fmtInt(app.profile.shards) }))),
+        h('div', { class: 'dr-reward-line' }, h('b', { class: 'dr-shard' }, currencyGlyph('shards',tr('gear.shards')),' +',fmtInt(reward.shards)), h('span', null, tr('results.shardsBalance', { value: fmtInt(app.profile.shards) }))),
         reward.items.length ? loot : h('p', { class: 'dr-muted' }, tr('results.noItemsThisTime')),
         steps),
     ),

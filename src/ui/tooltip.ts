@@ -9,11 +9,15 @@ export type TipContent = () => Node | string | null;
 export class Tooltip {
   readonly el: HTMLElement;
   private readonly providers = new WeakMap<Element, TipContent>();
+  private inspect=false;
   private current: Element | null = null;
 
   constructor(private readonly host: HTMLElement) {
     this.el = h('div', { class: 'dr-tip', role: 'tooltip', hidden: true });
     host.appendChild(this.el);
+    window.addEventListener('keydown',e=>{if(e.key==='Alt')this.inspect=true;});
+    window.addEventListener('keyup',e=>{if(e.key==='Alt'){this.inspect=false;this.hide();}});
+    window.addEventListener('blur',()=>{this.inspect=false;this.hide();});
     host.addEventListener('pointerover', (e) => this.onOver(e as PointerEvent));
     host.addEventListener('pointermove', (e) => this.onMove(e as PointerEvent));
     host.addEventListener('pointerout', (e) => this.onOut(e as PointerEvent));
@@ -33,6 +37,7 @@ export class Tooltip {
   }
 
   private find(target: EventTarget | null): Element | null {
+    if(!this.inspect&&!this.host.classList.contains('is-menu')&&target instanceof Element&&target.closest('.dr-hud'))return null;
     let n = target instanceof Element ? target : null;
     while (n && n !== this.host) {
       if (this.providers.has(n)) return n;

@@ -38,10 +38,11 @@ export function entityName(e:ReplicatedEntity) {
   if(e.tier==='boss'||e.tier==='miniboss') return bossName(e.defId);
   return tc('enemy',e.defId,'name',hasEnemy(e.defId)?getEnemy(e.defId).name:undefined);
 }
-export function itemName(item:Pick<Item,'baseId'|'rarity'>) {
+export function itemName(item:Pick<Item,'baseId'|'grade'>) {
   const base=tc('itemBase',item.baseId,'name',getItemBase(item.baseId)?.name);
-  const prefix=RARITY[item.rarity].prefix;
-  return prefix?t('fmt.item.name',{prefix:tc('rarity',item.rarity,'prefix',prefix),base}):base;
+  const old=item.grade==='blue'?'rare':item.grade==='purple'?'epic':item.grade==='yellow'?'mythic':'common';
+  const prefix=RARITY[old].prefix;
+  return prefix?t('fmt.item.name',{prefix:tc('rarity',old,'prefix',prefix),base}):base;
 }
 export const perkName=(p:{id:string})=>tc('perk',p.id,'name',getPerk(p.id)?.name);
 export const perkDesc=(p:{id:string})=>tc('perk',p.id,'description',getPerk(p.id)?.description);

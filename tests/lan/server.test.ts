@@ -56,16 +56,16 @@ function harness() {
     },
   };
 }
-test('with current hashes, the lobby rejects protocol 9 and welcomes protocol 10', () => {
+test('with current hashes, the lobby rejects protocol 10 and welcomes protocol 11', () => {
   const { room } = harness();
-  const current = { ...hello('One'), protocol: 10 };
+  const current = { ...hello('One'), protocol: 11 };
   const messages: ServerMessage[] = [];
   const receive = (m: ServerMessage) => messages.push(m);
-  assert.equal(room.join({ ...current, protocol: 9 }, receive), 'version');
+  assert.equal(room.join({ ...current, protocol: 10 }, receive), 'version');
   assert.equal(room.state().people.length, 0);
   const id = room.join(current, receive);
   assert.equal(typeof id, 'number');
-  assert.ok(messages.some(m => m.type === 'welcome' && m.id === id && m.protocol === 10));
+  assert.ok(messages.some(m => m.type === 'welcome' && m.id === id && m.protocol === 11));
 });
 test('lowest Seal, contested seat, drop-in grace, abandon and replay', () => {
   const { room, join, advance } = harness();
@@ -451,10 +451,11 @@ test('accepting a swap replaces both builds and both bags before the gear plan f
   assert.deepEqual([entity.loadout.a1,entity.loadout.a2,entity.loadout.a3,entity.loadout.a4],skills);
 });
 
-test('revision 6 host refuses otherwise identical earlier rules',async()=>{
+test('revision 7 host refuses otherwise identical earlier rules',async()=>{
   const {RULES_REVISION,rulesFingerprint}=await import('../../src/net/contentHash');
-  const room=new Room(opts(),()=>0);assert.equal(RULES_REVISION,6);
+  const room=new Room(opts(),()=>0);assert.equal(RULES_REVISION,7);
   assert.equal(room.join({...hello('Earlier rules'),contentHash:rulesFingerprint(2)},()=>{}),'version');
+  assert.equal(room.join({...hello('Earlier rules 6'),contentHash:rulesFingerprint(6)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 5'),contentHash:rulesFingerprint(5)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 4'),contentHash:rulesFingerprint(4)},()=>{}),'version');
   assert.equal(typeof room.join(hello('Current rules'),()=>{}),'number');

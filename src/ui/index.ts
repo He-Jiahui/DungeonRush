@@ -68,7 +68,7 @@ class Ui implements UiShell {
       tip,
       modal: this.modal,
       sfx: (name) => this.sfx(name),
-      calm: () => !!this.reducedMotion?.matches || this.app.profile.settings.reduceFlash,
+      calm: () => !!this.reducedMotion?.matches || !!this.app.profile.settings.reduceMotion || this.app.profile.settings.reduceFlash,
       reduceFlash: () => this.app.profile.settings.reduceFlash,
     };
     this.hud = new Hud(this.ctx);

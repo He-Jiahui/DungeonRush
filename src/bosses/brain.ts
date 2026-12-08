@@ -493,6 +493,8 @@ function isTankbuster(self: Entity, abilityId: string): boolean {
   return !!st && !!st.def.tags && st.def.tags.includes('tankbuster');
 }
 
+export const bossThresholds=new Map<string,number[]>();
 export function registerBossBrain(script: BossScript): void {
+  bossThresholds.set(script.id,script.phases.slice(1).map(p=>p.at));
   registerBrain(script.id, (self, world) => new BossBrain(self, world, script));
 }

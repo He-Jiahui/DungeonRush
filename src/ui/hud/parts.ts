@@ -1,5 +1,8 @@
 import {hostileMark} from '../../view/cues';
 import {VERB_PATH} from '../../data/verbGlyphs';
+import { statusMark } from '../glyphs/status/marks';
+import { glyph, symbol, skillGlyphDef } from '../glyphs';
+import type { Mark } from '../glyphs/verb/paths';
 import { abilityName, initial, statusName } from '../content';
 import { getLocale } from '../../i18n';
 import { t as tr } from '../../i18n';
@@ -15,7 +18,12 @@ export class CooldownTxt {
   constructor(private readonly txt: Txt) {}
   /** seconds to show, or a negative / non-finite value to clear */
   set(seconds: number): void {
-    const key = !Number.isFinite(seconds) || seconds < 0 ? -1 : seconds >= 3 ? Math.ceil(seconds) * 100 : Math.round(seconds * 10);
+    const key =
+      !Number.isFinite(seconds) || seconds < 0
+        ? -1
+        : seconds >= 3
+          ? Math.ceil(seconds) * 100
+          : Math.round(seconds * 10);
     if (key === this.key) return;
     this.key = key;
     this.txt.set(key < 0 ? '' : fmtCooldown(seconds));
@@ -55,7 +63,13 @@ export class HpBar {
     this.hold = 0;
   }
 
-  update(dt: number, hp: number, maxHp: number, shield: number, textMode: 'value' | 'pct' | 'none' = 'value'): void {
+  update(
+    dt: number,
+    hp: number,
+    maxHp: number,
+    shield: number,
+    textMode: 'value' | 'pct' | 'none' = 'value',
+  ): void {
     const max = maxHp > 0 && Number.isFinite(maxHp) ? maxHp : 1;
     const frac = Math.max(0, Math.min(1, (Number.isFinite(hp) ? hp : 0) / max));
     this.fill.set(frac);
@@ -72,7 +86,8 @@ export class HpBar {
     const sFrac = Math.max(0, Math.min(1, (Number.isFinite(shield) ? shield : 0) / max));
     // the absorb sits after current hp; when it would overflow, it overlays the end of the bar instead
     const start = frac + sFrac > 1 ? 1 - sFrac : frac;
-    const key = sFrac < 0.002 ? '' : 'translateX(' + (start * 100).toFixed(1) + '%) scaleX(' + sFrac.toFixed(3) + ')';
+    const key =
+      sFrac < 0.002 ? '' : 'translateX(' + (start * 100).toFixed(1) + '%) scaleX(' + sFrac.toFixed(3) + ')';
     if (key !== this.lastShield) {
       this.lastShield = key;
       this.shield.style.transform = key || 'scaleX(0)';
@@ -87,8 +102,10 @@ export class HpBar {
         this.shownHp = shownHp;
         this.shownShield = shR;
         this.shownMax = maxR;
-        if (textMode === 'value') this.text.set(fmtInt(hpR) + (shR >= 1 ? ' (+' + fmtInt(shR) + ')' : '') + ' / ' + fmtInt(max));
-        else if (textMode === 'pct') this.text.set((frac * 100).toFixed(frac < 0.1 && frac > 0 ? 1 : 0) + '%');
+        if (textMode === 'value')
+          this.text.set(fmtInt(hpR) + (shR >= 1 ? ' (+' + fmtInt(shR) + ')' : '') + ' / ' + fmtInt(max));
+        else if (textMode === 'pct')
+          this.text.set((frac * 100).toFixed(frac < 0.1 && frac > 0 ? 1 : 0) + '%');
         else this.text.set('');
       }
     }
@@ -109,6 +126,7 @@ export class CastBar {
   private readonly tag: HTMLElement;
   private readonly glyph = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   private readonly path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  private readonly cue = h('span', { class: 'dr-cast-cue' });
   private interruptedFor = 0;
   private lastAbility = '';
 
@@ -128,7 +146,7 @@ export class CastBar {
     this.path.setAttribute('stroke-width', '7');
     this.path.setAttribute('stroke-linejoin', 'round');
     this.glyph.append(this.path);
-    this.bar.el.append(nameEl, this.glyph, this.tag, timeEl);
+    this.bar.el.append(this.cue, nameEl, this.glyph, this.tag, timeEl);
     this.name = new Txt(nameEl);
     this.time = new CooldownTxt(new Txt(timeEl));
     this.el = h('div', { class: 'dr-cast ' + cls, hidden: true }, this.bar.el);
@@ -136,7 +154,8 @@ export class CastBar {
 
   /** show "Interrupted" on the bar for a moment */
   interrupted(): void {
-    this.interruptedFor = 0.9;
+    this.interruptedFor = 0.5;
+    this.tag.replaceChildren(glyph(symbol('cut'), tr('hud.interrupted'), 16));
     this.name.set(tr('hud.interrupted'));
     this.time.set(-1);
     this.bar.set(1);
@@ -145,7 +164,7 @@ export class CastBar {
     show(this.el, true);
   }
 
-  update(dt: number, e: ReplicatedEntity | null): void {
+  update(dt: number, e: ReplicatedEntity | null, viewer?: ReplicatedEntity): void {
     if (this.interruptedFor > 0) {
       this.interruptedFor -= dt;
       if (this.interruptedFor > 0) return;
@@ -153,9 +172,20 @@ export class CastBar {
       this.lastAbility = '';
     }
     const act = e && e.alive ? e.action : null;
-    const casting = !!act && (act.phase === 'channel' || (act.phase === 'windup' && act.duration >= this.minWindup));
+    const casting =
+      !!act && (act.phase === 'channel' || (act.phase === 'windup' && act.duration >= this.minWindup));
     show(this.el, casting);
-    if (!casting || !act || !e) return;
+    if (!casting || !act || !e) {
+      this.lastAbility = '';
+      return;
+    }
+    const distance = viewer
+      ? Math.hypot(viewer.pos.x - e.pos.x, viewer.pos.z - e.pos.z) - viewer.radius - e.radius
+      : Infinity;
+    const reachable = viewer?.abilities.some(
+      (a) => a.def.hudTags?.includes('interrupt') && a.def.range >= distance,
+    );
+    flag(this.el, 'can-reach', !!reachable);
     const dur = act.duration > 0 ? act.duration : 1;
     const t = Math.max(0, Math.min(1, act.t / dur));
     const channel = act.phase === 'channel';
@@ -168,86 +198,175 @@ export class CastBar {
       this.glyph.style.display = e.team === 'hostile' ? '' : 'none';
       if (e.team === 'hostile')
         this.path.setAttribute('d', VERB_PATH[hostileMark(act.abilityId, def, act.telegraph, e.tier).verb]);
+      this.tag.replaceChildren(
+        glyph(symbol(kick ? 'breakBolt' : 'pin'), tr(kick ? 'hud.interrupt' : 'hud.castLocked'), 16),
+      );
+      const tags = def?.tags ?? [];
+      const mech: Mark = tags.includes('tankbuster')
+        ? 'crack'
+        : act.telegraph?.low
+          ? 'leap'
+          : tags.includes('stack')
+            ? 'stack'
+            : tags.includes('spread')
+              ? 'spread'
+              : tags.includes('soak')
+                ? 'soak'
+                : 'avoid';
+      this.cue.hidden = e.team === 'hostile';
+      this.cue.replaceChildren(
+        glyph(
+          e.team === 'party' && def ? skillGlyphDef(def) : symbol(mech),
+          abilityName(def ?? act.abilityId),
+          24,
+        ),
+      );
       flag(this.el, 'is-kick', kick);
       flag(this.el, 'is-channel', channel);
     }
-    this.time.set(Math.max(0, dur - act.t));
+    this.time.set(e.tier === 'boss' && dur >= 2.5 ? Math.max(0, dur - act.t) : -1);
   }
 }
 
-interface StatusLook { icon: string; name: string; debuff: boolean; primer: boolean; enrage: boolean }
+interface StatusLook {
+  mark: Mark;
+  name: string;
+  debuff: boolean;
+  primer: boolean;
+  dispellable: boolean;
+  enrage: boolean;
+}
 const LOOK = new Map<string, StatusLook>();
-const PRIMER_GLYPH: Record<string, string> = { sunder: '\u{1F528}', ignite: '\u{1F525}', chill: '\u2744\uFE0F', mark: '\u{1F3AF}', shock: '\u26A1' };
-
+const primers: Record<string, Mark> = {
+  sunder: 'crack',
+  ignite: 'ember',
+  chill: 'frost',
+  mark: 'mark',
+  shock: 'bolt',
+};
 export function statusLook(id: string): StatusLook {
-  const cacheKey = getLocale() + ':' + id;
-  let look = LOOK.get(cacheKey);
-  if (look) return look;
-  if (hasStatusDef(id)) {
-    const d = getStatus(id);
-    const name = statusName(id);
-    look = {
-      icon: d.icon ?? (d.primer ? PRIMER_GLYPH[d.primer] : undefined) ?? initial(name),
-      name,
-      debuff: d.kind === 'debuff',
-      primer: !!d.primer,
-      enrage: d.vfx === 'enrage' || !!d.tags?.includes('enrage'),
-    };
-  } else {
-    look = { icon: '\u2022', name: prettyId(id), debuff: false, primer: false, enrage: false };
-  }
-  LOOK.set(cacheKey, look);
+  const key = getLocale() + ':' + id;
+  const cached = LOOK.get(key);
+  if (cached) return cached;
+  const d = hasStatusDef(id) ? getStatus(id) : undefined;
+  const mark: Mark = d?.primer
+    ? primers[d.primer]
+    : d?.taunt
+      ? 'taunt'
+      : d?.hot
+        ? 'bloom'
+        : d?.dot
+          ? 'tonic'
+          : d?.stun
+            ? 'burst'
+            : d?.root
+              ? 'snare'
+              : d?.silence
+                ? 'cut'
+                : d?.invulnerable
+                  ? 'ward'
+                  : d?.nextHit
+                    ? 'thrust'
+                    : d?.kind === 'debuff'
+                      ? 'claw'
+                      : 'sigil';
+  const look = {
+    mark: statusMark(id, mark),
+    name: d ? statusName(id) : prettyId(id),
+    debuff: d?.kind === 'debuff',
+    primer: !!d?.primer,
+    dispellable: !!d?.dispellable,
+    enrage: d?.vfx === 'enrage' || !!d?.tags?.includes('enrage'),
+  };
+  LOOK.set(key, look);
   return look;
 }
-
-interface StatusSlot { el: HTMLElement; icon: Txt; stacks: Txt; time: CooldownTxt; id: string }
-
-/** pooled status icons (icon, stacks, remaining seconds) */
+const sourceSubject: Record<string, Mark> = {
+  tank: 'maul',
+  dps: 'edge',
+  heal: 'lamp',
+  pal: 'bell',
+  rog: 'knot',
+  mage: 'feather',
+  priest: 'book',
+  ash: 'ember',
+  snare: 'bow',
+  gale: 'post',
+  hawk: 'wing',
+  mask: 'helm',
+  boss: 'crown',
+  affix: 'sigil',
+  solo: 'star',
+  e: 'claw',
+  road: 'banner',
+};
+function statusArt(id: string, mark: Mark) {
+  const art = symbol(mark);
+  const subject = sourceSubject[id.split('.')[1]];
+  if (subject) {
+    art.layers[0].scale = 0.84;
+    art.layers.push({ mark: subject, color: '#A8C3CE', scale: 0.42, x: 32, y: 33 });
+  }
+  return art;
+}
+interface StatusSlot {
+  el: HTMLElement;
+  icon: HTMLElement;
+  stacks: HTMLElement;
+  id: string;
+  count: number;
+  arc: number;
+}
 export class StatusStrip {
   readonly el: HTMLElement;
   private readonly pool: StatusSlot[] = [];
-
-  constructor(cls: string, private readonly max: number) {
+  constructor(
+    cls: string,
+    private readonly max: number,
+    private readonly debuffsOnly = false,
+  ) {
     this.el = h('div', { class: 'dr-statuses ' + cls });
   }
-
-  update(list: readonly StatusInstance[], wantDebuffsFirst = false): void {
+  update(list: readonly StatusInstance[], _debuffsFirst = true) {
     let n = 0;
-    // two passes keep the order stable without allocating a sorted copy
-    for (let pass = 0; pass < 2 && n < this.max; pass++) {
-      for (let i = 0; i < list.length && n < this.max; i++) {
-        const s = list[i];
+    for (let rank = 0; rank < (this.debuffsOnly ? 3 : 4) && n < this.max; rank++)
+      for (const s of list) {
         const look = statusLook(s.id);
-        const firstPass = wantDebuffsFirst ? look.debuff || look.primer : !look.debuff;
-        if ((pass === 0) !== firstPass) continue;
-        const slot = this.slot(n++);
+        if ((look.primer ? 0 : look.debuff ? (look.dispellable ? 1 : 2) : 3) !== rank) continue;
+        let slot = this.pool[n++];
+        if (!slot) {
+          const icon = h('span', { class: 'dr-st-icon' }),
+            stacks = h('span', { class: 'dr-st-stacks' });
+          const el = h('span', { class: 'dr-st' }, icon, stacks);
+          slot = { el, icon, stacks, id: '', count: -1, arc: -2 };
+          this.pool.push(slot);
+          this.el.append(el);
+        }
         if (slot.id !== s.id) {
           slot.id = s.id;
-          slot.icon.set(look.icon);
           slot.el.title = look.name;
+          slot.icon.replaceChildren(glyph(statusArt(s.id, look.mark), look.name, 24));
           flag(slot.el, 'is-debuff', look.debuff);
           flag(slot.el, 'is-primer', look.primer);
+          flag(slot.el, 'is-dispellable', look.dispellable);
         }
-        slot.stacks.set(s.stacks > 1 ? String(s.stacks) : '');
-        slot.time.set(Number.isFinite(s.timeLeft) && s.timeLeft < 60 ? s.timeLeft : -1);
-        flag(slot.el, 'is-ending', Number.isFinite(s.timeLeft) && s.timeLeft < 3);
+        if (slot.count !== s.stacks) {
+          slot.count = s.stacks;
+          slot.stacks.replaceChildren(
+            ...(s.stacks >= 4 ? [String(s.stacks)] : Array.from({ length: s.stacks }, () => h('i'))),
+          );
+        }
+        const arc =
+          Number.isFinite(s.duration) && s.duration > 0 ? Math.round((360 * s.timeLeft) / s.duration) : -1;
+        if (slot.arc !== arc) {
+          slot.arc = arc;
+          slot.el.style.setProperty('--remaining', arc + 'deg');
+          flag(slot.el, 'has-ring', arc >= 0);
+        }
+        flag(slot.el, 'is-ending', s.timeLeft < 3);
         show(slot.el, true);
+        if (n >= this.max) break;
       }
-    }
     for (let i = n; i < this.pool.length; i++) show(this.pool[i].el, false);
-  }
-
-  private slot(i: number): StatusSlot {
-    let s = this.pool[i];
-    if (!s) {
-      const icon = h('span', { class: 'dr-st-icon' });
-      const stacks = h('span', { class: 'dr-st-stacks' });
-      const time = h('span', { class: 'dr-st-time' });
-      const el = h('span', { class: 'dr-st' }, icon, stacks, time);
-      this.el.appendChild(el);
-      s = { el, icon: new Txt(icon), stacks: new Txt(stacks), time: new CooldownTxt(new Txt(time)), id: '' };
-      this.pool[i] = s;
-    }
-    return s;
   }
 }

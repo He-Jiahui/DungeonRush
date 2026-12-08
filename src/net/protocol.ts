@@ -1,5 +1,5 @@
 import type {
-  ClassKey, SpecIndex, Item, GearSlot, Rarity,
+  ClassKey, SpecIndex, Item, GearSlot, Grade,
   PartySeat,
   CompanionPicks,
   DungeonLayout,
@@ -11,7 +11,7 @@ import type {
 } from '../core/types';
 import type { Snapshot } from './replicate';
 // Never reuse a protocol number for another wire shape.
-export const PROTOCOL = 10;
+export const PROTOCOL = 11;
 
 export type WireLayout = Omit<DungeonLayout, 'solid' | 'tiles' | 'elevation'> & {
   elevation?: number[];
@@ -63,7 +63,7 @@ export interface Occupant {
 }
 export interface GearPreview {
   score:number;
-  pieces:{slot:GearSlot; baseId:string; name:string; ilvl:number; rarity:Rarity; source:'standard'|'bag'; owner?:string}[];
+  pieces:{slot:GearSlot; baseId:string; name:string; ilvl:number; grade:Grade; source:'standard'|'bag'; owner?:string}[];
 }
 export interface LobbyState {
   aiGear?: Partial<Record<PartySeat,GearPreview>>;

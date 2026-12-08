@@ -52,37 +52,44 @@ abstract class BillboardLayer {
 /** hostile health bars with damage trail, shield overlay and an optional cast bar underneath */
 export class HealthBars extends BillboardLayer {
   constructor(cap = 64) {
-    super(cap, [['iPos', 3], ['iData', 4], ['iMisc', 4]], new THREE.ShaderMaterial({
+    super(cap, [['iPos', 3], ['iData', 4], ['iMisc', 4], ['iFlags',3]], new THREE.ShaderMaterial({
       vertexShader: /* glsl */ `
-        attribute vec3 iPos; attribute vec4 iData; attribute vec4 iMisc;
+        attribute vec3 iPos; attribute vec4 iData; attribute vec4 iMisc; attribute vec3 iFlags; varying vec3 flags;
         varying vec2 vXY; varying vec4 vData; varying vec4 vMisc;
         ${BILLBOARD_VERT_HEAD}
         void main() {
           float w = iMisc.x;
           float y0 = iData.w > 0.0 ? -0.13 : 0.0;
-          float ly = mix(y0, 0.1, position.y + 0.5);
+          float height=.075+.025*iMisc.z; float ly = mix(y0,height+.13,position.y+.5); flags=iFlags;
           vec3 p = iPos + camRight() * position.x * w + camUp() * ly;
-          vXY = vec2(position.x + 0.5, ly);
+          vXY = vec2(position.x+.5,ly>=0.?ly/height*.1:ly);
           vData = iData; vMisc = iMisc;
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
         }`,
       fragmentShader: /* glsl */ `
-        varying vec2 vXY; varying vec4 vData; varying vec4 vMisc;
+        varying vec3 flags; varying vec2 vXY; varying vec4 vData; varying vec4 vMisc;
         void main() {
           float u = vXY.x; float y = vXY.y;
           float bx = 0.018 / vMisc.x;
           vec3 col;
-          if (y >= 0.0) {
+          if(y>.1){
+            float h=(y-.1)*9.; float x=(u-.5)*8.;
+            if(flags.y>.5 && abs(x)<.7 && abs(h-abs(x)-.18)<.22 && (flags.y<1.5||abs(x)>.23))col=vec3(1.,.35,.13);
+            else if(vMisc.z>1.5 && u<.17 && h<.25+.65*abs(fract(u*16.)*2.-1.))col=vec3(.87,.72,.54);
+            else discard;
+          }else if (y >= 0.0) {
             float border = step(u, bx) + step(1.0 - bx, u) + step(y, 0.018) + step(0.082, y);
             float hp = vData.x; float shield = vData.y; float lag = vData.z;
             vec3 fill = mix(vec3(0.72, 0.06, 0.04), vec3(1.0, 0.24, 0.12), smoothstep(0.02, 0.09, y));
-            if (mod(vMisc.z,2.) > 0.5) fill = mix(fill, vec3(1.0, 0.55, 0.12), 0.35);
+            if (vMisc.z > 1.5) fill = mix(fill, vec3(1.0, 0.55, 0.12), 0.35);
             col = vec3(0.05, 0.03, 0.04);
             if (u < lag) col = vec3(0.95, 0.85, 0.7);
-            if (vMisc.z >= 2.) fill *= .48+.52*step(.5,fract(14.*u+y*10.));
+            if (flags.x > .5) fill *= .48+.52*step(.5,fract(14.*u+y*10.));
             if (u < hp) col = fill;
             if (u >= hp && u < min(1.0, hp + shield)) col = vec3(0.75, 0.88, 1.0);
-            col = mix(col, vec3(0.0), clamp(border, 0.0, 1.0));
+            if(vMisc.z>2.5 && fract(u*3.)<.025)col=vec3(.15,.09,.09);
+            if(flags.z>.5 && abs(fract(u*3.+y*4.)-.3)<.025)col=vec3(1.,.89,.62);
+            if(vMisc.z>.5)col = mix(col, vec3(0.0), clamp(border, 0.0, 1.0));
           } else if (y <= -0.03) {
             float cy = y + 0.13;
             float border = step(u, bx) + step(1.0 - bx, u) + step(cy, 0.014) + step(0.086, cy);
@@ -102,7 +109,7 @@ export class HealthBars extends BillboardLayer {
     this.mesh.renderOrder = 40;
   }
   /** hp/shield/lag/cast as fractions 0..1; cast 0 hides the cast bar */
-  add(x: number, y: number, z: number, width: number, hp: number, shield: number, lag: number, cast: number, interruptible: boolean, elite: boolean, alpha: number, phased = false): void {
+  add(x: number, y: number, z: number, width: number, hp: number, shield: number, lag: number, cast: number, interruptible: boolean, tier: number, alpha: number, phased=false,cue=0,vulnerable=false): void {
     if (this.count >= this.cap || !Number.isFinite(x + y + z)) return;
     const i = this.count++;
     const P = this.attrs[0].array as Float32Array;
@@ -110,7 +117,7 @@ export class HealthBars extends BillboardLayer {
     const M = this.attrs[2].array as Float32Array;
     P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
     D[i * 4] = hp; D[i * 4 + 1] = shield; D[i * 4 + 2] = lag; D[i * 4 + 3] = cast;
-    M[i * 4] = width; M[i * 4 + 1] = interruptible ? 1 : 0; M[i * 4 + 2] = (elite ? 1 : 0) + (phased ? 2 : 0); M[i * 4 + 3] = alpha;
+    M[i * 4] = width; M[i * 4 + 1] = interruptible ? 1 : 0; M[i * 4 + 2] = tier; M[i * 4 + 3] = alpha;this.attrs[3].setXYZ(i,Number(phased),cue,Number(vulnerable));
   }
 }
 

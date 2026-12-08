@@ -35,8 +35,8 @@ export function findState(e: Entity, abilityId: string): AbilityState | undefine
   return undefined;
 }
 
-export const effectiveCooldown = (def: AbilityDef, e: Entity): number => Math.max(0, def.cooldown) / (1 + e.stats.haste);
-const hasteScale = (e: Entity): number => 1 / (1 + e.stats.haste);
+export const effectiveCooldown = (def: AbilityDef, e: Entity): number => Math.max(0, def.cooldown) / (1 + e.stats.haste+(def.id===e.loadout.ult?e.stats.crescendo??0:def.id===e.loadout.dodge?e.stats.footwork??0:e.stats.cadence??0));
+const hasteScale = (e: Entity): number => 1 / (1 + e.stats.haste+(e.stats.brisk??0));
 
 /** requesting the root of a basic chain while the chain is live resolves to its next step */
 function resolveChain(w: World, e: Entity, abilityId: string): string {

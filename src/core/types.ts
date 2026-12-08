@@ -76,7 +76,7 @@ export interface Rng {
 
 // ───────────────────────────── stats ─────────────────────────────
 
-export interface Stats {
+export interface Stats extends Partial<Record<Exclude<import('../data/gear/attributes').AttrKey,'maxHp'|'maxResource'>,number>> {
   weaponHit: number; mainAttr: number; attrCoef: number; gather: number;
   maxHp: number;
   /** offensive scalar; ability amounts are coefficients of power. Baseline player power is 100. */
@@ -322,6 +322,7 @@ export type EffectDef =
 /** context an effect list runs in */
 export interface EffectCtx {
   boundBite?: boolean;
+  zoneTick?:boolean; detonation?:boolean;
   /** Origin for periodic and expiry effects; ledger-only. */
   statusId?: string;
   caster: Entity;
@@ -1007,6 +1008,7 @@ export type TallySignal =
   | { type: 'cleanse'; byId: number; targetId: number; statusId: string };
 export interface DamageOpts {
   boundBite?: boolean;
+  detonation?:boolean; direct?:boolean; single?:boolean; proc?:boolean; aoeTargets?:number;
   statusId?: string;
   school?: School;
   canCrit?: boolean;
@@ -1185,6 +1187,7 @@ export interface TalentDef {
 export type SpecIndex = 0 | 1 | 2;
 export interface ClassPick { classKey: ClassKey; spec: SpecIndex }
 export interface SpecDef {
+  resourceCapFixed?:boolean; attunement?:{target:string;perPct:1};
   id: string; index: SpecIndex; name: string; tagline: string; description: string; role: Role;
   baseStats: Stats; resourceName?: string; resourceColor?: number; resourceStart?: 'full'|'empty';
   gauge?: {status:string;states?:string[]; max:number; label:string};
@@ -1240,15 +1243,21 @@ export interface ClassKit {
   customEffects?: Record<string, CustomEffectFn>;
 }
 
-export type GearSlot = 'weapon' | 'armor' | 'charm' | 'relic';
-export const GEAR_SLOTS: readonly GearSlot[] = ['weapon', 'armor', 'charm', 'relic'];
+export type GearSlot = import('../data/gear/budget').Slot;
+export type Grade = import('../data/gear/budget').Grade;
+export const GEAR_SLOTS: readonly GearSlot[] = ['weapon','helm','armor','grips','boots','charm','signet','relic'];
 export type Rarity = 'common' | 'rare' | 'epic' | 'mythic';
 export interface Item {
   uid: string;
   baseId: string;
   name: string;
   slot: GearSlot;
-  rarity: Rarity;
+  grade: Grade;
+  dropIlvl:number;
+  lines:import('../data/gear/attributes').ItemLine[];
+  specials?:import('../data/gear/attributes').ItemSpecial[];
+  setId?:string; cls?:ClassKey;
+  legacy?:boolean;
   /** item level; stats scale with it */
   ilvl: number;
   /** upgrade steps applied (each adds ilvl) */
@@ -1277,7 +1286,7 @@ export interface Settings {
   musicVolume: number;
   /** 0..1 */
   shake: number;
-  reduceFlash: boolean;
+  reduceFlash: boolean; threatProximity?:boolean;
   mouseSensitivity: number;
   invertY: boolean;
   quality: 'low' | 'medium' | 'high';
@@ -1303,6 +1312,7 @@ export interface TallyPreferences {
   mode: import('../tally/types').TallyMode; view: 'party'|'mine'|'hidden'; span: 'fight'|'run';
 }
 export interface Profile {
+  pity:import('../data/gear/budget').Pity;
   skillPresets: Record<string, SkillPreset[]>;
   sortiePreset: Record<string, string>;
   records: Record<string, SealRecord>;
@@ -1572,7 +1582,7 @@ export const replicatedKeys = [
   'invulnerable',
   'dashing',
   'inCombat',
-  'targetId',
+  'targetId','threat',
   'visual',
   'tags',
   'meters',
@@ -1689,6 +1699,7 @@ export interface LookStatus {
 }
 
 export interface IView {
+  showLoot?(items:readonly Item[]):void;
   /** create renderer, scene, camera rig, post-processing */
   init(canvas: HTMLCanvasElement, settings: Settings): void;
   /** build (or tear down, when null) the dungeon scene for a session */

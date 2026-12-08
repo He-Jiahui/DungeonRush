@@ -1,3 +1,7 @@
+import {homes} from '../data/gear/homes';
+import {GRADE,SLOT_WEIGHT,LINE_WEIGHT} from '../data/gear/budget';
+import {PRIMARY,SECONDARY,ADVANCED} from '../data/gear/attributes';
+import {SETS,SPECIALS} from '../data/gear/powers';
 import { installContent } from '../content';
 import { allAbilities, allStatuses, allClasses, allEnemies, allAffixes } from '../core/registry';
 import { hashString } from '../core/math';
@@ -14,7 +18,7 @@ import { en } from '../i18n/locales/en';
 import { zhCN } from '../i18n/locales/zh-CN';
 import { contentManifest } from '../i18n/content';
 installContent();
-export const RULES_REVISION = 6;
+export const RULES_REVISION = 7;
 export const rulesFingerprint = (revision = RULES_REVISION) =>
   hashString(
     JSON.stringify([
@@ -36,7 +40,7 @@ export const rulesFingerprint = (revision = RULES_REVISION) =>
       ITEM_BASES,
       PERKS,
       RARITY,
-      PER_ILVL,
+      PER_ILVL, GRADE, SLOT_WEIGHT, LINE_WEIGHT, PRIMARY, SECONDARY, ADVANCED, homes, SETS, SPECIALS,
       COMPANION_TALENT_ORDER,
       TUNING.player,
       TUNING.run,

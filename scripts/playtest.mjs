@@ -260,14 +260,14 @@ try {
         if (chips.length > shown.length) {
           const tags = chips[0].parentElement, more = tags.querySelector('.dr-more-wide');
           if (shown.length !== 3 || !more?.checkVisibility() || more.textContent !== '+'+(chips.length-shown.length) ||
-              !chips.every(chip => tags.title.includes(chip.textContent))) issues.push('missing overflow tag summary');
+              !chips.every(chip => tags.title.includes(chip.querySelector('canvas')?.getAttribute('aria-label')))) issues.push('missing overflow tag summary');
         }
         for (const chip of shown) {
           const r = chip.getBoundingClientRect();
           if (r.width <= 0 || r.top < icon.bottom || r.bottom > innerHeight ||
             r.left < Math.max(0,col.left)-1 || r.right > Math.min(innerWidth,col.right)+1 || chip.scrollWidth > chip.clientWidth+1) issues.push(chip.textContent);
         }
-        if (s.querySelector('.dr-slot-'+key) && !wanted.every(text => chips.some(chip => chip.textContent === text))) issues.push('signature labels');
+        if (s.querySelector('.dr-slot-'+key) && !wanted.every(text => chips.some(chip => chip.querySelector('canvas')?.getAttribute('aria-label')===text))) issues.push('signature labels');
       }
       return issues;
     }, roleSamples[c.key]);

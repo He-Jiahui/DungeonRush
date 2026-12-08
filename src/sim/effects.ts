@@ -35,6 +35,7 @@ function collect(w: World, ctx: EffectCtx, shape: Shape, affects: Affects, maxTa
   }
   const resolved = resolveShape(shape, ctx.origin, ctx.yaw, ctx.aimPoint, ctx.target);
   if (!resolved) return { targets: [], center: { x: ctx.origin.x, z: ctx.origin.z } };
+  const reach=caster.stats.reach??0;if(resolved.radius)resolved.radius*=1+reach;if(resolved.outer)resolved.outer*=1+reach;if(resolved.inner)resolved.inner*=1+reach;
   const targets = w.queryShape(resolved, (e) => affectsOk(caster, e, affects),caster);
   if (maxTargets !== undefined && maxTargets >= 0 && targets.length > maxTargets) {
     const c = resolved.pos;
@@ -122,10 +123,10 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'enemies', eff.maxTargets);
       const school = eff.school ?? abilitySchool(ctx);
       for (const t of hits.targets) {
-        const amount = w.evalScaling(eff.amount, caster, t) * mult;
+        const amount = w.evalScaling(eff.amount, caster, t, school) * mult;
         const res = w.damageInternal(caster, t, amount, {
-          school, boundBite: ctx.boundBite, canCrit: eff.canCrit ?? true, abilityId: ctx.abilityId, statusId: ctx.statusId, feel: eff.feel ?? 'small',
-          knockback: eff.knockback, from: eff.shape.kind === 'target' ? caster.pos : hits.center,
+          school, boundBite:ctx.boundBite, canCrit: eff.canCrit ?? true, abilityId: ctx.abilityId, statusId: ctx.statusId, feel: eff.feel ?? 'small',
+          detonation:ctx.detonation,direct:!ctx.zoneTick&&!ctx.statusId, single:eff.shape.kind==='target',aoeTargets:hits.targets.length,knockback: eff.knockback, from: eff.shape.kind === 'target' ? caster.pos : hits.center,
           stagger: eff.stagger, threatMult: eff.threatMult,
         });
         if (!res.dodged && eff.onHit && eff.onHit.length) runEffects(w, eff.onHit, withTarget(ctx, t), serial);
@@ -135,14 +136,14 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
     case 'heal': {
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'allies');
       for (const t of hits.targets) {
-        w.healInternal(caster, t, w.evalScaling(eff.amount, caster, t) * mult, { abilityId: ctx.abilityId, statusId: ctx.statusId, canCrit: true });
+        w.healInternal(caster, t, w.evalScaling(eff.amount,caster,t,'heal') * mult, { abilityId: ctx.abilityId, statusId: ctx.statusId, canCrit: true });
       }
       return;
     }
     case 'shield': {
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'allies');
       for (const t of hits.targets) {
-        const amount = w.evalScaling(eff.amount, caster, t) * mult * caster.stats.healPower;
+        const amount = w.evalScaling(eff.amount,caster,t,'heal') * mult * caster.stats.healPower;
         w.addShield(t, amount, eff.duration, caster.id, ctx.abilityId, eff.onEnd);
       }
       return;
@@ -260,6 +261,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
         const abilityId = t.action?.abilityId;
         if (w.interrupt(t, { lockout: eff.lockout ?? INTERRUPT_LOCKOUT, byId: caster.id })) {
           caster.meters.interrupts++;
+          const skill=caster.abilities.find(a=>a.def.id===ctx.abilityId);if(skill && caster.stats.snapback)skill.cooldownLeft=Math.max(0,skill.cooldownLeft-skill.def.cooldown*caster.stats.snapback);
           if (w.tracksTally && abilityId !== undefined) w.emitTally({type:'interrupt', byId:caster.id, targetId:t.id, abilityId});
         }
       }
@@ -300,7 +302,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number): 
         w.emit({ type: 'combo', srcId: caster.id, targetId: t.id, primer, pos: { x: t.pos.x, z: t.pos.z } });
         caster.meters.combos++;
         if (eff.refund) caster.resource = clamp(caster.resource + eff.refund, 0, Math.max(0, caster.stats.maxResource));
-        if (eff.bonus.length) runEffects(w, eff.bonus, withTarget(ctx, t), serial);
+        if (eff.bonus.length) runEffects(w,eff.bonus,{...withTarget(ctx,t),detonation:true},serial);
       }
       return;
     }

@@ -1,4 +1,5 @@
 import {pips} from '../beatLabels';
+import {glyph,symbol,affixGlyph} from '../glyphs';
 import { getBlueprint } from '../../run/dungeons';
 import { onPatch,chalkAt } from '../../run/roadFloors';
 import { affixDesc, affixName, roomName, roomZone } from '../content';
@@ -37,7 +38,7 @@ export class RunPanel {
   private readonly penaltyEl: HTMLElement;
   private lastSecond = NaN;
   private deathLimit = -1;
-  private deathCount = -1;
+  private deathCount = -1; private roomKey='';private roomAt=0;
 
   constructor(private readonly ctx: UiCtx) {
     this.clockEl = h('div', { class: 'dr-clock', role: 'timer', 'aria-label': tr('hud.timeRemaining') });
@@ -54,7 +55,7 @@ export class RunPanel {
     this.forces = new Bar('dr-forces', 'dr-forces-fill');
     const forcesTextEl = h('span', { class: 'dr-forces-text' });
     this.forcesText = new Txt(forcesTextEl);
-    this.forcesEl = h('div', { class: 'dr-run-row dr-forces-row' }, h('small', null, tr('hud.forces')), this.forces.el, forcesTextEl);
+    this.forcesEl = h('div', { class: 'dr-run-row dr-forces-row' }, glyph(symbol('banner'),tr('hud.forces'),16), this.forces.el, forcesTextEl);
     this.affixes = h('div', { class: 'dr-run-affixes' });
     // wing of the instance (open-air dungeons name their wings); hidden where a dungeon has none
     this.zoneEl = h('div', { class: 'dr-zone' });
@@ -69,7 +70,7 @@ export class RunPanel {
       h('div', { class: 'dr-clock-wrap' }, this.clockEl, this.penaltyEl),
       h('div', { class: 'dr-tier-row' }, this.tierEl, noteEl),
       this.timeBar.el,
-      h('div', { class: 'dr-run-row' }, h('small', null, tr('hud.deaths')), this.deaths, deathTextEl),
+      h('div', { class: 'dr-run-row' }, glyph(symbol('crack'),tr('hud.deaths'),16), this.deaths, deathTextEl),
       this.forcesEl,this.thread.el,
       this.affixes,
       this.zoneEl, this.groundCue.el,
@@ -82,9 +83,9 @@ export class RunPanel {
     this.el.dataset.mode = session.options.partyMode;
     this.lastSecond = NaN;
     this.deathLimit = -1;
-    this.deathCount = -1;
+    this.deathCount = -1;this.roomKey='';
     this.affixes.replaceChildren(...session.run.affixes.map((a) => {
-      const chip = h('span', { class: 'dr-run-affix', tabindex: '-1', 'aria-label': affixName(a) + ': ' + affixDesc(a) }, a.icon ?? '\u2726');
+      const chip = h('span', { class: 'dr-run-affix', tabindex: '-1', 'aria-label': affixName(a) + ': ' + affixDesc(a) }, affixGlyph(a.id,affixName(a)));
       this.ctx.tip.bind(chip, () => h('div', { class: 'dr-tip-body' }, h('div', { class: 'dr-tip-title' }, affixName(a)), h('p', { class: 'dr-tip-text' }, affixDesc(a))));
       return chip;
     }));
@@ -150,6 +151,7 @@ export class RunPanel {
     const room = run.rooms[run.roomIndex];
     this.zone.set(room?.zone ? roomZone(run.info.id,room.id) : '');
     show(this.zoneEl, !!room?.zone);
+    const key=room?.id+':'+room?.wave;if(key!==this.roomKey){this.roomKey=key;this.roomAt=run.elapsed;}show(this.room.el.parentElement!,run.elapsed-this.roomAt<=4);
     this.room.set(room ? roomName(run.info.id,room.id) : '');
     this.wave.set(room && room.waves > 0 && room.state === 'active' ? tr('hud.wave', { value: Math.max(1, room.wave), waves: room.waves }) : '');
     this.objective.set(cue===tr('hud.overlay.unlit') ? renderMsg(run.objective)+' · '+tr('objective.relight') : renderMsg(run.objective));

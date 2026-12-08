@@ -1,3 +1,4 @@
+import {roleGlyph} from '../components';
 import { abilityName, className, vigilText } from '../content';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
@@ -9,7 +10,7 @@ import { TUNING } from '../../core/tuning';
 import type { UiCtx } from '../context';
 import { abilityDef, classesInSeat, slotName } from '../components';
 import { h } from '../dom';
-import { comboKinds, comboLabel, ROLE_GLYPH, roleLabel, ROLE_ORDER } from '../format';
+import { comboKinds, comboLabel, roleLabel, ROLE_ORDER } from '../format';
 
 /** non-ability controls, in reading order (labels come from the live bindings) */
 const ACTION_ROWS: readonly { action: InputAction; text: LabelKey }[] = [
@@ -50,7 +51,7 @@ export function buildHowTo(ctx: UiCtx): HTMLElement {
         ? tr('howto.burstPriorityTargetsChainPrimers')
         : tr('howto.keepThePartyStandingWith');
     const ults = classesInSeat(role).map(c => abilityDef(c.loadout.ult)).flatMap(a => a ? [abilityName(a)] : []);
-    return h('li', null, h('b', null, ROLE_GLYPH[role] + ' ' + roleLabel(role) + ' \u2014 ' + seatNames(role)), h('span', null, ults.length ? tr(ults.length === 1 ? 'howto.ultimate' : 'howto.ultimates', { duty, name: ults.join(tr('fmt.list.sep')) }) : duty));
+    return h('li', null, h('b', null, roleGlyph(role), ' ', roleLabel(role) + ' \u2014 ' + seatNames(role)), h('span', null, ults.length ? tr(ults.length === 1 ? 'howto.ultimate' : 'howto.ultimates', { duty, name: ults.join(tr('fmt.list.sep')) }) : duty));
   }));
 
   const combos = h('ul', { class: 'dr-howto-combos' }, comboKinds.map((p) => h('li', null, h('b', null, tr(PRIMER_LABEL[p])), ' \u2192 ', comboLabel(p))));
@@ -74,7 +75,7 @@ export function buildHowTo(ctx: UiCtx): HTMLElement {
     h('section', { class: 'dr-panel dr-howto-solo' }, h('h3', { class: 'dr-h3' }, tr('howto.soloTheLoneVigil')),
       h('p', null, tr('howto.playingAloneEnemiesAreScaled')),
       h('ul', { class: 'dr-howto-roles' }, ROLE_ORDER.map((role) => h('li', null,
-        h('b', null, ROLE_GLYPH[role] + ' ' + roleLabel(role) + ' (' + seatNames(role) + ')'),
+        h('b', null, roleGlyph(role), ' ', roleLabel(role) + ' (' + seatNames(role) + ')'),
         h('span', null, vigilText(role)))))),
     h('section', { class: 'dr-panel' }, h('h3', { class: 'dr-h3' }, tr('howto.skillCombos')),
       h('p', null, ...tn('howto.combo.explain', {primer:h('b', null, tr('howto.primer')), detonator:h('b', null, tr('howto.detonator'))})),

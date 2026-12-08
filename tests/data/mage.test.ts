@@ -157,9 +157,9 @@ function checkMods(label: string, mods: readonly TalentMod[], rank: number, rank
   for (const m of mods) {
     switch (m.kind) {
       case 'stat': {
-        const b = base.stats[m.mod.stat];
+        const b = base.stats[m.mod.stat]??0;
         const want = m.mod.add !== undefined ? b + m.mod.add * rank : b * Math.pow(m.mod.mul ?? 1, rank);
-        assert.ok(near(ranked.stats[m.mod.stat], want, 1e-6), label + ' ' + m.mod.stat + ' ' + ranked.stats[m.mod.stat] + ' != ' + want);
+        assert.ok(near(ranked.stats[m.mod.stat]??0, want, 1e-6), label + ' ' + m.mod.stat + ' ' + ranked.stats[m.mod.stat] + ' != ' + want);
         break;
       }
       case 'ability': {

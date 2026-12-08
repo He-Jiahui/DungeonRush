@@ -125,7 +125,7 @@ class App implements IApp {
       },
       result: (result, reward) => {
         this.runEnded = true;
-        this._lastReward = reward;
+        this._lastReward = reward;this.view.showLoot?.(reward.items);
         this.input.release();
         this.ui.onRunEnd(result, reward);
         this.audio.setMusic(result.success ? 'victory' : 'defeat');
@@ -350,7 +350,7 @@ class App implements IApp {
       reward = meta.applyRunResult(this.profile, pending.result, rng);
       meta.saveProfile(this.profile);
     }
-    this._lastReward = reward;
+    this._lastReward = reward;this.view.showLoot?.(reward.items);
     this.input.release();
     this.ui.onRunEnd(pending.result, reward);
     this.audio.ui(pending.result.success ? 'victory' : 'defeat');

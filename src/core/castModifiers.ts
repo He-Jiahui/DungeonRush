@@ -31,7 +31,7 @@ function castModifiers(
   });
 }
 export function modifiedCast(
-  e: Pick<Entity, 'statuses' | 'id'>,
+  e: Pick<Entity, 'statuses' | 'id' | 'stats'>,
   base: AbilityDef,
   world?: Pick<WorldView, 'zones'>,
   target?: Pick<Entity, 'pos'> | null,
@@ -52,5 +52,6 @@ export function modifiedCast(
       if (mod.nextStep) def.comboNext = mod.nextStep;
     }
   }
+  if (def.cost && e.stats.thrift) def = { ...def, cost: Math.max(1, def.cost * (1 - e.stats.thrift)) };
   return { def, potency, mods, echo };
 }

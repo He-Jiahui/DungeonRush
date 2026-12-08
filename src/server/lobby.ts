@@ -92,7 +92,7 @@ export class Room {
     for (const seat of PARTY_SEATS) {
       const gear = plan[seat];
       if (gear) preview[seat] = { score:planScore(gear), pieces:Object.values(gear).map(({item,owner,source}) => ({
-        slot:item.slot, name:item.name, baseId:item.baseId, rarity:item.rarity, ilvl:item.ilvl, owner, source:source === 'bag' ? 'bag' : 'standard',
+        slot:item.slot, name:item.name, baseId:item.baseId, grade:item.grade, ilvl:item.ilvl, owner, source:source === 'bag' ? 'bag' : 'standard',
       })) };
     }
     return preview;

@@ -161,7 +161,7 @@ export function createSoloRuntime(world: IWorld, player: Entity, ctx: SoloContex
         return;
       }
       calm = world.hostiles().some((h) => h.inCombat) ? 0 : calm + dt;
-      if (calm >= CALM_AFTER) pool += player.stats.maxHp * CALM_REGEN * dt;
+      if (calm >= CALM_AFTER) pool += player.stats.maxHp * CALM_REGEN * dt*(1+(player.stats.upwell??0)/1500);
       pulse -= dt;
       if (pulse > 0) return;
       pulse += PULSE;

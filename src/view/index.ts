@@ -1,4 +1,5 @@
 import {wardWeight,wardSun} from './scenes/solstice';
+import {LootBeams} from './loot';
 import * as THREE from 'three';
 import type { AimState, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
 import { ActorManager } from './actors';
@@ -31,6 +32,7 @@ class View implements IView {
   private q: QualityProfile = qualityProfile('medium');
   /** quality tier currently built (settings objects are mutated in place by the app, so compare against this) */
   private appliedQuality: Settings['quality'] = 'medium';
+  private readonly loot=new LootBeams();
   private readonly scene = new THREE.Scene();
   private rig: CameraRig | null = null;
   private post: PostStack | null = null;
@@ -173,6 +175,8 @@ class View implements IView {
     this.resize(this.width, this.height);
   }
 
+  showLoot(items:readonly import('../core/types').Item[]){if(this.session&&this.dungeon){this.scene.add(this.loot);this.loot.display(items,this.session.player.pos,this.dungeon.ground);}}
+
   setSession(session: ISessionView | null): void {
     this.teardownSession();
     this.session = session;
@@ -207,7 +211,7 @@ class View implements IView {
   private warm(session: ISessionView): void {
     if (!this.renderer || !this.rig || !this.actors || !this.bars || !this.decals || !this.fx) return;
     this.bars.begin();
-    this.actors.sync(session.world, 1, 0, 0, this.bars, () => _ghost.setRGB(1, 1, 1));
+    this.actors.sync(session.world, 1, 0, 0, this.bars, () => _ghost.setRGB(1, 1, 1),session.player);
     this.bars.end();
     this.rig.update(0, session.player.pos, session.world.layout, false);
     this.updateKeyLight(session.player.pos);
@@ -224,6 +228,7 @@ class View implements IView {
   }
 
   private teardownSession(): void {
+    this.loot.clearRewards();this.loot.removeFromParent();
     this.dungeon?.dispose();
     this.dungeon = null;
     this.rig?.setLayout(null);
@@ -305,7 +310,7 @@ class View implements IView {
     this.time.value = (this.time.value as number) + sdt;
     const world = session.world;
     this.bars.begin();
-    this.actors.sync(world, alpha, sdt, rdt, this.bars, this.ghostColor);
+    this.actors.sync(world, alpha, sdt, rdt, this.bars, this.ghostColor,session.player);
     this.bars.end();
 
     const pv = this.actors.get(session.playerId);
