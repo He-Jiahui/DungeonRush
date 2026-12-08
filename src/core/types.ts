@@ -833,7 +833,14 @@ export interface PropDef {
 }
 export interface LightDef { pos: Vec2; height: number; color: number; intensity: number; radius: number; flicker?: boolean }
 
+/** Eastward projectile displacement per metre of flight inside a rectangular span. */
+export interface ProjectileWind {
+  rect: readonly [number, number, number, number]; // minX, minZ, maxX, maxZ
+  eastPerMetre: number;
+}
+
 export interface DungeonLayout {
+  projectileWind?: ProjectileWind;
   dungeonId: string;
   theme: ThemeDef;
   /** metres per grid cell */

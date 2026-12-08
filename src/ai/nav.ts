@@ -268,43 +268,41 @@ export class GridNav implements INav {
     this.version++;
     const { cols, rows } = this;
     const solid = this.layout.solid;
+    // An open cell touches a wall if any of its eight neighbours is solid (or outside the grid).
     for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const i = r * cols + c;
-        let near = 0;
-        if (solid[i] === 0) {
-          for (let k = 0; k < 8; k++) {
-            if (this.blockedCR(c + DC[k], r + DR[k])) {
-              near = 1;
-              break;
-            }
-          }
-        }
-        this.nearWall[i] = near;
+      for (let c = 0, i = r * cols; c < cols; c++, i++) {
+        if (solid[i]) continue;
+        const border = r === 0 || r === rows - 1 || c === 0 || c === cols - 1;
+        this.nearWall[i] = border ? 1 : (
+          solid[i - cols - 1] | solid[i - cols] | solid[i - cols + 1] |
+          solid[i - 1]        |                   solid[i + 1]        |
+          solid[i + cols - 1] | solid[i + cols] | solid[i + cols + 1]
+        );
       }
     }
-    // connected regions (4-connectivity is exact because diagonal moves never cut corners)
-    this.region.fill(-1);
-    let label = 0;
-    const q = this.queue;
+    // Flood horizontal floor spans. On open ground a whole row of neighbours shares one queue entry.
+    const region = this.region, queue = this.queue;
+    region.fill(-1);
+    let label = 0, tail = 0;
+    function enqueueSpan(i: number): void {
+      const row = i - i % cols;
+      let left = i, end = i + 1;
+      while (left > row && !solid[left - 1]) left--;
+      while (end < row + cols && !solid[end]) end++;
+      region.fill(label, left, end);
+      queue[tail++] = left;
+    }
     for (let s = 0; s < solid.length; s++) {
-      if (solid[s] !== 0 || this.region[s] !== -1) continue;
-      let head = 0;
-      let tail = 0;
-      q[tail++] = s;
-      this.region[s] = label;
-      while (head < tail) {
-        const i = q[head++];
-        const c = i % cols;
-        const r = (i - c) / cols;
-        for (let k = 0; k < 4; k++) {
-          const nc = c + DC[k];
-          const nr = r + DR[k];
-          if (this.blockedCR(nc, nr)) continue;
-          const ni = nr * cols + nc;
-          if (this.region[ni] !== -1) continue;
-          this.region[ni] = label;
-          q[tail++] = ni;
+      if (solid[s] || region[s] !== -1) continue;
+      tail = 0;
+      enqueueSpan(s);
+      for (let head = 0; head < tail; head++) {
+        const left = queue[head];
+        const rowEnd = left - left % cols + cols;
+        for (let i = left; i < rowEnd && !solid[i]; i++) {
+          const above = i - cols, below = i + cols;
+          if (above >= 0 && !solid[above] && region[above] === -1) enqueueSpan(above);
+          if (below < solid.length && !solid[below] && region[below] === -1) enqueueSpan(below);
         }
       }
       label++;

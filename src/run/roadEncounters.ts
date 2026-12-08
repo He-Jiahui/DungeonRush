@@ -95,17 +95,6 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
       const p = world.projectiles.find((x) => x.id === ev.id);
       if (!p) return;
       if (p.team === 'hostile' && run.wind !== undefined && Math.cos(p.yaw - run.wind) > 0) p.distLeft *= 1.1;
-      if (
-        world.layout.theme.style === 'crag' &&
-        p.pos.x >= 178 &&
-        p.pos.x <= 190 &&
-        p.pos.z >= 118 &&
-        p.pos.z < 146 &&
-        !p.lobTarget
-      ) {
-        p.yaw = Math.atan2(Math.sin(p.yaw) + 0.1, Math.cos(p.yaw));
-        p.vel = { x: Math.sin(p.yaw) * p.def.speed, z: Math.cos(p.yaw) * p.def.speed };
-      }
       return;
     }
     if (ev.type !== 'abilityRelease') return;

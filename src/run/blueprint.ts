@@ -3,7 +3,7 @@
  * The layout builder and the run director both read the same blueprint, so pack anchors, wave budgets and boss
  * placement always agree with the geometry they were designed for.
  */
-import type { DungeonInfo, Rng, RoomKind, Vec2 } from '../core/types';
+import type { DungeonInfo, ProjectileWind, Rng, RoomKind, Vec2 } from '../core/types';
 import type { LayoutCanvas } from './canvas';
 
 /** one weighted entry of a spawn table; cost is spent from a pack / wave budget (equal to the enemy's forces value) */
@@ -103,6 +103,7 @@ export interface OverlaySpec {
   radius: number;
 }
 export interface Blueprint {
+  projectileWind?: ProjectileWind;
   ambient?: AmbientSpec[];
   overlays?: OverlaySpec[];
   info: DungeonInfo;

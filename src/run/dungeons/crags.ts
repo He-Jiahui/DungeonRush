@@ -2,7 +2,10 @@ import type { Blueprint } from '../blueprint';
 
 const p = (x: number, z: number) => ({ x, z });
 
+const cloisterBridge = [178, 118, 190, 134] as const;
+
 export const CRAGS: Blueprint = {
+  projectileWind: { rect: cloisterBridge, eastPerMetre: 0.1 },
   cols: 232,
   rows: 226,
   spawn: p(50, 12),
@@ -106,8 +109,8 @@ export const CRAGS: Blueprint = {
     });
     c.rect(160, 90, 210, 118);
     c.setElevation(160, 90, 210, 118, 11);
-    c.rect(178, 118, 190, 134);
-    c.setElevation(178, 118, 190, 134, 11);
+    c.rect(...cloisterBridge);
+    c.setElevation(...cloisterBridge, 11);
     c.rect(178, 134, 190, 146);
     c.ramp(178, 134, 190, 146, 11, 16, 'z');
     c.rect(150, 146, 214, 174);

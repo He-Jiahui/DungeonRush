@@ -1,6 +1,7 @@
 import type { EffectCtx, EffectDef, Entity, Projectile, ProjectileSpec, Team, Vec2, Zone, ZoneSpec } from '../core/types';
 import { turnToward, yawTo } from '../core/math';
 import { affectsOk, runEffects } from './effects';
+import { eastwardDrift } from './projectileWind';
 import { resolveShape } from './shapes';
 import type { World } from './world';
 
@@ -10,6 +11,10 @@ export interface HazardMeta {
   owner: Entity | null;
   serial: number;
   lobTotal: number;
+  /** Remaining aim in still air. lobTarget is the predicted ground impact shown by the view. */
+  lobAim?: Vec2;
+  /** Heading before the local wind is added, including any homing turn this tick. */
+  flightYaw?: number;
   armed: boolean;
   ended: boolean;
 }
@@ -47,6 +52,10 @@ export function createProjectile(w: World, spec: ProjectileSpec, owner: Entity |
     if (m.lobTotal > 1e-6) {
       p.yaw = yawTo(pos, p.lobTarget);
       p.vel = { x: Math.sin(p.yaw) * speed, z: Math.cos(p.yaw) * speed };
+    }
+    if (w.layout.projectileWind) {
+      m.lobAim = { ...p.lobTarget };
+      p.lobTarget.x += eastwardDrift(w.layout.projectileWind, pos, m.lobAim.x - pos.x, m.lobAim.z - pos.z);
     }
   }
   w.projectiles.push(p);
@@ -112,9 +121,11 @@ function segDistSq(ax: number, az: number, bx: number, bz: number, c: Vec2): num
 function stepProjectile(w: World, p: Projectile, m: HazardMeta, dt: number): void {
   const def = p.def;
   const speed = Math.max(0.1, finiteOr(def.speed, 1));
+  const wind = w.layout.projectileWind;
   if (p.lobTarget) {
-    const rx = p.lobTarget.x - p.pos.x;
-    const rz = p.lobTarget.z - p.pos.z;
+    const aim = m.lobAim ?? p.lobTarget;
+    const rx = aim.x - p.pos.x;
+    const rz = aim.z - p.pos.z;
     const rem = Math.hypot(rx, rz);
     const travel = speed * dt;
     if (travel >= rem) {
@@ -124,30 +135,49 @@ function stepProjectile(w: World, p: Projectile, m: HazardMeta, dt: number): voi
       endProjectile(w, p, m, true);
       return;
     }
-    p.pos.x += (rx / rem) * travel;
-    p.pos.z += (rz / rem) * travel;
+    let dx = (rx / rem) * travel;
+    const dz = (rz / rem) * travel;
+    if (wind && m.lobAim && dt > 0) {
+      const drift = eastwardDrift(wind, p.pos, dx, dz);
+      m.lobAim.x += drift;
+      dx += drift;
+      p.vel.x = dx / dt;
+      p.vel.z = dz / dt;
+      p.yaw = Math.atan2(dx, dz);
+    }
+    p.pos.x += dx;
+    p.pos.z += dz;
     p.progress = m.lobTotal > 0 ? 1 - (rem - travel) / m.lobTotal : 1;
     return;
   }
+  let heading = m.flightYaw ?? p.yaw;
   if (def.homing && def.homing > 0 && p.targetId !== null) {
     const t = w.getEntity(p.targetId);
     if (t && t.alive) {
-      p.yaw = turnToward(p.yaw, yawTo(p.pos, t.pos), def.homing * dt);
+      heading = turnToward(heading, yawTo(p.pos, t.pos), def.homing * dt);
+      p.yaw = heading;
       p.vel.x = Math.sin(p.yaw) * speed;
       p.vel.z = Math.cos(p.yaw) * speed;
     }
   }
   const travel = Math.min(speed * dt, p.distLeft);
   const sub = Math.max(1, Math.ceil(travel / Math.max(0.1, Math.min(0.5, p.radius || 0.25))));
-  const sdx = (Math.sin(p.yaw) * travel) / sub;
-  const sdz = (Math.cos(p.yaw) * travel) / sub;
+  const sdx = (Math.sin(heading) * travel) / sub;
+  const sdz = (Math.cos(heading) * travel) / sub;
+  if (wind) m.flightYaw = heading;
   const affects = def.affects ?? 'enemies';
   for (let i = 0; i < sub; i++) {
     const ax = p.pos.x;
     const az = p.pos.z;
-    const next = { x: ax + sdx, z: az + sdz };
+    const dx = wind ? sdx + eastwardDrift(wind, p.pos, sdx, sdz) : sdx;
+    if (wind && travel > 0) {
+      p.yaw = Math.atan2(dx, sdz);
+      p.vel.x = dx * sub / travel * speed;
+      p.vel.z = sdz * sub / travel * speed;
+    }
+    const next = { x: ax + dx, z: az + sdz };
     if (!w.isWalkable(next, 0)) {
-      w.grid.furthest(ax, az, sdx, sdz, 0, p.pos);
+      w.grid.furthest(ax, az, dx, sdz, 0, p.pos);
       w.emit({ type: 'projectileHit', id: p.id, targetId: null, pos: { x: p.pos.x, z: p.pos.z } });
       endProjectile(w, p, m, true);
       return;

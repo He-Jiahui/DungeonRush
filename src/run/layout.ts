@@ -19,6 +19,7 @@ export function buildLayout(dungeonId: string, seed: number): DungeonLayout {
   canvas.keepOutCircle(bp.spawn, 3);
   bp.carve(canvas, rng);
   const layout = canvas.finish(bp.info.id, { ...bp.info.theme }, bp.spawn, bp.spawnYaw);
+  if (bp.projectileWind) layout.projectileWind = bp.projectileWind;
   validate(layout, dungeonId);
   return layout;
 }

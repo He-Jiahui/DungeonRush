@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRng } from '../../src/core/math';
 import type { DungeonLayout, Vec2 } from '../../src/core/types';
+import { floodFrom, reached } from '../../src/run/validate';
 import { GridNav, getNav } from '../../src/ai/nav';
 import { createWorld } from '../../src/sim';
 import { makeTestLayout } from '../../src/sim/testing';
@@ -96,7 +97,9 @@ test('reachable agrees with findPath and every path is clear on random grids', (
       const to = { x: rng.range(1, 29), z: rng.range(1, 21) };
       if (solidAt(layout, from) || solidAt(layout, to)) continue;
       const path = nav.findPath(from, to);
-      assert.equal(path !== null, nav.reachable(from, to));
+      const expected = reached(layout, floodFrom(layout, from, 'current'), to);
+      assert.equal(nav.reachable(from, to), expected);
+      assert.equal(path !== null, expected);
       if (path) assertPathClear(layout, from, path);
     }
   }
