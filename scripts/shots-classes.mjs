@@ -1,3 +1,4 @@
+import { stageViewArt } from './view-art-files.mjs';
 // Class presentation rig: bundles the view dev harness (src/view/dev/harness.ts) into .cache/harness-classfx, serves it and
 // drives headless Chrome through a fixed table of stills: every class idle (front and over-the-shoulder), the later
 // classes' signature abilities frozen mid-cast (harness.gallery / fire / advance), status auras, the Moonwake roster's
@@ -171,6 +172,7 @@ try {
     }
   } else {
     await mkdir(dir, { recursive: true });
+    await stageViewArt(dir);
     await build({ entryPoints: ['src/view/dev/harness.ts'], bundle: true, format: 'esm', target: 'es2022', outfile: dir + '/harness.js', sourcemap: true, logLevel: 'warning' });
     await writeFile(dir + '/index.html', '<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>class harness</title></head><body><script type="module" src="harness.js"></script></body></html>');
     srv = server(dir);

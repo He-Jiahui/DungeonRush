@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
-import { sceneFiles } from './scene-files.mjs';
+import { serveViewArt } from './view-art-files.mjs';
 const out = process.argv[2] ?? '.cache/clarity',
   dir = '.cache/clarity-harness';
 await mkdir(out, { recursive: true });
@@ -19,9 +19,7 @@ await build({
 const js = await readFile(join(dir, 'harness.js'));
 const server = createServer((req, res) => {
   if (req.url === '/harness.js') res.writeHead(200, { 'Content-Type': 'text/javascript' }).end(js);
-  else if (sceneFiles.includes(req.url?.slice(1))) {
-    readFile(join('public',req.url.slice(1))).then(bytes=>res.writeHead(200,{'Content-Type':req.url.endsWith('.webp')?'image/webp':'application/octet-stream'}).end(bytes)).catch(()=>res.writeHead(404).end());
-  } else
+  else if (!serveViewArt(req,res))
     res
       .writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
       .end(

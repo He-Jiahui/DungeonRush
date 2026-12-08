@@ -1,6 +1,3 @@
-import { plate, portrait } from '../astraArt';
-import { roleLabel } from '../format';
-import { className } from '../content';
 import { leashPreview } from '../hud/leash';
 import { choiceStrip } from '../choiceStrip';
 import { specsFor } from '../../core/specs';
@@ -70,12 +67,7 @@ export function presetPanel(
       else if (usePreset(p, cls, value)) commit();
     },
   });
-  const selectedSpec = specs.find(s => s.index === index)!;
   const field = h('section', { class: 'dr-panel dr-preset' },
-    !editing && h('figure', { class: 'dr-hero-card', ...plate('plate.banner') },
-      portrait(cls.key, index, 'dr-hero-portrait'),
-      h('figcaption', null, h('small', null, roleLabel(selectedSpec.role)), h('b', null, className(cls)),
-        h('span', null, specName(cls, selectedSpec)))),
     h('div', null, t('skills.spec'), spec.el), h('div', null, t('skills.preset'), picker.el));
   if (!editing && current.invalid)
     field.append(h('p', { role: 'status' }, t('skills.fallback', { name: current.invalid })));

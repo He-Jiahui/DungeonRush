@@ -8,6 +8,8 @@ export const ASTRA_CSS = `
 .dr .dr-roles[data-astra-plate]{padding:.72em;border:1px solid var(--line);border-radius:var(--rad)}
 .dr .dr-role-card{background-color:#141a23}.dr .dr-role-card.is-on{background-color:#232c37}
 .dr-role-card .dr-role-badge{overflow:hidden;border-radius:.25em}.dr-role-badge>.dr-illustration{width:100%;height:100%;object-fit:cover}
+.dr-sortie{grid-template-areas:"roles hero setup" "roles preset setup";grid-template-rows:auto minmax(0,1fr)}
+.dr-sortie>.dr-roles{grid-area:roles}.dr-sortie>.dr-hero-card{grid-area:hero}.dr-sortie>.dr-preset{grid-area:preset}.dr-sortie>.dr-setup{grid-area:setup}
 .dr-hero-card,.dr-signature-card{margin:0;border:1px solid var(--line2);border-radius:.4em;overflow:hidden}
 .dr-hero-card{display:grid;grid-template-columns:min(44%,9em) minmax(0,1fr);align-items:center;min-height:7em;flex:none}
 .dr-hero-portrait{width:100%;height:clamp(7em,19vh,12em);object-fit:cover;object-position:50% 26%;border-inline-end:1px solid var(--line2)}
@@ -28,5 +30,18 @@ export const ASTRA_CSS = `
 .dr .dr-grade-surround[data-astra-plate]{border:0;outline:0;clip-path:none;background-image:var(--astra-plate);background-size:100% 100%;border-image:none}
 .dr .dr-item-detail-head>.dr-grade-surround{padding:.16em}.dr-grade-surround>.dr-composed,.dr-grade-surround>.dr-art,.dr-grade-surround>.dr-glyph{max-width:74%;max-height:74%}
 .dr .dr-res-head[data-astra-plate]{border:1px solid var(--line);padding:.7em 12%;border-radius:.35em}
+.dr-intro{display:flex;flex-flow:column;align-items:center;justify-content:flex-start}.dr-intro-card{margin-block:auto;flex:none}
+@media(max-width:900px){.dr-sortie{grid-template-areas:"hero" "roles" "preset" "setup";grid-template-rows:auto}}
+@media(max-height:650px){.dr-loading-vignette{height:clamp(2.5em,11vh,5em)}.dr-intro-foot{margin-top:.25em}}
+@media(max-height:650px) and (max-width:599px){
+ .dr-intro-card{display:grid;grid-template-columns:minmax(4em,26%) minmax(0,1fr);column-gap:.7em}
+ .dr-intro-card>*{grid-column:1 / -1}.dr-intro-card>.dr-loading-vignette{grid-column:1;grid-row:1 / 3;height:100%;max-height:5em;object-fit:cover}
+ .dr-intro-card>.dr-intro-kicker{grid-column:2;grid-row:1;align-self:end}.dr-intro-card>.dr-intro-name{grid-column:2;grid-row:2;font-size:1.6em}
+}
+@media(max-height:500px) and (min-width:600px){
+ .dr-intro-card{display:grid;grid-template-columns:minmax(8em,.8fr) minmax(20em,1.5fr);column-gap:1em;width:min(65em,100%)}
+ .dr-intro-card>.dr-loading-vignette{grid-column:1;grid-row:1 / span 7;height:100%;min-height:0;object-fit:contain;background:#141b23}
+ .dr-intro-card>:not(.dr-loading-vignette){grid-column:2}.dr-intro-foot{gap:.25em}.dr-intro-facts{margin-top:0}
+}
 @media(max-width:600px){.dr-class-head{flex-wrap:wrap}.dr-folio-portrait{max-width:38%}.dr-hero-portrait{height:7em}}
 `;

@@ -1,3 +1,4 @@
+import { stageViewArt } from './view-art-files.mjs';
 // View screenshot rig: bundles the view dev harness (src/view/dev/harness.ts) into .cache/harness, serves it, drives
 // headless Chrome through a fixed, reproducible table of camera shots and writes PNGs plus a stats JSON.
 // Usage: node scripts/shots-view.mjs [--set <name>] [--out <dir>] [--quality low|medium|high] [--only <shot,...>] [--harness <dir>] [--headed]
@@ -8,7 +9,7 @@
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
-import { mkdir, writeFile, cp } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 /** stand the companions a few metres ahead of the player, either side of the view line (runs inside the page) */
@@ -39,7 +40,7 @@ const dir = arg('harness', '.cache/harness');
 
 await mkdir(dir, { recursive: true });
 await mkdir(out, { recursive: true });
-await cp('public/scenes',dir+'/scenes',{recursive:true});
+await stageViewArt(dir);
 await build({ entryPoints: ['src/view/dev/harness.ts'], bundle: true, format: 'esm', target: 'es2022', outfile: dir + '/harness.js', sourcemap: true, logLevel: 'warning' });
 await writeFile(dir + '/index.html', '<!doctype html><html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>view harness</title></head><body><script type="module" src="harness.js"></script></body></html>');
 

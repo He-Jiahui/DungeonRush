@@ -1,3 +1,4 @@
+import { serveViewArt } from './view-art-files.mjs';
 // Real actor shader, fixed-camera comparisons, and alternating 19-body frame samples.
 // Pass a base src checkout (e.g. git archive BASE -- src) and an evidence directory.
 import { build } from 'esbuild';
@@ -36,6 +37,7 @@ for (const [key, root] of [
     .replace(/Math\.random\(\) \* 0xffffffff/gi, 'window.uuidRandom() * 0xffffffff')
     .replace(/Math\.random\(\) \* 4294967295/g, 'window.uuidRandom() * 4294967295');
 const server = createServer((req, res) => {
+  if (serveViewArt(req,res)) return;
   const [key, ext] = req.url.slice(1).split('.');
   if (ext === 'js') {
     res.setHeader('content-type', 'text/javascript');

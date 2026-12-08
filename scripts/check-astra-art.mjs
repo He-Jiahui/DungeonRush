@@ -58,6 +58,8 @@ try {
   await shot('after-party-hud');
   const narrow = await browser.newPage({viewport:{width:390,height:844}, locale:'zh-CN'});
   await narrow.goto(url); await narrow.waitForFunction(() => window.__omGame?.getState().phase==='hub');
+  assert.ok(await narrow.locator('.dr-hero-portrait').evaluate(async el=>{await el.decode();const r=el.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight;}),'first narrow visit must show the selected hero without scrolling');
+  if(out) await narrow.screenshot({path:resolve(out,'after-narrow-first-visit.png')});
   await narrow.locator('[data-k=class-priest]').click();
   await narrow.locator('.dr-hero-portrait').scrollIntoViewIfNeeded(); await narrow.locator('.dr-hero-portrait').evaluate(i=>i.decode());
   assert.equal(await narrow.locator('.dr-hub').evaluate(e=>e.scrollWidth<=e.clientWidth+1),true,'narrow hub overflows');
@@ -66,6 +68,18 @@ try {
   await narrow.locator('[data-k=folio-bosses] [data-value="boss.vharn"]').click();
   assert.equal(await narrow.locator('.dr-folio-portrait').count(),0,'undiscovered portraits stay hidden');
   await narrow.close();
+  for (const [width,height] of [[320,568],[844,390]]) {
+    const compact = await browser.newPage({viewport:{width,height},locale:'en-US'});
+    await compact.goto(url); await compact.waitForFunction(()=>window.__omGame?.getState().phase==='hub');
+    assert.ok(await compact.locator('.dr-hero-portrait').evaluate(i=>i.getBoundingClientRect().bottom<=innerHeight),'initial hero '+width);
+    await compact.evaluate(()=>window.__omGame.sendAction('startRun',{classKey:'mage',partyMode:'party',dungeonId:'dg.steppe',depth:6,seed:7}));
+    await compact.locator('.dr-loading-vignette').evaluate(i=>i.decode());
+    assert.equal(await compact.locator('.dr-intro-card .dr-affix').count(),2);
+    const enter = compact.locator('.dr-enter');
+    assert.ok(await enter.evaluate(e=>{const r=e.getBoundingClientRect();return e===document.activeElement && r.top>=0 && r.bottom<=innerHeight && e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),'focused entry button must be visible and hit-testable at '+width+'x'+height);
+    if(out) await compact.screenshot({path:resolve(out,`after-intro-${width}x${height}.png`)});
+    await compact.close();
+  }
   assert.deepEqual(errors,[]);
   const receipt={mount:base,build:await (await fetch(new URL('build-info.json',url))).json(),visibleEditions:[...seen].map(u=>u.slice(url.length)).sort(),errors};
   if(out) await writeFile(resolve(out,'browser-art.json'),JSON.stringify(receipt,null,2)+'\n');
