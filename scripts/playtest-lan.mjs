@@ -31,21 +31,29 @@ try {
     ],
   });
   const errors = [];
-  const client = async (name) => {
+  const client = async (name, profile) => {
     const page = await browser.newPage({ viewport: { width: 800, height: 520 } });
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    if (profile) await page.addInitScript(saved => {
+      localStorage.setItem('dungeonrush.profile.v1', JSON.stringify(saved));
+    }, profile);
     await page.goto(url);
     await page.getByLabel('Player name').fill(name);
     await page.getByRole('button', { name: 'Join lobby', exact: true }).click();
     return page;
   };
   const a = await client('Orrin'),
-    b = await client('Maelis');
-  await a.getByRole('button', { name: 'Sit in Tank' }).click();
-  await b.getByRole('button', { name: 'Sit in Healer' }).click();
+    b = await client('Maelis', {version:1, lastClass:'paladin', roles:{paladin:{spec:2}}});
+  await a.getByRole('button', { name: 'Sit in Healer' }).click();
+  await b.getByRole('button', { name: 'Sit in Tank' }).click();
+  await a.locator('[data-lan-seat=tank]').getByRole('button', {name:'Request swap'}).click();
+  await b.getByRole('button', {name:'Accept', exact:true}).click();
+  await b.locator('[data-pick=healer]').waitFor();
+  assert.equal(await b.locator('[data-pick=healer]').inputValue(), 'paladin:2');
+  console.log('PASS: accepted healer swap kept saved Paladin Sanctum.');
   await a.evaluate(() => {
     for (const [seat, cls] of [
       ['dps2', 'rogue'],

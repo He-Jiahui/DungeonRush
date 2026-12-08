@@ -5,13 +5,12 @@ import type { LabelKey } from '../../i18n/types';
 import {
   PARTY_SEATS,
   seatRole,
-  classesForRole,
-  CLASS_ROLE,
+  type ClassPick,
   type ClassKey,
   type PartySeat,
   type Profile,
 } from '../../core/types';
-import { hasClass, getClass } from '../../core/registry';
+import { getClass } from '../../core/registry';
 import type { ClientMessage, LobbyState, ServerMessage } from '../../net/protocol';
 import { invite } from '../../net/clientRules';
 import {picksForRole,specOf} from '../../core/specs';
@@ -28,6 +27,15 @@ export const seatLabel = (seat: PartySeat) =>
   seatRole(seat) === 'dps'
     ? t('party.numbered', { name: t('party.dpsSeat'), n: seat === 'dps' ? 1 : seat === 'dps2' ? 2 : 3 })
     : roleLabel(seatRole(seat));
+function preferredSeatPick(profile: Profile, seat: PartySeat): ClassPick {
+  const role = seatRole(seat);
+  const picks = picksForRole(role);
+  const last = picks.filter(p => p.classKey === profile.lastClass);
+  const active = (p: ClassPick) => profile.roles[p.classKey].spec === p.spec;
+  const saved = (p: ClassPick) => !!profile.roles[p.classKey].specs?.[p.spec];
+  return last.find(active) ?? last.find(saved) ?? last[0]
+    ?? picks.find(p => active(p) && saved(p)) ?? picks.find(saved) ?? {classKey:role, spec:0};
+}
 interface Actions {
   profile: () => Profile;
   send: (m: ClientMessage) => void;
@@ -132,20 +140,17 @@ export class LanPanel {
       setup = state.phase === 'lobby' || state.phase === 'starting',
       send = this.a.send,
       profile = this.a.profile();
-    const sit = (seat:PartySeat,cls:ClassKey,type:'sit'|'swap'='sit',index=profile.roles[cls].spec??0) => {
-      const picks=picksForRole(seatRole(seat)).filter(p=>p.classKey===cls);
-      const active=picks.find(p=>p.spec===index)??picks[0];
-      if(active)send({type,seat,classKey:cls,...seatBuild(profile,cls,active.spec)});
+    const sit = (seat: PartySeat, pick: ClassPick, type: 'sit' | 'swap' = 'sit') => {
+      send({type, seat, classKey:pick.classKey, ...seatBuild(profile, pick.classKey, pick.spec)});
     };
     const rows = PARTY_SEATS.map((seat) => {
       const label=seatLabel(seat), f=state.fielded[seat],holder=state.people.find(p=>p.seat===seat),own=holder?.id===me.id;
       const picks=picksForRole(seatRole(seat)).filter(p=>own||specOf(p).ai==='ready');
-      const preferred=picks.find(p=>p.classKey===profile.lastClass)?.classKey ?? seatRole(seat);
       const picker=h('select',{'aria-label':own?t('lan.yourClass'):t('lan.aiPick',{seat:label}),'data-pick':seat},picks.map(p=>{
         const c=getClass(p.classKey);return h('option',{value:p.spec===0?p.classKey:`${p.classKey}:${p.spec}`,selected:f.classKey===p.classKey&&f.spec===p.spec},className(c)+' · '+specName(c,specOf(p)));
       }));
       picker.onchange=()=>{const [key,i]=picker.value.split(':');const c=key as ClassKey,spec=Number(i??0) as 0|1|2;
-        if(own)sit(seat,c,'sit',spec);else send({type:'aiClass',seat,classKey:c,spec});};
+        if(own)sit(seat,{classKey:c,spec});else send({type:'aiClass',seat,classKey:c,spec});};
       return h(
         'div',
         { 'data-lan-seat': seat, style: 'padding:.35rem 0;border-bottom:1px solid #4b515d' },
@@ -170,11 +175,11 @@ export class LanPanel {
         setup && (own || (leader && !holder)) ? picker : null,
         !holder && (setup || (live && !me.seat))
           ? button(live ? t('lan.takeOver', { seat: label }) : t('lan.claim', { seat: label }), () =>
-              sit(seat, live ? f.classKey : preferred,'sit',live?f.spec:undefined),
+              sit(seat, live ? f : preferredSeatPick(profile, seat)),
             )
           : null,
         setup && holder?.online && !own && me.seat
-          ? button(t('lan.requestSwap'), () => sit(seat, preferred, 'swap'))
+          ? button(t('lan.requestSwap'), () => sit(seat, preferredSeatPick(profile, seat), 'swap'))
           : null,
         leader && holder?.online && !own
           ? button(t('lan.makeLeader'), () => send({ type: 'leader', id: holder.id }))
@@ -240,8 +245,8 @@ export class LanPanel {
             null,
             t('lan.swapRequest', { name: other.name, seat: seatLabel(target) }),
             button(t('lan.accept'), () => {
-              const c = CLASS_ROLE[profile.lastClass] === seatRole(target) ? profile.lastClass : seatRole(target);
-              send({ type: 'answer', accept: true, classKey: c, ...seatBuild(profile,c,picksForRole(seatRole(target)).find(p=>p.classKey===c)!.spec) });
+              const {classKey, spec} = preferredSeatPick(profile, target);
+              send({type:'answer', accept:true, classKey, ...seatBuild(profile, classKey, spec)});
             }),
             button(t('lan.decline'), () => send({ type: 'answer', accept: false })),
           )
