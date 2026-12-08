@@ -1,3 +1,4 @@
+import { LeashStrip } from './leash';
 import { abilityName, classText, className, entityName } from '../content';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
@@ -55,6 +56,7 @@ export class PlayerHud {
   private costs:number[]=[];
   private readonly ticks=h('span',{class:'dr-spender-ticks','aria-hidden':'true'});
   private readonly gauge=h('div',{class:'dr-gauge'});
+  private readonly leash=new LeashStrip();
   private gaugeStatus='';
   private gaugeStates?:string[];
 
@@ -88,7 +90,7 @@ export class PlayerHud {
       this.statuses.el,
       this.bars,
       this.failEl,
-      this.res.el,this.gauge,
+      this.res.el,this.gauge,this.leash.el,
       bar,
     );
   }
@@ -160,6 +162,7 @@ export class PlayerHud {
 
   update(dt: number, session: ISessionView): void {
     const p = session.player;
+    this.leash.update(session,this.ctx.app.paused);
     const st = p.stats;
     this.hp.update(dt, p.hp, st.maxHp, p.shield);
     flag(this.bars, 'is-low', p.alive && p.hp / Math.max(1, st.maxHp) < 0.3);
