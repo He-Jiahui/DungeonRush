@@ -772,7 +772,7 @@ export interface ThemeDef {
    * Architecture family the view builds. 'dungeon' (default): low enclosed masonry halls under a black void.
    * 'citadel': an open-air instance — tall ashlar walls with buttresses and crenellations, parapets, a sky dome.
    */
-  style?: 'dungeon' | 'citadel';
+  style?: 'dungeon' | 'citadel' | 'steppe' | 'town' | 'crag';
   /** open-air sky dome colours (omit = enclosed: the background is the fog colour) */
   sky?: { zenith: number; horizon: number; /** moon / sun disc colour (omit = none) */ orb?: number; stars?: boolean };
   /** height of a ledge's parapet (tiles === 3) above the floor it guards, metres (default 1.1) */
@@ -801,7 +801,9 @@ export interface RoomDef {
   /** 'open' = courtyard / terrace under the sky; 'hall' = a roofed interior the view spans with ribs or arches (default 'open' when the theme has a sky, else 'hall') */
   ceiling?: 'open' | 'hall';
 }
+export type DoorSkin = 'firebreak' | 'thornbrake' | 'drovegate' | 'stonegate' | 'marketchain' | 'alleygate' | 'warehouse' | 'portcullis' | 'halldoors' | 'mistwall' | 'rockfall' | 'cloistergate' | 'lightcurtain';
 export interface DoorDef {
+  skin?: DoorSkin;
   id: string;
   /** grid cell indices that are solid while closed */
   cells: number[];
@@ -1292,6 +1294,7 @@ export interface AffixDef {
 }
 
 export interface DungeonInfo {
+  recommendedDepth?: number;
   id: string;
   name: string;
   blurb: string;

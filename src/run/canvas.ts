@@ -166,7 +166,7 @@ export class LayoutCanvas {
    * A doorway joining two rooms: cells [x0, x1) × [z0, z1) become floor that is solid while the door is closed.
    * The longer side is the door's width; the party walks across the shorter side.
    */
-  door(id: string, kind: DoorDef['kind'], x0: number, z0: number, x1: number, z1: number, open: boolean): void {
+  door(id: string, kind: DoorDef['kind'], x0: number, z0: number, x1: number, z1: number, open: boolean, skin?: DoorDef['skin']): void {
     const cells: number[] = [];
     for (let r = z0; r < z1; r++) {
       for (let c = x0; c < x1; c++) {
@@ -185,7 +185,7 @@ export class LayoutCanvas {
     const spanZ = z1 - z0;
     // walking direction is along the short side; yaw 0 faces +Z
     const yaw = spanX >= spanZ ? 0 : Math.PI / 2;
-    this.doors.push({ id, cells, pos: { x: (x0 + x1) / 2, z: (z0 + z1) / 2 }, yaw, width: Math.max(spanX, spanZ), open, kind });
+    this.doors.push({ id, cells, pos: { x: (x0 + x1) / 2, z: (z0 + z1) / 2 }, yaw, width: Math.max(spanX, spanZ), open, kind, ...(skin && { skin }) });
     for (let r = z0 - DOOR_APRON; r < z1 + DOOR_APRON; r++) {
       for (let c = x0 - DOOR_APRON; c < x1 + DOOR_APRON; c++) if (this.inside(c, r)) this.keepOut[r * this.cols + c] = 1;
     }

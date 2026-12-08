@@ -34,6 +34,8 @@ export interface PackSpec {
   patrol?: Vec2[];
   court?: { id: string; head: boolean };
   ambush?: boolean;
+  /** guaranteed first enemy id from the spawn table (wilderness teacher / lead) */
+  lead?: string;
   room: string;
   /** world-space anchor (metres) */
   at: Vec2;
@@ -49,6 +51,8 @@ export interface PackSpec {
 export interface WaveSpec {
   table?: string;
   ambush?: boolean;
+  /** guaranteed first enemy id from the spawn table */
+  lead?: string;
   budget: number;
   elite?: boolean;
 }
@@ -82,7 +86,24 @@ export interface RoomSpec {
   expectedClear: number;
 }
 
+export interface AmbientSpec {
+  id: string;
+  rooms: string[];
+  kind: 'scenery' | 'hazard' | 'modifier' | 'spawn-style' | 'overlay';
+  period?: number;
+  warn?: number;
+  spots?: Vec2[];
+  lane?: [number, number, number, number];
+}
+export interface OverlaySpec {
+  room: string;
+  kind: 'unlit' | 'wornway' | 'scale';
+  at: Vec2;
+  radius: number;
+}
 export interface Blueprint {
+  ambient?: AmbientSpec[];
+  overlays?: OverlaySpec[];
   info: DungeonInfo;
   /** rooms in route order; ids match the rooms carved by `carve` */
   rooms: RoomSpec[];

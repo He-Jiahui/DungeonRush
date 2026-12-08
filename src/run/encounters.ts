@@ -21,7 +21,7 @@ function weightedPick(rng: Rng, entries: readonly SpawnEntry[]): SpawnEntry {
  * Enemy ids bought with `budget` (each enemy costs its forces value). An elite request is paid first.
  * Never returns fewer than two bodies, so no pack or wave is a lone minion.
  */
-export function rollComposition(table: SpawnTable, budget: number, elite: boolean, rng: Rng): string[] {
+export function rollComposition(table: SpawnTable, budget: number, elite: boolean, rng: Rng, lead?: string): string[] {
   const out: string[] = [];
   const counts = new Map<string, number>();
   let left = Math.max(0, Math.floor(budget));
@@ -29,6 +29,13 @@ export function rollComposition(table: SpawnTable, budget: number, elite: boolea
     const pick = table.elitePool?.length ? weightedPick(rng, table.elitePool) : table.elite;
     out.push(pick.id);
     left -= pick.cost;
+  }
+  if (lead) {
+    const entry = table.entries.find(e => e.id === lead);
+    if (!entry) throw new Error(`Missing guaranteed encounter entry ${lead}`);
+    out.push(lead);
+    counts.set(lead, 1);
+    left -= entry.cost;
   }
   while (out.length < Math.min(7, table.maxCount)) {
     const choices = table.entries.filter((e) => e.cost <= left && (counts.get(e.id) ?? 0) < (e.max ?? Infinity));

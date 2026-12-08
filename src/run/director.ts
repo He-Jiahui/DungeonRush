@@ -337,7 +337,7 @@ class RunDirector implements IRunDirector {
       if (!room) throw new Error('pack references unknown room ' + spec.room);
       if(spec.ambush || spec.patrol || spec.court) this.world.gatheringEnabled=true;
       const table = this.table(spec.table);
-      const ids = rollComposition(table, spec.budget, !!spec.elite, this.rng);
+      const ids = rollComposition(table, spec.budget, !!spec.elite, this.rng, spec.lead);
       const pack: PackCtl = { room, spec, packId: this.nextPackId++, members: [], forces: 0 };
       const facing = spec.facing ?? yawTo(spec.at, room.def.entry);
       const slots = formation(spec.at, ids.length, this.rng, {...spec,facing}, ids);
@@ -729,7 +729,7 @@ class RunDirector implements IRunDirector {
     a.state = 'warn';
     a.timer = WAVE_WARN;
     a.lowTimer = 0;
-    wave.pending = rollComposition(wave.spec.table ? this.table(wave.spec.table) : a.table, this.waveBudget(wave.spec, this.state.scaling.adaptive), !!wave.spec.elite, this.rng);
+    wave.pending = rollComposition(wave.spec.table ? this.table(wave.spec.table) : a.table, this.waveBudget(wave.spec, this.state.scaling.adaptive), !!wave.spec.elite, this.rng, wave.spec.lead);
     if (wave.pending.some(id => getEnemy(id).traits?.length)) this.world.gatheringEnabled = true;
     wave.portals = this.pickPortals(room);
     if (wave.spec.ambush) {
