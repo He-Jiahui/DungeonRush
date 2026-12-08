@@ -1,0 +1,5028 @@
+{
+ "document": "DESIGN-DUNGEONRUSH-AI-ENEMY-MECHANICS.md",
+ "package": "MB-249",
+ "thread": "t642u",
+ "writtenAgainst": "021a70656854e801337bfdc56ec70290f851de8f",
+ "note": "Machine-readable copy of section 5 (and the tables of sections 4.5, 6.3, 6.6, 6.7, 8.1). Ids are stable; never renumber.",
+ "families": [
+  {
+   "id": "A",
+   "name": "Singled Out",
+   "covers": "targeted strikes on one member"
+  },
+  {
+   "id": "B",
+   "name": "Whole-Party Blows",
+   "covers": "group bursts, novas and rings"
+  },
+  {
+   "id": "C",
+   "name": "Fouled Ground",
+   "covers": "pools, carpets and floor waves"
+  },
+  {
+   "id": "D",
+   "name": "Rushes and Leaps",
+   "covers": "charges and gap-closers"
+  },
+  {
+   "id": "E",
+   "name": "Throws",
+   "covers": "knockbacks and knock-ups"
+  },
+  {
+   "id": "F",
+   "name": "Draws",
+   "covers": "pull-ins"
+  },
+  {
+   "id": "G",
+   "name": "Wards",
+   "covers": "shields, stances and immunities"
+  },
+  {
+   "id": "H",
+   "name": "Musters",
+   "covers": "called packs and summoned bodies"
+  },
+  {
+   "id": "I",
+   "name": "Spurs",
+   "covers": "interruptible buffs, amps and heals"
+  },
+  {
+   "id": "J",
+   "name": "Rages",
+   "covers": "enrages and timers"
+  },
+  {
+   "id": "K",
+   "name": "Shared Burdens",
+   "covers": "soaks and shared damage"
+  },
+  {
+   "id": "L",
+   "name": "Partings",
+   "covers": "spread and split damage"
+  },
+  {
+   "id": "M",
+   "name": "Clearing Tasks",
+   "covers": "co-op zone and plate tasks"
+  },
+  {
+   "id": "N",
+   "name": "Stations",
+   "covers": "position assignments"
+  },
+  {
+   "id": "O",
+   "name": "Tank Trials",
+   "covers": "heavy blows and tank stacks"
+  },
+  {
+   "id": "P",
+   "name": "Frays",
+   "covers": "party-wide vulnerability stacks"
+  },
+  {
+   "id": "Q",
+   "name": "Blights",
+   "covers": "damage over time, debuffs and dispels"
+  },
+  {
+   "id": "R",
+   "name": "Hunts",
+   "covers": "fixation"
+  },
+  {
+   "id": "S",
+   "name": "Binds",
+   "covers": "control on party members"
+  },
+  {
+   "id": "T",
+   "name": "Cleaves",
+   "covers": "frontal cones and lines"
+  },
+  {
+   "id": "U",
+   "name": "Turning Lights",
+   "covers": "rotating blades, walls and rays"
+  },
+  {
+   "id": "V",
+   "name": "Skyfall",
+   "covers": "floor bombing"
+  },
+  {
+   "id": "W",
+   "name": "Shaped Ground",
+   "covers": "terrain, cover and anchors"
+  },
+  {
+   "id": "X",
+   "name": "Last Words",
+   "covers": "death effects"
+  }
+ ],
+ "patterns": [
+  {
+   "id": "MP-001",
+   "family": "A",
+   "name": "Slow Aim",
+   "description": "A long aimed cast at one non-tank member. Interrupt it; if it lands, the target braces or steps off the aim line.",
+   "carriers": [
+    "duty",
+    "elite"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast",
+    "tether"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "interrupt",
+    "brace"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.bolt"
+   ],
+   "tags": [
+    "kick",
+    "aim",
+    "single"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "playerPrimary": "kick",
+   "notes": "The baseline interruptible targeted-damage special. Pairs with Wide Sweep so the kicker must leave the safe arc.",
+   "existing": [
+    "e.acolyte.bolt",
+    "e.cantor.reproach"
+   ]
+  },
+  {
+   "id": "MP-002",
+   "family": "A",
+   "name": "Forked Verdict",
+   "description": "The bolt forks to every ally within 5 m of its target. Interrupt, or the target steps clear of the group.",
+   "carriers": [
+    "duty",
+    "elite"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast",
+    "mark"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "interrupt",
+    "scatter"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.bolt",
+    "mech.sign.part"
+   ],
+   "tags": [
+    "kick",
+    "aim",
+    "part"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "Punishes tight stacks. Never in the same pack as Shared Blow."
+  },
+  {
+   "id": "MP-003",
+   "family": "A",
+   "name": "Long Lance",
+   "description": "An aim lane locks on the farthest member for 1.0-1.2 s, then a piercing shot. Sidestep; do not line up behind one another.",
+   "carriers": [
+    "trash",
+    "duty"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "lane"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.bolt"
+   ],
+   "tags": [
+    "aim",
+    "lane",
+    "ranged"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "Uninterruptible shooter special; the first lane a new player meets.",
+   "existing": [
+    "road shot moves"
+   ]
+  },
+  {
+   "id": "MP-004",
+   "family": "A",
+   "name": "Mender's Due",
+   "description": "Aims at whoever healed most in the last 6 s. The lane tracks until 0.2 s before release: break line of sight or brace.",
+   "carriers": [
+    "duty",
+    "elite",
+    "great"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "tether",
+    "lane"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "hide",
+    "brace"
+   ],
+   "signs": [
+    "mech.sign.bolt",
+    "mech.sign.hunt"
+   ],
+   "tags": [
+    "aim",
+    "healer"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "The healer-targeted special. With Backline Dive it makes a pack that hunts the back row."
+  },
+  {
+   "id": "MP-005",
+   "family": "A",
+   "name": "Weak Link",
+   "description": "Marks the lowest-health member; the mark bursts on them alone after 2.5 s, harder the lower they are. Heal or shield them above half.",
+   "carriers": [
+    "duty",
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "brace"
+   ],
+   "signs": [
+    "mech.sign.bolt"
+   ],
+   "tags": [
+    "aim",
+    "heal-check"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "A healing check, not a dodge. Stacks well with Gnawing Mark."
+  },
+  {
+   "id": "MP-006",
+   "family": "B",
+   "name": "Rising Dirge",
+   "description": "An interruptible channel that pulses the whole party every second. Interrupt it; otherwise the healer spends a cooldown.",
+   "carriers": [
+    "duty",
+    "elite"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "interrupt",
+    "brace"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.burst"
+   ],
+   "tags": [
+    "kick",
+    "pulse",
+    "channel"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "playerPrimary": "kick",
+   "notes": "The baseline interruptible group-damage special.",
+   "existing": [
+    "e.chanter.dirge"
+   ]
+  },
+  {
+   "id": "MP-007",
+   "family": "B",
+   "name": "Heavy Peal",
+   "description": "An uninterruptible party-wide hit after a long wind-up. Answer with group damage reduction or shields.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "cast",
+    "omen"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "brace"
+   ],
+   "signs": [
+    "mech.sign.lock",
+    "mech.sign.burst"
+   ],
+   "tags": [
+    "pulse",
+    "unavoidable"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "playerPrimary": "clutch",
+   "notes": "Counts against the unavoidable budget (8% of the squishiest health per second)."
+  },
+  {
+   "id": "MP-008",
+   "family": "B",
+   "name": "Final Verse",
+   "description": "A long interruptible cast; if it completes, the party takes a near-lethal blast. Interrupt it (a Cast Ward may have to be broken first).",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "conditional",
+   "tells": [
+    "cast",
+    "omen"
+   ],
+   "severity": "knell",
+   "lead": "L4",
+   "answers": [
+    "interrupt"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.burst"
+   ],
+   "tags": [
+    "kick",
+    "lethal",
+    "signature"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "playerPrimary": "kick",
+   "notes": "Existing boss signatures bind here at Breaker strength in Bands 1-2 and at Knell strength from Band 3.",
+   "existing": [
+    "boss.*.litany",
+    ".pyre",
+    ".knell",
+    ".hymn",
+    ".heart"
+   ],
+   "severityByBand": {
+    "1": "breaker",
+    "2": "breaker",
+    "3": "knell",
+    "4": "knell"
+   }
+  },
+  {
+   "id": "MP-009",
+   "family": "B",
+   "name": "Echoing Pulse",
+   "description": "Three pulses; each member adds damage to neighbours within 5 m. Spread before the first lands.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "cast",
+    "mark"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "scatter"
+   ],
+   "signs": [
+    "mech.sign.burst",
+    "mech.sign.part"
+   ],
+   "tags": [
+    "pulse",
+    "part"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "Opposite demand to Shared Blow: schedule them at least 6 s apart."
+  },
+  {
+   "id": "MP-010",
+   "family": "B",
+   "name": "Pressure Wave",
+   "description": "A burst around the caster (7-7.5 m, 1.4 s). Melee step out; ranged ignore it.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "nova"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.burst"
+   ],
+   "tags": [
+    "nova",
+    "melee-out"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "Follows Inward Draw naturally."
+  },
+  {
+   "id": "MP-011",
+   "family": "B",
+   "name": "Hollow Ring",
+   "description": "A ring that spares only the ground next to the caster. Move in.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "band"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "enter"
+   ],
+   "signs": [
+    "mech.sign.burst"
+   ],
+   "tags": [
+    "donut",
+    "melee-in"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "Read against Pressure Wave: same caster, opposite answer.",
+   "existing": [
+    "ring shapes in boss scripts",
+    "e.crusher.quake"
+   ]
+  },
+  {
+   "id": "MP-012",
+   "family": "B",
+   "name": "In-and-Out",
+   "description": "Pressure Wave then Hollow Ring (or the reverse) 1.2 s apart. Out, then in.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "nova",
+    "band"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "leave",
+    "enter"
+   ],
+   "signs": [
+    "mech.sign.burst"
+   ],
+   "tags": [
+    "nova",
+    "donut",
+    "sequence"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "The second shape is drawn dimmed until the first fires."
+  },
+  {
+   "id": "MP-013",
+   "family": "B",
+   "name": "Cairnshadow",
+   "description": "A blast that line of sight blocks. Stand in the marked shadow wedge behind cover.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "cast",
+    "wedge"
+   ],
+   "severity": "knell",
+   "lead": "L4",
+   "answers": [
+    "hide"
+   ],
+   "signs": [
+    "mech.sign.lock",
+    "mech.sign.burst",
+    "mech.sign.hold"
+   ],
+   "tags": [
+    "los",
+    "lethal",
+    "needs:cover"
+   ],
+   "minBand": 3,
+   "stage": 3,
+   "notes": "Only in rooms that declare at least two cover props. Pairs with Toppled Cover."
+  },
+  {
+   "id": "MP-014",
+   "family": "C",
+   "name": "Slick Patch",
+   "description": "A small pool arms under a random member in 1.0 s and lasts 6 s. Step out.",
+   "carriers": [
+    "trash",
+    "duty"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "ring",
+    "field"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.pool"
+   ],
+   "tags": [
+    "ground",
+    "pool"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "The baseline ground special.",
+   "existing": [
+    "e.wisp.mire"
+   ]
+  },
+  {
+   "id": "MP-015",
+   "family": "C",
+   "name": "Trailing Wake",
+   "description": "Leaves fouled ground wherever it walks. The tank walks it along a wall, not through the party.",
+   "carriers": [
+    "duty",
+    "elite",
+    "great"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "field"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave",
+    "turn"
+   ],
+   "signs": [
+    "mech.sign.pool"
+   ],
+   "tags": [
+    "ground",
+    "tank-path"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "A route-planning mechanic for the tank; bad to merge with Held Line."
+  },
+  {
+   "id": "MP-016",
+   "family": "C",
+   "name": "Seeded Ground",
+   "description": "A pool drops under every member at once. Group loosely at an edge, then move off together.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark",
+    "field"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "gather",
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.pool"
+   ],
+   "tags": [
+    "ground",
+    "bait"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "playerPrimary": "post",
+   "notes": "Placement is the skill. Combines with Lingering Hail to drain floor space."
+  },
+  {
+   "id": "MP-017",
+   "family": "C",
+   "name": "Creeping Floor",
+   "description": "Fouled ground advances from one side of the room over about 25 s. Fight ahead of it.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "field"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.pool"
+   ],
+   "tags": [
+    "ground",
+    "soft-timer"
+   ],
+   "minBand": 3,
+   "stage": 3,
+   "notes": "A soft timer on a single pull."
+  },
+  {
+   "id": "MP-018",
+   "family": "C",
+   "name": "Dead Lane",
+   "description": "A lane is marked for 1.1 s, then burns for 4-6 s, splitting the floor.",
+   "carriers": [
+    "trash",
+    "duty",
+    "elite"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "lane",
+    "field"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.pool"
+   ],
+   "tags": [
+    "ground",
+    "lane"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "Cuts melee off from the back row; keep the party on one side."
+  },
+  {
+   "id": "MP-019",
+   "family": "C",
+   "name": "Checker Fall",
+   "description": "Floor sectors erupt in two beats, A then B. Stand in B, cross to A after it fires.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "field"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.pool",
+    "mech.sign.hail"
+   ],
+   "tags": [
+    "ground",
+    "sequence"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "Sector B is drawn dimmed until A fires."
+  },
+  {
+   "id": "MP-020",
+   "family": "C",
+   "name": "Low Swell",
+   "description": "A floor shockwave ring expands from the caster. Hop it, dodge through it, or out-range it.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "band"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "hop",
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.pool"
+   ],
+   "tags": [
+    "ground",
+    "low"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "Uses the existing low-attack flag; never the only answer.",
+   "existing": [
+    "low attacks (plane: ground)"
+   ]
+  },
+  {
+   "id": "MP-021",
+   "family": "D",
+   "name": "Lane Charge",
+   "description": "Marks a lane for 1.0-1.1 s, then charges it. Sidestep; the charger is exposed afterwards.",
+   "carriers": [
+    "duty",
+    "elite",
+    "great"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "lane"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.rush"
+   ],
+   "tags": [
+    "rush",
+    "lane",
+    "opening"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "The baseline charge special. The exposed window is the burst cue for damage dealers.",
+   "existing": [
+    "e.templar charge",
+    "road charge moves"
+   ]
+  },
+  {
+   "id": "MP-022",
+   "family": "D",
+   "name": "Far Leap",
+   "description": "Leaps onto its current target; the landing circle shows for 1.0 s.",
+   "carriers": [
+    "trash",
+    "duty",
+    "elite"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "ring"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.rush"
+   ],
+   "tags": [
+    "rush",
+    "backline"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "Keep the back row loosely apart so one leap hits one body.",
+   "existing": [
+    "e.hound.pounce"
+   ]
+  },
+  {
+   "id": "MP-023",
+   "family": "D",
+   "name": "Wall-to-Wall",
+   "description": "Three charges in a row; each lane shows 1.0 s before it is run.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "lane"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.rush"
+   ],
+   "tags": [
+    "rush",
+    "sequence"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "Later lanes are drawn dimmed until their turn."
+  },
+  {
+   "id": "MP-024",
+   "family": "D",
+   "name": "Herd Run",
+   "description": "Several bodies run one marked lane 0.4 s apart. The lane stays dangerous until the last has passed.",
+   "carriers": [
+    "trash",
+    "duty"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "lane"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.rush"
+   ],
+   "tags": [
+    "rush",
+    "herd"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "Open rooms only (scene contract: a 12 m run)."
+  },
+  {
+   "id": "MP-025",
+   "family": "D",
+   "name": "Pinning Pounce",
+   "description": "A pounce with a 1.0 s landing circle that roots its victim for 1.0 s (cleansable).",
+   "carriers": [
+    "trash",
+    "duty"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "ring"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave",
+    "cleanse"
+   ],
+   "signs": [
+    "mech.sign.rush",
+    "mech.sign.snare"
+   ],
+   "tags": [
+    "rush",
+    "bind"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "Obeys the control rules (announced, cleansable, never chained)."
+  },
+  {
+   "id": "MP-026",
+   "family": "D",
+   "name": "Dragging Charge",
+   "description": "The charge carries the first member it touches to the lane end. The tank stands first in the lane.",
+   "carriers": [
+    "elite",
+    "great"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "lane"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "turn",
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.rush",
+    "mech.sign.drag"
+   ],
+   "tags": [
+    "rush",
+    "intercept",
+    "tank"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "An intercept job for the tank; the lane end must not be a pool."
+  },
+  {
+   "id": "MP-027",
+   "family": "D",
+   "name": "Backline Dive",
+   "description": "Fades and reappears behind the healer or the farthest member. Peel it: taunt, root or stun.",
+   "carriers": [
+    "trash",
+    "duty"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "body",
+    "ring"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "bind",
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.veil",
+    "mech.sign.hunt"
+   ],
+   "tags": [
+    "dive",
+    "healer",
+    "peel"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "The damage-dealer and healer targeted special for skirmishers.",
+   "existing": [
+    "phase trait"
+   ]
+  },
+  {
+   "id": "MP-028",
+   "family": "E",
+   "name": "Shove Cone",
+   "description": "A cone that pushes 3-4 m for light damage. Keep open floor behind you, not pools or idle packs.",
+   "carriers": [
+    "trash",
+    "duty",
+    "elite"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "wedge"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.fling"
+   ],
+   "tags": [
+    "throw",
+    "cone"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "The baseline knockback special. Dangerous beside any Fouled Ground row."
+  },
+  {
+   "id": "MP-029",
+   "family": "E",
+   "name": "Blast Back",
+   "description": "A burst that throws everyone 6 m from the caster. Stand with a wall close behind, or use knockback immunity.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "nova"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "post",
+    "brace"
+   ],
+   "signs": [
+    "mech.sign.fling"
+   ],
+   "tags": [
+    "throw",
+    "nova"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "playerPrimary": "post",
+   "notes": "Positioning is the answer; the hit itself is light."
+  },
+  {
+   "id": "MP-030",
+   "family": "E",
+   "name": "Flintlift",
+   "description": "Marked circles launch whoever stands in them (1.2 s airborne, unable to act).",
+   "carriers": [
+    "duty",
+    "elite"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "ring"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.fling"
+   ],
+   "tags": [
+    "throw",
+    "airborne",
+    "bind"
+   ],
+   "minBand": 3,
+   "stage": 3,
+   "notes": "Counts as control: a cleansable launch with a 1.0 s ground tell and control grace."
+  },
+  {
+   "id": "MP-031",
+   "family": "F",
+   "name": "Hook Line",
+   "description": "A lane pull: the first member caught is dragged 6 m to the caster. Sidestep, or let the tank take it.",
+   "carriers": [
+    "trash",
+    "duty",
+    "great"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "lane"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.drag"
+   ],
+   "tags": [
+    "draw",
+    "lane"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "The baseline pull special."
+  },
+  {
+   "id": "MP-032",
+   "family": "F",
+   "name": "Inward Draw",
+   "description": "Pulls the whole party up to 6 m toward the caster, then starts a Pressure Wave. Run out at once and keep a dodge for it.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "nova"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.drag",
+    "mech.sign.burst"
+   ],
+   "tags": [
+    "draw",
+    "combo"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "The pull is drawn in the hostile hue (it does not hurt); the wave is drawn as danger."
+  },
+  {
+   "id": "MP-033",
+   "family": "F",
+   "name": "Undertow Field",
+   "description": "A steady pull toward a damaging core for 6 s. Keep walking out.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "field"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.drag",
+    "mech.sign.pool"
+   ],
+   "tags": [
+    "draw",
+    "field"
+   ],
+   "minBand": 3,
+   "stage": 3,
+   "notes": "Stacks badly with any Stations row; schedule apart."
+  },
+  {
+   "id": "MP-034",
+   "family": "G",
+   "name": "Cast Ward",
+   "description": "The caster wards itself for about a quarter of its health; its cast cannot be interrupted until the ward breaks. Burst the ward, then interrupt.",
+   "carriers": [
+    "duty",
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "conditional",
+   "tells": [
+    "cast"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "interrupt"
+   ],
+   "signs": [
+    "mech.sign.ward",
+    "mech.sign.cast"
+   ],
+   "tags": [
+    "ward",
+    "kick",
+    "burst-check"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "playerPrimary": "kick",
+   "notes": "The cast bar frame is closed while warded and opens when the ward breaks."
+  },
+  {
+   "id": "MP-035",
+   "family": "G",
+   "name": "Lent Shell",
+   "description": "An interruptible support cast that shields an ally for about a quarter of its health. Interrupt or purge it.",
+   "carriers": [
+    "duty"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "interrupt",
+    "purge"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.ward"
+   ],
+   "tags": [
+    "ward",
+    "support"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "The baseline high-shield support.",
+   "existing": [
+    "e.chanter.veil"
+   ]
+  },
+  {
+   "id": "MP-036",
+   "family": "G",
+   "name": "Facing Guard",
+   "description": "Takes far less from the front. Flank it, or stagger it to break the stance.",
+   "carriers": [
+    "trash",
+    "duty",
+    "elite",
+    "great"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "body"
+   ],
+   "severity": "brush",
+   "lead": "L0",
+   "answers": [
+    "turn"
+   ],
+   "signs": [
+    "mech.sign.ward"
+   ],
+   "tags": [
+    "ward",
+    "flank",
+    "stagger"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "Shooters shelter behind it; kill them first or turn the guard."
+  },
+  {
+   "id": "MP-037",
+   "family": "G",
+   "name": "Returning Hide",
+   "description": "For 3-4 s it returns half of what it takes to its attackers. Stop hitting it, or purge it.",
+   "carriers": [
+    "duty",
+    "elite"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "body"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "still",
+    "purge"
+   ],
+   "signs": [
+    "mech.sign.ward",
+    "mech.sign.rot"
+   ],
+   "tags": [
+    "ward",
+    "reflect"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "A discipline check on damage dealers.",
+   "existing": [
+    "st.road.penance"
+   ]
+  },
+  {
+   "id": "MP-038",
+   "family": "G",
+   "name": "Standing Ward",
+   "description": "Starts with a shield worth about 30% of its health; breaking it staggers the bearer.",
+   "carriers": [
+    "elite",
+    "great"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "body"
+   ],
+   "severity": "brush",
+   "lead": "L0",
+   "answers": [
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.ward"
+   ],
+   "tags": [
+    "ward",
+    "burst-check",
+    "opening"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "The baseline high-shield elite. The stagger is a burst window.",
+   "existing": [
+    "affix.aegis"
+   ]
+  },
+  {
+   "id": "MP-039",
+   "family": "G",
+   "name": "Warded While Attended",
+   "description": "Cannot be harmed while its retinue lives. Kill the retinue.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "body",
+    "tether"
+   ],
+   "severity": "brush",
+   "lead": "L0",
+   "answers": [
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.ward",
+    "mech.sign.muster"
+   ],
+   "tags": [
+    "ward",
+    "kill-order"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "A tether joins each attendant to the warded body.",
+   "existing": [
+    "st.boss.ward intermissions"
+   ]
+  },
+  {
+   "id": "MP-040",
+   "family": "H",
+   "name": "Shift Call",
+   "description": "A 2.0 s interruptible call that brings the nearest idle pack. Interrupt it or kill the caller first.",
+   "carriers": [
+    "duty"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast",
+    "tether"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "interrupt",
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.muster"
+   ],
+   "tags": [
+    "muster",
+    "kick",
+    "chain"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "playerPrimary": "kick",
+   "notes": "The baseline call-adds special. Never used in Solo.",
+   "existing": [
+    "mw.call"
+   ]
+  },
+  {
+   "id": "MP-041",
+   "family": "H",
+   "name": "Raise Hands",
+   "description": "A 2.0 s interruptible summon of two or three small bodies.",
+   "carriers": [
+    "duty",
+    "elite",
+    "great"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast",
+    "ring"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "interrupt",
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.muster"
+   ],
+   "tags": [
+    "muster",
+    "kick"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "Summoned bodies are worth no forces.",
+   "existing": [
+    "mw.summon"
+   ]
+  },
+  {
+   "id": "MP-042",
+   "family": "H",
+   "name": "Steady Trickle",
+   "description": "A rooted nest or standard spawns one small body every 6 s until destroyed. Kill it first, or drag the fight off it.",
+   "carriers": [
+    "duty",
+    "great"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "aura"
+   ],
+   "severity": "brush",
+   "lead": "L0",
+   "answers": [
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.muster"
+   ],
+   "tags": [
+    "muster",
+    "priority",
+    "rooted"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "A kill-order mechanic the tank can solve by position."
+  },
+  {
+   "id": "MP-043",
+   "family": "H",
+   "name": "Death Brood",
+   "description": "Splits into smaller bodies when it dies (their spots show 1.5 s ahead). Save area damage for the split.",
+   "carriers": [
+    "elite"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "ring"
+   ],
+   "severity": "brush",
+   "lead": "L1",
+   "answers": [
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.muster",
+    "mech.sign.pyre"
+   ],
+   "tags": [
+    "muster",
+    "on-death"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "Skipped in Solo.",
+   "existing": [
+    "split trait"
+   ]
+  },
+  {
+   "id": "MP-044",
+   "family": "H",
+   "name": "Rising Fallen",
+   "description": "Falls into a pile and stands again unless the pile is broken within 4 s.",
+   "carriers": [
+    "trash"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "ring"
+   ],
+   "severity": "brush",
+   "lead": "L1",
+   "answers": [
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.muster"
+   ],
+   "tags": [
+    "muster",
+    "reassemble"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "Cheap bodies that still need a finishing hit.",
+   "existing": [
+    "reassemble trait"
+   ]
+  },
+  {
+   "id": "MP-045",
+   "family": "H",
+   "name": "Lit Runners",
+   "description": "Summoned bombers run at members and burst (an interruptible fuse). Kill, bind or kite them.",
+   "carriers": [
+    "trash",
+    "duty",
+    "boss"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "body",
+    "nova"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "kill",
+    "bind",
+    "interrupt"
+   ],
+   "signs": [
+    "mech.sign.fuse"
+   ],
+   "tags": [
+    "muster",
+    "bomber"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "A good job for ranged damage dealers.",
+   "existing": [
+    "e.bomber.fuse"
+   ]
+  },
+  {
+   "id": "MP-046",
+   "family": "H",
+   "name": "Sworn Retinue",
+   "description": "Calls a fixed retinue at health thresholds. Any attendant alive after 20 s lends the caller 10% damage.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "omen",
+    "ring"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.muster",
+    "mech.sign.spur"
+   ],
+   "tags": [
+    "muster",
+    "threshold",
+    "dps-check"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "The Omen track shows the threshold as a tick on the health bar.",
+   "existing": [
+    "PhaseScript.adds"
+   ]
+  },
+  {
+   "id": "MP-047",
+   "family": "H",
+   "name": "Ambush Drop",
+   "description": "Hidden bodies drop or rise when the pack is pulled; each landing is marked 1.2 s ahead.",
+   "carriers": [
+    "trash",
+    "duty"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "ring"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.veil",
+    "mech.sign.muster"
+   ],
+   "tags": [
+    "muster",
+    "ambush"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "The tank reads the pull as larger than it looks.",
+   "existing": [
+    "ambush packs and waves"
+   ]
+  },
+  {
+   "id": "MP-048",
+   "family": "I",
+   "name": "Lent Heat",
+   "description": "An interruptible cast that gives one ally haste and damage for 8 s. Interrupt or purge it.",
+   "carriers": [
+    "duty"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "interrupt",
+    "purge"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.spur"
+   ],
+   "tags": [
+    "spur",
+    "support"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "A low-priority interrupt: spend it only when no stronger cast is due.",
+   "existing": [
+    "e.acolyte.stoke"
+   ]
+  },
+  {
+   "id": "MP-049",
+   "family": "I",
+   "name": "War Cadence",
+   "description": "A channelled aura: allies within 10 m deal 25% more while it plays. Interrupt, stagger or kill the player.",
+   "carriers": [
+    "duty",
+    "elite"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast",
+    "aura"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "interrupt",
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.spur"
+   ],
+   "tags": [
+    "spur",
+    "channel",
+    "amp"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "playerPrimary": "kick",
+   "notes": "The baseline interruptible group-amp special."
+  },
+  {
+   "id": "MP-050",
+   "family": "I",
+   "name": "Mending Rite",
+   "description": "An interruptible heal on the lowest ally (15-25% of its health).",
+   "carriers": [
+    "duty",
+    "elite"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "interrupt"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.mend"
+   ],
+   "tags": [
+    "spur",
+    "heal"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "Wasted damage if it lands; never lethal."
+  },
+  {
+   "id": "MP-051",
+   "family": "I",
+   "name": "Shared Feast",
+   "description": "Allies within 10 m heal by half the damage they deal for 6 s. Interrupt, purge, or hold defensives.",
+   "carriers": [
+    "duty",
+    "elite",
+    "great"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast",
+    "aura"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "interrupt",
+    "purge",
+    "brace"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.mend",
+    "mech.sign.drain"
+   ],
+   "tags": [
+    "spur",
+    "heal"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "Turns party damage taken into enemy healing: the tank spends a cooldown."
+  },
+  {
+   "id": "MP-052",
+   "family": "I",
+   "name": "Held Line",
+   "description": "An aura: allies within 6 m take 20% less. Drag the others out of the ring, or kill the bearer first.",
+   "carriers": [
+    "duty",
+    "elite"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "aura"
+   ],
+   "severity": "brush",
+   "lead": "L0",
+   "answers": [
+    "turn",
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.spur",
+    "mech.sign.ward"
+   ],
+   "tags": [
+    "spur",
+    "aura",
+    "tank-path"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "Drawn in the hostile hue, never in danger colours.",
+   "existing": [
+    "aura trait"
+   ]
+  },
+  {
+   "id": "MP-053",
+   "family": "I",
+   "name": "Goad and Bond",
+   "description": "Goads its beasts (faster, harder). When it dies the beasts are Unleashed. Choose the kill order.",
+   "carriers": [
+    "duty"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "interrupt",
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.spur",
+    "mech.sign.rage"
+   ],
+   "tags": [
+    "spur",
+    "bond",
+    "kill-order"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "Either order works; the choice is the mechanic.",
+   "existing": [
+    "bond trait"
+   ]
+  },
+  {
+   "id": "MP-054",
+   "family": "J",
+   "name": "Last-Quarter Surge",
+   "description": "Below a quarter health it hits harder and faster. Finish it quickly or control it; the tank braces.",
+   "carriers": [
+    "trash",
+    "elite",
+    "great"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "body"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "brace",
+    "bind"
+   ],
+   "signs": [
+    "mech.sign.rage"
+   ],
+   "tags": [
+    "rage",
+    "low-hp"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "Uneven kills make several surges overlap.",
+   "existing": [
+    "affix.cornered"
+   ]
+  },
+  {
+   "id": "MP-055",
+   "family": "J",
+   "name": "Kin's Wrath",
+   "description": "When an ally dies the survivors gain a stacking buff. Bring them down together.",
+   "carriers": [
+    "trash",
+    "duty",
+    "elite"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "body"
+   ],
+   "severity": "brush",
+   "lead": "L0",
+   "answers": [
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.rage"
+   ],
+   "tags": [
+    "rage",
+    "on-death",
+    "even-kill"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "Rewards cleave; punishes single-target tunnelling.",
+   "existing": [
+    "affix.kinship"
+   ]
+  },
+  {
+   "id": "MP-056",
+   "family": "J",
+   "name": "Passing Fury",
+   "description": "A 10 s enrage that can be purged. Otherwise the tank kites or holds a defensive through it.",
+   "carriers": [
+    "elite",
+    "great"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "body"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "purge",
+    "brace"
+   ],
+   "signs": [
+    "mech.sign.rage"
+   ],
+   "tags": [
+    "rage",
+    "purge",
+    "tank"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "A purge duty: the first healer or damage dealer with one takes it."
+  },
+  {
+   "id": "MP-057",
+   "family": "J",
+   "name": "Mounting Wrath",
+   "description": "Soft enrage: after the timer the boss gains 8% damage every 10 s.",
+   "carriers": [
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "omen"
+   ],
+   "severity": "brush",
+   "lead": "L0",
+   "answers": [
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.rage"
+   ],
+   "tags": [
+    "rage",
+    "timer"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "Existing rule, unchanged.",
+   "existing": [
+    "st.boss.enrage"
+   ]
+  },
+  {
+   "id": "MP-058",
+   "family": "J",
+   "name": "Closing Bell",
+   "description": "Hard enrage: at a fixed time the boss starts an unstoppable final cast. The Omen track counts the last 30 s.",
+   "carriers": [
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "omen",
+    "cast"
+   ],
+   "severity": "knell",
+   "lead": "L4",
+   "answers": [
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.rage",
+    "mech.sign.lock"
+   ],
+   "tags": [
+    "rage",
+    "timer",
+    "lethal"
+   ],
+   "minBand": 4,
+   "stage": 3,
+   "notes": "Band 4 and deeper only."
+  },
+  {
+   "id": "MP-059",
+   "family": "K",
+   "name": "Shared Blow",
+   "description": "A marked member takes a blow split among everyone inside the mark. Gather on them.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "gather"
+   ],
+   "signs": [
+    "mech.sign.share"
+   ],
+   "tags": [
+    "soak",
+    "mark"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "The baseline group soak.",
+   "existing": [
+    "st.boss.stack"
+   ]
+  },
+  {
+   "id": "MP-060",
+   "family": "K",
+   "name": "Counted Circle",
+   "description": "A ground circle needs a set number of members inside when it lands (pips show the count), or the whole party is hit.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "plate"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "enter"
+   ],
+   "signs": [
+    "mech.sign.share"
+   ],
+   "tags": [
+    "soak",
+    "count",
+    "party-fail"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "playerPrimary": "soak",
+   "notes": "One slot is held for the human at low depth.",
+   "partyFail": true
+  },
+  {
+   "id": "MP-061",
+   "family": "K",
+   "name": "Many Bowls",
+   "description": "Several small circles each want exactly one body. An empty bowl hits the party; a crowded one splashes.",
+   "carriers": [
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "plate"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "enter",
+    "post"
+   ],
+   "signs": [
+    "mech.sign.share",
+    "mech.sign.post"
+   ],
+   "tags": [
+    "soak",
+    "assign",
+    "party-fail"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "playerPrimary": "post",
+   "notes": "Companions take the far bowls and leave the nearest to the human.",
+   "partyFail": true
+  },
+  {
+   "id": "MP-062",
+   "family": "K",
+   "name": "Tank's Portion",
+   "description": "A soak that only the tank, or a member under a major defensive, survives. Tank in, others out.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "plate"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "enter",
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.share",
+    "mech.sign.maul"
+   ],
+   "tags": [
+    "soak",
+    "tank"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "The plate carries the tank glyph."
+  },
+  {
+   "id": "MP-063",
+   "family": "K",
+   "name": "Soak Relay",
+   "description": "Three soaks in a row; each soaker is Spent for 8 s and cannot take the next. Rotate.",
+   "carriers": [
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "plate",
+    "mark"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "enter",
+    "post"
+   ],
+   "signs": [
+    "mech.sign.share"
+   ],
+   "tags": [
+    "soak",
+    "rotation"
+   ],
+   "minBand": 4,
+   "stage": 3,
+   "playerPrimary": "soak",
+   "notes": "Spent members show a closed-frame mark."
+  },
+  {
+   "id": "MP-064",
+   "family": "L",
+   "name": "Parting Burst",
+   "description": "Marked members burst in a 4 m circle when the mark ends. Spread out.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "scatter"
+   ],
+   "signs": [
+    "mech.sign.part"
+   ],
+   "tags": [
+    "part",
+    "mark"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "The baseline spread.",
+   "existing": [
+    "st.boss.spread"
+   ]
+  },
+  {
+   "id": "MP-065",
+   "family": "L",
+   "name": "Standing Arcs",
+   "description": "Damage arcs between members within 5 m of each other for 6 s. Hold the spread.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "tether"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "scatter"
+   ],
+   "signs": [
+    "mech.sign.part"
+   ],
+   "tags": [
+    "part",
+    "sustained"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "Forces ranged play for melee for a few seconds."
+  },
+  {
+   "id": "MP-066",
+   "family": "L",
+   "name": "Twin Brand",
+   "description": "Two branded members hurt more the closer they are. Go to opposite sides.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark",
+    "tether"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "scatter",
+    "post"
+   ],
+   "signs": [
+    "mech.sign.part",
+    "mech.sign.post"
+   ],
+   "tags": [
+    "part",
+    "pair"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "The tether thins as they separate."
+  },
+  {
+   "id": "MP-067",
+   "family": "M",
+   "name": "Washing Pool",
+   "description": "A friendly-rimmed pool appears; anyone carrying the stacking debuff steps in to clear it. The pool shrinks with each use.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "plate"
+   ],
+   "severity": "brush",
+   "lead": "L1",
+   "answers": [
+    "enter"
+   ],
+   "signs": [
+    "mech.sign.task"
+   ],
+   "tags": [
+    "task",
+    "cleanse-zone"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "The shared answer to every Frays row."
+  },
+  {
+   "id": "MP-068",
+   "family": "M",
+   "name": "Snuff the Lights",
+   "description": "Several marked spots must each be stood on for 2 s inside the window; every spot left lit pulses the party.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "plate"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "enter",
+    "post"
+   ],
+   "signs": [
+    "mech.sign.task"
+   ],
+   "tags": [
+    "task",
+    "occupy",
+    "party-fail"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "playerPrimary": "task",
+   "notes": "Companions take the far spots.",
+   "partyFail": true
+  },
+  {
+   "id": "MP-069",
+   "family": "M",
+   "name": "Carry the Calm",
+   "description": "One member picks up an aura that suppresses a hazard and walks it to where the party needs it.",
+   "carriers": [
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "plate",
+    "aura"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "post"
+   ],
+   "signs": [
+    "mech.sign.task"
+   ],
+   "tags": [
+    "task",
+    "carry"
+   ],
+   "minBand": 4,
+   "stage": 3,
+   "playerPrimary": "post",
+   "notes": "The carrier is the human when the human is nearest; companions only pick it up after 3 s."
+  },
+  {
+   "id": "MP-070",
+   "family": "M",
+   "name": "Ring the Three",
+   "description": "Three plates must be occupied in the same 1.5 s to break the boss ward.",
+   "carriers": [
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "plate"
+   ],
+   "severity": "brush",
+   "lead": "L1",
+   "answers": [
+    "enter",
+    "post"
+   ],
+   "signs": [
+    "mech.sign.task",
+    "mech.sign.ward"
+   ],
+   "tags": [
+    "task",
+    "simultaneous"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "playerPrimary": "task",
+   "notes": "Timing, not damage."
+  },
+  {
+   "id": "MP-071",
+   "family": "M",
+   "name": "Place the Seals",
+   "description": "Each member drops a seal where they stand when the mark ends; overlapping seals fuse into lasting ground. Drop them at the edge, apart.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark",
+    "field"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "scatter",
+    "post"
+   ],
+   "signs": [
+    "mech.sign.task",
+    "mech.sign.pool"
+   ],
+   "tags": [
+    "task",
+    "placement"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "playerPrimary": "post",
+   "notes": "Careless seals cost floor for the rest of the fight."
+  },
+  {
+   "id": "MP-072",
+   "family": "N",
+   "name": "Two Marks",
+   "description": "Half the party is marked one way, half the other; the floor splits to match. Stand on your side.",
+   "carriers": [
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark",
+    "field"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "post"
+   ],
+   "signs": [
+    "mech.sign.post"
+   ],
+   "tags": [
+    "station",
+    "polarity"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "playerPrimary": "post",
+   "notes": "The two marks differ by shape (hatched and dotted), never by colour alone."
+  },
+  {
+   "id": "MP-073",
+   "family": "N",
+   "name": "Near and Far",
+   "description": "Members marked Near must be within 6 m of the boss, members marked Far beyond 12 m, when the cast ends.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark",
+    "band"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "post"
+   ],
+   "signs": [
+    "mech.sign.post"
+   ],
+   "tags": [
+    "station",
+    "range"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "Two rings on the floor show the two distances."
+  },
+  {
+   "id": "MP-074",
+   "family": "N",
+   "name": "Counted Order",
+   "description": "Members carry one to five pips; hits land in pip order every 1.5 s. Each steps out, or soaks, on their count.",
+   "carriers": [
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "post",
+    "scatter"
+   ],
+   "signs": [
+    "mech.sign.post",
+    "mech.sign.part"
+   ],
+   "tags": [
+    "station",
+    "sequence"
+   ],
+   "minBand": 4,
+   "stage": 3,
+   "notes": "Pips are shapes, not digits."
+  },
+  {
+   "id": "MP-075",
+   "family": "N",
+   "name": "Averted Eyes",
+   "description": "Anyone facing the caster when the cast ends is Unmoored for 2 s. Turn away, or interrupt.",
+   "carriers": [
+    "duty",
+    "elite",
+    "great"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast",
+    "body"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "turn",
+    "interrupt"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.snare"
+   ],
+   "tags": [
+    "station",
+    "gaze",
+    "bind"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "Obeys the control rules: an interruptible cast of at least 1.6 s, cleansable."
+  },
+  {
+   "id": "MP-076",
+   "family": "N",
+   "name": "Stand Fast",
+   "description": "Moving when the cast ends triggers the hit. Stop moving and stop casting.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "cast"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "still"
+   ],
+   "signs": [
+    "mech.sign.lock"
+   ],
+   "tags": [
+    "station",
+    "still"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "The cast bar carries the stillness glyph."
+  },
+  {
+   "id": "MP-077",
+   "family": "O",
+   "name": "Heavy Blow",
+   "description": "A big single hit on its target after a 1.2-1.5 s body tell. The tank braces; anyone else who holds its attention dodges.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "body",
+    "wedge"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "brace"
+   ],
+   "signs": [
+    "mech.sign.maul"
+   ],
+   "tags": [
+    "tank",
+    "buster"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "The baseline tank hit. Existing tankbuster-tagged abilities bind here.",
+   "existing": [
+    "tankbuster tag"
+   ]
+  },
+  {
+   "id": "MP-078",
+   "family": "O",
+   "name": "Notched Guard",
+   "description": "Each basic hit stacks 8% damage taken on its target for 10 s. Stacks fall while it cannot reach its target for 3 s: the tank kites at four stacks, or spends a defensive.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "body"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "brace",
+    "turn"
+   ],
+   "signs": [
+    "mech.sign.maul",
+    "mech.sign.fray"
+   ],
+   "tags": [
+    "tank",
+    "stacks",
+    "kite"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "The one-tank answer to a swap mechanic."
+  },
+  {
+   "id": "MP-079",
+   "family": "O",
+   "name": "Cleaving Blow",
+   "description": "A heavy frontal cone on the tank that hits everyone in the arc. The tank faces it away from the party.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "wedge"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "turn",
+    "brace"
+   ],
+   "signs": [
+    "mech.sign.maul",
+    "mech.sign.cleft"
+   ],
+   "tags": [
+    "tank",
+    "frontal"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "The reason Turn the Blade exists.",
+   "existing": [
+    "e.crusher.slam"
+   ]
+  },
+  {
+   "id": "MP-080",
+   "family": "O",
+   "name": "Tank's Mark",
+   "description": "The tank is marked and bursts in a 6 m circle after 4 s. The tank walks out of the party and back.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "scatter"
+   ],
+   "signs": [
+    "mech.sign.maul",
+    "mech.sign.part"
+   ],
+   "tags": [
+    "tank",
+    "bomb"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "Melee must not follow the tank out."
+  },
+  {
+   "id": "MP-081",
+   "family": "O",
+   "name": "Pinned Guard",
+   "description": "A ground circle warns for 1.0 s before an elite seizes its target for 3 s while winding a heavy hit. Cleanse the hold, stagger it, or the target spends a major defensive.",
+   "carriers": [
+    "great"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "ring",
+    "tether",
+    "body"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "bind",
+    "brace",
+    "cleanse"
+   ],
+   "signs": [
+    "mech.sign.maul",
+    "mech.sign.snare"
+   ],
+   "tags": [
+    "tank",
+    "grapple",
+    "stagger-check",
+    "bind"
+   ],
+   "minBand": 4,
+   "stage": 3,
+   "notes": "Counts as control; never used by bosses or their adds."
+  },
+  {
+   "id": "MP-082",
+   "family": "O",
+   "name": "Double Beat",
+   "description": "Two hits 1.0 s apart; the second is half again as strong if the first landed unmitigated. One defensive must cover both.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "body"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "brace"
+   ],
+   "signs": [
+    "mech.sign.maul"
+   ],
+   "tags": [
+    "tank",
+    "combo"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "Teaches early, not late, defensives."
+  },
+  {
+   "id": "MP-083",
+   "family": "P",
+   "name": "Wearing Chorus",
+   "description": "Each party-wide pulse leaves a stack (10% damage taken, 12 s). End the source before the stacks pile up.",
+   "carriers": [
+    "duty",
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "interrupt",
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.fray"
+   ],
+   "tags": [
+    "fray",
+    "stacks",
+    "pulse"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "The baseline party vulnerability stack."
+  },
+  {
+   "id": "MP-084",
+   "family": "P",
+   "name": "School Brand",
+   "description": "A stacking weakness to one damage school; that school hurts more per stack. Cleansable.",
+   "carriers": [
+    "duty",
+    "elite",
+    "great"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "cleanse"
+   ],
+   "signs": [
+    "mech.sign.fray",
+    "mech.sign.rot"
+   ],
+   "tags": [
+    "fray",
+    "school"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "Schedule before a big hit of the same school.",
+   "existing": [
+    "StatusDef.schoolVulnerability"
+   ]
+  },
+  {
+   "id": "MP-085",
+   "family": "P",
+   "name": "Shared Fray",
+   "description": "A carrier's stacks also count for everyone within 4 m of them. Stay apart while stacked.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark",
+    "aura"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "scatter"
+   ],
+   "signs": [
+    "mech.sign.fray",
+    "mech.sign.part"
+   ],
+   "tags": [
+    "fray",
+    "proximity"
+   ],
+   "minBand": 4,
+   "stage": 3,
+   "notes": "Conflicts with every Shared Burdens row on purpose."
+  },
+  {
+   "id": "MP-086",
+   "family": "Q",
+   "name": "Gnawing Mark",
+   "description": "A bleed that lasts until its bearer is healed above 80% or cleansed.",
+   "carriers": [
+    "trash",
+    "duty",
+    "elite",
+    "great"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "body"
+   ],
+   "severity": "brush",
+   "lead": "L0",
+   "answers": [
+    "cleanse",
+    "brace"
+   ],
+   "signs": [
+    "mech.sign.rot"
+   ],
+   "tags": [
+    "blight",
+    "heal-check"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "A healing-throughput check.",
+   "existing": [
+    "affix.gnaw"
+   ]
+  },
+  {
+   "id": "MP-087",
+   "family": "Q",
+   "name": "Cleansable Rot",
+   "description": "A strong damage-over-time effect on one or two members. Cleanse it.",
+   "carriers": [
+    "duty",
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "cleanse"
+   ],
+   "signs": [
+    "mech.sign.rot"
+   ],
+   "tags": [
+    "blight",
+    "dispel"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "The baseline dispel duty."
+  },
+  {
+   "id": "MP-088",
+   "family": "Q",
+   "name": "Spilling Rot",
+   "description": "Bursts in a 4 m circle when it is cleansed or expires. The bearer steps out first, then is cleansed.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "scatter",
+    "cleanse"
+   ],
+   "signs": [
+    "mech.sign.rot",
+    "mech.sign.part"
+   ],
+   "tags": [
+    "blight",
+    "dispel",
+    "part"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "A healer who cleanses at once hurts the group."
+  },
+  {
+   "id": "MP-089",
+   "family": "Q",
+   "name": "Hushed Healing",
+   "description": "Cuts healing taken by 20-40% for 6 s (cleansable).",
+   "carriers": [
+    "duty",
+    "elite"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "interrupt",
+    "cleanse"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.rot"
+   ],
+   "tags": [
+    "blight",
+    "heal-cut"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "Dangerous before a tank hit.",
+   "existing": [
+    "st.e.litany"
+   ]
+  },
+  {
+   "id": "MP-090",
+   "family": "Q",
+   "name": "Second Chill",
+   "description": "The first application chills; a second one freezes for 1.2 s. Do not take the second.",
+   "carriers": [
+    "duty",
+    "elite"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast",
+    "wedge"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "interrupt",
+    "leave",
+    "cleanse"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.snare",
+    "mech.sign.rot"
+   ],
+   "tags": [
+    "blight",
+    "build-up",
+    "bind"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "The first hit is a warning, not a mistake.",
+   "existing": [
+    "st.frozen"
+   ]
+  },
+  {
+   "id": "MP-091",
+   "family": "Q",
+   "name": "Stone Creep",
+   "description": "Stacks that end in being turned to stone. Break line of sight, interrupt the stare, or cleanse the stacks.",
+   "carriers": [
+    "elite",
+    "great"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast",
+    "wedge"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "interrupt",
+    "leave",
+    "cleanse"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.snare",
+    "mech.sign.rot"
+   ],
+   "tags": [
+    "blight",
+    "build-up",
+    "bind"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "Travels only with stone creatures.",
+   "existing": [
+    "st.calcifying",
+    "st.petrified"
+   ]
+  },
+  {
+   "id": "MP-092",
+   "family": "Q",
+   "name": "Tithe Drain",
+   "description": "A 3 s interruptible channel on one target that heals the caster by what it deals.",
+   "carriers": [
+    "duty",
+    "elite"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "tether"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "interrupt",
+    "hide"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.drain"
+   ],
+   "tags": [
+    "blight",
+    "drain",
+    "channel"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "Breaking line of sight also ends it.",
+   "existing": [
+    "road drain moves"
+   ]
+  },
+  {
+   "id": "MP-093",
+   "family": "R",
+   "name": "Sworn Chase",
+   "description": "An add ignores threat and chases one non-tank for 8 s. The victim kites; the others kill or bind it.",
+   "carriers": [
+    "trash",
+    "duty",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "tether",
+    "mark"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "flee",
+    "bind",
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.hunt"
+   ],
+   "tags": [
+    "hunt",
+    "fixate"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "The baseline fixation."
+  },
+  {
+   "id": "MP-094",
+   "family": "R",
+   "name": "Slow Giant",
+   "description": "An unstoppable large body walks at a marked member; contact is a heavy hit. Kite it around the room while the party burns it.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "tether",
+    "body"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "flee",
+    "kill"
+   ],
+   "signs": [
+    "mech.sign.hunt",
+    "mech.sign.lock"
+   ],
+   "tags": [
+    "hunt",
+    "kite",
+    "dps-check"
+   ],
+   "minBand": 4,
+   "stage": 3,
+   "notes": "Needs room: open floor of at least 16 m."
+  },
+  {
+   "id": "MP-095",
+   "family": "R",
+   "name": "Marked Prey",
+   "description": "The caller marks one member and every skirmisher in the pack leaps there. The marked member steps onto the tank.",
+   "carriers": [
+    "duty",
+    "elite"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast",
+    "mark"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "interrupt",
+    "gather"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.hunt",
+    "mech.sign.rush"
+   ],
+   "tags": [
+    "hunt",
+    "pack-focus"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "Turns a spread pack into a cleave target if answered well."
+  },
+  {
+   "id": "MP-096",
+   "family": "S",
+   "name": "Cast Net",
+   "description": "A 2.2 m circle roots whoever is inside for 1.5 s after a 1.0 s mark.",
+   "carriers": [
+    "duty"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "ring"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave",
+    "cleanse"
+   ],
+   "signs": [
+    "mech.sign.snare"
+   ],
+   "tags": [
+    "bind",
+    "root"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "The baseline control special."
+  },
+  {
+   "id": "MP-097",
+   "family": "S",
+   "name": "Hushing Word",
+   "description": "An interruptible cast that silences its target for 2 s (cleansable).",
+   "carriers": [
+    "duty"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "interrupt",
+    "cleanse"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.snare"
+   ],
+   "tags": [
+    "bind",
+    "silence",
+    "kick"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "Aimed at healers and casters first."
+  },
+  {
+   "id": "MP-098",
+   "family": "S",
+   "name": "Shroud Web",
+   "description": "A field that slows by 40% for 5 s and deals no damage.",
+   "carriers": [
+    "trash",
+    "duty"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "ring",
+    "field"
+   ],
+   "severity": "brush",
+   "lead": "L1",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.snare",
+    "mech.sign.pool"
+   ],
+   "tags": [
+    "bind",
+    "slow",
+    "ground"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "Drawn in the hostile hue; it sets up other hits."
+  },
+  {
+   "id": "MP-099",
+   "family": "S",
+   "name": "Unmooring Howl",
+   "description": "A 1.8 s interruptible cast; everyone within 7.5 m is Unmoored for 2 s (cleansable).",
+   "carriers": [
+    "elite",
+    "great"
+   ],
+   "interruptible": "yes",
+   "tells": [
+    "cast",
+    "nova"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "interrupt",
+    "leave",
+    "cleanse"
+   ],
+   "signs": [
+    "mech.sign.cast",
+    "mech.sign.snare"
+   ],
+   "tags": [
+    "bind",
+    "kick"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "playerPrimary": "kick",
+   "notes": "The strong control of great elites.",
+   "existing": [
+    "st.unmoored"
+   ]
+  },
+  {
+   "id": "MP-100",
+   "family": "S",
+   "name": "Crimp Hold",
+   "description": "A lunge that grabs a non-tank and holds them for 2.5 s. Stagger or stun the grabber, or cleanse the held member.",
+   "carriers": [
+    "duty",
+    "elite"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "lane"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave",
+    "bind",
+    "cleanse"
+   ],
+   "signs": [
+    "mech.sign.snare",
+    "mech.sign.rush"
+   ],
+   "tags": [
+    "bind",
+    "grapple"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "Counts as control: 1.0 s tell, cleansable, never chained."
+  },
+  {
+   "id": "MP-101",
+   "family": "T",
+   "name": "Wide Sweep",
+   "description": "A 160-200 degree frontal swing after 1.0-1.3 s. Everyone but the tank stays behind it.",
+   "carriers": [
+    "trash",
+    "duty",
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "wedge"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave",
+    "turn"
+   ],
+   "signs": [
+    "mech.sign.cleft"
+   ],
+   "tags": [
+    "cleft",
+    "frontal"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "The baseline cleave."
+  },
+  {
+   "id": "MP-102",
+   "family": "T",
+   "name": "Long Furrow",
+   "description": "A line 10-14 m long through the tank. Never stand behind the tank.",
+   "carriers": [
+    "trash",
+    "duty",
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "lane"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave",
+    "turn"
+   ],
+   "signs": [
+    "mech.sign.cleft"
+   ],
+   "tags": [
+    "cleft",
+    "lane"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "Catches healers who hide behind the tank.",
+   "existing": [
+    "e.thrall.cleave",
+    "e.sentinel.sweep"
+   ]
+  },
+  {
+   "id": "MP-103",
+   "family": "T",
+   "name": "Rear Kick",
+   "description": "A rear cone punishes whoever stands directly behind. Melee stand at the flanks.",
+   "carriers": [
+    "elite",
+    "great"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "wedge"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.cleft"
+   ],
+   "tags": [
+    "cleft",
+    "rear"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "With Wide Sweep it leaves two flank pockets."
+  },
+  {
+   "id": "MP-104",
+   "family": "T",
+   "name": "Turning Sweep",
+   "description": "A cone that follows its target until 0.2 s before release. Step out late or dodge through.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "wedge"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.cleft"
+   ],
+   "tags": [
+    "cleft",
+    "tracking"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "Walking out early is futile; companions dodge late.",
+   "existing": [
+    "AbilityDef.tracking"
+   ]
+  },
+  {
+   "id": "MP-105",
+   "family": "T",
+   "name": "Triple Fan",
+   "description": "Three cones, left, centre and right, half a second apart. Step into a sector after it fires.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "wedge"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.cleft"
+   ],
+   "tags": [
+    "cleft",
+    "sequence"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "Later cones are drawn dimmed.",
+   "existing": [
+    "boss cone fans"
+   ]
+  },
+  {
+   "id": "MP-106",
+   "family": "T",
+   "name": "Turned Head",
+   "description": "The boss turns to a random member (a tether shows who) and cleaves there. Everyone clears that wedge.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "tether",
+    "wedge"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.cleft",
+    "mech.sign.bolt"
+   ],
+   "tags": [
+    "cleft",
+    "random-facing"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "The tank cannot solve it; every member reads it.",
+   "existing": [
+    "CardAim random"
+   ]
+  },
+  {
+   "id": "MP-107",
+   "family": "U",
+   "name": "Sweeping Spoke",
+   "description": "A blade of lanes turns around the boss. Walk with it.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "spoke"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.beam"
+   ],
+   "tags": [
+    "beam",
+    "rotation"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "The baseline rotating blade.",
+   "existing": [
+    "rotatingSweep"
+   ]
+  },
+  {
+   "id": "MP-108",
+   "family": "U",
+   "name": "Crossing Wall",
+   "description": "A wall crosses the room with one gap. Find the gap.",
+   "carriers": [
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "wall"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.beam"
+   ],
+   "tags": [
+    "beam",
+    "wall",
+    "gap"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "At Band 4 and deeper it is Knell strength.",
+   "existing": [
+    "tideSweep"
+   ],
+   "severityByBand": {
+    "4": "knell"
+   }
+  },
+  {
+   "id": "MP-109",
+   "family": "U",
+   "name": "Counter Spokes",
+   "description": "Two blades turn opposite ways; the safe pockets shrink.",
+   "carriers": [
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "spoke"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.beam"
+   ],
+   "tags": [
+    "beam",
+    "rotation"
+   ],
+   "minBand": 4,
+   "stage": 3,
+   "notes": "Band 4 and deeper."
+  },
+  {
+   "id": "MP-110",
+   "family": "U",
+   "name": "Tracking Ray",
+   "description": "A beam follows one member slowly and fouls the ground behind it. That member walks it along the edge.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "tether",
+    "lane"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "flee",
+    "post"
+   ],
+   "signs": [
+    "mech.sign.beam",
+    "mech.sign.pool",
+    "mech.sign.hunt"
+   ],
+   "tags": [
+    "beam",
+    "kite"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "playerPrimary": "post",
+   "notes": "A placement duty for the chased member."
+  },
+  {
+   "id": "MP-111",
+   "family": "U",
+   "name": "Closing Ring",
+   "description": "The safe floor shrinks each time it runs in the final phase.",
+   "carriers": [
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "band"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "enter"
+   ],
+   "signs": [
+    "mech.sign.beam",
+    "mech.sign.pool"
+   ],
+   "tags": [
+    "beam",
+    "arena-denial"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "Existing rule.",
+   "existing": [
+    "shrinkRing"
+   ]
+  },
+  {
+   "id": "MP-112",
+   "family": "V",
+   "name": "Scattered Hail",
+   "description": "Many small circles land at random spots.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "hail"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.hail"
+   ],
+   "tags": [
+    "hail",
+    "random"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "The baseline floor bombing.",
+   "existing": [
+    "rain"
+   ]
+  },
+  {
+   "id": "MP-113",
+   "family": "V",
+   "name": "Aimed Hail",
+   "description": "A circle under every member plus a few extras. Keep moving; do not overlap.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "hail",
+    "mark"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave",
+    "scatter"
+   ],
+   "signs": [
+    "mech.sign.hail",
+    "mech.sign.part"
+   ],
+   "tags": [
+    "hail",
+    "aimed"
+   ],
+   "minBand": 1,
+   "stage": 1,
+   "notes": "Stand apart so two circles never cover one escape.",
+   "existing": [
+    "rainOnParty"
+   ]
+  },
+  {
+   "id": "MP-114",
+   "family": "V",
+   "name": "Marching Hail",
+   "description": "A row of impacts walks across the room. Cross behind it.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "hail"
+   ],
+   "severity": "breaker",
+   "lead": "L3",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.hail"
+   ],
+   "tags": [
+    "hail",
+    "sweep"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "Read like Crossing Wall, but with gaps in time."
+  },
+  {
+   "id": "MP-115",
+   "family": "V",
+   "name": "Lingering Hail",
+   "description": "Impacts leave pools. Bait them to the edges.",
+   "carriers": [
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "hail",
+    "field"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave",
+    "post"
+   ],
+   "signs": [
+    "mech.sign.hail",
+    "mech.sign.pool"
+   ],
+   "tags": [
+    "hail",
+    "ground",
+    "bait"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "Floor space is the resource.",
+   "existing": [
+    "rain with pools"
+   ]
+  },
+  {
+   "id": "MP-116",
+   "family": "V",
+   "name": "Safe Stone",
+   "description": "The whole floor erupts except one or two marked safe circles.",
+   "carriers": [
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "plate",
+    "field"
+   ],
+   "severity": "knell",
+   "lead": "L4",
+   "answers": [
+    "enter"
+   ],
+   "signs": [
+    "mech.sign.hail",
+    "mech.sign.task"
+   ],
+   "tags": [
+    "hail",
+    "inverse",
+    "lethal"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "The safe circles carry the friendly rim."
+  },
+  {
+   "id": "MP-117",
+   "family": "W",
+   "name": "Toppled Cover",
+   "description": "The boss topples scenery, making cover and blocking paths.",
+   "carriers": [
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "lane"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.hold"
+   ],
+   "tags": [
+    "shape",
+    "terrain"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "Changes navigation; companions re-plan paths.",
+   "existing": [
+    "road boss topple"
+   ]
+  },
+  {
+   "id": "MP-118",
+   "family": "W",
+   "name": "Ward Stone",
+   "description": "The bearer takes 80% less while within 5 m of a stone. The tank drags it off.",
+   "carriers": [
+    "elite",
+    "great",
+    "boss"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "aura",
+    "tether"
+   ],
+   "severity": "brush",
+   "lead": "L0",
+   "answers": [
+    "turn"
+   ],
+   "signs": [
+    "mech.sign.hold",
+    "mech.sign.ward"
+   ],
+   "tags": [
+    "shape",
+    "tank-path"
+   ],
+   "minBand": 3,
+   "stage": 2,
+   "notes": "A positioning call for whoever tanks."
+  },
+  {
+   "id": "MP-119",
+   "family": "W",
+   "name": "Unlit Quarter",
+   "description": "Foes inside an unlit region cannot be struck from more than 6 m outside it. Fight in the light, or bring light in.",
+   "carriers": [
+    "trash",
+    "duty",
+    "elite"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "aura"
+   ],
+   "severity": "brush",
+   "lead": "L0",
+   "answers": [
+    "turn",
+    "post"
+   ],
+   "signs": [
+    "mech.sign.hold",
+    "mech.sign.veil"
+   ],
+   "tags": [
+    "shape",
+    "los"
+   ],
+   "minBand": 2,
+   "stage": 2,
+   "notes": "Binds to the existing unlit overlay.",
+   "existing": [
+    "unlit overlay"
+   ]
+  },
+  {
+   "id": "MP-120",
+   "family": "X",
+   "name": "Dark Burst",
+   "description": "A ring closes on the corpse 1.6 s after death. Step off the body.",
+   "carriers": [
+    "trash",
+    "duty",
+    "elite"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "ring"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave"
+   ],
+   "signs": [
+    "mech.sign.pyre"
+   ],
+   "tags": [
+    "on-death"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "Existing rule.",
+   "existing": [
+    "affix.lastgasp",
+    "gust death zone"
+   ]
+  },
+  {
+   "id": "MP-121",
+   "family": "X",
+   "name": "Parting Pool",
+   "description": "Leaves a pool for 8 s where it dies. The tank drags kills away from where the party stands.",
+   "carriers": [
+    "trash",
+    "duty"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "ring",
+    "field"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "leave",
+    "turn"
+   ],
+   "signs": [
+    "mech.sign.pyre",
+    "mech.sign.pool"
+   ],
+   "tags": [
+    "on-death",
+    "ground"
+   ],
+   "minBand": 2,
+   "stage": 1,
+   "notes": "Kill it at the edge of the fight."
+  },
+  {
+   "id": "MP-122",
+   "family": "X",
+   "name": "Killer's Mark",
+   "description": "Marks whoever killed it: the next hit on them from its pack is half again as strong. Brace, or let the tank land the last hit.",
+   "carriers": [
+    "duty",
+    "elite"
+   ],
+   "interruptible": "no",
+   "tells": [
+    "mark"
+   ],
+   "severity": "strike",
+   "lead": "L2",
+   "answers": [
+    "brace"
+   ],
+   "signs": [
+    "mech.sign.pyre",
+    "mech.sign.bolt"
+   ],
+   "tags": [
+    "on-death",
+    "aim"
+   ],
+   "minBand": 3,
+   "stage": 3,
+   "notes": "A reason not to kill in the wrong order."
+  }
+ ],
+ "signs": [
+  {
+   "id": "mech.sign.cast",
+   "brief": "an open frame with a gap in its top edge",
+   "says": "it has a cast worth stopping",
+   "families": [
+    "A",
+    "B",
+    "G",
+    "H",
+    "I",
+    "N",
+    "P",
+    "Q",
+    "R",
+    "S"
+   ]
+  },
+  {
+   "id": "mech.sign.bolt",
+   "brief": "one arrowhead pointing at a dot",
+   "says": "it aims at one member",
+   "families": [
+    "A",
+    "T",
+    "X"
+   ]
+  },
+  {
+   "id": "mech.sign.burst",
+   "brief": "a ring with four outward spikes",
+   "says": "it hits the whole party or everything near it",
+   "families": [
+    "B",
+    "F"
+   ]
+  },
+  {
+   "id": "mech.sign.cleft",
+   "brief": "a quarter-pie wedge",
+   "says": "it cleaves in front (or behind)",
+   "families": [
+    "O",
+    "T"
+   ]
+  },
+  {
+   "id": "mech.sign.pool",
+   "brief": "a flat ellipse, hatched",
+   "says": "it fouls the ground",
+   "families": [
+    "C",
+    "F",
+    "M",
+    "S",
+    "U",
+    "V",
+    "X"
+   ]
+  },
+  {
+   "id": "mech.sign.rush",
+   "brief": "two chevrons in a row",
+   "says": "it charges or leaps",
+   "families": [
+    "D",
+    "R",
+    "S"
+   ]
+  },
+  {
+   "id": "mech.sign.fling",
+   "brief": "a chevron pushing a dot along an arc",
+   "says": "it throws members",
+   "families": [
+    "E"
+   ]
+  },
+  {
+   "id": "mech.sign.drag",
+   "brief": "a hook",
+   "says": "it pulls members to it",
+   "families": [
+    "D",
+    "F"
+   ]
+  },
+  {
+   "id": "mech.sign.ward",
+   "brief": "a slab with a chamfered top",
+   "says": "it shields itself or others",
+   "families": [
+    "G",
+    "I",
+    "M",
+    "W"
+   ]
+  },
+  {
+   "id": "mech.sign.muster",
+   "brief": "three pips in a triangle",
+   "says": "it brings more bodies",
+   "families": [
+    "G",
+    "H"
+   ]
+  },
+  {
+   "id": "mech.sign.spur",
+   "brief": "a chevron rising over a bar",
+   "says": "it strengthens its allies",
+   "families": [
+    "H",
+    "I"
+   ]
+  },
+  {
+   "id": "mech.sign.mend",
+   "brief": "a droplet with a notch rising from it",
+   "says": "it heals its allies",
+   "families": [
+    "I"
+   ]
+  },
+  {
+   "id": "mech.sign.drain",
+   "brief": "a droplet with an arrow leaving it",
+   "says": "it steals health",
+   "families": [
+    "I",
+    "Q"
+   ]
+  },
+  {
+   "id": "mech.sign.rage",
+   "brief": "three rising teeth",
+   "says": "it enrages",
+   "families": [
+    "I",
+    "J"
+   ]
+  },
+  {
+   "id": "mech.sign.lock",
+   "brief": "a closed frame with a pin",
+   "says": "its big cast cannot be interrupted",
+   "families": [
+    "B",
+    "J",
+    "N",
+    "R"
+   ]
+  },
+  {
+   "id": "mech.sign.share",
+   "brief": "two chevrons closing on a dot",
+   "says": "gather to split it",
+   "families": [
+    "K"
+   ]
+  },
+  {
+   "id": "mech.sign.part",
+   "brief": "two chevrons leaving a dot",
+   "says": "spread out for it",
+   "families": [
+    "A",
+    "B",
+    "L",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "V"
+   ]
+  },
+  {
+   "id": "mech.sign.task",
+   "brief": "a rounded plate with a socket",
+   "says": "the party must do a floor task",
+   "families": [
+    "M",
+    "V"
+   ]
+  },
+  {
+   "id": "mech.sign.post",
+   "brief": "a stake with a pennon",
+   "says": "members get places to stand",
+   "families": [
+    "K",
+    "L",
+    "N"
+   ]
+  },
+  {
+   "id": "mech.sign.maul",
+   "brief": "a block dropping on a bar",
+   "says": "it hits its target very hard",
+   "families": [
+    "K",
+    "O"
+   ]
+  },
+  {
+   "id": "mech.sign.fray",
+   "brief": "a bar with stacked notches",
+   "says": "it stacks damage taken",
+   "families": [
+    "O",
+    "P"
+   ]
+  },
+  {
+   "id": "mech.sign.rot",
+   "brief": "a dot with three ticks below it",
+   "says": "it leaves a lasting harm to cleanse or heal",
+   "families": [
+    "G",
+    "P",
+    "Q"
+   ]
+  },
+  {
+   "id": "mech.sign.hunt",
+   "brief": "a loop that ends in a point",
+   "says": "it chases one member",
+   "families": [
+    "A",
+    "D",
+    "R",
+    "U"
+   ]
+  },
+  {
+   "id": "mech.sign.snare",
+   "brief": "a closed knot",
+   "says": "it binds: root, silence, hold, stone",
+   "families": [
+    "D",
+    "N",
+    "O",
+    "Q",
+    "S"
+   ]
+  },
+  {
+   "id": "mech.sign.beam",
+   "brief": "a line with a turning arrow",
+   "says": "it sweeps a blade, wall or ray",
+   "families": [
+    "U"
+   ]
+  },
+  {
+   "id": "mech.sign.hail",
+   "brief": "three falling diamonds",
+   "says": "it bombs the floor",
+   "families": [
+    "C",
+    "V"
+   ]
+  },
+  {
+   "id": "mech.sign.hold",
+   "brief": "a standing stone",
+   "says": "terrain matters: cover, stones, dark",
+   "families": [
+    "B",
+    "W"
+   ]
+  },
+  {
+   "id": "mech.sign.pyre",
+   "brief": "a cross over a small ring",
+   "says": "it does something when it dies",
+   "families": [
+    "H",
+    "X"
+   ]
+  },
+  {
+   "id": "mech.sign.fuse",
+   "brief": "a dot with a short lit line",
+   "says": "it runs at you and bursts",
+   "families": [
+    "H"
+   ]
+  },
+  {
+   "id": "mech.sign.veil",
+   "brief": "a dashed half circle",
+   "says": "it hides, fades or ambushes",
+   "families": [
+    "D",
+    "H",
+    "W"
+   ]
+  },
+  {
+   "id": "mech.sign.more",
+   "brief": "three pips in a row",
+   "says": "more signs than places",
+   "families": []
+  }
+ ],
+ "answers": [
+  {
+   "id": "mech.answer.leave",
+   "brief": "an arrow leaving a filled shape",
+   "means": "get out of the marked ground"
+  },
+  {
+   "id": "mech.answer.enter",
+   "brief": "an arrow entering a rounded shape",
+   "means": "stand inside the marked ground"
+  },
+  {
+   "id": "mech.answer.gather",
+   "brief": "three dots closing together",
+   "means": "stack on the marked member"
+  },
+  {
+   "id": "mech.answer.scatter",
+   "brief": "three dots moving apart",
+   "means": "spread away from each other"
+  },
+  {
+   "id": "mech.answer.interrupt",
+   "brief": "a bar snapped in two",
+   "means": "interrupt the cast"
+  },
+  {
+   "id": "mech.answer.brace",
+   "brief": "a slab in front of a dot",
+   "means": "use a defensive, a shield or a heal before it lands"
+  },
+  {
+   "id": "mech.answer.turn",
+   "brief": "a curved arrow round a dot",
+   "means": "move or face the enemy so it points elsewhere"
+  },
+  {
+   "id": "mech.answer.hide",
+   "brief": "a dot behind a block",
+   "means": "break line of sight"
+  },
+  {
+   "id": "mech.answer.hop",
+   "brief": "a dot arcing over a line",
+   "means": "jump over it"
+  },
+  {
+   "id": "mech.answer.kill",
+   "brief": "a dot with a cross through it",
+   "means": "kill this body first"
+  },
+  {
+   "id": "mech.answer.bind",
+   "brief": "a dot inside a knot",
+   "means": "root, stun, slow or taunt it"
+  },
+  {
+   "id": "mech.answer.cleanse",
+   "brief": "a dot shedding a tick",
+   "means": "remove the harm from a member"
+  },
+  {
+   "id": "mech.answer.purge",
+   "brief": "a slab shedding a tick",
+   "means": "strip the buff from the enemy"
+  },
+  {
+   "id": "mech.answer.post",
+   "brief": "a dot on a stake",
+   "means": "go to your assigned place"
+  },
+  {
+   "id": "mech.answer.still",
+   "brief": "a dot inside a square",
+   "means": "stop moving and stop casting"
+  },
+  {
+   "id": "mech.answer.flee",
+   "brief": "a dot ahead of a loop",
+   "means": "keep away from what is chasing you"
+  }
+ ],
+ "tells": [
+  {
+   "id": "mech.tell.ring",
+   "name": "Ring",
+   "marks": "a ground circle that will be hit",
+   "drawn": "a rim and a fill that grows from the centre to the rim"
+  },
+  {
+   "id": "mech.tell.wedge",
+   "name": "Wedge",
+   "marks": "a cone from a body",
+   "drawn": "a rim and a fill that grows from the point outward"
+  },
+  {
+   "id": "mech.tell.lane",
+   "name": "Lane",
+   "marks": "a straight strip",
+   "drawn": "a rim and a fill that runs along the strip from its source; a charge adds chevron notches along both edges"
+  },
+  {
+   "id": "mech.tell.band",
+   "name": "Band",
+   "marks": "a ring with a safe middle, or a wave that travels outward",
+   "drawn": "inner and outer rims; a travelling wave shows a faint copy of where it will end"
+  },
+  {
+   "id": "mech.tell.nova",
+   "name": "Nova",
+   "marks": "a circle fixed on its caster",
+   "drawn": "a rim with short ticks pointing outward, moving with the caster"
+  },
+  {
+   "id": "mech.tell.field",
+   "name": "Field",
+   "marks": "ground that stays dangerous",
+   "drawn": "a diagonal hatch with a steady rim; it fades during its last second"
+  },
+  {
+   "id": "mech.tell.mark",
+   "name": "Mark",
+   "marks": "a marker on a member",
+   "drawn": "a glyph over the head and a small ring at the feet; the glyph is the answer token (gather, scatter, post, pips for a count)"
+  },
+  {
+   "id": "mech.tell.tether",
+   "name": "Tether",
+   "marks": "a line joining two bodies",
+   "drawn": "a line of sharp segments; it thins with distance when distance is the answer"
+  },
+  {
+   "id": "mech.tell.plate",
+   "name": "Plate",
+   "marks": "ground that wants bodies on it",
+   "drawn": "a rounded, dashed rim in the friendly hue with chevrons pointing in; empty sockets on the rim fill as members step in"
+  },
+  {
+   "id": "mech.tell.spoke",
+   "name": "Spoke",
+   "marks": "lanes turning about a centre",
+   "drawn": "lanes, a curved arrow for the direction, and a faint copy of the next half second"
+  },
+  {
+   "id": "mech.tell.wall",
+   "name": "Wall",
+   "marks": "a wall crossing the room",
+   "drawn": "a lane with its gap bracketed in the friendly hue"
+  },
+  {
+   "id": "mech.tell.hail",
+   "name": "Hail",
+   "marks": "many small rings",
+   "drawn": "rings, each with a shadow dot that shrinks to the centre as the impact nears"
+  },
+  {
+   "id": "mech.tell.cast",
+   "name": "Cast",
+   "marks": "a cast bar with no ground shape",
+   "drawn": "the cast bar: open frame when it can be interrupted, closed frame with a pin when it cannot, the sign glyph at its left end"
+  },
+  {
+   "id": "mech.tell.body",
+   "name": "Body",
+   "marks": "the creature itself",
+   "drawn": "a pose and a glow on the limb or weapon; used alone only for Brush and Strike"
+  },
+  {
+   "id": "mech.tell.aura",
+   "name": "Aura",
+   "marks": "a standing ring around a body",
+   "drawn": "a thin steady ring in the hostile hue with its sign, never filled like danger"
+  },
+  {
+   "id": "mech.tell.omen",
+   "name": "Omen",
+   "marks": "a cue on the boss frame",
+   "drawn": "a tick on the boss health bar for a threshold, or an arc closing round the boss crest for a timer"
+  }
+ ],
+ "severities": [
+  {
+   "id": "mech.rim.brush",
+   "hardFloor": 0.5,
+   "askWeight": 0
+  },
+  {
+   "id": "mech.rim.strike",
+   "hardFloor": 0.6,
+   "askWeight": 1
+  },
+  {
+   "id": "mech.rim.breaker",
+   "hardFloor": 1,
+   "askWeight": 2
+  },
+  {
+   "id": "mech.rim.knell",
+   "hardFloor": 2,
+   "askWeight": 4
+  }
+ ],
+ "greatKits": [
+  {
+   "id": "great.anvilhand",
+   "name": "Anvilhand",
+   "character": "A tank trial: heavy hits and a stacking guard break",
+   "patterns": [
+    "MP-077",
+    "MP-078",
+    "MP-010",
+    "MP-054"
+   ]
+  },
+  {
+   "id": "great.tollstand",
+   "name": "Tollstand",
+   "character": "A warded body that makes the party soak",
+   "patterns": [
+    "MP-038",
+    "MP-060",
+    "MP-101",
+    "MP-062"
+   ]
+  },
+  {
+   "id": "great.hailwright",
+   "name": "Hailwright",
+   "character": "Floor bombing and one blow nobody can stop",
+   "patterns": [
+    "MP-112",
+    "MP-007",
+    "MP-115",
+    "MP-019"
+   ]
+  },
+  {
+   "id": "great.bellowsbreath",
+   "name": "Bellowsbreath",
+   "character": "Throws, bait pools and the strongest howl",
+   "patterns": [
+    "MP-029",
+    "MP-016",
+    "MP-099",
+    "MP-020"
+   ]
+  },
+  {
+   "id": "great.lanebreaker",
+   "name": "Lanebreaker",
+   "character": "Charges in rows",
+   "patterns": [
+    "MP-021",
+    "MP-103",
+    "MP-023",
+    "MP-026"
+   ]
+  },
+  {
+   "id": "great.rollkeeper",
+   "name": "Rollkeeper",
+   "character": "A retinue that guards its keeper",
+   "patterns": [
+    "MP-039",
+    "MP-041",
+    "MP-056",
+    "MP-046"
+   ]
+  },
+  {
+   "id": "great.marrowtithe",
+   "name": "Marrowtithe",
+   "character": "Bleeds, rot and stolen health",
+   "patterns": [
+    "MP-086",
+    "MP-087",
+    "MP-005",
+    "MP-051"
+   ]
+  },
+  {
+   "id": "great.stillgaze",
+   "name": "Stillgaze",
+   "character": "A facing wall that turns its watchers to stone",
+   "patterns": [
+    "MP-036",
+    "MP-102",
+    "MP-091",
+    "MP-082"
+   ]
+  },
+  {
+   "id": "great.wakewalker",
+   "name": "Wakewalker",
+   "character": "Ground that follows it and pulls you in",
+   "patterns": [
+    "MP-015",
+    "MP-031",
+    "MP-032",
+    "MP-017"
+   ]
+  },
+  {
+   "id": "great.clampwright",
+   "name": "Clampwright",
+   "character": "A mixed kit that hunts the back row",
+   "patterns": [
+    "MP-104",
+    "MP-083",
+    "MP-004",
+    "MP-081"
+   ]
+  }
+ ],
+ "depthVerses": [
+  {
+   "boss": "boss.dross",
+   "band2": "MP-016",
+   "band3": "MP-062",
+   "band4": "MP-012"
+  },
+  {
+   "boss": "boss.vharn",
+   "band2": "MP-115",
+   "band3": "MP-060",
+   "band4": "MP-058"
+  },
+  {
+   "boss": "boss.abbot",
+   "band2": "MP-067",
+   "band3": "MP-068",
+   "band4": "MP-063"
+  },
+  {
+   "boss": "boss.ysolde",
+   "band2": "MP-087",
+   "band3": "MP-072",
+   "band4": "MP-109"
+  },
+  {
+   "boss": "boss.bellwarden",
+   "band2": "MP-007",
+   "band3": "MP-076",
+   "band4": "MP-058"
+  },
+  {
+   "boss": "boss.eclipsed",
+   "band2": "MP-011",
+   "band3": "MP-116",
+   "band4": "MP-074"
+  },
+  {
+   "boss": "boss.cinderhorn",
+   "band2": "MP-029",
+   "band3": "MP-023",
+   "band4": "MP-094"
+  },
+  {
+   "boss": "boss.unbridled",
+   "band2": "MP-009",
+   "band3": "MP-106",
+   "band4": "MP-085"
+  },
+  {
+   "boss": "boss.wickless",
+   "band2": "MP-045",
+   "band3": "MP-068",
+   "band4": "MP-069"
+  },
+  {
+   "boss": "boss.burgrave",
+   "band2": "MP-039",
+   "band3": "MP-046",
+   "band4": "MP-061"
+  },
+  {
+   "boss": "boss.hosteller",
+   "band2": "MP-059",
+   "band3": "MP-071",
+   "band4": "MP-063"
+  },
+  {
+   "boss": "boss.halflit",
+   "band2": "MP-107",
+   "band3": "MP-110",
+   "band4": "MP-109"
+  }
+ ],
+ "recipeWeights": {
+  "Approach": {
+   "1": {
+    "1": 60,
+    "2": 40
+   },
+   "2": {
+    "1": 35,
+    "2": 45,
+    "4": 20
+   },
+   "3": {
+    "1": 20,
+    "2": 40,
+    "3": 15,
+    "4": 25
+   },
+   "4": {
+    "1": 10,
+    "2": 35,
+    "3": 25,
+    "4": 30
+   }
+  },
+  "Middle": {
+   "1": {
+    "1": 30,
+    "2": 40,
+    "4": 25,
+    "9": 5
+   },
+   "2": {
+    "1": 15,
+    "2": 30,
+    "3": 10,
+    "4": 20,
+    "5": 10,
+    "6": 5,
+    "9": 5,
+    "10": 5
+   },
+   "3": {
+    "1": 10,
+    "2": 20,
+    "3": 15,
+    "4": 15,
+    "5": 15,
+    "6": 10,
+    "9": 5,
+    "10": 5,
+    "11": 5
+   },
+   "4": {
+    "1": 5,
+    "2": 15,
+    "3": 15,
+    "4": 10,
+    "5": 20,
+    "6": 15,
+    "9": 5,
+    "10": 5,
+    "11": 10
+   }
+  },
+  "Threshold": {
+   "1": {
+    "2": 40,
+    "4": 60
+   },
+   "2": {
+    "4": 30,
+    "5": 25,
+    "6": 25,
+    "7": 20
+   },
+   "3": {
+    "5": 20,
+    "6": 30,
+    "7": 25,
+    "8": 25
+   },
+   "4": {
+    "5": 15,
+    "6": 25,
+    "7": 15,
+    "8": 45
+   }
+  }
+ },
+ "slips": {
+  "drillFullAt": 15,
+  "rates": {
+   "SL-T1": {
+    "what": "Tank: skips a brace on a Strike hit",
+    "depth1": 0.12,
+    "floor": 0.02
+   },
+   "SL-T2": {
+    "what": "Tank: clipped by Strike ground",
+    "depth1": 0.1,
+    "floor": 0.02
+   },
+   "SL-T3": {
+    "what": "Tank: clipped by Breaker ground (never when lethal)",
+    "depth1": 0.03,
+    "floor": 0
+   },
+   "SL-D1": {
+    "what": "Damage: clipped by Strike ground",
+    "depth1": 0.24,
+    "floor": 0.05
+   },
+   "SL-D2": {
+    "what": "Damage: clipped by Breaker ground (never when lethal)",
+    "depth1": 0.08,
+    "floor": 0
+   },
+   "SL-D3": {
+    "what": "Damage: lets a Strike or support cast finish",
+    "depth1": 0.18,
+    "floor": 0.03
+   },
+   "SL-D4": {
+    "what": "Damage: lets a Breaker cast finish (never when lethal)",
+    "depth1": 0.06,
+    "floor": 0
+   },
+   "SL-D5": {
+    "what": "Damage: late to a Strike soak or spread",
+    "depth1": 0.1,
+    "floor": 0.02
+   },
+   "SL-D6": {
+    "what": "Damage: skips a personal defensive on a Strike or Breaker hit",
+    "depth1": 0.2,
+    "floor": 0.04
+   },
+   "SL-H1": {
+    "what": "Healer: clipped by Strike ground",
+    "depth1": 0.18,
+    "floor": 0.04
+   },
+   "SL-H2": {
+    "what": "Healer: clipped by Breaker ground (never when lethal)",
+    "depth1": 0.05,
+    "floor": 0
+   },
+   "SL-H3": {
+    "what": "Healer: wastes a heal (overheal or second-best target)",
+    "depth1": 0.12,
+    "floor": 0.02
+   },
+   "SL-H4": {
+    "what": "Healer: skips a fore-ward on a Strike hit",
+    "depth1": 0.25,
+    "floor": 0.05
+   },
+   "SL-H5": {
+    "what": "Healer: skips a fore-ward on a Breaker hit (never when lethal)",
+    "depth1": 0.08,
+    "floor": 0
+   },
+   "SL-K": {
+    "what": "Any seat: any Knell telegraph, any lethal hit, any party-fail duty",
+    "depth1": 0,
+    "floor": 0
+   }
+  },
+  "delays": {
+   "SD-R1": {
+    "what": "Reaction to a Strike or Brush tell",
+    "depth1": 0.32,
+    "floor": 0.15
+   },
+   "SD-R2": {
+    "what": "Reaction to a Breaker tell",
+    "depth1": 0.25,
+    "floor": 0.13
+   },
+   "SD-R3": {
+    "what": "Reaction to a Knell tell (fixed)",
+    "depth1": 0.12,
+    "floor": 0.12
+   },
+   "SD-T1": {
+    "what": "Tank: picks up a loose body",
+    "depth1": 0.9,
+    "floor": 0.25
+   },
+   "SD-T2": {
+    "what": "Tank: starts turning a cleave away",
+    "depth1": 0.8,
+    "floor": 0.2
+   },
+   "SD-D1": {
+    "what": "Damage: interrupt reaction after the cover point",
+    "depth1": 0.3,
+    "floor": 0.12
+   },
+   "SD-H1": {
+    "what": "Healer: triage decision",
+    "depth1": 0.55,
+    "floor": 0.15
+   },
+   "SD-H2": {
+    "what": "Healer: cleanse",
+    "depth1": 1.4,
+    "floor": 0.35
+   },
+   "SD-H3": {
+    "what": "Healer: group cooldown timing error (plus or minus)",
+    "depth1": 0.5,
+    "floor": 0.1
+   }
+  }
+ }
+}
