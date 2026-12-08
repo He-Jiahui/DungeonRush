@@ -1,3 +1,4 @@
+import {EMBERLING} from '../emberling';
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
 import {delivers,buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
 const mark=status('st.marked'),bleed=status('st.hawk.bleed');
@@ -21,7 +22,7 @@ export const statuses=[
 const hawkFollowers = [10, 11].map(power => zone(circle(1.8),'self',86400,1,[damage(power,target,[script('hawk.extraRake')])],{followSpeed:12,visual:'hawk_follow',bound:{fiend:'hawk',hold:'heel',cap:1}}));
 const stride=(side:'near'|'far'):EffectDef=>({type:'custom',id:'hawk.stride',params:{side}});
 export const customEffects:Record<string,CustomEffectFn>={
- 'hawk.command':(w,c)=>{if(c.target)w.commandLeash(c.caster,c.target,c);},
+ 'hawk.command':delivers({effects: [EMBERLING]}, (w,c)=>{if(c.target)w.commandLeash(c.caster,c.target,c);}),
  'hawk.call':delivers({effects: hawkFollowers}, (w,c)=>{if(w.zones.some(z=>z.ownerId===c.caster.id&&z.abilityId==='hawk.follower'))return;w.applyEffects(c.caster,[hawkFollowers[c.caster.specId==='hawkreeve.skyleash'?1:0]],{...c,abilityId:'hawk.follower'});}),
  'hawk.extraRake':(w,c)=>{if(w.hasStatus(c.caster,'st.hawk.mews'))w.applyEffects(c.caster,[damage(w.hasStatus(c.caster,'st.hawk.mewsPower')?50.4:42)],c);},
  'hawk.drag':(w,c)=>{const t=c.target;if(!t)return;w.applyEffects(c.caster,t.knockbackImmune?[status('st.hawk.slow')]:[{type:'displace',mode:'pull',shape:target,distance:6},status('st.hawk.root')],c);},

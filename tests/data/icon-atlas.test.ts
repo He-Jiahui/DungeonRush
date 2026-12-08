@@ -71,7 +71,8 @@ test('modifier pips follow delivered pulses, delayed status payloads and real bi
   installContent();
   for (const [id, expected] of Object.entries({
     'heal.dm.thread': ['overtime'], 'mage.eq.fuse': ['area', 'overtime'], 'ash.fl.warden': [],
-    'ash.fl.hound': ['area', 'overtime'], 'heal.dm.lamp': ['overtime'],
+    'ash.fl.hound': ['area', 'overtime'], 'ash.fl.sic': ['area', 'overtime'], 'ash.fl.feed': ['area', 'overtime'],
+    'heal.dm.lamp': ['overtime'],
   })) assert.deepEqual(skillLayers(getAbility(id))?.mods, expected, id);
 });
 

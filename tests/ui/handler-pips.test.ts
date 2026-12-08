@@ -2,11 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { installContent } from '../../src/content';
 import { getAbility, registerCustomEffect } from '../../src/core/registry';
-import { SIM_DT } from '../../src/core/types';
+import { SIM_DT, type RunState } from '../../src/core/types';
 import { delivers, script, status } from '../../src/data/specs/skills';
 import { createWorld } from '../../src/sim';
 import { makeTestLayout, makeTestMemberSpec, registerTestDummy, TEST_DUMMY_ID } from '../../src/sim/testing';
 import { skillLayers } from '../../src/ui/glyphs/composition';
+import { buildMemberSpec } from '../../src/meta/progression';
+import { newProfile } from '../../src/meta/profile';
+import { buildLayout } from '../../src/run';
+import { BeatRoom } from '../../src/run/beats/encounter';
+import type { Encounter } from '../../src/run/beats/parts';
+import { scripts } from '../../src/run/beats/scripts';
 
 installContent();
 registerTestDummy();
@@ -72,19 +78,64 @@ test('Ash Warden bites the attacker once and the cosmetic zone never ticks damag
   assert.deepEqual(s.pips, []);
 });
 
-test('Glove summons the ticking follower and a Hawkreeve command redirects that follower', () => {
-  const s = scenario('hawk.sl.stoop');
-  s.world.applyStatus(s.caster, 'st.hawk.glove', { srcId: s.caster.id });
-  const follower = s.world.zones.find(z => z.abilityId === 'hawk.follower');
-  assert.ok(follower);
-  s.release();
-  s.advance();
-  assert.ok(s.events.filter(e => e.receiver === s.target.id && e.at >= 1).length >= 2);
-  assert.ok(!s.world.zones.some(z => z.def.bound?.fiend === 'emberling'));
+test('Glove passive has a ticking area follower', () => {
   const base = getAbility('heal.dm.glint');
   assert.deepEqual(skillLayers({ ...base, effects: [status('st.hawk.glove')] })?.mods, ['area', 'overtime']);
-  assert.ok(!s.pips?.includes('overtime'));
 });
+
+const commands = ['hawk.sl.harry', 'hawk.sl.stoop', 'hawk.sl.talon', 'hawk.ts.signal'];
+for (const ringBell of [false, true]) {
+  test(ringBell ? 'after the Sanctum bell each command delivers the area and over-time shown on its tile'
+    : 'with Glove present each command retargets the original hawk', () => {
+    const seed = 4921;
+    const sanctum = scripts.find(s => s.dungeonId === 'dg.reliquary')!.beats.find(b => b.room === 'sanctum')!;
+    const at = sanctum.params.points[0];
+    for (const id of commands) {
+      const world = createWorld({ layout: buildLayout('dg.reliquary', seed), seed });
+      const build = id === 'hawk.ts.signal' ? { spec: 2 as const, loadout: [id, 'hawk.ts.close', 'hawk.ts.heel', 'hawk.ts.fling'] }
+        : { spec: 0 as const };
+      const player = world.spawnPartyMember(buildMemberSpec(newProfile(), 'hawkreeve', { ...build, isPlayer: true }), at, 0);
+      const target = world.spawnEnemy(TEST_DUMMY_ID, { x: at.x, z: at.z + 2 });
+      const neighbour = world.spawnEnemy(TEST_DUMMY_ID, { x: at.x + 1, z: at.z + 2 });
+      const hawk = world.zones.find(z => z.abilityId === 'hawk.follower');
+      assert.ok(hawk);
+      if (ringBell) {
+        // Only the bell's station and its recipients participate in this encounter fixture.
+        const state: Partial<RunState> = { options: { dungeonId: 'dg.reliquary', role: 'dps', partyMode: 'solo', depth: 1 }, threadTokens: 1, pledge: 0, pockets: [] };
+        const host = { boss: () => target, enemies: () => [target, neighbour], entry: at, centre: at } as Encounter;
+        const room = new BeatRoom(world, state as RunState, sanctum, host);
+        room.initialize();
+        player.intent.interact = true;
+        room.tick(SIM_DT);
+        assert.equal(world.zones.length, 0, id);
+        assert.ok(world.hasStatus(player, 'st.hawk.glove'), id);
+      }
+      const credit = ringBell ? id : 'hawk.follower';
+      const hits = new Map<number, number[]>();
+      world.onEvent(event => {
+        if (event.type !== 'damage' || event.srcId !== player.id || event.abilityId !== credit || event.amount <= 0) return;
+        const times = hits.get(event.targetId) ?? [];
+        times.push(world.time);
+        hits.set(event.targetId, times);
+      });
+      player.resource = player.stats.maxResource;
+      assert.ok(world.tryUseAbility(player, id, { targetId: target.id }), id);
+      for (let tick = 0; tick < Math.ceil(3.2 / SIM_DT); tick++) world.step(SIM_DT);
+      const pets = world.zones.filter(z => z.ownerId === player.id && z.def.bound);
+      assert.equal(pets.length, 1, id);
+      assert.equal(pets[0].abilityId, credit, id);
+      assert.equal(pets[0].def.bound?.fiend, ringBell ? 'emberling' : 'hawk', id);
+      assert.equal(pets[0].followId, target.id, id);
+      if (!ringBell) assert.equal(pets[0].id, hawk.id, id);
+      for (const recipient of [target, neighbour]) {
+        for (const second of [1, 2, 3]) {
+          assert.ok(hits.get(recipient.id)?.some(t => Math.abs(t - second) < SIM_DT), `${credit} on ${recipient.id} at ${second}s`);
+        }
+      }
+      assert.deepEqual(skillLayers(getAbility(id))?.mods, ['area', 'overtime'], id);
+    }
+  });
+}
 
 test('a recursive custom delivery still visits sibling statuses without invoking gameplay', () => {
   const id = 'test.handler-pips.cycle';
