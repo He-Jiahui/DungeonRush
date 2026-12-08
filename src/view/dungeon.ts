@@ -1,3 +1,5 @@
+import { dressRoad } from './roadScenery';
+import { roadTerrain } from './roadTerrain';
 import * as THREE from 'three';
 import type { DoorDef, DungeonLayout, LightDef, PropDef, RoomDef, Vec2 } from '../core/types';
 import type { QualityProfile } from './quality';
@@ -205,6 +207,9 @@ export class DungeonView {
       this.stats = built.stats;
       this.wallTop = built.wallTop;
       this.buildHallRibs(layout);
+    } else if (t.sky && t.style && t.style !== 'dungeon') {
+      roadTerrain(layout,this.root,this.d,q);
+      dressRoad(layout,this.root,this.d);
     } else {
       this.buildFloor(layout, anisotropy);
       this.buildWalls(layout, anisotropy);
@@ -415,12 +420,30 @@ export class DungeonView {
         depth = Math.min(wx, wz);
       }
     }
+    if (def.skin) {
+      const group = new THREE.Group(), leaf = new THREE.Group();
+      group.position.set(cx,this.ground(cx,cz),cz); group.rotation.y=yaw; group.add(leaf);
+      const natural=['firebreak','thornbrake','rockfall','stonegate','lightcurtain','mistwall'].includes(def.skin);
+      const translucent=['firebreak','lightcurtain','mistwall'].includes(def.skin);
+      const color=def.skin==='firebreak'?0xc56b36:def.skin==='thornbrake'?0x615735:translucent?0xb7cfe0:L.theme.trim;
+      const mat=this.d.add(new THREE.MeshStandardMaterial({color,transparent:translucent,opacity:translucent?.56:1}));
+      const h=def.skin==='marketchain'?1.1:natural?2.8:4;
+      const geo=this.d.add(natural?new THREE.ConeGeometry(.85,1,5):new THREE.BoxGeometry(.8,1,.5));
+      const count=Math.ceil(width/.85), bars=this.d.add(new THREE.InstancedMesh(geo,mat,count));
+      for(let i=0;i<count;i++) {
+        const y=h*(natural?.72+hash2(i,3)*.52:1);
+        _m.makeScale(1,y,1).setPosition((i+.5)*width/count-width/2,y/2,0);bars.setMatrixAt(i,_m);
+      }
+      leaf.add(bars);this.root.add(group);
+      const door:DoorView={def,group,leaf,barrier:null,open:def.open?1:0,height:h,mode:'sink',wings:[]};
+      this.doors.set(def.id,door);this.applyDoor(door);return;
+    }
     if (this.citadel) {
       this.buildGate(def, time, cx, cz, width, depth, yaw);
       return;
     }
     const group = new THREE.Group();
-    group.position.set(cx, 0, cz);
+    group.position.set(cx, this.ground(cx,cz), cz);
     group.rotation.y = yaw;
     const trim = L.theme.trim;
     const ps = new PartSet();
@@ -722,7 +745,7 @@ export class DungeonView {
       if (glow) meshes.push(new THREE.InstancedMesh(this.d.add(glow), glowMat, list.length));
       list.forEach((p, k) => {
         const s = Number.isFinite(p.scale) && p.scale > 0 ? p.scale : 1;
-        _m.compose(_p.set(p.pos.x, 0, p.pos.z), _q.setFromAxisAngle(_up, p.yaw || 0), _s.set(s, kind === 'pillar' || kind === 'chain' ? 1 : s, s));
+        _m.compose(_p.set(p.pos.x, this.ground(p.pos.x,p.pos.z), p.pos.z), _q.setFromAxisAngle(_up, p.yaw || 0), _s.set(s, kind === 'pillar' || kind === 'chain' ? 1 : s, s));
         for (const m of meshes) m.setMatrixAt(k, _m);
       });
       for (const m of meshes) {

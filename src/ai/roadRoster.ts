@@ -25,7 +25,7 @@ export function roadAttack(id:string,name:string,move:Move,power:number,boss=fal
   if(move==='pool') effects.push({type:'zone',at:'self',shape:{kind:'circle',radius:2.4},delay:1,duration:6,interval:1,visual:'fire_pool',onTick:[dmg({kind:'target'},.24,'fire')]});
   if(move==='drain') effects.push({type:'heal',shape:{kind:'circle',radius:7},affects:'allies',amount:{power:1.1}});
   if(move==='call') effects=[];
-  return {id,name,description:descriptions[move],cooldown:ranged?4:2.8,castTime:['mark','call','drain'].includes(move)?2.5:boss?1.3:.85,recovery:.65,range:ranged?22:shape.kind==='line'?shape.length:7,targeting:move==='mark'||move==='drain'?'ground':'direction',telegraph:'auto',tracking:false,interruptible:['call','drain','mark'].includes(move),moveMult:move==='shot'?.5:0,tags:[ranged?'ranged':'melee'],effects};
+  return {id,name,description:descriptions[move],feel:boss?'large':'medium',vfx:{release:move==='shot'?'none':'slam'},cooldown:ranged?4:2.8,castTime:['mark','call','drain'].includes(move)?2.5:boss?1.3:.85,recovery:.65,range:ranged?22:shape.kind==='line'?shape.length:7,targeting:move==='mark'||move==='drain'?'ground':'direction',telegraph:'auto',tracking:false,interruptible:['call','drain','mark'].includes(move),moveMult:move==='shot'?.5:0,tags:[ranged?'ranged':'melee'],effects};
 }
 export function registerRoadFighters() {
   const abilities:AbilityDef[]=[];

@@ -12,7 +12,7 @@ export const roadBosses:Encounter[]=[
 ];
 export const roadScripts:BossScript[]=roadBosses.map(b=>{
   const final=b.phases.length===3;
-  const deck:DeckCard[]=[];
+  const deck:DeckCard[]=[{ability:b.id+'.signature',kind:'signature',reach:23,weight:1,aim:'far'}];
   return {id:b.id,enrageAt:final?220:120,enrageText:b.enrage,gap:.9,seekSight:true,
     phases:b.phases.map(([name,at,move],i)=>{
       deck.push({ability:b.id+'.'+(i+1),kind:move==='shot'?'ranged':'area',reach:move==='shot'?22:12,weight:2,aim:'threat'});
@@ -24,8 +24,10 @@ export function registerRoadBosses() {
     const final=b.phases.length===3;
     const skills=b.phases.map(([, ,move,name],k)=>roadAttack(b.id+'.'+(k+1),name,move,final?1.15:1,true));
     BOSS_INFO[b.id]={name:b.name,title:b.title,intro:b.intro,phases:b.phases.length};
+    const signature=roadAttack(b.id+'.signature',b.phases[0][0],'mark',1.35,true);
+    signature.tags=['signature','ranged']; signature.cooldown=18; signature.interruptible=true; signature.feel='large'; skills.push(signature);
     registerAbilities(skills);
-    registerEnemies([{id:b.id,name:b.name,tier:final?'boss':'miniboss',forces:0,radius:1.35,aggroRadius:12,knockbackImmune:true,tags:['boss'],
+    registerEnemies([{id:b.id,name:b.name,tier:final?'boss':'miniboss',forces:0,radius:1.5,aggroRadius:12,knockbackImmune:true,tags:['boss'],
       stats:{maxHp:final?30000:12000,power:100,armor:.10,moveSpeed:4,crit:0,poise:300},abilities:skills.map(s=>s.id),brain:b.id,visual:b.visual}]);
     registerBossBrain(roadScripts[i]);
   }

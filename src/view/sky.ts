@@ -76,7 +76,7 @@ export class SkyView {
         uCloudLit: { value: new THREE.Color(0x4a5474) },
         uCloudDark: { value: new THREE.Color(0x121830) },
         uHasMoon: { value: orb ? 1 : 0 },
-        uStars: { value: sky.stars === false ? 0 : 1 },
+        uStars: { value: sky.stars === false || ['steppe','town','crag'].includes(layout.theme.style ?? '') ? 0 : 1 },
         uClouds: { value: 1 },
       },
       vertexShader: /* glsl */ `
