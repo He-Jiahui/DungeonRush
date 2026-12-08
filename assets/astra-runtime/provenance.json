@@ -1,0 +1,1649 @@
+{
+  "files": {
+    "crest.ashbinder": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 96,
+      "path": "assets/generated/astra/ui/crests/ashbinder-standard.png",
+      "quality": 80,
+      "sha256": "3fc7ee3dff0b472c2357f40529267425e50f3fcfacc80a75f8267f378e9b1e30",
+      "sourceSha256": "cca5f774129a03b2c2dc9c39cb96c289de6d3d28765bd8ae311ecfc3d2e207e3",
+      "technical_checks_passed": true,
+      "width": 96
+    },
+    "crest.dps": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 96,
+      "path": "assets/generated/astra/ui/crests/vesperblade-standard.png",
+      "quality": 80,
+      "sha256": "d00e2261f43393f2915c812e6cf20b66157247d97a636b13332c299065ce3566",
+      "sourceSha256": "228fcf7a9ab9c5ccb6d0976469c6cc28feeef0eff9b7dc6e134d4489b7d62352",
+      "technical_checks_passed": true,
+      "width": 96
+    },
+    "crest.galecarver": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 96,
+      "path": "assets/generated/astra/ui/crests/galecarver-standard.png",
+      "quality": 80,
+      "sha256": "d16a6101946fd498f5da2dc8d9f2c381005f1caba61e96f1b4cf150a9c94f12a",
+      "sourceSha256": "8fad1e1d63cf3b9110653bd93f23f6be862cf51ea7fb7f84b9bd87147d98d8c4",
+      "technical_checks_passed": true,
+      "width": 96
+    },
+    "crest.hawkreeve": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 96,
+      "path": "assets/generated/astra/ui/crests/hawkreeve-standard.png",
+      "quality": 80,
+      "sha256": "4b8404e7b12eff0d167565425e48cd31888d15d0dc2bc315ca075bb7aa55be12",
+      "sourceSha256": "5d937138078954f1490dce6663203bad0ebd383f0465c095f95fa4ad36634400",
+      "technical_checks_passed": true,
+      "width": 96
+    },
+    "crest.healer": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 96,
+      "path": "assets/generated/astra/ui/crests/lumenweaver-standard.png",
+      "quality": 80,
+      "sha256": "27b0c023e83bf96913c891db4bd58100ef35a31d437bf3963b9756992c8f08db",
+      "sourceSha256": "93b4f541884a08e2bec98cefea2e9d2fd104f9a8f9dd14d5f18e5123e7b8ed9b",
+      "technical_checks_passed": true,
+      "width": 96
+    },
+    "crest.hollowmask": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 96,
+      "path": "assets/generated/astra/ui/crests/hollowmask-standard.png",
+      "quality": 80,
+      "sha256": "a7107cbf305aa216daa1cd4158f7908730a0573601b766071813b686674b9928",
+      "sourceSha256": "0d18b0099f6831445a95a7ae05957544a768ba9e39a8b8d962f072e8db7ac946",
+      "technical_checks_passed": true,
+      "width": 96
+    },
+    "crest.mage": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 96,
+      "path": "assets/generated/astra/ui/crests/mage-standard.png",
+      "quality": 80,
+      "sha256": "5f2ab4f70a4403115adb3dce595a01feb8c1f71d7da9c2b66ae0638a5a0412b1",
+      "sourceSha256": "638ca18d28132e5151746b5c4cd9c0f28e42f2e09cf70153936784de32370e53",
+      "technical_checks_passed": true,
+      "width": 96
+    },
+    "crest.paladin": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 96,
+      "path": "assets/generated/astra/ui/crests/paladin-standard.png",
+      "quality": 80,
+      "sha256": "e12f4ddd6a1b1af287f23a7edd644a7f0a4c9006d9a950ab20cfd2468583a26c",
+      "sourceSha256": "eeb8576375fb2fe90a43a00ac41f8a4d9a15509ca332f2201ab020fdabf06b9b",
+      "technical_checks_passed": true,
+      "width": 96
+    },
+    "crest.priest": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 96,
+      "path": "assets/generated/astra/ui/crests/priest-standard.png",
+      "quality": 80,
+      "sha256": "ce1b91b4680dd9b0e6577fdd184d49626ab07264d95cae4848458c9a70061b4c",
+      "sourceSha256": "87cd4cfd94e124922aa9bf6fc1dd83ed59d2fa4711f0bd57c1cc01db5bf56c48",
+      "technical_checks_passed": true,
+      "width": 96
+    },
+    "crest.rogue": {
+      "batch": 5,
+      "cropXYWH": null,
+      "height": 96,
+      "path": "assets/generated/astra/ui/crests/rogue-standard-revised.png",
+      "quality": 80,
+      "sha256": "ce147180ce0aba37605a6d4e3206968391be4b5a4eb4181ef5e68bfa4b1c814f",
+      "sourceSha256": "38d22222fe1a63e2689055425ec5d390ed7877329d8aad1537fdd8d9b56e438e",
+      "technical_checks_passed": true,
+      "width": 96
+    },
+    "crest.snarewright": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 96,
+      "path": "assets/generated/astra/ui/crests/snarewright-standard.png",
+      "quality": 80,
+      "sha256": "be048e2c64521adcb9ea62dbcf4993c2042dc718353c4a3f6f6044ccbb797fdd",
+      "sourceSha256": "4b817ee1fc86a3ee77672e9d57487277322efb9f2424dc0a88f03a4690b3493f",
+      "technical_checks_passed": true,
+      "width": 96
+    },
+    "crest.tank": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 96,
+      "path": "assets/generated/astra/ui/crests/holdfast-standard.png",
+      "quality": 80,
+      "sha256": "0f61e8e3d065bbbd7c0ae862df595138c362cca64ffa936ab82f21de97cacbfb",
+      "sourceSha256": "a1520f74f6c34a956dcc064c66754e9c4c4ea654c244294420bb46d5c5277d51",
+      "technical_checks_passed": true,
+      "width": 96
+    },
+    "foe.boss.abbot": {
+      "batch": 1,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/bosses/silt-abbot.png",
+      "quality": 80,
+      "sha256": "1d680f3bda3c5f11ae52d44a3286922be85b5ad9e3d44dd2f4f5672df8332b39",
+      "sourceSha256": "66c95a01d0971746e8033e8bf0e7dbf1a389b1cadfaba187b42e637abe04773a",
+      "technical_checks_passed": true,
+      "width": 427
+    },
+    "foe.boss.bellwarden": {
+      "batch": 1,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/bosses/bell-warden-ostric.png",
+      "quality": 80,
+      "sha256": "ecc1adff5e64cdd69afa03e6f8728b73a218fb0446a82347067202b0eec180ac",
+      "sourceSha256": "17d3002b501219116c7c81b48d2ed349a318d0f757226953a5505d71026c8759",
+      "technical_checks_passed": true,
+      "width": 427
+    },
+    "foe.boss.dross": {
+      "batch": 1,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/bosses/kiln-warden-dross.png",
+      "quality": 80,
+      "sha256": "aba6226af7c004bb7ed81a94b94de54d093bd940efe4a44898699c1a43479722",
+      "sourceSha256": "367d03389455fb4316e5522991e237a44e5b8ebcad80305822378dc2114dac00",
+      "technical_checks_passed": true,
+      "width": 427
+    },
+    "foe.boss.eclipsed": {
+      "batch": 1,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/bosses/saint-ilvane-the-eclipsed.png",
+      "quality": 80,
+      "sha256": "611aa37bbc78ff2aa0f7a40231ed42e8b72937cddd2ea823b22d2016124802f9",
+      "sourceSha256": "1aa003654b848f42a775f228f5de8047f4c5169cba2053fc98b41326c638f586",
+      "technical_checks_passed": true,
+      "width": 427
+    },
+    "foe.boss.eclipsed.add.mote": {
+      "batch": 7,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/enemies/duskmote-b7.png",
+      "quality": 80,
+      "sha256": "7ba24ecd3f8517c4603894b761467210ad2e296a8d0ac4c17d2f11b8c61edb4a",
+      "sourceSha256": "cc54362fd7090563b657ea99a462313d51eb66ed22f236c1281b7e9f7b620984",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "foe.boss.vharn": {
+      "batch": 5,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/bosses/vharn-the-unquenched-revised.png",
+      "quality": 80,
+      "sha256": "898a0425bb753404d5cde4affcba54fb17516895b58d1b40a8bd85bf7428126c",
+      "sourceSha256": "f089bd4fd2761bedb2b143ea86cf18ab1bc423c3130b9f3c33e5d23b73b32f2e",
+      "technical_checks_passed": true,
+      "width": 427
+    },
+    "foe.boss.ysolde": {
+      "batch": 1,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/bosses/ysolde-of-the-still-water.png",
+      "quality": 80,
+      "sha256": "38bfd08a43bccc1d3135a0053d054ec48f3f518490303ca3b51d09786f147d58",
+      "sourceSha256": "6f69e2f6ac326bc05a8db31ff940a060228902d166947deced7593cbf4afa071",
+      "technical_checks_passed": true,
+      "width": 427
+    },
+    "foe.mob.crag.elemental.gust": {
+      "batch": 1,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/enemies/gorge-gust.png",
+      "quality": 80,
+      "sha256": "76c4f883d710f484688d4f82c6b0e997eb37a280e60cd6a346a0a8fcfc29ea00",
+      "sourceSha256": "b75d55922247dfef4c767c94a82cea5d0dca6c2ee688f61c54c4e23085496381",
+      "technical_checks_passed": true,
+      "width": 427
+    },
+    "foe.mob.crag.elemental.screeling": {
+      "batch": 1,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/enemies/screeling.png",
+      "quality": 80,
+      "sha256": "872047a37cce627f17d566b067b65afd0eee7b5ad2008c1519fc27ea7a602c13",
+      "sourceSha256": "455aca9bc040a7698247858cd15cc87f7eeb9f3cf8a2c687172f399a1bc84a68",
+      "technical_checks_passed": true,
+      "width": 427
+    },
+    "foe.mob.crag.elemental.sprite": {
+      "batch": 1,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/enemies/fallwater-sprite.png",
+      "quality": 80,
+      "sha256": "b5de040cbd56fda393e1afe17dfd3a6592488f8a4414f1a39330fb769935a0b2",
+      "sourceSha256": "3951611647d7cf7dedc9a46d768ed65c7faba5bc5c0aeaa6f88c906016bf9872",
+      "technical_checks_passed": true,
+      "width": 427
+    },
+    "foe.mob.crag.elemental.tor": {
+      "batch": 1,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/enemies/tor-elemental.png",
+      "quality": 80,
+      "sha256": "259fc3c3028942a67c51dcac41659d8f4e476612b965ce0676c4dd8da6ed688f",
+      "sourceSha256": "3185b54dfe46de7d5a57f15c86771926219edd84f2d35c735164c18685d24303",
+      "technical_checks_passed": true,
+      "width": 427
+    },
+    "foe.mob.crag.vermin.rafterbat": {
+      "batch": 1,
+      "cropXYWH": null,
+      "height": 576,
+      "path": "assets/generated/astra/enemies/rafter-bat.png",
+      "quality": 80,
+      "sha256": "2c49cb3c40bac1d39bf081c4a90dd6a4f17522808a69a5815aa4721dc5c1f896",
+      "sourceSha256": "f1afc1c910f53738de3544c0292cb267c79857f98daf9f7c1e86d2621a9cffc8",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "foe.mob.steppe.cindershod.bowrider": {
+      "batch": 1,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/enemies/cindershod-bowrider.png",
+      "quality": 80,
+      "sha256": "1b2c9e80373504dbc060682214396e4728fa6ac17235e4adadf3b651b3ded424",
+      "sourceSha256": "106a566f02a75061a55f9e03a3968d131e6e5af751b1e2034ffc4520d24cfa06",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "foe.mob.tide.leech": {
+      "batch": 5,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/enemies/crypt-leech-revised.png",
+      "quality": 80,
+      "sha256": "e6a21f912426884113ed705f0e5b5f59d722e3cbc43760be1d628ae7e13085d6",
+      "sourceSha256": "90987fc8890c8dd8a412fb653be61198e6279688e912036abb0cbbc0b0e8fd6b",
+      "technical_checks_passed": true,
+      "width": 427
+    },
+    "foe.mob.tide.wisp": {
+      "batch": 1,
+      "cropXYWH": null,
+      "height": 576,
+      "path": "assets/generated/astra/enemies/still-wisp.png",
+      "quality": 80,
+      "sha256": "d311b485d5ed728ed3c1eb5016e076d960f12fe31eb1af344972209544b1e447",
+      "sourceSha256": "11933d49653d3ffbfa34c0f3bcdee4ac9620f0a58b955efe14956f1ae9726d50",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "frame.blue": {
+      "batch": 5,
+      "cropXYWH": null,
+      "height": 128,
+      "path": "assets/generated/astra/ui/frames/rarity-blue-revised.png",
+      "quality": 80,
+      "sha256": "15e6ec67b257e43b51a75bcfe941b2be7f2e5344a3856a36ec866562d83a182d",
+      "sourceSha256": "b36725b625f2e9757664dacf8ed95a78df5a56419001be00beebafad95249a53",
+      "technical_checks_passed": true,
+      "width": 128
+    },
+    "frame.gold": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 128,
+      "path": "assets/generated/astra/ui/frames/rarity-gold.png",
+      "quality": 80,
+      "sha256": "540d2a0a76293e16c73cd62fad480f69ef0c8ab3ac04faf23a3d31ba55a97401",
+      "sourceSha256": "760b1ff490a1187aa80289750e0dc115ff60ac0cd49f05073a5d66d55fbe92e7",
+      "technical_checks_passed": true,
+      "width": 128
+    },
+    "frame.green": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 128,
+      "path": "assets/generated/astra/ui/frames/rarity-green.png",
+      "quality": 80,
+      "sha256": "a751b5f616ce927024f44390be0303812533c45702830fac24b6eedf0b40361e",
+      "sourceSha256": "ec0f564bae5e19e945114241dc38c84f254bec073bd8e379daf32c95e5763e12",
+      "technical_checks_passed": true,
+      "width": 128
+    },
+    "frame.orange": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 128,
+      "path": "assets/generated/astra/ui/frames/rarity-orange.png",
+      "quality": 80,
+      "sha256": "8efcec1a2bca06d2250ce2b41f3874cd81f151da2451ac6d10c2ca6a25cc7889",
+      "sourceSha256": "1e1e7390ae5314180e55e3cf21a867bf64f9548b15f81985cd44214e75ff4846",
+      "technical_checks_passed": true,
+      "width": 128
+    },
+    "frame.purple": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 128,
+      "path": "assets/generated/astra/ui/frames/rarity-purple.png",
+      "quality": 80,
+      "sha256": "6e38f44a474103eff1ea5dc57a4aba89fc3a14c13293766b942edd0fa41550cb",
+      "sourceSha256": "39a730e8a03b8e5c9211b4f2fa50c81a1aba1a21293c3201eeceebe1ab928ee6",
+      "technical_checks_passed": true,
+      "width": 128
+    },
+    "frame.white": {
+      "batch": 5,
+      "cropXYWH": null,
+      "height": 128,
+      "path": "assets/generated/astra/ui/frames/rarity-white-revised.png",
+      "quality": 80,
+      "sha256": "e6d89edaf11de3090977610ccebff940063bf478fe4adceada2596e4d4b18f24",
+      "sourceSha256": "f6a5aa61681fb8cbf9d8aa841e772128f7d929f67f3fb68f10982182b0315461",
+      "technical_checks_passed": true,
+      "width": 128
+    },
+    "frame.yellow": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 128,
+      "path": "assets/generated/astra/ui/frames/rarity-yellow.png",
+      "quality": 80,
+      "sha256": "0dcc409690d1262e5ed4793bacbc5cedaca6ec7972760d8930d0ffa53c08e0a0",
+      "sourceSha256": "ec7b67bc6acb3a511ebad2b9346c43e603528b4fc968091e68221d7e70ecb9b2",
+      "technical_checks_passed": true,
+      "width": 128
+    },
+    "hero.ashbinder.0": {
+      "batch": 1,
+      "cropXYWH": [
+        115,
+        0,
+        736,
+        920
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/ashbinder.png",
+      "quality": 80,
+      "sha256": "340f12efb0ff3623218a0275f7892f220ca97c595de58e559e3ada592c1f18f6",
+      "sourceSha256": "d95cb0b9b823e2ec7000cbfe9b20a11a580eb2c086e2a807a6e118c18ad18300",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.ashbinder.1": {
+      "batch": 5,
+      "cropXYWH": [
+        0,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/ashbinder-spec-portraits-revised.png",
+      "quality": 80,
+      "sha256": "a6efc7d81be2c0db17c5bc5f4f885aa9288cc03fe2a63afd0c4c89156e5e1298",
+      "sourceSha256": "fe721b32adbd350088a2f5b855a65373f0cb1813125c32865fb77a522b7d7048",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.ashbinder.2": {
+      "batch": 5,
+      "cropXYWH": [
+        512,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/ashbinder-spec-portraits-revised.png",
+      "quality": 80,
+      "sha256": "e30d492c4c2a8b4de834ed50e496df327b3ff4db150acb550f61a96887d234ca",
+      "sourceSha256": "fe721b32adbd350088a2f5b855a65373f0cb1813125c32865fb77a522b7d7048",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.dps.0": {
+      "batch": 1,
+      "cropXYWH": [
+        194,
+        130,
+        736,
+        920
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/vesperblade.png",
+      "quality": 80,
+      "sha256": "fd22987a9e8803e92f4c39e7ea9fbb74b5f80eda417678f03453e577e728547a",
+      "sourceSha256": "0fdca74f99d5f65f34f8f9d1b6f369265d9be129df0c635bb326a1832b68f65a",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.dps.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/vesperblade-spec-portraits.png",
+      "quality": 80,
+      "sha256": "a5986ebe87e306022bb92c39849dae97889da19529e9598cc631146e9e503f6e",
+      "sourceSha256": "58d62df498370e0b7dffa0d685f5bd83a866cf7cf1bbdaaf83709e3f3b26dfca",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.dps.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/vesperblade-spec-portraits.png",
+      "quality": 80,
+      "sha256": "859bf216553f5458f0687c8c9afdfb2c3e5b784a1871bb4f60d61fde744ca1ea",
+      "sourceSha256": "58d62df498370e0b7dffa0d685f5bd83a866cf7cf1bbdaaf83709e3f3b26dfca",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.galecarver.0": {
+      "batch": 1,
+      "cropXYWH": [
+        135,
+        140,
+        736,
+        920
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/galecarver.png",
+      "quality": 80,
+      "sha256": "b67e5ea69c046fd19735f873738108962b4a07780a5e8d8226f7bf8d7772f94a",
+      "sourceSha256": "3c706ba0aec18418382a66cf9c1058cb878109cd6c4b623c427c34f1e4e5543a",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.galecarver.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/galecarver-spec-portraits.png",
+      "quality": 80,
+      "sha256": "071cf5d97a24acff0be32f96b1abbcf2014c83d512c0e2caeeb8f71444a87e8b",
+      "sourceSha256": "a129a546a2c909a6c2979e9f3cbff660bd199410dbd5220acb64f27eee4a8d58",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.galecarver.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/galecarver-spec-portraits.png",
+      "quality": 80,
+      "sha256": "4bce4e67d58c4d0774ad14a326e0be293bfe08b9f18e6b05e043e9b6d2edfb4e",
+      "sourceSha256": "a129a546a2c909a6c2979e9f3cbff660bd199410dbd5220acb64f27eee4a8d58",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.hawkreeve.0": {
+      "batch": 1,
+      "cropXYWH": [
+        80,
+        130,
+        736,
+        920
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/hawkreeve.png",
+      "quality": 80,
+      "sha256": "9fa0fd93585b51a4416ec38d9f09eb088f8399e0e4568ad63ad58d929b44400d",
+      "sourceSha256": "cfa96f37517786ff39de901dd4ddfb18e285e2cff4b12fac527bd78446fdb500",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.hawkreeve.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/hawkreeve-spec-portraits.png",
+      "quality": 80,
+      "sha256": "5431740a3c5d0f695da0a6a3f667ab5c6911915a85c7b3a49a976bb67639ba8e",
+      "sourceSha256": "82406458579faadeb094ec225e58f7f3f5c1400617a272e1b38e0808827a4a1e",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.hawkreeve.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/hawkreeve-spec-portraits.png",
+      "quality": 80,
+      "sha256": "1391abe9ed7be107d958dbc1457e1baf9c294d35ca45b6908fd0fbe15691a5d8",
+      "sourceSha256": "82406458579faadeb094ec225e58f7f3f5c1400617a272e1b38e0808827a4a1e",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.healer.0": {
+      "batch": 1,
+      "cropXYWH": [
+        160,
+        45,
+        736,
+        920
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/lumenweaver.png",
+      "quality": 80,
+      "sha256": "fe0c97bf9fee6238975d3b1aa5db9d9ad18d3d5bd849ddc8fd7678a48bc062cf",
+      "sourceSha256": "fee1ffd09e130b9099254f37921a9a9ca97bfe6f75395f583e14dc5baa983117",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.healer.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/lumenweaver-spec-portraits.png",
+      "quality": 80,
+      "sha256": "e171948afb2587cd3d809a0b65347d929ca0e303de1a3429b37eb0d84f8fb63f",
+      "sourceSha256": "673db3b7755ba4cc63aeb37eab4f858e2ddce8522ad703959d25ea7073afd0af",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.healer.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/lumenweaver-spec-portraits.png",
+      "quality": 80,
+      "sha256": "afa74f73543ff6ce7b9236dff8377356f5fbfeadd81babe1f140a6599dc077c9",
+      "sourceSha256": "673db3b7755ba4cc63aeb37eab4f858e2ddce8522ad703959d25ea7073afd0af",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.hollowmask.0": {
+      "batch": 1,
+      "cropXYWH": [
+        124,
+        95,
+        736,
+        920
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/hollowmask.png",
+      "quality": 80,
+      "sha256": "f8863fd598b098e9dd5b531a4d4519cb36d293389d7880010e5e94a0d932f94e",
+      "sourceSha256": "3c399195a80a3104795aecbf144413dbc6565a2ed5300db0174493cc203a1da9",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.hollowmask.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/hollowmask-spec-portraits.png",
+      "quality": 80,
+      "sha256": "0e5417ce4d3650d16019846f30bc9395a8b488d383a904924afbe10277fdbd48",
+      "sourceSha256": "b0b916f23cba425c7b66aad1f2e3d58917e399269cc94bde803cb349ddba805b",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.hollowmask.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/hollowmask-spec-portraits.png",
+      "quality": 80,
+      "sha256": "0fac624ef1c9c5bd8e8a38a273d4839df27c8f94e0d67cad5abae9d4adc2b585",
+      "sourceSha256": "b0b916f23cba425c7b66aad1f2e3d58917e399269cc94bde803cb349ddba805b",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.mage.0": {
+      "batch": 1,
+      "cropXYWH": [
+        124,
+        125,
+        736,
+        920
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/mage.png",
+      "quality": 80,
+      "sha256": "adae5f9d76eaa0e92e30203ff954dfb6528aef40e4ede77b47ade4204a13e39b",
+      "sourceSha256": "9806cce85a9b5ccb77f6409924cda4f5ad4a91050a5b0516a902e51ee3fd9e11",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.mage.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/mage-spec-portraits.png",
+      "quality": 80,
+      "sha256": "9041416ac663730b09944aa177a643dcc573dc2778f96a89d90009d05f710a31",
+      "sourceSha256": "997c4202a31e27f0ca63af1ada9e4490cd222e739cba2235e5126879c551d3f6",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.mage.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/mage-spec-portraits.png",
+      "quality": 80,
+      "sha256": "4455e65dabd67b060e48bd434ea2dccaa3b60451d9ea9d78e36446602dad6f46",
+      "sourceSha256": "997c4202a31e27f0ca63af1ada9e4490cd222e739cba2235e5126879c551d3f6",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.paladin.0": {
+      "batch": 1,
+      "cropXYWH": [
+        115,
+        0,
+        736,
+        920
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/paladin.png",
+      "quality": 80,
+      "sha256": "ec14173cfd49099b897f38164b10ab39797661ddd0fcd981ad6c8a65efe86baf",
+      "sourceSha256": "0a8f36c55260918c8b50b365b10973e688d4dcc34c33a312c669308bf0c83e6d",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.paladin.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/paladin-spec-portraits.png",
+      "quality": 80,
+      "sha256": "2370ee390d2bdf18d875797d8b2a38f2553e5b9412c009c7fac0d1049bcf8ff8",
+      "sourceSha256": "ea381501b0b5bc9f9aadb17f0bb07f92f69c8e197c101a9e83217e7cc3a0d9e1",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.paladin.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/paladin-spec-portraits.png",
+      "quality": 80,
+      "sha256": "9d71b7c550dcb542c337c5fe16f1850dafe70c31a31c61c40617f2822343f116",
+      "sourceSha256": "ea381501b0b5bc9f9aadb17f0bb07f92f69c8e197c101a9e83217e7cc3a0d9e1",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.priest.0": {
+      "batch": 1,
+      "cropXYWH": [
+        78,
+        5,
+        736,
+        920
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/priest.png",
+      "quality": 80,
+      "sha256": "fcae989991e993de7a8a64bc16f288ba203965f5ff19505bb92cecab515f1a2b",
+      "sourceSha256": "6130de47c50347bde65a9b95e31de0c05ace0b638a46401fa27876ff3d0be700",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.priest.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/priest-spec-portraits.png",
+      "quality": 80,
+      "sha256": "1e5ae42e900406b70a17123ee083c80bbb92df5fefb6e255b5cd2073316b3181",
+      "sourceSha256": "5982bf8f37dea1f59ad181f2655ea66a9e7cbdd1196e46316c01220c2d5086c2",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.priest.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/priest-spec-portraits.png",
+      "quality": 80,
+      "sha256": "66bc9691eb63acab0d1fcfe39d29d6a50ff858fffed86b27ebe484ce7a8d9413",
+      "sourceSha256": "5982bf8f37dea1f59ad181f2655ea66a9e7cbdd1196e46316c01220c2d5086c2",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.rogue.0": {
+      "batch": 1,
+      "cropXYWH": [
+        258,
+        132,
+        736,
+        920
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/rogue.png",
+      "quality": 80,
+      "sha256": "b1d7ac7e1304368164421bcc85c68d5b4a569efd23cc6d6fe16abd24b352db50",
+      "sourceSha256": "ffafe5fce1963d7a4de19426dc74309b6c58bc27a832c01a5bbd87751c4eded6",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.rogue.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/rogue-spec-portraits.png",
+      "quality": 80,
+      "sha256": "e8eb3b296a6b1167f33bb2489134aa440a9ca5ba59215c4dbd32488ed5d971a9",
+      "sourceSha256": "fb26b6fc00355e16ff7c58b4bd30dc45d737944b2c7208308efb6626497d801b",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.rogue.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/rogue-spec-portraits.png",
+      "quality": 80,
+      "sha256": "9e38d04eb5c45d2ed2c8412c98cf0ec20b428648d42cc0a11b35bcf382fc953c",
+      "sourceSha256": "fb26b6fc00355e16ff7c58b4bd30dc45d737944b2c7208308efb6626497d801b",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.snarewright.0": {
+      "batch": 1,
+      "cropXYWH": [
+        240,
+        190,
+        736,
+        920
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/snarewright.png",
+      "quality": 80,
+      "sha256": "00a944c80848971f12e9fca80097574e4c8907c33fb97668c510c8b77b73bd67",
+      "sourceSha256": "13fead44634d0e2df5ae8499766f39744956c7eb2df93d04cbbeacf4cb06a360",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.snarewright.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/snarewright-spec-portraits.png",
+      "quality": 80,
+      "sha256": "affad6f5da6c2ba80ff6410d30eb271f9be942232c7237855f69109801477b93",
+      "sourceSha256": "23774a1159fd997851e778ee16b854acab28c77df89216d8113a3dcfc635c36a",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.snarewright.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/snarewright-spec-portraits.png",
+      "quality": 80,
+      "sha256": "81ee3c73e11ae8e20e5073ddf6cc9caf5fb4f0837926911fe3b22fd17bf46c63",
+      "sourceSha256": "23774a1159fd997851e778ee16b854acab28c77df89216d8113a3dcfc635c36a",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.tank.0": {
+      "batch": 1,
+      "cropXYWH": [
+        128,
+        150,
+        736,
+        920
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/holdfast.png",
+      "quality": 80,
+      "sha256": "f68de7b8bb94abf87bafb89c1d5a76366772f3e0b6df09802e06097e2382c1b7",
+      "sourceSha256": "8dd5d8de699f70aac53341a456eaca5ef2eb426ebeea0fb7773949ba1a6652a9",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.tank.1": {
+      "batch": 1,
+      "cropXYWH": [
+        0,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/holdfast-spec-portraits.png",
+      "quality": 80,
+      "sha256": "37cb5026fa22c0c5298d5f00cc5a82312811508c2fe1009ce852f10150fc2f7e",
+      "sourceSha256": "a426deefa988042a7111994587843eec43a112bc291aefb69fa6bc25ac913cbf",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "hero.tank.2": {
+      "batch": 1,
+      "cropXYWH": [
+        512,
+        20,
+        512,
+        640
+      ],
+      "height": 420,
+      "path": "assets/generated/astra/heroes/holdfast-spec-portraits.png",
+      "quality": 80,
+      "sha256": "df49d27841b5c3af1c4e39261af53178815632a96b96b44c40a4d1a394ec6869",
+      "sourceSha256": "a426deefa988042a7111994587843eec43a112bc291aefb69fa6bc25ac913cbf",
+      "technical_checks_passed": true,
+      "width": 336
+    },
+    "loading.dg.crags": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/ui/loading/shriven-crags-vignette.png",
+      "quality": 80,
+      "sha256": "485496959adf1fa26d27035f19a4bc7857bcfbb2c8c4a48cddb65a602238884a",
+      "sourceSha256": "ec984839d4a890a62f4b9acb7f4b75ce7b51ab6f2d16c3628238284946cbccd7",
+      "technical_checks_passed": true,
+      "width": 960
+    },
+    "loading.dg.emberfall": {
+      "batch": 5,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/ui/loading/emberfall-foundry-vignette-revised.png",
+      "quality": 80,
+      "sha256": "4ece7f33fe1f5a5b73bbe65ee6eada563e6784babe48226afc3ffcccba964335",
+      "sourceSha256": "fdced245da07578041f3ce75b08136119bfd20a05598593ac5316d2fd200e3fd",
+      "technical_checks_passed": true,
+      "width": 960
+    },
+    "loading.dg.moonwake": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/ui/loading/moonwake-citadel-vignette.png",
+      "quality": 80,
+      "sha256": "8cd5dc89211276f8eadff4e3d9c93f68de094cc29e4fd776d418af116682bf0b",
+      "sourceSha256": "a31c5418a7a2dbd0b920a39f1b757cbdfb3296bd553d11d094f667c693ae8e4b",
+      "technical_checks_passed": true,
+      "width": 960
+    },
+    "loading.dg.reliquary": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/ui/loading/drowned-reliquary-vignette.png",
+      "quality": 80,
+      "sha256": "143707e37dd54ca0c1e737c986c0d7ab2c37c4fefcd5f94cf4c7246cee78fe61",
+      "sourceSha256": "667de36df4a27f36ef244e8b01dba27da49af5fc2d9043f9ef51703536ab101a",
+      "technical_checks_passed": true,
+      "width": 960
+    },
+    "loading.dg.steppe": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/ui/loading/ashwind-steppe-vignette.png",
+      "quality": 80,
+      "sha256": "36ffaad0bd10e929442173bba62098ae5d4b28d7eb8646a73d53f7ac3edc9b9d",
+      "sourceSha256": "c543ea68663c637c9c0cd3b3472322dfa023f3fdc53fcc96a405709fb3f92010",
+      "technical_checks_passed": true,
+      "width": 960
+    },
+    "loading.dg.tallowgate": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 640,
+      "path": "assets/generated/astra/ui/loading/tallowgate-vignette.png",
+      "quality": 80,
+      "sha256": "55e8e9c594507166375a9e65e50e905806f9c14586a335ce7806013976658b9f",
+      "sourceSha256": "37e6a3599bc1a7fcf3dd2755e88943351067d263f0f43bdf6d4f43baff59f7c5",
+      "technical_checks_passed": true,
+      "width": 960
+    },
+    "overlay.frost": {
+      "batch": 6,
+      "cropXYWH": null,
+      "height": 256,
+      "path": "assets/generated/astra/materials/frozen-shell-b6.png",
+      "quality": 80,
+      "sha256": "7a2fe8b7d3641dddfdd20bb7fe9cd4f327094b43ffd3866c9fbc1fd0788b700b",
+      "sourceSha256": "0ac68b908b3a58aec6465d50c61cad3efdf37f091db37190b0fb569dadec187b",
+      "technical_checks_passed": true,
+      "width": 256
+    },
+    "overlay.road": {
+      "batch": 5,
+      "cropXYWH": null,
+      "height": 256,
+      "path": "assets/generated/astra/scenes/ashwind-steppe-drove-road/drove-chalk-track-revised.png",
+      "quality": 80,
+      "sha256": "d2362ac3ee51e1c88b8d48a5a1c8c8c3130cda61fe8e5828b50b062f1a1fbc29",
+      "sourceSha256": "65a88a810af77da10abda249d2b744170f01a48b22cd0f745e158b05ebd3798b",
+      "technical_checks_passed": true,
+      "width": 256
+    },
+    "overlay.sky": {
+      "batch": 2,
+      "cropXYWH": null,
+      "height": 512,
+      "path": "assets/generated/astra/scenes/ashwind-steppe-wardrings/unbroken-ring-rain-shelf.png",
+      "quality": 80,
+      "sha256": "e2f76986d81bc48ea861ebd590e89fffaf6e27ebe95af50fc3af70542a786fd7",
+      "sourceSha256": "cc789485c710c945d669a03deef9cafd60203174848a852f28160cb0fe4f5cf4",
+      "technical_checks_passed": true,
+      "width": 768
+    },
+    "plate.banner": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 512,
+      "path": "assets/generated/astra/ui/shell/hub-party-banner.png",
+      "quality": 80,
+      "sha256": "c29d6b0669b08d4942132836a1debf77e7f1a5f305125eaf57e796e7f933ca59",
+      "sourceSha256": "dab569a181cff68a139c181b8e1ba0c0e9ddc87aff44d5a80174284cb98ec5c6",
+      "technical_checks_passed": true,
+      "width": 768
+    },
+    "plate.class": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 512,
+      "path": "assets/generated/astra/ui/panels/class-select-standards.png",
+      "quality": 80,
+      "sha256": "b61a31c49dc17acd24a6f55aa0f3d12f4442e932fa13f5dbc7ffabf29af147a0",
+      "sourceSha256": "4b0e42c21f047fdd852c4620f959a49d4959fcf84ffa08c459cdf5e6860a3133",
+      "technical_checks_passed": true,
+      "width": 768
+    },
+    "plate.defeat": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 512,
+      "path": "assets/generated/astra/ui/panels/defeat-broken-seal.png",
+      "quality": 80,
+      "sha256": "f2c19c2dda160db08bff15f6e1565246687b584c9b111594946b8cd7a98adcc1",
+      "sourceSha256": "bee67d03a6a63fd9538804e84145a64965aa81caf346def3524ee5e93584f5da",
+      "technical_checks_passed": true,
+      "width": 768
+    },
+    "plate.gear": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 512,
+      "path": "assets/generated/astra/ui/panels/inventory-locker.png",
+      "quality": 80,
+      "sha256": "92e8b6d5702a58ce600f610da22c1dbc0aa21092c6f61ac353e878431f388788",
+      "sourceSha256": "fd0bed2499258eb10583aced2eb554e42ab836198133dfe632d4f3db74380846",
+      "technical_checks_passed": true,
+      "width": 768
+    },
+    "plate.menu": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 512,
+      "path": "assets/generated/astra/ui/shell/menu-under-the-seal.png",
+      "quality": 80,
+      "sha256": "aec670dda0932a2daa654de6699779168fbed28c372566dfb107e5ddfa4d0302",
+      "sourceSha256": "f86a2b77fe2f4a0ec6fe63e7690413a698a9e0d9553b18a8223c41135081aa30",
+      "technical_checks_passed": true,
+      "width": 768
+    },
+    "plate.party": {
+      "batch": 5,
+      "cropXYWH": null,
+      "height": 512,
+      "path": "assets/generated/astra/ui/panels/party-muster-revised.png",
+      "quality": 80,
+      "sha256": "457da1e1557d76351bfbd06b61aff1140960fa1c04eb2fd33446ea227856e5c5",
+      "sourceSha256": "ca095788132c0f4782bb34c8de971c0db8ff9b4a0726de8cee3b42d7c39618e5",
+      "technical_checks_passed": true,
+      "width": 768
+    },
+    "plate.records": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 512,
+      "path": "assets/generated/astra/ui/panels/records-seal-archive.png",
+      "quality": 80,
+      "sha256": "e84ef95348b405bd65d2ffeb31c2895b5f8122784291854e2692853de29172f9",
+      "sourceSha256": "bdcffb67f0e24abadfb4231e4eaf1c186e00411947074faead3011042af91a3e",
+      "technical_checks_passed": true,
+      "width": 768
+    },
+    "plate.results": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 512,
+      "path": "assets/generated/astra/ui/panels/results-return-tray.png",
+      "quality": 80,
+      "sha256": "ad7ff45ff18f6dfab954cd9ac64f4ef42e08ea7b8c49e1ec33aa0c02fb378795",
+      "sourceSha256": "92c408224bccb0f978ccde1cec942899bc7e81aa42f4777631529d2087a51146",
+      "technical_checks_passed": true,
+      "width": 768
+    },
+    "plate.sortie": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 512,
+      "path": "assets/generated/astra/ui/panels/sortie-route-table.png",
+      "quality": 80,
+      "sha256": "2e5971f920004d166990035b3a981d2f60f7870a7b9a31ea3ff8ca7feaab6b22",
+      "sourceSha256": "a5d14cafcf6a433dc5c54c6030525977da2faa27c3cdef7180ea0b409987b2ad",
+      "technical_checks_passed": true,
+      "width": 768
+    },
+    "plate.talents": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 512,
+      "path": "assets/generated/astra/ui/panels/talents-branchwood.png",
+      "quality": 80,
+      "sha256": "1a76bb9e3c8c6deaae0df28aa87992ef6f61c5b0a28f7bf839fb5a9041fffd28",
+      "sourceSha256": "ccd00f6761505b95444eed90e03684c8496bb4d6ef4e2098fac883fd8c9ab8bb",
+      "technical_checks_passed": true,
+      "width": 768
+    },
+    "plate.title": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 512,
+      "path": "assets/generated/astra/ui/shell/title-threshold.png",
+      "quality": 80,
+      "sha256": "1121a9e086b36dc242c1de2ddf034b0dbaa8e43b5a22c091c5cc64e17bc638b3",
+      "sourceSha256": "59e4615e0a89647d76dfbbea030af1dee97640f603ca332d6a1138bf33f3ddfb",
+      "technical_checks_passed": true,
+      "width": 768
+    },
+    "plate.victory": {
+      "batch": 3,
+      "cropXYWH": null,
+      "height": 512,
+      "path": "assets/generated/astra/ui/panels/victory-deepened-seal.png",
+      "quality": 80,
+      "sha256": "eb7c2c85375327223e90b3551f8baad43b1d54f1a35eb11b869384c48ce49e38",
+      "sourceSha256": "b3f7e66e53b19040023e79aba309403c1edd5ba0bd9b16a24784369b7e1ca2be",
+      "technical_checks_passed": true,
+      "width": 768
+    },
+    "route.dg.crags": {
+      "batch": 2,
+      "cropXYWH": null,
+      "height": 320,
+      "path": "assets/generated/astra/scenes/shriven-crags/scale-gate-from-roadfoot.png",
+      "quality": 80,
+      "sha256": "9a214ae9c6dbf0e6b8c428d21ea29add366c06764140598fc18bd10d8beedaf1",
+      "sourceSha256": "b6b75f56f02881a43d3685cced2d7e1fc89a1ee0cd753eb3103f11380efc5684",
+      "technical_checks_passed": true,
+      "width": 480
+    },
+    "route.dg.emberfall": {
+      "batch": 2,
+      "cropXYWH": null,
+      "height": 320,
+      "path": "assets/generated/astra/scenes/emberfall-foundry/gate-kiln-night-shift.png",
+      "quality": 80,
+      "sha256": "ba1c6446a57a418845083a1101031606001268431b07eee05659ce84852e79b0",
+      "sourceSha256": "c595c15a3a60e94a6f3455733a31e36a9832525c09057c0f630b009c0f6b3e18",
+      "technical_checks_passed": true,
+      "width": 480
+    },
+    "route.dg.moonwake": {
+      "batch": 2,
+      "cropXYWH": null,
+      "height": 320,
+      "path": "assets/generated/astra/scenes/moonwake-citadel/lamps-of-the-empty-court.png",
+      "quality": 80,
+      "sha256": "f9b4a0b00caa5aca97c61f04a03cdcb90ed30a5c8a9eb2dd080eb72a53b53788",
+      "sourceSha256": "10541e3ac565ebe2761f4dd485cd01f51203a04afdc80a0626458af302c9e2cb",
+      "technical_checks_passed": true,
+      "width": 480
+    },
+    "route.dg.reliquary": {
+      "batch": 2,
+      "cropXYWH": null,
+      "height": 320,
+      "path": "assets/generated/astra/scenes/drowned-reliquary/choir-in-still-water.png",
+      "quality": 80,
+      "sha256": "0b282b919c7952e4b5d5e44417c0c66bb5234bac15a58a0e3f17d4eb2492b8a8",
+      "sourceSha256": "92627cf77f8f50adf21a67c0f4b652fc4964e1414ee0c5c0d265dfc113cc8061",
+      "technical_checks_passed": true,
+      "width": 480
+    },
+    "route.dg.steppe": {
+      "batch": 7,
+      "cropXYWH": null,
+      "height": 320,
+      "path": "assets/generated/astra/scenes/ashwind-steppe-drove-road/far-grazing-herds-b7.png",
+      "quality": 80,
+      "sha256": "51c22d2c629bf9737f395accbb5c692737061ec949dc7cd4b8d4197af54cf66f",
+      "sourceSha256": "1df2e4a6c3023bbe4949f35927302d8298c33943b11295653678228f5e64e57f",
+      "technical_checks_passed": true,
+      "width": 480
+    },
+    "route.dg.tallowgate": {
+      "batch": 2,
+      "cropXYWH": null,
+      "height": 320,
+      "path": "assets/generated/astra/scenes/tallowgate/snuffed-quarter-roofscape.png",
+      "quality": 80,
+      "sha256": "92bee2504b0b6025dd8b905172b29e748aed61e318b3e887601623c50c3b7eab",
+      "sourceSha256": "fc2c4da17581f2ab6a7dec04027ad43f3e1cd00a1169bf87ce72570eb683a210",
+      "technical_checks_passed": true,
+      "width": 480
+    },
+    "signature.ash.kb.ult": {
+      "batch": 40,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-blow-the-kiln.png",
+      "quality": 80,
+      "sha256": "9dae2cd0a026aafc950f9d9418c5ce3c574e17c1159780bdd0fba3b58cd02c9f",
+      "sourceSha256": "9221d95e4828aff05d1dc775cc64bc53f8f1c4d656c13a958ce4e3b52eb8fbad",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.ash.sb.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-everburn.png",
+      "quality": 80,
+      "sha256": "518a48de008402b41b9f2ab14869ed44670b2a0e7fee7bb1b2a2097039aff2e8",
+      "sourceSha256": "7c8b20485a2d0785bf4ed578d6e8195c233cd2ee3e1dfd02e3de1672f4a17ebf",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.ash.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-call-the-ruinmaw.png",
+      "quality": 80,
+      "sha256": "e448469d13b31ebaee1cbb785b63c4fb84c479b6efacff724caf130928024674",
+      "sourceSha256": "5e47b143856d421e5c499f4f93e43be53938adab2563f171a80c2a134264697a",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.dps.kc.ult": {
+      "batch": 36,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-hundred-sigils.png",
+      "quality": 80,
+      "sha256": "b4881dff788a99854d93c98f55a1316c385e63678d2d3836c632d425de8571d9",
+      "sourceSha256": "fd6e84435aa480feae424251ab1ee7fd1155a3d5d3ca7a84fe57acf26d560963",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.dps.st.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-tempest-circuit-b37.png",
+      "quality": 80,
+      "sha256": "ff75af123d0a06b0c3a4e3ca4e53feae4b49961862d0691bea239b9ce9e5364a",
+      "sourceSha256": "cf5aa41d6098fd1442c2e7487dcca37ec6ddf25ab163a5bbfce8f2ca0c57e8c9",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.dps.ult": {
+      "batch": 36,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-gloaming-frenzy.png",
+      "quality": 80,
+      "sha256": "cadff1bf34ba54f08605e5df39a07b6465eefffa3aa2a49803e448f69b481247",
+      "sourceSha256": "714bc477097af08f2d856a70085731c659fabaae96f362947e0c0e5d17e2f6fe",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.gale.gw.ult": {
+      "batch": 38,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-stormwalk-b38.png",
+      "quality": 80,
+      "sha256": "b050572e96dc7ea48c732e2316397d3ec289fb1a21ba6cd3f51d7460a2c988b4",
+      "sourceSha256": "681a84486ceb4819937af2db1fbf6eff3e70d03a340ecafe9c9762159fc375b1",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.gale.rp.ult": {
+      "batch": 38,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-monsoon-post-b38.png",
+      "quality": 80,
+      "sha256": "d1ee7053483bab5f6c0f967a06d896abd016013fb1920be942129300dca27b0e",
+      "sourceSha256": "2a22046dc7a776f1041e1acaa4ad4568c80e0a5d09bf3cc7179798328afdb921",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.gale.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-stormcrown-post.png",
+      "quality": 80,
+      "sha256": "474204e34daa2b7257529023b382d77f244da0780446ffe851f98f4fbf53de91",
+      "sourceSha256": "9b133ed6a129f68ee3f4ff16b335fae59bc011a3f1ad4e7536d0d40b7f098efa",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.hawk.lc.ult": {
+      "batch": 39,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-cliffbreaker-b39.png",
+      "quality": 80,
+      "sha256": "ccc8c351e65b618788e5ad91035c247ad2d055401d8bdec2c3a2256ca304fd55",
+      "sourceSha256": "8ce1a7820b987f651f6da85473506728f84c1ede64ef2382efd5de3cffd96fdc",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.hawk.sl.ult": {
+      "batch": 38,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-mews-unbarred-b38.png",
+      "quality": 80,
+      "sha256": "3e01b6ffd392e96f8054b7f48a1b9edb52e5b5d021b95a765253f81a3e5cb5a9",
+      "sourceSha256": "d2cf59a4bc1b5b356783233820f1fe5303879d3a2ac3026da944b53bdaa0eb0d",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.hawk.ts.ult": {
+      "batch": 38,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-stoop-and-strike-b38.png",
+      "quality": 80,
+      "sha256": "2f17b5d9d9948ed28b716ec955e95c17faab9507622744d7782418838a5e13d3",
+      "sourceSha256": "9597de7f566f19d21b071b9bf16953895e455ab00d81a39efb928d8b64617f99",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.heal.pw.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-cathedral-of-glass-b37.png",
+      "quality": 80,
+      "sha256": "aedbcdd7d9ffa5c7b2e77a220b17bf82e5b769843903c6de07c0232b63feb0c5",
+      "sourceSha256": "afcc0fa38e9bb1101d97a5d7f8b42a6b9278c19026c36aed2a7d20d2a2ac2b1c",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.heal.sl.ult": {
+      "batch": 36,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-high-noon.png",
+      "quality": 80,
+      "sha256": "a9b3c074750c83eea1e49cecd50fbd88b3ca5d9648a24b940addb6f14ce311a8",
+      "sourceSha256": "71b59bfac07ade4d32793aaf82878d58c4ed313e49954eb05a9daeb7cb7b8e21",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.heal.ult": {
+      "batch": 36,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-dawn-chorus.png",
+      "quality": 80,
+      "sha256": "d56aa876c90c970d8cfe939949f284118d3a7b2ffd56ad3592041f8e8308f1bc",
+      "sourceSha256": "0ba2b1aa6c9f396b49147791eb47acada436f678b5f54c4ae22e27f6dc7e8539",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.mage.eq.ult": {
+      "batch": 36,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-burn-the-page.png",
+      "quality": 80,
+      "sha256": "37c4493d6f8709f7ac1a48c35571c6243f82c03564e24dae48030b0833b63099",
+      "sourceSha256": "6341ae6d34f8eb4a91c6b76be2aa0a8f8294e1e92b149839298e83d2008ccb51",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.mage.hf.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-whiteout-b37.png",
+      "quality": 80,
+      "sha256": "40fd76524bde23da89c78250a2ee7d68c9b34aa68b75cc3265a0d31788fcb329",
+      "sourceSha256": "5394b0d0862e91d0efad192ac3a096b0862e3f7f0fb8c2d44617c30908b583c7",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.mage.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-glyphstorm-b37.png",
+      "quality": 80,
+      "sha256": "582db5fb25e44230851d45aed31f46eff052a85a164d1953395866a6ace54d87",
+      "sourceSha256": "b1b7323dabafbabb4f88d11468c5839e138a2d3abf32ca566bd94b50b902ab58",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.mask.rm.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-spring-returns.png",
+      "quality": 80,
+      "sha256": "b0f8194711c84ea656cbae2675c555c6a461feddae19f129fe29db08b5c44426",
+      "sourceSha256": "4401dfb8a1840be14bd1ac90c9498494511f04ab6e811d337ff90fd90c4daf5b",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.mask.sh.ult": {
+      "batch": 38,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-old-growth-b38.png",
+      "quality": 80,
+      "sha256": "aa7788d4ddd0b53bba5c57b2f7bdecbaabd2bbbf85e4a0867fc2de7414633194",
+      "sourceSha256": "3b032fb5f0ec6964df6cdbeb0847fa61d11e4e30402a7517c01eead1cad1f557",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.mask.tf.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-red-moon-hunt.png",
+      "quality": 80,
+      "sha256": "98365b05cbd7ba719b06163c034baa8594ceaf25ab9b19db716b671d84b89917",
+      "sourceSha256": "ba12eef5505ed8e8293d112355a6e589c1cf325632f3b87543970b23f9f56335",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.pal.gv.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-court-in-session-b37.png",
+      "quality": 80,
+      "sha256": "63487e036754bb37da1d16355e97b0675cf9468141e2b82a1ec86cbe2d5527cc",
+      "sourceSha256": "fe8dfa635e083f475bf5dcd4c07a241f1d05afadc61682d8e40932e56a3af536",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.pal.sc.ult": {
+      "batch": 36,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-litany-of-rising.png",
+      "quality": 80,
+      "sha256": "5ed195cfb873a8be1f35d25d7c9d54f82d029e5bea96e7cf413a88f4faaca312",
+      "sourceSha256": "c2f38b685cb5139cdeb363a93a0678e70af61c941d7f2eaca7207cd117a68568",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.pal.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-last-rampart-b37.png",
+      "quality": 80,
+      "sha256": "c2b4504c6eaccb8bb3365e64e55036f3d33d4b3571878bba4952e71df07b455b",
+      "sourceSha256": "3657e7d4a41d07da5274fd4fa8e1f52e417846a8e9ce89b885dc3f3ffac2f137",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.priest.dc.ult": {
+      "batch": 38,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-last-rites-b38.png",
+      "quality": 80,
+      "sha256": "16dbbdba5a6c74887406fef6395c03e9c0a1cd1560ff96091b9014bcd05f8f03",
+      "sourceSha256": "fcf274558f64ebb1a1ba6f47bc17db5197f5cf2ca69ddeb8b2f50000914efb39",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.priest.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-undying-canticle.png",
+      "quality": 80,
+      "sha256": "2b23cc3c48f666ddc5b072d98983582898c03b3223716592620d89ed622eb88d",
+      "sourceSha256": "5b1ca5ec6756d481dc893b1d783cbe90c3b399bc5e67be1fefe78876e58a7813",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.priest.vo.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-solemn-compact.png",
+      "quality": 80,
+      "sha256": "6cd4df5d967399965436f707249f89352755cede9ef437b89e757ee5b5d703ae",
+      "sourceSha256": "4d12ba771e62e0d9b38c5630e3204ee5ba13e78583b1b044535dc5047636cd60",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.rog.sh.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-lights-out-b37.png",
+      "quality": 80,
+      "sha256": "42a87c8f7597a381296605a77280cd216308aa7085e222b8f4f2cd62024fff86",
+      "sourceSha256": "144b42999f92a2bc13e5fa184916394ea61232947368f1e5aab3a341e1363a93",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.rog.ult": {
+      "batch": 36,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-call-in-every-debt.png",
+      "quality": 80,
+      "sha256": "c573013aebe655ff4c22903ed5e307ba603cc4eea0726afb6a85e65ba2e33678",
+      "sourceSha256": "ed4dc8f2dbec3023c5c47b64f176c06f337ee1f76910267699c30559e4e14bbb",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.rog.vc.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-plague-ledger-b37.png",
+      "quality": 80,
+      "sha256": "da86b328d7327c6188cf3e7c30de16f4895ee62b2bcf7ed20f76de0168f50a3f",
+      "sourceSha256": "030cd0f4777642bc9bf0700cb476e770b4878313d260fcae609dc124bff5b520",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.snare.fs.ult": {
+      "batch": 38,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-windless-moment-b38.png",
+      "quality": 80,
+      "sha256": "f9baa8880a13ec27c3cc69991289a0d33e3f8d8042281e314d1238dabd1ef840",
+      "sourceSha256": "91ca5874f876ae37778778d3872fb2f5a74acbe654091ad6528f3dbc2e2b1564",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.snare.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-thousandfletch.png",
+      "quality": 80,
+      "sha256": "e5b75f366a7e738bd0d8e867b27a2297962b3bc3fb5e0bdecbbef56a19df9a7e",
+      "sourceSha256": "199edd33e43e625c19a59326573c05fd4f27ecf8aaee783f2172e63c52c70f6c",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.snare.wf.ult": {
+      "batch": 38,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-trailfire-b38.png",
+      "quality": 80,
+      "sha256": "e8ade11ce00d2a01c6dad53d7e409c2564dec298eb41a942c462a5566ae14df9",
+      "sourceSha256": "a96d2a6ebf92dad7bddc244198e9b20f1e3f1842acad81d4538c58210c5bd628",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.tank.br.ult": {
+      "batch": 37,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-hillfall-b37.png",
+      "quality": 80,
+      "sha256": "e010079a064adb3f1ee7409910ad2ed8e45de32f595518cb9c64164ed15b479a",
+      "sourceSha256": "d6523d265ac88bd02ef31e10da833bd670cb861d8be075449a2e4da5537d0439",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.tank.ult": {
+      "batch": 36,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-riftcleave.png",
+      "quality": 80,
+      "sha256": "45f366b703cadb89c35d40eefa71713906f23f678a1ac8a95d5ca36cb653a069",
+      "sourceSha256": "7975df74864c7c6f18d099970f186564bbeb63b997976341470e20e0630a6a22",
+      "technical_checks_passed": true,
+      "width": 576
+    },
+    "signature.tank.wc.ult": {
+      "batch": 36,
+      "cropXYWH": null,
+      "height": 384,
+      "path": "assets/generated/astra/vfx/ultimate-signatures/ultimate-hold-fast.png",
+      "quality": 80,
+      "sha256": "bc065e3588863829e72b42f5f2d2e5bab80a7346748849d20e19cb31b5fa37f5",
+      "sourceSha256": "4ead73095d551498702a85b1ea9aa9d51d72c5498f8124348be0df106635b145",
+      "technical_checks_passed": true,
+      "width": 576
+    }
+  },
+  "license": "Project-generated Astra art for DungeonRush; see the source MANIFEST.json for each generation record.",
+  "snapshot": "796135612fdf1339d1d1723584871a536babac82"
+}

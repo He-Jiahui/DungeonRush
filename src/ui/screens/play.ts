@@ -1,3 +1,4 @@
+import { illustration, plate, portrait } from '../astraArt';
 import {pips,glyph as beatGlyph} from '../beatLabels';
 import { specArt } from '../composedArt';
 import { choiceStrip } from '../choiceStrip';
@@ -72,7 +73,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
         refresh();
       },
     },
-    h('span', { class: 'dr-role-badge', 'aria-hidden': 'true' }, iconArt('class.crest.' + cls.key, initial(className(cls)))),
+    h('span', { class: 'dr-role-badge', 'aria-hidden': 'true' }, illustration('crest.' + cls.key) ?? iconArt('class.crest.' + cls.key, initial(className(cls)))),
     h('span', { class: 'dr-role-text' },
       h('span', { class: 'dr-role-name' }, className(cls)),
       state.tab === 'skills' ? h('span', { class: 'dr-role-tag' }, classText(cls,'tagline')) : null,
@@ -124,7 +125,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
   // ── class kit ──
   const cls = app.meta.getClass(state.classKey);
   const active=specOf({classKey:cls.key,spec:profile.roles[cls.key].spec??0});
-  const picker = h('section', { class:'dr-roles' },h('h2',{class:'dr-h2'},tr('ui.class')),roleCards,
+  const picker = h('section', { class:'dr-roles', ...plate('plate.class') },h('h2',{class:'dr-h2'},tr('ui.class')),roleCards,
     nudges.length ? h('div',{class:'dr-nudges'},nudges) : null);
   const presets = presetPanel(ctx,state,cls,refresh,goTab);
   if (state.tab === 'skills') {
@@ -147,6 +148,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     }));
     const classPanel = h('section', { class: 'dr-panel dr-class-panel', style: roleStyle(cls), 'aria-label': className(cls) },
       h('header', { class: 'dr-class-head' },
+        portrait(cls.key, active.index, 'dr-class-portrait'),
         h('span', { class: 'dr-role-badge big', 'aria-hidden': 'true' }, specArt(active)),
         h('div', null,
           h('h2', { class: 'dr-class-name' }, className(cls)),
@@ -155,6 +157,8 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
         h('span', { class: 'dr-res-chip', title:resource }, resourceArt(cls, active), resource),
       ),
       h('p', { class: 'dr-class-desc' }, active.index ? tc('class',cls.id,`spec.${active.index}.description`,active.description) : classText(cls,'description')),
+      h('figure', { class: 'dr-signature-card' }, illustration('signature.' + active.kit.ult),
+        h('figcaption', null, h('small', null, slotName('ult')), h('b', null, abilityName(active.kit.ult)))),
       specEditor(ctx,cls,active,refresh),kit,
     );
     return h('div',{class:'dr-play'},picker,classPanel,presets);
@@ -176,6 +180,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
         refresh();
       },
     },
+    illustration('route.' + d.id, 'dr-route-matte', true),
     h('span', { class: 'dr-dungeon-name' }, dungeonName(d)),
     h('span', { class: 'dr-dungeon-blurb' }, dungeonBlurb(d)),
     h('span',{class:'dr-beat-strip'},(d.shape??[]).map((r,i)=>h('span',{title:(i+1)+': '+tr(r.title),'aria-label':(i+1)+': '+tr(r.title),tabindex:'0',style:'padding:.12em;font-size:'+([1,2,3,5].includes(i)?'1.15em':'.8em')},beatGlyph[r.type]))),
@@ -243,7 +248,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
   const ordinals = companionOrdinals(active.role, profile.companions);
   const plan = state.partyMode === 'party' ? localGearPlan(profile,cls.key,profile.companions) : {};
   const companions = state.partyMode === 'party'
-    ? h('div', { class: 'dr-companions', 'data-k': 'companions' }, companionSeats(active.role).map(seat => {
+    ? h('div', { class: 'dr-companions', ...plate('plate.party'), 'data-k': 'companions' }, companionSeats(active.role).map(seat => {
       const gear = plan[seat]!;
       return h('div',null,companionRow(seat),h('details',null,h('summary',null,tr('sortie.score',{n:planScore(gear)})),
         Object.values(gear).map(({item,source})=>h('div',null,tr('sortie.piece',{name:itemName(item),n:item.ilvl,source:tr(`sortie.${source}`)})))));
@@ -314,7 +319,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
   h('span', null, tr('play.enterTheDungeon')),
   h('small', null, tr('play.depth', { name: className(cls), value: (dungeon ? dungeonName(dungeon) : ''), depth: state.depth })));
 
-  const setup = h('section', { class: 'dr-panel dr-setup', 'aria-label': tr('play.runSetup') },
+  const setup = h('section', { class: 'dr-panel dr-setup', ...plate('plate.sortie'), 'aria-label': tr('play.runSetup') },
     h('h2', { class: 'dr-h2' }, tr('play.dungeon')),
     dungeonCards,
     h('div', { class: 'dr-setup-row' },

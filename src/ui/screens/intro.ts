@@ -1,3 +1,4 @@
+import { illustration } from '../astraArt';
 import {roleGlyph} from '../components';
 import { iconArt } from '../iconArt';
 import { affixDesc, affixName, className, dungeonBlurb, dungeonName, finalBossName } from '../content';
@@ -32,6 +33,7 @@ export function buildIntro(ctx: UiCtx, session: ISessionView, onEnter: () => voi
     class: 'dr-panel dr-intro-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': dungeonName(info),
     style: '--accent:' + hex(info.theme.glow) + ';--accent-rgb:' + rgbTriplet(info.theme.glow) + ';' + roleStyle(cls),
   },
+  illustration('loading.' + info.id, 'dr-loading-vignette'),
   h('div', { class: 'dr-intro-kicker' }, tr('intro.sealOfDepth', { depth: session.options.depth })),
   h('h2', { class: 'dr-intro-name' }, dungeonName(info)),
   h('p', { class: 'dr-intro-blurb' }, dungeonBlurb(info)),

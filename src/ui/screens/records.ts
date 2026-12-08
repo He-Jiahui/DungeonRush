@@ -1,3 +1,4 @@
+import { plate } from '../astraArt';
 import {pips} from '../beatLabels';
 import { t } from '../../i18n';
 import { h } from '../dom';
@@ -35,7 +36,7 @@ export function buildRecords({ app }: UiCtx) {
   });
   return h(
     'section',
-    { class: 'dr-panel dr-records' },
+    { class: 'dr-panel dr-records', ...plate('plate.records') },
     h('h2', null, t('records.seal', { seal: p.sealDepth })),
     h('p', null, t('records.frontier')),
     p.timedClears || !hasBest ? h('p', null, t('records.count', { n: p.timedClears })) : null,

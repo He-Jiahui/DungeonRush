@@ -1,3 +1,5 @@
+import { artMap, type ArtMap } from './astraTexture';
+import { Disposer } from './util';
 import { patchSurface, surfaceUniforms, resolveOverlay, SKIN, OVERLAY, RIM } from './surfaces';
 import * as THREE from 'three';
 import { SIM_DT, type ReplicatedEntity, type WorldView, type Vec2 } from '../core/types';
@@ -111,7 +113,7 @@ export class ActorView {
   lastStepPhase = 0;
   stepped = false;
 
-  constructor(e: ReplicatedEntity, tpl: RigTemplate, fresh: boolean) {
+  constructor(e: ReplicatedEntity, tpl: RigTemplate, fresh: boolean, private readonly frost?: () => ArtMap) {
     this.id = e.id;
     this.tpl = tpl;
     this.scale = Math.max(0.2, finiteOr(e.visual.scale ?? 1, 1));
@@ -293,6 +295,11 @@ export class ActorView {
       overlay = resolveOverlay(e.statuses);
     const u = this.uniforms.uSurface.value;
     const active = overlay ? OVERLAY[overlay.id] : 0;
+    if ((active === OVERLAY.frozen || active === OVERLAY.rime) && this.frost && this.uniforms.uFrostReady.value === 0) {
+      const layer = this.frost();
+      this.uniforms.uFrostMap.value = layer.texture;
+      this.uniforms.uFrostReady.value = layer.ready.value;
+    }
     const held = active >= 5 || e.statuses.some((s) => s.id === 'st.e.dormant');
     if (!held) this.animT += simDt;
     u.x = SKIN[surface?.skin ?? 'default'];
@@ -581,6 +588,9 @@ class GhostPool {
 /** owns every entity's visual; reads the world, never writes it */
 export class ActorManager {
   readonly views = new Map<number, ActorView>();
+  private readonly artOwner = new Disposer();
+  private frostMap?: ArtMap;
+  private readonly frost = () => this.frostMap ??= artMap(this.artOwner, 'overlay.frost');
   readonly ghosts: GhostPool;
   private readonly blobs: THREE.InstancedMesh;
   private readonly blobTex: THREE.CanvasTexture;
@@ -634,7 +644,7 @@ export class ActorManager {
       this.seen.add(e.id);
       let v = this.views.get(e.id);
       if (!v) {
-        v = new ActorView(e, this.lib.get(e.visual), this.started && e.team === 'hostile');
+        v = new ActorView(e, this.lib.get(e.visual), this.started && e.team === 'hostile', this.frost);
         this.views.set(e.id, v);
         this.parent.add(v.group);
       } else if (steps > 0) {
@@ -715,6 +725,7 @@ export class ActorManager {
   dispose(): void {
     this.reset();
     this.ghosts.dispose();
+    this.artOwner.dispose();
     this.blobs.removeFromParent();
     this.blobs.geometry.dispose();
     (this.blobs.material as THREE.Material).dispose();

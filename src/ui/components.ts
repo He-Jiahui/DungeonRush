@@ -1,3 +1,4 @@
+import { plate } from './astraArt';
 import {powerDetail} from './powerDetail';
 import {attrMark} from './glyphs/attr/marks';
 import {isAttribute,isAdvanced,isSecondary,ADVANCED} from '../data/gear/attributes';
@@ -238,7 +239,7 @@ export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null, v
   }
   return h('div', { class: 'dr-item-detail dr-r-' + item.grade },
     h('div', { class: 'dr-item-detail-head' },
-      h('span', { class: 'dr-item-glyph big', 'aria-hidden': 'true' }, itemGlyph(item)),
+      h('span', { class: 'dr-item-glyph big dr-grade-surround', ...plate('frame.' + item.grade), 'aria-hidden': 'true' }, itemGlyph(item)),
       h('div', null,
         h('div',{class:'dr-item-name'},iconArt('gear.' + item.baseId), ' ', itemName(item),item.legacy?h('small',{class:'dr-heritage'},tr('gear.legacy')):null),
         h('div', { class: 'dr-item-sub' }, tr('gear.itemLevelUpgrades', { rarity: rarityLabel(item.grade), slot: slotLabel(item.slot), ilvl: item.ilvl, upgrade: item.upgrade, cap })),

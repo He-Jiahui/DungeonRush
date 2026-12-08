@@ -1,3 +1,4 @@
+import { artMap } from '../astraTexture';
 // adapted from MeltTheManual/stonehenge-solstice/index.html at fa8720e58d437c9aee07043b21b7658d536e669e
 import * as T from 'three';
 import type { Disposer } from '../util';
@@ -7,12 +8,14 @@ export const wardWeight = (x: number, z: number) =>
 export const wardSun = new T.Vector3(0.747, 0.208, -0.63).normalize();
 export function solsticeDome(d: Disposer, noise: T.Texture, time: T.IUniform) {
   const v = (x: number, y: number, z: number) => ({ value: new T.Vector3(x, y, z) });
+  const shelf = artMap(d, 'overlay.sky');
   const mat = d.add(
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       side: T.BackSide,
       uniforms: {
+        uShelf: { value: shelf.texture }, uShelfReady: shelf.ready,
         wardMix: { value: 0 },
         uZen: v(0.085, 0.19, 0.47),
         uHorA: v(0.47, 0.56, 0.72),
@@ -28,7 +31,7 @@ export function solsticeDome(d: Disposer, noise: T.Texture, time: T.IUniform) {
       vertexShader:
         'varying vec3 vDir;void main(){vDir=position;vec4 c=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);gl_Position=c.xyww;}',
       fragmentShader: `
-uniform float wardMix;uniform sampler2D uNoise; uniform vec3 uZen; uniform vec3 uSunCol; uniform float uSunVis; uniform vec3 uCloudLit; uniform vec3 uCloudSh; uniform float uTime;
+uniform float wardMix,uShelfReady;uniform sampler2D uNoise,uShelf; uniform vec3 uZen; uniform vec3 uSunCol; uniform float uSunVis; uniform vec3 uCloudLit; uniform vec3 uCloudSh; uniform float uTime;
 varying vec3 vDir;
 
 uniform vec3 uSunDir; uniform vec3 uHorA; uniform vec3 uHorB; uniform float uFogDensity;
@@ -52,6 +55,10 @@ void main(){
   cov = clamp(cov, 0.0, 1.0) * smoothstep(0.0, 0.11, d.y);
   vec3 cc = mix(uCloudSh, uCloudLit, clamp(0.3 + 0.7*pow(mu, 3.0) + (c2 - 0.5)*0.8, 0.0, 1.0));
   col = mix(col, cc, cov*0.85);
+  // The source dome, light and environment remain intact; only the high Wardrings cloud bank gains detail.
+  vec2 shelfUv=vec2(atan(d.z,d.x)/6.2831853+.5,.5+asin(clamp(d.y,-1.,1.))/3.1415926);
+  float shelfLuma=dot(texture2D(uShelf,shelfUv).rgb,vec3(.2126,.7152,.0722));
+  col*=1.+(clamp(shelfLuma*2.,0.,1.)-.45)*.28*smoothstep(.04,.23,d.y)*uShelfReady;
   col += uSunCol * smoothstep(0.99993, 0.99997, sd) * 55.0 * uSunVis * (1.0 - 0.7*cov);
   col = mix(col, hor, smoothstep(0.0, -0.015, d.y));
   gl_FragColor = vec4(col,wardMix);

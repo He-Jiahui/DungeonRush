@@ -1,3 +1,4 @@
+import { plate } from '../astraArt';
 import {currencyGlyph} from '../glyphs';
 import {PRIMARY,SECONDARY,ADVANCED,type AttrKey} from '../../data/gear/attributes';
 import {gearGlyph} from '../glyphs';
@@ -134,7 +135,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
     onPick: () => select(it.uid),
   })));
   if (!visible.length) grid.appendChild(h('p', { class: 'dr-muted dr-empty' }, p.inventory.length ? tr('gear.nothingInThisSlotYet') : tr('gear.yourBagIsEmptyLoot')));
-  const inv = h('section', { class: 'dr-panel dr-inventory', 'aria-label': tr('gear.inventory') },
+  const inv = h('section', { class: 'dr-panel dr-inventory', ...plate('plate.gear'), 'aria-label': tr('gear.inventory') },
     h('div', { class: 'dr-inv-head' }, filters, sort.el),
     h('div', { class: 'dr-inv-count dr-muted' }, tr('gear.ofItems', { visible: visible.length, p: p.inventory.length })),
     grid,

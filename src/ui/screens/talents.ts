@@ -1,3 +1,4 @@
+import { plate } from '../astraArt';
 import { talentArt } from '../composedArt';
 import { branchName, className, talentDesc, talentName } from '../content';
 import { t as tr } from '../../i18n';
@@ -161,7 +162,7 @@ export function buildTalents(ctx: UiCtx, state: HubState, refresh: () => void): 
 
   return h('div', { class: 'dr-talents' },
     header,
-    h('div', { class: 'dr-talents-body' }, h('section', { class: 'dr-panel dr-tree', 'aria-label': tr('talents.talents', { name: className(cls) }) }, grid), inspector),
+    h('div', { class: 'dr-talents-body' }, h('section', { class: 'dr-panel dr-tree', ...plate('plate.talents'), 'aria-label': tr('talents.talents', { name: className(cls) }) }, grid), inspector),
     h('p', { class: 'dr-muted dr-foot' }, tr('talents.onePointPerLevelA')),
   );
 }

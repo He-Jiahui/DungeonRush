@@ -129,3 +129,5 @@ The upgrade arrow, loot basket and perk star are adapted from Kenney Vleugels' G
 (https://kenney.nl/assets/game-icons), CC0 1.0. See LICENSES/CC0-Kenney-Game-Icons.txt.
 The final-boss skull is from Kenney Board Game Icons (https://kenney.nl/assets/board-game-icons),
 CC0 1.0. See LICENSES/CC0-Kenney-Board-Game-Icons.txt.
+
+Astra illustrations: generated for DungeonRush through Niuma. These are original project art, not third-party or CC0 assets. Source and generation records are in assets/generated/astra/MANIFEST.json; runtime crops and hashes are in assets/astra-runtime/provenance.json.

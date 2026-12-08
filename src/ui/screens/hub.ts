@@ -1,3 +1,4 @@
+import { plate } from '../astraArt';
 import {buildFolio} from './folio';
 import {currencyGlyph} from '../glyphs';
 import { choiceFocus } from '../choiceStrip';
@@ -80,8 +81,8 @@ export class HubScreen {
     this.newGear = h('span', { class: 'dr-free-badge is-new', hidden: true });
     this.body = h('main', { class: 'dr-hub-body', role: 'tabpanel' });
     this.el = h('div', { class: 'dr-screen dr-hub', hidden: true },
-      h('div', { class: 'dr-hub-bg', 'aria-hidden': 'true' }),
-      h('header', { class: 'dr-hub-top' },
+      h('div', { class: 'dr-hub-bg', ...plate('plate.menu'), 'aria-hidden': 'true' }),
+      h('header', { class: 'dr-hub-top', ...plate('plate.title') },
         h('h1', { class: 'dr-title' }, h('span', null, 'Dungeon'), h('span', null, 'Rush')),
         this.tabBar,
         h('div', { class: 'dr-wallet', title: tr('hub.shardsUpgradeGear') }, h('small', null, tr('hub.shards')), this.shards),

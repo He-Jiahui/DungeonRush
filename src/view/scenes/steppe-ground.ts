@@ -1,3 +1,4 @@
+import { artMap } from '../astraTexture';
 import { field } from './fields';
 // adapted from StarKnightt/golden-line/src/render/terrain-material.js at 279ad16b35cb5518c3bb581a433df336e0761625
 // adapted from MeltTheManual/stonehenge-solstice/index.html at fa8720e58d437c9aee07043b21b7658d536e669e
@@ -35,13 +36,14 @@ export function steppeGround(l: DungeonLayout, root: T.Group, d: Disposer) {
   d.add(noise);
   d.add(relief);
   const m = d.add(new T.MeshStandardMaterial({ roughness: 0.95, vertexColors: true }));
+  const road = artMap(d, 'overlay.road');
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { soilNoise: { value: noise }, soilRelief: { value: relief } });
+    Object.assign(s.uniforms, { soilNoise: { value: noise }, soilRelief: { value: relief }, roadPigment: { value: road.texture }, roadReady: road.ready });
     s.vertexShader =
       'varying vec2 gp;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ngp=position.xz;');
     s.fragmentShader =
-      'varying vec2 gp;uniform sampler2D soilNoise,soilRelief;\n' +
+      'varying vec2 gp;uniform sampler2D soilNoise,soilRelief,roadPigment;uniform float roadReady;\n' +
       s.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -51,7 +53,14 @@ export function steppeGround(l: DungeonLayout, root: T.Group, d: Disposer) {
     float row=abs(cos((gp.x*4.-gp.y)*.25*.19635)),drill=1.-smoothstep(.94,.99,row);
     vec3 soil=vec3(.135,.105,.068)*(.7+.6*fine.g);vec3 turf=mix(vec3(.045,.073,.013),vec3(.15,.196,.045),large.g)*(.74+.52*small.g)*(.8+.4*fine.r);
     float chalk=smoothstep(.65,.84,mid.r*.45+small.g*.35+fine.r*.2);turf=mix(turf,vec3(.275,.245,.195),chalk*.7);
-    diffuseColor.rgb=mix(diffuseColor.rgb*mix(.73,1.14,drill)*(.75+.45*large.g)*(.85+.28*small.b),turf,ward);`,
+    diffuseColor.rgb=mix(diffuseColor.rgb*mix(.73,1.14,drill)*(.75+.45*large.g)*(.85+.28*small.b),turf,ward);
+    // Only the existing worn Drove Road, inside its authored length. Keep the source albedo and relief.
+    float lane=1.-smoothstep(1.5,3.1,abs(gp.x-44.-1.2*sin(gp.y*.14)));
+    lane*=smoothstep(12.,18.,gp.y)*(1.-smoothstep(64.,70.,gp.y))*(1.-ward);
+    if(roadReady*lane>0.){
+      float chalkDetail=dot(texture2D(roadPigment,gp*.23).rgb,vec3(.2126,.7152,.0722));
+      diffuseColor.rgb*=1.+roadReady*lane*(clamp(chalkDetail*1.8,0.,1.)-.45)*.30;
+    }`,
         )
         .replace(
           '#include <normal_fragment_maps>',

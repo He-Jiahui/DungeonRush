@@ -46,6 +46,7 @@ export function surfaceUniforms() {
     uFinish: { value: new THREE.Vector4() },
     uMotion: { value: new THREE.Vector4() },
     uGrain: { value: grain() },
+    uFrostMap: { value: null as THREE.Texture | null }, uFrostReady: { value: 0 },
   };
 }
 /** x/y/z/w: skin, overlay, overlay blend, calcify height. Finish: stone palette, rim, tideline, seams. */
@@ -66,7 +67,7 @@ export function patchSurface(
       }`,
   );
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\n' + common + ' uniform sampler2D uGrain;')
+    .replace('#include <common>', '#include <common>\n' + common + ' uniform sampler2D uGrain,uFrostMap; uniform float uFrostReady;')
     .replace(
       '#include <color_fragment>',
       `#include <color_fragment>
@@ -91,7 +92,12 @@ export function patchSurface(
         if(ov==1. || ov==3.) {diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.31,.48)*(.9+.1*sin(12.*h-uMotion.x)),blend*(ov==1.?.19:.6));}
         if(ov==2. || ov==5.) {
           float mask=ov==5.?blend:blend*(1.-smoothstep(.21,.28,h));
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.54,.76,.90)+vec3(.12)*step(.9,grainValue),mask);
+          vec3 ice=vec3(.54,.76,.90)+vec3(.12)*step(.9,grainValue);
+          if(uFrostReady>.5){
+            vec3 grain=texture2D(uFrostMap,vec2(vBody.x+vBody.z*.45,h*1.8)).rgb;
+            ice*=.77+.38*clamp(dot(grain,vec3(.21,.72,.07))*1.7,0.,1.);
+          }
+          diffuseColor.rgb=mix(diffuseColor.rgb,ice,mask);
           roughOverride=mix(.62,.17,mask);
         }
         if(ov==4. || ov==6.) {

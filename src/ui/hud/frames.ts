@@ -1,3 +1,4 @@
+import { illustration, portrait } from '../astraArt';
 import { LeashStrip } from './leash';
 import {getStatus,hasStatusDef} from '../../core/registry';
 import {slotAction,detonationReady,readyEdge} from '../../view/cues';
@@ -341,6 +342,7 @@ export class PartyFrames {
       const role = e.role;
       const cls = classDefOf(this.ctx, e.classKey, role);
       const el = h('div', { class: 'dr-pf' + (e.id === session.playerId ? ' is-you' : ''), style: cls ? roleStyle(cls) : '' },
+        cls && portrait(cls.key, specsFor(cls).find(s => s.id === e.specId)?.index ?? 0, 'dr-member-portrait'),
         h('span', { class: 'dr-pf-role', 'aria-hidden': 'true' }, role ? roleArt(role) : null,role==='dps'?h('small',{class:'dr-seat-pips'},Array.from({length:e.partySeat==='dps3'?3:e.partySeat==='dps2'?2:1},()=>h('i'))):null),
         h('div', { class: 'dr-pf-main' }, h('div', { class: 'dr-pf-top' }, nameEl,session.networked?h('small',{class:'dr-ai-badge'},glyph(symbol('star'),tr('lan.aiTag'),16)):null,session.networked&&e.id!==session.playerId?h('small',{class:'dr-link-badge',hidden:e.kind!=='player'},glyph(symbol('chain'),tr('lan.human'),16)):null, stateEl), hp.el, st.el));
       const v: MemberView = { id: e.id, el, hp, name: new Txt(nameEl,true), state: new Txt(stateEl), st, key: NaN };
@@ -354,6 +356,14 @@ export class PartyFrames {
 
 // ───────────── boss frame ─────────────
 
+function updateFoePortrait(holder: HTMLElement, id: string): void {
+  if (holder.dataset.foe === id) return;
+  holder.dataset.foe = id;
+  const art = illustration('foe.' + id);
+  holder.replaceChildren(...(art ? [art] : []));
+  holder.hidden = !art;
+}
+
 function frameSigns(el:HTMLElement,session:ISessionView,e:ReplicatedEntity,place:'boss'|'target',mode:Settings['enemySigns']) {
   const ids=signStrip(e,session.player.role??'dps',session.options.depth,place,true,mode);
   const dim=place==='boss'?laterBossSigns(e,session.run.bossPhase):new Set<string>();
@@ -362,6 +372,7 @@ function frameSigns(el:HTMLElement,session:ISessionView,e:ReplicatedEntity,place
   el.replaceChildren(...ids.map(id=>{const state=signFrame(e,id),svg=mechanicGlyph(id,tokenLabel(id));svg.dataset.frame=state;if(dim.has(id))svg.style.opacity='.4';return svg;}));el.dataset.signs=key;
 }
 export class BossFrame {
+  private readonly portrait = h('span', { class: 'dr-foe-medallion', hidden: true });
   private readonly signs=h('span',{class:'dr-folio-glyphs'});
   readonly el: HTMLElement;
   private readonly hp = new HpBar('dr-boss-hp', true);
@@ -394,7 +405,7 @@ export class BossFrame {
     this.title = new Txt(titleEl);
     this.phaseLabel = new Txt(phaseEl,true);
     this.el = h('div', { class: 'dr-boss', hidden: true },
-      h('div', { class: 'dr-boss-head' }, h('span', { class: 'dr-boss-names' }, titleEl, nameEl,this.signs), h('span', { class: 'dr-boss-right' }, phaseEl,this.pips,this.adds)),
+      h('div', { class: 'dr-boss-head' }, this.portrait, h('span', { class: 'dr-boss-names' }, titleEl, nameEl,this.signs), h('span', { class: 'dr-boss-right' }, phaseEl,this.pips,this.adds)),
       this.hp.el,
       h('div', { class: 'dr-boss-sub' }, h('span', { class: 'dr-stagger-wrap' }, glyph(symbol('crack'),tr('hud.break'),16), this.stagger.el), this.chips.enrage, this.chips.broken),
       this.cast.el,
@@ -433,6 +444,7 @@ export class BossFrame {
     show(this.el, visible);
     if (!visible || !e || id === null) return;
     if (this.bossId !== id) this.engage(id);
+    updateFoePortrait(this.portrait, e.defId);
     frameSigns(this.signs,session,e,'boss',mode);
     this.name.set(entityName(e));
     flag(this.hp.el, 'is-bared', e.bared);
@@ -474,6 +486,7 @@ export class BossFrame {
 const TIER_LABEL: Record<string, LabelKey> = { minion: 'hud.minion', normal: 'hud.foe', elite: 'hud.elite', miniboss: 'hud.guardian', boss: 'hud.boss' };
 
 export class TargetFrame {
+  private readonly portrait = h('span', { class: 'dr-foe-medallion', hidden: true });
   private readonly signs=h('span',{class:'dr-folio-glyphs'});
   readonly el: HTMLElement;
   private readonly hp = new HpBar('dr-target-hp', true);
@@ -491,7 +504,7 @@ export class TargetFrame {
     this.name = new Txt(nameEl,true);
     this.tier = new Txt(tierEl);
     this.el = h('div', { class: 'dr-target', hidden: true },
-      h('div', { class: 'dr-target-head' }, nameEl,tierEl,this.threat,this.signs), this.hp.el, this.st.el, this.cast.el);
+      h('div', { class: 'dr-target-head' }, this.portrait, nameEl,tierEl,this.threat,this.signs), this.hp.el, this.st.el, this.cast.el);
   }
 
   interrupted(id: number): void {
@@ -511,6 +524,7 @@ export class TargetFrame {
     frameSigns(this.signs,session,e,'target',mode);
     if (e.id !== this.targetId) {
       this.targetId = e.id;
+      updateFoePortrait(this.portrait, e.defId);
       this.hp.snap();
       this.name.set(entityName(e) || prettyId(e.defId));
       const tier = e.tier ?? 'normal';

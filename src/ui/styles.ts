@@ -1,3 +1,4 @@
+import { ASTRA_CSS } from './astraStyles';
 /** The whole UI stylesheet, injected once as a single <style> element (locally packaged art). */
 export const CSS_TEXT = String.raw`.dr{--font-ui:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",sans-serif;
 --font-display:Georgia,"Palatino Linotype","Book Antiqua",serif;--bg:#07080c;--glass:rgba(15,17,25,.80);--glass2:rgba(22,25,36,.90);--glass3:rgba(30,34,48,.92);--line:rgba(255,226,170,.13);--line2:rgba(255,226,170,.30);
@@ -776,4 +777,4 @@ color:var(--good);font-size:.72em;font-weight:900;letter-spacing:.25em;text-tran
 .dr-edge-threats{position:absolute;inset:0;pointer-events:none;overflow:hidden}.dr-edge-threats i{position:absolute;inset:0 auto auto 0;width:18px;height:14px;background:#ff7654;clip-path:polygon(50% 0,100% 65%,100% 100%,50% 50%,0 100%,0 65%)}.dr-edge-threats i[data-tier=boss],.dr-edge-threats i[data-tier=elite]{background:#ffc565}
 .dr-cast .dr-cast-name{font-weight:400}.dr-cast.is-kick.can-reach .dr-cast-name{font-weight:750}.dr:not(.is-calm) .dr-cast.is-kick .dr-cast-cue{animation:dr-cast-start .4s ease-out 1}@keyframes dr-cast-start{from{filter:brightness(1.5)}to{filter:none}}
 .dr-set-detail,.dr-special-detail{display:grid;gap:.35em;padding:.6em;border-left:3px solid var(--rar)}.dr-set-detail .is-inert{opacity:.55}.dr-set-detail .active{color:#9ff4a6}.dr-special-detail article>small{display:inline-flex;align-items:center;gap:.25em;margin-right:.6em}.dr-set-pips{display:flex;gap:3px}.dr-set-pips i{height:6px;width:14px;border:1px solid #4cc46b;border-radius:4px}.dr-set-pips .on{background:#4cc46b}
-`;
+` + ASTRA_CSS;

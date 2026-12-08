@@ -1,3 +1,4 @@
+import { astraFiles } from './astra-files.mjs';
 // Build once, then exercise fresh Chrome contexts against the real loopback server.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -42,7 +43,7 @@ try {
       const expected = [[200, document], [200, base + 'build/main.js'], [200, base + 'build/game.js.gz'], [200, base + 'tuning.json']];
       if (redirect) expected.push([301, path]);
       // Audio cues load on demand after a user gesture, from the same static mount.
-      const media = new Set([...sampleFiles, ...sceneFiles, ...atlasFiles].map(file => origin + base + file));
+      const media = new Set([...sampleFiles, ...sceneFiles, ...atlasFiles, ...astraFiles].map(file => origin + base + file));
       const allowed = new Set([...expected.map(([, p]) => origin + p), ...media]);
       await context.route('**/*', (route) => {
         if (allowed.has(route.request().url())) return route.continue();
@@ -75,7 +76,7 @@ try {
       } else {
         await page.waitForFunction(() => window.__omGame?.getState().phase === 'hub', null, { timeout: 20000 });
         const tabs = page.locator('.dr-hub-top').getByRole('tab');
-        assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(n => n.firstChild.textContent)), ['Sortie','Class Skills','Talents','Gear','Records','Settings','How to Play']);
+        assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(n => n.firstChild.textContent)), ['Sortie','Class Skills','Talents','Gear','Records','Folio','Settings','How to Play']);
         assert.equal(await page.locator('[data-k="aiGear"]').count(), 0);
         assert.equal(await page.getByText(/every seated player's bag/i).count(), 0);
         await page.getByRole('tab',{name:'Records',exact:true}).click();

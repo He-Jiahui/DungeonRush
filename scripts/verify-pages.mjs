@@ -1,3 +1,4 @@
+import { astraFiles } from './astra-files.mjs';
 // Validate the built artifact, including when called on a temporary directory by the negative tests.
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -10,7 +11,7 @@ import { sampleFiles } from './sample-files.mjs';
 
 const root = process.argv[2] ?? 'dist';
 const required = [
-  ...sampleFiles, ...sceneFiles, ...iconFiles,
+  ...sampleFiles, ...sceneFiles, ...iconFiles, ...astraFiles,
   'LICENSES/MIT-earshot.txt',
   'LICENSES/MIT-combat-vfx.txt',
   'index.html',
@@ -24,16 +25,18 @@ const required = [
 ];
 const files = new Set();
 const errors = [];
-let bytes = 0;
+let bytes = 0, artBytes = 0;
 async function walk(dir = '') {
   for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
     const name = dir + entry.name;
     if (/\.map$/i.test(name)) { errors.push(`sourcemap is forbidden: ${name}`); continue; }
     if (entry.name.startsWith('.')) errors.push(`dotfile: ${name}`);
-    if (entry.isDirectory() && (name === 'build' || name === 'LICENSES' || name === 'sfx' || name === 'scenes' || name === 'assets' || name === 'assets/icons')) await walk(name + '/');
+    if (entry.isDirectory() && (name === 'build' || name === 'LICENSES' || name === 'sfx' || name === 'scenes' || name === 'assets' || name === 'assets/icons' || name === 'astra')) await walk(name + '/');
     else if (entry.isFile() && (required.includes(name) || name.startsWith('LICENSES/'))) {
       files.add(name);
-      bytes += (await stat(join(root, name))).size;
+      const size = (await stat(join(root, name))).size;
+      bytes += size;
+      if (name.startsWith('astra/')) artBytes += size;
     } else errors.push(`unexpected entry: ${name}`);
   }
 }
@@ -68,7 +71,8 @@ function checkHtml(html) {
 
 await walk();
 for (const file of required) if (!files.has(file)) errors.push(`missing regular file: ${file}`);
-if (bytes >= 8_000_000) errors.push(`artifact must be smaller than 8 MB: ${bytes} bytes`);
+if (bytes - artBytes >= 8_000_000) errors.push(`base game must be smaller than 8 MB: ${bytes - artBytes} bytes`);
+if (artBytes >= 3_000_000) errors.push(`Astra editions must be smaller than 3 MB: ${artBytes} bytes`);
 for (const file of ['tuning.json', 'build-info.json']) {
   if (files.has(file)) {
     try { JSON.parse(await readFile(join(root, file), 'utf8')); }

@@ -1,3 +1,4 @@
+import { illustration } from '../astraArt';
 import { allEnemies, getAbility, getEnemy } from '../../core/registry';
 import { BLUEPRINTS } from '../../run/dungeons';
 import {
@@ -204,7 +205,8 @@ export function buildFolio(ctx: UiCtx, paused = false) {
       return;
     }
     const e = getEnemy(id);
-    root.append(
+    const art = illustration('foe.' + id, 'dr-folio-portrait');
+    root.append(h('section', { class: 'dr-folio-leaf' }, art, h('div', null,
       h('h3', null, tc('enemy', id, 'name')),
       h('p', null, t('folio.leaf.met', { n: l?.met ?? 0 }) + ' · ' + t('folio.leaf.felled', { n: l?.felled ?? 0 })),
       h('p', null, t('folio.leaf.found') + ': ' + tc('dungeon', bp.info.id, 'name')),
@@ -218,7 +220,7 @@ export function buildFolio(ctx: UiCtx, paused = false) {
             .map((d) => tc('overlay', d.id, 'name'))
             .join(' · '),
       ),
-    );
+    )));
     const rows = new Set([
       ...(e.patterns ?? []),
       ...e.abilities.map((a) => getAbility(a).pattern),
