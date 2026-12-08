@@ -22,7 +22,7 @@ const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 
-function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUniforms>): THREE.MeshStandardMaterial {
+function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUniforms>, bodyCeiling:THREE.IUniform): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.62, metalness: 0.16, alphaHash: true });
   const uRim = { value: rim };
   mat.onBeforeCompile = (shader) => {
@@ -30,6 +30,13 @@ function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUnifor
     shader.uniforms.uRimColor = uRim;
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRimColor;');
     patchSurface(shader, uniforms);
+    shader.uniforms.uBodyCeiling = bodyCeiling;
+    shader.fragmentShader =
+      'uniform float uBodyCeiling;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `outgoingLight*=min(1.,uBodyCeiling/max(.001,dot(outgoingLight,vec3(.2126,.7152,.0722))));\n#include <opaque_fragment>`,
+      );
   };
   mat.customProgramCacheKey = () => 'dr-actor-rim';
   return mat;
@@ -37,6 +44,7 @@ function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUnifor
 
 export class ActorView {
   readonly uniforms = surfaceUniforms();
+  readonly bodyCeiling = { value: 100 };
   readonly id: number;
   readonly tpl: RigTemplate;
   readonly group = new THREE.Group();
@@ -53,15 +61,33 @@ export class ActorView {
   /** statusTint is written by the effects layer each frame */
   readonly statusTint = new THREE.Color(0, 0, 0);
 
-  prevX = 0; prevZ = 0; currX = 0; currZ = 0; prevYaw = 0; currYaw = 0;
-  x = 0; z = 0; yaw = 0;
+  prevX = 0;
+  prevZ = 0;
+  currX = 0;
+  currZ = 0;
+  prevYaw = 0;
+  currYaw = 0;
+  x = 0;
+  z = 0;
+  yaw = 0;
   /** floor height under the actor (written by the manager each frame; 0 on flat layouts) */
   gy = 0;
-  speed = 0; gait = 0; amp = 0; fwd = 0; side = 0;
+  speed = 0;
+  gait = 0;
+  amp = 0;
+  fwd = 0;
+  side = 0;
   readonly ch = new Float32Array(CH_COUNT);
   private readonly target = new Float32Array(CH_COUNT);
-  flash = 0; flinch = 0; flinchX = 0; flinchZ = 0;
-  slump = 0; collapse = 0; downed = 0; dash = 0; tremble = 0;
+  flash = 0;
+  flinch = 0;
+  flinchX = 0;
+  flinchZ = 0;
+  slump = 0;
+  collapse = 0;
+  downed = 0;
+  dash = 0;
+  tremble = 0;
   charge = 0;
   animT = Math.random() * 10;
   spawnT = 1;
@@ -99,14 +125,17 @@ export class ActorView {
     });
     tpl.bones.forEach((b, i) => (b.parent >= 0 ? this.bones[b.parent] : this.tilt).add(this.bones[i]));
     this.group.add(this.tilt);
-    this.skeleton = new THREE.Skeleton(this.bones, tpl.inverses.map((m) => m.clone()));
+    this.skeleton = new THREE.Skeleton(
+      this.bones,
+      tpl.inverses.map((m) => m.clone()),
+    );
     if (e.team === 'party' && e.role) {
       // the later classes wear their own identity colour on the rim; the founding three keep their seat colour
-      const own = e.classKey && e.classKey !== e.role && hasClass(e.classKey) ? getClass(e.classKey).color : ROLE_COLOR[e.role];
+      const own =
+        e.classKey && e.classKey !== e.role && hasClass(e.classKey) ? getClass(e.classKey).color : ROLE_COLOR[e.role];
       this.rim.setHex(own).multiplyScalar(0.55);
-    }
-    else this.rim.setHex(e.visual.glow ?? e.visual.secondary).multiplyScalar(0.18);
-    this.mat = rimMaterial(this.rim,this.uniforms);
+    } else this.rim.setHex(e.visual.glow ?? e.visual.secondary).multiplyScalar(0.18);
+    this.mat = rimMaterial(this.rim, this.uniforms, this.bodyCeiling);
     this.body = new THREE.SkinnedMesh(tpl.body, this.mat);
     this.body.castShadow = true;
     this.body.receiveShadow = true;
@@ -116,6 +145,15 @@ export class ActorView {
     this.body.bind(this.skeleton, IDENTITY);
     if (tpl.glow) {
       this.glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, alphaHash: true });
+      // Authored vertex colours include HDR accents. Clamp after multiplying by the actual vertex
+      // colour; a clamp on the material multiplier alone still blooms through nearby warnings.
+      if (e.team === 'party')
+        this.glowMat.onBeforeCompile = (shader) => {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <opaque_fragment>',
+            `outgoingLight *= min(1., .47/max(.001,dot(outgoingLight,vec3(.2126,.7152,.0722))));\n#include <opaque_fragment>`,
+          );
+        };
       this.glow = new THREE.SkinnedMesh(tpl.glow, this.glowMat);
       this.glow.boundingSphere = sphere.clone();
       this.group.add(this.glow);
@@ -135,7 +173,12 @@ export class ActorView {
     let name = look.clip;
     if (!look.clipExplicit) {
       if (look.projectile && this.weapon === 'bow') name = 'shoot';
-      else if (name === 'thrust' && (this.weapon === 'shield_sword' || this.weapon === 'shield_mace') && look.feel !== 'large') name = 'shield_bash';
+      else if (
+        name === 'thrust' &&
+        (this.weapon === 'shield_sword' || this.weapon === 'shield_mace') &&
+        look.feel !== 'large'
+      )
+        name = 'shield_bash';
     }
     // the later classes' weapons pick their own variant of a generic clip (founding weapons are never remapped)
     switch (this.weapon) {
@@ -233,24 +276,43 @@ export class ActorView {
   }
 
   /** advance animation (simDt) and visuals (realDt) from the entity's current state */
-  update(e: ReplicatedEntity, looks: LookCache, alpha: number, simDt: number, realDt: number, isBossish: boolean, low = false, dungeon = ''): void {
+  update(
+    e: ReplicatedEntity,
+    looks: LookCache,
+    alpha: number,
+    simDt: number,
+    realDt: number,
+    isBossish: boolean,
+    low = false,
+    dungeon = '',
+  ): void {
     this.x = this.prevX + (this.currX - this.prevX) * alpha;
     this.z = this.prevZ + (this.currZ - this.prevZ) * alpha;
     const yawTarget = lerpAngle(this.prevYaw, this.currYaw, alpha);
-    const surface=e.visual.surface, overlay=resolveOverlay(e.statuses);
-    const u=this.uniforms.uSurface.value;
-    const active=overlay ? OVERLAY[overlay.id] : 0;
-    const held=active>=5 || e.statuses.some(s=>s.id==='st.e.dormant');
-    if(!held)this.animT+=simDt;
-    u.x=SKIN[surface?.skin ?? 'default'];
-    if(active && u.y!==active){u.y=active;u.z=0;}
-    u.z=active ? Math.min(1,u.z+realDt/(held?.1:.15)) : Math.max(0,u.z-realDt/.25);
-    if(u.z===0)u.y=0;
-    u.w=overlay?.height ?? u.w;
-    this.uniforms.uMotion.value.set(this.animT,this.tpl.height,low?0:1,e.team==='party'?.6:0);
-    const stone=surface?.stone ?? (dungeon==='dg.reliquary'?'marble':dungeon==='dg.moonwake'?'ashlar':'basalt');
-    this.uniforms.uFinish.value.set(stone==='marble'?1:stone==='ashlar'?2:0,RIM[surface?.rim ?? 'none'],surface?.tideline??0,surface?.seams??(e.statuses.some(s=>s.id==='st.e.dormant')?.14:0));
-    this.body.castShadow=u.x<2 || active>=5;
+    const surface = e.visual.surface,
+      overlay = resolveOverlay(e.statuses);
+    const u = this.uniforms.uSurface.value;
+    const active = overlay ? OVERLAY[overlay.id] : 0;
+    const held = active >= 5 || e.statuses.some((s) => s.id === 'st.e.dormant');
+    if (!held) this.animT += simDt;
+    u.x = SKIN[surface?.skin ?? 'default'];
+    if (active && u.y !== active) {
+      u.y = active;
+      u.z = 0;
+    }
+    u.z = active ? Math.min(1, u.z + realDt / (held ? 0.1 : 0.15)) : Math.max(0, u.z - realDt / 0.25);
+    if (u.z === 0) u.y = 0;
+    u.w = overlay?.height ?? u.w;
+    this.uniforms.uMotion.value.set(this.animT, this.tpl.height, low ? 0 : 1, e.team === 'party' ? 0.6 : 0);
+    const stone =
+      surface?.stone ?? (dungeon === 'dg.reliquary' ? 'marble' : dungeon === 'dg.moonwake' ? 'ashlar' : 'basalt');
+    this.uniforms.uFinish.value.set(
+      stone === 'marble' ? 1 : stone === 'ashlar' ? 2 : 0,
+      RIM[surface?.rim ?? 'none'],
+      surface?.tideline ?? 0,
+      surface?.seams ?? (e.statuses.some((s) => s.id === 'st.e.dormant') ? 0.14 : 0),
+    );
+    this.body.castShadow = u.x < 2 || active >= 5;
 
     // locomotion from the sim velocity
     const vx = finiteOr(e.vel.x, 0);
@@ -350,17 +412,28 @@ export class ActorView {
     if (this.spawnT < 1) this.spawnT = Math.min(1, this.spawnT + simDt / 0.45);
 
     const P = this.poseIn;
-    P.t = this.animT; P.gait = this.gait; P.amp = this.amp; P.fwd = this.fwd; P.side = this.side; P.ch = this.ch;
-    P.flinch = this.flinch; P.flinchX = this.flinchX; P.flinchZ = this.flinchZ; P.slump = this.slump;
-    P.collapse = this.collapse; P.downed = this.downed; P.charge = this.charge; P.armed = this.weapon !== 'none';
-    if(!held) animate(this.bones, this.tpl, P);
+    P.t = this.animT;
+    P.gait = this.gait;
+    P.amp = this.amp;
+    P.fwd = this.fwd;
+    P.side = this.side;
+    P.ch = this.ch;
+    P.flinch = this.flinch;
+    P.flinchX = this.flinchX;
+    P.flinchZ = this.flinchZ;
+    P.slump = this.slump;
+    P.collapse = this.collapse;
+    P.downed = this.downed;
+    P.charge = this.charge;
+    P.armed = this.weapon !== 'none';
+    if (!held) animate(this.bones, this.tpl, P);
 
     // whole-body posture
     const t = this.tilt;
     const arch = this.tpl.archetype;
     t.rotation.set(0, 0, 0);
-    const hop=clamp01((e.air??0)/TUNING.player.jump.airtime);
-    t.position.set(0, 4*hop*(1-hop)*TUNING.player.jump.apex/this.scale, 0);
+    const hop = clamp01((e.air ?? 0) / TUNING.player.jump.airtime);
+    t.position.set(0, (4 * hop * (1 - hop) * TUNING.player.jump.apex) / this.scale, 0);
     if (this.collapse > 0) {
       if (arch === 'humanoid' || arch === 'golem') t.rotation.x = -this.collapse * 1.42;
       else if (arch === 'beast' || arch === 'serpent') t.rotation.z = this.collapse * 1.3;
@@ -370,7 +443,7 @@ export class ActorView {
       }
       t.position.y -= clamp01((this.deathT - 1.1) / 1.4) * 0.6;
     }
-    if (e.statuses.some(s=>s.id==='st.e.fallen'))t.rotation.x=-1.4;
+    if (e.statuses.some((s) => s.id === 'st.e.fallen')) t.rotation.x = -1.4;
     if (this.downed > 0) {
       t.rotation.z = this.downed * 1.38;
       t.position.y += this.downed * 0.1;
@@ -389,14 +462,15 @@ export class ActorView {
     // materials
     this.veil += (this.veilT - this.veil) * damp(this.veilT > this.veil ? 14 : 6, realDt);
     let opacity = this.fade * clamp01(this.spawnT * 2.2) * this.cameraFade * (e.faded ? 0.4 : 1 - 0.62 * this.veil);
-    if (u.y===OVERLAY.phased) opacity*=1-u.z*(low?.4:.60);
-    if (u.y===OVERLAY.veil && !this.veilT) opacity*=1-.3*u.z;
-    if (active>=5) opacity=this.fade*clamp01(this.spawnT*2.2)*this.cameraFade*(e.faded?0.4:1);
+    if (u.y === OVERLAY.phased) opacity *= 1 - u.z * (low ? 0.4 : 0.6);
+    if (u.y === OVERLAY.veil && !this.veilT) opacity *= 1 - 0.3 * u.z;
+    if (active >= 5) opacity = this.fade * clamp01(this.spawnT * 2.2) * this.cameraFade * (e.faded ? 0.4 : 1);
     this.mat.opacity = opacity;
     // a sharp pop that falls off fast; bosses take hits constantly, so their flash is kept below the bloom threshold
     this.mat.emissive.copy(FLASH).multiplyScalar(this.flash * this.flash * (isBossish ? 0.4 : 0.85));
-    if (e.team === 'hostile' && a && a.phase === 'windup') this.mat.emissive.add(_col.copy(DANGER).multiplyScalar(0.38 * this.charge * this.charge));
-    this.mat.emissive.add(_col.copy(this.statusTint).multiplyScalar(active>=5?.3:1));
+    if (e.team === 'hostile' && a && a.phase === 'windup')
+      this.mat.emissive.add(_col.copy(DANGER).multiplyScalar(0.38 * this.charge * this.charge));
+    this.mat.emissive.add(_col.copy(this.statusTint).multiplyScalar(active >= 5 ? 0.3 : 1));
     // hard cap: an actor's own colours and silhouette must always survive hit flashes and status tints
     const cap = isBossish ? 0.22 : e.team === 'party' ? 0.3 : 0.38;
     const em = this.mat.emissive;
@@ -405,16 +479,29 @@ export class ActorView {
     this.mat.color.setRGB(tone, tone, tone * 1.05);
     if (this.glowMat) {
       this.glowMat.opacity = opacity;
-      const g = Math.min(isBossish ? 1.6 : 2.0, 1 + 1.2 * this.charge + this.flash * 0.4) * (this.downed > 0.5 ? 0.3 : 1);
-      this.glowMat.color.setScalar(g*(active===OVERLAY.frozen?.3:active===OVERLAY.phased?.6:1));
-      if(this.glow)this.glow.visible=active!==OVERLAY.petrified;
+      const g =
+        Math.min(isBossish ? 1.6 : 2.0, 1 + 1.2 * this.charge + this.flash * 0.4) * (this.downed > 0.5 ? 0.3 : 1);
+      this.glowMat.color.setScalar(g * (active === OVERLAY.frozen ? 0.3 : active === OVERLAY.phased ? 0.6 : 1));
+      if (this.glow) this.glow.visible = active !== OVERLAY.petrified;
     }
     this.group.updateMatrixWorld(true);
   }
 
   private readonly poseIn: PoseIn = {
-    t: 0, gait: 0, amp: 0, fwd: 0, side: 0, ch: new Float32Array(CH_COUNT), flinch: 0, flinchX: 0, flinchZ: 0,
-    slump: 0, collapse: 0, downed: 0, charge: 0, armed: false,
+    t: 0,
+    gait: 0,
+    amp: 0,
+    fwd: 0,
+    side: 0,
+    ch: new Float32Array(CH_COUNT),
+    flinch: 0,
+    flinchX: 0,
+    flinchZ: 0,
+    slump: 0,
+    collapse: 0,
+    downed: 0,
+    charge: 0,
+    armed: false,
   };
 
   dispose(): void {
@@ -433,7 +520,7 @@ class GhostPool {
     for (let i = 0; i < n; i++) {
       const bones = Array.from({ length: 24 }, () => new THREE.Bone());
       const skel = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4()));
-      const mat = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+      const mat = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.NormalBlending, depthWrite: false });
       const mesh = new THREE.SkinnedMesh(this.empty, mat);
       mesh.bind(skel, IDENTITY);
       mesh.frustumCulled = false;
@@ -590,7 +677,7 @@ export class ActorManager {
         this.blobs.setMatrixAt(blobCount++, _m);
       }
 
-      if (e.team === 'hostile' && e.tier !== 'boss' && e.tier !== 'miniboss') {
+      if (e.team === 'hostile' && e.tier !== 'boss' && (e.tier!=='miniboss'||e.action?.phase==='windup'||e.action?.phase==='channel')) {
         const hpF = clamp01(e.hp / Math.max(1, e.stats.maxHp));
         const show = e.alive && (e.inCombat || hpF < 0.999);
         v.barAlpha += ((show ? 1 : 0) - v.barAlpha) * damp(show ? 12 : 5, realDt);

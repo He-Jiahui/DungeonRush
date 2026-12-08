@@ -182,10 +182,11 @@ export function dressRoad(l: DungeonLayout, root: THREE.Group, d: Disposer) {
     mesh.castShadow = true;
     root.add(mesh);
   }
-  return (fallen: readonly number[]) => {
+  return (fallen: readonly number[],outward?:number) => {
     for (const { index, piece } of moving) {
       const down = fallen.includes(index);
       const h = down ? 0.36 : piece.position.z > 140 ? 8 : 5;
+      piece.visible=!(down&&index===outward);
       piece.scale.y = h;
       piece.position.y = floor(piece.position.x, piece.position.z) + h * 0.48;
     }

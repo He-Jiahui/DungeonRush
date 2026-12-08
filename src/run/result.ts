@@ -41,6 +41,7 @@ export function buildResult(state: RunState, world: IWorld, success: boolean, fa
   }));
   const result: RunResult = {
     ...(state.options.lanSeats ? {lan:true as const}:{}),
+    beats:state.beats.map(b=>({...b})),tokens:state.threadTokens,
     dungeonId: state.options.dungeonId,
     depth: state.options.depth,
     affixes: state.affixes.map((a) => a.id),

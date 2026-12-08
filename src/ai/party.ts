@@ -181,6 +181,8 @@ function perceive(bb: PartyBB): void {
   const anchor = bb.leader && bb.leader.alive ? bb.leader.pos : self.pos;
   bb.engaged.length = 0;
   for (const h of world.hostiles()) {
+    if(h.custom.routing)continue;
+    if(bb.mode==='autoplay'&&!h.inCombat&&h.custom.optional&&bb.getRun()?.rooms.some(r=>r.id===h.custom.room&&r.state==='cleared'))continue;
     const dA = vdist(h.pos, anchor);
     const dS = vdist(h.pos, self.pos);
     if (h.inCombat && (dA <= ENGAGE_RADIUS || dS <= ENGAGE_RADIUS * 0.75)) bb.engaged.push(h);
@@ -197,6 +199,7 @@ function perceive(bb: PartyBB): void {
 
 function selectTarget(bb: PartyBB): Entity | null {
   const { self, world, engaged } = bb;
+  const focused=engaged.find(e=>e.id===self.custom.objFocus);if(focused)return focused;
   if (engaged.length === 0) return null;
   const cur = bb.target && bb.target.alive && engaged.includes(bb.target) ? bb.target : null;
   if (bb.role === 'tank') {
@@ -369,6 +372,7 @@ function aimAt(bb: PartyBB, k: KitAbility, target: Entity): boolean {
 function tryInterrupt(bb: PartyBB): boolean {
   const { self, world, kit } = bb;
   bb.interruptChase = null;
+  if(self.custom.beatChain && world.party().some(p=>p.kind==='player'&&p.abilities.some(a=>a.def.tags?.includes('interrupt')&&a.cooldownLeft<=0))&&Number(self.custom.chainUntil??0)<world.time)return false;
   if (kit.interrupts.length === 0) return false;
   for (const h of bb.engaged) {
     const a = h.action;
@@ -954,6 +958,7 @@ function healerCombat(bb: PartyBB): Status {
     if (!trySpecUtility(bb,target) && !tryRotation(bb, target, false)) basicAttack(bb, target);
   }
   // positioning (only when nothing above already chose a destination this tick)
+  if (bb.desired === null && target && alone(bb) && !world.lineOfSight(self.pos,target.pos)){moveTo(bb,target.pos,1);}
   if (bb.desired === null) {
     const healRange = kit.healsSingle[0]?.def.range ?? 20;
     const spot = healerSpot(bb, healRange);
@@ -1261,10 +1266,20 @@ function buildPartyTree(): BtNode<PartyBB> {
     new Action<PartyBB>(busy),
     new ReactiveSequence<PartyBB>([new Condition((bb) => bb.danger !== null), new Action<PartyBB>(evade)]),
     new Action<PartyBB>((bb) => {
-      const goal = bb.self.custom.roadGoal as Vec2 | undefined;
-      if (!goal) return FAILURE;
+      const goal = (bb.self.custom.beatGoal ?? bb.self.custom.roadGoal) as Vec2 | undefined;
+      if (!goal || vdist(bb.self.pos,goal)<=1.4) return FAILURE;
       bb.nav.moveToward(bb.self,bb.world,goal,{stopDist:1.2});
       return RUNNING;
+    }),
+    new Action<PartyBB>((bb)=>{
+      if(bb.mode!=='autoplay')return FAILURE;const run=bb.getRun(),b=run?.beat;if(!run||!b||b.grade||!run.objectivePos)return FAILURE;
+      const goal=run.objectivePos,hero=bb.self;const item=b.actors.find(a=>a.carrier===hero.id);
+      if(['toll','hold','carry','slip','weigh','surge'].includes(b.type)&&vdist(hero.pos,goal)<2&&bb.now>=Number(hero.custom.nextBeatUse??0)){
+        if(b.actors.some(a=>a.usable&&!a.done&&!a.cooldown&&vdist(a,goal)<.5)&&!(b.type==='carry'&&item&&b.room==='meadows')){hero.intent.interact=true;hero.custom.nextBeatUse=bb.now+.6}}
+      if(b.room==='meadows'&&bb.target&&(b.meter.value>=2||bb.engaged.some(e=>e.inCombat&&e.packId===hero.custom.offeringFight)))return FAILURE;
+      if((b.type==='cleanse'||b.type==='kindle'||b.type==='carry'||b.type==='seize')&&hero.hp>hero.stats.maxHp*.5&&b.actors.some(a=>vdist(a,goal)<.5&&!a.done)){
+        if(vdist(hero.pos,goal)>1.3){moveTo(bb,goal,.8);return RUNNING}if(b.type==='carry'&&b.room==='meadows'&&item){setMove(hero,0,0);return RUNNING}return FAILURE}
+      return FAILURE;
     }),
     new ReactiveSequence<PartyBB>([new Condition(regroupNeeded), new Action<PartyBB>(regroup)]),
     new ReactiveSequence<PartyBB>([

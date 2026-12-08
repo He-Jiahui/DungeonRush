@@ -70,6 +70,7 @@ export class Ledger extends TallyStore {
     this.open = this.addSpan({
       id: this.nextId++,
       kind: 'pack',
+      ...(this.run.beat && !this.run.beat.grade ? {beat:this.run.beat.id}:{}),
       roomId: this.run.rooms[this.run.roomIndex]?.id ?? null,
       start: this.heldAt,
       end: null,
@@ -225,6 +226,9 @@ export class Ledger extends TallyStore {
       }
       case 'aggro':
         this.begin();
+        break;
+      case 'beatStart':
+        if(e.stream){this.encounter('arena',e.roomId);if(this.open)this.open.header.beat=e.id;}
         break;
       case 'waveStart':
         this.encounter('arena', e.roomId);

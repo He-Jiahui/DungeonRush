@@ -128,10 +128,10 @@ export class InstPool {
 
 // ───────────────────────── shapes ─────────────────────────
 
-const HIDE = 0x5a1c26;
+const HIDE = 0xc8325a;
 const HIDE_D = 0x380f18;
 const HORN = 0xd8c4a0;
-const EMBERG = 0xff7a2a;
+const EMBERG = 0xffb060;
 const GLOWK = 2.6;
 
 function coalhound(): PartSet {
@@ -152,12 +152,6 @@ function emberling(): PartSet {
   p.add(cone(.14,.32,5),EMBERG,[0,.39,-.08],[-.5,0,.15],[1,1,1],1.6);
   for(const side of [-1,1])p.add(oct(.03),0xffdc80,[side*.07,.24,.12],[0,0,0],[1,.8,1],2);
   return p;
-}
-function huntingHawk(): PartSet {
-  const p=new PartSet();p.add(ball(.14),0x604330,[0,0,0],[0,0,0],[.8,.7,1.8]);
-  p.add(ball(.085),0xc2ac85,[0,.06,.18]);p.add(cone(.04,.11,4),0xe7b556,[0,.045,.28],[1.8,0,0]);
-  for(const side of [-1,1])for(let i=0;i<4;i++)p.add(oct(.2),i%2?0x42342f:0x78624c,[side*(.17+i*.085),.04+i*.016,-i*.045],[0,side*.4,side*.1],[1.05,.14,.62]);
-  p.add(oct(.15),0x504039,[0,0,-.29],[0,0,0],[.8,.18,1.4]);return p;
 }
 function preyRing(fangs:boolean): PartSet {
   const p=new PartSet();for(let i=0;i<4;i++){
@@ -425,8 +419,22 @@ export class ClassProps {
 
   constructor(parent: THREE.Object3D) {
     const P = (n: number, s: PartSet, shadow: boolean): PropPool => new PropPool(parent, n, s.build(), this.bodyMat, this.glowMat, shadow);
-    this.hound=P(5,coalhound(),true); this.sprite=P(35,emberling(),false); this.hawk=P(20,huntingHawk(),true);
+    this.hound=P(5,coalhound(),true); this.sprite=P(35,emberling(),false);
     this.prey=P(3,preyRing(false),false); this.markedPrey=P(3,preyRing(true),false);
+    const hawk = new PartSet();
+    hawk.add(oct(0.22), 0xc09952, [0, 0, 0], [0, 0, 0], [0.62, 0.67, 1.8]);
+    hawk.add(ball(0.105), 0xf0d890, [0, 0.09, 0.28]);
+    hawk.add(cone(0.056, 0.14), 0x4b3925, [0, 0.055, 0.39], [Math.PI * 0.64, 0, 0]);
+    for (const side of [-1, 1])
+      for (let i = 0; i < 3; i++)
+        hawk.add(
+          oct(0.23),
+          i === 0 ? 0xe8ca80 : 0x826941,
+          [side * (0.17 + i * 0.1), 0.02 + i * 0.014, -i * 0.09],
+          [0, side * (0.42 + i * 0.12), side * 0.1],
+          [1.12, 0.1, 0.48],
+        );
+    this.hawk = P(20, hawk, true);
     this.fiend = P(8, fiendBody(), true);
     this.fiendArm = P(16, fiendArm(), false);
     this.colossus = P(2, colossusBody(), true);

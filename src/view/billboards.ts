@@ -1,3 +1,5 @@
+import {VERB_PATH} from '../data/verbGlyphs';
+import {VERBS} from './cues';
 import * as THREE from 'three';
 
 const BILLBOARD_VERT_HEAD = /* glsl */ `
@@ -112,7 +114,7 @@ export class HealthBars extends BillboardLayer {
   }
 }
 
-const TILES = 4;
+const TILES = 8;
 function drawGlyphAtlas(): HTMLCanvasElement {
   const S = 128;
   const canvas = document.createElement('canvas');
@@ -234,6 +236,67 @@ function drawGlyphAtlas(): HTMLCanvasElement {
     ctx.bezierCurveTo(-30, 4, -14, -18, 0, -46);
     ctx.fill();
   });
+  const stroke = (...pts: number[][]) => {
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+  };
+  const ring = (r: number, a = 0, b = 2 * Math.PI) => {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, a, b);
+    ctx.stroke();
+  };
+  const verb = (n: number, fn: () => void) =>
+    tile(16 + n, () => {
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 7;
+      fn();
+    });
+  VERBS.forEach((v, i) => verb(i, () => ctx.stroke(new Path2D(VERB_PATH[v]))));
+  tile(29, () => {
+    ctx.lineWidth = 7;
+    stroke([-34, 0], [-34, -34], [-5, -34]);
+    stroke([34, 0], [34, 34], [5, 34]);
+    poly(
+      [
+        [0, -10],
+        [10, 0],
+        [0, 10],
+        [-10, 0],
+      ],
+      true,
+    );
+  });
+  tile(30, () => {
+    ctx.lineWidth = 8;
+    ring(32);
+    stroke([-36, 0], [36, 0]);
+  });
+  tile(31, () => {
+    ctx.lineWidth = 6;
+    stroke([-42, 22], [-42, -16], [-22, 0], [-14, -30], [0, 0], [14, -30], [22, 0], [42, -16], [42, 22], [-42, 22]);
+  });
+  tile(32, () => {
+    ctx.lineWidth = 7;
+    for (let x = -30; x <= 30; x += 22) stroke([x - 6, -21], [x + 9, 0], [x - 6, 21]);
+  });
+  tile(33, () => {
+    ctx.lineWidth = 7;
+    stroke([-34, 22], [-18, -25], [-6, 12]);
+    stroke([6, 12], [18, -25], [34, 22]);
+  });
+  tile(34, () => {
+    ctx.lineWidth = 6;
+    stroke([-41, -18], [-41, -38], [-7, -38], [0, -29], [8, -38], [40, -38], [40, -18]);
+    stroke([-41, 0], [-41, 39], [41, 39], [41, 0]);
+  });
+  tile(35, () => {
+    ctx.lineWidth = 8;
+    stroke([-32, -9], [0, 17], [32, -9]);
+  });
+  for(let n=36;n<=40;n++)tile(n,()=>{ctx.lineWidth=6;stroke([-37,-10],[-37,-36],[-12,-36]);stroke([37,10],[37,36],[12,36]);
+    if(n===36){stroke([0,22],[0,-22]);stroke([-15,-7],[0,-22],[15,-7]);}else if(n===37||n===40)ring(20,0,n===37?2*Math.PI:1.46*Math.PI);else if(n===38)stroke([-12,-18],[12,0],[-12,18]);else{poly([[0,-21],[21,0],[0,21],[-21,0]],false);stroke([3,-19],[-5,0],[5,2],[-3,19]);}});
+  tile(41,()=>{ctx.lineWidth=5;for(let i=0;i<4;i++){stroke([-38,-15],[-38,-38],[-15,-38]);ctx.rotate(Math.PI/2);}poly([[0,-19],[17,0],[0,19],[-17,0]],true);});
   return canvas;
 }
 
@@ -253,8 +316,8 @@ export class GlyphLayer extends BillboardLayer {
           float c = cos(iMisc.z); float s = sin(iMisc.z);
           vec2 q = vec2(position.x * c - position.y * s, position.x * s + position.y * c) * iMisc.x;
           vec3 p = iPos + camRight() * q.x + camUp() * q.y;
-          vec2 cell = vec2(mod(iMisc.y, 4.0), floor(iMisc.y / 4.0));
-          vUv = (cell + vec2(position.x + 0.5, 0.5 - position.y)) / 4.0;
+          vec2 cell = vec2(mod(iMisc.y, 8.0), floor(iMisc.y / 8.0));
+          vUv = (cell + vec2(position.x + 0.5, 0.5 - position.y)) / 8.0;
           vUv.y = 1.0 - vUv.y;
           vCol = iCol;
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);

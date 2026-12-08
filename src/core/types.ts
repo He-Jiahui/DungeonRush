@@ -208,6 +208,8 @@ export interface Binding {
 }
 export interface ZoneEffect extends EffectBase {
   bound?: Binding;
+  /** Authored wave number of a fixed sequence; presentation only, replicated with the zone. */
+  presentationWave?: 1|2|3;
   neutralDamage?: number;
   drift?: Vec2;
   type: 'zone';
@@ -342,6 +344,7 @@ export type CustomEffectFn = (world: IWorld, ctx: EffectCtx, params: Record<stri
 
 /** Presentation hints. All optional — the view derives sensible defaults from school + shape. */
 export interface VfxSpec {
+  sig?: Partial<import('../data/sigForms').VfxSignature>;
   /** during wind-up: 'charge_glow' | 'ground_rune' | 'weapon_glow' | 'none' */
   cast?: string;
   /** at release: 'slash_arc' | 'thrust' | 'slam' | 'spin' | 'shockwave' | 'nova' | 'beam' | 'heal_burst' | 'buff_aura' | 'roar' | 'blink' | 'none' */
@@ -582,6 +585,7 @@ export const SLOT_KEYS: readonly HeritageSlot[] = ['basic', 'heavy', 'a1', 'a2',
 
 /** what an entity wants to do this tick — written by input (player) or a Brain (AI), consumed by the sim */
 export interface Intent {
+  interact?: boolean;
   jump?:boolean;
   /** world-space move direction, length 0..1 */
   move: Vec2;
@@ -938,6 +942,12 @@ export interface DungeonLayout {
 // ───────────────────────────── events ─────────────────────────────
 
 export type SimEvent =
+  | {type:'beatCue';pos:Vec2;note:number}
+  | {type:'beatStart';id:string;roomId:string;stream:boolean}
+  | {type:'beatResolve';id:string;grade:import('../run/beats/types').BeatGrade}
+  | {type:'stationUse';id:string;actor:number;hero:number}
+  | {type:'tokenEarn';id:string;tokens:number}
+  | {type:'pledgeChosen';id:string;choice:number;hero:number}
   | { type: 'materialImmune'; id: number }
   | { type: 'gatherTell'; pos: Vec2; end?: Vec2; radius: number; duration: number }
   | { type: 'spawn'; id: number }
@@ -1272,10 +1282,14 @@ export interface Settings {
   invertY: boolean;
   quality: 'low' | 'medium' | 'high';
   showDamageNumbers: boolean;
+  numberMode?: 'mine'|'all'|'key'|'off';
+  fxDensity?: 'full'|'focus'|'essential';
+  reduceMotion?: boolean;
   /** FOV degrees */
   fov: number;
 }
 export interface SealRecord {
+  tokens?:number;
   depth: number;
   upgrade: number;
   finalTime: number;
@@ -1401,6 +1415,8 @@ export interface AffixDef {
 }
 
 export interface DungeonInfo {
+  shape?:Pick<import('../run/beats/types').BeatBlueprint,'room'|'type'|'title'>[];
+  thread?:Pick<import('../run/beats/types').ThreadDef,'id'|'label'>;
   recommendedDepth?: number;
   id: string;
   name: string;
@@ -1427,6 +1443,8 @@ export interface RoomRuntime {
 }
 export interface MemberStats { specId?:string; human?: boolean; seatName?: string; partySeat?: PartySeat; companionOrdinal?: number; id: number; name: string; role: Role; classKey?: ClassKey; isPlayer: boolean; damageDone: number; healingDone: number; damageTaken: number; deaths: number; interrupts: number; combos: number }
 export interface RunResult {
+  beats:import('../run/beats/types').BeatResult[];
+  tokens:number;
   specId?:string;
   tally?: import('../tally/summary').TallySummary;
   lan?: true; selfId?: number;
@@ -1456,8 +1474,16 @@ export interface RunResult {
 }
 
 export interface RunState {
+  beat?: import('../run/beats/types').LiveBeat;
+  threadTokens:number;
+  beats:import('../run/beats/types').BeatResult[];
+  pledge?:number;
+  pockets:string[];
+  lanternBearer?:number; lanternUntil?:number;
+  scaleAdvance?:number; protectedLamps?:number[];
+  tapers?:number; cairn?:number; pilgrim?:boolean; lauds?:number; braced?:number[];
   wind?: number;
-  fallenPiers?: number[];
+  fallenPiers?: number[];fallenWorks?:number[];outwardPier?:number;
   weighMarks?: Record<number, boolean>;
   looseSeal?: Vec2 | null;
   floorActive?: boolean[];

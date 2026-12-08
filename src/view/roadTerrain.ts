@@ -58,10 +58,28 @@ export function roadTerrain(l: DungeonLayout, root: THREE.Group, d: Disposer, qu
   if (t.style === 'steppe' || t.style === 'crag') {
     const count = quality.ambientCount * 12;
     const blades = new THREE.InstancedMesh(
-      d.add(new THREE.ConeGeometry(0.065, 0.43, 3)),
-      d.add(new THREE.MeshStandardMaterial({ color: t.style === 'steppe' ? 0x929052 : 0x769267 })),
+      d.add(new THREE.ConeGeometry(0.065, 0.19, 3)),
+      d.add(new THREE.MeshStandardMaterial({ depthWrite: false, color: t.style === 'steppe' ? 0x929052 : 0x769267 })),
       count,
     );
+    // Use the root-plane depth for short cover. Keep real depth against actors behind the grass.
+    blades.material.depthWrite = true;
+    blades.material.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        'varying vec3 vGrassWorld;varying float vGrassRoot;\n' +
+        shader.vertexShader.replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+        vGrassWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vGrassRoot=(modelMatrix*instanceMatrix*vec4(0.,-.096,0.,1.)).y;`,
+        );
+      shader.fragmentShader =
+        'uniform mat4 projectionMatrix;varying vec3 vGrassWorld;varying float vGrassRoot;\n' +
+        shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `#include <opaque_fragment>
+        float df=cameraPosition.y-vGrassWorld.y;if(df>.02){vec3 w=cameraPosition+(vGrassWorld-cameraPosition)*(cameraPosition.y-vGrassRoot-.004)/df;vec4 clip=projectionMatrix*viewMatrix*vec4(w,1.);gl_FragDepth=clamp(.5+.5*clip.z/clip.w,0.,1.);}else gl_FragDepth=gl_FragCoord.z;`,
+        );
+    };
     let used = 0;
     for (let k = 0; k < count * 3 && used < count; k++) {
       const x = rng.range(1, l.cols - 1),
@@ -70,7 +88,7 @@ export function roadTerrain(l: DungeonLayout, root: THREE.Group, d: Disposer, qu
       if (l.tiles[i] !== 1 || l.solid[i]) continue;
       dummy.position.set(x, heights[i] + 0.1, z);
       dummy.rotation.set(0.15, rng.range(0, 6), 0.25);
-      dummy.scale.set(1, 0.68+rng.next()*.35, 1);
+      dummy.scale.set(1, 0.68 + rng.next() * 0.35, 1);
       dummy.updateMatrix();
       blades.setMatrixAt(used++, dummy.matrix);
     }

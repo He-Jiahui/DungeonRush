@@ -1,3 +1,4 @@
+import {pips} from '../beatLabels';
 import { t } from '../../i18n';
 import { h } from '../dom';
 import type { UiCtx } from '../context';
@@ -13,7 +14,7 @@ export function buildRecords({ app }: UiCtx) {
     t('records.steps'),
     t('records.time'),
     t('ui.class'),
-    t('play.party'),
+    t('play.party'), t('beat.thread'),
   ];
   const rows = app.listDungeons().map((d) => {
     const r = p.records[d.id];
@@ -23,6 +24,7 @@ export function buildRecords({ app }: UiCtx) {
       r ? fmtClock(r.finalTime) : '—',
       r ? className(app.meta.getClass(r.classKey)) : '—',
       r ? t(r.mode === 'lan' ? 'lan.entry' : r.mode === 'party' ? 'play.party' : 'play.solo') : '—',
+      r?.tokens===undefined?'—':pips(r.tokens),
     ];
     return h(
       'tr',

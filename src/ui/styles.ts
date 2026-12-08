@@ -455,19 +455,19 @@ background:radial-gradient(circle at 50% 35%,rgba(var(--role-rgb),.28),rgba(6,7,
 .dr-slot.is-locked .dr-slot-cdtext{color:#ff9b80}
 .dr-slot.is-cc .dr-slot-icon{opacity:.35}
 .dr-slot.is-active{border-color:var(--gold2);box-shadow:0 0 0 1px var(--gold2),0 0 1em rgba(255,217,143,.45)}
-.dr-slot.is-empty{opacity:.35}
+.dr-slot.is-ready-cue{outline:2px solid #fff7c9}.dr-slot-ult.is-ready-cue{outline:4px double #ffe7a0}.dr-slot.is-opportunity{border:2px dashed #ffe7a0}.dr-slot.is-empty{opacity:.35}
 .dr-cast{width:min(18em,70vw)}
 .dr-cast-bar{height:1.15em;border:1px solid rgba(255,255,255,.2);background:rgba(8,9,14,.8)}
 .dr-cast-fill{background:linear-gradient(180deg,#ffcf7a,#e0892b)}
 .dr-cast-name,.dr-cast-time{position:absolute;top:50%;transform:translateY(-50%);font-size:.7em;font-weight:700;text-shadow:0 1px 2px #000}
 .dr-cast-name{left:.6em;right:5.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dr-cast-time{right:.6em}
-.dr-cast-tag{display:none}
+.dr-cast-verb{width:1em;height:1em;position:absolute;left:.2em;top:0;color:#fff7c9;filter:drop-shadow(0 1px 1px #16161a)}.dr-boss-cast .dr-cast-name,.dr-target-cast .dr-cast-name{padding-left:1.5em}.dr-cast-tag{display:none}
 .dr-player-cast .dr-cast-fill{background:linear-gradient(180deg,color-mix(in srgb,var(--role) 70%,#fff),var(--role))}
 .dr-cast.is-channel .dr-cast-fill{filter:hue-rotate(-12deg) saturate(1.2)}
 .dr-cast.is-kick .dr-cast-bar{border-color:var(--kick);box-shadow:0 0 0 1px rgba(79,224,255,.5),0 0 1em rgba(79,224,255,.35)}
 .dr-cast.is-kick .dr-cast-fill{background:linear-gradient(180deg,#a6f2ff,#1fb6d8)}
-.dr-cast.is-kick .dr-cast-tag{display:block;position:absolute;right:3.4em;top:50%;transform:translateY(-50%);font-size:.58em;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#001a22;background:var(--kick);padding:.05em .4em;border-radius:.2em;animation:dr-blink .9s steps(2,jump-none) infinite}
+.dr-cast.is-kick .dr-cast-tag{display:block;position:absolute;right:3.4em;top:50%;transform:translateY(-50%);font-size:.58em;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#001a22;background:var(--kick);padding:.05em .4em;border-radius:.2em;animation:none}
 .dr-cast.is-broken .dr-cast-fill{background:linear-gradient(180deg,#8a8a8a,#555)}
 .dr-cast.is-broken .dr-cast-name{color:#ffb4a2}
 
@@ -596,8 +596,8 @@ background:radial-gradient(circle at 50% 35%,rgba(var(--role-rgb),.28),rgba(6,7,
 .dr-callout.is-bad{color:#ff7a5c}
 
 /* overlays */
-.dr-vignette{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 55%,rgba(170,14,8,.42) 82%,rgba(120,0,0,.75) 100%)}
-.dr-vignette::after{content:"";position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 75% 70% at 50% 50%,transparent 60%,rgba(200,20,10,.5) 100%)}
+.dr-vignette{position:absolute;inset:0;opacity:0;background:linear-gradient(90deg,#780000bf,transparent 12%,transparent 88%,#780000bf),linear-gradient(0deg,#780000bf,transparent 12%,transparent 88%,#780000bf)}
+.dr-vignette::after{content:"";position:absolute;inset:0;opacity:0;background:inherit}
 .dr-vignette.is-low::after{animation:dr-lowhp 1.1s ease-in-out infinite}
 .dr-reticle{position:absolute;left:50%;top:50%;width:1.6em;height:1.6em;transform:translate(-50%,-50%);transition:transform .12s,width .12s,height .12s}
 .dr-reticle i{position:absolute;background:rgba(255,255,255,.85);box-shadow:0 0 2px #000}

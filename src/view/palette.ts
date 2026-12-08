@@ -20,6 +20,7 @@ export const ROLE_COLOR: Record<Role, number> = {
 };
 
 /** Hostile telegraph fill and rim: saturated orange-red, reserved for danger only. */
+export const INSTRUCT_COLOR=0xfff7c9;
 export const DANGER_FILL = 0xff3a12;
 export const DANGER_RIM = 0xff8a2a;
 /** Friendly ground effects. */
@@ -76,7 +77,7 @@ export const ZONE_LOOKS: Record<string, ZoneLook> = {
   fiend_emberling: { pattern: ZONE_PATTERN.rift, color: 0x744543, rim: 0xf2c48a },
   fiend_swarm: { pattern: ZONE_PATTERN.rift, color: 0x744543, rim: 0xf2c48a },
   fiend_warden: { pattern: ZONE_PATTERN.rift, color: 0x744543, rim: 0xf2c48a },
-  hawk_wing: { pattern: ZONE_PATTERN.rift, color: 0x60667b, rim: 0xcbd5ee },
+  hawk_follow: { pattern: ZONE_PATTERN.rift, color: 0x60667b, rim: 0xcbd5ee },
   hawk_circle: { pattern: ZONE_PATTERN.rift, color: 0x60667b, rim: 0xcbd5ee },
   fiend_latch: { pattern: ZONE_PATTERN.rift, color: 0x6a1636, rim: 0xffb060 },
   fiend_colossus: { pattern: ZONE_PATTERN.rift, color: 0x7a1838, rim: 0xffa040 },

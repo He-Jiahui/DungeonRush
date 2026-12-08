@@ -48,9 +48,21 @@ const MIGRATIONS: Record<number, (d: Json) => Json> = {
 export const defaultTally = (): import('../core/types').TallyPreferences => ({show:true,roleView:true,slips:true,mode:'damage',view:'party',span:'fight'});
 export function defaultSettings(): Settings {
   return {
-    bindMode:'classic',
-    masterVolume: 0.8, sfxVolume: 0.9, musicVolume: 0.6, shake: 1, reduceFlash: false, mouseSensitivity: 1,
-    invertY: false, quality: 'high', showDamageNumbers: true, fov: TUNING.camera.fov, tally:defaultTally(),
+    bindMode: 'classic',
+    masterVolume: 0.8,
+    sfxVolume: 0.9,
+    musicVolume: 0.6,
+    shake: 1,
+    reduceFlash: false,
+    mouseSensitivity: 1,
+    invertY: false,
+    quality: 'high',
+    showDamageNumbers: true,
+    numberMode: 'mine',
+    fxDensity: 'focus',
+    reduceMotion: false,
+    fov: TUNING.camera.fov,
+    tally: defaultTally(),
   };
 }
 
@@ -192,6 +204,8 @@ function sanitizeSettings(v: unknown): Settings {
     mouseSensitivity: num(v.mouseSensitivity, d.mouseSensitivity, 0.1, 5),
     invertY: typeof v.invertY === 'boolean' ? v.invertY : d.invertY,
     quality: v.quality === 'low' || v.quality === 'medium' || v.quality === 'high' ? v.quality : d.quality,
+    numberMode:v.showDamageNumbers===false?'off':v.numberMode==='all'||v.numberMode==='key'||v.numberMode==='off'?v.numberMode:'mine',
+    fxDensity:v.fxDensity==='full'||v.fxDensity==='essential'?v.fxDensity:'focus',reduceMotion:v.reduceMotion===true,
     showDamageNumbers: typeof v.showDamageNumbers === 'boolean' ? v.showDamageNumbers : d.showDamageNumbers,
     fov: num(v.fov, d.fov, 40, 110),
   };
@@ -225,7 +239,7 @@ export function sanitizeProfile(d: Json): Profile {
       typeof r.finalTime !== 'number' || !Number.isFinite(r.finalTime) || r.finalTime < 0 || !isClassKey(r.classKey) ||
       (r.mode !== 'solo' && r.mode !== 'party' && r.mode !== 'lan') || typeof r.at !== 'string' ||
       !Number.isFinite(Date.parse(r.at)) || new Date(r.at).toISOString() !== r.at) continue;
-    records[id] = {depth:r.depth, upgrade:r.upgrade, finalTime:r.finalTime, classKey:r.classKey, mode:r.mode, at:r.at};
+    records[id] = {...(Number.isInteger(r.tokens) && Number(r.tokens)>=0 && Number(r.tokens)<=4 ? {tokens:Number(r.tokens)}:{}),depth:r.depth, upgrade:r.upgrade, finalTime:r.finalTime, classKey:r.classKey, mode:r.mode, at:r.at};
   }
   const lastMode: PartyMode = d.lastPartyMode === 'solo' ? 'solo' : 'party';
   // lastClass wins when it is playable; a version-1 save only has lastRole, which names that seat's founding class

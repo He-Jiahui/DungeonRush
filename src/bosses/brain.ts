@@ -319,7 +319,7 @@ class BossBrain implements Brain {
     const def = getEnemy(this.self.defId);
     const mults = spawnMults(this.self, def.stats.maxHp, def.stats.power);
     // waves are written for a full party; a smaller party meets proportionally fewer adds
-    const counts = adds.map((a) => addCount(this.world, a.count));
+    const counts = adds.map((a) => a.id.includes('dross.add')&&this.self.custom.clinkered?0:addCount(this.world, a.id==='boss.vharn.add.cinder'&&a.count===3&&Number(this.self.custom.threadTokens)>=2?(this.self.custom.threadTokens===4?1:2):a.count));
     const total = counts.reduce((n, c) => n + c, 0);
     const points = edgePoints(this.world, this.arena, total, this.world.rng.range(0, Math.PI * 2));
     let i = 0;

@@ -93,7 +93,7 @@ test('abilityRelease resolves by sfx key, vfx, tags and effects with fallbacks',
 });
 
 test('every SimEvent type is handled without throwing and only emits existing presets', () => {
-  const result: RunResult = { dungeonId: 'dg.x', depth: 1, affixes: [], partyMode: 'party', role: 'dps', success: true, timed: true, upgrade: 1, elapsed: 1, timeLimit: 2, finalTime: 1, deaths: 0, deathLimit: 8, forcesPct: 100, members: [], score: 1 };
+  const result: RunResult = { dungeonId: 'dg.x', depth: 1, affixes: [], partyMode: 'party', role: 'dps', success: true, timed: true, upgrade: 1, elapsed: 1, timeLimit: 2, finalTime: 1, deaths: 0, deathLimit: 8, beats: [], tokens: 0, forcesPct: 100, members: [], score: 1 };
   const evs: SimEvent[] = [
     { type: 'spawn', id: MOB },
     { type: 'despawn', id: MOB },

@@ -42,7 +42,7 @@ function grain() {
 }
 export function surfaceUniforms() {
   return {
-    uSurface: { value: new THREE.Vector4() },
+    uBreak:{value:0},uSurface: { value: new THREE.Vector4() },
     uFinish: { value: new THREE.Vector4() },
     uMotion: { value: new THREE.Vector4() },
     uGrain: { value: grain() },
@@ -54,7 +54,7 @@ export function patchSurface(
   uniforms: ReturnType<typeof surfaceUniforms>,
 ) {
   Object.assign(shader.uniforms, uniforms);
-  const common = 'uniform vec4 uSurface, uFinish, uMotion; varying vec3 vBody;';
+  const common = 'uniform float uBreak;uniform vec4 uSurface, uFinish, uMotion; varying vec3 vBody;';
   shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\n' + common).replace(
     '#include <begin_vertex>',
     `#include <begin_vertex>
@@ -121,6 +121,7 @@ export function patchSurface(
       if(uFinish.y>0.)accent+=uFinish.y==1.?vec3(.59,.62,.70):vec3(.34,.36,.40);
       if(ov==5.)accent=mix(accent,vec3(.70,.84,.94)+uRimColor*.6,blend);
       if(ov==6.)accent=mix(accent,uRimColor*uMotion.w,blend);
+      if(uBreak>0.)accent=mix(accent,vec3(1.,.8,.45),uBreak*step(.15,fract((h+vBody.x*.18)*7.)));
       totalEmissiveRadiance+=accent*edge;`,
     );
 }

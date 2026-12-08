@@ -31,7 +31,7 @@ const BASELINE: Record<Role, { maxHp: number; armor: number }> = {
 function runResult(over: Partial<RunResult> = {}): RunResult {
   return {
     dungeonId: 'dg.emberfall', depth: 1, affixes: [], partyMode: 'party', role: 'dps', success: true, timed: true, upgrade: 1,
-    elapsed: 400, timeLimit: 500, finalTime: 410, deaths: 1, deathLimit: 8, forcesPct: 1, members: [], score: 1000, ...over,
+    elapsed: 400, timeLimit: 500, finalTime: 410, deaths: 1, deathLimit: 8, beats: [], tokens: 0, forcesPct: 1, members: [], score: 1000, ...over,
   };
 }
 /** put a hand-made item into the inventory */

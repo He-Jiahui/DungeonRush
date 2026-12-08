@@ -257,6 +257,7 @@ function perTarget(eff: EffectDef): boolean {
 function tickZone(w: World, z: Zone, m: HazardMeta): void {
   if (z.def.neutralDamage !== undefined) {
     for (const target of w.queryShape(z.shape, e => e.team === 'party' || e.inCombat)) {
+      if(z.abilityId==='beat.herd'&&target.custom.hardHerd&&!w.hasStatus(target,'st.staggered'))continue;
       w.dealDamage(null, target, z.def.neutralDamage, { raw:true, canCrit:false, abilityId:z.abilityId,
         from:z.shape.pos, stagger:z.abilityId==='herd.stampede'?100:0 });
     }

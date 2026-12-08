@@ -1,3 +1,4 @@
+import {modifiedCast} from '../core/castModifiers';
 import { hasAbility,getStatus } from '../core/registry';
 import { angleDiff, clamp, DEG, vdist, yawDir, yawTo } from '../core/math';
 import { TUNING } from '../core/tuning';
@@ -10,23 +11,6 @@ import type { World } from './world';
 /** tracking abilities stop following their target this long before release (the dodge window) */
 const TRACK_LOCK = 0.2;
 const DEFAULT_COMBO_WINDOW = 1;
-function castModifiers(e:Entity,def:AbilityDef,world?:World,target?:Entity|null){
-  return e.statuses.flatMap(s=>{const mod=getStatus(s.id).castModifier;
-    if(mod?.targetInOwnedZone && (!world || !target || !world.zones.some(zone => zone.ownerId===e.id && zone.abilityId===mod.targetInOwnedZone &&
-      zone.shape.kind==='circle' && vdist(target.pos,zone.shape.pos)<=(zone.shape.radius??0))))return [];
-    return mod&&(!mod.requiresWindup||def.castTime>0)&&(!mod.ability||mod.ability===def.id)&&(!mod.tag||def.tags?.includes(mod.tag))?[{s,mod}]:[];});
-}
-function modifiedCast(e:Entity,base:AbilityDef,world?:World,target?:Entity|null){
-  const mods=castModifiers(e,base,world,target);let def=base,potency=1,echo=0;
-  if(mods.length){def={...base};for(const {mod} of mods){
-    for(const field of ['cost','castTime','cooldown','gain'] as const)if(mod[field]!==undefined)def[field]=(def[field]??0)*mod[field]!;
-    if(mod.moveMult!==undefined)def.moveMult=mod.moveMult;
-    echo = Math.max(echo, mod.echo ?? 0);
-    potency*=mod.potency??1;if(mod.extra)def.effects=[...def.effects,...mod.extra];
-    if(mod.nextStep)def.comboNext=mod.nextStep;
-  }}
-  return {def,potency,mods,echo};
-}
 /** a basic-chain step may cut its predecessor's recovery once this fraction of it has elapsed */
 const CHAIN_CANCEL_AT = 0.5;
 /** aim assist narrows from the soft-lock arc to this half-angle at the edge of its reach */
@@ -240,7 +224,7 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   }
   e.resource = Math.max(0, e.resource - (def.cost ?? 0));
 
-  const cast = Math.max(0, def.castTime) * hasteScale(e);
+  const cast = (Math.max(0, def.castTime)+(def.id==='boss.vharn.pyre'?.25*Number(e.custom.threadTokens??0):0)) * hasteScale(e)/Number(e.custom.beatHaste??1);
   if (e.kind === 'player' && plan.target && plan.target.team !== e.team) e.targetId = plan.target.id;
   const telegraph = telegraphFor(def, e.team === 'hostile', e.pos, plan.yaw, plan.aimPoint, plan.target);
   const action: ActionState = {
@@ -293,8 +277,8 @@ function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
     if(def.circuit){w.rt(e).circuit={origin:{...e.pos},visited:new Set()};w.deriveFlags(e);}
     a.phase = 'channel';
     a.t = 0;
-    a.duration = def.channel.duration * hasteScale(e);
-    a.tickLeft = Math.max(1e-3, def.channel.interval) * hasteScale(e);
+    a.duration = def.channel.duration * hasteScale(e)/Number(e.custom.beatHaste??1);
+    a.tickLeft = Math.max(1e-3, def.channel.interval) * hasteScale(e)/Number(e.custom.beatHaste??1);
     return;
   }
   toRecovery(w, e, def, a);
@@ -356,7 +340,7 @@ export function advanceActions(w: World, dt: number): void {
     } else if (a.phase === 'channel') {
       if (def.tracking) retarget(w, e, def, a);
       a.tickLeft -= dt;
-      const interval = Math.max(1e-3, def.channel?.interval ?? 1) * hasteScale(e);
+      const interval = Math.max(1e-3, def.channel?.interval ?? 1) * hasteScale(e)/Number(e.custom.beatHaste??1);
       while (a.tickLeft <= 1e-6 && e.action === a && e.alive) {
         a.tickLeft += interval;
         if(def.circuit&&r.circuit){
