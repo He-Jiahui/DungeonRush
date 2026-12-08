@@ -44,11 +44,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      # John t737u/t738u (2026-12-08): Pages deploy must not be blocked by timing / clear-time / numeric-balance
-      # tests. The gate runs the same full suite as `npm test`; those failures are reported as NOTES (warnings),
-      # while any other test failure still fails this step and stops the deploy.
-      - name: Unit and integration tests
-        run: node scripts/pages-test-gate.mjs
+      # John t766u/t767u (2026-12-08): no deploy tests on Pages. The unit/integration test step
+      # (scripts/pages-test-gate.mjs) is removed entirely so the webpage deploys directly after
+      # typecheck, build and artifact verify. The suite itself is still available locally via `npm test`.
 
       - name: Build for Pages (no sourcemaps, licences included)
         run: npm run build:pages
