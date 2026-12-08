@@ -1,4 +1,5 @@
 import {modifiedCast} from '../core/castModifiers';
+import {packCast} from '../mechanics/castBudget';
 import { hasAbility,getStatus } from '../core/registry';
 import { angleDiff, clamp, DEG, vdist, yawDir, yawTo } from '../core/math';
 import { TUNING } from '../core/tuning';
@@ -174,6 +175,7 @@ export function checkUse(w: World, e: Entity, requested: string, aim: AimInput |
     return { check: 'unknown' };
   }
   const def = state.def;
+  if(!packCast(w,e,def))return {check:'cooldown',state};
   if (e.stunned || w.hasStatus(e,'st.phased') || w.time < Number(e.custom.wakingUntil ?? 0)) return { check: 'cc', state };
   if (e.silenced && !w.isBasic(e, id)) return { check: 'cc', state };
   const a = e.action;
@@ -204,6 +206,7 @@ export function startAbility(w: World, e: Entity, abilityId: string, aim: AimInp
 function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void {
   const {def,potency,mods,echo}=modifiedCast(e,st.def,w,plan.target);
   const r = w.rt(e);
+  packCast(w,e,def,true);
   if (e.action) w.endAction(e);
   r.castSnapshot=mods.length?{def,potency,echo}:undefined;
   if(def.tags?.includes('dodge'))for(const s of e.statuses.slice())if(getStatus(s.id).endOnDodge)w.removeStatus(e,s.id);
@@ -219,7 +222,7 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   }
   e.resource = Math.max(0, e.resource - (def.cost ?? 0));
 
-  const cast = (Math.max(0, def.castTime)+(def.id==='boss.vharn.pyre'?.25*Number(e.custom.threadTokens??0):0)) * hasteScale(e)/Number(e.custom.beatHaste??1);
+  const cast = (Math.max(0, def.castTime)+(def.id==='boss.vharn.pyre'?.25*Number(e.custom.threadTokens??0):0)) * (def.id.startsWith('ai.point')?1:hasteScale(e)/Number(e.custom.beatHaste??1));
   if (e.kind === 'player' && plan.target && plan.target.team !== e.team) e.targetId = plan.target.id;
   const telegraph = telegraphFor(def, e.team === 'hostile', e.pos, plan.yaw, plan.aimPoint, plan.target);
   const action: ActionState = {

@@ -1,5 +1,6 @@
 import {VERB_PATH} from '../data/verbGlyphs';
 import {VERBS} from './cues';
+import {atlasSigns,glyphPath} from '../ui/glyphs/mech';
 import * as THREE from 'three';
 
 const BILLBOARD_VERT_HEAD = /* glsl */ `
@@ -114,7 +115,7 @@ export class HealthBars extends BillboardLayer {
   }
 }
 
-const TILES = 8;
+const TILES = 9;
 function drawGlyphAtlas(): HTMLCanvasElement {
   const S = 128;
   const canvas = document.createElement('canvas');
@@ -297,6 +298,7 @@ function drawGlyphAtlas(): HTMLCanvasElement {
   for(let n=36;n<=40;n++)tile(n,()=>{ctx.lineWidth=6;stroke([-37,-10],[-37,-36],[-12,-36]);stroke([37,10],[37,36],[12,36]);
     if(n===36){stroke([0,22],[0,-22]);stroke([-15,-7],[0,-22],[15,-7]);}else if(n===37||n===40)ring(20,0,n===37?2*Math.PI:1.46*Math.PI);else if(n===38)stroke([-12,-18],[12,0],[-12,18]);else{poly([[0,-21],[21,0],[0,21],[-21,0]],false);stroke([3,-19],[-5,0],[5,2],[-3,19]);}});
   tile(41,()=>{ctx.lineWidth=5;for(let i=0;i<4;i++){stroke([-38,-15],[-38,-38],[-15,-38]);ctx.rotate(Math.PI/2);}poly([[0,-19],[17,0],[0,19],[-17,0]],true);});
+  atlasSigns.forEach((id,i)=>tile(42+i,()=>{ctx.translate(-64,-64);ctx.scale(2,2);ctx.shadowBlur=0;ctx.lineWidth=4;ctx.lineJoin='miter';ctx.stroke(new Path2D(glyphPath(id)));}));
   return canvas;
 }
 
@@ -316,8 +318,8 @@ export class GlyphLayer extends BillboardLayer {
           float c = cos(iMisc.z); float s = sin(iMisc.z);
           vec2 q = vec2(position.x * c - position.y * s, position.x * s + position.y * c) * iMisc.x;
           vec3 p = iPos + camRight() * q.x + camUp() * q.y;
-          vec2 cell = vec2(mod(iMisc.y, 8.0), floor(iMisc.y / 8.0));
-          vUv = (cell + vec2(position.x + 0.5, 0.5 - position.y)) / 8.0;
+          vec2 cell = vec2(mod(iMisc.y, 9.0), floor(iMisc.y / 9.0));
+          vUv = (cell + vec2(position.x + 0.5, 0.5 - position.y)) / 9.0;
           vUv.y = 1.0 - vUv.y;
           vCol = iCol;
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);

@@ -50,7 +50,7 @@ const packmates = (w: IWorld, e: Entity) =>
   w.hostiles().filter((h) => h === e || (e.packId !== null && h.packId === e.packId));
 function children(w: IWorld, e: Entity, split: boolean): void {
   const params = getEnemy(e.defId).brainParams ?? {};
-  const id = params[split ? 'splitId' : 'summonId'];
+  const id = params[split ? 'splitId' : 'summonId'] ?? (!split?e.custom.overlaySummon:undefined);
   if (typeof id !== 'string' || !hasEnemy(id) || (split && w.partyMode === 'solo')) return;
   const cap = w.partyMode === 'solo' ? 2 : params.summonCap === 6 ? 6 : 4;
   const count = Math.max(

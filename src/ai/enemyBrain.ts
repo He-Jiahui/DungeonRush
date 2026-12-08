@@ -146,7 +146,7 @@ function perceive(bb: EnemyBB, dt: number): void {
 
   let target: Entity | null = null;
   if (self.inCombat && party.length > 0) {
-    target = world.topThreat(self);
+    target = Number(self.custom.huntUntil)>world.time ? world.getEntity(Number(self.custom.hunt))??null : world.topThreat(self);
     if (!target || !target.alive || target.downed) target = nearest(party, self.pos);
   }
   if (target !== bb.target) {
@@ -783,6 +783,14 @@ export class EnemyBrain implements Brain {
       return;
     }
     if(self.inCombat && self.custom.patrol)self.custom.resumePatrol=true;
+    if(this.bb.target && self.inCombat && !self.action && !draggedOff(this.bb) && world.time>=this.bb.nextAttackAt){
+      const added=(self.custom.overlayAbilities as string[]|undefined)??[];
+      for(const id of added){const st=ready(this.bb,id);if(!st)continue;let target=this.bb.target;
+        if(st.targeting==='ally'){target=world.alliesOf(self).filter(e=>vdist(self.pos,e.pos)<=st.range).sort((a,b)=>hpPct(a)-hpPct(b))[0]??self;if(st.pattern==='MP-050'&&hpPct(target)>.85)continue;}
+        if(id==='mw.call'){const other=world.hostiles().filter(h=>!h.inCombat&&h.packId!==self.packId&&vdist(h.pos,self.pos)<=30).sort((a,b)=>vdist(a.pos,self.pos)-vdist(b.pos,self.pos))[0];if(other)self.custom.callTarget=other.id;}
+        if((st.targeting==='none'||abilityReaches(self,target,st))&&useOn(this.bb,st,target))return;
+      }
+    }
     if (self.traits && this.bb.target && !draggedOff(this.bb) && gatheringAction(world,self,this.bb.target)) {
       if(world.hasStatus(self,'st.phased') && this.bb.hasSlot){ releaseMeleeSlot(world,self); this.bb.hasSlot=false; }
       return;

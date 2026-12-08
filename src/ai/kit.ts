@@ -16,6 +16,7 @@ export interface KitAbility {
   ult: boolean;
   interrupt: boolean;
   taunt: boolean;
+  control:boolean; guardsAlly:boolean;
   /** radius of a self-centred taunt (0 when the taunt is not a circle around the caster) */
   tauntRadius: number;
   /** gap closer (a dash that is not the dodge and does not leap backwards) */
@@ -53,6 +54,7 @@ export interface Kit {
   ult: KitAbility | null;
   interrupts: KitAbility[];
   taunts: KitAbility[];
+  controls: KitAbility[]; guardsAlly:KitAbility[];
   mobility: KitAbility[];
   /** backward leaps (KitAbility.escape) */
   escapes: KitAbility[];
@@ -84,8 +86,9 @@ function appliesPrimer(def: AbilityDef): boolean {
 function analyze(def: AbilityDef, slot: SlotKey | null): KitAbility {
   const tags = def.tags ?? [];
   const has = (t: string): boolean => tags.includes(t);
-  let interrupt = false;
-  let taunt = false;
+  let interrupt = def.hudTags?.includes('interrupt')??false;
+  let control=!!def.hudTags?.some(t=>t==='crowd_control'||t==='silence'), guardsAlly=!!def.hudTags?.includes('group_damage_reduction');
+  let taunt = !!def.hudTags?.some(t=>t==='taunt'||t==='group_taunt');
   let tauntRadius = 0;
   let dash = 0;
   let dashToTarget = false;
@@ -130,6 +133,8 @@ function analyze(def: AbilityDef, slot: SlotKey | null): KitAbility {
     if (e.type === 'shield' && e.affects !== 'self') shieldAlly = true;
   }
   allEffectsOf(def, (e) => {
+    if(e.type==='displace')control=true;
+    if(e.type==='status'&&hasStatusDef(e.status)){const s=getStatus(e.status);control ||= !!(s.stun||s.root||s.silence||s.slow);guardsAlly ||= e.affects==='allies'&&!!(s.redirect||s.mods?.some(m=>m.stat==='damageTakenMult'&&(m.mul??1)<1));}
     if (e.type === 'interrupt') interrupt = true;
     if (e.type === 'taunt') {
       taunt = true;
@@ -164,7 +169,7 @@ function analyze(def: AbilityDef, slot: SlotKey | null): KitAbility {
     ult,
     interrupt,
     taunt,
-    tauntRadius,
+    tauntRadius, control, guardsAlly,
     mobility,
     escape,
     dashDistance: dash,
@@ -209,6 +214,7 @@ export function analyzeKit(self: Entity): Kit {
     dodge: all.find((k) => k.dodge && (k.dashDistance>0 || k.def.hudTags?.includes('mobility'))) ?? null,
     ult: all.find((k) => k.ult) ?? null,
     interrupts: pick((k) => k.interrupt),
+    controls:pick(k=>k.control), guardsAlly:pick(k=>k.guardsAlly),
     taunts: pick((k) => k.taunt && !k.ult),
     mobility: pick((k) => k.mobility),
     escapes: pick((k) => k.escape),

@@ -1,3 +1,4 @@
+import {buildFolio} from './folio';
 import { choiceFocus } from '../choiceStrip';
 import { buildRecords } from './records';
 import type { LabelKey } from '../../i18n/types';
@@ -28,7 +29,7 @@ export interface HubSelection {
   tab?: HubTab;
 }
 
-const HUB_TABS: readonly HubTab[] = ['play', 'skills', 'talents', 'gear', 'records', 'settings', 'howto'];
+const HUB_TABS: readonly HubTab[] = ['play', 'skills', 'talents', 'gear', 'records', 'folio', 'settings', 'howto'];
 
 /** the profile's last class when it is still installed, else its seat's founding class */
 function startClass(p: Profile): ClassKey {
@@ -41,6 +42,7 @@ const TABS: { id: HubTab; label: LabelKey }[] = [
   { id: 'talents', label: 'hub.talents' },
   { id: 'gear', label: 'hub.gear' },
   { id: 'records', label: 'hub.records' },
+  { id:'folio', label:'hub.folio' },
   { id: 'settings', label: 'hub.settings' },
   { id: 'howto', label: 'hub.howToPlay' },
 ];
@@ -189,7 +191,8 @@ export class HubScreen {
       }); break;
       case 'talents': content = buildTalents(ctx, state, refresh); break;
       case 'gear': content = buildGear(ctx, state, refresh); break;
-      case 'settings': content = buildSettings(ctx, { allowReset: true, onReset: () => { this.state.depth = 1; this.open('settings'); } }); break;
+      case 'folio': content=buildFolio(ctx);break;
+      case 'settings': content = buildSettings(ctx, { allowReset: true, openFolio:()=>this.setTab('folio'), onReset: () => { this.state.depth = 1; this.open('settings'); } }); break;
       case 'howto': content = buildHowTo(ctx); break;
     }
     const scroll = this.body.scrollTop;

@@ -1,3 +1,5 @@
+import {observeFolio,commitFolio} from './meta/folio';
+import { slateDump } from './ai/slate';
 import { t as tr, getLocale, initLocale, missing } from './i18n';
 import { renderMsg, msgKey } from './i18n/messages';
 /**
@@ -260,6 +262,7 @@ class App implements IApp {
       }
       const ev = replica.drain();
       if (ev.length) {
+        observeFolio(replica,ev);
         this.hitStop.onEvents(ev, replica);
         this.view.handleEvents(ev);
         this.audio.handleEvents(ev, replica);
@@ -307,6 +310,7 @@ class App implements IApp {
         if (ticks === maxTicks) this.acc = 0; // drop time after a stall instead of spiralling
 
         if (events.length) {
+          observeFolio(session,events);
           this.hitStop.onEvents(events, session);
           this.view.handleEvents(events);
           this.audio.handleEvents(events, session);
@@ -347,6 +351,7 @@ class App implements IApp {
       reward = { xpGained: 0, levelsGained: 0, shards: 0, items: [], sealDepth: this.profile.sealDepth, sealDelta: 0, newBest: false, unrewarded: this.assisted ? 'assisted' : 'abandoned' };
     } else {
       const rng = makeRng((Date.now() ^ (this.profile.runsCompleted * 2654435761)) >>> 0);
+      if(this._session)commitFolio(this._session,this.profile);
       reward = meta.applyRunResult(this.profile, pending.result, rng);
       meta.saveProfile(this.profile);
     }
@@ -467,6 +472,7 @@ class App implements IApp {
         const s = app._session;
         if(app.lan?.state){if(['pause','resume','capture'].includes(action)){app.lan.client.send({type:'assist'});}else return false;}
         switch (action) {
+          case 'aiDump': return s ? slateDump(s.world) : null;
           case 'startRun': {
             const dungeons = listDungeons();
             const classKey = isClassKey(arg.classKey) ? arg.classKey : undefined;

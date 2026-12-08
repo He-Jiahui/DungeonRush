@@ -34,7 +34,7 @@ const TOGGLES: Record<BoolKey, { label: LabelKey; hint: LabelKey }> = {
   showDamageNumbers: { label: 'settings.damageNumbers', hint: 'settings.floatingNumbersOnHitsAnd' },
 };
 
-export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?: () => void }): HTMLElement {
+export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; openFolio?:()=>void; onReset?: () => void }): HTMLElement {
   const { app } = ctx;
   const s = (): Settings => app.profile.settings;
 
@@ -110,7 +110,11 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?:
           app.updateSettings({tally:{...(s().tally ?? defaultTally()),[key]:(e.target as HTMLInputElement).checked}});
         }}),h('span',{class:'dr-set-val'}));
   };
-  const groups: HTMLElement[] = [
+  const setting = <K extends 'companionLead'|'enemySigns'|'folioEntries',V extends NonNullable<Settings[K]>&string>(key:K,label:string,fallback:V,options:{value:V;label:string}[])=>h('div',{class:'dr-set-row'},h('span',{class:'dr-set-label'},label),choiceStrip(ctx,{kind:'segments',key,label,value:s()[key]??fallback,options,onPick:v=>app.updateSettings({[key]:v})}).el);
+  const groups: HTMLElement[] = [h('section',{class:'dr-set-group'},h('h3',null,tr('settings.folio.title')),h('button',{class:'dr-btn',type:'button',onclick:opts.openFolio},tr('settings.folio.open')),
+    setting('companionLead',tr('settings.lead'),'auto',[{value:'auto',label:tr('settings.lead.auto')},{value:'follow',label:tr('settings.lead.follow')}]),
+    setting('folioEntries',tr('settings.folio.entries'),'found',[{value:'found',label:tr('settings.folio.entries.found')},{value:'all',label:tr('settings.folio.entries.all')}]),
+    setting('enemySigns',tr('settings.signs'),'all',[{value:'all',label:tr('settings.signs.all')},{value:'elite',label:tr('settings.signs.elite')},{value:'off',label:tr('settings.signs.off')}])),
     bindEditor(ctx),
     h(
       'fieldset',

@@ -54,7 +54,7 @@ export class RunHost {
       driver === 'bot'
         ? createAutoplayBrain(seatRole(seat), () => this.session.run)
         : driver === 'companion'
-          ? createCompanionBrain(seatRole(seat))
+          ? createCompanionBrain(seatRole(seat),{depth:this.session.run.options.depth,lead:this.session.run.options.companionLead,getRun:()=>this.session.run})
           : null;
     this.record?.changes.push({ tick: this.session.world.tick, seat, driver, name });
   }
@@ -84,7 +84,7 @@ export class RunHost {
       this.autonomous = autonomous;
       for (const e of this.session.world.party(true))
         if (e.kind === 'companion')
-          e.brain = autonomous ? createAutoplayBrain(e.role!, () => this.session.run) : createCompanionBrain(e.role!);
+          e.brain = autonomous ? createAutoplayBrain(e.role!, () => this.session.run) : createCompanionBrain(e.role!,{depth:this.session.run.options.depth,lead:this.session.run.options.companionLead,getRun:()=>this.session.run});
     }
     const events = this.session.step();
     for (const e of this.session.world.party(true)) if (!e.brain) e.intent.use = [];

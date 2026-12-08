@@ -10,6 +10,12 @@
  *   ├─ combat    role logic (tank / dps rotations; healer picks via a utility selector with commitment)
  *   └─ travel    companions follow in formation; autoplay walks to the run objective or explores
  */
+import {clutchHeld,planGuard,canCleanse,bindThreat} from './planning';
+import { getSlate, type Slate, castKey } from './slate';
+import { ownsKick } from './ownership';
+import { waymake,leads } from './waymaking';
+import { delay } from './slips';
+import { pattern } from '../mechanics/library';
 import { FORMATION } from '../core/party';
 import { getStatus, hasStatusDef } from '../core/registry';
 import { vdist } from '../core/math';
@@ -50,6 +56,9 @@ export class PartyBB extends Blackboard {
   readonly role: Role;
   readonly mode: Mode;
   readonly getRun: () => RunState | null;
+  slate?: Slate;
+  depth?:number; leadSetting?:'auto'|'follow';
+  sinceNeed=new Map<number,number>();
   kit: Kit;
   private kitCount: number;
 
@@ -173,9 +182,17 @@ function perceive(bb: PartyBB): void {
   const { self, world } = bb;
   bb.refreshKit();
   bb.leader = bb.mode === 'autoplay' ? self : chooseAnchor(self, world.party(true), bb.leader);
+  if(bb.depth!==undefined){bb.slate=getSlate(world,bb.depth);if(bb.role!=='tank'&&bb.leadSetting!=='follow'&&!world.party(true).some(m=>m.kind==='player'&&m.role==='tank'))bb.leader=world.party().find(m=>m.role==='tank')??bb.leader;}
   collectThreats(world, self, bb.threats, { swingsAtSelf: watchesSwings(bb) });
   bb.danger = threatAt(bb.threats, self.pos, self.radius + 0.3);
 
+  if(bb.slate&&bb.danger){const s=bb.slate,d=bb.danger,src=world.getEntity(d.srcId),f=s.forecast.find(f=>f.source===d.srcId&&f.member===self.id);const sev=f?.severity??'strike';
+    const fatal=!!f?.fatal||d.damage>=self.hp*.9+self.shield;
+    const id=bb.role==='tank'?(sev==='breaker'?'SL-T3':'SL-T2'):bb.role==='healer'?(sev==='breaker'?'SL-H2':'SL-H1'):(sev==='breaker'?'SL-D2':'SL-D1');
+    const age=src?.action?.t??1;const key=f?.event??d.event??'zone:'+d.srcId;
+    if(age<delay(fatal?'SD-R3':sev==='breaker'?'SD-R2':'SD-R1',bb.depth)&&!fatal)bb.danger=null;
+    else if(s.slips.decide(self.id,key,id,bb.now,self.stats.maxHp,fatal,s.trouble,true)==='taken'&&d.timeLeft>.15)bb.danger=null;
+  }
   if (bb.now < bb.nextPerceive) return;
   bb.nextPerceive = bb.now + PERCEIVE_INTERVAL;
   const anchor = bb.leader && bb.leader.alive ? bb.leader.pos : self.pos;
@@ -292,7 +309,7 @@ function meleeSpot(bb: PartyBB, target: Entity, range: number): Vec2 {
   let dx = self.pos.x - target.pos.x;
   let dz = self.pos.z - target.pos.z;
   const big = target.tier === 'elite' || target.tier === 'miniboss' || target.tier === 'boss';
-  if (bb.role === 'tank' && big) {
+  if (bb.role === 'tank' && (big||bb.slate?.wedges.includes(target.id))) {
     const c = partyCentroid(bb, true);
     if (c) {
       dx = target.pos.x - c.x;
@@ -377,9 +394,10 @@ function tryInterrupt(bb: PartyBB): boolean {
   for (const h of bb.engaged) {
     const a = h.action;
     if (!a || a.phase === 'recovery') continue;
-    if (a.phase === 'windup' && a.t < 0.2) continue;
+    if (a.phase === 'windup' && a.t < (bb.slate?.forecast.some(f=>f.source===h.id&&f.fatal)?.12:.2)) continue;
     const def = findAbility(h, a.abilityId)?.def;
     if (!def || !def.interruptible) continue;
+    if(!ownsKick(bb,h,def))continue;
     const claimBy = h.custom.interruptClaimBy;
     const claimUntil = h.custom.interruptClaimUntil;
     if (typeof claimBy === 'number' && claimBy !== self.id && typeof claimUntil === 'number' && claimUntil > bb.now) continue;
@@ -421,10 +439,11 @@ function tryBrace(bb: PartyBB): boolean {
 
 function tryDefensive(bb: PartyBB): boolean {
   const { self, world, kit } = bb;
+  if(bb.slate&&bb.danger)return false;
   const hp = hpPct(self);
   for (const k of kit.defensives) {
     const threshold = bb.role === 'tank' ? ((k.def.cooldown || 0) <= ROLLING_DEFENSIVE_CD ? 0.7 : 0.5) : 0.35;
-    if (hp > threshold) continue;
+    if (hp > threshold || clutchHeld(bb,k)) continue;
     if (isReady(world, self, k) && fire(world, self, k, { yaw: self.intent.aimYaw, targetId: self.id })) return true;
   }
   return false;
@@ -493,7 +512,7 @@ function partyDanger(bb: PartyBB, k: KitAbility): boolean {
 function trySaveUltimate(bb: PartyBB): boolean {
   const { self, world, kit } = bb;
   const ult = kit.ult;
-  if (!ult || !isSaveUlt(ult) || !isReady(world, self, ult) || !partyDanger(bb, ult)) return false;
+  if (!ult || clutchHeld(bb,ult) || !isSaveUlt(ult) || !isReady(world, self, ult) || !partyDanger(bb, ult)) return false;
   const t = bb.target ?? self;
   return aimAt(bb, ult, t);
 }
@@ -501,7 +520,7 @@ function trySaveUltimate(bb: PartyBB): boolean {
 function tryUltimate(bb: PartyBB, target: Entity): boolean {
   const { self, world, kit } = bb;
   const ult = kit.ult;
-  if (!ult || !isReady(world, self, ult)) return false;
+  if (!ult || clutchHeld(bb,ult) || !isReady(world, self, ult)) return false;
   if (isSaveUlt(ult)) {
     if (trySaveUltimate(bb)) return true;
     // a raise is only ever spent to save the party; a shield / taunt rampart may still open a big fight
@@ -632,7 +651,7 @@ function tryRotation(bb: PartyBB, target: Entity, allowMobility: boolean): boole
   // interrupts are held for casters; a tank whose basic chain lays no primer has only its interrupt to prime with, so
   // it lets that go as a primer while someone else in the party holds an interrupt ready
   const saveInterrupts = castersAround(bb) && !(bb.role === 'tank' && !basicPrimes(bb) && otherInterruptReady(bb));
-  const usable = (k: KitAbility): boolean => !(saveInterrupts && k.interrupt) && isReady(world, self, k);
+  const usable = (k: KitAbility): boolean => !(bb.slate&&bb.role==='dps'&&bb.now-bb.slate.opened<1.5&&k.def.hudTags?.includes('aoe_damage')) && !((saveInterrupts||bb.slate&&target.action)&&k.interrupt) && !clutchHeld(bb,k) && isReady(world,self,k);
   const primed = isPrimed(target);
   if (primed) {
     for (const k of kit.detonators) {
@@ -710,7 +729,7 @@ function fighterCombat(bb: PartyBB): Status {
   if (!target) return FAILURE;
   face(self, target.pos);
   self.custom.aiState = 'fighting';
-  if (!tryInterrupt(bb) && !tryDefensive(bb)) {
+  if (!planGuard(bb) && !tryInterrupt(bb) && !bindThreat(bb) && !tryDefensive(bb)) {
     const acted = (bb.role === 'tank' && tryTaunt(bb, target)) || tryEscape(bb) || trySpecUtility(bb,target) || tryUltimate(bb, target) || tryRotation(bb, target, true);
     if (!acted) basicAttack(bb, target);
   }
@@ -763,8 +782,10 @@ function needOf(bb: PartyBB, ally: Entity): number {
     latch = ally.role === 'tank' ? new Hysteresis(0.28, 0.06) : new Hysteresis(0.2, 0.06);
     bb.needLatch.set(ally.id, latch);
   }
-  const missing = 1 - hpPct(ally);
-  if (!latch.update(missing)) return 0;
+  const missing = 1 - (bb.slate?.effective(ally)??hpPct(ally));
+  if(!latch.update(missing)){bb.sinceNeed.delete(ally.id);return 0;}
+  if(bb.slate){const since=bb.sinceNeed.get(ally.id)??bb.now;bb.sinceNeed.set(ally.id,since);if(!bb.slate.trouble&&bb.slate.effective(ally)>=.35&&bb.now-since<delay('SD-H1',bb.depth))return 0;}
+  if(bb.slate)return Math.min(1.5,missing*(ally.role==='tank'?1.15:ally===bb.self||ally.kind==='player'?1.10:1));
   const roleW = ally.role === 'tank' ? 1.1 : ally.id === bb.self.id ? 1.05 : 1;
   return Math.min(1, missing * roleW);
 }
@@ -783,6 +804,8 @@ function healerFacts(bb: PartyBB): void {
       best = a;
     }
   }
+  if(best&&bb.slate){const s=bb.slate;const second=allies.filter(a=>a!==best).sort((a,b)=>s.effective(a)-s.effective(b))[0];const danger=allies.some(m=>s.effective(m)<.35)||s.forecast.some(f=>f.member===best!.id&&f.fatal);
+    if(second&&bb.kit.healsSingle.some(k=>isReady(world,self,k))&&s.slips.decide(self.id,'heal:'+best.id+':'+bb.sinceNeed.get(best.id),'SL-H3',bb.now,self.stats.maxHp,danger,s.trouble)==='taken')best=second;}
   bb.healTarget = best;
   bb.lowAllies = low;
   bb.downedInCombat = bb.engaged.length > 0 ? world.party(true).filter((e) => e.downed).length : 0;
@@ -880,6 +903,7 @@ function buildHealerSelector(): UtilitySelector<PartyBB> {
  */
 function singleHealOrder(bb: PartyBB, ally: Entity): readonly KitAbility[] {
   const list = bb.kit.healsSingle;
+  if(bb.slate&&bb.self.resource<.3*bb.self.stats.maxResource)return [...list].sort((a,b)=>b.healAmount/Math.max(1,b.def.cost??0)-a.healAmount/Math.max(1,a.def.cost??0));
   if (list.length < 2) return list;
   let big: KitAbility | null = null;
   for (const k of list) if (!big || k.healAmount > big.healAmount) big = k;
@@ -908,7 +932,11 @@ function healerCombat(bb: PartyBB): Status {
   const { self, world, kit } = bb;
   self.custom.aiState = 'healing';
   healerFacts(bb);
-  let acted = tryInterrupt(bb) || trySaveUltimate(bb);
+  const s=bb.slate;
+  let acted=false;
+  const incoming=s?.forecast.filter(f=>f.at-bb.now>=.5&&f.at-bb.now<=1.5).sort((a,b)=>b.loss-a.loss)[0];
+  if(incoming&&s){const ally=world.getEntity(incoming.member);if(ally&&s.slips.decide(self.id,incoming.event,incoming.severity==='breaker'?'SL-H5':'SL-H4',bb.now,self.stats.maxHp,incoming.fatal,s.trouble||world.party().some(m=>s.effective(m)<.35))!=='taken')acted=healOn(bb,[...kit.guardsAlly,...kit.shields],ally)==='fired';}
+  if(!acted)acted = tryInterrupt(bb) || trySaveUltimate(bb);
   if (!acted) {
     const choice = bb.healerSelector.select(bb, bb.now);
     switch (choice?.name) {
@@ -941,7 +969,7 @@ function healerCombat(bb: PartyBB): Status {
       case 'ward': {
         if (bb.wardTarget) {
           // a cleansable debuff is answered with a cleanse first: a shield does not lift it
-          const list = hasCleansable(bb.wardTarget)
+          const list = hasCleansable(bb.wardTarget)&&canCleanse(bb,bb.wardTarget)
             ? [...kit.cleanses, ...kit.shields]
             : kit.shields;
           acted = healOn(bb, list, bb.wardTarget) === 'fired';
@@ -953,7 +981,7 @@ function healerCombat(bb: PartyBB): Status {
     }
   }
   const target = bb.target;
-  if (!acted && target) {
+  if (!acted && target && bb.slate?.phase!=='Spike' && !(bb.slate&&self.resource<.3*self.stats.maxResource && (kit.basic?.def.cost??0)>0)) {
     face(self, target.pos);
     if (!trySpecUtility(bb,target) && !tryRotation(bb, target, false)) basicAttack(bb, target);
   }
@@ -1261,9 +1289,34 @@ function lead(bb: PartyBB): Status {
 
 // ───────────── assembly ─────────────
 
+function heldDuty(bb:PartyBB):Status {
+  if(!bb.slate)return FAILURE;
+  const {self,world}=bb,party=world.party();const host=party.find(e=>e.kind==='player');const companions=party.filter(e=>e.kind==='companion').sort((a,b)=>a.id-b.id);
+  const spread=party.filter(e=>world.hasStatus(e,'st.boss.spread'));
+  if(spread.includes(self)){const centre=party.reduce((p,e)=>({x:p.x+e.pos.x/party.length,z:p.z+e.pos.z/party.length}),{x:0,z:0});const angle=2*Math.PI*party.indexOf(self)/party.length;
+    moveTo(bb,world.nearestWalkable({x:centre.x+Math.sin(angle)*6,z:centre.z+Math.cos(angle)*6},self.radius),.3);return RUNNING;}
+  const gather=party.find(e=>world.hasStatus(e,'st.boss.stack'));
+  if(gather){const point=gather===self?(host??companions.find(e=>e!==self))?.pos:gather.pos;if(point){moveTo(bb,point,.6);return RUNNING;}}
+  for(const h of bb.engaged){const a=h.action;if(!a||a.phase!=='windup'||a.t<.12||!a.telegraph)continue;const row=pattern(findAbility(h,a.abilityId)?.def.pattern);if(row?.id!=='MP-060')continue;
+    const p=a.telegraph.pos;const slots=Math.min(3,party.length);const idx=companions.indexOf(self);if(idx<0||idx>=slots)continue;
+    if(idx===slots-1&&host&&(a.duration-a.t>.7||vdist(host.pos,p)<2.5))continue;
+    const angle=Math.atan2(p.x-(host?.pos.x??h.pos.x),p.z-(host?.pos.z??h.pos.z))+.55*(idx-(slots-2)/2);moveTo(bb,{x:p.x+Math.sin(angle)*1.3,z:p.z+Math.cos(angle)*1.3},.25);return RUNNING;}
+  return FAILURE;
+}
+
 function buildPartyTree(): BtNode<PartyBB> {
   return new ReactiveSelector<PartyBB>([
+    new Action<PartyBB>(bb=>{
+      if(!bb.slate)return FAILURE;
+      const fatal=bb.slate.forecast.find(f=>f.member===bb.self.id&&f.fatal);
+      if(!fatal)return FAILURE;
+      if(bb.self.action&&bb.self.action.phase!=='recovery')bb.world.interrupt(bb.self,{force:true});
+      if(tryInterrupt(bb))return RUNNING;
+      if(fatal.partyFail)return heldDuty(bb);
+      return bb.danger?evade(bb):tryDefensive(bb)?RUNNING:FAILURE;
+    }),
     new Action<PartyBB>(busy),
+    new Action<PartyBB>(heldDuty),
     new ReactiveSequence<PartyBB>([new Condition((bb) => bb.danger !== null), new Action<PartyBB>(evade)]),
     new Action<PartyBB>((bb) => {
       const goal = (bb.self.custom.beatGoal ?? bb.self.custom.roadGoal) as Vec2 | undefined;
@@ -1281,6 +1334,7 @@ function buildPartyTree(): BtNode<PartyBB> {
         if(vdist(hero.pos,goal)>1.3){moveTo(bb,goal,.8);return RUNNING}if(b.type==='carry'&&b.room==='meadows'&&item){setMove(hero,0,0);return RUNNING}return FAILURE}
       return FAILURE;
     }),
+    new Action<PartyBB>(bb=>bb.engaged.length&&leads(bb)?waymake(bb):FAILURE),
     new ReactiveSequence<PartyBB>([new Condition(regroupNeeded), new Action<PartyBB>(regroup)]),
     new ReactiveSequence<PartyBB>([
       new Condition((bb) => bb.target !== null || (bb.role === 'healer' && bb.engaged.length > 0)),
@@ -1293,6 +1347,7 @@ function buildPartyTree(): BtNode<PartyBB> {
         healerFacts(bb);
         if (bb.healTarget && bb.self.action === null) healOn(bb, singleHealOrder(bb, bb.healTarget), bb.healTarget);
       }
+      if(leads(bb)&&waymake(bb)!==FAILURE)return RUNNING;
       return bb.mode === 'autoplay' ? lead(bb) : follow(bb);
     }),
   ]);
@@ -1306,12 +1361,14 @@ class PartyBrain implements Brain {
     private readonly role: Role,
     private readonly mode: Mode,
     private readonly getRun: () => RunState | null,
+    private readonly depth?:number, private readonly leadSetting?:'auto'|'follow',
   ) {}
 
   update(self: Entity, world: IWorld, dt: number): void {
     resetIntent(self);
     if (!this.bb || this.bb.self !== self || this.bb.world !== world) {
       this.bb = new PartyBB(self, world, this.role, this.mode, this.getRun);
+      this.bb.depth=this.depth;this.bb.leadSetting=this.leadSetting;
       this.tree = new BehaviorTree(buildPartyTree(), this.bb);
     }
     if (!self.alive || self.downed) return;
@@ -1323,8 +1380,8 @@ class PartyBrain implements Brain {
 }
 
 /** AI companion for a party role: follows the player, engages only what the party is fighting. */
-export function createCompanionBrain(role: Role): Brain {
-  return new PartyBrain(role, 'companion', () => null);
+export function createCompanionBrain(role: Role, opts:{depth?:number;lead?:'auto'|'follow';getRun?:()=>RunState|null}={}): Brain {
+  return new PartyBrain(role, 'companion', opts.getRun??(()=>null),opts.depth,opts.lead);
 }
 
 /** Drives the player entity (headless runs, attract mode): leads to the objective and clears what it meets. */

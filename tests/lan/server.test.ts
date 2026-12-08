@@ -457,5 +457,6 @@ test('revision 6 host refuses otherwise identical earlier rules',async()=>{
   assert.equal(room.join({...hello('Earlier rules'),contentHash:rulesFingerprint(2)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 5'),contentHash:rulesFingerprint(5)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 4'),contentHash:rulesFingerprint(4)},()=>{}),'version');
+  assert.equal(room.join({...hello('Earlier rules 6'),contentHash:rulesFingerprint(6)},()=>{}),'version');
   assert.equal(typeof room.join(hello('Current rules'),()=>{}),'number');
 });

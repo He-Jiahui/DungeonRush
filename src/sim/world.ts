@@ -1,3 +1,4 @@
+import { watchMechanics,pointAbilities } from '../mechanics/abilities';
 import { hardControl, protectedControl, immuneToMaterial } from './materialStatuses';
 import { BODY_CAP, engaged, collapse, gatheringDeath, resetChainIfQuiet } from './gathering';
 import { collectZones, rankedDamageMod, type DamageMod, CRIT_ZONE, steadyCrit, resolveHit, gatherZone, compoundZone } from '../core/damage';
@@ -39,7 +40,7 @@ interface Scheduled { at: number; seq: number; fn: () => void }
  * break window earned by filling their poise bar.
  */
 function ccImmune(target: Entity, statusId: string, def: StatusDef): boolean {
-  if (target.tier !== 'boss' && target.tier !== 'miniboss') return false;
+  if (target.tier !== 'boss' && target.tier !== 'miniboss' && !target.tags.includes('rank.great')) return false;
   return statusId !== ST_STAGGERED && (!!def.stun || !!def.root || !!def.silence);
 }
 
@@ -85,10 +86,11 @@ export class World implements IWorld {
   /** serial of the effect application currently running (0 = direct API call) */
   currentSerial = 0;
 
-  constructor(layout: DungeonLayout, seed: number) {
+  constructor(layout: DungeonLayout, readonly seed: number) {
     this.layout = layout;
     this.rng = makeRng(seed);
     this.grid = new Grid(layout);
+    watchMechanics(this);
   }
 
   // ───────────── events / scheduling ─────────────
@@ -268,7 +270,7 @@ export class World implements IWorld {
     e.specId = spec.specId;
     e.air=0;
     e.classKey = spec.classKey ?? spec.role;
-    e.abilities = this.abilityStates(spec.abilities);
+    e.abilities = this.abilityStates(!spec.isPlayer && spec.role==='tank'?[...spec.abilities,...pointAbilities]:spec.abilities);
     e.loadout = { ...spec.loadout };
     e.visual = spec.visual;
     e.tags = ['party', ...spec.flags];
@@ -287,10 +289,11 @@ export class World implements IWorld {
     const hpMult = finiteOr(opts.hpMult ?? 1, 1);
     const dmgMult = finiteOr(opts.dmgMult ?? 1, 1);
     let base = defaultStats({ critBonus: 0, ...def.stats });
+    if(opts.tags?.includes('rank.great'))base.poise*=2;
     base.maxHp *= hpMult;
     base.power *= dmgMult;
     base = applyStatMods(base, opts.extraMods ?? []);
-    const e = this.baseEntity('enemy', 'hostile', def.id, def.name, base, pos, opts.yaw ?? 0, def.radius);
+    const e = this.baseEntity('enemy', 'hostile', def.id, def.name, base, pos, opts.yaw ?? 0, def.radius*(opts.tags?.includes('rank.great')?1.35:1));
     e.tier = def.tier;
     e.traits = def.traits;
     if(e.traits?.length)this.gatheringEnabled=true;
@@ -299,15 +302,16 @@ export class World implements IWorld {
     if (def.brainParams?.wakeRadius !== undefined) e.custom.wakeRadius=clamp(Number(def.brainParams.wakeRadius),6,8);
     e.custom.postYaw=e.yaw;
     e.stance = def.traits?.includes('dormant') ? 'dormant' : def.traits?.includes('hold') ? 'hold' : undefined;
-    e.abilities = this.abilityStates(def.abilities.map((id) => getAbility(id)));
+    e.abilities = this.abilityStates([...new Set([...def.abilities,...(opts.abilities??[])])].map((id) => getAbility(id)));
     for (const [trait,id] of [['caller','mw.call'],['summoner','mw.summon']] as const) {
       if (def.traits?.includes(trait)) e.abilities.push(...this.abilityStates([getAbility(id)]));
     }
+    if(opts.abilities?.length)e.custom.overlayAbilities=opts.abilities;
     e.packId = opts.packId ?? null;
     e.inCombat = opts.inCombat ?? false;
     e.aggroRadius = def.aggroRadius;
     e.forces = opts.forces ?? def.forces;
-    e.knockbackImmune = rooted || (def.knockbackImmune ?? (def.tier === 'boss' || def.tier === 'miniboss'));
+    e.knockbackImmune = opts.tags?.includes('rank.great') || rooted || (def.knockbackImmune ?? (def.tier === 'boss' || def.tier === 'miniboss'));
     e.visual = def.visual;
     if (!def.visual.surface && (def.family==='graven' || def.family==='lingerer')) {
       const skin=def.family==='graven'?'stone':def.faction?.startsWith('ember.')?'ghost_fire':def.faction?.startsWith('tide.')?'ghost_water':'ghost';
@@ -599,13 +603,18 @@ export class World implements IWorld {
       targetShielded:target.shield>0,targetHpFrac:target.hp/target.stats.maxHp,targetMarks:marks,selfMarks:new Set(src.statuses.map(s=>s.id))});
   }
 
-  damageInternal(src: Entity | null, target: Entity, amount: number, opts: DamageOpts, redirected=false): DamageResult {
+  estimateLoss(src: Entity,target: Entity,strike: number,def: AbilityDef): number {
+    return this.damageInternal(src,target,strike,{abilityId:def.id,school:def.school,canCrit:false},false,true).dealt;
+  }
+
+  damageInternal(src: Entity | null, target: Entity, amount: number, opts: DamageOpts, redirected=false, preview=false): DamageResult {
     const res: DamageResult = { dealt: 0, absorbed: 0, dodged: false, killed: false };
     if (target.custom.routing || (target.custom.moonCover && opts.abilityId==='boss.eclipsed.dark')) return res;
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return res;
     if(target.custom.coldHand && /slag|fire|pour/.test(opts.abilityId??''))amount*=.75;
     const school: School = opts.school ?? 'physical';
     if (target.invulnerable) {
+      if (preview) return res;
       res.dodged = true;
       const r = this.rt(target);
       if (!opts.dot && (this.currentSerial === 0 || r.lastDodgeSerial !== this.currentSerial)) {
@@ -623,8 +632,8 @@ export class World implements IWorld {
         const next = getStatus(instance.id).nextHit;
         if (!next) continue;
         compound.push((next.multiplier ?? 1) - 1);
-        if (--instance.stacks <= 0) this.removeStatus(attacker, instance.id);
-        if (next.effects) this.applyEffects(attacker, next.effects, {target, abilityId: instance.id});
+        if (!preview && --instance.stacks <= 0) this.removeStatus(attacker, instance.id);
+        if (!preview && next.effects) this.applyEffects(attacker, next.effects, {target, abilityId: instance.id});
       }
       for (const mark of target.statuses) {
         const bonus = getStatus(mark.id).finisherBonus;
@@ -658,7 +667,7 @@ export class World implements IWorld {
         const link = getStatus(s.id).redirect, protector = s.srcId === null ? undefined : this.byId.get(s.srcId);
         if (!link || !protector?.alive || protector === target || protector.team !== target.team) continue;
         const share = probe.preGuard * clamp(link.pct, 0, 1);
-        if (share > 0) this.damageInternal(src, protector, share, {...opts, raw: true, canCrit: false, knockback: 0, stagger: 0}, true);
+        if (!preview && share > 0) this.damageInternal(src, protector, share, {...opts, raw: true, canCrit: false, knockback: 0, stagger: 0}, true);
         strike = amount * (1 - clamp(link.pct, 0, 1));
         break;
       }
@@ -668,6 +677,7 @@ export class World implements IWorld {
       compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: target.bared,
       armor: opts.ignoreArmor ? 0 : clamp(target.stats.armor, -1, ARMOR_CAP), taken: sceneTaken, shield: target.shield});
 
+    if (preview) return {dealt:hit.hp,absorbed:hit.absorbed,dodged:false,killed:hit.hp>=target.hp};
     const r = this.rt(target);
     let absorbed = 0;
     let absorbs: Extract<TallySignal, {type:'damage'}>['absorbs'];
@@ -934,6 +944,7 @@ export class World implements IWorld {
       return false;
     }
     const st = e.abilities.find((s) => s.def.id === a.abilityId);
+    if(st?.def.pattern==='MP-034' && e.shield>0 && !opts.force)return false;
     const interruptible = st ? !!st.def.interruptible : false;
     if (!interruptible && !opts.force) return false;
     const lockout = opts.lockout ?? (opts.force ? 0 : INTERRUPT_LOCKOUT);

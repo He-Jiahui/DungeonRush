@@ -1,3 +1,6 @@
+import {signStrip} from '../mechanics/signs';
+import {atlasSigns} from '../ui/glyphs/mech';
+import {pattern,severityOf,bandOf} from '../mechanics/library';
 import { t as tr } from '../i18n';
 import * as THREE from 'three';
 import type { ReplicatedEntity, Team, WorldView, ResolvedShape, School, Settings, SimEvent, Vec2, Zone } from '../core/types';
@@ -1370,7 +1373,7 @@ export class FxSystem {
     return st;
   }
 
-  update(world: WorldView, simDt: number, realDt: number, alpha: number): void {
+  update(world: WorldView, simDt: number, realDt: number, alpha: number, depth=1): void {
     this.frame++;
     const player = world.getEntity(this.playerId);
     if (player) this.focus = player.pos;
@@ -1440,6 +1443,13 @@ export class FxSystem {
       if (!v.group.visible) continue;
       // telegraphs (exact resolved shapes from the sim)
       const a = e.alive ? e.action : null;
+      if (a?.telegraph && a.phase==='windup' && e.team==='hostile') {
+        const ab=e.abilities.find(st=>st.def.id===a.abilityId)?.def;const pat=pattern(ab?.pattern);
+        if(pat){const sev=severityOf(pat,bandOf(depth),ab),extra=sev==='knell'?2:sev==='breaker'?1:0;
+          for(let k=1;k<=extra;k++){const shape={...a.telegraph};if(shape.radius)shape.radius+=.16*k;if(shape.outer)shape.outer+=.16*k;if(shape.range)shape.range+=.16*k;if(shape.width)shape.width+=.32*k;
+            D.next()?.look(DS.target,C1.setHex(DANGER_RIM),C2.setHex(DANGER_RIM),1,.9,{layer:4}).resolved(shape);}
+          if(extra){const pos=a.telegraph.pos;this.d.glyphs.add(pos.x,v.gy+.18,pos.z,.5,42+atlasSigns.indexOf(pat.signs[0]),C1.setHex(0xff5a36),1);}}
+      }
       if (a && (a.phase === 'windup' || a.phase === 'channel')) {
         const sig = playerSignature(a.abilityId);
         if (e.team === 'party' && sig) {
@@ -1500,6 +1510,9 @@ export class FxSystem {
           if (dPl < 14) this.d.camera.addTrauma(0.06 * (1 - dPl / 14));
         }
       }
+      if(player&&e.team==='hostile'&&e.alive&&this.distToPlayer(v.x,v.z)<=30){const mode=this.d.settings().enemySigns;const signs=signStrip(e,player.role??'dps',depth,'plate',player.targetId===e.id,mode);
+        const crest=e.tags.includes('rank.great')?'mech.rank.great':e.tags.includes('rank.duty')?'mech.rank.duty':null;
+        if(crest&&mode!=='off')signs.unshift(crest);signs.forEach((token,i)=>{const dx=(i-(signs.length-1)/2)*.38;this.d.glyphs.add(v.x+dx*Math.cos(this.d.camera.yaw),v.topY()+.55,v.z-dx*Math.sin(this.d.camera.yaw),.34,42+atlasSigns.indexOf(token),C1.setHex(0xff5a36),.94);});}
       const dormant = e.statuses.some((s) => s.id === 'st.e.dormant');
       if (e.alive && dormant && this.distToPlayer(v.x, v.z) <= 14) {
         D.next()

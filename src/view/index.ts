@@ -335,7 +335,7 @@ class View implements IView {
     this.decals.begin();
     this.glyphs.begin();
     this.fx.begin();
-    this.fx.update(world, sdt, rdt, alpha);
+    this.fx.update(world, sdt, rdt, alpha,session.options.depth);
     this.fx.end();
     const gov = this.fx.clarity,
       att = gov.attention;

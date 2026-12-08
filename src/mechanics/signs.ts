@@ -1,0 +1,61 @@
+import type { ReplicatedEntity, Role, Settings } from '../core/types';
+import { getEnemy, hasEnemy, hasStatusDef, getStatus } from '../core/registry';
+import { pattern, severityOrder, bandOf, severityOf } from './library';
+const seatSigns = {
+  tank: ['maul', 'cleft', 'fray', 'rage', 'ward'],
+  healer: ['rot', 'burst', 'drain', 'snare', 'share'],
+  dps: ['cast', 'muster', 'spur', 'ward', 'hunt'],
+};
+export function entityPatterns(e: ReplicatedEntity) {
+  return [
+    ...new Set([
+      ...e.abilities.map((a) => a.def.pattern),
+      ...(hasEnemy(e.defId) ? (getEnemy(e.defId).patterns ?? []) : []),
+      ...e.tags.filter((t) => t.startsWith('pattern.')).map((t) => t.slice(8)),
+      ...e.statuses.map((s) => (hasStatusDef(s.id) ? getStatus(s.id).pattern : undefined)),
+    ]),
+  ].flatMap((id) => {
+    const r = pattern(id);
+    return r ? [r] : [];
+  });
+}
+export function signStrip(
+  e: ReplicatedEntity,
+  role: Role,
+  depth: number,
+  place: 'plate' | 'target' | 'boss',
+  targeted: boolean,
+  settings: Settings['enemySigns'] = 'all',
+) {
+  const special = e.tags.includes('rank.duty'),
+    elite = e.tier === 'elite' || e.tier === 'miniboss' || e.tier === 'boss',
+    live =
+      e.action && e.action.phase !== 'recovery'
+        ? e.abilities.find((a) => a.def.id === e.action!.abilityId)?.def.pattern
+        : null;
+  if (
+    settings === 'off' ||
+    (settings === 'elite' && !special && !elite) ||
+    (place === 'plate' && !targeted && !special && !elite && !live)
+  )
+    return [];
+  const cap = place === 'target' ? 5 : place === 'boss' ? 6 : elite ? 3 : special ? 2 : 1;
+  const candidates = entityPatterns(e)
+    .filter((r) => place !== 'plate' || targeted || special || elite || r.id === live)
+    .flatMap((row) =>
+      row.signs.map((id) => ({
+        id,
+        row,
+        live: row.id === live,
+        sev: severityOrder.indexOf(
+          severityOf(row, bandOf(depth), e.abilities.find((a) => a.def.pattern === row.id)?.def),
+        ),
+        seat: seatSigns[role].includes(id.slice(10)),
+      })),
+    );
+  candidates.sort(
+    (a, b) => +b.live - +a.live || b.sev - a.sev || +b.seat - +a.seat || a.row.id.localeCompare(b.row.id),
+  );
+  const ids = [...new Set(candidates.map((x) => x.id))];
+  return ids.length <= cap ? ids : [...ids.slice(0, cap - 1), 'mech.sign.more'];
+}

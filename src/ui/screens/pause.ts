@@ -1,3 +1,4 @@
+import {buildFolio} from './folio';
 import { dungeonName } from '../content';
 import { t as tr } from '../../i18n';
 /** Pause overlay: Resume, Settings, How to Play, Abandon run (confirmed). */
@@ -8,11 +9,12 @@ import { buildHowTo } from './howto';
 import { buildSettings } from './settings';
 import { LedgerPage } from './ledger';
 
-type PausePage = 'root' | 'settings' | 'howto' | 'ledger';
+type PausePage = 'root' | 'settings' | 'howto' | 'ledger' | 'folio';
 
 export class PauseScreen {
   readonly el: HTMLElement;
   private page: PausePage = 'root';
+  private returnPage:PausePage='root';
   private ledger?: LedgerPage;
   updateLedger() { this.ledger?.refresh(); }
 
@@ -29,13 +31,14 @@ export class PauseScreen {
   back(): boolean {
     if (this.page === 'root') return false;
     this.ctx.sfx('click');
-    this.page = 'root';
+    this.page = this.page==='folio'?this.returnPage:'root';
     this.render();
     return true;
   }
 
   private go(page: PausePage): void {
     this.ctx.sfx('click');
+    if(page==='folio')this.returnPage=this.page;
     this.page = page;
     this.render();
   }
@@ -54,8 +57,8 @@ export class PauseScreen {
     ctx.tip.hide();
     this.ledger=undefined;
     if (this.page !== 'root') {
-      const title = this.page === 'ledger' ? tr('pause.ledger') : this.page === 'settings' ? tr('pause.settings') : tr('pause.howToPlay');
-      const body = this.page === 'ledger' && app.session ? (this.ledger=new LedgerPage(ctx,app.session)).el : this.page === 'settings' ? buildSettings(ctx, { allowReset: false }) : buildHowTo(ctx);
+      const title = this.page==='folio'?tr('folio.title'):this.page === 'ledger' ? tr('pause.ledger') : this.page === 'settings' ? tr('pause.settings') : tr('pause.howToPlay');
+      const body = this.page==='folio'?buildFolio(ctx,true):this.page === 'ledger' && app.session ? (this.ledger=new LedgerPage(ctx,app.session)).el : this.page === 'settings' ? buildSettings(ctx, { allowReset: false,openFolio:()=>this.go('folio') }) : buildHowTo(ctx);
       this.el.replaceChildren(h('div', { class: 'dr-panel dr-pause-sub is-' + this.page, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
         h('header', { class: 'dr-sub-head' },
           h('button', { class: 'dr-btn', type: 'button', 'data-autofocus': '', onclick: () => this.back() }, tr('pause.back')),
@@ -84,6 +87,7 @@ export class PauseScreen {
           },
         }, tr('pause.resume')),
         h('button', { class: 'dr-btn', type: 'button', onclick: () => this.go('settings') }, tr('pause.settings')),
+        h('button',{class:'dr-btn',type:'button',onclick:()=>this.go('folio')},tr('pause.folio')),
         s?h('button', { class: 'dr-btn', type: 'button', 'data-k':'pause-ledger', onclick: () => this.go('ledger') }, tr('pause.ledger')):null,
         h('button', { class: 'dr-btn', type: 'button', onclick: () => this.go('howto') }, tr('pause.howToPlay')),
         lan?h('button',{class:'dr-btn',type:'button',onclick:()=>app.exitRun()},tr('lan.leave')):null,

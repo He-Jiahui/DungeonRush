@@ -1,7 +1,7 @@
 import type { ClassKey, GearSlot, PartyMode } from '../../core/types';
 import type { UiCtx } from '../context';
 
-export type HubTab = 'play' | 'skills' | 'records' | 'talents' | 'gear' | 'settings' | 'howto';
+export type HubTab = 'play' | 'skills' | 'folio' | 'records' | 'talents' | 'gear' | 'settings' | 'howto';
 export type GearSort = 'rarity' | 'ilvl' | 'slot' | 'new';
 
 /** hub selections that survive tab switches and runs (the profile keeps the persistent subset) */

@@ -126,8 +126,8 @@ export class Hud {
     this.tally.update(dt, session, showTally && !this.el.hidden);
     this.player.update(dt, session);
     this.party.update(dt, session);
-    this.boss.update(dt, session);
-    this.target.update(dt, session);
+    this.boss.update(dt, session,this.ctx.app.profile.settings.enemySigns);
+    this.target.update(dt, session,this.ctx.app.profile.settings.enemySigns);
     this.runPanel.update(session);
     this.announcer.update(dt);
     const low = p.alive && !p.downed && p.hp / Math.max(1, p.stats.maxHp) < 0.3;

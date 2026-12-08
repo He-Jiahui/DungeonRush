@@ -1,3 +1,4 @@
+import {commitFolio} from '../meta/folio';
 import type { ClassPick, PartySeat, IApp, RewardSummary, RunResult, Intent } from '../core/types';
 import { catalogHash, contentHash } from '../net/contentHash';
 import { PROTOCOL } from '../net/protocol';
@@ -238,7 +239,7 @@ export class LanMode {
           makeRng(Date.now() >>> 0),
           m.runId,
         );
-        if (!alreadyPaid && !reward.unrewarded) this.app.meta.saveProfile(this.app.profile);
+        if (!alreadyPaid && !reward.unrewarded) {if(this.session)commitFolio(this.session,this.app.profile);this.app.meta.saveProfile(this.app.profile); }
         if (alreadyPaid) {
           this.exit();
           return;

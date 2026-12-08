@@ -181,6 +181,7 @@ export function createAffixRuntime(ids: readonly string[], ctx: AffixContext): A
   const has = (id: string): boolean => ids.includes(id);
   const { world } = ctx;
   const warded = new Set<number>();
+  let kitGnaw=false;
   let swellTimer = GROUNDSWELL_FIRST;
   let swellWasInCombat = false;
   let cornerTimer = 0;
@@ -268,14 +269,16 @@ export function createAffixRuntime(ids: readonly string[], ctx: AffixContext): A
 
   return {
     ids,
-    wantsDamage: has('affix.gnaw'),
+    get wantsDamage(){return has('affix.gnaw')||kitGnaw;},
     onHostileSpawn(e) {
-      if (has('affix.aegis')) ward(e);
+      if (has('affix.aegis')||e.tags.includes('pattern.MP-038')) ward(e);
+      if(e.tags.includes('pattern.MP-086'))kitGnaw=true;
     },
     onHostileReset(e) {
       // a reset strips shields and statuses: re-ward without treating the lost ward as broken
       warded.delete(e.id);
-      if (has('affix.aegis')) ward(e);
+      if (has('affix.aegis')||e.tags.includes('pattern.MP-038')) ward(e);
+      if(e.tags.includes('pattern.MP-086'))kitGnaw=true;
     },
     onHostileDeath(e, pos) {
       if (e.defId === QUINTAIN_ID || !ctx.live() || isSummon(e) || isBoss(e)) return;
@@ -294,14 +297,15 @@ export function createAffixRuntime(ids: readonly string[], ctx: AffixContext): A
       const src = world.getEntity(ev.srcId);
       const target = world.getEntity(ev.targetId);
       if (!src || !target || src.team !== 'hostile' || target.team !== 'party' || !target.alive) return;
+      if(!has('affix.gnaw')&&!src.tags.includes('pattern.MP-086'))return;
       world.applyStatus(target, 'st.affix.gnaw', { srcId: src.id, stacks: 1 });
     },
     update(dt) {
       if (!ctx.live()) return;
-      if (has('affix.aegis')) updateAegis();
+      if (warded.size) updateAegis();
       if (has('affix.groundswell')) updateGroundswell(dt);
       if (has('affix.cornered')) updateCornered(dt);
-      if (has('affix.gnaw')) updateGnaw(dt);
+      if (has('affix.gnaw')||kitGnaw) updateGnaw(dt);
     },
   };
 }

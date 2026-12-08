@@ -1,3 +1,4 @@
+import {registerMechanicAbilities} from '../mechanics/abilities';
 import { registerGathering } from '../sim/gathering';
 import { registerRoadFighters } from './roadRoster';
 /**
@@ -18,6 +19,7 @@ export { MELEE_SLOT_CAP, meleeSlotHolders } from './slots';
  */
 export function registerAi(): void {
   if (hasBrain('ai.melee')) return;
+  registerMechanicAbilities();
   registerGathering();
   registerStatuses(ENEMY_STATUSES);
   registerStatuses(MOON_ENEMY_STATUSES);

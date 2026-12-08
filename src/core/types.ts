@@ -372,6 +372,8 @@ export const HUD_ROLE_TAGS = [
 export type HudRoleTag = typeof HUD_ROLE_TAGS[number];
 
 export interface AbilityDef {
+  pattern?: string;
+  severity?: import('../mechanics/library').Severity;
   circuit?:{radius:number;maxTargets:number};
   /** Required on player skills; enemy abilities do not appear on the action bar. */
   hudTags?: readonly HudRoleTag[];
@@ -472,6 +474,7 @@ export interface ResolvedShape {
 // ───────────────────────────── statuses ─────────────────────────────
 
 export interface StatusDef {
+  pattern?: string;
   surface?: (typeof SURFACE_OVERLAYS)[number];
   surfaceBy?: 'stacks';
   onMaxStacks?: string;
@@ -700,6 +703,7 @@ export type CreatureTrait = 'dormant' | 'hold' | 'patrol' | 'ambush' | 'caller' 
                    | 'bond' | 'aura' | 'split' | 'rooted' | 'flee' | 'herd';
 
 export interface EnemyDef {
+  patterns?: string[];
   kind?: CreatureKind;
   faction?: string;
   family?: string;
@@ -728,6 +732,7 @@ export interface EnemyDef {
 }
 
 export interface SpawnOpts {
+  abilities?: string[];
   yaw?: number;
   packId?: number | null;
   /** multipliers from depth / party scaling / affixes */
@@ -1040,6 +1045,8 @@ export interface ProjectileSpec {
 }
 
 export interface IWorld {
+  readonly seed: number;
+  estimateLoss(src:Entity,target:Entity,strike:number,def:AbilityDef):number;
   partyMode?: PartyMode;
   bloodKinship?: boolean;
   gatheringEnabled?: boolean;
@@ -1259,6 +1266,9 @@ export interface RoleProgress {
   gear: Record<GearSlot, Item | null>;
 }
 export interface Settings {
+  companionLead?: 'auto'|'follow';
+  enemySigns?: 'all'|'elite'|'off';
+  folioEntries?: 'found'|'all';
   bindMode?: 'classic'|'numbers'|'hybrid'|'custom';
   customBinds?: import('./bindSettings').CustomBinds;
   tally?: TallyPreferences;
@@ -1293,6 +1303,7 @@ export interface TallyPreferences {
   mode: import('../tally/types').TallyMode; view: 'party'|'mine'|'hidden'; span: 'fight'|'run';
 }
 export interface Profile {
+  folio?: import('../meta/folio').Folio;
   skillPresets: Record<string, SkillPreset[]>;
   sortiePreset: Record<string, string>;
   records: Record<string, SealRecord>;
@@ -1378,6 +1389,7 @@ export interface IMeta {
 
 export type PartyMode = 'party' | 'solo';
 export interface RunOptions {
+  companionLead?: 'auto'|'follow';
   spec?:SpecIndex; loadout?:string[]; companionSpecs?:Partial<Record<PartySeat,SpecIndex>>;
   seat?: PartySeat; lanSeats?: CompanionPicks;
   dungeonId: string;
@@ -1396,6 +1408,7 @@ export interface RunOptions {
 }
 
 export interface AffixDef {
+  pattern?: string;
   id: string;
   name: string;
   description: string;

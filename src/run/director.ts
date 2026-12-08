@@ -4,6 +4,9 @@ import { BeatRoom } from './beats/encounter';
 import { scriptFor, shapeFor } from './beats/scripts';
 import type { BeatGrade, BeatType } from './beats/types';
 import type { Encounter } from './beats/parts';
+import {makeRng,hashString} from '../core/math';
+import { planPack,type Body } from '../mechanics/packs';
+import {bandOf} from '../mechanics/library';
 import { BODY_CAP, chainPack, cue, engaged } from '../sim/gathering';
 import { validatePatrol } from './patrol';
 import { wildernessRuntime } from './wilderness';
@@ -76,7 +79,7 @@ const FIRST_PACK_ID = 1000;
 const BOSS_CHECKPOINT_OFFSET = 4;
 
 interface PackCtl {
-  pending?: { id: string; pos: Vec2 }[];
+  pending?: { id: string; pos: Vec2; opts?: SpawnOpts }[];
   revealAt?: number;
   target?: number;
   courtAt?: number;
@@ -96,6 +99,7 @@ interface WaveCtl {
   /** the fewest forces this wave can bring: the smallest roll at the lowest adaptive budget */
   minimum: number;
   pending: string[];
+  bodyOpts?:SpawnOpts[];
   portals: Vec2[];
   slots?: Vec2[][];
   members: number[];
@@ -161,6 +165,9 @@ class RunDirector implements IRunDirector {
   private readonly world: IWorld;
   private readonly bp: Blueprint;
   private readonly rng: Rng;
+  private metPatterns=new Set<string>();
+  private greatCount=0;
+  private readonly mechanicRng:Rng;
   private readonly rooms: RoomCtl[] = [];
   private readonly cellRoom: Int16Array;
   private readonly memberOf = new Map<number, Membership>();
@@ -189,7 +196,8 @@ class RunDirector implements IRunDirector {
 
   constructor(world: IWorld, options: RunOptions) {
     this.world = world;
-    world.partyMode = options.partyMode;
+    this.mechanicRng=makeRng(world.seed^hashString('aem.packs'));
+    world.partyMode=options.partyMode;
     this.adaptive = new AdaptiveDirector(options.partyMode);
     this.bp = getBlueprint(options.dungeonId);
     this.rng = world.rng.fork('run.director');
@@ -421,10 +429,18 @@ class RunDirector implements IRunDirector {
   private spawnHostile(id: string, pos: Vec2, opts: SpawnOpts): Entity {
     const e = this.world.spawnEnemy(id, this.world.nearestWalkable(pos, this.bodyRadius(id)), opts);
     e.custom.aggression = 1 + this.state.scaling.adaptive;
+    if(opts.abilities?.includes('mw.summon')){const minion=Object.values(this.bp.tables).flatMap(t=>t.entries).find(entry=>getEnemy(entry.id).tier==='minion');if(minion)e.custom.overlaySummon=minion.id;}
+    e.custom.band=bandOf(this.state.options.depth);
     this.affixes.onHostileSpawn(e);
     return e;
   }
 
+  private compose(ids:string[],room:RoomCtl,table:SpawnTable,spec:Pick<PackSpec,'patrol'|'court'|'elite'|'recipe'>,recipe?:number):Body[] {
+    const options=this.state.options, fraction=this.bp.rooms.findIndex(r=>r.id===room.spec.id)/Math.max(1,this.bp.rooms.length-1),band=bandOf(options.depth);
+    const bodies=planPack(ids,{depth:options.depth,phase:fraction<1/3?'Approach':fraction<2/3?'Middle':'Threshold',solo:options.partyMode==='solo',small:this.world.party(true).length<=3,patrol:!!spec.patrol,court:!!spec.court,elite:spec.elite,eliteId:table.elite.id,recipe:spec.recipe?Number(spec.recipe.slice(3)):recipe,greatLeft:[0,1,2,2][band-1]-this.greatCount,met:this.metPatterns,authoredCap:table.maxCount<7?table.maxCount:undefined},this.mechanicRng);
+    if(bodies.some(b=>b.opts.tags?.includes('rank.great')))this.greatCount++;return bodies;
+  }
+  private ranked(base:SpawnOpts,rank:SpawnOpts):SpawnOpts{return {...base,...rank,hpMult:(base.hpMult??1)*(rank.hpMult??1),dmgMult:(base.dmgMult??1)*(rank.dmgMult??1),tags:[...(base.tags??[]),...(rank.tags??[])]};}
   private spawnPacks(): void {
     const layout = this.world.layout;
     if (this.bp.packs.filter((p) => p.patrol).length > 1) throw new Error('Only one patrol per dungeon');
@@ -472,21 +488,23 @@ class RunDirector implements IRunDirector {
       if (spec.ambush || spec.patrol || spec.court) this.world.gatheringEnabled = true;
       const table = this.table(spec.table);
       const ids = rollComposition(table, spec.budget, !!spec.elite, this.rng, spec.lead);
+      const bodies=spec.ambush?ids.map(id=>({id,opts:{} as SpawnOpts})):this.compose(ids,room,table,spec);
       const pack: PackCtl = { room, spec, packId: this.nextPackId++, members: [], forces: 0 };
       const facing = spec.facing ?? yawTo(spec.at, room.def.entry);
-      const slots = formation(spec.at, ids.length, this.rng, { ...spec, facing }, ids);
-      ids.forEach((id, k) => {
-        pack.forces += getEnemy(id).forces;
-        if (spec.ambush && k > 0) (pack.pending ??= []).push({ id, pos: slots[k] });
-        else this.placeMember(pack, id, slots[k], facing);
+      const originalSlots=formation(spec.at,ids.length,this.rng,{...spec,facing},ids);
+      const slots=bodies.length===ids.length?originalSlots:formation(spec.at,bodies.length,this.mechanicRng,{...spec,facing},bodies.map(b=>b.id));
+      bodies.forEach(({id,opts}, k) => {
+        pack.forces += opts.forces??getEnemy(id).forces;
+        if (spec.ambush && k>0) (pack.pending ??= []).push({id,pos:slots[k],opts});
+        else this.placeMember(pack,id,slots[k],facing,opts);
       });
       room.packs.push(pack);
     }
   }
 
-  private placeMember(pack: PackCtl, id: string, pos: Vec2, facing: number): Entity {
-    const { room, spec } = pack;
-    const e = this.spawnHostile(id, pos, this.spawnOpts(pack.packId, facing, false, 'pack'));
+  private placeMember(pack:PackCtl,id:string,pos:Vec2,facing:number,opts:SpawnOpts={}):Entity {
+    const {room,spec}=pack;
+    const e=this.spawnHostile(id,pos,this.ranked(this.spawnOpts(pack.packId,facing,false,'pack'),opts));
     // A jackal concealed in a tuft waits until the party is within 9 m. Arena waves are already engaged.
     if (id === 'mob.steppe.herd.jackal') e.aggroRadius = 9;
     e.custom.room = spec.room;
@@ -508,14 +526,14 @@ class RunDirector implements IRunDirector {
     return e;
   }
 
-  private updateGathering(room: RoomCtl): void {
-    const w = this.world;
-    for (const pack of room.packs) {
-      if (pack.pending?.length && pack.revealAt !== undefined && w.time >= pack.revealAt) {
-        while (pack.pending.length && engaged(w).length < BODY_CAP) {
-          const body = pack.pending.shift()!;
-          const e = this.placeMember(pack, body.id, body.pos, pack.spec.facing ?? yawTo(pack.spec.at, room.def.entry));
-          w.alertPack(e, pack.target ?? this.player.id);
+  private updateGathering(room:RoomCtl):void {
+    const w=this.world;
+    for(const pack of room.packs){
+      if(pack.pending?.length && pack.revealAt!==undefined && w.time>=pack.revealAt){
+        while(pack.pending.length && engaged(w).length<BODY_CAP){
+          const body=pack.pending.shift()!;
+          const e=this.placeMember(pack,body.id,body.pos,pack.spec.facing ?? yawTo(pack.spec.at,room.def.entry),body.opts);
+          w.alertPack(e,pack.target ?? this.player.id);
         }
       }
       if (!pack.spec.court?.head) continue;
@@ -639,6 +657,7 @@ class RunDirector implements IRunDirector {
   }
 
   private onWorldEvent(ev: SimEvent): void {
+    if(ev.type==='abilityStart'){const e=this.world.getEntity(ev.id);if(e?.team==='hostile'){const p=e.abilities.find(a=>a.def.id===ev.abilityId)?.def.pattern;if(p){const asks=new Set(this.world.hostiles().filter(h=>h.inCombat).flatMap(h=>h.abilities.flatMap(a=>a.def.pattern?[a.def.pattern]:[])));if(asks.size===1)this.metPatterns.add(p);}}}
     if (this.terminal()) return;
     if (ev.type === 'aggro' || ev.type === 'death') {
       const member = this.memberOf.get(ev.id);
@@ -1184,11 +1203,7 @@ class RunDirector implements IRunDirector {
       const portal = wave.portals[j];
       const slots = wave.slots?.[j] ?? formation(portal, perPortal[j].length, this.rng);
       for (let k = 0; k < perPortal[j].length; k++) {
-        const e = this.spawnHostile(
-          perPortal[j][k],
-          slots[k],
-          this.spawnOpts(wave.packId, yawTo(portal, room.def.center), !posted, 'wave'),
-        );
+        const e = this.spawnHostile(perPortal[j][k], slots[k], this.ranked(this.spawnOpts(wave.packId, yawTo(portal, room.def.center), !posted, 'wave'),wave.bodyOpts?.[j+k*perPortal.length]??{}));
         wave.members.push(e.id);
         wave.spawnForces += e.forces;
         this.memberOf.set(e.id, { kind: 'wave', room, wave });
@@ -1552,9 +1567,7 @@ class RunDirector implements IRunDirector {
   private projectedForces(): number {
     let total = this.state.forces;
     for (const room of this.rooms) {
-      for (const p of room.packs)
-        if (!p.spec.optional)
-          total += this.livingForces(p.members) + (p.pending?.reduce((sum, b) => sum + getEnemy(b.id).forces, 0) ?? 0);
+      for (const p of room.packs) if (!p.spec.optional) total += this.livingForces(p.members) + (p.pending?.reduce((sum,b)=>sum+(b.opts?.forces??getEnemy(b.id).forces),0) ?? 0);
       if (room.arena) for (const w of room.arena.waves) total += w.spawned ? this.livingForces(w.members) : w.planned;
     }
     return total;

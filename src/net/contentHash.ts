@@ -1,3 +1,6 @@
+import {density,asks} from '../mechanics/packs';
+import { patterns, overlays, recipes, recipeWeights, slipTuning } from '../mechanics/library';
+import { mechanicDecks } from '../mechanics/bindings';
 import { installContent } from '../content';
 import { allAbilities, allStatuses, allClasses, allEnemies, allAffixes } from '../core/registry';
 import { hashString } from '../core/math';
@@ -14,7 +17,7 @@ import { en } from '../i18n/locales/en';
 import { zhCN } from '../i18n/locales/zh-CN';
 import { contentManifest } from '../i18n/content';
 installContent();
-export const RULES_REVISION = 6;
+export const RULES_REVISION = 7;
 export const rulesFingerprint = (revision = RULES_REVISION) =>
   hashString(
     JSON.stringify([
@@ -26,6 +29,7 @@ export const rulesFingerprint = (revision = RULES_REVISION) =>
       MAX_PARTY,
       COMPANION_NAMES,
       Array.from({ length: 20 }, (_, i) => [deathLimitFor(i + 1, 'solo'), deathLimitFor(i + 1, 'party')]),
+      [...patterns.values()], overlays, recipes, recipeWeights, slipTuning, density, asks, mechanicDecks.map(s=>s.phases.map(p=>p.deck)),
       allAbilities(),
       allStatuses(),
       allClasses(),

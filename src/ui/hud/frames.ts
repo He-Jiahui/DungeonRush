@@ -1,6 +1,10 @@
 import {getStatus,hasStatusDef} from '../../core/registry';
 import {slotAction,detonationReady,readyEdge} from '../../view/cues';
 import {interactPrompt} from '../beatLabels';
+import {signStrip} from '../../mechanics/signs';
+import {glyph} from '../glyphs/mech';
+import {tokenLabel} from '../screens/folio';
+import type {Settings} from '../../core/types';
 import { abilityName, classText, className, entityName } from '../content';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
@@ -332,7 +336,9 @@ export class PartyFrames {
 
 // ───────────── boss frame ─────────────
 
+function frameSigns(el:HTMLElement,session:ISessionView,e:ReplicatedEntity,place:'boss'|'target',mode:Settings['enemySigns']){const ids=signStrip(e,session.player.role??'dps',session.options.depth,place,true,mode);const key=ids.join('|');if(el.dataset.signs!==key){el.replaceChildren(...ids.map(id=>glyph(id,tokenLabel(id))));el.dataset.signs=key;}}
 export class BossFrame {
+  private readonly signs=h('span',{class:'dr-folio-glyphs'});
   readonly el: HTMLElement;
   private readonly hp = new HpBar('dr-boss-hp', true);
   private readonly name: Txt;
@@ -361,7 +367,7 @@ export class BossFrame {
     this.title = new Txt(titleEl);
     this.phaseLabel = new Txt(phaseEl,true);
     this.el = h('div', { class: 'dr-boss', hidden: true },
-      h('div', { class: 'dr-boss-head' }, h('span', { class: 'dr-boss-names' }, titleEl, nameEl), h('span', { class: 'dr-boss-right' }, phaseEl, this.pips)),
+      h('div', { class: 'dr-boss-head' }, h('span', { class: 'dr-boss-names' }, titleEl, nameEl,this.signs), h('span', { class: 'dr-boss-right' }, phaseEl, this.pips)),
       this.hp.el,
       h('div', { class: 'dr-boss-sub' }, h('span', { class: 'dr-stagger-wrap' }, h('small', null, tr('hud.break')), this.stagger.el), this.chips.enrage, this.chips.broken),
       this.cast.el,
@@ -392,7 +398,7 @@ export class BossFrame {
     return this.bossId;
   }
 
-  update(dt: number, session: ISessionView): void {
+  update(dt: number, session: ISessionView,mode?:Settings['enemySigns']): void {
     const run = session.run;
     const id = run.bossId;
     const e = id !== null ? session.world.getEntity(id) : undefined;
@@ -400,6 +406,7 @@ export class BossFrame {
     show(this.el, visible);
     if (!visible || !e || id === null) return;
     if (this.bossId !== id) this.engage(id);
+    frameSigns(this.signs,session,e,'boss',mode);
     this.name.set(entityName(e));
     flag(this.hp.el, 'is-bared', e.bared);
     this.hp.update(dt, e.hp, e.stats.maxHp, e.shield, 'pct');
@@ -437,6 +444,7 @@ export class BossFrame {
 const TIER_LABEL: Record<string, LabelKey> = { minion: 'hud.minion', normal: 'hud.foe', elite: 'hud.elite', miniboss: 'hud.guardian', boss: 'hud.boss' };
 
 export class TargetFrame {
+  private readonly signs=h('span',{class:'dr-folio-glyphs'});
   readonly el: HTMLElement;
   private readonly hp = new HpBar('dr-target-hp', true);
   private readonly name: Txt;
@@ -451,14 +459,14 @@ export class TargetFrame {
     this.name = new Txt(nameEl,true);
     this.tier = new Txt(tierEl);
     this.el = h('div', { class: 'dr-target', hidden: true },
-      h('div', { class: 'dr-target-head' }, nameEl, tierEl), this.hp.el, this.st.el, this.cast.el);
+      h('div', { class: 'dr-target-head' }, nameEl, tierEl,this.signs), this.hp.el, this.st.el, this.cast.el);
   }
 
   interrupted(id: number): void {
     if (id === this.targetId) this.cast.interrupted();
   }
 
-  update(dt: number, session: ISessionView): void {
+  update(dt: number, session: ISessionView,mode?:Settings['enemySigns']): void {
     const p = session.player;
     const id = p.targetId;
     const e: ReplicatedEntity | undefined = id !== null ? session.world.getEntity(id) : undefined;
@@ -468,6 +476,7 @@ export class TargetFrame {
       this.targetId = null;
       return;
     }
+    frameSigns(this.signs,session,e,'target',mode);
     if (e.id !== this.targetId) {
       this.targetId = e.id;
       this.hp.snap();

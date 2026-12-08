@@ -1,0 +1,290 @@
+{
+  "duties": [
+    {
+      "id": "duty.binder",
+      "name": "Binder",
+      "choices": [
+        [
+          "MP-096",
+          "MP-098"
+        ],
+        [
+          "MP-097",
+          "MP-090"
+        ],
+        [
+          "MP-100"
+        ]
+      ],
+      "roles": [
+        "controller",
+        "caster"
+      ]
+    },
+    {
+      "id": "duty.caller",
+      "name": "Caller",
+      "choices": [
+        [
+          "MP-040",
+          "MP-041"
+        ],
+        [
+          "MP-047"
+        ],
+        [
+          "MP-042"
+        ]
+      ],
+      "roles": [
+        "caller",
+        "summoner",
+        "caster"
+      ]
+    },
+    {
+      "id": "duty.marksman",
+      "name": "Marksman",
+      "choices": [
+        [
+          "MP-001"
+        ],
+        [
+          "MP-002"
+        ],
+        [
+          "MP-095"
+        ]
+      ],
+      "roles": [
+        "caster",
+        "shooter"
+      ]
+    },
+    {
+      "id": "duty.dirger",
+      "name": "Dirger",
+      "choices": [
+        [
+          "MP-006"
+        ],
+        [
+          "MP-083"
+        ],
+        [
+          "MP-034"
+        ]
+      ],
+      "roles": [
+        "caster"
+      ]
+    },
+    {
+      "id": "duty.drummer",
+      "name": "Drummer",
+      "choices": [
+        [
+          "MP-048",
+          "MP-050"
+        ],
+        [
+          "MP-049",
+          "MP-053"
+        ],
+        [
+          "MP-051"
+        ]
+      ],
+      "roles": [
+        "caster",
+        "warcaster"
+      ]
+    },
+    {
+      "id": "duty.stalker",
+      "name": "Stalker",
+      "choices": [
+        [
+          "MP-003"
+        ],
+        [
+          "MP-004",
+          "MP-005",
+          "MP-027"
+        ],
+        [
+          "MP-122"
+        ]
+      ],
+      "roles": [
+        "shooter",
+        "skirmisher"
+      ]
+    },
+    {
+      "id": "duty.runner",
+      "name": "Runner",
+      "choices": [
+        [
+          "MP-021",
+          "MP-022"
+        ],
+        [
+          "MP-025",
+          "MP-024"
+        ],
+        [
+          "MP-026"
+        ]
+      ],
+      "roles": [
+        "charger",
+        "skirmisher",
+        "frontliner"
+      ]
+    },
+    {
+      "id": "duty.heaver",
+      "name": "Heaver",
+      "choices": [
+        [
+          "MP-028",
+          "MP-031"
+        ],
+        [
+          "MP-029"
+        ],
+        [
+          "MP-030"
+        ]
+      ],
+      "roles": [
+        "brute",
+        "frontliner"
+      ]
+    },
+    {
+      "id": "duty.shellbearer",
+      "name": "Shellbearer",
+      "choices": [
+        [
+          "MP-035",
+          "MP-036"
+        ],
+        [
+          "MP-037",
+          "MP-052",
+          "MP-038"
+        ],
+        [
+          "MP-118"
+        ]
+      ],
+      "roles": [
+        "bulwark",
+        "guardian",
+        "caster"
+      ]
+    }
+  ],
+  "recipes": [
+    {
+      "id": "PR-01",
+      "name": "Rabble",
+      "composition": "4 to 6 trash, no Duty",
+      "minBand": 1,
+      "stage": 1
+    },
+    {
+      "id": "PR-02",
+      "name": "Keyed Rabble",
+      "composition": "3 to 5 trash and 1 Duty body",
+      "minBand": 1,
+      "stage": 1
+    },
+    {
+      "id": "PR-03",
+      "name": "Twin Keys",
+      "composition": "2 to 4 trash and 2 Duty bodies with different Duties",
+      "minBand": 2,
+      "stage": 2
+    },
+    {
+      "id": "PR-04",
+      "name": "Led Pack",
+      "composition": "1 elite and 2 to 4 trash",
+      "minBand": 1,
+      "stage": 1
+    },
+    {
+      "id": "PR-05",
+      "name": "Hinge Pack",
+      "composition": "1 **hinge** and 3 to 5 trash. A hinge is a Duty body or elite whose pattern makes the rest of the pack stronger or safer until it is answered: Cast Ward (MP-034), War Cadence (MP-049), Held Line (MP-052), Steady Trickle (MP-042), Shared Feast (MP-051), Returning Hide (MP-037)",
+      "minBand": 2,
+      "stage": 2
+    },
+    {
+      "id": "PR-06",
+      "name": "Escort",
+      "composition": "1 elite, 1 or 2 Duty bodies, up to 3 trash",
+      "minBand": 2,
+      "stage": 2
+    },
+    {
+      "id": "PR-07",
+      "name": "Lone Great",
+      "composition": "1 Great elite",
+      "minBand": 2,
+      "stage": 1
+    },
+    {
+      "id": "PR-08",
+      "name": "Great and Retinue",
+      "composition": "1 Great elite and 2 to 4 trash; in Band 4 it may be two Greats with different kits, first two patterns each, and no trash (reject pairs over budget)",
+      "minBand": 3,
+      "stage": 2
+    },
+    {
+      "id": "PR-09",
+      "name": "Rounds",
+      "composition": "3 or 4 walking bodies, at most 1 Duty",
+      "minBand": 1,
+      "stage": 1
+    },
+    {
+      "id": "PR-10",
+      "name": "Drop",
+      "composition": "2 or 3 visible and 2 to 4 hidden, revealed by Ambush Drop (MP-047)",
+      "minBand": 2,
+      "stage": 2
+    },
+    {
+      "id": "PR-11",
+      "name": "Tide",
+      "composition": "8 to 10 minions in pairs and 1 Caller or nest",
+      "minBand": 3,
+      "stage": 3
+    },
+    {
+      "id": "PR-12",
+      "name": "Gauntlet",
+      "composition": "waves: Rabble, then Keyed Rabble, then Led Pack or Escort; from Band 3 the last wave may be a Hinge Pack or a Lone Great",
+      "minBand": 1,
+      "stage": 1
+    },
+    {
+      "id": "PR-13",
+      "name": "Court",
+      "composition": "the miniboss and its authored court, unchanged",
+      "minBand": 1,
+      "stage": 1
+    },
+    {
+      "id": "PR-14",
+      "name": "Boss",
+      "composition": "the boss, with depth verses from Band 2 (section 6.7)",
+      "minBand": 1,
+      "stage": 1
+    }
+  ]
+}

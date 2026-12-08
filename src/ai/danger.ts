@@ -11,6 +11,7 @@ import { findAbility, powerCoefficient } from './common';
 import type { GridNav } from './nav';
 
 export interface Threat {
+  event?:string;
   shape: ResolvedShape;
   /** seconds until it hits (0 = already hurting) */
   timeLeft: number;
@@ -70,7 +71,7 @@ export function collectThreats(world: IWorld, self: Entity, out: Threat[], opts:
     const owner = world.getEntity(z.ownerId);
     // pinned zones may resolve their damage in script (shared blows): treat them as heavy
     const damage = z.def.neutralDamage ?? (pinned && coef === 0 ? Infinity : coef * (owner ? owner.stats.power : 0) * z.amountMult);
-    out.push({ shape: z.shape, timeLeft: Math.max(0, z.delayLeft), srcId: z.ownerId, tracking: pinned, damage, swing: false });
+    out.push({ event:`zone:${z.id}`, shape: z.shape, timeLeft: Math.max(0, z.delayLeft), srcId: z.ownerId, tracking: pinned, damage, swing: false });
   }
   return out;
 }

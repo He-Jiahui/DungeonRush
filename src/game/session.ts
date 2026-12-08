@@ -119,7 +119,7 @@ export function createSession(options: RunOptions, profile: Profile, observe = t
     }
   }
   // Run again and the seed use the four picks actually fielded, independent of future profile edits.
-  options = { ...options, spec:options.spec ?? 0,loadout:[...(options.loadout ?? profile.roles[playerCls].specs?.[options.spec ?? 0]?.loadout ?? specOf({classKey:playerCls,spec:options.spec ?? 0}).defaultLoadout)], companionSpecs, classKey: playerCls, companions: options.partyMode === 'party' ? companions : undefined };
+  options = { ...options,companionLead:profile.settings.companionLead??'auto', spec:options.spec ?? 0,loadout:[...(options.loadout ?? profile.roles[playerCls].specs?.[options.spec ?? 0]?.loadout ?? specOf({classKey:playerCls,spec:options.spec ?? 0}).defaultLoadout)], companionSpecs, classKey: playerCls, companions: options.partyMode === 'party' ? companions : undefined };
   const plan = options.partyMode === 'party' ? localGearPlan(profile,playerCls,companions,options.role,companionSpecs) : {};
   return assemble(options, party, companionOrdinalsFor(companionSeats(options.role), companions), (seat, cls) =>
     meta.buildMemberSpec(profile, cls, { isPlayer: seat === options.role, playerRole: playerCls,loan:plan[seat] && plannedItems(plan[seat]),spec:seat===options.role?options.spec:companionSpecs[seat],loadout:seat===options.role?options.loadout:undefined }),
@@ -219,7 +219,7 @@ function assemble(
       if (i === 0) playerId = ent.id;
       if (options.autoplay) ent.brain = createAutoplayBrain(role, getRun);
     } else {
-      ent.brain = createCompanionBrain(role);
+      ent.brain = createCompanionBrain(role,{depth:options.autoplay?undefined:options.depth,lead:options.companionLead,getRun});
     }
   });
 

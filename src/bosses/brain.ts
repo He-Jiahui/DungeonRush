@@ -28,6 +28,8 @@ export type CardKind = 'melee' | 'ranged' | 'area' | 'signature';
 export type CardAim = 'threat' | 'far' | 'random';
 
 export interface DeckCard {
+  pattern?: string;
+  minBand?: import('../mechanics/library').Band;
   ability: string;
   kind: CardKind;
   /** max edge-to-edge distance to the aimed target for the card to be playable (Infinity = any range) */
@@ -367,6 +369,7 @@ class BossBrain implements Brain {
     cands.length = 0;
     candTargets.length = 0;
     for (const card of this.phaseScript.deck) {
+      if(card.minBand && card.minBand>Number(self.custom.band??1))continue;
       if (world.canUse(self, card.ability) !== 'ok') continue;
       const t = this.aimTarget(card.aim);
       if (!t) continue;

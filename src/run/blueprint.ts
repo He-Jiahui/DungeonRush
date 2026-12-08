@@ -27,6 +27,7 @@ export interface SpawnTable {
 }
 
 export interface PackSpec {
+  recipe?:string;
   formation?: 'ring' | 'ranks' | 'scatter' | 'posts';
   posts?: Vec2[];
   facing?: number;
@@ -49,6 +50,7 @@ export interface PackSpec {
 }
 
 export interface WaveSpec {
+  recipe?:string;
   table?: string;
   ambush?: boolean;
   /** guaranteed first enemy id from the spawn table */
