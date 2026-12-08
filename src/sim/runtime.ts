@@ -1,4 +1,4 @@
-import type { EffectCtx, EffectDef, Entity, UseCheck, Vec2 } from '../core/types';
+import type { EffectCtx, EffectDef, Entity, ResolvedShape, UseCheck, Vec2 } from '../core/types';
 
 /** a buffered ability request (Intent.use) waiting to become legal */
 export interface PendingRequest {
@@ -48,6 +48,8 @@ export interface EntityRuntime {
   prev: Vec2;
   /** world tick on which the current action started (it does not advance on that tick) */
   actionTick: number;
+  /** Distinct consecutive footprints displayed in the final second of this ground warning. */
+  groundWarning: ResolvedShape[] | null;
 }
 
 export function createRuntime(e: Entity): EntityRuntime {
@@ -65,5 +67,6 @@ export function createRuntime(e: Entity): EntityRuntime {
     slow: 0,
     prev: { x: e.pos.x, z: e.pos.z },
     actionTick: -1,
+    groundWarning: null,
   };
 }

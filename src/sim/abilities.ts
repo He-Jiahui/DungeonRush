@@ -225,6 +225,10 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   e.action = action;
   e.yaw = plan.yaw;
   r.actionTick = w.tick;
+  const ground = def.telegraph;
+  const fixedGround = ground && typeof ground === 'object' && ground.kind !== 'target' &&
+    !('at' in ground && ground.at === 'target') && !def.tracking && !(def.moveMult && def.moveMult > 0);
+  r.groundWarning = e.team === 'hostile' && cast >= 1 && fixedGround ? [] : null;
   w.emit({ type: 'abilityStart', id: e.id, abilityId: def.id, castTime: cast, telegraph, interruptible: !!def.interruptible, yaw: plan.yaw });
   if (cast <= 0) release(w, e, st, action);
 }
@@ -306,6 +310,14 @@ export function advanceActions(w: World, dt: number): void {
     const def = st.def;
     a.t += dt;
     if (a.phase === 'windup') {
+      // The previous footprint was visible over the interval that just elapsed.
+      if (r.groundWarning && a.telegraph && a.t > a.duration - 1 + 1e-9) {
+        const mark = a.telegraph;
+        const last = r.groundWarning.at(-1);
+        if (!last || mark.pos.x !== last.pos.x || mark.pos.z !== last.pos.z || mark.yaw !== last.yaw) {
+          r.groundWarning.push(mark);
+        }
+      }
       if (def.tracking && a.duration - a.t > TRACK_LOCK) retarget(w, e, def, a);
       if (a.t >= a.duration - 1e-9) {
         release(w, e, st, a);

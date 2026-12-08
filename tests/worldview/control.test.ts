@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { arenaWorld, spawnDummy, run } from '../ai/harness';
 import { getEnemy, getStatus, hasAbility, registerAbilities, registerEnemies } from '../../src/core/registry';
 import { registerBosses } from '../../src/bosses';
+import { SIM_DT } from '../../src/core/types';
 import type { IWorld } from '../../src/core/types';
 function caster(w: IWorld, status: string, castTime = 1.6) {
   const id = 'fixture.' + status + castTime;
@@ -116,3 +117,35 @@ for (const cls of ['priest', 'healer'] as const)
       ),
     );
   });
+
+for (const [pushAt, shouldFreeze] of [[0.05, true], [1, false]] as const) {
+  test(`ground-only freeze after knockback at ${pushAt}s requires a full second of marked ground`, () => {
+    const w = arenaWorld();
+    const id = 'fixture.ground.freeze';
+    const circle = { kind: 'circle', radius: 2 } as const;
+    if (!hasAbility(id)) {
+      registerAbilities([{
+        id, name: 'Frost Ring', description: 'Fixture', targeting: 'none', range: 0,
+        telegraph: circle, castTime: 1.2, recovery: 0, cooldown: 0,
+        effects: [{ type: 'status', status: 'st.frozen', shape: circle }],
+      }]);
+      registerEnemies([{ ...getEnemy('mob.ember.acolyte'), id, abilities: [id], brain: 'fixture.none' }]);
+    }
+    const e = w.spawnEnemy(id, { x: 12, z: 12 });
+    const ally = spawnDummy(w, { x: 10, z: 12 });
+    const target = spawnDummy(w, { x: 19, z: 13.5 });
+    const pos = { ...target.pos };
+    assert.ok(w.tryUseAbility(e, id));
+    run(w, pushAt);
+    w.dealDamage(ally.id, e, 1, { knockback: 8, canCrit: false });
+    let covered = 0;
+    run(w, 1.25 - pushAt, undefined, () => {
+      const mark = e.action?.telegraph;
+      if (mark && Math.hypot(pos.x - mark.pos.x, pos.z - mark.pos.z) <= 2 + target.radius) covered += SIM_DT;
+    });
+    assert.deepEqual(target.pos, pos);
+    assert.ok(covered > 0);
+    assert.equal(covered >= 1, shouldFreeze);
+    assert.equal(w.hasStatus(target, 'st.frozen'), shouldFreeze);
+  });
+}
