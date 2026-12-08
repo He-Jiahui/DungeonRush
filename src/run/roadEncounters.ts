@@ -129,6 +129,26 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
     }
     if (job === 'gust' && target)
       world.applyEffects(e, [{ type: 'displace', shape: { kind: 'circle', radius: 7 }, distance: 2, mode: 'pull' }]);
+    if (ev.abilityId === 'e.snuffer.douse' || ev.abilityId === 'e.frontcaller.callthefront') {
+      world.schedule(3, () => {
+        if (!e.alive || !e.inCombat || e.action || !target?.alive) return;
+        const ally = world
+          .hostiles()
+          .find((h) => h.packId === e.packId && h.id !== e.id && vdistSq(h.pos, e.pos) < 225);
+        if (job === 'frontcaller' && ally)
+          world.tryUseAbility(e, 'e.frontcaller.tailwind', {
+            targetId: ally.id,
+            point: ally.pos,
+            yaw: yawTo(e.pos, ally.pos),
+          });
+        if (job === 'snuffer')
+          world.tryUseAbility(e, 'e.snuffer.sootbolt', {
+            targetId: target.id,
+            point: target.pos,
+            yaw: yawTo(e.pos, target.pos),
+          });
+      });
+    }
     if (ev.abilityId === 'e.frontcaller.callthefront')
       for (const h of world
         .party()
