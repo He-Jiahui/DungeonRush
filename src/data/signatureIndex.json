@@ -1,0 +1,1201 @@
+{
+  "source": "Fable scratchpad state.json (session 617002775478)",
+  "promptSha256": "6854aee746fb325d4dbe35168061de898e9cb2af5cc75d70bddcec8cde9861c3",
+  "counts": {
+    "MOTIF": 12,
+    "SPECSIG": 36,
+    "OV": 55,
+    "variants": 426,
+    "collStats": 5,
+    "colorTab": 32,
+    "colorPairs": 26
+  },
+  "MOTIF": {
+    "tank": {
+      "name": "Holdfast",
+      "motif": "Rivet-band",
+      "stroke": "heavy flat band (22% of radius) with square end caps and 3-5 rivet dots along it; ground marks are rectangular slab cracks",
+      "body": "0x9cc4ff steel-blue",
+      "mark": "squared shield boss with a horizontal bar"
+    },
+    "dps": {
+      "name": "Vesperblade",
+      "motif": "Twin-hairline",
+      "stroke": "two thin parallel crescents (6% of radius each, 10% gap) with a one-frame afterimage; never a single stroke",
+      "body": "0xe05fd0 magenta over 0xb04de0 violet",
+      "mark": "two crossed crescent blades"
+    },
+    "healer": {
+      "name": "Lumenweaver",
+      "motif": "Facet",
+      "stroke": "straight-edged facets: rings are hexagons, rays are thin straight needles, fills are flat triangular panes",
+      "body": "0xffe9a8 pale gold",
+      "mark": "hexagon with a six-ray star cut out"
+    },
+    "paladin": {
+      "name": "Paladin",
+      "motif": "Bell-rim",
+      "stroke": "paired concentric rings (outer thick, inner thin) with 12 short tick marks like a bell lip; strikes stamp a square hammer face",
+      "body": "0xfff2b0 gilt over 0xf0c75a",
+      "mark": "bell outline with a square hammer head inside"
+    },
+    "rogue": {
+      "name": "Rogue",
+      "motif": "Tally-notch",
+      "stroke": "short straight hatch strokes in groups of five (four uprights and a slash); lines are dashed, never continuous",
+      "body": "0x9be36a venom green",
+      "mark": "five-stroke tally"
+    },
+    "mage": {
+      "name": "Mage",
+      "motif": "Quill-stroke",
+      "stroke": "calligraphic strokes that taper from thick to hairline with an ink tail; punctuation by four-point stars; runes are written stroke by stroke, not stamped",
+      "body": "0x8fd8ff starlight over 0x4a5fd8 indigo",
+      "mark": "quill nib crossed by a four-point star"
+    },
+    "priest": {
+      "name": "Priest",
+      "motif": "Censer-ribbon",
+      "stroke": "soft-edged wavy ribbons (smoke) and pendulum arcs with a candle-point dot at each end",
+      "body": "0xfff0c0 candle over 0xc9b8ff lavender",
+      "mark": "censer on a chain (teardrop under three links)"
+    },
+    "ashbinder": {
+      "name": "Ashbinder",
+      "motif": "Chain-brand",
+      "stroke": "jagged branded sigils joined by chain links (alternating oval links); edges are burnt and irregular",
+      "body": "0xc8325a wine-rose with 0xffb060 amber rim and white-hot core (never flat orange-red at area sizes)",
+      "mark": "horned sigil hanging from one chain link"
+    },
+    "snarewright": {
+      "name": "Snarewright",
+      "motif": "Fletch-and-cord",
+      "stroke": "straight shafts with chevron fletching ticks; ground marks are dashed cord rings with knots at 90 degrees",
+      "body": "0xd8ff8a sap green over 0x3f6b3a",
+      "mark": "arrow fletching above a knotted loop"
+    },
+    "galecarver": {
+      "name": "Galecarver",
+      "motif": "Fork-and-notch",
+      "stroke": "forked zigzag lines (each segment splits once); rings carry carved notches and four spokes",
+      "body": "0x9ff0ff arc cyan over 0x2f7f9a",
+      "mark": "carved post with a forked bolt"
+    },
+    "hollowmask": {
+      "name": "Hollowmask",
+      "motif": "Grain-and-thorn",
+      "stroke": "uneven concentric growth rings (wood grain) with thorn spikes on the outer ring; stamps are mask faces",
+      "body": "0xe0a84a resin amber over 0x7fae6a moss",
+      "mark": "hollow-eyed oval mask"
+    },
+    "hawkreeve": {
+      "name": "Hawkreeve",
+      "motif": "Feather-and-talon",
+      "stroke": "three parallel tapered rake strokes (talons) and feather-vane edges; a hawk shadow crosses the ground for hawk skills",
+      "body": "0xf0d890 falcon gold over 0x6f8fb8 slate",
+      "mark": "hawk head in profile over a gloved fist"
+    }
+  },
+  "SPECSIG": {
+    "tank.bulwark": [
+      "bar-shield",
+      "0x9cc4ff",
+      "a squared shield with one horizontal bar"
+    ],
+    "tank.breaker": [
+      "split-wedge",
+      "0xe8e2d2",
+      "a wedge driven into a cracked block; arcs end in splinters"
+    ],
+    "tank.warcaller": [
+      "pennant",
+      "0xe6c66a",
+      "a swallow-tailed pennant on a short pole; rings carry four pennant ticks"
+    ],
+    "dps.gloamedge": [
+      "crossed-crescents",
+      "0x7a3cff",
+      "two thin crescents crossed like shears"
+    ],
+    "dps.stormtread": [
+      "zig-step",
+      "0x9f8cff",
+      "a three-segment zigzag footstep; hairlines break into three stutter segments"
+    ],
+    "dps.knifecaster": [
+      "kite-knife",
+      "0xf0a8e8",
+      "a kite-shaped throwing knife with a ring pommel; hairlines straighten into kite darts"
+    ],
+    "healer.dawnmender": [
+      "half-sun",
+      "0xffe9a8",
+      "a half disc on a horizon line with five short rays"
+    ],
+    "healer.sunlancer": [
+      "needle-ray",
+      "0xffc24a",
+      "one long needle crossing a small hexagon"
+    ],
+    "healer.prismward": [
+      "prism",
+      "0xbfe8ff",
+      "a triangle split into three panes"
+    ],
+    "paladin.bastion": [
+      "merlon",
+      "0xfff2b0",
+      "a three-merlon battlement"
+    ],
+    "paladin.gavel": [
+      "gavel-head",
+      "0xffe6a3",
+      "a square gavel head on a short haft; impacts stamp squares"
+    ],
+    "paladin.sanctum": [
+      "lamp-arch",
+      "0xd8f0a8",
+      "a round arch with a small lamp flame inside"
+    ],
+    "rogue.cutthroat": [
+      "tally-five",
+      "0xd8c05a",
+      "four uprights struck through by a slash"
+    ],
+    "rogue.venomcraft": [
+      "vial-drop",
+      "0x9cff4a",
+      "a stoppered vial with one falling drop"
+    ],
+    "rogue.smokehand": [
+      "smoke-curl",
+      "0x7f6aa8",
+      "a single inward spiral curl of smoke"
+    ],
+    "mage.starscribe": [
+      "four-star",
+      "0x8fd8ff",
+      "a four-point star with one long vertical point"
+    ],
+    "mage.emberquill": [
+      "flame-nib",
+      "0xffb347",
+      "a quill nib whose slit is a flame tongue (amber body, white-hot slit)"
+    ],
+    "mage.hoarfrost": [
+      "six-crystal",
+      "0xbfeaff",
+      "a six-point ice crystal with squared tips"
+    ],
+    "priest.vigilkeeper": [
+      "candle",
+      "0xfff0c0",
+      "a short candle with an almond flame"
+    ],
+    "priest.votary": [
+      "vow-knot",
+      "0xc9b8ff",
+      "a two-loop knot tied around a ring"
+    ],
+    "priest.dirgecaller": [
+      "falling-notes",
+      "0x8a6ad8",
+      "three round notes stepping downward"
+    ],
+    "ashbinder.fiendleash": [
+      "horned-link",
+      "0xc8325a",
+      "a chain link with two short horns"
+    ],
+    "ashbinder.slowburn": [
+      "banked-coal",
+      "0x6a5a66",
+      "a half disc of coal with a thin amber crescent on top"
+    ],
+    "ashbinder.kilnburst": [
+      "kiln-mouth",
+      "0xffd9a0",
+      "a round-topped kiln arch with a white-hot core"
+    ],
+    "snarewright.gripline": [
+      "jaw",
+      "0xd8ff8a",
+      "two opposed toothed arcs (an open jaw trap)"
+    ],
+    "snarewright.farshot": [
+      "ring-sight",
+      "0xf0f4d0",
+      "a long arrow passing through a small ring"
+    ],
+    "snarewright.wayfarer": [
+      "barb",
+      "0xa8d84a",
+      "a hooked barb with one thorn"
+    ],
+    "galecarver.thunderhead": [
+      "forked-bolt",
+      "0xc8f6ff",
+      "a bolt that forks once near the tip"
+    ],
+    "galecarver.rainpost": [
+      "three-drops",
+      "0x9fd8e8",
+      "three drops falling in a slanted row"
+    ],
+    "galecarver.groundwire": [
+      "ground-bars",
+      "0xf0f6a8",
+      "three stacked bars narrowing downward under a short stem"
+    ],
+    "hollowmask.stonehide": [
+      "jaw-mask",
+      "0xb8b0a0",
+      "a square-jawed mask with slit eyes"
+    ],
+    "hollowmask.rainmother": [
+      "drop-mask",
+      "0xf2b8cc",
+      "a round mask with a drop on the brow"
+    ],
+    "hollowmask.thornfang": [
+      "fang-mask",
+      "0xe0a84a",
+      "a narrow mask with two fangs and thorned brows"
+    ],
+    "hawkreeve.skyleash": [
+      "hawk-head",
+      "0xf0d890",
+      "a hawk head in profile with a hooked beak"
+    ],
+    "hawkreeve.longcast": [
+      "javelin",
+      "0xdfe6ee",
+      "a javelin with a leaf-shaped head and a thong loop"
+    ],
+    "hawkreeve.talonstep": [
+      "talon-hatchet",
+      "0xb8c8e8",
+      "a hatchet whose blade ends in three talon points"
+    ]
+  },
+  "OV": {
+    "tank.bash3": {
+      "form": "slam"
+    },
+    "tank.ult": {
+      "form": "wall",
+      "tint": "physical"
+    },
+    "tank.br.ult": {
+      "form": "leap"
+    },
+    "tank.bw.chain": {
+      "form": "bind",
+      "tint": "role"
+    },
+    "tank.wc.standard": {
+      "form": "post"
+    },
+    "tank.wc.cover": {
+      "tint": "shield"
+    },
+    "dps.cut3": {
+      "form": "spin"
+    },
+    "dps.ult": {
+      "form": "arc",
+      "beat": "hold"
+    },
+    "dps.st.ult": {
+      "form": "chain",
+      "beat": "hold"
+    },
+    "dps.kc.recall": {
+      "form": "chain"
+    },
+    "dps.kc.ult": {
+      "form": "volley"
+    },
+    "dps.st.gyre": {
+      "form": "spin"
+    },
+    "dps.kc.ricochet": {
+      "form": "chain"
+    },
+    "heal.sl.ult": {
+      "form": "skyfall",
+      "beat": "hold"
+    },
+    "heal.dm.thread": {
+      "form": "tether",
+      "beat": "hold"
+    },
+    "heal.sl.corona": {
+      "form": "stance",
+      "tint": "class",
+      "beat": "hold"
+    },
+    "heal.pw.dome": {
+      "form": "field",
+      "tint": "shield"
+    },
+    "heal.sanctuary": {
+      "tint": "heal"
+    },
+    "pal.unbowed": {
+      "form": "stance",
+      "tint": "shield",
+      "beat": "hold"
+    },
+    "pal.ult": {
+      "form": "rally",
+      "tint": "shield",
+      "beat": "hold"
+    },
+    "pal.gv.ult": {
+      "form": "stance",
+      "tint": "class",
+      "beat": "hold"
+    },
+    "pal.sc.lamp": {
+      "form": "tether",
+      "beat": "hold"
+    },
+    "pal.sc.unburden": {
+      "form": "wash",
+      "tint": "cleanse"
+    },
+    "pal.ba.lifted": {
+      "form": "wall",
+      "tint": "shield",
+      "beat": "hold"
+    },
+    "rog.jab1": {
+      "form": "thrust"
+    },
+    "rog.ult": {
+      "form": "arc",
+      "beat": "hold"
+    },
+    "rog.sh.ult": {
+      "tint": "class"
+    },
+    "rog.ct.wire": {
+      "form": "bind"
+    },
+    "rog.vc.dart": {
+      "form": "dart"
+    },
+    "rog.sh.coin": {
+      "form": "seal"
+    },
+    "mage.hf.ult": {
+      "form": "field",
+      "beat": "hold"
+    },
+    "mage.hf.hail": {
+      "form": "volley"
+    },
+    "mage.eq.flash": {
+      "form": "step"
+    },
+    "mage.hf.furrow": {
+      "tint": "frost"
+    },
+    "priest.mantle": {
+      "form": "ward",
+      "tint": "shield",
+      "beat": "hold"
+    },
+    "priest.vk.shrive": {
+      "form": "wash",
+      "tint": "cleanse"
+    },
+    "priest.vk.vigil": {
+      "form": "ward",
+      "tint": "heal",
+      "beat": "hold"
+    },
+    "priest.vo.reckon": {
+      "form": "snap"
+    },
+    "priest.dc.smoke": {
+      "form": "brand"
+    },
+    "priest.dc.wake": {
+      "form": "stance",
+      "tint": "class",
+      "beat": "hold"
+    },
+    "ash.sb.flare": {
+      "form": "seal"
+    },
+    "ash.fl.swarm": {
+      "form": "field"
+    },
+    "ash.fl.warden": {
+      "form": "ward",
+      "tint": "shield",
+      "beat": "hold"
+    },
+    "snare.gl.net": {
+      "form": "bind",
+      "carrier": "spot"
+    },
+    "gale.ridge": {
+      "form": "leap"
+    },
+    "gale.th.skip": {
+      "form": "chain"
+    },
+    "gale.th.overcharge": {
+      "form": "seal"
+    },
+    "mask.sh.fist3": {
+      "form": "slam"
+    },
+    "mask.sh.stare": {
+      "form": "taunt",
+      "carrier": "target",
+      "tint": "role",
+      "beat": "snap"
+    },
+    "mask.rm.petal": {
+      "form": "mend",
+      "tint": "heal",
+      "beat": "snap"
+    },
+    "mask.rm.sweet": {
+      "form": "wash",
+      "tint": "cleanse"
+    },
+    "hawk.lc.skyfall": {
+      "form": "skyfall",
+      "beat": "drop"
+    },
+    "hawk.lc.ult": {
+      "form": "lance"
+    },
+    "hawk.ts.throw": {
+      "form": "orb",
+      "beat": "snap"
+    },
+    "hawk.ts.reap": {
+      "form": "spin"
+    }
+  },
+  "variants": {
+    "tank.bash1": 1,
+    "tank.bash2": 2,
+    "tank.bash3": 3,
+    "tank.slam": 1,
+    "tank.ult": 1,
+    "tank.dodge": 1,
+    "tank.charge": 1,
+    "tank.roar": 1,
+    "tank.aegis": 1,
+    "tank.bw.anchor": 1,
+    "tank.bw.chain": 1,
+    "tank.bw.mate": 1,
+    "tank.bw.line": 1,
+    "tank.bw.wake": 1,
+    "tank.br.arc1": 1,
+    "tank.br.arc2": 2,
+    "tank.br.arc3": 3,
+    "tank.br.heave": 1,
+    "tank.br.split": 1,
+    "tank.br.ult": 1,
+    "tank.br.shoulder": 1,
+    "tank.br.mill": 1,
+    "tank.br.cry": 1,
+    "tank.br.grudge": 1,
+    "tank.br.vault": 1,
+    "tank.wc.strike1": 1,
+    "tank.wc.strike2": 2,
+    "tank.wc.strike3": 3,
+    "tank.wc.check": 1,
+    "tank.wc.ult": 1,
+    "tank.wc.set": 1,
+    "tank.wc.standard": 1,
+    "tank.wc.call": 1,
+    "tank.wc.breather": 1,
+    "tank.wc.wedge": 1,
+    "tank.wc.cover": 1,
+    "dps.cut1": 1,
+    "dps.cut2": 2,
+    "dps.cut3": 3,
+    "dps.rend": 1,
+    "dps.ult": 1,
+    "dps.dodge": 1,
+    "dps.toss": 1,
+    "dps.ge.crossfall": 1,
+    "dps.step": 2,
+    "dps.kick": 1,
+    "dps.ge.brand": 1,
+    "dps.ge.vein": 2,
+    "dps.ge.return": 1,
+    "dps.ge.veil": 2,
+    "dps.st.arc1": 1,
+    "dps.st.arc2": 2,
+    "dps.st.arc3": 3,
+    "dps.st.discharge": 1,
+    "dps.st.ult": 1,
+    "dps.st.skip": 1,
+    "dps.st.current": 1,
+    "dps.st.overrun": 2,
+    "dps.st.gyre": 1,
+    "dps.st.vortex": 1,
+    "dps.st.heel": 1,
+    "dps.kc.flick1": 1,
+    "dps.kc.flick2": 2,
+    "dps.kc.flick3": 3,
+    "dps.kc.recall": 1,
+    "dps.kc.ricochet": 2,
+    "dps.kc.ult": 1,
+    "dps.kc.backflip": 1,
+    "dps.kc.pin": 1,
+    "dps.kc.snuff": 1,
+    "dps.kc.scatter": 1,
+    "dps.kc.closing": 1,
+    "heal.dart1": 1,
+    "heal.dart2": 2,
+    "heal.lance": 3,
+    "heal.glare": 1,
+    "heal.ult": 1,
+    "heal.blink": 1,
+    "heal.mend": 1,
+    "heal.sanctuary": 1,
+    "heal.ward": 1,
+    "heal.dm.thread": 1,
+    "heal.dm.bloom": 1,
+    "heal.dm.glint": 1,
+    "heal.dm.clear": 1,
+    "heal.dm.lamp": 1,
+    "heal.sl.dart1": 1,
+    "heal.sl.dart2": 2,
+    "heal.sl.dart3": 3,
+    "heal.sl.zenith": 1,
+    "heal.sl.ult": 1,
+    "heal.sl.flare": 1,
+    "heal.sl.brand": 1,
+    "heal.sl.split": 1,
+    "heal.sl.glare": 1,
+    "heal.sl.glass": 1,
+    "heal.sl.corona": 1,
+    "heal.pw.dart1": 1,
+    "heal.pw.dart2": 2,
+    "heal.pw.dart3": 3,
+    "heal.pw.refract": 1,
+    "heal.pw.ult": 1,
+    "heal.pw.bend": 1,
+    "heal.pw.shell": 2,
+    "heal.pw.lattice": 1,
+    "heal.pw.mend": 1,
+    "heal.pw.pane": 1,
+    "heal.pw.dome": 1,
+    "pal.toll1": 1,
+    "pal.toll2": 2,
+    "pal.toll3": 3,
+    "pal.censure": 1,
+    "pal.ult": 1,
+    "pal.step": 1,
+    "pal.writ": 1,
+    "pal.stand": 1,
+    "pal.unbowed": 1,
+    "pal.ba.interpose": 1,
+    "pal.ba.plate": 2,
+    "pal.ba.lifted": 1,
+    "pal.ba.knellwave": 1,
+    "pal.ba.corrected": 1,
+    "pal.gv.stroke1": 1,
+    "pal.gv.stroke2": 2,
+    "pal.gv.stroke3": 3,
+    "pal.gv.sentence": 1,
+    "pal.gv.ult": 1,
+    "pal.gv.stride": 1,
+    "pal.gv.thrown": 1,
+    "pal.gv.circle": 1,
+    "pal.gv.objection": 1,
+    "pal.gv.ruling": 1,
+    "pal.gv.cumulative": 1,
+    "pal.sc.mend1": 1,
+    "pal.sc.mend2": 2,
+    "pal.sc.mend3": 3,
+    "pal.sc.shutout": 1,
+    "pal.sc.ult": 1,
+    "pal.sc.grace": 1,
+    "pal.sc.touch": 1,
+    "pal.sc.lamp": 1,
+    "pal.sc.respite": 1,
+    "pal.sc.unburden": 1,
+    "pal.sc.between": 1,
+    "rog.jab1": 1,
+    "rog.jab2": 2,
+    "rog.jab3": 3,
+    "rog.ct.double": 1,
+    "rog.settle": 2,
+    "rog.ult": 1,
+    "rog.roll": 1,
+    "rog.turncloak": 1,
+    "rog.kick": 1,
+    "rog.smoke": 1,
+    "rog.ct.wire": 1,
+    "rog.ct.opening": 1,
+    "rog.ct.dust": 1,
+    "rog.ct.debtor": 1,
+    "rog.vc.cut1": 1,
+    "rog.vc.cut2": 2,
+    "rog.vc.cut3": 3,
+    "rog.vc.comedue": 1,
+    "rog.vc.septic": 2,
+    "rog.vc.ult": 1,
+    "rog.vc.slick": 1,
+    "rog.vc.dart": 1,
+    "rog.vc.miasma": 1,
+    "rog.vc.coat": 1,
+    "rog.vc.pearl": 1,
+    "rog.sh.tap1": 1,
+    "rog.sh.tap2": 2,
+    "rog.sh.tap3": 3,
+    "rog.sh.arrival": 1,
+    "rog.sh.second": 2,
+    "rog.sh.ult": 1,
+    "rog.sh.thin": 1,
+    "rog.sh.lull": 1,
+    "rog.sh.trip": 1,
+    "rog.sh.coin": 1,
+    "rog.sh.gag": 1,
+    "mage.bolt1": 1,
+    "mage.bolt2": 2,
+    "mage.bolt3": 3,
+    "mage.lodestar": 1,
+    "mage.ult": 1,
+    "mage.fold": 1,
+    "mage.rime": 1,
+    "mage.hush": 1,
+    "mage.cinderfall": 1,
+    "mage.ss.mirror": 1,
+    "mage.ss.orrery": 2,
+    "mage.ss.well": 1,
+    "mage.ss.trailing": 1,
+    "mage.ss.annul": 1,
+    "mage.eq.stroke1": 1,
+    "mage.eq.stroke2": 2,
+    "mage.eq.stroke3": 3,
+    "mage.eq.brand": 1,
+    "mage.eq.ult": 1,
+    "mage.eq.flash": 1,
+    "mage.eq.fuse": 1,
+    "mage.eq.charline": 1,
+    "mage.eq.sear": 1,
+    "mage.eq.blowback": 1,
+    "mage.eq.kindle": 1,
+    "mage.hf.quill1": 1,
+    "mage.hf.quill2": 2,
+    "mage.hf.quill3": 3,
+    "mage.hf.break": 1,
+    "mage.hf.ult": 1,
+    "mage.hf.glaze": 1,
+    "mage.hf.shell": 2,
+    "mage.hf.hail": 1,
+    "mage.hf.furrow": 1,
+    "mage.hf.freeze": 1,
+    "mage.hf.numbing": 1,
+    "priest.psalm1": 1,
+    "priest.psalm2": 2,
+    "priest.psalm3": 3,
+    "priest.hush": 1,
+    "priest.ult": 1,
+    "priest.glide": 1,
+    "priest.prayer": 1,
+    "priest.rite": 1,
+    "priest.mantle": 1,
+    "priest.vk.bell": 1,
+    "priest.vk.hours": 1,
+    "priest.vk.candle": 1,
+    "priest.vk.shrive": 1,
+    "priest.vk.vigil": 1,
+    "priest.vo.flick1": 1,
+    "priest.vo.flick2": 2,
+    "priest.vo.flick3": 3,
+    "priest.vo.reckon": 1,
+    "priest.vo.ult": 1,
+    "priest.vo.bear": 1,
+    "priest.vo.take": 2,
+    "priest.vo.ward": 3,
+    "priest.vo.cense": 1,
+    "priest.vo.sweep": 1,
+    "priest.vo.answered": 1,
+    "priest.dc.note1": 1,
+    "priest.dc.note2": 2,
+    "priest.dc.note3": 3,
+    "priest.dc.requiem": 1,
+    "priest.dc.ult": 1,
+    "priest.dc.pall": 1,
+    "priest.dc.wake": 2,
+    "priest.dc.smoke": 1,
+    "priest.dc.toll": 2,
+    "priest.dc.deadair": 1,
+    "priest.dc.cloth": 1,
+    "ash.flick1": 1,
+    "ash.flick2": 2,
+    "ash.flick3": 3,
+    "ash.cinderheart": 1,
+    "ash.fl.hound": 1,
+    "ash.gnawling": 2,
+    "ash.ult": 3,
+    "ash.slip": 1,
+    "ash.brand": 1,
+    "ash.gate": 1,
+    "ash.fl.sic": 1,
+    "ash.fl.feed": 1,
+    "ash.fl.swarm": 1,
+    "ash.fl.warden": 1,
+    "ash.sb.flick1": 1,
+    "ash.sb.flick2": 2,
+    "ash.sb.flick3": 3,
+    "ash.sb.stoke": 1,
+    "ash.sb.ult": 1,
+    "ash.sb.husk": 1,
+    "ash.sb.wick": 1,
+    "ash.sb.bank": 1,
+    "ash.sb.throat": 1,
+    "ash.sb.warm": 1,
+    "ash.sb.flare": 1,
+    "ash.kb.shot1": 1,
+    "ash.kb.shot2": 2,
+    "ash.kb.shot3": 3,
+    "ash.kb.crucible": 1,
+    "ash.kb.ult": 1,
+    "ash.kb.vent": 1,
+    "ash.kb.slug": 1,
+    "ash.kb.mortar": 1,
+    "ash.kb.bellows": 1,
+    "ash.kb.stopper": 1,
+    "ash.kb.line": 1,
+    "snare.shot1": 1,
+    "snare.shot2": 2,
+    "snare.shot3": 3,
+    "snare.longdraw": 1,
+    "snare.ult": 1,
+    "snare.tumble": 1,
+    "snare.gl.pit": 1,
+    "snare.gripjaw": 2,
+    "snare.recoil": 1,
+    "snare.cask": 1,
+    "snare.gl.net": 1,
+    "snare.gl.lure": 1,
+    "snare.gl.wire": 1,
+    "snare.gl.rearm": 1,
+    "snare.fs.shot1": 1,
+    "snare.fs.shot2": 2,
+    "snare.fs.shot3": 3,
+    "snare.fs.breath": 1,
+    "snare.fs.ult": 1,
+    "snare.fs.vault": 1,
+    "snare.fs.quick": 1,
+    "snare.fs.through": 1,
+    "snare.fs.whistle": 1,
+    "snare.fs.smoke": 1,
+    "snare.fs.pinion": 1,
+    "snare.wf.shot1": 1,
+    "snare.wf.shot2": 2,
+    "snare.wf.shot3": 3,
+    "snare.wf.adder": 1,
+    "snare.wf.rush": 1,
+    "snare.wf.ult": 1,
+    "snare.wf.brush": 1,
+    "snare.wf.thorns": 1,
+    "snare.wf.bolas": 1,
+    "snare.wf.dressing": 1,
+    "snare.wf.sidewind": 1,
+    "gale.spark1": 1,
+    "gale.spark2": 2,
+    "gale.spark3": 3,
+    "gale.nail": 1,
+    "gale.post": 1,
+    "gale.ult": 2,
+    "gale.drift": 1,
+    "gale.snapgale": 1,
+    "gale.ridge": 1,
+    "gale.th.skip": 1,
+    "gale.th.draw": 1,
+    "gale.th.squall": 1,
+    "gale.th.overcharge": 1,
+    "gale.th.calm": 1,
+    "gale.rp.flick1": 1,
+    "gale.rp.flick2": 2,
+    "gale.rp.flick3": 3,
+    "gale.rp.gust": 1,
+    "gale.rp.ult": 1,
+    "gale.rp.mist": 1,
+    "gale.rp.post": 1,
+    "gale.rp.spring": 2,
+    "gale.rp.sunshower": 1,
+    "gale.rp.cloak": 1,
+    "gale.rp.lull": 1,
+    "gale.gw.strike1": 1,
+    "gale.gw.strike2": 2,
+    "gale.gw.strike3": 3,
+    "gale.gw.ground": 1,
+    "gale.gw.ult": 1,
+    "gale.gw.arc": 1,
+    "gale.gw.warpost": 1,
+    "gale.gw.lash": 1,
+    "gale.gw.palm": 1,
+    "gale.gw.borne": 1,
+    "gale.gw.sheath": 1,
+    "mask.sh.fist1": 1,
+    "mask.sh.fist2": 2,
+    "mask.sh.fist3": 3,
+    "mask.sh.buck": 1,
+    "mask.sh.mire": 1,
+    "mask.sh.ult": 2,
+    "mask.sh.sethard": 1,
+    "mask.sh.stare": 1,
+    "mask.sh.moss": 1,
+    "mask.sh.thicket": 1,
+    "mask.sh.rush": 1,
+    "mask.rm.seed1": 1,
+    "mask.rm.seed2": 2,
+    "mask.rm.seed3": 3,
+    "mask.rm.spore": 1,
+    "mask.rm.ult": 1,
+    "mask.rm.petal": 1,
+    "mask.rm.graft": 1,
+    "mask.rm.garden": 1,
+    "mask.rm.sweet": 1,
+    "mask.rm.pollen": 1,
+    "mask.rm.amber": 1,
+    "mask.tf.claw1": 1,
+    "mask.tf.claw2": 2,
+    "mask.tf.claw3": 3,
+    "mask.tf.rend": 1,
+    "mask.tf.snap": 1,
+    "mask.tf.stalk": 1,
+    "mask.tf.ult": 2,
+    "mask.tf.leap": 1,
+    "mask.tf.lunge": 1,
+    "mask.tf.howl": 1,
+    "mask.tf.toss": 1,
+    "hawk.sl.dart1": 1,
+    "hawk.sl.dart2": 2,
+    "hawk.sl.dart3": 3,
+    "hawk.sl.stoop": 1,
+    "hawk.sl.circle": 1,
+    "hawk.sl.ult": 2,
+    "hawk.sl.cover": 1,
+    "hawk.sl.harry": 1,
+    "hawk.sl.drag": 1,
+    "hawk.sl.sight": 1,
+    "hawk.sl.talon": 1,
+    "hawk.lc.cast1": 1,
+    "hawk.lc.cast2": 2,
+    "hawk.lc.cast3": 3,
+    "hawk.lc.skim": 1,
+    "hawk.lc.skyfall": 1,
+    "hawk.lc.ult": 1,
+    "hawk.lc.vault": 1,
+    "hawk.lc.stake": 1,
+    "hawk.lc.quiver": 1,
+    "hawk.lc.whistle": 1,
+    "hawk.lc.plant": 1,
+    "hawk.ts.chop1": 1,
+    "hawk.ts.chop2": 2,
+    "hawk.ts.chop3": 3,
+    "hawk.ts.throw": 1,
+    "hawk.ts.close": 1,
+    "hawk.ts.ult": 2,
+    "hawk.ts.weave": 1,
+    "hawk.ts.fling": 1,
+    "hawk.ts.heel": 1,
+    "hawk.ts.signal": 1,
+    "hawk.ts.reap": 1
+  },
+  "collStats": {
+    "setTotal": 426,
+    "beforeAb": 363,
+    "beforeGroups": 48,
+    "diffFn": 347,
+    "worst": [
+      [
+        "tank.bulwark",
+        14,
+        9,
+        7
+      ],
+      [
+        "tank.breaker",
+        11,
+        1,
+        11
+      ],
+      [
+        "tank.warcaller",
+        11,
+        1,
+        11
+      ],
+      [
+        "dps.gloamedge",
+        14,
+        9,
+        7
+      ],
+      [
+        "dps.stormtread",
+        11,
+        1,
+        11
+      ],
+      [
+        "dps.knifecaster",
+        11,
+        1,
+        11
+      ],
+      [
+        "healer.dawnmender",
+        14,
+        9,
+        7
+      ],
+      [
+        "healer.sunlancer",
+        11,
+        1,
+        11
+      ],
+      [
+        "healer.prismward",
+        11,
+        1,
+        11
+      ],
+      [
+        "paladin.bastion",
+        14,
+        9,
+        7
+      ],
+      [
+        "paladin.gavel",
+        11,
+        1,
+        11
+      ],
+      [
+        "paladin.sanctum",
+        11,
+        1,
+        11
+      ],
+      [
+        "rogue.cutthroat",
+        14,
+        10,
+        5
+      ],
+      [
+        "rogue.venomcraft",
+        11,
+        1,
+        11
+      ],
+      [
+        "rogue.smokehand",
+        11,
+        1,
+        11
+      ],
+      [
+        "mage.starscribe",
+        14,
+        8,
+        9
+      ],
+      [
+        "mage.emberquill",
+        11,
+        1,
+        11
+      ],
+      [
+        "mage.hoarfrost",
+        11,
+        1,
+        11
+      ],
+      [
+        "priest.vigilkeeper",
+        14,
+        9,
+        7
+      ],
+      [
+        "priest.votary",
+        11,
+        1,
+        11
+      ],
+      [
+        "priest.dirgecaller",
+        11,
+        1,
+        11
+      ],
+      [
+        "ashbinder.fiendleash",
+        14,
+        7,
+        10
+      ],
+      [
+        "ashbinder.slowburn",
+        11,
+        1,
+        11
+      ],
+      [
+        "ashbinder.kilnburst",
+        11,
+        1,
+        11
+      ],
+      [
+        "snarewright.gripline",
+        14,
+        7,
+        9
+      ],
+      [
+        "snarewright.farshot",
+        11,
+        1,
+        11
+      ],
+      [
+        "snarewright.wayfarer",
+        11,
+        1,
+        11
+      ],
+      [
+        "galecarver.thunderhead",
+        14,
+        8,
+        9
+      ],
+      [
+        "galecarver.rainpost",
+        11,
+        1,
+        11
+      ],
+      [
+        "galecarver.groundwire",
+        11,
+        1,
+        11
+      ],
+      [
+        "hollowmask.stonehide",
+        11,
+        1,
+        11
+      ],
+      [
+        "hollowmask.rainmother",
+        11,
+        1,
+        11
+      ],
+      [
+        "hollowmask.thornfang",
+        11,
+        1,
+        11
+      ],
+      [
+        "hawkreeve.skyleash",
+        11,
+        1,
+        11
+      ],
+      [
+        "hawkreeve.longcast",
+        11,
+        1,
+        11
+      ],
+      [
+        "hawkreeve.talonstep",
+        11,
+        1,
+        11
+      ]
+    ]
+  },
+  "colorTab": [
+    "DANGER_FILL #ff3a12 hsl=10/100/54 L=0.243",
+    "DANGER_RIM #ff8a2a hsl=27/100/58 L=0.396",
+    "FRIENDLY_TEAL #3fe0c8 hsl=171/72/56 L=0.585",
+    "FRIENDLY_GOLD #ffcf6a hsl=41/100/71 L=0.669",
+    "INTERRUPT #9ff6ff hsl=186/100/81 L=0.805",
+    "HEAL #7dff9a hsl=133/100/75 L=0.782",
+    "SHIELD #bfe4ff hsl=205/100/87 L=0.738",
+    "physical #f2e6d0 hsl=39/57/88 L=0.800",
+    "fire #ff6a1f hsl=20/100/56 L=0.317",
+    "frost #7fd6ff hsl=199/100/75 L=0.598",
+    "storm #a9b4ff hsl=232/100/83 L=0.483",
+    "shadow #9a3cff hsl=269/100/62 L=0.173",
+    "holy #ffdd7a hsl=45/100/74 L=0.744",
+    "nature #6dff7a hsl=125/100/71 L=0.762",
+    "arcane #e05cff hsl=289/100/68 L=0.307",
+    "tank #5b8dff hsl=222/100/68 L=0.285",
+    "dps #d04cff hsl=284/100/65 L=0.258",
+    "healer #ffe7a0 hsl=45/100/81 L=0.809",
+    "pr_sunder #ffb347 hsl=35/100/64 L=0.540",
+    "pr_ignite #ff5a1f hsl=16/100/56 L=0.287",
+    "pr_chill #8fe3ff hsl=195/100/78 L=0.680",
+    "pr_mark #ff3b5c hsl=350/100/62 L=0.252",
+    "pr_shock #d9b8ff hsl=268/100/86 L=0.563",
+    "ui_hostile #ff5a36 hsl=11/100/61 L=0.288",
+    "ui_friendly #5fd6b4 hsl=163/59/61 L=0.538",
+    "ui_primer #ffb340 hsl=36/100/63 L=0.539",
+    "ui_opp #ffe7a0 hsl=45/100/81 L=0.809",
+    "ui_slate #6c7182 hsl=226/9/47 L=0.166",
+    "ui_set #4cc46b hsl=136/50/53 L=0.421",
+    "targetRing #ffc878 hsl=36/100/74 L=0.639",
+    "ash_ember #ff7a2a hsl=23/100/58 L=0.353",
+    "ash_crimson #d8443a hsl=4/67/54 L=0.190"
+  ],
+  "colorPairs": [
+    "DANGER_RIM vs HEAL: normal 102 | prot 35 deut 38 trit 106 | Lratio 1.87",
+    "DANGER_RIM vs nature: normal 107 | prot 29 deut 26 trit 109 | Lratio 1.82",
+    "DANGER_RIM vs FRIENDLY_TEAL: normal 108 | prot 61 deut 72 trit 108 | Lratio 1.42",
+    "DANGER_RIM vs FRIENDLY_GOLD: normal 38 | prot 21 deut 19 trit 39 | Lratio 1.61",
+    "DANGER_RIM vs holy: normal 46 | prot 26 deut 23 trit 47 | Lratio 1.78",
+    "DANGER_RIM vs fire: normal 16 | prot 10 deut 5 trit 18 | Lratio 1.22",
+    "DANGER_RIM vs pr_sunder: normal 22 | prot 11 deut 9 trit 23 | Lratio 1.32",
+    "DANGER_RIM vs ash_ember: normal 9 | prot 7 deut 3 trit 9 | Lratio 1.11",
+    "DANGER_RIM vs targetRing: normal 37 | prot 25 deut 23 trit 36 | Lratio 1.55",
+    "DANGER_FILL vs pr_mark: normal 36 | prot 40 deut 30 trit 11 | Lratio 1.03",
+    "DANGER_FILL vs pr_ignite: normal 12 | prot 6 deut 3 trit 14 | Lratio 1.15",
+    "DANGER_FILL vs fire: normal 19 | prot 11 deut 6 trit 20 | Lratio 1.25",
+    "FRIENDLY_TEAL vs HEAL: normal 40 | prot 41 deut 39 trit 10 | Lratio 1.31",
+    "FRIENDLY_TEAL vs frost: normal 42 | prot 30 deut 27 trit 9 | Lratio 1.02",
+    "FRIENDLY_TEAL vs INTERRUPT: normal 28 | prot 18 deut 16 trit 14 | Lratio 1.35",
+    "HEAL vs nature: normal 16 | prot 16 deut 13 trit 4 | Lratio 1.03",
+    "holy vs FRIENDLY_GOLD: normal 8 | prot 5 deut 5 trit 8 | Lratio 1.10",
+    "holy vs healer: normal 15 | prot 16 deut 15 trit 7 | Lratio 1.08",
+    "storm vs frost: normal 31 | prot 16 deut 10 trit 28 | Lratio 1.22",
+    "storm vs SHIELD: normal 32 | prot 26 deut 25 trit 15 | Lratio 1.48",
+    "shadow vs arcane: normal 26 | prot 21 deut 30 trit 36 | Lratio 1.60",
+    "arcane vs dps: normal 9 | prot 8 deut 9 trit 7 | Lratio 1.16",
+    "pr_chill vs INTERRUPT: normal 12 | prot 11 deut 11 trit 6 | Lratio 1.17",
+    "pr_shock vs storm: normal 15 | prot 6 deut 11 trit 23 | Lratio 1.15",
+    "DANGER_FILL vs HEAL: normal 135 | prot 48 deut 42 trit 140 | Lratio 2.84",
+    "DANGER_FILL vs FRIENDLY_TEAL: normal 136 | prot 60 deut 72 trit 142 | Lratio 2.17"
+  ]
+}

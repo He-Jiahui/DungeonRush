@@ -42,6 +42,7 @@ interface Live {
 export function createAudio(): IAudio {
   let live: Live | null = null;
   let volumes = { master: 1, sfx: 1, music: 1 };
+  let quietUntil=-1,lowHpAt=-1;
   let manualMusic: MusicState = 'menu';
   const director = new MusicDirector();
   const gate = new VoiceGate();
@@ -59,7 +60,7 @@ export function createAudio(): IAudio {
 
   function contextFor(session: ISessionView): SoundCtx {
     if (soundCtx && lastSession === session) return soundCtx;
-    lastSession = session;
+    lastSession = session;quietUntil=-1;lowHpAt=-1;
     gate.reset();
     casts.clear();
     soundCtx = sessionSoundCtx(session, newSelectState());
@@ -134,7 +135,9 @@ export function createAudio(): IAudio {
 
     handleEvents(events: SimEvent[], session: ISessionView): void {
       if (!live || events.length === 0) return;
-      const sctx = contextFor(session);
+      const sctx = contextFor(session);const w=session.world;
+      if(session.player.hp<.30*session.player.stats.maxHp||w.zones.some(z=>z.team==='hostile'&&Math.hypot(z.shape.pos.x-session.player.pos.x,z.shape.pos.z-session.player.pos.z)<25&&(z.abilityId?.includes('signature')||z.delayLeft>0&&z.delayLeft<.2*z.delay))||w.entities.some(e=>e.team==='hostile'&&e.action?.phase==='windup'&&e.abilities.find(a=>a.def.id===e.action?.abilityId)?.def.tags?.some(t=>t==='signature'||t==='tankbuster')))quietUntil=w.time+.8;
+      sctx.hush=w.time<quietUntil;
       actions.length = 0;
       for (const ev of events) selectSounds(ev, sctx, actions);
       if (actions.length === 0) return;
@@ -150,6 +153,7 @@ export function createAudio(): IAudio {
 
     update(realDt: number, session: ISessionView | null): void {
       if (!live) return;
+      if(session){contextFor(session);const p=session.player,now=session.world.time;if(p.alive&&p.hp<.3*p.stats.maxHp){if(now>=lowHpAt){play({kind:'play',key:'warn.windup',pos:null,gain:.65,pitch:1,priority:2},p.pos,0);lowHpAt=now+3;}}else lowHpAt=-1;}
       live.seq.setTarget(director.update(realDt, musicInputs(session, manualMusic)));
       live.seq.scheduleUntil(live.ctx.currentTime + LOOKAHEAD);
     },

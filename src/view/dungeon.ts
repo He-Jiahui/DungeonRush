@@ -13,6 +13,7 @@ import { groundOf, type GroundFn } from './ground';
 import { roomAround, roomCells } from './rooms';
 import { SkyView } from './sky';
 import { VegetationView } from './vegetation';
+import {Attention,AMBIENT_COUNTS} from './clarity';
 import { DANGER_FILL } from './palette';
 import { lightLook, type LightLook } from './lightrig';
 import { buildCones, buildGlare, buildShafts, buildSpill, shaftColour, type ConeDef, type GlareDef, type ShaftDef, type SpillDef } from './lampfx';
@@ -161,7 +162,7 @@ export interface PortalView {
 }
 
 const AMBIENT_TYPES: Record<string, { vel: [number, number, number]; sway: number; size: number; color: number; intensity: number; stretch: number }> = {
-  embers: { vel: [0.1, 0.75, 0.05], sway: 0.45, size: 0.055, color: 0xff7a2a, intensity: 3.2, stretch: 0 },
+  embers: { vel: [0.1, 0.75, 0.05], sway: 0.45, size: 0.055, color: 0xff7a2a, intensity: 1.25, stretch: 0 },
   drips: { vel: [0, -5.5, 0], sway: 0, size: 0.03, color: 0x9ad8ff, intensity: 1.3, stretch: 1 },
   chaff: { vel: [-0.95, -0.11, 0.18], sway: 0.5, size: 0.042, color: 0xad9e71, intensity: 0.65, stretch: 0.4 },
   drizzle: { vel: [-0.3, -3.8, 0.1], sway: 0.05, size: 0.025, color: 0x999d9a, intensity: 0.55, stretch: 2.2 },
@@ -190,6 +191,8 @@ export class DungeonView {
   private assignTimer = 0;
   private readonly desired: number[] = [];
   private readonly layout: DungeonLayout;
+  attention=new Attention();ambientBudget=.04;private ambientMax=0;
+  private cards:THREE.Mesh[]=[];private propGlow?:THREE.ShaderMaterial;
   private flickerT = 0;
   private readonly ambient: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial> | null;
   /** floor height under a point (flat 0 for layouts without elevation) */
@@ -246,10 +249,11 @@ export class DungeonView {
       this.root.add(light);
       this.impacts.push({ light, energy: 0 });
     }
-    this.ambient = this.buildAmbient(t.particles, q.ambientCount, time, t.wallHeight);
+    this.ambientMax=(AMBIENT_COUNTS[t.particles??'']??[160,340,520])[q.ambientCount<=160?0:q.ambientCount<=340?1:2];
+    this.ambient = this.buildAmbient(t.particles, this.ambientMax, time, t.wallHeight);
 
     this.beaconMat = this.d.add(new THREE.ShaderMaterial({
-      uniforms: { uTime: time, uAlpha: { value: 0 }, uColor: { value: new THREE.Color(mixHex(t.glow, 0xffffff, 0.25)).multiplyScalar(1.3) } },
+      uniforms: { uTime: time, uAlpha: { value: 0 }, uColor: { value: new THREE.Color(0xffcf6a) } },
       vertexShader: /* glsl */ `
         varying vec2 vUv; varying vec3 vN; varying vec3 vV;
         void main() {
@@ -469,7 +473,7 @@ export class DungeonView {
     const h = H * 0.92;
     if (def.kind === 'arena') {
       barrier = this.d.add(new THREE.ShaderMaterial({
-        uniforms: { uTime: time, uAlpha: { value: 1 }, uColor: { value: new THREE.Color(DANGER_FILL).multiplyScalar(0.9) } },
+        uniforms: { uTime: time, uAlpha: { value: 1 }, uColor: { value: new THREE.Color(0x6c7182) } },
         vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
         fragmentShader: /* glsl */ `
           uniform float uTime; uniform float uAlpha; uniform vec3 uColor; varying vec2 vUv; varying vec3 vW;
@@ -527,7 +531,7 @@ export class DungeonView {
   /** barrier shader shared by arena doors (a sealed arena reads as a wall of danger light) */
   private barrierMaterial(time: THREE.IUniform): THREE.ShaderMaterial {
     return this.d.add(new THREE.ShaderMaterial({
-      uniforms: { uTime: time, uAlpha: { value: 1 }, uColor: { value: new THREE.Color(DANGER_FILL).multiplyScalar(0.9) } },
+      uniforms: { uTime: time, uAlpha: { value: 1 }, uColor: { value: new THREE.Color(0x6c7182) } },
       vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }',
       fragmentShader: /* glsl */ `
         uniform float uTime; uniform float uAlpha; uniform vec3 uColor; varying vec2 vUv; varying vec3 vW;
@@ -736,7 +740,7 @@ export class DungeonView {
       byKind.set(p.kind, list);
     }
     const bodyMat = this.d.add(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, metalness: 0.12 }));
-    const glowMat = this.d.add(makeGlowMaterial(time));
+    const glowMat = this.propGlow=this.d.add(makeGlowMaterial(time));
     if (this.citadel) {
       this.buildCitadelProps(byKind, bodyMat, glowMat);
       return;
@@ -885,7 +889,7 @@ export class DungeonView {
     for (const room of rooms) {
       for (const pos of room.portals) {
         if (!Number.isFinite(pos.x + pos.z)) continue;
-        const mat = this.d.add(new THREE.MeshBasicMaterial({ color: new THREE.Color(this.layout.theme.glow).multiplyScalar(2.2), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+        const mat = this.d.add(new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff8a2a), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
         const ring = new THREE.Mesh(geo, mat);
         ring.position.set(pos.x, this.ground(pos.x, pos.z), pos.z);
         ring.rotation.y = Math.atan2(room.center.x - pos.x, room.center.z - pos.z);
@@ -977,7 +981,7 @@ export class DungeonView {
         }
       }
     }
-    for (const m of [buildGlare(glare, time, this.d), buildCones(cones, this.d), buildShafts(shafts, time, this.d), buildSpill(spill, this.d)]) if (m) this.root.add(m);
+    for (const m of [buildGlare(glare, time, this.d), buildCones(cones, this.d), buildShafts(shafts, time, this.d), buildSpill(spill, this.d)]) if (m) {this.root.add(m);this.cards.push(m);}
   }
 
   /** where a window or drape ends up: turned away from its wall and pushed back against it */
@@ -1020,6 +1024,7 @@ export class DungeonView {
         uTime: time,
         uFocus: { value: new THREE.Vector3() },
         uBox: { value: new THREE.Vector3(36, wallHeight + 1.5, 36) },
+        uAttn:{value:new THREE.Vector4(1,1,1,0)}, uShare:{value:1},
         uVel: { value: new THREE.Vector3(...T.vel) },
         uSway: { value: T.sway },
         uSize: { value: T.size },
@@ -1027,7 +1032,7 @@ export class DungeonView {
         uColor: { value: new THREE.Color(T.color).multiplyScalar(T.intensity) },
       },
       vertexShader: /* glsl */ `
-        attribute vec4 aSeed;
+        attribute vec4 aSeed;uniform vec4 uAttn;uniform float uShare;
         uniform float uTime; uniform vec3 uFocus; uniform vec3 uBox; uniform vec3 uVel; uniform float uSway; uniform float uSize; uniform float uStretch;
         varying vec2 vUv; varying float vA;
         void main() {
@@ -1039,17 +1044,23 @@ export class DungeonView {
           float edge = 1.0 - smoothstep(0.32, 0.5, max(abs(rel.x) / uBox.x, abs(rel.z) / uBox.z));
           vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
           vec3 u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-          float sy = 1.0 + uStretch * 6.0;
-          vec3 pos = wp + (r * position.x + u * position.y * sy) * uSize * (0.6 + aSeed.w * 0.8);
+          float nearFloor=uAttn.w*(1.-step(14.,length(rel.xz)));
+          float sy = mix(1. + uStretch*6.,min(3.,1.+uStretch*6.),nearFloor);
+          float size=mix(uSize,min(.055,uSize),nearFloor)*(.6+aSeed.w*.8);
+          float depth=max(0.,-(viewMatrix*vec4(wp,1.)).z);
+          size=min(size,depth*sqrt(max(0.,2.4*uShare/(sy*projectionMatrix[0][0]*projectionMatrix[1][1]))));
+          vec3 pos = wp + (r * position.x + u * position.y * sy) * size;
           vUv = position.xy * 2.0;
           vA = edge * (0.55 + 0.45 * sin(uTime * 2.7 + aSeed.w * 20.0)) * smoothstep(0.0, 0.6, wp.y - uFocus.y);
+          if(nearFloor>.5)vA*=step(1.2,wp.y-uFocus.y)*smoothstep(.6,1.8,wp.y-uFocus.y);
+          vA=mix(vA,min(.35,vA),nearFloor)*uAttn.x;
           gl_Position = projectionMatrix * viewMatrix * vec4(pos, 1.0);
         }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 uColor; varying vec2 vUv; varying float vA;
+        uniform vec3 uColor;uniform vec4 uAttn; varying vec2 vUv; varying float vA;
         void main() {
-          float a = max(0.0, 1.0 - dot(vUv, vUv)) * vA;
-          gl_FragColor = vec4(uColor, a);
+          float a = max(0.0, 1.0 - dot(vUv, vUv)) * vA;float L=dot(uColor,vec3(.2126,.7152,.0722));
+          gl_FragColor=vec4(mix(vec3(L),uColor,uAttn.z)*min(1.,.60/max(.001,L)),a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
@@ -1145,7 +1156,7 @@ export class DungeonView {
         let fl = 1;
         if (l.flicker) {
           const ph = t.index * 2.39996;
-          fl = 1 + 0.12 * (0.45 * Math.sin(this.flickerT * 5.1 + ph) + 0.35 * Math.sin(this.flickerT * 11.3 + ph * 2) + 0.2 * Math.sin(this.flickerT * 23.7 + ph * 3));
+          fl = 1 + this.attention.motion * 0.12 * (0.45 * Math.sin(this.flickerT * 5.1 + ph) + 0.35 * Math.sin(this.flickerT * 11.3 + ph * 2) + 0.2 * Math.sin(this.flickerT * 23.7 + ph * 3));
         }
         t.light.intensity = base * fl * t.fade;
       } else {
@@ -1159,7 +1170,7 @@ export class DungeonView {
     }
     // portals
     for (const p of this.portals) {
-      p.flare = Math.max(0, p.flare - realDt * 0.45);
+      p.flare = Math.max(0, p.flare - realDt * 2);
       p.ring.visible = p.flare > 0.01;
       if (p.ring.visible) {
         p.mat.opacity = clamp01(p.flare * 1.4);
@@ -1186,8 +1197,12 @@ export class DungeonView {
     this.beacon.position.set(this.beaconPos.x, this.ground(this.beaconPos.x, this.beaconPos.y), this.beaconPos.y);
     const camNear = Math.hypot(camera.x - this.beaconPos.x, camera.z - this.beaconPos.y);
     this.beaconMat.uniforms.uAlpha.value = this.beaconAlpha * clamp01((near - 1.5) / 4) * clamp01((camNear - 2) / 5);
+    if(this.ambient){const a=this.attention, n=Math.floor(this.ambientMax*a.density);this.ambient.geometry.instanceCount=n;this.ambient.material.uniforms.uShare.value=this.ambientBudget/Math.max(1,n);this.ambient.material.uniforms.uAttn.value.set(a.gain,a.motion,a.gain,a.state==='calm'?0:1);}
+    for(const m of this.cards){const u=(m.material as THREE.ShaderMaterial).uniforms;u.uAttention.value=m.renderOrder===3?this.attention.gain**2:this.attention.gain;u.uMotion.value=this.attention.motion;}
+    if(this.propGlow){const u=this.propGlow.uniforms;u.uMotion.value=this.attention.motion;u.uGain.value=.5+.5*this.attention.gain;u.uFocus.value.set(focus.x,focus.z);}
     if (this.ambient) (this.ambient.material.uniforms.uFocus.value as THREE.Vector3).set(focus.x, this.ground(focus.x, focus.z), focus.z);
     this.sky?.update(camera);
+    if(this.vegetation)this.vegetation.windAttention.value.set(focus.x,focus.z,this.attention.motion);
     this.vegetation?.update(realDt, focus, camera);
   }
 

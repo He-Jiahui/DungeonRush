@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { QuarksLayer } from '../../src/view/quarksLayer';
 
-test('pooled and overflow Quarks emitters produce live particles and detach on dispose', () => {
+test('Quarks pool drops decorative overflow, reuses its emitter, and detaches on dispose', () => {
   const scene = new THREE.Scene();
   const root = new THREE.Group();
   scene.add(root);
@@ -15,8 +15,10 @@ test('pooled and overflow Quarks emitters produce live particles and detach on d
   const registered = layer.batch.systemToBatchIndex;
   const systems = [...registered.keys()];
   layer.update(1 / 60);
-  assert.deepEqual(systems.map(system => system.particleNum), [12, 8]);
-  assert.equal(registered.size, 2);
+  assert.deepEqual(systems.map(system => system.particleNum), [12]);
+  assert.equal(registered.size, 1);
+  layer.update(.8);layer.burst(0,0,0,0xffffff,8);layer.update(1/60);
+  assert.equal(registered.size,1);assert.equal(systems[0].particleNum,8);
 
   layer.dispose();
   assert.equal(registered.size, 0);

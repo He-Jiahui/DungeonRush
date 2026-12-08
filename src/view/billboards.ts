@@ -1,3 +1,5 @@
+import {VERB_PATH} from '../data/verbGlyphs';
+import {VERBS} from './cues';
 import * as THREE from 'three';
 
 const BILLBOARD_VERT_HEAD = /* glsl */ `
@@ -112,7 +114,7 @@ export class HealthBars extends BillboardLayer {
   }
 }
 
-const TILES = 4;
+const TILES = 8;
 function drawGlyphAtlas(): HTMLCanvasElement {
   const S = 128;
   const canvas = document.createElement('canvas');
@@ -234,6 +236,14 @@ function drawGlyphAtlas(): HTMLCanvasElement {
     ctx.bezierCurveTo(-30, 4, -14, -18, 0, -46);
     ctx.fill();
   });
+  const stroke=(...pts:number[][])=>{ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();};
+  const ring=(r:number,a=0,b=2*Math.PI)=>{ctx.beginPath();ctx.arc(0,0,r,a,b);ctx.stroke();};
+  const verb=(n:number,fn:()=>void)=>tile(16+n,()=>{ctx.shadowBlur=0;ctx.lineWidth=7;fn();});
+  VERBS.forEach((v,i)=>verb(i,()=>ctx.stroke(new Path2D(VERB_PATH[v]))));
+  tile(29,()=>{ctx.lineWidth=7;stroke([-34,0],[-34,-34],[-5,-34]);stroke([34,0],[34,34],[5,34]);poly([[0,-10],[10,0],[0,10],[-10,0]],true);});
+  tile(30,()=>{ctx.lineWidth=8;ring(32);stroke([-36,0],[36,0]);});
+  tile(31,()=>{ctx.lineWidth=6;stroke([-42,22],[-42,-16],[-22,0],[-14,-30],[0,0],[14,-30],[22,0],[42,-16],[42,22],[-42,22]);});
+  tile(32,()=>{ctx.lineWidth=7;for(let x=-30;x<=30;x+=22)stroke([x-6,-21],[x+9,0],[x-6,21]);});tile(33,()=>{ctx.lineWidth=7;stroke([-34,22],[-18,-25],[-6,12]);stroke([6,12],[18,-25],[34,22]);});
   return canvas;
 }
 
@@ -253,8 +263,8 @@ export class GlyphLayer extends BillboardLayer {
           float c = cos(iMisc.z); float s = sin(iMisc.z);
           vec2 q = vec2(position.x * c - position.y * s, position.x * s + position.y * c) * iMisc.x;
           vec3 p = iPos + camRight() * q.x + camUp() * q.y;
-          vec2 cell = vec2(mod(iMisc.y, 4.0), floor(iMisc.y / 4.0));
-          vUv = (cell + vec2(position.x + 0.5, 0.5 - position.y)) / 4.0;
+          vec2 cell = vec2(mod(iMisc.y, 8.0), floor(iMisc.y / 8.0));
+          vUv = (cell + vec2(position.x + 0.5, 0.5 - position.y)) / 8.0;
           vUv.y = 1.0 - vUv.y;
           vCol = iCol;
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);

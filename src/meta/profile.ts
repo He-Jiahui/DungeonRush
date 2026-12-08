@@ -50,7 +50,7 @@ export function defaultSettings(): Settings {
   return {
     bindMode:'classic',
     masterVolume: 0.8, sfxVolume: 0.9, musicVolume: 0.6, shake: 1, reduceFlash: false, mouseSensitivity: 1,
-    invertY: false, quality: 'high', showDamageNumbers: true, fov: TUNING.camera.fov, tally:defaultTally(),
+    invertY: false, quality: 'high', showDamageNumbers: true,numberMode:'mine',fxDensity:'focus',reduceMotion:false, fov: TUNING.camera.fov, tally:defaultTally(),
   };
 }
 
@@ -192,6 +192,8 @@ function sanitizeSettings(v: unknown): Settings {
     mouseSensitivity: num(v.mouseSensitivity, d.mouseSensitivity, 0.1, 5),
     invertY: typeof v.invertY === 'boolean' ? v.invertY : d.invertY,
     quality: v.quality === 'low' || v.quality === 'medium' || v.quality === 'high' ? v.quality : d.quality,
+    numberMode:v.showDamageNumbers===false?'off':v.numberMode==='all'||v.numberMode==='key'||v.numberMode==='off'?v.numberMode:'mine',
+    fxDensity:v.fxDensity==='full'||v.fxDensity==='essential'?v.fxDensity:'focus',reduceMotion:v.reduceMotion===true,
     showDamageNumbers: typeof v.showDamageNumbers === 'boolean' ? v.showDamageNumbers : d.showDamageNumbers,
     fov: num(v.fov, d.fov, 40, 110),
   };

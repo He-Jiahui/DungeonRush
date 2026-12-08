@@ -31,7 +31,7 @@ export function sessionSoundCtx(session: ISessionView, state: SelectState): Soun
     },
     zone(id: number) {
       const z = world.zones.find((zz) => zz.id === id);
-      return z ? { team: z.team, pos: z.shape.pos } : undefined;
+      return z ? { team: z.team, pos: z.shape.pos,abilityId:z.abilityId,ownerId:z.ownerId,delay:z.delay } : undefined;
     },
   };
 }

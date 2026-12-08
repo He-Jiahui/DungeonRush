@@ -45,6 +45,7 @@ const OUT = /* glsl */ `
 `;
 
 function additive(mat: THREE.ShaderMaterial): THREE.ShaderMaterial {
+  mat.uniforms.uAttention={value:1};mat.uniforms.uMotion={value:1};mat.fragmentShader='uniform float uAttention;\n'+mat.fragmentShader.replace('gl_FragColor = vec4(vCol *','gl_FragColor = vec4(vCol * uAttention *');mat.vertexShader='uniform float uMotion;\n'+mat.vertexShader;
   mat.transparent = true;
   mat.depthWrite = false;
   mat.blending = THREE.AdditiveBlending;
@@ -78,7 +79,7 @@ export function buildGlare(list: GlareDef[], time: THREE.IUniform, d: Disposer):
       attribute vec4 iPos; attribute vec2 iSize; attribute vec3 iCol; uniform float uTime;
       varying vec2 vUv; varying vec3 vCol;
       void main() {
-        float fl = iPos.w > 0.5 ? 0.9 + 0.1 * sin(uTime * 8.3 + iSize.y * 5.0) * sin(uTime * 3.1 + iSize.y) : 1.0;
+        float fl = iPos.w > 0.5 ? 0.9 + 0.1 * uMotion * sin(uTime * 8.3 + iSize.y * 5.0) * sin(uTime * 3.1 + iSize.y) : 1.0;
         vec3 toCam = cameraPosition - iPos.xyz;
         float dist = length(toCam);
         // pulled a little toward the camera so the lantern's own glass never clips the core
@@ -247,7 +248,7 @@ export function buildSpill(list: SpillDef[], d: Disposer): THREE.Mesh | null {
     // cards face either way (a floor card is wound facing down)
     side: THREE.DoubleSide,
   })));
-  return mesh(geo, mat, 15);
+  return mesh(geo, mat, 3);
 }
 
 /** the shaft colour for a theme: the moon key, paled toward white, at the look's shaft strength */

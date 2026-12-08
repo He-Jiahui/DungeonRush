@@ -1,3 +1,4 @@
+import {VERBS,type Verb} from './cues';
 import * as THREE from 'three';
 import type { DungeonLayout, ResolvedShape } from '../core/types';
 import { DEG } from '../core/math';
@@ -7,7 +8,7 @@ import { GLSL_NOISE, finiteOr } from './util';
 /** decal shape kinds (shader uKind) */
 export const DK = { circle: 0, ring: 1, cone: 2, line: 3 } as const;
 /** decal looks (shader uStyle) */
-export const DS = { teleHostile: 0, teleFriendly: 1, zone: 2, shock: 3, sigil: 4, target: 5, disc: 6, rune: 7, mark: 8 } as const;
+export const DS = { teleHostile: 0, teleFriendly: 1, zone: 2, shock: 3, sigil: 4, target: 5, disc: 6, rune: 7, mark: 8, owner:9,hostileBase:10 } as const;
 /** DS.mark patterns: what an impact leaves on the floor for a moment */
 export const MARK = { scorch: 0, rime: 1, rune: 2 } as const;
 
@@ -56,7 +57,9 @@ uniform float uAlpha;
 uniform float uTime;
 uniform float uPattern;
 uniform float uSeed;
-uniform float uHostile;
+uniform float uHostile,uSeverity,uPips,uFlash,uFill;
+uniform vec3 uProfile;
+uniform int uVerb;
 uniform float uLow;
 varying vec2 vLocal;
 ${GLSL_NOISE}
@@ -102,12 +105,11 @@ void main() {
     float stripes = hostile * step(0.55, fract((p.x + p.y) * 0.8 - uTime * 0.7));
     float base = mix(0.05, 0.09, hostile) + stripes * 0.05;
     float fillA = filled * mix(0.12, 0.24 + 0.2 * pr, hostile);
-    float pulse = hostile * step(0.8, pr) * (0.5 + 0.5 * sin(uTime * 38.0));
-    float rimA = mix(0.55, 0.95, hostile);
-    a = inside * (base + fillA + front * mix(0.35, 0.6, hostile)) + rim * rimA;
-    vec3 fillCol = uColor * mix(1.0, 1.0 + 0.9 * pr, hostile);
-    vec3 rimCol = uRim * (mix(1.1, 1.5, hostile) + 1.3 * pr * hostile + pulse * 0.8);
-    col = mix(fillCol, rimCol, clamp(rim + front * 0.7, 0.0, 1.0));
+    float pulse = hostile * step(.8,pr) * (uFlash>.5 ? .5+.5*sin(uTime*12.56) : 0.);
+    a=inside*min(.48,base+fillA+front*.2);
+    col=uColor;
+    if(hostile<.5){rim*=step(.32,fract((atan(p.x,p.y)+3.14159)*2.86));a=inside*step(.96,fract((p.x+p.y)*1.6))*.09*uFill;}
+    a=max(a,rim*.95);col=mix(col,uRim*(1.5+pr*(uSeverity>2.5&&uFlash>.5?1.3:.67)),rim);
   } else if (uStyle == 2) {
     float rim = inside * (1.0 - smoothstep(0.12 - aa, 0.12 + aa, sd));
     vec2 q = p + uSeed * 17.0;
@@ -313,6 +315,8 @@ void main() {
       a = clamp(lines, 0.0, 1.0) * smoothstep(age * 1.1, age * 1.1 + 0.1, 1.0 - fc + 0.05);
     }
     a *= inside;
+  } else if(uStyle==10){float tooth=abs(fract(atan(p.x,p.y)*uShape.x*2.)-.5)*.16;a=bandAt(sd,.04+tooth,.025+uPattern*.02,aa);col=uRim;
+  } else if(uStyle==9){float ang=atan(p.x,p.y);float dash=step(.23,fract((ang/6.28318+.5)*max(2.,uSeed)));float ring=bandAt(sd,.075,.04,aa)*dash;float pip=uPattern*(1.-smoothstep(.045,.085,length(p-vec2(0.,uShape.x-.21))));a=max(ring,pip);col=uRim;
   } else {
     float f = 1.0 - clamp(fc, 0.0, 1.0);
     a = f * f;
@@ -320,7 +324,29 @@ void main() {
   }
   a = clamp(a, 0.0, 1.0);
   if (uHostile > 0.5) {
-    if(uLow>.5){
+    // The distance field keeps the hit boundary fixed. All instructions are geometric, in a second ink.
+    float ang=atan(p.x,p.y), radius=max(.2,uKind==1?uShape.y:uShape.x);
+    float along=uKind==3?p.y:(ang+3.14159)*radius;
+    float tooth=abs(fract(along*1.6)-.5)*.24;
+    float saw=bandAt(sd,.045+tooth,.055,aa)*inside;
+    float mark=0.;float rimOnly=0.;
+    if(uStyle==2){a=min(.30,a);col=mix(uColor,uRim,.22);}
+    if(uSeverity>2.5||uVerb==2)saw=max(saw,bandAt(sd,.31+tooth,.045,aa)*inside);
+    if(uVerb==1){float side=abs(abs(ang)-radians(uShape.y)*.5);mark=step(side,.06)*bandAt(d,radius*.60,.15,aa);}
+    if(uVerb==2){rimOnly=1.;mark=bandAt(d,radius*(1.6-.6*uProgress),.05,aa);vec2 q=p/max(.3,radius*.27);float sh=max(abs(q.x)-.68,max(q.y-.8,-q.y+abs(q.x)*.7-.75));mark=max(mark,bandAt(sh,0.,.10,aa));mark=max(mark,bandAt(q.x,.13*sin(q.y*6.),.07,aa)*step(abs(q.y),.63));}
+    if(uVerb==3||uVerb==4||uVerb==5){bool outwards=uVerb==3;rimOnly=outwards?1.-step(.8,uProgress):1.;vec2 q=abs(p);q=vec2(min(q.x,q.y),max(q.x,q.y));float at=outwards?radius+.49:radius*.75;float tip=at+(outwards?-1.:1.)*q.x;mark=bandAt(q.y,tip,.065,aa)*step(q.x,min(.38,radius*.22));
+      if(!outwards){float n=uVerb==5?1.:5.;float id=floor((ang+3.14159)/6.28318*n);float phase=fract((ang+3.14159)/6.28318*n)-.5;float pd=length(vec2(phase*6.28318*radius/n,d-radius+.27));mark=max(mark,id<uPips?1.-smoothstep(.10,.15,pd):bandAt(pd,.12,.035,aa));}}
+    if(uVerb==6){rimOnly=1.;saw=0.;mark=bandAt(sd,.09,.07,aa)*step(.524,abs(ang))*step((ang+3.14159)/6.28318,1.-.82*uProgress);}
+    if(uVerb==7||uLow>.5){a*=step(.48,fract(p.y*1.5));}
+    if(uVerb==8){mark=uKind==1?bandAt(d,max(.1,uShape.x-.19),.065,aa)*step(.3,fract(ang*1.27)):bandAt(abs(p.x),uShape.y*.5+.18,.065,aa)*step(.6,fract(p.y*.22));}
+    if(uVerb==9){rimOnly=1.;saw=0.;mark=bandAt(sd,.12,.06,aa)*step(.45,fc);}
+    if(uVerb==10){rimOnly=1.-step(.34,uProgress);float order=uSeed;float sock=length(vec2((fract(ang/6.28318+.5)-.5)*radius*6.28,d-radius+.36));mark=1.-smoothstep(.09,.16,sock);if(order>1.)mark=max(mark,1.-smoothstep(.09,.16,length(p-vec2(.36,-radius+.36))));if(order>2.)mark=max(mark,1.-smoothstep(.09,.16,length(p-vec2(-.36,-radius+.36))));}
+    if(uVerb==11){rimOnly=1.;saw=0.;mark=bandAt(d,radius*uProgress,.08,aa)*.5;}
+    a*=uFill;if(rimOnly>.5){a=0.;}
+    a=max(a,saw*.98);col=mix(col,uRim*(1.5+uProgress*(uSeverity>2.5&&uFlash>.5?1.3:.67)),saw);
+    float core=bandAt(sd,.045+tooth,.015,aa)*uProfile.z;mark=max(core,mark);
+    col=mix(col,uVerb==6?vec3(.35,.92,1.):vec3(1.,.97,.79),mark);a=max(a,mark);
+    if(uLow>.5||uVerb==7){
       float teeth=abs(fract((p.x+p.y)*1.6)-.5);
       float edge=bandAt(sd,.16+teeth*.32,.045,aa)*inside;
       float arrow=bandAt(fract(p.y*.9),.65-abs(fract(p.x*.9)-.5),.045,.02)*inside;
@@ -328,8 +354,8 @@ void main() {
     }
     // contrast underlay for danger shapes on any floor: a dark wash inside and a thin dark lip just outside the hit
     // edge, composited under the bright rim, so the shape separates by luminance even on a floor of the same hue
-    float lip = (1.0 - inside) * (1.0 - smoothstep(0.0, 0.11, -sd));
-    float shadeA = inside * 0.34 + lip * 0.72;
+    float lip = (1.0 - inside) * (1.0 - smoothstep(0.31, 0.41, -sd));
+    float shadeA = inside*uProfile.x*(1.-rimOnly)*uFill+lip*uProfile.y;
     float outA = a + shadeA * (1.0 - a);
     col = (col * a + vec3(0.025, 0.004, 0.0) * shadeA * (1.0 - a)) / max(outA, 1e-4);
     a = outA;
@@ -351,7 +377,7 @@ export interface ShapeRect { sx: number; sy: number; minX: number; minY: number;
 export function shapeRect(kind: number, a: number, b: number, style: number, out: ShapeRect): ShapeRect {
   a = Math.max(0.01, finiteOr(a, 0.01));
   b = Math.max(0, finiteOr(b, 0));
-  const pad = style === DS.target ? a * 0.4 + 0.1 : style === DS.shock ? b * 2.5 + 0.1 : 0.12;
+  const pad = style === DS.target ? a * 0.4 + 0.1 : style === DS.shock ? b * 2.5 + 0.1 : style===DS.teleHostile ? Math.max(.72,a*.65) : 0.12;
   switch (kind) {
     case DK.circle:
       out.sx = a; out.sy = b;
@@ -874,7 +900,7 @@ export class DecalSlot {
     }
   }
 
-  look(style: number, color: THREE.Color, rim: THREE.Color, progress: number, alpha: number, opts?: { pattern?: number; seed?: number; additive?: boolean; layer?: number; hostile?: boolean }): this {
+  look(style: number, color: THREE.Color, rim: THREE.Color, progress: number, alpha: number, opts?: { pattern?: number; seed?: number; additive?: boolean; layer?: number; hostile?: boolean; verb?:Verb; severity?:number; pips?:number; fill?:number; urgent?:boolean }): this {
     this.style = style;
     this.u.uStyle.value = style;
     (this.u.uColor.value as THREE.Color).copy(color);
@@ -883,23 +909,27 @@ export class DecalSlot {
     this.u.uAlpha.value = Math.max(0, Math.min(1, finiteOr(alpha, 0)));
     this.u.uPattern.value = opts?.pattern ?? 0;
     this.u.uSeed.value = opts?.seed ?? 0;
+    this.u.uLow.value=0;this.u.uVerb.value=VERBS.indexOf(opts?.verb??'avoid');this.u.uSeverity.value=opts?.severity??1;this.u.uPips.value=opts?.pips??0;this.u.uFlash.value=this.pool.reduceFlash?0:1;this.u.uFill.value=opts?.fill??1;
+    const profile=PROFILES[this.pool.layout?.theme.id??'']??PROFILES['theme.moonwake'];this.u.uProfile.value.set(...profile);
     // hostile telegraphs always get the contrast underlay; zones opt in (additive looks cannot darken, so never)
     this.u.uHostile.value = !opts?.additive && (style === DS.teleHostile || (style === DS.zone && opts?.hostile === true)) ? 1 : 0;
     const layer = opts?.layer ?? 0;
     const mat = this.mesh.material;
     const blending = opts?.additive ? THREE.AdditiveBlending : THREE.NormalBlending;
     if (mat.blending !== blending) mat.blending = blending;
-    this.lift = 0.025 + layer * 0.006;
+    this.lift = this.u.uHostile.value?.05:0.025 + layer * 0.006;
     this.u.uLift.value = this.lift;
     if (!this.conformed) this.mesh.position.y = this.lift;
-    this.mesh.renderOrder = 4 + layer;
+    this.mesh.renderOrder = this.u.uHostile.value?(opts?.urgent?27:26):4 + Math.min(2,layer);
     this.mesh.visible = true;
     return this;
   }
 }
 
 /** immediate-mode decal pool: begin() each frame, next() per decal, end() hides the rest */
+const PROFILES:Record<string,[number,number,number]>={'theme.emberfall':[.50,.85,1],'theme.reliquary':[.34,.72,0],'theme.moonwake':[.34,.72,0],'theme.steppe':[.45,.85,0],'theme.tallowgate':[.40,.80,0],'theme.crags':[.55,.90,1]};
 export class DecalPool {
+  reduceFlash=false;
   private readonly slots: DecalSlot[] = [];
   private used = 0;
   private readonly geo = new THREE.PlaneGeometry(1, 1);
@@ -919,6 +949,7 @@ export class DecalPool {
       vertexShader: VERT,
       fragmentShader: FRAG,
       uniforms: {
+        uVerb:{value:0},uSeverity:{value:1},uPips:{value:0},uFlash:{value:1},uFill:{value:1},uProfile:{value:new THREE.Vector3(.34,.72,0)},
         uMin: { value: new THREE.Vector2(-1, -1) },
         uMax: { value: new THREE.Vector2(1, 1) },
         uKind: { value: 0 },

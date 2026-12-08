@@ -22,7 +22,7 @@ const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 
-function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUniforms>): THREE.MeshStandardMaterial {
+function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUniforms>, bodyCeiling:THREE.IUniform): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.62, metalness: 0.16, alphaHash: true });
   const uRim = { value: rim };
   mat.onBeforeCompile = (shader) => {
@@ -30,13 +30,14 @@ function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUnifor
     shader.uniforms.uRimColor = uRim;
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRimColor;');
     patchSurface(shader, uniforms);
+    shader.uniforms.uBodyCeiling=bodyCeiling;shader.fragmentShader='uniform float uBodyCeiling;\n'+shader.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight*=min(1.,uBodyCeiling/max(.001,dot(outgoingLight,vec3(.2126,.7152,.0722))));\n#include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => 'dr-actor-rim';
   return mat;
 }
 
 export class ActorView {
-  readonly uniforms = surfaceUniforms();
+  readonly uniforms = surfaceUniforms();readonly bodyCeiling={value:100};
   readonly id: number;
   readonly tpl: RigTemplate;
   readonly group = new THREE.Group();
@@ -106,7 +107,7 @@ export class ActorView {
       this.rim.setHex(own).multiplyScalar(0.55);
     }
     else this.rim.setHex(e.visual.glow ?? e.visual.secondary).multiplyScalar(0.18);
-    this.mat = rimMaterial(this.rim,this.uniforms);
+    this.mat = rimMaterial(this.rim,this.uniforms,this.bodyCeiling);
     this.body = new THREE.SkinnedMesh(tpl.body, this.mat);
     this.body.castShadow = true;
     this.body.receiveShadow = true;
@@ -116,6 +117,9 @@ export class ActorView {
     this.body.bind(this.skeleton, IDENTITY);
     if (tpl.glow) {
       this.glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, alphaHash: true });
+      // Authored vertex colours include HDR accents. Clamp after multiplying by the actual vertex
+      // colour; a clamp on the material multiplier alone still blooms through nearby warnings.
+      if(e.team==='party')this.glowMat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight *= min(1., .47/max(.001,dot(outgoingLight,vec3(.2126,.7152,.0722))));\n#include <opaque_fragment>`);};
       this.glow = new THREE.SkinnedMesh(tpl.glow, this.glowMat);
       this.glow.boundingSphere = sphere.clone();
       this.group.add(this.glow);

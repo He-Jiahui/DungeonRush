@@ -30,7 +30,7 @@ const _v = new THREE.Vector3();
 const col = (hex: number): THREE.Color => new THREE.Color(hex);
 
 const COMMON = /* glsl */ `
-  uniform float uTime;
+  uniform float uTime;uniform vec3 uWindAttention;
   uniform vec3 uHemiSky;
   uniform vec3 uHemiGround;
   uniform float uHemiI;
@@ -112,6 +112,7 @@ const GRASS_VERT = /* glsl */ `
     float g = vegGust( aRoot.xz );
     float flutter = sin( uTime * ( 6.0 + seed * 4.0 ) + seed * 40.0 + aRoot.x * 1.7 ) * ( 0.05 + 0.1 * g );
     vec2 bend = dir * aShape.w * aBlade.w * 0.55 + WIND * ( g * g * 0.65 + 0.1 ) + perp * flutter;
+    bend*=mix(max(.4,uWindAttention.z),1.,smoothstep(11.,12.,length(aRoot.xz-uWindAttention.xy)));
     float b2 = min( dot( bend, bend ), 1.6 );
     vec3 p = root;
     p.xz += bend * h * t * t + perp * side * w * ( 1.0 - 0.85 * t );
@@ -757,7 +758,7 @@ function attr(inst: Inst, rows: number[], fields: readonly string[]): THREE.Inst
 }
 
 export class VegetationView {
-  readonly root = new THREE.Group();
+  readonly root = new THREE.Group();readonly windAttention={value:new THREE.Vector3(0,0,1)};
   stats: VegetationStats = { blades: 0, plants: 0, drawCalls: 0, triangles: 0 };
   /** the plan's own numbers (tests and the dev overlay read them) */
   planStats: VegPlanStats | null = null;
@@ -777,7 +778,7 @@ export class VegetationView {
     const plantChunk = tier === 'low' ? 4096 : PLANT_CHUNK;
 
     const shared: Record<string, THREE.IUniform> = {
-      uTime: time,
+      uTime: time,uWindAttention:this.windAttention,
       uHemiSky: { value: col(look.hemiSky) },
       uHemiGround: { value: col(look.hemiGround) },
       uHemiI: { value: look.hemiIntensity },

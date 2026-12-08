@@ -54,11 +54,11 @@ export class PartSet {
 /** additive-ish emissive material for glow parts; flames (aFlick = 1) sway and flicker per instance */
 export function makeGlowMaterial(time: THREE.IUniform): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { uTime: time },
+    uniforms: { uTime: time,uMotion:{value:1},uGain:{value:1},uFocus:{value:new THREE.Vector2()} },
     vertexColors: true,
     vertexShader: /* glsl */ `
       attribute float aFlick;
-      uniform float uTime;
+      uniform float uTime,uMotion,uGain;uniform vec2 uFocus;
       varying vec3 vCol;
       void main() {
         vec3 p = position;
@@ -67,7 +67,7 @@ export function makeGlowMaterial(time: THREE.IUniform): THREE.ShaderMaterial {
           vec4 ip = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
           seed = ip.x * 1.7 + ip.z * 3.1;
         #endif
-        float f = aFlick;
+        float f = aFlick*uMotion;
         float h = max(p.y - 0.8, 0.0);
         p.x += f * sin(uTime * 9.0 + seed + p.y * 6.0) * 0.08 * h;
         p.z += f * cos(uTime * 7.3 + seed + p.y * 5.0) * 0.08 * h;
@@ -77,6 +77,7 @@ export function makeGlowMaterial(time: THREE.IUniform): THREE.ShaderMaterial {
         #ifdef USE_INSTANCING
           wp = instanceMatrix * wp;
         #endif
+        float dist=length((modelMatrix*wp).xz-uFocus);vCol=min(vCol,vec3(2.))*mix(uGain,1.,smoothstep(19.,21.,dist));
         gl_Position = projectionMatrix * viewMatrix * modelMatrix * wp;
       }`,
     fragmentShader: /* glsl */ `

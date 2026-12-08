@@ -330,13 +330,18 @@ class View implements IView {
       v.cameraFade += (target - v.cameraFade) * Math.min(1, rdt * 14);
     }
     this.updateKeyLight(focus);
-    this.dungeon?.update(rdt, sdt, focus, boss ? null : session.run.objectivePos, rig.finalPos, session.run);
+
 
     this.decals.begin();
     this.glyphs.begin();
     this.fx.begin();
     this.fx.update(world, sdt, rdt, alpha);
     this.fx.end();
+    const gov=this.fx.clarity, att=gov.attention;
+    if(this.dungeon){this.dungeon.attention=att;const reserve=att.state==='calm'?.06:att.state==='engaged'?.04:.03;this.dungeon.ambientBudget=gov.admitCoverage(reserve)?reserve:0;}
+    if(this.post)this.post.ambientGain=att.gain;
+    this.dungeon?.update(rdt,sdt,focus,boss?null:session.run.objectivePos,rig.finalPos,session.run);
+    this.add.limitCoverage(rig.camera,gov);
     this.quarks?.update(rdt);
     this.glyphs.end();
     this.decals.end();
@@ -378,7 +383,7 @@ class View implements IView {
       const s = this.session;
       if (s) this.setSession(s);
     }
-    this.post?.setBloomScale(settings.reduceFlash ? 0.7 : 1);
+    this.post?.setBloomScale(settings.reduceFlash ? 0.45 : 1);
   }
 
   project(pos: Vec2, height: number): { x: number; y: number } | null {
@@ -399,6 +404,7 @@ class View implements IView {
       geometries: r?.info.memory.geometries ?? 0,
       textures: r?.info.memory.textures ?? 0,
       programs: r?.info.programs?.length ?? 0,
+      vfx:this.fx?{brightPixelShare:this.fx.clarity.brightPixelShare,burstDecorative:this.fx.clarity.burstDecorative,ambientAttention:this.fx.clarity.attention.gain,attentionState:this.fx.clarity.attention.state,numbersVisible:this.numbers?.budget.entries.length,numbersSpawnPer250ms:this.numbers?.budget.recent,signatureMeshes:this.fx.signatures.count}:null,
       architecture: this.dungeon?.stats ?? null,
       look: this.debugLook(),
     };

@@ -188,7 +188,7 @@ export function postLook(theme: ThemeDef): PostLook {
         vignette: 0.3,
       };
     default:
-      return { ...BASE, shadowTint: theme.fog, highlightTint: theme.key, shafts: theme.sky ? 0.4 : 0, shaftColor: theme.sky?.orb ?? 0xffffff };
+      return { ...BASE, shadowTint: theme.fog, highlightTint: theme.key, shafts: theme.sky ? 0.4 : 0, shaftThreshold:.9, shaftColor: theme.sky?.orb ?? 0xffffff };
   }
 }
 
@@ -638,6 +638,7 @@ export class PostStack {
   }
 
   /** player setting: reduce-flash scales the bloom down */
+  ambientGain=1;
   setBloomScale(k: number): void {
     this.bloomScale = k;
     this.applyBloom();
@@ -651,7 +652,7 @@ export class PostStack {
   private applyShafts(): void {
     const s = this.shafts;
     if (!s) return;
-    const k = this.keyDir ? Math.max(0, fin(this.look?.shafts ?? 0, 0)) * this.bloomScale : 0;
+    const k = this.keyDir ? Math.max(0, fin(this.look?.shafts ?? 0, 0)) * this.bloomScale *this.ambientGain : 0;
     s.strength = k;
     s.enabled = k > 0;
   }

@@ -1,3 +1,5 @@
+import {hostileMark} from '../../view/cues';
+import {VERB_PATH} from '../../data/verbGlyphs';
 import { abilityName, initial, statusName } from '../content';
 import { getLocale } from '../../i18n';
 import { t as tr } from '../../i18n';
@@ -105,6 +107,7 @@ export class CastBar {
   private readonly name: Txt;
   private readonly time: CooldownTxt;
   private readonly tag: HTMLElement;
+  private readonly glyph=document.createElementNS('http://www.w3.org/2000/svg','svg');private readonly path=document.createElementNS('http://www.w3.org/2000/svg','path');
   private interruptedFor = 0;
   private lastAbility = '';
 
@@ -113,7 +116,8 @@ export class CastBar {
     const timeEl = h('span', { class: 'dr-cast-time' });
     this.tag = h('span', { class: 'dr-cast-tag' }, tr('hud.interrupt'));
     this.bar = new Bar('dr-cast-bar', 'dr-cast-fill');
-    this.bar.el.append(nameEl, this.tag, timeEl);
+    this.glyph.setAttribute('viewBox','-48 -48 96 96');this.glyph.setAttribute('class','dr-cast-verb');this.glyph.setAttribute('aria-hidden','true');this.path.setAttribute('fill','none');this.path.setAttribute('stroke','currentColor');this.path.setAttribute('stroke-width','7');this.path.setAttribute('stroke-linejoin','round');this.glyph.append(this.path);
+    this.bar.el.append(nameEl,this.glyph, this.tag, timeEl);
     this.name = new Txt(nameEl);
     this.time = new CooldownTxt(new Txt(timeEl));
     this.el = h('div', { class: 'dr-cast ' + cls, hidden: true }, this.bar.el);
@@ -150,6 +154,7 @@ export class CastBar {
       const def = findAbility(e, act.abilityId);
       this.name.set(abilityName(def ?? act.abilityId));
       const kick = !!def?.interruptible;
+      this.glyph.style.display=e.team==='hostile'?'':'none';if(e.team==='hostile')this.path.setAttribute('d',VERB_PATH[hostileMark(act.abilityId,def,act.telegraph,e.tier).verb]);
       flag(this.el, 'is-kick', kick);
       flag(this.el, 'is-channel', channel);
     }

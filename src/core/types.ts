@@ -335,6 +335,7 @@ export type CustomEffectFn = (world: IWorld, ctx: EffectCtx, params: Record<stri
 
 /** Presentation hints. All optional — the view derives sensible defaults from school + shape. */
 export interface VfxSpec {
+  sig?: Partial<import('../data/sigForms').VfxSignature>;
   /** during wind-up: 'charge_glow' | 'ground_rune' | 'weapon_glow' | 'none' */
   cast?: string;
   /** at release: 'slash_arc' | 'thrust' | 'slam' | 'spin' | 'shockwave' | 'nova' | 'beam' | 'heal_burst' | 'buff_aura' | 'roar' | 'blink' | 'none' */
@@ -1262,6 +1263,9 @@ export interface Settings {
   invertY: boolean;
   quality: 'low' | 'medium' | 'high';
   showDamageNumbers: boolean;
+  numberMode?: 'mine'|'all'|'key'|'off';
+  fxDensity?: 'full'|'focus'|'essential';
+  reduceMotion?: boolean;
   /** FOV degrees */
   fov: number;
 }

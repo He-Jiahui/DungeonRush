@@ -157,7 +157,7 @@ test('the decal pool conforms over the dais and keeps the flat quad on flat floo
     const s = q.next()?.look(DS.teleHostile, col, col, 1, 1).shape(DK.ring, L.cols / 2, L.rows / 2, 0, 3, 30);
     assert.ok(s && !s.isConformed, id + ': flat path');
     assert.ok(s.mesh.geometry instanceof THREE.PlaneGeometry);
-    assert.ok(Math.abs(s.mesh.position.y - 0.025) < 1e-9, id + ': same height as before (' + s.mesh.position.y + ')');
+    assert.ok(Math.abs(s.mesh.position.y - 0.05) < 1e-9, id + ': hostile rim clears floor seams (' + s.mesh.position.y + ')');
     q.end();
     q.dispose();
   }
