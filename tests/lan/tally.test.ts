@@ -44,7 +44,7 @@ function visible(view: TallyView, actors: number[]) {
 }
 
 test('I9: absolute host state survives full, delta, late join overlap, reconnect and resync', () => {
-  assert.equal(PROTOCOL, 4);
+  assert.equal(PROTOCOL, 8);
   const s = host(),
     w = new Writer(),
     actors = s.world.party(true).map((p) => p.id),

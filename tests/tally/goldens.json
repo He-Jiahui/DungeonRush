@@ -6,6 +6,7 @@
       "affixes": [],
       "partyMode": "solo",
       "role": "dps",
+      "specId": "dps.gloamedge",
       "classKey": "dps",
       "success": true,
       "timed": true,
@@ -22,6 +23,7 @@
           "partySeat": "dps",
           "name": "Vesperblade",
           "role": "dps",
+          "specId": "dps.gloamedge",
           "classKey": "dps",
           "isPlayer": true,
           "damageDone": 37789,
@@ -48,7 +50,7 @@
         }
       }
     ],
-    "events": "40e2e9fe4b8580c342eb9126ba1865f312d99366ac60b13c5af5fb920976806b",
+    "events": "ed57983b8301ae86df1dc8401e6946da5495f5f627976ad4363a75e5e71d4eb9",
     "count": 7373
   },
   "party": {
@@ -58,13 +60,14 @@
       "affixes": [],
       "partyMode": "party",
       "role": "dps",
+      "specId": "dps.gloamedge",
       "classKey": "dps",
       "success": true,
       "timed": true,
       "upgrade": 2,
-      "elapsed": 330.7000000000279,
+      "elapsed": 315.60000000004163,
       "timeLimit": 510,
-      "finalTime": 330.7000000000279,
+      "finalTime": 315.60000000004163,
       "deaths": 0,
       "deathLimit": 13,
       "forcesPct": 100,
@@ -74,138 +77,143 @@
           "partySeat": "dps",
           "name": "Vesperblade",
           "role": "dps",
+          "specId": "dps.gloamedge",
           "classKey": "dps",
           "isPlayer": true,
-          "damageDone": 30714,
+          "damageDone": 27713,
           "healingDone": 0,
-          "damageTaken": 2090,
+          "damageTaken": 2462,
           "deaths": 0,
-          "interrupts": 0,
-          "combos": 38
+          "interrupts": 2,
+          "combos": 30
         },
         {
           "id": 2,
           "partySeat": "tank",
           "name": "Orrin",
           "role": "tank",
+          "specId": "tank.bulwark",
           "classKey": "tank",
           "isPlayer": false,
-          "damageDone": 14061,
+          "damageDone": 15575,
           "healingDone": 0,
-          "damageTaken": 3158,
+          "damageTaken": 3873,
           "deaths": 0,
-          "interrupts": 2,
-          "combos": 13
+          "interrupts": 1,
+          "combos": 14
         },
         {
           "id": 3,
           "partySeat": "healer",
           "name": "Maelis",
           "role": "healer",
+          "specId": "healer.dawnmender",
           "classKey": "healer",
           "isPlayer": false,
-          "damageDone": 18840,
-          "healingDone": 10281,
-          "damageTaken": 1808,
+          "damageDone": 17878,
+          "healingDone": 11199,
+          "damageTaken": 1882,
           "deaths": 0,
-          "interrupts": 3,
-          "combos": 129
+          "interrupts": 1,
+          "combos": 125
         },
         {
           "id": 4,
           "partySeat": "dps2",
           "name": "Ysmer",
           "role": "dps",
+          "specId": "mage.starscribe",
           "classKey": "mage",
           "isPlayer": false,
-          "damageDone": 28428,
+          "damageDone": 32581,
           "healingDone": 0,
-          "damageTaken": 2373,
+          "damageTaken": 2003,
           "deaths": 0,
-          "interrupts": 6,
-          "combos": 23
+          "interrupts": 3,
+          "combos": 33
         },
         {
           "id": 5,
           "partySeat": "dps3",
           "name": "Tamsk",
           "role": "dps",
+          "specId": "rogue.cutthroat",
           "classKey": "rogue",
           "isPlayer": false,
-          "damageDone": 27829,
+          "damageDone": 26619,
           "healingDone": 0,
-          "damageTaken": 1632,
+          "damageTaken": 2274,
           "deaths": 0,
-          "interrupts": 1,
-          "combos": 22
+          "interrupts": 2,
+          "combos": 23
         }
       ],
-      "score": 1352
+      "score": 1381
     },
     "meters": [
       {
         "seat": "dps",
         "meters": {
-          "damageDone": 30714,
+          "damageDone": 27713,
           "healingDone": 0,
-          "damageTaken": 2090,
-          "kills": 22,
+          "damageTaken": 2462,
+          "kills": 18,
           "deaths": 0,
-          "interrupts": 0,
-          "combos": 38
+          "interrupts": 2,
+          "combos": 30
         }
       },
       {
         "seat": "tank",
         "meters": {
-          "damageDone": 14061,
+          "damageDone": 15574.5,
           "healingDone": 0,
-          "damageTaken": 3158,
-          "kills": 10,
+          "damageTaken": 3873,
+          "kills": 13,
           "deaths": 0,
-          "interrupts": 2,
-          "combos": 13
+          "interrupts": 1,
+          "combos": 14
         }
       },
       {
         "seat": "healer",
         "meters": {
-          "damageDone": 18840,
-          "healingDone": 10280.855,
-          "damageTaken": 1808,
-          "kills": 12,
+          "damageDone": 17878,
+          "healingDone": 11198.71,
+          "damageTaken": 1882,
+          "kills": 6,
           "deaths": 0,
-          "interrupts": 3,
-          "combos": 129
+          "interrupts": 1,
+          "combos": 125
         }
       },
       {
         "seat": "dps2",
         "meters": {
-          "damageDone": 28428,
+          "damageDone": 32580.5,
           "healingDone": 0,
-          "damageTaken": 2373,
-          "kills": 10,
+          "damageTaken": 2003,
+          "kills": 30,
           "deaths": 0,
-          "interrupts": 6,
-          "combos": 23
+          "interrupts": 3,
+          "combos": 33
         }
       },
       {
         "seat": "dps3",
         "meters": {
-          "damageDone": 27829,
+          "damageDone": 26619,
           "healingDone": 0,
-          "damageTaken": 1632,
-          "kills": 25,
+          "damageTaken": 2274,
+          "kills": 16,
           "deaths": 0,
-          "interrupts": 1,
-          "combos": 22
+          "interrupts": 2,
+          "combos": 23
         }
       }
     ],
-    "events": "f8d7ebf8d4863e30effba01a390eba64944fe30f617f5594040b9d7e0b90e0e7",
-    "count": 22674
+    "events": "60f258fa43a8a834a42b19366aa3044c23e53b451b6effdf3f1a15c84c6b9cdf",
+    "count": 21429
   },
   "wire": {
     "protocol": 3,

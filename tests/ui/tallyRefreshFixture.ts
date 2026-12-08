@@ -1,3 +1,4 @@
+import { installContent } from '../../src/content';
 import { createLanSession } from '../../src/game/session';
 import { newProfile } from '../../src/meta/profile';
 import { summaryFromProfile } from '../../src/meta/summary';
@@ -8,6 +9,7 @@ import { TallyDock } from '../../src/ui/hud/tally';
 import { LedgerPage } from '../../src/ui/screens/ledger';
 
 export function mount() {
+  installContent();
   const profile = newProfile();
   profile.settings.tally!.span = 'run';
   const host = createLanSession(

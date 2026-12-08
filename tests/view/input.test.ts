@@ -214,7 +214,7 @@ test('all layouts keep the full action set and labels track the live layout',()=
  const {input,win,canvas}=rig(); input.capture();
  for(const [mode,skill4,dodge] of [['classic','X','Shift'],['numbers','4','Shift'],['hybrid','Q','E']] as const){
   input.applySettings({bindMode:mode}); assert.equal(input.label('a4'),skill4);assert.equal(input.label('dodge'),dodge);
-  assert.equal(new Set(Object.values(bindingsFor({bindMode:mode}))).size,16);
+  assert.equal(new Set(Object.values(bindingsFor({bindMode:mode}))).size,19);
   key(win,'keydown','Space');assert.equal(input.consume().jump,true);assert.ok(!input.consume().jump);key(win,'keyup','Space');
  }
  canvas.fire('wheel',{deltaX:100,deltaY:0,deltaMode:0});assert.equal(input.consume().zoom,1);
