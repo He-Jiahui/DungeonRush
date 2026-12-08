@@ -274,7 +274,7 @@
         "aoe_damage",
         "summon"
       ],
-      "description": "Hurl a brimstone seed at an enemy up to 24 m away. It always lands: 30% power, and a Gnawling latches onto that enemy for 8 s, biting everything within 2.5 m of it every second for 12% power and Igniting it (primed). If its host dies, the Gnawling leaps to the nearest enemy in the fight. Costs 25 Kindling.",
+      "description": "Hurl a brimstone seed at an enemy up to 24 m away. It always lands: 26% power, and a Gnawling latches onto that enemy for 8 s, biting everything within 2.5 m of it every second for 12% power and Igniting it (primed). If its host dies, the Gnawling leaps to the nearest enemy in the fight. Costs 25 Kindling.",
       "cooldown": 12,
       "cost": 25,
       "castTime": 0.3,
@@ -288,7 +288,7 @@
             "kind": "target"
           },
           "amount": {
-            "power": 0.3
+            "power": 0.26
           },
           "school": "fire",
           "stagger": 8,
@@ -520,7 +520,7 @@
     {
       "id": "ash.fl.hound",
       "name": "Bind Coalhound",
-      "description": "Bind a Coalhound to your heel for 30 s. It runs down the enemy you attack and bites it and every enemy within 2 m of it each second for 22% power, Igniting them (primed). With nothing to hunt it returns to your heel. Casting again rebinds it for a full 30 s. Costs 30 Kindling.",
+      "description": "Bind a Coalhound to your heel for 30 s. It runs down the enemy you attack and bites it and every enemy within 2 m of it each second for 19% power, Igniting them (primed). With nothing to hunt it returns to your heel. Casting again rebinds it for a full 30 s. Costs 30 Kindling.",
       "school": "fire",
       "icon": "♨",
       "hudTags": [
@@ -550,7 +550,7 @@
                 "kind": "target"
               },
               "amount": {
-                "power": 0.22
+                "power": 0.19
               }
             },
             {
