@@ -274,12 +274,14 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
         h('span', { class: 'dr-comp-one', 'data-k': 'comp-' + seat + '-' + picked.key }, h('b', null, className(picked)), ' \u00B7 ' + companionName(picked.key, ordinals[seat])));
     }
     return h('div', { class: 'dr-comp-row' }, label,
-      h('div', { class: 'dr-seg dr-role-switch dr-comp-seg', role: 'radiogroup', 'aria-label': tr('play.companionSeat', { seat: seatLabel }) }, options.map((c) => {
+      h('div', { class: 'dr-seg dr-choice dr-role-switch dr-comp-seg', 'data-k': 'comp-' + seat, role: 'radiogroup', 'aria-label': tr('play.companionSeat', { seat: seatLabel }) }, options.map((c) => {
         const on = c.key === picked.key;
+        const specs = specsFor(c).filter(s => s.role === role && s.ai === 'ready');
+        const spec = specs.find(s => s.index === profile.companionSpecs?.[seat]) ?? specs[0];
         const name = companionName(c.key, on ? ordinals[seat] : undefined);
         return h('button', {
           class: 'dr-seg-btn' + (on ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-checked': String(on), style: roleStyle(c),
-          'data-k': 'comp-' + seat + '-' + c.key, title: tr('play.companionClass', { name: name, cls: className(c) }),
+          'data-k': 'comp-' + seat + '-' + c.key, 'data-value': `${c.key}:${spec.index}`, title: tr('play.companionClass', { name: name, cls: className(c) }),
           onclick: () => {
             if (on) return;
             profile.companions[seat] = c.key;

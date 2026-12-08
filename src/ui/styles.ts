@@ -167,7 +167,7 @@ padding:.8em;border-radius:var(--rad);background:linear-gradient(90deg,rgba(var(
 .dr-kit-name small{font-size:.72em;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
 .dr-kit-facts{font-size:.76em;color:var(--gold)}
 .dr-kit-desc{font-size:.86em;color:#cfc9bc}
-.dr-setup{display:flex;flex-direction:column}
+.dr-setup{display:flex;flex-direction:column;scroll-padding-block:.5em 7em}
 .dr-dungeons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16em),1fr));gap:.55em}
 .dr-dungeon{appearance:none;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:.25em;padding:.7em .8em .7em 1em;border-radius:var(--rad);position:relative;overflow:hidden;
 background:linear-gradient(100deg,rgba(var(--accent-rgb),.16),transparent 65%),rgba(0,0,0,.25);border:1px solid var(--line)}

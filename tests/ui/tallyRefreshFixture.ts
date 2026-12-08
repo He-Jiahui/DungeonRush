@@ -6,6 +6,8 @@ import { NetSession } from '../../src/net/netSession';
 import { Writer, parse, stringify, wireLayout } from '../../src/net/replicate';
 import type { UiCtx } from '../../src/ui/context';
 import { TallyDock } from '../../src/ui/hud/tally';
+import { h } from '../../src/ui/dom';
+import { CSS_TEXT } from '../../src/ui/styles';
 import { LedgerPage } from '../../src/ui/screens/ledger';
 
 export function mount() {
@@ -31,7 +33,11 @@ export function mount() {
   } as unknown as UiCtx;
   const ledger = new LedgerPage(ctx, client);
   const dock = new TallyDock(ctx);
-  document.body.append(ledger.el, dock.el);
+  // Mount the Ledger in the same scroll container and stylesheet used by the pause screen.
+  document.head.append(h('style', null, CSS_TEXT));
+  document.body.append(h('div', {class:'dr'}, h('div', {class:'dr-screen dr-pause'},
+    h('div', {class:'dr-panel dr-pause-sub is-ledger'}, h('header', {class:'dr-sub-head'}, 'Ledger'),
+      h('div', {class:'dr-sub-body dr-pause-ledger'}, ledger.el)))), dock.el);
   return {
     advance() {
       const before = client.tally!.revision;

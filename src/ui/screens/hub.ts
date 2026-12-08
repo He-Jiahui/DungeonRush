@@ -193,9 +193,14 @@ export class HubScreen {
       case 'howto': content = buildHowTo(ctx); break;
     }
     const scroll = this.body.scrollTop;
+    const setupScroll = this.body.querySelector('.dr-setup')?.scrollTop;
     this.body.replaceChildren(content);
     this.body.dataset.tab = state.tab;
-    if (!focusDefault) this.body.scrollTop = scroll;
+    if (!focusDefault) {
+      this.body.scrollTop = scroll;
+      const setup = content.querySelector('.dr-setup');
+      if (setup && setupScroll !== undefined) setup.scrollTop = setupScroll;
+    }
 
     const again = prevKey && !focusDefault ? this.el.querySelector<HTMLElement>('[data-k="' + CSS.escape(prevKey) + '"]') : null;
     if (restore) restore();

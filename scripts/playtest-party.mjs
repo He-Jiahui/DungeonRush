@@ -1,8 +1,39 @@
 // Check the production picker, HUD and results with isolated storage at both supported desktop sizes.
 export async function pickCompanion(page,seat,cls) {
-  const group=page.locator(`[data-k="comp-${seat}"]`);
-  if (await group.count()) await group.locator(`[data-value="${cls}:0"]`).click();
-  else await page.locator(`[data-k="comp-${seat}-${cls}"]`).click();
+  const simple = page.locator(`[data-k="comp-${seat}-${cls}"]`);
+  if (await simple.count()) await simple.click();
+  else await page.locator(`[data-k="comp-${seat}"] [data-value="${cls}:0"]`).click();
+}
+
+async function companionFocus(page, check) {
+  await page.setViewportSize({width:1280, height:800});
+  const panel = page.locator('.dr-setup');
+  for (const [seat, value] of [
+    ['dps2', 'hawkreeve:2'], ['dps2', 'paladin:1'], ['dps2', 'tank:1'],
+    ['dps3', 'hawkreeve:2'], ['dps3', 'paladin:1'], ['dps3', 'tank:1'],
+    ['healer', 'hollowmask:1'], ['healer', 'galecarver:1'], ['healer', 'paladin:2'],
+    ['tank', 'hollowmask:0'], ['tank', 'tank:0'],
+  ]) {
+    const button = panel.locator(`[data-k="comp-${seat}"] [data-value="${value}"]`);
+    await button.evaluate(el => el.scrollIntoView({block:'center'}));
+    await button.focus();
+    const before = await panel.evaluate(el => el.scrollTop);
+    const wasUnchecked = await button.getAttribute('aria-checked') === 'false';
+    await page.keyboard.press('Enter');
+    const after = await panel.evaluate(el => el.scrollTop);
+    const confirmed = await button.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x + r.width/2, r.y + r.height/2);
+      return el === document.activeElement && el.getAttribute('aria-checked') === 'true' && el.contains(hit);
+    });
+    check(`Enter confirms ${seat} ${value} under keyboard focus`,
+      wasUnchecked && confirmed && before > 0 && after === before, `setup scroll ${before} to ${after}`);
+    if (seat === 'dps2' && value === 'hawkreeve:2') {
+      await page.keyboard.press('ArrowRight');
+      check('ArrowRight from Talonstep reaches another DPS 2 choice', await page.evaluate(() =>
+        document.activeElement.closest('[data-k="comp-dps2"]') && document.activeElement.dataset.value !== 'hawkreeve:2'));
+    }
+  }
 }
 
 export async function partyLayouts(browser, url, out, check, errors) {
@@ -88,6 +119,12 @@ export async function partyLayouts(browser, url, out, check, errors) {
         const detail=document.querySelector('[data-k="result-detail"]').getBoundingClientRect(),reward=document.querySelector('.dr-res-rewards').getBoundingClientRect();
         return detail.width>0&&detail.height>0&&!(detail.left<reward.right&&reward.left<detail.right&&detail.top<reward.bottom&&reward.top<detail.bottom)?[]:['opened Solo breakdown overlaps rewards'];
       });
+      if (locale === 'en') {
+        await action('hub');
+        await action('hubSelect', {classKey:'dps', spec:0, partyMode:'party',
+          companions:{tank:'tank', healer:'healer', dps2:'mage', dps3:'rogue'}, companionSpecs:{tank:0, healer:0, dps2:0, dps3:0}});
+        await companionFocus(page, check);
+      }
     } finally { await page.close(); }
   }
 }

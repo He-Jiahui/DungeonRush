@@ -52,18 +52,27 @@ export function choiceStrip<V extends string>(ctx: Pick<UiCtx, 'sfx'>, config: {
   return { el, setValue };
 }
 
+function centerIsVisible(button: HTMLButtonElement): boolean {
+  const rect = button.getBoundingClientRect();
+  return button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+}
+
 /** Remember the exact button (including a focused but unselected tab) across a redraw. */
 export function choiceFocus(scope: HTMLElement) {
   const button = document.activeElement;
   if (!(button instanceof HTMLButtonElement) || !scope.contains(button)) return;
   const key = button.closest<HTMLElement>('.dr-choice')?.dataset.k;
   if (!key || button.dataset.value === undefined) return;
+  const wasVisible = centerIsVisible(button);
   const group = `[data-k="${CSS.escape(key)}"]`;
   const value = CSS.escape(button.dataset.value);
   return () => {
     const target = scope.querySelector<HTMLButtonElement>(`${group} [data-value="${value}"]:enabled`) ??
       scope.querySelector<HTMLButtonElement>(`${group} .is-on:enabled`);
-    target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    // A background redraw must not pull the reader's viewport to a focused choice offscreen.
+    // If the choice was visible before replacement, keep it visible if the new layout would hide it.
+    if (wasVisible && !centerIsVisible(target)) target.scrollIntoView({ block: 'center', inline: 'nearest' });
   };
 }

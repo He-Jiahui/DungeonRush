@@ -77,7 +77,7 @@ export async function tallyRefresh(browser, check) {
     format: 'iife',
     globalName: 'tallyFixture',
   });
-  const page = await browser.newPage();
+  const page = await browser.newPage({viewport:{width:800, height:360}});
   try {
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
     await page.evaluate(() => { window.fixture = tallyFixture.mount(); });
@@ -104,10 +104,17 @@ export async function tallyRefresh(browser, check) {
     const focused = page.locator('[data-k=ledger-scope] [data-value=fight]');
     await focused.focus();
     const old = await focused.elementHandle();
+    const panel = page.locator('.dr-pause-ledger');
+    const scroll = await panel.evaluate(el => { el.scrollTop = el.scrollHeight; return el.scrollTop; });
+    const offscreen = await focused.evaluate(el => el.getBoundingClientRect().bottom < el.closest('.dr-pause-ledger').getBoundingClientRect().top);
     await page.evaluate(() => window.fixture.closeFight());
     check('Closing a fight adds its scope and restores keyboard focus on the replacement tab',
       await page.locator('[data-k=ledger-scope] [role=tab]').count() > 2 &&
       await old.evaluate(el => !el.isConnected) && await focused.evaluate(el => el === document.activeElement));
+    const restoredScroll = await panel.evaluate(el => el.scrollTop);
+    check('Closing a fight preserves the scrolled recap and offscreen scope focus',
+      offscreen && scroll > 0 && restoredScroll === scroll && await focused.evaluate(el => el === document.activeElement),
+      `Ledger scroll ${scroll} to ${restoredScroll}`);
     for (const [mode, short, long] of [
       ['damage', 'DPS', 'damage per second'],
       ['healing', 'HPS', 'healing per second'],

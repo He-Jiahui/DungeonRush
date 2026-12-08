@@ -116,7 +116,27 @@ try {
     const saved=JSON.parse(localStorage.getItem('dungeonrush.profile.v1')).companionSpecs;
     return ['dps','dps2','dps3'].every((seat,i)=>saved?.[seat] === [1,2,2][i]);
   });
-  for (const p of [a, b]) await p.getByRole('button', { name: 'Ready', exact: true }).click();
+  await a.setViewportSize({width:390, height:844});
+  const tank = a.locator('[data-pick=tank] [aria-selected=true]');
+  await tank.focus();
+  const lobbyBody = a.locator('.dr-lan>.dr-panel');
+  await lobbyBody.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  const viewport = () => lobbyBody.evaluate(el => ({
+    top: el.scrollTop, max: el.scrollHeight - el.clientHeight,
+    dungeonY: el.querySelector('[data-k=lan-dungeon]').getBoundingClientRect().y,
+  }));
+  const before = await viewport();
+  const value = await tank.getAttribute('data-value');
+  assert.ok(before.top > 0 && await tank.evaluate(el => el.getBoundingClientRect().bottom < 0));
+  await b.getByRole('button', { name: 'Ready', exact: true }).click();
+  await a.locator('[data-lan-seat=healer]').filter({hasText:'Ready'}).waitFor();
+  const after = await viewport();
+  assert.equal(after.top, Math.min(before.top, after.max));
+  assert.ok(Math.abs(after.dungeonY - before.dungeonY) <= 1);
+  assert.ok(await tank.evaluate((el, value) => el === document.activeElement && el.dataset.value === value, value));
+  console.log('PASS: peer Ready preserved tank focus and dungeon position', { value, before, after });
+  await a.setViewportSize({width:800, height:520});
+  await a.getByRole('button', { name: 'Ready', exact: true }).click();
   await a.getByRole('button', { name: 'Start run', exact: true }).click();
   await a.waitForFunction(classes => classes.every(cls => window.__omGame.getState().run?.party.some(p => p.kind === 'companion' && p.classKey === cls)), ranged);
   assert.equal(await a.evaluate(()=>window.__omGame.getState().run.dungeon),dungeonId);
