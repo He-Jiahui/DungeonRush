@@ -70,7 +70,7 @@ test('closed message schemas and contextual input limits', () => {
   const p = s.player;
   const summary = summaryFromProfile(newProfile(), 'tank');
   const specimens: Record<string, unknown>[] = [
-    { type: 'hello', protocol: 3, catalogHash: 'b', contentHash: 'a', name: 'One', code: 'ABCDEF' },
+    { type: 'hello', protocol: 5, catalogHash: 'b', contentHash: 'a', name: 'One', code: 'ABCDEF' },
     { type: 'sit', seat: 'tank', classKey: 'tank', bag:[], summary },
     { type: 'swap', seat: 'tank', classKey: 'tank', bag:[], summary },
     { type: 'answer', accept: true, classKey: 'tank', bag:[], summary },
