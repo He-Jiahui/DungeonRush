@@ -49,7 +49,7 @@ import {
   type WaveSpec,
 } from './blueprint';
 import { getBlueprint } from './dungeons';
-import { formation, minRolledForces, rollComposition } from './encounters';
+import { formation, minRolledForces, rollComposition, tableForMode } from './encounters';
 import { buildResult } from './result';
 import { AdaptiveDirector, baseScaling, bossHpMult, deathLimitFor } from './scaling';
 import { createSoloRuntime, type SoloRuntime } from './solo';
@@ -602,7 +602,7 @@ class RunDirector implements IRunDirector {
   private table(id: string): SpawnTable {
     const t = this.bp.tables[id];
     if (!t) throw new Error('unknown spawn table ' + id);
-    return t;
+    return tableForMode(t, this.state.options.partyMode);
   }
 
   private waveBudget(w: WaveSpec, adaptive: number): number {

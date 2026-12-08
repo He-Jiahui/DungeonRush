@@ -261,7 +261,7 @@ export const STEPPE: Blueprint = {
         { id: 'mob.steppe.cindershod.bowrider', cost: 2, weight: 3, max: 2 },
         { id: 'mob.steppe.ringbreaker.frontcaller', cost: 3, weight: 2, max: 1 },
         { id: 'mob.steppe.herd.jackal', cost: 1, weight: 1, max: 2, group: 2 },
-        { id: 'mob.steppe.ringbreaker.torchrunner', cost: 1, weight: 1, max: 2 },
+        { id: 'mob.steppe.ringbreaker.torchrunner', cost: 1, weight: 1, max: 2, byMode: { party: { weight: 3 } } },
       ],
       elite: { id: 'mob.steppe.cindershod.outrider', cost: 6 },
       maxCount: 7,

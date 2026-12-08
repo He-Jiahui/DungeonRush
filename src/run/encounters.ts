@@ -2,9 +2,17 @@
  * Encounter rolls: spend a pack / wave budget from a weighted spawn table (procedural-gen weighted pick; roguelike
  * spawn-budget pattern), and lay a pack out in a loose formation around its anchor.
  */
-import type { Rng, Vec2 } from '../core/types';
+import type { PartyMode, Rng, Vec2 } from '../core/types';
 import { getEnemy } from '../core/registry';
 import type { PackSpec, SpawnEntry, SpawnTable } from './blueprint';
+
+export function tableForMode(table: SpawnTable, mode: PartyMode): SpawnTable {
+  if (!table.entries.some(entry => entry.byMode?.[mode])) return table;
+  return {
+    ...table,
+    entries: table.entries.map(entry => ({ ...entry, ...entry.byMode?.[mode] })),
+  };
+}
 
 function weightedPick(rng: Rng, entries: readonly SpawnEntry[]): SpawnEntry {
   let total = 0;

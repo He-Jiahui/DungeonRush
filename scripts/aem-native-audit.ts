@@ -5,7 +5,7 @@ import { composeEncounter, carried, costs, nativeException, type Site } from '..
 import { bandOf, patterns } from '../src/mechanics/library';
 import { asks, density } from '../src/mechanics/packs';
 import { conflict } from '../src/mechanics/conflicts';
-import { rollComposition } from '../src/run/encounters';
+import { rollComposition, tableForMode } from '../src/run/encounters';
 import { getEnemy } from '../src/core/registry';
 import { makeRng } from '../src/core/math';
 installContent();
@@ -32,7 +32,7 @@ for (const bp of BLUEPRINTS)
                 return {
                   spec,
                   site: `${room.id}@${p.at.x},${p.at.z}`,
-                  table: bp.tables[p.table],
+                  table: tableForMode(bp.tables[spec.table], solo ? 'solo' : 'party'),
                   exact: undefined as string[] | undefined,
                   recipe: undefined as number | undefined,
                 };
@@ -42,7 +42,7 @@ for (const bp of BLUEPRINTS)
               : authoredWaves(bp.info.id, i, arena).waves.map((w, n) => ({
                   spec: { ...w, lead: room.id === 'bellows' ? 'mob.ember.acolyte' : w.lead },
                   site: `${room.id}#wave${n + 1}`,
-                  table: bp.tables[w.table ?? arena.table],
+                  table: tableForMode(bp.tables[w.table ?? arena.table], solo ? 'solo' : 'party'),
                   exact: room.id === 'choir' && n < 4 ? ['mob.tide.chanter'] : undefined,
                   recipe: w.elite ? 4 : n === 0 ? 1 : 2,
                 }))),

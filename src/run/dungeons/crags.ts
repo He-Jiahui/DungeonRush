@@ -294,8 +294,8 @@ export const CRAGS: Blueprint = {
   tables: {
     'crag.wild.pack': {
       entries: [
-        { id: 'mob.crag.wildlife.ram', cost: 2, weight: 5 },
-        { id: 'mob.crag.scarpkin.talon', cost: 2, weight: 3, max: 2 },
+        { id: 'mob.crag.wildlife.ram', cost: 2, weight: 5, byMode: { party: { weight: 20 } } },
+        { id: 'mob.crag.scarpkin.talon', cost: 2, weight: 3, max: 2, byMode: { party: { weight: 1.5 } } },
         { id: 'mob.crag.elemental.gustcaller', cost: 3, weight: 2, max: 1 },
         { id: 'mob.crag.wildlife.shrike', cost: 1, weight: 1.5, max: 2, group: 2 },
       ],
@@ -306,7 +306,7 @@ export const CRAGS: Blueprint = {
       entries: [
         { id: 'mob.crag.elemental.gust', cost: 2, weight: 4 },
         { id: 'mob.crag.scarpkin.talon', cost: 2, weight: 3, max: 3 },
-        { id: 'mob.crag.elemental.sprite', cost: 3, weight: 2, max: 2 },
+        { id: 'mob.crag.elemental.sprite', cost: 3, weight: 2, max: 2, byMode: { solo: { weight: 0.66 } } },
         { id: 'mob.crag.elemental.screeling', cost: 1, weight: 2, max: 4, group: 2 },
       ],
       elite: { id: 'mob.crag.elemental.tor', cost: 6 },
@@ -323,8 +323,8 @@ export const CRAGS: Blueprint = {
     },
     'crag.scale.wave': {
       entries: [
-        { id: 'mob.crag.host.laud', cost: 2, weight: 4 },
-        { id: 'mob.crag.umbral.lapse', cost: 2, weight: 4 },
+        { id: 'mob.crag.host.laud', cost: 2, weight: 4, byMode: { party: { max: 2 } } },
+        { id: 'mob.crag.umbral.lapse', cost: 2, weight: 4, byMode: { party: { weight: 2 } } },
         { id: 'mob.crag.vermin.rafterbat', cost: 1, weight: 2, max: 4 },
       ],
       elite: { id: 'mob.crag.weighers.weigher', cost: 6 },
@@ -332,7 +332,7 @@ export const CRAGS: Blueprint = {
     },
     'crag.scale.pale': {
       entries: [
-        { id: 'mob.crag.host.laud', cost: 2, weight: 5 },
+        { id: 'mob.crag.host.laud', cost: 2, weight: 5, byMode: { party: { max: 2 } } },
         { id: 'mob.crag.vermin.rafterbat', cost: 1, weight: 2, max: 4 },
       ],
       elite: { id: 'mob.crag.weighers.weigher', cost: 6 },
@@ -340,7 +340,7 @@ export const CRAGS: Blueprint = {
     },
     'crag.scale.dark': {
       entries: [
-        { id: 'mob.crag.umbral.lapse', cost: 2, weight: 5 },
+        { id: 'mob.crag.umbral.lapse', cost: 2, weight: 5, byMode: { party: { weight: 2.5 } } },
         { id: 'mob.crag.vermin.rafterbat', cost: 1, weight: 2, max: 4 },
       ],
       elite: { id: 'mob.crag.weighers.weigher', cost: 6 },
