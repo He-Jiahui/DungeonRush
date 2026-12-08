@@ -66,7 +66,7 @@ export class PlayerHud {
   private looseCount=-1;
   private failTimer = 0;
   private resourceName = '';
-  private readonly prompt=new Txt(h('div',{class:'dr-interact-prompt',style:'text-align:center;color:#d8f27a'}));
+  private readonly prompt=new Txt(h('div',{class:'dr-interact-prompt'}));
   private costs:number[]=[];
   private readonly ticks=h('span',{class:'dr-spender-ticks','aria-hidden':'true'});
   private readonly gauge=h('div',{class:'dr-gauge'});

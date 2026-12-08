@@ -1,3 +1,4 @@
+import { playerObjectivePos } from '../../run/beats/interact';
 import { t as tr } from '../../i18n';
 /** Screen-space overlays: damage vignette + low-hp pulse, downed / wipe overlays, reticle, objective marker. */
 import type { ISessionView } from '../../core/types';
@@ -133,7 +134,7 @@ export class ObjectiveMarker {
 
   update(session: ISessionView): void {
     const run = session.run;
-    const goal = run.objectivePos;
+    const goal = playerObjectivePos(session);
     const p = session.player;
     if (!goal || (run.phase !== 'active' && run.phase !== 'intro')) {
       this.dist.set('');

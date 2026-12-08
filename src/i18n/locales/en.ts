@@ -28,6 +28,8 @@ export const en = {
   "beat.horn": "Call the herd",
   "beat.hobble": "Hobble the bull",
   "beat.pledge": "Choose",
+  "beat.pledgePrompt": "Choose: {choice}",
+  "beat.pledgeSelected": "Selected: {choice}",
   "beat.thread.rooms": "{thread}: {value}/4 · {rooms}",
   "beat.thread.ember": "Dark forge-mouths shelter you from slagfall.",
   "beat.thread.reliq": "Each Peal hangs a bell on a sanctum column.",

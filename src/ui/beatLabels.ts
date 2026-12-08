@@ -1,6 +1,6 @@
-import { nearestUse } from '../run/beats/interact';
+import { nearestUse, pledgeLabel } from '../run/beats/interact';
 import type { ISessionView } from '../core/types';
-import { t, renderMsg } from '../i18n';
+import { t } from '../i18n';
 import type { SlotType } from '../run/beats/types';
 export function pips(n: number) {
   const k = Math.max(0, Math.min(4, Math.floor(n)));
@@ -38,15 +38,15 @@ export function interactPrompt(session: ISessionView, key: string) {
   const { run, player } = session,
     b = run.beat;
   if (!b || b.grade || !player.alive || player.stunned || player.action?.phase === 'windup') return '';
-  const i = nearestUse(b.actors, player),
-    a = b.actors[i ?? -1];
-  if (!a)
+  const i = nearestUse(b.actors, player);
+  if (i === undefined)
     return b.room === 'chandlers' && run.pockets.includes('dark-lantern') && run.lanternUntil === undefined
       ? key + ' · ' + t('beat.lantern')
       : '';
+  const a = b.actors[i];
   const verb =
     b.type === 'pledge'
-      ? renderMsg({ key: `beat.${run.info.thread!.id}.pledge${i}` as import('../i18n/types').LabelKey })
+      ? t('beat.pledgePrompt', { choice: t(pledgeLabel(run.info.thread!.id, i)) })
       : a.kind === 'item'
         ? t(a.carrier === player.id ? 'beat.putdown' : 'beat.pickup')
         : t(

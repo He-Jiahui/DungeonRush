@@ -401,6 +401,7 @@ background:linear-gradient(180deg,rgba(var(--accent-rgb),.10),transparent 35%),v
 
 /* player */
 .dr-player{display:flex;flex-direction:column;align-items:center;gap:.35em}
+.dr-interact-prompt:not(:empty){padding:.15em .65em;border-radius:.3em;background:rgba(12,14,12,.9);color:#d8f27a;font-weight:700;text-align:center}
 .dr-player-bars{width:min(26em,92vw);display:flex;flex-direction:column;gap:.2em;padding:.3em;border-radius:.5em;background:rgba(8,9,14,.55);border:1px solid var(--line)}
 .dr-player-hp{height:1.4em}
 .dr-player-bars.is-low .dr-hp-fill{background:linear-gradient(180deg,#ffb06a,#e0582a 55%,#a8361a)}
