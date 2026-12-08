@@ -1,6 +1,6 @@
 import {CRIT_ZONE} from '../../core/damage';
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
-import {buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
+import {recurringPayload,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
 const rind='st.mask.rind', bloom='st.mask.bloom', frenzy='st.mask.frenzy', bleed=status('st.mask.bleed');
 const cone=(range:number)=>({kind:'cone',range,arcDeg:110} as const);
 const chain=(slug:string,i:number):Partial<AbilityDef>=>({comboWindow:1,feel:i===3?'large':'small',tags:['basic',slug==='rm.seed'?'ranged':'melee'],castTime:.14,recovery:.34,comboNext:i<3?`mask.${slug}${i+1}`:undefined});
@@ -28,7 +28,7 @@ export const statuses=[
 export const customEffects:Record<string,CustomEffectFn>={
  'mask.addRind':(w,c,p)=>{if(c.caster.specId==='hollowmask.stonehide')w.applyStatus(c.caster,rind,{srcId:c.caster.id,stacks:Number(p.n)+(c.abilityId==='mask.sh.sethard'&&c.caster.tags.includes('mask.secondSkin')?1:0)});},
  'mask.old':(w,c)=>{w.applyStatus(c.caster,rind,{stacks:5,duration:12,srcId:c.caster.id});w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*.3/1.3,{abilityId:c.abilityId});},
- 'mask.moss':(w,c)=>{const n=Math.max(1,w.getStatus(c.caster,rind)?.stacks??0);for(let t=1;t<=4;t++)w.schedule(t,()=>{if(c.caster.alive)w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*.01*n,{hot:true,abilityId:c.abilityId});});},
+ 'mask.moss':recurringPayload((w,c)=>{const n=Math.max(1,w.getStatus(c.caster,rind)?.stacks??0);for(let t=1;t<=4;t++)w.schedule(t,()=>{if(c.caster.alive)w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*.01*n,{hot:true,abilityId:c.abilityId});});}),
  'mask.secondSeed':(w,c)=>{const other=w.party().filter(e=>e.alive&&!w.hasStatus(e,bloom)&&Math.hypot(e.pos.x-c.caster.pos.x,e.pos.z-c.caster.pos.z)<=12).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id)[0];if(other)w.applyStatus(other,bloom,{srcId:c.caster.id});},
  'mask.seed':(w,c)=>{const n=c.caster.tags.includes('mask.twinSeeds')?2:1;const list=w.party().filter(e=>e.alive&&Math.hypot(e.pos.x-c.caster.pos.x,e.pos.z-c.caster.pos.z)<=12).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id);for(const ally of list.slice(0,n))w.applyStatus(ally,bloom,{srcId:c.caster.id});},
  'mask.graft':(w,c)=>{if(c.target&&w.removeStatus(c.target,bloom))w.applyEffects(c.caster,[heal(60)],c);},

@@ -338,7 +338,10 @@ export interface EffectCtx {
   /** multiplier applied to damage/heal amounts (talents, channel ramp, etc.). default 1 */
   amountMult?: number;
 }
-export type CustomEffectFn = (world: IWorld, ctx: EffectCtx, params: Record<string, number | string | boolean>) => void;
+export type CustomEffectFn = ((world: IWorld, ctx: EffectCtx, params: Record<string, number | string | boolean>) => void) & {
+  /** Presentation hint for an opaque callback that schedules repeated applications to a target. */
+  readonly recurringPayload?: true;
+};
 
 // ───────────────────────────── abilities ─────────────────────────────
 

@@ -1,5 +1,5 @@
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
-import {buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
+import {recurringPayload,buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
 const smoulder='st.ash.smoulder',ignite=status('st.ignited');
 const applySmoulder=(stacks:number):EffectDef=>({type:'status',status:smoulder,stacks});
 const chain=(slug:string,step:number):Partial<AbilityDef>=>({tags:['basic','ranged'],castTime:.16,recovery:.34,comboNext:step<3?`ash.${slug}${step+1}`:undefined});
@@ -25,7 +25,7 @@ export const customEffects:Record<string,CustomEffectFn>={
    for(const z of w.zones) if(z.ownerId===c.caster.id && z.def.bound && z.def.bound.hold!=='guard') z.timeLeft+=3;
  },
  'ash.wardenBite':(w,c,p)=>{if(c.target&&Math.hypot(c.target.pos.x-c.caster.pos.x,c.target.pos.z-c.caster.pos.z)<=4)w.applyEffects(c.caster,[damage(Number(p.powerPercent))],c);},
- 'ash.warm':(w,c)=>{for(let tick=1;tick<=8;tick++)w.schedule(tick,()=>{if(c.caster.alive&&w.enemiesOf(c.caster).some(e=>e.statuses.some(s=>s.srcId===c.caster.id&&(s.id===smoulder||s.id==='st.ignited'))))w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*.02,{hot:true,abilityId:c.abilityId});});},
+ 'ash.warm':recurringPayload((w,c)=>{for(let tick=1;tick<=8;tick++)w.schedule(tick,()=>{if(c.caster.alive&&w.enemiesOf(c.caster).some(e=>e.statuses.some(s=>s.srcId===c.caster.id&&(s.id===smoulder||s.id==='st.ignited'))))w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*.02,{hot:true,abilityId:c.abilityId});});}),
 };
 // Skill catalogue
 const build = builder('ash', 'fire', '♨', 'cinder_cast');

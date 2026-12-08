@@ -1,4 +1,4 @@
-import type {AbilityDef, ClassDef, EffectDef, HudRoleTag, School, Shape, SpecDef, StatusDef, Stats} from '../../core/types';
+import type {AbilityDef, ClassDef, CustomEffectFn, EffectDef, HudRoleTag, School, Shape, SpecDef, StatusDef, Stats} from '../../core/types';
 import {heritageSpec} from '../../core/specs';
 
 export const target:Shape = {kind:'target'};
@@ -12,6 +12,9 @@ export const self = (id:string):EffectDef => ({type:'status',status:id,affects:'
 export const interrupt = (lockout:number,shape:Shape=target):EffectDef => ({type:'interrupt',shape,lockout});
 export const cleanse = (count:number,shape:Shape=target):EffectDef => ({type:'cleanse',count,shape});
 export const detonate = (amount:number,refund=0,shape:Shape=target):EffectDef => ({type:'detonate',shape,refund,bonus:[damage(amount)]});
+export function recurringPayload(handler: CustomEffectFn): CustomEffectFn {
+  return Object.assign(handler, { recurringPayload: true as const });
+}
 export const script = (id:string):EffectDef => ({type:'custom',id});
 export const dash = (distance:number,direction:'aim'|'back'|'toTarget',iframes=false,onArrive?:EffectDef[]):EffectDef => ({type:'dash',distance,direction,through:true,iframes,duration:.18,onArrive});
 export const zone = (shape:Shape,at:'self'|'aim'|'target',duration:number,interval:number,onTick:EffectDef[],over:Partial<Extract<EffectDef,{type:'zone'}>>={}):EffectDef => ({type:'zone',shape,at,duration,interval,onTick,...over});

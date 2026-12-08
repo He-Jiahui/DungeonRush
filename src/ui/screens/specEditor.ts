@@ -18,6 +18,7 @@ export function specEditor(ctx:UiCtx,cls:ClassDef,active:SpecDef,refresh:()=>voi
   const p=ctx.app.profile,ids=p.roles[cls.key].specs?.[active.index]?.loadout??active.defaultLoadout;
   const specs=specsFor(cls),name=specName(cls,active);
   const edit=(spec:SpecDef,skills?:readonly string[])=>{if(chooseKit(p,cls,spec.index,skills).ok){ctx.app.commitProfile();refresh();}};
+  const resolve = playerAbilityResolver(p, cls.key, active.index);
   const picker=h('div',{class:'dr-seg',role:'group','aria-label':t('play.spec')},specs.map(s=>h('button',{type:'button',class:'dr-seg-btn'+(s===active?' is-on':''),'aria-pressed':String(s===active),onclick:()=>edit(s)},specArt(s),specName(cls,s),h('small',null,roleLabel(s.role)))));
   const editor=h('fieldset',{class:'dr-set-group'},h('legend',null,t('loadout.title')),picker);
   if(ids.length===4){
@@ -37,13 +38,12 @@ export function specEditor(ctx:UiCtx,cls:ClassDef,active:SpecDef,refresh:()=>voi
         })),
         onPick: id => edit(active, swapped(id)),
       });
-      editor.append(h('div', {class:'dr-choice-field dr-loadout-choice'}, h('span',{class:'dr-choice-name'},abilityGlyph(getAbility(ids[i])),label), strip.el));
+      editor.append(h('div', {class:'dr-choice-field dr-loadout-choice'}, h('span',{class:'dr-choice-name'},abilityGlyph(resolve(ids[i])),label), strip.el));
     }
     editor.append(h('small',null,t('loadout.count',{spec:name,n:ids.filter(id=>active.pool.includes(id)).length})),h('button',{type:'button',class:'dr-btn',onclick:()=>edit(active,active.defaultLoadout)},t('loadout.recommended')));
   }
   const resource=active.resourceName ? tc('class',cls.id,`spec.${active.index}.resourceName`,active.resourceName) : classText(cls,'resourceName');
   editor.append(h('small',null,t('loadout.specOwned')+' · '+Object.values(active.kit).map(id=>abilityName(id)).join(' · ')));
-  const resolve = playerAbilityResolver(p, cls.key, active.index);
   for(const spec of [active,...specs.filter(s=>s!==active)]) {
     const pool=h('details',{class:'dr-pool'},h('summary',null,specName(cls,spec)));
     for(const id of spec.pool) pool.append(abilityTip(resolve(id),'',resource));

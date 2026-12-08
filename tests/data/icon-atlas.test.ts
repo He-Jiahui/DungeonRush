@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { installContent } from '../../src/content';
-import { allAbilities, allAffixes, allStatuses, getAbility } from '../../src/core/registry';
+import { allAbilities, allAffixes, allStatuses, getAbility, registerStatuses } from '../../src/core/registry';
 import { CLASS_DEFS, ITEM_BASES, PLAYER_ABILITIES } from '../../src/data';
 import { skillLayers } from '../../src/ui/glyphs/composition';
 import manifest from '../../assets/icons/manifest.json';
@@ -65,4 +65,25 @@ test('skill composition retains the source class, distinct actions and resolved 
   assert.deepEqual(skillLayers({ ...fold, effects: [...fold.effects, {
     type: 'shield', affects: 'self', shape: { kind: 'circle', radius: 0.5 }, amount: { power: 0.6 }, duration: 3,
   }] })?.mods, []);
+});
+
+test('modifier pips follow delivered pulses, delayed status payloads and real bites', () => {
+  installContent();
+  for (const [id, expected] of Object.entries({
+    'heal.dm.thread': ['overtime'], 'mage.eq.fuse': ['area', 'overtime'], 'ash.fl.warden': [],
+    'ash.fl.hound': ['area', 'overtime'], 'heal.dm.lamp': ['overtime'],
+  })) assert.deepEqual(skillLayers(getAbility(id))?.mods, expected, id);
+});
+
+test('a cyclic status payload terminates and still reaches an adjacent damage-over-time effect', () => {
+  installContent();
+  const base = { kind: 'debuff', duration: 4, description: 'Pip traversal fixture.' } as const;
+  registerStatuses([
+    { ...base, id: 'test.pip.a', name: 'A', onExpire: [{ type: 'status', status: 'test.pip.b' }] },
+    { ...base, id: 'test.pip.b', name: 'B', onApply: [
+      { type: 'status', status: 'test.pip.a' }, { type: 'status', status: 'st.ignited' },
+    ] },
+  ]);
+  const def = { ...getAbility('mage.fold'), effects: [{ type: 'status', status: 'test.pip.a' } as const] };
+  assert.deepEqual(skillLayers(def)?.mods, ['overtime']);
 });
