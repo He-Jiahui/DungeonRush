@@ -4,6 +4,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { chromium } from 'playwright-core';
+import { sampleFiles } from './sample-files.mjs';
 
 if (process.argv.length > 2) throw new Error('Local smoke only. Use BASE=/ or BASE=/DungeonRush/.');
 const base = ('/' + (process.env.BASE || '/DungeonRush/') + '/').replace(/\/{2,}/g, '/');
@@ -36,7 +37,9 @@ try {
       const document = redirect ? base : path;
       const expected = [[200, document], [200, base + 'build/main.js'], [200, base + 'tuning.json']];
       if (redirect) expected.push([301, path]);
-      const allowed = new Set(expected.map(([, p]) => origin + p));
+      // Audio cues load on demand after a user gesture, from the same static mount.
+      const samples = new Set(sampleFiles.map(file => origin + base + file));
+      const allowed = new Set([...expected.map(([, p]) => origin + p), ...samples]);
       await context.route('**/*', (route) => {
         if (allowed.has(route.request().url())) return route.continue();
         errors.push('unexpected request: ' + route.request().url());
@@ -135,7 +138,9 @@ try {
       }
       assert.deepEqual(errors, []);
       const format = ([status, url]) => `${status} ${url}`;
-      assert.deepEqual(responses.map(format).sort(), expected.map(([s, p]) => format([s, origin + p])).sort());
+      for (const [status,url] of responses.filter(([,url]) => samples.has(url))) assert.equal(status,200,url);
+      if (!partySize && !redirect) assert.ok(responses.some(([,url]) => url === origin + base + 'sfx/confirm.ogg'));
+      assert.deepEqual(responses.filter(([,url]) => !samples.has(url)).map(format).sort(), expected.map(([s, p]) => format([s, origin + p])).sort());
       console.log(`${path}: ${partySize ? `run with ${partySize} player(s) including AI` : 'hub'}; ` +
         responses.map(([s, u]) => `${s} ${u.slice(origin.length)}`).join(', ') + '; no errors or sockets');
     } finally { await context.close(); }
