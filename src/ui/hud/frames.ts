@@ -1,3 +1,4 @@
+import { LeashStrip } from './leash';
 import {getStatus,hasStatusDef} from '../../core/registry';
 import {slotAction,detonationReady,readyEdge} from '../../view/cues';
 import {interactPrompt} from '../beatLabels';
@@ -60,6 +61,7 @@ export class PlayerHud {
   private costs:number[]=[];
   private readonly ticks=h('span',{class:'dr-spender-ticks','aria-hidden':'true'});
   private readonly gauge=h('div',{class:'dr-gauge'});
+  private readonly leash=new LeashStrip();
   private gaugeStatus='';
   private gaugeStates?:string[];
 
@@ -93,7 +95,7 @@ export class PlayerHud {
       this.statuses.el,
       this.bars,
       this.failEl,
-      this.res.el,this.gauge,
+      this.res.el,this.gauge,this.leash.el,
       this.prompt.el,bar,
     );
   }
@@ -166,6 +168,7 @@ export class PlayerHud {
 
   update(dt: number, session: ISessionView): void {
     const p = session.player;
+    this.leash.update(session,this.ctx.app.paused);
     const st = p.stats;
     this.prompt.set(interactPrompt(session,this.ctx.app.input.actionLabel('interact')));
     this.hp.update(dt, p.hp, st.maxHp, p.shield);

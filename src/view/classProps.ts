@@ -134,6 +134,32 @@ const HORN = 0xd8c4a0;
 const EMBERG = 0xffb060;
 const GLOWK = 2.6;
 
+function coalhound(): PartSet {
+  const p=new PartSet();
+  p.add(ball(.35),HIDE_D,[0,.61,0],[0,0,0],[.67,.85,1.7]);
+  p.add(ball(.24),HIDE,[0,.86,.4]); p.add(box(.23,.15,.28),HIDE_D,[0,.79,.59]);
+  p.add(cone(.09,.65),HIDE,[0,.66,-.64],[-1.15,0,0]);
+  for(const side of [-1,1]) {
+    p.add(cone(.095,.24,3),HIDE_D,[side*.15,1.07,.33],[-.3,0,side*.2]);
+    p.add(oct(.034),EMBERG,[side*.148,.89,.58],[0,0,0],[1,.7,1],2);
+    for(const z of [-.32,.31]) { p.add(cyl(.085,.055,.48),HIDE,[side*.15,.31,z]); p.add(box(.13,.09,.19),HIDE_D,[side*.15,.08,z+.04]); }
+  }
+  for(let i=0;i<4;i++)p.add(oct(.07),EMBERG,[0,.87,.24-i*.14],[0,0,0],[1,.4,1.3],1.5);
+  return p;
+}
+function emberling(): PartSet {
+  const p=new PartSet();p.add(oct(.2),HIDE,[0,.21,0],[0,0,0],[.8,1,.8]);
+  p.add(cone(.14,.32,5),EMBERG,[0,.39,-.08],[-.5,0,.15],[1,1,1],1.6);
+  for(const side of [-1,1])p.add(oct(.03),0xffdc80,[side*.07,.24,.12],[0,0,0],[1,.8,1],2);
+  return p;
+}
+function preyRing(fangs:boolean): PartSet {
+  const p=new PartSet();for(let i=0;i<4;i++){
+    const a=i*Math.PI/2;
+    p.add(new THREE.TorusGeometry(1,.022,4,14,1.23),0xd8443a,[0,0,0],[Math.PI/2,0,a],[1,1,1],1.2);
+    if(fangs)p.add(cone(.07,.24,3),0xd8443a,[Math.sin(a)*.9,0,Math.cos(a)*.9],[-Math.PI/2,0,-a],[1,1,1],1.2);
+  }return p;
+}
 /** a crouched horned fiend (≈0.8 m) facing +Z, origin at its haunches; arms are separate (FIEND_SHOULDER) */
 export const FIEND_SHOULDER: readonly [number, number, number] = [0.17, 0.36, 0.1];
 function fiendBody(): PartSet {
@@ -374,7 +400,7 @@ function greatPost(): PartSet {
 
 /** every pool the zone shows and the snare aura draw from */
 export class ClassProps {
-  readonly hawk:PropPool;
+  readonly hound: PropPool; readonly sprite: PropPool; readonly hawk: PropPool; readonly prey: PropPool; readonly markedPrey: PropPool;
   readonly fiend: PropPool;
   readonly fiendArm: PropPool;
   readonly colossus: PropPool;
@@ -393,6 +419,8 @@ export class ClassProps {
 
   constructor(parent: THREE.Object3D) {
     const P = (n: number, s: PartSet, shadow: boolean): PropPool => new PropPool(parent, n, s.build(), this.bodyMat, this.glowMat, shadow);
+    this.hound=P(5,coalhound(),true); this.sprite=P(35,emberling(),false);
+    this.prey=P(3,preyRing(false),false); this.markedPrey=P(3,preyRing(true),false);
     const hawk = new PartSet();
     hawk.add(oct(0.22), 0xc09952, [0, 0, 0], [0, 0, 0], [0.62, 0.67, 1.8]);
     hawk.add(ball(0.105), 0xf0d890, [0, 0.09, 0.28]);
@@ -406,7 +434,7 @@ export class ClassProps {
           [0, side * (0.42 + i * 0.12), side * 0.1],
           [1.12, 0.1, 0.48],
         );
-    this.hawk = P(8, hawk, true);
+    this.hawk = P(20, hawk, true);
     this.fiend = P(8, fiendBody(), true);
     this.fiendArm = P(16, fiendArm(), false);
     this.colossus = P(2, colossusBody(), true);
@@ -418,19 +446,7 @@ export class ClassProps {
     this.post = P(6, stormPost(), true);
     this.greatPost = P(2, greatPost(), true);
     this.arrows = new InstPool(parent, 160, volleyArrow(), this.arrowMat);
-    this.pools = [
-      this.hawk,
-      this.fiend,
-      this.fiendArm,
-      this.colossus,
-      this.colossusArm,
-      this.rift,
-      this.jawBase,
-      this.jawHalf,
-      this.cask,
-      this.post,
-      this.greatPost,
-    ];
+    this.pools = [this.hound,this.sprite,this.hawk,this.prey,this.markedPrey,this.fiend, this.fiendArm, this.colossus, this.colossusArm, this.rift, this.jawBase, this.jawHalf, this.cask, this.post, this.greatPost];
   }
   begin(): void {
     for (const p of this.pools) p.begin();

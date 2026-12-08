@@ -223,6 +223,10 @@
           "delay": 0.5,
           "follow": "target",
           "visual": "storm"
+        },
+        {
+          "type": "custom",
+          "id": "hawk.command"
         }
       ],
       "castTime": 0,
@@ -267,6 +271,10 @@
             "kind": "target"
           },
           "duration": 8
+        },
+        {
+          "type": "custom",
+          "id": "hawk.command"
         }
       ],
       "castTime": 0,
@@ -287,8 +295,7 @@
       "school": "physical",
       "icon": "➶",
       "hudTags": [
-        "aoe_damage",
-        "summon"
+        "aoe_damage"
       ],
       "targeting": "ground",
       "range": 22,
@@ -324,7 +331,7 @@
               }
             }
           ],
-          "visual": "storm"
+          "visual": "hawk_circle"
         }
       ],
       "castTime": 0,
@@ -375,6 +382,10 @@
           "shape": {
             "kind": "target"
           }
+        },
+        {
+          "type": "custom",
+          "id": "hawk.command"
         }
       ],
       "castTime": 0,

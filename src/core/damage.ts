@@ -7,6 +7,7 @@ export const CRIT_ZONE = 1.5,
 export const GATHER_FLOOR = 0.1,
   LEGACY_HIT_SHARE = 0.5;
 export interface HitTags {
+  bound?: boolean;
   school: School;
   dot: boolean;
   abilityId?: string;
@@ -19,6 +20,7 @@ export interface HitTags {
   selfMarks: ReadonlySet<string>;
 }
 export interface HitCondition {
+  bound?: true;
   school?: readonly School[];
   dot?: boolean;
   abilityId?: readonly string[];
@@ -49,6 +51,7 @@ export interface DamageMod {
 }
 export function matches(c: HitCondition, t: HitTags): boolean {
   return (
+    (!c.bound || !!t.bound) &&
     (!c.school || c.school.includes(t.school)) &&
     (c.dot === undefined || c.dot === t.dot) &&
     (!c.abilityId || (t.abilityId !== undefined && c.abilityId.includes(t.abilityId))) &&

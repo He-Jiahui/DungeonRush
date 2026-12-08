@@ -73,6 +73,12 @@ export const ZONE_LOOKS: Record<string, ZoneLook> = {
   smoke: { pattern: ZONE_PATTERN.smoke, color: 0x7f887c, rim: 0xc4ccbc },
   hallowed: { pattern: ZONE_PATTERN.hallowed, color: 0xffc24a, rim: 0xfff4c8 },
   // Ashbinder: wine-dark brimstone with an amber rim (kept off the orange-red danger family; the props carry the fire)
+  fiend_hound: { pattern: ZONE_PATTERN.rift, color: 0x744543, rim: 0xf2c48a },
+  fiend_emberling: { pattern: ZONE_PATTERN.rift, color: 0x744543, rim: 0xf2c48a },
+  fiend_swarm: { pattern: ZONE_PATTERN.rift, color: 0x744543, rim: 0xf2c48a },
+  fiend_warden: { pattern: ZONE_PATTERN.rift, color: 0x744543, rim: 0xf2c48a },
+  hawk_follow: { pattern: ZONE_PATTERN.rift, color: 0x60667b, rim: 0xcbd5ee },
+  hawk_circle: { pattern: ZONE_PATTERN.rift, color: 0x60667b, rim: 0xcbd5ee },
   fiend_latch: { pattern: ZONE_PATTERN.rift, color: 0x6a1636, rim: 0xffb060 },
   fiend_colossus: { pattern: ZONE_PATTERN.rift, color: 0x7a1838, rim: 0xffa040 },
   brimstone_gate: { pattern: ZONE_PATTERN.rift, color: 0x8a1c40, rim: 0xffc070 },

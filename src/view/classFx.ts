@@ -26,6 +26,7 @@ import { clamp01, easeOutCubic, mixHex, scaleHex } from './util';
 export interface FxKit {
   readonly d: FxDeps;
   readonly pid: number;
+  hasActorStatus(id:number,status:string):boolean;
   readonly dungeonView: DungeonView | null;
   groundAt(x: number, z: number): number;
   shock(x: number, z: number, radius: number, hex: number, life?: number, width?: number, delay?: number, strength?: number): void;
@@ -730,8 +731,10 @@ export class ClassFx {
   }
 
   /** every frame, for every zone in the world (the ranged classes' zones keep a show of their own) */
-  zoneFrame(z: Zone, dt: number): void {
-    this.zones.frame1(z, dt);
+  commandStreak(owner:number,x:number,z:number):void {this.zones.commandStreak(owner,x,z);}
+  wardenStrike(owner:number):void {this.zones.wardenStrike(owner);}
+  zoneFrame(z: Zone, dt: number, opacity=1): void {
+    this.zones.frame1(z, dt, opacity);
   }
 
   trapSprung(id: number): void {

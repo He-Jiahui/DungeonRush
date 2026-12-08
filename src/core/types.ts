@@ -201,7 +201,13 @@ export interface ProjectileEffect extends EffectBase {
   /** view preset: 'bolt' | 'orb' | 'arrow' | 'wave' | 'shard' | 'bomb' | 'axe' */
   visual?: string;
 }
+export interface Binding {
+  fiend: 'gnawling' | 'coalhound' | 'emberling' | 'swarm' | 'ruinmaw' | 'warden' | 'hawk';
+  hold: 'heel' | 'latch' | 'post' | 'guard';
+  cap?: number;
+}
 export interface ZoneEffect extends EffectBase {
+  bound?: Binding;
   /** Authored wave number of a fixed sequence; presentation only, replicated with the zone. */
   presentationWave?: 1|2|3;
   neutralDamage?: number;
@@ -220,7 +226,7 @@ export interface ZoneEffect extends EffectBase {
   onTick: EffectDef[];
   /** zone follows this entity */
   follow?: 'caster' | 'target';
-  /** Seek the owner's current hostile, or return to the owner, in metres per second. */
+  /** Seek the edge of the owner's hostile target or trail beside the owner, in metres per second. */
   followSpeed?: number;
   oncePerTarget?:boolean;
   /** view preset: 'fire_pool' | 'frost_field' | 'heal_circle' | 'void_pool' | 'storm' | 'rune' | 'quake' | 'poison' | 'holy_ground' */
@@ -315,6 +321,7 @@ export type EffectDef =
 
 /** context an effect list runs in */
 export interface EffectCtx {
+  boundBite?: boolean;
   /** Origin for periodic and expiry effects; ledger-only. */
   statusId?: string;
   caster: Entity;
@@ -482,7 +489,7 @@ export interface StatusDef {
   sustainPeriodic?:{status:string;potency:number};
   schoolVulnerability?:{school:School;multiplier:number};
   periodicHeal?:{radius:number;pct:number};
-  timerRate?:{status?:string;zone?:string;mult:number};
+  timerRate?:{bound?:true;status?:string;zone?:string;mult:number};
   knockbackImmune?:boolean;blockDebuffs?:boolean;breakOnDamage?:boolean;endOnMove?:boolean;endOnDodge?:boolean;endOnJump?:boolean;frontReduction?:number;
   /** Apply to the next direct hit landed by the holder. One stack is spent per hit. */
   nextHit?: { multiplier?: number; effects?: EffectDef[] };
@@ -999,6 +1006,7 @@ export type TallySignal =
   | { type: 'interrupt'; byId: number; targetId: number; abilityId: string }
   | { type: 'cleanse'; byId: number; targetId: number; statusId: string };
 export interface DamageOpts {
+  boundBite?: boolean;
   statusId?: string;
   school?: School;
   canCrit?: boolean;
@@ -1110,6 +1118,8 @@ export interface IWorld {
   applyEffects(caster: Entity, effects: EffectDef[], ctx?: Partial<EffectCtx>): void;
   spawnZone(spec: ZoneSpec): Zone;
   spawnProjectile(spec: ProjectileSpec): Projectile;
+  answerEmptyLeash(owner: Entity, ctx: Partial<EffectCtx>): void;
+  commandLeash(owner: Entity, prey: Entity, ctx?: Partial<EffectCtx>): void;
   /** remove a zone before it expires (scripts cancelling their hazards); emits zoneEnd. False when no live zone has that id. */
   removeZone(id: number): boolean;
   addThreat(hostile: Entity, srcId: number, amount: number): void;

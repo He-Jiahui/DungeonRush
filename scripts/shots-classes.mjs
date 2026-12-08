@@ -13,6 +13,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
+if(process.argv.includes('--summons')){const {summonShots}=await import('./shots-summons.mjs');await summonShots(arg('out','.cache/shots/summons'));process.exit(0);}
 const quality = arg('quality', 'medium');
 const game = process.argv.includes('--game');
 const out = arg('out', '.cache/shots/classfx' + (game ? '/game' : ''));

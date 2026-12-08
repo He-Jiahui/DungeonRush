@@ -570,10 +570,11 @@ export const EXTRA_PARTS: Record<string, (k: ExtraCtx) => void> = {
   },
   // Folded wings and a hooked beak on the falconer's left glove.
   hawk: ({b,c}) => {
-    b.part(new THREE.OctahedronGeometry(.14),HB.haL,c.s,[0,.15,0],[-.25,0,0],[.8,1.25,1]);
-    b.part(new THREE.OctahedronGeometry(.085),HB.haL,c.light,[0,.28,.05]);
-    b.part(cone(.035,.075,4),HB.haL,c.g,[0,.265,.14],[Math.PI/2,0,0]);
-    for (const side of [-1,1]) b.part(box(.035,.21,.10),HB.haL,c.p,[side*.09,.14,-.015],[-.32,0,-side*.1]);
+    const perch=b.bone('gloveHawk',HB.haL,0,0,0);
+    b.part(new THREE.OctahedronGeometry(.14),perch,c.s,[0,.15,0],[-.25,0,0],[.8,1.25,1]);
+    b.part(new THREE.OctahedronGeometry(.085),perch,c.light,[0,.28,.05]);
+    b.part(cone(.035,.075,4),perch,c.g,[0,.265,.14],[Math.PI/2,0,0]);
+    for (const side of [-1,1]) b.part(box(.035,.21,.10),perch,c.p,[side*.09,.14,-.015],[-.32,0,-side*.1]);
   },
   // a leather quiver slung across the back, fletchings showing over the shoulder
   quiver: ({ b, c, chestW, chestD, torso }) => {

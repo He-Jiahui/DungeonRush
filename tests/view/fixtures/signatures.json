@@ -259,7 +259,7 @@
 "ash.gnawling":["ashbinder.fiendleash","call",null,"fire","pulse",2,2,["prime:ignite"]],
 "ash.brand":["ashbinder.fiendleash","kick","line","interrupt","snap",2,1,["prime:ignite"]],
 "ash.gate":["ashbinder.fiendleash","skyfall",null,"fire","drop",2,1,["det","push"]],
-"ash.fl.hound":["ashbinder.fiendleash","call",null,"fire","pulse",2,1,[]],
+"ash.fl.hound":["ashbinder.fiendleash","call",null,"fire","pulse",2,1,["prime:ignite"]],
 "ash.fl.sic":["ashbinder.fiendleash","bind",null,"fire","snap",1,1,[]],
 "ash.fl.feed":["ashbinder.fiendleash","stance",null,"class","hold",2,1,[]],
 "ash.fl.swarm":["ashbinder.fiendleash","field",null,"fire","pulse",2,1,["prime:ignite","summon"]],
