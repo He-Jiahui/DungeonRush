@@ -14,7 +14,6 @@ import { zhCN } from '../i18n/locales/zh-CN';
 import { contentManifest } from '../i18n/content';
 installContent();
 export const RULES_REVISION = 4;
-export const RULES_REVISION = 3;
 export const rulesFingerprint = (revision = RULES_REVISION) =>
   hashString(
     JSON.stringify([

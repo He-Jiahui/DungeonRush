@@ -16,8 +16,6 @@ const opts = () => parseCli(['--port', '0', '--host', '127.0.0.1', '--code', 'K7
 const hello = (name: string, token?: string) => ({
   type: 'hello' as const,
   protocol: 5,
-  protocol: 4,
-  protocol: 3,
   catalogHash: catalogHash(),
   contentHash: contentHash(),
   name,
