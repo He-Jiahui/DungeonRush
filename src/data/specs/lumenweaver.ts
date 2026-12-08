@@ -1,5 +1,5 @@
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
-import {buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
+import {delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
 const skill=builder('heal','holy','✦','hallow');
 const ignite=status('st.ignited'), mark=status('st.marked');
 export const lumenStatuses=[
@@ -47,7 +47,7 @@ export const lumenEffects:Record<string,CustomEffectFn>={
  'heal.lamp':(w,c)=>{const ally=lowest(w,c.origin,12);if(ally)w.applyEffects(c.caster,[heal(45)],{...c,target:ally});},
  'heal.glint':(w,c)=>{if(c.target)w.applyEffects(c.caster,[heal(c.target.hp<c.target.stats.maxHp*.3?180:90)],c);},
  'heal.facet':(w,c)=>{if(!c.target)return;const h=c.caster.stats.power*1.5*c.caster.stats.healPower;const excess=h-(c.target.stats.maxHp-c.target.hp);w.heal(c.caster.id,c.target,c.caster.stats.power*1.5,{abilityId:c.abilityId});if(excess>0)w.addShield(c.target,Math.min(excess,c.caster.stats.power*.8),6,c.caster.id);},
- 'heal.threadPulse':(w,c)=>{const ally=c.target;if(!ally)return;for(let i=1;i<=8;i++)w.schedule(i,()=>{if(c.caster.alive&&ally.alive&&w.getStatus(ally,'st.heal.thread')?.srcId===c.caster.id&&Math.hypot(ally.pos.x-c.caster.pos.x,ally.pos.z-c.caster.pos.z)<=22)w.applyEffects(c.caster,[heal(25)],{...c,target:ally});});},
+ 'heal.threadPulse':delivers({pulses: {kind: 'heal', count: 8, interval: 1}}, (w,c)=>{const ally=c.target;if(!ally)return;for(let i=1;i<=8;i++)w.schedule(i,()=>{if(c.caster.alive&&ally.alive&&w.getStatus(ally,'st.heal.thread')?.srcId===c.caster.id&&Math.hypot(ally.pos.x-c.caster.pos.x,ally.pos.z-c.caster.pos.z)<=22)w.applyEffects(c.caster,[heal(25)],{...c,target:ally});});}),
  'heal.dartLinks':(w,c)=>{for(const ally of w.party())if(w.getStatus(ally,'st.heal.thread')?.srcId===c.caster.id)w.applyEffects(c.caster,[heal(10)],{...c,target:ally});if(w.hasStatus(c.caster,'st.heal.corona')){const ally=lowest(w,c.caster.pos,15);if(ally)w.applyEffects(c.caster,[heal(12)],{...c,target:ally});}},
  'heal.lensBonus':(w,c)=>{if(c.target && w.getStatus(c.target,'st.heal.lens')?.srcId===c.caster.id)w.applyEffects(c.caster,[damage(16)],c);},
 };

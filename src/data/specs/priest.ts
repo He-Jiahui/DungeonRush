@@ -1,5 +1,5 @@
 import type {AbilityDef,ClassDef,CustomEffectFn,Entity,SpecDef} from '../../core/types';
-import {buff,builder,circle,cleanse,damage,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,script,self,shield,specialization,status,target,zone} from './skills';
+import {delivers,buff,builder,circle,cleanse,damage,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,script,self,shield,specialization,status,target,zone} from './skills';
 import { getStatus } from '../../core/registry';
 const vow='st.priest.vow',verses='st.priest.verses',smoke='st.priest.censersmoke',toll='st.priest.toll',burn='st.priest.cense';
 const harms=[smoke,toll,burn];
@@ -32,7 +32,7 @@ export const customEffects:Record<string,CustomEffectFn>={
  'priest.candle':(_w,c)=>{if(c.target===c.caster)c.caster.resource=Math.min(c.caster.stats.maxResource,c.caster.resource+2);},
  'priest.shrive':(w,c)=>{const t=c.target;if(!t)return;const n=t.statuses.filter(s=>{const def=getStatus(s.id);return def.kind==='debuff'&&def.dispellable;}).length;w.applyEffects(c.caster,[cleanse(2),heal(50*Math.min(n,2))],c);},
  'priest.answered':(w,c)=>{for(const ally of w.party()){if(!ally.alive)continue;const vowed=w.getStatus(ally,vow)?.srcId===c.caster.id;if(vowed||distance(ally,c.caster)<=14)w.applyEffects(c.caster,[heal(vowed?140:70),status(vow)],{...c,target:ally});}},
- 'priest.toll':(w,c)=>{const t=c.target;if(!t)return;if(w.getStatus(t,toll)?.srcId===c.caster.id){const near=w.enemiesOf(c.caster).filter(e=>e!==t&&distance(e,t)<=6).sort((a,b)=>distance(a,t)-distance(b,t)||a.id-b.id);for(const e of near.slice(0,2))w.applyStatus(e,toll,{srcId:c.caster.id});}w.applyStatus(t,toll,{srcId:c.caster.id});},
+ 'priest.toll':delivers({effects: [status(toll)]}, (w,c)=>{const t=c.target;if(!t)return;if(w.getStatus(t,toll)?.srcId===c.caster.id){const near=w.enemiesOf(c.caster).filter(e=>e!==t&&distance(e,t)<=6).sort((a,b)=>distance(a,t)-distance(b,t)||a.id-b.id);for(const e of near.slice(0,2))w.applyStatus(e,toll,{srcId:c.caster.id});}w.applyStatus(t,toll,{srcId:c.caster.id});}),
 };
 // Skill catalogue
 const skill = builder('priest', 'holy', '✦', 'hallow');

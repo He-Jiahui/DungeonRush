@@ -1,6 +1,6 @@
 import { CRIT_ZONE } from '../../core/damage';
 import type { AbilityDef, ClassDef, CustomEffectFn, EffectDef, SpecDef } from '../../core/types';
-import { buff, builder, circle, damage, dash, debuff, dodge, heritageWithFourth, interrupt, script, self, specialization, status, target, zone } from './skills';
+import {delivers, buff, builder, circle, damage, dash, debuff, dodge, heritageWithFourth, interrupt, script, self, specialization, status, target, zone } from './skills';
 
 const venom = (stacks = 1): EffectDef => ({type:'status', status:'st.rog.venom', stacks});
 const shroud = 'st.rog.shroud';
@@ -33,7 +33,7 @@ const byStacks = (consume:boolean):CustomEffectFn => (world,ctx) => {
 const blinkBehind:EffectDef = {type:'custom',id:'rog.behind'};
 const smokeZone = (friendly:boolean):EffectDef => zone(circle(8),'self',6,.5,friendly?[status('st.rog.refuge')]:[status('st.rog.silence'),status('st.marked')],{affects:friendly?'allies':'enemies',visual:'void_pool'});
 export const customEffects: Record<string,CustomEffectFn> = {
-  'rog.septic':byStacks(false), 'rog.consumeVenom':byStacks(true),
+  'rog.septic':delivers({effects: [venom()]}, byStacks(false)), 'rog.consumeVenom':byStacks(true),
   'rog.collectDebt':(_w,{caster})=>{caster.resource=Math.min(caster.stats.maxResource,caster.resource+60);const skill=caster.abilities.find(a=>a.def.id==='rog.turncloak');if(skill){skill.charges=skill.def.charges??1;skill.cooldownLeft=0;}},
   'rog.double':(w,c)=>{const t=c.target;if(!t)return;const crit=t.stunned||w.hasStatus(t,'st.sundered');w.applyEffects(c.caster,[{type:'damage',shape:target,amount:{power:.45*(crit?CRIT_ZONE * (1 + c.caster.stats.critBonus):1)},canCrit:!crit}],c);},
   'rog.dust':(w,c)=>{const t=c.target;if(!t)return;if(t.tier==='boss'||t.tier==='miniboss')w.dealDamage(c.caster.id,t,1,{stagger:60,abilityId:c.abilityId});else w.applyStatus(t,'st.rog.dazed',{duration:t.tier==='elite'?1.2:2.5,srcId:c.caster.id});},

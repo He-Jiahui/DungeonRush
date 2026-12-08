@@ -1,19 +1,21 @@
-import type { ISessionView } from '../../core/types';
+import { roleArt } from '../iconArt';
+import type { ISessionView, Role } from '../../core/types';
 import { getClass } from '../../core/registry';
 import { t } from '../../i18n';
 import type { UiCtx } from '../context';
 import { roleStyle } from '../components';
 import { Bar, flag, h, show, Txt } from '../dom';
-import { fmtClock, fmtCompact, ROLE_GLYPH } from '../format';
+import { fmtClock, fmtCompact, roleLabel } from '../format';
 import { accessibleRateLabel, actorLabel, modeLabel, rateLabel, sourceLabel, spanLabel, tallyKeyHints } from '../tally/labels';
 import { partyRows, RankOrder, rate } from '../tally/model';
 import { preferences } from '../tally/preferences';
 
 function row() {
-  const name = new Txt(h('span', { class: 'dr-tally-name', 'aria-hidden': 'true' }), true),
+  const name = new Txt(h('span', { 'aria-hidden': 'true' }), true),
     number = new Txt(h('b', { 'aria-hidden': 'true' })),
     bar = new Bar('dr-tally-meter');
-  return { name, number, bar, el: h('div', { class: 'dr-tally-row', role: 'group' }, bar.el, name.el, number.el) };
+  const mark = h('span');
+  return { name, number, bar, mark, role: undefined as Role | undefined, el: h('div', { class: 'dr-tally-row', role: 'group' }, bar.el, h('span', {class:'dr-tally-name'}, mark, name.el), number.el) };
 }
 export class TallyDock {
   readonly el = h('section', { class: 'dr-hud-tally', role: 'group', hidden: true });
@@ -79,7 +81,7 @@ export class TallyDock {
       this.el.setAttribute('aria-label', t('tally.a11y.panel', { mode, span: scope }));
       this.notice.set(t('tally.a11y.changed', { mode, span: scope }) + ' · ' + t(`tally.view.${p.view}`));
     }
-    const rows: { name: string; value: string; spokenValue?: string; fraction: number; style?: string; self?: boolean }[] = [];
+    const rows: { role?: Role; name: string; value: string; spokenValue?: string; fraction: number; style?: string; self?: boolean }[] = [];
     if (p.view === 'party' || this.compact.matches || !view) {
       const due = this.clock - this.rankAt >= 1,
         party = partyRows(s, id, p.mode, due);
@@ -108,11 +110,10 @@ export class TallyDock {
                   .at(-1)
               : undefined;
         rows.push({
+          role: e.role ?? 'dps',
           name:
             index +
             1 +
-            ' ' +
-            ROLE_GLYPH[e.role ?? 'dps'] +
             ' ' +
             actorLabel(s, e) +
             (self ? t('results.you') : '') +
@@ -156,9 +157,13 @@ export class TallyDock {
       const data = rows[i];
       show(line.el, !!data);
       if (!data) return;
+      if (data.role !== line.role) {
+        line.role = data.role;
+        line.mark.replaceChildren(...(data.role ? [roleArt(data.role)] : []));
+      }
       line.name.set(data.name);
       line.number.set(data.value);
-      const label = (data.name + ' ' + (data.spokenValue ?? data.value)).trimEnd();
+      const label = ((data.role ? roleLabel(data.role) + ' ' : '') + data.name + ' ' + (data.spokenValue ?? data.value)).trimEnd();
       if (line.el.ariaLabel !== label) line.el.ariaLabel = label;
       line.bar.set(data.fraction);
       flag(line.el, 'is-self', !!data.self);

@@ -1,3 +1,4 @@
+import {delivers} from './skills';
 import {heritageSpec} from '../../core/specs';
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,HudRoleTag,Shape,SpecDef,StatusDef} from '../../core/types';
 const target:Shape={kind:'target'}, circle=(radius:number):Shape=>({kind:'circle',radius});
@@ -56,7 +57,7 @@ export const palSpecEffects:Record<string,CustomEffectFn>={
  'pal.sc.strokeHeal':(w,c)=>{const a=w.party().filter(p=>Math.hypot(p.pos.x-c.caster.pos.x,p.pos.z-c.caster.pos.z)<=10).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id)[0];if(a)w.heal(c.caster.id,a,c.caster.stats.power*(c.abilityId?.endsWith('3')?.45:.2),{abilityId:c.abilityId});},
  'pal.sc.touchHeal':(w,c)=>{if(c.target)w.heal(c.caster.id,c.target,1.9*c.caster.stats.power*(c.target.hp<c.target.stats.maxHp*.35?1.3:1),{abilityId:c.abilityId});},
  'pal.ba.lift':(w,c)=>{w.applyStatus(c.caster,'st.pal.front',{srcId:c.caster.id});for(const a of w.party()){const x=a.pos.x-c.caster.pos.x,z=a.pos.z-c.caster.pos.z;if(a!==c.caster&&Math.hypot(x,z)<=4&&x*Math.sin(c.yaw)+z*Math.cos(c.yaw)<0)w.applyStatus(a,'st.pal.cover',{srcId:c.caster.id});}},
- 'pal.ba.cleansePlate':(w,c)=>{for(const t of [2,4,6,8])w.schedule(t,()=>{if(c.caster.alive&&c.caster.shield>0)w.applyEffects(c.caster,[{type:'cleanse',affects:'self',shape:circle(1)}]);});},
+ 'pal.ba.cleansePlate':delivers({pulses: {kind: 'cleanse', count: 4, interval: 2}}, (w,c)=>{for(const t of [2,4,6,8])w.schedule(t,()=>{if(c.caster.alive&&c.caster.shield>0)w.applyEffects(c.caster,[{type:'cleanse',affects:'self',shape:circle(1)}]);});}),
  'pal.gv.return':(w,c)=>{if(!c.target)return;const from={...c.target.pos};w.schedule(.2,()=>w.applyEffects(c.caster,[damage(.4,{kind:'line',length:Math.hypot(from.x-c.caster.pos.x,from.z-c.caster.pos.z),width:1.2})],{origin:from,yaw:Math.atan2(c.caster.pos.x-from.x,c.caster.pos.z-from.z),abilityId:c.abilityId}));},
  'pal.sc.intercede':(w,c)=>{const a=c.target;if(a?.alive && a!==c.caster){w.applyStatus(a,'st.pal.rampart',{srcId:c.caster.id,duration:2});c.caster.hp=Math.max(1,c.caster.hp-.1*c.caster.stats.maxHp);}},
 };

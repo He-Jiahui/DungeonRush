@@ -118,3 +118,14 @@ MIT-codevember-2026.txt, Apache-2.0-rapier3d-compat.txt (if present).
    - Leonxlnx/earshot at 7a7f7c5c70d4a763a1eca4b3666af7c77e313f97 generated the Ogg Vorbis one-shots
      in public/sfx. scripts/render-sfx.py records the catalogue designs, seed, duration and levels.
      Generator license: MIT, Copyright (c) 2026 Leon Lin. Full text in LICENSES/MIT-earshot.txt.
+
+DungeonRush UI icon atlases
+--------------------------
+Combat, equipment and character illustrations are original AI-generated art made
+with Astra via Niuma from DungeonRush's written content. Per-icon descriptions,
+source cells and generation instructions are recorded in assets/icons/PROVENANCE.json
+in the source distribution. No PixelSRPG-Forge artwork is included.
+The upgrade arrow, loot basket and perk star are adapted from Kenney Vleugels' Game Icons
+(https://kenney.nl/assets/game-icons), CC0 1.0. See LICENSES/CC0-Kenney-Game-Icons.txt.
+The final-boss skull is from Kenney Board Game Icons (https://kenney.nl/assets/board-game-icons),
+CC0 1.0. See LICENSES/CC0-Kenney-Board-Game-Icons.txt.

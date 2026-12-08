@@ -2,6 +2,7 @@ import { LeashStrip } from './leash';
 import {getStatus,hasStatusDef} from '../../core/registry';
 import {slotAction,detonationReady,readyEdge} from '../../view/cues';
 import {interactPrompt} from '../beatLabels';
+import { iconArt, roleArt, resourceArt } from '../iconArt';
 import {laterBossSigns,signFrame,signStrip} from '../../mechanics/signs';
 import {glyph} from '../glyphs/mech';
 import {tokenLabel} from '../screens/folio';
@@ -18,7 +19,7 @@ import { tc } from '../../i18n/messages';
 import type { UiCtx } from '../context';
 import { abilityGlyph, classDefOf, roleStyle } from '../components';
 import { Bar, CssVar, flag, h, pulse, show, Txt } from '../dom';
-import { fmtCooldown, prettyId, ROLE_GLYPH, useFailText } from '../format';
+import { fmtCooldown, prettyId, useFailText } from '../format';
 import { CastBar, CooldownTxt, findAbility, HpBar, StatusStrip, statusLook } from './parts';
 
 // ───────────── player frame + action bar ─────────────
@@ -32,7 +33,7 @@ interface SlotView {
   readyTimer?: number;
   key: SlotKey;
   el: HTMLElement;
-  icon: Txt;
+  icon: HTMLElement;
   cd: CssVar;
   cdText: CooldownTxt;
   charges: Txt;
@@ -51,7 +52,7 @@ export class PlayerHud {
   private readonly hp = new HpBar('dr-player-hp', true);
   private readonly res: Bar;
   private readonly resText: Txt;
-  private readonly resName: Txt;
+  private readonly resName: HTMLElement;
   private readonly statuses = new StatusStrip('dr-player-st', 10);
   private readonly cast = new CastBar('dr-player-cast', 0.25);
   private readonly slots: SlotView[] = [];
@@ -66,6 +67,7 @@ export class PlayerHud {
   private readonly ticks=h('span',{class:'dr-spender-ticks','aria-hidden':'true'});
   private readonly gauge=h('div',{class:'dr-gauge'});
   private readonly leash=new LeashStrip();
+  private gaugePips: HTMLElement[] = [];
   private gaugeStatus='';
   private gaugeStates?:string[];
 
@@ -75,7 +77,7 @@ export class PlayerHud {
     const resNameEl = h('span', { class: 'dr-res-name' });
     this.res.el.append(this.ticks,resNameEl, resTextEl);
     this.resText = new Txt(resTextEl);
-    this.resName = new Txt(resNameEl);
+    this.resName = resNameEl;
     this.failEl = h('div', { class: 'dr-fail', 'aria-live': 'polite' });
     this.failText = new Txt(this.failEl);
     const bar = h('div', { class: 'dr-actionbar' });
@@ -89,7 +91,7 @@ export class PlayerHud {
       const captions = h('div', { class: 'dr-skill-captions' });
       bar.appendChild(h('div', { class: 'dr-skill' }, el, captions));
       this.slots.push({
-        key, el, icon: new Txt(icon), cd: new CssVar(el, '--cd', 0.004), cdText: new CooldownTxt(new Txt(cdText)), charges: new Txt(charges), keyLabel: new Txt(keyLabel),
+        key, el, icon, cd: new CssVar(el, '--cd', 0.004), cdText: new CooldownTxt(new Txt(cdText)), charges: new Txt(charges), keyLabel: new Txt(keyLabel),
         captions, steps: [], shownStep: 0, pipsEl, pips: [], ids: [],
       });
     }
@@ -116,13 +118,15 @@ export class PlayerHud {
     this.resourceName = classText(cls,'resourceName');
     const spec=specsFor(cls).find(s=>s.id===p.specId);
     if(spec?.resourceName)this.resourceName=tc('class',cls.id,`spec.${spec.index}.resourceName`,spec.resourceName);
-    this.resName.set(this.resourceName);this.res.el.title=this.resourceName;
+    this.resName.replaceChildren(resourceArt(cls, spec), this.resourceName);this.res.el.title=this.resourceName;
     this.costs=spenderCosts(p.abilities.map(a=>a.def));
     this.ticks.replaceChildren(...this.costs.map(cost=>h('i',{style:`left:${100*cost/Math.max(1,p.stats.maxResource)}%`})));
     this.gaugeStatus=spec?.gauge?.status??(cls.key==='paladin'&&spec?.index===0?'st.pal.guard':'');
     this.gaugeStates=spec?.gauge?.states;
     const max=spec?.gauge?.max??(this.gaugeStatus?3:0);
-    this.gauge.replaceChildren(...Array.from({length:max},()=>h('i')));
+    this.gaugePips = Array.from({length:max}, () => h('i'));
+    this.gauge.replaceChildren(...this.gaugePips);
+    if (spec?.gauge) this.gauge.prepend(iconArt('gauge.' + spec.id));
     this.gauge.hidden=!max;this.gauge.title=spec?.gauge ? tc('class',cls.id,`spec.${spec.index}.gauge`,spec.gauge.label) : this.resourceName;
     flag(this.res.el,'is-tally',cls.key==='rogue');
     this.hp.snap();
@@ -142,7 +146,7 @@ export class PlayerHud {
       }
       for (const aid of s.ids) this.slotOf.set(aid, s);
       const def = id ? findAbility(p, id) : undefined;
-      s.icon.set(abilityGlyph(def));
+      s.icon.replaceChildren(abilityGlyph(def));
       // Stack chain captions in the same grid cell: switching steps never moves the bar.
       s.steps = s.ids.map((aid, i) => {
         const step = findAbility(p, aid);
@@ -181,7 +185,7 @@ export class PlayerHud {
     this.res.set(maxRes > 0 ? p.resource / maxRes : 0);
     flag(this.res.el,'is-poor',this.costs.length>0 && p.resource<this.costs[0]);
     flag(this.res.el,'is-full',maxRes>0&&p.resource>=maxRes);
-    if(this.gaugeStatus){const count=p.statuses.find(s=>s.id===this.gaugeStatus)?.stacks??0;Array.from(this.gauge.children).forEach((el,i)=>flag(el,'on',this.gaugeStates?p.statuses.some(s=>s.id===this.gaugeStates![i]):i<count));}
+    if(this.gaugeStatus){const count=p.statuses.find(s=>s.id===this.gaugeStatus)?.stacks??0;this.gaugePips.forEach((el,i)=>flag(el,'on',this.gaugeStates?p.statuses.some(s=>s.id===this.gaugeStates![i]):i<count));}
     this.resText.set(maxRes > 0 ? Math.floor(Math.max(0, p.resource)) + ' / ' + Math.round(maxRes) : '');
     this.statuses.update(p.statuses);
     this.cast.update(dt, p);
@@ -225,7 +229,7 @@ export class PlayerHud {
           s.steps[s.shownStep].setAttribute('aria-hidden', 'true');
           s.steps[step].setAttribute('aria-hidden', 'false');
           s.el.title = s.steps[step].title;
-          s.icon.set(abilityGlyph(def));
+          s.icon.replaceChildren(abilityGlyph(def));
           s.shownStep = step;
         }
         for (let i = 0; i < s.pips.length; i++) {
@@ -326,7 +330,7 @@ export class PartyFrames {
       const role = e.role;
       const cls = classDefOf(this.ctx, e.classKey, role);
       const el = h('div', { class: 'dr-pf' + (e.id === session.playerId ? ' is-you' : ''), style: cls ? roleStyle(cls) : '' },
-        h('span', { class: 'dr-pf-role', 'aria-hidden': 'true' }, role ? ROLE_GLYPH[role] : '?'),
+        h('span', { class: 'dr-pf-role', 'aria-hidden': 'true' }, role ? roleArt(role) : '?'),
         h('div', { class: 'dr-pf-main' }, h('div', { class: 'dr-pf-top' }, nameEl,session.networked?h('small',{class:'dr-ai-badge'},tr('lan.aiTag')):null, stateEl), hp.el, st.el));
       const v: MemberView = { id: e.id, el, hp, name: new Txt(nameEl,true), state: new Txt(stateEl), st, key: NaN };
       // companions are named people; the class beside the name tells two classes of one seat apart

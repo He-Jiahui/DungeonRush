@@ -1,3 +1,4 @@
+import { iconArt } from './iconArt';
 import { abilityDesc, abilityName, className, initial, itemName, perkDesc, perkName } from './content';
 import { t, t as tr } from '../i18n';
 /** Reusable presentation pieces shared by several screens (ability rows, class switch, item cells and details). */
@@ -8,6 +9,7 @@ import { perkClassOf } from '../data';
 import {missingAbility} from '../meta/specPick';
 import type { UiCtx } from './context';
 import { h } from './dom';
+import { skillArt } from './composedArt';
 import {
   fmtStatDelta, fmtStatMod, hex, prettyId, rarityLabel, rgbTriplet, ROLE_GLYPH, roleLabel, SLOT_GLYPH, slotLabel,
   statLabel, statHigherIsBetter,
@@ -53,13 +55,17 @@ const TAG_GLYPH: [string, string][] = [
   ['ranged', '\u{1F3F9}'], ['basic', '\u2694\uFE0F'],
 ];
 
-export function abilityDef(id: string | undefined): AbilityDef | undefined {
+export function abilityDef(id: string | null | undefined): AbilityDef | undefined {
   return id && hasAbility(id) ? getAbility(id) : undefined;
 }
 
 export { abilityName } from './content';
 
-export function abilityGlyph(def: AbilityDef | undefined): string {
+export function abilityGlyph(def: AbilityDef | undefined): HTMLElement {
+  return skillArt(def, abilityFallback(def));
+}
+
+function abilityFallback(def: AbilityDef | undefined): string {
   if (!def) return '\u00B7';
   if (def.icon) return def.icon;
   const tags = def.tags ?? [];
@@ -151,13 +157,13 @@ export function classSwitch(ctx: UiCtx, selected: ClassKey, onPick: (cls: ClassK
         ctx.sfx('click');
         onPick(cls.key);
       },
-    }, h('span', { class: 'dr-seg-glyph', 'aria-hidden': 'true' }, ROLE_GLYPH[cls.role]), className(cls), h('small', null, roleLabel(cls.role))));
+    }, h('span', { class: 'dr-seg-glyph', 'aria-hidden': 'true' }, iconArt('class.crest.' + cls.key, ROLE_GLYPH[cls.role])), className(cls), h('small', null, roleLabel(cls.role))));
   }
   return group;
 }
 
-export function itemGlyph(item: Item): string {
-  return item.icon ?? SLOT_GLYPH[item.slot];
+export function itemGlyph(item: Item): HTMLElement {
+  return iconArt('gear.' + item.baseId, item.icon ?? SLOT_GLYPH[item.slot]);
 }
 
 /** a square inventory cell; the caller wires the click */
@@ -203,7 +209,7 @@ export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null, v
   const missing=!inert&&viewer&&item.perk?missingAbility(item.perk.mods??[],new Set(ctx.app.meta.buildMemberSpec(ctx.app.profile,viewer,{isPlayer:true}).abilities.map(a=>a.id))):undefined;
   const perk = item.perk
     ? h('div', { class: 'dr-perk' + (inert||missing ? ' is-inert' : '') },
-      h('b', null, '\u2726 ' + perkName(item.perk)),
+      h('b', null, iconArt('ui.perk', '\u2726'), ' ', perkName(item.perk)),
       perkCls ? h('span', { class: 'dr-perk-cls', 'data-k': 'perk-cls' }, t('gear.classOnly', { name: classKeyName(ctx, perkCls) })) : null,
       h('p', null, perkDesc(item.perk)),
       missing?h('p',{class:'dr-perk-inert'},t('talents.inactive',{ability:abilityName(missing)})):null,

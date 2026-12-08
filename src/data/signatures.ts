@@ -1,4 +1,5 @@
 import type { AbilityDef, ClassDef, EffectDef, SpecDef } from '../core/types';
+import { effectPayloads } from '../core/effectPayloads';
 import index from './signatureIndex.json';
 import type { SigForm, SigTint, VfxSignature } from './sigForms';
 
@@ -6,21 +7,10 @@ const variants: Readonly<Record<string, number>> = index.variants;
 const overrides: Readonly<Record<string, { form?: string; carrier?: string; tint?: string; beat?: string }>> = index.OV;
 const emblems: Readonly<Record<string, string[]>> = index.SPECSIG;
 
-/** Look through effect carriers; nested payloads describe the hit, not its delivery shape. */
-function flatten(list: readonly EffectDef[], out: EffectDef[]) {
-  for (const e of list) {
-    out.push(e);
-    for (const key of ['onHit', 'onExpire', 'onArrive', 'onTick', 'bonus', 'onEnd'] as const) {
-      const children = (e as Partial<Record<typeof key, EffectDef[]>>)[key];
-      if (children) flatten(children, out);
-    }
-  }
-  return out;
-}
 export function resolveSignature(a: AbilityDef, cls: ClassDef, spec: SpecDef): VfxSignature {
   const tags = a.tags ?? [],
     duty = a.hudTags ?? [],
-    fx = flatten([...a.effects, ...(a.channelEffects ?? [])], []);
+    fx = effectPayloads([...a.effects, ...(a.channelEffects ?? [])]);
   const has = (type: EffectDef['type']) => fx.some((e) => e.type === type);
   const zone = fx.find((e) => e.type === 'zone'),
     shot = fx.find((e) => e.type === 'projectile');
