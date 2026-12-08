@@ -59,6 +59,19 @@ test('party share helpers: scaling follows all five living seats and preserves t
   assert.equal(pressureShare(full.world), 1);
 });
 
+test('phase-three Cinder Lances add two fan lanes without striking the anchor twice', () => {
+  const { world, boss, party, events } = setup('boss.vharn', ['tank', 'healer', 'dps'], 6);
+  boss.brain = null;
+  boss.custom.phase = 3;
+  const id = 'boss.vharn.lances';
+  world.applyEffects(boss, [{ type: 'custom', id }]);
+  assert.equal(world.zones.filter(z => z.abilityId === id).length, party.length + 2);
+  step(world, 1.5);
+  const hits = events.filter((e): e is Extract<SimEvent, { type: 'damage' }> => e.type === 'damage' && e.abilityId === id);
+  assert.deepEqual(hits.map(e => e.targetId).sort((a, b) => a - b), party.map(p => p.id),
+    'each player standing in a separate aimed lane takes one hit');
+});
+
 test('intermission adds shrink for a lone delver and grow for five living players', () => {
   const counts: number[] = [];
   for (const roles of [['dps'], ['tank', 'dps', 'healer', 'dps', 'dps']] as Role[][]) {

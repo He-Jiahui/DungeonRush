@@ -101,10 +101,12 @@ export function lanes(world: IWorld, boss: Entity, hazardId: string, targets: re
 }
 
 /** lanes at evenly spread angles around the boss, starting toward a random party member */
-export function lanesFan(world: IWorld, boss: Entity, hazardId: string, count: number): void {
+export function lanesFan(world: IWorld, boss: Entity, hazardId: string, count: number, opts: { anchorAlreadyPlaced?: boolean } = {}): void {
   const party = livingParty(world);
   const yaw0 = party.length > 0 ? yawTo(boss.pos, world.rng.pick(party).pos) : boss.yaw;
-  for (let i = 0; i < count; i++) spawnHazard(world, boss, hazardId, boss.pos, yaw0 + (i / count) * Math.PI * 2);
+  // A fan layered on targeted lanes already has its first spoke at the chosen player.
+  const first = opts.anchorAlreadyPlaced && party.length > 0 ? 1 : 0;
+  for (let i = first; i < count; i++) spawnHazard(world, boss, hazardId, boss.pos, yaw0 + (i / count) * Math.PI * 2);
 }
 
 /** a marked player carries a burst that hits everyone near them (spread) or is shared by everyone near (stack) */

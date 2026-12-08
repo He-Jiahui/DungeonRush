@@ -208,7 +208,7 @@ export function registerVharn(): void {
   registerCustomEffect('boss.vharn.lances', (world, ctx) => {
     const boss = ctx.caster;
     lanes(world, boss, 'boss.vharn.lances.lane', livingParty(world));
-    if (typeof boss.custom.phase === 'number' && boss.custom.phase >= 3) lanesFan(world, boss, 'boss.vharn.lances.lane', 3);
+    if (typeof boss.custom.phase === 'number' && boss.custom.phase >= 3) lanesFan(world, boss, 'boss.vharn.lances.lane', 3, { anchorAlreadyPlaced: true });
   });
   registerCustomEffect('boss.vharn.kindle', (world, ctx) => {
     markPlayers(world, ctx.caster, 'boss.vharn.kindle.burst', 2, ST_SPREAD);
