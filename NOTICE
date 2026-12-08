@@ -67,7 +67,12 @@ Third-party material distributed in or with this repository
 The method references listed above and the local file esc.html were studied for METHODS only (see README "Method references").
 No code, assets or text from them is included in this repository.
 
-The Burgrave's Toll environments use original procedural meshes and arrangements. The four environment-look references above informed methods only. No reference code, artwork, shader or audio file was ported for these roads. Sky-islands informed the idea of distant rock stacks only.
+The Burgrave's Toll environments use original procedural meshes and arrangements. Informed (Ashwind Steppe): stonehenge-solstice, standing-stone placement and ground variation.
+Informed (Ashwind Steppe): golden-line, storm horizon and distant flock silhouettes.
+Informed (Tallowgate): LanternTown, procedural upper storeys and coloured street lamps.
+Informed (Tallowgate): golden-line, coordinated sky, haze and light colours.
+Informed (The Shriven Crags): unsung-vale, terrace lips and waterfall silhouettes.
+Informed (The Shriven Crags): golden-line, far ridges in dawn light. No reference code, artwork, shader or audio file was ported for these roads. Sky-islands informed the idea of distant rock stacks only.
 
 -------------------------------------------------------------------------------
 Ext library installs (t651u / 需求4) — vendored via npm where the game is vanilla

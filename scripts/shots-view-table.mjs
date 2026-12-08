@@ -1,12 +1,23 @@
 // Fixed player and camera positions for comparing terrain and cues across quality tiers.
 function road(id, poses) {
-  return poses.map(([name, x, z, yaw, pitch, distance]) => ({
+  const stills = poses.map(([name, x, z, yaw, pitch, distance]) => ({
     name,
     run: new Function(
       'h',
       `h.ensure(${JSON.stringify(id)}, Q); h.pose(${JSON.stringify({ x, z, yaw, pitch, distance })});`,
     ),
   }));
+  const arena = { 'dg.steppe': 'rise', 'dg.tallowgate': 'assay', 'dg.crags': 'weighing' }[id];
+  return [
+    ...stills,
+    {
+      name: 'combat',
+      run: new Function(
+        'h',
+        `h.start({dungeonId:${JSON.stringify(id)},quality:Q,seed:7});if(h.runToRoom(${JSON.stringify(arena)},900)<0)throw Error('Arena unreachable');h.runUntil('windup',90);`,
+      ),
+    },
+  ];
 }
 export const SETS = {
   steppe: road('dg.steppe', [

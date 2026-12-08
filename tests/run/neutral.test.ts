@@ -9,6 +9,7 @@ test('a neutral strike waits for its mark, credits engaged kills and leaves idle
   for (const e of [idle, engaged]) f.world.teleport(e, f.player.pos);
   engaged.inCombat = true;
   engaged.hp = 1;
+  f.tick();
   const zone = markGround(f.world, 'weather.lightning', f.player.pos, { kind: 'circle', radius: 4 }, 1.6, 100);
   const hp = idle.hp;
   f.run(1.5);

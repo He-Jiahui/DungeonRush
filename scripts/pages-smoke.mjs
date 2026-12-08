@@ -55,6 +55,8 @@ try {
           const state = window.__omGame?.getState();
           return state?.phase !== 'hub' && state?.run?.party.length === size;
         }, partySize, { timeout: 20000 });
+        const scene=new URL(origin+path).searchParams.get('dungeon');
+        if(scene)assert.equal(await page.evaluate(()=>window.__omGame.getState().run.dungeon),scene);
         const cls = new URL(origin + path).searchParams.get('autostart');
         assert.equal(await page.evaluate(() => window.__omGame.getState().run.classKey), cls);
       } else {
@@ -91,6 +93,8 @@ try {
   if (base !== '/') await boot(base.slice(0, -1), { redirect: true });
   await boot(base + '?autostart=dps&autoplay=1', { partySize: 5 });
   await boot(base + '?autostart=dps&autoplay=1&mode=solo', { partySize: 1 });
+  for(const scene of ['dg.steppe','dg.tallowgate','dg.crags'])
+    await boot(base+`?autostart=dps&autoplay=1&mode=solo&dungeon=${scene}`,{partySize:1});
   for (const cls of ['ashbinder', 'snarewright', 'galecarver'])
     await boot(base + `?autostart=${cls}&autoplay=1&mode=solo`, { partySize: 1 });
 } finally {

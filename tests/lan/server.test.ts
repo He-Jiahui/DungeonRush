@@ -17,6 +17,7 @@ const hello = (name: string, token?: string) => ({
   type: 'hello' as const,
   protocol: 5,
   protocol: 4,
+  protocol: 3,
   catalogHash: catalogHash(),
   contentHash: contentHash(),
   name,

@@ -163,6 +163,8 @@ export interface PortalView {
 const AMBIENT_TYPES: Record<string, { vel: [number, number, number]; sway: number; size: number; color: number; intensity: number; stretch: number }> = {
   embers: { vel: [0.1, 0.75, 0.05], sway: 0.45, size: 0.055, color: 0xff7a2a, intensity: 3.2, stretch: 0 },
   drips: { vel: [0, -5.5, 0], sway: 0, size: 0.03, color: 0x9ad8ff, intensity: 1.3, stretch: 1 },
+  chaff: { vel: [-0.95, -0.11, 0.18], sway: 0.5, size: 0.042, color: 0xad9e71, intensity: 0.65, stretch: 0.4 },
+  drizzle: { vel: [-0.3, -3.8, 0.1], sway: 0.05, size: 0.025, color: 0x999d9a, intensity: 0.55, stretch: 2.2 },
   motes: { vel: [0.06, 0.09, 0.04], sway: 0.6, size: 0.07, color: 0xd8e6ff, intensity: 1.4, stretch: 0 },
   snow: { vel: [0.05, -0.7, 0.02], sway: 0.5, size: 0.05, color: 0xffffff, intensity: 1.0, stretch: 0 },
   spores: { vel: [0.02, 0.22, 0.03], sway: 0.8, size: 0.06, color: 0x9dff7a, intensity: 1.5, stretch: 0 },

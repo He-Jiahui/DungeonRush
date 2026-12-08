@@ -142,6 +142,6 @@ export class RunPanel {
     show(this.zoneEl, !!room?.zone);
     this.room.set(room ? roomName(run.info.id,room.id) : '');
     this.wave.set(room && room.waves > 0 && room.state === 'active' ? tr('hud.wave', { value: Math.max(1, room.wave), waves: room.waves }) : '');
-    this.objective.set(renderMsg(run.objective));
+    this.objective.set(cue===tr('hud.overlay.unlit') ? renderMsg(run.objective)+' · '+tr('objective.relight') : renderMsg(run.objective));
   }
 }

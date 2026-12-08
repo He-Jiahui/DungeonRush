@@ -56,6 +56,7 @@ export function wildernessRuntime(world: IWorld, bp: Blueprint, state: RunState)
       !world.hostiles().some((h) => h.inCombat) ||
       (boss && world.hasStatus(boss, 'st.boss.ward'))
     ) {
+      for (const z of world.zones.slice()) if (z.def.neutralDamage !== undefined) world.removeZone(z.id);
       pull = 0;
       next.clear();
       lastRoom = room;
@@ -70,6 +71,7 @@ export function wildernessRuntime(world: IWorld, bp: Blueprint, state: RunState)
       const cap = Math.min(...party.map((e) => e.stats.maxHp)) * 0.35;
       const hit = Math.min(75 * state.scaling.dmgMult, cap);
       if (a.lane) {
+        world.announce({ key: 'announce.ambient.stampede' }, 'warning', a.warn ?? 4);
         const [x0, z0, x1, z1] = a.lane;
         markGround(
           world,

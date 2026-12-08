@@ -3,7 +3,7 @@ import { BODY_CAP, engaged, collapse, gatheringDeath, resetChainIfQuiet } from '
 import type { Msg } from '../i18n/types';
 import { applyStatMods, defaultStats, ARMOR_CAP } from '../core/stats';
 import { getAbility, getBrainFactory, getClass, getEnemy, getStatus, hasAbility, hasBrain, hasClass } from '../core/registry';
-import { makeRng, turnToward, yawOf, clamp } from '../core/math';
+import { makeRng, turnToward, yawOf, yawTo, clamp } from '../core/math';
 import { TUNING } from '../core/tuning';
 import type {
   AbilityDef, AbilityState, AimInput, DamageOpts, DungeonLayout, EffectCtx, EffectDef, Entity, FeelTier, IWorld,
@@ -536,6 +536,7 @@ export class World implements IWorld {
       }
     }
     if (!opts.ignoreArmor) amt *= 1 - clamp(target.stats.armor, -1, ARMOR_CAP);
+    if (src && target.defId.endsWith('.watch.liveryman') && Math.cos(yawTo(target.pos,src.pos)-target.yaw)>0 && this.query(target.pos,2.1,e=>e!==target && e.defId===target.defId).length) amt*=.7;
     amt *= target.stats.damageTakenMult;
     if (typeof target.custom.roadGuard === 'number') amt *= target.custom.roadGuard;
     amt = Math.max(1, Math.round(finiteOr(amt, 1)));

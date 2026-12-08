@@ -479,7 +479,7 @@ class RunDirector implements IRunDirector {
         }
       }
     }
-    if (ev.type==='abilityRelease' && ev.abilityId.endsWith('linkboy.main')) {
+    if (ev.type==='abilityRelease' && ev.abilityId==='e.linkboy.raisethelink') {
       const caller=this.world.getEntity(ev.id); if(caller) this.ringCurfew(caller);
     }
     if (ev.type === 'death' || ev.type === 'bossPhase') this.queue.push(ev);

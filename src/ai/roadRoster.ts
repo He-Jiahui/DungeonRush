@@ -376,7 +376,8 @@ export function roadAttack(id: string, name: string, move: Move, power: number, 
 export function registerRoadFighters() {
   const abilities: AbilityDef[] = [];
   const enemies = fighters.map((f): EnemyDef => {
-    const id = f.id.replace('mob.', 'e.') + '.main';
+    const job = f.id.split('.').at(-1)!;
+    const id = 'e.' + job + '.' + f.attack.toLowerCase().replace(/[^a-z]/g, '');
     const ranged = ['shot', 'mark', 'call', 'drain'].includes(f.move);
     abilities.push(roadAttack(id, f.attack, f.move, f.forces === 6 ? 1.4 : 1));
     const air = f.faction === 'scarpkin' || f.faction === 'host';

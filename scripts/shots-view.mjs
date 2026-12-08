@@ -127,7 +127,20 @@ try {
     await page.evaluate(() => window.__viewHarness.frames(2));
     await page.screenshot({ path: out + '/' + shot.name + '.png' });
     const rep = await page.evaluate(() => { const r = window.__viewHarness.report(); return { stats: r.stats, camera: r.debug.camera, cameraViolations: r.cameraViolations, render: window.__viewHarness.renderInfo?.() }; });
-    stats[shot.name] = { ...rep, ms: Date.now() - t0 };
+    let frames;
+    if(process.argv.includes('--measure') && shot.name==='combat') frames=await page.evaluate(async()=>{
+      const times=[];
+      for(let i=0;i<38;i++){
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        const start=performance.now();window.__viewHarness.frames(1);
+        const gl=document.querySelector('canvas').getContext('webgl2');
+        // Synchronous readback brackets the rendered frame even on asynchronous GPU backends.
+        gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+        if(i>=6)times.push(performance.now()-start);
+      }
+      times.sort((a,b)=>a-b);return {samples:times.length,medianMs:times[16],p95Ms:times[30]};
+    });
+    stats[shot.name] = { ...rep, ms: Date.now() - t0,frames };
     console.log(shot.name, JSON.stringify(rep.stats), rep.render ? JSON.stringify(rep.render) : '', (Date.now() - t0) + 'ms');
   }
 } finally {

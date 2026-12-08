@@ -44,8 +44,22 @@ export function roadFloors(world: IWorld, bp: Blueprint, state: RunState) {
       });
     }
 
-    if (ev.type === 'abilityRelease' && /snuffer\.main|boss\.wickless\.(?:1|signature)$/.test(ev.abilityId))
-      douse(ev.pos, 10);
+    if (ev.type === 'abilityRelease' && ev.abilityId === 'e.snuffer.douse') douse(ev.pos, 10);
+    if (ev.type === 'abilityRelease' && ev.abilityId === 'boss.wickless.1') {
+      const lamps = patches
+        .flatMap((p, i) => (p.room === 'dousing' ? [i] : []))
+        .slice(0, state.options.partyMode === 'solo' ? 3 : 4);
+      const next = lamps
+        .filter((i) => !active[i])
+        .sort((a, b) => vdistSq(patches[a].at, ev.pos) - vdistSq(patches[b].at, ev.pos))[0];
+      if (next !== undefined) {
+        active[next] = true;
+        progress[next] = 0;
+        if (lamps.every((i) => active[i]))
+          for (const hero of world.party())
+            world.dealDamage(ev.id, hero, 90, { abilityId: 'boss.wickless.blackout', canCrit: false });
+      }
+    }
     if (ev.type === 'bossPhase' && ev.defId === 'boss.burgrave' && ev.phase === 2)
       douse(world.getEntity(ev.id)?.pos ?? bp.spawn, 60, 'counting');
   });

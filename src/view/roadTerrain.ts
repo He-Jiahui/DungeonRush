@@ -58,7 +58,7 @@ export function roadTerrain(l: DungeonLayout, root: THREE.Group, d: Disposer, qu
   if (t.style === 'steppe' || t.style === 'crag') {
     const count = quality.ambientCount * 12;
     const blades = new THREE.InstancedMesh(
-      d.add(new THREE.ConeGeometry(0.22, 0.43, 3)),
+      d.add(new THREE.ConeGeometry(0.065, 0.43, 3)),
       d.add(new THREE.MeshStandardMaterial({ color: t.style === 'steppe' ? 0x929052 : 0x769267 })),
       count,
     );
@@ -70,7 +70,7 @@ export function roadTerrain(l: DungeonLayout, root: THREE.Group, d: Disposer, qu
       if (l.tiles[i] !== 1 || l.solid[i]) continue;
       dummy.position.set(x, heights[i] + 0.1, z);
       dummy.rotation.set(0.15, rng.range(0, 6), 0.25);
-      dummy.scale.set(1, 0.65, 1);
+      dummy.scale.set(1, 0.68+rng.next()*.35, 1);
       dummy.updateMatrix();
       blades.setMatrixAt(used++, dummy.matrix);
     }

@@ -25,7 +25,7 @@ function equal(a: unknown, b: unknown, field = ''): void {
   }
   assert.equal(a, b, field);
 }
-for (const dungeonId of ['dg.emberfall', 'dg.reliquary', 'dg.moonwake'])
+for (const dungeonId of ['dg.emberfall', 'dg.reliquary', 'dg.moonwake', 'dg.steppe', 'dg.tallowgate', 'dg.crags'])
   for (const n of [1, 5])
     test(`${n} humans: delta fidelity, ordered events, recovery and traffic: ${dungeonId}`, () => {
       const s = createLanSession(

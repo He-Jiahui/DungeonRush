@@ -1,3 +1,4 @@
+import { arenaOf, edgePoints, spawnMults, summon } from '../bosses/arena';
 import { changePier } from './standingStones';
 import { getNav } from '../ai/nav';
 import { vdistSq, yawTo } from '../core/math';
@@ -47,7 +48,45 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
       getNav(world).invalidate();
     });
   }
+  const penance = new Map<number, number>();
+  const smoke = new Map<number, number>();
   world.onEvent((ev) => {
+    if (ev.type === 'bossEngage' && ev.defId === 'boss.burgrave') {
+      const lord = world.getEntity(ev.id);
+      if (lord)
+        for (const pos of edgePoints(world, arenaOf(world, lord), 2))
+          summon(world, lord, 'mob.town.watch.liveryman', pos, spawnMults(lord, 30000, 100));
+    }
+    if (ev.type === 'damage' && ev.srcId !== null && ev.amount > 0) {
+      const victim = world.getEntity(ev.targetId),
+        source = world.getEntity(ev.srcId);
+      if (victim?.alive && source?.team === 'party') {
+        if (
+          victim.defId.endsWith('.footpad') &&
+          ev.amount >= victim.stats.maxHp * 0.18 &&
+          world.time >= (smoke.get(victim.id) ?? 0)
+        ) {
+          smoke.set(victim.id, world.time + 6);
+          world.teleport(
+            victim,
+            world.nearestWalkable(
+              { x: source.pos.x + Math.cos(source.yaw) * 2, z: source.pos.z - Math.sin(source.yaw) * 2 },
+              victim.radius,
+            ),
+          );
+        }
+        if ((penance.get(victim.id) ?? 0) > world.time)
+          world.dealDamage(victim.id, source, ev.amount * 0.5, {
+            raw: true,
+            canCrit: false,
+            abilityId: 'e.penitent.penance',
+          });
+      }
+    }
+    if (ev.type === 'death') {
+      const dead = world.getEntity(ev.id);
+      if (dead?.defId.endsWith('.gust')) marked(dead, ev.pos, { kind: 'circle', radius: 3 }, 1, 0.75);
+    }
     if (ev.type === 'staggered') {
       passes.delete(ev.id);
       return;
@@ -84,7 +123,13 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
         if (e.alive && world.layout.props.some((p) => p.kind === 'brazier' && vdistSq(e.pos, p.pos) < 16))
           world.applyStatus(e, 'st.e.winded', { duration: 3, srcId: e.id });
       });
-    if (job === 'frontcaller')
+    if (job === 'penitent' && world.time >= (penance.get(e.id) ?? -12) + 12) {
+      penance.set(e.id, world.time + 3);
+      world.applyStatus(e, 'st.road.penance', { srcId: e.id });
+    }
+    if (job === 'gust' && target)
+      world.applyEffects(e, [{ type: 'displace', shape: { kind: 'circle', radius: 7 }, distance: 2, mode: 'pull' }]);
+    if (job === 'frontcaller' && ev.abilityId.endsWith('.main'))
       for (const h of world
         .party()
         .filter((p) => p.id !== target?.id)
@@ -97,6 +142,12 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
         if (!e.alive || !e.inCombat || !target?.alive || passes.get(e.id) !== ticket) return;
         const yaw = yawTo(e.pos, target.pos);
         marked(e, e.pos, { kind: 'line', length: 16, width: 3 }, 1.2, 1.3, yaw);
+        world.schedule(1.2, () => {
+          if (e.alive && e.inCombat && passes.get(e.id) === ticket)
+            world.applyEffects(e, [{ type: 'dash', direction: 'aim', through: true, distance: 16, duration: 0.55 }], {
+              yaw,
+            });
+        });
       });
     }
     if (job === 'cinderhorn' && e.custom.phase === 2) {

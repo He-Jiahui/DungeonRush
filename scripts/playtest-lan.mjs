@@ -65,6 +65,8 @@ try {
     await a.evaluate(() => JSON.parse(localStorage.getItem('dungeonrush.profile.v1')).companions.dps3),
     'mage',
   );
+  const dungeonId=process.argv[2]??'dg.emberfall';
+  await a.getByRole('combobox',{name:'Dungeon',exact:true}).selectOption(dungeonId);
   const ranged = ['ashbinder', 'snarewright', 'galecarver'];
   const seats = ['dps', 'dps2', 'dps3'];
   for (const [i, seat] of seats.entries()) {
@@ -77,6 +79,8 @@ try {
   for (const p of [a, b]) await p.getByRole('button', { name: 'Ready', exact: true }).click();
   await a.getByRole('button', { name: 'Start run', exact: true }).click();
   await a.waitForFunction(classes => classes.every(cls => window.__omGame.getState().run?.party.some(p => p.kind === 'companion' && p.classKey === cls)), ranged);
+  assert.equal(await a.evaluate(()=>window.__omGame.getState().run.dungeon),dungeonId);
+  console.log('LAN dungeon',dungeonId);
   for (const [actor, observer] of [
     [a, b],
     [b, a],

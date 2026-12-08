@@ -161,6 +161,8 @@ function stepProjectile(w: World, p: Projectile, m: HazardMeta, dt: number): voi
       if (segDistSq(ax, az, p.pos.x, p.pos.z, e.pos) > r * r) continue;
       p.hitIds.push(e.id);
       w.emit({ type: 'projectileHit', id: p.id, targetId: e.id, pos: { x: p.pos.x, z: p.pos.z } });
+      // A reloading boltman's pavise stops incoming bolts on its front face.
+      if(e.defId.endsWith('.watch.boltman') && e.action?.phase==='recovery' && Math.cos(p.yaw-e.yaw)<0){endProjectile(w,p,m,false);return;}
       if (m.owner && def.onHit && def.onHit.length) {
         runEffects(w, def.onHit, {
           caster: m.owner, abilityId: p.abilityId, origin: { x: p.pos.x, z: p.pos.z }, yaw: p.yaw,

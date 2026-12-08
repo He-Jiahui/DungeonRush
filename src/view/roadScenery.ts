@@ -94,6 +94,33 @@ export function dressRoad(l: DungeonLayout, root: THREE.Group, d: Disposer) {
           piece('box', x + dx * 2.85, y + h * sy + 0.9, z + dz * 2.85, dx ? 0.14 : 1.2, 1.3, dz ? 0.14 : 1.2, 0xecc17b);
         }
       }
+    // Timber and warm glass face the street side of the solid building line.
+    for (let z = 2; z < l.rows - 2; z++)
+      for (let x = 2; x < l.cols - 2; x++) {
+        const i = z * l.cols + x;
+        if (l.tiles[i] !== 2) continue;
+        for (const [dx, dz] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          if (l.tiles[i + dz * l.cols + dx] !== 1) continue;
+          const k = dx ? z : x,
+            g = l.elevation![i],
+            cx = x + 0.5 + dx * 0.53,
+            cz = z + 0.5 + dz * 0.53;
+          if (k % 4 === 0) piece('box', cx, g + 4, cz, 0.22, 8, 0.22, 0x42352b);
+          if (k % 4 === 2) {
+            piece('box', cx, g + 4.8, cz, dx ? 0.15 : 1.55, 1.9, dz ? 0.15 : 1.55, 0xd4a468);
+            piece('box', cx + dx * 0.09, g + 4.8, cz + dz * 0.09, dx ? 0.18 : 1.55, 0.14, dz ? 0.18 : 1.55, 0x604e36);
+            piece('box', cx + dx * 0.09, g + 4.8, cz + dz * 0.09, 0.14, 1.9, 0.14, 0x604e36);
+          }
+          if (k % 6 === 0)
+            piece('roof', cx - dx * 1.6, g + 9.1, cz - dz * 1.6, 6.1, 2.4, 6.1, 0x665c56, 0, Math.PI / 4);
+          piece('box', cx, g + 3, cz, dx ? 0.4 : 1, 0.25, dz ? 0.4 : 1, 0x49392d);
+        }
+      }
     piece('box', 168, 30, 228, 7, 43, 7, 0x544638);
     piece('round', 168, 52, 228, 5, 6, 5, 0xffcf7c);
     piece('box', 155, 7, 106, 1.25, 14, 1.25, 0x867758);
