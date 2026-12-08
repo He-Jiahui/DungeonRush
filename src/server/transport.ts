@@ -11,7 +11,7 @@ import { PROTOCOL, type ServerMessage } from '../net/protocol';
 import { stringify } from '../net/replicate';
 import type { Config } from './cli';
 import type { Assets } from './http';
-// Keep the transport's hard 16 KiB read limit. Advertise it as the same LAN policy
+// Allow a full 40-item bag and keep a hard 64 KiB read limit. Advertise it as the same LAN policy
 // violation as a burst limit; ws still owns frame handling and fragmentation.
 class PolicySocket extends WebSocket {
   override close(code?: number, reason?: string | Buffer) {
@@ -45,7 +45,7 @@ export async function startHost(
   const ws = new WebSocketServer({
     WebSocket: PolicySocket,
     noServer: true,
-    maxPayload: 16384,
+    maxPayload: 64 * 1024,
     perMessageDeflate: false,
   });
   const tcp = new Set<import('node:net').Socket>();

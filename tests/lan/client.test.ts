@@ -25,11 +25,11 @@ const result: RunResult = {
 };
 for (const [name, assist, left, end, depth] of [
   ['ordinary', false, false, true, 1],
-  ['drop-in', false, false, true, 1],
+  ['drop-in', false, false, true, 6],
   ['server bot', true, false, true, 1],
   ['personal autoplay', true, false, true, 1],
   ['tuning', true, false, true, 1],
-  ['above Seal', false, false, true, 3],
+  ['above Seal', false, false, true, 7],
   ['left', false, true, true, 1],
   ['lost at end', false, false, false, 1],
   ['leader abandoned', false, true, true, 1],
@@ -52,7 +52,7 @@ for (const [name, assist, left, end, depth] of [
       assert.ok(r.reward.xpGained > 0);
       assert.equal(p.roles.tank.xp, 0);
       assert.equal(p.lastRole, 'healer');
-      assert.equal(p.sealDepth, 3);
+      assert.equal(p.sealDepth, Math.max(6, depth + 2));
     } else assert.equal(JSON.stringify(p), before);
   });
 test('manual invite stays on the LAN server origin, role action distinguishes drop-in from waiting', () => {

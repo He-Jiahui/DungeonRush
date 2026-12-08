@@ -105,6 +105,11 @@ white-space:nowrap;position:relative;min-height:2.4em}
 
 /* play tab */
 .dr-play{display:grid;grid-template-columns:minmax(14em,1fr) minmax(21em,1.7fr) minmax(19em,1.3fr);gap:var(--pad);height:100%;min-height:0}
+.dr-sortie{grid-template-columns:minmax(13em,1fr) minmax(13em,1fr) minmax(22em,2fr)}
+.dr-preset{display:flex;flex-direction:column;gap:.75em;align-items:stretch}
+.dr-preset label{display:flex;flex-direction:column;gap:.25em}
+.dr-preset-actions{display:flex;flex-wrap:wrap;gap:.4em}
+.dr-records{overflow:auto}.dr-records table{border-collapse:collapse;width:100%}.dr-records td,.dr-records th{text-align:start;padding:.55em;border-bottom:1px solid var(--line)}
 .dr-play>*{min-height:0;overflow:auto}
 .dr-roles{display:flex;flex-direction:column}
 .dr-role-cards{display:flex;flex-direction:column;gap:.6em}

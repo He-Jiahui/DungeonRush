@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { parseCli } from '../src/server/cli.ts';
 import { startHost } from '../src/server/transport.ts';
 import { loadAssets } from '../src/server/http.ts';
-import { newProfile, PROFILE_KEY, BACKUP_KEY } from '../src/meta/profile.ts';
+import { newProfile, sanitizeItem, PROFILE_KEY, BACKUP_KEY } from '../src/meta/profile.ts';
 import { createAutoplayBrain } from '../src/ai/index.ts';
 let clockOffset = 0;
 const host = await startHost(
@@ -27,6 +27,8 @@ try {
   const errors = [];
   p.on('pageerror', (e) => errors.push(String(e)));
   const prior = { ...newProfile(), shards: 27 };
+  const loan = sanitizeItem({...prior.roles.mage.gear.weapon,uid:'lifecycle-loan',ilvl:24});
+  prior.inventory.push(loan);
   await p.addInitScript(
     ({ key, profile }) => {
       if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(profile));
@@ -61,6 +63,10 @@ try {
   await p.getByLabel('Join code').fill('K7QP2M');
   await p.getByRole('button', { name: 'Join lobby' }).click();
   await p.getByRole('button', { name: 'Sit in Tank' }).click();
+  await p.locator('[data-k="aiGear"]').first().waitFor();
+  const planned = Object.values(host.room.state().aiGear).flatMap(g=>g.pieces).filter(piece=>piece.source==='bag');
+  assert.equal(planned.length,1);
+  assert.equal(planned[0].owner,host.room.state().people[0].name);
   const duplicate = await context.newPage();
   await duplicate.goto(url + '#join=K7QP2M');
   await duplicate.getByRole('button', { name: 'Join lobby' }).click();
@@ -87,9 +93,14 @@ try {
   await p.getByRole('button', { name: 'Return to lobby' }).waitFor();
   await late.getByRole('button', { name: 'Return to lobby' }).waitFor();
   const drop = await late.evaluate((k) => JSON.parse(localStorage.getItem(k)), PROFILE_KEY);
+  assert.deepEqual(await p.evaluate(k => JSON.parse(localStorage.getItem(k)).inventory.filter(it=>it.uid==='lifecycle-loan'),PROFILE_KEY), [loan]);
+  assert.equal(drop.inventory.some(it=>it.uid===loan.uid),false);
+  assert.equal(drop.timedClears,1);
+  assert.equal(drop.records[s.run.result.dungeonId].classKey,'rogue');
+  assert.equal(drop.records[s.run.result.dungeonId].mode,'lan');
   assert.equal(drop.lastClass, 'rogue');
   assert.equal(drop.runsCompleted, 1);
-  assert.equal(drop.sealDepth, 1 + s.run.result.upgrade);
+  assert.equal(drop.sealDepth, Math.max(6, 1 + s.run.result.upgrade));
   assert.equal(await late.locator('.dr-results tbody tr').filter({ hasText: 'you' }).count(), 1);
   // Reload the paid drop-in before acknowledgment: the new page must republish its saved Seal.
   await late.reload();

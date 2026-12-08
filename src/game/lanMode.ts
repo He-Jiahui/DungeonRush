@@ -8,6 +8,7 @@ import { NetSession } from '../net/netSession';
 import { settle } from '../net/clientRules';
 import type { ServerMessage, LobbyState } from '../net/protocol';
 import { LanPanel } from '../ui/screens/lan';
+export { LanPanel };
 import { summaryFromProfile } from '../meta/summary';
 interface Shell {
   start: (s: NetSession) => void;
@@ -174,7 +175,7 @@ export class LanMode {
               type: 'sit',
               seat: me.seat,
               classKey: me.classKey,
-              summary: summaryFromProfile(this.app.profile, me.classKey),
+              bag:this.app.profile.inventory, summary: summaryFromProfile(this.app.profile, me.classKey),
             });
         }
         if (!this.editing && !this.session && !this.staged && !this.displayingResult) this.panel.lobby(m.state);
@@ -278,7 +279,7 @@ export class LanMode {
         type: 'sit',
         seat: me.seat,
         classKey: me.classKey,
-        summary: summaryFromProfile(this.app.profile, me.classKey),
+        bag:this.app.profile.inventory, summary: summaryFromProfile(this.app.profile, me.classKey),
       });
   }
   due(now: number) {

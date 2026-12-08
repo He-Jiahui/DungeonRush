@@ -71,9 +71,9 @@ test('closed message schemas and contextual input limits', () => {
   const summary = summaryFromProfile(newProfile(), 'tank');
   const specimens: Record<string, unknown>[] = [
     { type: 'hello', protocol: 3, catalogHash: 'b', contentHash: 'a', name: 'One', code: 'ABCDEF' },
-    { type: 'sit', seat: 'tank', classKey: 'tank', summary },
-    { type: 'swap', seat: 'tank', classKey: 'tank', summary },
-    { type: 'answer', accept: true, classKey: 'tank', summary },
+    { type: 'sit', seat: 'tank', classKey: 'tank', bag:[], summary },
+    { type: 'swap', seat: 'tank', classKey: 'tank', bag:[], summary },
+    { type: 'answer', accept: true, classKey: 'tank', bag:[], summary },
     { type: 'aiPicks', picks: { dps: 'rogue' }, prefill: true },
     { type: 'aiClass', seat: 'dps2', classKey: 'mage' },
     { type: 'moveWaiting', id: 2 },
@@ -96,6 +96,7 @@ test('closed message schemas and contextual input limits', () => {
       if (k === 'prefill') bad = 1;
       if (k === 'ready' || k === 'accept') bad = [];
       if (k === 'intent') bad = { ...p.intent, aimYaw: bad === false ? NaN : bad };
+      if (k === 'bag' && Array.isArray(bad)) bad = [null];
       if (k === 'summary') bad = { ...summary, level: bad };
       assert.equal(readMessage({ ...good, [k]: bad }, 'tank'), null);
     }
@@ -212,5 +213,18 @@ test('a retired trap carries its outcome across the wire even without a final zo
     assert.ok(!net.world.zones.some(v => v.id === z.id));
     const ends = net.drain().filter(e => e.type === 'zoneEnd' && e.id === z.id);
     assert.deepEqual(ends, [{ type: 'zoneEnd', id: z.id, ...(trigger ? { triggered: true } : {}) }]);
+  }
+});
+
+test('atomic seat updates sanitize, deduplicate and bound a full bag',()=>{
+  const p=newProfile(), summary=summaryFromProfile(p,'tank'), item={...p.roles.mage.gear.weapon!,uid:'shared',name:'forged'};
+  for (const request of [{type:'sit',seat:'tank'},{type:'swap',seat:'tank'},{type:'answer',accept:true}]) {
+    const read=(bag:unknown)=>readMessage({...request,classKey:'tank',summary,bag},'tank');
+    assert.equal(read(undefined),null);assert.equal(read([{}]),null);
+    const bag=Array.from({length:40},(_,i)=>({...item,uid:String(i)}));
+    assert.ok(read(bag));assert.equal(read([...bag,item]),null);
+    const accepted=read([item,item,p.roles.tank.gear.weapon]);
+    assert.ok(accepted && 'bag' in accepted);assert.equal(accepted.bag.length,1);
+    assert.notEqual(accepted.bag[0].name,item.name);
   }
 });

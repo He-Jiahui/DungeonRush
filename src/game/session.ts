@@ -1,3 +1,5 @@
+import { localGearPlan, lanGearPlan, plannedItems } from '../meta/gearPlan';
+import { resolvePreset, validSkills } from '../meta/presets';
 /**
  * A game session = one dungeon run: world + party + director.
  * Headless-safe (no DOM, no three.js): the browser app and the node bot tests share this code path.
@@ -23,7 +25,7 @@ import type {
   Vec2,
 } from '../core/types';
 import { FORMATION, resolveCompanion, SEAT_DEFAULTS } from '../core/party';
-import { hasClass } from '../core/registry';
+import { getClass, hasClass } from '../core/registry';
 import { installContent } from '../content';
 import { COMPANION_NAMES, companionOrdinalsFor } from '../data';
 import { createWorld } from '../sim';
@@ -112,9 +114,15 @@ export function createSession(options: RunOptions, profile: Profile): IGameSessi
   }
   // Run again and the seed use the four picks actually fielded, independent of future profile edits.
   options = { ...options, classKey: playerCls, companions: options.partyMode === 'party' ? companions : undefined };
-  return assemble(options, party, companionOrdinalsFor(companionSeats(options.role), companions), (seat, cls) =>
-    meta.buildMemberSpec(profile, cls, { isPlayer: seat === options.role, playerRole: playerCls }),
-  );
+  const cls = getClass(playerCls);
+  options.loadout = options.loadout && validSkills(cls,options.loadout) ? [...options.loadout] : resolvePreset(profile,cls).skills;
+  const plan = options.partyMode === 'party' ? localGearPlan(profile,playerCls,companions) : {};
+  return assemble(options, party, companionOrdinalsFor(companionSeats(options.role), companions), (seat, key) => {
+    const gear = plan[seat];
+    const spec = meta.buildMemberSpec(profile,key,{isPlayer:seat === options.role,playerRole:playerCls,loan:gear && plannedItems(gear)});
+    if (spec.isPlayer) [spec.loadout.a1,spec.loadout.a2,spec.loadout.a3] = options.loadout!;
+    return spec;
+  });
 }
 export function createLanSession(
   options: RunOptions,
@@ -134,6 +142,7 @@ export function createLanSession(
     if (!summary) throw new Error('Invalid class summary');
     return { ...s, summary };
   });
+  const plan = lanGearPlan(seats,aiPicks);
   const humans = new Map(seats.map((s) => [s.seat, s]));
   if (!seats.length || humans.size !== seats.length) throw new Error('Expected unique human seats');
   const view = options.seat ?? seats[0].seat;
@@ -166,9 +175,10 @@ export function createLanSession(
       if (!human)
         return companionBuildFromHumans(
           seats.map((s) => s.summary),
-          cls,
+          cls, plannedItems(plan[seat]!),
         );
       const spec = buildMemberSpecFromSummary(human.summary, cls);
+      if (human.summary.loadout) [spec.loadout.a1,spec.loadout.a2,spec.loadout.a3] = human.summary.loadout;
       if (human.name) spec.name = human.name;
       return spec;
     },

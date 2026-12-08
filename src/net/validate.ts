@@ -1,3 +1,6 @@
+import { sanitizeItem } from '../meta/profile';
+import { INVENTORY_CAP } from '../meta/gear';
+import type { Item,RoleSummary } from '../core/types';
 import type { Entity, Intent, IWorld, PartySeat, Vec2 } from '../core/types';
 import { integer, object, readSummary } from '../meta/summary';
 import type { ClientMessage } from './protocol';
@@ -34,6 +37,17 @@ export function validatedIntent(v: unknown, p: Entity, world: IWorld): Intent | 
     targetId: v.targetId !== null && world.getEntity(v.targetId) ? v.targetId : null,
     use: v.use.slice(),
   };
+}
+function readBag(raw:unknown, summary:RoleSummary):Item[]|null {
+  if (!Array.isArray(raw) || raw.length > INVENTORY_CAP) return null;
+  const seen = new Set(Object.values(summary.gear).map(item => item?.uid));
+  const bag:Item[] = [];
+  for (const entry of raw) {
+    const item = sanitizeItem(entry);
+    if (!item) return null;
+    if (!seen.has(item.uid)) { bag.push(item); seen.add(item.uid); }
+  }
+  return bag;
 }
 export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | null {
   if (!object(v)) return null;
@@ -73,26 +87,28 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
     case 'sit':
     case 'swap':
       if (
-        only(v, 'seat', 'classKey', 'summary') &&
+        only(v, 'seat', 'classKey', 'summary', 'bag') &&
         seat(v.seat) &&
         isClassKey(v.classKey) &&
         fits(v.seat, v.classKey)
       ) {
         const summary = readSummary(v.summary, v.classKey);
-        if (summary) return { type: t, seat: v.seat, classKey: v.classKey, summary };
+        const bag = summary && readBag(v.bag,summary);
+        if (summary && bag) return { type: t, bag, seat: v.seat, classKey: v.classKey, summary };
       }
       break;
     case 'answer':
       if (only(v, 'accept') && v.accept === false) return { type: t, accept: false };
       if (
-        only(v, 'accept', 'classKey', 'summary') &&
+        only(v, 'accept', 'classKey', 'summary', 'bag') &&
         v.accept === true &&
         swapSeat &&
         isClassKey(v.classKey) &&
         fits(swapSeat, v.classKey)
       ) {
         const summary = readSummary(v.summary, v.classKey);
-        if (summary) return { type: t, accept: true, summary, classKey: v.classKey };
+        const bag = summary && readBag(v.bag,summary);
+        if (summary && bag) return { type: t, bag, accept: true, summary, classKey: v.classKey };
       }
       break;
     case 'aiClass':

@@ -1,3 +1,4 @@
+import { readPresets } from './presets';
 /**
  * Profile persistence (save-systems pattern): JSON with an integer version, a migration chain, load-time validation
  * that repairs or drops bad fields, a backup of the last good save, and a corrupt-save fallback that never throws.
@@ -69,7 +70,8 @@ export function newProfile(settings: Settings = defaultSettings()): Profile {
     roles: Object.fromEntries(CLASS_KEYS.map((k) => [k, newRoleProgress(k)])) as Record<ClassKey, RoleProgress>,
     inventory: [],
     bestDepth: {},
-    sealDepth: 1,
+    skillPresets: {}, sortiePreset: {}, records: {}, timedClears: 0,
+    sealDepth: TUNING.seal.defaultDepth,
     lastRole: 'dps',
     lastClass: 'dps',
     companions: defaultCompanions(),
@@ -88,7 +90,7 @@ const num = (v: unknown, fallback: number, lo = -Infinity, hi = Infinity): numbe
 const int = (v: unknown, fallback: number, lo = -Infinity, hi = Infinity): number => Math.round(num(v, fallback, lo, hi));
 const isRole = (v: unknown): v is Role => v === 'tank' || v === 'dps' || v === 'healer';
 
-const isRarity = (v: unknown): v is Rarity => typeof v === 'string' && v in RARITY;
+const isRarity = (v: unknown): v is Rarity => typeof v === 'string' && Object.hasOwn(RARITY, v);
 
 /** rebuild an item from its identifying fields; derived fields (name, stats, perk text) come from current tables */
 export function sanitizeItem(v: unknown): Item | null {
@@ -184,6 +186,15 @@ export function sanitizeProfile(d: Json): Profile {
   }
   const bestDepth: Record<string, number> = {};
   if (isObj(d.bestDepth)) for (const [k, depth] of Object.entries(d.bestDepth)) bestDepth[k] = int(depth, 0, 0, 999);
+  const records: Profile['records'] = {};
+  if (isObj(d.records)) for (const [id, r] of Object.entries(d.records)) {
+    if (!isObj(r) || typeof r.depth !== 'number' || r.depth < 1 || r.depth !== bestDepth[id] ||
+      typeof r.upgrade !== 'number' || !Number.isInteger(r.upgrade) || r.upgrade < 0 || r.upgrade > 3 ||
+      typeof r.finalTime !== 'number' || !Number.isFinite(r.finalTime) || r.finalTime < 0 || !isClassKey(r.classKey) ||
+      (r.mode !== 'solo' && r.mode !== 'party' && r.mode !== 'lan') || typeof r.at !== 'string' ||
+      !Number.isFinite(Date.parse(r.at)) || new Date(r.at).toISOString() !== r.at) continue;
+    records[id] = {depth:r.depth, upgrade:r.upgrade, finalTime:r.finalTime, classKey:r.classKey, mode:r.mode, at:r.at};
+  }
   const lastMode: PartyMode = d.lastPartyMode === 'solo' ? 'solo' : 'party';
   // lastClass wins when it is playable; a version-1 save only has lastRole, which names that seat's founding class
   const lastClass: ClassKey = isPlayableClass(d.lastClass) ? d.lastClass : isRole(d.lastRole) ? d.lastRole : 'dps';
@@ -196,7 +207,8 @@ export function sanitizeProfile(d: Json): Profile {
     roles,
     inventory,
     bestDepth,
-    sealDepth: int(d.sealDepth, 1, 1, 999),
+    ...readPresets(d), records, timedClears: int(d.timedClears, 0, 0, Number.MAX_SAFE_INTEGER),
+    sealDepth: typeof d.sealDepth === 'number' && d.sealDepth <= 999 ? int(d.sealDepth, TUNING.seal.defaultDepth, TUNING.seal.defaultDepth) : TUNING.seal.defaultDepth,
     lastRole: CLASS_ROLE[lastClass],
     lastClass,
     companions,

@@ -73,15 +73,18 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
     }
     // Walk the added classes and the new dungeon through the same controls a player uses.
     // Mage last: the HUD check below expects the Mage as the chosen class.
+    await key('tab-skills').click();
     for (const cls of ['paladin','priest','rogue','ashbinder','snarewright','galecarver','mage']) {
       const card=key('class-'+cls); await card.click();
       check(label+' selected '+cls+' kit', await p.locator('.dr-class-name').innerText() === await card.locator('.dr-role-name').innerText());
     }
+    await scan('skills');
+    await key('kit-basic').hover(); await p.locator('.dr-tip:visible').waitFor();await scan('tooltip');
+    await key('tab-play').click();
     await key('comp-tank-paladin').click(); await key('comp-healer-priest').click();
     await key('dg-dg.moonwake').click();
     await scan('play');
-    await key('kit-basic').hover(); await p.locator('.dr-tip:visible').waitFor();await scan('tooltip');
-    for(const tab of ['talents','gear','settings','howto']){
+    for(const tab of ['records','talents','gear','settings','howto']){
       await key('tab-'+tab).click();await scan(tab);
       if(tab==='gear'){
         await p.locator('.dr-inv-grid .dr-item').first().click();await scan('inspect');await key('salvage').click();

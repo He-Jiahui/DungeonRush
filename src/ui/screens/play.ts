@@ -1,4 +1,6 @@
-import { abilityDesc, abilityName, affixDesc, affixName, className, classText, companionName, dungeonBlurb, dungeonName, finalBossName, initial, vigilText } from '../content';
+import { presetPanel } from './presetEditor';
+import { localGearPlan, planScore } from '../../meta/gearPlan';
+import { itemName, abilityDesc, abilityName, affixDesc, affixName, className, classText, companionName, dungeonBlurb, dungeonName, finalBossName, initial, vigilText } from '../content';
 import { companionOrdinals } from '../../data';
 import { tn } from '../i18n-dom';
 import type { LabelKey } from '../../i18n/types';
@@ -65,7 +67,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     h('span', { class: 'dr-role-badge', 'aria-hidden': 'true' }, initial(className(cls))),
     h('span', { class: 'dr-role-text' },
       h('span', { class: 'dr-role-name' }, className(cls)),
-      h('span', { class: 'dr-role-tag' }, classText(cls,'tagline')),
+      state.tab === 'skills' ? h('span', { class: 'dr-role-tag' }, classText(cls,'tagline')) : null,
     ),
     h('span', { class: 'dr-role-lvl', title: tr('play.xpToLevel', { xp: Math.floor(prog.xp), need, level: prog.level + 1 }) },
       h('b', null, tr('play.lv', { level: prog.level })),
@@ -82,35 +84,72 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
         list.map(classCard));
     }));
 
+  // ── progression nudges: unspent points and fresh loot should be impossible to miss ──
+  // one talent nudge: the selected class when it has points, else the first class that does (class cards show the rest)
+  const nudges: HTMLElement[] = [];
+  const pointClass: ClassKey | undefined = [state.classKey, ...registeredClasses().map((c) => c.key)].find((k) => app.meta.talentPoints(profile, k).free > 0);
+  if (pointClass) {
+    const key = pointClass;
+    const free = app.meta.talentPoints(profile, key).free;
+    const name = className(app.meta.getClass(key));
+    nudges.push(h('button', {
+      class: 'dr-nudge', type: 'button', 'data-k': 'nudge-talents-' + key, style: roleStyle(app.meta.getClass(key)),
+      onclick: () => {
+        state.classKey = key;
+        state.talentFocus = null;
+        goTab('talents');
+      },
+    }, h('span', { class: 'dr-nudge-icon', 'aria-hidden': 'true' }, '⬆'), h('span', null, ...tn('play.toSpendOn', {points:h('b', null, tr('play.talentPoint', { n: free })), name}))));
+  }
+  const fresh = newItemCount(ctx, state);
+  if (fresh > 0) {
+    nudges.push(h('button', {
+      class: 'dr-nudge is-loot', type: 'button', 'data-k': 'nudge-gear',
+      onclick: () => {
+        state.gearFilter = 'all';
+        state.gearSort = 'new';
+        goTab('gear');
+      },
+    }, h('span', { class: 'dr-nudge-icon', 'aria-hidden': 'true' }, '✦'), h('span', null, ...tn('play.inYourBag', {items:h('b', null, tr('play.newItem', { n: fresh }))}))));
+  }
+
   // ── class kit ──
   const cls = app.meta.getClass(state.classKey);
-  const kit = h('ul', { class: 'dr-kit' }, SLOT_KEYS.map((slot) => {
-    const def = abilityDef(cls.loadout[slot]);
-    const key = app.input.label(slot);
-    if (!def) return null;
-    const row = h('li', { class: 'dr-kit-row', tabindex: '0', 'data-k': 'kit-' + slot },
-      h('span', { class: 'dr-kit-icon', 'aria-hidden': 'true' }, abilityGlyph(def), h('kbd', { class: 'dr-kbd' }, key)),
-      h('span', { class: 'dr-kit-text' },
-        h('span', { class: 'dr-kit-name' }, abilityName(def), h('small', null, slotName(slot))),
-        h('span', { class: 'dr-kit-facts' }, abilityFacts(def, classText(cls,'resourceName'))),
-        h('span', { class: 'dr-kit-desc' }, abilityDesc(def)),
-        h('span', { class: 'dr-chips' }, tagChips(def)),
-      ));
-    ctx.tip.bind(row, () => abilityTip(def, key, classText(cls,'resourceName')));
-    return row;
-  }));
-  const classPanel = h('section', { class: 'dr-panel dr-class-panel', style: roleStyle(cls), 'aria-label': className(cls) },
-    h('header', { class: 'dr-class-head' },
-      h('span', { class: 'dr-role-badge big', 'aria-hidden': 'true' }, ROLE_GLYPH[cls.role]),
-      h('div', null,
-        h('h2', { class: 'dr-class-name' }, className(cls)),
-        h('div', { class: 'dr-class-tagline' }, roleLabel(cls.role) + ' \u00B7 ' + classText(cls,'tagline')),
+  const edit = state.tab === 'skills';
+  const picker = h('section', { class:'dr-roles' },h('h2',{class:'dr-h2'},tr('ui.class')),roleCards,
+    nudges.length ? h('div',{class:'dr-nudges'},nudges) : null);
+  const presets = presetPanel(ctx,state,cls,refresh,goTab);
+  if (edit) {
+    const kit = h('ul', { class: 'dr-kit' }, SLOT_KEYS.map((slot) => {
+      const def = abilityDef(cls.loadout[slot]);
+      const key = app.input.label(slot);
+      if (!def) return null;
+      const row = h('li', { class: 'dr-kit-row', tabindex: '0', 'data-k': 'kit-' + slot },
+        h('span', { class: 'dr-kit-icon', 'aria-hidden': 'true' }, abilityGlyph(def), h('kbd', { class: 'dr-kbd' }, key)),
+        h('span', { class: 'dr-kit-text' },
+          h('span', { class: 'dr-kit-name' }, abilityName(def), h('small', null, slotName(slot))),
+          h('span', { class: 'dr-kit-facts' }, abilityFacts(def, classText(cls,'resourceName'))),
+          h('span', { class: 'dr-kit-desc' }, abilityDesc(def)),
+          h('span', { class: 'dr-chips' }, tagChips(def)),
+        ));
+      ctx.tip.bind(row, () => abilityTip(def, key, classText(cls,'resourceName')));
+      return row;
+    }));
+    const classPanel = h('section', { class: 'dr-panel dr-class-panel', style: roleStyle(cls), 'aria-label': className(cls) },
+      h('header', { class: 'dr-class-head' },
+        h('span', { class: 'dr-role-badge big', 'aria-hidden': 'true' }, ROLE_GLYPH[cls.role]),
+        h('div', null,
+          h('h2', { class: 'dr-class-name' }, className(cls)),
+          h('div', { class: 'dr-class-tagline' }, roleLabel(cls.role) + ' \u00B7 ' + classText(cls,'tagline')),
+        ),
+        h('span', { class: 'dr-res-chip', title:classText(cls,'resourceName') }, h('i', { 'aria-hidden': 'true' }), classText(cls,'resourceName')),
       ),
-      h('span', { class: 'dr-res-chip', title:classText(cls,'resourceName') }, h('i', { 'aria-hidden': 'true' }), classText(cls,'resourceName')),
-    ),
-    h('p', { class: 'dr-class-desc' }, classText(cls,'description')),
-    kit,
-  );
+      h('p', { class: 'dr-class-desc' }, classText(cls,'description')),
+      kit,
+    );
+
+    return h('div',{class:'dr-play'},picker,classPanel,presets);
+  }
 
   // ── run setup ──
   const dungeons = app.listDungeons();
@@ -190,8 +229,14 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
 
   // ── companions: the class each AI companion plays in the four unoccupied seats (party mode) ──
   const ordinals = companionOrdinals(cls.role, profile.companions);
+  const plan = state.partyMode === 'party' ? localGearPlan(profile,cls.key,profile.companions) : {};
   const companions = state.partyMode === 'party'
-    ? h('div', { class: 'dr-companions', 'data-k': 'companions' }, companionSeats(cls.role).map(companionRow))
+    ? h('div', { class: 'dr-companions', 'data-k': 'companions' }, companionSeats(cls.role).map(seat => {
+      const row = companionRow(seat), gear = plan[seat]!;
+      const detail = h('details',null,h('summary',null,tr('sortie.score',{n:planScore(gear)})),
+        Object.values(gear).map(({item,source})=>h('div',null,tr('sortie.piece',{name:itemName(item),n:item.ilvl,source:tr(`sortie.${source}`)}))));
+      return h('div',null,row,detail);
+    }))
     : null;
   function companionRow(seat: PartySeat): HTMLElement {
     const role = seatRole(seat);
@@ -243,7 +288,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     h('h2', { class: 'dr-h2' }, tr('play.dungeon')),
     dungeonCards,
     h('div', { class: 'dr-setup-row' },
-      h('div', { class: 'dr-setup-depth' }, h('h3', { class: 'dr-h3' }, tr('play.sealDepth')), stepper),
+      h('div', { class: 'dr-setup-depth' }, h('h3', { class: 'dr-h3' }, tr('play.sealDepth')), stepper, h('small',null,tr('sortie.open',{seal:profile.sealDepth}))),
       facts,
     ),
     h('h3', { class: 'dr-h3' }, tr('play.affixes')),
@@ -254,6 +299,8 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     h('p', { class: 'dr-muted dr-mode-line' }, tr(PARTY_COPY[state.partyMode].line)),
     companions ? h('h3', { class: 'dr-h3' }, tr('play.companions')) : null,
     companions,
+    companions && h('p',{class:'dr-muted'},tr('sortie.loanNote')),
+    companions && Object.values(plan).every(gear => Object.values(gear).every(p => p.source === 'standard')) && h('p',null,tr('sortie.loanEmpty')),
     state.partyMode === 'solo'
       ? h('div', { class: 'dr-oath', style: roleStyle(cls), 'data-k': 'oath' },
         h('b', null, tr('play.loneVigil')),
@@ -262,40 +309,6 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     start,
   );
 
-  // ── progression nudges: unspent points and fresh loot should be impossible to miss ──
-  // one talent nudge: the selected class when it has points, else the first class that does (class cards show the rest)
-  const nudges: HTMLElement[] = [];
-  const pointClass: ClassKey | undefined = [state.classKey, ...registeredClasses().map((c) => c.key)].find((k) => app.meta.talentPoints(profile, k).free > 0);
-  if (pointClass) {
-    const key = pointClass;
-    const free = app.meta.talentPoints(profile, key).free;
-    const name = className(app.meta.getClass(key));
-    nudges.push(h('button', {
-      class: 'dr-nudge', type: 'button', 'data-k': 'nudge-talents-' + key, style: roleStyle(app.meta.getClass(key)),
-      onclick: () => {
-        state.classKey = key;
-        state.talentFocus = null;
-        goTab('talents');
-      },
-    }, h('span', { class: 'dr-nudge-icon', 'aria-hidden': 'true' }, '⬆'), h('span', null, ...tn('play.toSpendOn', {points:h('b', null, tr('play.talentPoint', { n: free })), name}))));
-  }
-  const fresh = newItemCount(ctx, state);
-  if (fresh > 0) {
-    nudges.push(h('button', {
-      class: 'dr-nudge is-loot', type: 'button', 'data-k': 'nudge-gear',
-      onclick: () => {
-        state.gearFilter = 'all';
-        state.gearSort = 'new';
-        goTab('gear');
-      },
-    }, h('span', { class: 'dr-nudge-icon', 'aria-hidden': 'true' }, '✦'), h('span', null, ...tn('play.inYourBag', {items:h('b', null, tr('play.newItem', { n: fresh }))}))));
-  }
-
-  return h('div', { class: 'dr-play' },
-    h('section', { class: 'dr-roles', 'aria-label': tr('ui.class') }, h('h2', { class: 'dr-h2' }, tr('ui.class')), roleCards,
-      h('button',{type:'button',class:'dr-btn','data-k':'lan',onclick:()=>app.openLan?.()},tr('lan.entry')),
-      nudges.length ? h('div', { class: 'dr-nudges', 'aria-label': tr('play.readyToUse') }, nudges) : null),
-    classPanel,
-    setup,
-  );
+  picker.append(h('button',{type:'button',class:'dr-btn','data-k':'lan',onclick:()=>app.openLan?.()},tr('lan.entry')));
+  return h('div', { class:'dr-play dr-sortie' },picker,presets,setup);
 }

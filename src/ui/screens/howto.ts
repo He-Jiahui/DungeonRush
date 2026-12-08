@@ -26,15 +26,20 @@ function keyRow(key: string, text: string): HTMLElement {
   return h('tr', null, h('th', null, h('kbd', { class: 'dr-kbd' }, key)), h('td', null, text));
 }
 
-export function buildHowTo(ctx: UiCtx): HTMLElement {
+export function controlTable(ctx: UiCtx): HTMLElement {
   const { app } = ctx;
-  const controls = h('table', { class: 'dr-keys' },
+  return h('table', { class: 'dr-keys' },
     h('tbody', null,
       ACTION_ROWS.slice(0, 3).map((r) => keyRow(app.input.actionLabel(r.action), tr(r.text))),
       SLOT_KEYS.map((slot) => keyRow(app.input.label(slot), slotName(slot))),
       ACTION_ROWS.slice(3).map((r) => keyRow(app.input.actionLabel(r.action), tr(r.text))),
     ));
 
+ }
+
+export function buildHowTo(ctx: UiCtx): HTMLElement {
+  const { app } = ctx;
+  const controls = controlTable(ctx);
   // one line per seat, naming every installed class that can fill it
   const seatNames = (role: (typeof ROLE_ORDER)[number]): string => classesInSeat(role).map(className).join(' / ');
   const roles = h('ul', { class: 'dr-howto-roles' }, ROLE_ORDER.map((role) => {

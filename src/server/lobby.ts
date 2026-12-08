@@ -1,3 +1,6 @@
+import { lanGearPlan, planScore } from '../meta/gearPlan';
+import type { GearPreview } from '../net/protocol';
+import type { Item } from '../core/types';
 import { randomBytes, randomInt } from 'node:crypto';
 import { listDungeons } from '../run';
 import { PARTY_SEATS, seatRole, CLASS_ROLE, type PartySeat, type ClassKey, type CompanionPicks } from '../core/types';
@@ -24,6 +27,7 @@ interface Peer {
   unreadySince: number;
   movable: boolean;
   complete?: Extract<ServerMessage, { type: 'complete' }>;
+  bag: Item[];
   summary: RoleSummary | null;
   ready: boolean;
   away: number;
@@ -48,7 +52,8 @@ export class Room {
   private dungeonId = listDungeons()[0].id;
   private depth = 1;
   private deadline = 0;
-  private trade: { from: number; to: number; until: number; classKey: ClassKey; summary: RoleSummary } | null = null;
+  private trade: { from: number; to: number; until: number; classKey: ClassKey; bag:Item[]; summary: RoleSummary } | null = null;
+  private frozenGear: LobbyState['aiGear'];
   private aiPicks: CompanionPicks = { ...SEAT_DEFAULTS };
   private prefilled = false;
   private leftNames = new Set<string>();
@@ -75,6 +80,20 @@ export class Room {
     const a = this.seated();
     return a.length ? Math.min(...a.map((p) => p.summary!.sealDepth)) : 1;
   }
+  private seatSpecs() {
+    return this.seated().map(p => ({seat:p.seat!,classKey:p.classKey!,name:p.name,peerId:p.id,summary:p.summary!,bag:p.bag}));
+  }
+  private previewGear() {
+    const plan = lanGearPlan(this.seatSpecs(),this.aiPicks);
+    const preview:Partial<Record<PartySeat,GearPreview>> = {};
+    for (const seat of PARTY_SEATS) {
+      const gear = plan[seat];
+      if (gear) preview[seat] = { score:planScore(gear), pieces:Object.values(gear).map(({item,owner,source}) => ({
+        slot:item.slot, name:item.name, baseId:item.baseId, rarity:item.rarity, ilvl:item.ilvl, owner, source:source === 'bag' ? 'bag' : 'standard',
+      })) };
+    }
+    return preview;
+  }
   state(): LobbyState {
     const seated = this.seated(),
       reserved = seated.filter((p) => !p.send).length;
@@ -99,6 +118,7 @@ export class Room {
     return {
       aiPicks: { ...this.aiPicks },
       prefilled: this.prefilled,
+      aiGear:this.run ? this.frozenGear : this.previewGear(),
       fielded,
       counts: {
         seated: seated.length - reserved,
@@ -176,7 +196,7 @@ export class Room {
         movable: false,
         token: token(),
         seat: null,
-        summary: null,
+        bag: [], summary: null,
         ready: false,
         away: 0,
         cover: false,
@@ -356,19 +376,21 @@ export class Room {
           p.seat = m.seat;
           p.classKey = m.classKey;
           p.summary = m.summary;
+          p.bag = m.bag;
           p.seq = -1;
           p.applied = -1;
           this.run!.drive(m.seat, this.bots ? 'bot' : 'player', p.name);
           this.seatChanged(m.seat);
           this.startMessage(p);
         } else {
-          if (p.seat === m.seat && p.classKey === m.classKey && JSON.stringify(p.summary) === JSON.stringify(m.summary))
+          if (p.seat === m.seat && p.classKey === m.classKey && JSON.stringify(p.summary) === JSON.stringify(m.summary) && JSON.stringify(p.bag) === JSON.stringify(m.bag))
             return;
           const same = p.seat === m.seat,
             cap = this.cap();
           p.seat = m.seat;
           p.classKey = m.classKey;
           p.summary = m.summary;
+          p.bag = m.bag;
           if (same && cap === this.cap()) {
             this.unready(p);
             this.phase = 'lobby';
@@ -386,7 +408,7 @@ export class Room {
         const other = this.all().find((x) => x.seat === m.seat && x.send && x !== p);
         if (!other) return deny('seatTaken');
         if (this.trade) return deny('swapPending');
-        this.trade = { classKey: m.classKey, from: id, to: other.id, summary: m.summary, until: this.now() + 20000 };
+        this.trade = { classKey: m.classKey, from: id, to: other.id, bag:m.bag, summary: m.summary, until: this.now() + 20000 };
         break;
       }
       case 'answer': {
@@ -401,7 +423,9 @@ export class Room {
           this.unready(a, true);
           this.unready(p, true);
           a.summary = t.summary;
+          a.bag = t.bag;
           p.summary = m.summary;
+          p.bag = m.bag;
           this.changed();
         }
         break;
@@ -489,12 +513,8 @@ export class Room {
   }
   private start() {
     this.phase = 'running';
-    const seats = this.seated().map((p) => ({
-      seat: p.seat!,
-      classKey: p.classKey!,
-      name: p.name,
-      summary: p.summary!,
-    }));
+    const seats = this.seatSpecs();
+    this.frozenGear = this.previewGear();
     this.run = new RunHost(
       {
         seat: this.peers.get(this.leader!)!.seat!,

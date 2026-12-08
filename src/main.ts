@@ -29,11 +29,27 @@ const MAX_TICKS_PER_FRAME = 5;
 const RESULTS_DELAY = 2.4;
 
 declare const DUNGEONRUSH_PAGES:boolean;
-import {LanMode} from './game/lanMode';
-import {LanPanel} from './ui/screens/lan';
+import type {LanMode} from './game/lanMode';
+import {h} from './ui/dom';
+import type {LanPanel} from './ui/screens/lan';
+const lanModules = DUNGEONRUSH_PAGES ? null : await import('./game/lanMode');
 class App implements IApp {
   lan?:LanMode;private offlinePanel?:LanPanel;
-  openLan(){if(this.lan){this.lan.open();return;}this.offlinePanel??=new LanPanel({profile:()=>this.profile,send:()=>{},join:()=>{},edit:()=>{},back:()=>this.offlinePanel!.hide()});document.querySelector('#ui .dr')!.append(this.offlinePanel.el);this.offlinePanel.form(DUNGEONRUSH_PAGES?'pages':'local','','');}
+  openLan() {
+    const root = document.querySelector('#ui .dr')!;
+    if (DUNGEONRUSH_PAGES) {
+      const panel = h('div',{class:'dr-screen dr-pause'},h('div',{class:'dr-panel dr-pause-sub'},
+        h('h2',null,tr('lan.entry')),h('p',null,tr('lan.requires')),h('p',null,tr('lan.pagesOnly')),
+        h('button',{class:'dr-btn',type:'button',onclick:()=>{panel.remove();root.querySelector<HTMLElement>('[data-k="lan"]')?.focus();}},tr('lan.back'))));
+      root.append(panel);
+      panel.querySelector('button')!.focus();
+      return;
+    }
+    if (this.lan) { this.lan.open(); return; }
+    this.offlinePanel ??= new lanModules!.LanPanel({profile:()=>this.profile,send:()=>{},join:()=>{},edit:()=>{},back:()=>this.offlinePanel!.hide()});
+    root.append(this.offlinePanel.el);
+    this.offlinePanel.form('local','','');
+  }
   readonly meta: IMeta = meta;
   profile: Profile;
   readonly view: IView = createView();
@@ -82,7 +98,7 @@ class App implements IApp {
     this.ui.init(this.uiRoot, this);
     this.ui.showHub();
     if(!DUNGEONRUSH_PAGES && document.querySelector('meta[name="dungeonrush-lan"][content="1"]')){
-    this.lan = new LanMode(this, {
+    this.lan = new lanModules!.LanMode(this, {
       start: (s) => {
         this.teardownSession();
         this._paused = false;

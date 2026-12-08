@@ -60,7 +60,7 @@ const abilityIn = (list: AbilityDef[], id: string): AbilityDef => list.find((a) 
 test('a new profile has starter gear on every role and stats at the depth-1 baselines', () => {
   const p = meta.loadProfile();
   assert.equal(p.version, PROFILE_VERSION);
-  assert.equal(p.sealDepth, 1);
+  assert.equal(p.sealDepth, 6);
   for (const role of ROLES) {
     const rp = p.roles[role];
     assert.equal(rp.level, 1);
@@ -95,7 +95,7 @@ test('an unversioned save migrates to the current version and keeps its data', (
   const p = meta.loadProfile();
   assert.equal(p.version, PROFILE_VERSION);
   assert.equal(p.shards, 40);
-  assert.equal(p.sealDepth, 3);
+  assert.equal(p.sealDepth, 6);
   assert.equal(p.roles.healer.level, 4);
   assert.equal(p.roles.healer.gear.weapon?.baseId, 'wpn.lumenrod', 'missing gear is filled with starters');
   assert.equal(p.lastRole, 'healer');
@@ -138,7 +138,7 @@ test('load repairs out-of-range and tampered fields', () => {
   store.set(PROFILE_KEY, JSON.stringify(raw));
   const p = meta.loadProfile();
   assert.equal(p.shards, 0);
-  assert.equal(p.sealDepth, 1);
+  assert.equal(p.sealDepth, 6);
   assert.equal(p.roles.dps.level, LEVEL_CAP);
   assert.deepEqual(p.roles.dps.talents, {});
   assert.equal(p.roles.tank.gear.weapon?.stats[0].add, 10, 'stats are re-derived from the item tables');
@@ -324,9 +324,9 @@ test('companions keep pace with the player: level, ~90% gear score, auto talents
 test('a timed clear grants xp, shards, loot and deepens the seal', () => {
   const p = newProfile();
   const r = meta.applyRunResult(p, runResult({ depth: 3, upgrade: 2 }), makeRng(1));
-  assert.equal(p.sealDepth, 5);
-  assert.equal(r.sealDelta, 4);
-  assert.equal(r.sealDepth, 5);
+  assert.equal(p.sealDepth, 6);
+  assert.equal(r.sealDelta, 0);
+  assert.equal(r.sealDepth, 6);
   assert.ok(r.newBest);
   assert.equal(p.bestDepth['dg.emberfall'], 3);
   assert.equal(r.items.length, 3);
@@ -356,6 +356,8 @@ test('the seal never lowers; overtime and failures do not deepen it', () => {
   assert.ok(r3.xpGained < r2.xpGained);
   const r4 = meta.applyRunResult(p, runResult({ success: false, timed: false, upgrade: 0, failReason: 'abandoned' }), makeRng(5));
   assert.equal(r4.items.length, 0);
+  assert.equal(p.timedClears, 1);
+  assert.equal(p.records['dg.emberfall'].depth, 2);
   assert.equal(p.runsCompleted, 2, 'both boss kills count, failures do not');
 });
 
@@ -386,4 +388,22 @@ test('levelling stops at the cap and loot beyond the inventory cap is salvaged',
   assert.equal(p.roles.dps.xp, 0);
   assert.ok(p.inventory.length <= 40);
   assert.ok(Number.isFinite(p.shards) && p.shards > 0);
+});
+
+test('records respect legacy depth, timed clear order and malformed metadata', () => {
+  const p = newProfile();
+  const id = 'dg.emberfall';
+  p.bestDepth[id] = 6;
+  const clear = (depth: number, upgrade: number, finalTime: number) => meta.applyRunResult(p, runResult({ depth, upgrade, finalTime }), makeRng(3));
+  clear(5, 3, 20);
+  assert.equal(Object.hasOwn(p.records,id), false);
+  clear(6, 1, 40); clear(6, 2, 50); clear(6, 2, 45); clear(6, 1, 10);
+  assert.equal(p.records[id].finalTime, 45);
+  assert.equal(p.timedClears, 5);
+  clear(7, 1, 60);
+  assert.equal(p.records[id].depth, p.bestDepth[id]);
+  store.set(PROFILE_KEY, JSON.stringify({...p, records:{[id]:{...p.records[id], depth:8}}}));
+  const loaded = meta.loadProfile();
+  assert.equal(loaded.bestDepth[id], 7);
+  assert.deepEqual(loaded.records, {});
 });

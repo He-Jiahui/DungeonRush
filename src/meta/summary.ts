@@ -1,10 +1,11 @@
+import { resolvePreset, validSkills } from './presets';
 import { GEAR_SLOTS, type ClassKey, type Profile, type RoleSummary } from '../core/types';
 import { sanitizeItem } from './profile';
 import { canWear } from './gear';
 import { classFor, talentsValid, LEVEL_CAP } from './progression';
 export function summaryFromProfile(p: Profile, role: ClassKey): RoleSummary {
   const { level, xp, talents, gear } = p.roles[role];
-  return { level, xp, talents, gear, sealDepth: p.sealDepth };
+  return { level, xp, talents, gear, sealDepth: p.sealDepth, loadout:resolvePreset(p,classFor(role)).skills };
 }
 export const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 export const integer = (v: unknown, lo: number, hi: number): v is number =>
@@ -38,5 +39,6 @@ export function readSummary(v: unknown, role: ClassKey): RoleSummary | null {
     gear[slot] = item;
     seen.add(item.uid);
   }
-  return { level: v.level, xp: v.xp, sealDepth: v.sealDepth, talents, gear };
+  if (v.loadout !== undefined && (!Array.isArray(v.loadout) || !validSkills(classFor(role),v.loadout))) return null;
+  return { ...(v.loadout ? {loadout:[...v.loadout]} : {}), level: v.level, xp: v.xp, sealDepth: v.sealDepth, talents, gear };
 }

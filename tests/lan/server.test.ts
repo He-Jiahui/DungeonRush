@@ -15,7 +15,7 @@ import type { ClientMessage, ServerMessage } from '../../src/net/protocol';
 const opts = () => parseCli(['--port', '0', '--host', '127.0.0.1', '--code', 'K7QP2M', '--dev']);
 const hello = (name: string, token?: string) => ({
   type: 'hello' as const,
-  protocol: 3,
+  protocol: 5,
   catalogHash: catalogHash(),
   contentHash: contentHash(),
   name,
@@ -23,7 +23,7 @@ const hello = (name: string, token?: string) => ({
   code: 'K7QP2M',
 });
 const seat = (role: PartySeat, sealDepth = 1) => ({
-  type: 'sit' as const,
+  type: 'sit' as const, bag: [],
   seat: role,
   classKey: SEAT_DEFAULTS[role],
   summary: { ...summaryFromProfile(newProfile(), SEAT_DEFAULTS[role]), sealDepth },
@@ -173,7 +173,7 @@ test('authenticated HTTP and WebSocket admission, static allowlist and rate limi
     const [ev] = await closed;
     return { code, status: ev.code };
   }
-  assert.equal((await refused(' '.repeat(16385))).status, 1008);
+  assert.equal((await refused(' '.repeat(65537))).status, 1008);
   assert.equal((await refused({ ...hello('A'), contentHash: 'old' })).code, 'version');
   for (let i = 0; i < 4; i++) assert.equal((await refused({ ...hello('A'), code: 'WRONG' })).code, 'code');
   assert.equal((await refused(hello('A'))).code, 'rate');
@@ -274,7 +274,7 @@ test('swaps require consent; unready cancels countdown; personal practice does n
   b.send(seat('dps'));
   a.send({ ...seat('dps'), type: 'swap' });
   assert.equal(room.swapRole(b.id), 'tank');
-  b.send({ type: 'answer', accept: true, classKey: 'tank', summary: seat('tank').summary });
+  b.send({ type: 'answer', accept: true, bag:[], classKey: 'tank', summary: seat('tank').summary });
   assert.equal(room.state().people.find((p) => p.id === a.id)?.seat, 'dps');
   for (const x of [a, b]) x.send({ type: 'ready', ready: true });
   a.send({ type: 'start' });
@@ -404,4 +404,19 @@ test('refreshing an unready build preserves the host waiting deadline', () => {
   advance(1000);
   a.send({ type: 'moveWaiting', id: b.id });
   assert.equal(room.state().people[1].waiting, true);
+});
+
+test('pooled bags use peer identity, exclude waiting players and freeze at Start', () => {
+  const {room,join,advance}=harness(), a=join('First'), b=join('Second');
+  const item={...newProfile().roles.mage.gear.weapon!,uid:'same',ilvl:50};
+  a.send({...seat('tank'),bag:[item]}); b.send({...seat('healer'),bag:[{...item,ilvl:51}]});
+  const lenders=()=>Object.values(room.state().aiGear??{}).flatMap(g=>g.pieces.filter(p=>p.source==='bag').map(p=>p.owner));
+  assert.deepEqual(lenders(),['Second','First']);
+  b.send({type:'stand'}); assert.deepEqual(lenders(),['First']);
+  b.send({...seat('healer'),bag:[item]}); assert.deepEqual(lenders(),['First','Second']);
+  const preview=structuredClone(room.state().aiGear);
+  for(const peer of [a,b]) peer.send({type:'ready',ready:true});
+  a.send({type:'start'}); advance(3001); assert.ok(room.run);
+  assert.deepEqual(room.state().aiGear,preview); b.send({type:'leave'});
+  assert.deepEqual(room.state().aiGear,preview);
 });

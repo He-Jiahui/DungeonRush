@@ -1171,7 +1171,20 @@ export interface Settings {
   /** FOV degrees */
   fov: number;
 }
+export interface SealRecord {
+  depth: number;
+  upgrade: number;
+  finalTime: number;
+  classKey: ClassKey;
+  mode: PartyMode | 'lan';
+  at: string;
+}
+export interface SkillPreset { id: string; name: string; skills: (string | null)[] }
 export interface Profile {
+  skillPresets: Record<string, SkillPreset[]>;
+  sortiePreset: Record<string, string>;
+  records: Record<string, SealRecord>;
+  timedClears: number;
   lanApplied:string[];
   version: number;
   /** upgrade currency */
@@ -1243,7 +1256,7 @@ export interface IMeta {
    * (companions keep pace with the player's level and gear score, with a sensible default talent build).
    * playerRole is the class key the player is on (the name predates classes; a Role is a valid key).
    */
-  buildMemberSpec(p: Profile, cls: ClassKey, opts: { isPlayer: boolean; playerRole?: ClassKey }): PartyMemberSpec;
+  buildMemberSpec(p: Profile, cls: ClassKey, opts: { isPlayer: boolean; playerRole?: ClassKey; loan?: Item[] }): PartyMemberSpec;
   /** roll loot + xp + shards + seal progression and write them into the profile (does not save) */
   applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardSummary;
 }
@@ -1252,6 +1265,7 @@ export interface IMeta {
 
 export type PartyMode = 'party' | 'solo';
 export interface RunOptions {
+  loadout?: string[];
   seat?: PartySeat; lanSeats?: CompanionPicks;
   dungeonId: string;
   depth: number;
@@ -1374,8 +1388,10 @@ export interface IRunDirector {
   abandon(): void;
 }
 
-export type RoleSummary = Pick<RoleProgress, 'level' | 'xp' | 'talents' | 'gear'> & { sealDepth: number };
+export type RoleSummary = Pick<RoleProgress, 'level' | 'xp' | 'talents' | 'gear'> & { sealDepth: number; loadout?: string[] };
 export interface SeatSpec {
+  peerId?: number;
+  bag?: Item[];
   seat: PartySeat;
   classKey: ClassKey;
   name?: string;

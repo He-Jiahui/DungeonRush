@@ -1,3 +1,4 @@
+import { buildRecords } from './records';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
 /** Hub shell: title bar, tabs (Play / Talents / Gear / Settings / How to Play) and the shard balance. */
@@ -23,7 +24,7 @@ export interface HubSelection {
   tab?: HubTab;
 }
 
-const HUB_TABS: readonly HubTab[] = ['play', 'talents', 'gear', 'settings', 'howto'];
+const HUB_TABS: readonly HubTab[] = ['play', 'skills', 'talents', 'gear', 'records', 'settings', 'howto'];
 
 /** the profile's last class when it is still installed, else its seat's founding class */
 function startClass(p: Profile): ClassKey {
@@ -32,8 +33,10 @@ function startClass(p: Profile): ClassKey {
 
 const TABS: { id: HubTab; label: LabelKey }[] = [
   { id: 'play', label: 'hub.play' },
+  { id: 'skills', label: 'hub.skills' },
   { id: 'talents', label: 'hub.talents' },
   { id: 'gear', label: 'hub.gear' },
+  { id: 'records', label: 'hub.records' },
   { id: 'settings', label: 'hub.settings' },
   { id: 'howto', label: 'hub.howToPlay' },
 ];
@@ -55,7 +58,7 @@ export class HubScreen {
       tab: 'play',
       classKey: startClass(p),
       dungeonId: p.lastDungeon,
-      depth: Math.max(1, p.sealDepth),
+      depth: Math.min(p.sealDepth, 1+Object.values(p.bestDepth).reduce((max,n)=>Math.max(max,n),0)),
       partyMode: p.lastPartyMode,
       gearFilter: 'all',
       gearSort: 'rarity',
@@ -169,13 +172,15 @@ export class HubScreen {
     const refresh = (): void => this.render(false);
     let content: HTMLElement;
     switch (state.tab) {
+      case 'records': content = buildRecords(ctx); break;
+      case 'skills':
       case 'play': content = buildPlay(ctx, state, refresh, (tab) => {
         ctx.sfx('click');
         this.setTab(tab);
       }); break;
       case 'talents': content = buildTalents(ctx, state, refresh); break;
       case 'gear': content = buildGear(ctx, state, refresh); break;
-      case 'settings': content = buildSettings(ctx, { allowReset: true, onReset: () => this.open('settings') }); break;
+      case 'settings': content = buildSettings(ctx, { allowReset: true, onReset: () => { this.state.depth = 1; this.open('settings'); } }); break;
       case 'howto': content = buildHowTo(ctx); break;
     }
     const scroll = this.body.scrollTop;

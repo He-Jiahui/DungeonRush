@@ -4,6 +4,7 @@
  * Modules read TUNING.<section>.<knob> every time they need a value (do not cache at module load).
  */
 export const TUNING = {
+  seal: { defaultDepth: 6 },
   feel: {
     /** hit-stop seconds per tier (game time is scaled to hitStopScale while it runs) */
     hitStop: { none: 0, small: 0, medium: 0.05, large: 0.11 },

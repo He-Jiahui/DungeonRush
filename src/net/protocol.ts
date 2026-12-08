@@ -1,5 +1,5 @@
 import type {
-  ClassKey,
+  ClassKey, Item, GearSlot, Rarity,
   PartySeat,
   CompanionPicks,
   DungeonLayout,
@@ -11,7 +11,7 @@ import type {
 } from '../core/types';
 import type { Snapshot } from './replicate';
 // Never reuse a protocol number for another wire shape.
-export const PROTOCOL = 3;
+export const PROTOCOL = 5;
 
 export type WireLayout = Omit<DungeonLayout, 'solid' | 'tiles' | 'elevation'> & {
   elevation?: number[];
@@ -28,8 +28,8 @@ export type ClientMessage =
       name: string;
       token?: string;
     }
-  | { type: 'sit' | 'swap'; seat: PartySeat; classKey: ClassKey; summary: RoleSummary }
-  | { type: 'answer'; accept: true; classKey: ClassKey; summary: RoleSummary }
+  | { type: 'sit' | 'swap'; seat: PartySeat; classKey: ClassKey; summary: RoleSummary; bag: Item[] }
+  | { type: 'answer'; accept: true; classKey: ClassKey; summary: RoleSummary; bag: Item[] }
   | { type: 'answer'; accept: false }
   | { type: 'ready'; ready: boolean }
   | { type: 'stand' }
@@ -53,7 +53,12 @@ export interface Occupant {
   seal: number;
   cover: boolean;
 }
+export interface GearPreview {
+  score:number;
+  pieces:{slot:GearSlot; baseId:string; name:string; ilvl:number; rarity:Rarity; source:'standard'|'bag'; owner?:string}[];
+}
 export interface LobbyState {
+  aiGear?: Partial<Record<PartySeat,GearPreview>>;
   phase: 'lobby' | 'starting' | 'running' | 'results';
   leader: number | null;
   dungeonId: string;

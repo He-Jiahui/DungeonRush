@@ -1,3 +1,4 @@
+import { controlTable } from './howto';
 import { parseProfile } from '../../meta/profile';
 import { autoLocale, LOCALES, setLocale, storedChoice } from '../../i18n';
 import type { LocaleId } from '../../i18n/types';
@@ -102,6 +103,7 @@ export function buildSettings(ctx: UiCtx, opts: { allowReset: boolean; onReset?:
       h('label',{class:'dr-set-row'},h('span',{class:'dr-set-label'},tr('settings.language.label')),select)),
     h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('settings.audio')), slider(SLIDERS.masterVolume), slider(SLIDERS.sfxVolume), slider(SLIDERS.musicVolume)),
     h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('settings.cameraControls')), slider(SLIDERS.mouseSensitivity), toggle('invertY'), slider(SLIDERS.fov), slider(SLIDERS.shake)),
+    h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('howto.controls')), controlTable(ctx)),
     h('fieldset', { class: 'dr-set-group' }, h('legend', null, tr('settings.displayComfort')), quality, toggle('showDamageNumbers'), toggle('reduceFlash')),
   ];
   if (opts.allowReset) {

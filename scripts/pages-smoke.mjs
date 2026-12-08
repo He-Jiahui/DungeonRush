@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core';
 if (process.argv.length > 2) throw new Error('Local smoke only. Use BASE=/ or BASE=/DungeonRush/.');
 const base = ('/' + (process.env.BASE || '/DungeonRush/') + '/').replace(/\/{2,}/g, '/');
 execFileSync(process.execPath, ['scripts/build.mjs', '--pages'], { stdio: 'inherit' });
-const server = spawn(process.execPath, ['scripts/serve.mjs'], {
+const server = spawn(process.execPath, ['scripts/serve.mjs', process.env.DR_DIST || 'dist'], {
   env: { ...process.env, BASE: base, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'],
 });
 let browser;
@@ -59,6 +59,23 @@ try {
         assert.equal(await page.evaluate(() => window.__omGame.getState().run.classKey), cls);
       } else {
         await page.waitForFunction(() => window.__omGame?.getState().phase === 'hub', null, { timeout: 20000 });
+        const tabs = page.getByRole('tab');
+        assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(n => n.firstChild.textContent)), ['Sortie','Class Skills','Talents','Gear','Records','Settings','How to Play']);
+        assert.equal(await page.locator('[data-k="aiGear"]').count(), 0);
+        assert.equal(await page.getByText(/every seated player's bag/i).count(), 0);
+        await page.getByRole('tab',{name:'Records',exact:true}).click();
+        assert.ok(await page.getByText(/clear one in time to set your first record/i).isVisible());
+        await page.getByRole('tab',{name:'Class Skills',exact:true}).click();
+        assert.equal(await page.locator('[data-k="start"]').count(), 0);
+        await page.getByRole('button',{name:'New preset',exact:true}).click();
+        await page.getByLabel('Preset name',{exact:true}).fill('Ember route');
+        const slot = page.locator('[data-k="skill-1"]');
+        await slot.selectOption({index:2});
+        await page.getByRole('button',{name:'Use for Sortie',exact:true}).click();
+        await page.getByRole('tab',{name:'Sortie',exact:true}).click();
+        const selected = page.locator('[data-k="preset-select"] option:checked');
+        assert.equal(await selected.textContent(), 'Ember route');
+        assert.equal(await page.locator('[data-k="skill-1"]').count(), 0);
         const modes = page.getByRole('radiogroup', { name: 'Party mode' }).getByRole('radio');
         assert.deepEqual(await modes.allTextContents(), ['Party', 'Solo']);
         assert.ok(await page.getByText(/portable LAN server.*local network/).isVisible(), 'missing offline play guidance');

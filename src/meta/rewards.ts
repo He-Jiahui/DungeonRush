@@ -49,6 +49,14 @@ export function applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardS
   let newBest = false;
   if (result.success && result.timed) {
     p.sealDepth = Math.max(p.sealDepth, depth + upgrade);
+    const best = p.bestDepth[result.dungeonId] ?? 0;
+    const prior = p.records[result.dungeonId];
+    p.timedClears++;
+    if (depth > best || (depth === best && (!prior || upgrade > prior.upgrade ||
+      (upgrade === prior.upgrade && result.finalTime < prior.finalTime)))) {
+      p.records[result.dungeonId] = {depth, upgrade, finalTime:result.finalTime, classKey:cls,
+        mode:result.lan ? 'lan' : result.partyMode, at:new Date().toISOString()};
+    }
     if (depth > (p.bestDepth[result.dungeonId] ?? 0)) {
       p.bestDepth[result.dungeonId] = depth;
       newBest = true;

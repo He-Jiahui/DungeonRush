@@ -1,0 +1,105 @@
+import {
+  CLASS_ROLE,
+  GEAR_SLOTS,
+  PARTY_SEATS,
+  type ClassKey,
+  type CompanionPicks,
+  type GearSlot,
+  type Item,
+  type PartySeat,
+  type Profile,
+  type SeatSpec,
+} from '../core/types';
+import { resolveCompanion } from '../core/party';
+import { perkActiveFor } from '../data';
+import { canWear } from './gear';
+import { companionBuild, humanAverageBuild } from './progression';
+
+export interface LoanPiece {
+  item: Item;
+  source: 'standard' | 'bag' | 'equipped';
+  ownerSeat?: PartySeat;
+  peerId?: number;
+  owner?: string;
+}
+export type SeatGear = Record<GearSlot, LoanPiece>;
+export type GearPlan = Partial<Record<PartySeat, SeatGear>>;
+const rarity = { common: 0, rare: 1, epic: 2, mythic: 3 };
+const priority = { standard: 0, bag: 1, equipped: 2 };
+export function comparePieces(a: LoanPiece, b: LoanPiece, cls: ClassKey) {
+  return (
+    b.item.ilvl - a.item.ilvl ||
+    rarity[b.item.rarity] - rarity[a.item.rarity] ||
+    b.item.upgrade - a.item.upgrade ||
+    Number(perkActiveFor(b.item, cls)) - Number(perkActiveFor(a.item, cls)) ||
+    priority[b.source] - priority[a.source] ||
+    PARTY_SEATS.indexOf(a.ownerSeat!) - PARTY_SEATS.indexOf(b.ownerSeat!) ||
+    (a.peerId ?? 0) - (b.peerId ?? 0) ||
+    (a.item.uid < b.item.uid ? -1 : Number(a.item.uid > b.item.uid))
+  );
+}
+interface AiSeat {
+  seat: PartySeat;
+  cls: ClassKey;
+  floor: Item[];
+  equipped?: Profile['roles'][ClassKey]['gear'];
+}
+export function planCompanionGear(ai: AiSeat[], bag: LoanPiece[]): GearPlan {
+  const plan: GearPlan = {},
+    claimed = new Set<string>();
+  const identity = (piece: LoanPiece) => JSON.stringify([piece.peerId ?? 0, piece.item.uid]);
+  for (const { seat, cls, floor, equipped } of ai) {
+    const gear = {} as SeatGear;
+    for (const item of floor) {
+      const slot = item.slot,
+        own = equipped?.[slot];
+      const candidates: LoanPiece[] = [{ item, source: 'standard' }, ...bag.filter((p) => p.item.slot === slot)];
+      if (own) candidates.push({ item: own, source: 'equipped' });
+      const best = candidates
+        .filter((p) => p.source === 'standard' || (!claimed.has(identity(p)) && canWear(p.item, cls)))
+        .sort((a, b) => comparePieces(a, b, cls))[0];
+      gear[slot] = best;
+      if (best.source !== 'standard') claimed.add(identity(best));
+    }
+    plan[seat] = gear;
+  }
+  return plan;
+}
+export function localGearPlan(p: Profile, player: ClassKey, picks: Partial<CompanionPicks>): GearPlan {
+  const ai = PARTY_SEATS.filter((seat) => seat !== CLASS_ROLE[player]).map((seat) => {
+    const cls = resolveCompanion(seat, picks[seat], p.companions[seat]);
+    return {
+      seat,
+      cls,
+      floor: companionBuild(p, cls, player).gear,
+      equipped: cls === player ? undefined : p.roles[cls].gear,
+    };
+  });
+  return planCompanionGear(
+    ai,
+    p.inventory.map((item) => ({ item, source: 'bag' })),
+  );
+}
+export function lanGearPlan(seats: SeatSpec[], picks: Partial<CompanionPicks>): GearPlan {
+  if (!seats.length) return {};
+  const summaries = seats.map((s) => s.summary);
+  const ai = PARTY_SEATS.filter((seat) => !seats.some((s) => s.seat === seat)).map((seat) => {
+    const cls = resolveCompanion(seat, picks[seat]);
+    return { seat, cls, floor: humanAverageBuild(summaries, cls).gear };
+  });
+  return planCompanionGear(
+    ai,
+    seats.flatMap((s) =>
+      (s.bag ?? []).map((item) => ({
+        item,
+        source: 'bag',
+        owner: s.name,
+        ownerSeat: s.seat,
+        peerId: s.peerId ?? PARTY_SEATS.indexOf(s.seat) + 1,
+      })),
+    ),
+  );
+}
+export const plannedItems = (gear: SeatGear) => GEAR_SLOTS.map((slot) => gear[slot].item);
+export const planScore = (gear: SeatGear) =>
+  Math.round(plannedItems(gear).reduce((sum, it) => sum + it.ilvl, 0) / GEAR_SLOTS.length);

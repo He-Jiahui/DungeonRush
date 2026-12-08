@@ -194,7 +194,7 @@ function playerBuild(p: Profile, cls: ClassKey): Build {
 }
 
 /** companions mirror the player's class level and ~90% of its gear score on their seat's starter bases */
-function companionBuild(p: Profile, cls: ClassKey, playerCls: ClassKey): Build {
+export function companionBuild(p: Profile, cls: ClassKey, playerCls: ClassKey): Build {
   return averageBuild(cls, p.roles[playerCls].level, gearScore(p, playerCls));
 }
 function averageBuild(cls: ClassKey, level: number, score: number): Build {
@@ -358,14 +358,20 @@ export function kitAbilityIds(cls: ClassDef): string[] {
   return ids;
 }
 
-export function buildMemberSpec(p: Profile, cls: ClassKey, opts: { isPlayer: boolean; playerRole?: ClassKey }): PartyMemberSpec {
+export function buildMemberSpec(p: Profile, cls: ClassKey, opts: { isPlayer: boolean; playerRole?: ClassKey; loan?:Item[] }): PartyMemberSpec {
   const b = opts.isPlayer ? playerBuild(p, cls) : companionBuild(p, cls, opts.playerRole ?? p.lastClass ?? p.lastRole);
+  if (!opts.isPlayer && opts.loan) b.gear = opts.loan;
   return memberSpec(cls,b,opts.isPlayer);
 }
-export function companionBuildFromHumans(summaries: RoleSummary[], cls: ClassKey) {
+export function humanAverageBuild(summaries: RoleSummary[], cls: ClassKey) {
   const level = Math.round(summaries.reduce((sum,s)=>sum+s.level,0)/summaries.length);
   const score = summaries.reduce((sum,s)=>sum+equippedItems(s.gear).reduce((n,i)=>n+i.ilvl,0),0)/summaries.length/GEAR_SLOTS.length;
-  return memberSpec(cls,averageBuild(cls,level,score),false);
+  return averageBuild(cls,level,score);
+}
+export function companionBuildFromHumans(summaries: RoleSummary[], cls: ClassKey, gear?:Item[]) {
+  const build = humanAverageBuild(summaries,cls);
+  if (gear) build.gear = gear;
+  return memberSpec(cls,build,false);
 }
 export function buildMemberSpecFromSummary(s: RoleSummary, cls: ClassKey) {
   return memberSpec(cls,{cls:classFor(cls),level:s.level,talents:s.talents,gear:equippedItems(s.gear)},true);

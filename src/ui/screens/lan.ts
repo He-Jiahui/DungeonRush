@@ -15,7 +15,7 @@ import { hasClass, getClass } from '../../core/registry';
 import type { ClientMessage, LobbyState, ServerMessage } from '../../net/protocol';
 import { invite } from '../../net/clientRules';
 import { summaryFromProfile } from '../../meta/summary';
-import { className, companionName, dungeonName, affixName } from '../content';
+import { itemName, className, companionName, dungeonName, affixName } from '../content';
 import { listDungeons, affixesFor } from '../../run';
 import { roleLabel } from '../format';
 const button = (label: string, fn: () => void, disabled = false) =>
@@ -131,7 +131,7 @@ export class LanPanel {
       send = this.a.send,
       profile = this.a.profile();
     const sit = (seat: PartySeat, cls: ClassKey, type: 'sit' | 'swap' = 'sit') =>
-      send({ type, seat, classKey: cls, summary: summaryFromProfile(profile, cls) });
+      send({ type, seat, classKey: cls, bag:profile.inventory, summary: summaryFromProfile(profile, cls) });
     const rows = PARTY_SEATS.map((seat) => {
       const label = seatLabel(seat),
         f = state.fielded[seat],
@@ -175,6 +175,8 @@ export class LanPanel {
               t('lan.aiTag') +
               ' · ' +
               className(getClass(f.classKey)),
+        state.aiGear?.[seat] && h('details',{'data-k':'aiGear'},h('summary',null,t('sortie.score',{n:state.aiGear[seat]!.score})),
+          state.aiGear[seat]!.pieces.map(piece=>h('div',null,t('sortie.piece',{name:itemName(piece),n:piece.ilvl,source:piece.owner ?? t('sortie.standard')})))),
         holder?.id === state.leader ? ' · ' + t('lan.leaderTag') : '',
         holder?.ready ? ' · ' + t('lan.readyTag') : '',
         f.reserved ? ' · ' + t('lan.coverTag') : '',
@@ -216,6 +218,7 @@ export class LanPanel {
     const target = other?.seat;
     this.show(
       h('h2', null, t('lan.lobby')),
+      h('p',null,t('sortie.loanNoteLan')),
       h('p', null, t(('lan.phase.' + state.phase) as LabelKey)),
       h(
         'p',
@@ -252,7 +255,7 @@ export class LanPanel {
             t('lan.swapRequest', { name: other.name, seat: seatLabel(target) }),
             button(t('lan.accept'), () => {
               const c = CLASS_ROLE[profile.lastClass] === seatRole(target) ? profile.lastClass : seatRole(target);
-              send({ type: 'answer', accept: true, classKey: c, summary: summaryFromProfile(profile, c) });
+              send({ type: 'answer', accept: true, classKey: c, bag:profile.inventory, summary: summaryFromProfile(profile, c) });
             }),
             button(t('lan.decline'), () => send({ type: 'answer', accept: false })),
           )

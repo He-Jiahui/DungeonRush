@@ -19,6 +19,14 @@ Host a party
    Ready. After two minutes without Ready the host can move a player to waiting.
    The host can confirm Start with open seats even when others are still waiting.
 
+Companion gear
+Protocol 5 pools the bags of seated players when the run starts. Each human
+keeps their equipped items. AI seats borrow compatible pieces in seat order,
+with standard gear as a floor. The lobby lists each selected piece and lender.
+Waiting players do not lend items. Takeovers keep the gear already in the run.
+Use a matching client and server. This private room trusts each player's bag
+as it trusts their equipped gear. Loans never transfer items between profiles.
+
 During play
 Escape opens the menu while everyone and the clock keep moving. A waiting player
 whose Seal meets the depth can take an open AI seat. They inherit its class,

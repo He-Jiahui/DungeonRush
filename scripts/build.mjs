@@ -35,6 +35,13 @@ const result = await build({
   logLevel: 'info',
 });
 if (pages) {
+  for (const output of Object.values(result.metafile.outputs)) {
+    for (const [file, input] of Object.entries(output.inputs)) {
+      if (input.bytesInOutput && /^src\/(?:net\/|game\/lanMode|ui\/screens\/lan\.)/.test(file)) {
+        throw new Error('LAN code in Pages bundle: ' + file);
+      }
+    }
+  }
   let commit = process.env.GITHUB_SHA;
   if (!commit) {
     try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }

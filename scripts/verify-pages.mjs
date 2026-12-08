@@ -67,6 +67,7 @@ for (const file of ['tuning.json', 'build-info.json']) {
 if (files.has('index.html')) checkHtml(await readFile(join(root, 'index.html'), 'utf8'));
 if (files.has('build/main.js')) {
   const js = await readFile(join(root, 'build/main.js'), 'utf8');
+  if (/\bWebSocket\b|\baiGear\b/.test(js)) errors.push('LAN transport or pooled gear code in Pages bundle');
   if (js.includes('sourceMappingURL')) errors.push('sourceMappingURL found in build/main.js');
   const licensed = [...js.matchAll(/\/\*![\s\S]*?\*\//g)].some(([block]) =>
     block.includes('@license') && /three\.js authors/i.test(block) && block.includes('SPDX-License-Identifier: MIT'));
