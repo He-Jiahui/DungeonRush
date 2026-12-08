@@ -33,7 +33,7 @@ export function iconArt(id: string, fallback = ''): HTMLSpanElement {
   const percent = (start: number, room: number) => room ? 100 * start / room : 0;
   el.style.backgroundPosition = `${percent(r.x, size.w - r.w)}% ${percent(r.y, size.h - r.h)}%`;
   void load(url).then(ok => {
-    if (ok) el.style.backgroundImage = `url("${url}")`;
+    if (ok) { el.style.backgroundImage = `url("${url}")`; el.dataset.loaded = 'true'; }
     else el.textContent = fallback;
   });
   return el;

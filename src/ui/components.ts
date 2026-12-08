@@ -9,7 +9,7 @@ import { perkClassOf } from '../data';
 import {missingAbility} from '../meta/specPick';
 import type { UiCtx } from './context';
 import { h } from './dom';
-import { SCHOOL_COLOR } from '../view/palette';
+import { skillArt } from './composedArt';
 import {
   fmtStatDelta, fmtStatMod, hex, prettyId, rarityLabel, rgbTriplet, ROLE_GLYPH, roleLabel, SLOT_GLYPH, slotLabel,
   statLabel, statHigherIsBetter,
@@ -62,9 +62,7 @@ export function abilityDef(id: string | null | undefined): AbilityDef | undefine
 export { abilityName } from './content';
 
 export function abilityGlyph(def: AbilityDef | undefined): HTMLElement {
-  const el = iconArt('skill.' + (def?.id ?? ''), abilityFallback(def));
-  if (def?.school) el.style.setProperty('--school-tile', `color-mix(in srgb, ${hex(SCHOOL_COLOR[def.school])} 28%, #36414b)`);
-  return el;
+  return skillArt(def, abilityFallback(def));
 }
 
 function abilityFallback(def: AbilityDef | undefined): string {

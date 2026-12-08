@@ -1,4 +1,4 @@
-import { iconArt } from '../iconArt';
+import { talentArt } from '../composedArt';
 import { branchName, className, talentDesc, talentName } from '../content';
 import { t as tr } from '../../i18n';
 import { renderMsg } from '../../i18n/messages';
@@ -19,6 +19,7 @@ type NodeState = 'maxed' | 'available' | 'locked' | 'nopoints' | 'partial';
 interface TalentView {
   def: TalentDef;
   rank: number;
+  inactive?: boolean;
   state: NodeState;
   reason: string;
 }
@@ -44,7 +45,7 @@ function talentTip(v: TalentView, cls: { talents: TalentDef[] }): HTMLElement {
   const req = v.def.requires ? cls.talents.find((t) => t.id === v.def.requires) : undefined;
   return h('div', { class: 'dr-tip-body' },
     h('div', { class: 'dr-tip-head' },
-      h('span', { class: 'dr-tip-icon' }, iconArt('talent.' + v.def.id, v.def.icon ?? '\u2726')),
+      h('span', { class: 'dr-tip-icon' }, talentArt(v.def, !!v.inactive)),
       h('span', { class: 'dr-tip-title' }, talentName(v.def)),
       h('span', { class: 'dr-tip-rank' }, v.rank + ' / ' + v.def.maxRank),
     ),
@@ -53,7 +54,7 @@ function talentTip(v: TalentView, cls: { talents: TalentDef[] }): HTMLElement {
       ? h('ul', { class: 'dr-statlines' }, v.def.mods.map((m) => h('li', null, fmtTalentMod(m, abilityName) + (m.kind === 'stat' || m.kind === 'ability' || m.kind === 'damage' ? tr('talents.perRank') : ''))))
       : null,
     h('div', { class: 'dr-tip-facts' }, tr('talents.tier', { tier: TIER_NAME[v.def.tier], unlock: (v.def.tier === 0 ? tr('talents.openFromTheStart') : tr('talents.needsPointsInThisBranch', { value: v.def.tier * 2 })), requires: (req ? tr('talents.requires', { name: talentName(req) }) : '') })),
-    v.reason && v.state !== 'maxed' ? h('div', { class: 'dr-tip-warn' }, v.reason) : null,
+    v.reason && (v.inactive || v.state !== 'maxed') ? h('div', { class: 'dr-tip-warn' }, v.reason) : null,
   );
 }
 
@@ -64,8 +65,15 @@ export function buildTalents(ctx: UiCtx, state: HubState, refresh: () => void): 
   const p = app.profile;
   const pts = app.meta.talentPoints(p, role);
   const ranks = ranksFor(p,role);
-  const ids=new Set(app.meta.buildMemberSpec(p,role,{isPlayer:true}).abilities.map(a=>a.id));
-  const views = cls.talents.map(t=>{const v=viewOf(ctx,role,t,pts.free),missing=missingAbility(t.mods,ids);return {...v,missing,reason:missing?tr('talents.inactive',{ability:abilityName(missing)}):v.reason};});
+  const ids = new Set(app.meta.buildMemberSpec(p, role, { isPlayer: true }).abilities.map(a => a.id));
+  const views = cls.talents.map(def => {
+    const view = viewOf(ctx, role, def, pts.free);
+    const missing = missingAbility(def.mods, ids);
+    if (!missing) return view;
+    // A missing ability can disable one line of a talent while its other lines still work.
+    const inactive = def.mods.every(mod => (mod.kind === 'ability' || mod.kind === 'addEffect') && !ids.has(mod.abilityId));
+    return { ...view, inactive, reason: tr('talents.inactive', { ability: abilityName(missing) }) };
+  });
   const focus = views.find((v) => v.def.id === state.talentFocus) ?? views[0];
 
   const inspector = h('aside', { class: 'dr-panel dr-inspector', 'aria-live': 'polite' });
@@ -109,8 +117,8 @@ export function buildTalents(ctx: UiCtx, state: HubState, refresh: () => void): 
         const pips = h('span', { class: 'dr-pips', 'aria-hidden': 'true' });
         for (let i = 0; i < v.def.maxRank; i++) pips.appendChild(h('i', { class: i < v.rank ? 'on' : '' }));
         const node: HTMLButtonElement = h('button', {
-          class: 'dr-talent is-' + v.state + (v === focus ? ' is-focus' : '')+(v.missing?' is-inert':''), title:v.reason,type: 'button', 'data-k': 'tal-' + v.def.id,
-          'aria-label': tr('talents.rankOf', { name: talentName(v.def), rank: v.rank, maxRank: v.def.maxRank, value: (v.reason && v.state !== 'maxed' ? ', ' + v.reason : '') }),
+          class: 'dr-talent is-' + v.state + (v === focus ? ' is-focus' : '')+(v.inactive?' is-inert':''), title:v.reason,type: 'button', 'data-k': 'tal-' + v.def.id,
+          'aria-label': tr('talents.rankOf', { name: talentName(v.def), rank: v.rank, maxRank: v.def.maxRank, value: (v.reason && (v.inactive || v.state !== 'maxed') ? ', ' + v.reason : '') }),
           onclick: () => allocate(v.def.id, node),
           onfocus: () => {
             state.talentFocus = v.def.id;
@@ -118,7 +126,7 @@ export function buildTalents(ctx: UiCtx, state: HubState, refresh: () => void): 
           },
           onpointerenter: () => fillInspector(v),
         },
-        h('span', { class: 'dr-talent-icon', 'aria-hidden': 'true' }, iconArt('talent.' + v.def.id, v.def.icon ?? '\u2726')),
+        h('span', { class: 'dr-talent-icon', 'aria-hidden': 'true' }, talentArt(v.def, !!v.inactive)),
         h('span', { class: 'dr-talent-name' }, talentName(v.def)),
         pips);
         ctx.tip.bind(node, () => talentTip(v, cls));

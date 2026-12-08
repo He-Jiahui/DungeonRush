@@ -1,3 +1,4 @@
+import { specArt } from '../composedArt';
 import {pips,glyph} from '../beatLabels';
 import { choiceStrip } from '../choiceStrip';
 import { iconArt, roleArt, resourceArt } from '../iconArt';
@@ -18,7 +19,7 @@ import { CLASS_ROLE, companionSeats, seatNumber, seatRole, SLOT_KEYS } from '../
 import type { UiCtx } from '../context';
 import { abilityDef, abilityFacts, abilityGlyph, abilityTip, classesInSeat, registeredClasses, roleStyle, slotName, tagChips } from '../components';
 import { h } from '../dom';
-import { fmtClock, hex, ROLE_GLYPH, roleLabel, ROLE_ORDER, rgbTriplet } from '../format';
+import { fmtClock, hex, roleLabel, ROLE_ORDER, rgbTriplet } from '../format';
 import { newItemCount, type HubState, type HubTab } from './state';
 
 declare const DUNGEONRUSH_PAGES: boolean;
@@ -146,7 +147,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     }));
     const classPanel = h('section', { class: 'dr-panel dr-class-panel', style: roleStyle(cls), 'aria-label': className(cls) },
       h('header', { class: 'dr-class-head' },
-        h('span', { class: 'dr-role-badge big', 'aria-hidden': 'true' }, iconArt('spec.' + active.id, ROLE_GLYPH[active.role])),
+        h('span', { class: 'dr-role-badge big', 'aria-hidden': 'true' }, specArt(active)),
         h('div', null,
           h('h2', { class: 'dr-class-name' }, className(cls)),
           h('div', { class: 'dr-class-tagline' }, roleLabel(active.role) + ' · ' + specName(cls,active)),

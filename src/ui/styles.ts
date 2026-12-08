@@ -724,7 +724,7 @@ color:var(--good);font-size:.72em;font-weight:900;letter-spacing:.25em;text-tran
 /* Sprites do not participate in hit testing. Cooldown, stack and binding overlays stay above the painting. */
 .dr-art{display:inline-grid;place-items:center;vertical-align:middle;flex:none;width:1.4em;height:1.4em;background-repeat:no-repeat;pointer-events:none}
 .dr-slot-icon,.dr-st-icon{display:grid;place-items:center;width:100%;height:100%}
-.dr-slot-icon .dr-art,.dr-kit-icon>.dr-art,.dr-item-glyph>.dr-art,.dr-role-badge>.dr-art,.dr-talent-icon>.dr-art,.dr-st-icon>.dr-art{width:100%;height:100%}
+.dr-slot-icon>.dr-art,.dr-kit-icon>.dr-art,.dr-item-glyph>.dr-art,.dr-role-badge>.dr-art,.dr-talent-icon>.dr-art,.dr-st-icon>.dr-art{width:100%;height:100%}
 .dr-tip-icon>.dr-art,.dr-seg-btn>.dr-art{width:24px;height:24px}
 .dr-kit-icon,.dr-slot,.dr-role-badge,.dr-role-card .dr-role-badge,.dr-talent-icon,.dr-talent.is-maxed .dr-talent-icon{background:#465262}
 .dr-art[data-icon^="skill."]{background-color:var(--school-tile,#515965);border-radius:14%}
@@ -739,4 +739,26 @@ color:var(--good);font-size:.72em;font-weight:900;letter-spacing:.25em;text-tran
 .dr-affix-icon .dr-art,.dr-run-affix .dr-art,.dr-tip-icon .dr-art,.dr-seg-glyph .dr-art{background-color:#505864;border-radius:15%}
 .dr-choice-name{display:inline-flex;align-items:center;gap:.45em}.dr-choice-name .dr-art{width:24px;height:24px}
 .dr-set-row.dr-loadout-choice{grid-template-columns:max-content minmax(0,1fr);grid-template-areas:none}.dr-loadout-choice>select{min-width:0;width:100%}
+
+/* The sprite is the action; the small marks describe its school, timing and owner. */
+.dr-composed{display:inline-grid;position:relative;isolation:isolate;vertical-align:middle;width:1.5em;height:1.5em;flex:none;place-items:center}
+.dr-slot-icon>.dr-composed,.dr-kit-icon>.dr-composed,.dr-role-badge>.dr-composed,.dr-talent-icon>.dr-composed{width:100%;height:100%}
+.dr-tip-icon>.dr-composed,.dr-seg-btn>.dr-composed,.dr-choice-name>.dr-composed{width:24px;height:24px}
+.dr-composed>.dr-art{position:absolute;inset:0;width:100%;height:100%;z-index:1;background-color:transparent}
+.dr-skill-art{border-radius:13%;background:color-mix(in srgb,var(--school) 26%,#252d38)}
+.dr-skill-art>.dr-art[data-icon]{inset:10% 3% 3% 10%;width:87%;height:87%;background-color:transparent;clip-path:polygon(0 25%,25% 0,100% 0,100% 100%,0 100%)}
+.dr-skill-art>.dr-art:not([data-loaded]){clip-path:none}
+.dr-skill-art:after,.dr-talent-art:after{content:'';position:absolute;inset:0;z-index:2;border-radius:inherit;pointer-events:none;border:1px solid var(--icon-rim);border-width:max(1px,.055em)}
+.dr-skill-art[data-ultimate=true]:after,.dr-talent-art[data-capstone=true]:after{border:3px double var(--icon-rim)}
+.dr-icon-mark{display:block;pointer-events:none;position:absolute}
+.dr-icon-mark-school{width:32%;height:32%;left:4%;top:4%;z-index:0;color:color-mix(in srgb,var(--school) 75%,white);opacity:.83}
+.dr-mods{position:absolute;right:5%;top:6%;width:21%;height:49%;display:flex;flex-direction:column;align-items:center;z-index:3;gap:1px}
+.dr-icon-mark-modifier,.dr-icon-mark-role,.dr-icon-mark-pin{color:#fff4d9;background:#18202c;border-radius:25%}
+.dr-icon-mark-modifier{position:static;width:100%;height:auto;aspect-ratio:1;max-height:50%;flex:none}
+.dr-icon-mark-role,.dr-icon-mark-pin{right:0;bottom:0;width:38%;height:38%;z-index:3}
+.dr-talent-art{--icon-rim:var(--role,#e2c992);background:#34404b}
+.dr-talent-art[data-branch="0"]{border-radius:50%}.dr-talent-art[data-branch="1"]{border-radius:6%}.dr-talent-art[data-branch="2"]{border-radius:36% 6%}
+.dr-talent .dr-talent-icon:has(.dr-talent-art){border:0;background:none;box-shadow:none}
+.dr-talent-art:has(.dr-icon-mark-pin)>.dr-art{opacity:.58}
+.dr-composed:not(:has(>.dr-art[data-loaded])) :is(.dr-icon-mark,.dr-mods){visibility:hidden}
 `;
