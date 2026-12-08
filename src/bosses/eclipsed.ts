@@ -132,21 +132,24 @@ const hazards = [
 
 const enemies: EnemyDef[] = [
   {
-    id: ECLIPSED, name: 'Saint Ilvane the Eclipsed', tier: 'boss', forces: 0, radius: 1.8, aggroRadius: 12, knockbackImmune: true, tags: ['boss'],
+    id: ECLIPSED,
+    kind: 'celestial', faction: 'moon.host', name: 'Saint Ilvane the Eclipsed', tier: 'boss', forces: 0, radius: 1.8, aggroRadius: 12, knockbackImmune: true, tags: ['boss'],
     stats: { maxHp: 30000, power: 100, armor: 0.12, moveSpeed: 4.6, poise: 320, crit: 0 },
     abilities: ['boss.eclipsed.crescent', 'boss.eclipsed.verdict', 'boss.eclipsed.wax', 'boss.eclipsed.procession', 'boss.eclipsed.litany', 'boss.eclipsed.vigil', 'boss.eclipsed.brand'],
     brain: ECLIPSED,
     visual: { archetype: 'humanoid', build: 'huge', scale: 2.4, primary: 0xd6dde6, secondary: 0x2b3a5a, glow: MOON, weapon: 'greatsword', headgear: 'winged_helm', extras: ['halo', 'cape', 'wings'] },
   },
   {
-    id: SQUIRE, name: 'Umbral Squire', tier: 'elite', forces: 0, radius: 0.8, aggroRadius: 30, tags: ['add'],
+    id: SQUIRE,
+    kind: 'fiend', faction: 'moon.umbral', role: 'brute', name: 'Umbral Squire', tier: 'elite', forces: 0, radius: 0.8, aggroRadius: 30, tags: ['add'],
     stats: { maxHp: 900, power: 100, armor: 0.15, moveSpeed: 4.4, poise: 120, crit: 0 },
     abilities: ['boss.eclipsed.add.squire.cut'],
     brain: ADD_BRAIN, brainParams: { prefer: 'ai.melee', style: 'melee' },
     visual: { archetype: 'humanoid', build: 'heavy', scale: 1.25, primary: 0x2b3448, secondary: 0x6f7f9a, glow: MOON, weapon: 'sword', headgear: 'helm', extras: ['tabard'] },
   },
   {
-    id: MOTE, name: 'Duskmote', tier: 'minion', forces: 0, radius: 0.45, aggroRadius: 30, tags: ['add'],
+    id: MOTE,
+    kind: 'elemental', faction: 'moon.umbral', role: 'swarm', name: 'Duskmote', tier: 'minion', forces: 0, radius: 0.45, aggroRadius: 30, tags: ['add'],
     stats: { maxHp: 160, power: 100, moveSpeed: 5.5, crit: 0 },
     abilities: ['boss.eclipsed.add.mote.sting'],
     brain: ADD_BRAIN, brainParams: { prefer: 'ai.melee', style: 'melee' },

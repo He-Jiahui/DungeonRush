@@ -621,6 +621,7 @@ const v = (o: VisualDef): VisualDef => o;
 export const ENEMY_DEFS: EnemyDef[] = [
   {
     id: 'mob.ember.thrall',
+    kind: 'construct', faction: 'ember.shift', role: 'frontliner', family: 'slag-born',
     name: 'Foundry Thrall',
     tier: 'normal',
     stats: { maxHp: 300, power: 30, armor: 0.1, moveSpeed: 4.2, poise: 60 },
@@ -635,6 +636,7 @@ export const ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.ember.slinger',
+    kind: 'construct', faction: 'ember.shift', role: 'shooter', family: 'slag-born',
     name: 'Clinker Slinger',
     tier: 'normal',
     stats: { maxHp: 300, power: 30, moveSpeed: 4.2, poise: 45 },
@@ -649,6 +651,7 @@ export const ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.ember.acolyte',
+    kind: 'humanoid', faction: 'ember.kindled', role: 'caster',
     name: 'Kiln Acolyte',
     tier: 'normal',
     stats: { maxHp: 300, power: 30, moveSpeed: 3.8, poise: 50 },
@@ -663,6 +666,7 @@ export const ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.ember.hound',
+    kind: 'beast', faction: 'ember.beast', role: 'skirmisher',
     name: 'Cinder Hound',
     tier: 'minion',
     stats: { maxHp: 110, power: 22, moveSpeed: 6.2, poise: 25 },
@@ -677,6 +681,7 @@ export const ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.ember.crusher',
+    kind: 'construct', faction: 'ember.shift', role: 'brute', family: 'slag-cast',
     name: 'Slag Crusher',
     tier: 'elite',
     stats: { maxHp: 900, power: 55, armor: 0.2, moveSpeed: 3.4, poise: 220 },
@@ -692,6 +697,7 @@ export const ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.ember.bomber',
+    kind: 'construct', faction: 'ember.shift', role: 'bomber',
     name: 'Slag Imp',
     tier: 'minion',
     stats: { maxHp: 110, power: 30, moveSpeed: 5.6, poise: 30 },
@@ -706,6 +712,7 @@ export const ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.tide.husk',
+    kind: 'undead', faction: 'tide.choir', role: 'frontliner',
     name: 'Drowned Husk',
     tier: 'normal',
     stats: { maxHp: 300, power: 30, armor: 0.1, moveSpeed: 3.9, poise: 60 },
@@ -720,6 +727,7 @@ export const ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.tide.spitter',
+    kind: 'aquatic', faction: 'tide.brinecoil', role: 'shooter',
     name: 'Silt Spitter',
     tier: 'normal',
     stats: { maxHp: 300, power: 30, moveSpeed: 4.3, poise: 45 },
@@ -734,6 +742,7 @@ export const ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.tide.chanter',
+    kind: 'undead', faction: 'tide.choir', role: 'caster',
     name: 'Mire Chanter',
     tier: 'normal',
     stats: { maxHp: 300, power: 30, moveSpeed: 3.6, poise: 50 },
@@ -748,6 +757,7 @@ export const ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.tide.leech',
+    kind: 'vermin', faction: 'tide.tidewrack', role: 'swarm', family: 'vermin',
     name: 'Crypt Leech',
     tier: 'minion',
     stats: { maxHp: 110, power: 18, moveSpeed: 5.8, poise: 20 },
@@ -762,6 +772,7 @@ export const ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.tide.sentinel',
+    kind: 'construct', faction: 'tide.graven', role: 'guardian',
     name: 'Reliquary Sentinel',
     tier: 'elite',
     stats: { maxHp: 900, power: 55, armor: 0.25, moveSpeed: 3.2, poise: 240 },
@@ -777,6 +788,7 @@ export const ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.tide.wisp',
+    kind: 'elemental', faction: 'tide.lingerer', role: 'drifter', family: 'lingerer',
     name: 'Still Wisp',
     tier: 'minion',
     stats: { maxHp: 110, power: 20, moveSpeed: 4.6, poise: 15 },

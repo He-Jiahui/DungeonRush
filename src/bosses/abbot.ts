@@ -73,14 +73,16 @@ const hazards = [
 
 const enemies: EnemyDef[] = [
   {
-    id: ABBOT, name: 'The Silt Abbot', tier: 'miniboss', forces: 0, radius: 1.4, aggroRadius: 11, knockbackImmune: true, tags: ['boss'],
+    id: ABBOT,
+    kind: 'undead', faction: 'tide.choir', name: 'The Silt Abbot', tier: 'miniboss', forces: 0, radius: 1.4, aggroRadius: 11, knockbackImmune: true, tags: ['boss'],
     stats: { maxHp: 12000, power: 100, armor: 0.08, moveSpeed: 4.2, poise: 300, crit: 0 },
     abilities: ['boss.abbot.censer', 'boss.abbot.undertow', 'boss.abbot.bell', 'boss.abbot.litany'],
     brain: ABBOT,
     visual: { archetype: 'floater', build: 'huge', scale: 1.9, primary: 0x2a3a3f, secondary: 0x6f8f86, glow: SILT, weapon: 'staff', headgear: 'hood', extras: ['tendrils', 'frost'] },
   },
   {
-    id: CHORISTER, name: 'Silt Chorister', tier: 'normal', forces: 0, radius: 0.55, aggroRadius: 30, tags: ['add'],
+    id: CHORISTER,
+    kind: 'undead', faction: 'tide.choir', role: 'shooter', name: 'Silt Chorister', tier: 'normal', forces: 0, radius: 0.55, aggroRadius: 30, tags: ['add'],
     stats: { maxHp: 380, power: 100, moveSpeed: 3.8, crit: 0 },
     abilities: ['boss.abbot.add.chorister.bolt'],
     brain: ADD_BRAIN, brainParams: { prefer: 'ai.ranged', style: 'ranged', keepRange: 10 },

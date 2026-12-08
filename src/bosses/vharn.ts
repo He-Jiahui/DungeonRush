@@ -126,21 +126,24 @@ const hazards = [
 
 const enemies: EnemyDef[] = [
   {
-    id: VHARN, name: 'Vharn the Unquenched', tier: 'boss', forces: 0, radius: 1.8, aggroRadius: 12, knockbackImmune: true, tags: ['boss'],
+    id: VHARN,
+    kind: 'humanoid', faction: 'ember.deepwright', name: 'Vharn the Unquenched', tier: 'boss', forces: 0, radius: 1.8, aggroRadius: 12, knockbackImmune: true, tags: ['boss'],
     stats: { maxHp: 30000, power: 100, armor: 0.12, moveSpeed: 4.6, poise: 320, crit: 0 },
     abilities: ['boss.vharn.arc', 'boss.vharn.brand', 'boss.vharn.lances', 'boss.vharn.kindle', 'boss.vharn.pyre', 'boss.vharn.slagfall', 'boss.vharn.burden', 'boss.vharn.turn'],
     brain: VHARN,
     visual: { archetype: 'humanoid', build: 'huge', scale: 2.5, primary: 0x2b1a16, secondary: 0x9c2b12, glow: FLAME, weapon: 'greatsword', headgear: 'horns', extras: ['embers', 'cape', 'pauldrons'] },
   },
   {
-    id: OATHSWORN, name: 'Pyre Oathsworn', tier: 'elite', forces: 0, radius: 0.8, aggroRadius: 30, tags: ['add'],
+    id: OATHSWORN,
+    kind: 'humanoid', faction: 'ember.deepwright', role: 'brute', name: 'Pyre Oathsworn', tier: 'elite', forces: 0, radius: 0.8, aggroRadius: 30, tags: ['add'],
     stats: { maxHp: 900, power: 100, armor: 0.15, moveSpeed: 4.2, poise: 120, crit: 0 },
     abilities: ['boss.vharn.add.oathsworn.chop'],
     brain: ADD_BRAIN, brainParams: { prefer: 'ai.melee', style: 'melee' },
     visual: { archetype: 'humanoid', build: 'heavy', scale: 1.25, primary: 0x33221c, secondary: 0x8a3a1a, glow: FLAME, weapon: 'axe', headgear: 'helm', extras: ['embers'] },
   },
   {
-    id: CINDER, name: 'Cinder Mite', tier: 'minion', forces: 0, radius: 0.45, aggroRadius: 30, tags: ['add'],
+    id: CINDER,
+    kind: 'elemental', faction: 'ember.kindled', role: 'swarm', name: 'Cinder Mite', tier: 'minion', forces: 0, radius: 0.45, aggroRadius: 30, tags: ['add'],
     stats: { maxHp: 160, power: 100, moveSpeed: 5.5, crit: 0 },
     abilities: ['boss.vharn.add.cinder.bite'],
     brain: ADD_BRAIN, brainParams: { prefer: 'ai.melee', style: 'melee' },

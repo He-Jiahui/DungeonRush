@@ -44,3 +44,7 @@ export const isClassRelease = (v: string): v is ClassRelease => has(CLASS_RELEAS
 export const isProjectilePreset = (v: string): v is ProjectilePreset => has(PROJECTILE_PRESETS, v);
 export const isCoreStatusVfx = (v: string): v is CoreStatusVfx => has(CORE_STATUS_VFX, v);
 export const isClassStatusVfx = (v: string): v is ClassStatusVfx => has(CLASS_STATUS_VFX, v);
+
+export const SURFACE_SKINS    = ['default', 'stone', 'ghost', 'ghost_water', 'ghost_fire'] as const;
+export const SURFACE_OVERLAYS = ['frozen', 'rime', 'calcify', 'petrified', 'phased', 'veil'] as const;
+export const SURFACE_RIMS     = ['none', 'eclipse', 'fullmoon'] as const;

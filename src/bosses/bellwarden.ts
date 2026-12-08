@@ -106,14 +106,16 @@ const hazards = [
 
 const enemies: EnemyDef[] = [
   {
-    id: BELLWARDEN, name: 'Bell-Warden Ostric', tier: 'miniboss', forces: 0, radius: 1.6, aggroRadius: 11, knockbackImmune: true, tags: ['boss'],
+    id: BELLWARDEN,
+    kind: 'humanoid', faction: 'moon.vigil', name: 'Bell-Warden Ostric', tier: 'miniboss', forces: 0, radius: 1.6, aggroRadius: 11, knockbackImmune: true, tags: ['boss'],
     stats: { maxHp: 12000, power: 100, armor: 0.1, moveSpeed: 4.3, poise: 300, crit: 0 },
     abilities: ['boss.bellwarden.clapper', 'boss.bellwarden.peal', 'boss.bellwarden.toll', 'boss.bellwarden.ropes', 'boss.bellwarden.knell'],
     brain: BELLWARDEN,
     visual: { archetype: 'humanoid', build: 'huge', scale: 2.1, primary: 0x8d9aa6, secondary: 0x4f9e8f, glow: BRONZE, weapon: 'hammer', headgear: 'winged_helm', extras: ['pauldrons', 'cape', 'tabard'] },
   },
   {
-    id: SEXTON, name: 'Belfry Sexton', tier: 'normal', forces: 0, radius: 0.55, aggroRadius: 30, tags: ['add'],
+    id: SEXTON,
+    kind: 'humanoid', faction: 'moon.vigil', role: 'frontliner', name: 'Belfry Sexton', tier: 'normal', forces: 0, radius: 0.55, aggroRadius: 30, tags: ['add'],
     stats: { maxHp: 450, power: 100, moveSpeed: 4.3, crit: 0 },
     abilities: ['boss.bellwarden.add.sexton.knock'],
     brain: ADD_BRAIN, brainParams: { prefer: 'ai.melee', style: 'melee' },

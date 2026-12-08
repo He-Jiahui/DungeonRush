@@ -1,3 +1,4 @@
+import type { SURFACE_SKINS, SURFACE_RIMS, SURFACE_OVERLAYS } from '../view/presets';
 import type { Msg } from '../i18n/types';
 /**
  * DungeonRush — SHARED CONTRACT.
@@ -447,6 +448,9 @@ export interface ResolvedShape {
 // ───────────────────────────── statuses ─────────────────────────────
 
 export interface StatusDef {
+  surface?: (typeof SURFACE_OVERLAYS)[number];
+  surfaceBy?: 'stacks';
+  onMaxStacks?: string;
   id: string;
   name: string;
   description: string;
@@ -493,7 +497,15 @@ export interface StatusInstance {
 
 // ───────────────────────────── entities ─────────────────────────────
 
+export interface SurfaceDef {
+  skin?: (typeof SURFACE_SKINS)[number];
+  rim?: (typeof SURFACE_RIMS)[number];
+  stone?: 'basalt' | 'marble' | 'ashlar';   // default chosen from the creature's dungeon tag
+  tideline?: number;                        // metres above the floor at scale 1; wet and dark below
+  seams?: number;                           // 0..1 glowing-crack strength at rest
+}
 export interface VisualDef {
+  surface?: SurfaceDef;
   /** procedural model family */
   archetype: 'humanoid' | 'beast' | 'floater' | 'golem' | 'serpent' | 'swarm';
   build?: 'slim' | 'medium' | 'heavy' | 'huge';
@@ -620,7 +632,19 @@ export interface Entity {
   custom: Record<string, unknown>;
 }
 
+export type CreatureKind = 'humanoid' | 'beast' | 'vermin' | 'undead' | 'elemental' | 'construct'
+                  | 'fiend' | 'celestial' | 'plant' | 'aquatic';
+export type CreatureRole = 'frontliner' | 'bulwark' | 'shooter' | 'caster' | 'controller' | 'summoner' | 'caller'
+                  | 'skirmisher' | 'swarm' | 'bomber' | 'drifter' | 'brute' | 'guardian' | 'charger' | 'warcaster';
+export type CreatureTrait = 'dormant' | 'hold' | 'patrol' | 'ambush' | 'caller' | 'summoner' | 'phase' | 'reassemble'
+                   | 'bond' | 'aura' | 'split' | 'rooted' | 'flee' | 'herd';
+
 export interface EnemyDef {
+  kind?: CreatureKind;
+  faction?: string;
+  family?: string;
+  role?: CreatureRole;
+  traits?: CreatureTrait[];
   id: string;
   name: string;
   tier: EnemyTier;

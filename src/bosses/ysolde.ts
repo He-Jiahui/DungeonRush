@@ -140,21 +140,24 @@ const hazards = [
 
 const enemies: EnemyDef[] = [
   {
-    id: YSOLDE, name: 'Ysolde of the Still Water', tier: 'boss', forces: 0, radius: 1.9, aggroRadius: 12, knockbackImmune: true, tags: ['boss'],
+    id: YSOLDE,
+    kind: 'aquatic', faction: 'tide.brinecoil', name: 'Ysolde of the Still Water', tier: 'boss', forces: 0, radius: 1.9, aggroRadius: 12, knockbackImmune: true, tags: ['boss'],
     stats: { maxHp: 30000, power: 100, armor: 0.1, moveSpeed: 4.6, poise: 320, crit: 0 },
     abilities: ['boss.ysolde.lash', 'boss.ysolde.crush', 'boss.ysolde.shards', 'boss.ysolde.storm', 'boss.ysolde.ripple', 'boss.ysolde.hymn', 'boss.ysolde.tide', 'boss.ysolde.depths', 'boss.ysolde.mark'],
     brain: YSOLDE,
     visual: { archetype: 'serpent', build: 'huge', scale: 2.4, primary: 0x1d3550, secondary: 0xa9d6e8, glow: MERE, weapon: 'none', headgear: 'crown', extras: ['halo', 'frost', 'crystals'] },
   },
   {
-    id: REFLECTION, name: 'Stillwater Reflection', tier: 'normal', forces: 0, radius: 0.55, aggroRadius: 30, tags: ['add'],
+    id: REFLECTION,
+    kind: 'elemental', faction: 'tide.lingerer', role: 'shooter', family: 'lingerer', name: 'Stillwater Reflection', tier: 'normal', forces: 0, radius: 0.55, aggroRadius: 30, tags: ['add'],
     stats: { maxHp: 600, power: 100, moveSpeed: 3.8, crit: 0 },
     abilities: ['boss.ysolde.add.reflection.bolt'],
     brain: ADD_BRAIN, brainParams: { prefer: 'ai.ranged', style: 'ranged', keepRange: 11 },
     visual: { archetype: 'floater', build: 'slim', scale: 1.0, primary: 0x27445e, secondary: 0xbfe6f2, glow: MERE, weapon: 'orb', headgear: 'crown', extras: ['frost'] },
   },
   {
-    id: THRALL, name: 'Kelpbound Thrall', tier: 'normal', forces: 0, radius: 0.6, aggroRadius: 30, tags: ['add'],
+    id: THRALL,
+    kind: 'undead', faction: 'tide.brinecoil', role: 'frontliner', name: 'Kelpbound Thrall', tier: 'normal', forces: 0, radius: 0.6, aggroRadius: 30, tags: ['add'],
     stats: { maxHp: 450, power: 100, moveSpeed: 4.4, crit: 0 },
     abilities: ['boss.ysolde.add.thrall.grasp'],
     brain: ADD_BRAIN, brainParams: { prefer: 'ai.melee', style: 'melee' },

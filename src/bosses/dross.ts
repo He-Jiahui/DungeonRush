@@ -69,14 +69,16 @@ const hazards = [
 
 const enemies: EnemyDef[] = [
   {
-    id: DROSS, name: 'Kiln-Warden Dross', tier: 'miniboss', forces: 0, radius: 1.5, aggroRadius: 11, knockbackImmune: true, tags: ['boss'],
+    id: DROSS,
+    kind: 'construct', faction: 'ember.kindled', name: 'Kiln-Warden Dross', tier: 'miniboss', forces: 0, radius: 1.5, aggroRadius: 11, knockbackImmune: true, tags: ['boss'],
     stats: { maxHp: 12000, power: 100, armor: 0.1, moveSpeed: 4.4, poise: 300, crit: 0 },
     abilities: ['boss.dross.sweep', 'boss.dross.anvil', 'boss.dross.spit', 'boss.dross.heart'],
     brain: DROSS,
     visual: { archetype: 'golem', build: 'huge', scale: 2.1, primary: 0x3a2a22, secondary: 0xc8501e, glow: EMBER, weapon: 'hammer', headgear: 'helm', extras: ['embers', 'pauldrons'] },
   },
   {
-    id: MITE, name: 'Clinker Mite', tier: 'minion', forces: 0, radius: 0.5, aggroRadius: 30, tags: ['add'],
+    id: MITE,
+    kind: 'elemental', faction: 'ember.kindled', role: 'swarm', name: 'Clinker Mite', tier: 'minion', forces: 0, radius: 0.5, aggroRadius: 30, tags: ['add'],
     stats: { maxHp: 260, power: 100, moveSpeed: 5.2, crit: 0 },
     abilities: ['boss.dross.add.mite.bite'],
     brain: ADD_BRAIN, brainParams: { prefer: 'ai.melee', style: 'melee' },

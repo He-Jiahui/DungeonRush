@@ -423,6 +423,7 @@ const v = (o: VisualDef): VisualDef => o;
 export const MOON_ENEMY_DEFS: EnemyDef[] = [
   {
     id: 'mob.moon.vigilant',
+    kind: 'humanoid', faction: 'moon.vigil', role: 'frontliner',
     name: 'Moonwake Vigilant',
     tier: 'normal',
     stats: { maxHp: 300, power: 30, armor: 0.1, moveSpeed: 4.1, poise: 60 },
@@ -437,6 +438,7 @@ export const MOON_ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.moon.bowman',
+    kind: 'humanoid', faction: 'moon.vigil', role: 'shooter',
     name: 'Silvershot Bowman',
     tier: 'normal',
     stats: { maxHp: 300, power: 30, moveSpeed: 4.4, poise: 45 },
@@ -452,6 +454,7 @@ export const MOON_ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.moon.cantor',
+    kind: 'humanoid', faction: 'moon.vigil', role: 'caster',
     name: 'Hushed Cantor',
     tier: 'normal',
     stats: { maxHp: 300, power: 30, moveSpeed: 3.7, poise: 50 },
@@ -467,6 +470,7 @@ export const MOON_ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.moon.stalker',
+    kind: 'humanoid', faction: 'moon.vigil', role: 'skirmisher',
     name: 'Cowled Stalker',
     tier: 'minion',
     stats: { maxHp: 110, power: 22, moveSpeed: 6.4, poise: 25 },
@@ -481,6 +485,7 @@ export const MOON_ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.moon.censer',
+    kind: 'humanoid', faction: 'moon.vigil', role: 'drifter',
     name: 'Thurible Novice',
     tier: 'minion',
     stats: { maxHp: 110, power: 20, moveSpeed: 4.6, poise: 20 },
@@ -496,6 +501,7 @@ export const MOON_ENEMY_DEFS: EnemyDef[] = [
   },
   {
     id: 'mob.moon.templar',
+    kind: 'humanoid', faction: 'moon.vigil', role: 'charger',
     name: 'Moonsworn Templar',
     tier: 'elite',
     stats: { maxHp: 900, power: 55, armor: 0.2, moveSpeed: 3.6, poise: 230 },
