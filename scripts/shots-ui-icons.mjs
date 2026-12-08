@@ -14,7 +14,7 @@ await mkdir(shots, {recursive:true});
 const entry = (await readFile('src/main.ts','utf8')).replace('app.boot();', 'window.captureApp = app; app.boot();');
 const fixture = await build({stdin:{contents:entry, resolveDir:process.cwd()+'/src', loader:'ts'}, bundle:true,
   format:'esm', target:'es2022', define:{DUNGEONRUSH_PAGES:'true'}, write:false});
-const server = spawn(process.execPath, ['scripts/serve.mjs', 'dist'], {env:{...process.env, PORT:'0', BASE:'/DungeonRush/'},stdio:['ignore','pipe','inherit']});
+const server = spawn(process.execPath, ['scripts/serve.mjs', process.env.DR_DIST || 'dist'], {env:{...process.env, PORT:'0', BASE:'/DungeonRush/'},stdio:['ignore','pipe','inherit']});
 let browser;
 try {
   const [line] = await once(createInterface({input:server.stdout}),'line');
