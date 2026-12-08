@@ -3,6 +3,7 @@ import { allAbilities, allStatuses, allClasses, allEnemies, allAffixes } from '.
 import { hashString } from '../core/math';
 import { TUNING } from '../core/tuning';
 import { buildLayout } from '../run/layout';
+import {scripts} from '../run/beats/scripts';
 import { BLUEPRINTS } from '../run/dungeons';
 import { ITEM_BASES, PERKS, RARITY, PER_ILVL, COMPANION_TALENT_ORDER } from '../data';
 import { PARTY_SEATS } from '../core/types';
@@ -13,7 +14,7 @@ import { en } from '../i18n/locales/en';
 import { zhCN } from '../i18n/locales/zh-CN';
 import { contentManifest } from '../i18n/content';
 installContent();
-export const RULES_REVISION = 5;
+export const RULES_REVISION = 6;
 export const rulesFingerprint = (revision = RULES_REVISION) =>
   hashString(
     JSON.stringify([
@@ -30,7 +31,7 @@ export const rulesFingerprint = (revision = RULES_REVISION) =>
       allClasses(),
       allEnemies(),
       allAffixes(),
-      BLUEPRINTS,
+      BLUEPRINTS,scripts,
       BLUEPRINTS.map((b) => buildLayout(b.info.id, 0)),
       ITEM_BASES,
       PERKS,

@@ -13,6 +13,7 @@ export interface TallyRow {
 }
 export type SpanOutcome = 'defeated' | 'cleared' | 'ended' | 'reset' | 'wipe' | 'runEnd';
 export interface Span {
+  beat?:string;
   id: number;
   kind: 'run' | 'pack' | 'boss' | 'arena';
   roomId: string | null;

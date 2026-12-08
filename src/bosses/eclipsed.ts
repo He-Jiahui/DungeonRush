@@ -216,7 +216,7 @@ function poolCentre(world: IWorld, arena: Arena, n: number): Vec2 {
 
 function eclipse(world: IWorld, boss: Entity, arena: Arena, n: number): void {
   const inner = Math.max(POOL_MIN, Math.min(POOL_START, arena.halfSize - 2) - POOL_STEP * n);
-  spawnHazard(world, boss, POOL, poolCentre(world, arena, n), 0, { shape: { kind: 'ring', inner, outer: 64 } });
+  spawnHazard(world, boss, POOL, poolCentre(world, arena, n*(boss.custom.pledge===1?.7:1)), 0, { shape: { kind: 'ring', inner:inner*(boss.custom.pledge===0?1.25:1), outer: 64 } });
   const duration = UMBRAL_TIME * pressureShare(world);
   for (const p of livingParty(world)) world.applyStatus(p, UMBRAL, { srcId: boss.id, duration });
 }

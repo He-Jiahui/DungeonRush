@@ -1,3 +1,4 @@
+import {pips} from '../beatLabels';
 import { getBlueprint } from '../../run/dungeons';
 import { onPatch,chalkAt } from '../../run/roadFloors';
 import { affixDesc, affixName, roomName, roomZone } from '../content';
@@ -28,6 +29,10 @@ export class RunPanel {
   private readonly room: Txt;
   private readonly wave: Txt;
   private readonly objective: Txt;
+  private readonly thread=new Txt(h('span',{class:'dr-zone',style:'color:#d8f27a'}));
+  private readonly notch=h('i',{style:'position:absolute;top:0;bottom:0;border-left:2px solid white;background:#d8f27a44'});
+  private readonly beatMeter=new Bar('dr-forces','dr-forces-fill',[this.notch]);
+  private readonly beatRead=new Txt(h('small',{style:'color:#d8f27a'}));
   private readonly groundCue=new Txt(h('span',{class:'dr-zone'}));
   private readonly penaltyEl: HTMLElement;
   private lastSecond = NaN;
@@ -65,11 +70,11 @@ export class RunPanel {
       h('div', { class: 'dr-tier-row' }, this.tierEl, noteEl),
       this.timeBar.el,
       h('div', { class: 'dr-run-row' }, h('small', null, tr('hud.deaths')), this.deaths, deathTextEl),
-      this.forcesEl,
+      this.forcesEl,this.thread.el,
       this.affixes,
       this.zoneEl, this.groundCue.el,
       h('div', { class: 'dr-run-room' }, roomEl, waveEl),
-      objEl,
+      objEl,this.beatMeter.el,this.beatRead.el,
     );
   }
 
@@ -100,6 +105,11 @@ export class RunPanel {
 
   update(session: ISessionView): void {
     const run = session.run;
+    const beat=run.beat;
+    this.thread.set(run.info.thread?tr(run.info.thread.label)+' '+pips(run.threadTokens):'');
+    const live=beat&&!beat.grade&&beat.meter.max>0;show(this.beatMeter.el,!!live&&!beat.hideMeter);this.beatMeter.fill.style.background='#d8f27a';if(live)this.beatMeter.set(beat.meter.value/beat.meter.max);
+    show(this.notch,!!live&&beat.meter.centre!==undefined);if(live&&beat.meter.centre!==undefined){const span=beat.meter.tolerance??0;this.notch.style.left=100*(beat.meter.centre-span)/beat.meter.max+'%';this.notch.style.width=200*span/beat.meter.max+'%'}
+    this.beatRead.set(live?(beat.hideMeter?'—':Math.floor(beat.meter.value)+'/'+Math.ceil(beat.meter.max))+(beat.notes?.length?' · '+beat.notes.map(i=>i+1).join(' '):''):'');
     const t = readTimer(run.timeLimit, run.elapsed, run.penalty);
     const sec = Math.floor(t.remaining);
     if (sec !== this.lastSecond) {

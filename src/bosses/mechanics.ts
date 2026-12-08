@@ -76,6 +76,7 @@ export interface HazardOpts {
 
 /** spawn a declared hazard as a boss-owned zone; quickened bosses arm 0.9× sooner, never under 0.6 s */
 export function spawnHazard(world: IWorld, boss: Entity, hazardId: string, pos: Vec2, yaw: number, opts: HazardOpts = {}): void {
+  if(hazardId==='boss.vharn.slagfall.pool' && (boss.custom.darkMouths as Vec2[]|undefined)?.some(p=>Math.hypot(p.x-pos.x,p.z-pos.z)<=4))return;
   const h = getHazard(hazardId);
   const base = h.zone.delay ?? 0;
   const delay = (base > 0 ? Math.max(Math.min(base, 0.6), base * windupMult(boss)) : 0) + (opts.delayAdd ?? 0);
@@ -85,7 +86,7 @@ export function spawnHazard(world: IWorld, boss: Entity, hazardId: string, pos: 
     team: boss.team,
     pos: vcopy(pos),
     yaw,
-    def,
+    def:hazardId==='boss.vharn.slagfall.pool'&&boss.custom.pledge===0?{...def,duration:(def.duration??5)*.75}:def,
     school: h.school,
     abilityId: h.abilityId,
     followId: opts.followId ?? null,

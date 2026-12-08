@@ -1,6 +1,7 @@
 /**
  * RUN module entry point: dungeons (layouts + encounter tables), affixes and the run director.
  */
+import {shapeFor} from './beats/scripts';
 import { hasStatusDef, registerAffixes, registerStatuses } from '../core/registry';
 import type { DungeonInfo } from '../core/types';
 import { AFFIX_DEFS, AFFIX_STATUSES } from './affixes';
@@ -24,5 +25,5 @@ export function registerRunContent(): void {
 }
 
 export function listDungeons(): DungeonInfo[] {
-  return BLUEPRINTS.map((b) => ({ ...b.info, theme: { ...b.info.theme } }));
+  return BLUEPRINTS.map((b) => ({ ...b.info, ...shapeFor(b.info.id), theme: { ...b.info.theme } }));
 }

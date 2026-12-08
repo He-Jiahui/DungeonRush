@@ -1,3 +1,4 @@
+import {pips,glyph} from '../beatLabels';
 import { choiceStrip } from '../choiceStrip';
 import { presetPanel } from './presetEditor';
 import { localGearPlan, planScore } from '../../meta/gearPlan';
@@ -175,6 +176,8 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     },
     h('span', { class: 'dr-dungeon-name' }, dungeonName(d)),
     h('span', { class: 'dr-dungeon-blurb' }, dungeonBlurb(d)),
+    h('span',{class:'dr-beat-strip'},(d.shape??[]).map((r,i)=>h('span',{title:(i+1)+': '+tr(r.title),'aria-label':(i+1)+': '+tr(r.title),tabindex:'0',style:'padding:.12em;font-size:'+([1,2,3,5].includes(i)?'1.15em':'.8em')},glyph[r.type]))),
+    d.thread?h('small',null,tr(d.thread.label)+' '+pips(profile.records[d.id]?.tokens??0)):null,
     h('span', { class: 'dr-dungeon-meta' },
       d.recommendedDepth ? h('span',null,tr('play.recommendedFrom',{depth:d.recommendedDepth})) : null,
       h('span', null, '\u2620 ' + finalBossName(d)),
@@ -317,7 +320,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
       facts,
     ),
     h('h3', { class: 'dr-h3' }, tr('play.affixes')),
-    affixList,
+    affixList,state.depth>=6?h('small',null,tr('beat.hard')):null,
     h('h3', { class: 'dr-h3' }, tr('play.party')),
     partySeg,
     typeof DUNGEONRUSH_PAGES !== 'undefined' && DUNGEONRUSH_PAGES && h('p', { class: 'dr-muted' }, tr('play.pagesLanNote')),

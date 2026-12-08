@@ -166,7 +166,7 @@ test('a class perk works for its own class and is inert on another class of the 
 function result(over: Partial<RunResult>): RunResult {
   return {
     dungeonId: 'dg.emberfall', depth: 4, affixes: [], partyMode: 'party', role: 'dps', success: true, timed: true, upgrade: 2,
-    elapsed: 400, timeLimit: 500, finalTime: 410, deaths: 0, deathLimit: 8, forcesPct: 100, members: [], score: 1000, ...over,
+    elapsed: 400, timeLimit: 500, finalTime: 410, deaths: 0, deathLimit: 8, beats: [], tokens: 0, forcesPct: 100, members: [], score: 1000, ...over,
   };
 }
 

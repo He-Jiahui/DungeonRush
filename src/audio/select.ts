@@ -371,6 +371,9 @@ export function selectSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): v
     case 'runPhase':
       if (ev.phase === 'active') out.push(play('clock.start', null, 0.8));
       return;
+    case 'beatCue':out.push(play('heal.tick',ev.pos,1,{pitch:2**(ev.note/5)}));return;
+    case 'stationUse':out.push(play('checkpoint',null,.55));return;
+    case 'tokenEarn':out.push(play('wave.cleared',null,.65));return;
     case 'waveStart':
       out.push(play('wave.start', null));
       return;

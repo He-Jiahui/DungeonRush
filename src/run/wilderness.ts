@@ -56,7 +56,7 @@ export function wildernessRuntime(world: IWorld, bp: Blueprint, state: RunState)
       !world.hostiles().some((h) => h.inCombat) ||
       (boss && world.hasStatus(boss, 'st.boss.ward'))
     ) {
-      for (const z of world.zones.slice()) if (z.def.neutralDamage !== undefined) world.removeZone(z.id);
+      for (const z of world.zones.slice()) if (z.def.neutralDamage !== undefined && !z.abilityId?.startsWith('beat.')) world.removeZone(z.id);
       pull = 0;
       next.clear();
       lastRoom = room;
@@ -65,6 +65,7 @@ export function wildernessRuntime(world: IWorld, bp: Blueprint, state: RunState)
     pull += dt;
     if (pull < 6 || !party.length) return;
     for (const a of hazards) {
+      if (room==='ford'&&a.id==='herd.stampede'&&state.beat?.room==='ford'&&!state.beat.grade)continue;
       if (!a.rooms.includes(room) || pull < (next.get(a.id) ?? (a.id === 'herd.stampede' ? 20 : 6))) continue;
       next.set(a.id, pull + (a.period ?? (a.id === 'grassfire' ? 7 : 9)));
       const target = rng.pick(party).pos;
@@ -88,8 +89,9 @@ export function wildernessRuntime(world: IWorld, bp: Blueprint, state: RunState)
           (p, i) =>
             !state.fallenPiers?.includes(i) &&
             ['rubble', 'stalagmite'].includes(p.kind) &&
-            vdistSq(p.pos, target) <= 25,
+            vdistSq(p.pos, target) <= (room==='rise'&&state.cairn?64:25),
         );
+        if(rod&&room==='rise'&&(state.cairn??0)>=2)world.schedule(1.6,()=>{for(const e of world.hostiles().filter(e=>e.inCombat&&vdistSq(e.pos,rod.pos)<=100).slice(0,3)){world.dealDamage(null,e,hit,{abilityId:'beat.cairn'});if(state.cairn===3)world.applyStatus(e,'st.staggered',{duration:2})}});
         markGround(world, a.id, rod?.pos ?? target, { kind: 'circle', radius: 4 }, 1.6, rod ? 0 : hit);
       } else if (a.id === 'grassfire') {
         const source = world.hostiles().find((h) => h.inCombat && /torchrunner|outrider|unbridled/.test(h.defId));
@@ -97,7 +99,7 @@ export function wildernessRuntime(world: IWorld, bp: Blueprint, state: RunState)
         const cell = Math.floor(source.pos.x) + ',' + Math.floor(source.pos.z);
         if (ash.has(cell)) continue;
         ash.add(cell);
-        const zone = markGround(world, a.id, source.pos, { kind: 'circle', radius: 2 }, 1.2, hit * 0.25, 6, wind);
+        const zone = markGround(world, a.id, source.pos, { kind: 'circle', radius: 2 }, 1.2, hit * 0.25, state.pledge===1?3:6, wind);
         zone.def.drift = { x: Math.sin(wind), z: Math.cos(wind) };
       } else if (a.spots?.length) {
         const spots = a.spots.filter((p) =>
