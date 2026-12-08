@@ -265,6 +265,9 @@ try {
     await page.keyboard.down('w');
     await sleep(900);
     await page.keyboard.up('w');
+    // Check W before any skill can move the player again (Recoil Shot moves 5 m back).
+    const afterWalk = (await state()).players['player-1'];
+    const walked = Math.hypot(afterWalk.x - q0.x, afterWalk.z - q0.z);
     await page.mouse.down();
     await sleep(900);
     await page.mouse.up();
@@ -287,7 +290,7 @@ try {
     // right mouse must start the heavy (the Rogue's spends Tally notches, and a fresh Rogue has none to spend)
     const HEAVY = { mage: 'mage.lodestar', priest: 'priest.hush', paladin: 'pal.censure', ashbinder: 'ash.cinderheart', snarewright: 'snare.longdraw', galecarver: 'gale.nail' };
     const heavyOk = c.key === 'rogue' || usedNow.includes(HEAVY[c.key]);
-    check('run: ' + c.key + ' answers real inputs', Math.hypot(q1.x - q0.x, q1.z - q0.z) > 1.5 && q1.alive && chainUsed.length >= 1 && othersUsed.length >= 3 && heavyOk, 'moved ' + Math.hypot(q1.x - q0.x, q1.z - q0.z).toFixed(2) + ' m, abilities started: ' + usedNow.join(', '));
+    check('run: ' + c.key + ' answers real inputs', walked > 1.5 && q1.alive && chainUsed.length >= 1 && othersUsed.length >= 3 && heavyOk, 'moved ' + walked.toFixed(2) + ' m, abilities started: ' + usedNow.join(', '));
     await page.evaluate(() => document.exitPointerLock());
     await sleep(200);
     await action('failRun');
