@@ -3,11 +3,12 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { sceneFiles } from './scene-files.mjs';
+import { iconFiles } from './icon-files.mjs';
 import { sampleFiles } from './sample-files.mjs';
 
 const root = process.argv[2] ?? 'dist';
 const required = [
-  ...sampleFiles, ...sceneFiles,
+  ...sampleFiles, ...sceneFiles, ...iconFiles,
   'LICENSES/MIT-earshot.txt',
   'LICENSES/MIT-combat-vfx.txt',
   'index.html',
@@ -24,12 +25,13 @@ let bytes = 0;
 async function walk(dir = '') {
   for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
     const name = dir + entry.name;
+    if (/\.map$/i.test(name)) { errors.push(`sourcemap is forbidden: ${name}`); continue; }
     if (entry.name.startsWith('.')) errors.push(`dotfile: ${name}`);
-    if (entry.isDirectory() && (name === 'build' || name === 'LICENSES' || name === 'sfx' || name === 'scenes')) await walk(name + '/');
+    if (entry.isDirectory() && (name === 'build' || name === 'LICENSES' || name === 'sfx' || name === 'scenes' || name === 'assets' || name === 'assets/icons')) await walk(name + '/');
     else if (entry.isFile() && (required.includes(name) || name.startsWith('LICENSES/'))) {
       files.add(name);
       bytes += (await stat(join(root, name))).size;
-    } else errors.push(/\.map$/i.test(name) ? `sourcemap is forbidden: ${name}` : `unexpected entry: ${name}`);
+    } else errors.push(`unexpected entry: ${name}`);
   }
 }
 

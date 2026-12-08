@@ -15,6 +15,7 @@ const types = {
   '.css': 'text/css',
   '.map': 'application/json',
   '.ogg': 'audio/ogg',
+  '.webp': 'image/webp',
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',

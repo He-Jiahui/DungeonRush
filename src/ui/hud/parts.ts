@@ -1,5 +1,6 @@
 import {hostileMark} from '../../view/cues';
 import {VERB_PATH} from '../../data/verbGlyphs';
+import { iconArt } from '../iconArt';
 import { abilityName, initial, statusName } from '../content';
 import { getLocale } from '../../i18n';
 import { t as tr } from '../../i18n';
@@ -164,6 +165,8 @@ export class CastBar {
       this.lastAbility = act.abilityId;
       const def = findAbility(e, act.abilityId);
       this.name.set(abilityName(def ?? act.abilityId));
+      this.name.el.querySelector('.dr-art')?.remove();
+      if (act.abilityId.startsWith('boss.')) this.name.el.prepend(iconArt('skill.' + act.abilityId, def?.icon));
       const kick = !!def?.interruptible;
       this.glyph.style.display = e.team === 'hostile' ? '' : 'none';
       if (e.team === 'hostile')
@@ -175,7 +178,7 @@ export class CastBar {
   }
 }
 
-interface StatusLook { icon: string; name: string; debuff: boolean; primer: boolean; enrage: boolean }
+interface StatusLook { icon: string; name: string; debuff: boolean; dispellable: boolean; primer: boolean; enrage: boolean }
 const LOOK = new Map<string, StatusLook>();
 const PRIMER_GLYPH: Record<string, string> = { sunder: '\u{1F528}', ignite: '\u{1F525}', chill: '\u2744\uFE0F', mark: '\u{1F3AF}', shock: '\u26A1' };
 
@@ -190,17 +193,18 @@ export function statusLook(id: string): StatusLook {
       icon: d.icon ?? (d.primer ? PRIMER_GLYPH[d.primer] : undefined) ?? initial(name),
       name,
       debuff: d.kind === 'debuff',
+      dispellable: !!d.dispellable,
       primer: !!d.primer,
       enrage: d.vfx === 'enrage' || !!d.tags?.includes('enrage'),
     };
   } else {
-    look = { icon: '\u2022', name: prettyId(id), debuff: false, primer: false, enrage: false };
+    look = { icon: '\u2022', name: prettyId(id), debuff: false, dispellable: false, primer: false, enrage: false };
   }
   LOOK.set(cacheKey, look);
   return look;
 }
 
-interface StatusSlot { el: HTMLElement; icon: Txt; stacks: Txt; time: CooldownTxt; id: string }
+interface StatusSlot { el: HTMLElement; icon: HTMLElement; stacks: Txt; time: CooldownTxt; id: string }
 
 /** pooled status icons (icon, stacks, remaining seconds) */
 export class StatusStrip {
@@ -223,10 +227,11 @@ export class StatusStrip {
         const slot = this.slot(n++);
         if (slot.id !== s.id) {
           slot.id = s.id;
-          slot.icon.set(look.icon);
+          slot.icon.replaceChildren(iconArt('status.' + s.id, look.icon));
           slot.el.title = look.name;
           flag(slot.el, 'is-debuff', look.debuff);
           flag(slot.el, 'is-primer', look.primer);
+          flag(slot.el, 'is-dispellable', look.dispellable);
         }
         slot.stacks.set(s.stacks > 1 ? String(s.stacks) : '');
         slot.time.set(Number.isFinite(s.timeLeft) && s.timeLeft < 60 ? s.timeLeft : -1);
@@ -245,7 +250,7 @@ export class StatusStrip {
       const time = h('span', { class: 'dr-st-time' });
       const el = h('span', { class: 'dr-st' }, icon, stacks, time);
       this.el.appendChild(el);
-      s = { el, icon: new Txt(icon), stacks: new Txt(stacks), time: new CooldownTxt(new Txt(time)), id: '' };
+      s = { el, icon, stacks: new Txt(stacks), time: new CooldownTxt(new Txt(time)), id: '' };
       this.pool[i] = s;
     }
     return s;

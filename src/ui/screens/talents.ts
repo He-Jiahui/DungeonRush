@@ -1,3 +1,4 @@
+import { iconArt } from '../iconArt';
 import { branchName, className, talentDesc, talentName } from '../content';
 import { t as tr } from '../../i18n';
 import { renderMsg } from '../../i18n/messages';
@@ -43,7 +44,7 @@ function talentTip(v: TalentView, cls: { talents: TalentDef[] }): HTMLElement {
   const req = v.def.requires ? cls.talents.find((t) => t.id === v.def.requires) : undefined;
   return h('div', { class: 'dr-tip-body' },
     h('div', { class: 'dr-tip-head' },
-      h('span', { class: 'dr-tip-icon' }, v.def.icon ?? '\u2726'),
+      h('span', { class: 'dr-tip-icon' }, iconArt('talent.' + v.def.id, v.def.icon ?? '\u2726')),
       h('span', { class: 'dr-tip-title' }, talentName(v.def)),
       h('span', { class: 'dr-tip-rank' }, v.rank + ' / ' + v.def.maxRank),
     ),
@@ -117,7 +118,7 @@ export function buildTalents(ctx: UiCtx, state: HubState, refresh: () => void): 
           },
           onpointerenter: () => fillInspector(v),
         },
-        h('span', { class: 'dr-talent-icon', 'aria-hidden': 'true' }, v.def.icon ?? '\u2726'),
+        h('span', { class: 'dr-talent-icon', 'aria-hidden': 'true' }, iconArt('talent.' + v.def.id, v.def.icon ?? '\u2726')),
         h('span', { class: 'dr-talent-name' }, talentName(v.def)),
         pips);
         ctx.tip.bind(node, () => talentTip(v, cls));

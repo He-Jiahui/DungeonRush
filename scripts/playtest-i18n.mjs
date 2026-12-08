@@ -45,8 +45,8 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
         const node=walker.currentNode, el=node.parentElement, text=node.textContent.trim();
         if(!el.checkVisibility() || !text || text.includes('⟦') && text.includes('⟧') || !/[A-Za-z]/.test(text)) continue;
         // Brand, physical controls, endonyms, fixed Roman tiers and compact meter suffixes.
-        // A class badge is one glyph derived from its adjacent localized class label.
-        if(el.matches('.dr-role-card .dr-role-badge[aria-hidden="true"]')) {
+        // Only a failed crest image may show the initial of the adjacent localized class label.
+        if(!el.style.backgroundImage && el.matches('.dr-role-card .dr-role-badge .dr-art[data-icon^="class.crest."]')) {
           const label=el.closest('.dr-role-card').querySelector('.dr-role-name').textContent;
           if(label.startsWith('⟦') && text===Array.from(label.slice(1))[0]?.toUpperCase()) continue;
         }

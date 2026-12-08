@@ -77,6 +77,7 @@ export function presetPanel(
   };
   if(editing && (cls.key==='ashbinder'||cls.key==='hawkreeve')){field.append(preview);updatePreview();}
   const controls: { setValue(value: string): void }[] = [];
+  const art = ids.map(id => h('span', null, abilityGlyph(abilityDef(id))));
   ids.forEach((_, i) => {
     const id = ids[i],
       def = id && abilityDef(id);
@@ -93,12 +94,15 @@ export function presetPanel(
         if (other >= 0 && other !== i) {
           ids[other] = ids[i];
           controls[other].setValue(ids[other] ?? '');
+          art[other].replaceChildren(abilityGlyph(abilityDef(ids[other])));
         }
-        ids[i] = value;updatePreview();
+        ids[i] = value;
+        art[i].replaceChildren(abilityGlyph(abilityDef(ids[i])));
+        updatePreview();
       },
     });
     controls.push(strip);
-    field.append(h('div', null, title, ' ', h('kbd', null, ctx.app.input.label(slot)), strip.el));
+    field.append(h('div', null, h('span', {class:'dr-choice-name'}, art[i], title, h('kbd', null, ctx.app.input.label(slot))), strip.el));
   });
   if (!editing) {
     field.append(

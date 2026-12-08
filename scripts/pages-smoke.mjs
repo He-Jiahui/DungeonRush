@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 import { chromium } from 'playwright-core';
 import { sceneFiles } from './scene-files.mjs';
+import { atlasFiles } from './icon-files.mjs';
 import { sampleFiles } from './sample-files.mjs';
 
 if (process.argv.length > 2) throw new Error('Local smoke only. Use BASE=/ or BASE=/DungeonRush/.');
@@ -39,8 +40,8 @@ try {
       const expected = [[200, document], [200, base + 'build/main.js'], [200, base + 'tuning.json']];
       if (redirect) expected.push([301, path]);
       // Audio cues load on demand after a user gesture, from the same static mount.
-      const samples = new Set([...sampleFiles,...sceneFiles].map(file => origin + base + file));
-      const allowed = new Set([...expected.map(([, p]) => origin + p), ...samples]);
+      const media = new Set([...sampleFiles, ...sceneFiles, ...atlasFiles].map(file => origin + base + file));
+      const allowed = new Set([...expected.map(([, p]) => origin + p), ...media]);
       await context.route('**/*', (route) => {
         if (allowed.has(route.request().url())) return route.continue();
         errors.push('unexpected request: ' + route.request().url());
@@ -146,11 +147,12 @@ try {
           console.log('Offline Hoarfrost borrowed Trailing Star, selected Hybrid, and jumped.');
         }
       }
+      await page.waitForFunction(() => [...document.querySelectorAll('.dr-art[data-icon]')].some(el => el.style.backgroundImage && !el.textContent));
       assert.deepEqual(errors, []);
       const format = ([status, url]) => `${status} ${url}`;
-      for (const [status,url] of responses.filter(([,url]) => samples.has(url))) assert.equal(status,200,url);
+      for (const [status,url] of responses.filter(([,url]) => media.has(url))) assert.equal(status,200,url);
       if (!partySize && !redirect) assert.ok(responses.some(([,url]) => url === origin + base + 'sfx/confirm.ogg'));
-      assert.deepEqual(responses.filter(([,url]) => !samples.has(url)).map(format).sort(), expected.map(([s, p]) => format([s, origin + p])).sort());
+      assert.deepEqual(responses.filter(([,url]) => !media.has(url)).map(format).sort(), expected.map(([s, p]) => format([s, origin + p])).sort());
       console.log(`${path}: ${partySize ? `run with ${partySize} player(s) including AI` : 'hub'}; ` +
         responses.map(([s, u]) => `${s} ${u.slice(origin.length)}`).join(', ') + '; no errors or sockets');
     } finally { await context.close(); }

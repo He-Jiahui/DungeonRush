@@ -1,4 +1,4 @@
-/** The whole UI stylesheet, injected once as a single <style> element (no external fonts or images). */
+/** The whole UI stylesheet, injected once as a single <style> element (locally packaged art). */
 export const CSS_TEXT = String.raw`.dr{--font-ui:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC","Source Han Sans SC",sans-serif;
 --font-display:Georgia,"Palatino Linotype","Book Antiqua",serif;--bg:#07080c;--glass:rgba(15,17,25,.80);--glass2:rgba(22,25,36,.90);--glass3:rgba(30,34,48,.92);--line:rgba(255,226,170,.13);--line2:rgba(255,226,170,.30);
 --text:#ece7dc;--muted:#a7a194;--dim:#6f6b63;--gold:#e6b45a;--gold2:#ffd98f;--danger:#ff5a36;--warn:#ffb340;--good:#5fd6b4;--kick:#4fe0ff;
@@ -411,10 +411,10 @@ background:linear-gradient(180deg,rgba(var(--accent-rgb),.10),transparent 35%),v
  .dr-leash{display:flex;gap:4px;justify-content:center}.dr-leash[hidden]{display:none}
 .dr-fiend{position:relative;width:28px;height:28px;box-sizing:border-box;border:1px solid #687476;border-radius:6px;color:#bec9bf;background:#20272b;opacity:.45;display:grid;place-items:center;font-size:15px;line-height:1;overflow:hidden}
 .dr-fiend.is-lit{opacity:1;border-color:#b8d2c8}.dr-fiend.is-fed{box-shadow:inset 0 0 0 2px #efba70}.dr-fiend b,.dr-fiend sup,.dr-fiend small{position:absolute;font-size:10px;color:white;text-shadow:0 1px 2px black}.dr-fiend b{top:1px;left:1px}.dr-fiend sup{top:1px;right:1px}.dr-fiend small{bottom:3px;right:2px}.dr-fiend i{position:absolute;height:2px;bottom:0;left:0;background:#e0cc9b}.dr-fiend.is-ending{animation:dr-leash-end 1s ease-in-out infinite alternate}@keyframes dr-leash-end{to{opacity:.55}}@media(prefers-reduced-motion:reduce){.dr-fiend.is-ending{animation:none;border-style:dashed}}
-.dr-gauge{display:flex;gap:.25em}.dr-gauge[hidden]{display:none}.dr-gauge i{width:.9em;height:.9em;box-sizing:border-box;border:1px solid var(--res);border-radius:50%;background:#17191c}.dr-gauge i.on{background:var(--res)}
+.dr-gauge{display:flex;gap:.25em;align-items:center}.dr-gauge[hidden]{display:none}.dr-gauge i{width:.9em;height:.9em;box-sizing:border-box;border:1px solid var(--res);border-radius:50%;background:#17191c}.dr-gauge i.on{background:var(--res)}
 .dr-res-fill{background:linear-gradient(180deg,color-mix(in srgb,var(--res) 70%,#fff),var(--res))}
 .dr-res-name,.dr-res .dr-res-text{position:absolute;top:50%;transform:translateY(-50%);font-size:max(14px,.9em);font-weight:700;text-shadow:0 0 2px #000,0 0 4px #000,0 1px 2px #000}
-.dr-res-name:before{content:'◆ ';color:var(--res)}
+
 .dr-res-name{left:.5em;text-transform:uppercase}
 .dr-res-text{right:.5em}
 .dr-statuses{display:flex;flex-wrap:wrap;gap:.25em;justify-content:center;min-height:0}
@@ -429,7 +429,7 @@ background:linear-gradient(180deg,rgba(var(--accent-rgb),.10),transparent 35%),v
 .dr-fail{min-height:1.2em;font-size:.82em;font-weight:700;color:#ff9b80;text-shadow:0 1px 3px #000}
 .dr-actionbar{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(36em,96vw);gap:.25em}
 .dr-skill-tags .dr-skill-chip:nth-child(n+4),.dr-more-small{display:none}
-@media(max-width:560px){.dr-skill-tags .dr-skill-chip:nth-child(n+3),.dr-more-wide{display:none}.dr-more-small{display:inline}.dr-res .dr-res-name{font-size:0}.dr-res .dr-res-name:before{font-size:14px}.dr-res .dr-res-text{font-size:12px}}
+@media(max-width:560px){.dr-skill-tags .dr-skill-chip:nth-child(n+3),.dr-more-wide{display:none}.dr-more-small{display:inline}.dr-res .dr-res-name{font-size:0}.dr-res .dr-res-name .dr-art{font-size:14px}.dr-res .dr-res-text{font-size:12px}}
 .dr-skill{min-width:0;display:flex;flex-direction:column;align-items:center}
 .dr-skill-captions{display:grid;align-items:start;width:100%;margin-top:.6em}
 .dr-skill-tags{grid-area:1/1;display:flex;flex-wrap:wrap;gap:2px;justify-content:center;align-content:start}
@@ -721,4 +721,22 @@ color:var(--good);font-size:.72em;font-weight:900;letter-spacing:.25em;text-tran
 @media(max-width:1050px){.dr-hud-tally{width:min(13em,38vw);bottom:calc(var(--pad) + 9em)}}
 @media(max-width:560px){.dr-hud-tally,.dr-tally-recap{display:none}}
 .dr-tally-member{font:inherit;color:inherit;background:transparent;border:0;text-align:start;padding:0;cursor:pointer}.dr-tally-rate{display:block;position:relative;font-size:.74em}.dr-result-tally,.dr-result-tally>*,.dr-tally-scroll{min-width:0;max-width:100%}.dr-tally-details[hidden],.dr-tally-slip[hidden]{display:none}
+/* Sprites do not participate in hit testing. Cooldown, stack and binding overlays stay above the painting. */
+.dr-art{display:inline-grid;place-items:center;vertical-align:middle;flex:none;width:1.4em;height:1.4em;background-repeat:no-repeat;pointer-events:none}
+.dr-slot-icon,.dr-st-icon{display:grid;place-items:center;width:100%;height:100%}
+.dr-slot-icon .dr-art,.dr-kit-icon>.dr-art,.dr-item-glyph>.dr-art,.dr-role-badge>.dr-art,.dr-talent-icon>.dr-art,.dr-st-icon>.dr-art{width:100%;height:100%}
+.dr-tip-icon>.dr-art,.dr-seg-btn>.dr-art{width:24px;height:24px}
+.dr-kit-icon,.dr-slot,.dr-role-badge,.dr-role-card .dr-role-badge,.dr-talent-icon,.dr-talent.is-maxed .dr-talent-icon{background:#465262}
+.dr-art[data-icon^="skill."]{background-color:var(--school-tile,#515965);border-radius:14%}
+.dr-item-glyph,.dr-item .dr-item-glyph{position:relative;box-sizing:border-box;border:var(--grade-width,1px) var(--grade-line,solid) var(--rar,#87939b);border-radius:var(--grade-radius,18%);background:color-mix(in srgb,var(--rar,#718092) 20%,#30383f)}
+.dr-r-common{--grade-radius:18%}.dr-r-rare{--grade-radius:4%;--grade-width:2px}.dr-r-epic{--grade-radius:18% 4%;--grade-width:3px;--grade-line:double}.dr-r-mythic{--grade-radius:4% 24%;--grade-width:3px;--grade-line:double}
+.dr-st,.dr-st.is-debuff,.dr-st.is-primer{isolation:isolate;border:0;border-radius:0;background:none;box-shadow:none}
+.dr-st:before{content:'';position:absolute;inset:0;z-index:-1;border-radius:22%;background:#394c4c;border:1px solid #65cbaa}
+.dr-st.is-debuff:before,.dr-st.is-primer:before{border-radius:0;clip-path:polygon(22% 0,78% 0,100% 22%,100% 78%,78% 100%,22% 100%,0 78%,0 22%);background:#6d433b;border-color:#f7987e}
+.dr-st.is-dispellable .dr-st-icon{border-bottom:2px dotted #f9dfac}
+.dr-st.is-primer:after{content:'';position:absolute;right:1%;top:2%;width:32%;height:32%;background:#ffe092;clip-path:polygon(0 0,100% 100%,0 100%);pointer-events:none}
+.dr-res-name .dr-art,.dr-cast-name .dr-art,.dr-tally-name .dr-art{width:1.15em;height:1.15em;margin-right:.2em}
+.dr-affix-icon .dr-art,.dr-run-affix .dr-art,.dr-tip-icon .dr-art,.dr-seg-glyph .dr-art{background-color:#505864;border-radius:15%}
+.dr-choice-name{display:inline-flex;align-items:center;gap:.45em}.dr-choice-name .dr-art{width:24px;height:24px}
+.dr-set-row.dr-loadout-choice{grid-template-columns:max-content minmax(0,1fr);grid-template-areas:none}.dr-loadout-choice>select{min-width:0;width:100%}
 `;

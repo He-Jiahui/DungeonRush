@@ -1,4 +1,5 @@
 import {pips} from '../beatLabels';
+import { iconArt } from '../iconArt';
 import { getBlueprint } from '../../run/dungeons';
 import { onPatch,chalkAt } from '../../run/roadFloors';
 import { affixDesc, affixName, roomName, roomZone } from '../content';
@@ -84,7 +85,7 @@ export class RunPanel {
     this.deathLimit = -1;
     this.deathCount = -1;
     this.affixes.replaceChildren(...session.run.affixes.map((a) => {
-      const chip = h('span', { class: 'dr-run-affix', tabindex: '-1', 'aria-label': affixName(a) + ': ' + affixDesc(a) }, a.icon ?? '\u2726');
+      const chip = h('span', { class: 'dr-run-affix', tabindex: '-1', 'aria-label': affixName(a) + ': ' + affixDesc(a) }, iconArt(a.id, a.icon ?? '\u2726'));
       this.ctx.tip.bind(chip, () => h('div', { class: 'dr-tip-body' }, h('div', { class: 'dr-tip-title' }, affixName(a)), h('p', { class: 'dr-tip-text' }, affixDesc(a))));
       return chip;
     }));
