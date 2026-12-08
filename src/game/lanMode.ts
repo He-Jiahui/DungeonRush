@@ -60,6 +60,7 @@ export class LanMode {
       },
     );
     this.panel = new LanPanel({
+      sfx: name => app.audio.ui(name),
       profile: () => app.profile,
       send: (m) => {
         if (m.type === 'aiClass') this.pendingPicks.set(m.seat, {classKey:m.classKey,spec:m.spec});

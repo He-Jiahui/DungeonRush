@@ -48,7 +48,7 @@ class App implements IApp {
       return;
     }
     if (this.lan) { this.lan.open(); return; }
-    this.offlinePanel ??= new lanModules!.LanPanel({profile:()=>this.profile,send:()=>{},join:()=>{},edit:()=>{},back:()=>this.offlinePanel!.hide()});
+    this.offlinePanel ??= new lanModules!.LanPanel({sfx:name=>this.audio.ui(name),profile:()=>this.profile,send:()=>{},join:()=>{},edit:()=>{},back:()=>this.offlinePanel!.hide()});
     root.append(this.offlinePanel.el);
     this.offlinePanel.form('local','','');
   }

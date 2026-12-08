@@ -3,14 +3,13 @@
  * focusable control in the pressed direction inside the active screen. Range inputs keep their arrows.
  */
 
-const FOCUSABLE = 'button:not([disabled]), [tabindex="0"], input:not([disabled]), select:not([disabled])';
+const FOCUSABLE = 'button:not([disabled]), [tabindex="0"], input:not([disabled])';
 
 export function arrowNavigate(e: KeyboardEvent, scope: HTMLElement): boolean {
   const dir = e.key === 'ArrowUp' ? 0 : e.key === 'ArrowRight' ? 1 : e.key === 'ArrowDown' ? 2 : e.key === 'ArrowLeft' ? 3 : -1;
   if (dir < 0 || e.altKey || e.ctrlKey || e.metaKey) return false;
   const active = document.activeElement as HTMLElement | null;
   if (active instanceof HTMLInputElement && active.type === 'range' && (dir === 1 || dir === 3)) return false;
-  if (active instanceof HTMLSelectElement) return false;
   const items = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === active);
   if (!items.length) return false;
   if (!active || !scope.contains(active)) {

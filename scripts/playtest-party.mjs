@@ -1,7 +1,7 @@
 // Check the production picker, HUD and results with isolated storage at both supported desktop sizes.
 export async function pickCompanion(page,seat,cls) {
-  const select=page.locator(`select[data-k="comp-${seat}"]`);
-  if (await select.count()) await select.selectOption(`${cls}:0`);
+  const group=page.locator(`[data-k="comp-${seat}"]`);
+  if (await group.count()) await group.locator(`[data-value="${cls}:0"]`).click();
   else await page.locator(`[data-k="comp-${seat}-${cls}"]`).click();
 }
 
@@ -19,7 +19,7 @@ export async function partyLayouts(browser, url, out, check, errors) {
       if (locale === 'en') {
         const rows = page.locator('.dr-comp-row');
         const labels = await rows.locator('.dr-comp-seat').allTextContents();
-        const groups = await rows.locator('select,[role="radiogroup"]').evaluateAll(gs => gs.map(g => g.getAttribute('aria-label')));
+        const groups = await rows.locator('[role="radiogroup"]').evaluateAll(gs => gs.map(g => g.getAttribute('aria-label')));
         check('three DPS seats are numbered in picker and accessible labels', [1,2,3].every(i => labels[i]?.endsWith('DPS '+i) && groups[i]===`DPS ${i} companion`));
       }
       await pickCompanion(page,'dps','rogue');
@@ -38,7 +38,7 @@ export async function partyLayouts(browser, url, out, check, errors) {
         const panel = document.querySelector('.dr-setup'), rows = [...panel.querySelectorAll('.dr-comp-row')];
         const issues = rows.length === 4 ? [] : ['expected four rows'];
         const box = panel.getBoundingClientRect();
-        for (const node of [...panel.querySelectorAll('.dr-comp-seat,.dr-comp-row button,.dr-comp-row select,[data-k="start"]')]) {
+        for (const node of [...panel.querySelectorAll('.dr-comp-seat,.dr-comp-row button,[data-k="start"]')]) {
           panel.scrollTop += node.getBoundingClientRect().top - box.top - panel.clientHeight / 2;
           const r = node.getBoundingClientRect();
           if (r.top < Math.max(0,box.top)-1 || r.bottom > Math.min(innerHeight,box.bottom)+1 || r.left < Math.max(0,box.left)-1 || r.right > Math.min(innerWidth,box.right)+1 || node.scrollWidth > node.clientWidth+1) issues.push(node.textContent.trim());

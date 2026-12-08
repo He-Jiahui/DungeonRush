@@ -45,7 +45,7 @@ export class PauseScreen {
     this.render();
     const body=this.el.querySelector('.dr-sub-body');
     if(body) body.scrollTop=scroll;
-    this.el.querySelector<HTMLElement>('[data-k="set-locale"]')?.focus({preventScroll:true});
+    this.el.querySelector<HTMLElement>('[data-k="set-locale"] .is-on')?.focus({preventScroll:true});
   }
 
   private render(): void {

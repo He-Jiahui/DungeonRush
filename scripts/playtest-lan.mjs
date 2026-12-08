@@ -62,7 +62,7 @@ try {
   await a.locator('[data-lan-seat=tank]').getByRole('button', {name:'Request swap'}).click();
   await b.getByRole('button', {name:'Accept', exact:true}).click();
   await b.locator('[data-pick=healer]').waitFor();
-  assert.equal(await b.locator('[data-pick=healer]').inputValue(), 'paladin:2');
+  assert.equal(await b.locator('[data-pick=healer]').locator('[aria-selected=true]').getAttribute('data-value'), 'paladin:2');
   for (const [name, types] of [['Orrin',['sit','swap']],['Maelis',['sit','answer']]]) {
     for (const type of types) {
       const message = sent.get(name).find(m=>m.type===type);
@@ -80,9 +80,7 @@ try {
       ['dps2', 'rogue'],
       ['dps3', 'mage'],
     ]) {
-      const pick = document.querySelector(`[data-pick=${seat}]`);
-      pick.value = cls;
-      pick.dispatchEvent(new Event('change', { bubbles: true }));
+      document.querySelector(`[data-pick=${seat}] [data-value="${cls}"]`).click();
     }
   });
   await a.waitForFunction(() => {
@@ -95,14 +93,17 @@ try {
     'mage',
   );
   const dungeonId=process.argv[2]??'dg.emberfall';
-  await a.getByRole('combobox',{name:'Dungeon',exact:true}).selectOption(dungeonId);
+  const dungeon = page => page.getByRole('tablist',{name:'Dungeon',exact:true});
+  assert.ok(await dungeon(b).getByRole('tab').count() > 0);
+  assert.equal(await dungeon(b).locator('button:enabled').count(), 0);
+  await dungeon(a).locator(`[data-value="${dungeonId}"]`).click();
   const ranged = ['ashbinder', 'snarewright', 'galecarver'];
   const seats = ['dps', 'dps2', 'dps3'];
   for (const [i, seat] of seats.entries()) {
     const pick = a.locator(`[data-pick=${seat}]`);
-    const options = await pick.locator('option').evaluateAll(nodes => nodes.map(n => n.value));
+    const options = await pick.getByRole('tab').evaluateAll(nodes => nodes.map(n => n.dataset.value));
     assert.ok(ranged.every(cls => options.includes(cls)), seat + ' offers all ranged classes');
-    await pick.selectOption(ranged[i]+[':1',':2',':2'][i]);
+    await pick.locator(`[data-value="${ranged[i]}:${[1,2,2][i]}"]`).click();
     await b.waitForFunction(([s, cls]) => document.querySelector(`[data-lan-seat=${s}]`).textContent.toLowerCase().includes(cls), [seat, ranged[i]]);
   }
   await a.waitForFunction(()=>{

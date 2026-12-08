@@ -1,3 +1,4 @@
+import { choiceStrip } from '../choiceStrip';
 import type {ClassDef,SpecDef,SlotKey} from '../../core/types';
 import {specsFor,validateLoadout} from '../../core/specs';
 import {playerAbilityResolver} from '../../meta/progression';
@@ -20,16 +21,22 @@ export function specEditor(ctx:UiCtx,cls:ClassDef,active:SpecDef,refresh:()=>voi
   const editor=h('fieldset',{class:'dr-set-group'},h('legend',null,t('loadout.title')),picker);
   if(ids.length===4){
     for(let i=0;i<4;i++){
-      const select=h('select',{'aria-label':slotName(`a${i+1}` as SlotKey),'data-k':`loadout-${i+1}`});
-      for(const s of [active,...specs.filter(s=>s!==active)]){
-        const group=h('optgroup',{label:specName(cls,s)});
-        for(const id of s.pool){const next=[...ids];const old=next.indexOf(id);if(old>=0)next[old]=ids[i];next[i]=id;
-          const valid=validateLoadout(cls,active.index,next).ok;
-          group.append(h('option',{value:id,disabled:!valid,title:valid?abilityDesc(getAbility(id)):t('loadout.minCurrent',{spec:name})},abilityName(id)));}
-        select.append(group);
-      }
-      select.value=ids[i];select.onchange=()=>{const next=[...ids],old=next.indexOf(select.value);if(old>=0)next[old]=ids[i];next[i]=select.value;edit(active,next);};
-      editor.append(h('label',{class:'dr-set-row'},slotName(`a${i+1}` as SlotKey),select));
+      const label = slotName(`a${i+1}` as SlotKey);
+      const swapped = (id: string) => {
+        const next = [...ids], old = next.indexOf(id);
+        if (old >= 0) next[old] = ids[i];
+        next[i] = id;
+        return next;
+      };
+      const strip = choiceStrip(ctx, { kind: 'segments', key: `loadout-${i+1}`, label, value: ids[i],
+        options: [active,...specs.filter(s => s !== active)].flatMap(s => s.pool.map(id => {
+          const valid = validateLoadout(cls, active.index, swapped(id)).ok;
+          return { value: id, label: abilityName(id), group: specName(cls,s), disabled: !valid,
+            title: valid ? abilityDesc(getAbility(id)) : t('loadout.minCurrent', {spec:name}) };
+        })),
+        onPick: id => edit(active, swapped(id)),
+      });
+      editor.append(h('div', {class:'dr-choice-field'}, label, strip.el));
     }
     editor.append(h('small',null,t('loadout.count',{spec:name,n:ids.filter(id=>active.pool.includes(id)).length})),h('button',{type:'button',class:'dr-btn',onclick:()=>edit(active,active.defaultLoadout)},t('loadout.recommended')));
   }

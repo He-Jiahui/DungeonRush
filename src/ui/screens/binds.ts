@@ -1,3 +1,4 @@
+import { choiceFocus, choiceStrip } from '../choiceStrip';
 import type { Settings } from '../../core/types';
 import { ACTIONS, MODES, bindingsFor, codeLabel, rebind, toCustom, type Action } from '../../input/bindings';
 import { t } from '../../i18n';
@@ -20,11 +21,15 @@ export function bindEditor(ctx:UiCtx) {
   const panel=h('fieldset',{class:'dr-set-group'});
   function render(){
     const settings=ctx.app.profile.settings,current=settings.bindMode??'classic',map=bindingsFor(settings),custom=toCustom(map);
-    const select=h('select',{'aria-label':t('settings.bindMode')},MODES.map(m=>h('option',{value:m},t(`settings.bindMode.${m}`))));
-    select.value=current;
+    const restore = choiceFocus(panel);
     const change=(patch:Partial<Settings>)=>{ctx.app.updateSettings(patch);render();};
-    select.onchange=()=>{const mode=MODES.find(m=>m===select.value)!;change({bindMode:mode,customBinds:mode==='custom'?custom:undefined});};
-    panel.replaceChildren(h('legend',null,t('settings.controls')),h('label',{class:'dr-set-row'},t('settings.bindMode'),select));
+    const label = t('settings.bindMode');
+    const layout = choiceStrip(ctx, { kind: 'segments', key: 'bind-mode', label, value: current,
+      options: MODES.map(value => ({value, label: t(`settings.bindMode.${value}`)})),
+      onPick: mode => change({bindMode:mode, customBinds:mode==='custom'?custom:undefined}),
+    });
+    panel.replaceChildren(h('legend',null,t('settings.controls')), h('div',{class:'dr-choice-field'},label,layout.el));
+    restore?.();
     if(current==='classic'||current==='numbers')panel.append(h('small',null,t('settings.bind.stickyNote')));
     if(current!=='custom')return;
     for(const action of ACTIONS){

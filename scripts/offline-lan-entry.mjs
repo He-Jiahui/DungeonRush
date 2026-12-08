@@ -10,14 +10,14 @@ try {
     execFileSync(process.execPath, ['scripts/build.mjs', ...(pages ? ['--pages'] : [])], {
       env: { ...process.env, DR_DIST: dir },
     });
-    const bundle = await readFile(dir + '/build/main.js', 'utf8');
     if (pages) {
-      assert.doesNotMatch(bundle, /WebSocket|\/ws\b/);
+      // Match the endpoint, not division by a minified identifier (e.g. total/ws.length).
+      const transport = /WebSocket|\/ws(?=["'`/?#\s]|$)/;
       for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
         if (!entry.isFile()) continue;
         const path = entry.parentPath + '/' + entry.name;
         assert.ok(!path.endsWith('.map'), path);
-        assert.doesNotMatch(await readFile(path, 'utf8'), /WebSocket|\/ws\b/, path);
+        assert.doesNotMatch(await readFile(path, 'utf8'), transport, path);
       }
     }
     const port = 48000 + Math.floor(Math.random() * 12000),

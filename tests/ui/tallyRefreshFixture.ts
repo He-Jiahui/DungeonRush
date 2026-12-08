@@ -22,6 +22,7 @@ export function mount() {
   host.world.dealDamage(enemy.id, host.player, host.player.hp * 10, { raw: true });
   client.apply(parse(stringify(writer.snap(host, host.world.drainEvents(), true))));
   const ctx = {
+    sfx() {},
     app: {
       profile,
       input: { actionLabel: (key: string) => key },
@@ -43,6 +44,11 @@ export function mount() {
       client.apply(delta);
       ledger.refresh();
       return [before, client.tally!.revision];
+    },
+    closeFight() {
+      host.world.emit({type:'wipe'});
+      client.apply(parse(stringify(writer.snap(host, host.world.drainEvents(), true))));
+      ledger.refresh(true);
     },
     refreshDock() {
       dock.update(0.3, client, true);

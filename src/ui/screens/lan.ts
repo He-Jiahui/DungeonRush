@@ -1,3 +1,4 @@
+import { choiceFocus, choiceStrip } from '../choiceStrip';
 import { h } from '../dom';
 import { t } from '../../i18n';
 import { en } from '../../i18n/locales/en';
@@ -37,6 +38,7 @@ function preferredSeatPick(profile: Profile, seat: PartySeat): ClassPick {
     ?? picks.find(p => active(p) && saved(p)) ?? picks.find(saved) ?? {classKey:role, spec:0};
 }
 interface Actions {
+  sfx: (name: 'click') => void;
   profile: () => Profile;
   send: (m: ClientMessage) => void;
   join: (name: string, code: string) => void;
@@ -44,13 +46,14 @@ interface Actions {
   edit: () => void;
 }
 export class LanPanel {
-  readonly el = h('div', { class: 'dr-screen dr-pause', hidden: true });
+  readonly el = h('div', { class: 'dr-screen dr-pause dr-lan', hidden: true });
   id = 0;
   private state: LobbyState | null = null;
   private notice = '';
   private liveText = '';
   constructor(private a: Actions) {}
   private show(...children: (HTMLElement | null)[]) {
+    const restore = choiceFocus(this.el);
     const scroll = this.el.firstElementChild?.scrollTop ?? 0;
     this.el.hidden = false;
     const body = h(
@@ -62,12 +65,13 @@ export class LanPanel {
       ...children,
     );
     this.el.replaceChildren(body);
-    for (const input of body.querySelectorAll<HTMLElement>('select,input,option')) {
+    for (const input of body.querySelectorAll<HTMLElement>('input')) {
       input.style.backgroundColor = '#1b2430';
       input.style.color = '#f1efdf';
       input.style.colorScheme = 'dark';
     }
     body.scrollTop = scroll;
+    restore?.();
   }
   hide() {
     this.el.hidden = true;
@@ -146,11 +150,18 @@ export class LanPanel {
     const rows = PARTY_SEATS.map((seat) => {
       const label=seatLabel(seat), f=state.fielded[seat],holder=state.people.find(p=>p.seat===seat),own=holder?.id===me.id;
       const picks=picksForRole(seatRole(seat)).filter(p=>own||specOf(p).ai==='ready');
-      const picker=h('select',{'aria-label':own?t('lan.yourClass'):t('lan.aiPick',{seat:label}),'data-pick':seat},picks.map(p=>{
-        const c=getClass(p.classKey);return h('option',{value:p.spec===0?p.classKey:`${p.classKey}:${p.spec}`,selected:f.classKey===p.classKey&&f.spec===p.spec},className(c)+' · '+specName(c,specOf(p)));
-      }));
-      picker.onchange=()=>{const [key,i]=picker.value.split(':');const c=key as ClassKey,spec=Number(i??0) as 0|1|2;
-        if(own)sit(seat,{classKey:c,spec});else send({type:'aiClass',seat,classKey:c,spec});};
+      const picker = choiceStrip(this.a, { key: 'lan-pick-'+seat,
+        label: own ? t('lan.yourClass') : t('lan.aiPick',{seat:label}),
+        value: f.spec === 0 ? f.classKey : `${f.classKey}:${f.spec}`,
+        options: picks.map(p => ({ value: p.spec === 0 ? p.classKey : `${p.classKey}:${p.spec}`,
+          label: className(getClass(p.classKey))+' · '+specName(getClass(p.classKey),specOf(p)) })),
+        onPick: value => {
+          const [key,i] = value.split(':');
+          const pick = { classKey: key as ClassKey, spec: Number(i ?? 0) as ClassPick['spec'] };
+          if (own) sit(seat, pick); else send({type:'aiClass', seat, ...pick});
+        },
+      }).el;
+      picker.dataset.pick = seat;
       return h(
         'div',
         { 'data-lan-seat': seat, style: 'padding:.35rem 0;border-bottom:1px solid #4b515d' },
@@ -189,12 +200,12 @@ export class LanPanel {
           : null,
       );
     });
-    const ds = listDungeons(),
-      pick = h(
-        'select',
-        { 'aria-label': t('lan.dungeon'), disabled: !leader || !setup },
-        ds.map((d) => h('option', { value: d.id, selected: d.id === state.dungeonId }, dungeonName(d))),
-      ),
+    let dungeonId = state.dungeonId;
+    const updateSettings = () => send({ type: 'settings', dungeonId, depth: Number(depth.value) });
+    const pick = choiceStrip(this.a, { key: 'lan-dungeon', label: t('lan.dungeon'), value: state.dungeonId,
+      disabled: !leader || !setup, options: listDungeons().map(d => ({value:d.id, label:dungeonName(d)})),
+      onPick: value => { dungeonId = value; updateSettings(); },
+    }).el,
       depth = h('input', {
         type: 'number',
         min: 1,
@@ -203,8 +214,7 @@ export class LanPanel {
         'aria-label': t('lan.sealDepth'),
         disabled: !leader || !setup,
       });
-    pick.onchange = depth.onchange = () =>
-      send({ type: 'settings', dungeonId: pick.value, depth: Number(depth.value) });
+    depth.onchange = updateSettings;
     const other = state.people.find((p) => p.id === state.swap?.from);
     const target = other?.seat;
     this.show(
@@ -227,9 +237,9 @@ export class LanPanel {
       h('p', null, live ? t('lan.inherit') : leader ? t('lan.aiPicksLeader') : t('lan.aiPicksOther')),
       live ? h('p', { 'data-status': '1' }, this.liveText) : null,
       h(
-        'p',
+        'div',
         null,
-        pick,
+        t('lan.dungeon'), pick,
         ' ',
         t('lan.depth'),
         ' ',

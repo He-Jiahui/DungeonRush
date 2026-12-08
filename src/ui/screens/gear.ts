@@ -1,3 +1,4 @@
+import { choiceStrip } from '../choiceStrip';
 import { className, classText, itemName } from '../content';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
@@ -112,14 +113,10 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
         refresh();
       },
     }, f === 'all' ? tr('gear.all') : slotLabel(f))));
-  const sortSel = h('select', {
-    class: 'dr-select', 'aria-label': tr('gear.sort'), 'data-k': 'sort',
-    onchange: (e: Event) => {
-      state.gearSort = (e.target as HTMLSelectElement).value as GearSort;
-      ctx.sfx('click');
-      refresh();
-    },
-  }, (Object.keys(SORT_LABEL) as GearSort[]).map((k) => h('option', { value: k, selected: k === state.gearSort }, tr('gear.sort.by', { value: tr(SORT_LABEL[k]) }))));
+  const sort = choiceStrip(ctx, { kind: 'segments', key: 'sort', label: tr('gear.sort'), value: state.gearSort,
+    options: (Object.keys(SORT_LABEL) as GearSort[]).map(value => ({ value, label: tr('gear.sort.by', {value: tr(SORT_LABEL[value])}) })),
+    onPick: value => { state.gearSort = value; refresh(); },
+  });
   const visible = sortItems(p.inventory.filter((i) => state.gearFilter === 'all' || i.slot === state.gearFilter), state.gearSort);
   const grid = h('div', { class: 'dr-inv-grid' }, visible.map((it) => itemCell(ctx, it, {
     selected: it.uid === state.gearSelected,
@@ -130,7 +127,7 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
   })));
   if (!visible.length) grid.appendChild(h('p', { class: 'dr-muted dr-empty' }, p.inventory.length ? tr('gear.nothingInThisSlotYet') : tr('gear.yourBagIsEmptyLoot')));
   const inv = h('section', { class: 'dr-panel dr-inventory', 'aria-label': tr('gear.inventory') },
-    h('div', { class: 'dr-inv-head' }, filters, sortSel),
+    h('div', { class: 'dr-inv-head' }, filters, sort.el),
     h('div', { class: 'dr-inv-count dr-muted' }, tr('gear.ofItems', { visible: visible.length, p: p.inventory.length })),
     grid,
   );

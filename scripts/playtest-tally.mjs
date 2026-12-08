@@ -101,11 +101,18 @@ export async function tallyRefresh(browser, check) {
       await originalRecap.evaluate((el) => el.isConnected && el.open && el.querySelector('summary') === document.activeElement),
       await page.evaluate(() => document.activeElement.tagName),
     );
+    const focused = page.locator('[data-k=ledger-scope] [data-value=fight]');
+    await focused.focus();
+    const old = await focused.elementHandle();
+    await page.evaluate(() => window.fixture.closeFight());
+    check('Closing a fight adds its scope and restores keyboard focus on the replacement tab',
+      await page.locator('[data-k=ledger-scope] [role=tab]').count() > 2 &&
+      await old.evaluate(el => !el.isConnected) && await focused.evaluate(el => el === document.activeElement));
     for (const [mode, short, long] of [
       ['damage', 'DPS', 'damage per second'],
       ['healing', 'HPS', 'healing per second'],
     ]) {
-      await page.locator('[data-k=ledger-mode]').selectOption(mode);
+      await page.locator('[data-k=ledger-mode]').locator(`[data-value="${mode}"]`).click();
       await page.evaluate(() => window.fixture.refreshDock());
       const row = page.locator('.dr-tally-row:visible').first();
       const text = await row.innerText();

@@ -94,8 +94,8 @@ try {
   await late.getByRole('button', { name: 'Return to lobby' }).waitFor();
   const scores=async page=>{
     const scopes=page.locator('[data-k="result-scope"]');
-    const ids=await scopes.locator('option').evaluateAll(options=>options.map(o=>o.value));
-    assert.ok(ids.length>1);await scopes.selectOption(ids.at(-1));
+    const ids=await scopes.getByRole('tab').evaluateAll(options=>options.map(o=>o.dataset.value));
+    assert.ok(ids.length>1);await scopes.locator(`[data-value="${ids.at(-1)}"]`).click();
     return page.locator('.dr-meters .dr-meter-val').allTextContents();
   };
   assert.deepEqual(await scores(p),await scores(late));

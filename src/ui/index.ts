@@ -233,7 +233,9 @@ class Ui implements UiShell {
 
   private onKey(e: KeyboardEvent): void {
     if((e.target as HTMLElement|null)?.closest?.('[data-capturing]'))return;
-    const scope = this.activeScreen();
+    const scope = e.key.startsWith('Arrow') && !this.modal.open
+      ? this.root.querySelector<HTMLElement>('.dr-lan:not([hidden])') ?? this.activeScreen()
+      : this.activeScreen();
     if (!scope) return;
     if (e.key === 'Escape') {
       let handled = false;

@@ -1,3 +1,4 @@
+import { choiceStrip } from '../choiceStrip';
 import { specsFor } from '../../core/specs';
 import { chooseKit } from '../../meta/specPick';
 import { specName } from './specEditor';
@@ -45,46 +46,31 @@ export function presetPanel(
   };
   const button = (label: string, action: () => void, disabled = false) =>
     h('button', { type: 'button', class: 'dr-btn', disabled, onclick: action }, label);
-  const specSelect = h('select', {'data-k':'sortie-spec'}, specsFor(cls).map(s=>h('option',{value:String(s.index)},specName(cls,s))));
-  specSelect.value = String(index);
-  specSelect.onchange = () => {
-    const spec = specsFor(cls).find(s=>s.index===Number(specSelect.value));
-    if (spec && chooseKit(p,cls,spec.index).ok) { state.editPreset = undefined; commit(); }
-  };
-  const field = h(
-    'section',
-    { class: 'dr-panel dr-preset' },
-    h('label', null, t('skills.spec'), specSelect),
-  );
-  const picker = h(
-    'select',
-    {
-      'data-k': 'preset-select',
-      onchange: () => {
-        if (editing) {
-          state.editPreset = picker.value;
-          refresh();
-        } else if (usePreset(p, cls, picker.value)) commit();
-      },
+  const specs = specsFor(cls);
+  const spec = choiceStrip(ctx, { key: 'sortie-spec', label: t('skills.spec'), value: String(index),
+    options: specs.map(s => ({ value: String(s.index), label: specName(cls, s) })),
+    onPick: value => {
+      const next = specs.find(s => s.index === Number(value));
+      if (next && chooseKit(p, cls, next.index).ok) { state.editPreset = undefined; commit(); }
     },
-    h('option', { value: builtin }, t('skills.recommended')),
-    current.id.endsWith('#current') ? h('option',{value:current.id},t('skills.current')) : null,
-    list.map((pr) => h('option', { value: pr.id, disabled: !editing && !validSkills(cls, pr.skills,index) }, pr.name)),
-  );
-  picker.value = active;
-  field.append(h('label', null, t('skills.preset'), picker));
+  });
+  const picker = choiceStrip(ctx, { key: 'preset-select', label: t('skills.preset'), value: active,
+    options: [
+      { value: builtin, label: t('skills.recommended') },
+      ...(current.id.endsWith('#current') ? [{ value: current.id, label: t('skills.current') }] : []),
+      ...list.map(pr => ({ value: pr.id, label: pr.name, disabled: !editing && !validSkills(cls, pr.skills, index) })),
+    ],
+    onPick: value => {
+      if (editing) { state.editPreset = value; refresh(); }
+      else if (usePreset(p, cls, value)) commit();
+    },
+  });
+  const field = h('section', { class: 'dr-panel dr-preset' },
+    h('div', null, t('skills.spec'), spec.el), h('div', null, t('skills.preset'), picker.el));
   if (!editing && current.invalid)
     field.append(h('p', { role: 'status' }, t('skills.fallback', { name: current.invalid })));
-  const controls = ids.map((_, i) => {
-    const select = h(
-      'select',
-      { 'data-k': `skill-${i + 1}`, disabled: !user },
-      pool.map((id) => h('option', { value: id }, abilityName(id))),
-    );
-    select.value = ids[i] ?? '';
-    return select;
-  });
-  controls.forEach((select, i) => {
+  const controls: { setValue(value: string): void }[] = [];
+  ids.forEach((_, i) => {
     const id = ids[i],
       def = id && abilityDef(id);
     const title = t('skills.slot', { n: i + 1 });
@@ -93,15 +79,19 @@ export function presetPanel(
       return;
     }
     const slot = (['a1', 'a2', 'a3', 'a4'] as const)[i];
-    field.append(h('label', null, title, ' ', h('kbd', null, ctx.app.input.label(slot)), select));
-    select.onchange = () => {
-      const other = ids.indexOf(select.value);
-      if (other >= 0 && other !== i) {
-        ids[other] = ids[i];
-        controls[other].value = ids[other] ?? '';
-      }
-      ids[i] = select.value;
-    };
+    const strip = choiceStrip(ctx, { key: `skill-${i + 1}`, label: title, value: ids[i] ?? '', disabled: !user,
+      options: pool.map(id => ({ value: id, label: abilityName(id) })),
+      onPick: value => {
+        const other = ids.indexOf(value);
+        if (other >= 0 && other !== i) {
+          ids[other] = ids[i];
+          controls[other].setValue(ids[other] ?? '');
+        }
+        ids[i] = value;
+      },
+    });
+    controls.push(strip);
+    field.append(h('div', null, title, ' ', h('kbd', null, ctx.app.input.label(slot)), strip.el));
   });
   if (!editing) {
     field.append(

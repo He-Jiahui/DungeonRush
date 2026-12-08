@@ -70,7 +70,7 @@ try {
         assert.equal(await page.evaluate(() => window.__omGame.getState().run.classKey), cls);
       } else {
         await page.waitForFunction(() => window.__omGame?.getState().phase === 'hub', null, { timeout: 20000 });
-        const tabs = page.getByRole('tab');
+        const tabs = page.locator('.dr-hub-top').getByRole('tab');
         assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(n => n.firstChild.textContent)), ['Sortie','Class Skills','Talents','Gear','Records','Settings','How to Play']);
         assert.equal(await page.locator('[data-k="aiGear"]').count(), 0);
         assert.equal(await page.getByText(/every seated player's bag/i).count(), 0);
@@ -81,10 +81,12 @@ try {
         await page.getByRole('button',{name:'New preset',exact:true}).click();
         await page.getByLabel('Preset name',{exact:true}).fill('Ember route');
         const slot = page.locator('[data-k="skill-1"]');
-        await slot.selectOption({index:2});
+        const previous = await slot.locator('.is-on').getAttribute('data-value');
+        await slot.getByRole('tab').nth(2).click();
+        assert.equal(await page.locator('[data-k=skill-3] .is-on').getAttribute('data-value'), previous);
         await page.getByRole('button',{name:'Use for Sortie',exact:true}).click();
         await page.getByRole('tab',{name:'Sortie',exact:true}).click();
-        const selected = page.locator('[data-k="preset-select"] option:checked');
+        const selected = page.locator('[data-k="preset-select"] [aria-selected=true]');
         assert.equal(await selected.textContent(), 'Ember route');
         assert.equal(await page.locator('[data-k="skill-1"]').count(), 0);
         const modes = page.getByRole('radiogroup', { name: 'Party mode' }).getByRole('radio');
@@ -104,10 +106,17 @@ try {
           assert.equal(await poolCard('Trailing Star').getByText('Charge', {exact:true}).count(), 1);
           assert.equal(await poolCard('Hail Quills').getByText('Channel', {exact:true}).count(), 1);
           console.log('PASS: pool cards show Charge, Channel and the active spec’s ranked cast time.');
-          await page.locator('[data-k="loadout-4"]').selectOption('mage.ss.trailing');
+          await page.locator('[data-k="loadout-4"]').locator('[data-value="mage.ss.trailing"]').click();
           await hub({tab:'settings'});
-          const layouts=page.getByRole('combobox',{name:'Key layout'});
-          await layouts.selectOption('custom');
+          const language = page.locator('[data-k="set-locale"]');
+          await language.getByRole('radio', {checked:true}).focus();
+          await page.keyboard.press('ArrowRight');
+          assert.equal(await language.locator(':focus').getAttribute('data-value'), 'en');
+          await page.keyboard.press('Enter');
+          assert.equal(await language.locator(':focus').getAttribute('aria-checked'), 'true');
+          assert.equal(await page.evaluate(() => localStorage.getItem('dungeonrush.locale')), 'en');
+          const layouts=page.getByRole('radiogroup',{name:'Key layout'});
+          await layouts.locator('[data-value=custom]').click();
           const capture=page.locator('[data-bind-action="a1"] button').first();
           await capture.click();await page.keyboard.press('Escape');assert.equal(await capture.textContent(),'Q');
           await capture.click();await page.keyboard.press('KeyT');assert.equal(await capture.textContent(),'T');
@@ -115,7 +124,7 @@ try {
           await page.getByRole('alertdialog').getByRole('button',{name:'Custom',exact:true}).click();
           assert.equal(await capture.textContent(),'E');
           assert.equal(await page.locator('[data-bind-action="a2"] button').first().textContent(),'T');
-          await layouts.selectOption('classic');
+          await layouts.locator('[data-value=classic]').click();
           await page.evaluate(()=>window.__omGame.sendAction('startRun',{classKey:'mage',partyMode:'solo'}));
           await page.locator('.dr-enter').click();
           await page.waitForFunction(()=>!!document.pointerLockElement);
@@ -124,7 +133,7 @@ try {
           await page.evaluate(() => window.__omGame.sendAction('pause'));
           await page.getByRole('button', {name:'Settings', exact:true}).click();
           const settings = page.getByRole('dialog', {name:'Settings'});
-          await settings.getByRole('combobox', {name:'Key layout'}).selectOption('hybrid');
+          await settings.getByRole('radiogroup', {name:'Key layout'}).locator('[data-value=hybrid]').click();
           await settings.getByRole('button', {name:/Back/}).click();
           await page.getByRole('button', {name:'Resume', exact:true}).click();
           assert.equal(await skill4.textContent(), 'Q');

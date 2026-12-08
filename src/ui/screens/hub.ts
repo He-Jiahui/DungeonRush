@@ -1,3 +1,4 @@
+import { choiceFocus } from '../choiceStrip';
 import { buildRecords } from './records';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
@@ -149,6 +150,7 @@ export class HubScreen {
 
   render(focusDefault = false): void {
     const { ctx, state } = this;
+    const restore = !focusDefault && choiceFocus(this.el);
     const prevKey = (document.activeElement as HTMLElement | null)?.dataset?.k;
     ctx.tip.hide();
 
@@ -196,7 +198,8 @@ export class HubScreen {
     if (!focusDefault) this.body.scrollTop = scroll;
 
     const again = prevKey && !focusDefault ? this.el.querySelector<HTMLElement>('[data-k="' + CSS.escape(prevKey) + '"]') : null;
-    if (again && !(again as HTMLButtonElement).disabled) again.focus({ preventScroll: true });
+    if (restore) restore();
+    else if (again && !(again as HTMLButtonElement).disabled) again.focus({ preventScroll: true });
     else if (focusDefault) this.focusDefault();
   }
 

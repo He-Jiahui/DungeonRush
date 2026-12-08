@@ -65,16 +65,16 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
       check('Simplified Chinese browser boots into the translated hub on Automatic', await lang()===locale && await key('tab-play').textContent()===zhCN.ui['hub.play']);
       await key('tab-settings').click();
       const picker = key('set-locale');
-      check('automatic detection leaves the preference unset', await picker.inputValue()==='auto' &&
+      check('automatic detection leaves the preference unset', await picker.locator('[aria-checked=true]').getAttribute('data-value')==='auto' &&
         await p.evaluate(()=>localStorage.getItem('dungeonrush.locale')===null));
-      await picker.selectOption('en');
+      await picker.locator('[data-value=en]').click();
       await p.reload(); await key('tab-settings').click();
-      check('stored English wins over the Chinese browser after reload', await lang()==='en' && await picker.inputValue()==='en');
-      await picker.selectOption('auto');
-      check('returning to Automatic restores the Chinese browser locale', await lang()===locale && await picker.inputValue()==='auto');
-      await picker.selectOption(locale);
+      check('stored English wins over the Chinese browser after reload', await lang()==='en' && await picker.locator('[aria-checked=true]').getAttribute('data-value')==='en');
+      await picker.locator('[data-value=auto]').click();
+      check('returning to Automatic restores the Chinese browser locale', await lang()===locale && await picker.locator('[aria-checked=true]').getAttribute('data-value')==='auto');
+      await picker.locator(`[data-value="${locale}"]`).click();
       check('explicit preview selection updates the page and label', await lang()===locale &&
-        await picker.locator('option:checked').textContent()==='简体中文（预览）');
+        await picker.locator('[aria-checked=true]').textContent()==='简体中文（预览）');
       await p.reload(); await key('tab-play').waitFor();
       check('explicit preview survives reload and renders the translated hub', await lang()===locale && await key('tab-play').textContent()==='出战');
       await key('tab-play').click();
@@ -130,27 +130,26 @@ export async function walkLocale(browser, url, out, check, errors, locale) {
     if(xa) check('pseudo walk: no visible English leaks',!leaks.length,leaks.join(' | '));
   } finally {await p.close();}
 }
-/** Exercise the real select/change listener. The diagnostic option is injected only by this test. */
+/** Exercise live switching through the same language choices available to players. */
 export async function switchLive(browser,url,check,errors){
   const p=await browser.newPage(); p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
-  const select=p.locator('[data-k="set-locale"]:visible');
+  const languages=p.locator('[data-k="set-locale"]:visible');
   async function choose(locale){
-    if(locale==='en-XA') await select.evaluate(el=>el.add(new Option('Test','en-XA')));
-    await select.selectOption(locale);
+    await languages.locator(`[data-value="${locale}"]`).click();
   }
   const lang=()=>p.locator('html').getAttribute('lang');
   const mark=()=>p.evaluate(()=>{window.qaHook=window.__omGame;window.qaNav=performance.getEntriesByType('navigation').length;});
   const same=()=>p.evaluate(()=>window.qaHook===window.__omGame&&window.qaNav===performance.getEntriesByType('navigation').length);
   try{
     await p.goto(url);await p.locator('[data-k="tab-settings"]').click();const en=await p.locator('.dr-tab').first().textContent();
-    check('picker lists Automatic, English and the labelled preview only',JSON.stringify(await select.locator('option').evaluateAll(xs=>xs.map(x=>x.value)))==='["auto","en","zh-CN"]' && await select.locator('[value="zh-CN"]').textContent()==='简体中文 (preview)');
-    await mark();await choose('en-XA');check('hub switches without navigation',await same()&&await lang()==='en-XA'&&(await p.locator('.dr-tab').first().textContent())!==en);
-    await p.reload(); await p.locator('[data-k="tab-settings"]').click();check('explicit locale survives reload',await lang()==='en-XA');
+    check('picker lists Automatic, English and the labelled preview only',JSON.stringify(await languages.getByRole('radio').evaluateAll(xs=>xs.map(x=>x.dataset.value)))==='["auto","en","zh-CN"]' && await languages.locator('[data-value="zh-CN"]').textContent()==='简体中文 (preview)');
+    await mark();await choose('zh-CN');check('hub switches without navigation',await same()&&await lang()==='zh-CN'&&(await p.locator('.dr-tab').first().textContent())!==en);
+    await p.reload(); await p.locator('[data-k="tab-settings"]').click();check('explicit locale survives reload',await lang()==='zh-CN');
     await choose('en');check('English tab text is restored',await lang()==='en'&&await p.locator('.dr-tab').first().textContent()===en);
     await p.locator('[data-k="tab-play"]').click();await p.locator('[data-k="start"]').click();await p.locator('.dr-enter').click();
-    await p.evaluate(()=>window.__omGame.sendAction('pause'));await p.locator('.dr-menu-col button').nth(1).click();const tick=await p.evaluate(()=>window.__omGame.getStats().tick);await mark();await choose('en-XA');
+    await p.evaluate(()=>window.__omGame.sendAction('pause'));await p.locator('.dr-menu-col button').nth(1).click();const tick=await p.evaluate(()=>window.__omGame.getStats().tick);await mark();await choose('zh-CN');
     check('pause switch preserves the frozen simulation and rebinds one HUD',await same()&&await p.locator('.dr-hud').count()===1&&await p.evaluate(t=>window.__omGame.getState().paused&&window.__omGame.getStats().tick===t,tick));
     await p.evaluate(()=>window.__omGame.sendAction('resume'));await p.waitForFunction(t=>window.__omGame.getStats().tick>t,tick);
-    check('resumed HUD and active run use the new locale',await p.locator('.dr-run').innerText().then(s=>s.includes('⟦')) && await p.locator('.dr').getAttribute('lang')==='en-XA' && await p.evaluate(()=>window.__omGame.getState().i18n.missing===0));
+    check('resumed HUD and active run use the new locale',await p.locator('.dr-run').innerText().then(s=>/\p{Script=Han}/u.test(s)) && await p.locator('.dr').getAttribute('lang')==='zh-CN' && await p.evaluate(()=>window.__omGame.getState().i18n.missing===0));
   }finally{await p.close();}
 }

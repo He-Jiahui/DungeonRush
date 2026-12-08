@@ -1,3 +1,4 @@
+import { choiceFocus, choiceStrip } from '../choiceStrip';
 import type { ISessionView } from '../../core/types';
 import { t } from '../../i18n';
 import { fmtPercent } from '../../i18n/numbers';
@@ -72,22 +73,6 @@ export function breakdownTable(
   );
 }
 
-function select(
-  label: string,
-  key: string,
-  values: readonly (readonly [string, string])[],
-  selected: string,
-  change: (value: string) => void,
-) {
-  const input = h(
-    'select',
-    { class: 'dr-select', 'data-k': key, onchange: (e: Event) => change((e.target as HTMLSelectElement).value) },
-    values.map(([v, name]) => h('option', { value: v }, name)),
-  );
-  input.value = selected;
-  return h('label', null, label, input);
-}
-
 export class LedgerPage {
   readonly el = h('section', { class: 'dr-tally-details' });
   private controls = h('div', { class: 'dr-tally-controls' });
@@ -127,11 +112,13 @@ export class LedgerPage {
       : s.options.partyMode === 'solo'
         ? ['mine', 'hidden']
         : ['party', 'mine', 'hidden'];
-    const focused = document.activeElement;
-    const controlKey =
-      focused instanceof HTMLSelectElement && this.controls.contains(focused) ? focused.dataset.k : null;
+    const restore = choiceFocus(this.controls);
+    const picker = (label: string, key: string, values: readonly (readonly [string,string])[], value: string,
+      onPick: (value: string) => void) => h('div', {class:'dr-choice-field'}, label, choiceStrip(ctx, {
+        key, label, value, options: values.map(([value,label]) => ({value,label})), onPick,
+      }).el);
     this.controls.replaceChildren(
-      select(
+      picker(
         t('tally.mode'),
         'ledger-mode',
         (v ? MODES : MODES.filter((m) => m !== 'cleanses')).map((m) => [m, modeLabel(m)]),
@@ -141,19 +128,19 @@ export class LedgerPage {
           this.refresh(true);
         },
       ),
-      select(t('tally.scope'), 'ledger-scope', scopes, this.selected, (value) => {
+      picker(t('tally.scope'), 'ledger-scope', scopes, this.selected, (value) => {
         this.selected = value;
         if (value === 'run' || value === 'fight') setTallyPreferences(ctx.app, s, { span: value });
         this.refresh(true);
       }),
-      select(
+      picker(
         t('tally.view'),
         'ledger-view',
         views.map((x) => [x, t(`tally.view.${x}`)]),
         p.view,
         (value) => setTallyPreferences(ctx.app, s, { view: value as typeof p.view }),
       ),
-      select(
+      picker(
         t('tally.member'),
         'ledger-member',
         s.world.party(true).map((e) => [String(e.id), actorLabel(s, e)]),
@@ -166,7 +153,7 @@ export class LedgerPage {
     );
     if (v)
       this.controls.append(
-        select(
+        picker(
           t('tally.detail'),
           'ledger-cut',
           [
@@ -180,15 +167,14 @@ export class LedgerPage {
           },
         ),
       );
-    if (controlKey)
-      this.controls.querySelector<HTMLSelectElement>(`[data-k="${controlKey}"]`)?.focus({ preventScroll: true });
+    restore?.();
   }
   private updateRecaps(visible: readonly DeathRecap[]) {
     const ids = new Set(visible.map((r) => r.id));
     for (const [id, entry] of this.entries) {
       if (ids.has(id)) continue;
       if (entry.contains(document.activeElement))
-        this.controls.querySelector<HTMLSelectElement>('[data-k="ledger-scope"]')?.focus({ preventScroll: true });
+        this.controls.querySelector<HTMLButtonElement>('[data-k="ledger-scope"] .is-on')?.focus({ preventScroll: true });
       entry.remove();
       this.entries.delete(id);
     }

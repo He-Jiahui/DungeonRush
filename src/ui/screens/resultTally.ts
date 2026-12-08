@@ -1,3 +1,4 @@
+import { choiceStrip } from '../choiceStrip';
 import type { RunResult } from '../../core/types';
 import type { ScopeSummary, TallySummary } from '../../tally/summary';
 import { t } from '../../i18n';
@@ -14,9 +15,8 @@ import { breakdownTable } from './ledger';
 
 /** Enhance the six existing columns without changing their order or adding nested rows. */
 export function enrichResult(ctx: UiCtx, result: RunResult, summary: TallySummary, table: HTMLTableElement) {
-  const session = ctx.app.session,
-    select = h('select', { class: 'dr-select', 'data-k': 'result-scope' });
-  for (const scope of [summary.run, ...summary.encounters]) {
+  const session = ctx.app.session;
+  const options = [summary.run, ...summary.encounters].map(scope => {
     const s = scope.span,
       name =
         s.kind === 'run'
@@ -24,10 +24,11 @@ export function enrichResult(ctx: UiCtx, result: RunResult, summary: TallySummar
           : s.bossDefId
             ? bossName(s.bossDefId)
             : roomName(result.dungeonId, s.roomId!);
-    select.append(
-      h('option', { value: String(s.id) }, s.attempt ? t('tally.span.attempt', { name, n: s.attempt }) : name),
-    );
-  }
+    return { value: String(s.id), label: s.attempt ? t('tally.span.attempt', {name, n:s.attempt}) : name };
+  });
+  const picker = choiceStrip(ctx, { key: 'result-scope', label: t('results.fights'), value: String(summary.run.span.id),
+    options, onPick: value => render(scopeFor(summary, Number(value))),
+  });
   const info = h('small'),
     detail = h('section', { class: 'dr-tally-details', 'data-k': 'result-detail', hidden: true }),
     recaps = h('section');
@@ -176,12 +177,11 @@ export function enrichResult(ctx: UiCtx, result: RunResult, summary: TallySummar
       }
     }
   }
-  select.onchange = () => render(scopeFor(summary, Number(select.value)));
   render(summary.run);
   return h(
     'div',
     { class: 'dr-tally-details dr-result-tally' },
-    h('label', null, t('results.fights'), select),
+    h('div', null, t('results.fights'), picker.el),
     info,
     table,
     detail,

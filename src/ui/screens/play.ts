@@ -1,3 +1,4 @@
+import { choiceStrip } from '../choiceStrip';
 import { presetPanel } from './presetEditor';
 import { localGearPlan, planScore } from '../../meta/gearPlan';
 import { itemName, abilityDesc, abilityName, affixDesc, affixName, className, classText, companionName, dungeonBlurb, dungeonName, finalBossName, initial, vigilText } from '../content';
@@ -253,11 +254,20 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     if (!picked) return h('div', { class: 'dr-comp-row' }, label, h('span', { class: 'dr-muted' }, tr('play.noClass')));
     const ready=specsFor(picked).filter(s=>s.role===role&&s.ai==='ready');
     if(ready.length>1 || options.some(c=>c.role!==role)){
-      const select=h('select',{'data-k':'comp-'+seat,'aria-label':tr('play.companionSeat',{seat:seatLabel})});
-      for(const c of options)for(const s of specsFor(c).filter(s=>s.role===role&&s.ai==='ready'))select.append(h('option',{value:`${c.key}:${s.index}`},`${className(c)} · ${specName(c,s)}`));
-      select.value=`${picked.key}:${(ready.find(s=>s.index===profile.companionSpecs?.[seat])??ready[0]).index}`;
-      select.onchange=()=>{const [key,index]=select.value.split(':');const c=options.find(c=>c.key===key)!;profile.companions[seat]=c.key;(profile.companionSpecs??={})[seat]=specsFor(c).find(s=>s.index===Number(index))!.index;remember();refresh();};
-      return h('label',{class:'dr-comp-row'},label,select,h('small', {class:'dr-comp-name'},companionName(picked.key,ordinals[seat])));
+      const strip = choiceStrip(ctx, { kind: 'segments', key: 'comp-'+seat, label: tr('play.companionSeat',{seat:seatLabel}),
+        value: `${picked.key}:${(ready.find(s => s.index === profile.companionSpecs?.[seat]) ?? ready[0]).index}`,
+        options: options.flatMap(c => specsFor(c).filter(s => s.role === role && s.ai === 'ready')
+          .map(s => ({value: `${c.key}:${s.index}`, label: `${className(c)} · ${specName(c,s)}`}))),
+        onPick: value => {
+          const [key,index] = value.split(':');
+          const c = options.find(c => c.key === key)!;
+          profile.companions[seat] = c.key;
+          (profile.companionSpecs ??= {})[seat] = specsFor(c).find(s => s.index === Number(index))!.index;
+          remember(); refresh();
+        },
+      });
+      strip.el.classList.add('dr-comp-seg');
+      return h('div',{class:'dr-comp-row'},label,strip.el,h('small',{class:'dr-comp-name'},companionName(picked.key,ordinals[seat])));
     }
     if (options.length < 2) {
       return h('div', { class: 'dr-comp-row', style: roleStyle(picked) }, label,
