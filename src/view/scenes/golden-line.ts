@@ -4,7 +4,6 @@ import type { DungeonLayout } from '../../core/types';
 import type { StandaloneScene } from './standalone';
 
 interface NativeRide {
-  ready: Promise<unknown>;
   renderer: { domElement: HTMLCanvasElement };
   camera: THREE.PerspectiveCamera;
   cameraman: { frame: (ctx: unknown, dt: number, originZ: number) => boolean; truePosition: THREE.Vector3 };
@@ -19,11 +18,14 @@ interface NativeRide {
  * WebGL draws party, enemies and tells against the source heightfield in its own depth buffer. */
 export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene, renderer:THREE.WebGLRenderer): StandaloneScene {
   const canvas=renderer.domElement;
-  const frame=document.createElement('iframe');
+  // The release LAN server sends frame-ancestors 'none' for every response, including scene HTML.
+  const hosted = !!document.querySelector('meta[name="dungeonrush-lan"]');
+  const frame=hosted ? document.createElement('div') : document.createElement('iframe');
   frame.title='Golden Line';
   frame.setAttribute('aria-hidden','true');
   frame.tabIndex=-1;
-  frame.allow='webgpu';
+  if(frame instanceof HTMLIFrameElement) frame.allow='webgpu';
+  frame.dataset.goldenLine='';
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none';
   canvas.before(frame);
   const abort=new AbortController();
@@ -58,36 +60,41 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
   }
   async function open() {
     if(!navigator.gpu)throw Error('WebGPU unavailable');
-    const response=await fetch(new URL('scenes/golden-line.html.gz',document.baseURI),{signal:abort.signal});
-    if(!response.ok || !response.body) throw Error(`Golden Line ${response.status}`);
-    const html=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text();
+    const root=new URL('hd/golden-line/',document.baseURI);
+    let ride: NativeRide;
+    if (frame instanceof HTMLIFrameElement) {
+      ride=await new Promise<NativeRide>((resolve,reject)=>{
+        frame.addEventListener('load',()=>{
+          const ready=(frame.contentWindow as (Window & {goldenReady?:Promise<NativeRide>}) | null)?.goldenReady;
+          if(ready)ready.then(resolve,reject);
+          else reject(Error('Golden Line frame did not start'));
+        },{once:true,signal:abort.signal});
+        abort.signal.addEventListener('abort',()=>reject(abort.signal.reason),{once:true});
+        frame.src=new URL('index.html',root).href;
+      });
+    } else {
+      const player=await import(new URL('player.mjs',root).href);
+      if(abort.signal.aborted)return;
+      ride=await player.mountGoldenLine(frame,abort.signal);
+    }
     if(abort.signal.aborted)return;
-    frame.addEventListener('load',async()=>{
-      try {
-        const ride=(frame.contentWindow as (Window & {__ride?: NativeRide}) | null)?.__ride;
-        if(!ride)throw Error('Missing upstream player');
-        await ride.ready;
-        if(abort.signal.aborted)return;
-        ride.dungeon.stop();
-        const originalFocus=ride.streamer.setFocus.bind(ride.streamer);
-        ride.streamer.setFocus=(z)=>originalFocus((camera?.position.z??site.spawn.z)+site.origin[1],z);
-        ride.cameraman.frame=(_ctx,_dt,originZ)=>{
-          if(!camera)return false;
-          const lens=ride.camera;
-          ride.cameraman.truePosition.set(camera.position.x+site.origin[0], camera.position.y,camera.position.z+site.origin[1]);
-          lens.position.copy(ride.cameraman.truePosition);
-          lens.position.z-=originZ;
-          lens.quaternion.copy(camera.quaternion);
-          const changed=lens.fov!==camera.fov || lens.aspect!==camera.aspect;
-          lens.fov=camera.fov; lens.aspect=camera.aspect;
-          if(changed)lens.updateProjectionMatrix();
-          return changed;
-        };
-        native=ride;mat.colorWrite=false;
-        frame.dataset.status='webgpu';
-      } catch(err) {fail(err);}
-    },{once:true,signal:abort.signal});
-    frame.srcdoc=html;
+    ride.dungeon.stop();
+    const originalFocus=ride.streamer.setFocus.bind(ride.streamer);
+    ride.streamer.setFocus=(z)=>originalFocus((camera?.position.z??site.spawn.z)+site.origin[1],z);
+    ride.cameraman.frame=(_ctx,_dt,originZ)=>{
+      if(!camera)return false;
+      const lens=ride.camera;
+      ride.cameraman.truePosition.set(camera.position.x+site.origin[0], camera.position.y,camera.position.z+site.origin[1]);
+      lens.position.copy(ride.cameraman.truePosition);
+      lens.position.z-=originZ;
+      lens.quaternion.copy(camera.quaternion);
+      const changed=lens.fov!==camera.fov || lens.aspect!==camera.aspect;
+      lens.fov=camera.fov; lens.aspect=camera.aspect;
+      if(changed)lens.updateProjectionMatrix();
+      return changed;
+    };
+    native=ride;mat.colorWrite=false;
+    frame.dataset.status='webgpu';
   }
   void open().catch(fail);
   const previousColor=new THREE.Color();

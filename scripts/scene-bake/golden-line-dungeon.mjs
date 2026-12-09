@@ -1,7 +1,7 @@
 // Bake navigation and the pinned, self-contained upstream WebGPU player. No Vite/compiler needed at runtime.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { gzipSync, deflateSync } from 'node:zlib';
+import { deflateSync } from 'node:zlib';
 import { createWorld } from '../../references/golden-line/src/world/world.js';
 import { START_Z } from '../../references/golden-line/src/world/config.js';
 
@@ -25,18 +25,59 @@ for (const p of [nav.spawn,nav.goal,nav.exit]) for(let dz=-2;dz<=2;dz++) for(let
   if(floor.readInt16LE(2*((Math.floor(p.z)+dz)*cols+Math.floor(p.x)+dx))===-32768) throw Error('Blocked Golden Line landmark');
 }
 
-let html = await readFile('references/golden-line/index.html','utf8');
-const originalHash=createHash('sha256').update(html).digest('hex');
-// The official build already exposes camera, world, train, modules and lighting. Reuse the same
-// frame functions passed to its film recorder so world generation and materials stay upstream-owned.
-const hook=/window\.__ride\.film=\w+\(\{renderer:(\w+),post:\w+,world:\w+,camera:\w+,cameraman:\w+,streamer:\w+,modules:\w+,audio:\w+\.audio,state:(\w+),frame:(\w+),tod:\w+,step:(\w+),render:(\w+),compose:/;
-const found=html.match(hook);
-if(!found)throw Error('Upstream film API changed; inspect the pinned build before rebaking');
-const [,renderer,state,frame,step,render]=found;
-const expose=`window.__ride.dungeon={stop:()=>${renderer}.setAnimationLoop(null),state:${state},frame:${frame},step:${step},render:${render}},`;
-html=html.replace(found[0],expose+found[0]);
-html=html.replace('</head>','<style>body>*:not(canvas):not(script){display:none!important}body canvas{opacity:1!important}</style></head>');
+const html=(await readFile('references/golden-line/index.html','utf8')).replace(/\r\n/g,'\n');
+const digest=createHash('sha256').update(html).digest('hex');
+if(digest!=='c6ec52bc16a0e5623cc99c630932d6f585ecdabd490bfd7df226af60deb50e2b')
+  throw Error('Unexpected Golden Line source; compare the new revision before shipping it');
+const dir='public/hd/golden-line';
+await mkdir(dir,{recursive:true});
+const script=html.match(/<script type="module"[^>]*>([\s\S]*?)<\/script>/)[1];
+function slice(text, from, to) {
+  const i=text.indexOf(from),j=text.indexOf(to,i+from.length);
+  if(i<0 || j<0) throw Error(`Missing upstream boundary: ${from} / ${to}`);
+  return text.slice(i,j);
+}
+let library=script.slice(0,script.indexOf('var iq=new URLSearchParams(location.search)'));
+// Keep the published worker programs byte-for-byte, replacing only Vite's blob/data worker factories.
+for(const [source,blob,ctor,next,file] of [
+  ['hU','gU','_U','var vU=','audio-bank-worker.js'], ['gK','_K','vK','var yK=','terrain-worker.js'],
+]) {
+  const block=slice(library,`var ${source}=`,next);
+  const code=JSON.parse(slice(block,`var ${source}=`,`,${blob}=`).slice(`var ${source}=`.length));
+  await writeFile(`${dir}/${file}`,code);
+  library=library.replace(block,`function ${ctor}(options){const worker=new Worker(new URL('./${file}',import.meta.url),{name:options?.name});workers.add(worker);return worker;}`);
+}
+const bootConstants=slice(script,'var iq=new URLSearchParams(location.search)',',uq=tq()');
+let boot=slice(script,'async function hq(){','let j={on:!1,samples:[]');
+function substitute(from,to) {
+  if(!boot.includes(from))throw Error(`Missing upstream hook: ${from}`);
+  boot=boot.replace(from,to);
+}
+substitute('document.body.appendChild(r)','container.appendChild(r);cleanup.push(()=>{t.setAnimationLoop(null);t.dispose();r.remove()})');
+substitute('addEventListener(`resize`,()=>{o(),l.cameraChanged()})',
+  'const observer=new ResizeObserver(()=>{o();l.cameraChanged()});observer.observe(container);cleanup.push(()=>observer.disconnect())');
+boot=boot.replaceAll('innerWidth','Math.max(1,container.clientWidth)').replaceAll('innerHeight','Math.max(1,container.clientHeight)');
+substitute('g.onChunk(_)','g.onChunk(_);cleanup.push(()=>{g.dispose();u.dispose?.();i.traverse(obj=>{obj.geometry?.dispose();const mats=Array.isArray(obj.material)?obj.material:[obj.material];for(const mat of mats)mat?.dispose()});i.clear()})');
+substitute(',[`audio`,ZW]',''); // DungeonRush owns audio and input on this route.
+substitute('for(;!g.isReady(e,t,n);){','for(;!g.isReady(e,t,n);){signal.throwIfAborted();');
+const moduleText=`// Baked from StarKnightt/golden-line 956bb2fe3ecd (MIT). Source SHA-256 ${digest}.
+export async function mountGoldenLine(container, signal) {
+const workers=new Set(),cleanup=[];
+function dispose(){for(const f of cleanup.splice(0).reverse())f();for(const w of workers)w.terminate();workers.clear();}
+${library}
+${bootConstants};
+const uq={stage:async()=>signal.throwIfAborted()};
+${boot}
+return {renderer:t,camera:a,world:f,cameraman:S,streamer:g,lighting:l,tod:d,
+ dungeon:{state:C,frame:T,step:D,render:O,stop:()=>t.setAnimationLoop(null)}};
+}
+try {const ride=await hq();signal.throwIfAborted();signal.addEventListener('abort',dispose,{once:true});return ride;}
+catch(error){dispose();throw error;}
+}\n`;
+await writeFile(`${dir}/player.mjs`,moduleText);
+await writeFile(`${dir}/frame.mjs`, `import {mountGoldenLine} from './player.mjs';\nconst controller=new AbortController();\naddEventListener('pagehide',()=>controller.abort(),{once:true});\nwindow.goldenReady=mountGoldenLine(document.body,controller.signal);\nwindow.goldenReady.catch(()=>{});\n`);
+await writeFile(`${dir}/index.html`,'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Golden Line</title><style>html,body,canvas{margin:0;width:100%;height:100%;display:block;overflow:hidden}</style><script type="module" src="./frame.mjs"></script></head><body></body></html>\n');
 await mkdir('assets/golden-line',{recursive:true});
 await writeFile('assets/golden-line/navigation.json',JSON.stringify(nav)+'\n');
-await writeFile('public/scenes/golden-line.html.gz',gzipSync(Buffer.from(html),{level:9}));
-console.log({sourceSha256:originalHash,origin,spawn:nav.spawn,goal:nav.goal,exit:nav.exit});
+console.log(`Baked ${dir}, source ${digest}`);
+

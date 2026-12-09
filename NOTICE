@@ -164,7 +164,7 @@ Reference ports and optional HD packs
 -------------------------------------
 The Drove Road treeline additionally samples StarKnightt/golden-line at 956bb2fe3ecd.
 The Golden Line dungeon ships the self-contained WebGPU player from that revision in
-public/scenes/golden-line.html.gz. The local adapter drives its camera and train clock from
+public/hd/golden-line/ as local JavaScript modules and worker programs. The adapter drives its camera and train clock from
 DungeonRush. The upstream terrain generator supplies the walkable trackside heightfield.
 Copyright (c) 2026 Prasenjit. See LICENSES/MIT-golden-line.txt and the bundled library notices.
 High-quality stone geometry comes from MeltTheManual/stonehenge-solstice at fa8720e58d43;

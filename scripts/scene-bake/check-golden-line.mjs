@@ -1,5 +1,6 @@
 // A source-camera comparison plus the actual player-camera adapter, with no remote assets.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -26,20 +27,25 @@ hero.position.set(x,y+1,z);content.add(hero);
 camera.position.set(x-6,y+3,z-6);camera.lookAt(x+3,y+1,z+4);
 const frame=document.querySelector('iframe');
 window.drawGolden=(time,dt=1/60)=>scene.draw(camera,dt,time);
-window.matchSource=(pose)=>{hero.visible=false;camera.position.fromArray(pose.eye);camera.position.x-=site.origin[0];camera.position.z-=site.origin[1];camera.quaternion.fromArray(pose.rotation);camera.fov=pose.fov;camera.updateProjectionMatrix();scene.draw(camera,0,0);};
+window.matchSource=(pose,time=0)=>{hero.visible=false;camera.position.fromArray(pose.eye);camera.position.x-=site.origin[0];camera.position.z-=site.origin[1];camera.quaternion.fromArray(pose.rotation);camera.fov=pose.fov;camera.updateProjectionMatrix();scene.draw(camera,0,time);};
 window.setGoldenX=dx=>{camera.position.x+=dx;};
 window.endGolden=()=>{scene.dispose();host.dispose();};
-window.goldenInfo=()=>{const r=frame.contentWindow.__ride;return {status:frame.dataset.status,title:frame.title,frame:r?.dungeon?.frame?.sFront,position:r?.camera?.position?.toArray(),eye:r?.cameraman?.truePosition?.toArray(),expected:[camera.position.x+site.origin[0],camera.position.y,camera.position.z+site.origin[1]],gpu:r?.renderer?.backend?.isWebGPUBackend,adapter:r?.renderer?.backend?.device?.adapterInfo?.description};};
+window.goldenInfo=()=>({status:frame.dataset.status,title:frame.title});
+window.goldenCamera=async()=>{const r=await frame.contentWindow.goldenReady;return {...window.goldenInfo(),frame:r.dungeon.frame.sFront,position:r.camera.position.toArray(),eye:r.cameraman.truePosition.toArray(),expected:[camera.position.x+site.origin[0],camera.position.y,camera.position.z+site.origin[1]],gpu:r.renderer.backend.isWebGPUBackend,adapter:r.renderer.backend.device.adapterInfo?.description};};
 window.drawGolden(0);
 `;
 const code=(await build({stdin:{contents:harness,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',target:'es2022'})).outputFiles[0].contents;
-const donor=await readFile('references/golden-line/index.html'), native=await readFile('public/scenes/golden-line.html.gz');
+const donor=await readFile('references/golden-line/index.html');
 const html='<!doctype html><meta charset=utf-8><style>*{margin:0}body>canvas{position:fixed;inset:0}</style><canvas></canvas><script type=module src="harness.js"></script>';
-const server=createServer((req,res)=>{
+const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://local').pathname;
   if(path==='/original')return res.writeHead(200,{'content-type':'text/html; charset=utf-8'}).end(donor);
-  if(path==='/harness.js')return res.writeHead(200,{'content-type':'text/javascript'}).end(code);
-  if(path==='/scenes/golden-line.html.gz')return res.writeHead(200,{'content-type':'application/octet-stream'}).end(native);
+  if(path==='/DungeonRush/harness.js')return res.writeHead(200,{'content-type':'text/javascript'}).end(code);
+  if(path.startsWith('/DungeonRush/hd/golden-line/')){
+    const file=path.split('/').pop();
+    if(!['index.html','player.mjs','frame.mjs','terrain-worker.js','audio-bank-worker.js'].includes(file))return res.writeHead(404).end();
+    return res.writeHead(200,{'content-type':file.endsWith('.html')?'text/html':'text/javascript'}).end(await readFile('public/hd/golden-line/'+file));
+  }
   res.writeHead(200,{'content-type':'text/html; charset=utf-8'}).end(html);
 });
 server.listen(0,'127.0.0.1');await once(server,'listening');
@@ -57,22 +63,53 @@ try {
     const r=window.__ride;
     return {...r.info(),eye:r.cameraman.truePosition.toArray(),rotation:r.camera.quaternion.toArray(),fov:r.camera.fov};
   });
-  await page.goto(url,{waitUntil:'domcontentloaded'});
+  const poses=[];
+  if(process.argv.includes('--motion')){
+    await mkdir(out+'/motion',{recursive:true});
+    for(let i=0;i<16;i++){
+      const pose=await page.evaluate(async frame=>{
+        const ride=window.__ride;
+        await ride.compose({shot:'drone',seed:5,base:1675,time:.1,at:frame/8});
+        return {s:ride.info().s,eye:ride.cameraman.truePosition.toArray(),rotation:ride.camera.quaternion.toArray(),fov:ride.camera.fov};
+      },i);
+      poses.push(pose);
+      await page.screenshot({path:`${out}/motion/original-${String(i).padStart(2,'0')}.png`});
+    }
+  }
+  await page.goto(url+'/DungeonRush/',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.goldenInfo && ['webgpu','fallback'].includes(window.goldenInfo().status),null,{timeout:180000});
   await page.evaluate(()=>window.drawGolden(0));
-  const start=await page.evaluate(()=>window.goldenInfo());
+  const start=await page.evaluate(()=>window.goldenCamera());
   assert.equal(start.status,'webgpu',start.title);
   assert.equal(start.gpu,true);assert.deepEqual(start.eye,start.expected);
   await page.screenshot({path:out+'/trackside.png'});
   await page.evaluate(()=>{window.setGoldenX(2);window.drawGolden(1);});
-  const next=await page.evaluate(()=>window.goldenInfo());
+  const next=await page.evaluate(()=>window.goldenCamera());
   assert.deepEqual(next.eye,next.expected);
   assert.ok(Math.abs(next.frame-start.frame-18)<.001,'train advances 18 metres of track per authority second');
   await page.screenshot({path:out+'/trackside-next.png'});
   await page.evaluate(pose=>window.matchSource(pose),original);
-  const matched=await page.evaluate(()=>window.goldenInfo());
+  const matched=await page.evaluate(()=>window.goldenCamera());
   assert.deepEqual(matched.eye.map(x=>Math.round(x*10000)),original.eye.map(x=>Math.round(x*10000)));
   await page.screenshot({path:out+'/integrated-source-camera.png'});
+  if(poses.length){
+    for(const [i,pose] of poses.entries()){
+      await page.evaluate(([pose,time])=>window.matchSource(pose,time),[pose,(pose.s-poses[0].s)/18]);
+      const info=await page.evaluate(()=>window.goldenCamera());
+      assert.ok(Math.abs(info.frame-pose.s)<.01);
+      await page.screenshot({path:`${out}/motion/integrated-${String(i).padStart(2,'0')}.png`});
+    }
+    const encoder=process.env.DR_FFMPEG||execFileSync(process.env.PYTHON||'python',['-c',
+      "import sys;sys.path.append('.cache/reference-scene-sources/encoder');import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())"],{encoding:'utf8'}).trim();
+    const movie=out+'/original-integrated-motion.webm';
+    execFileSync(encoder,['-hide_banner','-loglevel','error','-y','-framerate','8','-i',out+'/motion/original-%02d.png',
+      '-framerate','8','-i',out+'/motion/integrated-%02d.png','-filter_complex','hstack','-frames:v','16',
+      '-c:v','libvpx-vp9','-threads','2','-cpu-used','6','-pix_fmt','yuv420p',movie]);
+    const checked=execFileSync(encoder,['-loglevel','error','-i',movie,'-f','framemd5','-'],{encoding:'utf8'}).split('\n').filter(s=>/^0,/.test(s));
+    assert.equal(checked.length,16);
+    assert.equal(new Set(checked.map(s=>s.split(',').at(-1).trim())).size,16);
+    await writeFile(out+'/motion/poses.json',JSON.stringify(poses,null,2));
+  }
   await page.evaluate(()=>window.endGolden());assert.equal(await page.locator('iframe').count(),0);
   assert.deepEqual(errors,[]);
   await page.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
