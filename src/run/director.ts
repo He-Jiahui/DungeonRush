@@ -640,7 +640,7 @@ class RunDirector implements IRunDirector {
       const room = this.roomById.get(spec.room);
       if (!room) throw new Error('boss references unknown room ' + spec.room);
       const opts = this.spawnOpts(this.nextPackId++, yawTo(room.def.center, room.def.entry), false, 'boss');
-      opts.hpMult = bossHpMult(this.state.options.depth, this.state.options.partyMode) *
+      opts.hpMult = (spec.healthScale ?? 1) * bossHpMult(this.state.options.depth, this.state.options.partyMode) *
         routeBossEndurance(this.bp.info.id, this.state.options.depth);
       if (spec.final && this.state.options.partyMode === 'party')
         opts.hpMult *= finalBossEndurance(this.bp.info.id, this.state.options.depth);

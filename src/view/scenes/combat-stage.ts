@@ -11,7 +11,14 @@ interface CombatStage {
 }
 export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRenderer):StandaloneScene|null {
   if(!Object.hasOwn(stages,id))return null;
-  const {origin}=stages[id as keyof typeof stages], canvas=renderer.domElement;
+  const {origin}=stages[id as keyof typeof stages], host=renderer.domElement;
+  let canvas=host;
+  if(id==='ritual-circle'){
+    // The source uses a WebGPU canvas; the DungeonRush input surface already owns WebGL2.
+    canvas=document.createElement('canvas');
+    canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+    host.insertAdjacentElement('afterend',canvas);
+  }
   const focus=new THREE.Vector3(),forward=new THREE.Vector3();
   let width=canvas.clientWidth,height=canvas.clientHeight, time=0, disposed=false, failure:unknown, stage:CombatStage|undefined;
   import(new URL(`scenes/stage-${id}.mjs`,document.baseURI).href).then(async m=>{
@@ -31,6 +38,6 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
       time=clock??time+dt;stage.render(dt,time,focus);
     },
     resize(w,h){width=w;height=h;stage?.resize(w,h);},
-    dispose(){disposed=true;if(stage){stage.layer.remove(content);stage.dispose();renderer.resetState();}}
+    dispose(){disposed=true;if(stage){stage.layer.remove(content);stage.dispose();renderer.resetState();}if(canvas!==host)canvas.remove();}
   };
 }

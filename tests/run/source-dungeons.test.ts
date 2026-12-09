@@ -3,6 +3,13 @@ import test from 'node:test';
 import { greyWolfDungeons } from '../../src/run/dungeons/greywolf';
 import { clearAt, floodFrom, reached } from '../../src/run/validate';
 import { makeRun, moveParty } from './helpers';
+import { greyWolfPhysics } from '../../src/physics/greywolf';
+
+test('cave steering rejects a shortcut that crosses the deep pit between two walkable ledges', () => {
+  const f=makeRun('gw.goblin_caves_4x4',{partyMode:'solo'});
+  const physics=greyWolfPhysics(f.world.layout)!;
+  assert.equal(physics.segment({x:27.86,y:0,z:14.94},{x:25.7,y:-.1,z:22.2},.45),false);
+});
 
 for (const bp of greyWolfDungeons) for (const partyMode of ['solo', 'party'] as const) {
   test(`${bp.info.id} ${partyMode}: secure the relic and summon the guardian at the source exit`, () => {

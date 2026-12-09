@@ -41,7 +41,11 @@ try{
   page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,500));}});
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const shots=stageId?{approach:{x:0,y:3,z:10,tx:0,ty:.8,tz:-3},release:{x:7,y:2,z:2,tx:0,ty:.5,tz:0}}:vale?{terrace:{x:-519,y:212.05,z:-70,tx:-485,ty:214,tz:-70},arcade:{x:-515,y:212.05,z:-82,tx:-490,ty:214,tz:-65}}:{gate:{x:-.4,y:1.65,z:34.5,tx:-1,ty:3.4,tz:15},fountain:{x:-11.25,y:1.65,z:0,tx:-1,ty:2,tz:0}};
-  await page.waitForFunction(({pose,ownRenderer})=>{const state=window.draw?.(pose);return ownRenderer?state?.ready:state?.tris>100000;},{pose:Object.values(shots)[0],ownRenderer:vale||!!stageId},{timeout:240000,polling:1000});
+  const ready=await page.waitForFunction(({pose,ownRenderer})=>{
+    try{const state=window.draw?.(pose);return ownRenderer?state?.ready:state?.tris>100000;}
+    catch(error){return String(error.stack||error);}
+  },{pose:Object.values(shots)[0],ownRenderer:vale||!!stageId},{timeout:240000,polling:1000});
+  assert.equal(await ready.jsonValue(),true);
   const captures=[];
   for(const [name,pose]of Object.entries(shots)){
     const counters=await page.evaluate(p=>window.draw(p),pose);

@@ -8,6 +8,7 @@ export const zhCN = {
   'gw.entry': '出发地',
   'gw.advance': '沿地标指引前往信物所在处。',
   'gw.recover': '夺回信物',
+  'gw.job.ritual-circle': '穿过环形烛阵，在符阵圆心取回祭印。在守卫倒下前夺印可为祭仪之门蓄能。',
   'gw.job.night-watch': '在落叶巡径夺回夜巡密令。趁守卫尚存时夺令可为月影岗哨蓄能。',
   'gw.job.rune-court': '在石庭靶列取回符文。趁守卫尚存时夺取可为封印祭台蓄能。',
   'gw.job.bending-yard': '在元素训练场夺回驭术印。趁守卫尚存时夺印可为终试蓄能。',

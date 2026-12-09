@@ -11,6 +11,9 @@ type RecordData={bounds:{min:number[];max:number[]};navOptions:object;colliders:
 function inflate(s:string){return unzlibSync(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));}
 const instances=new WeakMap<DungeonLayout,GreyWolfPhysics>();
 const navigationByMap=new Map<string,SourceNav>();
+// A DungeonRush hero has a 0.45 m combat footprint. The source mover's standing
+// hero is 0.36 m wide in radius; damage queries continue to use the combat footprint.
+const movementRadius=(radius:number)=>radius*(.36/.45);
 
 /** Static geometry can be recreated on a headless server from the exact authored boxes.
  * Physics always sees source metres. Dungeon XZ and its replicated foot height travel together. */
@@ -49,12 +52,16 @@ export class GreyWolfPhysics {
     return out.set(x,this.physics.groundAt(x,z,expected+.5).y,z);
   }
   private local(p:Vector3):Point{return {x:p.x-this.offsetX,y:p.y,z:p.z-this.offsetZ};}
-  private navigation(){
-    let nav=navigationByMap.get(this.layout.dungeonId);
-    if(!nav){nav=this.physics.buildNav(this.record.navOptions);navigationByMap.set(this.layout.dungeonId,nav);}
+  private navigation(radius?:number){
+    // Enemy and party capsule widths differ. A path through a shoulder-wide doorway must fit
+    // the same cylinder the movement solver sweeps, including at the source cave's sharp bends.
+    const key=`${this.layout.dungeonId}/${radius??'default'}`;
+    let nav=navigationByMap.get(key);
+    if(!nav){nav=this.physics.buildNav({...this.record.navOptions,...(radius!==undefined&&{radius:movementRadius(radius)})});navigationByMap.set(key,nav);}
     return nav;
   }
   walkable(p:Point,r:number) {
+    r=movementRadius(r);
     const feet=this.feet(p,this.a),{min,max}=this.record.bounds;
     return feet.x>=min[0]+r&&feet.z>=min[2]+r&&feet.x<=max[0]-r&&feet.z<=max[2]-r&&
       this.physics.capsuleFree(feet,Math.max(r,.001),1.7,.38);
@@ -80,14 +87,14 @@ export class GreyWolfPhysics {
     const dt=elapsed||1/60, feet=this.feet(p,body.feet);
     const vy=elapsed?body.vy-22*dt:0;
     this.b.set(dx/dt,vy,dz/dt);
-    const hit=this.physics.moveCapsule(feet,this.b,dt,{radius:r,height:1.7,stepHeight:.38});
+    const hit=this.physics.moveCapsule(feet,this.b,dt,{radius:movementRadius(r),height:1.7,stepHeight:.38});
     if(elapsed)body.vy=hit.grounded?0:this.b.y;
     const mx=feet.x-this.offsetX-p.x,mz=feet.z-this.offsetZ-p.z;
     p.x=feet.x-this.offsetX;p.y=feet.y;p.z=feet.z-this.offsetZ;
     return {blockedX:hit.hitWall&&Math.abs(dx-mx)>1e-4,blockedZ:hit.hitWall&&Math.abs(dz-mz)>1e-4};
   }
-  path(p:Point,q:Point){
-    return this.navigation().findPath(this.feet(p,this.a),this.feet(q,this.b))?.map(node=>this.local(node))??null;
+  path(p:Point,q:Point,radius?:number){
+    return this.navigation(radius).findPath(this.feet(p,this.a),this.feet(q,this.b))?.map(node=>this.local(node))??null;
   }
   reachable(p:Point,q:Point){
     const nav=this.navigation(),component=nav.componentOf(this.feet(p,this.a));
@@ -96,11 +103,17 @@ export class GreyWolfPhysics {
   segment(p:Point,q:Point,r:number){
     const a=this.feet(p,this.a),end=this.feet(q,this.b).y;
     const dx=q.x-p.x,dz=q.z-p.z,steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.25));
-    const opts={radius:Math.max(.02,r),height:1.7,stepHeight:.38};
+    const opts={radius:Math.max(.02,movementRadius(r)),height:1.7,stepHeight:.38};
     for(let i=1;i<=steps;i++){
+      const fromY=a.y;
       this.b.set(dx/steps,0,dz/steps);
       const result=this.physics.moveCapsule(a,this.b,1,opts);
       if(result.hitWall || Math.abs(a.x-this.offsetX-p.x-i*dx/steps)>.08 || Math.abs(a.z-this.offsetZ-p.z-i*dz/steps)>.08)return false;
+      // A horizontal velocity alone can cross thin air at the same height. Match the feet
+      // to a real support after every sample, so path smoothing cannot cut across a pit.
+      const ground=this.physics.groundAt(a.x,a.z,fromY+opts.stepHeight).y;
+      if(Math.abs(ground-fromY)>.5)return false;
+      a.y=ground;
     }
     return Math.abs(a.y-end)<.45;
   }

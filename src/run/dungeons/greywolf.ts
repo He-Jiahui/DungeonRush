@@ -21,8 +21,17 @@ const sourceMaps = [
   {id:'golden-line',dungeonId:'scene.golden-line',name:'The Golden Line',theme:'classic',nav:goldenLine},
   {id:'unsung-vale',dungeonId:'scene.unsung-vale',name:'Unsung Vale',theme:'youming',nav:unsungVale},
   ...Object.entries(combatStages).map(([id,nav])=>({id,dungeonId:`scene.${id}`,name:
-    id==='night-watch'?'Moonlit Night Watch':id==='rune-court'?'Runic Casting Court':'Elemental Bending Yard',theme:'classic',nav})),
+    id==='night-watch'?'Moonlit Night Watch':id==='rune-court'?'Runic Casting Court':id==='ritual-circle'?'Candlelit Ritual Circle':'Elemental Bending Yard',theme:'classic',nav})),
 ];
+// Encounters fought between standing stones or cave pillars give the party fewer
+// uninterrupted attack windows. Price those guardians for a five-minute relic run.
+function guardianHealth(id:string,theme:string|number|undefined) {
+  if(id==='goblin_caves')return .32;
+  if(id.startsWith('goblin_caves'))return .42;
+  if(id==='stonehenge-solstice')return .35;
+  if(id==='lanterntown')return .55;
+  return theme==='youming'?.65:1;
+}
 export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
   const nav=map.nav;
   const [name, entry, relic, exit] = sourceRouteEnglish[map.dungeonId];
@@ -62,7 +71,8 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
       {id:classic?'mob.ember.slinger':'mob.moon.bowman',cost:2,weight:1,max:1},
     ],elite:{id:classic?'mob.ember.crusher':'mob.moon.templar',cost:6},maxCount:4}},
     packs:[{room:'relic',at:nav.goal,budget:8,table:'patrol'}],
-    arenas:[],bosses:[{room:'exit',enemyId:boss,final:true,summonAtGate:doorId('relic','exit')}],
+    arenas:[],bosses:[{room:'exit',enemyId:boss,final:true,summonAtGate:doorId('relic','exit'),
+      healthScale:guardianHealth(map.id,map.theme)}],
     beats:[{room:'entry',type:'teach',intensity:.2},{room:'relic',type:'combat',intensity:.65},{room:'exit',type:'climax',intensity:1}],
   };
 });

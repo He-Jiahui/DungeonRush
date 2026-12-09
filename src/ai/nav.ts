@@ -326,9 +326,9 @@ export class GridNav implements INav {
     return s !== -1 && g !== -1 && this.region[s] === this.region[g];
   }
 
-  findPath(from: Vec2, to: Vec2): Vec2[] | null {
+  findPath(from: Vec2, to: Vec2, radius?:number): Vec2[] | null {
     if (!isFiniteVec(from) || !isFiniteVec(to)) return null;
-    if(this.source)return this.source.path(from,to);
+    if(this.source)return this.source.path(from,to,radius);
     this.refresh();
     const s = this.snapCell(from);
     const g = this.snapCell(to);
@@ -447,13 +447,14 @@ export class GridNav implements INav {
     this.refresh();
     const now = world.time;
     const st = this.agentState(self, now);
+    const clearance = this.source ? self.radius : Math.min(NAV_TUNING.clearance, self.radius);
     this.trackProgress(self, st, now);
 
     // direct walk when the goal is visible (re-checked a few times per second, or when the goal jumps)
     if (now - st.directT >= 0.15 || Math.hypot(goal.x - st.directGoal.x, goal.z - st.directGoal.z) > 0.75 || st.blocked) {
       st.directT = now;
       st.directGoal = { x: goal.x, z: goal.z };
-      st.directOk = dist <= NAV_TUNING.directMax && this.segmentClear(pos, goal, Math.min(NAV_TUNING.clearance, self.radius));
+      st.directOk = dist <= NAV_TUNING.directMax && this.segmentClear(pos, goal, clearance);
     }
     let tx = goal.x;
     let tz = goal.z;
@@ -464,7 +465,7 @@ export class GridNav implements INav {
       const wanted = stale || st.path === null || st.idx >= st.path.length || goalMoved > NAV_TUNING.replanGoalMove || st.blocked;
       // unreachable goals (null path) are retried on the same throttle as moving goals
       if (wanted && (stale || sincePlan >= NAV_TUNING.replanInterval)) {
-        st.path = this.findPath(pos, goal);
+        st.path = this.findPath(pos, goal, this.source ? self.radius : undefined);
         st.idx = 0;
         st.planT = now;
         st.goal = { x: goal.x, z: goal.z };
@@ -473,9 +474,9 @@ export class GridNav implements INav {
       }
       const path = st.path;
       if (path && st.idx < path.length) {
-        const reach = Math.max(0.35, self.stats.moveSpeed * (1 / 60) * 2);
+        const reach = Math.max(this.source ? 0.10 : 0.35, self.stats.moveSpeed * (1 / 60) * 2);
         while (st.idx < path.length - 1 && Math.hypot(path[st.idx].x - pos.x, path[st.idx].z - pos.z) <= reach) st.idx++;
-        if (st.idx + 1 < path.length && this.segmentClear(pos, path[st.idx + 1], Math.min(NAV_TUNING.clearance, self.radius))) st.idx++;
+        if (st.idx + 1 < path.length && this.segmentClear(pos, path[st.idx + 1], clearance)) st.idx++;
         const wp = path[Math.min(st.idx, path.length - 1)];
         tx = wp.x;
         tz = wp.z;

@@ -18,4 +18,5 @@ export const sourceRouteEnglish: Record<string, RouteNames> = {
   'scene.night-watch': ['Moonlit Night Watch', 'Moonlit Camp', 'Leaf-Strewn Patrol Path', 'Moonshadow Watchpost'],
   'scene.rune-court': ['Runic Casting Court', 'Stone Court Entrance', 'Rune Targets', 'Seal Altar'],
   'scene.bending-yard': ['Elemental Bending Yard', 'Trial Starting Ground', 'Elemental Training Field', 'Final Bending Trial'],
+  'scene.ritual-circle': ['Candlelit Ritual Circle', 'Candleway Entrance', 'Rune Circle', 'Ritual Gate'],
 };

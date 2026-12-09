@@ -16,6 +16,7 @@ const routes: Record<string, readonly [string, string, string, string]> = {
   'scene.night-watch': ['月下巡夜', '月下营地', '落叶巡径', '月影岗哨'],
   'scene.rune-court': ['符文术庭', '石庭入口', '符文靶列', '封印祭台'],
   'scene.bending-yard': ['元素试炼场', '试炼起点', '元素训练场', '驭术终试'],
+  'scene.ritual-circle': ['烛光祭仪场', '烛道入口', '符阵圆心', '祭仪之门'],
 };
 
 export const sourceRouteChinese: Record<string, string> = {};

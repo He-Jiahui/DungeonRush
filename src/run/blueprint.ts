@@ -73,6 +73,8 @@ export interface BossSpec {
   final: boolean;
   /** On an open map, summon the boss when this progress seal opens. */
   summonAtGate?: string;
+  /** Encounter-specific endurance. Compact source landmarks have room for fewer simultaneous hazards. */
+  healthScale?: number;
 }
 
 /** level-design pacing beat for a room (checked by tests with the level-design skill's sawtooth rule) */

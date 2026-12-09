@@ -2,6 +2,7 @@ export const en = {
   'gw.entry': 'Approach',
   'gw.advance': 'Follow the landmark marker to the relic.',
   'gw.recover': 'Recover the relic',
+  'gw.job.ritual-circle': 'Cross the candle ring to recover its sigil. Take it before the sentries fall to charge the ritual gate.',
   'gw.job.night-watch': 'Recover the dispatch on the leaf-strewn patrol trail. Seize it while a guard lives to charge the moonlit lookout.',
   'gw.job.rune-court': 'Recover the rune in the target row. Claim it under guard to charge the ward at the far altar.',
   'gw.job.bending-yard': 'Recover the elemental seal in the training yard. Claim it while a sentry lives to empower the final trial.',

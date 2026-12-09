@@ -8,13 +8,14 @@ const stages=[
   ['night-watch','SoldierThirdPersonThreeJS',['月下营地','落叶巡径','月影岗哨']],
   ['rune-court','HandCastAbilityThreeJS',['石庭入口','符文靶列','封印祭台']],
   ['bending-yard','AvatarCastingAbilitiesThreeJS',['试炼起点','元素训练场','驭术终试']],
+  ['ritual-circle','VFXPlayground2Gen2ThreeJS',['烛道入口','符阵圆心','祭仪之门']],
 ];
 const three=resolve(process.argv[2]||'.cache/stage-r185/node_modules/three');
 if(JSON.parse(await readFile(`${three}/package.json`)).version!=='0.185.1')throw Error('Combat stages require three@0.185.1');
 const out='public/scenes', files=new Set(), nav={};
 await mkdir('assets/combat-stages',{recursive:true});
 for(const [id,project,names] of stages) {
-  const src=resolve('references',project,'src'), soldier=id==='night-watch',root=`${src}/../public`;
+  const src=resolve('references',project,'src'), soldier=id==='night-watch',ritual=id==='ritual-circle',root=`${src}/../public`;
   const assets={};
   async function pack(dir){
     for(const entry of await readdir(`${root}/${dir}`,{withFileTypes:true})){
@@ -29,23 +30,24 @@ for(const [id,project,names] of stages) {
   }
   await pack('hdri');if(id!=='bending-yard')await pack('textures');
   const game=await readFile(`${src}/core/App.js`,'utf8');
-  const first=game.indexOf('this.environment = new Environment');
+  const first=game.indexOf('this.environment = new Environment',ritual?game.indexOf('_buildScene() {'):0);
   const last=game.indexOf(soldier?'this.character = new':'/* ---- shared VFX services',first);
   const section=game.slice(first,last);
   const imports=game.split(/\r?\n/).filter(l=>l.startsWith('import ')&&
-    /(?:\/world\/|\/Renderer\.js|\/FrameUniforms\.js|\/AssetLoader\.js|\/PostProcessing\.js|\/ScreenFlash\.js|\/settings\.js)/.test(l)).map(l=>l.replaceAll("from '../","from './").replace("from './Renderer.js'","from './core/Renderer.js'").replace("from './FrameUniforms.js'","from './core/FrameUniforms.js'")).join('\n');
+    /(?:\/world\/|\/Renderer\.js|\/FrameUniforms\.js|\/AssetLoader\.js|\/PostProcessing\.js|\/ScreenFlash\.js|\/DummyField\.js|\/settings\.js)/.test(l)).map(l=>l.replaceAll("from '../","from './").replace("from './Renderer.js'","from './core/Renderer.js'").replace("from './FrameUniforms.js'","from './core/FrameUniforms.js'")).join('\n');
   const content=`${imports}
 import {Group,PerspectiveCamera, Vector3, Color} from 'three';
 const paths=${JSON.stringify(assets)};
 export async function createCombatStage(canvas){
   const stage={renderer:new Renderer(canvas),camera:new PerspectiveCamera(55,1,.1,2500)};
+  await stage.renderer.init?.();
   (function(){${section}}).call(stage);
   const {renderer,camera,environment,ground,scene}=stage;
   const files=new AssetLoader();
   const assets={loadTexture:key=>files.loadTexture(new URL(paths[key],import.meta.url).href)};
   const hdr=await files.loadHDR(new URL(paths['./hdri/spruit_sunrise.hdr'],import.meta.url).href);
   await environment.loadEnvironment(hdr);
-  frame.uEnvMap.value=environment.equirect;
+  if(frame.uEnvMap)frame.uEnvMap.value=environment.equirect;
   await ground.loadTextures?.(assets);
   ${soldier?'await stage.moon.load(assets);await stage.leaves.load(assets,renderer);':''}
   const layer=new Group(),focus=new Vector3(),still=new Vector3(),flash={color:new Color(1,1,1),strength:0};
@@ -56,14 +58,15 @@ export async function createCombatStage(canvas){
       if(frame.uCameraNear)frame.uCameraNear.value=camera.near;if(frame.uCameraFar)frame.uCameraFar.value=camera.far;
       renderer.syncSettings?.();
       ${soldier?'stage.terrain.update();stage.atmosphere.update();stage.sky.discEnabled=!stage.moon.active;stage.sky.update(time);stage.moon.update();':''}
-      environment.setFocus(focus.x,focus.z,focus.y);environment.update();ground.update(time,focus.x,focus.z);
+      environment.setFocus?.(focus.x,focus.z,focus.y);environment.update();ground.update(time,focus.x,focus.z);
       ${soldier?'stage.groundFog.update(time,focus);stage.leaves.update(dt,time,focus,still);':'stage.dust.update(time,focus);'}
+      ${ritual?'stage.runes.update(time);stage.candles.update(time);stage.reflection.render(scene,camera,[ground.mesh,stage.contactShadows.group]);':''}
       renderer.gl.shadowMap.needsUpdate=true;post.sync(time,${soldier?'settings.post':'flash'});post.render();},
     dispose(){layer.clear();for(const object of [post,stage.groundFog,stage.leaves,stage.moon,stage.sky,stage.contactShadows,stage.dust,ground,environment,files,renderer])object?.dispose?.();}};
 }
 `;
   const moduleName=`stage-${id}.mjs`;
-  await build({stdin:{contents:content,resolveDir:src},bundle:true,format:'esm',target:'es2022',minify:true,alias:{three,'three/addons':`${three}/examples/jsm`},outfile:`${out}/${moduleName}`});
+  await build({stdin:{contents:content,resolveDir:src},bundle:true,format:'esm',target:'es2022',minify:true,alias:{three,'three/addons':`${three}/examples/jsm`,'three/tsl':`${three}/build/three.tsl.js`,'three/webgpu':`${three}/build/three.webgpu.js`},outfile:`${out}/${moduleName}`});
   files.add(moduleName);
   let heightAt=()=>0;
   if(soldier){
