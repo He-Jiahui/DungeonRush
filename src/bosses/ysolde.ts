@@ -1,3 +1,4 @@
+import { earlyExposure } from './kit';
 /**
  * Ysolde of the Still Water — final boss of the Drowned Reliquary, three phases.
  *  1 Still: a wide tail lash, a tracked crush on the tank, a fan of shards at the farthest player, ripples that
@@ -182,9 +183,10 @@ export const bossScript: BossScript = {
   enrageText: 'The mere freezes over. Ysolde\'s patience is gone.',
   gap: 0.6,
   phases: [
-    { name: 'Still', at: 1, deck: [CRUSH, SHARDS, RIPPLE, LASH, HYMN] },
+    { name: 'Still', at: 1, deck: [CRUSH, SHARDS, RIPPLE, LASH, HYMN], passive: earlyExposure(DEEPCOLD, 3.2, 11) },
     {
       name: 'Undertow', at: 0.66, deck: [TIDE, DEPTHS, LASH, RIPPLE, SHARDS, CRUSH, HYMN],
+      passive: earlyExposure(DEEPCOLD, 4.2, 10),
       announce: 'Ysolde sinks beneath the surface.',
       intermission: {
         announce: 'Her reflections rise from the water. Break them!',
@@ -203,10 +205,10 @@ export const bossScript: BossScript = {
         pattern: { first: 1, every: 5, run: (world, boss) => ripple(world, boss, RIPPLES) },
       },
       passive: {
-        first: 1, every: 7,
+        first: 4, every: 8,
         run: (world, boss, arena, n) => {
           shrinkRing(world, boss, arena, 'boss.ysolde.ring', n, 14, 1.4, 7);
-          const duration = DEEPCOLD_TIME * pressureShare(world);
+          const duration = 4.8 * pressureShare(world);
           for (const p of livingParty(world)) world.applyStatus(p, DEEPCOLD, { srcId: boss.id, duration });
         },
       },

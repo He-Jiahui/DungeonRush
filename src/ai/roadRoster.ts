@@ -350,6 +350,10 @@ export function roadAttack(id: string, name: string, move: Move, power: number, 
       through: true,
     });
   if (move === 'hook') effects.push({ type: 'status', shape, status: 'st.e.winded', duration: 1.5 });
+  if (!boss && move === 'sweep') effects.push({
+    type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 1.8 }, delay: 1.45, duration: 0,
+    visual: 'shockwave', onTick: [dmg({ kind: 'target' }, power * .65, 'physical')],
+  });
   if (move === 'pool')
     effects.push({
       type: 'zone',

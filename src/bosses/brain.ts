@@ -1,5 +1,6 @@
 import type { Band } from '../mechanics/library';
 import { WEAK_LINK, markedMember } from '../mechanics/pressure';
+import { combatBalance } from '../mechanics/combatBalance';
 /**
  * Generic boss brain: one behavior tree shared by every boss, driven by a per-boss BossScript (phases,
  * ability decks, intermissions, phase passives, soft enrage).
@@ -107,7 +108,6 @@ export interface BossScript {
   seekSight?: boolean;
 }
 
-const ENRAGE_EVERY = 10;
 const NO_PARTY_RESET = 4;
 /** seekSight bosses: seconds out of sight of their target before they give up walking round and cast anyway */
 const SIGHT_PATIENCE = 8;
@@ -127,6 +127,7 @@ class BossBrain implements Brain {
   private engaged = false;
   private phase = 1;
   private fightTime = 0;
+  private vulnerableTime = 0;
   private gap = 0;
   private enrageT = 0;
   private enraged = false;
@@ -193,8 +194,11 @@ class BossBrain implements Brain {
     if (self.inCombat && !this.engaged) this.engage();
     if (this.engaged && self.inCombat) {
       this.fightTime += dt;
-      this.tickEnrage(dt);
-      this.tickPassive(dt);
+      if (!this.inter && !world.hasStatus(self, ST_WARD)) {
+        this.vulnerableTime += dt;
+        this.tickEnrage(dt);
+        this.tickPassive(dt);
+      }
       this.noPartyT = livingParty(world).length === 0 ? this.noPartyT + dt : 0;
       if (this.noPartyT > NO_PARTY_RESET) world.resetHostile(self, true);
     }
@@ -223,13 +227,21 @@ class BossBrain implements Brain {
     this.markDue = 3; this.partyDue = 7; this.previousMark = undefined;
     this.introducePhase = true;
     this.lastWasPressure = this.nativeReply = false;
-    this.passiveT = 0;
+    this.passiveT = this.phaseScript.passive?.first ?? 0;
     this.passiveRuns = 0;
   }
 
   private setPhase(n: number): void {
     this.phase = n;
     this.self.custom.phase = n;
+    const bell = this.self.abilities.find(s => s.def.id === 'mech.007');
+    if (bell) {
+      const power = (this.self.defId === 'boss.unbridled' ? .85 : .72) + (n - 1) * .27;
+      const def = { ...bell.def, targeting: 'none' as const, effects: bell.def.effects.map(e =>
+        e.type === 'damage' ? { ...e, amount: { power } } : e) };
+      // The LAN writer sends a new resolved kit when the ability array changes identity.
+      this.self.abilities = this.self.abilities.map(state => state === bell ? { ...state, def } : state);
+    }
   }
 
   private get phaseScript(): PhaseScript {
@@ -237,10 +249,10 @@ class BossBrain implements Brain {
   }
 
   private tickEnrage(dt: number): void {
-    if (this.fightTime < this.script.enrageAt) return;
+    if (this.vulnerableTime < this.script.enrageAt) return;
     this.enrageT -= dt;
     if (this.enrageT > 0) return;
-    this.enrageT = ENRAGE_EVERY;
+    this.enrageT = combatBalance.enrageInterval;
     this.world.applyStatus(this.self, ST_ENRAGE, { srcId: this.self.id, stacks: 1 });
     if (!this.enraged) {
       this.enraged = true;
@@ -279,9 +291,10 @@ class BossBrain implements Brain {
     }
     removeOwnedZones(world, owners);
     for (const p of world.party(true)) {
-      for (const st of [ST_SPREAD, ST_STACK]) {
-        const inst = world.getStatus(p, st);
-        if (inst && inst.srcId === self.id) world.removeStatus(p, st);
+      for (const st of p.statuses.slice()) {
+        if (st.srcId === self.id && (st.id === ST_SPREAD || st.id === ST_STACK || st.id.startsWith(`st.${self.defId}.`))) {
+          world.removeStatus(p, st.id);
+        }
       }
     }
     if (dead) return;
@@ -292,6 +305,7 @@ class BossBrain implements Brain {
     this.setPhase(1);
     this.fightTime = 0;
     this.enrageT = 0;
+    this.vulnerableTime = 0;
     this.enraged = false;
     this.passiveT = 0;
     this.passiveRuns = 0;

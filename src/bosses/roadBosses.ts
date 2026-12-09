@@ -25,7 +25,7 @@ export const roadScripts: BossScript[] = roadBosses.map((b) => {
       return {
         name,
         at,
-        deck: [...deck],
+        deck: final ? [deck[0], { ability: 'mech.007', kind: 'area', reach: Infinity, weight: 2, aim: 'threat' }, ...deck.slice(1)] : [...deck],
         ...(i ? { announce: name, quicken: true } : {}),
         ...(b.id === 'boss.wickless' && i === 1 ? { adds: [{ id: b.add, count: 2 }] } : {}),
         ...(final && i === 1
@@ -56,6 +56,15 @@ export function registerRoadBosses() {
       roadAttack(b.id + '.' + (k + 1), name, move, move === 'charge' || move === 'ring' || move === 'sweep' ? (final ? 2.2 : 1.9) : (final ? 1.25 : 1.1), true),
     );
     const signature = roadAttack(b.id + '.signature', b.phases[0][0], 'mark', 1.35, true);
+    if (final) {
+      // Each phase's charge/sweep leaves a second, fixed footprint.
+      for (const [phase, skill] of skills.entries()) {
+        if (phase > 0) skill.effects.push({
+          type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 2.2 }, delay: 1.35, duration: 0,
+          visual: 'shockwave', onTick: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 1.25 }, canCrit: false }],
+        });
+      }
+    }
     signature.tags = ['signature', 'ranged', 'aoe'];
     signature.pattern = 'MP-008';
     signature.description = 'Interrupt the call or prepare a shield or damage reduction for the whole party.';
@@ -81,7 +90,7 @@ export function registerRoadBosses() {
         knockbackImmune: true,
         tags: ['boss'],
         stats: { maxHp: final ? 30000 : 12000, power: 100, armor: 0.1, moveSpeed: 4, crit: 0, poise: 300 },
-        abilities: skills.map((s) => s.id),
+        abilities: [...skills.map((s) => s.id), ...(final ? ['mech.007'] : [])],
         brain: b.id,
         visual: b.visual,
       },

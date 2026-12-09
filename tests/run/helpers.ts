@@ -4,6 +4,7 @@ import { ROADS } from '../../src/run/dungeons';
  * content is absent), a five-member test party, and a world + director built on a real dungeon layout.
  */
 import { createWorld, registerSimContent } from '../../src/sim';
+import { registerMechanicAbilities } from '../../src/mechanics/abilities';
 import { makeTestMemberSpec } from '../../src/sim/testing';
 import { hasEnemy, hasStatusDef, registerEnemies } from '../../src/core/registry';
 import { companionSeats, seatRole, SIM_DT } from '../../src/core/types';
@@ -34,6 +35,7 @@ export function installTestContent(): void {
   installed = true;
   if (!hasStatusDef('st.staggered')) registerSimContent();
   registerRunContent();
+  registerMechanicAbilities();
   const defs: EnemyDef[] = STUBS.filter(([id]) => !hasEnemy(id)).map(([id, tier, forces]) => ({
     id,
     name: 'Stub ' + id,

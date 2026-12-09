@@ -179,7 +179,7 @@ function equipElitePressure(bodies: Body[], s: Site, band: Band) {
     carrier.opts = original; return false;
   };
   // Never change a required native just to buy a second Breaker. The same legality test accounts for Solo and C10.
-  if (band >= 3 && equip(native, moves)) return;
+  if (band >= 2 && equip(native, moves)) return;
   if (moves.some(id => equip(native, [id]))) return;
   if (s.fixed || original.abilities?.length) return;
   for (const replaced of native.filter(id => getAbility(id).pattern)) {

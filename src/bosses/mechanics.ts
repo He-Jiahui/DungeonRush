@@ -4,6 +4,7 @@
  * scan sees its damage and warning time, and every one is a zone whose arming delay IS its telegraph: the
  * decal shown during the delay is exactly the shape that deals damage when it arms.
  */
+import { combatBalance } from '../mechanics/combatBalance';
 import type { Entity, IWorld, School, Shape, StatusDef, Vec2, ZoneEffect } from '../core/types';
 import { hasStatusDef, registerCustomEffect, registerStatuses } from '../core/registry';
 import { DEG, vcopy, yawTo } from '../core/math';
@@ -214,9 +215,9 @@ export function registerSharedBossContent(): void {
       description: 'Immune to all damage while the transition plays out. Deal with what it summoned.',
     },
     {
-      id: ST_ENRAGE, name: 'Mounting Wrath', kind: 'buff', duration: Infinity, maxStacks: 30, vfx: 'enrage', icon: '🔥',
-      mods: [{ stat: 'power', mul: 1.08 }],
-      description: 'The fight has gone on too long: +8% damage per stack [×], one stack every 10 s.',
+      id: ST_ENRAGE, name: 'Mounting Wrath', kind: 'buff', duration: Infinity, maxStacks: combatBalance.enrageLimit, vfx: 'enrage', icon: '🔥',
+      mods: [{ stat: 'power', mul: combatBalance.enragePower }],
+      description: 'After prolonged combat, gains 5% power [×] every 15 attackable seconds, up to six stacks.',
     },
     {
       id: ST_QUICKEN, name: 'Quickened', kind: 'buff', duration: Infinity, maxStacks: 1, vfx: 'enrage', icon: '⏩',

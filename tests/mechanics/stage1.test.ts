@@ -489,11 +489,11 @@ test('Unbridled shows its later rush dim until the second phase',async()=>{
   assert.ok(!laterBossSigns(boss,2).has('mech.sign.rush'));
 });
 
-test('founding Causeway keeps the original bodies, forces and HP with a live single-pattern opener', () => {
+test('founding Causeway keeps its single-pattern opener at the rebalanced escort HP', () => {
   const session = createSession({dungeonId:'dg.emberfall',role:'dps',partyMode:'party',depth:1,seed:242,autoplay:true},newProfile());
   const group=session.world.hostiles().filter(h=>h.packId===1000);
   assert.deepEqual(group.map(h=>h.defId),['mob.ember.thrall','mob.ember.thrall','mob.ember.thrall','mob.ember.bomber']);
-  assert.equal(group.reduce((sum,h)=>sum+h.hp,0),1666.5);
+  assert.ok(Math.abs(group.reduce((sum,h)=>sum+h.hp,0) - 1666.5 * .92) < .001);
   assert.equal(group.reduce((sum,h)=>sum+h.forces,0),7);
   assert.deepEqual([...new Set(group.flatMap(h=>h.abilities.flatMap(a=>a.def.pattern?[a.def.pattern]:[])))],['MP-045']);
   const casts=new Set<string>();

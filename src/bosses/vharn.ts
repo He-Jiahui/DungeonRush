@@ -1,3 +1,4 @@
+import { earlyExposure } from './kit';
 /**
  * Vharn the Unquenched — final boss of the Emberfall Foundry, three phases.
  *  1 The Blade: frontal arc, tracked brand on the tank, cinder lanes at every player, spread marks, and an
@@ -168,9 +169,10 @@ export const bossScript: BossScript = {
   gap: 0.6,
   selfStatuses: [STOKED],
   phases: [
-    { name: 'The Blade', at: 1, deck: [BRAND, KINDLE, LANCES, ARC, PYRE] },
+    { name: 'The Blade', at: 1, deck: [BRAND, KINDLE, LANCES, ARC, PYRE], passive: earlyExposure(SEARING, 3.4, 10) },
     {
       name: 'The Forge', at: 0.66, deck: [BURDEN, SLAGFALL, BRAND, TURN, LANCES, ARC, PYRE],
+      passive: earlyExposure(SEARING, 4.4, 10),
       announce: 'Vharn rises into the forge-light.',
       intermission: {
         announce: 'His oathsworn answer the forge. Cut them down!',
@@ -189,10 +191,10 @@ export const bossScript: BossScript = {
         pattern: { first: 1.5, every: 6, run: (world, boss, arena) => rainOnParty(world, boss, arena, 'boss.vharn.slagfall.impact', null, 1) },
       },
       passive: {
-        first: 1, every: 7,
+        first: 4, every: 8,
         run: (world, boss, arena, n) => {
           shrinkRing(world, boss, arena, 'boss.vharn.ring', n, 14, 1.4, 7);
-          const duration = SEARING_TIME * pressureShare(world);
+          const duration = 4.8 * pressureShare(world);
           for (const p of livingParty(world)) world.applyStatus(p, SEARING, { srcId: boss.id, duration });
         },
       },

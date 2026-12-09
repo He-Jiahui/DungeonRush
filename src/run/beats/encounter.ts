@@ -885,7 +885,8 @@ export class BeatRoom extends BossRoom {
         const hIdx = a.slice(0, 2).findIndex((x) => this.humans.some((p) => near(x, p.pos) && able(p)));
         this.clock = hIdx < 0 ? 0 : this.clock + dt;
         if (!solo && hIdx >= 0 && this.clock >= 0.5) {
-          const helper = this.helpers.find((p) => p.role === 'healer') ?? this.helpers[0];
+          const other = a[1 - hIdx];
+          const helper = this.helpers.filter(able).sort((p, q) => vdist(p.pos, other) - vdist(q.pos, other))[0];
           if (helper) helper.custom.beatGoal = a[1 - hIdx];
         }
         if (solo) {
@@ -895,6 +896,11 @@ export class BeatRoom extends BossRoom {
         else this.score = Math.max(Math.floor(this.score * 4) / 4, this.score - (dt / length) * 0.5);
         this.count(this.score, 1);
         if (this.score >= 1) this.timedFull([75, 72, 70, 68]);
+        else if (this.time >= 60 && !h.remaining(0) && !h.remaining(1)) {
+          // Holding both plates wins the bonus. Beating two patrols and surviving a minute
+          // also opens the route, without the thread token for a successful capture.
+          this.finish('partial');
+        }
         break;
       }
       default:
@@ -1139,7 +1145,7 @@ export class BeatRoom extends BossRoom {
       }
       if (this.room === 'bellows' && ['e.bomber.fuse', 'e.crusher.slam', 'e.crusher.quake'].includes(ev.abilityId))
         for (const x of a) if (near(x, ev.aimPoint, 3)) x.done = true;
-      if (this.room === 'watchgate' && !a[2].done && ev.abilityId === 'e.linkboy.raisethelink')
+      if (this.room === 'watchgate' && !a[2].done && ev.abilityId === 'e.linkboy.raisethelink' && this.due('linkCrew', 20))
         h.pressure(0, h.entry, Array(2).fill('mob.town.watch.liveryman'));
       if (
         this.hard &&

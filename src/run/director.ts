@@ -1,4 +1,6 @@
 import {authoredPack,authoredWaves} from './encounterSites';
+import { combatBalance, finalBossEndurance, routeBossEndurance, tunePressure } from '../mechanics/combatBalance';
+import { AIM, DIRGE, markedMember } from '../mechanics/pressure';
 import { changePier } from './standingStones';
 import { getNav } from '../ai/nav';
 import { BeatRoom } from './beats/encounter';
@@ -434,7 +436,16 @@ class RunDirector implements IRunDirector {
   }
 
   private spawnHostile(id: string, pos: Vec2, opts: SpawnOpts): Entity {
+    const tier = getEnemy(id).tier;
+    if (tier === 'elite' && !opts.tags?.includes('rank.great')) {
+      opts = { ...opts, hpMult: (opts.hpMult ?? 1) * combatBalance.eliteHp, dmgMult: (opts.dmgMult ?? 1) * combatBalance.elitePower };
+    } else if (tier === 'normal' || tier === 'minion') {
+      opts = { ...opts, hpMult: (opts.hpMult ?? 1) * combatBalance.escortHp, dmgMult: (opts.dmgMult ?? 1) * combatBalance.escortPower };
+    }
     const e = this.world.spawnEnemy(id, this.world.nearestWalkable(pos, this.bodyRadius(id)), opts);
+    if (tier === 'elite' || opts.tags?.includes('run:reinforcement')) {
+      tunePressure(e, this.state.options.depth, this.state.options.partyMode === 'solo');
+    }
     e.custom.aggression = 1 + this.state.scaling.adaptive;
     if(opts.abilities?.includes('mw.summon')){const minion=Object.values(this.bp.tables).flatMap(t=>t.entries).find(entry=>getEnemy(entry.id).tier==='minion');if(minion)e.custom.overlaySummon=minion.id;}
     e.custom.band=bandOf(this.state.options.depth);
@@ -494,9 +505,18 @@ class RunDirector implements IRunDirector {
         const carrier = bodies.findIndex(b => b.id === 'mob.ember.bomber');
         if (carrier > 0) [slots[0], slots[carrier]] = [slots[carrier], slots[0]];
       }
+      // The first mandatory pull on each approach buys one second arrival from its existing formation.
+      const skipOpening = ['causeway', 'longgrass', 'ford'].includes(spec.room);
+      const secondArrival = !spec.optional && !spec.ambush && [1, 3].includes(room.index) && bodies.length >= 2 &&
+        (!skipOpening || room.packs.some(p => !p.spec.optional)) &&
+        !room.packs.some(p => p.pending?.some(b => b.opts?.tags?.includes('run:reinforcement')));
       bodies.forEach(({id,opts}, k) => {
         pack.forces += opts.forces??getEnemy(id).forces;
-        if (spec.ambush && k>0) (pack.pending ??= []).push({id,pos:slots[k],opts});
+        if (secondArrival && k === bodies.length - 1) {
+          const ability = room.index === 1 ? AIM : DIRGE;
+          const arrival = { ...opts, abilities: [...new Set([ability, ...(opts.abilities ?? [])])], tags: [...(opts.tags ?? []), 'run:reinforcement'] };
+          (pack.pending ??= []).push({id, pos:slots[k], opts:arrival});
+        } else if (spec.ambush && k>0) (pack.pending ??= []).push({id,pos:slots[k],opts});
         else this.placeMember(pack,id,slots[k],facing,opts);
       });
       room.packs.push(pack);
@@ -531,11 +551,25 @@ class RunDirector implements IRunDirector {
   private updateGathering(room:RoomCtl):void {
     const w=this.world;
     for(const pack of room.packs){
+      if (pack.revealAt === undefined && room.entered && pack.pending?.[0]?.opts?.tags?.includes('run:reinforcement')) {
+        const ally = room.packs.flatMap(p => p.members).map(id => w.getEntity(id)).find(e => e?.alive && e.inCombat);
+        if (ally) {
+          pack.revealAt = w.time + combatBalance.reinforcementDelay;
+          pack.target = ally.targetId ?? this.player.id;
+          for (const body of pack.pending) cue(w, body.pos, combatBalance.reinforcementDelay, .9);
+        }
+      }
       if(pack.pending?.length && pack.revealAt!==undefined && w.time>=pack.revealAt){
         while(pack.pending.length && engaged(w).length<BODY_CAP){
           const body=pack.pending.shift()!;
           const e=this.placeMember(pack,body.id,body.pos,pack.spec.facing ?? yawTo(pack.spec.at,room.def.entry),body.opts);
           w.alertPack(e,pack.target ?? this.player.id);
+          if (e.inCombat && e.tags.includes('run:reinforcement')) {
+            const opener = room.index === 1 ? AIM : DIRGE;
+            const def = e.abilities.find(a => a.def.id === opener)!.def;
+            const target = markedMember(w, e, def.range, false);
+            if (target) w.tryUseAbility(e, opener, { targetId: target.id, point: { ...target.pos } });
+          }
         }
       }
       if (!pack.spec.court?.head) continue;
@@ -603,7 +637,10 @@ class RunDirector implements IRunDirector {
       const room = this.roomById.get(spec.room);
       if (!room) throw new Error('boss references unknown room ' + spec.room);
       const opts = this.spawnOpts(this.nextPackId++, yawTo(room.def.center, room.def.entry), false, 'boss');
-      opts.hpMult = bossHpMult(this.state.options.depth, this.state.options.partyMode);
+      opts.hpMult = bossHpMult(this.state.options.depth, this.state.options.partyMode) *
+        routeBossEndurance(this.bp.info.id, this.state.options.depth);
+      if (spec.final && this.state.options.partyMode === 'party')
+        opts.hpMult *= finalBossEndurance(this.bp.info.id, this.state.options.depth);
       const e = this.spawnHostile(spec.enemyId, room.def.center, opts);
       const boss: BossCtl = { spec, id: e.id, engaged: false, dead: false };
       room.boss = boss;
@@ -669,8 +706,9 @@ class RunDirector implements IRunDirector {
           if (ev.type === 'death' && ev.killerId !== null && this.world.getEntity(ev.killerId)?.team === 'party') {
             pack.target = ev.killerId;
           }
-          pack.revealAt = this.world.time + 1.2;
-          for (const body of pack.pending) cue(this.world, body.pos, 1.2, 0.9);
+          const delay = pack.pending[0].opts?.tags?.includes('run:reinforcement') ? combatBalance.reinforcementDelay : 1.2;
+          pack.revealAt = this.world.time + delay;
+          for (const body of pack.pending) cue(this.world, body.pos, delay, 0.9);
         }
       }
     }
@@ -981,7 +1019,7 @@ class RunDirector implements IRunDirector {
       members(i).forEach(routBody);
       if (!waves) {
         for (const pack of i === undefined ? packs : [packs[i]]) {
-          for (const b of pack.pending ?? []) s.forces += getEnemy(b.id).forces;
+          for (const b of pack.pending ?? []) s.forces += b.opts?.forces ?? getEnemy(b.id).forces;
           pack.pending = [];
         }
       }

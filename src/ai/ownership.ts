@@ -48,6 +48,15 @@ export function ownsKick(bb: PartyBB, h: Entity, ability: AbilityDef, reserve = 
           vdist(m.pos, h.pos) <= k.reach + h.radius + allowance &&
           world.lineOfSight(m.pos, h.pos) && (allowance > 0 || canLand(m, k.def)),
       );
+  if (bb.self.kind === 'companion' && s.depth >= 3) {
+    const humans = group.filter(m => m.kind === 'player');
+    const playerCanStop = humans.some(m => can(m, 0));
+    const lethal = s.forecast.some(f => f.source === h.id && f.fatal);
+    // A human may still be ready but visibly unable to save the victim before the last safe frame.
+    const rescueWindow = lethal && castBeats(h, ability).next <= .40;
+    if ((playerCanStop && !rescueWindow) || (!lethal && sev !== 'breaker' && sev !== 'knell')) return false;
+    if (!lethal && humans.some(m => m.targetId === h.id || row?.playerPrimary === 'kick')) return false;
+  }
   const held = group.some(
     (m) => m.kind === 'player' && (m.targetId === h.id || row?.playerPrimary === 'kick') && can(m, 4),
   );

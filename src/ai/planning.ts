@@ -126,6 +126,8 @@ export function bindThreat(bb: PartyBB) {
     )
       continue;
     const act = h.action && h.abilities.find((k) => k.def.id === h.action!.abilityId)?.def;
+    if (bb.depth !== undefined && bb.depth >= 3 && act?.interruptible &&
+        !bb.slate.forecast.some(f => f.source === h.id && f.fatal)) continue;
     const protects =
       (act && act.pattern && !act.interruptible) ||
       w.topThreat(h)?.role === 'healer' ||

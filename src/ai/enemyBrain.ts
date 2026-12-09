@@ -743,6 +743,7 @@ export function buildEnemyTree(arch: Archetype): BtNode<EnemyBB> {
 export class EnemyBrain implements Brain {
   readonly bb: EnemyBB;
   private readonly tree: BehaviorTree<EnemyBB>;
+  private inPull = false;
 
   constructor(self: Entity, world: IWorld, arch: Archetype, params: Params) {
     this.bb = new EnemyBB(self, world, arch, params);
@@ -751,6 +752,16 @@ export class EnemyBrain implements Brain {
 
   update(self: Entity, world: IWorld, dt: number): void {
     resetIntent(self);
+    if (self.inCombat && !this.inPull && self.tier === 'elite' && !self.tags.includes('rank.great')) {
+      const pressure = (id: string) => id === AIM || id === WEAK_LINK || id === 'mech.006';
+      const specials = self.abilities.filter(s => s.def.pattern && !s.def.tags?.includes('basic'))
+        .sort((a, b) => Number(pressure(b.def.id)) - Number(pressure(a.def.id)));
+      for (const [index, skill] of specials.entries()) {
+        const opensAt = index === 0 ? 2.5 : Number(self.custom.band ?? 1) >= 2 ? 10 : 6;
+        skill.lockout = Math.max(skill.lockout, opensAt);
+      }
+    }
+    this.inPull = self.inCombat;
     const goal=self.custom.objGoal as Vec2|undefined;
     if(goal&&!self.stunned&&!self.action&&(!self.custom.objUntil||Number(self.custom.objUntil)>world.time)&&!world.hasStatus(self,'st.taunted')&&!(Number(self.custom.beatHeldUntil)>world.time&&world.party().some(p=>p.id===self.custom.beatHitBy&&vdist(p.pos,self.pos)<6))){moveTo(this.bb,goal,.8,1);return}
     if (!self.alive) {

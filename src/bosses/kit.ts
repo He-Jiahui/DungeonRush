@@ -1,6 +1,15 @@
 /** Small builders that keep the boss ability tables readable. */
 import type { AbilityDef, CustomEffect, DamageEffect, EffectDef, School, Shape, ZoneEffect } from '../core/types';
 import type { HazardDef } from './mechanics';
+import { livingParty, pressureShare } from './arena';
+import type { PatternScript } from './brain';
+
+/** Teach the final phase's damage type with a short, healable exposure between native attacks. */
+export function earlyExposure(status: string, duration: number, every: number): PatternScript {
+  return { first: 6, every, run(world, boss) {
+    for (const p of livingParty(world)) world.applyStatus(p, status, { srcId: boss.id, duration: duration * pressureShare(world) });
+  } };
+}
 
 export const dmg = (shape: Shape, power: number, school: School, extra: Partial<Omit<DamageEffect, 'type' | 'shape' | 'amount' | 'school'>> = {}): DamageEffect => ({
   type: 'damage', shape, amount: { power }, school, canCrit: false, ...extra,

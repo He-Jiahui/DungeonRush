@@ -1,3 +1,4 @@
+import { earlyExposure } from './kit';
 /**
  * Saint Ilvane the Eclipsed — final boss of Moonwake Citadel, a moon-saint knight fought in the roofless nave.
  * Her three phases follow the moon:
@@ -217,7 +218,7 @@ function poolCentre(world: IWorld, arena: Arena, n: number): Vec2 {
 function eclipse(world: IWorld, boss: Entity, arena: Arena, n: number): void {
   const inner = Math.max(POOL_MIN, Math.min(POOL_START, arena.halfSize - 2) - POOL_STEP * n);
   spawnHazard(world, boss, POOL, poolCentre(world, arena, n*(boss.custom.pledge===1?.7:1)), 0, { shape: { kind: 'ring', inner:inner*(boss.custom.pledge===0?1.25:1), outer: 64 } });
-  const duration = UMBRAL_TIME * pressureShare(world);
+  const duration = 4.8 * pressureShare(world);
   for (const p of livingParty(world)) world.applyStatus(p, UMBRAL, { srcId: boss.id, duration });
 }
 
@@ -245,9 +246,10 @@ export const bossScript: BossScript = {
   selfStatuses: [FERVOR],
   seekSight: true,
   phases: [
-    { name: 'Waxing', at: 1, deck: [VERDICT, WAX, CRESCENT, PROCESSION, LITANY] },
+    { name: 'Waxing', at: 1, deck: [VERDICT, WAX, CRESCENT, PROCESSION, LITANY], passive: earlyExposure(UMBRAL, 3.2, 11) },
     {
       name: 'Full Moon', at: 0.66, deck: [VIGIL, PROCESSION, CRESCENT, VERDICT, WAX, LITANY],
+      passive: earlyExposure(UMBRAL, 4.2, 10),
       announce: 'The moon swells to full above the nave.',
       intermission: {
         announce: 'Her squires rise and hunt your farthest. Pick them up!',
@@ -266,7 +268,7 @@ export const bossScript: BossScript = {
         adds: [{ id: MOTE, count: 4 }],
         pattern: { first: 1, every: 5, run: (world, boss) => waxAndWane(world, boss) },
       },
-      passive: { first: 1, every: 7, run: (world, boss, arena, n) => eclipse(world, boss, arena, n) },
+      passive: { first: 4, every: 8, run: (world, boss, arena, n) => eclipse(world, boss, arena, n) },
     },
   ],
 };

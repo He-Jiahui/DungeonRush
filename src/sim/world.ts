@@ -870,7 +870,8 @@ export class World implements IWorld {
     target.stagger += amount;
     if (target.stagger < poise) return;
     target.stagger = 0;
-    r.staggerImmune = STAGGER_IMMUNITY;
+    const reinforced = target.tier === 'elite' || target.tier === 'miniboss' || target.tier === 'boss';
+    r.staggerImmune = reinforced && src?.kind === 'companion' ? STAGGER_IMMUNITY * 1.65 : STAGGER_IMMUNITY;
     if(target.team==='party')this.applyStatus(target,'st.cc_grace',{duration:STAGGER_IMMUNITY});
     const big = target.tier === 'boss' || target.tier === 'miniboss';
     const duration = big ? BOSS_STAGGER_DURATION+Number(target.defId==='boss.vharn'&&target.custom.pledge===1) : getStatus(ST_STAGGERED).duration;

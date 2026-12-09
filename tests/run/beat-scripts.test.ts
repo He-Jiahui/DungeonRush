@@ -42,8 +42,10 @@ test('the executable routes contain every library verb, with one pull and one su
 });
 test('Emberfall: the tap opens the route and pays the surviving budget exactly once without death procs', () => {
   const f = makeRun('dg.emberfall', { partyMode: 'solo' }),
-    b = enter(f, 1),
-    targets = f.world.hostiles().filter((e) => e.custom.room === 'causeway' && !e.custom.optional),
+    b = enter(f, 1);
+  for (const e of f.world.hostiles().filter(e => e.custom.room === 'causeway' && !e.custom.optional)) f.world.alertPack(e, f.player.id);
+  f.run(3.3);
+  const targets = f.world.hostiles().filter((e) => e.custom.room === 'causeway' && !e.custom.optional),
     quota = targets.reduce((n, e) => n + e.forces, 0);
   f.world.teleport(f.player, b.actors[0]);
   f.run(1.55);
@@ -69,6 +71,8 @@ test('Reliquary: matching the visible call wins; wrong notes lapse and the door 
       assert.equal(b.grade, undefined);
       assert.equal(f.director.state.rooms[1].state, 'active');
       for (const e of f.world.hostiles().filter((e) => e.custom.room === 'nave' && !e.custom.optional)) f.world.kill(e);
+      f.run(3.3);
+      for (const e of f.world.hostiles().filter(e => e.custom.room === 'nave' && e.tags.includes('run:reinforcement'))) f.world.kill(e);
       f.tick();
     }
     assert.equal(b.grade, win ? 'full' : 'lapsed');
@@ -145,6 +149,8 @@ test('the empty room net awards Partial after eight seconds, without a thread pi
   const f = makeRun('dg.reliquary'),
     b = enter(f, 3);
   for (const e of f.world.hostiles().filter((e) => e.custom.room === 'ossuary' && !e.custom.optional)) f.world.kill(e);
+  f.run(3.3);
+  for (const e of f.world.hostiles().filter(e => e.custom.room === 'ossuary' && e.tags.includes('run:reinforcement'))) f.world.kill(e);
   f.run(7.9);
   assert.equal(b.grade, undefined);
   f.run(0.2);

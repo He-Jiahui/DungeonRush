@@ -6,6 +6,7 @@
   "description": "DungeonRush \u2014 a third-person timed dungeon action game for the browser (three.js + esbuild).",
   "license": "UNLICENSED",
   "scripts": {
+    "balance:combat": "node scripts/combat-balance.mjs",
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
     "build:pages": "node scripts/build.mjs --pages",
