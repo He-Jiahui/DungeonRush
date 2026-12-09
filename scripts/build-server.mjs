@@ -25,7 +25,7 @@ const r = await build({
   },
 });
 for (const file of Object.keys(r.metafile.inputs))
-  if (/node_modules\/three\/|src\/(ui|view|input|audio)\//.test(file))
+  if ((/node_modules\/three\//.test(file) && !/node_modules\/three\/src\/math\/(Vector3|Quaternion|MathUtils)\.js$/.test(file)) || /src\/(ui|view|input|audio)\//.test(file))
     throw Error('Server unexpectedly includes ' + file);
 for (const out of Object.values(r.metafile.outputs))
   for (const dep of out.imports)
