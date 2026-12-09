@@ -1,4 +1,5 @@
 import { astraFiles } from './astra-files.mjs';
+import { classPreviewFiles } from './class-preview-files.mjs';
 import { digest, hdFiles, hdIndex, hdIndexPath } from './hd-packs.mjs';
 // Validate the built artifact, including when called on a temporary directory by the negative tests.
 import { readdir, readFile, stat } from 'node:fs/promises';
@@ -15,7 +16,7 @@ const expectedHd = await hdIndex();
 const hdPaths = hdFiles(expectedHd);
 const hdDirs = new Set(['hd', ...Object.keys(expectedHd.packs).map(id => `hd/${id}`)]);
 const required = [
-  ...sampleFiles, ...sceneFiles, ...iconFiles, ...astraFiles, ...hdPaths,
+  ...sampleFiles, ...sceneFiles, ...iconFiles, ...astraFiles, ...classPreviewFiles, 'actors/character-paint.webp', 'actors/SOURCES.md', ...hdPaths,
   'LICENSES/MIT-earshot.txt',
   'LICENSES/MIT-combat-vfx.txt',
   'index.html',
@@ -35,7 +36,7 @@ async function walk(dir = '') {
     const name = dir + entry.name;
     if (/\.map$/i.test(name)) { errors.push(`sourcemap is forbidden: ${name}`); continue; }
     if (entry.name.startsWith('.')) errors.push(`dotfile: ${name}`);
-    if (entry.isDirectory() && (hdDirs.has(name) || name === 'build' || name === 'LICENSES' || name === 'sfx' || name === 'scenes' || name === 'assets' || name === 'assets/icons' || name === 'astra')) await walk(name + '/');
+    if (entry.isDirectory() && (hdDirs.has(name) || name === 'actors' || name === 'classes' || name === 'build' || name === 'LICENSES' || name === 'sfx' || name === 'scenes' || name === 'assets' || name === 'assets/icons' || name === 'astra')) await walk(name + '/');
     else if (entry.isFile() && (required.includes(name) || name.startsWith('LICENSES/'))) {
       files.add(name);
       const size = (await stat(join(root, name))).size;

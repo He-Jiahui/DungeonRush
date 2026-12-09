@@ -11,7 +11,8 @@ export const ASTRA_CSS = `
 .dr-sortie{grid-template-areas:"roles hero setup" "roles preset setup";grid-template-rows:auto minmax(0,1fr)}
 .dr-sortie>.dr-roles{grid-area:roles}.dr-sortie>.dr-hero-card{grid-area:hero}.dr-sortie>.dr-preset{grid-area:preset}.dr-sortie>.dr-setup{grid-area:setup}
 .dr-hero-card,.dr-signature-card{margin:0;border:1px solid var(--line2);border-radius:.4em;overflow:hidden}
-.dr-hero-card{display:grid;grid-template-columns:min(44%,9em) minmax(0,1fr);align-items:center;min-height:7em;flex:none}
+.dr-hero-card{display:grid;grid-template-columns:min(30%,9em) minmax(0,1fr) min(26%,8em);align-items:center;min-height:7em;flex:none}
+.dr-hero-model{display:block;width:100%;height:clamp(7em,18vh,11em);object-fit:contain}
 .dr-hero-portrait{width:100%;height:clamp(7em,19vh,12em);object-fit:cover;object-position:50% 26%;border-inline-end:1px solid var(--line2)}
 .dr-hero-card figcaption{padding:.7em;display:grid;gap:.2em;overflow-wrap:anywhere;color:#f7f1e5;background:#141b23eb}
 .dr-hero-card b{font:700 1.35em/1.1 var(--font-display)}

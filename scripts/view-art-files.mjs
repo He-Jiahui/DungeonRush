@@ -5,7 +5,7 @@ import { sceneFiles } from './scene-files.mjs';
 import { hdIndex, hdIndexPath, hdFiles } from './hd-packs.mjs';
 
 // View-only harnesses exercise the production shaders without loading the UI art or original PNGs.
-const files = new Set([...sceneFiles, ...Object.entries(catalog).filter(([key]) => key.startsWith('overlay.')).map(([,name]) => 'astra/'+name)]);
+const files = new Set(['actors/character-paint.webp', ...sceneFiles, ...Object.entries(catalog).filter(([key]) => key.startsWith('overlay.')).map(([,name]) => 'astra/'+name)]);
 const hd = await hdIndex();
 const optional = new Set(hdFiles(hd));
 export async function stageViewArt(dir) {

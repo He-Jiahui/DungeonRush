@@ -1,4 +1,5 @@
-import { addReferenceBody, referenceAnchors, referenceForm } from '../art/referenceBodies';
+import { actorMesh, classOutfits, enemyLooks, outfitParts, type ActorLook } from '../art/actorModels';
+import { addReferenceBody, referenceAnchors, referenceForm, referenceHeight } from '../art/referenceBodies';
 import valeCreatures from '../art/vale-creatures.json';
 import type { ClassKey } from '../core/types';
 import * as THREE from 'three';
@@ -6,6 +7,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VisualDef } from '../core/types';
 import { scaleHex, mixHex } from './util';
 
+// The comparison harness opt-in keeps archived character libraries out of release bundles.
+declare const DUNGEONRUSH_REFERENCE_GALLERY:boolean;
 export type Archetype = VisualDef['archetype'];
 
 export interface BoneSpec {
@@ -17,6 +20,7 @@ export interface BoneSpec {
 
 /** shared, immutable per-VisualDef geometry + skeleton description; instantiated once per actor */
 export interface RigTemplate {
+  look?: ActorLook;
   key: string;
   archetype: Archetype;
   bones: BoneSpec[];
@@ -64,12 +68,15 @@ class Builder {
     return this.bones.length - 1;
   }
 
-  /** add a primitive at (bone bind position + offset), rotated and scaled, tinted by hex (×glow intensity when glow) */
+  /** add a primitive at (bone bind position + offset), rotated and scaled, tinted by hex (脳glow intensity when glow) */
   part(geo: THREE.BufferGeometry, bone: number, hex: number, o: [number, number, number], r: [number, number, number] = [0, 0, 0], s: [number, number, number] = [1, 1, 1], glow = 0): void {
     const g = geo;
     // Keep the reference models' shared vertices through skinning and shadows.
     if (!g.index) g.setIndex(Array.from({length:g.getAttribute('position').count},(_,i)=>i));
-    g.deleteAttribute('uv');
+    // Unpainted attachments sample the white tile of the character atlas.
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count*2).fill(.125),2));
+    const neutralUV=g.getAttribute('uv');
+    for(let i=0;i<neutralUV.count;i++) neutralUV.setY(i,.875);
     if (!g.getAttribute('normal')) g.computeVertexNormals();
     const w = this.world[bone];
     _m.compose(_v.set(w.x + o[0], w.y + o[1], w.z + o[2]), _q.setFromEuler(_e.set(r[0], r[1], r[2])), _s.set(s[0], s[1], s[2]));
@@ -94,6 +101,8 @@ class Builder {
     g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     (glow > 0 ? this.glowParts : this.bodyParts).push(g);
   }
+
+  mesh(geometry:THREE.BufferGeometry):void { this.bodyParts.push(geometry); }
 
   build(key: string, archetype: Archetype, meta: Omit<RigTemplate, 'key' | 'archetype' | 'bones' | 'inverses' | 'body' | 'glow'>): RigTemplate {
     const body = mergeGeometries(this.bodyParts, false);
@@ -664,8 +673,10 @@ function buildHumanoid(key: string, v: VisualDef, form: ReturnType<typeof refere
   const c = palette(v);
   const b = new Builder();
   const rest = referenceAnchors(form);
-  const vertical = leg / rest[HB.hips][1];
-  const width = P.sh * m / Math.abs(rest[HB.shR][0]);
+  const height = leg + 0.1 + torso + 0.03 + P.headR * m * 2.4;
+  const sourceHeight = referenceHeight(form);
+  const vertical = sourceHeight ? height / sourceHeight : leg / rest[HB.hips][1];
+  const width = sourceHeight ? vertical : P.sh * m / Math.abs(rest[HB.shR][0]);
   const names = Object.keys(HB);
   const parents = [-1,0,1,2,3,3,5,6,3,8,9,1,11,1,13];
   for (const [i, point] of rest.entries()) {
@@ -677,7 +688,6 @@ function buildHumanoid(key: string, v: VisualDef, form: ReturnType<typeof refere
   addReferenceBody(form,width,vertical,v.primary,(geometry,bone,color)=>b.part(geometry,bone,color,[0,0,0]));
   const focus = addWeapon(b, v, c, m);
   addExtras(b, v, c, { chestW: P.chestW * m, chestD: P.chestD * m, torso, headR: P.headR * m, leg, hipW: P.hipW * m });
-  const height = leg + 0.1 + torso + 0.03 + P.headR * m * 2.4;
   return b.build(key, 'humanoid', { height, chestY: leg + 0.1 + torso * 0.6, handR: HB.haR, handL: HB.haL, head: HB.head, stride: leg * 0.95, focus });
 }
 
@@ -697,7 +707,7 @@ function valeBody(b:Builder, form:keyof typeof valeCreatures.formations, size:nu
   }
 }
 
-function buildGolem(key: string, v: VisualDef): RigTemplate {
+function buildGolem(key: string, v: VisualDef, kiln=false): RigTemplate {
   const c = palette(v);
   const k = v.build === 'slim' ? 0.85 : v.build === 'huge' ? 1.2 : 1;
   const leg = 0.62 * k;
@@ -714,6 +724,7 @@ function buildGolem(key: string, v: VisualDef): RigTemplate {
     [HB.hips,HB.chest,HB.head,HB.shR,HB.haR,HB.shL,HB.haL,HB.thR,HB.knR,HB.thL,HB.knL]);
   b.part(ball(.15*k,1),HB.chest,c.g,[0,.1*k,.18*k], [0,0,0],[1,1,1],c.glowK);
   addExtras(b, v, c, { chestW: 1.0 * k, chestD: 0.5 * k, torso, headR: 0.2 * k, leg, hipW: 0.5 * k });
+  if(kiln) fittedGear(b,'war_hammer',HB.haR,v,2.1*k);
   const height = leg + 0.1 + torso + 0.4 * k;
   return b.build(key, 'golem', { height, chestY: leg + 0.1 + torso * 0.5, handR: HB.haR, handL: HB.haL, head: HB.head, stride: leg * 1.1, focus: null });
 }
@@ -797,7 +808,7 @@ function buildFloater(key: string, v: VisualDef): RigTemplate {
   return b.build(key, 'floater', { height: 1.25 * k + r * 1.4, chestY: 1.25 * k, handR: FB.eye, handL: FB.eye, head: FB.core, stride: 1.2, focus: null });
 }
 
-function buildSerpent(key: string, v: VisualDef): RigTemplate {
+function buildSerpent(key: string, v: VisualDef, smooth=false, royal=false, low=false): RigTemplate {
   const c = palette(v);
   const k = v.build === 'slim' ? 0.85 : v.build === 'heavy' ? 1.2 : v.build === 'huge' ? 1.5 : 1;
   const seg = 0.42 * k;
@@ -809,6 +820,30 @@ function buildSerpent(key: string, v: VisualDef): RigTemplate {
   b.bone('n1', SB.neck0, 0, 0.42 * k, 0.1 * k);
   b.bone('head', SB.neck1, 0, 0.36 * k, 0.12 * k);
   b.bone('jaw', SB.head, 0, -0.07 * k, 0.06 * k);
+  if(smooth) {
+    // Continuous rings run from tail to jaw; adjacent joints share the transition rings.
+    const chain=[7,6,5,4,3,2,1,8,9,10,11];
+    const radii=[.028,.08,.12,.16,.20,.24,.27,.235,.19,.23,.15];
+    const pos:number[]=[],uv:number[]=[],tint:number[]=[],joints:number[]=[],weights:number[]=[],indices:number[]=[];
+    const steps=low?2:4,sides=low?10:18, rings=(chain.length-1)*steps;
+    for(let row=0;row<=rings;row++) {
+      const seg=Math.min(chain.length-2,Math.floor(row/steps)), t=row/steps-seg, a=chain[seg], d=chain[seg+1];
+      const mid=b.world[a].clone().lerp(b.world[d],t), tangent=b.world[d].clone().sub(b.world[a]).normalize();
+      const radius=THREE.MathUtils.lerp(radii[seg],radii[seg+1],t)*k;
+      for(let side=0;side<=sides;side++) {
+        const angle=2*Math.PI*side/sides, up=Math.cos(angle), spread=royal&&seg===8?1+.65*Math.sin(Math.PI*t):1;
+        pos.push(mid.x+Math.sin(angle)*radius*spread,mid.y+up*radius*tangent.z*.86,mid.z-up*radius*tangent.y*.86);
+        const col=new THREE.Color(up<-.32?0xb8b594:royal?0x76b8bb:v.primary);col.multiplyScalar(.89+.1*Math.cos(5*angle+row*.9));tint.push(col.r,col.g,col.b);
+        uv.push((3+(2+252*side/sides)/256)/4,(2+252*(row%8)/8)/1024);
+        joints.push(a,d,0,0);weights.push(1-t,t,0,0);
+        if(row<rings&&side<sides){const i=row*(sides+1)+side;indices.push(i,i+sides+1,i+sides+2,i,i+sides+2,i+1);}
+      }
+    }
+    const skin=new THREE.BufferGeometry();skin.setIndex(indices);skin.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));skin.setAttribute('color',new THREE.Float32BufferAttribute(tint,3));skin.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));skin.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(joints,4));skin.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));skin.computeVertexNormals();b.mesh(skin);
+    b.part(ball(.23*k,2),SB.head,c.p,[0,.03,.12*k],[0,0,0],[1,.65,1.38]);
+    for(const sign of [-1,1]) {b.part(ball(.042*k,1),SB.head,c.g,[sign*.18*k,.08*k,.27*k],[0,0,0],[1,.8,1],1.5);b.part(cone(.03*k,.11*k,7),SB.jaw,0xecdeba,[sign*.1*k,.02,.25*k],[Math.PI,0,0]);}
+    if(royal) for(let i=-2;i<=2;i++)b.part(oct(.078*k),SB.head,i%2?0xbda777:0x9edada,[i*.087*k,.21*k,.04*k],[0,0,-i*.21],[.64,1.6-.18*Math.abs(i),.65]);
+  }else {
   for (let i = 0; i <= 6; i++) {
     const rr = (0.27 - i * 0.03) * k;
     b.part(ball(rr, 1), SB.body0 + i, i % 2 ? c.p : c.dark, [0, 0, -seg * 0.3], [0, 0, 0], [1, 0.8, 1.6]);
@@ -829,6 +864,7 @@ function buildSerpent(key: string, v: VisualDef): RigTemplate {
   }
   if ((v.extras ?? []).includes('crystals') || (v.extras ?? []).includes('frost')) {
     for (let i = 1; i < 6; i += 2) b.part(oct(0.09 * k), SB.body0 + i, c.g, [0, 0.3 * k, -seg * 0.3], [0, 0, 0], [0.6, 1.8, 0.6], c.glowK);
+  }
   }
   return b.build(key, 'serpent', { height: 1.45 * k, chestY: 0.75 * k, handR: SB.head, handL: SB.head, head: SB.head, stride: 1.4 * k, focus: null });
 }
@@ -857,6 +893,131 @@ function buildSwarm(key: string, v: VisualDef): RigTemplate {
   return b.build(key, 'swarm', { height: 1.6 * k, chestY: 1.0, handR: 1, handL: 1, head: 1, stride: 1.2, focus: null });
 }
 
+// The imported geometry and animation channels share a bind space. Weapon, health bar and
+// projectile sockets use these same joints in local, remote and replayed actors.
+const actorParents = [-1,0,1,2,3,3,5,6,3,8,9,1,11,1,13,3];
+const actorRest = [[0,0,0],[0,.97,0],[0,1.12,0],[0,1.35,0],[0,1.57,-.03],[-.17,1.49,-.07],[-.25,1.20,-.08],[-.32,.96,-.08],[.17,1.49,-.07],[.25,1.20,-.08],[.32,.96,-.08],[-.1,.97,-.02],[-.14,.56,-.02],[.1,.97,-.02],[.14,.56,-.02],[0,1.49,-.15]];
+function addJoints(b:Builder,names:string[],parents:number[],rest:number[][],scale:number,parent=-1,offset=[0,0,0]):number {
+  const start=b.bones.length;
+  rest.forEach(([x,y,z],i)=>{
+    const pi=parents[i], anchor=pi<0?parent:start+pi;
+    const origin=anchor<0?new THREE.Vector3():b.world[anchor];
+    b.bone(names[i],anchor,x*scale+offset[0]-origin.x,y*scale+offset[1]-origin.y,z*scale+offset[2]-origin.z);
+  });return start;
+}
+function addOutfit(b:Builder,look:ActorLook,v:VisualDef,scale:number,offset=[0,0,0],remap?:(joint:number)=>number,low=false):void {
+  for(const part of outfitParts(look)) {
+    const g=actorMesh(part,v.primary,remap,low);g.scale(scale,scale,scale);g.translate(offset[0],offset[1],offset[2]);b.mesh(g);
+  }
+}
+function fittedGear(b:Builder,src:string,bone:number,v:VisualDef,size:number,up=false,offset=[0,0,0]):void {
+  const g=actorMesh('gear/'+src,v.secondary,()=>bone);
+  if(up)g.rotateX(-Math.PI/2);
+  g.scale(size,size,size);const anchor=b.world[bone];g.translate(anchor.x+offset[0],anchor.y+offset[1],anchor.z+offset[2]);b.mesh(g);
+}
+function dressedWeapon(b:Builder,v:VisualDef,c:Palette,size:number):Focus {
+  const w=v.weapon;
+  if(w==='shield_sword'||w==='shield_mace'||w==='shield_hammer'){
+    fittedGear(b,'shield',HB.elL,v,size,true,[.075,-.14,.10]);
+    fittedGear(b,w==='shield_sword'?'longsword':w==='shield_mace'?'mace':'war_hammer',HB.haR,v,size);
+    return w==='shield_hammer'?{bone:HB.haR,off:[0,0,.6*size]}:null;
+  }
+  if(w==='daggers'||w==='shortswords') {for(const hand of [HB.haR,HB.haL])fittedGear(b,w==='daggers'?'dagger':'shortsword',hand,v,size);return null;}
+  if(w==='sword'||w==='greatsword'||w==='hammer'||w==='axe'){fittedGear(b,w==='sword'?'longsword':w==='hammer'?'war_hammer':w==='axe'?'infantry_axe':'greatsword',HB.haR,v,size);return null;}
+  if(w==='staff'||w==='carved_staff'){fittedGear(b,'greatstaff',HB.haR,v,size,true);return {bone:HB.haR,off:[0,size*1.08,0]};}
+  if(w==='bow'){fittedGear(b,'longbow',HB.haL,v,size,true);return {bone:HB.haL,off:[0,0,.05]};}
+  return addWeapon(b,v,c,size);
+}
+function coat(b:Builder,c:Palette,size:number):void {
+  const pos:number[]=[],idx:number[]=[];
+  for(let y=0;y<=5;y++) for(let x=0;x<=10;x++) {
+    const a=(x/10-.5)*2.7,t=y/5,w=(.23+.16*t)*size;
+    pos.push(Math.sin(a)*w,-t*size+(.025*Math.cos(3*a)*t),-Math.cos(a)*(.12+.17*t)*size-.04*Math.cos(11*a)*t);
+    if(y&&x){const i=y*11+x;idx.push(i-12,i-11,i,i-12,i,i-1);}
+  }
+  const cloth=new THREE.BufferGeometry();cloth.setIndex(idx);cloth.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));b.part(cloth,HB.cape,c.p,[0,0,0]);
+}
+function face(b:Builder,v:VisualDef,size:number):void {
+  const skin=0xc99779;const h=HB.head;
+  for(const sign of [-1,1]) {
+    b.part(ball(.014,1),h,0x453732,[sign*.036*size,.17*size,.136*size],[0,0,sign*.12],[1.43,.54,.55]);
+    b.part(ball(.016,1),h,0x593f34,[sign*.038*size,.185*size,.134*size],[0,0,sign*.14],[1.4,.33,.5]);
+  }
+  b.part(ball(.020,1),h,skin,[0,.14*size,.148*size],[.14,0,0],[.62,1.1,.74]);
+  b.part(ball(.014,1),h,0x985e4c,[0,.105*size,.135*size],[0,0,0],[1.25,.28,.44]);
+}
+function castHumanoid(key:string,v:VisualDef,look:ActorLook,id:string,low:boolean):RigTemplate {
+  const b=new Builder(), c=palette(v), p=BUILD[v.build??'medium'];
+  const scale=p.mul*(look==='minotaur'?.88:look==='skeleton'?.93:1);
+  const restScale=look==='minotaur'?scale*1.33:scale;
+  addJoints(b,Object.keys(HB),actorParents,actorRest,restScale);
+  addOutfit(b,look==='abbot'?'priest':look,v,scale,[0,0,0],undefined,low);
+  const generic=id==='@custom';
+  const focus=generic?addWeapon(b,v,c,restScale):dressedWeapon(b,v,c,restScale);
+  if(generic && v.headgear && v.headgear!=='none')addHeadgear(b,v,c,p.headR,0xc99779);
+  if(!['skeleton','minotaur','bulwark'].includes(look))face(b,v,restScale);
+  if(v.extras?.some(x=>x==='cloak'||x==='cape'))coat(b,c,restScale);
+  const ornaments={...v,extras:v.extras?.filter(x=>!['cloak','cape','robe','pauldrons','tabard','wings','scarf'].includes(x))};
+  addExtras(b,generic?v:ornaments,c,{chestW:p.chestW,chestD:p.chestD,torso:p.torso,leg:p.leg,headR:p.headR,hipW:p.hipW});
+  if(v.extras?.includes('wings')) {
+    const feathers=actorMesh('hawk',v.secondary,()=>HB.chest);
+    const attr=feathers.getAttribute('position');
+    for(let i=0;i<attr.count;i++){const x=attr.getX(i),z=attr.getZ(i);attr.setXYZ(i,x*.22,1.43+Math.abs(x)*.12+z*.13,-.18-Math.abs(x)*.07);}
+    feathers.scale(restScale,restScale,restScale);feathers.computeVertexNormals();b.mesh(feathers);
+  }
+  if(id==='boss.bellwarden') {
+    for(const side of [-1,1]) { const joint=side<0?HB.shR:HB.shL;
+      b.part(cyl(.12,.22,.26,12),joint,0xb0915b,[side*.05,-.05,0]);b.part(ball(.075),joint,0x493a2e,[side*.05,-.22,0]); }
+  }
+  if(look==='abbot') {
+    for(let i=0;i<7;i++) {const a=i*Math.PI*2/7;b.part(cone(.075,.6,9),HB.hips,0x52645c,[Math.cos(a)*.19,-.46,Math.sin(a)*.2],[Math.PI+.2*Math.cos(a),0,.20*Math.sin(a)]);}
+  }
+  const height=restScale*1.91;
+  return b.build(key,'humanoid',{height,chestY:restScale*1.36,stride:.84*scale,head:HB.head,handR:HB.haR,handL:HB.haL,focus});
+}
+const quadrupedParents=[-1,0,1,2,3,4,2,6,2,8,1,10,1,12,1,14,15];
+const quadrupedRest=[[0,0,0],[0,.77,-.42],[0,.84,.29],[0,.95,.48],[0,1.12,.76],[0,1.01,.87],[.16,.76,.37],[.16,.40,.35],[-.16,.76,.37],[-.16,.40,.35],[.16,.75,-.46],[.16,.38,-.46],[-.16,.75,-.46],[-.16,.38,-.46],[0,.79,-.62],[0,.65,-.83],[0,.53,-1.03]];
+function castBeast(key:string,v:VisualDef,look:ActorLook,id:string,low:boolean):RigTemplate {
+  const b=new Builder(), c=palette(v), k=v.build==='huge'?1.23:v.build==='slim'?.85:1;
+  addJoints(b,Object.keys(BB),quadrupedParents,quadrupedRest,k);
+  const [source,factor]=look==='bull'?['bull_a',.39] as const:look==='mounted'?['horse',.273] as const:look==='ram'?['goat_male',39] as const:look==='mite'?['mite',.62] as const:['wolf',.48] as const;
+  const g=actorMesh(source,v.primary,undefined,low);g.scale(factor*k,factor*k,factor*k);b.mesh(g);
+  let height=1.4*k, handR:number=BB.jaw,handL:number=BB.head, focus:Focus=null;
+  if(look==='bull') {
+    for(const side of [-1,1]) {b.part(new THREE.TorusGeometry(.115,.026,6,12),BB.head,c.metal,[side*.22*k,.08*k,.20*k],[0,Math.PI/2,0]);}
+    b.part(new THREE.TorusGeometry(.065*k,.015*k,6,12),BB.jaw,0xd8ad65,[0,-.065*k,.24*k]);
+  }
+  if(look==='mounted') {
+    const rs=k*.73,seat=[0,.47*k,-.12*k];
+    const start=addJoints(b,Object.keys(HB),actorParents,actorRest,rs,BB.front,seat);
+    addOutfit(b,id==='boss.unbridled'?'court':'ranger',v,rs,seat,j=>j+start,low);
+    handR=start+HB.haR;handL=start+HB.haL;
+    fittedGear(b,'shortbow',handL,v,rs,true);focus={bone:handL,off:[0,.02,.07]};
+    b.part(ball(.3,2),BB.front,0x665042,[0,.13*k,-.37*k],[0,0,0],[1,.42,1.45]);height=seat[1]+rs*1.91;
+  }
+  return b.build(key,'beast',{height,chestY:.82*k,stride:.78*k,handR,handL,head:look==='mounted'?17+HB.head:BB.head,focus});
+}
+function castFlock(key:string,v:VisualDef,look:ActorLook,low:boolean):RigTemplate {
+  const b=new Builder();b.bone('root',-1,0,0,0);const ground=look==='leech',single=look==='shrike';
+  for(let i=0;i<SWARM_MEMBERS;i++) {
+    const m=b.bone('member'+i,0,0,ground?.06:1,0);
+    b.bone('left'+i,m,.045,0,0);b.bone('right'+i,m,-.045,0,0);
+    if(single && i>0)continue;
+    const g=actorMesh(ground?'leech':single?'crow':low?'bat-low':'bat',v.primary,j=>m+j);
+    if(ground){g.rotateX(Math.PI/2);g.scale(.25,.13,.34);}else {const scale=single?.17:.065;g.scale(scale,scale,scale);}
+    g.translate(0,ground?.065:1,0);b.mesh(g);
+  }
+  return b.build(key,'swarm',{height:ground?.24:1.4,chestY:ground?.13:1,stride:.64,head:1,handR:1,handL:1,focus:null});
+}
+function buildCastModel(key:string,v:VisualDef,look:ActorLook,low:boolean,id:string):RigTemplate|undefined {
+  if(look==='dross') return buildGolem(key,v,true);
+  if(look==='serpent'||look==='iceQueen')return buildSerpent(key,v,true,look==='iceQueen',low);
+  if(outfitParts(look).length || look==='abbot') return castHumanoid(key,v,look,id,low);
+  if(['bull','mounted','wolf','ram','mite'].includes(look)) return castBeast(key,v,look,id,low);
+  if(['bat','shrike','leech'].includes(look)) return castFlock(key,v,look,low);
+  return undefined;
+}
+
 function visualKey(v: VisualDef): string {
   return [v.archetype, v.build ?? '', v.primary, v.secondary, v.glow ?? '', v.weapon ?? '', v.headgear ?? '', (v.extras ?? []).join('+')].join('|');
 }
@@ -864,19 +1025,24 @@ function visualKey(v: VisualDef): string {
 /** builds and caches rig templates per distinct VisualDef (scale is applied per actor, not baked) */
 export class RigLibrary {
   private readonly cache = new Map<string, RigTemplate>();
-  get(v: VisualDef, defId = '', classKey?: ClassKey): RigTemplate {
-    const form = referenceForm(v, defId, classKey);
-    const key = visualKey(v) + (v.archetype === 'humanoid' ? '|' + form : '');
+  get(v: VisualDef, defId = '', classKey?: ClassKey, low=false): RigTemplate {
+    const look=(typeof DUNGEONRUSH_REFERENCE_GALLERY!=='undefined' && DUNGEONRUSH_REFERENCE_GALLERY)?undefined:classKey?classOutfits[classKey]:enemyLooks.get(defId)??(v.archetype==='humanoid'?'levy':undefined);
+    const useLow=!!look && low;
+    const form = (typeof DUNGEONRUSH_REFERENCE_GALLERY!=='undefined' && DUNGEONRUSH_REFERENCE_GALLERY)?referenceForm(v, defId, classKey):'guard';
+    const key = visualKey(v) + '|' + (look??form) + (!classKey&&!defId?'|custom':'') + (useLow?'|low':'');
     let t = this.cache.get(key);
     if (!t) {
-      switch (v.archetype) {
+      const replacement=look && buildCastModel(key,v,look,useLow,classKey||defId||'@custom');
+      if (replacement) t=replacement;
+      else switch (v.archetype) {
         case 'beast': t = buildBeast(key, v); break;
         case 'floater': t = buildFloater(key, v); break;
         case 'golem': t = buildGolem(key, v); break;
         case 'serpent': t = buildSerpent(key, v); break;
         case 'swarm': t = buildSwarm(key, v); break;
-        default: t = buildHumanoid(key, v, form);
+        default: t = (typeof DUNGEONRUSH_REFERENCE_GALLERY!=='undefined' && DUNGEONRUSH_REFERENCE_GALLERY)?buildHumanoid(key,v,form):castHumanoid(key,v,'levy',defId,low);
       }
+      t.look=look;
       this.cache.set(key, t);
     }
     return t;

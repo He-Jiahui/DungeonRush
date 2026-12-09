@@ -1,0 +1,102 @@
+[
+  {
+    "file": "hero.blend",
+    "url": "https://media.githubusercontent.com/media/flareteam/flare-game-art-src/00d4ca3a20718345d9f8d8ebad865ce52da05be9/art_src_hd/characters/hero/hero.blend",
+    "sha256": "239589387a549f0c551c92e1a6c987b9969b11825503550d9c86d2f8b330271c"
+  },
+  {
+    "file": "heroine.blend",
+    "url": "https://media.githubusercontent.com/media/flareteam/flare-game-art-src/00d4ca3a20718345d9f8d8ebad865ce52da05be9/art_src_hd/characters/heroine/heroine.blend",
+    "sha256": "fe754297c91d04f3f68cb0bc2733f4d6155342c887e9d74ad6280eafe5212540"
+  },
+  {
+    "file": "minotaur.blend",
+    "url": "https://media.githubusercontent.com/media/flareteam/flare-game-art-src/8830c68b420b631e09a459e5b0bf87c0e068a558/art_src_hd/characters/minotaur/minotaur.blend",
+    "sha256": "f82fa00ab0f9191835cd0e55e7b5c2abbf3887a5dfc8e762f866ca5b74391953"
+  },
+  {
+    "file": "skeleton.blend",
+    "url": "https://media.githubusercontent.com/media/flareteam/flare-game-art-src/8830c68b420b631e09a459e5b0bf87c0e068a558/art_src_hd/characters/skeleton/skeleton.blend",
+    "sha256": "84f9f4ab5ee6f8acf7ccadbe0e0eb0f024cddf0d9c26fce632ffea57e2e111c5"
+  },
+  {
+    "file": "mite.blend",
+    "url": "https://media.githubusercontent.com/media/flareteam/flare-game-art-src/8830c68b420b631e09a459e5b0bf87c0e068a558/art_src_hd/characters/antlion_hatchling/antlion_hatchling.blend",
+    "sha256": "e6a63abc39e3c81d866c4837bd1e31755d270d5e39939f485907faddf20a484e"
+  },
+  {
+    "file": "bull_a.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/skeletal/bull_a.dae",
+    "sha256": "9ccd6cfda57ea0c9c9bcaa4014953251177e304146b6047ce9f568453f6dc4a8"
+  },
+  {
+    "file": "horse.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/skeletal/horse.dae",
+    "sha256": "bef809b791afbb50bdbea6c9bfdf9415e8a36ae070b58ab66f37c8f0a1b36f84"
+  },
+  {
+    "file": "wolf.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/skeletal/wolf.dae",
+    "sha256": "481ae8021e7e2624e2c20db01d2b17b89eb488a9749eb92e1952f55e4496cf3a"
+  },
+  {
+    "file": "goat_male.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/skeletal/goat_male.dae",
+    "sha256": "88a80cc37a4a0296ecf0fe610c9b91358e923fa38026993df079257979293fae"
+  },
+  {
+    "file": "hawk.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/skeletal/hawk.dae",
+    "sha256": "161cd261982f8eb067a82bbc6b3dff84901b575626333322de26086b306e99d4"
+  },
+  {
+    "file": "crow.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/skeletal/crow.dae",
+    "sha256": "a2d7884b66962d2d6fa111d4cc6fb1c63f56bfb503f4808e6f350f79bd0e394e"
+  },
+  {
+    "file": "animal_cattle_black.png",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/skeletal/animal_cattle_black.png",
+    "sha256": "1557e551d17d60140b7cb856334320ac21cb669f3ffd2a3d2a1e7b6f00a3442d"
+  },
+  {
+    "file": "horse_bay_01.png",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/skeletal/horse_bay_01.png",
+    "sha256": "d3025a702094ca684d55224728e519aeae3e7760d73351afccdaae3d1d69172d"
+  },
+  {
+    "file": "animal_wolf.png",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/skeletal/animal_wolf.png",
+    "sha256": "a9d6e547ae10a1a61b8fde1a6718c3b8c84ee9935d85f5d78421fabaf7150861"
+  },
+  {
+    "file": "animal_goat.png",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/skeletal/animal_goat.png",
+    "sha256": "fa70a619fc0e9831da897150e6e13f67fa957eb3b1871d8a601021444f68a98b"
+  },
+  {
+    "file": "animal_hawk.png",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/skeletal/animal_hawk.png",
+    "sha256": "531e6fffc0e2a8b044c731fd439d00da2ce58add888a75941e21018b3468d821"
+  },
+  {
+    "file": "animal_crow.png",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/skeletal/animal_crow.png",
+    "sha256": "ca0b451e275e54c4acd2f981e2c8388461610a4c53db9a2597dad92f44e1d13b"
+  },
+  {
+    "file": "chain_diffuse.jpg",
+    "url": "https://raw.githubusercontent.com/flareteam/flare-game/master/art_src/characters/hero/chain_diffuse.jpg",
+    "sha256": "b0b9de073f71734c0be95f3b9343bc431da65ed250b04ae318213f3bcbc729a6"
+  },
+  {
+    "file": "bat.zip",
+    "url": "https://opengameart.org/sites/default/files/animated_vampire_bat.zip",
+    "sha256": "2670593426d1c2cbb428b62afc80d1df159113f104461a1e0ddf958a7f64a148"
+  },
+  {
+    "file": "leech.7z",
+    "url": "https://opengameart.org/sites/default/files/tentacle.7z",
+    "sha256": "47379384e7c88953745aea813f82f9516b3aa67492f61b0a3d748021788c9bb5"
+  }
+]

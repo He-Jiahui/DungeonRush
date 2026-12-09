@@ -1,15 +1,17 @@
 import { Color, BufferGeometry, Float32BufferAttribute } from 'three';
 import { unzlibSync, strFromU8 } from 'three/addons/libs/fflate.module.js';
-import catalogue from './youming-bodies.json';
+import youming from './youming-bodies.json';
+import adventurers from './adventurer-bodies.json';
 import type { ClassKey, VisualDef } from '../core/types';
 
+const catalogue = /* @__PURE__ */ Object.assign({}, youming, adventurers);
 type Form = keyof typeof catalogue;
 type Piece = {bone:number; color:number; cloth:boolean; p:number[]; i:number[]};
 const decoded = new Map<Form, Piece[]>();
 const classes: Record<ClassKey, Form> = {
-  tank:'warrior', paladin:'warrior', dps:'ranger', rogue:'ranger', mage:'mage',
+  tank:'warrior', paladin:'kayKnight', dps:'ranger', rogue:'kayRogue', mage:'kayMage',
   healer:'baiwuchang', priest:'panguan', ashbinder:'heiwuchang', snarewright:'archer',
-  galecarver:'mage', hollowmask:'guard', hawkreeve:'warrior',
+  galecarver:'mage', hollowmask:'guard', hawkreeve:'kayBarbarian',
 };
 const bosses: Record<string, Form> = {
   'boss.vharn':'niutou','boss.bellwarden':'mamian','boss.eclipsed':'baiwuchang',
@@ -28,6 +30,10 @@ export function referenceForm(v: VisualDef, defId: string, classKey?: ClassKey):
 }
 
 export function referenceAnchors(form: Form) { return catalogue[form].anchors; }
+export function referenceHeight(form: Form) {
+  const entry = catalogue[form];
+  return 'height' in entry ? entry.height : undefined;
+}
 
 /** Meshes stay joint-local. Texture-free vertex colours retain the existing status and hit shader. */
 export function addReferenceBody(form: Form, width: number, height: number, uniform: number,

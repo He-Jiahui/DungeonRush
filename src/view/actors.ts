@@ -113,7 +113,7 @@ export class ActorView {
   lastStepPhase = 0;
   stepped = false;
 
-  constructor(e: ReplicatedEntity, tpl: RigTemplate, fresh: boolean, private readonly frost?: () => ArtMap) {
+  constructor(e: ReplicatedEntity, tpl: RigTemplate, fresh: boolean, private readonly frost?: () => ArtMap, paint?: THREE.Texture) {
     this.id = e.id;
     this.tpl = tpl;
     this.scale = Math.max(0.2, finiteOr(e.visual.scale ?? 1, 1));
@@ -138,6 +138,7 @@ export class ActorView {
       this.rim.setHex(own).multiplyScalar(0.55);
     } else this.rim.setHex(e.visual.glow ?? e.visual.secondary).multiplyScalar(0.18);
     this.mat = rimMaterial(this.rim, this.uniforms, this.bodyCeiling);
+    if (paint && tpl.look) this.mat.map=paint;
     this.body = new THREE.SkinnedMesh(tpl.body, this.mat);
     this.body.castShadow = true;
     this.body.receiveShadow = true;
@@ -542,7 +543,7 @@ class GhostPool {
   private readonly empty = new THREE.BufferGeometry();
   constructor(parent: THREE.Object3D, n: number) {
     for (let i = 0; i < n; i++) {
-      const bones = Array.from({ length: 24 }, () => new THREE.Bone());
+      const bones = Array.from({ length: 33 }, () => new THREE.Bone());
       const skel = new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4()));
       const mat = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.NormalBlending, depthWrite: false });
       const mesh = new THREE.SkinnedMesh(this.empty, mat);
@@ -606,6 +607,14 @@ class GhostPool {
 export class ActorManager {
   readonly views = new Map<number, ActorView>();
   private readonly artOwner = new Disposer();
+  private paint?:THREE.Texture;
+  private actorPaint():THREE.Texture {
+    if(!this.paint){
+      this.paint=this.artOwner.add(new THREE.TextureLoader().load('./actors/character-paint.webp'));
+      this.paint.colorSpace=THREE.SRGBColorSpace;
+    }
+    return this.paint;
+  }
   private frostMap?: ArtMap;
   private readonly frost = () => this.frostMap ??= artMap(this.artOwner, 'overlay.frost');
   readonly ghosts: GhostPool;
@@ -615,7 +624,14 @@ export class ActorManager {
   private started = false;
   private lastTick = -1;
   /** floor height lookup for the bound layout (flat until the view binds one) */
-  low = false;
+  private lowQuality=false;
+  get low():boolean {return this.lowQuality;}
+  set low(value:boolean) {
+    if(this.lowQuality===value)return;
+    this.lowQuality=value;
+    for(const view of this.views.values()){view.group.removeFromParent();view.dispose();}
+    this.views.clear();
+  }
   ground: GroundFn = () => 0;
 
   constructor(private readonly parent: THREE.Object3D, private readonly lib: RigLibrary, private readonly looks: LookCache) {
@@ -661,7 +677,7 @@ export class ActorManager {
       this.seen.add(e.id);
       let v = this.views.get(e.id);
       if (!v) {
-        v = new ActorView(e, this.lib.get(e.visual,e.defId,e.classKey), this.started && e.team === 'hostile', this.frost);
+        v = new ActorView(e, this.lib.get(e.visual,e.defId,e.classKey,this.low), this.started && e.team === 'hostile', this.frost,this.actorPaint());
         this.views.set(e.id, v);
         this.parent.add(v.group);
       } else if (steps > 0) {

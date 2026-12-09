@@ -1,4 +1,5 @@
 import { astraFiles } from './astra-files.mjs';
+import { classPreviewFiles } from './class-preview-files.mjs';
 import { hdIndex, hdIndexPath } from './hd-packs.mjs';
 // Build once, then exercise fresh Chrome contexts against the real loopback server.
 import assert from 'node:assert/strict';
@@ -47,7 +48,7 @@ try {
       const expected = [[200, document], [200, base + 'build/main.js'], [200, base + 'build/game.js.gz'], [200, base + 'tuning.json']];
       if (redirect) expected.push([301, path]);
       // Audio cues load on demand after a user gesture, from the same static mount.
-      const media = new Set([...sampleFiles, ...sceneFiles, ...atlasFiles, ...astraFiles, ...hdUrls].map(file => origin + base + file));
+      const media = new Set([...sampleFiles, ...sceneFiles, ...atlasFiles, ...astraFiles, ...classPreviewFiles, 'actors/character-paint.webp', ...hdUrls].map(file => origin + base + file));
       const allowed = new Set([...expected.map(([, p]) => origin + p), ...media]);
       await context.route('**/*', (route) => {
         if (allowed.has(route.request().url())) return route.continue();

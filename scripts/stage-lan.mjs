@@ -1,4 +1,5 @@
 import { astraFiles } from './astra-files.mjs';
+import { classPreviewFiles } from './class-preview-files.mjs';
 // Build the matching client served by the LAN process. Offline dist remains usable on ordinary static servers.
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
@@ -30,7 +31,7 @@ for (const [path, data] of [
   ],
   ['build/' + filename, js],
   ['build/main.js.map', await readFile('dist/build/main.js.map')],
-  ...await Promise.all([...sampleFiles, ...sceneFiles, ...iconFiles, ...astraFiles, ...hd].map(async path => [path, await readFile('dist/' + path)])),
+  ...await Promise.all([...sampleFiles, ...sceneFiles, ...iconFiles, ...astraFiles, ...classPreviewFiles, 'actors/character-paint.webp', 'actors/SOURCES.md', ...hd].map(async path => [path, await readFile('dist/' + path)])),
   ['tuning.json', await readFile('dist/tuning.json')],
 ]) {
   await mkdir(dirname(root + '/' + path), {recursive: true});

@@ -402,7 +402,7 @@ function serpent(bones: THREE.Bone[], P: PoseIn): void {
   root.scale.set(pulse, pulse, pulse);
 }
 
-function swarm(bones: THREE.Bone[], P: PoseIn): void {
+function swarm(bones: THREE.Bone[], P: PoseIn, look:RigTemplate['look']): void {
   const ch = P.ch;
   const facing = Math.min(1, P.amp * 1.5 + Math.abs(ch[CH.lunge]));
   for (let i = 0; i < SWARM_MEMBERS; i++) {
@@ -415,6 +415,13 @@ function swarm(bones: THREE.Bone[], P: PoseIn): void {
       Math.cos(ang) * r + ch[CH.lunge] * (1.4 - i * 0.12),
     );
     m.rotation.y = (ang + Math.PI / 2) * (1 - facing);
+    if (look==='leech') {
+      m.position.y=.075+.022*Math.sin(P.t*7+i);
+      m.rotation.y=ang+Math.PI/2;
+      m.scale.z=1+.17*Math.sin(P.t*7+i);
+      continue;
+    }
+    if(look==='shrike'){ m.position.x=0;m.position.z=ch[CH.lunge]*.55;m.rotation.y=0; }
     const flap = Math.sin(P.t * 30 + i * 1.9) * 0.7 * (1 - P.collapse);
     bones[2 + i * 3].rotation.z = flap;
     bones[3 + i * 3].rotation.z = -flap;
@@ -426,10 +433,22 @@ function swarm(bones: THREE.Bone[], P: PoseIn): void {
 export function animate(bones: THREE.Bone[], tpl: RigTemplate, P: PoseIn): void {
   resetBones(bones, tpl);
   switch (tpl.archetype) {
-    case 'beast': beast(bones, P); break;
+    case 'beast':
+      beast(bones,P);
+      if(tpl.look==='bull') bones[BB.neck].rotation.x+=.52*P.charge+.18*P.amp;
+      if(tpl.look==='mounted') {
+        const r=17;
+        for(const side of [HB.thL,HB.thR]) {bones[r+side].rotation.x=-.84;bones[r+side].rotation.z=side===HB.thL?.43:-.43;}
+        bones[r+HB.knL].rotation.x=bones[r+HB.knR].rotation.x=1.22;
+        bones[r+HB.chest].rotation.y=P.ch[CH.twist]*.7;
+        bones[r+HB.shL].rotation.x=-.82-P.charge*.57;
+        bones[r+HB.shR].rotation.x=-.6-P.charge*.49;
+        bones[r+HB.elR].rotation.x=-.75-P.charge*.66;
+      }
+      break;
     case 'floater': floater(bones, P); break;
     case 'serpent': serpent(bones, P); break;
-    case 'swarm': swarm(bones, P); break;
+    case 'swarm': swarm(bones, P,tpl.look); break;
     case 'golem': humanoid(bones, tpl, P, true); break;
     default: humanoid(bones, tpl, P, false);
   }
