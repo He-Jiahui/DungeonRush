@@ -1,3 +1,5 @@
+import { alreadyCovered, answerAt, incomingStop } from '../sim/castAssist';
+import { castBeats, kickWindow } from '../core/castResponse';
 import { vdist } from '../core/math';
 import type { AbilityDef, Entity } from '../core/types';
 import { pattern, severityOf } from '../mechanics/library';
@@ -17,7 +19,14 @@ function kit(e: Entity) {
 export function ownsKick(bb: PartyBB, h: Entity, ability: AbilityDef, reserve = false) {
   const s = bb.slate,
     a = h.action;
-  if (!s || !a) return true;
+  if (!a || !kickWindow(h, ability)) return false;
+  const incoming = incomingStop(bb.world, h);
+  if (incoming && (incoming.by.id === bb.self.id || incoming.arrival < castBeats(h, ability).next - 1e-6)) return false;
+  const canLand = (m: Entity, k: AbilityDef) => {
+    const answer = answerAt(bb.world, m, k, h);
+    return answer?.rank === 3 && !alreadyCovered(incoming, answer);
+  };
+  if (!s) return !incoming || bb.kit.interrupts.some(k => canLand(bb.self, k.def));
   const row = pattern(ability.pattern),
     sev = row ? severityOf(row, s.band, ability) : 'strike';
   const world = bb.world,
@@ -37,7 +46,7 @@ export function ownsKick(bb: PartyBB, h: Entity, ability: AbilityDef, reserve = 
               m.abilities.some((st) => st.def === k.def && st.charges > 0 && st.lockout <= 0) &&
               m.resource >= (k.def.cost ?? 0))) &&
           vdist(m.pos, h.pos) <= k.reach + h.radius + allowance &&
-          world.lineOfSight(m.pos, h.pos),
+          world.lineOfSight(m.pos, h.pos) && (allowance > 0 || canLand(m, k.def)),
       );
   const held = group.some(
     (m) => m.kind === 'player' && (m.targetId === h.id || row?.playerPrimary === 'kick') && can(m, 4),

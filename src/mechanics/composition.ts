@@ -1,3 +1,5 @@
+import { hashString } from '../core/math';
+import { AIM, DIRGE, WEAK_LINK } from './pressure';
 import index from '../../design/PATTERNS-INDEX.json';
 import { getAbility, getEnemy } from '../core/registry';
 import type { Rng } from '../core/types';
@@ -160,6 +162,32 @@ function nativeLesson(base: string[], s: Site, requiredPatterns: ReadonlySet<str
   }
 }
 
+/** Buy an elite pressure cast with actual pack capacity. If the intact kit does not fit, a
+ * non-fixed elite may exchange its own special; escorts, Great kits and native exceptions stay authored. */
+function equipElitePressure(bodies: Body[], s: Site, band: Band) {
+  const carrier = bodies.find(b => getEnemy(b.id).tier === 'elite' && !b.opts.tags?.includes('rank.great'));
+  if (!carrier || nativeException(bodies, s)) return;
+  const original = carrier.opts;
+  const native = original.nativeAbilities ?? getEnemy(carrier.id).abilities;
+  // Stable across redraws and independent of the director's encounter RNG.
+  const siteKey = hashString(`${s.seed}:${s.site}`) >>> 16;
+  const mark = band === 1 ? AIM : WEAK_LINK;
+  const moves = (siteKey & 1) ? [mark, DIRGE] : [DIRGE, mark];
+  const equip = (ids: string[], moves: string[]) => {
+    carrier.opts = { ...original, nativeAbilities: ids, abilities: [...new Set([...(original.abilities ?? []), ...moves])] };
+    if (legal(bodies, s)) return true;
+    carrier.opts = original; return false;
+  };
+  // Never change a required native just to buy a second Breaker. The same legality test accounts for Solo and C10.
+  if (band >= 3 && equip(native, moves)) return;
+  if (moves.some(id => equip(native, [id]))) return;
+  if (s.fixed || original.abilities?.length) return;
+  for (const replaced of native.filter(id => getAbility(id).pattern)) {
+    const kept = native.filter(id => id !== replaced);
+    if (kept.length && moves.some(id => equip(kept, [id]))) return;
+  }
+}
+
 /** The last decision before spawning. Rank selection alone cannot validate native moves or duplicated bodies. */
 export function composeEncounter(base: string[], s: Site, rng: Rng): Body[] {
   const candidate = (ids: string[], recipe?: number) => {
@@ -190,7 +218,7 @@ export function composeEncounter(base: string[], s: Site, rng: Rng): Body[] {
         delete body.opts.abilities;
         if (body.opts.tags) body.opts.tags = body.opts.tags.filter(tag => !tag.startsWith('pattern.'));
       }
-    }
+    } else equipElitePressure(bodies, s, band);
     restoreOrdinaryTotals(base, bodies, s);
     for (const opts of new Set(bodies.map((b) => b.opts))) {
       const tags = (opts.tags ??= []);

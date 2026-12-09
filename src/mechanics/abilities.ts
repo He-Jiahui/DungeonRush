@@ -42,7 +42,27 @@ function add(
 }
 const lane: Shape = { kind: 'line', length: 12, width: 2 };
 const cone: Shape = { kind: 'cone', range: 6, arcDeg: 90 };
-add(7, 2, 'none', [{ type: 'custom', id: 'mech.peal', params: { partyHitPower: 3 } }], { cooldown: 16 });
+// The mark names one seat; the pulse warns every living seat. Neither is an area to walk out of.
+add(1, 1.8, 'none', [{ type: 'damage', shape: target, unavoidable: 'marked', feel: 'medium', amount: { power: 2 }, canCrit: false }], {
+  cooldown: 8, range: 28, school: 'arcane', feel: 'medium', tags: ['ranged', 'interrupt'],
+  description: 'Names one foe. Interrupt or control the caster, or shield the marked ally before the bolt lands.',
+  vfx: { cast: 'charge_glow', release: 'beam', impact: 'spark', anim: 'cast_fwd' },
+});
+add(5, 2.5, 'none', [{ type: 'damage', shape: target, unavoidable: 'marked', feel: 'large', amount: { power: 1.65, targetMissingHpPct: 0.12 }, canCrit: false }], {
+  cooldown: 9, range: 45, school: 'shadow', feel: 'large', tags: ['ranged'],
+  vfx: { cast: 'charge_glow', release: 'beam', impact: 'shadow', anim: 'cast_fwd' },
+});
+add(6, 1.8, 'none', [], {
+  description: 'After the wind-up, strikes every warned member each second for 3 seconds. Interrupt the cast or channel, or prepare shields and healing.',
+  cooldown: 13, targeting: 'none', range: 28, school: 'shadow', feel: 'medium', tags: ['aoe', 'channel'],
+  channel: { duration: 3, interval: 1 },
+  channelEffects: [{ type: 'damage', shape: target, unavoidable: 'party', amount: { power: 0.8 }, canCrit: false }],
+  vfx: { cast: 'charge_glow', release: 'nova', impact: 'shadow', anim: 'channel' },
+});
+add(7, 2, 'none', [{ type: 'damage', shape: target, unavoidable: 'party', feel: 'large', amount: { power: 2.3 }, canCrit: false }], {
+  description: 'A 2 second wind-up cannot be interrupted. The bell hits every warned member; shield or mitigate before it rings.',
+  cooldown: 16, school: 'physical', feel: 'large', vfx: { cast: 'weapon_glow', release: 'shockwave', anim: 'slam' },
+});
 add(18, 1.1, lane, [zone(lane, 5, [hit(target, 0.5)], 'self')]);
 add(28, 1, cone, [hit(cone, 0.65), { type: 'displace', shape: cone, mode: 'push', distance: 3.5 }]);
 add(34, 2.4, 'none', [hit(target, 3)]);
@@ -125,13 +145,6 @@ export function registerMechanicAbilities() {
         def: { type: 'zone', at: 'aim', shape: circle(1.6), delay: 1.1, duration: 0, onTick: [hit(target, 1.5)] },
       });
     }
-  });
-  registerCustomEffect('mech.peal', (w, c, params) => {
-    for (const m of w.party())
-      w.dealDamage(c.caster.id, m, c.caster.stats.power * Number(params.partyHitPower), {
-        abilityId: c.abilityId,
-        canCrit: false,
-      });
   });
   registerCustomEffect('mech.count', (w, c, params) => {
     const party = w.party();

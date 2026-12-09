@@ -25,9 +25,13 @@ export const customEffects:Record<string,CustomEffectFn>={
  'hawk.command':delivers({effects: [EMBERLING]}, (w,c)=>{if(c.target)w.commandLeash(c.caster,c.target,c);}),
  'hawk.call':delivers({effects: hawkFollowers}, (w,c)=>{if(w.zones.some(z=>z.ownerId===c.caster.id&&z.abilityId==='hawk.follower'))return;w.applyEffects(c.caster,[hawkFollowers[c.caster.specId==='hawkreeve.skyleash'?1:0]],{...c,abilityId:'hawk.follower'});}),
  'hawk.extraRake':(w,c)=>{if(w.hasStatus(c.caster,'st.hawk.mews'))w.applyEffects(c.caster,[damage(w.hasStatus(c.caster,'st.hawk.mewsPower')?50.4:42)],c);},
- 'hawk.drag':(w,c)=>{const t=c.target;if(!t)return;w.applyEffects(c.caster,t.knockbackImmune?[status('st.hawk.slow')]:[{type:'displace',mode:'pull',shape:target,distance:6},status('st.hawk.root')],c);},
- 'hawk.firstMark':(w,c)=>{const e=w.enemiesOf(c.caster).filter(e=>Math.hypot(e.pos.x-c.caster.pos.x,e.pos.z-c.caster.pos.z)<=10).sort((a,b)=>a.id-b.id)[0];if(e)w.applyStatus(e,'st.marked',{srcId:c.caster.id});},
- 'hawk.cliff':(w,c)=>{const hits=w.queryShape({kind:'line',pos:c.origin,yaw:c.yaw,length:30,width:3},e=>e.team!==c.caster.team).sort((a,b)=>Math.hypot(a.pos.x-c.origin.x,a.pos.z-c.origin.z)-Math.hypot(b.pos.x-c.origin.x,b.pos.z-c.origin.z));hits.forEach((t,i)=>w.applyEffects(c.caster,[damage(i===0?420:250),status('st.hawk.stun')],{...c,target:t}));},
+ 'hawk.drag':delivers({effects:[status('st.hawk.root'),status('st.hawk.slow')]},(w,c)=>{const t=c.target;if(!t)return;w.applyEffects(c.caster,t.knockbackImmune?[status('st.hawk.slow')]:[{type:'displace',mode:'pull',shape:target,distance:6},status('st.hawk.root')],c);}),
+ 'hawk.firstMark': (w,c) => {
+   const nearby = w.enemiesOf(c.caster).filter(e => Math.hypot(e.pos.x-c.caster.pos.x,e.pos.z-c.caster.pos.z)-e.radius <= 10);
+   const marked = nearby.find(e => e === c.target) ?? nearby.sort((a,b) => a.id-b.id)[0];
+   if (marked) w.applyStatus(marked,'st.marked',{srcId:c.caster.id});
+ },
+ 'hawk.cliff':delivers({effects:[status('st.hawk.stun')]},(w,c)=>{const hits=w.queryShape({kind:'line',pos:c.origin,yaw:c.yaw,length:30,width:3},e=>e.team!==c.caster.team).sort((a,b)=>Math.hypot(a.pos.x-c.origin.x,a.pos.z-c.origin.z)-Math.hypot(b.pos.x-c.origin.x,b.pos.z-c.origin.z));hits.forEach((t,i)=>w.applyEffects(c.caster,[damage(i===0?420:250),status('st.hawk.stun')],{...c,target:t}));}),
  'hawk.stride':(w,c,p)=>{if(c.caster.specId==='hawkreeve.talonstep')w.applyStatus(c.caster,p.side==='near'?'st.hawk.open':'st.hawk.close',{srcId:c.caster.id});},
  'hawk.weave':(w,c)=>{const id=w.hasStatus(c.caster,'st.hawk.open')?'st.hawk.close':'st.hawk.open';w.applyStatus(c.caster,id,{srcId:c.caster.id});},
 };

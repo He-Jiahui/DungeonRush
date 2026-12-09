@@ -1,0 +1,128 @@
+import {before, test} from 'node:test';
+import assert from 'node:assert/strict';
+import {installContent} from '../../src/content';
+import {getAbility} from '../../src/core/registry';
+import {SIM_DT, type Entity, type IWorld, type Role, type SlotKey} from '../../src/core/types';
+import {bindThreat} from '../../src/ai/planning';
+import {createCompanionBrain, PartyBB} from '../../src/ai/party';
+import {getSlate} from '../../src/ai/slate';
+import {readCombat} from '../../src/ui/hud/combatRead';
+import {checkUse} from '../../src/sim/abilities';
+import {World} from '../../src/sim/world';
+import {makeTestLayout, makeTestMemberSpec} from '../../src/sim/testing';
+import {DIRGE, WEAK_LINK} from '../../src/mechanics/pressure';
+
+before(installContent);
+const pos = (x: number,z: number) => ({x,z});
+const room = () => new World(makeTestLayout(64,64),265);
+function seat(w:World,role:Role,human:boolean,x:number,z:number,loadout: Partial<Record<SlotKey,string>> = {}) {
+  const spec = makeTestMemberSpec(role,{isPlayer:human,abilities:Object.values(loadout).map(getAbility),loadout});
+  spec.stats.maxHp=1000;spec.stats.armor=0;return w.spawnPartyMember(spec,pos(x,z));
+}
+function cast(w:IWorld,e:Entity,id:string,t:Entity) { assert.ok(w.tryUseAbility(e,id,{targetId:t.id,point:t.pos}),id); }
+function step(w:IWorld,seconds:number) {for(let i=0;i<Math.round(seconds/SIM_DT);i++)w.step(SIM_DT);}
+const read=(world:World,player:Entity)=>readCombat({world,player,options:{}});
+
+for (const path of ['clear','cancel','block'] as const) test(`a real companion covers a ranged player's kick only when needed: ${path}`,()=>{
+  const w=room(),p=seat(w,'healer',true,18,15,{heavy:'priest.hush'}),buddy=seat(w,'dps',false,19,28,{a3:'dps.kick'});
+  buddy.brain=createCompanionBrain('dps',{depth:6});
+  const boss=w.spawnEnemy('boss.vharn',pos(18,30),{inCombat:true});boss.brain=null;w.alertPack(boss,p.id);
+  p.intent.targetId=p.targetId=boss.id;cast(w,boss,'boss.vharn.pyre',p);step(w,.6);cast(w,p,'priest.hush',boss);
+  assert.equal(read(w,p).pending.get(boss.id)?.by.id,p.id,'committed wind-up');
+  step(w,path==='cancel'?SIM_DT:.16);
+  if (path==='cancel') w.interrupt(p,{force:true});
+  else {
+    assert.ok(w.projectiles.some(s=>s.abilityId==='priest.hush'));
+    assert.equal(read(w,p).pending.get(boss.id)?.by.id,p.id,'projectile took over the reservation');
+    if(path==='block')w.spawnEnemy('mob.ember.thrall',pos(18,25)).brain=null;
+  }
+  if(path!=='clear')assert.equal(read(w,p).pending.size,0,'cancelled or intercepted answer no longer reserves the cast');
+  step(w,2.5);
+  const ev=w.drainEvents();assert.deepEqual(ev.filter(e=>e.type==='interrupted'&&e.id===boss.id).map(e=>e.type==='interrupted'&&e.byId),[path==='clear'?p.id:buddy.id]);
+  assert.equal(ev.filter(e=>e.type==='abilityStart'&&e.abilityId==='dps.kick').length,path==='clear'?0:1);
+  assert.ok(!ev.some(e=>e.type==='abilityRelease'&&e.abilityId==='boss.vharn.pyre'));
+});
+
+test('an ally covering a priority cast leaves the second cast for the player; a deliberate lock can still override',()=>{
+  const w=room(),p=seat(w,'dps',true,19,26,{heavy:'rog.sh.gag'}),ally=seat(w,'healer',false,18,15,{heavy:'priest.hush'});
+  const boss=w.spawnEnemy('boss.vharn',pos(18,30),{inCombat:true}),elite=w.spawnEnemy('mob.ember.crusher',pos(20,29),{inCombat:true,abilities:[DIRGE]});boss.brain=elite.brain=null;
+  cast(w,boss,'boss.vharn.pyre',p);cast(w,elite,DIRGE,p);cast(w,ally,'priest.hush',boss);
+  const r=read(w,p);assert.equal(r.pending.get(boss.id)?.by.id,ally.id);assert.equal(r.call?.target.id,elite.id);assert.equal(checkUse(w,p,'rog.sh.gag',undefined).plan?.target?.id,elite.id);
+  p.intent.targetId=p.targetId=boss.id;assert.equal(checkUse(w,p,'rog.sh.gag',undefined).plan?.target?.id,boss.id);
+  p.intent.targetId=null;assert.ok(w.tryUseAbility(p,'rog.sh.gag'));step(w,1);
+  const stops=w.drainEvents().filter(e=>e.type==='interrupted');assert.ok(stops.some(e=>e.id===elite.id&&e.byId===p.id));assert.ok(stops.some(e=>e.id===boss.id&&e.byId===ally.id));
+});
+
+test('channel pressure consumes or expires finite shields only once, and shows each remaining beat through release',()=>{
+  for(const expiry of [.45,1.2,5]) {
+    const w=room(),p=seat(w,'healer',true,20,18,{heavy:'heal.ward'}),elite=w.spawnEnemy('mob.ember.crusher',pos(21,22),{abilities:[DIRGE],inCombat:true});elite.brain=null;
+    cast(w,elite,DIRGE,p);step(w,2);w.addShield(p,55,expiry,p.id);
+    const s=getSlate(w,3),r=read(w,p),f=s.forecast.filter(x=>x.member===p.id);assert.equal(r.lanes[1]?.pulses,3);assert.equal(f.length,3);
+    const forecast=s.effective(p)*1000,shield=p.shield;assert.equal(p.hp,1000);assert.equal(shield,55);
+    step(w,1.2);assert.equal(read(w,p).lanes[1]?.pulses,2);step(w,.8);assert.equal(p.hp,forecast);assert.equal(read(w,p).lanes[1]?.pulses,1);
+    const ev=w.drainEvents().filter(e=>e.type==='damage'&&e.targetId===p.id);assert.deepEqual(ev.map(e=>e.type==='damage'&&e.amount),f.slice(0,2).map(h=>h.loss));
+    step(w,1);assert.equal(read(w,p).lanes[1],undefined);assert.equal(w.drainEvents().filter(e=>e.type==='damage'&&e.targetId===p.id).length,1);
+  }
+});
+
+test('a later missing-health mark uses the HP left by prior pulses and expiring shields, without mutating the live fight',()=>{
+  const w=room(),p=seat(w,'healer',true,20,18,{heavy:'heal.ward'}),boss=w.spawnEnemy('boss.vharn',pos(18,23),{inCombat:true}),elite=w.spawnEnemy('mob.ember.crusher',pos(21,22),{abilities:[DIRGE],inCombat:true});boss.brain=elite.brain=null;
+  p.stats.armor=.25;cast(w,elite,DIRGE,p);step(w,1.55);cast(w,boss,WEAK_LINK,p);step(w,.45);w.addShield(p,31,.4,p.id);w.addShield(p,20,5,p.id);w.drainEvents();
+  const before={hp:p.hp,shield:p.shield,meters:{...p.meters}},count=p.statuses.length;
+  const hits=getSlate(w,3).forecast.filter(f=>f.member===p.id);assert.equal(hits.length,4);assert.deepEqual(hits.map(x=>x.source),[elite.id,elite.id,boss.id,elite.id]);
+  assert.deepEqual({hp:p.hp,shield:p.shield,meters:{...p.meters}},before);assert.equal(p.statuses.length,count);assert.deepEqual(w.drainEvents(),[]);
+  step(w,3);const real=w.drainEvents().filter(e=>e.type==='damage'&&e.targetId===p.id).map(e=>e.type==='damage'&&e.amount);
+  assert.deepEqual(hits.map(x=>x.loss),real);assert.equal(1000-real.reduce<number>((n,v)=>n+Number(v),0),p.hp);
+});
+
+test('a fast kick can still save the imminent channel pulse while a slower friendly kick is in flight',()=>{
+  const w=room(),p=seat(w,'dps',true,19,28,{heavy:'rog.sh.gag'}),buddy=seat(w,'healer',false,18,12,{heavy:'priest.hush'}),elite=w.spawnEnemy('mob.ember.crusher',pos(18,30),{abilities:[DIRGE],inCombat:true});elite.brain=null;
+  cast(w,elite,DIRGE,p);step(w,2.55);cast(w,buddy,'priest.hush',elite);step(w,.15);
+  const r=read(w,p);assert.equal(r.pending.get(elite.id)?.by.id,buddy.id);assert.ok(r.pending.get(elite.id)!.arrival>r.lanes[1]!.left);assert.equal(r.call?.target.id,elite.id);
+  assert.ok(w.tryUseAbility(p,'rog.sh.gag'));step(w,1);assert.ok(!w.drainEvents().some(e=>e.type==='damage'&&e.abilityId===DIRGE));
+});
+
+test('an expiring shield on a healthy marked ally is not mistaken for protection at impact',()=>{
+  const w=room(),tank=seat(w,'tank',true,18,18),healer=seat(w,'healer',true,19,18,{heavy:'heal.ward'}),marked=seat(w,'dps',true,20,18);
+  const boss=w.spawnEnemy('boss.vharn',pos(18,24),{inCombat:true});boss.brain=null;cast(w,boss,WEAK_LINK,marked);w.addShield(marked,600,.4,healer.id);
+  assert.equal(checkUse(w,healer,'heal.ward',undefined).plan?.target?.id,marked.id);assert.ok(w.tryUseAbility(healer,'heal.ward'));step(w,2.6);
+  assert.ok(w.drainEvents().some(e=>e.type==='damage'&&e.abilityId===WEAK_LINK&&e.targetId===marked.id&&e.absorbed>0));assert.equal(tank.shield,0);
+});
+
+test('a LAN seat sees the same pending wind-up, projectile, impact and remaining channel pulses from serialized deltas',async()=>{
+  const {createSession}=await import('../../src/game/session'),{newProfile}=await import('../../src/meta/profile');
+  const {Writer,wireLayout,stringify,parse}=await import('../../src/net/replicate'),{NetSession}=await import('../../src/net/netSession');
+  const host=createSession({dungeonId:'dg.emberfall',depth:3,seed:265,role:'healer',classKey:'priest',spec:0,partyMode:'party',autoplay:false},newProfile()),w=host.world,p=host.player;
+  const center=w.layout.rooms.find(r=>r.kind==='boss')!.center,at=(x:number,z:number)=>w.nearestWalkable(pos(center.x+x,center.z+z),.65);
+  const elite=w.hostiles().find(e=>e.tier==='elite'&&e.abilities.some(a=>a.def.id===DIRGE))!;
+  for(const e of w.hostiles())if(e!==elite)w.despawn(e.id);for(const e of w.party())e.brain=null;
+  const boss=w.spawnEnemy('boss.vharn',at(0,5),{inCombat:true});elite.brain=boss.brain=null;w.teleport(p,at(0,-6));w.teleport(elite,at(4,3));
+  w.alertPack(boss,p.id);p.intent.targetId=p.targetId=boss.id;cast(w,elite,DIRGE,p);cast(w,boss,'boss.vharn.pyre',p);cast(w,p,'priest.hush',boss);
+  const writer=new Writer(),replica=new NetSession(host.options,p.id,wireLayout(w.layout));
+  const facts=(s:typeof host|typeof replica)=>{const r=readCombat(s);return {pending:[...r.pending].map(([id,h])=>[id,h.by.id,h.rank]),pulses:r.lanes[1]?.pulses,key:r.call?.slot};};
+  const sync=()=>{replica.apply(parse(stringify(writer.snap(host,w.drainEvents()))));replica.player.intent.targetId=p.intent.targetId;assert.deepEqual(facts(replica),facts(host));return facts(replica);};
+  assert.deepEqual(sync().pending,[[boss.id,p.id,3]]);step(w,.16);assert.ok(w.projectiles.length);assert.deepEqual(sync().pending,[[boss.id,p.id,3]]);
+  step(w,.5);assert.deepEqual(sync().pending,[]);assert.equal(sync().pulses,3);step(w,2.3);assert.equal(sync().pulses,2);step(w,2);assert.equal(sync().pulses,undefined);
+});
+
+test('the healer budgets cooldowns only for impacts they last through: timed reduction and full immunity',()=>{
+  for(const guard of ['st.pal.unbowed','st.pal.rampart']) {
+    const w=room(),p=seat(w,'tank',true,20,18),elite=w.spawnEnemy('mob.ember.crusher',pos(21,22),{abilities:[DIRGE],inCombat:true});elite.brain=null;
+    cast(w,elite,DIRGE,p);step(w,2);w.applyStatus(p,guard,{srcId:p.id,duration:1.2});
+    const f=getSlate(w,3).forecast.filter(x=>x.member===p.id).map(x=>x.loss);assert.ok(w.hasStatus(p,guard));const hp=p.hp;
+    step(w,1.1);assert.equal(hp-p.hp,f[0]);const afterFirst=p.hp;step(w,1);assert.equal(afterFirst-p.hp,f[1]);assert.ok(f[1]>f[0]);
+  }
+});
+
+
+test('a committed silence can stop a kick-locked elite: the companion saves its stun, or takes over on cancellation',()=>{
+  for (const cancel of [false,true]) {
+    const w=room(),p=seat(w,'healer',true,18,15,{heavy:'priest.hush'}),buddy=seat(w,'dps',false,19,28,{a3:'rog.sh.lull'});
+    const elite=w.spawnEnemy('mob.ember.crusher',pos(18,30),{inCombat:true,abilities:[WEAK_LINK]});elite.brain=null;
+    cast(w,elite,WEAK_LINK,p);cast(w,p,'priest.hush',elite);const bb=new PartyBB(buddy,w,'dps','companion',()=>null);
+    bb.slate=getSlate(w,3);bb.engaged=[elite];assert.equal(read(w,p).pending.get(elite.id)?.rank,2);
+    assert.equal(bindThreat(bb),false);if(cancel) {w.interrupt(p,{force:true});assert.ok(bindThreat(bb));}
+    step(w,1);assert.equal(elite.action,null);assert.equal(w.hasStatus(elite,'st.rog.lull'),cancel);
+    assert.equal(w.hasStatus(elite,'st.priest.stilled'),!cancel);
+  }
+});

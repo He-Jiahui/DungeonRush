@@ -1,3 +1,5 @@
+import { bandOf } from '../mechanics/library';
+import { immuneToHardControl, kickWindow, pressureHit } from '../core/castResponse';
 import { watchMechanics,pointAbilities } from '../mechanics/abilities';
 import { EMBERLING } from '../data/emberling';
 import {GearEngine,factor as powerFactor} from './gear/engine';
@@ -13,7 +15,7 @@ import { getAbility, getBrainFactory, getClass, getEnemy, getStatus, hasAbility,
 import { makeRng, turnToward, yawOf, yawTo, clamp } from '../core/math';
 import { TUNING } from '../core/tuning';
 import type {
-  AbilityDef, AbilityState, AimInput, DamageOpts, DungeonLayout, EffectCtx, EffectDef, Entity, FeelTier, IWorld,
+  AbilityDef, AbilityState, AimInput, DamageOpts, DungeonLayout, EffectCtx, EffectDef, Entity, FeelTier, ForecastBlow, ForecastLoss, IWorld,
   PartyMemberSpec, Projectile, ProjectileSpec, ResolvedShape, Rng, School, SimEvent, SpawnOpts, StatMod, StatusDef,
   StatusInstance, Team, UseCheck, Vec2, Zone, ZoneSpec,
 } from '../core/types';
@@ -39,14 +41,8 @@ const ELITE_KNOCK_SCALE = 0.3;
 
 interface Scheduled { at: number; seq: number; fn: () => void }
 
-/**
- * Bosses and mini-bosses shrug off party stuns, roots and silences; their only "stunned" state is the stagger
- * break window earned by filling their poise bar.
- */
-function ccImmune(target: Entity, statusId: string, def: StatusDef): boolean {
-  if (target.tier !== 'boss' && target.tier !== 'miniboss' && !target.tags.includes('rank.great')) return false;
-  return statusId !== ST_STAGGERED && (!!def.stun || !!def.root || !!def.silence);
-}
+/** Only the cast resolver and its forecast can carry this proof past evasion. */
+type ResolvedDamageOpts = DamageOpts & { unavoidable?: boolean };
 
 export interface DamageResult { dealt: number; absorbed: number; dodged: boolean; killed: boolean }
 
@@ -305,6 +301,7 @@ export class World implements IWorld {
     base = applyStatMods(base, opts.extraMods ?? []);
     const e = this.baseEntity('enemy', 'hostile', def.id, def.name, base, pos, opts.yaw ?? 0, def.radius*(opts.tags?.includes('rank.great')?1.35:1));
     e.tier = def.tier;
+    e.custom.band = bandOf(this.depth);
     e.traits = def.traits;
     if(e.traits?.length)this.gatheringEnabled=true;
     const rooted = def.traits?.includes('rooted');
@@ -427,7 +424,7 @@ export class World implements IWorld {
     if (target.team === 'hostile' && immuneToMaterial(target,getEnemy(target.defId).kind,statusId)) {
       this.emit({type:'materialImmune',id:target.id}); return null;
     }
-    if (src && src.team === 'party' && ccImmune(target, statusId, def)) return null;
+    if (src && src.team === 'party' && immuneToHardControl(target, def)) return null;
     if (statusId==='st.phased' && (target.team!=='hostile' || srcId!==target.id || !target.traits?.includes('phase'))) return null;
     let dur = duration !== undefined && duration >= 0 && !Number.isNaN(duration) ? duration : def.duration;
     if (target.team === 'hostile') {
@@ -590,10 +587,10 @@ export class World implements IWorld {
   // ───────────── combat ─────────────
 
   evalScaling(s: { base?: number; power?: number; targetMaxHpPct?: number; casterMaxHpPct?: number; targetMissingHpPct?: number },
-    caster: Entity, target: Entity | null, kind:School|'heal'='physical'): number {
+    caster: Entity, target: Entity | null, kind:School|'heal'='physical', hp = target?.hp ?? 0): number {
     const schoolPower = caster.stats[kind==='heal'?'healAtk':kind==='physical'?'physAtk':'magAtk']??0;
     let v = (s.base ?? 0) + (s.power ?? 0) * (caster.stats.power+schoolPower) + (s.casterMaxHpPct ?? 0) * caster.stats.maxHp;
-    if (target) v += (s.targetMaxHpPct ?? 0) * target.stats.maxHp + (s.targetMissingHpPct ?? 0) * Math.max(0, target.stats.maxHp - target.hp);
+    if (target) v += (s.targetMaxHpPct ?? 0) * target.stats.maxHp + (s.targetMissingHpPct ?? 0) * Math.max(0, target.stats.maxHp - hp);
     return finiteOr(v, 0);
   }
 
@@ -610,7 +607,7 @@ export class World implements IWorld {
     }}finally{this.resolvingReaction=false;}
   }
 
-  private hitMods(src: Entity, target: Entity, school: School, abilityId: string | undefined, dot: boolean, crit: boolean, bound = false) {
+  private hitMods(src: Entity, target: Entity, school: School, abilityId: string | undefined, dot: boolean, crit: boolean, bound = false, vitals: Pick<Entity,'hp'|'shield'> = target) {
     const mods: DamageMod[] = [...src.damageMods ?? []];
     for (const [entity, key] of [[src,'damageMods'], [target,'takenMods']] as const) {
       for (const s of entity.statuses) for (const m of getStatus(s.id)[key] ?? []) mods.push(m.perStack ? rankedDamageMod(m,s.stacks) : m);
@@ -623,14 +620,64 @@ export class World implements IWorld {
       for (const tag of d.tags ?? []) marks.add('tag:'+tag);
     }
     return collectZones(mods,{bound,school,abilityId,dot,crit,targetTier:target.tier ?? null,targetBared:target.bared,
-      targetShielded:target.shield>0,targetHpFrac:target.hp/target.stats.maxHp,targetMarks:marks,selfMarks:new Set(src.statuses.map(s=>s.id))});
+      targetShielded:vitals.shield>0,targetHpFrac:vitals.hp/target.stats.maxHp,targetMarks:marks,selfMarks:new Set(src.statuses.map(s=>s.id))});
   }
 
   estimateLoss(src: Entity,target: Entity,strike: number,def: AbilityDef): number {
-    return this.damageInternal(src,target,strike,{abilityId:def.id,school:def.school,canCrit:false},false,true).dealt;
+    return this.damageInternal(src,target,strike,{abilityId:def.id,school:def.school,canCrit:false,unavoidable:!!pressureHit(def)},false,target).dealt;
   }
 
-  damageInternal(src: Entity | null, target: Entity, amount: number, opts: DamageOpts, redirected=false, preview=false): DamageResult {
+  /** A read-only view at impact: a ward that ends after the first pulse cannot protect the next. */
+  private defensesAt(target: Entity, left: number): Entity {
+    const runtime = this.rt(target), dash = runtime.dash;
+    const dashAlive = !!dash?.iframes && dash.duration-dash.t >= left-1e-6;
+    const circuitAlive = !!runtime.circuit && !!target.action && target.action.duration-target.action.t >= left-1e-6;
+    if (!target.statuses.some(s=>s.timeLeft < left-1e-6) && (!dash?.iframes || dashAlive) && (!runtime.circuit || circuitAlive)) return target;
+    let statsChanged = false;
+    const statuses = target.statuses.flatMap(s=>{
+      if (s.timeLeft >= left-1e-6) return [s];
+      const d = getStatus(s.id);
+      if ((d.dot || d.hot) && s.srcId!==null && this.byId.get(s.srcId)?.statuses.some(b=>getStatus(b.id).sustainPeriodic?.status===s.id)) return [s];
+      statsChanged ||= !!d.mods?.length || !!s.gearMods || isGearId(s.id);
+      const stacks = d.decayOne && d.duration>0 ? s.stacks-Math.ceil((left-s.timeLeft-1e-6)/d.duration) : 0;
+      return stacks>0 ? [{...s,stacks}] : [];
+    });
+    const live = statuses.map(s=>getStatus(s.id));
+    const projection = {...target,statuses, invulnerable:dashAlive || circuitAlive || live.some(d=>d.invulnerable),
+      bared:statuses.some(s=>s.id===ST_BARED),stunned:live.some(d=>d.stun),rooted:live.some(d=>d.root)};
+    if (statsChanged) this.recomputeStats(projection);
+    return projection;
+  }
+
+  /** Known impacts in time order, with no speculative healing or procs. Results keep the caller’s input order. */
+  projectBlows(target: Entity, hits: readonly ForecastBlow[]): ForecastLoss[] {
+    const layers = this.rt(target).shields.map(s => ({ amount: s.amount, ends: this.time + s.timeLeft }));
+    const result: ForecastLoss[] = [];
+    let hp = target.hp;
+    for (const { hit, i } of hits.map((hit,i) => ({ hit, i })).sort((a,b) => a.hit.at-b.hit.at || a.i-b.i)) {
+      let shield = 0;
+      for (const layer of layers) {
+        if (layer.ends < hit.at - 1e-6) layer.amount = 0;
+        shield += layer.amount;
+      }
+      const view = this.defensesAt(target, hit.at - this.time);
+      hp = Math.min(hp, view.stats.maxHp);
+      const strike = typeof hit.strike === 'number' ? hit.strike
+        : hit.source ? this.evalScaling(hit.strike, hit.source, view, hit.school, hp) : 0;
+      const res = hp > 0 ? this.damageInternal(hit.source,view,strike,{abilityId:hit.abilityId,school:hit.school,
+        unavoidable:hit.unavoidable,canCrit:false},false,{hp,shield}) : {dealt:0,absorbed:0};
+      result[i] = { hpBefore: hp, loss: res.dealt, absorbed: res.absorbed };
+      hp = Math.max(0,hp-res.dealt);
+      let spend = res.absorbed;
+      for (const layer of layers) {
+        if (spend <= 0) break;
+        const used = Math.min(layer.amount, spend); layer.amount -= used; spend -= used;
+      }
+    }
+    return result;
+  }
+
+  damageInternal(src: Entity | null, target: Entity, amount: number, opts: ResolvedDamageOpts, redirected=false, preview?: Pick<Entity,'hp'|'shield'>): DamageResult {
     const res: DamageResult = { dealt: 0, absorbed: 0, dodged: false, killed: false };
     if (target.custom.routing || (target.custom.moonCover && opts.abilityId==='boss.eclipsed.dark')) return res;
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount)) return res;
@@ -639,10 +686,13 @@ export class World implements IWorld {
     // Only ordinary declared direct blows are eligible. Scripted damage has no direct provenance;
     // zones, casts with a telegraph, boss abilities and tankbusters cannot be dodged by gear.
     const attack=src?.abilities.find(a=>a.def.id===opts.abilityId)?.def;
-    const avoidable=!!(src && attack && opts.direct && !opts.dot && !opts.raw && !opts.proc && !redirected &&
+    const avoidable=!!(!opts.unavoidable && src && attack && opts.direct && !opts.dot && !opts.raw && !opts.proc && !redirected &&
       src.team!==target.team && src.tier!=='boss' && src.tier!=='miniboss' && !attack.tags?.includes('tankbuster') &&
       (attack.telegraph==='none'||!attack.telegraph&&attack.castTime===0));
-    if (target.invulnerable || (avoidable && target.stats.sidestep && this.rng.chance(target.stats.sidestep))) {
+    // Ignore the dash contribution alone. Independent immunity statuses and an active ultimate still protect.
+    const immune = target.invulnerable && (!opts.unavoidable || !this.rt(target).dash?.iframes || this.rt(target).circuit ||
+      target.statuses.some(s => getStatus(s.id).invulnerable));
+    if (immune || (avoidable && target.stats.sidestep && this.rng.chance(target.stats.sidestep))) {
       if (preview) return res;
       res.dodged = true;
       const r = this.rt(target);
@@ -653,6 +703,7 @@ export class World implements IWorld {
       }
       return res;
     }
+    const vitals = preview ?? target;
     const fromGear=opts.proc||this.gear.proccing||isGearId(opts.abilityId)||isGearId(opts.statusId);
     if(fromGear)opts={...opts,proc:true};
     const attacker = opts.raw ? null : src;
@@ -677,10 +728,10 @@ export class World implements IWorld {
       const fingers=powerFactor(attacker,'five-fingers');if(fingers)compound.push(Math.min(5,new Set(target.statuses.map(s=>getStatus(s.id).primer).filter(Boolean)).size)*.04*fingers);
       for(const s of target.statuses)if(s.srcId===attacker.id){if(s.id==='sp.control.wide-open'||s.id==='rogue.smokehand.set')compound.push((s.id.endsWith('.set')?0.16*(attacker.gearBuild.crown??1):.1*powerFactor(attacker,'wide-open')));if(s.id==='sp.threat.first-name-basis')compound.push(.06*powerFactor(attacker,'first-name-basis'));}
     }
-    if(opts.dot&&src?.gearBuild&&target.hp<target.stats.maxHp*.35)compound.push(.18*powerFactor(src,'overripe'));
+    if(opts.dot&&src?.gearBuild&&vitals.hp<target.stats.maxHp*.35)compound.push(.18*powerFactor(src,'overripe'));
     if(avoidable&&target.statuses.some(s=>s.id==='sp.absorb.hourglass-pane')&&amount<=target.stats.maxHp*.15*powerFactor(target,'hourglass-pane')){this.removeStatus(target,'sp.absorb.hourglass-pane');res.absorbed=amount;return res;}
     if(opts.dot)sceneTaken*=1-(target.stats.weathering??0);
-    if(attacker && target.hp<target.stats.maxHp*.30)compound.push(attacker.stats.reaping??0);
+    if(attacker && vitals.hp<target.stats.maxHp*.30)compound.push(attacker.stats.reaping??0);
     if(attacker?.stats.opportune && (opts.detonation||target.stunned||target.rooted||target.statuses.some(s=>getStatus(s.id).primer)))compound.push(attacker.stats.opportune/3000);
     if (src && target.defId.endsWith('.watch.liveryman') && Math.cos(yawTo(target.pos,src.pos)-target.yaw)>0 && this.query(target.pos,2.1,e=>e!==target && e.defId===target.defId).length) sceneTaken *= .7;
     if (src && !opts.dot) {
@@ -697,7 +748,7 @@ export class World implements IWorld {
     }
     sceneTaken *= Number(target.custom.beatGuard ?? 1);
     if (typeof target.custom.roadGuard === 'number') sceneTaken *= target.custom.roadGuard;
-    const mods = attacker ? this.hitMods(attacker,target,school,opts.abilityId,!!opts.dot,crit,opts.boundBite) : {gather:[] as number[], compound:[] as number[]};
+    const mods = attacker ? this.hitMods(attacker,target,school,opts.abilityId,!!opts.dot,crit,opts.boundBite,vitals) : {gather:[] as number[], compound:[] as number[]};
     if (crit && attacker) mods.gather.push(attacker.stats.critBonus);
     compound.push(...mods.compound);
     const probe = resolveHit({strike: amount, gatherBase: attacker?.stats.gather ?? 0, gather: mods.gather,
@@ -720,9 +771,9 @@ export class World implements IWorld {
     const pierce=(attacker?.stats.pierce??0)/3000;
     const hit = resolveHit({strike, gatherBase: attacker?.stats.gather ?? 0, gather: mods.gather,
       compoundBase: attacker?.stats.damageDealtMult ?? 1, compound, crit, bared: !opts.proc&&target.bared,
-      armor: opts.ignoreArmor ? 0 : clamp(mit*(1-pierce), -1, ARMOR_CAP), taken: sceneTaken, shield: target.shield*(1-pierce)});
+      armor: opts.ignoreArmor ? 0 : clamp(mit*(1-pierce), -1, ARMOR_CAP), taken: sceneTaken, shield: vitals.shield*(1-pierce)});
 
-    if (preview) return {dealt:hit.hp,absorbed:hit.absorbed,dodged:false,killed:hit.hp>=target.hp};
+    if (preview) return {dealt:hit.hp,absorbed:hit.absorbed,dodged:false,killed:hit.hp>=vitals.hp};
     const r = this.rt(target);
     let absorbed = 0;
     let absorbs: Extract<TallySignal, {type:'damage'}>['absorbs'];
@@ -1011,9 +1062,7 @@ export class World implements IWorld {
       return false;
     }
     const st = e.abilities.find((s) => s.def.id === a.abilityId);
-    if(st?.def.pattern==='MP-034' && e.shield>0 && !opts.force)return false;
-    const interruptible = st ? !!st.def.interruptible : false;
-    if (!interruptible && !opts.force) return false;
+    if (!opts.force && !kickWindow(e, st?.def)) return false;
     const lockout = opts.lockout ?? (opts.force ? 0 : INTERRUPT_LOCKOUT);
     if (st && lockout > 0) st.lockout = Math.max(st.lockout, lockout);
     this.emit({ type: 'interrupted', id: e.id, abilityId: a.abilityId, byId: opts.byId ?? null });

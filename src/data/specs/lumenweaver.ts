@@ -40,7 +40,7 @@ export const lumenSkills:AbilityDef[]=[
  skill('pw.dome','Glass Dome','Shield a patch of ground with a dome that heals allies and reduces damage.',['group_damage_reduction','group_heal'],'ground',18,30,-35,[zone(circle(5),'aim',5,1,[heal(20),status('st.heal.dome')])]),
 ];
 const lowest=(w:Parameters<CustomEffectFn>[0],point:{x:number;z:number},range:number)=>w.party().filter(p=>Math.hypot(p.pos.x-point.x,p.pos.z-point.z)<=range).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id)[0];
-function beam(n:number,range:number,effects:EffectDef[]):CustomEffectFn {return (w,c)=>{const first=c.target;if(!first)return;const distance=(e:{pos:{x:number;z:number}})=>Math.hypot(e.pos.x-first.pos.x,e.pos.z-first.pos.z);for(const e of [first,...w.hostiles().filter(e=>e!==first&&distance(e)<=range).sort((a,b)=>distance(a)-distance(b)||a.id-b.id)].slice(0,n))w.applyEffects(c.caster,effects,{...c,target:e});};}
+function beam(n:number,range:number,effects:EffectDef[]):CustomEffectFn {return delivers({effects},(w,c)=>{const first=c.target;if(!first)return;const distance=(e:{pos:{x:number;z:number}})=>Math.hypot(e.pos.x-first.pos.x,e.pos.z-first.pos.z);for(const e of [first,...w.hostiles().filter(e=>e!==first&&distance(e)<=range).sort((a,b)=>distance(a)-distance(b)||a.id-b.id)].slice(0,n))w.applyEffects(c.caster,effects,{...c,target:e});});}
 export const lumenEffects:Record<string,CustomEffectFn>={
  'heal.refract':beam(3,6,[damage(45),interrupt(3),mark]),'heal.split':beam(4,8,[damage(60)]),
  'heal.settingShield':(w,c)=>{const ally=lowest(w,c.caster.pos,15);if(ally)w.applyEffects(c.caster,[c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='healer.prismward.set'?shield(60,7):shield(40,5)],{...c,target:ally});},

@@ -43,15 +43,15 @@ const abilities: AbilityDef[] = [
     { id: 'boss.bellwarden.clapper', name: 'Clapper Swing', description: 'Swings the great bronze clapper: 130 physical in a 7 m, 110° cone and a shove.',
       icon: '🔔', school: 'physical', tags: ['melee', 'aoe', 'cleave'], feel: 'medium', sfx: 'boss_swing',
       vfx: { cast: 'weapon_glow', release: 'slash_arc', impact: 'spark', anim: 'swing_r', color: BRONZE } },
-    { cooldown: 6, castTime: 1.1, recovery: 0.9, range: 7 }, 'direction',
+    { cooldown: 4.5, castTime: 1.1, recovery: 0.9, range: 7 }, 'direction',
     [dmg({ kind: 'cone', range: 7, arcDeg: 110 }, 1.3, 'physical', { knockback: 2.5, feel: 'medium' })],
   ),
   strike(
-    { id: 'boss.bellwarden.peal', name: 'Crowning Peal', description: 'Brings the clapper down on its target like a bell-stroke: 240 physical in a 2.3 m circle. Mitigate or dodge it. Against anyone but a guardian it lands where they stood when the wind-up began.',
+    { id: 'boss.bellwarden.peal', name: 'Crowning Peal', description: 'Brings the clapper down on its target like a bell-stroke: 290 physical in a 2.3 m circle. Mitigate or dodge it. Against anyone but a guardian it lands where they stood when the wind-up began.',
       icon: '🔨', school: 'physical', tags: ['melee', 'heavy', 'tankbuster'], feel: 'large', sfx: 'boss_slam',
       vfx: { cast: 'weapon_glow', release: 'slam', impact: 'burst', anim: 'overhead', color: BRONZE } },
     { cooldown: 11, castTime: 1.3, recovery: 1.0, range: 7 }, 'enemy',
-    [dmg({ kind: 'circle', radius: 2.3, at: 'aim' }, 2.4, 'physical', { feel: 'large' })],
+    [dmg({ kind: 'circle', radius: 2.3, at: 'aim' }, 2.9, 'physical', { feel: 'large' })],
   ),
   scripted(
     { id: 'boss.bellwarden.toll', name: 'Tolling Rings', description: 'The toll rolls outward in 3 m rings with silent rings between them: 120 arcane in each rung ring after 1.4 s. Once cracked, a second toll rings the silent rings as the first fades: step through into the ring that just rang.',
@@ -70,7 +70,7 @@ const abilities: AbilityDef[] = [
   {
     id: 'boss.bellwarden.knell', name: 'Great Knell',
     description: 'Interruptible. Gathers the whole bell\'s voice for 3 s; if it finishes, everyone in its sight takes 130 arcane and is deafened (25% slower) for 4 s, and the warden resonates (+25% damage [×]) for 12 s. The fallen bell blocks it: anyone out of the warden\'s sight behind it is spared.',
-    icon: '🛎', school: 'arcane', cooldown: 22, castTime: 3.0, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
+    icon: '🛎', school: 'arcane', cooldown: 15, castTime: 3.0, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
     interruptible: true, tags: ['signature', 'aoe', 'interruptible'], feel: 'large', sfx: 'boss_signature',
     vfx: { cast: 'charge_glow', release: 'nova', impact: 'storm', anim: 'channel', color: BRONZE },
     effects: [
@@ -167,7 +167,7 @@ function lash(world: IWorld, boss: Entity, arena: Arena, center: Vec2, yaw: numb
   }
 }
 
-const deck: DeckCard[] = [
+const [CLAPPER, PEAL, TOLL, ROPES, KNELL]: DeckCard[] = [
   { ability: 'boss.bellwarden.clapper', kind: 'melee', reach: 5.5, weight: 3, aim: 'threat' },
   { ability: 'boss.bellwarden.peal', kind: 'melee', reach: 5, weight: 2, aim: 'threat' },
   { ability: 'boss.bellwarden.toll', kind: 'area', reach: Infinity, weight: 1.5, aim: 'threat' },
@@ -184,9 +184,9 @@ export const bossScript: BossScript = {
   // the fallen bell blocks sight: the warden comes round it rather than tolling at someone it cannot see
   seekSight: true,
   phases: [
-    { name: 'The Tolling Hour', at: 1, deck },
+    { name: 'The Tolling Hour', at: 1, deck: [PEAL, TOLL, CLAPPER, ROPES, KNELL] },
     {
-      name: 'Cracked Bronze', at: 0.5, deck, quicken: true,
+      name: 'Cracked Bronze', at: 0.5, deck: [CLAPPER, ROPES, PEAL, TOLL, KNELL], quicken: true,
       announce: 'The bronze cracks and the sextons answer the bell! Every toll comes twice now.',
       adds: [{ id: SEXTON, count: 2 }],
     },

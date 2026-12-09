@@ -35,15 +35,15 @@ const abilities: AbilityDef[] = [
     { id: 'boss.ysolde.lash', name: 'Tail Lash', description: 'A sweeping lash of her tail: 140 frost in a 7.5 m, 140° cone, chilling those hit.',
       icon: '〰', school: 'frost', tags: ['melee', 'aoe', 'cleave'], feel: 'medium', sfx: 'boss_swing',
       vfx: { cast: 'weapon_glow', release: 'slash_arc', impact: 'frost', anim: 'swing_l', color: MERE } },
-    { cooldown: 6, castTime: 1.1, recovery: 0.9, range: 7.5 }, 'direction',
+    { cooldown: 4.5, castTime: 1.1, recovery: 0.9, range: 7.5 }, 'direction',
     [dmg({ kind: 'cone', range: 7.5, arcDeg: 140 }, 1.4, 'frost', { knockback: 2, feel: 'medium', onHit: [primer('st.chilled', 4)] })],
   ),
   strike(
-    { id: 'boss.ysolde.crush', name: 'Deep Crush', description: 'The weight of the deep falls on her target: 260 frost in a 2.2 m circle. Mitigate or dodge it. Against anyone but a guardian it lands where they stood when the wind-up began.',
+    { id: 'boss.ysolde.crush', name: 'Deep Crush', description: 'The weight of the deep falls on her target: 315 frost in a 2.2 m circle. Mitigate or dodge it. Against anyone but a guardian it lands where they stood when the wind-up began.',
       icon: '⬇', school: 'frost', tags: ['melee', 'heavy', 'tankbuster'], feel: 'large', sfx: 'boss_slam',
       vfx: { cast: 'charge_glow', release: 'slam', impact: 'frost', anim: 'slam', color: MERE } },
     { cooldown: 12, castTime: 1.4, recovery: 1.1, range: 7 }, 'enemy',
-    [dmg({ kind: 'circle', radius: 2.2, at: 'aim' }, 2.6, 'frost', { feel: 'large' })],
+    [dmg({ kind: 'circle', radius: 2.2, at: 'aim' }, 3.15, 'frost', { feel: 'large' })],
   ),
   {
     id: 'boss.ysolde.shards', name: 'Weeping Shards', description: 'Five ice shards fan toward the farthest player across a 48° cone: 80 frost each.',
@@ -69,7 +69,7 @@ const abilities: AbilityDef[] = [
   {
     id: 'boss.ysolde.hymn', name: 'Hymn of the Deep',
     description: 'Interruptible. A 2.8 s hymn; if it finishes, every player takes 130 frost and is numbed (35% slower) for 6 s.',
-    icon: '🎶', school: 'frost', cooldown: 24, castTime: 2.8, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
+    icon: '🎶', school: 'frost', cooldown: 15, castTime: 2.8, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
     interruptible: true, tags: ['signature', 'aoe', 'interruptible'], feel: 'large', sfx: 'boss_signature',
     vfx: { cast: 'charge_glow', release: 'nova', impact: 'frost', anim: 'channel', color: MERE },
     effects: [partyWide(1.3, 'frost', [primer('st.chilled', 6)]), { type: 'status', status: NUMBED, shape: { kind: 'circle', radius: ARENA_WIDE } }],
@@ -182,9 +182,9 @@ export const bossScript: BossScript = {
   enrageText: 'The mere freezes over. Ysolde\'s patience is gone.',
   gap: 0.6,
   phases: [
-    { name: 'Still', at: 1, deck: [LASH, CRUSH, SHARDS, RIPPLE, HYMN] },
+    { name: 'Still', at: 1, deck: [CRUSH, SHARDS, RIPPLE, LASH, HYMN] },
     {
-      name: 'Undertow', at: 0.66, deck: [LASH, CRUSH, SHARDS, RIPPLE, TIDE, DEPTHS, HYMN],
+      name: 'Undertow', at: 0.66, deck: [TIDE, DEPTHS, LASH, RIPPLE, SHARDS, CRUSH, HYMN],
       announce: 'Ysolde sinks beneath the surface.',
       intermission: {
         announce: 'Her reflections rise from the water. Break them!',
@@ -194,7 +194,7 @@ export const bossScript: BossScript = {
       },
     },
     {
-      name: 'The Still Water', at: 0.33, quicken: true, deck: [LASH, CRUSH, STORM, RIPPLE, TIDE, MARK, HYMN],
+      name: 'The Still Water', at: 0.33, quicken: true, deck: [STORM, MARK, RIPPLE, LASH, CRUSH, TIDE, HYMN],
       announce: 'The water stills. Stay within the light!',
       intermission: {
         announce: 'Thralls claw up from the deep.',

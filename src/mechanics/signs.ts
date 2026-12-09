@@ -1,3 +1,5 @@
+import { kickWindow } from '../core/castResponse';
+import { phaseCards } from '../bosses/brain';
 import type { ReplicatedEntity, Role, Settings } from '../core/types';
 import { getEnemy, hasEnemy, hasStatusDef, getStatus } from '../core/registry';
 import { pattern, severityOrder, bandOf, severityOf } from './library';
@@ -21,9 +23,9 @@ export function entityPatterns(e: ReplicatedEntity) {
   });
 }
 /** Shared signs stay lit when a current card and a later card use the same glyph. */
-export function laterBossSigns(e:ReplicatedEntity, phase:number):Set<string>{
+export function laterBossSigns(e:ReplicatedEntity, phase:number, depth=1, solo=false):Set<string>{
   const script=mechanicDecks.find(s=>s.id===e.defId);if(!script)return new Set();
-  const decks=script.phases.map(p=>new Set(p.deck.flatMap(c=>pattern(c.pattern)?.signs??[])));
+  const decks=script.phases.map(p=>new Set(phaseCards(p,bandOf(depth),solo).flatMap(c=>pattern(c.pattern)?.signs??[])));
   const now=Math.max(1,phase)-1,lit=decks[now]??new Set();
   const live=pattern(e.abilities.find(a=>a.def.id===e.action?.abilityId)?.def.pattern)?.signs??[];
   return new Set(decks.slice(now+1).flatMap(s=>[...s]).filter(id=>!lit.has(id)&&!live.includes(id)));
@@ -35,6 +37,7 @@ export function signStrip(
   place: 'plate' | 'target' | 'boss',
   targeted: boolean,
   settings: Settings['enemySigns'] = 'all',
+  solo = false,
 ) {
   const special = e.tags.includes('rank.duty'),
     elite = e.tier === 'elite' || e.tier === 'miniboss' || e.tier === 'boss',
@@ -49,8 +52,14 @@ export function signStrip(
   )
     return [];
   const cap = place === 'target' ? 5 : place === 'boss' ? 6 : elite ? 3 : special ? 2 : 1;
-  const rows=entityPatterns(e);
-  if(place==='boss')for(const phase of mechanicDecks.find(s=>s.id===e.defId)?.phases??[])for(const card of phase.deck){const r=pattern(card.pattern);if(r&&!rows.includes(r))rows.push(r);}
+  let rows=entityPatterns(e);
+  if (place === 'boss') {
+    const phases = mechanicDecks.find(s => s.id === e.defId)?.phases ?? [];
+    const all = new Set(phases.flatMap(p => p.deck.map(c => c.pattern)));
+    const here = new Set(phases.flatMap(p => phaseCards(p, bandOf(depth), solo).map(c => c.pattern)));
+    rows = rows.filter(r => !all.has(r.id) || here.has(r.id));
+    for (const id of here) { const r = pattern(id); if (r && !rows.includes(r)) rows.push(r); }
+  }
   const candidates = rows
     .filter((r) => place !== 'plate' || targeted || special || elite || r.id === live)
     .flatMap((row) =>
@@ -79,7 +88,7 @@ export function signFrame(e: ReplicatedEntity, id: string): 'bare' | 'open' | 'l
   if (!acting) return 'bare';
   const row = pattern(acting.def.pattern);
   if (!row?.signs.includes(id)) return 'bare';
-  return (acting.def.interruptible && !(row.id === 'MP-034' && e.shield > 0)) ||
+  return kickWindow(e, acting.def) ||
     row.answers.some((v) => ['enter', 'post', 'gather'].includes(v))
     ? 'open'
     : 'locked';

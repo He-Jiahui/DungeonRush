@@ -1,3 +1,4 @@
+import { alreadyCovered, answerAt, incomingStop } from '../sim/castAssist';
 import { getStatus, hasStatusDef } from '../core/registry';
 import { vdist } from '../core/math';
 import type { Entity } from '../core/types';
@@ -51,6 +52,21 @@ function remaining(kit: KitAbility, target: Entity, loss: number) {
     }
   });
   return target.hp - Math.max(0, loss - shield * (1 - target.stats.armor) * target.stats.damageTakenMult) * reduction;
+}
+/** Pick who will be in most danger after the tell, including overlapping forecasts and existing shields. */
+export function foreWardTarget(bb: PartyBB) {
+  const s = bb.slate;
+  if (!s) return;
+  let best: (typeof s.forecast)[number] | undefined, lowest = Infinity;
+  for (const f of s.forecast) {
+    const left = f.at - bb.now, m = bb.world.getEntity(f.member);
+    if (left < .5 || left > 1.5 || f.loss <= 0 || !m?.alive) continue;
+    const health = s.effective(m);
+    if (!best || health < lowest || (health === lowest && (f.at < best.at || (f.at === best.at && f.loss > best.loss)))) {
+      best = f; lowest = health;
+    }
+  }
+  return best;
 }
 export function planGuard(bb: PartyBB) {
   const { self, world, kit, slate: s } = bb;
@@ -115,8 +131,11 @@ export function bindThreat(bb: PartyBB) {
       w.topThreat(h)?.role === 'healer' ||
       (h.custom.huntUntil && Number(h.custom.huntUntil) > w.time);
     if (!protects) continue;
+    const incoming = act ? incomingStop(w,h) : null;
     for (const k of bb.kit.controls) {
       if (!isReady(w, self, k) || vdist(self.pos, h.pos) > k.reach + h.radius) continue;
+      const answer = incoming && answerAt(w,self,k.def,h);
+      if (answer && answer.rank >= 2 && alreadyCovered(incoming,answer)) continue;
       if (
         fire(w, self, k, { targetId: h.id, point: h.pos, yaw: Math.atan2(h.pos.x - self.pos.x, h.pos.z - self.pos.z) })
       )

@@ -1,3 +1,4 @@
+import { delivers } from './skills';
 import type {AbilityDef,ClassDef,EffectDef,HudRoleTag,Shape,SpecDef,StatusDef,CustomEffectFn} from '../../core/types';
 import {heritageSpec} from '../../core/specs';
 const target:Shape={kind:'target'};
@@ -60,7 +61,7 @@ export const holdSkills:AbilityDef[]=[
 ];
 export const holdEffects:Record<string,CustomEffectFn>={
  'tank.hillfall':(w,c)=>{const dx=c.aimPoint.x-c.caster.pos.x,dz=c.aimPoint.z-c.caster.pos.z;w.applyEffects(c.caster,[jump(Math.min(12,Math.hypot(dx,dz)),[hurt(2.6,ring(5),{onHit:[crack]}),self('st.tank.hill')],'aim')],{...c,yaw:Math.atan2(dx,dz)});},
- 'tank.heave':(w,c)=>{if(!c.target)return;if(c.target.tier==='normal')w.applyStatus(c.target,'st.tank.heave',{srcId:c.caster.id});else w.dealDamage(c.caster.id,c.target,1,{stagger:45,canCrit:false});},
+ 'tank.heave':delivers({controlStatus:(_,t)=>t.tier==='normal'?'st.tank.heave':undefined},(w,c)=>{if(!c.target)return;if(c.target.tier==='normal')w.applyStatus(c.target,'st.tank.heave',{srcId:c.caster.id});else w.dealDamage(c.caster.id,c.target,1,{stagger:45,canCrit:false});}),
  'tank.bannerThreat':(w,c)=>{for(const e of w.queryShape({kind:'circle',radius:7,pos:c.origin,yaw:0},e=>e.team!==c.caster.team))w.addThreat(e,c.caster.id,10);},
  'tank.cover':(w,c)=>{if(!c.target)return;for(const a of new Set([c.target,c.caster]))w.addShield(a,c.caster.stats.maxHp*.07,5,c.caster.id);for(const e of w.hostiles())if(e.targetId===c.target.id)w.applyEffects(c.caster,[taunt(3)],{target:e});},
 };

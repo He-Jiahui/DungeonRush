@@ -144,6 +144,8 @@ interface EffectBase {
 
 export interface DamageEffect extends EffectBase {
   type: 'damage';
+  /** Hostile cast only: resolves on the warned seats, even through a dodge. */
+  unavoidable?: 'marked' | 'party';
   shape: Shape;
   amount: Scaling;
   school?: School;
@@ -340,9 +342,11 @@ export interface EffectCtx {
   amountMult?: number;
 }
 export type CustomEffectFn = ((world: IWorld, ctx: EffectCtx, params: Record<string, number | string | boolean>) => void) & {
-  /** Read by UI composition. The simulation invokes only the callback itself. */
+  /** Declarative payload for UI composition and cast assist. */
   readonly delivery?: {
     readonly effects?: readonly EffectDef[];
+    /** Status this scripted control can actually apply to this candidate at aim time. */
+    readonly controlStatus?: (source: ReplicatedEntity, target: ReplicatedEntity) => string | undefined;
     readonly pulses?: {kind: 'heal' | 'cleanse'; count: number; interval: number};
   };
 };
@@ -371,7 +375,7 @@ export type UseTargeting =
   | 'direction'
   /** needs a hostile target: Intent.targetId, else auto-acquired (nearest hostile within range and ±60° of aim yaw, else nearest within range) */
   | 'enemy'
-  /** needs an ally: Intent.targetId if it is an ally in range, else smart-picked (lowest hp% living ally in range, including self) */
+  /** needs an ally: Intent.targetId if it is an ally in range, else smart-picked (lowest hp% living ally in range, including self; direct player shields account for incoming marks) */
   | 'ally'
   /** uses the aim point, clamped to range and to the nearest walkable position */
   | 'ground';
@@ -464,6 +468,8 @@ export interface ActionState {
   yaw: number;
   aimPoint: Vec2;
   targetId: number | null;
+  /** Seats warned when a guaranteed hit began. A late arrival never inherits that hit. */
+  warnedIds?: number[];
   /** time until next channel tick */
   tickLeft: number;
   /** telegraph resolved in world space (null when none) */
@@ -1065,10 +1071,15 @@ export interface ProjectileSpec {
   amountMult?: number;
 }
 
+/** A known impact, timed on the simulation clock. A numeric strike has already been scaled. */
+export interface ForecastBlow { at: number; source: Entity | null; strike: Scaling | number; school?: School; abilityId?: string; unavoidable?: boolean }
+export interface ForecastLoss { hpBefore: number; loss: number; absorbed: number }
+
 export interface IWorld {
   readonly seed: number;
-  evalScaling(s:Scaling,caster:Entity,target:Entity|null):number;
+  evalScaling(s:Scaling,caster:Entity,target:Entity|null,kind?:School|'heal'):number;
   estimateLoss(src:Entity,target:Entity,strike:number,def:AbilityDef):number;
+  projectBlows(target: Entity, hits: readonly ForecastBlow[]): ForecastLoss[];
   partyMode?: PartyMode;
   bloodKinship?: boolean;
   gatheringEnabled?: boolean;

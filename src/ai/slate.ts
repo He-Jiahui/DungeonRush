@@ -1,5 +1,6 @@
+import { pressureHit, warnedBeats } from '../core/castResponse';
 import { pointInShape, vdist } from '../core/math';
-import type { AbilityDef, Entity, IWorld, Vec2 } from '../core/types';
+import type { AbilityDef, Entity, ForecastBlow, IWorld, Vec2 } from '../core/types';
 import { bandOf, pattern, severityOf, type Severity } from '../mechanics/library';
 import { allEffectsOf } from './common';
 import { SlipLedger, delay } from './slips';
@@ -27,14 +28,18 @@ export const loadOf = (e: Entity) =>
           : e.tier === 'elite'
             ? 3
             : 8;
-export function estimateHit(w: IWorld, src: Entity, def: AbilityDef, target: Entity) {
+function scaledStrike(w: IWorld, src: Entity, def: AbilityDef, target: Entity) {
   let strike = 0;
   allEffectsOf(def, (e) => {
     if (e.type === 'damage') strike += w.evalScaling(e.amount, src, target);
     if (e.type === 'custom' && typeof e.params?.partyHitPower === 'number')
       strike += w.evalScaling({ power: e.params.partyHitPower }, src, target);
   });
-  return w.estimateLoss(src, target, strike, def);
+  return strike;
+}
+export function estimateHit(w: IWorld, src: Entity, def: AbilityDef, target: Entity) {
+  const hit = pressureHit(def);
+  return w.estimateLoss(src, target, hit ? w.evalScaling(hit.amount, src, target, hit.school ?? def.school) : scaledStrike(w,src,def,target), def);
 }
 export class Slate {
   readonly band;
@@ -121,6 +126,12 @@ export class Slate {
     if (this.pressure >= [0.3, 0.34, 0.38, 0.42][this.band - 1]) this.lowSince = now;
     this.forecast = [];
     this.wedges = [];
+    const plans = new Map<Entity, { event: Forecast; blow: ForecastBlow }[]>();
+    const plan = (m: Entity, event: Omit<Forecast,'member'|'loss'|'fatal'>, blow: Omit<ForecastBlow,'at'>) => {
+      const list = plans.get(m) ?? [];
+      list.push({ event: {...event,member:m.id,loss:0,fatal:false}, blow: {...blow,at:event.at} });
+      plans.set(m,list);
+    };
     for (const e of engaged) {
       if (
         e.abilities.some((a) => {
@@ -130,39 +141,36 @@ export class Slate {
       )
         this.wedges.push(e.id);
       const a = e.action;
-      if (!a || a.phase === 'recovery' || a.t < 0.12) continue;
+      if (!a || a.phase === 'recovery' || (a.phase === 'windup' && a.t < .12)) continue;
       const def = e.abilities.find((x) => x.def.id === a.abilityId)?.def;
       if (!def) continue;
       const row = pattern(def.pattern);
-      if (!a.telegraph && !row) continue;
-      const left = a.phase === 'channel' ? a.tickLeft : a.duration - a.t;
+      if (!a.telegraph && !row && !a.warnedIds) continue;
+      const meta = {event: castKey(e,now), source: e.id, patternId: row?.id,
+        severity: row ? severityOf(row, this.band, def) : 'strike' as const, partyFail: !!row?.partyFail};
+      if (a.warnedIds) {
+        const beats = warnedBeats(e,def,3);
+        for (const m of party) {
+          if (!a.warnedIds.includes(m.id)) continue;
+          for (const {inSeconds,hit} of beats) {
+            plan(m, {...meta, at:now+inSeconds, avoidable:false},
+              {source:e, strike:hit.amount, school:hit.school??def.school, abilityId:def.id, unavoidable:true});
+          }
+        }
+        continue;
+      }
+      const left = a.phase === 'channel' ? a.tickLeft : a.duration-a.t;
       if (left > 3) continue;
       for (const m of party) {
-        if (
-          !row?.partyFail &&
-          (a.telegraph
-            ? !pointInShape(a.telegraph, m.pos, m.radius)
-            : a.targetId !== m.id && !row?.tags.includes('pulse') && !row?.tags.includes('signature'))
-        )
-          continue;
-        const loss = estimateHit(w, e, def, m),
-          severity = row ? severityOf(row, this.band, def) : 'strike';
-        this.forecast.push({
-          event: castKey(e, now),
-          source: e.id,
-          member: m.id,
-          patternId: row?.id,
-          at: now + left,
-          loss,
-          severity,
-          fatal: loss >= 0.9 * m.hp || severity === 'knell' || !!row?.partyFail,
-          partyFail: !!row?.partyFail,
-          avoidable: !!a.telegraph && !row?.partyFail && !row?.tags.includes('unavoidable'),
-        });
+        if (!row?.partyFail && (a.telegraph ? !pointInShape(a.telegraph,m.pos,m.radius) :
+          a.targetId!==m.id && !row?.tags.includes('pulse') && !row?.tags.includes('signature'))) continue;
+        plan(m,{...meta,at:now+left,avoidable:!!a.telegraph&&!row?.partyFail&&!row?.tags.includes('unavoidable')},
+          {source:e,strike:scaledStrike(w,e,def,m),school:def.school,abilityId:def.id});
       }
     }
     for (const z of w.zones) {
-      if (z.team !== 'hostile' || z.delayLeft > 3) continue;
+      const left = z.delayLeft > 0 ? z.delayLeft : z.def.trap ? 0 : Math.max(0,z.tickLeft);
+      if (z.team !== 'hostile' || left > 3 || (z.delayLeft <= 0 && z.timeLeft > 0 && left > z.timeLeft)) continue;
       const owner = w.getEntity(z.ownerId),
         def = owner?.abilities.find((a) => a.def.id === z.abilityId)?.def;
       const row = pattern(def?.pattern);
@@ -176,24 +184,20 @@ export class Slate {
                 (e.amount.power ?? 0) * (owner?.stats.power ?? 0) +
                 (e.amount.targetMaxHpPct ?? 0) * m.stats.maxHp) *
               z.amountMult;
-        const loss = owner
-          ? w.estimateLoss(owner, m, raw, def ?? ({ id: z.abilityId ?? '', school: z.school } as AbilityDef))
-          : raw;
-        const severity = row ? severityOf(row, this.band, def) : 'strike';
-        this.forecast.push({
-          event: 'zone:' + z.id,
-          source: z.ownerId,
-          member: m.id,
-          at: now + Math.max(0, z.delayLeft),
-          loss,
-          patternId: row?.id,
-          severity,
-          fatal: loss >= 0.9 * m.hp || severity === 'knell' || !!row?.partyFail,
-          partyFail: !!row?.partyFail,
-          avoidable: z.followId !== m.id,
-        });
+        plan(m,{event:'zone:'+z.id,source:z.ownerId,at:now+left,patternId:row?.id,
+          severity:row?severityOf(row,this.band,def):'strike',partyFail:!!row?.partyFail,avoidable:z.followId!==m.id},
+          {source:z.def.neutralDamage!==undefined ? null : owner??null,strike:raw,school:z.school??def?.school,abilityId:z.abilityId});
       }
     }
+    for (const [member, entries] of plans) {
+      const losses = w.projectBlows(member,entries.map(x=>x.blow));
+      entries.forEach(({event},i) => {
+        const {loss,hpBefore} = losses[i];
+        event.loss = loss; event.fatal = (loss > 0 && loss >= .9*hpBefore) || event.severity==='knell' || event.partyFail;
+        this.forecast.push(event);
+      });
+    }
+    this.forecast.sort((a,b)=>a.at-b.at || a.source-b.source || a.member-b.member);
     if (!engaged.length) {
       this.opened = now;
       this.firstClutch = '';

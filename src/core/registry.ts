@@ -42,6 +42,7 @@ export const getEnemy = (id: string): EnemyDef => get(enemies, 'enemy', id);
 export const hasEnemy = (id: string): boolean => enemies.has(id);
 export const getBrainFactory = (id: string): BrainFactory => get(brains, 'brain', id);
 export const hasBrain = (id: string): boolean => brains.has(id);
+export const customDelivery = (id: string) => customEffects.get(id)?.delivery;
 export const getCustomEffect = (id: string): CustomEffectFn => get(customEffects, 'custom effect', id);
 /** a Role is a valid key: it names the founding class of that seat */
 export const getClass = (key: ClassKey): ClassDef => get(classes, 'class', key);

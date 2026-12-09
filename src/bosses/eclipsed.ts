@@ -46,15 +46,15 @@ const abilities: AbilityDef[] = [
     { id: 'boss.eclipsed.crescent', name: 'Crescent Cleave', description: 'A silver crescent from her blade: 150 holy in an 8 m, 140° cone, knocking back.',
       icon: '☽', school: 'holy', tags: ['melee', 'aoe', 'cleave'], feel: 'medium', sfx: 'boss_swing',
       vfx: { cast: 'weapon_glow', release: 'slash_arc', impact: 'holy', anim: 'swing_l', color: MOON } },
-    { cooldown: 6, castTime: 1.2, recovery: 1.0, range: 8 }, 'direction',
+    { cooldown: 4.5, castTime: 1.2, recovery: 1.0, range: 8 }, 'direction',
     [dmg({ kind: 'cone', range: 8, arcDeg: 140 }, 1.5, 'holy', { knockback: 3, feel: 'medium' })],
   ),
   strike(
-    { id: 'boss.eclipsed.verdict', name: 'Silver Verdict', description: 'Drives her blade down on her target: 280 holy in a 2.4 m circle. Mitigate, or dodge at the last moment. Against anyone but a guardian it lands where they stood when the wind-up began.',
+    { id: 'boss.eclipsed.verdict', name: 'Silver Verdict', description: 'Drives her blade down on her target: 340 holy in a 2.4 m circle. Mitigate, or dodge at the last moment. Against anyone but a guardian it lands where they stood when the wind-up began.',
       icon: '⚔', school: 'holy', tags: ['melee', 'heavy', 'tankbuster'], feel: 'large', sfx: 'boss_slam',
       vfx: { cast: 'weapon_glow', release: 'slam', impact: 'holy', anim: 'overhead', color: MOON } },
     { cooldown: 12, castTime: 1.5, recovery: 1.1, range: 7 }, 'enemy',
-    [dmg({ kind: 'circle', radius: 2.4, at: 'aim' }, 2.8, 'holy', { feel: 'large' })],
+    [dmg({ kind: 'circle', radius: 2.4, at: 'aim' }, 3.4, 'holy', { feel: 'large' })],
   ),
   scripted(
     { id: 'boss.eclipsed.wax', name: 'Wax and Wane', description: 'One half of the ground around her (10 m) is struck for 140 holy after 1.3 s, then, as it lands, the other half. Cross over into the half that just struck.',
@@ -73,7 +73,7 @@ const abilities: AbilityDef[] = [
   {
     id: 'boss.eclipsed.litany', name: 'Litany of the Pale Moon',
     description: 'Interruptible. A 3 s prayer to the moon; if it finishes, every player takes 150 holy and she burns with fervour (+20% damage [×]) for 15 s.',
-    icon: '🕯', school: 'holy', cooldown: 25, castTime: 3.0, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
+    icon: '🕯', school: 'holy', cooldown: 15, castTime: 3.0, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
     interruptible: true, tags: ['signature', 'aoe', 'interruptible'], feel: 'large', sfx: 'boss_signature',
     vfx: { cast: 'charge_glow', release: 'nova', impact: 'holy', anim: 'channel', color: MOON },
     effects: [partyWide(1.5, 'holy'), onSelf(FERVOR)],
@@ -245,9 +245,9 @@ export const bossScript: BossScript = {
   selfStatuses: [FERVOR],
   seekSight: true,
   phases: [
-    { name: 'Waxing', at: 1, deck: [CRESCENT, VERDICT, WAX, PROCESSION, LITANY] },
+    { name: 'Waxing', at: 1, deck: [VERDICT, WAX, CRESCENT, PROCESSION, LITANY] },
     {
-      name: 'Full Moon', at: 0.66, deck: [CRESCENT, VERDICT, WAX, PROCESSION, VIGIL, LITANY],
+      name: 'Full Moon', at: 0.66, deck: [VIGIL, PROCESSION, CRESCENT, VERDICT, WAX, LITANY],
       announce: 'The moon swells to full above the nave.',
       intermission: {
         announce: 'Her squires rise and hunt your farthest. Pick them up!',
@@ -258,7 +258,7 @@ export const bossScript: BossScript = {
       },
     },
     {
-      name: 'Eclipse', at: 0.33, quicken: true, deck: [CRESCENT, VERDICT, WAX, PROCESSION, BRAND, LITANY],
+      name: 'Eclipse', at: 0.33, quicken: true, deck: [BRAND, CRESCENT, WAX, VERDICT, PROCESSION, LITANY],
       announce: 'The moon is swallowed. Keep to the last of the light!',
       intermission: {
         announce: 'Duskmotes pour from the dark.',

@@ -1,3 +1,5 @@
+import { PressureWarnings, pendingLabel, stopLabel } from './pressure';
+import { readCombat } from './combatRead';
 import {getStatus,hasStatusDef} from '../../core/registry';
 import { statusName, entityName, roomName, roomZone } from '../content';
 import { t as tr } from '../../i18n';
@@ -25,6 +27,7 @@ export class Hud {
   private readonly player: PlayerHud;
   private readonly party: PartyFrames;
   private readonly boss = new BossFrame();
+  private readonly pressure = new PressureWarnings();
   private readonly target:TargetFrame;
   private readonly runPanel: RunPanel;
   private readonly announcer: Announcer;
@@ -57,7 +60,7 @@ export class Hud {
     this.vignette = new Vignette(ctx);
     this.objective = new ObjectiveMarker(ctx);this.edges=new EdgeThreats(ctx);
     this.autoTag = h('div', { class: 'dr-autoplay', hidden: true, role: 'status' }, tr('hud.autoplay'));
-    this.topStack = h('div', { class: 'dr-hud-top' }, this.boss.el, this.target.el);
+    this.topStack = h('div', { class: 'dr-hud-top' }, this.boss.el, this.target.el, this.pressure.el);
     this.el = h('div', { class: 'dr-hud', hidden: true },
       this.vignette.el,
       this.edges.el,this.objective.el,
@@ -126,9 +129,16 @@ export class Hud {
     const p = session.player;
     this.tally.update(dt, session, showTally && !this.el.hidden);
     this.player.update(dt, session);
-    this.party.update(dt, session);
-    this.boss.update(dt, session,this.ctx.app.profile.settings.enemySigns);
-    this.target.update(dt, session,this.ctx.app.profile.settings.enemySigns);
+    const read = readCombat(session, slot => !!this.ctx.app.input.label(slot)), call = read.call;
+    const hint = (id: number | null) => {
+      if (id === null) return;
+      const label = call?.target.id === id ? stopLabel(call.rank,this.ctx.app.input.label(call.slot)) : pendingLabel(read,id,session.playerId);
+      return label ? {id,label} : undefined;
+    };
+    this.party.update(dt, session, read.marked);
+    this.pressure.update(session, read, slot => this.ctx.app.input.label(slot));
+    this.boss.update(dt, session, this.ctx.app.profile.settings.enemySigns, hint(session.run.bossId));
+    this.target.update(dt, session, this.ctx.app.profile.settings.enemySigns, hint(p.targetId));
     this.runPanel.update(session);
     this.announcer.update(dt);
     const low = p.alive && !p.downed && p.hp / Math.max(1, p.stats.maxHp) < 0.3;

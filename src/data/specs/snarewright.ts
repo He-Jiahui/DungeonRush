@@ -1,5 +1,5 @@
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
-import {buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
+import {delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
 const steady='st.snare.steady', toxin='st.snare.toxin', mark=status('st.marked');
 const root=(duration:number)=>status('st.snare.gripped',target,duration);
 const poison=(stacks:number):EffectDef=>({type:'status',status:toxin,stacks});
@@ -28,7 +28,7 @@ export const customEffects:Record<string,CustomEffectFn>={
  'snare.breath':(w,c)=>{const n=w.getStatus(c.caster,steady)?.stacks??0;w.applyEffects(c.caster,[arrow(240,[detonate(140)])],{...c,amountMult:(c.amountMult??1)*(1+.1*n)});},
  'snare.chop':(w,c)=>{const n=c.target?w.getStatus(c.target,toxin)?.stacks??0:0;w.applyEffects(c.caster,[damage(120*(1+.2*n)),detonate(90),dash(4,'back')],c);},
  'snare.rearm':(w,c)=>{const traps=c.caster.abilities.filter(a=>a.def.effects.some(e=>e.type==='zone'&&e.trap));for(const a of traps){a.charges=a.def.charges??1;a.cooldownLeft=0;}if(traps.length){const stop=w.onEvent(ev=>{if(ev.type!=='abilityRelease'||ev.id!==c.caster.id||!traps.some(a=>a.def.id===ev.abilityId))return;stop();w.schedule(.001,()=>{for(const z of w.zones)if(z.ownerId===c.caster.id&&z.abilityId===ev.abilityId)z.delayLeft=0;});});w.schedule(30,stop);}else w.applyStatus(c.caster,'st.snare.snareshot',{srcId:c.caster.id});},
- 'snare.pinion':(w,c)=>{const t=c.target;if(t)w.applyEffects(c.caster,[t.action&&t.action.phase!=='recovery'?status('st.snare.stun',target,1):root(2)],c);},
+ 'snare.pinion':delivers({effects:[status('st.snare.stun')]},(w,c)=>{const t=c.target;if(t)w.applyEffects(c.caster,[t.action&&t.action.phase!=='recovery'?status('st.snare.stun',target,1):root(2)],c);}),
  'snare.sidewind':(w,c)=>{const t=c.target;if(!t)return;const toxic=w.hasStatus(t,toxin);w.applyEffects(c.caster,[damage(toxic?91:70),...(toxic?[mark]:[])],c);},
 };
 // Skill catalogue

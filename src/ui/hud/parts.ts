@@ -1,3 +1,4 @@
+import { controlWindow, kickWindow, positionalAnswer } from '../../core/castResponse';
 import {hostileMark} from '../../view/cues';
 import {VERB_PATH} from '../../data/verbGlyphs';
 import { statusDrawings } from '../glyphs/status/marks';
@@ -130,6 +131,7 @@ export class CastBar {
   private readonly glyph = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   private readonly path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   private readonly cue = h('span', { class: 'dr-cast-cue' });
+  private readonly answer = new Txt(h('span', { class: 'dr-cast-answer' }));
   private interruptedFor = 0;
   private lastAbility = '';
 
@@ -152,12 +154,13 @@ export class CastBar {
     this.bar.el.append(this.cue, nameEl, this.glyph, this.tag, timeEl);
     this.name = new Txt(nameEl);
     this.time = new CooldownTxt(new Txt(timeEl));
-    this.el = h('div', { class: 'dr-cast ' + cls, hidden: true }, this.bar.el);
+    this.el = h('div', { class: 'dr-cast ' + cls, hidden: true }, this.bar.el, this.answer.el);
   }
 
   /** show "Interrupted" on the bar for a moment */
   interrupted(): void {
     this.interruptedFor = 0.5;
+    this.answer.set('');
     this.tag.replaceChildren(glyph(symbol('cut'), tr('hud.interrupted'), 16));
     this.name.set(tr('hud.interrupted'));
     this.time.set(-1);
@@ -167,9 +170,9 @@ export class CastBar {
     show(this.el, true);
   }
 
-  update(dt: number, e: ReplicatedEntity | null, viewer?: ReplicatedEntity): void {
+  update(dt: number, e: ReplicatedEntity | null, viewer?: ReplicatedEntity, stop?: string): void {
     if (this.interruptedFor > 0) {
-      this.interruptedFor -= dt;
+      this.interruptedFor = e?.action && e.action.phase !== 'recovery' ? 0 : this.interruptedFor - dt;
       if (this.interruptedFor > 0) return;
       flag(this.el, 'is-broken', false);
       this.lastAbility = '';
@@ -182,29 +185,26 @@ export class CastBar {
       this.lastAbility = '';
       return;
     }
-    const distance = viewer
-      ? Math.hypot(viewer.pos.x - e.pos.x, viewer.pos.z - e.pos.z) - viewer.radius - e.radius
-      : Infinity;
-    const reachable = viewer?.abilities.some(
-      (a) => a.def.hudTags?.includes('interrupt') && a.def.range >= distance,
-    );
-    flag(this.el, 'can-reach', !!reachable);
+    flag(this.el, 'can-reach', !!stop);
     const dur = act.duration > 0 ? act.duration : 1;
     const t = Math.max(0, Math.min(1, act.t / dur));
     const channel = act.phase === 'channel';
     this.bar.set(channel ? 1 - t : t);
-    if (act.abilityId !== this.lastAbility) {
-      this.lastAbility = act.abilityId;
-      const def = findAbility(e, act.abilityId);
+    const def = findAbility(e, act.abilityId), kick = kickWindow(e, def);
+    const position = viewer && !stop ? positionalAnswer(e, viewer, def) : undefined;
+    this.answer.set(stop ?? (position ? tr(position) : ''));
+    const controllable = !kick && controlWindow(e, def);
+    const appearance = controllable + act.abilityId + ':' + kick + ':' + channel;
+    if (appearance !== this.lastAbility) {
+      this.lastAbility = appearance;
       this.name.set(abilityName(def ?? act.abilityId));
       this.name.el.querySelector('.dr-art')?.remove();
       if (act.abilityId.startsWith('boss.')) this.name.el.prepend(iconArt('skill.' + act.abilityId, def?.icon));
-      const kick = !!def?.interruptible;
       this.glyph.style.display = e.team === 'hostile' ? '' : 'none';
       if (e.team === 'hostile')
-        this.path.setAttribute('d', VERB_PATH[hostileMark(act.abilityId, def, act.telegraph, e.tier).verb]);
+        this.path.setAttribute('d', VERB_PATH[def?.interruptible && !kick ? 'brace' : hostileMark(act.abilityId, def, act.telegraph, e.tier).verb]);
       this.tag.replaceChildren(
-        glyph(symbol(kick ? 'breakBolt' : 'pin'), tr(kick ? 'hud.interrupt' : 'hud.castLocked'), 16),
+        glyph(symbol(kick ? 'breakBolt' : controllable ? 'snare' : 'pin'), tr(kick ? 'hud.interrupt' : controllable ? 'hud.castControllable' : 'hud.castLocked'), 16),
       );
       const tags = def?.tags ?? [];
       const mech: Mark = tags.includes('tankbuster')
@@ -229,7 +229,7 @@ export class CastBar {
       flag(this.el, 'is-kick', kick);
       flag(this.el, 'is-channel', channel);
     }
-    this.time.set(e.tier === 'boss' && dur >= 2.5 ? Math.max(0, dur - act.t) : -1);
+    this.time.set((act.warnedIds || kick || (e.tier === 'boss' && dur >= 2.5)) ? Math.max(0, dur - act.t) : -1);
   }
 }
 
