@@ -186,7 +186,7 @@ export class FxSystem {
     this.contacts=new ContactLayer(d.parent);
     this.fragments=new ImpactFragments(d.parent);
     this.nativeTimeline=new ReferenceTimeline(d.parent,(x,z)=>this.ground(x,z));
-    this.referenceCasts = new ReferenceCasts(d.parent, (x,z) => this.ground(x,z), this.clarity);
+    this.referenceCasts = new ReferenceCasts(d.parent, (x,z) => this.ground(x,z), this.clarity,d.camera.camera);
     this.signatures = new SignatureLayer(d.parent, d.time, d.decals.maskUniforms);
     this.charges = chargePool(d.parent, d.time);
     this.impacts = impactPool(d.parent, d.time);
