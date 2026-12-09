@@ -123,11 +123,15 @@ export class ReferenceCasts {
     const current = [...this.casts].find(c=>c.actor===ev.id && c.id===ev.abilityId &&
       (ev.castId!==undefined ? c.castId===ev.castId : !c.released));
     if (current) {
-      if (current.released===released) current.elapsed = Math.max(current.elapsed,age);
+      if (current.released===released && age>current.elapsed) {
+        current.elapsed=age;
+        if(current.stage)this.seek(current);
+      }
       if (released && !current.released) {
         current.released=true; current.elapsed=age; current.duration=referenceLifetime(current.id);
         current.group.position.set(at.x,this.ground(at.x,at.z),at.z);
         current.group.rotation.y=ev.yaw;
+        if(current.stage)this.seek(current);
       }
       return;
     }
@@ -161,13 +165,19 @@ export class ReferenceCasts {
     const target = cast.released ? charge+cast.elapsed : charge*Math.min(.999,cast.elapsed/cast.duration);
     while(stage.elapsed + 1e-6 < target) {
       const dt=Math.min(1/60,target-stage.elapsed);
-      if (!cast.recalled && stage.elapsed>=cast.duration) {
-        cast.recalled=true;
-        if (stage.effect?.recall) stage.effect.recall();
-        else stage.effect?.dismiss?.();
-      }
-      if (!stage.advance(dt,this.clock-target+stage.elapsed+dt)) {this.remove(cast);return;}
+      if(!this.step(cast,dt,this.clock-target+stage.elapsed+dt)) return;
     }
+  }
+  private step(cast:LiveCast,dt:number,time:number) {
+    const stage=cast.stage!;
+    if(!cast.recalled && stage.elapsed+dt>=cast.duration) {
+      cast.recalled=true;
+      if(stage.effect?.recall) stage.effect.recall();
+      else stage.effect?.dismiss?.();
+    }
+    if(stage.advance(dt,time)) return true;
+    this.remove(cast);
+    return false;
   }
   update(dt:number, world:WorldView, settings:Settings) {
     this.clock += dt;
@@ -189,7 +199,10 @@ export class ReferenceCasts {
       const frame = stage.source.lib.frame;
       if(this.viewCamera) stage.view(this.viewCamera,this.size.x || 1,this.size.y || 1);
       if (frame.uGlobalGlow) frame.uGlobalGlow.value = settings.reduceFlash ? .38 : 1;
-      this.seek(cast);
+      // Keep the original step size. Reconstructing dt from two accumulated clocks can move a
+      // floor(rate * dt) emission into the next tick and change every subsequent random draw.
+      if(cast.released && dt>0) this.step(cast,dt,this.clock);
+      else if(!cast.released) this.seek(cast);
     }
   }
   reset() { for (const cast of this.casts) this.remove(cast); this.restored=undefined; }

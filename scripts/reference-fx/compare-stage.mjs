@@ -100,8 +100,15 @@ export async function capture({side,family,key,id,placement,seconds,framesPerSec
     if(n<3) {
       const current=reference?shot:[...layer.casts][0]?.stage?.effect;
       const focus=reference?manager:[...layer.casts][0]?.stage?.manager;
+      const geometry=[];
+      current?.group?.traverseVisible(o=>{
+        if(!o.isMesh||geometry.length>=8)return;
+        const pos=o.geometry.attributes.position?.array,inst=o.instanceMatrix?.array;
+        geometry.push([o.name,o.material?.name,pos?.length,inst?.length,
+          pos?Array.from(pos.subarray(0,6)):null,inst?Array.from(inst.subarray(0,16)):null,o.position.toArray()]);
+      });
       diagnostic.push({t,age:current?.age,seed:current?._seed,active:focus?.active?.length,
-        origin:current?.origin?.toArray(),front:current?.front,phase:current?.phase});
+        origin:current?.origin?.toArray(),front:current?.front,phase:current?.phase,geometry});
     }
     for(let y=0;y<height;y++)image.data.set(rgba.subarray(y*width*4,(y+1)*width*4),(height-y-1)*width*4);
     for(let i=3;i<image.data.length;i+=4)image.data[i]=255;

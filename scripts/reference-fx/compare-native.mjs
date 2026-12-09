@@ -48,7 +48,15 @@ try {
     const args={family,key,id,placement,seconds:data.results.find(r=>r.id===id)?.lifetime||8,framesPerSecond:fps};
     try {
       const measurements={};
+      const previous=process.argv.includes('--reuse-original') && existsSync(join(dir,'comparison.json'))
+        ? JSON.parse(await readFile(join(dir,'comparison.json'),'utf8')) : undefined;
       for(const side of ['original','repeat','game']){
+        if(side!=='game' && previous?.seconds===args.seconds && previous.framesPerSecond===fps &&
+          previous.measurements[side]?.frames===Math.ceil(args.seconds*fps) &&
+          existsSync(join(dir,side,String(previous.measurements[side].frames-1).padStart(4,'0')+'.png'))) {
+          measurements[side]=previous.measurements[side];
+          continue;
+        }
         const page=await browser.newPage();
         try{
           page.on('pageerror',error=>errors.push(error.stack));

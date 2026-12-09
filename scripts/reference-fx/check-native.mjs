@@ -47,6 +47,24 @@ const code = (await build({stdin:{contents:`
     let lifetime=time;
     while(layer.casts.size && lifetime<30) {layer.update(1/30,world,clock);lifetime+=1/30;}
     return {...result,lifetime,retired:layer.casts.size===0};
+  };
+  window.checkParty = async (spells)=>{
+    if(layer)layer.reset();else layer=new ReferenceCasts(actors,()=>0,new ClarityGovernor(),cam);
+    cam.position.set(11,9,22);cam.lookAt(0,1,0);cam.updateMatrixWorld();
+    await Promise.all(spells.map(s=>loadSourceSpell(s.family,s.key)));
+    const events=spells.map((s,i)=>({type:'abilityRelease',id:i+1,castId:i+100,abilityId:s.id,yaw:0,
+      pos:{x:(i-2)*2,z:-3},aimPoint:{x:(i-2)*2,z:0},feel:'large'}));
+    for(const event of events)layer.handle(event,world,1,clock);
+    await new Promise(done=>setTimeout(done,0));await frame();
+    await Promise.all([layer.glsl.initializing,layer.nodes.initializing]);
+    for(let i=0;i<32;i++)layer.update(1/60,world,clock);
+    const count=layer.casts.size,visible=await frame(),blocked=await frame(true);
+    layer.handle({type:'interrupted',id:2,castId:101,abilityId:spells[1].id,byId:9},world,1,clock);
+    const afterInterrupt=layer.casts.size,first=events[0];
+    const full={...world,restoredCasts:[{event:first,age:.7}]};
+    layer.update(0,full,clock);layer.update(0,full,clock);
+    const afterFull=layer.casts.size, glError=gl.getContext().getError();
+    return {count,visible,blocked,afterInterrupt,afterFull,glError};
   };`,resolveDir:resolve('.')},bundle:true,format:'esm',write:false,logLevel:'silent'})).outputFiles[0].contents;
 const server=createServer(async (req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
@@ -85,6 +103,14 @@ try {
       assert.equal(result.glError,0,id);assert.equal(errors.length,0,errors.join('\n').slice(0,1600));
     } catch(error) {failures.push([id,String(error),errors]);console.error(id,String(error).slice(0,800));}
     await writeFile('playtest-out/native-casts/'+report,JSON.stringify({results,failures},null,2));
+  }
+  if(!only.length || only.includes('party')) {
+    const pick=(family,key)=>{const row=casts[family].find(r=>r[0]===key);return {family,key,id:row[1]};};
+    const five=[pick('linear','beam'),pick('shots','cryo'),pick('shots2','horizon'),pick('hand','phoenix'),pick('extended','cyber')];
+    const party=await page.evaluate(spells=>window.checkParty(spells),five);
+    assert.equal(party.count,5);assert.equal(party.afterInterrupt,4);assert.equal(party.afterFull,4);
+    assert.ok(party.visible>party.blocked);assert.equal(party.glError,0);
+    await writeFile('playtest-out/native-casts/party.json',JSON.stringify(party,null,2));
   }
   assert.equal(failures.length,0,failures.map(f=>f[0]).join(', '));
 } finally {await browser.close();server.close();}

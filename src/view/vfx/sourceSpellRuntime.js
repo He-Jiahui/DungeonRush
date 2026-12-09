@@ -122,8 +122,6 @@ export class SourceSpell {
     this.fissures?.update(dt);
     this.bursts.update(dt);
     this.lights.update(dt);
-    for (const entry of this.lights.lights) entry.light.visible = entry.inUse || entry.light.intensity > .01;
-    if (!this.source.nodeRenderer) this.root.traverse(o => { if (o.layers.mask === 2) o.layers.enable(0); });
     this.elapsed += dt;
     return this.manager.active.length > 0 || this.bursts.active.length > 0 || this.decals.active.length > 0
       || this.fissures?.active.length > 0 || this.particles.countLive(time) > 0;
