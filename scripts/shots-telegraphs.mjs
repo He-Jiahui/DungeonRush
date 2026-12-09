@@ -207,6 +207,10 @@ try {
     const { early, late, ring, lane, cone, stack, spreadEarly, spreadLate, friendly, rotation, reducedRotation } =
       readback;
     assert.ok(late > early + 3, 'The cast front must reach the interior sample');
+    assert.ok(readback.placementHole === 0 && readback.placementOutside === 0, 'Player preview preserves safe areas');
+    assert.ok(readback.placementRim > 80 && readback.contestedRim < readback.placementRim * .55, 'Player rim yields to danger');
+    assert.ok(readback.arrowForward[0] > 80 && readback.arrowForward[1] === 0 &&
+      readback.arrowReversed[0] === 0 && readback.arrowReversed[1] > 80, 'Reference arrow follows the threatened player');
     assert.ok(ring[0] === 0 && ring[1] > 0 && ring[2] === 0, 'Annulus must retain a safe hole and outside');
     for (const [inside, outside] of [lane, cone]) assert.ok(inside > 0 && outside === 0, 'Rotated hit footprint');
     assert.ok(stack === 0 && spreadEarly === 0 && spreadLate > 0, 'No-fill verbs / last 20% of spread');

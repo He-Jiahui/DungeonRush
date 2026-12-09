@@ -1,4 +1,5 @@
 import { RISK_GLSL } from './vfx/hazardMask';
+import { LINEAR_INDICATORS } from './vfx/vendor/linearIndicators';
 import { GROUND_FX_GLSL, RIBBON_GLSL } from './vfx/vendor/castingSurfaces';
 import {VERBS,type Verb} from './cues';
 import * as THREE from 'three';
@@ -25,6 +26,7 @@ export const DS = {
   spent: 11,
   lock: 12,
   arenaWear: 13,
+  placement: 14,
 } as const;
 /** DS.mark patterns: what an impact leaves on the floor for a moment */
 export const MARK = { scorch: 0, rime: 1, rune: 2 } as const;
@@ -85,6 +87,7 @@ varying vec2 vLocal;varying vec2 vGroundXZ;
 ${GLSL_NOISE}
 ${GROUND_FX_GLSL}
 ${RIBBON_GLSL}
+${LINEAR_INDICATORS}
 float sq(float x) { return x * x; }
 /** anti-aliased band of half-width w (in the units of x) centred on c */
 float bandAt(float x, float c, float w, float aa) { return 1.0 - smoothstep(w - aa, w + aa, abs(x - c)); }
@@ -117,37 +120,28 @@ void main() {
   float inside = smoothstep(-aa, aa, sd);
   vec3 col = uColor;
   float a = 0.0;
-  if (uStyle <= 1) {
-    float hostile = uStyle == 0 ? 1.0 : 0.0;
-    float rimW = mix(0.07, 0.14, hostile);
-    float rim = inside * (1.0 - smoothstep(rimW - aa, rimW + aa, sd));
-    float pr = clamp(uProgress, 0.0, 1.0);
-    float filled = 1.0 - smoothstep(pr - 0.012, pr + 0.012, fc);
-    float front = (1.0 - smoothstep(0.0, 0.045, abs(fc - pr))) * step(pr, 0.995) * step(0.02, pr);
-    vec2 bed = cinderBed(p, uTime*uMotion);
-    if (hostile > .5) {
-      // A smouldering fissure bed lies behind the advancing front. A clear patch ahead of
-      // it stays clear until the simulation says otherwise. The saw and instructions draw last.
-      float heat = filled * (.18 + .63 * bed.x + .19 * bed.y);
-      col = mix(uColor * .27, uColor, .42 + heat * .50);
-      col = mix(col, uRim, .42 * front + .40 * heat);
-      a = inside * min(.48, .085 + filled * (.15 + .15*pr + .10*bed.x) + front*.15);
-    } else {
-      float risk=riskAt(vGroundXZ,1.);
-      float allowance = uFill * (risk<.5 ? 0. : risk<1.5 ? .5 : 1.);
-      float pockets = smoothstep(.38,.8,bed.x+bed.y);
-      // Sparse currents under the raised class form; no solid friendly wash.
-      float current = pockets * (.34 + .66 * min(1.,pressureWake(fc,pr)));
-      a = inside * current * .10 * allowance;
-      float dash = smoothstep(.15,.32,fract((atan(p.x,p.y)+3.14159)*2.86));
-      rim *= dash * (risk<.5 ? .35 : .22);
-      float shore=inside*(1.-smoothstep(.04,.31,sd))*(.25+.75*pockets)*dash;
-      a=max(a,shore*.35*(risk<.5?.6:1.));
-      col=mix(uColor*.59,uRim,.28+.42*pockets);
-    }
-    a=max(a,rim*.93);
-    col=mix(col,uRim*(1.5+pr*(uSeverity>2.5&&uFlash>.5?1.3:.67)),rim);
-  } else if (uStyle == 2) {
+  if (uStyle <= 1 || uStyle == 14) {
+    // Fixed perimeter and one advancing fill. fc runs from centre to rim,
+    // inner to outer radius, or start to end of a lane, using the hit geometry.
+    bool enemy = uStyle == 0;
+    bool personal = uStyle == 14;
+    float progress = clamp(uProgress, 0., 1.);
+    float width = max(enemy ? .095 : .065, 1.8 * aa);
+    float reach = max(.05, uKind == 1 ? uShape.y - uShape.x : uShape.x);
+    vec3 zone = linearZoneBand(reach - sd, reach, width);
+    float outline = inside * max(zone.x, zone.y * .38);
+    vec2 sweep = linearCastProgress(vec2(0., fc * reach), reach, progress);
+    float filled = sweep.x * step(.0001, progress);
+    float front = sweep.y * step(.005, progress);
+    float risk = enemy ? 2. : riskAt(vGroundXZ, 1.);
+    float fillGain = risk < .5 ? 0. : risk < 1.5 ? .48 : 1.;
+    float inkGain = enemy ? 1. : risk < .5 ? .27 : risk < 1.5 ? .55 : 1.;
+    float paint = inside * (zone.z * filled * (enemy ? .36 : personal ? .24 : .14) + front * .30) * fillGain;
+    // Enemy fill suppression is applied once below, together with its mechanic.
+    if (!enemy) paint *= uFill;
+    col = mix(uColor, uRim, max(outline * .78, front * uFill * .45));
+    a = max(paint, outline * inkGain * (personal || enemy ? .95 : .60));
+  } else if (uStyle == 2 && uHostile < .5) {
     float rim = inside * (1.0 - smoothstep(0.12 - aa, 0.12 + aa, sd));
     vec2 q = p + uSeed * 17.0;
     int pt = int(uPattern + 0.5);
@@ -331,7 +325,18 @@ void main() {
     a=inside*worn*(.12+.42*bed.x)*(risk<.5?0.:risk<1.5?.4:1.);
   } else if(uStyle==12){a=max(bandAt(sd,.075,.05,aa),bandAt(p.y,0.,.05,aa)*inside);col=uRim;
   } else if(uStyle==11){a=inside*step(.7,fract((p.x+p.y)*1.5))*.55;col=uColor;
-  } else if(uStyle==10){float tooth=abs(fract(atan(p.x,p.y)*uShape.x*2.)-.5)*.16;a=bandAt(sd,.04+tooth,.025+uPattern*.02,aa);col=uRim;
+  } else if(uStyle==10){
+    // A single open arc faces the enemy's current target. Being targeted adds one tip.
+    float angle = abs(atan(p.x, p.y + .000001));
+    float width = max(.045, aa * 1.6);
+    float radius = max(.15, uShape.x);
+    vec3 zone = linearZoneBand(d, radius, width * 2.);
+    float arc = zone.x * (1. - smoothstep(1.02, 1.13, angle));
+    vec2 arrow = linearAimArrow(p - vec2(0.,radius*.46),radius*.50,
+                                radius*.055,radius*.24,radius*.18,width*.45);
+    float tip = max(arrow.x*.85,arrow.y);
+    a = inside * max(arc * .83, tip * uPattern);
+    col = uRim;
   } else if(uStyle==9){
     // A segmented socket: the remaining segments and the ownership pip still carry their original facts.
     float ang=atan(p.x,p.y), phase=fract((ang/6.283185+.5)*max(2.,uSeed));
@@ -350,67 +355,40 @@ void main() {
   if (uHostile > 0.5) {
     // The distance field keeps the hit boundary fixed. All instructions are geometric, in a second ink.
     float ang=atan(p.x,p.y), radius=max(.2,uKind==1?uShape.y:uShape.x);
-    float along=uKind==3?p.y:(ang+3.14159)*radius;
-    float tooth=abs(fract(along*1.6)-.5)*.24;
-    float strokeW=max(.055,1.35*fwidth(sd));float saw=bandAt(sd,.045+tooth,strokeW,aa)*inside;
+    float strokeW = max(.085 + .018 * uRankRims, aa * 2.);
+    vec3 zone = linearZoneBand(radius-sd, radius, strokeW);
+    float rim = inside * max(zone.x, .38*zone.y);
     float mark=0.;float rimOnly=0.;
-    if(uStyle==2){
-      vec2 bed=cinderBed(p,uTime*uMotion);
-      col=mix(uColor*.56,uRim,.09+.24*bed.x+.13*bed.y);
-      a=inside*min(.30,.09+.27*a+.10*bed.x);
-    }
-    if(uUrgent>.5||uVerb==2)saw=max(saw,bandAt(sd,.31+tooth,max(.045,1.35*fwidth(sd)),aa)*inside);
+    if (uStyle==2) { a=inside*.24; col=uColor; }
     if(uVerb==1){float side=abs(abs(ang)-uShape.y);mark=step(side,.06)*bandAt(d,radius*.60,.15,aa);}
     if(uVerb==2){rimOnly=1.;mark=bandAt(d,radius*(1.6-.6*uProgress),.05,aa);vec2 q=p/max(.3,radius*.27);float sh=max(abs(q.x)-.68,max(q.y-.8,-q.y+abs(q.x)*.7-.75));mark=max(mark,bandAt(sh,0.,.10,aa));mark=max(mark,bandAt(q.x,.13*sin(q.y*6.),.07,aa)*step(abs(q.y),.63));}
     if(uVerb==3||uVerb==4||uVerb==5){bool outwards=uVerb==3;rimOnly=outwards?1.-step(.8,uProgress):1.;vec2 q=abs(p);q=vec2(min(q.x,q.y),max(q.x,q.y));float at=outwards?radius+.49:radius*.75;float tip=at+(outwards?-1.:1.)*q.x;mark=bandAt(q.y,tip,.065,aa)*step(q.x,min(.38,radius*.22));
       if(!outwards){float n=uVerb==5?1.:5.;float id=floor((ang+3.14159)/6.28318*n);float phase=fract((ang+3.14159)/6.28318*n)-.5;float pd=length(vec2(phase*6.28318*radius/n,d-radius+.27));mark=max(mark,id<uPips?1.-smoothstep(.10,.15,pd):bandAt(pd,.12,.035,aa));}}
-    if(uVerb==6){rimOnly=1.;saw=0.;mark=bandAt(sd,.09,.07,aa)*step(.524,abs(ang))*step((ang+3.14159)/6.28318,1.-.82*uProgress);}
-    if(uVerb==7||uLow>.5){a*=step(.48,fract(p.y*1.5));}
+    if(uVerb==6){rimOnly=1.;rim=0.;mark=bandAt(sd,.09,.07,aa)*step(.524,abs(ang))*step((ang+3.14159)/6.28318,1.-.82*uProgress);}
     if(uVerb==8&&uKind==3&&uGapEnd!=0.){float endY=uGapEnd>0.?uShape.x+.18:-.18;float cap=bandAt(p.y,endY,.065,aa)*step(abs(p.x),uShape.y*.43);float hook=bandAt(abs(p.x),uShape.y*.43,.065,aa)*step(abs(p.y-endY-uGapEnd*.13),.13);mark=max(cap,hook);}
     else if(uVerb==8){mark=uKind==1?bandAt(d,max(.1,uShape.x-.19),.065,aa)*step(.3,fract(ang*1.27)):bandAt(abs(p.x),uShape.y*.5+.18,.065,aa)*step(.6,fract(p.y*.22));}
-    if(uVerb==9){rimOnly=1.;saw=0.;mark=bandAt(sd,.12,.06,aa)*step(.45,fc);}
+    if(uVerb==9){rimOnly=1.;rim=0.;mark=bandAt(sd,.12,.06,aa)*step(.45,fc);}
     if(uVerb==10||uSecondary==10){rimOnly=1.-step(0.,uSeed);float order=abs(uSeed);vec2 q=uKind==3?vec2(p.y-uShape.x*.52,p.x-uShape.y*.5+.26):vec2(p.x,p.y-radius+.28);float dots=1.-smoothstep(.10,.16,length(q));if(order>1.)dots=max(dots,1.-smoothstep(.10,.16,length(q-vec2(.38,0.))));if(order>2.)dots=max(dots,1.-smoothstep(.10,.16,length(q-vec2(-.38,0.))));mark=max(mark,dots);}
 
-    if(uVerb==11){rimOnly=1.;saw=0.;mark=bandAt(d,radius*uProgress,.08,aa)*.5;}
+    if(uVerb==11){rimOnly=1.;rim=0.;mark=bandAt(d,radius*uProgress,.08,aa)*.5;}
     a*=uFill;if(uUrgent<.5&&riskAt(vGroundXZ,0.)<.5)a*=.7;if(rimOnly>.5){a=0.;}
-    // No-fill verbs keep their interior empty. Give the surviving saw and cream instruction
-    // a bank of shaded energy on the boundary, without filling a stack, gap or waiting lane.
-    if (saw>0. || (uVerb!=6 && uVerb!=9 && uVerb!=11)) {
-      float crest=inside*(1.-smoothstep(.02,.29,abs(sd-.08-tooth)));
-      float grains=vnoise(p*4.1);
-      a=max(a,crest*(.21+.25*grains));
+    // Retain the action cue for jumpable shapes as a single centred chevron.
+    if(uLow>.5 || uVerb==7 || uSecondary==7) {
+      vec2 q = p - vec2(0., uKind==3 ? .5*uShape.x : 0.);
+      mark=max(mark,inside * bandAt(q.y,.18-abs(q.x),.06,aa) * (1.-smoothstep(.27,.37,abs(q.x))));
     }
-    if(uRankRims>.5) saw=max(saw,bandAt(sd,.42+tooth,strokeW,aa)*inside);
-    if(uRankRims>1.5) saw=max(saw,bandAt(sd,.60+tooth,strokeW,aa)*inside);
-    a=max(a,saw*.98);col=mix(col,uRim*(1.5+uProgress*(uSeverity>2.5&&uFlash>.5?1.3:.67)),saw);
-    // Shape the cyan clock and the closing / expanding cream waves without restoring a red floor.
-    if(uVerb==6) {
-      float clockArc=step(.524,abs(ang))*step((ang+3.14159)/6.28318,1.-.82*uProgress);
-      float trail=inside*exp(-sq((sd-.13)/.17))*clockArc;
-      mark=max(mark,trail*(.30+.29*vnoise(p*5.)));
-    } else if(uVerb==2 || uVerb==11) {
-      float rad=uVerb==2?radius*(1.6-.6*uProgress):radius*uProgress;
-      float fall=exp(-sq((d-rad)/.22));
-      mark=max(mark,fall*(.16+.18*vnoise(p*3.)));
-    }
-    float core=bandAt(sd,.045+tooth,.015,aa)*uProfile.z*step(.01,saw);mark=max(core,mark);
-    col=uVerb==6 ? vec3(.35,.92,1.) : mix(col,vec3(1.,.97,.79),mark);a=max(a,mark);
-    if(uLow>.5||uVerb==7||uSecondary==7){
-      float teeth=abs(fract((p.x+p.y)*1.6)-.5);
-      float edge=bandAt(sd,.16+teeth*.32,.045,aa)*inside;
-      float arrow=bandAt(fract(p.y*.9),.65-abs(fract(p.x*.9)-.5),.045,.02)*inside;
-      col=mix(col,vec3(1.,.97,.79),max(edge,arrow*.7));a=max(a,max(edge,arrow*.65));
-    }
-    // contrast underlay for danger shapes on any floor: a dark wash inside and a thin dark lip just outside the hit
-    // edge, composited under the bright rim, so the shape separates by luminance even on a floor of the same hue
-    float lip = (1.0 - inside) * (1.0 - smoothstep(0.43, 0.55, -sd));
+    float ink=max(rim,mark);
+    col=mix(col,uVerb==6 ? vec3(.35,.92,1.) : uRim,ink);
+    col*=mix(1.,uInkGain,ink);
+    a=max(a,ink*.96);
+    // A sub-edge dark keyline preserves contrast on bright floors.
+    float lip=(1.-inside)*(1.-smoothstep(aa,aa*2.5+.035,-sd));
     if(uVerb==6) lip*=step(.524,abs(ang))*step((ang+3.14159)/6.28318,1.-.82*uProgress);
     if(uVerb==11) lip=0.;
-    float shadeA = inside*uProfile.x*(1.-rimOnly)*uFill+lip*uProfile.y;
-    col *= mix(1., uInkGain, max(saw,mark));
-    float outA = a + shadeA * (1.0 - a);
-    col = (col * a + vec3(0.008, 0.004, 0.003) * shadeA * (1.0 - a)) / max(outA, 1e-4);
-    a = outA;
+    float shade=lip*uProfile.y;
+    float outA=a+shade*(1.-a);
+    col=(col*a + vec3(.012,.008,.008)*shade*(1.-a))/max(outA,1e-4);
+    a=outA;
   }
   // the conformed patch is larger than the shape's rect: keep the rect as the outer clip (always 1 on the flat quad)
   vec2 e = vec2(1e-3);

@@ -7,6 +7,7 @@ import { Atmosphere, installAtmosphere } from './atmosphere';
 import { GlyphLayer, HealthBars } from './billboards';
 import { CameraRig } from './camera';
 import { DecalPool, DS } from './decals';
+import { groundFootprint } from '../core/groundCast';
 import { DungeonView } from './dungeon';
 import { playerObjectivePos } from '../run/beats/interact';
 import { FxSystem } from './fx';
@@ -270,7 +271,8 @@ class View implements IView {
   }
 
   private preview: import('../core/types').ResolvedShape | null = null;
-  private readonly previewColor = new THREE.Color(0x68d9cb);
+  private readonly previewColor = new THREE.Color(0x48c6b0);
+  private readonly previewRim = new THREE.Color(0xdbfff0);
   setGroundPreview(shape: import('../core/types').ResolvedShape | null) { this.preview = shape; }
 
   getAim(): AimState {
@@ -390,7 +392,21 @@ class View implements IView {
     this.dungeon?.update(rdt, sdt, focus, boss ? null : playerObjectivePos(session), rig.finalPos, session.run,this.glyphs,gov);
     this.quarks?.update(rdt);
     this.glyphs.end();
-    if(this.preview && session.player.alive) this.decals.next()?.look(DS.teleFriendly,this.previewColor,this.previewColor,1,.85,{layer:1,fill:0}).resolved(this.preview);
+    const action = session.player.action;
+    let placement = this.preview;
+    if (!placement && action?.phase === 'windup') {
+      placement = action.telegraph;
+      if (!placement) {
+        const def = session.player.abilities.find(state => state.def.id === action.abilityId)?.def;
+        if (def?.targeting === 'ground') placement = groundFootprint(def, session.player.pos, action.aimPoint);
+      }
+    }
+    if (placement && session.player.alive) {
+      const progress = this.preview || !action ? 0 : Math.min(1, action.t / Math.max(.001, action.duration));
+      this.decals.next()?.look(DS.placement, this.previewColor, this.previewRim, progress, .95, {
+        layer: 2, fill: this.preview ? 0 : 1,
+      }).resolved(placement);
+    }
     this.decals.end();
     this.add.flush();
     this.norm.flush();

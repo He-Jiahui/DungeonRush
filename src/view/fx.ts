@@ -287,6 +287,7 @@ export class FxSystem {
   }
 
   reset(): void {
+    this.alertBudget = 6;
     this.referenceCasts.reset();
     for (const t of this.timed) t.alive = false;
     this.delayed.clear();
@@ -857,12 +858,12 @@ export class FxSystem {
         break;
       }
       case 'aggro': {
-        if (this.alertBudget <= 0) break;
+        if (this.alertBudget < 1) break;
         this.alertBudget -= 1;
         const t = this.spawn(K.GLYPH, 1.5);
         t.follow = ev.id;
         t.flag = ev.targetId === this.playerId ? 35 : verbTile('switch');
-        t.color.setHex(INSTRUCT_COLOR);
+        t.color.setHex(ev.targetId === this.playerId ? 0xff9867 : 0xeac486);
         break;
       }
       case 'taunt': {
@@ -1514,9 +1515,11 @@ export class FxSystem {
       }
       if (e.team === 'hostile' && e.alive && e.inCombat) {
         const onMe = e.targetId === this.playerId;
+        const target = e.targetId === null ? undefined : world.getEntity(e.targetId);
+        const bearing = target ? Math.atan2(target.pos.x-v.x, target.pos.z-v.z) : v.yaw;
         D.next()
-          ?.look(DS.hostileBase, C1.setHex(DANGER_RIM), C1, 1, 0.8, { layer: 2, pattern: onMe ? 1 : 0 })
-          .shape(DK.circle, v.x, v.z, 0, e.radius + 0.15);
+          ?.look(DS.hostileBase, C1.setHex(onMe ? 0xb6442b : 0x9d7249), C2.setHex(onMe ? 0xffaa76 : 0xf0cb8e), 1, .94, {layer: 2, pattern: onMe ? 1 : 0})
+          .shape(DK.circle, v.x, v.z, bearing, e.radius + .24);
         if (!onMe && e.targetId !== null && player?.role === 'tank' && world.getEntity(e.targetId)?.team === 'party')
           this.d.glyphs.add(v.x, v.topY() + 0.7, v.z, 0.48, verbTile('switch'), C1.setHex(INSTRUCT_COLOR), 1);
       }
@@ -2388,10 +2391,11 @@ export class FxSystem {
             t.alive = false;
             break;
           }
-          const pop = 1 + Math.max(0, 0.25 - t.t) * 2.4;
+          const motion = !this.d.settings().reduceMotion;
+          const pop = motion ? 1 + Math.max(0, 0.25 - t.t) * 2.4 : 1;
           this.d.glyphs.add(
             v.x,
-            v.topY() + 0.75 + t.t * 0.3,
+            v.topY() + .75 + (motion ? Math.min(.24,t.t*.24) : 0),
             v.z,
             0.5 * pop,
             t.flag,

@@ -22,9 +22,9 @@ export function telegraphProbe(renderer: THREE.WebGLRenderer) {
     alpha = renderer.getClearAlpha(),
     auto = renderer.autoClear;
   const pix = new Uint8Array(n * n * 4);
-  const draw = (kind: number, a: number, b: number, style: number, progress: number, verb: Verb = 'avoid', yaw = 0) => {
+  const draw = (kind: number, a: number, b: number, style: number, progress: number, verb: Verb = 'avoid', yaw = 0, pattern = 0) => {
     pool.begin();
-    pool.next()!.look(style, color, rim, progress, 1, { verb }).shape(kind, 0, 0, yaw, a, b);
+    pool.next()!.look(style, color, rim, progress, 1, { verb, pattern }).shape(kind, 0, 0, yaw, a, b);
     pool.end();
     renderer.clear();
     renderer.render(scene, camera);
@@ -87,10 +87,23 @@ export function telegraphProbe(renderer: THREE.WebGLRenderer) {
       return interior();
     });
     pool.setMasks([]);
+    draw(DK.circle, 2, 0, DS.hostileBase, 1, 'avoid', 0, 1);
+    const arrowForward = [read(0,1.52),read(0,-1.52)];
+    draw(DK.circle, 2, 0, DS.hostileBase, 1, 'avoid', Math.PI, 1);
+    const arrowReversed = [read(0,1.52),read(0,-1.52)];
+    draw(DK.ring, 1.1, 3, DS.placement, 1);
+    const placementHole = read(0,0);
+    const placementRim = Math.max(...[2.90,2.95,2.98].map(r=>read(r,0)));
+    const placementOutside = read(3.4,0);
+    pool.setMasks([{shape:{kind:'circle',pos:{x:0,z:0},yaw:0,radius:4},priority:0}]);
+    draw(DK.ring, 1.1, 3, DS.placement, 1);
+    const contestedRim = Math.max(...[2.90,2.95,2.98].map(r=>read(r,0)));
+    pool.setMasks([]);
     const rotation = delta();
     pool.reduceMotion = true;
     const reducedRotation = delta();
-    return { early, late, ring, lane, cone, stack, spreadEarly, spreadLate, friendly, rotation, reducedRotation };
+    return { early, late, ring, lane, cone, stack, spreadEarly, spreadLate, friendly, rotation, reducedRotation,
+      placementHole, placementRim, placementOutside, contestedRim, arrowForward, arrowReversed };
   } finally {
     renderer.setRenderTarget(prev);
     renderer.setClearColor(clear, alpha);
