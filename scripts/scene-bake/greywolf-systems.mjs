@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const source = readFileSync(process.argv[2] ?? 'references/index.html');
+const digest = createHash('sha256').update(source).digest('hex');
+assert.equal(digest, '3cdc62b300d0e6f6571bbb155a6bdbfff4230f8d21798474b111baa16fff1207');
+const modules = new Map(source.toString('utf8').split(/^\/\/ \u2500+ src\//m).slice(1).map(section => {
+  const newline = section.indexOf('\n');
+  return [section.slice(0, newline).trim(), section.slice(newline + 1).trimEnd()];
+}));
+assert.equal(modules.size, 434);
+const directory = resolve('assets/greywolf');
+const header = `// Extracted from Grey Wolf Contract ${digest} by scripts/scene-bake/greywolf-systems.mjs.\n`;
+const audio = modules.get('audio.js');
+assert.ok(audio?.endsWith('return { createAudio, synthSound };\n})();'));
+writeFileSync(resolve(directory, 'audio.js'), header + audio + '\nexport const {createAudio, synthSound} = __m176_audio_js;\n');
+
+const main = modules.get('main.js');
+const loop = main?.match(/^  function loop\(\) \{[\s\S]*?^  \}/m)?.[0];
+assert.ok(loop?.includes('if (++errors >= 3) stopped = true;'));
+writeFileSync(resolve(directory, 'frame.js'), header + `export function startFrameLoop({ game, lan, autoQuality, fatal, stackOf }) {
+  let stopped = false, errors = 0, last = performance.now();
+${loop}
+  requestAnimationFrame(loop);
+  return () => { stopped = true; };
+}
+`);

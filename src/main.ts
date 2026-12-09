@@ -27,6 +27,7 @@ import { createInput } from './input';
 import { createUi, type HubSelection, type UiShell } from './ui';
 import { tallyCommand } from './ui/tally/preferences';
 import { createAudio } from './audio';
+import { startFrameLoop } from '../assets/greywolf/frame.js';
 
 const MAX_TICKS_PER_FRAME = 5;
 /** seconds the world keeps running after the run ends before the results screen appears (victory / defeat beat) */
@@ -69,11 +70,9 @@ class App implements IApp {
   private _paused = false;
   private _lastReward: RewardSummary | null = null;
   private acc = 0;
-  private lastTime = 0;
   private tickCount = 0;
   private pendingResult: { result: RunResult; delay: number } | null = null;
   private runEnded = false;
-  private frameErrors = 0;
   /** automation-only sim fast-forward (window.__omGame.sendAction('speed', { mult })) */
   private debugSpeed = 1;
   /**
@@ -158,19 +157,25 @@ class App implements IApp {
     this.installHook();
     this.autostartFromUrl();
 
-    this.lastTime = performance.now();
-    const frame = (now: number): void => {
-      requestAnimationFrame(frame);
-      const realDt = Math.min(Math.max((now - this.lastTime) / 1000, 0), 0.1);
-      this.lastTime = now;
-      try {
-        this.frame(realDt);
-      } catch (err) {
-        // keep the loop alive but do not spam: surface the first few errors loudly
-        if (this.frameErrors++ < 5) console.error('[DungeonRush] frame error', err);
-      }
-    };
-    requestAnimationFrame(frame);
+    const app = this;
+    const frame = (seconds: number) => this.frame(seconds);
+    startFrameLoop({
+      game: { frame },
+      lan: { get active() { return !!app.lan?.session; }, frame },
+      autoQuality() { /* Quality is selected in the DungeonRush settings panel. */ },
+      stackOf: error => error instanceof Error ? error.stack ?? error.message : String(error),
+      fatal: message => {
+        console.error('[DungeonRush] frame error', message);
+        let notice = this.uiRoot.querySelector<HTMLElement>('[data-frame-error]');
+        if (!notice) {
+          notice = document.createElement('pre');
+          notice.dataset.frameError = '';
+          notice.setAttribute('role', 'alert');
+          this.uiRoot.append(notice);
+        }
+        notice.textContent = message;
+      },
+    });
   }
 
   // ───────────── IApp ─────────────
