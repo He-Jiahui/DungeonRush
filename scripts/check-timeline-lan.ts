@@ -60,7 +60,10 @@ function vitals(e:ReplicatedEntity){
 const relevant=new Set(['damage','heal','cleansed','statusApplied','statusRemoved','abilityStart','abilityRelease','abilityEnd','interrupted','abilityPulse','shieldChange']);
 const rows=[];
 try{
-  for(const {id:dungeonId} of listDungeons()){
+  const maps=['dg.emberfall','dg.reliquary','dg.moonwake','dg.steppe','dg.tallowgate','dg.crags'];
+  const registered=new Set(listDungeons().map(d=>d.id));
+  for(const dungeonId of maps){
+    assert.ok(registered.has(dungeonId),dungeonId);
     const options={dungeonId,depth:1,seed:242,role:'healer' as const,classKey:'healer' as const,partyMode:'party' as const,autoplay:false};
     const local=createSession(options,profile);
     const host=new RunHost(options,[{seat:'healer',classKey:'healer',summary:summaryFromProfile(profile,'healer')}],false,profile.companions);
@@ -70,6 +73,13 @@ try{
     const replicas=[b.healer,b.tank].map(e=>new NetSession(options,e.id,wireLayout(host.session.world.layout)));
     local.world.drainEvents();host.session.world.drainEvents();
     const counts:Record<string,number>={};
+    const settlements:SimEvent[]=[];
+    host.session.world.onEvent(event=>{
+      if(!relevant.has(event.type))return;
+      assert.equal(event.simTick,host.session.world.tick);
+      assert.equal(event.simTime,host.session.world.time);
+      settlements.push(event);
+    });
     let batch:SimEvent[]=[], packets=0;
     const ticks=330;
     for(let tick=0;tick<ticks;tick++){
@@ -93,7 +103,12 @@ try{
       batch=[];packets++;
     }
     assert.equal(counts.abilityPulse,1);assert.ok(counts.interrupted && counts.heal && counts.damage && counts.cleansed && counts.shieldChange);
-    rows.push({dungeonId,seed:242,ticks,peers:replicas.length,packetsPerPeer:packets,counts});
+    const pulse=settlements.find(e=>e.type==='abilityPulse');
+    assert.ok(pulse?.castId && pulse.simTick !== undefined);
+    const hits=settlements.filter(e=>e.type==='damage' && e.castId===pulse.castId);
+    assert.ok(hits.length>0);
+    assert.ok(hits.every(e=>e.simTick===pulse.simTick && e.simTime===pulse.simTime));
+    rows.push({dungeonId,seed:242,ticks,peers:replicas.length,packetsPerPeer:packets,counts,settlements});
     console.log(dungeonId,packets,'snapshots, same local/host events and both seat replicas');
   }
   mkdirSync('.cache/quality',{recursive:true});

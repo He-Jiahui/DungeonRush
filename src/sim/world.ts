@@ -31,6 +31,12 @@ import { runEffects } from './effects';
 import { commandLeash, createProjectile, createZone, removeZone, updateProjectiles, updateZones, type HazardMeta } from './hazards';
 
 const FEEL_ORDER: FeelTier[] = ['none', 'small', 'medium', 'large'];
+const TIMED_COMBAT_EVENTS = new Set<SimEvent['type']>([
+  'abilityStart', 'abilityRelease', 'abilityPulse', 'abilityEnd', 'interrupted', 'damage', 'heal',
+  'shieldChange', 'cleansed', 'groupChecked', 'statusApplied', 'statusRemoved', 'combo', 'dodged',
+  'staggered', 'dash', 'projectileSpawn', 'projectileHit', 'projectileEnd', 'zoneSpawn', 'zoneArmed',
+  'zoneEnd', 'death', 'revive',
+]);
 const raiseFeel = (f: FeelTier, min: FeelTier): FeelTier =>
   FEEL_ORDER.indexOf(f) >= FEEL_ORDER.indexOf(min) ? f : min;
 const stepFeel = (f: FeelTier): FeelTier => FEEL_ORDER[Math.min(3, FEEL_ORDER.indexOf(f) + 1)];
@@ -113,6 +119,10 @@ export class World implements IWorld {
 
   emit(ev: SimEvent): void {
     if (this.currentCast && !('castId' in ev)) ev.castId = this.currentCast.id;
+    if (TIMED_COMBAT_EVENTS.has(ev.type)) {
+      ev.simTick = this.tick;
+      ev.simTime = this.time;
+    }
     this.queue.push(ev);
     this.tickEvents.push(ev);
     for (let i = 0; i < this.listeners.length; i++) this.listeners[i](ev);

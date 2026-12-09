@@ -35,6 +35,10 @@ export interface SoundCtx {
 
 export interface PlayAction {
   kind: 'play';
+  simTick?: number;
+  simTime?: number;
+  castId?: number;
+  pulseIndex?: number;
   key: string;
   /** context gain multiplier (before spatial attenuation and preset gain) */
   gain: number;
@@ -150,15 +154,16 @@ export function mergePlays(actions: readonly SoundAction[]): SoundAction[] {
       out.push(a);
       continue;
     }
-    const at = index.get(a.key);
+    const group = `${a.simTick ?? ''}/${a.castId ?? ''}/${a.pulseIndex ?? ''}/${a.key}`;
+    const at = index.get(group);
     if (at === undefined) {
-      index.set(a.key, out.length);
-      counts.set(a.key, 1);
+      index.set(group, out.length);
+      counts.set(group, 1);
       out.push({ ...a });
       continue;
     }
     const prev = out[at] as PlayAction;
-    counts.set(a.key, (counts.get(a.key) ?? 1) + 1);
+    counts.set(group, (counts.get(group) ?? 1) + 1);
     if (a.gain > prev.gain) {
       prev.gain = a.gain;
       prev.pos = a.pos;
@@ -195,6 +200,19 @@ function deathKey(tier: EnemyTier | null): string {
 
 /** appends the actions for one event to out */
 export function selectSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
+  const first = out.length;
+  appendSounds(ev, ctx, out);
+  for (let i = first; i < out.length; i++) {
+    const action = out[i];
+    if (action.kind !== 'play') continue;
+    if (ev.simTick !== undefined) action.simTick = ev.simTick;
+    if (ev.simTime !== undefined) action.simTime = ev.simTime;
+    if (ev.castId !== undefined) action.castId = ev.castId;
+    if (ev.type === 'abilityPulse') action.pulseIndex = ev.index;
+  }
+}
+
+function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
   const pid = ctx.playerId;
   switch (ev.type) {
     case 'damage': {

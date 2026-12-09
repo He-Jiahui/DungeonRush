@@ -174,3 +174,15 @@ test('mergePlays collapses an AoE batch into one louder voice', () => {
   assert.equal(merged.length, 1);
   assert.ok(merged[0].gain > 1 && merged[0].gain <= 1.41);
 });
+
+test('batched channel beats retain their host clocks and distinct cast instances', () => {
+  const actions:SoundAction[] = [];
+  const ctx = makeCtx();
+  const beats = [[9,1,120],[10,1,120],[9,2,180]];
+  for (const [castId,index,simTick] of beats)
+    selectSounds({type:'abilityPulse', id:MOB, abilityId:'mech.006', pos:P, castId, index,
+      simTick, simTime:simTick/60},ctx,actions);
+  const plays = mergePlays(actions).filter((a):a is PlayAction=>a.kind==='play');
+  assert.deepEqual(plays.map(a=>[a.castId,a.pulseIndex,a.simTick]),beats);
+  assert.deepEqual(plays.map(a=>a.simTime),[2,2,3]);
+});

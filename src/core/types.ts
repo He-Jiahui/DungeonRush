@@ -1012,7 +1012,8 @@ export interface FieldCue {
   radius: number;
   school: School;
 }
-export type SimEvent = { castId?: number } & (
+/** Combat events carry the host clock at emission. Older recordings may omit it. */
+export type SimEvent = { castId?: number; simTick?: number; simTime?: number } & (
   | {type:'beatCue';pos:Vec2;note:number}
   | {type:'beatStart';id:string;roomId:string;stream:boolean}
   | {type:'beatResolve';id:string;grade:import('../run/beats/types').BeatGrade}
