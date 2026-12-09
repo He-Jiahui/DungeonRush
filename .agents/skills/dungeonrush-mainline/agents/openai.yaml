@@ -1,0 +1,3 @@
+interface:
+  display_name: "DungeonRush 主干提交"
+  short_description: "在 DungeonRush 中按已验证的工作单元及时提交到本地主干"
