@@ -1607,7 +1607,7 @@ const witcherPages = {
 };
 
 function skillDescriptionPage(id,classId) {
-  return utilityPages[id] ?? (classId==='witcher' ? witcherPages[id] : 'class/'+classId+'/skill/'+id);
+  return utilityPages[id] ?? (classId==='witcher' ? witcherPages[id] : ['class',classId,'skill',id].join('/'));
 }
 
 function createSkillDescriptionDefaults(classes) {
@@ -28748,7 +28748,7 @@ const PCSS = `
 		float th = float( i ) * 2.39996323 + phi;
 		return r * vec2( cos( th ), sin( th ) );
 	}
-	float gwShDepth( sampler2D shadowMap, vec2 uv ) { return textureLod( shadowMap, uv, 0.0 ).r; }
+	float gwShDepth( sampler2D shadowMap, vec2 uv ) { return unpackRGBAToDepth( textureLod( shadowMap, uv, 0.0 ) ); }
 	float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
 		shadowCoord.xyz /= shadowCoord.w;
 		vec3 sc = shadowCoord.xyz;
@@ -28803,8 +28803,8 @@ function installSoftShadows() {
   const cur = chunks.shadowmap_pars_fragment;
   if (cur.indexOf(MARK) >= 0) return true;
   if (original === null) original = cur;
-  const a = original.indexOf('float getShadow(', original.indexOf('#else // SHADOWMAP_TYPE_BASIC'));
-  const b = original.indexOf('\n\t#endif\n\n\t#if NUM_SUN', a);
+  const a = original.indexOf('float getShadow(');
+  const b = original.indexOf('vec2 cubeToUV');
   if (a < 0 || b < 0 || b < a) {
     console.warn('[gfx] soft shadows: unexpected three.js shader chunk layout, keeping stock PCF');
     return false;
@@ -28985,7 +28985,7 @@ float hg(float mu, float g){ float g2 = g * g; return (1.0 - g2) / (12.566371 * 
 float sunVis(vec3 p){
   vec4 sc = uShadowMatrix * vec4(p, 1.0);
   if (sc.x < 0.0 || sc.x > 1.0 || sc.y < 0.0 || sc.y > 1.0 || sc.z > 1.0 || sc.z < 0.0) return 1.0;
-  float d = textureLod(tShadow, sc.xy, 0.0).r;
+  float d = dot(textureLod(tShadow, sc.xy, 0.0), vec4(0.99609375, 0.99609375 / 256.0, 0.99609375 / 65536.0, 1.0 / 16777216.0));
   return step(sc.z - 0.0008, d);
 }
 void main(){
@@ -29637,7 +29637,7 @@ function createPost(renderer, o) {
       const volOn = T.fog && dbg !== DEBUG_VIEWS.nopost && dbg !== DEBUG_VIEWS.shadow && dbg !== DEBUG_VIEWS.ao;
       if (volOn) {
         const u = mVol.uniforms, sun = frame.sun;
-        const map = sun.shadow && sun.shadow.map ? sun.shadow.map.depthTexture : null;
+        const map = sun.shadow && sun.shadow.map ? sun.shadow.map.texture : null;
         u.tShadow.value = map; u.uHasShadow.value = map && sun.castShadow ? 1 : 0;
         u.uShadowMatrix.value.copy(sun.shadow.matrix);
         u.uCamWorld.value.copy(cam.matrixWorld);
@@ -31697,8 +31697,8 @@ float gwGrassShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntens
   float zr = sc.z + shadowBias;
   float a = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.2831853;
   vec2 d0 = vec2( cos( a ), sin( a ) ) * 1.6 / shadowMapSize, d1 = vec2( - d0.y, d0.x );
-  float lit = step( zr, texture2D( shadowMap, sc.xy + d0 ).r ) + step( zr, texture2D( shadowMap, sc.xy - d0 ).r )
-            + step( zr, texture2D( shadowMap, sc.xy + d1 ).r ) + step( zr, texture2D( shadowMap, sc.xy - d1 ).r );
+  float lit = step( zr, unpackRGBAToDepth( texture2D( shadowMap, sc.xy + d0 ) ) ) + step( zr, unpackRGBAToDepth( texture2D( shadowMap, sc.xy - d0 ) ) )
+            + step( zr, unpackRGBAToDepth( texture2D( shadowMap, sc.xy + d1 ) ) ) + step( zr, unpackRGBAToDepth( texture2D( shadowMap, sc.xy - d1 ) ) );
   vec2 e = min( sc.xy, 1.0 - sc.xy );
   lit = mix( 1.0, lit * 0.25, smoothstep( 0.0, 0.025, min( e.x, e.y ) ) );
   return mix( 1.0, lit, shadowIntensity > 1.5 ? 1.0 : shadowIntensity );
@@ -33288,8 +33288,8 @@ function createGfx(opts) {
   const softShadows = installSoftShadows();
 
   const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high);      // one mutable object: A2 keeps a reference
-  const shadowTypes = [THREE.BasicShadowMap, THREE.BasicShadowMap, THREE.BasicShadowMap];
-  renderer.shadowMap.type = THREE.BasicShadowMap;
+  const shadowTypes = [THREE.BasicShadowMap, THREE.PCFShadowMap, THREE.PCFSoftShadowMap];
+  renderer.shadowMap.type = softShadows ? shadowTypes[Q.shadowType] : THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
   scene.name = 'gw_scene';
@@ -33645,7 +33645,7 @@ function createGfx(opts) {
     let nFar = 0, nMinor = 0;
     for (let i = 0; i < kids.length; i++) {
       const c = kids[i];
-      if (!c.visible || c.isLight || c.children.length === 0 && !c.isMesh) continue;
+      if (c.isScene || !c.visible || c.isLight || c.children.length === 0 && !c.isMesh) continue;
       if (rootKids.get(c) !== c.children.length) {
         rootKids.set(c, c.children.length);
         tmpBox.setFromObject(c); rootRadius.set(c, tmpBox.isEmpty() ? 1e9 : tmpBox.getBoundingSphere(tmpSphere).radius);
@@ -33971,6 +33971,7 @@ function createGfx(opts) {
       if (heightRT) { heightRT.depthTexture.dispose(); heightRT.dispose(); }
       if (mats.dispose) mats.dispose();
       noiseTex.dispose(); heightMat.dispose(); shadowDbgMat.dispose();
+      renderer.shadowMap.render = smRender;
       if (!opts.renderer) renderer.dispose();
     },
   };
@@ -47721,7 +47722,496 @@ function buildGoblinCaves(gfx,size=2,{bakeRoutes=false,caveRaid=false}={}) {
 
 return { buildGoblinCaves };
 })();
+
+const __m365_camera_fit_js = (function(){
+// Collision-aware finite-point camera inverse. Candidate placement is read-only.
+function fitCameraAim(target, initial, limits, desired, place) {
+  const wrap = x => Math.atan2(Math.sin(x),Math.cos(x));
+  const clamp = x => Math.max(limits[0],Math.min(limits[1],x));
+  const local=new THREE.Vector3(),inv=new THREE.Quaternion();
+  function error(angles) {
+    const pose=place(angles);inv.copy(pose.quaternion).invert();local.copy(target).sub(pose.position).applyQuaternion(inv);
+    return {x:wrap(Math.atan2(local.x,-local.z)-desired.x),y:Math.atan2(local.y,Math.hypot(local.x,local.z))-desired.y,front:local.z<-.0001};
+  }
+  const norm=e=>e.x*e.x+e.y*e.y;
+  let angles={x:initial.x,y:clamp(initial.y)},e=error(angles),iterations=0;
+  for(let i=0;i<12&&norm(e)>1e-12;i++) {
+    iterations++;let py=clamp(angles.y+.001);if(py===angles.y)py=clamp(angles.y-.001);const h=py-angles.y;if(Math.abs(h)<1e-9)break;
+    const ex=error({x:angles.x+.001,y:angles.y}),ey=error({x:angles.x,y:py});
+    const a=wrap(ex.x-e.x)/.001,b=wrap(ey.x-e.x)/h,c=(ex.y-e.y)/.001,d=(ey.y-e.y)/h,det=a*d-b*c;
+    let dx=-e.x,dy=e.y;
+    if(Math.abs(det)>1e-6){dx=(-e.x*d+b*e.y)/det;dy=(-a*e.y+e.x*c)/det;}
+    const length=Math.hypot(dx,dy);if(length>.25){dx*=.25/length;dy*=.25/length;}
+    let improved=false;
+    for(const scale of [1,.5,.25,.125]) {
+      const next={x:initial.x+wrap(angles.x+dx*scale-initial.x),y:clamp(angles.y+dy*scale)},ne=error(next);
+      if(Number.isFinite(norm(ne))&&norm(ne)<norm(e)){angles=next;e=ne;improved=true;break;}
+    }
+    if(!improved)break;
+  }
+  e=error(angles);
+  return {yaw:wrap(angles.x),pitch:angles.y,errorRad:Math.sqrt(norm(e)),iterations,aligned:e.front&&norm(e)<1e-8};
+}
+
+return { fitCameraAim };
+})();
+
+const __m364_camera_js = (function(){
+// 灰狼猎约 · camera.js — over-the-right-shoulder third-person camera (docs/DESIGN.md §10.5, notes: docs/API_player.md).
+//
+//   const cam = createCameraRig(ctx);        // needs ctx.gfx.camera, ctx.phys, ctx.cfg; reads ctx.player, ctx.input, ctx.settings
+//   frame:  cam.look(dt)  (right after input.update)  …player/AI/combat…  cam.update(dt)
+//
+// Chain every frame:  player body ─sweep→ smoothed pivot ─sweep→ shoulder (side offset) ─sweep→ camera (boom).
+// Each leg is a phys.sweepSphere, so the camera sphere is always on a collision-free path from the body: it never
+// ends inside geometry and never looks through a wall. Blocked legs shorten instantly and ease back out.
+// The pivot follows the player with a critically damped spring integrated exactly for a linearly moving target, so
+// the lag is the same at any frame rate (steady lag = 2·v/ω: ~0.2 m at a jog, almost nothing while aiming).
+const { clamp, sat, lerp, wrapAngle, DEG } = __m15_util_js;
+const { fitCameraAim } = __m365_camera_fit_js;
+
+const FOLLOW_XZ = 40, FOLLOW_XZ_AIM = 72, FOLLOW_Y = 22;   // spring ω (1/s)
+const ZOOM_IN = 10, ZOOM_OUT = 7;                            // bow focus rates (1/s)
+const EASE_BOOM = 6, EASE_SIDE = 8;                          // recovery after a blocked leg (1/s)
+const SPRINT_FOV_RATE = 5;
+const KICK_W = 13, DIP_W = 11;                               // recoil / landing springs (critically damped)
+const SHAKE_DECAY = 1.9, SHAKE_ROT = 0.02, SHAKE_ROLL = 0.028;
+const LIFT_MAX = 0.52, LIFT_FROM = 1.9, LIFT_SPAN = 1.0;       // camera rise when the boom is squeezed short
+const SIDE_GAP = 0.06;                                       // metres the shoulder keeps from a wall that stopped it
+const HIDE_IN = 0.5, HIDE_OUT = 0.62;                        // camera–head distance that hides / shows the body
+const BODY_SAFE_Y = 0.8;                                     // sweep origin inside the player's capsule (above the step zone)
+const PITCH_HARD = 1.45;
+const E = Math.E;
+
+function createCameraRig(ctx) {
+  const C = ctx.cfg.camera;
+  const camera = ctx.gfx.camera;
+  const R = C.radius;
+  // all mutable numbers live in one object: double fields are updated in place (closure variables would box)
+  const S = {
+    px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, tx: 0, ty: 0, tz: 0, has: 0,
+    distK: 1, sideK: 1, sprintK: 0,
+    kp: 0, kpv: 0, ky: 0, kyv: 0, kickW: KICK_W, dip: 0, dipV: 0, trauma: 0, t: 0, bobK: 0, lift: 0,
+    fovStart: 0, fovDelta: 0, fovAge: 1, fovRecover: .13,
+    fpK: 0, fpReturn: C.fpReturnTime,
+  };
+  const vA = new THREE.Vector3(), vPivot = new THREE.Vector3(), vTo = new THREE.Vector3(), vSh = new THREE.Vector3();
+  const vEye = new THREE.Vector3(), vBlend = new THREE.Vector3();
+  const swOut = { t: 0, point: new THREE.Vector3(), normal: new THREE.Vector3(), mat: '', collider: null };
+  let hidden = false, hiddenRig = null, testing = false, aligning = false;
+  let lastWantFP = false, transitionPoint = null, stepRequest = null;
+  const ndc = new THREE.Vector3(), localRay = new THREE.Vector3(), invQ = new THREE.Quaternion();
+  const rollAxis = new THREE.Vector3(0,0,1), pitchAxis = new THREE.Vector3(1,0,0), yawAxis = new THREE.Vector3(0,1,0);
+  const stepTotal = new THREE.Vector2();
+  let stepToken = -1, stepRevision = 0;
+  const stepPrevious = new THREE.Vector3();
+  const impactQ = new THREE.Quaternion(), renderedRay = new THREE.Vector3();
+  const impactProjection = new THREE.Matrix4(), impactInverse = new THREE.Matrix4();
+  let impactApplied = false, baseFov = 0;
+  camera.rotation.order = 'YXZ';
+
+  const cam = {
+    yaw: 0, pitch: C.pitchInitial === undefined ? -.068 : C.pitchInitial, enabled: true, zoom: 0,
+    viewMode: C.viewMode || 'third_person', viewRevision: 0, lastFit: null, reticleX:.5, reticleY:.5, stepCorrection:stepTotal,
+    aimOrigin: new THREE.Vector3(), aimBeforeLook: new THREE.Vector3(0,0,-1), aimDir: new THREE.Vector3(0, 0, -1),
+    position: new THREE.Vector3(),      // camera position (same as gfx.camera.position after update)
+    dist: C.dist, side: C.side,         // current boom length / shoulder offset after collision
+    fov: 50,                            // current vertical FOV in degrees
+    fovAxis: 'v',                       // settings and CFG use vertical FOV; 'h' remains an explicit compatibility option
+    fpK: 0,
+    bodyHidden: false, bodyFade: 1,     // body visibility decided from the camera–head distance
+    lookScale: 1,                       // extra multiplier on look input (cutscenes can set 0)
+
+    isAimPointOnScreen(point) {
+      ndc.copy(point).project(camera);
+      return Math.abs(ndc.x)<=1 && Math.abs(ndc.y)<=1 && Math.abs(ndc.z)<=1;
+    },
+    aimLookDelta(direction,out) {
+      // Invert the camera's YXZ rotation for the actual, potentially offset reticle ray.
+      localRay.set(cam.reticleX*2-1,1-cam.reticleY*2,.5).applyMatrix4(camera.projectionMatrixInverse).normalize();
+      const r=camera.rotation, c=Math.cos(r.z), s=Math.sin(r.z);
+      const x=localRay.x*c-localRay.y*s, y=localRay.x*s+localRay.y*c, z=localRay.z;
+      const angle=Math.asin(clamp(direction.y/Math.hypot(y,z),-1,1));
+      const pitch=clamp(angle-Math.atan2(y,-z),r.x+C.pitchMin-cam.pitch,r.x+C.pitchMax-cam.pitch);
+      const localZ=y*Math.sin(pitch)+z*Math.cos(pitch);
+      out.pitch=pitch-r.x;
+      out.yaw=wrapAngle(Math.atan2(-direction.x,-direction.z)-r.y-Math.atan2(-x,-localZ));
+    },
+    previewAimNudge(yaw,pitch,out) {
+      // Match nudgeLook's clamped YXZ rotation without mutating the camera or the raw reticle.
+      const r=camera.rotation;
+      const x=r.x+clamp(cam.pitch+pitch,C.pitchMin,C.pitchMax)-cam.pitch;
+      localRay.set(cam.reticleX*2-1,1-cam.reticleY*2,.5).applyMatrix4(camera.projectionMatrixInverse).normalize();
+      out.copy(localRay).applyAxisAngle(rollAxis,r.z).applyAxisAngle(pitchAxis,x).applyAxisAngle(yawAxis,r.y+yaw);
+    },
+    nudgeLook(yaw,pitch) {
+      const oldPitch=cam.pitch;
+      cam.yaw=wrapAngle(cam.yaw+yaw);
+      cam.pitch=clamp(oldPitch+pitch,C.pitchMin,C.pitchMax);
+      camera.rotation.y+=yaw;camera.rotation.x+=cam.pitch-oldPitch;
+      setAim();
+    },
+    look(dt) {
+      cam.aimBeforeLook.copy(cam.aimDir);
+      const inp = ctx.input;
+      if (cam.enabled && inp) {
+        const k = cam.lookScale * lerp(1, C.aimFov, cam.zoom);     // zoomed in: same on-screen speed
+        const beforeYaw=cam.yaw, beforePitch=cam.pitch;
+        cam.yaw = wrapAngle(cam.yaw - inp.lookX * k);
+        cam.pitch = clamp(cam.pitch + inp.lookY * k, C.pitchMin, C.pitchMax);
+        camera.rotation.y += wrapAngle(cam.yaw-beforeYaw); camera.rotation.x += cam.pitch-beforePitch;
+        camera.updateMatrixWorld();
+        if (transitionPoint && (inp.lookX || inp.lookY)) { setAim(); transitionPoint=capturePoint(); }
+      }
+      setAim();
+    },
+    update(dt) {
+      if (!cam.enabled) { S.fpK = cam.fpK = 0; if (hidden) showBody(true); return; }
+      if (!(dt > 0)) dt = 0;
+      const want=wantFirstPerson();
+      if (want !== lastWantFP) { transitionPoint=capturePoint(); lastWantFP=want; cam.viewRevision++; }
+      const oldK=S.fpK;
+      if(stepRequest)stepRequest.before={position:camera.position.clone(),quaternion:camera.quaternion.clone()};
+      solve(dt);
+      if (transitionPoint && oldK !== S.fpK) alignTo(transitionPoint,false);
+      if (S.fpK === 0 || S.fpK === 1) transitionPoint=null;
+      if (stepRequest) compensateStep();
+    },
+    refreshAim() { setAim(); return cam; },
+    setViewMode(mode, writeConfig = true) {
+      if (!['third_person','first_person'].includes(mode)) return false;
+      if (mode === cam.viewMode) return true;
+      if(writeConfig)C.viewMode=mode;
+      if(!cam.enabled){cam.viewMode=mode;cam.viewRevision++;transitionPoint=stepRequest=null;S.fpK=cam.fpK=0;if(hidden)showBody(true);return true;}
+      const point=capturePoint(); cam.viewMode=mode; cam.viewRevision++;
+      S.fpK=cam.fpK=wantFirstPerson()?1:0; lastWantFP=wantFirstPerson(); transitionPoint=null;
+      S.has=0; S.distK=S.sideK=1; solve(0); alignTo(point,true); return true;
+    },
+    profileChanged(keys, mode) {
+      if (mode !== cam.viewMode) cam.setViewMode(mode);
+      else { cam.viewRevision++; if(cam.enabled)solve(0); }
+      stepRequest=null; stepTotal.set(0,0); stepRevision=cam.viewRevision;
+    },
+    previewPitch() { cam.pitch=clamp(C.pitchInitial,C.pitchMin,C.pitchMax); cam.viewRevision++; if(cam.enabled)solve(0); },
+    preview() { if(cam.enabled)solve(0); },
+    stepView(point, token, limit) { stepRequest={point:point.clone(),token,limit}; },
+    snap() {
+      ctx.gfx.post?.clearImpact?.();
+      S.has = 0; S.distK = 1; S.sideK = 1; S.kp = S.kpv = S.ky = S.kyv = S.dip = S.dipV = S.trauma = 0;
+      S.kickW = KICK_W; S.fovDelta = S.fovStart = 0; S.fovAge = 1;
+      S.fpK = cam.fpK = wantFirstPerson()?1:0; lastWantFP=wantFirstPerson();
+      transitionPoint=stepRequest=null; stepTotal.set(0,0); stepToken=-1; cam.viewRevision++;
+      const p = ctx.player;
+      // Spawn may reset visibility on the same rig; replacement must also restore the previous body.
+      if(hiddenRig&&hiddenRig!==(p&&p.rig))showBody(true);
+      if(cam.enabled&&wantFirstPerson())showBody(false);else if(hidden)showBody(true);
+      cam.zoom = p && p.aim > 0 ? 1 : 0;
+      S.sprintK = p && p.sprinting ? 1 : 0;
+      if (cam.enabled) solve(0); else setAim();
+    },
+    shake(a) { if (a > 0) S.trauma = Math.min(1, S.trauma + a); },
+    impactPost(ca, vignette, flash, durationS, scarlet) {
+      if (ctx.gfx.post?.pulseImpact) ctx.gfx.post.pulseImpact({ ca, vignette, flash, durationS, ...(scarlet > 0 && {scarlet}) });
+    },
+    kick(dPitch, dYaw, rateMul = 1) {
+      S.kickW = KICK_W * clamp(rateMul, .5, 2);
+      S.kpv += (dPitch || 0) * S.kickW * E; S.kyv += (dYaw || 0) * S.kickW * E;
+    },
+    fovPunch(deltaDeg, durationS = .13) {
+      if (!Number.isFinite(deltaDeg) || !deltaDeg) return;
+      S.fovStart = impactFov();
+      S.fovDelta = clamp(S.fovStart + deltaDeg, -6, 6);
+      S.fovRecover = clamp(Number.isFinite(durationS) ? durationS : .13, .05, .40);
+      S.fovAge = 0;
+    },
+    applyImpactView, restoreImpactView,
+    dip(speed) { if (speed > 0) S.dipV -= Math.min(speed, 14) * 0.33; },                              // landing: impact speed in m/s
+  };
+
+  function impactFov() {
+    if (S.fovAge < .025) return lerp(S.fovStart, S.fovDelta, sat(S.fovAge / .025));
+    const u = sat((S.fovAge - .025) / S.fovRecover);
+    return S.fovDelta * (1 - u) ** 2 * (1 + 2 * u);
+  }
+
+  function applyImpactView() {
+    if (!cam.enabled || impactApplied) return;
+    const fovDelta = impactFov(), tr = S.trauma * S.trauma, t = S.t;
+    if (Math.abs(S.kp) + Math.abs(S.ky) + tr + Math.abs(fovDelta) < 1e-6) return;
+    impactApplied = true;
+    impactQ.copy(camera.quaternion); baseFov = camera.fov;
+    impactProjection.copy(camera.projectionMatrix); impactInverse.copy(camera.projectionMatrixInverse);
+    const shP = tr * SHAKE_ROT * (Math.sin(t * 43.1) * .6 + Math.sin(t * 71.7 + 1.1) * .4);
+    const shY = tr * SHAKE_ROT * (Math.sin(t * 37.3 + 2.2) * .6 + Math.sin(t * 83.9 + .4) * .4);
+    const shR = tr * SHAKE_ROLL * (Math.sin(t * 29.7 + 4.1) * .6 + Math.sin(t * 57.3 + 3.3) * .4);
+    camera.rotation.set(camera.rotation.x + S.kp + shP, camera.rotation.y + S.ky + shY, camera.rotation.z + shR);
+    camera.fov = baseFov + fovDelta;
+    camera.updateProjectionMatrix();
+    // A shifted projection keeps the unchanged world aim ray on the actual HUD reticle.
+    renderedRay.copy(cam.aimDir).applyQuaternion(invQ.copy(camera.quaternion).invert()).applyMatrix4(camera.projectionMatrix);
+    const projection = camera.projectionMatrix.elements;
+    projection[8] += renderedRay.x - (cam.reticleX * 2 - 1);
+    projection[9] += renderedRay.y - (1 - cam.reticleY * 2);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.updateMatrixWorld();
+  }
+  function restoreImpactView() {
+    if (!impactApplied) return;
+    impactApplied = false;
+    camera.quaternion.copy(impactQ); camera.fov = baseFov;
+    camera.projectionMatrix.copy(impactProjection); camera.projectionMatrixInverse.copy(impactInverse);
+    camera.updateMatrixWorld();
+  }
+
+  function showBody(v) {
+    const rig = v ? hiddenRig : ctx.player && ctx.player.rig;
+    if (rig && rig.setFirstPersonHidden) rig.setFirstPersonHidden(!v);
+    else if (rig && rig.setVisible) rig.setVisible(v);
+    hiddenRig = v ? null : rig; hidden = !v; cam.bodyHidden = hidden;
+  }
+  function reticle() {
+    const enabled=ctx.mode === 'courtyard' || ctx.mode === 'lan' || ctx.f10Open;
+    cam.reticleX=enabled && Number.isFinite(C.reticleX)?C.reticleX:.5;
+    cam.reticleY=enabled && Number.isFinite(C.reticleY)?C.reticleY:.5;
+  }
+  function setAim() {
+    reticle(); camera.updateMatrixWorld();
+    cam.aimOrigin.copy(camera.position);
+    ndc.set(cam.reticleX*2-1,1-cam.reticleY*2,.5).unproject(camera);
+    cam.aimDir.copy(ndc).sub(camera.position).normalize();
+  }
+  function firstPersonSkill(p) {
+    if(p?.longswordCharge)return ctx.cfg.longsword.charge;
+    const adv=ctx.cfg.adventurer;
+    return p?.state==='flash2'?adv.flash2:p?.state==='shadowAssault'?adv.shadowAssault:null;
+  }
+  function wantFirstPerson() {
+    const p=ctx.player;
+    if(!p || !p.alive)return false;
+    const skill=firstPersonSkill(p);
+    return cam.viewMode==='first_person' || !!(p.weapon==='bow'&&p.state==='draw'&&C.autoFirstPerson || skill&&skill.autoFirstPerson);
+  }
+  function capturePoint() {
+    setAim();const p=ctx.player;
+    if(p&&p.target&&p.target.evaluate){p.target.evaluate(p.weapon);return p.target.aimPoint.clone();}
+    return cam.aimDir.clone().multiplyScalar(40).add(cam.aimOrigin);
+  }
+  function desiredAngles() {
+    localRay.set(cam.reticleX*2-1,1-cam.reticleY*2,.5).applyMatrix4(camera.projectionMatrixInverse).normalize();
+    return {x:Math.atan2(localRay.x,-localRay.z),y:Math.atan2(localRay.y,Math.hypot(localRay.x,localRay.z))};
+  }
+  function placement(angles) {
+    const state=Object.assign({},S), old={yaw:cam.yaw,pitch:cam.pitch,zoom:cam.zoom,dist:cam.dist,side:cam.side,fov:cam.fov,fpK:cam.fpK};
+    const position=camera.position.clone(),quaternion=camera.quaternion.clone(),near=camera.near,fov=camera.fov;
+    cam.yaw=angles.x;cam.pitch=angles.y;testing=true;solve(0);
+    const result={position:camera.position.clone(),quaternion:camera.quaternion.clone()};
+    Object.assign(S,state);Object.assign(cam,old);cam.position.copy(position);camera.position.copy(position);camera.quaternion.copy(quaternion);camera.near=near;camera.fov=fov;camera.updateProjectionMatrix();camera.updateMatrixWorld();testing=false;
+    return result;
+  }
+  function alignTo(point, reset) {
+    if(aligning || !point || !Number.isFinite(point.x+point.y+point.z))return;
+    aligning=true;
+    if(reset){S.has=0;S.sideK=S.distK=1;solve(0);}
+    const fit=fitCameraAim(point,{x:cam.yaw,y:cam.pitch},[C.pitchMin,C.pitchMax],desiredAngles(),placement);
+    cam.yaw=fit.yaw;cam.pitch=fit.pitch;cam.lastFit=fit;solve(0);aligning=false;
+  }
+  function compensateStep() {
+    const req=stepRequest;stepRequest=null;const p=ctx.player;if(!p)return;
+    if(stepRevision!==cam.viewRevision){stepRevision=cam.viewRevision;stepToken=req.token;stepTotal.set(0,0);stepPrevious.copy(p.pos);return;}
+    if(stepToken!==req.token){stepToken=req.token;stepTotal.set(0,0);stepPrevious.copy(p.pos);}
+    if(ndc.copy(p.pos).sub(stepPrevious).length()>.75)return;
+    stepPrevious.copy(p.pos);
+    // Use the actual pre-step camera, including spring lag and free relative mouse rotation.
+    const before=req.before;if(!before || before.position.distanceToSquared(camera.position)<1e-14)return;
+    localRay.copy(req.point).sub(before.position).applyQuaternion(invQ.copy(before.quaternion).invert());
+    if(localRay.z>=-.05)return;
+    const desired={x:Math.atan2(localRay.x,-localRay.z),y:Math.atan2(localRay.y,Math.hypot(localRay.x,localRay.z))};
+    const fit=fitCameraAim(req.point,{x:cam.yaw,y:cam.pitch},[C.pitchMin,C.pitchMax],desired,placement);
+    const dx=wrapAngle(fit.yaw-cam.yaw),dy=fit.pitch-cam.pitch;
+    const total=new THREE.Vector2(stepTotal.x+dx,stepTotal.y+dy);if(total.length()>req.limit)total.setLength(req.limit);
+    cam.yaw=wrapAngle(cam.yaw+total.x-stepTotal.x);cam.pitch=clamp(cam.pitch+total.y-stepTotal.y,C.pitchMin,C.pitchMax);stepTotal.copy(total);solve(0);
+  }
+
+  function solve(dt) {
+    const p = ctx.player, phys = ctx.phys;
+    S.t += dt;
+    const crouch = p ? p.crouch || 0 : 0;
+    const skillFP = firstPersonSkill(p);
+    const wantFP = wantFirstPerson();
+    const enter = skillFP && skillFP.autoFirstPerson ? skillFP.fpEnter : C.fpEnterTime;
+    if (wantFP) S.fpReturn = skillFP && skillFP.autoFirstPerson ? skillFP.fpReturn : C.fpReturnTime;
+    const duration = wantFP ? enter : S.fpReturn;
+    if (!testing && !aligning) S.fpK = cam.viewMode === 'first_person' && wantFP ? 1 : duration <= 0 ? (wantFP ? 1 : 0) : clamp(S.fpK + (wantFP ? 1 : -1) * dt / duration, 0, 1);
+    cam.fpK = S.fpK;
+    const fpBlend = S.fpK * S.fpK * (3 - 2 * S.fpK);
+    // ── bow focus + sprint widen
+    const aimT = p && p.aim > 0 ? 1 : 0;
+    if (dt > 0) {
+      cam.zoom = aimT + (cam.zoom - aimT) * Math.exp(-(aimT > cam.zoom ? ZOOM_IN : ZOOM_OUT) * dt);
+      if (Math.abs(cam.zoom - aimT) < 5e-4) cam.zoom = aimT;
+      S.sprintK += ((p && p.sprinting ? 1 : 0) - S.sprintK) * (1 - Math.exp(-SPRINT_FOV_RATE * dt));
+    }
+    const ze = cam.zoom * cam.zoom * (3 - 2 * cam.zoom);
+
+    // ── springs: recoil, landing dip (critically damped toward 0, exact step)
+    if (dt > 0) {
+      const rate = S.kickW;
+      let e = Math.exp(-rate * dt), tmp = (S.kpv + rate * S.kp) * dt;
+      S.kp = (S.kp + tmp) * e; S.kpv = (S.kpv - rate * tmp) * e;
+      tmp = (S.kyv + rate * S.ky) * dt;
+      S.ky = (S.ky + tmp) * e; S.kyv = (S.kyv - rate * tmp) * e;
+      S.fovAge = Math.min(1, S.fovAge + dt);
+      e = Math.exp(-DIP_W * dt); tmp = (S.dipV + DIP_W * S.dip) * dt;
+      S.dip = (S.dip + tmp) * e; S.dipV = (S.dipV - DIP_W * tmp) * e;
+      S.trauma = Math.max(0, S.trauma - SHAKE_DECAY * dt);
+    }
+
+    // ── follow target (pivot above the feet, lower when crouched)
+    const tx = p ? p.pos.x : 0, tz = p ? p.pos.z : 0, ty = (p ? p.pos.y : 0) + C.height - C.crouchDrop * crouch;
+    const jump = Math.abs(tx - S.tx) + Math.abs(ty - S.ty) + Math.abs(tz - S.tz);
+    if (!S.has || jump > 6 || !(dt > 1e-6)) {
+      if (!S.has || jump > 6) { S.px = tx; S.py = ty; S.pz = tz; S.vx = S.vy = S.vz = 0; S.has = 1; }
+    } else {
+      const w = lerp(FOLLOW_XZ, FOLLOW_XZ_AIM, ze), e = Math.exp(-w * dt), ey = Math.exp(-FOLLOW_Y * dt);
+      // x
+      let u = (tx - S.tx) / dt, c = 2 * u / w, y0 = S.px - S.tx + c, v0 = S.vx - u, tmp = (v0 + w * y0) * dt;
+      S.px = (y0 + tmp) * e + tx - c; S.vx = (v0 - w * tmp) * e + u;
+      // z
+      u = (tz - S.tz) / dt; c = 2 * u / w; y0 = S.pz - S.tz + c; v0 = S.vz - u; tmp = (v0 + w * y0) * dt;
+      S.pz = (y0 + tmp) * e + tz - c; S.vz = (v0 - w * tmp) * e + u;
+      // y (softer: hides stair treads and jump starts)
+      u = (ty - S.ty) / dt; c = 2 * u / FOLLOW_Y; y0 = S.py - S.ty + c; v0 = S.vy - u; tmp = (v0 + FOLLOW_Y * y0) * dt;
+      S.py = (y0 + tmp) * ey + ty - c; S.vy = (v0 - FOLLOW_Y * tmp) * ey + u;
+    }
+    S.tx = tx; S.ty = ty; S.tz = tz;
+
+    // ── procedural life: footstep bob (felt, not seen), breathing
+    let bob = 0, roll = 0, breath = 0;
+    if (p) {
+      const sp = p.speed || 0, kTarget = p.grounded ? sat(sp / 4.3) : 0;
+      if (dt > 0) S.bobK += (kTarget - S.bobK) * (1 - Math.exp(-8 * dt));
+      const ph = (p.stepPhase || 0) * Math.PI;
+      bob = -Math.abs(Math.sin(ph)) * (0.011 + 0.008 * S.sprintK) * S.bobK * (1 - 0.6 * ze);
+      roll = Math.sin(ph * 2) * 0.0012 * S.bobK * (1 - ze);
+    }
+    breath = Math.sin(S.t * 1.15) * 0.0016 * (1 - 0.5 * ze);
+    roll += Math.sin(S.t * 0.73 + 1.3) * 0.0011;
+
+    // ── leg 1: body → pivot (ceilings above a crouched head, lag into geometry)
+    vPivot.set(S.px, S.py + S.dip + bob, S.pz);
+    if (p && phys) {
+      vA.set(p.pos.x, p.pos.y + BODY_SAFE_Y, p.pos.z);
+      const h = phys.sweepSphere(vA, vPivot, R, null, swOut);
+      if (h) vPivot.copy(h.point);
+    }
+    // ── directions from the un-kicked angles (recoil and shake rotate the camera about itself)
+    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp2 = Math.sin(cam.pitch);
+    const fx = -sy * cp, fy = sp2, fz = -cy * cp, rx = cy, rz = -sy;
+    const sideWant = lerp(C.side, C.aimSide, ze), distWant = lerp(C.dist, C.aimDist, ze);
+    // ── leg 2: pivot → shoulder. Keep a small gap to whatever stops it: a boom that starts in contact with a wall
+    // reads as blocked at t = 0 (the sweep is conservative at box edges) and would collapse the camera onto the head.
+    let sideLim = 1;
+    if (phys) {
+      vTo.set(vPivot.x + rx * sideWant, vPivot.y, vPivot.z + rz * sideWant);
+      const h = phys.sweepSphere(vPivot, vTo, R, null, swOut);
+      if (h) sideLim = Math.max(0, h.t - SIDE_GAP / Math.max(sideWant, 1e-3));
+    }
+    // ── choose the shoulder offset: full, half or none — whichever leaves the boom room (walking along a wall on the
+    // right, backing into a corner). Candidates are tested full-first, so open ground costs one sweep.
+    let sideMax = sideLim;
+    if (phys && sideLim > 0.02) {
+      let bestT = -1;
+      for (let i = 0; i < 3; i++) {
+        const f = sideLim * (i === 0 ? 1 : i === 1 ? 0.5 : 0);
+        vSh.set(vPivot.x + rx * sideWant * f, vPivot.y, vPivot.z + rz * sideWant * f);
+        vTo.set(vSh.x - fx * distWant, vSh.y - fy * distWant, vSh.z - fz * distWant);
+        const h = phys.sweepSphere(vSh, vTo, R, null, swOut), t = h ? h.t : 1;
+        if (i === 0 || t > bestT + 0.12) { bestT = t; sideMax = f; }
+        if (bestT >= 0.5) break;
+      }
+    }
+    if (sideMax < S.sideK) S.sideK = sideMax;
+    else S.sideK = Math.min(sideMax, 1 + (S.sideK - 1) * Math.exp(-EASE_SIDE * dt));
+    const side = sideWant * S.sideK;
+    vSh.set(vPivot.x + rx * side, vPivot.y, vPivot.z + rz * side);
+    // ── leg 3: shoulder → camera
+    let distMax = 1;
+    if (phys) {
+      vTo.set(vSh.x - fx * distWant, vSh.y - fy * distWant, vSh.z - fz * distWant);
+      const h = phys.sweepSphere(vSh, vTo, R, null, swOut);
+      if (h) distMax = h.t;
+    }
+    // ── squeezed against a wall: raise the shoulder so the view (and the crosshair) passes over the head instead of
+    // staring at the back of it. The amount comes from the UNRAISED boom (no feedback → no pumping); the raised
+    // shoulder is swept up from free space (the camera itself rests against the wall and could not move).
+    const liftWant = LIFT_MAX * sat((LIFT_FROM - distWant * distMax) / LIFT_SPAN);
+    if (dt > 0) S.lift += (liftWant - S.lift) * (1 - Math.exp(-(liftWant < S.lift ? 12 : 9) * dt)); else S.lift = liftWant;
+    if (S.lift > 0.004 && phys) {
+      vTo.set(vSh.x, vSh.y + S.lift, vSh.z);
+      let h = phys.sweepSphere(vSh, vTo, R, null, swOut);
+      vSh.y += S.lift * (h ? h.t : 1);
+      vTo.set(vSh.x - fx * distWant, vSh.y - fy * distWant, vSh.z - fz * distWant);
+      h = phys.sweepSphere(vSh, vTo, R, null, swOut);
+      distMax = h ? h.t : 1;
+    }
+    if (distMax < S.distK) S.distK = distMax;
+    else S.distK = Math.min(distMax, 1 + (S.distK - 1) * Math.exp(-EASE_BOOM * dt));
+    const dist = distWant * S.distK;
+    cam.dist = dist; cam.side = side;
+    cam.position.set(vSh.x - fx * dist, vSh.y - fy * dist, vSh.z - fz * dist);
+    if (p && S.fpK > 0) {
+      // Capsule clearance and the animated head use different crouch drops. Preserve the configured standing
+      // eye and follow the rig's construction-time eye calibration; legacy rigs retain the finite fallback.
+      let eyeDrop = ctx.cfg.player.height - ctx.cfg.player.crouchHeight;
+      if(p.rig && typeof p.rig.eyeHeight === 'function'){
+        const standing=p.rig.eyeHeight(0),lowered=p.rig.eyeHeight(1),drop=standing-lowered;
+        if(Number.isFinite(standing)&&Number.isFinite(lowered)&&standing>0&&lowered>0&&Number.isFinite(drop)&&drop>=0&&drop<=ctx.cfg.player.height)eyeDrop=drop;
+      }
+      const eyeHeight = C.fpEyeHeight - eyeDrop * crouch;
+      vEye.set(p.pos.x - sy * C.fpEyeForward, p.pos.y + eyeHeight, p.pos.z - cy * C.fpEyeForward);
+      vA.set(p.pos.x, p.pos.y + BODY_SAFE_Y, p.pos.z);
+      if (phys) { const hit = phys.sweepSphere(vA, vEye, R, null, swOut); if (hit) vEye.copy(hit.point); }
+      vBlend.copy(cam.position).lerp(vEye, fpBlend);
+      if (phys) { const hit = phys.sweepSphere(vA, vBlend, R, null, swOut); if (hit) vBlend.copy(hit.point); }
+      cam.position.copy(vBlend);
+    }
+
+    const pitch = clamp(cam.pitch + breath, -PITCH_HARD, PITCH_HARD);
+
+    camera.position.copy(cam.position);
+    camera.rotation.set(pitch, cam.yaw, roll);
+
+    // ── field of view
+    const set = ctx.settings, base = set && set.fov > 0 ? set.fov : C.fov;
+    const vBase = cam.fovAxis === 'v' ? base : 2 * Math.atan(Math.tan(base * 0.5 * DEG) * 0.5625) / DEG;
+    const fov = lerp(vBase * lerp(1, C.aimFov, ze) * lerp(1, C.sprintFov, S.sprintK), C.fpFov, fpBlend);
+    cam.fov = fov;
+    const near=S.fpK>.55?(C.fpNear || .055):.08;
+    if (Math.abs(camera.fov - fov) > 1e-8 || camera.near !== near) { camera.fov = fov; camera.near=near; camera.updateProjectionMatrix(); }
+    camera.updateMatrixWorld(); setAim();
+
+    // ── post focus, body visibility
+    const post = ctx.gfx.post;
+    if (!testing && post) post.focus = cam.zoom;
+    if (!testing && p) {
+      // O(1) identity check; traversals occur only at the actual rig replacement boundary.
+      if(hidden&&hiddenRig!==p.rig)showBody(true);
+      const hx = p.pos.x - cam.position.x, hy = ty - cam.position.y, hz = p.pos.z - cam.position.z;
+      const d = Math.sqrt(hx * hx + hy * hy + hz * hz);
+      cam.bodyFade = S.fpK > 0.55 ? 0 : sat((d - 0.42) / 0.3);
+      if (!hidden && (S.fpK > 0.55 || d < HIDE_IN)) showBody(false);
+      else if (hidden && S.fpK <= 0.55 && d > HIDE_OUT) showBody(true);
+    }
+  }
+
+  return cam;
+}
+
+return { createCameraRig };
+})();
 return {
+  createCameraRig: __m364_camera_js.createCameraRig,
+  CFG: __m7_config_js.CFG,
   createGfx: __m159_render_js.createGfx,
   createPhysics: __m49_physics_js.createPhysics,
   buildOutpost: __m325_world_outpost_js.buildOutpost,
@@ -47732,5 +48222,10 @@ return {
   buildYanluo: __m323_world_yanluo_js.buildYanluo,
   createWitcher: __m53_character_js.createWitcher,
   createGoblin: __m53_character_js.createGoblin,
+  createKit: __m230_world_kit_js.createKit,
+  installProps: __m231_world_props_js.installProps,
+  ymStoneLantern: __m234_youming_parts_js.ymStoneLantern,
+  ymStele: __m234_youming_parts_js.ymStele,
+  disposeTree: __m142_world_geo_js.disposeTree,
 };
 }

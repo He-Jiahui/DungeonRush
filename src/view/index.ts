@@ -1,4 +1,5 @@
 import {wardWeight,lightAtMonument} from './scenes/solstice';
+import {GreyWolfScene} from './scenes/greywolf';
 import {LootBeams} from './loot';
 import * as THREE from 'three';
 import type { AimState, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
@@ -28,6 +29,7 @@ const _v = new THREE.Vector3();
 const _ghost = new THREE.Color();
 
 class View implements IView {
+  private referenceScene: GreyWolfScene | null = null;
   private renderer: THREE.WebGLRenderer | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private settings: Settings | null = null;
@@ -210,6 +212,8 @@ class View implements IView {
     this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground);
     const p = session.player;
     this.rig.reset(p.yaw, p.pos);
+    this.referenceScene = new GreyWolfScene(this.scene, this.renderer, L, this.appliedQuality);
+    this.key.visible = this.hemi.visible = false;
     this.warm(session);
   }
 
@@ -236,6 +240,9 @@ class View implements IView {
   }
 
   private teardownSession(): void {
+    this.referenceScene?.dispose();
+    this.referenceScene = null;
+    this.key.visible = this.hemi.visible = true;
     this.loot.clearRewards();this.loot.removeFromParent();
     this.dungeon?.dispose();
     this.dungeon = null;
@@ -324,6 +331,7 @@ class View implements IView {
     const world = session.world;
     this.bars.begin();
     this.actors.sync(world, alpha, sdt, rdt, this.bars, this.ghostColor,session.player);
+    this.referenceScene?.updateActors(this.actors,world.entities,sdt);
     this.bars.end();
 
     const pv = this.actors.get(session.playerId);
@@ -412,13 +420,14 @@ class View implements IView {
     this.norm.flush();
     this.numbers.update(rdt, rig.camera);
     this.overlay.update(rdt);
-    this.draw();
+    this.draw(sdt);
   }
 
-  private draw(): void {
+  private draw(dt=0): void {
     const r = this.renderer;
     const rig = this.rig;
     if (!r || !rig) return;
+    if(this.referenceScene){this.referenceScene.draw(rig.camera,dt);return;}
     this.atmo.update(!this.post?.active, this.time.value as number);
     if (this.post) this.post.render();
     else r.render(this.scene, rig.camera);
@@ -431,6 +440,7 @@ class View implements IView {
     this.renderer.setSize(this.width, this.height);
     this.rig?.setSize(this.width, this.height);
     this.post?.setSize(this.width, this.height);
+    this.referenceScene?.gfx.resize();
   }
 
   applySettings(settings: Settings): void {

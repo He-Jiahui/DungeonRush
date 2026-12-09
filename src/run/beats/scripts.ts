@@ -1,4 +1,5 @@
 import { getBlueprint } from '../dungeons';
+import { greyWolfScripts } from '../dungeons/greywolf';
 import type { DungeonBeatScript, SlotType, BeatBlueprint } from './types';
 import { slots } from './types';
 import type { LabelKey as MsgKey } from '../../i18n/types';
@@ -31,6 +32,7 @@ function scene(dungeonId: string, key: string, spendAtBoss: string, rows: Row[])
   };
 }
 export const scripts: DungeonBeatScript[] = [
+  ...greyWolfScripts,
   scene('dg.emberfall', 'ember', 'Dark forge-mouths', [
     [
       'yard',

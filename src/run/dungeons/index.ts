@@ -6,9 +6,10 @@ import { MOONWAKE } from './moonwake';
 import { RELIQUARY } from './reliquary';
 
 import { STEPPE } from './steppe';
+import { greyWolfDungeons } from './greywolf';
 export const ROADS: readonly Blueprint[] = [STEPPE, TALLOWGATE, CRAGS];
 
-export const BLUEPRINTS: readonly Blueprint[] = [EMBERFALL, RELIQUARY, MOONWAKE, ...ROADS];
+export const BLUEPRINTS: readonly Blueprint[] = [EMBERFALL, RELIQUARY, MOONWAKE, ...ROADS, ...greyWolfDungeons];
 
 export function getBlueprint(dungeonId: string): Blueprint {
   const bp = BLUEPRINTS.find((b) => b.info.id === dungeonId);

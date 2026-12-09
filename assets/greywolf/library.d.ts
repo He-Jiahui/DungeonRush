@@ -5,6 +5,7 @@ export interface SourceLevel {
   env: string;
   bounds: {min:number[];max:number[]};
   fires: object[];
+  setLanRender?():void;
   update(dt:number,time:number,gfx:SourceGfx):void;
   dispose():void;
 }
@@ -33,6 +34,11 @@ export interface SourceRig {
   dispose():void;
 }
 export interface SourceLibrary {
+  createKit(gfx:SourceGfx,env:{heightAt:(x:number,z:number)=>number;seed:number}):SourceKit;
+  installProps(kit:SourceKit):void;
+  ymStoneLantern(builder:object,x:number,y:number,z:number,height:number,opts:object):void;
+  ymStele(builder:object,x:number,y:number,z:number,width:number,height:number,thickness:number,opts:object):void;
+  disposeTree(group:Group):void;
   createGfx(options:{canvas:HTMLCanvasElement;renderer?:WebGLRenderer;quality:string}):SourceGfx;
   createWitcher(gfx:SourceGfx,options:object):SourceRig;
   createGoblin(gfx:SourceGfx,options:object):SourceRig;
@@ -42,5 +48,13 @@ export interface SourceLibrary {
   buildYanluo(gfx:SourceGfx,options:object):SourceLevel;
   buildMine(gfx:SourceGfx,options:object):SourceLevel;
   buildGoblinCaves(gfx:SourceGfx,size:number):SourceLevel;
+}
+interface SourceKit {
+  b:object;
+  dyn:Group|null;
+  fires:object[];
+  brazier(x:number,z:number,opts:object):void;
+  crate(x:number,z:number,size:number,opts:object):void;
+  finish():Group;
 }
 export function createLibrary(theme:Costume):SourceLibrary;
