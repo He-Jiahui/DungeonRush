@@ -21,3 +21,15 @@ test('combat and dungeon cues reproduce the source engine PCM', () => {
     assert.equal(hash.digest('hex'), digest);
   }
 });
+
+test('flight, body contact, terrain and empty range endings use four different source sounds', () => {
+  const keys = ['proj.whiff', 'proj.impact', 'proj.terrain', 'proj.fade'];
+  const digests = keys.map(key => {
+    const buffer = synthSound(sourceCue(key), 0, 22050);
+    assert.ok(buffer, key);
+    const pcm = buffer.ch[0];
+    assert.ok(pcm.some(value => Math.abs(value) > .001), key);
+    return createHash('sha256').update(Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength)).digest('hex');
+  });
+  assert.equal(new Set(digests).size, keys.length);
+});

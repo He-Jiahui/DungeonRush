@@ -8,7 +8,7 @@ const cues: Record<string, string> = {
   'hit.absorb':'hit_shield', 'hit.crit':'hit_head_crack', 'hit.kill':'killmarker', 'hurt.player':'player_hurt',
   'hurt.player.heavy':'hit_flesh_heavy', 'dodge.perfect':'backstep', 'move.dash':'dash', 'move.blink':'frost_blink',
   'warn.windup':'gob_alert', 'warn.interrupt':'spotted', interrupt:'longsword_parry', stagger:'guard_break',
-  'proj.impact':'arrow_hit_flesh', 'proj.terrain':'arrow_hit_stone', 'proj.whiff':'arrow_fly', 'proj.fade':'arrow_fly',
+  'proj.impact':'arrow_hit_flesh', 'proj.terrain':'arrow_hit_stone', 'proj.whiff':'arrow_fly', 'proj.fade':'cloth',
   'zone.armed.hostile':'steel_trap_arm', 'zone.armed.friendly':'steel_trap_place', 'door.open':'chest_open',
   'door.close':'hit_wood', 'death.party':'player_death', 'death.player':'player_death', 'death.boss':'undead_groan',
   'heal.big':'heal_done', 'heal.tick':'heal_start', revive:'heal_done', taunt:'gob_alert', 'deny.soft':'denied',

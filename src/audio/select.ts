@@ -354,7 +354,7 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       out.push(play(ev.targetId === null ? 'proj.terrain' : 'proj.impact', ev.pos, ev.targetId === null ? .75 : .5));
       return;
     case 'projectileEnd':
-      if (ev.reason === 'range') out.push(play('proj.fade', ev.pos, .4));
+      if (ev.reason === 'range') out.push(play('proj.fade', ev.pos, .33, {pitch:.78}));
       else if (ev.reason === 'landing') out.push(play('proj.terrain', ev.pos, .75));
       return;
     case 'dash':
