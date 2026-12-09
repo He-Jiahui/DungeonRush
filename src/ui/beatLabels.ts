@@ -1,4 +1,5 @@
 import { nearestUse, pledgeLabel } from '../run/beats/interact';
+import { FIELD_AID_PERCENT, fieldAidOffer } from '../run/fieldAid';
 import type { ISessionView } from '../core/types';
 import { interactiveTask, clearingRemainder, itemLabel } from '../run/beats/guidance';
 import { t } from '../i18n';
@@ -37,6 +38,10 @@ export const glyph: Record<SlotType, string> = {
 
 export function interactPrompt(session: ISessionView, key: string) {
   const { run, player } = session, b = interactiveTask(run);
+  if (b?.grade && fieldAidOffer(run, session.world, player)) {
+    const verb = t('route.aidOffer', { thread: t(run.info.thread!.label), pct: FIELD_AID_PERCENT });
+    return key ? t('beat.use', { key, verb }) : verb;
+  }
   if (!b || b.grade || clearingRemainder(run) || !player.alive || player.downed || player.stunned || player.action?.phase === 'windup') return '';
   const i = nearestUse(b.actors, player, b.room);
   let verb: string;
@@ -45,7 +50,11 @@ export function interactPrompt(session: ISessionView, key: string) {
     verb = t('beat.lantern');
   } else {
     const a = b.actors[i];
-    if (b.type === 'pledge') verb = t('beat.pledgePrompt', { choice: t(pledgeLabel(run.info.thread!.id, i)) });
+    if (b.type === 'pledge') {
+      const thread = run.info.thread!.id;
+      verb = t('beat.pledgePrompt', { choice: t(pledgeLabel(thread, i)) }) + ' · ' +
+        t(`route.${thread}.${i}` as import('../i18n/types').LabelKey);
+    }
     else if (a.kind === 'item') verb = t(a.carrier === player.id ? 'beat.guide.putDown' : 'beat.guide.take', { item: t(itemLabel(b.room)) });
     else if (b.room === 'ossuary' || b.room === 'assay' || b.room === 'rise') verb = t('beat.guide.deliver', { item: t(itemLabel(b.room)) });
     else if (b.type === 'toll') verb = t('beat.guide.strike', { n: i + 1 });

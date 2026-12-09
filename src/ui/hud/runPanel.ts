@@ -1,7 +1,5 @@
 import { currentTask } from '../../run/beats/guidance';
 import { taskReadout } from '../taskGuidance';
-import {pips} from '../beatLabels';
-import { pledgeLabel } from '../../run/beats/interact';
 import {glyph,symbol} from '../glyphs';
 import { iconArt } from '../iconArt';
 import { getBlueprint } from '../../run/dungeons';
@@ -42,7 +40,7 @@ export class RunPanel {
   private readonly penaltyEl: HTMLElement;
   private lastSecond = NaN;
   private deathLimit = -1;
-  private deathCount = -1; private roomKey='';private roomAt=0;
+  private deathCount = -1;
 
   constructor(private readonly ctx: UiCtx) {
     this.clockEl = h('div', { class: 'dr-clock', role: 'timer', 'aria-label': tr('hud.timeRemaining') });
@@ -87,7 +85,7 @@ export class RunPanel {
     this.el.dataset.mode = session.options.partyMode;
     this.lastSecond = NaN;
     this.deathLimit = -1;
-    this.deathCount = -1;this.roomKey='';
+    this.deathCount = -1;
     this.affixes.replaceChildren(...session.run.affixes.map((a) => {
       const chip = h('span', { class: 'dr-run-affix', tabindex: '-1', 'aria-label': affixName(a) + ': ' + affixDesc(a) }, iconArt(a.id, a.icon ?? '\u2726'));
       this.ctx.tip.bind(chip, () => h('div', { class: 'dr-tip-body' }, h('div', { class: 'dr-tip-title' }, affixName(a)), h('p', { class: 'dr-tip-text' }, affixDesc(a))));
@@ -111,7 +109,7 @@ export class RunPanel {
   update(session: ISessionView): void {
     const run = session.run;
     const beat=run.beat;
-    this.thread.set(run.info.thread?tr(run.info.thread.label)+' '+pips(run.threadTokens):'');
+    this.thread.set(run.info.thread ? tr('route.reserve', { thread: tr(run.info.thread.label), n: run.threadTokens }) : '');
     const task = taskReadout(run, session.player, this.ctx.app.input.actionLabel('interact'));
     this.taskTitle.set(task.title);
     show(this.taskTitle.el.parentElement!, !!task.job);
@@ -153,7 +151,7 @@ export class RunPanel {
     const req = run.forcesRequired > 0 ? run.forcesRequired : 0;
     const frac = req > 0 ? Math.min(1, run.forces / req) : 1;
     this.forces.set(frac);
-    this.forcesText.set(req > 0 ? (frac >= 1 ? '\u2713 100%' : Math.floor(frac * 100) + '%') : '');
+    this.forcesText.set(req > 0 ? tr('route.forces', { pct: Math.floor(frac * 100) }) : '');
     flag(this.forcesEl, 'is-done', frac >= 1);
     show(this.forcesEl, req > 0);
 
@@ -167,8 +165,7 @@ export class RunPanel {
     const room = run.rooms[run.roomIndex];
     this.zone.set(room?.zone ? roomZone(run.info.id,room.id) : '');
     show(this.zoneEl, !!room?.zone);
-    const key=room?.id+':'+room?.wave;if(key!==this.roomKey){this.roomKey=key;this.roomAt=run.elapsed;}show(this.room.el.parentElement!,run.elapsed-this.roomAt<=4 || (beat?.type === 'surge' && !beat.grade));
-    this.room.set(room ? roomName(run.info.id,room.id) : '');
+    this.room.set(room ? tr('route.stage', { n: run.roomIndex + 1, max: run.rooms.length, room: roomName(run.info.id, room.id) }) : '');
     this.wave.set(room && beat?.type === 'surge' && room.wave > 0 && room.state === 'active' ? tr('hud.wave', { value: Math.max(1, room.wave), waves: room.waves }) : '');
     this.objective.set(!currentTask(run) && cue===tr('hud.overlay.unlit') ? task.job+' · '+tr('objective.relight') : task.job);
   }

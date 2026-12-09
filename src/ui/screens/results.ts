@@ -1,5 +1,5 @@
 import { plate } from '../astraArt';
-import {pips,glyph} from '../beatLabels';
+import { scripts } from '../../run/beats/scripts';
 import {currencyGlyph} from '../glyphs';
 import { iconArt, roleArt } from '../iconArt';
 import { enrichResult } from './resultTally';
@@ -22,7 +22,8 @@ function verdictOf(r: RunResult, reward: RewardSummary): Verdict {
     const title = r.success ? (r.timed ? tr('results.sealedInTime') : tr('results.completedOvertime')) : tr('results.runFailed');
     return { cls: r.success ? (r.timed ? 'is-timed' : 'is-over') : 'is-failed', title, line: tr('results.practiceRunAutoplayOrAutomation') };
   }
-  if (r.success && r.timed) return { cls: 'is-timed', title: tr('results.sealedInTime'), line: tr('results.theSealDeepensByStep', { n: r.upgrade }) };
+  if (r.success && r.timed) return { cls: 'is-timed', title: tr('results.sealedInTime'), line: reward.sealDelta > 0
+    ? tr('results.theSealDeepensByStep', { n: reward.sealDelta }) : tr('results.sealStaysAt', { sealDepth: reward.sealDepth }) };
   if (r.success) return { cls: 'is-over', title: tr('results.completedOvertime'), line: tr('results.theDungeonIsClearedBut') };
   if (r.failReason === 'abandoned') return { cls: 'is-failed', title: tr('results.runAbandoned'), line: tr('results.noRewardsYourSealDepth') };
   return { cls: 'is-failed', title: tr('results.runFailed'), line: tr('results.tooManyOfTheParty', { deaths: r.deaths, deathLimit: r.deathLimit }) };
@@ -50,6 +51,11 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
   const v = verdictOf(result, reward);
   const dungeon = app.listDungeons().find((d) => d.id === result.dungeonId);
   const prevDepth = reward.sealDepth - reward.sealDelta;
+  const rooms = result.beats ?? [];
+  const route = scripts.find(s => s.dungeonId === result.dungeonId);
+  const missed = rooms.find(b => b.grade !== 'full');
+  const retry = missed && route?.beats.find(b => b.room === missed.room);
+  const aidSpent = rooms.filter(b => b.aidSpent).length;
   const sealLine = reward.sealDelta > 0
     ? h('span', { class: 'dr-seal-up' }, tr('results.seal', { prevDepth, sealDepth: reward.sealDepth }))
     : reward.sealDelta < 0
@@ -146,13 +152,19 @@ export function buildResults(ctx: UiCtx, result: RunResult, reward: RewardSummar
       h('div', { class: 'dr-res-kicker' }, tr('results.depth', { value: (dungeon ? dungeonName(dungeon) : result.dungeonId), depth: result.depth })),
       h('h2', { class: 'dr-res-title' }, v.title, result.upgrade > 0 && !reward.unrewarded ? h('span', { class: 'dr-upgrade-chip' }, '+' + result.upgrade) : null),
       h('p', { class: 'dr-res-line' }, v.line),
+      retry && h('p', { class: 'dr-res-line' }, tr('route.retry', { job: tr(retry.instruction) })),
     ),
     h('div', { class: 'dr-facts dr-res-facts' },
       h('div', null, h('small', null, tr('results.time')), h('b', { class: result.timed ? 'is-good' : 'is-bad' }, fmtClock(result.finalTime)), h('small', null, tr('results.limit', { value: fmtClock(result.timeLimit) }))),
       h('div', null, h('small', null, tr('results.deaths')), h('b', null, result.deaths + ' / ' + result.deathLimit)),
       h('div', null, h('small', null, tr('results.forces')), h('b', null, forcesPercent(result.forcesPct) + '%')),
       h('div', null, h('small', null, tr('results.seal2')), h('b', null, sealLine), reward.newBest ? h('small', { class: 'dr-best' }, tr('results.newBest')) : null),
-      h('div',null,h('small',null,tr('beat.objectives')),h('b',null,(result.beats??[]).map(b=>h('span',{title:(dungeon?.shape?.find(v=>v.room===b.room)?tr(dungeon.shape.find(v=>v.room===b.room)!.title)+' · ':'')+tr(`beat.${b.grade}`)},glyph[b.type]+' '+tr(`beat.${b.grade}`)+' '))),h('small',null,pips(result.tokens??0))),
+      rooms.length > 0 && h('div', null, h('small', null, tr('beat.objectives')),
+        rooms.map(b => {
+          const room = route?.beats.find(r => r.room === b.room);
+          return h('span', null, room ? tr(room.title) + ' · ' : '', tr(`beat.${b.grade}`));
+        }),
+        h('b', null, tr('route.banked', { earned: rooms.filter(b => b.grade === 'full').length, spent: aidSpent, kept: result.tokens ?? 0 }))),
       h('div', null, h('small', null, tr('results.score')), h('b', null, fmtInt(result.score))),
     ),
     h('div', { class: 'dr-res-body' },

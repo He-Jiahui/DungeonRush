@@ -52,6 +52,7 @@ export interface DungeonBeatScript {
   beats: BeatBlueprint[];
 }
 export interface BeatResult {
+  aidSpent?: true;
   room: string;
   type: BeatType;
   grade: BeatGrade;

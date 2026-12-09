@@ -1,5 +1,4 @@
 import { illustration, plate, portrait } from '../astraArt';
-import {pips,glyph as beatGlyph} from '../beatLabels';
 import { specArt } from '../composedArt';
 import { choiceStrip } from '../choiceStrip';
 import { iconArt, roleArt, resourceArt } from '../iconArt';
@@ -183,8 +182,6 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     illustration('route.' + d.id, 'dr-route-matte', true),
     h('span', { class: 'dr-dungeon-name' }, dungeonName(d)),
     h('span', { class: 'dr-dungeon-blurb' }, dungeonBlurb(d)),
-    h('span',{class:'dr-beat-strip'},(d.shape??[]).map((r,i)=>h('span',{title:(i+1)+': '+tr(r.title),'aria-label':(i+1)+': '+tr(r.title),tabindex:'0',style:'padding:.12em;font-size:'+([1,2,3,5].includes(i)?'1.15em':'.8em')},beatGlyph[r.type]))),
-    d.thread?h('small',null,tr(d.thread.label)+' '+pips(profile.records[d.id]?.tokens??0)):null,
     h('span', { class: 'dr-dungeon-meta' },
       d.recommendedDepth ? h('span',null,tr('play.recommendedFrom',{depth:d.recommendedDepth})) : null,
       h('span', null, iconArt('ui.boss', '\u2620'), ' ', finalBossName(d)),
@@ -217,7 +214,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     facts = h('div', { class: 'dr-facts' },
       h('div', null, h('small', null, tr('play.timeLimit')), h('b', null, fmtClock(limit))),
       h('div', null, h('small', null, tr('play.deathLimit')), h('b', null, String(app.deathLimitFor(state.depth, state.partyMode)))),
-      h('div', null, h('small', null, tr('play.seal')), h('b', null, fmtClock(limit * 0.8) + ' / ' + fmtClock(limit * 0.6))),
+      h('div', null, h('small', null, tr('play.sealDepth')), h('b', null, tr('route.tiers', { two: fmtClock(limit * 0.8), three: fmtClock(limit * 0.6) }))),
     );
     affixList = affixes.length
       ? h('ul', { class: 'dr-affixes' }, affixes.map((a) => {
@@ -321,12 +318,14 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
   const setup = h('section', { class: 'dr-panel dr-setup', ...plate('plate.sortie'), 'aria-label': tr('play.runSetup') },
     h('h2', { class: 'dr-h2' }, tr('play.dungeon')),
     dungeonCards,
+    dungeon && h('p', { class: 'dr-mode-line' }, tr('route.brief', { time: fmtClock(app.timeLimitFor(dungeon.id, state.depth)), boss: finalBossName(dungeon) })),
     h('div', { class: 'dr-setup-row' },
       h('div', { class: 'dr-setup-depth' }, h('h3', { class: 'dr-h3' }, tr('play.sealDepth')), stepper, h('small',null,tr('sortie.open',{seal:profile.sealDepth}))),
       facts,
     ),
-    h('h3', { class: 'dr-h3' }, tr('play.affixes')),
-    affixList,state.depth>=6?h('small',null,tr('beat.hard')):null,
+    start,
+    dungeon && app.affixesFor(dungeon.id, state.depth).length > 0 && h('div', null,
+      h('h3', { class: 'dr-h3' }, tr('play.affixes')), affixList, state.depth>=6?h('small',null,tr('beat.hard')):null),
     h('h3', { class: 'dr-h3' }, tr('play.party')),
     partySeg,
     typeof DUNGEONRUSH_PAGES !== 'undefined' && DUNGEONRUSH_PAGES && h('p', { class: 'dr-muted' }, tr('play.pagesLanNote')),
@@ -340,7 +339,6 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
         h('b', null, tr('play.loneVigil')),
         h('p', null, vigilText(active.role)))
       : null,
-    start,
   );
 
   picker.append(h('button',{type:'button',class:'dr-btn','data-k':'lan',onclick:()=>app.openLan?.()},tr('lan.entry')));

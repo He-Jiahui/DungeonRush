@@ -2,6 +2,7 @@ import {authoredPack,authoredWaves} from './encounterSites';
 import { combatBalance, finalBossEndurance, routeBossEndurance, tunePressure } from '../mechanics/combatBalance';
 import { AIM, DIRGE, markedMember } from '../mechanics/pressure';
 import { changePier } from './standingStones';
+import { useFieldAid } from './fieldAid';
 import { getNav } from '../ai/nav';
 import { BeatRoom } from './beats/encounter';
 import { scriptFor, shapeFor } from './beats/scripts';
@@ -313,6 +314,7 @@ class RunDirector implements IRunDirector {
       const beat = this.encounters.get(room.spec.id);
       if (beat) {
         this.state.beat = beat.live;
+        if (beat.live.grade) useFieldAid(this.state, this.world);
         const wasLapsing = beat.lapsing;
         const arena = room.arena;
         if (arena && beat.spec.type === 'surge' && !beat.finished) {
