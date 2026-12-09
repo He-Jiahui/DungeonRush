@@ -3,7 +3,7 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { casts, projects } from './catalogue.mjs';
@@ -48,6 +48,13 @@ for (const [family, project] of Object.entries(projects)) {
 }
 const hdr = await readFile(`references/${projects.hand}/public/hdri/spruit_sunrise.hdr`);
 await writeFile(`${directory}/sunrise.bin`, hdr);
+for (const kind of ['color','normal','roughness','ao']) {
+  const path = `public/textures/cathedral/${kind}.jpg`;
+  const bytes = await readFile(`references/${projects.extended}/${path}`);
+  const file = `stone-${kind}.jpg`;
+  await writeFile(`${directory}/${file}`,bytes);
+  source.extended.assets[path] = {file,sha256:sha(bytes)};
+}
 inputs.engine = `
   export { Scene, Group, Matrix4, Vector3, Vector2, CatmullRomCurve3, DataTexture, HemisphereLight,
     DirectionalLight, EquirectangularReflectionMapping, LinearSRGBColorSpace, NoToneMapping } from 'three';
@@ -72,14 +79,23 @@ const result = await build({
       return {contents:original.replace('`./models/${key}.glb`',
         "new URL(`./${key.split('/').pop()}.glb`,import.meta.url).href"),loader:'js'};
     });
+    api.onLoad({filter:/StoneTextures\.js$/}, async ({path})=>({
+      contents:(await readFile(path,'utf8')).replace(/'\.\/textures\/cathedral\/(\w+)\.jpg'/g,
+        (_,kind)=>`new URL('./stone-${kind}.jpg',import.meta.url).href`),loader:'js',
+    }));
   }}],
 });
 const outputHashes = {};
+const previousModules = existsSync(`${directory}/sources.json`)
+  ? Object.keys(JSON.parse(await readFile(`${directory}/sources.json`,'utf8')).modules) : [];
 for (const out of result.outputFiles) {
   const file = basename(out.path).toLowerCase();
   const code = out.text.replace(/\.\/shared-[A-Z0-9]+\.mjs/g, link=>link.toLowerCase());
   await writeFile(`${directory}/${file}`,code);
   outputHashes[file] = sha(code);
+}
+for (const file of previousModules) {
+  if (/^shared-[a-z0-9]+\.mjs$/.test(file) && !outputHashes[file]) await unlink(`${directory}/${file}`);
 }
 const sources = {};
 for (const file of Object.keys(result.metafile.inputs).filter(file=>file.startsWith('references/')).sort()) {

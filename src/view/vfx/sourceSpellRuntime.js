@@ -1,0 +1,183 @@
+import * as THREE from 'three';
+
+const jobs = new Map();
+const url = file => new URL(`hd/fx-native/${file}`, document.baseURI).href;
+const load = file => import(/* @vite-ignore */ url(file + '.mjs'));
+function once(key, factory) {
+  if (!jobs.has(key)) jobs.set(key, factory().catch(error => { jobs.delete(key); throw error; }));
+  return jobs.get(key);
+}
+
+async function model(engine, file) {
+  return once(file, () => new engine.GLTFLoader().loadAsync(url(file)));
+}
+/** @returns {Promise<{engine:any,lib:any,models:object,environment:any,nodeRenderer:any,family:string,key:string}>} */
+export function loadSourceSpell(family, key) {
+  return once(`${family}/${key}`, async () => {
+    const [engine, lib] = await Promise.all([load('engine'), load(family)]);
+    const models = {};
+    if (key === 'cyber') models.serpent = lib.buildSerpentGeometry((await model(engine,'snake.glb')).scene,{ghosts:8});
+    if (key === 'drone') models.drone = lib.buildDroneRig((await model(engine,'drone.glb')).scene,{span:lib.settings.drone.size});
+    if (key === 'monowheel') models.monowheel = lib.buildMonowheelRig((await model(engine,'monowheelarmybot.glb')).scene,{height:lib.settings.monowheel.size});
+    if (key === 'phoenix') models.phoenix = lib.buildPhoenixRig(await model(engine,'phoenix_bird.glb'),{wingspan:lib.settings.phoenix.wingspan});
+    if (family === 'shots') await once('shot models', () => lib.preloadModels());
+    const environment = await once('source environment', async () => {
+      const texture = await new engine.HDRLoader().loadAsync(url('sunrise.bin'));
+      texture.mapping = engine.EquirectangularReflectionMapping;
+      return texture;
+    });
+    if (lib.frame.uEnvMap) lib.frame.uEnvMap.value = environment;
+    const nodeRenderer = family.startsWith('shots') ? (await load('nodes')).WebGPURenderer : null;
+    return {engine, lib, models, environment, nodeRenderer, family, key};
+  });
+}
+
+const silent = () => {};
+const far = new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);
+far.needsUpdate = true;
+
+// One reusable source stage per overlapping cast. Its local origin is the spell's point on the floor.
+// Source code that explicitly sets y=0 therefore also works on bridges and elevated combat rooms.
+export class SourceSpell {
+  constructor(source, group) {
+    const {engine, lib, models, family, key} = source;
+    this.source = source;
+    this.root = group;
+    this.camera = new THREE.PerspectiveCamera();
+    this.particles = new lib.ParticleEngine(group);
+    this.lights = new lib.LightPool(group);
+    this.decals = new lib.DecalSystem(group);
+    this.bursts = new lib.BurstSystem(group);
+    this.fissures = lib.FissureSystem ? new lib.FissureSystem(group) : null;
+    const environment = {
+      registerShadowCaster: material => material,
+      registerShadowCasterWithPatch(material, patch) {
+        material.onBeforeCompile = patch;
+        material.customProgramCacheKey = () => patch.toString();
+        return material;
+      },
+    };
+    this.manager = new lib.AbilityManager({scene:group,camera:this.camera,environment,models,
+      particles:this.particles,lights:this.lights,decals:this.decals,bursts:this.bursts,fissures:this.fissures,
+      shake:{add:silent,rumble:silent},flash:{trigger:silent},isShowcase:()=>true});
+    this.origin = new engine.Vector3();
+    this.forward = new engine.Vector3(0,0,1);
+    this.family = family; this.key = key;
+    this.inverse = new THREE.Matrix4();
+  }
+  start(distance) {
+    const {engine} = this.source;
+    if (this.family === 'avatar') {
+      const curve = new engine.CatmullRomCurve3([this.origin.clone(), new engine.Vector3(0,0,distance/2),new engine.Vector3(0,0,distance)]);
+      this.effect = this.manager.cast(curve,this.key);
+    } else this.effect = this.manager.cast(this.origin,this.forward,distance,this.key);
+    this.elapsed = 0;
+  }
+  view(camera,width,height) {
+    this.root.updateWorldMatrix(true,false);
+    this.camera.copy(camera,false);
+    this.inverse.copy(this.root.matrixWorld).invert();
+    this.camera.matrix.copy(this.inverse).multiply(camera.matrixWorld);
+    this.camera.matrix.decompose(this.camera.position,this.camera.quaternion,this.camera.scale);
+    this.camera.updateMatrixWorld(true);
+    const {frame} = this.source.lib;
+    frame.uResolution?.value.set(width,height);
+    if (frame.uCameraNear) frame.uCameraNear.value = camera.near;
+    if (frame.uCameraFar) frame.uCameraFar.value = camera.far;
+  }
+  advance(dt,time) {
+    const {frame} = this.source.lib;
+    frame.uTime.value = time;
+    if (frame.uDelta) frame.uDelta.value = dt;
+    if (!this.source.nodeRenderer && frame.uSceneDepth && !frame.uSceneDepth.value) frame.uSceneDepth.value = far;
+    this.manager.update(dt);
+    this.particles.flush();
+    this.decals.update(dt);
+    this.fissures?.update(dt);
+    this.bursts.update(dt);
+    this.lights.update(dt);
+    for (const entry of this.lights.lights) entry.light.visible = entry.inUse || entry.light.intensity > .01;
+    if (!this.source.nodeRenderer) this.root.traverse(o => { if (o.layers.mask === 2) o.layers.enable(0); });
+    this.elapsed += dt;
+    return this.manager.active.length > 0;
+  }
+  dispose() {
+    this.manager.dispose(); this.particles.dispose(); this.decals.dispose(); this.bursts.dispose();
+    this.fissures?.dispose(); this.lights.dispose();
+    this.root.traverse(o => {
+      o.geometry?.dispose();
+      if (Array.isArray(o.material)) o.material.forEach(m => m.dispose()); else o.material?.dispose();
+    });
+    this.root.clear();
+  }
+}
+
+// TSL materials use Three's WebGL2 node backend. It draws directly into the colour and depth
+// attachments already populated by the dungeon renderer. Map the backend's screen framebuffer
+// to the current dungeon target while leaving the spell's own offscreen passes untouched.
+export class SourceNodePass {
+  constructor() {
+    this.scene = new THREE.Scene();
+    this.scene.add(new THREE.HemisphereLight(0xefefff,0x635978,1.4));
+    const sun = new THREE.DirectionalLight(0xffeacf,2);
+    sun.position.set(7,12,5); this.scene.add(sun);
+    this.viewport = new THREE.Vector4();
+    this.scissor = new THREE.Vector4();
+    this.camera = new THREE.PerspectiveCamera();
+  }
+  init(host, Renderer) {
+    if (this.initializing || this.renderer) return;
+    const gl = host.getContext();
+    const methods = new Map();
+    const context = new Proxy(gl,{get:(target,key) => {
+      // The parent renderer owns this context and may outlive many dungeon sessions.
+      if (key === 'getExtension') return name => name === 'WEBGL_lose_context' ? null : gl.getExtension(name);
+      if (key === 'bindFramebuffer') return (point, fb) => gl.bindFramebuffer(point,fb ?? this.framebuffer ?? null);
+      const value = Reflect.get(target,key,target);
+      if (typeof value !== 'function') return value;
+      if (!methods.has(key)) methods.set(key,value.bind(target));
+      return methods.get(key);
+    }});
+    const renderer = new Renderer({canvas:document.createElement('canvas'),context,forceWebGL:true,antialias:false,alpha:true});
+    renderer.autoClear = false;
+    renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    renderer.toneMapping = THREE.NoToneMapping;
+    this.initializing = renderer.init().then(() => {
+      if (this.disposed) { renderer.dispose(); return; }
+      this.renderer = renderer;
+    }).catch(error => { this.error = error; console.error('Source spell node renderer',error); });
+  }
+  render(host, camera, stages) {
+    if (!stages.length || this.error) return;
+    this.init(host,stages[0].source.nodeRenderer);
+    const renderer = this.renderer;
+    if (!renderer) return;
+    const gl = host.getContext();
+    const previous = host.getRenderTarget(), face = host.getActiveCubeFace(), level = host.getActiveMipmapLevel();
+    const viewport = host.getViewport(this.viewport), scissor = host.getScissor(this.scissor);
+    const scissorsOn = host.getScissorTest();
+    const bounds = gl.getParameter(gl.VIEWPORT);
+    this.framebuffer = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
+    try {
+      // Both renderers cache WebGL state. Reset the host and renew the r185 backend state at the boundary.
+      host.resetState();
+      gl.bindFramebuffer(gl.FRAMEBUFFER,this.framebuffer);
+      const backend = renderer.backend;
+      backend.state = new backend.state.constructor(backend);
+      if (renderer.domElement.width !== bounds[2] || renderer.domElement.height !== bounds[3])
+        renderer.setSize(bounds[2],bounds[3],false);
+      this.camera.copy(camera,false);
+      camera.matrixWorld.decompose(this.camera.position,this.camera.quaternion,this.camera.scale);
+      this.camera.updateMatrixWorld(true);
+      this.camera.layers.enable(1);
+      for (const stage of stages) stage.manager.preRender?.(renderer, this.camera, this.camera);
+      renderer.render(this.scene,this.camera);
+    } finally {
+      this.framebuffer = null;
+      host.resetState();
+      host.setRenderTarget(previous,face,level);
+      host.setViewport(viewport); host.setScissor(scissor); host.setScissorTest(scissorsOn);
+    }
+  }
+  dispose() { this.disposed = true; this.renderer?.dispose(); }
+}

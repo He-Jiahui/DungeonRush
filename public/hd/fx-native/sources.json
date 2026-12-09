@@ -192,6 +192,22 @@
         "public/models/snake.glb": {
           "file": "snake.glb",
           "sha256": "2f77f26510efd3ffa03f8ee5cfb779b4ce0697c5343aa635ea3af32f6904989d"
+        },
+        "public/textures/cathedral/color.jpg": {
+          "file": "stone-color.jpg",
+          "sha256": "1dca8a336518ce0adca4b5cbe2ab30819c8769388f1c15278082a99f022c615a"
+        },
+        "public/textures/cathedral/normal.jpg": {
+          "file": "stone-normal.jpg",
+          "sha256": "8fd1d22eb6c7b6e4a374196c0de791f724538b8b86eb9c7a946fec1f5834cb94"
+        },
+        "public/textures/cathedral/roughness.jpg": {
+          "file": "stone-roughness.jpg",
+          "sha256": "f37850f72994458994716d084683d80611528d1685264bde3071569e8ca53489"
+        },
+        "public/textures/cathedral/ao.jpg": {
+          "file": "stone-ao.jpg",
+          "sha256": "405ab1943485560bc01cd0c6c10065195adf7ef9c554f9b24914c3311751dde6"
         }
       }
     },
@@ -698,9 +714,9 @@
   "modules": {
     "nodes.mjs": "5d8232a6b2f6a99205b95d1951f467873d799c60040e38520253da3e02dfe8f6",
     "avatar.mjs": "490377488810fb52ee580473cb51c927bd2eb343dfb719cb758148ea0edd4ded",
-    "hand.mjs": "9fd972200222c746032a4ca8e0afc3e4f4865ccb5df2a687ea8f0257dada0b2e",
+    "hand.mjs": "1f55f7851cb41a43d82876009fa47fb4b4c474b7171c4c323d003956ef0db007",
     "linear.mjs": "c58d8160edd50118878c49785df982199477a32447bba6c63f8d414dad7aabfb",
-    "extended.mjs": "0f2b8e434ac1099b65a8b4159267580bd7eeb5f9ada4853d50d06fc4a3e862dd",
+    "extended.mjs": "848a2d3bf36fe2ecc0cfa8d68d069a9a5d16ebb85ce69ccdc3096e18e6b712d6",
     "ext.mjs": "5b9f1b6c3b0de70af5ee390e2d889823cfb3f2765a2d8b3b25be013f66766dee",
     "shots.mjs": "72c28d9c22504cabb77f28721e0f0eb99bcef7ed1a3aa470cff1d945284bb0ae",
     "shots2.mjs": "c273b958e15f68505db17081961a661823b7e9e7a914455e8b19b803a61781bb",
