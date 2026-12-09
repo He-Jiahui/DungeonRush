@@ -4,6 +4,7 @@ import { createSession } from '../../src/game/session';
 import { newProfile } from '../../src/meta/profile';
 import { NetSession } from '../../src/net/netSession';
 import { parse, stringify, wireLayout, Writer } from '../../src/net/replicate';
+import { castHistory } from '../../src/net/castHistory';
 
 test('a reconnect recovers the current cast age without replaying combat events', () => {
   const session = createSession({role:'dps', dungeonId:'gw.outpost', depth:1, seed:7, partyMode:'solo'}, newProfile());
@@ -29,4 +30,13 @@ test('a reconnect recovers the current cast age without replaying combat events'
   world.emit({type:'wipe'});
   reconnect();
   assert.deepEqual(peer.world.restoredCasts, []);
+});
+
+test('a reconnect can seek through the longest measured native particle tail', () => {
+  const { world, player } = createSession({role:'dps', dungeonId:'gw.outpost', depth:1, seed:7, partyMode:'solo'}, newProfile());
+  const history = castHistory(world);
+  world.emit({type:'abilityRelease', id:player.id, abilityId:'mask.sh.ult', castId:42, yaw:0,
+    pos:{...player.pos}, aimPoint:{...player.pos}, feel:'large'});
+  assert.equal(history.at(world.time + 21.85)[0]?.age,21.85);
+  assert.deepEqual(history.at(world.time + 25),[]);
 });

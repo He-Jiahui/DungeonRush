@@ -1,4 +1,5 @@
 import type { IWorld, RestoredCast, SimEvent } from '../core/types';
+import { castDuration } from '../core/castDuration';
 
 interface Entry {
   event: RestoredCast['event'];
@@ -39,7 +40,8 @@ class CastHistory {
     });
     if (event.type === 'abilityRelease' || event.type === 'abilityStart') {
       const ability = this.world.getEntity(event.id)?.abilities.find(slot => slot.def.id === event.abilityId)?.def;
-      const seconds = event.type === 'abilityStart' ? event.castTime : Math.max(20, ability?.channel?.duration ?? 0);
+      // The longest measured native spell has 21.85 s of animation and persistent ground traces.
+      const seconds = event.type === 'abilityStart' ? event.castTime : Math.max(24, ability ? castDuration(ability) : 0);
       if (seconds > 0) this.entries.push({ event: structuredClone(event), at: now, expires: now + seconds, channel: !!ability?.channel });
     }
   }
