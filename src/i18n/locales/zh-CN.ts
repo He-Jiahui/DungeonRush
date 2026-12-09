@@ -1164,6 +1164,7 @@ export const zhCN = {
     "intro.party": "队伍",
     "intro.fiveSeatParty": "携 4 名同伴出战",
     "intro.solo": "单人",
+    "intro.lanSeats": "玩家 {humans} 人 · 电脑同伴 {companions} 人",
     "intro.affixes": "词缀",
     "intro.theClockStartsWhenThe": "队伍出发后开始计时。最终守护者：{bossName}。",
     "pause.settings": "设置",

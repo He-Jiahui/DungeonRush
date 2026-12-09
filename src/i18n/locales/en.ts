@@ -1157,6 +1157,7 @@ export const en = {
 
   'intro.party': "Party",
   'intro.fiveSeatParty': "You + 4 companions",
+  'intro.lanSeats': "Players {humans} · AI {companions}",
   'intro.solo': "Solo",
   'intro.affixes': "Affixes",
   'intro.theClockStartsWhenThe': "The clock starts when the party moves out. Final guardian: {bossName}.",

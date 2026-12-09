@@ -16,6 +16,11 @@ export function buildIntro(ctx: UiCtx, session: ISessionView, onEnter: () => voi
   const run = session.run;
   const info = run.info;
   const route = routeBrief(info.id);
+  const members = session.world.party(true);
+  const humans = members.filter(member => member.kind === 'player').length;
+  const partyLabel = session.networked
+    ? tr('intro.lanSeats', { humans, companions: members.length - humans })
+    : tr(session.options.partyMode === 'party' ? 'intro.fiveSeatParty' : 'intro.solo');
   const cls = classDefOf(ctx, session.options.classKey, session.options.role) ?? ctx.app.meta.getClass(session.options.role);
   const enter = h('button', {
     class: 'dr-btn dr-btn-primary dr-enter', type: 'button', 'data-autofocus': '',
@@ -46,7 +51,7 @@ export function buildIntro(ctx: UiCtx, session: ISessionView, onEnter: () => voi
     h('div', null, h('small', null, tr('intro.timeLimit')), h('b', null, fmtClock(run.timeLimit))),
     h('div', null, h('small', null, tr('intro.deathLimit')), h('b', null, String(run.deathLimit))),
     h('div', null, h('small', null, tr('ui.class')), h('b', { class: 'dr-role-ink' }, iconArt('class.crest.' + cls.key, () => roleGlyph(session.options.role)), ' ', className(cls)), h('small', null, roleLabel(session.options.role))),
-    h('div', null, h('small', null, tr('intro.party')), h('b', null, session.options.partyMode === 'party' ? tr('intro.fiveSeatParty') : tr('intro.solo'))),
+    h('div', null, h('small', null, tr('intro.party')), h('b', null, partyLabel)),
   ),
   run.affixes.length > 0 && h('h3', { class: 'dr-h3' }, tr('intro.affixes')),
   run.affixes.length > 0 && affixes,
