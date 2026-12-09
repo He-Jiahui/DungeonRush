@@ -59,10 +59,12 @@ export class Announcer {
     this.callouts = [];
   }
 
+  /** A pre-empted task card is useful only while that same task is still open. */
   dismiss(key: MsgKey): void {
-    this.queue = this.queue.filter(req => req.key !== key);
+    this.queue = this.queue.filter(q => q.key !== key);
     if (this.current?.key === key) {
       this.current = null;
+      this.bannerLeft = 0;
       show(this.banner, false);
     }
   }

@@ -22,7 +22,8 @@ import { en } from '../i18n/locales/en';
 import { zhCN } from '../i18n/locales/zh-CN';
 import { contentManifest } from '../i18n/content';
 installContent();
-export const RULES_REVISION = 10;
+// Combined host rejects recordings from standalone pledge-reach revision 10 and task-guidance revision 11.
+export const RULES_REVISION = 12;
 export const rulesFingerprint = (revision = RULES_REVISION) =>
   hashString(
     JSON.stringify([

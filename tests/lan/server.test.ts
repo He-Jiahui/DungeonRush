@@ -5,7 +5,7 @@ import { startHost } from '../../src/server/transport';
 import { Room } from '../../src/server/lobby';
 import { privateAddress } from '../../src/server/addresses';
 import { parseCli } from '../../src/server/cli';
-import { replay } from '../../src/server/runHost';
+import { replay, RunHost } from '../../src/server/runHost';
 import { catalogHash, contentHash } from '../../src/net/contentHash';
 import {seatBuild, summaryFromProfile } from '../../src/meta/summary';
 import { newProfile } from '../../src/meta/profile';
@@ -451,15 +451,22 @@ test('accepting a swap replaces both builds and both bags before the gear plan f
   assert.deepEqual([entity.loadout.a1,entity.loadout.a2,entity.loadout.a3,entity.loadout.a4],skills);
 });
 
-test('revision 10 host refuses otherwise identical earlier rules',async()=>{
+test('combined interaction rules reject earlier hosts and recorded inputs',async()=>{
   const {RULES_REVISION,rulesFingerprint}=await import('../../src/net/contentHash');
-  const room=new Room(opts(),()=>0);assert.equal(RULES_REVISION,10);
+  const room=new Room(opts(),()=>0);assert.equal(RULES_REVISION,12);
   assert.equal(room.join({...hello('Earlier rules'),contentHash:rulesFingerprint(2)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 6'),contentHash:rulesFingerprint(6)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 5'),contentHash:rulesFingerprint(5)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 4'),contentHash:rulesFingerprint(4)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 7'),contentHash:rulesFingerprint(7)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 8'),contentHash:rulesFingerprint(8)},()=>{}),'version');
-  assert.equal(room.join({...hello('Earlier rules 9'),contentHash:rulesFingerprint(9)},()=>{}),'version');
+  const record = new RunHost({ dungeonId: 'dg.steppe', depth: 1, seed: 264, role: 'tank', partyMode: 'party' }, [
+    { seat: 'tank', classKey: 'tank', summary: summaryFromProfile(newProfile(), 'tank') },
+  ], true).record!;
+  for (const previous of [9, 10, 11]) {
+    const hash = rulesFingerprint(previous);
+    assert.equal(room.join({ ...hello('Earlier interactions'), contentHash: hash }, () => {}), 'version');
+    assert.throws(() => replay({ ...record, hash }), /Recording version mismatch/);
+  }
   assert.equal(typeof room.join(hello('Current rules'),()=>{}),'number');
 });
