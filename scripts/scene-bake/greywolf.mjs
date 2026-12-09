@@ -43,6 +43,17 @@ const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source])
     // This is a catalogue key, built entirely from relative path components.
     source = replaceOnce(source, "'class/'+classId+'/skill/'+id", "['class',classId,'skill',id].join('/')");
   }
+  if (id === '__m145_tips_catalog_js') {
+    // The HUD needs the event keys, variables and text. These two fields
+    // describe where a tip was authored for the donor's configuration panel.
+    source = source.replace(/^(\s*)\{("id":"[^"\n]+",.*)\}(,?)$/gm, (row, indent, fields, comma) => {
+      const tip = JSON.parse(`{${fields}}`);
+      if (!Object.hasOwn(tip, 'condition') || !Object.hasOwn(tip, 'source')) return row;
+      delete tip.condition;
+      delete tip.source;
+      return `${indent}${JSON.stringify(tip)}${comma}`;
+    });
+  }
   if (id === entries.createGfx) {
     source = replaceOnce(source, 'const renderer = new THREE.WebGLRenderer(', 'const renderer = opts.renderer || new THREE.WebGLRenderer(');
     source = replaceOnce(source, 'renderer.dispose();', 'renderer.shadowMap.render = smRender;\n      if (!opts.renderer) renderer.dispose();');
