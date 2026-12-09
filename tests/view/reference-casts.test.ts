@@ -59,3 +59,22 @@ test('remote release events place actual cast dimensions, and cancellation clean
   assert.equal(parent.children.length,0);
   layer.dispose();
 });
+
+test('a full LAN snapshot catches up a cast once and a matching release continues its windup',()=>{
+  const world={getEntity:(id:number)=>({id,pos:{x:2,z:3}}),restoredCasts:[] as NonNullable<WorldView['restoredCasts']>} as unknown as WorldView;
+  const settings=defaultSettings();
+  const root=new THREE.Group(),layer=new ReferenceCasts(root,()=>0,new ClarityGovernor());
+  const start={type:'abilityStart',id:1,castId:317,abilityId:'mage.ss.trailing',yaw:0,castTime:.5,interruptible:true,telegraph:null} as const;
+  const release={type:'abilityRelease',id:1,castId:317,abilityId:start.abilityId,yaw:.7,pos:{x:2,z:3},aimPoint:{x:3,z:8},feel:'large'} as const;
+  const resumed={...world,restoredCasts:[{event:start,age:.2}]};
+  layer.update(.01,resumed,settings);
+  const group=root.children.find(c=>c.userData.source);
+  assert.ok(group);
+  layer.handle(release,resumed,1,settings);
+  layer.update(.01,{...world,restoredCasts:[{event:release,age:.4}]},settings);
+  assert.equal(root.children.filter(c=>c.userData.source).length,1);
+  assert.equal(group.rotation.y,.7);
+  layer.handle({type:'wipe'},world,1,settings);
+  assert.equal(root.children.length,0);
+  layer.dispose();
+});

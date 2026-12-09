@@ -43,7 +43,10 @@ const code = (await build({stdin:{contents:`
     cam.position.set(-17,6,6);cam.lookAt(0,1,3);cam.updateMatrixWorld();
     const side=await frame();
     if(layer.nodes.error)throw layer.nodes.error;
-    return {id,front,side,blocked,glError:gl.getContext().getError(),stages:[...layer.casts].filter(c=>!!c.stage).length};
+    const result={id,front,side,blocked,glError:gl.getContext().getError(),stages:[...layer.casts].filter(c=>!!c.stage).length};
+    let lifetime=time;
+    while(layer.casts.size && lifetime<30) {layer.update(1/30,world,clock);lifetime+=1/30;}
+    return {...result,lifetime,retired:layer.casts.size===0};
   };`,resolveDir:resolve('.')},bundle:true,format:'esm',write:false,logLevel:'silent'})).outputFiles[0].contents;
 const server=createServer(async (req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
@@ -74,6 +77,7 @@ try {
       results.push(result);console.log(JSON.stringify(result));
       assert.ok(result.stages===1&&result.front>0&&result.side>0,id+' produced no three-dimensional effect');
       assert.ok(result.blocked<result.front,id+' failed opaque foreground occlusion');
+      assert.ok(result.retired,id+' did not retire within 30 seconds');
       assert.equal(result.glError,0,id);assert.equal(errors.length,0,errors.join('\n').slice(0,1600));
     } catch(error) {failures.push([id,String(error),errors]);console.error(id,String(error).slice(0,800));}
     await writeFile('playtest-out/native-casts/check.json',JSON.stringify({results,failures},null,2));

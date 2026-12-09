@@ -1,34 +1,36 @@
 # DungeonRush 正式战斗技能演出
 
-七个上游项目合计 56 个主演出，每个演出都绑定到一个可装备或可由连招触发的职业技能，覆盖 12 个职业。[逐项技能与投放位置](catalogue.mjs) · [游戏端绑定](../../src/view/vfx/referenceBindings.json)
+七个原作提供 56 个独立技能演出，绑定到 12 个职业的正式动作。其他职业技能按施放形状、元素、引导和动作标签匹配同一套演出。角色、冷却、扣费、命中和伤害由 DungeonRush 战斗模拟决定。[完整映射](catalogue.mjs)
 
-| 来源 | 主演出 | 正式战斗中的用法 |
+| 来源 | 演出数量 | 代表技能 |
 |---|---:|---|
-| AvatarCastingAbilitiesThreeJS | 4 | 火、水、土、风沿技能瞄准方向释放 |
-| HandCastAbilityThreeJS | 9 | 直线、定点和召唤演出，对应已有技能键及目标 |
-| LinearAbiltyCastingThreeJS | 6 | 飞弹、光束、落点和地面场 |
-| LinearAbiltyCastingExtendedThreeJS | 10 | 召唤、毒雾、引力、地刺和多段打击 |
-| LinearAbilityExtThreeJS | 7 | 火冠、地刺、门、环和法阵 |
-| VFXPlaygroundGen2ThreeJS | 10 | 各职业大招与范围技能 |
-| VFXPlayground2Gen2ThreeJS | 10 | 引力场、剑雨、漩涡与职业大招 |
+| AvatarCastingAbilitiesThreeJS | 4 | 沿施法方向延伸的火、水、土、风 |
+| HandCastAbilityThreeJS | 9 | 凤凰、独轮机械、无人机 |
+| LinearAbiltyCastingThreeJS | 6 | 光束、冰刺与陨石 |
+| LinearAbiltyCastingExtendedThreeJS | 10 | 蛇形闪电、毒雾与装甲 |
+| LinearAbilityExtThreeJS | 7 | 火门与环形法阵 |
+| VFXPlaygroundGen2ThreeJS | 10 | 霜晶爆发、飞鲸与棱镜教堂 |
+| VFXPlayground2Gen2ThreeJS | 10 | 引力场、剑雨与漩涡 |
 
-## 三招实机对照
+## 渲染与联机
 
-- **Nova Beam → Trailing Star**。原作的六套 GLSL pass、螺旋带、冲击环、管面与默认 uniform 从本地源码导出。游戏端以实际瞄准朝向和 26 米直线定位，用 0.5 秒施法和实际释放事件驱动手中光球、放射、灼烧、收束。普通材质版本在低画质或资源尚未到达时使用。
-- **Event Horizon → Gravity Well**。按上游 6.30 秒时间线的坍缩、停顿、白洞和冲击波比例映射到正式 4 秒地面场，最大半径 5 米。三维黑核、吸积环及冲击壳与上游画面帧叠加。
-- **Cryo Dendrite Nova → Whiteout**。上游 2048 像素程序化霜纹提供三层枝脉遮罩，配合六簇共 48 枚实例冰晶、冰穹、中心光核和上游碎裂帧，在 8 米半径内随 4 秒引导展开。中断会即时收束该施法者的表现。
+`ReferenceCasts` 从本地模拟和联机事件接收施法者、施法序号、朝向和落点。原作 `AbilityManager` 驱动模型、材质、粒子、灯光、地面痕迹和完整时间线。已有读条与打断逻辑驱动引导状态，原版光束在正式释放点结束蓄力。重连时根据权威快照中的阶段和经过时间恢复演出。
 
-其余 53 招使用各自的上游模型、材质、粒子和时间线，在隔离舞台逐帧渲染为 16 帧图集。游戏端按角色技能、瞄准点与模拟时钟播放摄影机朝向的图层。因此，任意视角的立体遮挡与远近视差会与原作场景有差异。Cyber Serpent 的几何输入换成了程序化蛇形，单轮机器人和无人机沿用源代码可在缺少外部模型时绘制的部分。摄像头手势、演示沙盒输入、编辑器和移动载具操作属于上游交互模式。
+五组 GLSL 特效挂入场景。两组 TSL 特效通过 Three.js r185.1 的 WebGL2 节点后端绘制，使用地下城当前颜色与深度缓冲。GLB、程序化纹理、Rock030 石材和原作 HDR 随游戏分包。各法术首次用到的源码、模型和材质按需加载。[发布来源与校验值](../../public/hd/fx-native/sources.json)
 
-## 构建与核验
+## 构建与验证
+
+普通构建使用已提交的模块和资源。从原作重新生成时，将七个工程检出到 `references` 对应目录后运行：
 
 ```sh
-node scripts/reference-fx/beam.mjs
-node scripts/reference-fx/bake.mjs
-node --import tsx --test tests/view/reference-casts.test.ts
-node scripts/reference-fx/proof.mjs
+npm ci --prefix scripts/reference-fx
+node scripts/reference-fx/source-runtime.mjs
 ```
 
-烘焙读取 `references` 当前检出版本。每项预设在职业包 JSON 中记录 `source`、`revision`、`key`、`ability` 和源工程参数。标准游戏构建直接使用已烘焙资源。图集和预设由当前职业和实际遇到的队友技能按需加载，低画质使用常驻职业表现与三招轻量三维版。局域网接收端消费已有施法、释放、中断、死亡等事件。
+下列命令验证所有正式技能的可达性、联网阶段恢复和逐招 GPU 输出。浏览器检查的两台镜位和不透明挡墙位于同一个渲染目标，结果输出到 `playtest-out/native-casts/check.json`。使用 `PLAYTEST_BROWSER` 可以指定本机 Chromium 路径。
 
-实机脚本在 Emberfall 里通过 `tryUseAbility` 释放上述三招，生成 12 张分阶段 PNG 及 [`comparison.html`](../../playtest-out/reference-fx/comparison.html)。五人测试通过生产客户端的事件入口重放同屏释放，在 [`measurements.json`](../../playtest-out/reference-fx/measurements.json) 写入测试视口、GPU、浏览器、样本数、中位数及 p95。`PLAYTEST_BROWSER` 可以指定 Chromium 可执行文件。
+```sh
+node --import tsx --test tests/view/reference-casts.test.ts
+node scripts/reference-fx/check-native.mjs
+node scripts/reference-fx/check-native.mjs mage.ss.trailing mage.ss.well mage.hf.ult
+```

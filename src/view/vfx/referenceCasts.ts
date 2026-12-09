@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { allClasses, getAbility, hasAbility } from '../../core/registry';
+import { allClasses, getAbility, getStatus, hasAbility } from '../../core/registry';
 import type { Settings, SimEvent, Vec2, WorldView } from '../../core/types';
 import type { GroundFn } from '../ground';
 import type { ClarityGovernor } from '../clarity';
@@ -36,11 +36,14 @@ export function sourceForAbility(id:string):Source|undefined {
 
 export function referenceLifetime(id:string) {
   const ability = getAbility(id);
-  return ability.channel?.duration ?? Math.max(ability.recovery,1);
+  const durations = ability.effects.map(e=>e.type==='status' ? getStatus(e.status).duration :
+    'duration' in e && typeof e.duration==='number' ? e.duration : 0);
+  return ability.channel?.duration ?? Math.max(ability.recovery,1,...durations);
 }
 interface LiveCast {
   id:string; actor:number; castId?:number; channel:boolean; placement:string; group:THREE.Group;
   stage?:SourceSpell; elapsed:number; stopped:boolean; released:boolean; duration:number; tail:number;
+  recalled?:boolean;
 }
 export class ReferenceCasts {
   private readonly casts = new Set<LiveCast>();
@@ -50,6 +53,7 @@ export class ReferenceCasts {
   private readonly size = new THREE.Vector2();
   private clock = 0;
   private frame = -1;
+  private restored?:WorldView['restoredCasts'];
   constructor(private parent:THREE.Object3D, private ground:GroundFn, _clarity:ClarityGovernor) {
     this.surface.geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0,0,0,0,0,0],3));
     this.surface.frustumCulled = false;
@@ -90,8 +94,12 @@ export class ReferenceCasts {
     this.casts.delete(cast);
     if (!this.casts.size) this.surface.removeFromParent();
   }
-  handle(ev:SimEvent, world:WorldView, _player:number, settings:Settings) {
-    if (ev.type === 'wipe') { this.reset(); return; }
+  handle(ev:SimEvent, world:WorldView, _player:number, settings:Settings, age=0) {
+    if (ev.type === 'wipe') {
+      for (const cast of this.casts) this.remove(cast);
+      this.restored=world.restoredCasts;
+      return;
+    }
     if (ev.type === 'death' || ev.type === 'despawn' || ev.type === 'interrupted' || ev.type === 'abilityEnd') {
       for (const cast of this.casts) {
         if (cast.actor !== ev.id || ('abilityId' in ev && ev.abilityId !== cast.id)) continue;
@@ -103,13 +111,24 @@ export class ReferenceCasts {
     }
     if (ev.type !== 'abilityStart' && ev.type !== 'abilityRelease') return;
     const source = sourceForAbility(ev.abilityId), actor = world.getEntity(ev.id);
-    if (!source || !actor) return;
-    if (ev.type === 'abilityStart') {
+    if (!source || (ev.type==='abilityStart' && !actor)) return;
+    const released = ev.type==='abilityRelease';
+    if (!released && !(ev.castTime>0 && source.family==='linear' && source.key==='beam')) {
       this.preload('',[ev.abilityId]);
       return;
     }
-    if (ev.castId !== undefined && [...this.casts].some(c => c.castId === ev.castId && c.actor === ev.id)) return;
-    const at:Vec2 = source.placement === 'ground' || source.placement === 'target' ? ev.aimPoint : ev.pos;
+    const at:Vec2 = released ? (source.placement === 'ground' || source.placement === 'target' ? ev.aimPoint : ev.pos) : actor!.pos;
+    const current = [...this.casts].find(c=>c.actor===ev.id && c.id===ev.abilityId &&
+      (ev.castId!==undefined ? c.castId===ev.castId : !c.released));
+    if (current) {
+      if (current.released===released) current.elapsed = Math.max(current.elapsed,age);
+      if (released && !current.released) {
+        current.released=true; current.elapsed=age; current.duration=referenceLifetime(current.id);
+        current.group.position.set(at.x,this.ground(at.x,at.z)+.025,at.z);
+        current.group.rotation.y=ev.yaw;
+      }
+      return;
+    }
     const ability = getAbility(ev.abilityId);
     const group = new THREE.Group();
     group.name = `Reference cast ${ev.abilityId}`;
@@ -117,7 +136,7 @@ export class ReferenceCasts {
     group.rotation.y = ev.yaw;
     group.userData.source = `${source.family}/${source.key}`;
     const cast:LiveCast = {id:ev.abilityId, actor:ev.id, castId:ev.castId, group, channel:!!ability.channel,
-      elapsed:0, stopped:false, released:true, placement:source.placement, duration:referenceLifetime(ev.abilityId),tail:0};
+      elapsed:age, stopped:false, released, placement:source.placement, duration:released?referenceLifetime(ev.abilityId):ev.castTime,tail:0};
     this.parent.add(group);
     this.casts.add(cast);
     if (!this.surface.parent) this.parent.add(this.surface);
@@ -129,34 +148,48 @@ export class ReferenceCasts {
       if (lib.nodeRenderer) this.nodes.scene.environment = lib.environment;
       cast.stage = new SourceSpell(lib,root);
       cast.stage.start(source.placement === 'line' ? Math.max(ability.range,1.5) : 0);
-      // The release is authoritative even when the first asset fetch spans several simulation ticks.
-      for (let t=0; t<cast.elapsed; t+=1/30) {
-        cast.stage.advance(Math.min(1/30,cast.elapsed-t),this.clock-cast.elapsed+t);
-      }
       if (settings.reduceFlash && lib.lib.frame.uGlobalGlow) lib.lib.frame.uGlobalGlow.value = .38;
+      this.seek(cast);
     }).catch(error => { this.remove(cast); console.error(`Start spell ${cast.id}`, error); });
+  }
+  private seek(cast:LiveCast) {
+    const stage=cast.stage!;
+    const charge = stage.family==='linear' && stage.key==='beam' ? stage.source.lib.settings.beam.charge : 0;
+    const target = cast.released ? charge+cast.elapsed : charge*Math.min(.999,cast.elapsed/cast.duration);
+    while(stage.elapsed + 1e-6 < target) {
+      const dt=Math.min(1/30,target-stage.elapsed);
+      if (!cast.recalled && stage.elapsed>=cast.duration) {
+        cast.recalled=true;
+        if (stage.effect?.recall) stage.effect.recall();
+        else stage.effect?.dismiss?.();
+      }
+      if (!stage.advance(dt,this.clock-target+stage.elapsed+dt)) cast.tail += dt;
+      if (cast.tail>=1.5) {this.remove(cast);return;}
+    }
   }
   update(dt:number, world:WorldView, settings:Settings) {
     this.clock += dt;
+    if(world.restoredCasts && this.restored!==world.restoredCasts) {
+      this.restored=world.restoredCasts;
+      for(const entry of this.restored) this.handle(entry.event,world,0,settings,entry.age);
+    }
     for (const cast of this.casts) {
       cast.elapsed += dt;
-      if (cast.placement === 'self') {
+      if (!cast.released || cast.placement === 'self') {
         const p = world.getEntity(cast.actor)?.pos;
         if (p) cast.group.position.set(p.x,this.ground(p.x,p.z)+.025,p.z);
       }
       const stage = cast.stage;
       if (!stage) {
-        if (cast.elapsed > 12 || typeof document === 'undefined' && cast.elapsed >= cast.duration) this.remove(cast);
+        if (typeof document === 'undefined' && cast.elapsed >= cast.duration) this.remove(cast);
         continue;
       }
       const frame = stage.source.lib.frame;
       if (frame.uGlobalGlow) frame.uGlobalGlow.value = settings.reduceFlash ? .38 : 1;
-      if (stage.effect?.recall && cast.elapsed >= cast.duration) stage.effect.recall();
-      if (!stage.advance(dt,this.clock)) cast.tail += dt;
-      if (cast.tail >= 1.5) this.remove(cast);
+      this.seek(cast);
     }
   }
-  reset() { for (const cast of this.casts) this.remove(cast); }
+  reset() { for (const cast of this.casts) this.remove(cast); this.restored=undefined; }
   dispose() {
     this.reset(); this.nodes.dispose(); this.surface.removeFromParent();
     this.surface.geometry.dispose(); this.surface.material.dispose();
