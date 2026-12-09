@@ -120,7 +120,8 @@ test('telegraphs resolve and projectile fans are covered by their cone', () => {
   const origin = { x: 0, z: 0 };
   for (const a of allAbilities().filter((x) => x.id.startsWith('boss.') && x.castTime > 0)) {
     if (a.telegraph === 'none') {
-      const scripted = a.effects.every((e) => e.type === 'custom');
+      // A pattern advertises its individual zones, each checked by the live honesty monitor.
+      const scripted = a.effects.every((e) => e.type === 'custom' || e.type === 'hazardPattern');
       assert.ok(scripted || a.tags?.includes('signature'), a.id + ': no telegraph is only allowed for scripted patterns and signature casts');
       continue;
     }

@@ -1,4 +1,5 @@
 import { AIM, WEAK_LINK, markedMember } from '../mechanics/pressure';
+import { encounterTempo } from '../mechanics/encounterTempo';
 import { cue, gatheringAction } from '../sim/gathering';
 /**
  * Trash-enemy brains: one behavior tree per archetype assembled from shared leaves.
@@ -99,7 +100,8 @@ export class EnemyBB extends Blackboard {
     this.rng = world.rng.fork('brain:' + self.id);
     this.arch = arch;
     const melee = arch === 'melee' || arch === 'brute' || arch === 'guardian' || arch === 'swarm' || arch === 'leaper' || arch === 'flanker';
-    this.attackDelay = num(p, 'attackDelay', melee ? 0.6 : 0.8) * (self.tier === 'elite' ? 0.8 : 1);
+    this.attackDelay = num(p, 'attackDelay', melee ? 0.6 : 0.8) * (self.tier === 'elite' ? 0.8 : 1)
+      * encounterTempo[world.partyMode ?? 'party'].trashGap;
     this.minRange = num(p, 'minRange', arch === 'floater' ? num(p, 'hoverMin', 5) : 6);
     this.maxRange = num(p, 'maxRange', arch === 'floater' ? num(p, 'hoverMax', 9) : 13);
     this.slotWeight = num(p, 'slotWeight', 1);

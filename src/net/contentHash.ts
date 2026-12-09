@@ -1,4 +1,5 @@
 import {nativeExceptions} from '../mechanics/composition';
+import { encounterTempo } from '../mechanics/encounterTempo';
 import {density,asks} from '../mechanics/packs';
 import { patterns, overlays, recipes, recipeWeights, slipTuning } from '../mechanics/library';
 import { mechanicDecks } from '../mechanics/bindings';
@@ -28,6 +29,7 @@ export const rulesFingerprint = (revision = RULES_REVISION) =>
   hashString(
     JSON.stringify([
       revision,
+      encounterTempo,
       PARTY_SEATS,
       SEAT_DEFAULTS,
       FORMATION,

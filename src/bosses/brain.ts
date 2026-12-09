@@ -1,6 +1,7 @@
 import type { Band } from '../mechanics/library';
 import { WEAK_LINK, markedMember } from '../mechanics/pressure';
 import { combatBalance } from '../mechanics/combatBalance';
+import { encounterTempo } from '../mechanics/encounterTempo';
 /**
  * Generic boss brain: one behavior tree shared by every boss, driven by a per-boss BossScript (phases,
  * ability decks, intermissions, phase passives, soft enrage).
@@ -265,7 +266,7 @@ class BossBrain implements Brain {
     if (!p) return;
     this.passiveT -= dt;
     if (this.passiveT > 0) return;
-    this.passiveT = p.every;
+    this.passiveT = p.every * encounterTempo[this.world.partyMode ?? 'party'].floor;
     p.run(this.world, this.self, this.arena, this.passiveRuns++);
   }
 
@@ -392,7 +393,7 @@ class BossBrain implements Brain {
     if (im.pattern) {
       inter.patternT -= dt;
       if (inter.patternT <= 0) {
-        inter.patternT = im.pattern.every;
+        inter.patternT = im.pattern.every * encounterTempo[this.world.partyMode ?? 'party'].floor;
         im.pattern.run(world, self, this.arena, inter.runs++);
       }
     }
@@ -479,7 +480,7 @@ class BossBrain implements Brain {
     if (card.kind === 'melee') this.meleeStreak++;
     else this.meleeStreak = 0;
     const aggression = typeof self.custom.aggression === 'number' && self.custom.aggression > 0 ? self.custom.aggression : 1;
-    this.gap = this.script.gap / Math.max(0.25, aggression);
+    this.gap = this.script.gap * encounterTempo[world.partyMode ?? 'party'].bossGap / Math.max(0.25, aggression);
     return 'success';
   }
 

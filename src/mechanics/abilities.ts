@@ -1,6 +1,7 @@
 import { getStatus, hasAbility, registerAbilities, registerCustomEffect, registerStatuses } from '../core/registry';
 import type { AbilityDef, EffectDef, Entity, IWorld, Shape, StatusDef } from '../core/types';
 import { pattern } from './library';
+import { markAftershock } from './encounterTempo';
 import { mechanicVisuals } from './presentation';
 import { vdist } from '../core/math';
 const target: Shape = { kind: 'target' },
@@ -133,7 +134,7 @@ export const pointAbilities: AbilityDef[] = [false, true].map((boss) => ({
   moveMult: 1,
   recovery: 0,
 }));
-export const mechanicAbilities = [...builds, ...pointAbilities];
+export const mechanicAbilities = [...builds, ...pointAbilities, markAftershock];
 export function registerMechanicAbilities() {
   if (hasAbility('ai.point')) return;
   registerAbilities(mechanicAbilities);

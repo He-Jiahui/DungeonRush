@@ -221,7 +221,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       const followId = eff.follow === 'caster' ? caster.id : eff.follow === 'target' ? (ctx.target ? ctx.target.id : null) : null;
       createZone(w, {
         ownerId: caster.id, team: caster.team, pos, yaw: ctx.yaw, def: eff, school: abilitySchool(ctx),
-        abilityId: ctx.abilityId, followId, amountMult: mult,
+        abilityId: eff.impactAbilityId ?? ctx.abilityId, followId, amountMult: mult,
       }, caster, serial, ctx.statusId);
       return;
     }

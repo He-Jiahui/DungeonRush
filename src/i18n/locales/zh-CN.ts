@@ -1288,6 +1288,7 @@ export const zhCN = {
     "ability:mech.005.name": "弱者印记", "ability:mech.005.description": "点名生命比例最低的队员。2.5 秒后印记必定命中，目标损失的生命越多，伤害越高。提前治疗或开盾。",
     "ability:mech.006.name": "渐起哀歌", "ability:mech.006.description": "读条后每秒震击全队，持续 3 秒。打断施法或引导；来不及打断就为队友开盾、减伤或治疗。",
     "ability:mech.007.name": "沉钟重鸣", "ability:mech.007.description": "持续 2 秒的读条不可打断。钟响时全队必定受到一次伤害，提前减伤或开盾。",
+    "ability:mech.mark-aftershock.name": "印记余震", "ability:mech.mark-aftershock.description": "首领的印记结算后，会在原地留下半径 6.5 米的符文。爆发前离开圆圈。",
     "status:st.mech.notch.description":"每次普攻使目标受到的伤害提高 8%，持续 10 秒。敌人连续 3 秒无法接近时层数消退；坦克在四层时风筝或开启减伤。",
     "status:st.mech.fray.description":"每次全队脉冲使受到的伤害提高 10%，持续 12 秒。在层数累积前终止施法。",
     "status:st.mech.rot.description":"对一至两名队员施加强力持续伤害，可净化。",

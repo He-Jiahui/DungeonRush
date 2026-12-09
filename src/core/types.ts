@@ -209,6 +209,8 @@ export interface Binding {
   cap?: number;
 }
 export interface ZoneEffect extends EffectBase {
+  /** Separate combat-log identity when a warned floor impact follows a targeted hit. */
+  impactAbilityId?: string;
   fieldCue?: 'hail'|'boundary';
   bound?: Binding;
   /** Authored wave number of a fixed sequence; presentation only, replicated with the zone. */
