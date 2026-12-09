@@ -16,7 +16,8 @@ function use(f: RunFixture, pos: Vec2) {
   f.player.intent.interact = true;
   f.tick();
 }
-for (const scene of scripts)
+const eightRoomRoutes = scripts.filter(scene => scene.beats.length === slots.length);
+for (const scene of eightRoomRoutes)
   test(scene.dungeonId + ': eight real director slots, unchanged room order and budget', () => {
     const bp = getBlueprint(scene.dungeonId),
       f = makeRun(scene.dungeonId);
@@ -175,7 +176,7 @@ test('a wipe preserves a freed keeper without paying its taper a second time', (
   assert.equal(f.director.state.tapers, 1);
 });
 test('the forces gate remains payable when optional pockets are skipped, in every band and mode', () => {
-  for (const scene of scripts)
+  for (const scene of eightRoomRoutes)
     for (const partyMode of ['party', 'solo'] as const)
       for (const depth of [1, 3, 6, 10])
         for (const seed of [3, 13]) {

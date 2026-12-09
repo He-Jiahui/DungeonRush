@@ -1,6 +1,7 @@
 import { unzlibSync } from 'fflate';
 import navigation from '../../../assets/greywolf/navigation.json';
 import solstice from '../../../assets/stonehenge/navigation.json';
+import lanternTown from '../../../assets/lanterntown/navigation.json';
 import { maps } from '../../../assets/greywolf/maps.js';
 import type { Vec2 } from '../../core/types';
 import type { LabelKey } from '../../i18n/types';
@@ -12,6 +13,7 @@ import { MOONWAKE } from './moonwake';
 const sourceMaps = [
   ...maps.map(map=>({...map,id:String(map.id),dungeonId:`gw.${map.id}`,nav:navigation[map.id as keyof typeof navigation]})),
   {id:'stonehenge-solstice',dungeonId:'scene.stonehenge-solstice',name:'Stonehenge Solstice',theme:'classic',nav:solstice},
+  {id:'lanterntown',dungeonId:'scene.lanterntown',name:'LanternTown',theme:'classic',nav:lanternTown},
 ];
 export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
   const nav=map.nav;

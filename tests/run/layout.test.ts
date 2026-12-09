@@ -31,7 +31,8 @@ test('listDungeons exposes every dungeon with its fixed name and boss names (Emb
   const list = listDungeons();
   assert.deepEqual(list.map((d) => d.id), [...DUNGEONS, 'dg.steppe', 'dg.tallowgate', 'dg.crags',
     'gw.courtyard','gw.outpost','gw.sunken_bell_mine','gw.goblin_caves','gw.goblin_caves_3x3',
-    'gw.goblin_caves_4x4','gw.goblin_caves_5x5','gw.huangquan_ferry','gw.yanluo_hall']);
+    'gw.goblin_caves_4x4','gw.goblin_caves_5x5','gw.huangquan_ferry','gw.yanluo_hall',
+    'scene.stonehenge-solstice','scene.lanterntown']);
   assert.equal(list[0].name, 'Emberfall Foundry');
   assert.equal(list[0].bossName, 'Vharn the Unquenched');
   assert.equal(list[0].minibossName, 'Kiln-Warden Dross');
@@ -40,7 +41,7 @@ test('listDungeons exposes every dungeon with its fixed name and boss names (Emb
   assert.equal(list[1].minibossName, 'The Silt Abbot');
   assert.equal(list[2].name, 'Moonwake Citadel');
   for (const d of list) {
-    if(d.id.startsWith('gw.')){
+    if(d.id.startsWith('gw.')||d.id.startsWith('scene.')){
       const l=buildLayout(d.id,42);
       assert.deepEqual(l.rooms.map(r=>r.id),['entry','relic','exit']);
       assert.equal(d.roomCount,l.rooms.length);

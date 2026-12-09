@@ -1,5 +1,8 @@
 // Explicit allowlist for shipped scenery; the Pages verifier rejects unlisted files.
 export const sceneFiles = [
+  'scenes/lantern-town-best.glb',
+  'scenes/draco_decoder.wasm',
+  'scenes/draco_wasm_wrapper.js',
   'scenes/solstice-r160.mjs',
   'scenes/contact-accents.webp',
   'scenes/drove-materials.webp',

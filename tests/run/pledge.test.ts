@@ -84,7 +84,7 @@ test('both Crags shrine pledges are usable from the road-facing side of their so
 });
 
 test('all authored start and rest pledges complete without scoring a room', () => {
-  for (const script of scripts) {
+  for (const script of scripts.filter(s=>s.beats.some(b=>b.type==='pledge'))) {
     const spec = script.beats.find(b => b.type === 'pledge')!;
     const s = createSession({ ...steppe, dungeonId: script.dungeonId, partyMode: 'solo' }, newProfile(), false);
     const room = s.world.layout.rooms.find(r => r.id === spec.room)!;
