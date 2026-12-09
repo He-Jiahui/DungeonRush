@@ -32,7 +32,8 @@ test('listDungeons exposes every dungeon with its fixed name and boss names (Emb
   assert.deepEqual(list.map((d) => d.id), [...DUNGEONS, 'dg.steppe', 'dg.tallowgate', 'dg.crags',
     'gw.courtyard','gw.outpost','gw.sunken_bell_mine','gw.goblin_caves','gw.goblin_caves_3x3',
     'gw.goblin_caves_4x4','gw.goblin_caves_5x5','gw.huangquan_ferry','gw.yanluo_hall',
-    'scene.stonehenge-solstice','scene.lanterntown','scene.unsung-vale']);
+    'scene.stonehenge-solstice','scene.lanterntown','scene.golden-line','scene.unsung-vale',
+    'scene.night-watch','scene.rune-court','scene.bending-yard']);
   assert.equal(list[0].name, 'Emberfall Foundry');
   assert.equal(list[0].bossName, 'Vharn the Unquenched');
   assert.equal(list[0].minibossName, 'Kiln-Warden Dross');

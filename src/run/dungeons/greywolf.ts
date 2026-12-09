@@ -4,6 +4,7 @@ import solstice from '../../../assets/stonehenge/navigation.json';
 import lanternTown from '../../../assets/lanterntown/navigation.json';
 import goldenLine from '../../../assets/golden-line/navigation.json';
 import unsungVale from '../../../assets/unsung-vale/navigation.json';
+import combatStages from '../../../assets/combat-stages/navigation.json';
 import { maps } from '../../../assets/greywolf/maps.js';
 import type { Vec2 } from '../../core/types';
 import type { LabelKey } from '../../i18n/types';
@@ -18,6 +19,8 @@ const sourceMaps = [
   {id:'lanterntown',dungeonId:'scene.lanterntown',name:'LanternTown',theme:'classic',nav:lanternTown},
   {id:'golden-line',dungeonId:'scene.golden-line',name:'The Golden Line',theme:'classic',nav:goldenLine},
   {id:'unsung-vale',dungeonId:'scene.unsung-vale',name:'Unsung Vale',theme:'youming',nav:unsungVale},
+  ...Object.entries(combatStages).map(([id,nav])=>({id,dungeonId:`scene.${id}`,name:
+    id==='night-watch'?'Moonlit Night Watch':id==='rune-court'?'Runic Casting Court':'Elemental Bending Yard',theme:'classic',nav})),
 ];
 export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
   const nav=map.nav;

@@ -4,6 +4,7 @@ import site from '../../../assets/stonehenge/navigation.json';
 import type { DungeonLayout } from '../../core/types';
 import { createLanternTownScene } from './lantern-town';
 import { createUnsungValeScene } from './unsung-vale';
+import { combatStage } from './combat-stage';
 import { createGoldenLineScene } from './golden-line';
 
 export interface StandaloneScene {
@@ -16,7 +17,7 @@ export function createStandaloneScene(layout: DungeonLayout, content: THREE.Scen
   if (layout.dungeonId === 'scene.golden-line') return createGoldenLineScene(layout, content, renderer);
   if (layout.dungeonId === 'scene.lanterntown') return createLanternTownScene(content, renderer);
   if (layout.dungeonId === 'scene.unsung-vale') return createUnsungValeScene(content, renderer);
-  if (layout.dungeonId !== 'scene.stonehenge-solstice') return null;
+  if (layout.dungeonId !== 'scene.stonehenge-solstice') return combatStage(layout.dungeonId.slice(6),content,renderer);
   const canvas = renderer.domElement;
   let nativeRenderer: THREE.WebGLRenderer | undefined, scene: ReturnType<typeof buildMonument> | undefined;
   let disposed = false, error: unknown;

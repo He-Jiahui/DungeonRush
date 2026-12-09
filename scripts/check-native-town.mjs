@@ -8,18 +8,20 @@ import { chromium } from 'playwright-core';
 import { build } from 'esbuild';
 
 const vale=process.argv.includes('--vale');
-const output='playtest-out/source-scenes/'+(vale?'unsung-vale':'lanterntown');
+const stageId=process.argv.find(s=>s.startsWith('--stage='))?.slice(8);
+const sceneId=stageId??(vale?'unsung-vale':'lanterntown');
+const output='playtest-out/source-scenes/'+sceneId;
 await mkdir(output,{recursive:true});
 const bundle=(await build({bundle:true,format:'esm',write:false,stdin:{resolveDir:process.cwd(),contents:`
 import * as THREE from 'three';
 import {createSession} from './src/game/session';
 import {newProfile} from './src/meta/profile';
 import {createStandaloneScene} from './src/view/scenes/standalone';
-const session=createSession({dungeonId:'${vale?'scene.unsung-vale':'scene.lanterntown'}',depth:1,role:'dps',partyMode:'solo',seed:7},newProfile());
+const session=createSession({dungeonId:'scene.${sceneId}',depth:1,role:'dps',partyMode:'solo',seed:7},newProfile());
 const r=new THREE.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true});
 r.setSize(480,320);const content=new THREE.Scene(),stage=createStandaloneScene(session.world.layout,content,r);
 const camera=new THREE.PerspectiveCamera(62,1.5,.08,1500);
-window.draw=(p)=>{camera.position.set(p.x+${vale?529:43},p.y,p.z+${vale?95:23});camera.lookAt(p.tx+${vale?529:43},p.ty,p.tz+${vale?95:23});stage.draw(camera,0);return {ready:!!content.parent,draws:r.info.render.calls,tris:r.info.render.triangles};};
+window.draw=(p)=>{camera.position.set(p.x+${stageId?41:vale?529:43},p.y,p.z+${stageId?41:vale?95:23});camera.lookAt(p.tx+${stageId?41:vale?529:43},p.ty,p.tz+${stageId?41:vale?95:23});stage.draw(camera,1/60,1);return {ready:!!content.parent,draws:r.info.render.calls,tris:r.info.render.triangles};};
 `}})).outputFiles[0].contents;
 const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;
@@ -38,8 +40,8 @@ try{
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message);});
   page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,500));}});
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
-  const shots=vale?{terrace:{x:-519,y:212.05,z:-70,tx:-485,ty:214,tz:-70},arcade:{x:-515,y:212.05,z:-82,tx:-490,ty:214,tz:-65}}:{gate:{x:-.4,y:1.65,z:34.5,tx:-1,ty:3.4,tz:15},fountain:{x:-11.25,y:1.65,z:0,tx:-1,ty:2,tz:0}};
-  await page.waitForFunction(({pose,vale})=>{const state=window.draw?.(pose);return vale?state?.ready:state?.tris>100000;},{pose:Object.values(shots)[0],vale},{timeout:240000,polling:1000});
+  const shots=stageId?{approach:{x:0,y:3,z:10,tx:0,ty:.8,tz:-3},release:{x:7,y:2,z:2,tx:0,ty:.5,tz:0}}:vale?{terrace:{x:-519,y:212.05,z:-70,tx:-485,ty:214,tz:-70},arcade:{x:-515,y:212.05,z:-82,tx:-490,ty:214,tz:-65}}:{gate:{x:-.4,y:1.65,z:34.5,tx:-1,ty:3.4,tz:15},fountain:{x:-11.25,y:1.65,z:0,tx:-1,ty:2,tz:0}};
+  await page.waitForFunction(({pose,ownRenderer})=>{const state=window.draw?.(pose);return ownRenderer?state?.ready:state?.tris>100000;},{pose:Object.values(shots)[0],ownRenderer:vale||!!stageId},{timeout:240000,polling:1000});
   const captures=[];
   for(const [name,pose]of Object.entries(shots)){
     const counters=await page.evaluate(p=>window.draw(p),pose);

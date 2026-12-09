@@ -1,5 +1,7 @@
+import combatStages from '../assets/combat-stages/files.json' with {type:'json'};
 // Explicit allowlist for shipped scenery; the Pages verifier rejects unlisted files.
 export const sceneFiles = [
+  ...combatStages,
   'scenes/unsung-vale.mjs',
   'scenes/vale-core_h.bin',
   'scenes/vale-region_h.bin',
