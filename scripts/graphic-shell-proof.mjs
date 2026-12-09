@@ -118,25 +118,27 @@ try {
     await page.goto(`http://127.0.0.1:${port}`);
     await page.waitForFunction(() => !!window.__omGame);
     await page.locator('[data-k="tab-gear"]').click();
-    await page.locator('.dr-eq-slot canvas').first().waitFor();
-    assert.equal(await page.locator('.dr-eq-slot canvas').count(), 8);
+    const gearIcons = page.locator('.dr-eq-slot .dr-item-glyph > :is(canvas,.dr-art[data-loaded])');
+    await gearIcons.nth(7).waitFor();
+    assert.equal(await gearIcons.count(), 8);
     await page.screenshot({ path: `${dir}/gear-${width}.png` });
     await page.locator('[data-k="tab-play"]').click();
     await page.locator('[data-k="start"]').first().click();
     await page.locator('.dr-enter').click();
-    await page.locator('.dr-slot-icon canvas').first().waitFor();
-    assert.equal(await page.locator('.dr-slot-icon canvas').count(), 8);
-    const checks = await page
-      .locator('.dr-actionbar .dr-skill-chip canvas')
-      .evaluateAll((els) =>
-        els
-          .filter((e) => e.getBoundingClientRect().width > 0)
-          .map((e) => ({ label: e.getAttribute('aria-label'), w: e.getBoundingClientRect().width })),
-      );
-    assert.ok(checks.length > 0 && checks.every((c) => c.label && c.w >= 14));
+    const icons = page.locator('.dr-slot-icon [data-icon^="skill."][data-loaded]');
+    await icons.nth(7).waitFor();
+    assert.equal(await icons.count(), 8);
+    const captions = page.locator('.dr-actionbar .dr-skill-tags[aria-hidden=false]');
+    assert.equal(await captions.count(), 8);
+    for (const row of await captions.all()) {
+      const words = await row.locator('.dr-skill-chip:visible').evaluateAll(els => els.map(el => ({
+        label: el.innerText.trim(), size: parseFloat(getComputedStyle(el).fontSize),
+      })));
+      assert.ok(words.length && words.every(word => word.label && word.size >= 11));
+    }
     await page.screenshot({ path: `${dir}/hud-${width}.png` });
     assert.deepEqual(errors, []);
-    console.log(`${width}px: eight slots, ${checks.length} accessible duty marks, no page errors`);
+    console.log(`${width}px: eight slots, one readable caption per slot, no page errors`);
     await page.close();
   }
 } finally {

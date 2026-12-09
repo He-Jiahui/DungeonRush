@@ -4,7 +4,7 @@ import {getStatus,hasStatusDef} from '../../core/registry';
 import {slotAction,detonationReady,readyEdge} from '../../view/cues';
 import {interactPrompt} from '../beatLabels';
 import {bossThresholds} from '../../bosses/brain';
-import {dutyGlyph,symbol,glyph} from '../glyphs';
+import {symbol,glyph} from '../glyphs';
 import { iconArt, roleArt, resourceArt } from '../iconArt';
 import {laterBossSigns,signFrame,signStrip} from '../../mechanics/signs';
 import {glyph as mechanicGlyph} from '../glyphs/mech';
@@ -14,7 +14,7 @@ import { abilityName, classText, className, entityName } from '../content';
 import type { LabelKey } from '../../i18n/types';
 import { t as tr } from '../../i18n';
 /** HUD unit frames: player frame + action bar, party frames, boss frame, target frame. */
-import type { ReplicatedEntity, ISessionView, SlotKey } from '../../core/types';
+import type { AbilityDef, ReplicatedEntity, ISessionView, SlotKey } from '../../core/types';
 import { EQUIPPED_SLOTS } from '../../core/types';
 import { spenderCosts } from '../../core/abilityTags';
 import { specsFor } from '../../core/specs';
@@ -140,30 +140,30 @@ export class PlayerHud {
     this.slotOf.clear();
     for (const s of this.slots) {
       const id = p.loadout[s.key];
-      s.ids = [];
       s.wasCooling = false;
       s.readyTimer = 0;
-      if (id) {
-        // follow the basic chain so every step maps back to the slot
-        let cur: string | undefined = id;
-        for (let guard = 0; cur && guard < 6 && !s.ids.includes(cur); guard++) {
-          s.ids.push(cur);
-          cur = findAbility(p, cur)?.comboNext;
-        }
+      const chain: AbilityDef[] = [];
+      let step = id ? findAbility(p, id) : undefined;
+      while (step && chain.length < 6 && !chain.includes(step)) {
+        chain.push(step);
+        step = step.comboNext ? findAbility(p, step.comboNext) : undefined;
       }
+      s.ids = chain.map(a => a.id);
       for (const aid of s.ids) this.slotOf.set(aid, s);
-      const def = id ? findAbility(p, id) : undefined;
+      const def = chain[0];
       s.icon.replaceChildren(abilityGlyph(def));
       // Stack chain captions in the same grid cell: switching steps never moves the bar.
-      s.steps = s.ids.map((aid, i) => {
-        const step = findAbility(p, aid);
-        const jobs=(step?.hudTags??[]).filter(tag=>tag!=='charge'&&tag!=='channel');
-        const chips=jobs.map(tag=>h('span',{class:'dr-skill-chip','aria-label':tr(`hud.role.${tag}`)},dutyGlyph(tag,tr(`hud.role.${tag}`))));
-        const timing=step?.channel?'channel':step?.hudTags?.includes('charge')?'charge':undefined;
-        const labels=(step?.hudTags??[]).map(tag=>tr(`hud.role.${tag}`));
-        return h('div', { class: 'dr-skill-tags', 'aria-hidden': String(i !== 0), 'data-timing':timing, title: step && [abilityName(step),...labels].join(' · ') }, chips,
-          chips.length>3?h('span',{class:'dr-more-wide'},tr('hud.chips.more',{n:chips.length-3})):null,
-          chips.length>2?h('span',{class:'dr-more-small'},tr('hud.chips.more',{n:chips.length-2})):null);
+      s.steps = chain.map((ability, i) => {
+        const tags = ability.hudTags ?? [];
+        const name = abilityName(ability);
+        const title = [name, ...tags.map(tag => tr(`hud.role.${tag}`))].join(' · ');
+        const words = tags.filter(tag => tag !== 'charge' && tag !== 'channel').map(tag => tr(`hud.role.${tag}`));
+        if (!words.length) words.push(name);
+        const timing = ability.channel || tags.includes('channel') ? 'channel' : tags.includes('charge') ? 'charge' : undefined;
+        return h('div', { class: 'dr-skill-tags', role: 'group', title, 'aria-label': title, 'aria-hidden': String(i !== 0), 'data-timing': timing },
+          words.map(word => h('span', { class: 'dr-skill-chip' }, word)),
+          words.length > 3 ? h('span', { class: 'dr-more-wide' }, tr('hud.chips.more', { n: words.length - 3 })) : null,
+          words.length > 2 ? h('span', { class: 'dr-more-small' }, tr('hud.chips.more', { n: words.length - 2 })) : null);
       });
       s.captions.replaceChildren(...s.steps);
       s.shownStep = 0;
