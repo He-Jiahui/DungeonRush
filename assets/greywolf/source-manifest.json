@@ -1,0 +1,1297 @@
+{
+  "input": "references/index.html",
+  "sha256": "3cdc62b300d0e6f6571bbb155a6bdbfff4230f8d21798474b111baa16fff1207",
+  "three": "0.180.0",
+  "upstreamModules": 434,
+  "normalization": "Generated text SHA-256 uses LF line endings.",
+  "maps": [
+    {
+      "id": "courtyard",
+      "name": "演武庭院",
+      "theme": "classic",
+      "builder": "buildCourtyard"
+    },
+    {
+      "id": "outpost",
+      "name": "荒原哨站",
+      "theme": "classic",
+      "builder": "buildOutpost"
+    },
+    {
+      "id": "sunken_bell_mine",
+      "name": "沉钟矿井",
+      "theme": "classic",
+      "builder": "buildMine"
+    },
+    {
+      "id": "goblin_caves",
+      "name": "哥布林洞穴 · 2×2",
+      "theme": "classic",
+      "builder": "buildGoblinCaves",
+      "size": 2
+    },
+    {
+      "id": "goblin_caves_3x3",
+      "name": "哥布林洞穴 · 3×3",
+      "theme": "classic",
+      "builder": "buildGoblinCaves",
+      "size": 3
+    },
+    {
+      "id": "goblin_caves_4x4",
+      "name": "哥布林洞穴 · 4×4",
+      "theme": "classic",
+      "builder": "buildGoblinCaves",
+      "size": 4
+    },
+    {
+      "id": "goblin_caves_5x5",
+      "name": "哥布林洞穴 · 5×5",
+      "theme": "classic",
+      "builder": "buildGoblinCaves",
+      "size": 5
+    },
+    {
+      "id": "huangquan_ferry",
+      "name": "黄泉渡",
+      "theme": "youming",
+      "builder": "buildHuangquan"
+    },
+    {
+      "id": "yanluo_hall",
+      "name": "阎罗殿",
+      "theme": "youming",
+      "builder": "buildYanluo"
+    }
+  ],
+  "outputs": {
+    "library.js": {
+      "sha256LF": "26344eccc22846fd93f99603f86a6a00bf62302fe6f2c64164fedbde5528b4da",
+      "modules": [
+        {
+          "path": "src/geo_kit.js",
+          "sourceSha256": "5cbace346ebf24ed8d1d88f531d8989974cf9e779823f281c9cdd323937b4645",
+          "outputSha256": "5cbace346ebf24ed8d1d88f531d8989974cf9e779823f281c9cdd323937b4645"
+        },
+        {
+          "path": "src/hero_face_paint.js",
+          "sourceSha256": "dab47b15ebf42e0819f61e8cf4479ee3f49423e766a0cc38df96c8b0f6d205c1",
+          "outputSha256": "dab47b15ebf42e0819f61e8cf4479ee3f49423e766a0cc38df96c8b0f6d205c1"
+        },
+        {
+          "path": "src/hero_portrait.js",
+          "sourceSha256": "50e75ebe4b0fc46141bd65ddcf054731cacd16a69e8735e18962fe3b026dffdb",
+          "outputSha256": "50e75ebe4b0fc46141bd65ddcf054731cacd16a69e8735e18962fe3b026dffdb"
+        },
+        {
+          "path": "src/loot_trial/timing.js",
+          "sourceSha256": "9bfe734921085d5257695887a1483a2f12c90ed26c95f444127f905be08f0ec8",
+          "outputSha256": "9bfe734921085d5257695887a1483a2f12c90ed26c95f444127f905be08f0ec8"
+        },
+        {
+          "path": "src/item_rarities.js",
+          "sourceSha256": "5673cc8e64a55c776607bc19ee928101140bc3447c943e1c1c8cc90b18e0935a",
+          "outputSha256": "5673cc8e64a55c776607bc19ee928101140bc3447c943e1c1c8cc90b18e0935a"
+        },
+        {
+          "path": "src/warrior_skills.js",
+          "sourceSha256": "e486fb10d06d435b320b0a4aab004e9229773c7aaa2c909aadea25a4916ebe45",
+          "outputSha256": "e486fb10d06d435b320b0a4aab004e9229773c7aaa2c909aadea25a4916ebe45"
+        },
+        {
+          "path": "src/skill_descriptions.js",
+          "sourceSha256": "e634319c269cb0bd88a1530c5c29af1f4addd857d4c8a161ad0794f51b023065",
+          "outputSha256": "993f1cba9f1fcaa579711f9c8713c899d5429d085ddc08893abd1f80d9178321"
+        },
+        {
+          "path": "src/combat_balance.js",
+          "sourceSha256": "73881de84b2e20a0fc4ed0541927635225e8c18294963b2da5719b93d62a6369",
+          "outputSha256": "73881de84b2e20a0fc4ed0541927635225e8c18294963b2da5719b93d62a6369"
+        },
+        {
+          "path": "src/soundprint.js",
+          "sourceSha256": "1b50ed539a06007c999035441cf28d2432d7a8bf1c61957e94f2d87bf5907d6a",
+          "outputSha256": "1b50ed539a06007c999035441cf28d2432d7a8bf1c61957e94f2d87bf5907d6a"
+        },
+        {
+          "path": "src/config.js",
+          "sourceSha256": "d1f259090f80d3a6810061abc4602055096bcce85d66ec3f5c4969986b79d924",
+          "outputSha256": "d1f259090f80d3a6810061abc4602055096bcce85d66ec3f5c4969986b79d924"
+        },
+        {
+          "path": "src/util.js",
+          "sourceSha256": "9954d1747263728b540551d911e3cbe85de6c3ae30f0b7e40be7f8a7f79c79ac",
+          "outputSha256": "9954d1747263728b540551d911e3cbe85de6c3ae30f0b7e40be7f8a7f79c79ac"
+        },
+        {
+          "path": "src/actor_attrs.js",
+          "sourceSha256": "6594b046deeb35637605365d6177346f000014515f687b4ac3fb369e0b368ca6",
+          "outputSha256": "6594b046deeb35637605365d6177346f000014515f687b4ac3fb369e0b368ca6"
+        },
+        {
+          "path": "src/cave_loot_defaults.js",
+          "sourceSha256": "336c91b443232f46f22206cd1e3da5e09078b931bb4efdc42628c288bc8486ac",
+          "outputSha256": "336c91b443232f46f22206cd1e3da5e09078b931bb4efdc42628c288bc8486ac"
+        },
+        {
+          "path": "src/inventory_items.js",
+          "sourceSha256": "5746614696198dc9f31037515fdd26db8de6fc764d55a8a65c44ddb6ff781ab6",
+          "outputSha256": "5746614696198dc9f31037515fdd26db8de6fc764d55a8a65c44ddb6ff781ab6"
+        },
+        {
+          "path": "src/inventory_grid.js",
+          "sourceSha256": "2d4e904fe7e8759ac0b9b2b723cdc9ffe30693ebce5ed7827a135dff57263185",
+          "outputSha256": "2d4e904fe7e8759ac0b9b2b723cdc9ffe30693ebce5ed7827a135dff57263185"
+        },
+        {
+          "path": "src/weapon_movesets.js",
+          "sourceSha256": "b51be36bd182d2b925a7d85b6b187b48231af0f7ed96b1c090b43ec486139ad4",
+          "outputSha256": "b51be36bd182d2b925a7d85b6b187b48231af0f7ed96b1c090b43ec486139ad4"
+        },
+        {
+          "path": "src/talent_catalog.js",
+          "sourceSha256": "8ac54495ab5e5f587efd8bc26bea89d5a3f338c7abf76a0042e0143c5007673a",
+          "outputSha256": "8ac54495ab5e5f587efd8bc26bea89d5a3f338c7abf76a0042e0143c5007673a"
+        },
+        {
+          "path": "src/blink_travel.js",
+          "sourceSha256": "2624f0f4a8fbed7dc45c8710f5262b0193299c56dc0d15f9bdb9e1746ce3f628",
+          "outputSha256": "2624f0f4a8fbed7dc45c8710f5262b0193299c56dc0d15f9bdb9e1746ce3f628"
+        },
+        {
+          "path": "src/projectile_kind.js",
+          "sourceSha256": "2a446c1529436c02ae9c076a673dfd0c5490c1ceab87a8504dc91dd58a5d7bd5",
+          "outputSha256": "2a446c1529436c02ae9c076a673dfd0c5490c1ceab87a8504dc91dd58a5d7bd5"
+        },
+        {
+          "path": "src/skill_effects/common.js",
+          "sourceSha256": "6bdac699558d8a613ad1d607639e2f337ff0f41bf4dd65b1d1bcf9189b36e2cc",
+          "outputSha256": "6bdac699558d8a613ad1d607639e2f337ff0f41bf4dd65b1d1bcf9189b36e2cc"
+        },
+        {
+          "path": "src/skill_effects/mage.js",
+          "sourceSha256": "a886d40cbe7c671daecc898cd29caf9a599a3162b411307f7f3da0c1c6e7edf2",
+          "outputSha256": "a886d40cbe7c671daecc898cd29caf9a599a3162b411307f7f3da0c1c6e7edf2"
+        },
+        {
+          "path": "src/skill_effects/ranger.js",
+          "sourceSha256": "6105ba38efd5805a106c9d35854b7daff61f2ab243f6dff79f3b4179877fe03a",
+          "outputSha256": "6105ba38efd5805a106c9d35854b7daff61f2ab243f6dff79f3b4179877fe03a"
+        },
+        {
+          "path": "src/skill_effects/warrior.js",
+          "sourceSha256": "0513a284226f5fc023e9fef714e60dfe96461f60a9db9c81fc932308d5464b3a",
+          "outputSha256": "0513a284226f5fc023e9fef714e60dfe96461f60a9db9c81fc932308d5464b3a"
+        },
+        {
+          "path": "src/skill_f7_fields.js",
+          "sourceSha256": "533d418ffc11a4bd408d6ca9d1871706ff2dfb6c6f0e700fdbed726c685cce88",
+          "outputSha256": "533d418ffc11a4bd408d6ca9d1871706ff2dfb6c6f0e700fdbed726c685cce88"
+        },
+        {
+          "path": "src/skill_art/status_catalog.js",
+          "sourceSha256": "e2a8e7b9fbefa695aad0406212846c6d8a7f95b029623836c0fba2333877c54c",
+          "outputSha256": "e2a8e7b9fbefa695aad0406212846c6d8a7f95b029623836c0fba2333877c54c"
+        },
+        {
+          "path": "src/skill_catalog.js",
+          "sourceSha256": "b09a20b1e13e1afc227f9b208a318de47565ec9750cb1d2dcf21d825a7053a31",
+          "outputSha256": "b09a20b1e13e1afc227f9b208a318de47565ec9750cb1d2dcf21d825a7053a31"
+        },
+        {
+          "path": "src/class_catalog.js",
+          "sourceSha256": "2c80f812c6baa93a8ae8737612e7eecfb2e6e10c5e3ef5e8b8bffa9107bbbedb",
+          "outputSha256": "2c80f812c6baa93a8ae8737612e7eecfb2e6e10c5e3ef5e8b8bffa9107bbbedb"
+        },
+        {
+          "path": "src/item_catalog.js",
+          "sourceSha256": "7598bc7ec5fae33b878feef839c4cdbedbbd7d106f2a60ecc489d6bd21091be8",
+          "outputSha256": "7598bc7ec5fae33b878feef839c4cdbedbbd7d106f2a60ecc489d6bd21091be8"
+        },
+        {
+          "path": "src/item_icon_bitmaps.js",
+          "sourceSha256": "16f3dc5ded7ee140c26bf24e629df06d16174196c8d663f5e9488c9f7c775cd4",
+          "outputSha256": "16f3dc5ded7ee140c26bf24e629df06d16174196c8d663f5e9488c9f7c775cd4"
+        },
+        {
+          "path": "src/theme.js",
+          "sourceSha256": "3a5d01e26c170199b435ce262b27ac6810cc60fa96398ba73fca285e581e1258",
+          "outputSha256": "8b21b446af50e07d7de06279ab8dd0c170da51567e164781317fff7c524a84d5"
+        },
+        {
+          "path": "src/item_signature_icons.js",
+          "sourceSha256": "ec519fa6474b56108857a36cd2afed2035fd0a58e9b7bdb2754e25877d35cde8",
+          "outputSha256": "ec519fa6474b56108857a36cd2afed2035fd0a58e9b7bdb2754e25877d35cde8"
+        },
+        {
+          "path": "src/item_icons.js",
+          "sourceSha256": "1471acff1d78dfeb780aeb519030359ac98f6832a86441cef35bb24a5dc2e22b",
+          "outputSha256": "1471acff1d78dfeb780aeb519030359ac98f6832a86441cef35bb24a5dc2e22b"
+        },
+        {
+          "path": "src/lan_npc_catalog.js",
+          "sourceSha256": "7adb302870a33d4ab9eb670daea6add5c721d7249b69f6e2c02adb5b4f817f0d",
+          "outputSha256": "7adb302870a33d4ab9eb670daea6add5c721d7249b69f6e2c02adb5b4f817f0d"
+        },
+        {
+          "path": "src/level_catalog.js",
+          "sourceSha256": "a85cab7c355acd856c7f7c6d8db2183841e8b89b2cb29eaff687fdc4f691a80c",
+          "outputSha256": "a85cab7c355acd856c7f7c6d8db2183841e8b89b2cb29eaff687fdc4f691a80c"
+        },
+        {
+          "path": "src/senses.js",
+          "sourceSha256": "1c995f8384a34236615a4152ebe4459551d46dee10724239bc3821135ccee6e0",
+          "outputSha256": "1c995f8384a34236615a4152ebe4459551d46dee10724239bc3821135ccee6e0"
+        },
+        {
+          "path": "src/physics.js",
+          "sourceSha256": "19ee52fd679501e65b5548ab293be4b3282ef3e630d2aadd35442f61ff1e36d4",
+          "outputSha256": "19ee52fd679501e65b5548ab293be4b3282ef3e630d2aadd35442f61ff1e36d4"
+        },
+        {
+          "path": "src/char_parts.js",
+          "sourceSha256": "e67524e31ec247d66cc3a8146b00f85c8f50cf56fbef06228a478436f16c7780",
+          "outputSha256": "e67524e31ec247d66cc3a8146b00f85c8f50cf56fbef06228a478436f16c7780"
+        },
+        {
+          "path": "src/class_art/ready_pose.js",
+          "sourceSha256": "3680862477eaff97ad690c5b2b74637ed1bc993c65ed496d0f7974083cdbe38d",
+          "outputSha256": "3680862477eaff97ad690c5b2b74637ed1bc993c65ed496d0f7974083cdbe38d"
+        },
+        {
+          "path": "src/skill_art/body_pose.js",
+          "sourceSha256": "e7b062e601458292b52d812c30f1b4af10bca53a0c3d3543f4bb5925fac8bbf0",
+          "outputSha256": "e7b062e601458292b52d812c30f1b4af10bca53a0c3d3543f4bb5925fac8bbf0"
+        },
+        {
+          "path": "src/class_art/human_arm.js",
+          "sourceSha256": "91632100863b9707329dccdfa16e84314a606c4f56c0dfef8df4e9f2d492827b",
+          "outputSha256": "91632100863b9707329dccdfa16e84314a606c4f56c0dfef8df4e9f2d492827b"
+        },
+        {
+          "path": "src/longsword_model.js",
+          "sourceSha256": "5b93134d50aea81107b540cbbb0a1a6026a1cc4d4b064640bead89688f2dfc24",
+          "outputSha256": "5b93134d50aea81107b540cbbb0a1a6026a1cc4d4b064640bead89688f2dfc24"
+        },
+        {
+          "path": "src/human_arm_ik.js",
+          "sourceSha256": "6f4bac6995869499ec1fec623b43ab5cc0d062cb7e44af2150974e067c5c7c93",
+          "outputSha256": "6f4bac6995869499ec1fec623b43ab5cc0d062cb7e44af2150974e067c5c7c93"
+        },
+        {
+          "path": "src/longsword_support_arm.js",
+          "sourceSha256": "cb23e39f322afff0c93c24e20f04ac6b521346b2b68dd755bf16f8b896378f91",
+          "outputSha256": "cb23e39f322afff0c93c24e20f04ac6b521346b2b68dd755bf16f8b896378f91"
+        },
+        {
+          "path": "src/longsword_grip.js",
+          "sourceSha256": "61b3f2c99d539f77372abd4e1a1bfbbcc1dfb8fb1adf42e3a55e27bd8ad76e8f",
+          "outputSha256": "61b3f2c99d539f77372abd4e1a1bfbbcc1dfb8fb1adf42e3a55e27bd8ad76e8f"
+        },
+        {
+          "path": "src/class_art/hold.js",
+          "sourceSha256": "3c266613dea6007b63e16e4ae14390e760e1b58c5bf5777e9615a201baab4140",
+          "outputSha256": "3c266613dea6007b63e16e4ae14390e760e1b58c5bf5777e9615a201baab4140"
+        },
+        {
+          "path": "src/skill_art/choreography.js",
+          "sourceSha256": "3a35e173de12889a690d24f5564e8f88a946a8a413957abfb0871a938b406a6b",
+          "outputSha256": "3a35e173de12889a690d24f5564e8f88a946a8a413957abfb0871a938b406a6b"
+        },
+        {
+          "path": "src/melee_segment.js",
+          "sourceSha256": "d0c7e1d517a2db89a9fa15f89c71a31702c90237809e82756dcba1d274e02d81",
+          "outputSha256": "d0c7e1d517a2db89a9fa15f89c71a31702c90237809e82756dcba1d274e02d81"
+        },
+        {
+          "path": "src/extraction_routes.js",
+          "sourceSha256": "118d1ae169804683d99aa0ae8f3289484fcbe9b284c1fda51f44213bd43753f9",
+          "outputSha256": "118d1ae169804683d99aa0ae8f3289484fcbe9b284c1fda51f44213bd43753f9"
+        },
+        {
+          "path": "src/mine_layout.js",
+          "sourceSha256": "948f996a65bdd5b0254fface812231f72e32c2f1ef254bcf557fb311d2e6af09",
+          "outputSha256": "948f996a65bdd5b0254fface812231f72e32c2f1ef254bcf557fb311d2e6af09"
+        },
+        {
+          "path": "src/mine_dressing.js",
+          "sourceSha256": "2cd3ed3e6fefb9450cac75b2232c4dd73f7bd4b568e607d370b2bb3fd9012f56",
+          "outputSha256": "2cd3ed3e6fefb9450cac75b2232c4dd73f7bd4b568e607d370b2bb3fd9012f56"
+        },
+        {
+          "path": "src/greatsword_tempo.js",
+          "sourceSha256": "9a577858251fd3218167d320d385cde8c1e33b3d520f3045a3fa29d437f7f15b",
+          "outputSha256": "9a577858251fd3218167d320d385cde8c1e33b3d520f3045a3fa29d437f7f15b"
+        },
+        {
+          "path": "src/skill_art/warrior_motion.js",
+          "sourceSha256": "d7fbaef0fab4d482cbd317c78bbcc7ea5d83e61e7ec1acf416108ff40802379a",
+          "outputSha256": "d7fbaef0fab4d482cbd317c78bbcc7ea5d83e61e7ec1acf416108ff40802379a"
+        },
+        {
+          "path": "src/skill_art/warrior_timing.js",
+          "sourceSha256": "a0a8fa2672185f84d445a80150f2870f6d581bf441dd52fa31664fac46dabe23",
+          "outputSha256": "a0a8fa2672185f84d445a80150f2870f6d581bf441dd52fa31664fac46dabe23"
+        },
+        {
+          "path": "src/longsword_execute_pose.js",
+          "sourceSha256": "c6a5c884c77f837820b541e2a3f3b4a2a7ced06a1bc5f08656f950489659d151",
+          "outputSha256": "c6a5c884c77f837820b541e2a3f3b4a2a7ced06a1bc5f08656f950489659d151"
+        },
+        {
+          "path": "src/longsword_attack_pose.js",
+          "sourceSha256": "beafe1bcdda00448695d46832d150f17262a502c8f35fbdf53a30ade40a9f5e7",
+          "outputSha256": "beafe1bcdda00448695d46832d150f17262a502c8f35fbdf53a30ade40a9f5e7"
+        },
+        {
+          "path": "src/skeleton_def.js",
+          "sourceSha256": "246cc48de933f7cc0e135f0ba8c624de0d54873e735d072be649821c0af2741f",
+          "outputSha256": "246cc48de933f7cc0e135f0ba8c624de0d54873e735d072be649821c0af2741f"
+        },
+        {
+          "path": "src/greatsword_body.js",
+          "sourceSha256": "b032f37379accb43f95b9ecba4415428e76d36f471169cd50bbce4ca9a00c295",
+          "outputSha256": "b032f37379accb43f95b9ecba4415428e76d36f471169cd50bbce4ca9a00c295"
+        },
+        {
+          "path": "src/longsword_choreo.js",
+          "sourceSha256": "b22401949d38b55d1d12dafd79333363c59c61998a7ef821e8cb6b2cc2ae1996",
+          "outputSha256": "b22401949d38b55d1d12dafd79333363c59c61998a7ef821e8cb6b2cc2ae1996"
+        },
+        {
+          "path": "src/anim.js",
+          "sourceSha256": "c07d35ec08c7a079d3439208443dd0d926f3b782cf178af1856ac609c4868637",
+          "outputSha256": "c07d35ec08c7a079d3439208443dd0d926f3b782cf178af1856ac609c4868637"
+        },
+        {
+          "path": "src/held_weapon_motion.js",
+          "sourceSha256": "03dbff81b97b61573db85debc3ea49181e9d979f9a344c958d5af9f64101e61b",
+          "outputSha256": "03dbff81b97b61573db85debc3ea49181e9d979f9a344c958d5af9f64101e61b"
+        },
+        {
+          "path": "src/shield_execute_pose.js",
+          "sourceSha256": "11ca974f0f803b4935ab46f0eff9aa9a134040ee464f08a0cb853a3eebd42482",
+          "outputSha256": "11ca974f0f803b4935ab46f0eff9aa9a134040ee464f08a0cb853a3eebd42482"
+        },
+        {
+          "path": "src/bow_hand.js",
+          "sourceSha256": "0b3db4bdee3dc82232d24130b714803262564ef7d326c78b0071af445b9c0b73",
+          "outputSha256": "0b3db4bdee3dc82232d24130b714803262564ef7d326c78b0071af445b9c0b73"
+        },
+        {
+          "path": "src/fp_bow.js",
+          "sourceSha256": "3b58108451b95c2c95ce066331717a031000662499b05f486500aa48251d8d49",
+          "outputSha256": "3b58108451b95c2c95ce066331717a031000662499b05f486500aa48251d8d49"
+        },
+        {
+          "path": "src/combat_feel.js",
+          "sourceSha256": "7fc5dcbf07347198c3657bfe78828de8ef1e3e0000310aa1019411e7e5663b94",
+          "outputSha256": "7fc5dcbf07347198c3657bfe78828de8ef1e3e0000310aa1019411e7e5663b94"
+        },
+        {
+          "path": "src/skill_art/hit_reaction.js",
+          "sourceSha256": "43444fe17a11bddc303c715e83ed685abcaa26b372b9388704961dde367a214d",
+          "outputSha256": "43444fe17a11bddc303c715e83ed685abcaa26b372b9388704961dde367a214d"
+        },
+        {
+          "path": "src/greatsword_contact.js",
+          "sourceSha256": "205cbdeeb3695335ed6834f3e6840922e3409798e0839962703d05f97ef2ae53",
+          "outputSha256": "205cbdeeb3695335ed6834f3e6840922e3409798e0839962703d05f97ef2ae53"
+        },
+        {
+          "path": "src/sword_hitstop.js",
+          "sourceSha256": "e56ae485d6724e1506b494dd0429a31651fe853aeded95084890e4436ad0ae20",
+          "outputSha256": "e56ae485d6724e1506b494dd0429a31651fe853aeded95084890e4436ad0ae20"
+        },
+        {
+          "path": "src/mocap_sample.js",
+          "sourceSha256": "08dddb14dbe2520b7d20a69140898dda9bbf9f21e54e2e39e09405cde307acba",
+          "outputSha256": "08dddb14dbe2520b7d20a69140898dda9bbf9f21e54e2e39e09405cde307acba"
+        },
+        {
+          "path": "src/sprint_loop_clip.js",
+          "sourceSha256": "a69da110f3efa892e17a836204494a27016370a0dcbdfb9f658a2a2c2cf21f9e",
+          "outputSha256": "a69da110f3efa892e17a836204494a27016370a0dcbdfb9f658a2a2c2cf21f9e"
+        },
+        {
+          "path": "src/sword_flash_pose.js",
+          "sourceSha256": "c06eb79ff8b52137774659dc6c85980b355b3422eca32c975c7cbad99ae4d775",
+          "outputSha256": "c06eb79ff8b52137774659dc6c85980b355b3422eca32c975c7cbad99ae4d775"
+        },
+        {
+          "path": "src/sword_flash_display.js",
+          "sourceSha256": "470b9a1093c3794a19d2c80d9131eb6c959d09d0e25d8d209c89635366d4a02c",
+          "outputSha256": "470b9a1093c3794a19d2c80d9131eb6c959d09d0e25d8d209c89635366d4a02c"
+        },
+        {
+          "path": "src/gear_sidearm_shapes.js",
+          "sourceSha256": "cb88d542e101adf9fe94d2337b919c0f16a87327f2088a9c33cdad119f42307d",
+          "outputSha256": "cb88d542e101adf9fe94d2337b919c0f16a87327f2088a9c33cdad119f42307d"
+        },
+        {
+          "path": "src/class_art/offhand_shapes.js",
+          "sourceSha256": "a3b8c57de52be9e50e23ecdb226468d56e962718efcc553c7ebfa7fdb93c4d0d",
+          "outputSha256": "a3b8c57de52be9e50e23ecdb226468d56e962718efcc553c7ebfa7fdb93c4d0d"
+        },
+        {
+          "path": "src/gear_staff_shapes.js",
+          "sourceSha256": "de787f76fdc656b7c79616d85d7faefeea2436ac3324e1274070223c32f5f016",
+          "outputSha256": "de787f76fdc656b7c79616d85d7faefeea2436ac3324e1274070223c32f5f016"
+        },
+        {
+          "path": "src/skill_art/focus.js",
+          "sourceSha256": "6bdabfce703a38fad6140071ba9efe87ce05331d95c321014c26c466efdb0028",
+          "outputSha256": "6bdabfce703a38fad6140071ba9efe87ce05331d95c321014c26c466efdb0028"
+        },
+        {
+          "path": "src/class_art/class_props.js",
+          "sourceSha256": "d56904d06a2c73903b3be71266a5e6aa068c010dea3c66c52db22c77c01d3def",
+          "outputSha256": "d56904d06a2c73903b3be71266a5e6aa068c010dea3c66c52db22c77c01d3def"
+        },
+        {
+          "path": "src/class_art/dd_materials.js",
+          "sourceSha256": "f738f12027db0c363625597a17ae51d486d54b888f7a6b99ff09915c622e51ea",
+          "outputSha256": "f738f12027db0c363625597a17ae51d486d54b888f7a6b99ff09915c622e51ea"
+        },
+        {
+          "path": "src/class_art/cloak.js",
+          "sourceSha256": "8be279774e08aa681138cd5bcc7fedb3b0668ae56af649e840ae50550ff335ad",
+          "outputSha256": "8be279774e08aa681138cd5bcc7fedb3b0668ae56af649e840ae50550ff335ad"
+        },
+        {
+          "path": "src/skill_art/fu_atlas.js",
+          "sourceSha256": "b876fe056ab35ac6608de614dec48f4093c414521a7991337cd238529f70c0af",
+          "outputSha256": "b876fe056ab35ac6608de614dec48f4093c414521a7991337cd238529f70c0af"
+        },
+        {
+          "path": "src/skill_art/fu_hand.js",
+          "sourceSha256": "bec6c90b9964ea0cd48efab591db6ba9b768c5267fb96a26a686acfb5ab31cfd",
+          "outputSha256": "bec6c90b9964ea0cd48efab591db6ba9b768c5267fb96a26a686acfb5ab31cfd"
+        },
+        {
+          "path": "src/class_art/equipment.js",
+          "sourceSha256": "446c151dea2675af3649fb8e4a77b8190e1f8a8bd250b11321e4b25c9a21e3dd",
+          "outputSha256": "446c151dea2675af3649fb8e4a77b8190e1f8a8bd250b11321e4b25c9a21e3dd"
+        },
+        {
+          "path": "src/class_appearance.js",
+          "sourceSha256": "24ae2647e0d98cf963368311af4479095bbaa411455615c5104762cc73d6a477",
+          "outputSha256": "24ae2647e0d98cf963368311af4479095bbaa411455615c5104762cc73d6a477"
+        },
+        {
+          "path": "src/texbake.js",
+          "sourceSha256": "aa43d2af715280b201a99b0cf1f703e263ecfa28c69fd3a2228e66ef83df1211",
+          "outputSha256": "aa43d2af715280b201a99b0cf1f703e263ecfa28c69fd3a2228e66ef83df1211"
+        },
+        {
+          "path": "src/class_art/class_fabrics.js",
+          "sourceSha256": "c922ff8c3bf96251f0af41803e95323f06663d4b41db6b1a2733c09018debb4a",
+          "outputSha256": "c922ff8c3bf96251f0af41803e95323f06663d4b41db6b1a2733c09018debb4a"
+        },
+        {
+          "path": "src/class_art/class_archetypes.js",
+          "sourceSha256": "6c1593edf03f2ff517ed41fad29f499d6a36d23a48bbc5f15e651eec4ad8f931",
+          "outputSha256": "6c1593edf03f2ff517ed41fad29f499d6a36d23a48bbc5f15e651eec4ad8f931"
+        },
+        {
+          "path": "src/class_art/class_proportions.js",
+          "sourceSha256": "5f13a046db845652002c467af37d90b59bc3fe1665e45bb9ba289a5c7c8fb91d",
+          "outputSha256": "5f13a046db845652002c467af37d90b59bc3fe1665e45bb9ba289a5c7c8fb91d"
+        },
+        {
+          "path": "src/class_art/paint_cache.js",
+          "sourceSha256": "f380cc1fb249c9368ef8d7c421bbdc9e1dd6fe9bb6605c783c3a9d8d215cd454",
+          "outputSha256": "f380cc1fb249c9368ef8d7c421bbdc9e1dd6fe9bb6605c783c3a9d8d215cd454"
+        },
+        {
+          "path": "src/class_art/elf_guides.js",
+          "sourceSha256": "e66a9bf5c24bab12849af37c0969a7d5cfdd684a6a97aa2a6ac5577f5f8aa984",
+          "outputSha256": "e66a9bf5c24bab12849af37c0969a7d5cfdd684a6a97aa2a6ac5577f5f8aa984"
+        },
+        {
+          "path": "src/class_art/elf_coiffures.js",
+          "sourceSha256": "75188db3d2393a4aa70a56273fe7aa796357d258aabef614199532b037ec8495",
+          "outputSha256": "75188db3d2393a4aa70a56273fe7aa796357d258aabef614199532b037ec8495"
+        },
+        {
+          "path": "src/class_art/class_groom_paint.js",
+          "sourceSha256": "43fe302d1484e788b8dc5a58f8a765849a434bfa6dfb9ac7a3735d580ec43b62",
+          "outputSha256": "43fe302d1484e788b8dc5a58f8a765849a434bfa6dfb9ac7a3735d580ec43b62"
+        },
+        {
+          "path": "src/class_art/groom_detail_paint.js",
+          "sourceSha256": "b2bc5c31dac16aedfb52585b64d1c7fc6e63538288ab649bbf8ac998c59d4843",
+          "outputSha256": "b2bc5c31dac16aedfb52585b64d1c7fc6e63538288ab649bbf8ac998c59d4843"
+        },
+        {
+          "path": "src/class_art/class_hair_cards.js",
+          "sourceSha256": "7ca1ab5dff079893ba4046d93ce72557d75505646589d4573704e6c7950a529b",
+          "outputSha256": "7ca1ab5dff079893ba4046d93ce72557d75505646589d4573704e6c7950a529b"
+        },
+        {
+          "path": "src/class_art/elf_surface.js",
+          "sourceSha256": "eec5c04d9bb9655d3c172646772ff088eb5cc978a8f69ef76174677d91aa5d65",
+          "outputSha256": "eec5c04d9bb9655d3c172646772ff088eb5cc978a8f69ef76174677d91aa5d65"
+        },
+        {
+          "path": "src/class_art/elf_features.js",
+          "sourceSha256": "a99890887b6f50de9943a9caed2e0e23c83185a850882721db25c03257093328",
+          "outputSha256": "a99890887b6f50de9943a9caed2e0e23c83185a850882721db25c03257093328"
+        },
+        {
+          "path": "src/class_art/face_atlases.js",
+          "sourceSha256": "da9aecb3ced9bdd59e537bbd17bad127d5e43974b7d98851c33463d4325ad25b",
+          "outputSha256": "da9aecb3ced9bdd59e537bbd17bad127d5e43974b7d98851c33463d4325ad25b"
+        },
+        {
+          "path": "src/class_art/class_face_paint.js",
+          "sourceSha256": "08a86dd8351734b44aaeba721eec51377d2bdf78e331ed83be58a2ac342801c5",
+          "outputSha256": "08a86dd8351734b44aaeba721eec51377d2bdf78e331ed83be58a2ac342801c5"
+        },
+        {
+          "path": "src/class_art/class_portraits.js",
+          "sourceSha256": "e9784c2d8bbd04f27869699e7947be5eaf9b2c3d4780db8df398b426000d4c2e",
+          "outputSha256": "e9784c2d8bbd04f27869699e7947be5eaf9b2c3d4780db8df398b426000d4c2e"
+        },
+        {
+          "path": "src/class_portrait.js",
+          "sourceSha256": "594f4ebf074c75e24ef625c1d8ef6925c4cf61854437a04e85c46801a28b0488",
+          "outputSha256": "594f4ebf074c75e24ef625c1d8ef6925c4cf61854437a04e85c46801a28b0488"
+        },
+        {
+          "path": "src/char_gear.js",
+          "sourceSha256": "ddfe4954693e1d6fb5b5bb092c651c0c635e305f443c1549643d037719a2596b",
+          "outputSha256": "ddfe4954693e1d6fb5b5bb092c651c0c635e305f443c1549643d037719a2596b"
+        },
+        {
+          "path": "src/char_witcher.js",
+          "sourceSha256": "559061da21a92c49d3dc5746409f0287d7bab8bf44b550429b2a76bbeb263056",
+          "outputSha256": "559061da21a92c49d3dc5746409f0287d7bab8bf44b550429b2a76bbeb263056"
+        },
+        {
+          "path": "src/char_ciri.js",
+          "sourceSha256": "efe586225b65b073c2a829b4eb55cb587c79d138064a4a50663673544d8cb681",
+          "outputSha256": "efe586225b65b073c2a829b4eb55cb587c79d138064a4a50663673544d8cb681"
+        },
+        {
+          "path": "src/gear_visual_hands.js",
+          "sourceSha256": "44b3461947d68129b9ee976fbbef79e3a0476167a22a873a07b5c30bca29ebfd",
+          "outputSha256": "44b3461947d68129b9ee976fbbef79e3a0476167a22a873a07b5c30bca29ebfd"
+        },
+        {
+          "path": "src/gear_visuals_armor.js",
+          "sourceSha256": "03f265345183049bf1228dacd3f590fa7e0e0b3b500224cc83eaa728da4e4b60",
+          "outputSha256": "03f265345183049bf1228dacd3f590fa7e0e0b3b500224cc83eaa728da4e4b60"
+        },
+        {
+          "path": "src/gear_crossbow_shape.js",
+          "sourceSha256": "fe7000f6876c439776a2b66fce30fa903d7ff64f19db6b27e63577e90d0e926a",
+          "outputSha256": "fe7000f6876c439776a2b66fce30fa903d7ff64f19db6b27e63577e90d0e926a"
+        },
+        {
+          "path": "src/gear_visuals_bow.js",
+          "sourceSha256": "ee187e7eacb1b3bc12fd3852b43cafe73e95bfcdb845acb1389a7ec8d2c913c3",
+          "outputSha256": "ee187e7eacb1b3bc12fd3852b43cafe73e95bfcdb845acb1389a7ec8d2c913c3"
+        },
+        {
+          "path": "src/class_art/class_garments.js",
+          "sourceSha256": "2891acfbf046f150ec3153397c841a033c8599a16093efdc501f4a12702bbc9b",
+          "outputSha256": "2891acfbf046f150ec3153397c841a033c8599a16093efdc501f4a12702bbc9b"
+        },
+        {
+          "path": "src/gear_class_shapes.js",
+          "sourceSha256": "220ab81f5c066fecd28d8715ea92ae4faa49b74c8c4c22a395067fc0294adb51",
+          "outputSha256": "220ab81f5c066fecd28d8715ea92ae4faa49b74c8c4c22a395067fc0294adb51"
+        },
+        {
+          "path": "src/gear_axe_polearm_shapes.js",
+          "sourceSha256": "3225925ff644296a8bd9e5e43db0fb3c75f8edd1e9095c488546527b9f5e2347",
+          "outputSha256": "3225925ff644296a8bd9e5e43db0fb3c75f8edd1e9095c488546527b9f5e2347"
+        },
+        {
+          "path": "src/char_youming_gear.js",
+          "sourceSha256": "d05f52f1dc9f56ed1353f2f3132f2615955a1f2a0fc70dcc932179e6e8c39c76",
+          "outputSha256": "d05f52f1dc9f56ed1353f2f3132f2615955a1f2a0fc70dcc932179e6e8c39c76"
+        },
+        {
+          "path": "src/gear_visuals.js",
+          "sourceSha256": "0c412feccc42e6901081085aa87bddf23e57275576eb0d5a7f5c45f7e54fac7a",
+          "outputSha256": "0c412feccc42e6901081085aa87bddf23e57275576eb0d5a7f5c45f7e54fac7a"
+        },
+        {
+          "path": "src/gear_finish.js",
+          "sourceSha256": "dcebf50ca4178b2590982b26a1072cb0c78501429aebc1f00302051597511d86",
+          "outputSha256": "dcebf50ca4178b2590982b26a1072cb0c78501429aebc1f00302051597511d86"
+        },
+        {
+          "path": "src/gear_slots.js",
+          "sourceSha256": "3adfadead84fe6502cfa1bcd6dc0e732d5628c14c7fe35b96ac6d220bc83f429",
+          "outputSha256": "3adfadead84fe6502cfa1bcd6dc0e732d5628c14c7fe35b96ac6d220bc83f429"
+        },
+        {
+          "path": "src/char_class_bodies.js",
+          "sourceSha256": "9ff1461a50bd40bfe6a07c7c03dac4e862f19f9fd1909c2d37c91a414d68dbca",
+          "outputSha256": "9ff1461a50bd40bfe6a07c7c03dac4e862f19f9fd1909c2d37c91a414d68dbca"
+        },
+        {
+          "path": "src/char_looks.js",
+          "sourceSha256": "f211f7795b403cee25a2563659aa2c580afc1c2532de5a56438a059ba1e82162",
+          "outputSha256": "f211f7795b403cee25a2563659aa2c580afc1c2532de5a56438a059ba1e82162"
+        },
+        {
+          "path": "src/char_youming.js",
+          "sourceSha256": "d5a0bd3d298d0db9cc636c9da6fd99934f799ff192941a5d00b52bcba06a4a64",
+          "outputSha256": "d5a0bd3d298d0db9cc636c9da6fd99934f799ff192941a5d00b52bcba06a4a64"
+        },
+        {
+          "path": "src/mine_skeleton.js",
+          "sourceSha256": "f2360ff17a9d92617b6abb51183adb3ea58058cc05a599c39f63fdca61bdc566",
+          "outputSha256": "f2360ff17a9d92617b6abb51183adb3ea58058cc05a599c39f63fdca61bdc566"
+        },
+        {
+          "path": "src/char_gobgear.js",
+          "sourceSha256": "8305c9d034466ad37b165b0b2d2d29aef9694c21b1516cf648855d0be320a66c",
+          "outputSha256": "8305c9d034466ad37b165b0b2d2d29aef9694c21b1516cf648855d0be320a66c"
+        },
+        {
+          "path": "src/char_goblin.js",
+          "sourceSha256": "7ac5b267305bf4bfe3bf066f0300ec4edabb7708e73b741d6e62e56ef062653a",
+          "outputSha256": "7ac5b267305bf4bfe3bf066f0300ec4edabb7708e73b741d6e62e56ef062653a"
+        },
+        {
+          "path": "src/char_youming_foe.js",
+          "sourceSha256": "086721a2b1f781b413036a50336081fe1b93f74a0107bbbdd753f8bd68463242",
+          "outputSha256": "086721a2b1f781b413036a50336081fe1b93f74a0107bbbdd753f8bd68463242"
+        },
+        {
+          "path": "src/char_dummy.js",
+          "sourceSha256": "d593a4b38a8226b9867a1d4c175d9cf61d96092fa571958f47cec10304780838",
+          "outputSha256": "d593a4b38a8226b9867a1d4c175d9cf61d96092fa571958f47cec10304780838"
+        },
+        {
+          "path": "src/fp_visibility.js",
+          "sourceSha256": "cd55c28bf9b01971dbc0a07f657f5eb058ecca50e41786ddf224674b1aa85fe3",
+          "outputSha256": "cd55c28bf9b01971dbc0a07f657f5eb058ecca50e41786ddf224674b1aa85fe3"
+        },
+        {
+          "path": "src/char_models.js",
+          "sourceSha256": "7ec34db2b7a4790ff1183a1e01e68772ab40f20c38f20a7b2942d86f021269cb",
+          "outputSha256": "7ec34db2b7a4790ff1183a1e01e68772ab40f20c38f20a7b2942d86f021269cb"
+        },
+        {
+          "path": "src/youming_foe_glow.js",
+          "sourceSha256": "42e38e95b0a8c28001db4c87e4e50a6d1dd172f2ae81579def5d77d4e27cf830",
+          "outputSha256": "42e38e95b0a8c28001db4c87e4e50a6d1dd172f2ae81579def5d77d4e27cf830"
+        },
+        {
+          "path": "src/anim_motion.js",
+          "sourceSha256": "4df2b2a863a64c77b9303e257a348126f9ff8e080db8a1a845e1f852a4a4104b",
+          "outputSha256": "4df2b2a863a64c77b9303e257a348126f9ff8e080db8a1a845e1f852a4a4104b"
+        },
+        {
+          "path": "src/character.js",
+          "sourceSha256": "fba3b3cbab88e30f90ee6a8c81d7583fb09e76102803c2e4c67ea178ca317dd2",
+          "outputSha256": "fba3b3cbab88e30f90ee6a8c81d7583fb09e76102803c2e4c67ea178ca317dd2"
+        },
+        {
+          "path": "src/world_geo.js",
+          "sourceSha256": "8c9b5babe04610cf930393be6cfc21d633dccf4cfc8a095a431e1f3b600a7a5b",
+          "outputSha256": "8c9b5babe04610cf930393be6cfc21d633dccf4cfc8a095a431e1f3b600a7a5b"
+        },
+        {
+          "path": "src/gc_core.js",
+          "sourceSha256": "e90e09c038e3d8f534db6f48c6de07e1dc4db1ec73fb727377914242d23e228b",
+          "outputSha256": "e90e09c038e3d8f534db6f48c6de07e1dc4db1ec73fb727377914242d23e228b"
+        },
+        {
+          "path": "src/gc_monsters_humanoid.js",
+          "sourceSha256": "fe3863d26fc2fa2465686e5e5749e400972807eb39193a442bf301ff057aeaf7",
+          "outputSha256": "fe3863d26fc2fa2465686e5e5749e400972807eb39193a442bf301ff057aeaf7"
+        },
+        {
+          "path": "src/gc_monsters_boss.js",
+          "sourceSha256": "abbbd46194e0d031ab2e515cfba179b2736ba772568e70eb4f1a96ceadec3685",
+          "outputSha256": "abbbd46194e0d031ab2e515cfba179b2736ba772568e70eb4f1a96ceadec3685"
+        },
+        {
+          "path": "src/gc_monsters_creature.js",
+          "sourceSha256": "0f4e57273a939d6d5a54f05baa3335dfdf2acbfb5171544e8e8d8c24d87e951e",
+          "outputSha256": "0f4e57273a939d6d5a54f05baa3335dfdf2acbfb5171544e8e8d8c24d87e951e"
+        },
+        {
+          "path": "src/cave_hit_capsules.js",
+          "sourceSha256": "4353f1bb14f5a923bf5b010c8b6d530f47e50e66d923d2108d43de839f4ca058",
+          "outputSha256": "4353f1bb14f5a923bf5b010c8b6d530f47e50e66d923d2108d43de839f4ca058"
+        },
+        {
+          "path": "src/goblin_cave_population.js",
+          "sourceSha256": "15e822ed0efc9f31778562984a193877b235334bccfa8179c79b627c1bc5b6b1",
+          "outputSha256": "15e822ed0efc9f31778562984a193877b235334bccfa8179c79b627c1bc5b6b1"
+        },
+        {
+          "path": "src/tips_catalog.js",
+          "sourceSha256": "d07e7858c9bc99ac2d854e05623afff78c564ccbc041c227125ca70838824fff",
+          "outputSha256": "c462516ae7da7d83b2fdb80335d2ed295eaf3fa2b82ed557b73a6e08470e4e5a"
+        },
+        {
+          "path": "src/action_commands.js",
+          "sourceSha256": "54e069c9713d3b15decfd999aabe8afa3c392343713256e2869e65047d501b9e",
+          "outputSha256": "54e069c9713d3b15decfd999aabe8afa3c392343713256e2869e65047d501b9e"
+        },
+        {
+          "path": "src/status_effects.js",
+          "sourceSha256": "b40d7241de5dc55d3b7818efbb24b1d9fc1a5e949e664c406bdb1b4173dd6f65",
+          "outputSha256": "b40d7241de5dc55d3b7818efbb24b1d9fc1a5e949e664c406bdb1b4173dd6f65"
+        },
+        {
+          "path": "src/goblin_cave_batches.js",
+          "sourceSha256": "73920a3aaa0514d5ab4abaceba1d196bab8a2935e7e46fae2e33d636327b143e",
+          "outputSha256": "73920a3aaa0514d5ab4abaceba1d196bab8a2935e7e46fae2e33d636327b143e"
+        },
+        {
+          "path": "src/goblin_cave_occlusion.js",
+          "sourceSha256": "fba21638b2e7da13bf4ac5bb5f65645ede589c8a63956d4c64e13f691782c203",
+          "outputSha256": "fba21638b2e7da13bf4ac5bb5f65645ede589c8a63956d4c64e13f691782c203"
+        },
+        {
+          "path": "src/goblin_cave_render.js",
+          "sourceSha256": "01d1a1e793348b8eafc6d69f1bf03fc9f10974c19f160429b41191c9e867714c",
+          "outputSha256": "01d1a1e793348b8eafc6d69f1bf03fc9f10974c19f160429b41191c9e867714c"
+        },
+        {
+          "path": "src/goblin_cave_rig_batches.js",
+          "sourceSha256": "d62f7e29cb2ca26e658577381c2d28db0b21bfee6e3d91b33876d3afc6d46d86",
+          "outputSha256": "d62f7e29cb2ca26e658577381c2d28db0b21bfee6e3d91b33876d3afc6d46d86"
+        },
+        {
+          "path": "src/sky.js",
+          "sourceSha256": "be5c592f1329d915ede457131300259622f7a6d5123d635e0c60ca4a1333a4ab",
+          "outputSha256": "be5c592f1329d915ede457131300259622f7a6d5123d635e0c60ca4a1333a4ab"
+        },
+        {
+          "path": "src/shadows.js",
+          "sourceSha256": "8917bff2c95d851cda8d8ed05e6f642d182ebef65c59d8ea3be50f2a4ad6e22d",
+          "outputSha256": "8917bff2c95d851cda8d8ed05e6f642d182ebef65c59d8ea3be50f2a4ad6e22d"
+        },
+        {
+          "path": "src/post.js",
+          "sourceSha256": "c7d04034f28e5c3b0b51648590ac7ce5595e04507d3e1d4c72928cb0587339f3",
+          "outputSha256": "c7d04034f28e5c3b0b51648590ac7ce5595e04507d3e1d4c72928cb0587339f3"
+        },
+        {
+          "path": "src/weather.js",
+          "sourceSha256": "bd434733ea68e50b383e98eccb2208b294574f39904c165d220e24f1cc99bacb",
+          "outputSha256": "bd434733ea68e50b383e98eccb2208b294574f39904c165d220e24f1cc99bacb"
+        },
+        {
+          "path": "src/flame.js",
+          "sourceSha256": "2409be75860b2d538e3363f96d62125ba355d5e2da6d56beb3230c7973655242",
+          "outputSha256": "2409be75860b2d538e3363f96d62125ba355d5e2da6d56beb3230c7973655242"
+        },
+        {
+          "path": "src/mat_recipes.js",
+          "sourceSha256": "e857716605e9fd674dca1be74bbf6ce4118759c7bde3c4e41b31bcd5c49861b9",
+          "outputSha256": "e857716605e9fd674dca1be74bbf6ce4118759c7bde3c4e41b31bcd5c49861b9"
+        },
+        {
+          "path": "src/mat_shader.js",
+          "sourceSha256": "de46cc204b139d0958ddc0e2a708103df97919e3a86979d7ed77f93040727547",
+          "outputSha256": "de46cc204b139d0958ddc0e2a708103df97919e3a86979d7ed77f93040727547"
+        },
+        {
+          "path": "src/materials.js",
+          "sourceSha256": "2be0612b8930f093453ae22c5e347d773333ff0f6d1680427ce5b07ab05a13e8",
+          "outputSha256": "2be0612b8930f093453ae22c5e347d773333ff0f6d1680427ce5b07ab05a13e8"
+        },
+        {
+          "path": "src/terrain_shader.js",
+          "sourceSha256": "18c02b3f2c2221465dd11b882c628cf498615b46c405634e5a93d4be04a19438",
+          "outputSha256": "18c02b3f2c2221465dd11b882c628cf498615b46c405634e5a93d4be04a19438"
+        },
+        {
+          "path": "src/terrain.js",
+          "sourceSha256": "0ec212272d0352700423f812b7139ec862db7065a2a6b43612496e255db25af4",
+          "outputSha256": "0ec212272d0352700423f812b7139ec862db7065a2a6b43612496e255db25af4"
+        },
+        {
+          "path": "src/youming_water.js",
+          "sourceSha256": "a5889cb1f9d2fcf772eb58001cfb424d77763945674151abcf45656dc89d0bff",
+          "outputSha256": "a5889cb1f9d2fcf772eb58001cfb424d77763945674151abcf45656dc89d0bff"
+        },
+        {
+          "path": "src/youming_air.js",
+          "sourceSha256": "0a8839c89d14d06a7e2c3f486d593c8556ad4ba1f7f4da27a4450da9a5032498",
+          "outputSha256": "0a8839c89d14d06a7e2c3f486d593c8556ad4ba1f7f4da27a4450da9a5032498"
+        },
+        {
+          "path": "src/render.js",
+          "sourceSha256": "c3e08145326506d1dedd2cd5d6bf49554c85e7f8bf3ac6c30c9bab5bc2d8b02d",
+          "outputSha256": "e9bb410691cb47ddf761d3970593c87c0936619c66ee759dc99d6342aff83eaf"
+        },
+        {
+          "path": "src/lan_teams.js",
+          "sourceSha256": "0eb444e53031087d251515efa7c32f6e64400062f9a9b33210aa7b1873e44853",
+          "outputSha256": "0eb444e53031087d251515efa7c32f6e64400062f9a9b33210aa7b1873e44853"
+        },
+        {
+          "path": "src/arrow_inventory.js",
+          "sourceSha256": "248179ed97422bb880282a18427d55cd4e6343dd888146f77f3a700f7ebd3aba",
+          "outputSha256": "248179ed97422bb880282a18427d55cd4e6343dd888146f77f3a700f7ebd3aba"
+        },
+        {
+          "path": "src/loot_trial/catalog.js",
+          "sourceSha256": "77ef21c6996f99dd88540d0acc8d2f910e0f6ed713c980e2ebfdfeeb8394f4d0",
+          "outputSha256": "77ef21c6996f99dd88540d0acc8d2f910e0f6ed713c980e2ebfdfeeb8394f4d0"
+        },
+        {
+          "path": "src/loot_trial/session.js",
+          "sourceSha256": "af6892e371e7bb08426dc8a8a710ba645105dfaf811cd47597b153a17d0c9aba",
+          "outputSha256": "af6892e371e7bb08426dc8a8a710ba645105dfaf811cd47597b153a17d0c9aba"
+        },
+        {
+          "path": "src/lan_notices.js",
+          "sourceSha256": "80d88b77284ceddf36e26f5c908920f6fcc3ec19e64d012c1af3faf0bb47621a",
+          "outputSha256": "80d88b77284ceddf36e26f5c908920f6fcc3ec19e64d012c1af3faf0bb47621a"
+        },
+        {
+          "path": "src/goblin_cave_routes.js",
+          "sourceSha256": "3c77e20af38a6a3508e4b69d42b3a5548229a592268accc2a59bb16c2c890b8b",
+          "outputSha256": "3c77e20af38a6a3508e4b69d42b3a5548229a592268accc2a59bb16c2c890b8b"
+        },
+        {
+          "path": "src/goblin_cave_scene.js",
+          "sourceSha256": "293ca8a372d42dd859c2f6cb7f65b52dbdce9343330d428abc221aa379329d0d",
+          "outputSha256": "293ca8a372d42dd859c2f6cb7f65b52dbdce9343330d428abc221aa379329d0d"
+        },
+        {
+          "path": "src/meta_catalog.js",
+          "sourceSha256": "d15bf616d8f93feafc867a16a9dfa41d871127f96a0db584120ffa089855d5ee",
+          "outputSha256": "d15bf616d8f93feafc867a16a9dfa41d871127f96a0db584120ffa089855d5ee"
+        },
+        {
+          "path": "src/lan_hash.js",
+          "sourceSha256": "80ae3c7fd887353a8305b38bd3841789d3799a3526a3402a222dea330e7378cb",
+          "outputSha256": "80ae3c7fd887353a8305b38bd3841789d3799a3526a3402a222dea330e7378cb"
+        },
+        {
+          "path": "src/lan_account_loadout.js",
+          "sourceSha256": "fb1b1fe397a85286e83b5bbe2a2b52505b0fbd0e244d103ff752f8c7aa803fb1",
+          "outputSha256": "fb1b1fe397a85286e83b5bbe2a2b52505b0fbd0e244d103ff752f8c7aa803fb1"
+        },
+        {
+          "path": "src/game_logic.js",
+          "sourceSha256": "72c79d953749bca18707c76abd630459bc0d61007bb308ef5c2efc41b6ff8abe",
+          "outputSha256": "72c79d953749bca18707c76abd630459bc0d61007bb308ef5c2efc41b6ff8abe"
+        },
+        {
+          "path": "src/lan_cave_layouts.js",
+          "sourceSha256": "179289f5e571c729e04298e93f725aa91891b04aef4aa921ade30ad7be839460",
+          "outputSha256": "179289f5e571c729e04298e93f725aa91891b04aef4aa921ade30ad7be839460"
+        },
+        {
+          "path": "src/lan_classic_geometry.js",
+          "sourceSha256": "af4926830c751e6114174ac1ee5068f751d50dcffffa98c95f43b640ebec54d4",
+          "outputSha256": "af4926830c751e6114174ac1ee5068f751d50dcffffa98c95f43b640ebec54d4"
+        },
+        {
+          "path": "src/lan_spawn_anchors.js",
+          "sourceSha256": "3c0b3beb59d9eb61a7ba042a5bee63cb7b94591086f2d5a7d45531e78419dd64",
+          "outputSha256": "3c0b3beb59d9eb61a7ba042a5bee63cb7b94591086f2d5a7d45531e78419dd64"
+        },
+        {
+          "path": "src/lan_faction_routes_data.js",
+          "sourceSha256": "32c031591183519bb2049d6881e64c0bde50d3e3f88a3708a4ab97dc6b9c26cf",
+          "outputSha256": "32c031591183519bb2049d6881e64c0bde50d3e3f88a3708a4ab97dc6b9c26cf"
+        },
+        {
+          "path": "src/lan_catalog.js",
+          "sourceSha256": "c19992d4eda3bf9d3901abf5b513acd6a2985961e6a6b61721249b201a1c3434",
+          "outputSha256": "c19992d4eda3bf9d3901abf5b513acd6a2985961e6a6b61721249b201a1c3434"
+        },
+        {
+          "path": "src/lan_proto.js",
+          "sourceSha256": "1628c7e39ba457e90006780b27a97faa7d1fca73eed30d0da1696ae1a6c29e9d",
+          "outputSha256": "1628c7e39ba457e90006780b27a97faa7d1fca73eed30d0da1696ae1a6c29e9d"
+        },
+        {
+          "path": "src/lan_nameplates.js",
+          "sourceSha256": "a9ef09f7025254fa3a03fe28ff1643db9168625b2244ca09b195382346b608fc",
+          "outputSha256": "a9ef09f7025254fa3a03fe28ff1643db9168625b2244ca09b195382346b608fc"
+        },
+        {
+          "path": "src/player_actions.js",
+          "sourceSha256": "8827bc8c5671a3977f5c827efedc11c8295a8ec28c0e26730b30e6ed6390a1fc",
+          "outputSha256": "8827bc8c5671a3977f5c827efedc11c8295a8ec28c0e26730b30e6ed6390a1fc"
+        },
+        {
+          "path": "src/action_progress.js",
+          "sourceSha256": "6d51db6779a355b60edfaa1b9f8eb2155ab73a7e458179b2d6f0e048d5cdd8ba",
+          "outputSha256": "6d51db6779a355b60edfaa1b9f8eb2155ab73a7e458179b2d6f0e048d5cdd8ba"
+        },
+        {
+          "path": "src/youming_skill_icons.js",
+          "sourceSha256": "785f75aa00a9a24b9f3f6eb7f6aa8ff2d3120b9bde7bff6a4fa2e3fe00ada2eb",
+          "outputSha256": "785f75aa00a9a24b9f3f6eb7f6aa8ff2d3120b9bde7bff6a4fa2e3fe00ada2eb"
+        },
+        {
+          "path": "src/skill_icons.js",
+          "sourceSha256": "23d8837910af4a470d26b72adddd8551faf88724434f912fd94f013985bbb175",
+          "outputSha256": "23d8837910af4a470d26b72adddd8551faf88724434f912fd94f013985bbb175"
+        },
+        {
+          "path": "src/hud_action_bar.js",
+          "sourceSha256": "3616683696c6982a85c5bf4277914921844e4512ef92101e52b800326f4ffb03",
+          "outputSha256": "3616683696c6982a85c5bf4277914921844e4512ef92101e52b800326f4ffb03"
+        },
+        {
+          "path": "src/hud.js",
+          "sourceSha256": "991a78fc2cd565835a80701a6f60e7db5f4a2c727a7464a6094aaa807c647f84",
+          "outputSha256": "991a78fc2cd565835a80701a6f60e7db5f4a2c727a7464a6094aaa807c647f84"
+        },
+        {
+          "path": "src/youming_bestiary.js",
+          "sourceSha256": "fbd7ca6920af2159891746cabf0c2d41a6823ebed6d850413fddb3e036255321",
+          "outputSha256": "fbd7ca6920af2159891746cabf0c2d41a6823ebed6d850413fddb3e036255321"
+        },
+        {
+          "path": "src/world_kit.js",
+          "sourceSha256": "5b369f7f8ec85e8ef51dcfe85568ad3bc141c751bbecf3d0da47f557f3fd0907",
+          "outputSha256": "5b369f7f8ec85e8ef51dcfe85568ad3bc141c751bbecf3d0da47f557f3fd0907"
+        },
+        {
+          "path": "src/youming_props.js",
+          "sourceSha256": "b2d54503106e314ffff3d6bae63accadc67a6458aab6b4b85b2eedf88300d975",
+          "outputSha256": "b2d54503106e314ffff3d6bae63accadc67a6458aab6b4b85b2eedf88300d975"
+        },
+        {
+          "path": "src/youming_parts.js",
+          "sourceSha256": "7a7c23aeaab6966501cbbaa31519994911f2ffaca1536d4951972892f9bf08ec",
+          "outputSha256": "7a7c23aeaab6966501cbbaa31519994911f2ffaca1536d4951972892f9bf08ec"
+        },
+        {
+          "path": "src/youming_world_props.js",
+          "sourceSha256": "5a4667c79c1057e9759764fa7a9f2434b1d13209373a0ae78c598d25fc1cd532",
+          "outputSha256": "5a4667c79c1057e9759764fa7a9f2434b1d13209373a0ae78c598d25fc1cd532"
+        },
+        {
+          "path": "src/world_props.js",
+          "sourceSha256": "907286f3e9feef748f95eb5d88ba786cf2f6d379c0fd6a514d227834e8524ab5",
+          "outputSha256": "907286f3e9feef748f95eb5d88ba786cf2f6d379c0fd6a514d227834e8524ab5"
+        },
+        {
+          "path": "src/youming_arch_mats.js",
+          "sourceSha256": "7d0af540e15ee12edac036a04165302a7585cf2574769cefd5015e7696c6081c",
+          "outputSha256": "7d0af540e15ee12edac036a04165302a7585cf2574769cefd5015e7696c6081c"
+        },
+        {
+          "path": "src/youming_arch_walls.js",
+          "sourceSha256": "934878e93db547e569278c22ae5e59121362f420e227477a69ca622e21133fa6",
+          "outputSha256": "934878e93db547e569278c22ae5e59121362f420e227477a69ca622e21133fa6"
+        },
+        {
+          "path": "src/youming_arch_temple.js",
+          "sourceSha256": "de3165c33ee0c16721d894006a1c9e4544f6ad353a94e31395894ea331774d97",
+          "outputSha256": "de3165c33ee0c16721d894006a1c9e4544f6ad353a94e31395894ea331774d97"
+        },
+        {
+          "path": "src/youming_arch.js",
+          "sourceSha256": "23bcc9e2cfd04aecfd269c3d92057e36b4ca4400258b97c6293e43b0b5c5f893",
+          "outputSha256": "23bcc9e2cfd04aecfd269c3d92057e36b4ca4400258b97c6293e43b0b5c5f893"
+        },
+        {
+          "path": "src/youming_setpieces.js",
+          "sourceSha256": "7885eeb222082faa48e4e2cb67f1bb67e6f365770ed20f164e604ca42cb77247",
+          "outputSha256": "7885eeb222082faa48e4e2cb67f1bb67e6f365770ed20f164e604ca42cb77247"
+        },
+        {
+          "path": "src/youming_mengpo.js",
+          "sourceSha256": "71e9a482d69f0f30e422d27fd65f91d8e14de73288562f707f1e37c4a95afd64",
+          "outputSha256": "71e9a482d69f0f30e422d27fd65f91d8e14de73288562f707f1e37c4a95afd64"
+        },
+        {
+          "path": "src/world_huangquan.js",
+          "sourceSha256": "0627ac1812cef38602c9a61a474e2717fb667a4434996470398156f24713aee4",
+          "outputSha256": "0627ac1812cef38602c9a61a474e2717fb667a4434996470398156f24713aee4"
+        },
+        {
+          "path": "src/youming_yard.js",
+          "sourceSha256": "ca841f89624a6879c56df8b74a6c9ff32427c11766f7b264f308e71f8980d0af",
+          "outputSha256": "ca841f89624a6879c56df8b74a6c9ff32427c11766f7b264f308e71f8980d0af"
+        },
+        {
+          "path": "src/extraction_cover_data.js",
+          "sourceSha256": "446014ccfaa1fcded8219a25f58c0c4ced2ae9eb1af6c969115fdf6141855c18",
+          "outputSha256": "446014ccfaa1fcded8219a25f58c0c4ced2ae9eb1af6c969115fdf6141855c18"
+        },
+        {
+          "path": "src/mine_lighting.js",
+          "sourceSha256": "b555069f3f4b6e1801c0d98260a9e42ab79fa9477cfc138373963026fe229d5b",
+          "outputSha256": "b555069f3f4b6e1801c0d98260a9e42ab79fa9477cfc138373963026fe229d5b"
+        },
+        {
+          "path": "src/mine_pressure_surface.js",
+          "sourceSha256": "05a2a5498483d91cb0e2800425e5d535464415f66c91fa0b06b845c2a2802390",
+          "outputSha256": "05a2a5498483d91cb0e2800425e5d535464415f66c91fa0b06b845c2a2802390"
+        },
+        {
+          "path": "src/mine_pressure.js",
+          "sourceSha256": "28a9cd49add5de0d4e7e34f41e4544052abbaa495aaec6bc8876130ce32de3c1",
+          "outputSha256": "28a9cd49add5de0d4e7e34f41e4544052abbaa495aaec6bc8876130ce32de3c1"
+        },
+        {
+          "path": "src/mine_enemy_text.js",
+          "sourceSha256": "588b55de0fdf5cf83b06c830316f6bfbfc36a4dfc1946989c3617dc9e4b5fb38",
+          "outputSha256": "588b55de0fdf5cf83b06c830316f6bfbfc36a4dfc1946989c3617dc9e4b5fb38"
+        },
+        {
+          "path": "src/mine_geology.js",
+          "sourceSha256": "c15ff3fbae3bc4468e932ca40903352a2d8205f2d52916b4b6de9e1316bd97a3",
+          "outputSha256": "c15ff3fbae3bc4468e932ca40903352a2d8205f2d52916b4b6de9e1316bd97a3"
+        },
+        {
+          "path": "src/world_mine.js",
+          "sourceSha256": "0721c9a553878561ec48f9da63cc48902d0df4f9352643dcd564637ebe706f4a",
+          "outputSha256": "0721c9a553878561ec48f9da63cc48902d0df4f9352643dcd564637ebe706f4a"
+        },
+        {
+          "path": "src/youming_setpieces2.js",
+          "sourceSha256": "8d547e5a4f782ee66389b51949f514679a08512ad7da8787dc0fa30999cac587",
+          "outputSha256": "8d547e5a4f782ee66389b51949f514679a08512ad7da8787dc0fa30999cac587"
+        },
+        {
+          "path": "src/world_yanluo.js",
+          "sourceSha256": "831f50ccae68d5149dada5516498f42d974fbead564078138bd59c1beceb2830",
+          "outputSha256": "831f50ccae68d5149dada5516498f42d974fbead564078138bd59c1beceb2830"
+        },
+        {
+          "path": "src/world_outpost.js",
+          "sourceSha256": "1cba26438c53cda700dcacdbc941c1c40797319b6851b1a0dab02a619b16e79c",
+          "outputSha256": "fd36405c41a8ca37fa6bfee28503a68c93a938557d212c584efd0914a4410eeb"
+        },
+        {
+          "path": "src/world_courtyard.js",
+          "sourceSha256": "d3a2f40eecee7017724888d394fbdef00b94bf50532ec44d38af2fd085c81d83",
+          "outputSha256": "89039d807e75bf8c36e67c5fb754b127b4ba3be22ce791102c00f58d45f46a35"
+        },
+        {
+          "path": "src/gc_room_cavern_lake_a.js",
+          "sourceSha256": "280d05bad7d1213a8778e4f0ffadf3f7390ba68762b988ee595578b41056c752",
+          "outputSha256": "280d05bad7d1213a8778e4f0ffadf3f7390ba68762b988ee595578b41056c752"
+        },
+        {
+          "path": "src/gc_room_cave_altar_a.js",
+          "sourceSha256": "7afbb9719f39010564ce8243bca6abcfa5878583265e076eaf8b2a513a53c4f8",
+          "outputSha256": "7afbb9719f39010564ce8243bca6abcfa5878583265e076eaf8b2a513a53c4f8"
+        },
+        {
+          "path": "src/gc_room_ants_nest.js",
+          "sourceSha256": "f45ce9574254cbe4cb7a1dffb6b0217ff37126d11c3e03a1cdc42e0cc677b971",
+          "outputSha256": "f45ce9574254cbe4cb7a1dffb6b0217ff37126d11c3e03a1cdc42e0cc677b971"
+        },
+        {
+          "path": "src/gc_room_valley_a.js",
+          "sourceSha256": "c71728ba9d805410175b2ded8b78751b3233ca529ebc55593e71c43e5319cb7a",
+          "outputSha256": "c71728ba9d805410175b2ded8b78751b3233ca529ebc55593e71c43e5319cb7a"
+        },
+        {
+          "path": "src/gc_room_goblin_rooms.js",
+          "sourceSha256": "7d72d18cc767fd6a04d25c7a19a9a46e3fceb343c8b5028b3d0dd27227d985de",
+          "outputSha256": "7d72d18cc767fd6a04d25c7a19a9a46e3fceb343c8b5028b3d0dd27227d985de"
+        },
+        {
+          "path": "src/gc_room_goblin_bandits.js",
+          "sourceSha256": "ef6cb58fe84fa49cdd7e8a6940d7ed601f43e5fba34baa0c27603296e8ae2fa5",
+          "outputSha256": "ef6cb58fe84fa49cdd7e8a6940d7ed601f43e5fba34baa0c27603296e8ae2fa5"
+        },
+        {
+          "path": "src/gc_room_cavern_lake_b.js",
+          "sourceSha256": "7249b5d981138a441320d7ee87e32a96d9ebc16e55cda928b8193af3a6dfb0a7",
+          "outputSha256": "7249b5d981138a441320d7ee87e32a96d9ebc16e55cda928b8193af3a6dfb0a7"
+        },
+        {
+          "path": "src/gc_room_cave_hideout_b.js",
+          "sourceSha256": "1fd152f230ed1deb81253582969b82b5656794192314ff9c02802db1b1cad6a5",
+          "outputSha256": "1fd152f230ed1deb81253582969b82b5656794192314ff9c02802db1b1cad6a5"
+        },
+        {
+          "path": "src/gc_room_cave_tunnels.js",
+          "sourceSha256": "4af65587a6d966b6d70308efd3c395b47e01bf801b9b089e6c5e1c33efc3bc9a",
+          "outputSha256": "4af65587a6d966b6d70308efd3c395b47e01bf801b9b089e6c5e1c33efc3bc9a"
+        },
+        {
+          "path": "src/gc_room_goblin_maze_b.js",
+          "sourceSha256": "c38c3546b38640c1d2efacddfa1f9b4237ce6b2233fe82c5e04fbf21dca684f0",
+          "outputSha256": "c38c3546b38640c1d2efacddfa1f9b4237ce6b2233fe82c5e04fbf21dca684f0"
+        },
+        {
+          "path": "src/gc_room_goblin_maze_a.js",
+          "sourceSha256": "e877ef550a450d4b06e529db0bc0061163452068d382b900b87df558bcde7c30",
+          "outputSha256": "e877ef550a450d4b06e529db0bc0061163452068d382b900b87df558bcde7c30"
+        },
+        {
+          "path": "src/gc_room_prisons_a.js",
+          "sourceSha256": "13e35c348e972f05ceb1a8badb97a50091b94c613e70f3d2519cb8cfeb5c7c67",
+          "outputSha256": "13e35c348e972f05ceb1a8badb97a50091b94c613e70f3d2519cb8cfeb5c7c67"
+        },
+        {
+          "path": "src/gc_room_spider_nest.js",
+          "sourceSha256": "c362fd0bb2248171cb8b9e5ffd355a7bb1b3141c52c5e55a1362dcbd96303220",
+          "outputSha256": "c362fd0bb2248171cb8b9e5ffd355a7bb1b3141c52c5e55a1362dcbd96303220"
+        },
+        {
+          "path": "src/gc_room_cave_hideout.js",
+          "sourceSha256": "ffc70d5baa4932e8d656531b0ecc91ff5ab85d1c23aa2ddc1c247cefaba52c52",
+          "outputSha256": "ffc70d5baa4932e8d656531b0ecc91ff5ab85d1c23aa2ddc1c247cefaba52c52"
+        },
+        {
+          "path": "src/gc_room_goblin_town_b.js",
+          "sourceSha256": "4c739ef4ec2b8e32411075b14e930337e9fca92ccc345421877eb20d969ef458",
+          "outputSha256": "4c739ef4ec2b8e32411075b14e930337e9fca92ccc345421877eb20d969ef458"
+        },
+        {
+          "path": "src/gc_room_stone_graves_b.js",
+          "sourceSha256": "0aff4afe15a7b0bb1eee4ad74df637d75bbec5535e1f7a988aadf126e888c1a5",
+          "outputSha256": "0aff4afe15a7b0bb1eee4ad74df637d75bbec5535e1f7a988aadf126e888c1a5"
+        },
+        {
+          "path": "src/gc_room_goblin_mine.js",
+          "sourceSha256": "36c34124724d312c9c19e13fa814b1a24fe85ac037ac16f4417300315007656d",
+          "outputSha256": "36c34124724d312c9c19e13fa814b1a24fe85ac037ac16f4417300315007656d"
+        },
+        {
+          "path": "src/gc_room_cave_altar_b.js",
+          "sourceSha256": "e36e3c1fd987252cfbf6787848724c57752cb47b9e901b96de441011f7f8d168",
+          "outputSha256": "e36e3c1fd987252cfbf6787848724c57752cb47b9e901b96de441011f7f8d168"
+        },
+        {
+          "path": "src/gc_room_prisons_b.js",
+          "sourceSha256": "3b176af2df589eb000e330b7bea7ba77debed54b9dd78d1ccaa34d216fd5f594",
+          "outputSha256": "3b176af2df589eb000e330b7bea7ba77debed54b9dd78d1ccaa34d216fd5f594"
+        },
+        {
+          "path": "src/gc_room_pit_hall.js",
+          "sourceSha256": "d523525822152790841cbb7944dc14970e7ee623043d1a1a39a0cd4b427e9d54",
+          "outputSha256": "d523525822152790841cbb7944dc14970e7ee623043d1a1a39a0cd4b427e9d54"
+        },
+        {
+          "path": "src/gc_room_stone_graves_a.js",
+          "sourceSha256": "943f4ff534cc39f1033b37e4494ba3735e7d13d254ecb951ecc1a32bb3599195",
+          "outputSha256": "943f4ff534cc39f1033b37e4494ba3735e7d13d254ecb951ecc1a32bb3599195"
+        },
+        {
+          "path": "src/gc_room_mole_tunnel.js",
+          "sourceSha256": "c6449ea1d4c60b50e482829d38f0f310b623ab45abbb28d87c5f98b8ed7df6a5",
+          "outputSha256": "c6449ea1d4c60b50e482829d38f0f310b623ab45abbb28d87c5f98b8ed7df6a5"
+        },
+        {
+          "path": "src/goblin_cave_layout.js",
+          "sourceSha256": "937c66f886aa507cc427e593611af75d62a6d64fb96abb7bede34ede9ef26091",
+          "outputSha256": "937c66f886aa507cc427e593611af75d62a6d64fb96abb7bede34ede9ef26091"
+        },
+        {
+          "path": "src/gc_room_spider_cave.js",
+          "sourceSha256": "a63e447f534de3c5b43ba027c5d9f7f33bf43f64db69b6297b5fb17154f3929f",
+          "outputSha256": "a63e447f534de3c5b43ba027c5d9f7f33bf43f64db69b6297b5fb17154f3929f"
+        },
+        {
+          "path": "src/gc_room_cave_tombs.js",
+          "sourceSha256": "1f0e2be733874e9480d815869287c408c2e0c75d9aab980dbce4279061d436d5",
+          "outputSha256": "1f0e2be733874e9480d815869287c408c2e0c75d9aab980dbce4279061d436d5"
+        },
+        {
+          "path": "src/gc_room_valley_b.js",
+          "sourceSha256": "6440a0ede36347b7d4ba93f17fae6681839aab31c4b6f35b440b977f2cec0fbb",
+          "outputSha256": "6440a0ede36347b7d4ba93f17fae6681839aab31c4b6f35b440b977f2cec0fbb"
+        },
+        {
+          "path": "src/gc_cave_kit.js",
+          "sourceSha256": "8669c5f9fded95e27b170099ec6eb0612f94025a8b7060c26c54b84a61b88ca4",
+          "outputSha256": "8669c5f9fded95e27b170099ec6eb0612f94025a8b7060c26c54b84a61b88ca4"
+        },
+        {
+          "path": "src/gc_props.js",
+          "sourceSha256": "52c8670e8be56cd316e5568b3ad12ef2273ff173baaed7a1314f0f7ab620b058",
+          "outputSha256": "52c8670e8be56cd316e5568b3ad12ef2273ff173baaed7a1314f0f7ab620b058"
+        },
+        {
+          "path": "src/gc_interact.js",
+          "sourceSha256": "3709eaaec1f1bf2060e8c1630c4430628f914300d0b57903c124febed3a76caa",
+          "outputSha256": "3709eaaec1f1bf2060e8c1630c4430628f914300d0b57903c124febed3a76caa"
+        },
+        {
+          "path": "src/gc_room.js",
+          "sourceSha256": "e426b178feaa4718139d048e7442a3e2019fc9b237ae0394a52b124b33af7c7f",
+          "outputSha256": "e426b178feaa4718139d048e7442a3e2019fc9b237ae0394a52b124b33af7c7f"
+        },
+        {
+          "path": "src/gc_board.js",
+          "sourceSha256": "da166ab292cf64b7dd5ea77b29158172a652b6c7b36346f2f7f1cec1dfe788d7",
+          "outputSha256": "da166ab292cf64b7dd5ea77b29158172a652b6c7b36346f2f7f1cec1dfe788d7"
+        },
+        {
+          "path": "src/gc_pool.js",
+          "sourceSha256": "ae8ca8145ac80ac85d7ce21aaa6eda069b6e8f8c53b2c6353d4def963de0f6a3",
+          "outputSha256": "ae8ca8145ac80ac85d7ce21aaa6eda069b6e8f8c53b2c6353d4def963de0f6a3"
+        },
+        {
+          "path": "src/goblin_cave_sites.js",
+          "sourceSha256": "1dfafa18385ad310c134f8f734631e55f0b709cf1d3196f821963ab3781faf6c",
+          "outputSha256": "1dfafa18385ad310c134f8f734631e55f0b709cf1d3196f821963ab3781faf6c"
+        },
+        {
+          "path": "src/goblin_cave_art.js",
+          "sourceSha256": "cf2be2b67dbfe0101572638804359afbf72a2d59b1b7ac72508da7249b593d25",
+          "outputSha256": "cf2be2b67dbfe0101572638804359afbf72a2d59b1b7ac72508da7249b593d25"
+        },
+        {
+          "path": "src/goblin_cave_fire.js",
+          "sourceSha256": "c3321933bcc576ab0bd6e3a5c2638dd6a97c895bcfebbb80764e4761649cbfc4",
+          "outputSha256": "c3321933bcc576ab0bd6e3a5c2638dd6a97c895bcfebbb80764e4761649cbfc4"
+        },
+        {
+          "path": "src/world_goblin_caves.js",
+          "sourceSha256": "baf7a230f533397fa3f877441a162127d656551b477ec8ca545355654ce26a00",
+          "outputSha256": "baf7a230f533397fa3f877441a162127d656551b477ec8ca545355654ce26a00"
+        },
+        {
+          "path": "src/camera_fit.js",
+          "sourceSha256": "90d1ce208445aea28ffb9fbeb3965aa4f6264bd4fd54f655bf0aa036f1e5bf53",
+          "outputSha256": "90d1ce208445aea28ffb9fbeb3965aa4f6264bd4fd54f655bf0aa036f1e5bf53"
+        },
+        {
+          "path": "src/camera.js",
+          "sourceSha256": "eba0b81a08ad1cedcc9ced8b13009007e0baa3824cd0e03104484c9c64d06b41",
+          "outputSha256": "eba0b81a08ad1cedcc9ced8b13009007e0baa3824cd0e03104484c9c64d06b41"
+        }
+      ]
+    },
+    "physics.js": {
+      "sha256LF": "aa9e8c4c5df77bdb39fbc6685c1023a05a3d5bb597ee6c743feffddd27c17f1a"
+    },
+    "audio.js": {
+      "sha256LF": "ee96d56c0fc10faa12a02c6505d166d2cacd320a92b8d1965098308a804a69c8",
+      "modules": [
+        {
+          "path": "src/audio.js",
+          "sourceSha256": "4739b03eb844d9bad1e5794c957ceef9c72bd1ff7246abfdb95a3b7e7c472fdd",
+          "outputSha256": "4739b03eb844d9bad1e5794c957ceef9c72bd1ff7246abfdb95a3b7e7c472fdd"
+        }
+      ]
+    },
+    "frame.js": {
+      "sha256LF": "725d0d679d4ed04508fc8d14f25f9119f36df0cec17a4e8c48776902b0b62331"
+    },
+    "ui-styles.js": {
+      "sha256LF": "f0036a66e5f6596079f11d6deeb85c7c07d457466ac70079a81162561566cfc7"
+    },
+    "maps.js": {
+      "sha256LF": "c69875b167f39fa3f8072be969be2386e083034f6ba7d4cdaef72031d1820598"
+    },
+    "navigation.json": {
+      "sha256LF": "731cd51fc113992f783d09ff17fa3fc1caa51ed134ef98f2f95a7337c322006e"
+    },
+    "collision.json": {
+      "sha256LF": "eb719fb794cc90291a2933aef9bb3b2d647bf13d822ae61bdd89cf4d9c66129c"
+    }
+  }
+}
