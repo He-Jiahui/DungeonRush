@@ -1,0 +1,426 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大秘境的出招节奏与 DungeonRush 实测</title><style>
+
+:root{--ink:#19303a;--muted:#68787d;--paper:#f3f0e8;--card:#fffdf8;--line:#dedbd2;--navy:#0d3041;--teal:#087b72;--coral:#d45c46;--amber:#b77718;--shadow:0 14px 38px #19303a12}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "Avenir Next","PingFang SC","Hiragino Sans GB",sans-serif}.shell{max-width:1400px;margin:auto;padding:24px 34px 70px}.hero{color:#f4fbf7;border-radius:28px;padding:52px clamp(24px,6vw,84px) 43px;background:radial-gradient(circle at 82% 8%,#c98e3c55,transparent 25%),linear-gradient(125deg,#0b2636,#1d4d55);box-shadow:var(--shadow)}.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:800;color:#b9ded2}h1,h2,h3{font-family:"Bodoni 72","Songti SC",Georgia,serif;font-weight:600;letter-spacing:-.025em}h1{font-size:clamp(40px,6vw,78px);line-height:1.02;margin:12px 0}.hero p{max-width:780px;color:#d8ece5;font-size:17px}.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}.meta span{border:1px solid #ffffff3d;border-radius:999px;padding:6px 11px;font-size:12px}.section{margin-top:44px}.head{display:flex;justify-content:space-between;gap:18px;align-items:end;margin-bottom:15px}h2{margin:0;color:var(--navy);font-size:clamp(29px,3vw,44px)}.head p{margin:0;color:var(--muted);font-size:12px;max-width:600px}.grid2{display:grid;grid-template-columns:1.3fr .7fr;gap:16px}.panel,.card,.metric,.tablewrap{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}.panel{padding:23px}.panel h3{color:var(--navy);font-size:23px;margin:0 0 9px}.panel p,.panel li{color:#52636a;font-size:13px}.posture{background:var(--navy);color:#effaf5;border-radius:20px;padding:24px}.posture strong{display:block;font:600 29px/1.15 "Bodoni 72",Georgia,serif;margin:12px 0}.posture p{color:#c6ddd7;font-size:12px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.metric{padding:18px;min-height:120px;position:relative}.metric:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--teal);border-radius:20px 0 0 20px}.metric:nth-child(2):before{background:var(--coral)}.metric:nth-child(3):before{background:var(--amber)}.metric label{color:var(--muted);font-size:11px;font-weight:700}.metric strong{display:block;color:var(--navy);font-size:26px;margin-top:8px}.cards{display:grid;gap:14px}.card{padding:21px 23px}.cardtop{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}.card h3{color:var(--navy);font-size:24px;margin:12px 0}.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.cols section{padding:13px;border-radius:13px;background:#e7f4ef}.cols .view{background:#fff2d3}.cols .judgment{background:#fbe7df}.cols strong{font-size:11px;color:var(--navy);letter-spacing:.08em}.cols p{font-size:12px;color:#4d5d64;margin:7px 0 0}.tablewrap{overflow:auto}table{width:100%;min-width:700px;border-collapse:collapse}th{background:#f0eee8;color:#68777d;text-align:left;font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:12px}td{border-top:1px solid var(--line);padding:12px;font-size:12px;vertical-align:top}.split{display:grid;grid-template-columns:1fr 1fr;gap:15px}.tag{display:inline-block;border-radius:999px;padding:4px 9px;background:#e7f4ef;color:#14665e;font-size:11px;margin:3px}.risk{border-left:4px solid var(--coral)}.learn{border-left:4px solid var(--teal)}footer{border-top:1px solid var(--line);margin-top:42px;padding-top:16px;color:#8b979b;font-size:11px;display:flex;justify-content:space-between}@media(max-width:900px){.grid2,.split{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:680px){.shell{padding:12px 11px 45px}.hero{border-radius:21px;padding:36px 22px 30px}h1{font-size:42px}.head{display:block}.head p{margin-top:6px}.cols{grid-template-columns:1fr}footer{display:block}footer span{display:block;margin-top:4px}}@media print{body{background:#fff}.shell{max-width:none;padding:0}.hero,.posture{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.card,.panel,.tablewrap,.metric{box-shadow:none;break-inside:avoid}}
+
+*{box-sizing:border-box}body{margin:0;font-family:"Source Sans 3","Microsoft YaHei",sans-serif;color:#20302d;background:#f6f4ec;line-height:1.7}
+main{max-width:1040px;margin:auto;padding:28px}header{background:#153c36;color:#fff;padding:clamp(24px,5vw,56px);border-radius:16px}
+h1{font-size:clamp(28px,5vw,50px);line-height:1.2;margin:0 0 16px}h2{margin:32px 0 12px;font-size:25px}h3{margin:0 0 6px;font-size:18px}p{margin:8px 0}
+.meta,small{font-size:14px}.meta{color:#cee6d8}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr));gap:12px}
+article,details{background:#fffcf5;color:#20302d;padding:16px;border:1px solid #cdd8ce;border-radius:10px}article p:last-child{margin-bottom:0}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;background:white;font-variant-numeric:tabular-nums}td,th{padding:9px 12px;text-align:left;border-bottom:1px solid #d8e1d8}th{background:#e4efe7}
+a{color:#135b4f}summary{cursor:pointer;font-weight:700}button{background:white;color:#194637;border:1px solid #a6b9aa;border-radius:5px;padding:7px 13px;margin:0 5px 8px 0;cursor:pointer}button[aria-pressed=true]{background:#194637;color:white}
+.label{display:block;color:#2e6158;font-size:13px;font-weight:700}.risk .label{color:#95491d}[hidden]{display:none!important}.rows{display:grid;gap:10px}
+@media (max-width:680px){main{padding:12px}header{padding:22px}td,th{padding:7px 8px}.wide{min-width:580px}}
+@media print{main{max-width:none;padding:0}header{background:white;color:black;border:1px solid #aaa}.meta{color:#333}nav{display:none}article[hidden]{display:block!important}article,table{break-inside:avoid}details>*{display:block!important}.scroll{overflow:visible}}
+</style></head><body><main>
+<header><h1>让下一次点名改变站位</h1><p>《魔兽世界》大秘境机制拆解 · DungeonRush 战斗节奏实测</p>
+<p class="meta">请求窗口 2026-11-11 至 2026-12-10（北京时间），截至 12 月 10 日。近期官方事件覆盖 11 月 30 日至 12 月 8 日，机制案例另取自 2024–2025 年的地下城攻略。</p></header>
+
+<section><h2>这次进本有什么变化</h2><p>首领的弱者印记仍给出 2.5 秒准备时间。第一击需要治疗、护盾或减伤。印记结算后，目标原地出现半径 6.5 米的符文，五人队有 1.8 秒撤离，单人有 2.2 秒。被点者可以提前把落点带离队友，其他人也能走出余震。</p>
+<p>小兵缩短两次攻击之间的停顿。首领更快重抽技能，重复地板更密。成功打断关键读条仍能给队伍换来喘息。普通兵群原有的可打断施法数量上限继续限制同时需要处理的读条。</p>
+<div class="scroll"><table><caption>深度 1，六张地图五人队，每分钟实际发生次数</caption><thead><tr><th>战斗事件</th><th>改前</th><th>改后</th><th>变化</th></tr></thead><tbody>
+<tr><td>首领及小首领的技能</td><td>10.74</td><td>11.59</td><td>+7.9%</td></tr>
+<tr><td>小兵与精英的技能</td><td>49.10</td><td>60.24</td><td>+22.7%</td></tr>
+<tr><td>延迟危险区</td><td>23.59</td><td>31.62</td><td>+34.1%</td></tr>
+<tr><td>大范围或全队攻击</td><td>1.19</td><td>4.43</td><td>+270.6%</td></tr>
+<tr><td>指定目标的攻击</td><td>2.66</td><td>3.22</td><td>+21.1%</td></tr>
+</tbody></table></div>
+<p><small>按各图的实战秒数加权。首领和小兵分别用该类敌人存活且交战的时间作分母，其余三项用任一敌人交战的时间。地板按每个新出现的延迟危险区计数，包括同一招的多个落点。范围技和点名按完成释放的招数计数，可以重叠。范围技包括全队打击、半径至少 6 米的圆或外半径至少 6 米的环；持续伤害每次施放只计一次。标记仅计瞄准射击和弱者印记。数据状态 observed。</small></p></section>
+
+<section><h2>三个值得移植的战斗决定</h2><nav aria-label="按证据筛选"><button aria-pressed="true" data-filter="全部">全部</button><button aria-pressed="false" data-filter="事实">事实</button><button aria-pressed="false" data-filter="来源观点">来源观点</button><button aria-pressed="false" data-filter="判断">判断</button><button aria-pressed="false" data-filter="风险">风险</button></nav><div class="rows">
+<article data-kind="事实"><span class="label">事实 · 阿瓦诺克斯</span><h3>治疗要提前留技能，脚下仍要安排路线</h3><p>Method 记录，警示尖鸣在 3 秒内每 0.5 秒造成一次全队伤害。蛛丝猛攻持续 5 秒，每秒在各玩家脚下生成蛛网。LittleWigs 的历史首领模块分别在开战后 3.0、10.6、30.1 秒显示坦克重击、尖鸣和蛛丝猛攻的首轮预计计时。插件计时表示预计可施放时间，实际读条会受战斗状态影响。</p><a href="https://www.method.gg/guides/dungeons/ara-kara-city-of-echoes">Method 地下城攻略，2025-08-08</a> · <a href="https://github.com/BigWigsMods/LittleWigs/blob/master/WarWithin/AraKara/Avanoxx.lua">LittleWigs 首领模块</a></article>
+<article data-kind="来源观点"><span class="label">来源观点 · 艾拉-卡拉小兵</span><h3>给同一队伍两个不同优先级的读条</h3><p>Method 建议优先打断或控制共鸣弹幕。随机点人的蛛网箭留给多余的打断。哨兵报警还会引来附近敌人，因此下一次拉多少怪也会改变当下该留哪个技能。映射到 DungeonRush，小兵更快获得第二次出手机会，队伍仍可把打断留给群攻或增援。</p><a href="https://www.method.gg/guides/dungeons/ara-kara-city-of-echoes">Method 小怪处理优先级</a></article>
+<article data-kind="来源观点"><span class="label">来源观点 · 矶石宝库</span><h3>被点名的人可以改变全队下一轮承伤</h3><p>面对 E.D.N.A.，折射光束依次朝队员射出。Method 建议利用这些射线提前清理尖刺，减少 100 能量的大地碎击引爆残留尖刺时的额外压力。小怪的熔岩迫击炮则点随机目标，要求个人减伤和治疗响应。两者提供了把个人走位和队伍收益接起来的具体例子。</p><a href="https://www.method.gg/guides/dungeons/the-stonevault">Method 矶石宝库攻略，2024-08-20</a> · <a href="https://github.com/BigWigsMods/LittleWigs/blob/master/WarWithin/TheStonevault/EDNA.lua">E.D.N.A. 计时模块</a></article>
+<article data-kind="判断"><span class="label">分析判断 · 高置信</span><h3>缩短空档，保留读条，再给走位一个结果</h3><p>DungeonRush 对首领和小首领的弱者印记加上定点余震。点名本体只打已预警的目标，余震用独立名称记入战斗日志。自动测试让被点者移出圈、队友留圈，核对前者避开第二击、后者承伤。这个结果可以直接用游戏规则验证。对真人紧张感的影响仍需实玩评价。</p></article>
+<article data-kind="风险" class="risk"><span class="label">风险 · 待真人验证</span><h3>团血、视觉拥挤和单人撤离要分别观察</h3><p>多人叠站时，余震可能迫使近战断输出。多拉小怪时，多个落点可能合并成难以辨认的区域。单人没有替补打断，连续点名可能消耗过多恢复资源。首批试玩应分别记录近战损失的输出时间、玩家能否指出安全区、以及点名后两秒内的死亡。若出现可重复的无路可走，优先调整落点或延时。</p></article>
+</div></section>
+
+<section><h2>当前版本与近30天</h2><p>研究对象为暴雪《魔兽世界》正式服的大秘境（Mythic+），平台为桌面端 Windows / macOS。近期动态取自美服英文官网。国服、日韩、东南亚版本差异及区域热度缺少同口径观测。此处的平台覆盖状态为 partial。</p><div class="cards">
+<article><span class="label">11 月 30 日 · 事实</span><p>官方发布《Midnight: Echoes of the Worldcore》更新说明，页面标注 12.1.7。12 月 3 日官网宣布更新上线。</p><a href="https://worldofwarcraft.blizzard.com/en-us/news/24317868">更新说明</a> · <a href="https://worldofwarcraft.blizzard.com/en-us/news/24317679">上线公告</a></article>
+<article><span class="label">12 月 1 日 · 开发者观点</span><p>开发团队回顾第二赛季，认为部分大秘境装备相对团本吸引力不足，并介绍后续奖励规划。这解释了玩家为何比较挑战成本与通关收益。</p><a href="https://worldofwarcraft.blizzard.com/en-us/news/24316984">赛季奖励回顾</a></article>
+<article><span class="label">12 月 8 日 · 事实</span><p>热修记录修复了古尔丹战斗中关键施法可能缺失、进而阻塞流程的问题。该条目属于团本。两份经典大秘境攻略作为历史机制样本，其计时按各自版本引用。</p><a href="https://worldofwarcraft.blizzard.com/en-us/news/24315749">官方热修记录</a></article>
+</div></section>
+<section><h2>定位与目标用户</h2><p>计时五人副本服务于愿意重复练路线、换打断顺序、优化站位的玩家。第一次进本需要知道哪招要躲，再次挑战时才有余力考虑把技能引到哪里。DungeonRush 的 AI 队伍和单人模式缺少固定车队的语音协作，所以用地面圆圈公开第二击的落点，单人额外留 0.4 秒。</p>
+<h2>核心玩法与内容运营</h2><p>开怪先确认可打断敌人。点名出现时，队伍决定交盾或救低血量队友。随后被点者引导落点，全队选择是否离开近战区。结算将这次处理与用时和死亡数联系起来。职业分工、可学习的固定顺序和赛季奖励分别支撑了队伍协作、重复精进和长期尝试。前两项有副本案例及本地模拟支持，奖励的实际留存贡献仍缺少玩家分层数据。</p>
+<h2>内容与运营</h2><p>本次在正式战斗的施法调度、怪物独立技能定义与联机规则指纹中生效。迭代时可逐项复测出招密度、预警覆盖和完整通关。对未来的持续调参，优先比较同一地图、队伍模式、深度和种子，避免把路线差异误认为节奏差异。</p>
+<h2>留存与商业化</h2><p>固定副本内反复练习是可观察的玩法结构。能否改善 DungeonRush 回访率尚属判断。WoW 近期官方奖励讨论揭示了高层挑战与装备价值的关系。本次查询缺少留存、DAU 及付费转化观测，均标记 missing。孵化后台身份查询返回 HTTP 502，产品身份及版本由官方资料交叉确认。</p></section>
+<section><h2>DungeonRush 对照记录</h2><p>基线为 <code>ed99dcd</code>，在同一份基线上仅应用本次改动，再分别运行相同的固定步长自动战斗。六图深度 1 组队固定种子 7。另取两图深度 6 组队（种子 242）和深度 1 单人（种子 7）。</p>
+<details><summary>展开十组通关结果与原始计数</summary><div class="scroll"><table class="wide"><thead><tr><th>副本</th><th>模式 / 深度</th><th>耗时（秒）</th><th>死亡数</th><th>限时</th></tr></thead><tbody><tr><td>Steppe</td><td>五人 / 1</td><td>404 → 398</td><td>0 → 0</td><td>均限时</td></tr>
+<tr><td>Emberfall</td><td>五人 / 1</td><td>293 → 317</td><td>0 → 0</td><td>均限时</td></tr>
+<tr><td>Reliquary</td><td>五人 / 1</td><td>294 → 301</td><td>0 → 0</td><td>均限时</td></tr>
+<tr><td>Moonwake</td><td>五人 / 1</td><td>361 → 367</td><td>0 → 1</td><td>均限时</td></tr>
+<tr><td>Crags</td><td>五人 / 1</td><td>422 → 423</td><td>0 → 0</td><td>均限时</td></tr>
+<tr><td>Tallowgate</td><td>五人 / 1</td><td>325 → 324</td><td>0 → 0</td><td>均限时</td></tr>
+<tr><td>Steppe</td><td>五人 / 6</td><td>421 → 425</td><td>0 → 0</td><td>均限时</td></tr>
+<tr><td>Steppe</td><td>单人 / 1</td><td>508 → 563</td><td>0 → 0</td><td>均限时</td></tr>
+<tr><td>Emberfall</td><td>五人 / 6</td><td>330 → 347</td><td>0 → 0</td><td>均限时</td></tr>
+<tr><td>Emberfall</td><td>单人 / 1</td><td>392 → 413</td><td>0 → 0</td><td>均限时</td></tr></tbody></table></div>
+<p>改前、改后的原始记录随本页附存。可用 <code>node --import tsx scripts/encounter-cadence.ts</code> 在对应代码版本重测。</p><details><summary>查看原始 JSON</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">{
+  &quot;before&quot;: [
+    {
+      &quot;map&quot;: &quot;steppe&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 404,
+      &quot;boss&quot;: 35,
+      &quot;trash&quot;: 35,
+      &quot;floor&quot;: 66,
+      &quot;wide&quot;: 5,
+      &quot;mark&quot;: 12,
+      &quot;bossSeconds&quot;: 175.10000000003149,
+      &quot;trashSeconds&quot;: 100.93333333332889,
+      &quot;combatSeconds&quot;: 264.38333333342155
+    },
+    {
+      &quot;map&quot;: &quot;emberfall&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 293,
+      &quot;boss&quot;: 32,
+      &quot;trash&quot;: 124,
+      &quot;floor&quot;: 212,
+      &quot;wide&quot;: 0,
+      &quot;mark&quot;: 11,
+      &quot;bossSeconds&quot;: 189.2166666667094,
+      &quot;trashSeconds&quot;: 96.44999999999581,
+      &quot;combatSeconds&quot;: 243.4333333334192
+    },
+    {
+      &quot;map&quot;: &quot;reliquary&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 294,
+      &quot;boss&quot;: 34,
+      &quot;trash&quot;: 138,
+      &quot;floor&quot;: 146,
+      &quot;wide&quot;: 0,
+      &quot;mark&quot;: 10,
+      &quot;bossSeconds&quot;: 190.50000000004374,
+      &quot;trashSeconds&quot;: 151.78333333334626,
+      &quot;combatSeconds&quot;: 237.50000000008114
+    },
+    {
+      &quot;map&quot;: &quot;moonwake&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 361,
+      &quot;boss&quot;: 34,
+      &quot;trash&quot;: 187,
+      &quot;floor&quot;: 121,
+      &quot;wide&quot;: 4,
+      &quot;mark&quot;: 13,
+      &quot;bossSeconds&quot;: 189.00000000004255,
+      &quot;trashSeconds&quot;: 189.93333333337662,
+      &quot;combatSeconds&quot;: 284.76666666673634
+    },
+    {
+      &quot;map&quot;: &quot;crags&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 422,
+      &quot;boss&quot;: 29,
+      &quot;trash&quot;: 69,
+      &quot;floor&quot;: 33,
+      &quot;wide&quot;: 12,
+      &quot;mark&quot;: 9,
+      &quot;bossSeconds&quot;: 164.10000000002273,
+      &quot;trashSeconds&quot;: 107.34999999999519,
+      &quot;combatSeconds&quot;: 271.4500000000818
+    },
+    {
+      &quot;map&quot;: &quot;tallowgate&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 325,
+      &quot;boss&quot;: 30,
+      &quot;trash&quot;: 78,
+      &quot;floor&quot;: 34,
+      &quot;wide&quot;: 10,
+      &quot;mark&quot;: 14,
+      &quot;bossSeconds&quot;: 175.86666666669876,
+      &quot;trashSeconds&quot;: 124.56666666666088,
+      &quot;combatSeconds&quot;: 254.9833333334284
+    },
+    {
+      &quot;map&quot;: &quot;steppe&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 6,
+      &quot;seed&quot;: 242,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 421,
+      &quot;boss&quot;: 39,
+      &quot;trash&quot;: 64,
+      &quot;floor&quot;: 90,
+      &quot;wide&quot;: 9,
+      &quot;mark&quot;: 13,
+      &quot;bossSeconds&quot;: 200.93333333338538,
+      &quot;trashSeconds&quot;: 128.51666666666108,
+      &quot;combatSeconds&quot;: 312.5500000000444
+    },
+    {
+      &quot;map&quot;: &quot;steppe&quot;,
+      &quot;partyMode&quot;: &quot;solo&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 508,
+      &quot;boss&quot;: 65,
+      &quot;trash&quot;: 77,
+      &quot;floor&quot;: 130,
+      &quot;wide&quot;: 11,
+      &quot;mark&quot;: 24,
+      &quot;bossSeconds&quot;: 242.06666666675144,
+      &quot;trashSeconds&quot;: 157.88333333335112,
+      &quot;combatSeconds&quot;: 393.06666666663784
+    },
+    {
+      &quot;map&quot;: &quot;emberfall&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 6,
+      &quot;seed&quot;: 242,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 330,
+      &quot;boss&quot;: 41,
+      &quot;trash&quot;: 183,
+      &quot;floor&quot;: 205,
+      &quot;wide&quot;: 0,
+      &quot;mark&quot;: 15,
+      &quot;bossSeconds&quot;: 211.6166666667272,
+      &quot;trashSeconds&quot;: 138.06666666666868,
+      &quot;combatSeconds&quot;: 280.88333333340654
+    },
+    {
+      &quot;map&quot;: &quot;emberfall&quot;,
+      &quot;partyMode&quot;: &quot;solo&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 392,
+      &quot;boss&quot;: 57,
+      &quot;trash&quot;: 139,
+      &quot;floor&quot;: 191,
+      &quot;wide&quot;: 5,
+      &quot;mark&quot;: 22,
+      &quot;bossSeconds&quot;: 257.71666666676094,
+      &quot;trashSeconds&quot;: 118.94999999999453,
+      &quot;combatSeconds&quot;: 349.7333333333439
+    }
+  ],
+  &quot;after&quot;: [
+    {
+      &quot;map&quot;: &quot;steppe&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 398,
+      &quot;boss&quot;: 38,
+      &quot;trash&quot;: 53,
+      &quot;floor&quot;: 85,
+      &quot;wide&quot;: 21,
+      &quot;mark&quot;: 15,
+      &quot;bossSeconds&quot;: 181.41666666670318,
+      &quot;trashSeconds&quot;: 106.64999999999523,
+      &quot;combatSeconds&quot;: 271.3500000000819
+    },
+    {
+      &quot;map&quot;: &quot;emberfall&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 317,
+      &quot;boss&quot;: 40,
+      &quot;trash&quot;: 211,
+      &quot;floor&quot;: 292,
+      &quot;wide&quot;: 17,
+      &quot;mark&quot;: 17,
+      &quot;bossSeconds&quot;: 203.6666666667209,
+      &quot;trashSeconds&quot;: 138.81666666666928,
+      &quot;combatSeconds&quot;: 270.08333333341636
+    },
+    {
+      &quot;map&quot;: &quot;reliquary&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 301,
+      &quot;boss&quot;: 39,
+      &quot;trash&quot;: 156,
+      &quot;floor&quot;: 207,
+      &quot;wide&quot;: 14,
+      &quot;mark&quot;: 14,
+      &quot;bossSeconds&quot;: 198.23333333338323,
+      &quot;trashSeconds&quot;: 124.93333333332752,
+      &quot;combatSeconds&quot;: 244.53333333342007
+    },
+    {
+      &quot;map&quot;: &quot;moonwake&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 1,
+      &quot;elapsed&quot;: 367,
+      &quot;boss&quot;: 37,
+      &quot;trash&quot;: 210,
+      &quot;floor&quot;: 175,
+      &quot;wide&quot;: 16,
+      &quot;mark&quot;: 15,
+      &quot;bossSeconds&quot;: 201.18333333338558,
+      &quot;trashSeconds&quot;: 178.53333333336755,
+      &quot;combatSeconds&quot;: 296.41666666672575
+    },
+    {
+      &quot;map&quot;: &quot;crags&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 423,
+      &quot;boss&quot;: 31,
+      &quot;trash&quot;: 91,
+      &quot;floor&quot;: 43,
+      &quot;wide&quot;: 25,
+      &quot;mark&quot;: 12,
+      &quot;bossSeconds&quot;: 161.7166666666875,
+      &quot;trashSeconds&quot;: 120.53333333332777,
+      &quot;combatSeconds&quot;: 282.25000000007196
+    },
+    {
+      &quot;map&quot;: &quot;tallowgate&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 324,
+      &quot;boss&quot;: 35,
+      &quot;trash&quot;: 104,
+      &quot;floor&quot;: 62,
+      &quot;wide&quot;: 28,
+      &quot;mark&quot;: 15,
+      &quot;bossSeconds&quot;: 192.83333333337893,
+      &quot;trashSeconds&quot;: 152.26666666667998,
+      &quot;combatSeconds&quot;: 274.58333333341227
+    },
+    {
+      &quot;map&quot;: &quot;steppe&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 6,
+      &quot;seed&quot;: 242,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 425,
+      &quot;boss&quot;: 45,
+      &quot;trash&quot;: 63,
+      &quot;floor&quot;: 103,
+      &quot;wide&quot;: 20,
+      &quot;mark&quot;: 19,
+      &quot;bossSeconds&quot;: 201.80000000005273,
+      &quot;trashSeconds&quot;: 122.79999999999431,
+      &quot;combatSeconds&quot;: 308.13333333338176
+    },
+    {
+      &quot;map&quot;: &quot;steppe&quot;,
+      &quot;partyMode&quot;: &quot;solo&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 563,
+      &quot;boss&quot;: 78,
+      &quot;trash&quot;: 91,
+      &quot;floor&quot;: 181,
+      &quot;wide&quot;: 40,
+      &quot;mark&quot;: 28,
+      &quot;bossSeconds&quot;: 272.2666666667477,
+      &quot;trashSeconds&quot;: 159.86666666668603,
+      &quot;combatSeconds&quot;: 425.64999999994154
+    },
+    {
+      &quot;map&quot;: &quot;emberfall&quot;,
+      &quot;partyMode&quot;: &quot;party&quot;,
+      &quot;depth&quot;: 6,
+      &quot;seed&quot;: 242,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 347,
+      &quot;boss&quot;: 48,
+      &quot;trash&quot;: 204,
+      &quot;floor&quot;: 233,
+      &quot;wide&quot;: 17,
+      &quot;mark&quot;: 15,
+      &quot;bossSeconds&quot;: 224.6666666667376,
+      &quot;trashSeconds&quot;: 125.93333333332747,
+      &quot;combatSeconds&quot;: 293.15000000006205
+    },
+    {
+      &quot;map&quot;: &quot;emberfall&quot;,
+      &quot;partyMode&quot;: &quot;solo&quot;,
+      &quot;depth&quot;: 1,
+      &quot;seed&quot;: 7,
+      &quot;cleared&quot;: true,
+      &quot;timed&quot;: true,
+      &quot;deaths&quot;: 0,
+      &quot;elapsed&quot;: 413,
+      &quot;boss&quot;: 70,
+      &quot;trash&quot;: 134,
+      &quot;floor&quot;: 219,
+      &quot;wide&quot;: 32,
+      &quot;mark&quot;: 27,
+      &quot;bossSeconds&quot;: 265.13333333342086,
+      &quot;trashSeconds&quot;: 118.93333333332787,
+      &quot;combatSeconds&quot;: 368.7499999999933
+    }
+  ]
+}</pre></details></details>
+<p>验证范围为自动实战、单人和五席模拟、伤害落点与预警一致性、联机快照和打断取消。真人体感、不同职业和更高层数需单独观测。</p></section>
+</main><script>document.querySelector('nav').addEventListener('click',event=>{const choice=event.target.closest('button');if(!choice)return;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b===choice)));document.querySelectorAll('[data-kind]').forEach(card=>card.hidden=choice.dataset.filter!=='全部'&&card.dataset.kind!==choice.dataset.filter);});let previous=[];window.addEventListener('beforeprint',()=>{previous=[...document.querySelectorAll('details')].map(d=>d.open);document.querySelectorAll('details').forEach(d=>d.open=true)});window.addEventListener('afterprint',()=>{document.querySelectorAll('details').forEach((d,i)=>d.open=previous[i])});</script></body></html>
