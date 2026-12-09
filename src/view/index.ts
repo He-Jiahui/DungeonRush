@@ -439,7 +439,7 @@ class View implements IView {
     const r = this.renderer;
     const rig = this.rig;
     if (!r || !rig) return;
-    if(this.standaloneScene){this.standaloneScene.draw(rig.camera,dt);return;}
+    if(this.standaloneScene){this.standaloneScene.draw(rig.camera,dt,this.session?.world.time);return;}
     if(this.referenceScene){this.referenceScene.draw(rig.camera,dt);return;}
     this.atmo.update(!this.post?.active, this.time.value as number);
     if (this.post) this.post.render();

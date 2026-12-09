@@ -2,6 +2,7 @@
 // node scripts/scene-bake/compare-greywolf.mjs [map id] [quality] [output dir]
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {join} from 'node:path';
@@ -68,7 +69,10 @@ const col=nav.cols;
 const {unzlibSync}=await import('fflate');
 const floor=unzlibSync(Buffer.from(nav.floor,'base64'));
 const y=new DataView(floor.buffer,floor.byteOffset,floor.byteLength).getInt16(2*(Math.floor(nav.spawn.z)*col+Math.floor(nav.spawn.x)),true)/100;
-const poses=[-.068,-.25,.07].map((pitch,i)=>({...nav.spawn,y,pitch:-pitch,yaw:nav.yaw+i*.37,dt:1/60}));
+const frameCount=Number(process.env.DR_COMPARE_FRAMES||3),fps=24;
+const poses=frameCount===3?[.068,.25,-.07].map((pitch,i)=>({...nav.spawn,y,pitch,yaw:nav.yaw+i*.37,dt:1/60})):
+  Array.from({length:frameCount},(_,i)=>({...nav.spawn,y,pitch:.068+Math.sin(i/24)*.08,yaw:nav.yaw+i*.014,dt:1/fps}));
+let device;
 try{
   await mkdir(dir,{recursive:true});
   for(const variant of ['reference','repeat','game']){
@@ -83,6 +87,10 @@ try{
     },map.theme);
     await page.goto(origin+(variant==='game'?'/game':'/reference'),{timeout:180000});
     await page.evaluate(()=>{window.resetRandom();window.frame=window.captureWorld();});
+    device=await page.evaluate(()=>{
+      const gl=document.querySelector('#view').getContext('webgl2'),debug=gl.getExtension('WEBGL_debug_renderer_info');
+      return debug?gl.getParameter(debug.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
+    });
     for(const [i,pose] of poses.entries()){
       const image=await page.evaluate(({pose,first})=>window.frame(pose,first),{pose,first:!i});
       const png=Buffer.from(image.slice(image.indexOf(',')+1),'base64');
@@ -94,11 +102,11 @@ try{
     assert.deepEqual(errors,[],variant);
   }
   const results=[];
+  const comparePage=await browser.newPage();
   for(let i=0;i<poses.length;i++){
     const triplet=frames.filter(f=>f.i===i);
     const images=await Promise.all(triplet.map(async f=>(await readFile(join(dir,f.name))).toString('base64')));
-    const page=await browser.newPage();
-    const result=await page.evaluate(async images=>{
+    const result=await comparePage.evaluate(async images=>{
       const bitmaps=await Promise.all(images.map(async s=>createImageBitmap(await(await fetch(`data:image/png;base64,${s}`)).blob())));
       const {width:w,height:h}=bitmaps[0];
       const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
@@ -123,9 +131,16 @@ try{
     const {side,...stats}=result;
     await writeFile(join(dir,`${mapId}-${quality}-${i}-comparison.png`),Buffer.from(side.split(',')[1],'base64'));
     results.push(stats);
-    await page.close();
   }
-  await writeFile(join(dir,`${mapId}-${quality}.json`),JSON.stringify({mapId,quality,browser:browser.version(),poses,frames,results},null,2));
-  console.log(mapId,quality,results);
+  await comparePage.close();
+  if(frameCount>3){
+    const ffmpeg=process.env.FFMPEG||'ffmpeg';
+    const video=join(dir,`${mapId}-${quality}.webm`);
+    execFileSync(ffmpeg,['-hide_banner','-loglevel','error','-y','-framerate',String(fps),'-i',join(dir,`${mapId}-${quality}-%d-comparison.png`),
+      '-frames:v',String(frameCount),'-c:v','libvpx-vp9','-threads','2','-crf','21','-b:v','0','-pix_fmt','yuv420p',video]);
+    execFileSync(ffmpeg,['-hide_banner','-loglevel','error','-xerror','-i',video,'-f','null','-']);
+  }
+  await writeFile(join(dir,`${mapId}-${quality}.json`),JSON.stringify({mapId,quality,device,browser:browser.version(),fps,poses,frames,results},null,2));
+  console.log(mapId,quality,results.length,'frames;',results.reduce((sum,r)=>sum+r.outside,0),'pixels beyond reference repeat');
   for(const result of results){assert.ok(result.visible>1000,'blank reference');assert.equal(result.outside,0,'pixels beyond source repeat');}
 }finally{await browser.close();server.close();}
