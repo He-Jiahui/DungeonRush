@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { allClasses, getAbility, getStatus, hasAbility } from '../../core/registry';
+import { allClasses, getAbility, hasAbility } from '../../core/registry';
+import { castDuration } from '../../core/castDuration';
 import type { Settings, SimEvent, Vec2, WorldView } from '../../core/types';
 import type { GroundFn } from '../ground';
 import type { ClarityGovernor } from '../clarity';
@@ -35,10 +36,7 @@ export function sourceForAbility(id:string):Source|undefined {
 }
 
 export function referenceLifetime(id:string) {
-  const ability = getAbility(id);
-  const durations = ability.effects.map(e=>e.type==='status' ? getStatus(e.status).duration :
-    'duration' in e && typeof e.duration==='number' ? e.duration : 0);
-  return ability.channel?.duration ?? Math.max(ability.recovery,1,...durations);
+  return castDuration(getAbility(id));
 }
 interface LiveCast {
   id:string; actor:number; castId?:number; channel:boolean; placement:string; group:THREE.Group;
