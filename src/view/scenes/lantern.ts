@@ -14,7 +14,7 @@ const BURNER_Y = 4.205;
 export const CITADEL_LAMP_Y = 3.88;
 
 async function readTown(signal: AbortSignal) {
-  const r = await fetch('./scenes/lantern.mesh.gz', { signal });
+  const r = await fetch('./hd/tallowgate/lantern.mesh.gz', { signal });
   if (!r.ok || !r.body) throw Error(`LanternTown bake: HTTP ${r.status}`);
   const bytes = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const b = new DataView(bytes);
@@ -138,6 +138,8 @@ export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: 
           if (x >= 181 && x <= 187 && z >= 78 && z <= 116) continue;
           const cx = x + 0.5 - (dx ? 0 : 3) - dx * 0.7,
             cz = z + 0.5 - (dx ? 3 : 0) - dz * 0.7;
+          // The source hall occupies this wall behind the fountain.
+          if (cx > 83 && cx < 117 && cz >= 71 && cz < 84) continue;
           placements[(row + col) % 3].push(pose(cx, floor(cx + dx * 2, cz + dz * 2), cz, Math.atan2(dx, dz), 1.04));
         }
       }
@@ -149,6 +151,10 @@ export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: 
       [168, 232, Math.PI, 1.08],
     ])
       placements[z === 32 ? 5 : 4].push(pose(x, z === 232 ? 9 : 0, z, angle, scale));
+    // The hall is 21 metres behind the bowl in LanternTown. Fit only its depth
+    // into the non-walkable strip before the Snuffed Quarter.
+    placements[4].push(pose(100, 0, 78.2, Math.PI).scale(new T.Vector3(1, 1, .43)));
+    placements[9].push(pose(100, .055, 57.2, Math.PI));
     placements[9].push(pose(155, 0.018, 99, Math.PI, 1.35));
     placements[7].push(pose(100, 0, 57.2, Math.PI, 0.95));
     placements[7].push(pose(155, 0, 106, Math.PI, 0.85), pose(70, floor(70, 118), 118, 0, 0.56));

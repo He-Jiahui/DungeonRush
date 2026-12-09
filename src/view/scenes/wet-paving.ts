@@ -47,7 +47,10 @@ export function wetPaving(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
     float pool=1.-smoothstep(.09,.36,h+.12*(nHi-.5));
     vec3 stone=tile*vec3(.59,.48,.37);
     vec3 court=mix(stone,reflected,mix(.07,.72,pool)*s2*s2);
-    gl_FragColor=vec4(mix(reflected,court,uCourt),mix(wet,.62,uCourt));
+    vec2 edge=abs(q-vec2(100.,57.2));
+    float square=(1.-smoothstep(14.,16.,edge.x))*(1.-smoothstep(13.,15.,edge.y));
+    float alpha=mix(.62,.05+.18*pool*s2*s2,square);
+    gl_FragColor=vec4(mix(reflected,court,uCourt),mix(wet,alpha,uCourt));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }`;
