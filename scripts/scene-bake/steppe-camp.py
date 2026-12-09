@@ -161,4 +161,4 @@ mesh_dir.mkdir(parents=True, exist_ok=True)
 (mesh_dir / "drove-camp.mesh.gz").write_bytes(
     gzip.compress(b"DRC1" + cart + fire, mtime=0)
 )
-atlas.save(output / "drove-materials.webp", quality=90, method=6)
+atlas.save(output.parent / "hd" / "steppe-textures" / "drove-materials.webp", quality=90, method=6)

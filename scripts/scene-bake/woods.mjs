@@ -23,7 +23,7 @@ try {
   const o = await p.evaluate(() => window.bake());
   await writeFile('src/view/scenes/woods-frames.json', JSON.stringify(o.frames) + '\n');
   for (const n of ['albedo', 'normal'])
-    await writeFile('public/scenes/woods-' + n + '.webp', Buffer.from(o[n], 'base64'));
+    await writeFile('public/hd/steppe-textures/woods-' + n + '.webp', Buffer.from(o[n], 'base64'));
 } finally {
   await b.close();
 }

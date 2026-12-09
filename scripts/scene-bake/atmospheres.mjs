@@ -6,6 +6,7 @@ import { chromium } from 'playwright-core';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import routeTextures from '../../assets/route-textures.json' with {type:'json'};
 const [gold, vale, mode] = process.argv.slice(2);
 const q = JSON.stringify;
 const pipeline = await readFile(vale + '/src/engine/pipeline.js', 'utf8');
@@ -39,7 +40,10 @@ const b = await chromium.launch({ channel: 'chrome', args: ['--ignore-gpu-blockl
 try {
   const p = await b.newPage();
   p.on('console', (m) => console.log(m.type(), m.text()));
-  await p.exposeFunction('savePic', (n, d) => writeFile('public/scenes/' + n + '.webp', Buffer.from(d, 'base64')));
+  await p.exposeFunction('savePic', (n, d) => {
+    const pack=Object.entries(routeTextures).find(([,names])=>names.includes(n))?.[0];
+    return writeFile((pack?`public/hd/${pack}/`:'public/scenes/')+n+'.webp',Buffer.from(d,'base64'));
+  });
   await p.goto('about:blank');
   await p.addScriptTag({ content: bundle.outputFiles[0].text });
   await p.evaluate(() => window.bake());

@@ -1,6 +1,7 @@
 import combatStages from '../assets/combat-stages/files.json' with {type:'json'};
-// Explicit allowlist for shipped scenery; the Pages verifier rejects unlisted files.
-export const sceneFiles = [
+import lanternStream from '../assets/lanterntown/stream-files.json' with {type:'json'};
+// Only a selected standalone dungeon imports its upstream engine and loads this scenery.
+export const standaloneFiles = [
   'scenes/lantern-town.mjs','scenes/lite_tc_worker.js',
   ...lanternStream.map(f=>'scenes/lantern-town/'+f.path),
   ...combatStages,
@@ -12,9 +13,11 @@ export const sceneFiles = [
   'scenes/draco_decoder.wasm',
   'scenes/draco_wasm_wrapper.js',
   'scenes/solstice-r160.mjs',
+];
+// Common scenery stays in the base game budget.
+export const sceneFiles = [
+  ...standaloneFiles,
   'scenes/contact-accents.webp',
-  'scenes/drove-materials.webp',
-  'scenes/foliage.webp',
   'scenes/golden-ashlar-normal.webp',
   'scenes/golden-ashlar.webp',
   'scenes/golden-brick-normal.webp',
@@ -24,18 +27,5 @@ export const sceneFiles = [
   'scenes/lantern-cobble.webp',
   'scenes/lantern-materials.webp',
   'scenes/lantern-sky.webp',
-  'scenes/vale-materials.webp',
-  'scenes/vale-cliff.webp',
-  'scenes/vale-terrain-light.webp',
-  'scenes/vale-waves.webp',
-  'scenes/vale-lupin.webp',
-  'scenes/vale-poppy.webp',
-  'scenes/vale-ember.webp',
-  'scenes/vale-blossom.webp',
-  'scenes/vale-relief.webp',
   'scenes/vale-sky.webp',
-  'scenes/wheat.webp',
-  'scenes/woods-albedo.webp',
-  'scenes/woods-normal.webp',
 ];
-import lanternStream from '../assets/lanterntown/stream-files.json' with {type:'json'};

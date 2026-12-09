@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import type { Disposer } from '../util';
+import routeTextures from '../../../assets/route-textures.json';
+import {textureUrl} from '../hdPacks';
+const texturePacks=new Map(Object.entries(routeTextures).flatMap(([id,names])=>names.map(n=>[n,id] as const)));
 
 // Textures belong to the session; the browser may cache the source bytes across runs.
 const maps = new WeakMap<Disposer, Map<string, THREE.Texture>>();
@@ -26,14 +29,14 @@ export function picture(d: Disposer, name: string, data = false) {
   t.anisotropy = 4;
   if (typeof Image !== 'undefined') {
     const img = new Image();
-    img.src = `./scenes/${name}.webp`;
-    void track(
-      img.decode().then(() => {
-        if (t.userData.detailImage) return;
-        t.image = img;
-        t.needsUpdate = true;
-      }),
-    ).catch((e) => console.error('Scene texture:', name, e));
+    void track((async()=>{
+      const id=texturePacks.get(name);
+      img.src=id?await textureUrl(id,name):`./scenes/${name}.webp`;
+      await img.decode();
+      if(t.userData.detailImage)return;
+      t.image=img;
+      t.needsUpdate=true;
+    })()).catch((e) => console.error('Scene texture:', name, e));
   }
   return t;
 }

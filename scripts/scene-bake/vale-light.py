@@ -29,4 +29,4 @@ while t<=14000:
     distance=np.where(new>shadow,t,distance); shadow=np.maximum(shadow,new); t+=max(1,t*.035)
 # R: source sky visibility. G: shadow ceiling, in original world metres. B: penumbra width.
 channels=[vis/8,(base+shadow+24)/320,(.35+distance*.012)/32]
-Image.fromarray(np.rint(np.clip(np.stack(channels,axis=-1),0,1)*255).astype(np.uint8)).save('public/scenes/vale-terrain-light.webp',lossless=True)
+Image.fromarray(np.rint(np.clip(np.stack(channels,axis=-1),0,1)*255).astype(np.uint8)).save('public/hd/crags-textures/vale-terrain-light.webp',lossless=True)

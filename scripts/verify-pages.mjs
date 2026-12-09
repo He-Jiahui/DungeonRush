@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import { gunzipSync } from 'node:zlib';
 import { pagesEntry } from './pages-entry.mjs';
-import { sceneFiles } from './scene-files.mjs';
+import { sceneFiles, standaloneFiles } from './scene-files.mjs';
 import { iconFiles } from './icon-files.mjs';
 import { sampleFiles } from './sample-files.mjs';
 
@@ -30,19 +30,25 @@ const required = [
 ];
 const files = new Set();
 const errors = [];
-let bytes = 0, artBytes = 0, hdBytes = 0;
+const standalone = new Set(standaloneFiles);
+const sourceDirectories = new Set(standaloneFiles.flatMap(file => {
+  const parts = file.split('/');
+  return parts.slice(0,-1).map((_,index) => parts.slice(0,index+1).join('/'));
+}));
+let bytes = 0, artBytes = 0, hdBytes = 0, standaloneBytes = 0;
 async function walk(dir = '') {
   for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
     const name = dir + entry.name;
     if (/\.map$/i.test(name)) { errors.push(`sourcemap is forbidden: ${name}`); continue; }
     if (entry.name.startsWith('.')) errors.push(`dotfile: ${name}`);
-    if (entry.isDirectory() && (hdDirs.has(name) || name === 'actors' || name === 'classes' || name === 'build' || name === 'LICENSES' || name === 'sfx' || name === 'scenes' || name === 'assets' || name === 'assets/icons' || name === 'astra')) await walk(name + '/');
+    if (entry.isDirectory() && (sourceDirectories.has(name) || hdDirs.has(name) || name === 'actors' || name === 'classes' || name === 'build' || name === 'LICENSES' || name === 'sfx' || name === 'scenes' || name === 'assets' || name === 'assets/icons' || name === 'astra')) await walk(name + '/');
     else if (entry.isFile() && (required.includes(name) || name.startsWith('LICENSES/'))) {
       files.add(name);
       const size = (await stat(join(root, name))).size;
       bytes += size;
       if (name.startsWith('astra/')) artBytes += size;
       if (name.startsWith('hd/') && name !== hdIndexPath) hdBytes += size;
+      if (standalone.has(name)) standaloneBytes += size;
     } else errors.push(`unexpected entry: ${name}`);
   }
 }
@@ -77,7 +83,7 @@ function checkHtml(html) {
 
 await walk();
 for (const file of required) if (!files.has(file)) errors.push(`missing regular file: ${file}`);
-const baseBytes = bytes - artBytes - hdBytes;
+const baseBytes = bytes - artBytes - hdBytes - standaloneBytes;
 if (baseBytes >= 8_000_000) errors.push(`base game must be smaller than 8 MB: ${baseBytes} bytes`);
 if (files.has(hdIndexPath)) {
   try {
@@ -115,4 +121,4 @@ if (files.has('build/game.js.gz')) {
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exitCode = 1;
-} else console.log(`Verified ${files.size} Pages files (${bytes} bytes): ${[...files].sort().join(', ')}`);
+} else console.log(`Verified ${files.size} Pages files (${bytes} bytes), base ${baseBytes} / 8,000,000 bytes, HD ${hdBytes} bytes, standalone scenes ${standaloneBytes} bytes, Astra ${artBytes} bytes.`);

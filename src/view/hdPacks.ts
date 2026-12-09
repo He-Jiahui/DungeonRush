@@ -7,6 +7,16 @@ interface HdAsset {
 type Pack = ReadonlyMap<string, Uint8Array>;
 const pending = new Map<string, Promise<Pack>>();
 let catalog: Promise<Record<string, HdAsset[]>> | undefined;
+function getCatalog(){
+  return catalog??=readCatalog().catch(error=>{catalog=undefined;throw error;});
+}
+
+/** Fetch and decode a single scene texture only when its material is constructed. */
+export async function textureUrl(pack:string,name:string) {
+  const asset=(await getCatalog())[pack]?.find(a=>a.path===name+'.webp');
+  if(!asset || !/^[a-f0-9]{64}$/.test(asset.sha256))throw Error(`Unregistered scene texture ${pack}/${name}`);
+  return `./hd/${pack}/${asset.path}?v=${asset.sha256}`;
+}
 
 async function readCatalog() {
   const res = await fetch('./hd/index.json', {cache: 'no-cache'});
@@ -23,11 +33,7 @@ export function loadHdPack(id: string, files?: readonly string[]): Promise<Pack>
   const key = selection ? id + ':' + [...selection].sort().join(',') : id;
   const cached = pending.get(key);
   if (cached) return cached;
-  catalog ??= readCatalog().catch(error => {
-    catalog = undefined;
-    throw error;
-  });
-  const job = catalog.then(async index => {
+  const job = getCatalog().then(async index => {
     const entries = (index[id] ?? []).filter(asset => !selection || selection.has(asset.path));
     const result = new Map<string, Uint8Array>();
     await Promise.all(entries.map(async asset => {
