@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type {Vec2} from '../../src/core/types';
+import {getBlueprint} from '../../src/run/dungeons';
+import {onPatch, roadFloors} from '../../src/run/roadFloors';
+import {makeRun} from './helpers';
+
+test('the aggro holder leads the misted Hosteller through a walkable wornway circle',()=>{
+  const f=makeRun('dg.crags'), bp=getBlueprint('dg.crags');
+  const patch=bp.overlays!.find(p=>p.room==='guesthall' && p.kind==='wornway')!;
+  const tank=f.party.find(e=>e.role==='tank')!;
+  f.world.teleport(tank,{x:patch.at.x+1.8,z:patch.at.z});
+  const boss=f.world.spawnEnemy('boss.hosteller',{x:patch.at.x+patch.radius+2,z:patch.at.z});
+  boss.inCombat=true;
+  tank.targetId=boss.id;
+  f.world.addThreat(boss,tank.id,100);
+  const run=f.director.state;
+  const update=roadFloors(f.world,bp,run);
+  run.bossPhase=2;
+  update(1/60,'guesthall');
+  assert.equal(boss.custom.roadGuard,0);
+  const goal=tank.custom.roadGoal as Vec2;
+  assert.ok(goal && goal.x < patch.at.x);
+  assert.ok(onPatch(patch,goal) && f.world.isWalkable(goal,tank.radius));
+  assert.ok(f.party.filter(e=>e!==tank).every(e=>e.custom.roadGoal===undefined));
+  f.world.teleport(boss,patch.at);
+  update(1/60,'guesthall');
+  assert.equal(boss.custom.roadGuard,1);
+  assert.equal(tank.custom.roadGoal,undefined);
+});

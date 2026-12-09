@@ -141,7 +141,16 @@ export function roadFloors(world: IWorld, bp: Blueprint, state: RunState) {
               p.room === (target.defId === 'boss.hosteller' ? 'guesthall' : 'cloisters'),
           )
           .sort((a, b) => vdistSq(a.at, e.pos) - vdistSq(b.at, e.pos))[0];
-        if (goal && vdistSq(e.pos, goal.at) > 4) e.custom.roadGoal = goal.at;
+        if (goal) {
+          // Lead through the circle. A melee opponent stops short of its target,
+          // so standing on the near edge can leave it invulnerable outside.
+          const dx = goal.at.x - target.pos.x, dz = goal.at.z - target.pos.z;
+          const length = Math.hypot(dx, dz);
+          const inset = length > 0 ? Math.min(2.5, goal.radius * .5) / length : 0;
+          const farSide = {x: goal.at.x + dx * inset, z: goal.at.z + dz * inset};
+          const lure = world.isWalkable(farSide, e.radius) ? farSide : goal.at;
+          if (vdistSq(e.pos, lure) > 1.4 ** 2) e.custom.roadGoal = lure;
+        }
       }
       // Guard depends on the enemy's position. The party member it follows can lure it
       // across the line; the other companions should keep attacking and healing.
