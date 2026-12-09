@@ -14,7 +14,8 @@ const source=page.slice(page.indexOf('const pipe = new Pipeline'),page.indexOf('
 const imports=page.split('\n').filter(l=>l.startsWith('import ') && !/\/(?:game\/(?:game|story)|ui\/|audio\/|anim\/|cine\/)|Governor/.test(l)).join('\n');
 const markers=page.match(/pipe.onBeforeScene.push\(.+?\); \}\);/)[0];
 const contents=`${imports}
-export async function createVale(canvas){
+export async function createVale(canvas,combatChunks={}){
+for(const [key,text] of Object.entries(combatChunks))if(!(key in THREE.ShaderChunk))THREE.ShaderChunk[key]=text;
 const params=new URLSearchParams();${source}
 applySettings(settings,{pipe,game:{rig:{},input:{}},cover,gloss});
 ${markers}
@@ -29,6 +30,10 @@ for(const r of resources)r.dispose();pipe.renderer.dispose();}};}
 await build({stdin:{contents,resolveDir:`${project}/src`},bundle:true,format:'esm',minify:true,target:'es2022',
   alias:{three},outfile:'public/scenes/unsung-vale.mjs',
   plugins:[{name:'local-vale-height-data',setup(b){
+    // Combat batches and billboards retain their r180 object layout when the Vale r187 renderer visits them.
+    b.onLoad({filter:/[/\\]build[/\\]three\.module\.js$/},async({path})=>({loader:'js',contents:(await readFile(path,'utf8'))
+      .replaceAll('object.matrixWorld.determinantAffine()', '(object.matrixWorld.determinantAffine?.() ?? object.matrixWorld.determinant())')
+      .replace(/object\.intersectsFrustum\( (_?frustum) \)/g,'(object.intersectsFrustum ? object.intersectsFrustum($1) : object.isSprite ? $1.intersectsSprite(object) : $1.intersectsObject(object))')}));
     b.onLoad({filter:/[/\\]world[/\\]terrain\.js$/},async({path})=>({loader:'js',contents:(await readFile(path,'utf8'))
       .replace(/'\/world\/([^']+)'/g,(_,file)=>`new URL('vale-${file}',import.meta.url).href`)}));
   }}]});

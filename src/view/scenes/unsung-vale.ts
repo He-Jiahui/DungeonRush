@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import {ShaderChunk} from 'three';
 import type { StandaloneScene } from './standalone';
 import navigation from '../../../assets/unsung-vale/navigation.json';
 
@@ -17,7 +18,7 @@ export function createUnsungValeScene(content: THREE.Scene, renderer: THREE.WebG
   const [ox,oz]=navigation.origin;
   import(new URL('scenes/unsung-vale.mjs',document.baseURI).href).then(async mod=>{
     if(disposed)return;
-    const v: Valley=await mod.createVale(canvas);
+    const v: Valley=await mod.createVale(canvas,ShaderChunk);
     if(disposed){v.dispose();return;}
     valley=v;
     valley.layer.position.set(ox,0,oz);
