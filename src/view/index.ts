@@ -8,6 +8,7 @@ import { ActorManager } from './actors';
 import { Atmosphere, installAtmosphere } from './atmosphere';
 import { GlyphLayer, HealthBars } from './billboards';
 import { CameraRig } from './camera';
+import { partySightOpacity } from './partyOcclusion';
 import { DecalPool, DS } from './decals';
 import { groundFootprint } from '../core/groundCast';
 import { DungeonView } from './dungeon';
@@ -367,11 +368,15 @@ class View implements IView {
       if(pv)pv.group.visible=!this.referenceScene.camera.bodyHidden;
     } else rig.update(rdt, focus, world.layout, boss);
     const cam = rig.finalPos;
+    const heroChest=pv && !this.referenceScene?.camera?.bodyHidden
+      ? {x:pv.x,y:pv.chestY(),z:pv.z} : null;
     for (const v of this.actors.views.values()) {
       const d = Math.hypot(v.x - cam.x, v.chestY() - cam.y, v.z - cam.z);
       // fade bodies (and, through cameraFade, their shells and ghosts) well before they reach the lens
       const near = 1.1 + 0.6 * v.scale;
-      const target = d < near * 2.2 ? Math.max(0.1, Math.min(1, (d - near) / (near * 1.2))) : 1;
+      let target = d < near * 2.2 ? Math.max(0.1, Math.min(1, (d - near) / (near * 1.2))) : 1;
+      if(heroChest && v.id!==session.playerId && world.getEntity(v.id)?.team==='party')
+        target=Math.min(target,partySightOpacity(cam,heroChest,v.x,v.chestY(),v.z,.78*v.scale));
       v.cameraFade += (target - v.cameraFade) * Math.min(1, rdt * 14);
     }
     if(world.layout.theme.style==='steppe'){
