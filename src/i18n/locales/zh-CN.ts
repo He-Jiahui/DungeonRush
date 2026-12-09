@@ -1015,6 +1015,8 @@ export const zhCN = {
     "play.seal": "封印 +2 / +3",
     "play.noAffixesAtThisDepth": "此深度没有词缀。深度达到3、6和10时会加入词缀。",
     "play.partyMode": "队伍模式",
+    "play.preparingDungeon": "正在准备地下城…",
+    "play.entryFailed": "未能进入地下城，请重试。",
     "play.enterTheDungeon": "进入地下城",
     "play.depth": "{name} · {value} · 深度{depth}",
     "play.runSetup": "挑战配置",

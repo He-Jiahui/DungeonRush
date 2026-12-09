@@ -1,10 +1,12 @@
-import { onLocaleChange } from '../i18n';
+import { classDefOf } from './components';
+import { className, dungeonName } from './content';
+import { onLocaleChange, t as tr } from '../i18n';
 import { applyLang } from './i18n-dom';
 /**
  * UI entry point: createUi() builds the whole DOM interface (hub, intro card, HUD, pause, results) inside the #ui root.
  * The UI only reads game state and acts through IApp; all styling comes from one injected <style> element.
  */
-import type { ClassKey, IApp, ISessionView, IUi, RewardSummary, RunResult, SimEvent } from '../core/types';
+import type { ClassKey, IApp, ISessionView, IUi, RewardSummary, RunOptions, RunResult, SimEvent } from '../core/types';
 import type { UiCtx, UiSound } from './context';
 import { h, show } from './dom';
 import { Hud } from './hud/hud';
@@ -24,6 +26,9 @@ type MenuId = 'hub' | 'intro' | 'pause' | 'results' | null;
 export type { HubSelection };
 /** IUi plus the app shell's automation entry points */
 export interface UiShell extends IUi {
+  readonly preparingRun: boolean;
+  prepareRun(opts: RunOptions, enter: () => void): void;
+  showEntryError(): void;
   tallyState(): import('./hud/tally').TallyDock['state'];
   /** set the hub's selection and re-render; false when the hub is not the screen on show */
   hubSelect(sel: HubSelection): boolean;
@@ -40,6 +45,9 @@ class Ui implements UiShell {
   private hub!: HubScreen;
   private hud!: Hud;
   private pause!: PauseScreen;
+  private loading!: HTMLDialogElement;
+  private entryFrame = 0;
+  private entryButton: HTMLButtonElement | null = null;
   private introEl!: HTMLElement;
   private resultsEl!: HTMLElement;
   private modal!: Modal;
@@ -77,6 +85,9 @@ class Ui implements UiShell {
     this.introEl = h('div', { class: 'dr-screen dr-intro', hidden: true });
     this.resultsEl = h('div', { class: 'dr-screen dr-results-screen', hidden: true });
     this.root.append(this.hud.el, this.hub.el, this.introEl, this.pause.el, this.resultsEl);
+    this.loading = h('dialog', { class: 'dr-loading dr-panel', autofocus: true, 'aria-labelledby': 'dr-loading-title' });
+    this.loading.addEventListener('cancel', e => e.preventDefault());
+    this.root.append(this.loading);
     // modal + tooltip stay on top of every screen
     this.root.append(this.modal.layer, tip.el);
 
@@ -109,7 +120,40 @@ class Ui implements UiShell {
     this.hud.setVisible(this.menu !== 'hub' && this.menu !== 'results');
   }
 
+  get preparingRun(): boolean { return this.loading.open; }
+
+  prepareRun(opts: RunOptions, enter: () => void): void {
+    if (this.preparingRun) return;
+    const cls = classDefOf(this.ctx, opts.classKey, opts.role);
+    const dungeon = this.app.listDungeons().find(d => d.id === opts.dungeonId);
+    this.ctx.tip.hide();
+    this.loading.replaceChildren(h('div', null,
+      h('h2', { id: 'dr-loading-title' }, tr('play.preparingDungeon')),
+      cls && dungeon ? h('p', null, tr('play.depth', { name: className(cls), value: dungeonName(dungeon), depth: opts.depth })) : null,
+      h('div', { class: 'dr-loading-track', 'aria-hidden': 'true' }),
+    ));
+    this.entryButton = this.activeScreen()?.querySelector<HTMLButtonElement>('button[data-autofocus]:not(:disabled)') ?? null;
+    if (this.entryButton) this.entryButton.disabled = true;
+    this.loading.showModal();
+    // A single frame callback still runs before paint. Leave one frame for the dialog first.
+    this.entryFrame = requestAnimationFrame(() => { this.entryFrame = requestAnimationFrame(enter); });
+  }
+
+  private closeLoading(): void {
+    cancelAnimationFrame(this.entryFrame);
+    if (this.entryButton) this.entryButton.disabled = false;
+    this.entryButton = null;
+    if (this.preparingRun) this.loading.close();
+  }
+
+  showEntryError(): void {
+    const retry = this.hub.el.querySelector<HTMLButtonElement>('.dr-start');
+    retry?.append(h('small', { role: 'alert' }, tr('play.entryFailed')));
+    retry?.focus();
+  }
+
   showHub(): void {
+    this.closeLoading();
     this.session = null;
     this.hud.unbind();
     this.modal.close(false);
@@ -127,6 +171,7 @@ class Ui implements UiShell {
   }
 
   onRunStart(session: ISessionView): void {
+    this.closeLoading();
     this.session = session;
     this.modal.close(false);
     this.hud.bind(session);
@@ -232,6 +277,7 @@ class Ui implements UiShell {
   }
 
   private onKey(e: KeyboardEvent): void {
+    if (this.preparingRun) return;
     if((e.target as HTMLElement|null)?.closest?.('[data-capturing]'))return;
     const scope = e.key.startsWith('Arrow') && !this.modal.open
       ? this.root.querySelector<HTMLElement>('.dr-lan:not([hidden])') ?? this.activeScreen()
