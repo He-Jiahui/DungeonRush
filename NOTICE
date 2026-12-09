@@ -47,8 +47,11 @@ Third-party material distributed in or with this repository
    StarKnightt/golden-line at 279ad16b35cb5518c3bb581a433df336e0761625 (Copyright 2026 Prasenjit):
    https://github.com/StarKnightt/golden-line
    src/render/{atmosphere,ridges,noise-textures,timeofday,lighting,pipeline,terrain-material}.js → golden-sky.webp,
-   sun, haze, ACES, bloom and field shader. src/vegetation/{grass,grass-geometry,grass-textures,atlas,treegen,textures}.js
-   and src/core/rng.js → wheat.webp, foliage.webp, clumps and tree geometry. src/world/{world,chunk,terrain}.js and
+   sun, directional air/valley haze, ACES, bloom and field shader; the separate no-disk lighting dome
+   (with its ground hemisphere) is golden-ibl.webp. src/vegetation/{grass,grass-geometry,grass-textures,atlas,treegen,textures}.js
+   and src/core/rng.js → wheat.webp, foliage.webp, clumps and tree geometry; vegetation/shading.js supplies
+   the thin-crop lighting. The Drove Road uses world-fixed rings of stem/ear ribbons, the source thorn/bracken
+   prototypes and lineside post-and-rail geometry on the outer field edge. src/world/{world,chunk,terrain}.js and
    vegetation/impostor.js → golden-fields.json, woods-frames.json and woods-{albedo,normal}.webp (eight views). src/structures/
    {tunnel,writer,textures,lineside,materials}.js → ashlar portals, the brick bore, wet lining, mouth bounce and oil-lamp falloff, golden-{brick,ashlar}{,-normal}.webp.
 
@@ -61,7 +64,9 @@ Third-party material distributed in or with this repository
    https://github.com/zalo/LanternTown
    town/layout.py, release/ generators and the portable bake documented in the pinned README (town_lo.glb,
    out/town/town.json) → lantern.mesh.gz, lantern-{materials,cobble,sky}.webp. Baked COLOR_0, texture and glass
-   coverage are retained. web/glbtown/main.js, web/master/{post,look,stage}.js and web/engine/{lite,natbloom}.js → sky/exposure, burner cores,
+   coverage are retained. For the Ashwind Wagon-Ring, release/street/hand_cart.py (sack_barrow with canopy),
+   release/lighting/brazier.py (log_bowl), their material-library tiles and tk shading masks → drove-camp.mesh.gz
+   and drove-materials.webp. These models are relit in daylight. web/glbtown/main.js, web/master/{post,look,stage}.js and web/engine/{lite,natbloom}.js → sky/exposure, burner cores,
    wet paving planar reflections, six-level Gaussian bloom, guarded depth fog scattering and the pre-ACES grade. The natural bloom method adapts Sonic Ether (Cody Darr), MIT; see the upstream
    notices reproduced in LICENSES/LanternTown-third-party.txt. No runtime Draco or Blender is distributed.
 

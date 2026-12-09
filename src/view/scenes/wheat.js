@@ -32,11 +32,14 @@ class Clump {
         b = pts[Math.min(pts.length - 1, i + 1)];
       const t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
       const f = i / (pts.length - 1);
-      const v = solid ? (uvRect[1] + uvRect[3]) / 2 : uvRect[1] + (uvRect[3] - uvRect[1]) * (vFrom + (vTo - vFrom) * f);
+      const v = solid
+        ? (uvRect[1] + uvRect[3]) / 2
+        : uvRect[1] + (uvRect[3] - uvRect[1]) * (vFrom + (vTo - vFrom) * f);
       const u0 = solid ? (uvRect[0] + uvRect[2]) / 2 : uvRect[0];
       const u1 = solid ? u0 : uvRect[2];
       const h = Math.max(0, pts[i][1]);
-      if (widths[i] === 0 && i === pts.length - 1) rows.push([this.vert(pts[i], t, 0, h, part, rnd, (u0 + u1) / 2, v)]);
+      if (widths[i] === 0 && i === pts.length - 1)
+        rows.push([this.vert(pts[i], t, 0, h, part, rnd, (u0 + u1) / 2, v)]);
       else
         rows.push([
           this.vert(pts[i], t, -widths[i], h, part, rnd, u0, v),
@@ -105,7 +108,11 @@ function earAxis(tip, dir, length, droop, segments, start) {
   for (let i = 1; i <= segments; i++) {
     const a = start + droop * (i / segments);
     const step = length / segments;
-    p = [p[0] + dir[0] * Math.sin(a) * step, p[1] + Math.cos(a) * step * 1.08, p[2] + dir[1] * Math.sin(a) * step];
+    p = [
+      p[0] + dir[0] * Math.sin(a) * step,
+      p[1] + Math.cos(a) * step * 1.08,
+      p[2] + dir[1] * Math.sin(a) * step,
+    ];
     pts.push(p);
   }
   return pts;
@@ -158,7 +165,11 @@ export function wheatNear(seed = 11) {
     // Dry flag leaves hang from the stalk.
     if (r() < 0.8) {
       const t = range(r, 0.22, 0.62);
-      const from = [s.base[0] + s.dir[0] * s.lean * t * t, s.height * t, s.base[1] + s.dir[1] * s.lean * t * t];
+      const from = [
+        s.base[0] + s.dir[0] * s.lean * t * t,
+        s.height * t,
+        s.base[1] + s.dir[1] * s.lean * t * t,
+      ];
       const a = range(r, 0, 6.283),
         reach = range(r, 0.09, 0.22);
       const mid = [
@@ -166,7 +177,11 @@ export function wheatNear(seed = 11) {
         from[1] + range(r, 0.04, 0.13),
         from[2] + Math.sin(a) * reach * 0.55,
       ];
-      const end = [from[0] + Math.cos(a) * reach, from[1] + range(r, -0.1, 0.05), from[2] + Math.sin(a) * reach];
+      const end = [
+        from[0] + Math.cos(a) * reach,
+        from[1] + range(r, -0.1, 0.05),
+        from[2] + Math.sin(a) * reach,
+      ];
       stems.ribbon([from, mid, end], [0.0052, 0.004, 0], 0, r(), GRASS_CELLS.solid);
     }
     // Withered lower leaves close the dark foot of the crop.
@@ -194,16 +209,16 @@ export function wheatNear(seed = 11) {
   return { stems: stems.build(), heads: ears.build() };
 }
 
-export function wheatMid(seed = 23) {
+export function wheatMid(seed = 23, count = 9, fine = true) {
   const r = mulberry32(seed);
   const c = new Clump();
-  for (const s of wheatStalks(r, 9, 0.36)) {
+  for (const s of wheatStalks(r, count, 0.36)) {
     const pts = curvePts(s.base, s.height, s.dir, s.lean, 2);
     c.ribbon(pts, [0.0055, 0.0045, 0.0038], 0, s.rnd, GRASS_CELLS.solid);
     const axis = earAxis(pts[2], s.dir, s.earLen * 1.08, s.droop, 2, 0.1);
     c.ribbon(axis, [0.035, 0.043, 0.039], 1, s.rnd, GRASS_CELLS.ear[s.variant], 1, 0);
-    awns(c, r, axis, s, 2, 0.0014);
-    if (r() < 0.5) {
+    if (fine) awns(c, r, axis, s, 2, 0.0014);
+    if (fine && r() < 0.5) {
       const a = range(r, 0, 6.283);
       const from = [s.base[0], s.height * 0.35, s.base[1]];
       c.ribbon(
@@ -250,3 +265,40 @@ export const wheatFar = () =>
   cards(31, GRASS_CELLS.wheatCard, { count: 4, radius: 0.72, width: 1.05, height: 1.04, span: 0.27 });
 export const grassFar = () =>
   cards(37, GRASS_CELLS.grassCard, { count: 5, radius: 0.76, width: 0.92, height: 1.02, span: 0.22 });
+
+function blades(c, r, count, radius, segments, width, uvRect) {
+  for (let i = 0; i < count; i++) {
+    const base = inDisc(r, radius, i, count);
+    const out = Math.atan2(base[1], base[0]) + range(r, -1.2, 1.2);
+    const dir = [Math.cos(out), Math.sin(out)];
+    const height = 0.26 + Math.pow(r(), 0.9) * 0.74;
+    const lean = range(r, 0.05, 0.42) * (1.2 - height * 0.4);
+    const pts = curvePts(base, height, dir, lean, segments, 2.2);
+    const w = width * range(r, 0.7, 1.3);
+    const widths = pts.map((_, k) => (k === segments ? 0 : w * (1 - 0.45 * (k / segments))));
+    c.ribbon(pts, widths, 0, r(), uvRect);
+  }
+}
+function seedStems(c, r, count, radius, headWidth, headLength, stemWidth) {
+  for (let i = 0; i < count; i++) {
+    const base = inDisc(r, radius, i, count);
+    const a = range(r, 0, 6.283);
+    const dir = [Math.cos(a), Math.sin(a)];
+    const height = range(r, 0.72, 1.12);
+    const lean = range(r, 0.04, 0.24);
+    const pts = curvePts(base, height, dir, lean, 2, 2);
+    const rnd = r();
+    c.ribbon(pts, [stemWidth, stemWidth * 0.85, stemWidth * 0.7], 0, rnd, GRASS_CELLS.solid);
+    const kind = Math.floor(range(r, 0, 3.999)) % 3;
+    const axis = earAxis(pts[2], dir, headLength * range(r, 0.8, 1.2), range(r, 0.15, 1.1), 2, 0.15);
+    c.ribbon(axis, [headWidth * 0.9, headWidth, headWidth * 0.9], 1, rnd, GRASS_CELLS.seed[kind], 1, 0);
+  }
+}
+
+export function grassMid(seed = 47) {
+  const r = mulberry32(seed);
+  const c = new Clump();
+  blades(c, r, 17, 0.38, 2, 0.0105, GRASS_CELLS.solid);
+  seedStems(c, r, 3, 0.3, 0.045, 0.2, 0.0042);
+  return c.build();
+}

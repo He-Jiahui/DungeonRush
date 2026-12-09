@@ -1,6 +1,11 @@
 import { floorCoverDepth } from './cover-depth';
 import { treeCard } from './woods';
-import { field } from './fields';
+import { steppeHeight } from './steppe-land';
+import type { QualityProfile } from '../quality';
+import { withAtmosphere } from '../atmosphere';
+import { crops } from './crops';
+import { droveCamp } from './drove-camp';
+import { droveVerge } from './field-edge';
 import { trees as fieldTrees } from './golden-fields.json';
 // adapted from StarKnightt/golden-line/src/vegetation/grass.js and trees.js at 279ad16b35cb5518c3bb581a433df336e0761625
 import * as T from 'three';
@@ -8,46 +13,21 @@ import type { DungeonLayout } from '../../core/types';
 import { hash2, type Disposer } from '../util';
 import { groundOf } from '../ground';
 import { picture, batch, pose } from './assets';
-import { terrainApron } from './apron';
 import { solsticeDome, wardWeight } from './solstice';
-import { wheatFar, wheatMid } from './wheat.js';
 import { buildPrototype, PROTOS } from './trees.js';
 import { stoneMaterial, sarsen, bakeNoise, bladeGeo } from './sarsen.js';
-export function grassland(l: DungeonLayout, root: T.Group, d: Disposer, time: T.IUniform, sun: T.Vector3) {
+export function grassland(
+  l: DungeonLayout,
+  root: T.Group,
+  d: Disposer,
+  time: T.IUniform,
+  sun: T.Vector3,
+  quality: QualityProfile,
+) {
   const floor = groundOf(l),
-    height = terrainApron(l, (x, z) => field(x, z, 0), 12);
-  const t = picture(d, 'wheat', true);
-  t.flipY = false;
-  const wm = d.add(new T.MeshStandardMaterial({ map: t, side: T.DoubleSide, roughness: 0.92, alphaTest: 0.5 }));
-  wm.onBeforeCompile = (s) => {
-    s.uniforms.uWindTime = time;
-    s.vertexShader =
-      'attribute vec4 aBlade;uniform float uWindTime;varying float vLift; varying float vField;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-      vec3 ctr=instanceMatrix[3].xyz;vec3 right=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));float distanceFromEye=distance(ctr.xz,cameraPosition.xz);
-      // The original shows individual stems near the eye. A distant crop card must never stand at full height in that ring.
-      float ring=aBlade.z>2.5?smoothstep(7.,20.,distanceFromEye):1.;transformed.y=transformed.y*ring-(1.-ring)*.12;
-      transformed+=right*aBlade.x;
-      transformed.x+=aBlade.y*aBlade.y*(.07*sin(ctr.x*.34+ctr.z*.19+uWindTime*1.75)+.035*sin(ctr.z+uWindTime*3.));vLift=aBlade.y;vField=.5+.5*sin(ctr.x*.083+sin(ctr.z*.115)*2.)*cos(ctr.z*.056);`,
-      );
-    s.fragmentShader =
-      'varying float vLift; varying float vField;\n' +
-      s.fragmentShader.replace(
-        '#include <map_fragment>',
-        `vec4 tx=texture2D(map,vMapUv);diffuseColor.a*=clamp((tx.a-.4)/max(fwidth(tx.a),.03)+.5,0.,1.);
-      diffuseColor.rgb=mix(mix(vec3(.016,.01,.0025),vec3(.11,.062,.012),smoothstep(.04,.46,vLift)),mix(vec3(.235,.128,.021),vec3(.43,.256,.05),smoothstep(.6,.86,vLift)),smoothstep(.46,.92,vLift))*(.55+.62*vField)*(.34+.95*tx.r)*mix(vec3(1.),vec3(.84,.76,.66),smoothstep(.86,.98,tx.g))*mix(.28,1.,smoothstep(0.,.75,vLift));`,
-      );
-  };
-  const wg = d.add(wheatFar());
-  const normals = new Float32Array(wg.getAttribute('position').count * 3);
-  for (let i = 0; i < normals.length; i += 3) {
-    normals[i] = 0.34;
-    normals[i + 1] = 0.88;
-    normals[i + 2] = 0.32;
-  }
-  wg.setAttribute('normal', new T.BufferAttribute(normals, 3));
+    height = steppeHeight(l);
+  const updateCrops = crops(l, root, d, time, sun, !quality.composer, quality.pixelRatioCap > 1.5);
+  droveCamp(l, root, d, time);
   const { p, ix } = bladeGeo(true);
   const blades = d.add(new T.BufferGeometry());
   blades.setAttribute('position', new T.Float32BufferAttribute(p, 3));
@@ -55,6 +35,7 @@ export function grassland(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
   blades.computeVertexNormals();
   const green = d.add(new T.MeshLambertMaterial({ side: T.DoubleSide, color: 0x566a32 }));
   green.onBeforeCompile = (s) => {
+    withAtmosphere(s);
     s.uniforms.uTime = time;
     s.vertexShader =
       'uniform float uTime;varying float tip;\n' +
@@ -65,7 +46,10 @@ export function grassland(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
     vec2 root=instanceMatrix[3].xz;float bt=position.y;float gust=.5+.5*sin(dot(root,vec2(.76,.65))*.045-uTime*.6+sin(dot(root,vec2(.65,.76))*.07+uTime*.13)*1.7);float rip=sin(dot(root,vec2(.76,.65))*.9-uTime*2.6);
     transformed.x=position.x*.20+bt*bt*(gust*.35+.07*rip);transformed.z=position.z*bt*bt*.24;tip=bt;`,
         )
-        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=vec3(.28,.93,-.22);');
+        .replace(
+          '#include <beginnormal_vertex>',
+          '#include <beginnormal_vertex>\nobjectNormal=vec3(.28,.93,-.22);',
+        );
     s.fragmentShader =
       'varying float tip;\n' +
       s.fragmentShader.replace(
@@ -73,94 +57,75 @@ export function grassland(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
         '#include <color_fragment>\ndiffuseColor.rgb*=mix(.70,1.3,tip);',
       );
   };
-  floorCoverDepth(wm);
   floorCoverDepth(green);
-  for (let z0 = -32; z0 < l.rows + 32; z0 += 16)
-    for (let x0 = -32; x0 < l.cols + 32; x0 += 16) {
-      const matrices: T.Matrix4[] = [],
-        verge: T.Matrix4[] = [];
-      for (let k = 0; k < 128; k++) {
-        const x = x0 + 16 * hash2(x0 + k * 31, z0 + 17),
-          z = z0 + 16 * hash2(x0 - 77, z0 + k * 23);
-        const i = Math.floor(z) * l.cols + Math.floor(x);
-        const on = x >= 0 && x < l.cols && z >= 0 && z < l.rows && l.tiles[i] === 1;
-        const road =
-          on &&
-          (Math.abs(x - 44 - 1.2 * Math.sin(z * 0.14)) < 3.1 ||
-            Math.abs(z - 74) < 3 ||
-            Math.abs(z - 135) < 3 ||
-            Math.abs(x - 128) < 2.6);
-        if (road || (on && l.solid[i])) continue;
-        const ward = wardWeight(x, z);
-        if (ward < 0.3 && field(x, z, 4) < 0.16) continue;
-        (ward > 0.3 ? verge : matrices).push(
-          pose(
-            x,
-            height(x, z) - 0.04,
-            z,
-            ward > 0.3 ? 6 * hash2(k, x0) : 0,
-            (ward > 0.3 ? 0.34 : 0.9) * (0.8 + hash2(k + x0, z0) * 0.38),
-          ),
-        );
-      }
-      if (verge.length) {
-        for (let k = 0; k < 740; k++) {
+  // The original short Solstice turf takes over only within the two ward clearings.
+  for (const [cx, cz] of [
+    [128, 74],
+    [44, 162],
+  ]) {
+    for (let z0 = cz - 32; z0 < cz + 32; z0 += 16)
+      for (let x0 = cx - 32; x0 < cx + 32; x0 += 16) {
+        const verge: T.Matrix4[] = [];
+        for (let k = 0; k < 760; k++) {
           const x = x0 + 16 * hash2(k + 5, z0),
             z = z0 + 16 * hash2(x0, k + 92);
-          if (wardWeight(x, z) > 0.45)
-            verge.push(pose(x, height(x, z) - 0.018, z, hash2(k, x0 + 5) * 6, 0.23 + hash2(k, z0 + 6) * 0.18));
+          if (wardWeight(x, z) > 0.3)
+            verge.push(
+              pose(x, height(x, z) - 0.018, z, hash2(k, x0 + 5) * 6, 0.23 + hash2(k, z0 + 6) * 0.18),
+            );
         }
-        const grass = batch(root, blades, green, verge, false);
-        if (grass) grass.name = 'Solstice blades';
+        const mesh = batch(root, blades, green, verge, false);
+        if (mesh) mesh.name = 'Solstice blades';
       }
-      const m = batch(root, wg, wm, matrices, false);
-      if (m) {
-        m.name = 'Golden clumps';
-        m.computeBoundingSphere();
-        m.boundingSphere!.radius += 1;
-      }
-    }
-  // The near strip uses the nine-stalk mid mesh with real ribbons, grain heads and awns instead of enlarging the far cards.
-  const near = d.add(wheatMid()),
-    np = near.getAttribute('position').count;
-  const normal = new Float32Array(np * 3);
-  for (let i = 0; i < np; i++) {
-    normal[i * 3] = 0.34;
-    normal[i * 3 + 1] = 0.88;
-    normal[i * 3 + 2] = 0.32;
-  }
-  near.setAttribute('normal', new T.BufferAttribute(normal, 3));
-  for (let z0 = 3; z0 < 100; z0 += 12) {
-    const rows: T.Matrix4[] = [];
-    for (let k = 0; k < 380; k++) {
-      const z = z0 + 12 * hash2(k, z0),
-        x = 44 + 1.2 * Math.sin(z * 0.14) + (k % 2 ? 1 : -1) * (2.6 + 6.5 * hash2(k + 73, z0));
-      rows.push(pose(x, height(x, z), z, 0, 0.81));
-    }
-    batch(root, near, wm, rows, false);
   }
   const leaves = picture(d, 'foliage', true);
   leaves.flipY = false;
-  const lm = d.add(new T.MeshStandardMaterial({ map: leaves, alphaTest: 0.42, side: T.DoubleSide, roughness: 0.9 }));
+  const lm = d.add(
+    new T.MeshStandardMaterial({ map: leaves, alphaTest: 0.42, side: T.DoubleSide, roughness: 0.9 }),
+  );
   lm.onBeforeCompile = (s) => {
+    withAtmosphere(s);
     s.vertexShader =
-      'attribute vec4 aData; varying float vCrown;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCrown=aData.x;');
+      'attribute vec4 aData; attribute vec3 aColor; varying vec2 vCrown; varying vec3 vBark;\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvCrown=aData.xw;vBark=aColor;',
+      );
     s.fragmentShader =
-      'varying float vCrown;\n' +
+      'varying vec2 vCrown; varying vec3 vBark;\n' +
       s.fragmentShader.replace(
         '#include <map_fragment>',
-        `vec4 tx=texture2D(map,vMapUv);diffuseColor.a*=clamp((tx.a-.4)/max(fwidth(tx.a),.03)+.5,0.,1.);diffuseColor.rgb=mix(vec3(.032,.057,.012),vec3(.14,.155,.033),tx.g)*(.45+1.35*tx.r)*mix(.32,1.,vCrown);`,
+        `vec4 tx=texture2D(map,vMapUv);diffuseColor.a*=clamp((tx.a-.4)/max(fwidth(tx.a),.03)+.5,0.,1.);vec3 leaf=mix(vec3(.028,.058,.013),vec3(.14,.177,.043),tx.g)*(.25+1.55*tx.r);
+        leaf=mix(leaf,vec3(.075,.05,.03)*(.2+1.4*tx.r),step(.5,tx.b));
+        diffuseColor.rgb=mix(leaf,vBark*(.45+.9*tx.r),vCrown.y)*mix(.50,1.,vCrown.x);`,
       );
   };
+  // Move a second copy of the reference's field-edge copse to the outside of the west camp bank.
+  // Preserve the actual tree types, spacings, rotations and sizes; never grow a trunk on the fight floor.
+  const copse = fieldTrees.filter(([, x, z]) => x >= 600 && x <= 700 && z >= 80 && z <= 370);
+  const placements = [
+    ...fieldTrees,
+    ...copse.map(([k, x, z, size, yaw]) => [k, x - 398, z + 104, size, yaw]),
+  ];
+  // The Long Grass has a high chalk lip where the original has a low wooded field boundary.
+  // Replant the source line of poplars and oaks along that bank, outside the Stone Row walk.
+  for (const [k, x, z, size, yaw] of fieldTrees)
+    if (x >= 610 && x < 820 && z >= 80 && z <= 850 && Math.sin(z * 0.014) > 0.05)
+      placements.push([k, 200 + z, 1057 + (x - 700) * 0.022, size * (k === 3 ? 0.61 : 0.9), yaw]);
   for (const [type, id] of [0, 2, 4, 6].entries()) {
     const geo = d.add(buildPrototype(PROTOS[id])),
       cells = new Map<string, T.Matrix4[]>();
-    for (const [kind, px, pz, sc, angle] of fieldTrees) {
+    for (const [kind, px, pz, sc, angle] of placements) {
       if (kind !== type) continue;
       const x = px / 10,
         z = pz / 10;
-      if (x >= 0 && z >= 0 && x < l.cols && z < l.rows && l.tiles[Math.floor(z) * l.cols + Math.floor(x)] === 1)
+      if (
+        x >= 0 &&
+        z >= 0 &&
+        x < l.cols &&
+        z < l.rows &&
+        l.tiles[Math.floor(z) * l.cols + Math.floor(x)] === 1
+      )
         continue;
       const key = Math.floor(x / 64) + ':' + Math.floor(z / 64);
       const group = cells.get(key) ?? [];
@@ -195,6 +160,7 @@ export function grassland(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
   root.add(dome);
   const stone = stoneMaterial(d, sun, noise),
     moving: { index: number; group: T.Group; angle: number }[] = [];
+  droveVerge(l, root, d, height, lm, stone);
   l.props.forEach((p, index) => {
     if (p.kind !== 'stalagmite') return;
     const group = new T.Group();
@@ -202,7 +168,15 @@ export function grassland(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
     group.rotation.y = p.yaw;
     root.add(group);
     const h = p.pos.z > 140 ? 5.3 : 4.4;
-    const slab = (w: number, height: number, depth: number, x: number, y: number, seed: number, cap = false) => {
+    const slab = (
+      w: number,
+      height: number,
+      depth: number,
+      x: number,
+      y: number,
+      seed: number,
+      cap = false,
+    ) => {
       const m = new T.Mesh(d.add(sarsen(w, height, depth, seed, cap)), stone);
       m.castShadow = m.receiveShadow = true;
       m.position.set(x, y, 0);
@@ -215,11 +189,14 @@ export function grassland(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
     } else slab(2.1, h, 1.35, 0, -0.15, index + 51);
     moving.push({ index, group, angle: 0.055 * Math.sin(index) });
   });
-  return (fallen: readonly number[], outward?: number) => {
-    for (const p of moving) {
-      const down = fallen.includes(p.index);
-      p.group.visible = !(down && p.index === outward);
-      p.group.rotation.z = down ? Math.PI * 0.47 : p.angle;
-    }
+  return {
+    animate: (_dt: number, eye: T.Vector3) => updateCrops(eye),
+    piers: (fallen: readonly number[], outward?: number) => {
+      for (const p of moving) {
+        const down = fallen.includes(p.index);
+        p.group.visible = !(down && p.index === outward);
+        p.group.rotation.z = down ? Math.PI * 0.47 : p.angle;
+      }
+    },
   };
 }
