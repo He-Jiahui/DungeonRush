@@ -24,7 +24,7 @@ export async function checkLanternPips(browser, url, output) {
         const tab = name => page.getByRole('tab', { name, exact: true }).click();
         await tab('Class Skills');
         const tile = (row, id) => row.locator('.dr-skill-art').filter({ has: page.locator(`[data-icon="skill.${id}"]`) });
-        const choice = key => page.locator(`[data-k="${key}"]`).locator('..');
+        const choice = key => page.locator(`[data-k="${key}"] .is-on`);
         const kit = page.locator('[data-k="kit-a1"]');
         const pool = page.locator('.dr-pool').filter({ has: page.locator(`[data-icon="skill.${lantern}"]`) });
         await pool.locator('summary').click();
@@ -57,7 +57,7 @@ export async function checkLanternPips(browser, url, output) {
         await read('swap-displaced-other', choice('skill-2'), other, otherPips);
         await page.getByRole('button', { name: 'Use for Sortie', exact: true }).click();
         await tab('Sortie');
-        const preview = page.locator('.dr-preset > div').filter({ has: page.locator(`[data-icon="skill.${lantern}"]`) });
+        const preview = page.locator('.dr-skill-preview').filter({ has: page.locator(`[data-icon="skill.${lantern}"]`) });
         await read('sortie', preview);
       } finally { await context.close(); }
     }

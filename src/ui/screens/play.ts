@@ -7,7 +7,7 @@ import { presetPanel } from './presetEditor';
 import { localGearPlan, planScore } from '../../meta/gearPlan';
 import { itemName, abilityDesc, abilityName, affixDesc, affixName, className, classText, companionName, dungeonBlurb, dungeonName, finalBossName, initial, vigilText } from '../content';
 import { companionOrdinals } from '../../data';
-import {tc} from '../../i18n/messages';
+import { specDescription, specResource } from './skillPicker';
 import {specOf,specsFor} from '../../core/specs';
 import {EQUIPPED_SLOTS} from '../../core/types';
 import {specEditor,specName} from './specEditor';
@@ -129,7 +129,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     nudges.length ? h('div',{class:'dr-nudges'},nudges) : null);
   const presets = presetPanel(ctx,state,cls,refresh,goTab);
   if (state.tab === 'skills') {
-    const resource=active.resourceName?tc('class',cls.id,`spec.${active.index}.resourceName`,active.resourceName):classText(cls,'resourceName');
+    const resource=specResource(cls,active);
     const member=app.meta.buildMemberSpec(profile,cls.key,{isPlayer:true});
     const kit = h('ul', { class: 'dr-kit' }, EQUIPPED_SLOTS.map((slot) => {
       const def = member.abilities.find(a=>a.id===member.loadout[slot]);
@@ -156,7 +156,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
         ),
         h('span', { class: 'dr-res-chip', title:resource }, resourceArt(cls, active), resource),
       ),
-      h('p', { class: 'dr-class-desc' }, active.index ? tc('class',cls.id,`spec.${active.index}.description`,active.description) : classText(cls,'description')),
+      h('p', { class: 'dr-class-desc' }, specDescription(cls,active)),
       h('figure', { class: 'dr-signature-card' }, illustration('signature.' + active.kit.ult),
         h('figcaption', null, h('small', null, slotName('ult')), h('b', null, abilityName(active.kit.ult)))),
       specEditor(ctx,cls,active,refresh),kit,

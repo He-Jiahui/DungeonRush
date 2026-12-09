@@ -118,6 +118,29 @@ white-space:nowrap;position:relative;min-height:2.4em}
 .dr-preset{display:flex;flex-direction:column;gap:.75em;align-items:stretch}
 .dr-preset label{display:flex;flex-direction:column;gap:.25em}
 .dr-preset-actions{display:flex;flex-wrap:wrap;gap:.4em}
+.dr-spec-strip{gap:.45em;margin-block:.25em .6em}
+.dr-spec-strip .dr-tab{padding:.2em .35em .35em}
+.dr-spec-face,.dr-preset-face{display:inline-flex;flex-direction:column;align-items:center;gap:.25em;font-size:.84em}
+.dr-spec-face>.dr-spec-art{width:2.75em;height:2.75em}
+.dr-preset-current{color:var(--gold2)}
+.dr-preset-face>span{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+.dr-skill-previews{display:flex;flex-wrap:wrap;gap:.55em}
+.dr-skill-preview{margin:0;display:grid;justify-items:center;gap:.45em;padding:.55em;border:1px solid var(--line);border-radius:.45em;background:var(--glass);cursor:help}
+.dr-skill-preview>.dr-skill-art{width:2.8em;height:2.8em}
+.dr-skill-preview figcaption{display:flex;align-items:center;gap:.3em;color:var(--muted);font-size:.78em}
+.dr-skill-grid{display:flex;gap:.25em;padding:.4em;border:1px solid var(--line);border-radius:.5em;background:rgba(0,0,0,.25)}
+.dr-skill-grid .dr-choice-group{align-items:center;gap:.25em}
+.dr-skill-grid .dr-choice-group>small{font-size:.76em}
+.dr-loadout-choice{container-type:inline-size}
+.dr-loadout-choice>.dr-skill-grid{width:100%}
+@container (min-width:32em){.dr-skill-grid .dr-choice-group>small{width:6.5em;overflow-wrap:anywhere}}
+.dr-skill-grid button{display:grid;place-items:center;position:relative;padding:3px 3px 5px;min-width:0;min-height:0;border:1px solid transparent;border-radius:.32em;background:transparent;cursor:pointer}
+.dr-skill-grid button>.dr-skill-art{width:clamp(28px,2.1em,42px);height:clamp(28px,2.1em,42px)}
+.dr-skill-grid button:hover,.dr-skill-preview:hover{border-color:var(--line2);background:var(--glass3)}
+.dr-skill-grid button.is-on{border-color:var(--gold2);background:#483820}
+.dr-skill-grid button.is-on::after{content:'';position:absolute;bottom:1px;width:45%;height:3px;background:var(--gold2);border-radius:2px}
+.dr-choice button[aria-disabled=true]{border-style:dashed;border-color:var(--line2);cursor:not-allowed}
+.dr-choice button[aria-disabled=true] .dr-composed{filter:grayscale(.85);opacity:.58}
 .dr-records{overflow:auto}.dr-records table{border-collapse:collapse;width:100%}.dr-records td,.dr-records th{text-align:start;padding:.55em;border-bottom:1px solid var(--line)}
 .dr-play>*{min-height:0;overflow:auto}
 .dr-roles{display:flex;flex-direction:column}
