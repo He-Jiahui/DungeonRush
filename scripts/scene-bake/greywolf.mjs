@@ -1,0 +1,47 @@
+// Extract only the presentation, level generators and navigation used by DungeonRush.
+// Run from the repository root with node scripts/scene-bake/greywolf.mjs [donor.html].
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+const bytes = readFileSync(process.argv[2] || 'references/index.html');
+const digest = createHash('sha256').update(bytes).digest('hex');
+if (digest !== '3cdc62b300d0e6f6571bbb155a6bdbfff4230f8d21798474b111baa16fff1207') {
+  throw new Error(`Unexpected Grey Wolf Contract source revision: ${digest}`);
+}
+const modules = new Map([...bytes.toString('utf8').matchAll(
+  /^const (__m\d+_\w+_js) = \(function\(\)\{[\s\S]*?^\}\)\(\);/gm,
+)].map(match => [match[1], match[0]]));
+const entries = {
+  createGfx: '__m159_render_js', createPhysics: '__m49_physics_js',
+  buildOutpost: '__m325_world_outpost_js', buildCourtyard: '__m326_world_courtyard_js',
+  buildMine: '__m316_world_mine_js', buildGoblinCaves: '__m327_world_goblin_caves_js',
+  buildHuangquan: '__m241_world_huangquan_js', buildYanluo: '__m323_world_yanluo_js',
+  createWitcher: '__m53_character_js', createGoblin: '__m53_character_js',
+};
+const needed = new Set();
+function include(id) {
+  if (needed.has(id)) return;
+  const body = modules.get(id);
+  if (!body) throw new Error(`Missing donor module ${id}`);
+  needed.add(id);
+  for (const [, dep] of body.matchAll(/=\s*(__m\d+_\w+_js)\b/g)) include(dep);
+}
+Object.values(entries).forEach(include);
+function replaceOnce(text, from, to) {
+  if (text.split(from).length !== 2) throw new Error(`Cannot adapt donor code at ${from}`);
+  return text.replace(from, () => to);
+}
+const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source]) => {
+  if (id === '__m39_theme_js') {
+    return replaceOnce(source, "resolveTheme(typeof window === 'undefined' ? null : window)", 'theme');
+  }
+  if (id === entries.createGfx) {
+    source = replaceOnce(source, 'const renderer = new THREE.WebGLRenderer(', 'const renderer = opts.renderer || new THREE.WebGLRenderer(');
+    source = replaceOnce(source, 'renderer.dispose();', 'if (!opts.renderer) renderer.dispose();');
+  }
+  return source;
+}).join('\n\n');
+const dir = 'assets/greywolf';
+mkdirSync(dir, {recursive:true});
+writeFileSync(`${dir}/library.js`, `// Generated from Grey Wolf Contract SHA-256 ${digest} by scripts/scene-bake/greywolf.mjs.\nimport * as THREE from 'three';\nexport function createLibrary(theme) {\n${library}\nreturn {\n${Object.entries(entries).map(([name, id]) => `  ${name}: ${id}.${name},`).join('\n')}\n};\n}\n`);
+console.log(`Extracted ${needed.size} modules from ${digest}`);
