@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import { installContent } from '../../src/content';
 import { allAbilities, allAffixes, allStatuses, getAbility, registerStatuses } from '../../src/core/registry';
@@ -11,6 +12,21 @@ import manifest from '../../assets/icons/manifest.json';
 const icons: Record<string, {atlas: string; x: number; y: number; w: number; h: number}> = manifest.icons;
 const atlases: Record<string, {w: number; h: number}> = manifest.atlases;
 const provenance = JSON.parse(readFileSync(new URL('../../assets/icons/PROVENANCE.json', import.meta.url), 'utf8'));
+
+test('the optional UI editions reproduce the original skill and status WebPs',()=>{
+  for(const [name,count,sha] of [
+    ['skills',3,'51faa6d1dd97104ed03e87eb2a4ef3b6cc2cdf0eda99a37a1247de296760e7ff'],
+    ['status',2,'82ee8f50d5ded0f2468880ed32461b4a8ed0abcba8009a89c06f1c4e557e9eb7'],
+  ] as const) {
+    const hash=createHash('sha256');
+    for(let i=0;i<count;i++){
+      const part=readFileSync(new URL(`../../public/hd/ui-${name}/part-${String(i).padStart(2,'0')}.bin`,import.meta.url));
+      assert.ok(part.length>0 && part.length<=240000);
+      hash.update(part);
+    }
+    assert.equal(hash.digest('hex'),sha);
+  }
+});
 
 test('every playable kit, item base, status and boss cast has sourced artwork', () => {
   installContent();

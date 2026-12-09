@@ -61,6 +61,7 @@ try {
   }
   const page=await browser.newPage();
   await page.route('**/atlas_skills.webp',r=>r.abort());
+  await page.route('**/hd/ui-skills/**',r=>r.abort());
   await page.goto(url);await page.getByRole('tab',{name:'Class Skills',exact:true}).click();
   await page.waitForFunction(()=>document.querySelector('.dr-kit-icon .dr-art')?.textContent?.trim());
   assert.ok(await page.locator('.dr-role-card .dr-art').first().evaluate(el=>el.style.backgroundImage));

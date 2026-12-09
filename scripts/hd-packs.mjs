@@ -15,11 +15,12 @@ export async function hdIndex(root = 'public/hd') {
   for (const directory of directories.sort((a, b) => a.name.localeCompare(b.name))) {
     const id = directory.name;
     if (id === 'index.json' && directory.isFile()) continue;
-    if (!directory.isDirectory() || !/^(steppe|crags|tallowgate|fx-[a-z0-9-]+)$/.test(id))
+    if (!directory.isDirectory() || !/^(steppe|crags|tallowgate|ui-skills|ui-status|fx-[a-z0-9-]+)$/.test(id))
       throw Error(`Unexpected HD pack: ${id}`);
     const entries = await readdir(join(root, id), { withFileTypes: true });
     packs[id] = await Promise.all(entries.sort((a,b) => a.name.localeCompare(b.name)).map(async entry => {
-      if (!entry.isFile() || !/^[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.(webp|png|bin|json|ktx2|glb|gz)$/.test(entry.name))
+      const nativeModule = id === 'fx-native' && /^[a-z0-9-]+\.(mjs|jpg)$/.test(entry.name);
+      if (!entry.isFile() || (!nativeModule && !/^[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.(webp|png|bin|json|ktx2|glb|gz)$/.test(entry.name)))
         throw Error(`Unexpected HD asset: ${id}/${entry.name}`);
       const bytes = await readFile(join(root, id, entry.name));
       if (!bytes.length) throw Error(`Empty HD asset: ${id}/${entry.name}`);

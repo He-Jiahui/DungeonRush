@@ -1,4 +1,5 @@
 import atlasMap from '../../assets/icons/manifest.json';
+import { loadHdPack } from '../view/hdPacks';
 import { h } from './dom';
 import { roleLabel } from './format';
 import { glyph, symbol, roleMark } from './glyphs';
@@ -8,6 +9,22 @@ interface Rect { atlas: string; x: number; y: number; w: number; h: number }
 const icons: Record<string, Rect> = atlasMap.icons;
 const atlases: Record<string, { w: number; h: number }> = atlasMap.atlases;
 const loads = new Map<string, Promise<boolean>>();
+const originalAtlases = new Map<string, Promise<string | undefined>>();
+
+function originalAtlas(kind: 'skills'|'status') {
+  const existing=originalAtlases.get(kind);
+  if(existing) return existing;
+  const pending=loadHdPack('ui-'+kind).then(async pack=>{
+    if (!pack.size) return;
+    const parts=[...pack.keys()].sort().map(name=>new Uint8Array(pack.get(name)!).buffer);
+    const url=URL.createObjectURL(new Blob(parts,{type:'image/webp'}));
+    if(await load(url)) return url;
+    URL.revokeObjectURL(url);
+    loads.delete(url);
+  }).catch(()=>undefined);
+  originalAtlases.set(kind,pending);
+  return pending;
+}
 
 /** One decode per used atlas. A missing file affects only its own icons. */
 function load(url: string): Promise<boolean> {
@@ -39,9 +56,20 @@ export function iconArt(id: string, fallback: string | (() => Node) = ''): HTMLS
   el.style.backgroundSize = `${100 * size.w / r.w}% ${100 * size.h / r.h}%`;
   const percent = (start: number, room: number) => room ? 100 * start / room : 0;
   el.style.backgroundPosition = `${percent(r.x, size.w - r.w)}% ${percent(r.y, size.h - r.h)}%`;
-  void load(url).then(ok => {
-    if (ok) { el.style.backgroundImage = `url("${url}")`; el.dataset.loaded = 'true'; }
-    else el.replaceChildren(typeof fallback === 'function' ? fallback() : fallback);
+  const kind = r.atlas === 'atlas_skills' ? 'skills' : r.atlas === 'atlas_status' ? 'status' : undefined;
+  const apply = (source:string) => {
+    el.style.backgroundImage = `url("${source}")`;
+    el.dataset.loaded = 'true';
+    el.dataset.edition = source === url ? 'base' : 'original';
+  };
+  // Show the local atlas immediately while the original arrives. A slow base
+  // decode must never replace an original that is already on screen.
+  const original = kind ? originalAtlas(kind) : Promise.resolve(undefined);
+  void original.then(source=>{if(source) apply(source);});
+  void load(url).then(async ok=>{
+    if(el.dataset.edition === 'original') return;
+    if(ok) apply(url);
+    else if(!await original) el.replaceChildren(typeof fallback === 'function' ? fallback() : fallback);
   });
   return el;
 }

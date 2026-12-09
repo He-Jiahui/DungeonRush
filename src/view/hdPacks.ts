@@ -18,7 +18,7 @@ async function readCatalog() {
 
 /** Optional artwork is shared by concurrent sessions. Incomplete downloads can be retried on re-entry. */
 export function loadHdPack(id: string, files?: readonly string[]): Promise<Pack> {
-  if (!/^(steppe|crags|tallowgate|fx-[a-z0-9-]+)$/.test(id)) return Promise.resolve(new Map());
+  if (!/^(steppe|crags|tallowgate|ui-skills|ui-status|fx-[a-z0-9-]+)$/.test(id)) return Promise.resolve(new Map());
   const selection = files && new Set(files);
   const key = selection ? id + ':' + [...selection].sort().join(',') : id;
   const cached = pending.get(key);

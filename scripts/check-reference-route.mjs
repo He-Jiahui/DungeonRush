@@ -28,7 +28,7 @@ try {
       const requests = [], errors = [];
       page.on('pageerror', e => errors.push(e.message));
       page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
-      page.on('request', req => { if (req.url().includes('/hd/')) requests.push(req.url()); });
+      page.on('request', req => { if (/\/hd\/(?:steppe|crags|tallowgate)\//.test(req.url())) requests.push(req.url()); });
       await page.addInitScript(({quality,mode}) => localStorage.setItem('dungeonrush.profile.v1',
         JSON.stringify({version:1,lastDungeon:'dg.steppe',lastClass:'mage',lastPartyMode:mode,settings:{quality}})), {quality, mode});
       if (corrupt) await page.route('**/hd/steppe/monument.gz?*', route =>
