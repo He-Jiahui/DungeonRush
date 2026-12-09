@@ -29,10 +29,11 @@ export function wetPaving(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
   mat.depthWrite = false;
   mat.uniforms.uTime = time;
   mat.uniforms.uStone = { value: picture(d, 'lantern-cobble') };
+  mat.uniforms.uCourt = { value: l.theme.style === 'town' ? 1 : 0 };
   mat.vertexShader =
     'varying vec3 vWorld;\n' +
     mat.vertexShader.replace('vUv = textureMatrix', 'vWorld=(modelMatrix*vec4(position,1.)).xyz; vUv = textureMatrix');
-  mat.fragmentShader = `uniform sampler2D tDiffuse,uStone;uniform float uTime;varying vec4 vUv;varying vec3 vWorld;
+  mat.fragmentShader = `uniform sampler2D tDiffuse,uStone;uniform float uTime,uCourt;varying vec4 vUv;varying vec3 vWorld;
     void main(){vec2 q=vWorld.xz;vec3 tile=texture2D(uStone,fract(q/3.)).rgb;float h=dot(tile,vec3(.3,.6,.1));
     float nLo=texture2D(uStone,fract(q*.11)).g,nHi=texture2D(uStone,fract(q*.93+vec2(.31,.77))).b;
     float sheet=.5+.5*smoothstep(.25,.7,nLo*.7+nHi*.3+.18),puddle=1.-smoothstep(.2,.55,h+.128);
@@ -41,7 +42,12 @@ export function wetPaving(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
     vec3 reflected=texture2D(tDiffuse,st).rgb*.4;
     for(int i=1;i<=3;i++){float r=float(i)*(.001+.005*sheet);reflected+=(texture2D(tDiffuse,st+vec2(0,r)).rgb+texture2D(tDiffuse,st-vec2(0,r)).rgb)*.1;}
     float nv=abs(normalize(cameraPosition-vWorld).y),s2=1.-nv*nv;
-    gl_FragColor=vec4(reflected,.04+.96*s2*s2*mix(.16,.73,max(puddle,sheet*.7)));
+    float wet=.04+.96*s2*s2*mix(.16,.73,max(puddle,sheet*.7));
+    // In the fountain court raised cobbles stay diffuse. Water between them catches the lamps.
+    float pool=1.-smoothstep(.09,.36,h+.12*(nHi-.5));
+    vec3 stone=tile*vec3(.59,.48,.37);
+    vec3 court=mix(stone,reflected,mix(.07,.72,pool)*s2*s2);
+    gl_FragColor=vec4(mix(reflected,court,uCourt),mix(wet,.62,uCourt));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }`;
