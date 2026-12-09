@@ -9,6 +9,11 @@ import type { CombatRead, Warning } from './combatRead';
 export function stopLabel(rank: number, key: string) {
   return t(rank === 3 ? 'hud.stopKey' : 'hud.controlKey', { key });
 }
+export function pendingLabel(read: CombatRead, casterId: number, playerId: number) {
+  const stop = read.pending.get(casterId);
+  if (stop) return t(stop.rank === 3 ? (stop.by.id === playerId ? 'hud.yourKickSent' : 'hud.allyKickSent') :
+    (stop.by.id === playerId ? 'hud.yourControlSent' : 'hud.allyControlSent'));
+}
 function roleAnswer(s: ISessionView, warning: Warning, read: CombatRead, key: (slot: SlotKey) => string) {
   const { caster, member } = warning, p = s.player;
   if (caster.action?.abilityId === 'boss.bellwarden.knell') return t('hud.takeBellCover');
@@ -41,8 +46,11 @@ export class PressureWarnings {
       const call = read.call?.target.id === caster.id ? read.call : undefined;
       const count = read.counts[i];
       row.who.set((count > 1 ? t('hud.multipleWarns', { who, n: count }) : who) + ' · ' + entityName(caster));
-      row.answer.set(call ? stopLabel(call.rank, keyLabel(call.slot)) : roleAnswer(session, threat, read, keyLabel));
-      row.time.set(t(i === 1 && count > 1 ? 'hud.firstImpactSeconds' : 'hud.pressureSeconds', { time: Math.max(0, left).toFixed(1) }));
+      // If a cast frame already reports the incoming stop, keep the impact lane available for preparation.
+      const framed = caster.id === session.player.targetId || (caster.id === session.run.bossId && session.run.phase === 'active');
+      const incoming = framed ? undefined : pendingLabel(read,caster.id,session.playerId);
+      row.answer.set(call ? stopLabel(call.rank,keyLabel(call.slot)) : incoming ?? roleAnswer(session,threat,read,keyLabel));
+      row.time.set(t(threat.pulses ? 'hud.nextPulseCount' : i === 1 && count > 1 ? 'hud.firstImpactSeconds' : 'hud.pressureSeconds', { time: Math.max(0, left).toFixed(1), n:threat.pulses }));
     });
     const call = read.call;
     const offFrame = call && !read.lanes.some(l => l?.caster.id === call.target.id) && call.target.id !== session.player.targetId &&

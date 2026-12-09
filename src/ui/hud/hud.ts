@@ -1,4 +1,4 @@
-import { PressureWarnings, stopLabel } from './pressure';
+import { PressureWarnings, pendingLabel, stopLabel } from './pressure';
 import { readCombat } from './combatRead';
 import {getStatus,hasStatusDef} from '../../core/registry';
 import { statusName, entityName, roomName, roomZone } from '../content';
@@ -130,11 +130,15 @@ export class Hud {
     this.tally.update(dt, session, showTally && !this.el.hidden);
     this.player.update(dt, session);
     const read = readCombat(session, slot => !!this.ctx.app.input.label(slot)), call = read.call;
-    const hint = call && { id: call.target.id, label: stopLabel(call.rank, this.ctx.app.input.label(call.slot)) };
+    const hint = (id: number | null) => {
+      if (id === null) return;
+      const label = call?.target.id === id ? stopLabel(call.rank,this.ctx.app.input.label(call.slot)) : pendingLabel(read,id,session.playerId);
+      return label ? {id,label} : undefined;
+    };
     this.party.update(dt, session, read.marked);
     this.pressure.update(session, read, slot => this.ctx.app.input.label(slot));
-    this.boss.update(dt, session, this.ctx.app.profile.settings.enemySigns, hint);
-    this.target.update(dt, session, this.ctx.app.profile.settings.enemySigns, hint);
+    this.boss.update(dt, session, this.ctx.app.profile.settings.enemySigns, hint(session.run.bossId));
+    this.target.update(dt, session, this.ctx.app.profile.settings.enemySigns, hint(p.targetId));
     this.runPanel.update(session);
     this.announcer.update(dt);
     const low = p.alive && !p.downed && p.hp / Math.max(1, p.stats.maxHp) < 0.3;

@@ -1071,10 +1071,15 @@ export interface ProjectileSpec {
   amountMult?: number;
 }
 
+/** A known impact, timed on the simulation clock. A numeric strike has already been scaled. */
+export interface ForecastBlow { at: number; source: Entity | null; strike: Scaling | number; school?: School; abilityId?: string; unavoidable?: boolean }
+export interface ForecastLoss { hpBefore: number; loss: number; absorbed: number }
+
 export interface IWorld {
   readonly seed: number;
   evalScaling(s:Scaling,caster:Entity,target:Entity|null,kind?:School|'heal'):number;
   estimateLoss(src:Entity,target:Entity,strike:number,def:AbilityDef):number;
+  projectBlows(target: Entity, hits: readonly ForecastBlow[]): ForecastLoss[];
   partyMode?: PartyMode;
   bloodKinship?: boolean;
   gatheringEnabled?: boolean;

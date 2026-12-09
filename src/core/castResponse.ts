@@ -14,6 +14,38 @@ export function liveCast(e: ReplicatedEntity): AbilityDef | undefined {
     return e.abilities.find(a => a.def.id === e.action!.abilityId)?.def;
 }
 
+/** Next impact and last useful stop. Channel tails after the final pulse are not interrupt duties. */
+export function castBeats(caster: ReplicatedEntity, def: AbilityDef) {
+  const a = caster.action!, ch = def.channel;
+  const left = Math.max(0, a.duration - a.t);
+  if (!ch || ch.duration <= 0 || ch.interval <= 0) return { next: left, last: left, interval: 0, pulses: 0 };
+  const windupTempo = a.warnedIds ? 1 : def.castTime > 0 ? a.duration / def.castTime : 1 / (1 + caster.stats.haste + (caster.stats.brisk ?? 0));
+  const tempo = a.phase === 'channel' ? a.duration / ch.duration : windupTempo;
+  const interval = Math.max(.001, ch.interval * tempo);
+  const next = a.phase === 'channel' ? Math.max(0, a.tickLeft) : left + interval;
+  const pulses = a.phase === 'channel'
+    ? Math.max(0, 1 + Math.floor((left - next + 1e-6) / interval))
+    : Math.floor((ch.duration + 1e-6) / ch.interval);
+  return { next, last: pulses ? next + (pulses - 1) * interval : 0, interval, pulses };
+}
+
+/** Individual, already warned blows in a forecast horizon. Includes the release separately from any channel. */
+export function warnedBeats(caster: ReplicatedEntity, def: AbilityDef, horizon: number) {
+  const result: { inSeconds: number; hit: DamageEffect }[] = [];
+  const a = caster.action;
+  if (!a?.warnedIds?.length || a.phase === 'recovery') return result;
+  if (a.phase === 'windup' && a.duration - a.t <= horizon + 1e-6) {
+    for (const hit of def.effects) if (marked(hit)) result.push({ inSeconds: Math.max(0, a.duration - a.t), hit });
+  }
+  if (def.channelEffects) {
+    const { next, interval, pulses } = castBeats(caster, def);
+    for (let i = 0; i < pulses && next + i * interval <= horizon + 1e-6; i++) {
+      for (const hit of def.channelEffects) if (marked(hit)) result.push({ inSeconds: next + i * interval, hit });
+    }
+  }
+  return result;
+}
+
 export function kickWindow(e: ReplicatedEntity, cast = liveCast(e)): boolean {
   return !!cast?.interruptible && !(cast.pattern === 'MP-034' && e.shield > 0);
 }

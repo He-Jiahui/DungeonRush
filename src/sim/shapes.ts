@@ -1,6 +1,8 @@
 import type { AbilityDef, Anchor, EffectDef, Entity, ResolvedShape, Shape, Vec2 } from '../core/types';
 
-function anchorPos(at: Anchor | undefined, origin: Vec2, aimPoint: Vec2, target: Entity | null): Vec2 | null {
+type ShapeTarget = Pick<Entity,'pos'|'radius'>;
+
+function anchorPos(at: Anchor | undefined, origin: Vec2, aimPoint: Vec2, target: ShapeTarget | null): Vec2 | null {
   switch (at ?? 'self') {
     case 'self':
       return { x: origin.x, z: origin.z };
@@ -16,12 +18,12 @@ function anchorPos(at: Anchor | undefined, origin: Vec2, aimPoint: Vec2, target:
  * anchor. A 'target' shape resolves to the target's body circle (null without a target), which is only used for
  * telegraph decals: effect code hits the contextual target directly.
  */
-export function resolveShape(shape: Shape, origin: Vec2, yaw: number, aimPoint: Vec2, target: Entity | null): ResolvedShape | null {
+export function resolveShape(shape: Shape, origin: Vec2, yaw: number, aimPoint: Vec2, target: ShapeTarget | null): ResolvedShape | null {
   const result=pin(shape,origin,yaw,aimPoint,target);
   if(result && shape.plane==='ground')result.low=true;
   return result;
 }
-function pin(shape: Shape, origin: Vec2, yaw: number, aimPoint: Vec2, target: Entity | null): ResolvedShape | null {
+function pin(shape: Shape, origin: Vec2, yaw: number, aimPoint: Vec2, target: ShapeTarget | null): ResolvedShape | null {
   const y = Number.isFinite(yaw) ? yaw : 0;
   switch (shape.kind) {
     case 'circle': {
@@ -49,7 +51,7 @@ function hasDamage(effects: readonly EffectDef[] | undefined): boolean {
  * Telegraph for an 'auto' ability: the footprint of the first effect that deals damage at release
  * (a damage shape, a projectile lane, a lobbed projectile's landing blast, or a zone at its anchor).
  */
-export function autoTelegraph(def: AbilityDef, origin: Vec2, yaw: number, aimPoint: Vec2, target: Entity | null): ResolvedShape | null {
+export function autoTelegraph(def: AbilityDef, origin: Vec2, yaw: number, aimPoint: Vec2, target: ShapeTarget | null): ResolvedShape | null {
   for (const eff of def.effects) {
     switch (eff.type) {
       case 'damage':
@@ -76,7 +78,7 @@ export function autoTelegraph(def: AbilityDef, origin: Vec2, yaw: number, aimPoi
 }
 
 /** the telegraph an ability shows during its wind-up (party abilities default to none, hostile ones to auto) */
-export function telegraphFor(def: AbilityDef, hostile: boolean, origin: Vec2, yaw: number, aimPoint: Vec2, target: Entity | null): ResolvedShape | null {
+export function telegraphFor(def: AbilityDef, hostile: boolean, origin: Vec2, yaw: number, aimPoint: Vec2, target: ShapeTarget | null): ResolvedShape | null {
   const t = def.telegraph ?? (hostile ? 'auto' : 'none');
   if (t === 'none') return null;
   if (t === 'auto') return autoTelegraph(def, origin, yaw, aimPoint, target);

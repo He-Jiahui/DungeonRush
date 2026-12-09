@@ -15,6 +15,8 @@ import {tankBearing,wedgesFor} from './wedges';
 import {pointInShape} from '../core/math';
 import { foreWardTarget, clutchHeld, planGuard, canCleanse, bindThreat } from './planning';
 import { getSlate, type Slate, castKey } from './slate';
+import { castBeats, liveCast } from '../core/castResponse';
+import { alreadyCovered, answerAt, castDanger, incomingStop } from '../sim/castAssist';
 import { ownsKick } from './ownership';
 import { waymake,leads } from './waymaking';
 import { delay } from './slips';
@@ -401,35 +403,28 @@ function aimAt(bb: PartyBB, k: KitAbility, target: Entity): boolean {
  * Interrupt any interruptible hostile wind-up / channel in reach (claims it so allies do not double up).
  * A cast that is out of reach while an interrupt is ready is remembered in bb.interruptChase.
  */
-function tryInterrupt(bb: PartyBB): boolean {
+function tryInterrupt(bb: PartyBB, only?: Entity): boolean {
   const { self, world, kit } = bb;
   bb.interruptChase = null;
   if(self.custom.beatChain && world.party().some(p=>p.kind==='player'&&p.abilities.some(a=>a.def.tags?.includes('interrupt')&&a.cooldownLeft<=0))&&Number(self.custom.chainUntil??0)<world.time)return false;
   if (kit.interrupts.length === 0) return false;
-  for (const h of bb.engaged) {
-    const a = h.action;
-    if (!a || a.phase === 'recovery') continue;
-    if (a.phase === 'windup' && a.t < (bb.slate?.forecast.some(f=>f.source===h.id&&f.fatal)?.12:.2)) continue;
-    const def = findAbility(h, a.abilityId)?.def;
-    if (!def || !def.interruptible) continue;
-    if(!ownsKick(bb,h,def))continue;
-    const claimBy = h.custom.interruptClaimBy;
-    const claimUntil = h.custom.interruptClaimUntil;
-    if (typeof claimBy === 'number' && claimBy !== self.id && typeof claimUntil === 'number' && claimUntil > bb.now) continue;
+  const fatal = (id: number) => !!bb.slate?.forecast.some(f => f.source === id && f.fatal);
+  const casts = (only ? [only] : bb.engaged).flatMap(h => {
+    const def = liveCast(h);
+    if (!def?.interruptible || (h.action!.phase === 'windup' && h.action!.t < (fatal(h.id) ? .12 : .2))) return [];
+    return [{ h, def, fatal: fatal(h.id), danger: castDanger(def), next: castBeats(h, def).next }];
+  });
+  casts.sort((a,b) => Number(b.fatal)-Number(a.fatal) || b.danger-a.danger || a.next-b.next || a.h.id-b.h.id);
+  for (const {h, def, next} of casts) {
+    if (!ownsKick(bb, h, def)) continue;
+    const incoming = incomingStop(world, h);
     for (const k of kit.interrupts) {
       if (k.ult || !isReady(world, self, k)) continue;
-      // a long-range interrupt is used out to nearly its full reach: the caster it is for stands in the back row
-      const margin = k.reach > LONG_INTERRUPT ? 0.95 : 0.85;
-      if (!reaches(self, h, k, margin)) {
-        const castLeft = a.duration - a.t;
-        const travel = (vdist(self.pos, h.pos) - h.radius - k.reach * (k.reach > LONG_INTERRUPT ? 0.9 : 0.7)) / Math.max(1, self.stats.moveSpeed);
-        if (travel < castLeft - 0.25 && !bb.interruptChase) bb.interruptChase = h;
-        continue;
-      }
-      if (aimAt(bb, k, h)) {
-        h.custom.interruptClaimBy = self.id;
-        h.custom.interruptClaimUntil = bb.now + 0.6;
-        return true;
+      const answer = answerAt(world, self, k.def, h);
+      if (answer?.rank === 3 && !alreadyCovered(incoming, answer) && aimAt(bb, k, h)) return true;
+      if (!answer && !reaches(self, h, k, 1)) {
+        const walk = (vdist(self.pos, h.pos) - h.radius - k.reach * .9) / Math.max(1, self.stats.moveSpeed);
+        if (walk < next - .25 && !bb.interruptChase) bb.interruptChase = h;
       }
     }
   }
@@ -1340,10 +1335,12 @@ function buildPartyTree(): BtNode<PartyBB> {
       // A covering kicker is often not the victim. Release its own commitment in time to save the other seat.
       for(const hit of bb.slate.forecast){if(!hit.fatal)continue;const src=bb.world.getEntity(hit.source),a=src?.action,def=a&&src&&findAbility(src,a.abilityId)?.def;
         if(!src||!def?.interruptible||!ownsKick(bb,src,def,true))continue;
-        if(bb.self.action)bb.world.interrupt(bb.self,{force:true});if(tryInterrupt(bb))return RUNNING;
+        if(bb.self.action)bb.world.interrupt(bb.self,{force:true});if(tryInterrupt(bb,src))return RUNNING;
       }
       const fatal=bb.slate.forecast.find(f=>f.member===bb.self.id&&f.fatal);
       if(!fatal)return FAILURE;
+      const source = bb.world.getEntity(fatal.source);
+      if (source && incomingStop(bb.world,source)?.by.id === bb.self.id) return RUNNING;
       if(bb.lastFatalEvent!==fatal.event){bb.lastFatalEvent=fatal.event;if(bb.self.action&&bb.self.action.phase!=='recovery')bb.world.interrupt(bb.self,{force:true});}
       if(tryInterrupt(bb))return RUNNING;
       if(fatal.partyFail)return heldDuty(bb);
