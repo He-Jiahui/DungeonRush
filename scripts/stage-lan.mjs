@@ -1,4 +1,5 @@
 import { astraFiles } from './astra-files.mjs';
+import { lanCompatibility } from './lan-compatibility.mjs';
 import { classPreviewFiles } from './class-preview-files.mjs';
 // Build the matching client served by the LAN process. Offline dist remains usable on ordinary static servers.
 import { execFileSync } from 'node:child_process';
@@ -9,8 +10,9 @@ import { hdFiles } from './hd-packs.mjs';
 import { sceneFiles } from './scene-files.mjs';
 import { iconFiles } from './icon-files.mjs';
 import { sampleFiles } from './sample-files.mjs';
-execFileSync(process.execPath, ['scripts/build.mjs'], { stdio: 'inherit' });
-execFileSync(process.execPath, ['scripts/build-server.mjs'], { stdio: 'inherit' });
+const buildEnv = { ...process.env, DR_LAN_BUILD_HASHES:JSON.stringify(await lanCompatibility()) };
+execFileSync(process.execPath, ['scripts/build.mjs'], { stdio:'inherit', env:buildEnv });
+execFileSync(process.execPath, ['scripts/build-server.mjs'], { stdio:'inherit', env:buildEnv });
 const hash = (b) => createHash('sha256').update(b).digest('hex');
 const js = await readFile('dist/build/main.js');
 const filename = 'main-' + hash(js).slice(0, 12) + '.js';

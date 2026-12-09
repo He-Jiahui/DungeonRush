@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import { lanDefines } from './lan-compatibility.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFile, mkdir } from 'node:fs/promises';
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));
@@ -16,6 +17,7 @@ const r = await build({
   minify: true,
   metafile: true,
   define: {
+    ...await lanDefines(),
     BUILD_ID: JSON.stringify(version),
     'process.env.WS_NO_BUFFER_UTIL': '"1"',
     'process.env.WS_NO_UTF_8_VALIDATE': '"1"',

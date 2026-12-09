@@ -1,5 +1,6 @@
 // Production build: bundles src/main.ts and copies public/ into dist/ (static, serve with any file server).
 import { gzipSync } from 'node:zlib';
+import { lanDefines } from './lan-compatibility.mjs';
 import { pagesEntry } from './pages-entry.mjs';
 import { iconFiles } from './icon-files.mjs';
 import { writeHdIndex } from './hd-packs.mjs';
@@ -34,7 +35,7 @@ const result = await build({
   format: 'esm',
   target: 'es2022',
   outfile: out + '/build/main.js',
-  define: { DUNGEONRUSH_REFERENCE_GALLERY: 'false', DUNGEONRUSH_PAGES: String(pages) },
+  define: { DUNGEONRUSH_REFERENCE_GALLERY: 'false', DUNGEONRUSH_PAGES: String(pages), ...(pages ? {} : await lanDefines()) },
   minify: true,
   // An eliminated network module must not be recoverable from a downloadable Pages source map.
   sourcemap: !pages,

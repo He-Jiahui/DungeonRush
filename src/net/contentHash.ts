@@ -57,11 +57,13 @@ export const rulesFingerprint = (revision = RULES_REVISION) =>
   )
     .toString(16)
     .padStart(8, '0');
-const hash = rulesFingerprint();
+declare const DUNGEONRUSH_RULES_HASH: string | undefined;
+declare const DUNGEONRUSH_CATALOG_HASH: string | undefined;
+const hash = typeof DUNGEONRUSH_RULES_HASH === 'string' ? DUNGEONRUSH_RULES_HASH : rulesFingerprint();
 export const catalogFingerprint = (english: object = en) =>
   hashString(JSON.stringify([english, zhCN, contentManifest()]))
     .toString(16)
     .padStart(8, '0');
-const catalogs = catalogFingerprint();
+const catalogs = typeof DUNGEONRUSH_CATALOG_HASH === 'string' ? DUNGEONRUSH_CATALOG_HASH : catalogFingerprint();
 export const catalogHash = () => catalogs;
 export const contentHash = () => hash;
