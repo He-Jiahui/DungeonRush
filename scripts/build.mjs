@@ -34,7 +34,7 @@ const result = await build({
   format: 'esm',
   target: 'es2022',
   outfile: out + '/build/main.js',
-  define: { DUNGEONRUSH_PAGES: String(pages) },
+  define: { DUNGEONRUSH_REFERENCE_GALLERY: 'false', DUNGEONRUSH_PAGES: String(pages) },
   minify: true,
   // An eliminated network module must not be recoverable from a downloadable Pages source map.
   sourcemap: !pages,

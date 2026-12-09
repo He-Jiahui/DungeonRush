@@ -347,6 +347,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
   const identity = h('figure', { class: 'dr-hero-card', ...plate('plate.banner') },
     portrait(cls.key, active.index, 'dr-hero-portrait'),
     h('figcaption', null, h('small', null, roleLabel(active.role)), h('b', null, className(cls)),
-      h('span', null, specName(cls, active))));
+      h('span', null, specName(cls, active))),
+    h('img', { class: 'dr-hero-model', src: `./classes/${cls.key}.webp`, alt: className(cls), width: 240, height: 300 }));
   return h('div', { class:'dr-play dr-sortie' },identity,picker,presets,setup);
 }

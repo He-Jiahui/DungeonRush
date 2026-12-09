@@ -1,3 +1,4 @@
+import { actorMesh } from '../art/actorModels';
 import * as THREE from 'three';
 import { PartSet } from './parts';
 
@@ -134,19 +135,6 @@ const HORN = 0xd8c4a0;
 const EMBERG = 0xffb060;
 const GLOWK = 2.6;
 
-function coalhound(): PartSet {
-  const p=new PartSet();
-  p.add(ball(.35),HIDE_D,[0,.61,0],[0,0,0],[.67,.85,1.7]);
-  p.add(ball(.24),HIDE,[0,.86,.4]); p.add(box(.23,.15,.28),HIDE_D,[0,.79,.59]);
-  p.add(cone(.09,.65),HIDE,[0,.66,-.64],[-1.15,0,0]);
-  for(const side of [-1,1]) {
-    p.add(cone(.095,.24,3),HIDE_D,[side*.15,1.07,.33],[-.3,0,side*.2]);
-    p.add(oct(.034),EMBERG,[side*.148,.89,.58],[0,0,0],[1,.7,1],2);
-    for(const z of [-.32,.31]) { p.add(cyl(.085,.055,.48),HIDE,[side*.15,.31,z]); p.add(box(.13,.09,.19),HIDE_D,[side*.15,.08,z+.04]); }
-  }
-  for(let i=0;i<4;i++)p.add(oct(.07),EMBERG,[0,.87,.24-i*.14],[0,0,0],[1,.4,1.3],1.5);
-  return p;
-}
 function emberling(): PartSet {
   const p=new PartSet();p.add(oct(.2),HIDE,[0,.21,0],[0,0,0],[.8,1,.8]);
   p.add(cone(.14,.32,5),EMBERG,[0,.39,-.08],[-.5,0,.15],[1,1,1],1.6);
@@ -417,24 +405,19 @@ export class ClassProps {
   private readonly glowMat = new THREE.MeshBasicMaterial({ vertexColors: true, alphaHash: true });
   private readonly arrowMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2, flatShading: true });
 
+  private readonly creatureMap = new THREE.TextureLoader().load('./actors/character-paint.webp');
   constructor(parent: THREE.Object3D) {
+    this.creatureMap.colorSpace=THREE.SRGBColorSpace;
+    const textured=this.bodyMat.clone();textured.map=this.creatureMap;textured.flatShading=false;
+    const creature=(n:number,source:string,scale:number)=>{
+      const g=actorMesh(source,0xffffff);g.scale(scale,scale,scale);
+      return new PropPool(parent,n,{body:g,glow:null},textured,this.glowMat,true);
+    };
     const P = (n: number, s: PartSet, shadow: boolean): PropPool => new PropPool(parent, n, s.build(), this.bodyMat, this.glowMat, shadow);
-    this.hound=P(5,coalhound(),true); this.sprite=P(35,emberling(),false);
+    this.hound=creature(5,'wolf',.48); this.sprite=P(35,emberling(),false);
     this.prey=P(3,preyRing(false),false); this.markedPrey=P(3,preyRing(true),false);
-    const hawk = new PartSet();
-    hawk.add(oct(0.22), 0xc09952, [0, 0, 0], [0, 0, 0], [0.62, 0.67, 1.8]);
-    hawk.add(ball(0.105), 0xf0d890, [0, 0.09, 0.28]);
-    hawk.add(cone(0.056, 0.14), 0x4b3925, [0, 0.055, 0.39], [Math.PI * 0.64, 0, 0]);
-    for (const side of [-1, 1])
-      for (let i = 0; i < 3; i++)
-        hawk.add(
-          oct(0.23),
-          i === 0 ? 0xe8ca80 : 0x826941,
-          [side * (0.17 + i * 0.1), 0.02 + i * 0.014, -i * 0.09],
-          [0, side * (0.42 + i * 0.12), side * 0.1],
-          [1.12, 0.1, 0.48],
-        );
-    this.hawk = P(20, hawk, true);
+    this.hawk=creature(20,'hawk',.145);
+    textured.dispose();
     this.fiend = P(8, fiendBody(), true);
     this.fiendArm = P(16, fiendArm(), false);
     this.colossus = P(2, colossusBody(), true);
@@ -472,5 +455,6 @@ export class ClassProps {
     this.bodyMat.dispose();
     this.glowMat.dispose();
     this.arrowMat.dispose();
+    this.creatureMap.dispose();
   }
 }

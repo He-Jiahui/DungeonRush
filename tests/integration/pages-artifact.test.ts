@@ -1,6 +1,7 @@
 import { gzipSync } from 'node:zlib';
 import { pagesEntry } from '../../scripts/pages-entry.mjs';
 import { astraFiles } from '../../scripts/astra-files.mjs';
+import { classPreviewFiles } from '../../scripts/class-preview-files.mjs';
 import {sceneFiles} from '../../scripts/scene-files.mjs';
 import { hdIndex } from '../../scripts/hd-packs.mjs';
 import assert from 'node:assert/strict';
@@ -15,7 +16,7 @@ import test from 'node:test';
 test('Pages verifier rejects absolute links, sourcemaps and unlisted art assets independently', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'dungeonrush-pages-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  for (const dir of ['build', 'LICENSES', 'sfx', 'scenes', 'assets', 'assets/icons', 'astra']) await mkdir(join(root, dir));
+  for (const dir of ['build', 'LICENSES', 'sfx', 'scenes', 'assets', 'assets/icons', 'astra', 'classes', 'actors']) await mkdir(join(root, dir));
   const html = '<meta name="robots" content="noindex"><link href="./build/main.js">';
   const hd = await hdIndex();
   await mkdir(join(root, 'hd'));
@@ -24,6 +25,8 @@ test('Pages verifier rejects absolute links, sourcemaps and unlisted art assets 
   for (const [file, body] of Object.entries({
     'assets/icons/manifest.json': JSON.stringify(icons),
     ...Object.fromEntries(astraFiles.map(path => [path, 'art fixture'])),
+    ...Object.fromEntries(classPreviewFiles.map(path => [path, 'class model fixture'])),
+    'actors/character-paint.webp':'actor paint fixture', 'actors/SOURCES.md':'actor credits fixture',
     ...Object.fromEntries(Object.keys(icons.atlases).map(name => [`assets/icons/${name}.webp`, 'atlas'])),
     'index.html': html, 'tuning.json': '{}', 'build-info.json': '{"commit":"unknown","version":"0.1.0"}',
     'build/main.js': pagesEntry,
