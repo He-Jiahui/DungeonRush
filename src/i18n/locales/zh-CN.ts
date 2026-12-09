@@ -7,6 +7,7 @@ export const zhCN = {
   'gw.entry': '出发地',
   'gw.advance': '沿地标指引前往信物所在处。',
   'gw.recover': '夺回信物',
+  'gw.job.stonehenge-solstice': '沿大道前往踵石，取回日印并清剿守卫。趁守卫尚存时夺印，可为石圈中的祭坛蓄能。',
   'gw.guardian': '出口守关者',
   'gw.defeat': '前往标记的出口，击败守关者。',
   'gw.reserve': '信物之力',

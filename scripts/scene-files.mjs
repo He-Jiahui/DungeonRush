@@ -1,5 +1,6 @@
 // Explicit allowlist for shipped scenery; the Pages verifier rejects unlisted files.
 export const sceneFiles = [
+  'scenes/solstice-r160.mjs',
   'scenes/contact-accents.webp',
   'scenes/drove-materials.webp',
   'scenes/foliage.webp',

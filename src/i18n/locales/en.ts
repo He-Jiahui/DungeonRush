@@ -2,6 +2,7 @@ export const en = {
   'gw.entry': 'Approach',
   'gw.advance': 'Follow the landmark marker to the relic.',
   'gw.recover': 'Recover the relic',
+  'gw.job.stonehenge-solstice': 'Take the sun seal by the Heel Stone and clear the guards. Taking it under guard charges the altar in the stone circle.',
   'gw.guardian': 'Extraction guardian',
   'gw.defeat': 'Defeat the guardian at the marked exit.',
   'gw.reserve': 'Relic charge',

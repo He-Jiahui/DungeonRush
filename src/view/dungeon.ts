@@ -233,7 +233,7 @@ export class DungeonView {
     this.ground = groundOf(layout);
     this.updateBeats=beatMarkers(this.root,this.d,this.ground);
     this.citadel = t.style === 'citadel';
-    if (layout.dungeonId.startsWith('gw.')) {
+    if (layout.dungeonId.startsWith('gw.') || layout.dungeonId.startsWith('scene.')) {
       // The donor builder supplies the visible terrain and architecture.
     } else if (this.citadel) {
       const built = buildCitadel(layout, q, this.root, this.d, anisotropy, this.ground);

@@ -1,5 +1,6 @@
 import { unzlibSync } from 'fflate';
 import navigation from '../../../assets/greywolf/navigation.json';
+import solstice from '../../../assets/stonehenge/navigation.json';
 import { maps } from '../../../assets/greywolf/maps.js';
 import type { Vec2 } from '../../core/types';
 import type { LabelKey } from '../../i18n/types';
@@ -8,8 +9,12 @@ import type { DungeonBeatScript } from '../beats/types';
 import { EMBERFALL } from './emberfall';
 import { MOONWAKE } from './moonwake';
 
-export const greyWolfDungeons:Blueprint[]=maps.map(map=>{
-  const nav=navigation[map.id as keyof typeof navigation];
+const sourceMaps = [
+  ...maps.map(map=>({...map,id:String(map.id),dungeonId:`gw.${map.id}`,nav:navigation[map.id as keyof typeof navigation]})),
+  {id:'stonehenge-solstice',dungeonId:'scene.stonehenge-solstice',name:'Stonehenge Solstice',theme:'classic',nav:solstice},
+];
+export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
+  const nav=map.nav;
   const base=map.theme==='classic'?EMBERFALL:MOONWAKE;
   const points=[nav.spawn,nav.goal,nav.exit];
   const radius = points.map((p,i) => Math.min(10, ...points.filter((_,j)=>i!==j).map(q=>Math.max(Math.abs(q.x-p.x),Math.abs(q.z-p.z))*.45)));
@@ -24,7 +29,7 @@ export const greyWolfDungeons:Blueprint[]=maps.map(map=>{
   const boss=classic?'boss.vharn':'boss.eclipsed';
   return {
     cols:nav.cols,rows:nav.rows,spawn:nav.spawn,spawnYaw:nav.yaw,
-    info:{...base.info,id:'gw.'+map.id,name:String(map.name),blurb:nav.names.join(' → '),roomCount:3,parTime:300,
+    info:{...base.info,id:map.dungeonId,name:String(map.name),blurb:nav.names.join(' → '),roomCount:3,parTime:300,
       bossName:classic?'Vharn the Unquenched':'Saint Ilvane the Eclipsed',minibossName:undefined,
       theme:{...base.info.theme,id:'theme.'+map.id,style:'dungeon',sky:undefined}},
     rooms,
@@ -51,10 +56,9 @@ export const greyWolfDungeons:Blueprint[]=maps.map(map=>{
   };
 });
 
-export const greyWolfScripts:DungeonBeatScript[]=greyWolfDungeons.map(bp=>{
-  const nav=navigation[bp.info.id.slice(3) as keyof typeof navigation];
+export const greyWolfScripts:DungeonBeatScript[]=greyWolfDungeons.map((bp,index)=>{
+  const {nav,id:name}=sourceMaps[index];
   const points:Vec2[]=[nav.spawn,nav.goal,nav.exit];
-  const name=bp.info.id.slice(3);
   const kind=name.startsWith('goblin_caves')?'caves':name;
   return {
     dungeonId:bp.info.id,thread:{id:'relic',label:'gw.reserve',tokenMax:4,spendAtBoss:'beat.thread.relic'},
