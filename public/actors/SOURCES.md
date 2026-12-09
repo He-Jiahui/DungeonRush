@@ -16,3 +16,5 @@ Five bodies, with their original diffuse paint, come from [OpenDungeons revision
 * Cultist (Ashbinder) — Danimal, Dread Knight and Katarzyna Zalecka, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 
 To rebuild, run `python scripts/actors/fetch.py`, `blender -b --disable-autoexec --python-exit-code 1 -P scripts/actors/bake.py`, `python scripts/actors/ogre-humanoids.py` and `python scripts/actors/atlas.py` from the repository root. The bakers use Blender 3.6.23, Python with Pillow and numpy, curl and 7-Zip. Run `node scripts/scene-bake/class-previews.mjs` to render the twelve class cards at a common scale.
+
+Animation retargets ship in src/art/combat-motion.json (Kay Lousberg, KayKit Adventurers 1.0, CC0) and src/art/beast-motion.json (Wildfire Games, 0 A.D., CC BY-SA 3.0, revision 61a3b9507d974084e6badb88a0826bd89a6d5b8b). DungeonRush resamples local joint rotations and removes world travel for simulation-driven playback. Original project links and licenses appear above and in NOTICE.

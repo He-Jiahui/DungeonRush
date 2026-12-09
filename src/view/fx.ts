@@ -708,6 +708,7 @@ export class FxSystem {
         this.nativeTimeline.stop(ev.castId);
         this.releasedCasts.delete(ev.id);
         const v = this.d.actors.get(ev.id);
+        v?.onStart();
         const c = this.tele.get(ev.id);
         if (c) {
           const t = this.spawn(K.SHAPEFLASH, 0.3);
@@ -896,6 +897,12 @@ export class FxSystem {
         break;
       }
       case 'dash': {
+        const actor=this.d.actors.get(ev.id);
+        if(actor?.motion){
+          const dx=ev.to.x-ev.from.x,dz=ev.to.z-ev.from.z;
+          const s=Math.sin(actor.yaw),c=Math.cos(actor.yaw);
+          actor.motion.onDash(dx*s+dz*c,dx*c-dz*s,ev.duration);
+        }
         const e = world.getEntity(ev.id);
         if (e?.team === 'party') break;
         const rel = e?.action ? this.d.looks.ability(e.action.abilityId).release : '';

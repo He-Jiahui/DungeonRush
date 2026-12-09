@@ -190,3 +190,5 @@ https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/tree/
 See LICENSES/CC0-KayKit-Adventurers.txt and scripts/scene-bake/kaykit-bodies.py.
 
 Character models and character-paint atlas: Flare team, Wildfire Games, Rubberduck, Skorpio and Danimal. See actors/SOURCES.md for source links, changes and individual asset licenses.
+
+Character motion clips were retargeted from Kay Lousberg's KayKit Adventurers 1.0 Knight (CC0). Source revision and license are listed above. Rebuild with node scripts/actors/bake-motion.mjs <Knight.glb>.

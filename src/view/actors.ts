@@ -1,3 +1,4 @@
+import { BeastMotion, CharacterMotion } from './characterMotion';
 import { artMap, type ArtMap } from './astraTexture';
 import { Disposer } from './util';
 import { patchSurface, surfaceUniforms, resolveOverlay, SKIN, OVERLAY, RIM } from './surfaces';
@@ -14,6 +15,7 @@ import type { HealthBars } from './billboards';
 import type { GroundFn } from './ground';
 import { clamp01, damp, easeOutBack, easeOutCubic, finiteOr, lerpAngle, makeRadialTexture, smoothstep, wrapPi } from './util';
 
+const nativeJointNames=['hips','spine','chest','head','armR','forearmR','handR','armL','forearmL','handL','thighR','shinR','thighL','shinL'];
 const TAU = Math.PI * 2;
 const IDENTITY = new THREE.Matrix4();
 const FLASH = new THREE.Color(1, 0.92, 0.82);
@@ -49,6 +51,8 @@ export class ActorView {
   readonly bodyCeiling = { value: 100 };
   readonly id: number;
   readonly tpl: RigTemplate;
+  readonly motion: CharacterMotion | null;
+  readonly beastMotion: BeastMotion | null;
   readonly group = new THREE.Group();
   readonly tilt = new THREE.Group();
   readonly bones: THREE.Bone[];
@@ -116,6 +120,8 @@ export class ActorView {
   constructor(e: ReplicatedEntity, tpl: RigTemplate, fresh: boolean, private readonly frost?: () => ArtMap, paint?: THREE.Texture) {
     this.id = e.id;
     this.tpl = tpl;
+    this.beastMotion=BeastMotion.forRig(tpl);
+    this.motion=tpl.archetype==='humanoid'||tpl.archetype==='golem'||tpl.look==='mounted'?new CharacterMotion(tpl):null;
     this.scale = Math.max(0.2, finiteOr(e.visual.scale ?? 1, 1));
     this.weapon = e.visual.weapon ?? 'none';
     this.stance = STANCES[this.weapon] ? poseArray(STANCES[this.weapon]) : null;
@@ -220,12 +226,15 @@ export class ActorView {
   }
 
   onStart(): void {
+    this.motion?.onStart();
     this.swingClip = null;
   }
 
   onRelease(look: AbilityLook): void {
     if (look.dash && look.release === 'none') return;
     this.swingClip = this.clipFor(look);
+    this.motion?.onRelease(this.swingClip,this.weapon);
+    this.beastMotion?.release();
     this.swingT = 0;
     if (this.swingClip.contactOnRelease) this.ch.set(poseArray(this.swingClip.S));
     this.alt ^= 1;
@@ -253,13 +262,27 @@ export class ActorView {
     this.flinchZ = -1;
   }
 
+  private nativeRig:{joints:Record<string,THREE.Object3D>;scale:number}|null=null;
+  /** Grey Wolf faces -Z in model space. Its parent turns it toward DungeonRush +Z. */
+  applyNativeMotion(joints:Record<string,THREE.Object3D>, modelScale:number):void {
+    if(!this.motion||this.tpl.archetype!=='humanoid')return;
+    if(!this.nativeRig||this.nativeRig.joints!==joints)this.nativeRig={joints,scale:modelScale};
+    for(let i=0;i<nativeJointNames.length;i++){
+      const joint=joints[nativeJointNames[i]];
+      if(joint){const q=this.bones[i+1].quaternion;joint.quaternion.set(-q.x,q.y,-q.z,q.w);}
+    }
+  }
+  clearNativeMotion():void {this.nativeRig=null;}
   socket(which: 'handR' | 'handL' | 'head', out: THREE.Vector3): THREE.Vector3 {
-    return this.bones[this.tpl[which]].getWorldPosition(out);
+    const visible=this.nativeRig?.joints[which];
+    return (visible??this.bones[this.tpl[which]]).getWorldPosition(out);
   }
   /** where this body gathers casts and looses bolts: the weapon focus (wand tip, censer, hammer head), else the hand */
   castPoint(out: THREE.Vector3, fallback: 'handR' | 'handL' = 'handR'): THREE.Vector3 {
     const f = this.tpl.focus;
     if (!f) return this.socket(fallback, out);
+    const native=this.nativeRig,visible=native?.joints[nativeJointNames[f.bone-1]];
+    if(native&&visible)return visible.localToWorld(out.set(-f.off[0],f.off[1],-f.off[2]).divideScalar(native.scale));
     return this.bones[f.bone].localToWorld(out.set(f.off[0], f.off[1], f.off[2]));
   }
   /** true when the rig carries its own cast focus (the later classes' weapons) */
@@ -451,7 +474,18 @@ export class ActorView {
     P.charge = this.charge;
     P.armed = this.weapon !== 'none';
     P.bladeRun = e.classKey === 'dps' ? clamp01((this.speed - 2) / 4) : 0;
-    if (!held) animate(this.bones, this.tpl, P);
+    if (!held) {
+      animate(this.bones,this.tpl,P);
+      this.beastMotion?.update(this.bones,P,this.speed,simDt,this.tpl.stride*this.scale,e.alive);
+      if(this.motion){
+        const clip=a&&this.castLook?this.clipFor(this.castLook):null;
+        const atContact=this.swingClip?.contactOnRelease
+          ? 1-smoothstep(clamp01((this.swingT-.045)/.095))
+          : clip?.contactOnRelease&&a?.phase==='windup'
+            ? smoothstep(clamp01(1-(a.duration-a.t)/Math.max(.001,Math.min(.12,a.duration*.4)))) : 0;
+        this.motion.update(this.bones,e,P,this.speed,simDt,clip,atContact);
+      }
+    }
 
     // whole-body posture
     const t = this.tilt;
