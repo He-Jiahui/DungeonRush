@@ -103,6 +103,8 @@ export function zoneLook(preset: string | undefined, school: School, healing: bo
 
 /** Status aura presets → colour. */
 export const AURA_COLOR: Record<string, number> = {
+  binding: 0xd8caa8,
+  mouthSeal: 0xbfa1e3,
   burn: 0xff6a1f,
   chill: 0x8fe3ff,
   shock: 0xc9b8ff,

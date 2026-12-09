@@ -9,7 +9,7 @@ vec3 camUp() { return vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1])
 `;
 
 /** shared plumbing for instanced, camera-facing quads filled immediately each frame */
-abstract class BillboardLayer {
+export abstract class BillboardLayer {
   readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   protected count = 0;
   protected readonly cap: number;

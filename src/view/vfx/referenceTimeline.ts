@@ -1,0 +1,124 @@
+import * as THREE from 'three';
+import {BurstMode, BurstSystem} from './upstream/linear-extended/effects/BurstSphere.js';
+import {DecalType, DecalSystem} from './upstream/linear-extended/effects/GroundDecals.js';
+import {frame} from './upstream/linear-extended/core/FrameUniforms.js';
+import type {School,WorldView} from '../../core/types';
+import type {GroundFn} from '../ground';
+import type {AbilityLook} from '../looks';
+import type {ActorManager} from '../actors';
+
+const modes:Record<School,number>={physical:BurstMode.EARTH,fire:BurstMode.FIRE,frost:BurstMode.FROST,
+  storm:BurstMode.STORM,arcane:BurstMode.STORM,holy:BurstMode.WATER,nature:BurstMode.AIR,shadow:BurstMode.AIR};
+const surfaces:Record<School,number>={physical:DecalType.CRACK,fire:DecalType.SCORCH,frost:DecalType.FROST,
+  storm:DecalType.ARC,arcane:DecalType.ARC,holy:DecalType.RIPPLE,nature:DecalType.FOAM,shadow:DecalType.SCORCH};
+type Burst=ReturnType<BurstSystem['spawn']>;
+type Phase='windup'|'release'|'travel'|'pulse'|'contact'|'residue'|'recovery'|'interrupt'|'armed';
+const up=new THREE.Vector3(0,1,0);
+
+/** The upstream systems own their geometry, shader programs, motion curves and pools. */
+export class ReferenceTimeline {
+  private readonly bursts:BurstSystem;
+  private readonly decals:DecalSystem;
+  private readonly position=new THREE.Vector3();
+  private readonly normal=new THREE.Vector3();
+  private readonly rotation=new THREE.Quaternion();
+  private readonly a=new THREE.Color();
+  private readonly b=new THREE.Color();
+  private readonly c=new THREE.Color();
+  // DR uses ordinary hardware depth testing. The reference soft-fade sampler expects packed far depth
+  // wherever there is no additional soft intersection; sampling an unbound texture discards the shell.
+  private readonly farDepth=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);
+  private readonly charges=new Map<number,{caster:number;handle:Burst;height:number}>();
+  private readonly flights=new Map<number,{handle:Burst;height:number}>();
+  constructor(parent:THREE.Object3D,private ground:GroundFn) {
+    this.farDepth.needsUpdate=true;
+    this.bursts=new BurstSystem(parent);
+    this.decals=new DecalSystem(parent);
+  }
+  private burst(phase:Phase,x:number,y:number,z:number,mode:number,color:number,from:number,to:number,life:number,gain:number,squash=1){
+    const handle=this.bursts.spawn(mode,this.position.set(x,y,z),{radius:from,endRadius:to,life,
+      colorA:this.a.setHex(color).multiplyScalar(.34),colorB:this.b.setHex(color),
+      colorC:this.c.setHex(color).lerp(upColor,.62),squash,intensity:1.16,opacity:gain,
+      turbulence:.8,displace:mode===BurstMode.EARTH?.42:.16});
+    handle.mesh.layers.set(0);
+    handle.material.uniforms.uSceneDepth.value=this.farDepth;
+    handle.mesh.userData.timelinePhase=phase;
+    handle.mesh.renderOrder=4;
+    return handle;
+  }
+  private surface(phase:Phase,x:number,z:number,kind:number,color:number,radius:number,life:number,gain:number){
+    const height=this.ground(x,z)+.055;
+    const decal=this.decals.spawn(kind,this.position.set(x,height,z),{height,radius,life,growth:.18,width:.09,
+      colorA:this.a.setHex(color).multiplyScalar(.34),colorB:this.b.setHex(color),intensity:gain});
+    decal.mesh.layers.set(0);
+    decal.mesh.renderOrder=1;
+    decal.mesh.userData.timelinePhase=phase;
+    const step=Math.max(.12,radius*.25);
+    this.normal.set(this.ground(x-step,z)-this.ground(x+step,z),2*step,this.ground(x,z-step)-this.ground(x,z+step)).normalize();
+    decal.mesh.quaternion.premultiply(this.rotation.setFromUnitVectors(up,this.normal));
+  }
+  start(cast:number|undefined,caster:number,x:number,y:number,z:number,look:AbilityLook,seconds:number,gain:number){
+    if(cast===undefined || seconds<=0 || look.timeline.stages.windup==='silent')return;
+    const size=look.timeline.size;
+    const handle=this.burst('windup',x,y,z,modes[look.school],look.color,.18,size*.35,seconds+.1,gain*.90);
+    this.charges.set(cast,{caster,handle,height:y-this.ground(x,z)});
+  }
+  stop(cast:number|undefined){
+    if(cast===undefined)return;
+    const slot=this.charges.get(cast);
+    if(slot){slot.handle.age=slot.handle.life;slot.handle.mesh.visible=false;this.charges.delete(cast);}
+  }
+  release(x:number,y:number,z:number,look:AbilityLook,gain:number){
+    const t=look.timeline;
+    this.burst('release',x,y,z,modes[look.school],look.color,.15,t.size*.33,.19,gain*.7,t.form==='crush'?.38:1);
+  }
+  travel(id:number,x:number,y:number,z:number,look:AbilityLook,gain:number){
+    const handle=this.burst('travel',x,y,z,modes[look.school],look.color,.16,.31,.42,gain);
+    this.flights.set(id,{handle,height:y-this.ground(x,z)});
+  }
+  recovery(x:number,y:number,z:number,look:AbilityLook,gain:number){
+    this.burst('recovery',x,y,z,BurstMode.AIR,look.color,.32,.055,.18,gain*.46);
+  }
+  contact(x:number,y:number,z:number,school:School,color:number,look:AbilityLook|undefined,gain:number){
+    const size=look?.timeline.size??1.75,stone=look?.timeline.form==='crush'&&school==='physical';
+    this.burst('contact',x,stone?this.ground(x,z)+.21:y,z,modes[school],color,.17,size*.43,stone?.39:.27,gain,stone?.46:1);
+    this.surface('residue',x,z,surfaces[school],stone?0xf2ad67:color,size*.56,stone?.92:.63,gain*.82);
+  }
+  support(x:number,y:number,z:number,color:number,radius:number,gain:number,inward=false){
+    this.burst('contact',x,y,z,BurstMode.WATER,color,inward?radius:.12,inward?.08:radius,.39,gain*.88);
+    if(!inward)this.surface('residue',x,z,DecalType.RIPPLE,color,radius*1.28,.56,gain);
+  }
+  pulse(x:number,y:number,z:number,color:number,gain:number){
+    this.burst('pulse',x,y,z,BurstMode.STORM,color,.25,1.27,.34,gain,.8);
+  }
+  interrupt(x:number,y:number,z:number,color:number,gain:number){
+    this.burst('interrupt',x,y,z,BurstMode.FROST,color,1.03,.08,.26,gain);
+  }
+  landing(x:number,z:number,radius:number,school:School,color:number,gain:number){
+    this.burst('armed',x,this.ground(x,z)+.22,z,modes[school],color,.24,Math.min(radius,2.4),.37,gain,.56);
+    this.surface('residue',x,z,surfaces[school],color,radius*.86,.81,gain);
+  }
+  update(dt:number,world:WorldView,actors:ActorManager){
+    frame.uTime.value+=dt;frame.uDelta.value=dt;
+    for(const [id,{caster,handle,height}] of this.charges){
+      const e=world.getEntity(caster),action=e?.action;
+      if(!e || action?.castId!==id || action.phase!=='windup'){this.stop(id);continue;}
+      const socket=actors.get(caster)?.castPoint(this.position);
+      handle.mesh.position.set((socket?.x??e.pos.x)+.28*Math.sin(action.yaw),
+        (socket?.y??this.ground(e.pos.x,e.pos.z)+height)+.17,(socket?.z??e.pos.z)+.28*Math.cos(action.yaw));
+      // The source shader dissolves late in its lifetime. Hold the charge together until real release.
+      handle.life=Math.max(.05,action.duration);
+      handle.age=Math.max(0,action.t*.43-dt);
+    }
+    for(const [id,{handle,height}] of this.flights){
+      const p=world.projectiles.find(p=>p.id===id);
+      if(!p){handle.age=handle.life;this.flights.delete(id);continue;}
+      handle.mesh.position.set(p.pos.x,this.ground(p.pos.x,p.pos.z)+height,p.pos.z);
+      handle.age=Math.min(handle.life*.48,handle.age);
+    }
+    this.bursts.update(dt);this.decals.update(dt);
+  }
+  reset(){this.charges.clear();this.flights.clear();this.bursts.clear();this.decals.clear();}
+  dispose(){this.reset();this.bursts.dispose();this.decals.dispose();this.farDepth.dispose();}
+}
+const upColor=new THREE.Color(0xfff0d4);

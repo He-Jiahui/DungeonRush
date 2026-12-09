@@ -540,7 +540,7 @@ export class ActorView {
 /** frozen additive copies of an actor's pose (dash trails, perfect dodges) */
 class GhostPool {
   private readonly slots: { mesh: THREE.SkinnedMesh; bones: THREE.Bone[]; skel: THREE.Skeleton; mat: THREE.MeshBasicMaterial; life: number; max: number; alpha: number }[] = [];
-  private readonly empty = new THREE.BufferGeometry();
+  private readonly empty = new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([],3));
   constructor(parent: THREE.Object3D, n: number) {
     for (let i = 0; i < n; i++) {
       const bones = Array.from({ length: 33 }, () => new THREE.Bone());

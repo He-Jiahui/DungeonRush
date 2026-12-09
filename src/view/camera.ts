@@ -100,6 +100,7 @@ export class CameraRig {
   private boom = TUNING.camera.distance;
   private bossBlend = 0;
   private pendingTrauma = 0;
+  private impactYaw?: number;
   private shakeTime = 0;
   private fovPunch = 0;
   private hasFocus = false;
@@ -189,16 +190,19 @@ export class CameraRig {
   }
 
   /** feel-tier trauma from an impact at distance d; several hits in one frame keep the strongest */
-  addImpact(tier: FeelTier, dist: number, weight = 1): void {
+  addImpact(tier: FeelTier, dist: number, weight = 1, yaw?: number): void {
     const base = TUNING.feel.trauma[tier] ?? 0;
     if (base <= 0) return;
     const fall = Math.max(0, 1 - dist / Math.max(1, TUNING.feel.feelFalloffDist));
-    this.addTrauma(base * fall * weight);
+    this.addTrauma(base * fall * weight, yaw);
     if (tier === 'large' && fall > 0.4 && weight >= 1) this.fovPunch = Math.max(this.fovPunch, 2.4 * fall);
   }
 
-  addTrauma(amount: number): void {
-    if (amount > 0 && Number.isFinite(amount)) this.pendingTrauma = Math.max(this.pendingTrauma, amount);
+  addTrauma(amount: number, yaw?: number): void {
+    if (amount > this.pendingTrauma && Number.isFinite(amount)) {
+      this.pendingTrauma = amount;
+      this.impactYaw = yaw;
+    }
   }
 
   update(realDt: number, target: Vec2, layout: DungeonLayout | null, bossActive: boolean): void {
@@ -257,6 +261,11 @@ export class CameraRig {
     const oy = SHAKE_OFFSET * 0.7 * shake * (Math.sin(t * 1.57 + 1.3) * 0.6 + Math.sin(t * 3.19) * 0.4);
     const roll = SHAKE_ROLL * shake * Math.sin(t * 0.93 + 0.7);
     this.finalPos.set(this.basePos.x + rightX * ox, this.basePos.y + oy, this.basePos.z + rightZ * ox);
+    if (this.impactYaw !== undefined) {
+      const recoil = SHAKE_OFFSET * shake * Math.cos(t);
+      this.finalPos.x += Math.sin(this.impactYaw) * recoil;
+      this.finalPos.z += Math.cos(this.impactYaw) * recoil;
+    }
     if (probeBlocked(blocked, this.finalPos.x, this.finalPos.z, 0.2, this.finalPos.y)) this.finalPos.copy(this.basePos);
     this.lookTarget.set(this.pivot.x + rightX * ox, this.pivot.y + oy, this.pivot.z + rightZ * ox);
     if (probeBlocked(blocked, this.finalPos.x, this.finalPos.z, 0.05, this.finalPos.y)) {

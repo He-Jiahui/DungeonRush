@@ -1007,7 +1007,7 @@ export interface DungeonLayout {
 // ───────────────────────────── events ─────────────────────────────
 
 export interface FieldCue {
-  kind: NonNullable<ZoneEffect['fieldCue']>;
+  kind: NonNullable<ZoneEffect['fieldCue']> | 'landing';
   pos: Vec2;
   radius: number;
   school: School;

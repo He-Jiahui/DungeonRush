@@ -34,6 +34,9 @@ import {anySlotAction,passiveBrace,detonationReady,clarityOf,hostileMark,verbTil
 import {pointInShape} from '../core/math';
 import { getAbility,hasAbility,getStatus, hasStatusDef } from '../core/registry';
 import { ReferenceCasts } from './vfx/referenceCasts';
+import { ContactLayer, contactCue } from './vfx/contactLayer';
+import { ImpactFragments } from './vfx/impactFragments';
+import { ReferenceTimeline } from './vfx/referenceTimeline';
 
 /** presets that came with the later classes: coloured by their ability, with their own trails and impacts */
 const CLASS_PROJECTILES: ReadonlySet<AnyPreset> = new Set<AnyPreset>([
@@ -87,6 +90,9 @@ const C3 = new THREE.Color();
 const WHITE = new THREE.Color(1, 1, 1);
 const V1 = new THREE.Vector3();
 const V2 = new THREE.Vector3();
+
+const CONTACT_PARTICLES = { fire: EMBER, frost: SHARD, shadow: MOTE, nature: MOTE,
+  holy: GLOW, storm: SPARK, spark: SPARK, burst: DUST, heal: MOTE };
 
 function shapeOf(s: ResolvedShape, out: ShapeCache): void {
   out.x = s.pos.x;
@@ -156,6 +162,10 @@ export class FxSystem {
   readonly clarity = new ClarityGovernor();
   readonly signatures: SignatureLayer;
   private readonly referenceCasts: ReferenceCasts;
+  private readonly contacts: ContactLayer;
+  private readonly fragments:ImpactFragments;
+  private readonly nativeTimeline:ReferenceTimeline;
+  private readonly releasedCasts=new Map<number,number>();
   private focus = { x: 0, z: 0 };
   private hits = new Map<string, number>();
   private hitTick = -1;
@@ -173,6 +183,9 @@ export class FxSystem {
   private readonly stealthCache = new Map<string, boolean>();
 
   constructor(readonly d: FxDeps) {
+    this.contacts=new ContactLayer(d.parent);
+    this.fragments=new ImpactFragments(d.parent);
+    this.nativeTimeline=new ReferenceTimeline(d.parent,(x,z)=>this.ground(x,z));
     this.referenceCasts = new ReferenceCasts(d.parent, (x,z) => this.ground(x,z), this.clarity);
     this.signatures = new SignatureLayer(d.parent, d.time, d.decals.maskUniforms);
     this.charges = chargePool(d.parent, d.time);
@@ -276,6 +289,7 @@ export class FxSystem {
     this.signatures.sceneId = world?.layout.theme.id ?? '';
     this.d.decals.layout = world?.layout ?? null;
     this.world = world;
+    if(world)this.contacts.preload();
     this.playerId = playerId;
     if(world && this.d.settings().quality!=='low') for(const member of world.party(true)) {
       const key=member.classKey;
@@ -289,6 +303,10 @@ export class FxSystem {
   reset(): void {
     this.alertBudget = 6;
     this.referenceCasts.reset();
+    this.contacts.reset();
+    this.fragments.reset();
+    this.nativeTimeline.reset();
+    this.releasedCasts.clear();
     for (const t of this.timed) t.alive = false;
     this.delayed.clear();
     this.braceTick.clear();
@@ -404,6 +422,16 @@ export class FxSystem {
     const A = this.d.add;
     const N = this.d.norm;
     A.priority = 6;
+    if ((ev.type === 'zoneSpawn' || ev.type === 'zoneEnd') && ev.field?.kind === 'boundary') {
+      const {pos,radius,school}=ev.field;
+      const player=world.getEntity(this.playerId);
+      const yaw=player ? Math.atan2(player.pos.x-pos.x,player.pos.z-pos.z) : 0;
+      const color=C2.setHex(SCHOOL_COLOR[school]).multiplyScalar(this.d.settings().reduceFlash ? .36 : .85);
+      for(const offset of [-.16,0,.16]){
+        const x=pos.x+radius*Math.sin(yaw+offset), z=pos.z+radius*Math.cos(yaw+offset), y=this.ground(x,z);
+        this.beamLine(x,y+.06,z,x,y+(ev.type === 'zoneEnd' ? .32 : .84),z,.055,color,.38);
+      }
+    }
     switch (ev.type) {
       case 'damage': {
         if(ev.abilityId==='st.ash.warden' && ev.srcId!=null)this.cfx.wardenStrike(ev.srcId);
@@ -427,21 +455,70 @@ export class FxSystem {
           this.hitTick = world.tick;
           this.hits.clear();
         }
-        const key = ev.srcId + ':' + ev.abilityId,
-          nth = (this.hits.get(key) ?? 0) + 1;
-        this.hits.set(key, nth);
+        const key = ev.castId ?? (ev.srcId + ':' + ev.abilityId),
+          nth = (this.hits.get(String(key)) ?? 0) + 1;
+        this.hits.set(String(key), nth);
         // The first confirmed contact gets the directional spray. Later targets
         // in a cleave still flinch without covering the ground warning in sparks.
-        if (own && src && target && !ev.dot && ev.amount > 0 && nth === 1) {
-          const dx = target.pos.x - src.pos.x, dz = target.pos.z - src.pos.z;
-          const distance = Math.hypot(dx,dz) || 1;
-          const radius = Math.min(target.radius * .75, distance);
-          const x = p.x - dx/distance*radius, z = p.z - dz/distance*radius;
-          const calm = this.d.settings().reduceFlash;
-          const tint = C2.setHex(ev.crit ? 0xffcf79 : SCHOOL_COLOR[ev.school]);
-          A.burst(x,p.y,z,tint.multiplyScalar(calm ? .38 : .82),
-            calm ? 3 : ev.crit ? 12 : heavy ? 8 : 4, heavy ? 3.8 : 2.4, SPARK,
-            { up:.28, dx:dx/distance, dz:dz/distance, bias:.8 });
+        if (ev.amount > 0 || ev.absorbed > 0) {
+          const look = ev.abilityId ? this.d.looks.ability(ev.abilityId) : undefined;
+          const primary = !ev.dot && (ev.primary ?? nth === 1);
+          const yaw = ev.incomingYaw ?? src?.yaw ?? 0;
+          const dx = Math.sin(yaw), dz = Math.cos(yaw);
+          const radius = (target?.radius ?? .5) * .75;
+          const x = ev.contact?.x ?? ev.pos.x - dx*radius, z = ev.contact?.z ?? ev.pos.z - dz*radius;
+          const dist = this.distToPlayer(x,z);
+          const strength = this.d.settings().reduceFlash ? .32 : primary ? .82 : .45;
+          const impact = look?.impact ?? ev.school;
+          const tint = C2.setHex(look?.color ?? SCHOOL_COLOR[ev.school]).multiplyScalar(strength);
+          if (ev.amount > 0 && impact !== 'none') {
+            const timeline=look?.timeline;
+            const stone=timeline?.form==='crush' && ev.school==='physical';
+            const shot=timeline?.form==='projectile';
+            const cue=shot && (impact==='spark'||impact==='burst') ? contactCue(ev.school)??'launch'
+              :stone?'burst':contactCue(impact) ?? 'spark';
+            const visible=own || ev.targetId===this.playerId || (primary && dist<20);
+            if(visible && !ev.dot){
+              const size=primary?(timeline?.size??1.7):.88, life=timeline?.life??.24;
+              const gain=strength*(this.clarity.overlap(ev.pos)<2?.56:1)*1.18;
+              const floor=this.ground(x,z);
+              this.contacts.spawn(cue,x,stone?floor+.47:p.y,z,size,life,gain,own?2:1);
+              if(primary && timeline){
+                this.nativeTimeline.contact(x,p.y,z,ev.school,look?.color??SCHOOL_COLOR[ev.school],look,gain);
+                if (ev.school === 'physical' && (timeline.form === 'chain' || timeline.form === 'thrust')) {
+                  const edge = this.spawn(K.BLADE_IMPACT, .17);
+                  edge.x = x;
+                  edge.y = p.y;
+                  edge.z = z;
+                  edge.a = size * .65;
+                  edge.color.copy(tint);
+                }
+                const count=this.d.settings().quality==='low'?Math.min(5,timeline.fragments):timeline.fragments;
+                this.fragments.burst(x,stone?floor+.22:p.y,z,yaw,stone,
+                  stone?0xd09c68:(look?.color??SCHOOL_COLOR[ev.school]),count,ev.castId??ev.targetId,this.ground);
+                if(stone){
+                  this.shock(x,z,size*.68,0xe6aa64,.42,.19,0,gain);
+                  this.shock(x,z,size*.83,0xab764c,.50,.13,.075,gain*.72);
+                  N.burst(x,floor+.15,z,C1.setHex(0xb19373),count,3.6,DUST,{up:.24,flat:true,radius:.45});
+                } else if(shot){
+                  this.beamLine(x-dx*.7,p.y,z-dz*.7,x+dx*.75,p.y+.08,z+dz*.75,.115,tint,.17);
+                  this.contacts.spawn(cue,x+dx*.33,p.y+.12,z+dz*.33,size*.69,life*.92,gain*.68,1,.09);
+                }
+              }
+            }
+            const spec = CONTACT_PARTICLES[impact as keyof typeof CONTACT_PARTICLES] ?? SPARK;
+            A.priority = own || ev.targetId === this.playerId ? 3 : 6;
+            const count = primary && dist < 22 && this.d.settings().quality !== 'low' ? heavy ? 8 : 5 : 2;
+            A.burst(x,p.y,z,tint,count,heavy ? 3.6 : 2.3,spec,{ up:.45, dx, dz, bias:.65 });
+            if (primary && dist < 22) {
+              if (impact === 'burst' || look?.clip === 'shield_bash' || look?.clip === 'slam')
+                this.shock(x,z,heavy ? 1.25 : .75,tint.getHex(),.24,.09,0,strength);
+              else if (impact === 'spark' && look?.clip.startsWith('swing'))
+                this.slash(x,p.y,z,yaw,.64,.9,.08,look.clip === 'swing_l',.55,tint,strength);
+              else if (impact === 'shadow' || impact === 'holy') this.shell(x,p.y,z,.42,tint.getHex(),.22,impact === 'holy');
+            }
+          }
+          if (own && primary) this.d.camera.addImpact(ev.feel,dist,ev.crit ? .9 : .65, heavy ? yaw : undefined);
         }
         if (sig && src && sig.form === 'chain' && ev.abilityId) {
           const id = src.id + ':' + ev.abilityId;
@@ -463,30 +540,6 @@ export class FxSystem {
           this.signatures.spawn(v);
           this.hops.set(id, { ...ev.pos });
         }
-        if (sig && src) {
-          A.priority = own ? 5 : 6;
-          const style = this.clarity.signature(sig, own, false, p, 0.3, this.distToPlayer(p.x, p.z), this.d.settings());
-          if (
-            nth <= 5 &&
-            style.particles > 0 &&
-            (sig.loudness === 0 || this.clarity.burst(world.time, 0.43, this.d.settings().quality))
-          ) {
-            C1.setHex(signatureTint(sig, src.role ?? 'dps')).multiplyScalar(
-              this.d.settings().reduceFlash ? 0.32 : own ? 0.58 : 0.36,
-            );
-            A.burst(
-              p.x,
-              p.y,
-              p.z,
-              C1,
-              (ev.dot ? 2 : nth > 1 ? 4 : [4, 8, 12, 12][sig.loudness]) * style.particles,
-              3.5,
-              SPARK,
-              { up: 0.35 },
-            );
-          }
-          if (own && !ev.dot && nth === 1 && sig.loudness > 0) this.d.camera.addImpact(ev.feel, this.distToPlayer(p.x, p.z), ev.crit ? .8 : .6);
-        }
         if (target && ev.targetId === this.playerId && ev.amount > 0) {
           const frac = ev.amount / Math.max(1, target.stats.maxHp);
           if (!ev.dot) this.d.camera.addTrauma(TUNING.feel.traumaPlayerHurt * Math.min(1, Math.max(0.35, frac / 0.12)));
@@ -497,7 +550,65 @@ export class FxSystem {
       }
       case 'heal': {
         const target = world.getEntity(ev.targetId);
-        if (target && ev.amount > 0) this.number(ev, target);
+        if (ev.amount <= 0) break;
+        const p = this.chest(ev.targetId,ev.pos,V1);
+        const look = ev.abilityId ? this.d.looks.ability(ev.abilityId) : undefined;
+        const color = look?.impact === 'heal' || look?.heal ? look.color : HEAL_COLOR;
+        const healGain=this.d.settings().reduceFlash?.31:.95;
+        if(!ev.hot)this.nativeTimeline.support(p.x,p.y,p.z,color,.89,healGain);
+        this.contacts.spawn('heal',p.x,p.y,p.z,ev.hot?.82:2.45,.46,healGain,2);
+        if(!ev.hot)this.contacts.spawn('holy',p.x,p.y+.35,p.z,1.55,.43,healGain*.7,2,.11);
+        this.shell(p.x,p.y,p.z,ev.hot ? .32 : .64,color,.34,true,this.d.settings().reduceFlash ? .26 : .62);
+        if (target) this.number(ev, target);
+        break;
+      }
+      case 'shieldChange': {
+        const p = this.chest(ev.targetId,ev.pos,V1);
+        const radius = (world.getEntity(ev.targetId)?.radius ?? .5) + .25;
+        const light = this.d.settings().reduceFlash ? .28 : .72;
+        if(ev.phase==='gain'||ev.phase==='break')this.nativeTimeline.support(p.x,p.y,p.z,SHIELD_COLOR,radius,light,ev.phase==='break');
+        if (ev.phase === 'absorb') {
+          const yaw = ev.incomingYaw ?? 0;
+          this.contacts.spawn('shield',p.x-Math.sin(yaw)*radius,p.y,p.z-Math.cos(yaw)*radius,1.25,.26,light,2);
+          this.shell(p.x-Math.sin(yaw)*radius,p.y,p.z-Math.cos(yaw)*radius,.31,SHIELD_COLOR,.2,true,light);
+        } else if (ev.phase === 'break') {
+          this.contacts.spawn('frost',p.x,p.y,p.z,2.25,.32,light,2);
+          this.fragments.burst(p.x,p.y,p.z,0,false,SHIELD_COLOR,8,ev.targetId,this.ground);
+          A.burst(p.x,p.y,p.z,C1.setHex(SHIELD_COLOR).multiplyScalar(light),8,3.1,SHARD,{radius,up:.18});
+        } else {
+          if(ev.phase==='gain')this.contacts.spawn('shield',p.x,p.y,p.z,2.2,.44,light,2);
+          this.shell(p.x,p.y,p.z,radius,SHIELD_COLOR,ev.phase === 'gain' ? .32 : .48,ev.phase === 'gain',light);
+        }
+        break;
+      }
+      case 'cleansed': {
+        const p = this.chest(ev.targetId,ev.pos,V1);
+        const state = this.d.looks.status(ev.statusId);
+        const actor = this.d.actors.get(ev.targetId);
+        if (actor && state.vfx === 'binding') p.y = actor.gy + .23*actor.scale;
+        if (actor && state.vfx === 'mouthSeal') p.y = actor.topY() - .22*actor.scale;
+        const color = AURA_COLOR[state.vfx ?? ''] ?? PRIMER_COLOR[state.primer ?? ''] ?? FRIENDLY_TEAL;
+        this.nativeTimeline.support(p.x,p.y,p.z,color,.62,this.d.settings().reduceFlash?.32:.78,true);
+        this.contacts.spawn('cleanse',p.x,p.y,p.z,1.15,.32,this.d.settings().reduceFlash?.28:.72,3);
+        A.burst(p.x,p.y,p.z,C1.setHex(color).multiplyScalar(this.d.settings().reduceFlash ? .32 : .75),6,2.8,MOTE,{up:1.2,radius:.36});
+        break;
+      }
+      case 'groupChecked': {
+        const success = ev.present >= ev.required;
+        const color = success ? FRIENDLY_TEAL : DANGER_RIM;
+        this.shock(ev.pos.x,ev.pos.z,ev.radius,color,.32,.12,0,this.d.settings().reduceFlash ? .3 : .75);
+        this.d.numbers.spawn(`${ev.present}/${ev.required}`, ev.pos.x,this.ground(ev.pos.x,ev.pos.z)+1.4,ev.pos.z,
+          success ? TEXT_STYLES.callout : TEXT_STYLES.warn,.75,0,1,1,0,ev.id);
+        break;
+      }
+      case 'abilityPulse': {
+        const p = this.chest(ev.id,ev.pos,V1);
+        const look = this.d.looks.ability(ev.abilityId);
+        const pulseGain=this.d.settings().reduceFlash?.32:.96;
+        this.nativeTimeline.pulse(p.x,p.y,p.z,look.color,pulseGain);
+        this.contacts.spawn('pulse',p.x,p.y,p.z,2.95,.36,pulseGain,2);
+        this.shock(p.x,p.z,2.2,look.color,.38,.12,0,pulseGain*.75);
+        this.shell(p.x,p.y,p.z,.83,look.color,.24,true,this.d.settings().reduceFlash ? .25 : .7);
         break;
       }
       case 'dodged': {
@@ -561,6 +672,12 @@ export class FxSystem {
       }
       case 'abilityStart': {
         this.d.actors.get(ev.id)?.onStart();
+        const caster=world.getEntity(ev.id);
+        if(caster && this.distToPlayer(caster.pos.x,caster.pos.z)<30){
+          const p=this.chest(ev.id,caster.pos,V1);
+          this.nativeTimeline.start(ev.castId,ev.id,p.x,p.y,p.z,this.d.looks.ability(ev.abilityId),ev.castTime,
+            this.d.settings().reduceFlash?.29:caster.team==='hostile'?.79:.64);
+        }
         if (ev.telegraph) {
           const c = this.tele.get(ev.id) ?? ({} as ShapeCache);
           shapeOf(ev.telegraph, c);
@@ -576,10 +693,20 @@ export class FxSystem {
       case 'abilityRelease':
         this.release(ev);
         break;
-      case 'abilityEnd':
+      case 'abilityEnd': {
+        this.nativeTimeline.stop(ev.castId);
+        if(ev.castId!==undefined && this.releasedCasts.get(ev.id)===ev.castId){
+          this.releasedCasts.delete(ev.id);
+          const actor=this.d.actors.get(ev.id);
+          const look=this.d.looks.ability(ev.abilityId);
+          if(actor && look.timeline.stages.recovery!=='silent')this.nativeTimeline.recovery(actor.x,actor.chestY(),actor.z,look,this.d.settings().reduceFlash?.24:.58);
+        }
         this.tele.delete(ev.id);
         break;
+      }
       case 'interrupted': {
+        this.nativeTimeline.stop(ev.castId);
+        this.releasedCasts.delete(ev.id);
         const v = this.d.actors.get(ev.id);
         const c = this.tele.get(ev.id);
         if (c) {
@@ -597,6 +724,7 @@ export class FxSystem {
         }
         if (v) {
           const hy = v.gy + v.topH() * 0.85;
+          this.nativeTimeline.interrupt(v.x,hy,v.z,INTERRUPT_COLOR,this.d.settings().reduceFlash?.32:.91);
           this.shell(v.x, hy, v.z, 0.9 * v.scale, INTERRUPT_COLOR, 0.28);
           A.burst(v.x, hy, v.z, C1.setHex(INTERRUPT_COLOR).multiplyScalar(2.4), 20, 6, SPARK, { up: 0.3 });
           this.text(tr('hud.float.interrupted'), ev.id, { x: v.x, z: v.z }, TEXT_STYLES.callout, 0.55);
@@ -673,8 +801,17 @@ export class FxSystem {
       case 'combo':
         this.combo(ev.srcId, ev.targetId, ev.primer, ev.pos);
         break;
+      case 'projectileSpawn': {
+        const proj=world.projectiles.find(p=>p.id===ev.id);
+        if(proj?.abilityId && proj.ownerId===this.playerId && !proj.lobTarget){
+          const {x,z}=proj.pos;
+          this.nativeTimeline.travel(proj.id,x,this.ground(x,z)+1,z,this.d.looks.ability(proj.abilityId),this.d.settings().reduceFlash?.26:.73);
+        }
+        break;
+      }
       case 'projectileHit':
       case 'projectileEnd': {
+        if (ev.type === 'projectileEnd' && ev.reason && ev.reason !== 'landing') break;
         const slot = this.proj.get(ev.id);
         const pj = world.projectiles.find((q) => q.id === ev.id);
         const school = pj?.school ?? 'physical';
@@ -703,6 +840,18 @@ export class FxSystem {
         if (ev.triggered) this.cfx.trapSprung(ev.id);
         break;
       case 'zoneArmed': {
+        if(ev.field && ev.field.kind!=='boundary'){
+          const {x,z}=ev.field.pos;
+          this.nativeTimeline.landing(x,z,ev.field.radius,ev.field.school,SCHOOL_COLOR[ev.field.school],this.d.settings().reduceFlash?.27:.74);
+        }
+        if (ev.field?.kind === 'hail') {
+          const {x,z}=ev.field.pos, y=this.ground(x,z);
+          const ice=C1.setHex(SCHOOL_COLOR.frost).multiplyScalar(this.d.settings().reduceFlash ? .4 : .9);
+          this.contacts.spawn('frost',x,y+.44,z,1.75,.26,this.d.settings().reduceFlash?.3:.69,3);
+          this.beamLine(x,y+1.8,z,x,y+.03,z,.12,ice,.13);
+          A.burst(x,y+.12,z,ice,this.d.settings().quality==='low'?3:8,3.5,SHARD,{up:.8,radius:.28});
+          break;
+        }
         const delayed = this.delayed.get(ev.id);
         if (delayed) {
           this.signatures.spawn({ ...delayed, phase: undefined, ground: false, age: 0, life: 0.37 });
@@ -1020,7 +1169,23 @@ export class FxSystem {
     const e = this.world?.getEntity(ev.id);
     if (!e) return;
     const look = this.d.looks.ability(ev.abilityId);
+    this.nativeTimeline.stop(ev.castId);
+    if(ev.castId!==undefined && this.distToPlayer(ev.pos.x,ev.pos.z)<24) {
+      this.releasedCasts.set(ev.id,ev.castId);
+      const p=this.d.actors.get(ev.id)?.castPoint(V1);
+      if(p)this.nativeTimeline.release(p.x,p.y,p.z,look,this.d.settings().reduceFlash?.31:.78);
+    }
     this.d.actors.get(ev.id)?.onRelease(look);
+    const actor = this.d.actors.get(ev.id);
+    const light = this.d.settings().reduceFlash ? .32 : .78;
+    if (actor && (look.release === 'point' || look.release === 'tether')) {
+      const hand = actor.socket('handR',V1);
+      this.beamLine(hand.x,hand.y,hand.z,ev.aimPoint.x,this.ground(ev.aimPoint.x,ev.aimPoint.z)+.2,
+        ev.aimPoint.z,.045,C1.setHex(look.color).multiplyScalar(light),.32);
+    } else if (actor && (look.release === 'rallyCall' || look.release === 'summonCall' || look.release === 'brace')) {
+      this.shell(actor.x,actor.chestY(),actor.z,look.release === 'brace' ? .65 : .95,look.color,.35,true,light);
+      if (look.release === 'summonCall') this.pillar(actor.x,actor.z,.23,2.4,look.color,.42);
+    }
     const cached = this.tele.get(ev.id);
     this.tele.delete(ev.id);
     const sig = playerSignature(ev.abilityId);
@@ -1445,6 +1610,9 @@ export class FxSystem {
     this.signatures.begin();
     this.hostileFrame(world, player, realDt, depth);
     this.referenceCasts.update(simDt, world, this.d.settings());
+    this.contacts.update(simDt);
+    this.fragments.update(simDt);
+    this.nativeTimeline.update(simDt,world,this.d.actors);
     this.signatures.update(simDt, this.focus, this.clarity, this.d.settings());
     this.alertBudget = Math.min(6, this.alertBudget + realDt * 8);
     const D = this.d.decals;
@@ -1786,6 +1954,30 @@ export class FxSystem {
     const topH = v.topH();
     for (const st of e.statuses) {
       const sl = this.d.looks.status(st.id);
+      if (sl.vfx === 'binding' || sl.vfx === 'mouthSeal') {
+        const mouth = sl.vfx === 'mouthSeal';
+        const closing = 1-clamp01((st.duration-st.timeLeft)/.25);
+        const size = (mouth ? .21 : .48) * v.scale * (1+.5*closing);
+        const y = mouth ? top-.22*v.scale : v.gy+.23*v.scale;
+        const yaw = mouth ? this.d.camera.yaw : e.yaw;
+        const dx = Math.cos(yaw)*size, dz = -Math.sin(yaw)*size;
+        const lift = mouth ? .09*v.scale : .35*v.scale;
+        const color = C1.setHex(AURA_COLOR[sl.vfx]).multiplyScalar(this.d.settings().reduceFlash ? .43 : .86);
+        // Attach the crossed seal to the mouth and wrap the lower strands around both ankles.
+        for (const side of [-1,1]) {
+          const strand=this.beams.next();
+          if(!strand)break;
+          const depth=mouth ? -.19*v.scale : side*size*.42;
+          const x=v.x+Math.sin(yaw)*depth, z=v.z+Math.cos(yaw)*depth;
+          strand.position.set(x-side*dx,y-lift*.5,z-side*dz);
+          const end=V2.set(x+side*dx,y+lift*.5,z+side*dz);
+          strand.lookAt(end);
+          strand.scale.set(.045*v.scale,.045*v.scale,strand.position.distanceTo(end));
+          strand.material.uniforms.uColor.value.copy(color);
+          strand.material.uniforms.uAlpha.value=.88;
+        }
+        continue;
+      }
       if (st.id === 'st.staggered') stun = true;
       if (st.id === 'st.staggered' || (st.id === 'st.bared' && (st.breakUntil ?? 0) > (this.world?.time ?? 0))) {
         if (e.tier === 'boss' || e.tier === 'miniboss') {
@@ -2446,6 +2638,9 @@ export class FxSystem {
 
   dispose(): void {
     this.referenceCasts.dispose();
+    this.contacts.dispose();
+    this.fragments.dispose();
+    this.nativeTimeline.dispose();
     this.signatures.dispose();
     this.cfx.dispose();
     this.charges.dispose();

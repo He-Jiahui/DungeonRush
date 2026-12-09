@@ -1,0 +1,130 @@
+{
+  "spark": {
+    "row": 0,
+    "skill": "dps.kc.recall",
+    "source": "LinearAbiltyCastingExtendedThreeJS",
+    "revision": "8c377c886ac2c68b26bc65c8f3507905818b974a",
+    "preset": "cascade",
+    "firstFrame": 3
+  },
+  "burst": {
+    "row": 1,
+    "skill": "tank.br.heave",
+    "source": "LinearAbiltyCastingExtendedThreeJS",
+    "revision": "8c377c886ac2c68b26bc65c8f3507905818b974a",
+    "preset": "quake",
+    "firstFrame": 3
+  },
+  "fire": {
+    "row": 2,
+    "skill": "mage.eq.ult",
+    "source": "LinearAbilityExtThreeJS",
+    "revision": "bf58757ab9b6057515470aa074cdb4026bc54ed7",
+    "preset": "pyre",
+    "firstFrame": 3
+  },
+  "frost": {
+    "row": 3,
+    "skill": "mage.hf.hail",
+    "source": "HandCastAbilityThreeJS",
+    "revision": "3431252f7ad88059681d4b9b6484cb7483f7d0d6",
+    "preset": "glacial",
+    "firstFrame": 3
+  },
+  "storm": {
+    "row": 4,
+    "skill": "gale.th.skip",
+    "source": "LinearAbiltyCastingThreeJS",
+    "revision": "97f1de19617e9a2e3af3c8021c8c21c8f58b40f3",
+    "preset": "thunder",
+    "firstFrame": 2
+  },
+  "shadow": {
+    "row": 5,
+    "skill": "priest.dc.smoke",
+    "source": "LinearAbiltyCastingExtendedThreeJS",
+    "revision": "8c377c886ac2c68b26bc65c8f3507905818b974a",
+    "preset": "ink",
+    "firstFrame": 4
+  },
+  "holy": {
+    "row": 6,
+    "skill": "heal.sl.ult",
+    "source": "VFXPlaygroundGen2ThreeJS",
+    "revision": "1cbd239b918fb17e5c460fd2f9cb91250fd94083",
+    "preset": "solar",
+    "firstFrame": 3
+  },
+  "nature": {
+    "row": 7,
+    "skill": "mask.sh.ult",
+    "source": "LinearAbiltyCastingExtendedThreeJS",
+    "revision": "8c377c886ac2c68b26bc65c8f3507905818b974a",
+    "preset": "growth",
+    "firstFrame": 2
+  },
+  "heal": {
+    "row": 8,
+    "skill": "pal.sc.ult",
+    "source": "VFXPlaygroundGen2ThreeJS",
+    "revision": "1cbd239b918fb17e5c460fd2f9cb91250fd94083",
+    "preset": "aurora",
+    "firstFrame": 3
+  },
+  "shield": {
+    "row": 9,
+    "skill": "ash.fl.warden",
+    "source": "LinearAbiltyCastingExtendedThreeJS",
+    "revision": "8c377c886ac2c68b26bc65c8f3507905818b974a",
+    "preset": "ward",
+    "firstFrame": 3
+  },
+  "cleanse": {
+    "row": 10,
+    "skill": "mask.rm.ult",
+    "source": "VFXPlayground2Gen2ThreeJS",
+    "revision": "71133a7df710b84e6b3f91275d2071d136bbe3fd",
+    "preset": "sakura",
+    "firstFrame": 3
+  },
+  "pulse": {
+    "row": 11,
+    "skill": "priest.dc.requiem",
+    "source": "VFXPlaygroundGen2ThreeJS",
+    "revision": "1cbd239b918fb17e5c460fd2f9cb91250fd94083",
+    "preset": "banshee",
+    "firstFrame": 3
+  },
+  "arcane": {
+    "row": 12,
+    "skill": "mage.ult",
+    "source": "LinearAbiltyCastingExtendedThreeJS",
+    "revision": "8c377c886ac2c68b26bc65c8f3507905818b974a",
+    "preset": "astral",
+    "firstFrame": 3
+  },
+  "ember": {
+    "row": 13,
+    "skill": "mage.eq.charline",
+    "source": "AvatarCastingAbilitiesThreeJS",
+    "revision": "4f8bb5a03bdb4992fa5c4f6433d724efece00c34",
+    "preset": "fire",
+    "firstFrame": 4
+  },
+  "launch": {
+    "row": 14,
+    "skill": "mage.lodestar",
+    "source": "HandCastAbilityThreeJS",
+    "revision": "3431252f7ad88059681d4b9b6484cb7483f7d0d6",
+    "preset": "flux",
+    "firstFrame": 3
+  },
+  "binding": {
+    "row": 15,
+    "skill": "snare.gl.net",
+    "source": "LinearAbiltyCastingThreeJS",
+    "revision": "97f1de19617e9a2e3af3c8021c8c21c8f58b40f3",
+    "preset": "snare",
+    "firstFrame": 4
+  }
+}

@@ -3,9 +3,12 @@ import { getAbility, getStatus, hasAbility, hasStatusDef } from '../core/registr
 import { HEAL_COLOR, SCHOOL_COLOR } from './palette';
 import { CLIPS } from './anim';
 import { hashStr } from './util';
+import { roomCastById } from '../run/beats/casts';
+import { resolveSkillTimeline } from './vfx/skillTimeline';
 
 /** everything the view needs to present one ability, derived once from its def (with safe fallbacks) */
 export interface AbilityLook {
+  timeline:ReturnType<typeof resolveSkillTimeline>;
   id: string;
   clip: string;
   /** true when the def named the clip; otherwise the actor may pick a weapon-appropriate one */
@@ -49,7 +52,7 @@ function areaShape(e: EffectDef): Shape | null {
 
 export function deriveLook(id: string, def: AbilityDef | null): AbilityLook {
   if (!def) {
-    return { id, clip: 'swing_r', clipExplicit: false, release: 'none', impact: 'spark', cast: 'none', color: SCHOOL_COLOR.physical, school: 'physical', shape: null, heal: false, projectile: false, dash: false, interruptible: false, feel: 'small', castTime: 0 };
+    return { id, timeline:resolveSkillTimeline(null), clip: 'swing_r', clipExplicit: false, release: 'none', impact: 'spark', cast: 'none', color: SCHOOL_COLOR.physical, school: 'physical', shape: null, heal: false, projectile: false, dash: false, interruptible: false, feel: 'small', castTime: 0 };
   }
   const fx = effectsOf(def);
   const dmg = fx.find((e) => e.type === 'damage');
@@ -104,6 +107,7 @@ export function deriveLook(id: string, def: AbilityDef | null): AbilityLook {
   const cast = v.cast ?? (def.castTime <= 0 ? 'none' : (heal || zone) && ground ? 'ground_rune' : heal || ranged || def.castTime >= 0.6 ? 'charge_glow' : 'weapon_glow');
   return {
     id,
+    timeline:resolveSkillTimeline(def),
     clip: clip ?? 'swing_r',
     clipExplicit,
     release,
@@ -151,7 +155,7 @@ export class LookCache {
   ability(id: string): AbilityLook {
     let l = this.abilities.get(id);
     if (!l) {
-      l = deriveLook(id, hasAbility(id) ? getAbility(id) : null);
+      l = deriveLook(id, hasAbility(id) ? getAbility(id) : roomCastById.get(id) ?? null);
       this.abilities.set(id, l);
     }
     return l;

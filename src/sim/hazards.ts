@@ -28,9 +28,10 @@ export interface HazardMeta {
 const finiteOr = (x: number, fallback: number): number => (Number.isFinite(x) ? x : fallback);
 
 // A delayed one-shot can arm and disappear between two network snapshots.
-function fieldCue(z: Zone) {
-  if (!z.def.fieldCue) return undefined;
-  return {kind:z.def.fieldCue, pos:{...z.shape.pos}, radius:z.shape.inner ?? z.shape.radius ?? 0, school:z.school};
+function fieldCue(z: Zone, armed=false) {
+  const kind=z.def.fieldCue ?? (armed && z.delay>0 && z.duration===0 && z.shape.kind==='circle' ? 'landing' as const : undefined);
+  if (!kind) return undefined;
+  return {kind, pos:{...z.shape.pos}, radius:z.shape.inner ?? z.shape.radius ?? 0, school:z.school};
 }
 
 function meta(w: World, id: number, owner: Entity | null, serial: number): HazardMeta {
@@ -459,7 +460,7 @@ export function updateZones(w: World, dt: number): void {
       z.delayLeft = 0;
       m.armed = true;
       z.tickLeft = Math.max(1e-3, z.def.interval ?? 0.5);
-      w.withCast(m.cast, () => w.emit({ type: 'zoneArmed', id: z.id, field:fieldCue(z) }));
+      w.withCast(m.cast, () => w.emit({ type: 'zoneArmed', id: z.id, field:fieldCue(z,true) }));
       if (z.def.trap) {
         if (z.duration <= 0) endZone(w, z, m);
         else if (trapHasPrey(w, z)) springTrap(w, z, m);
