@@ -10,7 +10,7 @@ import { casts, projects } from './catalogue.mjs';
 const code=(await build({entryPoints:['scripts/reference-fx/compare-stage.mjs'],external:['/lib/*'],bundle:true,
   alias:{three:resolve('node_modules/three')},
   write:false,format:'esm',target:'es2022',logLevel:'silent'})).outputFiles[0].contents;
-const out='playtest-out/native-casts/comparisons', root='scripts/reference-fx/node_modules/three';
+const out=process.env.CAST_COMPARE_OUT || 'playtest-out/native-casts/comparisons', root='scripts/reference-fx/node_modules/three';
 const mime={'.mjs':'text/javascript','.js':'text/javascript','.jpg':'image/jpeg','.png':'image/png','.json':'application/json'};
 const imports={three:'/lib/build/three.module.js','three/tsl':'/lib/build/three.tsl.js','three/webgpu':'/lib/build/three.webgpu.js',
   'three/addons/':'/lib/examples/jsm/','three/src/':'/lib/src/'};
@@ -45,7 +45,8 @@ try {
     const dir=join(out,id);
     if(process.argv.includes('--resume') && existsSync(join(dir,'comparison.json')))continue;
     const errors=[];
-    const args={family,key,id,placement,seconds:data.results.find(r=>r.id===id)?.lifetime||8,framesPerSecond:fps};
+    const args={family,key,id,placement,seconds:data.results.find(r=>r.id===id)?.lifetime||8,framesPerSecond:fps,
+      inspect:process.argv.includes('--inspect')};
     try {
       const measurements={};
       const previous=process.argv.includes('--reuse-original') && existsSync(join(dir,'comparison.json'))
@@ -62,7 +63,7 @@ try {
           page.on('pageerror',error=>errors.push(error.stack));
           page.on('response',r=>{if(r.status()>=400)errors.push(`HTTP ${r.status()} ${r.url()}`);});
           await page.goto(`http://127.0.0.1:${serve.address().port}/${family}/`);
-          await page.waitForFunction(()=>window.capture);
+          await page.waitForFunction(()=>window.capture,undefined,{timeout:90000});
           const result=await page.evaluate(a=>window.capture(a),{...args,side:side==='repeat'?'original':side});
           if(errors.length)throw Error(errors.join('\n'));
           await mkdir(join(dir,side),{recursive:true});
@@ -76,7 +77,7 @@ try {
       const metrics=JSON.parse(report.stdout);
       await writeFile(join(dir,'comparison.json'),JSON.stringify({...args,measurements,...metrics},null,2));
       console.log(id,metrics);
-    }catch(e){failures.push({id,error:String(e)});console.error(id,String(e).slice(0,950));}
+    }catch(e){const error=[String(e),...errors].join('\n');failures.push({id,error});console.error(id,error.slice(0,1600));}
   }
   const rows=[];
   for(const e of (await readdir(out,{withFileTypes:true})).filter(e=>e.isDirectory())){

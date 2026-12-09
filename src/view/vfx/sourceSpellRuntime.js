@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SourceLights } from './sourceLights';
 
 const jobs = new Map();
 const url = file => new URL(`hd/fx-native/${file}`, document.baseURI).href;
@@ -144,6 +145,7 @@ export class SourceNodePass {
   constructor(nodes=true) {
     this.nodes = nodes;
     this.scene = new THREE.Scene();
+    this.lights = new SourceLights(this.scene);
     if(nodes) {
       this.scene.add(new THREE.HemisphereLight(0xefefff,0x635978,1.4));
       const sun = new THREE.DirectionalLight(0xffeacf,2);
@@ -203,14 +205,16 @@ export class SourceNodePass {
       camera.matrixWorld.decompose(this.camera.position,this.camera.quaternion,this.camera.scale);
       this.camera.updateMatrixWorld(true);
       this.camera.layers.enable(1);
+      this.lights.collect(stages,this.camera);
       for (const stage of stages) stage.manager.preRender?.(renderer, this.camera, this.camera);
       renderer.render(this.scene,this.camera);
     } finally {
+      this.lights.restore();
       this.framebuffer = null;
       host.resetState();
       host.setRenderTarget(previous,face,level);
       host.setViewport(viewport); host.setScissor(scissor); host.setScissorTest(scissorsOn);
     }
   }
-  dispose() { this.disposed = true; this.renderer?.dispose(); }
+  dispose() { this.disposed = true; this.lights.dispose(); this.renderer?.dispose(); }
 }
