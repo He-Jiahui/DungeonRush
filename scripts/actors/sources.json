@@ -98,5 +98,105 @@
     "file": "leech.7z",
     "url": "https://opengameart.org/sites/default/files/tentacle.7z",
     "sha256": "47379384e7c88953745aea813f82f9516b3aa67492f61b0a3d748021788c9bb5"
+  },
+  {
+    "file": "opendungeons/models/Defender.mesh",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/models/Defender.mesh",
+    "sha256": "02c665956b0d8167bd4cd23d1e48ba6618060cdf3808bac070c2201c37b663e2"
+  },
+  {
+    "file": "opendungeons/models/Defender.skeleton",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/models/Defender.skeleton",
+    "sha256": "32603d441a32e11d96988a3512928439be9720aa3ba2a2931a0a9cd41aae4faa"
+  },
+  {
+    "file": "opendungeons/models/DarkElf.mesh",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/models/DarkElf.mesh",
+    "sha256": "3401d177b7c8b1aa9df4603cb8814584a88f71060c37d3e4ae109bceea4e1bc5"
+  },
+  {
+    "file": "opendungeons/models/DarkElf.skeleton",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/models/DarkElf.skeleton",
+    "sha256": "b2e48246f472ed99a646dee3e8cfd7e14cedeb9684bfeb94406365a526263f0f"
+  },
+  {
+    "file": "opendungeons/models/Adventurer.mesh",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/models/Adventurer.mesh",
+    "sha256": "881d39b252e28a5184a4dbe7e70650e0ab0a95bab821a13dcddbf85fd5e1839b"
+  },
+  {
+    "file": "opendungeons/models/Adventurer.skeleton",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/models/Adventurer.skeleton",
+    "sha256": "f210793b2bcd38480337c7cd4fdc7d8325fc3ba83abc4e8d396870c02e4a58ac"
+  },
+  {
+    "file": "opendungeons/models/Monk.mesh",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/models/Monk.mesh",
+    "sha256": "a471978f2b382c5a5dfef52918a66d84a7104201d2d9f98eec9b3e05d2739b50"
+  },
+  {
+    "file": "opendungeons/models/Monk.skeleton",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/models/Monk.skeleton",
+    "sha256": "b2f1abd970dc831b7d8071e5be3d7248fcd3d82cd4ee6874606c77bdf4be3b79"
+  },
+  {
+    "file": "opendungeons/models/Cultist.mesh",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/models/Cultist.mesh",
+    "sha256": "87a4d4b622a3c0096855781476b587a1c58a26c5b14fb1102f2759ca16b55292"
+  },
+  {
+    "file": "opendungeons/models/Cultist.skeleton",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/models/Cultist.skeleton",
+    "sha256": "b68a83ccec00af92255c751aa15a970197501941cec1f3b3f3b40855ba0155e2"
+  },
+  {
+    "file": "opendungeons/materials/textures/Defender.png",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/materials/textures/Defender.png",
+    "sha256": "6454d4732c13b189af2fbcacb1e9cc01892abcfa37ace16dc0d17759ea23a439"
+  },
+  {
+    "file": "opendungeons/materials/textures/DarkElfCloth.png",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/materials/textures/DarkElfCloth.png",
+    "sha256": "3c36fb5fc329d0a16ae4b82f54e4f79af13d1a63e0eda1e334bf75ce4dd53934"
+  },
+  {
+    "file": "opendungeons/materials/textures/DarkElfSkin.png",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/materials/textures/DarkElfSkin.png",
+    "sha256": "e1d8967741481ea14149eeb080dc10f992f761adb4beaf4640d01e82277bc86b"
+  },
+  {
+    "file": "opendungeons/materials/textures/DarkElfHorns.png",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/materials/textures/DarkElfHorns.png",
+    "sha256": "8634466254535c78d02a32287b5c89751cc11d953201b48a90e5add4b6f3a1b4"
+  },
+  {
+    "file": "opendungeons/materials/textures/DarkElfHair.png",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/materials/textures/DarkElfHair.png",
+    "sha256": "40d5bdc20f0c9cdc5daa649cc21d1f9408a62940fee224787131316240d9355c"
+  },
+  {
+    "file": "opendungeons/materials/textures/Adventurer.png",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/materials/textures/Adventurer.png",
+    "sha256": "dc12987e2648af2a3d749fb45fe72fa92b2e265a3a1805355958778ded10284e"
+  },
+  {
+    "file": "opendungeons/materials/textures/MonkBody.png",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/materials/textures/MonkBody.png",
+    "sha256": "95ba1b3bf490008162f5469f4ee93ed9937aee439db8ba941ca56b51f7f5ea74"
+  },
+  {
+    "file": "opendungeons/materials/textures/MonkHair.png",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/materials/textures/MonkHair.png",
+    "sha256": "1b96b9e29354a524f821b61025b1aee236d629bf19dd01b724451f49e7dfc960"
+  },
+  {
+    "file": "opendungeons/materials/textures/MonkHead.png",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/materials/textures/MonkHead.png",
+    "sha256": "5c1ba7a7863e27d0fe78c3151b23714609d0b807e481dd278369b0d87df1e951"
+  },
+  {
+    "file": "opendungeons/materials/textures/Cultist.png",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/materials/textures/Cultist.png",
+    "sha256": "5ba8ad413f0ce8f1d0abc918686ba315c9b84cda21771edf36c86bdb328127cd"
   }
 ]

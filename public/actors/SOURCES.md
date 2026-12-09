@@ -7,4 +7,12 @@ DungeonRush uses derived meshes, bind poses, skin weights, armour combinations a
 * Rubberduck, Vampire Bat (animated). Reduced mesh, remapped skin and original bat paint. Source released under CC0. [Model](https://opengameart.org/content/vampire-bat-animated) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
 * Skorpio and Danimal, Tentacle Monster. Adapted mesh, proportions, orientation and original green texture for the crypt leech. Source and adaptation licensed under CC BY-SA 4.0. [Model](https://opengameart.org/content/tentacle-monster) · [License](https://creativecommons.org/licenses/by-sa/4.0/)
 
-Rebuild from the repository root with `python scripts/actors/fetch.py`, `blender -b --disable-autoexec --python-exit-code 1 -P scripts/actors/bake.py`, then `python scripts/actors/atlas.py`. The baker uses Blender 3.6.23, Python with Pillow, curl and 7-Zip. The converted meshes are in `src/art/actor-meshes.json`. Run `node scripts/scene-bake/class-previews.mjs` to refresh the twelve class cards.
+Five bodies, with their original diffuse paint, come from [OpenDungeons revision a9efe49](https://github.com/OpenDungeons/OpenDungeons/tree/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c). The adapters change the bind pose, joints, weights, scale and atlas layout. Each adaptation and its corresponding atlas tiles are available under the indicated license.
+
+* Defender (Paladin) — Konstantin Maystrenko, Anthony Myers and Danimal, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+* Dark Elf (Rogue) — Contmike and Danimal, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+* Adventurer (Hawkreeve) — Danimal, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+* Monk (Priest) — CDmir and hwoarangmy, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The original Monk textures are by CDmir, CC0.
+* Cultist (Ashbinder) — Danimal, Dread Knight and Katarzyna Zalecka, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+
+To rebuild, run `python scripts/actors/fetch.py`, `blender -b --disable-autoexec --python-exit-code 1 -P scripts/actors/bake.py`, `python scripts/actors/ogre-humanoids.py` and `python scripts/actors/atlas.py` from the repository root. The bakers use Blender 3.6.23, Python with Pillow and numpy, curl and 7-Zip. Run `node scripts/scene-bake/class-previews.mjs` to render the twelve class cards at a common scale.

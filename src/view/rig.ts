@@ -1,4 +1,4 @@
-import { actorMesh, classOutfits, enemyLooks, outfitParts, type ActorLook } from '../art/actorModels';
+import { actorMesh, classOutfits, dungeonAnchors, enemyLooks, hasDungeonBody, outfitParts, type ActorLook } from '../art/actorModels';
 import { addReferenceBody, referenceAnchors, referenceForm, referenceHeight } from '../art/referenceBodies';
 import valeCreatures from '../art/vale-creatures.json';
 import type { ClassKey } from '../core/types';
@@ -76,7 +76,7 @@ class Builder {
     // Unpainted attachments sample the white tile of the character atlas.
     g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(g.getAttribute('position').count*2).fill(.125),2));
     const neutralUV=g.getAttribute('uv');
-    for(let i=0;i<neutralUV.count;i++) neutralUV.setY(i,.875);
+    for(let i=0;i<neutralUV.count;i++) neutralUV.setY(i,.9375);
     if (!g.getAttribute('normal')) g.computeVertexNormals();
     const w = this.world[bone];
     _m.compose(_v.set(w.x + o[0], w.y + o[1], w.z + o[2]), _q.setFromEuler(_e.set(r[0], r[1], r[2])), _s.set(s[0], s[1], s[2]));
@@ -834,7 +834,7 @@ function buildSerpent(key: string, v: VisualDef, smooth=false, royal=false, low=
         const angle=2*Math.PI*side/sides, up=Math.cos(angle), spread=royal&&seg===8?1+.65*Math.sin(Math.PI*t):1;
         pos.push(mid.x+Math.sin(angle)*radius*spread,mid.y+up*radius*tangent.z*.86,mid.z-up*radius*tangent.y*.86);
         const col=new THREE.Color(up<-.32?0xb8b594:royal?0x76b8bb:v.primary);col.multiplyScalar(.89+.1*Math.cos(5*angle+row*.9));tint.push(col.r,col.g,col.b);
-        uv.push((3+(2+252*side/sides)/256)/4,(2+252*(row%8)/8)/1024);
+        uv.push((3+(2+252*side/sides)/256)/4,.5+(2+252*(row%8)/8)/2048);
         joints.push(a,d,0,0);weights.push(1-t,t,0,0);
         if(row<rings&&side<sides){const i=row*(sides+1)+side;indices.push(i,i+sides+1,i+sides+2,i,i+sides+2,i+1);}
       }
@@ -950,12 +950,12 @@ function castHumanoid(key:string,v:VisualDef,look:ActorLook,id:string,low:boolea
   const b=new Builder(), c=palette(v), p=BUILD[v.build??'medium'];
   const scale=p.mul*(look==='minotaur'?.88:look==='skeleton'?.93:1);
   const restScale=look==='minotaur'?scale*1.33:scale;
-  addJoints(b,Object.keys(HB),actorParents,actorRest,restScale);
+  addJoints(b,Object.keys(HB),actorParents,dungeonAnchors(look) ?? actorRest,restScale);
   addOutfit(b,look==='abbot'?'priest':look,v,scale,[0,0,0],undefined,low);
   const generic=id==='@custom';
   const focus=generic?addWeapon(b,v,c,restScale):dressedWeapon(b,v,c,restScale);
   if(generic && v.headgear && v.headgear!=='none')addHeadgear(b,v,c,p.headR,0xc99779);
-  if(!['skeleton','minotaur','bulwark'].includes(look))face(b,v,restScale);
+  if(!hasDungeonBody(look) && !['skeleton','minotaur','bulwark'].includes(look))face(b,v,restScale);
   if(v.extras?.some(x=>x==='cloak'||x==='cape'))coat(b,c,restScale);
   const ornaments={...v,extras:v.extras?.filter(x=>!['cloak','cape','robe','pauldrons','tabard','wings','scarf'].includes(x))};
   addExtras(b,generic?v:ornaments,c,{chestW:p.chestW,chestD:p.chestD,torso:p.torso,leg:p.leg,headR:p.headR,hipW:p.hipW});

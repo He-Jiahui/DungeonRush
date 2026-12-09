@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { unzlibSync, strFromU8 } from 'three/addons/libs/fflate.module.js';
 import catalogue from './actor-meshes.json';
+import dungeonHumanoids from './dungeon-humanoids.json';
 import type { ClassKey } from '../core/types';
 
 // Each outfit lists the source file and five interchangeable, anatomically complete pieces.
@@ -23,8 +24,9 @@ const outfits = {
   court: 'hero head_short plate_cuirass chain_gloves chain_greaves plate_boots',
   sexton: 'hero head_bald cloth_shirt chain_gloves mage_skirt leather_boots',
 };
-export const classOutfits: Record<ClassKey,keyof typeof outfits> = {tank:'bulwark',paladin:'paladin',dps:'duelist',rogue:'rogue',mage:'scholar',ashbinder:'binder',snarewright:'ranger',galecarver:'tempest',healer:'weaver',priest:'priest',hollowmask:'masked',hawkreeve:'falconer'};
-export type ActorLook = keyof typeof outfits | 'minotaur' | 'skeleton' | 'bull' | 'mounted' | 'wolf' | 'ram' | 'mite' | 'bat' | 'leech' | 'shrike' | 'serpent' | 'iceQueen' | 'dross' | 'abbot' | 'stone' | 'wisp' | 'dummy';
+const dungeonBodies = { oathguard:'Defender', shadowblade:'DarkElf', trailwarden:'Adventurer', friar:'Monk', ritualist:'Cultist' } as const;
+export const classOutfits: Record<ClassKey,keyof typeof outfits | keyof typeof dungeonBodies> = {tank:'bulwark',paladin:'oathguard',dps:'duelist',rogue:'shadowblade',mage:'scholar',ashbinder:'ritualist',snarewright:'ranger',galecarver:'tempest',healer:'weaver',priest:'friar',hollowmask:'masked',hawkreeve:'trailwarden'};
+export type ActorLook = keyof typeof outfits | keyof typeof dungeonBodies | 'minotaur' | 'skeleton' | 'bull' | 'mounted' | 'wolf' | 'ram' | 'mite' | 'bat' | 'leech' | 'shrike' | 'serpent' | 'iceQueen' | 'dross' | 'abbot' | 'stone' | 'wisp' | 'dummy';
 const roster: Partial<Record<ActorLook,string>> = {
   bull:'boss.cinderhorn', mounted:'boss.unbridled mob.steppe.cindershod.bowrider mob.steppe.cindershod.outrider',
   wolf:'mob.ember.hound mob.steppe.herd.jackal boss.vharn.add.cinder', ram:'mob.crag.wildlife.ram', mite:'boss.dross.add.mite',
@@ -44,7 +46,13 @@ const roster: Partial<Record<ActorLook,string>> = {
   sexton:'mob.tide.chanter mob.moon.censer boss.abbot.add.chorister boss.bellwarden.add.sexton',
 };
 export const enemyLooks = new Map(Object.entries(roster).flatMap(([look,ids]) => ids.split(' ').map(id=>[id,look as ActorLook] as const)));
+export const hasDungeonBody = (look:ActorLook) => Object.hasOwn(dungeonBodies,look);
+export function dungeonAnchors(look:ActorLook) {
+  const key = 'od/'+dungeonBodies[look as keyof typeof dungeonBodies];
+  return dungeonHumanoids[key as keyof typeof dungeonHumanoids]?.anchors;
+}
 export function outfitParts(look:ActorLook):string[] {
+  if (hasDungeonBody(look)) return ['od/'+dungeonBodies[look as keyof typeof dungeonBodies]];
   if (look==='minotaur') return ['minotaur/Minotaur'];
   if (look==='skeleton') return ['skeleton/Skeleton'];
   const outfit=outfits[look as keyof typeof outfits];
@@ -52,23 +60,46 @@ export function outfitParts(look:ActorLook):string[] {
   const [file,...parts]=outfit.split(' '); return parts.map(p=>file+'/'+p);
 }
 interface SourceMesh {p:number[]; uv:number[]; c:number[]; j:number[]; w:number[]; i:number[]}
+function unpackDungeonMesh(bytes:Uint8Array):SourceMesh {
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const vertices=view.getUint32(0,true), indices=view.getUint32(4,true);
+  let pos=8;
+  function field(count:number,width:number,size:1|2,signed=false) {
+    const result=new Array<number>(count*width);
+    for(let component=0;component<width;component++) {
+      let value=0;
+      for(let i=0;i<count;i++) {
+        const delta=size===1?view.getUint8(pos):view.getUint16(pos,true);
+        pos+=size;
+        value=(value+delta)&(size===1?255:65535);
+        result[i*width+component]=signed && value>=32768 ? value-65536 : value;
+      }
+    }
+    return result;
+  }
+  const mesh={p:field(vertices,3,2,true),uv:field(vertices,3,2),c:[],j:field(vertices,4,1),
+    w:field(vertices,4,1),i:field(indices,1,2)};
+  if(pos!==view.byteLength)throw Error('Invalid dungeon humanoid vertex stream');
+  return mesh;
+}
 const decoded = new Map<string,SourceMesh>();
 export function actorMesh(name:string, dye:number, remap?:(bone:number)=>number, low=false):THREE.BufferGeometry {
   if(low && Object.hasOwn(catalogue,name+'-low'))name+='-low';
   let s=decoded.get(name);
   if (!s) {
-    const data=(catalogue as Record<string,string>)[name];
+    const data=name.startsWith('od/') ? dungeonHumanoids[name as keyof typeof dungeonHumanoids]?.packed : (catalogue as Record<string,string>)[name];
     if (!data) throw new Error('Missing actor mesh '+name);
-    s=JSON.parse(strFromU8(unzlibSync(Uint8Array.from(atob(data),c=>c.charCodeAt(0))))) as SourceMesh;
+    const bytes=unzlibSync(Uint8Array.from(atob(data),c=>c.charCodeAt(0)));
+    s=name.startsWith('od/')?unpackDungeonMesh(bytes):JSON.parse(strFromU8(bytes)) as SourceMesh;
     decoded.set(name,s);
   }
   const count=s.p.length/3, color=new THREE.Color(), uniform=new THREE.Color(dye);
   const colors=new Float32Array(count*3),uv=new Float32Array(count*2),weights=new Float32Array(count*4);
   for(let i=0;i<count;i++) {
-    color.setHex(s.c[i*2]); if(s.c[i*2+1]) color.lerp(uniform,.62); color.toArray(colors,i*3);
+    color.setHex(s.c[i*2]??0xffffff); if(s.c[i*2+1]) color.lerp(uniform,.62); color.toArray(colors,i*3);
     const tile=s.uv[i*3+2];
     uv[2*i]=(tile%4+(2+252*s.uv[i*3]/4095)/256)/4;
-    uv[2*i+1]=(3-Math.floor(tile/4)+(2+252*s.uv[i*3+1]/4095)/256)/4;
+    uv[2*i+1]=(7-Math.floor(tile/4)+(2+252*s.uv[i*3+1]/4095)/256)/8;
     const k=i*4,sum=s.w[k]+s.w[k+1]+s.w[k+2]+s.w[k+3]||1;
     for(let j=0;j<4;j++) weights[k+j]=s.w[k+j]/sum;
   }

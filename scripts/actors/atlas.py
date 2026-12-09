@@ -5,7 +5,7 @@ from PIL import Image, ImageOps, ImageDraw
 root = Path('.cache/actor-sources')
 files = [None,'animal_cattle_black.png','horse_bay_01.png','animal_wolf.png','animal_goat.png','animal_hawk.png','bat/bat_tex.jpg','bat/bat_parts.jpg','TentacleGreen.png','metal.jpg','leather.jpg','shirtblack.jpg','chain_diffuse.jpg','animal_crow.png']
 size = 256
-atlas = Image.new('RGB', (size * 4, size * 4), 'white')
+atlas = Image.new('RGB', (size * 4, size * 8), 'white')
 for slot, name in enumerate(files):
     if not name: continue
     img = Image.open(root / name).convert('RGB').resize((size-4,size-4),Image.Resampling.LANCZOS)
@@ -21,4 +21,10 @@ for row in range(-1,17):
         draw.polygon([(x-12,y),(x,y-6),(x+12,y),(x+9,y+7),(x,y+13),(x-9,y+7)],fill=(189,199,195),outline=(107,129,130))
         draw.line([(x-9,y+2),(x,y+10),(x+7,y+5)],fill=(216,224,211),width=2)
 atlas.paste(scales,(3*size,3*size))
-atlas.save('public/actors/character-paint.webp',quality=90,method=6)
+fantasy = root/'opendungeons/materials/textures'
+for slot,name in enumerate(('Defender','DarkElfCloth','DarkElfSkin','DarkElfHorns','DarkElfHair',
+                            'Adventurer','MonkBody','MonkHair','MonkHead','Cultist'),16):
+    img = Image.open(fantasy/(name+'.png')).convert('RGB').resize((size-4,size-4),Image.Resampling.LANCZOS)
+    tile = img.resize((size,size)); tile.paste(img,(2,2))
+    atlas.paste(tile,(slot%4*size,slot//4*size))
+atlas.save('public/actors/character-paint.webp',quality=84,method=6)
