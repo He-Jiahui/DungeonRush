@@ -1,5 +1,6 @@
 import {wardWeight,lightAtMonument} from './scenes/solstice';
 import {GreyWolfScene} from './scenes/greywolf';
+import {createStandaloneScene, type StandaloneScene} from './scenes/standalone';
 import {LootBeams} from './loot';
 import * as THREE from 'three';
 import type { AimState, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
@@ -30,6 +31,7 @@ const _ghost = new THREE.Color();
 
 class View implements IView {
   private referenceScene: GreyWolfScene | null = null;
+  private standaloneScene: StandaloneScene | null = null;
   private renderer: THREE.WebGLRenderer | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private settings: Settings | null = null;
@@ -212,7 +214,8 @@ class View implements IView {
     this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground);
     const p = session.player;
     this.rig.reset(p.yaw, p.pos);
-    this.referenceScene = new GreyWolfScene(this.scene, this.renderer, L, this.appliedQuality);
+    this.standaloneScene=createStandaloneScene(L,this.scene,this.renderer);
+    if(!this.standaloneScene)this.referenceScene = new GreyWolfScene(this.scene, this.renderer, L, this.appliedQuality);
     this.key.visible = this.hemi.visible = false;
     this.warm(session);
   }
@@ -224,6 +227,7 @@ class View implements IView {
     this.actors.sync(session.world, 1, 0, 0, this.bars, () => _ghost.setRGB(1, 1, 1),session.player);
     this.bars.end();
     this.rig.update(0, session.player.pos, session.world.layout, false);
+    this.referenceScene?.camera?.update(0,session.player.pos,this.dungeon!.ground(session.player.pos.x,session.player.pos.z),0,0,this.rig,this.settings!);
     this.updateKeyLight(session.player.pos);
     this.shadowAge = Infinity;
     this.renderer.shadowMap.needsUpdate = true;
@@ -240,6 +244,8 @@ class View implements IView {
   }
 
   private teardownSession(): void {
+    this.standaloneScene?.dispose();
+    this.standaloneScene=null;
     this.referenceScene?.dispose();
     this.referenceScene = null;
     this.key.visible = this.hemi.visible = true;
@@ -274,7 +280,8 @@ class View implements IView {
 
   look(dx: number, dy: number, zoom: number): void {
     if (Math.abs(finiteOr(dx, 0)) + Math.abs(finiteOr(dy, 0)) > 0.5) this.manualLook = 2.5;
-    this.rig?.look(dx, dy, zoom);
+    if(this.referenceScene?.camera && this.settings && this.rig)this.referenceScene.camera.look(dx,dy,zoom,this.settings,this.rig);
+    else this.rig?.look(dx, dy, zoom);
   }
 
   private preview: import('../core/types').ResolvedShape | null = null;
@@ -284,6 +291,7 @@ class View implements IView {
 
   getAim(): AimState {
     const p = this.session?.player.pos ?? { x: 0, z: 0 };
+    if(this.referenceScene?.camera)return this.referenceScene.camera.aim(p);
     if (!this.rig) return { yaw: 0, point: { x: p.x, z: p.z } };
     return this.rig.getAim(p);
   }
@@ -353,7 +361,11 @@ class View implements IView {
         rig.autoAlign(heading, rdt, p.action ? 1.2 : 2.0);
       }
     }
-    rig.update(rdt, focus, world.layout, boss);
+    if(this.referenceScene?.camera) {
+      const height=pv ? pv.gy+pv.tilt.position.y*pv.scale : this.dungeon!.ground(focus.x,focus.z);
+      this.referenceScene.camera.update(rdt,focus,height,pv?.speed??0,(pv?.gait??0)/Math.PI,rig,this.settings!);
+      if(pv)pv.group.visible=!this.referenceScene.camera.bodyHidden;
+    } else rig.update(rdt, focus, world.layout, boss);
     const cam = rig.finalPos;
     for (const v of this.actors.views.values()) {
       const d = Math.hypot(v.x - cam.x, v.chestY() - cam.y, v.z - cam.z);
@@ -427,6 +439,7 @@ class View implements IView {
     const r = this.renderer;
     const rig = this.rig;
     if (!r || !rig) return;
+    if(this.standaloneScene){this.standaloneScene.draw(rig.camera,dt);return;}
     if(this.referenceScene){this.referenceScene.draw(rig.camera,dt);return;}
     this.atmo.update(!this.post?.active, this.time.value as number);
     if (this.post) this.post.render();
@@ -441,6 +454,7 @@ class View implements IView {
     this.rig?.setSize(this.width, this.height);
     this.post?.setSize(this.width, this.height);
     this.referenceScene?.gfx.resize();
+    this.standaloneScene?.resize(this.width,this.height);
   }
 
   applySettings(settings: Settings): void {
@@ -530,6 +544,7 @@ class View implements IView {
   /** dev harness: hard-set the camera orbit (yaw, pitch in radians; distance in metres) */
   debugPose(yaw: number, pitch: number, distance: number): void {
     this.rig?.setPose(yaw, pitch, distance);
+    this.referenceScene?.camera?.setPose(yaw,pitch,distance);
     this.manualLook = 1e9;
   }
 

@@ -3,6 +3,8 @@ export type Costume = 'classic'|'youming';
 export interface SourceLevel {
   group: Group;
   env: string;
+  heightAt(x:number,z:number):number;
+  colliders:object[];
   bounds: {min:number[];max:number[]};
   fires: object[];
   setLanRender?():void;
@@ -34,6 +36,10 @@ export interface SourceRig {
   dispose():void;
 }
 export interface SourceLibrary {
+  createHud(uiRoot:HTMLElement):import('../../src/ui/hud/greywolf').SourceHud;
+  CFG:{camera:{dist:number;pitchInitial:number;sensitivity:number;pitchMin:number;pitchMax:number}};
+  createCameraRig(context:object):SourceCamera;
+  createPhysics(options:{heightAt:(x:number,z:number)=>number;bounds:SourceLevel['bounds'];colliders:object[]}):SourcePhysics;
   createKit(gfx:SourceGfx,env:{heightAt:(x:number,z:number)=>number;seed:number}):SourceKit;
   installProps(kit:SourceKit):void;
   ymStoneLantern(builder:object,x:number,y:number,z:number,height:number,opts:object):void;
@@ -49,6 +55,22 @@ export interface SourceLibrary {
   buildMine(gfx:SourceGfx,options:object):SourceLevel;
   buildGoblinCaves(gfx:SourceGfx,size:number):SourceLevel;
 }
+export interface SourcePhysics {
+  raycast(origin:Vector3,dir:Vector3,maxDist:number):{point:Vector3}|null;
+}
+export interface SourceCamera {
+  yaw:number;
+  pitch:number;
+  aimOrigin:Vector3;
+  aimDir:Vector3;
+  bodyHidden:boolean;
+  look(dt:number):void;
+  update(dt:number):void;
+  snap():void;
+  shake(strength:number):void;
+  applyImpactView():void;
+  restoreImpactView():void;
+}
 interface SourceKit {
   b:object;
   dyn:Group|null;
@@ -58,3 +80,4 @@ interface SourceKit {
   finish():Group;
 }
 export function createLibrary(theme:Costume):SourceLibrary;
+export function sharedLibrary(theme:Costume):SourceLibrary;

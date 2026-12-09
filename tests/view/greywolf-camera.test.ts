@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {PerspectiveCamera, Vector3, REVISION} from 'three';
+import {createLibrary,type SourceGfx} from '../../assets/greywolf/library';
+import {GreyWolfCamera} from '../../src/view/scenes/greywolf-camera';
+import {CameraRig} from '../../src/view/camera';
+import {TUNING} from '../../src/core/tuning';
+import type {Settings} from '../../src/core/types';
+
+test('outpost camera reproduces source projection, spring and obstacle sweeps in dungeon coordinates',()=>{
+  assert.equal(REVISION,'180');
+  const lib=createLibrary('classic');
+  const makeGfx=()=>({camera:new PerspectiveCamera(60,16/9,.08,600),post:{}} as SourceGfx);
+  const original=makeGfx(), game=makeGfx();
+  const physics=lib.createPhysics({
+    bounds:{min:[-20,-2,-20],max:[20,9,20]},heightAt:()=>0,
+    colliders:[{c:[0,2.5,1],h:[3,2.5,.1]}],
+  });
+  const origin=new Vector3(-10,0,-10);
+  const player={pos:new Vector3(),speed:0,grounded:true,stepPhase:0};
+  const expected=lib.createCameraRig({cfg:lib.CFG,phys:physics,gfx:original,player});
+  const migrated=new GreyWolfCamera(lib,game,physics,origin);
+  const settings={fov:TUNING.camera.fov,mouseSensitivity:1,invertY:false} as Settings;
+  const rig=new CameraRig(settings);
+  rig.yaw=Math.PI;
+  expected.snap();
+
+  for(let i=0;i<30;i++){
+    const dt=i?1/60:0;
+    player.pos.x=i/6;
+    player.speed=i?1:0;
+    player.stepPhase=i/10;
+    expected.update(dt);
+    const position={x:player.pos.x-origin.x,z:-origin.z};
+    migrated.update(dt,position,0,player.speed,player.stepPhase,rig,settings);
+    assert.ok(game.camera.position.distanceTo(original.camera.position)<1e-9);
+    assert.ok(game.camera.quaternion.angleTo(original.camera.quaternion)<1e-7);
+    assert.deepEqual(game.camera.projectionMatrix.elements,original.camera.projectionMatrix.elements);
+    assert.ok(rig.camera.position.clone().add(origin).distanceTo(original.camera.position)<1e-9);
+    if(i===0)assert.ok(game.camera.position.z<1,'the original wall stops the boom');
+  }
+  migrated.look(100,0,0,settings,rig);
+  assert.ok(Math.abs(Math.sin(migrated.aim({x:15,z:10}).yaw-rig.yaw))<.001);
+});

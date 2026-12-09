@@ -12,6 +12,7 @@ const modules = new Map([...bytes.toString('utf8').matchAll(
   /^const (__m\d+_\w+_js) = \(function\(\)\{[\s\S]*?^\}\)\(\);/gm,
 )].map(match => [match[1], match[0]]));
 const entries = {
+  createHud: '__m177_hud_js',
   createCameraRig: '__m364_camera_js', CFG:'__m7_config_js',
   createGfx: '__m159_render_js', createPhysics: '__m49_physics_js',
   buildOutpost: '__m325_world_outpost_js', buildCourtyard: '__m326_world_courtyard_js',
@@ -51,5 +52,10 @@ const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source])
 }).join('\n\n');
 const dir = 'assets/greywolf';
 mkdirSync(dir, {recursive:true});
-writeFileSync(`${dir}/library.js`, `// Generated from Grey Wolf Contract SHA-256 ${digest} by scripts/scene-bake/greywolf.mjs.\nimport * as THREE from 'three';\nexport function createLibrary(theme) {\n${library}\nreturn {\n${Object.entries(entries).map(([name, id]) => `  ${name}: ${id}.${name},`).join('\n')}\n};\n}\n`);
+const shared = `const libraries = new Map();
+export function sharedLibrary(theme) {
+  if (!libraries.has(theme)) libraries.set(theme, createLibrary(theme));
+  return libraries.get(theme);
+}`;
+writeFileSync(`${dir}/library.js`, `// Generated from Grey Wolf Contract SHA-256 ${digest} by scripts/scene-bake/greywolf.mjs.\nimport * as THREE from 'three';\nexport function createLibrary(theme) {\n${library}\nreturn {\n${Object.entries(entries).map(([name, id]) => `  ${name}: ${id}.${name},`).join('\n')}\n};\n}\n${shared}\n`);
 console.log(`Extracted ${needed.size} modules from ${digest}`);

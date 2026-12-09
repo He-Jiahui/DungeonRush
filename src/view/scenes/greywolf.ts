@@ -1,15 +1,15 @@
 import * as THREE from 'three';
-import { createLibrary, type Costume, type SourceGfx, type SourceLevel, type SourceRig } from '../../../assets/greywolf/library';
+import { sharedLibrary, type Costume, type SourceGfx, type SourceLevel, type SourceRig } from '../../../assets/greywolf/library';
 import { maps, buildMap } from '../../../assets/greywolf/maps.js';
 import type { DungeonLayout, ReplicatedEntity, Settings } from '../../core/types';
 import type { ActorManager, ActorView } from '../actors';
 import {groundOf} from '../ground';
+import {GreyWolfCamera} from './greywolf-camera';
 
 const existing:Record<string,[Costume,string]>={
   'dg.steppe':['classic','outpost'], 'dg.tallowgate':['classic','courtyard'], 'dg.emberfall':['classic','sunken_bell_mine'],
   'dg.crags':['youming','huangquan'], 'dg.reliquary':['youming','huangquan'], 'dg.moonwake':['youming','yanluo'],
 };
-const sourceLibrary = {classic:()=>createLibrary('classic'),youming:()=>createLibrary('youming')};
 const enemies:Record<string,string>={'mob.range.quintain':'dummy','mob.moon.bowman':'archer','mob.town.watch.boltman':'archer','mob.town.watch.liveryman':'guard'};
 function character(e:ReplicatedEntity) {
   const weapon=e.visual.weapon;
@@ -19,9 +19,10 @@ function character(e:ReplicatedEntity) {
   return enemies[e.defId];
 }
 
-/** The donor owns the HDR target, sky, weather and grade. The simulation owns the camera and actor transforms. */
+/** The donor draws its world in its own coordinate system. Replicas arrive in dungeon coordinates. */
 export class GreyWolfScene {
   readonly gfx:SourceGfx;
+  readonly camera?:GreyWolfCamera;
   private readonly library;
   private readonly model=new Map<ActorView,SourceRig>();
   private readonly level?:SourceLevel;
@@ -30,12 +31,14 @@ export class GreyWolfScene {
   constructor(private readonly content:THREE.Scene,renderer:THREE.WebGLRenderer,layout:DungeonLayout,quality:Settings['quality']) {
     const map=maps.find(m=>'gw.'+m.id===layout.dungeonId);
     const [theme,env]=existing[layout.dungeonId] ?? [map?.theme==='youming'?'youming':'classic','outpost'];
-    this.library=sourceLibrary[theme]();
+    this.library=sharedLibrary(theme);
     const gfx=this.gfx=this.library.createGfx({canvas:renderer.domElement,renderer,quality});
     if(map) {
       const level:SourceLevel=buildMap(this.library,gfx,map);
       this.level=level;
       this.offset.set(Math.floor(level.bounds.min[0])-1,0,Math.floor(level.bounds.min[2])-1);
+      const physics=this.library.createPhysics({heightAt:level.heightAt,colliders:level.colliders,bounds:level.bounds});
+      this.camera=new GreyWolfCamera(this.library,gfx,physics,this.offset);
       gfx.setEnvironment(level.env);
       gfx.scene.add(level.group);
       level.setLanRender?.();
@@ -87,17 +90,24 @@ export class GreyWolfScene {
   }
   draw(camera:THREE.PerspectiveCamera,dt:number) {
     const target=this.gfx.camera;
-    target.position.copy(camera.position).add(this.offset);
-    target.quaternion.copy(camera.quaternion);
-    target.projectionMatrix.copy(camera.projectionMatrix);
-    target.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
-    target.near=camera.near;target.far=camera.far;
-    target.updateMatrixWorld();
+    if(!this.camera){
+      target.position.copy(camera.position).add(this.offset);
+      target.quaternion.copy(camera.quaternion);
+      target.projectionMatrix.copy(camera.projectionMatrix);
+      target.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+      target.near=camera.near;target.far=camera.far;
+      target.updateMatrixWorld();
+    }
     this.gfx.update(dt);
     this.level?.update(dt,this.gfx.time,this.gfx);
     this.content.position.copy(this.offset);
+    this.camera?.applyImpact();
     try {this.gfx.render();}
-    finally {this.content.position.set(0,0,0);this.content.updateMatrixWorld(true);}
+    finally {
+      this.camera?.restoreImpact();
+      this.content.position.set(0,0,0);
+      this.content.updateMatrixWorld(true);
+    }
   }
   dispose() {
     this.content.removeFromParent();
