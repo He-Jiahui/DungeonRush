@@ -243,7 +243,7 @@ export class BeatRoom extends BossRoom {
           if (this.hard)
             for (const e of foes.filter((e) => e.defId.endsWith('.acolyte'))) {
               const i = a.findIndex((x) => x.done && near(e.pos, x, 8));
-              if (i >= 0 && call(w, e, 'beat.stoke', 'Restart bellows', 4)) this.jobs.set(e.id, i);
+              if (i >= 0 && call(w, e, 'beat.stoke')) this.jobs.set(e.id, i);
             }
           if (!a[0].done && this.due('flare', 12)) for (const x of a) this.area(x, 4, 1.6, 40 + this.band * 8);
           for (const e of foes) e.custom.beatHaste = a[1].done ? 1 : 1.15;
@@ -265,7 +265,7 @@ export class BeatRoom extends BossRoom {
         }
         if (
           this.time >= (this.elapsedBy.get('whistle') ?? this.banded(26, 22, 19, 16)) &&
-          call(w, head, 'beat.shiftWhistle', 'Shift whistle', 2.5)
+          call(w, head, 'beat.shiftWhistle')
         )
           this.elapsedBy.set('whistle', this.time + this.banded(26, 22, 19, 16));
         for (const [i] of this.presses) {
@@ -434,7 +434,7 @@ export class BeatRoom extends BossRoom {
               e = voices[i];
             if (e && !(Number(e.custom.chokedUntil) > w.time)) {
               this.live.cue = i;
-              call(w, e, 'beat.choirLine', 'Drowned verse', dur);
+              call(w, e, 'beat.choirLine', dur);
             }
           }
         }
@@ -445,7 +445,7 @@ export class BeatRoom extends BossRoom {
       case 'pull': {
         if (this.hard) {
           const cantor = this.idsAt(0).find((e) => e.defId.endsWith('.cantor') && e.inCombat);
-          if (cantor && !cantor.custom.calledWatch && call(w, cantor, 'beat.patrolCall', 'Call the watch', 2.5))
+          if (cantor && !cantor.custom.calledWatch && call(w, cantor, 'beat.patrolCall'))
             cantor.custom.calledWatch = true;
         }
 

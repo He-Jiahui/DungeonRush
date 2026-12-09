@@ -39,13 +39,13 @@ export function bindAbility(a:AbilityDef,b:PowerBuild){if(!b.bind||!b.set)return
  case 'rogue.cutthroat.set':length('rog.roll','st.rog.veil',2);gain('rog.jab3',5);break;
  case 'rogue.smokehand.set':fin('rog.sh.tap3',e=>{if(e.type==='status')e.duration=(e.duration??getStatus(e.status).duration)*1.5;});break;
  case 'mage.starscribe.set':onHit('mage.bolt3',{type:'custom',id:'gear.firstMark'});gain('mage.bolt3',4);break;
- case 'mage.emberquill.set':fin('mage.eq.stroke3',e=>{if(e.type==='custom'&&e.id==='mage.addHeat')e.params={amount:2};});break;
+ case 'mage.emberquill.set':fin('mage.eq.stroke3',e=>{if(e.type==='gauge'&&e.status==='st.mage.heat')e.stacks=2;});break;
  case 'mage.hoarfrost.set':fin('mage.hf.quill3',e=>{if(e.type==='status')e.duration=(e.duration??getStatus(e.status).duration)*1.5;});fin('mage.hf.shell',e=>{if(e.type==='shield'||e.type==='status'&&e.duration)e.duration=e.duration!*1.33;});break;
  case 'healer.dawnmender.set':gain('heal.lance',3);fin('heal.lance',e=>{if(e.type==='detonate')e.refund=(e.refund??0)+2;});break;
  case 'healer.sunlancer.set':length('heal.sl.dart3','st.ignited',3);fin('heal.sl.zenith',e=>{if('shape'in e&&e.shape?.kind==='line')e.shape.width*=1.25;});break;
  case 'priest.vigilkeeper.set':fin('priest.psalm3',e=>{if(e.type==='custom'&&e.id==='priest.mend_lowest')e.params={radius:15,power:.45};});break;
  case 'priest.votary.set':onHit('priest.vo.flick3',status('st.marked'));break;
- case 'priest.dirgecaller.set':onHit('priest.dc.note3',status('st.gear.undertone'));if(a.id==='priest.dc.note3')a.effects.push({type:'custom',id:'priest.verse'});break;
+ case 'priest.dirgecaller.set':onHit('priest.dc.note3',status('st.gear.undertone'));if(a.id==='priest.dc.note3')a.effects.push({type:'gauge',spec:'priest.dirgecaller',status:'st.priest.verses'});break;
  case 'ashbinder.fiendleash.set':gain('ash.flick3',4);onHit('ash.flick3',status('st.ignited'));break;
  case 'ashbinder.slowburn.set':fin('ash.sb.flick3',e=>{if(e.type==='status'&&e.status==='st.ash.smoulder')e.stacks=2;});break;
  case 'ashbinder.kilnburst.set':length('ash.kb.shot3','st.ignited',3);if(a.id==='ash.kb.crucible')a.range+=4;break;

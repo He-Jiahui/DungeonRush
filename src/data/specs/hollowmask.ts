@@ -4,7 +4,7 @@ import {delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,h
 const rind='st.mask.rind', bloom='st.mask.bloom', frenzy='st.mask.frenzy', bleed=status('st.mask.bleed');
 const cone=(range:number)=>({kind:'cone',range,arcDeg:110} as const);
 const chain=(slug:string,i:number):Partial<AbilityDef>=>({comboWindow:1,feel:i===3?'large':'small',tags:['basic',slug==='rm.seed'?'ranged':'melee'],castTime:.14,recovery:.34,comboNext:i<3?`mask.${slug}${i+1}`:undefined});
-const addRind=(n:number):EffectDef=>({type:'custom',id:'mask.addRind',params:{n}});
+const addRind=(stacks:number,bonusTag?:string):EffectDef=>({type:'gauge',spec:'hollowmask.stonehide',status:rind,stacks,bonusTag});
 export const statuses=[
  debuff('st.mask.hookbleed','Hooked Wound','Hooked thorns deepen the bleed.',6,{dot:{interval:1,amount:{power:.04}}}),
  buff(rind,'Rind','Each layer reduces incoming damage.',4,{maxStacks:5,decayOne:true,mods:[{stat:'damageTakenMult',mul:.97}]}),
@@ -26,7 +26,6 @@ export const statuses=[
  debuff('st.mask.daze','Tossed','Unable to act after being thrown.',1,{stun:true}),
 ];
 export const customEffects:Record<string,CustomEffectFn>={
- 'mask.addRind':(w,c,p)=>{if(c.caster.specId==='hollowmask.stonehide')w.applyStatus(c.caster,rind,{srcId:c.caster.id,stacks:Number(p.n)+(c.abilityId==='mask.sh.sethard'&&c.caster.tags.includes('mask.secondSkin')?1:0)});},
  'mask.old':(w,c)=>{w.applyStatus(c.caster,rind,{stacks:5,duration:12,srcId:c.caster.id});w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*.3/1.3,{abilityId:c.abilityId});},
  'mask.moss':delivers({pulses: {kind: 'heal', count: 4, interval: 1}}, (w,c)=>{const n=Math.max(1,w.getStatus(c.caster,rind)?.stacks??0);for(let t=1;t<=4;t++)w.schedule(t,()=>{if(c.caster.alive)w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*.01*n,{hot:true,abilityId:c.abilityId});});}),
  'mask.secondSeed':delivers({effects: [status(bloom)]}, (w,c)=>{const other=w.party().filter(e=>e.alive&&!w.hasStatus(e,bloom)&&Math.hypot(e.pos.x-c.caster.pos.x,e.pos.z-c.caster.pos.z)<=12).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id)[0];if(other)w.applyStatus(other,bloom,{srcId:c.caster.id});}),
@@ -64,7 +63,7 @@ export const skills: AbilityDef[] = [
   skill("sh.ult", "Old Growth", "Grow a full shell of bark, gain health and taunt nearby foes.",
     ["group_taunt", "damage_reduction", "aoe_damage"], "none", 10, 75, 0, [self('st.mask.old'),script('mask.old'),{type:'taunt',shape:circle(10),duration:4},damage(100,circle(10))], {tags:['ultimate','defensive']}),
   skill("sh.sethard", "Set Hard", "Harden your mask, gain Rind and resist damage. 2 charges.",
-    ["damage_reduction"], "none", 0, 7, 0, [addRind(2),self('st.mask.hard')], dodge),
+    ["damage_reduction"], "none", 0, 7, 0, [addRind(2,'mask.secondSkin'),self('st.mask.hard')], dodge),
   skill("rm.spore", "Sporeburst", "Burst spores around an enemy to interrupt and slow the pack. Restores 10 Resin.",
     ["crowd_control", "interrupt", "aoe_damage"], "enemy", 20, 9, 10, [damage(50,circle(6,'target'),[interrupt(3),status('st.mask.slow')])], {tags:['heavy','interrupt']}),
   skill("rm.ult", "Spring Returns", "Revive fallen allies and channel healing Blooms around you.",

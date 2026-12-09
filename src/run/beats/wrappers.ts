@@ -119,7 +119,7 @@ export class BossRoom extends Parts {
         }
         if (this.clock > 0) {
           this.clock -= this.dt;
-          if (this.clock <= 0 && !call(w, b, 'beat.siltBell', 'Silt the bell', 2.5)) this.clock = 0.25;
+          if (this.clock <= 0 && !call(w, b, 'beat.siltBell')) this.clock = 0.25;
         }
         if (phase >= 2 && this.silted && a[0].used) {
           const helper = this.helpers.find((p) => p.role === 'healer') ?? this.helpers.find((p) => p.role === 'dps');
@@ -225,7 +225,7 @@ export class BossRoom extends Parts {
               if (
                 !(s.pilgrim && i === 0) &&
                 this.due('pour', 12) &&
-                call(w, b, 'beat.pourGuest', 'Pour for the guest', 2.5)
+                call(w, b, 'beat.pourGuest')
               )
                 this.guest = i;
             }

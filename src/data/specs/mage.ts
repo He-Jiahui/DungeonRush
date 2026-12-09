@@ -4,7 +4,7 @@ const heat='st.mage.heat', chill=status('st.chilled'), ignite=status('st.ignited
 const root=status('st.mage.rimebound',target,1.5);
 const cone={kind:'cone',range:8,arcDeg:80} as const;
 const fireBurst:EffectDef={type:'detonate',shape:target,primers:['ignite'],bonus:[damage(120)]};
-const gainHeat=(amount:number):EffectDef=>({type:'custom',id:'mage.addHeat',params:{amount}});
+const gainHeat=(amount:number):EffectDef=>({type:'gauge',spec:'mage.emberquill',status:heat,stacks:amount,atStacks:{count:5,status:'st.mage.hotbrand'}});
 const chain=(id:string,step:number):Partial<AbilityDef>=>({tags:['basic','ranged'],school:id==='eq.stroke'?'fire':'frost',castTime:.18,recovery:.31,comboNext:step<3?`mage.${id}${step+1}`:undefined});
 export const statuses=[
   buff(heat,'Heat','Fire strokes build Heat for an instant Brandscript.',60,{maxStacks:5}),
@@ -21,7 +21,6 @@ export const statuses=[
   buff('st.mage.hoarshell','Shell of Rime','Chills enemies that strike from close range.',3,{onStruck:[script('mage.chillMelee')]}),
 ];
 export const customEffects:Record<string,CustomEffectFn>={
-  'mage.addHeat':(w,c,p)=>{if(c.caster.specId!=='mage.emberquill')return;const stacks=w.applyStatus(c.caster,heat,{srcId:c.caster.id,stacks:Number(p.amount)});if(stacks?.stacks===5)w.applyStatus(c.caster,'st.mage.hotbrand',{srcId:c.caster.id});},
   'mage.spendHeat':(w,c)=>{if(w.getStatus(c.caster,heat)?.stacks===5){w.removeStatus(c.caster,heat);if(c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='mage.emberquill.set')w.applyStatus(c.caster,heat,{srcId:c.caster.id});}},
   'mage.sear':delivers({pulses: {kind: 'heal', count: 3, interval: 1}}, (w,c)=>{const n=w.getStatus(c.caster,heat)?.stacks??0;w.removeStatus(c.caster,heat);w.removeStatus(c.caster,'st.mage.hotbrand');for(let i=1;i<=3;i++)w.schedule(i,()=>{if(c.caster.alive)w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*(.05+.01*n),{abilityId:c.abilityId,hot:true});});}),
   'mage.shatter':(w,c)=>{const e=c.target;if(e&&(e.rooted||e.stunned||w.hasStatus(e,'st.chilled')))w.applyEffects(c.caster,[damage(130),damage(80,circle(4,'target'))],c);},

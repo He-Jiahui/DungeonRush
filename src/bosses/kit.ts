@@ -37,15 +37,16 @@ export const strike = (base: AbilityBase, t: Timing, targeting: 'direction' | 'e
 });
 
 /** a cast whose release runs a scripted pattern; the pattern's zones are the telegraphs */
-export const scripted = (base: AbilityBase, t: Timing, effect: CustomEffect): AbilityDef => ({
+export const scripted = (base: AbilityBase, t: Timing, effect: EffectDef): AbilityDef => ({
   telegraph: 'none', ...base, ...t, targeting: 'none', effects: [effect],
 });
 
-export interface ZoneOpts { delay: number; duration?: number; interval?: number; visual?: string; follow?: boolean }
+export interface ZoneOpts { delay: number; duration?: number; interval?: number; visual?: string; follow?: boolean; fieldCue?: ZoneEffect['fieldCue'] }
 export function hazard(id: string, abilityId: string, owner: string, school: School, shape: Shape, opts: ZoneOpts, onTick: EffectDef[], extra: Partial<HazardDef> = {}): HazardDef {
   const zone: ZoneEffect = {
     type: 'zone', at: 'self', shape, delay: opts.delay, duration: opts.duration ?? 0, interval: opts.interval, onTick, visual: opts.visual,
     follow: opts.follow ? 'target' : undefined,
+    fieldCue:opts.fieldCue,
   };
   return { id, abilityId, owner, school, zone, ...extra };
 }

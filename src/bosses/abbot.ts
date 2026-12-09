@@ -1,3 +1,4 @@
+import {hazardPattern,registerLegacyPatterns} from './hazardPatterns';
 import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 /**
  * The Silt Abbot — mini-boss of the Drowned Reliquary. A drifting cleric: a chilling censer swing in front,
@@ -6,12 +7,11 @@ import { abilityVisual, abilityTiming } from "../core/abilityConfig";
  * join and the undertow erupts in a full fan.
  */
 import type { AbilityDef, EnemyDef, StatusDef } from '../core/types';
-import { registerAbilities, registerCustomEffect, registerEnemies, registerStatuses } from '../core/registry';
+import { registerAbilities, registerEnemies, registerStatuses } from '../core/registry';
 import { ADD_BRAIN } from './adds';
-import { livingParty } from './arena';
 import { type BossScript, type DeckCard, registerBossBrain } from './brain';
-import { ARENA_WIDE, dmg, hazard, partyWide, primer, scripted, strike, script } from './kit';
-import { ST_SPREAD, defineHazards, lanes, lanesFan, markPlayers } from './mechanics';
+import { ARENA_WIDE, dmg, hazard, partyWide, primer, scripted, strike } from './kit';
+import { defineHazards, lanes } from './mechanics';
 
 export const ABBOT = 'boss.abbot';
 const CHORISTER = 'boss.abbot.add.chorister';
@@ -31,14 +31,14 @@ const abilities: AbilityDef[] = [
       icon: '🌊', school: 'shadow', tags: ['ranged', 'aoe'], feel: 'medium', sfx: 'boss_wave',
       vfx: abilityVisual('boss.abbot.undertow') },
     { cooldown: 8, castTime: 0.8, recovery: 0.8, range: 40 },
-    script('boss.abbot.undertow'),
+    hazardPattern('boss.abbot.undertow'),
   ),
   scripted(
     { id: 'boss.abbot.bell', name: 'Grave Bell', description: 'Two players are tolled: after 4.5 s each releases 110 frost to everyone within 3.5 m. Spread out.',
       icon: '🔔', school: 'frost', tags: ['aoe', 'spread'], feel: 'medium', sfx: 'boss_mark',
       vfx: abilityVisual('boss.abbot.bell') },
     { cooldown: 14, castTime: 0.6, recovery: 0.6, range: 40 },
-    script('boss.abbot.bell'),
+    hazardPattern('boss.abbot.bell'),
   ),
   {
     id: 'boss.abbot.litany', name: 'Silt Litany',
@@ -118,14 +118,6 @@ export function registerAbbot(): void {
   registerStatuses(statuses);
   registerEnemies(enemies);
   defineHazards(hazards);
-  registerCustomEffect('boss.abbot.undertow', (world, ctx) => {
-    const boss = ctx.caster;
-    const rising = typeof boss.custom.phase === 'number' && boss.custom.phase >= 2;
-    if (rising) lanesFan(world, boss, 'boss.abbot.undertow.lane', 6);
-    else lanes(world, boss, 'boss.abbot.undertow.lane', livingParty(world));
-  });
-  registerCustomEffect('boss.abbot.bell', (world, ctx) => {
-    markPlayers(world, ctx.caster, 'boss.abbot.bell.burst', 2, ST_SPREAD);
-  });
+  registerLegacyPatterns('boss.abbot');
   registerBossBrain(bossScript);
 }

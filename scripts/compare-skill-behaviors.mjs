@@ -1,0 +1,59 @@
+// node --import tsx scripts/compare-skill-behaviors.mjs path/to/baseline/src
+import assert from 'node:assert/strict';
+import { mkdir,writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+async function load(root){
+  const module = path=>import(pathToFileURL(resolve(root,path+'.ts')));
+  const [content, registry, testing, sim, types, {effectPayloads}] = await Promise.all(
+    ['content','core/registry','sim/testing','sim/world','core/types','core/effectPayloads'].map(module));
+  content.installContent();
+  return {...registry,...testing,...sim,...types,effectPayloads};
+}
+const old=await load(process.argv[2]||'.cache/quality/timeline-before/src'),current=await load('src');
+const migrations=new Map([['hawk.stride','hawkreeve.talonstep'],['mage.addHeat','mage.emberquill'],
+  ['mask.addRind','hollowmask.stonehide'],['priest.verse','priest.dirgecaller'],['mech.hail',''],['mech.count','']]);
+for(const a of current.allAbilities())if(a.effects.some(e=>e.type==='hazardPattern'))migrations.set(a.id,'');
+function run(m,id,spec,variant){
+  const world=new m.World(m.makeTestLayout(40,40),242);
+  const ability=m.getAbility(id);
+  const party=Array.from({length:3},(_,i)=>{
+    const e=world.spawnPartyMember(m.makeTestMemberSpec('dps',{isPlayer:i===0,abilities:[ability]}),
+      {x:16+(variant?4:1)*i,z:16});
+    e.brain=null;return e;
+  });
+  const enemy=world.spawnEnemy('mob.ember.thrall',{x:16,z:18},{abilities:[id]});enemy.brain=null;
+  const caster=spec?party[0]:enemy, target=spec?enemy:party[0];
+  caster.specId=variant===2?'':spec;
+  if(id.startsWith('boss.'))caster.custom.phase=variant+1;
+  if(variant===1)caster.tags.push('mask.secondSkin');
+  caster.resource=caster.stats.maxResource=500;
+  if(spec==='mage.emberquill' && variant===1)world.applyStatus(caster,'st.mage.heat',{srcId:caster.id,stacks:4});
+  world.drainEvents();
+  assert.ok(world.tryUseAbility(caster,id,{point:target.pos,yaw:caster.yaw,targetId:target.id}),id+' refused');
+  const events=[];
+  for(let i=0;i<(id.startsWith('boss.')?600:240);i++){
+    world.step(m.SIM_DT);
+    for(const e of world.drainEvents()){
+      if(!['damage','heal','statusApplied','statusRemoved','abilityRelease','abilityEnd','interrupted','zoneSpawn','zoneArmed','zoneEnd'].includes(e.type))continue;
+      const {castId,primary,incomingYaw,contact,field,...outcome}=e;
+      events.push([world.tick,outcome]);
+    }
+  }
+  return {events,units:world.entities.map(e=>[e.id,e.hp,e.shield,e.resource,e.pos,
+    e.statuses.map(s=>[s.id,s.stacks,s.timeLeft])]),zones:world.zones.map(z=>z.shape)};
+}
+const verified=[];
+for(const a of old.allAbilities()){
+  const behavior=old.effectPayloads([...a.effects,...a.channelEffects??[]]).find(e=>e.type==='custom'&&migrations.has(e.id));
+  if(!behavior)continue;
+  for(let variant=0;variant<3;variant++){
+    const args=[a.id,migrations.get(behavior.id),variant];
+    assert.deepEqual(run(current,...args),run(old,...args),`${a.id} variant ${variant}`);
+  }
+  verified.push(a.id);
+}
+await mkdir('.cache/quality',{recursive:true});
+await writeFile('.cache/quality/skill-behavior-parity.json',JSON.stringify({seed:242,variants:3,verified},null,2));
+console.log(`${verified.length} migrated skills matched on all three scenarios`);

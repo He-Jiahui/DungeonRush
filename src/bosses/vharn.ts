@@ -1,3 +1,4 @@
+import {hazardPattern,registerLegacyPatterns} from './hazardPatterns';
 import { earlyExposure } from './kit';
 import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 /**
@@ -10,12 +11,12 @@ import { abilityVisual, abilityTiming } from "../core/abilityConfig";
  *  3 Unquenched: quickened; a ring of fire shrinks the arena, searing air ticks the party, lanes also fan out.
  */
 import type { AbilityDef, EnemyDef, StatusDef } from '../core/types';
-import { registerAbilities, registerCustomEffect, registerEnemies, registerStatuses } from '../core/registry';
+import { registerAbilities, registerEnemies, registerStatuses } from '../core/registry';
 import { ADD_BRAIN } from './adds';
-import { arenaOf, livingParty, pressureShare } from './arena';
+import { livingParty, pressureShare } from './arena';
 import { type BossScript, type DeckCard, registerBossBrain } from './brain';
-import { dmg, hazard, onSelf, partyWide, primer, scripted, strike, script } from './kit';
-import { ST_SPREAD, ST_STACK, defineHazards, lanes, lanesFan, markPlayers, rainOnParty, rotatingSweep, shrinkRing } from './mechanics';
+import { dmg, hazard, onSelf, partyWide, primer, scripted, strike } from './kit';
+import { defineHazards, lanes, rainOnParty, rotatingSweep, shrinkRing } from './mechanics';
 
 export const VHARN = 'boss.vharn';
 const OATHSWORN = 'boss.vharn.add.oathsworn';
@@ -46,14 +47,14 @@ const abilities: AbilityDef[] = [
       icon: '🔥', school: 'fire', tags: ['ranged', 'aoe'], feel: 'medium', sfx: 'boss_wave',
       vfx: abilityVisual('boss.vharn.lances') },
     { cooldown: 10, castTime: 0.8, recovery: 0.8, range: 40 },
-    script('boss.vharn.lances'),
+    hazardPattern('boss.vharn.lances'),
   ),
   scripted(
     { id: 'boss.vharn.kindle', name: 'Kindled Mark', description: 'Two players are kindled: after 5 s each erupts for 120 fire on everyone within 4 m. Spread out.',
       icon: '✴', school: 'fire', tags: ['aoe', 'spread'], feel: 'medium', sfx: 'boss_mark',
       vfx: abilityVisual('boss.vharn.kindle') },
     { cooldown: 20, castTime: 0.6, recovery: 0.6, range: 40 },
-    script('boss.vharn.kindle'),
+    hazardPattern('boss.vharn.kindle'),
   ),
   {
     id: 'boss.vharn.pyre', name: 'Pyre Invocation',
@@ -68,24 +69,25 @@ const abilities: AbilityDef[] = [
       icon: '☄', school: 'fire', tags: ['ranged', 'aoe'], feel: 'large', sfx: 'boss_lob',
       vfx: abilityVisual('boss.vharn.slagfall') },
     { cooldown: 13, castTime: 1.0, recovery: 0.8, range: 40 },
-    script('boss.vharn.slagfall'),
+    hazardPattern('boss.vharn.slagfall'),
   ),
   scripted(
     { id: 'boss.vharn.burden', name: 'Burden of Ash', description: 'One player bears a 180 fire blow per party member after 5 s, split evenly between everyone standing within 3.5 m of them. Stack up.',
       icon: '⊕', school: 'fire', tags: ['aoe', 'stack'], feel: 'large', sfx: 'boss_mark',
       vfx: abilityVisual('boss.vharn.burden') },
     { cooldown: 22, castTime: 0.6, recovery: 0.6, range: 40 },
-    script('boss.vharn.burden'),
+    hazardPattern('boss.vharn.burden'),
   ),
   scripted(
     { id: 'boss.vharn.turn', name: 'Turning Flame', description: 'A blade of flame turns around Vharn, one 15 m lane at a time: 130 fire per lane, each shown 1 s before it burns.',
       icon: '🌀', school: 'fire', tags: ['aoe', 'sweep'], feel: 'medium', sfx: 'boss_sweep',
       vfx: abilityVisual('boss.vharn.turn') },
     { cooldown: 16, castTime: 1.0, recovery: 0.6, range: 40 },
-    script('boss.vharn.turn'),
+    hazardPattern('boss.vharn.turn'),
   ),
   {
     id: 'boss.vharn.ring', name: 'Encroaching Fire', description: 'In the last phase the forge floor burns inward: 60 fire per second outside the shrinking safe circle.',
+    vfx: {cast:'none',release:'none',impact:'none'},
     icon: '⭕', school: 'fire', ...abilityTiming('boss.vharn.ring'), targeting: 'none', telegraph: 'none', tags: ['hazard'], effects: [],
   },
   strike(
@@ -122,7 +124,7 @@ const hazards = [
     [], { shareTotal: 5.4 }),
   hazard('boss.vharn.turn.blade', 'boss.vharn.turn', VHARN, 'fire', { kind: 'line', length: 15, width: 2.6 }, { delay: 1.0, visual: 'fire_pool' },
     [dmg({ kind: 'target' }, 1.3, 'fire', { feel: 'medium' })]),
-  hazard('boss.vharn.ring', 'boss.vharn.ring', VHARN, 'fire', { kind: 'ring', inner: 14, outer: 40 }, { delay: 1.5, duration: 7, interval: 0.5, visual: 'fire_pool' },
+  hazard('boss.vharn.ring', 'boss.vharn.ring', VHARN, 'fire', { kind: 'ring', inner: 14, outer: 40 }, { fieldCue:'boundary', delay: 1.5, duration: 7, interval: 0.5, visual: 'fire_pool' },
     [dmg({ kind: 'target' }, 0.3, 'fire', { feel: 'none' })]),
 ];
 
@@ -208,22 +210,6 @@ export function registerVharn(): void {
   registerStatuses(statuses);
   registerEnemies(enemies);
   defineHazards(hazards);
-  registerCustomEffect('boss.vharn.lances', (world, ctx) => {
-    const boss = ctx.caster;
-    lanes(world, boss, 'boss.vharn.lances.lane', livingParty(world));
-    if (typeof boss.custom.phase === 'number' && boss.custom.phase >= 3) lanesFan(world, boss, 'boss.vharn.lances.lane', 3, { anchorAlreadyPlaced: true });
-  });
-  registerCustomEffect('boss.vharn.kindle', (world, ctx) => {
-    markPlayers(world, ctx.caster, 'boss.vharn.kindle.burst', 2, ST_SPREAD);
-  });
-  registerCustomEffect('boss.vharn.slagfall', (world, ctx) => {
-    rainOnParty(world, ctx.caster, arenaOf(world, ctx.caster), 'boss.vharn.slagfall.impact', 'boss.vharn.slagfall.pool', 2);
-  });
-  registerCustomEffect('boss.vharn.burden', (world, ctx) => {
-    markPlayers(world, ctx.caster, 'boss.vharn.burden.share', 1, ST_STACK);
-  });
-  registerCustomEffect('boss.vharn.turn', (world, ctx) => {
-    rotatingSweep(world, ctx.caster, 'boss.vharn.turn.blade', 12, 26, 0.24);
-  });
+  registerLegacyPatterns('boss.vharn');
   registerBossBrain(bossScript);
 }

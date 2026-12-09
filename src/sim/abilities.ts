@@ -216,6 +216,8 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   const r = w.rt(e);w.gear.beforeCast(e,def);
   packCast(w,e,def,true);
   if (e.action) w.endAction(e);
+  const trace = w.newCast();
+  r.cast = trace;
   r.castSnapshot=mods.length||def!==st.def||potency!==1?{def,potency,echo}:undefined;
   for(const id of consume)w.removeStatus(e,id);if(def.id===e.loadout.heavy&&e.custom.gearBank)e.custom.gearBank=0;
   if(def.tags?.includes('dodge'))for(const s of e.statuses.slice())if(getStatus(s.id).endOnDodge)w.removeStatus(e,s.id);
@@ -238,7 +240,7 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   if (e.kind === 'player' && !plan.preserveLock && plan.target && plan.target.team !== e.team) e.targetId = plan.target.id;
   const telegraph = telegraphFor(def, e.team === 'hostile', e.pos, plan.yaw, plan.aimPoint, plan.target);
   const action: ActionState = {
-    abilityId: def.id, phase: 'windup', t: 0, duration: cast, yaw: plan.yaw, aimPoint: plan.aimPoint,
+    castId: trace.id, abilityId: def.id, phase: 'windup', t: 0, duration: cast, yaw: plan.yaw, aimPoint: plan.aimPoint,
     targetId: plan.target ? plan.target.id : null, tickLeft: 0, telegraph,
   };
   if (pressure) action.warnedIds = pressure === 'party' ? w.party().map(m => m.id) : plan.target ? [plan.target.id] : [];
@@ -250,8 +252,10 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   const fixedGround = ground && typeof ground === 'object' && ground.kind !== 'target' &&
     !('at' in ground && ground.at === 'target') && !def.tracking && !(def.moveMult && def.moveMult > 0);
   r.groundWarning = e.team === 'hostile' && cast >= 1 && fixedGround ? [] : null;
-  w.emit({ type: 'abilityStart', id: e.id, abilityId: def.id, castTime: cast, telegraph, interruptible: !!def.interruptible, yaw: plan.yaw });
-  if (cast <= 0) release(w, e, st, action);
+  w.withCast(trace, () => {
+    w.emit({ type: 'abilityStart', id: e.id, abilityId: def.id, castTime: cast, telegraph, interruptible: !!def.interruptible, yaw: plan.yaw });
+    if (cast <= 0 && e.action === action) release(w, e, st, action);
+  });
 }
 
 function actionTarget(w: World, a: ActionState): Entity | null {
@@ -352,7 +356,7 @@ export function advanceActions(w: World, dt: number): void {
       }
       if (def.tracking && a.duration - a.t > FACING_LOCK) retarget(w, e, def, a);
       if (a.t >= a.duration - 1e-9) {
-        release(w, e, st, a);
+        w.withCast(r.cast, () => release(w, e, st, a));
       } else {
         a.telegraph = telegraphFor(def, e.team === 'hostile', e.pos, a.yaw, a.aimPoint, actionTarget(w, a));
       }
@@ -369,7 +373,12 @@ export function advanceActions(w: World, dt: number): void {
           route.visited.add(target.id);a.targetId=target.id;a.yaw=yawTo(e.pos,target.pos);a.aimPoint={...target.pos};
           w.applyEffects(e,[{type:'dash',direction:'toTarget',distance:def.circuit.radius*2,duration:0,through:true,iframes:true}],{target,yaw:a.yaw});
         }
-        if (def.channelEffects && def.channelEffects.length) runEffects(w, def.channelEffects, effectCtx(w, e, a), w.newSerial());
+        const effects = def.channelEffects;
+        if (effects?.length) w.withCast(r.cast, () => {
+          a.pulseIndex = (a.pulseIndex ?? 0) + 1;
+          w.emit({ type:'abilityPulse', id:e.id, abilityId:def.id, index:a.pulseIndex, pos:{...e.pos} });
+          runEffects(w, effects, effectCtx(w, e, a), w.newSerial());
+        });
       }
       if (e.action === a && e.alive && a.t >= a.duration - 1e-9){w.endCircuit(e);toRecovery(w, e, def, a);}
     } else if (a.t >= a.duration - 1e-9) {

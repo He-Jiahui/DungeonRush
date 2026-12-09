@@ -9,6 +9,7 @@ export interface PendingRequest {
 }
 
 export interface DashState {
+  cast?: CastTrace;
   from: Vec2;
   to: Vec2;
   t: number;
@@ -21,6 +22,7 @@ export interface DashState {
 }
 
 export interface ShieldInstance {
+  cast?: CastTrace;
   onEnd?:EffectDef[];
   abilityId?: string;
   amount: number;
@@ -28,8 +30,15 @@ export interface ShieldInstance {
   srcId: number | null;
 }
 
+/** Held by delayed deliveries even after the actor starts another action. */
+export interface CastTrace {
+  id: number;
+  contacted: boolean;
+}
+
 /** per-entity simulation state that is not part of the shared Entity contract */
 export interface EntityRuntime {
+  cast?: CastTrace;
   fixedPlacement?: boolean;
   circuit?:{origin:Vec2;visited:Set<number>};
   castSnapshot?:{def:import('../core/types').AbilityDef;potency:number;echo?:number};

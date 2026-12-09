@@ -413,6 +413,7 @@ export function registerRoadFighters() {
     if (job === 'frontcaller') {
       const tailwind: AbilityDef = {
         id: 'e.frontcaller.tailwind',
+        vfx: {cast:'charge_glow',anim:'cast_up',release:'rallyCall',impact:'none',color:0x8fc9c5},
         name: 'Tailwind',
         description: 'Interrupt the chant to keep the warband from quickening.',
         ...abilityTiming('e.frontcaller.tailwind'),

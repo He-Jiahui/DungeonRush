@@ -1,3 +1,4 @@
+import {hazardPattern,registerLegacyPatterns} from './hazardPatterns';
 import { earlyExposure } from './kit';
 import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 /**
@@ -20,8 +21,8 @@ import { vcopy, yawTo } from '../core/math';
 import { ADD_BRAIN } from './adds';
 import { type Arena, arenaOf, farthestFrom, later, livingParty, pressureShare, summonsOf, windupMult } from './arena';
 import { type BossScript, type DeckCard, registerBossBrain } from './brain';
-import { dmg, hazard, onSelf, partyWide, primer, scripted, strike, script } from './kit';
-import { ST_SPREAD, ST_STACK, defineHazards, getHazard, markPlayers, spawnHazard } from './mechanics';
+import { dmg, hazard, onSelf, partyWide, scripted, strike, script } from './kit';
+import { defineHazards, getHazard, spawnHazard } from './mechanics';
 
 export const ECLIPSED = 'boss.eclipsed';
 const SQUIRE = 'boss.eclipsed.add.squire';
@@ -85,17 +86,18 @@ const abilities: AbilityDef[] = [
       icon: '⊕', school: 'holy', tags: ['aoe', 'stack'], feel: 'large', sfx: 'boss_mark',
       vfx: abilityVisual('boss.eclipsed.vigil') },
     { cooldown: 22, castTime: 0.6, recovery: 0.6, range: 40 },
-    script('boss.eclipsed.vigil'),
+    hazardPattern('boss.eclipsed.vigil'),
   ),
   scripted(
     { id: 'boss.eclipsed.brand', name: 'Umbral Brand', description: 'Two players are branded with darkness: after 5 s each bursts for 115 shadow on everyone within 4 m. Spread out, and stay in the light.',
       icon: '✴', school: 'shadow', tags: ['aoe', 'spread'], feel: 'medium', sfx: 'boss_mark',
       vfx: abilityVisual('boss.eclipsed.brand') },
     { cooldown: 20, castTime: 0.6, recovery: 0.6, range: 40 },
-    script('boss.eclipsed.brand'),
+    hazardPattern('boss.eclipsed.brand'),
   ),
   {
     id: 'boss.eclipsed.dark', name: 'The Eclipse', description: 'In the last phase darkness covers the nave but for one drifting pool of moonlight: 60 shadow per second outside it.',
+    vfx: {cast:'none',release:'none',impact:'none'},
     icon: '🌑', school: 'shadow', ...abilityTiming('boss.eclipsed.dark'), targeting: 'none', telegraph: 'none', tags: ['hazard'], effects: [],
   },
   strike(
@@ -128,7 +130,7 @@ const hazards = [
     [], { shareTotal: 5.25 }),
   hazard('boss.eclipsed.brand.burst', 'boss.eclipsed.brand', ECLIPSED, 'shadow', { kind: 'circle', radius: 4 }, { delay: 5, visual: 'void_pool', follow: true },
     [dmg({ kind: 'target' }, 1.15, 'shadow', { feel: 'medium' })]),
-  hazard(POOL, 'boss.eclipsed.dark', ECLIPSED, 'shadow', { kind: 'ring', inner: POOL_START, outer: 64 }, { delay: 1.5, duration: 7, interval: 0.5, visual: 'void_pool' },
+  hazard(POOL, 'boss.eclipsed.dark', ECLIPSED, 'shadow', { kind: 'ring', inner: POOL_START, outer: 64 }, { fieldCue:'boundary', delay: 1.5, duration: 7, interval: 0.5, visual: 'void_pool' },
     [dmg({ kind: 'target' }, 0.3, 'shadow', { feel: 'none' })]),
 ];
 
@@ -281,11 +283,6 @@ export function registerEclipsed(): void {
   defineHazards(hazards);
   registerCustomEffect('boss.eclipsed.wax', (world, ctx) => waxAndWane(world, ctx.caster));
   registerCustomEffect('boss.eclipsed.procession', (world, ctx) => procession(world, ctx.caster, arenaOf(world, ctx.caster)));
-  registerCustomEffect('boss.eclipsed.vigil', (world, ctx) => {
-    markPlayers(world, ctx.caster, 'boss.eclipsed.vigil.share', 1, ST_STACK);
-  });
-  registerCustomEffect('boss.eclipsed.brand', (world, ctx) => {
-    markPlayers(world, ctx.caster, 'boss.eclipsed.brand.burst', 2, ST_SPREAD);
-  });
+  registerLegacyPatterns('boss.eclipsed');
   registerBossBrain(bossScript);
 }

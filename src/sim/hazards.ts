@@ -5,9 +5,11 @@ import { affectsOk, finishTaunt, runEffects } from './effects';
 import { eastwardDrift } from './projectileWind';
 import { resolveShape } from './shapes';
 import type { World } from './world';
+import type { CastTrace } from './runtime';
 
 /** simulation-side bookkeeping for a projectile or zone */
 export interface HazardMeta {
+  cast?: CastTrace;
   affected?:Set<number>;
   statusId?: string;
   /** the spawning entity; kept even after it dies or despawns so lingering hazards still resolve */
@@ -25,8 +27,14 @@ export interface HazardMeta {
 
 const finiteOr = (x: number, fallback: number): number => (Number.isFinite(x) ? x : fallback);
 
+// A delayed one-shot can arm and disappear between two network snapshots.
+function fieldCue(z: Zone) {
+  if (!z.def.fieldCue) return undefined;
+  return {kind:z.def.fieldCue, pos:{...z.shape.pos}, radius:z.shape.inner ?? z.shape.radius ?? 0, school:z.school};
+}
+
 function meta(w: World, id: number, owner: Entity | null, serial: number): HazardMeta {
-  const m: HazardMeta = { owner, serial: serial || w.newSerial(), lobTotal: 0, armed: false, ended: false };
+  const m: HazardMeta = { owner, cast:w.currentCast, serial: serial || w.newSerial(), lobTotal: 0, armed: false, ended: false };
   w.hazardMeta.set(id, m);
   return m;
 }
@@ -64,7 +72,7 @@ export function createProjectile(w: World, spec: ProjectileSpec, owner: Entity |
     }
   }
   w.projectiles.push(p);
-  w.emit({ type: 'projectileSpawn', id: p.id });
+  w.emit({ type: 'projectileSpawn', id: p.id, pos:{...p.pos} });
   return p;
 }
 
@@ -94,7 +102,7 @@ export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, seria
     z.shape.yaw = m.owner.yaw;
   }
   w.zones.push(z);
-  w.emit({ type: 'zoneSpawn', id: z.id });
+  w.emit({ type: 'zoneSpawn', id: z.id, field:fieldCue(z) });
   return z;
 }
 
@@ -112,10 +120,10 @@ function hitsTeam(team: Team, ownerId: number, e: Entity, affects: string): bool
   }
 }
 
-function endProjectile(w: World, p: Projectile, m: HazardMeta, runExpire: boolean): void {
+function endProjectile(w: World, p: Projectile, m: HazardMeta, reason: 'terrain'|'range'|'landing'|'entity'): void {
   m.ended = true;
-  w.emit({ type: 'projectileEnd', id: p.id, pos: { x: p.pos.x, z: p.pos.z } });
-  if (runExpire && m.owner && p.def.onExpire && p.def.onExpire.length) {
+  w.emit({ type: 'projectileEnd', id: p.id, reason, pos: { x: p.pos.x, z: p.pos.z } });
+  if (reason !== 'entity' && m.owner && p.def.onExpire && p.def.onExpire.length) {
     const ctx: EffectCtx = {
       caster: m.owner, abilityId: p.abilityId, statusId: m.statusId, origin: { x: p.pos.x, z: p.pos.z }, yaw: p.yaw,
       aimPoint: { x: p.pos.x, z: p.pos.z }, target: null, amountMult: p.amountMult,
@@ -150,7 +158,7 @@ function stepProjectile(w: World, p: Projectile, m: HazardMeta, dt: number): voi
       p.pos.x = p.lobTarget.x;
       p.pos.z = p.lobTarget.z;
       p.progress = 1;
-      endProjectile(w, p, m, true);
+      endProjectile(w, p, m, 'landing');
       return;
     }
     let dx = (rx / rem) * travel;
@@ -197,7 +205,7 @@ function stepProjectile(w: World, p: Projectile, m: HazardMeta, dt: number): voi
     if (!w.isWalkable(next, 0)) {
       w.grid.furthest(ax, az, dx, sdz, 0, p.pos);
       w.emit({ type: 'projectileHit', id: p.id, targetId: null, pos: { x: p.pos.x, z: p.pos.z } });
-      endProjectile(w, p, m, true);
+      endProjectile(w, p, m, 'terrain');
       return;
     }
     p.pos.x = next.x;
@@ -208,23 +216,33 @@ function stepProjectile(w: World, p: Projectile, m: HazardMeta, dt: number): voi
       const r = p.radius + e.radius;
       if (segDistSq(ax, az, p.pos.x, p.pos.z, e.pos) > r * r) continue;
       p.hitIds.push(e.id);
-      w.emit({ type: 'projectileHit', id: p.id, targetId: e.id, pos: { x: p.pos.x, z: p.pos.z } });
+      // First tangency of the swept projectile disc against the victim's body.
+      const length = Math.hypot(dx,sdz) || 1;
+      const ux = dx/length, uz = sdz/length;
+      const rx = e.pos.x-ax, rz = e.pos.z-az;
+      const across = rx*uz-rz*ux;
+      const travelToBody = Math.max(0,rx*ux+rz*uz-Math.sqrt(Math.max(0,r*r-across*across)));
+      const nx = ax+ux*travelToBody-e.pos.x, nz = az+uz*travelToBody-e.pos.z;
+      const normalLength = Math.hypot(nx,nz);
+      const contact = {x:e.pos.x+e.radius*(normalLength ? nx/normalLength : -ux),
+        z:e.pos.z+e.radius*(normalLength ? nz/normalLength : -uz)};
+      w.emit({ type: 'projectileHit', id: p.id, targetId: e.id, pos:contact });
       // A reloading boltman's pavise stops incoming bolts on its front face.
-      if(e.defId.endsWith('.watch.boltman') && e.action?.phase==='recovery' && Math.cos(p.yaw-e.yaw)<0){endProjectile(w,p,m,false);return;}
+      if(e.defId.endsWith('.watch.boltman') && e.action?.phase==='recovery' && Math.cos(p.yaw-e.yaw)<0){endProjectile(w,p,m,'entity');return;}
       if (m.owner && def.onHit && def.onHit.length) {
         runEffects(w, def.onHit, {
           caster: m.owner, abilityId: p.abilityId, statusId: m.statusId, origin: { x: p.pos.x, z: p.pos.z }, yaw: p.yaw,
-          aimPoint: { x: p.pos.x, z: p.pos.z }, target: e, amountMult: p.amountMult,
+          aimPoint: { x: p.pos.x, z: p.pos.z }, incomingYaw:p.yaw, contact, target: e, amountMult: p.amountMult,
         }, m.serial);
       }
       if (p.pierceLeft === 0) {
-        endProjectile(w, p, m, false);
+        endProjectile(w, p, m, 'entity');
         return;
       }
       if (p.pierceLeft > 0) p.pierceLeft--;
     }
   }
-  if (p.distLeft <= 1e-6) endProjectile(w, p, m, true);
+  if (p.distLeft <= 1e-6) endProjectile(w, p, m, 'range');
 }
 
 export function updateProjectiles(w: World, dt: number): void {
@@ -232,7 +250,7 @@ export function updateProjectiles(w: World, dt: number): void {
   for (const p of w.projectiles.slice()) {
     const m = w.hazardMeta.get(p.id);
     if (!m || m.ended) continue;
-    stepProjectile(w, p, m, dt);
+    w.withCast(m.cast, () => stepProjectile(w, p, m, dt));
   }
   removeEnded(w, w.projectiles);
 }
@@ -257,6 +275,10 @@ function perTarget(eff: EffectDef): boolean {
 }
 
 function tickZone(w: World, z: Zone, m: HazardMeta): void {
+  w.withCast(m.cast, () => applyZoneTick(w,z,m));
+}
+
+function applyZoneTick(w: World, z: Zone, m: HazardMeta): void {
   if (z.def.neutralDamage !== undefined) {
     for (const target of w.queryShape(z.shape, e => e.team === 'party' || e.inCombat)) {
       if(z.abilityId==='beat.herd'&&target.custom.hardHerd&&!w.hasStatus(target,'st.staggered'))continue;
@@ -325,7 +347,7 @@ function endZone(w: World, z: Zone, m: HazardMeta): void {
   if (m.ended) return;
   m.ended = true;
   // The host may remove the zone before another snapshot. Carry the terminal outcome with the event.
-  w.emit(z.triggered ? { type: 'zoneEnd', id: z.id, triggered: true } : { type: 'zoneEnd', id: z.id });
+  w.emit({ type: 'zoneEnd', id: z.id, castId:m.cast?.id, field:fieldCue(z), ...(z.triggered ? {triggered:true} : {}) });
 }
 
 /**
@@ -340,9 +362,10 @@ export function removeZone(w: World, id: number): boolean {
     if (m.ended) return false;
     m.ended = true;
   }
+  const field=fieldCue(w.zones[i]);
   w.hazardMeta.delete(id);
   w.zones.splice(i, 1);
-  w.emit({ type: 'zoneEnd', id });
+  w.emit({ type: 'zoneEnd', id, castId:m?.cast?.id, field });
   return true;
 }
 
@@ -436,7 +459,7 @@ export function updateZones(w: World, dt: number): void {
       z.delayLeft = 0;
       m.armed = true;
       z.tickLeft = Math.max(1e-3, z.def.interval ?? 0.5);
-      w.emit({ type: 'zoneArmed', id: z.id });
+      w.withCast(m.cast, () => w.emit({ type: 'zoneArmed', id: z.id, field:fieldCue(z) }));
       if (z.def.trap) {
         if (z.duration <= 0) endZone(w, z, m);
         else if (trapHasPrey(w, z)) springTrap(w, z, m);

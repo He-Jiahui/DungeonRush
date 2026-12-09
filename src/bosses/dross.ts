@@ -1,3 +1,4 @@
+import {hazardPattern,registerLegacyPatterns} from './hazardPatterns';
 import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 /**
  * Kiln-Warden Dross — mini-boss of the Emberfall Foundry. A furnace golem: a frontal slag sweep the tank turns
@@ -6,12 +7,11 @@ import { abilityVisual, abilityTiming } from "../core/abilityConfig";
  * At half health it overheats: quickened wind-ups, clinker mites crawl out of the walls, extra clinker.
  */
 import type { AbilityDef, EnemyDef, StatusDef } from '../core/types';
-import { registerAbilities, registerCustomEffect, registerEnemies, registerStatuses } from '../core/registry';
+import { registerAbilities, registerEnemies, registerStatuses } from '../core/registry';
 import { ADD_BRAIN } from './adds';
-import { arenaOf } from './arena';
 import { type BossScript, type DeckCard, registerBossBrain } from './brain';
-import { dmg, hazard, onSelf, partyWide, primer, scripted, strike, script } from './kit';
-import { defineHazards, rainOnParty } from './mechanics';
+import { dmg, hazard, onSelf, partyWide, primer, scripted, strike } from './kit';
+import { defineHazards } from './mechanics';
 
 export const DROSS = 'boss.dross';
 const MITE = 'boss.dross.add.mite';
@@ -38,7 +38,7 @@ const abilities: AbilityDef[] = [
       icon: '☄', school: 'fire', tags: ['ranged', 'aoe'], feel: 'medium', sfx: 'boss_lob',
       vfx: abilityVisual('boss.dross.spit') },
     { cooldown: 9, castTime: 0.9, recovery: 0.7, range: 40 },
-    script('boss.dross.spit'),
+    hazardPattern('boss.dross.spit'),
   ),
   {
     id: 'boss.dross.heart', name: 'Furnace Heart',
@@ -115,10 +115,7 @@ export function registerDross(): void {
   registerStatuses(statuses);
   registerEnemies(enemies);
   defineHazards(hazards);
-  registerCustomEffect('boss.dross.spit', (world, ctx) => {
-    const boss = ctx.caster;
-    const overheated = typeof boss.custom.phase === 'number' && boss.custom.phase >= 2;
-    rainOnParty(world, boss, arenaOf(world, boss), 'boss.dross.spit.impact', 'boss.dross.spit.pool', overheated ? 2 : 0);
-  });
+
+  registerLegacyPatterns('boss.dross');
   registerBossBrain(bossScript);
 }

@@ -237,6 +237,7 @@ export function selectSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): v
       return;
     }
     case 'heal': {
+      if (ev.amount <= 0) return;
       const big = ev.crit || (!ev.hot && ev.amount >= 120);
       const toPlayer = ev.targetId === pid;
       out.push(play(big ? 'heal.big' : 'heal.tick', toPlayer ? null : ev.pos, ev.hot ? 0.6 : 1));
@@ -325,8 +326,18 @@ export function selectSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): v
       out.push(play(key, ev.srcId === pid ? null : ev.pos, ev.srcId === pid ? 1 : 0.8));
       return;
     }
+    case 'abilityPulse':
+      out.push(play('cast.pulse', ev.pos, ev.id === pid || ctx.entity(ev.id)?.team === 'hostile' ? .85 : .48));
+      return;
+    case 'projectileSpawn':
+      if (ev.pos) out.push(play('proj.whiff', ev.pos, .34));
+      return;
     case 'projectileHit':
-      out.push(play(ev.targetId === null ? 'proj.impact' : 'proj.whiff', ev.pos, ev.targetId === null ? 0.8 : 0.5));
+      out.push(play(ev.targetId === null ? 'proj.terrain' : 'proj.impact', ev.pos, ev.targetId === null ? .75 : .5));
+      return;
+    case 'projectileEnd':
+      if (ev.reason === 'range') out.push(play('proj.fade', ev.pos, .4));
+      else if (ev.reason === 'landing') out.push(play('proj.terrain', ev.pos, .75));
       return;
     case 'dash':
       out.push(

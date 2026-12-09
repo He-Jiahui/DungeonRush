@@ -65,6 +65,38 @@ test('channel pressure consumes or expires finite shields only once, and shows e
   }
 });
 
+test('a stopped Dirge produces one settled pulse and no sound event for the cancelled beats',()=>{
+  const w=room(),player=seat(w,'tank',true,20,18),ally=seat(w,'healer',false,22,18);
+  const elite=w.spawnEnemy('mob.ember.crusher',pos(21,22),{abilities:[DIRGE],inCombat:true});
+  elite.brain=null;
+  cast(w,elite,DIRGE,player);
+  const id=elite.action!.castId;
+  assert.ok(id);
+  assert.equal(elite.action!.duration,1.8);
+  step(w,3.15);
+  assert.ok(w.interrupt(elite,{byId:player.id}));
+  step(w,3);
+  const events=w.drainEvents().filter(e=>e.castId===id);
+  assert.deepEqual(events.filter(e=>e.type==='abilityPulse').map(e=>e.index),[1]);
+  assert.deepEqual(events.filter(e=>e.type==='damage').map(e=>e.targetId),[player.id,ally.id]);
+  assert.equal(events.filter(e=>e.type==='interrupted').length,1);
+});
+
+test('shield layers and cleanses report only their settled outcomes',()=>{
+  const w=room(),p=seat(w,'healer',true,20,18),mob=w.spawnEnemy('mob.ember.thrall',pos(20,22));
+  mob.brain=null;
+  w.addShield(p,10,3,p.id);w.addShield(p,50,5,p.id);
+  w.dealDamage(mob.id,p,20,{raw:true,canCrit:false});
+  step(w,5.1);
+  const applyCleanse=()=>w.applyEffects(p,[{type:'cleanse',shape:{kind:'target'},count:1}],{target:p});
+  applyCleanse();
+  w.applyStatus(p,'st.mech.rot',{srcId:mob.id});
+  applyCleanse();
+  const events=w.drainEvents();
+  assert.deepEqual(events.filter(e=>e.type==='shieldChange').map(e=>e.phase),['gain','gain','absorb','absorb','break','expire']);
+  assert.deepEqual(events.filter(e=>e.type==='cleansed').map(e=>e.statusId),['st.mech.rot']);
+});
+
 test('a later missing-health mark uses the HP left by prior pulses and expiring shields, without mutating the live fight',()=>{
   const w=room(),p=seat(w,'healer',true,20,18,{heavy:'heal.ward'}),boss=w.spawnEnemy('boss.vharn',pos(18,23),{inCombat:true}),elite=w.spawnEnemy('mob.ember.crusher',pos(21,22),{abilities:[DIRGE],inCombat:true});boss.brain=elite.brain=null;
   p.stats.armor=.25;cast(w,elite,DIRGE,p);step(w,1.55);cast(w,boss,WEAK_LINK,p);step(w,.45);w.addShield(p,31,.4,p.id);w.addShield(p,20,5,p.id);w.drainEvents();

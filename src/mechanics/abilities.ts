@@ -1,6 +1,7 @@
 import { getStatus, hasAbility, registerAbilities, registerCustomEffect, registerStatuses } from '../core/registry';
 import type { AbilityDef, EffectDef, Entity, IWorld, Shape, StatusDef } from '../core/types';
 import { pattern } from './library';
+import { mechanicVisuals } from './presentation';
 import { vdist } from '../core/math';
 const target: Shape = { kind: 'target' },
   circle = (radius: number, at: 'aim' | 'self' = 'self'): Shape => ({ kind: 'circle', radius, at });
@@ -37,6 +38,7 @@ function add(
     interruptible: row.interruptible !== 'no',
     targeting: 'enemy',
     recovery: 0.5,
+    vfx: mechanicVisuals[n],
     ...extra,
   });
 }
@@ -67,7 +69,7 @@ add(18, 1.1, lane, [zone(lane, 5, [hit(target, 0.5)], 'self')]);
 add(28, 1, cone, [hit(cone, 0.65), { type: 'displace', shape: cone, mode: 'push', distance: 3.5 }]);
 add(34, 2.4, 'none', [hit(target, 3)]);
 add(50, 1.6, 'none', [{ type: 'heal', shape: target, amount: { targetMaxHpPct: 0.2 } }], { targeting: 'ally' });
-add(60, 2, circle(3, 'aim'), [{ type: 'custom', id: 'mech.count', params: { partyHitPower: 3 } }], {
+add(60, 2, circle(3, 'aim'), [{type:'groupCheck',radius:3,seats:3,failurePower:3}], {
   targeting: 'ground',
 });
 add(67, 1, circle(3, 'aim'), [{ type: 'custom', id: 'mech.wash' }], { targeting: 'ground' });
@@ -92,7 +94,8 @@ add(49, 1.8, 'none', [], {
 });
 add(101, 1.2, { kind: 'cone', range: 6, arcDeg: 180 }, [hit({ kind: 'cone', range: 6, arcDeg: 180 }, 2)]);
 add(77, 1.4, target, [hit(target, 3.2)]);
-add(112, 1.2, 'none', [{ type: 'custom', id: 'mech.hail' }]);
+add(112, 1.2, 'none', [{type:'partyZones',scatter:2,zone:{type:'zone',at:'aim',shape:circle(1.6),delay:1.1,duration:0,
+  visual:'frost_field',fieldCue:'hail',onTick:[hit(target,1.5)]}}], {vfx:{cast:'charge_glow',release:'none',impact:'frost',color:0x91ccef}});
 const status = (
   n: number,
   id: string,
@@ -107,9 +110,9 @@ export const mechanicStatuses = [
   status(78, 'notch', 'debuff', 10, { maxStacks: 10, mods: [{ stat: 'damageTakenMult', mul: 1.08 }] }),
   status(83, 'fray', 'debuff', 12, { maxStacks: 10, mods: [{ stat: 'damageTakenMult', mul: 1.1 }] }),
   status(87, 'rot', 'debuff', 7, { dispellable: true, dot: { interval: 1, amount: { power: 0.7 } } }),
-  status(96, 'net', 'debuff', 1.5, { root: true, dispellable: true }),
-  status(97, 'hush', 'debuff', 2, { silence: true, dispellable: true }),
-  status(98, 'web', 'debuff', 1, { slow: 0.4, dispellable: true }),
+  status(96, 'net', 'debuff', 1.5, { root: true, dispellable: true, vfx:'binding' }),
+  status(97, 'hush', 'debuff', 2, { silence: true, dispellable: true, vfx:'mouthSeal' }),
+  status(98, 'web', 'debuff', 1, { slow: 0.4, dispellable: true, vfx:'binding' }),
   status(36, 'facing', 'buff', 5, { frontReduction: 0.6 }),
   status(49, 'cadence', 'buff', 0.6, {
     description: 'During the channel, allies within 10 m deal 25% more damage [×].',
@@ -120,6 +123,7 @@ export const pointAbilities: AbilityDef[] = [false, true].map((boss) => ({
   id: boss ? 'ai.point.boss' : 'ai.point',
   name: 'Point',
   description: 'Indicate the next pull to the party.',
+  vfx: {cast:'weapon_glow',anim:'thrust',release:'point',impact:'none',color:0xe6be82},
   castTime: boss ? 1.2 : 0.8,
   cooldown: 0,
   range: 30,
@@ -134,27 +138,6 @@ export function registerMechanicAbilities() {
   if (hasAbility('ai.point')) return;
   registerAbilities(mechanicAbilities);
   registerStatuses(mechanicStatuses);
-  registerCustomEffect('mech.hail', (w, c) => {
-    for (const m of w.party()) {
-      const pos = w.nearestWalkable({ x: m.pos.x + w.rng.range(-2, 2), z: m.pos.z + w.rng.range(-2, 2) }, 0.3);
-      w.spawnZone({
-        ownerId: c.caster.id,
-        team: 'hostile',
-        pos,
-        abilityId: c.abilityId,
-        def: { type: 'zone', at: 'aim', shape: circle(1.6), delay: 1.1, duration: 0, onTick: [hit(target, 1.5)] },
-      });
-    }
-  });
-  registerCustomEffect('mech.count', (w, c, params) => {
-    const party = w.party();
-    if (party.filter((m) => vdist(m.pos, c.aimPoint) <= 3 + m.radius).length < Math.min(3, party.length))
-      for (const m of party)
-        w.dealDamage(c.caster.id, m, c.caster.stats.power * Number(params.partyHitPower), {
-          abilityId: c.abilityId,
-          canCrit: false,
-        });
-  });
   registerCustomEffect('mech.wash', (w, c) => {
     const z = w.spawnZone({
       ownerId: c.caster.id,
@@ -179,7 +162,8 @@ export function registerMechanicAbilities() {
           ['MP-078', 'MP-083', 'MP-084', 'MP-085'].includes(getStatus(st.id).pattern ?? ''),
         );
         if (!frays.length) continue;
-        for (const st of frays) w.removeStatus(m, st.id);
+        for (const st of frays) if (w.removeStatus(m, st.id))
+          w.emit({type:'cleansed',srcId:c.caster.id,targetId:m.id,statusId:st.id,abilityId:c.abilityId,pos:{...m.pos}});
         z.shape.radius = (z.shape.radius ?? 3) - 0.6;
         if (z.shape.radius <= 0.5) {
           w.removeZone(z.id);

@@ -21,7 +21,7 @@ import type {
 } from '../core/types';
 import { pointInShape } from '../core/math';
 import { Grid } from './geometry';
-import { createRuntime, type EntityRuntime } from './runtime';
+import { createRuntime, type CastTrace, type EntityRuntime } from './runtime';
 import {
   BOSS_STAGGER_DURATION, CORPSE_TIME, INTERRUPT_LOCKOUT, KNOCK_DECAY, ST_BARED, ST_STAGGERED, QUINTAIN_ID, STAGGER_DECAY, STAGGER_IMMUNITY,
 } from './builtins';
@@ -39,10 +39,10 @@ const HOSTILE_TURN_RATE = 10;
 const PARTY_SEPARATION = 0.2;
 const ELITE_KNOCK_SCALE = 0.3;
 
-interface Scheduled { at: number; seq: number; fn: () => void }
+interface Scheduled { at: number; seq: number; fn: () => void; cast?: CastTrace }
 
 /** Only the cast resolver and its forecast can carry this proof past evasion. */
-type ResolvedDamageOpts = DamageOpts & { unavoidable?: boolean };
+type ResolvedDamageOpts = DamageOpts & { unavoidable?: boolean; incomingYaw?: number; contact?: Vec2 };
 
 export interface DamageResult { dealt: number; absorbed: number; dodged: boolean; killed: boolean }
 
@@ -86,6 +86,20 @@ export class World implements IWorld {
   private resolvingReaction=false;
   /** serial of the effect application currently running (0 = direct API call) */
   currentSerial = 0;
+  currentCast?: CastTrace;
+  private nextCastId = 1;
+  private readonly statusCasts = new WeakMap<StatusInstance, CastTrace>();
+
+  newCast(): CastTrace {
+    return { id: this.nextCastId++, contacted: false };
+  }
+
+  withCast<T>(cast: CastTrace | undefined, resolve: () => T): T {
+    const previous = this.currentCast;
+    this.currentCast = cast;
+    try { return resolve(); }
+    finally { this.currentCast = previous; }
+  }
 
   constructor(layout: DungeonLayout, readonly seed: number, readonly depth=1) {
     this.layout = layout;
@@ -97,6 +111,7 @@ export class World implements IWorld {
   // ───────────── events / scheduling ─────────────
 
   emit(ev: SimEvent): void {
+    if (this.currentCast && !('castId' in ev)) ev.castId = this.currentCast.id;
     this.queue.push(ev);
     this.tickEvents.push(ev);
     for (let i = 0; i < this.listeners.length; i++) this.listeners[i](ev);
@@ -116,7 +131,7 @@ export class World implements IWorld {
   }
   schedule(delay: number, fn: () => void): void {
     const d = Number.isFinite(delay) && delay > 0 ? delay : 0;
-    this.scheduled.push({ at: this.time + d, seq: this.scheduleSeq++, fn });
+    this.scheduled.push({ at: this.time + d, seq: this.scheduleSeq++, fn, cast: this.currentCast });
   }
   announce(msg: Msg, style: 'info' | 'warning' | 'danger' | 'success' | 'boss' = 'info', duration?: number): void {
     this.emit(duration === undefined ? { type: 'announce', msg, style } : { type: 'announce', msg, style, duration });
@@ -453,6 +468,8 @@ export class World implements IWorld {
       inst = { id: statusId, srcId, timeLeft: dur, duration: dur, stacks: Math.min(max, add), tickLeft: interval };
       target.statuses.push(inst);
     }
+    if (this.currentCast) this.statusCasts.set(inst, this.currentCast);
+    else this.statusCasts.delete(inst);
     this.snapshotPeriodic(target, def, src, amountMult, abilityId);
     if(def.onApply&&src)this.applyEffects(src,def.onApply,{target,abilityId:def.id});
     if (def.mods?.length||isGearId(statusId)) this.recomputeStats(target);
@@ -541,7 +558,7 @@ export class World implements IWorld {
         s.tickLeft -= dt*this.timerRate(s.srcId,'status',s.id);
         while (s.tickLeft <= 1e-6 && e.alive && e.statuses.includes(s)) {
           s.tickLeft += periodic.interval;
-          this.periodicTick(e, s, def);
+          this.withCast(this.statusCasts.get(s), () => this.periodicTick(e, s, def));
         }
       }
       if (s.timeLeft <= 1e-6 && e.alive && e.statuses.includes(s)) {
@@ -550,7 +567,7 @@ export class World implements IWorld {
         if (def.onExpire && def.onExpire.length) {
           const applier = s.srcId !== null ? this.byId.get(s.srcId) : undefined;
           const caster = applier && applier.alive ? applier : e;
-          this.applyEffects(caster, def.onExpire, { statusId: s.id, origin: { x: e.pos.x, z: e.pos.z }, aimPoint: { x: e.pos.x, z: e.pos.z }, target: e });
+          this.withCast(this.statusCasts.get(s), () => this.applyEffects(caster, def.onExpire!, { statusId: s.id, origin: { ...e.pos }, aimPoint: { ...e.pos }, target: e }));
         }
       }
     }
@@ -776,6 +793,8 @@ export class World implements IWorld {
     if (preview) return {dealt:hit.hp,absorbed:hit.absorbed,dodged:false,killed:hit.hp>=vitals.hp};
     const r = this.rt(target);
     let absorbed = 0;
+    const from = opts.from ?? src?.pos;
+    const incomingYaw = opts.incomingYaw ?? (from ? Math.atan2(target.pos.x - from.x, target.pos.z - from.z) : undefined);
     let absorbs: Extract<TallySignal, {type:'damage'}>['absorbs'];
     if (target.shield > 0 && r.shields.length) {
       let left = hit.absorbed;
@@ -785,6 +804,8 @@ export class World implements IWorld {
         sh.amount -= take;
         left -= take;
         absorbed += take;
+        if (take > 0) this.emit({ type: 'shieldChange', phase: 'absorb', targetId: target.id,
+          pos: { ...target.pos }, incomingYaw, amount: take, abilityId: sh.abilityId, castId: sh.cast?.id });
         if (this.tracksTally && take > 0) (absorbs ??= []).push({srcId: sh.srcId, abilityId: sh.abilityId, amount: take});
         const giver = sh.srcId !== null ? this.byId.get(sh.srcId) : undefined;
         if (giver) giver.meters.healingDone += take;
@@ -792,7 +813,7 @@ export class World implements IWorld {
       const ended=r.shields.filter(s=>s.amount<=1e-9);
       r.shields = r.shields.filter((s) => s.amount > 1e-9);
       target.shield = r.shields.reduce((a, s) => a + s.amount, 0);
-      for(const sh of ended)this.shieldEnded(target,sh);
+      for(const sh of ended)this.withCast(sh.cast, () => this.shieldEnded(target,sh,'break'));
     }
     let hpLoss=hit.hp;
     if(target.hp>1&&hpLoss>=target.hp&&powerFactor(target,'not-yet')&&avoidable&&this.gear.preventDeath(target)){hpLoss=target.hp-1;}
@@ -823,8 +844,12 @@ export class World implements IWorld {
 
     const ev: SimEvent = {
       type: 'damage', srcId: src ? src.id : null, targetId: target.id, amount: dealt, absorbed, crit, school,
-      pos: { x: target.pos.x, z: target.pos.z }, feel, killed,
+      pos: { x: target.pos.x, z: target.pos.z }, feel, killed, incomingYaw, contact:opts.contact,
     };
+    if (this.currentCast && !opts.dot && (dealt > 0 || absorbed > 0)) {
+      ev.primary = !this.currentCast.contacted;
+      this.currentCast.contacted = true;
+    }
     if (opts.abilityId !== undefined) ev.abilityId = opts.abilityId;
     if (opts.dot) ev.dot = true;
     if (overkill > 0) ev.overkill = overkill;
@@ -953,7 +978,8 @@ export class World implements IWorld {
     return actual;
   }
 
-  private shieldEnded(holder:Entity,shield:import('./runtime').ShieldInstance):void {
+  private shieldEnded(holder:Entity,shield:import('./runtime').ShieldInstance, phase:'break'|'expire'):void {
+    this.emit({ type:'shieldChange', phase, targetId: holder.id, pos:{...holder.pos}, abilityId:shield.abilityId, amount:shield.amount });
     if(!isGearId(shield.abilityId)){this.gear.signal(holder,{kind:shield.amount<=0?'onShieldBroken':'onShieldExpired',ability:shield.abilityId,amount:Math.max(0,shield.amount)});}
     if(!shield.onEnd)return;
     const caster=shield.srcId===null?holder:this.byId.get(shield.srcId);
@@ -964,10 +990,11 @@ export class World implements IWorld {
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount) || !(duration > 0)) return;
     const r = this.rt(target);
     if(srcId!==null&&!isGearId(abilityId))this.gear.signal(this.byId.get(srcId),{kind:'onShieldApplied',ability:abilityId,target});
-    r.shields.push({ amount, timeLeft: duration, srcId, abilityId, onEnd });
+    r.shields.push({ amount, timeLeft: duration, srcId, abilityId, onEnd, cast: this.currentCast });
     // soonest-expiring absorbs first
     r.shields.sort((a, b) => a.timeLeft - b.timeLeft);
     target.shield = r.shields.reduce((a, s) => a + s.amount, 0);
+    this.emit({ type:'shieldChange', phase:'gain', targetId:target.id, pos:{...target.pos}, amount, abilityId });
   }
 
   addThreat(hostile: Entity, srcId: number, amount: number): void {
@@ -1047,7 +1074,7 @@ export class World implements IWorld {
     if (!a) return;
     this.endCircuit(e);
     e.action = null;
-    this.emit({ type: 'abilityEnd', id: e.id, abilityId: a.abilityId });
+    this.emit({ type: 'abilityEnd', id: e.id, abilityId: a.abilityId, castId: a.castId });
   }
   endCircuit(e:Entity):void {
     const r=this.rt(e);if(!r.circuit)return;const origin=r.circuit.origin;r.circuit=undefined;
@@ -1066,7 +1093,7 @@ export class World implements IWorld {
     if (!opts.force && !kickWindow(e, st?.def)) return false;
     const lockout = opts.lockout ?? (opts.force ? 0 : INTERRUPT_LOCKOUT);
     if (st && lockout > 0) st.lockout = Math.max(st.lockout, lockout);
-    this.emit({ type: 'interrupted', id: e.id, abilityId: a.abilityId, byId: opts.byId ?? null });
+    this.emit({ type: 'interrupted', id: e.id, abilityId: a.abilityId, byId: opts.byId ?? null, castId: a.castId });
     this.endAction(e);
     return true;
   }
@@ -1237,7 +1264,7 @@ export class World implements IWorld {
     if (due.length === 0) return;
     this.scheduled = this.scheduled.filter((s) => s.at > this.time + 1e-9);
     due.sort((a, b) => a.at - b.at || a.seq - b.seq);
-    for (const s of due) s.fn();
+    for (const s of due) this.withCast(s.cast, s.fn);
   }
 
   private recover(e: Entity, dt: number): void {
@@ -1252,7 +1279,7 @@ export class World implements IWorld {
       if (r.shields.some((s) => s.timeLeft <= 1e-9)) {
         const ended=r.shields.filter(s=>s.timeLeft<=1e-9);
         r.shields = r.shields.filter((s) => s.timeLeft > 1e-9);
-        for(const sh of ended)this.shieldEnded(e,sh);
+        for(const sh of ended)this.withCast(sh.cast, () => this.shieldEnded(e,sh,'expire'));
       }
       e.shield = r.shields.reduce((a, s) => a + s.amount, 0);
     }
@@ -1392,7 +1419,7 @@ export class World implements IWorld {
     this.emit({ type: 'dash', id: e.id, from, to: { x: to.x, z: to.z }, duration });
     r.knock.x = r.knock.z = 0;
     r.moveVel.x = r.moveVel.z = 0;
-    r.dash = { from, to: { x: to.x, z: to.z }, t: 0, duration: Math.max(0, duration), iframes, onArrive, ctx, serial };
+    r.dash = { from, to: { x: to.x, z: to.z }, t: 0, duration: Math.max(0, duration), iframes, onArrive, ctx, serial, cast: this.currentCast };
     this.deriveFlags(e);
     if (duration <= 0) this.finishDash(e, r);
   }
@@ -1416,7 +1443,7 @@ export class World implements IWorld {
     this.deriveFlags(e);
     if (d.onArrive && d.onArrive.length && e.alive) {
       const ctx: EffectCtx = { ...d.ctx, origin: { x: e.pos.x, z: e.pos.z } };
-      runEffects(this, d.onArrive, ctx, d.serial);
+      this.withCast(d.cast, () => runEffects(this, d.onArrive!, ctx, d.serial));
     }
   }
 

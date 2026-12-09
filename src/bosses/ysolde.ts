@@ -1,3 +1,4 @@
+import {hazardPattern,registerLegacyPatterns} from './hazardPatterns';
 import { earlyExposure } from './kit';
 import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 /**
@@ -10,12 +11,12 @@ import { abilityVisual, abilityTiming } from "../core/abilityConfig";
  *  3 The Still Water: quickened, a wider shard storm, spread marks, a shrinking safe ring and a creeping chill.
  */
 import type { AbilityDef, EnemyDef, ProjectileEffect, StatusDef } from '../core/types';
-import { registerAbilities, registerCustomEffect, registerEnemies, registerStatuses } from '../core/registry';
+import { registerAbilities, registerEnemies, registerStatuses } from '../core/registry';
 import { ADD_BRAIN } from './adds';
-import { arenaOf, livingParty, pressureShare } from './arena';
+import { livingParty, pressureShare } from './arena';
 import { type BossScript, type DeckCard, registerBossBrain } from './brain';
-import { ARENA_WIDE, dmg, hazard, partyWide, primer, scripted, strike, script } from './kit';
-import { ST_SPREAD, ST_STACK, defineHazards, markPlayers, ripple, shrinkRing, tideSweep } from './mechanics';
+import { ARENA_WIDE, dmg, hazard, partyWide, primer, scripted, strike } from './kit';
+import { defineHazards, ripple, shrinkRing, tideSweep } from './mechanics';
 
 export const YSOLDE = 'boss.ysolde';
 const REFLECTION = 'boss.ysolde.add.reflection';
@@ -66,7 +67,7 @@ const abilities: AbilityDef[] = [
       icon: '◌', school: 'frost', tags: ['aoe', 'ring'], feel: 'medium', sfx: 'boss_ripple',
       vfx: abilityVisual('boss.ysolde.ripple') },
     { cooldown: 14, castTime: 0.9, recovery: 0.8, range: 40 },
-    script('boss.ysolde.ripple'),
+    hazardPattern('boss.ysolde.ripple'),
   ),
   {
     id: 'boss.ysolde.hymn', name: 'Hymn of the Deep',
@@ -81,24 +82,25 @@ const abilities: AbilityDef[] = [
       icon: '🌊', school: 'frost', tags: ['aoe', 'sweep'], feel: 'medium', sfx: 'boss_wave',
       vfx: abilityVisual('boss.ysolde.tide') },
     { cooldown: 18, castTime: 1.0, recovery: 0.8, range: 40 },
-    script('boss.ysolde.tide'),
+    hazardPattern('boss.ysolde.tide'),
   ),
   scripted(
     { id: 'boss.ysolde.depths', name: 'Shared Depths', description: 'One player draws down a 170 frost blow per party member after 5 s, split evenly between everyone within 3.5 m. Stack up.',
       icon: '⊕', school: 'frost', tags: ['aoe', 'stack'], feel: 'large', sfx: 'boss_mark',
       vfx: abilityVisual('boss.ysolde.depths') },
     { cooldown: 22, castTime: 0.6, recovery: 0.6, range: 40 },
-    script('boss.ysolde.depths'),
+    hazardPattern('boss.ysolde.depths'),
   ),
   scripted(
     { id: 'boss.ysolde.mark', name: 'Drowning Mark', description: 'Two players are marked: after 5 s each bursts for 115 frost on everyone within 4 m. Spread out.',
       icon: '✴', school: 'frost', tags: ['aoe', 'spread'], feel: 'medium', sfx: 'boss_mark',
       vfx: abilityVisual('boss.ysolde.mark') },
     { cooldown: 20, castTime: 0.6, recovery: 0.6, range: 40 },
-    script('boss.ysolde.mark'),
+    hazardPattern('boss.ysolde.mark'),
   ),
   {
     id: 'boss.ysolde.ring', name: 'Closing Dark', description: 'In the last phase the light shrinks: 60 frost per second outside the safe circle.',
+    vfx: {cast:'none',release:'none',impact:'none'},
     icon: '⭕', school: 'frost', ...abilityTiming('boss.ysolde.ring'), targeting: 'none', telegraph: 'none', tags: ['hazard'], effects: [],
   },
   {
@@ -136,7 +138,7 @@ const hazards = [
     [], { shareTotal: 5.1 }),
   hazard('boss.ysolde.mark.burst', 'boss.ysolde.mark', YSOLDE, 'frost', { kind: 'circle', radius: 4 }, { delay: 5, visual: 'frost_field', follow: true },
     [dmg({ kind: 'target' }, 1.15, 'frost', { feel: 'medium' })]),
-  hazard('boss.ysolde.ring', 'boss.ysolde.ring', YSOLDE, 'frost', { kind: 'ring', inner: 14, outer: 40 }, { delay: 1.5, duration: 7, interval: 0.5, visual: 'frost_field' },
+  hazard('boss.ysolde.ring', 'boss.ysolde.ring', YSOLDE, 'frost', { kind: 'ring', inner: 14, outer: 40 }, { fieldCue:'boundary', delay: 1.5, duration: 7, interval: 0.5, visual: 'frost_field' },
     [dmg({ kind: 'target' }, 0.3, 'frost', { feel: 'none' })]),
 ];
 
@@ -222,13 +224,6 @@ export function registerYsolde(): void {
   registerStatuses(statuses);
   registerEnemies(enemies);
   defineHazards(hazards);
-  registerCustomEffect('boss.ysolde.ripple', (world, ctx) => ripple(world, ctx.caster, RIPPLES));
-  registerCustomEffect('boss.ysolde.tide', (world, ctx) => tideSweep(world, ctx.caster, 'boss.ysolde.tide.band', arenaOf(world, ctx.caster), 5, 0.45));
-  registerCustomEffect('boss.ysolde.depths', (world, ctx) => {
-    markPlayers(world, ctx.caster, 'boss.ysolde.depths.share', 1, ST_STACK);
-  });
-  registerCustomEffect('boss.ysolde.mark', (world, ctx) => {
-    markPlayers(world, ctx.caster, 'boss.ysolde.mark.burst', 2, ST_SPREAD);
-  });
+  registerLegacyPatterns('boss.ysolde');
   registerBossBrain(bossScript);
 }

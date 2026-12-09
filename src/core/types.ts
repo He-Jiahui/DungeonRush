@@ -209,6 +209,7 @@ export interface Binding {
   cap?: number;
 }
 export interface ZoneEffect extends EffectBase {
+  fieldCue?: 'hail'|'boundary';
   bound?: Binding;
   /** Authored wave number of a fixed sequence; presentation only, replicated with the zone. */
   presentationWave?: 1|2|3;
@@ -316,13 +317,47 @@ export interface CustomEffect extends EffectBase {
   params?: Record<string, number | string | boolean>;
 }
 
+export interface GroupCheckEffect extends EffectBase {
+  type: 'groupCheck';
+  radius: number;
+  seats: number;
+  failurePower: number;
+}
+/** Build the casting specialization's own status-backed gauge. */
+export interface GaugeEffect extends EffectBase {
+  type: 'gauge';
+  spec: string;
+  status: string;
+  stacks?: number;
+  bonusTag?: string;
+  atStacks?: {count:number; status:string};
+}
+export type HazardPattern =
+  | { kind:'mark'; hazard:string; count:number; status:string }
+  | { kind:'rain'; impact:string; pool:string; extra:number; extraFromPhase?:number }
+  | { kind:'lanes'; hazard:string; fan:{fromPhase:number; count:number; keepParty:boolean} }
+  | { kind:'rotation'; hazard:string; steps:number; degrees:number; interval:number }
+  | { kind:'bands'; hazards:readonly string[] }
+  | { kind:'crossing'; hazard:string; gap:number; interval:number };
+export interface HazardPatternEffect extends EffectBase {
+  type:'hazardPattern';
+  pattern:HazardPattern;
+}
+export interface PartyZonesEffect extends EffectBase {
+  type: 'partyZones';
+  scatter: number;
+  zone: ZoneEffect;
+}
 export type EffectDef =
   | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect;
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect;
 
 /** context an effect list runs in */
 export interface EffectCtx {
+  /** Travel direction at contact for a moving projectile. */
+  incomingYaw?: number;
+  contact?: Vec2;
   boundBite?: boolean;
   zoneTick?:boolean; detonation?:boolean;
   /** Origin for periodic and expiry effects; ledger-only. */
@@ -459,6 +494,9 @@ export interface AbilityState {
 
 export type ActionPhase = 'windup' | 'channel' | 'recovery';
 export interface ActionState {
+  /** Host-assigned identity, stable from windup through any lingering payload. */
+  castId?: number;
+  pulseIndex?: number;
   abilityId: string;
   phase: ActionPhase;
   /** seconds elapsed in this phase */
@@ -966,7 +1004,13 @@ export interface DungeonLayout {
 
 // ───────────────────────────── events ─────────────────────────────
 
-export type SimEvent =
+export interface FieldCue {
+  kind: NonNullable<ZoneEffect['fieldCue']>;
+  pos: Vec2;
+  radius: number;
+  school: School;
+}
+export type SimEvent = { castId?: number } & (
   | {type:'beatCue';pos:Vec2;note:number}
   | {type:'beatStart';id:string;roomId:string;stream:boolean}
   | {type:'beatResolve';id:string;grade:import('../run/beats/types').BeatGrade}
@@ -977,7 +1021,11 @@ export type SimEvent =
   | { type: 'gatherTell'; pos: Vec2; end?: Vec2; radius: number; duration: number }
   | { type: 'spawn'; id: number }
   | { type: 'despawn'; id: number }
-  | { type: 'damage'; srcId: number | null; targetId: number; amount: number; absorbed: number; crit: boolean; school: School; pos: Vec2; feel: FeelTier; killed: boolean; abilityId?: string; dot?: boolean; overkill?: number }
+  | { type: 'damage'; srcId: number | null; targetId: number; amount: number; absorbed: number; crit: boolean; school: School; pos: Vec2; feel: FeelTier; killed: boolean; abilityId?: string; dot?: boolean; overkill?: number; primary?: boolean; incomingYaw?: number; contact?: Vec2 }
+  | { type: 'abilityPulse'; id: number; abilityId: string; pos: Vec2; index: number }
+  | { type: 'groupChecked'; id: number; abilityId?: string; pos: Vec2; required: number; present: number; radius: number }
+  | { type: 'shieldChange'; phase: 'gain' | 'absorb' | 'break' | 'expire'; targetId: number; pos: Vec2; amount: number; abilityId?: string; incomingYaw?: number }
+  | { type: 'cleansed'; targetId: number; srcId: number; statusId: string; pos: Vec2; abilityId?: string }
   | { type: 'heal'; srcId: number | null; targetId: number; amount: number; crit: boolean; pos: Vec2; abilityId?: string; hot?: boolean }
   | { type: 'dodged'; targetId: number; srcId: number | null; pos: Vec2; how?:'jump' }
   | { type: 'death'; id: number; killerId: number | null; pos: Vec2; team: Team; tier: EnemyTier | null }
@@ -991,12 +1039,12 @@ export type SimEvent =
   | { type: 'statusApplied'; id: number; statusId: string; srcId: number | null; stacks: number; duration: number }
   | { type: 'statusRemoved'; id: number; statusId: string; expired: boolean }
   | { type: 'combo'; srcId: number; targetId: number; primer: string; pos: Vec2 }
-  | { type: 'projectileSpawn'; id: number }
+  | { type: 'projectileSpawn'; id: number; pos?: Vec2 }
   | { type: 'projectileHit'; id: number; targetId: number | null; pos: Vec2 }
-  | { type: 'projectileEnd'; id: number; pos: Vec2 }
-  | { type: 'zoneSpawn'; id: number }
-  | { type: 'zoneArmed'; id: number }
-  | { type: 'zoneEnd'; id: number; triggered?: true }
+  | { type: 'projectileEnd'; id: number; pos: Vec2; reason?: 'entity' | 'terrain' | 'range' | 'landing' }
+  | { type: 'zoneSpawn'; id: number; field?: FieldCue }
+  | { type: 'zoneArmed'; id: number; field?: FieldCue }
+  | { type: 'zoneEnd'; id: number; triggered?: true; field?: FieldCue }
   | { type: 'dash'; id: number; from: Vec2; to: Vec2; duration: number }
   | { type: 'taunt'; id: number; byId: number }
   | { type: 'aggro'; id: number; targetId: number }
@@ -1015,7 +1063,7 @@ export type SimEvent =
   | { type: 'bossPhase'; id: number; phase: number; of: number; defId: string }
   | { type: 'bossDefeated'; id: number; defId: string }
   | { type: 'announce'; msg: Msg; style: 'info' | 'warning' | 'danger' | 'success' | 'boss'; duration?: number }
-  | { type: 'runComplete'; result: RunResult };
+  | { type: 'runComplete'; result: RunResult });
 
 export type SimEventType = SimEvent['type'];
 export type SimEventOf<T extends SimEventType> = Extract<SimEvent, { type: T }>;

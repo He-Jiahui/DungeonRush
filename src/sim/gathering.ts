@@ -178,6 +178,7 @@ export function registerGathering(): void {
   registerAbilities(
     ['call', 'summon'].map((key) => ({
       id: 'mw.' + key,
+      vfx: {cast:'charge_glow',anim:'roar',release:key==='call'?'rallyCall':'summonCall',impact:'none',color:0xe5b183},
       name: key === 'call' ? 'Call for Aid' : 'Summon Allies',
       description:
         key === 'call' ? 'Rallies allies or calls a nearby pack.' : 'Calls reinforcements to marked positions.',

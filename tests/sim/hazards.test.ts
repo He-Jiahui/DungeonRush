@@ -23,6 +23,10 @@ test('projectiles pierce a set number of targets then stop', () => {
   const hitIds = ofType(events, 'damage').map((e) => e.targetId);
   assert.deepEqual(hitIds, [targets[0].id, targets[1].id]);
   assert.deepEqual(credits,[bolt.id,bolt.id]);
+  const castId = ofType(events,'abilityStart')[0].castId;
+  assert.ok(castId);
+  assert.deepEqual(ofType(events,'damage').map(e=>[e.castId,e.primary]), [[castId,true],[castId,false]]);
+  assert.equal(ofType(events,'projectileEnd')[0].reason,'entity');
   assert.equal(ofType(events, 'projectileEnd').length, 1);
   assert.equal(world.projectiles.length, 0);
 });
@@ -40,6 +44,7 @@ test('a wall ends a projectile and runs onExpire at the impact point', () => {
   run(world, 0.6);
   const wallHit = ofType(events, 'projectileHit').find((e) => e.targetId === null);
   assert.ok(wallHit, 'wall hit event');
+  assert.equal(ofType(events,'projectileEnd')[0].reason,'terrain');
   assert.ok(wallHit!.pos.x <= 20 + 1e-6 && wallHit!.pos.x > 19.5);
   assert.ok(ofType(events, 'damage').some((e) => e.targetId === nearWall.id));
   assert.ok(!ofType(events, 'damage').some((e) => e.targetId === beyond.id), 'nothing passes the wall');

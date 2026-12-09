@@ -20,7 +20,7 @@ export const statuses=[
  buff('st.hawk.close','Closing','Your next near attack deals extra damage.',5,{castModifier:{tag:'near',potency:1.3,consume:true}}),
 ];
 const hawkFollowers = [10, 11].map(power => zone(circle(1.8),'self',86400,1,[damage(power,target,[script('hawk.extraRake')])],{followSpeed:12,visual:'hawk_follow',bound:{fiend:'hawk',hold:'heel',cap:1}}));
-const stride=(side:'near'|'far'):EffectDef=>({type:'custom',id:'hawk.stride',params:{side}});
+const stride=(side:'near'|'far'):EffectDef=>({type:'gauge',spec:'hawkreeve.talonstep',status:side==='near'?'st.hawk.open':'st.hawk.close'});
 export const customEffects:Record<string,CustomEffectFn>={
  'hawk.command':delivers({effects: [EMBERLING]}, (w,c)=>{if(c.target)w.commandLeash(c.caster,c.target,c);}),
  'hawk.call':delivers({effects: hawkFollowers}, (w,c)=>{if(w.zones.some(z=>z.ownerId===c.caster.id&&z.abilityId==='hawk.follower'))return;w.applyEffects(c.caster,[hawkFollowers[c.caster.specId==='hawkreeve.skyleash'?1:0]],{...c,abilityId:'hawk.follower'});}),
@@ -32,7 +32,6 @@ export const customEffects:Record<string,CustomEffectFn>={
    if (marked) w.applyStatus(marked,'st.marked',{srcId:c.caster.id});
  },
  'hawk.cliff':delivers({effects:[status('st.hawk.stun')]},(w,c)=>{const hits=w.queryShape({kind:'line',pos:c.origin,yaw:c.yaw,length:30,width:3},e=>e.team!==c.caster.team).sort((a,b)=>Math.hypot(a.pos.x-c.origin.x,a.pos.z-c.origin.z)-Math.hypot(b.pos.x-c.origin.x,b.pos.z-c.origin.z));hits.forEach((t,i)=>w.applyEffects(c.caster,[damage(i===0?420:250),status('st.hawk.stun')],{...c,target:t}));}),
- 'hawk.stride':(w,c,p)=>{if(c.caster.specId==='hawkreeve.talonstep')w.applyStatus(c.caster,p.side==='near'?'st.hawk.open':'st.hawk.close',{srcId:c.caster.id});},
  'hawk.weave':(w,c)=>{const id=w.hasStatus(c.caster,'st.hawk.open')?'st.hawk.close':'st.hawk.open';w.applyStatus(c.caster,id,{srcId:c.caster.id});},
 };
 // Skill catalogue

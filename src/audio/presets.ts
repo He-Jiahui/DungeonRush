@@ -210,6 +210,9 @@ function build(): Map<string, Preset> {
   for (const primer of Object.keys(COMBO_TINT) as Array<keyof typeof COMBO_TINT>) add(P(primer === 'any' ? 'combo' : `combo.${primer}`, 'sfx', comboRecipe(primer), 0.07, CRITICAL, 0.015));
 
   add(P('proj.impact', 'sfx', { layers: [noise('bandpass', 1250, 0.45, env(0.001, 0.045), { q: 1 }), tone('triangle', 410, 0.2, env(0.001, 0.045), { f1: 200 })] }, 0.07, LOW));
+  add(P('proj.terrain', 'sfx', { layers: [noise('highpass', 1600, .45, env(.001,.09)), tone('square',180,.11,env(.001,.04),{f1:80})] }, .08, LOW));
+  add(P('proj.fade', 'sfx', { layers: [noise('bandpass', 900,.19,env(.012,.09),{q:.8}), tone('sine',210,.06,env(.008,.07),{f1:120})] }, .1, LOW));
+  add(P('cast.pulse', 'sfx', { layers: [tone('sine',240,.42,env(.004,.16),{f1:90}),tone('triangle',450,.17,env(.002,.075))] }, .065, NORMAL));
   add(P('zone.armed.hostile', 'sfx', { layers: [noise('lowpass', 420, 0.75, env(0.01, 0.26), { f1: 140 }), tone('sine', 92, 0.5, env(0.005, 0.26), { f1: 54 }), noise('bandpass', 1200, 0.22, env(0.002, 0.1), { q: 3 })] }, 0.1, NORMAL));
   add(P('zone.armed.friendly', 'sfx', { layers: [tone('sine', 660, 0.16, env(0.05, 0.35)), tone('sine', 990, 0.11, env(0.06, 0.35)), noise('highpass', 4500, 0.1, env(0.06, 0.28))] }, 0.12, LOW, 0.02));
   add(P('door.open', 'sfx', { layers: [noise('lowpass', 300, 0.55, env(0.2, 0.3, 0.45), { f1: 650 }), tone('sawtooth', 55, 0.18, env(0.2, 0.3, 0.45), { lp: 220 }), noise('lowpass', 1600, 0.6, env(0.002, 0.15), { at: 0.95 }), tone('sine', 82, 0.5, env(0.002, 0.2), { f1: 48, at: 0.95 })] }, 0.3, NORMAL, 0.03));

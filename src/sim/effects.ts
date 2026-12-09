@@ -4,6 +4,7 @@ import type { Affects, EffectCtx, EffectDef, Entity, ResolvedShape, School, Shap
 import { ST_TAUNTED, INTERRUPT_LOCKOUT } from './builtins';
 import { createProjectile, createZone } from './hazards';
 import { resolveShape } from './shapes';
+import { applyHazardPattern } from '../bosses/hazardPatterns';
 import type { World } from './world';
 
 export function affectsOk(caster: Entity, e: Entity, affects: Affects): boolean {
@@ -139,7 +140,8 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       for (const t of hits.targets) {
         const amount = w.evalScaling(eff.amount, caster, t, school) * mult;
         const res = w.damageInternal(caster, t, amount, {
-          unavoidable: !!warned, school, boundBite:ctx.boundBite, canCrit: eff.canCrit ?? true, abilityId: ctx.abilityId, statusId: ctx.statusId, feel: eff.feel ?? 'small',
+          unavoidable: !!warned, school, incomingYaw:ctx.incomingYaw, contact:t === ctx.target ? ctx.contact : undefined,
+          boundBite:ctx.boundBite, canCrit: eff.canCrit ?? true, abilityId: ctx.abilityId, statusId: ctx.statusId, feel: eff.feel ?? 'small',
           detonation:ctx.detonation,direct:!ctx.zoneTick&&!ctx.statusId, single:eff.unavoidable ? eff.unavoidable === 'marked' : eff.shape.kind==='target',aoeTargets:hits.targets.length,knockback: eff.knockback, from: eff.shape.kind === 'target' ? caster.pos : hits.center,
           stagger: eff.stagger, threatMult: eff.threatMult,
         });
@@ -296,7 +298,8 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
           const s = t.statuses[i];
           const d = getStatus(s.id);
           if (d.kind !== kind || !d.dispellable) continue;
-          w.removeStatusInternal(t, s.id, false);
+          if (!w.removeStatusInternal(t, s.id, false)) continue;
+          w.emit({ type:'cleansed', srcId:caster.id, targetId:t.id, abilityId:ctx.abilityId, statusId:s.id, pos:{...t.pos} });
           if (w.tracksTally) w.emitTally({type:'cleanse', byId:caster.id, targetId:t.id, statusId:s.id});
           removed++;
         }
@@ -362,5 +365,29 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       getCustomEffect(eff.id)(w, ctx, eff.params ?? {});
       return;
     }
+    case 'hazardPattern': return applyHazardPattern(w,caster,eff.pattern);
+    case 'gauge': {
+      if (caster.specId !== eff.spec) return;
+      const bonus = eff.bonusTag && caster.tags.includes(eff.bonusTag) ? 1 : 0;
+      const applied = w.applyStatus(caster,eff.status,{srcId:caster.id,stacks:(eff.stacks ?? 1)+bonus});
+      if (eff.atStacks && applied?.stacks === eff.atStacks.count) w.applyStatus(caster,eff.atStacks.status,{srcId:caster.id});
+      return;
+    }
+    case 'groupCheck': {
+      const party = w.party();
+      const required = Math.min(eff.seats,party.length);
+      const present = party.filter(m => vdist(m.pos,ctx.aimPoint) <= eff.radius + m.radius).length;
+      w.emit({type:'groupChecked',id:caster.id,abilityId:ctx.abilityId,pos:{...ctx.aimPoint},present,required,radius:eff.radius});
+      if (present < required) for (const member of party)
+        w.dealDamage(caster.id,member,caster.stats.power * eff.failurePower,{abilityId:ctx.abilityId,canCrit:false});
+      return;
+    }
+    case 'partyZones':
+      for (const member of w.party()) {
+        const pos = w.nearestWalkable({x:member.pos.x+w.rng.range(-eff.scatter,eff.scatter),
+          z:member.pos.z+w.rng.range(-eff.scatter,eff.scatter)},.3);
+        w.spawnZone({ownerId:caster.id,team:caster.team,pos,abilityId:ctx.abilityId,def:eff.zone});
+      }
+      return;
   }
 }

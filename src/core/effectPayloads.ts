@@ -4,6 +4,7 @@ import type { EffectDef } from './types';
 export function effectPayloads(list: readonly EffectDef[], out: EffectDef[] = []) {
   for (const e of list) {
     out.push(e);
+    if (e.type === 'partyZones') effectPayloads([e.zone],out);
     for (const key of ['onHit', 'onExpire', 'onArrive', 'onTick', 'bonus', 'onEnd'] as const) {
       const children = (e as Partial<Record<typeof key, EffectDef[]>>)[key];
       if (children) effectPayloads(children, out);
