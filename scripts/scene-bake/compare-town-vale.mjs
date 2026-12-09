@@ -23,12 +23,13 @@ let source;
 if(town){
   const stop=baseSource.indexOf('// ------------------------------------------------------------------ player');
   assert.ok(stop>0);
-  source=baseSource.slice(0,stop)+`
+  source=baseSource.slice(0,stop).replace("if ( Q.has( 'ssr' ) ) eng.P.ssr.value", "eng.renderer._animation.stop();\nif ( Q.has( 'ssr' ) ) eng.P.ssr.value")+`
     ${pose}
-    let last=0;window.draw=async(p,t,settle)=>{setLens(eng.camera,p);if(settle){eng.update(t);town.update(eng.camera,t);eng.render();
+    eng.renderer._animation.stop();let last=0,frameIndex=0;window.draw=async(p,t,settle)=>{setLens(eng.camera,p);
+      const frame=eng.renderer._nodes.nodeFrame;frame.frameId=++frameIndex;frame.time=t;frame.deltaTime=Math.max(0,t-last);last=t;eng.renderer.info.frame=frame.frameId;
+      if(settle){eng.update(t);town.update(eng.camera,t);eng.render();
       const mode=town.wait;town.wait='all';await Promise.all([town.baseDone,town.sharp,town.detail,town.tcDone,town.gaoDone]);
       await town.settle(eng.camera,t);town.wait=mode;return;}
-      const frame=eng.renderer._nodes.nodeFrame;frame.update();frame.time=t;frame.deltaTime=Math.max(0,t-last);last=t;eng.renderer.info.frame=frame.frameId;
       eng.update(t);town.update(eng.camera,t);eng.render();};
   }
   main().catch(e=>window.failed=e.stack);`;
@@ -81,10 +82,10 @@ try{
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.addInitScript(()=>{let n=12345;Math.random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);});
-    await page.goto(`http://127.0.0.1:${server.address().port}/${target==='game'?'game':'ref'}?quality=high`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/${target==='game'?'game':'ref'}?quality=high&shot=1`);
     await page.waitForFunction(()=>{if(window.failed)throw Error(window.failed);return typeof window.draw==='function'&&(!window.isReady||window.isReady());},null,{timeout:240000});
     await page.evaluate(p=>window.draw(p,0,true),shot(0));
-    for(let i=0;i<36;i++)await page.evaluate(p=>window.draw(p,0,false),shot(0));
+    for(let i=0;i<(town?96:36);i++)await page.evaluate(p=>window.draw(p,0,false),shot(0));
     for(let i=0;i<frameCount;i++){
       await page.evaluate(({p,t})=>window.draw(p,t,false),{p:shot(i),t:i/24});
       await page.screenshot({path:`${output}/${target}-${i}.png`,timeout:120000});

@@ -20,11 +20,14 @@ export async function createTown(canvas,width,height,quality='high'){
  const bake=await loadBake(base,quality,'town',{stale:false});
  if(!bake)throw Error('LanternTown bake '+loadBake.note);
  const eng=await createLiteEngine({canvas,base,width,height,pixelRatio:1,fov:62,forceWebGL:Q.get('webgl')==='1',bake});
+ // DungeonRush owns animation frames. Three otherwise increments the temporal sample index
+ // between game ticks, even without an animation callback.
+ eng.renderer._animation.stop();
  ${setup}
- const town=new BakedTown(eng,bake,{wait:'near'});
+ const town=new BakedTown(eng,bake,{wait:Q.has('shot')?'all':'near'});
  await town.load(base+'/out/town/town.json',()=>{});
  if(town.data.frame&&Number.isFinite(town.data.frame.water_z))eng.lib.u.tideY.value=town.data.frame.water_z;
- let disposed=false,lastTime=0;
+ let disposed=false,lastTime=0,frameIndex=0;
  return {
   canvas,camera:eng.camera,async settle(t){
    const mode=town.wait;town.wait='all';
@@ -33,7 +36,7 @@ export async function createTown(canvas,width,height,quality='high'){
   },
   resize:(w,h)=>eng.setSize(w,h,1),
   render(t){
-   const frame=eng.renderer._nodes.nodeFrame;frame.update();frame.deltaTime=Math.max(0,t-lastTime);lastTime=t;frame.time=t;eng.renderer.info.frame=frame.frameId;
+   const frame=eng.renderer._nodes.nodeFrame;frame.frameId=++frameIndex;frame.deltaTime=Math.max(0,t-lastTime);lastTime=t;frame.time=t;eng.renderer.info.frame=frame.frameId;
    eng.update(t);town.update(eng.camera,t);eng.render();
   },
   dispose(){
