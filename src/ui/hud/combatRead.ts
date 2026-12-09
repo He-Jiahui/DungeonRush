@@ -1,4 +1,6 @@
 import { castBeats, liveCast, pressureHit } from '../../core/castResponse';
+import { pointInShape } from '../../core/math';
+import { markAftershock } from '../../mechanics/encounterTempo';
 import { modifiedCast } from '../../core/castModifiers';
 import { EQUIPPED_SLOTS, type AbilityDef, type AbilityState, type ISessionView, type ReplicatedEntity, type SlotKey } from '../../core/types';
 import { alreadyCovered, chooseCast, incomingStop, type CastChoice, type IncomingStop } from '../../sim/castAssist';
@@ -6,7 +8,7 @@ import { slotAction } from '../../view/cues';
 
 export interface CastCall extends CastChoice { slot: SlotKey }
 export interface Warning { caster: ReplicatedEntity; member?: ReplicatedEntity; left: number; pulses: number }
-export interface CombatRead { pending: Map<number, IncomingStop>; marked: Set<number>; lanes: [Warning?, Warning?]; counts: [number, number]; call?: CastCall; guard?: SlotKey; ward?: AbilityDef }
+export interface CombatRead { pending: Map<number, IncomingStop>; marked: Set<number>; lanes: [Warning?, Warning?]; counts: [number, number]; call?: CastCall; guard?: SlotKey; ward?: AbilityDef; aftershockIn?: number }
 
 function ready(p: ReplicatedEntity, a: AbilityState, def: AbilityDef) {
   if (!p.alive || p.stunned || (p.silenced && !def.tags?.includes('basic')) || p.statuses.some(s => s.id === 'st.phased') ||
@@ -26,6 +28,14 @@ function preferCall(candidate: CastCall, prior?: CastCall) {
 /** Read once per HUD update. All inputs (including the local aim) are available on a LAN guest. */
 export function readCombat(s: Pick<ISessionView, 'world' | 'player'> & {options: Pick<ISessionView['options'], 'autoplay'>}, bound?: (slot: SlotKey) => boolean): CombatRead {
   const p = s.player, view: CombatRead = { pending: new Map(), marked: new Set(), lanes: [], counts: [0, 0] };
+  if (p.alive) {
+    for (const zone of s.world.zones) {
+      if (zone.team === 'hostile' && zone.abilityId === markAftershock.id && zone.delayLeft > 0 &&
+          pointInShape(zone.shape, p.pos, p.radius)) {
+        view.aftershockIn = Math.min(view.aftershockIn ?? Infinity, zone.delayLeft);
+      }
+    }
+  }
   const casters: ReplicatedEntity[] = [];
   for (const caster of s.world.entities) {
     const a = caster.action;

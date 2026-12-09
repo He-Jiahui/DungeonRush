@@ -776,6 +776,7 @@ export const zhCN = {
   'hud.allyControlSent': '队友正在施放控制',
   'hud.nextPulseCount': '下一跳 {time} 秒 · 剩 {n} 跳',
   'hud.pressureSeconds': '{time} 秒',
+  'hud.leaveAftershock': '移出余震圈',
   'hud.pressureParty': '全队必中',
   'hud.pressureYou': '点名必中：你',
   'hud.pressureAlly': '点名必中：{name}',

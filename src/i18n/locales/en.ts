@@ -771,6 +771,7 @@ export const en = {
   'hud.allyControlSent': 'Ally control on its way',
   'hud.nextPulseCount': 'Next {time} s · {n} left',
   'hud.pressureSeconds': '{time} s',
+  'hud.leaveAftershock': 'Move outside the rune',
   'hud.pressureParty': 'Party-wide hit',
   'hud.pressureYou': 'Marked: you',
   'hud.pressureAlly': 'Marked: {name}',

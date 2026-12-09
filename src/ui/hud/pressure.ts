@@ -1,4 +1,5 @@
 import { liveCast } from '../../core/castResponse';
+import { markAftershock } from '../../mechanics/encounterTempo';
 import { vdist } from '../../core/math';
 import type { ISessionView, SlotKey } from '../../core/types';
 import { t } from '../../i18n';
@@ -29,8 +30,9 @@ function roleAnswer(s: ISessionView, warning: Warning, read: CombatRead, key: (s
 /** Separate lanes stay readable even with an idle lock and a caster off screen. */
 export class PressureWarnings {
   private readonly lanes = [this.row(), this.row()];
+  private readonly aftershock = this.row();
   private readonly otherCast = this.row();
-  readonly el = h('div', { class: 'dr-pressure-warnings', hidden: true }, ...this.lanes.map(l => l.el), this.otherCast.el);
+  readonly el = h('div', { class: 'dr-pressure-warnings', hidden: true }, ...this.lanes.map(l => l.el), this.aftershock.el, this.otherCast.el);
   private row() {
     const who = new Txt(h('b')), answer = new Txt(h('span')), time = new Txt(h('time'));
     return { who, answer, time, el: h('div', { class: 'dr-pressure-warning', hidden: true },
@@ -62,6 +64,12 @@ export class PressureWarnings {
       this.otherCast.answer.set(stopLabel(call.rank, keyLabel(call.slot)));
       this.otherCast.time.set(t('hud.pressureSeconds', { time: Math.max(0, a.duration - a.t).toFixed(1) }));
     }
-    show(this.el, read.lanes.some(Boolean) || !!offFrame);
+    show(this.aftershock.el, read.aftershockIn !== undefined);
+    if (read.aftershockIn !== undefined) {
+      this.aftershock.who.set(abilityName(markAftershock.id));
+      this.aftershock.answer.set(t('hud.leaveAftershock'));
+      this.aftershock.time.set(t('hud.pressureSeconds', { time: read.aftershockIn.toFixed(1) }));
+    }
+    show(this.el, read.lanes.some(Boolean) || !!offFrame || read.aftershockIn !== undefined);
   }
 }
