@@ -50726,7 +50726,7 @@ function buildOutpost(gfx, opts) {
   return level;
 }
 
-return { OUTPOST_OUTER_PALISADES, OUTPOST_OUTER_PALISADE_GAPS, buildOutpost };
+return { outpostHeight, OUTPOST_OUTER_PALISADES, OUTPOST_OUTER_PALISADE_GAPS, buildOutpost };
 })();
 
 const __m326_world_courtyard_js = (function(){
@@ -51126,7 +51126,7 @@ function buildCourtyard(gfx, opts) {
   return level;
 }
 
-return { buildCourtyard };
+return { yardHeight, buildCourtyard };
 })();
 
 const __m328_gc_room_cavern_lake_a_js = (function(){
@@ -54139,6 +54139,10 @@ return {
   buildGoblinCaves: __m327_world_goblin_caves_js.buildGoblinCaves,
   buildHuangquan: __m241_world_huangquan_js.buildHuangquan,
   buildYanluo: __m323_world_yanluo_js.buildYanluo,
+  outpostHeight: __m325_world_outpost_js.outpostHeight,
+  yardHeight: __m326_world_courtyard_js.yardHeight,
+  huangquanHeight: __m241_world_huangquan_js.huangquanHeight,
+  yanluoHeight: __m323_world_yanluo_js.yanluoHeight,
   createWitcher: __m53_character_js.createWitcher,
   createGoblin: __m53_character_js.createGoblin,
   createKit: __m230_world_kit_js.createKit,

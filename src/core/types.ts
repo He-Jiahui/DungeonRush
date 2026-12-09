@@ -19,7 +19,7 @@ export const SIM_DT = 1 / 60;
 
 // ───────────────────────────── basic ─────────────────────────────
 
-export interface Vec2 { x: number; z: number }
+export interface Vec2 { x: number; z: number; /** Replicated foot elevation on a native multi-storey map. */ y?:number }
 
 export type Team = 'party' | 'hostile';
 export type Role = 'tank' | 'dps' | 'healer';
@@ -334,6 +334,13 @@ export interface GaugeEffect extends EffectBase {
   bonusTag?: string;
   atStacks?: {count:number; status:string};
 }
+/** Re-evaluate source marks and current health when the parent hit actually settles. */
+export interface SelectPartyEffect extends EffectBase {
+  type:'selectParty';
+  select:{kind:'linked';status:string}|{kind:'lowestHealth';range:number};
+  requireCasterStatus?:string;
+  effects:EffectDef[];
+}
 export type HazardPattern =
   | { kind:'mark'; hazard:string; count:number; status:string }
   | { kind:'rain'; impact:string; pool:string; extra:number; extraFromPhase?:number }
@@ -353,7 +360,7 @@ export interface PartyZonesEffect extends EffectBase {
 export type EffectDef =
   | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect;
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect;
 
 /** context an effect list runs in */
 export interface EffectCtx {
@@ -1070,6 +1077,11 @@ export type SimEvent = { castId?: number; simTick?: number; simTime?: number } &
 
 export type SimEventType = SimEvent['type'];
 export type SimEventOf<T extends SimEventType> = Extract<SimEvent, { type: T }>;
+export interface RestoredCast {
+  event: SimEventOf<'abilityStart' | 'abilityRelease'>;
+  /** Seconds since the authoritative event, on the simulation clock. */
+  age: number;
+}
 
 export type UseCheck = 'ok' | 'cooldown' | 'cost' | 'busy' | 'cc' | 'range' | 'noTarget' | 'dead' | 'locked' | 'unknown';
 
@@ -1687,6 +1699,7 @@ export interface WorldView
     'time' | 'tick' | 'layout' | 'projectiles' | 'zones' | 'isWalkable' | 'nearestWalkable' | 'lineOfSight' | 'raycast'
   > {
   renderPosition?(id: number): (Vec2 & { yaw: number }) | undefined;
+  readonly restoredCasts?: readonly RestoredCast[];
   readonly entities: ReplicatedEntity[];
   getEntity(id: number): ReplicatedEntity | undefined;
   party(includeDowned?: boolean): ReplicatedEntity[];

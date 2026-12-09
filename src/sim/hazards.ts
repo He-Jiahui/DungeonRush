@@ -1,4 +1,4 @@
-import type { EffectCtx, EffectDef, Entity, Projectile, ProjectileSpec, Team, Vec2, Zone, ZoneSpec } from '../core/types';
+import type { EffectCtx, EffectDef, Entity, Projectile, ProjectileSpec, ResolvedShape, Team, Vec2, Zone, ZoneSpec } from '../core/types';
 import { clearFollowerBody, followerSlot } from '../core/follower';
 import { angleDiff, damp, turnToward, vdist, yawTo } from '../core/math';
 import { affectsOk, finishTaunt, runEffects } from './effects';
@@ -81,7 +81,7 @@ export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, seria
   const def = spec.def;
   const yaw = finiteOr(spec.yaw ?? 0, 0);
   const pos = { x: spec.pos.x, z: spec.pos.z };
-  const shape = resolveShape(def.shape, pos, yaw, pos, null) ?? { kind: 'circle' as const, pos, yaw, radius: 1 };
+  const shape:ResolvedShape = resolveShape(def.shape, pos, yaw, pos, null) ?? { kind: 'circle', pos, yaw, radius: 1 };
   if(owner?.stats.reach){if(shape.radius)shape.radius*=1+owner.stats.reach;if(shape.outer)shape.outer*=1+owner.stats.reach;if(shape.inner)shape.inner*=1+owner.stats.reach;}
   const duration=Math.max(0,def.duration)*(1+(owner?.stats.linger??0));
   const delay = Math.max(0, def.delay ?? 0);
@@ -203,8 +203,11 @@ function stepProjectile(w: World, p: Projectile, m: HazardMeta, dt: number): voi
       p.vel.z = sdz * sub / travel * speed;
     }
     const next = { x: ax + dx, z: az + sdz };
-    if (!w.isWalkable(next, 0)) {
-      w.grid.furthest(ax, az, dx, sdz, 0, p.pos);
+    const length=Math.hypot(dx,sdz);
+    const wall=w.grid.source?.ray(p.pos,Math.atan2(dx,sdz),length);
+    if (wall!==undefined ? wall<length : !w.isWalkable(next, 0)) {
+      if(wall===undefined)w.grid.furthest(ax, az, dx, sdz, 0, p.pos);
+      else {p.pos.x=ax+dx*(wall/length);p.pos.z=az+sdz*(wall/length);}
       w.emit({ type: 'projectileHit', id: p.id, targetId: null, pos: { x: p.pos.x, z: p.pos.z } });
       endProjectile(w, p, m, 'terrain');
       return;

@@ -36,6 +36,10 @@ export interface SourceRig {
   dispose():void;
 }
 export interface SourceLibrary {
+  outpostHeight(x:number,z:number):number;
+  yardHeight(x:number,z:number):number;
+  huangquanHeight(x:number,z:number):number;
+  yanluoHeight(x:number,z:number):number;
   createHud(uiRoot:HTMLElement):import('../../src/ui/hud/greywolf').SourceHud;
   CFG:{camera:{dist:number;pitchInitial:number;sensitivity:number;pitchMin:number;pitchMax:number}};
   createCameraRig(context:object):SourceCamera;
@@ -56,7 +60,17 @@ export interface SourceLibrary {
   buildGoblinCaves(gfx:SourceGfx,size:number):SourceLevel;
 }
 export interface SourcePhysics {
-  raycast(origin:Vector3,dir:Vector3,maxDist:number):{point:Vector3}|null;
+  raycast(origin:Vector3,dir:Vector3,maxDist:number):{point:Vector3;t:number}|null;
+  groundAt(x:number,z:number,ceiling:number):{y:number};
+  lineClear(a:Vector3,b:Vector3,sight:boolean):boolean;
+  capsuleFree(feet:Vector3,radius:number,height:number,stepHeight:number):boolean;
+  moveCapsule(feet:Vector3,velocity:Vector3,dt:number,options:{radius:number;height:number;stepHeight:number}):{grounded:boolean;hitWall:boolean};
+  buildNav(options:object):SourceNav;
+}
+export interface SourceNav {
+  nearest(point:Vector3,out?:Vector3):Vector3|null;
+  findPath(a:Vector3,b:Vector3):Vector3[]|null;
+  componentOf(point:Vector3):number;
 }
 export interface SourceCamera {
   yaw:number;

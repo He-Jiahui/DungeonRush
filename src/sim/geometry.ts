@@ -1,4 +1,5 @@
 import type { DungeonLayout, Vec2 } from '../core/types';
+import {greyWolfPhysics,type GreyWolfPhysics} from '../physics/greywolf';
 
 const EPS = 1e-7;
 
@@ -7,7 +8,8 @@ const EPS = 1e-7;
  * All functions are allocation-light; positions are never mutated in place unless documented.
  */
 export class Grid {
-  constructor(readonly layout: DungeonLayout) {}
+  readonly source:GreyWolfPhysics|null;
+  constructor(readonly layout: DungeonLayout) {this.source=greyWolfPhysics(layout);}
 
   private cellX(x: number): number {
     return Math.floor((x - this.layout.origin.x) / this.layout.cell);
@@ -27,6 +29,7 @@ export class Grid {
     const x = pos.x;
     const z = pos.z;
     if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
+    if(this.source)return this.source.walkable(pos,radius);
     if (radius <= 0) return !this.solidAt(this.cellX(x), this.cellZ(z));
     const L = this.layout;
     const size = L.cell;
@@ -95,11 +98,13 @@ export class Grid {
 
   lineOfSight(a: Vec2, b: Vec2): boolean {
     if (!Number.isFinite(a.x + a.z + b.x + b.z)) return false;
+    if(this.source)return this.source.sight(a,b);
     return this.traverse(a.x, a.z, b.x, b.z) < 0;
   }
 
   raycast(pos: Vec2, yaw: number, maxDist: number): number {
     if (!Number.isFinite(pos.x + pos.z + yaw) || !(maxDist > 0)) return 0;
+    if(this.source)return this.source.ray(pos,yaw,maxDist);
     const bx = pos.x + Math.sin(yaw) * maxDist;
     const bz = pos.z + Math.cos(yaw) * maxDist;
     const hit = this.traverse(pos.x, pos.z, bx, bz);
@@ -129,9 +134,10 @@ export class Grid {
    * Moves a circle by delta with wall sliding. Sub-steps keep every step shorter than half the body (and half a
    * cell), so even 60 m/s knockback cannot skip a one-cell wall. Mutates pos. Returns which axes were blocked.
    */
-  moveCircle(pos: Vec2, dx: number, dz: number, radius: number): { blockedX: boolean; blockedZ: boolean } {
+  moveCircle(pos: Vec2, dx: number, dz: number, radius: number, dt?:number): { blockedX: boolean; blockedZ: boolean } {
     const result = { blockedX: false, blockedZ: false };
     if (!Number.isFinite(dx) || !Number.isFinite(dz)) return result;
+    if(this.source)return this.source.move(pos,dx,dz,radius,dt);
     const len = Math.hypot(dx, dz);
     if (len < 1e-9) return result;
     const maxStep = Math.max(0.05, Math.min(radius > 0 ? radius : 0.25, this.layout.cell) * 0.5);
@@ -164,6 +170,10 @@ export class Grid {
 
   /** closest walkable point for a circle of radius, searched outward ring by ring over cell centres */
   nearestWalkable(pos: Vec2, radius = 0): Vec2 {
+    if(this.source && Number.isFinite(pos.x+pos.z)){
+      const snapped=this.source.nearest(pos,radius);
+      if(snapped)return snapped;
+    }
     const L = this.layout;
     const px = Number.isFinite(pos.x) ? pos.x : L.spawn.x;
     const pz = Number.isFinite(pos.z) ? pos.z : L.spawn.z;

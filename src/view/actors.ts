@@ -737,7 +737,7 @@ export class ActorManager {
       const bossish = e.tier === 'elite' || e.tier === 'miniboss' || e.tier === 'boss';
       const pose = world.renderPosition?.(e.id);
       if (pose) { v.prevX = v.currX = pose.x; v.prevZ = v.currZ = pose.z; v.prevYaw = v.currYaw = pose.yaw; }
-      v.gy = this.ground(v.prevX + (v.currX - v.prevX) * a, v.prevZ + (v.currZ - v.prevZ) * a);
+      v.gy = e.pos.y ?? this.ground(v.prevX + (v.currX - v.prevX) * a, v.prevZ + (v.currZ - v.prevZ) * a);
       v.update(e, this.looks, a, simDt, realDt, bossish,this.low,world.layout.dungeonId);
 
       if (e.dashing || v.uniforms.uSurface.value.y===OVERLAY.phased) {

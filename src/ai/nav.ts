@@ -6,6 +6,7 @@
  */
 import { isFiniteVec } from '../core/math';
 import type { DungeonLayout, Entity, INav, IWorld, Vec2 } from '../core/types';
+import {greyWolfPhysics,type GreyWolfPhysics} from '../physics/greywolf';
 
 export const NAV_TUNING = {
   /** replan when the goal moved further than this since the last plan (m) */
@@ -124,6 +125,7 @@ interface AgentNav {
 }
 
 export class GridNav implements INav {
+  private readonly source:GreyWolfPhysics|null;
   readonly layout: DungeonLayout;
   private readonly cols: number;
   private readonly rows: number;
@@ -148,6 +150,7 @@ export class GridNav implements INav {
 
   constructor(layout: DungeonLayout) {
     this.layout = layout;
+    this.source=greyWolfPhysics(layout);
     this.cols = layout.cols;
     this.rows = layout.rows;
     this.cell = layout.cell > 0 ? layout.cell : 1;
@@ -189,6 +192,7 @@ export class GridNav implements INav {
   }
   /** true when a circle of radius r at (x, z) overlaps no solid cell */
   circleClear(x: number, z: number, r: number): boolean {
+    if(this.source)return this.source.walkable({x,z},r);
     const cell = this.cell;
     const c0 = Math.floor((x - r - this.ox) / cell);
     const c1 = Math.floor((x + r - this.ox) / cell);
@@ -212,6 +216,7 @@ export class GridNav implements INav {
   }
   /** true when a corridor of half-width r along a→b crosses no solid cell */
   segmentClear(a: Vec2, b: Vec2, r: number = NAV_TUNING.clearance): boolean {
+    if(this.source)return this.source.segment(a,b,r);
     const dx = b.x - a.x;
     const dz = b.z - a.z;
     const len = Math.hypot(dx, dz);
@@ -266,6 +271,7 @@ export class GridNav implements INav {
     this.dirty = false;
     this.doorState = this.layout.doors.map((d) => d.open);
     this.version++;
+    if(this.source)return;
     const { cols, rows } = this;
     const solid = this.layout.solid;
     // An open cell touches a wall if any of its eight neighbours is solid (or outside the grid).
@@ -313,6 +319,7 @@ export class GridNav implements INav {
 
   reachable(from: Vec2, to: Vec2): boolean {
     if (!isFiniteVec(from) || !isFiniteVec(to)) return false;
+    if(this.source)return this.source.reachable(from,to);
     this.refresh();
     const s = this.snapCell(from);
     const g = this.snapCell(to);
@@ -321,6 +328,7 @@ export class GridNav implements INav {
 
   findPath(from: Vec2, to: Vec2): Vec2[] | null {
     if (!isFiniteVec(from) || !isFiniteVec(to)) return null;
+    if(this.source)return this.source.path(from,to);
     this.refresh();
     const s = this.snapCell(from);
     const g = this.snapCell(to);

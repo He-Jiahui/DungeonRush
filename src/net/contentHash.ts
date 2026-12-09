@@ -22,13 +22,14 @@ import { deathLimitFor } from '../run/scaling';
 import { en } from '../i18n/locales/en';
 import { zhCN } from '../i18n/locales/zh-CN';
 import { contentManifest } from '../i18n/content';
+import sourceCollisionVersion from '../../assets/greywolf/collision-version.json';
 installContent();
 // A post-clear interact can now spend a thread on field aid.
 export const RULES_REVISION = 13;
 export const rulesFingerprint = (revision = RULES_REVISION) =>
   hashString(
     JSON.stringify([
-      revision,
+      revision,sourceCollisionVersion,
       encounterTempo,
       PARTY_SEATS,
       SEAT_DEFAULTS,

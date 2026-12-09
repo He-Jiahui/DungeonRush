@@ -18,6 +18,8 @@ const entries = {
   buildOutpost: '__m325_world_outpost_js', buildCourtyard: '__m326_world_courtyard_js',
   buildMine: '__m316_world_mine_js', buildGoblinCaves: '__m327_world_goblin_caves_js',
   buildHuangquan: '__m241_world_huangquan_js', buildYanluo: '__m323_world_yanluo_js',
+  outpostHeight:'__m325_world_outpost_js', yardHeight:'__m326_world_courtyard_js',
+  huangquanHeight:'__m241_world_huangquan_js', yanluoHeight:'__m323_world_yanluo_js',
   createWitcher: '__m53_character_js', createGoblin: '__m53_character_js',
   createKit: '__m230_world_kit_js', installProps: '__m231_world_props_js',
   ymStoneLantern: '__m234_youming_parts_js', ymStele: '__m234_youming_parts_js', disposeTree: '__m142_world_geo_js',
@@ -36,6 +38,8 @@ function replaceOnce(text, from, to) {
   return text.replace(from, () => to);
 }
 const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source]) => {
+  if(id===entries.outpostHeight)source=replaceOnce(source,'return { OUTPOST_OUTER_PALISADES,','return { outpostHeight, OUTPOST_OUTER_PALISADES,');
+  if(id===entries.yardHeight)source=replaceOnce(source,'return { buildCourtyard };','return { yardHeight, buildCourtyard };');
   if (id === '__m39_theme_js') {
     return replaceOnce(source, "resolveTheme(typeof window === 'undefined' ? null : window)", 'theme');
   }

@@ -231,8 +231,7 @@ export class World implements IWorld {
     for (const e of this.entities) {
       if (this.grid.isWalkable(e.pos, e.radius)) continue;
       const p = this.grid.nearestWalkable(e.pos, e.radius);
-      e.pos.x = p.x;
-      e.pos.z = p.z;
+      Object.assign(e.pos,p);
     }
   }
 
@@ -1152,8 +1151,7 @@ export class World implements IWorld {
     if (e.alive) return;
     if (pos) {
       const p = this.grid.nearestWalkable(pos, e.radius);
-      e.pos.x = p.x;
-      e.pos.z = p.z;
+      Object.assign(e.pos,p);
     }
     e.alive = true;
     e.downed = false;
@@ -1167,8 +1165,7 @@ export class World implements IWorld {
 
   teleport(e: Entity, pos: Vec2, yaw?: number): void {
     const p = this.grid.nearestWalkable(pos, e.radius);
-    e.pos.x = p.x;
-    e.pos.z = p.z;
+    Object.assign(e.pos,p);
     if (yaw !== undefined && Number.isFinite(yaw)) e.yaw = yaw;
     const r = this.rt(e);
     r.dash = null;
@@ -1307,8 +1304,7 @@ export class World implements IWorld {
         }
         if (!Number.isFinite(e.pos.x) || !Number.isFinite(e.pos.z)) {
           const p = this.grid.nearestWalkable(e.homePos, e.radius);
-          e.pos.x = p.x;
-          e.pos.z = p.z;
+          Object.assign(e.pos,p);
         }
         continue;
       }
@@ -1385,10 +1381,9 @@ export class World implements IWorld {
       const dz = (r.moveVel.z + r.knock.z) * dt;
       if (!this.grid.isWalkable(e.pos, e.radius)) {
         const p = this.grid.nearestWalkable(e.pos, e.radius);
-        e.pos.x = p.x;
-        e.pos.z = p.z;
+        Object.assign(e.pos,p);
       }
-      const hit = this.grid.moveCircle(e.pos, dx, dz, e.radius);
+      const hit = this.grid.moveCircle(e.pos, dx, dz, e.radius,dt);
       if (hit.blockedX) {
         r.knock.x = 0;
         r.moveVel.x = 0;
