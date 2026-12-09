@@ -9,6 +9,7 @@ import type {
   RunOptions,
   RunState,
   SimEvent,
+  RestoredCast,
   Vec2,
 } from '../core/types';
 import { Grid } from '../sim/geometry';
@@ -25,6 +26,7 @@ function update<T extends { id: number }>(map: Map<number, T>, rows: Rows<T>) {
   }
 }
 export class ReplicaWorld extends Grid implements WorldView {
+  restoredCasts?: readonly RestoredCast[];
   tick = 0;
   time = 0;
   private retired = new Map<number, { entity: ReplicatedEntity; tick: number }>();
@@ -83,6 +85,7 @@ export class ReplicaWorld extends Grid implements WorldView {
   }
   apply(s: Snapshot, at: number) {
     if (s.full) {
+      this.restoredCasts = s.restoredCasts ?? [];
       this.ids.clear();
       this.fields.clear();
       this.shots.clear();

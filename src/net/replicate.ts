@@ -7,7 +7,9 @@ import {
   type Zone,
   type RunState,
   type SimEvent,
+  type RestoredCast,
 } from '../core/types';
+import { castHistory } from './castHistory';
 import type { WireLayout } from './protocol';
 import { TallyWriter, type TallyWire } from './tallyWire';
 // Permanent statuses use Infinity. Preserve them across JSON without reserving a player-visible string.
@@ -33,6 +35,7 @@ export interface Snapshot {
   doors: boolean[];
   retired: ReplicatedEntity[];
   events: SimEvent[];
+  restoredCasts?: RestoredCast[];
 }
 type Cache = Map<string, unknown>;
 function changed(cache: Cache, key: string, value: unknown) {
@@ -92,6 +95,7 @@ export class Writer {
         retired.push(Object.fromEntries(replicatedKeys.map((k) => [k, actor[k]])) as unknown as ReplicatedEntity);
     this.born.clear();
     const full = force || !this.state.size;
+    const history = castHistory(s.world);
     if (full) {
       this.state.clear();
       this.ents = new Table();
@@ -116,6 +120,7 @@ export class Writer {
     const tally = s.tally ? this.tallyWriter.snap(s.tally,s.world.tick,full) : undefined;
     return {
       full,
+      ...(full ? {restoredCasts: history.at(s.world.time)} : {}),
       ...(tally ? { tally } : {}),
       retired,
       tick: s.world.tick,
