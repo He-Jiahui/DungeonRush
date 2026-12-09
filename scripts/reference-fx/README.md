@@ -16,7 +16,7 @@
 
 `ReferenceCasts` 从本地模拟和联机事件接收施法者、施法序号、朝向和落点。原作 `AbilityManager` 驱动模型、材质、粒子、灯光、地面痕迹和完整时间线。已有读条与打断逻辑驱动引导状态，原版光束在正式释放点结束蓄力。重连时根据权威快照中的阶段和经过时间恢复演出。
 
-五组 GLSL 特效挂入场景。两组 TSL 特效通过 Three.js r185.1 的 WebGL2 节点后端绘制，使用地下城当前颜色与深度缓冲。GLB、程序化纹理、Rock030 石材和原作 HDR 随游戏分包。各法术首次用到的源码、模型和材质按需加载。[发布来源与校验值](../../public/hd/fx-native/sources.json)
+五组 GLSL 特效通过原版 Three.js r185.1 的 WebGLRenderer 绘制，两组 TSL 特效使用同版本的 WebGL2 节点后端。两种绘制都复用地下城当前颜色与深度缓冲。GLB、程序化纹理、Rock030 石材和原作 HDR 随游戏分包。各法术首次用到的源码、模型和材质按需加载。[发布来源与校验值](../../public/hd/fx-native/sources.json)
 
 ## 构建与验证
 
@@ -34,3 +34,5 @@ node --import tsx --test tests/view/reference-casts.test.ts
 node scripts/reference-fx/check-native.mjs
 node scripts/reference-fx/check-native.mjs mage.ss.trailing mage.ss.well mage.hf.ult
 ```
+
+`node scripts/reference-fx/compare-native.mjs` 直接加载七个源工程的能力类，在同台浏览器内先后捕获两次原作和一次 DungeonRush 正式施法，使用相同种子、摄像机轨迹与 1/60 秒步长。结果写入 `playtest-out/native-casts/comparisons/index.html`。每招提供并排动画、无损关键帧、原始 PNG 序列，以及以原作重复采样误差为基准的 RGB 差分。运行前先完成全量 `check-native.mjs`，并在本机 Python 环境安装 Pillow。

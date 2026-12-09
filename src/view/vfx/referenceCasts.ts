@@ -42,19 +42,21 @@ export function referenceLifetime(id:string) {
 }
 interface LiveCast {
   id:string; actor:number; castId?:number; channel:boolean; placement:string; group:THREE.Group;
-  stage?:SourceSpell; elapsed:number; stopped:boolean; released:boolean; duration:number; tail:number;
+  stage?:SourceSpell; elapsed:number; stopped:boolean; released:boolean; duration:number;
   recalled?:boolean;
 }
 export class ReferenceCasts {
   private readonly casts = new Set<LiveCast>();
   private readonly nodes = new SourceNodePass();
+  private readonly glsl = new SourceNodePass(false);
   private readonly surface = new THREE.Mesh(new THREE.BufferGeometry(),
     new THREE.MeshBasicMaterial({ transparent:true, colorWrite:false, depthWrite:false }));
   private readonly size = new THREE.Vector2();
   private clock = 0;
   private frame = -1;
   private restored?:WorldView['restoredCasts'];
-  constructor(private parent:THREE.Object3D, private ground:GroundFn, _clarity:ClarityGovernor) {
+  constructor(private parent:THREE.Object3D, private ground:GroundFn, _clarity:ClarityGovernor,
+    private viewCamera?:THREE.PerspectiveCamera) {
     this.surface.geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0,0,0,0,0,0],3));
     this.surface.frustumCulled = false;
     this.surface.renderOrder = 2000;
@@ -65,17 +67,17 @@ export class ReferenceCasts {
       this.frame = renderer.info.render.frame;
       renderer.getDrawingBufferSize(this.size);
       const nodeStages:SourceSpell[] = [];
+      const glslStages:SourceSpell[] = [];
       for (const cast of this.casts) {
         const stage = cast.stage;
         if (!stage) continue;
-        if (stage.source.nodeRenderer) {
-          stage.root.matrix.copy(cast.group.matrixWorld);
-          stage.root.matrixAutoUpdate = false;
-          stage.root.matrixWorldNeedsUpdate = true;
-          nodeStages.push(stage);
-        }
+        stage.root.matrix.copy(cast.group.matrixWorld);
+        stage.root.matrixAutoUpdate = false;
+        stage.root.matrixWorldNeedsUpdate = true;
+        (stage.source.nodeRenderer ? nodeStages : glslStages).push(stage);
         stage.view(camera,this.size.x,this.size.y);
       }
+      this.glsl.render(renderer,camera,glslStages);
       this.nodes.render(renderer,camera,nodeStages);
     };
   }
@@ -124,7 +126,7 @@ export class ReferenceCasts {
       if (current.released===released) current.elapsed = Math.max(current.elapsed,age);
       if (released && !current.released) {
         current.released=true; current.elapsed=age; current.duration=referenceLifetime(current.id);
-        current.group.position.set(at.x,this.ground(at.x,at.z)+.025,at.z);
+        current.group.position.set(at.x,this.ground(at.x,at.z),at.z);
         current.group.rotation.y=ev.yaw;
       }
       return;
@@ -132,11 +134,11 @@ export class ReferenceCasts {
     const ability = getAbility(ev.abilityId);
     const group = new THREE.Group();
     group.name = `Reference cast ${ev.abilityId}`;
-    group.position.set(at.x,this.ground(at.x,at.z)+.025,at.z);
+    group.position.set(at.x,this.ground(at.x,at.z),at.z);
     group.rotation.y = ev.yaw;
     group.userData.source = `${source.family}/${source.key}`;
     const cast:LiveCast = {id:ev.abilityId, actor:ev.id, castId:ev.castId, group, channel:!!ability.channel,
-      elapsed:age, stopped:false, released, placement:source.placement, duration:released?referenceLifetime(ev.abilityId):ev.castTime,tail:0};
+      elapsed:age, stopped:false, released, placement:source.placement, duration:released?referenceLifetime(ev.abilityId):ev.castTime};
     this.parent.add(group);
     this.casts.add(cast);
     if (!this.surface.parent) this.parent.add(this.surface);
@@ -144,9 +146,10 @@ export class ReferenceCasts {
     void loadSourceSpell(source.family,source.key).then(lib => {
       if (cast.stopped) return;
       const root = new THREE.Group();
-      (lib.nodeRenderer ? this.nodes.scene : group).add(root);
+      (lib.nodeRenderer ? this.nodes.scene : this.glsl.scene).add(root);
       if (lib.nodeRenderer) this.nodes.scene.environment = lib.environment;
-      cast.stage = new SourceSpell(lib,root);
+      cast.stage = new SourceSpell(lib,root,cast.castId ?? cast.actor);
+      if(this.viewCamera) cast.stage.view(this.viewCamera,this.size.x || 1,this.size.y || 1);
       cast.stage.start(source.placement === 'line' ? Math.max(ability.range,1.5) : 0);
       if (settings.reduceFlash && lib.lib.frame.uGlobalGlow) lib.lib.frame.uGlobalGlow.value = .38;
       this.seek(cast);
@@ -157,14 +160,13 @@ export class ReferenceCasts {
     const charge = stage.family==='linear' && stage.key==='beam' ? stage.source.lib.settings.beam.charge : 0;
     const target = cast.released ? charge+cast.elapsed : charge*Math.min(.999,cast.elapsed/cast.duration);
     while(stage.elapsed + 1e-6 < target) {
-      const dt=Math.min(1/30,target-stage.elapsed);
+      const dt=Math.min(1/60,target-stage.elapsed);
       if (!cast.recalled && stage.elapsed>=cast.duration) {
         cast.recalled=true;
         if (stage.effect?.recall) stage.effect.recall();
         else stage.effect?.dismiss?.();
       }
-      if (!stage.advance(dt,this.clock-target+stage.elapsed+dt)) cast.tail += dt;
-      if (cast.tail>=1.5) {this.remove(cast);return;}
+      if (!stage.advance(dt,this.clock-target+stage.elapsed+dt)) {this.remove(cast);return;}
     }
   }
   update(dt:number, world:WorldView, settings:Settings) {
@@ -177,7 +179,7 @@ export class ReferenceCasts {
       cast.elapsed += dt;
       if (!cast.released || cast.placement === 'self') {
         const p = world.getEntity(cast.actor)?.pos;
-        if (p) cast.group.position.set(p.x,this.ground(p.x,p.z)+.025,p.z);
+        if (p) cast.group.position.set(p.x,this.ground(p.x,p.z),p.z);
       }
       const stage = cast.stage;
       if (!stage) {
@@ -185,13 +187,14 @@ export class ReferenceCasts {
         continue;
       }
       const frame = stage.source.lib.frame;
+      if(this.viewCamera) stage.view(this.viewCamera,this.size.x || 1,this.size.y || 1);
       if (frame.uGlobalGlow) frame.uGlobalGlow.value = settings.reduceFlash ? .38 : 1;
       this.seek(cast);
     }
   }
   reset() { for (const cast of this.casts) this.remove(cast); this.restored=undefined; }
   dispose() {
-    this.reset(); this.nodes.dispose(); this.surface.removeFromParent();
+    this.reset(); this.nodes.dispose(); this.glsl.dispose(); this.surface.removeFromParent();
     this.surface.geometry.dispose(); this.surface.material.dispose();
   }
 }

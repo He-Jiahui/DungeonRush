@@ -64,9 +64,13 @@ try {
   const errors=[];
   page.on('response',r=>{if(r.status()>=400) console.error('HTTP',r.status(),r.url());});
   page.on('pageerror',e=>errors.push(e.stack));
-  page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,1000));}});
+  page.on('console',m=>{
+    if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,1000));}
+    else if(m.type()==='warning' && /INVALID_(?:VALUE|OPERATION|ENUM)/.test(m.text()))console.warn(m.text().slice(0,700));
+  });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.check);
   const only=process.argv.slice(2);
+  const report=only.length?`check-${only.join('-')}.json`:'check.json';
   const results=[], failures=[];
   await mkdir('playtest-out/native-casts',{recursive:true});
   for(const [family,list] of Object.entries(casts))for(const [key,id] of list){
@@ -80,7 +84,7 @@ try {
       assert.ok(result.retired,id+' did not retire within 30 seconds');
       assert.equal(result.glError,0,id);assert.equal(errors.length,0,errors.join('\n').slice(0,1600));
     } catch(error) {failures.push([id,String(error),errors]);console.error(id,String(error).slice(0,800));}
-    await writeFile('playtest-out/native-casts/check.json',JSON.stringify({results,failures},null,2));
+    await writeFile('playtest-out/native-casts/'+report,JSON.stringify({results,failures},null,2));
   }
   assert.equal(failures.length,0,failures.map(f=>f[0]).join(', '));
 } finally {await browser.close();server.close();}

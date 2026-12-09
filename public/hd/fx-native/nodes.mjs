@@ -1,1 +1,1 @@
-import{d as e}from"./shared-aj37eggx.mjs";import"./shared-oi4whogj.mjs";export{e as WebGPURenderer};
+import{d as e}from"./shared-ph37lbn4.mjs";import"./shared-cu5uwfsb.mjs";export{e as WebGPURenderer};

@@ -56,7 +56,7 @@ for (const kind of ['color','normal','roughness','ao']) {
   source.extended.assets[path] = {file,sha256:sha(bytes)};
 }
 inputs.engine = `
-  export { Scene, Group, Matrix4, Vector3, Vector2, CatmullRomCurve3, DataTexture, HemisphereLight,
+  export { Scene, Group, Matrix4, Vector3, Vector2, CatmullRomCurve3, DataTexture, HemisphereLight, WebGLRenderer,
     DirectionalLight, EquirectangularReflectionMapping, LinearSRGBColorSpace, NoToneMapping } from 'three';
   export { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   export { HDRLoader } from 'three/addons/loaders/HDRLoader.js';`;

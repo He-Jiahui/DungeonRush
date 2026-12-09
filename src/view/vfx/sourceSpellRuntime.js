@@ -36,14 +36,38 @@ const silent = () => {};
 const far = new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);
 far.needsUpdate = true;
 
+// The source modules use Math.random for geometry and particle emission. Run their synchronous
+// work with a cast-local stream so other players' casts and asynchronous loading don't advance it.
+export class SpellRandom {
+  constructor(seed) { this.seed = seed|0; }
+  random = () => {
+    this.seed = (Math.imul(this.seed,1664525)+1013904223) >>> 0;
+    return this.seed/4294967296;
+  };
+  run(fn) {
+    const previous = Math.random;
+    try { Math.random=this.random; return fn(); }
+    finally { Math.random=previous; }
+  }
+}
+
 // One reusable source stage per overlapping cast. Its local origin is the spell's point on the floor.
 // Source code that explicitly sets y=0 therefore also works on bridges and elevated combat rooms.
 export class SourceSpell {
-  constructor(source, group) {
+  elapsed = 0;
+  constructor(source, group, seed) {
     const {engine, lib, models, family, key} = source;
     this.source = source;
     this.root = group;
     this.camera = new THREE.PerspectiveCamera();
+    this.rng = new SpellRandom(seed);
+    this.rng.run(()=>this.createSystems(lib,group,models));
+    this.origin = new engine.Vector3();
+    this.forward = new engine.Vector3(0,0,1);
+    this.family = family; this.key = key;
+    this.inverse = new THREE.Matrix4();
+  }
+  createSystems(lib,group,models) {
     this.particles = new lib.ParticleEngine(group);
     this.lights = new lib.LightPool(group);
     this.decals = new lib.DecalSystem(group);
@@ -60,12 +84,11 @@ export class SourceSpell {
     this.manager = new lib.AbilityManager({scene:group,camera:this.camera,environment,models,
       particles:this.particles,lights:this.lights,decals:this.decals,bursts:this.bursts,fissures:this.fissures,
       shake:{add:silent,rumble:silent},flash:{trigger:silent},isShowcase:()=>true});
-    this.origin = new engine.Vector3();
-    this.forward = new engine.Vector3(0,0,1);
-    this.family = family; this.key = key;
-    this.inverse = new THREE.Matrix4();
   }
   start(distance) {
+    this.rng.run(()=>this.spawn(distance));
+  }
+  spawn(distance) {
     const {engine} = this.source;
     if (this.family === 'avatar') {
       const curve = new engine.CatmullRomCurve3([this.origin.clone(), new engine.Vector3(0,0,distance/2),new engine.Vector3(0,0,distance)]);
@@ -86,6 +109,9 @@ export class SourceSpell {
     if (frame.uCameraFar) frame.uCameraFar.value = camera.far;
   }
   advance(dt,time) {
+    return this.rng.run(()=>this.step(dt,time));
+  }
+  step(dt,time) {
     const {frame} = this.source.lib;
     frame.uTime.value = time;
     if (frame.uDelta) frame.uDelta.value = dt;
@@ -99,7 +125,8 @@ export class SourceSpell {
     for (const entry of this.lights.lights) entry.light.visible = entry.inUse || entry.light.intensity > .01;
     if (!this.source.nodeRenderer) this.root.traverse(o => { if (o.layers.mask === 2) o.layers.enable(0); });
     this.elapsed += dt;
-    return this.manager.active.length > 0;
+    return this.manager.active.length > 0 || this.bursts.active.length > 0 || this.decals.active.length > 0
+      || this.fissures?.active.length > 0 || this.particles.countLive(time) > 0;
   }
   dispose() {
     this.manager.dispose(); this.particles.dispose(); this.decals.dispose(); this.bursts.dispose();
@@ -116,11 +143,14 @@ export class SourceSpell {
 // attachments already populated by the dungeon renderer. Map the backend's screen framebuffer
 // to the current dungeon target while leaving the spell's own offscreen passes untouched.
 export class SourceNodePass {
-  constructor() {
+  constructor(nodes=true) {
+    this.nodes = nodes;
     this.scene = new THREE.Scene();
-    this.scene.add(new THREE.HemisphereLight(0xefefff,0x635978,1.4));
-    const sun = new THREE.DirectionalLight(0xffeacf,2);
-    sun.position.set(7,12,5); this.scene.add(sun);
+    if(nodes) {
+      this.scene.add(new THREE.HemisphereLight(0xefefff,0x635978,1.4));
+      const sun = new THREE.DirectionalLight(0xffeacf,2);
+      sun.position.set(7,12,5); this.scene.add(sun);
+    }
     this.viewport = new THREE.Vector4();
     this.scissor = new THREE.Vector4();
     this.camera = new THREE.PerspectiveCamera();
@@ -129,10 +159,13 @@ export class SourceNodePass {
     if (this.initializing || this.renderer) return;
     const gl = host.getContext();
     const methods = new Map();
-    const context = new Proxy(gl,{get:(target,key) => {
+    const context = new Proxy(gl,{set:(target,key,value)=>Reflect.set(target,key,value,target),get:(target,key) => {
       // The parent renderer owns this context and may outlive many dungeon sessions.
       if (key === 'getExtension') return name => name === 'WEBGL_lose_context' ? null : gl.getExtension(name);
       if (key === 'bindFramebuffer') return (point, fb) => gl.bindFramebuffer(point,fb ?? this.framebuffer ?? null);
+      if (key === 'drawBuffers') return buffers => gl.drawBuffers(
+        this.framebuffer && buffers.includes(gl.BACK) ? buffers.map(b=>b===gl.BACK?gl.COLOR_ATTACHMENT0:b) : buffers);
+      if (key === 'readBuffer') return buffer => gl.readBuffer(this.framebuffer && buffer===gl.BACK ? gl.COLOR_ATTACHMENT0 : buffer);
       const value = Reflect.get(target,key,target);
       if (typeof value !== 'function') return value;
       if (!methods.has(key)) methods.set(key,value.bind(target));
@@ -142,14 +175,14 @@ export class SourceNodePass {
     renderer.autoClear = false;
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
-    this.initializing = renderer.init().then(() => {
+    this.initializing = Promise.resolve(renderer.init?.()).then(() => {
       if (this.disposed) { renderer.dispose(); return; }
       this.renderer = renderer;
     }).catch(error => { this.error = error; console.error('Source spell node renderer',error); });
   }
   render(host, camera, stages) {
     if (!stages.length || this.error) return;
-    this.init(host,stages[0].source.nodeRenderer);
+    this.init(host,this.nodes ? stages[0].source.nodeRenderer : stages[0].source.engine.WebGLRenderer);
     const renderer = this.renderer;
     if (!renderer) return;
     const gl = host.getContext();
@@ -162,8 +195,10 @@ export class SourceNodePass {
       // Both renderers cache WebGL state. Reset the host and renew the r185 backend state at the boundary.
       host.resetState();
       gl.bindFramebuffer(gl.FRAMEBUFFER,this.framebuffer);
-      const backend = renderer.backend;
-      backend.state = new backend.state.constructor(backend);
+      if(this.nodes) {
+        const backend = renderer.backend;
+        backend.state = new backend.state.constructor(backend);
+      } else renderer.resetState();
       if (renderer.domElement.width !== bounds[2] || renderer.domElement.height !== bounds[3])
         renderer.setSize(bounds[2],bounds[3],false);
       this.camera.copy(camera,false);
