@@ -208,7 +208,8 @@ export function selectSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): v
     if (ev.simTick !== undefined) action.simTick = ev.simTick;
     if (ev.simTime !== undefined) action.simTime = ev.simTime;
     if (ev.castId !== undefined) action.castId = ev.castId;
-    if (ev.type === 'abilityPulse') action.pulseIndex = ev.index;
+    const pulse=ev.pulseIndex ?? (ev.type==='abilityPulse' ? ev.index : undefined);
+    if (pulse!==undefined) action.pulseIndex=pulse;
   }
 }
 

@@ -166,6 +166,7 @@ export class FxSystem {
   private readonly fragments:ImpactFragments;
   private readonly nativeTimeline:ReferenceTimeline;
   private readonly releasedCasts=new Map<number,number>();
+  private readonly pulseRecipients=new Map<number,{index:number;targets:Set<number>}>();
   private focus = { x: 0, z: 0 };
   private hits = new Map<string, number>();
   private hitTick = -1;
@@ -307,6 +308,7 @@ export class FxSystem {
     this.fragments.reset();
     this.nativeTimeline.reset();
     this.releasedCasts.clear();
+    this.pulseRecipients.clear();
     for (const t of this.timed) t.alive = false;
     this.delayed.clear();
     this.braceTick.clear();
@@ -419,6 +421,22 @@ export class FxSystem {
     const world = this.world;
     if (!world) return;
     this.referenceCasts.handle(ev, world, this.playerId, this.d.settings());
+    if(ev.castId!==undefined && ev.pulseIndex!==undefined) {
+      const id=ev.type==='damage' && (ev.amount>0 || ev.absorbed>0) ? ev.targetId :
+        ev.type==='heal' && ev.amount>0 ? ev.targetId : ev.type==='statusApplied' ? ev.id : undefined;
+      if(id!==undefined){
+        let beat=this.pulseRecipients.get(ev.castId);
+        if(beat?.index!==ev.pulseIndex){
+          beat={index:ev.pulseIndex,targets:new Set()};this.pulseRecipients.set(ev.castId,beat);
+        }
+        const actor=this.d.actors.get(id);
+        if(actor && !beat.targets.has(id)){
+          beat.targets.add(id);
+          const tint=ev.type==='damage'?SCHOOL_COLOR[ev.school]:ev.type==='heal'?HEAL_COLOR:FRIENDLY_TEAL;
+          this.shell(actor.x,actor.chestY(),actor.z,.77*actor.scale,tint,.23,true,this.d.settings().reduceFlash?.26:.74);
+        }
+      }
+    }
     const A = this.d.add;
     const N = this.d.norm;
     A.priority = 6;
@@ -694,6 +712,7 @@ export class FxSystem {
         this.release(ev);
         break;
       case 'abilityEnd': {
+        if(ev.castId!==undefined)this.pulseRecipients.delete(ev.castId);
         this.nativeTimeline.stop(ev.castId);
         if(ev.castId!==undefined && this.releasedCasts.get(ev.id)===ev.castId){
           this.releasedCasts.delete(ev.id);

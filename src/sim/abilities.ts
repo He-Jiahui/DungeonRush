@@ -374,11 +374,13 @@ export function advanceActions(w: World, dt: number): void {
           w.applyEffects(e,[{type:'dash',direction:'toTarget',distance:def.circuit.radius*2,duration:0,through:true,iframes:true}],{target,yaw:a.yaw});
         }
         const effects = def.channelEffects;
-        if (effects?.length) w.withCast(r.cast, () => {
-          a.pulseIndex = (a.pulseIndex ?? 0) + 1;
-          w.emit({ type:'abilityPulse', id:e.id, abilityId:def.id, index:a.pulseIndex, pos:{...e.pos} });
-          runEffects(w, effects, effectCtx(w, e, a), w.newSerial());
-        });
+        if (effects?.length) {
+          const index = a.pulseIndex = (a.pulseIndex ?? 0) + 1;
+          w.withCast(r.cast, () => {
+            w.emit({ type:'abilityPulse', id:e.id, abilityId:def.id, index, pos:{...e.pos} });
+            runEffects(w, effects, effectCtx(w, e, a), w.newSerial());
+          },index);
+        }
       }
       if (e.action === a && e.alive && a.t >= a.duration - 1e-9){w.endCircuit(e);toRecovery(w, e, def, a);}
     } else if (a.t >= a.duration - 1e-9) {

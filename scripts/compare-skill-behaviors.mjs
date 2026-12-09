@@ -43,7 +43,7 @@ function run(m,id,spec,variant){
     world.step(m.SIM_DT);
     for(const e of world.drainEvents()){
       if(!['damage','heal','statusApplied','statusRemoved','abilityRelease','abilityEnd','interrupted','zoneSpawn','zoneArmed','zoneEnd'].includes(e.type))continue;
-      const {castId,simTick,simTime,primary,incomingYaw,contact,field,...outcome}=e;
+      const {castId,simTick,simTime,pulseIndex,primary,incomingYaw,contact,field,...outcome}=e;
       events.push([world.tick,outcome]);
     }
   }

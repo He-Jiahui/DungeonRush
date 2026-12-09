@@ -94,6 +94,7 @@ export class World implements IWorld {
   /** serial of the effect application currently running (0 = direct API call) */
   currentSerial = 0;
   currentCast?: CastTrace;
+  private currentPulse?: number;
   private nextCastId = 1;
   private readonly statusCasts = new WeakMap<StatusInstance, CastTrace>();
 
@@ -101,11 +102,13 @@ export class World implements IWorld {
     return { id: this.nextCastId++, contacted: false };
   }
 
-  withCast<T>(cast: CastTrace | undefined, resolve: () => T): T {
+  withCast<T>(cast: CastTrace | undefined, resolve: () => T, pulse?:number): T {
     const previous = this.currentCast;
+    const previousPulse = this.currentPulse;
     this.currentCast = cast;
+    this.currentPulse = pulse ?? (cast===previous ? previousPulse : undefined);
     try { return resolve(); }
-    finally { this.currentCast = previous; }
+    finally { this.currentCast = previous; this.currentPulse = previousPulse; }
   }
 
   constructor(layout: DungeonLayout, readonly seed: number, readonly depth=1) {
@@ -122,6 +125,7 @@ export class World implements IWorld {
     if (TIMED_COMBAT_EVENTS.has(ev.type)) {
       ev.simTick = this.tick;
       ev.simTime = this.time;
+      if(this.currentPulse!==undefined && this.currentCast?.id===ev.castId)ev.pulseIndex=this.currentPulse;
     }
     this.queue.push(ev);
     this.tickEvents.push(ev);

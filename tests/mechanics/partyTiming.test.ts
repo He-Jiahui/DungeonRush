@@ -79,6 +79,7 @@ test('a stopped Dirge produces one settled pulse and no sound event for the canc
   const events=w.drainEvents().filter(e=>e.castId===id);
   assert.deepEqual(events.filter(e=>e.type==='abilityPulse').map(e=>e.index),[1]);
   assert.deepEqual(events.filter(e=>e.type==='damage').map(e=>e.targetId),[player.id,ally.id]);
+  assert.deepEqual(events.filter(e=>e.type==='damage').map(e=>e.pulseIndex),[1,1]);
   assert.equal(events.filter(e=>e.type==='interrupted').length,1);
 });
 

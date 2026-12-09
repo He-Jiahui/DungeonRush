@@ -10,7 +10,7 @@ const report=['# 技能演出前后对照','','种子 242，960 × 540，30 fps�
   '| 场景 | 画质 | 帧数 | 基线 | 改造后 | 结算记录 |','|---|---|---:|---|---|---|'];
 function gameplay(events){
   return events.filter(e=>!['shieldChange','cleansed','abilityPulse'].includes(e.type)).map(e=>{
-    const {castId,simTick,simTime,incomingYaw,primary,contact,field,reason,...original}=e;
+    const {castId,simTick,simTime,pulseIndex,incomingYaw,primary,contact,field,reason,...original}=e;
     // The updated collision event locates first tangency rather than the end of the flight substep.
     if(e.type==='projectileHit'||e.type==='projectileSpawn')delete original.pos;
     return original;
