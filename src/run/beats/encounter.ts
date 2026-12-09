@@ -1,10 +1,11 @@
 import { changePier } from '../standingStones';
 import { getNav } from '../../ai/nav';
 import { call } from './casts';
-import { vdist, yawTo } from '../../core/math';
+import { vdist, vlerp, yawTo } from '../../core/math';
 import { getBlueprint } from '../dungeons';
 import { chalkAt, onPatch } from '../roadFloors';
 import { Parts, near, task, travel } from './parts';
+import { pledgeLabel } from './interact';
 import { BossRoom } from './wrappers';
 import type { Entity, SimEvent } from '../../core/types';
 import type { MsgKey } from '../../i18n/types';
@@ -106,8 +107,20 @@ export class BeatRoom extends BossRoom {
     }
     for (const x of a) {
       x.anchor = { x: x.x, z: x.z };
-      if (x.kind !== 'zone' && x.kind !== 'watch' && this.room !== 'belfry')
-        Object.assign(x, this.w.nearestWalkable(x, 0.65));
+      if (x.kind !== 'zone' && x.kind !== 'watch' && this.room !== 'belfry') {
+        const clearance = 0.65;
+        let point = this.w.nearestWalkable(x, clearance);
+        if (type === 'pledge' && (point.x !== x.x || point.z !== x.z)) {
+          // A wagon or shrine can cover the authored point. Put its station on the walk-in side
+          // at the same clearance, so approaching the prop does not leave the prompt behind it.
+          const toEntry = vdist(x, this.h.entry);
+          if (toEntry > 0) {
+            const nearFace = vlerp(x, this.h.entry, Math.min(1, vdist(x, point) / toEntry));
+            point = this.w.nearestWalkable(nearFace, clearance);
+          }
+        }
+        Object.assign(x, point);
+      }
     }
     if (this.room === 'cloisters' && this.s.pockets.includes('way-mark'))
       this.live.path = [
@@ -157,6 +170,9 @@ export class BeatRoom extends BossRoom {
       for (const [i, p] of this.presses) {
         if (s.pledge !== undefined) break;
         s.pledge = i;
+        // Pledges finish the choice without grading a room or awarding a thread token.
+        this.count(1, 1);
+        this.finished = true;
         a.forEach((x) => (x.done = true));
         w.emit({ type: 'pledgeChosen', id: this.spec.id, choice: i, hero: p.id });
         w.announce(
@@ -164,7 +180,7 @@ export class BeatRoom extends BossRoom {
             key: 'beat.choose',
             params: {
               name: p.name,
-              choice: { label: `beat.${s.info.thread!.id}.pledge${i}` as import('../../i18n/types').LabelKey },
+              choice: { label: pledgeLabel(s.info.thread!.id, i) },
             },
           },
           'success',

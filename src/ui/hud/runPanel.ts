@@ -1,4 +1,5 @@
 import {pips} from '../beatLabels';
+import { pledgeLabel } from '../../run/beats/interact';
 import {glyph,symbol} from '../glyphs';
 import { iconArt } from '../iconArt';
 import { getBlueprint } from '../../run/dungeons';
@@ -111,7 +112,14 @@ export class RunPanel {
     this.thread.set(run.info.thread?tr(run.info.thread.label)+' '+pips(run.threadTokens):'');
     const live=beat&&!beat.grade&&beat.meter.max>0;show(this.beatMeter.el,!!live&&!beat.hideMeter);this.beatMeter.fill.style.background='#d8f27a';if(live)this.beatMeter.set(beat.meter.value/beat.meter.max);
     show(this.notch,!!live&&beat.meter.centre!==undefined);if(live&&beat.meter.centre!==undefined){const span=beat.meter.tolerance??0;this.notch.style.left=100*(beat.meter.centre-span)/beat.meter.max+'%';this.notch.style.width=200*span/beat.meter.max+'%'}
-    this.beatRead.set(live?(beat.hideMeter?'—':Math.floor(beat.meter.value)+'/'+Math.ceil(beat.meter.max))+(beat.notes?.length?' · '+beat.notes.map(i=>i+1).join(' '):''):'');
+    let reading = '';
+    if (live) {
+      reading = beat.hideMeter ? '—' : Math.floor(beat.meter.value) + '/' + Math.ceil(beat.meter.max);
+      if (beat.type === 'pledge' && run.pledge !== undefined)
+        reading += ' · ' + tr('beat.pledgeSelected', { choice: tr(pledgeLabel(run.info.thread!.id, run.pledge)) });
+      if (beat.notes?.length) reading += ' · ' + beat.notes.map(i => i + 1).join(' ');
+    }
+    this.beatRead.set(reading);
     const t = readTimer(run.timeLimit, run.elapsed, run.penalty);
     const sec = Math.floor(t.remaining);
     if (sec !== this.lastSecond) {

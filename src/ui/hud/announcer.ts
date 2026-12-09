@@ -2,6 +2,7 @@
  * Announcements: a prioritised banner queue (announce events by style), boss name / phase cards, toasts (waves, rooms,
  * checkpoints) and short combat callouts (combo, dodge, interrupt). All timing is real time.
  */
+import type { MsgKey } from '../../i18n/types';
 import type { UiCtx } from '../context';
 import { h, show } from '../dom';
 
@@ -11,7 +12,7 @@ const MAX_QUEUE = 6;
 const MAX_TOASTS = 3;
 const TOAST_LIFE = 3.5;
 
-interface BannerReq { text: string; sub: string; style: BannerStyle; duration: number }
+interface BannerReq { key?: MsgKey; text: string; sub: string; style: BannerStyle; duration: number }
 interface Live { el: HTMLElement; life: number }
 
 export class Announcer {
@@ -58,8 +59,16 @@ export class Announcer {
     this.callouts = [];
   }
 
-  announce(text: string, style: BannerStyle, duration = 2.7, sub = ''): void {
-    const req: BannerReq = { text, sub, style, duration: Math.max(1, Math.min(8, Number.isFinite(duration) ? duration : 2.7)) };
+  dismiss(key: MsgKey): void {
+    this.queue = this.queue.filter(req => req.key !== key);
+    if (this.current?.key === key) {
+      this.current = null;
+      show(this.banner, false);
+    }
+  }
+
+  announce(text: string, style: BannerStyle, duration = 2.7, sub = '', key?: MsgKey): void {
+    const req: BannerReq = { key, text, sub, style, duration: Math.max(1, Math.min(8, Number.isFinite(duration) ? duration : 2.7)) };
     // a more urgent message pre-empts the one on screen; equal or lower priority waits its turn
     if (this.current && PRIORITY[style] > PRIORITY[this.current.style]) {
       this.queue.unshift(this.current);

@@ -209,8 +209,12 @@ export class Hud {
         case 'bossDefeated':
           a.announce(tr('hud.falls', { value: renderMsg({content:'boss',id:ev.defId,field:'name'}) }), 'success', 3);
           break;
+        case 'pledgeChosen':
+          // The choice banner supersedes the instruction, even if another banner suspended it.
+          a.dismiss('beat.banner');
+          break;
         case 'announce':
-          a.announce(renderMsg(ev.msg), ev.style, ev.duration);
+          a.announce(renderMsg(ev.msg), ev.style, ev.duration, '', 'key' in ev.msg ? ev.msg.key : undefined);
           break;
         case 'waveStart':
           a.toast(tr('hud.waveOf', { wave: ev.wave, of: ev.of }), 'bad');

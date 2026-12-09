@@ -20,6 +20,8 @@ export const zhCN = {
   "beat.horn": "呼唤兽群",
   "beat.hobble": "给公牛上绊索",
   "beat.pledge": "选择",
+  "beat.pledgePrompt": "选择：{choice}",
+  "beat.pledgeSelected": "已选：{choice}",
   "beat.thread.rooms": "{thread}：{value}/4 · {rooms}",
   "beat.thread.ember": "熄灭的炉口可避开熔渣。",
   "beat.thread.reliq": "每道钟声都能在圣所的柱上挂起一口钟。",
