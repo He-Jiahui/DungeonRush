@@ -174,7 +174,7 @@ export const roadContent = {
   "ability:e.rafterbat.rafterswarm.name": "群蝠扑袭",
   "ability:e.rafterbat.rafterswarm.description": "沿标出的路径飞扑。",
   "ability:boss.cinderhorn.1.name": "烙铁冲锋",
-  "ability:boss.cinderhorn.1.description": "沿标出的路径冲锋。",
+  "ability:boss.cinderhorn.1.description": "冲锋前离开标出的路径。烬角冲锋落空时会力竭，受到的伤害提高 30%。",
   "ability:boss.cinderhorn.2.name": "铁角横扫",
   "ability:boss.cinderhorn.2.description": "大范围横扫并击退敌人。",
   "ability:boss.cinderhorn.signature.name": "驱赶",

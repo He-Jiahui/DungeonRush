@@ -2,9 +2,10 @@ import { gzipSync } from 'node:zlib';
 import { pagesEntry } from '../../scripts/pages-entry.mjs';
 import { astraFiles } from '../../scripts/astra-files.mjs';
 import {sceneFiles} from '../../scripts/scene-files.mjs';
+import { hdIndex } from '../../scripts/hd-packs.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import icons from '../../assets/icons/manifest.json';
@@ -16,6 +17,10 @@ test('Pages verifier rejects absolute links, sourcemaps and unlisted art assets 
   t.after(() => rm(root, { recursive: true, force: true }));
   for (const dir of ['build', 'LICENSES', 'sfx', 'scenes', 'assets', 'assets/icons', 'astra']) await mkdir(join(root, dir));
   const html = '<meta name="robots" content="noindex"><link href="./build/main.js">';
+  const hd = await hdIndex();
+  await mkdir(join(root, 'hd'));
+  for (const id of Object.keys(hd.packs)) await cp(join('public/hd', id), join(root, 'hd', id), { recursive:true });
+  await writeFile(join(root, 'hd/index.json'), JSON.stringify(hd));
   for (const [file, body] of Object.entries({
     'assets/icons/manifest.json': JSON.stringify(icons),
     ...Object.fromEntries(astraFiles.map(path => [path, 'art fixture'])),

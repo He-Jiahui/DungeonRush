@@ -24,5 +24,6 @@ await writeFile(
 );
 const zip = resolve(root + '.zip');
 await rm(zip, { force: true });
-execFileSync('zip', ['-X', '-q', '-r', zip, name], { cwd: 'dist-lan' });
+if (process.platform === 'win32') execFileSync('tar.exe', ['-a', '-cf', zip, name], { cwd: 'dist-lan' });
+else execFileSync('zip', ['-X', '-q', '-r', zip, name], { cwd: 'dist-lan' });
 console.log(zip);

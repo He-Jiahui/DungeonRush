@@ -66,6 +66,12 @@ function progress(b: LiveBeat): string {
 }
 
 export function taskReadout(run: RunState, hero: Hero, key: string) {
+  const defense = run.bastion;
+  if (defense && vdistSq(hero.pos, defense.core) <= 18 ** 2) {
+    const title = t('bastion.title');
+    if (defense.phase === 'ready') return { title, job: t('bastion.start', { key: key || t('input.interact') }), readout: '', fraction: undefined };
+    if (defense.phase === 'active') return { title, job: t('bastion.live', { hp: defense.integrity, wave: defense.wave, remaining: defense.remaining }), readout: '', fraction: defense.integrity / 100 };
+  }
   const b = currentTask(run);
   let title = t('beat.guide.objective'), job = renderMsg(run.objective), readout = '';
   let fraction: number | undefined;

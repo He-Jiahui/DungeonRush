@@ -145,3 +145,25 @@ The final-boss skull is from Kenney Board Game Icons (https://kenney.nl/assets/b
 CC0 1.0. See LICENSES/CC0-Kenney-Board-Game-Icons.txt.
 
 Astra illustrations: generated for DungeonRush through Niuma. These are original project art, not third-party or CC0 assets. Source and generation records are in assets/generated/astra/MANIFEST.json; runtime crops and hashes are in assets/astra-runtime/provenance.json.
+
+Reference ports and optional HD packs
+-------------------------------------
+The Drove Road treeline additionally samples StarKnightt/golden-line at 956bb2fe3ecd.
+High-quality stone geometry comes from MeltTheManual/stonehenge-solstice at fa8720e58d43;
+Tallowgate court details from zalo/LanternTown at 35caee91a7f8; waterfall detail from
+Leonxlnx/unsung-vale at 9f61b0d80b18. See the source-specific MIT notices in section 4.
+
+The optional spell packs adapt source presets and spell renderings by mohamedachrefelouafi
+from AvatarCastingAbilitiesThreeJS (4f8bb5a03bdb), HandCastAbilityThreeJS (3431252f7ad8),
+LinearAbiltyCastingThreeJS (97f1de19617e), LinearAbiltyCastingExtendedThreeJS (8c377c886ac2),
+LinearAbilityExtThreeJS (bf58757ab9b6), VFXPlaygroundGen2ThreeJS (1cbd239b918f), and
+VFXPlayground2Gen2ThreeJS (71133a7df710). The Vesperblade motion cues adapt the
+SoldierThirdPersonThreeJS template (814a5631aaff) to the DungeonRush rig. These
+repositories are hosted at https://github.com/achrefelouafi/ under their respective
+project names. See LICENSES/MIT-combat-vfx.txt and the source metadata in each HD pack.
+
+Encounter adaptations use the jingyang-ridge and starlight-bastion templates in
+nexu-io/opengame (12523d740e96), https://github.com/nexu-io/opengame .
+Distributed changes implement Cinderhorn's missed-charge opening and the optional crystal
+defence in the Ashwind Steppe using DungeonRush simulation and interfaces.
+See LICENSES/Apache-2.0.txt.

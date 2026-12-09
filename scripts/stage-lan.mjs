@@ -3,6 +3,8 @@ import { astraFiles } from './astra-files.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { dirname } from 'node:path';
+import { hdFiles } from './hd-packs.mjs';
 import { sceneFiles } from './scene-files.mjs';
 import { iconFiles } from './icon-files.mjs';
 import { sampleFiles } from './sample-files.mjs';
@@ -19,6 +21,7 @@ await mkdir(root + '/scenes');
 await mkdir(root + '/astra');
 await mkdir(root + '/assets/icons', { recursive: true });
 const files = {};
+const hd = hdFiles(JSON.parse(await readFile('dist/hd/index.json','utf8')));
 for (const [path, data] of [
   [
     'index.html',
@@ -27,9 +30,10 @@ for (const [path, data] of [
   ],
   ['build/' + filename, js],
   ['build/main.js.map', await readFile('dist/build/main.js.map')],
-  ...await Promise.all([...sampleFiles, ...sceneFiles, ...iconFiles, ...astraFiles].map(async path => [path, await readFile('dist/' + path)])),
+  ...await Promise.all([...sampleFiles, ...sceneFiles, ...iconFiles, ...astraFiles, ...hd].map(async path => [path, await readFile('dist/' + path)])),
   ['tuning.json', await readFile('dist/tuning.json')],
 ]) {
+  await mkdir(dirname(root + '/' + path), {recursive: true});
   await writeFile(root + '/' + path, data);
   files[path] = hash(data);
 }

@@ -1,6 +1,7 @@
 import { dawnTerrace } from './dawn.js';
 import { valeMeadow } from './vale-meadow';
 import { lakeMaterial } from './vale-water';
+import { payload, routeDetail } from './route-detail';
 import { Lattice } from './lattice.js';
 // adapted from Leonxlnx/unsung-vale/src/world/{terrain,waterfalls,arch/archMaterial,arch/sites}.js at 9f61b0d80b18c6cf661f72372545b3f9214fb455
 import * as T from 'three';
@@ -96,7 +97,7 @@ export function valeSurface(d: Disposer, layer: number | 'architecture' | 'meado
   m.customProgramCacheKey = () => `vale-${layer}-${wet}-${outdoor}`;
   return m;
 }
-export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time: T.IUniform) {
+export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time: T.IUniform, high = false) {
   const floor = groundOf(l);
   const pos: number[] = [],
     idx: number[] = [];
@@ -316,6 +317,7 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
       vec3 n=texture2D(uNoise,fract(vec2(across*.7+3.1,along*.013-tt*.9-fall*.012))).rgb;float strands=texture2D(uNoise,fract(vec2(across*9.+.7,along*.02-tt*1.9-fall*.02))).r;float edge=1.-smoothstep(.55,1.,abs(across)+(n.r-.5)*.5);float body=smoothstep(.3+.22*(1.-v.y),.56+.16*(1.-v.y),n.g*.72+strands*.4)*edge;gl_FragColor=vec4(mix(vec3(.5,.64,.7),vec3(1.),strands)*1.6,body*.87);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
     }),
   );
+  const falls: T.Mesh[] = [];
   for (const [x, z] of [
     [132, 134],
     [sx(-330), sz(-300)],
@@ -325,7 +327,38 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
       len = top - sy(0);
     const f = new T.Mesh(d.add(new T.PlaneGeometry(4.7, len, 1, 16)), fmat);
     f.position.set(x, top - len / 2, z);
+    falls.push(f);
     root.add(f);
   }
+  routeDetail('crags', d, high, (pack) => {
+    const src = payload<{pos:number[];idx:number[];info:number[];mist:number[][]}>(pack,'petal-falls.json');
+    const geo = d.add(new T.BufferGeometry());
+    geo.setAttribute('position', new T.Float32BufferAttribute(src.pos,3));
+    geo.setIndex(src.idx);
+    const uv: number[] = [];
+    for(let i=0; i<src.info.length; i+=3) uv.push(src.info[i]*.5+.5, 1-src.info[i+1]/src.info[i+2]);
+    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    const sheet = new T.Mesh(geo, fmat);
+    sheet.name = 'Veilwater Petal Pool';
+    const lip = Math.max(13,h(132,134)+1);
+    const lowest = Math.min(...src.pos.filter((_,i) => i%3===1));
+    sheet.scale.setScalar((lip-sy(0)) / -lowest);
+    sheet.position.set(132,lip,134);
+    sheet.rotation.y = Math.PI;
+    root.add(sheet);
+    falls[0].visible = false;
+    const mist = d.add(new T.ShaderMaterial({
+      transparent: true, depthWrite:false, uniforms:{uTime:time},
+      vertexShader:`attribute vec4 motion; uniform float uTime; varying float opacity;
+      void main(){float life=fract(motion.y+uTime/motion.w);vec3 p=position+vec3(1.2*life,life*motion.z*motion.w,.4*life);
+      vec4 eye=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*eye;
+      gl_PointSize=clamp(motion.x*(.45+1.5*life)*230./max(1.,-eye.z),1.,82.);opacity=sin(life*3.14159)*.20;}`,
+      fragmentShader:`varying float opacity;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.74,.82,.83,opacity*(1.-smoothstep(0.,1.,r)));}`,
+    }));
+    const spray = d.add(new T.BufferGeometry());
+    spray.setAttribute('position',new T.Float32BufferAttribute(src.mist.flatMap(p=>p.slice(0,3)),3));
+    spray.setAttribute('motion',new T.Float32BufferAttribute(src.mist.flatMap(p=>[p[3],p[4],p[5],p[7]]),4));
+    sheet.add(new T.Points(spray,mist));
+  });
   return (dt: number) => lattice.update(dt);
 }

@@ -50,6 +50,8 @@ class Harness {
       seed?: number;
       role?: 'tank' | 'dps' | 'healer';
       classKey?: ClassKey;
+      spec?: RunOptions['spec'];
+      loadout?: RunOptions['loadout'];
       companions?: RunOptions['companions'];
       autoplay?: boolean;
       quality?: Settings['quality'];
@@ -65,6 +67,8 @@ class Harness {
         depth: opts.depth ?? 2,
         role,
         classKey: opts.classKey,
+        spec: opts.spec,
+        loadout: opts.loadout,
         companions: opts.companions,
         partyMode: 'party',
         autoplay: opts.autoplay ?? true,

@@ -31,8 +31,9 @@ test('Cinderfall survives zero-duration zone removal and has a timed marker, fal
   assert.equal(new Set(paths.map((p) => JSON.stringify(p))).size, 3);
   const releases: { age: number; life: number }[] = [];
   const fx = Object.assign(Object.create(FxSystem.prototype), {
-    d: { add: {}, norm: {} },
+    d: { add: {}, norm: {}, settings: () => ({ quality: 'low' }) },
     world: { zones: [] },
+    referenceCasts: { handle() {} },
     signatures: { spawn: (stamp: { age: number; life: number }) => releases.push(stamp) },
     delayed: new Map([[7, { s, age: 1.5, life: lifeFor(s), ground: true, phase: 1 }]]),
   });

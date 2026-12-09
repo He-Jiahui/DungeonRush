@@ -14,6 +14,7 @@ MOTION_DATA_DIR/
 .opengame/
 playtest-out/
 public/build/
+public/hd/index.json
 public/assets/icons/
 dist-lan/
 lan-records/

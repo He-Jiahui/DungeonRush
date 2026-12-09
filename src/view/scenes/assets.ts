@@ -29,6 +29,7 @@ export function picture(d: Disposer, name: string, data = false) {
     img.src = `./scenes/${name}.webp`;
     void track(
       img.decode().then(() => {
+        if (t.userData.detailImage) return;
         t.image = img;
         t.needsUpdate = true;
       }),

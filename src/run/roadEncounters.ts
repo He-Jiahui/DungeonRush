@@ -30,6 +30,7 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
   }
   const piers = world.layout.props.flatMap((p, i) => (p.kind === 'stalagmite' && p.pos.z > 140 ? [i] : []));
   const pending = new Set<number>();
+  const missedCharges = new Set<number>();
   function topple(e: Entity) {
     const fallen = (run.fallenPiers ??= []);
     if (fallen.length + pending.size >= 4) return;
@@ -53,6 +54,10 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
   const penance = new Map<number, number>();
   const smoke = new Map<number, number>();
   world.onEvent((ev) => {
+    // A shielded hit still connected. A dodge or an empty lane leaves the bull exposed.
+    if (ev.type === 'damage' && ev.abilityId === 'boss.cinderhorn.1' && ev.srcId !== null &&
+        world.getEntity(ev.targetId)?.team === 'party' && ev.amount + ev.absorbed > 0)
+      missedCharges.delete(ev.srcId);
     if (ev.type === 'bossEngage' && ev.defId === 'boss.burgrave' && run.pledge!==0) {
       const lord = world.getEntity(ev.id);
       if (lord)
@@ -109,10 +114,20 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
       (job === 'reaver' && e.tags.some((t) => t.startsWith('summoner:')))
     )
       topple(e);
-    if (job === 'cinderhorn' && ev.abilityId.endsWith('.1'))
+    if (ev.abilityId === 'boss.cinderhorn.1') {
+      missedCharges.add(e.id);
       world.schedule(0.5, () => {
-        if(!e.alive)return;const fire=world.layout.props.findIndex((p,i)=>p.kind==='brazier'&&!(e.custom.spentFires as number[]|undefined)?.includes(i)&&vdistSq(e.pos,p.pos)<16);if(fire>=0){world.applyStatus(e,'st.e.winded',{duration:3,srcId:e.id});if(e.custom.phase===2)e.custom.spentFires=[...(e.custom.spentFires as number[]??[]),fire]}
+        const missed = missedCharges.delete(e.id);
+        if (!e.alive || !e.inCombat) return;
+        const spent = (e.custom.spentFires as number[] | undefined) ?? [];
+        const fire = world.layout.props.findIndex((p,i) => p.kind === 'brazier' && !spent.includes(i) && vdistSq(e.pos,p.pos) < 16);
+        if (fire >= 0 || missed) {
+          world.applyStatus(e, 'st.e.winded', { duration: fire >= 0 ? 3 : 1.5, srcId: e.id });
+          if (fire >= 0 && e.custom.phase === 2) e.custom.spentFires = [...spent, fire];
+          if (missed) world.announce({ key: 'announce.cinderhorn.open' }, 'success', 1.5);
+        }
       });
+    }
     if (job === 'penitent' && world.time >= (penance.get(e.id) ?? -12) + 12) {
       penance.set(e.id, world.time + 3);
       world.applyStatus(e, 'st.road.penance', { srcId: e.id });

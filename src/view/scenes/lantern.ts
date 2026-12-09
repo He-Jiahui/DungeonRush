@@ -7,6 +7,7 @@ import { groundOf } from '../ground';
 import type { Disposer } from '../util';
 import { buildGlare, type GlareDef } from '../lampfx';
 import { batch, picture, pose, track } from './assets';
+import { payload, routeDetail } from './route-detail';
 
 // Match Moonwake's authored fixture height; both gas mantles share this elevation.
 const BURNER_Y = 4.205;
@@ -59,7 +60,7 @@ async function readTown(signal: AbortSignal) {
   }
   return result;
 }
-export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: T.IUniform) {
+export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: T.IUniform, high = false) {
   if (typeof window === 'undefined') return;
   wetPaving(l, root, d, time);
   const abort = new AbortController();
@@ -86,6 +87,34 @@ export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: 
   const materials = [mat, glass];
   const placements: T.Matrix4[][] = Array.from({ length: 11 }, () => []),
     floor = groundOf(l);
+  let sourceCourt: number[][] = [];
+  const detail = l.theme.style === 'town' && high;
+  let courtMeshes: T.BufferGeometry[] | undefined;
+  const placeCourt = () => {
+    if (!courtMeshes || !sourceCourt.length) return;
+    for (const kind of [6, 8]) {
+      const matrices = sourceCourt.filter(([i]) => i === kind).map(([,x,z,yaw]) =>
+        pose(100 - x, 0, 57.2 + z, Math.PI + yaw * Math.PI / 180));
+      const court = batch(root, courtMeshes[kind], materials, matrices, false);
+      if (court) court.name = 'Lantern source fountain court';
+    }
+  };
+  routeDetail('tallowgate', d, detail, async (pack, active) => {
+    sourceCourt = payload<number[][]>(pack, 'court.json');
+    placeCourt();
+    const bytes = pack.get('cobble.webp');
+    if (!bytes) return;
+    const img = new Image(), url = URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:'image/webp'}));
+    try {
+      img.src = url;
+      await img.decode();
+      if (!active()) return;
+      const paving = picture(d, 'lantern-cobble');
+      paving.userData.detailImage = true;
+      paving.image = img;
+      paving.needsUpdate = true;
+    } finally { URL.revokeObjectURL(url); }
+  });
   if (l.theme.style === 'town') {
     // The front of a baked facade is +Z. Sample continuous straight collision boundaries, facing the street.
     for (const [dx, dz] of [
@@ -121,6 +150,7 @@ export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: 
     ])
       placements[z === 32 ? 5 : 4].push(pose(x, z === 232 ? 9 : 0, z, angle, scale));
     placements[9].push(pose(155, 0.018, 99, Math.PI, 1.35));
+    placements[7].push(pose(100, 0, 57.2, Math.PI, 0.95));
     placements[7].push(pose(155, 0, 106, Math.PI, 0.85), pose(70, floor(70, 118), 118, 0, 0.56));
     for (const side of [-1, 1])
       for (const z of [99, 111]) {
@@ -181,6 +211,7 @@ export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: 
   void track(
     readTown(abort.signal)
       .then((gs) => {
+        if (!abort.signal.aborted) { courtMeshes = gs; placeCourt(); }
         gs.forEach((g, i) => {
           if (abort.signal.aborted) {
             g.dispose();

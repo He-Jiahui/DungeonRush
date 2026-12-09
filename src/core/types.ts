@@ -1520,6 +1520,7 @@ export interface RunResult {
 }
 
 export interface RunState {
+  bastion?: { core: Vec2; phase: 'ready' | 'active' | 'won' | 'lost'; integrity: number; wave: number; remaining: number };
   beat?: import('../run/beats/types').LiveBeat;
   threadTokens:number;
   beats:import('../run/beats/types').BeatResult[];

@@ -33,6 +33,7 @@ import type {VfxSignature} from '../data/sigForms';
 import {anySlotAction,passiveBrace,detonationReady,clarityOf,hostileMark,verbTile,type VerbMark} from './cues';
 import {pointInShape} from '../core/math';
 import { getAbility,hasAbility,getStatus, hasStatusDef } from '../core/registry';
+import { ReferenceCasts } from './vfx/referenceCasts';
 
 /** presets that came with the later classes: coloured by their ability, with their own trails and impacts */
 const CLASS_PROJECTILES: ReadonlySet<AnyPreset> = new Set<AnyPreset>([
@@ -154,6 +155,7 @@ export class FxSystem {
   private readonly waves = new WaveOrder();
   readonly clarity = new ClarityGovernor();
   readonly signatures: SignatureLayer;
+  private readonly referenceCasts: ReferenceCasts;
   private focus = { x: 0, z: 0 };
   private hits = new Map<string, number>();
   private hitTick = -1;
@@ -171,6 +173,7 @@ export class FxSystem {
   private readonly stealthCache = new Map<string, boolean>();
 
   constructor(readonly d: FxDeps) {
+    this.referenceCasts = new ReferenceCasts(d.parent, (x,z) => this.ground(x,z), this.clarity);
     this.signatures = new SignatureLayer(d.parent, d.time, d.decals.maskUniforms);
     this.charges = chargePool(d.parent, d.time);
     this.impacts = impactPool(d.parent, d.time);
@@ -274,10 +277,16 @@ export class FxSystem {
     this.d.decals.layout = world?.layout ?? null;
     this.world = world;
     this.playerId = playerId;
+    const key=world?.getEntity(playerId)?.classKey;
+    if(key && this.d.settings().quality!=='low') {
+      const pack=key==='tank'?'holdfast':key==='dps'?'vesperblade':key==='healer'?'lumenweaver':key;
+      this.referenceCasts.preload(pack);
+    }
     this.dungeon = dungeon;
   }
 
   reset(): void {
+    this.referenceCasts.reset();
     for (const t of this.timed) t.alive = false;
     this.delayed.clear();
     this.braceTick.clear();
@@ -389,6 +398,7 @@ export class FxSystem {
   handle(ev: SimEvent): void {
     const world = this.world;
     if (!world) return;
+    this.referenceCasts.handle(ev, world, this.playerId, this.d.settings());
     const A = this.d.add;
     const N = this.d.norm;
     A.priority = 6;
@@ -1420,6 +1430,7 @@ export class FxSystem {
     this.signatures.particleScale = this.d.add.scale;
     this.signatures.begin();
     this.hostileFrame(world, player, realDt, depth);
+    this.referenceCasts.update(simDt, world, this.d.settings());
     this.signatures.update(simDt, this.focus, this.clarity, this.d.settings());
     this.alertBudget = Math.min(6, this.alertBudget + realDt * 8);
     const D = this.d.decals;
@@ -2417,6 +2428,7 @@ export class FxSystem {
   }
 
   dispose(): void {
+    this.referenceCasts.dispose();
     this.signatures.dispose();
     this.cfx.dispose();
     this.charges.dispose();

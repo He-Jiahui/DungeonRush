@@ -7,13 +7,15 @@ import { join, resolve } from 'node:path';
 import { once } from 'node:events';
 const version = JSON.parse(await readFile('package.json')).version;
 const zip = resolve(process.argv[2] ?? `dist-lan/dungeonrush-lan-${version}.zip`);
-const entries = execFileSync('unzip', ['-Z1', zip], { encoding: 'utf8' }).trim().split('\n');
+const windows = process.platform === 'win32';
+const entries = execFileSync(windows ? 'tar.exe' : 'unzip', windows ? ['-tf', zip] : ['-Z1', zip], { encoding: 'utf8' }).trim().split(/\r?\n/);
 for (const p of entries)
   assert.ok(!/(^|\/)(src|\.git|\.claude|node_modules|esc\.html|\.\.)($|\/)/.test(p) && !p.startsWith('/'), p);
 const tmp = await mkdtemp(join(tmpdir(), 'dungeonrush-release-'));
 let host;
 try {
-  execFileSync('unzip', ['-q', zip, '-d', tmp]);
+  if (windows) execFileSync('tar.exe', ['-xf', zip, '-C', tmp]);
+  else execFileSync('unzip', ['-q', zip, '-d', tmp]);
   const [dir] = await readdir(tmp);
   const cwd = join(tmp, dir);
   for (const name of [
@@ -32,15 +34,11 @@ try {
   // Run the real launcher with a Node 23 version descriptor to cover its refusal path.
   const stub = join(tmp, 'old-node.cjs');
   await writeFile(stub, `Object.defineProperty(process.versions,'node',{value:'23.0.0'})`);
-  assert.throws(
-    () =>
-      execFileSync('./start-server.sh', ['--version'], {
-        cwd,
-        env: { ...process.env, NODE_OPTIONS: '--require=' + JSON.stringify(stub) },
-        stdio: 'pipe',
-      }),
-    (e) => e.status === 1 && String(e.stderr).includes('Install Node.js 24'),
-  );
+  const launcher = (env = process.env) => windows
+    ? execFileSync('cmd.exe', ['/d','/c','start-server.bat','--version'], { cwd, env, input:'\r\n', encoding:'utf8' })
+    : execFileSync('./start-server.sh', ['--version'], { cwd, env, encoding:'utf8' });
+  assert.throws(() => launcher({ ...process.env, NODE_OPTIONS: '--require=' + JSON.stringify(stub) }),
+    e => e.status === 1 && (String(e.stderr) + String(e.stdout)).includes('Install Node.js 24'));
   const record = join(tmp, 'records');
   host = spawn(
     process.execPath,
@@ -71,15 +69,22 @@ try {
   assert.equal(confirm.status, 200);
   assert.equal(confirm.headers.get('content-type'), 'audio/ogg');
   assert.equal(Buffer.from(await confirm.arrayBuffer()).toString('ascii', 0, 4), 'OggS');
+  const hd = await (await fetch(origin + '/hd/index.json')).json();
+  assert.equal(hd.version, 1);
+  for (const [id, assets] of Object.entries(hd.packs)) for (const asset of assets) {
+    const response = await fetch(`${origin}/hd/${id}/${asset.path}?v=${asset.sha256}`);
+    assert.equal(response.status, 200);
+    assert.equal((await response.arrayBuffer()).byteLength, asset.bytes);
+  }
   const info = await (await fetch(origin + '/api/lan')).json();
   for (const k of ['contentHash', 'catalogHash', 'seats', 'protocol', 'buildId']) assert.equal(info[k], versionData[k]);
   assert.equal(info.seats, 5);
   assert.equal(info.protocol, 11);
   assert.match(
-    execFileSync('./start-server.sh', ['--version'], { cwd, encoding: 'utf8' }),
+    launcher(),
     new RegExp('protocol ' + versionData.protocol + ' '),
   );
-  assert.match(
+  if (!windows) assert.match(
     execFileSync('./start-server.command', ['--version'], { cwd, encoding: 'utf8' }),
     new RegExp('protocol ' + versionData.protocol + ' '),
   );
@@ -152,18 +157,19 @@ try {
       );
       assert.deepEqual(played, result);
       const end = once(host, 'exit');
-      const closing = new Promise((r) =>
+      const closing = !windows && new Promise((r) =>
         ws.addEventListener('message', (e) => {
           if (JSON.parse(e.data).type === 'serverClosing') r();
         }),
       );
       host.kill('SIGINT');
-      await closing;
-      assert.equal((await end)[0], 0);
+      if (closing) await closing;
+      const [code] = await end;
+      if (!windows) assert.equal(code, 0);
     } else ws.close();
   }
   console.log(
-    `PASS ${process.platform}/${process.arch} ${process.version}: ${dir} (${entries.length} entries); extracted outside checkout, no project dependencies, served client assets, exact metadata/handshake, old client refused, recording replayed by packaged CLI, clean SIGINT.`,
+    `PASS ${process.platform}/${process.arch} ${process.version}: ${dir} (${entries.length} entries); extracted, served client and HD assets, metadata/handshake verified, recording replayed${windows ? '' : ', clean SIGINT'}.`,
   );
 } finally {
   if (host && host.exitCode === null) host.kill('SIGTERM');

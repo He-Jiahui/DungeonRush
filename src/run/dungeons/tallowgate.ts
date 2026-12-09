@@ -55,6 +55,8 @@ export const TALLOWGATE: Blueprint = {
     c.room('chandlers', 'pack', "Chandlers' Row", p(100, 62), p(100, 32), [], { floor: 0, zone: 'The Low Town' });
     c.rect(92, 30, 108, 72);
     c.rect(108, 56, 164, 72);
+    // Leave a full fighting court on the east side of the fountain.
+    c.rect(108, 52, 134, 72);
     c.rect(88, 52, 92, 72);
     c.rect(108, 52, 112, 56);
     {
@@ -160,6 +162,7 @@ export const TALLOWGATE: Blueprint = {
     c.landmark('banner', p(91, 24), rng.range(-0.2, 0.2), 1, 1); // tollbar
     c.landmark('crate', p(110, 24), rng.range(-0.2, 0.2), 1.4, 1.4); // tollbooth
     c.landmark('statue', p(155, 106), rng.range(-0.2, 0.2), 2.4, 2.4); // assayscales
+    c.landmark('fountain', p(100, 57.2), 0, 0.95, 2.6);
     c.landmark('crate', p(138, 100), rng.range(-0.2, 0.2), 1.3, 1.3); // marketstall
     c.landmark('crate', p(172, 100), rng.range(-0.2, 0.2), 1.3, 1.3); // marketstall
     c.landmark('fountain', p(70, 118), rng.range(-0.2, 0.2), 1.2, 1.2); // wellhead
@@ -175,7 +178,7 @@ export const TALLOWGATE: Blueprint = {
     c.landmark('column', p(184, 223), rng.range(-0.2, 0.2), 1, 1); // hallpillar
   },
   packs: [
-    { room: 'chandlers', at: { x: 100, z: 52 }, budget: 8, table: 'town.wickless.pack' },
+    { room: 'chandlers', at: { x: 100, z: 48 }, budget: 8, table: 'town.wickless.pack' },
     { room: 'chandlers', at: { x: 118, z: 64 }, budget: 9, table: 'town.watch.pack', lead: 'mob.town.watch.linkboy' },
     { room: 'chandlers', at: { x: 138, z: 64 }, budget: 11, table: 'town.watch.pack', elite: true },
     {

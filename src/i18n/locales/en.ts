@@ -1,4 +1,10 @@
 export const en = {
+  'bastion.title': 'Starlight Bastion',
+  'announce.cinderhorn.open': 'Charge evaded · Cinderhorn is exposed!',
+  'bastion.start': 'Optional · Defend the crystal for five waves. Press {key} beside it.',
+  'bastion.live': 'Crystal {hp}% · wave {wave}/5 · {remaining} incoming',
+  'bastion.won': 'Five waves repelled · the crystal survived.',
+  'bastion.lost': 'The crystal defense has fallen. The dungeon road is open.',
   "fiend.gnawling.name": "Gnawling",
   "fiend.coalhound.name": "Coalhound",
   "fiend.emberling.name": "Emberling",

@@ -5,6 +5,7 @@ import type { QualityProfile } from '../quality';
 import { withAtmosphere } from '../atmosphere';
 import { crops } from './crops';
 import { droveCamp } from './drove-camp';
+import { buildSurvey, payload, routeDetail } from './route-detail';
 import { droveVerge } from './field-edge';
 import { trees as fieldTrees } from './golden-fields.json';
 // adapted from StarKnightt/golden-line/src/vegetation/grass.js and trees.js at 279ad16b35cb5518c3bb581a433df336e0761625
@@ -58,10 +59,11 @@ export function grassland(
       );
   };
   floorCoverDepth(green);
-  // The original short Solstice turf takes over only within the two ward clearings.
+  // Short Solstice turf at the two Wardrings and their surveyed Avenue.
   for (const [cx, cz] of [
     [128, 74],
     [44, 162],
+    [128, 31],
   ]) {
     for (let z0 = cz - 32; z0 < cz + 32; z0 += 16)
       for (let x0 = cx - 32; x0 < cx + 32; x0 += 16) {
@@ -161,6 +163,22 @@ export function grassland(
   const stone = stoneMaterial(d, sun, noise),
     moving: { index: number; group: T.Group; angle: number }[] = [];
   droveVerge(l, root, d, height, lm, stone);
+  const detailSurvey = buildSurvey(root, d, stone);
+  routeDetail('steppe', d, quality.pixelRatioCap > 1.5, async (pack, active) => {
+    const source = payload<[number, number, string, number][]>(pack, 'opening-trees.json');
+    for (const [kind, prototype] of [['poplar', 2], ['oak', 0]] as const) {
+      const matrices: T.Matrix4[] = [];
+      for (const [metre, offset, species, size] of source) {
+        if (species !== kind) continue;
+        const x = 17 + (metre - 1649) * .22, z = 40 - (offset - 15.5) * .27;
+        if (l.tiles[Math.floor(z)*l.cols+Math.floor(x)] !== 1)
+          matrices.push(pose(x, height(x,z)-.08, z, metre*.09, size));
+      }
+      const trees = batch(root, d.add(buildPrototype(PROTOS[prototype])), lm, matrices);
+      if (trees) trees.name = 'Golden opening treeline';
+    }
+    await detailSurvey(pack, active);
+  });
   l.props.forEach((p, index) => {
     if (p.kind !== 'stalagmite') return;
     const group = new T.Group();

@@ -1,0 +1,282 @@
+{
+  "mage.eq.charline": {
+    "pack": "mage",
+    "placement": "line",
+    "color": "#ff6a1a"
+  },
+  "gale.rp.gust": {
+    "pack": "galecarver",
+    "placement": "line",
+    "color": "#31b6ff"
+  },
+  "tank.bw.wake": {
+    "pack": "holdfast",
+    "placement": "line",
+    "color": "#b98a4d"
+  },
+  "snare.wf.sidewind": {
+    "pack": "snarewright",
+    "placement": "line",
+    "color": "#c9f0ff"
+  },
+  "mage.lodestar": {
+    "pack": "mage",
+    "placement": "line",
+    "color": "#ff2b4e"
+  },
+  "dps.rend": {
+    "pack": "vesperblade",
+    "placement": "line",
+    "color": "#a45cff"
+  },
+  "mage.hf.hail": {
+    "pack": "mage",
+    "placement": "line",
+    "color": "#9fdcff"
+  },
+  "dps.toss": {
+    "pack": "vesperblade",
+    "placement": "target",
+    "color": "#c65cff"
+  },
+  "mage.hf.freeze": {
+    "pack": "mage",
+    "placement": "target",
+    "color": "#8fdcff"
+  },
+  "rog.vc.miasma": {
+    "pack": "rogue",
+    "placement": "ground",
+    "color": "#73ffb8"
+  },
+  "ash.sb.ult": {
+    "pack": "ashbinder",
+    "placement": "ground",
+    "color": "#ff8a22"
+  },
+  "snare.gl.lure": {
+    "pack": "snarewright",
+    "placement": "ground",
+    "color": "#e0c46a"
+  },
+  "hawk.sl.circle": {
+    "pack": "hawkreeve",
+    "placement": "ground",
+    "color": "#ff5a3c"
+  },
+  "mage.hf.quill3": {
+    "pack": "mage",
+    "placement": "line",
+    "color": "#5fd0ff"
+  },
+  "gale.th.skip": {
+    "pack": "galecarver",
+    "placement": "line",
+    "color": "#7fb4ff"
+  },
+  "mage.cinderfall": {
+    "pack": "mage",
+    "placement": "ground",
+    "color": "#ff8a3c"
+  },
+  "mage.ss.trailing": {
+    "pack": "mage",
+    "placement": "line",
+    "color": "#7ff0ff"
+  },
+  "snare.gl.net": {
+    "pack": "snarewright",
+    "placement": "ground",
+    "color": "#a98bff"
+  },
+  "mage.hf.furrow": {
+    "pack": "mage",
+    "placement": "line",
+    "color": "#8ee8ff"
+  },
+  "ash.fl.warden": {
+    "pack": "ashbinder",
+    "placement": "ground",
+    "color": "#ff4a2a"
+  },
+  "rog.vc.pearl": {
+    "pack": "rogue",
+    "placement": "ground",
+    "color": "#9dff2b"
+  },
+  "mask.sh.ult": {
+    "pack": "hollowmask",
+    "placement": "self",
+    "color": "#6effa8"
+  },
+  "gale.gw.lash": {
+    "pack": "galecarver",
+    "placement": "line",
+    "color": "#5fe9ff"
+  },
+  "rog.vc.dart": {
+    "pack": "rogue",
+    "placement": "line",
+    "color": "#a878f0"
+  },
+  "tank.br.heave": {
+    "pack": "holdfast",
+    "placement": "line",
+    "color": "#c9bda6"
+  },
+  "priest.dc.smoke": {
+    "pack": "priest",
+    "placement": "ground",
+    "color": "#7fd6cf"
+  },
+  "mage.ult": {
+    "pack": "mage",
+    "placement": "ground",
+    "color": "#b98cff"
+  },
+  "dps.kc.recall": {
+    "pack": "vesperblade",
+    "placement": "target",
+    "color": "#3ff0e0"
+  },
+  "heal.sl.zenith": {
+    "pack": "lumenweaver",
+    "placement": "line",
+    "color": "#ffcf7a"
+  },
+  "mage.eq.ult": {
+    "pack": "mage",
+    "placement": "ground",
+    "color": "#ff6a1e"
+  },
+  "mask.tf.toss": {
+    "pack": "hollowmask",
+    "placement": "target",
+    "color": "#3fe0c8"
+  },
+  "gale.th.overcharge": {
+    "pack": "galecarver",
+    "placement": "ground",
+    "color": "#ff7a30"
+  },
+  "tank.br.ult": {
+    "pack": "holdfast",
+    "placement": "ground",
+    "color": "#a8704a"
+  },
+  "mask.rm.garden": {
+    "pack": "hollowmask",
+    "placement": "ground",
+    "color": "#79ef27"
+  },
+  "heal.pw.lattice": {
+    "pack": "lumenweaver",
+    "placement": "ground",
+    "color": "#3fd8ff"
+  },
+  "ash.kb.ult": {
+    "pack": "ashbinder",
+    "placement": "ground",
+    "color": "#ffb02e"
+  },
+  "heal.pw.ult": {
+    "pack": "lumenweaver",
+    "placement": "ground",
+    "color": "#c49bff"
+  },
+  "gale.rp.ult": {
+    "pack": "galecarver",
+    "placement": "ground",
+    "color": "#a6c2d8"
+  },
+  "heal.sl.ult": {
+    "pack": "lumenweaver",
+    "placement": "ground",
+    "color": "#ff7a29"
+  },
+  "snare.fs.ult": {
+    "pack": "snarewright",
+    "placement": "self",
+    "color": "#e4be64"
+  },
+  "pal.sc.ult": {
+    "pack": "paladin",
+    "placement": "self",
+    "color": "#45f0a8"
+  },
+  "tank.br.mill": {
+    "pack": "holdfast",
+    "placement": "self",
+    "color": "#d9922b"
+  },
+  "mage.hf.ult": {
+    "pack": "mage",
+    "placement": "ground",
+    "color": "#6be3ff"
+  },
+  "mask.rm.spore": {
+    "pack": "hollowmask",
+    "placement": "ground",
+    "color": "#df4fff"
+  },
+  "hawk.lc.skyfall": {
+    "pack": "hawkreeve",
+    "placement": "ground",
+    "color": "#3d8cff"
+  },
+  "priest.dc.requiem": {
+    "pack": "priest",
+    "placement": "target",
+    "color": "#28e6b8"
+  },
+  "rog.sh.ult": {
+    "pack": "rogue",
+    "placement": "ground",
+    "color": "#e8473a"
+  },
+  "mage.ss.well": {
+    "pack": "mage",
+    "placement": "ground",
+    "color": "#a77bff"
+  },
+  "gale.gw.ult": {
+    "pack": "galecarver",
+    "placement": "self",
+    "color": "#9d8bff"
+  },
+  "hawk.sl.ult": {
+    "pack": "hawkreeve",
+    "placement": "self",
+    "color": "#3d8bff"
+  },
+  "dps.kc.ult": {
+    "pack": "vesperblade",
+    "placement": "target",
+    "color": "#5fe8ff"
+  },
+  "mask.tf.ult": {
+    "pack": "hollowmask",
+    "placement": "self",
+    "color": "#ff2a3c"
+  },
+  "dps.st.discharge": {
+    "pack": "vesperblade",
+    "placement": "self",
+    "color": "#2af0ff"
+  },
+  "mask.rm.ult": {
+    "pack": "hollowmask",
+    "placement": "ground",
+    "color": "#ff8fc8"
+  },
+  "ash.kb.mortar": {
+    "pack": "ashbinder",
+    "placement": "ground",
+    "color": "#ff7a2a"
+  },
+  "gale.th.squall": {
+    "pack": "galecarver",
+    "placement": "ground",
+    "color": "#2fd6c8"
+  }
+}

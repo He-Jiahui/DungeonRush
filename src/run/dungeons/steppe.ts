@@ -1,4 +1,6 @@
 import type { Blueprint } from '../blueprint';
+import { carveSolsticeSite } from './solstice-site';
+import { BASTION_CORE } from '../bastion';
 
 const p = (x: number, z: number) => ({ x, z });
 
@@ -56,6 +58,11 @@ export const STEPPE: Blueprint = {
     // The Long Grass
     c.room('longgrass', 'pack', 'The Long Grass', p(57, 74), p(44, 46.5), [], { floor: 0, zone: 'The Drove Road' });
     c.chamferRect(16, 44, 98, 104, 12);
+    // Optional crystal court north of the Long Grass. It shares the pasture entrance and never locks it.
+    c.rect(74, 33, 82, 51);
+    c.circle(BASTION_CORE.x, BASTION_CORE.z, 12);
+    c.landmark('crystal', BASTION_CORE, 0.45, 2.2, 0.8);
+    c.light(BASTION_CORE, 3, 0x72d9ff, 1.2, 9);
     {
       const first = rng.chance(0.5);
       const both = rng.chance(0.5);
@@ -77,6 +84,7 @@ export const STEPPE: Blueprint = {
     c.circle(128, 74, 25);
     c.rect(148, 67, 153, 81);
     c.rect(118, 96, 138, 104);
+    carveSolsticeSite(c);
     c.light(p(104.5, 74), 4, 0xecb884, 0.8, 12);
     // The Dry Ford
     c.room('ford', 'pack', 'The Dry Ford', p(189, 74), p(158.5, 74), [], { floor: 0, zone: 'The Herd Trail' });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 /** A base illustration must not hide differences between two instances of the same weapon. */
 export async function checkGearInspection(browser, url) {
-  const context = await browser.newContext({deviceScaleFactor:1});
+  const context = await browser.newContext({deviceScaleFactor:1,locale:'en-US'});
   try {
     const page = await context.newPage();
     await page.addInitScript(() => {

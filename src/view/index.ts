@@ -1,4 +1,4 @@
-import {wardWeight,wardSun} from './scenes/solstice';
+import {wardWeight,lightAtMonument} from './scenes/solstice';
 import {LootBeams} from './loot';
 import * as THREE from 'three';
 import type { AimState, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
@@ -344,7 +344,7 @@ class View implements IView {
     }
     if(world.layout.theme.style==='steppe'){
       const w=wardWeight(focus.x,focus.z),rig=this.lights.look!;
-      this.keyDir.set(.612,.108,.783).lerp(wardSun,w).normalize();
+      this.keyDir.set(.612,.108,.783).lerp(lightAtMonument(focus.x,focus.z,_monumentSun),w).normalize();
       this.lightRot.lookAt(this.keyDir,_v.set(0,0,0),_upAxis);this.lightInv.copy(this.lightRot).transpose();
       this.key.color.setHex(rig.keyColor).lerp(_wardSunColor,w);this.key.intensity=5+w*(2.9*Math.PI*.72-5);
       this.hemi.color.setHex(rig.hemiSky).lerp(_wardFill,w);this.hemi.intensity=.92+w*(.56*Math.PI*1.25-.92);
@@ -529,4 +529,4 @@ export function createView(): IView {
   return new View();
 }
 
-const _upAxis=new THREE.Vector3(0,1,0),_wardSunColor=new THREE.Color(1,.83,.64),_wardFill=new THREE.Color(.46,.55,.82);
+const _upAxis=new THREE.Vector3(0,1,0),_monumentSun=new THREE.Vector3(),_wardSunColor=new THREE.Color(1,.83,.64),_wardFill=new THREE.Color(.46,.55,.82);

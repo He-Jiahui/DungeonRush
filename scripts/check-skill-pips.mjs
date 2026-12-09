@@ -9,7 +9,7 @@ export async function checkLanternPips(browser, url, output) {
   const lantern = 'heal.mend', other = 'heal.pw.lattice';
   for (const [width, height] of [[1280, 800], [390, 844]]) {
     for (const rank of [0, 1, 2]) {
-      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+      const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, locale:'en-US' });
       try {
         const page = await context.newPage();
         await page.addInitScript(({ rank, lantern, other }) => {

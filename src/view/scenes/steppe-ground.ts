@@ -60,7 +60,7 @@ export function steppeGround(l: DungeonLayout, root: T.Group, d: Disposer) {
           '#include <color_fragment>',
           `#include <color_fragment>
         vec4 n2=texture2D(soilNoise,gp/2.),n8=texture2D(soilNoise,gp/8.),n32=texture2D(soilNoise,gp/32.);
-        float ward=1.-smoothstep(22.,34.,min(length(gp-vec2(128,74)),length(gp-vec2(44,162))));
+        float ward=1.-smoothstep(22.,34.,min(min(length(gp-vec2(128,74)),length(gp-vec2(44,162))),length(gp-vec2(128,31))));
         float row=gp.x-.25*gp.y+.22*(n8.g-.5)+.55*(n32.r-.5);
         float visible=1.-smoothstep(.16,.46,fwidth(row)); float straw=smoothstep(-.55,.7,cos(row*6.283)+1.5*(n2.a-.5));
         vec3 terrain=diffuseColor.rgb*(.76+.44*n32.g)*(.84+.29*n8.r)*mix(.84,1.14,straw*visible*cover.z);

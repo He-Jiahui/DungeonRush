@@ -2,10 +2,16 @@ import { artMap } from '../astraTexture';
 // adapted from MeltTheManual/stonehenge-solstice/index.html at fa8720e58d437c9aee07043b21b7658d536e669e
 import * as T from 'three';
 import type { Disposer } from '../util';
+import { solsticeSite } from '../../run/dungeons/solstice-site';
 export const wardWeight = (x: number, z: number) =>
-  1 - T.MathUtils.smoothstep(Math.min(Math.hypot(x - 128, z - 74), Math.hypot(x - 44, z - 162)), 22, 34);
+  1 - T.MathUtils.smoothstep(Math.min(Math.hypot(x - 128, z - 74), Math.hypot(x - 44, z - 162), Math.hypot(x - 128, z - 31)), 22, 34);
 // Original solar ramp at twelve degrees; the shadow direction is above the source's 9.5° minimum.
 export const wardSun = new T.Vector3(0.747, 0.208, -0.63).normalize();
+const surveySun = wardSun.clone().applyAxisAngle(new T.Vector3(0,1,0),solsticeSite.yaw);
+export function lightAtMonument(x: number, z: number, target: T.Vector3) {
+  const alongAvenue = 1 - T.MathUtils.smoothstep(Math.hypot(x-solsticeSite.x,z-solsticeSite.z),20,37);
+  return target.copy(wardSun).lerp(surveySun,alongAvenue).normalize();
+}
 export function solsticeDome(d: Disposer, noise: T.Texture, time: T.IUniform) {
   const v = (x: number, y: number, z: number) => ({ value: new T.Vector3(x, y, z) });
   const shelf = artMap(d, 'overlay.sky');
@@ -21,7 +27,7 @@ export function solsticeDome(d: Disposer, noise: T.Texture, time: T.IUniform) {
         uHorA: v(0.47, 0.56, 0.72),
         uHorB: v(0.86, 0.74, 0.6),
         uSunCol: v(1, 0.83, 0.64),
-        uSunDir: { value: wardSun },
+        uSunDir: { value: wardSun.clone() },
         uSunVis: { value: 1 },
         uCloudLit: v(1.15, 1, 0.9),
         uCloudSh: v(0.3, 0.4, 0.63),

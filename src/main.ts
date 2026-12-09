@@ -467,7 +467,7 @@ class App implements IApp {
                 forces: s.run.forces, forcesRequired: s.run.forcesRequired, roomIndex: s.run.roomIndex,
                 room: s.run.rooms[s.run.roomIndex]?.id ?? null, zone: s.run.rooms[s.run.roomIndex]?.zone ?? null, roomKind: s.run.rooms[s.run.roomIndex]?.kind ?? null,
                 wave: s.run.rooms[s.run.roomIndex]?.wave ?? 0, waves: s.run.rooms[s.run.roomIndex]?.waves ?? 0,
-                objectivePos:s.run.objectivePos, objective: renderMsg(s.run.objective, 'en'), objectiveKey: msgKey(s.run.objective), bossId: s.run.bossId, bossPhase: s.run.bossPhase, playerAbilitiesUsed: [...app.playerUsed],
+                objectivePos:s.run.objectivePos, playerObjectivePos:playerObjectivePos(s), objective: renderMsg(s.run.objective, 'en'), objectiveKey: msgKey(s.run.objective), bossId: s.run.bossId, bossPhase: s.run.bossPhase, playerAbilitiesUsed: [...app.playerUsed],
                 hostiles: s.world.hostiles().length, party: s.world.party(true).map((e) => ({ id: e.id, kind:e.kind,seat:e.partySeat,specId:e.specId,role: e.role, classKey: e.classKey ?? e.role, name: e.name, hp: Math.round(e.hp), alive: e.alive })),
               }
             : null,
@@ -570,3 +570,4 @@ try {
   const boot = document.getElementById('boot');
   if (boot) boot.textContent = tr('boot.failed');
 }
+import { playerObjectivePos } from './run/beats/guidance';

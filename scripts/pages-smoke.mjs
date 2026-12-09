@@ -1,4 +1,5 @@
 import { astraFiles } from './astra-files.mjs';
+import { hdIndex, hdIndexPath } from './hd-packs.mjs';
 // Build once, then exercise fresh Chrome contexts against the real loopback server.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -13,6 +14,9 @@ import { sampleFiles } from './sample-files.mjs';
 
 if (process.argv.length > 2) throw new Error('Local smoke only. Use BASE=/ or BASE=/DungeonRush/.');
 const base = ('/' + (process.env.BASE || '/DungeonRush/') + '/').replace(/\/{2,}/g, '/');
+const hd = await hdIndex();
+const hdUrls = [hdIndexPath, ...Object.entries(hd.packs).flatMap(([id, files]) =>
+  files.map(asset => `hd/${id}/${asset.path}?v=${asset.sha256}`))];
 execFileSync(process.execPath, ['scripts/build.mjs', '--pages'], { stdio: 'inherit' });
 const server = spawn(process.execPath, ['scripts/serve.mjs', process.env.DR_DIST || 'dist'], {
   env: { ...process.env, BASE: base, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'],
@@ -35,7 +39,7 @@ try {
   browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 
   async function boot(path, { redirect = false, partySize = 0 } = {}) {
-    const context = await browser.newContext({ serviceWorkers: 'block' });
+    const context = await browser.newContext({ serviceWorkers: 'block', locale:'en-US' });
     try {
       const errors = [];
       const responses = [];
@@ -43,7 +47,7 @@ try {
       const expected = [[200, document], [200, base + 'build/main.js'], [200, base + 'build/game.js.gz'], [200, base + 'tuning.json']];
       if (redirect) expected.push([301, path]);
       // Audio cues load on demand after a user gesture, from the same static mount.
-      const media = new Set([...sampleFiles, ...sceneFiles, ...atlasFiles, ...astraFiles].map(file => origin + base + file));
+      const media = new Set([...sampleFiles, ...sceneFiles, ...atlasFiles, ...astraFiles, ...hdUrls].map(file => origin + base + file));
       const allowed = new Set([...expected.map(([, p]) => origin + p), ...media]);
       await context.route('**/*', (route) => {
         if (allowed.has(route.request().url())) return route.continue();

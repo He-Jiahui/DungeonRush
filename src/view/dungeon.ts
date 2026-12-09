@@ -1,5 +1,5 @@
 import {gateLeaf} from './scenes/gates';
-import {wardWeight} from './scenes/solstice';
+import {wardWeight,lightAtMonument} from './scenes/solstice';
 import type {GlyphLayer} from './billboards';
 import type {ClarityGovernor} from './clarity';
 import {beatMarkers} from './beatMarkers';
@@ -1573,7 +1573,12 @@ export class DungeonView {
         this.ground(focus.x, focus.z),
         focus.z,
       );
-    if(this.wardSky){const w=wardWeight(focus.x,focus.z);this.wardSky.visible=w>.001;this.wardSky.material.uniforms.wardMix.value=w;}
+    if(this.wardSky){
+      const w=wardWeight(focus.x,focus.z);
+      this.wardSky.visible=w>.001;
+      this.wardSky.material.uniforms.wardMix.value=w;
+      lightAtMonument(focus.x,focus.z,this.wardSky.material.uniforms.uSunDir.value);
+    }
     this.sky?.update(camera);
     if (this.vegetation) this.vegetation.windAttention.value.set(focus.x, focus.z, this.attention.motion);
     this.vegetation?.update(realDt, focus, camera);

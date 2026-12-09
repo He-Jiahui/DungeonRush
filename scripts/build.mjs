@@ -2,6 +2,7 @@
 import { gzipSync } from 'node:zlib';
 import { pagesEntry } from './pages-entry.mjs';
 import { iconFiles } from './icon-files.mjs';
+import { writeHdIndex } from './hd-packs.mjs';
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -23,7 +24,8 @@ if (rel !== 'dist' && !(rel.startsWith('.cache' + sep) && rel.length > 7)) {
 }
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
-await cp('public', out, { recursive: true, filter: (src) => !src.includes('/build') && src !== 'public/assets/icons' });
+await cp('public', out, { recursive: true, filter: src => !['build', 'assets/icons', 'hd/index.json'].includes(relative('public', src).split(sep).join('/')) });
+await writeHdIndex(out);
 await mkdir(out + '/assets/icons', { recursive: true });
 await Promise.all(iconFiles.map(file => cp(file, out + '/' + file)));
 const result = await build({

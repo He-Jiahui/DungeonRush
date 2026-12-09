@@ -4,12 +4,14 @@ import { BB, FB, HB, SB, SWARM_MEMBERS, type RigTemplate } from './rig';
 /** action pose channels (radians unless noted) */
 export const CH = {
   twist: 0, lean: 1, crouch: 2, lunge: 3, armRP: 4, armRR: 5, elbowR: 6, armLP: 7, armLR: 8, elbowL: 9,
-  head: 10, spin: 11, raise: 12, pulse: 13, recoil: 14, jaw: 15,
+  head: 10, spin: 11, raise: 12, pulse: 13, recoil: 14, jaw: 15, kickHip: 16, kickKnee: 17,
 } as const;
-export const CH_COUNT = 16;
+export const CH_COUNT = 18;
 type Pose = Partial<Record<keyof typeof CH, number>>;
 
 export interface Clip {
+  /** The cast resolves when the strike pose is reached. The following swing interval is its follow-through. */
+  contactOnRelease?: boolean;
   /** anticipation pose reached at the end of the wind-up */
   A: Pose;
   /** strike pose reached at the end of the release swing */
@@ -20,6 +22,30 @@ export interface Clip {
 
 const TAU = Math.PI * 2;
 export const CLIPS: Record<string, Clip> = {
+  blade_cut: {
+    contactOnRelease: true,
+    A: { twist: 0.93, armRP: 1.65, armRR: 1.05, elbowR: 0.9, armLP: 0.55, crouch: 0.26 },
+    S: { twist: -0.98, armRP: 1.28, armRR: -0.48, elbowR: 0.08, armLR: 0.7, crouch: 0.45, kickHip: 0.42, lean: 0.32, lunge: 0.22 },
+    swing: 0.12,
+  },
+  blade_return: {
+    contactOnRelease: true,
+    A: { twist: -0.82, armLP: 1.25, armLR: 0.9, elbowL: 1.0, armRP: 0.85, crouch: 0.32 },
+    S: { twist: 0.98, armLP: 1.7, armLR: -0.4, elbowL: 0.1, armRR: 0.68, kickHip: 0.74, kickKnee: 0.22, crouch: 0.38, lean: 0.38, lunge: 0.24 },
+    swing: 0.14,
+  },
+  blade_finisher: {
+    contactOnRelease: true,
+    A: { twist: 0.8, armRR: 0.3, armLR: 0.45, elbowR: 1.1, elbowL: 0.9, crouch: 0.6 },
+    S: { twist: -0.86, armRP: 1.65, armLP: 0.64, armLR: 0.68, armRR: 0.72, kickHip: -0.52, kickKnee: 0.85, crouch: 0.3, lean: 0.56 },
+    swing: 0.25,
+  },
+  blade_heel: {
+    contactOnRelease: true,
+    A: { kickHip: 0.95, kickKnee: 1.65, twist: -0.5, crouch: 0.26, armRP: 0.7, elbowR: 1.1 },
+    S: { kickHip: 2.14, kickKnee: 0.04, twist: 0.35, lean: -0.57, armRR: 0.58, armLP: 1.62, elbowL: 0.9, lunge: 0.16 },
+    swing: 0.13,
+  },
   swing_r: {
     A: { twist: 0.75, armRP: 1.35, armRR: 0.95, elbowR: 0.7, lean: -0.1, crouch: 0.2, jaw: 0.6 },
     S: { twist: -0.85, armRP: 1.0, armRR: -0.25, elbowR: 0.1, lean: 0.35, lunge: 0.32, crouch: 0.3, armLP: 0.3 },
@@ -182,6 +208,7 @@ export interface PoseIn {
   /** 0..1 wind-up / channel intensity (drives orbit speed etc.) */
   charge: number;
   armed: boolean;
+  bladeRun?: number;
 }
 
 function resetBones(bones: THREE.Bone[], tpl: RigTemplate): void {
@@ -213,6 +240,16 @@ function humanoid(bones: THREE.Bone[], tpl: RigTemplate, P: PoseIn, golem: boole
   bones[HB.thL].rotation.z = -s * a * 0.35 * sideK;
   bones[HB.knR].rotation.x = a * (0.12 + 0.95 * Math.max(0, c)) + crouch * 1.1;
   bones[HB.knL].rotation.x = a * (0.12 + 0.95 * Math.max(0, -c)) + crouch * 1.1;
+  bones[HB.thR].rotation.x -= ch[CH.kickHip];
+  bones[HB.knR].rotation.x += ch[CH.kickKnee];
+  // Soldier's walk/run blend shares one phase, including changes of speed and direction.
+  if (P.bladeRun) {
+    const run = P.bladeRun * a;
+    bones[HB.thR].rotation.x -= s * 0.26 * run;
+    bones[HB.thL].rotation.x += s * 0.26 * run;
+    hips.rotation.x = 0.14 * run;
+    hips.position.y += 0.048 * run * Math.cos(2 * P.gait);
+  }
   hips.position.y += a * 0.045 * Math.cos(2 * P.gait) - crouch * 0.2 * legLen;
   hips.rotation.y = s * a * 0.12;
   if (golem) hips.rotation.z = s * a * 0.06;

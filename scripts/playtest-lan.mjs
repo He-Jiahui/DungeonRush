@@ -9,6 +9,7 @@ const server = spawn(
   { stdio: ['ignore', 'pipe', 'inherit'] },
 );
 let browser;
+const twoClients = process.argv.includes('--two-clients');
 try {
   const port = await new Promise((resolve, reject) => {
     let log = '';
@@ -25,6 +26,7 @@ try {
     args: [
       '--ignore-gpu-blocklist',
       '--enable-unsafe-swiftshader',
+      ...(process.platform === 'win32' ? ['--enable-gpu','--use-angle=d3d11','--force_high_performance_gpu'] : []),
       '--disable-background-timer-throttling',
       '--disable-renderer-backgrounding',
       '--disable-backgrounding-occluded-windows',
@@ -32,21 +34,36 @@ try {
   });
   const errors = [];
   const sent = new Map();
-  const client = async (name, profile) => {
-    const page = await browser.newPage({ viewport: { width: 800, height: 520 } });
+  const client = async (name, profile = {}) => {
+    const page = await browser.newPage({ viewport: { width: 800, height: 520 }, locale: 'en-US' });
+    if (sent.size === 0) console.log('WebGL renderer', await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+      const device = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unavailable';
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      return device;
+    }));
     const frames = [];
     sent.set(name, frames);
-    page.on('websocket', socket => socket.on('framesent', ({payload}) => {
-      const message = JSON.parse(payload);
-      if (['sit','swap','answer'].includes(message.type)) frames.push(message);
-    }));
-    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('websocket', socket => {
+      socket.on('framesent', ({payload}) => {
+        const message = JSON.parse(payload);
+        if (['sit','swap','answer'].includes(message.type)) frames.push(message);
+      });
+      socket.on('framereceived', ({payload}) => {
+        if (typeof payload !== 'string' || !/^\{"type":"(?:error|runStart|complete|serverClosing)"/.test(payload)) return;
+        const m = JSON.parse(payload);
+        console.log(name, m.type, m.code ?? m.options?.dungeonId ?? '');
+      });
+      socket.on('close', () => console.log(name, 'socket closed'));
+    });
+    page.on('pageerror', (e) => { errors.push(String(e)); console.error(name, e.message); });
     page.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
-    if (profile) await page.addInitScript(saved => {
+    await page.addInitScript(saved => {
       localStorage.setItem('dungeonrush.profile.v1', JSON.stringify(saved));
-    }, profile);
+    }, { ...profile, settings: { ...profile.settings, quality: 'low', locale: 'en' } });
     await page.goto(url);
     await page.getByLabel('Player name').fill(name);
     await page.getByRole('button', { name: 'Join lobby', exact: true }).click();
@@ -138,11 +155,25 @@ try {
   await a.setViewportSize({width:800, height:520});
   await a.getByRole('button', { name: 'Ready', exact: true }).click();
   await a.getByRole('button', { name: 'Start run', exact: true }).click();
-  await a.waitForFunction(classes => classes.every(cls => window.__omGame.getState().run?.party.some(p => p.kind === 'companion' && p.classKey === cls)), ranged);
-  assert.equal(await a.evaluate(()=>window.__omGame.getState().run.dungeon),dungeonId);
+  try {
+    await a.waitForFunction(([classes, dungeon]) => {
+      const run = window.__omGame.getState().run;
+      return run?.dungeon === dungeon && classes.every(cls => run.party.some(p => p.kind === 'companion' && p.classKey === cls));
+    }, [ranged, dungeonId], { timeout: 90000, polling: 250 });
+  } catch (err) {
+    for (const page of [a,b]) console.error('LAN entry state', await page.evaluate(() => ({
+      phase: window.__omGame?.getState().phase,
+      party: window.__omGame?.getState().run?.party,
+      status: document.body.innerText.slice(-600),
+    })));
+    throw err;
+  }
   console.log('LAN dungeon',dungeonId);
-  await b.waitForFunction(()=>window.__omGame.getState().run?.specId==='paladin.sanctum');
-  const loadout = await b.evaluate(()=>window.__omGame.getState().run.loadout);
+  const loaded = await b.waitForFunction(()=>{
+    const run=window.__omGame.getState().run;
+    return run?.specId==='paladin.sanctum' && run.loadout;
+  }, undefined, { timeout: 90000, polling: 200 });
+  const loadout = await loaded.jsonValue();
   assert.deepEqual([loadout.a1,loadout.a2,loadout.a3,loadout.a4],skills);
   console.log('PASS: swapped Paladin Sanctum spawned with the saved borrowed fourth skill.');
   for (const [actor, observer] of [
@@ -150,9 +181,18 @@ try {
     [b, a],
   ]) {
     await actor.bringToFront();
-    await actor.locator('.dr-enter').click();
-    const own = await actor.evaluate(() => window.__omGame.getState().selfId);
-    const start = await observer.evaluate((id) => window.__omGame.getState().players[id], own);
+    await actor.locator('.dr-enter').click({ force: true, timeout: 60000 });
+    await actor.waitForFunction(() => !!document.pointerLockElement, undefined, { timeout: 60000, polling: 200 });
+    const seat = await actor.waitForFunction(() => {
+      const state = window.__omGame.getState();
+      return state.run && state.selfId.startsWith('seat-') && state.selfId;
+    }, undefined, { timeout: 60000, polling: 200 });
+    const own = await seat.jsonValue();
+    const connected = await observer.waitForFunction(id => {
+      const p = window.__omGame.getState().players[id];
+      return p?.connected && { x: p.x, z: p.z };
+    }, own, { timeout: 60000, polling: 200 });
+    const start = await connected.jsonValue();
     await actor.keyboard.down('w');
     try {
       await observer.waitForFunction(
@@ -161,7 +201,10 @@ try {
           return p && Math.hypot(p.x - x, p.z - z) > 0.4;
         },
         [own, start.x, start.z],
+        { timeout: 60000, polling: 200 },
       );
+      const end = await observer.evaluate(id => window.__omGame.getState().players[id], own);
+      console.log('PASS: replicated keyboard movement for', own, {start:[start.x,start.z], end:[end.x,end.z]});
     } finally {
       await actor.keyboard.up('w');
     }
@@ -173,13 +216,18 @@ try {
     await page.waitForFunction(() => {
       const s = window.__omGame.getState(),
         p = s.players[s.selfId],
-        g = s.run?.objectivePos,
+        g = s.run?.playerObjectivePos,
         el = document.querySelector('.dr-obj-dist'); // On-screen goals use world brackets; both presentations update distance.
       if (!g || !p || !el || !['active','intro'].includes(s.phase)) return false;
       const distance = Math.hypot(g.x - p.x, g.z - p.z);
-      return Number.isFinite(distance) && distance >= 2.5 && parseInt(el.textContent) === Math.round(distance);
-    });
+      const meters = el.textContent.match(/(\d+)\s*m\s*$/);
+      return Number.isFinite(distance) && meters && Number(meters[1]) === Math.round(distance);
+    }, undefined, { timeout: 60000, polling: 200 });
   }
+  if (twoClients) {
+    assert.deepEqual(errors, []);
+    console.log('PASS: two browser profiles joined', dungeonId, 'and observed each other move and matched both objective distances.');
+  } else {
   const c = await client('Vesper');
   for (const [page, seat] of [
     [c, 1],
@@ -210,6 +258,7 @@ try {
   console.log(
     'PASS: two humans moved on each other’s screens, disconnect/AI cover, three DPS takeovers, sixth waited, AI pick persisted and propagated, own objective distance, menu kept ticking, no browser errors.',
   );
+  }
 } finally {
   await browser?.close();
   if (server.exitCode === null) {

@@ -50,7 +50,7 @@ export async function startHost(
   });
   const tcp = new Set<import('node:net').Socket>();
   const sockets = new Set<WebSocket>();
-  const beat = new Map<WebSocket, number>();
+  const beat = new Map<WebSocket, PeerHeartbeat>();
   const failures = new Map<string, { count: number; until: number }>();
   let allowed = new Set<string>();
   let servers: Server[] = [];
@@ -132,8 +132,9 @@ export async function startHost(
           s.close(1008, code);
         };
         const timeout = setTimeout(() => s.close(1008, 'helloTimeout'), 5000);
-        beat.set(s, Date.now());
-        s.on('pong', () => beat.set(s, Date.now()));
+        const heartbeatState = new PeerHeartbeat(performance.now());
+        beat.set(s, heartbeatState);
+        s.on('pong', () => heartbeatState.acknowledge(performance.now()));
         s.on('error', () => {});
         s.on('message', (data, binary) => {
           if (s.readyState !== WebSocket.OPEN) return;
@@ -221,9 +222,16 @@ export async function startHost(
   if (c.allowPublic && c.hosts.some((h) => ['0.0.0.0', '::'].includes(h))) names.push(...interfaces());
   allowed = new Set(names.map((ip) => authority(ip.toLowerCase(), port)));
   const heartbeat = setInterval(() => {
-    for (const [s, t] of beat) {
-      if (Date.now() - t >= 15000) s.terminate();
-      else if (s.readyState === WebSocket.OPEN) s.ping();
+    for (const [s, peer] of beat) {
+      if (s.readyState !== WebSocket.OPEN) continue;
+      const now = performance.now();
+      if (peer.expired(now)) {
+        // Let the I/O phase process replies already queued during a long host tick.
+        setImmediate(() => { if (s.readyState === WebSocket.OPEN && peer.expired(performance.now())) s.terminate(); });
+      } else {
+        peer.probe(now);
+        s.ping();
+      }
     }
     for (const [ip, f] of failures) if (performance.now() >= f.until) failures.delete(ip);
   }, 5000);
@@ -275,3 +283,4 @@ export async function startHost(
   }
   return { room, port, close };
 }
+import { PeerHeartbeat } from './heartbeat';

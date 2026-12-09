@@ -65,6 +65,9 @@ export function registerRoadBosses() {
         });
       }
     }
+    if (b.id === 'boss.cinderhorn') {
+      skills[0].description = 'Leave the marked lane before the bull charges. A missed charge leaves it winded and taking 30% more damage.';
+    }
     signature.tags = ['signature', 'ranged', 'aoe'];
     signature.pattern = 'MP-008';
     signature.description = 'Interrupt the call or prepare a shield or damage reduction for the whole party.';

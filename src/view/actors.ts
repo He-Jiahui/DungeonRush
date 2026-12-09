@@ -172,6 +172,10 @@ export class ActorView {
 
   /** chosen procedural clip for an ability on this body */
   clipFor(look: AbilityLook): Clip {
+    if (look.id === 'dps.cut1' || look.id === 'dps.st.arc1') return CLIPS.blade_cut;
+    if (look.id === 'dps.cut2' || look.id === 'dps.st.arc2') return CLIPS.blade_return;
+    if (look.id === 'dps.cut3' || look.id === 'dps.st.arc3') return CLIPS.blade_finisher;
+    if (look.id === 'dps.kick' || look.id === 'dps.st.heel') return CLIPS.blade_heel;
     let name = look.clip;
     if (!look.clipExplicit) {
       if (look.projectile && this.weapon === 'bow') name = 'shoot';
@@ -222,6 +226,7 @@ export class ActorView {
     if (look.dash && look.release === 'none') return;
     this.swingClip = this.clipFor(look);
     this.swingT = 0;
+    if (this.swingClip.contactOnRelease) this.ch.set(poseArray(this.swingClip.S));
     this.alt ^= 1;
   }
 
@@ -355,8 +360,12 @@ export class ActorView {
       if (a.phase === 'windup') {
         const p = a.duration > 0 ? clamp01(a.t / a.duration) : 1;
         const w = smoothstep(p);
-        const A = poseArray(this.clipFor(look).A);
-        for (let i = 0; i < CH_COUNT; i++) this.target[i] = A[i] * w;
+        const clip = this.clipFor(look);
+        const A = poseArray(clip.A);
+        if (clip.contactOnRelease) {
+          const S = poseArray(clip.S), swing = smoothstep(clamp01((p - 0.5) * 2));
+          for (let i = 0; i < CH_COUNT; i++) this.target[i] = A[i] * w * (1 - swing) + S[i] * swing;
+        } else for (let i = 0; i < CH_COUNT; i++) this.target[i] = A[i] * w;
         this.charge = p;
         this.swingClip = null;
       } else if (a.phase === 'channel') {
@@ -375,7 +384,11 @@ export class ActorView {
       const k = this.swingT / clip.swing;
       const A = poseArray(clip.A);
       const S = poseArray(clip.S);
-      if (k < 1) {
+      if (clip.contactOnRelease) {
+        const recover = smoothstep(clamp01((this.swingT - 0.04) / (clip.swing + 0.1)));
+        for (let i = 0; i < CH_COUNT; i++) this.target[i] = S[i] * (1 - recover);
+        if (recover >= 1) this.swingClip = null;
+      } else if (k < 1) {
         const e2 = easeOutBack(k, 2.0);
         for (let i = 0; i < CH_COUNT; i++) this.target[i] = A[i] + (S[i] - A[i]) * e2;
         spin = S[CH.spin] * easeOutCubic(k);
@@ -433,6 +446,7 @@ export class ActorView {
     P.downed = this.downed;
     P.charge = this.charge;
     P.armed = this.weapon !== 'none';
+    P.bladeRun = e.classKey === 'dps' ? clamp01((this.speed - 2) / 4) : 0;
     if (!held) animate(this.bones, this.tpl, P);
 
     // whole-body posture

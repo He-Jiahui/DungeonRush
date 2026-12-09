@@ -4,6 +4,12 @@ import type { Catalog } from '../types';
 
 export const zhCN = {
   ui: {
+  'bastion.title': '星辉堡垒',
+  'announce.cinderhorn.open': '冲锋落空，烬角露出破绽！',
+  'bastion.start': '可选挑战 · 守住晶核五波。在晶核旁按 {key} 开始。',
+  'bastion.live': '晶核 {hp}% · 第 {wave}/5 波 · 来敌 {remaining}',
+  'bastion.won': '五波来敌已击退，晶核守住了。',
+  'bastion.lost': '晶核防守失败，可沿主路继续副本。',
   "beat.feedback.dropped": "已掉落：{item}",
   "beat.feedback.missed": "{title} · 目标未达成，击败剩余敌人即可前进。",
   "beat.guide.levelScale": "保持秤盘平衡，直到秤杆稳定。",

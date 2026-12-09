@@ -1,4 +1,5 @@
 import { astraFiles } from './astra-files.mjs';
+import { digest, hdFiles, hdIndex, hdIndexPath } from './hd-packs.mjs';
 // Validate the built artifact, including when called on a temporary directory by the negative tests.
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -10,8 +11,11 @@ import { iconFiles } from './icon-files.mjs';
 import { sampleFiles } from './sample-files.mjs';
 
 const root = process.argv[2] ?? 'dist';
+const expectedHd = await hdIndex();
+const hdPaths = hdFiles(expectedHd);
+const hdDirs = new Set(['hd', ...Object.keys(expectedHd.packs).map(id => `hd/${id}`)]);
 const required = [
-  ...sampleFiles, ...sceneFiles, ...iconFiles, ...astraFiles,
+  ...sampleFiles, ...sceneFiles, ...iconFiles, ...astraFiles, ...hdPaths,
   'LICENSES/MIT-earshot.txt',
   'LICENSES/MIT-combat-vfx.txt',
   'index.html',
@@ -25,18 +29,19 @@ const required = [
 ];
 const files = new Set();
 const errors = [];
-let bytes = 0, artBytes = 0;
+let bytes = 0, artBytes = 0, hdBytes = 0;
 async function walk(dir = '') {
   for (const entry of await readdir(join(root, dir), { withFileTypes: true })) {
     const name = dir + entry.name;
     if (/\.map$/i.test(name)) { errors.push(`sourcemap is forbidden: ${name}`); continue; }
     if (entry.name.startsWith('.')) errors.push(`dotfile: ${name}`);
-    if (entry.isDirectory() && (name === 'build' || name === 'LICENSES' || name === 'sfx' || name === 'scenes' || name === 'assets' || name === 'assets/icons' || name === 'astra')) await walk(name + '/');
+    if (entry.isDirectory() && (hdDirs.has(name) || name === 'build' || name === 'LICENSES' || name === 'sfx' || name === 'scenes' || name === 'assets' || name === 'assets/icons' || name === 'astra')) await walk(name + '/');
     else if (entry.isFile() && (required.includes(name) || name.startsWith('LICENSES/'))) {
       files.add(name);
       const size = (await stat(join(root, name))).size;
       bytes += size;
       if (name.startsWith('astra/')) artBytes += size;
+      if (name.startsWith('hd/') && name !== hdIndexPath) hdBytes += size;
     } else errors.push(`unexpected entry: ${name}`);
   }
 }
@@ -71,7 +76,19 @@ function checkHtml(html) {
 
 await walk();
 for (const file of required) if (!files.has(file)) errors.push(`missing regular file: ${file}`);
-if (bytes - artBytes >= 8_000_000) errors.push(`base game must be smaller than 8 MB: ${bytes - artBytes} bytes`);
+const baseBytes = bytes - artBytes - hdBytes;
+if (baseBytes >= 8_000_000) errors.push(`base game must be smaller than 8 MB: ${baseBytes} bytes`);
+if (files.has(hdIndexPath)) {
+  try {
+    const shipped = JSON.parse(await readFile(join(root, hdIndexPath), 'utf8'));
+    if (JSON.stringify(shipped) !== JSON.stringify(expectedHd)) errors.push('HD catalog differs from source assets');
+    for (const [id, assets] of Object.entries(expectedHd.packs)) for (const asset of assets) {
+      const path = `hd/${id}/${asset.path}`;
+      if (files.has(path) && digest(await readFile(join(root, path))) !== asset.sha256)
+        errors.push('HD checksum mismatch: ' + path);
+    }
+  } catch (e) { errors.push('HD catalog: ' + e.message); }
+}
 if (artBytes >= 3_000_000) errors.push(`Astra editions must be smaller than 3 MB: ${artBytes} bytes`);
 for (const file of ['tuning.json', 'build-info.json']) {
   if (files.has(file)) {

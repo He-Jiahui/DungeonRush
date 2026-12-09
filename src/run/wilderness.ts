@@ -1,5 +1,6 @@
 import { bindRoadEncounters } from './roadEncounters';
 import { roadFloors } from './roadFloors';
+import { bastionDefense } from './bastion';
 import { makeRng, vdistSq } from '../core/math';
 import type { IWorld, RunState, Shape, Vec2 } from '../core/types';
 import type { Blueprint } from './blueprint';
@@ -41,12 +42,14 @@ export function wildernessRuntime(world: IWorld, bp: Blueprint, state: RunState)
   const wind = -(Math.PI / 4 + (rng.next() * Math.PI) / 2);
   if (bp.info.theme.style === 'steppe') state.wind = wind;
   const encounter = bindRoadEncounters(world, state);
+  const bastion = bp.info.id === 'dg.steppe' ? bastionDefense(world, state) : undefined;
   const floors = bp.overlays ? roadFloors(world, bp, state) : undefined;
   let pull = 0,
     lastRoom = '';
   const next = new Map<string, number>();
   const ash = new Set<string>();
   return (dt: number, room: string) => {
+    bastion?.(dt);
     encounter();
     floors?.(dt, room);
     const party = world.party();
