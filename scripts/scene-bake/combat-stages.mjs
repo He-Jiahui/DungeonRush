@@ -36,9 +36,12 @@ for(const [id,project,names] of stages) {
   const imports=game.split(/\r?\n/).filter(l=>l.startsWith('import ')&&
     /(?:\/world\/|\/Renderer\.js|\/FrameUniforms\.js|\/AssetLoader\.js|\/PostProcessing\.js|\/ScreenFlash\.js|\/DummyField\.js|\/settings\.js)/.test(l)).map(l=>l.replaceAll("from '../","from './").replace("from './Renderer.js'","from './core/Renderer.js'").replace("from './FrameUniforms.js'","from './core/FrameUniforms.js'")).join('\n');
   const content=`${imports}
-import {Group,PerspectiveCamera, Vector3, Color} from 'three';
+import {Group,PerspectiveCamera, Vector3, Color, ShaderChunk} from 'three';
 const paths=${JSON.stringify(assets)};
-export async function createCombatStage(canvas){
+export async function createCombatStage(canvas,hostChunks={}){
+  // Shared actors may use Quarks includes registered in the host revision. The native
+  // stock chunks remain those of the donor's original renderer.
+  for(const [name,chunk] of Object.entries(hostChunks))if(!(name in ShaderChunk))ShaderChunk[name]=chunk;
   const stage={renderer:new Renderer(canvas),camera:new PerspectiveCamera(55,1,.1,2500)};
   await stage.renderer.init?.();
   (function(){${section}}).call(stage);
@@ -53,7 +56,7 @@ export async function createCombatStage(canvas){
   const layer=new Group(),focus=new Vector3(),still=new Vector3(),flash={color:new Color(1,1,1),strength:0};
   scene.add(layer);
   const post=new PostProcessing(renderer,scene,camera);
-  return {layer,camera,resize(w,h){renderer.gl.setSize(w,h,false);post.setSize(w,h,renderer.gl.getPixelRatio());},
+  return {layer,camera,occluders:${ritual?'[ground.group,stage.candles.group,stage.dummies.group]':'[]'},resize(w,h){renderer.gl.setSize(w,h,false);post.setSize(w,h,renderer.gl.getPixelRatio());},
     render(dt,time,position){focus.copy(position);frame.uTime.value=time;frame.uDelta.value=dt;
       if(frame.uCameraNear)frame.uCameraNear.value=camera.near;if(frame.uCameraFar)frame.uCameraFar.value=camera.far;
       renderer.syncSettings?.();
@@ -66,7 +69,13 @@ export async function createCombatStage(canvas){
 }
 `;
   const moduleName=`stage-${id}.mjs`;
-  await build({stdin:{contents:content,resolveDir:src},bundle:true,format:'esm',target:'es2022',minify:true,alias:{three,'three/addons':`${three}/examples/jsm`,'three/tsl':`${three}/build/three.tsl.js`,'three/webgpu':`${three}/build/three.webgpu.js`},outfile:`${out}/${moduleName}`});
+  await build({stdin:{contents:content,resolveDir:src},bundle:true,format:'esm',target:'es2022',minify:true,
+    alias:{three,'three/addons':`${three}/examples/jsm`,'three/tsl':`${three}/build/three.tsl.js`,'three/webgpu':`${three}/build/three.webgpu.js`},
+    plugins:[{name:'accept-earlier-object-matrices',setup(b){
+      b.onLoad({filter:/three\.(?:module|webgpu|core)\.js$/},async({path})=>({
+        loader:'js',contents:(await readFile(path,'utf8')).replaceAll('.matrixWorld.determinantAffine()', '.matrixWorld.determinant()'),
+      }));
+    }}],outfile:`${out}/${moduleName}`});
   files.add(moduleName);
   let heightAt=()=>0;
   if(soldier){
