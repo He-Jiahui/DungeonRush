@@ -46,7 +46,8 @@ try {
     if(process.argv.includes('--resume') && existsSync(join(dir,'comparison.json')))continue;
     const errors=[];
     const args={family,key,id,placement,seconds:data.results.find(r=>r.id===id)?.lifetime||8,framesPerSecond:fps,
-      inspect:process.argv.includes('--inspect'),warmPrograms:process.argv.includes('--warm-programs')};
+      inspect:process.argv.includes('--inspect'),
+      warmPrograms:process.argv.includes('--warm-programs')};
     try {
       const measurements={};
       const previous=process.argv.includes('--reuse-original') && existsSync(join(dir,'comparison.json'))
@@ -60,6 +61,10 @@ try {
         }
         const page=await browser.newPage();
         try{
+          await page.addInitScript(()=>{
+            let seed=14821;
+            Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+          });
           page.on('pageerror',error=>errors.push(error.stack));
           page.on('response',r=>{if(r.status()>=400)errors.push(`HTTP ${r.status()} ${r.url()}`);});
           await page.goto(`http://127.0.0.1:${serve.address().port}/${family}/`);

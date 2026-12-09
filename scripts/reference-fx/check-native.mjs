@@ -39,11 +39,20 @@ const code = (await build({stdin:{contents:`
     await new Promise(r=>setTimeout(r,0)); await frame();
     await layer.nodes.initializing;
     for(let t=0;t<time;t+=1/60)layer.update(1/60,world,clock);
-    const front=await frame(), blocked=await frame(true);
+    const front=await frame(), baseline=data.slice();
+    actors.position.set(43,11,-37);actors.rotation.y=.74;actors.updateMatrixWorld(true);
+    cam.position.applyMatrix4(actors.matrixWorld);cam.quaternion.premultiply(actors.quaternion);cam.updateMatrixWorld();
+    const translated=await frame();
+    let placementError=0;
+    for(let i=0;i<data.length;i+=4)for(let k=0;k<3;k++)placementError+=Math.abs(data[i+k]-baseline[i+k]);
+    placementError/=320*200*3;
+    actors.position.set(0,0,0);actors.rotation.y=0;actors.updateMatrixWorld(true);
+    cam.position.set(12,8,18);cam.lookAt(0,1,3);cam.updateMatrixWorld();
+    const blocked=await frame(true);
     cam.position.set(-17,6,6);cam.lookAt(0,1,3);cam.updateMatrixWorld();
     const side=await frame();
     if(layer.nodes.error)throw layer.nodes.error;
-    const result={id,front,side,blocked,glError:gl.getContext().getError(),stages:[...layer.casts].filter(c=>!!c.stage).length};
+    const result={id,front,side,blocked,translated,placementError,glError:gl.getContext().getError(),stages:[...layer.casts].filter(c=>!!c.stage).length};
     let lifetime=time;
     while(layer.casts.size && lifetime<30) {layer.update(1/30,world,clock);lifetime+=1/30;}
     return {...result,lifetime,retired:layer.casts.size===0};
@@ -99,6 +108,7 @@ try {
       results.push(result);console.log(JSON.stringify(result));
       assert.ok(result.stages===1&&result.front>0&&result.side>0,id+' produced no three-dimensional effect');
       assert.ok(result.blocked<result.front,id+' failed opaque foreground occlusion');
+      assert.ok(result.translated>0 && result.placementError<1,id+' changed when map placement moved with the camera');
       assert.ok(result.retired,id+' did not retire within 30 seconds');
       assert.equal(result.glError,0,id);assert.equal(errors.length,0,errors.join('\n').slice(0,1600));
     } catch(error) {failures.push([id,String(error),errors]);console.error(id,String(error).slice(0,800));}

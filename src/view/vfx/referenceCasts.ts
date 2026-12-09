@@ -191,8 +191,7 @@ export class ReferenceCasts {
     const stage=cast.stage!;
     if(!cast.recalled && stage.elapsed+dt>=cast.duration) {
       cast.recalled=true;
-      if(stage.effect?.recall) stage.effect.recall();
-      else stage.effect?.dismiss?.();
+      stage.dismiss();
     }
     if(stage.advance(dt,time)) return true;
     this.remove(cast);

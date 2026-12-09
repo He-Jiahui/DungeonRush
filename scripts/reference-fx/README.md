@@ -36,3 +36,5 @@ node scripts/reference-fx/check-native.mjs mage.ss.trailing mage.ss.well mage.hf
 ```
 
 `node scripts/reference-fx/compare-native.mjs` 直接加载七个源工程的能力类，在同台浏览器内先后捕获两次原作和一次 DungeonRush 正式施法，使用相同种子、摄像机轨迹与 1/60 秒步长。结果写入 `playtest-out/native-casts/comparisons/index.html`。每招提供并排动画、无损关键帧、原始 PNG 序列，以及以原作重复采样误差为基准的 RGB 差分。运行前先完成全量 `check-native.mjs`，并在本机 Python 环境安装 Pillow。
+
+完成逐帧采集后，`python scripts/reference-fx/encode-comparisons.py` 编码并逐个解码核验 56 段 H.264 录像。打开 `playtest-out/native-casts/comparisons/videos.html` 可查看或下载。脚本支持 PATH 中的 FFmpeg、`CAST_FFMPEG` 指定的可执行文件或 Python 包 `imageio-ffmpeg`。

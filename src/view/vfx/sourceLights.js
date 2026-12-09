@@ -17,7 +17,9 @@ export class SourceLights {
         if (!light.visible) continue;
         this.visible.push(light);
         light.visible = false;
-        if (light.intensity <= 0) continue;
+        // Preserve the source pool's complete uniform block for a single cast, including
+        // radius and position on its unlit lights. Overlapping casts compete for lit slots.
+        if (light.intensity <= 0 && stages.length > 1) continue;
         light.getWorldPosition(this.position);
         // More than six simultaneous lights compete for the same finite
         // pool as in the source. Prefer the strongest nearby contribution.

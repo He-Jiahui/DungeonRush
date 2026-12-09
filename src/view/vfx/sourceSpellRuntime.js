@@ -67,6 +67,7 @@ export class SourceSpell {
     this.forward = new engine.Vector3(0,0,1);
     this.family = family; this.key = key;
     this.inverse = new THREE.Matrix4();
+    this.placement = new THREE.Matrix4();
   }
   createSystems(lib,group,models) {
     this.particles = new lib.ParticleEngine(group);
@@ -97,9 +98,17 @@ export class SourceSpell {
     } else this.effect = this.manager.cast(this.origin,this.forward,distance,this.key);
     this.elapsed = 0;
   }
+  dismiss() {
+    this.rng.run(()=>{
+      if(this.effect?.recall) this.effect.recall();
+      else this.effect?.dismiss?.();
+    });
+  }
   view(camera,width,height) {
     this.root.updateWorldMatrix(true,false);
+    this.placement.copy(this.root.matrixWorld);
     this.camera.copy(camera,false);
+    this.camera.matrixAutoUpdate=false;
     this.inverse.copy(this.root.matrixWorld).invert();
     this.camera.matrix.copy(this.inverse).multiply(camera.matrixWorld);
     this.camera.matrix.decompose(this.camera.position,this.camera.quaternion,this.camera.scale);
@@ -171,8 +180,9 @@ export class SourceNodePass {
       if (!methods.has(key)) methods.set(key,value.bind(target));
       return methods.get(key);
     }});
-    const renderer = new Renderer({canvas:document.createElement('canvas'),context,forceWebGL:true,antialias:false,alpha:true});
+    const renderer = new Renderer({canvas:document.createElement('canvas'),context,forceWebGL:true,antialias:false,alpha:false});
     renderer.autoClear = false;
+    renderer.setClearColor(0x000000,1);
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
     this.initializing = Promise.resolve(renderer.init?.()).then(() => {
@@ -201,14 +211,27 @@ export class SourceNodePass {
       } else renderer.resetState();
       if (renderer.domElement.width !== bounds[2] || renderer.domElement.height !== bounds[3])
         renderer.setSize(bounds[2],bounds[3],false);
-      this.camera.copy(camera,false);
-      camera.matrixWorld.decompose(this.camera.position,this.camera.quaternion,this.camera.scale);
-      this.camera.updateMatrixWorld(true);
-      this.camera.layers.enable(1);
-      this.lights.collect(stages,this.camera);
-      for (const stage of stages) stage.manager.preRender?.(renderer, this.camera, this.camera);
-      renderer.render(this.scene,this.camera);
+      this.lights.collect(stages,camera);
+      const slots=this.lights.slots;
+      this.worldLights??=slots.map(()=>new THREE.Vector3());
+      slots.forEach((slot,i)=>this.worldLights[i].copy(slot.position));
+      for(const stage of stages)stage.root.visible=false;
+      for(const stage of stages) {
+        // Some donor shaders emit world-space vertices and intentionally ignore modelMatrix.
+        // Put the camera and the shared lights into their original stage coordinates.
+        stage.root.visible=true;
+        stage.root.matrix.identity();stage.root.matrixWorldNeedsUpdate=true;
+        slots.forEach((slot,i)=>slot.position.copy(this.worldLights[i]).applyMatrix4(stage.inverse));
+        stage.camera.layers.enable(1);
+        stage.manager.preRender?.(renderer,stage.camera,stage.camera);
+        renderer.render(this.scene,stage.camera);
+        stage.root.visible=false;
+      }
     } finally {
+      for(const stage of stages){
+        stage.root.visible=true;
+        stage.root.matrix.copy(stage.placement);stage.root.matrixWorldNeedsUpdate=true;
+      }
       this.lights.restore();
       this.framebuffer = null;
       host.resetState();
