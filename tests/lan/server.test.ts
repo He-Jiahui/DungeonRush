@@ -12,6 +12,8 @@ import { newProfile } from '../../src/meta/profile';
 import { SEAT_DEFAULTS } from '../../src/core/party';
 import { PARTY_SEATS, type PartySeat } from '../../src/core/types';
 import { PROTOCOL, type ClientMessage, type ServerMessage } from '../../src/net/protocol';
+import {NetSession} from '../../src/net/netSession';
+import {parse} from '../../src/net/replicate';
 const opts = () => parseCli(['--port', '0', '--host', '127.0.0.1', '--code', 'K7QP2M', '--dev']);
 const hello = (name: string, token?: string) => ({
   type: 'hello' as const,
@@ -109,6 +111,58 @@ test('lowest Seal, contested seat, drop-in grace, abandon and replay', () => {
   room.tick();
   assert.ok(fourth.messages.some((m) => m.type === 'complete' && m.result.failReason === 'abandoned'));
   assert.ok(!back.messages.some((m) => m.type === 'complete'));
+});
+test('Outpost reconnect restores the same five seats and a usable replica on the first full snapshot', async t=>{
+  const host=await startHost(opts(),new Map(),{manual:true});
+  t.after(()=>host.close());
+  const origin=`http://127.0.0.1:${host.port}`;
+  async function connect(role:PartySeat,token?:string){
+    const ws=new WebSocket(origin.replace('http','ws')+'/ws',{headers:{Origin:origin}} as never);
+    const messages:ServerMessage[]=[];
+    ws.addEventListener('message',e=>messages.push(parse(e.data) as ServerMessage));
+    await once(ws,'open');
+    const send=(m:ClientMessage)=>ws.send(JSON.stringify(m));
+    send(hello(role,token));
+    if(!token)send(seat(role));
+    return {ws,send,messages};
+  }
+  async function until(predicate:()=>boolean){
+    const end=Date.now()+10000;
+    while(!predicate() && Date.now()<end)await new Promise(r=>setTimeout(r,10));
+    assert.ok(predicate(),'timed out waiting for the LAN state');
+  }
+  const clients=[];
+  for(const role of PARTY_SEATS)clients.push(await connect(role));
+  await until(()=>host.room.state().people.filter(p=>p.seat).length===5);
+  clients[0].send({type:'settings',depth:1,dungeonId:'gw.outpost'});
+  await until(()=>host.room.state().dungeonId==='gw.outpost');
+  for(const peer of clients)peer.send({type:'ready',ready:true});
+  await until(()=>host.room.state().people.every(p=>p.ready));
+  clients[0].send({type:'start'});
+  await until(()=>host.room.state().phase==='starting');
+  await new Promise(r=>setTimeout(r,3050));
+  host.room.poll();
+  await until(()=>clients.every(p=>p.messages.some(m=>m.type==='snap'&&m.snap.full)));
+  const index=PARTY_SEATS.indexOf('healer'), healer=clients[index];
+  const start=healer.messages.find(m=>m.type==='runStart')!;
+  const welcome=healer.messages.find(m=>m.type==='welcome')!;
+  const closed=once(healer.ws,'close');healer.ws.close();await closed;
+  await until(()=>host.room.state().people.some(p=>p.seat==='healer'&&!p.online));
+  const back=await connect('healer',welcome.token);
+  await until(()=>back.messages.some(m=>m.type==='snap'&&m.snap.full));
+  const resumed=back.messages.find(m=>m.type==='runStart')!;
+  assert.equal(resumed.options.dungeonId,'gw.outpost');
+  assert.equal(resumed.runId,start.runId);
+  assert.equal(resumed.playerId,start.playerId);
+  assert.equal(resumed.seat,'healer');
+  assert.deepEqual(resumed.seats,start.seats);
+  assert.deepEqual(resumed.options.loadout,start.options.loadout);
+  const replica=new NetSession(resumed.options,resumed.playerId,resumed.layout);
+  const snapshot=back.messages.find(m=>m.type==='snap'&&m.snap.full);
+  assert.ok(snapshot?.type==='snap');replica.apply(snapshot.snap);
+  assert.equal(replica.player.kind,'player');
+  assert.equal(replica.player.classKey,SEAT_DEFAULTS.healer);
+  for(const id of Object.values(start.seats))assert.equal(replica.world.getEntity(id)?.kind,'player');
 });
 test('five real loopback sockets finish an assisted dungeon; replay matches the result', async (t) => {
   const host = await startHost(opts(), new Map(), { manual: true, record: true });
