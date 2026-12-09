@@ -148,4 +148,6 @@ for tag in names:
     idx = np.concatenate(indices)
     chunks.append(struct.pack("<II", count, len(idx)) + b"".join(parts) + idx.tobytes())
     print(tag, count, len(idx) // 3)
-(out / "lantern.mesh.gz").write_bytes(gzip.compress(b"".join(chunks), mtime=0))
+mesh_dir = out.parent / "hd" / "tallowgate"
+mesh_dir.mkdir(parents=True, exist_ok=True)
+(mesh_dir / "lantern.mesh.gz").write_bytes(gzip.compress(b"".join(chunks), mtime=0))

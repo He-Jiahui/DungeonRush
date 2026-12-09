@@ -83,7 +83,7 @@ export function droveCamp(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
   const height = steppeHeight(l);
   void track(
     (async () => {
-      const r = await fetch('./scenes/drove-camp.mesh.gz', { signal: abort.signal });
+      const r = await fetch('./hd/steppe/drove-camp.mesh.gz', { signal: abort.signal });
       if (!r.ok || !r.body) throw Error(`Camp mesh: HTTP ${r.status}`);
       const b = new DataView(
         await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),

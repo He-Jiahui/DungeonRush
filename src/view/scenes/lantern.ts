@@ -14,7 +14,7 @@ const BURNER_Y = 4.205;
 export const CITADEL_LAMP_Y = 3.88;
 
 async function readTown(signal: AbortSignal) {
-  const r = await fetch('./scenes/lantern.mesh.gz', { signal });
+  const r = await fetch('./hd/tallowgate/lantern.mesh.gz', { signal });
   if (!r.ok || !r.body) throw Error(`LanternTown bake: HTTP ${r.status}`);
   const bytes = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const b = new DataView(bytes);

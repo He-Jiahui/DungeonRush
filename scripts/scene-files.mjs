@@ -1,6 +1,5 @@
 // Explicit allowlist for shipped scenery; the Pages verifier rejects unlisted files.
 export const sceneFiles = [
-  'scenes/drove-camp.mesh.gz',
   'scenes/drove-materials.webp',
   'scenes/foliage.webp',
   'scenes/golden-ashlar-normal.webp',
@@ -12,7 +11,6 @@ export const sceneFiles = [
   'scenes/lantern-cobble.webp',
   'scenes/lantern-materials.webp',
   'scenes/lantern-sky.webp',
-  'scenes/lantern.mesh.gz',
   'scenes/vale-materials.webp',
   'scenes/vale-cliff.webp',
   'scenes/vale-terrain-light.webp',
