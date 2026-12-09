@@ -28748,7 +28748,7 @@ const PCSS = `
 		float th = float( i ) * 2.39996323 + phi;
 		return r * vec2( cos( th ), sin( th ) );
 	}
-	float gwShDepth( sampler2D shadowMap, vec2 uv ) { return unpackRGBAToDepth( textureLod( shadowMap, uv, 0.0 ) ); }
+	float gwShDepth( sampler2D shadowMap, vec2 uv ) { return textureLod( shadowMap, uv, 0.0 ).r; }
 	float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
 		shadowCoord.xyz /= shadowCoord.w;
 		vec3 sc = shadowCoord.xyz;
@@ -28803,8 +28803,8 @@ function installSoftShadows() {
   const cur = chunks.shadowmap_pars_fragment;
   if (cur.indexOf(MARK) >= 0) return true;
   if (original === null) original = cur;
-  const a = original.indexOf('float getShadow(');
-  const b = original.indexOf('vec2 cubeToUV');
+  const a = original.indexOf('float getShadow(', original.indexOf('#else // SHADOWMAP_TYPE_BASIC'));
+  const b = original.indexOf('\n\t#endif\n\n\t#if NUM_SUN', a);
   if (a < 0 || b < 0 || b < a) {
     console.warn('[gfx] soft shadows: unexpected three.js shader chunk layout, keeping stock PCF');
     return false;
@@ -28985,7 +28985,7 @@ float hg(float mu, float g){ float g2 = g * g; return (1.0 - g2) / (12.566371 * 
 float sunVis(vec3 p){
   vec4 sc = uShadowMatrix * vec4(p, 1.0);
   if (sc.x < 0.0 || sc.x > 1.0 || sc.y < 0.0 || sc.y > 1.0 || sc.z > 1.0 || sc.z < 0.0) return 1.0;
-  float d = dot(textureLod(tShadow, sc.xy, 0.0), vec4(0.99609375, 0.99609375 / 256.0, 0.99609375 / 65536.0, 1.0 / 16777216.0));
+  float d = textureLod(tShadow, sc.xy, 0.0).r;
   return step(sc.z - 0.0008, d);
 }
 void main(){
@@ -29637,7 +29637,7 @@ function createPost(renderer, o) {
       const volOn = T.fog && dbg !== DEBUG_VIEWS.nopost && dbg !== DEBUG_VIEWS.shadow && dbg !== DEBUG_VIEWS.ao;
       if (volOn) {
         const u = mVol.uniforms, sun = frame.sun;
-        const map = sun.shadow && sun.shadow.map ? sun.shadow.map.texture : null;
+        const map = sun.shadow && sun.shadow.map ? sun.shadow.map.depthTexture : null;
         u.tShadow.value = map; u.uHasShadow.value = map && sun.castShadow ? 1 : 0;
         u.uShadowMatrix.value.copy(sun.shadow.matrix);
         u.uCamWorld.value.copy(cam.matrixWorld);
@@ -31697,8 +31697,8 @@ float gwGrassShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntens
   float zr = sc.z + shadowBias;
   float a = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.2831853;
   vec2 d0 = vec2( cos( a ), sin( a ) ) * 1.6 / shadowMapSize, d1 = vec2( - d0.y, d0.x );
-  float lit = step( zr, unpackRGBAToDepth( texture2D( shadowMap, sc.xy + d0 ) ) ) + step( zr, unpackRGBAToDepth( texture2D( shadowMap, sc.xy - d0 ) ) )
-            + step( zr, unpackRGBAToDepth( texture2D( shadowMap, sc.xy + d1 ) ) ) + step( zr, unpackRGBAToDepth( texture2D( shadowMap, sc.xy - d1 ) ) );
+  float lit = step( zr, texture2D( shadowMap, sc.xy + d0 ).r ) + step( zr, texture2D( shadowMap, sc.xy - d0 ).r )
+            + step( zr, texture2D( shadowMap, sc.xy + d1 ).r ) + step( zr, texture2D( shadowMap, sc.xy - d1 ).r );
   vec2 e = min( sc.xy, 1.0 - sc.xy );
   lit = mix( 1.0, lit * 0.25, smoothstep( 0.0, 0.025, min( e.x, e.y ) ) );
   return mix( 1.0, lit, shadowIntensity > 1.5 ? 1.0 : shadowIntensity );
@@ -33288,8 +33288,8 @@ function createGfx(opts) {
   const softShadows = installSoftShadows();
 
   const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high);      // one mutable object: A2 keeps a reference
-  const shadowTypes = [THREE.BasicShadowMap, THREE.PCFShadowMap, THREE.PCFSoftShadowMap];
-  renderer.shadowMap.type = softShadows ? shadowTypes[Q.shadowType] : THREE.PCFSoftShadowMap;
+  const shadowTypes = [THREE.BasicShadowMap, THREE.BasicShadowMap, THREE.BasicShadowMap];
+  renderer.shadowMap.type = THREE.BasicShadowMap;
 
   const scene = new THREE.Scene();
   scene.name = 'gw_scene';

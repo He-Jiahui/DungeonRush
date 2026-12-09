@@ -38,6 +38,22 @@ const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source])
   if (id === entries.createGfx) {
     source = replaceOnce(source, 'const renderer = new THREE.WebGLRenderer(', 'const renderer = opts.renderer || new THREE.WebGLRenderer(');
     source = replaceOnce(source, 'renderer.dispose();', 'if (!opts.renderer) renderer.dispose();');
+    source = replaceOnce(source, '[THREE.BasicShadowMap, THREE.PCFShadowMap, THREE.PCFSoftShadowMap]', '[THREE.BasicShadowMap, THREE.BasicShadowMap, THREE.BasicShadowMap]');
+    source = replaceOnce(source, 'softShadows ? shadowTypes[Q.shadowType] : THREE.PCFSoftShadowMap', 'THREE.BasicShadowMap');
+  }
+  // r187 stores raw light-space depth. Keep the donor's blocker search and
+  // four-tap grass filter, using its raw sampler in the Basic shadow branch.
+  if (id === '__m165_shadows_js') {
+    source = replaceOnce(source, "original.indexOf('float getShadow(')", "original.indexOf('float getShadow(', original.indexOf('#else // SHADOWMAP_TYPE_BASIC'))");
+    source = replaceOnce(source, "original.indexOf('vec2 cubeToUV')", "original.indexOf('\\n\\t#endif\\n\\n\\t#if NUM_SUN', a)");
+    source = replaceOnce(source, 'unpackRGBAToDepth( textureLod( shadowMap, uv, 0.0 ) )', 'textureLod( shadowMap, uv, 0.0 ).r');
+  }
+  if (id === '__m173_terrain_shader_js') {
+    source = source.replaceAll(/unpackRGBAToDepth\( (texture2D\( shadowMap, sc\.xy [+-] d[01] \)) \)/g, '$1.r');
+  }
+  if (id === '__m166_post_js') {
+    source = replaceOnce(source, 'sun.shadow.map.texture', 'sun.shadow.map.depthTexture');
+    source = replaceOnce(source, 'dot(textureLod(tShadow, sc.xy, 0.0), vec4(0.99609375, 0.99609375 / 256.0, 0.99609375 / 65536.0, 1.0 / 16777216.0))', 'textureLod(tShadow, sc.xy, 0.0).r');
   }
   return source;
 }).join('\n\n');
