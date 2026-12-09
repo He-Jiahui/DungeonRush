@@ -46,7 +46,7 @@ try {
     if(process.argv.includes('--resume') && existsSync(join(dir,'comparison.json')))continue;
     const errors=[];
     const args={family,key,id,placement,seconds:data.results.find(r=>r.id===id)?.lifetime||8,framesPerSecond:fps,
-      inspect:process.argv.includes('--inspect')};
+      inspect:process.argv.includes('--inspect'),warmPrograms:process.argv.includes('--warm-programs')};
     try {
       const measurements={};
       const previous=process.argv.includes('--reuse-original') && existsSync(join(dir,'comparison.json'))

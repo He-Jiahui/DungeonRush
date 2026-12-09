@@ -140,6 +140,7 @@ class View implements IView {
     this.overlay = new ScreenOverlay();
     this.scene.add(this.overlay.mesh);
     this.fx = new FxSystem({
+      renderer:r,
       parent: this.fxRoot,
       time: this.time,
       add: this.add,

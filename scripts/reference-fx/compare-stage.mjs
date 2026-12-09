@@ -16,7 +16,7 @@ function randomSeed() {
   Math.random=()=>{a=(Math.imul(a,1664525)+1013904223)>>>0;return a/4294967296;};
 }
 const quiet=()=>{};
-export async function capture({side,family,key,id,placement,seconds,framesPerSecond}) {
+export async function capture({side,family,key,id,placement,seconds,framesPerSecond,warmPrograms=false}) {
   const reference=side==='original';
   const raw=path=>import(new URL(`upstream/${path}.js`,location.href).href);
   const T=reference ? await import('/lib/build/three.module.js') : AppThree;
@@ -76,6 +76,13 @@ export async function capture({side,family,key,id,placement,seconds,framesPerSec
   } else {
     await loadSourceSpell(family,key);
     layer=new ReferenceCasts(root,()=>0,new ClarityGovernor(),cam);
+    if(warmPrograms){
+      const source=await loadSourceSpell(family,key);
+      if(!source.nodeRenderer){
+        await layer.programs.request(gl,source,distance);
+        if(!layer.programs.keys.size)throw Error('No source programs prepared for '+id);
+      }
+    }
     randomSeed();
     layer.handle({type:'abilityRelease',id:1,castId:9,abilityId:id,yaw:0,pos:{x:0,z:0},aimPoint:{x:0,z:0},feel:'large'},world,1,settings);
     await new Promise(done=>setTimeout(done,0));

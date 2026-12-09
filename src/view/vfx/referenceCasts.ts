@@ -7,6 +7,8 @@ import type { ClarityGovernor } from '../clarity';
 import bindings from './referenceBindings.json';
 import sources from './sourceBindings.json';
 import { SourceSpell, SourceNodePass, loadSourceSpell } from './sourceSpellRuntime.js';
+import { SourceWarmup } from './sourceWarmup.js';
+import { track } from '../scenes/assets';
 
 interface Binding {pack:string;placement:string;color:string}
 interface Source {family:string;key:string;placement:string}
@@ -47,6 +49,8 @@ export class ReferenceCasts {
   private readonly casts = new Set<LiveCast>();
   private readonly nodes = new SourceNodePass();
   private readonly glsl = new SourceNodePass(false);
+  private readonly programs = new SourceWarmup(this.glsl);
+  private loadoutKey = '';
   private readonly surface = new THREE.Mesh(new THREE.BufferGeometry(),
     new THREE.MeshBasicMaterial({ transparent:true, colorWrite:false, depthWrite:false }));
   private readonly size = new THREE.Vector2();
@@ -79,12 +83,29 @@ export class ReferenceCasts {
       this.nodes.render(renderer,camera,nodeStages);
     };
   }
-  preload(_name:string, ids:readonly string[] = []) {
+  preload(_name:string, ids:readonly string[] = [], host?:THREE.WebGLRenderer) {
     if (typeof document === 'undefined') return;
+    const generation=this.programs.generation;
     for (const id of ids) {
       const source = sourceForAbility(id);
-      if (source) void loadSourceSpell(source.family,source.key).catch(error => console.error(`Load spell ${id}`,error));
+      if (!source)continue;
+      const loaded=loadSourceSpell(source.family,source.key);
+      const job=host ? track(loaded.then(lib=>{
+        if(generation!==this.programs.generation)return;
+        const distance=source.placement==='line'?Math.max(1.5,getAbility(id).range):0;
+        return this.programs.request(host,lib,distance);
+      })) : loaded;
+      void job.catch(error=>console.error(`Prepare spell ${id}`,error));
     }
+  }
+  prepareLoadout(ids:readonly string[],host?:THREE.WebGLRenderer) {
+    const equipped=[...new Set(ids)];
+    const key=equipped.slice().sort().join('|');
+    if(this.loadoutKey!==key){
+      this.programs.reset();
+      this.loadoutKey=key;
+    }
+    this.preload('',equipped,host);
   }
   private remove(cast:LiveCast) {
     cast.stopped = true;
@@ -205,7 +226,7 @@ export class ReferenceCasts {
   }
   reset() { for (const cast of this.casts) this.remove(cast); this.restored=undefined; }
   dispose() {
-    this.reset(); this.nodes.dispose(); this.glsl.dispose(); this.surface.removeFromParent();
+    this.reset(); this.programs.dispose(); this.nodes.dispose(); this.glsl.dispose(); this.surface.removeFromParent();
     this.surface.geometry.dispose(); this.surface.material.dispose();
   }
 }

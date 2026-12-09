@@ -119,6 +119,7 @@ function countFor(rate: number, dt: number): number {
 }
 
 export interface FxDeps {
+  renderer?: THREE.WebGLRenderer;
   parent: THREE.Object3D;
   time: THREE.IUniform;
   add: ParticleSystem;
@@ -292,12 +293,7 @@ export class FxSystem {
     this.world = world;
     if(world)this.contacts.preload();
     this.playerId = playerId;
-    if(world && this.d.settings().quality!=='low') for(const member of world.party(true)) {
-      const key=member.classKey;
-      if(!key)continue;
-      const pack=key==='tank'?'holdfast':key==='dps'?'vesperblade':key==='healer'?'lumenweaver':key;
-      this.referenceCasts.preload(pack,Object.values(member.loadout));
-    }
+    if(world)this.referenceCasts.prepareLoadout(world.party(true).flatMap(member=>Object.values(member.loadout)),this.d.renderer);
     this.dungeon = dungeon;
   }
 

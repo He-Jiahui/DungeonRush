@@ -37,13 +37,19 @@ try {
   await page.waitForFunction(()=>!!window.__viewHarness,null,{timeout:90000});
   const captureMs=Number(process.env.DR_BENCH_MS??60000);
   if (!Number.isFinite(captureMs) || captureMs<1000) throw Error('Invalid sample duration');
-  const report=await page.evaluate(async({dungeonId,captureMs,measurePasses})=>{
+  const fixedFrames=Number(process.env.DR_BENCH_FRAMES??0);
+  if(!Number.isInteger(fixedFrames) || fixedFrames<0)throw Error('Invalid fixed frame count');
+  const report=await page.evaluate(async({dungeonId,captureMs,fixedFrames,skipPrograms,measurePasses})=>{
     const h=window.__viewHarness;
+    if(skipPrograms)h.view.fx.referenceCasts.programs.request=()=>Promise.resolve();
     const options={dungeonId,quality:'high',seed:242,classKey:'mage',depth:1};
     h.start(options);
     const room=h.session.run.rooms.find(r=>r.kind==='miniboss');
     if(!room || h.runToRoom(room.id,1800)<0) throw Error(`Party did not reach the miniboss in ${dungeonId}`);
+    const readyStart=performance.now();
     await h.sceneryReady();
+    const preparationWaitMs=performance.now()-readyStart;
+    const preparedPrograms=h.view.fx.referenceCasts.programs?.keys.size??0;
     const gl=document.querySelector('canvas').getContext('webgl2'), info=gl.getExtension('WEBGL_debug_renderer_info');
     const adapter=info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
     const deltas=[], cpu=[], firstCast={}, phases=[];
@@ -93,13 +99,13 @@ try {
         ultWindows.set(ev.id,h.session.world.time+1);
     });
     observe();
-    while(elapsed<captureMs){
+    while(fixedFrames?deltas.length<fixedFrames:elapsed<captureMs){
       const now=await new Promise(requestAnimationFrame),delta=now-previous;previous=now;
       for(const id of pending) {if(id==='@phase')phases.push(delta);else firstCast[id]=delta;}pending=[];
       if([...ultWindows.values()].filter(end=>end>h.session.world.time).length>=2)overlapFrames.push(delta);
       if(!active()) {ultWindows.clear();restart(); observe(); encounters++; previous=await new Promise(requestAnimationFrame);continue;}
-      if(warm>=3000){deltas.push(delta);elapsed+=delta;}else warm+=delta;
-      const start=performance.now();h.frames(1,Math.min(.1,delta/1000));cpu.push(performance.now()-start);
+      if(fixedFrames || warm>=3000){deltas.push(delta);elapsed+=delta;}else warm+=delta;
+      const start=performance.now();h.frames(1,fixedFrames?1/30:Math.min(.1,delta/1000));cpu.push(performance.now()-start);
       for(const name of Object.keys(perFrame)){
         (passMs[name]??=[]).push(perFrame[name]);perFrame[name]=0;
       }
@@ -107,11 +113,12 @@ try {
     deltas.sort((a,b)=>a-b);cpu.sort((a,b)=>a-b);
     overlapFrames.sort((a,b)=>a-b);
     return {adapter,dungeonId,room:room.id,party:h.session.world.party(true).length,frames:deltas.length,encounters,combatMs:elapsed,
+      preparationWaitMs,preparedPrograms,fixedFrames,
       simultaneousUlts:{windowSeconds:1,frames:overlapFrames.length,p95:overlapFrames[Math.floor(overlapFrames.length*.95)]??null},
       passMs, driverCalls,
       cpuP95:cpu[Math.floor(cpu.length*.95)],firstCast,phases,p50:deltas[Math.floor(deltas.length*.5)],p95:deltas[Math.floor(deltas.length*.95)],
       max:deltas.at(-1),stats:h.view.stats(),events:h.eventCounts};
-  },{dungeonId,captureMs,measurePasses:process.argv.includes('--timings')});
+  },{dungeonId,captureMs,fixedFrames,skipPrograms:process.argv.includes('--skip-programs'),measurePasses:process.argv.includes('--timings')});
   await page.screenshot({path:out+'/combat.png',timeout:90000});
   if(process.argv.includes('--ults')){
     // Run separately from the natural encounter so forced casts cannot affect its frame percentiles.
