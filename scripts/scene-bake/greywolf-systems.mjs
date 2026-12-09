@@ -13,6 +13,9 @@ const modules = new Map(source.toString('utf8').split(/^\/\/ \u2500+ src\//m).sl
 assert.equal(modules.size, 434);
 const directory = resolve('assets/greywolf');
 const header = `// Extracted from Grey Wolf Contract ${digest} by scripts/scene-bake/greywolf-systems.mjs.\n`;
+const css = source.toString('utf8').match(/<style>([\s\S]*?)<\/style>/i)?.[1];
+assert.ok(css?.includes('.gw-hud'));
+writeFileSync(resolve(directory, 'ui-styles.js'), header + `export default ${JSON.stringify(css)};\n`);
 const audio = modules.get('audio.js');
 assert.ok(audio?.endsWith('return { createAudio, synthSound };\n})();'));
 writeFileSync(resolve(directory, 'audio.js'), header + audio + '\nexport const {createAudio, synthSound} = __m176_audio_js;\n');
