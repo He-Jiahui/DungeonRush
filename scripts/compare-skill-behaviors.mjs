@@ -15,7 +15,10 @@ const old=await load(process.argv[2]||'.cache/quality/timeline-before/src'),curr
 const migrations=new Map([['hawk.stride','hawkreeve.talonstep'],['mage.addHeat','mage.emberquill'],
   ['mask.addRind','hollowmask.stonehide'],['priest.verse','priest.dirgecaller'],['heal.dartLinks','healer.prismward'],['mech.hail',''],['mech.count','']]);
 for(const a of current.allAbilities())if(a.effects.some(e=>e.type==='hazardPattern'))migrations.set(a.id,'');
-function run(m,id,spec,variant){
+const chainBehaviors=new Map([['heal.refract','healer.prismward'],['heal.split','healer.solarchanter'],
+  ['dps.bounce','dps.knifecaster'],['dps.leaping','dps.stormtread'],['gale.skip','galecarver.thunderhead']]);
+for(const [behavior,spec] of chainBehaviors)migrations.set(behavior,spec);
+function run(m,id,spec,variant,behavior){
   const world=new m.World(m.makeTestLayout(40,40),242);
   const ability=m.getAbility(id);
   const party=Array.from({length:3},(_,i)=>{
@@ -24,6 +27,10 @@ function run(m,id,spec,variant){
     e.brain=null;return e;
   });
   const enemy=world.spawnEnemy('mob.ember.thrall',{x:16,z:18},{abilities:[id]});enemy.brain=null;
+  if(chainBehaviors.has(behavior)){
+    const neighbors=variant===0?[]:variant===1?[[20,18],[24,18],[28,18],[32,18]]:[[13,18],[19,18],[16,23],[16,32]];
+    for(const [x,z] of neighbors)world.spawnEnemy('mob.ember.thrall',{x,z}).brain=null;
+  }
   const caster=spec?party[0]:enemy, target=spec?enemy:party[0];
   caster.specId=variant===2?'':spec;
   if(id.startsWith('boss.'))caster.custom.phase=variant+1;
@@ -55,12 +62,17 @@ for(const a of old.allAbilities()){
   const behavior=old.effectPayloads([...a.effects,...a.channelEffects??[]]).find(e=>e.type==='custom'&&migrations.has(e.id));
   if(!behavior)continue;
   for(let variant=0;variant<3;variant++){
-    const args=[a.id,migrations.get(behavior.id),variant];
+    const args=[a.id,migrations.get(behavior.id),variant,behavior.id];
     const actual=run(current,...args);
     assert.deepEqual(actual,run(old,...args),`${a.id} variant ${variant}`);
     if(behavior.id==='heal.dartLinks'){
       const heals=actual.events.filter(([,e])=>e.type==='heal').map(([,e])=>e.targetId);
       assert.deepEqual(heals,variant===2?[]:[2,3],`${a.id} selected recipients, variant ${variant}`);
+    }
+    if(chainBehaviors.has(behavior.id)){
+      const targets=actual.events.filter(([,e])=>e.type==='damage'&&e.abilityId===a.id).map(([,e])=>e.targetId);
+      assert.ok(targets.length>=(variant===0?1:2),`${a.id} hits in variant ${variant}`);
+      assert.equal(new Set(targets).size,targets.length,`${a.id} cannot bounce twice to one enemy`);
     }
   }
   verified.push(a.id);

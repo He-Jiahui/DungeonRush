@@ -366,6 +366,31 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       return;
     }
     case 'hazardPattern': return applyHazardPattern(w,caster,eff.pattern);
+    case 'chain': {
+      const first=ctx.target;
+      if(!first || eff.count<=0)return;
+      const seen=new Set([first.id]);
+      const nearby=(anchor:Entity)=>{
+        const units=eff.candidates==='hostiles'?w.hostiles():w.enemiesOf(caster);
+        return units.filter(unit=>!seen.has(unit.id) && vdist(unit.pos,anchor.pos)<=eff.range)
+          .sort((a,b)=>vdist(a.pos,anchor.pos)-vdist(b.pos,anchor.pos)||a.id-b.id);
+      };
+      if(eff.anchor==='first'){
+        const targets=nearby(first);
+        if(eff.includeFirst)targets.unshift(first);
+        for(const target of targets.slice(0,eff.count))w.applyEffects(caster,eff.effects,{...ctx,target});
+        return;
+      }
+      let anchor=first;
+      for(let i=0;i<eff.count;i++){
+        const target:Entity|undefined=i===0&&eff.includeFirst?first:nearby(anchor)[0];
+        if(!target)break;
+        seen.add(target.id);
+        w.applyEffects(caster,eff.effects,{...ctx,target});
+        anchor=target;
+      }
+      return;
+    }
     case 'selectParty': {
       if(eff.requireCasterStatus && !w.hasStatus(caster,eff.requireCasterStatus))return;
       const selection=eff.select;

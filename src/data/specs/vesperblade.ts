@@ -1,5 +1,5 @@
-import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,Entity,SpecDef} from '../../core/types';
-import {delivers,buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
+import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
+import {bounceHits,buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
 const ability=builder('dps','storm','⚡','slash_arc');
 const mark=status('st.marked'),shock=status('st.shocked'),momentum=self('st.dps.momentum');
 const arc={kind:'cone',range:3.4,arcDeg:110} as const;
@@ -26,25 +26,23 @@ export const bladeSkills:AbilityDef[]=[
  ability('ge.crossfall','Crossfall','Leap to a foe, strike nearby enemies and detonate their primers.',['mobility','aoe_damage'],'enemy',8,10,-25,[dash(8,'toTarget',false,[damage(100,circle(3),[detonate(80)])])]),
  ability('ge.vein','Open Vein','Cut the target and leave a stacking bleed.',['single_damage'],'enemy',3,9,-15,[damage(50),status('st.dps.openvein')]),
  ability('ge.veil','Vesper Veil','Raise critical chance and make the next Gloam Lunge free.',['empower'],'none',0,20,0,[self('st.dps.vesperveil'),self('st.dps.freeLunge')]),
- ability('st.current','Leaping Current','Dash to a foe and arc lightning across nearby enemies.',['mobility','aoe_damage'],'enemy',10,7,-15,[dash(10,'toTarget',false,[damage(60),shock,script('dps.leaping')]),momentum]),
+ ability('st.current','Leaping Current','Dash to a foe and arc lightning across nearby enemies.',['mobility','aoe_damage'],'enemy',10,7,-15,[dash(10,'toTarget',false,[damage(60),shock,bounceHits(3,6,[damage(40),shock])]),momentum]),
  ability('st.gyre','Gyre Edge','Spin at full speed, striking nearby enemies repeatedly.',['aoe_damage'],'none',4,10,-25,[],{channel:{duration:1.6,interval:.4},channelEffects:[damage(32,circle(4))],moveMult:1}),
  ability('st.vortex','Vortex Draw','Pull enemies toward the vortex and slow them.',['crowd_control','aoe_damage'],'ground',10,16,-20,[damage(30,circle(6,'aim'),[status('st.dps.vortex')]),{type:'displace',shape:circle(6,'aim'),mode:'pull',distance:3}]),
  ability('st.heel','Stormheel','Stomp to interrupt and Shock nearby enemies.',['interrupt','aoe_damage'],'none',4,12,15,[damage(35,circle(4),[interrupt(3),shock])]),
  ability('st.overrun','Overrun','Cut through enemies ahead and build Momentum with each hit.',['mobility','aoe_damage'],'direction',10,12,-20,[script('dps.overrun'),damage(70,line(10,2)),dash(10,'aim')]),
  ability('kc.pin','Pinning Knife','Root and mark the target with a thrown knife.',['crowd_control','single_damage'],'enemy',18,10,-15,[damage(60),status('st.dps.pin'),mark]),
- ability('kc.ricochet','Ricochet','Bounce a knife between up to four enemies.',['aoe_damage'],'enemy',18,8,-20,[damage(50),script('dps.bounce')]),
+ ability('kc.ricochet','Ricochet','Bounce a knife between up to four enemies.',['aoe_damage'],'enemy',18,8,-20,[damage(50),bounceHits(3,8,[damage(50)])]),
  ability('kc.snuff','Snuffing Throw','Interrupt and silence an enemy at range.',['interrupt','silence'],'enemy',20,12,15,[damage(40),interrupt(4),status('st.dps.snuff')]),
  ability('kc.scatter','Sigil Scatter','Lay a patch that marks, slows and damages enemies.',['crowd_control','aoe_damage'],'ground',14,14,-20,[zone(circle(4),'aim',8,1,[damage(10),mark,status('st.dps.vortex',target,1.1)])]),
  ability('kc.closing','Closing Cut','Close on a marked foe, detonate the mark and restore a Backflip Toss charge.',['mobility','single_damage'],'enemy',16,12,0,[dash(16,'toTarget',false,[damage(80),script('dps.closing')])]),
 ];
 const distance=(a:{pos:{x:number;z:number}},b:{pos:{x:number;z:number}})=>Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z);
-function bounce(hops:number,range:number,power:number,applyShock:boolean):CustomEffectFn{return (w,c)=>{let at=c.target;if(!at)return;const seen=new Set([at.id]);for(let i=0;i<hops;i++){const last:Entity=at;const next:Entity|undefined=w.hostiles().filter(e=>!seen.has(e.id)&&distance(e,last!)<=range).sort((a,b)=>distance(a,last!)-distance(b,last!)||a.id-b.id)[0];if(!next)break;seen.add(next.id);w.applyEffects(c.caster,[damage(power),...(applyShock?[shock]:[])],{...c,target:next});at=next;}};}
 export const bladeEffects:Record<string,CustomEffectFn>={
  'dps.discharge':(w,c)=>{const n=w.getStatus(c.caster,'st.dps.momentum')?.stacks??0;w.removeStatus(c.caster,'st.dps.momentum');w.applyEffects(c.caster,[damage(60,circle(5),[detonate(90)])],{...c,amountMult:1+.15*n});},
  'dps.recall':(w,c)=>{let found=false;for(const e of w.hostiles())if(distance(e,c.caster)<=20&&w.hasStatus(e,'st.marked')){w.applyEffects(c.caster,[damage(90),{type:'detonate',shape:target,primers:['mark'],bonus:[damage(100)]}],{...c,target:e});found=true;}if(found)c.caster.resource=Math.min(c.caster.stats.maxResource,c.caster.resource+(c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='dps.knifecaster.set'?20:12));},
  'dps.brand':(w,c)=>{const off=w.onEvent(ev=>{if(ev.type==='damage'&&ev.abilityId===c.abilityId&&ev.srcId===c.caster.id&&ev.crit)c.caster.resource=Math.min(c.caster.stats.maxResource,c.caster.resource+15);});try{w.applyEffects(c.caster,[damage(70),mark],c);}finally{off();}},
  'dps.backknife':(w,c)=>{const nearest=w.hostiles().sort((a,b)=>distance(a,c.caster)-distance(b,c.caster)||a.id-b.id)[0];if(nearest)w.applyEffects(c.caster,[damage(30)],{...c,target:nearest});},
- 'dps.leaping':delivers({effects: [shock]}, bounce(3,6,40,true)),'dps.bounce':bounce(3,8,50,false),
  'dps.overrun':(w,c)=>{const n=w.queryShape({kind:'line',length:10,width:2,pos:c.origin,yaw:c.yaw},e=>e.team!==c.caster.team).length;if(n)w.applyStatus(c.caster,'st.dps.momentum',{srcId:c.caster.id,stacks:Math.min(2,n)});},
  'dps.closing':(w,c)=>{if(c.target&&w.hasStatus(c.target,'st.marked')){w.applyEffects(c.caster,[{type:'detonate',shape:target,primers:['mark'],bonus:[damage(100)]}],c);const back=c.caster.abilities.find(a=>a.def.id==='dps.kc.backflip');if(back)back.charges=Math.min(back.def.charges??1,back.charges+1);}},
 };

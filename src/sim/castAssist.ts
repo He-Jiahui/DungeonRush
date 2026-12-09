@@ -51,6 +51,7 @@ function collectRoutes(def: AbilityDef, effects: readonly EffectDef[] = def.effe
         case 'zone': walk(e.onTick, delay + (e.delay ?? 0), perMetre, dash, shot, false); break;
         case 'dash': walk(e.onArrive, delay + e.duration, perMetre, true, shot, false); break;
         case 'damage': walk(e.onHit, delay, perMetre, dash, shot, false); break;
+        case 'chain': walk(e.effects,delay,perMetre,dash,shot,false); break;
         case 'custom': {
           if (customs.has(e.id)) break;
           customs.add(e.id);

@@ -2,6 +2,10 @@ import type {AbilityDef, ClassDef, CustomEffectFn, EffectDef, HudRoleTag, School
 import {heritageSpec} from '../../core/specs';
 
 export const target:Shape = {kind:'target'};
+export const bounceHits=(count:number,range:number,effects:EffectDef[],candidates:'hostiles'|'enemies'='hostiles'):EffectDef=>
+  ({type:'chain',anchor:'previous',includeFirst:false,count,range,candidates,effects});
+export const splitHit=(count:number,range:number,effects:EffectDef[]):EffectDef=>
+  ({type:'chain',anchor:'first',includeFirst:true,count,range,candidates:'hostiles',effects});
 export const circle = (radius:number, at:'self'|'aim'|'target'='self'):Shape => ({kind:'circle', radius, at});
 export const line = (length:number,width:number):Shape => ({kind:'line',length,width});
 export const damage = (power:number,shape:Shape=target,onHit?:EffectDef[]):EffectDef => ({type:'damage',shape,amount:{power:power/100},onHit});

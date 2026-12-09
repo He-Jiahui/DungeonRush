@@ -341,6 +341,16 @@ export interface SelectPartyEffect extends EffectBase {
   requireCasterStatus?:string;
   effects:EffectDef[];
 }
+export interface ChainEffect extends EffectBase {
+  type:'chain';
+  /** A split fixes its recipients at release. A bounce selects its next hop after each impact. */
+  anchor:'first'|'previous';
+  includeFirst:boolean;
+  count:number;
+  range:number;
+  candidates:'hostiles'|'enemies';
+  effects:EffectDef[];
+}
 export type HazardPattern =
   | { kind:'mark'; hazard:string; count:number; status:string }
   | { kind:'rain'; impact:string; pool:string; extra:number; extraFromPhase?:number }
@@ -360,7 +370,7 @@ export interface PartyZonesEffect extends EffectBase {
 export type EffectDef =
   | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect;
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect;
 
 /** context an effect list runs in */
 export interface EffectCtx {

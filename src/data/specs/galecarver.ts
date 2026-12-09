@@ -1,5 +1,5 @@
-import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,Entity,SpecDef} from '../../core/types';
-import {delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
+import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
+import {bounceHits,delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
 const shock=status('st.shocked'), cone={kind:'cone',range:8,arcDeg:80} as const;
 const lightning=(amount:number,refund=0):EffectDef=>({type:'detonate',shape:target,primers:['shock'],refund,bonus:[damage(amount)]});
 import { GALE_POST_IDS as posts, overchargePost, overchargeRadius } from '../galePosts';
@@ -20,7 +20,6 @@ export const statuses=[
 ];
 export const customEffects:Record<string,CustomEffectFn>={
  'gale.mend':(w,c)=>{const allies=w.party().filter(e=>e.alive&&gap(e.pos,c.caster.pos)<=12).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id);for(const ally of allies.slice(0,c.caster.gearBuild?.bind&&c.abilityId==='gale.rp.flick3'?2:1))w.applyEffects(c.caster,[heal(35)],{...c,target:ally});},
- 'gale.skip':delivers({effects: [shock]}, (w,c)=>{let from=c.target;if(!from)return;const seen=new Set<number>();for(let i=0;i<4&&from;i++){seen.add(from.id);if(i>0)w.applyEffects(c.caster,[damage(55),shock],{...c,target:from});const pos:{x:number;z:number}=from.pos;from=w.enemiesOf(c.caster).filter(e=>!seen.has(e.id)&&gap(e.pos,pos)<=7).sort((a,b)=>gap(a.pos,pos)-gap(b.pos,pos)||a.id-b.id)[0];}}),
  'gale.overcharge':(w,c)=>{const p=overchargePost(w.zones,c.caster.id,c.aimPoint);if(!p){w.applyEffects(c.caster,[damage(90,circle(3,'aim'))],c);return;}const aimPoint={...p.shape.pos};w.removeZone(p.id);w.applyEffects(c.caster,[damage(150,circle(overchargeRadius(p),'aim'),[lightning(80)])],{...c,aimPoint});},
  'gale.shower':(w,c)=>{const t=c.target;if(!t)return;const post=w.zones.find(z=>z.ownerId===c.caster.id&&z.abilityId==='gale.rp.post'&&gap(z.shape.pos,t.pos)<=7);if(!post)return;for(const ally of w.party())if(ally!==t&&gap(ally.pos,post.shape.pos)<=7)w.applyEffects(c.caster,[heal(50)],{...c,target:ally});},
  'gale.borne':(_w,c)=>{const root=c.caster.loadout.basic;const step=c.caster.abilities.find(a=>a.def.id===root)?.def.comboNext;const fin=c.caster.abilities.find(a=>a.def.id===step)?.def.comboNext;if(fin){c.caster.comboNext=fin;c.caster.comboTimer=3;}},
@@ -54,7 +53,7 @@ export const skills: AbilityDef[] = [
   skill("gw.arc", "Arc Dash", "Dash through danger and discharge on arrival. 2 charges.",
     ["mobility", "aoe_damage"], "direction", 6, 5, 0, [dash(6,'aim',true,[damage(30,circle(2.5),[shock])])], dodge),
   skill("th.skip", "Skipping Bolt", "Send a bolt jumping between nearby enemies, Shocking each one. Costs 20 Static.",
-    ["aoe_damage"], "enemy", 22, 8, -20, [damage(55,target,[shock,script('gale.skip')])]),
+    ["aoe_damage"], "enemy", 22, 8, -20, [damage(55,target,[shock,bounceHits(3,7,[damage(55),shock],'enemies')])]),
   skill("th.draw", "Draw the Bolt", "Shock the target and empower your posts against it. Costs 15 Static.",
     ["single_damage"], "enemy", 22, 14, -15, [damage(50),shock,status('st.gale.draw')]),
   skill("th.squall", "Squall Line", "Sweep a wall of wind across a line and push enemies back. Costs 25 Static.",
