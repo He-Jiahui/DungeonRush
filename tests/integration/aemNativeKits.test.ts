@@ -21,7 +21,7 @@ test('the accepted Causeway opening has three Hack-only Thralls and one Fuse Bom
   const row = causewayCheck(242, 'party', 'dps');
   assert.equal(row.status, 'accepted-by-John');
   assert.equal(row.decision, 't729s4806');
-  assert.equal(row.hp, 1666.5);
+  assert.ok(Math.abs(row.hp-1533.18)<=Number.EPSILON*1533.18);
   assert.equal(row.forces, 7);
   assert.deepEqual(row.kits.map(k => [k.id, ...k.abilities]).sort(), [
     ['mob.ember.bomber', 'e.bomber.fuse'], ...Array(3).fill(['mob.ember.thrall', 'e.thrall.hack']),

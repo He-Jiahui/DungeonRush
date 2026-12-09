@@ -44,7 +44,9 @@ export function causewayCheck(seed: number, partyMode: PartyMode, role: Role) {
   const match = kits.length === 4 && count('mob.ember.thrall', 'e.thrall.hack') === 3 && count('mob.ember.bomber', 'e.bomber.fuse') === 1;
   const hp = bodies.reduce((n, e) => n + e.hp, 0), forces = bodies.reduce((n, e) => n + e.forces, 0);
   const witness = seed === 242 && partyMode === 'party' && role === 'dps';
+  // The four accepted kits predate the 0.92 escort-health adjustment in 1323e03.
+  const expectedHp = 1666.5 * .92;
   return { ...options, site, pack: pack.packId, kits, hp, forces, decision: witness ? 't729s4806' : null,
-    status: witness ? (match && hp === 1666.5 && forces === 7 ? 'accepted-by-John' : 'unexpected-kit') :
+    status: witness ? (match && Math.abs(hp-expectedHp)<=Number.EPSILON*expectedHp && forces === 7 ? 'accepted-by-John' : 'unexpected-kit') :
       (match ? 'observed-match' : 'OPEN') };
 }
