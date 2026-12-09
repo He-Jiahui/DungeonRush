@@ -27,7 +27,7 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
   if(composite&&background){
     background.colorSpace=THREE.SRGBColorSpace;background.generateMipmaps=false;
     composite.background=background;
-    composite.add(content,new THREE.HemisphereLight(0xffecd3,0x424251,1.3));
+    composite.add(new THREE.HemisphereLight(0xffecd3,0x424251,1.3));
   }
   let width=canvas.clientWidth,height=canvas.clientHeight, time=0, disposed=false, failure:unknown, stage:CombatStage|undefined;
   import(new URL(`scenes/stage-${id}.mjs`,document.baseURI).href).then(async m=>{
@@ -36,6 +36,7 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
     if(disposed){s.dispose();return;}
     stage=s;
     if(composite){
+      composite.add(content);
       // Rasterize source geometry into the gameplay depth buffer. Its actual colors come
       // from the original WebGPU post-process, while host VFX keep their GLSL shaders.
       for(const obj of s.occluders){
