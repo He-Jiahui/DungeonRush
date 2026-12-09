@@ -8,6 +8,7 @@ import combatStages from '../../../assets/combat-stages/navigation.json';
 import { maps } from '../../../assets/greywolf/maps.js';
 import type { Vec2 } from '../../core/types';
 import type { LabelKey } from '../../i18n/types';
+import { sourceRouteEnglish } from '../../i18n/sourceRoutes';
 import { doorId, type Blueprint } from '../blueprint';
 import type { DungeonBeatScript } from '../beats/types';
 import { EMBERFALL } from './emberfall';
@@ -24,21 +25,22 @@ const sourceMaps = [
 ];
 export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
   const nav=map.nav;
+  const [name, entry, relic, exit] = sourceRouteEnglish[map.dungeonId];
   const base=map.theme==='classic'?EMBERFALL:MOONWAKE;
   const points=[nav.spawn,nav.goal,nav.exit];
   const radius = points.map((p,i) => Math.min(10, ...points.filter((_,j)=>i!==j).map(q=>Math.max(Math.abs(q.x-p.x),Math.abs(q.z-p.z))*.45)));
   const raw=unzlibSync(Uint8Array.from(atob(nav.floor),c=>c.charCodeAt(0)));
   const heights=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
   const rooms:Blueprint['rooms']=[
-    {id:'entry',kind:'start',name:nav.names[0],expectedClear:0},
-    {id:'relic',kind:'pack',name:nav.names[1],expectedClear:35},
-    {id:'exit',kind:'boss',name:nav.names[2],expectedClear:60},
+    {id:'entry',kind:'start',name:entry,expectedClear:0},
+    {id:'relic',kind:'pack',name:relic,expectedClear:35},
+    {id:'exit',kind:'boss',name:exit,expectedClear:60},
   ];
   const classic=map.theme==='classic';
   const boss=classic?'boss.vharn':'boss.eclipsed';
   return {
     cols:nav.cols,rows:nav.rows,spawn:nav.spawn,spawnYaw:nav.yaw,
-    info:{...base.info,id:map.dungeonId,name:String(map.name),blurb:nav.names.join(' → '),roomCount:3,parTime:300,
+    info:{...base.info,id:map.dungeonId,name,blurb:rooms.map(r=>r.name).join(' → '),roomCount:3,parTime:300,
       bossName:classic?'Vharn the Unquenched':'Saint Ilvane the Eclipsed',minibossName:undefined,
       theme:{...base.info.theme,id:'theme.'+map.id,style:'dungeon',sky:undefined}},
     rooms,

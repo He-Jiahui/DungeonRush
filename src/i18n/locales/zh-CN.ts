@@ -1,5 +1,6 @@
 import {gearNames,gearStatusDescriptions} from './gear.zh-CN';
 import { roadContent } from './roads.zh-CN';
+import { sourceRouteChinese } from './sourceRoutes.zh-CN';
 import type { Catalog } from '../types';
 
 export const zhCN = {
@@ -1357,6 +1358,7 @@ export const zhCN = {
 
     ...roadContent,
     "status:st.e.dormant.name": "休眠",
+    ...sourceRouteChinese,
     "status:st.e.dormant.description": "靠近或受到攻击时苏醒。",
     "status:st.e.fallen.name": "倒下",
     "status:st.e.fallen.description": "在碎骨重新站起之前击碎它们。",

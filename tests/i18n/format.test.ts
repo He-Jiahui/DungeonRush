@@ -5,6 +5,7 @@ import { roleLabel, fmtStatValue, fmtInt, fmtClock, fmtCooldown, fmtTalentMod } 
 import { setLocale } from '../../src/i18n';
 import type { AbilityDef } from '../../src/core/types';
 test('formatting renders at call time while clocks and compact combat digits stay invariant', () => {
+  setLocale('en');
   const def = {cooldown:8, charges:2, cost:25, gain:1, castTime:.6, range:4} as AbilityDef;
   assert.equal(abilityFacts(def,'Focus'), '8 s cooldown · 2 charges · 25 Focus · +1 Focus · 0.6 s wind-up · 4 m');
   assert.equal(fmtTalentMod({kind:'addEffect', abilityId:'x'} as Parameters<typeof fmtTalentMod>[0],()=>'Hit'),'Hit gains an extra effect');

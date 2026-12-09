@@ -7,6 +7,7 @@ import { createMemoryStore, setStore } from '../../src/meta/storage';
 import { plural, pseudo } from '../../src/i18n/pseudo';
 
 test('catalog placeholders, plural branches, and pseudo text preserve the format contract', () => {
+  setLocale('en');
   for (const [key,value] of Object.entries(en)) {
     const params: Record<string,string|number> = {n:2};
     const template=typeof value==='string'?value:value.other;

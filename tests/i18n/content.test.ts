@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installContent } from '../../src/content';
 import { allAbilities, allStatuses, allEnemies, allAffixes, allClasses } from '../../src/core/registry';
@@ -13,6 +13,7 @@ import { BLUEPRINTS } from '../../src/run/dungeons';
 import { LOCALES, catalogs } from '../../src/i18n';
 import { pending } from '../../src/i18n/pending';
 installContent();
+beforeEach(() => setLocale('en'));
 test('registry descriptors resolve before the first manifest walk',()=>{
   assert.equal(renderRef({content:'ability',id:'tank.bash1'}),'Mace Swing');
   setStrict(true);try {assert.throws(()=>tc('ability','absent','name','Readable fallback'));} finally {setStrict(false);}
