@@ -13,7 +13,7 @@ async function load(root){
 }
 const old=await load(process.argv[2]||'.cache/quality/timeline-before/src'),current=await load('src');
 const migrations=new Map([['hawk.stride','hawkreeve.talonstep'],['mage.addHeat','mage.emberquill'],
-  ['mask.addRind','hollowmask.stonehide'],['priest.verse','priest.dirgecaller'],['mech.hail',''],['mech.count','']]);
+  ['mask.addRind','hollowmask.stonehide'],['priest.verse','priest.dirgecaller'],['heal.dartLinks','healer.prismward'],['mech.hail',''],['mech.count','']]);
 for(const a of current.allAbilities())if(a.effects.some(e=>e.type==='hazardPattern'))migrations.set(a.id,'');
 function run(m,id,spec,variant){
   const world=new m.World(m.makeTestLayout(40,40),242);
@@ -30,6 +30,12 @@ function run(m,id,spec,variant){
   if(variant===1)caster.tags.push('mask.secondSkin');
   caster.resource=caster.stats.maxResource=500;
   if(spec==='mage.emberquill' && variant===1)world.applyStatus(caster,'st.mage.heat',{srcId:caster.id,stacks:4});
+  if(spec==='healer.prismward'){
+    for(const [i,ally] of party.entries())ally.hp=Math.round(ally.stats.maxHp*(.8-.2*i));
+    if(variant!==2)world.applyStatus(party[1],'st.heal.thread',{srcId:caster.id});
+    world.applyStatus(party[2],'st.heal.thread',{srcId:variant===0?caster.id:party[1].id});
+    if(variant===1)world.applyStatus(caster,'st.heal.corona',{srcId:caster.id});
+  }
   world.drainEvents();
   assert.ok(world.tryUseAbility(caster,id,{point:target.pos,yaw:caster.yaw,targetId:target.id}),id+' refused');
   const events=[];
@@ -50,7 +56,12 @@ for(const a of old.allAbilities()){
   if(!behavior)continue;
   for(let variant=0;variant<3;variant++){
     const args=[a.id,migrations.get(behavior.id),variant];
-    assert.deepEqual(run(current,...args),run(old,...args),`${a.id} variant ${variant}`);
+    const actual=run(current,...args);
+    assert.deepEqual(actual,run(old,...args),`${a.id} variant ${variant}`);
+    if(behavior.id==='heal.dartLinks'){
+      const heals=actual.events.filter(([,e])=>e.type==='heal').map(([,e])=>e.targetId);
+      assert.deepEqual(heals,variant===2?[]:[2,3],`${a.id} selected recipients, variant ${variant}`);
+    }
   }
   verified.push(a.id);
 }

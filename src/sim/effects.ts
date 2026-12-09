@@ -366,6 +366,17 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       return;
     }
     case 'hazardPattern': return applyHazardPattern(w,caster,eff.pattern);
+    case 'selectParty': {
+      if(eff.requireCasterStatus && !w.hasStatus(caster,eff.requireCasterStatus))return;
+      const selection=eff.select;
+      const party=w.party();
+      const recipients=selection.kind==='linked'
+        ? party.filter(ally=>w.getStatus(ally,selection.status)?.srcId===caster.id)
+        : party.filter(ally=>vdist(ally.pos,caster.pos)<=selection.range)
+          .sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp || a.id-b.id).slice(0,1);
+      for(const target of recipients)w.applyEffects(caster,eff.effects,{...ctx,target});
+      return;
+    }
     case 'gauge': {
       if (caster.specId !== eff.spec) return;
       const bonus = eff.bonusTag && caster.tags.includes(eff.bonusTag) ? 1 : 0;

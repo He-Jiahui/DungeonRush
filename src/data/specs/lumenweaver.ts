@@ -14,7 +14,11 @@ export const lumenStatuses=[
  buff('st.heal.cathedral','Sheltering Glass','Reduces incoming damage.',6,{mods:[{stat:'damageTakenMult',mul:.8}]}),
  buff('st.heal.dome','Under Glass','Reduces incoming damage inside the dome.',1.05,{mods:[{stat:'damageTakenMult',mul:.75}]}),
 ];
-const chain=(prefix:string,names:string[],amounts:number[],sun:boolean)=>names.map((n,i)=>skill(prefix+(i+1),n,'Fire a dart and restore Glow.',sun?['single_damage','aoe_damage']:['single_damage','shield'],'direction',sun?22:20,0,(sun?[3,3,8]:[3,3,6])[i],[{type:'projectile',speed:28,range:sun?22:20,radius:.4,pierce:sun&&i===2?-1:0,visual:'bolt',onHit:[damage(amounts[i]),script('heal.dartLinks'),...(i===2?[sun?ignite:script('heal.settingShield')]:[])]}],{tags:['basic','ranged'],castTime:.14,comboNext:i<2?'heal.'+prefix+(i+2):undefined,comboWindow:.9}));
+const dartLinks:EffectDef[] = [
+  {type:'selectParty',select:{kind:'linked',status:'st.heal.thread'},effects:[heal(10)]},
+  {type:'selectParty',select:{kind:'lowestHealth',range:15},requireCasterStatus:'st.heal.corona',effects:[heal(12)]},
+];
+const chain=(prefix:string,names:string[],amounts:number[],sun:boolean)=>names.map((n,i)=>skill(prefix+(i+1),n,'Fire a dart and restore Glow.',sun?['single_damage','aoe_damage']:['single_damage','shield'],'direction',sun?22:20,0,(sun?[3,3,8]:[3,3,6])[i],[{type:'projectile',speed:28,range:sun?22:20,radius:.4,pierce:sun&&i===2?-1:0,visual:'bolt',onHit:[damage(amounts[i]),...dartLinks,...(i===2?[sun?ignite:script('heal.settingShield')]:[])]}],{tags:['basic','ranged'],castTime:.14,comboNext:i<2?'heal.'+prefix+(i+2):undefined,comboWindow:.9}));
 export const lumenSkills:AbilityDef[]=[
  ...chain('sl.dart',['Sun Dart','Noon Dart','Flare Lance'],[24,26,46],true),...chain('pw.dart',['Facet Dart','Second Facet','Setting Dart'],[15,17,30],false),
  skill('sl.zenith','Zenith Lance','Pierce a line and detonate primers.',['aoe_damage'],'direction',24,6,-30,[damage(160,line(24,2),[detonate(120,12),script('heal.lensBonus')])],{castTime:.7}),
@@ -48,7 +52,6 @@ export const lumenEffects:Record<string,CustomEffectFn>={
  'heal.glint':(w,c)=>{if(c.target)w.applyEffects(c.caster,[heal(c.target.hp<c.target.stats.maxHp*.3?180:90)],c);},
  'heal.facet':(w,c)=>{if(!c.target)return;const h=c.caster.stats.power*1.5*c.caster.stats.healPower;const excess=h-(c.target.stats.maxHp-c.target.hp);w.heal(c.caster.id,c.target,c.caster.stats.power*1.5,{abilityId:c.abilityId});if(excess>0)w.addShield(c.target,Math.min(excess,c.caster.stats.power*.8),6,c.caster.id);},
  'heal.threadPulse':delivers({pulses: {kind: 'heal', count: 8, interval: 1}}, (w,c)=>{const ally=c.target;if(!ally)return;for(let i=1;i<=8;i++)w.schedule(i,()=>{if(c.caster.alive&&ally.alive&&w.getStatus(ally,'st.heal.thread')?.srcId===c.caster.id&&Math.hypot(ally.pos.x-c.caster.pos.x,ally.pos.z-c.caster.pos.z)<=22)w.applyEffects(c.caster,[heal(25)],{...c,target:ally});});}),
- 'heal.dartLinks':(w,c)=>{for(const ally of w.party())if(w.getStatus(ally,'st.heal.thread')?.srcId===c.caster.id)w.applyEffects(c.caster,[heal(10)],{...c,target:ally});if(w.hasStatus(c.caster,'st.heal.corona')){const ally=lowest(w,c.caster.pos,15);if(ally)w.applyEffects(c.caster,[heal(12)],{...c,target:ally});}},
  'heal.lensBonus':(w,c)=>{if(c.target && w.getStatus(c.target,'st.heal.lens')?.srcId===c.caster.id)w.applyEffects(c.caster,[damage(16)],c);},
 };
 export function lumenSpecs(c:ClassDef):SpecDef[]{const pool=(slug:string)=>lumenSkills.filter(a=>a.id.startsWith('heal.'+slug+'.')).slice(-5).map(a=>a.id);return [heritageWithFourth(c,pool('dm'),'heal.dm.clear'),
