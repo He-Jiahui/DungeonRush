@@ -7,6 +7,7 @@ import { getBlueprint } from '../run/dungeons';
 import { roadOverlays } from './roadOverlays';
 import type { RunState } from '../core/types';
 import { sealedScenery, sealedSurface } from './scenes/sealed';
+import { shrineFittings } from './scenes/shrine';
 import { CITADEL_LAMP_Y, lanternTown } from './scenes/lantern';
 import { dressRoad } from './roadScenery';
 import { isDroveWagon } from './scenes/drove-camp';
@@ -257,7 +258,8 @@ export class DungeonView {
     if (this.vegetation) this.root.add(this.vegetation.root);
     for (const door of layout.doors) this.buildDoor(door, time);
     const replaced = t.style==='steppe' ? ['stalagmite'] : t.style==='crag' ? ['pillar','column','statue','colossus','altar','fountain'] : t.style==='town' ? ['column','pillar','fountain','statue'] : t.style==='citadel'?['colossus','lamp']: layout.dungeonId==='dg.reliquary'?['pillar','altar']: [];
-    this.buildProps(layout.props.filter(p=>!replaced.includes(p.kind) && !(t.style==='steppe' && isDroveWagon(p))), time);
+    shrineFittings(layout,this.root,this.d,this.ground);
+    this.buildProps(layout.props.filter(p=>!replaced.includes(p.kind) && !(layout.dungeonId==='dg.reliquary' && p.kind==='lamp') && !(layout.dungeonId==='dg.moonwake' && p.kind==='statue') && !(t.style==='steppe' && isDroveWagon(p))), time);
     this.buildPortals(layout.rooms);
     // drawn straight to the canvas (no composer) the additive fx add in display space and read much stronger
     this.buildHalos(layout.lights, time, kd, q.composer ? 1 : 0.5);

@@ -1,3 +1,4 @@
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 /**
  * Moonwake Citadel trash roster: six defenders of a fallen mountain abbey, their abilities ("e.*") and statuses
  * ("st.e.*"). Same depth-1 baselines and telegraph rules as the founding roster (src/ai/roster.ts): minion 110 hp,
@@ -91,15 +92,15 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Halberd Jab',
     description: 'A quick thrust at polearm reach.',
     school: 'physical',
-    cooldown: 0,
-    castTime: 0.5,
-    recovery: 0.6,
-    range: 3.0,
+    ...abilityTiming('e.vigilant.jab'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     effects: [dmg(1.0, { kind: 'cone', range: 3.4, arcDeg: 70 }, { school: 'physical', stagger: 6, feel: 'small' })],
     tags: ['basic', 'melee'],
-    vfx: { release: 'thrust', impact: 'spark', anim: 'thrust' },
+    vfx: abilityVisual('e.vigilant.jab'),
     sfx: 'enemy_swing',
     feel: 'small',
   },
@@ -108,10 +109,10 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Gaff and Drag',
     description: 'Lunges the halberd\'s hook down a narrow lane and drags whoever it catches back to the guard.',
     school: 'physical',
-    cooldown: 10,
-    castTime: 0.9,
-    recovery: 0.7,
-    range: 6,
+    ...abilityTiming('e.vigilant.hook'),
+    
+    
+    
     targeting: 'enemy',
     tracking: false,
     effects: [
@@ -123,7 +124,7 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
       }),
     ],
     tags: ['melee', 'heavy'],
-    vfx: { cast: 'weapon_glow', release: 'thrust', impact: 'spark', anim: 'thrust', color: MOON.glow },
+    vfx: abilityVisual('e.vigilant.hook'),
     sfx: 'enemy_heavy',
     feel: 'medium',
   },
@@ -132,15 +133,15 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Poleaxe Sweep',
     description: 'Turns on its heel and sweeps the halberd round in a wide half-circle, shoving everyone back.',
     school: 'physical',
-    cooldown: 9,
-    castTime: 1.0,
-    recovery: 0.9,
-    range: 3.6,
+    ...abilityTiming('e.vigilant.sweep'),
+    
+    
+    
     targeting: 'enemy',
     tracking: false,
     effects: [dmg(2.0, { kind: 'cone', range: 4.2, arcDeg: 200 }, { school: 'physical', knockback: 2, stagger: 14, feel: 'medium' })],
     tags: ['melee', 'heavy', 'aoe'],
-    vfx: { cast: 'weapon_glow', release: 'spin', impact: 'spark', anim: 'spin', color: MOON.silver },
+    vfx: abilityVisual('e.vigilant.sweep'),
     sfx: 'enemy_heavy',
     feel: 'medium',
   },
@@ -151,10 +152,10 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Silvered Arrow',
     description: 'A flat, fast arrow.',
     school: 'physical',
-    cooldown: 0,
-    castTime: 0.6,
-    recovery: 0.5,
-    range: 17,
+    ...abilityTiming('e.bowman.shot'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     telegraph: 'none',
@@ -169,7 +170,7 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
       },
     ],
     tags: ['basic', 'ranged'],
-    vfx: { cast: 'charge_glow', release: 'none', impact: 'spark', anim: 'shoot' },
+    vfx: abilityVisual('e.bowman.shot'),
     sfx: 'enemy_throw',
   },
   {
@@ -177,10 +178,10 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Plunging Volley',
     description: 'Looses a high volley; a circle of arrow-shadows marks where it will come down a moment later.',
     school: 'physical',
-    cooldown: 9,
-    castTime: 0.7,
-    recovery: 0.6,
-    range: 16,
+    ...abilityTiming('e.bowman.volley'),
+    
+    
+    
     targeting: 'ground',
     telegraph: 'none',
     effects: [
@@ -195,7 +196,7 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
       },
     ],
     tags: ['ranged', 'aoe'],
-    vfx: { cast: 'charge_glow', release: 'none', anim: 'cast_up', color: MOON.silver },
+    vfx: abilityVisual('e.bowman.volley'),
     sfx: 'enemy_lob',
   },
 
@@ -205,10 +206,10 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Pale Mote',
     description: 'A flicker of cold moonlight.',
     school: 'arcane',
-    cooldown: 0,
-    castTime: 0.55,
-    recovery: 0.5,
-    range: 15,
+    ...abilityTiming('e.cantor.mote'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     telegraph: 'none',
@@ -223,7 +224,7 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
       },
     ],
     tags: ['basic', 'ranged'],
-    vfx: { cast: 'charge_glow', impact: 'holy', anim: 'shoot' },
+    vfx: abilityVisual('e.cantor.mote'),
     sfx: 'enemy_cast',
   },
   {
@@ -231,11 +232,11 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Hymn of Reproach',
     description: 'An interruptible chant aimed at one foe: after a short wind-up, cold moonlight sears its target every half second for 2.5 s.',
     school: 'arcane',
-    cooldown: 9,
-    castTime: 1.0,
+    ...abilityTiming('e.cantor.reproach'),
+    
     channel: { duration: 2.5, interval: 0.5 },
-    recovery: 0.5,
-    range: 16,
+    
+    
     targeting: 'enemy',
     tracking: true,
     interruptible: true,
@@ -243,7 +244,7 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     effects: [],
     channelEffects: [dmg(0.8, { kind: 'target' }, { school: 'arcane' })],
     tags: ['ranged', 'channel', 'signature'],
-    vfx: { cast: 'charge_glow', release: 'beam', impact: 'holy', anim: 'channel', color: MOON.glow },
+    vfx: abilityVisual('e.cantor.reproach'),
     sfx: 'enemy_chant',
   },
   {
@@ -251,10 +252,10 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Canticle of Mending',
     description: 'An interruptible hymn: if it finishes, every ally within 12 m is mended for 15% of its health and hallowed (25% less damage taken, 20% more dealt [×]) for 6 s.',
     school: 'holy',
-    cooldown: 14,
-    castTime: 2.0,
-    recovery: 0.5,
-    range: 14,
+    ...abilityTiming('e.cantor.canticle'),
+    
+    
+    
     targeting: 'none',
     interruptible: true,
     telegraph: 'none',
@@ -263,7 +264,7 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
       { type: 'status', status: HALLOWED, duration: 6, affects: 'allies', shape: { kind: 'circle', radius: 12 } },
     ],
     tags: ['support', 'heal', 'buff'],
-    vfx: { cast: 'ground_rune', release: 'heal_burst', impact: 'holy', anim: 'channel', color: MOON.silver },
+    vfx: abilityVisual('e.cantor.canticle'),
     sfx: 'enemy_chant',
   },
 
@@ -273,15 +274,15 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Twin Cut',
     description: 'Two quick cuts with paired short blades.',
     school: 'physical',
-    cooldown: 0,
-    castTime: 0.35,
-    recovery: 0.45,
-    range: 2,
+    ...abilityTiming('e.stalker.cut'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     effects: [dmg(1.0, { kind: 'cone', range: 2.3, arcDeg: 90 }, { school: 'physical', stagger: 4, feel: 'small' })],
     tags: ['basic', 'melee'],
-    vfx: { release: 'slash_arc', impact: 'spark', anim: 'swing_r' },
+    vfx: abilityVisual('e.stalker.cut'),
     sfx: 'enemy_swing',
   },
   {
@@ -289,10 +290,10 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Slipping Lunge',
     description: 'Crouches, then darts straight through its target along a short lane and comes up behind it.',
     school: 'physical',
-    cooldown: 6,
-    castTime: 0.5,
-    recovery: 0.5,
-    range: 6,
+    ...abilityTiming('e.stalker.lunge'),
+    
+    
+    
     targeting: 'enemy',
     tracking: false,
     effects: [
@@ -300,7 +301,7 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
       { type: 'dash', distance: 6, duration: 0.3, direction: 'aim', through: true },
     ],
     tags: ['melee', 'mobility'],
-    vfx: { cast: 'charge_glow', release: 'blink', impact: 'spark', anim: 'thrust', color: MOON.glow },
+    vfx: abilityVisual('e.stalker.lunge'),
     sfx: 'enemy_leap',
   },
 
@@ -310,10 +311,10 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Ash Flick',
     description: 'Flicks a spark of hot incense ash.',
     school: 'nature',
-    cooldown: 0,
-    castTime: 0.5,
-    recovery: 0.5,
-    range: 10,
+    ...abilityTiming('e.censer.ash'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     telegraph: 'none',
@@ -328,7 +329,7 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
       },
     ],
     tags: ['basic', 'ranged'],
-    vfx: { cast: 'charge_glow', impact: 'nature', anim: 'shoot' },
+    vfx: abilityVisual('e.censer.ash'),
     sfx: 'enemy_throw',
   },
   {
@@ -336,10 +337,10 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Smouldering Incense',
     description: 'Swings the thurible low and leaves a pool of choking smoke where it stands. The pool settles for a moment before it bites, and lingers for 6 s.',
     school: 'nature',
-    cooldown: 6,
-    castTime: 0.6,
-    recovery: 0.4,
-    range: 9,
+    ...abilityTiming('e.censer.smolder'),
+    
+    
+    
     targeting: 'none',
     telegraph: 'none',
     effects: [
@@ -355,7 +356,7 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
       },
     ],
     tags: ['aoe', 'hazard'],
-    vfx: { cast: 'weapon_glow', release: 'none', anim: 'swing_l', color: MOON.verdigris },
+    vfx: abilityVisual('e.censer.smolder'),
     sfx: 'enemy_cast',
   },
 
@@ -365,15 +366,15 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Hammer Blow',
     description: 'A heavy hammer strike behind the tower shield.',
     school: 'physical',
-    cooldown: 0,
-    castTime: 0.6,
-    recovery: 0.7,
-    range: 3,
+    ...abilityTiming('e.templar.blow'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     effects: [dmg(1.0, { kind: 'cone', range: 3.3, arcDeg: 110 }, { school: 'physical', stagger: 14, knockback: 1, feel: 'medium' })],
     tags: ['basic', 'melee'],
-    vfx: { cast: 'weapon_glow', release: 'slash_arc', impact: 'spark', anim: 'overhead' },
+    vfx: abilityVisual('e.templar.blow'),
     sfx: 'enemy_heavy',
     feel: 'medium',
   },
@@ -382,15 +383,15 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Moon-Arc Sweep',
     description: 'Winds the hammer back and sweeps a wide crescent in front of it.',
     school: 'holy',
-    cooldown: 9,
-    castTime: 1.2,
-    recovery: 1.0,
-    range: 5,
+    ...abilityTiming('e.templar.arc'),
+    
+    
+    
     targeting: 'enemy',
     tracking: false,
     effects: [dmg(3.1, { kind: 'cone', range: 6, arcDeg: 150 }, { school: 'holy', knockback: 3, stagger: 22, feel: 'large' })],
     tags: ['melee', 'heavy', 'aoe'],
-    vfx: { cast: 'weapon_glow', release: 'slash_arc', impact: 'holy', anim: 'swing_l', color: MOON.silver },
+    vfx: abilityVisual('e.templar.arc'),
     sfx: 'enemy_slam',
     feel: 'large',
   },
@@ -399,10 +400,10 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Oathbound Charge',
     description: 'Levels the shield and charges 10 m down a marked lane, bowling over everyone in it, then stands winded (30% more damage taken) for 3 s.',
     school: 'physical',
-    cooldown: 10,
-    castTime: 1.1,
-    recovery: 0.6,
-    range: 10,
+    ...abilityTiming('e.templar.charge'),
+    
+    
+    
     targeting: 'enemy',
     tracking: false,
     effects: [
@@ -410,7 +411,7 @@ export const MOON_ENEMY_ABILITIES: AbilityDef[] = [
       { type: 'dash', distance: 10, duration: 0.45, direction: 'aim', through: true, onArrive: [self(WINDED, 3)] },
     ],
     tags: ['melee', 'heavy', 'mobility'],
-    vfx: { cast: 'weapon_glow', release: 'blink', impact: 'burst', anim: 'shield_bash', color: MOON.glow },
+    vfx: abilityVisual('e.templar.charge'),
     sfx: 'enemy_leap',
     feel: 'large',
   },

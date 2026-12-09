@@ -1,3 +1,4 @@
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 /**
  * The twelve trash enemies (ids fixed by design/plan.md), their abilities ("e.*") and statuses ("st.e.*").
  *
@@ -73,15 +74,15 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Furnace Hack',
     description: 'A short, tracking axe chop.',
     school: 'physical',
-    cooldown: 0,
-    castTime: 0.45,
-    recovery: 0.55,
-    range: 2.4,
+    ...abilityTiming('e.thrall.hack'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     effects: [dmg(1.0, { kind: 'cone', range: 2.7, arcDeg: 100 }, { school: 'physical', stagger: 6, feel: 'small' })],
     tags: ['basic', 'melee'],
-    vfx: { cast: 'weapon_glow', release: 'slash_arc', impact: 'spark', anim: 'swing_r' },
+    vfx: abilityVisual('e.thrall.hack'),
     sfx: 'enemy_swing',
     feel: 'small',
   },
@@ -90,15 +91,15 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Slag Cleave',
     description: 'Raises the axe overhead and splits the ground in a straight line, setting targets alight.',
     school: 'fire',
-    cooldown: 8,
-    castTime: 0.9,
-    recovery: 0.8,
-    range: 3.6,
+    ...abilityTiming('e.thrall.cleave'),
+    
+    
+    
     targeting: 'enemy',
     tracking: false,
     effects: [dmg(2.1, { plane:'ground', kind: 'line', length: 4.4, width: 1.6 }, { school: 'fire', stagger: 14, feel: 'medium', onHit: [ignite(4)] })],
     tags: ['melee', 'heavy'],
-    vfx: { cast: 'weapon_glow', release: 'slam', impact: 'fire', anim: 'overhead', color: EMBER.glow },
+    vfx: abilityVisual('e.thrall.cleave'),
     sfx: 'enemy_heavy',
     feel: 'medium',
   },
@@ -107,10 +108,10 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Cinder Sling',
     description: 'Whips a glowing clinker at a target.',
     school: 'fire',
-    cooldown: 0,
-    castTime: 0.55,
-    recovery: 0.5,
-    range: 15,
+    ...abilityTiming('e.slinger.cinder'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     telegraph: 'none',
@@ -125,7 +126,7 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
       },
     ],
     tags: ['basic', 'ranged'],
-    vfx: { cast: 'charge_glow', release: 'none', impact: 'fire', anim: 'shoot' },
+    vfx: abilityVisual('e.slinger.cinder'),
     sfx: 'enemy_throw',
   },
   {
@@ -133,10 +134,10 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Firepot',
     description: 'Lobs a clay pot of slag that bursts into a burning puddle after a short fuse.',
     school: 'fire',
-    cooldown: 7,
-    castTime: 0.8,
-    recovery: 0.6,
-    range: 14,
+    ...abilityTiming('e.slinger.firepot'),
+    
+    
+    
     targeting: 'ground',
     telegraph: 'none',
     effects: [
@@ -152,7 +153,7 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
       },
     ],
     tags: ['ranged', 'aoe'],
-    vfx: { cast: 'charge_glow', release: 'none', anim: 'overhead', color: EMBER.hot },
+    vfx: abilityVisual('e.slinger.firepot'),
     sfx: 'enemy_lob',
   },
   {
@@ -160,10 +161,10 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Kiln Bolt',
     description: 'A slow, interruptible channel that hurls a homing bolt of molten glass.',
     school: 'fire',
-    cooldown: 4,
-    castTime: 1.6,
-    recovery: 0.4,
-    range: 18,
+    ...abilityTiming('e.acolyte.bolt'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     interruptible: true,
@@ -180,7 +181,7 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
       },
     ],
     tags: ['ranged', 'signature'],
-    vfx: { cast: 'charge_glow', release: 'none', impact: 'fire', anim: 'cast_fwd', color: EMBER.hot },
+    vfx: abilityVisual('e.acolyte.bolt'),
     sfx: 'enemy_cast',
     feel: 'medium',
   },
@@ -189,10 +190,10 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Stoke the Ranks',
     description: 'An interruptible rite that mends an ally and drives it into a furious heat.',
     school: 'fire',
-    cooldown: 12,
-    castTime: 1.8,
-    recovery: 0.4,
-    range: 14,
+    ...abilityTiming('e.acolyte.stoke'),
+    
+    
+    
     targeting: 'ally',
     interruptible: true,
     telegraph: 'none',
@@ -201,7 +202,7 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
       { type: 'status', status: 'st.e.stoked', duration: 8, affects: 'allies' },
     ],
     tags: ['support', 'heal', 'buff', 'signature'],
-    vfx: { cast: 'ground_rune', release: 'buff_aura', impact: 'fire', anim: 'cast_up', color: EMBER.hot },
+    vfx: abilityVisual('e.acolyte.stoke'),
     sfx: 'enemy_buff',
   },
   {
@@ -209,10 +210,10 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Ember Flick',
     description: 'A quick spark thrown between longer rites.',
     school: 'fire',
-    cooldown: 0,
-    castTime: 0.5,
-    recovery: 0.5,
-    range: 14,
+    ...abilityTiming('e.acolyte.flick'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     telegraph: 'none',
@@ -227,7 +228,7 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
       },
     ],
     tags: ['basic', 'ranged'],
-    vfx: { cast: 'charge_glow', impact: 'fire', anim: 'shoot' },
+    vfx: abilityVisual('e.acolyte.flick'),
     sfx: 'enemy_throw',
   },
   {
@@ -235,15 +236,15 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Scorch Bite',
     description: 'A snapping bite.',
     school: 'physical',
-    cooldown: 0,
-    castTime: 0.35,
-    recovery: 0.45,
-    range: 2,
+    ...abilityTiming('e.hound.bite'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     effects: [dmg(1.0, { kind: 'cone', range: 2.3, arcDeg: 90 }, { school: 'physical', stagger: 4, feel: 'small' })],
     tags: ['basic', 'melee'],
-    vfx: { release: 'thrust', impact: 'spark', anim: 'thrust' },
+    vfx: abilityVisual('e.hound.bite'),
     sfx: 'enemy_bite',
   },
   {
@@ -251,10 +252,10 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Cinder Pounce',
     description: 'Crouches, then leaps onto a target and scatters burning grit where it lands.',
     school: 'fire',
-    cooldown: 7,
-    castTime: 0.6,
-    recovery: 0.7,
-    range: 10,
+    ...abilityTiming('e.hound.pounce'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     telegraph: 'none',
@@ -268,7 +269,7 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
       },
     ],
     tags: ['melee', 'mobility'],
-    vfx: { cast: 'charge_glow', release: 'blink', impact: 'fire', anim: 'slam', color: EMBER.glow },
+    vfx: abilityVisual('e.hound.pounce'),
     sfx: 'enemy_leap',
   },
   {
@@ -276,15 +277,15 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Ingot Maul',
     description: 'A heavy hammer swing.',
     school: 'physical',
-    cooldown: 0,
-    castTime: 0.6,
-    recovery: 0.7,
-    range: 3,
+    ...abilityTiming('e.crusher.maul'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     effects: [dmg(1.12, { kind: 'cone', range: 3.4, arcDeg: 110 }, { school: 'physical', stagger: 15, knockback: 1, feel: 'medium' })],
     tags: ['basic', 'melee'],
-    vfx: { cast: 'weapon_glow', release: 'slash_arc', impact: 'spark', anim: 'swing_l' },
+    vfx: abilityVisual('e.crusher.maul'),
     sfx: 'enemy_heavy',
     feel: 'medium',
   },
@@ -293,15 +294,15 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Anvil Drop',
     description: 'Hefts the hammer high and brings it down in a wide forward cone.',
     school: 'fire',
-    cooldown: 9,
-    castTime: 1.3,
-    recovery: 1.2,
-    range: 5,
+    ...abilityTiming('e.crusher.slam'),
+    
+    
+    
     targeting: 'enemy',
     tracking: false,
     effects: [dmg(3.35, { kind: 'cone', range: 6.5, arcDeg: 70 }, { school: 'fire', knockback: 4, stagger: 25, feel: 'large', onHit: [ignite(4)] })],
     tags: ['melee', 'heavy', 'aoe'],
-    vfx: { cast: 'weapon_glow', release: 'slam', impact: 'fire', anim: 'overhead', color: EMBER.glow },
+    vfx: abilityVisual('e.crusher.slam'),
     sfx: 'enemy_slam',
     feel: 'large',
   },
@@ -310,14 +311,14 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Bellows Pound',
     description: 'Pounds the floor; a shockwave ring rolls outward. Hug the crusher or get well clear.',
     school: 'physical',
-    cooldown: 14,
-    castTime: 1.5,
-    recovery: 1.0,
-    range: 6,
+    ...abilityTiming('e.crusher.quake'),
+    
+    
+    
     targeting: 'none',
     effects: [dmg(2.2, { plane:'ground', kind: 'ring', inner: 2.2, outer: 7.5 }, { school: 'physical', knockback: 2, stagger: 20, feel: 'large' })],
     tags: ['aoe'],
-    vfx: { cast: 'ground_rune', release: 'shockwave', impact: 'burst', anim: 'slam', color: EMBER.hot },
+    vfx: abilityVisual('e.crusher.quake'),
     sfx: 'enemy_quake',
     feel: 'large',
   },
@@ -326,10 +327,10 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Slag Fuse',
     description: 'Lights its own fuse and bursts after a strobing wind-up. Step out of the ring, or interrupt it.',
     school: 'fire',
-    cooldown: 0,
-    castTime: 1.2,
-    recovery: 0,
-    range: 2.6,
+    ...abilityTiming('e.bomber.fuse'),
+    
+    
+    
     targeting: 'none',
     interruptible: true,
     effects: [
@@ -337,7 +338,7 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
       { type: 'custom', id: 'e.selfDestruct' },
     ],
     tags: ['aoe', 'suicide'],
-    vfx: { cast: 'charge_glow', release: 'nova', impact: 'fire', anim: 'roar', color: EMBER.hot },
+    vfx: abilityVisual('e.bomber.fuse'),
     sfx: 'enemy_explode',
     feel: 'large',
   },
@@ -348,15 +349,15 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Brine Rake',
     description: 'Clawing swipe that can leave a creeping chill.',
     school: 'frost',
-    cooldown: 0,
-    castTime: 0.45,
-    recovery: 0.55,
-    range: 2.4,
+    ...abilityTiming('e.husk.rake'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     effects: [dmg(1.0, { kind: 'cone', range: 2.7, arcDeg: 100 }, { school: 'frost', stagger: 6, feel: 'small', onHit: [chill(3, 0.35)] })],
     tags: ['basic', 'melee'],
-    vfx: { release: 'slash_arc', impact: 'frost', anim: 'swing_r' },
+    vfx: abilityVisual('e.husk.rake'),
     sfx: 'enemy_swing',
   },
   {
@@ -364,10 +365,10 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Undertow Grasp',
     description: 'Lunges with both arms along a line, miring whoever it catches.',
     school: 'frost',
-    cooldown: 9,
-    castTime: 0.85,
-    recovery: 0.8,
-    range: 3.8,
+    ...abilityTiming('e.husk.drag'),
+    
+    
+    
     targeting: 'enemy',
     tracking: false,
     effects: [
@@ -379,7 +380,7 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
       }),
     ],
     tags: ['melee', 'heavy'],
-    vfx: { cast: 'weapon_glow', release: 'thrust', impact: 'frost', anim: 'thrust', color: TIDE.glow },
+    vfx: abilityVisual('e.husk.drag'),
     sfx: 'enemy_heavy',
     feel: 'medium',
   },
@@ -388,10 +389,10 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Silt Glob',
     description: 'Spits a clot of freezing silt.',
     school: 'frost',
-    cooldown: 0,
-    castTime: 0.5,
-    recovery: 0.5,
-    range: 13,
+    ...abilityTiming('e.spitter.glob'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     telegraph: 'none',
@@ -406,7 +407,7 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
       },
     ],
     tags: ['basic', 'ranged'],
-    vfx: { cast: 'charge_glow', impact: 'frost', anim: 'shoot' },
+    vfx: abilityVisual('e.spitter.glob'),
     sfx: 'enemy_spit',
   },
   {
@@ -414,15 +415,15 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Brackish Spray',
     description: 'Rears back and sprays a narrow cone of icy brine.',
     school: 'frost',
-    cooldown: 8,
-    castTime: 0.9,
-    recovery: 0.7,
-    range: 8,
+    ...abilityTiming('e.spitter.spray'),
+    
+    
+    
     targeting: 'enemy',
     tracking: false,
     effects: [dmg(2.2, { kind: 'cone', range: 9, arcDeg: 40 }, { school: 'frost', feel: 'medium', onHit: [chill(4)] })],
     tags: ['ranged', 'aoe'],
-    vfx: { cast: 'charge_glow', release: 'beam', impact: 'frost', anim: 'cast_fwd', color: TIDE.glow },
+    vfx: abilityVisual('e.spitter.spray'),
     sfx: 'enemy_spray',
     feel: 'medium',
   },
@@ -431,18 +432,18 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Drowning Dirge',
     description: 'An interruptible lament: every few heartbeats a pulse of cold dread washes over the whole party.',
     school: 'shadow',
-    cooldown: 14,
-    castTime: 1.0,
+    ...abilityTiming('e.chanter.dirge'),
+    
     channel: { duration: 3, interval: 0.5 },
-    recovery: 0.6,
-    range: 22,
+    
+    
     targeting: 'none',
     interruptible: true,
     telegraph: 'none',
     effects: [],
     channelEffects: [dmg(0.9, { kind: 'circle', radius: 22 }, { school: 'shadow' })],
     tags: ['signature', 'aoe', 'channel'],
-    vfx: { cast: 'ground_rune', release: 'nova', impact: 'shadow', anim: 'channel', color: TIDE.pale },
+    vfx: abilityVisual('e.chanter.dirge'),
     sfx: 'enemy_chant',
   },
   {
@@ -450,16 +451,16 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Tidal Veil',
     description: 'An interruptible invocation that wraps an ally in a shell of still water.',
     school: 'frost',
-    cooldown: 10,
-    castTime: 1.4,
-    recovery: 0.4,
-    range: 14,
+    ...abilityTiming('e.chanter.veil'),
+    
+    
+    
     targeting: 'ally',
     interruptible: true,
     telegraph: 'none',
     effects: [{ type: 'shield', shape: { kind: 'target' }, amount: { targetMaxHpPct: 0.25 }, duration: 8 }],
     tags: ['support', 'shield', 'signature'],
-    vfx: { cast: 'ground_rune', release: 'buff_aura', impact: 'frost', anim: 'cast_up', color: TIDE.glow },
+    vfx: abilityVisual('e.chanter.veil'),
     sfx: 'enemy_buff',
   },
   {
@@ -467,10 +468,10 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Murk Hex',
     description: 'A flicker of drowned light.',
     school: 'shadow',
-    cooldown: 0,
-    castTime: 0.6,
-    recovery: 0.5,
-    range: 14,
+    ...abilityTiming('e.chanter.hex'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     telegraph: 'none',
@@ -485,7 +486,7 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
       },
     ],
     tags: ['basic', 'ranged'],
-    vfx: { cast: 'charge_glow', impact: 'shadow', anim: 'shoot' },
+    vfx: abilityVisual('e.chanter.hex'),
     sfx: 'enemy_cast',
   },
   {
@@ -493,10 +494,10 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Latch',
     description: 'Bites and drinks; the leech mends itself by what it takes.',
     school: 'shadow',
-    cooldown: 0,
-    castTime: 0.3,
-    recovery: 0.4,
-    range: 1.8,
+    ...abilityTiming('e.leech.latch'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     effects: [
@@ -507,7 +508,7 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
       }),
     ],
     tags: ['basic', 'melee'],
-    vfx: { release: 'thrust', impact: 'shadow', anim: 'thrust' },
+    vfx: abilityVisual('e.leech.latch'),
     sfx: 'enemy_bite',
   },
   {
@@ -515,15 +516,15 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Slab Bash',
     description: 'Shoves forward with the tower shield.',
     school: 'physical',
-    cooldown: 0,
-    castTime: 0.55,
-    recovery: 0.7,
-    range: 3,
+    ...abilityTiming('e.sentinel.bash'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     effects: [dmg(1.08, { kind: 'cone', range: 3.2, arcDeg: 100 }, { school: 'physical', stagger: 12, knockback: 1, feel: 'medium' })],
     tags: ['basic', 'melee'],
-    vfx: { release: 'slash_arc', impact: 'spark', anim: 'shield_bash' },
+    vfx: abilityVisual('e.sentinel.bash'),
     sfx: 'enemy_heavy',
   },
   {
@@ -531,15 +532,15 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Tidebreaker Sweep',
     description: 'Plants its feet, then drives a long frozen sweep straight ahead.',
     school: 'frost',
-    cooldown: 8,
-    castTime: 1.2,
-    recovery: 1.1,
-    range: 8,
+    ...abilityTiming('e.sentinel.sweep'),
+    
+    
+    
     targeting: 'enemy',
     tracking: false,
     effects: [dmg(3.15, { plane:'ground', kind: 'line', length: 9, width: 2.6 }, { school: 'frost', knockback: 2, stagger: 22, feel: 'large', onHit: [chill(4)] })],
     tags: ['melee', 'heavy', 'aoe'],
-    vfx: { cast: 'weapon_glow', release: 'thrust', impact: 'frost', anim: 'thrust', color: TIDE.glow },
+    vfx: abilityVisual('e.sentinel.sweep'),
     sfx: 'enemy_slam',
     feel: 'large',
   },
@@ -548,15 +549,15 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Brace',
     description: 'Sets the slab shield and halves incoming damage for a few seconds.',
     school: 'physical',
-    cooldown: 12,
-    castTime: 0.4,
-    recovery: 0.3,
-    range: 0,
+    ...abilityTiming('e.sentinel.brace'),
+    
+    
+    
     targeting: 'none',
     telegraph: 'none',
     effects: [{ type: 'status', status: 'st.e.braced', duration: 4, affects: 'self', shape: { kind: 'circle', radius: 0.5 } }],
     tags: ['defensive'],
-    vfx: { release: 'buff_aura', anim: 'shield_bash', color: TIDE.pale },
+    vfx: abilityVisual('e.sentinel.brace'),
     sfx: 'enemy_guard',
   },
   {
@@ -564,10 +565,10 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Cold Mote',
     description: 'A drifting speck of frozen light.',
     school: 'frost',
-    cooldown: 0,
-    castTime: 0.5,
-    recovery: 0.5,
-    range: 13,
+    ...abilityTiming('e.wisp.mote'),
+    
+    
+    
     targeting: 'enemy',
     tracking: true,
     telegraph: 'none',
@@ -582,7 +583,7 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
       },
     ],
     tags: ['basic', 'ranged'],
-    vfx: { cast: 'charge_glow', impact: 'frost', anim: 'cast_fwd' },
+    vfx: abilityVisual('e.wisp.mote'),
     sfx: 'enemy_cast',
   },
   {
@@ -590,10 +591,10 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     name: 'Rime Pool',
     description: 'Seeds a patch of freezing water under a target; it hardens into a chilling pool after a moment.',
     school: 'frost',
-    cooldown: 6,
-    castTime: 0.6,
-    recovery: 0.4,
-    range: 10,
+    ...abilityTiming('e.wisp.mire'),
+    
+    
+    
     targeting: 'ground',
     telegraph: 'none',
     effects: [
@@ -609,7 +610,7 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
       },
     ],
     tags: ['ranged', 'aoe'],
-    vfx: { cast: 'charge_glow', release: 'none', anim: 'cast_up', color: TIDE.glow },
+    vfx: abilityVisual('e.wisp.mire'),
     sfx: 'enemy_cast',
   },
 ];

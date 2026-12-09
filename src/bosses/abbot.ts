@@ -1,3 +1,4 @@
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 /**
  * The Silt Abbot — mini-boss of the Drowned Reliquary. A drifting cleric: a chilling censer swing in front,
  * undertow lanes that reach the back line, a grave bell that marks two players who must spread, and an
@@ -21,30 +22,30 @@ const abilities: AbilityDef[] = [
   strike(
     { id: 'boss.abbot.censer', name: 'Censer Swing', description: 'Swings a censer of cold silt: 195 frost in a 6.5 m, 120° cone, chilling those hit.',
       tracking: false, icon: '🪔', school: 'frost', tags: ['melee', 'aoe', 'cleave'], feel: 'medium', sfx: 'boss_swing',
-      vfx: { cast: 'weapon_glow', release: 'slash_arc', impact: 'frost', anim: 'swing_l', color: SILT } },
+      vfx: abilityVisual('boss.abbot.censer') },
     { cooldown: 6, castTime: 1.35, recovery: 0.9, range: 6.5 }, 'direction',
     [dmg({ kind: 'cone', range: 6.5, arcDeg: 120 }, 1.95, 'frost', { feel: 'medium', onHit: [primer('st.chilled', 4)] })],
   ),
   scripted(
     { id: 'boss.abbot.undertow', name: 'Undertow', description: 'Drags lanes of black water outward: 135 shadow along each 16 m lane after 1.3 s. A lane follows every player; later, a full fan.',
       icon: '🌊', school: 'shadow', tags: ['ranged', 'aoe'], feel: 'medium', sfx: 'boss_wave',
-      vfx: { cast: 'ground_rune', release: 'none', anim: 'cast_up', color: SILT } },
+      vfx: abilityVisual('boss.abbot.undertow') },
     { cooldown: 8, castTime: 0.8, recovery: 0.8, range: 40 },
     script('boss.abbot.undertow'),
   ),
   scripted(
     { id: 'boss.abbot.bell', name: 'Grave Bell', description: 'Two players are tolled: after 4.5 s each releases 110 frost to everyone within 3.5 m. Spread out.',
       icon: '🔔', school: 'frost', tags: ['aoe', 'spread'], feel: 'medium', sfx: 'boss_mark',
-      vfx: { cast: 'charge_glow', release: 'roar', anim: 'cast_up', color: SILT } },
+      vfx: abilityVisual('boss.abbot.bell') },
     { cooldown: 14, castTime: 0.6, recovery: 0.6, range: 40 },
     script('boss.abbot.bell'),
   ),
   {
     id: 'boss.abbot.litany', name: 'Silt Litany',
     description: 'Interruptible. A 2.6 s prayer; if it finishes, every player takes 100 shadow and is slowed 30% for 5 s, and the Abbot heals 5% of its health.',
-    icon: '📿', school: 'shadow', cooldown: 15, castTime: 2.6, recovery: 1.0, range: 40, targeting: 'none', telegraph: 'none',
+    icon: '📿', school: 'shadow', ...abilityTiming('boss.abbot.litany'), targeting: 'none', telegraph: 'none',
     interruptible: true, tags: ['signature', 'aoe', 'interruptible', 'heal'], feel: 'large', sfx: 'boss_signature',
-    vfx: { cast: 'charge_glow', release: 'nova', impact: 'shadow', anim: 'channel', color: SILT },
+    vfx: abilityVisual('boss.abbot.litany'),
     effects: [
       partyWide(1.0, 'shadow'),
       { type: 'status', status: SILTED, shape: { kind: 'circle', radius: ARENA_WIDE } },
@@ -53,8 +54,8 @@ const abilities: AbilityDef[] = [
   },
   {
     id: 'boss.abbot.add.chorister.bolt', name: 'Murk Bolt', description: 'Interruptible. A slow bolt of murk: 40 shadow.',
-    school: 'shadow', cooldown: 2.2, castTime: 1.0, recovery: 0.5, range: 15, targeting: 'enemy', telegraph: 'auto', interruptible: true,
-    tags: ['ranged'], feel: 'small', vfx: { cast: 'charge_glow', release: 'none', impact: 'shadow', anim: 'shoot', color: SILT },
+    school: 'shadow', ...abilityTiming('boss.abbot.add.chorister.bolt'), targeting: 'enemy', telegraph: 'auto', interruptible: true,
+    tags: ['ranged'], feel: 'small', vfx: abilityVisual('boss.abbot.add.chorister.bolt'),
     effects: [{ type: 'projectile', speed: 14, range: 16, radius: 0.4, visual: 'orb', onHit: [dmg({ kind: 'target' }, 0.4, 'shadow')] }],
   },
 ];

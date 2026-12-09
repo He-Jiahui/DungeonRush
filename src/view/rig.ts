@@ -1,3 +1,6 @@
+import { addReferenceBody, referenceAnchors, referenceForm } from '../art/referenceBodies';
+import valeCreatures from '../art/vale-creatures.json';
+import type { ClassKey } from '../core/types';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VisualDef } from '../core/types';
@@ -63,8 +66,9 @@ class Builder {
 
   /** add a primitive at (bone bind position + offset), rotated and scaled, tinted by hex (×glow intensity when glow) */
   part(geo: THREE.BufferGeometry, bone: number, hex: number, o: [number, number, number], r: [number, number, number] = [0, 0, 0], s: [number, number, number] = [1, 1, 1], glow = 0): void {
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    if (g !== geo) geo.dispose();
+    const g = geo;
+    // Keep the reference models' shared vertices through skinning and shadows.
+    if (!g.index) g.setIndex(Array.from({length:g.getAttribute('position').count},(_,i)=>i));
     g.deleteAttribute('uv');
     if (!g.getAttribute('normal')) g.computeVertexNormals();
     const w = this.world[bone];
@@ -652,47 +656,45 @@ function addExtras(b: Builder, v: VisualDef, c: Palette, d: { chestW: number; ch
   for (const name of Object.keys(EXTRA_PARTS)) if (ex.includes(name)) EXTRA_PARTS[name]({ b, c, ex, ...d });
 }
 
-function buildHumanoid(key: string, v: VisualDef): RigTemplate {
+function buildHumanoid(key: string, v: VisualDef, form: ReturnType<typeof referenceForm>): RigTemplate {
   const P = BUILD[v.build ?? 'medium'];
   const m = P.mul;
   const leg = P.leg * m;
   const torso = P.torso * m;
-  const upper = 0.3 * m;
-  const fore = 0.28 * m;
   const c = palette(v);
   const b = new Builder();
-  humanoidBones(b, leg, torso, P.sh * m, P.hipW * m, upper, fore, P.chestD * m);
-  const L = P.limb * m;
-  const skin = mixHex(c.p, 0xc8a18a, 0.55);
-  // torso
-  b.part(box(P.hipW * m, 0.2, P.chestD * 0.95 * m), HB.hips, c.s, [0, 0.02, 0]);
-  b.part(cyl(P.chestW * 0.36 * m, P.hipW * 0.5 * m, 0.22, 7), HB.spine, c.dark, [0, 0.06, 0], [0, 0, 0], [1, 1, P.chestD / P.chestW * 1.6]);
-  b.part(cyl(P.chestW * 0.58 * m, P.chestW * 0.42 * m, torso * 0.62, 7), HB.chest, c.p, [0, torso * 0.12, 0], [0, Math.PI / 7, 0], [1, 1, (P.chestD / P.chestW) * 1.55]);
-  b.part(box(P.chestW * 0.5 * m, torso * 0.3, 0.05), HB.chest, c.s, [0, torso * 0.12, P.chestD * 0.5 * m]);
-  b.part(box(P.hipW * 1.05 * m, 0.06, P.chestD * m), HB.hips, c.metal, [0, 0.12, 0]);
-  b.part(cyl(0.05 * m, 0.06 * m, 0.1, 6), HB.head, skin, [0, 0.0, 0]);
-  addHeadgear(b, v, c, P.headR * m, skin);
-  // arms
-  for (const [sh, el, ha, sx] of [[HB.shR, HB.elR, HB.haR, -1], [HB.shL, HB.elL, HB.haL, 1]] as const) {
-    b.part(ball(L * 1.35, 0), sh, c.p, [0, 0, 0]);
-    b.part(cyl(L, L * 0.9, upper, 6), sh, c.p, [0, -upper / 2, 0]);
-    b.part(cyl(L * 0.95, L * 0.8, fore, 6), el, c.s, [0, -fore / 2, 0]);
-    b.part(box(L * 1.7, L * 1.5, L * 1.7), ha, skin, [0, -0.02, 0.02]);
-    if (v.build === 'heavy' || v.build === 'huge' || (v.extras ?? []).includes('pauldrons')) {
-      b.part(ball(L * 2.3, 1), sh, c.metal, [sx * L * 0.4, L * 0.6, 0], [0, 0, 0], [1.1, 0.7, 1.1]);
-      b.part(box(L * 2.6, 0.03, L * 2.2), sh, c.g, [sx * L * 0.4, L * 0.25, 0], [0, 0, sx * 0.2], [1, 1, 1], c.glowK * 0.4);
-    }
+  const rest = referenceAnchors(form);
+  const vertical = leg / rest[HB.hips][1];
+  const width = P.sh * m / Math.abs(rest[HB.shR][0]);
+  const names = Object.keys(HB);
+  const parents = [-1,0,1,2,3,3,5,6,3,8,9,1,11,1,13];
+  for (const [i, point] of rest.entries()) {
+    const parent = parents[i];
+    const base = parent < 0 ? [0,0,0] : rest[parent];
+    b.bone(names[i],parent,(point[0]-base[0])*width,(point[1]-base[1])*vertical,(point[2]-base[2])*width);
   }
-  // legs
-  for (const [th, kn] of [[HB.thR, HB.knR], [HB.thL, HB.knL]] as const) {
-    b.part(cyl(L * 1.25, L * 1.05, leg * 0.5, 6), th, c.dark, [0, -leg * 0.25, 0]);
-    b.part(cyl(L * 1.05, L * 0.9, leg * 0.46, 6), kn, c.p, [0, -leg * 0.23, 0]);
-    b.part(box(L * 2.0, 0.09, L * 3.2), kn, c.s, [0, -leg * 0.46 - 0.01, L * 0.8]);
-  }
+  b.bone('cape',HB.chest,0,torso*.42,-P.chestD*.55);
+  addReferenceBody(form,width,vertical,v.primary,(geometry,bone,color)=>b.part(geometry,bone,color,[0,0,0]));
   const focus = addWeapon(b, v, c, m);
   addExtras(b, v, c, { chestW: P.chestW * m, chestD: P.chestD * m, torso, headR: P.headR * m, leg, hipW: P.hipW * m });
   const height = leg + 0.1 + torso + 0.03 + P.headR * m * 2.4;
   return b.build(key, 'humanoid', { height, chestY: leg + 0.1 + torso * 0.6, handR: HB.haR, handL: HB.haL, head: HB.head, stride: leg * 0.95, focus });
+}
+
+/** Place the original Vale shards on the nearest moving segment in bind space. */
+function valeBody(b:Builder, form:keyof typeof valeCreatures.formations, size:number, c:Palette, anchors:number[]) {
+  const up = new THREE.Vector3(0,1,0);
+  for (const [i,slot] of valeCreatures.formations[form].entries()) {
+    const [x,y,z,dx,dy,dz,length,width] = slot;
+    const p = new THREE.Vector3(x*size,y*size,z*size);
+    const bone = anchors.reduce((best,n)=>p.distanceToSquared(b.world[n])<p.distanceToSquared(b.world[best])?n:best,anchors[0]);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(valeCreatures.shard.map(v=>v/4096),3));
+    g.scale(width*size*2,length*size,width*size*2);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up,new THREE.Vector3(dx,dy,dz).normalize()));
+    p.sub(b.world[bone]);
+    b.part(g,bone,[c.p,c.dark,c.metal,c.s][i%4],[p.x,p.y,p.z]);
+  }
 }
 
 function buildGolem(key: string, v: VisualDef): RigTemplate {
@@ -707,27 +709,10 @@ function buildGolem(key: string, v: VisualDef): RigTemplate {
   humanoidBones(b, leg, torso, sh, 0.5 * k, upper, fore, 0.5 * k);
   b.bones[HB.head].local.set(0, torso * 0.32, 0.16 * k);
   b.world[HB.head].copy(b.world[HB.chest]).add(b.bones[HB.head].local);
-  const rock = c.p;
-  b.part(box(0.6 * k, 0.32 * k, 0.42 * k), HB.hips, c.dark, [0, 0.02, 0]);
-  b.part(new THREE.DodecahedronGeometry(0.42 * k, 0), HB.spine, rock, [0, 0.12, 0], [0, 0.3, 0], [1.1, 0.8, 0.9]);
-  b.part(new THREE.DodecahedronGeometry(0.62 * k, 0), HB.chest, rock, [0, torso * 0.1, -0.04], [0.2, 0.5, 0], [1.25, 0.95, 0.85]);
-  b.part(ball(0.17 * k, 1), HB.chest, c.g, [0, torso * 0.12, 0.42 * k], [0, 0, 0], [1, 1, 0.6], c.glowK * 1.4);
-  for (const [x, y, rz] of [[-0.25, 0.25, 0.5], [0.22, -0.05, -0.4], [0.05, 0.42, 0.1]]) {
-    b.part(box(0.04, 0.32 * k, 0.03), HB.chest, c.g, [x * k, torso * 0.1 + y * k, 0.48 * k], [0, 0, rz], [1, 1, 1], c.glowK);
-  }
-  b.part(box(0.3 * k, 0.24 * k, 0.28 * k), HB.head, c.dark, [0, 0.1 * k, 0.02]);
-  b.part(box(0.2 * k, 0.04, 0.03), HB.head, c.g, [0, 0.12 * k, 0.16 * k], [0, 0, 0], [1, 1, 1], c.glowK * 1.4);
-  for (const [sh0, el, ha] of [[HB.shR, HB.elR, HB.haR], [HB.shL, HB.elL, HB.haL]] as const) {
-    b.part(new THREE.DodecahedronGeometry(0.3 * k, 0), sh0, c.s, [0, 0.05, 0]);
-    b.part(cyl(0.17 * k, 0.15 * k, upper, 6), sh0, rock, [0, -upper / 2, 0]);
-    b.part(cyl(0.2 * k, 0.17 * k, fore, 6), el, rock, [0, -fore / 2, 0]);
-    b.part(new THREE.DodecahedronGeometry(0.26 * k, 0), ha, c.s, [0, -0.1 * k, 0.02], [0.3, 0.2, 0], [1, 1.1, 1]);
-  }
-  for (const [th, kn] of [[HB.thR, HB.knR], [HB.thL, HB.knL]] as const) {
-    b.part(cyl(0.18 * k, 0.16 * k, leg * 0.5, 6), th, c.dark, [0, -leg * 0.25, 0]);
-    b.part(cyl(0.17 * k, 0.2 * k, leg * 0.5, 6), kn, rock, [0, -leg * 0.24, 0]);
-    b.part(box(0.36 * k, 0.12, 0.42 * k), kn, c.s, [0, -leg * 0.46, 0.06]);
-  }
+  const form = v.build === 'huge' ? 'COLOSSUS' : 'THRALL';
+  valeBody(b,form,(leg + torso + .4*k)/(form==='COLOSSUS'?5.7:2.4),c,
+    [HB.hips,HB.chest,HB.head,HB.shR,HB.haR,HB.shL,HB.haL,HB.thR,HB.knR,HB.thL,HB.knL]);
+  b.part(ball(.15*k,1),HB.chest,c.g,[0,.1*k,.18*k], [0,0,0],[1,1,1],c.glowK);
   addExtras(b, v, c, { chestW: 1.0 * k, chestD: 0.5 * k, torso, headR: 0.2 * k, leg, hipW: 0.5 * k });
   const height = leg + 0.1 + torso + 0.4 * k;
   return b.build(key, 'golem', { height, chestY: leg + 0.1 + torso * 0.5, handR: HB.haR, handL: HB.haL, head: HB.head, stride: leg * 1.1, focus: null });
@@ -758,18 +743,8 @@ function buildBeast(key: string, v: VisualDef): RigTemplate {
   b.bone('tail0', BB.hind, 0, 0.06 * k, -0.28 * L);
   b.bone('tail1', BB.tail0, 0, 0, -0.24 * L);
   b.bone('tail2', BB.tail1, 0, 0, -0.22 * L);
-  b.part(box(0.4 * k, 0.36 * k, 0.6 * L), BB.hind, c.p, [0, 0, 0.02]);
-  b.part(box(0.48 * k, 0.46 * k, 0.5 * L), BB.front, c.p, [0, 0.02, 0]);
-  for (let i = 0; i < 5; i++) b.part(cone(0.06 * k, 0.24 * k, 4), i < 3 ? BB.front : BB.hind, c.s, [0, 0.27 * k, (i < 3 ? 0.18 - i * 0.16 : 0.2 - (i - 3) * 0.24) * L], [-0.4, 0, 0]);
-  b.part(box(0.2 * k, 0.24 * k, 0.32 * k), BB.neck, c.dark, [0, 0.02, 0.06 * k], [-0.4, 0, 0]);
-  b.part(box(0.28 * k, 0.22 * k, 0.28 * k), BB.head, c.p, [0, 0.02, 0.04 * k]);
-  b.part(box(0.18 * k, 0.12 * k, 0.24 * k), BB.head, c.dark, [0, -0.02, 0.24 * k]);
-  b.part(box(0.17 * k, 0.06 * k, 0.24 * k), BB.jaw, c.dark, [0, -0.02, 0.16 * k]);
-  for (const sx of [-1, 1]) {
-    b.part(cone(0.05 * k, 0.16 * k, 4), BB.head, c.s, [sx * 0.1 * k, 0.17 * k, -0.04 * k], [-0.3, 0, -sx * 0.3]);
-    b.part(box(0.05 * k, 0.03 * k, 0.02), BB.head, c.g, [sx * 0.08 * k, 0.06 * k, 0.18 * k], [0, 0, 0], [1, 1, 1], c.glowK * 1.4);
-    b.part(cone(0.02 * k, 0.09 * k, 3), BB.jaw, 0xf0e6d0, [sx * 0.06 * k, 0.05 * k, 0.26 * k], [Math.PI, 0, 0]);
-  }
+  valeBody(b,'HOUND',k,c,[BB.hind,BB.front,BB.neck,BB.head,BB.jaw,BB.flU,BB.frU,BB.blU,BB.brU]);
+  b.part(ball(.09*k,1),BB.head,c.g,[0,.05*k,.18*k],[0,0,0],[1,.55,1],c.glowK);
   for (const [u, l] of [[BB.flU, BB.flL], [BB.frU, BB.frL], [BB.blU, BB.blL], [BB.brU, BB.brL]] as const) {
     b.part(cyl(0.075 * k, 0.06 * k, legLen * 0.5, 5), u, c.p, [0, -legLen * 0.25, 0]);
     b.part(cyl(0.05 * k, 0.045 * k, legLen * 0.5, 5), l, c.dark, [0, -legLen * 0.25, 0]);
@@ -810,6 +785,7 @@ function buildFloater(key: string, v: VisualDef): RigTemplate {
     b.part(cone(0.05 * k, 0.36 * k, 5), ta, c.p, [0, -0.17 * k, 0], [Math.PI, 0, 0]);
     b.part(cone(0.035 * k, 0.32 * k, 4), ta + 1, c.g, [0, -0.15 * k, 0], [Math.PI, 0, 0], [1, 1, 1], c.glowK * 0.8);
   }
+  valeBody(b,v.weapon==='orb'?'CHORISTER':'SEEKER',.56*k,c,[FB.core,FB.eye,FB.crown]);
   const hg = v.headgear ?? 'none';
   if (hg === 'hood') b.part(cone(r * 1.2, r * 1.6, 7), FB.crown, c.s, [0, r * 0.3, -0.03]);
   else if (hg === 'crown' || hg === 'horns') for (let i = 0; i < 5; i++) {
@@ -840,7 +816,11 @@ function buildSerpent(key: string, v: VisualDef): RigTemplate {
   }
   b.part(cyl(0.2 * k, 0.26 * k, 0.45 * k, 7), SB.neck0, c.p, [0, 0.2 * k, 0.04 * k], [0.2, 0, 0]);
   b.part(cyl(0.17 * k, 0.2 * k, 0.4 * k, 7), SB.neck1, c.p, [0, 0.18 * k, 0.05 * k], [0.25, 0, 0]);
-  b.part(box(0.36 * k, 0.2 * k, 0.4 * k), SB.head, c.p, [0, 0.02, 0.08 * k]);
+  b.part(ball(.22*k,2),SB.head,c.p,[0,.02,.08*k],[0,0,0],[.9,.58,1.37]);
+  for (let i=0;i<=6;i++) for (const side of [-1,1]) {
+    const r=(.27-i*.03)*k;
+    b.part(cone(r*.49,r*1.65,5),SB.body0+i,c.s,[side*r*.72,r*.32,-seg*.38],[-.78,0,-side*.56]);
+  }
   b.part(box(0.28 * k, 0.07 * k, 0.32 * k), SB.jaw, c.dark, [0, 0, 0.12 * k]);
   for (const sx of [-1, 1]) {
     b.part(box(0.07 * k, 0.04 * k, 0.03), SB.head, c.g, [sx * 0.12 * k, 0.07 * k, 0.27 * k], [0, 0, 0], [1, 1, 1], c.glowK * 1.4);
@@ -865,8 +845,14 @@ function buildSwarm(key: string, v: VisualDef): RigTemplate {
     b.part(oct(0.11 * k), m, c.p, [0, 0, 0], [0, 0, 0], [0.9, 0.8, 1.9]);
     b.part(oct(0.05 * k), m, c.g, [0, 0.02, 0.17 * k], [0, 0, 0], [1, 0.7, 1], c.glowK * 1.4);
     b.part(cone(0.04 * k, 0.16 * k, 4), m, c.s, [0, 0, -0.22 * k], [-Math.PI / 2, 0, 0]);
-    b.part(box(0.26 * k, 0.012, 0.12 * k), m + 1, c.s, [0.13 * k, 0, 0]);
-    b.part(box(0.26 * k, 0.012, 0.12 * k), m + 2, c.s, [-0.13 * k, 0, 0]);
+    for (const side of [-1,1]) {
+      const wing = new THREE.Shape();
+      wing.moveTo(0,.02); wing.quadraticCurveTo(.15,.2,.36,.09);
+      wing.quadraticCurveTo(.26,.07,.23,-.06); wing.quadraticCurveTo(.13,.03,.1,-.09);wing.lineTo(0,-.04);
+      const membrane = new THREE.ExtrudeGeometry(wing,{depth:.008,bevelEnabled:false,curveSegments:5});
+      membrane.rotateX(Math.PI/2); membrane.rotateY(side<0?Math.PI:0);
+      b.part(membrane,side>0?m+1:m+2,c.s,[0,0,0],[0,0,0],[k,k,k]);
+    }
   }
   return b.build(key, 'swarm', { height: 1.6 * k, chestY: 1.0, handR: 1, handL: 1, head: 1, stride: 1.2, focus: null });
 }
@@ -878,8 +864,9 @@ function visualKey(v: VisualDef): string {
 /** builds and caches rig templates per distinct VisualDef (scale is applied per actor, not baked) */
 export class RigLibrary {
   private readonly cache = new Map<string, RigTemplate>();
-  get(v: VisualDef): RigTemplate {
-    const key = visualKey(v);
+  get(v: VisualDef, defId = '', classKey?: ClassKey): RigTemplate {
+    const form = referenceForm(v, defId, classKey);
+    const key = visualKey(v) + (v.archetype === 'humanoid' ? '|' + form : '');
     let t = this.cache.get(key);
     if (!t) {
       switch (v.archetype) {
@@ -888,7 +875,7 @@ export class RigLibrary {
         case 'golem': t = buildGolem(key, v); break;
         case 'serpent': t = buildSerpent(key, v); break;
         case 'swarm': t = buildSwarm(key, v); break;
-        default: t = buildHumanoid(key, v);
+        default: t = buildHumanoid(key, v, form);
       }
       this.cache.set(key, t);
     }

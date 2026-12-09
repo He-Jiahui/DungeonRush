@@ -277,10 +277,11 @@ export class FxSystem {
     this.d.decals.layout = world?.layout ?? null;
     this.world = world;
     this.playerId = playerId;
-    const key=world?.getEntity(playerId)?.classKey;
-    if(key && this.d.settings().quality!=='low') {
+    if(world && this.d.settings().quality!=='low') for(const member of world.party(true)) {
+      const key=member.classKey;
+      if(!key)continue;
       const pack=key==='tank'?'holdfast':key==='dps'?'vesperblade':key==='healer'?'lumenweaver':key;
-      this.referenceCasts.preload(pack);
+      this.referenceCasts.preload(pack,Object.values(member.loadout));
     }
     this.dungeon = dungeon;
   }
@@ -428,6 +429,19 @@ export class FxSystem {
         const key = ev.srcId + ':' + ev.abilityId,
           nth = (this.hits.get(key) ?? 0) + 1;
         this.hits.set(key, nth);
+        // The first confirmed contact gets the directional spray. Later targets
+        // in a cleave still flinch without covering the ground warning in sparks.
+        if (own && src && target && !ev.dot && ev.amount > 0 && nth === 1) {
+          const dx = target.pos.x - src.pos.x, dz = target.pos.z - src.pos.z;
+          const distance = Math.hypot(dx,dz) || 1;
+          const radius = Math.min(target.radius * .75, distance);
+          const x = p.x - dx/distance*radius, z = p.z - dz/distance*radius;
+          const calm = this.d.settings().reduceFlash;
+          const tint = C2.setHex(ev.crit ? 0xffcf79 : SCHOOL_COLOR[ev.school]);
+          A.burst(x,p.y,z,tint.multiplyScalar(calm ? .38 : .82),
+            calm ? 3 : ev.crit ? 12 : heavy ? 8 : 4, heavy ? 3.8 : 2.4, SPARK,
+            { up:.28, dx:dx/distance, dz:dz/distance, bias:.8 });
+        }
         if (sig && src && sig.form === 'chain' && ev.abilityId) {
           const id = src.id + ':' + ev.abilityId;
           const start = this.hops.get(id) ?? src.pos;
@@ -470,7 +484,7 @@ export class FxSystem {
               { up: 0.35 },
             );
           }
-          if (own && !ev.dot && sig.loudness > 0) this.d.camera.addImpact(ev.feel, this.distToPlayer(p.x, p.z), 0.6);
+          if (own && !ev.dot && nth === 1 && sig.loudness > 0) this.d.camera.addImpact(ev.feel, this.distToPlayer(p.x, p.z), ev.crit ? .8 : .6);
         }
         if (target && ev.targetId === this.playerId && ev.amount > 0) {
           const frac = ev.amount / Math.max(1, target.stats.maxHp);
@@ -728,7 +742,6 @@ export class FxSystem {
             radius: r * 0.6,
             flat: true,
           });
-          this.d.camera.addImpact('medium', this.distToPlayer(z.shape.pos.x, z.shape.pos.z), 0.6);
         }
         break;
       }

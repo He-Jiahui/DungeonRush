@@ -1,3 +1,4 @@
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 import * as variants from './specs/ashbinder';
 /**
  * Ashbinder — a ranged binder of ash-born fiends for the damage seat. Fights from 18–22 m: flicks cinders, sets a
@@ -27,37 +28,37 @@ const flick1: AbilityDef = {
   id: 'ash.flick1', name: 'Cinder Flick', icon: '🔸', school: 'fire',
   hudTags: ['single_damage'],
   description: 'Flick a live cinder at up to 24 m for 25% power. Restores 3 Kindling.',
-  cooldown: 0, castTime: 0.22, recovery: 0.26, range: 24, targeting: 'direction', gain: 3, moveMult: 0.7,
+  ...abilityTiming('ash.flick1'), targeting: 'direction',  
   effects: [{
     type: 'projectile', speed: 34, range: 24, radius: 0.35, visual: 'ember_flick',
     onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.25 }, school: 'fire', stagger: 3, feel: 'small' }],
   }],
-  comboNext: 'ash.flick2', comboWindow: 1, feel: 'small', tags: ['basic', 'ranged'],
-  vfx: { cast: 'fiend_brand', release: 'cinder_cast', impact: 'fire', anim: 'cast_fwd', color: EMBER },
+  comboNext: 'ash.flick2', feel: 'small', tags: ['basic', 'ranged'],
+  vfx: abilityVisual('ash.flick1'),
 };
 const flick2: AbilityDef = {
   id: 'ash.flick2', name: 'Coal Flick', icon: '🔸', school: 'fire',
   hudTags: ['single_damage'],
   description: 'A second, hotter coal at up to 24 m for 27% power. Restores 3 Kindling.',
-  cooldown: 0, castTime: 0.22, recovery: 0.26, range: 24, targeting: 'direction', gain: 3, moveMult: 0.7,
+  ...abilityTiming('ash.flick2'), targeting: 'direction',  
   effects: [{
     type: 'projectile', speed: 34, range: 24, radius: 0.35, visual: 'ember_flick',
     onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.27 }, school: 'fire', stagger: 4, feel: 'small' }],
   }],
-  comboNext: 'ash.flick3', comboWindow: 1, feel: 'small', tags: ['basic', 'ranged'],
-  vfx: { cast: 'fiend_brand', release: 'cinder_cast', impact: 'fire', anim: 'cast_fwd', color: EMBER },
+  comboNext: 'ash.flick3', feel: 'small', tags: ['basic', 'ranged'],
+  vfx: abilityVisual('ash.flick2'),
 };
 const flick3: AbilityDef = {
   id: 'ash.flick3', name: 'Furnace Dart', icon: '🔥', school: 'fire',
   hudTags: ['aoe_damage'],
   description: 'Finisher: a white-hot dart out to 26 m that pierces 2 enemies for 50% power each. Restores 8 Kindling.',
-  cooldown: 0, castTime: 0.3, recovery: 0.34, range: 26, targeting: 'direction', gain: 8, moveMult: 0.5,
+  ...abilityTiming('ash.flick3'), targeting: 'direction',  
   effects: [{
     type: 'projectile', speed: 40, range: 26, radius: 0.5, pierce: 1, visual: 'ember_flick',
     onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.5 }, school: 'fire', stagger: 12, feel: 'medium' }],
   }],
   feel: 'medium', tags: ['basic', 'ranged', 'finisher'],
-  vfx: { cast: 'fiend_brand', release: 'cinder_cast', impact: 'fire', anim: 'cast_fwd', color: BRIMSTONE },
+  vfx: abilityVisual('ash.flick3'),
 };
 
 // ───────── heavy: the charged brimstone heart that detonates primers ─────────
@@ -67,7 +68,7 @@ const cinderheart: AbilityDef = {
   hudTags: ['single_damage'],
   description: 'Charge for 0.6 s, then hurl a brimstone heart out to 26 m that follows your target: 160% power, and a primed enemy is detonated for another 120% power and refunds 15 Kindling. Costs 30 Kindling.',
   // the readable commitment of the class: slows you to 35% while the heart gathers, cancelled only by your own dodge
-  cooldown: 7, cost: 30, castTime: 0.6, recovery: 0.3, range: 26, targeting: 'direction', moveMult: 0.35, tracking: true, telegraph: 'auto',
+  ...abilityTiming('ash.cinderheart'), targeting: 'direction', tracking: true, telegraph: 'auto',
   effects: [{
     type: 'projectile', speed: 38, range: 26, radius: 0.6, visual: 'brimstone',
     onHit: [
@@ -79,7 +80,7 @@ const cinderheart: AbilityDef = {
     ],
   }],
   feel: 'large', tags: ['heavy', 'ranged', 'detonator', 'charged'],
-  vfx: { cast: 'fiend_brand', release: 'cinder_cast', impact: 'fire', anim: 'cast_fwd', color: EMBER },
+  vfx: abilityVisual('ash.cinderheart'),
 };
 
 // ───────── a1: summon — a fiend that latches onto the enemy it is thrown at ─────────
@@ -88,7 +89,7 @@ const gnawling: AbilityDef = {
   id: 'ash.gnawling', name: 'Call Gnawling', icon: '👹', school: 'fire',
   hudTags: ['summon', 'aoe_damage'],
   description: "Hurl a brimstone seed at an enemy up to 24 m away. It always lands: 25% power, and a Gnawling latches onto that enemy for 8 s, biting everything within 2.5 m of it every second for 12% power and Igniting it (primed). If its host dies, the Gnawling leaps to the nearest enemy in the fight. Costs 25 Kindling.",
-  cooldown: 12, cost: 25, castTime: 0.3, recovery: 0.3, range: 24, targeting: 'enemy',
+  ...abilityTiming('ash.gnawling'), targeting: 'enemy',
   effects: [
     { type: 'damage', shape: { kind: 'target' }, amount: { power: 0.25 }, school: 'fire', stagger: 8, feel: 'medium' },
     {
@@ -100,7 +101,7 @@ const gnawling: AbilityDef = {
     },
   ],
   feel: 'medium', tags: ['summon', 'primer', 'ranged'],
-  vfx: { cast: 'fiend_brand', release: 'summon_rift', impact: 'fire', anim: 'cast_fwd', color: SCARLET },
+  vfx: abilityVisual('ash.gnawling'),
 };
 
 // ───────── a2: instant ranged interrupt (primer) ─────────
@@ -109,7 +110,7 @@ const brand: AbilityDef = {
   id: 'ash.brand', name: 'Choking Brand', icon: '🌫️', school: 'shadow',
   hudTags: ['interrupt', 'single_damage'],
   description: 'Instantly lash a brand of choking smoke along a 22 m line: interrupts every cast it crosses (4 s lockout) and sears the first enemy for 40% power, Igniting it (primed). Restores 10 Kindling.',
-  cooldown: 12, castTime: 0, recovery: 0.2, range: 22, targeting: 'direction', gain: 10,
+  ...abilityTiming('ash.brand'), targeting: 'direction', 
   effects: [
     { type: 'interrupt', shape: { kind: 'line', length: 22, width: 1.6 }, lockout: 4 },
     {
@@ -118,7 +119,7 @@ const brand: AbilityDef = {
     },
   ],
   feel: 'medium', tags: ['interrupt', 'ranged', 'primer'],
-  vfx: { release: 'beam', impact: 'shadow', anim: 'cast_fwd', color: SMOKE },
+  vfx: abilityVisual('ash.brand'),
 };
 
 // ───────── a3: delayed ground rift that detonates Ignite, then smoulders ─────────
@@ -127,7 +128,7 @@ const gate: AbilityDef = {
   id: 'ash.gate', name: 'Brimstone Gate', icon: '🕳️', school: 'fire',
   hudTags: ['aoe_damage'],
   description: 'Mark a 4.5 m rift up to 22 m away; 1 s later it tears open for 150% power, detonating Ignited enemies for another 90% power, then smoulders for 3 s, burning everything on it for 12% power every 0.5 s. Costs 35 Kindling.',
-  cooldown: 16, cost: 35, castTime: 0.3, recovery: 0.3, range: 22, targeting: 'ground', telegraph: { kind: 'circle', radius: 4.5, at: 'aim' },
+  ...abilityTiming('ash.gate'), targeting: 'ground', telegraph: { kind: 'circle', radius: 4.5, at: 'aim' },
   effects: [
     {
       type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 4.5 }, delay: 1, duration: 0, visual: 'brimstone_gate',
@@ -146,7 +147,7 @@ const gate: AbilityDef = {
     },
   ],
   feel: 'large', tags: ['aoe', 'ground', 'delayed', 'detonator', 'ranged'],
-  vfx: { cast: 'fiend_brand', release: 'summon_rift', impact: 'fire', anim: 'cast_up', color: BRIMSTONE },
+  vfx: abilityVisual('ash.gate'),
 };
 
 // ───────── ultimate: a great fiend called onto the aim point behind a self ward ─────────
@@ -155,7 +156,7 @@ const ult: AbilityDef = {
   id: 'ash.ult', name: 'Call the Ruinmaw', icon: '🐲', school: 'fire',
   hudTags: ['summon', 'aoe_damage', 'shield'],
   description: 'Ward yourself with a shield of 80% power for 4 s and call the Ruinmaw up to 20 m away: 0.6 s later it rises and mauls everything within 5 m every 0.6 s for 6 s, 40% power a bite (10 bites), Igniting what it bites (primed).',
-  cooldown: 60, castTime: 0.35, recovery: 0.4, range: 20, targeting: 'ground', telegraph: { kind: 'circle', radius: 5, at: 'aim' },
+  ...abilityTiming('ash.ult'), targeting: 'ground', telegraph: { kind: 'circle', radius: 5, at: 'aim' },
   effects: [
     { type: 'shield', affects: 'self', shape: { kind: 'circle', radius: 0.5 }, amount: { power: 0.8 }, duration: 4 },
     {
@@ -167,7 +168,7 @@ const ult: AbilityDef = {
     },
   ],
   feel: 'large', tags: ['ultimate', 'burst', 'summon', 'aoe', 'ranged', 'primer'],
-  vfx: { cast: 'fiend_brand', release: 'summon_rift', impact: 'fire', anim: 'cast_up', color: SCARLET },
+  vfx: abilityVisual('ash.ult'),
 };
 
 // ───────── dodge: a short blink through a puff of ash ─────────
@@ -176,10 +177,10 @@ const dodge: AbilityDef = {
   id: 'ash.slip', name: 'Cinder Slip', icon: '💨', school: 'shadow',
   hudTags: ['mobility'],
   description: 'Burst into ash and re-form 7 m away in your move direction, untouchable in between. 2 charges.',
-  cooldown: 6, charges: 2, castTime: 0, recovery: 0.15, range: 7, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
+  ...abilityTiming('ash.slip'), targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 7, duration: 0.06, direction: 'move', iframes: true, through: true }],
   feel: 'small', tags: ['dodge', 'mobility', 'blink'],
-  vfx: { release: 'blink', anim: 'cast_up', color: SMOKE },
+  vfx: abilityVisual('ash.slip'),
 };
 
 export const ASHBINDER_ABILITIES: AbilityDef[] = [flick1, flick2, flick3, cinderheart, gnawling, brand, gate, ult, dodge];

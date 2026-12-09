@@ -1,3 +1,4 @@
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 import { registerAbilities, registerEnemies } from '../core/registry';
 import type { AbilityDef, EnemyDef, VisualDef, Shape, EffectDef } from '../core/types';
 import { dmg } from '../bosses/kit';
@@ -391,8 +392,8 @@ export function roadAttack(id: string, name: string, move: Move, power: number, 
 export function registerRoadFighters() {
   const jab: AbilityDef = {
     id: 'e.road.haftjab', name: 'Haft Jab', description: 'A short, dodgeable jab with the haft of the weapon.',
-    range: 3, targeting: 'direction', cooldown: 0, castTime: 0.65, recovery: 0.65, tracking: true, tags: ['basic','melee'],
-    effects: [dmg({ kind: 'cone', range: 3, arcDeg: 70 }, 1.05, 'physical')], vfx: { release: 'thrust', anim: 'thrust' }, feel: 'small',
+    ...abilityTiming('e.road.haftjab'), targeting: 'direction', tracking: true, tags: ['basic','melee'],
+    effects: [dmg({ kind: 'cone', range: 3, arcDeg: 70 }, 1.05, 'physical')], vfx: abilityVisual('e.road.haftjab'), feel: 'small',
   };
   const abilities: AbilityDef[] = [jab];
   const enemies = fighters.map((f): EnemyDef => {
@@ -414,11 +415,11 @@ export function registerRoadFighters() {
         id: 'e.frontcaller.tailwind',
         name: 'Tailwind',
         description: 'Interrupt the chant to keep the warband from quickening.',
-        range: 15,
+        ...abilityTiming('e.frontcaller.tailwind'),
         targeting: 'ally',
-        castTime: 2.5,
-        cooldown: 16,
-        recovery: 0.7,
+        
+        
+        
         interruptible: true,
         effects: [
           {

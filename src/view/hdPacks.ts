@@ -17,16 +17,18 @@ async function readCatalog() {
 }
 
 /** Optional artwork is shared by concurrent sessions. Incomplete downloads can be retried on re-entry. */
-export function loadHdPack(id: string): Promise<Pack> {
+export function loadHdPack(id: string, files?: readonly string[]): Promise<Pack> {
   if (!/^(steppe|crags|tallowgate|fx-[a-z0-9-]+)$/.test(id)) return Promise.resolve(new Map());
-  const cached = pending.get(id);
+  const selection = files && new Set(files);
+  const key = selection ? id + ':' + [...selection].sort().join(',') : id;
+  const cached = pending.get(key);
   if (cached) return cached;
   catalog ??= readCatalog().catch(error => {
     catalog = undefined;
     throw error;
   });
   const job = catalog.then(async index => {
-    const entries = index[id] ?? [];
+    const entries = (index[id] ?? []).filter(asset => !selection || selection.has(asset.path));
     const result = new Map<string, Uint8Array>();
     await Promise.all(entries.map(async asset => {
       if (!/^[a-z0-9_-]+(?:\.[a-z0-9_-]+)+$/.test(asset.path) || !/^[0-9a-f]{64}$/.test(asset.sha256))
@@ -44,9 +46,9 @@ export function loadHdPack(id: string): Promise<Pack> {
     }));
     return result;
   }).catch(() => {
-    pending.delete(id);
+    pending.delete(key);
     return new Map<string, Uint8Array>();
   });
-  pending.set(id, job);
+  pending.set(key, job);
   return job;
 }

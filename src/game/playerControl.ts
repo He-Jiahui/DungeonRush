@@ -4,7 +4,8 @@
  * (hit-stop, high refresh rates) and nothing double-fires on frames with two ticks.
  */
 import { angleDiff, vclampLen, vdist, yawDir, yawTo } from '../core/math';
-import type { AimState, ControlState, ReplicatedEntity, ISessionView, SlotKey } from '../core/types';
+import type { AimState, ControlState, ReplicatedEntity, ISessionView, SlotKey, Vec2, ResolvedShape, IView } from '../core/types';
+import {groundFootprint,groundPoint} from '../core/groundCast';
 
 const LOCK_RANGE = 32;
 
@@ -13,23 +14,39 @@ export class PlayerControl {
   private jump=false;
   private pending: string[] = [];
   private lockId: number | null = null;
+  private aiming: SlotKey | null = null;
+  private points = new Map<string,Vec2>();
+  preview: ResolvedShape | null = null;
 
   reset(): void {
-    this.interact=false;
-    this.jump=false;
-    this.pending.length = 0;
+    this.idle();
     this.lockId = null;
   }
 
   /** call on frames where the player is not in control: drops queued presses (the target lock is kept) */
   idle(): void {
+    this.aiming = null;
+    this.preview = null;
+    this.points.clear();
     this.interact=false;
     this.jump=false;
     this.pending.length = 0;
   }
 
   /** call once per rendered frame */
-  frame(session: ISessionView, ctl: ControlState, aim: AimState): void {
+  readFrame(session:ISessionView, ctl:ControlState, view:IView):void {
+    let dx=0,dy=0;
+    const snapshots = ctl.slotEdges?.map(edge=>{
+      view.look(edge.dx-dx,edge.dy-dy,0);
+      dx=edge.dx;dy=edge.dy;
+      return view.getAim();
+    });
+    view.look(ctl.lookX-dx,ctl.lookY-dy,ctl.zoom);
+    this.frame(session,ctl,view.getAim(),snapshots);
+    view.setGroundPreview?.(this.preview);
+  }
+
+  frame(session: ISessionView, ctl: ControlState, aim: AimState, snapshots?:AimState[]): void {
     this.interact ||= ctl.interact;
     this.jump ||= !!ctl.jump;
     const p = session.player;
@@ -51,15 +68,36 @@ export class PlayerControl {
       it.aimYaw = yawTo(p.pos, locked.pos);
     }
 
-    for (const slot of ctl.pressed) this.queue(p, slot);
+    this.preview=null;
+    if (!p.alive) {this.idle();return;}
+    const edges=ctl.slotEdges ?? ctl.pressed.map(slot=>({slot,down:true}));
+    for (const [index,edge] of edges.entries()) {
+      const id=p.loadout[edge.slot], def=p.abilities.find(a=>a.def.id===id)?.def;
+      if (def?.targeting==='ground') {
+        if (edge.down) this.aiming=edge.slot;
+        else if (this.aiming===edge.slot) {
+          this.points.set(def.id,groundPoint(session.world,p.pos,def.range,(snapshots?.[index]??aim).point));
+          this.queue(p,edge.slot);
+          this.aiming=null;
+        }
+      } else if (edge.down) this.queue(p,edge.slot);
+    }
+    if(this.aiming && !ctl.held[this.aiming]) this.aiming=null;
+    if(this.aiming) {
+      const def=p.abilities.find(a=>a.def.id===p.loadout[this.aiming!])?.def;
+      if(def?.targeting==='ground')this.preview=groundFootprint(def,p.pos,groundPoint(session.world,p.pos,def.range,aim.point));
+    }
     // holding the basic button keeps the chain going
-    if (ctl.held.basic && !ctl.pressed.includes('basic')) this.queue(p, 'basic');
+    if (ctl.held.basic && !ctl.pressed.includes('basic') && p.abilities.find(a=>a.def.id===p.loadout.basic)?.def.targeting!=='ground') this.queue(p, 'basic');
   }
 
   /** call immediately before each sim tick */
   beforeTick(session: ISessionView): void {
     const it = session.player.intent;
     it.use = this.pending;
+    if (this.points.size) it.placements=Array.from(this.points,([abilityId,point])=>({abilityId,point}));
+    else delete it.placements;
+    this.points.clear();
     it.interact=this.interact;this.interact=false;
     it.jump=this.jump;this.jump=false;
     this.pending = [];
@@ -67,6 +105,7 @@ export class PlayerControl {
   /** call after each sim tick */
   afterTick(session: ISessionView): void {
     session.player.intent.use = [];
+    delete session.player.intent.placements;
     session.player.intent.interact=false;
     session.player.intent.jump=false;
   }

@@ -1058,7 +1058,7 @@ export const en = {
   'howto.keepThePartyStandingWith': "Keep the party standing with heals, wards and cleanses, and bring the fallen back.",
   'howto.ultimate': "{duty} Ultimate: {name}.",
   'howto.controls': "Controls",
-  'howto.abilitiesAimWhereTheCamera': "Abilities aim where the camera looks. Presses made slightly early are remembered and fire the moment the ability is ready. Enemy-targeted skills lock onto the foe nearest your aim.",
+  'howto.abilitiesAimWhereTheCamera': "Hold a ground skill to see its footprint. Release to cast at that point, or tap for a quick placement. Directional attacks fire on press. Early inputs are buffered until ready.",
   'howto.theRun': "The run",
   'howto.beatTheClock': "Beat the clock. ",
   'howto.theTimerStartsTheMoment': "The timer starts the moment the party leaves the first room or enters combat.",

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Input, type InputEnv } from '../../src/input';
 import { codeLabel, radialDeadzone, wheelNotches } from '../../src/input/bindings';
+import { t } from '../../src/i18n';
 
 type Fn = (ev: Event) => void;
 class FakeTarget {
@@ -50,6 +51,37 @@ function rig() {
   return { input, win, doc, canvas, pads, tick: (ms: number) => { now += ms; } };
 }
 const key = (t: FakeTarget, type: 'keydown' | 'keyup', code: string, repeat = false) => t.fire(type, { code, repeat });
+
+test('a tap records release before the remaining mouse movement in the same frame', () => {
+  const {input,win,doc}=rig();
+  input.capture();
+  key(win,'keydown','KeyQ');
+  doc.fire('mousemove',{movementX:18,movementY:-5});
+  key(win,'keyup','KeyQ');
+  doc.fire('mousemove',{movementX:40,movementY:0});
+  const frame=input.consume();
+  assert.deepEqual(frame.slotEdges,[
+    {slot:'a1',down:true,dx:0,dy:0},{slot:'a1',down:false,dx:18,dy:-5},
+  ]);
+  assert.equal(frame.lookX,58);
+  assert.deepEqual(input.consume().slotEdges,[]);
+});
+
+test('gamepad release is a single skill edge and disconnect cancels a hold',()=>{
+  const {input,pads,tick}=rig();
+  const buttons=Array.from({length:17},()=>({pressed:false,value:0}));
+  const pad={connected:true,mapping:'standard',axes:[1,0,0,0],buttons};
+  pads.push(pad);input.consume();
+  buttons[2]={pressed:true,value:1};tick(16);
+  assert.equal(input.consume().slotEdges?.[0]?.down,true);
+  buttons[2]={pressed:false,value:0};tick(16);
+  assert.deepEqual(input.consume().slotEdges,[{slot:'a1',down:false,dx:0,dy:0}]);
+  buttons[2]={pressed:true,value:1};tick(16);input.consume();
+  pads.length=0;
+  const cancelled=input.consume();
+  assert.deepEqual(cancelled.held,{});
+  assert.deepEqual(cancelled.slotEdges,[]);
+});
 
 test('radialDeadzone: dead centre, full deflection, direction and garbage', () => {
   assert.deepEqual(radialDeadzone(0.1, 0.1, 0.2), { x: 0, y: 0 });
@@ -183,8 +215,8 @@ test('gamepad: stick moves, triggers fire slots, labels follow the last device',
   assert.equal(input.label('a1'), 'Q');
   assert.equal(input.label('dodge'), 'Shift');
   assert.equal(input.actionLabel('move'), 'W A S D');
-  assert.equal(input.actionLabel('look'), 'Mouse');
-  assert.equal(input.actionLabel('zoom'), 'Wheel');
+  assert.equal(input.actionLabel('look'), t('input.mouse'));
+  assert.equal(input.actionLabel('zoom'), t('input.wheel'));
   assert.equal(input.actionLabel('lockTarget'), 'Tab');
   assert.equal(input.actionLabel('pause'), 'Esc');
   const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));

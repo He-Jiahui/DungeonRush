@@ -150,6 +150,9 @@ class App implements IApp {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && this.session && !this.runEnded) this.setPaused(true);
     });
+    window.addEventListener('blur', () => {
+      if (this.session && !this.session.options.autoplay && !this.runEnded) this.setPaused(true);
+    });
 
     fetch('./tuning.json').then((r) => (r.ok ? r.json() : null)).then((j) => applyTuning(this.lan?.hosted?{feel:j?.feel}:j)).catch(() => undefined);
     this.installHook();
@@ -238,7 +241,7 @@ class App implements IApp {
     if (!this.session || this.runEnded) paused = false;
     if (paused === this._paused) return;
     this._paused = paused;
-    if(paused){this.input.release();this.control.idle();this.lan?.idle();}
+    if(paused){if(this._session)this._session.world.clearInputBuffer(this._session.player);this.input.release();this.control.idle(); this.view.setGroundPreview?.(null);this.lan?.idle();}
     this.ui.setPaused(paused);
   }
 
@@ -270,10 +273,9 @@ class App implements IApp {
       if (ctl.pause && !lan.ended) this.setPaused(!this._paused);
       const playing = this.input.active && !document.hidden && !this._paused && !lan.ended;
       if (playing) {
-        this.view.look(ctl.lookX, ctl.lookY, ctl.zoom);
-        this.control.frame(replica, ctl, this.view.getAim());
+        this.control.readFrame(replica, ctl, this.view);
       } else {
-        this.control.idle();
+        this.control.idle(); this.view.setGroundPreview?.(null);
         replica.player.intent.move = { x: 0, z: 0 };
       }
       const now = performance.now();
@@ -305,12 +307,11 @@ class App implements IApp {
       if (live) {
         const playing = !this.runEnded && this.input.active && !session.options.autoplay;
         if (playing) {
-          this.view.look(ctl.lookX, ctl.lookY, ctl.zoom);
-          this.control.frame(session, ctl, this.view.getAim());
+          this.control.readFrame(session, ctl, this.view);
         } else if (!session.options.autoplay) {
           // not in control (mouse released, run over): stand still and forget queued presses so nothing fires on resume
           session.player.intent.move = { x: 0, z: 0 };
-          this.control.idle();
+          this.control.idle(); this.view.setGroundPreview?.(null);
         } else {
           this.view.look(ctl.lookX, ctl.lookY, ctl.zoom);
         }
@@ -458,6 +459,8 @@ class App implements IApp {
           phase: s ? s.run.phase : 'hub',
           result: s?.run.result ?? null,
           paused: app._paused,
+          groundPreview: app.control.preview,
+          playerAction: p?.action ? {abilityId:p.action.abilityId,phase:p.action.phase,point:{...p.action.aimPoint}} : null,
           assisted: app.assisted,
           run: s
             ? {

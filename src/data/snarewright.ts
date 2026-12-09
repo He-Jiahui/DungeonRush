@@ -1,3 +1,4 @@
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 import * as variants from './specs/snarewright';
 /**
  * Snarewright — a fletcher-trapper for the damage seat. Fights from 22–26 m with a longbow and seeds the ground with
@@ -24,31 +25,31 @@ const shot1: AbilityDef = {
   id: 'snare.shot1', name: 'Reed Shot', icon: '🏹', school: 'physical',
   hudTags: ['single_damage'],
   description: 'Loose a reed arrow at up to 26 m for 24% power. Builds 4 Tension.',
-  cooldown: 0, castTime: 0.2, recovery: 0.24, range: 26, targeting: 'direction', gain: 4, moveMult: 0.75,
+  ...abilityTiming('snare.shot1'), targeting: 'direction',  
   effects: [{
     type: 'projectile', speed: 44, range: 26, radius: 0.35, visual: 'hunt_arrow',
     onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.24 }, school: 'physical', stagger: 3, feel: 'small' }],
   }],
-  comboNext: 'snare.shot2', comboWindow: 1, feel: 'small', tags: ['basic', 'ranged'],
-  vfx: { cast: 'bow_draw', release: 'arrow_loose', impact: 'spark', anim: 'shoot', color: SAP },
+  comboNext: 'snare.shot2', feel: 'small', tags: ['basic', 'ranged'],
+  vfx: abilityVisual('snare.shot1'),
 };
 const shot2: AbilityDef = {
   id: 'snare.shot2', name: 'Fletch Shot', icon: '🏹', school: 'physical',
   hudTags: ['single_damage'],
   description: 'A second, quicker-nocked arrow at up to 26 m for 26% power. Builds 4 Tension.',
-  cooldown: 0, castTime: 0.2, recovery: 0.24, range: 26, targeting: 'direction', gain: 4, moveMult: 0.75,
+  ...abilityTiming('snare.shot2'), targeting: 'direction',  
   effects: [{
     type: 'projectile', speed: 44, range: 26, radius: 0.35, visual: 'hunt_arrow',
     onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.26 }, school: 'physical', stagger: 4, feel: 'small' }],
   }],
-  comboNext: 'snare.shot3', comboWindow: 1, feel: 'small', tags: ['basic', 'ranged'],
-  vfx: { cast: 'bow_draw', release: 'arrow_loose', impact: 'spark', anim: 'shoot', color: SAP },
+  comboNext: 'snare.shot3', feel: 'small', tags: ['basic', 'ranged'],
+  vfx: abilityVisual('snare.shot2'),
 };
 const shot3: AbilityDef = {
   id: 'snare.shot3', name: 'Broadhead', icon: '🎯', school: 'physical',
   hudTags: ['aoe_damage'],
   description: 'Finisher: a broad-headed arrow out to 26 m that pierces 2 enemies for 48% power each and Marks them (primed). Builds 8 Tension.',
-  cooldown: 0, castTime: 0.28, recovery: 0.34, range: 26, targeting: 'direction', gain: 8, moveMult: 0.55,
+  ...abilityTiming('snare.shot3'), targeting: 'direction',  
   effects: [{
     type: 'projectile', speed: 48, range: 26, radius: 0.45, pierce: 1, visual: 'barbed_arrow',
     onHit: [
@@ -57,7 +58,7 @@ const shot3: AbilityDef = {
     ],
   }],
   feel: 'medium', tags: ['basic', 'ranged', 'finisher', 'primer'],
-  vfx: { cast: 'bow_draw', release: 'arrow_loose', impact: 'spark', anim: 'shoot', color: SAP },
+  vfx: abilityVisual('snare.shot3'),
 };
 
 // ───────── heavy: the long draw that detonates primers ─────────
@@ -67,7 +68,7 @@ const longdraw: AbilityDef = {
   hudTags: ['aoe_damage'],
   description: 'Draw for 0.75 s, then loose a barbed arrow out to 30 m that pierces 3 enemies: 150% power each, and a primed enemy is detonated for another 120% power and refunds 15 Tension. Costs 30 Tension.',
   // the class's signature commitment: a long, visible draw walked at 30% speed, cancelled only by the dodge
-  cooldown: 7, cost: 30, castTime: 0.75, recovery: 0.3, range: 30, targeting: 'direction', moveMult: 0.3, tracking: true, telegraph: 'auto',
+  ...abilityTiming('snare.longdraw'), targeting: 'direction', tracking: true, telegraph: 'auto',
   effects: [{
     type: 'projectile', speed: 60, range: 30, radius: 0.55, pierce: 2, visual: 'barbed_arrow',
     onHit: [
@@ -79,7 +80,7 @@ const longdraw: AbilityDef = {
     ],
   }],
   feel: 'large', tags: ['heavy', 'ranged', 'detonator', 'charged'],
-  vfx: { cast: 'bow_draw', release: 'arrow_loose', impact: 'burst', anim: 'shoot', color: SAP },
+  vfx: abilityVisual('snare.longdraw'),
 };
 
 // ───────── a1: a jaw trap that waits for prey (root + Mark) ─────────
@@ -88,7 +89,7 @@ const gripjaw: AbilityDef = {
   id: 'snare.gripjaw', name: 'Gripjaw Snare', icon: '🪤', school: 'physical',
   hudTags: ['crowd_control', 'aoe_damage'],
   description: 'Toss a jaw trap up to 24 m. It arms after 0.5 s and waits up to 20 s; the first enemy to step within 2.5 m springs it: 60% power to everything inside, held fast for 2 s and Marked (primed). 2 charges. Costs 15 Tension.',
-  cooldown: 10, charges: 2, cost: 15, castTime: 0.25, recovery: 0.3, range: 24, targeting: 'ground', telegraph: { kind: 'circle', radius: 2.5, at: 'aim' },
+  ...abilityTiming('snare.gripjaw'), targeting: 'ground', telegraph: { kind: 'circle', radius: 2.5, at: 'aim' },
   effects: [{
     type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 2.5 }, delay: 0.5, duration: 20, trap: true, visual: 'snare_jaw',
     onTick: [
@@ -98,7 +99,7 @@ const gripjaw: AbilityDef = {
     ],
   }],
   feel: 'medium', tags: ['trap', 'ground', 'primer', 'control', 'ranged'],
-  vfx: { cast: 'bow_draw', release: 'trap_toss', impact: 'spark', anim: 'cast_fwd', color: MOSS },
+  vfx: abilityVisual('snare.gripjaw'),
 };
 
 // ───────── a2: instant interrupt that springs the archer back ─────────
@@ -107,14 +108,14 @@ const recoil: AbilityDef = {
   id: 'snare.recoil', name: 'Recoil Shot', icon: '↩️', school: 'physical',
   hudTags: ['interrupt', 'mobility', 'single_damage'],
   description: 'Instantly snap an arrow along a 26 m line: interrupts every cast it crosses (4 s lockout) and hits the first enemy for 40% power, while the recoil throws you 5 m back. Builds 10 Tension.',
-  cooldown: 12, castTime: 0, recovery: 0.2, range: 26, targeting: 'direction', gain: 10,
+  ...abilityTiming('snare.recoil'), targeting: 'direction', 
   effects: [
     { type: 'interrupt', shape: { kind: 'line', length: 26, width: 1.6 }, lockout: 4 },
     { type: 'damage', shape: { kind: 'line', length: 26, width: 1.6 }, maxTargets: 1, amount: { power: 0.4 }, school: 'physical', stagger: 20, feel: 'medium' },
     { type: 'dash', distance: 5, duration: 0.18, direction: 'back' },
   ],
   feel: 'medium', tags: ['interrupt', 'ranged', 'mobility', 'escape'],
-  vfx: { release: 'arrow_loose', impact: 'spark', anim: 'shoot', color: SAP },
+  vfx: abilityVisual('snare.recoil'),
 };
 
 // ───────── a3: a blast cask that waits, then blows Marks and sets fires ─────────
@@ -123,7 +124,7 @@ const cask: AbilityDef = {
   id: 'snare.cask', name: 'Blastcask Snare', icon: '🛢️', school: 'fire',
   hudTags: ['aoe_damage', 'crowd_control'],
   description: 'Roll a powder cask up to 24 m. It arms after 0.6 s and waits up to 20 s; the first enemy to step within 4 m sets it off: Marked enemies inside are detonated for 90% power, then everything inside takes 130% power, is knocked back and Ignited (primed). Costs 30 Tension.',
-  cooldown: 14, cost: 30, castTime: 0.3, recovery: 0.3, range: 24, targeting: 'ground', telegraph: { kind: 'circle', radius: 4, at: 'aim' },
+  ...abilityTiming('snare.cask'), targeting: 'ground', telegraph: { kind: 'circle', radius: 4, at: 'aim' },
   effects: [{
     type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 4 }, delay: 0.6, duration: 20, trap: true, visual: 'snare_cask',
     onTick: [
@@ -137,7 +138,7 @@ const cask: AbilityDef = {
     ],
   }],
   feel: 'large', tags: ['trap', 'ground', 'aoe', 'detonator', 'primer', 'ranged'],
-  vfx: { cast: 'bow_draw', release: 'trap_toss', impact: 'fire', anim: 'cast_fwd', color: POWDER },
+  vfx: abilityVisual('snare.cask'),
 };
 
 // ───────── ultimate: a rain of arrows over the aim point ─────────
@@ -146,13 +147,13 @@ const ult: AbilityDef = {
   id: 'snare.ult', name: 'Thousandfletch', icon: '🌧️', school: 'physical',
   hudTags: ['aoe_damage'],
   description: 'Loose a sky-full of arrows at a point up to 24 m away: after 0.4 s they rain on a 5.5 m circle every 0.25 s for 3 s, each volley dealing 21% power to everything inside.',
-  cooldown: 60, castTime: 0.35, recovery: 0.4, range: 24, targeting: 'ground', telegraph: { kind: 'circle', radius: 5.5, at: 'aim' },
+  ...abilityTiming('snare.ult'), targeting: 'ground', telegraph: { kind: 'circle', radius: 5.5, at: 'aim' },
   effects: [{
     type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 5.5 }, delay: 0.4, duration: 3, interval: 0.25, visual: 'arrow_rain',
     onTick: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.21 }, school: 'physical', stagger: 4, feel: 'small' }],
   }],
   feel: 'large', tags: ['ultimate', 'burst', 'aoe', 'ranged', 'ground'],
-  vfx: { cast: 'bow_draw', release: 'arrow_loose', impact: 'spark', anim: 'cast_up', color: SAP },
+  vfx: abilityVisual('snare.ult'),
 };
 
 // ───────── dodge: a tumbling roll ─────────
@@ -161,10 +162,10 @@ const dodge: AbilityDef = {
   id: 'snare.tumble', name: 'Briar Tumble', icon: '🍂', school: 'physical',
   hudTags: ['mobility'],
   description: 'Tumble 6 m in your move direction, untouchable while rolling. 2 charges.',
-  cooldown: 5, charges: 2, castTime: 0, recovery: 0.15, range: 6, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
+  ...abilityTiming('snare.tumble'), targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 6, duration: 0.25, direction: 'move', iframes: true }],
   feel: 'small', tags: ['dodge', 'mobility'],
-  vfx: { release: 'none', anim: 'spin', color: MOSS },
+  vfx: abilityVisual('snare.tumble'),
 };
 
 export const SNAREWRIGHT_ABILITIES: AbilityDef[] = [shot1, shot2, shot3, longdraw, gripjaw, recoil, cask, ult, dodge];

@@ -1063,7 +1063,7 @@ export const zhCN = {
     "howto.keepThePartyStandingWith": "用治疗、护盾和净化保护队伍，让倒下的队友重新站起。",
     "howto.ultimate": "{duty}终极技能：{name}。",
     "howto.controls": "操作",
-    "howto.abilitiesAimWhereTheCamera": "技能会朝镜头瞄准的方向施放。稍微提前按键也会被记录，技能就绪时立即出手。需要敌方目标的技能会锁定最靠近准星的敌人。",
+    "howto.abilitiesAimWhereTheCamera": "按住地面技能可预览落点和范围，松开确认，也可轻点快速放置。方向技能按下即施放。稍微提前输入，技能就绪时会自动出手。",
     "howto.theRun": "挑战规则",
     "howto.beatTheClock": "争分夺秒。",
     "howto.theTimerStartsTheMoment": "队伍离开第一个房间或进入战斗时，计时立即开始。",

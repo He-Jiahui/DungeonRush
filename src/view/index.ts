@@ -6,7 +6,7 @@ import { ActorManager } from './actors';
 import { Atmosphere, installAtmosphere } from './atmosphere';
 import { GlyphLayer, HealthBars } from './billboards';
 import { CameraRig } from './camera';
-import { DecalPool } from './decals';
+import { DecalPool, DS } from './decals';
 import { DungeonView } from './dungeon';
 import { playerObjectivePos } from '../run/beats/interact';
 import { FxSystem } from './fx';
@@ -61,6 +61,8 @@ class View implements IView {
   private dungeon: DungeonView | null = null;
   /** half extent of the key light's shadow box (wider over open-air instances) */
   private shadowHalf = SHADOW_HALF;
+  private shadowAge = Infinity;
+  private readonly shadowCenter = new THREE.Vector2(Infinity,Infinity);
   private session: ISessionView | null = null;
   private width = 1;
   private height = 1;
@@ -96,6 +98,7 @@ class View implements IView {
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.1;
     r.shadowMap.type = THREE.PCFShadowMap;
+    r.shadowMap.autoUpdate = false;
     r.info.autoReset = false;
     r.setClearColor(0x050507, 1);
     this.renderer = r;
@@ -179,6 +182,7 @@ class View implements IView {
   showLoot(items:readonly import('../core/types').Item[]){if(this.session&&this.dungeon){this.scene.add(this.loot);this.loot.display(items,this.session.player.pos,this.dungeon.ground);}}
 
   setSession(session: ISessionView | null): void {
+    this.preview=null;
     this.teardownSession();
     this.session = session;
     if (!session || !this.renderer || !this.rig) return;
@@ -216,6 +220,8 @@ class View implements IView {
     this.bars.end();
     this.rig.update(0, session.player.pos, session.world.layout, false);
     this.updateKeyLight(session.player.pos);
+    this.shadowAge = Infinity;
+    this.renderer.shadowMap.needsUpdate = true;
     this.decals.warm();
     this.fx.warm();
     try {
@@ -262,6 +268,10 @@ class View implements IView {
     if (Math.abs(finiteOr(dx, 0)) + Math.abs(finiteOr(dy, 0)) > 0.5) this.manualLook = 2.5;
     this.rig?.look(dx, dy, zoom);
   }
+
+  private preview: import('../core/types').ResolvedShape | null = null;
+  private readonly previewColor = new THREE.Color(0x68d9cb);
+  setGroundPreview(shape: import('../core/types').ResolvedShape | null) { this.preview = shape; }
 
   getAim(): AimState {
     const p = this.session?.player.pos ?? { x: 0, z: 0 };
@@ -352,7 +362,15 @@ class View implements IView {
       this.scene.environmentIntensity=(this.scene.background instanceof THREE.Texture?4.4:rig.envIntensity)*(1-w);
       this.post?.setSolsticeWeight(w);
     }
-    this.updateKeyLight(focus);
+    // Keep shadow projection and map on the same clock. Transitions and large
+    // camera moves refresh immediately; nearby character shadows run at 30 Hz.
+    this.shadowAge += rdt;
+    if (this.shadowAge >= 1/30 - .0001 || Math.hypot(focus.x-this.shadowCenter.x,focus.z-this.shadowCenter.y)>1) {
+      this.updateKeyLight(focus);
+      r.shadowMap.needsUpdate = true;
+      this.shadowCenter.set(focus.x,focus.z);
+      this.shadowAge = 0;
+    }
 
 
     this.decals.begin();
@@ -372,6 +390,7 @@ class View implements IView {
     this.dungeon?.update(rdt, sdt, focus, boss ? null : playerObjectivePos(session), rig.finalPos, session.run,this.glyphs,gov);
     this.quarks?.update(rdt);
     this.glyphs.end();
+    if(this.preview && session.player.alive) this.decals.next()?.look(DS.teleFriendly,this.previewColor,this.previewColor,1,.85,{layer:1,fill:0}).resolved(this.preview);
     this.decals.end();
     this.add.flush();
     this.norm.flush();

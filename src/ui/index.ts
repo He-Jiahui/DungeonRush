@@ -154,6 +154,7 @@ class Ui implements UiShell {
 
   showHub(): void {
     this.closeLoading();
+    delete this.root.dataset.realm;
     this.session = null;
     this.hud.unbind();
     this.modal.close(false);
@@ -172,6 +173,7 @@ class Ui implements UiShell {
 
   onRunStart(session: ISessionView): void {
     this.closeLoading();
+    this.root.dataset.realm = session.options.dungeonId;
     this.session = session;
     this.modal.close(false);
     this.hud.bind(session);

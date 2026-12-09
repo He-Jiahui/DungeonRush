@@ -10,7 +10,8 @@ export { PROJECTILE_PRESETS, type ProjectilePreset };
 export class MeshPool {
   readonly meshes: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[] = [];
   private used = 0;
-  constructor(parent: THREE.Object3D, n: number, private readonly geo: THREE.BufferGeometry, private readonly base: THREE.ShaderMaterial, time: THREE.IUniform, renderOrder: number) {
+  private attached = 0;
+  constructor(private readonly parent: THREE.Object3D, n: number, private readonly geo: THREE.BufferGeometry, private readonly base: THREE.ShaderMaterial, time: THREE.IUniform, renderOrder: number) {
     for (let i = 0; i < n; i++) {
       const mat = base.clone();
       if (mat.uniforms.uTime) mat.uniforms.uTime = time;
@@ -18,7 +19,6 @@ export class MeshPool {
       m.frustumCulled = false;
       m.visible = false;
       m.renderOrder = renderOrder;
-      parent.add(m);
       this.meshes.push(m);
     }
   }
@@ -28,11 +28,19 @@ export class MeshPool {
   next(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> | null {
     if (this.used >= this.meshes.length) return null;
     const m = this.meshes[this.used++];
+    if (this.used > this.attached) {
+      this.parent.add(m);
+      this.attached = this.used;
+    }
     m.visible = true;
     return m;
   }
   end(): void {
-    for (let i = this.used; i < this.meshes.length; i++) this.meshes[i].visible = false;
+    while (this.attached > this.used) {
+      const mesh = this.meshes[--this.attached];
+      mesh.visible = false;
+      mesh.removeFromParent();
+    }
   }
   dispose(): void {
     for (const m of this.meshes) {

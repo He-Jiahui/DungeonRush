@@ -10,7 +10,7 @@ import { allClasses, getAbility, getEnemy } from '../../src/core/registry';
 import { specsFor } from '../../src/core/specs';
 import { BLUEPRINTS } from '../../src/run/dungeons';
 
-type Source = { path: string; sha256: string; replaces?: string; ability_id?: string; crop_regions_px?: Record<string,{ name:string }> };
+type Source = { path: string; sha256: string; checkout_sha256?: string; replaces?: string; ability_id?: string; crop_regions_px?: Record<string,{ name:string }> };
 const source: Source[] = JSON.parse(readFileSync('assets/generated/astra/MANIFEST.json','utf8'));
 const byPath = new Map(source.map(e=>[e.path,e]));
 const fileFor = (key: string) => provenance.files[key as keyof typeof provenance.files];
@@ -25,7 +25,7 @@ test('every web edition resolves below the Pages mount and matches a current, re
     const record = fileFor(key), entry = byPath.get(record.path);
     assert.ok(entry && !superseded.has(entry.path),key);
     assert.equal(record.sourceSha256,entry.sha256,key);
-    if (!checked.has(entry.path)) { assert.equal(sum(readFileSync(entry.path)),entry.sha256); checked.add(entry.path); }
+    if (!checked.has(entry.path)) { assert.equal(sum(readFileSync(entry.path)),entry.checkout_sha256 ?? entry.sha256); checked.add(entry.path); }
     const data = readFileSync('public/astra/'+file);
     assert.equal(record.sha256,sum(data)); assert.ok(file.endsWith(record.sha256.slice(0,12)+'.webp'));
     assert.equal(data.toString('ascii',8,12),'WEBP');

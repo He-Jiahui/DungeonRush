@@ -1,3 +1,4 @@
+import { groundPoint } from '../core/groundCast';
 import { assistHalfAngle, chooseCast } from './castAssist';
 import { warnedWardTarget } from './wardAssist';
 import { FACING_LOCK, pressureHit } from '../core/castResponse';
@@ -23,6 +24,7 @@ function modifiedCast(e:Entity, base:AbilityDef, world?:World, target?:Entity|nu
 const CHAIN_CANCEL_AT = 0.5;
 
 export interface UsePlan {
+  fixedPlacement?: boolean;
   preserveLock?: boolean;
   yaw: number;
   aimPoint: Vec2;
@@ -87,14 +89,7 @@ function aheadPoint(e: Entity, yaw: number, dist: number): Vec2 {
 }
 
 function clampGround(w: World, e: Entity, def: AbilityDef, p: Vec2): Vec2 {
-  let x = p.x;
-  let z = p.z;
-  const d = Math.hypot(x - e.pos.x, z - e.pos.z);
-  if (d > def.range && d > 0) {
-    x = e.pos.x + ((x - e.pos.x) / d) * def.range;
-    z = e.pos.z + ((z - e.pos.z) / d) * def.range;
-  }
-  return w.nearestWalkable({ x, z }, 0);
+  return groundPoint(w,e.pos,def.range,p);
 }
 
 const inReach = (e: Entity, t: Entity, range: number): boolean => vdist(e.pos, t.pos) - t.radius <= range + 1e-6;
@@ -105,7 +100,7 @@ function planTargeting(w: World, e: Entity, def: AbilityDef, aim: AimInput | und
   const point = aim && aim.point !== undefined ? aim.point : e.intent.aimPoint;
   const tid = aim && aim.targetId !== undefined ? aim.targetId : e.intent.targetId;
   const validPoint = point && Number.isFinite(point.x) && Number.isFinite(point.z) ? point : null;
-  const caster = e.kind === 'player' && !e.brain ? chooseCast(w, e, def, yaw0, validPoint, tid)?.target : null;
+  const caster = !aim?.placement && e.kind === 'player' && !e.brain ? chooseCast(w, e, def, yaw0, validPoint, tid)?.target : null;
   if (caster) {
     const aimPoint = def.targeting === 'ground' ? clampGround(w, e, def, caster.pos) : { ...caster.pos };
     return { check: 'ok', plan: { yaw: yawTo(e.pos, caster.pos), aimPoint, target: caster, preserveLock: !!aliveEnemy(w, e, e.intent.targetId) && caster.id !== e.intent.targetId } };
@@ -173,7 +168,7 @@ function planTargeting(w: World, e: Entity, def: AbilityDef, aim: AimInput | und
       const p = clampGround(w, e, def, raw);
       const d = Math.hypot(p.x - e.pos.x, p.z - e.pos.z);
       const yaw = d > 0.05 ? yawTo(e.pos, p) : yaw0;
-      return { check: 'ok', plan: { yaw, aimPoint: p, target: aliveEnemy(w, e, tid) } };
+      return { check: 'ok', plan: { yaw, aimPoint: p, fixedPlacement: aim?.placement, target: aliveEnemy(w, e, tid) } };
     }
   }
 }
@@ -248,6 +243,7 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   };
   if (pressure) action.warnedIds = pressure === 'party' ? w.party().map(m => m.id) : plan.target ? [plan.target.id] : [];
   e.action = action;
+  r.fixedPlacement = !!plan.fixedPlacement;
   e.yaw = plan.yaw;
   r.actionTick = w.tick;
   const ground = def.telegraph;
@@ -321,7 +317,7 @@ function toRecovery(w: World, e: Entity, def: AbilityDef, a: ActionState): void 
 /** tracking: follow the action's target (yaw, aim point) */
 function retarget(w: World, e: Entity, def: AbilityDef, a: ActionState): void {
   const t = actionTarget(w, a);
-  if (!t) return;
+  if (!t || (def.targeting === 'ground' && w.rt(e).fixedPlacement)) return;
   if (def.targeting === 'ground') {
     a.aimPoint = clampGround(w, e, def, t.pos);
     if (vdist(e.pos, a.aimPoint) > 0.05) a.yaw = yawTo(e.pos, a.aimPoint);
@@ -394,15 +390,16 @@ export function processRequests(w: World, e: Entity, dt: number): void {
   if (use.length) {
     for (const id of use) {
       const q = r.requests.find((x) => x.abilityId === id);
-      if (q) q.age = 0;
-      else r.requests.push({ abilityId: id, age: 0, last: 'ok' });
+      const point = e.intent.placements?.find(p => p.abilityId === id)?.point;
+      if (q) { q.age = 0; q.point = point; }
+      else r.requests.push({ abilityId: id, age: 0, last: 'ok', point });
     }
     use.length = 0;
     if (r.requests.length > 1) r.requests.sort((a, b) => requestPriority(e, a.abilityId) - requestPriority(e, b.abilityId));
   }
   for (let i = 0; i < r.requests.length; ) {
     const q = r.requests[i];
-    const res = checkUse(w, e, q.abilityId, undefined);
+    const res = checkUse(w, e, q.abilityId, q.point ? {point:q.point, placement:true} : undefined);
     if (res.check === 'ok' && res.state && res.plan) {
       r.requests.splice(i, 1);
       beginAction(w, e, res.state, res.plan);

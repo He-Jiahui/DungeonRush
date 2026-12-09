@@ -207,7 +207,7 @@ export function selectSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): v
         return;
       }
       if (ev.amount <= 0) return;
-      const allyHush = ctx.hush && !fromPlayer && ctx.entity(ev.srcId)?.team === 'party' ? 0.501 : 1;
+      const allyHush = !fromPlayer && ctx.entity(ev.srcId)?.team === 'party' ? (ctx.hush ? 0.501 : 0.78) : 1;
       const tierGain = ev.feel === 'none' ? 0.7 : 1;
       if (toPlayer) {
         const heavy = ev.feel === 'large' || ev.crit;

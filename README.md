@@ -17,7 +17,9 @@ npm install
 npm run dev          # esbuild watch + dev server → http://localhost:5173
 ```
 
-or a static production build:
+On another device on the same LAN, open the `Network` URL printed by `npm run dev`.
+
+For a static production build:
 
 ```sh
 npm run build        # bundles into dist/
@@ -56,7 +58,7 @@ Use `BASE=/ npm run smoke:pages` to test the same build at the site root.
 In Settings → Controls, choose Classic, Numbers (`1/2/3/4`, `5`, `Shift`), Hybrid (`1/2/3/Q`, `F`, `E`), or Custom. These keys activate the four skills, ultimate and spec utility. Space jumps in every preset. Time the jump so the low attack passes while you are airborne.
 
 Attacks go where the camera aims, with light aim assist toward enemies near the crosshair; Tab hard-locks a target.
-Ground-targeted abilities land under the crosshair. Gamepad support is basic and has not been tested on real hardware.
+Hold a ground-targeted skill to preview its footprint and release to confirm. A quick tap confirms immediately. The input buffer retains that point while you turn the camera. Gamepad support has been exercised with simulated inputs.
 
 ## How a run works
 

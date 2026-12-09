@@ -1,3 +1,4 @@
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 /**
  * Kiln-Warden Dross — mini-boss of the Emberfall Foundry. A furnace golem: a frontal slag sweep the tank turns
  * away from the party, a tracked anvil blow on its target, lobbed clinker that leaves burning ground on every
@@ -21,35 +22,35 @@ const abilities: AbilityDef[] = [
   strike(
     { id: 'boss.dross.sweep', name: 'Slag Sweep', description: 'A wide frontal sweep of the slag hammer: 130 physical in a 7 m, 100° cone and a shove.',
       icon: '🌋', school: 'physical', tags: ['melee', 'aoe', 'cleave'], feel: 'medium', sfx: 'boss_swing',
-      vfx: { cast: 'weapon_glow', release: 'slash_arc', impact: 'spark', anim: 'swing_r', color: EMBER } },
+      vfx: abilityVisual('boss.dross.sweep') },
     { cooldown: 4.5, castTime: 1.1, recovery: 0.9, range: 7 }, 'direction',
     [dmg({ kind: 'cone', range: 7, arcDeg: 100 }, 1.3, 'physical', { knockback: 2.5, feel: 'medium' })],
   ),
   strike(
     { id: 'boss.dross.anvil', name: 'Anvil Fall', description: 'Brings the hammer down on its target: 285 physical in a 2.2 m circle. Mitigate or dodge it. Against anyone but a guardian it lands where they stood when the wind-up began.',
       icon: '🔨', school: 'physical', tags: ['melee', 'heavy', 'tankbuster'], feel: 'large', sfx: 'boss_slam',
-      vfx: { cast: 'weapon_glow', release: 'slam', impact: 'burst', anim: 'overhead', color: EMBER } },
+      vfx: abilityVisual('boss.dross.anvil') },
     { cooldown: 11, castTime: 1.3, recovery: 1.0, range: 7 }, 'enemy',
     [dmg({ kind: 'circle', radius: 2.2, at: 'aim' }, 2.85, 'physical', { feel: 'large' })],
   ),
   scripted(
     { id: 'boss.dross.spit', name: 'Clinker Spit', description: 'Lobs molten clinker at every player (and more once overheated): 100 fire on impact, then burning ground for 4 s.',
       icon: '☄', school: 'fire', tags: ['ranged', 'aoe'], feel: 'medium', sfx: 'boss_lob',
-      vfx: { cast: 'charge_glow', release: 'none', anim: 'cast_fwd', color: EMBER } },
+      vfx: abilityVisual('boss.dross.spit') },
     { cooldown: 9, castTime: 0.9, recovery: 0.7, range: 40 },
     script('boss.dross.spit'),
   ),
   {
     id: 'boss.dross.heart', name: 'Furnace Heart',
     description: 'Interruptible. Stokes its core for 3 s; if it finishes, the whole room takes 140 fire and Dross deals 25% more damage [×] for 12 s.',
-    icon: '♨', school: 'fire', cooldown: 15, castTime: 3.0, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
+    icon: '♨', school: 'fire', ...abilityTiming('boss.dross.heart'), targeting: 'none', telegraph: 'none',
     interruptible: true, tags: ['signature', 'aoe', 'interruptible'], feel: 'large', sfx: 'boss_signature',
-    vfx: { cast: 'charge_glow', release: 'nova', impact: 'fire', anim: 'channel', color: EMBER },
+    vfx: abilityVisual('boss.dross.heart'),
     effects: [partyWide(1.4, 'fire', [primer('st.ignited', 6)]), onSelf(STOKED)],
   },
   strike(
     { id: 'boss.dross.add.mite.bite', name: 'Clinker Bite', description: 'A searing bite: 26 fire.', school: 'fire', tags: ['melee'], feel: 'small',
-      vfx: { release: 'slash_arc', impact: 'fire', anim: 'thrust', color: EMBER } },
+      vfx: abilityVisual('boss.dross.add.mite.bite') },
     { cooldown: 1.4, castTime: 0.5, recovery: 0.6, range: 2.2 }, 'direction',
     [dmg({ kind: 'cone', range: 2.4, arcDeg: 90 }, 0.26, 'fire')],
   ),

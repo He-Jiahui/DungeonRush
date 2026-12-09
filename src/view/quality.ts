@@ -23,7 +23,9 @@ export function qualityProfile(q: Settings['quality']): QualityProfile {
     case 'low':
       return { pixelRatioCap: 1, shadows: false, shadowMapSize: 1024, composer: false, msaaSamples: 0, torchLights: 4, impactLights: 1, particleScale: 0.55, ambientCount: 160, bloomStrength: 0, shafts: false };
     case 'high':
-      return { pixelRatioCap: 2, shadows: true, shadowMapSize: 4096, composer: true, msaaSamples: 4, torchLights: 8, impactLights: 2, particleScale: 1, ambientCount: 520, bloomStrength: 0.5, shafts: true };
+      // Native-resolution colour and bloom. The half-float scene target is resolved on
+      // every post pass; multisampling it also multiplies bandwidth in a crowded fight.
+      return { pixelRatioCap: 2, shadows: true, shadowMapSize: 2048, composer: true, msaaSamples: 0, torchLights: 8, impactLights: 2, particleScale: 1, ambientCount: 520, bloomStrength: 0.5, shafts: true };
     default:
       return { pixelRatioCap: 1.35, shadows: true, shadowMapSize: 2048, composer: true, msaaSamples: 4, torchLights: 6, impactLights: 2, particleScale: 0.85, ambientCount: 340, bloomStrength: 0.42, shafts: true };
   }

@@ -1,5 +1,7 @@
 # DungeonRush · Astra art library
 
+The checkout keeps each image below 256,000 bytes at its recorded pixel dimensions. For a reduced PNG, `checkout_sha256` verifies the local file and `sha256` identifies the full-quality original in Git commit `e112e0c0d931ec0a48483b62903f87efbc6b054f`.
+
 Batch 1 contains 50 original PNGs generated through Niuma. These are source references for later art work; the game does not load this directory. [MANIFEST.json](MANIFEST.json) records the exact prompt, design quote, source, generation settings, delivered dimensions and SHA-256 of each image.
 
 | Folder | Batch 1 contents | Reading the art |

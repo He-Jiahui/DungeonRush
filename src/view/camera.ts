@@ -251,7 +251,7 @@ export class CameraRig {
     this.pendingTrauma = 0;
     this.trauma = Math.max(0, this.trauma - TUNING.feel.traumaDecay * dt);
     this.shakeTime += dt;
-    const shake = this.trauma * this.trauma * Math.max(0, Math.min(2, finiteOr(this.settings.shake, 1)));
+    const shake = this.settings.reduceMotion ? 0 : this.trauma * this.trauma * Math.max(0, Math.min(2, finiteOr(this.settings.shake, 1)));
     const t = this.shakeTime * 26;
     const ox = SHAKE_OFFSET * shake * (Math.sin(t * 1.13) * 0.6 + Math.sin(t * 2.71) * 0.4);
     const oy = SHAKE_OFFSET * 0.7 * shake * (Math.sin(t * 1.57 + 1.3) * 0.6 + Math.sin(t * 3.19) * 0.4);
@@ -270,7 +270,7 @@ export class CameraRig {
     if (roll !== 0) this.camera.rotateZ(roll);
 
     this.fovPunch *= Math.exp(-7 * dt);
-    let fov = finiteOr(this.settings.fov, c.fov) + this.fovPunch;
+    let fov = finiteOr(this.settings.fov, c.fov) + (this.settings.reduceMotion || !this.settings.shake ? 0 : this.fovPunch);
     if (this.camera.aspect < 1) fov = Math.min(100, fov / Math.sqrt(this.camera.aspect));
     if (Math.abs(this.camera.fov - fov) > 1e-3) {
       this.camera.fov = fov;
@@ -281,19 +281,18 @@ export class CameraRig {
 
   /** yaw = camera forward on the ground; point = ground hit of the screen-centre ray, clamped around the player */
   getAim(player: Vec2): AimState {
-    this.fwd.subVectors(this.pivot, this.basePos);
-    if (this.fwd.lengthSq() < 1e-8) this.fwd.set(Math.sin(this.yaw), -0.3, Math.cos(this.yaw));
-    this.fwd.normalize();
-    const yaw = Math.abs(this.fwd.x) + Math.abs(this.fwd.z) > 1e-6 ? Math.atan2(this.fwd.x, this.fwd.z) : this.yaw;
+    // Sample the orbit angles at the input edge, even before this frame renders.
+    const yaw=this.yaw;
+    this.fwd.set(Math.sin(yaw)*Math.cos(this.pitch),-Math.sin(this.pitch),Math.cos(yaw)*Math.cos(this.pitch));
     const px = finiteOr(player.x, 0);
     const pz = finiteOr(player.z, 0);
     let x = px + Math.sin(yaw) * 20;
     let z = pz + Math.cos(yaw) * 20;
     if (this.fwd.y < -1e-4) {
       // the aim ray meets the floor level the player stands on
-      const t = (this.focusY - this.basePos.y) / this.fwd.y;
-      x = this.basePos.x + this.fwd.x * t;
-      z = this.basePos.z + this.fwd.z * t;
+      const t = (this.focusY - this.pivot.y) / this.fwd.y;
+      x = this.pivot.x + this.fwd.x * t;
+      z = this.pivot.z + this.fwd.z * t;
       const d = Math.hypot(x - px, z - pz);
       if (d > 40) {
         x = px + ((x - px) / d) * 40;

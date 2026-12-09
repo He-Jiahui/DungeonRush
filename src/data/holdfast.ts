@@ -1,3 +1,4 @@
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 import {holdSpecs,holdSkills,holdStatuses,holdEffects} from './specs/holdfast';
 /**
  * Holdfast — the tank. Shield-and-mace vanguard that holds threat, blunts damage for the party,
@@ -14,38 +15,38 @@ const basic1: AbilityDef = {
   id: 'tank.bash1', name: 'Mace Swing', icon: '🔨', school: 'physical',
   hudTags: ['aoe_damage'],
   description: 'Broad swing hitting enemies in front for 12% power. Builds 6 Grit.',
-  cooldown: 0, castTime: 0.12, recovery: 0.3, range: 3, targeting: 'direction', gain: 6,
+  ...abilityTiming('tank.bash1'), targeting: 'direction', 
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 3, arcDeg: 110 }, amount: { power: 0.12 }, stagger: 6, feel: 'small' }],
-  comboNext: 'tank.bash2', comboWindow: 0.9, feel: 'small', tags: ['basic', 'melee'],
-  vfx: { release: 'slash_arc', impact: 'spark', anim: 'swing_r', color: STEEL_BRIGHT },
+  comboNext: 'tank.bash2', feel: 'small', tags: ['basic', 'melee'],
+  vfx: abilityVisual('tank.bash1'),
 };
 const basic2: AbilityDef = {
   id: 'tank.bash2', name: 'Shield Rake', icon: '🔨', school: 'physical',
   hudTags: ['aoe_damage'],
   description: 'Backhanded rake with the shield rim for 14% power. Builds 6 Grit.',
-  cooldown: 0, castTime: 0.12, recovery: 0.3, range: 3, targeting: 'direction', gain: 6,
+  ...abilityTiming('tank.bash2'), targeting: 'direction', 
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 3, arcDeg: 110 }, amount: { power: 0.14 }, stagger: 8, feel: 'small' }],
-  comboNext: 'tank.bash3', comboWindow: 0.9, feel: 'small', tags: ['basic', 'melee'],
-  vfx: { release: 'slash_arc', impact: 'spark', anim: 'swing_l', color: STEEL_BRIGHT },
+  comboNext: 'tank.bash3', feel: 'small', tags: ['basic', 'melee'],
+  vfx: abilityVisual('tank.bash2'),
 };
 const basic3: AbilityDef = {
   id: 'tank.bash3', name: 'Anvil Drop', icon: '🔨', school: 'physical',
   hudTags: ['aoe_damage', 'crowd_control'],
   description: 'Overhead finisher for 24% power that knocks enemies back, staggers hard and leaves them Cracked (primed, 15% less armor). Builds 12 Grit.',
-  cooldown: 0, castTime: 0.22, recovery: 0.42, range: 3.4, targeting: 'direction', gain: 12,
+  ...abilityTiming('tank.bash3'), targeting: 'direction', 
   effects: [{
     type: 'damage', shape: { kind: 'cone', range: 3.4, arcDeg: 120 }, amount: { power: 0.24 }, stagger: 24, knockback: 1.2, feel: 'medium',
     onHit: [{ type: 'status', status: 'st.sundered' }],
   }],
   feel: 'medium', tags: ['basic', 'melee', 'finisher', 'primer'],
-  vfx: { cast: 'weapon_glow', release: 'slam', impact: 'burst', anim: 'overhead', color: STEEL_BRIGHT },
+  vfx: abilityVisual('tank.bash3'),
 };
 
 const heavy: AbilityDef = {
   id: 'tank.slam', name: 'Rimbreaker Bash', icon: '🛡️', school: 'physical',
   hudTags: ['interrupt', 'aoe_damage'],
   description: 'Drive the shield forward for 55% power: interrupts casts (3 s lockout), staggers heavily and leaves enemies Cracked. Builds 10 Grit.',
-  cooldown: 8, castTime: 0.18, recovery: 0.35, range: 3.2, targeting: 'direction', gain: 10,
+  ...abilityTiming('tank.slam'), targeting: 'direction', 
   effects: [
     { type: 'interrupt', shape: { kind: 'cone', range: 3.2, arcDeg: 80 }, lockout: 3 },
     {
@@ -54,14 +55,14 @@ const heavy: AbilityDef = {
     },
   ],
   feel: 'large', tags: ['heavy', 'melee', 'interrupt', 'primer'],
-  vfx: { cast: 'weapon_glow', release: 'thrust', impact: 'burst', anim: 'shield_bash', color: STEEL },
+  vfx: abilityVisual('tank.slam'),
 };
 
 const charge: AbilityDef = {
   id: 'tank.charge', name: 'Breakline Rush', icon: '🐂', school: 'physical',
   hudTags: ['mobility', 'aoe_damage'],
   description: 'Charge up to 10 m behind the shield, then slam for 45% power around you. Primed enemies are detonated for another 70% power with a heavy stagger. Costs 20 Grit; each detonation refunds 8.',
-  cooldown: 10, cost: 20, castTime: 0.08, recovery: 0.3, range: 10, targeting: 'direction',
+  ...abilityTiming('tank.charge'), targeting: 'direction',
   effects: [{
     type: 'dash', distance: 10, duration: 0.3, direction: 'aim',
     onArrive: [
@@ -75,41 +76,41 @@ const charge: AbilityDef = {
     ],
   }],
   feel: 'medium', tags: ['mobility', 'gap-closer', 'detonator', 'melee'],
-  vfx: { cast: 'charge_glow', release: 'shockwave', impact: 'burst', anim: 'shield_bash', color: STEEL },
+  vfx: abilityVisual('tank.charge'),
 };
 
 const roar: AbilityDef = {
   id: 'tank.roar', name: 'Iron Bellow', icon: '📯', school: 'physical',
   hudTags: ['group_taunt', 'aoe_damage', 'damage_reduction'],
   description: 'War cry that taunts every enemy within 9 m for 4 s, deals 25% power with triple threat and grants you Braced (+10% armor, 6 s). Builds 15 Grit.',
-  cooldown: 12, castTime: 0.1, recovery: 0.3, range: 9, targeting: 'none', gain: 15,
+  ...abilityTiming('tank.roar'), targeting: 'none', 
   effects: [
     { type: 'taunt', shape: { kind: 'circle', radius: 9 }, duration: 4 },
     { type: 'damage', shape: { kind: 'circle', radius: 9 }, amount: { power: 0.25 }, threatMult: 3, feel: 'small' },
     { type: 'status', affects: 'self', status: 'st.resolute' },
   ],
   feel: 'medium', tags: ['taunt', 'aoe', 'threat'],
-  vfx: { release: 'roar', impact: 'spark', anim: 'roar', color: STEEL },
+  vfx: abilityVisual('tank.roar'),
 };
 
 const aegis: AbilityDef = {
   id: 'tank.aegis', name: 'Lattice Barrier', icon: '🧱', school: 'arcane',
   hudTags: ['damage_reduction', 'group_shield'],
   description: 'Raise a shimmering wall: you take 40% less damage for 6 s, and allies within 8 m (you included) gain a shield worth 8% of your max health. Costs 30 Grit.',
-  cooldown: 30, cost: 30, castTime: 0, recovery: 0.2, range: 8, targeting: 'none',
+  ...abilityTiming('tank.aegis'), targeting: 'none',
   effects: [
     { type: 'status', affects: 'self', status: 'st.aegis_wall' },
     { type: 'shield', shape: { kind: 'circle', radius: 8 }, amount: { casterMaxHpPct: 0.08 }, duration: 6 },
   ],
   feel: 'medium', tags: ['defensive', 'party', 'buff'],
-  vfx: { release: 'buff_aura', impact: 'holy', anim: 'cast_up', color: STEEL_BRIGHT },
+  vfx: abilityVisual('tank.aegis'),
 };
 
 const ult: AbilityDef = {
   id: 'tank.ult', name: 'Riftcleave', icon: '🌋', school: 'physical',
   hudTags: ['group_taunt', 'aoe_damage'],
   description: 'Split the ground in a 12 m line: 240% power, heavy stagger, leaves everything hit Cracked and taunts it for 3 s; the rift keeps grinding for 35% power every 0.5 s for 3 s.',
-  cooldown: 60, castTime: 0.35, recovery: 0.45, range: 12, targeting: 'direction', telegraph: { kind: 'line', length: 12, width: 3.5 },
+  ...abilityTiming('tank.ult'), targeting: 'direction', telegraph: { kind: 'line', length: 12, width: 3.5 },
   effects: [
     {
       type: 'damage', shape: { kind: 'line', length: 12, width: 3.5 }, amount: { power: 2.4 }, stagger: 90, knockback: 1, feel: 'large',
@@ -122,17 +123,17 @@ const ult: AbilityDef = {
     },
   ],
   feel: 'large', tags: ['ultimate', 'aoe', 'primer', 'taunt'],
-  vfx: { cast: 'ground_rune', release: 'slam', impact: 'burst', anim: 'slam', color: 0xffb35c },
+  vfx: abilityVisual('tank.ult'),
 };
 
 const dodge: AbilityDef = {
   id: 'tank.dodge', name: 'Guard Roll', icon: '💨', school: 'physical',
   hudTags: ['mobility'],
   description: 'Roll 5 m in your move direction, untouchable while rolling. 2 charges.',
-  cooldown: 6, charges: 2, castTime: 0, recovery: 0.15, range: 5, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
+  ...abilityTiming('tank.dodge'), targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 5, duration: 0.26, direction: 'move', iframes: true, through: false }],
   feel: 'small', tags: ['dodge', 'mobility'],
-  vfx: { release: 'none', anim: 'spin', color: STEEL },
+  vfx: abilityVisual('tank.dodge'),
 };
 
 export const HOLDFAST_ABILITIES: AbilityDef[] = [basic1, basic2, basic3, heavy, charge, roar, aegis, ult, dodge];

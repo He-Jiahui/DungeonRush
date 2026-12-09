@@ -1,4 +1,4 @@
-// Dev server: esbuild watch + static serve of public/ on http://localhost:5173 (override with PORT).
+// Watch and serve public/ on the LAN (override the default port with PORT).
 import { iconFiles } from './icon-files.mjs';
 import { cp, mkdir } from 'node:fs/promises';
 import { context } from 'esbuild';
@@ -20,5 +20,4 @@ const ctx = await context({
   logLevel: 'info',
 });
 await ctx.watch();
-const server = await ctx.serve({ servedir: 'public', port, host: '127.0.0.1' });
-console.log('DungeonRush dev server: http://localhost:' + server.port + '/');
+await ctx.serve({ servedir: 'public', port, host: '0.0.0.0' });

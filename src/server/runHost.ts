@@ -69,7 +69,8 @@ export class RunHost {
     if (e.brain) return;
     if (intent.targetId !== null) e.targetId = intent.targetId;
     const use = [...new Set([...e.intent.use, ...intent.use])].slice(0, 8);
-    e.intent = { ...intent, use, ...(intent.interact||e.intent.interact?{interact:true}:{}), ...(intent.jump||e.intent.jump?{jump:true}:{}) };
+    const placements = [...(e.intent.placements ?? []).filter(p=>!intent.use.includes(p.abilityId)), ...(intent.placements ?? [])].filter(p=>use.includes(p.abilityId));
+    e.intent = { ...intent, use, ...(placements.length ? {placements} : {}), ...(intent.interact||e.intent.interact?{interact:true}:{}), ...(intent.jump||e.intent.jump?{jump:true}:{}) };
     this.record?.changes.push({ tick: this.session.world.tick, seat, intent: structuredClone(intent) });
   }
   abandon() {
@@ -87,7 +88,7 @@ export class RunHost {
           e.brain = autonomous ? createAutoplayBrain(e.role!, () => this.session.run) : createCompanionBrain(e.role!,{depth:this.session.run.options.depth,lead:this.session.run.options.companionLead,getRun:()=>this.session.run});
     }
     const events = this.session.step();
-    for (const e of this.session.world.party(true)) if (!e.brain) e.intent.use = [];
+    for (const e of this.session.world.party(true)) if (!e.brain) { e.intent.use = []; delete e.intent.placements; }
     if (this.record) {
       this.record.ticks = this.session.world.tick;
       this.record.result = this.session.run.result;

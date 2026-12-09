@@ -127,7 +127,7 @@ export class World implements IWorld {
 
   // ───────────── lookup ─────────────
 
-  clearInputBuffer(e: Entity): void { this.rt(e).requests.length=0; this.rt(e).jumpBuffer=0;e.intent.jump=false;e.intent.interact=false;e.intent.use=[]; }
+  clearInputBuffer(e: Entity): void { this.rt(e).requests.length=0; this.rt(e).jumpBuffer=0;e.intent.jump=false;e.intent.interact=false;e.intent.use=[];delete e.intent.placements; }
 
   rt(e: Entity): EntityRuntime {
     let r = this.runtimes.get(e.id);

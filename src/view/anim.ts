@@ -1,4 +1,5 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
+import locomotion from '../art/locomotion.json';
 import { BB, FB, HB, SB, SWARM_MEMBERS, type RigTemplate } from './rig';
 
 /** action pose channels (radians unless noted) */
@@ -47,21 +48,25 @@ export const CLIPS: Record<string, Clip> = {
     swing: 0.13,
   },
   swing_r: {
+    contactOnRelease: true,
     A: { twist: 0.75, armRP: 1.35, armRR: 0.95, elbowR: 0.7, lean: -0.1, crouch: 0.2, jaw: 0.6 },
     S: { twist: -0.85, armRP: 1.0, armRR: -0.25, elbowR: 0.1, lean: 0.35, lunge: 0.32, crouch: 0.3, armLP: 0.3 },
     swing: 0.12,
   },
   swing_l: {
+    contactOnRelease: true,
     A: { twist: -0.75, armLP: 1.35, armLR: 0.95, elbowL: 0.7, armRP: 0.9, armRR: 0.6, lean: -0.1, crouch: 0.2, jaw: 0.6 },
     S: { twist: 0.85, armLP: 1.0, armLR: -0.25, elbowL: 0.1, armRP: 0.4, lean: 0.35, lunge: 0.32, crouch: 0.3 },
     swing: 0.12,
   },
   overhead: {
+    contactOnRelease: true,
     A: { armRP: 2.85, armLP: 2.6, elbowR: 0.8, elbowL: 0.8, lean: -0.35, crouch: 0.05, raise: 0.6, jaw: 0.8 },
     S: { armRP: 0.55, armLP: 0.6, elbowR: 0.1, lean: 0.6, crouch: 0.45, lunge: 0.4, pulse: 0.04 },
     swing: 0.15,
   },
   thrust: {
+    contactOnRelease: true,
     A: { twist: 0.5, armRP: 0.4, elbowR: 1.7, lean: -0.12, crouch: 0.25, jaw: 0.4 },
     S: { twist: -0.35, armRP: 1.55, elbowR: 0.0, lean: 0.3, lunge: 0.6 },
     swing: 0.1,
@@ -82,11 +87,13 @@ export const CLIPS: Record<string, Clip> = {
     swing: 0.16,
   },
   slam: {
+    contactOnRelease: true,
     A: { armRP: 2.9, armLP: 2.9, lean: -0.4, crouch: -0.05, raise: 1, jaw: 0.9 },
     S: { armRP: 0.3, armLP: 0.3, lean: 0.75, crouch: 0.6, pulse: 0.1, lunge: 0.2 },
     swing: 0.14,
   },
   shield_bash: {
+    contactOnRelease: true,
     A: { armLP: 0.7, armLR: 0.4, twist: -0.5, crouch: 0.3, jaw: 0.4 },
     S: { armLP: 1.5, armLR: 0.0, twist: 0.4, lunge: 0.7, lean: 0.3 },
     swing: 0.1,
@@ -97,6 +104,7 @@ export const CLIPS: Record<string, Clip> = {
     swing: 0.2,
   },
   shoot: {
+    contactOnRelease: true,
     A: { armLP: 1.55, armRP: 1.5, elbowR: 2.0, twist: 0.5, jaw: 0.3 },
     S: { armLP: 1.55, armRP: 1.3, elbowR: 0.3, twist: 0.4, recoil: 0.15 },
     swing: 0.08,
@@ -220,6 +228,22 @@ function resetBones(bones: THREE.Bone[], tpl: RigTemplate): void {
   }
 }
 
+const strideBones = [HB.thR,HB.knR,HB.thL,HB.knL];
+const strideA = new THREE.Quaternion(), strideB = new THREE.Quaternion();
+function captureStride(bones: THREE.Bone[], P: PoseIn) {
+  const strike = Math.min(1, Math.abs(P.ch[CH.kickHip]) + Math.abs(P.ch[CH.kickKnee]));
+  const amount = P.amp * Math.abs(P.fwd) * (1 - P.collapse) * (1 - P.downed) * (1 - strike);
+  if (amount < .02) return;
+  const frames = P.amp > .72 ? locomotion.run : locomotion.walk;
+  const phase = ((P.gait / TAU * Math.sign(P.fwd)) % 1 + 1) % 1 * frames.length;
+  const start = Math.floor(phase), next = (start + 1) % frames.length;
+  for (const [i,bone] of strideBones.entries()) {
+    strideA.fromArray(frames[start],i*4).normalize();
+    strideB.fromArray(frames[next],i*4).normalize();
+    bones[bone].quaternion.slerp(strideA.slerp(strideB,phase-start),Math.min(.9,amount));
+  }
+}
+
 function humanoid(bones: THREE.Bone[], tpl: RigTemplate, P: PoseIn, golem: boolean): void {
   const ch = P.ch;
   const s = Math.sin(P.gait);
@@ -240,6 +264,7 @@ function humanoid(bones: THREE.Bone[], tpl: RigTemplate, P: PoseIn, golem: boole
   bones[HB.thL].rotation.z = -s * a * 0.35 * sideK;
   bones[HB.knR].rotation.x = a * (0.12 + 0.95 * Math.max(0, c)) + crouch * 1.1;
   bones[HB.knL].rotation.x = a * (0.12 + 0.95 * Math.max(0, -c)) + crouch * 1.1;
+  if (!golem) captureStride(bones,P);
   bones[HB.thR].rotation.x -= ch[CH.kickHip];
   bones[HB.knR].rotation.x += ch[CH.kickKnee];
   // Soldier's walk/run blend shares one phase, including changes of speed and direction.

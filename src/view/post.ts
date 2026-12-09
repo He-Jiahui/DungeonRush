@@ -676,6 +676,10 @@ export class PostStack {
     if (!this.composer) return;
     this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(width, height);
+    // Blur is a broad, low-frequency effect. Leave scene colour, depth, ground
+    // warnings and the final grade at native resolution.
+    const bloomScale = this.renderer.getPixelRatio() * .65;
+    this.bloom?.setSize(Math.max(1,Math.round(width*bloomScale)),Math.max(1,Math.round(height*bloomScale)));
   }
 
   render(): void {

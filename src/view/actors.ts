@@ -25,7 +25,7 @@ const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 
 function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUniforms>, bodyCeiling:THREE.IUniform): THREE.MeshStandardMaterial {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.62, metalness: 0.16, alphaHash: true });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.62, metalness: 0.16, alphaHash: true });
   const uRim = { value: rim };
   mat.onBeforeCompile = (shader) => {
     withAtmosphere(shader);
@@ -363,7 +363,9 @@ export class ActorView {
         const clip = this.clipFor(look);
         const A = poseArray(clip.A);
         if (clip.contactOnRelease) {
-          const S = poseArray(clip.S), swing = smoothstep(clamp01((p - 0.5) * 2));
+          // Preserve the readable anticipation of slow casts; meet the target on release.
+          const approach = Math.min(.5,clip.swing/Math.max(a.duration,.001));
+          const S = poseArray(clip.S), swing = smoothstep(clamp01((p-1+approach)/approach));
           for (let i = 0; i < CH_COUNT; i++) this.target[i] = A[i] * w * (1 - swing) + S[i] * swing;
         } else for (let i = 0; i < CH_COUNT; i++) this.target[i] = A[i] * w;
         this.charge = p;
@@ -385,7 +387,8 @@ export class ActorView {
       const A = poseArray(clip.A);
       const S = poseArray(clip.S);
       if (clip.contactOnRelease) {
-        const recover = smoothstep(clamp01((this.swingT - 0.04) / (clip.swing + 0.1)));
+        const recovery = a?.phase==='recovery' ? a.duration : clip.swing+.1;
+        const recover = smoothstep(clamp01((this.swingT - 0.04) / Math.max(.04,recovery)));
         for (let i = 0; i < CH_COUNT; i++) this.target[i] = S[i] * (1 - recover);
         if (recover >= 1) this.swingClip = null;
       } else if (k < 1) {
@@ -658,7 +661,7 @@ export class ActorManager {
       this.seen.add(e.id);
       let v = this.views.get(e.id);
       if (!v) {
-        v = new ActorView(e, this.lib.get(e.visual), this.started && e.team === 'hostile', this.frost);
+        v = new ActorView(e, this.lib.get(e.visual,e.defId,e.classKey), this.started && e.team === 'hostile', this.frost);
         this.views.set(e.id, v);
         this.parent.add(v.group);
       } else if (steps > 0) {

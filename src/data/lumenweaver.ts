@@ -1,3 +1,4 @@
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 import {lumenSpecs,lumenSkills,lumenStatuses,lumenEffects} from './specs/lumenweaver';
 /**
  * Lumenweaver — the healer. Ranged light-caster: smart single-target mend, healing ground, wards that cleanse,
@@ -16,31 +17,31 @@ const basic1: AbilityDef = {
   id: 'heal.dart1', name: 'Lumen Dart', icon: '✨', school: 'holy',
   hudTags: ['single_damage'],
   description: 'Fire a dart of light for 16% power. Restores 3 Glow.',
-  cooldown: 0, castTime: 0.15, recovery: 0.28, range: 22, targeting: 'direction', gain: 3,
+  ...abilityTiming('heal.dart1'), targeting: 'direction', 
   effects: [{
     type: 'projectile', speed: 32, range: 22, radius: 0.35, visual: 'bolt',
     onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.16 }, school: 'holy', stagger: 3, feel: 'small' }],
   }],
-  comboNext: 'heal.dart2', comboWindow: 0.9, feel: 'small', tags: ['basic', 'ranged'],
-  vfx: { release: 'none', impact: 'holy', anim: 'cast_fwd', color: GOLD },
+  comboNext: 'heal.dart2', feel: 'small', tags: ['basic', 'ranged'],
+  vfx: abilityVisual('heal.dart1'),
 };
 const basic2: AbilityDef = {
   id: 'heal.dart2', name: 'Lumen Dart', icon: '✨', school: 'holy',
   hudTags: ['single_damage'],
   description: 'A second dart for 18% power. Restores 3 Glow.',
-  cooldown: 0, castTime: 0.15, recovery: 0.28, range: 22, targeting: 'direction', gain: 3,
+  ...abilityTiming('heal.dart2'), targeting: 'direction', 
   effects: [{
     type: 'projectile', speed: 32, range: 22, radius: 0.35, visual: 'bolt',
     onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.18 }, school: 'holy', stagger: 3, feel: 'small' }],
   }],
-  comboNext: 'heal.lance', comboWindow: 0.9, feel: 'small', tags: ['basic', 'ranged'],
-  vfx: { release: 'none', impact: 'holy', anim: 'cast_fwd', color: GOLD },
+  comboNext: 'heal.lance', feel: 'small', tags: ['basic', 'ranged'],
+  vfx: abilityVisual('heal.dart2'),
 };
 const basic3: AbilityDef = {
   id: 'heal.lance', name: 'Prism Lance', icon: '🔆', school: 'holy',
   hudTags: ['aoe_damage'],
   description: 'Finisher: a lance that pierces every enemy in its path for 32% power. Primed enemies it passes are detonated for another 50% power and refund 5 Glow each. Restores 6 Glow.',
-  cooldown: 0, castTime: 0.25, recovery: 0.36, range: 24, targeting: 'direction', gain: 6,
+  ...abilityTiming('heal.lance'), targeting: 'direction', 
   effects: [{
     type: 'projectile', speed: 40, range: 24, radius: 0.5, pierce: -1, visual: 'wave',
     onHit: [
@@ -52,14 +53,14 @@ const basic3: AbilityDef = {
     ],
   }],
   feel: 'medium', tags: ['basic', 'ranged', 'finisher', 'detonator'],
-  vfx: { cast: 'charge_glow', release: 'beam', impact: 'holy', anim: 'cast_fwd', color: WHITE_GOLD },
+  vfx: abilityVisual('heal.lance'),
 };
 
 const glare: AbilityDef = {
   id: 'heal.glare', name: 'Glarebrand', icon: '☀️', school: 'holy',
   hudTags: ['interrupt', 'aoe_damage'],
   description: 'Flare a cone of light 8 m ahead: 70% power, interrupts casts (3 s lockout) and Ignites enemies (fire over time, primed for detonation). Restores 10 Glow.',
-  cooldown: 9, castTime: 0.2, recovery: 0.32, range: 8, targeting: 'direction', gain: 10,
+  ...abilityTiming('heal.glare'), targeting: 'direction', 
   effects: [
     { type: 'interrupt', shape: { kind: 'cone', range: 8, arcDeg: 50 }, lockout: 3 },
     {
@@ -68,27 +69,27 @@ const glare: AbilityDef = {
     },
   ],
   feel: 'medium', tags: ['heavy', 'interrupt', 'primer', 'ranged'],
-  vfx: { cast: 'charge_glow', release: 'nova', impact: 'fire', anim: 'cast_fwd', color: SUN },
+  vfx: abilityVisual('heal.glare'),
 };
 
 const mend: AbilityDef = {
   id: 'heal.mend', name: 'Lantern Touch', icon: '💛', school: 'holy',
   hudTags: ['single_heal'],
   description: 'Heal the ally you target (or the most hurt ally in range, you included) for 180% power and leave Afterglow (12% power per second for 6 s). Costs 22 Glow.',
-  cooldown: 0, cost: 22, castTime: 0.6, recovery: 0.2, range: 25, targeting: 'ally', moveMult: 0.6,
+  ...abilityTiming('heal.mend'), targeting: 'ally', 
   effects: [
     { type: 'heal', shape: { kind: 'target' }, amount: { power: 1.8 }, feel: 'small' },
     { type: 'status', shape: { kind: 'target' }, affects: 'allies', status: 'st.afterglow' },
   ],
   feel: 'small', tags: ['heal', 'single-target', 'ranged'],
-  vfx: { cast: 'charge_glow', release: 'heal_burst', impact: 'heal', anim: 'cast_fwd', color: GOLD },
+  vfx: abilityVisual('heal.mend'),
 };
 
 const sanctuary: AbilityDef = {
   id: 'heal.sanctuary', name: 'Gleaming Ground', icon: '⭕', school: 'holy',
   hudTags: ['group_heal', 'aoe_damage'],
   description: 'Lay a 4.5 m circle of gleaming light at the aim point for 6 s: allies inside heal 32% power and enemies inside take 12% power every second. Costs 30 Glow.',
-  cooldown: 14, cost: 30, castTime: 0.4, recovery: 0.25, range: 20, targeting: 'ground', telegraph: { kind: 'circle', radius: 4.5, at: 'aim' },
+  ...abilityTiming('heal.sanctuary'), targeting: 'ground', telegraph: { kind: 'circle', radius: 4.5, at: 'aim' },
   effects: [{
     type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 4.5 }, duration: 6, interval: 1, visual: 'holy_ground',
     onTick: [
@@ -97,44 +98,44 @@ const sanctuary: AbilityDef = {
     ],
   }],
   feel: 'small', tags: ['heal', 'aoe', 'ground', 'zone'],
-  vfx: { cast: 'ground_rune', release: 'heal_burst', impact: 'heal', anim: 'cast_up', color: GOLD },
+  vfx: abilityVisual('heal.sanctuary'),
 };
 
 const ward: AbilityDef = {
   id: 'heal.ward', name: 'Facet Shield', icon: '💠', school: 'arcane',
   hudTags: ['shield', 'cleanse'],
   description: 'Shield an ally for 170% power for 8 s and cleanse up to 2 harmful effects. With no ally selected, protects the lowest health fraction, accounting for incoming marks. Costs 20 Glow.',
-  cooldown: 10, cost: 20, castTime: 0, recovery: 0.2, range: 25, targeting: 'ally',
+  ...abilityTiming('heal.ward'), targeting: 'ally',
   effects: [
     { type: 'shield', shape: { kind: 'target' }, amount: { power: 1.7 }, duration: 8 },
     { type: 'cleanse', shape: { kind: 'target' }, count: 2 },
   ],
   feel: 'small', tags: ['defensive', 'shield', 'cleanse', 'single-target'],
-  vfx: { release: 'buff_aura', impact: 'holy', anim: 'cast_fwd', color: 0xbfe8ff },
+  vfx: abilityVisual('heal.ward'),
 };
 
 const ult: AbilityDef = {
   id: 'heal.ult', name: 'Dawn Chorus', icon: '🌅', school: 'holy',
   hudTags: ['revive', 'group_heal'],
   description: 'Sing up the dawn: every fallen ally within 20 m rises with 50% health, all allies within 20 m heal for 250% power and gain Dawnlit (healing over time, +15% move speed for 8 s).',
-  cooldown: 90, castTime: 0.8, recovery: 0.4, range: 20, targeting: 'none', moveMult: 0.3,
+  ...abilityTiming('heal.ult'), targeting: 'none', 
   effects: [
     { type: 'revive', shape: { kind: 'circle', radius: 20 }, hpPct: 0.5 },
     { type: 'heal', shape: { kind: 'circle', radius: 20 }, amount: { power: 2.5 }, feel: 'large' },
     { type: 'status', shape: { kind: 'circle', radius: 20 }, affects: 'allies', status: 'st.dawnlit' },
   ],
   feel: 'large', tags: ['ultimate', 'heal', 'revive', 'aoe'],
-  vfx: { cast: 'ground_rune', release: 'nova', impact: 'heal', anim: 'cast_up', color: WHITE_GOLD },
+  vfx: abilityVisual('heal.ult'),
 };
 
 const dodge: AbilityDef = {
   id: 'heal.blink', name: 'Glimmer Hop', icon: '💫', school: 'arcane',
   hudTags: ['mobility'],
   description: 'Flash 7 m in your move direction, untouchable in transit. 2 charges.',
-  cooldown: 6, charges: 2, castTime: 0, recovery: 0.15, range: 7, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
+  ...abilityTiming('heal.blink'), targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 7, duration: 0.08, direction: 'move', iframes: true, through: true }],
   feel: 'small', tags: ['dodge', 'mobility', 'blink'],
-  vfx: { release: 'blink', anim: 'cast_up', color: 0xbfe8ff },
+  vfx: abilityVisual('heal.blink'),
 };
 
 export const LUMENWEAVER_ABILITIES: AbilityDef[] = [basic1, basic2, basic3, glare, mend, sanctuary, ward, ult, dodge];

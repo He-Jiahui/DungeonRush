@@ -1,3 +1,4 @@
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 /**
  * Bell-Warden Ostric — mini-boss of Moonwake Citadel, fought in the round court under the broken bell tower.
  * A bronze-clad ringer who fights with the bell's own voice:
@@ -42,37 +43,37 @@ const abilities: AbilityDef[] = [
   strike(
     { id: 'boss.bellwarden.clapper', name: 'Clapper Swing', description: 'Swings the great bronze clapper: 130 physical in a 7 m, 110° cone and a shove.',
       icon: '🔔', school: 'physical', tags: ['melee', 'aoe', 'cleave'], feel: 'medium', sfx: 'boss_swing',
-      vfx: { cast: 'weapon_glow', release: 'slash_arc', impact: 'spark', anim: 'swing_r', color: BRONZE } },
+      vfx: abilityVisual('boss.bellwarden.clapper') },
     { cooldown: 4.5, castTime: 1.1, recovery: 0.9, range: 7 }, 'direction',
     [dmg({ kind: 'cone', range: 7, arcDeg: 110 }, 1.3, 'physical', { knockback: 2.5, feel: 'medium' })],
   ),
   strike(
     { id: 'boss.bellwarden.peal', name: 'Crowning Peal', description: 'Brings the clapper down on its target like a bell-stroke: 290 physical in a 2.3 m circle. Mitigate or dodge it. Against anyone but a guardian it lands where they stood when the wind-up began.',
       icon: '🔨', school: 'physical', tags: ['melee', 'heavy', 'tankbuster'], feel: 'large', sfx: 'boss_slam',
-      vfx: { cast: 'weapon_glow', release: 'slam', impact: 'burst', anim: 'overhead', color: BRONZE } },
+      vfx: abilityVisual('boss.bellwarden.peal') },
     { cooldown: 11, castTime: 1.3, recovery: 1.0, range: 7 }, 'enemy',
     [dmg({ kind: 'circle', radius: 2.3, at: 'aim' }, 2.9, 'physical', { feel: 'large' })],
   ),
   scripted(
     { id: 'boss.bellwarden.toll', name: 'Tolling Rings', description: 'The toll rolls outward in 3 m rings with silent rings between them: 120 arcane in each rung ring after 1.4 s. Once cracked, a second toll rings the silent rings as the first fades: step through into the ring that just rang.',
       icon: '◎', school: 'arcane', tags: ['aoe', 'ring'], feel: 'medium', sfx: 'boss_ripple',
-      vfx: { cast: 'ground_rune', release: 'shockwave', anim: 'slam', color: BRONZE } },
+      vfx: abilityVisual('boss.bellwarden.toll') },
     { cooldown: 13, castTime: 0.9, recovery: 0.8, range: 40 },
     script('boss.bellwarden.toll'),
   ),
   scripted(
     { id: 'boss.bellwarden.ropes', name: 'Rope Lash', description: 'The snapped bell ropes whip across the whole court in parallel 2.4 m lanes 4 m apart: 120 physical after 1.3 s. Once cracked, a second set whips through the gaps as the first lands: step into a lane that just struck.',
       icon: '〰', school: 'physical', tags: ['ranged', 'aoe', 'sweep'], feel: 'medium', sfx: 'boss_wave',
-      vfx: { cast: 'charge_glow', release: 'roar', anim: 'cast_up', color: BRONZE } },
+      vfx: abilityVisual('boss.bellwarden.ropes') },
     { cooldown: 12, castTime: 0.8, recovery: 0.8, range: 40 },
     script('boss.bellwarden.ropes'),
   ),
   {
     id: 'boss.bellwarden.knell', name: 'Great Knell',
     description: 'Interruptible. Gathers the whole bell\'s voice for 3 s; if it finishes, everyone in its sight takes 130 arcane and is deafened (25% slower) for 4 s, and the warden resonates (+25% damage [×]) for 12 s. The fallen bell blocks it: anyone out of the warden\'s sight behind it is spared.',
-    icon: '🛎', school: 'arcane', cooldown: 15, castTime: 3.0, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
+    icon: '🛎', school: 'arcane', ...abilityTiming('boss.bellwarden.knell'), targeting: 'none', telegraph: 'none',
     interruptible: true, tags: ['signature', 'aoe', 'interruptible'], feel: 'large', sfx: 'boss_signature',
-    vfx: { cast: 'charge_glow', release: 'nova', impact: 'storm', anim: 'channel', color: BRONZE },
+    vfx: abilityVisual('boss.bellwarden.knell'),
     effects: [
       script('boss.bellwarden.shelter'),
       partyWide(1.3, 'arcane', [{ type: 'status', status: DEAFENED, duration: 4 }]),
@@ -81,7 +82,7 @@ const abilities: AbilityDef[] = [
   },
   strike(
     { id: 'boss.bellwarden.add.sexton.knock', name: 'Handbell Knock', description: 'A swing of a heavy handbell: 40 physical in a 2.8 m cone.', school: 'physical', tags: ['melee'], feel: 'small',
-      vfx: { release: 'slash_arc', impact: 'spark', anim: 'swing_l', color: BRONZE } },
+      vfx: abilityVisual('boss.bellwarden.add.sexton.knock') },
     { cooldown: 1.8, castTime: 0.7, recovery: 0.6, range: 2.6 }, 'direction',
     [dmg({ kind: 'cone', range: 2.8, arcDeg: 100 }, 0.4, 'physical')],
   ),

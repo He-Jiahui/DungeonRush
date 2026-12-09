@@ -29,26 +29,32 @@ const only = (v: Record<string, unknown>, ...keys: string[]) =>
 function intent(v: unknown): v is Intent {
   return (
     object(v) &&
-    only(v, 'move', 'aimPoint', 'aimYaw', 'targetId', 'use','jump','interact') && (v.interact===undefined||typeof v.interact==='boolean') && (v.jump===undefined||typeof v.jump==='boolean') &&
+    only(v, 'move', 'aimPoint', 'aimYaw', 'targetId', 'use','jump','interact','placements') && (v.interact===undefined||typeof v.interact==='boolean') && (v.jump===undefined||typeof v.jump==='boolean') &&
     vec(v.move) &&
     finite(v.aimYaw) &&
     (v.aimPoint === null || vec(v.aimPoint)) &&
     (v.targetId === null || integer(v.targetId, 0, 0x7fffffff)) &&
     Array.isArray(v.use) &&
     v.use.length <= 8 &&
-    v.use.every((x) => text(x, 128))
+    v.use.every((x) => text(x, 128)) &&
+    (v.placements===undefined || (Array.isArray(v.placements) && v.placements.length<=v.use.length &&
+      v.placements.every(p=>object(p) && only(p,'abilityId','point') && text(p.abilityId,128) && vec(p.point))))
   );
 }
 export function validatedIntent(v: unknown, p: Entity, world: IWorld): Intent | null {
   if (!intent(v) || v.use.some((id) => !Object.values(p.loadout).includes(id))) return null;
   const n = Math.max(1, Math.hypot(v.move.x, v.move.z));
   const pt = v.aimPoint;
+  if (v.placements?.some(({abilityId,point}) => !v.use.includes(abilityId) ||
+    p.abilities.find(a=>a.def.id===abilityId)?.def.targeting!=='ground' ||
+    Math.hypot(point.x-p.pos.x,point.z-p.pos.z)>48)) return null;
   return {
     move: { x: v.move.x / n, z: v.move.z / n },
     aimYaw: Math.atan2(Math.sin(v.aimYaw), Math.cos(v.aimYaw)),
     aimPoint: pt && Math.hypot(pt.x - p.pos.x, pt.z - p.pos.z) <= 40 ? pt : null,
     targetId: v.targetId !== null && world.getEntity(v.targetId) ? v.targetId : null,
     use: v.use.slice(),
+    ...(v.placements?.length ? {placements:v.placements.map(p=>({...p,point:{...p.point}}))} : {}),
     ...(v.interact?{interact:true}:{}),
     ...(v.jump?{jump:true}:{}),
   };

@@ -26,10 +26,11 @@ export function referenceLifetime(id: string) {
 interface Cast {
   caster: number; id: string; group: THREE.Group; materials: THREE.MeshBasicMaterial[];
   age: number; duration: number; strength: number; yaw: number; at: Vec2; windup: boolean;
+  channel: boolean;
   sheet?: THREE.Sprite; native?: ReturnType<ReturnType<typeof nativeBeam>['instantiate']>;
   update?: (progress: number, gain: number, motion: boolean) => void;
 }
-interface PackTextures { files: ReadonlyMap<string, Uint8Array>; textures: Map<string, THREE.Texture>; requested: Set<string> }
+interface PackTextures { files: Map<string, Uint8Array>; textures: Map<string, THREE.Texture>; requested: Set<string> }
 
 /** All clocks consume sim delta, including LAN replay. Every mesh is cosmetic. */
 export class ReferenceCasts {
@@ -46,23 +47,36 @@ export class ReferenceCasts {
   private readonly crystal = new THREE.OctahedronGeometry(1);
   constructor(private parent: THREE.Object3D, private ground: GroundFn, private clarity: ClarityGovernor) {}
 
-  preload(name: string) {
-    if (this.disposed || this.loading.has(name) || this.packs.has(name)) return;
-    this.loading.add(name);
-    void loadHdPack('fx-' + name).then(files => {
-      if (!this.disposed && files.size) {
-        this.packs.set(name, { files, textures: new Map(), requested: new Set() });
-        const shader=files.get('nova.shader.json');
-        if(shader && name==='mage')this.nativeBeam=nativeBeam(shader);
-      }
-    }).finally(() => this.loading.delete(name));
+  preload(name: string, ids: readonly string[] = []) {
+    if (this.disposed) return;
+    const requested = new Set<string>();
+    for (const id of ids) if (referenceBindings[id]?.pack === name) {
+      requested.add(id + '.webp');
+      if (id === cryo) requested.add('dendrite.webp');
+      if (id === beam) requested.add('nova.shader.json');
+    }
+    const pack = this.packs.get(name) ?? {files:new Map<string,Uint8Array>(), textures:new Map(), requested:new Set<string>()};
+    this.packs.set(name,pack);
+    for (const file of requested) {
+      const key = name + '/' + file;
+      if (pack.files.has(file) || this.loading.has(key)) continue;
+      this.loading.add(key);
+      void loadHdPack('fx-' + name, [file]).then(files => {
+        const bytes = files.get(file);
+        if (this.disposed || !bytes) return;
+        pack.files.set(file,bytes);
+        if (file === 'nova.shader.json') this.nativeBeam = nativeBeam(bytes);
+        else this.texture(name,file);
+      }).finally(()=>this.loading.delete(key));
+    }
   }
   private texture(pack: string, file: string): THREE.Texture | undefined {
     const p = this.packs.get(pack);
     if (!p) return;
     if (p.requested.has(file)) return p.textures.get(file);
-    p.requested.add(file);
     const bytes = p.files.get(file);
+    if (!bytes) return;
+    p.requested.add(file);
     if (bytes && typeof createImageBitmap === 'function') {
       void createImageBitmap(new Blob([new Uint8Array(bytes)], {type: 'image/webp'}), {imageOrientation: 'flipY'}).then(image => {
         if (this.disposed) { image.close(); return; }
@@ -80,9 +94,11 @@ export class ReferenceCasts {
     c.materials.push(m); c.group.add(mesh); return mesh;
   }
   handle(ev: SimEvent, world: WorldView, playerId: number, settings: Settings) {
-    if (ev.type === 'death' || ev.type === 'despawn' || ev.type === 'interrupted' || ev.type === 'wipe') {
+    if (ev.type === 'death' || ev.type === 'despawn' || ev.type === 'interrupted' || ev.type === 'abilityEnd' || ev.type === 'wipe') {
       for (const c of this.active.slice()) {
-        if (ev.type === 'wipe' || (ev.id === c.caster && (ev.type !== 'interrupted' || ev.abilityId === c.id))) this.remove(c);
+        if (ev.type==='wipe') {this.remove(c);continue;}
+        if(ev.id!==c.caster || ('abilityId' in ev && ev.abilityId!==c.id))continue;
+        if(c.windup || c.channel) this.remove(c);
       }
       return;
     }
@@ -93,14 +109,14 @@ export class ReferenceCasts {
     if (!who) return;
     const windup = ev.type === 'abilityStart';
     if (windup && (!ev.castTime || ![cryo, horizon, beam].includes(id))) return;
-    if (settings.quality !== 'low') this.preload(b.pack);
+    if (settings.quality !== 'low') this.preload(b.pack,[id]);
     const own = ev.id === playerId;
     const group = new THREE.Group();
     const at = ev.type === 'abilityStart' ? (ev.telegraph?.pos ?? who.action?.aimPoint ?? who.pos)
       : (b.placement === 'self' || b.placement === 'line' ? ev.pos : ev.aimPoint);
     const pos = (id === beam && windup) ? who.pos : at;
     const cast: Cast = {caster: ev.id, id, group, age: 0, duration: windup ? ev.castTime : referenceLifetime(id),
-      strength: own ? 1 : .48, materials: [], yaw: ev.yaw, windup, at: {...pos}};
+      strength: own ? 1 : .48, materials: [], yaw: ev.yaw, windup, channel:!!getAbility(id).channel, at: {...pos}};
     for (const prev of this.active.slice())
       if (prev.windup && prev.id === id && prev.caster === ev.id) this.remove(prev);
     const max = settings.quality === 'low' ? 4 : 9;
@@ -231,7 +247,8 @@ export class ReferenceCasts {
       }
       const progress=c.age/c.duration;
       const overlap=this.clarity.overlap(c.at);
-      const gain=c.strength*(settings.reduceFlash ? .38 : 1)*(overlap < 2 ? .35 : 1)*this.clarity.attention.gain;
+      const partyGain=c.strength<1 && this.clarity.attention.state!=='calm' ? .68 : 1;
+      const gain=c.strength*partyGain*(settings.reduceFlash ? .38 : 1)*(overlap < 2 ? .35 : 1)*this.clarity.attention.gain;
       c.update?.(progress,gain,!settings.reduceMotion);
       if(c.id===beam && settings.quality!=='low' && this.nativeBeam) {
         if(!c.native){

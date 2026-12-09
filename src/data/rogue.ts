@@ -1,3 +1,4 @@
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 import * as variants from './specs/rogue';
 /**
  * Rogue — a knife-fighter for the damage seat, built on build-and-spend rather than primer loops.
@@ -144,31 +145,31 @@ const jab1: AbilityDef = {
   id: 'rog.jab1', name: 'Quick Needle', icon: '🗡️', school: 'physical',
   hudTags: ['aoe_damage'],
   description: 'A fast stab for 16% power. Builds 10 Tally (half a notch).',
-  cooldown: 0, castTime: 0.06, recovery: 0.22, range: 2.6, targeting: 'direction', gain: 10,
+  ...abilityTiming('rog.jab1'), targeting: 'direction', 
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 2.6, arcDeg: 90 }, amount: { power: 0.16 }, stagger: 4, feel: 'small' }],
-  comboNext: 'rog.jab2', comboWindow: 0.8, feel: 'small', tags: ['basic', 'melee'],
-  vfx: { release: 'thrust', impact: 'spark', anim: 'thrust', color: VENOM_GREEN },
+  comboNext: 'rog.jab2', feel: 'small', tags: ['basic', 'melee'],
+  vfx: abilityVisual('rog.jab1'),
 };
 const jab2: AbilityDef = {
   id: 'rog.jab2', name: 'Crosscut', icon: '🗡️', school: 'physical',
   hudTags: ['aoe_damage'],
   description: 'A crossing slash for 18% power. Builds 10 Tally.',
-  cooldown: 0, castTime: 0.06, recovery: 0.22, range: 2.6, targeting: 'direction', gain: 10,
+  ...abilityTiming('rog.jab2'), targeting: 'direction', 
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 2.6, arcDeg: 100 }, amount: { power: 0.18 }, stagger: 5, feel: 'small' }],
-  comboNext: 'rog.jab3', comboWindow: 0.8, feel: 'small', tags: ['basic', 'melee'],
-  vfx: { release: 'slash_arc', impact: 'spark', anim: 'swing_l', color: VENOM_GREEN },
+  comboNext: 'rog.jab3', feel: 'small', tags: ['basic', 'melee'],
+  vfx: abilityVisual('rog.jab2'),
 };
 const jab3: AbilityDef = {
   id: 'rog.jab3', name: 'Venom Twist', icon: '🐍', school: 'nature',
   hudTags: ['aoe_damage'],
   description: 'Drive both blades in and twist for 32% power, adding a Venom stack (3% power per second per stack, up to 5 stacks, 8 s). Builds 15 Tally.',
-  cooldown: 0, castTime: 0.14, recovery: 0.32, range: 2.8, targeting: 'direction', gain: 15,
+  ...abilityTiming('rog.jab3'), targeting: 'direction', 
   effects: [{
     type: 'damage', shape: { kind: 'cone', range: 2.8, arcDeg: 100 }, amount: { power: 0.32 }, school: 'nature', stagger: 14, feel: 'medium',
     onHit: [{ type: 'status', status: ST_VENOM }],
   }],
   feel: 'medium', tags: ['basic', 'melee', 'dot'],
-  vfx: { cast: 'weapon_glow', release: 'backstab', impact: 'nature', anim: 'thrust', color: VENOM_GREEN },
+  vfx: abilityVisual('rog.jab3'),
 };
 
 // ───────── heavy: the finisher that spends the Tally ─────────
@@ -178,13 +179,13 @@ const settleTally: AbilityDef = {
   hudTags: ['single_damage'],
   description: 'Finisher: spend your whole Tally (at least 2 notches, up to 5) on one driving thrust at the target: 30% power per notch, +5% per Venom stack on it, +25% from behind or against a stunned or staggered foe. Costs 40 Tally.',
   // the wind-up is deliberately longer than any basic so the spend reads (and can be dodge-cancelled)
-  cooldown: 7, cost: 40, castTime: 0.28, recovery: 0.35, range: 3, targeting: 'direction', moveMult: 0.5,
+  ...abilityTiming('rog.settle'), targeting: 'direction', 
   effects: [
     { type: 'custom', id: 'rog.settle', params: { notch: NOTCH, maxNotches: MAX_NOTCHES, perVenom: 0.05, rear: 0.25, reach: 3.2 } },
     { type: 'damage', shape: { kind: 'target' }, amount: { power: 0.3 }, stagger: 30, feel: 'large' },
   ],
   feel: 'large', tags: ['heavy', 'melee', 'finisher', 'spender'],
-  vfx: { cast: 'weapon_glow', release: 'backstab', impact: 'burst', anim: 'thrust', color: BRASS },
+  vfx: abilityVisual('rog.settle'),
 };
 
 // ───────── a1: gap closer that comes up behind the target (detonator) ─────────
@@ -193,7 +194,7 @@ const turncloak: AbilityDef = {
   id: 'rog.turncloak', name: 'Turncloak', icon: '🦇', school: 'shadow',
   hudTags: ['mobility', 'single_damage'],
   description: 'Dart up to 12 m to your target, untouchable on the way, and come up behind it: detonates its primer for 80% power, then stabs for 45% power and adds 2 Venom stacks. Builds 20 Tally.',
-  cooldown: 12, castTime: 0, recovery: 0.2, range: 12, targeting: 'direction', gain: 20,
+  ...abilityTiming('rog.turncloak'), targeting: 'direction', 
   effects: [{
     type: 'dash', distance: 12, duration: 0.16, direction: 'toTarget', iframes: true, through: true,
     onArrive: [
@@ -209,7 +210,7 @@ const turncloak: AbilityDef = {
     ],
   }],
   feel: 'medium', tags: ['mobility', 'gap-closer', 'melee', 'detonator'],
-  vfx: { release: 'vanish', impact: 'shadow', anim: 'thrust', color: 0x7f6aa8 },
+  vfx: abilityVisual('rog.turncloak'),
 };
 
 // ───────── a2: stun-kick interrupt (primer) ─────────
@@ -218,7 +219,7 @@ const kick: AbilityDef = {
   id: 'rog.kick', name: 'Shinsplitter', icon: '🦶', school: 'physical',
   hudTags: ['interrupt', 'crowd_control', 'aoe_damage'],
   description: 'A low kick for 35% power that interrupts casts (4 s lockout), stuns for 1 s and leaves the target Cracked (primed, 15% less armor). Builds 20 Tally.',
-  cooldown: 12, castTime: 0, recovery: 0.22, range: 3, targeting: 'direction', gain: 20,
+  ...abilityTiming('rog.kick'), targeting: 'direction', 
   effects: [
     { type: 'interrupt', shape: { kind: 'cone', range: 3, arcDeg: 70 }, lockout: 4 },
     {
@@ -227,7 +228,7 @@ const kick: AbilityDef = {
     },
   ],
   feel: 'medium', tags: ['interrupt', 'melee', 'primer', 'control'],
-  vfx: { release: 'thrust', impact: 'burst', anim: 'thrust', color: SOOT },
+  vfx: abilityVisual('rog.kick'),
 };
 
 // ───────── a3: smoke cloud that weakens enemies (primer) ─────────
@@ -236,13 +237,13 @@ const smoke: AbilityDef = {
   id: 'rog.smoke', name: 'Gutter Smoke', icon: '💨', school: 'nature',
   hudTags: ['crowd_control'],
   description: 'Smash a smoke pot up to 10 m away: for 6 s, enemies inside the 4.5 m cloud are Choked (deal 20% less damage [×], move 25% slower) and Marked (primed, take 8% more damage).',
-  cooldown: 16, castTime: 0.1, recovery: 0.25, range: 10, targeting: 'ground', telegraph: { kind: 'circle', radius: 4.5, at: 'aim' },
+  ...abilityTiming('rog.smoke'), targeting: 'ground', telegraph: { kind: 'circle', radius: 4.5, at: 'aim' },
   effects: [{
     type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 4.5 }, duration: 6, interval: 0.5, visual: 'smoke',
     onTick: [{ type: 'status', status: ST_CHOKED }, { type: 'status', status: 'st.marked' }],
   }],
   feel: 'small', tags: ['aoe', 'ground', 'zone', 'primer', 'control'],
-  vfx: { release: 'vanish', impact: 'nature', anim: 'shoot', color: SOOT },
+  vfx: abilityVisual('rog.smoke'),
 };
 
 // ───────── ultimate: detonate, fill the Tally, then a flurry ─────────
@@ -251,7 +252,7 @@ const ult: AbilityDef = {
   id: 'rog.ult', name: 'Call In Every Debt', icon: '🩸', school: 'physical',
   hudTags: ['aoe_damage'],
   description: 'Detonate every primer in a 3.5 m arc for 100% power each and fill your Tally, then cut loose for 1.8 s: 9 strikes of 36% power in the arc, each adding a Venom stack.',
-  cooldown: 60, castTime: 0.2, recovery: 0.35, range: 3.5, targeting: 'direction', moveMult: 0.5, tracking: true,
+  ...abilityTiming('rog.ult'), targeting: 'direction', tracking: true,
   channel: { duration: 1.8, interval: 0.2 },
   effects: [
     {
@@ -265,7 +266,7 @@ const ult: AbilityDef = {
     onHit: [{ type: 'status', status: ST_VENOM }],
   }],
   feel: 'large', tags: ['ultimate', 'burst', 'melee', 'aoe', 'detonator'],
-  vfx: { cast: 'weapon_glow', release: 'spin', impact: 'spark', anim: 'channel', color: VENOM_GREEN },
+  vfx: abilityVisual('rog.ult'),
 };
 
 // ───────── dodge: roll, shed threat, veil the next finisher ─────────
@@ -274,14 +275,14 @@ const dodge: AbilityDef = {
   id: 'rog.roll', name: 'Fade Roll', icon: '🌫️', school: 'shadow',
   hudTags: ['mobility'],
   description: 'Roll 5 m in your move direction, untouchable while rolling. Enemies forget half their threat on you, and you are Veiled for 2 s: your next Settle the Tally counts as striking from behind. 2 charges.',
-  cooldown: 5, charges: 2, castTime: 0, recovery: 0.15, range: 5, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
+  ...abilityTiming('rog.roll'), targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [
     { type: 'custom', id: 'rog.shed', params: { keep: 0.5 } },
     { type: 'status', affects: 'self', status: ST_VEIL },
     { type: 'dash', distance: 5, duration: 0.2, direction: 'move', iframes: true, through: true },
   ],
   feel: 'small', tags: ['dodge', 'mobility'],
-  vfx: { release: 'vanish', anim: 'spin', color: SOOT },
+  vfx: abilityVisual('rog.roll'),
 };
 
 export const ROGUE_ABILITIES: AbilityDef[] = [jab1, jab2, jab3, settleTally, turncloak, kick, smoke, ult, dodge];

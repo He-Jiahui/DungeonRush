@@ -1,4 +1,5 @@
 import { earlyExposure } from './kit';
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 /**
  * Saint Ilvane the Eclipsed — final boss of Moonwake Citadel, a moon-saint knight fought in the roofless nave.
  * Her three phases follow the moon:
@@ -46,66 +47,66 @@ const abilities: AbilityDef[] = [
   strike(
     { id: 'boss.eclipsed.crescent', name: 'Crescent Cleave', description: 'A silver crescent from her blade: 150 holy in an 8 m, 140° cone, knocking back.',
       icon: '☽', school: 'holy', tags: ['melee', 'aoe', 'cleave'], feel: 'medium', sfx: 'boss_swing',
-      vfx: { cast: 'weapon_glow', release: 'slash_arc', impact: 'holy', anim: 'swing_l', color: MOON } },
+      vfx: abilityVisual('boss.eclipsed.crescent') },
     { cooldown: 4.5, castTime: 1.2, recovery: 1.0, range: 8 }, 'direction',
     [dmg({ kind: 'cone', range: 8, arcDeg: 140 }, 1.5, 'holy', { knockback: 3, feel: 'medium' })],
   ),
   strike(
     { id: 'boss.eclipsed.verdict', name: 'Silver Verdict', description: 'Drives her blade down on her target: 340 holy in a 2.4 m circle. Mitigate, or dodge at the last moment. Against anyone but a guardian it lands where they stood when the wind-up began.',
       icon: '⚔', school: 'holy', tags: ['melee', 'heavy', 'tankbuster'], feel: 'large', sfx: 'boss_slam',
-      vfx: { cast: 'weapon_glow', release: 'slam', impact: 'holy', anim: 'overhead', color: MOON } },
+      vfx: abilityVisual('boss.eclipsed.verdict') },
     { cooldown: 12, castTime: 1.5, recovery: 1.1, range: 7 }, 'enemy',
     [dmg({ kind: 'circle', radius: 2.4, at: 'aim' }, 3.4, 'holy', { feel: 'large' })],
   ),
   scripted(
     { id: 'boss.eclipsed.wax', name: 'Wax and Wane', description: 'One half of the ground around her (10 m) is struck for 140 holy after 1.3 s, then, as it lands, the other half. Cross over into the half that just struck.',
       icon: '◐', school: 'holy', tags: ['aoe', 'cleave'], feel: 'medium', sfx: 'boss_sweep',
-      vfx: { cast: 'weapon_glow', release: 'spin', anim: 'spin', color: MOON } },
+      vfx: abilityVisual('boss.eclipsed.wax') },
     { cooldown: 14, castTime: 0.9, recovery: 0.7, range: 40 },
     script('boss.eclipsed.wax'),
   ),
   scripted(
     { id: 'boss.eclipsed.procession', name: 'Moonbeam Procession', description: 'A beam of moonlight crosses the nave band by band, each 3.2 m band shown 1.2 s before it burns for 120 arcane. It does not stop: step back through it once the band in front of you has passed.',
       icon: '☄', school: 'arcane', tags: ['ranged', 'aoe', 'sweep'], feel: 'medium', sfx: 'boss_wave',
-      vfx: { cast: 'charge_glow', release: 'roar', anim: 'cast_up', color: MOON } },
+      vfx: abilityVisual('boss.eclipsed.procession') },
     { cooldown: 18, castTime: 1.0, recovery: 0.8, range: 40 },
     script('boss.eclipsed.procession'),
   ),
   {
     id: 'boss.eclipsed.litany', name: 'Litany of the Pale Moon',
     description: 'Interruptible. A 3 s prayer to the moon; if it finishes, every player takes 150 holy and she burns with fervour (+20% damage [×]) for 15 s.',
-    icon: '🕯', school: 'holy', cooldown: 15, castTime: 3.0, recovery: 1.2, range: 40, targeting: 'none', telegraph: 'none',
+    icon: '🕯', school: 'holy', ...abilityTiming('boss.eclipsed.litany'), targeting: 'none', telegraph: 'none',
     interruptible: true, tags: ['signature', 'aoe', 'interruptible'], feel: 'large', sfx: 'boss_signature',
-    vfx: { cast: 'charge_glow', release: 'nova', impact: 'holy', anim: 'channel', color: MOON },
+    vfx: abilityVisual('boss.eclipsed.litany'),
     effects: [partyWide(1.5, 'holy'), onSelf(FERVOR)],
   },
   scripted(
     { id: 'boss.eclipsed.vigil', name: 'Shared Vigil', description: 'One player is made to keep vigil: a 175 holy blow per party member after 5 s, split evenly between everyone within 3.5 m of them. Stand together.',
       icon: '⊕', school: 'holy', tags: ['aoe', 'stack'], feel: 'large', sfx: 'boss_mark',
-      vfx: { cast: 'charge_glow', release: 'roar', anim: 'cast_up', color: MOON } },
+      vfx: abilityVisual('boss.eclipsed.vigil') },
     { cooldown: 22, castTime: 0.6, recovery: 0.6, range: 40 },
     script('boss.eclipsed.vigil'),
   ),
   scripted(
     { id: 'boss.eclipsed.brand', name: 'Umbral Brand', description: 'Two players are branded with darkness: after 5 s each bursts for 115 shadow on everyone within 4 m. Spread out, and stay in the light.',
       icon: '✴', school: 'shadow', tags: ['aoe', 'spread'], feel: 'medium', sfx: 'boss_mark',
-      vfx: { cast: 'charge_glow', release: 'roar', anim: 'cast_up', color: MOON } },
+      vfx: abilityVisual('boss.eclipsed.brand') },
     { cooldown: 20, castTime: 0.6, recovery: 0.6, range: 40 },
     script('boss.eclipsed.brand'),
   ),
   {
     id: 'boss.eclipsed.dark', name: 'The Eclipse', description: 'In the last phase darkness covers the nave but for one drifting pool of moonlight: 60 shadow per second outside it.',
-    icon: '🌑', school: 'shadow', cooldown: 0, castTime: 0, recovery: 0, range: 0, targeting: 'none', telegraph: 'none', tags: ['hazard'], effects: [],
+    icon: '🌑', school: 'shadow', ...abilityTiming('boss.eclipsed.dark'), targeting: 'none', telegraph: 'none', tags: ['hazard'], effects: [],
   },
   strike(
     { id: 'boss.eclipsed.add.squire.cut', name: 'Umbral Cut', description: 'A dark sword-cut: 55 shadow in a 3.2 m cone.', school: 'shadow', tags: ['melee'], feel: 'small',
-      vfx: { release: 'slash_arc', impact: 'shadow', anim: 'swing_r', color: MOON } },
+      vfx: abilityVisual('boss.eclipsed.add.squire.cut') },
     { cooldown: 2.2, castTime: 0.8, recovery: 0.7, range: 3 }, 'direction',
     [dmg({ kind: 'cone', range: 3.2, arcDeg: 100 }, 0.55, 'shadow')],
   ),
   strike(
     { id: 'boss.eclipsed.add.mote.sting', name: 'Dusk Sting', description: 'A cold sting: 24 shadow.', school: 'shadow', tags: ['melee'], feel: 'small',
-      vfx: { release: 'thrust', impact: 'shadow', anim: 'thrust', color: MOON } },
+      vfx: abilityVisual('boss.eclipsed.add.mote.sting') },
     { cooldown: 1.3, castTime: 0.45, recovery: 0.5, range: 2 }, 'direction',
     [dmg({ kind: 'cone', range: 2.2, arcDeg: 90 }, 0.24, 'shadow')],
   ),

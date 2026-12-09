@@ -1,3 +1,4 @@
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 import * as variants from './specs/priest';
 /**
  * Priest: the second healer. A censer-bearing cleric whose healing is patient rather than instant: blessings that
@@ -48,31 +49,31 @@ const basic1: AbilityDef = {
   id: 'priest.psalm1', name: 'Psalm Spark', icon: '✴️', school: 'holy',
   hudTags: ['single_damage'],
   description: 'Loose a spark of holy light for 15% power. Restores 2 Piety.',
-  cooldown: 0, castTime: 0.15, recovery: 0.28, range: 22, targeting: 'direction', gain: 2,
+  ...abilityTiming('priest.psalm1'), targeting: 'direction', 
   effects: [{
     type: 'projectile', speed: 34, range: 22, radius: 0.35, visual: 'holy_bolt',
     onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.15 }, school: 'holy', stagger: 3, feel: 'small' }],
   }],
-  comboNext: 'priest.psalm2', comboWindow: 0.9, feel: 'small', tags: ['basic', 'ranged'],
-  vfx: { release: 'bolt_cast', impact: 'holy', anim: 'cast_fwd', color: CANDLE },
+  comboNext: 'priest.psalm2', feel: 'small', tags: ['basic', 'ranged'],
+  vfx: abilityVisual('priest.psalm1'),
 };
 const basic2: AbilityDef = {
   id: 'priest.psalm2', name: 'Answering Spark', icon: '✴️', school: 'holy',
   hudTags: ['single_damage'],
   description: 'A second spark for 17% power. Restores 2 Piety.',
-  cooldown: 0, castTime: 0.15, recovery: 0.28, range: 22, targeting: 'direction', gain: 2,
+  ...abilityTiming('priest.psalm2'), targeting: 'direction', 
   effects: [{
     type: 'projectile', speed: 34, range: 22, radius: 0.35, visual: 'holy_bolt',
     onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.17 }, school: 'holy', stagger: 4, feel: 'small' }],
   }],
-  comboNext: 'priest.psalm3', comboWindow: 0.9, feel: 'small', tags: ['basic', 'ranged'],
-  vfx: { release: 'bolt_cast', impact: 'holy', anim: 'cast_fwd', color: CANDLE },
+  comboNext: 'priest.psalm3', feel: 'small', tags: ['basic', 'ranged'],
+  vfx: abilityVisual('priest.psalm2'),
 };
 const basic3: AbilityDef = {
   id: 'priest.psalm3', name: 'Hymnal Flare', icon: '🔥', school: 'holy',
   hudTags: ['single_damage', 'single_heal'],
   description: 'Finisher: a flare for 30% power that detonates a primed target for another 45% power (refunds 4 Piety), and mends the most wounded ally within 12 m of you for 30% power. Restores 4 Piety.',
-  cooldown: 0, castTime: 0.25, recovery: 0.36, range: 22, targeting: 'direction', gain: 4,
+  ...abilityTiming('priest.psalm3'), targeting: 'direction', 
   effects: [
     {
       type: 'projectile', speed: 38, range: 22, radius: 0.45, visual: 'holy_bolt',
@@ -88,14 +89,14 @@ const basic3: AbilityDef = {
     { type: 'custom', id: 'priest.mend_lowest', params: { radius: 12, power: 0.3 } },
   ],
   feel: 'medium', tags: ['basic', 'ranged', 'finisher', 'detonator', 'heal'],
-  vfx: { cast: 'prayer', release: 'smite', impact: 'holy', anim: 'cast_fwd', color: CANDLE },
+  vfx: abilityVisual('priest.psalm3'),
 };
 
 const hush: AbilityDef = {
   id: 'priest.hush', name: 'Word of Stillness', icon: '🤫', school: 'holy',
   hudTags: ['silence', 'interrupt', 'single_damage'],
   description: 'Speak a word that flies 20 m: 45% power, interrupts casts (3 s lockout), silences for 2.5 s and Marks the target (takes 8% more damage, primed for detonation). Restores 6 Piety.',
-  cooldown: 10, castTime: 0.12, recovery: 0.3, range: 20, targeting: 'direction', gain: 6,
+  ...abilityTiming('priest.hush'), targeting: 'direction', 
   effects: [{
     type: 'projectile', speed: 48, range: 20, radius: 0.5, homing: 10, visual: 'holy_bolt',
     onHit: [
@@ -106,51 +107,51 @@ const hush: AbilityDef = {
     ],
   }],
   feel: 'medium', tags: ['heavy', 'ranged', 'interrupt', 'primer'],
-  vfx: { cast: 'sigil_hand', release: 'bolt_cast', impact: 'holy', anim: 'cast_fwd', color: LILAC },
+  vfx: abilityVisual('priest.hush'),
 };
 
 const prayer: AbilityDef = {
   id: 'priest.prayer', name: 'Graven Prayer', icon: '🙏', school: 'holy',
   hudTags: ['single_heal'],
   description: 'Pray over the ally you target (or the most hurt ally in range, you included) for 0.8 s, then heal them for 280% power. Costs 30 Piety.',
-  cooldown: 0, cost: 30, castTime: 0.8, recovery: 0.2, range: 25, targeting: 'ally', moveMult: 0.5,
+  ...abilityTiming('priest.prayer'), targeting: 'ally', 
   effects: [{ type: 'heal', shape: { kind: 'target' }, amount: { power: 2.8 }, feel: 'medium' }],
   feel: 'medium', tags: ['heal', 'single-target', 'ranged'],
-  vfx: { cast: 'prayer', release: 'heal_burst', impact: 'heal', anim: 'channel', color: CANDLE },
+  vfx: abilityVisual('priest.prayer'),
 };
 
 const rite: AbilityDef = {
   id: 'priest.rite', name: 'Tending Rite', icon: '🌿', school: 'holy',
   hudTags: ['single_heal', 'cleanse'],
   description: 'Instantly bless an ally (or the most hurt ally): heal 35% power, then Tended restores 20% power every second for 10 s; removes 1 harmful effect. Costs 14 Piety.',
-  cooldown: 4, cost: 14, castTime: 0, recovery: 0.25, range: 25, targeting: 'ally',
+  ...abilityTiming('priest.rite'), targeting: 'ally',
   effects: [
     { type: 'heal', shape: { kind: 'target' }, amount: { power: 0.35 }, feel: 'small' },
     { type: 'status', shape: { kind: 'target' }, affects: 'allies', status: 'st.priest.tended' },
     { type: 'cleanse', shape: { kind: 'target' }, count: 1 },
   ],
   feel: 'small', tags: ['heal', 'hot', 'cleanse', 'single-target', 'ranged'],
-  vfx: { cast: 'sigil_hand', release: 'heal_burst', impact: 'heal', anim: 'cast_fwd', color: 0xbfffd0 },
+  vfx: abilityVisual('priest.rite'),
 };
 
 const mantle: AbilityDef = {
   id: 'priest.mantle', name: 'Votive Mantle', icon: '🧣', school: 'holy',
   hudTags: ['shield', 'single_heal'],
   description: 'Wrap an ally (or the most hurt ally) in a mantle that absorbs 160% power of damage for 10 s; when the mantle fades it heals them for 50% power. 2 charges. Costs 18 Piety.',
-  cooldown: 10, charges: 2, cost: 18, castTime: 0, recovery: 0.2, range: 25, targeting: 'ally',
+  ...abilityTiming('priest.mantle'), targeting: 'ally',
   effects: [
     { type: 'shield', shape: { kind: 'target' }, amount: { power: 1.6 }, duration: 10 },
     { type: 'status', shape: { kind: 'target' }, affects: 'allies', status: 'st.priest.mantle' },
   ],
   feel: 'small', tags: ['defensive', 'shield', 'single-target', 'ranged'],
-  vfx: { release: 'buff_aura', impact: 'holy', anim: 'cast_fwd', color: LILAC },
+  vfx: abilityVisual('priest.mantle'),
 };
 
 const ult: AbilityDef = {
   id: 'priest.ult', name: 'Undying Canticle', icon: '🎶', school: 'holy',
   hudTags: ['revive', 'group_heal'],
   description: 'Raise every fallen ally within 20 m with 40% health and heal all allies within 20 m for 100% power, then sing for 4 s, healing them for 45% power every second.',
-  cooldown: 90, castTime: 0.6, recovery: 0.4, range: 20, targeting: 'none', moveMult: 0.4,
+  ...abilityTiming('priest.ult'), targeting: 'none', 
   channel: { duration: 4, interval: 1 },
   effects: [
     { type: 'revive', shape: { kind: 'circle', radius: 20 }, hpPct: 0.4 },
@@ -158,17 +159,17 @@ const ult: AbilityDef = {
   ],
   channelEffects: [{ type: 'heal', shape: { kind: 'circle', radius: 20 }, amount: { power: 0.45 }, feel: 'small' }],
   feel: 'large', tags: ['ultimate', 'heal', 'revive', 'aoe', 'channel'],
-  vfx: { cast: 'prayer', release: 'hallow', impact: 'heal', anim: 'channel', color: CANDLE },
+  vfx: abilityVisual('priest.ult'),
 };
 
 const dodge: AbilityDef = {
   id: 'priest.glide', name: 'Drifting Step', icon: '🕊️', school: 'holy',
   hudTags: ['mobility'],
   description: 'Drift 6 m in your move direction, untouchable in transit. 2 charges.',
-  cooldown: 6, charges: 2, castTime: 0, recovery: 0.15, range: 6, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
+  ...abilityTiming('priest.glide'), targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 6, duration: 0.16, direction: 'move', iframes: true, through: true }],
   feel: 'small', tags: ['dodge', 'mobility'],
-  vfx: { release: 'blink', anim: 'cast_up', color: LILAC },
+  vfx: abilityVisual('priest.glide'),
 };
 
 export const PRIEST_ABILITIES: AbilityDef[] = [basic1, basic2, basic3, hush, prayer, rite, mantle, ult, dodge];

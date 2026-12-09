@@ -1,3 +1,4 @@
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 import {paladinSpecs,palSpecStatuses,palSpecAbilities,palSpecEffects} from './specs/paladin';
 /**
  * Paladin: the second tank. A hammer-and-shield warden who holds the line by outlasting it: every hammer blow that
@@ -57,39 +58,39 @@ const basic1: AbilityDef = {
   id: 'pal.toll1', name: 'Tolling Swing', icon: '🔨', school: 'physical',
   hudTags: ['aoe_damage', 'damage_reduction'],
   description: 'Swing the hammer through enemies in front for 12% power. Builds 6 Fervor; a hit adds a stack of Ringing Guard (4% less damage taken each, up to 3).',
-  cooldown: 0, castTime: 0.12, recovery: 0.3, range: 3, targeting: 'direction', gain: 6,
+  ...abilityTiming('pal.toll1'), targeting: 'direction', 
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 3, arcDeg: 110 }, amount: { power: 0.12 }, stagger: 6, feel: 'small', onHit: [GUARD] }],
-  comboNext: 'pal.toll2', comboWindow: 0.9, feel: 'small', tags: ['basic', 'melee'],
-  vfx: { release: 'slash_arc', impact: 'spark', anim: 'swing_r', color: GILT_BRIGHT },
+  comboNext: 'pal.toll2', feel: 'small', tags: ['basic', 'melee'],
+  vfx: abilityVisual('pal.toll1'),
 };
 const basic2: AbilityDef = {
   id: 'pal.toll2', name: 'Return Toll', icon: '🔨', school: 'physical',
   hudTags: ['aoe_damage', 'damage_reduction'],
   description: 'Bring the hammer back across for 14% power. Builds 6 Fervor; a hit adds a stack of Ringing Guard.',
-  cooldown: 0, castTime: 0.12, recovery: 0.3, range: 3, targeting: 'direction', gain: 6,
+  ...abilityTiming('pal.toll2'), targeting: 'direction', 
   effects: [{ type: 'damage', shape: { kind: 'cone', range: 3, arcDeg: 110 }, amount: { power: 0.14 }, stagger: 8, feel: 'small', onHit: [GUARD] }],
-  comboNext: 'pal.toll3', comboWindow: 0.9, feel: 'small', tags: ['basic', 'melee'],
-  vfx: { release: 'slash_arc', impact: 'spark', anim: 'swing_l', color: GILT_BRIGHT },
+  comboNext: 'pal.toll3', feel: 'small', tags: ['basic', 'melee'],
+  vfx: abilityVisual('pal.toll2'),
 };
 const basic3: AbilityDef = {
   id: 'pal.toll3', name: 'Sanctus Knell', icon: '🔔', school: 'holy',
   hudTags: ['aoe_damage', 'damage_reduction', 'single_heal'],
   description: 'Finisher: an overhead knell for 25% power; each enemy hit heals you for 1.5% of your max health, adds a stack of Ringing Guard and is Marked (takes 8% more damage, primed for detonation). Builds 12 Fervor.',
-  cooldown: 0, castTime: 0.22, recovery: 0.42, range: 3.2, targeting: 'direction', gain: 12,
+  ...abilityTiming('pal.toll3'), targeting: 'direction', 
   effects: [{
     type: 'damage', shape: { kind: 'cone', range: 3.2, arcDeg: 120 }, amount: { power: 0.25 }, school: 'holy', stagger: 22, knockback: 0.6, feel: 'medium',
     onHit: [GUARD, { type: 'heal', affects: 'self', shape: { kind: 'target' }, amount: { casterMaxHpPct: 0.015 } }, { type: 'status', status: 'st.marked' }],
   }],
   // the Mark is the paladin's steady primer for the party's detonators (Overrule is held for casts)
   feel: 'medium', tags: ['basic', 'melee', 'finisher', 'heal', 'primer'],
-  vfx: { cast: 'weapon_glow', release: 'smite', impact: 'holy', anim: 'overhead', color: GILT },
+  vfx: abilityVisual('pal.toll3'),
 };
 
 const censure: AbilityDef = {
   id: 'pal.censure', name: 'Overrule', icon: '🛡️', school: 'physical',
   hudTags: ['interrupt', 'crowd_control', 'aoe_damage'],
   description: 'Slam the shield into enemies in front for 50% power: interrupts casts (3 s lockout), stuns for 1 s and leaves them Cracked (15% less armor, primed for detonation). Builds 10 Fervor.',
-  cooldown: 9, castTime: 0.2, recovery: 0.35, range: 3.2, targeting: 'direction', gain: 10,
+  ...abilityTiming('pal.censure'), targeting: 'direction', 
   telegraph: { kind: 'cone', range: 3.2, arcDeg: 80 },
   effects: [
     { type: 'interrupt', shape: { kind: 'cone', range: 3.2, arcDeg: 80 }, lockout: 3 },
@@ -99,14 +100,14 @@ const censure: AbilityDef = {
     },
   ],
   feel: 'large', tags: ['heavy', 'melee', 'interrupt', 'primer'],
-  vfx: { cast: 'weapon_glow', release: 'thrust', impact: 'burst', anim: 'shield_bash', color: GILT },
+  vfx: abilityVisual('pal.censure'),
 };
 
 const writ: AbilityDef = {
   id: 'pal.writ', name: 'Writ of Summons', icon: '⚒️', school: 'holy',
   hudTags: ['taunt', 'single_damage'],
   description: 'Hurl the hammer up to 18 m: 40% power with five times the threat, taunts the enemy hit for 4 s, and detonates a primed target for another 60% power (refunds 8 Fervor). Builds 8 Fervor.',
-  cooldown: 8, castTime: 0.15, recovery: 0.3, range: 18, targeting: 'direction', gain: 8,
+  ...abilityTiming('pal.writ'), targeting: 'direction', 
   effects: [{
     type: 'projectile', speed: 30, range: 18, radius: 0.5, homing: 6, visual: 'hammer',
     onHit: [
@@ -119,14 +120,14 @@ const writ: AbilityDef = {
     ],
   }],
   feel: 'medium', tags: ['ranged', 'taunt', 'threat', 'detonator'],
-  vfx: { cast: 'weapon_glow', release: 'hammer_throw', impact: 'holy', anim: 'shoot', color: GILT_BRIGHT },
+  vfx: abilityVisual('pal.writ'),
 };
 
 const stand: AbilityDef = {
   id: 'pal.stand', name: 'Sworn Ground', icon: '✨', school: 'holy',
   hudTags: ['group_taunt', 'aoe_damage', 'group_heal'],
   description: 'Hallow the ground within 7 m of you for 6 s: taunts enemies inside for as long as they stay (the hold lapses about a second after they leave or the ground fades), burns them for 20% power at once and 8% power every second with triple threat, and heals allies inside for 10% power every second. Builds 10 Fervor.',
-  cooldown: 14, castTime: 0.15, recovery: 0.3, range: 7, targeting: 'none', gain: 10,
+  ...abilityTiming('pal.stand'), targeting: 'none', 
   telegraph: { kind: 'circle', radius: 7 },
   effects: [
     // the ground ticks as it is laid and every second after; each tick renews a 1.2 s taunt (a re-applied status takes
@@ -143,27 +144,27 @@ const stand: AbilityDef = {
     },
   ],
   feel: 'medium', tags: ['taunt', 'aoe', 'threat', 'zone'],
-  vfx: { cast: 'ground_rune', release: 'hallow', impact: 'holy', anim: 'slam', color: GILT },
+  vfx: abilityVisual('pal.stand'),
 };
 
 const unbowed: AbilityDef = {
   id: 'pal.unbowed', name: 'Unbowed', icon: '🛡️', school: 'holy',
   hudTags: ['damage_reduction', 'single_heal'],
   description: 'Brace behind the shield: take 50% less damage and gain 150 poise for 5 s, and heal 8% of your max health. Costs 25 Fervor.',
-  cooldown: 18, cost: 25, castTime: 0, recovery: 0.2, range: 0, targeting: 'none',
+  ...abilityTiming('pal.unbowed'), targeting: 'none',
   effects: [
     { type: 'status', affects: 'self', status: 'st.pal.unbowed' },
     { type: 'heal', affects: 'self', shape: { kind: 'target' }, amount: { casterMaxHpPct: 0.08 }, feel: 'small' },
   ],
   feel: 'medium', tags: ['defensive', 'buff', 'heal'],
-  vfx: { release: 'buff_aura', impact: 'holy', anim: 'shield_bash', color: GILT_BRIGHT },
+  vfx: abilityVisual('pal.unbowed'),
 };
 
 const ult: AbilityDef = {
   id: 'pal.ult', name: 'Last Rampart', icon: '🏰', school: 'holy',
   hudTags: ['group_shield', 'group_taunt', 'aoe_damage'],
   description: 'Plant your oath: you are untouchable for 2.5 s and heal 20% of your max health, allies within 10 m (you included) gain a shield worth 12% of your max health for 8 s, and enemies within 10 m take 80% power and are taunted for 4 s.',
-  cooldown: 75, castTime: 0.3, recovery: 0.45, range: 10, targeting: 'none',
+  ...abilityTiming('pal.ult'), targeting: 'none',
   telegraph: { kind: 'circle', radius: 10 },
   effects: [
     { type: 'status', affects: 'self', status: 'st.pal.rampart' },
@@ -174,17 +175,17 @@ const ult: AbilityDef = {
   ],
   // 'defensive' lets the AI also reach for it when the paladin itself is about to fall
   feel: 'large', tags: ['ultimate', 'defensive', 'taunt', 'aoe', 'party'],
-  vfx: { cast: 'ground_rune', release: 'hallow', impact: 'holy', anim: 'slam', color: GILT_BRIGHT },
+  vfx: abilityVisual('pal.ult'),
 };
 
 const dodge: AbilityDef = {
   id: 'pal.step', name: 'Shieldstep', icon: '💨', school: 'physical',
   hudTags: ['mobility', 'damage_reduction'],
   description: 'Step 4.5 m behind the shield in your move direction, untouchable while moving, and gain a stack of Ringing Guard. 2 charges.',
-  cooldown: 6, charges: 2, castTime: 0, recovery: 0.15, range: 4.5, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
+  ...abilityTiming('pal.step'), targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 4.5, duration: 0.2, direction: 'move', iframes: true, through: false, onArrive: [GUARD] }],
   feel: 'small', tags: ['dodge', 'mobility'],
-  vfx: { release: 'none', anim: 'shield_bash', color: GILT },
+  vfx: abilityVisual('pal.step'),
 };
 
 export const PALADIN_ABILITIES: AbilityDef[] = [basic1, basic2, basic3, censure, writ, stand, unbowed, ult, dodge];

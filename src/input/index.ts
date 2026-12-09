@@ -65,6 +65,7 @@ export class Input implements IInput {
   private readonly mouseSlots = new Set<SlotKey>();
   private readonly padSlots = new Set<SlotKey>();
   private readonly pressed: SlotKey[] = [];
+  private readonly slotEdges: NonNullable<ControlState['slotEdges']> = [];
   private lookX = 0;
   private lookY = 0;
   private zoom = 0;
@@ -202,8 +203,9 @@ export class Input implements IInput {
     if (e.repeat) return;
     if (isMove(action)) this.moveOrder[action] = ++this.order;
     else if (isSlot(action)) {
+      const held=this.slotHeld(action);
       this.keySlots.set(action, (this.keySlots.get(action) ?? 0) + 1);
-      this.press(action);
+      if (!held) this.press(action);
     } else if (action === 'jump') this.jump=true;
     else if (action === 'lockTarget') this.lockTarget = true;
     else if (action === 'tallyView') this.tallyAction = 'view';
@@ -216,9 +218,11 @@ export class Input implements IInput {
   private release1(action: Action): void {
     if (isMove(action)) this.moveOrder[action] = 0;
     else if (isSlot(action)) {
+      const held=this.keySlots.has(action);
       const n = (this.keySlots.get(action) ?? 0) - 1;
       if (n > 0) this.keySlots.set(action, n);
       else this.keySlots.delete(action);
+      if (held && !this.slotHeld(action)) this.edge(action,false);
     }
   }
 
@@ -230,13 +234,13 @@ export class Input implements IInput {
       this.onKey({code:'Mouse'+e.button,preventDefault:()=>e.preventDefault()} as KeyboardEvent,down);return;
     }
     if (!down) {
-      this.mouseSlots.delete(slot);
+      if (this.mouseSlots.delete(slot) && !this.slotHeld(slot)) this.edge(slot,false);
       return;
     }
     if (!this.locked()) return;
     e.preventDefault();
     this.lastDevice = 'kbm';
-    if (!this.mouseSlots.has(slot)) this.press(slot);
+    if (!this.slotHeld(slot)) this.press(slot);
     this.mouseSlots.add(slot);
   }
 
@@ -256,10 +260,20 @@ export class Input implements IInput {
   }
 
   private press(slot: SlotKey): void {
+    this.edge(slot,true);
     if (!this.pressed.includes(slot)) this.pressed.push(slot);
   }
 
+  private slotHeld(slot:SlotKey) {
+    return this.keySlots.has(slot) || this.mouseSlots.has(slot) || this.padSlots.has(slot);
+  }
+
+  private edge(slot:SlotKey, down:boolean) {
+    this.slotEdges.push({slot,down,dx:this.lookX,dy:this.lookY});
+  }
+
   private resetHeld(): void {
+    this.slotEdges.length = this.pressed.length = 0;
     this.moveOrder.forward = this.moveOrder.back = this.moveOrder.left = this.moveOrder.right = 0;
     this.keySlots.clear();
     this.mouseSlots.clear();
@@ -267,6 +281,7 @@ export class Input implements IInput {
   }
 
   private clearEdges(): void {
+    this.slotEdges.length = 0;
     this.pressed.length = 0;
     this.lookX = this.lookY = this.zoom = 0;
     this.jump=this.pause = this.lockTarget = this.interact = false;
@@ -287,8 +302,8 @@ export class Input implements IInput {
         break;
       }
     }
-    this.padSlots.clear();
     if (!pad) {
+      this.padSlots.clear();
       this.padPrev.length = 0;
       return { x: 0, y: 0 };
     }
@@ -308,8 +323,11 @@ export class Input implements IInput {
       }
       if (!this.padEngaged && !(down && !was)) continue;
       if (isSlot(action)) {
+        const held=this.slotHeld(action);
         if (down) this.padSlots.add(action);
-        if (down && !was && this.padEngaged) this.press(action);
+        else this.padSlots.delete(action);
+        if (down && !was && this.padEngaged && !held) this.press(action);
+        if (!down && was && held && !this.slotHeld(action)) this.edge(action,false);
       } else if (down && !was && this.padEngaged) {
         if(action==='jump')this.jump=true;
         if (action === 'lockTarget') this.lockTarget = true;
@@ -360,6 +378,7 @@ export class Input implements IInput {
       moveY: my,
       held,
       pressed: this.active ? this.pressed.slice() : [],
+      slotEdges: this.active ? this.slotEdges.slice() : [],
       lookX: this.lookX,
       lookY: this.lookY,
       zoom: Math.max(-5, Math.min(5, this.zoom)),

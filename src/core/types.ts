@@ -602,6 +602,8 @@ export const SLOT_KEYS: readonly HeritageSlot[] = ['basic', 'heavy', 'a1', 'a2',
 
 /** what an entity wants to do this tick — written by input (player) or a Brain (AI), consumed by the sim */
 export interface Intent {
+  /** Explicit ground casts keep their confirmed point while waiting in the input buffer. */
+  placements?: { abilityId: string; point: Vec2 }[];
   interact?: boolean;
   jump?:boolean;
   /** world-space move direction, length 0..1 */
@@ -1022,7 +1024,7 @@ export type UseCheck = 'ok' | 'cooldown' | 'cost' | 'busy' | 'cc' | 'range' | 'n
 
 // ───────────────────────────── world API ─────────────────────────────
 
-export interface AimInput { yaw?: number; point?: Vec2 | null; targetId?: number | null }
+export interface AimInput { placement?: boolean; yaw?: number; point?: Vec2 | null; targetId?: number | null }
 export type TallySignal =
   | { type: 'damage'; srcId: number | null; targetId: number; dealt: number; absorbed: number; overkill: number; crit: boolean; killed: boolean; abilityId?: string; statusId?: string; absorbs?: { srcId: number | null; abilityId?: string; amount: number }[] }
   | { type: 'heal'; srcId: number | null; targetId: number; healed: number; overheal: number; crit: boolean; hot?: boolean; abilityId?: string; statusId?: string }
@@ -1673,6 +1675,7 @@ export type InputAction = 'move' | 'look' | 'zoom' | 'lockTarget' | 'pause' | 'j
 
 /** raw per-frame control state gathered by the input module */
 export interface ControlState {
+  slotEdges?: {slot: SlotKey; down: boolean; dx: number; dy: number}[];
   jump?:boolean;
   tallyAction?: 'view' | 'next' | 'previous' | 'span';
   /** camera-relative: x = strafe right (+1) / left (−1), y = forward (+1) / back (−1) */
@@ -1736,6 +1739,7 @@ export interface LookStatus {
 }
 
 export interface IView {
+  setGroundPreview?(shape: ResolvedShape | null): void;
   showLoot?(items:readonly Item[]):void;
   /** create renderer, scene, camera rig, post-processing */
   init(canvas: HTMLCanvasElement, settings: Settings): void;

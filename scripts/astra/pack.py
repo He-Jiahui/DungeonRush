@@ -2,13 +2,14 @@
 
     uv run --no-project --with pillow==12.3.0 python scripts/astra/pack.py
 
-The source library is an immutable production archive. Only images in the runtime catalog ship.
+The baker uses the archived full-quality PNGs. Only images in the runtime catalog ship.
 """
 from hashlib import sha256
 from io import BytesIO
 import argparse
 from pathlib import Path
 import json
+import subprocess
 from PIL import Image
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -18,7 +19,8 @@ SOURCE = Path('assets/generated/astra')
 OUT = Path('public/astra')
 META = Path('assets/astra-runtime')
 SNAPSHOT = '796135612fdf1339d1d1723584871a536babac82'
-entries = {e['path']: e for e in json.loads((SOURCE / 'MANIFEST.json').read_text())}
+ARCHIVE_COMMIT = 'e112e0c0d931ec0a48483b62903f87efbc6b054f'
+entries = {e['path']: e for e in json.loads((SOURCE / 'MANIFEST.json').read_text(encoding='utf-8'))}
 successor = {e['replaces']: e['path'] for e in entries.values() if e.get('replaces')}
 assert len(successor) == sum(bool(e.get('replaces')) for e in entries.values())
 catalog, provenance = {}, {}
@@ -27,7 +29,7 @@ META.mkdir(parents=True, exist_ok=True)
 
 
 def current(stem):
-    path = str(SOURCE / (stem + '.png'))
+    path = (SOURCE / (stem + '.png')).as_posix()
     seen = set()
     while path in successor:
         assert path not in seen, path
@@ -39,6 +41,14 @@ def current(stem):
 def emit(key, e, size, crop=None, quality=80):
     assert key not in catalog and e['path'] not in successor, key
     raw = (source_root / e['path']).read_bytes()
+    if 'checkout_sha256' in e and sha256(raw).hexdigest() == e['checkout_sha256']:
+        archive = subprocess.run(
+            ['git', '-C', str(source_root), 'cat-file', 'blob', f"{ARCHIVE_COMMIT}:{e['path']}"],
+            capture_output=True,
+        )
+        if archive.returncode:
+            raise RuntimeError(f'Baking {key} requires Git history at {ARCHIVE_COMMIT} or --source-root pointing to the original PNGs.')
+        raw = archive.stdout
     assert sha256(raw).hexdigest() == e['sha256'], e['path']
     with Image.open(BytesIO(raw)) as original:
         image = original.convert('RGB')

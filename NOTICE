@@ -135,6 +135,20 @@ MIT-codevember-2026.txt, Apache-2.0-rapier3d-compat.txt (if present).
 
 DungeonRush UI icon atlases
 --------------------------
+DungeonRush continues to ship and use its original UI, class, equipment, skill and
+status icon atlases, portraits and scene textures. The following baked geometry and
+motion resources are independent of that artwork.
+
+- src/art/youming-bodies.json and shrine-props.json are bind-pose geometry derived
+  from the supplied local Lampbearer reference (index.html, youming theme).
+  The offline generators are under scripts/scene-bake. Its combat, save system and
+  extraction progression are not included in the game.
+- src/art/vale-creatures.json uses the shard mesh and formation definitions from
+  Unsung Vale, src/game/enemies.js. See section 4 and LICENSES/MIT-unsung-vale.txt.
+- src/art/locomotion.json contains lower-body animation samples retargeted from
+  Walk.fbx and Run.fbx in SoldierThirdPersonThreeJS at 814a563. Original motions:
+  Mixamo, credited by the source project. Runtime/root movement is DungeonRush's.
+
 Combat, equipment and character illustrations are original AI-generated art made
 with Astra via Niuma from DungeonRush's written content. Per-icon descriptions,
 source cells and generation instructions are recorded in assets/icons/PROVENANCE.json

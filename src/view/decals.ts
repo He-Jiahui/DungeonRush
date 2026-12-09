@@ -1068,6 +1068,7 @@ export class DecalPool {
 
   private readonly slots: DecalSlot[] = [];
   private used = 0;
+  private attached = 0;
   private readonly geo = new THREE.PlaneGeometry(1, 1);
   private readonly base: THREE.ShaderMaterial;
   /** floor height lookup of the bound layout (decals are placed on it) */
@@ -1080,7 +1081,7 @@ export class DecalPool {
   private readonly entries: ConformEntry[] = [];
   /** the layout the kept patches were built for */
   private entriesFor: DungeonLayout | null = null;
-  constructor(parent: THREE.Object3D, capacity: number, time: THREE.IUniform) {
+  constructor(private readonly parent: THREE.Object3D, capacity: number, time: THREE.IUniform) {
     this.base = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -1123,7 +1124,6 @@ export class DecalPool {
     for (let i = 0; i < capacity; i++) {
       const s = new DecalSlot(this.geo, this.base, time, this);
       this.slots.push(s);
-      parent.add(s.mesh);
     }
   }
   begin(): void {
@@ -1179,10 +1179,20 @@ export class DecalPool {
     return pick;
   }
   next(): DecalSlot | null {
-    return this.used < this.slots.length ? this.slots[this.used++] : null;
+    if (this.used >= this.slots.length) return null;
+    const slot = this.slots[this.used++];
+    if (this.used > this.attached) {
+      this.parent.add(slot.mesh);
+      this.attached = this.used;
+    }
+    return slot;
   }
   end(): void {
-    for (let i = this.used; i < this.slots.length; i++) this.slots[i].mesh.visible = false;
+    while (this.attached > this.used) {
+      const mesh = this.slots[--this.attached].mesh;
+      mesh.visible = false;
+      mesh.removeFromParent();
+    }
   }
   /** show every look once so all program variants compile before play */
   warm(): void {

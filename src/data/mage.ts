@@ -1,3 +1,4 @@
+import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 import * as variants from './specs/mage';
 /**
  * Mage — a ranged glyph-caster for the damage seat. Fights from 16–22 m and writes every strike in the air first:
@@ -24,37 +25,37 @@ const bolt1: AbilityDef = {
   id: 'mage.bolt1', name: 'Quill Bolt', icon: '🖋️', school: 'arcane',
   hudTags: ['single_damage'],
   description: 'Write a bolt in the air and loose it at up to 24 m for 25% power. Restores 3 Ink.',
-  cooldown: 0, castTime: 0.22, recovery: 0.26, range: 24, targeting: 'direction', gain: 3, moveMult: 0.7,
+  ...abilityTiming('mage.bolt1'), targeting: 'direction',  
   effects: [{
     type: 'projectile', speed: 34, range: 24, radius: 0.35, visual: 'arcane_bolt',
     onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.25 }, school: 'arcane', stagger: 3, feel: 'small' }],
   }],
-  comboNext: 'mage.bolt2', comboWindow: 1, feel: 'small', tags: ['basic', 'ranged'],
-  vfx: { cast: 'sigil_hand', release: 'bolt_cast', impact: 'burst', anim: 'cast_fwd', color: STARLIGHT },
+  comboNext: 'mage.bolt2', feel: 'small', tags: ['basic', 'ranged'],
+  vfx: abilityVisual('mage.bolt1'),
 };
 const bolt2: AbilityDef = {
   id: 'mage.bolt2', name: 'Crossed Quill', icon: '🖋️', school: 'arcane',
   hudTags: ['single_damage'],
   description: 'A second, crossing bolt at up to 24 m for 27% power. Restores 3 Ink.',
-  cooldown: 0, castTime: 0.22, recovery: 0.26, range: 24, targeting: 'direction', gain: 3, moveMult: 0.7,
+  ...abilityTiming('mage.bolt2'), targeting: 'direction',  
   effects: [{
     type: 'projectile', speed: 34, range: 24, radius: 0.35, visual: 'arcane_bolt',
     onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.27 }, school: 'arcane', stagger: 4, feel: 'small' }],
   }],
-  comboNext: 'mage.bolt3', comboWindow: 1, feel: 'small', tags: ['basic', 'ranged'],
-  vfx: { cast: 'sigil_hand', release: 'bolt_cast', impact: 'burst', anim: 'cast_fwd', color: STARLIGHT },
+  comboNext: 'mage.bolt3', feel: 'small', tags: ['basic', 'ranged'],
+  vfx: abilityVisual('mage.bolt2'),
 };
 const bolt3: AbilityDef = {
   id: 'mage.bolt3', name: 'Inkfire Lance', icon: '🔥', school: 'fire',
   hudTags: ['aoe_damage'],
   description: 'Finisher: a burning lance out to 26 m that pierces 2 enemies for 50% power each. Restores 8 Ink.',
-  cooldown: 0, castTime: 0.3, recovery: 0.36, range: 26, targeting: 'direction', gain: 8, moveMult: 0.5,
+  ...abilityTiming('mage.bolt3'), targeting: 'direction',  
   effects: [{
     type: 'projectile', speed: 40, range: 26, radius: 0.5, pierce: 1, visual: 'fire_lance',
     onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.5 }, school: 'fire', stagger: 12, feel: 'medium' }],
   }],
   feel: 'medium', tags: ['basic', 'ranged', 'finisher'],
-  vfx: { cast: 'rune_circle', release: 'bolt_cast', impact: 'fire', anim: 'cast_fwd', color: CINDER },
+  vfx: abilityVisual('mage.bolt3'),
 };
 
 // ───────── heavy: the charged nuke that detonates primers ─────────
@@ -64,7 +65,7 @@ const lodestar: AbilityDef = {
   hudTags: ['single_damage'],
   description: 'Charge for 0.9 s, then hurl a star out to 26 m that follows your target: 170% power, and a primed enemy is detonated for another 130% power and refunds 15 Ink. Costs 30 Ink.',
   // a real wind-up (the class's signature commitment): slows you to 30% and is cancelled only by your own dodge
-  cooldown: 7, cost: 30, castTime: 0.9, recovery: 0.3, range: 26, targeting: 'direction', moveMult: 0.3, tracking: true, telegraph: 'auto',
+  ...abilityTiming('mage.lodestar'), targeting: 'direction', tracking: true, telegraph: 'auto',
   effects: [{
     type: 'projectile', speed: 38, range: 26, radius: 0.6, visual: 'arcane_bolt',
     onHit: [
@@ -76,7 +77,7 @@ const lodestar: AbilityDef = {
     ],
   }],
   feel: 'large', tags: ['heavy', 'ranged', 'detonator', 'charged'],
-  vfx: { cast: 'rune_circle', release: 'bolt_cast', impact: 'burst', anim: 'cast_fwd', color: INDIGO },
+  vfx: abilityVisual('mage.lodestar'),
 };
 
 // ───────── a1: ground frost burst (primer + brief root) ─────────
@@ -85,13 +86,13 @@ const rime: AbilityDef = {
   id: 'mage.rime', name: 'Rime Seal', icon: '❄️', school: 'frost',
   hudTags: ['crowd_control', 'aoe_damage'],
   description: 'Stamp a frost seal on the ground up to 22 m away: 70% power to enemies within 4 m, Chilling them (primed) and rooting them for 1.5 s. Costs 20 Ink.',
-  cooldown: 10, cost: 20, castTime: 0.3, recovery: 0.3, range: 22, targeting: 'ground', telegraph: { kind: 'circle', radius: 4, at: 'aim' },
+  ...abilityTiming('mage.rime'), targeting: 'ground', telegraph: { kind: 'circle', radius: 4, at: 'aim' },
   effects: [{
     type: 'damage', shape: { kind: 'circle', radius: 4, at: 'aim' }, amount: { power: 0.7 }, school: 'frost', stagger: 15, feel: 'medium',
     onHit: [{ type: 'status', status: 'st.chilled' }, { type: 'status', status: ST_ROOT }],
   }],
   feel: 'medium', tags: ['ranged', 'aoe', 'ground', 'primer', 'control'],
-  vfx: { cast: 'rune_circle', release: 'frost_nova', impact: 'frost', anim: 'cast_up', color: RIME },
+  vfx: abilityVisual('mage.rime'),
 };
 
 // ───────── a2: instant ranged interrupt (primer) ─────────
@@ -100,7 +101,7 @@ const hush: AbilityDef = {
   id: 'mage.hush', name: 'Hushing Arc', icon: '⚡', school: 'storm',
   hudTags: ['interrupt', 'single_damage'],
   description: 'Instantly snap an arc of static along a 24 m line: interrupts every cast it crosses (4 s lockout) and hits the first enemy for 45% power, Shocking it (primed). Restores 10 Ink.',
-  cooldown: 12, castTime: 0, recovery: 0.2, range: 24, targeting: 'direction', gain: 10,
+  ...abilityTiming('mage.hush'), targeting: 'direction', 
   effects: [
     { type: 'interrupt', shape: { kind: 'line', length: 24, width: 1.6 }, lockout: 4 },
     {
@@ -109,7 +110,7 @@ const hush: AbilityDef = {
     },
   ],
   feel: 'medium', tags: ['interrupt', 'ranged', 'primer'],
-  vfx: { release: 'beam', impact: 'storm', anim: 'cast_fwd', color: 0xa8b8ff },
+  vfx: abilityVisual('mage.hush'),
 };
 
 // ───────── a3: delayed, telegraphed ground strike (detonates Chill, then Ignites) ─────────
@@ -118,7 +119,7 @@ const cinderfall: AbilityDef = {
   id: 'mage.cinderfall', name: 'Cinderfall', icon: '☄️', school: 'fire',
   hudTags: ['aoe_damage'],
   description: 'Mark a 5 m star-rune up to 22 m away; 1.5 s later a burning star lands on it for 200% power, shattering Chilled enemies for another 100% power and Igniting everything it hits (primed). Costs 35 Ink.',
-  cooldown: 16, cost: 35, castTime: 0.35, recovery: 0.3, range: 22, targeting: 'ground', telegraph: { kind: 'circle', radius: 5, at: 'aim' },
+  ...abilityTiming('mage.cinderfall'), targeting: 'ground', telegraph: { kind: 'circle', radius: 5, at: 'aim' },
   effects: [{
     type: 'zone', at: 'aim', shape: { kind: 'circle', radius: 5 }, delay: 1.5, duration: 0, visual: 'star_rune',
     onTick: [
@@ -132,7 +133,7 @@ const cinderfall: AbilityDef = {
     ],
   }],
   feel: 'large', tags: ['ranged', 'aoe', 'ground', 'delayed', 'primer', 'detonator'],
-  vfx: { cast: 'rune_circle', release: 'meteor', impact: 'fire', anim: 'cast_up', color: CINDER },
+  vfx: abilityVisual('mage.cinderfall'),
 };
 
 // ───────── ultimate: a channelled barrage of homing glyphs behind a ward ─────────
@@ -141,7 +142,7 @@ const ult: AbilityDef = {
   id: 'mage.ult', name: 'Glyphstorm', icon: '🌌', school: 'arcane',
   hudTags: ['aoe_damage', 'shield'],
   description: 'Ward yourself with a shield of 100% power for 4 s, then channel for 3 s: every 0.25 s a glyph seeks your target and bursts for 38% power on everything within 2.5 m (12 glyphs).',
-  cooldown: 60, castTime: 0.35, recovery: 0.4, range: 24, targeting: 'direction', moveMult: 0.4, tracking: true,
+  ...abilityTiming('mage.ult'), targeting: 'direction', tracking: true,
   channel: { duration: 3, interval: 0.25 },
   effects: [{ type: 'shield', affects: 'self', shape: { kind: 'circle', radius: 0.5 }, amount: { power: 1 }, duration: 4 }],
   channelEffects: [{
@@ -149,7 +150,7 @@ const ult: AbilityDef = {
     onHit: [{ type: 'damage', shape: { kind: 'circle', radius: 2.5 }, amount: { power: 0.38 }, school: 'arcane', stagger: 6, feel: 'medium' }],
   }],
   feel: 'large', tags: ['ultimate', 'burst', 'ranged', 'aoe'],
-  vfx: { cast: 'rune_circle', release: 'bolt_cast', impact: 'burst', anim: 'channel', color: INDIGO },
+  vfx: abilityVisual('mage.ult'),
 };
 
 // ───────── dodge: a short teleport ─────────
@@ -158,10 +159,10 @@ const dodge: AbilityDef = {
   id: 'mage.fold', name: 'Fold Step', icon: '🌀', school: 'arcane',
   hudTags: ['mobility'],
   description: 'Fold space and reappear 8 m away in your move direction, untouchable in between. 2 charges.',
-  cooldown: 6, charges: 2, castTime: 0, recovery: 0.15, range: 8, targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
+  ...abilityTiming('mage.fold'), targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [{ type: 'dash', distance: 8, duration: 0.06, direction: 'move', iframes: true, through: true }],
   feel: 'small', tags: ['dodge', 'mobility', 'blink'],
-  vfx: { release: 'blink', anim: 'cast_up', color: STARLIGHT },
+  vfx: abilityVisual('mage.fold'),
 };
 
 export const MAGE_ABILITIES: AbilityDef[] = [bolt1, bolt2, bolt3, lodestar, rime, hush, cinderfall, ult, dodge];

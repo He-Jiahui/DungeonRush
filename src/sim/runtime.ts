@@ -2,6 +2,7 @@ import type { EffectCtx, EffectDef, Entity, ResolvedShape, UseCheck, Vec2 } from
 
 /** a buffered ability request (Intent.use) waiting to become legal */
 export interface PendingRequest {
+  point?: Vec2;
   abilityId: string;
   age: number;
   last: UseCheck;
@@ -29,6 +30,7 @@ export interface ShieldInstance {
 
 /** per-entity simulation state that is not part of the shared Entity contract */
 export interface EntityRuntime {
+  fixedPlacement?: boolean;
   circuit?:{origin:Vec2;visited:Set<number>};
   castSnapshot?:{def:import('../core/types').AbilityDef;potency:number;echo?:number};
   jumpCooldown:number; jumpBuffer:number;
