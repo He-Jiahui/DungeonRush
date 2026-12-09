@@ -1,3 +1,4 @@
+import {foePresentation, poseSourceFoe, sourceFoe, sourceFocus} from './greywolf-foes';
 import * as THREE from 'three';
 import { sharedLibrary, type Costume, type SourceGfx, type SourceLevel, type SourceRig } from '../../../assets/greywolf/library';
 import { maps, buildMap } from '../../../assets/greywolf/maps.js';
@@ -10,21 +11,15 @@ const existing:Record<string,[Costume,string]>={
   'dg.steppe':['classic','outpost'], 'dg.tallowgate':['classic','courtyard'], 'dg.emberfall':['classic','sunken_bell_mine'],
   'dg.crags':['youming','huangquan'], 'dg.reliquary':['youming','huangquan'], 'dg.moonwake':['youming','yanluo'],
 };
-const enemies:Record<string,string>={'mob.range.quintain':'dummy','mob.moon.bowman':'archer','mob.town.watch.boltman':'archer','mob.town.watch.liveryman':'guard'};
-function character(e:ReplicatedEntity) {
-  const weapon=e.visual.weapon;
-  if(e.classKey==='tank' && weapon==='shield_sword')return 'warrior';
-  if((e.classKey==='hawkreeve'||e.classKey==='snarewright') && weapon==='bow')return 'ranger';
-  if(e.classKey==='mage' && weapon==='staff')return 'mage';
-  return enemies[e.defId];
-}
-
 /** The donor draws its world in its own coordinate system. Replicas arrive in dungeon coordinates. */
 export class GreyWolfScene {
   readonly gfx:SourceGfx;
   readonly camera:GreyWolfCamera;
   private readonly syncDoors?:()=>void;
   private readonly library;
+  private readonly dungeonId:string;
+  private readonly costume:Costume;
+  private caveBoss:'cave_troll'|'cyclops'='cave_troll';
   private readonly model=new Map<ActorView,SourceRig>();
   private readonly level?:SourceLevel;
   private readonly fittings?:THREE.Group;
@@ -32,11 +27,14 @@ export class GreyWolfScene {
   constructor(private readonly content:THREE.Scene,renderer:THREE.WebGLRenderer,layout:DungeonLayout,quality:Settings['quality']) {
     const map=maps.find(m=>'gw.'+m.id===layout.dungeonId);
     const [theme,env]=existing[layout.dungeonId] ?? [map?.theme==='youming'?'youming':'classic','outpost'];
+    this.dungeonId=layout.dungeonId;this.costume=theme;
     this.library=sharedLibrary(theme);
     const gfx=this.gfx=this.library.createGfx({canvas:renderer.domElement,renderer,quality});
     if(map) {
       const level:SourceLevel=buildMap(this.library,gfx,map);
       this.level=level;
+      const boss=level.pickPosts?.(()=>.5,8,undefined,new Set(['cave_troll','cyclops'])).find(p=>p.post.asset==='cave_troll'||p.post.asset==='cyclops');
+      if(boss?.post.asset==='cyclops')this.caveBoss='cyclops';
       this.offset.set(Math.floor(level.bounds.min[0])-1,0,Math.floor(level.bounds.min[2])-1);
       const physics=this.library.createPhysics({heightAt:level.heightAt,colliders:level.colliders,bounds:level.bounds});
       this.camera=new GreyWolfCamera(this.library,gfx,physics,this.offset);
@@ -77,19 +75,20 @@ export class GreyWolfScene {
       if(!actor)continue;
       let model=this.model.get(actor);
       if(!model) {
-        const look=character(e);
-        if(!look)continue;
-        model=e.classKey ? this.library.createWitcher(this.gfx,{look,seed:e.id}) : this.library.createGoblin(this.gfx,{role:look,seed:e.id});
+        if(e.classKey)continue;
+        const profile=foePresentation(this.dungeonId,this.costume,e.defId,this.caveBoss);
+        if(!profile)continue;
+        model=sourceFoe(this.library,this.gfx,profile,e.id);
+        model.root.name='source-foe:'+('asset' in profile?profile.asset:(profile.form??profile.look??profile.role));
         model.root.rotation.y=Math.PI;
-        model.root.scale.setScalar(actor.tpl.height/model.height);
+        model.root.scale.multiplyScalar(actor.tpl.height/model.height);
         actor.tilt.add(model.root);
-        model.setLoadout({melee:look==='warrior'||look==='guard',bow:look==='ranger'||look==='archer',shield:look==='warrior'||look==='guard'});
+        actor.bindNativeSockets(model.joints,model.root.scale.x,sourceFocus(model,actor.weapon==='bow'||model.role==='archer'));
         this.model.set(actor,model);
       }
       actor.body.visible=false;
       if(actor.glow)actor.glow.visible=false;
-      model.pose(dt,{speed:actor.speed,moveX:actor.side,moveZ:actor.fwd,weapon:actor.weapon==='bow'?'bow':actor.weapon==='staff'?'staff':'sword',draw:actor.charge,flinch:actor.flinch});
-      actor.applyNativeMotion(model.joints,model.root.scale.x);
+      poseSourceFoe(model,actor,e,dt);
     }
     for(const [actor,model] of this.model)if(actors.views.get(actor.id)!==actor){actor.clearNativeMotion();model.dispose();this.model.delete(actor);}
   }

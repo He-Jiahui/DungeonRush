@@ -54143,6 +54143,8 @@ return {
   yardHeight: __m326_world_courtyard_js.yardHeight,
   huangquanHeight: __m241_world_huangquan_js.huangquanHeight,
   yanluoHeight: __m323_world_yanluo_js.yanluoHeight,
+  buildSkeleton: __m74_skeleton_def_js.buildSkeleton,
+  makeCaveEnemyRig: __m47_goblin_cave_population_js.makeCaveEnemyRig,
   createWitcher: __m53_character_js.createWitcher,
   createGoblin: __m53_character_js.createGoblin,
   createKit: __m230_world_kit_js.createKit,

@@ -1,3 +1,4 @@
+import { bindSourceHumanoid } from './scenes/greywolf-skeleton';
 import { BeastMotion, CharacterMotion } from './characterMotion';
 import { artMap, type ArtMap } from './astraTexture';
 import { Disposer } from './util';
@@ -125,13 +126,14 @@ export class ActorView {
     this.scale = Math.max(0.2, finiteOr(e.visual.scale ?? 1, 1));
     this.weapon = e.visual.weapon ?? 'none';
     this.stance = STANCES[this.weapon] ? poseArray(STANCES[this.weapon]) : null;
-    this.bones = tpl.bones.map((b) => {
+    const sourceSkin=tpl.archetype==='humanoid';
+    this.bones = sourceSkin?bindSourceHumanoid(tpl,this.tilt,!!e.classKey):tpl.bones.map((b) => {
       const bone = new THREE.Bone();
       bone.name = b.name;
       bone.position.copy(b.local);
       return bone;
     });
-    tpl.bones.forEach((b, i) => (b.parent >= 0 ? this.bones[b.parent] : this.tilt).add(this.bones[i]));
+    if(!sourceSkin)tpl.bones.forEach((b, i) => (b.parent >= 0 ? this.bones[b.parent] : this.tilt).add(this.bones[i]));
     this.group.add(this.tilt);
     this.skeleton = new THREE.Skeleton(
       this.bones,
@@ -262,6 +264,7 @@ export class ActorView {
     this.flinchZ = -1;
   }
 
+  private nativeFocus?: (out:THREE.Vector3)=>THREE.Vector3|null;
   private nativeRig:{joints:Record<string,THREE.Object3D>;scale:number}|null=null;
   /** Grey Wolf faces -Z in model space. Its parent turns it toward DungeonRush +Z. */
   applyNativeMotion(joints:Record<string,THREE.Object3D>, modelScale:number):void {
@@ -272,13 +275,18 @@ export class ActorView {
       if(joint){const q=this.bones[i+1].quaternion;joint.quaternion.set(-q.x,q.y,-q.z,q.w);}
     }
   }
-  clearNativeMotion():void {this.nativeRig=null;}
+  bindNativeSockets(joints:Record<string,THREE.Object3D>,scale:number,focus?:(out:THREE.Vector3)=>THREE.Vector3|null):void {
+    this.nativeFocus=focus;
+    if(this.nativeRig?.joints!==joints)this.nativeRig={joints,scale};
+  }
+  clearNativeMotion():void {this.nativeRig=null;this.nativeFocus=undefined;}
   socket(which: 'handR' | 'handL' | 'head', out: THREE.Vector3): THREE.Vector3 {
     const visible=this.nativeRig?.joints[which];
     return (visible??this.bones[this.tpl[which]]).getWorldPosition(out);
   }
   /** where this body gathers casts and looses bolts: the weapon focus (wand tip, censer, hammer head), else the hand */
   castPoint(out: THREE.Vector3, fallback: 'handR' | 'handL' = 'handR'): THREE.Vector3 {
+    if(this.nativeFocus?.(out))return out;
     const f = this.tpl.focus;
     if (!f) return this.socket(fallback, out);
     const native=this.nativeRig,visible=native?.joints[nativeJointNames[f.bone-1]];
@@ -287,7 +295,7 @@ export class ActorView {
   }
   /** true when the rig carries its own cast focus (the later classes' weapons) */
   hasFocus(): boolean {
-    return this.tpl.focus !== null;
+    return !!this.nativeFocus || this.tpl.focus !== null;
   }
   /** world height of the chest (floor height included) */
   chestY(): number {

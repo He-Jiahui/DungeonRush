@@ -1,9 +1,10 @@
-import type {Group,Material,Mesh,PerspectiveCamera,Scene,Vector3,WebGLRenderer} from 'three';
+import type {Object3D,Group,Material,Mesh,PerspectiveCamera,Scene,Vector3,WebGLRenderer} from 'three';
 export type Costume = 'classic'|'youming';
 export interface SourceLevel {
   group: Group;
   env: string;
   heightAt(x:number,z:number):number;
+  pickPosts?(rng:()=>number,cap:number,safe?:undefined,priority?:Set<string>):{post:{asset:string}}[];
   colliders:object[];
   bounds: {min:number[];max:number[]};
   fires: object[];
@@ -27,15 +28,22 @@ export interface SourceGfx {
   dispose():void;
 }
 export interface SourceRig {
+  role?:string;
+  getMuzzle?():{pos:Vector3;dir:Vector3};
+  getBlade?():{tip:Vector3}|null;
+  getStaffTip?(out:Vector3):Vector3|null;
   root:Group;
   height:number;
   joints: Record<string,Group>;
   body:{gear:Record<string,Mesh>};
-  setLoadout(equipment:{melee:boolean;bow:boolean;shield:boolean}):void;
+  setLoadout(equipment:{melee:boolean;bow:boolean;shield:boolean},opts?:{inferFromPose:boolean}):void;
   pose(dt:number,state:object):void;
   dispose():void;
 }
+export interface SourceSkeleton {root:Object3D; joints:Record<string,Object3D>}
 export interface SourceLibrary {
+  buildSkeleton(kind:'witcher'|'goblin',scale:number):SourceSkeleton;
+  makeCaveEnemyRig(gfx:SourceGfx,post:{asset:string},seed:number):SourceRig;
   outpostHeight(x:number,z:number):number;
   yardHeight(x:number,z:number):number;
   huangquanHeight(x:number,z:number):number;
