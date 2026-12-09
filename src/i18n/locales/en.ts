@@ -2,6 +2,7 @@ export const en = {
   'gw.entry': 'Approach',
   'gw.advance': 'Follow the landmark marker to the relic.',
   'gw.recover': 'Recover the relic',
+  'gw.job.unsung-vale': 'Recover the echo from the Dawn Terrace arcade. Take it before the last guard falls to charge the valley lookout.',
   'gw.job.lanterntown': 'Recover the lantern seal on the fountain square. Take it before defeating the last guard to charge the monument on the terrace.',
   'gw.job.stonehenge-solstice': 'Take the sun seal by the Heel Stone and clear the guards. Taking it under guard charges the altar in the stone circle.',
   'gw.guardian': 'Extraction guardian',

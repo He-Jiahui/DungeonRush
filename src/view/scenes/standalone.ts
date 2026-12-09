@@ -3,15 +3,17 @@ import { buildMonument } from '../../../assets/stonehenge/scene.js';
 import site from '../../../assets/stonehenge/navigation.json';
 import type { DungeonLayout } from '../../core/types';
 import { createLanternTownScene } from './lantern-town';
+import { createUnsungValeScene } from './unsung-vale';
 
 export interface StandaloneScene {
-  draw(camera: THREE.PerspectiveCamera, dt: number): void;
+  draw(camera: THREE.PerspectiveCamera, dt: number, worldTime?: number): void;
   resize(width: number, height: number): void;
   dispose(): void;
 }
 
 export function createStandaloneScene(layout: DungeonLayout, content: THREE.Scene, renderer: THREE.WebGLRenderer): StandaloneScene | null {
   if (layout.dungeonId === 'scene.lanterntown') return createLanternTownScene(content, renderer);
+  if (layout.dungeonId === 'scene.unsung-vale') return createUnsungValeScene(content, renderer);
   if (layout.dungeonId !== 'scene.stonehenge-solstice') return null;
   const canvas = renderer.domElement;
   let nativeRenderer: THREE.WebGLRenderer | undefined, scene: ReturnType<typeof buildMonument> | undefined;

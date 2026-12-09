@@ -1,5 +1,10 @@
 // Explicit allowlist for shipped scenery; the Pages verifier rejects unlisted files.
 export const sceneFiles = [
+  'scenes/unsung-vale.mjs',
+  'scenes/vale-core_h.bin',
+  'scenes/vale-region_h.bin',
+  'scenes/vale-world.json',
+  'scenes/golden-line.html.gz',
   'scenes/lantern-town-best.glb',
   'scenes/draco_decoder.wasm',
   'scenes/draco_wasm_wrapper.js',

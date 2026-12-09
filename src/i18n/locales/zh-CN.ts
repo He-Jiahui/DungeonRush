@@ -7,6 +7,7 @@ export const zhCN = {
   'gw.entry': '出发地',
   'gw.advance': '沿地标指引前往信物所在处。',
   'gw.recover': '夺回信物',
+  'gw.job.unsung-vale': '在黎明露台南侧拱廊唤回余音。趁守卫尚存时取回，可为山谷观景台蓄能。',
   'gw.job.lanterntown': '在喷泉广场取回灯印。在最后一名守卫倒下前夺印可为露台纪念碑蓄能。',
   'gw.job.stonehenge-solstice': '沿大道前往踵石，取回日印并清剿守卫。趁守卫尚存时夺印，可为石圈中的祭坛蓄能。',
   'gw.guardian': '出口守关者',
