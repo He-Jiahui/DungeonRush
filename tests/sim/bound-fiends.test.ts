@@ -5,6 +5,7 @@ import {registerClassContent} from '../../src/data';
 import {getAbility,allAbilities} from '../../src/core/registry';
 import {SIM_DT,type Entity} from '../../src/core/types';
 import {vdist} from '../../src/core/math';
+import {followerSlot} from '../../src/core/follower';
 import {leashTiles} from '../../src/ui/hud/leash';
 import {CLASS_ZONE_VISUALS} from '../../src/view/classZones';
 const gn='ash.gnawling',hound='ash.fl.hound',sic='ash.fl.sic',feed='ash.fl.feed',swarm='ash.fl.swarm',warden='ash.fl.warden',ult='ash.ult';
@@ -14,6 +15,27 @@ function setup(){resetContent();registerClassContent();const {world,events}=aren
  const hits=(id:string,t?:Entity)=>ofType(events,'damage').filter(e=>e.abilityId===id && (!t||t.id===e.targetId));
  return {world,owner,events,apply,pet,hits,step:()=>world.step(SIM_DT)};}
 
+test('a single bind reaches the first target, Sic switches prey, and the hound returns after combat',()=>{
+  const {world,owner,pet,hits,step}=setup();
+  owner.resource=100;
+  const first=dummy(world,12,32), second=dummy(world,28,12);
+  owner.targetId=first.id;
+  assert.ok(world.tryUseAbility(owner,hound));
+  function elapsedUntil(condition:()=>boolean, limit:number) {
+    let ticks=0;
+    while(!condition() && ticks<Math.ceil(limit/SIM_DT)) { step(); ticks++; }
+    assert.ok(condition(),'pet response exceeded '+limit+' seconds');
+    return ticks*SIM_DT;
+  }
+  elapsedUntil(()=>hits(hound,first).length>0,1);
+  assert.ok(world.tryUseAbility(owner,sic,{targetId:second.id}));
+  elapsedUntil(()=>hits(hound,second).length>0,SIM_DT);
+  owner.targetId=null;
+  world.kill(first,owner.id); world.kill(second,owner.id);
+  const dog=pet('coalhound'), heel=followerSlot(world,dog,owner);
+  elapsedUntil(()=>dog.followId===owner.id && vdist(dog.shape.pos,heel)<.25,1.15);
+});
+
 test('T1–3: commands, owner, current prey and combat scent; long-range recall never pulls',()=>{
  const {world,owner,apply,pet,step}=setup();apply(hound);const z=pet('coalhound'),a=dummy(world,15,12),b=dummy(world,17,12),c=dummy(world,20,12);step();assert.equal(z.followId,owner.id);
  a.inCombat=true;step();assert.equal(z.followId,a.id);owner.targetId=b.id;step();assert.equal(z.followId,b.id);owner.targetId=null;step();assert.equal(z.followId,b.id);
@@ -21,9 +43,9 @@ test('T1–3: commands, owner, current prey and combat scent; long-range recall 
  world.kill(c);b.pos.x=46;step();assert.equal(z.followId,a.id);world.kill(a);step();assert.equal(z.followId,owner.id);
  z.shape.pos={x:75,z:70};step();assert.ok(Math.abs(vdist(owner.pos,z.shape.pos)-2)<1e-6);
 });
-test('T4–5,14: hold one bite while travelling; 14 m/s hound ignites and cleaves about prey from either flank',()=>{
+test('T4–5,14: hold one bite while travelling; the hound ignites and cleaves about prey from either flank',()=>{
  for(const side of [-1,1]){
- const {world,owner,apply,pet,hits,step}=setup();apply(hound);const z=pet('coalhound');assert.equal(z.def.followSpeed,14);run(world,3);
+ const {world,owner,apply,pet,hits,step}=setup();apply(hound);const z=pet('coalhound');run(world,3);
  const foe=dummy(world,30,12),near=dummy(world,30,14),far=dummy(world,30,15.5);owner.targetId=foe.id;
  run(world,.5);assert.equal(hits(hound).length,0);z.shape.pos={x:30+side*1.4,z:12};step();
  assert.deepEqual(hits(hound).map(e=>[e.targetId,e.amount]),[[foe.id,18],[near.id,18]]);assert.equal(hits(hound,far).length,0);

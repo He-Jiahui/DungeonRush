@@ -60,7 +60,7 @@ export const skills: AbilityDef[] = [
   skill("kb.vent", "Vent", "Rocket backward and burn enemies where you stood. 2 charges.",
     ["mobility", "aoe_damage"], "direction", 8, 6, 0, [damage(40,circle(3)),dash(8,'back',true)], dodge),
   skill("fl.hound", "Bind Coalhound", "Bind a Coalhound to your heel for 30 s. It runs down the enemy you attack and bites it and every enemy within 2 m of it each second for 18.3% power, Igniting them (primed). With nothing to hunt it returns to your heel. Casting again rebinds it for a full 30 s. Costs 30 Kindling.",
-    ["summon", "single_damage"], "none", 0, 30, -30, [zone(circle(2),'self',30,1,[damage(18.3),ignite],{followSpeed:14,visual:'fiend_hound',bound:{fiend:'coalhound',hold:'heel'}})]),
+    ["summon", "single_damage"], "none", 0, 30, -30, [zone(circle(2),'self',30,1,[damage(18.3),ignite],{followSpeed:20,visual:'fiend_hound',bound:{fiend:'coalhound',hold:'heel'}})]),
   skill("fl.sic", "Sic", "Lash an enemy up to 24 m away for 60% power, pin it for 1.5 s and mark it as Prey for 6 s. Every fiend you have bound goes for it at once, and fiends bite Prey 30% harder. With an empty leash, an Emberling answers first. Restores 10 Kindling.",
     ["crowd_control", "single_damage"], "enemy", 24, 8, 10, [damage(60),status('st.ash.grip'),status('st.ash.prey'),script('ash.sic')]),
   skill("fl.feed", "Feed the Leash", "Feed the leash for 8 s: your bound fiends bite 40% harder and 30% faster, and every binding lasts 3 s longer. Fiends you call while it lasts are fed too; feeding the Ruinmaw is your strongest moment. With an empty leash, an Emberling answers first. Costs 20 Kindling.",
