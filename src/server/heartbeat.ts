@@ -1,6 +1,7 @@
 /** A host that has not had a chance to send its probe cannot yet measure a missing reply. */
 export class PeerHeartbeat {
   private firstProbe: number | null = null;
+  private loadingDeadline: number | null = null;
   constructor(private lastPong: number) {}
 
   acknowledge(now: number) {
@@ -10,7 +11,18 @@ export class PeerHeartbeat {
   probe(now: number) {
     this.firstProbe ??= now;
   }
+  /** Two cold clients on the same GPU can spend over 170 seconds inside the native map builder. */
+  sceneStarted(now:number) {
+    this.loadingDeadline=now+240_000;
+  }
+  receivedInput(now:number) {
+    if(this.loadingDeadline!==null) {
+      this.loadingDeadline=null;
+      this.acknowledge(now);
+    }
+  }
   expired(now: number) {
+    if(this.loadingDeadline!==null && now<this.loadingDeadline) return false;
     return this.firstProbe !== null && now - this.lastPong >= 15000 && now - this.firstProbe >= 10000;
   }
 }

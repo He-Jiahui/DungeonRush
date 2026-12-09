@@ -92,7 +92,7 @@ export async function startHost(
         'Content-Length': file.body.length,
         'Cache-Control': 'no-cache',
         'X-Content-Type-Options': 'nosniff',
-        'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws://${host}; frame-ancestors 'none'; base-uri 'none'`,
+        'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws://${host}; frame-ancestors 'none'; base-uri 'none'`,
       });
       res.end(req.method === 'HEAD' ? undefined : file.body);
     });
@@ -124,7 +124,9 @@ export async function startHost(
         let id: number | null = null;
         let tokens = 240,
           last = performance.now();
+        const heartbeatState = new PeerHeartbeat(performance.now());
         const send = (m: ServerMessage) => {
+          if(m.type==='runStart') heartbeatState.sceneStarted(performance.now());
           if (s.readyState === WebSocket.OPEN) s.send(stringify(m));
         };
         const reject = (code: string) => {
@@ -132,7 +134,6 @@ export async function startHost(
           s.close(1008, code);
         };
         const timeout = setTimeout(() => s.close(1008, 'helloTimeout'), 5000);
-        const heartbeatState = new PeerHeartbeat(performance.now());
         beat.set(s, heartbeatState);
         s.on('pong', () => heartbeatState.acknowledge(performance.now()));
         s.on('error', () => {});
@@ -184,7 +185,10 @@ export async function startHost(
           } else if (!m || m.type === 'hello') {
             if(raw && typeof raw==='object' && ['sit','swap','answer','aiClass','aiPicks'].includes((raw as {type:string}).type)) send({type:'error',code:'loadout'});
             else reject('invalid');
-          } else room.act(id, m);
+          } else {
+            if(m.type==='input') heartbeatState.receivedInput(now);
+            room.act(id,m);
+          }
         });
         s.on('close', () => {
           clearTimeout(timeout);

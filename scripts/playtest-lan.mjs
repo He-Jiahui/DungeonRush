@@ -8,6 +8,7 @@ const server = spawn(
   ['dist-lan/server.mjs', '--port', '0', '--host', '127.0.0.1', '--code', 'K7QP2M'],
   { stdio: ['ignore', 'pipe', 'inherit'] },
 );
+server.on('exit',(code,signal)=>console.log('LAN host exit',code,signal));
 let browser;
 const twoClients = process.argv.includes('--two-clients');
 try {
@@ -22,7 +23,7 @@ try {
   });
   const url = `http://127.0.0.1:${port}/#join=K7QP2M`;
   browser = await chromium.launch({
-    channel: 'chrome',
+    ...(process.env.DR_BROWSER ? {executablePath:process.env.DR_BROWSER} : {channel:'chrome'}),
     args: [
       '--ignore-gpu-blocklist',
       '--enable-unsafe-swiftshader',
@@ -59,10 +60,35 @@ try {
     });
     page.on('pageerror', (e) => { errors.push(String(e)); console.error(name, e.message); });
     page.on('console', (m) => {
+      if (m.text().startsWith('LAN transport:')) console.log(name,m.text());
       if (m.type() === 'error') errors.push(m.text());
     });
     await page.addInitScript(saved => {
       localStorage.setItem('dungeonrush.profile.v1', JSON.stringify(saved));
+      const NativeSocket = window.WebSocket;
+      let generation = 0;
+      window.WebSocket = class extends NativeSocket {
+        constructor(...args) {
+          super(...args);
+          if (new URL(this.url).pathname !== '/ws') return;
+          const connection = {generation:++generation, run:null, fullTick:null};
+          window.__lanProof = connection;
+          this.addEventListener('close',e=>console.info('LAN transport: closed',connection.generation,e.code,e.reason));
+          window.__dropLanTransport = () => this.close(4000, 'playtest reconnect');
+          this.addEventListener('message', ({data}) => {
+            if (typeof data !== 'string') return;
+            if (data.startsWith('{"type":"runStart"')) {
+              const {runId,seat,playerId,seats} = JSON.parse(data);
+              connection.run = {runId,seat,playerId,seats};
+              console.info('LAN transport: seated',connection.generation,seat,playerId);
+            } else if (connection.run && connection.fullTick===null && data.startsWith('{"type":"snap"')) {
+              const {snap} = JSON.parse(data);
+              if (snap.full && Object.values(connection.run.seats).every(id=>snap.entities.set.some(e=>e.id===id)))
+                connection.fullTick=snap.tick;
+            }
+          });
+        }
+      };
     }, { ...profile, settings: { ...profile.settings, quality: 'low', locale: 'en' } });
     await page.goto(url);
     await page.getByLabel('Player name').fill(name);
@@ -115,7 +141,7 @@ try {
     await a.evaluate(() => JSON.parse(localStorage.getItem('dungeonrush.profile.v1')).companions.dps3),
     'mage',
   );
-  const dungeonId=process.argv[2]??'dg.emberfall';
+  const dungeonId=process.argv.slice(2).find(arg=>!arg.startsWith('--'))??'dg.emberfall';
   const dungeon = page => page.getByRole('tablist',{name:'Dungeon',exact:true});
   assert.ok(await dungeon(b).getByRole('tab').count() > 0);
   assert.equal(await dungeon(b).locator('button:enabled').count(), 0);
@@ -159,7 +185,7 @@ try {
     await a.waitForFunction(([classes, dungeon]) => {
       const run = window.__omGame.getState().run;
       return run?.dungeon === dungeon && classes.every(cls => run.party.some(p => p.kind === 'companion' && p.classKey === cls));
-    }, [ranged, dungeonId], { timeout: 90000, polling: 250 });
+    }, [ranged, dungeonId], { timeout: 270000, polling: 250 });
   } catch (err) {
     for (const page of [a,b]) console.error('LAN entry state', await page.evaluate(() => ({
       phase: window.__omGame?.getState().phase,
@@ -176,6 +202,22 @@ try {
   const loadout = await loaded.jsonValue();
   assert.deepEqual([loadout.a1,loadout.a2,loadout.a3,loadout.a4],skills);
   console.log('PASS: swapped Paladin Sanctum spawned with the saved borrowed fourth skill.');
+  if (process.argv.includes('--reconnect')) {
+    await b.waitForFunction(()=>window.__lanProof?.fullTick!=null,null,{timeout:90000,polling:150});
+    const before=await b.evaluate(()=>window.__lanProof);
+    await b.evaluate(()=>window.__dropLanTransport());
+    await b.waitForFunction(old=>{
+      const current=window.__lanProof, app=window.__omGame.getState();
+      return current.generation>old.generation && current.fullTick>=old.fullTick && current.fullTick!==null &&
+        app.selfId==='seat-'+old.run.playerId && app.players[app.selfId]?.connected && app.run?.party.length===5;
+    },before,{timeout:270000,polling:150});
+    const after=await b.evaluate(()=>({proof:window.__lanProof, state:window.__omGame.getState().run}));
+    assert.deepEqual(after.proof.run,before.run);
+    assert.equal(after.state.dungeon,dungeonId);
+    assert.equal(after.state.specId,'paladin.sanctum');
+    assert.deepEqual([after.state.loadout.a1,after.state.loadout.a2,after.state.loadout.a3,after.state.loadout.a4],skills);
+    console.log('PASS: new connection restored the same run, seat, five entity IDs and four skills',before.fullTick,after.proof.fullTick);
+  }
   for (const [actor, observer] of [
     [a, b],
     [b, a],
