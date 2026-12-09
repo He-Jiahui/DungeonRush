@@ -1,3 +1,4 @@
+import { baileyFronts, baileyHall, baileyStreets } from './bailey-layout';
 import { wetPaving } from './wet-paving';
 // adapted from zalo/LanternTown/tools/bake2glb.mjs and web/glbtown/main.js at 35caee91a7f8f2bbebe07b7da8265c80dc333ca6
 import * as T from 'three';
@@ -6,6 +7,10 @@ import { groundOf } from '../ground';
 import type { Disposer } from '../util';
 import { buildGlare, type GlareDef } from '../lampfx';
 import { batch, picture, pose, track } from './assets';
+
+// Match Moonwake's authored fixture height; both gas mantles share this elevation.
+const BURNER_Y = 4.205;
+export const CITADEL_LAMP_Y = 3.88;
 
 async function readTown(signal: AbortSignal) {
   const r = await fetch('./scenes/lantern.mesh.gz', { signal });
@@ -143,15 +148,17 @@ export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: 
     // Fit the original fountain court into the Lower Bailey, keeping the raised stair and all exits clear.
     placements[7].push(pose(124, floor(124, 88), 88, Math.PI, 1.15));
     placements[9].push(pose(124, 0.075, 84, Math.PI, 1.22));
-    placements[4].push(pose(160, 0, 116, -Math.PI * 0.6, 1.4));
-    for (const side of [-1, 1])
-      for (let k = 0; k < 5; k++)
-        placements[k % 4].push(pose(side < 0 ? 84 : 162, 0, 65 + k * 9, side < 0 ? Math.PI / 2 : -Math.PI / 2, 1.32));
+    for (const street of baileyStreets)
+      for (const [chunk, offset] of baileyFronts)
+        placements[chunk].push(pose(street.x, 0, street.z + offset, -Math.PI / 2, 1.32));
+    placements[4].push(pose(baileyHall.x, 0, baileyHall.z, Math.PI, 1.4));
     for (const side of [-1, 1])
       for (const z of [81, 93]) placements[8].push(pose(124 + side * 8, 0, z, (side * Math.PI) / 2));
     for (const side of [-1, 1]) for (const z of [77, 88, 99]) placements[6].push(pose(124 + side * 10, 0.02, z));
-    for (const lamp of l.lights.filter((a) => a.flicker))
-      placements[6].push(pose(lamp.pos.x, floor(lamp.pos.x, lamp.pos.z), lamp.pos.z, 0, 0.67));
+    // One physical fixture per authored post. Unmounted fill lights (including
+    // those at garden pack anchors) light the paving without spawning a prop.
+    for (const p of l.props.filter((p) => p.kind === 'lamp'))
+      placements[6].push(pose(p.pos.x, floor(p.pos.x, p.pos.z), p.pos.z, 0, p.scale * CITADEL_LAMP_Y / BURNER_Y));
   }
   const glare: GlareDef[] = [];
   // Both burners in ring_lamp, from the town bake (45 cd, 11 m reach, #ffbf6a).
@@ -159,7 +166,7 @@ export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: 
     for (const dx of [-0.6, 0.6])
       glare.push({
         x: x + dx * scale,
-        y: y + 4.205 * scale,
+        y: y + BURNER_Y * scale,
         z,
         color: 0xffbf6a,
         size: 1.8 * scale,

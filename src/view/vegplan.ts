@@ -1,3 +1,4 @@
+import { inBaileyBuildingLot } from './scenes/bailey-layout';
 import type { DungeonLayout, PropDef } from '../core/types';
 import { floorStyles } from './citadel';
 import { roomAround, roomCells } from './rooms';
@@ -902,7 +903,10 @@ export function planVegetation(L: DungeonLayout, tier: VegTier, light: LightPara
       if (grove < 0.38 || h3(jc, jr, 162) > (grove - 0.3) * 1.6 - (d - 3) * 0.025) continue;
       const gc = jc - PAD;
       const gr = jr - PAD;
-      cand.push({ x: ox + (gc + 0.5) * cs, z: oz + (gr + 0.5) * cs, d, e: srcEl[k], c: inG(gc, gr) ? gr * cols + gc : -1 });
+      const x = ox + (gc + 0.5) * cs, z = oz + (gr + 0.5) * cs;
+      // Allow for the final 0.8 m root jitter and the full crown before budgeting trees.
+      if (L.dungeonId === 'dg.moonwake' && inBaileyBuildingLot(x, z, 3.5)) continue;
+      cand.push({ x, z, d, e: srcEl[k], c: inG(gc, gr) ? gr * cols + gc : -1 });
     }
     // the nearest first, so a tight budget keeps the trees that frame the courts
     cand.sort((a, b) => a.d - b.d || h3(a.x, a.z, 163) - h3(b.x, b.z, 163));
