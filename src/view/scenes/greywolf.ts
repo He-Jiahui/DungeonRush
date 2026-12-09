@@ -4,7 +4,7 @@ import { maps, buildMap } from '../../../assets/greywolf/maps.js';
 import type { DungeonLayout, ReplicatedEntity, Settings } from '../../core/types';
 import type { ActorManager, ActorView } from '../actors';
 import {groundOf} from '../ground';
-import {GreyWolfCamera} from './greywolf-camera';
+import {dungeonCameraPhysics,GreyWolfCamera} from './greywolf-camera';
 
 const existing:Record<string,[Costume,string]>={
   'dg.steppe':['classic','outpost'], 'dg.tallowgate':['classic','courtyard'], 'dg.emberfall':['classic','sunken_bell_mine'],
@@ -22,7 +22,8 @@ function character(e:ReplicatedEntity) {
 /** The donor draws its world in its own coordinate system. Replicas arrive in dungeon coordinates. */
 export class GreyWolfScene {
   readonly gfx:SourceGfx;
-  readonly camera?:GreyWolfCamera;
+  readonly camera:GreyWolfCamera;
+  private readonly syncDoors?:()=>void;
   private readonly library;
   private readonly model=new Map<ActorView,SourceRig>();
   private readonly level?:SourceLevel;
@@ -45,6 +46,9 @@ export class GreyWolfScene {
       gfx.setFireLights(level.fires);
       gfx.setShadowBounds(new THREE.Vector3().fromArray(level.bounds.min),new THREE.Vector3().fromArray(level.bounds.max));
     } else {
+      const {physics,sync}=dungeonCameraPhysics(this.library,layout);
+      this.camera=new GreyWolfCamera(this.library,gfx,physics,this.offset);
+      this.syncDoors=sync;
       gfx.setEnvironment(env);
       gfx.setShadowBounds(new THREE.Vector3(0,-6,0),new THREE.Vector3(layout.cols,38,layout.rows));
       const ground=groundOf(layout);
@@ -67,6 +71,7 @@ export class GreyWolfScene {
     renderer.shadowMap.autoUpdate=true;
   }
   updateActors(actors:ActorManager,entities:Iterable<ReplicatedEntity>,dt:number) {
+    this.syncDoors?.();
     for(const e of entities) {
       const actor=actors.views.get(e.id);
       if(!actor)continue;
@@ -88,23 +93,14 @@ export class GreyWolfScene {
     }
     for(const [actor,model] of this.model)if(actors.views.get(actor.id)!==actor){actor.clearNativeMotion();model.dispose();this.model.delete(actor);}
   }
-  draw(camera:THREE.PerspectiveCamera,dt:number) {
-    const target=this.gfx.camera;
-    if(!this.camera){
-      target.position.copy(camera.position).add(this.offset);
-      target.quaternion.copy(camera.quaternion);
-      target.projectionMatrix.copy(camera.projectionMatrix);
-      target.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
-      target.near=camera.near;target.far=camera.far;
-      target.updateMatrixWorld();
-    }
+  draw(_camera:THREE.PerspectiveCamera,dt:number) {
     this.gfx.update(dt);
     this.level?.update(dt,this.gfx.time,this.gfx);
     this.content.position.copy(this.offset);
-    this.camera?.applyImpact();
+    this.camera.applyImpact();
     try {this.gfx.render();}
     finally {
-      this.camera?.restoreImpact();
+      this.camera.restoreImpact();
       this.content.position.set(0,0,0);
       this.content.updateMatrixWorld(true);
     }

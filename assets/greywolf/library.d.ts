@@ -60,6 +60,8 @@ export interface SourceLibrary {
   buildGoblinCaves(gfx:SourceGfx,size:number):SourceLevel;
 }
 export interface SourcePhysics {
+  addCollider(box:object):void;
+  removeCollider(box:object):void;
   raycast(origin:Vector3,dir:Vector3,maxDist:number):{point:Vector3;t:number}|null;
   groundAt(x:number,z:number,ceiling:number):{y:number};
   lineClear(a:Vector3,b:Vector3,sight:boolean):boolean;
@@ -82,6 +84,7 @@ export interface SourceCamera {
   update(dt:number):void;
   snap():void;
   shake(strength:number):void;
+  fovPunch(degrees:number,duration?:number):void;
   applyImpactView():void;
   restoreImpactView():void;
 }

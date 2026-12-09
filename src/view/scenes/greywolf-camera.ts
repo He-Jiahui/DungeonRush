@@ -1,8 +1,42 @@
 import {MathUtils, Vector3} from 'three';
-import type {AimState, Settings, Vec2} from '../../core/types';
+import type {AimState, DungeonLayout, Settings, Vec2} from '../../core/types';
 import {TUNING} from '../../core/tuning';
 import type {SourceCamera, SourceGfx, SourceLibrary, SourcePhysics} from '../../../assets/greywolf/library';
 import type {CameraRig} from '../camera';
+import {groundOf} from '../ground';
+
+/** Existing authored dungeons supply their solid rows and doors to the same shoulder sweeps. */
+export function dungeonCameraPhysics(lib:SourceLibrary,layout:DungeonLayout){
+  const {cols,rows,cell,origin}=layout;
+  const heightAt=groundOf(layout);
+  const doorCells=new Set(layout.doors.flatMap(d=>d.cells));
+  function box(col:number,row:number,width:number,bottom:number,height:number){
+    return {c:[origin.x+(col+width/2)*cell,bottom+height/2,origin.z+(row+.5)*cell],h:[width*cell/2,height/2,cell/2]};
+  }
+  const boxes:object[]=[];
+  for(let row=0;row<rows;row++)for(let col=0;col<cols;){
+    const i=row*cols+col,tile=layout.tiles[i],bottom=layout.elevation?.[i]??0;
+    if(!layout.solid[i] || tile===0 || doorCells.has(i)){col++;continue;}
+    const start=col++;
+    while(col<cols){
+      const j=row*cols+col;
+      if(!layout.solid[j] || layout.tiles[j]!==tile || (layout.elevation?.[j]??0)!==bottom || doorCells.has(j))break;
+      col++;
+    }
+    boxes.push(box(start,row,col-start,bottom,tile===3?layout.theme.ledgeHeight??1.1:layout.theme.wallHeight));
+  }
+  const physics=lib.createPhysics({colliders:boxes,heightAt,
+    bounds:{min:[origin.x,-200,origin.z],max:[origin.x+cols*cell,200,origin.z+rows*cell]}});
+  const gates=layout.doors.map(door=>({door,open:true,boxes:door.cells.map(i=>box(i%cols,Math.floor(i/cols),1,layout.elevation?.[i]??0,layout.theme.wallHeight))}));
+  function sync(){
+    for(const gate of gates)if(gate.open!==gate.door.open){
+      gate.open=gate.door.open;
+      for(const collider of gate.boxes)if(gate.open)physics.removeCollider(collider);else physics.addCollider(collider);
+    }
+  }
+  sync();
+  return {physics,sync};
+}
 
 /** Source camera and collision queries use the original level's metre coordinates.
  * The UI and combat consume the same camera translated back to DungeonRush coordinates. */
@@ -43,6 +77,7 @@ export class GreyWolfCamera {
     this.settings.fov=settings.fov===TUNING.camera.fov?0:settings.fov;
     this.source.yaw=rig.yaw+Math.PI;
     if(this.first){this.source.snap();this.first=false;}
+    rig.applySourceImpact(this.source,dt);
     this.source.update(dt);
     const camera=this.gfx.camera;
     rig.camera.copy(camera,false);
@@ -65,5 +100,4 @@ export class GreyWolfCamera {
   get bodyHidden(){return this.source.bodyHidden;}
   applyImpact(){this.source.applyImpactView();}
   restoreImpact(){this.source.restoreImpactView();}
-  shake(strength:number){this.source.shake(strength);}
 }

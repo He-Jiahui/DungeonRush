@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {PerspectiveCamera, Vector3, REVISION} from 'three';
 import {createLibrary,type SourceGfx} from '../../assets/greywolf/library';
-import {GreyWolfCamera} from '../../src/view/scenes/greywolf-camera';
+import {dungeonCameraPhysics,GreyWolfCamera} from '../../src/view/scenes/greywolf-camera';
 import {CameraRig} from '../../src/view/camera';
 import {TUNING} from '../../src/core/tuning';
-import type {Settings} from '../../src/core/types';
+import type {DungeonLayout,Settings} from '../../src/core/types';
 
 test('outpost camera reproduces source projection, spring and obstacle sweeps in dungeon coordinates',()=>{
   assert.equal(REVISION,'180');
@@ -41,4 +41,17 @@ test('outpost camera reproduces source projection, spring and obstacle sweeps in
   }
   migrated.look(100,0,0,settings,rig);
   assert.ok(Math.abs(Math.sin(migrated.aim({x:15,z:10}).yaw-rig.yaw))<.001);
+});
+
+test('changing a legacy dungeon gate updates source camera collision on the same session',()=>{
+  const gate={cells:[4],open:false};
+  const layout={origin:{x:0,z:0},cell:1,cols:3,rows:3,doors:[gate],theme:{wallHeight:4},
+    tiles:new Uint8Array(9).fill(1),solid:Uint8Array.of(0,0,0,0,1,0,0,0,0)} as DungeonLayout;
+  const {physics,sync}=dungeonCameraPhysics(createLibrary('classic'),layout);
+  const pos=new Vector3(.5,1.5,1.5),dir=new Vector3(1,0,0);
+  assert.equal(physics.raycast(pos,dir,1.5)?.t,.5);
+  gate.open=true;sync();
+  assert.equal(physics.raycast(pos,dir,1.5),null);
+  gate.open=false;sync();
+  assert.equal(physics.raycast(pos,dir,1.5)?.t,.5);
 });

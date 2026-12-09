@@ -205,6 +205,18 @@ export class CameraRig {
     }
   }
 
+  /** A source-owned camera consumes the same aggregated combat impacts as the legacy orbit. */
+  applySourceImpact(camera:{shake(strength:number):void;fovPunch(degrees:number):void},dt:number):void {
+    if(!this.settings.reduceMotion){
+      const gain=Math.max(0,Math.min(2,finiteOr(this.settings.shake,1)));
+      if(this.pendingTrauma>0)camera.shake(this.pendingTrauma*gain);
+      if(this.fovPunch>0)camera.fovPunch(this.fovPunch*gain);
+    }
+    this.trauma=Math.max(0,Math.min(1,this.trauma+this.pendingTrauma)-dt*TUNING.feel.traumaDecay);
+    this.pendingTrauma=0;
+    this.fovPunch=0;
+  }
+
   update(realDt: number, target: Vec2, layout: DungeonLayout | null, bossActive: boolean): void {
     const c = TUNING.camera;
     const dt = Math.min(Math.max(finiteOr(realDt, 0), 0), 0.1);
