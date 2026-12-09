@@ -1,12 +1,13 @@
 import combatStages from '../assets/combat-stages/files.json' with {type:'json'};
 // Explicit allowlist for shipped scenery; the Pages verifier rejects unlisted files.
 export const sceneFiles = [
+  'scenes/lantern-town.mjs','scenes/lite_tc_worker.js',
+  ...lanternStream.map(f=>'scenes/lantern-town/'+f.path),
   ...combatStages,
   'scenes/unsung-vale.mjs',
   'scenes/vale-core_h.bin',
   'scenes/vale-region_h.bin',
   'scenes/vale-world.json',
-  'scenes/golden-line.html.gz',
   'scenes/lantern-town-best.glb',
   'scenes/draco_decoder.wasm',
   'scenes/draco_wasm_wrapper.js',
@@ -37,3 +38,4 @@ export const sceneFiles = [
   'scenes/woods-albedo.webp',
   'scenes/woods-normal.webp',
 ];
+import lanternStream from '../assets/lanterntown/stream-files.json' with {type:'json'};

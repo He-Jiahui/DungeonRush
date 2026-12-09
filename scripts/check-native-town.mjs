@@ -27,7 +27,7 @@ const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;
   if(path==='/scene.js')return res.writeHead(200,{'Content-Type':'text/javascript'}).end(bundle);
   if(path.startsWith('/scenes/')){
-    const f='public/scenes/'+basename(path);
+    const f='public'+path;
     try{const size=(await stat(f)).size;res.writeHead(200,{'Content-Type':f.endsWith('.js')||f.endsWith('.mjs')?'text/javascript':f.endsWith('.wasm')?'application/wasm':'application/octet-stream','Content-Length':size});createReadStream(f).pipe(res);return;}
     catch{return res.writeHead(404).end();}
   }
