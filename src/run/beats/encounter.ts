@@ -57,6 +57,9 @@ export class BeatRoom extends BossRoom {
         use(0);
         a[0].radius = 5;
         break;
+      case 'recover':
+        use(0);
+        break;
       case 'defend':
         a.forEach((x) => (x.kind = 'works'));
         if (this.s.pockets.includes('prop-timber')) a[0].meter = 150;
@@ -202,6 +205,16 @@ export class BeatRoom extends BossRoom {
       return;
     }
     switch (type) {
+      case 'recover': {
+        const seal = a[0];
+        if (this.presses.has(0) && !seal.done) {
+          seal.done = true;
+          seal.used = h.remaining();
+        }
+        this.count(Number(seal.done) + Number(!h.remaining()), 2);
+        if (seal.done && !h.remaining()) this.grade(seal.used);
+        return;
+      }
       case 'gauntlet': {
         const cycle = 4.1 + [4, 3.5, 3, 2.6][Math.max(0, this.band - Number(solo))];
         for (const [i, z] of [20, 36, 52].entries())
@@ -922,6 +935,10 @@ export class BeatRoom extends BossRoom {
     }
   }
   restore(old: BeatRoom) {
+    if (this.spec.type === 'recover') {
+      this.a[0].done = old.a[0].done;
+      this.a[0].used = old.a[0].used;
+    }
     const keep = ['rescue', 'chase', 'sabotage', 'cleanse', 'lure', 'carry', 'seize', 'surge'];
     if (keep.includes(this.spec.type)) {
       for (const [i, x] of old.a.entries())
@@ -950,6 +967,8 @@ export class BeatRoom extends BossRoom {
       xs.filter((x) => !x.done && !x.cooldown).sort((x, y) => vdist(p.pos, x) - vdist(p.pos, y))[0];
     if (this.lapsing) return h.enemies().sort((x, y) => vdist(p.pos, x.pos) - vdist(p.pos, y.pos))[0]?.pos;
     switch (this.spec.type) {
+      case 'recover':
+        return a[0].done ? h.enemies()[0]?.pos : a[0];
       case 'hunt':
         return this.idsAt(2).find(e => e.defId.endsWith('.crusher'))?.pos;
       case 'quell': {

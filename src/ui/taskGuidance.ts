@@ -26,6 +26,7 @@ export function targetName(run: RunState, pos: Vec2): string {
   if (b.type === 'pledge') return t(pledgeLabel(run.info.thread!.id, i));
   if (a.kind === 'item') return t(itemLabel(b.room));
   switch (b.type) {
+    case 'recover': return t('gw.claim');
     case 'lesson': return t(b.room === 'narthex' ? 'beat.target.bell' : 'beat.target.lamp');
     case 'gauntlet': return t('beat.target.tap');
     case 'sabotage': return t('beat.target.bellows');

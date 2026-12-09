@@ -4,6 +4,21 @@ import type { Catalog } from '../types';
 
 export const zhCN = {
   ui: {
+  'gw.entry': '出发地',
+  'gw.advance': '沿地标指引前往信物所在处。',
+  'gw.recover': '夺回信物',
+  'gw.guardian': '出口守关者',
+  'gw.defeat': '前往标记的出口，击败守关者。',
+  'gw.reserve': '信物之力',
+  'gw.claim': '取回信物',
+  'gw.discharge': '释放信物之力，打断守关者',
+  'beat.thread.relic': '每份保留的信物之力可打断尾王，并使其失衡三秒。',
+  'gw.job.outpost': '进入主楼密室取走信物，消灭守卫。趁守卫尚存时夺取可为南门烽火蓄能。',
+  'gw.job.courtyard': '在木桩场夺取演武令并击败守卫。趁守卫尚存时夺取可获得一份信物之力。',
+  'gw.job.sunken_bell_mine': '深入盲泵房，取回泵印并清剿守卫。趁守卫尚存时夺印可获得一份信物之力。',
+  'gw.job.caves': '在标记的信物箱前取印并清剿守卫。趁守卫尚存时夺印可为出口传送门蓄能。',
+  'gw.job.huangquan_ferry': '进入往生殿正殿夺回魂印并清剿守卫。趁守卫尚存时夺印可为归魂阵蓄能。',
+  'gw.job.yanluo_hall': '在阎罗殿公案取回判书并清剿守卫。趁守卫尚存时夺取可为西角门归魂阵蓄能。',
   'route.aidOffer': '花 1 份{thread}，为本房队友各回复最大生命的 {pct}%',
   'route.aidUsed': '战地救援共回复 {hp} 点生命，留给尾王的资源还有 {n} 份',
   'route.reserve': '尾王储备 · {thread} {n}/4',

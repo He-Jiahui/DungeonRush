@@ -54,6 +54,7 @@ export class BossRoom extends Parts {
       } else a.splice(Math.min(4, n + Number(room === 'counting' && s.pledge === 1)));
       if (room === 'throne') b.custom.darkMouths = a.map(({ x, z }) => ({ x, z }));
       if (room === 'sanctum') a.forEach((x) => (x.usable = true));
+      if (s.info.thread?.id === 'relic') a.forEach((x) => (x.usable = true));
     }
     if (room === 'cistern') a[0].usable = true;
     if (room === 'branding') {
@@ -89,6 +90,14 @@ export class BossRoom extends Parts {
     const phase = Number(b.custom.phase ?? 1),
       change = phase !== this.phase;
     this.phase = phase;
+    if (s.info.thread?.id === 'relic') {
+      for (const [i] of this.presses) {
+        a[i].done = true;
+        w.interrupt(b, { force: true });
+        w.applyStatus(b, 'st.staggered', { duration: 3 });
+      }
+      return;
+    }
     switch (this.room) {
       case 'kiln':
         if (change && phase === 2 && s.pledge !== 0)

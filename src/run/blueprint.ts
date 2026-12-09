@@ -71,6 +71,8 @@ export interface BossSpec {
   room: string;
   enemyId: string;
   final: boolean;
+  /** On an open map, summon the boss when this progress seal opens. */
+  summonAtGate?: string;
 }
 
 /** level-design pacing beat for a room (checked by tests with the level-design skill's sawtooth rule) */

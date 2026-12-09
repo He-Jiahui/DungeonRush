@@ -634,8 +634,9 @@ class RunDirector implements IRunDirector {
     }
   }
 
-  private spawnBosses(): void {
+  private spawnBosses(gate?: string): void {
     for (const spec of this.bp.bosses) {
+      if (spec.summonAtGate !== gate) continue;
       const room = this.roomById.get(spec.room);
       if (!room) throw new Error('boss references unknown room ' + spec.room);
       const opts = this.spawnOpts(this.nextPackId++, yawTo(room.def.center, room.def.entry), false, 'boss');
@@ -824,15 +825,20 @@ class RunDirector implements IRunDirector {
     const humans = party.filter((e) => e.kind === 'player');
     const navigators = humans.length ? humans : this.state.options.lanSeats ? party : [];
     return navigators.reduce(
-      (front, e) => (this.roomAt(e.pos) > this.roomAt(front.pos) ? e : front),
+      (front, e) => (this.accessibleRoom(e.pos) > this.accessibleRoom(front.pos) ? e : front),
       navigators[0] ?? this.player,
     );
+  }
+  private accessibleRoom(pos: Vec2): number {
+    const index = this.roomAt(pos);
+    const gate = this.bp.bosses.find(b => b.summonAtGate && b.room === this.rooms[index]?.spec.id)?.summonAtGate;
+    return gate && !this.progress.get(gate) ? -1 : index;
   }
   private updatePresence(): void {
     const party = this.world.party();
     const front = this.presenceLeader(party);
     if (front.alive) {
-      const idx = this.roomAt(front.pos);
+      const idx = this.accessibleRoom(front.pos);
       if (idx >= 0) {
         if (this.playerRoom !== idx) {
           const old = this.encounters.get(this.rooms[this.playerRoom].spec.id);
@@ -951,6 +957,7 @@ class RunDirector implements IRunDirector {
       if (!from || from.rt.state !== 'cleared') continue;
       if (s.forces >= s.forcesRequired || !this.trashLeft()) {
         this.progress.set(d.id, true);
+        this.spawnBosses(d.id);
         this.applyDoors();
         this.world.announce(
           to ? { key: 'announce.wayOpen', params: { room: this.roomRef(to.spec.id) } } : { key: 'announce.depthsOpen' },

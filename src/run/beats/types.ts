@@ -22,6 +22,7 @@ export const BEAT_TYPES = [
   'weigh',
   'seize',
   'cleanse',
+  'recover',
 ] as const;
 export type BeatType = (typeof BEAT_TYPES)[number];
 export type BeatGrade = 'full' | 'partial' | 'lapsed';

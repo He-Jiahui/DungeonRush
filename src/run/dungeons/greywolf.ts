@@ -1,7 +1,9 @@
-import { unzlibSync } from 'three/addons/libs/fflate.module.js';
+import { unzlibSync } from 'fflate';
 import navigation from '../../../assets/greywolf/navigation.json';
 import { maps } from '../../../assets/greywolf/maps.js';
-import type { Blueprint } from '../blueprint';
+import type { Vec2 } from '../../core/types';
+import type { LabelKey } from '../../i18n/types';
+import { doorId, type Blueprint } from '../blueprint';
 import type { DungeonBeatScript } from '../beats/types';
 import { EMBERFALL } from './emberfall';
 import { MOONWAKE } from './moonwake';
@@ -9,8 +11,8 @@ import { MOONWAKE } from './moonwake';
 export const greyWolfDungeons:Blueprint[]=maps.map(map=>{
   const nav=navigation[map.id as keyof typeof navigation];
   const base=map.theme==='classic'?EMBERFALL:MOONWAKE;
-  const practice=map.id==='courtyard';
   const points=[nav.spawn,nav.goal,nav.exit];
+  const radius = points.map((p,i) => Math.min(10, ...points.filter((_,j)=>i!==j).map(q=>Math.max(Math.abs(q.x-p.x),Math.abs(q.z-p.z))*.45)));
   const raw=unzlibSync(Uint8Array.from(atob(nav.floor),c=>c.charCodeAt(0)));
   const heights=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
   const rooms:Blueprint['rooms']=[
@@ -18,12 +20,12 @@ export const greyWolfDungeons:Blueprint[]=maps.map(map=>{
     {id:'relic',kind:'pack',name:nav.names[1],expectedClear:35},
     {id:'exit',kind:'boss',name:nav.names[2],expectedClear:60},
   ];
-  const enemyId=map.theme==='classic'?'mob.ember.thrall':'mob.moon.bowman';
-  const boss=practice?'mob.town.watch.liveryman':map.theme==='classic'?'boss.dross':'boss.bellwarden';
+  const classic=map.theme==='classic';
+  const boss=classic?'boss.vharn':'boss.eclipsed';
   return {
     cols:nav.cols,rows:nav.rows,spawn:nav.spawn,spawnYaw:nav.yaw,
     info:{...base.info,id:'gw.'+map.id,name:String(map.name),blurb:nav.names.join(' → '),roomCount:3,parTime:300,
-      bossName:practice?'演武教头':map.theme==='classic'?'Kiln-Warden Dross':'Bell Warden',minibossName:undefined,
+      bossName:classic?'Vharn the Unquenched':'Saint Ilvane the Eclipsed',minibossName:undefined,
       theme:{...base.info.theme,id:'theme.'+map.id,style:'dungeon',sky:undefined}},
     rooms,
     carve(canvas){
@@ -33,21 +35,34 @@ export const greyWolfDungeons:Blueprint[]=maps.map(map=>{
         if(y===-32768)continue;
         const x=i%nav.cols+.5,z=Math.floor(i/nav.cols)+.5;
         canvas.floor[i]=1;canvas.elev[i]=y/100;
-        canvas.owner[i]=points.reduce((best,p,j)=>Math.hypot(x-p.x,z-p.z)<Math.hypot(x-points[best].x,z-points[best].z)?j:best,0);
+        // Only landmarks trigger encounters. The space between them remains freely traversable.
+        canvas.owner[i]=points.findIndex((p,j)=>Math.max(Math.abs(x-p.x),Math.abs(z-p.z))<=radius[j]);
       }
+      // The original extraction site is open ground. Lighting it summons its guardian.
+      canvas.doors.push({id:doorId('relic','exit'),kind:'boss',cells:[],pos:nav.exit,yaw:nav.yaw,width:0,open:false});
     },
-    tables:{patrol:{entries:[{id:enemyId,cost:1,weight:1}],elite:{id:enemyId,cost:1},maxCount:practice?1:3}},
-    packs:[{room:'relic',at:nav.goal,budget:practice?1:3,table:'patrol'}],arenas:[],bosses:[{room:'exit',enemyId:boss,final:true}],
-    beats:[{room:'entry',type:'teach',intensity:1},{room:'relic',type:'combat',intensity:3},{room:'exit',type:'climax',intensity:5}],
+    tables:{patrol:{entries:[
+      {id:classic?'mob.ember.thrall':'mob.moon.vigilant',cost:2,weight:3},
+      {id:classic?'mob.ember.slinger':'mob.moon.bowman',cost:2,weight:1,max:1},
+    ],elite:{id:classic?'mob.ember.crusher':'mob.moon.templar',cost:6},maxCount:4}},
+    packs:[{room:'relic',at:nav.goal,budget:8,table:'patrol'}],
+    arenas:[],bosses:[{room:'exit',enemyId:boss,final:true,summonAtGate:doorId('relic','exit')}],
+    beats:[{room:'entry',type:'teach',intensity:.2},{room:'relic',type:'combat',intensity:.65},{room:'exit',type:'climax',intensity:1}],
   };
 });
 
-// Use the game's ordinary encounter controller and objective HUD for source-map runs.
-export const greyWolfScripts:DungeonBeatScript[]=greyWolfDungeons.map(bp=>({
-  dungeonId:bp.info.id,thread:{id:'ember',label:'beat.ember.thread',tokenMax:4,spendAtBoss:bp.info.bossName},
-  beats:bp.rooms.map((room,i)=>({
-    room:room.id,id:bp.info.id+'.'+room.id,type:i===2?'boss':'lesson',slot:i===0?'start':i===1?'trash2':'boss',
-    title:i===2?'beat.idg.ember.8.title':'play.dungeon',instruction:i===2?'beat.idg.ember.8.job':'play.dungeon',
-    params:{points:[],budgets:[]},budget:{bodies:i===1?3:0,forces:i===1?3:0},
-  })),
-}));
+export const greyWolfScripts:DungeonBeatScript[]=greyWolfDungeons.map(bp=>{
+  const nav=navigation[bp.info.id.slice(3) as keyof typeof navigation];
+  const points:Vec2[]=[nav.spawn,nav.goal,nav.exit];
+  const name=bp.info.id.slice(3);
+  const kind=name.startsWith('goblin_caves')?'caves':name;
+  return {
+    dungeonId:bp.info.id,thread:{id:'relic',label:'gw.reserve',tokenMax:4,spendAtBoss:'beat.thread.relic'},
+    beats:bp.rooms.map((room,i)=>({
+      room:room.id,id:`${bp.info.id}.${room.id}`,type:i===2?'boss':i===1?'recover':'lesson',slot:i===2?'boss':i===1?'trash2':'start',
+      title:i===2?'gw.guardian':i===1?'gw.recover':'gw.entry',
+      instruction:i===2?'gw.defeat':i===1?`gw.job.${kind}` as LabelKey:'gw.advance',
+      params:{points:[points[i]],budgets:i===1?[8]:[]},budget:{bodies:i===1?4:0,forces:i===1?8:0},
+    })),
+  };
+});
