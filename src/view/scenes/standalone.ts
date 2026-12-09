@@ -8,7 +8,7 @@ import { combatStage } from './combat-stage';
 import { createGoldenLineScene } from './golden-line';
 
 export interface StandaloneScene {
-  draw(camera: THREE.PerspectiveCamera, dt: number, worldTime?: number): void;
+  draw(camera: THREE.PerspectiveCamera, dt: number, worldTime?: number, player?: {x:number;y?:number;z:number}): void;
   resize(width: number, height: number): void;
   dispose(): void;
 }

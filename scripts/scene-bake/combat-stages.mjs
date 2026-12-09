@@ -63,7 +63,7 @@ export async function createCombatStage(canvas,hostChunks={}){
       ${soldier?'stage.terrain.update();stage.atmosphere.update();stage.sky.discEnabled=!stage.moon.active;stage.sky.update(time);stage.moon.update();':''}
       environment.setFocus?.(focus.x,focus.z,focus.y);environment.update();ground.update(time,focus.x,focus.z);
       ${soldier?'stage.groundFog.update(time,focus);stage.leaves.update(dt,time,focus,still);':'stage.dust.update(time,focus);'}
-      ${ritual?'stage.runes.update(time);stage.candles.update(time);stage.reflection.render(scene,camera,[ground.mesh,stage.contactShadows.group]);':''}
+      ${ritual?'environment.updateSky(time);stage.runes.update(time);stage.candles.update(time);environment.sun.shadow.needsUpdate=true;stage.reflection.render(scene,camera,[ground.mesh,stage.contactShadows.group]);':''}
       renderer.gl.shadowMap.needsUpdate=true;post.sync(time,${soldier?'settings.post':'flash'});post.render();},
     dispose(){layer.clear();for(const object of [post,stage.groundFog,stage.leaves,stage.moon,stage.sky,stage.contactShadows,stage.dust,ground,environment,files,renderer])object?.dispose?.();}};
 }

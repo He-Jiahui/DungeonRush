@@ -15,14 +15,15 @@ for(const [id,project] of Object.entries(stages)){
   const original=resolve('references',project),out=`playtest-out/source-scenes/comparison/${id}`;
   await mkdir(out,{recursive:true});
   const alias={three,'three/addons':three+'/examples/jsm','three/webgpu':three+'/build/three.webgpu.js','three/tsl':three+'/build/three.tsl.js','lil-gui':base+'/lil-gui'};
-  const donor=(await build({entryPoints:[original+'/src/main.js'],bundle:true,format:'esm',write:false,alias,minify:true,
+  const main=(await readFile(original+'/src/main.js','utf8')).replace('window.app = app;', 'window.app = app; window.__stageFullyBooted = true;');
+  const donor=(await build({stdin:{contents:main,resolveDir:original+'/src'},bundle:true,format:'esm',write:false,alias,minify:true,
     external:['@mediapipe/tasks-vision']})).outputFiles[0].contents;
   const actual=(await build({stdin:{contents:`
     import * as T from 'three';import {combatStage} from './src/view/scenes/combat-stage';
     const host=document.querySelector('canvas'),r=new T.WebGLRenderer({canvas:host,antialias:true});r.setSize(innerWidth,innerHeight,false);
     const content=new T.Scene(),stage=combatStage('${id}',content,r), lens=new T.PerspectiveCamera(55,innerWidth/innerHeight,.1,2500);
     window.ready=()=>!!content.parent;
-    window.shot=pose=>{lens.position.set(pose.x+41,pose.y,pose.z+41);lens.lookAt(pose.tx+41,pose.ty,pose.tz+41);stage.draw(lens,1/30,pose.t);};`,resolveDir:process.cwd()},bundle:true,format:'esm',write:false,minify:true})).outputFiles[0].contents;
+    window.shot=pose=>{lens.position.set(pose.x+41,pose.y,pose.z+41);lens.lookAt(pose.tx+41,pose.ty,pose.tz+41);stage.draw(lens,1/30,pose.t,{x:41,y:0,z:41});};`,resolveDir:process.cwd()},bundle:true,format:'esm',write:false,minify:true})).outputFiles[0].contents;
   const html=(await readFile(original+'/index.html','utf8')).replace('./src/main.js','/baseline.js');
   const server=createServer(async(req,res)=>{
     const p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -38,24 +39,31 @@ for(const [id,project] of Object.entries(stages)){
   const browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog']});
   try{
     const url=`http://127.0.0.1:${server.address().port}`;
-    for(const role of ['original','dungeon']){
+    for(const role of ['original','repeat','dungeon']){
+      const isOriginal=role!=='dungeon';
       const ctx=await browser.newContext({viewport:{width:480,height:300},deviceScaleFactor:1});
       try{
         const p=await ctx.newPage();
         const errors=[];p.on('pageerror',e=>{console.log(role,e.message);errors.push(e.message);});
         p.on('console',m=>{if(m.type()==='error')console.log(role,m.text().slice(0,180));});
         await p.addInitScript(()=>{let r=120053;Math.random=()=>{r=(Math.imul(1664525,r)+1013904223)>>>0;return r/4294967296;};});
-        await p.goto(url+(role==='original'?'/?hud=0':'/game'),{waitUntil:'domcontentloaded'});
-        if(role==='original'){
-          await p.waitForFunction(()=>window.app?.post&&window.app?._raf!==undefined,null,{timeout:180000});
-          await p.evaluate(()=>{
+        await p.goto(url+(isOriginal?'/?hud=0':'/game'),{waitUntil:'domcontentloaded'});
+        if(isOriginal){
+          await p.waitForFunction(()=>window.__stageFullyBooted===true,null,{timeout:240000});
+          await p.evaluate(id=>{
             const a=window.app;a.stop();a.rig.update=()=>{};a.time.tick=()=>1/30;
-            // The comparison scene contains the original environment. Extra combatants are verified separately.
-            for(const item of [a.character?.root,a.enemies?.group,a.npcs?.group,a.dummies?.group,a.aim?.object3D])if(item)item.visible=false;
-            for(const e of document.querySelectorAll('body > :not(canvas)'))e.style.visibility='hidden';
-            const c=a.renderer.gl.domElement;c.style.cssText='position:fixed;inset:0;display:block;visibility:visible;width:100%;height:100%;z-index:1';
+            a.setShowcase?.(false,{silent:true,skipLazyLoad:true});
+            a.abilities?.clear?.();a.bursts?.clear?.();a.particles?.reset?.();a.lights?.reset?.();a.flash?.reset?.();
+            const objects=[a.sky?.mesh,a.moon?.mesh,a.ground?.mesh,a.ground?.group,a.dust?.points,a.groundFog?.mesh,a.leaves?.group,a.contactShadows?.group,a.candles?.group];
+            if(id==='ritual-circle')objects.push(a.dummies?.group,a.npcs?.group);
+            const drawn=new Set(objects.filter(Boolean));
+            for(const o of a.scene.children)if(!drawn.has(o)&&!o.isLight&&o.isMesh)o.visible=false;
+            for(const item of [a.character?.root,a.enemies?.group,a.aim?.object3D,...(id==='ritual-circle'?[]:[a.npcs?.group,a.dummies?.group])])if(item)item.visible=false;
+            const c=a.renderer.gl.domElement;document.body.append(c);
+            const style=document.createElement('style');style.textContent='body > :not(canvas),body::after,body::before {display:none!important}';document.head.append(style);
+            c.style.cssText='position:fixed;inset:0;display:block;visibility:visible;width:100%;height:100%;z-index:1';
             window.shot=v=>{a.camera.position.set(v.x,v.y,v.z);a.camera.lookAt(v.tx,v.ty,v.tz);a.camera.fov=55;a.camera.aspect=innerWidth/innerHeight;a.camera.updateProjectionMatrix();a.elapsed=v.t-1/30;a.frame();};
-          });
+          },id);
         }else await p.waitForFunction(()=>window.ready?.(),null,{timeout:180000});
         for(let frame=0;frame<12;frame++){
           const a=frame/11,pose={t:(frame+1)/30,x:Math.sin(a*1.05)*6,y:2.5+a*.55,z:8-a*2.4,tx:0,ty:.7,tz:-2};

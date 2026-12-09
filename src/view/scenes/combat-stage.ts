@@ -56,13 +56,14 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
     s.resize(width,height);
   }).catch(e=>{if(!disposed)failure=e;});
   return {
-    draw(camera,dt,clock){
+    draw(camera,dt,clock,player){
       if(failure)throw failure;
       if(!stage)return;
       const lens=stage.camera;
       lens.position.copy(camera.position);lens.position.x+=origin[0];lens.position.z+=origin[1];
       lens.quaternion.copy(camera.quaternion);lens.fov=camera.fov;lens.aspect=camera.aspect;lens.updateProjectionMatrix();
-      lens.getWorldDirection(forward);focus.copy(lens.position).addScaledVector(forward,4.5);
+      if(player)focus.set(player.x+origin[0],player.y??0,player.z+origin[1]);
+      else{lens.getWorldDirection(forward);focus.copy(lens.position).addScaledVector(forward,4.5);}
       time=clock??time+dt;stage.render(dt,time,focus);
       if(composite&&background){background.needsUpdate=true;renderer.render(composite,camera);}
     },
