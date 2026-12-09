@@ -115,6 +115,15 @@ MIT-codevember-2026.txt, Apache-2.0-rapier3d-compat.txt (if present).
      and src/utils/math.js hash11 for the shard and frost_shard projectile meshes.
      MIT, Copyright (c) 2026 mohamedachrefelouafi. Both licenses match LICENSES/MIT-combat-vfx.txt.
 
+   - achrefelouafi/LinearAbiltyCastingExtendedThreeJS at 8c377c886ac2c68b26bc65c8f3507905818b974a
+     (src/materials/ArcaneBloomMaterial.js: cupped, twisted petals and venation) and
+     achrefelouafi/LinearAbilityExtThreeJS at bf58757ab9b6057515470aa074cdb4026bc54ed7
+     (src/materials/ArcaneRibbonMaterial.js: band, wisp and tip profiles;
+     src/materials/CinderFieldMaterial.js: char, warped crack field and ember bed).
+     src/view/vfx/vendor/castingSurfaces.ts adapts these passes and src/vfx/ShockRing.js's
+     pressure front and wake from the Samurai revision above for combat meshes and conformed ground.
+     MIT, Copyright (c) 2026 mohamedachrefelouafi. License: LICENSES/MIT-combat-vfx.txt.
+
    - Leonxlnx/earshot at 7a7f7c5c70d4a763a1eca4b3666af7c77e313f97 generated the Ogg Vorbis one-shots
      in public/sfx. scripts/render-sfx.py records the catalogue designs, seed, duration and levels.
      Generator license: MIT, Copyright (c) 2026 Leon Lin. Full text in LICENSES/MIT-earshot.txt.

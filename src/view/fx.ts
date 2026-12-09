@@ -170,7 +170,7 @@ export class FxSystem {
   private readonly stealthCache = new Map<string, boolean>();
 
   constructor(readonly d: FxDeps) {
-    this.signatures = new SignatureLayer(d.parent);
+    this.signatures = new SignatureLayer(d.parent, d.time, d.decals.maskUniforms);
     this.charges = chargePool(d.parent, d.time);
     this.impacts = impactPool(d.parent, d.time);
     this.arcs = arcPool(d.parent, 12, d.time);
@@ -1046,7 +1046,7 @@ export class FxSystem {
   }
   // ───────────────────────── per-frame ─────────────────────────
 
-  private hostileFrame(world: WorldView, player: ReplicatedEntity | undefined, dt: number) {
+  private hostileFrame(world: WorldView, player: ReplicatedEntity | undefined, dt: number, depth: number) {
     const D = this.d.decals,
       marks: {
         shape: ResolvedShape;
@@ -1056,6 +1056,7 @@ export class FxSystem {
         armed: boolean;
         pattern: number;
         order: number;
+        rankRims: number;
       }[] = [];
     let urgent = !!player && player.hp < 0.3 * player.stats.maxHp;
     this.d.overlay.beginDirections();
@@ -1078,10 +1079,11 @@ export class FxSystem {
       armed = false,
       pattern = 0,
       order = 1,
+      rankRims = 0,
     ) => {
       const inside = !!player && pointInShape(shape, player.pos, player.radius),
         priority = clarityOf(mark.severity, p, inside, personal);
-      marks.push({ shape, mark, p, priority, armed, pattern, order });
+      marks.push({ shape, mark, p, priority, armed, pattern, order, rankRims });
       if (mark.verb !== 'hide' && mark.verb !== 'interrupt') this.clarity.hazards.push({ shape, priority });
       if (!priority && (visible(shape.pos) || inside || this.distToPlayer(shape.pos.x, shape.pos.z) <= 25))
         urgent = true;
@@ -1091,13 +1093,19 @@ export class FxSystem {
       const a = e.action,
         v = this.d.actors.get(e.id);
       if (!a || !(a.phase === 'windup' || a.phase === 'channel')) continue;
-      const def = hasAbility(a.abilityId) ? getAbility(a.abilityId) : undefined;
+      const def = e.abilities.find(state => state.def.id === a.abilityId)?.def ?? (hasAbility(a.abilityId) ? getAbility(a.abilityId) : undefined);
       let shape = a.telegraph;
       const dash = def?.effects.find((f) => f.type === 'dash');
       if (shape?.kind === 'line' && dash?.distance === 5 && shape.length === 12) shape = { ...shape, length: 5 };
       const m = hostileMark(a.abilityId, def, shape, e.tier),
         p = clamp01(a.t / Math.max(0.001, a.duration)),
         personal = a.targetId === this.playerId;
+      const move = a.phase === 'windup' && shape ? pattern(def?.pattern) : undefined;
+      const rank = move && severityOf(move, bandOf(depth), def);
+      const rankRims = rank === 'knell' ? 2 : rank === 'breaker' ? 1 : 0;
+      if (rankRims && move && shape && v?.group.visible) {
+        this.d.glyphs.add(shape.pos.x, v.gy + .18, shape.pos.z, .5, 42 + atlasSigns.indexOf(move.signs[0]), C1.setHex(0xff5a36), 1);
+      }
       if ((m.severity >= 2 || m.verb === 'interrupt') && v)
         this.d.glyphs.add(
           v.x,
@@ -1167,9 +1175,10 @@ export class FxSystem {
           );
         if (m.also !== 'avoid') continue;
       }
-      if (shape)
-        add(shape, { ...m, verb: m.verb === 'interrupt' ? 'avoid' : m.verb }, p, m.verb === 'tankbuster' && personal);
-      else if (m.severity === 3 && (visible(e.pos) || this.distToPlayer(e.pos.x, e.pos.z) <= 25)) urgent = true;
+      if (shape) {
+        add(shape, { ...m, verb: m.verb === 'interrupt' ? 'avoid' : m.verb }, p, m.verb === 'tankbuster' && personal,
+          false, 0, 1, rankRims);
+      } else if (m.severity === 3 && (visible(e.pos) || this.distToPlayer(e.pos.x, e.pos.z) <= 25)) urgent = true;
     }
     const waves = this.waves.update(world.time, world.zones);
     for (const spent of waves.spent)
@@ -1266,6 +1275,7 @@ export class FxSystem {
           pattern: h.pattern,
           seed: h.order,
           secondary: mark.also,
+          rankRims: h.rankRims,
           gapEnd,
           fill: mark.severity === 1 && this.distToPlayer(shape.pos.x, shape.pos.z) > 20 ? 0 : 1,
         })
@@ -1393,12 +1403,14 @@ export class FxSystem {
     this.frame++;
     const player = world.getEntity(this.playerId);
     if (player) this.focus = player.pos;
+    this.d.decals.reduceMotion = !!this.d.settings().reduceMotion;
     this.d.decals.reduceFlash = !!this.d.settings().reduceFlash;
     this.d.numbers.reduceMotion = !!this.d.settings().reduceMotion;
     this.d.add.priority = 6;
     this.clarity.begin(world.time);
+    this.signatures.particleScale = this.d.add.scale;
     this.signatures.begin();
-    this.hostileFrame(world, player, realDt);
+    this.hostileFrame(world, player, realDt, depth);
     this.signatures.update(simDt, this.focus, this.clarity, this.d.settings());
     this.alertBudget = Math.min(6, this.alertBudget + realDt * 8);
     const D = this.d.decals;
@@ -1408,14 +1420,13 @@ export class FxSystem {
     const steps = this.lastTick < 0 ? 0 : world.tick - this.lastTick;
     this.lastTick = world.tick;
 
-    // static ground language: arena sigils, portal sigils, objective marker
+    // Arena wear stays under the portal and encounter signals.
     const layout = world.layout;
-    C3.setHex(layout.theme.glow);
     for (const room of layout.rooms) {
       if (room.kind !== 'arena' && room.kind !== 'boss' && room.kind !== 'miniboss') continue;
       const r = Math.min(room.maxX - room.minX, room.maxZ - room.minZ) * 0.32;
       D.next()
-        ?.look(DS.sigil, C1.copy(C3).multiplyScalar(0.5), C2.copy(C3).multiplyScalar(0.7), 1, 0.35, { additive: true })
+        ?.look(DS.arenaWear, C1.setHex(layout.theme.floor), C2.setHex(layout.theme.trim), 1, .36 * this.clarity.attention.gain)
         .shape(DK.circle, room.center.x, room.center.z, 0, r);
     }
     if (this.dungeon) {
@@ -1459,13 +1470,6 @@ export class FxSystem {
       if (!v.group.visible) continue;
       // telegraphs (exact resolved shapes from the sim)
       const a = e.alive ? e.action : null;
-      if (a?.telegraph && a.phase==='windup' && e.team==='hostile') {
-        const ab=e.abilities.find(st=>st.def.id===a.abilityId)?.def;const pat=pattern(ab?.pattern);
-        if(pat){const sev=severityOf(pat,bandOf(depth),ab),extra=sev==='knell'?2:sev==='breaker'?1:0;
-          for(let k=1;k<=extra;k++){const shape={...a.telegraph};if(shape.radius)shape.radius+=.16*k;if(shape.outer)shape.outer+=.16*k;if(shape.range)shape.range+=.16*k;if(shape.width)shape.width+=.32*k;
-            D.next()?.look(DS.target,C1.setHex(DANGER_RIM),C2.setHex(DANGER_RIM),1,.9,{layer:4}).resolved(shape);}
-          if(extra){const pos=a.telegraph.pos;this.d.glyphs.add(pos.x,v.gy+.18,pos.z,.5,42+atlasSigns.indexOf(pat.signs[0]),C1.setHex(0xff5a36),1);}}
-      }
       if (a && (a.phase === 'windup' || a.phase === 'channel')) {
         const sig = playerSignature(a.abilityId);
         if (e.team === 'party' && sig) {
@@ -1510,8 +1514,7 @@ export class FxSystem {
       if (player && player.targetId === e.id && e.alive) {
         const hostileT = e.team === 'hostile';
         D.next()
-          ?.look(DS.target, C1.setHex(hostileT ? 0xffc878 : FRIENDLY_TEAL).multiplyScalar(0.8), C1, 1, 0.7, {
-            additive: true,
+          ?.look(DS.target, C1.setHex(hostileT ? 0xffc878 : FRIENDLY_TEAL).multiplyScalar(0.8), C1, 1, 0.82, {
             layer: 2,
           })
           .shape(DK.circle, v.x, v.z, 0, e.radius * 0.9 + 0.45);
@@ -1607,11 +1610,6 @@ export class FxSystem {
             : 1 - z.tickLeft / Math.max(0.001, z.def.interval ?? 0.5);
         v.width = z.shape.radius ?? z.shape.outer ?? z.shape.width ?? 1;
         v.reach = z.shape.length ?? v.width;
-        if (sig.form === 'field' || sig.form === 'wall') {
-          D.next()
-            ?.look(DS.teleFriendly, C1.setHex(signatureTint(sig, owner.role ?? 'dps')), C1, 1, 0.55, { layer: 1 })
-            .resolved(z.shape);
-        }
         if (sig.form === 'call') {
           v.width = v.reach = 0.6;
           v.opacity = 0.45;
@@ -1622,7 +1620,13 @@ export class FxSystem {
         if (z.def.trap && z.delayLeft > 0) v.opacity = 0.4;
         if (sig.tint === 'heal' && player && player.hp / player.stats.maxHp < 0.5 && this.distToPlayer(v.x, v.z) < 12)
           v.own = true;
-        this.signatures.draw(v, this.focus, this.clarity, this.d.settings());
+        const admitted = this.signatures.draw(v, this.focus, this.clarity, this.d.settings());
+        if (admitted && ['field', 'wall', 'trap', 'bloom'].includes(sig.form)) {
+          // The conformed gameplay boundary shares its signature's LOD and overlap budget.
+          const alpha = (v.own ? .56 : .33) * admitted.alpha * (v.opacity ?? 1);
+          D.next()?.look(DS.teleFriendly, C1.setHex(signatureTint(sig, owner.role ?? 'dps')), C1, v.phase, alpha,
+            { layer: 1 }).resolved(z.shape);
+        }
       }
     }
     this.updateProjectiles(world, steps, alpha, simDt);

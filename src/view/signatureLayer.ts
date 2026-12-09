@@ -4,6 +4,8 @@ import type { Role, Settings, Vec2 } from '../core/types';
 import { resolveSignature } from '../data/signatures';
 import type { VfxSignature } from '../data/sigForms';
 import { signatureGeometry } from './signatureAtlas';
+import { signatureVertex, signatureFragment } from './vfx/signatureMaterial';
+import type { DecalPool } from './decals';
 import { ClarityGovernor } from './clarity';
 import { HEAL_COLOR, SHIELD_COLOR, INTERRUPT_COLOR, ROLE_COLOR, SCHOOL_COLOR } from './palette';
 const signatures = new Map<string, VfxSignature>();
@@ -75,34 +77,26 @@ function ink(c: THREE.Color, hex: number, own: boolean, peak: boolean, reduced: 
   const gain = Math.min(own ? 1.6 : 1, (own ? (peak ? 0.8 : 0.47) : 0.3) / Math.max(0.001, L));
   c.multiplyScalar(gain * (reduced ? 0.55 : 1));
 }
-const vertex = `attribute vec3 strokeCenter;attribute float ink;uniform vec3 uWidth;uniform vec4 uViewport;
-uniform float uSilhouette;varying float vInk,vEnd,vFacing;void main(){
- vec3 radial=(position-strokeCenter)*uWidth;vec4 mv=modelViewMatrix*vec4(strokeCenter+radial,1.);
- vec4 center=projectionMatrix*modelViewMatrix*vec4(strokeCenter,1.);vec4 pos=projectionMatrix*mv;
- vec2 offset=(pos.xy/max(.001,pos.w)-center.xy/max(.001,center.w))*uViewport.zw*.5;
- float px=length(offset);if(uSilhouette>.5&&px>.01&&px<1.)pos.xy+=(1.-px)*normalize(offset)*2.*pos.w/uViewport.zw;
- vFacing=abs(dot(normalize(normalMatrix*normalize(position-strokeCenter)),normalize(-mv.xyz)));
- vInk=ink;vEnd=clamp(abs(position.z)+abs(position.y)*.25,0.,1.);gl_Position=pos;}`;
-const fragment = `uniform vec3 uBody,uTint,uTrim;uniform float uAlpha,uFire,uEdge,uSilhouette;varying float vInk,vEnd,vFacing;
- void main(){vec3 c=mix(mix(uBody,uTint,smoothstep(.32,.87,vEnd)),uTrim,vInk);
- if(uFire>.5&&uSilhouette<.5){float l=dot(uTint,vec3(.2126,.7152,.0722));c=mix(uTint,vec3(l),smoothstep(.80,.96,vFacing));c=mix(vec3(.042,.023,.016),c,smoothstep(.02,.27,vFacing));}
- c=mix(c,vec3(.010,.012,.016),uEdge*.60*(1.-smoothstep(.1,.35,vFacing)));gl_FragColor=vec4(c,uAlpha);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
- }`;
 export class SignatureLayer {
   private atlas = new Map<string, THREE.BufferGeometry>();
   private empty = new THREE.BufferGeometry();
   private pool: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[] = [];
   sceneId = '';
+  particleScale = 1;
   private used = 0;
   private live: Stamp[] = [];
-  constructor(parent: THREE.Object3D) {
+  constructor(parent: THREE.Object3D, private readonly time: THREE.IUniform<number>, masks: DecalPool['maskUniforms']) {
     for (let i = 0; i < 144; i++) {
       const m = new THREE.Mesh(
         this.empty,
         new THREE.ShaderMaterial({
+          name: 'Casting silk and petals',
           uniforms: {
+            ...masks,
+            uClock: { value: 0 },
+            uPhase: { value: 0 },
+            uMotes: { value: 0 },
+            uGroundMask: { value: 0 },
             uSilhouette: { value: 0 },
             uFire: { value: 0 },
             uEdge: { value: 0 },
@@ -113,8 +107,8 @@ export class SignatureLayer {
             uTrim: { value: new THREE.Color() },
             uAlpha: { value: 1 },
           },
-          vertexShader: vertex,
-          fragmentShader: fragment,
+          vertexShader: signatureVertex,
+          fragmentShader: signatureFragment,
           transparent: true,
           depthWrite: false,
           side: THREE.DoubleSide,
@@ -177,6 +171,7 @@ export class SignatureLayer {
       s.classKey,
       s.emblem,
       s.form,
+      s.form === 'trap' && s.tint === 'fire',
       s.variant,
       s.carrier,
       s.flags.includes('ult'),
@@ -230,6 +225,7 @@ export class SignatureLayer {
           break;
       }
     }
+    if (s.form === 'spin' && !v.windup && !settings.reduceMotion) m.rotation.y += (s.variant === 2 ? 1 : -1) * 2 * Math.PI * t;
     if (drop === 'marker') {
       scale = 0.7;
       lift = 0;
@@ -259,6 +255,10 @@ export class SignatureLayer {
         ? 6
         : 29;
     const u = m.material.uniforms;
+    u.uPhase.value = t;
+    u.uClock.value = settings.reduceMotion ? 0 : this.time.value;
+    u.uMotes.value = settings.reduceMotion ? 0 : style.particles * this.particleScale;
+    u.uGroundMask.value = v.ground && style.fill < 1 ? 1 : 0;
     u.uSilhouette.value = style.lod === 2 ? 1 : 0;
     u.uFire.value = s.tint === 'fire' ? 1 : 0;
     u.uEdge.value =
@@ -273,7 +273,8 @@ export class SignatureLayer {
     ink(u.uTint.value, signatureTint(s, v.role), v.own, peak, !!settings.reduceFlash);
     ink(u.uBody.value, style.lod === 2 ? signatureTint(s, v.role) : s.body, v.own, peak, !!settings.reduceFlash);
     ink(u.uTrim.value, style.lod === 2 ? signatureTint(s, v.role) : s.trim, v.own, peak, !!settings.reduceFlash);
-    u.uAlpha.value = (v.opacity ?? 1) * style.alpha * alpha * (v.ground ? style.rim : 1);
+    u.uAlpha.value = (v.opacity ?? 1) * style.alpha * alpha;
+    return style;
   }
   end() {
     for (let i = this.used; i < this.pool.length; i++) this.pool[i].visible = false;

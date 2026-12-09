@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { KITS, registerClassContent } from '../../src/data';
 import { playerSignature } from '../../src/view/signatureLayer';
 import { signatureGeometry, emblemPaths } from '../../src/view/signatureAtlas';
+import { SKIN } from '../../src/view/signatureSurfaces';
 import { SIG_FORMS } from '../../src/data/sigForms';
 import { hostileMark, VERBS, clarityOf } from '../../src/view/cues';
 import { VERB_PATH } from '../../src/data/verbGlyphs';
@@ -22,6 +23,17 @@ test('35 real forms × 12 class pens survive silhouette geometry generation with
       const g = signatureGeometry({ ...base, form, carrier: null, variant: 1 }, false),
         v = g.getAttribute('position') as THREE.BufferAttribute;
       assert.ok(v.count > 7 && v.array.every(Number.isFinite));
+      // Disabling pen marks and motes must leave an actual, non-degenerate FX surface in Essential.
+      const skin = g.getAttribute('fxSkin'), idx = g.getIndex()!.array;
+      const at = (i: number) => new THREE.Vector3().fromBufferAttribute(v, i);
+      let body = false;
+      for (let j = 0; j < idx.length && !body; j += 3) {
+        const k = idx[j], kind = skin.getZ(k);
+        if (kind === SKIN.pen || kind === SKIN.mote) continue;
+        const a = at(k);
+        body = at(idx[j + 1]).sub(a).cross(at(idx[j + 2]).sub(a)).lengthSq() > 1e-10;
+      }
+      assert.ok(body, `${k.def.key} ${form} has no surface without outline or particles`);
       const key = createHash('sha256')
         .update(Buffer.from(v.array.buffer as ArrayBuffer))
         .digest('hex');
