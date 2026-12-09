@@ -5,12 +5,13 @@ import { groundY } from '../view/ground';
 import { sourceCue } from './greywolfCues';
 import { isMusicState, type MusicState } from './music/arrange';
 import { MusicDirector } from './music/director';
-import { mergePlays, newSelectState, selectSounds, type SoundAction, type SoundCtx } from './select';
+import { mergePlays, newSelectState, selectSounds, type PlayAction, type SoundAction, type SoundCtx } from './select';
 import { musicInputs, sessionSoundCtx } from './session';
 
 const musicName = (name: MusicState) => name === 'defeat' ? 'death' : name === 'boss' ? 'combat' : name;
 
-export function createAudio(engine: SourceAudio = createEngine()): IAudio {
+export function createAudio(engine: SourceAudio = createEngine(),
+  observePlay?: (action: PlayAction, source: string, started: boolean) => void): IAudio {
   let previous: ISessionView | null = null;
   let context: SoundCtx | null = null;
   let music: MusicState = 'menu';
@@ -57,7 +58,9 @@ export function createAudio(engine: SourceAudio = createEngine()): IAudio {
         else if (action.kind === 'stopCast') stopCast(action.id);
         else {
           const options = { pos: action.pos ? position(action.pos, session) : undefined, gain: action.gain, pitch: action.pitch };
-          engine.play(sourceCue(action.key), options);
+          const source=sourceCue(action.key);
+          const started=engine.play(source, options);
+          observePlay?.(action, source, started);
           if (action.castOwner !== undefined && action.hold && action.hold > 0) {
             stopCast(action.castOwner);
             const handle = engine.loop('heal_loop', { ...options, gain: options.gain * 0.24 });
