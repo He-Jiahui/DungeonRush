@@ -4,6 +4,7 @@ import site from '../../../assets/stonehenge/navigation.json';
 import type { DungeonLayout } from '../../core/types';
 import { createLanternTownScene } from './lantern-town';
 import { createUnsungValeScene } from './unsung-vale';
+import { createGoldenLineScene } from './golden-line';
 
 export interface StandaloneScene {
   draw(camera: THREE.PerspectiveCamera, dt: number, worldTime?: number): void;
@@ -12,6 +13,7 @@ export interface StandaloneScene {
 }
 
 export function createStandaloneScene(layout: DungeonLayout, content: THREE.Scene, renderer: THREE.WebGLRenderer): StandaloneScene | null {
+  if (layout.dungeonId === 'scene.golden-line') return createGoldenLineScene(layout, content, renderer);
   if (layout.dungeonId === 'scene.lanterntown') return createLanternTownScene(content, renderer);
   if (layout.dungeonId === 'scene.unsung-vale') return createUnsungValeScene(content, renderer);
   if (layout.dungeonId !== 'scene.stonehenge-solstice') return null;

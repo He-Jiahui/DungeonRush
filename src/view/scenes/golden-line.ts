@@ -1,0 +1,138 @@
+import * as THREE from 'three';
+import site from '../../../assets/golden-line/navigation.json';
+import type { DungeonLayout } from '../../core/types';
+import type { StandaloneScene } from './standalone';
+
+interface NativeRide {
+  ready: Promise<unknown>;
+  renderer: { domElement: HTMLCanvasElement };
+  camera: THREE.PerspectiveCamera;
+  cameraman: { frame: (ctx: unknown, dt: number, originZ: number) => boolean; truePosition: THREE.Vector3 };
+  world: {track:{sOfZ(z:number):number}};
+  streamer: {setFocus(...z:number[]):void};
+  lighting: {sun:THREE.DirectionalLight; hemi:THREE.HemisphereLight; cameraChanged():void};
+  tod: {set(time:number):void;update(seconds:number):void};
+  dungeon: {stop():void; step(dt:number):void; render():void; state:{sFront:number;time:number;speed:number}};
+}
+
+/** Both APIs render into their own native canvas. The WebGPU layer receives the player's world camera;
+ * WebGL draws party, enemies and tells against the source heightfield in its own depth buffer. */
+export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene, renderer:THREE.WebGLRenderer): StandaloneScene {
+  const canvas=renderer.domElement;
+  const frame=document.createElement('iframe');
+  frame.title='Golden Line';
+  frame.setAttribute('aria-hidden','true');
+  frame.tabIndex=-1;
+  frame.allow='webgpu';
+  frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none';
+  canvas.before(frame);
+  const abort=new AbortController();
+  let native: NativeRide | undefined, camera: THREE.PerspectiveCamera | undefined;
+  let elapsed=0;
+  const positions:number[]=[];
+  const indices:number[]=[];
+  for(let z=0;z<layout.rows;z++) for(let x=0;x<layout.cols;x++) {
+    const i=z*layout.cols+x;
+    positions.push(x+.5,layout.elevation?.[i]??0,z+.5);
+    if(x+1<layout.cols && z+1<layout.rows && [i,i+1,i+layout.cols,i+layout.cols+1].every(j=>!layout.solid[j]))
+      indices.push(i,i+layout.cols,i+1,i+1,i+layout.cols,i+layout.cols+1);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const mat=new THREE.MeshStandardMaterial({color:0x857746,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:2});
+  const ground=new THREE.Mesh(geometry,mat);
+  ground.renderOrder=-1000;
+  const key=new THREE.DirectionalLight(0xffe5ba,2.2), sky=new THREE.HemisphereLight(0xdde4ef,0xb9a578,1.3);
+  key.position.set(40,30,65);
+  content.add(ground,key,sky,key.target);
+  frame.dataset.status='loading';
+  function fail(reason:unknown) {
+    if(abort.signal.aborted)return;
+    native=undefined;
+    mat.colorWrite=true;
+    frame.dataset.status='fallback';
+    frame.title=`Golden Line: ${String(reason)}`;
+    frame.style.visibility='hidden';
+  }
+  async function open() {
+    if(!navigator.gpu)throw Error('WebGPU unavailable');
+    const response=await fetch(new URL('scenes/golden-line.html.gz',document.baseURI),{signal:abort.signal});
+    if(!response.ok || !response.body) throw Error(`Golden Line ${response.status}`);
+    const html=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text();
+    if(abort.signal.aborted)return;
+    frame.addEventListener('load',async()=>{
+      try {
+        const ride=(frame.contentWindow as (Window & {__ride?: NativeRide}) | null)?.__ride;
+        if(!ride)throw Error('Missing upstream player');
+        await ride.ready;
+        if(abort.signal.aborted)return;
+        ride.dungeon.stop();
+        const originalFocus=ride.streamer.setFocus.bind(ride.streamer);
+        ride.streamer.setFocus=(z)=>originalFocus((camera?.position.z??site.spawn.z)+site.origin[1],z);
+        ride.cameraman.frame=(_ctx,_dt,originZ)=>{
+          if(!camera)return false;
+          const lens=ride.camera;
+          ride.cameraman.truePosition.set(camera.position.x+site.origin[0], camera.position.y,camera.position.z+site.origin[1]);
+          lens.position.copy(ride.cameraman.truePosition);
+          lens.position.z-=originZ;
+          lens.quaternion.copy(camera.quaternion);
+          const changed=lens.fov!==camera.fov || lens.aspect!==camera.aspect;
+          lens.fov=camera.fov; lens.aspect=camera.aspect;
+          if(changed)lens.updateProjectionMatrix();
+          return changed;
+        };
+        native=ride;mat.colorWrite=false;
+        frame.dataset.status='webgpu';
+      } catch(err) {fail(err);}
+    },{once:true,signal:abort.signal});
+    frame.srcdoc=html;
+  }
+  void open().catch(fail);
+  const previousColor=new THREE.Color();
+  let lastClock: number | undefined;
+  return {
+    draw(next:THREE.PerspectiveCamera,dt:number,worldTime?:number) {
+      camera=next;
+      elapsed=worldTime??(elapsed+dt);
+      if(native) {
+        const ride=native;
+        try {
+          const state=ride.dungeon.state;
+          let advance=lastClock===undefined?0:elapsed-lastClock;
+          if(lastClock===undefined || advance<0 || advance>1) {
+            // Late joiners start at the same source daylight as the host. The upstream
+            // clock uses piecewise rates; cross their boundaries in short steps on seeks.
+            ride.tod.set(.1);
+            for(let t=0;t<Math.min(elapsed,3600);t++) ride.tod.update(Math.min(1,elapsed-t));
+            advance=0;
+          }
+          lastClock=elapsed;
+          state.time=elapsed-advance;
+          state.sFront=ride.world.track.sOfZ(1675)+18*(elapsed-advance);
+          state.speed=18;
+          ride.dungeon.step(advance);
+          ride.dungeon.render();
+          const {sun,hemi}=ride.lighting;
+          key.position.copy(sun.position).sub(sun.target.position);
+          key.color.copy(sun.color);key.intensity=sun.intensity;
+          sky.color.copy(hemi.color);sky.groundColor.copy(hemi.groundColor);sky.intensity=hemi.intensity;
+        } catch(err) {fail(err);}
+      }
+      const bg=content.background,alpha=renderer.getClearAlpha();
+      renderer.getClearColor(previousColor);
+      content.background=null;
+      renderer.setClearColor(native?0:0x9bb2c7,native?0:1);
+      try {renderer.render(content,next);} finally {content.background=bg;renderer.setClearColor(previousColor,alpha);}
+    },
+    resize(width,height) {frame.style.width=width+'px';frame.style.height=height+'px';},
+    dispose() {
+      abort.abort();
+      frame.remove();
+      native=undefined;
+      content.remove(ground,key,sky,key.target);
+      mat.dispose();geometry.dispose();key.dispose();sky.dispose();
+    },
+  } as StandaloneScene;
+}

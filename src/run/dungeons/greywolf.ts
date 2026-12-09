@@ -2,6 +2,7 @@ import { unzlibSync } from 'fflate';
 import navigation from '../../../assets/greywolf/navigation.json';
 import solstice from '../../../assets/stonehenge/navigation.json';
 import lanternTown from '../../../assets/lanterntown/navigation.json';
+import goldenLine from '../../../assets/golden-line/navigation.json';
 import unsungVale from '../../../assets/unsung-vale/navigation.json';
 import { maps } from '../../../assets/greywolf/maps.js';
 import type { Vec2 } from '../../core/types';
@@ -15,6 +16,7 @@ const sourceMaps = [
   ...maps.map(map=>({...map,id:String(map.id),dungeonId:`gw.${map.id}`,nav:navigation[map.id as keyof typeof navigation]})),
   {id:'stonehenge-solstice',dungeonId:'scene.stonehenge-solstice',name:'Stonehenge Solstice',theme:'classic',nav:solstice},
   {id:'lanterntown',dungeonId:'scene.lanterntown',name:'LanternTown',theme:'classic',nav:lanternTown},
+  {id:'golden-line',dungeonId:'scene.golden-line',name:'The Golden Line',theme:'classic',nav:goldenLine},
   {id:'unsung-vale',dungeonId:'scene.unsung-vale',name:'Unsung Vale',theme:'youming',nav:unsungVale},
 ];
 export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
