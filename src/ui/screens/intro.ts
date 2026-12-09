@@ -9,13 +9,13 @@ import type { UiCtx } from '../context';
 import { classDefOf, roleStyle } from '../components';
 import { h } from '../dom';
 import { fmtClock, hex, roleLabel, rgbTriplet } from '../format';
-import { scripts } from '../../run/beats/scripts';
+import { routeBrief } from '../routeBrief';
 import type { LabelKey } from '../../i18n/types';
 
 export function buildIntro(ctx: UiCtx, session: ISessionView, onEnter: () => void): HTMLElement {
   const run = session.run;
   const info = run.info;
-  const route = scripts.find(s => s.dungeonId === info.id && s.beats.some(b => b.slot === 'arena6'));
+  const route = routeBrief(info.id);
   const cls = classDefOf(ctx, session.options.classKey, session.options.role) ?? ctx.app.meta.getClass(session.options.role);
   const enter = h('button', {
     class: 'dr-btn dr-btn-primary dr-enter', type: 'button', 'data-autofocus': '',
@@ -39,7 +39,7 @@ export function buildIntro(ctx: UiCtx, session: ISessionView, onEnter: () => voi
   illustration('loading.' + info.id, 'dr-loading-vignette'),
   h('div', { class: 'dr-intro-kicker' }, tr('intro.sealOfDepth', { depth: session.options.depth })),
   h('h2', { class: 'dr-intro-name' }, dungeonName(info)),
-  h('p', { class: 'dr-intro-blurb' }, route ? tr('route.first', { job: tr(route.beats[1].instruction) }) : dungeonBlurb(info)),
+  h('p', { class: 'dr-intro-blurb' }, route ? tr('route.first', { job: tr(route.first.instruction) }) : dungeonBlurb(info)),
   route && h('p', { class: 'dr-muted' }, tr('route.rule', { thread: tr(route.thread.label) }),
     ' ', tr('route.payoff', { effect: tr(`beat.thread.${route.thread.id}` as LabelKey) })),
   h('div', { class: 'dr-facts dr-intro-facts' },

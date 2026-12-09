@@ -1,5 +1,6 @@
 import { currentTask } from '../../run/beats/guidance';
 import { taskReadout } from '../taskGuidance';
+import { routeBrief } from '../routeBrief';
 import {glyph,symbol} from '../glyphs';
 import { iconArt } from '../iconArt';
 import { getBlueprint } from '../../run/dungeons';
@@ -41,6 +42,7 @@ export class RunPanel {
   private lastSecond = NaN;
   private deathLimit = -1;
   private deathCount = -1;
+  private reserveMax = 0;
 
   constructor(private readonly ctx: UiCtx) {
     this.clockEl = h('div', { class: 'dr-clock', role: 'timer', 'aria-label': tr('hud.timeRemaining') });
@@ -82,6 +84,8 @@ export class RunPanel {
   }
 
   bind(session: ISessionView): void {
+    this.reserveMax = routeBrief(session.run.info.id)?.max ?? 0;
+    show(this.thread.el, this.reserveMax > 0);
     this.el.dataset.mode = session.options.partyMode;
     this.lastSecond = NaN;
     this.deathLimit = -1;
@@ -109,7 +113,7 @@ export class RunPanel {
   update(session: ISessionView): void {
     const run = session.run;
     const beat=run.beat;
-    this.thread.set(run.info.thread ? tr('route.reserve', { thread: tr(run.info.thread.label), n: run.threadTokens }) : '');
+    this.thread.set(run.info.thread && this.reserveMax ? tr('route.reserve', { thread: tr(run.info.thread.label), n: run.threadTokens, max: this.reserveMax }) : '');
     const task = taskReadout(run, session.player, this.ctx.app.input.actionLabel('interact'));
     this.taskTitle.set(task.title);
     show(this.taskTitle.el.parentElement!, !!task.job);

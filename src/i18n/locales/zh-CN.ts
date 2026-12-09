@@ -21,7 +21,7 @@ export const zhCN = {
   'gw.job.yanluo_hall': '在阎罗殿公案取回判书并清剿守卫。趁守卫尚存时夺取可为西角门归魂阵蓄能。',
   'route.aidOffer': '花 1 份{thread}，为本房队友各回复最大生命的 {pct}%',
   'route.aidUsed': '战地救援共回复 {hp} 点生命，留给尾王的资源还有 {n} 份',
-  'route.reserve': '尾王储备 · {thread} {n}/4',
+  'route.reserve': '尾王储备 · {thread} {n}/{max}',
   'route.forces': '开门兵力 {pct}%',
   'route.stage': '第 {n}/{max} 间 · {room}',
   'route.brief': '积攒敌军兵力开启尾王大门。在 {time} 内击败{boss}即可升层。',

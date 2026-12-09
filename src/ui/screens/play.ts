@@ -21,6 +21,7 @@ import { abilityDef, abilityFacts, abilityGlyph, abilityTip, classesInSeat, regi
 import { h } from '../dom';
 import { fmtClock, hex, roleLabel, ROLE_ORDER, rgbTriplet } from '../format';
 import { newItemCount, type HubState, type HubTab } from './state';
+import { routeBrief } from '../routeBrief';
 
 declare const DUNGEONRUSH_PAGES: boolean;
 
@@ -44,6 +45,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
   const profile = app.profile;
   state.depth = clampDepth(ctx, state.depth);
   const dungeon = pickDungeon(ctx, state);
+  const brief = dungeon && routeBrief(dungeon.id);
   if (dungeon) state.dungeonId = dungeon.id;
 
   const remember = (): void => {
@@ -319,6 +321,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     h('h2', { class: 'dr-h2' }, tr('play.dungeon')),
     dungeonCards,
     dungeon && h('p', { class: 'dr-mode-line' }, tr('route.brief', { time: fmtClock(app.timeLimitFor(dungeon.id, state.depth)), boss: finalBossName(dungeon) })),
+    brief && h('p', { class: 'dr-mode-line' }, tr('route.first', { job: tr(brief.first.instruction) })),
     h('div', { class: 'dr-setup-row' },
       h('div', { class: 'dr-setup-depth' }, h('h3', { class: 'dr-h3' }, tr('play.sealDepth')), stepper, h('small',null,tr('sortie.open',{seal:profile.sealDepth}))),
       facts,

@@ -16,7 +16,7 @@ export const en = {
   'gw.job.yanluo_hall': 'Recover the writ from the judgement desk and defeat its guards. Taking it under guard charges the west gate.',
   'route.aidOffer': 'Spend 1 {thread} to heal allies here for {pct}% of max health',
   'route.aidUsed': 'Field aid restored {hp} health · {n} saved for the final boss',
-  'route.reserve': 'Final boss reserve · {thread} {n}/4',
+  'route.reserve': 'Final boss reserve · {thread} {n}/{max}',
   'route.forces': 'Boss gate · {pct}%',
   'route.stage': 'Room {n}/{max} · {room}',
   'route.brief': 'Build enemy forces to open the final gate. Defeat {boss} within {time} to raise your Seal.',
