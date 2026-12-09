@@ -25,6 +25,8 @@ export const zhCN = {
   "beat.guide.practiceBell": "靠近钟，按 {key} 敲响，也可直接出发。",
   "beat.guide.practiced": "练习完成",
   "beat.guide.clear": "目标未达成。击败剩余敌人：{n}。",
+  "beat.guide.arrival": "前往标记处拦截增援，清完这组敌人。",
+  "beat.guide.awaitLast": "目标未达成。前往标记处拦截即将抵达的敌人。",
   "beat.guide.take": "拾起{item}",
   "beat.guide.putDown": "放下{item}",
   "beat.guide.deliver": "交付{item}",

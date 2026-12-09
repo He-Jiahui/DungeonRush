@@ -1525,6 +1525,16 @@ class RunDirector implements IRunDirector {
       const target = beat.guide();
       if (!wrapper) {
         const enemies = beat.host.enemies();
+        if (beat.lapsing || beat.spec.type === 'pull') {
+          const arriving = room.packs.find(pack => !pack.spec.optional && pack.revealAt !== undefined &&
+            pack.pending?.length && !this.living(pack.members));
+          const nextBody = arriving?.pending?.[0];
+          if (nextBody && (!beat.lapsing || enemies.length === 0)) {
+            s.objective = { key: beat.lapsing ? 'beat.guide.awaitLast' : 'beat.guide.arrival' };
+            this.setObjectivePos(nextBody.pos);
+            return;
+          }
+        }
         s.objective = beat.lapsing ? { key: 'beat.guide.clear', params: { n: enemies.length } } : { key: beat.live.instruction };
         const focus =
           beat.lapsing ||

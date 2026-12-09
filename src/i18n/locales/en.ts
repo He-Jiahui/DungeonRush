@@ -33,6 +33,8 @@ export const en = {
   "beat.guide.practiceBell": "Approach the bell and press {key} to ring it, or head out.",
   "beat.guide.practiced": "Practice complete",
   "beat.guide.clear": "Objective missed. Clear the remaining enemies: {n}.",
+  "beat.guide.arrival": "Intercept the reinforcements at the marker to finish this group.",
+  "beat.guide.awaitLast": "Objective missed. Intercept the incoming enemies at the marker.",
   "beat.guide.take": "Pick up: {item}",
   "beat.guide.putDown": "Set down: {item}",
   "beat.guide.deliver": "Deliver: {item}",

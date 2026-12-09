@@ -6,7 +6,8 @@ import type { Actor, BeatBlueprint, LiveBeat, SlotType } from './types';
 type Hero = { id: number; pos: Vec2 };
 
 const objectiveKey = (run: RunState) => run.objective && 'key' in run.objective ? run.objective.key : null;
-export const clearingRemainder = (run: RunState) => objectiveKey(run) === 'beat.guide.clear';
+export const clearingRemainder = (run: RunState) =>
+  objectiveKey(run) === 'beat.guide.clear' || objectiveKey(run) === 'beat.guide.awaitLast';
 
 /** The director can still service a nearby optional station when a player backtracks. */
 export function interactiveTask(run: RunState) {
