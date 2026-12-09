@@ -1,0 +1,94 @@
+// Rebuild the shipped source spell modules. Run npm ci --prefix scripts/reference-fx first.
+import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { basename, resolve } from 'node:path';
+import { createRequire } from 'node:module';
+import { casts, projects } from './catalogue.mjs';
+
+const directory = 'public/hd/fx-native';
+const require = createRequire(import.meta.url);
+const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+const source = {};
+const entries = {};
+const inputs = {};
+const models = {
+  hand: ['drone', 'monowheelArmyBot', 'phoenix_bird'],
+  extended: ['snake'],
+  shots: ['aurora/whale', 'djinn/djinn', 'banshee/wraith', 'prism/cathedral'],
+};
+await mkdir(directory, { recursive: true });
+for (const [family, project] of Object.entries(projects)) {
+  const root = `references/${project}`;
+  const dir = `${root}/src`;
+  const revision = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  source[family] = { project, revision, three: '0.185.1', casts: casts[family], assets: {} };
+  let entry = '';
+  for (const [name, file] of Object.entries({
+    AbilityManager: 'abilities/AbilityManager', ParticleEngine: 'particles/ParticleEngine',
+    LightPool: 'effects/LightPool', BurstSystem: 'effects/BurstSphere', DecalSystem: 'effects/GroundDecals',
+    frame: 'core/FrameUniforms', settings: 'config/settings',
+    ...(existsSync(`${dir}/effects/GroundFissures.js`) ? {FissureSystem: 'effects/GroundFissures'} : {}),
+    ...(family === 'hand' ? {buildDroneRig:'assets/DroneRig', buildMonowheelRig:'assets/MonowheelRig',
+      buildPhoenixRig:'assets/PhoenixRig'} : {}),
+    ...(family === 'extended' ? {buildSerpentGeometry:'assets/SerpentGeometry'} : {}),
+    ...(family === 'shots' ? {preloadModels:'loaders/ModelCache'} : {}),
+  })) entry += `export {${name}} from './${dir}/${file}.js';\n`;
+  inputs[family] = entry;
+  entries[family] = `source:${family}`;
+  for (const model of models[family] ?? []) {
+    const path = `public/models/${model}.glb`;
+    const file = basename(path).toLowerCase();
+    const bytes = await readFile(`${root}/${path}`);
+    await writeFile(`${directory}/${file}`, bytes);
+    source[family].assets[path] = {file, sha256:sha(bytes)};
+  }
+}
+const hdr = await readFile(`references/${projects.hand}/public/hdri/spruit_sunrise.hdr`);
+await writeFile(`${directory}/sunrise.bin`, hdr);
+inputs.engine = `
+  export { Scene, Group, Matrix4, Vector3, Vector2, CatmullRomCurve3, DataTexture, HemisphereLight,
+    DirectionalLight, EquirectangularReflectionMapping, LinearSRGBColorSpace, NoToneMapping } from 'three';
+  export { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  export { HDRLoader } from 'three/addons/loaders/HDRLoader.js';`;
+entries.engine = 'source:engine';
+entries.nodes = 'source:nodes';
+inputs.nodes = `export { WebGPURenderer } from 'three/webgpu';`;
+const result = await build({
+  entryPoints:entries, outdir:directory, bundle:true, splitting:true, format:'esm', target:'es2022',
+  chunkNames:'shared-[hash]', outExtension:{'.js':'.mjs'}, write:false, minify:true, metafile:true,
+  legalComments:'inline',
+  plugins:[{name:'source-modules', setup(api) {
+    api.onResolve({filter:/^source:/}, ({path})=>({path:path.slice(7),namespace:'source'}));
+    api.onLoad({filter:/.*/,namespace:'source'}, ({path})=>({contents:inputs[path],resolveDir:resolve('.')}));
+    api.onResolve({filter:/^three(?:\/|$)/}, ({path})=> {
+      // Use ESM exports even when resolving with Node's CommonJS resolver.
+      return {path:require.resolve(path).replace(/three\.cjs$/, 'three.module.js')};
+    });
+    api.onLoad({filter:/ModelCache\.js$/}, async ({path})=>{
+      const original = await readFile(path,'utf8');
+      return {contents:original.replace('`./models/${key}.glb`',
+        "new URL(`./${key.split('/').pop()}.glb`,import.meta.url).href"),loader:'js'};
+    });
+  }}],
+});
+const outputHashes = {};
+for (const out of result.outputFiles) {
+  const file = basename(out.path).toLowerCase();
+  const code = out.text.replace(/\.\/shared-[A-Z0-9]+\.mjs/g, link=>link.toLowerCase());
+  await writeFile(`${directory}/${file}`,code);
+  outputHashes[file] = sha(code);
+}
+const sources = {};
+for (const file of Object.keys(result.metafile.inputs).filter(file=>file.startsWith('references/')).sort()) {
+  sources[file] = sha(await readFile(file));
+}
+await writeFile(`${directory}/sources.json`,JSON.stringify({
+  families:source, inputs:sources, modules:outputHashes, environment:{file:'sunrise.bin',sha256:sha(hdr)},
+},null,2)+'\n');
+const lookup = Object.fromEntries(Object.entries(casts).flatMap(([family, list])=>
+  list.map(([key, id, placement])=>[id,{family,key,placement}])));
+await writeFile('src/view/vfx/sourceBindings.json', JSON.stringify(lookup,null,2)+'\n');
+console.log(`${Object.keys(sources).length} source modules, ${Object.keys(lookup).length} spells, ${result.outputFiles.length} ES modules.`);

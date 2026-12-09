@@ -1,0 +1,282 @@
+{
+  "mage.eq.charline": {
+    "family": "avatar",
+    "key": "fire",
+    "placement": "line"
+  },
+  "gale.rp.gust": {
+    "family": "avatar",
+    "key": "water",
+    "placement": "line"
+  },
+  "tank.bw.wake": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "snare.wf.sidewind": {
+    "family": "avatar",
+    "key": "wind",
+    "placement": "line"
+  },
+  "mage.lodestar": {
+    "family": "hand",
+    "key": "flux",
+    "placement": "line"
+  },
+  "dps.rend": {
+    "family": "hand",
+    "key": "voidslash",
+    "placement": "line"
+  },
+  "mage.hf.hail": {
+    "family": "hand",
+    "key": "glacial",
+    "placement": "line"
+  },
+  "dps.toss": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "mage.hf.freeze": {
+    "family": "hand",
+    "key": "frost",
+    "placement": "target"
+  },
+  "rog.vc.miasma": {
+    "family": "hand",
+    "key": "toxic",
+    "placement": "ground"
+  },
+  "ash.sb.ult": {
+    "family": "hand",
+    "key": "phoenix",
+    "placement": "ground"
+  },
+  "snare.gl.lure": {
+    "family": "hand",
+    "key": "monowheel",
+    "placement": "ground"
+  },
+  "hawk.sl.circle": {
+    "family": "hand",
+    "key": "drone",
+    "placement": "ground"
+  },
+  "mage.hf.quill3": {
+    "family": "linear",
+    "key": "ice",
+    "placement": "line"
+  },
+  "gale.th.skip": {
+    "family": "linear",
+    "key": "thunder",
+    "placement": "line"
+  },
+  "mage.cinderfall": {
+    "family": "linear",
+    "key": "meteor",
+    "placement": "ground"
+  },
+  "mage.ss.trailing": {
+    "family": "linear",
+    "key": "beam",
+    "placement": "line"
+  },
+  "snare.gl.net": {
+    "family": "linear",
+    "key": "snare",
+    "placement": "ground"
+  },
+  "mage.hf.furrow": {
+    "family": "linear",
+    "key": "glacier",
+    "placement": "line"
+  },
+  "ash.fl.warden": {
+    "family": "extended",
+    "key": "ward",
+    "placement": "ground"
+  },
+  "rog.vc.pearl": {
+    "family": "extended",
+    "key": "acid",
+    "placement": "ground"
+  },
+  "mask.sh.ult": {
+    "family": "extended",
+    "key": "growth",
+    "placement": "self"
+  },
+  "gale.gw.lash": {
+    "family": "extended",
+    "key": "cyber",
+    "placement": "line"
+  },
+  "rog.vc.dart": {
+    "family": "extended",
+    "key": "venom",
+    "placement": "line"
+  },
+  "tank.br.heave": {
+    "family": "extended",
+    "key": "quake",
+    "placement": "line"
+  },
+  "priest.dc.smoke": {
+    "family": "extended",
+    "key": "ink",
+    "placement": "ground"
+  },
+  "mage.ult": {
+    "family": "extended",
+    "key": "astral",
+    "placement": "ground"
+  },
+  "dps.kc.recall": {
+    "family": "extended",
+    "key": "cascade",
+    "placement": "target"
+  },
+  "heal.sl.zenith": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
+  "mage.eq.ult": {
+    "family": "ext",
+    "key": "pyre",
+    "placement": "ground"
+  },
+  "mask.tf.toss": {
+    "family": "ext",
+    "key": "kraken",
+    "placement": "target"
+  },
+  "gale.th.overcharge": {
+    "family": "ext",
+    "key": "electrical",
+    "placement": "ground"
+  },
+  "tank.br.ult": {
+    "family": "ext",
+    "key": "earth",
+    "placement": "ground"
+  },
+  "mask.rm.garden": {
+    "family": "ext",
+    "key": "portal",
+    "placement": "ground"
+  },
+  "heal.pw.lattice": {
+    "family": "ext",
+    "key": "aether",
+    "placement": "ground"
+  },
+  "ash.kb.ult": {
+    "family": "ext",
+    "key": "firePortal",
+    "placement": "ground"
+  },
+  "heal.pw.ult": {
+    "family": "shots",
+    "key": "prism",
+    "placement": "ground"
+  },
+  "gale.rp.ult": {
+    "family": "shots",
+    "key": "mercury",
+    "placement": "ground"
+  },
+  "heal.sl.ult": {
+    "family": "shots",
+    "key": "solar",
+    "placement": "ground"
+  },
+  "snare.fs.ult": {
+    "family": "shots",
+    "key": "chrono",
+    "placement": "self"
+  },
+  "pal.sc.ult": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  },
+  "tank.br.mill": {
+    "family": "shots",
+    "key": "djinn",
+    "placement": "self"
+  },
+  "mage.hf.ult": {
+    "family": "shots",
+    "key": "cryo",
+    "placement": "ground"
+  },
+  "mask.rm.spore": {
+    "family": "shots",
+    "key": "spore",
+    "placement": "ground"
+  },
+  "hawk.lc.skyfall": {
+    "family": "shots",
+    "key": "orbital",
+    "placement": "ground"
+  },
+  "priest.dc.requiem": {
+    "family": "shots",
+    "key": "banshee",
+    "placement": "target"
+  },
+  "rog.sh.ult": {
+    "family": "shots2",
+    "key": "ink",
+    "placement": "ground"
+  },
+  "mage.ss.well": {
+    "family": "shots2",
+    "key": "horizon",
+    "placement": "ground"
+  },
+  "gale.gw.ult": {
+    "family": "shots2",
+    "key": "tempest",
+    "placement": "self"
+  },
+  "hawk.sl.ult": {
+    "family": "shots2",
+    "key": "paper",
+    "placement": "self"
+  },
+  "dps.kc.ult": {
+    "family": "shots2",
+    "key": "blades",
+    "placement": "target"
+  },
+  "mask.tf.ult": {
+    "family": "shots2",
+    "key": "eclipse",
+    "placement": "self"
+  },
+  "dps.st.discharge": {
+    "family": "shots2",
+    "key": "glitch",
+    "placement": "self"
+  },
+  "mask.rm.ult": {
+    "family": "shots2",
+    "key": "sakura",
+    "placement": "ground"
+  },
+  "ash.kb.mortar": {
+    "family": "shots2",
+    "key": "starfall",
+    "placement": "ground"
+  },
+  "gale.th.squall": {
+    "family": "shots2",
+    "key": "maelstrom",
+    "placement": "ground"
+  }
+}

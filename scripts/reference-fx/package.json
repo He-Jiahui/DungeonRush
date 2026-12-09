@@ -1,0 +1,8 @@
+{
+  "name": "dungeonrush-source-casts",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "three": "0.185.1"
+  }
+}

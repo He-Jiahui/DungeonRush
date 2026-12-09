@@ -1,0 +1,719 @@
+{
+  "families": {
+    "avatar": {
+      "project": "AvatarCastingAbilitiesThreeJS",
+      "revision": "4f8bb5a03bdb4992fa5c4f6433d724efece00c34",
+      "three": "0.185.1",
+      "casts": [
+        [
+          "fire",
+          "mage.eq.charline",
+          "line"
+        ],
+        [
+          "water",
+          "gale.rp.gust",
+          "line"
+        ],
+        [
+          "earth",
+          "tank.bw.wake",
+          "line"
+        ],
+        [
+          "wind",
+          "snare.wf.sidewind",
+          "line"
+        ]
+      ],
+      "assets": {}
+    },
+    "hand": {
+      "project": "HandCastAbilityThreeJS",
+      "revision": "3431252f7ad88059681d4b9b6484cb7483f7d0d6",
+      "three": "0.185.1",
+      "casts": [
+        [
+          "flux",
+          "mage.lodestar",
+          "line"
+        ],
+        [
+          "voidslash",
+          "dps.rend",
+          "line"
+        ],
+        [
+          "glacial",
+          "mage.hf.hail",
+          "line"
+        ],
+        [
+          "shard",
+          "dps.toss",
+          "target"
+        ],
+        [
+          "frost",
+          "mage.hf.freeze",
+          "target"
+        ],
+        [
+          "toxic",
+          "rog.vc.miasma",
+          "ground"
+        ],
+        [
+          "phoenix",
+          "ash.sb.ult",
+          "ground"
+        ],
+        [
+          "monowheel",
+          "snare.gl.lure",
+          "ground"
+        ],
+        [
+          "drone",
+          "hawk.sl.circle",
+          "ground"
+        ]
+      ],
+      "assets": {
+        "public/models/drone.glb": {
+          "file": "drone.glb",
+          "sha256": "0a76415a6ea716f5b4524828f51d67a89674c3bb95328a10d2b431d3193b1193"
+        },
+        "public/models/monowheelArmyBot.glb": {
+          "file": "monowheelarmybot.glb",
+          "sha256": "5f36fc08b97de1e22ddd0588f83deef9529eb55d94aac8ee4d235d512d087324"
+        },
+        "public/models/phoenix_bird.glb": {
+          "file": "phoenix_bird.glb",
+          "sha256": "cb68b7f4827d6f7bee47ca7b8bb882437b9945d00c974338e55a720f53b5d6f0"
+        }
+      }
+    },
+    "linear": {
+      "project": "LinearAbiltyCastingThreeJS",
+      "revision": "97f1de19617e9a2e3af3c8021c8c21c8f58b40f3",
+      "three": "0.185.1",
+      "casts": [
+        [
+          "ice",
+          "mage.hf.quill3",
+          "line"
+        ],
+        [
+          "thunder",
+          "gale.th.skip",
+          "line"
+        ],
+        [
+          "meteor",
+          "mage.cinderfall",
+          "ground"
+        ],
+        [
+          "beam",
+          "mage.ss.trailing",
+          "line"
+        ],
+        [
+          "snare",
+          "snare.gl.net",
+          "ground"
+        ],
+        [
+          "glacier",
+          "mage.hf.furrow",
+          "line"
+        ]
+      ],
+      "assets": {}
+    },
+    "extended": {
+      "project": "LinearAbiltyCastingExtendedThreeJS",
+      "revision": "8c377c886ac2c68b26bc65c8f3507905818b974a",
+      "three": "0.185.1",
+      "casts": [
+        [
+          "ward",
+          "ash.fl.warden",
+          "ground"
+        ],
+        [
+          "acid",
+          "rog.vc.pearl",
+          "ground"
+        ],
+        [
+          "growth",
+          "mask.sh.ult",
+          "self"
+        ],
+        [
+          "cyber",
+          "gale.gw.lash",
+          "line"
+        ],
+        [
+          "venom",
+          "rog.vc.dart",
+          "line"
+        ],
+        [
+          "quake",
+          "tank.br.heave",
+          "line"
+        ],
+        [
+          "ink",
+          "priest.dc.smoke",
+          "ground"
+        ],
+        [
+          "astral",
+          "mage.ult",
+          "ground"
+        ],
+        [
+          "cascade",
+          "dps.kc.recall",
+          "target"
+        ],
+        [
+          "rend",
+          "heal.sl.zenith",
+          "line"
+        ]
+      ],
+      "assets": {
+        "public/models/snake.glb": {
+          "file": "snake.glb",
+          "sha256": "2f77f26510efd3ffa03f8ee5cfb779b4ce0697c5343aa635ea3af32f6904989d"
+        }
+      }
+    },
+    "ext": {
+      "project": "LinearAbilityExtThreeJS",
+      "revision": "bf58757ab9b6057515470aa074cdb4026bc54ed7",
+      "three": "0.185.1",
+      "casts": [
+        [
+          "pyre",
+          "mage.eq.ult",
+          "ground"
+        ],
+        [
+          "kraken",
+          "mask.tf.toss",
+          "target"
+        ],
+        [
+          "electrical",
+          "gale.th.overcharge",
+          "ground"
+        ],
+        [
+          "earth",
+          "tank.br.ult",
+          "ground"
+        ],
+        [
+          "portal",
+          "mask.rm.garden",
+          "ground"
+        ],
+        [
+          "aether",
+          "heal.pw.lattice",
+          "ground"
+        ],
+        [
+          "firePortal",
+          "ash.kb.ult",
+          "ground"
+        ]
+      ],
+      "assets": {}
+    },
+    "shots": {
+      "project": "VFXPlaygroundGen2ThreeJS",
+      "revision": "1cbd239b918fb17e5c460fd2f9cb91250fd94083",
+      "three": "0.185.1",
+      "casts": [
+        [
+          "prism",
+          "heal.pw.ult",
+          "ground"
+        ],
+        [
+          "mercury",
+          "gale.rp.ult",
+          "ground"
+        ],
+        [
+          "solar",
+          "heal.sl.ult",
+          "ground"
+        ],
+        [
+          "chrono",
+          "snare.fs.ult",
+          "self"
+        ],
+        [
+          "aurora",
+          "pal.sc.ult",
+          "self"
+        ],
+        [
+          "djinn",
+          "tank.br.mill",
+          "self"
+        ],
+        [
+          "cryo",
+          "mage.hf.ult",
+          "ground"
+        ],
+        [
+          "spore",
+          "mask.rm.spore",
+          "ground"
+        ],
+        [
+          "orbital",
+          "hawk.lc.skyfall",
+          "ground"
+        ],
+        [
+          "banshee",
+          "priest.dc.requiem",
+          "target"
+        ]
+      ],
+      "assets": {
+        "public/models/aurora/whale.glb": {
+          "file": "whale.glb",
+          "sha256": "f9fa1fe5d3d81fd263ad709ad33c558909b3b8c0bc610342605cdbcddb41f725"
+        },
+        "public/models/djinn/djinn.glb": {
+          "file": "djinn.glb",
+          "sha256": "464f272a9d29960c5cd259ca4d9bd8ce1bcf13bb5ea567dc0142a218b5be17cb"
+        },
+        "public/models/banshee/wraith.glb": {
+          "file": "wraith.glb",
+          "sha256": "97092df0121483dfba760adff5ba1b1d4c97aaf04bd462cfc5afb32645f1ce70"
+        },
+        "public/models/prism/cathedral.glb": {
+          "file": "cathedral.glb",
+          "sha256": "7cf20282b3a25e220c632994eae7a9d3b7026e233a6d97754ef7ddf190b909fd"
+        }
+      }
+    },
+    "shots2": {
+      "project": "VFXPlayground2Gen2ThreeJS",
+      "revision": "71133a7df710b84e6b3f91275d2071d136bbe3fd",
+      "three": "0.185.1",
+      "casts": [
+        [
+          "ink",
+          "rog.sh.ult",
+          "ground"
+        ],
+        [
+          "horizon",
+          "mage.ss.well",
+          "ground"
+        ],
+        [
+          "tempest",
+          "gale.gw.ult",
+          "self"
+        ],
+        [
+          "paper",
+          "hawk.sl.ult",
+          "self"
+        ],
+        [
+          "blades",
+          "dps.kc.ult",
+          "target"
+        ],
+        [
+          "eclipse",
+          "mask.tf.ult",
+          "self"
+        ],
+        [
+          "glitch",
+          "dps.st.discharge",
+          "self"
+        ],
+        [
+          "sakura",
+          "mask.rm.ult",
+          "ground"
+        ],
+        [
+          "starfall",
+          "ash.kb.mortar",
+          "ground"
+        ],
+        [
+          "maelstrom",
+          "gale.th.squall",
+          "ground"
+        ]
+      ],
+      "assets": {}
+    }
+  },
+  "inputs": {
+    "references/AvatarCastingAbilitiesThreeJS/src/abilities/Ability.js": "0ca5f5102bae1987a059531fd2f50dac884003941a2f93bffed9eaad726460e6",
+    "references/AvatarCastingAbilitiesThreeJS/src/abilities/AbilityManager.js": "e838727b12037a60cfdce55c843b06b91e20525a0cc4a6c4cdfd4bc1f39dafda",
+    "references/AvatarCastingAbilitiesThreeJS/src/abilities/EarthAbility.js": "0c492c1fe418154d945445d92c223f3351926d09f964f90790455130d5f135c1",
+    "references/AvatarCastingAbilitiesThreeJS/src/abilities/FireAbility.js": "4561db1de1861337de41335c7783132805bfe00cc3f447c3c100d070b907a428",
+    "references/AvatarCastingAbilitiesThreeJS/src/abilities/WaterAbility.js": "466861b514827eec1b3498941e5d039e51972a734834e276fc7fefbf8d903a96",
+    "references/AvatarCastingAbilitiesThreeJS/src/abilities/WindAbility.js": "07350e9a1d79f0dc5f26d74193b377bb2d4bb465fef0df4b59efbc72edf0a486",
+    "references/AvatarCastingAbilitiesThreeJS/src/assets/ProceduralGeometry.js": "3541e81a6e96aca05f41666e4d01366d80d68ef4074a1354d352cbb291a40204",
+    "references/AvatarCastingAbilitiesThreeJS/src/config/settings.js": "dbf3df7060b14444660d396d6d8cd412bdb82d6964f4fc755f3ef1adfc5f49be",
+    "references/AvatarCastingAbilitiesThreeJS/src/core/FrameUniforms.js": "7c44385f49756210ec42048beea110cf1ad24f34410759f97d6925ff2aeecd69",
+    "references/AvatarCastingAbilitiesThreeJS/src/core/Layers.js": "d455a60a9373b5f6d088c97bf76baba044f04af10cc3fe2dfb0a6ceb25ab6641",
+    "references/AvatarCastingAbilitiesThreeJS/src/effects/BurstSphere.js": "b36d273bdebe8f100fa6579faa59daeaba9d16da2cf012e1c779626a50609e67",
+    "references/AvatarCastingAbilitiesThreeJS/src/effects/GroundDecals.js": "ffda7ee86842aed387f3570e445ef88aa81c295b7ebda7271e5a3f6a4c357e1b",
+    "references/AvatarCastingAbilitiesThreeJS/src/effects/LightPool.js": "77c83ce82ae5b38e2986a3160428a72c8368c8a9a47de7e293db1381271ba80d",
+    "references/AvatarCastingAbilitiesThreeJS/src/effects/RibbonGeometry.js": "1af2ac7cad532199fa6a8daeb48fe02b325b17680bcfa5ae53efc5706d0b1a52",
+    "references/AvatarCastingAbilitiesThreeJS/src/materials/DistortionMaterial.js": "c0e62b85be6d0bbd19818e433c61557469212b6dd2a2a1705264c1b5ef8789e1",
+    "references/AvatarCastingAbilitiesThreeJS/src/materials/OceanWaterMaterial.js": "2242080becd8670e243c2aa0c77a271fad7b5a692440b0e4622c144a9c39f739",
+    "references/AvatarCastingAbilitiesThreeJS/src/materials/RockMaterial.js": "334173cac42b984376ac9c7af3c31b6f9a9502ed08353dd7a5283d0d2ec16d71",
+    "references/AvatarCastingAbilitiesThreeJS/src/materials/VolumetricFireMaterial.js": "0ef4663380aa21e29fff9fb44ff965b0a45bdfbf340b53ad2f49d6e48c9a2947",
+    "references/AvatarCastingAbilitiesThreeJS/src/materials/WindMaterial.js": "7a8d9bd93fcec8fd5397f9505d0327fe98667a2362b7ae9e8aca37093d55673b",
+    "references/AvatarCastingAbilitiesThreeJS/src/particles/ParticleEngine.js": "bd767d82263d16c6298f3921e2c613e60951f09aa50a002a8045a0aca5b4edb4",
+    "references/AvatarCastingAbilitiesThreeJS/src/particles/ParticleSystem.js": "ac5c25a54ff92bc4944b2c327f7a2e4a0ac6b5588ba2f9b12d0962dc9d9562fb",
+    "references/AvatarCastingAbilitiesThreeJS/src/shaders/lib/common.glsl.js": "080e3a2fb75eb754c980f7d68b45426d9098e1840d345ae4594a76940e682d56",
+    "references/AvatarCastingAbilitiesThreeJS/src/shaders/lib/noise.glsl.js": "6672e56bfbe11b38e21ef6a761bf9bb2bfc75e3ea4d9e4ebf0b67286da9d6ba3",
+    "references/AvatarCastingAbilitiesThreeJS/src/utils/ObjectPool.js": "211a856dbe56f9139bbdfad184f476351f583710b44aa4ec6e65a420429bd2fb",
+    "references/AvatarCastingAbilitiesThreeJS/src/utils/color.js": "b79a36c17822434d9ba7c9f2c9dfd14e7919944baab74737ecf1996b47ef201e",
+    "references/AvatarCastingAbilitiesThreeJS/src/utils/math.js": "35476050fa686a0a6599b4b111d1dd5fbc3fd38e17013216ef2c4a86fa4970ea",
+    "references/HandCastAbilityThreeJS/src/abilities/Ability.js": "b9d4f72149ce3c4e5d014825dd222bca4cbcea294f273e49cb2bd9464936fe67",
+    "references/HandCastAbilityThreeJS/src/abilities/AbilityManager.js": "71fb187489fbd372e58b2c8bd0cde8614f2660c8c50a2980cf9f335f2c245b78",
+    "references/HandCastAbilityThreeJS/src/abilities/CorruptedShardAbility.js": "b7dcfd1ab0d5019a6a14c9cc754fa5459aa3ec39b20ec4e1d87f796a0586005a",
+    "references/HandCastAbilityThreeJS/src/abilities/DroneAbility.js": "1f2feedae73f050dab7ee24b97b71ff0f03c984af1c411f898a5aff3f5bcb976",
+    "references/HandCastAbilityThreeJS/src/abilities/GlacialPrisonAbility.js": "8b5f40513cee83263d10184cbd059174e1ae079cd04af298ff102baf5a87046d",
+    "references/HandCastAbilityThreeJS/src/abilities/GlacialShardStormAbility.js": "15facd703d5f9f701a250287712579c9b39481a401527a7a0b4668da6e7ae5b8",
+    "references/HandCastAbilityThreeJS/src/abilities/MonowheelAbility.js": "5abbbec5895f2f622f317228b8344fadd4182f72b7b0f1d636ebb5b195ca7b35",
+    "references/HandCastAbilityThreeJS/src/abilities/PhoenixAbility.js": "f6b91aba853c635f1303b8b2d660a06ed8a03bd93d92efb2618ca6aad748069d",
+    "references/HandCastAbilityThreeJS/src/abilities/ShimmeringFluxAbility.js": "7ac6ca26975faf1ebeb3de0e0b8fe488cc51352fc503ba33ef3395f65644d06c",
+    "references/HandCastAbilityThreeJS/src/abilities/ToxicShieldAbility.js": "03b36c1c24680bc3c3c27cb77c0cad0abb2a7d45d3c50fb416c25b11584ca6d7",
+    "references/HandCastAbilityThreeJS/src/abilities/VoidSlashAbility.js": "64eb94b084b50dca012fdcba0ebe0faddad5fbfea40a451968b8098bc2660361",
+    "references/HandCastAbilityThreeJS/src/assets/DroneRig.js": "4da3ad23e6fdb77fa9e2bb6b4a2f4a04b3fbe218eaeab3b1979f35910cb48ca8",
+    "references/HandCastAbilityThreeJS/src/assets/FluxGeometry.js": "e55b92bd5db36c993652dd1ae9ac31b526c90587323ed13427692a3948797f7f",
+    "references/HandCastAbilityThreeJS/src/assets/GlacialGeometry.js": "8436bf08555a37abe1b947df390ecf9abe067c94ff757464459bf058df46d8d0",
+    "references/HandCastAbilityThreeJS/src/assets/GrowthGeometry.js": "f209270f92d3b6f4379b474935e7a1ee78d37c33bc58f767b06fc679c1f16645",
+    "references/HandCastAbilityThreeJS/src/assets/MonowheelRig.js": "90440b2430b0718b49e290747c27296c9a4fc5914c6b9eee31cd5be28122b4b5",
+    "references/HandCastAbilityThreeJS/src/assets/PhoenixRig.js": "d486786b75bae6e181ff34a4eacb057a5455b6e775eb9b2541bea639ecd6e6c5",
+    "references/HandCastAbilityThreeJS/src/assets/ProceduralGeometry.js": "1c151aef34a0965dbe126e2c5a63d1fbd7badc58cea0640a52ad1475f7cb274d",
+    "references/HandCastAbilityThreeJS/src/assets/ShatterGeometry.js": "10bd5080a74fa438a7d7c22d10dcdfff148db7d4f9ce796bdc58097174445047",
+    "references/HandCastAbilityThreeJS/src/assets/TwilightGeometry.js": "3691fc2263ca459d9812676960b5d9d9bf8047419f35eb029167acad3eee0e15",
+    "references/HandCastAbilityThreeJS/src/assets/VoidGeometry.js": "2d771b8f8c5c060e1467c257edf70718745debfbf3b242292014c132c4c9dbe8",
+    "references/HandCastAbilityThreeJS/src/config/settings.js": "2a8c5e04d3ed5f5ab1c9d7a285d4272ffc39eb939c627021adb4af499f5871db",
+    "references/HandCastAbilityThreeJS/src/core/FrameUniforms.js": "e082b863d5ad6c6d831dbc72fb3b3ddbbc16fbd666a7e7783a74df05031c4d72",
+    "references/HandCastAbilityThreeJS/src/core/Layers.js": "0876ff5712f92b8e04fa3e9684fb1f32ce18e32bc486c2efa7de96d317355d8e",
+    "references/HandCastAbilityThreeJS/src/effects/BurstSphere.js": "76c59ff0ebd3fc281c82391249fba58861d714802e3d707cc2ca15729683ced5",
+    "references/HandCastAbilityThreeJS/src/effects/GroundDecals.js": "ebd10a6209f40c8764fac1771c4f29ad5412515233a2b64b9b6b1242d7e3e903",
+    "references/HandCastAbilityThreeJS/src/effects/IceStatue.js": "980f4f5cbf0ca798ade1a3c90a00718915e5431763c88a0f01baf62df6999824",
+    "references/HandCastAbilityThreeJS/src/effects/LightPool.js": "77c83ce82ae5b38e2986a3160428a72c8368c8a9a47de7e293db1381271ba80d",
+    "references/HandCastAbilityThreeJS/src/loaders/StoneTextures.js": "d213e3b95512c4b4e2cb41c98f9e6824e07d9a57c9b2baa97a6b21866c1ff58e",
+    "references/HandCastAbilityThreeJS/src/materials/BloodLigamentMaterial.js": "3eea8a7c760163b364f99e623ded1afcd3a4e3901d6eabafd516927e97d77ce5",
+    "references/HandCastAbilityThreeJS/src/materials/ChaosRibbonMaterial.js": "e2914bae783b806da122a21f8457e238cf6273121526dc6946a96fc9e441b27c",
+    "references/HandCastAbilityThreeJS/src/materials/DroneMaterials.js": "d4135f0dcff4f1ff0dd076ee1c7c35c8b76f82d5e355446372a568dd15ca3ea1",
+    "references/HandCastAbilityThreeJS/src/materials/FluxConeMaterial.js": "027c0782d718dc3ad6345b3a9c33cac7ea5bd2b45dbde0b30857174cd6576ce9",
+    "references/HandCastAbilityThreeJS/src/materials/FluxSpine.js": "0efb75ae368ef371f98f4f2c89287595c5c12c35092b6d32982845ec442036a2",
+    "references/HandCastAbilityThreeJS/src/materials/FluxWarpMaterial.js": "6509abd337ea814cbd8587a2dff0c8bc485ef91af46375cc2942323fab59ef49",
+    "references/HandCastAbilityThreeJS/src/materials/GlacialMaterials.js": "7558e25c86e711e146964d9b77a9e744c12c57d5aa3bd143cebbe4bd70183f9c",
+    "references/HandCastAbilityThreeJS/src/materials/GlacialShardStormMaterials.js": "75ec145a60931ac68c578127518cf7b9b9251ec32b1d098a9e6329bdb2501994",
+    "references/HandCastAbilityThreeJS/src/materials/GlacialSpine.js": "5871a06bf60dbe5d5c92dd0ef2346a90bb0301f730ad60faf546493486d9fa95",
+    "references/HandCastAbilityThreeJS/src/materials/MonolithStoneMaterial.js": "54c3f70b4c82aaa7d4da583d3ab44d3b71bbb082f03696d25a89f04783b4c645",
+    "references/HandCastAbilityThreeJS/src/materials/PhoenixMaterials.js": "4dd6b833011485c1fdcdec48d2673a9d08271748b5b2f869d898c2166b26e3ef",
+    "references/HandCastAbilityThreeJS/src/materials/ShardBeamMaterial.js": "f3780764a99f212a20a2f72e865cde177c127575cb6e4adb688c2f4418cb272b",
+    "references/HandCastAbilityThreeJS/src/materials/ShardCrystalMaterial.js": "5e4fddf42c3992068f517972aa18e72cf8a886bf642dae9102607cdf4f7bd6b0",
+    "references/HandCastAbilityThreeJS/src/materials/ShardFlareMaterial.js": "0ad68dd08c09ce56cba7dae9f35d8451a37bcd6195d61ff690e58e7eb7eea90d",
+    "references/HandCastAbilityThreeJS/src/materials/ShardRuneMaterial.js": "a0b7541973a140e2b7e6d0e0ad03399b05b7033f67865d55e1d6ce019d7ffd47",
+    "references/HandCastAbilityThreeJS/src/materials/ShardSplashMaterial.js": "bc4d5aa6fb37d16eb670c4e3837bca96349cd370b0a584193fc38e452fb47837",
+    "references/HandCastAbilityThreeJS/src/materials/ToxicShieldMaterials.js": "00642b8a1fcf1d7efb49fcb44ea5457d556c25f011a7e0fb0f6b176c956a688f",
+    "references/HandCastAbilityThreeJS/src/materials/VoidSlashMaterials.js": "a519fe0c39bbe7ecebaccbea4dba590b585856d2efb5faea023c2cab5320af4c",
+    "references/HandCastAbilityThreeJS/src/materials/VoidSpine.js": "adae016736bc39ee6c0917258d9d04e669c3e18c0c6dfd3c6953dcd4433650ff",
+    "references/HandCastAbilityThreeJS/src/particles/ParticleEngine.js": "51caec59e6af15f3baab5696aa896e2b190ac9236482da65bb613bae91ae6e20",
+    "references/HandCastAbilityThreeJS/src/particles/ParticleSystem.js": "b352833868910a174991b06315c02f1dab6308566d65625045f78ac1305a351e",
+    "references/HandCastAbilityThreeJS/src/shaders/lib/common.glsl.js": "080e3a2fb75eb754c980f7d68b45426d9098e1840d345ae4594a76940e682d56",
+    "references/HandCastAbilityThreeJS/src/shaders/lib/noise.glsl.js": "6672e56bfbe11b38e21ef6a761bf9bb2bfc75e3ea4d9e4ebf0b67286da9d6ba3",
+    "references/HandCastAbilityThreeJS/src/utils/ObjectPool.js": "211a856dbe56f9139bbdfad184f476351f583710b44aa4ec6e65a420429bd2fb",
+    "references/HandCastAbilityThreeJS/src/utils/color.js": "b79a36c17822434d9ba7c9f2c9dfd14e7919944baab74737ecf1996b47ef201e",
+    "references/HandCastAbilityThreeJS/src/utils/math.js": "35476050fa686a0a6599b4b111d1dd5fbc3fd38e17013216ef2c4a86fa4970ea",
+    "references/HandCastAbilityThreeJS/src/utils/shaderPatch.js": "553ce3e4dd02ba61dc7093995aad2f4c2365c2adbacd48cf78506599fd4dc15b",
+    "references/LinearAbilityExtThreeJS/src/abilities/Ability.js": "38022bcb3f7ee894975ed8936f3d0a1e78051300df02c2b8c989f4cafc803446",
+    "references/LinearAbilityExtThreeJS/src/abilities/AbilityManager.js": "35ad7664eaf37a53cd07a89b68cebe89e4235cb0c5e556a7580b8e0afce10bd2",
+    "references/LinearAbilityExtThreeJS/src/abilities/AetherRingAbility.js": "a9a9dcef5c4adfdf4b85ff77bdaec732e66a30526cf064e90aa055042dfd0b59",
+    "references/LinearAbilityExtThreeJS/src/abilities/EarthAbility.js": "d2ec25a2479ffad52ec9212edb261aca6931ca6dbc9ba31729d64a54d2645a84",
+    "references/LinearAbilityExtThreeJS/src/abilities/ElectricalSphereAbility.js": "cd38d2a5610c7e83170ea3034cbdd5afcbac7e4009558e4f0c8bee240b038b11",
+    "references/LinearAbilityExtThreeJS/src/abilities/FirePortalAbility.js": "054cc32b288d3194828523adbbcfe641c2eb9c04995ef0b1fddd522895cac06c",
+    "references/LinearAbilityExtThreeJS/src/abilities/KrakenAbility.js": "b12b492fa0a7314b45a30558768c09418b275668c5bb6c3438c2b3fc81c5dabf",
+    "references/LinearAbilityExtThreeJS/src/abilities/PortalAbility.js": "119152e5e5ea1e02631b5bafd3b70cf77692f49d1034e33da4eb185a901de7ff",
+    "references/LinearAbilityExtThreeJS/src/abilities/PyreAbility.js": "1cc740a4f70b1cab98ed924a2b1741f1855bcbb4c78bd76bb7aa7df001bfac36",
+    "references/LinearAbilityExtThreeJS/src/assets/ProceduralGeometry.js": "9e99902c55bec8fd04073282a71696cdd26c05cefe2585adc13e066171812df4",
+    "references/LinearAbilityExtThreeJS/src/config/settings.js": "a16a99c804919b4769f86ac6040ce9e7c848793ac12b68467e074aebc3c35fd1",
+    "references/LinearAbilityExtThreeJS/src/core/FrameUniforms.js": "e082b863d5ad6c6d831dbc72fb3b3ddbbc16fbd666a7e7783a74df05031c4d72",
+    "references/LinearAbilityExtThreeJS/src/core/Layers.js": "d455a60a9373b5f6d088c97bf76baba044f04af10cc3fe2dfb0a6ceb25ab6641",
+    "references/LinearAbilityExtThreeJS/src/effects/BurstSphere.js": "5b36caed841614ce45e6e05825b1c425ec044d247c44230c42a99b8f5fda26bd",
+    "references/LinearAbilityExtThreeJS/src/effects/GateIndicator.js": "a2ff396eeeb93951ceed92d199cda6821d81e91c04d9ac969eb0d000d76ddcf2",
+    "references/LinearAbilityExtThreeJS/src/effects/GroundDecals.js": "e9efe3421b4b00793ca3a5e5be16b07a7447161f6e6157d4c78c036ed16552d5",
+    "references/LinearAbilityExtThreeJS/src/effects/LightPool.js": "77c83ce82ae5b38e2986a3160428a72c8368c8a9a47de7e293db1381271ba80d",
+    "references/LinearAbilityExtThreeJS/src/effects/ReachRing.js": "c5f80fcec4768b7099c1120bdbe3cbdc3c80f3fecc2d8683dcec1df88b9084ec",
+    "references/LinearAbilityExtThreeJS/src/effects/RingIndicator.js": "d3f14ccf83f05bab63a256de237a9b69b1798a6864801361b82bde1658890eb8",
+    "references/LinearAbilityExtThreeJS/src/materials/AbyssFieldMaterial.js": "c2468047168e1e3d909b081b5c33244d9fd4124e32456c927a42c202291f1220",
+    "references/LinearAbilityExtThreeJS/src/materials/ElectricalSphereMaterial.js": "4fe59eb8a7aa3a772ddc88355870f7059d1e622945aedc6f161d7952b468b80e",
+    "references/LinearAbilityExtThreeJS/src/materials/EmberFieldMaterial.js": "d0eca0f87d01b162e3061b75c972398b5480086531bb60246a2d44adab82c6a5",
+    "references/LinearAbilityExtThreeJS/src/materials/GlassMaterial.js": "74e807a4f6287e2f0b39f1965cd2e8c97c0f2a430072a2fb3d795c35753dd00c",
+    "references/LinearAbilityExtThreeJS/src/materials/KrakenMaterial.js": "0d3be521c1ac9c0572b4f6dca9a1b1833a27a1c8a77c06e2350bb93acfec4337",
+    "references/LinearAbilityExtThreeJS/src/materials/PyreMaterial.js": "fbeaf4e0efea7ca05372c24687590acf5badab1177faddf168511e7f9fcd3b86",
+    "references/LinearAbilityExtThreeJS/src/materials/RadialBoltMaterial.js": "5bea7cd1ff675088ec9c6d69bec8876c8f214c0dbd7b58db47751839ac5a032c",
+    "references/LinearAbilityExtThreeJS/src/materials/RockMaterial.js": "b43ca81452b0506baa446d994c194516867bf1dea7ca7e9df711c3894c08f734",
+    "references/LinearAbilityExtThreeJS/src/particles/ParticleEngine.js": "bd767d82263d16c6298f3921e2c613e60951f09aa50a002a8045a0aca5b4edb4",
+    "references/LinearAbilityExtThreeJS/src/particles/ParticleSystem.js": "ac5c25a54ff92bc4944b2c327f7a2e4a0ac6b5588ba2f9b12d0962dc9d9562fb",
+    "references/LinearAbilityExtThreeJS/src/shaders/lib/common.glsl.js": "080e3a2fb75eb754c980f7d68b45426d9098e1840d345ae4594a76940e682d56",
+    "references/LinearAbilityExtThreeJS/src/shaders/lib/noise.glsl.js": "6672e56bfbe11b38e21ef6a761bf9bb2bfc75e3ea4d9e4ebf0b67286da9d6ba3",
+    "references/LinearAbilityExtThreeJS/src/utils/ObjectPool.js": "211a856dbe56f9139bbdfad184f476351f583710b44aa4ec6e65a420429bd2fb",
+    "references/LinearAbilityExtThreeJS/src/utils/color.js": "b79a36c17822434d9ba7c9f2c9dfd14e7919944baab74737ecf1996b47ef201e",
+    "references/LinearAbilityExtThreeJS/src/utils/math.js": "35476050fa686a0a6599b4b111d1dd5fbc3fd38e17013216ef2c4a86fa4970ea",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/abilities/Ability.js": "d3e4e2722d19971d586e907c9665c4f489e9b74fff58e7d59ecdf0d4b4101455",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/abilities/AbilityManager.js": "25415898d56bbf848c38d5e194f529d064ef7d19876593eb9906d05226c9efd8",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/abilities/AcidAbility.js": "5648a54aa9cfa257b35b9a6c80887539c362eb909da556178927f49018b864d9",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/abilities/ArborBloomAbility.js": "0b828017d2c415b035bd68ea7813035dcf4ec28de89db771a2e1c1733f63bf60",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/abilities/AstralVoidAbility.js": "57f4db812aaef91a3ede2d17c03eaa2c3b0c9d59276eb244fecc21b06671205b",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/abilities/BalefulCascadeAbility.js": "cff20619363ef6a0cfcde7a9f290ef7207ece256753d42f9454c6b9850e6bf7c",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/abilities/CelestialRendAbility.js": "1af0f7973fefad0b704958b85578fcbec48bfc6b2f3dab4a54bb67d956de8cf1",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/abilities/CyberSerpentAbility.js": "3a125d661f2c100e680bd7836aa048d0829ac76e34c6780ffcca8e63b5999e5b",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/abilities/MonolithRiftAbility.js": "342048d01950de0581c9a92dcb46f7483af02fa3a2cf384a7ebb62f7e317c4ad",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/abilities/SumiTideAbility.js": "a6c07d6329a50842e573bb500567bbb6eeb88c16c53e3ffb9e7ba35dd44d5e16",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/abilities/VenomSurgeAbility.js": "28a532a920f24cb4ea42cf94c78ee64237d713ecd0ae910b257a65b0c8679071",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/abilities/WardAbility.js": "14cdecb11686dbfc0dd375adbe051f1b8fe4c278d636477c37dd6db714f7213f",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/assets/CascadeGeometry.js": "82a9aaa1d2094334aff31427b914f43586b56cf4adeb5521c392b99300d03818",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/assets/GrowthGeometry.js": "f209270f92d3b6f4379b474935e7a1ee78d37c33bc58f767b06fc679c1f16645",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/assets/MonolithGeometry.js": "9b93d27a2d06b08374bed7e9eddcb38155d5a7526717bbe3fdf0318c8ca5591e",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/assets/ProceduralGeometry.js": "1c151aef34a0965dbe126e2c5a63d1fbd7badc58cea0640a52ad1475f7cb274d",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/assets/RendGeometry.js": "779e85d78be43ffafd387e53b9334fd22a4b91940089aa070995d780b60837a5",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/assets/SerpentGeometry.js": "85c2ae6a160e23c9b6ef7c34a37d72f961769edd1a8a69033548d41a54e02081",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/assets/ShatterGeometry.js": "10bd5080a74fa438a7d7c22d10dcdfff148db7d4f9ce796bdc58097174445047",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/config/settings.js": "585609a93e16199185a7d172093af0fa8f69e203eb026920de7dc837986c020d",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/core/FrameUniforms.js": "e082b863d5ad6c6d831dbc72fb3b3ddbbc16fbd666a7e7783a74df05031c4d72",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/core/Layers.js": "de854b23b8b01e36dcbdc1ddbff71d116d539eaad5c24a41f4402dc93679902e",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/effects/BurstSphere.js": "76c59ff0ebd3fc281c82391249fba58861d714802e3d707cc2ca15729683ced5",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/effects/GroundDecals.js": "ebd10a6209f40c8764fac1771c4f29ad5412515233a2b64b9b6b1242d7e3e903",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/effects/KineticWarp.js": "6315171433d93b954861937c8f981c1efd8022cef71483560cbc2c2b4749007d",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/effects/LightPool.js": "77c83ce82ae5b38e2986a3160428a72c8368c8a9a47de7e293db1381271ba80d",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/effects/RiftCrater.js": "0d1d534e4d8c9d26facb1bb5a37500d9e8493e09f7538fd4d9b2cea54ffed737",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/effects/RiftFissures.js": "368ac39ef11b560d0940b6be4b3f1d595aae0ac3a679ce57cb5b0b634ff7ea99",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/effects/ShatterPlate.js": "2f5c828ec01a3f3f2455e71cad2ad367666eebde582df9172022da686216b936",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/loaders/StoneTextures.js": "45b5b80890734111ad129f9ffc11999cff735d872405c8097771a411daec9fdc",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/AcidPoolMaterial.js": "4bf9976bb882ed3e8f71e32c761cc21bad96774e72a4b3306fd083c89486d3a7",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/ArcaneBloomMaterial.js": "138711a46f21a06f4a0e78a176088d4223f921da4872dbc4871c7d524c800a57",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/AstralNebulaMaterial.js": "33f52ecf543e686ffb25788748bb1170b0f2b6af339472f3802cae71965bc2cd",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/CascadeBladeMaterial.js": "ba9f3c29ac92f6695688293a84b896bdda753ce4b1a556dfc542dc0d413d1113",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/CascadeGlowMaterial.js": "4bca0db5d8febc20b7d79f26a8a3ae800ecdf3a85ab50acb5143544d22b78d4b",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/CascadeMarkMaterial.js": "f0dc7ed2bb7fb52e80abd0d60bebe9ba97e1f7ff3d26f7b0cfb29137619946df",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/CascadeWispMaterial.js": "ef603c53022b3e0766682c0cd46ad7d5eca65e4f9b1eda8aa53e7a4b76a7004a",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/CircuitFieldMaterial.js": "0bea678c4fbde3b1973a30a4ba6f88061e0653023a3314d6eaaeaa05f1864716",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/CosmicShockMaterial.js": "42dbf22f7d966ecb091d47bfbe5bb02c4e63e0afc972061ecc3f382242dab738",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/CyberSerpentMaterial.js": "e6c5139d8b018b1c130c774f748c7ef98093f0cb59218765d635c55d4734dd67",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/GrowthLanceMaterial.js": "c43a415084daf6942249fcb5c1f3cb82f5d9272300e254976fd7b37c39e09792",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/GrowthVineMaterial.js": "2be266dad75be8f773dca77b77909d3b902a1ddde2c34587b78681e0328666b2",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/InkCrownMaterial.js": "9945e6b312d104055f782968d16fe881426ec71d39a398029c9f9e5f646fbfff",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/InkPoolMaterial.js": "a7f17a55df66333fc4008091b295f543b652e8b738c6931523828ebf988ea53a",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/InkVolumeMaterial.js": "a60556aded27303e00d385ff5cc6370d2c3b0ff74c3922e7e9021917f93adb3b",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/MonolithStoneMaterial.js": "4cfad65ea8eca961151ce0164d22c7c4a89425a5a7f830dab0265e67596d0975",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/NatureSigilMaterial.js": "82d983338cbd55e4b8fc20fc20946f47454652e862fa17ab7bac8df89917f6f5",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/NeonTrailMaterial.js": "fa6f67a5176f12b0d41f9d9476174b4c6bfa739eaed18f1f30afd7ecea915d1e",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/ObsidianMaterial.js": "4560c3c1f349fd5bbd41ad4b3859829327158533bb5e2caa60797c19a089d7b4",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/RendPillarMaterial.js": "8b39bd2d2bd56fedd883631aa9b5132faf2619831f54e254c53e3317233baa25",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/RendShardMaterial.js": "507bac205a5fa49ff27388605d228327f4bed6e6459eb1e05a3f0636258f7d36",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/RendSigilMaterial.js": "d15dede612abe7902d8452397ab2317ce729eb209cf03be6be0fa42d3f4e8d4f",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/RendTendrilMaterial.js": "d16f847ac5884dbeda5c943be8313eaa94e4aa79c9f6c6b997c383b4b136e80f",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/ShatterStoneMaterial.js": "5464c51feaec13907caa575782cbead84271362c7d0c7b8687553f9cf6444e8c",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/SingularityMaterial.js": "31ed5ab15a0a74492366c0e8adda75558d802baf1d0336eb289ae257b32156b8",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/ToxicMistMaterial.js": "4a06f7d0e14b1948c7d636180a590d454531b63eee4f79621395d6580db50970",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/VenomCoreMaterial.js": "18ee9ddb27ba8016e76349c1aa31ef08004b5ce82eedb8d7dcaea2d66ac3a4dd",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/VenomCrystalMaterial.js": "970a2da194f8bc88da447d611b5b63e26e046b9db2a41630ed9cccb33869dc62",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/VoidShardMaterial.js": "0d827c63e7fda9ce5a90e83e1725f6f42c69e50c97bdc5d508b4fc8b7a8a8df5",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/WardBarrierMaterial.js": "e86c0869433808b603fca2a37ba8ad89b2c58be7b66e866f2c41220d0b71d581",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/materials/WardGroundMaterial.js": "799953e2c6c4d78e33f0ea6dc922157325b05f27230c62efbd7d0fcdb31d7f5b",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/particles/ParticleEngine.js": "bd767d82263d16c6298f3921e2c613e60951f09aa50a002a8045a0aca5b4edb4",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/particles/ParticleSystem.js": "a5bdd148d6b3cf3971ac8a93607fb65c8c4dd805837540e16be1d39524ee7b7f",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/shaders/lib/common.glsl.js": "080e3a2fb75eb754c980f7d68b45426d9098e1840d345ae4594a76940e682d56",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/shaders/lib/noise.glsl.js": "6672e56bfbe11b38e21ef6a761bf9bb2bfc75e3ea4d9e4ebf0b67286da9d6ba3",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/utils/ObjectPool.js": "211a856dbe56f9139bbdfad184f476351f583710b44aa4ec6e65a420429bd2fb",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/utils/color.js": "b79a36c17822434d9ba7c9f2c9dfd14e7919944baab74737ecf1996b47ef201e",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/utils/math.js": "35476050fa686a0a6599b4b111d1dd5fbc3fd38e17013216ef2c4a86fa4970ea",
+    "references/LinearAbiltyCastingExtendedThreeJS/src/utils/shaderPatch.js": "553ce3e4dd02ba61dc7093995aad2f4c2365c2adbacd48cf78506599fd4dc15b",
+    "references/LinearAbiltyCastingThreeJS/src/abilities/Ability.js": "94a32f446ea587c6e68be583d4896972a19a68195325d9f7d930c7aa9418bc6e",
+    "references/LinearAbiltyCastingThreeJS/src/abilities/AbilityManager.js": "f0c846da5f2bfcba2f2f7b1f2324bc7626d29ab9f53bed9fb032381848805df5",
+    "references/LinearAbiltyCastingThreeJS/src/abilities/BeamAbility.js": "03c36bfd8947e78f2b36bca015b0ca68929d0fe6f599aea677c65064bbe8393c",
+    "references/LinearAbiltyCastingThreeJS/src/abilities/GlacierAbility.js": "387667a9fb113ac6482e4820e4f634281c189921175423ec7f301d8a4be32af3",
+    "references/LinearAbiltyCastingThreeJS/src/abilities/IceAbility.js": "c49e9f5a4a6b4a5fe00125fef2a118fab13e2b1724b7e5e2b64343dc5b688828",
+    "references/LinearAbiltyCastingThreeJS/src/abilities/MeteorAbility.js": "5378ffcd9f1e180d24f8b8084fb2ddbd08b1b0240551fb9f0d2a9e42b3fd4dc0",
+    "references/LinearAbiltyCastingThreeJS/src/abilities/SnareAbility.js": "20146d912d67a515b8a0f2f118f38cd7be6a4fe3ac32c15b8ae57bc2d7297eff",
+    "references/LinearAbiltyCastingThreeJS/src/abilities/ThunderAbility.js": "ec1162325790f157ce85a70112aa0754645f5937a8dcefbf79e698a028838458",
+    "references/LinearAbiltyCastingThreeJS/src/assets/ProceduralGeometry.js": "c6968f152cca74752542fc962ed8bbf8df9f3d35a8e720090a3115d9d098d08f",
+    "references/LinearAbiltyCastingThreeJS/src/config/settings.js": "82046f4d9bf75583534c3c3ae6f8c560c7fa80a0eb0720b485e476db336d1af1",
+    "references/LinearAbiltyCastingThreeJS/src/core/FrameUniforms.js": "e082b863d5ad6c6d831dbc72fb3b3ddbbc16fbd666a7e7783a74df05031c4d72",
+    "references/LinearAbiltyCastingThreeJS/src/core/Layers.js": "d455a60a9373b5f6d088c97bf76baba044f04af10cc3fe2dfb0a6ceb25ab6641",
+    "references/LinearAbiltyCastingThreeJS/src/effects/BurstSphere.js": "d06c4dea758e683f9f9370a8203c01891b34ae3f807ca6f2f457e3599de1d0b7",
+    "references/LinearAbiltyCastingThreeJS/src/effects/GroundDecals.js": "ffa7cb3d3e6bf12e45725b65b0e50c29e0ba6cafc4a263cb8c3c3cdf435d28c0",
+    "references/LinearAbiltyCastingThreeJS/src/effects/GroundFissures.js": "67695d2e8fd78de7cbc19f3cadbbb48319366ae77cfaf2c094bdc64527512473",
+    "references/LinearAbiltyCastingThreeJS/src/effects/LightPool.js": "77c83ce82ae5b38e2986a3160428a72c8368c8a9a47de7e293db1381271ba80d",
+    "references/LinearAbiltyCastingThreeJS/src/effects/RibbonGeometry.js": "1af2ac7cad532199fa6a8daeb48fe02b325b17680bcfa5ae53efc5706d0b1a52",
+    "references/LinearAbiltyCastingThreeJS/src/materials/BeamMaterial.js": "0bc43b0682376895a5cdce61abbb2e21db4a8d17c983209d180490446ba28fd0",
+    "references/LinearAbiltyCastingThreeJS/src/materials/FrostFieldMaterial.js": "9b3a7c3d22dc3a6b632c5fe0d546553bafb25cf92212f729051604a16a2b0ba4",
+    "references/LinearAbiltyCastingThreeJS/src/materials/GlacierMaterial.js": "55f547fc1a6c4ecc3b32edd987d83ad2ba8b1d30924b798a4193d970358e1fdc",
+    "references/LinearAbiltyCastingThreeJS/src/materials/IceMaterial.js": "d29982234a862e1fac3bff118053a422d66760b143e12b2dc9ae5ea0cb996b6c",
+    "references/LinearAbiltyCastingThreeJS/src/materials/LightningMaterial.js": "cf9f6f10081f807ecf17cba266180755021354ccd752a2559add3bf54df89ce2",
+    "references/LinearAbiltyCastingThreeJS/src/materials/MeteorMaterial.js": "531b9bf17af672f0398e9f18598bf65260088ff62d214e9bc3f93037125ca3c0",
+    "references/LinearAbiltyCastingThreeJS/src/materials/SnareMaterial.js": "5209b03e3356baa4f7e11f700c02054865ade25ceaaf4b08772f653e7209ffa3",
+    "references/LinearAbiltyCastingThreeJS/src/materials/VolumetricFireMaterial.js": "d55b3744d99dde2c56475279e8dd6f7f51ea11a382f845a958447cf17d45866c",
+    "references/LinearAbiltyCastingThreeJS/src/particles/ParticleEngine.js": "bd767d82263d16c6298f3921e2c613e60951f09aa50a002a8045a0aca5b4edb4",
+    "references/LinearAbiltyCastingThreeJS/src/particles/ParticleSystem.js": "ac5c25a54ff92bc4944b2c327f7a2e4a0ac6b5588ba2f9b12d0962dc9d9562fb",
+    "references/LinearAbiltyCastingThreeJS/src/shaders/lib/common.glsl.js": "080e3a2fb75eb754c980f7d68b45426d9098e1840d345ae4594a76940e682d56",
+    "references/LinearAbiltyCastingThreeJS/src/shaders/lib/noise.glsl.js": "6672e56bfbe11b38e21ef6a761bf9bb2bfc75e3ea4d9e4ebf0b67286da9d6ba3",
+    "references/LinearAbiltyCastingThreeJS/src/utils/ObjectPool.js": "211a856dbe56f9139bbdfad184f476351f583710b44aa4ec6e65a420429bd2fb",
+    "references/LinearAbiltyCastingThreeJS/src/utils/color.js": "b79a36c17822434d9ba7c9f2c9dfd14e7919944baab74737ecf1996b47ef201e",
+    "references/LinearAbiltyCastingThreeJS/src/utils/math.js": "35476050fa686a0a6599b4b111d1dd5fbc3fd38e17013216ef2c4a86fa4970ea",
+    "references/VFXPlayground2Gen2ThreeJS/src/abilities/Ability.js": "94a32f446ea587c6e68be583d4896972a19a68195325d9f7d930c7aa9418bc6e",
+    "references/VFXPlayground2Gen2ThreeJS/src/abilities/AbilityManager.js": "8df9835bc0a9d957417f7ab72d0d0df12412c9c7374fc7e8ef83370f3bda9eca",
+    "references/VFXPlayground2Gen2ThreeJS/src/abilities/shots/BladesAbility.js": "f47f0d478514eb2a5ce60f0252316de33bcc4b4131dcc6522f7e6b2502e2af5b",
+    "references/VFXPlayground2Gen2ThreeJS/src/abilities/shots/EclipseAbility.js": "8056f77e4d1d279235a17bc0e6bb6dd6242dc5eefdf724d26f8360a8b31b4fde",
+    "references/VFXPlayground2Gen2ThreeJS/src/abilities/shots/GlitchAbility.js": "944aa77193b010b06ddb7e8c2e4f44a666178ac0690bb1cfa0211d875c74a2b3",
+    "references/VFXPlayground2Gen2ThreeJS/src/abilities/shots/HorizonAbility.js": "38ef6c21b9dc87ed5f426844383153bc1a6012311e43cea9972ef2678f74dace",
+    "references/VFXPlayground2Gen2ThreeJS/src/abilities/shots/InkAbility.js": "174b98a4d71e44ecf62e143759ebbd2d5f0bdbe6ab406c4352a864bbfb5b545a",
+    "references/VFXPlayground2Gen2ThreeJS/src/abilities/shots/MaelstromAbility.js": "d4c22b7af9e3f39abf5939f3f317879faffe445906d5207c5478da8e9cb4f876",
+    "references/VFXPlayground2Gen2ThreeJS/src/abilities/shots/PaperAbility.js": "ff15f7ca9843e8fdc0a804a3e59359065a4e49cf0a90d05721c700a5096b3d33",
+    "references/VFXPlayground2Gen2ThreeJS/src/abilities/shots/SakuraAbility.js": "6169310789b471b8256b3dfbb56ea64349a387c8ebbe6518de3579c58130bcb8",
+    "references/VFXPlayground2Gen2ThreeJS/src/abilities/shots/ShotAbility.js": "aeda8d0b33b2440a8ef37f01747d20690347090cb7f53a1a5188150e98269581",
+    "references/VFXPlayground2Gen2ThreeJS/src/abilities/shots/StarfallAbility.js": "970774903b8c8b4e9b0135fc2c867d4115a00e08ed139228e7bdbf3ab97b0ac9",
+    "references/VFXPlayground2Gen2ThreeJS/src/abilities/shots/TempestAbility.js": "b64933d37b26316855ebed4c4896f5590be5055a615284e1a8c19dfc2da57b2e",
+    "references/VFXPlayground2Gen2ThreeJS/src/assets/ProceduralGeometry.js": "c6968f152cca74752542fc962ed8bbf8df9f3d35a8e720090a3115d9d098d08f",
+    "references/VFXPlayground2Gen2ThreeJS/src/config/settings.js": "54291d1cdbe98120668a9b66ac1b17a9d4be4008c46d3cce4f93313a82bbc990",
+    "references/VFXPlayground2Gen2ThreeJS/src/core/FrameUniforms.js": "6749df85873732d829f738da890d346be10ea370597490ab420a06a7f37bb0f4",
+    "references/VFXPlayground2Gen2ThreeJS/src/core/Layers.js": "d455a60a9373b5f6d088c97bf76baba044f04af10cc3fe2dfb0a6ceb25ab6641",
+    "references/VFXPlayground2Gen2ThreeJS/src/effects/BurstSphere.js": "782f28639c90edc744e6cecfb84bc865f4e5c9fba452c1da1d1c781ea99fae8b",
+    "references/VFXPlayground2Gen2ThreeJS/src/effects/GroundDecals.js": "30b55be1336387d2f2dbf1ef5cc34ed776f3044c2c3620047d9844041dd7ffa3",
+    "references/VFXPlayground2Gen2ThreeJS/src/effects/GroundFissures.js": "780cc86876edf70da13504fa15362e04bfe90d595a750e98512d2c5a4222a273",
+    "references/VFXPlayground2Gen2ThreeJS/src/effects/LightPool.js": "b7025a394f184f081391c6b058856bd1a9f4e3e8349e72af3417a6a8d889d1b9",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/blades/BladesGeometry.js": "c374f6619833a20a2ff4258fb83249025cca075f706366122853e949a438c12d",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/blades/BladesMaterials.js": "7488d0067936c36435ea5a5ca59593ed50fe6128bcae061ac9f02a5711badc78",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/eclipse/EclipseGeometry.js": "d36f15222dab7142224d9845eebab85b0a463ac14d715b6cdf1050463c351814",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/eclipse/EclipseMaterials.js": "3523bfe141e6d099c901cbefe976a07ae851771b74a4d92ea16f34afdae0cc93",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/glitch/GlitchGeometry.js": "94b840ddc2e286d109eb147854e0434dd281899f99b2984d9e1f0f301f70f876",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/glitch/GlitchMaterials.js": "2c9f9685a494d29981215f86731884cdb2b3d7a18ef4f32ee757d8a78a7de89c",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/horizon/HorizonGeometry.js": "a09a1cff91513009a7470c73df51d9052d5d18d85c48e2b91c36265578dfdb80",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/horizon/HorizonMaterials.js": "dd366bd0d74c431b06b6ea5ce9b11870e9156feee10397a65b91bfff4d39c422",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/ink/InkGeometry.js": "ca5ca66cc203a8ca5a256f49e60cff1701fc384d90a73dfd864a9882d59eec92",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/ink/InkMaterials.js": "cb9c32c4a346616a9e535864a39eaa22bb98af8e1dafaaffaa1c27f766cdc653",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/maelstrom/MaelstromGeometry.js": "5673da0b2a2b5cc7f3947c05fe25db341acd754ab5c60760bffcd9aced9b5666",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/maelstrom/MaelstromMaterials.js": "4e2ab8d81a0c2b6dd7305f8c58989b7c2c797eaff81c35c822e7d4d72d6ce008",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/paper/PaperGeometry.js": "174e5c89af959aa11a7cc0d39d2573e332853d9de8a6d3c91b75378479f2b559",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/paper/PaperMaterials.js": "64899f3ca646a8aaed0752d549b4888f45ef93c17e498ce2f79462b3a173a08c",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/sakura/SakuraGeometry.js": "a512a29ae0bf4fd86ac34dadcea586f288260a1da14f67e0ff97609a2ca5c470",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/sakura/SakuraMaterials.js": "e15284d137c7d516d8463e6f06dd91ea5b55ecdba79315ae880c887946fda5ff",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/starfall/StarfallGeometry.js": "b4bfc113a98952745b1cbc5997ec8e1e4cb2c44ea5d460e5046709655daec882",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/starfall/StarfallMaterials.js": "2245f971afc1da5a5e31fc19c4b64c33eda32fbcd7ed781af0b6da52185631ff",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/tempest/TempestGeometry.js": "70abf500bff247a94c3b9f3a3dbd898800bba59a9aef80c47b02fd194ae3acfe",
+    "references/VFXPlayground2Gen2ThreeJS/src/materials/shots/tempest/TempestMaterials.js": "e6d288fb525567e27e16940cdc8c421d4f301edb0bf31c2c776137ab9d3935c3",
+    "references/VFXPlayground2Gen2ThreeJS/src/particles/ParticleEngine.js": "bd767d82263d16c6298f3921e2c613e60951f09aa50a002a8045a0aca5b4edb4",
+    "references/VFXPlayground2Gen2ThreeJS/src/particles/ParticleSystem.js": "79d366bc1af5ce358694f41a8cb35fc485a45e39f5f32557deb2f7584659511f",
+    "references/VFXPlayground2Gen2ThreeJS/src/shaders/tsl/common.js": "88c722f3b3d2288195d10adcf687f31ea489e2cb94a7d75a964eea7189ecd315",
+    "references/VFXPlayground2Gen2ThreeJS/src/shaders/tsl/noise.js": "ff27f8149f3e326c681b7b4d622350b6604a3a42081349c1ed1bea97e4a1a2c6",
+    "references/VFXPlayground2Gen2ThreeJS/src/shaders/tsl/retint.js": "2dfd6771a7f314cd027579aacede223fcab92211f7c78344df15c4b21fb142d0",
+    "references/VFXPlayground2Gen2ThreeJS/src/utils/ObjectPool.js": "211a856dbe56f9139bbdfad184f476351f583710b44aa4ec6e65a420429bd2fb",
+    "references/VFXPlayground2Gen2ThreeJS/src/utils/color.js": "4b442861446765d74c7c9e4d936529628b0b4db33af861134cd9aee4e3182b8c",
+    "references/VFXPlayground2Gen2ThreeJS/src/utils/math.js": "9c3ee68089012fb3e369366d20e3e1fc6bb8a63aa5932bd1e88bbfbedd27c31a",
+    "references/VFXPlayground2Gen2ThreeJS/src/utils/rng.js": "57159f4b894a651b6427a763dab526abe6481356766b16af221bc4884da4c91e",
+    "references/VFXPlaygroundGen2ThreeJS/src/abilities/Ability.js": "94a32f446ea587c6e68be583d4896972a19a68195325d9f7d930c7aa9418bc6e",
+    "references/VFXPlaygroundGen2ThreeJS/src/abilities/AbilityManager.js": "9dd1cd1c7a9a21957b78ca06877012ab557716518228561d92e315815d05d20c",
+    "references/VFXPlaygroundGen2ThreeJS/src/abilities/shots/AuroraAbility.js": "4c433f81ac1c77e8dda5e3ddc4cb730a6acbd64f629584d0fdc9d1e69578c9a1",
+    "references/VFXPlaygroundGen2ThreeJS/src/abilities/shots/BansheeAbility.js": "1c5542a493e74eea921d9dcda95e880ea76692673c3af227af5543d05d7cf957",
+    "references/VFXPlaygroundGen2ThreeJS/src/abilities/shots/ChronoAbility.js": "0bba665f6608982ddba04385d9b23d3519e95c4e03d4ec22c6db0490a4b087e2",
+    "references/VFXPlaygroundGen2ThreeJS/src/abilities/shots/CryoAbility.js": "1864e3ba860e94b5334a4d0175e8d7190c6e629016166297dc89fe09a250e794",
+    "references/VFXPlaygroundGen2ThreeJS/src/abilities/shots/DjinnAbility.js": "ea9c8f5e0ff05afaa405a0458687787b73a89ac44960ffa3fa362bac53970752",
+    "references/VFXPlaygroundGen2ThreeJS/src/abilities/shots/MercuryAbility.js": "e5cf4736fba3d657012462f6d26f32f22dda5e4e028adb76e0b41ca62fe6f7a5",
+    "references/VFXPlaygroundGen2ThreeJS/src/abilities/shots/OrbitalAbility.js": "ffd074c6870f7f7a388bb6fbeee69d2dc26c8199f6be70b1e123b6470f07129f",
+    "references/VFXPlaygroundGen2ThreeJS/src/abilities/shots/PrismAbility.js": "f7fff6450323360963a2229330bda90cfb6c8ec7e4bf97a4293cf53cae87543e",
+    "references/VFXPlaygroundGen2ThreeJS/src/abilities/shots/ShotAbility.js": "aeda8d0b33b2440a8ef37f01747d20690347090cb7f53a1a5188150e98269581",
+    "references/VFXPlaygroundGen2ThreeJS/src/abilities/shots/SolarAbility.js": "dc61481a23ad213076a4345b69b0953c6c44b034b7ea98d77875c72cc9dd1250",
+    "references/VFXPlaygroundGen2ThreeJS/src/abilities/shots/SporeAbility.js": "9244cf312a90ae14ebfd1140890287584cca0377b2175ea9065c8e7d78f6d10e",
+    "references/VFXPlaygroundGen2ThreeJS/src/assets/ProceduralGeometry.js": "80f052809fb04d8fb35009c6f5f0c0b5b14af60bb75220cf4c4a6976a2dceb12",
+    "references/VFXPlaygroundGen2ThreeJS/src/config/settings.js": "3567776b8629fe1bc102a32a857399a8521cc869a881ac11ded1dbeb9a8f8860",
+    "references/VFXPlaygroundGen2ThreeJS/src/core/FrameUniforms.js": "8741d34a17fb434093c1eb2e8899e368ad4eeda48129ee5567581296cc25eece",
+    "references/VFXPlaygroundGen2ThreeJS/src/core/Layers.js": "d455a60a9373b5f6d088c97bf76baba044f04af10cc3fe2dfb0a6ceb25ab6641",
+    "references/VFXPlaygroundGen2ThreeJS/src/effects/BurstSphere.js": "bd18407c473cfa2532d1f10dff3b6196fc35aa1faacc74dc6ba36a3b15b6e8b5",
+    "references/VFXPlaygroundGen2ThreeJS/src/effects/GroundDecals.js": "4b46355ee0bf6e2743100ed663d3c3203c893459bcd4590720f18d2d85330cbc",
+    "references/VFXPlaygroundGen2ThreeJS/src/effects/GroundFissures.js": "c5f71481135ed06e7f7fce37e7af08296b8345188f967995b944bdc6abd7c2b3",
+    "references/VFXPlaygroundGen2ThreeJS/src/effects/LightPool.js": "b7025a394f184f081391c6b058856bd1a9f4e3e8349e72af3417a6a8d889d1b9",
+    "references/VFXPlaygroundGen2ThreeJS/src/effects/RibbonGeometry.js": "1af2ac7cad532199fa6a8daeb48fe02b325b17680bcfa5ae53efc5706d0b1a52",
+    "references/VFXPlaygroundGen2ThreeJS/src/loaders/ModelCache.js": "150381e5f773910dbe14d8ec67d975af59fd00da26bf6dfd0dc10f458ecb396a",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/nodeShaderHelper.js": "08db4a6ad8485098c8c1997a340ba9c61e75787443acd7c447af2c13905ccd66",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/aurora/AuroraGeometry.js": "9b639ecb902f72f8007c018f5d683d98d2dcded639d6ca8598112f28826c1c60",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/aurora/AuroraMaterials.js": "64b59e38631cbba6d7a66ee2a862a697efbe36a1a0f1933c5ee58d44e651000f",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/aurora/WhaleGeometry.js": "14e36528b104b4cfbb9eb020c7869f8222880762e4c785d35769d97969cd0379",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/banshee/BansheeGeometry.js": "d1f34365190c7a4ff3dcc613074d9b2be232470b00b05320b7fb02fa85b947ab",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/banshee/BansheeMaterials.js": "1c117178ae68f9613ab072267c1cadc118b93646cafcdc8352136d9b5255ab5d",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/chrono/ChronoMaterials.js": "e4e5479f450777d0d857d176ccd4790c876437e5308317d435bce72bb60b3b79",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/chrono/ChronoTextures.js": "bb0417d7c863b04157bccdc9977d5571620244b23bece0c5b84cd0cd5a8e9233",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/cryo/CryoMaterials.js": "36f1254293e4005221b5951d654b7fe3ccb6e0c7c465e74c0c98d0ee13b4fff1",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/cryo/CryoTextures.js": "ea561e678402a57d1ab99122660d2d4a0939e648bf705596dbdaa2acc971626c",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/djinn/DjinnGeometry.js": "82db33e54e914f6a435d729e571286c6c27a87982d0a8890dee6732e35825e45",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/djinn/DjinnMaterials.js": "f94a789cf3a1dbd4f5e6562a39d8a7c786292e252c5f4314881af59a99b07e35",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/mercury/MercuryChrome.js": "b0037932f7799da0faf49065ddc6cf8001084d9ecefa368cc75ddc29d91cdf70",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/mercury/MercuryMaterials.js": "a7b7b2377e118eecb30c8053fbd792b5c48e026b94ee37734f2cc3391780eaea",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/orbital/MushroomVolumeMaterial.js": "72aa6b36f3ce9667e54305c947787516f443f11b4cd00e39406813add63cef38",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/orbital/OrbitalMaterials.js": "7fc4ca51a5453fdd0ef7a47431dcae5518eb8cce506de14f19060529b353413a",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/prism/CathedralGeometry.js": "7f4661bb1992f3363b8630bf904f454c51b58566d705058860ed4dc1dd21fc0c",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/prism/PrismMaterials.js": "55a0dab2ec7bd2aafc4e8584ea9249b92dc561fade3fcbf0e10cefc568d11f69",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/solar/SolarMaterials.js": "d93eb9c8e0f0dd1e0ba8da2063aaa31a9f57e9dddddf00f4f750d6442cf3474e",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/spore/SporeMaterials.js": "bec3a927728514e1e64fa9546823a5f1a326b74ba989832058fe4da8ca6e0228",
+    "references/VFXPlaygroundGen2ThreeJS/src/materials/shots/spore/SporeTextures.js": "74636b64270ddfdca016f58f4f2e500d9be4a24317ae3cc41742971c8e95a247",
+    "references/VFXPlaygroundGen2ThreeJS/src/particles/ParticleEngine.js": "bd767d82263d16c6298f3921e2c613e60951f09aa50a002a8045a0aca5b4edb4",
+    "references/VFXPlaygroundGen2ThreeJS/src/particles/ParticleSystem.js": "b1d79f9aefe5eb0e67defb78a5edfd398afe257c0c0b4878a38da58247d01001",
+    "references/VFXPlaygroundGen2ThreeJS/src/shaders/tsl/common.js": "aaad956ecfc93f480e3d8db6d90d50998e0040cdcfc46a4cdfb7c185de5a1495",
+    "references/VFXPlaygroundGen2ThreeJS/src/shaders/tsl/noise.js": "12fa5394996aded15cc4b22f754b3a962379d817fa8d07a612452cfb9a674933",
+    "references/VFXPlaygroundGen2ThreeJS/src/shaders/tsl/retint.js": "e853ec7cadc052c6a42d43dc0b616460057808fc5cdbeadd455ffbe990a8f596",
+    "references/VFXPlaygroundGen2ThreeJS/src/shaders/tsl/safe.js": "4654204edfb60f4e211dec6b828658d635c433c5f2a5e0d2d8242e374cabc570",
+    "references/VFXPlaygroundGen2ThreeJS/src/utils/ObjectPool.js": "211a856dbe56f9139bbdfad184f476351f583710b44aa4ec6e65a420429bd2fb",
+    "references/VFXPlaygroundGen2ThreeJS/src/utils/color.js": "02e1bda43498e55a2018b2e855ceea503ca117ce3f06d826751b21370b1c6502",
+    "references/VFXPlaygroundGen2ThreeJS/src/utils/math.js": "9c3ee68089012fb3e369366d20e3e1fc6bb8a63aa5932bd1e88bbfbedd27c31a",
+    "references/VFXPlaygroundGen2ThreeJS/src/utils/rng.js": "57159f4b894a651b6427a763dab526abe6481356766b16af221bc4884da4c91e"
+  },
+  "modules": {
+    "nodes.mjs": "5d8232a6b2f6a99205b95d1951f467873d799c60040e38520253da3e02dfe8f6",
+    "avatar.mjs": "490377488810fb52ee580473cb51c927bd2eb343dfb719cb758148ea0edd4ded",
+    "hand.mjs": "9fd972200222c746032a4ca8e0afc3e4f4865ccb5df2a687ea8f0257dada0b2e",
+    "linear.mjs": "c58d8160edd50118878c49785df982199477a32447bba6c63f8d414dad7aabfb",
+    "extended.mjs": "0f2b8e434ac1099b65a8b4159267580bd7eeb5f9ada4853d50d06fc4a3e862dd",
+    "ext.mjs": "5b9f1b6c3b0de70af5ee390e2d889823cfb3f2765a2d8b3b25be013f66766dee",
+    "shots.mjs": "72c28d9c22504cabb77f28721e0f0eb99bcef7ed1a3aa470cff1d945284bb0ae",
+    "shots2.mjs": "c273b958e15f68505db17081961a661823b7e9e7a914455e8b19b803a61781bb",
+    "shared-shkt5g6p.mjs": "dea40fde304cf3c01563c8394f8db67180c1724b86628befd8dd2669a845f9ec",
+    "shared-aj37eggx.mjs": "7905419ccae28e116b1e3ab4986939f3db90aaaae63ff94d2668459174dc5d15",
+    "engine.mjs": "14e1faced4d53a904265f34272a70ee4e85f5e2d2416d828d49d0078591fb7ac",
+    "shared-asfbson5.mjs": "425664f1980aa0952c28f5a0f2ba33f80fba25d2e01fb755d8ffe64d269e0b6e",
+    "shared-dj3syhxu.mjs": "49c49e07073ca6d183d392a37bf420df372bea8a0f87ee50b492fda2c0d03d33",
+    "shared-lhlcr4wi.mjs": "818f0f89edb8816506de7ae0452c91583da6f4f80aea22d4b0238d2d2c6426d0",
+    "shared-oi4whogj.mjs": "18ef4a9dedaf7c7cf028389e54b9982d0b5832773a88b404be5f27babfacd30c"
+  },
+  "environment": {
+    "file": "sunrise.bin",
+    "sha256": "be35af1e825dc7506df48bf86568f9c05f8a8552cf57edf36beb16e54534ec57"
+  }
+}
