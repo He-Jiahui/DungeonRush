@@ -13,6 +13,9 @@ export class ImpactFragments {
     this.mesh=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),
       new THREE.MeshStandardMaterial({roughness:.59,metalness:.18,flatShading:true,emissive:0x202026}),this.pieces.length);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    // Three selects the instanced-colour shader during entry warmup, before the first hit.
+    this.mesh.setColorAt(0,this.color);
+    this.mesh.instanceColor!.setUsage(THREE.DynamicDrawUsage);
     this.mesh.count=0;this.mesh.frustumCulled=false;this.mesh.name='Contact fragments';parent.add(this.mesh);
   }
   burst(x:number,y:number,z:number,yaw:number,stone:boolean,tint:number,count:number,seed:number,ground:GroundFn){

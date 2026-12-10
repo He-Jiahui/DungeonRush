@@ -58,7 +58,7 @@ try {
     const deltas=[], cpu=[], gpu=[], queries=[], firstCast={}, phases=[];
     const timer=gl.getExtension('EXT_disjoint_timer_query_webgl2');
     const passMs={}, perFrame={},driverCalls={},instrumented=new WeakMap();
-    let timingPass;
+    let timingPass,drawMaterial,drawObject;
     const observePass=(object,method,name)=>{
       if(!object || typeof object[method]!=='function')return;
       let methods=instrumented.get(object);
@@ -74,13 +74,35 @@ try {
         finally{perFrame[pass]=(perFrame[pass]??0)+performance.now()-start;timingPass=previous;}
       };
     };
+    const shaderNames=new WeakMap(),programNames=new WeakMap();
+    if(measurePasses){
+      const source=gl.shaderSource,attach=gl.attachShader;
+      gl.shaderSource=function(shader,code){
+        const name=code.match(/^#define SHADER_NAME[ \t]+([^\s]+)/m)?.[1];
+        shaderNames.set(shader,name??code.match(/^#define SHADER_TYPE[ \t]+([^\s]+)/m)?.[1]??'unnamed');
+        return source.call(this,shader,code);
+      };
+      gl.attachShader=function(program,shader){
+        const name=shaderNames.get(shader);
+        if(name)programNames.set(program,name);
+        return attach.call(this,program,shader);
+      };
+      const r=h.view.renderer,draw=r.renderBufferDirect;
+      r.renderBufferDirect=function(camera,scene,geometry,material,object,group){
+        drawMaterial=material;drawObject=object;
+        try{return draw.call(this,camera,scene,geometry,material,object,group);}
+        finally{drawMaterial=drawObject=undefined;}
+      };
+    }
     if(measurePasses)for(const method of ['compileShader','linkProgram','getProgramInfoLog','getProgramParameter',
       'getActiveUniform','getUniformLocation','getActiveAttrib','getAttribLocation','bufferData','bufferSubData',
       'texImage2D','texSubImage2D','getParameter','drawElements','drawArrays','drawArraysInstanced','drawElementsInstanced']){
       const call=gl[method];
       gl[method]=function(...args){
         if(!timingPass)return call.apply(this,args);
-        const key=timingPass+'/'+method+(method==='getParameter' ? '/0x'+args[0].toString(16) : '');
+        const key=timingPass+'/'+method+(method==='getParameter' ? '/0x'+args[0].toString(16) :
+          method==='getProgramInfoLog'?'/'+[programNames.get(args[0])??'prepared',
+            drawMaterial?.name||drawMaterial?.type,drawObject?.name||drawObject?.parent?.name||drawObject?.type].join('/'):'');
         const stat=driverCalls[key]??={count:0,totalMs:0,peakMs:0};
         const start=performance.now();
         try{return call.apply(this,args);}
@@ -211,7 +233,8 @@ try {
     const h=window.__viewHarness, view=h.view, r=view.renderer, gl=r.getContext(), pixel=new Uint8Array(4);
     const particles=[view.add.mesh,view.norm.mesh,view.quarks.batch].filter(node=>node.visible);
     const decals=view.decals.slots.map(slot=>slot.mesh).filter(mesh=>mesh.visible);
-    const names=['full','shadowUpdate','post','particles','decals'];
+    const gfx=view.referenceScene?.gfx;
+    const names=['full','shadowUpdate','post',...(gfx?['ao','fog','bloom']:[]),'particles','decals'];
     const samples=Object.fromEntries(names.map(name=>[name,[]]));
     // Same frozen draw lists and camera. Force a shadow refresh in the full path to measure update frames.
     for(let pass=0;pass<8;pass++) for(let i=0;i<names.length;i++){
@@ -219,15 +242,25 @@ try {
       const hidden=name==='particles'?particles:name==='decals'?decals:[];
       for(const mesh of hidden)mesh.visible=false;
       await new Promise(requestAnimationFrame);
-      const start=performance.now();
-      r.shadowMap.needsUpdate=name!=='shadowUpdate';
-      if(name==='post')r.render(view.scene,view.rig.camera);
-      else view.draw();
-      gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
-      if(pass>1)samples[name].push(performance.now()-start);
-      for(const mesh of hidden)mesh.visible=true;
+      const mode=gfx?.debug.view, toggle=gfx?.debug.toggles[name], render=gfx?.render;
+      try {
+        if(gfx){
+          if(toggle!==undefined)gfx.debug.toggles[name]=false;
+          if(name==='post')gfx.debug.view='nopost';
+          gfx.render=function(){return render.call(this,name!=='shadowUpdate');};
+        }
+        const start=performance.now();
+        r.shadowMap.needsUpdate=name!=='shadowUpdate';
+        if(name==='post' && !gfx)r.render(view.scene,view.rig.camera);
+        else view.draw();
+        gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+        if(pass>1)samples[name].push(performance.now()-start);
+      }finally{
+        if(gfx){gfx.render=render;gfx.debug.view=mode;if(toggle!==undefined)gfx.debug.toggles[name]=toggle;}
+        for(const mesh of hidden)mesh.visible=true;
+      }
     }
-    return {method:'Frozen full draw and one feature disabled, synchronous framebuffer read, ms',samples,
+    return {method:'Frozen world and camera, one feature disabled, synchronous framebuffer read in ms. Source post uses its nopost debug view.',samples,
       particleBatches:particles.length,visibleDecals:decals.length};
   });
   if (process.argv.includes('--video')) {
