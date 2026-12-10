@@ -237,7 +237,7 @@ class View implements IView {
     this.rig.setLayout(L);
     if (this.actors) this.actors.ground = this.dungeon.ground;
     if (this.decals) this.decals.ground = this.dungeon.ground;
-    if(this.native)this.native.spellSamples=['scene.golden-line','scene.ritual-circle'].includes(L.dungeonId)?4:0;
+    if(this.native)this.native.spellSamples=['scene.golden-line','scene.ritual-circle','scene.stonehenge-solstice'].includes(L.dungeonId)?4:0;
     this.loadoutReady = this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground);
     const p = session.player;
     this.rig.reset(p.yaw, p.pos);
@@ -249,6 +249,8 @@ class View implements IView {
         this.standaloneScene=nativeGoldenLine(this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
       }else if(L.dungeonId==='scene.unsung-vale'){
         this.standaloneScene=nativeUnsungVale(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
+      }else if(L.dungeonId==='scene.stonehenge-solstice'){
+        this.standaloneScene=nativeCastingArena('stonehenge-solstice',this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
       }else if(L.dungeonId==='scene.ritual-circle'||L.dungeonId==='scene.bending-yard'||L.dungeonId==='scene.rune-court'){
         const arena=L.dungeonId==='scene.bending-yard'?'bending-yard':L.dungeonId==='scene.rune-court'?'rune-court':'ritual-circle';
         this.standaloneScene=nativeCastingArena(arena,this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));

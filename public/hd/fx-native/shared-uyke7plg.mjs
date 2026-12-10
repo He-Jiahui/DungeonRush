@@ -1,4 +1,4 @@
-import{r as t}from"./shared-cjayzlut.mjs";/**
+import{s as t}from"./shared-2h2acvzy.mjs";/**
  * @license
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT

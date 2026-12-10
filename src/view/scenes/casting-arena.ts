@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import navigation from '../../../assets/combat-stages/navigation.json';
+import solstice from '../../../assets/stonehenge/navigation.json';
 import type {NativeFrame} from '../webgpu/frame';
 import type {StandaloneScene} from './standalone';
 
@@ -10,11 +11,17 @@ type Arena={
   render(dt:number,t:number,player:THREE.Vector3):void;
   dispose():void;
 };
-export function nativeCastingArena(id:'ritual-circle'|'bending-yard'|'rune-court',content:THREE.Scene,frame:NativeFrame,effects:(c:THREE.PerspectiveCamera)=>void):StandaloneScene{
+const stages={
+  'ritual-circle':{file:'ritualcircle',origin:navigation['ritual-circle'].origin},
+  'bending-yard':{file:'castingcourts',origin:navigation['bending-yard'].origin},
+  'rune-court':{file:'castingcourts',origin:navigation['rune-court'].origin},
+  'stonehenge-solstice':{file:'solstice',origin:solstice.origin},
+};
+export function nativeCastingArena(id:keyof typeof stages,content:THREE.Scene,frame:NativeFrame,effects:(c:THREE.PerspectiveCamera)=>void):StandaloneScene{
   const abort=new AbortController(),lens=new THREE.PerspectiveCamera(),player=new THREE.Vector3();
   const sun=new THREE.DirectionalLight(),hemi=new THREE.HemisphereLight();
   content.add(sun,hemi);
-  const [ox,oz]=navigation[id].origin;
+  const {file,origin:[ox,oz]}=stages[id];
   let arena:Arena|undefined,elapsed=0;
   const overlay=(target:THREE.RenderTarget,source:THREE.PerspectiveCamera)=>{
     if(!arena)return;
@@ -27,11 +34,10 @@ export function nativeCastingArena(id:'ritual-circle'|'bending-yard'|'rune-court
     hemi.color.copy(arena.env.hemi.color);hemi.groundColor.copy(arena.env.hemi.groundColor);hemi.intensity=arena.env.hemi.intensity;
     frame.drawOverlay(target,null,content,lens,()=>effects(lens));
   };
-  const file=id==='ritual-circle'?'ritualcircle':'castingcourts';
   const ready=import(new URL(`hd/fx-native/${file}.mjs`,document.baseURI).href).then(mod=>
     frame.enqueueWarm(async()=>{
       if(abort.signal.aborted)return;
-      const open=id==='ritual-circle'?mod.openRitualCircle:mod.openCastingCourt;
+      const open=id==='stonehenge-solstice'?mod.openSolstice:id==='ritual-circle'?mod.openRitualCircle:mod.openCastingCourt;
       const next=await open(frame.renderer,abort.signal,overlay,id);
       try{
         if(!abort.signal.aborted)await frame.prepareSpellPasses(next.target);

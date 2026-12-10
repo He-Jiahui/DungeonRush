@@ -68,7 +68,8 @@ window.checkEyeDepth=async()=>{
   finally{quad.geometry.dispose();quad.material.dispose();}
 };
 window.checkArenaFloor=async arenaId=>{
-  const open=arenaId==='ritual-circle'?(await import('/hd/fx-native/ritualcircle.mjs')).openRitualCircle:
+  const monument=arenaId==='stonehenge-solstice';
+  const open=monument?(await import('/hd/fx-native/solstice.mjs')).openSolstice:arenaId==='ritual-circle'?(await import('/hd/fx-native/ritualcircle.mjs')).openRitualCircle:
     (await import('/hd/fx-native/castingcourts.mjs')).openCastingCourt;
   const r=frame.renderer;
   let readback,clearDepth=false;
@@ -83,10 +84,14 @@ window.checkArenaFloor=async arenaId=>{
   },arenaId);
   const source={family:'linear',key:'ice',placement:'target'},id='mage.hf.quill3';
   const lens=arena.camera;
-  lens.position.set(0,10,.02);lens.lookAt(0,0,0);lens.aspect=1.6;
+  // The Heel Stone leans. Place the probe through the surveyed upper mass and
+  // limit the cast footprint so it cannot legitimately extend beyond either edge.
+  const x=monument?60.18:0,z=monument?-47.366:0;
+  if(monument)parent.scale.setScalar(.15);
+  lens.position.set(x,10,z+.02);lens.lookAt(x,0,z);lens.aspect=1.6;
   lens.updateProjectionMatrix();lens.updateMatrixWorld();wall.visible=false;
   const anchor=new T.Vector3();
-  const sample=y=>{parent.position.y=y;arena.render(0,0,anchor);return readback;};
+  const sample=y=>{parent.position.set(x,y,z);arena.render(0,0,anchor);return readback;};
   try{
     frame.spellSamples=arena.target.samples;await frame.prepareSpellPasses(arena.target);
     await layer.prepareLoadout([id],undefined,frame);
@@ -95,11 +100,20 @@ window.checkArenaFloor=async arenaId=>{
       world,1,settings,0,{source,duration:3,speed:1,age:0,scale:1,place:()=>{}});
     await new Promise(done=>setTimeout(done,0));
     let above=0;
-    for(let i=0;i<90 && above<20;i++){layer.update(1/60,world,settings);if(i%3===2)above=await sample(1);}
-    const covered=await sample(-10);
+    for(let i=0;i<90 && above<20;i++){layer.update(1/60,world,settings);if(i%3===2)above=await sample(monument?6:1);}
+    const hiddenHeight=monument?1:-10;
+    const covered=await sample(hiddenHeight);
+    if(monument){
+      const previous=r.getRenderObjectFunction();
+      r.setRenderObjectFunction((obj,sc,cam,geo,mat,...rest)=>{
+        if(mat.name!=='Solstice stone')r.renderObject(obj,sc,cam,geo,mat,...rest);
+      });
+      try{return {arena:arenaId,id,above,covered,withoutStone:await sample(hiddenHeight)};}
+      finally{r.setRenderObjectFunction(previous);}
+    }
     clearDepth=true;
-    return {arena:arenaId,id,above,covered,withoutFloorDepth:await sample(-10)};
-  }finally{layer.reset();arena.dispose();}
+    return {arena:arenaId,id,above,covered,withoutFloorDepth:await sample(hiddenHeight)};
+  }finally{parent.position.set(0,0,0);parent.scale.setScalar(1);layer.reset();arena.dispose();}
 };
 async function pixels(blocked){
   wall.visible=blocked;
@@ -260,7 +274,8 @@ try {
   const shadows=process.argv.includes('--vale-shadows');
   const ritual=process.argv.includes('--ritual-floor');
   const courts=process.argv.includes('--court-floors');
-  const selected=process.argv.slice(2).filter(arg=>!['--msaa','--vale-floor','--vale-flora','--vale-shadows','--ritual-floor','--court-floors'].includes(arg));
+  const monument=process.argv.includes('--heel-stone');
+  const selected=process.argv.slice(2).filter(arg=>!['--msaa','--vale-floor','--vale-flora','--vale-shadows','--ritual-floor','--court-floors','--heel-stone'].includes(arg));
   const families=selected.length ? selected : Object.keys(casts);
   const tests=[];
   for(const family of families)for(const [key,id,placement] of casts[family]){
@@ -291,13 +306,13 @@ try {
     assert.deepEqual(result.cascadeDraws,[2,2]);
     assert.ok(result.coverage.every(n=>n>0) && result.shadowed>0 && result.penumbra>0);
   }
-  for(const arena of [...(ritual?['ritual-circle']:[]),...(courts?['bending-yard','rune-court']:[])]){
+  for(const arena of [...(ritual?['ritual-circle']:[]),...(courts?['bending-yard','rune-court']:[]),...(monument?['stonehenge-solstice']:[])]){
     const result=await page.evaluate(id=>window.checkArenaFloor(id),arena);
     console.log(result);
-    assert.ok(result.above>12 && result.withoutFloorDepth>0);
+    assert.ok(result.above>12 && (result.withoutStone??result.withoutFloorDepth)>0);
     assert.equal(result.covered,0);
   }
-  const catalogue=selected.length||!(vale||flora||shadows||ritual||courts);
+  const catalogue=selected.length||!(vale||flora||shadows||ritual||courts||monument);
   for(const test of catalogue?tests:[]){
     const result=await page.evaluate(args=>window.check(...args),test);
     console.log(result);
