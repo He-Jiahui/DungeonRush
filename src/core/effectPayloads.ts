@@ -1,4 +1,4 @@
-import type { EffectDef } from './types';
+import type { EffectDef, ZoneEffect } from './types';
 
 /** The delivery view keeps deferred outcomes opaque when deriving a cast's visual signature. */
 export function effectPayloads(list: readonly EffectDef[], out: EffectDef[] = [], scope:'all'|'delivery'='all') {
@@ -31,4 +31,11 @@ export function effectPayloads(list: readonly EffectDef[], out: EffectDef[] = []
     }
   }
   return out;
+}
+
+/** Ground fields pulse on actual settlement. Traps and follower bites have their own contact cues. */
+export function tracksFieldPulse(zone:ZoneEffect,duration=zone.duration):boolean {
+  if(zone.supportPulse)return true;
+  if(zone.trap || zone.bound || duration<Math.max(.001,zone.interval??.5))return false;
+  return effectPayloads(zone.onTick).some(effect=>effect.type==='damage' || effect.type==='heal');
 }

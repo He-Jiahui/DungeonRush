@@ -1,4 +1,4 @@
-import {effectPayloads} from '../../core/effectPayloads';
+import {effectPayloads,tracksFieldPulse} from '../../core/effectPayloads';
 import type {AbilityDef} from '../../core/types';
 
 const templates = {
@@ -14,7 +14,7 @@ const templates = {
 } as const;
 export type TimelineForm=keyof typeof templates;
 export function resolveSkillTimeline(def:AbilityDef|null) {
-  const effects=def?effectPayloads([...def.effects,...def.channelEffects??[]]):[];
+  const effects=def?effectPayloads([...def.effects,...def.channelEffects??[],...def.timedEffects?.map(k=>k.effect)??[]]):[];
   const tags=def?.tags??[];
   const has=(type:string)=>effects.some(e=>e.type===type);
   function form():TimelineForm {
@@ -31,15 +31,15 @@ export function resolveSkillTimeline(def:AbilityDef|null) {
   const key=form(), template=templates[key];
   const ultimate=tags.includes('ultimate')||tags.includes('signature');
   const wash=effects.some(e=>e.type==='zone' && e.wash);
-  const hasContact=wash||effects.some(e=>['damage','heal','shield','custom','detonate','hazardPattern','groupCheck','partyZones','periodic','fixate','reinforcements','callPack'].includes(e.type));
+  const hasContact=def?.vfx?.impact!=='none' && (wash||effects.some(e=>['damage','heal','shield','custom','detonate','hazardPattern','groupCheck','partyZones','periodic','fixate','reinforcements','callPack'].includes(e.type)));
   return {...template,form:key,ultimate,size:template.size*(ultimate?1.45:1),
     stages:{
       windup:(def?.castTime??0)>0 && def?.vfx?.cast!=='none'?template.windup:'silent',
-      release:template.release,
+      release:def?.vfx?.release==='none'?'silent':template.release,
       travel:has('projectile')?'projectile':'silent',
       field:has('reinforcements')?'marked spawn positions':has('zone')||has('partyZones')||has('hazardPattern')?'zone lifecycle':'silent',
       pulse:def?.channel?'settled channel tick':has('periodic')?'settled periodic tick':
-        wash||effects.some(e=>e.type==='zone' && e.supportPulse)?'settled field tick':'silent',
+        wash||effects.some(e=>e.type==='zone' && tracksFieldPulse(e))?'settled field tick':'silent',
       contact:hasContact?template.contact:'silent',
       residue:hasContact?template.residue:'silent',
       recovery:(def?.recovery??0)>0?'withdraw':'silent',

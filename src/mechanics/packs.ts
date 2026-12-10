@@ -55,6 +55,7 @@ for (const [n, id] of [
   [112, 'mech.112'],
 ] as const)
   use.set('MP-' + String(n).padStart(3, '0'), id);
+export const packPatternSkills:ReadonlyMap<string,string> = use;
 const passive = new Set(['MP-038', 'MP-039', 'MP-086']);
 export interface Body {
   id: string;

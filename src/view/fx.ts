@@ -1419,8 +1419,10 @@ export class FxSystem {
     this.nativeTimeline.stop(ev.castId);
     if(ev.castId!==undefined && this.distToPlayer(ev.pos.x,ev.pos.z)<24) {
       this.releasedCasts.set(ev.id,ev.castId);
-      const p=this.d.actors.get(ev.id)?.castPoint(V1);
-      if(p)this.nativeTimeline.release(p.x,p.y,p.z,look,this.d.settings().reduceFlash?.31:.78);
+      if(look.timeline.stages.release!=='silent'){
+        const p=this.d.actors.get(ev.id)?.castPoint(V1);
+        if(p)this.nativeTimeline.release(p.x,p.y,p.z,look,this.d.settings().reduceFlash?.31:.78);
+      }
     }
     this.d.actors.get(ev.id)?.onRelease(look);
     const actor = this.d.actors.get(ev.id);

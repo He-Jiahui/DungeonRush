@@ -1,6 +1,6 @@
 import type { EffectCtx, EffectDef, Entity, Projectile, ProjectileSpec, ResolvedShape, Team, Vec2, Zone, ZoneSpec } from '../core/types';
 import { clearFollowerBody, followerSlot } from '../core/follower';
-import { effectPayloads } from '../core/effectPayloads';
+import { tracksFieldPulse } from '../core/effectPayloads';
 import { angleDiff, damp, turnToward, vdist, yawTo } from '../core/math';
 import { affectsOk, finishTaunt, runEffects } from './effects';
 import { eastwardDrift } from './projectileWind';
@@ -104,8 +104,7 @@ export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, seria
   };
   const m = meta(w, z.id, owner ?? w.getEntity(spec.ownerId) ?? null, serial);
   m.statusId = statusId;
-  m.pulseOnSettlement=def.supportPulse || (!def.trap && !def.bound && duration>=Math.max(.001,def.interval??.5)
-    && effectPayloads(def.onTick).some(e=>e.type==='damage' || e.type==='heal'));
+  m.pulseOnSettlement=tracksFieldPulse(def,duration);
   if (def.bound && m.owner) {
     const cap = def.bound.cap ?? m.owner.abilities.find(a => a.def.id === spec.abilityId)?.def.charges ?? 1;
     const siblings = w.zones.filter(p => p.ownerId === z.ownerId && p.def.bound?.fiend === def.bound!.fiend);

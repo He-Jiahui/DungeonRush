@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allAbilities, allStatuses } from '../../src/core/registry';
+import { allAbilities, allStatuses, getAbility } from '../../src/core/registry';
 import { installContent } from '../../src/content';
 import { LookCache, deriveLook, deriveStatusLook } from '../../src/view/looks';
 import { CLIPS } from '../../src/view/anim';
@@ -17,7 +17,17 @@ test('every registered ability derives a complete look without throwing', () => 
     assert.ok(look.clip in CLIPS, def.id + ' clip ' + look.clip);
     assert.ok(typeof look.release === 'string' && look.release.length > 0, def.id + ' release');
     assert.ok(Number.isFinite(look.castTime) && look.castTime >= 0, def.id + ' castTime');
+    if(def.vfx?.release==='none')assert.equal(look.timeline.stages.release,'silent',def.id);
+    if(def.vfx?.impact==='none')assert.equal(look.timeline.stages.contact,'silent',def.id);
   }
+});
+
+test('a silent launch still resolves flight and contact, and a burning field reports its settled ticks',()=>{
+  const dart=getAbility('heal.dart1'),field=getAbility('mage.eq.charline');
+  const stages=deriveLook(dart.id,dart).timeline.stages;
+  assert.equal(stages.travel,'projectile');
+  assert.notEqual(stages.contact,'silent');
+  assert.equal(deriveLook(field.id,field).timeline.stages.pulse,'settled field tick');
 });
 
 test('unknown ids fall back instead of throwing', () => {
