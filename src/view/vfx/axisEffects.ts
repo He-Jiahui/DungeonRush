@@ -334,6 +334,7 @@ export class AxisEffects {
   }
   dispose() {
     this.reset();
+    this.propagation.dispose();
     for (const pool of Object.values(this.pools ?? {})) pool.dispose();
   }
 }
