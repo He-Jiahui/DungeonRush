@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 
 const id = process.argv[2] || 'tank.br.mill';
 const output = process.argv[3] || '.cache/cast-frame-benchmark.json';
+const backend = process.env.DR_CAST_BACKEND || 'webgl';
+const dungeonId = process.env.DR_CAST_DUNGEON || 'gw.courtyard';
 const code = process.env.DR_CAST_BUNDLE ? await readFile(process.env.DR_CAST_BUNDLE) :
   (await build({entryPoints:['src/view/dev/harness.ts'], bundle:true, write:false, format:'esm'})).outputFiles[0].contents;
 const root = resolve('public');
@@ -18,7 +20,7 @@ const server = createServer(async (req, res) => {
   const file = resolve(root,'.'+decodeURIComponent(path));
   if (!file.startsWith(root+sep)) return res.writeHead(403).end();
   try {
-    const type = {'.mjs':'text/javascript','.json':'application/json'}[extname(file)] || 'application/octet-stream';
+    const type = {'.mjs':'text/javascript','.js':'text/javascript','.json':'application/json'}[extname(file)] || 'application/octet-stream';
     const body = await readFile(file);
     res.writeHead(200,{'content-type':type}).end(body);
   } catch { res.writeHead(404).end(); }
@@ -33,7 +35,11 @@ try {
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.addInitScript(()=>{
     const proto=WebGL2RenderingContext.prototype;
-    const stats=window.fxCounters={active:false,reads:0,ms:0,links:0};
+    const stats=window.fxCounters={active:false,reads:0,ms:0,links:0,pipelines:[]};
+    if(window.GPUDevice)for(const method of ['createRenderPipeline','createRenderPipelineAsync']){
+      const original=GPUDevice.prototype[method];
+      GPUDevice.prototype[method]=function(...args){stats.pipelines.push(args[0].label);return original.apply(this,args);};
+    }
     const read=proto.getParameter,link=proto.linkProgram;
     proto.getParameter=function(...args){
       if(!stats.active)return read.apply(this,args);
@@ -42,13 +48,13 @@ try {
     };
     proto.linkProgram=function(...args){if(stats.active)stats.links++;return link.apply(this,args);};
   });
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/?backend=${backend}`);
   await page.waitForFunction(()=>!!window.__viewHarness);
-  const report = await page.evaluate(async id=>{
+  const report = await page.evaluate(async ({id,dungeonId})=>{
     const h = window.__viewHarness, view = h.view, layer = view.fx.referenceCasts;
     const prepare = layer.prepareLoadout.bind(layer);
-    layer.prepareLoadout = (_ids,host)=>prepare([id],host);
-    const options = {dungeonId:'gw.courtyard',classKey:'tank',seed:241,depth:1,quality:'medium',autoplay:false};
+    layer.prepareLoadout = (_ids,...renderer)=>prepare([id],...renderer);
+    const options = {dungeonId,classKey:'tank',seed:241,depth:1,quality:'medium',autoplay:false};
     const enter = async () => {
       const start = performance.now();
       h.start(options);
@@ -61,24 +67,27 @@ try {
     const next = () => new Promise(done=>requestAnimationFrame(done));
     const draw = () => view.render(1/60,1/60,1);
     for(let i=0;i<30;i++){await next();draw();}
-    const gl=view.renderer.getContext(), driver=gl.getExtension('WEBGL_debug_renderer_info');
+    const gl=view.renderer?.getContext(), driver=gl?.getExtension('WEBGL_debug_renderer_info');
     const counters=window.fxCounters;
     let marks;
     const render=layer.surface.onAfterRender;
     layer.surface.onAfterRender=function(...args){counters.active=true;try{return render.apply(this,args);}finally{counters.active=false;}};
-    const nodes=layer.nodes.render;
-    layer.nodes.render=function(host,camera,stages,...rest){
-      for(const cast of layer.casts) if(stages.includes(cast.stage)){
-        const name=`${cast.id}#${cast.castId}/${cast.stage.family}/${cast.stage.key}`;
-        if(!marks.has(name)){performance.mark(name);marks.add(name);}
-      }
-      return nodes.call(this,host,camera,stages,...rest);
-    };
+    for(const pass of [layer.glsl,layer.nodes]){
+      const renderStages=pass.drawStages;
+      pass.drawStages=function(host,camera,stages,...rest){
+        for(const cast of layer.casts) if(stages.includes(cast.stage)){
+          const name=`${cast.id}#${cast.castId}/${cast.stage.family}/${cast.stage.key}`;
+          if(!marks.has(name)){performance.mark(name);marks.add(name);}
+        }
+        return renderStages.call(this,host,camera,stages,...rest);
+      };
+    }
     const session=h.session, pos=session.player.pos;
     const casts=[];
     for(const castId of [701,702]){
       marks=new Set();let maxGap=0, peakCallback=0, regularReads=0,regularMs=0,regularFrames=0;
       counters.reads=counters.ms=counters.links=0;
+      counters.pipelines=[];
       let previous=await next();
       const event={type:'abilityRelease',id:session.playerId,castId,abilityId:id,yaw:session.player.yaw,pos,aimPoint:pos,feel:'large'};
       performance.mark(`${id}#${castId}/release`);
@@ -91,14 +100,15 @@ try {
         if(callback<25){regularFrames++;regularReads+=counters.reads-count;regularMs+=counters.ms-ms;}
         const now=await next();maxGap=Math.max(maxGap,now-previous);previous=now;
       }
-      casts.push({castId,marks:[...marks],frames:95,maxGap,peakCallback,links:counters.links,reads:counters.reads,readMs:counters.ms,regularFrames,regularReads,regularMs});
+      casts.push({castId,marks:[...marks],frames:95,maxGap,peakCallback,pipelines:[...counters.pipelines],links:counters.links,reads:counters.reads,readMs:counters.ms,regularFrames,regularReads,regularMs});
       // Run through expiry of the live cast and its short-lived idle stage.
       for(let i=0;i<480;i++)layer.update(1/60,session.world,view.settings,session.playerId);
     }
     const repeatEntry=await enter();
-    return {id,options,adapter:driver && gl.getParameter(driver.UNMASKED_RENDERER_WEBGL),coldEntry,repeatEntry,casts};
-  },id);
-  assert.ok(report.casts.every(c=>c.marks.length===1 && c.marks[0].startsWith(`${id}#${c.castId}/`)));
+    return {id,options,backend:view.native?'webgpu':'webgl',adapter:driver ? gl.getParameter(driver.UNMASKED_RENDERER_WEBGL) : view.native?.device.adapterInfo.description,coldEntry,repeatEntry,casts};
+  },{id,dungeonId});
+  assert.equal(report.backend,backend);
+  assert.ok(report.casts.every(c=>c.marks.length>0 && c.marks.every(name=>name.startsWith(`${id}#${c.castId}/`))),JSON.stringify(report.casts));
   assert.deepEqual(errors,[]);
   await mkdir(dirname(output),{recursive:true});
   await writeFile(output,JSON.stringify({...report,browser:browser.version()},null,2));

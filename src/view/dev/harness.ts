@@ -16,13 +16,12 @@ import { createSession } from '../../game/session';
 import { defaultSettings, newProfile } from '../../meta/profile';
 import { listDungeons } from '../../run';
 import { cameraBlocked } from '../camera';
-import { createView } from '../index';
+import { createCanvasView } from '../index';
 
 type Until = 'windup' | 'projectile' | 'zone' | 'combo' | 'damage' | 'arming';
 
 class Harness {
   readonly sceneryReady = sceneryReady;
-  readonly view: IView = createView();
   session: IGameSession | null = null;
   settings: Settings = { ...defaultSettings(), quality: 'medium' };
   private acc = 0;
@@ -34,7 +33,7 @@ class Harness {
   /** while true, frames() renders without stepping the sim (still shots) */
   frozen = false;
 
-  constructor(readonly canvas: HTMLCanvasElement) {
+  constructor(readonly canvas: HTMLCanvasElement, readonly view:IView) {
     this.view.init(canvas, this.settings);
     this.view.resize(window.innerWidth, window.innerHeight);
   }
@@ -485,4 +484,6 @@ canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:bl
 document.body.style.margin = '0';
 document.body.style.background = '#000';
 document.body.appendChild(canvas);
-(window as unknown as { __viewHarness: Harness }).__viewHarness = new Harness(canvas);
+void createCanvasView(canvas).then(view=>{
+  (window as unknown as { __viewHarness: Harness }).__viewHarness = new Harness(canvas,view);
+});
