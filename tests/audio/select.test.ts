@@ -44,6 +44,16 @@ function run(ev: SimEvent, ctx = makeCtx()): SoundAction[] {
 const keys = (acts: SoundAction[]): string[] => acts.filter((a): a is PlayAction => a.kind === 'play').map((a) => a.key);
 const P = { x: 3, z: 4 };
 
+test('an enemy placing a friendly washing pool sounds its preparation and the field arming',()=>{
+  const ctx=makeCtx();
+  ctx.ability=()=>ab({id:'mech.067',effects:[{type:'zone',at:'aim',shape:{kind:'circle',radius:3},duration:8,onTick:[],
+    wash:{patterns:['MP-078'],shrink:.6,exhaustedRadius:.5}}]});
+  assert.deepEqual(keys(run({type:'abilityStart',id:MOB,abilityId:'mech.067',castTime:1,yaw:0,
+    telegraph:{kind:'circle',pos:P,yaw:0,radius:3},interruptible:false},ctx)),['cast.holy']);
+  assert.deepEqual(run({type:'abilityRelease',id:MOB,abilityId:'mech.067',pos:P,aimPoint:P,yaw:0,feel:'small'},ctx),[{kind:'stopCast',id:MOB}]);
+  assert.deepEqual(keys(run({type:'zoneArmed',id:5},ctx)),['zone.armed.friendly']);
+});
+
 test('shield phases play distinct donor sounds and partial damage mixes one shield impact',()=>{
   for(const [phase,source] of [['gain','relic'],['break','frost_shatter'],['expire','cloth'],['dispel','silence_release']] as const){
     const [action]=run({type:'shieldChange',phase,targetId:ALLY,pos:P,amount:10,castId:3,simTick:7,simTime:7/60});

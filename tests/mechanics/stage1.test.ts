@@ -307,6 +307,22 @@ test('a wash pulse spends one radius step per bearer and persists after its cast
   assert.ok(!run(w,.6).events.some(e=>e.type==='cleansed'));
 });
 
+test('the hunter follows its chosen non-tank around the arena and returns to the threat leader on expiry',()=>{
+  const w=arenaWorld(),tank=spawnDummy(w,{x:15,z:16}),prey=spawnDummy(w,{x:20,z:17});
+  prey.role='dps';
+  const hunter=w.spawnEnemy('mob.ember.thrall',{x:16,z:18},{inCombat:true,abilities:['mech.093']});
+  w.addThreat(hunter,tank.id,1000);
+  assert.ok(w.tryUseAbility(hunter,'mech.093',{targetId:tank.id}));
+  run(w,1.4);
+  assert.equal(hunter.targetId,prey.id);
+  w.teleport(prey,{x:26,z:18});
+  run(w,1.3);
+  assert.equal(hunter.targetId,prey.id);
+  run(w,7);
+  assert.equal(hunter.fixation,null);
+  assert.equal(hunter.targetId,tank.id);
+});
+
 test('late LAN arrivals recover an active chase; death and natural expiry clear the same cast on both seats',async()=>{
   const {Writer,wireLayout,stringify,parse}=await import('../../src/net/replicate');
   const {NetSession}=await import('../../src/net/netSession');

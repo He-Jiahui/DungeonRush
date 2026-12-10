@@ -1,4 +1,4 @@
-// node --import tsx scripts/compare-skill-behaviors.mjs path/to/baseline/src
+// --baseline-weapon-windows isolates effect migration from later weapon timing changes.
 import assert from 'node:assert/strict';
 import { mkdir,writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -11,7 +11,9 @@ async function load(root){
   content.installContent();
   return {...registry,...testing,...sim,...types,effectPayloads,bindAbility};
 }
-const old=await load(process.argv[2]||'.cache/quality/timeline-before/src'),current=await load('src');
+const args=process.argv.slice(2);
+const baselineWeaponWindows=args.includes('--baseline-weapon-windows');
+const old=await load(args.find(arg=>!arg.startsWith('--'))||'.cache/quality/timeline-before/src'),current=await load('src');
 const migrations=new Map([['hawk.stride','hawkreeve.talonstep'],['mage.addHeat','mage.emberquill'],
   ['mask.addRind','hollowmask.stonehide'],['priest.verse','priest.dirgecaller'],['heal.dartLinks','healer.prismward'],['mech.hail',''],['mech.count',''],['boss.primer','']]);
 for(const a of current.allAbilities())if(a.effects.some(e=>e.type==='hazardPattern'))migrations.set(a.id,'');
@@ -46,6 +48,12 @@ for(const [behavior,spec] of stackBehaviors)migrations.set(behavior,spec);
 function run(m,id,spec,variant,behavior){
   const world=new m.World(m.makeTestLayout(40,40),242);
   const ability=structuredClone(m.getAbility(id));
+  if(baselineWeaponWindows && m===current && ability.motion && !old.getAbility(id).motion){
+    const before=old.getAbility(id);
+    ability.castTime=before.castTime;
+    ability.recovery=before.recovery;
+    delete ability.motion;
+  }
   const gearBuild=(wardBehaviors.has(behavior)||behavior==='rog.septic') && variant===1?{set:spec+'.set',bind:true,pure:true,specials:[]}:undefined;
   if(gearBuild)m.bindAbility(ability,gearBuild);
   const party=Array.from({length:3},(_,i)=>{
@@ -167,8 +175,9 @@ function run(m,id,spec,variant,behavior){
   assert.ok(world.tryUseAbility(caster,id,{point:target.pos,yaw,targetId:target.id}),id+' refused');
   const events=[], chargeChanges=[], shieldGrants=[], transfers=[];
   const sourcePulses=[], settledTicks=[], mechanism=[];
-  for(let i=0;i<(behavior.startsWith('mech.') && ['mech.wash','mech.chase'].includes(behavior)?600:
-    behavior==='heal.lamp'?740:id.startsWith('boss.')||periodicBehaviors.has(behavior)?600:240);i++){
+  const longCast=id.startsWith('boss.') || periodicBehaviors.has(behavior) || behavior==='mech.wash' || behavior==='mech.chase';
+  const ticks=behavior==='heal.lamp'?740:longCast?600:240;
+  for(let i=0;i<ticks;i++){
     if(behavior==='mech.wash' && variant===2 && [80,110,140,170].includes(i))
       world.applyStatus(target,'st.mech.notch',{srcId:caster.id});
     if(behavior==='heal.lamp' && variant===1){
@@ -372,5 +381,6 @@ for(const m of [old,current]){
 for(let variant=0;variant<3;variant++)assert.deepEqual(collectDebt(current,variant),collectDebt(old,variant));
 verified.push('rog.ct.debtor');
 await mkdir('.cache/quality',{recursive:true});
-await writeFile('.cache/quality/skill-behavior-parity.json',JSON.stringify({seed:242,variants:3,verified},null,2));
+await writeFile('.cache/quality/skill-behavior-parity.json',JSON.stringify({seed:242,variants:3,
+  timing:baselineWeaponWindows?'baseline weapon windows for effect comparison':'registered windows',verified},null,2));
 console.log(`${verified.length} migrated skills matched on all three scenarios`);

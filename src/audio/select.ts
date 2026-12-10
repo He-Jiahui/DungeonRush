@@ -298,6 +298,10 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       const boss = caster?.tier === 'boss' || caster?.tier === 'miniboss';
       const hold = Math.min(MAX_CAST_HOLD, Math.max(0, ev.castTime - 0.3));
       const castPos = posOf(ev, ctx);
+      if(hostile && def?.effects.some(e=>e.type==='zone' && e.wash)){
+        out.push(play('cast.holy',castPos,.56,{hold,castOwner:ev.id}));
+        return;
+      }
       const explicit = resolveSfxKey(def?.sfx, ['cast.']);
       const castKey = explicit && explicit.startsWith('cast.') ? explicit : `cast.${schoolOf(def?.school)}`;
       out.push(
@@ -328,6 +332,7 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       out.push({ kind: 'stopCast', id: ev.id });
       const caster = ctx.entity(ev.id);
       const def = ctx.ability(ev.id, ev.abilityId);
+      if(def?.effects.some(e=>e.type==='zone' && e.wash))return;
       const key = releaseKey(def, ev.feel);
       const mine = ev.id === pid;
       const boss = caster?.tier === 'boss' || caster?.tier === 'miniboss';
