@@ -1,6 +1,6 @@
 import {CRIT_ZONE} from '../../core/damage';
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
-import {legacyPayloads,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
+import {legacyPayloads,when,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
 const rind='st.mask.rind', bloom='st.mask.bloom', frenzy='st.mask.frenzy', bleed=status('st.mask.bleed');
 const cone=(range:number)=>({kind:'cone',range,arcDeg:110} as const);
 const chain=(slug:string,i:number):Partial<AbilityDef>=>({comboWindow:1,feel:i===3?'large':'small',tags:['basic',slug==='rm.seed'?'ranged':'melee'],castTime:.14,recovery:.34,comboNext:i<3?`mask.${slug}${i+1}`:undefined});
@@ -34,12 +34,15 @@ const support={
   'mask.garden':{type:'selectParty',select:{kind:'nearby',range:5,from:'origin'},
     effects:[{type:'extendStatus',statuses:[bloom],seconds:1,capAtDuration:true}]},
 } satisfies Record<string,EffectDef>;
+const buildFrenzy:EffectDef={type:'status',status:frenzy,affects:'self',baseSnapshot:true};
+const redClaw=when('caster',{kind:'status',status:'st.mask.red'},[
+  {type:'dash',distance:8,direction:'toTarget',duration:.18,through:true,iframes:false,requireTarget:true},buildFrenzy,
+],[buildFrenzy]);
+const toss:EffectDef={type:'reposition',placement:'throwBehindCaster',distance:5};
 export const customEffects:Record<string,CustomEffectFn>={
- ...legacyPayloads(support),
+ ...legacyPayloads({...support,'mask.redClaw':redClaw,'mask.toss':toss}),
  'mask.old':(w,c)=>{w.applyStatus(c.caster,rind,{stacks:5,duration:12,srcId:c.caster.id});w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*.3/1.3,{abilityId:c.abilityId});},
  'mask.bite':(w,c)=>{let pct=130*(1+.1*(w.getStatus(c.caster,frenzy)?.stacks??0));if(w.removeStatus(c.caster,'st.mask.stalk'))pct*=CRIT_ZONE * (1 + c.caster.stats.critBonus);w.applyEffects(c.caster,[damage(pct),detonate(100)],c);},
- 'mask.toss':(w,c)=>{const t=c.target;if(!t||t.knockbackImmune)return;const pos={x:c.caster.pos.x-5*Math.sin(c.yaw),z:c.caster.pos.z-5*Math.cos(c.yaw)};if(w.lineOfSight(t.pos,pos))w.teleport(t,w.nearestWalkable(pos,t.radius));},
- 'mask.redClaw':(w,c)=>{if(w.hasStatus(c.caster,'st.mask.red')&&c.target)w.applyEffects(c.caster,[dash(8,'toTarget')],c);w.applyStatus(c.caster,frenzy,{srcId:c.caster.id});},
 };
 // Skill catalogue
 const skill = builder('mask', 'nature', '❖', 'slash_arc');
@@ -57,11 +60,11 @@ export const skills: AbilityDef[] = [
   skill("rm.seed3", "Bloomseed", "Throw a seed at the enemy. Restores 6 Resin.",
     ["single_damage"], "enemy", 18, 0, 6, [damage(28),support['mask.seed']], chain('rm.seed',3)),
   skill("tf.claw1", "Bramble Claw", "Rake the enemy and build Frenzy. Restores 8 Resin.",
-    ["single_damage"], "enemy", 3, 0, 8, [script('mask.redClaw'),damage(18)], chain('tf.claw',1)),
+    ["single_damage"], "enemy", 3, 0, 8, [redClaw,damage(18)], chain('tf.claw',1)),
   skill("tf.claw2", "Cross Claw", "Rake the enemy and build Frenzy. Restores 8 Resin.",
-    ["single_damage"], "enemy", 3, 0, 8, [script('mask.redClaw'),damage(20)], chain('tf.claw',2)),
+    ["single_damage"], "enemy", 3, 0, 8, [redClaw,damage(20)], chain('tf.claw',2)),
   skill("tf.claw3", "Thorn Drag", "Rake the enemy and build Frenzy. Restores 12 Resin.",
-    ["single_damage"], "enemy", 3, 0, 12, [script('mask.redClaw'),damage(36,target,[bleed])], chain('tf.claw',3)),
+    ["single_damage"], "enemy", 3, 0, 12, [redClaw,damage(36,target,[bleed])], chain('tf.claw',3)),
   skill("sh.buck", "Antler Buck", "Interrupt and knock enemies back with your antlers. Restores 10 Resin.",
     ["interrupt", "aoe_damage", "crowd_control"], "direction", 4, 8, 10, [damage(50,cone(4)),interrupt(3,cone(4)),{type:'displace',mode:'push',distance:2,shape:cone(4)}], {tags:['heavy','interrupt']}),
   skill("sh.ult", "Old Growth", "Grow a full shell of bark, gain health and taunt nearby foes.",
@@ -109,7 +112,7 @@ export const skills: AbilityDef[] = [
   skill("tf.stalk", "Stalk", "Move faster, shed threat and ready a critical bite.",
     ["empower"], "none", 0, 18, 0, [self('st.mask.stalk'),{type:'scaleThreat',keep:.5}]),
   skill("tf.toss", "Toss Prey", "Throw the target behind you and stun it. Costs 20 Resin.",
-    ["crowd_control", "single_damage"], "enemy", 3, 14, -20, [damage(80),script('mask.toss'),status('st.mask.daze')]),
+    ["crowd_control", "single_damage"], "enemy", 3, 14, -20, [damage(80),toss,status('st.mask.daze')]),
 ];
 export function specs(cls:ClassDef):SpecDef[]{
  const ids=(p:string,n:string)=>n.split(' ').map(id=>`mask.${p}.${id}`);

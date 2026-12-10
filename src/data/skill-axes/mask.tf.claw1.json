@@ -27,8 +27,37 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "mask.redClaw"
+        "type": "branch",
+        "subject": "caster",
+        "condition": {
+          "kind": "status",
+          "status": "st.mask.red"
+        },
+        "then": [
+          {
+            "type": "dash",
+            "distance": 8,
+            "direction": "toTarget",
+            "duration": 0.18,
+            "through": true,
+            "iframes": false,
+            "requireTarget": true
+          },
+          {
+            "type": "status",
+            "status": "st.mask.frenzy",
+            "affects": "self",
+            "baseSnapshot": true
+          }
+        ],
+        "otherwise": [
+          {
+            "type": "status",
+            "status": "st.mask.frenzy",
+            "affects": "self",
+            "baseSnapshot": true
+          }
+        ]
       }
     },
     {

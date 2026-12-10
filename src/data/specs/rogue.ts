@@ -1,11 +1,9 @@
 import { CRIT_ZONE } from '../../core/damage';
-import type { AbilityDef, ClassDef, CustomEffectFn, EffectDef, ReplicatedEntity, SpecDef } from '../../core/types';
-import {delivers, buff, builder, circle, damage, stackDamage, dash, debuff, dodge, heritageWithFourth, interrupt, script, self, specialization, status, target, zone } from './skills';
+import type { AbilityDef, ClassDef, CustomEffectFn, EffectDef, SpecDef } from '../../core/types';
+import {legacyPayloads,when,delivers, buff, builder, circle, damage, stackDamage, dash, debuff, dodge, heritageWithFourth, interrupt, script, self, specialization, status, target, zone } from './skills';
 
 const venom = (stacks = 1): EffectDef => ({type:'status', status:'st.rog.venom', stacks});
 const shroud = 'st.rog.shroud';
-const hidden = (source: ReplicatedEntity) => source.statuses.some(s => s.id === shroud);
-const coshStun = (s: ReplicatedEntity, t: ReplicatedEntity) => hidden(s) || (s.pos.x-t.pos.x)*Math.sin(t.yaw)+(s.pos.z-t.pos.z)*Math.cos(t.yaw)<0;
 const cracked = status('st.sundered');
 export const statuses = [
   debuff('st.rog.wire','Wire Wound','Bleeds while the wire holds.',6,{dot:{interval:1,amount:{power:.08}}}),
@@ -25,14 +23,21 @@ export const statuses = [
   debuff('st.rog.coin','Distracted','Turns to the sound and moves more slowly.',2,{slow:.5}),
 ];
 const chain = (id:string, step:number):Partial<AbilityDef> => ({tags:['basic','melee'], comboNext:step<3?`rog.${id}${step+1}`:undefined, castTime:.12, recovery:.32});
-const blinkBehind:EffectDef = {type:'custom',id:'rog.behind'};
+const blinkBehind:EffectDef={type:'reposition',placement:'behindTarget',gap:.35};
+const daze=(duration:number):EffectDef=>({type:'status',status:'st.rog.dazed',shape:target,duration,baseSnapshot:true});
+const lull=(duration:number):EffectDef=>({type:'status',status:'st.rog.lull',shape:target,duration,baseSnapshot:true});
+const lullByRank=(duration:number)=>when('target',{kind:'tier',tiers:['elite']},[lull(duration*.5)],[lull(duration)]);
+const shrouded={kind:'status',status:shroud} as const;
+const maneuvers={
+  'rog.arrive':when('caster',shrouded,[blinkBehind,damage(192),status('st.rog.dazed',target,1.5)],[blinkBehind,damage(120)]),
+  'rog.cosh':when('caster',shrouded,[daze(.8)],[when('target',{kind:'behind',maximumDot:0},[daze(.8)])]),
+  'rog.lull':when('target',{kind:'tier',tiers:['boss','miniboss']},[],[when('caster',shrouded,[lullByRank(6)],[lullByRank(4)])]),
+} satisfies Record<string,EffectDef>;
 const smokeZone = (friendly:boolean):EffectDef => zone(circle(8),'self',6,.5,friendly?[status('st.rog.refuge')]:[status('st.rog.silence'),status('st.marked')],{affects:friendly?'allies':'enemies',visual:'void_pool'});
 export const customEffects: Record<string,CustomEffectFn> = {
+  ...legacyPayloads(maneuvers),
   'rog.double':(w,c)=>{const t=c.target;if(!t)return;const crit=t.stunned||w.hasStatus(t,'st.sundered');w.applyEffects(c.caster,[{type:'damage',shape:target,amount:{power:.45*(crit?CRIT_ZONE * (1 + c.caster.stats.critBonus):1)},canCrit:!crit}],c);},
   'rog.dust':delivers({effects:[status('st.rog.dazed')]},(w,c)=>{const t=c.target;if(!t)return;if(t.tier==='boss'||t.tier==='miniboss')w.dealDamage(c.caster.id,t,1,{stagger:60,abilityId:c.abilityId});else w.applyStatus(t,'st.rog.dazed',{duration:t.tier==='elite'?1.2:2.5,srcId:c.caster.id});}),
-  'rog.cosh':delivers({controlStatus:(s,t)=>coshStun(s,t)?'st.rog.dazed':undefined},(w,c)=>{const t=c.target;if(t && coshStun(c.caster,t))w.applyStatus(t,'st.rog.dazed',{duration:.8,srcId:c.caster.id});}),
-  'rog.arrive':delivers({controlStatus:s=>hidden(s)?'st.rog.dazed':undefined},(w,c)=>{const stun=hidden(c.caster);w.applyEffects(c.caster,[blinkBehind,damage(stun?192:120),...(stun?[status('st.rog.dazed',target,1.5)]:[])],c);}),
-  'rog.lull':delivers({effects:[status('st.rog.lull')]},(w,c)=>{const t=c.target;if(!t||t.tier==='boss'||t.tier==='miniboss')return;w.applyStatus(t,'st.rog.lull',{srcId:c.caster.id,duration:(w.hasStatus(c.caster,shroud)?6:4)*(t.tier==='elite'?.5:1)});}),
   'rog.coin':delivers({effects:[status('st.rog.coin')]},(w,c)=>{for(const e of w.enemiesOf(c.caster)){if(Math.hypot(e.pos.x-c.aimPoint.x,e.pos.z-c.aimPoint.z)>6)continue;e.yaw=Math.atan2(c.aimPoint.x-e.pos.x,c.aimPoint.z-e.pos.z);w.applyStatus(e,'st.rog.coin',{srcId:c.caster.id});for(const ally of w.party())if(ally.role!=='tank'&&e.threat[ally.id])e.threat[ally.id]*=.7;}}),
 };
 // Skill catalogue
@@ -57,9 +62,9 @@ export const skills: AbilityDef[] = [
   skill("sh.tap2", "Off-Hand Tap", "Follow the first blow with a quick off-hand strike. Builds 10 Tally.",
     ["single_damage"], "enemy", 3, 0, 10, [damage(18)], chain('sh.tap',2)),
   skill("sh.tap3", "Cosh", "Stun when you strike from behind or from Shroud. Builds 15 Tally.",
-    ["single_damage", "crowd_control"], "enemy", 3, 0, 15, [script('rog.cosh'),damage(30)], chain('sh.tap',3)),
+    ["single_damage", "crowd_control"], "enemy", 3, 0, 15, [maneuvers['rog.cosh'],damage(30)], chain('sh.tap',3)),
   skill("sh.arrival", "Dark Arrival", "Close behind the enemy and stab. From Shroud, strike harder and stun. Costs 40 Tally.",
-    ["mobility", "single_damage", "crowd_control"], "enemy", 10, 8, -40, [dash(10,'toTarget',false,[script('rog.arrive')])], {tags:['heavy','mobility']}),
+    ["mobility", "single_damage", "crowd_control"], "enemy", 10, 8, -40, [dash(10,'toTarget',false,[maneuvers['rog.arrive']])], {tags:['heavy','mobility']}),
   skill("sh.ult", "Lights Out", "Fill Tally and raise smoke that silences and marks foes while protecting allies. Builds 100 Tally.",
     ["silence", "group_damage_reduction"], "none", 8, 75, 100, [smokeZone(false),smokeZone(true)], {tags:['ultimate','defensive']}),
   skill("sh.thin", "Thin Air", "Drop threat and enter Shroud. Briefly take less damage. 2 charges.",
@@ -85,7 +90,7 @@ export const skills: AbilityDef[] = [
   skill("vc.comedue", "Come Due", "Consume Venom to deal immediate damage and Crack the target. Costs 20 Tally.",
     ["single_damage"], "enemy", 3, 10, -20, [{type:'withStacks',status:'st.rog.venom',consume:'after',effects:[stackDamage(0,35,target,60)]},cracked]),
   skill("sh.lull", "Lullaby Tap", "Stun until the target takes damage. Shroud extends the stun.",
-    ["crowd_control"], "enemy", 3, 20, 0, [script('rog.lull')]),
+    ["crowd_control"], "enemy", 3, 20, 0, [maneuvers['rog.lull']]),
   skill("sh.trip", "Tripwire", "Lay a trap that stuns and Cracks the first group to cross it. Builds 10 Tally.",
     ["crowd_control", "aoe_damage"], "ground", 10, 12, 10, [zone(circle(3),'aim',15,1,[damage(40),status('st.rog.dazed',target,1.5),cracked],{trap:true})]),
   skill("sh.coin", "Thrown Coin", "Turn enemies toward the coin, slow them and divert threat away from vulnerable allies.",

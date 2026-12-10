@@ -8,8 +8,10 @@ import * as variants from './specs/rogue';
  * sheds threat and sets up the next Settle.
  * Resource: Tally, built by fighting (it trickles back slowly on its own) and spent by finishers.
  */
-import { clamp, yawTo } from '../core/math';
-import type { AbilityDef, ClassDef, ClassKit, ClassPerk, CustomEffectFn, EffectCtx, Entity, IWorld, StatusDef, TalentDef } from '../core/types';
+import {behindFacing} from '../core/effectConditions';
+import {reposition,spendNotches} from '../sim/maneuvers';
+import { clamp } from '../core/math';
+import type { AbilityDef, ClassDef, ClassKit, ClassPerk, CustomEffectFn, Entity, NotchFinisherEffect, StatusDef, TalentDef } from '../core/types';
 
 const MOSS = 0x4f9a46;
 const VENOM_GREEN = 0x9be36a;
@@ -36,80 +38,18 @@ const num = (v: number | string | boolean | undefined, fallback: number): number
 
 /** true when attacker stands in the half-space behind victim's facing (more than ~107° off its nose) */
 export function isBehind(attacker: Entity, victim: Entity): boolean {
-  const dx = attacker.pos.x - victim.pos.x;
-  const dz = attacker.pos.z - victim.pos.z;
-  const len = Math.hypot(dx, dz);
-  if (len < 1e-6) return false;
-  return (Math.sin(victim.yaw) * dx + Math.cos(victim.yaw) * dz) / len < -0.3;
+  return behindFacing(attacker,victim,-.3);
 }
 
-/** the finisher's victim: the aimed target if it is in reach, else the nearest enemy in front */
-function pickVictim(world: IWorld, ctx: EffectCtx, reach: number): Entity | null {
-  const c = ctx.caster;
-  const t = ctx.target;
-  if (t && t.alive && t.team !== c.team && Math.hypot(t.pos.x - c.pos.x, t.pos.z - c.pos.z) - t.radius <= reach + 0.5) return t;
-  const ahead = world.queryShape({ kind: 'cone', pos: { x: c.pos.x, z: c.pos.z }, yaw: ctx.yaw, range: reach, arcDeg: 100 }, (e) => e.team !== c.team);
-  let best: Entity | null = null;
-  let bestD = Infinity;
-  for (const e of ahead) {
-    const d = Math.hypot(e.pos.x - c.pos.x, e.pos.z - c.pos.z);
-    if (d < bestD - 1e-9 || (Math.abs(d - bestD) <= 1e-9 && best !== null && e.id < best.id)) {
-      bestD = d;
-      best = e;
-    }
-  }
-  return best;
-}
-
-/**
- * Settle the Tally. Runs first in the finisher's effect list: spends every further whole notch the cost did not
- * already take, picks the victim, and scales the rest of this release (ctx.amountMult, read per effect) by
- * notches × (1 + perVenom × Venom stacks) × (1 + rear when behind / stunned / veiled). Later effects in the
- * list aim at ctx.target, so the custom also points them at the victim.
- */
-const settle: CustomEffectFn = (world, ctx, params) => {
-  const c = ctx.caster;
-  const notch = Math.max(1, num(params.notch, NOTCH));
-  const maxNotches = Math.max(1, num(params.maxNotches, MAX_NOTCHES));
-  const def = c.abilities.find((a) => a.def.id === ctx.abilityId)?.def;
-  const paid = Math.max(0, def?.cost ?? 0);
-  const room = Math.max(0, maxNotches * notch - paid);
-  const extra = Math.floor(Math.min(Math.max(0, c.resource), room) / notch + 1e-9) * notch;
-  c.resource = clamp(c.resource - extra, 0, Math.max(0, c.stats.maxResource));
-  const notches = clamp(Math.floor((paid + extra) / notch + 1e-9), 1, maxNotches);
-
-  const victim = pickVictim(world, ctx, num(params.reach, 3.2));
-  ctx.target = victim;
-  let mult = notches;
-  if (victim) {
-    const venom = world.getStatus(victim, ST_VENOM)?.stacks ?? 0;
-    mult *= 1 + num(params.perVenom, 0.05) * venom;
-    const veiled = world.hasStatus(c, ST_VEIL);
-    if (veiled || victim.stunned || isBehind(c, victim)) {
-      const rear = num(params.rear, 0.25);
-      mult *= 1 + (c.tags.includes(FLAG_AMBUSH) ? rear * 2 : rear);
-    }
-    if (veiled) world.removeStatus(c, ST_VEIL);
-  }
-  ctx.amountMult = (ctx.amountMult ?? 1) * mult;
-  // record the spend for presentation and tests (the HUD can show "5 notches" on release)
-  c.custom.rogLastNotches = notches;
-  if (notches >= maxNotches && c.tags.includes(FLAG_PAYOUT)) {
-    c.resource = clamp(c.resource + 2 * notch, 0, Math.max(0, c.stats.maxResource));
-  }
-};
-
-/** Turncloak's arrival: step around to the target's back when there is floor there and nothing in between */
-const behind: CustomEffectFn = (world, ctx, params) => {
-  const c = ctx.caster;
-  const t = ctx.target;
-  if (!t || !t.alive || !c.alive) return;
-  const gap = t.radius + c.radius + num(params.gap, 0.35);
-  const p = { x: t.pos.x - Math.sin(t.yaw) * gap, z: t.pos.z - Math.cos(t.yaw) * gap };
-  if (!world.isWalkable(p, c.radius) || !world.lineOfSight(t.pos, p)) return;
-  world.teleport(c, p, yawTo(p, t.pos));
-  if (c.action) c.action.yaw = c.yaw;
-};
+const finisher:NotchFinisherEffect={type:'notchFinisher',unit:NOTCH,limit:MAX_NOTCHES,reach:3.2,arcDeg:100,
+  stackBonus:{status:ST_VENOM,perStack:.05},opening:{veil:ST_VEIL,rearDot:-.3,bonus:.25,doubleBonusTag:FLAG_AMBUSH},
+  fullRefund:{tag:FLAG_PAYOUT,units:2},record:'rogLastNotches'};
+/** Legacy authored effects may specify their own notch cost, bonuses and reach. */
+const settle:CustomEffectFn=(world,ctx,params)=>spendNotches(world,ctx,{...finisher,
+  unit:num(params.notch,NOTCH),limit:num(params.maxNotches,MAX_NOTCHES),reach:num(params.reach,finisher.reach),
+  stackBonus:{...finisher.stackBonus,perStack:num(params.perVenom,finisher.stackBonus.perStack)},
+  opening:{...finisher.opening,bonus:num(params.rear,finisher.opening.bonus)}});
+const behind:CustomEffectFn=(world,ctx,params)=>reposition(world,ctx,{type:'reposition',placement:'behindTarget',gap:num(params.gap,.35)});
 
 /** Fade Roll: every hostile forgets part of the threat it holds against the roller */
 const shed: CustomEffectFn = (world, ctx, params) => {
@@ -181,7 +121,7 @@ const settleTally: AbilityDef = {
   // the wind-up is deliberately longer than any basic so the spend reads (and can be dodge-cancelled)
   ...abilityTiming('rog.settle'), targeting: 'direction', 
   effects: [
-    { type: 'custom', id: 'rog.settle', params: { notch: NOTCH, maxNotches: MAX_NOTCHES, perVenom: 0.05, rear: 0.25, reach: 3.2 } },
+    finisher,
     { type: 'damage', shape: { kind: 'target' }, amount: { power: 0.3 }, stagger: 30, feel: 'large' },
   ],
   feel: 'large', tags: ['heavy', 'melee', 'finisher', 'spender'],
@@ -198,7 +138,7 @@ const turncloak: AbilityDef = {
   effects: [{
     type: 'dash', distance: 12, duration: 0.16, direction: 'toTarget', iframes: true, through: true,
     onArrive: [
-      { type: 'custom', id: 'rog.behind', params: { gap: 0.35 } },
+      {type:'reposition',placement:'behindTarget',gap:.35},
       {
         type: 'detonate', shape: { kind: 'target' },
         bonus: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 0.8 }, school: 'shadow', stagger: 20, feel: 'large' }],

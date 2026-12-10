@@ -30,15 +30,26 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "rog.settle",
-        "params": {
-          "notch": 20,
-          "maxNotches": 5,
-          "perVenom": 0.05,
-          "rear": 0.25,
-          "reach": 3.2
-        }
+        "type": "notchFinisher",
+        "unit": 20,
+        "limit": 5,
+        "reach": 3.2,
+        "arcDeg": 100,
+        "stackBonus": {
+          "status": "st.rog.venom",
+          "perStack": 0.05
+        },
+        "opening": {
+          "veil": "st.rog.veil",
+          "rearDot": -0.3,
+          "bonus": 0.25,
+          "doubleBonusTag": "rog.ambush"
+        },
+        "fullRefund": {
+          "tag": "rog.payout",
+          "units": 2
+        },
+        "record": "rogLastNotches"
       }
     },
     {

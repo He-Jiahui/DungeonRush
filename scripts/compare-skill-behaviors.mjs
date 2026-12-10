@@ -57,9 +57,14 @@ const supportBehaviors=new Map([['priest.mend_lowest','priest.vigilkeeper'],['pr
   ['mask.seed','hollowmask.rainmother'],['mask.petal','hollowmask.rainmother'],['mask.garden','hollowmask.rainmother'],
   ['gale.mend','galecarver.rainpost'],['gale.shower','galecarver.rainpost']]);
 for(const [behavior,spec] of supportBehaviors)migrations.set(behavior,spec);
+const maneuverBehaviors=new Map([['rog.settle','rogue.cutthroat'],['rog.behind','rogue.cutthroat'],
+  ['rog.arrive','rogue.smokehand'],['rog.lull','rogue.smokehand'],['rog.cosh','rogue.smokehand'],
+  ['mask.redClaw','hollowmask.thornfang'],['mask.toss','hollowmask.thornfang']]);
+for(const [behavior,spec] of maneuverBehaviors)migrations.set(behavior,spec);
 function run(m,id,spec,variant,behavior){
   const shelter=behavior==='boss.bellwarden.shelter';
-  const layout=m.makeTestLayout(40,40,shelter?{walls:[{c0:19,r0:14,c1:20,r1:21}]}:{});
+  const rearWall=variant===2 && (behavior==='rog.arrive'||behavior==='rog.behind');
+  const layout=m.makeTestLayout(40,40,rearWall?{walls:[{c0:14,r0:19,c1:18,r1:20}]}:shelter?{walls:[{c0:19,r0:14,c1:20,r1:21}]}:{});
   if(moonPatterns.has(behavior) && variant)layout.props.push({kind:'bell',pos:{x:14,z:20},yaw:0,scale:1,solid:false});
   const world=new m.World(layout,242);
   const ability=structuredClone(m.getAbility(id));
@@ -252,6 +257,25 @@ function run(m,id,spec,variant,behavior){
       world.applyEffects(owner,m.getAbility('gale.rp.post').effects,{abilityId:'gale.rp.post',aimPoint:{...first.pos}});
     }
   }
+  if(maneuverBehaviors.has(behavior)){
+    caster.baseStats.resourceRegen=caster.stats.resourceRegen=0;
+    enemy.hp=enemy.stats.maxHp=3000;
+    enemy.intent.aimYaw=enemy.yaw=variant===0?0:Math.PI;
+    if((behavior==='rog.arrive' || behavior==='rog.cosh' || behavior==='rog.lull') && variant===1)
+      world.applyStatus(caster,'st.rog.shroud',{srcId:caster.id});
+    if(behavior==='rog.lull')enemy.tier=['normal','elite','boss'][variant];
+    if(behavior==='mask.toss')enemy.knockbackImmune=variant===1;
+    if(behavior==='mask.redClaw' && variant)world.applyStatus(caster,'st.mask.red',{srcId:caster.id});
+    if(behavior==='rog.settle'){
+      caster.resource=[43,107,87][variant];
+      if(variant===1){
+        caster.tags.push('rog.ambush','rog.payout');
+        world.applyStatus(caster,'st.rog.veil',{srcId:caster.id});
+        world.applyStatus(enemy,'st.rog.venom',{srcId:caster.id,stacks:3});
+      }
+      if(variant===2)world.teleport(enemy,{x:35,z:35});
+    }
+  }
   world.drainEvents();
   const footprints=[];
   if(moonPatterns.has(behavior))world.onEvent(e=>{
@@ -266,7 +290,7 @@ function run(m,id,spec,variant,behavior){
     assert.equal(caster.resource,[65,85,77][variant],id+' resource immediately after release');
   }
   const events=[], chargeChanges=[], shieldGrants=[], transfers=[];
-  const sourcePulses=[], settledTicks=[], mechanism=[], detonationTargets=[],extensions=[];
+  const sourcePulses=[], settledTicks=[], mechanism=[], detonationTargets=[],extensions=[],maneuvers=[];
   const longCast=id.startsWith('boss.') || behavior==='mage.whiteout' || periodicBehaviors.has(behavior) || behavior==='mech.wash' || behavior==='mech.chase';
   const ticks=behavior==='heal.lamp'?740:longCast?600:240;
   for(let i=0;i<ticks;i++){
@@ -299,6 +323,7 @@ function run(m,id,spec,variant,behavior){
       Number(caster.custom.huntUntil)>world.time-m.SIM_DT+1e-9?caster.custom.hunt:null);
     if(backflip && chargesBefore!==backflip.charges)chargeChanges.push([world.tick,backflip.charges,backflip.cooldownLeft]);
     for(const e of world.drainEvents()){
+      if(e.type==='repositioned'||e.type==='finisherSpent')maneuvers.push(e);
       if(e.type==='statusExtended' && e.abilityId===id)extensions.push(e);
       if(behavior==='dps.recall' && e.type==='combo'){
         detonationTargets.push(e.targetId);
@@ -422,6 +447,24 @@ function run(m,id,spec,variant,behavior){
       else assert.ok(extensions.length && extensions.every(e=>e.targetId===2 && e.seconds<=1 && e.seconds>0));
     }
   }
+  if(maneuverBehaviors.has(behavior)){
+    const moved=maneuvers.filter(e=>e.type==='repositioned');
+    if(m===current && ['rog.behind','rog.arrive','mask.toss'].includes(behavior)){
+      const blocked=behavior==='mask.toss'?variant===1:variant===2;
+      assert.equal(moved.length,blocked?0:1,id+' confirmed move '+JSON.stringify({variant,moved,yaw:enemy.yaw,pos:enemy.pos}));
+      for(const ev of moved)assert.ok(ev.castId && ev.abilityId===id && ev.srcId===caster.id && ev.simTick!==undefined);
+    }
+    if(behavior==='rog.settle'){
+      assert.equal(caster.custom.rogLastNotches,[2,5,4][variant]);
+      if(m===current){
+        assert.equal(maneuvers.length,1);const spend=maneuvers[0];
+        assert.deepEqual([spend.units,spend.refund,spend.targetId],[[2,0,enemy.id],[5,40,enemy.id],[4,0,null]][variant]);
+      }
+      if(variant===2)assert.equal(events.filter(([,e])=>e.type==='damage'&&e.abilityId===id).length,0);
+    }
+    if(behavior==='rog.cosh')assert.equal(events.filter(([,e])=>e.type==='statusApplied'&&e.statusId==='st.rog.dazed').length,variant===2?0:1);
+    if(behavior==='rog.lull')assert.deepEqual(events.filter(([,e])=>e.type==='statusApplied'&&e.statusId==='st.rog.lull').map(([,e])=>e.duration),[[4],[3],[]][variant]);
+  }
   if(behavior==='mech.chase')assert.deepEqual([...new Set(mechanism)],variant===2?[null]:[null,party[variant===1?2:1].id]);
   if(behavior==='mech.wash'){
     const sizes=[...new Set(mechanism.filter(r=>r!==null).map(r=>Math.round(r*10)))];
@@ -429,7 +472,8 @@ function run(m,id,spec,variant,behavior){
   }
   if(moonPatterns.has(behavior))assert.ok(footprints.length>0,`${id} must produce telegraphed ground shapes`);
   if(shelter)assert.equal(events.filter(([,e])=>e.type==='statusApplied' && e.statusId==='st.boss.bellwarden.sheltered').length,[0,1,3][variant]);
-  return {events,pets,chargeChanges,mechanism,footprints,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
+  const positions=maneuverBehaviors.has(behavior)?[caster,enemy].map(e=>[e.id,e.pos,e.yaw,e.resource,e.custom.rogLastNotches]):undefined;
+  return {events,pets,positions,chargeChanges,mechanism,footprints,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
     units:world.entities.map(e=>[e.id,e.hp,e.shield,e.resource,e.pos,
     e.statuses.map(s=>[s.id,s.stacks,s.timeLeft])]),zones:world.zones.map(z=>z.shape)};
 }

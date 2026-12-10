@@ -35,8 +35,52 @@
         "duration": 0.18,
         "onArrive": [
           {
-            "type": "custom",
-            "id": "rog.arrive"
+            "type": "branch",
+            "subject": "caster",
+            "condition": {
+              "kind": "status",
+              "status": "st.rog.shroud"
+            },
+            "then": [
+              {
+                "type": "reposition",
+                "placement": "behindTarget",
+                "gap": 0.35
+              },
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.92
+                }
+              },
+              {
+                "type": "status",
+                "status": "st.rog.dazed",
+                "shape": {
+                  "kind": "target"
+                },
+                "duration": 1.5
+              }
+            ],
+            "otherwise": [
+              {
+                "type": "reposition",
+                "placement": "behindTarget",
+                "gap": 0.35
+              },
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.2
+                }
+              }
+            ]
           }
         ]
       }

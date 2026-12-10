@@ -383,6 +383,9 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       if (ev.reason === 'range') out.push(play('proj.fade', ev.pos, .33, {pitch:.78}));
       else if (ev.reason === 'landing') out.push(play('proj.terrain', ev.pos, .75));
       return;
+    case 'repositioned':
+      out.push(play(ev.placement==='behindTarget'?'move.blink':'rel.slam',ev.to,ev.srcId===pid?.72:.48));
+      return;
     case 'dash':
       out.push(
         play('move.dash', ev.id === pid ? null : ev.from, ev.id === pid ? 0.9 : 0.6, {

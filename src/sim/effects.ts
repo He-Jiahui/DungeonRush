@@ -6,6 +6,7 @@ import type { Affects, CleanseEffect, EffectCtx, EffectDef, Entity, HealEffect, 
 import { ST_TAUNTED, INTERRUPT_LOCKOUT } from './builtins';
 import { createProjectile, createZone } from './hazards';
 import { resolveShape } from './shapes';
+import {reposition,spendNotches} from './maneuvers';
 import { meetsEffectCondition } from '../core/effectConditions';
 import { fixationTarget } from '../core/fixation';
 import { applyHazardPattern } from '../bosses/hazardPatterns';
@@ -354,7 +355,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       return;
     }
     case 'dash': {
-      if (!caster.alive || caster.rooted) return;
+      if (!caster.alive || caster.rooted || (eff.requireTarget && !ctx.target)) return;
       const dir = eff.direction ?? 'aim';
       let yaw = ctx.yaw;
       let dist = eff.distance;
@@ -375,6 +376,8 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       w.startDash(caster, to, eff.duration*(caster.custom.hobbled?1.25:1), !!eff.iframes, eff.onArrive, { ...ctx, yaw }, serial);
       return;
     }
+    case 'reposition':return reposition(w,ctx,eff);
+    case 'notchFinisher':return spendNotches(w,ctx,eff);
     case 'displace': {
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'enemies');
       for (const t of hits.targets) {

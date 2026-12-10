@@ -37,11 +37,9 @@
         "through": true,
         "onArrive": [
           {
-            "type": "custom",
-            "id": "rog.behind",
-            "params": {
-              "gap": 0.35
-            }
+            "type": "reposition",
+            "placement": "behindTarget",
+            "gap": 0.35
           },
           {
             "type": "detonate",

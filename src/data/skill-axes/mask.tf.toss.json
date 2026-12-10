@@ -41,8 +41,9 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "mask.toss"
+        "type": "reposition",
+        "placement": "throwBehindCaster",
+        "distance": 5
       }
     },
     {

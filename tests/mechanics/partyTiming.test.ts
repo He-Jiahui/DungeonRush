@@ -23,6 +23,24 @@ function cast(w:IWorld,e:Entity,id:string,t:Entity) { assert.ok(w.tryUseAbility(
 function step(w:IWorld,seconds:number) {for(let i=0;i<Math.round(seconds/SIM_DT);i++)w.step(SIM_DT);}
 const read=(world:World,player:Entity)=>readCombat({world,player,options:{}});
 
+test('a blocked backstep keeps the original landing, and losing the caster during the dash produces no arrival cue',()=>{
+  const id='rog.sh.arrival';
+  for(const stop of ['wall','death'] as const){
+    const w=new World(makeTestLayout(40,40,stop==='wall'?{walls:[{c0:10,r0:21,c1:20,r1:22}]}:{}),242);
+    const rogue=seat(w,'dps',true,16,15,{heavy:id});
+    const foe=w.spawnEnemy('mob.ember.thrall',pos(16,20));foe.brain=null;foe.intent.aimYaw=foe.yaw=Math.PI;
+    rogue.resource=100;
+    w.applyStatus(rogue,'st.rog.shroud',{srcId:rogue.id});
+    cast(w,rogue,id,foe);
+    if(stop==='death')w.kill(rogue,foe.id);
+    step(w,.7);
+    const events=w.drainEvents();
+    assert.ok(!events.some(e=>e.type==='repositioned'),stop);
+    assert.equal(events.filter(e=>e.type==='damage' && e.abilityId===id).length,stop==='wall'?1:0);
+    assert.equal(w.hasStatus(foe,'st.rog.dazed'),stop==='wall');
+  }
+});
+
 test('a garden renews a full-health bearer once per effective tick, up to the original Bloom duration',()=>{
   const w=room(),id='mask.rm.garden',caster=seat(w,'healer',true,15,15,{a1:id}),ally=seat(w,'tank',false,18,15);
   ally.brain=null;

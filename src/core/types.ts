@@ -278,6 +278,7 @@ export interface ZoneEffect extends EffectBase {
   trap?: boolean;
 }
 export interface DashEffect extends EffectBase {
+  requireTarget?:boolean;
   type: 'dash';
   distance: number;
   /** seconds the dash takes */
@@ -452,6 +453,8 @@ export interface SpreadStatusEffect extends EffectBase {
 }
 export type EffectCondition =
   | { kind:'status'; status:string; byCaster?:boolean }
+  | { kind:'behind'; maximumDot:number }
+  | { kind:'tier'; tiers:EnemyTier[] }
   | { kind:'healthBelow'; fraction:number }
   | { kind:'flag'; flag:'rooted'|'stunned'|'knockbackImmune' }
   | { kind:'casting' }
@@ -477,6 +480,18 @@ export type HazardPattern =
 export interface HazardPatternEffect extends EffectBase {
   type:'hazardPattern';
   pattern:HazardPattern;
+}
+export type RepositionEffect = EffectBase & (
+  {type:'reposition'; placement:'behindTarget'; gap:number} |
+  {type:'reposition'; placement:'throwBehindCaster'; distance:number}
+);
+/** Spend whole units after the upfront cast cost and scale the remaining release against its chosen victim. */
+export interface NotchFinisherEffect extends EffectBase {
+  type:'notchFinisher'; unit:number; limit:number; reach:number; arcDeg:number;
+  stackBonus:{status:string; perStack:number};
+  opening:{veil:string; rearDot:number; bonus:number; doubleBonusTag:string};
+  fullRefund:{tag:string; units:number};
+  record:string;
 }
 export interface CoverEffect extends EffectBase {
   type:'grantCover';
@@ -504,7 +519,7 @@ export interface PeriodicEffect extends EffectBase {
 export type EffectDef =
   | ScatterEffect | CameraEffect | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect;
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect | RepositionEffect | NotchFinisherEffect;
 
 /** context an effect list runs in */
 export interface EffectCtx {
@@ -1221,6 +1236,8 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | { type: 'zoneSpawn'; id: number; field?: FieldCue }
   | { type: 'zoneArmed'; id: number; field?: FieldCue }
   | { type: 'zoneEnd'; id: number; triggered?: true; field?: FieldCue }
+  | { type: 'repositioned'; id:number; srcId:number; abilityId?:string; placement:RepositionEffect['placement']; from:Vec2; to:Vec2; yaw:number }
+  | { type: 'finisherSpent'; id:number; targetId:number|null; abilityId?:string; pos:Vec2; units:number; limit:number; refund:number }
   | { type: 'dash'; id: number; from: Vec2; to: Vec2; duration: number }
   | { type: 'taunt'; id: number; byId: number }
   | { type: 'aggro'; id: number; targetId: number }

@@ -27,8 +27,44 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "rog.cosh"
+        "type": "branch",
+        "subject": "caster",
+        "condition": {
+          "kind": "status",
+          "status": "st.rog.shroud"
+        },
+        "then": [
+          {
+            "type": "status",
+            "status": "st.rog.dazed",
+            "shape": {
+              "kind": "target"
+            },
+            "duration": 0.8,
+            "baseSnapshot": true
+          }
+        ],
+        "otherwise": [
+          {
+            "type": "branch",
+            "subject": "target",
+            "condition": {
+              "kind": "behind",
+              "maximumDot": 0
+            },
+            "then": [
+              {
+                "type": "status",
+                "status": "st.rog.dazed",
+                "shape": {
+                  "kind": "target"
+                },
+                "duration": 0.8,
+                "baseSnapshot": true
+              }
+            ]
+          }
+        ]
       }
     },
     {

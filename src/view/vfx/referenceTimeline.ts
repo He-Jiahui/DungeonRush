@@ -110,6 +110,13 @@ export class ReferenceTimeline {
     this.burst('contact',x,stone?this.ground(x,z)+.21:y,z,modes[school],color,.17,size*.43,stone?.39:.27,gain,stone?.46:1);
     this.surface('residue',x,z,surfaces[school],stone?0xf2ad67:color,size*.56,stone?.92:.63,gain*.82);
   }
+  reposition(from:{x:number;z:number},to:{x:number;z:number},height:number,thrown:boolean,gain:number){
+    const color=thrown?0xd6a06a:0xb993ff;
+    const mode=thrown?BurstMode.EARTH:BurstMode.AIR;
+    this.burst('release',from.x,this.ground(from.x,from.z)+height,from.z,mode,color,.95,.16,.32,gain);
+    this.burst('contact',to.x,this.ground(to.x,to.z)+(thrown?.22:height),to.z,mode,color,.18,thrown?1.6:1.1,.35,gain,thrown?.50:1);
+    this.surface('residue',to.x,to.z,thrown?DecalType.CRACK:DecalType.RIPPLE,color,thrown?1.9:1.3,.64,gain);
+  }
   freezing(x:number,y:number,z:number,radius:number,gain:number,applied:boolean){
     const ice=0x94ddff;
     this.burst('pulse',x,y,z,BurstMode.FROST,ice,applied?radius*1.9:radius,applied?radius:.12,.35,gain,applied?1.25:.72);

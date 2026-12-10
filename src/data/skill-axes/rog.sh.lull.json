@@ -27,8 +27,94 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "rog.lull"
+        "type": "branch",
+        "subject": "target",
+        "condition": {
+          "kind": "tier",
+          "tiers": [
+            "boss",
+            "miniboss"
+          ]
+        },
+        "then": [],
+        "otherwise": [
+          {
+            "type": "branch",
+            "subject": "caster",
+            "condition": {
+              "kind": "status",
+              "status": "st.rog.shroud"
+            },
+            "then": [
+              {
+                "type": "branch",
+                "subject": "target",
+                "condition": {
+                  "kind": "tier",
+                  "tiers": [
+                    "elite"
+                  ]
+                },
+                "then": [
+                  {
+                    "type": "status",
+                    "status": "st.rog.lull",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "duration": 3.0,
+                    "baseSnapshot": true
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "type": "status",
+                    "status": "st.rog.lull",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "duration": 6,
+                    "baseSnapshot": true
+                  }
+                ]
+              }
+            ],
+            "otherwise": [
+              {
+                "type": "branch",
+                "subject": "target",
+                "condition": {
+                  "kind": "tier",
+                  "tiers": [
+                    "elite"
+                  ]
+                },
+                "then": [
+                  {
+                    "type": "status",
+                    "status": "st.rog.lull",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "duration": 2.0,
+                    "baseSnapshot": true
+                  }
+                ],
+                "otherwise": [
+                  {
+                    "type": "status",
+                    "status": "st.rog.lull",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "duration": 4,
+                    "baseSnapshot": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     }
   ],

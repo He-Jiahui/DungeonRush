@@ -1015,6 +1015,22 @@ export class FxSystem {
         }
         break;
       }
+      case 'repositioned': {
+        const height=this.d.actors.get(ev.id)?.chestH()??.9;
+        const thrown=ev.placement==='throwBehindCaster', gain=this.d.settings().reduceFlash?.3:.83;
+        this.nativeTimeline.reposition(ev.from,ev.to,height,thrown,gain);
+        const y0=this.ground(ev.from.x,ev.from.z)+height, y1=this.ground(ev.to.x,ev.to.z)+height;
+        const mx=(ev.from.x+ev.to.x)*.5, mz=(ev.from.z+ev.to.z)*.5;
+        const middle=(y0+y1)*.5+(thrown?.9:.2);
+        const tint=C1.setHex(thrown?0xeabf83:0xb993ff).multiplyScalar(gain);
+        this.beamLine(ev.from.x,y0,ev.from.z,mx,middle,mz,.085,tint,.23);
+        this.beamLine(mx,middle,mz,ev.to.x,y1,ev.to.z,.085,tint,.23);
+        break;
+      }
+      case 'finisherSpent': {
+        if(ev.id===this.playerId)this.text(`${ev.units}/${ev.limit}`,ev.id,ev.pos,TEXT_STYLES.callout,.25);
+        break;
+      }
       case 'dash': {
         const actor=this.d.actors.get(ev.id);
         if(actor?.motion){
