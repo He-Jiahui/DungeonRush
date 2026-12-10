@@ -6,6 +6,7 @@ import { getAbility } from '../../src/core/registry';
 import { SIM_DT, type Entity, type IWorld, type Role } from '../../src/core/types';
 import { pressureHit, kickWindow } from '../../src/core/castResponse';
 import { checkUse } from '../../src/sim/abilities';
+import {answerAt} from '../../src/sim/castAssist';
 import { World } from '../../src/sim/world';
 import { makeTestLayout, makeTestMemberSpec } from '../../src/sim/testing';
 import { getSlate } from '../../src/ai/slate';
@@ -176,6 +177,23 @@ test('a scripted ray opens on a cast; a conditional stun retargets only while it
   assert.equal(checkUse(w,p,'rog.sh.arrival',undefined).plan?.target?.id,idle.id);
   w.applyStatus(p,'st.rog.shroud',{srcId:p.id});
   assert.equal(checkUse(w,p,'rog.sh.arrival',undefined).plan?.target?.id,caster.id);
+});
+
+test('Refract can interrupt only if the ray reaches the caster before release',()=>{
+  const w=arena(),p=member(w,pos(18,18),'healer',['heal.pw.refract']);
+  const enemy=spawn(w,'mob.tide.sentinel',pos(21,22),[DIRGE]);
+  cast(w,enemy,DIRGE,p);
+  for(let i=0;i<240 && enemy.action?.phase==='windup';i++)w.step(SIM_DT);
+  assert.equal(enemy.action?.phase,'channel');
+  const action=enemy.action!;
+  const ray=getAbility('heal.pw.refract');
+  action.t=action.duration-4*SIM_DT;
+  action.tickLeft=4*SIM_DT;
+  assert.equal(answerAt(w,p,ray,enemy),null);
+  action.t=action.duration-6*SIM_DT;
+  action.tickLeft=6*SIM_DT;
+  const answer=answerAt(w,p,ray,enemy);
+  assert.equal(answer?.arrival,5*SIM_DT);
 });
 
 test('the early Steppe fields real elite pressure without an empty native kit or an extra Breaker', async () => {

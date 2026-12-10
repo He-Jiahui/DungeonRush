@@ -13,6 +13,7 @@ async function load(root){
 }
 const args=process.argv.slice(2);
 const baselineWeaponWindows=args.includes('--baseline-weapon-windows');
+const authoredLinkTiming=args.includes('--authored-link-timing');
 const old=await load(args.find(arg=>!arg.startsWith('--'))||'.cache/quality/timeline-before/src'),current=await load('src');
 const migrations=new Map([['hawk.stride','hawkreeve.talonstep'],['mage.addHeat','mage.emberquill'],
   ['mask.addRind','hollowmask.stonehide'],['priest.verse','priest.dirgecaller'],['heal.dartLinks','healer.prismward'],['mech.hail',''],['mech.count',''],['boss.primer','']]);
@@ -22,6 +23,25 @@ const moonPatterns=new Set(['boss.bellwarden.toll','boss.bellwarden.ropes','boss
 const chainBehaviors=new Map([['heal.refract','healer.prismward'],['heal.split','healer.solarchanter'],
   ['dps.bounce','dps.knifecaster'],['dps.leaping','dps.stormtread'],['gale.skip','galecarver.thunderhead']]);
 for(const [behavior,spec] of chainBehaviors)migrations.set(behavior,spec);
+// Keep the archived handler's targeting, damage, status and interrupt rules. Only its
+// clock changes for this comparison. These fixtures are the reviewed travel times.
+const linkClocks=new Map([['heal.refract',[.08,false]],['heal.split',[.08,false]],
+  ['dps.bounce',[.12,true]],['dps.leaping',[.10,true]],['gale.skip',[.10,true]]]);
+if(authoredLinkTiming)for(const [id,[seconds,sequential]] of linkClocks){
+  const original=old.getCustomEffect(id);
+  const travelTicks=Math.ceil(seconds/old.SIM_DT-1e-9);
+  const timed=(world,context,params)=>{
+    let index=0;
+    const calls=Object.create(world);
+    calls.applyEffects=(caster,effects,ctx)=>{
+      index++;
+      const wait=travelTicks*(sequential?index:1)*old.SIM_DT;
+      world.schedule(wait,()=>world.applyEffects(caster,effects,ctx));
+    };
+    original(calls,context,params);
+  };
+  old.registerCustomEffect('audit.'+id,Object.assign(timed,original));
+}
 const conditionalBehaviors=new Map([['mage.shatter','mage.hoarfrost'],['mage.hail','mage.hoarfrost'],
   ['snare.sidewind','snarewright.windfarer'],['snare.pinion','snarewright.windfarer'],
   ['heal.lensBonus','healer.solarchanter'],['heal.glint','healer.daymender'],
@@ -81,6 +101,10 @@ function run(m,id,spec,variant,behavior){
   if(moonPatterns.has(behavior) && variant)layout.props.push({kind:'bell',pos:{x:14,z:20},yaw:0,scale:1,solid:false});
   const world=new m.World(layout,242);
   const ability=structuredClone(m.getAbility(id));
+  if(authoredLinkTiming && m===old && linkClocks.has(behavior)){
+    for(const e of m.effectPayloads([...ability.effects,...ability.channelEffects??[]]))
+      if(e.type==='custom' && e.id===behavior)e.id='audit.'+behavior;
+  }
   if(baselineWeaponWindows && m===current && ability.motion && !old.getAbility(id).motion){
     const before=old.getAbility(id);
     ability.castTime=before.castTime;
@@ -733,5 +757,6 @@ for(const id of ['dps.st.discharge','snare.fs.breath']){
 }
 await mkdir('.cache/quality',{recursive:true});
 await writeFile('.cache/quality/skill-behavior-parity.json',JSON.stringify({seed:242,variants:3,
+  links:authoredLinkTiming?'historical payloads at authored arrival times':'original baseline times',
   corrected:{'priest.vk.candle':'Restore Piety on occupied field ticks'},timing:baselineWeaponWindows?'baseline weapon windows for effect comparison':'registered windows',verified},null,2));
 console.log(`${verified.length} migrated skills checked in three scenarios, including the corrected Wake Candle refund`);
