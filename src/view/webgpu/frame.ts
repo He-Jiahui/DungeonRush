@@ -95,7 +95,12 @@ export class NativeFrame {
     const mapped=cache.get(source);
     if(mapped){
       syncPipelineState(mapped,source);
-      if(spell)mapped.depthWrite=false;
+      if(spell){
+        mapped.depthWrite=false;
+        // These flares disable testing to see through the donor's own column.
+        // Our spell pass writes no depth, so testing here only clips them at world geometry.
+        if(source.name==='RendStar' || source.name==='RendHalo')mapped.depthTest=true;
+      }
       return mapped;
     }
     if (!(source as ShaderMaterial).isShaderMaterial) return source;

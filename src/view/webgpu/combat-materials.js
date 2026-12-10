@@ -1,5 +1,5 @@
 import { DataTexture, InstancedInterleavedBuffer, MeshBasicNodeMaterial } from 'three/webgpu';
-import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, expression, float, int, instancedDynamicBufferAttribute, mat3, mat4, modelNormalMatrix, modelViewMatrix,
+import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, expression, float, frontFacing, int, instancedDynamicBufferAttribute, mat3, mat4, modelNormalMatrix, modelViewMatrix,
   modelWorldMatrix, screenCoordinate, screenSize, texture, uniform, varyingProperty, vec2, vec3, vec4, wgslFn } from 'three/tsl';
 import programs from './generated/combat-programs.json';
 import { shaderKey } from './shader-key';
@@ -7,7 +7,7 @@ import { gunzipSync } from 'fflate';
 
 const families=new Map();
 const sourcePrograms=new Map();
-const convertedFamilies=new Set(['linear','ext']);
+const convertedFamilies=new Set(['linear','ext','avatar','extended']);
 export function loadSourcePrograms(family) {
   if(!convertedFamilies.has(family))return Promise.resolve(false);
   if(!families.has(family)){
@@ -94,8 +94,10 @@ export function combatMaterial(source,object) {
   const va=bindings(vertex,source),fa=bindings(fragment,source);
   for(const input of vertex.inputs)va['in_'+input.name]=attribute(input.name,input.type);
   const varyings=new Map(vertex.outputs.map(o=>[o.name,varyingProperty(o.type,'drV_'+o.name)]));
-  for(const input of fragment.inputs)fa['in_'+input.name]=input.name==='drWindowXY'
-    ? vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y)) : varyings.get(input.name);
+  const fragmentInputs=new Map(varyings);
+  fragmentInputs.set('drWindowXY',vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y)));
+  fragmentInputs.set('drFront',frontFacing.select(1,0));
+  for(const input of fragment.inputs)fa['in_'+input.name]=fragmentInputs.get(input.name);
   material.vertexNode=Fn(()=>{
     const clip=nativeStage(vertex)(va).toVar('drClip');
     for(const o of vertex.outputs)varyings.get(o.name).assign(expression(o.read,o.type));

@@ -1,5 +1,6 @@
 import { compileGLSL } from './compile-glsl.mjs';
 import preprocess from '@shaderfrog/glsl-parser/preprocessor/index.js';
+import {generate,parse} from '@shaderfrog/glsl-parser/index.js';
 import { ShaderChunk } from 'three';
 
 const wgslTypes={float:'f32',int:'i32',vec2:'vec2f',vec3:'vec3f',vec4:'vec4f',mat3:'mat3x3f',mat4:'mat4x4f'};
@@ -17,12 +18,27 @@ export function materialStage(name,stage,source,defines={}) {
   if(/^\s*#(?:if|define)/m.test(glsl))glsl=preprocess(glsl,{
     defines:Object.fromEntries(Object.entries(defines).map(([key,value])=>[key,String(value)])),
   });
+  // A specialized distortion pass returns its displacement before the common
+  // colour epilogue. Naga validates unreachable sampler calls too.
+  if(/\breturn\s*;/.test(glsl)){
+    const ast=parse(glsl,{quiet:true,stage:vertex?'vertex':'fragment'});
+    let pruned=false;
+    for(const fn of ast.program.filter(node=>node.type==='function')){
+      const statements=fn.body.statements;
+      const exit=statements.findIndex(node=>node.type==='return_statement');
+      if(exit!==-1 && exit+1<statements.length){statements.splice(exit+1);pruned=true;}
+    }
+    if(pruned)glsl=generate(ast);
+  }
   glsl=glsl.replace(/\bconst\s+in\s+/g,'in ');
   if(/\bmodf\(/.test(glsl))glsl='float drSplitFraction(float value, out float whole){whole=trunc(value);return value-whole;}\n'+
     glsl.replace(/\bmodf\(/g,'drSplitFraction(');
   // The caster's depth helpers use GL window coordinates, with the origin at the bottom left.
   if(glsl.includes('gl_FragCoord.xy')){
     glsl='varying vec2 drWindowXY;\n'+glsl.replaceAll('gl_FragCoord.xy','drWindowXY');
+  }
+  if(glsl.includes('gl_FrontFacing')){
+    glsl='varying float drFront;\n'+glsl.replaceAll('gl_FrontFacing','(drFront > 0.5)');
   }
   glsl=glsl.replace(/\b(uniform|varying|attribute)\s+(\w+)\s+([^;]+);/g,(_,kind,type,list)=>{
     const dest=kind==='uniform' ? (type==='sampler2D'?textures:uniforms) : (kind==='varying' && vertex ? outputs : inputs);
