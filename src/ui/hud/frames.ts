@@ -1,5 +1,4 @@
 import { illustration } from '../astraArt';
-import { createActionSlot, updateCooldown, type SourceActionSlot } from '../../../assets/greywolf/action-slot.js';
 import { LeashStrip } from './leash';
 import {getStatus,hasStatusDef} from '../../core/registry';
 import {slotAction,detonationReady,readyEdge} from '../../view/cues';
@@ -22,9 +21,9 @@ import { specsFor } from '../../core/specs';
 import { tc } from '../../i18n/messages';
 import type { UiCtx } from '../context';
 import { abilityGlyph, classDefOf, roleStyle } from '../components';
-import { Bar, flag, h, pulse, show, Txt } from '../dom';
+import { Bar, CssVar, flag, h, pulse, show, Txt } from '../dom';
 import { fmtCooldown, prettyId, useFailText } from '../format';
-import { CastBar, findAbility, HpBar, StatusStrip, statusLook } from './parts';
+import { CastBar, CooldownTxt, findAbility, HpBar, StatusStrip, statusLook } from './parts';
 
 // ───────────── player frame + action bar ─────────────
 
@@ -38,7 +37,8 @@ interface SlotView {
   key: SlotKey;
   el: HTMLElement;
   icon: HTMLElement;
-  source: SourceActionSlot;
+  cd: CssVar;
+  cdText: CooldownTxt;
   charges: Txt;
   keyLabel: Txt;
   captions: HTMLElement;
@@ -52,6 +52,7 @@ interface SlotView {
 
 export class PlayerHud {
   readonly el: HTMLElement;
+  private readonly hp = new HpBar('dr-player-hp', true);
   private readonly res: Bar;
   private readonly resText: Txt;
   private readonly resName: HTMLElement;
@@ -61,6 +62,7 @@ export class PlayerHud {
   private readonly slotOf = new Map<string, SlotView>();
   private readonly failText: Txt;
   private readonly failEl: HTMLElement;
+  private readonly bars: HTMLElement;
   private readonly loose=h('span',{class:'dr-loose',hidden:true},glyph(symbol('knot'),tr('hud.loose'),16),h('b'));
   private looseCount=-1;
   private failTimer = 0;
@@ -86,30 +88,24 @@ export class PlayerHud {
     this.failText = new Txt(this.failEl);
     const bar = h('div', { class: 'dr-actionbar' });
     for (const key of EQUIPPED_SLOTS) {
-      const skill = h('div', {class:'dr-skill'});
-      const source = createActionSlot(skill, `h-sk dr-slot dr-slot-${key}`, '');
       const icon = h('span', { class: 'dr-slot-icon' });
-      source.art.replaceWith(icon);
-      source.sweep.classList.add('dr-slot-sweep');
-      source.bind.classList.add('dr-slot-key');
-      source.seconds.classList.add('dr-slot-cdtext');
-      source.badge.classList.add('dr-slot-charges');
-      source.label.hidden = true;
+      const cdText = h('span', { class: 'dr-slot-cdtext' });
+      const charges = h('span', { class: 'dr-slot-charges' });
+      const keyLabel = h('kbd', { class: 'dr-slot-key' });
       const pipsEl = h('span', { class: 'dr-slot-pips' });
-      const el = source.node;
-      el.append(pipsEl);
+      const el = h('div', { class: 'dr-slot dr-slot-' + key }, icon, h('span', { class: 'dr-slot-sweep' }), cdText, keyLabel, charges, pipsEl);
       const captions = h('div', { class: 'dr-skill-captions' });
-      skill.append(captions);
-      bar.append(skill);
+      bar.appendChild(h('div', { class: 'dr-skill' }, el, captions));
       this.slots.push({
-        key, el, icon, source, charges: new Txt(source.badge), keyLabel: new Txt(source.bind),
+        key, el, icon, cd: new CssVar(el, '--cd', 0.004), cdText: new CooldownTxt(new Txt(cdText)), charges: new Txt(charges), keyLabel: new Txt(keyLabel),
         captions, steps: [], shownStep: 0, pipsEl, pips: [], ids: [],
       });
     }
+    this.bars = h('div', { class: 'dr-player-bars' }, this.hp.el,this.loose);
     this.el = h('div', { class: 'dr-player' },
       this.cast.el,
       this.statuses.el,
-      this.loose,
+      this.bars,
       this.failEl,
       this.res.el,this.gauge,this.leash.el,
       this.prompt.el,bar,
@@ -140,6 +136,7 @@ export class PlayerHud {
     if (spec?.gauge) this.gauge.prepend(iconArt('gauge.' + spec.id));
     this.gauge.hidden=!max;this.gauge.title=spec?.gauge ? tc('class',cls.id,`spec.${spec.index}.gauge`,spec.gauge.label) : this.resourceName;
     flag(this.res.el,'is-tally',cls.key==='rogue');
+    this.hp.snap();
     this.slotOf.clear();
     for (const s of this.slots) {
       const id = p.loadout[s.key];
@@ -193,6 +190,8 @@ export class PlayerHud {
     if(count!==this.looseCount){this.looseCount=count;this.loose.lastChild!.textContent=String(count);show(this.loose,count>0);}
     const st = p.stats;
     this.prompt.set(interactPrompt(session,this.ctx.app.input.actionLabel('interact')));
+    this.hp.update(dt, p.hp, st.maxHp, p.shield);
+    flag(this.bars, 'is-low', p.alive && p.hp / Math.max(1, st.maxHp) < 0.3);
     const maxRes = st.maxResource > 0 ? st.maxResource : 0;
     this.res.set(maxRes > 0 ? p.resource / maxRes : 0);
     flag(this.res.el,'is-poor',this.costs.length>0 && p.resource<this.costs[0]);
@@ -225,10 +224,9 @@ export class PlayerHud {
       s.readyTimer = Math.max(0, (s.readyTimer ?? 0) - dt);
       flag(s.el, 'is-ready-cue', s.readyTimer > 0);
       flag(s.el, 'is-opportunity', detonationReady(p,a,selected,primers,session.world));
+      s.cd.set(cooling ? Math.min(1, a.cooldownLeft / cdTotal) : 0);
       const empty = a.charges <= 0 && cooling;
-      const lockout = !empty && a.lockout > 0;
-      updateCooldown(s.source, lockout ? 1 : cooling ? a.cooldownLeft / cdTotal : 0, lockout ? a.lockout : cdTotal, def.id);
-      s.source.seconds.hidden = !empty && !lockout;
+      s.cdText.set(empty ? a.cooldownLeft : a.lockout > 0 ? a.lockout : -1);
       s.charges.set(maxCharges > 1 ? String(a.charges) : '');
       flag(s.el, 'is-cooling', empty);
       flag(s.el, 'is-poor', (def.cost ?? 0) > p.resource + 1e-6);

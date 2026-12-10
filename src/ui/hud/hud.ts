@@ -20,13 +20,11 @@ import { RunPanel } from './runPanel';
 import { FightSlip } from './slip';
 import { TallyDock } from './tally';
 import { DownedRecap } from '../tally/recap';
-import { GreyWolfHud } from './greywolf';
 
 /** combo callouts within this window stack into a counter */
 const COMBO_CHAIN_WINDOW = 2.5;
 
 export class Hud {
-  private readonly sourceHud = new GreyWolfHud();
   readonly tally: TallyDock;
   private readonly slip: FightSlip;
   readonly el: HTMLElement;
@@ -69,7 +67,7 @@ export class Hud {
     this.autoTag = h('div', { class: 'dr-autoplay', hidden: true, role: 'status' }, tr('hud.autoplay'));
     this.topStack = h('div', { class: 'dr-hud-top' }, this.boss.el, this.target.el, this.pressure.el);
     this.el = h('div', { class: 'dr-hud', hidden: true },
-      this.sourceHud.el, this.vignette.el,
+      this.vignette.el,
       this.edges.el,this.objective.el,
       this.reticle.el,
       this.topStack,
@@ -89,17 +87,13 @@ export class Hud {
       this.observer = new ResizeObserver(() => {
         const bottom = this.topStack.offsetTop + this.topStack.offsetHeight;
         this.el.style.setProperty('--top-stack', Math.round(Number.isFinite(bottom) ? bottom : 0) + 'px');
-        const actionHeight = this.player.el.getBoundingClientRect().height;
-        if (actionHeight > 0) this.sourceHud.el.style.setProperty('--source-action-height', `${Math.ceil(actionHeight + 18)}px`);
       });
       this.observer.observe(this.topStack);
-      this.observer.observe(this.player.el);
     }
   }
 
   bind(session: ISessionView): void {
     this.bound = session;
-    this.sourceHud.bind(session);
     this.player.bind(session);
     this.runPanel.bind(session);
     const bossId = session.run.bossId;
@@ -155,7 +149,6 @@ export class Hud {
 
   update(dt: number, session: ISessionView, showTally: boolean): void {
     if (session !== this.bound) this.bind(session);
-    this.sourceHud.update(session, dt);
     const p = session.player;
     this.tally.update(dt, session, showTally && !this.el.hidden);
     this.player.update(dt, session);
