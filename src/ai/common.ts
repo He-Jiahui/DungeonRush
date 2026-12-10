@@ -72,6 +72,7 @@ export function forEachEffect(list: readonly EffectDef[] | undefined, fn: (e: Ef
         forEachEffect(e.onHit, fn);
         forEachEffect(e.onExpire, fn);
         break;
+      case 'chain':case 'pulseWave':forEachEffect(e.effects,fn);break;
       case 'zone':
         forEachEffect(e.onTick, fn);
         break;

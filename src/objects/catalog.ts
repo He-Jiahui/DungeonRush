@@ -1,3 +1,4 @@
+import schoolAccents from './accents.json';
 import {activeProject} from './project';
 import records from './library';
 import captures from './captures.json';
@@ -82,8 +83,9 @@ export const partTimes: Record<string, number> = {
   pillar: 0.42,
 };
 export const frame = (): Frame => ({ t: 0, position: [0, 0, 0], rotation: [0, 0, 0], scale: 1 });
+export const accents=schoolAccents as unknown as Record<string,FxObject>;
 export function fxObject(id: string): FxObject | undefined {
-  return authored.get('fx/' + id) as FxObject | undefined;
+  return (authored.get('fx/' + id) as FxObject | undefined)??(Object.hasOwn(accents,id)?accents[id]:undefined);
 }
 export function unitObject(id: string): UnitObject | undefined {
   return authored.get('unit/' + id) as UnitObject | undefined;

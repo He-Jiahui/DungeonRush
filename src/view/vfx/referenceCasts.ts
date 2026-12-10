@@ -48,7 +48,7 @@ export function sourceForAbility(id:string):Source|undefined {
 }
 
 function sourcesForLoadout(id:string):Source[] {
-  const base=sourceForAbility(id), sources=base?[base]:[];
+  const base=sourceForAbility(id), sources=base&&axes.get(id)?.sourceGain!==0?[base]:[];
   for(const clip of axes.get(id)?.clips??[]){
     const source=clip.kind==='fx'?spells.get(clip.asset):undefined;
     if(source)sources.push(source);
@@ -66,6 +66,12 @@ interface LiveCast {
   recalled?:boolean; layer?:SpellLayer;
 }
 export interface SpellLayer {tint?:THREE.Color;gain?:number;source:Source; duration:number; speed:number; age:number; scale:number; place:(group:THREE.Group)=>void}
+const neutralTint=new THREE.Color(0xffffff);
+function sourceGrade(cast:LiveCast){
+  if(cast.layer)return cast.layer;
+  const gain=axes.get(cast.id)?.sourceGain;
+  return gain!==undefined&&gain<1?{tint:neutralTint,gain}:undefined;
+}
 export class ReferenceCasts {
   private readonly casts = new Set<LiveCast>();
   private readonly idle = new Map<string,{stage:SourceSpell; until:number}>();
@@ -110,7 +116,8 @@ export class ReferenceCasts {
         stage.root.matrix.copy(cast.group.matrixWorld);
         stage.root.matrixAutoUpdate = false;
         stage.root.matrixWorldNeedsUpdate = true;
-        if(cast.layer?.tint && (cast.layer.tint.getHex()!==0xffffff||cast.layer.gain!==1))graded.push(cast);
+        const grade=sourceGrade(cast);
+        if(grade?.tint && (grade.tint.getHex()!==0xffffff||grade.gain!==1))graded.push(cast);
         else (stage.source.nodeRenderer ? nodeStages : glslStages).push(stage);
         stage.view(camera,this.size.x,this.size.y);
       }
@@ -121,7 +128,7 @@ export class ReferenceCasts {
       this.nodes.render(renderer,camera,nodeStages,hostState);
       this.backdrop.blend(renderer,camera,.80);}
       if(graded.length)for(const s of [...nodeStages,...glslStages])s.root.visible=false;
-      for(const cast of graded){const stage=cast.stage!,layer=cast.layer!;const state=this.backdrop.capture(renderer);
+      for(const cast of graded){const stage=cast.stage!,layer=sourceGrade(cast)!;const state=this.backdrop.capture(renderer);
         (stage.source.nodeRenderer?this.nodes:this.glsl).render(renderer,camera,[stage],state);this.after.capture(renderer);
         this.backdrop.grade(renderer,camera,this.after,layer.tint!, .2*(layer.gain??1));stage.root.visible=false;}
     };
@@ -138,7 +145,7 @@ export class ReferenceCasts {
       stage.root.matrixAutoUpdate=false;
       stage.root.matrixWorldNeedsUpdate=true;
       stage.view(camera,frame.world.width,frame.world.height);
-      const style=cast.layer as (SpellLayer & {tint?:THREE.Color;gain?:number})|undefined;
+      const style=sourceGrade(cast);
       if(style?.tint && (style.tint.getHex()!==0xffffff || style.gain!==1))graded.push({stage,tint:style.tint,gain:style.gain});
       else (stage.source.nodeRenderer?nodes:glsl).push(stage);
     }
@@ -252,6 +259,7 @@ export class ReferenceCasts {
     }
     if (ev.type !== 'abilityStart' && ev.type !== 'abilityRelease') return;
     const source = layer?.source ?? sourceForAbility(ev.abilityId), actor = world.getEntity(ev.id);
+    if (!layer && axes.get(ev.abilityId)?.sourceGain===0)return;
     if (!layer && source && fxObject(source.family+'/'+source.key))return;
     if (!source || (ev.type==='abilityStart' && !actor)) return;
     const released = ev.type==='abilityRelease';

@@ -14,7 +14,8 @@
   },
   "visual": {
     "release": "bolt_cast",
-    "impact": "spark"
+    "impact": "spark",
+    "color": 5881577
   },
   "source": {
     "family": "hand",
@@ -79,15 +80,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/frost",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.63,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 0.89,
       "offset": [
         0,
         0,

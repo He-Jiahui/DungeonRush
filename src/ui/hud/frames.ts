@@ -228,6 +228,7 @@ export class PlayerHud {
       const empty = a.charges <= 0 && cooling;
       s.cdText.set(empty ? a.cooldownLeft : a.lockout > 0 ? a.lockout : -1);
       s.charges.set(maxCharges > 1 ? String(a.charges) : '');
+      flag(s.el,'is-flow-next',!!p.flowHint&&p.flowHint.until>=session.world.time&&p.flowHint.id===def.id&&!empty&&!cc&&!a.lockout&&(def.cost??0)<=p.resource);
       flag(s.el, 'is-cooling', empty);
       flag(s.el, 'is-poor', (def.cost ?? 0) > p.resource + 1e-6);
       flag(s.el, 'is-locked', a.lockout > 0);

@@ -14,7 +14,8 @@
   },
   "visual": {
     "release": "slash_arc",
-    "impact": "spark"
+    "impact": "spark",
+    "color": 7372287
   },
   "source": {
     "family": "linear",
@@ -27,8 +28,14 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "dps.overrun"
+        "type": "countEnemies",
+        "shape": {
+          "kind": "line",
+          "length": 10,
+          "width": 2
+        },
+        "status": "st.dps.momentum",
+        "cap": 2
       }
     },
     {
@@ -84,15 +91,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/storm",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.38,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 1.071,
       "offset": [
         0,
         0,

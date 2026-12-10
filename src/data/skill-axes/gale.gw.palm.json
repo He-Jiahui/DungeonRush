@@ -14,7 +14,8 @@
   },
   "visual": {
     "release": "lightning",
-    "impact": "spark"
+    "impact": "spark",
+    "color": 7372287
   },
   "source": {
     "family": "extended",
@@ -69,11 +70,11 @@
       "trigger": "release",
       "anchor": "weapon",
       "at": 0,
-      "duration": 0.25,
+      "duration": 0.18,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.57,
+      "scale": 0.92,
       "offset": [
         0,
         0,
@@ -84,15 +85,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/storm",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.38,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 1.055,
       "offset": [
         0,
         0,

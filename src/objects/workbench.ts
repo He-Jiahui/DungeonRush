@@ -1,5 +1,5 @@
 import {
-  captured,
+  captured,accents,
   partTimes,
   authored,
   objectKey,

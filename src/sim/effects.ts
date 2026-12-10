@@ -1,3 +1,5 @@
+import {runChain,runPulseWave} from './propagation';
+import {detonateZone,distract,resolveFieldCount} from './fieldActions';
 import {advanceCombo, rearmTraps, returnStrike} from './followups';
 import {callPack,summonChildren} from './gathering';
 import { CRIT_ZONE } from '../core/damage';
@@ -498,6 +500,12 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       if(eff.reportGain && caster.resource>before)w.emit({type:'resourceRestored',srcId:caster.id,abilityId:ctx.abilityId,amount:caster.resource-before,pos:{...caster.pos}});
       return;
     }
+    case 'detonateZone':return detonateZone(w,ctx,eff);
+    case 'distract':return distract(w,ctx,eff);
+    case 'countEnemies':case 'raiseThreat':return resolveFieldCount(w,ctx,eff);
+    case 'poiseStrike':
+      if(ctx.target)w.dealDamage(caster.id,ctx.target,eff.damage,{stagger:eff.stagger,canCrit:eff.canCrit,abilityId:eff.sourceOnly?undefined:ctx.abilityId});
+      return;
     case 'returnStrike':return returnStrike(w,ctx,eff);
     case 'advanceCombo':return advanceCombo(w,ctx,eff);
     case 'rearmTraps':return rearmTraps(w,ctx,eff);
@@ -666,31 +674,8 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       if(selected?.length)w.applyEffects(caster,selected,ctx);
       return;
     }
-    case 'chain': {
-      const first=ctx.target;
-      if(!first || eff.count<=0)return;
-      const seen=new Set([first.id]);
-      const nearby=(anchor:Entity)=>{
-        const units=eff.candidates==='hostiles'?w.hostiles():w.enemiesOf(caster);
-        return units.filter(unit=>!seen.has(unit.id) && vdist(unit.pos,anchor.pos)<=eff.range)
-          .sort((a,b)=>vdist(a.pos,anchor.pos)-vdist(b.pos,anchor.pos)||a.id-b.id);
-      };
-      if(eff.anchor==='first'){
-        const targets=nearby(first);
-        if(eff.includeFirst)targets.unshift(first);
-        for(const target of targets.slice(0,eff.count))w.applyEffects(caster,eff.effects,{...ctx,target});
-        return;
-      }
-      let anchor=first;
-      for(let i=0;i<eff.count;i++){
-        const target:Entity|undefined=i===0&&eff.includeFirst?first:nearby(anchor)[0];
-        if(!target)break;
-        seen.add(target.id);
-        w.applyEffects(caster,eff.effects,{...ctx,target});
-        anchor=target;
-      }
-      return;
-    }
+    case 'chain':runChain(w,ctx,eff);return;
+    case 'pulseWave':runPulseWave(w,ctx,eff);return;
     case 'selectEnemies': {
       const rule=eff.select;
       let targets:Entity[];

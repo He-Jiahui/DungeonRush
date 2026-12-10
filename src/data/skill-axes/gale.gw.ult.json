@@ -14,7 +14,8 @@
   },
   "visual": {
     "release": "lightning",
-    "impact": "spark"
+    "impact": "spark",
+    "color": 7372287
   },
   "source": {
     "family": "shots2",
@@ -96,7 +97,7 @@
       "kind": "fx",
       "asset": "ring",
       "trigger": "release",
-      "anchor": "ground",
+      "anchor": "caster",
       "at": 0,
       "duration": 0.25,
       "trim": 0,
@@ -113,18 +114,37 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/storm",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.399,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 1.374,
       "offset": [
         0,
         0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "afterglow",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0.1,
+      "duration": 0.3,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 1.464,
+      "offset": [
+        0,
+        -0.5,
         0
       ],
       "blend": 0

@@ -1,3 +1,4 @@
+import {clearFlow} from '../timeline/flows';
 import {cancelWarnings} from './skillPlacement';
 import { bandOf } from '../mechanics/library';
 import { tuneHostileCooldowns } from '../mechanics/encounterTempo';
@@ -33,9 +34,9 @@ import { commandLeash, createProjectile, createZone, removeZone, updateProjectil
 
 const FEEL_ORDER: FeelTier[] = ['none', 'small', 'medium', 'large'];
 const TIMED_COMBAT_EVENTS = new Set<SimEvent['type']>([
-  'abilityStart', 'abilityRelease', 'abilityPulse', 'abilityEnd', 'interrupted', 'damage', 'heal',
+  'skillLink','skillWave','abilityStart', 'abilityRelease', 'abilityPulse', 'abilityEnd', 'interrupted', 'damage', 'heal',
   'shieldChange', 'cleansed', 'groupChecked', 'fixation', 'statusApplied', 'statusRemoved', 'statusSpread', 'statusExtended', 'statusProgress', 'combo', 'dodged',
-  'weaponReturn','trapsReadied','trapQuickened','comboPrepared','blast', 'aidResolved', 'healthPaid', 'resourceRestored', 'drainSettled', 'criticalRefund', 'staggered', 'dash', 'repositioned', 'finisherSpent', 'projectileSpawn', 'projectileHit', 'projectileEnd', 'zoneSpawn', 'zoneArmed',
+  'zoneDischarged','distraction','threatRaised','weaponReturn','trapsReadied','trapQuickened','comboPrepared','blast', 'aidResolved', 'healthPaid', 'resourceRestored', 'drainSettled', 'criticalRefund', 'staggered', 'dash', 'repositioned', 'finisherSpent', 'projectileSpawn', 'projectileHit', 'projectileEnd', 'zoneSpawn', 'zoneArmed',
   'zoneEnd', 'death', 'revive',
 ]);
 const raiseFeel = (f: FeelTier, min: FeelTier): FeelTier =>
@@ -146,7 +147,7 @@ export class World implements IWorld {
       ev.simTick = this.tick;
       ev.simTime = this.time;
       if(this.currentPulse!==undefined && this.currentCast?.id===ev.castId)ev.pulseIndex=this.currentPulse;
-      if (this.supportField && (ev.type==='heal' || ev.type==='cleansed' || ev.type==='resourceRestored' || ev.type==='statusExtended')) {
+      if (this.supportField && (ev.type==='heal' || ev.type==='cleansed' || ev.type==='resourceRestored' || ev.type==='threatRaised' || ev.type==='statusExtended')) {
         const field=this.supportField;
         if (ev.abilityId===field.zone.abilityId && ev.srcId===field.zone.ownerId && ev.castId===field.cast?.id) {
           ev.pulseIndex=field.index;
@@ -1125,6 +1126,7 @@ export class World implements IWorld {
   }
 
   resetHostile(hostile: Entity, healToFull = false): void {
+    clearFlow(hostile);
     this.endFixation(hostile);
     if(hostile.summonWarnings)hostile.summonWarnings=[];
     if (hostile.traits?.length) {
@@ -1177,12 +1179,14 @@ export class World implements IWorld {
     if (!opts.force && !kickWindow(e, st?.def)) return false;
     const lockout = opts.lockout ?? (opts.force ? 0 : INTERRUPT_LOCKOUT);
     if (st && lockout > 0) st.lockout = Math.max(st.lockout, lockout);
+    clearFlow(e);
     this.emit({ type: 'interrupted', id: e.id, abilityId: a.abilityId, byId: opts.byId ?? null, castId: a.castId });
     this.endAction(e);
     return true;
   }
 
   kill(e: Entity, killerId: number | null = null): void {
+    clearFlow(e);
     if (!e.alive) return;
     this.clearFixationsFor(e);
     this.gear.killed(e);e.alive = false;

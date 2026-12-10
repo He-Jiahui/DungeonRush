@@ -15,7 +15,8 @@
   "visual": {
     "release": "slam",
     "impact": "spark",
-    "anim": "slam"
+    "anim": "slam",
+    "color": 12416839
   },
   "source": {
     "family": "hand",
@@ -36,6 +37,7 @@
         },
         "duration": 10,
         "interval": 0.5,
+        "supportPulse": true,
         "onTick": [
           {
             "type": "status",
@@ -45,8 +47,12 @@
             "status": "st.tank.standard"
           },
           {
-            "type": "custom",
-            "id": "tank.bannerThreat"
+            "type": "raiseThreat",
+            "shape": {
+              "kind": "circle",
+              "radius": 7
+            },
+            "amount": 10
           }
         ]
       }
@@ -65,6 +71,25 @@
       "speed": 1,
       "yaw": 0,
       "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "settle",
+      "kind": "fx",
+      "asset": "accent/physical",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0.06,
+      "duration": 0.41,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.831,
       "offset": [
         0,
         0,

@@ -18,7 +18,8 @@
   },
   "visual": {
     "release": "bolt_cast",
-    "impact": "spark"
+    "impact": "spark",
+    "color": 5881577
   },
   "source": {
     "family": "shots",
@@ -77,7 +78,7 @@
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.7,
+      "scale": 0.752,
       "offset": [
         0,
         0,
@@ -107,18 +108,37 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/frost",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.662,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 1.374,
       "offset": [
         0,
         0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "afterglow",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0.1,
+      "duration": 0.3,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 1.464,
+      "offset": [
+        0,
+        -0.5,
         0
       ],
       "blend": 0

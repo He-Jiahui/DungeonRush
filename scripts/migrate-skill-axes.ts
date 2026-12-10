@@ -12,9 +12,11 @@ for (const def of all) {
   const file = `src/data/skill-axes/${def.id}.json`;
   if (existsSync(file)) continue;
   const look = deriveLook(def.id, def);
+  const {id,name,description,cooldown,castTime,recovery,range,targeting,channel,motion,vfx,effects,channelEffects,timedEffects,flows,...rest}=def;
   const data = {
     version: 1,
     id: def.id,
+    rules:{name,description,cooldown,...rest},range,targeting,
     windup: def.castTime,
     recovery: def.recovery,
     channel: def.channel,

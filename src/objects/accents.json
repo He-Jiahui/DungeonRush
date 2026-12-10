@@ -1,0 +1,632 @@
+{
+  "accent/frost": {
+    "version": 1,
+    "kind": "fx",
+    "id": "accent/frost",
+    "name": "冰晶飞屑",
+    "duration": 0.16,
+    "loop": false,
+    "tail": 0.47,
+    "tint": "#ffffff",
+    "opacity": 0.86,
+    "brightness": 1,
+    "frames": [
+      {
+        "t": 0,
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      }
+    ],
+    "layers": [
+      {
+        "asset": "particles",
+        "at": 0,
+        "duration": 0.16,
+        "trim": 0,
+        "speed": 1,
+        "emitter": {
+          "rate": 10,
+          "burst": 10,
+          "life": 0.47,
+          "velocity": [
+            0,
+            1.1,
+            0
+          ],
+          "spread": 3.5,
+          "gravity": -5,
+          "texture": "",
+          "curve": [
+            {
+              "t": 0,
+              "color": "#edffff",
+              "size": 0.16,
+              "alpha": 0.95
+            },
+            {
+              "t": 0.21,
+              "color": "#edffff",
+              "size": 0.1,
+              "alpha": 0.88
+            },
+            {
+              "t": 1,
+              "color": "#59bee9",
+              "size": 0.025,
+              "alpha": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "accent/fire": {
+    "version": 1,
+    "kind": "fx",
+    "id": "accent/fire",
+    "name": "余烬与火星",
+    "duration": 0.16,
+    "loop": false,
+    "tail": 0.52,
+    "tint": "#ffffff",
+    "opacity": 0.86,
+    "brightness": 1,
+    "frames": [
+      {
+        "t": 0,
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      }
+    ],
+    "layers": [
+      {
+        "asset": "particles",
+        "at": 0,
+        "duration": 0.16,
+        "trim": 0,
+        "speed": 1,
+        "emitter": {
+          "rate": 10,
+          "burst": 9,
+          "life": 0.52,
+          "velocity": [
+            0,
+            1.7,
+            0
+          ],
+          "spread": 2.1,
+          "gravity": -1,
+          "texture": "",
+          "curve": [
+            {
+              "t": 0,
+              "color": "#fff1a9",
+              "size": 0.16,
+              "alpha": 0.95
+            },
+            {
+              "t": 0.21,
+              "color": "#fff1a9",
+              "size": 0.1,
+              "alpha": 0.88
+            },
+            {
+              "t": 1,
+              "color": "#ee5922",
+              "size": 0.025,
+              "alpha": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "accent/storm": {
+    "version": 1,
+    "kind": "fx",
+    "id": "accent/storm",
+    "name": "瞬时电火花",
+    "duration": 0.16,
+    "loop": false,
+    "tail": 0.22,
+    "tint": "#ffffff",
+    "opacity": 0.86,
+    "brightness": 1,
+    "frames": [
+      {
+        "t": 0,
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      }
+    ],
+    "layers": [
+      {
+        "asset": "particles",
+        "at": 0,
+        "duration": 0.16,
+        "trim": 0,
+        "speed": 1,
+        "emitter": {
+          "rate": 10,
+          "burst": 7,
+          "life": 0.22,
+          "velocity": [
+            0,
+            0.6,
+            0
+          ],
+          "spread": 5.8,
+          "gravity": -3,
+          "texture": "",
+          "curve": [
+            {
+              "t": 0,
+              "color": "#e3faff",
+              "size": 0.16,
+              "alpha": 0.95
+            },
+            {
+              "t": 0.21,
+              "color": "#e3faff",
+              "size": 0.1,
+              "alpha": 0.88
+            },
+            {
+              "t": 1,
+              "color": "#707dff",
+              "size": 0.025,
+              "alpha": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "accent/physical": {
+    "version": 1,
+    "kind": "fx",
+    "id": "accent/physical",
+    "name": "金属撞击火星",
+    "duration": 0.16,
+    "loop": false,
+    "tail": 0.25,
+    "tint": "#ffffff",
+    "opacity": 0.86,
+    "brightness": 1,
+    "frames": [
+      {
+        "t": 0,
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      }
+    ],
+    "layers": [
+      {
+        "asset": "particles",
+        "at": 0,
+        "duration": 0.16,
+        "trim": 0,
+        "speed": 1,
+        "emitter": {
+          "rate": 10,
+          "burst": 7,
+          "life": 0.25,
+          "velocity": [
+            0,
+            1.4,
+            0
+          ],
+          "spread": 3.2,
+          "gravity": -7,
+          "texture": "",
+          "curve": [
+            {
+              "t": 0,
+              "color": "#fff2b2",
+              "size": 0.16,
+              "alpha": 0.95
+            },
+            {
+              "t": 0.21,
+              "color": "#fff2b2",
+              "size": 0.1,
+              "alpha": 0.88
+            },
+            {
+              "t": 1,
+              "color": "#bd7747",
+              "size": 0.025,
+              "alpha": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "accent/shadow": {
+    "version": 1,
+    "kind": "fx",
+    "id": "accent/shadow",
+    "name": "暗影逸散",
+    "duration": 0.16,
+    "loop": false,
+    "tail": 0.53,
+    "tint": "#ffffff",
+    "opacity": 0.86,
+    "brightness": 1,
+    "frames": [
+      {
+        "t": 0,
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      }
+    ],
+    "layers": [
+      {
+        "asset": "particles",
+        "at": 0,
+        "duration": 0.16,
+        "trim": 0,
+        "speed": 1,
+        "emitter": {
+          "rate": 10,
+          "burst": 6,
+          "life": 0.53,
+          "velocity": [
+            0,
+            0.7,
+            0
+          ],
+          "spread": 1.9,
+          "gravity": 0.8,
+          "texture": "",
+          "curve": [
+            {
+              "t": 0,
+              "color": "#ead4ff",
+              "size": 0.16,
+              "alpha": 0.95
+            },
+            {
+              "t": 0.21,
+              "color": "#ead4ff",
+              "size": 0.1,
+              "alpha": 0.88
+            },
+            {
+              "t": 1,
+              "color": "#8560bb",
+              "size": 0.025,
+              "alpha": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "accent/nature": {
+    "version": 1,
+    "kind": "fx",
+    "id": "accent/nature",
+    "name": "翠叶飞散",
+    "duration": 0.16,
+    "loop": false,
+    "tail": 0.58,
+    "tint": "#ffffff",
+    "opacity": 0.86,
+    "brightness": 1,
+    "frames": [
+      {
+        "t": 0,
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      }
+    ],
+    "layers": [
+      {
+        "asset": "particles",
+        "at": 0,
+        "duration": 0.16,
+        "trim": 0,
+        "speed": 1,
+        "emitter": {
+          "rate": 10,
+          "burst": 8,
+          "life": 0.58,
+          "velocity": [
+            0,
+            1.2,
+            0
+          ],
+          "spread": 2.1,
+          "gravity": -1.8,
+          "texture": "",
+          "curve": [
+            {
+              "t": 0,
+              "color": "#effab4",
+              "size": 0.16,
+              "alpha": 0.95
+            },
+            {
+              "t": 0.21,
+              "color": "#effab4",
+              "size": 0.1,
+              "alpha": 0.88
+            },
+            {
+              "t": 1,
+              "color": "#84bd52",
+              "size": 0.025,
+              "alpha": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "accent/arcane": {
+    "version": 1,
+    "kind": "fx",
+    "id": "accent/arcane",
+    "name": "奥术碎光",
+    "duration": 0.16,
+    "loop": false,
+    "tail": 0.42,
+    "tint": "#ffffff",
+    "opacity": 0.86,
+    "brightness": 1,
+    "frames": [
+      {
+        "t": 0,
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      }
+    ],
+    "layers": [
+      {
+        "asset": "particles",
+        "at": 0,
+        "duration": 0.16,
+        "trim": 0,
+        "speed": 1,
+        "emitter": {
+          "rate": 10,
+          "burst": 8,
+          "life": 0.42,
+          "velocity": [
+            0,
+            1,
+            0
+          ],
+          "spread": 2.8,
+          "gravity": -1,
+          "texture": "",
+          "curve": [
+            {
+              "t": 0,
+              "color": "#f7d5ff",
+              "size": 0.16,
+              "alpha": 0.95
+            },
+            {
+              "t": 0.21,
+              "color": "#f7d5ff",
+              "size": 0.1,
+              "alpha": 0.88
+            },
+            {
+              "t": 1,
+              "color": "#9377e9",
+              "size": 0.025,
+              "alpha": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "accent/holy": {
+    "version": 1,
+    "kind": "fx",
+    "id": "accent/holy",
+    "name": "圣光微尘",
+    "duration": 0.16,
+    "loop": false,
+    "tail": 0.48,
+    "tint": "#ffffff",
+    "opacity": 0.86,
+    "brightness": 1,
+    "frames": [
+      {
+        "t": 0,
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      }
+    ],
+    "layers": [
+      {
+        "asset": "particles",
+        "at": 0,
+        "duration": 0.16,
+        "trim": 0,
+        "speed": 1,
+        "emitter": {
+          "rate": 10,
+          "burst": 7,
+          "life": 0.48,
+          "velocity": [
+            0,
+            0.95,
+            0
+          ],
+          "spread": 2.1,
+          "gravity": -0.4,
+          "texture": "",
+          "curve": [
+            {
+              "t": 0,
+              "color": "#fff6cb",
+              "size": 0.16,
+              "alpha": 0.95
+            },
+            {
+              "t": 0.21,
+              "color": "#fff6cb",
+              "size": 0.1,
+              "alpha": 0.88
+            },
+            {
+              "t": 1,
+              "color": "#e4bf60",
+              "size": 0.025,
+              "alpha": 0
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "accent/mend": {
+    "version": 1,
+    "kind": "fx",
+    "id": "accent/mend",
+    "name": "治愈流萤",
+    "duration": 0.16,
+    "loop": false,
+    "tail": 0.59,
+    "tint": "#ffffff",
+    "opacity": 0.86,
+    "brightness": 1,
+    "frames": [
+      {
+        "t": 0,
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": 1
+      }
+    ],
+    "layers": [
+      {
+        "asset": "particles",
+        "at": 0,
+        "duration": 0.16,
+        "trim": 0,
+        "speed": 1,
+        "emitter": {
+          "rate": 10,
+          "burst": 8,
+          "life": 0.59,
+          "velocity": [
+            0,
+            1.25,
+            0
+          ],
+          "spread": 1.8,
+          "gravity": 0.3,
+          "texture": "",
+          "curve": [
+            {
+              "t": 0,
+              "color": "#e0ffeb",
+              "size": 0.16,
+              "alpha": 0.95
+            },
+            {
+              "t": 0.21,
+              "color": "#e0ffeb",
+              "size": 0.1,
+              "alpha": 0.88
+            },
+            {
+              "t": 1,
+              "color": "#46cda4",
+              "size": 0.025,
+              "alpha": 0
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

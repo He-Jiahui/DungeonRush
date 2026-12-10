@@ -6,7 +6,8 @@
   "visual": {
     "cast": "charge_glow",
     "impact": "holy",
-    "anim": "shoot"
+    "anim": "shoot",
+    "color": 9664489
   },
   "source": null,
   "events": [
@@ -47,7 +48,7 @@
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.53,
+      "scale": 0.574,
       "offset": [
         0,
         0,
@@ -77,15 +78,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/arcane",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.522,
       "trim": 0,
-      "speed": 1,
+      "speed": 1.12,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 0.838,
       "offset": [
         0,
         0,

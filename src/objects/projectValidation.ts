@@ -8,11 +8,12 @@ export function validateProject(config: ProjectConfig) {
   if (!config || config.version !== 1 || !Array.isArray(config.axes) || !Array.isArray(config.objects))
     throw Error('项目格式无效');
   const ids = new Set(nativeRows.map((a) => a.id));
+  const extraIds=new Set(config.objects.filter(o=>o?.kind==='skill').map(o=>o.id));
   const fx = new Set(config.objects.filter((o) => o?.kind === 'fx').map((o) => o.id));
   for (const axis of config.axes) {
     if (!ids.delete(axis?.id)) throw Error('重复或未知的基础技能 ' + axis?.id);
     try {
-      validateAxis(axis, { ids: new Set([axis.id]), fx });
+      validateAxis(axis, { ids: extraIds, fx });
     } catch (e) {
       throw Error(axis.id + ' · ' + (e as Error).message);
     }

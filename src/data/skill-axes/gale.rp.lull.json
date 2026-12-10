@@ -14,7 +14,8 @@
   },
   "visual": {
     "release": "lightning",
-    "impact": "spark"
+    "impact": "spark",
+    "color": 6937544
   },
   "source": {
     "family": "shots2",
@@ -27,29 +28,32 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "heal",
-        "shape": {
-          "kind": "circle",
-          "radius": 12,
-          "at": "self"
-        },
-        "amount": {
-          "power": 0.4
-        }
-      }
-    },
-    {
-      "key": "release-2",
-      "phase": "release",
-      "at": 0,
-      "effect": {
-        "type": "status",
-        "status": "st.gale.lull",
-        "shape": {
-          "kind": "circle",
-          "radius": 12,
-          "at": "self"
-        }
+        "type": "pulseWave",
+        "at": "self",
+        "radius": 12,
+        "speed": 16,
+        "style": "mend",
+        "affects": "allies",
+        "effects": [
+          {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.4
+            },
+            "affects": "allies"
+          },
+          {
+            "type": "status",
+            "status": "st.gale.lull",
+            "shape": {
+              "kind": "target"
+            },
+            "affects": "allies"
+          }
+        ]
       }
     }
   ],
@@ -59,7 +63,7 @@
       "kind": "fx",
       "asset": "ring",
       "trigger": "release",
-      "anchor": "target",
+      "anchor": "caster",
       "at": 0,
       "duration": 0.25,
       "trim": 0,
@@ -76,15 +80,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "ring",
+      "asset": "accent/mend",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.75,
       "trim": 0,
-      "speed": 1,
+      "speed": 0.96,
       "yaw": 0,
-      "scale": 0.52,
+      "scale": 0.948,
       "offset": [
         0,
         0,
@@ -123,5 +127,6 @@
       ],
       "window": 4
     }
-  ]
+  ],
+  "sourceGain": 0
 }

@@ -28,20 +28,29 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "damage",
-        "amount": {
-          "power": 0.4
-        },
-        "shape": {
-          "kind": "circle",
-          "radius": 6
-        },
-        "threatMult": 3,
-        "onHit": [
+        "type": "pulseWave",
+        "at": "self",
+        "radius": 6,
+        "speed": 14,
+        "style": "radiance",
+        "affects": "enemies",
+        "effects": [
           {
-            "type": "status",
-            "affects": "self",
-            "status": "st.pal.guard"
+            "type": "damage",
+            "amount": {
+              "power": 0.4
+            },
+            "shape": {
+              "kind": "target"
+            },
+            "threatMult": 3,
+            "onHit": [
+              {
+                "type": "status",
+                "affects": "self",
+                "status": "st.pal.guard"
+              }
+            ]
           }
         ]
       }
@@ -55,11 +64,11 @@
       "trigger": "release",
       "anchor": "weapon",
       "at": 0,
-      "duration": 0.25,
+      "duration": 0.18,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.57,
+      "scale": 1.16,
       "offset": [
         0,
         0,
@@ -70,15 +79,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/holy",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.64,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 0.854,
       "offset": [
         0,
         0,
@@ -116,5 +125,6 @@
       ],
       "window": 4
     }
-  ]
+  ],
+  "sourceGain": 0
 }

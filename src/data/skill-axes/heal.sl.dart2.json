@@ -14,7 +14,8 @@
   },
   "visual": {
     "release": "hallow",
-    "impact": "spark"
+    "impact": "spark",
+    "color": 14991200
   },
   "source": {
     "family": "extended",
@@ -96,7 +97,7 @@
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.53,
+      "scale": 0.542,
       "offset": [
         0,
         0,
@@ -126,15 +127,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/holy",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.576,
       "trim": 0,
-      "speed": 1,
+      "speed": 1.12,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 0.851,
       "offset": [
         0,
         0,

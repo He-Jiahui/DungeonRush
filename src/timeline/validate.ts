@@ -53,11 +53,24 @@ export function validateAxis(
     }
     throw Error('缺少必要字段');
   }
-  for(const flow of a.flows??[]){
-    if(!flow.name.trim()||!flow.owner.trim()||flow.steps[0]!==a.id||flow.window<=0||flow.window>120||flow.steps.length>32||flow.phase!==undefined&&(!Number.isInteger(flow.phase)||flow.phase<1))throw Error(`连招 ${flow.name} 的起手、阶段或窗口无效`);
-    for(const id of flow.steps)if(!axes.has(id)&&!others?.ids.has(id))throw Error(`连招 ${flow.name} 找不到技能 ${id}`);
+  for (const flow of a.flows ?? []) {
+    if (
+      !flow.name.trim() ||
+      !flow.owner.trim() ||
+      flow.steps[0] !== a.id ||
+      flow.window <= 0 ||
+      flow.window > 120 ||
+      flow.steps.length > 32 ||
+      (flow.phase !== undefined && (!Number.isInteger(flow.phase) || flow.phase < 1))
+    )
+      throw Error(`连招 ${flow.name} 的起手、阶段或窗口无效`);
+    for (const id of flow.steps)
+      if (!axes.has(id) && !others?.ids.has(id)) throw Error(`连招 ${flow.name} 找不到技能 ${id}`);
   }
-  if(a.rules&&(a.rules.cooldown<0||(a.rules.cost??0)<0||(a.rules.charges??1)<1))throw Error('技能冷却、消耗或充能无效');
+  if (a.rules && (a.rules.cooldown < 0 || (a.rules.cost ?? 0) < 0 || (a.rules.charges ?? 1) < 1))
+    throw Error('技能冷却、消耗或充能无效');
+  if (a.sourceGain !== undefined && (a.sourceGain < 0 || a.sourceGain > 1))
+    throw Error('原作演出强度须在 0 到 1 之间');
   if (a.windup < 0 || a.recovery < 0 || (a.channel && (a.channel.interval <= 0 || a.channel.duration <= 0)))
     throw Error('前后摇或引导间隔无效');
   if (a.source && !spells.has(a.source.family + '/' + a.source.key)) throw Error('完整法术素材不存在');
@@ -68,13 +81,26 @@ export function validateAxis(
       [a.motion.link, a.motion.dodge].some((v) => v < 0 || v > a.recovery * 60 + 1e-6) ||
       a.motion.buffer < 0)
   )
-    throw Error('?????????????????');
+    throw Error('连击、闪避或动作接触点超出有效区间');
   const keys = new Set<string>();
   for (const v of [...a.events, ...a.clips]) {
     if (!v.key || keys.has(v.key) || v.at < 0) throw Error(`片段 ${v.key} 的标识或时间无效`);
     keys.add(v.key);
   }
   function effectRules(e: import('../core/types').EffectDef, key: string) {
+    if (
+      e.type === 'chain' &&
+      (!Number.isInteger(e.count) ||
+        e.count < 1 ||
+        e.count > 64 ||
+        e.range <= 0 ||
+        (e.hopTime ?? 0) < 0 ||
+        (e.falloff ?? 1) < 0 ||
+        (e.falloff ?? 1) > 1)
+    )
+      throw Error(key + ' 连锁参数无效');
+    if (e.type === 'pulseWave' && (e.speed <= 0 || e.radius <= 0 || e.radius / e.speed > 60))
+      throw Error(key + ' 波速或半径无效');
     if (e.selectAt && e.selectAt.range < 0) throw Error(key + ' 选点距离无效');
     if (e.type === 'scatter') {
       if (

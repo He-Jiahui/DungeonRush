@@ -14,7 +14,8 @@
   },
   "visual": {
     "release": "lightning",
-    "impact": "spark"
+    "impact": "spark",
+    "color": 7372287
   },
   "source": {
     "family": "ext",
@@ -27,8 +28,60 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "gale.overcharge"
+        "type": "detonateZone",
+        "abilities": [
+          "gale.post",
+          "gale.ult",
+          "gale.rp.ult",
+          "gale.rp.post",
+          "gale.rp.spring",
+          "gale.gw.warpost"
+        ],
+        "burst": {
+          "type": "damage",
+          "amount": {
+            "power": 1.5
+          },
+          "shape": {
+            "kind": "circle",
+            "at": "aim",
+            "radius": 6
+          },
+          "onHit": [
+            {
+              "type": "detonate",
+              "shape": {
+                "kind": "target"
+              },
+              "primers": [
+                "shock"
+              ],
+              "refund": 0,
+              "bonus": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 0.8
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "fallback": {
+          "type": "damage",
+          "amount": {
+            "power": 0.9
+          },
+          "shape": {
+            "kind": "circle",
+            "at": "aim",
+            "radius": 3
+          }
+        }
       }
     }
   ],
@@ -45,6 +98,25 @@
       "speed": 1,
       "yaw": 0,
       "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "settle",
+      "kind": "fx",
+      "asset": "accent/storm",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0.06,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.947,
       "offset": [
         0,
         0,

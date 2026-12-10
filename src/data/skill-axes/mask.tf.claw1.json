@@ -14,7 +14,8 @@
   },
   "visual": {
     "release": "slash_arc",
-    "impact": "spark"
+    "impact": "spark",
+    "color": 8699218
   },
   "source": {
     "family": "ext",
@@ -87,7 +88,7 @@
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.53,
+      "scale": 0.539,
       "offset": [
         0,
         0,
@@ -102,11 +103,11 @@
       "trigger": "release",
       "anchor": "weapon",
       "at": 0,
-      "duration": 0.35,
+      "duration": 0.252,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.57,
+      "scale": 0.92,
       "offset": [
         0,
         0,
@@ -117,15 +118,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/nature",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.666,
       "trim": 0,
-      "speed": 1,
+      "speed": 1.12,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 0.806,
       "offset": [
         0,
         0,

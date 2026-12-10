@@ -1,4 +1,4 @@
-import {activeProject} from '../objects/project';
+import { activeProject } from '../objects/project';
 import rows from '../data/skill-axes';
 import type { AbilityDef, ActionState, EffectDef, VfxSpec } from '../core/types';
 import type { WeaponAction } from '../core/weaponAction';
@@ -28,10 +28,36 @@ export interface AxisClip {
   blend: number;
   transition?: 'linear' | 'smooth';
 }
-export type SkillRules=Pick<AbilityDef,'name'|'description'|'cooldown'> & Partial<Pick<AbilityDef,'icon'|'school'|'charges'|'cost'|'gain'|'moveMult'|'tracking'|'interruptible'|'telegraph'|'tags'|'sfx'|'comboNext'|'comboWindow'|'cancelsRecovery'|'cancelsWindup'|'feel'|'pattern'|'severity'|'circuit'|'hudTags'>>;
+export type SkillRules = Pick<AbilityDef, 'name' | 'description' | 'cooldown'> &
+  Partial<
+    Pick<
+      AbilityDef,
+      | 'icon'
+      | 'school'
+      | 'charges'
+      | 'cost'
+      | 'gain'
+      | 'moveMult'
+      | 'tracking'
+      | 'interruptible'
+      | 'telegraph'
+      | 'tags'
+      | 'sfx'
+      | 'comboNext'
+      | 'comboWindow'
+      | 'cancelsRecovery'
+      | 'cancelsWindup'
+      | 'feel'
+      | 'pattern'
+      | 'severity'
+      | 'circuit'
+      | 'hudTags'
+    >
+  >;
 export interface SkillAxis {
-  rules?:SkillRules;
-  flows?:import('./flows').SkillFlow[];
+  sourceGain?: number;
+  rules?: SkillRules;
+  flows?: import('./flows').SkillFlow[];
   targeting?: AbilityDef['targeting'];
   range?: number;
   version: 1;
@@ -46,7 +72,10 @@ export interface SkillAxis {
   clips: AxisClip[];
 }
 export const axes = new Map(rows.map((axis) => [axis.id, axis]));
-for(const axis of activeProject.axes)axes.set(axis.id,axis);
+for (const axis of activeProject.axes) {
+  const base = axes.get(axis.id);
+  axes.set(axis.id, { ...axis, rules: axis.rules ?? base?.rules, flows: axis.flows ?? base?.flows });
+}
 export const effectKeys = new WeakMap<object, string>();
 export function applyAxis(def: AbilityDef, axis = axes.get(def.id)): AbilityDef {
   if (!axis) return def;
@@ -62,7 +91,7 @@ export function applyAxis(def: AbilityDef, axis = axes.get(def.id)): AbilityDef 
   return {
     ...def,
     ...axis.rules,
-    flows:axis.flows,
+    flows: axis.flows,
     ...(axis.targeting ? { targeting: axis.targeting } : {}),
     ...(axis.range !== undefined ? { range: axis.range } : {}),
     castTime: axis.windup,

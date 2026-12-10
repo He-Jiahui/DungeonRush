@@ -66,7 +66,7 @@ export function checkObjects(rows: GameObject[]) {
         }
         continue;
       }
-      const child = map.get('fx/' + l.asset);
+      const child = map.get('fx/' + l.asset)??fxObject(l.asset);
       if (child?.kind === 'fx') fx(child, next);
       else if (!(l.asset.replace(/^native:/, '') in captured || l.asset.replace(/^native:/, '') in partTimes))
         throw Error('找不到特效 ' + l.asset);
@@ -88,7 +88,7 @@ export function checkObjects(rows: GameObject[]) {
     if (o.kind === 'skill') {
       if (!hasAbility(o.base) || o.axis.id !== o.id) throw Error('技能模板或轴 ID 无效');
       validateAxis(o.axis, {
-        ids: new Set([o.id]),
+        ids: new Set([...map.values()].filter(item=>item.kind==='skill').map(item=>item.id)),
         fx: new Set([...map.values()].filter((x) => x.kind === 'fx').map((x) => x.id)),
       });
     }
@@ -112,6 +112,7 @@ export function dependencyPack(root: GameObject) {
       child('unit', o.model);
     } else {
       o.axis.clips.forEach((c) => child('fx', c.asset));
+      for(const f of o.axis.flows??[])for(const id of f.steps)child('skill',id);
       const walk = (v: unknown) => {
         if (!v || typeof v !== 'object') return;
         if ('impactFx' in v && typeof v.impactFx === 'string') child('fx', v.impactFx);

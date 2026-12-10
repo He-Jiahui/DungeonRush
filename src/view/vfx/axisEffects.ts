@@ -1,3 +1,5 @@
+import type {ClarityGovernor} from '../clarity';
+import {PropagationLayer} from './propagationLayer';
 import { AuthoredParticles, expandFx, placeLeaf, type Leaf } from '../../objects/render';
 import { fxObject, sourceDuration } from '../../objects/catalog';
 import * as THREE from 'three';
@@ -26,6 +28,7 @@ interface Cue {
   color: number;
 }
 export class AxisEffects {
+  private propagation:PropagationLayer;
   private cues: Cue[] = [];
   private pools?: Record<keyof typeof parts, MeshPool>;
   private restored?: WorldView['restoredCasts'];
@@ -34,8 +37,10 @@ export class AxisEffects {
     private d: FxDeps,
     private source: ReferenceCasts,
     private floor: (x: number, z: number) => number,
-  ) {}
+    private clarity?:ClarityGovernor,
+  ) {this.propagation=new PropagationLayer(d.parent,floor);}
   handle(e: SimEvent, w: WorldView, age = 0, only?: string, preview?: AxisClip[]) {
+    if(e.type==='skillLink'||e.type==='skillWave'){this.propagation.handle(e,!!this.d.settings().reduceFlash);return;}
     if (e.type === 'objectFx') {
       const clip: AxisClip = {
         key: 'impact',
@@ -90,7 +95,7 @@ export class AxisEffects {
     if (!id) return;
     const axis = axes.get(id);
     let clips = preview ?? axis?.clips;
-    if (!preview && axis?.source && e.type === 'abilityRelease') {
+    if (!preview && axis?.source && axis.sourceGain!==0 && e.type === 'abilityRelease') {
       const asset = axis.source.family + '/' + axis.source.key;
       if (fxObject(asset))
         clips = [
@@ -184,6 +189,7 @@ export class AxisEffects {
     out.z += offset[2] * c - offset[0] * s;
   }
   update(dt: number, w: WorldView, player: number) {
+    this.propagation.update(dt);
     if (w.restoredCasts && this.restored !== w.restoredCasts) {
       this.filterCues(() => false);
       this.source.clearAuthoredLayers();
@@ -191,6 +197,8 @@ export class AxisEffects {
       for (const r of this.restored) if (r.clipKey) this.handle(r.event, w, r.age, r.clipKey);
     }
     for (const pool of Object.values(this.pools ?? {})) pool.begin();
+    const settings=this.d.settings(),quota=settings.fxDensity==='essential'?8:settings.quality==='low'?14:30;
+    let emitted=0;
     for (const q of this.cues) {
       const { clip } = q;
       if (q.shot !== undefined && !w.projectiles.some((p) => p.id === q.shot)) {
@@ -199,6 +207,13 @@ export class AxisEffects {
       }
       if (q.age >= 0 && q.age < clip.duration) {
         this.position(q, w, this.pos);
+        const ally=q.actor!==player&&w.getEntity(q.actor)?.team==='party';
+        const warning=this.clarity?.overlap(this.pos,.5)??2;
+        const secondary=clip.key==='afterglow'||clip.key==='settle';
+        const attenuation=(warning===0?.34:warning===1?.65:1)*(ally?.65:1)*(settings.reduceFlash?.55:1);
+        if((secondary && (warning===0||settings.fxDensity==='essential')) || (q.leaf.emitter&&emitted>=quota)){
+          if(q.particles)q.particles.group.visible=false;q.age+=dt;continue;
+        }
         const yaw = q.yaw + (clip.yaw * Math.PI) / 180;
         const source = spells.get(clip.asset);
         if (q.leaf.emitter) {
@@ -206,7 +221,8 @@ export class AxisEffects {
             q.particles = new AuthoredParticles(q.leaf.emitter, q.cast ?? q.actor);
             this.d.parent.add(q.particles.group);
           }
-          const g = q.particles.group;
+          emitted++;
+          const g = q.particles.group;g.visible=true;
           g.position.copy(this.pos);
           g.rotation.set(0, yaw, 0);
           g.scale.setScalar(clip.scale);
@@ -215,7 +231,7 @@ export class AxisEffects {
             q.age * clip.speed + clip.trim,
             Math.max(0, clip.duration * clip.speed + clip.trim - q.leaf.emitter.life),
             q.tint,
-            q.gain,
+            q.gain*attenuation,
           );
         } else if (source && !q.launched) {
           q.launched = true;
@@ -249,14 +265,14 @@ export class AxisEffects {
               },
             },
           );
-        } else if (clip.asset in parts) this.draw(q, yaw);
+        } else if (clip.asset in parts) this.draw(q, yaw,attenuation);
       }
       q.age += dt;
     }
     this.filterCues((q) => q.age < q.clip.duration);
     for (const pool of Object.values(this.pools ?? {})) pool.end();
   }
-  private draw(q: Cue, yaw: number) {
+  private draw(q: Cue, yaw: number,gain:number) {
     const { parent, time } = this.d;
     this.pools ??= {
       slash: arcPool(parent, 12, time),
@@ -274,7 +290,7 @@ export class AxisEffects {
     mesh.position.copy(this.pos);
     mesh.rotation.set(0, yaw, 0);
     mesh.scale.setScalar(k);
-    u.uColor.value.setHex(q.color).multiply(q.tint).multiplyScalar(q.gain);
+    u.uColor.value.setHex(q.color).multiply(q.tint).multiplyScalar(q.gain*gain);
     if (u.uAlpha) u.uAlpha.value = (1 - t * 0.8) * (this.d.settings().reduceFlash ? 0.4 : 0.9);
     switch (q.clip.asset) {
       case 'slash':
@@ -308,6 +324,7 @@ export class AxisEffects {
     });
   }
   reset() {
+    this.propagation.reset();
     this.filterCues(() => false);
     this.restored = undefined;
     for (const pool of Object.values(this.pools ?? {})) {

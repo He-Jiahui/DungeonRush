@@ -1,3 +1,4 @@
+import {flowRelease} from '../timeline/flows';
 import { consumeTrapReadiness } from './followups';
 import {callCandidate} from './gathering';
 import {lockSelections} from './skillPlacement';
@@ -319,6 +320,7 @@ function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
   // at the last origin shown to players, even if the caster has since been nudged sideways.
   if (e.team === 'hostile' && (a.telegraph?.kind === 'cone' || a.telegraph?.kind === 'line'))
     context.origin = { ...a.telegraph.pos };
+  flowRelease(w,e,def);
   w.emit({
     type: 'abilityRelease', id: e.id, abilityId: def.id, yaw: a.yaw, pos: { ...context.origin },
     aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, feel: def.feel ?? 'small',

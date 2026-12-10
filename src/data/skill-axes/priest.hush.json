@@ -80,7 +80,7 @@
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.53,
+      "scale": 0.541,
       "offset": [
         0,
         0,
@@ -110,15 +110,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/holy",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.64,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 1.143,
       "offset": [
         0,
         0,

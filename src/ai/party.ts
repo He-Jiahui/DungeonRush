@@ -10,6 +10,7 @@
  *   ├─ combat    role logic (tank / dps rotations; healer picks via a utility selector with commitment)
  *   └─ travel    companions follow in formation; autoplay walks to the run objective or explores
  */
+import {suggestedSteps} from '../timeline/flows';
 import {stationFor} from './stations';
 import {tankBearing,wedgesFor} from './wedges';
 import {pointInShape} from '../core/math';
@@ -679,7 +680,9 @@ function tryRotation(bb: PartyBB, target: Entity, allowMobility: boolean): boole
   if (!primed) {
     for (const k of kit.primers) if (usable(k) && !k.mobility && !k.escape && reaches(self, target, k) && aimAt(bb, k, target)) return true;
   }
-  for (const k of kit.damage) {
+  const next=suggestedSteps(world,self);
+  const order=next.length?[...kit.damage.filter(k=>next.includes(k.id)),...kit.damage.filter(k=>!next.includes(k.id))]:kit.damage;
+  for (const k of order) {
     // backward leaps are spent by tryEscape, when something is actually too close
     if (k.mobility || k.escape || k.revive) continue;
     // alone, a taunt is just damage; with a party, single-target taunts stay ready for pick-ups
@@ -949,7 +952,9 @@ function singleHealOrder(bb: PartyBB, ally: Entity): readonly KitAbility[] {
 
 function healOn(bb: PartyBB, list: readonly KitAbility[], ally: Entity): 'fired' | 'moving' | 'none' {
   const { self, world } = bb;
-  for (const k of list) {
+  const next=suggestedSteps(world,self);
+  const order=next.length?[...list.filter(k=>next.includes(k.id)),...list.filter(k=>!next.includes(k.id))]:list;
+  for (const k of order) {
     if (!isReady(world, self, k)) continue;
     if (vdist(self.pos, ally.pos) > k.def.range * 0.9 || !world.lineOfSight(self.pos, ally.pos)) {
       moveTo(bb, ally.pos, k.def.range * 0.6);

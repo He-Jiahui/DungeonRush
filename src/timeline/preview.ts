@@ -1,3 +1,6 @@
+import { effectPayloads } from '../core/effectPayloads';
+import { meta } from '../meta';
+import type { SkillFlow } from './flows';
 import { authored, type UnitObject } from '../objects/catalog';
 import { installContent } from '../content';
 import { allClasses, allEnemies, getAbility, hasAbility } from '../core/registry';
@@ -33,6 +36,12 @@ export function modelFor(id: string) {
 }
 export type Scenario = 'hit' | 'miss' | 'interrupt';
 export class Preview {
+  flow?: SkillFlow;
+  flowState = '';
+  private nextStep = 0;
+  private deadline = 0;
+  private waitingRelease = false;
+  private hostile!: Entity;
   private view = createView();
   private session!: IGameSession;
   private actor!: Entity;
@@ -65,13 +74,21 @@ export class Preview {
   }
   reset() {
     this.dirty = false;
+    this.flowState = '';
+    this.nextStep = 0;
+    this.deadline = 0;
+    this.waitingRelease = false;
+    const route = this.flow;
+    const ownerClass =
+      route && allClasses().find((c) => c.key === route.owner || c.specs?.some((s) => s.id === route.owner));
+    const ownerEnemy = route && allEnemies().find((e) => e.id === route.owner);
     const a = this.axis;
     axes.set(a.id, a);
     const object = authored.get('skill/' + a.id);
     const def = applyAxis(definition(a.id), a),
       cls = this.unit?.player
         ? (this.unit.id as ClassKey)
-        : (players.get(object?.kind === 'skill' ? object.base : a.id) ?? 'tank');
+        : (ownerClass?.key ?? players.get(object?.kind === 'skill' ? object.base : a.id) ?? 'tank');
     // The preview runs in its own page. Cache lookups in the actor graph read the same draft as the simulation.
     Object.assign(definition(a.id), def);
     this.settings = { ...this.settings, quality: this.quality };
@@ -80,6 +97,7 @@ export class Preview {
       {
         dungeonId: 'dg.emberfall',
         classKey: cls,
+        spec: ownerClass?.specs?.find((s) => s.id === route?.owner)?.index,
         role: CLASS_ROLE[cls],
         depth: 1,
         seed: this.seed,
@@ -95,18 +113,53 @@ export class Preview {
     const center = w.layout.rooms.find((r) => r.kind === 'boss')!.center;
     w.teleport(p, w.nearestWalkable(center, p.radius), 0);
     const enemy = w.spawnEnemy(
-      this.unit && !this.unit.player ? this.unit.id : (owners.get(a.id) ?? 'mob.ember.crusher'),
+      this.unit && !this.unit.player
+        ? this.unit.id
+        : (ownerEnemy?.id ?? owners.get(a.id) ?? 'mob.ember.crusher'),
       w.nearestWalkable({ x: p.pos.x, z: p.pos.z + dist }, 0.75),
     );
     enemy.brain = null;
     this.actor = (this.unit ? this.unit.player : players.has(a.id) || object?.kind === 'skill') ? p : enemy;
+    this.hostile = this.actor === p ? enemy : p;
+    if (route) {
+      this.actor.custom.phase = route.phase ?? 1;
+      this.actor.specId = ownerClass ? route.owner : this.actor.specId;
+      this.hostile.stats.maxHp = Math.max(this.hostile.stats.maxHp, this.actor.stats.power * 250);
+      this.hostile.hp = this.hostile.stats.maxHp;
+    }
     this.target = def.targeting === 'ally' ? this.actor : this.actor === p ? enemy : p;
     this.target.hp = Math.max(1, Math.floor(this.target.stats.maxHp * 0.55));
+    const payload = effectPayloads([...(def.effects ?? []), ...(def.channelEffects ?? [])]);
+    if (payload.some((e) => e.type === 'chain' || e.type === 'pulseWave')) {
+      // Stage a diagonal so neighbouring recipients are visible from the player's orbit.
+      for (const [i, cls] of (['healer', 'dps'] as const).entries()) {
+        const z = p.pos.z + 2 + i * 2;
+        const ally = w.spawnPartyMember(
+          meta.buildMemberSpec(newProfile(this.settings), cls, { isPlayer: false, playerRole: 'tank' }),
+          w.nearestWalkable({ x: p.pos.x - 2.4 - i * 1.5, z }, 0.5),
+          0,
+        );
+        ally.brain = null;
+        ally.hp *= 0.42 + i * 0.1;
+        const mob = w.spawnEnemy(
+          'mob.ember.thrall',
+          w.nearestWalkable({ x: p.pos.x + 2.4 + i * 1.4, z: z + 1 }, 0.5),
+        );
+        mob.brain = null;
+      }
+    }
     if (this.actor !== p) w.teleport(enemy, enemy.pos, Math.PI);
     this.actor.abilities = [
       ...this.actor.abilities.filter((x) => x.def.id !== a.id),
       { def, cooldownLeft: 0, lockout: 0, charges: 1 },
     ];
+    if (route)
+      for (const id of route.steps) {
+        if (this.actor.abilities.some((k) => k.def.id === id)) continue;
+        const d = definition(id);
+        this.actor.abilities.push({ def: d, cooldownLeft: 0, lockout: 0, charges: d.charges ?? 1 });
+      }
+    if (route?.trigger === 'wounded' || route?.trigger === 'defend') this.actor.hp *= 0.45;
     this.actor.resource = Math.max(def.cost ?? 0, this.actor.stats.maxResource);
     this.view.setSession(s);
     this.view.resize(this.canvas.parentElement!.clientWidth, this.canvas.parentElement!.clientHeight);
@@ -125,6 +178,11 @@ export class Preview {
     this.events.length = 0;
     w.onEvent((e) => this.record(e));
     this.view.render(1 / 60, 0, 1);
+    if (route) {
+      this.fireStep();
+      this.paintShape();
+      return;
+    }
     const used = w.tryUseAbility(this.actor, a.id, {
       yaw: this.actor.yaw,
       targetId: this.target.id,
@@ -132,6 +190,31 @@ export class Preview {
     });
     if (!used) this.events.push({ frame: 0, type: '施放受限 · ' + w.canUse(this.actor, a.id) });
     this.paintShape();
+  }
+  private fireStep() {
+    const flow = this.flow;
+    if (!flow || this.nextStep >= flow.steps.length || this.waitingRelease || this.flowState.startsWith('停止'))
+      return;
+    const id = flow.steps[this.nextStep],
+      def = this.actor.abilities.find((s) => s.def.id === id)!.def;
+    const target = def.targeting === 'ally' ? this.actor : this.hostile;
+    this.target = target;
+    const w = this.session.world;
+    const aim = { yaw: this.actor.yaw, targetId: target.id, point: { ...target.pos } };
+    if (this.nextStep > 0 && this.frame > this.deadline) {
+      this.flowState = '停止 · 超出续招时限';
+      return;
+    }
+    this.waitingRelease = true;
+    if (!w.tryUseAbility(this.actor, id, aim)) {
+      this.waitingRelease = false;
+      const check = w.canUse(this.actor, id);
+      if (check !== 'busy' && check !== 'locked') {
+        this.flowState = `停止 · ${id} · ${check}`;
+      }
+      return;
+    }
+    if (this.waitingRelease) this.flowState = `第 ${this.nextStep + 1}/${flow.steps.length} 招 · ${id}`;
   }
   paint() {
     if (this.session) this.view.render(0, 0, 1);
@@ -150,11 +233,37 @@ export class Preview {
       'zoneEnd',
       'objectFx',
       'skillCamera',
+      'skillLink',
+      'skillWave',
       'interrupted',
       'abilityEnd',
     ];
-    if (!types.includes(e.type) || ('abilityId' in e && e.abilityId !== this.axis.id)) return;
-    this.events.push({ frame: this.frame, type: e.type, key: e.timelineKey });
+    const flow = this.flow;
+    if (flow && 'id' in e && e.id === this.actor.id) {
+      if (e.type === 'interrupted') {
+        this.flowState = '停止 · 已打断';
+        this.waitingRelease = false;
+      }
+      if (e.type === 'abilityRelease' && flow.steps[this.nextStep] === e.abilityId) {
+        this.nextStep++;
+        this.deadline = this.frame + Math.ceil(flow.window * 60);
+        this.waitingRelease = false;
+        this.flowState =
+          this.nextStep === flow.steps.length
+            ? `已完成 ${this.nextStep} 招`
+            : `已释放 ${this.nextStep}/${flow.steps.length} 招`;
+      }
+    }
+    if (
+      !types.includes(e.type) ||
+      ('abilityId' in e && e.abilityId !== this.axis.id && !(e.abilityId && flow?.steps.includes(e.abilityId)))
+    )
+      return;
+    this.events.push({
+      frame: this.frame,
+      type: e.type,
+      key: flow && 'abilityId' in e ? e.abilityId : e.timelineKey,
+    });
   }
   private paintShape() {
     const entry =
@@ -178,6 +287,7 @@ export class Preview {
       this.frame++;
       if (this.scenario === 'interrupt' && this.frame === Math.max(1, Math.floor(this.axis.windup * 30)))
         this.session.world.interrupt(this.actor, { force: true });
+      if (this.flow) this.fireStep();
       const events = this.session.step();
       this.view.handleEvents(events);
       this.view.render(SIM_DT, SIM_DT, 1);

@@ -18,7 +18,8 @@
   },
   "visual": {
     "release": "hallow",
-    "impact": "spark"
+    "impact": "spark",
+    "color": 8741051
   },
   "source": {
     "family": "shots",
@@ -109,15 +110,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/shadow",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.69,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 1.154,
       "offset": [
         0,
         0,

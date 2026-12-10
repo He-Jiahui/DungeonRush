@@ -100,7 +100,7 @@
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.7,
+      "scale": 0.733,
       "offset": [
         0,
         0,
@@ -130,18 +130,37 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/fire",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.714,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 1.167,
       "offset": [
         0,
         0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "afterglow",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0.1,
+      "duration": 0.3,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 1.517,
+      "offset": [
+        0,
+        -0.5,
         0
       ],
       "blend": 0

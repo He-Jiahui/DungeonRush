@@ -7,7 +7,8 @@
     "cast": "charge_glow",
     "release": "none",
     "impact": "fire",
-    "anim": "shoot"
+    "anim": "shoot",
+    "color": 15620386
   },
   "source": null,
   "events": [
@@ -49,7 +50,7 @@
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.53,
+      "scale": 0.574,
       "offset": [
         0,
         0,
@@ -79,15 +80,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/fire",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.612,
       "trim": 0,
-      "speed": 1,
+      "speed": 1.12,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 0.862,
       "offset": [
         0,
         0,

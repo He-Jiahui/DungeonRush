@@ -2,6 +2,7 @@
  * Brain for boss summons. Delegates to the AI module's generic brain named in brainParams.prefer when it is
  * registered at spawn time, otherwise runs a small built-in chase-and-strike FSM (melee) or keep-range caster.
  */
+import {suggestedSteps} from '../timeline/flows';
 import type { Brain, Entity, IWorld } from '../core/types';
 import { getBrainFactory, hasBrain, registerBrain } from '../core/registry';
 import { vdist, yawTo } from '../core/math';
@@ -30,7 +31,9 @@ class AddBrain implements Brain {
     // ranged adds need a clear shot; otherwise they close in until they have one
     const clear = !this.ranged || world.lineOfSight(self.pos, target.pos);
     let inRange = false;
-    for (const a of self.abilities) {
+    const next=suggestedSteps(world,self);
+    const order=next.length?[...self.abilities].sort((a,b)=>Number(next.includes(b.def.id))-Number(next.includes(a.def.id))):self.abilities;
+    for (const a of order) {
       if (d > a.def.range || !clear) continue;
       inRange = true;
       if (this.wait > 0 || world.canUse(self, a.def.id) !== 'ok') continue;

@@ -6,7 +6,8 @@
   "visual": {
     "cast": "weapon_glow",
     "release": "slam",
-    "anim": "overhead"
+    "anim": "overhead",
+    "color": 15620386
   },
   "source": null,
   "events": [
@@ -41,7 +42,7 @@
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.53,
+      "scale": 0.637,
       "offset": [
         0,
         0,
@@ -56,11 +57,11 @@
       "trigger": "release",
       "anchor": "weapon",
       "at": 0,
-      "duration": 0.38,
+      "duration": 0.396,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.57,
+      "scale": 1.4,
       "offset": [
         0,
         0,
@@ -71,18 +72,37 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/fire",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.714,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 1.537,
       "offset": [
         0,
         0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "afterglow",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0.1,
+      "duration": 0.3,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 1.846,
+      "offset": [
+        0,
+        -0.5,
         0
       ],
       "blend": 0

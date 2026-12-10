@@ -1,3 +1,5 @@
+import { installFlowPanel } from './flowPanel';
+import type { SkillFlow } from './flows';
 import { activate, currentTarget, remoteRevision } from '../objects/connection';
 import { validateProject } from '../objects/projectValidation';
 import { serverPanel } from '../objects/serverPanel';
@@ -102,9 +104,12 @@ function changeSkill(id: string) {
   render();
   status(drafts.has(id) ? '已恢复草稿' : '已载入');
 }
+let activeFlow: SkillFlow | undefined;
 const motionTiming = new Map<string, { speed: number; trim: number; duration: number }>();
 let reloadTimer = 0;
 function load() {
+  activeFlow = undefined;
+  if (preview) preview.flow = undefined;
   stop();
   previewAxis = axis;
   preview?.load(axis);
@@ -146,6 +151,14 @@ function history(from: SkillAxis[], to: SkillAxis[]) {
 }
 function endTime() {
   const current = previewAxis;
+  if (activeFlow)
+    return Math.max(
+      2,
+      activeFlow.steps.reduce((total, id) => {
+        const a = axes.get(id)!;
+        return total + a.windup + a.recovery + (a.channel?.duration ?? 0) + 0.1;
+      }, 0) + 1,
+    );
   return Math.max(
     1.2,
     current.windup + current.recovery + (current.channel?.duration ?? 0) + 0.5,
@@ -209,6 +222,7 @@ function tick(now: number) {
   if (playing) requestAnimationFrame(tick);
 }
 function clock() {
+  el('flowNow').textContent = activeFlow ? activeFlow.name + ' · ' + (preview?.flowState ?? '') : '';
   el('time').textContent = `${frame} F · ${(frame / 60).toFixed(3)} s`;
   input('scrub').value = String(frame);
   el('lanes').style.setProperty('--playhead', `${(frame / (endTime() * 60)) * 100}%`);
@@ -904,6 +918,12 @@ function fields() {
       );
   } else {
     title('施法与取消窗口');
+    if (axis.rules) {
+      num('冷却 / 秒', axis.rules.cooldown, (a, n) => (a.rules!.cooldown = n));
+      num('资源消耗', axis.rules.cost ?? 0, (a, n) => (a.rules!.cost = n));
+      num('释放回复', axis.rules.gain ?? 0, (a, n) => (a.rules!.gain = n));
+    }
+    num('原作特效强度', axis.sourceGain ?? 1, (a, n) => (a.sourceGain = n));
     field(
       '施放方式',
       axis.targeting ?? definition(axis.id).targeting,
@@ -1101,6 +1121,32 @@ el('skillPack').onclick = () => {
     report(e);
   }
 };
+const openFlow = installFlowPanel(
+  () => [...baseline.keys()].map((id) => drafts.get(id) ?? baseline.get(id)!),
+  (root, index, flow) => {
+    changeSkill(root);
+    const next = structuredClone(axis);
+    next.flows![index] = flow;
+    validateAxis(next);
+    edit((a) => (a.flows = next.flows));
+  },
+  ({ root, flow }) => {
+    changeSkill(root);
+    clearTimeout(reloadTimer);
+    activeFlow = flow;
+    const p = currentPreview();
+    p.flow = flow;
+    p.load(axis);
+    lanes();
+    frame = 0;
+    status('连招试放');
+    play();
+  },
+);
+el('flowHome').onclick = () => {
+  stop();
+  openFlow();
+};
 function refreshObjects() {
   for (const [id, a] of axes) if (!baseline.has(id)) baseline.set(id, structuredClone(a));
   skillList();
@@ -1163,7 +1209,11 @@ const saveSuite = serverPanel(
     }
   },
 );
-requestAnimationFrame(() => seek(0));
+requestAnimationFrame(() => {
+  seek(0);
+  const q = new URL(location.href).searchParams.get('flow');
+  if (q) openFlow(q);
+});
 // Newly loaded shaders, models and resized targets can finish while the playhead is paused.
 setInterval(() => {
   if (!playing && !document.hidden) preview?.paint();

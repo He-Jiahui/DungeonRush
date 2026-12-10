@@ -11,17 +11,23 @@ export async function checkWarningOverlap(page,url,out,dungeonId,quality) {
     const w=h.session.world, player=h.session.player, enemy=w.getEntity(ids['mob.ember.crusher']);
     for(const e of w.hostiles())if(e!==enemy)w.despawn(e.id);
     const {getAbility}=await import('/game.js');
-    const spell=getAbility('mage.eq.ult');
+    const spell=getAbility('mage.hf.ult');
     if(!player.abilities.some(s=>s.def.id===spell.id))player.abilities.push({def:spell,charges:1,cooldownLeft:0,lockout:0});
     h.view.fx.referenceCasts.preload('',[spell.id],h.view.renderer);
     await h.sceneryReady();
     h.camera(player.yaw,.48,6.5);
-    if(!h.fire(player.id,spell.id,{targetId:enemy.id,seconds:0}))throw Error('Emberquill ultimate refused');
+    if(!h.fire(player.id,spell.id,{targetId:enemy.id,seconds:0}))throw Error('Hoarfrost channel refused');
     const zone=w.spawnZone({team:'hostile',ownerId:enemy.id,pos:{...enemy.pos},abilityId:'mech.010',def:{
-      type:'zone',at:'self',shape:{kind:'circle',radius:2.65},delay:4,duration:0,
+      type:'zone',at:'self',shape:{kind:'circle',radius:1.8},delay:4,duration:0,
       onTick:[{type:'damage',shape:{kind:'target'},amount:{power:3},canCrit:false}]}});
     h.frozen=false;
-    for(let n=0;n<38;n++){h.frames(1,1/30);await new Promise(requestAnimationFrame);}
+    // Freeze during the actual visible release; its lifetime depends on the skill axis and the hit outcome.
+    let releaseAt;
+    for(let n=0;n<240;n++){
+      h.frames(1,1/60);await new Promise(requestAnimationFrame);
+      if(h.view.scene.getObjectByName('Source spell node pass'))releaseAt??=w.time;
+      if(releaseAt!==undefined&&w.time-releaseAt>=.85)break;
+    }
     h.frozen=true;
     const source=h.view.scene.getObjectByName('Source spell node pass');
     if(!source || !w.zones.includes(zone) || zone.delayLeft<=0)throw Error('Missing active spell or ground warning');

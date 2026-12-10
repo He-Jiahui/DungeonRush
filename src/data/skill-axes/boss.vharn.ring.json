@@ -6,7 +6,8 @@
   "visual": {
     "cast": "none",
     "release": "none",
-    "impact": "none"
+    "impact": "none",
+    "color": 15620386
   },
   "source": null,
   "events": [],
@@ -23,6 +24,25 @@
       "speed": 1,
       "yaw": 0,
       "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "settle",
+      "kind": "fx",
+      "asset": "accent/fire",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0.06,
+      "duration": 0.68,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.994,
       "offset": [
         0,
         0,

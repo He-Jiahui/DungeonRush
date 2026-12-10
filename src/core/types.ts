@@ -322,6 +322,22 @@ export interface ResourceEffect extends EffectBase {
   /** added to the caster's resource (may be negative) */
   amount: number;
 }
+export type CircleDamage=DamageEffect & {shape:Extract<Shape,{kind:'circle'}>};
+export interface DetonateZoneEffect extends EffectBase {
+  type:'detonateZone';abilities:string[];burst:CircleDamage;fallback:CircleDamage;
+}
+export interface DistractionEffect extends EffectBase {
+  type:'distract';radius:number;status:string;keepThreat:number;exemptRole:Role;
+}
+export interface CountEnemiesEffect extends EffectBase {
+  type:'countEnemies';shape:Shape;status:string;cap:number;
+}
+export interface RaiseThreatEffect extends EffectBase {
+  type:'raiseThreat';shape:Shape;amount:number;
+}
+export interface PoiseStrikeEffect extends EffectBase {
+  type:'poiseStrike';damage:number;stagger:number;canCrit?:boolean;sourceOnly?:boolean;
+}
 export interface ReturnStrikeEffect extends EffectBase {
   type:'returnStrike';delay:number;width:number;amount:Scaling;
 }
@@ -438,14 +454,16 @@ export interface SelectEnemiesEffect extends EffectBase {
   firstEffects?:EffectDef[];
   refund?:number;
 }
+export interface PulseWaveEffect extends EffectBase {type:'pulseWave';at:Anchor;radius:number;speed:number;style:'mend'|'radiance';affects:Affects;effects:EffectDef[]}
 export interface ChainEffect extends EffectBase {
+  style?:'lightning'|'prism'|'mend'|'ricochet';hopTime?:number;falloff?:number;
   type:'chain';
   /** A split fixes its recipients at release. A bounce selects its next hop after each impact. */
   anchor:'first'|'previous';
   includeFirst:boolean;
   count:number;
   range:number;
-  candidates:'hostiles'|'enemies';
+  candidates:'hostiles'|'enemies'|'allies';
   effects:EffectDef[];
 }
 /** Count confirmed hits on this target separately for each caster. A gap starts a new sequence. */
@@ -557,9 +575,9 @@ export interface PeriodicEffect extends EffectBase {
   consume?: readonly string[];
 }
 export type EffectDef =
-  | ScatterEffect | CameraEffect | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
+  | PulseWaveEffect | ScatterEffect | CameraEffect | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect | RepositionEffect | ReturnStrikeEffect | RearmTrapsEffect | AdvanceComboEffect | NotchFinisherEffect | DamageResponseEffect | (EffectBase & {type:'payHealth'; fraction:number; floor:number}) | CallPackEffect | ReinforcementsEffect | (EffectBase & {type:'consumeCaster'});
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect | RepositionEffect | DetonateZoneEffect | DistractionEffect | CountEnemiesEffect | RaiseThreatEffect | PoiseStrikeEffect | ReturnStrikeEffect | RearmTrapsEffect | AdvanceComboEffect | NotchFinisherEffect | DamageResponseEffect | (EffectBase & {type:'payHealth'; fraction:number; floor:number}) | CallPackEffect | ReinforcementsEffect | (EffectBase & {type:'consumeCaster'});
 
 /** context an effect list runs in */
 export interface EffectCtx {
@@ -888,6 +906,7 @@ export interface Brain {
 export type BrainFactory = (self: Entity, world: IWorld, params: Record<string, number | string | boolean>) => Brain;
 
 export interface Entity {
+  flowHint?:{id:string;until:number};
   summonWarnings?:SummonWarning[];
   fixation?:{targetId:number; until:number; abilityId:string; castId?:number}|null;
   gearBuild?:import('../data/gear/build').PowerBuild;
@@ -1239,6 +1258,8 @@ export interface FieldCue {
 }
 /** Combat events carry the host clock at emission. Older recordings may omit it. */
 export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number; simTime?: number; pulseIndex?: number } & (
+  | {type:'skillLink';id:number;abilityId:string;fromId:number;toId:number;from:Vec2;to:Vec2;style:NonNullable<ChainEffect['style']>;index:number;duration:number}
+  | {type:'skillWave';id:number;abilityId:string;pos:Vec2;radius:number;speed:number;style:PulseWaveEffect['style']}
   | {type:'objectFx';id:number;abilityId:string;asset:string;point:Vec2;yaw:number}
   | {type:'skillCamera';id:number;abilityId?:string;point:Vec2;cue:CameraEffect}
   | {type:'beatCue';pos:Vec2;note:number}
@@ -1273,6 +1294,9 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | { type: 'staggered'; id: number; duration: number }
   | { type: 'statusApplied'; id: number; statusId: string; srcId: number | null; stacks: number; duration: number }
   | {type:'drainSettled';srcId:number;abilityId?:string;pos:Vec2;healed:number;targets:{id:number;pos:Vec2;amount:number}[]}
+  | {type:'zoneDischarged';srcId:number;abilityId?:string;consumed:number|null;aim:Vec2;pos:Vec2;radius:number}
+  | {type:'distraction';srcId:number;abilityId?:string;pos:Vec2;radius:number;targets:{id:number;pos:Vec2;slowed:boolean}[]}
+  | {type:'threatRaised';srcId:number;abilityId?:string;pos:Vec2;amount:number;targets:number[];zoneId?:number}
   | {type:'weaponReturn';phase:'launch'|'catch';srcId:number;abilityId?:string;from:Vec2;to:Vec2;duration:number}
   | {type:'trapsReadied';srcId:number;abilityId?:string;slots:string[];pos:Vec2}
   | {type:'trapQuickened';srcId:number;abilityId:string;zoneId:number;pos:Vec2}
@@ -1895,6 +1919,7 @@ export interface SeatSpec {
   summary: RoleSummary;
 }
 export const replicatedKeys = [
+  'flowHint',
   'summonWarnings',
   'fixation',
   'faded','partySeat','specId','classKey','companionOrdinal','air',

@@ -195,7 +195,7 @@ export class FxSystem {
     this.fragments=new ImpactFragments(d.parent);
     this.nativeTimeline=new ReferenceTimeline(d.parent,(x,z)=>this.ground(x,z));
     this.referenceCasts = new ReferenceCasts(d.parent, (x,z) => this.ground(x,z), this.clarity,d.camera.camera);
-    this.axisEffects=new AxisEffects(d,this.referenceCasts,(x,z)=>this.ground(x,z));
+    this.axisEffects=new AxisEffects(d,this.referenceCasts,(x,z)=>this.ground(x,z),this.clarity);
     this.signatures = new SignatureLayer(d.parent, d.time, d.decals.maskUniforms);
     this.charges = chargePool(d.parent, d.time);
     this.impacts = impactPool(d.parent, d.time);
@@ -557,7 +557,7 @@ export class FxSystem {
           }
           if (own && primary) this.d.camera.addImpact(ev.feel,dist,ev.crit ? .9 : .65, heavy ? yaw : undefined);
         }
-        if (sig && src && sig.form === 'chain' && ev.abilityId) {
+        if (sig && src && sig.form === 'chain' && ev.abilityId && !this.d.looks.ability(ev.abilityId).explicitLinks) {
           const id = src.id + ':' + ev.abilityId;
           const start = this.hops.get(id) ?? src.pos;
           const v = this.stamp(
@@ -627,6 +627,24 @@ export class FxSystem {
             this.nativeTimeline.support(p.x,p.y,p.z,SHIELD_COLOR,radius,light,true);
             this.contacts.spawn('cleanse',p.x,p.y,p.z,1.65,.28,light,2);
           }
+        }
+        break;
+      }
+      case 'zoneDischarged': {
+        const {x,z}=ev.pos, y=this.ground(x,z), powered=ev.consumed!==null;
+        const gain=this.d.settings().reduceFlash?.28:.85;
+        this.nativeTimeline.discharge(x,z,ev.radius,powered,gain);
+        const color=this.d.settings().reduceFlash?0x5b81aa:0x9edfff;
+        this.cfx.bolt(x+.42,y+(powered?5.5:3.2),z-.3,x,y+.13,z,powered?.23:.13,color,.23,1.2,powered?2:0);
+        break;
+      }
+      case 'distraction': {
+        const {x,z}=ev.pos,y=this.ground(x,z),gain=this.d.settings().reduceFlash?.28:.78;
+        this.nativeTimeline.coin(x,z,gain);
+        for(const target of ev.targets){
+          const p=this.chest(target.id,target.pos,V1);
+          this.beamLine(x,y+.16,z,p.x,p.y,p.z,.09,C1.setHex(0xf2b455).multiplyScalar(gain),.21);
+          if(target.slowed)this.contacts.spawn('pulse',p.x,p.y,p.z,.95,.23,gain,1);
         }
         break;
       }

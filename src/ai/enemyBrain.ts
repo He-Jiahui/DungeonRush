@@ -1,3 +1,4 @@
+import {suggestedSteps} from '../timeline/flows';
 import { AIM, WEAK_LINK, markedMember } from '../mechanics/pressure';
 import { encounterTempo } from '../mechanics/encounterTempo';
 import { cue, gatheringAction } from '../sim/gathering';
@@ -199,6 +200,7 @@ function ready(bb: EnemyBB, id: string | null): AbilityDef | null {
 function pickAbility(bb: EnemyBB, allow: (d: AbilityDef) => boolean): AbilityDef | null {
   const { self, target } = bb;
   let best: AbilityDef | null = null;
+  const next=suggestedSteps(bb.world,self);
   let bestScore = 0;
   let options = 0;
   for (const st of self.abilities) {
@@ -212,6 +214,7 @@ function pickAbility(bb: EnemyBB, allow: (d: AbilityDef) => boolean): AbilityDef
     let score = isBasic(d) ? 1 : 2 + Math.min(3, d.cooldown * 0.2) + powerCoefficient(d) * 0.2;
     if (d.id === bb.lastAbility) score *= 0.3;
     score *= bb.rng.range(0.85, 1.15);
+    if(next.includes(d.id))score+=8;
     if (score > bestScore) {
       bestScore = score;
       best = d;

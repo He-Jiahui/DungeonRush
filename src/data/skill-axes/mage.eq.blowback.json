@@ -14,7 +14,8 @@
   },
   "visual": {
     "release": "bolt_cast",
-    "impact": "spark"
+    "impact": "spark",
+    "color": 15620386
   },
   "source": {
     "family": "avatar",
@@ -91,15 +92,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/fire",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.68,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 1.147,
       "offset": [
         0,
         0,

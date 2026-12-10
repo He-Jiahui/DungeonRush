@@ -1,3 +1,4 @@
+import {suggestedSteps} from '../timeline/flows';
 import type { Band } from '../mechanics/library';
 import { WEAK_LINK, markedMember } from '../mechanics/pressure';
 import { combatBalance } from '../mechanics/combatBalance';
@@ -450,11 +451,13 @@ class BossBrain implements Brain {
     const alternate = cands.some(c => active(c) && c.ability !== this.lastAbility);
     const eligible = (c: DeckCard) => active(c) && (!alternate || c.ability !== this.lastAbility);
     const forceRanged = this.meleeStreak >= 2 && cands.some(c => eligible(c) && c.kind !== 'melee');
+    const next=suggestedSteps(world,self,this.phase);
     let total = 0;
     candWeights.length = 0;
     for (const c of cands) {
       let w = eligible(c) && (!forceRanged || c.kind !== 'melee') ? c.weight : 0;
       if (this.history.includes(c.ability)) w *= 0.35;
+      if(next.includes(c.ability))w*=3;
       candWeights.push(w);
       total += w;
     }

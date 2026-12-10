@@ -103,7 +103,7 @@ export function projectApi({
     const overrides = new Map(stored.axes.map((a) => [a.id, a]));
     const project = {
       version: 1,
-      axes: base.axes.map((a) => overrides.get(a.id) ?? a),
+      axes: base.axes.map((a) => {const o=overrides.get(a.id);return o?{...o,rules:o.rules??a.rules,flows:o.flows??a.flows}:a;}),
       objects: stored.objects ?? base.objects,
     };
     const body = JSON.stringify(project);

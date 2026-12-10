@@ -279,6 +279,7 @@ function childLists(e: EffectDef): EffectDef[][] {
   switch (e.type) {
     case 'damage': return e.onHit ? [e.onHit] : [];
     case 'projectile': return [e.onHit ?? [], e.onExpire ?? []];
+    case 'chain':case 'pulseWave':return [e.effects];
     case 'zone': return [e.onTick];
     case 'dash': return e.onArrive ? [e.onArrive] : [];
     case 'detonate': return [e.bonus];

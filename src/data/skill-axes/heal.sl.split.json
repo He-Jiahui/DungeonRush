@@ -14,7 +14,8 @@
   },
   "visual": {
     "release": "hallow",
-    "impact": "spark"
+    "impact": "spark",
+    "color": 14991200
   },
   "source": {
     "family": "hand",
@@ -43,7 +44,9 @@
               "power": 0.6
             }
           }
-        ]
+        ],
+        "style": "prism",
+        "hopTime": 0.08
       }
     }
   ],
@@ -70,15 +73,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/holy",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.64,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 0.991,
       "offset": [
         0,
         0,
@@ -104,5 +107,6 @@
     ]
   },
   "targeting": "enemy",
-  "range": 22
+  "range": 22,
+  "sourceGain": 0
 }

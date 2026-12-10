@@ -1,3 +1,4 @@
+import {effectPayloads} from '../core/effectPayloads';
 import type { AbilityDef, EffectDef, FeelTier, School, Shape, StatusDef } from '../core/types';
 import { getAbility, getStatus, hasAbility, hasStatusDef } from '../core/registry';
 import { HEAL_COLOR, SCHOOL_COLOR } from './palette';
@@ -8,6 +9,7 @@ import { resolveSkillTimeline } from './vfx/skillTimeline';
 
 /** everything the view needs to present one ability, derived once from its def (with safe fallbacks) */
 export interface AbilityLook {
+  explicitLinks?:boolean;
   motion?:AbilityDef['motion'];
   timeline:ReturnType<typeof resolveSkillTimeline>;
   id: string;
@@ -110,6 +112,7 @@ export function deriveLook(id: string, def: AbilityDef | null): AbilityLook {
   return {
     id,
     timeline:resolveSkillTimeline(def),
+    explicitLinks:effectPayloads([...def.effects,...def.channelEffects??[]]).some(e=>e.type==='chain'&&!!e.style),
     motion:def.motion,
     clip: clip ?? 'swing_r',
     clipExplicit,

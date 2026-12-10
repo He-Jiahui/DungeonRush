@@ -6,7 +6,8 @@
   "visual": {
     "cast": "charge_glow",
     "impact": "frost",
-    "anim": "cast_fwd"
+    "anim": "cast_fwd",
+    "color": 5881577
   },
   "source": null,
   "events": [
@@ -47,7 +48,7 @@
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.53,
+      "scale": 0.57,
       "offset": [
         0,
         0,
@@ -77,15 +78,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/frost",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.567,
       "trim": 0,
-      "speed": 1,
+      "speed": 1.12,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 0.845,
       "offset": [
         0,
         0,

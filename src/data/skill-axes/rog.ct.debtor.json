@@ -14,7 +14,8 @@
   },
   "visual": {
     "release": "slash_arc",
-    "impact": "spark"
+    "impact": "spark",
+    "color": 12416839
   },
   "source": {
     "family": "hand",
@@ -48,6 +49,25 @@
       "speed": 1,
       "yaw": 0,
       "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "settle",
+      "kind": "fx",
+      "asset": "accent/physical",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0.06,
+      "duration": 0.41,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 1.128,
       "offset": [
         0,
         0,

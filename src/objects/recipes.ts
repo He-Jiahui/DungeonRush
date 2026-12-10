@@ -1,5 +1,6 @@
 import type { EffectDef, School, Shape } from '../core/types';
 export const effectNames = {
+  lightningChain:'闪电链',mendingChain:'治疗链',mendingWave:'治疗波',lightWave:'光波',
   damage: '伤害',
   heal: '治疗',
   projectile: '发射物',
@@ -43,6 +44,8 @@ export function recipe(k: string): EffectDef | undefined {
     onTick: [{ ...hit, school: 'nature', amount: { power: 0.2 } }],
   };
   switch (k) {
+    case 'lightningChain': case 'mendingChain':{const heals=k==='mendingChain';return {type:'chain',anchor:'previous',includeFirst:true,count:4,range:6,hopTime:heals?.18:.10,falloff:heals?.82:.9,candidates:heals?'allies':'enemies',style:heals?'mend':'lightning',effects:[heals?{type:'heal',shape:{kind:'target'},amount:{power:1}}:{type:'damage',school:'storm',shape:{kind:'target'},amount:{power:1}}]};}
+    case 'mendingWave':case 'lightWave':{const heals=k==='mendingWave';return {type:'pulseWave',at:'self',radius:8,speed:12,affects:heals?'allies':'enemies',style:heals?'mend':'radiance',effects:[heals?{type:'heal',shape:{kind:'target'},amount:{power:.7}}:{type:'damage',school:'holy',shape:{kind:'target'},amount:{power:.7}}]};}
     case 'scatter':
       return {
         type: 'scatter',

@@ -333,3 +333,11 @@ The **Sortie** tab shows the selected specialization portrait and the dungeon li
 「服务器」面板可填写另一台运行此项目的服务器地址和访问密钥，再点「连接并加载」。若两人编辑了同一版本，后保存者会看到冲突提示，草稿仍可导出。使用「导出整套草稿」备份，通过页头「导入 JSON」恢复后可继续编辑并保存。
 
 本机通过 `localhost` 可直接保存。要让其他电脑保存，在服务端 PowerShell 设置 `$env:DR_EDITOR_TOKEN = '替换为团队自定的密钥'` 后运行 `npm run dev`，其他电脑打开终端的 Network 地址，在「服务器」里输入相同密钥。若编辑器网页与配置服务使用不同来源，在服务端用 `DR_EDITOR_ORIGINS` 指定可连接的网页来源，多个来源以逗号分隔，例如 `http://localhost:5173,http://tools.example:5173`。
+
+## 连招与技能逐帧回看
+
+在技能时间轴顶部打开「连招库」，按专精、敌人、技能名或 ID 搜索。选择「霜印 · 冰牢 · 碎霜」可试放五段霜系连招。编辑连招的启动条件、步骤和续招时限后，点击「应用到技能草稿」，再保存整套配置。每招的基础规则、表现片段及以它起手的连招都在对应的技能轴 JSON 中。战斗中玩家手动接招，当前可接的技能槽有青色底边。AI 在原有可用技能和 Boss 阶段牌组内优先选择后续招式。
+
+闪电链逐跳选敌，折射从同一个受击点分束，治疗链选择附近受伤友军。治疗波和光波按波前实际到达时间结算。高压预警区域会降低装饰层增益，精简特效设置收起次要余辉。
+
+执行 `node scripts/review-skill-effects.mjs` 会在 `playtest-out/skill-review` 生成实际施放的四帧图、事件时间和可搜索的 `index.html`。命令后可传技能 ID，只回看指定技能。设置 `DR_REVIEW_OUT` 可保留不同轮次。地面预警对照通过 `node scripts/record-skill-samples.mjs --warning` 运行。

@@ -3,7 +3,9 @@
   "id": "mech.mark-aftershock",
   "windup": 0,
   "recovery": 0,
-  "visual": {},
+  "visual": {
+    "color": 8741051
+  },
   "source": null,
   "events": [],
   "clips": [
@@ -19,6 +21,25 @@
       "speed": 1,
       "yaw": 0,
       "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "settle",
+      "kind": "fx",
+      "asset": "accent/shadow",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0.06,
+      "duration": 0.69,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.997,
       "offset": [
         0,
         0,

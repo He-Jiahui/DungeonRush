@@ -51,7 +51,9 @@
                 },
                 "school": "shadow"
               }
-            ]
+            ],
+            "style": "ricochet",
+            "hopTime": 0.12
           }
         ]
       }
@@ -69,7 +71,7 @@
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.53,
+      "scale": 0.594,
       "offset": [
         0,
         0,
@@ -99,15 +101,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/shadow",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.69,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 1.054,
       "offset": [
         0,
         0,

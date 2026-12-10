@@ -38,7 +38,7 @@
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.53,
+      "scale": 0.578,
       "offset": [
         0,
         0,
@@ -58,6 +58,25 @@
       "speed": 1,
       "yaw": 0,
       "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "settle",
+      "kind": "fx",
+      "asset": "accent/frost",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0.06,
+      "duration": 0.662,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 1.214,
       "offset": [
         0,
         0,

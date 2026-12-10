@@ -6,7 +6,8 @@
   "visual": {
     "release": "slash_arc",
     "impact": "spark",
-    "anim": "swing_r"
+    "anim": "swing_r",
+    "color": 12416839
   },
   "source": null,
   "events": [
@@ -42,7 +43,7 @@
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.53,
+      "scale": 0.558,
       "offset": [
         0,
         0,
@@ -57,11 +58,11 @@
       "trigger": "release",
       "anchor": "weapon",
       "at": 0,
-      "duration": 0.38,
+      "duration": 0.324,
       "trim": 0,
       "speed": 1,
       "yaw": 0,
-      "scale": 0.57,
+      "scale": 0.8,
       "offset": [
         0,
         0,
@@ -72,15 +73,15 @@
     {
       "key": "contact",
       "kind": "fx",
-      "asset": "burst",
+      "asset": "accent/physical",
       "trigger": "hit",
       "anchor": "target",
       "at": 0,
-      "duration": 0.15,
+      "duration": 0.369,
       "trim": 0,
-      "speed": 1,
+      "speed": 1.12,
       "yaw": 0,
-      "scale": 0.32,
+      "scale": 0.86,
       "offset": [
         0,
         0,
