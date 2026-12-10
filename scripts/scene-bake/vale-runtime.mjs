@@ -26,7 +26,9 @@ applySettings(settings,{pipe,game:{rig:{},input:{}},cover,gloss});
 ${markers}
 const layer=new THREE.Group();pipe.scene.add(layer);
 const sun=new THREE.DirectionalLight(0xffddab,2.4);sun.position.set(70,100,60);pipe.scene.add(sun,new THREE.HemisphereLight(0xe4edff,0x686743,1.4));
-return {layer, camera:pipe.camera, resize(w,h){pipe.setSize(w,h)},render(dt){lattice.update(dt);pipe.render(dt);},
+return {layer, camera:pipe.camera, stats(){return pipe.renderer.info.render;},resize(w,h){pipe.setSize(w,h)},render(dt,reclaim){
+  if(reclaim || (pipe.reversed && !pipe.renderer.state.buffers.depth.getReversed()))pipe.resetGL();
+  lattice.update(dt);pipe.render(dt);},
 dispose(){layer.clear();const resources=new Set();
 for(const s of [pipe.scene,pipe.sceneT])s.traverse(o=>{if(o.geometry)resources.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){resources.add(m);for(const u of Object.values(m.uniforms??{}))if(u.value?.isTexture)resources.add(u.value)}});
 for(const k of Object.values(pipe))if(k?.isWebGLRenderTarget)resources.add(k);
@@ -35,6 +37,9 @@ for(const r of resources)r.dispose();pipe.renderer.dispose();}};}
 await build({stdin:{contents,resolveDir:`${project}/src`},bundle:true,format:'esm',minify:true,target:'es2022',
   alias:{three,'vale-material-pack':resolve('src/view/scenes/vale-materials.js')},outfile:'public/scenes/unsung-vale.mjs',
   plugins:[{name:'local-vale-height-data',setup(b){
+    // The preceding fullscreen pass can leave depth writes disabled on low settings.
+    b.onLoad({filter:/[/\\]engine[/\\]pipeline\.js$/},async({path})=>({contents:(await readFile(path,'utf8'))
+      .replace('r.clear(false, true, false);','r.state.buffers.depth.setMask(true);r.clear(false, true, false);')}));
     // Combat batches and billboards retain their r180 object layout when the Vale r187 renderer visits them.
     b.onLoad({filter:/[/\\]build[/\\]three\.module\.js$/},async({path})=>({loader:'js',contents:(await readFile(path,'utf8'))
       .replaceAll('object.matrixWorld.determinantAffine()', '(object.matrixWorld.determinantAffine?.() ?? object.matrixWorld.determinant())')

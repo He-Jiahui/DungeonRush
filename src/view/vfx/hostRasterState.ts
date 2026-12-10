@@ -8,13 +8,16 @@ function readRaster(gl:WebGL2RenderingContext):RasterState {
 }
 
 const tracked = new WeakMap<WebGL2RenderingContext,()=>RasterState>();
+const targetChanges=new WeakMap<WebGL2RenderingContext,{version:number}>();
+export function hostTargetVersion(gl:WebGL2RenderingContext){return targetChanges.get(gl)?.version;}
 
 /** The game owns this context. Observe both renderers' writes before sharing it with donor code. */
 export function trackHostRaster(gl:WebGL2RenderingContext,canvas:HTMLCanvasElement) {
-  const {clearColor,scissor,viewport,enable,disable,bindFramebuffer,deleteFramebuffer}=gl;
+  const {clearColor,clearDepth,scissor,viewport,enable,disable,bindFramebuffer,deleteFramebuffer}=gl;
+  const changes={version:0};
   let state:RasterState|undefined;
   let width=-1,height=-1;
-  const invalidate=()=>{state=undefined;};
+  const invalidate=()=>{state=undefined;changes.version++;};
   const read=()=>{
     if(!state || width!==gl.drawingBufferWidth || height!==gl.drawingBufferHeight){
       state=readRaster(gl);
@@ -39,6 +42,8 @@ export function trackHostRaster(gl:WebGL2RenderingContext,canvas:HTMLCanvasEleme
   };
   gl.scissor=setScissor;
   gl.clearColor=setClear;
+  const setDepthClear:typeof clearDepth=value=>{clearDepth.call(gl,value);changes.version++;};
+  gl.clearDepth=setDepthClear;
   const setViewport:typeof viewport=(x,y,w,h)=>{
     viewport.call(gl,x,y,w,h);
     if(state && w>=0 && h>=0)state.bounds.set([x,y,w,h]);
@@ -47,6 +52,7 @@ export function trackHostRaster(gl:WebGL2RenderingContext,canvas:HTMLCanvasEleme
   const setDisable:typeof disable=cap=>{disable.call(gl,cap);if(state && cap===gl.SCISSOR_TEST)state.scissor=false;};
   const bind:typeof bindFramebuffer=(target,fb)=>{
     bindFramebuffer.call(gl,target,fb);
+    changes.version++;
     if(!state)return;
     if(target===gl.FRAMEBUFFER || target===gl.DRAW_FRAMEBUFFER)state.source=fb;
     if(target===gl.FRAMEBUFFER || target===gl.READ_FRAMEBUFFER)state.previousRead=fb;
@@ -59,10 +65,13 @@ export function trackHostRaster(gl:WebGL2RenderingContext,canvas:HTMLCanvasEleme
   gl.viewport=setViewport;gl.enable=setEnable;gl.disable=setDisable;
   gl.bindFramebuffer=bind;gl.deleteFramebuffer=drop;
   tracked.set(gl,read);
+  targetChanges.set(gl,changes);
   canvas.addEventListener('webglcontextrestored',invalidate);
   return ()=>{
     canvas.removeEventListener('webglcontextrestored',invalidate);
     tracked.delete(gl);
+    targetChanges.delete(gl);
+    if(gl.clearDepth===setDepthClear)gl.clearDepth=clearDepth;
     if(gl.scissor===setScissor)gl.scissor=scissor;
     if(gl.clearColor===setClear)gl.clearColor=clearColor;
     if(gl.viewport===setViewport)gl.viewport=viewport;

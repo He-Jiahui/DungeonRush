@@ -551,7 +551,7 @@ class View implements IView {
       const info=this.native.renderer.info.render;
       return {drawCalls:info.drawCalls,triangles:info.triangles,fps:Math.round(this.fps*10)/10};
     }
-    const info = this.renderer?.info.render;
+    const info = this.standaloneScene?.stats?.() ?? this.renderer?.info.render;
     return { drawCalls: info?.calls ?? 0, triangles: info?.triangles ?? 0, fps: Math.round(this.fps * 10) / 10 };
   }
 

@@ -2,18 +2,22 @@ import type * as THREE from 'three';
 import {ShaderChunk} from 'three';
 import type { StandaloneScene } from './standalone';
 import navigation from '../../../assets/unsung-vale/navigation.json';
+import {hostTargetVersion} from '../vfx/hostRasterState';
 
 interface Valley {
   layer: THREE.Group;
+  stats():{calls:number;triangles:number};
   camera: THREE.PerspectiveCamera;
   resize(width:number,height:number):void;
-  render(dt:number):void;
+  render(dt:number,reclaim:boolean):void;
   dispose():void;
 }
 
 export function createUnsungValeScene(content: THREE.Scene, renderer: THREE.WebGLRenderer): StandaloneScene {
   const canvas=renderer.domElement;
   const abort=new AbortController();
+  const gl=renderer.getContext() as WebGL2RenderingContext;
+  let lastDraw:number|undefined;
   let valley: Valley | undefined, disposed=false, failure: unknown;
   let width=canvas.clientWidth,height=canvas.clientHeight;
   const [ox,oz]=navigation.origin;
@@ -29,6 +33,7 @@ export function createUnsungValeScene(content: THREE.Scene, renderer: THREE.WebG
   }).catch(e=>{if(!disposed)failure=e;});
   return {
     ready,
+    stats:()=>valley?.stats(),
     draw(camera,dt){
       if(failure)throw failure;
       if(!valley)return;
@@ -40,7 +45,8 @@ export function createUnsungValeScene(content: THREE.Scene, renderer: THREE.WebG
       lens.fov=camera.fov;
       lens.aspect=camera.aspect;
       valley.layer.updateMatrixWorld(true);
-      valley.render(dt);
+      valley.render(dt,lastDraw===undefined || lastDraw!==hostTargetVersion(gl));
+      lastDraw=hostTargetVersion(gl);
     },
     resize(w,h){width=w;height=h;valley?.resize(w,h);},
     dispose(){
