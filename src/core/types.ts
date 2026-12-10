@@ -165,6 +165,11 @@ export interface HealEffect extends EffectBase {
   type: 'heal';
   shape: Shape;
   amount: Scaling;
+  /** Use the caster's base power coefficient without heal attack or cast-potency bonuses. */
+  basePowerOnly?:boolean;
+  canCrit?:boolean;
+  /** Excess before target modifiers and crit, capped as a fraction of caster power. */
+  excessShield?:{capPower:number; duration:number};
   feel?: FeelTier;
 }
 export interface ShieldEffect extends EffectBase {

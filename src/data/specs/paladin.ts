@@ -1,3 +1,4 @@
+import {when} from './skills';
 import {heritageSpec} from '../../core/specs';
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,HudRoleTag,Shape,SpecDef,StatusDef} from '../../core/types';
 const target:Shape={kind:'target'}, circle=(radius:number):Shape=>({kind:'circle',radius});
@@ -25,7 +26,9 @@ export const palSpecStatuses:StatusDef[]=[
 ];
 const ab=(id:string,name:string,description:string,hudTags:HudRoleTag[],targeting:AbilityDef['targeting'],range:number,cooldown:number,energy:number,effects:EffectDef[],more:Partial<AbilityDef>={}):AbilityDef=>({id:'pal.'+id,name,description,hudTags,targeting,range,cooldown,...(energy<0?{cost:-energy}:{gain:energy}),effects,castTime:0,recovery:.25,school:'holy',feel:'medium',icon:'⚒',tags:['melee'],vfx:{release:'hallow',impact:'spark',color:0xffe6a3},...more});
 const dodge={charges:2,cancelsRecovery:true,cancelsWindup:true,tags:['dodge']};
-const basics=(prefix:string,names:string[],amounts:number[],gains:number[],mend=false)=>names.map((name,i)=>ab(`${prefix}${i+1}`,name,`Strike for ${amounts[i]}% power and gain ${gains[i]} Fervor.`+(mend?' Heal the most wounded nearby ally.':''),mend?['single_damage','single_heal']:['single_damage'],'enemy',3,0,gains[i],[damage(amounts[i]/100,target,{onHit:mend?[script('pal.sc.strokeHeal')]:i===2?[mark]:[]})],{castTime:.12,recovery:.3,tags:['basic','melee'],comboNext:i<2?`pal.${prefix}${i+2}`:undefined,comboWindow:.9}));
+const baseMend=(power:number):EffectDef=>({type:'heal',shape:target,amount:{power},basePowerOnly:true,canCrit:false});
+const strokeMend=(power:number):EffectDef=>({type:'selectParty',select:{kind:'lowestHealth',range:10},effects:[baseMend(power)]});
+const basics=(prefix:string,names:string[],amounts:number[],gains:number[],mend=false)=>names.map((name,i)=>ab(`${prefix}${i+1}`,name,`Strike for ${amounts[i]}% power and gain ${gains[i]} Fervor.`+(mend?' Heal the most wounded nearby ally.':''),mend?['single_damage','single_heal']:['single_damage'],'enemy',3,0,gains[i],[damage(amounts[i]/100,target,{onHit:mend?[strokeMend(i===2?.45:.2)]:i===2?[mark]:[]})],{castTime:.12,recovery:.3,tags:['basic','melee'],comboNext:i<2?`pal.${prefix}${i+2}`:undefined,comboWindow:.9}));
 export const palSpecAbilities:AbilityDef[]=[
  ...basics('gv.stroke',['Gavel Stroke','Cross Stroke','Closing Argument'],[20,22,40],[8,8,14]),
  ...basics('sc.mend',['Mending Stroke','Second Stroke','Benediction Blow'],[12,14,24],[3,3,6],true),
@@ -45,7 +48,7 @@ export const palSpecAbilities:AbilityDef[]=[
  ab('gv.objection','Objection','Pommel strike for 40% power; interrupt for 4 seconds and silence for 2.',['interrupt','silence'],'enemy',3,12,12,[damage(.4),kick(4),status('st.pal.silence')]),
  ab('gv.ruling','Summary Ruling','Dash up to 12 metres, deal 70% power and root for 1.5 seconds.',['mobility','crowd_control','single_damage'],'enemy',12,12,0,[{type:'dash',direction:'toTarget',distance:12,duration:.2,onArrive:[damage(.7),status('st.pal.root')]}]),
  ab('gv.cumulative','Cumulative Sentence','Charge an 8-metre line for 220% power, staggering and Cracking enemies.',['aoe_damage'],'direction',8,16,-35,[damage(2.2,{kind:'line',length:8,width:3},{stagger:60,onHit:[status('st.sundered')]})],{castTime:.8}),
- ab('sc.touch','Oathbound Touch','Heal for 190% power, increased by 30% below 35% health.',['single_heal'],'ally',16,0,-22,[script('pal.sc.touchHeal')],{castTime:.5,tags:['heal']}),
+ ab('sc.touch','Oathbound Touch','Heal for 190% power, increased by 30% below 35% health.',['single_heal'],'ally',16,0,-22,[when('target',{kind:'healthBelow',fraction:.35},[baseMend(1.9*1.3)],[baseMend(1.9)])],{castTime:.5,tags:['heal']}),
  ab('sc.lamp','Lamp of the Oath','For 12 seconds repeat 30% of your effective healing to others on this ally.',['single_heal'],'ally',20,20,-15,[status('st.pal.lamp')]),
  ab('sc.respite','Respite Ground','For 6 seconds a circle follows you, healing allies within 6 metres for 30% power each second.',['group_heal'],'none',6,14,-28,[zone(6,6,[heal(.3)],true)]),
  ab('sc.unburden','Unburden','Cleanse 2 harmful effects, heal 60% power and shield 60% power for 5 seconds.',['cleanse','single_heal','shield'],'ally',16,8,-12,[cleanse(2),heal(.6),ward(.6,5)]),
@@ -53,8 +56,6 @@ export const palSpecAbilities:AbilityDef[]=[
 ];
 export const palSpecEffects:Record<string,CustomEffectFn>={
  'pal.gv.execute':(w,c)=>{if(c.target)w.applyEffects(c.caster,[damage(1.3*(c.target.hp<c.target.stats.maxHp*(c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='paladin.gavel.set'?.35:.25)?1.3:1))],c);},
- 'pal.sc.strokeHeal':(w,c)=>{const a=w.party().filter(p=>Math.hypot(p.pos.x-c.caster.pos.x,p.pos.z-c.caster.pos.z)<=(c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='paladin.sanctum.set'?13:10)).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id)[0];if(a)w.heal(c.caster.id,a,c.caster.stats.power*(c.abilityId?.endsWith('3')?.45:.2),{abilityId:c.abilityId});},
- 'pal.sc.touchHeal':(w,c)=>{if(c.target)w.heal(c.caster.id,c.target,1.9*c.caster.stats.power*(c.target.hp<c.target.stats.maxHp*.35?1.3:1),{abilityId:c.abilityId});},
  'pal.ba.lift':(w,c)=>{w.applyStatus(c.caster,'st.pal.front',{srcId:c.caster.id});for(const a of w.party()){const x=a.pos.x-c.caster.pos.x,z=a.pos.z-c.caster.pos.z;if(a!==c.caster&&Math.hypot(x,z)<=4&&x*Math.sin(c.yaw)+z*Math.cos(c.yaw)<0)w.applyStatus(a,'st.pal.cover',{srcId:c.caster.id});}},
  'pal.gv.return':(w,c)=>{if(!c.target)return;const from={...c.target.pos};w.schedule(.2,()=>w.applyEffects(c.caster,[damage(.4,{kind:'line',length:Math.hypot(from.x-c.caster.pos.x,from.z-c.caster.pos.z),width:1.2})],{origin:from,yaw:Math.atan2(c.caster.pos.x-from.x,c.caster.pos.z-from.z),abilityId:c.abilityId}));},
  'pal.sc.intercede':(w,c)=>{const a=c.target;if(a?.alive && a!==c.caster){w.applyStatus(a,'st.pal.rampart',{srcId:c.caster.id,duration:2});c.caster.hp=Math.max(1,c.caster.hp-.1*c.caster.stats.maxHp);}},

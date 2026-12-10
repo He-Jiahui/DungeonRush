@@ -129,8 +129,12 @@ function applyHeal(w:World, eff:HealEffect, ctx:EffectCtx):number {
   const hits=collect(w,ctx,eff.shape,eff.affects ?? 'allies');
   let healed=0;
   for(const target of hits.targets){
-    const amount=w.evalScaling(eff.amount,caster,target,'heal')*(ctx.amountMult ?? 1);
-    healed+=w.healInternal(caster,target,amount,{abilityId:ctx.abilityId,statusId:ctx.statusId,canCrit:true});
+    const amount=eff.basePowerOnly ? (eff.amount.power??0)*caster.stats.power
+      : w.evalScaling(eff.amount,caster,target,'heal')*(ctx.amountMult??1);
+    const excess=eff.excessShield ? amount*caster.stats.healPower-(target.stats.maxHp-target.hp) : 0;
+    healed+=w.healInternal(caster,target,amount,{abilityId:ctx.abilityId,statusId:ctx.statusId,canCrit:eff.canCrit??true});
+    if(eff.excessShield && excess>0)w.addShield(target,Math.min(excess,caster.stats.power*eff.excessShield.capPower),
+      eff.excessShield.duration,caster.id,ctx.abilityId);
   }
   return healed;
 }

@@ -6,10 +6,10 @@ import { pathToFileURL } from 'node:url';
 
 async function load(root){
   const module = path=>import(pathToFileURL(resolve(root,path+'.ts')));
-  const [content, registry, testing, sim, types, {effectPayloads}] = await Promise.all(
-    ['content','core/registry','sim/testing','sim/world','core/types','core/effectPayloads'].map(module));
+  const [content, registry, testing, sim, types, {effectPayloads}, {bindAbility}] = await Promise.all(
+    ['content','core/registry','sim/testing','sim/world','core/types','core/effectPayloads','data/gear/build'].map(module));
   content.installContent();
-  return {...registry,...testing,...sim,...types,effectPayloads};
+  return {...registry,...testing,...sim,...types,effectPayloads,bindAbility};
 }
 const old=await load(process.argv[2]||'.cache/quality/timeline-before/src'),current=await load('src');
 const migrations=new Map([['hawk.stride','hawkreeve.talonstep'],['mage.addHeat','mage.emberquill'],
@@ -34,13 +34,18 @@ migrations.set('priest.pall','priest.votary');
 migrations.set('dps.closing','dps.knifecaster');
 migrations.set('heal.lamp','healer.dawnmender');
 migrations.set('priest.shrive','priest.vigilkeeper');
+const wardBehaviors=new Map([['heal.facet','healer.prismward'],['heal.settingShield','healer.prismward'],
+  ['pal.sc.strokeHeal','paladin.sanctum'],['pal.sc.touchHeal','paladin.sanctum']]);
+for(const [behavior,spec] of wardBehaviors)migrations.set(behavior,spec);
 function run(m,id,spec,variant,behavior){
   const world=new m.World(m.makeTestLayout(40,40),242);
-  const ability=m.getAbility(id);
+  const ability=structuredClone(m.getAbility(id));
+  const gearBuild=wardBehaviors.has(behavior) && variant===1?{set:spec+'.set',bind:true,pure:true,specials:[]}:undefined;
+  if(gearBuild)m.bindAbility(ability,gearBuild);
   const party=Array.from({length:3},(_,i)=>{
     const abilities=[ability];
     if(behavior==='dps.closing')abilities.push(m.getAbility('dps.kc.backflip'));
-    const e=world.spawnPartyMember(m.makeTestMemberSpec('dps',{isPlayer:i===0,abilities}),
+    const e=world.spawnPartyMember(m.makeTestMemberSpec('dps',{isPlayer:i===0,abilities,gearBuild:i===0?gearBuild:undefined}),
       {x:16+(variant?4:1)*i,z:16});
     e.brain=null;return e;
   });
@@ -49,7 +54,7 @@ function run(m,id,spec,variant,behavior){
     const neighbors=variant===0?[]:variant===1?[[20,18],[24,18],[28,18],[32,18]]:[[13,18],[19,18],[16,23],[16,32]];
     for(const [x,z] of neighbors)world.spawnEnemy('mob.ember.thrall',{x,z}).brain=null;
   }
-  const caster=spec?party[0]:enemy, target=['heal.glint','heal.threadPulse','heal.lamp','priest.shrive'].includes(behavior)?party[1]:spec?enemy:party[0];
+  const caster=spec?party[0]:enemy, target=['heal.glint','heal.threadPulse','heal.lamp','priest.shrive','heal.facet','pal.sc.touchHeal'].includes(behavior)?party[1]:spec?enemy:party[0];
   if(followers.has(behavior) && variant){
     // One active hound either belongs to the caster or to a different ally.
     const owner=variant===1?caster:party[1];
@@ -105,6 +110,18 @@ function run(m,id,spec,variant,behavior){
       if(variant===2)for(let i=0;i<122;i++)world.step(m.SIM_DT);
     }
   }
+  if(wardBehaviors.has(behavior)){
+    for(const field of ['baseStats','stats'])Object.assign(caster[field],{crit:1,healAtk:35,healPower:1.2});
+    if(behavior==='heal.facet')target.hp=target.stats.maxHp-[240,139,0][variant];
+    if(behavior==='pal.sc.touchHeal')target.hp=target.stats.maxHp*.35+[-1,0,1][variant];
+    if(behavior==='pal.sc.strokeHeal'){
+      party[1].hp=1;
+      party[2].hp=party[2].stats.maxHp*.5;
+      world.teleport(party[1],{x:28,z:16});
+      if(variant===2)world.applyStatus(enemy,'st.pal.rampart',{srcId:enemy.id});
+    }
+    if(behavior==='heal.settingShield' && variant===2)world.teleport(enemy,{x:20,z:16});
+  }
   if(periodicBehaviors.has(behavior)){
     caster.hp=variant===2?caster.stats.maxHp:1;
     if(behavior==='heal.threadPulse')target.hp=variant===2?target.stats.maxHp:1;
@@ -115,7 +132,7 @@ function run(m,id,spec,variant,behavior){
   world.drainEvents();
   const yaw=behavior==='boss.primer' && variant!==2 ? Math.atan2(target.pos.x-caster.pos.x,target.pos.z-caster.pos.z) : caster.yaw;
   assert.ok(world.tryUseAbility(caster,id,{point:target.pos,yaw,targetId:target.id}),id+' refused');
-  const events=[], chargeChanges=[];
+  const events=[], chargeChanges=[], shieldGrants=[];
   const sourcePulses=[], settledTicks=[];
   for(let i=0;i<(behavior==='heal.lamp'?740:id.startsWith('boss.')||periodicBehaviors.has(behavior)?600:240);i++){
     if(behavior==='heal.lamp' && variant===1){
@@ -137,6 +154,10 @@ function run(m,id,spec,variant,behavior){
     world.step(m.SIM_DT);
     if(backflip && chargesBefore!==backflip.charges)chargeChanges.push([world.tick,backflip.charges,backflip.cooldownLeft]);
     for(const e of world.drainEvents()){
+      if(m===current && wardBehaviors.has(behavior) && e.type==='shieldChange' && e.phase==='gain'){
+        assert.ok(e.abilityId===id && e.castId && e.layerId && e.srcId===caster.id);
+        shieldGrants.push([e.targetId,e.amount,world.rt(world.getEntity(e.targetId)).shields[0].timeLeft]);
+      }
       if(m===current && (periodicBehaviors.has(behavior)||behavior==='heal.lamp') && e.abilityId===id){
         if(e.type==='abilityPulse')sourcePulses.push([e.castId,e.index,e.simTick,e.simTime]);
         if(e.type==='cleansed' || (e.type==='heal' && e.amount>0))settledTicks.push([e.castId,e.pulseIndex,e.simTick,e.simTime]);
@@ -145,6 +166,23 @@ function run(m,id,spec,variant,behavior){
       const {castId,simTick,simTime,pulseIndex,zoneId,primary,incomingYaw,contact,field,...outcome}=e;
       events.push([world.tick,outcome]);
     }
+  }
+  if(behavior==='heal.facet' || behavior==='pal.sc.touchHeal' || behavior==='pal.sc.strokeHeal'){
+    const heals=events.filter(([,e])=>e.type==='heal').map(([,e])=>[e.targetId,e.amount,e.crit]);
+    const wanted=behavior==='heal.facet'?[[2,180,false],[2,139,false],null]:
+      behavior==='pal.sc.touchHeal'?[[2,296,false],[2,228,false],[2,228,false]]:
+      [[3,id.endsWith('3')?54:24,false],[2,id.endsWith('3')?54:24,false],null];
+    assert.deepEqual(heals,wanted[variant]?[wanted[variant]]:[],`${id} recipient, noncritical base power and threshold`);
+  }
+  if(m===current && (behavior==='heal.facet'||behavior==='heal.settingShield')){
+    const expected=behavior==='heal.facet'?[null,[2,41,6],[2,80,6]][variant]:[[3,64.8,5],[3,97.2,7],null][variant];
+    if(expected){
+      assert.equal(shieldGrants.length,1);
+      const [recipient,amount,seconds]=shieldGrants[0];
+      assert.equal(recipient,expected[0]);
+      assert.ok(Math.abs(amount-expected[1])<1e-7);
+      assert.ok(Math.abs(seconds-expected[2])<.04);
+    }else assert.deepEqual(shieldGrants,[]);
   }
   if(behavior==='heal.lamp'){
     const heals=events.filter(([,e])=>e.type==='heal').map(([,e])=>e.targetId);

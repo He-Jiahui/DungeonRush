@@ -33,7 +33,11 @@ export function bindAbility(a:AbilityDef,b:PowerBuild){if(!b.bind||!b.set)return
  case 'tank.warcaller.set':fin('tank.wc.strike3',e=>{if(e.type==='status'&&e.status==='st.tank.rally'){e.duration=6;if(e.shape?.kind==='circle')e.shape.radius=10;}});break;
  case 'paladin.bastion.set':fin('pal.step',e=>{if(e.type==='status'&&e.status==='st.pal.guard')e.stacks=(e.stacks??1)+1;});break;
  case 'paladin.gavel.set':length('pal.gv.stroke3','st.marked',4);break;
- case 'paladin.sanctum.set':gain('pal.sc.mend3',3);break;
+ case 'paladin.sanctum.set':
+   if(['pal.sc.mend1','pal.sc.mend2','pal.sc.mend3'].includes(a.id))walk(a.effects,e=>{
+     if(e.type==='selectParty' && e.select.kind==='lowestHealth')e.select.range=13;
+   });
+   gain('pal.sc.mend3',3);break;
  case 'dps.gloamedge.set':fin('dps.cut3',e=>{if(e.type==='status')e.duration=(e.duration??getStatus(e.status).duration)*1.5;});break;
  case 'dps.stormtread.set':onHit('dps.st.arc3',{type:'status',affects:'self',status:'st.dps.momentum'});break;
  case 'rogue.cutthroat.set':length('rog.roll','st.rog.veil',2);gain('rog.jab3',5);break;
@@ -42,6 +46,12 @@ export function bindAbility(a:AbilityDef,b:PowerBuild){if(!b.bind||!b.set)return
  case 'mage.emberquill.set':fin('mage.eq.stroke3',e=>{if(e.type==='gauge'&&e.status==='st.mage.heat')e.stacks=2;});break;
  case 'mage.hoarfrost.set':fin('mage.hf.quill3',e=>{if(e.type==='status')e.duration=(e.duration??getStatus(e.status).duration)*1.5;});fin('mage.hf.shell',e=>{if(e.type==='shield'||e.type==='status'&&e.duration)e.duration=e.duration!*1.33;});break;
  case 'healer.dawnmender.set':gain('heal.lance',3);fin('heal.lance',e=>{if(e.type==='detonate')e.refund=(e.refund??0)+2;});break;
+ case 'healer.prismward.set':fin('heal.pw.dart3',e=>{
+   if(e.type==='selectParty')for(const child of e.effects)if(child.type==='shield'){
+     child.amount.power=.6;
+     child.duration=7;
+   }
+ });break;
  case 'healer.sunlancer.set':length('heal.sl.dart3','st.ignited',3);fin('heal.sl.zenith',e=>{if('shape'in e&&e.shape?.kind==='line')e.shape.width*=1.25;});break;
  case 'priest.vigilkeeper.set':fin('priest.psalm3',e=>{if(e.type==='custom'&&e.id==='priest.mend_lowest')e.params={radius:15,power:.45};});break;
  case 'priest.votary.set':onHit('priest.vo.flick3',status('st.marked'));break;
