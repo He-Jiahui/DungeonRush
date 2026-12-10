@@ -18,7 +18,7 @@ function encode(args,input) {
   if(result.status!==0)throw Error(result.stderr.toString());
   return result.stdout;
 }
-const bundle = (await build({stdin:{contents:"import './view/dev/harness'; export {createAudio} from './audio/index'; export {getAbility} from './core/registry';",
+const bundle = (await build({stdin:{contents:"import './view/dev/harness'; export {createAudio} from './audio/index'; export {getAbility} from './core/registry'; export {makeRng} from './core/math';",
   resolveDir:source},bundle:true,format:'esm',write:false})).outputFiles[0].contents;
 const root = resolve('public');
 const server = createServer(async (req,res) => {
@@ -62,20 +62,30 @@ try {
     try {
       await page.goto(`http://127.0.0.1:${server.address().port}/`);
       await page.waitForFunction(()=>!!window.__viewHarness,null,{timeout:90000});
-      const {frames,pcm,events,camera,adapter,peak,referenceDraws,phases,comparisons,audioCues} = await page.evaluate(async({sample,quality})=>{
+      const {frames,pcm,events,camera,captureView,adapter,peak,referenceDraws,phases,comparisons,audioCues} = await page.evaluate(async({sample,quality})=>{
         const [kind,,,duration]=sample;
         const h=window.__viewHarness;
-        const {stageSample}=await import('/stage.js');
+        const {stageSample,fixSampleCamera}=await import('/stage.js');
         const {w,p,mob,actions,fire}=await stageSample(h,sample,quality);
+        const captureView=fixSampleCamera(h,p);
         const contact=h.view.scene.getObjectByName('Reference contact frames');
         const drawn=new Set(),phases={};
         const groups=['Bursts','GroundDecals'].map(name=>h.view.scene.getObjectByName(name)).filter(Boolean);
-        const comparisons={};
-        for(const name of ['Bursts','GroundDecals']){
-          const group=h.view.scene.getObjectByName(name);
-          group?.addEventListener('childadded',({child})=>{
-            child.onAfterRender=()=>{if(child.userData.timelinePhase)drawn.add(child.userData.timelinePhase);};
-          });
+        const comparisons={},attempts={};
+        let probing=false;
+        const observed=new WeakSet();
+        function observe(child){
+          if(observed.has(child))return;
+          observed.add(child);
+          const previous=child.onAfterRender;
+          child.onAfterRender=function(...args){
+            previous?.apply(this,args);
+            if(!probing && child.userData.timelinePhase)drawn.add(child.userData.timelinePhase);
+          };
+        }
+        for(const group of groups){
+          group.children.forEach(observe);
+          group.addEventListener('childadded',({child})=>observe(child));
         }
         const referenceDraws=contact?{calls:0,rows:{}}:null;
         if(contact){
@@ -95,16 +105,20 @@ try {
         const camera=h.view.debugState().camera;
         const gl=h.canvas.getContext('webgl2'), info=gl.getExtension('WEBGL_debug_renderer_info');
         const adapter=gl.getParameter(info?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
-        const events=[];
+        const events=[],frames=[];
         const start=w.time;
-        w.onEvent(e=>events.push({t:+(w.time-start).toFixed(4),...e}));
+        w.onEvent(e=>{
+          const zone=e.type==='zoneSpawn'?w.zones.find(z=>z.id===e.id):undefined;
+          events.push({t:+(w.time-start).toFixed(4),videoFrame:frames.length,...e,
+            ...(zone?{zoneShape:structuredClone(zone.shape)}:{})});
+        });
         // Step the game's mixer and the render camera on one 30 Hz clock. Audio rendering
         // can run ahead of wall time even on machines that have no output device.
         const rate=48000, fps=30;
         const offline=new OfflineAudioContext(2,rate*(Math.ceil(duration)*2+3),rate);
         const ctor=window.AudioContext;
         const {createAudio}=await import('/game.js');
-        const frames=[],audioCues=[];
+        const audioCues=[];
         // The frame driver pauses the offline clock while submitting work. Let the
         // game submit voices during these pauses, using native node and buffer methods.
         const graph=new Proxy(offline,{get(target,key){
@@ -134,21 +148,31 @@ try {
         async function captureFrame(){
           for(const stage of drawn)(phases[stage]??=[]).push(frames.length);
           frames.push(h.canvas.toDataURL('image/jpeg',.92).split(',')[1]);
-          const inspect=Array.from(drawn).filter(stage=>!comparisons[stage] && phases[stage].length>=3);
+          const inspect=Array.from(drawn).filter(stage=>!comparisons[stage]?.changedPixels && (attempts[stage]??0)<3);
           if(inspect.length){
-            // Read the same draw lists twice, at the same simulation time. Only the two upstream groups change.
             const pixels=()=>{const bytes=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);
               gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,bytes);return bytes;};
-            h.view.draw();
-            const on=pixels();for(const group of groups)group.visible=false;
-            h.view.draw();const off=pixels();for(const group of groups)group.visible=true;
-            h.view.draw();
-            let changed=0, peak=0;
-            for(let i=0;i<on.length;i+=4){
-              const delta=Math.max(Math.abs(on[i]-off[i]),Math.abs(on[i+1]-off[i+1]),Math.abs(on[i+2]-off[i+2]));
-              if(delta>=8)changed++;peak=Math.max(peak,delta);
-            }
-            for(const stage of inspect)comparisons[stage]={frame:frames.length-1,changedPixels:changed,peak};
+            probing=true;
+            try{
+              h.view.draw();
+              const on=pixels();
+              for(const stage of inspect){
+                const hidden=groups.flatMap(g=>g.children.filter(c=>c.visible && c.userData.timelinePhase===stage));
+                if(!hidden.length)continue;
+                attempts[stage]=(attempts[stage]??0)+1;
+                hidden.forEach(c=>c.visible=false);
+                try{
+                  h.view.draw();
+                  const off=pixels();let changed=0,peak=0;
+                  for(let i=0;i<on.length;i+=4){
+                    const delta=Math.max(Math.abs(on[i]-off[i]),Math.abs(on[i+1]-off[i+1]),Math.abs(on[i+2]-off[i+2]));
+                    if(delta>=8)changed++;
+                    peak=Math.max(peak,delta);
+                  }
+                  comparisons[stage]={frame:frames.length-1,changedPixels:changed,peak};
+                }finally{hidden.forEach(c=>c.visible=true);}
+              }
+            }finally{h.view.draw();probing=false;}
           }
           drawn.clear();
           const next=offline.suspend(frames.length/fps);
@@ -180,7 +204,7 @@ try {
           stereo[2*i+1]=Math.round(Math.max(-1,Math.min(1,right[i]))*32767);
           peak=Math.max(peak,Math.abs(left[i]),Math.abs(right[i]));
         }
-        return {frames,pcm:await encodeBytes(new Blob([stereo.buffer])),events,camera,adapter,peak,referenceDraws,phases,comparisons,audioCues};
+        return {frames,pcm:await encodeBytes(new Blob([stereo.buffer])),events,camera,captureView,adapter,peak,referenceDraws,phases,comparisons,audioCues};
       },{sample,quality});
       assert.ok(peak>.001,name+' silent mix');
       const stem=`${out}/${name}`, scratch=stem+'.'+process.pid;
@@ -197,7 +221,7 @@ try {
         encode(['-xerror','-i',scratch+'.webm','-map','0:a','-f','null','-']);
         await rename(scratch+'.webm',stem+'.webm');
       } finally {await unlink(scratch+'.pcm');}
-      await writeFile(stem+'.json',JSON.stringify({seed:242,camera,adapter,frames:frames.length,fps:30,peak,referenceDraws,phases,comparisons,audioCues,errors,events},null,2));
+      await writeFile(stem+'.json',JSON.stringify({seed:242,camera,captureView,adapter,frames:frames.length,fps:30,peak,referenceDraws,phases,comparisons,audioCues,errors,events},null,2));
       assert.deepEqual(errors,[]);
       if(referenceDraws && sample[0]!=='floor')assert.equal(referenceDraws.calls>0,sample[0]!=='miss',name+' reference draw');
       const ids=events.filter(e=>e.type==='damage').map(e=>e.abilityId);

@@ -4,6 +4,36 @@ export const samples = [
   ['interrupt','tank',4,5.7], ['floor','tank',5,6],
 ];
 
+/** Use identical dungeon-space framing for recordings from either camera controller. */
+export function fixSampleCamera(h,player) {
+  const view=h.view,rig=view.rig,source=view.referenceScene;
+  const yaw=player.yaw,sin=Math.sin(yaw),cos=Math.cos(yaw);
+  const floor=view.dungeon.ground(player.pos.x,player.pos.z);
+  const eye=rig.camera.position.clone().set(player.pos.x-4.5*sin-.45*cos,floor+3.35,player.pos.z-4.5*cos+.45*sin);
+  const target=eye.clone().set(player.pos.x+1.8*sin,floor+1.05,player.pos.z+1.8*cos);
+  const zero=eye.clone().set(0,0,0);
+  function place(camera,offset){
+    camera.position.copy(eye).add(offset);
+    camera.up.set(0,1,0);
+    camera.lookAt(target.x+offset.x,target.y+offset.y,target.z+offset.z);
+    camera.fov=62;camera.zoom=1;camera.filmOffset=0;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+  }
+  function placeWorld(){
+    place(rig.camera,zero);
+    rig.finalPos.copy(eye);
+    if(source)place(source.gfx.camera,source.offset);
+  }
+  // Keep input, movement and contact settlement on the normal simulation path.
+  // Limit the fixed lens to this recording page, including fullscreen post passes.
+  const draw=view.draw.bind(view);
+  view.draw=(...args)=>{placeWorld();return draw(...args);};
+  if(source)source.camera.applyImpact=()=>{};
+  placeWorld();
+  return {eye:eye.toArray(),target:target.toArray(),fov:62};
+}
+
 export async function stageSample(h,sample,quality) {
   const [kind,cls,distance]=sample;
   const enemy=kind==='floor'?'boss.vharn':'mob.ember.crusher';
@@ -19,8 +49,14 @@ export async function stageSample(h,sample,quality) {
   }
   const target=bossCast?p:kind==='support'?w.getEntity(ids.tank):mob;
   if(kind==='support')target.hp*=.45;
-  await h.sceneryReady();
+  await Promise.all([h.sceneryReady(),h.view.entryReady?.()]);
   h.camera(p.yaw,.39,7);
+  if(kind==='floor'){
+    // Character and roster setup consume a different number of rolls across builds.
+    // Start the boss's authored scatter from the same state in both sample arenas.
+    const {makeRng}=await import('/game.js');
+    Object.assign(w.rng,makeRng(242));
+  }
   const actions = kind==='combo'?[[.1,'tank.bash1'],[.58,'tank.bash1'],[1.1,'tank.bash1']]
     :kind==='support'?[[.1,'heal.mend'],[1.2,'heal.ward']]
     :[[.1,kind==='projectile'?'mage.bolt1':kind==='floor'?'boss.vharn.slagfall':bossCast?'mech.006':'tank.slam']];
