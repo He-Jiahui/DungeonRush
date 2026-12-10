@@ -61,7 +61,7 @@ export class ReferenceTimeline {
     return samples;
   }
   private burst(phase:Phase,x:number,y:number,z:number,mode:number,color:number,from:number,to:number,life:number,gain:number,squash=1){
-    if (phase !== 'windup' && phase !== 'travel') {
+    if (phase !== 'windup' && phase !== 'travel' && phase !== 'recovery') {
       from *= .65;
       to *= .65;
       life = Math.min(.14, life * .4);
@@ -109,7 +109,7 @@ export class ReferenceTimeline {
     this.flights.set(id,{handle,height:y-this.ground(x,z)});
   }
   recovery(x:number,y:number,z:number,look:AbilityLook,gain:number){
-    this.burst('recovery',x,y,z,BurstMode.AIR,look.color,.32,.055,.18,gain*.46);
+    this.burst('recovery',x,y,z,BurstMode.AIR,look.color,.50,.075,.18,gain*.80);
   }
   contact(x:number,y:number,z:number,school:School,color:number,look:AbilityLook|undefined,gain:number){
     const size=look?.timeline.size??1.75,stone=look?.timeline.form==='crush'&&school==='physical';

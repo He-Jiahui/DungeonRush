@@ -863,7 +863,10 @@ export class FxSystem {
           this.releasedCasts.delete(ev.id);
           const actor=this.d.actors.get(ev.id);
           const look=this.d.looks.ability(ev.abilityId);
-          if(actor && look.timeline.stages.recovery!=='silent')this.nativeTimeline.recovery(actor.x,actor.chestY(),actor.z,look,this.d.settings().reduceFlash?.24:.58);
+          if(actor && look.timeline.stages.recovery!=='silent'){
+            const tip=actor.castPoint(V1);
+            this.nativeTimeline.recovery(tip.x,tip.y,tip.z,look,this.d.settings().reduceFlash?.24:.58);
+          }
         }
         this.tele.delete(ev.id);
         break;
