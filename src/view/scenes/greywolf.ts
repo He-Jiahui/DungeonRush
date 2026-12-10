@@ -2,7 +2,7 @@ import {dungeonEnvironments, foePresentation, poseSourceFoe, sourceFoe, sourceFo
 import * as THREE from 'three';
 import { sharedLibrary, type Costume, type SourceGfx, type SourceLevel, type SourceRig } from '../../../assets/greywolf/library';
 import { maps, buildMap } from '../../../assets/greywolf/maps.js';
-import type { DungeonLayout, ReplicatedEntity, Settings } from '../../core/types';
+import type { DungeonLayout, ReplicatedEntity, RunState, Settings } from '../../core/types';
 import type { ActorManager, ActorView } from '../actors';
 import {groundOf} from '../ground';
 import { CITADEL_LAMP_Y } from './lantern';
@@ -23,6 +23,7 @@ export class GreyWolfScene {
   private readonly level?:SourceLevel;
   private readonly fittings?:THREE.Group;
   private readonly offset=new THREE.Vector3();
+  private readonly signalFlame?: (progress:number)=>void;
   constructor(private readonly content:THREE.Scene,renderer:THREE.WebGLRenderer,layout:DungeonLayout,quality:Settings['quality']) {
     const map=maps.find(m=>'gw.'+m.id===layout.dungeonId);
     const [theme,env]=dungeonEnvironments[layout.dungeonId] ?? [map?.theme==='youming'?'youming':'classic','outpost'];
@@ -40,6 +41,26 @@ export class GreyWolfScene {
       gfx.scene.add(level.group);
       level.setLanRender?.();
       gfx.setFireLights(level.fires);
+      if(map.id==='outpost') {
+        // The source keep contains a second brazier 5 m away. Bind only the signal basket.
+        const atSignal=(x:number,z:number)=>Math.abs(x+11)<.01 && Math.abs(z+14.3)<.01;
+        const fire=level.fires.find(entry=>{
+          const point=entry as {x:number;z:number};return atSignal(point.x,point.z);
+        }) as {intensity:number}|undefined;
+        const flame=level.group.getObjectsByProperty('name','flame').find(o=>atSignal(o.position.x,o.position.z));
+        if(fire && flame) {
+          const intensity=fire.intensity;
+          let previous=0;
+          this.signalFlame=progress=>{
+            if(progress===previous)return;
+            previous=progress;
+            fire.intensity=intensity*(1-progress);
+            flame.userData.flame.setIntensity(fire.intensity);
+            flame.visible=progress<1;
+            gfx.setFireLights(level.fires);
+          };
+        }
+      }
       gfx.setShadowBounds(new THREE.Vector3().fromArray(level.bounds.min),new THREE.Vector3().fromArray(level.bounds.max));
     } else {
       const {physics,sync}=dungeonCameraPhysics(this.library,layout);
@@ -115,7 +136,12 @@ export class GreyWolfScene {
   setReducedFlash(reduced:boolean) {
     this.gfx.look.bloom = this.authoredBloom * (reduced ? .45 : 1);
   }
-  draw(_camera:THREE.PerspectiveCamera,dt:number) {
+  draw(_camera:THREE.PerspectiveCamera,dt:number,run?:RunState) {
+    if(this.signalFlame && run) {
+      const actor=run.beat?.actors.find(a=>a.fixtureKind==='signalFire');
+      const finished=actor?.done || run.beats.some(result=>result.type==='recover');
+      this.signalFlame(finished?1:actor?.progress??0);
+    }
     this.gfx.update(dt);
     if(this.cameraFill) {
       this.cameraFill.intensity=Math.max(this.fillFloor,this.cameraFill.intensity);
