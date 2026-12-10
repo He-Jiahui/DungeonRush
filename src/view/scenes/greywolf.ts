@@ -122,13 +122,16 @@ export class GreyWolfScene {
       this.cameraFill.color.lerp(NEUTRAL_FILL,.38);
     }
     this.level?.update(dt,this.gfx.time,this.gfx);
-    this.content.position.copy(this.offset);
+    const shifted=this.offset.x!==0 || this.offset.z!==0;
+    if(shifted)this.content.position.copy(this.offset);
     this.camera.applyImpact();
     try {this.gfx.render();}
     finally {
       this.camera.restoreImpact();
-      this.content.position.set(0,0,0);
-      this.content.updateMatrixWorld(true);
+      if(shifted){
+        this.content.position.set(0,0,0);
+        this.content.updateMatrixWorld(true);
+      }
     }
   }
   dispose() {
