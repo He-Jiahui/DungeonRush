@@ -93,7 +93,8 @@ export async function startHost(
         'Content-Length': file.body.length,
         'Cache-Control': 'no-cache',
         'X-Content-Type-Options': 'nosniff',
-        'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws://${host}; frame-ancestors 'none'; base-uri 'none'`,
+        // GLTFLoader fetches embedded textures through locally created blob URLs.
+        'Content-Security-Policy': `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: ws://${host}; frame-ancestors 'none'; base-uri 'none'`,
       });
       res.end(req.method === 'HEAD' ? undefined : file.body);
     });
