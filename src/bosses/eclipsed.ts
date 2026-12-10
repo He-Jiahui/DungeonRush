@@ -1,4 +1,4 @@
-import {hazardPattern,registerLegacyPatterns} from './hazardPatterns';
+import {applyHazardPattern,hazardPattern,registerLegacyPatterns} from './hazardPatterns';
 import { earlyExposure } from './kit';
 import { abilityVisual, abilityTiming } from "../core/abilityConfig";
 /**
@@ -16,13 +16,13 @@ import { abilityVisual, abilityTiming } from "../core/abilityConfig";
  * Positions come from the room def (centre, bounds), so the fight works in any arena the dungeon gives it.
  */
 import type { AbilityDef, EnemyDef, Entity, IWorld, StatusDef, Vec2 } from '../core/types';
-import { registerAbilities, registerCustomEffect, registerEnemies, registerStatuses } from '../core/registry';
-import { vcopy, yawTo } from '../core/math';
+import { registerAbilities, registerEnemies, registerStatuses } from '../core/registry';
+import { vcopy } from '../core/math';
 import { ADD_BRAIN } from './adds';
-import { type Arena, arenaOf, farthestFrom, later, livingParty, pressureShare, summonsOf, windupMult } from './arena';
+import { type Arena, farthestFrom, livingParty, pressureShare, summonsOf } from './arena';
 import { type BossScript, type DeckCard, registerBossBrain } from './brain';
-import { dmg, hazard, onSelf, partyWide, scripted, strike, script } from './kit';
-import { defineHazards, getHazard, spawnHazard } from './mechanics';
+import { dmg, hazard, onSelf, partyWide, scripted, strike } from './kit';
+import { defineHazards, spawnHazard } from './mechanics';
 
 export const ECLIPSED = 'boss.eclipsed';
 const SQUIRE = 'boss.eclipsed.add.squire';
@@ -37,7 +37,6 @@ const MOON = 0x9ff5ff;
 const UMBRAL_TIME = 7.5;
 /** procession band thickness and the time between bands (the beam advances ~4.6 m/s: slower than a player) */
 const BAND_WIDTH = 3.2;
-const BAND_STEP = 0.7;
 /** the eclipse's moonlit pool: starting radius, how much it narrows per run, the floor, and how far it drifts */
 const POOL_START = 11;
 const POOL_STEP = 0.5;
@@ -64,14 +63,14 @@ const abilities: AbilityDef[] = [
       icon: '◐', school: 'holy', tags: ['aoe', 'cleave'], feel: 'medium', sfx: 'boss_sweep',
       vfx: abilityVisual('boss.eclipsed.wax') },
     { cooldown: 14, castTime: 0.9, recovery: 0.7, range: 40 },
-    script('boss.eclipsed.wax'),
+    hazardPattern('boss.eclipsed.wax'),
   ),
   scripted(
     { id: 'boss.eclipsed.procession', name: 'Moonbeam Procession', description: 'A beam of moonlight crosses the nave band by band, each 3.2 m band shown 1.2 s before it burns for 120 arcane. It does not stop: step back through it once the band in front of you has passed.',
       icon: '☄', school: 'arcane', tags: ['ranged', 'aoe', 'sweep'], feel: 'medium', sfx: 'boss_wave',
       vfx: abilityVisual('boss.eclipsed.procession') },
     { cooldown: 18, castTime: 1.0, recovery: 0.8, range: 40 },
-    script('boss.eclipsed.procession'),
+    hazardPattern('boss.eclipsed.procession'),
   ),
   {
     id: 'boss.eclipsed.litany', name: 'Litany of the Pale Moon',
@@ -122,9 +121,9 @@ const statuses: StatusDef[] = [
 ];
 
 const hazards = [
-  hazard(HALF, 'boss.eclipsed.wax', ECLIPSED, 'holy', { kind: 'cone', range: 10, arcDeg: 180 }, { delay: 1.3, visual: 'holy_ground' },
+  hazard(HALF, 'boss.eclipsed.wax', ECLIPSED, 'holy', { kind: 'cone', range: 10, arcDeg: 180 }, { delay: 1.3, fieldCue:'wave', visual: 'holy_ground' },
     [dmg({ kind: 'target' }, 1.4, 'holy', { feel: 'medium' })]),
-  hazard(BAND, 'boss.eclipsed.procession', ECLIPSED, 'arcane', { kind: 'line', length: 40, width: BAND_WIDTH }, { delay: 1.2, visual: 'holy_ground' },
+  hazard(BAND, 'boss.eclipsed.procession', ECLIPSED, 'arcane', { kind: 'line', length: 40, width: BAND_WIDTH }, { delay: 1.2, fieldCue:'wave', visual: 'holy_ground' },
     [dmg({ kind: 'target' }, 1.2, 'arcane', { feel: 'medium' })]),
   hazard('boss.eclipsed.vigil.share', 'boss.eclipsed.vigil', ECLIPSED, 'holy', { kind: 'circle', radius: 3.5 }, { delay: 5, visual: 'rune', follow: true },
     [], { shareTotal: 5.25 }),
@@ -160,55 +159,6 @@ const enemies: EnemyDef[] = [
     visual: { surface: { skin: 'ghost' }, archetype: 'floater', build: 'slim', scale: 0.55, primary: 0x1b2236, secondary: 0x9ff5ff, glow: MOON, extras: ['tendrils'] },
   },
 ];
-
-/** whom the next half-moon or procession is aimed by: the threat holder, else anyone */
-const focus = (world: IWorld, boss: Entity): Entity | null => {
-  const t = boss.targetId !== null ? world.getEntity(boss.targetId) : undefined;
-  if (t && t.alive) return t;
-  const party = livingParty(world);
-  return party.length > 0 ? party[0] : null;
-};
-
-const armDelay = (boss: Entity, hazardId: string): number => {
-  const base = getHazard(hazardId).zone.delay ?? 0;
-  return Math.max(Math.min(base, 0.6), base * windupMult(boss));
-};
-
-/** one half of the ground around her, then the other half as the first lands */
-function waxAndWane(world: IWorld, boss: Entity): void {
-  const t = focus(world, boss);
-  const axis = t ? yawTo(boss.pos, t.pos) : boss.yaw;
-  // front half first (where the tank stands) or back half first
-  const first = world.rng.chance(0.5) ? 0 : Math.PI;
-  const origin = vcopy(boss.pos);
-  spawnHazard(world, boss, HALF, origin, axis + first,{presentationWave:1});
-  later(world, boss, armDelay(boss, HALF), () => spawnHazard(world, boss, HALF, origin, axis + first + Math.PI,{presentationWave:2}));
-}
-
-/**
- * A beam of moonlight that crosses the nave side to side, one band every BAND_STEP: the bands advance along the
- * arena's shorter axis and span its longer one. There is no gap: the counter is to step back through a band that
- * has just burned (or to outrun it to the far wall and step back there).
- */
-function procession(world: IWorld, boss: Entity, arena: Arena): void {
-  const alongX = arena.maxX - arena.minX <= arena.maxZ - arena.minZ;
-  const sMin = alongX ? arena.minX : arena.minZ;
-  const sMax = alongX ? arena.maxX : arena.maxZ;
-  const cMin = alongX ? arena.minZ : arena.minX;
-  const cMax = alongX ? arena.maxZ : arena.maxX;
-  const forward = world.rng.chance(0.5);
-  const bands = Math.max(1, Math.ceil((sMax - sMin) / BAND_WIDTH));
-  // lines run along +cross; yaw 0 faces +z, PI/2 faces +x
-  const yaw = alongX ? 0 : Math.PI / 2;
-  const shape = { kind: 'line' as const, length: cMax - cMin, width: BAND_WIDTH };
-  for (let k = 0; k < bands; k++) {
-    const s = forward ? sMin + BAND_WIDTH * (k + 0.5) : sMax - BAND_WIDTH * (k + 0.5);
-    later(world, boss, k * BAND_STEP, () => {
-      const pos = alongX ? { x: s, z: cMin } : { x: cMin, z: s };
-      spawnHazard(world, boss, BAND, pos, yaw, { shape });
-    });
-  }
-}
 
 /** the n-th position of the eclipse's moonlit pool: the arena centre, then a slow walk round a 5 m circle */
 function poolCentre(world: IWorld, arena: Arena, n: number): Vec2 {
@@ -259,7 +209,7 @@ export const bossScript: BossScript = {
         minTime: 6, maxTime: 24, toCentre: true,
         adds: [{ id: SQUIRE, count: 2 }, { id: MOTE, count: 3 }],
         onStart: (world, boss) => squiresHunt(world, boss),
-        pattern: { first: 2.5, every: 9, run: (world, boss, arena) => procession(world, boss, arena) },
+        pattern: { first: 2.5, every: 9, run: (world,boss)=>applyHazardPattern(world,boss,hazardPattern('boss.eclipsed.procession').pattern) },
       },
     },
     {
@@ -269,7 +219,7 @@ export const bossScript: BossScript = {
         announce: 'Duskmotes pour from the dark.',
         minTime: 4, maxTime: 12, toCentre: true,
         adds: [{ id: MOTE, count: 4 }],
-        pattern: { first: 1, every: 5, run: (world, boss) => waxAndWane(world, boss) },
+        pattern: { first: 1, every: 5, run: (world,boss)=>applyHazardPattern(world,boss,hazardPattern('boss.eclipsed.wax').pattern) },
       },
       passive: { first: 4, every: 8, run: (world, boss, arena, n) => eclipse(world, boss, arena, n) },
     },
@@ -281,8 +231,6 @@ export function registerEclipsed(): void {
   registerStatuses(statuses);
   registerEnemies(enemies);
   defineHazards(hazards);
-  registerCustomEffect('boss.eclipsed.wax', (world, ctx) => waxAndWane(world, ctx.caster));
-  registerCustomEffect('boss.eclipsed.procession', (world, ctx) => procession(world, ctx.caster, arenaOf(world, ctx.caster)));
   registerLegacyPatterns('boss.eclipsed');
   registerBossBrain(bossScript);
 }

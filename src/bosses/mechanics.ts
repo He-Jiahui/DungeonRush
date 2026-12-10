@@ -5,10 +5,10 @@
  * decal shown during the delay is exactly the shape that deals damage when it arms.
  */
 import { combatBalance } from '../mechanics/combatBalance';
-import type { Entity, IWorld, School, Shape, StatusDef, Vec2, ZoneEffect } from '../core/types';
+import type { Entity, HazardPattern, PropDef, IWorld, School, Shape, StatusDef, Vec2, ZoneEffect } from '../core/types';
 import { hasStatusDef, registerCustomEffect, registerStatuses } from '../core/registry';
 import { DEG, vcopy, yawTo } from '../core/math';
-import { type Arena, later, livingParty, partyShare, pickVictims, randomArenaPoint, windupMult } from './arena';
+import { type Arena, arenaOf, later, livingParty, partyShare, pickVictims, randomArenaPoint, windupMult } from './arena';
 
 export interface HazardDef {
   /** unique id; also the abilityId the zone reports (damage attribution, sfx) */
@@ -76,12 +76,17 @@ export interface HazardOpts {
   shape?: Shape;
 }
 
+export function hazardArmDelay(boss:Entity,id:string):number {
+  const base=getHazard(id).zone.delay??0;
+  return Math.max(Math.min(base,.6),base*windupMult(boss));
+}
+
 /** spawn a declared hazard as a boss-owned zone; quickened bosses arm 0.9× sooner, never under 0.6 s */
 export function spawnHazard(world: IWorld, boss: Entity, hazardId: string, pos: Vec2, yaw: number, opts: HazardOpts = {}): void {
   if(hazardId==='boss.vharn.slagfall.pool' && (boss.custom.darkMouths as Vec2[]|undefined)?.some(p=>Math.hypot(p.x-pos.x,p.z-pos.z)<=4))return;
   const h = getHazard(hazardId);
   const base = h.zone.delay ?? 0;
-  const delay = (base > 0 ? Math.max(Math.min(base, 0.6), base * windupMult(boss)) : 0) + (opts.delayAdd ?? 0);
+  const delay = hazardArmDelay(boss,hazardId) + (opts.delayAdd ?? 0);
   const def: ZoneEffect = delay === base && !opts.shape && !opts.presentationWave ? h.zone : { ...h.zone, delay, ...(opts.presentationWave?{presentationWave:opts.presentationWave}:{}), shape: opts.shape ? {...opts.shape,plane:h.zone.shape.plane}: h.zone.shape };
   const zone = world.spawnZone({
     ownerId: boss.id,
@@ -97,6 +102,108 @@ export function spawnHazard(world: IWorld, boss: Entity, hazardId: string, pos: 
 }
 
 // ── patterns ──
+
+/** Use the matching prop nearest the arena centre for a pattern anchored on scenery. */
+function anchorProp(world: IWorld, arena: Arena, kind:PropDef['kind']): Vec2 | null {
+  let best: Vec2 | null = null;
+  let bestD = Infinity;
+  for (const p of world.layout.props) {
+    if (p.kind !== kind || p.pos.x < arena.minX || p.pos.x > arena.maxX || p.pos.z < arena.minZ || p.pos.z > arena.maxZ) continue;
+    const d = Math.hypot(p.pos.x - arena.center.x, p.pos.z - arena.center.z);
+    if (d < bestD) { bestD = d; best = p.pos; }
+  }
+  return best;
+}
+
+/** one toll: every other ring outward from origin, starting with ring `first` (0 = the innermost disc) */
+function ringWave(world:IWorld, boss:Entity, id:string, bands:number, width:number, origin:Vec2, first:number, wave:1|2): void {
+  for (let k = first; k < bands; k += 2) {
+    spawnHazard(world, boss, id, origin, 0, {presentationWave:wave, shape: { kind: 'ring', inner: k * width, outer: (k + 1) * width } });
+  }
+}
+
+/** parallel lanes across the whole arena through `center`, perpendicular offsets shifted by `shift` */
+function laneWave(world:IWorld, boss:Entity, id:string, width:number, spacing:number, arena:Arena, center:Vec2, yaw:number, shift:number, wave:1|2): void {
+  const span = Math.hypot(arena.maxX - arena.minX, arena.maxZ - arena.minZ);
+  const dx = Math.sin(yaw);
+  const dz = Math.cos(yaw);
+  // perpendicular to the lanes
+  const px = dz;
+  const pz = -dx;
+  const n = Math.ceil(span / 2 / spacing) + 1;
+  for (let k = -n; k <= n; k++) {
+    const o = k * spacing + shift;
+    if (Math.abs(o) > span / 2) continue;
+    const pos = { x: center.x + px * o - dx * (span / 2), z: center.z + pz * o - dz * (span / 2) };
+    spawnHazard(world, boss, id, pos, yaw, {presentationWave:wave, shape: { kind: 'line', length: span, width: width } });
+  }
+}
+
+export function alternatingRings(world:IWorld,boss:Entity,p:Extract<HazardPattern,{kind:'alternatingRings'}>,phase:number):void {
+  const shape=getHazard(p.hazard).zone.shape;
+  if(shape.kind!=='ring')throw Error('alternatingRings needs a ring hazard');
+  const width=shape.outer-shape.inner, origin=vcopy(boss.pos);
+  const n=Number(boss.custom[p.counter]??0), first=n%2;
+  boss.custom[p.counter]=n+1;
+  ringWave(world,boss,p.hazard,p.bands,width,origin,first,1);
+  if(phase>=p.repeatFromPhase)later(world,boss,hazardArmDelay(boss,p.hazard),()=>ringWave(world,boss,p.hazard,p.bands,width,origin,1-first,2));
+}
+
+export function parallelLanes(world:IWorld,boss:Entity,p:Extract<HazardPattern,{kind:'parallelLanes'}>,phase:number):void {
+  const shape=getHazard(p.hazard).zone.shape;
+  if(shape.kind!=='line')throw Error('parallelLanes needs a line hazard');
+  const arena=arenaOf(world,boss), center=vcopy(anchorProp(world,arena,p.anchorProp)??arena.center);
+  const yaw=world.rng.int(0,3)*(Math.PI/4), shift=world.rng.range(-1,1), spacing=shape.width+p.gap;
+  laneWave(world,boss,p.hazard,shape.width,spacing,arena,center,yaw,shift,1);
+  if(phase>=p.repeatFromPhase)later(world,boss,hazardArmDelay(boss,p.hazard),()=>laneWave(world,boss,p.hazard,shape.width,spacing,arena,center,yaw,shift+spacing/2,2));
+}
+
+/** whom the next half-moon or procession is aimed by: the threat holder, else anyone */
+const focus = (world: IWorld, boss: Entity): Entity | null => {
+  const t = boss.targetId !== null ? world.getEntity(boss.targetId) : undefined;
+  if (t && t.alive) return t;
+  const party = livingParty(world);
+  return party.length > 0 ? party[0] : null;
+};
+
+/** one half of the ground around her, then the other half as the first lands */
+export function oppositeHalves(world:IWorld,boss:Entity,id:string): void {
+  const t = focus(world, boss);
+  const axis = t ? yawTo(boss.pos, t.pos) : boss.yaw;
+  // front half first (where the tank stands) or back half first
+  const first = world.rng.chance(0.5) ? 0 : Math.PI;
+  const origin = vcopy(boss.pos);
+  spawnHazard(world, boss, id, origin, axis + first,{presentationWave:1});
+  later(world, boss, hazardArmDelay(boss,id), () => spawnHazard(world, boss, id, origin, axis + first + Math.PI,{presentationWave:2}));
+}
+
+/**
+ * A beam of moonlight that crosses the nave side to side, one band every interval: the bands advance along the
+ * arena's shorter axis and span its longer one. There is no gap: the counter is to step back through a band that
+ * has just burned (or to outrun it to the far wall and step back there).
+ */
+export function marchingBands(world:IWorld,boss:Entity,arena:Arena,id:string,interval:number):void {
+  const hazardShape=getHazard(id).zone.shape;
+  if(hazardShape.kind!=='line')throw Error('marchingBands needs a line hazard');
+  const width=hazardShape.width;
+  const alongX = arena.maxX - arena.minX <= arena.maxZ - arena.minZ;
+  const sMin = alongX ? arena.minX : arena.minZ;
+  const sMax = alongX ? arena.maxX : arena.maxZ;
+  const cMin = alongX ? arena.minZ : arena.minX;
+  const cMax = alongX ? arena.maxZ : arena.maxX;
+  const forward = world.rng.chance(0.5);
+  const bands = Math.max(1, Math.ceil((sMax - sMin) / width));
+  // lines run along +cross; yaw 0 faces +z, PI/2 faces +x
+  const yaw = alongX ? 0 : Math.PI / 2;
+  const shape = { kind: 'line' as const, length: cMax - cMin, width: width };
+  for (let k = 0; k < bands; k++) {
+    const s = forward ? sMin + width * (k + 0.5) : sMax - width * (k + 0.5);
+    later(world, boss, k * interval, () => {
+      const pos = alongX ? { x: s, z: cMin } : { x: cMin, z: s };
+      spawnHazard(world, boss, id, pos, yaw, { shape });
+    });
+  }
+}
 
 /** straight lanes from the boss toward each target's current position */
 export function lanes(world: IWorld, boss: Entity, hazardId: string, targets: readonly Entity[]): void {

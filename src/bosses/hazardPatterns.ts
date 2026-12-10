@@ -1,9 +1,13 @@
 import type { Entity, HazardPattern, HazardPatternEffect, IWorld } from '../core/types';
 import { registerCustomEffect } from '../core/registry';
 import { arenaOf, livingParty } from './arena';
-import { lanes, lanesFan, markPlayers, rainOnParty, ripple, rotatingSweep, ST_SPREAD, ST_STACK, tideSweep } from './mechanics';
+import { alternatingRings,parallelLanes,oppositeHalves,marchingBands,lanes, lanesFan, markPlayers, rainOnParty, ripple, rotatingSweep, ST_SPREAD, ST_STACK, tideSweep } from './mechanics';
 
 const patterns = {
+  'boss.bellwarden.toll':{kind:'alternatingRings',hazard:'boss.bellwarden.toll.ring',bands:6,counter:'tolls',repeatFromPhase:2},
+  'boss.bellwarden.ropes':{kind:'parallelLanes',hazard:'boss.bellwarden.ropes.lane',anchorProp:'bell',gap:4,repeatFromPhase:2},
+  'boss.eclipsed.wax':{kind:'oppositeHalves',hazard:'boss.eclipsed.wax.half'},
+  'boss.eclipsed.procession':{kind:'marchingBands',hazard:'boss.eclipsed.procession.band',interval:.7},
   'boss.vharn.lances': {kind:'lanes',hazard:'boss.vharn.lances.lane',fan:{fromPhase:3,count:3,keepParty:true}},
   'boss.vharn.kindle': {kind:'mark',hazard:'boss.vharn.kindle.burst',count:2,status:ST_SPREAD},
   'boss.vharn.burden': {kind:'mark',hazard:'boss.vharn.burden.share',count:1,status:ST_STACK},
@@ -27,6 +31,10 @@ export function hazardPattern(id:keyof typeof patterns):HazardPatternEffect {
 export function applyHazardPattern(w:IWorld,boss:Entity,p:HazardPattern):void {
   const phase=typeof boss.custom.phase==='number'?boss.custom.phase:1;
   switch(p.kind){
+    case 'alternatingRings':alternatingRings(w,boss,p,phase);return;
+    case 'parallelLanes':parallelLanes(w,boss,p,phase);return;
+    case 'oppositeHalves':oppositeHalves(w,boss,p.hazard);return;
+    case 'marchingBands':marchingBands(w,boss,arenaOf(w,boss),p.hazard,p.interval);return;
     case 'mark': markPlayers(w,boss,p.hazard,p.count,p.status);return;
     case 'rain': rainOnParty(w,boss,arenaOf(w,boss),p.impact,p.pool,phase >= (p.extraFromPhase??0)?p.extra:0);return;
     case 'lanes': {

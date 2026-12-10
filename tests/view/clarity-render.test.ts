@@ -125,6 +125,19 @@ test('fixed pips survive joining between Toll waves, and selected scripted deton
   assert.ok(detonationReady(p, a, t, ['chill'], w));
 });
 
+test('removing a warned band early leaves no spent mark; an impact between snapshots still draws it',async()=>{
+  const {WaveOrder}=await import('../../src/view/waveOrder');
+  const waves=new WaveOrder();
+  const shape={kind:'ring',yaw:0,pos:{x:8,z:8},inner:3,outer:6} as const;
+  const zone={id:1,ownerId:4,team:'hostile',abilityId:'boss.bellwarden.toll',shape,delayLeft:.05,
+    def:{fieldCue:'wave',presentationWave:2}} as import('../../src/core/types').Zone;
+  waves.update(3,[zone]);
+  assert.deepEqual(waves.update(3.04,[]).spent,[]);
+  waves.settled(shape,4);
+  assert.deepEqual(waves.update(4.1,[]).spent.map(m=>m.shape),[shape]);
+  assert.equal(waves.update(4.61,[]).spent.length,0);
+});
+
 test('equipped slots expose each real chain finisher only during its own window', async () => {
   const {getAbility} = await import('../../src/core/registry');
   const {slotAction,anySlotAction,detonationReady} = await import('../../src/view/cues');

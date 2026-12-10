@@ -505,6 +505,7 @@ export const zhCN = {
   "hud.role.channel": "吟唱",
   "hud.role.empower": "增益",
   "hud.jump.cleared": "跃过",
+  "hud.cover.blocked": "掩体挡下",
   "hud.jump.hint": "按 {key} 跳过贴地攻击",
   "hud.chips.more": "+{n}",
   "input.jump": "跳跃",

@@ -8,6 +8,7 @@ import {passiveBrace,fallbackCue,hostileMark,VERB_CUE} from '../view/cues';
 import { DUCK, type DuckSpec } from './mix';
 import { hasPreset, type HitTier } from './presets';
 import { PRI, type Priority } from './recipe';
+import {waveContact} from '../core/waveContact';
 
 export interface EntityInfo {
   team: Team;
@@ -273,6 +274,10 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       return;
     }
     case 'dodged':
+      if(ev.how==='cover'){
+        out.push(play('hit.absorb',ev.targetId===pid?null:ev.pos,ev.targetId===pid?.90:.56));
+        return;
+      }
       out.push(play('dodge.perfect', ev.targetId === pid ? null : ev.pos, ev.targetId === pid ? 1 : 0.6));
       return;
     case 'death': {
@@ -406,6 +411,15 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       return;
     }
     case 'zoneArmed': {
+      if(ev.field?.kind==='wave'){
+        const here=ctx.positionOf(pid), shape=ev.field.shape;
+        const pos=shape && here ? waveContact(shape,here) : ev.field.pos;
+        const distance=here?Math.hypot(here.x-pos.x,here.z-pos.z):0;
+        const cue=ev.field.abilityId==='boss.bellwarden.toll'?'wave.toll':
+          ev.field.abilityId==='boss.bellwarden.ropes'?'wave.rope':hitKey(ev.field.school,'medium');
+        out.push(play(cue,pos,.82/(1+.14*distance)));
+        return;
+      }
       const z = zoneInfo(ev.id, ctx);
       out.push(play(z.hostile ? 'zone.armed.hostile' : 'zone.armed.friendly', z.pos, z.hostile ? 0.9 : 0.7));
       return;

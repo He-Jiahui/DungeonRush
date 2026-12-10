@@ -144,8 +144,42 @@ test('the great knell spares whoever the warden cannot see', () => {
   assert.equal(hidden.hp, hidden.stats.maxHp, 'the hidden player is spared');
   assert.ok(s.world.hasStatus(tank, 'st.boss.bellwarden.deafened') && !s.world.hasStatus(hidden, 'st.boss.bellwarden.deafened'));
   assert.ok(s.world.hasStatus(s.boss, 'st.boss.bellwarden.resonant'), 'the warden resonates when it is not interrupted');
+  const shelter=s.events.filter(e=>e.type==='dodged').find(e=>e.targetId===hidden.id);
+  assert.equal(shelter?.how,'cover');
+  assert.ok(shelter?.castId && shelter.abilityId==='boss.bellwarden.knell');
+  const exposedHit=s.events.filter(e=>e.type==='damage').find(e=>e.targetId===tank.id);
+  assert.deepEqual([shelter.simTick,shelter.castId],[exposedHit?.simTick,exposedHit?.castId]);
   step(s.world, 0.5);
   assert.ok(!s.world.hasStatus(hidden, 'st.boss.bellwarden.sheltered'), 'shelter lasts only the instant of the knell');
+});
+
+test('a late LAN snapshot carries the settled rope footprints after the lanes leave the court',async()=>{
+  const {createSession}=await import('../../src/game/session'),{newProfile}=await import('../../src/meta/profile');
+  const {Writer,wireLayout,parse,stringify}=await import('../../src/net/replicate');
+  const {NetSession}=await import('../../src/net/netSession');
+  const host=createSession({role:'tank',depth:1,dungeonId:'dg.moonwake',partyMode:'solo',seed:242},newProfile());
+  const w=host.world, p=host.player;
+  for(const h of w.hostiles())w.despawn(h.id);
+  const room=w.layout.rooms.find(r=>r.kind==='miniboss')!;
+  const boss=w.spawnEnemy('boss.bellwarden',room.center,{inCombat:true});boss.brain=null;
+  const id='boss.bellwarden.ropes';boss.custom.phase=1;
+  w.teleport(p,w.nearestWalkable({x:room.center.x+2,z:room.center.z},p.radius));
+  assert.ok(w.tryUseAbility(boss,id,{targetId:p.id}));
+  step(w,boss.action!.duration+.1);
+  const zones=w.zones.filter(z=>z.abilityId===id);
+  assert.ok(zones.length>=3);
+  const expected=zones.map(z=>[z.id,structuredClone(z.shape)]);
+  const writer=new Writer(),guest=new NetSession(host.options,p.id,wireLayout(w.layout));
+  guest.apply(parse(stringify(writer.snap(host,[]))));
+  guest.drain();
+  const events:SimEvent[]=[];
+  const off=w.onEvent(e=>events.push(e));
+  step(w,1.5);off();
+  guest.apply(parse(stringify(writer.snap(host,events))));
+  assert.ok(!guest.world.zones.some(z=>z.abilityId===id));
+  const settled=guest.drain().filter(e=>e.type==='zoneArmed').filter(e=>e.field?.abilityId===id);
+  assert.deepEqual(settled.map(e=>[e.id,e.field?.shape]),parse(stringify(expected)));
+  assert.ok(settled.every(e=>e.field?.wave===1 && e.castId && e.simTick===settled[0].simTick));
 });
 
 test('wax and wane strikes one half of the ground around her, then the opposite half as the first lands', () => {

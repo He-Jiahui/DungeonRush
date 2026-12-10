@@ -125,7 +125,7 @@ const statuses: StatusDef[] = [
 ];
 
 const band = (id: string, inner: number, outer: number, delay: number) =>
-  hazard(id, 'boss.ysolde.ripple', YSOLDE, 'frost', inner > 0 ? { plane:'ground', kind: 'ring', inner, outer } : { plane:'ground', kind: 'circle', radius: outer }, { delay, visual: 'frost_field' },
+  hazard(id, 'boss.ysolde.ripple', YSOLDE, 'frost', inner > 0 ? { plane:'ground', kind: 'ring', inner, outer } : { plane:'ground', kind: 'circle', radius: outer }, { delay, fieldCue:'wave', visual: 'frost_field' },
     [dmg({ kind: 'target' }, 1.3, 'frost', { feel: 'medium' })]);
 
 const hazards = [

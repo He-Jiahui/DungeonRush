@@ -17,6 +17,8 @@ const old=await load(args.find(arg=>!arg.startsWith('--'))||'.cache/quality/time
 const migrations=new Map([['hawk.stride','hawkreeve.talonstep'],['mage.addHeat','mage.emberquill'],
   ['mask.addRind','hollowmask.stonehide'],['priest.verse','priest.dirgecaller'],['heal.dartLinks','healer.prismward'],['mech.hail',''],['mech.count',''],['boss.primer','']]);
 for(const a of current.allAbilities())if(a.effects.some(e=>e.type==='hazardPattern'))migrations.set(a.id,'');
+migrations.set('boss.bellwarden.shelter','');
+const moonPatterns=new Set(['boss.bellwarden.toll','boss.bellwarden.ropes','boss.eclipsed.wax','boss.eclipsed.procession']);
 const chainBehaviors=new Map([['heal.refract','healer.prismward'],['heal.split','healer.solarchanter'],
   ['dps.bounce','dps.knifecaster'],['dps.leaping','dps.stormtread'],['gale.skip','galecarver.thunderhead']]);
 for(const [behavior,spec] of chainBehaviors)migrations.set(behavior,spec);
@@ -46,7 +48,10 @@ const stackBehaviors=new Map([['rog.septic','rogue.venomcraft'],['rog.consumeVen
   ['priest.toll','priest.dirgecaller'],['mask.graft','hollowmask.rainmother']]);
 for(const [behavior,spec] of stackBehaviors)migrations.set(behavior,spec);
 function run(m,id,spec,variant,behavior){
-  const world=new m.World(m.makeTestLayout(40,40),242);
+  const shelter=behavior==='boss.bellwarden.shelter';
+  const layout=m.makeTestLayout(40,40,shelter?{walls:[{c0:19,r0:14,c1:20,r1:21}]}:{});
+  if(moonPatterns.has(behavior) && variant)layout.props.push({kind:'bell',pos:{x:14,z:20},yaw:0,scale:1,solid:false});
+  const world=new m.World(layout,242);
   const ability=structuredClone(m.getAbility(id));
   if(baselineWeaponWindows && m===current && ability.motion && !old.getAbility(id).motion){
     const before=old.getAbility(id);
@@ -85,6 +90,13 @@ function run(m,id,spec,variant,behavior){
   }
   caster.specId=variant===2?'':spec;
   if(id.startsWith('boss.'))caster.custom.phase=variant+1;
+  if(moonPatterns.has(behavior)){
+    caster.inCombat=true;
+    if(variant===2){caster.custom.tolls=1;world.applyStatus(caster,'st.boss.quicken',{srcId:caster.id});}
+  }
+  if(shelter){
+    for(const [i,unit] of party.entries())world.teleport(unit,{x:variant===0?14:variant===2||i===1?24:14,z:16+i});
+  }
   const backflip=caster.abilities.find(a=>a.def.id==='dps.kc.backflip');
   if(backflip){
     backflip.charges=variant===2?backflip.def.charges:0;
@@ -171,6 +183,12 @@ function run(m,id,spec,variant,behavior){
     if(behavior==='ash.warm')world.applyStatus(enemy,'st.ash.smoulder',{srcId:variant===2?party[1].id:caster.id,duration:12});
   }
   world.drainEvents();
+  const footprints=[];
+  if(moonPatterns.has(behavior))world.onEvent(e=>{
+    if(e.type!=='zoneSpawn')return;
+    const z=world.zones.find(z=>z.id===e.id);
+    if(z?.abilityId===id)footprints.push([world.tick,structuredClone(z.shape),z.delay]);
+  });
   const yaw=behavior==='boss.primer' && variant!==2 ? Math.atan2(target.pos.x-caster.pos.x,target.pos.z-caster.pos.z) : caster.yaw;
   assert.ok(world.tryUseAbility(caster,id,{point:target.pos,yaw,targetId:target.id}),id+' refused');
   const events=[], chargeChanges=[], shieldGrants=[], transfers=[];
@@ -284,7 +302,9 @@ function run(m,id,spec,variant,behavior){
     const sizes=[...new Set(mechanism.filter(r=>r!==null).map(r=>Math.round(r*10)))];
     assert.deepEqual(sizes,variant===0?[30]:variant===1?[24]:[24,18,12,6]);
   }
-  return {events,pets,chargeChanges,mechanism,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
+  if(moonPatterns.has(behavior))assert.ok(footprints.length>0,`${id} must produce telegraphed ground shapes`);
+  if(shelter)assert.equal(events.filter(([,e])=>e.type==='statusApplied' && e.statusId==='st.boss.bellwarden.sheltered').length,[0,1,3][variant]);
+  return {events,pets,chargeChanges,mechanism,footprints,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
     units:world.entities.map(e=>[e.id,e.hp,e.shield,e.resource,e.pos,
     e.statuses.map(s=>[s.id,s.stacks,s.timeLeft])]),zones:world.zones.map(z=>z.shape)};
 }

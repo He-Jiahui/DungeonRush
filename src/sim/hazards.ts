@@ -33,6 +33,11 @@ const finiteOr = (x: number, fallback: number): number => (Number.isFinite(x) ? 
 function fieldCue(z: Zone, armed=false) {
   const kind=z.def.fieldCue ?? (armed && z.delay>0 && z.duration===0 && z.shape.kind==='circle' ? 'landing' as const : undefined);
   if (!kind) return undefined;
+  if(kind==='wave'){
+    if(!armed)return;
+    const pos={...z.shape.pos};
+    return {kind,pos,radius:z.shape.outer??z.shape.radius??0,school:z.school,shape:{...z.shape,pos},wave:z.def.presentationWave,abilityId:z.abilityId};
+  }
   return {kind, pos:{...z.shape.pos}, radius:z.shape.inner ?? z.shape.radius ?? 0, school:z.school};
 }
 

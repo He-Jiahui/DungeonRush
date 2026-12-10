@@ -498,6 +498,7 @@ export const en = {
   "hud.role.channel": "Channel",
   "hud.role.empower": "Buff",
   "hud.jump.cleared": "Cleared",
+  "hud.cover.blocked": "Sheltered",
   "hud.jump.hint": "Jump ({key}) over low attacks",
   "hud.chips.more": "+{n}",
   "input.jump": "Jump",

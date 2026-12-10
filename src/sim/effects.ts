@@ -470,6 +470,11 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       return;
     }
     case 'hazardPattern': return applyHazardPattern(w,caster,eff.pattern);
+    case 'grantCover': {
+      for(const member of w.party())if(!w.lineOfSight(caster.pos,member.pos))
+        w.applyStatus(member,eff.status,{srcId:caster.id});
+      return;
+    }
     case 'withStacks': {
       const target=ctx.target;
       if(!target)return;

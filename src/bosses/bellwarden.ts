@@ -13,14 +13,13 @@ import { abilityVisual, abilityTiming } from "../core/abilityConfig";
  * At half health the bronze cracks: quickened wind-ups, belfry sextons join, and the tolls and lashes come twice.
  * Everything is placed from the room def (and the room's 'bell' prop when it has one), never from coordinates.
  */
-import type { AbilityDef, EnemyDef, Entity, IWorld, StatusDef, Vec2 } from '../core/types';
+import type { AbilityDef, EnemyDef, StatusDef } from '../core/types';
 import { registerAbilities, registerCustomEffect, registerEnemies, registerStatuses } from '../core/registry';
-import { vcopy } from '../core/math';
+import { hazardPattern,registerLegacyPatterns } from './hazardPatterns';
 import { ADD_BRAIN } from './adds';
-import { type Arena, arenaOf, later, livingParty, windupMult } from './arena';
 import { type BossScript, type DeckCard, registerBossBrain } from './brain';
-import { dmg, hazard, onSelf, partyWide, scripted, strike, script } from './kit';
-import { defineHazards, getHazard, spawnHazard } from './mechanics';
+import { dmg, hazard, onSelf, partyWide, scripted, strike } from './kit';
+import { defineHazards } from './mechanics';
 
 export const BELLWARDEN = 'boss.bellwarden';
 const SEXTON = 'boss.bellwarden.add.sexton';
@@ -33,12 +32,7 @@ const BRONZE = 0x7ff0e0;
 
 /** width of one toll ring; rings alternate rung / silent outward from the warden */
 const TOLL_BAND = 3;
-/** rings out to this many bands (18 m covers the court from anywhere the warden stands) */
-const TOLL_BANDS = 6;
 const ROPE_WIDTH = 2.4;
-/** centre-to-centre spacing of the parallel rope lanes: a 4 m gap to stand in between two lanes */
-const ROPE_SPACING = ROPE_WIDTH + 4;
-
 const abilities: AbilityDef[] = [
   strike(
     { id: 'boss.bellwarden.clapper', name: 'Clapper Swing', description: 'Swings the great bronze clapper: 130 physical in a 7 m, 110° cone and a shove.',
@@ -59,14 +53,14 @@ const abilities: AbilityDef[] = [
       icon: '◎', school: 'arcane', tags: ['aoe', 'ring'], feel: 'medium', sfx: 'boss_ripple',
       vfx: abilityVisual('boss.bellwarden.toll') },
     { cooldown: 13, castTime: 0.9, recovery: 0.8, range: 40 },
-    script('boss.bellwarden.toll'),
+    hazardPattern('boss.bellwarden.toll'),
   ),
   scripted(
     { id: 'boss.bellwarden.ropes', name: 'Rope Lash', description: 'The snapped bell ropes whip across the whole court in parallel 2.4 m lanes 4 m apart: 120 physical after 1.3 s. Once cracked, a second set whips through the gaps as the first lands: step into a lane that just struck.',
       icon: '〰', school: 'physical', tags: ['ranged', 'aoe', 'sweep'], feel: 'medium', sfx: 'boss_wave',
       vfx: abilityVisual('boss.bellwarden.ropes') },
     { cooldown: 12, castTime: 0.8, recovery: 0.8, range: 40 },
-    script('boss.bellwarden.ropes'),
+    hazardPattern('boss.bellwarden.ropes'),
   ),
   {
     id: 'boss.bellwarden.knell', name: 'Great Knell',
@@ -75,7 +69,7 @@ const abilities: AbilityDef[] = [
     interruptible: true, tags: ['signature', 'aoe', 'interruptible'], feel: 'large', sfx: 'boss_signature',
     vfx: abilityVisual('boss.bellwarden.knell'),
     effects: [
-      script('boss.bellwarden.shelter'),
+      {type:'grantCover',status:SHELTERED},
       partyWide(1.3, 'arcane', [{ type: 'status', status: DEAFENED, duration: 4 }]),
       onSelf(RESONANT),
     ],
@@ -93,15 +87,15 @@ const statuses: StatusDef[] = [
     description: 'The knell went uninterrupted: +25% damage [×].' },
   { id: DEAFENED, name: 'Deafened', kind: 'debuff', duration: 4, slow: 0.25, dispellable: true, vfx: 'stun', icon: '🔕',
     description: 'Ears ringing from the knell: 25% slower.' },
-  { id: SHELTERED, name: 'Sheltered', kind: 'buff', duration: 0.25, invulnerable: true, vfx: 'ward', icon: '⛨',
+  { id: SHELTERED, name: 'Sheltered', kind: 'buff', duration: 0.25, invulnerable: true, coverFrom:'boss.bellwarden.knell', vfx: 'ward', icon: '⛨',
     description: 'The fallen bell takes the knell for you.' },
 ];
 
 const hazards = [
   // declared as the innermost ring; each toll re-spawns it at the other radii (same kind and damage)
-  hazard(TOLL_RING, 'boss.bellwarden.toll', BELLWARDEN, 'arcane', { plane:'ground', kind: 'ring', inner: 0, outer: TOLL_BAND }, { delay: 1.4, visual: 'rune' },
+  hazard(TOLL_RING, 'boss.bellwarden.toll', BELLWARDEN, 'arcane', { plane:'ground', kind: 'ring', inner: 0, outer: TOLL_BAND }, { delay: 1.4, fieldCue:'wave', visual: 'rune' },
     [dmg({ kind: 'target' }, 1.2, 'arcane', { feel: 'medium' })]),
-  hazard(ROPE, 'boss.bellwarden.ropes', BELLWARDEN, 'physical', { plane:'ground', kind: 'line', length: 40, width: ROPE_WIDTH }, { delay: 1.3, visual: 'quake' },
+  hazard(ROPE, 'boss.bellwarden.ropes', BELLWARDEN, 'physical', { plane:'ground', kind: 'line', length: 40, width: ROPE_WIDTH }, { delay: 1.3, fieldCue:'wave', visual: 'quake' },
     [dmg({ kind: 'target' }, 1.2, 'physical', { feel: 'medium', knockback: 1 })]),
 ];
 
@@ -123,50 +117,6 @@ const enemies: EnemyDef[] = [
     visual: { archetype: 'humanoid', build: 'medium', scale: 1.0, primary: 0xb8bdb8, secondary: 0x4f9e8f, glow: BRONZE, weapon: 'hammer', headgear: 'cowl', extras: ['robe'] },
   },
 ];
-
-const cracked = (boss: Entity): boolean => typeof boss.custom.phase === 'number' && boss.custom.phase >= 2;
-
-/** the room's fallen bell (a 'bell' prop inside the arena), if the dungeon placed one */
-function fallenBell(world: IWorld, arena: Arena): Vec2 | null {
-  let best: Vec2 | null = null;
-  let bestD = Infinity;
-  for (const p of world.layout.props) {
-    if (p.kind !== 'bell' || p.pos.x < arena.minX || p.pos.x > arena.maxX || p.pos.z < arena.minZ || p.pos.z > arena.maxZ) continue;
-    const d = Math.hypot(p.pos.x - arena.center.x, p.pos.z - arena.center.z);
-    if (d < bestD) { bestD = d; best = p.pos; }
-  }
-  return best;
-}
-
-/** the arming delay a declared hazard actually gets on this boss right now (quickening included) */
-const armDelay = (boss: Entity, hazardId: string): number => {
-  const base = getHazard(hazardId).zone.delay ?? 0;
-  return Math.max(Math.min(base, 0.6), base * windupMult(boss));
-};
-
-/** one toll: every other ring outward from origin, starting with ring `first` (0 = the innermost disc) */
-function toll(world: IWorld, boss: Entity, origin: Vec2, first: number, wave:1|2=1): void {
-  for (let k = first; k < TOLL_BANDS; k += 2) {
-    spawnHazard(world, boss, TOLL_RING, origin, 0, {presentationWave:wave, shape: { kind: 'ring', inner: k * TOLL_BAND, outer: (k + 1) * TOLL_BAND } });
-  }
-}
-
-/** parallel lanes across the whole arena through `center`, perpendicular offsets shifted by `shift` */
-function lash(world: IWorld, boss: Entity, arena: Arena, center: Vec2, yaw: number, shift: number, wave:1|2=1): void {
-  const span = Math.hypot(arena.maxX - arena.minX, arena.maxZ - arena.minZ);
-  const dx = Math.sin(yaw);
-  const dz = Math.cos(yaw);
-  // perpendicular to the lanes
-  const px = dz;
-  const pz = -dx;
-  const n = Math.ceil(span / 2 / ROPE_SPACING) + 1;
-  for (let k = -n; k <= n; k++) {
-    const o = k * ROPE_SPACING + shift;
-    if (Math.abs(o) > span / 2) continue;
-    const pos = { x: center.x + px * o - dx * (span / 2), z: center.z + pz * o - dz * (span / 2) };
-    spawnHazard(world, boss, ROPE, pos, yaw, {presentationWave:wave, shape: { kind: 'line', length: span, width: ROPE_WIDTH } });
-  }
-}
 
 const [CLAPPER, PEAL, TOLL, ROPES, KNELL]: DeckCard[] = [
   { ability: 'boss.bellwarden.clapper', kind: 'melee', reach: 5.5, weight: 3, aim: 'threat' },
@@ -199,31 +149,7 @@ export function registerBellwarden(): void {
   registerStatuses(statuses);
   registerEnemies(enemies);
   defineHazards(hazards);
-  registerCustomEffect('boss.bellwarden.toll', (world, ctx) => {
-    const boss = ctx.caster;
-    const origin = vcopy(boss.pos);
-    // alternate which rings ring first from one toll to the next, so the safe rings move
-    const n = typeof boss.custom.tolls === 'number' ? boss.custom.tolls : 0;
-    boss.custom.tolls = n + 1;
-    const first = n % 2;
-    toll(world, boss, origin, first);
-    if (cracked(boss)) later(world, boss, armDelay(boss, TOLL_RING), () => toll(world, boss, origin, 1 - first,2));
-  });
-  registerCustomEffect('boss.bellwarden.ropes', (world, ctx) => {
-    const boss = ctx.caster;
-    const arena = arenaOf(world, boss);
-    const center = vcopy(fallenBell(world, arena) ?? arena.center);
-    const yaw = world.rng.int(0, 3) * (Math.PI / 4);
-    const shift = world.rng.range(-1, 1);
-    lash(world, boss, arena, center, yaw, shift);
-    if (cracked(boss)) later(world, boss, armDelay(boss, ROPE), () => lash(world, boss, arena, center, yaw, shift + ROPE_SPACING / 2,2));
-  });
-  // runs at the knell's release, before its damage: whoever the warden cannot see is spared
-  registerCustomEffect('boss.bellwarden.shelter', (world, ctx) => {
-    const boss = ctx.caster;
-    for (const p of livingParty(world)) {
-      if (!world.lineOfSight(boss.pos, p.pos)) world.applyStatus(p, SHELTERED, { srcId: boss.id });
-    }
-  });
+  registerLegacyPatterns('boss.bellwarden');
+  registerCustomEffect('boss.bellwarden.shelter',(w,c)=>w.applyEffects(c.caster,[{type:'grantCover',status:SHELTERED}],c));
   registerBossBrain(bossScript);
 }

@@ -28,6 +28,7 @@ import { chargePool, impactPool } from './vfx/vendor/combat';
 import { ClassFx } from './classFx';
 import { isClassCast, isClassStatusVfx, type CoreCast, type ProjectilePreset as AnyPreset } from './presets';
 import {WaveOrder} from './waveOrder';
+import {waveContact} from '../core/waveContact';
 import {ClarityGovernor} from './clarity';
 import {SignatureLayer,playerSignature,signatureTint,lifeFor,type Stamp} from './signatureLayer';
 import type {VfxSignature} from '../data/sigForms';
@@ -673,6 +674,11 @@ export class FxSystem {
       case 'dodged': {
         const target = world.getEntity(ev.targetId);
         const p = this.chest(ev.targetId, ev.pos, V1);
+        if(ev.how==='cover'){
+          this.nativeTimeline.support(p.x,p.y,p.z,0x96ddce,.82,this.d.settings().reduceFlash?.35:.88,true);
+          this.text(tr('hud.cover.blocked'),ev.targetId,ev.pos,TEXT_STYLES.callout,.1);
+          break;
+        }
         if (target && target.invulnerable && !target.dashing) {
           // a warded / immune target absorbs every hit: a small tinted glance, never a stacked afterimage
           A.burst(p.x, p.y, p.z, C2.setHex(AURA_COLOR.ward).multiplyScalar(1.2), 4, 2.5, SPARK, { up: 0.3 });
@@ -901,6 +907,16 @@ export class FxSystem {
         if (ev.triggered) this.cfx.trapSprung(ev.id);
         break;
       case 'zoneArmed': {
+        if(ev.field?.kind==='wave' && ev.field.shape){
+          this.waves.settled(ev.field.shape,ev.simTime??world.time);
+          const here=world.getEntity(this.playerId)?.pos;
+          if(here){
+            const {x,z}=waveContact(ev.field.shape,here);
+            if(Math.hypot(x-here.x,z-here.z)<8)
+              this.nativeTimeline.landing(x,z,1.1,ev.field.school,SCHOOL_COLOR[ev.field.school],this.d.settings().reduceFlash?.26:.82);
+          }
+          break;
+        }
         if(ev.field && ev.field.kind!=='boundary'){
           const {x,z}=ev.field.pos;
           this.nativeTimeline.landing(x,z,ev.field.radius,ev.field.school,SCHOOL_COLOR[ev.field.school],this.d.settings().reduceFlash?.27:.74);

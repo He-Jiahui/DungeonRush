@@ -122,7 +122,7 @@ const hazards = [
     [dmg({ kind: 'target' }, 0.15, 'fire', { feel: 'none' })]),
   hazard('boss.vharn.burden.share', 'boss.vharn.burden', VHARN, 'fire', { kind: 'circle', radius: 3.5 }, { delay: 5, visual: 'rune', follow: true },
     [], { shareTotal: 5.4 }),
-  hazard('boss.vharn.turn.blade', 'boss.vharn.turn', VHARN, 'fire', { kind: 'line', length: 15, width: 2.6 }, { delay: 1.0, visual: 'fire_pool' },
+  hazard('boss.vharn.turn.blade', 'boss.vharn.turn', VHARN, 'fire', { kind: 'line', length: 15, width: 2.6 }, { delay: 1.0, fieldCue:'wave', visual: 'fire_pool' },
     [dmg({ kind: 'target' }, 1.3, 'fire', { feel: 'medium' })]),
   hazard('boss.vharn.ring', 'boss.vharn.ring', VHARN, 'fire', { kind: 'ring', inner: 14, outer: 40 }, { fieldCue:'boundary', delay: 1.5, duration: 7, interval: 0.5, visual: 'fire_pool' },
     [dmg({ kind: 'target' }, 0.3, 'fire', { feel: 'none' })]),

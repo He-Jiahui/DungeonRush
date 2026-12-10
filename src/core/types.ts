@@ -235,7 +235,7 @@ export interface ZoneEffect extends EffectBase {
   supportPulse?: boolean;
   /** Separate combat-log identity when a warned floor impact follows a targeted hit. */
   impactAbilityId?: string;
-  fieldCue?: 'hail'|'boundary';
+  fieldCue?: 'hail'|'boundary'|'wave';
   bound?: Binding;
   /** Authored wave number of a fixed sequence; presentation only, replicated with the zone. */
   presentationWave?: 1|2|3;
@@ -418,6 +418,10 @@ export interface BranchEffect extends EffectBase {
   otherwise?:EffectDef[];
 }
 export type HazardPattern =
+  | { kind:'alternatingRings'; hazard:string; bands:number; counter:string; repeatFromPhase:number }
+  | { kind:'parallelLanes'; hazard:string; anchorProp:PropDef['kind']; gap:number; repeatFromPhase:number }
+  | { kind:'oppositeHalves'; hazard:string }
+  | { kind:'marchingBands'; hazard:string; interval:number }
   | { kind:'mark'; hazard:string; count:number; status:string }
   | { kind:'rain'; impact:string; pool:string; extra:number; extraFromPhase?:number }
   | { kind:'lanes'; hazard:string; fan:{fromPhase:number; count:number; keepParty:boolean} }
@@ -427,6 +431,10 @@ export type HazardPattern =
 export interface HazardPatternEffect extends EffectBase {
   type:'hazardPattern';
   pattern:HazardPattern;
+}
+export interface CoverEffect extends EffectBase {
+  type:'grantCover';
+  status:string;
 }
 export interface PartyZonesEffect extends EffectBase {
   type: 'partyZones';
@@ -448,7 +456,7 @@ export interface PeriodicEffect extends EffectBase {
   consume?: readonly string[];
 }
 export type EffectDef =
-  | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect
+  | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
   | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | SpreadStatusEffect | FixateEffect;
 
@@ -680,6 +688,8 @@ export interface StatusDef {
   silence?: boolean;
   /** immune to damage and hostile statuses */
   invulnerable?: boolean;
+  /** Attacks whose immunity is earned by taking cover at release. */
+  coverFrom?:string;
   /** movement slow 0..1 (strongest wins) */
   slow?: number;
   /** combo primer kind, e.g. 'sunder' | 'ignite' | 'chill' | 'mark' | 'shock'. Detonate effects consume it. */
@@ -1112,6 +1122,9 @@ export interface FieldCue {
   pos: Vec2;
   radius: number;
   school: School;
+  shape?:ResolvedShape;
+  wave?:ZoneEffect['presentationWave'];
+  abilityId?:string;
 }
 /** Combat events carry the host clock at emission. Older recordings may omit it. */
 export type SimEvent = { castId?: number; simTick?: number; simTime?: number; pulseIndex?: number } & (
@@ -1134,7 +1147,7 @@ export type SimEvent = { castId?: number; simTick?: number; simTime?: number; pu
       cause?: {srcId:number|null; abilityId?:string; castId?:number; pulseIndex?:number} }
   | { type: 'cleansed'; targetId: number; srcId: number; statusId: string; pos: Vec2; abilityId?: string; zoneId?:number }
   | { type: 'heal'; srcId: number | null; targetId: number; amount: number; crit: boolean; pos: Vec2; abilityId?: string; hot?: boolean; zoneId?:number }
-  | { type: 'dodged'; targetId: number; srcId: number | null; pos: Vec2; how?:'jump' }
+  | { type: 'dodged'; targetId: number; srcId: number | null; pos: Vec2; how?:'jump'|'cover'; abilityId?:string }
   | { type: 'death'; id: number; killerId: number | null; pos: Vec2; team: Team; tier: EnemyTier | null }
   | { type: 'revive'; id: number; byId: number | null }
   | { type: 'abilityStart'; id: number; abilityId: string; castTime: number; telegraph: ResolvedShape | null; interruptible: boolean; yaw: number }
