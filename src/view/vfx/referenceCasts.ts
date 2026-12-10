@@ -9,6 +9,7 @@ import bindings from './referenceBindings.json';
 import sources from './sourceBindings.json';
 import { SourceSpell, SourceNodePass, loadSourceSpell } from './sourceSpellRuntime.js';
 import { SourceWarmup, sourceWarmupKey } from './sourceWarmup.js';
+import { NodeSpellWarmup } from './nodeSpellWarmup.js';
 import { SpellBackdrop } from './spellBackdrop';
 import { track } from '../scenes/assets';
 
@@ -56,6 +57,7 @@ export class ReferenceCasts {
   private readonly glsl = new SourceNodePass(false);
   private readonly backdrop = new SpellBackdrop();
   private readonly programs = new SourceWarmup(this.glsl);
+  private readonly nodePrograms = new NodeSpellWarmup(this.nodes);
   private loadoutKey = '';
   private host?: THREE.WebGLRenderer;
   private readonly surface = new THREE.Mesh(new THREE.BufferGeometry(),
@@ -108,7 +110,7 @@ export class ReferenceCasts {
       const job=host ? track(loaded.then(lib=>{
         if(generation!==this.programs.generation)return;
         const distance=source.placement==='line'?Math.max(1.5,getAbility(id).range):0;
-        return this.programs.request(host,lib,distance);
+        return (lib.nodeRenderer ? this.nodePrograms : this.programs).request(host,lib,distance);
       })) : loaded;
       jobs.push(job.catch(error=>console.error(`Prepare spell ${id}`,error)));
     }
@@ -124,6 +126,7 @@ export class ReferenceCasts {
         return source ? [sourceWarmupKey(source, source.placement === 'line' ? 1 : 0)] : [];
       });
       this.programs.retain(new Set(sources));
+      this.nodePrograms.retain(new Set(sources));
       this.loadoutKey=key;
     }
     return this.preload('',equipped,host);
@@ -317,6 +320,7 @@ export class ReferenceCasts {
     this.idle.clear();this.restored=undefined;
   }
   dispose() {
+    this.nodePrograms.retain(new Set());
     this.reset(); this.programs.dispose(); this.nodes.dispose(); this.glsl.dispose(); this.surface.removeFromParent();
     this.surface.geometry.dispose(); this.surface.material.dispose(); this.backdrop.dispose();
   }

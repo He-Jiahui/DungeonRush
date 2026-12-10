@@ -1,0 +1,103 @@
+import { Group, HalfFloatType, PerspectiveCamera, Scene, WebGLRenderTarget } from 'three';
+import { SourceSpell } from './sourceSpellRuntime';
+import { sourceWarmupKey } from './sourceWarmup';
+import { hostRasterSnapshot } from './hostRasterState';
+
+const libraries = new Map();
+function sampleLibrary(family) {
+  if (!libraries.has(family)) {
+    const url = new URL(`hd/fx-native/${family}.mjs?prepare`,document.baseURI);
+    libraries.set(family, import(url.href).then(async lib=>{
+      await lib.preloadModels?.();
+      return lib;
+    }).catch(error=>{libraries.delete(family);throw error;}));
+  }
+  return libraries.get(family);
+}
+
+/** The node backend owns a different pipeline cache from the host WebGLRenderer.
+ * Keep the sampled materials alive for as long as their spell is equipped. */
+export class NodeSpellWarmup {
+  constructor(pass) {
+    this.pass = pass;
+    this.entries = new Map();
+    this.queue = Promise.resolve();
+  }
+  retain(keys) {
+    for (const [key,entry] of this.entries) {
+      if (keys.has(key)) continue;
+      this.entries.delete(key);
+      entry.stage?.dispose();
+    }
+  }
+  request(host, source, distance) {
+    const key = sourceWarmupKey(source,distance);
+    const existing = this.entries.get(key);
+    if (existing) return existing.ready;
+    const entry = {};
+    const active = () => this.entries.get(key) === entry && !host.getContext().isContextLost();
+    this.entries.set(key,entry);
+    entry.ready = this.queue.then(async () => {
+      if (!active()) return;
+      this.pass.init(host, source.nodeRenderer);
+      await this.pass.initializing;
+      if (!active() || !this.pass.renderer) return;
+      // Sample in a separate module instance so advancing the preview clock cannot
+      // replace a live spell's camera, shared uniforms or deterministic particle seed.
+      const lib = await sampleLibrary(source.family);
+      if (!active()) return;
+      if (lib.frame.uEnvMap) lib.frame.uEnvMap.value = source.environment;
+      const scene = new Scene(), root = new Group();
+      scene.environment = source.environment;
+      scene.add(root);
+      const stage = new SourceSpell({...source,lib},root,0x71a9);
+      const scratch = new WebGLRenderTarget(64,64,{type:HalfFloatType});
+      try {
+        const camera = new PerspectiveCamera(48,1,.1,200);
+        camera.position.set(0,3,8);
+        camera.lookAt(0,1,0);
+        camera.layers.enable(1);
+        camera.updateMatrixWorld();
+        stage.view(camera,256,256);
+        stage.start(distance);
+        this.pass.setupLights(stage);
+        for (const time of [0,.3,1.1]) {
+          while (stage.elapsed+1e-6 < time) stage.advance(Math.min(1/60,time-stage.elapsed),stage.elapsed);
+          const emitters = stage.lights.lights.map(({light})=>light).filter(light=>light.visible);
+          for (const light of emitters) light.visible=false;
+          root.traverse(o=>{o.frustumCulled=false;});
+          scene.updateMatrixWorld(true);
+          try { await this.pass.renderer.compileAsync(scene,camera,this.pass.scene); }
+          finally { for(const light of emitters)light.visible=true; }
+          if (!active()) return;
+          // Node environment conversion, transmission and material uploads run on draw.
+          // Exercise them on the same backend while keeping its live spells out of this pass.
+          const target=host.getRenderTarget(),face=host.getActiveCubeFace(),level=host.getActiveMipmapLevel();
+          const liveScene=this.pass.scene, environment=liveScene.environment;
+          const hidden=liveScene.children.filter(o=>!o.isLight && o.visible);
+          try {
+            for(const o of hidden)o.visible=false;
+            liveScene.environment=source.environment;
+            liveScene.add(root);
+            host.setRenderTarget(scratch);
+            host.clear();
+            this.pass.render(host,camera,[stage],{...hostRasterSnapshot(host.getContext()),target:scratch,face:0,level:0});
+          } finally {
+            for(const o of hidden)o.visible=true;
+            liveScene.environment=environment;
+            scene.add(root);
+            host.setRenderTarget(target,face,level);
+          }
+        }
+        entry.stage = stage;
+      } finally {
+        scratch.dispose();
+        if (!entry.stage) stage.dispose();
+      }
+    });
+    this.queue = entry.ready.catch(()=>{
+      if (this.entries.get(key)===entry) this.entries.delete(key);
+    });
+    return entry.ready;
+  }
+}

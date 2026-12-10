@@ -23,13 +23,10 @@ export class SpellBackdrop {
   capture(renderer: THREE.WebGLRenderer) {
     const gl = renderer.getContext() as WebGL2RenderingContext;
     const target = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
-    const source = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
-    const previousRead = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
-    const bounds = gl.getParameter(gl.VIEWPORT) as Int32Array;
+    const {bounds,source,previousRead,scissorBox,clear,scissor} = hostRasterSnapshot(gl);
     const [x,y,width,height] = bounds;
     // Read the host state together, before the copy submits more GPU work.
     // Both donor renderers restore this same state between their passes.
-    const {scissorBox,clear} = hostRasterSnapshot(gl);
     const texture = target?.texture;
     const type = texture?.type ?? THREE.UnsignedByteType;
     const format = texture?.format ?? THREE.RGBAFormat;
@@ -41,7 +38,6 @@ export class SpellBackdrop {
       Object.assign(this.saved.texture,{type,format,colorSpace,internalFormat});
     }
     this.saved.setSize(width,height);
-    const scissor = gl.isEnabled(gl.SCISSOR_TEST);
     try {
       renderer.setRenderTarget(this.saved);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER,source);

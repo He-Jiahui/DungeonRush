@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SourceLights } from './sourceLights';
+import { rasterParameter } from './hostRasterState';
 
 const jobs = new Map();
 const url = file => new URL(`hd/fx-native/${file}`, document.baseURI).href;
@@ -163,10 +164,13 @@ export class SourceNodePass {
     if (this.initializing || this.renderer) return;
     const gl = host.getContext();
     const methods = new Map();
+    const maxTextures = gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS);
     let mainTarget = true, requestedDepthWrite = true;
     const context = new Proxy(gl,{set:(target,key,value)=>Reflect.set(target,key,value,target),get:(target,key) => {
       // The parent renderer owns this context and may outlive many dungeon sessions.
       if (key === 'getExtension') return name => name === 'WEBGL_lose_context' ? null : gl.getExtension(name);
+      if (key === 'getParameter') return name => name === gl.MAX_TEXTURE_IMAGE_UNITS ? maxTextures :
+        name === gl.SCISSOR_BOX || name === gl.VIEWPORT ? rasterParameter(gl,name) : gl.getParameter(name);
       if (key === 'bindFramebuffer') return (point, fb) => {
         gl.bindFramebuffer(point,fb ?? this.framebuffer ?? null);
         if (point !== gl.READ_FRAMEBUFFER) {
@@ -206,10 +210,9 @@ export class SourceNodePass {
       this.renderer = renderer;
     }).catch(error => { this.error = error; console.error('Source spell node renderer',error); });
   }
-  render(host, camera, stages, hostState) {
-    if (!stages.length || this.error) return;
+  setupLights(stage) {
     if(!this.lights) {
-      const stage=stages[0],engine=stage.source.engine;
+      const engine=stage.source.engine;
       // r185's node library registers light classes by constructor identity.
       if(this.nodes){
         this.scene.add(new engine.HemisphereLight(0xefefff,0x635978,1.4));
@@ -218,6 +221,10 @@ export class SourceNodePass {
       }
       this.lights=new SourceLights(this.scene,stage.lights.lights[0].light.constructor);
     }
+  }
+  render(host, camera, stages, hostState) {
+    if (!stages.length || this.error) return;
+    this.setupLights(stages[0]);
     this.init(host,this.nodes ? stages[0].source.nodeRenderer : stages[0].source.engine.WebGLRenderer);
     const renderer = this.renderer;
     if (!renderer) return;
