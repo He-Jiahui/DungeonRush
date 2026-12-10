@@ -1210,14 +1210,14 @@ export class World implements IWorld {
   spawnProjectile(spec: ProjectileSpec): Projectile {
     return createProjectile(this, spec, null, this.currentSerial);
   }
-  answerEmptyLeash(owner: Entity, ctx: Partial<EffectCtx>): void {
+  answerEmptyLeash(owner: Entity, ctx: Partial<EffectCtx>, ifEmpty=EMBERLING): void {
     if (!this.zones.some(z=>z.ownerId===owner.id && (z.def.bound?.hold==='heel' || z.def.bound?.hold==='latch'))) {
-      this.applyEffects(owner,[EMBERLING],ctx);
+      this.applyEffects(owner,[ifEmpty],ctx);
     }
   }
-  commandLeash(owner: Entity, prey: Entity, ctx: Partial<EffectCtx> = {}): void {
+  commandLeash(owner: Entity, prey: Entity, ctx: Partial<EffectCtx> = {}, ifEmpty=EMBERLING): void {
     if (prey.team === owner.team) return;
-    this.answerEmptyLeash(owner,ctx);
+    this.answerEmptyLeash(owner,ctx,ifEmpty);
     commandLeash(this,owner,prey);
   }
   removeZone(id: number): boolean {

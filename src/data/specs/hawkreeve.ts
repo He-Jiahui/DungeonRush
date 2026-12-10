@@ -1,4 +1,4 @@
-import {EMBERLING} from '../emberling';
+import {attackWithFollowers} from '../emberling';
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
 import {when,delivers,buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
 const mark=status('st.marked'),bleed=status('st.hawk.bleed');
@@ -22,7 +22,6 @@ export const statuses=[
 const hawkFollowers = [10, 11].map(power => zone(circle(1.8),'self',86400,1,[damage(power,target,[script('hawk.extraRake')])],{followSpeed:12,visual:'hawk_follow',bound:{fiend:'hawk',hold:'heel',cap:1}}));
 const stride=(side:'near'|'far'):EffectDef=>({type:'gauge',spec:'hawkreeve.talonstep',status:side==='near'?'st.hawk.open':'st.hawk.close'});
 export const customEffects:Record<string,CustomEffectFn>={
- 'hawk.command':delivers({effects: [EMBERLING]}, (w,c)=>{if(c.target)w.commandLeash(c.caster,c.target,c);}),
  'hawk.call':delivers({effects: hawkFollowers}, (w,c)=>{if(w.zones.some(z=>z.ownerId===c.caster.id&&z.abilityId==='hawk.follower'))return;w.applyEffects(c.caster,[hawkFollowers[c.caster.specId==='hawkreeve.skyleash'?1:0]],{...c,abilityId:'hawk.follower'});}),
  'hawk.extraRake':(w,c)=>{if(w.hasStatus(c.caster,'st.hawk.mews'))w.applyEffects(c.caster,[damage(w.hasStatus(c.caster,'st.hawk.mewsPower')?50.4:42)],c);},
  'hawk.firstMark': (w,c) => {
@@ -54,7 +53,7 @@ export const skills: AbilityDef[] = [
   skill("ts.chop3", "Hooking Chop", "Chop the enemy and prepare a far attack. Restores 10 Keen.",
     ["single_damage"], "enemy", 3, 0, 10, [{type:'damage',shape:target,amount:{power:0.42},stagger:15},bleed,stride('near')], chain('ts.chop',3)),
   skill("sl.stoop", "Stoop", "Send the hawk diving into the target after a short delay. Costs 30 Keen.",
-    ["single_damage"], "enemy", 24, 7, -30, [zone(circle(1.6),'target',0,1,[damage(150,target,[detonate(120,12)])],{delay:.5,follow:'target',visual:'storm'}),script('hawk.command')], {tags:['heavy','ranged']}),
+    ["single_damage"], "enemy", 24, 7, -30, [zone(circle(1.6),'target',0,1,[damage(150,target,[detonate(120,12)])],{delay:.5,follow:'target',visual:'storm'}),attackWithFollowers()], {tags:['heavy','ranged']}),
   skill("sl.ult", "Mews Unbarred", "Call more hawks to strengthen rakes and widen Stoop.",
     ["summon", "aoe_damage"], "none", 24, 60, 0, [self('st.hawk.mews')], {tags:['ultimate','burst']}),
   skill("sl.cover", "Wingcover", "Hop through danger under the hawk’s wings. 2 charges.",
@@ -72,7 +71,7 @@ export const skills: AbilityDef[] = [
   skill("ts.weave", "Weave", "Dash through harm and gain a missing Stride bonus. 3 charges.",
     ["mobility"], "direction", 5, 6, 0, [dash(5,'aim',true),when('caster',{kind:'status',status:'st.hawk.open'},[self('st.hawk.close')],[self('st.hawk.open')])], {...dodge,charges:3}),
   skill("sl.harry", "Harry", "Send the hawk to interrupt and weaken its prey. Restores 10 Keen.",
-    ["interrupt", "crowd_control"], "enemy", 24, 10, 10, [interrupt(4),status('st.hawk.harry'),script('hawk.command')]),
+    ["interrupt", "crowd_control"], "enemy", 24, 10, 10, [interrupt(4),status('st.hawk.harry'),attackWithFollowers()]),
   skill("sl.drag", "Drag Home", "Drag and root a foe. An immovable enemy is slowed instead. Costs 15 Keen.",
     ["crowd_control"], "enemy", 20, 16, -15, [when('target',{kind:'flag',flag:'knockbackImmune'},[status('st.hawk.slow')],[{type:'displace',mode:'pull',shape:target,distance:6},status('st.hawk.root')])]),
   skill("sl.circle", "Circle High", "Circle above a clearing and rake and Mark enemies below. Costs 25 Keen.",
@@ -80,7 +79,7 @@ export const skills: AbilityDef[] = [
   skill("sl.sight", "Shared Sight", "Improve your critical chance and hasten your hawk’s rakes.",
     ["empower"], "none", 0, 20, 0, [self('st.hawk.sight')]),
   skill("sl.talon", "Talon Brand", "Send the hawk to tear armor and leave a bleeding wound. Costs 15 Keen.",
-    ["single_damage"], "enemy", 24, 8, -15, [damage(60),status('st.hawk.brand'),status('st.sundered'),script('hawk.command')]),
+    ["single_damage"], "enemy", 24, 8, -15, [damage(60),status('st.hawk.brand'),status('st.sundered'),attackWithFollowers()]),
   skill("lc.stake", "Stake", "Pin the target with a thrown spear. Costs 15 Keen.",
     ["crowd_control", "single_damage"], "enemy", 24, 12, -15, [damage(80),status('st.hawk.root',target,2)]),
   skill("lc.quiver", "Quiver Empty", "Channel repeated throws into a cone. Costs 25 Keen.",
@@ -98,7 +97,7 @@ export const skills: AbilityDef[] = [
   skill("ts.heel", "Heel Cut", "Interrupt and root the enemy with a low chop. Restores 12 Keen.",
     ["interrupt", "crowd_control"], "enemy", 3, 12, 12, [interrupt(4),damage(40),status('st.hawk.root',target,1.5),stride('near')], {tags:['near','interrupt']}),
   skill("ts.signal", "Glove Signal", "Order the hawk to strike, Mark and weaken its target. Costs 15 Keen.",
-    ["single_damage"], "enemy", 20, 10, -15, [damage(80),mark,status('st.hawk.signal'),stride('far'),script('hawk.command')], {tags:['far','ranged']}),
+    ["single_damage"], "enemy", 20, 10, -15, [damage(80),mark,status('st.hawk.signal'),stride('far'),attackWithFollowers()], {tags:['far','ranged']}),
   skill("ts.reap", "Reaping Circle", "Spin around to strike enemies and detonate their primers. Costs 25 Keen.",
     ["aoe_damage"], "none", 0, 10, -25, [damage(80,circle(4),[detonate(70)]),stride('near')], {tags:['near','aoe']}),
 ];

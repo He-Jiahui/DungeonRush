@@ -24,6 +24,8 @@ const conditionalBehaviors=new Map([['mage.shatter','mage.hoarfrost'],['mage.hai
   ['hawk.drag','hawkreeve.talonstep'],['hawk.weave','hawkreeve.talonstep']]);
 for(const [behavior,spec] of conditionalBehaviors)migrations.set(behavior,spec);
 const threatBehaviors=new Set(['rog.shed','priest.pall']);
+const followers=new Map([['ash.sic','ashbinder.fiendleash'],['ash.feed','ashbinder.fiendleash'],['hawk.command','hawkreeve.skyleash']]);
+for(const [behavior,spec] of followers)migrations.set(behavior,spec);
 migrations.set('rog.shed','rogue.smokehand');
 migrations.set('priest.pall','priest.votary');
 function run(m,id,spec,variant,behavior){
@@ -40,6 +42,13 @@ function run(m,id,spec,variant,behavior){
     for(const [x,z] of neighbors)world.spawnEnemy('mob.ember.thrall',{x,z}).brain=null;
   }
   const caster=spec?party[0]:enemy, target=behavior==='heal.glint'?party[1]:spec?enemy:party[0];
+  if(followers.has(behavior) && variant){
+    // One active hound either belongs to the caster or to a different ally.
+    const owner=variant===1?caster:party[1];
+    // Hold the existing follower's speed constant across the independent hound balance change.
+    const hound=structuredClone(old.getAbility('ash.fl.hound').effects);
+    world.applyEffects(owner,hound,{abilityId:'ash.fl.hound',target:enemy});
+  }
   if(threatBehaviors.has(behavior)){
     const second=world.spawnEnemy('mob.ember.thrall',{x:30,z:20});
     second.brain=null;
@@ -84,18 +93,31 @@ function run(m,id,spec,variant,behavior){
       events.push([world.tick,outcome]);
     }
   }
-  return {events,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
+  const pets=followers.has(behavior)?world.zones.filter(z=>z.def.bound).map(z=>({
+    ownerId:z.ownerId,abilityId:z.abilityId,kind:z.def.bound.fiend,prey:z.followId,life:z.timeLeft,
+    command:world.hazardMeta.get(z.id)?.command,
+  })):undefined;
+  return {events,pets,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
     units:world.entities.map(e=>[e.id,e.hp,e.shield,e.resource,e.pos,
     e.statuses.map(s=>[s.id,s.stacks,s.timeLeft])]),zones:world.zones.map(z=>z.shape)};
 }
 const verified=[];
 for(const a of old.allAbilities()){
-  const behavior=old.effectPayloads([...a.effects,...a.channelEffects??[]]).find(e=>e.type==='custom'&&migrations.has(e.id));
-  if(!behavior)continue;
-  for(let variant=0;variant<3;variant++){
+  // Some definitions use more than one migrated behavior. Exercise each one's prerequisites.
+  const covered=new Map(old.effectPayloads([...a.effects,...a.channelEffects??[]])
+    .filter(e=>e.type==='custom'&&migrations.has(e.id)).map(e=>[e.id,e]));
+  if(!covered.size)continue;
+  for(const behavior of covered.values())for(let variant=0;variant<3;variant++){
     const args=[a.id,migrations.get(behavior.id),variant,behavior.id];
     const actual=run(current,...args);
     assert.deepEqual(actual,run(old,...args),`${a.id} variant ${variant}`);
+    if(followers.has(behavior.id)){
+      const own=actual.pets.filter(p=>p.ownerId===1);
+      assert.equal(own.length,1);
+      assert.equal(own[0].abilityId,variant===1?'ash.fl.hound':a.id);
+      if(behavior.id!=='ash.feed')assert.equal(own[0].command?.id,4);
+      if(variant===2)assert.ok(actual.pets.some(p=>p.ownerId===2 && !p.command));
+    }
     if(threatBehaviors.has(behavior.id)){
       const keep=Number(behavior.params?.keep??.5);
       assert.equal(actual.threat[0][1],variant===0?undefined:120*keep);

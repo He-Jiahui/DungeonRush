@@ -276,6 +276,18 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       }
       return;
     }
+    case 'followers': {
+      if(eff.order==='attack'){
+        if(ctx.target)w.commandLeash(caster,ctx.target,ctx,eff.ifEmpty);
+      }else{
+        w.answerEmptyLeash(caster,ctx,eff.ifEmpty);
+        for(const zone of w.zones){
+          if(zone.ownerId===caster.id && zone.def.bound && zone.def.bound.hold!=='guard')
+            zone.timeLeft+=eff.seconds;
+        }
+      }
+      return;
+    }
     case 'taunt': {
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'enemies');
       for (const t of hits.targets) {

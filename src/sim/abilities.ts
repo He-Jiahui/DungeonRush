@@ -139,6 +139,7 @@ function planTargeting(w: World, e: Entity, def: AbilityDef, aim: AimInput | und
       if (!target) {
         // A bind or leash command has no valid recipient. Use the same refusal for an expired lock.
         const bindsOrCommands = def.effects.some(e => (e.type === 'zone' && e.bound?.hold === 'latch') ||
+          (e.type === 'followers' && e.order === 'attack') ||
           (e.type === 'custom' && (e.id === 'ash.sic' || e.id === 'hawk.command')));
         return {check:explicit && !bindsOrCommands ? 'range' : 'noTarget'};
       }

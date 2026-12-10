@@ -192,6 +192,9 @@ export interface ScaleThreatEffect extends EffectBase {
   type:'scaleThreat';
   keep:number;
 }
+/** The new follower inherits the owner, ability id and potency of the command that called it. */
+export type FollowerEffect = EffectBase & {type:'followers'; ifEmpty:ZoneEffect} & (
+  {order:'attack'} | {order:'extend';seconds:number});
 export interface ProjectileEffect extends EffectBase {
   type: 'projectile';
   speed: number;
@@ -393,7 +396,7 @@ export interface PartyZonesEffect extends EffectBase {
 export type EffectDef =
   | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect;
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect;
 
 /** context an effect list runs in */
 export interface EffectCtx {
@@ -1248,8 +1251,8 @@ export interface IWorld {
   applyEffects(caster: Entity, effects: EffectDef[], ctx?: Partial<EffectCtx>): void;
   spawnZone(spec: ZoneSpec): Zone;
   spawnProjectile(spec: ProjectileSpec): Projectile;
-  answerEmptyLeash(owner: Entity, ctx: Partial<EffectCtx>): void;
-  commandLeash(owner: Entity, prey: Entity, ctx?: Partial<EffectCtx>): void;
+  answerEmptyLeash(owner: Entity, ctx: Partial<EffectCtx>, ifEmpty?:ZoneEffect): void;
+  commandLeash(owner: Entity, prey: Entity, ctx?: Partial<EffectCtx>, ifEmpty?:ZoneEffect): void;
   /** remove a zone before it expires (scripts cancelling their hazards); emits zoneEnd. False when no live zone has that id. */
   removeZone(id: number): boolean;
   addThreat(hostile: Entity, srcId: number, amount: number): void;

@@ -10,7 +10,7 @@ const emblems: Readonly<Record<string, string[]>> = index.SPECSIG;
 export function resolveSignature(a: AbilityDef, cls: ClassDef, spec: SpecDef): VfxSignature {
   const tags = a.tags ?? [],
     duty = a.hudTags ?? [],
-    fx = effectPayloads([...a.effects, ...(a.channelEffects ?? [])]);
+    fx = effectPayloads([...a.effects, ...(a.channelEffects ?? [])],[],'delivery');
   const has = (type: EffectDef['type']) => fx.some((e) => e.type === type);
   const zone = fx.find((e) => e.type === 'zone'),
     shot = fx.find((e) => e.type === 'projectile');
@@ -83,7 +83,7 @@ export function resolveSignature(a: AbilityDef, cls: ClassDef, spec: SpecDef): V
     if (shape?.kind === 'circle' || shape?.kind === 'ring')
       return shape.at && shape.at !== 'self' ? 'seal' : tags.includes('melee') ? 'slam' : 'nova';
     if (duty.includes('crowd_control') && !basic) return 'bind';
-    if (!has('damage') && has('custom') && duty[0] !== 'single_damage' && duty.includes('aoe_damage'))
+    if (!has('damage') && (has('custom') || has('chain')) && duty[0] !== 'single_damage' && duty.includes('aoe_damage'))
       return melee ? 'nova' : 'chain';
     if (melee) return basic ? 'arc' : 'thrust';
     if (basic) return 'dart';

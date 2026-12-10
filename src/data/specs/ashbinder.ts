@@ -1,4 +1,4 @@
-import {EMBERLING} from '../emberling';
+import {EMBERLING,attackWithFollowers} from '../emberling';
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
 import {delivers,buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
 const smoulder='st.ash.smoulder',ignite=status('st.ignited');
@@ -20,11 +20,6 @@ export const statuses=[
 export const customEffects:Record<string,CustomEffectFn>={
  'ash.stoke':delivers({effects: [applySmoulder(2)]}, (w,c)=>{const t=c.target;if(!t)return;const n=w.getStatus(t,smoulder)?.stacks??0;if(!n)return;w.applyEffects(c.caster,[damage(20*n)],c);for(const e of w.enemiesOf(c.caster))if(e!==t&&Math.hypot(e.pos.x-t.pos.x,e.pos.z-t.pos.z)<=5)w.applyStatus(e,smoulder,{stacks:2,srcId:c.caster.id});}),
  'ash.flare':(w,c)=>{const t=c.target;if(!t)return;const n=w.getStatus(t,smoulder)?.stacks??0;w.removeStatus(t,smoulder);w.applyEffects(c.caster,[damage(30*n),damage(15*n,circle(4,'target')),ignition(90)],c);},
- 'ash.sic':delivers({effects: [EMBERLING]}, (w,c)=>{if(c.target)w.commandLeash(c.caster,c.target,c);}),
- 'ash.feed':delivers({effects: [EMBERLING]}, (w,c)=>{
-   w.answerEmptyLeash(c.caster,c);
-   for(const z of w.zones) if(z.ownerId===c.caster.id && z.def.bound && z.def.bound.hold!=='guard') z.timeLeft+=3;
- }),
  'ash.wardenBite':(w,c,p)=>{if(c.target&&Math.hypot(c.target.pos.x-c.caster.pos.x,c.target.pos.z-c.caster.pos.z)<=4)w.applyEffects(c.caster,[damage(Number(p.powerPercent))],c);},
  'ash.warm':delivers({pulses: {kind: 'heal', count: 8, interval: 1}}, (w,c)=>{for(let tick=1;tick<=8;tick++)w.schedule(tick,()=>{if(c.caster.alive&&w.enemiesOf(c.caster).some(e=>e.statuses.some(s=>s.srcId===c.caster.id&&(s.id===smoulder||s.id==='st.ignited'))))w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*.02,{hot:true,abilityId:c.abilityId});});}),
 };
@@ -62,9 +57,9 @@ export const skills: AbilityDef[] = [
   skill("fl.hound", "Bind Coalhound", "Bind a Coalhound to your heel for 30 s. It runs down the enemy you attack and bites it and every enemy within 2 m of it each second for 18.3% power, Igniting them (primed). With nothing to hunt it returns to your heel. Casting again rebinds it for a full 30 s. Costs 30 Kindling.",
     ["summon", "single_damage"], "none", 0, 30, -30, [zone(circle(2),'self',30,1,[damage(18.3),ignite],{followSpeed:20,visual:'fiend_hound',bound:{fiend:'coalhound',hold:'heel'}})]),
   skill("fl.sic", "Sic", "Lash an enemy up to 24 m away for 60% power, pin it for 1.5 s and mark it as Prey for 6 s. Every fiend you have bound goes for it at once, and fiends bite Prey 30% harder. With an empty leash, an Emberling answers first. Restores 10 Kindling.",
-    ["crowd_control", "single_damage"], "enemy", 24, 8, 10, [damage(60),status('st.ash.grip'),status('st.ash.prey'),script('ash.sic')]),
+    ["crowd_control", "single_damage"], "enemy", 24, 8, 10, [damage(60),status('st.ash.grip'),status('st.ash.prey'),attackWithFollowers()]),
   skill("fl.feed", "Feed the Leash", "Feed the leash for 8 s: your bound fiends bite 40% harder and 30% faster, and every binding lasts 3 s longer. Fiends you call while it lasts are fed too; feeding the Ruinmaw is your strongest moment. With an empty leash, an Emberling answers first. Costs 20 Kindling.",
-    ["empower"], "none", 0, 20, -20, [script('ash.feed'),self('st.ash.fed')]),
+    ["empower"], "none", 0, 20, -20, [{type:'followers',order:'extend',seconds:3,ifEmpty:EMBERLING},self('st.ash.fed')]),
   skill("fl.swarm", "Emberling Swarm", "Loose a swarm of Emberlings on a 5 m patch of ground up to 22 m away for 6 s. They burn every enemy on it every 0.5 s for 10% power and Ignite it (primed). Costs 25 Kindling.",
     ["summon", "aoe_damage"], "ground", 22, 14, -25, [zone(circle(5),'aim',6,.5,[damage(10),ignite],{visual:'fiend_swarm',bound:{fiend:'swarm',hold:'post'}})], {telegraph:circle(5,'aim')}),
   skill("fl.warden", "Ash Warden", "Call an Ash Warden to your side for 8 s. You take 30% less damage, and it bites any enemy within 4 m that strikes you for 30% power. The Warden never leaves your side and takes no commands.",
