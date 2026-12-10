@@ -24,6 +24,24 @@ test('run keeps stepping under a cast, interruption returns to locomotion, pause
     const held=v.bones[HB.shR].quaternion.clone();step(1,0);assert.ok(held.angleTo(v.bones[HB.shR].quaternion)<1e-6);
   }finally{close();}
 });
+test('a turn carries the cape behind the shoulders, holds on pause and settles at rest',()=>{
+  const {v,step,close}=make();
+  try {
+    step();
+    const start=v.yaw;
+    for(let i=1;i<=30;i++){
+      v.currYaw=start+i*Math.PI/60;
+      step();
+    }
+    const cape=v.bones[HB.cape];
+    assert.ok(cape.rotation.y<-.10 && cape.rotation.y>-.5);
+    const held=cape.quaternion.clone();
+    step(3,0);
+    assert.ok(cape.quaternion.angleTo(held)<1e-6);
+    step(90);
+    assert.ok(Math.abs(cape.rotation.y)<.001);
+  } finally {close();}
+});
 test('jump and dash transition through takeoff, air and landing; stun and death preempt an attack',()=>{
   const {e,v,looks,step,close}=make();try{
     for(const [fraction,state] of [[.99,'takeoff'],[.5,'airborne'],[0,'land']] as const){e.air=fraction*TUNING.player.jump.airtime;step();assert.equal(v.motion!.travel,state);}

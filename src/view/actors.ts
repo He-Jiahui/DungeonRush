@@ -12,7 +12,7 @@ import { getClass, hasClass } from '../core/registry';
 import { withAtmosphere } from './atmosphere';
 import type { AbilityLook, LookCache } from './looks';
 import { DANGER_FILL, ROLE_COLOR } from './palette';
-import type { RigLibrary, RigTemplate } from './rig';
+import { HB, type RigLibrary, type RigTemplate } from './rig';
 import type { HealthBars } from './billboards';
 import type { GroundFn } from './ground';
 import { clamp01, damp, easeOutBack, easeOutCubic, finiteOr, lerpAngle, makeRadialTexture, smoothstep, wrapPi } from './util';
@@ -36,6 +36,7 @@ function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUnifor
     shader.uniforms.uRimColor = uRim;
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRimColor;');
     patchSurface(shader, uniforms);
+    shader.fragmentShader = '#define DR_COMBAT_SURFACE\n' + shader.fragmentShader;
     applyPaintedSurface(shader);
     shader.uniforms.uBodyCeiling = bodyCeiling;
     shader.fragmentShader =
@@ -45,7 +46,7 @@ function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUnifor
         `outgoingLight*=min(1.,uBodyCeiling/max(.001,dot(outgoingLight,vec3(.2126,.7152,.0722))));\n#include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => 'dr-actor-painted-rim';
+  mat.customProgramCacheKey = () => 'dr-actor-painted-light-bands';
   return mat;
 }
 
@@ -117,6 +118,7 @@ export class ActorView {
   veilT = 0;
   /** resting arm pose of the weapon (later classes only), dense channels or null */
   private readonly stance: Float32Array | null;
+  private capeLag = 0;
   lastStepPhase = 0;
   stepped = false;
 
@@ -365,6 +367,7 @@ export class ActorView {
     const vz = finiteOr(e.vel.z, 0);
     const sp = Math.min(30, Math.hypot(vx, vz));
     this.speed += (sp - this.speed) * damp(14, simDt);
+    const previousYaw = this.yaw;
     this.yaw = lerpAngle(this.yaw, yawTarget, damp(e.dashing ? 40 : 18, simDt));
     if (simDt > 0 && Math.abs(wrapPi(yawTarget - this.yaw)) > 2.6) this.yaw = yawTarget;
     const c = Math.cos(this.yaw);
@@ -494,8 +497,18 @@ export class ActorView {
           : clip?.contactOnRelease&&a?.phase==='windup'
             ? smoothstep(clamp01(1-(a.duration-a.t)/Math.max(.001,Math.min(.12,a.duration*.4)))) : 0;
         this.motion.update(this.bones,e,P,this.speed,simDt,clip,atContact);
+        if (this.tpl.archetype === 'humanoid' || this.tpl.archetype === 'golem') {
+          const turn = wrapPi(this.yaw - previousYaw);
+          // The cape inherits the chest transform. Offset the existing cloth pose
+          // opposite the turn, then release it as the body comes to rest.
+          this.capeLag = !e.alive || e.downed || Math.abs(turn) > 1.6 ? 0 :
+            THREE.MathUtils.clamp((this.capeLag - turn) * Math.exp(-8 * simDt), -.65, .65);
+          const cape = this.bones[HB.cape];
+          cape.rotation.y += this.capeLag * .72;
+          cape.rotation.z += this.capeLag * .20;
+        }
       }
-    }
+    } else this.capeLag = 0;
 
     // whole-body posture
     const t = this.tilt;
