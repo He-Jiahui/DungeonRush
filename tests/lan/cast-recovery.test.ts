@@ -32,11 +32,11 @@ test('a reconnect recovers the current cast age without replaying combat events'
   assert.deepEqual(peer.world.restoredCasts, []);
 });
 
-test('a reconnect can seek through the longest measured native particle tail', () => {
+test('a reconnect only restores the visible release, even for a long-lived effect', () => {
   const { world, player } = createSession({role:'dps', dungeonId:'gw.outpost', depth:1, seed:7, partyMode:'solo'}, newProfile());
   const history = castHistory(world);
-  world.emit({type:'abilityRelease', id:player.id, abilityId:'mask.sh.ult', castId:42, yaw:0,
+  world.emit({type:'abilityRelease', id:player.id, abilityId:player.loadout.basic!, castId:42, yaw:0,
     pos:{...player.pos}, aimPoint:{...player.pos}, feel:'large'});
-  assert.equal(history.at(world.time + 21.85)[0]?.age,21.85);
-  assert.deepEqual(history.at(world.time + 25),[]);
+  assert.equal(history.at(world.time + .2)[0]?.age,.2);
+  assert.deepEqual(history.at(world.time + .33),[]);
 });

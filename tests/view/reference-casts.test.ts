@@ -80,3 +80,20 @@ test('a full LAN snapshot catches up a cast once and a matching release continue
   assert.equal(root.children.length,0);
   layer.dispose();
 });
+
+test('a burst of releases caps resident stages while an active player channel survives',()=>{
+  const world={getEntity:(id:number)=>({id,pos:{x:0,z:0},team:'party'})} as unknown as WorldView;
+  const settings={...defaultSettings(),quality:'low' as const};
+  const root=new THREE.Group(), layer=new ReferenceCasts(root,()=>0,new ClarityGovernor());
+  const fire=(actor:number,abilityId:string,castId:number)=>layer.handle({type:'abilityRelease',id:actor,
+    castId,abilityId,yaw:0,pos:{x:0,z:0},aimPoint:{x:2,z:0},feel:'medium'},world,1,settings);
+  fire(1,'mage.hf.ult',1);
+  for(let i=0;i<24;i++)fire(2+i%4,'mage.ss.trailing',i+2);
+  const resident=()=>root.children.filter(node=>node.userData.source);
+  assert.equal(resident().length,5);
+  layer.update(.34,world,settings);
+  assert.deepEqual(resident().map(node=>node.name),['Reference cast mage.hf.ult']);
+  layer.handle({type:'interrupted',id:1,abilityId:'mage.hf.ult',castId:1,byId:8},world,1,settings);
+  assert.equal(root.children.length,0);
+  layer.dispose();
+});

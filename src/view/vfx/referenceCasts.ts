@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { castDuration, contactTail } from '../../core/castDuration';
 import { allClasses, getAbility, hasAbility } from '../../core/registry';
 import type { Settings, SimEvent, Vec2, WorldView } from '../../core/types';
 import type { GroundFn } from '../ground';
@@ -39,9 +40,8 @@ export function sourceForAbility(id:string):Source|undefined {
 }
 
 export function referenceLifetime(id:string) {
-  return getAbility(id).channel?.duration ?? .32;
+  return castDuration(getAbility(id));
 }
-const contactTail = .12;
 const RELEASE_SPEED = 2.5;
 interface LiveCast {
   id:string; actor:number; castId?:number; channel:boolean; placement:string; group:THREE.Group;
@@ -182,12 +182,24 @@ export class ReferenceCasts {
       return;
     }
     const ability = getAbility(ev.abilityId);
+    // Hidden donor stages still own emitters, lights and GPU buffers. Bound residents as
+    // well as draw calls, including pending imports during a burst or a full LAN snapshot.
+    const owner=ev.id===player?'self':actor?.team==='hostile'?'hostile':'ally';
+    const limit = settings.quality === 'low' ? 5 : 8;
+    if (this.casts.size >= limit) {
+      const rank = (who: LiveCast['owner'], channel: boolean) => (who === 'self' ? 4 : who === 'hostile' ? 2 : 0) + Number(channel);
+      let retire: LiveCast | undefined;
+      for (const live of this.casts) {
+        if (!retire || rank(live.owner,live.channel) < rank(retire.owner,retire.channel)) retire=live;
+      }
+      if (!retire || rank(retire.owner,retire.channel) > rank(owner,!!ability.channel)) return;
+      this.remove(retire);
+    }
     const group = new THREE.Group();
     group.name = `Reference cast ${ev.abilityId}`;
     group.position.set(at.x,this.ground(at.x,at.z),at.z);
     group.rotation.y = ev.yaw;
     group.userData.source = `${source.family}/${source.key}`;
-    const owner=ev.id===player?'self':actor?.team==='hostile'?'hostile':'ally';
     const cast:LiveCast = {id:ev.abilityId, actor:ev.id, castId:ev.castId, group, owner, channel:!!ability.channel,
       elapsed:age, stopped:false, released, placement:source.placement, duration:released?referenceLifetime(ev.abilityId):ev.castTime};
     this.parent.add(group);

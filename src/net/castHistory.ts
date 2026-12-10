@@ -1,5 +1,5 @@
 import type { IWorld, RestoredCast, SimEvent } from '../core/types';
-import { castDuration } from '../core/castDuration';
+import { castDuration, contactTail } from '../core/castDuration';
 
 interface Entry {
   event: RestoredCast['event'];
@@ -25,6 +25,14 @@ class CastHistory {
   }
   private observe(event: SimEvent) {
     if (event.type === 'wipe') { this.entries = []; return; }
+    if (event.type === 'damage' || event.type === 'heal') {
+      if (event.castId !== undefined) {
+        for (const entry of this.entries)
+          if (!entry.channel && entry.event.type === 'abilityRelease' && entry.event.castId === event.castId && entry.event.id === event.srcId)
+            entry.expires = Math.min(entry.expires, this.world.time + contactTail);
+      }
+      return;
+    }
     const start = event.type === 'abilityStart';
     if (!start && event.type !== 'abilityRelease' && event.type !== 'interrupted' && event.type !== 'abilityEnd' &&
         event.type !== 'death' && event.type !== 'despawn') return;
@@ -35,13 +43,15 @@ class CastHistory {
       if ('abilityId' in event && (entry.event.abilityId !== event.abilityId ||
           (event.castId !== undefined && entry.event.castId !== event.castId))) return true;
       if (entry.event.type === 'abilityStart') return false;
-      if (event.type === 'abilityEnd') entry.channel = false;
+      if (event.type === 'abilityEnd' && entry.channel) {
+        entry.channel = false;
+        entry.expires = Math.min(entry.expires, now + contactTail);
+      }
       return !entry.channel || (event.type !== 'interrupted' && event.type !== 'despawn' && event.type !== 'death');
     });
     if (event.type === 'abilityRelease' || event.type === 'abilityStart') {
       const ability = this.world.getEntity(event.id)?.abilities.find(slot => slot.def.id === event.abilityId)?.def;
-      // The longest measured native spell has 21.85 s of animation and persistent ground traces.
-      const seconds = event.type === 'abilityStart' ? event.castTime : Math.max(24, ability ? castDuration(ability) : 0);
+      const seconds = event.type === 'abilityStart' ? event.castTime : ability ? castDuration(ability) : 0;
       if (seconds > 0) this.entries.push({ event: structuredClone(event), at: now, expires: now + seconds, channel: !!ability?.channel });
     }
   }
