@@ -6,6 +6,7 @@ import { makeTestMemberSpec } from '../../src/sim/testing';
 import { arena, dummy, resetContent, run, ofType, status } from '../sim/helpers';
 import { validateDamageCopy, validateStatMod } from '../../src/core/damageContent';
 import { fmtDamageMod } from '../../src/ui/format';
+import {setLocale} from '../../src/i18n';
 import { meta, newProfile } from '../../src/meta';
 import { getClass } from '../../src/core/registry';
 const tags: HitTags = {
@@ -111,6 +112,7 @@ test('registration rejects reserved conditions, wrong operators, coefficient mod
   assert.throws(() => validateStatMod({ stat: 'damageDealtMult', mul: 1.2 }, true));
 });
 test('copy rejects missing, wrong and stray tags and formats a conditional line', () => {
+  setLocale('en');
   for (const description of ['Extra damage.', 'Extra damage [+].', 'Extra damage [×] [+].'])
     assert.throws(() => validateDamageCopy({ id: 'kit', description, damageMods: [power] }));
   assert.throws(() => validateDamageCopy({ id: 'kit', description: 'Health [×]' }));

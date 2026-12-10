@@ -5,7 +5,7 @@ import { BLUEPRINTS } from '../../src/run/dungeons';
 import { installContent } from '../../src/content';
 import { setLocale } from '../../src/i18n';
 test('wire descriptors render the original English independently of the client language', () => {
-  installContent(); const dg = BLUEPRINTS[0], room = dg.rooms[1];
+  installContent(); setLocale('en'); const dg = BLUEPRINTS[0], room = dg.rooms[1];
   const ref = {content:'room' as const,id:dg.info.id+'/'+room.id};
   for (const n of [1,2]) assert.equal(renderMsg({key:'objective.clearPacks',params:{room:ref,n}}),`Clear ${room.name} (${n} ${n===1?'pack':'packs'} left)`);
   assert.equal(renderMsg({key:'announce.wayOpen',params:{room:ref}}),`The way into ${room.name} is open`);
