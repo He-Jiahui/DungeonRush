@@ -67,3 +67,23 @@ export async function stageSample(h,sample,quality) {
   }
   return {w,p,mob,target,actions,fire};
 }
+
+/** Drive the recording and interactive demo from the same simulation clock. */
+export function samplePlayback(stage, sample, start = stage.w.time) {
+  let nextAction = 0;
+  let interrupted = false;
+  return () => {
+    const elapsed = stage.w.time - start;
+    if (elapsed >= sample[3]) return true;
+    const action = stage.actions[nextAction];
+    if (action && elapsed >= action[0]) {
+      if (!stage.fire(action[1])) throw new Error(`无法施放 ${action[1]}`);
+      nextAction++;
+    }
+    if (sample[0] === 'interrupt' && !interrupted && stage.w.time - start >= 3.2) {
+      if (!stage.w.interrupt(stage.mob, {byId:stage.p.id})) throw new Error('引导打断失败');
+      interrupted = true;
+    }
+    return false;
+  };
+}

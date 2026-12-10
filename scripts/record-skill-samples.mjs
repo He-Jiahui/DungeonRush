@@ -18,7 +18,7 @@ function encode(args,input) {
   if(result.status!==0)throw Error(result.stderr.toString());
   return result.stdout;
 }
-const bundle = (await build({stdin:{contents:"import './view/dev/harness'; export {createAudio} from './audio/index'; export {getAbility} from './core/registry'; export {makeRng} from './core/math';",
+const bundle = (await build({stdin:{contents:"export * from './view/dev/harness'; export {createAudio} from './audio/index'; export {getAbility} from './core/registry'; export {makeRng} from './core/math';",
   resolveDir:source},bundle:true,format:'esm',write:false})).outputFiles[0].contents;
 const root = resolve('public');
 const server = createServer(async (req,res) => {
@@ -63,10 +63,11 @@ try {
       await page.goto(`http://127.0.0.1:${server.address().port}/`);
       await page.waitForFunction(()=>!!window.__viewHarness,null,{timeout:90000});
       const {frames,pcm,events,camera,captureView,adapter,peak,referenceDraws,phases,comparisons,audioCues} = await page.evaluate(async({sample,quality})=>{
-        const [kind,,,duration]=sample;
+        const [,,,duration]=sample;
         const h=window.__viewHarness;
-        const {stageSample,fixSampleCamera}=await import('/stage.js');
-        const {w,p,mob,actions,fire}=await stageSample(h,sample,quality);
+        const {stageSample,fixSampleCamera,samplePlayback}=await import('/stage.js');
+        const stage=await stageSample(h,sample,quality);
+        const {w,p}=stage;
         const captureView=fixSampleCamera(h,p);
         const contact=h.view.scene.getObjectByName('Reference contact frames');
         const drawn=new Set(),phases={};
@@ -179,17 +180,9 @@ try {
           await offline.resume();
           await next;
         }
-        let cancelled=false;
+        const advance=samplePlayback(stage,sample,start);
         h.frozen=false;
-        while(w.time-start < duration){
-          if(actions.length && w.time-start >= actions[0][0]){
-            const [,id]=actions.shift();
-            if(!fire(id))throw Error(`Refused ${id}`);
-          }
-          if(kind==='interrupt' && !cancelled && w.time-start>=3.2){
-            if(!w.interrupt(mob,{byId:p.id}))throw Error('Interrupt refused');
-            cancelled=true;
-          }
+        while(!advance()){
           h.frames(1,1/fps);
           await captureFrame();
         }

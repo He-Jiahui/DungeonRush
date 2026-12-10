@@ -484,6 +484,8 @@ canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:bl
 document.body.style.margin = '0';
 document.body.style.background = '#000';
 document.body.appendChild(canvas);
-void createCanvasView(canvas).then(view=>{
-  (window as unknown as { __viewHarness: Harness }).__viewHarness = new Harness(canvas,view);
+export const harnessReady = createCanvasView(canvas).then(view=>{
+  const harness = new Harness(canvas,view);
+  (window as unknown as { __viewHarness: Harness }).__viewHarness = harness;
+  return harness;
 });

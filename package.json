@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
     "playtest": "node scripts/playtest.mjs",
+    "practice:skills": "node scripts/record-skill-samples.mjs --play",
     "check": "npm run typecheck && npm test && npm run build",
     "i18n:report": "tsx scripts/i18n-report.ts",
     "playtest:lan": "node scripts/stage-lan.mjs && node scripts/playtest-lan.mjs",
