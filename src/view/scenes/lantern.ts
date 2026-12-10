@@ -183,7 +183,7 @@ export function lanternTown(l: DungeonLayout, root: T.Group, d: Disposer, time: 
   } else {
     // Fit the original fountain court into the Lower Bailey, keeping the raised stair and all exits clear.
     placements[7].push(pose(124, floor(124, 88), 88, Math.PI, 1.15));
-    placements[9].push(pose(124, 0.075, 84, Math.PI, 1.22));
+    placements[9].push(pose(124, 0.075, 88, Math.PI, 1.15));
     for (const street of baileyStreets)
       for (const [chunk, offset] of baileyFronts)
         placements[chunk].push(pose(street.x, 0, street.z + offset, -Math.PI / 2, 1.32));

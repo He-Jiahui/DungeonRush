@@ -5,6 +5,7 @@ import { maps, buildMap } from '../../../assets/greywolf/maps.js';
 import type { DungeonLayout, ReplicatedEntity, Settings } from '../../core/types';
 import type { ActorManager, ActorView } from '../actors';
 import {groundOf} from '../ground';
+import { CITADEL_LAMP_Y } from './lantern';
 import {dungeonCameraPhysics,GreyWolfCamera} from './greywolf-camera';
 
 const existing:Record<string,[Costume,string]>={
@@ -54,13 +55,25 @@ export class GreyWolfScene {
       this.library.installProps(kit);
       const fittings=this.fittings=new THREE.Group();
       kit.dyn=fittings;
+      const lanternPosts=new Map<string,number>();
       for(const prop of layout.props){
         const {x,z}=prop.pos, y=ground(x,z);
+        if(layout.dungeonId==='dg.moonwake' && prop.kind==='lamp'){
+          lanternPosts.set(`${x},${z}`,y+prop.scale*CITADEL_LAMP_Y);
+          continue;
+        }
         if(theme==='youming' && prop.kind==='lamp')this.library.ymStoneLantern(kit.b,x,y,z,2.2,{});
         if(theme==='youming' && prop.kind==='statue')this.library.ymStele(kit.b,x,y,z,1.2,2.8,.35,{});
         if(theme==='classic' && prop.kind==='crate')kit.crate(x,z,1,{y});
       }
-      for(const light of layout.lights.filter(l=>l.flicker))kit.brazier(light.pos.x,light.pos.z,{size:.85,intensity:light.intensity,radius:light.radius});
+      for(const light of layout.lights.filter(l=>l.flicker)){
+        const {x,z}=light.pos;
+        const burnerY=lanternPosts.get(`${x},${z}`);
+        if(burnerY!==undefined){
+          // The LanternTown mesh supplies the two mantles. The native pass supplies their local illumination.
+          kit.fires.push({x,y:burnerY,z,color:light.color,intensity:light.intensity,radius:light.radius,quiet:true});
+        }else kit.brazier(x,z,{size:.85,intensity:light.intensity,radius:light.radius});
+      }
       fittings.add(kit.finish());
       gfx.scene.add(fittings);
       gfx.setFireLights(kit.fires);
