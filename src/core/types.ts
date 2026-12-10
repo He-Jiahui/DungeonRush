@@ -323,6 +323,7 @@ export interface CleanseEffect extends EffectBase {
  */
 export interface DetonateEffect extends EffectBase {
   type: 'detonate';
+  returnTrail?:boolean;
   shape: Shape;
   /** primer kinds accepted (StatusDef.primer values). Omit = any primer. */
   primers?: string[];
@@ -376,6 +377,18 @@ export interface SelectPartyEffect extends EffectBase {
   select:{kind:'linked';status:string}|{kind:'lowestHealth';range:number;from?:'origin'};
   requireCasterStatus?:string;
   effects:EffectDef[];
+}
+export interface SelectEnemiesEffect extends EffectBase {
+  type:'selectEnemies';
+  select:
+    | {kind:'nearestHostile'}
+    | {kind:'markedHostiles'; status:string; range:number}
+    | {kind:'preferredTarget'; range:number}
+    | {kind:'nearestFirst'; shape:Shape};
+  effects:EffectDef[];
+  /** Replace the first recipient's payload when the leading impact is stronger. */
+  firstEffects?:EffectDef[];
+  refund?:number;
 }
 export interface ChainEffect extends EffectBase {
   type:'chain';
@@ -456,7 +469,7 @@ export interface PeriodicEffect extends EffectBase {
   consume?: readonly string[];
 }
 export type EffectDef =
-  | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect
+  | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
   | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | SpreadStatusEffect | FixateEffect;
 
@@ -1161,7 +1174,7 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | { type: 'statusApplied'; id: number; statusId: string; srcId: number | null; stacks: number; duration: number }
   | { type:'statusSpread'; srcId:number; fromId:number; targetId:number; statusId:string; abilityId?:string; stacks:number; from:Vec2; pos:Vec2 }
   | { type: 'statusRemoved'; id: number; statusId: string; expired: boolean }
-  | { type: 'combo'; srcId: number; targetId: number; primer: string; pos: Vec2 }
+  | { type: 'combo'; srcId: number; targetId: number; primer: string; pos: Vec2; abilityId?:string; returnTo?:Vec2 }
   | { type: 'projectileSpawn'; id: number; pos?: Vec2 }
   | { type: 'projectileHit'; id: number; targetId: number | null; pos: Vec2 }
   | { type: 'projectileEnd'; id: number; pos: Vec2; reason?: 'entity' | 'terrain' | 'range' | 'landing' }

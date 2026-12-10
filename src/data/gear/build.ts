@@ -40,6 +40,7 @@ export function bindAbility(a:AbilityDef,b:PowerBuild){if(!b.bind||!b.set)return
    gain('pal.sc.mend3',3);break;
  case 'dps.gloamedge.set':fin('dps.cut3',e=>{if(e.type==='status')e.duration=(e.duration??getStatus(e.status).duration)*1.5;});break;
  case 'dps.stormtread.set':onHit('dps.st.arc3',{type:'status',affects:'self',status:'st.dps.momentum'});break;
+ case 'dps.knifecaster.set':fin('dps.kc.recall',e=>{if(e.type==='selectEnemies')e.refund=20;});break;
  case 'rogue.cutthroat.set':length('rog.roll','st.rog.veil',2);gain('rog.jab3',5);break;
  case 'rogue.venomcraft.set':fin('rog.vc.septic',e=>{
    if(e.type==='withStacks')for(const child of e.effects)if(child.type==='spreadStatus')child.range=6;

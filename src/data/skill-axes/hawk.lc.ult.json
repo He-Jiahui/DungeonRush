@@ -27,8 +27,51 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "hawk.cliff"
+        "type": "selectEnemies",
+        "select": {
+          "kind": "nearestFirst",
+          "shape": {
+            "kind": "line",
+            "length": 30,
+            "width": 3
+          }
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 2.5
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.hawk.stun",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ],
+        "firstEffects": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 4.2
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.hawk.stun",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
       }
     }
   ],

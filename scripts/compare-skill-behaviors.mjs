@@ -47,6 +47,9 @@ const stackBehaviors=new Map([['rog.septic','rogue.venomcraft'],['rog.consumeVen
   ['ash.stoke','ashbinder.slowburn'],['ash.flare','ashbinder.slowburn'],
   ['priest.toll','priest.dirgecaller'],['mask.graft','hollowmask.rainmother']]);
 for(const [behavior,spec] of stackBehaviors)migrations.set(behavior,spec);
+const targetedBehaviors=new Map([['dps.recall','dps.knifecaster'],['dps.backknife','dps.knifecaster'],
+  ['hawk.firstMark','hawkreeve.longcast'],['hawk.cliff','hawkreeve.longcast']]);
+for(const [behavior,spec] of targetedBehaviors)migrations.set(behavior,spec);
 function run(m,id,spec,variant,behavior){
   const shelter=behavior==='boss.bellwarden.shelter';
   const layout=m.makeTestLayout(40,40,shelter?{walls:[{c0:19,r0:14,c1:20,r1:21}]}:{});
@@ -59,7 +62,7 @@ function run(m,id,spec,variant,behavior){
     ability.recovery=before.recovery;
     delete ability.motion;
   }
-  const gearBuild=(wardBehaviors.has(behavior)||behavior==='rog.septic') && variant===1?{set:spec+'.set',bind:true,pure:true,specials:[]}:undefined;
+  const gearBuild=(wardBehaviors.has(behavior)||behavior==='rog.septic'||behavior==='dps.recall') && variant===1?{set:spec+'.set',bind:true,pure:true,specials:[]}:undefined;
   if(gearBuild)m.bindAbility(ability,gearBuild);
   const party=Array.from({length:3},(_,i)=>{
     const abilities=[ability];
@@ -97,7 +100,7 @@ function run(m,id,spec,variant,behavior){
   if(shelter){
     for(const [i,unit] of party.entries())world.teleport(unit,{x:variant===0?14:variant===2||i===1?24:14,z:16+i});
   }
-  const backflip=caster.abilities.find(a=>a.def.id==='dps.kc.backflip');
+  const backflip=behavior==='dps.closing' && caster.abilities.find(a=>a.def.id==='dps.kc.backflip');
   if(backflip){
     backflip.charges=variant===2?backflip.def.charges:0;
     backflip.cooldownLeft=backflip.charges?0:5;
@@ -105,6 +108,26 @@ function run(m,id,spec,variant,behavior){
   }
   if(variant===1)caster.tags.push('mask.secondSkin');
   caster.resource=caster.stats.maxResource=500;
+  const chosen=[];
+  if(targetedBehaviors.has(behavior)){
+    for(const [x,z] of [[16,17.2],[16,20],[23,18],[37,18]]){
+      const foe=world.spawnEnemy('mob.ember.thrall',{x,z});
+      foe.brain=null;
+      chosen.push(foe);
+    }
+    if(behavior==='dps.recall'){
+      caster.resource=90;
+      if(variant)for(const foe of [enemy,chosen[1],chosen[3]])world.applyStatus(foe,'st.marked',{srcId:party[1].id});
+      if(variant===2)enemy.hp=1;
+    }else if(behavior==='hawk.firstMark'){
+      world.teleport(enemy,{x:30,z:18});
+      if(variant===1)world.teleport(enemy,{x:26.2,z:16});
+    }else if(behavior==='dps.backknife' && variant===1){
+      world.teleport(chosen[0],{x:16,z:14});
+    }
+    if(variant===2 && behavior!=='dps.recall')for(const foe of world.hostiles())world.teleport(foe,{x:34,z:34});
+    if(variant===2 && behavior==='dps.backknife')for(const foe of world.hostiles())world.kill(foe);
+  }
   if(behavior==='mech.chase'){
     party[0].role='tank';
     party[1].role=variant===2?'tank':'healer';
@@ -191,8 +214,12 @@ function run(m,id,spec,variant,behavior){
   });
   const yaw=behavior==='boss.primer' && variant!==2 ? Math.atan2(target.pos.x-caster.pos.x,target.pos.z-caster.pos.z) : caster.yaw;
   assert.ok(world.tryUseAbility(caster,id,{point:target.pos,yaw,targetId:target.id}),id+' refused');
+  if(behavior==='dps.recall'){
+    // Snap the once-per-selection refund before regeneration or a later gear proc.
+    assert.equal(caster.resource,[65,85,77][variant],id+' resource immediately after release');
+  }
   const events=[], chargeChanges=[], shieldGrants=[], transfers=[];
-  const sourcePulses=[], settledTicks=[], mechanism=[];
+  const sourcePulses=[], settledTicks=[], mechanism=[], detonationTargets=[];
   const longCast=id.startsWith('boss.') || periodicBehaviors.has(behavior) || behavior==='mech.wash' || behavior==='mech.chase';
   const ticks=behavior==='heal.lamp'?740:longCast?600:240;
   for(let i=0;i<ticks;i++){
@@ -220,6 +247,10 @@ function run(m,id,spec,variant,behavior){
       Number(caster.custom.huntUntil)>world.time-m.SIM_DT+1e-9?caster.custom.hunt:null);
     if(backflip && chargesBefore!==backflip.charges)chargeChanges.push([world.tick,backflip.charges,backflip.cooldownLeft]);
     for(const e of world.drainEvents()){
+      if(behavior==='dps.recall' && e.type==='combo'){
+        detonationTargets.push(e.targetId);
+        if(m===current)assert.ok(e.returnTo && e.abilityId===id && e.castId);
+      }
       if(e.type==='statusSpread' && e.abilityId===id)transfers.push(e);
       if(m===current && wardBehaviors.has(behavior) && e.type==='shieldChange' && e.phase==='gain'){
         assert.ok(e.abilityId===id && e.castId && e.layerId && e.srcId===caster.id);
@@ -230,9 +261,24 @@ function run(m,id,spec,variant,behavior){
         if(e.type==='cleansed' || (e.type==='heal' && e.amount>0))settledTicks.push([e.castId,e.pulseIndex,e.simTick,e.simTime]);
       }
       if(!['damage','heal','statusApplied','statusRemoved','abilityRelease','abilityEnd','interrupted','zoneSpawn','zoneArmed','zoneEnd'].includes(e.type))continue;
-      const {castId,simTick,simTime,pulseIndex,zoneId,primary,incomingYaw,contact,field,...outcome}=e;
+      const {castId,simTick,simTime,pulseIndex,timelineKey,zoneId,primary,incomingYaw,contact,field,...outcome}=e;
       events.push([world.tick,outcome]);
     }
+  }
+  if(behavior==='dps.recall'){
+    const expected=variant===0?[]:variant===1?[enemy.id,chosen[1].id]:[chosen[1].id];
+    assert.deepEqual(detonationTargets,expected);
+    if(variant)assert.ok(world.hasStatus(chosen[3],'st.marked'));
+  }
+  if(behavior==='dps.backknife'||behavior==='hawk.cliff'){
+    const hits=events.filter(([,e])=>e.type==='damage'&&e.abilityId===id).map(([,e])=>e.targetId);
+    const wanted=variant===2?[]:behavior==='hawk.cliff'?[chosen[0].id,enemy.id,chosen[1].id]:
+      [variant===1?enemy.id:chosen[0].id];
+    assert.deepEqual(hits,wanted,id);
+  }
+  if(behavior==='hawk.firstMark'){
+    const marks=events.filter(([,e])=>e.type==='statusApplied' && e.statusId==='st.marked').map(([,e])=>e.id);
+    assert.deepEqual(marks,variant===2?[]:[variant===1?enemy.id:chosen[0].id]);
   }
   if(stackBehaviors.has(behavior) && m===current){
     const receivers=variant===0?[]:behavior==='priest.toll' && variant===1?[2,1]:

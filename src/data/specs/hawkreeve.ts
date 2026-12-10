@@ -24,12 +24,7 @@ const stride=(side:'near'|'far'):EffectDef=>({type:'gauge',spec:'hawkreeve.talon
 export const customEffects:Record<string,CustomEffectFn>={
  'hawk.call':delivers({effects: hawkFollowers}, (w,c)=>{if(w.zones.some(z=>z.ownerId===c.caster.id&&z.abilityId==='hawk.follower'))return;w.applyEffects(c.caster,[hawkFollowers[c.caster.specId==='hawkreeve.skyleash'?1:0]],{...c,abilityId:'hawk.follower'});}),
  'hawk.extraRake':(w,c)=>{if(w.hasStatus(c.caster,'st.hawk.mews'))w.applyEffects(c.caster,[damage(w.hasStatus(c.caster,'st.hawk.mewsPower')?50.4:42)],c);},
- 'hawk.firstMark': (w,c) => {
-   const nearby = w.enemiesOf(c.caster).filter(e => Math.hypot(e.pos.x-c.caster.pos.x,e.pos.z-c.caster.pos.z)-e.radius <= 10);
-   const marked = nearby.find(e => e === c.target) ?? nearby.sort((a,b) => a.id-b.id)[0];
-   if (marked) w.applyStatus(marked,'st.marked',{srcId:c.caster.id});
- },
- 'hawk.cliff':delivers({effects:[status('st.hawk.stun')]},(w,c)=>{const hits=w.queryShape({kind:'line',pos:c.origin,yaw:c.yaw,length:30,width:3},e=>e.team!==c.caster.team).sort((a,b)=>Math.hypot(a.pos.x-c.origin.x,a.pos.z-c.origin.z)-Math.hypot(b.pos.x-c.origin.x,b.pos.z-c.origin.z));hits.forEach((t,i)=>w.applyEffects(c.caster,[damage(i===0?420:250),status('st.hawk.stun')],{...c,target:t}));}),
+
 };
 // Skill catalogue
 const skill = builder('hawk', 'physical', '➶', 'arrow_loose');
@@ -61,7 +56,8 @@ export const skills: AbilityDef[] = [
   skill("lc.skyfall", "Skyfall Spear", "Drop a spear at the aim point to strike and detonate nearby enemies. Costs 35 Keen.",
     ["aoe_damage"], "ground", 26, 8, -35, [damage(220,circle(3,'aim'),[detonate(130)])], {castTime:.9,tracking:true,tags:['heavy','ranged']}),
   skill("lc.ult", "Cliffbreaker", "Drive a huge spear down a line, stunning enemies and striking the first one hardest.",
-    ["aoe_damage", "crowd_control"], "direction", 30, 60, 0, [script('hawk.cliff')], {castTime:1.2,tags:['ultimate','burst']}),
+    ["aoe_damage", "crowd_control"], "direction", 30, 60, 0, [{type:'selectEnemies',select:{kind:'nearestFirst',shape:line(30,3)},
+      effects:[damage(250),status('st.hawk.stun')],firstEffects:[damage(420),status('st.hawk.stun')]}], {castTime:1.2,tags:['ultimate','burst']}),
   skill("lc.vault", "Vaulting Pole", "Vault forward through incoming attacks. 2 charges.",
     ["mobility"], "direction", 8, 6, 0, [dash(8,'aim',true)], dodge),
   skill("ts.throw", "Parting Throw", "Spring back and throw a hatchet that detonates primers. Costs 20 Keen.",
@@ -85,7 +81,7 @@ export const skills: AbilityDef[] = [
   skill("lc.quiver", "Quiver Empty", "Channel repeated throws into a cone. Costs 25 Keen.",
     ["aoe_damage"], "direction", 14, 12, -25, [], {channel:{duration:1.5,interval:.3},channelEffects:[damage(45,cone(14))]}),
   skill("lc.whistle", "Shrill Whistle", "Interrupt nearby enemies and have the hawk Mark one. Restores 10 Keen.",
-    ["interrupt", "aoe_damage"], "none", 0, 12, 10, [interrupt(3,circle(10)),damage(25,circle(10)),script('hawk.firstMark')]),
+    ["interrupt", "aoe_damage"], "none", 0, 12, 10, [interrupt(3,circle(10)),damage(25,circle(10)),{type:'selectEnemies',select:{kind:'preferredTarget',range:10},effects:[{type:'prime',status:'st.marked'}]}]),
   skill("lc.plant", "Planted Stance", "Plant your feet to throw harder and faster. Dodge or jump to end the stance.",
     ["empower"], "none", 0, 20, 0, [self('st.hawk.plant')]),
   skill("lc.skim", "Skimming Javelin", "Skim the ground to strike and Crack enemies along a line. Costs 20 Keen.",

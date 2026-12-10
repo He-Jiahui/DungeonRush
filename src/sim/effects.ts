@@ -423,7 +423,8 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
         if (!primed) continue;
         const primer = getStatus(primed.id).primer??'bleed';
         w.removeStatusInternal(t, primed.id, false);
-        w.emit({ type: 'combo', srcId: caster.id, targetId: t.id, primer, pos: { x: t.pos.x, z: t.pos.z } });
+        w.emit({ type: 'combo', srcId: caster.id, targetId: t.id, primer, pos: { x: t.pos.x, z: t.pos.z },
+          ...(eff.returnTrail?{abilityId:ctx.abilityId,returnTo:{...caster.pos}}:{}) });
         caster.meters.combos++;if(caster.gearBuild){caster.custom.gearDetonations=Number(caster.custom.gearDetonations??0)+1;w.gear.signal(caster,{kind:'onDetonate',target:t,ability:ctx.abilityId,primer});}
         if (eff.refund) caster.resource = clamp(caster.resource + eff.refund, 0, Math.max(0, caster.stats.maxResource));
         if (eff.bonus.length) runEffects(w,eff.bonus,{...withTarget(ctx,t),detonation:true},serial,taunted);
@@ -539,6 +540,32 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
         w.applyEffects(caster,eff.effects,{...ctx,target});
         anchor=target;
       }
+      return;
+    }
+    case 'selectEnemies': {
+      const rule=eff.select;
+      let targets:Entity[];
+      if(rule.kind==='nearestFirst'){
+        const shape=resolveShape(rule.shape,ctx.origin,ctx.yaw,ctx.aimPoint,ctx.target);
+        targets=shape?w.queryShape(shape,e=>e.team!==caster.team):[];
+        targets.sort((a,b)=>vdist(a.pos,ctx.origin)-vdist(b.pos,ctx.origin)||a.id-b.id);
+      }else if(rule.kind==='preferredTarget'){
+        const candidates=w.enemiesOf(caster).filter(e=>vdist(e.pos,caster.pos)-e.radius<=rule.range);
+        const first=candidates.find(e=>e===ctx.target)??candidates.reduce<Entity|undefined>((best,e)=>!best||e.id<best.id?e:best,undefined);
+        targets=first?[first]:[];
+      }else if(rule.kind==='nearestHostile'){
+        targets=w.hostiles().sort((a,b)=>vdist(a.pos,caster.pos)-vdist(b.pos,caster.pos)||a.id-b.id).slice(0,1);
+      }else{
+        targets=w.hostiles();
+      }
+      let selected=0;
+      for(const target of targets){
+        if(rule.kind==='markedHostiles' && (vdist(target.pos,caster.pos)>rule.range || !w.hasStatus(target,rule.status)))continue;
+        const payload=selected===0 && eff.firstEffects?eff.firstEffects:eff.effects;
+        w.applyEffects(caster,payload,{...ctx,target});
+        selected++;
+      }
+      if(selected && eff.refund)caster.resource=clamp(caster.resource+eff.refund,0,caster.stats.maxResource);
       return;
     }
     case 'selectParty': {

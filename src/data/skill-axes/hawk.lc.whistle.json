@@ -57,8 +57,17 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "hawk.firstMark"
+        "type": "selectEnemies",
+        "select": {
+          "kind": "preferredTarget",
+          "range": 10
+        },
+        "effects": [
+          {
+            "type": "prime",
+            "status": "st.marked"
+          }
+        ]
       }
     }
   ],

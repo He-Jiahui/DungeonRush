@@ -158,9 +158,6 @@ export function detonates(def: AbilityDef, primers: readonly string[], overcharg
     !!effects?.some((e) => {
       if (e.type === 'custom') {
         switch (e.id) {
-          case 'dps.recall':
-          case 'dps.closing':
-            return primers.includes('mark');
           case 'dps.discharge':
           case 'mask.bite':
           case 'snare.breath':
@@ -175,6 +172,7 @@ export function detonates(def: AbilityDef, primers: readonly string[], overcharg
       if (e.type === 'detonate') return !e.primers || e.primers.some((p) => primers.includes(p));
       if(e.type==='branch')return walk(e.then)||walk(e.otherwise);
       if(e.type==='withStacks' || e.type==='chain')return walk(e.effects);
+      if(e.type==='selectEnemies')return walk(e.effects)||walk(e.firstEffects);
       return (
         ('onHit' in e && walk(e.onHit)) ||
         ('onTick' in e && walk(e.onTick)) ||

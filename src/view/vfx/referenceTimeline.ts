@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RecallBlades } from './recallBlades';
 import {BurstMode, BurstSystem} from './upstream/linear-extended/effects/BurstSphere.js';
 import {DecalType, DecalSystem} from './upstream/linear-extended/effects/GroundDecals.js';
 import {frame} from './upstream/linear-extended/core/FrameUniforms.js';
@@ -17,6 +18,7 @@ const up=new THREE.Vector3(0,1,0);
 
 /** The upstream systems own their geometry, shader programs, motion curves and pools. */
 export class ReferenceTimeline {
+  readonly recallBlades:RecallBlades;
   private readonly bursts:BurstSystem;
   private readonly decals:DecalSystem;
   private readonly position=new THREE.Vector3();
@@ -31,12 +33,13 @@ export class ReferenceTimeline {
   private readonly charges=new Map<number,{caster:number;handle:Burst;height:number}>();
   private readonly flights=new Map<number,{handle:Burst;height:number}>();
   constructor(parent:THREE.Object3D,private ground:GroundFn) {
+    this.recallBlades=new RecallBlades(parent);
     this.farDepth.needsUpdate=true;
     this.bursts=new BurstSystem(parent);
     this.decals=new DecalSystem(parent);
   }
   shaderSamples():THREE.Object3D[] {
-    const samples:THREE.Object3D[] = [];
+    const samples:THREE.Object3D[] = [this.recallBlades.mesh];
     for (const pool of [this.bursts, this.decals]) {
       const release = pool.prewarm();
       try {
@@ -118,7 +121,8 @@ export class ReferenceTimeline {
     this.burst('armed',x,this.ground(x,z)+.22,z,modes[school],color,.24,Math.min(radius,2.4),.37,gain,.56);
     this.surface('residue',x,z,surfaces[school],color,radius*.86,.81,gain);
   }
-  update(dt:number,world:WorldView,actors:ActorManager){
+  update(dt:number,world:WorldView,actors:ActorManager,reducedFlash=false){
+    this.recallBlades.update(dt,actors,reducedFlash);
     frame.uTime.value+=dt;frame.uDelta.value=dt;
     for(const [id,{caster,handle,height}] of this.charges){
       const e=world.getEntity(caster),action=e?.action;
@@ -138,7 +142,7 @@ export class ReferenceTimeline {
     }
     this.bursts.update(dt);this.decals.update(dt);
   }
-  reset(){this.charges.clear();this.flights.clear();this.bursts.clear();this.decals.clear();}
-  dispose(){this.reset();this.bursts.dispose();this.decals.dispose();this.farDepth.dispose();}
+  reset(){this.recallBlades.clear();this.charges.clear();this.flights.clear();this.bursts.clear();this.decals.clear();}
+  dispose(){this.reset();this.recallBlades.dispose();this.bursts.dispose();this.decals.dispose();this.farDepth.dispose();}
 }
 const upColor=new THREE.Color(0xfff0d4);

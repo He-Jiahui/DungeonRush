@@ -27,8 +27,21 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "dps.backknife"
+        "type": "selectEnemies",
+        "select": {
+          "kind": "nearestHostile"
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.3
+            }
+          }
+        ]
       }
     },
     {

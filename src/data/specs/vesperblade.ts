@@ -18,9 +18,10 @@ export const bladeSkills:AbilityDef[]=[
  ability('st.discharge','Discharge','Spend Momentum to strike nearby foes and detonate primers.',['aoe_damage'],'none',5,6,-25,[script('dps.discharge')]),
  ability('st.ult','Tempest Circuit','Race between nearby enemies, Shock them and return to your starting point.',['aoe_damage','mobility'],'none',12,60,0,[],{tags:['ultimate'],channel:{duration:1.5,interval:.25},circuit:{radius:12,maxTargets:6},channelEffects:[damage(90),shock]}),
  ability('st.skip','Spark Skip','Blink forward and leave an exploding spark behind.',['mobility','aoe_damage'],'direction',6,5,0,[zone(circle(2.5),'self',0,1,[damage(25)],{delay:.5}),dash(6,'aim',true),momentum],dodge),
- ability('kc.recall','Recall Blades','Recall the sigils lodged in marked enemies and detonate their marks.',['aoe_damage'],'none',20,7,-25,[script('dps.recall')]),
+ ability('kc.recall','Recall Blades','Recall the sigils lodged in marked enemies and detonate their marks.',['aoe_damage'],'none',20,7,-25,[{type:'selectEnemies',select:{kind:'markedHostiles',status:'st.marked',range:20},
+   effects:[damage(90),{type:'detonate',shape:target,primers:['mark'],bonus:[damage(100)],returnTrail:true}],refund:12}]),
  ability('kc.ult','Hundred Sigils','Repeated volleys strike and mark enemies around the target.',['aoe_damage'],'enemy',20,60,0,[],{tags:['ultimate'],channel:{duration:2,interval:.2},channelEffects:[damage(30,circle(3,'target'),[mark])]}),
- ability('kc.backflip','Backflip Toss','Flip backward and throw a knife at the nearest enemy.',['mobility'],'direction',6,6,0,[script('dps.backknife'),dash(6,'back',true)],dodge),
+ ability('kc.backflip','Backflip Toss','Flip backward and throw a knife at the nearest enemy.',['mobility'],'direction',6,6,0,[{type:'selectEnemies',select:{kind:'nearestHostile'},effects:[damage(30)]},dash(6,'back',true)],dodge),
  ability('ge.brand','Dusk Brand','Stab and mark the target. A critical hit refunds the cost.',['single_damage'],'enemy',3,8,-15,[script('dps.brand')]),
  ability('ge.return','Glint Return','Become untouchable and strike back against an attacker.',['damage_reduction','single_damage'],'none',0,14,0,[self('st.dps.glint')]),
  ability('ge.crossfall','Crossfall','Leap to a foe, strike nearby enemies and detonate their primers.',['mobility','aoe_damage'],'enemy',8,10,-25,[dash(8,'toTarget',false,[damage(100,circle(3),[detonate(80)])])]),
@@ -42,12 +43,9 @@ export const bladeSkills:AbilityDef[]=[
    ])]),
  ]),
 ];
-const distance=(a:{pos:{x:number;z:number}},b:{pos:{x:number;z:number}})=>Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z);
 export const bladeEffects:Record<string,CustomEffectFn>={
  'dps.discharge':(w,c)=>{const n=w.getStatus(c.caster,'st.dps.momentum')?.stacks??0;w.removeStatus(c.caster,'st.dps.momentum');w.applyEffects(c.caster,[damage(60,circle(5),[detonate(90)])],{...c,amountMult:1+.15*n});},
- 'dps.recall':(w,c)=>{let found=false;for(const e of w.hostiles())if(distance(e,c.caster)<=20&&w.hasStatus(e,'st.marked')){w.applyEffects(c.caster,[damage(90),{type:'detonate',shape:target,primers:['mark'],bonus:[damage(100)]}],{...c,target:e});found=true;}if(found)c.caster.resource=Math.min(c.caster.stats.maxResource,c.caster.resource+(c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='dps.knifecaster.set'?20:12));},
  'dps.brand':(w,c)=>{const off=w.onEvent(ev=>{if(ev.type==='damage'&&ev.abilityId===c.abilityId&&ev.srcId===c.caster.id&&ev.crit)c.caster.resource=Math.min(c.caster.stats.maxResource,c.caster.resource+15);});try{w.applyEffects(c.caster,[damage(70),mark],c);}finally{off();}},
- 'dps.backknife':(w,c)=>{const nearest=w.hostiles().sort((a,b)=>distance(a,c.caster)-distance(b,c.caster)||a.id-b.id)[0];if(nearest)w.applyEffects(c.caster,[damage(30)],{...c,target:nearest});},
  'dps.overrun':(w,c)=>{const n=w.queryShape({kind:'line',length:10,width:2,pos:c.origin,yaw:c.yaw},e=>e.team!==c.caster.team).length;if(n)w.applyStatus(c.caster,'st.dps.momentum',{srcId:c.caster.id,stacks:Math.min(2,n)});},
 };
 export function bladeSpecs(c:ClassDef):SpecDef[]{const pool=(slug:string)=>bladeSkills.filter(a=>a.id.startsWith('dps.'+slug+'.')).slice(-5).map(a=>a.id);const stats={maxHp:950,armor:.1,threatMult:1,poise:120,moveSpeed:6,resourceRegen:9};return [heritageWithFourth(c,pool('ge'),'dps.ge.brand'),

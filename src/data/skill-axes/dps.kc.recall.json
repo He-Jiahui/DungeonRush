@@ -27,8 +27,45 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "dps.recall"
+        "type": "selectEnemies",
+        "select": {
+          "kind": "markedHostiles",
+          "status": "st.marked",
+          "range": 20
+        },
+        "effects": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.9
+            }
+          },
+          {
+            "type": "detonate",
+            "returnTrail": true,
+            "shape": {
+              "kind": "target"
+            },
+            "primers": [
+              "mark"
+            ],
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1
+                }
+              }
+            ]
+          }
+        ],
+        "refund": 12
       }
     }
   ],

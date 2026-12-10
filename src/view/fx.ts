@@ -876,6 +876,10 @@ export class FxSystem {
       }
       case 'combo':
         this.combo(ev.srcId, ev.targetId, ev.primer, ev.pos);
+        if(ev.returnTo){
+          const start=this.chest(ev.targetId,ev.pos,V1), end=this.chest(ev.srcId,ev.returnTo,V2);
+          this.nativeTimeline.recallBlades.launch(start,end,ev.srcId,(ev.castId??0)^ev.targetId);
+        }
         break;
       case 'projectileSpawn': {
         const proj=world.projectiles.find(p=>p.id===ev.id);
@@ -1715,7 +1719,7 @@ export class FxSystem {
     this.referenceCasts.update(simDt, world, this.d.settings(), this.playerId);
     this.contacts.update(simDt);
     this.fragments.update(simDt);
-    this.nativeTimeline.update(simDt,world,this.d.actors);
+    this.nativeTimeline.update(simDt,world,this.d.actors,!!this.d.settings().reduceFlash);
     this.signatures.update(simDt, this.focus, this.clarity, this.d.settings());
     this.alertBudget = Math.min(6, this.alertBudget + realDt * 8);
     const D = this.d.decals;
