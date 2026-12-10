@@ -9,7 +9,9 @@ export function valeFragment(name,uniforms,{flipY=false}={}){
   const args={};
   for(const u of stage.uniforms){
     const box=uniforms[u.name];
-    args['arg_'+u.name]=uniform(box.value,box.value?.isColor?'color':u.type).onRenderUpdate(()=>box.value);
+    if(u.count){
+      for(let i=0;i<u.count;i++)args[`arg_${u.name}_${i}`]=uniform(box.value[i],u.type).onRenderUpdate(()=>box.value[i]);
+    }else args['arg_'+u.name]=uniform(box.value,box.value?.isColor?'color':u.type).onRenderUpdate(()=>box.value);
   }
   for(const [i,t] of stage.textures.entries()){
     const box=uniforms[t.name];

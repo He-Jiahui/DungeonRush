@@ -1,4 +1,1307 @@
-import{Db as ae,Va as W,Wa as _e,Xa as P,fb as re,gb as ne,nb as te,tb as le}from"./shared-cpcphrks.mjs";import{c as Q,m as Z,s as ee}from"./shared-4g7vakoo.mjs";import"./shared-tes7yp3q.mjs";import{Aa as F,Ca as L,Fe as j,Gd as G,Ia as q,Ja as b,Mg as J,Wa as N,ig as $,kd as z,ld as i,lg as X,nd as g,pa as E,sa as K,ud as M,vd as Y,xa as A}from"./shared-4hymw6e2.mjs";var fe={ATMO_BAKE:{uniforms:[{name:"uSunDir",type:"vec3"},{name:"uSunE",type:"vec3"},{name:"uTurbidity",type:"float"},{name:"uMs",type:"float"},{name:"uCamAlt",type:"float"},{name:"uAmbTop",type:"vec3"},{name:"uGroundAlbedo",type:"vec3"}],textures:[],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeATMO_BAKE_frag(arg_uSunDir: vec3f, arg_uSunE: vec3f, arg_uTurbidity: f32, arg_uMs: f32, arg_uCamAlt: f32, arg_uAmbTop: vec3f, arg_uGroundAlbedo: vec3f, in_vUv: vec2f) -> vec4f {
+import{c as e_,d as r_}from"./shared-2ghmrl7d.mjs";import{Db as Qr,Va as pr,Wa as $r,Xa as mr,fb as Zr,gb as Xr,nb as ur,tb as Jr}from"./shared-cpcphrks.mjs";import{c as Vr,m as qr,s as jr,w as Yr}from"./shared-4g7vakoo.mjs";import{a as kr}from"./shared-tes7yp3q.mjs";import{$ as wr,Aa as fe,Ad as K,Ca as k,Cc as Lr,Ed as xe,Fc as zr,Fe as he,Gd as Nr,Ia as X,Ic as Cr,Ja as ce,Jd as te,Ld as ke,Mg as Gr,Ra as Ge,Sd as Br,Ua as J,Ud as Hr,Wa as ie,Wd as Te,Wg as Wr,Yd as Fr,dc as Mr,fe as Q,ie as Ir,ig as Ae,kd as Be,ke as Kr,ld as B,lg as de,nd as C,ne as Pr,od as Dr,pa as re,qa as Or,sa as q,td as H,tg as Ur,ud as We,vd as _e,vf as Re,xa as G,xd as vr}from"./shared-4hymw6e2.mjs";var He={AO_BAKE:{uniforms:[{name:"uSize",type:"float"},{name:"uRadius",type:"float"}],textures:[{name:"uH",type:"sampler2D"}],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeAO_BAKE_frag(arg_uSize: f32, arg_uRadius: f32, drTex0: texture_2d<f32>, drSampler0: sampler, in_vUv: vec2f) -> vec4f {
+dr_valeAO_BAKE_frag_global = dr_valeAO_BAKE_frag_DrInputs(arg_uSize, arg_uRadius);
+let drResult = dr_valeAO_BAKE_frag_main(drTex0, drSampler0, in_vUv);
+return drResult.dr_valeAO_BAKE_frag_drColor;
+}
+struct dr_valeAO_BAKE_frag_DrInputs {
+    uSize: f32,
+    uRadius: f32,
+}
+
+struct dr_valeAO_BAKE_frag_FragmentOutput {
+    dr_valeAO_BAKE_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_valeAO_BAKE_frag_vUv_1: vec2<f32>;
+var<private> dr_valeAO_BAKE_frag_drColor: vec4<f32>;
+var<private> dr_valeAO_BAKE_frag_global: dr_valeAO_BAKE_frag_DrInputs;
+
+
+
+fn dr_valeAO_BAKE_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler) {
+    var h0_: f32;
+    var vis: f32 = 0f;
+    var d: i32 = 0i;
+    var a: f32;
+    var dir: vec2<f32>;
+    var maxTan: f32;
+    var i: i32;
+    var t: f32;
+    var h: f32;
+
+    let _e8 = dr_valeAO_BAKE_frag_vUv_1;
+    let _e10 = textureSampleLevel(drTex0, drSampler0, _e8, 0f);
+    h0_ = _e10.x;
+    loop {
+        let _e17 = d;
+        if !((_e17 < 8i)) {
+            break;
+        }
+        {
+            let _e24 = d;
+            a = ((f32(_e24) + 0.5f) * 0.7853982f);
+            let _e31 = a;
+            let _e33 = a;
+            dir = vec2<f32>(cos(_e31), sin(_e33));
+            maxTan = 0f;
+            i = 1i;
+            loop {
+                let _e41 = i;
+                if !((_e41 <= 10i)) {
+                    break;
+                }
+                {
+                    let _e48 = dr_valeAO_BAKE_frag_global.uRadius;
+                    let _e49 = i;
+                    let _e50 = i;
+                    t = ((_e48 * f32((_e49 * _e50))) / 100f);
+                    let _e57 = dr_valeAO_BAKE_frag_vUv_1;
+                    let _e58 = dir;
+                    let _e59 = t;
+                    let _e61 = dr_valeAO_BAKE_frag_global.uSize;
+                    let _e66 = textureSampleLevel(drTex0, drSampler0, (_e57 + ((_e58 * _e59) / vec2(_e61))), 0f);
+                    h = _e66.x;
+                    let _e69 = maxTan;
+                    let _e70 = h;
+                    let _e71 = h0_;
+                    let _e73 = t;
+                    maxTan = max(_e69, ((_e70 - _e71) / _e73));
+                }
+                continuing {
+                    let _e45 = i;
+                    i = (_e45 + 1i);
+                }
+            }
+            let _e76 = vis;
+            let _e78 = maxTan;
+            let _e80 = maxTan;
+            let _e81 = maxTan;
+            vis = (_e76 + (1f - (_e78 / sqrt((1f + (_e80 * _e81))))));
+        }
+        continuing {
+            let _e21 = d;
+            d = (_e21 + 1i);
+        }
+    }
+    let _e88 = vis;
+    dr_valeAO_BAKE_frag_drColor = vec4((_e88 / 8f));
+    return;
+}
+
+fn dr_valeAO_BAKE_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, vUv: vec2<f32>) -> dr_valeAO_BAKE_frag_FragmentOutput {
+    dr_valeAO_BAKE_frag_vUv_1 = vUv;
+    dr_valeAO_BAKE_frag_main_1(drTex0, drSampler0);
+    let _e15 = dr_valeAO_BAKE_frag_drColor;
+    return dr_valeAO_BAKE_frag_FragmentOutput(_e15);
+}
+`},ARCH_FRAG:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uBounce",type:"float"},{name:"uCloudShadow",type:"vec4"},{name:"uLamps",type:"vec4",count:8},{name:"uGlow",type:"float"},{name:"uLattice",type:"vec4"},{name:"uPlazas",type:"vec4",count:12},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uArchA",type:"sampler2DArray"},{name:"uArchB",type:"sampler2DArray"},{name:"uNoise",type:"sampler2D"}],inputs:[{name:"vWorld",type:"vec3"},{name:"vNormal",type:"vec3"},{name:"vMat",type:"float"}],outputs:[],wgsl:`fn dr_valeARCH_FRAG_frag(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uBounce: f32, arg_uCloudShadow: vec4f, arg_uLamps_0: vec4f, arg_uLamps_1: vec4f, arg_uLamps_2: vec4f, arg_uLamps_3: vec4f, arg_uLamps_4: vec4f, arg_uLamps_5: vec4f, arg_uLamps_6: vec4f, arg_uLamps_7: vec4f, arg_uGlow: f32, arg_uLattice: vec4f, arg_uPlazas_0: vec4f, arg_uPlazas_1: vec4f, arg_uPlazas_2: vec4f, arg_uPlazas_3: vec4f, arg_uPlazas_4: vec4f, arg_uPlazas_5: vec4f, arg_uPlazas_6: vec4f, arg_uPlazas_7: vec4f, arg_uPlazas_8: vec4f, arg_uPlazas_9: vec4f, arg_uPlazas_10: vec4f, arg_uPlazas_11: vec4f, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, in_vWorld: vec3f, in_vNormal: vec3f, in_vMat: f32) -> vec4f {
+dr_valeARCH_FRAG_frag_global = dr_valeARCH_FRAG_frag_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunDir, arg_uSunColor, arg_uBounce, arg_uCloudShadow, array<vec4f,8>(arg_uLamps_0, arg_uLamps_1, arg_uLamps_2, arg_uLamps_3, arg_uLamps_4, arg_uLamps_5, arg_uLamps_6, arg_uLamps_7), arg_uGlow, arg_uLattice, array<vec4f,12>(arg_uPlazas_0, arg_uPlazas_1, arg_uPlazas_2, arg_uPlazas_3, arg_uPlazas_4, arg_uPlazas_5, arg_uPlazas_6, arg_uPlazas_7, arg_uPlazas_8, arg_uPlazas_9, arg_uPlazas_10, arg_uPlazas_11), arg_cameraPosition);
+let drResult = dr_valeARCH_FRAG_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, in_vWorld, in_vNormal, in_vMat);
+return drResult.dr_valeARCH_FRAG_frag_drColor;
+}
+struct dr_valeARCH_FRAG_frag_DrInputs {
+    uSH: array<vec3<f32>, 9>,
+    uSunDir: vec3<f32>,
+    uSunColor: vec3<f32>,
+    uBounce: f32,
+    uCloudShadow: vec4<f32>,
+    uLamps: array<vec4<f32>, 8>,
+    uGlow: f32,
+    uLattice: vec4<f32>,
+    uPlazas: array<vec4<f32>, 12>,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeARCH_FRAG_frag_FragmentOutput {
+    dr_valeARCH_FRAG_frag_drColor: vec4<f32>,
+}
+
+const dr_valeARCH_FRAG_frag_SKY_POW: f32 = 1.7f;
+const dr_valeARCH_FRAG_frag_CLOUD_POW: f32 = 1.7f;
+const dr_valeARCH_FRAG_frag_CORE_SIZE: f32 = 2048f;
+const dr_valeARCH_FRAG_frag_REGION_SIZE: f32 = 16384f;
+const dr_valeARCH_FRAG_frag_TILE: array<f32, 8> = array<f32, 8>(4.2f, 3f, 1.3f, 2.6f, 3.4f, 2.4f, 1.7f, 2f);
+
+var<private> dr_valeARCH_FRAG_frag_vWorld_1: vec3<f32>;
+var<private> dr_valeARCH_FRAG_frag_vNormal_1: vec3<f32>;
+var<private> dr_valeARCH_FRAG_frag_vMat_1: f32;
+var<private> dr_valeARCH_FRAG_frag_drColor: vec4<f32>;
+var<private> dr_valeARCH_FRAG_frag_global: dr_valeARCH_FRAG_frag_DrInputs;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+fn dr_valeARCH_FRAG_frag_sq(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, x: f32) -> f32 {
+    var x_1: f32;
+
+    x_1 = x;
+    let _e44 = x_1;
+    let _e45 = x_1;
+    return (_e44 * _e45);
+}
+
+fn dr_valeARCH_FRAG_frag_luma(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, c: vec3<f32>) -> f32 {
+    var c_1: vec3<f32>;
+
+    c_1 = c;
+    let _e44 = c_1;
+    return dot(_e44, vec3<f32>(0.2126f, 0.7152f, 0.0722f));
+}
+
+fn dr_valeARCH_FRAG_frag_hash12_(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, p: vec2<f32>) -> f32 {
+    var p_1: vec2<f32>;
+    var p3_: vec3<f32>;
+
+    p_1 = p;
+    let _e44 = p_1;
+    p3_ = fract((vec3<f32>(_e44.xyx) * 0.1031f));
+    let _e51 = p3_;
+    let _e52 = p3_;
+    let _e53 = p3_;
+    p3_ = (_e51 + vec3(dot(_e52, (_e53.yzx + vec3(33.33f)))));
+    let _e61 = p3_;
+    let _e63 = p3_;
+    let _e66 = p3_;
+    return fract(((_e61.x + _e63.y) * _e66.z));
+}
+
+fn dr_valeARCH_FRAG_frag_hash32_(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, p_2: vec2<f32>) -> vec3<f32> {
+    var p_3: vec2<f32>;
+    var p3_1: vec3<f32>;
+
+    p_3 = p_2;
+    let _e44 = p_3;
+    p3_1 = fract((vec3<f32>(_e44.xyx) * vec3<f32>(0.1031f, 0.103f, 0.0973f)));
+    let _e54 = p3_1;
+    let _e55 = p3_1;
+    let _e56 = p3_1;
+    p3_1 = (_e54 + vec3(dot(_e55, (_e56.yxz + vec3(33.33f)))));
+    let _e64 = p3_1;
+    let _e66 = p3_1;
+    let _e69 = p3_1;
+    return fract(((_e64.xxy + _e66.yzz) * _e69.zyx));
+}
+
+fn dr_valeARCH_FRAG_frag_dirToSky(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, d: vec3<f32>) -> vec2<f32> {
+    var d_1: vec3<f32>;
+    var e: f32;
+    var t: f32;
+
+    d_1 = d;
+    let _e45 = d_1;
+    e = (asin(clamp(_e45.y, -1f, 1f)) / 1.5707963f);
+    let _e55 = e;
+    let _e57 = e;
+    t = (sign(_e55) * pow(abs(_e57), 0.58823526f));
+    let _e65 = d_1;
+    let _e67 = d_1;
+    let _e74 = t;
+    return vec2<f32>(((atan2(_e65.z, _e67.x) * 0.15915494f) + 0.5f), ((_e74 * 0.5f) + 0.5f));
+}
+
+fn dr_valeARCH_FRAG_frag_sampleEnv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, d_2: vec3<f32>, lod: f32) -> vec3<f32> {
+    var d_3: vec3<f32>;
+    var lod_1: f32;
+
+    d_3 = d_2;
+    lod_1 = lod;
+    let _e48 = d_3;
+    let _e49 = dr_valeARCH_FRAG_frag_dirToSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e48);
+    let _e50 = lod_1;
+    let _e51 = textureSampleLevel(drTex0, drSampler0, _e49, _e50);
+    return _e51.xyz;
+}
+
+fn dr_valeARCH_FRAG_frag_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e48 = dr_valeARCH_FRAG_frag_global.uSH[0];
+    let _e53 = dr_valeARCH_FRAG_frag_global.uSH[1];
+    let _e55 = n_1;
+    let _e62 = dr_valeARCH_FRAG_frag_global.uSH[2];
+    let _e64 = n_1;
+    let _e71 = dr_valeARCH_FRAG_frag_global.uSH[3];
+    let _e73 = n_1;
+    let _e80 = dr_valeARCH_FRAG_frag_global.uSH[4];
+    let _e82 = n_1;
+    let _e85 = n_1;
+    let _e92 = dr_valeARCH_FRAG_frag_global.uSH[5];
+    let _e94 = n_1;
+    let _e97 = n_1;
+    let _e104 = dr_valeARCH_FRAG_frag_global.uSH[6];
+    let _e107 = n_1;
+    let _e110 = n_1;
+    let _e120 = dr_valeARCH_FRAG_frag_global.uSH[7];
+    let _e122 = n_1;
+    let _e125 = n_1;
+    let _e132 = dr_valeARCH_FRAG_frag_global.uSH[8];
+    let _e134 = n_1;
+    let _e136 = n_1;
+    let _e139 = n_1;
+    let _e141 = n_1;
+    return max((((((((((_e48 * 0.282095f) + (_e53 * (0.488603f * _e55.y))) + (_e62 * (0.488603f * _e64.z))) + (_e71 * (0.488603f * _e73.x))) + (_e80 * ((1.092548f * _e82.x) * _e85.y))) + (_e92 * ((1.092548f * _e94.y) * _e97.z))) + (_e104 * (0.315392f * (((3f * _e107.z) * _e110.z) - 1f)))) + (_e120 * ((1.092548f * _e122.x) * _e125.z))) + (_e132 * (0.546274f * ((_e134.x * _e136.x) - (_e139.y * _e141.y))))), vec3(0f));
+}
+
+fn dr_valeARCH_FRAG_frag_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e_1: vec2<f32>;
+
+    xz_1 = xz;
+    let _e48 = xz_1;
+    e_1 = (abs(_e48) / vec2(1024f));
+    let _e59 = e_1;
+    let _e61 = e_1;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e59.x, _e61.y)));
+}
+
+fn dr_valeARCH_FRAG_frag_terrainHeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, xz_2: vec2<f32>) -> f32 {
+    var xz_3: vec2<f32>;
+    var h: f32;
+    var w: f32;
+
+    xz_3 = xz_2;
+    let _e48 = xz_3;
+    let _e56 = textureSampleLevel(drTex2, drSampler2, ((_e48 / vec2(16384f)) + vec2(0.5f)), 0f);
+    h = _e56.x;
+    let _e59 = xz_3;
+    let _e60 = dr_valeARCH_FRAG_frag_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e59);
+    w = _e60;
+    let _e62 = w;
+    if (_e62 > 0f) {
+        let _e65 = h;
+        let _e66 = xz_3;
+        let _e74 = textureSampleLevel(drTex1, drSampler1, ((_e66 / vec2(2048f)) + vec2(0.5f)), 0f);
+        let _e76 = w;
+        h = mix(_e65, _e74.x, _e76);
+    }
+    let _e78 = h;
+    return _e78;
+}
+
+fn dr_valeARCH_FRAG_frag_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, p_4: vec3<f32>) -> f32 {
+    var p_5: vec3<f32>;
+    var w_1: f32;
+    var s: vec2<f32>;
+    var g: f32;
+    var pen: f32;
+
+    p_5 = p_4;
+    let _e48 = p_5;
+    let _e50 = dr_valeARCH_FRAG_frag_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e48.xz);
+    w_1 = _e50;
+    let _e52 = p_5;
+    let _e61 = textureSampleLevel(drTex4, drSampler4, ((_e52.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e61.xy;
+    let _e64 = p_5;
+    let _e73 = textureSampleLevel(drTex2, drSampler2, ((_e64.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g = _e73.x;
+    let _e76 = w_1;
+    if (_e76 > 0f) {
+        {
+            let _e79 = s;
+            let _e80 = p_5;
+            let _e89 = textureSampleLevel(drTex3, drSampler3, ((_e80.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e91 = w_1;
+            s = mix(_e79, _e89.xy, vec2(_e91));
+            let _e94 = g;
+            let _e95 = p_5;
+            let _e104 = textureSampleLevel(drTex1, drSampler1, ((_e95.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e106 = w_1;
+            g = mix(_e94, _e104.x, _e106);
+        }
+    }
+    let _e109 = s;
+    pen = (0.35f + (_e109.y * 0.012f));
+    let _e115 = pen;
+    let _e117 = pen;
+    let _e118 = p_5;
+    let _e120 = g;
+    let _e121 = s;
+    return smoothstep(-(_e115), _e117, (_e118.y - (_e120 + _e121.x)));
+}
+
+fn dr_valeARCH_FRAG_frag_objectShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, p_6: vec3<f32>) -> f32 {
+    var p_7: vec3<f32>;
+
+    p_7 = p_6;
+    return 1f;
+}
+
+fn dr_valeARCH_FRAG_frag_cloudShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, p_8: vec3<f32>) -> f32 {
+    var p_9: vec3<f32>;
+    var q: vec2<f32>;
+    var w_2: f32;
+
+    p_9 = p_8;
+    let _e48 = p_9;
+    let _e50 = dr_valeARCH_FRAG_frag_global.uSunDir;
+    let _e53 = p_9;
+    let _e56 = dr_valeARCH_FRAG_frag_global.uSunDir;
+    let _e63 = dr_valeARCH_FRAG_frag_global.uCloudShadow;
+    q = ((_e48.xz + (_e50.xz * ((4300f - _e53.y) / max(_e56.y, 0.08f)))) + _e63.xy);
+    let _e67 = q;
+    let _e72 = textureSampleLevel(drTex5, drSampler5, (_e67 / vec2(9000f)), 0f);
+    w_2 = _e72.x;
+    let _e76 = dr_valeARCH_FRAG_frag_global.uCloudShadow;
+    let _e78 = dr_valeARCH_FRAG_frag_global.uCloudShadow;
+    let _e80 = dr_valeARCH_FRAG_frag_global.uCloudShadow;
+    let _e84 = w_2;
+    return (1f - (_e76.w * smoothstep(_e78.z, (_e80.z + 0.2f), _e84)));
+}
+
+fn dr_valeARCH_FRAG_frag_sunVisibility(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, p_10: vec3<f32>) -> f32 {
+    var p_11: vec3<f32>;
+
+    p_11 = p_10;
+    let _e48 = p_11;
+    let _e49 = dr_valeARCH_FRAG_frag_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e48);
+    let _e50 = p_11;
+    let _e51 = dr_valeARCH_FRAG_frag_objectShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e50);
+    let _e53 = p_11;
+    let _e54 = dr_valeARCH_FRAG_frag_cloudShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e53);
+    return ((_e49 * _e51) * _e54);
+}
+
+fn dr_valeARCH_FRAG_frag_bounceLight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, N: vec3<f32>) -> vec3<f32> {
+    var N_1: vec3<f32>;
+    var lh: vec2<f32>;
+    var away: f32;
+
+    N_1 = N;
+    let _e48 = dr_valeARCH_FRAG_frag_global.uSunDir;
+    lh = normalize(_e48.xz);
+    let _e54 = N_1;
+    let _e56 = lh;
+    away = clamp((0.4f - (0.6f * dot(_e54.xz, _e56))), 0f, 1f);
+    let _e64 = dr_valeARCH_FRAG_frag_global.uSunColor;
+    let _e65 = dr_valeARCH_FRAG_frag_global.uBounce;
+    let _e66 = away;
+    let _e70 = N_1;
+    return (_e64 * ((_e65 * _e66) * (1f - (0.35f * clamp(_e70.y, 0f, 1f)))));
+}
+
+fn dr_valeARCH_FRAG_frag_lampLight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, P: vec3<f32>, N_2: vec3<f32>) -> vec3<f32> {
+    var P_1: vec3<f32>;
+    var N_3: vec3<f32>;
+    var sum: f32 = 0f;
+    var i: i32 = 0i;
+    var d_4: vec3<f32>;
+    var r2_: f32;
+    var fall: f32;
+
+    P_1 = P;
+    N_3 = N_2;
+    loop {
+        let _e54 = i;
+        if !((_e54 < 8i)) {
+            break;
+        }
+        {
+            let _e61 = i;
+            let _e63 = dr_valeARCH_FRAG_frag_global.uLamps[_e61];
+            let _e65 = P_1;
+            d_4 = (_e63.xyz - _e65);
+            let _e68 = d_4;
+            let _e69 = d_4;
+            r2_ = dot(_e68, _e69);
+            let _e72 = i;
+            let _e74 = dr_valeARCH_FRAG_frag_global.uLamps[_e72];
+            let _e78 = r2_;
+            if ((_e74.w <= 0f) || (_e78 > 256f)) {
+                continue;
+            }
+            let _e83 = r2_;
+            let _e86 = dr_valeARCH_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, (_e83 / 256f));
+            let _e88 = dr_valeARCH_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, (1f - _e86));
+            let _e90 = r2_;
+            fall = (_e88 / (1f + (_e90 * 0.35f)));
+            let _e96 = sum;
+            let _e97 = i;
+            let _e99 = dr_valeARCH_FRAG_frag_global.uLamps[_e97];
+            let _e101 = fall;
+            let _e103 = N_3;
+            let _e104 = d_4;
+            let _e106 = r2_;
+            sum = (_e96 + ((_e99.w * _e101) * clamp((((dot(_e103, _e104) * inverseSqrt(_e106)) * 0.8f) + 0.2f), 0f, 1f)));
+        }
+        continuing {
+            let _e58 = i;
+            i = (_e58 + 1i);
+        }
+    }
+    let _e122 = sum;
+    return (vec3<f32>(1f, 0.6f, 0.27f) * _e122);
+}
+
+fn dr_valeARCH_FRAG_frag_envBRDF(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, F0_: vec3<f32>, rough: f32, ndv: f32) -> vec3<f32> {
+    var F0_1: vec3<f32>;
+    var rough_1: f32;
+    var ndv_1: f32;
+    var r: vec4<f32>;
+    var a004_: f32;
+    var ab: vec2<f32>;
+
+    F0_1 = F0_;
+    rough_1 = rough;
+    ndv_1 = ndv;
+    let _e52 = rough_1;
+    r = ((_e52 * vec4<f32>(-1f, -0.0275f, -0.572f, 0.022f)) + vec4<f32>(1f, 0.0425f, 1.04f, -0.04f));
+    let _e70 = r;
+    let _e72 = r;
+    let _e77 = ndv_1;
+    let _e81 = r;
+    let _e84 = r;
+    a004_ = ((min((_e70.x * _e72.x), exp2((-9.28f * _e77))) * _e81.x) + _e84.y);
+    let _e92 = a004_;
+    let _e94 = r;
+    ab = ((vec2<f32>(-1.04f, 1.04f) * _e92) + _e94.zw);
+    let _e98 = F0_1;
+    let _e99 = ab;
+    let _e102 = ab;
+    return ((_e98 * _e99.x) + vec3(_e102.y));
+}
+
+fn dr_valeARCH_FRAG_frag_shadeSurface(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, albedo: vec3<f32>, rough_2: f32, metal: f32, N_4: vec3<f32>, V: vec3<f32>, sunVis: f32, ao: f32, translucency: f32) -> vec3<f32> {
+    var albedo_1: vec3<f32>;
+    var rough_3: f32;
+    var metal_1: f32;
+    var N_5: vec3<f32>;
+    var V_1: vec3<f32>;
+    var sunVis_1: f32;
+    var ao_1: f32;
+    var translucency_1: f32;
+    var L: vec3<f32>;
+    var H: vec3<f32>;
+    var ndl: f32;
+    var ndv_2: f32;
+    var ndh: f32;
+    var vdh: f32;
+    var F0_2: vec3<f32>;
+    var a: f32;
+    var a2_: f32;
+    var D: f32;
+    var k: f32;
+    var G: f32;
+    var F: vec3<f32>;
+    var spec: vec3<f32>;
+    var kd: vec3<f32>;
+    var col: vec3<f32>;
+    var back: f32;
+    var R: vec3<f32>;
+    var envS: vec3<f32>;
+
+    albedo_1 = albedo;
+    rough_3 = rough_2;
+    metal_1 = metal;
+    N_5 = N_4;
+    V_1 = V;
+    sunVis_1 = sunVis;
+    ao_1 = ao;
+    translucency_1 = translucency;
+    let _e62 = dr_valeARCH_FRAG_frag_global.uSunDir;
+    L = _e62;
+    let _e64 = V_1;
+    let _e65 = L;
+    H = normalize((_e64 + _e65));
+    let _e69 = N_5;
+    let _e70 = L;
+    ndl = clamp(dot(_e69, _e70), 0f, 1f);
+    let _e76 = N_5;
+    let _e77 = V_1;
+    ndv_2 = max(dot(_e76, _e77), 0.001f);
+    let _e82 = N_5;
+    let _e83 = H;
+    ndh = clamp(dot(_e82, _e83), 0f, 1f);
+    let _e89 = V_1;
+    let _e90 = H;
+    vdh = clamp(dot(_e89, _e90), 0f, 1f);
+    let _e98 = albedo_1;
+    let _e99 = metal_1;
+    F0_2 = mix(vec3(0.04f), _e98, vec3(_e99));
+    let _e103 = rough_3;
+    let _e104 = rough_3;
+    a = (_e103 * _e104);
+    let _e107 = a;
+    let _e108 = a;
+    a2_ = (_e107 * _e108);
+    let _e111 = a2_;
+    let _e113 = ndh;
+    let _e114 = ndh;
+    let _e116 = a2_;
+    let _e122 = dr_valeARCH_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, (((_e113 * _e114) * (_e116 - 1f)) + 1f));
+    D = (_e111 / (3.1415927f * _e122));
+    let _e126 = rough_3;
+    let _e129 = dr_valeARCH_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, (_e126 + 1f));
+    k = (_e129 * 0.125f);
+    let _e133 = ndl;
+    let _e134 = ndl;
+    let _e136 = k;
+    let _e139 = k;
+    let _e142 = ndv_2;
+    let _e143 = ndv_2;
+    let _e145 = k;
+    let _e148 = k;
+    G = ((_e133 / ((_e134 * (1f - _e136)) + _e139)) * (_e142 / ((_e143 * (1f - _e145)) + _e148)));
+    let _e153 = F0_2;
+    let _e155 = F0_2;
+    let _e159 = vdh;
+    F = (_e153 + ((vec3(1f) - _e155) * pow((1f - _e159), 5f)));
+    let _e166 = D;
+    let _e167 = G;
+    let _e170 = ndl;
+    let _e172 = ndv_2;
+    let _e179 = F;
+    spec = (min(((_e166 * _e167) / max(((4f * _e170) * _e172), 0.001f)), 60f) * _e179);
+    let _e183 = F;
+    let _e187 = metal_1;
+    kd = ((vec3(1f) - _e183) * (1f - _e187));
+    let _e191 = kd;
+    let _e192 = albedo_1;
+    let _e196 = spec;
+    let _e198 = dr_valeARCH_FRAG_frag_global.uSunColor;
+    let _e200 = ndl;
+    let _e202 = sunVis_1;
+    col = ((((((_e191 * _e192) * 0.3183f) + _e196) * _e198) * _e200) * _e202);
+    let _e205 = translucency_1;
+    if (_e205 > 0f) {
+        {
+            let _e208 = N_5;
+            let _e210 = L;
+            let _e217 = V_1;
+            let _e219 = L;
+            back = ((clamp(dot(-(_e208), _e210), 0f, 1f) * 0.6f) + (pow(clamp(dot(-(_e217), _e219), 0f, 1f), 4f) * 0.8f));
+            let _e230 = col;
+            let _e231 = albedo_1;
+            let _e232 = dr_valeARCH_FRAG_frag_global.uSunColor;
+            let _e236 = back;
+            let _e238 = translucency_1;
+            let _e240 = sunVis_1;
+            col = (_e230 + (((((_e231 * _e232) * 0.3183f) * _e236) * _e238) * _e240));
+        }
+    }
+    let _e243 = V_1;
+    let _e245 = N_5;
+    R = reflect(-(_e243), _e245);
+    let _e248 = R;
+    let _e249 = rough_3;
+    let _e252 = dr_valeARCH_FRAG_frag_sampleEnv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e248, (_e249 * 6f));
+    let _e253 = F0_2;
+    let _e254 = rough_3;
+    let _e255 = ndv_2;
+    let _e256 = dr_valeARCH_FRAG_frag_envBRDF(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e253, _e254, _e255);
+    let _e259 = R;
+    let _e260 = N_5;
+    envS = ((_e252 * _e256) * clamp((1f + dot(_e259, _e260)), 0f, 1f));
+    let _e268 = col;
+    let _e269 = kd;
+    let _e270 = albedo_1;
+    let _e272 = N_5;
+    let _e273 = dr_valeARCH_FRAG_frag_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e272);
+    let _e274 = N_5;
+    let _e275 = dr_valeARCH_FRAG_frag_bounceLight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e274);
+    let _e278 = envS;
+    let _e280 = ao_1;
+    let _e285 = ao_1;
+    col = (_e268 + ((((_e269 * _e270) * (_e273 + _e275)) + (_e278 * mix(1f, _e280, 0.7f))) * _e285));
+    let _e288 = col;
+    return _e288;
+}
+
+fn dr_valeARCH_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler) {
+    var m: i32;
+    var N_6: vec3<f32>;
+    var dist: f32;
+    var V_2: vec3<f32>;
+    var w_3: vec3<f32>;
+    var local: array<f32, 8> = dr_valeARCH_FRAG_frag_TILE;
+    var tile: f32;
+    var p_12: vec3<f32>;
+    var A: vec4<f32> = vec4(0f);
+    var B: vec4<f32> = vec4(0f);
+    var Nd: vec3<f32> = vec3(0f);
+    var layer: f32;
+    var local_1: f32;
+    var topLayer: f32;
+    var uv: vec2<f32>;
+    var a_1: vec4<f32>;
+    var b: vec4<f32>;
+    var t_1: vec2<f32>;
+    var uv_1: vec2<f32>;
+    var a_2: vec4<f32>;
+    var b_1: vec4<f32>;
+    var t_2: vec2<f32>;
+    var local_2: f32;
+    var uv_2: vec2<f32>;
+    var a_3: vec4<f32>;
+    var b_2: vec4<f32>;
+    var t_3: vec2<f32>;
+    var local_3: f32;
+    var local_4: f32;
+    var local_5: f32;
+    var wsum: f32;
+    var Ns: vec3<f32>;
+    var alb: vec3<f32>;
+    var rough_4: f32;
+    var metal_2: f32 = 0f;
+    var ao_2: f32;
+    var stone: bool;
+    var above: f32;
+    var n1_: vec4<f32>;
+    var n2_: vec4<f32>;
+    var floorK: f32;
+    var damp: f32;
+    var streak: f32;
+    var moss: f32;
+    var tone: f32;
+    var i_1: i32 = 0i;
+    var R_1: f32;
+    var d_5: vec2<f32>;
+    var r_1: f32;
+    var n_2: f32;
+    var a_4: f32;
+    var aa: f32;
+    var t1_: f32;
+    var t2_: f32;
+    var s1_: f32;
+    var s2_: f32;
+    var in1_: f32;
+    var in2_: f32;
+    var band: f32;
+    var ring: f32;
+    var core: f32;
+    var cream: vec3<f32>;
+    var rose: vec3<f32>;
+    var slate: vec3<f32>;
+    var line: f32;
+    var pc: vec2<f32>;
+    var pid: vec2<f32>;
+    var pf: vec2<f32>;
+    var ph: vec3<f32>;
+    var drift: f32;
+    var pa: f32;
+    var pq: vec2<f32>;
+    var petal: f32;
+    var vis: f32;
+    var col_1: vec3<f32>;
+    var on: f32;
+    var local_6: vec3<f32>;
+    var local_7: vec3<f32>;
+    var local_8: vec3<f32>;
+    var lit: f32;
+
+    let _e47 = dr_valeARCH_FRAG_frag_vMat_1;
+    m = i32((_e47 + 0.5f));
+    let _e52 = dr_valeARCH_FRAG_frag_vNormal_1;
+    N_6 = normalize(_e52);
+    let _e55 = dr_valeARCH_FRAG_frag_vWorld_1;
+    let _e56 = dr_valeARCH_FRAG_frag_global.cameraPosition;
+    dist = distance(_e55, _e56);
+    let _e59 = dr_valeARCH_FRAG_frag_global.cameraPosition;
+    let _e60 = dr_valeARCH_FRAG_frag_vWorld_1;
+    let _e62 = dist;
+    V_2 = ((_e59 - _e60) / vec3(_e62));
+    let _e66 = N_6;
+    w_3 = pow(abs(_e66), vec3(5f));
+    let _e72 = w_3;
+    let _e73 = w_3;
+    let _e75 = w_3;
+    let _e78 = w_3;
+    w_3 = (_e72 / vec3(((_e73.x + _e75.y) + _e78.z)));
+    let _e83 = m;
+    let _e87 = local[_e83];
+    tile = _e87;
+    let _e89 = dr_valeARCH_FRAG_frag_vWorld_1;
+    let _e90 = tile;
+    p_12 = (_e89 / vec3(_e90));
+    let _e103 = m;
+    layer = f32(_e103);
+    let _e106 = m;
+    if (_e106 == 0i) {
+        local_1 = 4f;
+    } else {
+        let _e110 = layer;
+        local_1 = _e110;
+    }
+    let _e112 = local_1;
+    topLayer = _e112;
+    let _e114 = w_3;
+    if (_e114.x > 0.02f) {
+        {
+            let _e118 = p_12;
+            uv = _e118.zy;
+            let _e121 = uv;
+            let _e122 = layer;
+            let _e125 = vec3<f32>(_e121.x, _e121.y, _e122);
+            let _e126 = uv;
+            let _e127 = dpdx(_e126);
+            let _e128 = uv;
+            let _e129 = dpdy(_e128);
+            let _e133 = textureSampleGrad(drTex6, drSampler6, _e125.xy, i32(_e125.z), _e127, _e129);
+            a_1 = _e133;
+            let _e135 = uv;
+            let _e136 = layer;
+            let _e139 = vec3<f32>(_e135.x, _e135.y, _e136);
+            let _e140 = uv;
+            let _e141 = dpdx(_e140);
+            let _e142 = uv;
+            let _e143 = dpdy(_e142);
+            let _e147 = textureSampleGrad(drTex7, drSampler7, _e139.xy, i32(_e139.z), _e141, _e143);
+            b = _e147;
+            let _e149 = A;
+            let _e150 = a_1;
+            let _e151 = w_3;
+            A = (_e149 + (_e150 * _e151.x));
+            let _e155 = B;
+            let _e156 = b;
+            let _e157 = w_3;
+            B = (_e155 + (_e156 * _e157.x));
+            let _e161 = b;
+            t_1 = ((_e161.xy * 2f) - vec2(1f));
+            let _e169 = Nd;
+            let _e170 = w_3;
+            let _e173 = t_1;
+            let _e175 = t_1;
+            Nd = (_e169 + (_e170.x * vec3<f32>(0f, _e173.y, _e175.x)));
+        }
+    }
+    let _e180 = w_3;
+    if (_e180.z > 0.02f) {
+        {
+            let _e184 = p_12;
+            uv_1 = _e184.xy;
+            let _e187 = uv_1;
+            let _e188 = layer;
+            let _e191 = vec3<f32>(_e187.x, _e187.y, _e188);
+            let _e192 = uv_1;
+            let _e193 = dpdx(_e192);
+            let _e194 = uv_1;
+            let _e195 = dpdy(_e194);
+            let _e199 = textureSampleGrad(drTex6, drSampler6, _e191.xy, i32(_e191.z), _e193, _e195);
+            a_2 = _e199;
+            let _e201 = uv_1;
+            let _e202 = layer;
+            let _e205 = vec3<f32>(_e201.x, _e201.y, _e202);
+            let _e206 = uv_1;
+            let _e207 = dpdx(_e206);
+            let _e208 = uv_1;
+            let _e209 = dpdy(_e208);
+            let _e213 = textureSampleGrad(drTex7, drSampler7, _e205.xy, i32(_e205.z), _e207, _e209);
+            b_1 = _e213;
+            let _e215 = A;
+            let _e216 = a_2;
+            let _e217 = w_3;
+            A = (_e215 + (_e216 * _e217.z));
+            let _e221 = B;
+            let _e222 = b_1;
+            let _e223 = w_3;
+            B = (_e221 + (_e222 * _e223.z));
+            let _e227 = b_1;
+            t_2 = ((_e227.xy * 2f) - vec2(1f));
+            let _e235 = Nd;
+            let _e236 = w_3;
+            let _e238 = t_2;
+            let _e240 = t_2;
+            Nd = (_e235 + (_e236.z * vec3<f32>(_e238.x, _e240.y, 0f)));
+        }
+    }
+    let _e246 = w_3;
+    if (_e246.y > 0.02f) {
+        {
+            let _e250 = p_12;
+            let _e252 = m;
+            if (_e252 == 0i) {
+                local_2 = 0.84f;
+            } else {
+                local_2 = 1f;
+            }
+            let _e258 = local_2;
+            uv_2 = (_e250.xz * _e258);
+            let _e261 = uv_2;
+            let _e262 = topLayer;
+            let _e265 = vec3<f32>(_e261.x, _e261.y, _e262);
+            let _e266 = uv_2;
+            let _e267 = dpdx(_e266);
+            let _e268 = uv_2;
+            let _e269 = dpdy(_e268);
+            let _e273 = textureSampleGrad(drTex6, drSampler6, _e265.xy, i32(_e265.z), _e267, _e269);
+            a_3 = _e273;
+            let _e275 = uv_2;
+            let _e276 = topLayer;
+            let _e279 = vec3<f32>(_e275.x, _e275.y, _e276);
+            let _e280 = uv_2;
+            let _e281 = dpdx(_e280);
+            let _e282 = uv_2;
+            let _e283 = dpdy(_e282);
+            let _e287 = textureSampleGrad(drTex7, drSampler7, _e279.xy, i32(_e279.z), _e281, _e283);
+            b_2 = _e287;
+            let _e289 = A;
+            let _e290 = a_3;
+            let _e291 = w_3;
+            A = (_e289 + (_e290 * _e291.y));
+            let _e295 = B;
+            let _e296 = b_2;
+            let _e297 = w_3;
+            B = (_e295 + (_e296 * _e297.y));
+            let _e301 = b_2;
+            t_3 = ((_e301.xy * 2f) - vec2(1f));
+            let _e309 = Nd;
+            let _e310 = w_3;
+            let _e312 = t_3;
+            let _e315 = t_3;
+            Nd = (_e309 + (_e310.y * vec3<f32>(_e312.x, 0f, _e315.y)));
+        }
+    }
+    let _e320 = w_3;
+    if (_e320.x > 0.02f) {
+        let _e324 = w_3;
+        local_3 = _e324.x;
+    } else {
+        local_3 = 0f;
+    }
+    let _e328 = local_3;
+    let _e329 = w_3;
+    if (_e329.z > 0.02f) {
+        let _e333 = w_3;
+        local_4 = _e333.z;
+    } else {
+        local_4 = 0f;
+    }
+    let _e337 = local_4;
+    let _e339 = w_3;
+    if (_e339.y > 0.02f) {
+        let _e343 = w_3;
+        local_5 = _e343.y;
+    } else {
+        local_5 = 0f;
+    }
+    let _e347 = local_5;
+    wsum = ((_e328 + _e337) + _e347);
+    let _e350 = A;
+    let _e351 = wsum;
+    A = (_e350 / vec4(_e351));
+    let _e354 = B;
+    let _e355 = wsum;
+    B = (_e354 / vec4(_e355));
+    let _e358 = Nd;
+    let _e359 = wsum;
+    Nd = (_e358 / vec3(_e359));
+    let _e362 = N_6;
+    let _e363 = Nd;
+    Ns = normalize((_e362 + (_e363 * 0.85f)));
+    let _e369 = A;
+    alb = _e369.xyz;
+    let _e372 = B;
+    rough_4 = _e372.z;
+    let _e377 = B;
+    ao_2 = _e377.w;
+    let _e380 = m;
+    let _e383 = m;
+    let _e387 = m;
+    let _e391 = m;
+    stone = ((((_e380 == 0i) || (_e383 == 1i)) || (_e387 == 4i)) || (_e391 == 5i));
+    let _e396 = stone;
+    let _e397 = m;
+    if (_e396 || (_e397 == 3i)) {
+        {
+            let _e401 = dr_valeARCH_FRAG_frag_vWorld_1;
+            let _e403 = dr_valeARCH_FRAG_frag_vWorld_1;
+            let _e405 = dr_valeARCH_FRAG_frag_terrainHeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e403.xz);
+            above = (_e401.y - _e405);
+            let _e408 = dr_valeARCH_FRAG_frag_vWorld_1;
+            let _e413 = dr_valeARCH_FRAG_frag_vWorld_1;
+            let _e419 = textureSample(drTex8, drSampler8, ((_e408.xz / vec2(63f)) + vec2((_e413.y * 0.013f))));
+            n1_ = _e419;
+            let _e421 = dr_valeARCH_FRAG_frag_vWorld_1;
+            let _e427 = dr_valeARCH_FRAG_frag_vWorld_1;
+            let _e432 = textureSample(drTex8, drSampler8, vec2<f32>(dot(_e421.xz, vec2<f32>(0.19f, 0.23f)), (_e427.y * 0.021f)));
+            n2_ = _e432;
+            let _e438 = N_6;
+            floorK = (1f - (0.75f * smoothstep(0.5f, 0.9f, _e438.y)));
+            let _e447 = above;
+            let _e452 = n1_;
+            let _e457 = floorK;
+            damp = (((1f - smoothstep(0f, 7f, _e447)) * (0.45f + (0.55f * _e452.x))) * _e457);
+            let _e462 = n2_;
+            let _e466 = N_6;
+            streak = ((smoothstep(0.5f, 0.78f, _e462.y) * (1f - abs(_e466.y))) * 0.3f);
+            let _e474 = alb;
+            let _e483 = n1_;
+            alb = (_e474 * mix(vec3<f32>(0.92f, 0.9f, 0.86f), vec3<f32>(1.06f, 1.04f, 1f), vec3(_e483.w)));
+            let _e488 = alb;
+            let _e490 = streak;
+            alb = (_e488 * (1f - _e490));
+            let _e493 = alb;
+            let _e494 = alb;
+            let _e500 = damp;
+            alb = mix(_e493, (_e494 * vec3<f32>(0.62f, 0.6f, 0.5f)), vec3((_e500 * 0.7f)));
+            let _e507 = n1_;
+            let _e509 = damp;
+            let _e517 = above;
+            let _e523 = floorK;
+            moss = (((smoothstep(0.58f, 0.78f, (_e507.y + (_e509 * 0.4f))) * (1f - smoothstep(4f, 26f, _e517))) * 0.7f) * _e523);
+            let _e526 = alb;
+            let _e532 = n1_;
+            let _e536 = moss;
+            alb = mix(_e526, (vec3<f32>(0.07f, 0.11f, 0.03f) * (0.6f + _e532.z)), vec3(_e536));
+            let _e539 = rough_4;
+            let _e541 = moss;
+            rough_4 = mix(_e539, 0.95f, _e541);
+            let _e543 = ao_2;
+            let _e549 = above;
+            ao_2 = (_e543 * (1f - (0.35f * (1f - smoothstep(0f, 2.5f, _e549)))));
+        }
+    }
+    let _e555 = m;
+    let _e558 = m;
+    let _e562 = N_6;
+    if (((_e555 == 4i) || (_e558 == 0i)) && (_e562.y > 0.9f)) {
+        {
+            let _e567 = alb;
+            let _e568 = dr_valeARCH_FRAG_frag_luma(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e567);
+            tone = (_e568 / 0.5f);
+            loop {
+                let _e574 = i_1;
+                if !((_e574 < 12i)) {
+                    break;
+                }
+                {
+                    let _e581 = i_1;
+                    let _e583 = dr_valeARCH_FRAG_frag_global.uPlazas[_e581];
+                    R_1 = _e583.z;
+                    let _e586 = dr_valeARCH_FRAG_frag_vWorld_1;
+                    let _e588 = i_1;
+                    let _e590 = dr_valeARCH_FRAG_frag_global.uPlazas[_e588];
+                    d_5 = (_e586.xz - _e590.xy);
+                    let _e594 = d_5;
+                    let _e596 = R_1;
+                    r_1 = (length(_e594) / max(_e596, 0.001f));
+                    let _e601 = R_1;
+                    let _e604 = r_1;
+                    if ((_e601 <= 0f) || (_e604 > 1f)) {
+                        continue;
+                    }
+                    let _e608 = i_1;
+                    let _e610 = dr_valeARCH_FRAG_frag_global.uPlazas[_e608];
+                    n_2 = _e610.w;
+                    let _e613 = d_5;
+                    let _e615 = d_5;
+                    a_4 = atan2(_e613.y, _e615.x);
+                    let _e620 = dist;
+                    let _e623 = R_1;
+                    aa = (0.008f + ((_e620 * 0.0022f) / _e623));
+                    let _e627 = a_4;
+                    let _e628 = n_2;
+                    t1_ = (abs((fract(((_e627 * _e628) / 6.2831855f)) - 0.5f)) * 2f);
+                    let _e639 = a_4;
+                    let _e640 = n_2;
+                    t2_ = (abs((fract((((_e639 * _e640) / 6.2831855f) + 0.5f)) - 0.5f)) * 2f);
+                    let _e656 = t1_;
+                    s1_ = (0.6f * mix(1f, 0.36f, pow(_e656, 0.8f)));
+                    let _e665 = t2_;
+                    s2_ = (0.41f * mix(1f, 0.45f, pow(_e665, 0.8f)));
+                    let _e672 = s1_;
+                    let _e673 = aa;
+                    let _e675 = s1_;
+                    let _e676 = r_1;
+                    in1_ = (1f - smoothstep((_e672 - _e673), _e675, _e676));
+                    let _e681 = s2_;
+                    let _e682 = aa;
+                    let _e684 = s2_;
+                    let _e685 = r_1;
+                    in2_ = (1f - smoothstep((_e681 - _e682), _e684, _e685));
+                    let _e691 = aa;
+                    let _e693 = r_1;
+                    let _e697 = aa;
+                    let _e700 = r_1;
+                    band = (smoothstep(0.87f, (0.87f + _e691), _e693) * (1f - smoothstep((0.985f - _e697), 0.985f, _e700)));
+                    let _e707 = aa;
+                    let _e709 = r_1;
+                    let _e713 = aa;
+                    let _e716 = r_1;
+                    ring = (smoothstep(0.655f, (0.655f + _e707), _e709) * (1f - smoothstep((0.7f - _e713), 0.7f, _e716)));
+                    let _e723 = aa;
+                    let _e726 = r_1;
+                    core = (1f - smoothstep((0.1f - _e723), 0.1f, _e726));
+                    cream = vec3<f32>(0.86f, 0.81f, 0.72f);
+                    rose = vec3<f32>(0.57f, 0.44f, 0.39f);
+                    slate = vec3<f32>(0.27f, 0.31f, 0.36f);
+                    let _e745 = alb;
+                    let _e746 = slate;
+                    let _e747 = tone;
+                    let _e749 = band;
+                    alb = mix(_e745, (_e746 * _e747), vec3((_e749 * 0.8f)));
+                    let _e754 = alb;
+                    let _e755 = cream;
+                    let _e756 = tone;
+                    let _e758 = ring;
+                    let _e759 = in1_;
+                    alb = mix(_e754, (_e755 * _e756), vec3((max(_e758, _e759) * 0.85f)));
+                    let _e765 = alb;
+                    let _e766 = rose;
+                    let _e767 = tone;
+                    let _e769 = in2_;
+                    alb = mix(_e765, (_e766 * _e767), vec3((_e769 * 0.85f)));
+                    let _e774 = alb;
+                    let _e775 = slate;
+                    let _e776 = tone;
+                    let _e778 = core;
+                    alb = mix(_e774, (_e775 * _e776), vec3((_e778 * 0.8f)));
+                    let _e785 = aa;
+                    let _e788 = r_1;
+                    let _e789 = s1_;
+                    let _e796 = aa;
+                    let _e799 = r_1;
+                    let _e800 = s2_;
+                    let _e808 = aa;
+                    let _e811 = r_1;
+                    let _e819 = aa;
+                    let _e822 = r_1;
+                    line = max(max((1f - smoothstep(0f, (_e785 * 1.6f), abs((_e788 - _e789)))), (1f - smoothstep(0f, (_e796 * 1.6f), abs((_e799 - _e800))))), max((1f - smoothstep(0f, (_e808 * 1.6f), abs((_e811 - 0.87f)))), (1f - smoothstep(0f, (_e819 * 1.6f), abs((_e822 - 0.7f))))));
+                    let _e831 = alb;
+                    let _e834 = line;
+                    let _e836 = r_1;
+                    alb = (_e831 * (1f - ((0.45f * _e834) * step(_e836, 0.99f))));
+                    let _e842 = rough_4;
+                    let _e843 = rough_4;
+                    let _e846 = in1_;
+                    let _e847 = in2_;
+                    let _e849 = ring;
+                    let _e850 = band;
+                    let _e854 = line;
+                    rough_4 = mix(_e842, (_e843 * 0.62f), (max(max(_e846, _e847), max(_e849, _e850)) * (1f - _e854)));
+                }
+                continuing {
+                    let _e578 = i_1;
+                    i_1 = (_e578 + 1i);
+                }
+            }
+            let _e858 = dist;
+            if (_e858 < 34f) {
+                {
+                    let _e861 = dr_valeARCH_FRAG_frag_vWorld_1;
+                    pc = (_e861.xz * 5.5f);
+                    let _e866 = pc;
+                    pid = floor(_e866);
+                    let _e869 = pc;
+                    pf = (fract(_e869) - vec2(0.5f));
+                    let _e875 = pid;
+                    let _e876 = dr_valeARCH_FRAG_frag_hash32_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e875);
+                    ph = _e876;
+                    let _e880 = dr_valeARCH_FRAG_frag_vWorld_1;
+                    let _e886 = textureSampleLevel(drTex8, drSampler8, (_e880.xz / vec2(37f)), 0f);
+                    drift = ((smoothstep(0.5f, 0.72f, _e886.z) * 0.75f) + 0.05f);
+                    let _e894 = ph;
+                    pa = (_e894.z * 6.2832f);
+                    let _e899 = pa;
+                    let _e901 = pa;
+                    let _e904 = pa;
+                    let _e906 = pa;
+                    let _e911 = pf;
+                    let _e912 = ph;
+                    pq = (mat2x2<f32>(vec2<f32>(cos(_e899), -(sin(_e901))), vec2<f32>(sin(_e904), cos(_e906))) * (_e911 - ((_e912.xy - vec2(0.5f)) * 0.6f)));
+                    let _e923 = pq;
+                    pq.x = (_e923.x * 1.75f);
+                    let _e930 = pq;
+                    let _e934 = pid;
+                    let _e938 = dr_valeARCH_FRAG_frag_hash12_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, (_e934 + vec2(7.3f)));
+                    let _e939 = drift;
+                    let _e945 = dist;
+                    petal = (((1f - smoothstep(0.1f, 0.13f, length(_e930))) * step(_e938, _e939)) * (1f - smoothstep(22f, 34f, _e945)));
+                    let _e950 = alb;
+                    let _e959 = ph;
+                    let _e963 = petal;
+                    alb = mix(_e950, mix(vec3<f32>(0.86f, 0.5f, 0.58f), vec3<f32>(0.93f, 0.8f, 0.82f), vec3(_e959.x)), vec3((_e963 * 0.92f)));
+                    let _e968 = rough_4;
+                    let _e970 = petal;
+                    rough_4 = mix(_e968, 0.8f, _e970);
+                }
+            }
+        }
+    }
+    let _e972 = m;
+    if (_e972 == 2i) {
+        metal_2 = 1f;
+    }
+    let _e976 = m;
+    if (_e976 == 7i) {
+        metal_2 = 0.6f;
+    }
+    let _e980 = m;
+    let _e983 = m;
+    let _e987 = N_6;
+    if (((_e980 == 4i) || (_e983 == 0i)) && (_e987.y > 0.9f)) {
+        let _e992 = rough_4;
+        let _e993 = rough_4;
+        let _e997 = N_6;
+        let _e998 = V_2;
+        rough_4 = mix(_e992, max(_e993, 0.72f), pow((1f - clamp(dot(_e997, _e998), 0f, 1f)), 1.6f));
+    }
+    let _e1007 = dr_valeARCH_FRAG_frag_vWorld_1;
+    let _e1008 = N_6;
+    let _e1012 = dr_valeARCH_FRAG_frag_global.uSunDir;
+    let _e1016 = dr_valeARCH_FRAG_frag_sunVisibility(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, ((_e1007 + (_e1008 * 0.12f)) + (_e1012 * 0.12f)));
+    vis = _e1016;
+    let _e1018 = alb;
+    let _e1019 = rough_4;
+    let _e1020 = metal_2;
+    let _e1021 = Ns;
+    let _e1022 = V_2;
+    let _e1023 = vis;
+    let _e1024 = ao_2;
+    let _e1026 = dr_valeARCH_FRAG_frag_shadeSurface(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e1018, _e1019, _e1020, _e1021, _e1022, _e1023, _e1024, 0f);
+    col_1 = _e1026;
+    let _e1028 = col_1;
+    let _e1029 = alb;
+    let _e1031 = metal_2;
+    let _e1034 = dr_valeARCH_FRAG_frag_vWorld_1;
+    let _e1035 = Ns;
+    let _e1036 = dr_valeARCH_FRAG_frag_lampLight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e1034, _e1035);
+    let _e1038 = ao_2;
+    col_1 = (_e1028 + (((_e1029 * (1f - _e1031)) * _e1036) * _e1038));
+    let _e1041 = m;
+    if (_e1041 == 2i) {
+        let _e1044 = col_1;
+        let _e1045 = col_1;
+        let _e1046 = dr_valeARCH_FRAG_frag_luma(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, _e1045);
+        col_1 = mix(_e1044, (_e1046 * vec3<f32>(1.45f, 1f, 0.42f)), vec3(0.6f));
+    }
+    let _e1055 = dr_valeARCH_FRAG_frag_global.uLattice;
+    if (_e1055.w > 0.001f) {
+        {
+            let _e1062 = dr_valeARCH_FRAG_frag_vWorld_1;
+            let _e1063 = dr_valeARCH_FRAG_frag_global.uLattice;
+            let _e1068 = dr_valeARCH_FRAG_frag_global.uLattice;
+            on = ((1f - smoothstep(1950f, 2250f, distance(_e1062, _e1063.xyz))) * _e1068.w);
+            let _e1072 = col_1;
+            let _e1073 = m;
+            if (_e1073 == 2i) {
+                local_8 = vec3<f32>(5f, 3.5f, 1.5999999f);
+            } else {
+                let _e1085 = m;
+                if (_e1085 == 5i) {
+                    local_7 = vec3<f32>(1.6f, 1.248f, 0.71999997f);
+                } else {
+                    let _e1097 = m;
+                    if (_e1097 == 1i) {
+                        local_6 = vec3<f32>(0.35f, 0.28f, 0.175f);
+                    } else {
+                        local_6 = vec3(0f);
+                    }
+                    let _e1112 = local_6;
+                    local_7 = _e1112;
+                }
+                let _e1114 = local_7;
+                local_8 = _e1114;
+            }
+            let _e1116 = local_8;
+            let _e1117 = on;
+            col_1 = (_e1072 + (_e1116 * _e1117));
+        }
+    }
+    let _e1120 = m;
+    if (_e1120 == 6i) {
+        {
+            let _e1123 = dr_valeARCH_FRAG_frag_vWorld_1;
+            let _e1128 = dr_valeARCH_FRAG_frag_vWorld_1;
+            let _e1135 = dr_valeARCH_FRAG_frag_hash12_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, (floor((_e1123.xz * 0.21f)) + vec2(floor((_e1128.y * 0.09f)))));
+            lit = _e1135;
+            let _e1137 = col_1;
+            let _e1140 = A;
+            let _e1147 = dr_valeARCH_FRAG_frag_global.uGlow;
+            let _e1151 = lit;
+            let _e1156 = lit;
+            col_1 = ((_e1137 * 0.5f) + ((((_e1140.xyz * vec3<f32>(1f, 0.7f, 0.4f)) * _e1147) * smoothstep(0.3f, 0.75f, _e1151)) * (0.5f + (0.9f * _e1156))));
+        }
+    }
+    let _e1161 = col_1;
+    dr_valeARCH_FRAG_frag_drColor = vec4<f32>(_e1161.x, _e1161.y, _e1161.z, 1f);
+    return;
+}
+
+fn dr_valeARCH_FRAG_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, vWorld: vec3<f32>, vNormal: vec3<f32>, vMat: f32) -> dr_valeARCH_FRAG_frag_FragmentOutput {
+    dr_valeARCH_FRAG_frag_vWorld_1 = vWorld;
+    dr_valeARCH_FRAG_frag_vNormal_1 = vNormal;
+    dr_valeARCH_FRAG_frag_vMat_1 = vMat;
+    dr_valeARCH_FRAG_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8);
+    let _e81 = dr_valeARCH_FRAG_frag_drColor;
+    return dr_valeARCH_FRAG_frag_FragmentOutput(_e81);
+}
+`},ARCH_VERT:{uniforms:[{name:"modelMatrix",type:"mat4"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[],inputs:[{name:"aMat",type:"float"},{name:"position",type:"vec3"},{name:"normal",type:"vec3"}],outputs:[{name:"vWorld",type:"vec3",read:"dr_valeARCH_VERT_vertResult.dr_valeARCH_VERT_vert_vWorld"},{name:"vNormal",type:"vec3",read:"dr_valeARCH_VERT_vertResult.dr_valeARCH_VERT_vert_vNormal"},{name:"vMat",type:"float",read:"dr_valeARCH_VERT_vertResult.dr_valeARCH_VERT_vert_vMat"}],wgsl:`fn dr_valeARCH_VERT_vert(arg_modelMatrix: mat4x4f, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, in_aMat: f32, in_position: vec3f, in_normal: vec3f) -> vec4f {
+dr_valeARCH_VERT_vert_global = dr_valeARCH_VERT_vert_DrInputs(arg_modelMatrix, arg_viewMatrix, arg_projectionMatrix);
+dr_valeARCH_VERT_vertResult = dr_valeARCH_VERT_vert_main(in_aMat, in_position, in_normal);
+return dr_valeARCH_VERT_vertResult.dr_valeARCH_VERT_vert_gl_Position;
+}
+var<private> dr_valeARCH_VERT_vertResult: dr_valeARCH_VERT_vert_VertexOutput;
+struct dr_valeARCH_VERT_vert_DrInputs {
+    modelMatrix: mat4x4<f32>,
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+}
+
+struct dr_valeARCH_VERT_vert_VertexOutput {
+    dr_valeARCH_VERT_vert_vWorld: vec3<f32>,
+    dr_valeARCH_VERT_vert_vNormal: vec3<f32>,
+    dr_valeARCH_VERT_vert_vMat: f32,
+    dr_valeARCH_VERT_vert_gl_Position: vec4<f32>,
+}
+
+var<private> dr_valeARCH_VERT_vert_aMat_1: f32;
+var<private> dr_valeARCH_VERT_vert_position_1: vec3<f32>;
+var<private> dr_valeARCH_VERT_vert_normal_1: vec3<f32>;
+var<private> dr_valeARCH_VERT_vert_vWorld: vec3<f32>;
+var<private> dr_valeARCH_VERT_vert_vNormal: vec3<f32>;
+var<private> dr_valeARCH_VERT_vert_vMat: f32;
+var<private> dr_valeARCH_VERT_vert_global: dr_valeARCH_VERT_vert_DrInputs;
+var<private> dr_valeARCH_VERT_vert_gl_Position: vec4<f32>;
+
+fn dr_valeARCH_VERT_vert_main_1() {
+    var w: vec4<f32>;
+
+    let _e12 = dr_valeARCH_VERT_vert_global.modelMatrix;
+    let _e13 = dr_valeARCH_VERT_vert_position_1;
+    w = (_e12 * vec4<f32>(_e13.x, _e13.y, _e13.z, 1f));
+    let _e21 = w;
+    dr_valeARCH_VERT_vert_vWorld = _e21.xyz;
+    let _e23 = dr_valeARCH_VERT_vert_global.modelMatrix;
+    let _e33 = dr_valeARCH_VERT_vert_normal_1;
+    dr_valeARCH_VERT_vert_vNormal = normalize((mat3x3<f32>(_e23[0].xyz, _e23[1].xyz, _e23[2].xyz) * _e33));
+    let _e36 = dr_valeARCH_VERT_vert_aMat_1;
+    dr_valeARCH_VERT_vert_vMat = _e36;
+    let _e38 = dr_valeARCH_VERT_vert_global.projectionMatrix;
+    let _e39 = dr_valeARCH_VERT_vert_global.viewMatrix;
+    let _e41 = w;
+    dr_valeARCH_VERT_vert_gl_Position = ((_e38 * _e39) * _e41);
+    return;
+}
+
+fn dr_valeARCH_VERT_vert_main(aMat: f32, position: vec3<f32>, normal: vec3<f32>) -> dr_valeARCH_VERT_vert_VertexOutput {
+    dr_valeARCH_VERT_vert_aMat_1 = aMat;
+    dr_valeARCH_VERT_vert_position_1 = position;
+    dr_valeARCH_VERT_vert_normal_1 = normal;
+    dr_valeARCH_VERT_vert_main_1();
+    let _e25 = dr_valeARCH_VERT_vert_vWorld;
+    let _e27 = dr_valeARCH_VERT_vert_vNormal;
+    let _e29 = dr_valeARCH_VERT_vert_vMat;
+    let _e31 = dr_valeARCH_VERT_vert_gl_Position;
+    return dr_valeARCH_VERT_vert_VertexOutput(_e25, _e27, _e29, _e31);
+}
+`},ATMO_BAKE:{uniforms:[{name:"uSunDir",type:"vec3"},{name:"uSunE",type:"vec3"},{name:"uTurbidity",type:"float"},{name:"uMs",type:"float"},{name:"uCamAlt",type:"float"},{name:"uAmbTop",type:"vec3"},{name:"uGroundAlbedo",type:"vec3"}],textures:[],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeATMO_BAKE_frag(arg_uSunDir: vec3f, arg_uSunE: vec3f, arg_uTurbidity: f32, arg_uMs: f32, arg_uCamAlt: f32, arg_uAmbTop: vec3f, arg_uGroundAlbedo: vec3f, in_vUv: vec2f) -> vec4f {
 dr_valeATMO_BAKE_frag_global = dr_valeATMO_BAKE_frag_DrInputs(arg_uSunDir, arg_uSunE, arg_uTurbidity, arg_uMs, arg_uCamAlt, arg_uAmbTop, arg_uGroundAlbedo);
 let drResult = dr_valeATMO_BAKE_frag_main(in_vUv);
 return drResult.dr_valeATMO_BAKE_frag_drColor;
@@ -2461,6 +3764,175 @@ fn dr_valeCLOUD_FILTER_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, v
     let _e13 = dr_valeCLOUD_FILTER_frag_drColor;
     return dr_valeCLOUD_FILTER_frag_FragmentOutput(_e13);
 }
+`},NOISE_BAKE:{uniforms:[],textures:[],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeNOISE_BAKE_frag(in_vUv: vec2f) -> vec4f {
+let drResult = dr_valeNOISE_BAKE_frag_main(in_vUv);
+return drResult.dr_valeNOISE_BAKE_frag_drColor;
+}
+struct dr_valeNOISE_BAKE_frag_FragmentOutput {
+    dr_valeNOISE_BAKE_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_valeNOISE_BAKE_frag_vUv_1: vec2<f32>;
+var<private> dr_valeNOISE_BAKE_frag_drColor: vec4<f32>;
+
+fn dr_valeNOISE_BAKE_frag_hash22_(p: vec2<f32>) -> vec2<f32> {
+    var p_1: vec2<f32>;
+    var p3_: vec3<f32>;
+
+    p_1 = p;
+    let _e4 = p_1;
+    p3_ = fract((vec3<f32>(_e4.xyx) * vec3<f32>(0.1031f, 0.103f, 0.0973f)));
+    let _e14 = p3_;
+    let _e15 = p3_;
+    let _e16 = p3_;
+    p3_ = (_e14 + vec3(dot(_e15, (_e16.yzx + vec3(33.33f)))));
+    let _e24 = p3_;
+    let _e26 = p3_;
+    let _e29 = p3_;
+    return fract(((_e24.xx + _e26.yz) * _e29.zy));
+}
+
+fn dr_valeNOISE_BAKE_frag_pgn(p_2: vec2<f32>, per: vec2<f32>, seed: f32) -> f32 {
+    var p_3: vec2<f32>;
+    var per_1: vec2<f32>;
+    var seed_1: f32;
+    var i: vec2<f32>;
+    var f: vec2<f32>;
+    var u: vec2<f32>;
+    var ga: vec2<f32>;
+    var gb: vec2<f32>;
+    var gc: vec2<f32>;
+    var gd: vec2<f32>;
+    var a: f32;
+    var b: f32;
+    var c: f32;
+    var d: f32;
+
+    p_3 = p_2;
+    per_1 = per;
+    seed_1 = seed;
+    let _e8 = p_3;
+    i = floor(_e8);
+    let _e11 = p_3;
+    f = fract(_e11);
+    let _e14 = f;
+    let _e15 = f;
+    let _e17 = f;
+    let _e19 = f;
+    let _e20 = f;
+    u = (((_e14 * _e15) * _e17) * ((_e19 * ((_e20 * 6f) - vec2(15f))) + vec2(10f)));
+    let _e32 = i;
+    let _e33 = per_1;
+    let _e38 = seed_1;
+    let _e41 = dr_valeNOISE_BAKE_frag_hash22_(((_e32 - (floor((_e32 / _e33)) * _e33)) + vec2(_e38)));
+    ga = ((_e41 * 2f) - vec2(1f));
+    let _e48 = i;
+    let _e54 = (_e48 + vec2<f32>(1f, 0f));
+    let _e55 = per_1;
+    let _e60 = seed_1;
+    let _e63 = dr_valeNOISE_BAKE_frag_hash22_(((_e54 - (floor((_e54 / _e55)) * _e55)) + vec2(_e60)));
+    gb = ((_e63 * 2f) - vec2(1f));
+    let _e70 = i;
+    let _e76 = (_e70 + vec2<f32>(0f, 1f));
+    let _e77 = per_1;
+    let _e82 = seed_1;
+    let _e85 = dr_valeNOISE_BAKE_frag_hash22_(((_e76 - (floor((_e76 / _e77)) * _e77)) + vec2(_e82)));
+    gc = ((_e85 * 2f) - vec2(1f));
+    let _e92 = i;
+    let _e98 = (_e92 + vec2<f32>(1f, 1f));
+    let _e99 = per_1;
+    let _e104 = seed_1;
+    let _e107 = dr_valeNOISE_BAKE_frag_hash22_(((_e98 - (floor((_e98 / _e99)) * _e99)) + vec2(_e104)));
+    gd = ((_e107 * 2f) - vec2(1f));
+    let _e114 = ga;
+    let _e115 = f;
+    a = dot(_e114, _e115);
+    let _e118 = gb;
+    let _e119 = f;
+    b = dot(_e118, (_e119 - vec2<f32>(1f, 0f)));
+    let _e128 = gc;
+    let _e129 = f;
+    c = dot(_e128, (_e129 - vec2<f32>(0f, 1f)));
+    let _e138 = gd;
+    let _e139 = f;
+    d = dot(_e138, (_e139 - vec2<f32>(1f, 1f)));
+    let _e149 = a;
+    let _e150 = b;
+    let _e151 = u;
+    let _e154 = c;
+    let _e155 = d;
+    let _e156 = u;
+    let _e159 = u;
+    return (1.6f * mix(mix(_e149, _e150, _e151.x), mix(_e154, _e155, _e156.x), _e159.y));
+}
+
+fn dr_valeNOISE_BAKE_frag_pfbm(uv: vec2<f32>, freq: vec2<f32>, oct: i32, seed_2: f32) -> f32 {
+    var uv_1: vec2<f32>;
+    var freq_1: vec2<f32>;
+    var oct_1: i32;
+    var seed_3: f32;
+    var a_1: f32 = 0.5f;
+    var s: f32 = 0f;
+    var n: f32 = 0f;
+    var i_1: i32 = 0i;
+
+    uv_1 = uv;
+    freq_1 = freq;
+    oct_1 = oct;
+    seed_3 = seed_2;
+    loop {
+        let _e18 = i_1;
+        let _e19 = oct_1;
+        if !((_e18 < _e19)) {
+            break;
+        }
+        {
+            let _e25 = s;
+            let _e26 = a_1;
+            let _e27 = uv_1;
+            let _e28 = freq_1;
+            let _e30 = freq_1;
+            let _e31 = seed_3;
+            let _e32 = i_1;
+            let _e37 = dr_valeNOISE_BAKE_frag_pgn((_e27 * _e28), _e30, (_e31 + (f32(_e32) * 19.7f)));
+            s = (_e25 + (_e26 * _e37));
+            let _e40 = n;
+            let _e41 = a_1;
+            n = (_e40 + _e41);
+            let _e43 = freq_1;
+            freq_1 = (_e43 * 2f);
+            let _e46 = a_1;
+            a_1 = (_e46 * 0.5f);
+        }
+        continuing {
+            let _e22 = i_1;
+            i_1 = (_e22 + 1i);
+        }
+    }
+    let _e49 = s;
+    let _e50 = n;
+    return (((_e49 / _e50) * 0.5f) + 0.5f);
+}
+
+fn dr_valeNOISE_BAKE_frag_main_1() {
+    let _e2 = dr_valeNOISE_BAKE_frag_vUv_1;
+    let _e7 = dr_valeNOISE_BAKE_frag_pfbm(_e2, vec2(4f), 6i, 1f);
+    let _e8 = dr_valeNOISE_BAKE_frag_vUv_1;
+    let _e13 = dr_valeNOISE_BAKE_frag_pfbm(_e8, vec2(4f), 6i, 7f);
+    let _e14 = dr_valeNOISE_BAKE_frag_vUv_1;
+    let _e19 = dr_valeNOISE_BAKE_frag_pfbm(_e14, vec2(6f), 5i, 13f);
+    let _e20 = dr_valeNOISE_BAKE_frag_vUv_1;
+    let _e25 = dr_valeNOISE_BAKE_frag_pfbm(_e20, vec2(3f), 6i, 23f);
+    dr_valeNOISE_BAKE_frag_drColor = vec4<f32>(_e7, _e13, _e19, _e25);
+    return;
+}
+
+fn dr_valeNOISE_BAKE_frag_main(vUv: vec2<f32>) -> dr_valeNOISE_BAKE_frag_FragmentOutput {
+    dr_valeNOISE_BAKE_frag_vUv_1 = vUv;
+    dr_valeNOISE_BAKE_frag_main_1();
+    let _e7 = dr_valeNOISE_BAKE_frag_drColor;
+    return dr_valeNOISE_BAKE_frag_FragmentOutput(_e7);
+}
 `},NOISE_GEN:{uniforms:[{name:"uSlice",type:"float"},{name:"uMode",type:"int"}],textures:[],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeNOISE_GEN_frag(arg_uSlice: f32, arg_uMode: i32, in_vUv: vec2f) -> vec4f {
 dr_valeNOISE_GEN_frag_global = dr_valeNOISE_GEN_frag_DrInputs(arg_uSlice, arg_uMode);
 let drResult = dr_valeNOISE_GEN_frag_main(in_vUv);
@@ -2907,6 +4379,249 @@ fn dr_valeNOISE_GEN_frag_main(vUv: vec2<f32>) -> dr_valeNOISE_GEN_frag_FragmentO
     dr_valeNOISE_GEN_frag_main_1();
     let _e11 = dr_valeNOISE_GEN_frag_drColor;
     return dr_valeNOISE_GEN_frag_FragmentOutput(_e11);
+}
+`},NORMAL_BAKE:{uniforms:[{name:"uTexel",type:"float"},{name:"uRes",type:"float"}],textures:[{name:"uH",type:"sampler2D"}],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeNORMAL_BAKE_frag(arg_uTexel: f32, arg_uRes: f32, drTex0: texture_2d<f32>, drSampler0: sampler, in_vUv: vec2f) -> vec4f {
+dr_valeNORMAL_BAKE_frag_global = dr_valeNORMAL_BAKE_frag_DrInputs(arg_uTexel, arg_uRes);
+let drResult = dr_valeNORMAL_BAKE_frag_main(drTex0, drSampler0, in_vUv);
+return drResult.dr_valeNORMAL_BAKE_frag_drColor;
+}
+struct dr_valeNORMAL_BAKE_frag_DrInputs {
+    uTexel: f32,
+    uRes: f32,
+}
+
+struct dr_valeNORMAL_BAKE_frag_FragmentOutput {
+    dr_valeNORMAL_BAKE_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_valeNORMAL_BAKE_frag_vUv_1: vec2<f32>;
+var<private> dr_valeNORMAL_BAKE_frag_drColor: vec4<f32>;
+var<private> dr_valeNORMAL_BAKE_frag_global: dr_valeNORMAL_BAKE_frag_DrInputs;
+
+
+
+fn dr_valeNORMAL_BAKE_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler) {
+    var e: f32;
+    var hl: f32;
+    var hr: f32;
+    var hd: f32;
+    var hu: f32;
+    var hc: f32;
+    var n: vec3<f32>;
+    var curv: f32;
+    var cliff: f32;
+
+    let _e9 = dr_valeNORMAL_BAKE_frag_global.uRes;
+    e = (1f / _e9);
+    let _e12 = dr_valeNORMAL_BAKE_frag_vUv_1;
+    let _e13 = e;
+    let _e18 = textureSampleLevel(drTex0, drSampler0, (_e12 - vec2<f32>(_e13, 0f)), 0f);
+    hl = _e18.x;
+    let _e21 = dr_valeNORMAL_BAKE_frag_vUv_1;
+    let _e22 = e;
+    let _e27 = textureSampleLevel(drTex0, drSampler0, (_e21 + vec2<f32>(_e22, 0f)), 0f);
+    hr = _e27.x;
+    let _e30 = dr_valeNORMAL_BAKE_frag_vUv_1;
+    let _e32 = e;
+    let _e36 = textureSampleLevel(drTex0, drSampler0, (_e30 - vec2<f32>(0f, _e32)), 0f);
+    hd = _e36.x;
+    let _e39 = dr_valeNORMAL_BAKE_frag_vUv_1;
+    let _e41 = e;
+    let _e45 = textureSampleLevel(drTex0, drSampler0, (_e39 + vec2<f32>(0f, _e41)), 0f);
+    hu = _e45.x;
+    let _e48 = dr_valeNORMAL_BAKE_frag_vUv_1;
+    let _e50 = textureSampleLevel(drTex0, drSampler0, _e48, 0f);
+    hc = _e50.x;
+    let _e53 = hl;
+    let _e54 = hr;
+    let _e57 = dr_valeNORMAL_BAKE_frag_global.uTexel;
+    let _e59 = hd;
+    let _e60 = hu;
+    n = normalize(vec3<f32>((_e53 - _e54), (2f * _e57), (_e59 - _e60)));
+    let _e65 = hl;
+    let _e66 = hr;
+    let _e68 = hd;
+    let _e70 = hu;
+    let _e73 = hc;
+    let _e76 = dr_valeNORMAL_BAKE_frag_global.uTexel;
+    curv = (((((_e65 + _e66) + _e68) + _e70) - (4f * _e73)) / _e76);
+    let _e82 = n;
+    cliff = smoothstep(0.26f, 0.5f, (1f - _e82.y));
+    let _e87 = n;
+    let _e93 = ((_e87.xz * 0.5f) + vec2(0.5f));
+    let _e94 = curv;
+    let _e102 = cliff;
+    dr_valeNORMAL_BAKE_frag_drColor = vec4<f32>(_e93.x, _e93.y, clamp(((_e94 * 0.25f) + 0.5f), 0f, 1f), _e102);
+    return;
+}
+
+fn dr_valeNORMAL_BAKE_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, vUv: vec2<f32>) -> dr_valeNORMAL_BAKE_frag_FragmentOutput {
+    dr_valeNORMAL_BAKE_frag_vUv_1 = vUv;
+    dr_valeNORMAL_BAKE_frag_main_1(drTex0, drSampler0);
+    let _e15 = dr_valeNORMAL_BAKE_frag_drColor;
+    return dr_valeNORMAL_BAKE_frag_FragmentOutput(_e15);
+}
+`},PATH_BAKE:{uniforms:[{name:"uSeg",type:"vec4",count:96},{name:"uRad",type:"float",count:96},{name:"uCount",type:"int"},{name:"uSize",type:"float"}],textures:[],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valePATH_BAKE_frag(arg_uSeg_0: vec4f, arg_uSeg_1: vec4f, arg_uSeg_2: vec4f, arg_uSeg_3: vec4f, arg_uSeg_4: vec4f, arg_uSeg_5: vec4f, arg_uSeg_6: vec4f, arg_uSeg_7: vec4f, arg_uSeg_8: vec4f, arg_uSeg_9: vec4f, arg_uSeg_10: vec4f, arg_uSeg_11: vec4f, arg_uSeg_12: vec4f, arg_uSeg_13: vec4f, arg_uSeg_14: vec4f, arg_uSeg_15: vec4f, arg_uSeg_16: vec4f, arg_uSeg_17: vec4f, arg_uSeg_18: vec4f, arg_uSeg_19: vec4f, arg_uSeg_20: vec4f, arg_uSeg_21: vec4f, arg_uSeg_22: vec4f, arg_uSeg_23: vec4f, arg_uSeg_24: vec4f, arg_uSeg_25: vec4f, arg_uSeg_26: vec4f, arg_uSeg_27: vec4f, arg_uSeg_28: vec4f, arg_uSeg_29: vec4f, arg_uSeg_30: vec4f, arg_uSeg_31: vec4f, arg_uSeg_32: vec4f, arg_uSeg_33: vec4f, arg_uSeg_34: vec4f, arg_uSeg_35: vec4f, arg_uSeg_36: vec4f, arg_uSeg_37: vec4f, arg_uSeg_38: vec4f, arg_uSeg_39: vec4f, arg_uSeg_40: vec4f, arg_uSeg_41: vec4f, arg_uSeg_42: vec4f, arg_uSeg_43: vec4f, arg_uSeg_44: vec4f, arg_uSeg_45: vec4f, arg_uSeg_46: vec4f, arg_uSeg_47: vec4f, arg_uSeg_48: vec4f, arg_uSeg_49: vec4f, arg_uSeg_50: vec4f, arg_uSeg_51: vec4f, arg_uSeg_52: vec4f, arg_uSeg_53: vec4f, arg_uSeg_54: vec4f, arg_uSeg_55: vec4f, arg_uSeg_56: vec4f, arg_uSeg_57: vec4f, arg_uSeg_58: vec4f, arg_uSeg_59: vec4f, arg_uSeg_60: vec4f, arg_uSeg_61: vec4f, arg_uSeg_62: vec4f, arg_uSeg_63: vec4f, arg_uSeg_64: vec4f, arg_uSeg_65: vec4f, arg_uSeg_66: vec4f, arg_uSeg_67: vec4f, arg_uSeg_68: vec4f, arg_uSeg_69: vec4f, arg_uSeg_70: vec4f, arg_uSeg_71: vec4f, arg_uSeg_72: vec4f, arg_uSeg_73: vec4f, arg_uSeg_74: vec4f, arg_uSeg_75: vec4f, arg_uSeg_76: vec4f, arg_uSeg_77: vec4f, arg_uSeg_78: vec4f, arg_uSeg_79: vec4f, arg_uSeg_80: vec4f, arg_uSeg_81: vec4f, arg_uSeg_82: vec4f, arg_uSeg_83: vec4f, arg_uSeg_84: vec4f, arg_uSeg_85: vec4f, arg_uSeg_86: vec4f, arg_uSeg_87: vec4f, arg_uSeg_88: vec4f, arg_uSeg_89: vec4f, arg_uSeg_90: vec4f, arg_uSeg_91: vec4f, arg_uSeg_92: vec4f, arg_uSeg_93: vec4f, arg_uSeg_94: vec4f, arg_uSeg_95: vec4f, arg_uRad_0: f32, arg_uRad_1: f32, arg_uRad_2: f32, arg_uRad_3: f32, arg_uRad_4: f32, arg_uRad_5: f32, arg_uRad_6: f32, arg_uRad_7: f32, arg_uRad_8: f32, arg_uRad_9: f32, arg_uRad_10: f32, arg_uRad_11: f32, arg_uRad_12: f32, arg_uRad_13: f32, arg_uRad_14: f32, arg_uRad_15: f32, arg_uRad_16: f32, arg_uRad_17: f32, arg_uRad_18: f32, arg_uRad_19: f32, arg_uRad_20: f32, arg_uRad_21: f32, arg_uRad_22: f32, arg_uRad_23: f32, arg_uRad_24: f32, arg_uRad_25: f32, arg_uRad_26: f32, arg_uRad_27: f32, arg_uRad_28: f32, arg_uRad_29: f32, arg_uRad_30: f32, arg_uRad_31: f32, arg_uRad_32: f32, arg_uRad_33: f32, arg_uRad_34: f32, arg_uRad_35: f32, arg_uRad_36: f32, arg_uRad_37: f32, arg_uRad_38: f32, arg_uRad_39: f32, arg_uRad_40: f32, arg_uRad_41: f32, arg_uRad_42: f32, arg_uRad_43: f32, arg_uRad_44: f32, arg_uRad_45: f32, arg_uRad_46: f32, arg_uRad_47: f32, arg_uRad_48: f32, arg_uRad_49: f32, arg_uRad_50: f32, arg_uRad_51: f32, arg_uRad_52: f32, arg_uRad_53: f32, arg_uRad_54: f32, arg_uRad_55: f32, arg_uRad_56: f32, arg_uRad_57: f32, arg_uRad_58: f32, arg_uRad_59: f32, arg_uRad_60: f32, arg_uRad_61: f32, arg_uRad_62: f32, arg_uRad_63: f32, arg_uRad_64: f32, arg_uRad_65: f32, arg_uRad_66: f32, arg_uRad_67: f32, arg_uRad_68: f32, arg_uRad_69: f32, arg_uRad_70: f32, arg_uRad_71: f32, arg_uRad_72: f32, arg_uRad_73: f32, arg_uRad_74: f32, arg_uRad_75: f32, arg_uRad_76: f32, arg_uRad_77: f32, arg_uRad_78: f32, arg_uRad_79: f32, arg_uRad_80: f32, arg_uRad_81: f32, arg_uRad_82: f32, arg_uRad_83: f32, arg_uRad_84: f32, arg_uRad_85: f32, arg_uRad_86: f32, arg_uRad_87: f32, arg_uRad_88: f32, arg_uRad_89: f32, arg_uRad_90: f32, arg_uRad_91: f32, arg_uRad_92: f32, arg_uRad_93: f32, arg_uRad_94: f32, arg_uRad_95: f32, arg_uCount: i32, arg_uSize: f32, in_vUv: vec2f) -> vec4f {
+dr_valePATH_BAKE_frag_global = dr_valePATH_BAKE_frag_DrInputs(array<vec4f,96>(arg_uSeg_0, arg_uSeg_1, arg_uSeg_2, arg_uSeg_3, arg_uSeg_4, arg_uSeg_5, arg_uSeg_6, arg_uSeg_7, arg_uSeg_8, arg_uSeg_9, arg_uSeg_10, arg_uSeg_11, arg_uSeg_12, arg_uSeg_13, arg_uSeg_14, arg_uSeg_15, arg_uSeg_16, arg_uSeg_17, arg_uSeg_18, arg_uSeg_19, arg_uSeg_20, arg_uSeg_21, arg_uSeg_22, arg_uSeg_23, arg_uSeg_24, arg_uSeg_25, arg_uSeg_26, arg_uSeg_27, arg_uSeg_28, arg_uSeg_29, arg_uSeg_30, arg_uSeg_31, arg_uSeg_32, arg_uSeg_33, arg_uSeg_34, arg_uSeg_35, arg_uSeg_36, arg_uSeg_37, arg_uSeg_38, arg_uSeg_39, arg_uSeg_40, arg_uSeg_41, arg_uSeg_42, arg_uSeg_43, arg_uSeg_44, arg_uSeg_45, arg_uSeg_46, arg_uSeg_47, arg_uSeg_48, arg_uSeg_49, arg_uSeg_50, arg_uSeg_51, arg_uSeg_52, arg_uSeg_53, arg_uSeg_54, arg_uSeg_55, arg_uSeg_56, arg_uSeg_57, arg_uSeg_58, arg_uSeg_59, arg_uSeg_60, arg_uSeg_61, arg_uSeg_62, arg_uSeg_63, arg_uSeg_64, arg_uSeg_65, arg_uSeg_66, arg_uSeg_67, arg_uSeg_68, arg_uSeg_69, arg_uSeg_70, arg_uSeg_71, arg_uSeg_72, arg_uSeg_73, arg_uSeg_74, arg_uSeg_75, arg_uSeg_76, arg_uSeg_77, arg_uSeg_78, arg_uSeg_79, arg_uSeg_80, arg_uSeg_81, arg_uSeg_82, arg_uSeg_83, arg_uSeg_84, arg_uSeg_85, arg_uSeg_86, arg_uSeg_87, arg_uSeg_88, arg_uSeg_89, arg_uSeg_90, arg_uSeg_91, arg_uSeg_92, arg_uSeg_93, arg_uSeg_94, arg_uSeg_95), array<f32,96>(arg_uRad_0, arg_uRad_1, arg_uRad_2, arg_uRad_3, arg_uRad_4, arg_uRad_5, arg_uRad_6, arg_uRad_7, arg_uRad_8, arg_uRad_9, arg_uRad_10, arg_uRad_11, arg_uRad_12, arg_uRad_13, arg_uRad_14, arg_uRad_15, arg_uRad_16, arg_uRad_17, arg_uRad_18, arg_uRad_19, arg_uRad_20, arg_uRad_21, arg_uRad_22, arg_uRad_23, arg_uRad_24, arg_uRad_25, arg_uRad_26, arg_uRad_27, arg_uRad_28, arg_uRad_29, arg_uRad_30, arg_uRad_31, arg_uRad_32, arg_uRad_33, arg_uRad_34, arg_uRad_35, arg_uRad_36, arg_uRad_37, arg_uRad_38, arg_uRad_39, arg_uRad_40, arg_uRad_41, arg_uRad_42, arg_uRad_43, arg_uRad_44, arg_uRad_45, arg_uRad_46, arg_uRad_47, arg_uRad_48, arg_uRad_49, arg_uRad_50, arg_uRad_51, arg_uRad_52, arg_uRad_53, arg_uRad_54, arg_uRad_55, arg_uRad_56, arg_uRad_57, arg_uRad_58, arg_uRad_59, arg_uRad_60, arg_uRad_61, arg_uRad_62, arg_uRad_63, arg_uRad_64, arg_uRad_65, arg_uRad_66, arg_uRad_67, arg_uRad_68, arg_uRad_69, arg_uRad_70, arg_uRad_71, arg_uRad_72, arg_uRad_73, arg_uRad_74, arg_uRad_75, arg_uRad_76, arg_uRad_77, arg_uRad_78, arg_uRad_79, arg_uRad_80, arg_uRad_81, arg_uRad_82, arg_uRad_83, arg_uRad_84, arg_uRad_85, arg_uRad_86, arg_uRad_87, arg_uRad_88, arg_uRad_89, arg_uRad_90, arg_uRad_91, arg_uRad_92, arg_uRad_93, arg_uRad_94, arg_uRad_95), arg_uCount, arg_uSize);
+let drResult = dr_valePATH_BAKE_frag_main(in_vUv);
+return drResult.dr_valePATH_BAKE_frag_drColor;
+}
+struct dr_valePATH_BAKE_frag_DrInputs {
+    uSeg: array<vec4<f32>, 96>,
+    uRad: array<f32, 96>,
+    uCount: i32,
+    uSize: f32,
+}
+
+struct dr_valePATH_BAKE_frag_FragmentOutput {
+    dr_valePATH_BAKE_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_valePATH_BAKE_frag_vUv_1: vec2<f32>;
+var<private> dr_valePATH_BAKE_frag_drColor: vec4<f32>;
+var<private> dr_valePATH_BAKE_frag_global: dr_valePATH_BAKE_frag_DrInputs;
+
+fn dr_valePATH_BAKE_frag_hash(p: vec2<f32>) -> f32 {
+    var p_1: vec2<f32>;
+    var p3_: vec3<f32>;
+
+    p_1 = p;
+    let _e12 = p_1;
+    p3_ = fract((vec3<f32>(_e12.xyx) * 0.1031f));
+    let _e19 = p3_;
+    let _e20 = p3_;
+    let _e21 = p3_;
+    p3_ = (_e19 + vec3(dot(_e20, (_e21.yzx + vec3(33.33f)))));
+    let _e29 = p3_;
+    let _e31 = p3_;
+    let _e34 = p3_;
+    return fract(((_e29.x + _e31.y) * _e34.z));
+}
+
+fn dr_valePATH_BAKE_frag_vn(p_2: vec2<f32>) -> f32 {
+    var p_3: vec2<f32>;
+    var i: vec2<f32>;
+    var f: vec2<f32>;
+    var u: vec2<f32>;
+
+    p_3 = p_2;
+    let _e12 = p_3;
+    i = floor(_e12);
+    let _e15 = p_3;
+    f = fract(_e15);
+    let _e18 = f;
+    let _e19 = f;
+    let _e23 = f;
+    u = ((_e18 * _e19) * (vec2(3f) - (2f * _e23)));
+    let _e29 = i;
+    let _e30 = dr_valePATH_BAKE_frag_hash(_e29);
+    let _e31 = i;
+    let _e38 = dr_valePATH_BAKE_frag_hash((_e31 + vec2<f32>(1f, 0f)));
+    let _e39 = u;
+    let _e42 = i;
+    let _e49 = dr_valePATH_BAKE_frag_hash((_e42 + vec2<f32>(0f, 1f)));
+    let _e50 = i;
+    let _e57 = dr_valePATH_BAKE_frag_hash((_e50 + vec2<f32>(1f, 1f)));
+    let _e58 = u;
+    let _e61 = u;
+    return mix(mix(_e30, _e38, _e39.x), mix(_e49, _e57, _e58.x), _e61.y);
+}
+
+fn dr_valePATH_BAKE_frag_main_1() {
+    var p_4: vec2<f32>;
+    var d: f32 = 1000000f;
+    var clear: f32 = 0f;
+    var cut: f32 = 0f;
+    var i_1: i32 = 0i;
+    var a: vec2<f32>;
+    var b: vec2<f32>;
+    var ab: vec2<f32>;
+    var t: f32;
+    var ds: f32;
+    var r: f32;
+    var w: f32;
+
+    let _e10 = dr_valePATH_BAKE_frag_vUv_1;
+    let _e14 = dr_valePATH_BAKE_frag_global.uSize;
+    p_4 = ((_e10 - vec2(0.5f)) * _e14);
+    loop {
+        let _e25 = i_1;
+        if !((_e25 < 96i)) {
+            break;
+        }
+        {
+            let _e32 = i_1;
+            let _e33 = dr_valePATH_BAKE_frag_global.uCount;
+            if (_e32 >= _e33) {
+                break;
+            }
+            let _e35 = i_1;
+            let _e37 = dr_valePATH_BAKE_frag_global.uSeg[_e35];
+            a = _e37.xy;
+            let _e40 = i_1;
+            let _e42 = dr_valePATH_BAKE_frag_global.uSeg[_e40];
+            b = _e42.zw;
+            let _e45 = b;
+            let _e46 = a;
+            ab = (_e45 - _e46);
+            let _e49 = p_4;
+            let _e50 = a;
+            let _e52 = ab;
+            let _e54 = ab;
+            let _e55 = ab;
+            t = clamp((dot((_e49 - _e50), _e52) / max(dot(_e54, _e55), 0.0001f)), 0f, 1f);
+            let _e64 = p_4;
+            let _e65 = a;
+            let _e67 = ab;
+            let _e68 = t;
+            ds = length(((_e64 - _e65) - (_e67 * _e68)));
+            let _e73 = i_1;
+            let _e75 = dr_valePATH_BAKE_frag_global.uRad[_e73];
+            r = _e75;
+            let _e77 = r;
+            if (_e77 > 0f) {
+                {
+                    let _e80 = clear;
+                    let _e82 = r;
+                    let _e85 = r;
+                    let _e86 = ds;
+                    clear = max(_e80, (1f - smoothstep((_e82 - 0.7f), _e85, _e86)));
+                    let _e90 = cut;
+                    let _e92 = r;
+                    let _e95 = r;
+                    let _e98 = ds;
+                    cut = max(_e90, (1f - smoothstep((_e92 - 2.4f), (_e95 - 1.4f), _e98)));
+                }
+            } else {
+                let _e102 = d;
+                let _e103 = ds;
+                d = min(_e102, _e103);
+            }
+        }
+        continuing {
+            let _e29 = i_1;
+            i_1 = (_e29 + 1i);
+        }
+    }
+    let _e107 = p_4;
+    let _e110 = dr_valePATH_BAKE_frag_vn((_e107 * 0.21f));
+    let _e114 = p_4;
+    let _e117 = dr_valePATH_BAKE_frag_vn((_e114 * 0.9f));
+    w = ((1.5f + (1.3f * _e110)) + (0.6f * _e117));
+    let _e122 = w;
+    let _e123 = w;
+    let _e126 = d;
+    let _e129 = clear;
+    let _e131 = cut;
+    dr_valePATH_BAKE_frag_drColor = vec4<f32>(max((1f - smoothstep(_e122, (_e123 + 2.6f), _e126)), _e129), _e131, 0f, 1f);
+    return;
+}
+
+fn dr_valePATH_BAKE_frag_main(vUv: vec2<f32>) -> dr_valePATH_BAKE_frag_FragmentOutput {
+    dr_valePATH_BAKE_frag_vUv_1 = vUv;
+    dr_valePATH_BAKE_frag_main_1();
+    let _e15 = dr_valePATH_BAKE_frag_drColor;
+    return dr_valePATH_BAKE_frag_FragmentOutput(_e15);
 }
 `},RESOLVE:{uniforms:[{name:"uCloudMix",type:"float"},{name:"uCloudRes",type:"vec2"}],textures:[{name:"uSkyAtmo",type:"sampler2D"},{name:"uCloudA",type:"sampler2D"},{name:"uCloudB",type:"sampler2D"}],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeRESOLVE_frag(arg_uCloudMix: f32, arg_uCloudRes: vec2f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, in_vUv: vec2f) -> vec4f {
 dr_valeRESOLVE_frag_global = dr_valeRESOLVE_frag_DrInputs(arg_uCloudMix, arg_uCloudRes);
@@ -3601,6 +5316,129 @@ fn dr_valeRESOLVE_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1
     dr_valeRESOLVE_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2);
     let _e27 = dr_valeRESOLVE_frag_drColor;
     return dr_valeRESOLVE_frag_FragmentOutput(_e27);
+}
+`},SHADOW_BAKE:{uniforms:[{name:"uSize",type:"float"},{name:"uFarSize",type:"float"},{name:"uTexel",type:"float"},{name:"uSunDir",type:"vec3"},{name:"uSteps",type:"int"}],textures:[{name:"uH",type:"sampler2D"},{name:"uHFar",type:"sampler2D"}],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeSHADOW_BAKE_frag(arg_uSize: f32, arg_uFarSize: f32, arg_uTexel: f32, arg_uSunDir: vec3f, arg_uSteps: i32, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, in_vUv: vec2f) -> vec4f {
+dr_valeSHADOW_BAKE_frag_global = dr_valeSHADOW_BAKE_frag_DrInputs(arg_uSize, arg_uFarSize, arg_uTexel, arg_uSunDir, arg_uSteps);
+let drResult = dr_valeSHADOW_BAKE_frag_main(drTex0, drSampler0, drTex1, drSampler1, in_vUv);
+return drResult.dr_valeSHADOW_BAKE_frag_drColor;
+}
+struct dr_valeSHADOW_BAKE_frag_DrInputs {
+    uSize: f32,
+    uFarSize: f32,
+    uTexel: f32,
+    uSunDir: vec3<f32>,
+    uSteps: i32,
+}
+
+struct dr_valeSHADOW_BAKE_frag_FragmentOutput {
+    dr_valeSHADOW_BAKE_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_valeSHADOW_BAKE_frag_vUv_1: vec2<f32>;
+var<private> dr_valeSHADOW_BAKE_frag_drColor: vec4<f32>;
+var<private> dr_valeSHADOW_BAKE_frag_global: dr_valeSHADOW_BAKE_frag_DrInputs;
+
+
+
+
+
+fn dr_valeSHADOW_BAKE_frag_heightAt(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var uv: vec2<f32>;
+
+    xz_1 = xz;
+    let _e18 = xz_1;
+    let _e19 = dr_valeSHADOW_BAKE_frag_global.uSize;
+    uv = ((_e18 / vec2(_e19)) + vec2(0.5f));
+    let _e26 = uv;
+    let _e30 = uv;
+    let _e35 = uv;
+    let _e40 = uv;
+    if ((((_e26.x > 0.001f) && (_e30.x < 0.999f)) && (_e35.y > 0.001f)) && (_e40.y < 0.999f)) {
+        let _e45 = uv;
+        let _e47 = textureSampleLevel(drTex0, drSampler0, _e45, 0f);
+        return _e47.x;
+    }
+    let _e49 = xz_1;
+    let _e50 = dr_valeSHADOW_BAKE_frag_global.uFarSize;
+    let _e57 = textureSampleLevel(drTex1, drSampler1, ((_e49 / vec2(_e50)) + vec2(0.5f)), 0f);
+    return _e57.x;
+}
+
+fn dr_valeSHADOW_BAKE_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler) {
+    var xz_2: vec2<f32>;
+    var h0_: f32;
+    var dir: vec2<f32>;
+    var tanEl: f32;
+    var best: f32 = 0f;
+    var bestT: f32 = 0f;
+    var t: f32;
+    var i: i32 = 0i;
+    var h: f32;
+
+    let _e16 = dr_valeSHADOW_BAKE_frag_vUv_1;
+    let _e20 = dr_valeSHADOW_BAKE_frag_global.uSize;
+    xz_2 = ((_e16 - vec2(0.5f)) * _e20);
+    let _e23 = dr_valeSHADOW_BAKE_frag_vUv_1;
+    let _e25 = textureSampleLevel(drTex0, drSampler0, _e23, 0f);
+    h0_ = _e25.x;
+    let _e28 = dr_valeSHADOW_BAKE_frag_global.uSunDir;
+    dir = normalize(_e28.xz);
+    let _e32 = dr_valeSHADOW_BAKE_frag_global.uSunDir;
+    let _e34 = dr_valeSHADOW_BAKE_frag_global.uSunDir;
+    tanEl = (_e32.y / length(_e34.xz));
+    let _e43 = dr_valeSHADOW_BAKE_frag_global.uTexel;
+    t = _e43;
+    loop {
+        let _e47 = i;
+        let _e48 = dr_valeSHADOW_BAKE_frag_global.uSteps;
+        if !((_e47 < _e48)) {
+            break;
+        }
+        {
+            let _e54 = xz_2;
+            let _e55 = dir;
+            let _e56 = t;
+            let _e59 = dr_valeSHADOW_BAKE_frag_heightAt(drTex0, drSampler0, drTex1, drSampler1, (_e54 + (_e55 * _e56)));
+            let _e60 = t;
+            let _e61 = tanEl;
+            let _e64 = h0_;
+            h = ((_e59 - (_e60 * _e61)) - _e64);
+            let _e67 = h;
+            let _e68 = best;
+            if (_e67 > _e68) {
+                {
+                    let _e70 = h;
+                    best = _e70;
+                    let _e71 = t;
+                    bestT = _e71;
+                }
+            }
+            let _e72 = t;
+            let _e73 = dr_valeSHADOW_BAKE_frag_global.uTexel;
+            let _e74 = t;
+            t = (_e72 + max(_e73, (_e74 * 0.035f)));
+            let _e79 = t;
+            if (_e79 > 14000f) {
+                break;
+            }
+        }
+        continuing {
+            let _e51 = i;
+            i = (_e51 + 1i);
+        }
+    }
+    let _e82 = best;
+    let _e83 = bestT;
+    dr_valeSHADOW_BAKE_frag_drColor = vec4<f32>(_e82, _e83, 0f, 1f);
+    return;
+}
+
+fn dr_valeSHADOW_BAKE_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, vUv: vec2<f32>) -> dr_valeSHADOW_BAKE_frag_FragmentOutput {
+    dr_valeSHADOW_BAKE_frag_vUv_1 = vUv;
+    dr_valeSHADOW_BAKE_frag_main_1(drTex0, drSampler0, drTex1, drSampler1);
+    let _e25 = dr_valeSHADOW_BAKE_frag_drColor;
+    return dr_valeSHADOW_BAKE_frag_FragmentOutput(_e25);
 }
 `},SKY_DRAW:{uniforms:[{name:"uCloudMix",type:"float"},{name:"uCloudRes",type:"vec2"},{name:"uProjInv",type:"mat4"},{name:"uCamWorld",type:"mat4"},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"}],textures:[{name:"uSkyAtmo",type:"sampler2D"},{name:"uCloudA",type:"sampler2D"},{name:"uCloudB",type:"sampler2D"}],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeSKY_DRAW_frag(arg_uCloudMix: f32, arg_uCloudRes: vec2f, arg_uProjInv: mat4x4f, arg_uCamWorld: mat4x4f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, in_vUv: vec2f) -> vec4f {
 dr_valeSKY_DRAW_frag_global = dr_valeSKY_DRAW_frag_DrInputs(arg_uCloudMix, arg_uCloudRes, arg_uProjInv, arg_uCamWorld, arg_uSunDir, arg_uSunColor);
@@ -4345,6 +6183,1743 @@ fn dr_valeSKY_DRAW_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex
     let _e35 = dr_valeSKY_DRAW_frag_drColor;
     return dr_valeSKY_DRAW_frag_FragmentOutput(_e35);
 }
+`},TERRAIN_FRAG:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uBounce",type:"float"},{name:"uCloudShadow",type:"vec4"},{name:"uLamps",type:"vec4",count:8},{name:"uFrame",type:"float"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uNCore",type:"sampler2D"},{name:"uNRegion",type:"sampler2D"},{name:"uAO",type:"sampler2DArray"},{name:"uTA",type:"sampler2DArray"},{name:"uTB",type:"sampler2DArray"},{name:"uNoise",type:"sampler2D"},{name:"uPathTex",type:"sampler2D"}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vWorld",type:"vec3"}],outputs:[],wgsl:`fn dr_valeTERRAIN_FRAG_frag(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uBounce: f32, arg_uCloudShadow: vec4f, arg_uLamps_0: vec4f, arg_uLamps_1: vec4f, arg_uLamps_2: vec4f, arg_uLamps_3: vec4f, arg_uLamps_4: vec4f, arg_uLamps_5: vec4f, arg_uLamps_6: vec4f, arg_uLamps_7: vec4f, arg_uFrame: f32, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, in_drWindowXY: vec2f, in_vWorld: vec3f) -> vec4f {
+dr_valeTERRAIN_FRAG_frag_global = dr_valeTERRAIN_FRAG_frag_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunDir, arg_uSunColor, arg_uBounce, arg_uCloudShadow, array<vec4f,8>(arg_uLamps_0, arg_uLamps_1, arg_uLamps_2, arg_uLamps_3, arg_uLamps_4, arg_uLamps_5, arg_uLamps_6, arg_uLamps_7), arg_uFrame, arg_cameraPosition);
+let drResult = dr_valeTERRAIN_FRAG_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, in_drWindowXY, in_vWorld);
+return drResult.dr_valeTERRAIN_FRAG_frag_drColor;
+}
+struct dr_valeTERRAIN_FRAG_frag_DrInputs {
+    uSH: array<vec3<f32>, 9>,
+    uSunDir: vec3<f32>,
+    uSunColor: vec3<f32>,
+    uBounce: f32,
+    uCloudShadow: vec4<f32>,
+    uLamps: array<vec4<f32>, 8>,
+    uFrame: f32,
+    cameraPosition: vec3<f32>,
+}
+
+struct dr_valeTERRAIN_FRAG_frag_FragmentOutput {
+    dr_valeTERRAIN_FRAG_frag_drColor: vec4<f32>,
+}
+
+const dr_valeTERRAIN_FRAG_frag_SKY_POW: f32 = 1.7f;
+const dr_valeTERRAIN_FRAG_frag_CLOUD_POW: f32 = 1.7f;
+const dr_valeTERRAIN_FRAG_frag_CORE_SIZE: f32 = 2048f;
+const dr_valeTERRAIN_FRAG_frag_REGION_SIZE: f32 = 16384f;
+const dr_valeTERRAIN_FRAG_frag_ROCK_TILE: f32 = 130f;
+const dr_valeTERRAIN_FRAG_frag_ROCK_DEPTH: f32 = 5.6f;
+
+var<private> dr_valeTERRAIN_FRAG_frag_drWindowXY_1: vec2<f32>;
+var<private> dr_valeTERRAIN_FRAG_frag_vWorld_1: vec3<f32>;
+var<private> dr_valeTERRAIN_FRAG_frag_drColor: vec4<f32>;
+var<private> dr_valeTERRAIN_FRAG_frag_global: dr_valeTERRAIN_FRAG_frag_DrInputs;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+fn dr_valeTERRAIN_FRAG_frag_sq(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, x: f32) -> f32 {
+    var x_1: f32;
+
+    x_1 = x;
+    let _e47 = x_1;
+    let _e48 = x_1;
+    return (_e47 * _e48);
+}
+
+fn dr_valeTERRAIN_FRAG_frag_hash12_(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, p: vec2<f32>) -> f32 {
+    var p_1: vec2<f32>;
+    var p3_: vec3<f32>;
+
+    p_1 = p;
+    let _e47 = p_1;
+    p3_ = fract((vec3<f32>(_e47.xyx) * 0.1031f));
+    let _e54 = p3_;
+    let _e55 = p3_;
+    let _e56 = p3_;
+    p3_ = (_e54 + vec3(dot(_e55, (_e56.yzx + vec3(33.33f)))));
+    let _e64 = p3_;
+    let _e66 = p3_;
+    let _e69 = p3_;
+    return fract(((_e64.x + _e66.y) * _e69.z));
+}
+
+fn dr_valeTERRAIN_FRAG_frag_hash32_(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, p_2: vec2<f32>) -> vec3<f32> {
+    var p_3: vec2<f32>;
+    var p3_1: vec3<f32>;
+
+    p_3 = p_2;
+    let _e47 = p_3;
+    p3_1 = fract((vec3<f32>(_e47.xyx) * vec3<f32>(0.1031f, 0.103f, 0.0973f)));
+    let _e57 = p3_1;
+    let _e58 = p3_1;
+    let _e59 = p3_1;
+    p3_1 = (_e57 + vec3(dot(_e58, (_e59.yxz + vec3(33.33f)))));
+    let _e67 = p3_1;
+    let _e69 = p3_1;
+    let _e72 = p3_1;
+    return fract(((_e67.xxy + _e69.yzz) * _e72.zyx));
+}
+
+fn dr_valeTERRAIN_FRAG_frag_ign(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, px: vec2<f32>) -> f32 {
+    var px_1: vec2<f32>;
+
+    px_1 = px;
+    let _e48 = px_1;
+    return fract((52.982918f * fract(dot(_e48, vec2<f32>(0.06711056f, 0.00583715f)))));
+}
+
+fn dr_valeTERRAIN_FRAG_frag_dirToSky(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, d: vec3<f32>) -> vec2<f32> {
+    var d_1: vec3<f32>;
+    var e: f32;
+    var t: f32;
+
+    d_1 = d;
+    let _e48 = d_1;
+    e = (asin(clamp(_e48.y, -1f, 1f)) / 1.5707963f);
+    let _e58 = e;
+    let _e60 = e;
+    t = (sign(_e58) * pow(abs(_e60), 0.58823526f));
+    let _e68 = d_1;
+    let _e70 = d_1;
+    let _e77 = t;
+    return vec2<f32>(((atan2(_e68.z, _e70.x) * 0.15915494f) + 0.5f), ((_e77 * 0.5f) + 0.5f));
+}
+
+fn dr_valeTERRAIN_FRAG_frag_sampleEnv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, d_2: vec3<f32>, lod: f32) -> vec3<f32> {
+    var d_3: vec3<f32>;
+    var lod_1: f32;
+
+    d_3 = d_2;
+    lod_1 = lod;
+    let _e51 = d_3;
+    let _e52 = dr_valeTERRAIN_FRAG_frag_dirToSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e51);
+    let _e53 = lod_1;
+    let _e54 = textureSampleLevel(drTex0, drSampler0, _e52, _e53);
+    return _e54.xyz;
+}
+
+fn dr_valeTERRAIN_FRAG_frag_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e51 = dr_valeTERRAIN_FRAG_frag_global.uSH[0];
+    let _e56 = dr_valeTERRAIN_FRAG_frag_global.uSH[1];
+    let _e58 = n_1;
+    let _e65 = dr_valeTERRAIN_FRAG_frag_global.uSH[2];
+    let _e67 = n_1;
+    let _e74 = dr_valeTERRAIN_FRAG_frag_global.uSH[3];
+    let _e76 = n_1;
+    let _e83 = dr_valeTERRAIN_FRAG_frag_global.uSH[4];
+    let _e85 = n_1;
+    let _e88 = n_1;
+    let _e95 = dr_valeTERRAIN_FRAG_frag_global.uSH[5];
+    let _e97 = n_1;
+    let _e100 = n_1;
+    let _e107 = dr_valeTERRAIN_FRAG_frag_global.uSH[6];
+    let _e110 = n_1;
+    let _e113 = n_1;
+    let _e123 = dr_valeTERRAIN_FRAG_frag_global.uSH[7];
+    let _e125 = n_1;
+    let _e128 = n_1;
+    let _e135 = dr_valeTERRAIN_FRAG_frag_global.uSH[8];
+    let _e137 = n_1;
+    let _e139 = n_1;
+    let _e142 = n_1;
+    let _e144 = n_1;
+    return max((((((((((_e51 * 0.282095f) + (_e56 * (0.488603f * _e58.y))) + (_e65 * (0.488603f * _e67.z))) + (_e74 * (0.488603f * _e76.x))) + (_e83 * ((1.092548f * _e85.x) * _e88.y))) + (_e95 * ((1.092548f * _e97.y) * _e100.z))) + (_e107 * (0.315392f * (((3f * _e110.z) * _e113.z) - 1f)))) + (_e123 * ((1.092548f * _e125.x) * _e128.z))) + (_e135 * (0.546274f * ((_e137.x * _e139.x) - (_e142.y * _e144.y))))), vec3(0f));
+}
+
+fn dr_valeTERRAIN_FRAG_frag_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e_1: vec2<f32>;
+
+    xz_1 = xz;
+    let _e51 = xz_1;
+    e_1 = (abs(_e51) / vec2(1024f));
+    let _e62 = e_1;
+    let _e64 = e_1;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e62.x, _e64.y)));
+}
+
+fn dr_valeTERRAIN_FRAG_frag_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, p_4: vec3<f32>) -> f32 {
+    var p_5: vec3<f32>;
+    var w: f32;
+    var s: vec2<f32>;
+    var g: f32;
+    var pen: f32;
+
+    p_5 = p_4;
+    let _e51 = p_5;
+    let _e53 = dr_valeTERRAIN_FRAG_frag_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e51.xz);
+    w = _e53;
+    let _e55 = p_5;
+    let _e64 = textureSampleLevel(drTex4, drSampler4, ((_e55.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e64.xy;
+    let _e67 = p_5;
+    let _e76 = textureSampleLevel(drTex2, drSampler2, ((_e67.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g = _e76.x;
+    let _e79 = w;
+    if (_e79 > 0f) {
+        {
+            let _e82 = s;
+            let _e83 = p_5;
+            let _e92 = textureSampleLevel(drTex3, drSampler3, ((_e83.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e94 = w;
+            s = mix(_e82, _e92.xy, vec2(_e94));
+            let _e97 = g;
+            let _e98 = p_5;
+            let _e107 = textureSampleLevel(drTex1, drSampler1, ((_e98.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e109 = w;
+            g = mix(_e97, _e107.x, _e109);
+        }
+    }
+    let _e112 = s;
+    pen = (0.35f + (_e112.y * 0.012f));
+    let _e118 = pen;
+    let _e120 = pen;
+    let _e121 = p_5;
+    let _e123 = g;
+    let _e124 = s;
+    return smoothstep(-(_e118), _e120, (_e121.y - (_e123 + _e124.x)));
+}
+
+fn dr_valeTERRAIN_FRAG_frag_objectShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, p_6: vec3<f32>) -> f32 {
+    var p_7: vec3<f32>;
+
+    p_7 = p_6;
+    return 1f;
+}
+
+fn dr_valeTERRAIN_FRAG_frag_cloudShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, p_8: vec3<f32>) -> f32 {
+    var p_9: vec3<f32>;
+    var q: vec2<f32>;
+    var w_1: f32;
+
+    p_9 = p_8;
+    let _e51 = p_9;
+    let _e53 = dr_valeTERRAIN_FRAG_frag_global.uSunDir;
+    let _e56 = p_9;
+    let _e59 = dr_valeTERRAIN_FRAG_frag_global.uSunDir;
+    let _e66 = dr_valeTERRAIN_FRAG_frag_global.uCloudShadow;
+    q = ((_e51.xz + (_e53.xz * ((4300f - _e56.y) / max(_e59.y, 0.08f)))) + _e66.xy);
+    let _e70 = q;
+    let _e75 = textureSampleLevel(drTex5, drSampler5, (_e70 / vec2(9000f)), 0f);
+    w_1 = _e75.x;
+    let _e79 = dr_valeTERRAIN_FRAG_frag_global.uCloudShadow;
+    let _e81 = dr_valeTERRAIN_FRAG_frag_global.uCloudShadow;
+    let _e83 = dr_valeTERRAIN_FRAG_frag_global.uCloudShadow;
+    let _e87 = w_1;
+    return (1f - (_e79.w * smoothstep(_e81.z, (_e83.z + 0.2f), _e87)));
+}
+
+fn dr_valeTERRAIN_FRAG_frag_sunVisibility(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, p_10: vec3<f32>) -> f32 {
+    var p_11: vec3<f32>;
+
+    p_11 = p_10;
+    let _e51 = p_11;
+    let _e52 = dr_valeTERRAIN_FRAG_frag_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e51);
+    let _e53 = p_11;
+    let _e54 = dr_valeTERRAIN_FRAG_frag_objectShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e53);
+    let _e56 = p_11;
+    let _e57 = dr_valeTERRAIN_FRAG_frag_cloudShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e56);
+    return ((_e52 * _e54) * _e57);
+}
+
+fn dr_valeTERRAIN_FRAG_frag_bounceLight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, N: vec3<f32>) -> vec3<f32> {
+    var N_1: vec3<f32>;
+    var lh: vec2<f32>;
+    var away: f32;
+
+    N_1 = N;
+    let _e51 = dr_valeTERRAIN_FRAG_frag_global.uSunDir;
+    lh = normalize(_e51.xz);
+    let _e57 = N_1;
+    let _e59 = lh;
+    away = clamp((0.4f - (0.6f * dot(_e57.xz, _e59))), 0f, 1f);
+    let _e67 = dr_valeTERRAIN_FRAG_frag_global.uSunColor;
+    let _e68 = dr_valeTERRAIN_FRAG_frag_global.uBounce;
+    let _e69 = away;
+    let _e73 = N_1;
+    return (_e67 * ((_e68 * _e69) * (1f - (0.35f * clamp(_e73.y, 0f, 1f)))));
+}
+
+fn dr_valeTERRAIN_FRAG_frag_lampLight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, P: vec3<f32>, N_2: vec3<f32>) -> vec3<f32> {
+    var P_1: vec3<f32>;
+    var N_3: vec3<f32>;
+    var sum: f32 = 0f;
+    var i: i32 = 0i;
+    var d_4: vec3<f32>;
+    var r2_: f32;
+    var fall: f32;
+
+    P_1 = P;
+    N_3 = N_2;
+    loop {
+        let _e57 = i;
+        if !((_e57 < 8i)) {
+            break;
+        }
+        {
+            let _e64 = i;
+            let _e66 = dr_valeTERRAIN_FRAG_frag_global.uLamps[_e64];
+            let _e68 = P_1;
+            d_4 = (_e66.xyz - _e68);
+            let _e71 = d_4;
+            let _e72 = d_4;
+            r2_ = dot(_e71, _e72);
+            let _e75 = i;
+            let _e77 = dr_valeTERRAIN_FRAG_frag_global.uLamps[_e75];
+            let _e81 = r2_;
+            if ((_e77.w <= 0f) || (_e81 > 256f)) {
+                continue;
+            }
+            let _e86 = r2_;
+            let _e89 = dr_valeTERRAIN_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, (_e86 / 256f));
+            let _e91 = dr_valeTERRAIN_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, (1f - _e89));
+            let _e93 = r2_;
+            fall = (_e91 / (1f + (_e93 * 0.35f)));
+            let _e99 = sum;
+            let _e100 = i;
+            let _e102 = dr_valeTERRAIN_FRAG_frag_global.uLamps[_e100];
+            let _e104 = fall;
+            let _e106 = N_3;
+            let _e107 = d_4;
+            let _e109 = r2_;
+            sum = (_e99 + ((_e102.w * _e104) * clamp((((dot(_e106, _e107) * inverseSqrt(_e109)) * 0.8f) + 0.2f), 0f, 1f)));
+        }
+        continuing {
+            let _e61 = i;
+            i = (_e61 + 1i);
+        }
+    }
+    let _e125 = sum;
+    return (vec3<f32>(1f, 0.6f, 0.27f) * _e125);
+}
+
+fn dr_valeTERRAIN_FRAG_frag_envBRDF(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, F0_: vec3<f32>, rough: f32, ndv: f32) -> vec3<f32> {
+    var F0_1: vec3<f32>;
+    var rough_1: f32;
+    var ndv_1: f32;
+    var r: vec4<f32>;
+    var a004_: f32;
+    var ab: vec2<f32>;
+
+    F0_1 = F0_;
+    rough_1 = rough;
+    ndv_1 = ndv;
+    let _e55 = rough_1;
+    r = ((_e55 * vec4<f32>(-1f, -0.0275f, -0.572f, 0.022f)) + vec4<f32>(1f, 0.0425f, 1.04f, -0.04f));
+    let _e73 = r;
+    let _e75 = r;
+    let _e80 = ndv_1;
+    let _e84 = r;
+    let _e87 = r;
+    a004_ = ((min((_e73.x * _e75.x), exp2((-9.28f * _e80))) * _e84.x) + _e87.y);
+    let _e95 = a004_;
+    let _e97 = r;
+    ab = ((vec2<f32>(-1.04f, 1.04f) * _e95) + _e97.zw);
+    let _e101 = F0_1;
+    let _e102 = ab;
+    let _e105 = ab;
+    return ((_e101 * _e102.x) + vec3(_e105.y));
+}
+
+fn dr_valeTERRAIN_FRAG_frag_shadeSurface(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, albedo: vec3<f32>, rough_2: f32, metal: f32, N_4: vec3<f32>, V: vec3<f32>, sunVis: f32, ao: f32, translucency: f32) -> vec3<f32> {
+    var albedo_1: vec3<f32>;
+    var rough_3: f32;
+    var metal_1: f32;
+    var N_5: vec3<f32>;
+    var V_1: vec3<f32>;
+    var sunVis_1: f32;
+    var ao_1: f32;
+    var translucency_1: f32;
+    var L: vec3<f32>;
+    var H: vec3<f32>;
+    var ndl: f32;
+    var ndv_2: f32;
+    var ndh: f32;
+    var vdh: f32;
+    var F0_2: vec3<f32>;
+    var a: f32;
+    var a2_: f32;
+    var D: f32;
+    var k: f32;
+    var G: f32;
+    var F: vec3<f32>;
+    var spec: vec3<f32>;
+    var kd: vec3<f32>;
+    var col: vec3<f32>;
+    var back: f32;
+    var R: vec3<f32>;
+    var envS: vec3<f32>;
+
+    albedo_1 = albedo;
+    rough_3 = rough_2;
+    metal_1 = metal;
+    N_5 = N_4;
+    V_1 = V;
+    sunVis_1 = sunVis;
+    ao_1 = ao;
+    translucency_1 = translucency;
+    let _e65 = dr_valeTERRAIN_FRAG_frag_global.uSunDir;
+    L = _e65;
+    let _e67 = V_1;
+    let _e68 = L;
+    H = normalize((_e67 + _e68));
+    let _e72 = N_5;
+    let _e73 = L;
+    ndl = clamp(dot(_e72, _e73), 0f, 1f);
+    let _e79 = N_5;
+    let _e80 = V_1;
+    ndv_2 = max(dot(_e79, _e80), 0.001f);
+    let _e85 = N_5;
+    let _e86 = H;
+    ndh = clamp(dot(_e85, _e86), 0f, 1f);
+    let _e92 = V_1;
+    let _e93 = H;
+    vdh = clamp(dot(_e92, _e93), 0f, 1f);
+    let _e101 = albedo_1;
+    let _e102 = metal_1;
+    F0_2 = mix(vec3(0.04f), _e101, vec3(_e102));
+    let _e106 = rough_3;
+    let _e107 = rough_3;
+    a = (_e106 * _e107);
+    let _e110 = a;
+    let _e111 = a;
+    a2_ = (_e110 * _e111);
+    let _e114 = a2_;
+    let _e116 = ndh;
+    let _e117 = ndh;
+    let _e119 = a2_;
+    let _e125 = dr_valeTERRAIN_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, (((_e116 * _e117) * (_e119 - 1f)) + 1f));
+    D = (_e114 / (3.1415927f * _e125));
+    let _e129 = rough_3;
+    let _e132 = dr_valeTERRAIN_FRAG_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, (_e129 + 1f));
+    k = (_e132 * 0.125f);
+    let _e136 = ndl;
+    let _e137 = ndl;
+    let _e139 = k;
+    let _e142 = k;
+    let _e145 = ndv_2;
+    let _e146 = ndv_2;
+    let _e148 = k;
+    let _e151 = k;
+    G = ((_e136 / ((_e137 * (1f - _e139)) + _e142)) * (_e145 / ((_e146 * (1f - _e148)) + _e151)));
+    let _e156 = F0_2;
+    let _e158 = F0_2;
+    let _e162 = vdh;
+    F = (_e156 + ((vec3(1f) - _e158) * pow((1f - _e162), 5f)));
+    let _e169 = D;
+    let _e170 = G;
+    let _e173 = ndl;
+    let _e175 = ndv_2;
+    let _e182 = F;
+    spec = (min(((_e169 * _e170) / max(((4f * _e173) * _e175), 0.001f)), 60f) * _e182);
+    let _e186 = F;
+    let _e190 = metal_1;
+    kd = ((vec3(1f) - _e186) * (1f - _e190));
+    let _e194 = kd;
+    let _e195 = albedo_1;
+    let _e199 = spec;
+    let _e201 = dr_valeTERRAIN_FRAG_frag_global.uSunColor;
+    let _e203 = ndl;
+    let _e205 = sunVis_1;
+    col = ((((((_e194 * _e195) * 0.3183f) + _e199) * _e201) * _e203) * _e205);
+    let _e208 = translucency_1;
+    if (_e208 > 0f) {
+        {
+            let _e211 = N_5;
+            let _e213 = L;
+            let _e220 = V_1;
+            let _e222 = L;
+            back = ((clamp(dot(-(_e211), _e213), 0f, 1f) * 0.6f) + (pow(clamp(dot(-(_e220), _e222), 0f, 1f), 4f) * 0.8f));
+            let _e233 = col;
+            let _e234 = albedo_1;
+            let _e235 = dr_valeTERRAIN_FRAG_frag_global.uSunColor;
+            let _e239 = back;
+            let _e241 = translucency_1;
+            let _e243 = sunVis_1;
+            col = (_e233 + (((((_e234 * _e235) * 0.3183f) * _e239) * _e241) * _e243));
+        }
+    }
+    let _e246 = V_1;
+    let _e248 = N_5;
+    R = reflect(-(_e246), _e248);
+    let _e251 = R;
+    let _e252 = rough_3;
+    let _e255 = dr_valeTERRAIN_FRAG_frag_sampleEnv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e251, (_e252 * 6f));
+    let _e256 = F0_2;
+    let _e257 = rough_3;
+    let _e258 = ndv_2;
+    let _e259 = dr_valeTERRAIN_FRAG_frag_envBRDF(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e256, _e257, _e258);
+    let _e262 = R;
+    let _e263 = N_5;
+    envS = ((_e255 * _e259) * clamp((1f + dot(_e262, _e263)), 0f, 1f));
+    let _e271 = col;
+    let _e272 = kd;
+    let _e273 = albedo_1;
+    let _e275 = N_5;
+    let _e276 = dr_valeTERRAIN_FRAG_frag_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e275);
+    let _e277 = N_5;
+    let _e278 = dr_valeTERRAIN_FRAG_frag_bounceLight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e277);
+    let _e281 = envS;
+    let _e283 = ao_1;
+    let _e288 = ao_1;
+    col = (_e271 + ((((_e272 * _e273) * (_e276 + _e278)) + (_e281 * mix(1f, _e283, 0.7f))) * _e288));
+    let _e291 = col;
+    return _e291;
+}
+
+fn dr_valeTERRAIN_FRAG_frag_meadowFamily(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, n1_: vec4<f32>, n2_: vec4<f32>, patchNoise: f32) -> f32 {
+    var n1_1: vec4<f32>;
+    var n2_1: vec4<f32>;
+    var patchNoise_1: f32;
+
+    n1_1 = n1_;
+    n2_1 = n2_;
+    patchNoise_1 = patchNoise;
+    let _e56 = n1_1;
+    let _e63 = n2_1;
+    let _e70 = patchNoise_1;
+    return clamp((((0.5f + ((_e56.w - 0.5f) * 1.5f)) + ((_e63.w - 0.5f) * 1.2f)) + ((_e70 - 0.5f) * 1.3f)), 0f, 1f);
+}
+
+fn dr_valeTERRAIN_FRAG_frag_meadowClover(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, patchNoise_2: f32) -> f32 {
+    var patchNoise_3: f32;
+
+    patchNoise_3 = patchNoise_2;
+    let _e53 = patchNoise_3;
+    return smoothstep(0.6f, 0.7f, _e53);
+}
+
+fn dr_valeTERRAIN_FRAG_frag_meadowShade(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, a_1: f32, b: f32) -> vec3<f32> {
+    var a_2: f32;
+    var b_1: f32;
+
+    a_2 = a_1;
+    b_1 = b;
+    let _e63 = a_2;
+    let _e66 = b_1;
+    return mix(vec3<f32>(0.7f, 0.84f, 0.8f), vec3<f32>(1.32f, 1.2f, 0.86f), vec3(smoothstep(0.34f, 0.66f, ((_e63 * 0.55f) + (_e66 * 0.45f)))));
+}
+
+fn dr_valeTERRAIN_FRAG_frag_meadowTip(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, fam: f32, r_1: vec2<f32>) -> vec3<f32> {
+    var fam_1: f32;
+    var r_2: vec2<f32>;
+    var lush: vec3<f32> = vec3<f32>(0.07f, 0.19f, 0.028f);
+    var olive: vec3<f32> = vec3<f32>(0.15f, 0.2f, 0.045f);
+    var gold: vec3<f32> = vec3<f32>(0.3f, 0.26f, 0.075f);
+    var c: vec3<f32>;
+
+    fam_1 = fam;
+    r_2 = r_1;
+    let _e68 = lush;
+    let _e69 = olive;
+    let _e72 = fam_1;
+    let _e73 = r_2;
+    c = mix(_e68, _e69, vec3(smoothstep(0.3f, 0.56f, (_e72 + ((_e73.x - 0.5f) * 0.34f)))));
+    let _e84 = c;
+    let _e85 = gold;
+    let _e88 = fam_1;
+    let _e89 = r_2;
+    return mix(_e84, _e85, vec3((smoothstep(0.6f, 0.86f, (_e88 + ((_e89.y - 0.5f) * 0.4f))) * 0.8f)));
+}
+
+fn dr_valeTERRAIN_FRAG_frag_layerAt(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, layer: f32, p_12: vec2<f32>, dpx: vec2<f32>, dpy: vec2<f32>, s_1: f32, A: ptr<function, vec4<f32>>, B: ptr<function, vec4<f32>>) {
+    var layer_1: f32;
+    var p_13: vec2<f32>;
+    var dpx_1: vec2<f32>;
+    var dpy_1: vec2<f32>;
+    var s_2: f32;
+
+    layer_1 = layer;
+    p_13 = p_12;
+    dpx_1 = dpx;
+    dpy_1 = dpy;
+    s_2 = s_1;
+    let _e61 = p_13;
+    let _e62 = s_2;
+    let _e64 = (_e61 / vec2(_e62));
+    let _e65 = layer_1;
+    let _e68 = vec3<f32>(_e64.x, _e64.y, _e65);
+    let _e69 = dpx_1;
+    let _e70 = s_2;
+    let _e73 = dpy_1;
+    let _e74 = s_2;
+    let _e80 = textureSampleGrad(drTex9, drSampler9, _e68.xy, i32(_e68.z), (_e69 / vec2(_e70)), (_e73 / vec2(_e74)));
+    (*A) = _e80;
+    let _e81 = p_13;
+    let _e82 = s_2;
+    let _e84 = (_e81 / vec2(_e82));
+    let _e85 = layer_1;
+    let _e88 = vec3<f32>(_e84.x, _e84.y, _e85);
+    let _e89 = dpx_1;
+    let _e90 = s_2;
+    let _e93 = dpy_1;
+    let _e94 = s_2;
+    let _e100 = textureSampleGrad(drTex10, drSampler10, _e88.xy, i32(_e88.z), (_e89 / vec2(_e90)), (_e93 / vec2(_e94)));
+    (*B) = _e100;
+    return;
+}
+
+fn dr_valeTERRAIN_FRAG_frag_rockSample(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, p_14: vec2<f32>, dist: f32, sunP: vec2<f32>, sunN: f32, A_1: ptr<function, vec4<f32>>, B_1: ptr<function, vec4<f32>>, nrm: ptr<function, vec2<f32>>, shade: ptr<function, f32>) {
+    var p_15: vec2<f32>;
+    var dist_1: f32;
+    var sunP_1: vec2<f32>;
+    var sunN_1: f32;
+    var dpx_2: vec2<f32>;
+    var dpy_2: vec2<f32>;
+    var near: f32;
+    var far: f32;
+    var a_3: vec4<f32>;
+    var b_2: vec4<f32>;
+    var h0_: f32;
+    var lp: f32;
+    var dir: vec2<f32>;
+    var rise: f32;
+    var reach: f32;
+    var lod_2: f32;
+    var jit: f32;
+    var occ: f32 = 0f;
+    var i_1: i32 = 0i;
+    var s_3: f32;
+    var hi: f32;
+
+    p_15 = p_14;
+    dist_1 = dist;
+    sunP_1 = sunP;
+    sunN_1 = sunN;
+    let _e63 = p_15;
+    let _e64 = dpdx(_e63);
+    dpx_2 = _e64;
+    let _e66 = p_15;
+    let _e67 = dpdy(_e66);
+    dpy_2 = _e67;
+    let _e72 = dist_1;
+    near = (1f - smoothstep(60f, 220f, _e72));
+    let _e78 = dist_1;
+    far = smoothstep(700f, 1600f, _e78);
+    let _e84 = p_15;
+    let _e85 = dpx_2;
+    let _e86 = dpy_2;
+    dr_valeTERRAIN_FRAG_frag_layerAt(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, 7f, _e84, _e85, _e86, dr_valeTERRAIN_FRAG_frag_ROCK_TILE, A_1, B_1);
+    let _e91 = (*A_1);
+    h0_ = _e91.w;
+    let _e94 = (*B_1);
+    (*nrm) = ((_e94.xy * 2f) - vec2(1f));
+    let _e101 = far;
+    if (_e101 > 0f) {
+        {
+            let _e105 = p_15;
+            let _e109 = dpx_2;
+            let _e110 = dpy_2;
+            dr_valeTERRAIN_FRAG_frag_layerAt(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, 7f, (_e105 + vec2(211f)), _e109, _e110, 620f, (&a_3), (&b_2));
+            let _e116 = (*A_1);
+            let _e117 = a_3;
+            let _e118 = far;
+            (*A_1) = mix(_e116, _e117, vec4(_e118));
+            let _e121 = (*B_1);
+            let _e123 = (*B_1);
+            let _e125 = b_2;
+            let _e127 = far;
+            let _e129 = mix(_e123.zw, _e125.zw, vec2(_e127));
+            (*B_1).z = _e129.x;
+            (*B_1).w = _e129.y;
+            let _e134 = (*nrm);
+            let _e135 = b_2;
+            let _e142 = far;
+            (*nrm) = mix(_e134, ((_e135.xy * 2f) - vec2(1f)), vec2(_e142));
+        }
+    }
+    let _e145 = near;
+    if (_e145 > 0f) {
+        {
+            let _e149 = p_15;
+            let _e150 = dpx_2;
+            let _e151 = dpy_2;
+            dr_valeTERRAIN_FRAG_frag_layerAt(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, 2f, _e149, _e150, _e151, 9f, (&a_3), (&b_2));
+            let _e157 = (*A_1);
+            let _e159 = (*A_1);
+            let _e163 = a_3;
+            let _e167 = near;
+            let _e170 = (_e159.xyz * mix(vec3(1f), (_e163.xyz * 2f), vec3(_e167)));
+            (*A_1).x = _e170.x;
+            (*A_1).y = _e170.y;
+            (*A_1).z = _e170.z;
+            let _e178 = (*A_1);
+            let _e180 = (*A_1);
+            let _e184 = a_3;
+            let _e189 = near;
+            (*A_1).w = mix(_e178.w, ((_e180.w * 0.8f) + (_e184.w * 0.2f)), _e189);
+            let _e192 = (*B_1);
+            let _e194 = b_2;
+            let _e196 = near;
+            (*B_1).z = mix(_e192.z, _e194.z, (_e196 * 0.5f));
+            let _e201 = (*B_1);
+            let _e204 = b_2;
+            let _e206 = near;
+            (*B_1).w = (_e201.w * mix(1f, _e204.w, _e206));
+            let _e209 = (*nrm);
+            let _e210 = b_2;
+            let _e217 = near;
+            (*nrm) = (_e209 + ((((_e210.xy * 2f) - vec2(1f)) * _e217) * 0.85f));
+        }
+    }
+    (*shade) = 1f;
+    let _e223 = sunN_1;
+    let _e226 = far;
+    if ((_e223 > 0f) && (_e226 < 1f)) {
+        {
+            let _e230 = sunP_1;
+            lp = max(length(_e230), 0.001f);
+            let _e235 = sunP_1;
+            let _e236 = lp;
+            dir = (_e235 / vec2(_e236));
+            let _e240 = sunN_1;
+            let _e241 = lp;
+            rise = (_e240 / _e241);
+            let _e245 = h0_;
+            let _e248 = rise;
+            reach = min(((dr_valeTERRAIN_FRAG_frag_ROCK_DEPTH * (1.02f - _e245)) / max(_e248, 0.04f)), 22f);
+            let _e256 = dpx_2;
+            let _e257 = dpx_2;
+            let _e259 = dpy_2;
+            let _e260 = dpy_2;
+            lod_2 = max(((0.5f * log2(max(dot(_e256, _e257), dot(_e259, _e260)))) + 2.9776323f), 0f);
+            let _e273 = dr_valeTERRAIN_FRAG_frag_drWindowXY_1;
+            let _e274 = dr_valeTERRAIN_FRAG_frag_ign(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e273);
+            let _e275 = dr_valeTERRAIN_FRAG_frag_global.uFrame;
+            jit = fract((_e274 + (_e275 * 0.618f)));
+            loop {
+                let _e285 = i_1;
+                if !((_e285 < 6i)) {
+                    break;
+                }
+                {
+                    let _e292 = reach;
+                    let _e293 = i_1;
+                    let _e295 = jit;
+                    s_3 = ((_e292 * (f32(_e293) + _e295)) / 6f);
+                    let _e301 = p_15;
+                    let _e302 = dir;
+                    let _e303 = s_3;
+                    let _e308 = ((_e301 + (_e302 * _e303)) / vec2(130f));
+                    let _e312 = vec3<f32>(_e308.x, _e308.y, 7f);
+                    let _e313 = lod_2;
+                    let _e317 = textureSampleLevel(drTex9, drSampler9, _e312.xy, i32(_e312.z), _e313);
+                    hi = _e317.w;
+                    let _e320 = occ;
+                    let _e321 = hi;
+                    let _e322 = h0_;
+                    let _e325 = s_3;
+                    let _e326 = rise;
+                    let _e331 = s_3;
+                    occ = max(_e320, ((((_e321 - _e322) * dr_valeTERRAIN_FRAG_frag_ROCK_DEPTH) - (_e325 * _e326)) / (0.2f + (0.1f * _e331))));
+                }
+                continuing {
+                    let _e289 = i_1;
+                    i_1 = (_e289 + 1i);
+                }
+            }
+            let _e337 = occ;
+            let _e342 = far;
+            (*shade) = (1f - (clamp(_e337, 0f, 1f) * (1f - _e342)));
+            return;
+        }
+    } else {
+        return;
+    }
+}
+
+fn dr_valeTERRAIN_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler) {
+    var xz_2: vec2<f32>;
+    var dist_2: f32;
+    var V_2: vec3<f32>;
+    var cw: f32;
+    var nm: vec4<f32>;
+    var aoM: f32;
+    var nd: vec2<f32>;
+    var N_6: vec3<f32>;
+    var Ng: vec3<f32>;
+    var steeper: f32;
+    var curv: f32;
+    var h: f32;
+    var n1_2: vec4<f32>;
+    var n2_2: vec4<f32>;
+    var farK: f32;
+    var lodF: f32;
+    var e_2: f32 = 14f;
+    var f0_: f32;
+    var fx: f32;
+    var fz: f32;
+    var fg: vec2<f32>;
+    var cliff: f32;
+    var shore: f32;
+    var snow: f32;
+    var ledge: f32;
+    var moss: f32;
+    var rock: f32;
+    var flat: f32;
+    var soil: f32;
+    var local: f32;
+    var path: f32;
+    var gravel: f32;
+    var grass: f32;
+    var lowland: f32;
+    var litter: f32;
+    var dpx_3: vec2<f32>;
+    var dpy_3: vec2<f32>;
+    var A_2: vec4<f32> = vec4(0f);
+    var B_2: vec4<f32> = vec4(0f);
+    var a_4: vec4<f32>;
+    var b_3: vec4<f32>;
+    var ws: f32 = 0f;
+    var w_2: f32;
+    var Nd: vec3<f32> = vec3(0f);
+    var gFar: f32;
+    var t_1: vec2<f32>;
+    var t_2: vec2<f32>;
+    var t_3: vec2<f32>;
+    var t_4: vec2<f32>;
+    var t_5: vec2<f32>;
+    var t_6: vec2<f32>;
+    var t_7: vec2<f32>;
+    var relief: f32 = 1f;
+    var bw: vec2<f32>;
+    var pos: vec3<f32>;
+    var t_8: vec2<f32>;
+    var sh: f32;
+    var rs: f32 = 0f;
+    var rw: f32 = 0f;
+    var Ns: vec3<f32>;
+    var alb: vec3<f32>;
+    var pn: vec4<f32>;
+    var fam_2: f32;
+    var clover: f32;
+    var meadow: vec3<f32>;
+    var outer: f32;
+    var lumA: f32;
+    var woods: f32;
+    var pc: vec2<f32>;
+    var pid: vec2<f32>;
+    var pf: vec2<f32>;
+    var ph: vec3<f32>;
+    var pdrift: f32;
+    var pa: f32;
+    var pq: vec2<f32>;
+    var petal: f32;
+    var farMeadow: f32;
+    var drift: f32;
+    var famF: f32;
+    var local_1: vec3<f32>;
+    var local_2: vec3<f32>;
+    var local_3: vec3<f32>;
+    var fcol: vec3<f32>;
+    var speck: f32;
+    var wet: f32;
+    var rough_4: f32;
+    var ao_2: f32;
+    var texel: f32;
+    var out: vec3<f32>;
+    var vis: f32;
+    var col_1: vec3<f32>;
+    var back_1: f32;
+
+    let _e51 = dr_valeTERRAIN_FRAG_frag_vWorld_1;
+    xz_2 = _e51.xz;
+    let _e54 = dr_valeTERRAIN_FRAG_frag_vWorld_1;
+    let _e55 = dr_valeTERRAIN_FRAG_frag_global.cameraPosition;
+    dist_2 = distance(_e54, _e55);
+    let _e58 = dr_valeTERRAIN_FRAG_frag_global.cameraPosition;
+    let _e59 = dr_valeTERRAIN_FRAG_frag_vWorld_1;
+    let _e61 = dist_2;
+    V_2 = ((_e58 - _e59) / vec3(_e61));
+    let _e65 = xz_2;
+    let _e66 = dr_valeTERRAIN_FRAG_frag_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e65);
+    cw = _e66;
+    let _e68 = cw;
+    let _e71 = xz_2;
+    let _e79 = textureSampleLevel(drTex12, drSampler12, ((_e71 / vec2(2048f)) + vec2(0.5f)), 0f);
+    if ((_e68 > 0f) && (_e79.y > 0.5f)) {
+        discard;
+    }
+    let _e84 = xz_2;
+    let _e91 = textureSample(drTex7, drSampler7, ((_e84 / vec2(16384f)) + vec2(0.5f)));
+    nm = _e91;
+    let _e93 = xz_2;
+    let _e99 = ((_e93 / vec2(16384f)) + vec2(0.5f));
+    let _e103 = vec3<f32>(_e99.x, _e99.y, 1f);
+    let _e107 = textureSample(drTex8, drSampler8, _e103.xy, i32(_e103.z));
+    aoM = _e107.x;
+    let _e110 = cw;
+    if (_e110 > 0f) {
+        {
+            let _e113 = nm;
+            let _e114 = xz_2;
+            let _e121 = textureSample(drTex6, drSampler6, ((_e114 / vec2(2048f)) + vec2(0.5f)));
+            let _e122 = cw;
+            nm = mix(_e113, _e121, vec4(_e122));
+            let _e125 = aoM;
+            let _e127 = xz_2;
+            let _e133 = ((_e127 / vec2(2048f)) + vec2(0.5f));
+            let _e137 = vec3<f32>(_e133.x, _e133.y, 0f);
+            let _e141 = textureSample(drTex8, drSampler8, _e137.xy, i32(_e137.z));
+            let _e143 = cw;
+            aoM = (_e125 * mix(1f, _e141.x, _e143));
+        }
+    }
+    let _e146 = nm;
+    nd = ((_e146.xy * 2f) - vec2(1f));
+    let _e154 = nd;
+    let _e157 = nd;
+    let _e158 = nd;
+    let _e164 = nd;
+    N_6 = normalize(vec3<f32>(_e154.x, sqrt(max((1f - dot(_e157, _e158)), 0f)), _e164.y));
+    let _e169 = dr_valeTERRAIN_FRAG_frag_vWorld_1;
+    let _e170 = dpdx(_e169);
+    let _e171 = dr_valeTERRAIN_FRAG_frag_vWorld_1;
+    let _e172 = dpdy(_e171);
+    Ng = normalize(cross(_e170, _e172));
+    let _e176 = Ng;
+    if (_e176.y < 0f) {
+        let _e180 = Ng;
+        Ng = -(_e180);
+    }
+    let _e184 = N_6;
+    let _e186 = Ng;
+    steeper = smoothstep(0.1f, 0.34f, (_e184.y - _e186.y));
+    let _e191 = N_6;
+    let _e192 = Ng;
+    let _e193 = steeper;
+    N_6 = normalize(mix(_e191, _e192, vec3(_e193)));
+    let _e198 = nm;
+    let _e201 = steeper;
+    let _e205 = Ng;
+    nm.w = mix(_e198.w, 1f, (_e201 * smoothstep(0.26f, 0.5f, (1f - _e205.y))));
+    let _e211 = nm;
+    curv = ((_e211.z * 2f) - 1f);
+    let _e218 = dr_valeTERRAIN_FRAG_frag_vWorld_1;
+    h = _e218.y;
+    let _e221 = xz_2;
+    let _e225 = textureSample(drTex11, drSampler11, (_e221 / vec2(410f)));
+    n1_2 = _e225;
+    let _e227 = xz_2;
+    let _e234 = textureSample(drTex11, drSampler11, ((_e227 / vec2(57f)) + vec2(0.31f)));
+    n2_2 = _e234;
+    let _e237 = cw;
+    let _e241 = dist_2;
+    farK = ((1f - _e237) * smoothstep(500f, 1400f, _e241));
+    let _e245 = farK;
+    if (_e245 > 0f) {
+        {
+            let _e248 = dist_2;
+            lodF = clamp(log2((_e248 / 600f)), 0f, 4f);
+            let _e258 = xz_2;
+            let _e263 = textureSampleLevel(drTex11, drSampler11, (_e258 / vec2(700f)), 0f);
+            let _e266 = xz_2;
+            let _e273 = lodF;
+            let _e274 = textureSampleLevel(drTex11, drSampler11, ((_e266 / vec2(190f)) + vec2(0.3f)), _e273);
+            f0_ = (_e263.x + (0.4f * _e274.y));
+            let _e279 = xz_2;
+            let _e280 = e_2;
+            let _e288 = textureSampleLevel(drTex11, drSampler11, ((_e279 + vec2<f32>(_e280, 0f)) / vec2(700f)), 0f);
+            let _e291 = xz_2;
+            let _e292 = e_2;
+            let _e302 = lodF;
+            let _e303 = textureSampleLevel(drTex11, drSampler11, (((_e291 + vec2<f32>(_e292, 0f)) / vec2(190f)) + vec2(0.3f)), _e302);
+            fx = (_e288.x + (0.4f * _e303.y));
+            let _e308 = xz_2;
+            let _e310 = e_2;
+            let _e317 = textureSampleLevel(drTex11, drSampler11, ((_e308 + vec2<f32>(0f, _e310)) / vec2(700f)), 0f);
+            let _e320 = xz_2;
+            let _e322 = e_2;
+            let _e331 = lodF;
+            let _e332 = textureSampleLevel(drTex11, drSampler11, (((_e320 + vec2<f32>(0f, _e322)) / vec2(190f)) + vec2(0.3f)), _e331);
+            fz = (_e317.x + (0.4f * _e332.y));
+            let _e337 = fx;
+            let _e338 = f0_;
+            let _e340 = fz;
+            let _e341 = f0_;
+            let _e345 = e_2;
+            fg = (vec2<f32>((_e337 - _e338), (_e340 - _e341)) * (150f / _e345));
+            let _e349 = N_6;
+            let _e350 = fg;
+            let _e354 = fg;
+            let _e358 = farK;
+            let _e365 = N_6;
+            N_6 = normalize((_e349 + ((vec3<f32>(-(_e350.x), 0f, -(_e354.y)) * _e358) * (0.35f + (0.65f * smoothstep(0.02f, 0.3f, (1f - _e365.y)))))));
+        }
+    }
+    let _e376 = nm;
+    let _e378 = n2_2;
+    cliff = smoothstep(0.3f, 0.7f, (_e376.w + ((_e378.x - 0.5f) * 0.35f)));
+    let _e390 = h;
+    let _e391 = n2_2;
+    let _e399 = cliff;
+    shore = ((1f - smoothstep(0.5f, 2.6f, (_e390 + (_e391.y * 1.6f)))) * (1f - _e399));
+    let _e405 = h;
+    let _e406 = n1_2;
+    let _e414 = cliff;
+    snow = (smoothstep(1000f, 1450f, (_e405 + (_e406.x * 520f))) * (1f - (0.75f * _e414)));
+    let _e421 = N_6;
+    let _e423 = n2_2;
+    ledge = smoothstep(0.5f, 0.85f, (_e421.y + ((_e423.z - 0.5f) * 0.3f)));
+    let _e432 = cliff;
+    let _e433 = ledge;
+    let _e437 = n1_2;
+    let _e439 = n2_2;
+    moss = ((_e432 * _e433) * smoothstep(0.35f, 0.6f, (_e437.y + (_e439.w * 0.3f))));
+    let _e447 = cliff;
+    let _e449 = moss;
+    rock = (_e447 * (1f - _e449));
+    let _e454 = cliff;
+    let _e457 = shore;
+    flat = ((1f - _e454) * (1f - _e457));
+    let _e461 = flat;
+    let _e465 = N_6;
+    let _e471 = curv;
+    let _e478 = n2_2;
+    soil = (_e461 * clamp(((smoothstep(0.1f, 0.26f, (1f - _e465.y)) + (smoothstep(0.25f, 0.7f, _e471) * 0.7f)) + (smoothstep(0.66f, 0.8f, _e478.x) * 0.5f)), 0f, 1f));
+    let _e489 = cw;
+    if (_e489 > 0f) {
+        let _e492 = xz_2;
+        let _e499 = textureSample(drTex12, drSampler12, ((_e492 / vec2(2048f)) + vec2(0.5f)));
+        let _e501 = cw;
+        let _e504 = cliff;
+        local = ((_e499.x * _e501) * (1f - _e504));
+    } else {
+        local = 0f;
+    }
+    let _e509 = local;
+    path = _e509;
+    let _e511 = soil;
+    let _e512 = path;
+    let _e513 = flat;
+    soil = max(_e511, ((_e512 * _e513) * 0.75f));
+    let _e518 = path;
+    let _e519 = flat;
+    let _e525 = n2_2;
+    gravel = (((_e518 * _e519) * 0.6f) * smoothstep(0.35f, 0.7f, _e525.y));
+    let _e530 = soil;
+    let _e531 = soil;
+    let _e532 = gravel;
+    soil = (_e530 - min(_e531, _e532));
+    let _e535 = flat;
+    let _e536 = soil;
+    let _e538 = gravel;
+    grass = ((_e535 - _e536) - _e538);
+    let _e544 = h;
+    lowland = (1f - smoothstep(26f, 60f, _e544));
+    let _e548 = grass;
+    let _e551 = n1_2;
+    let _e555 = lowland;
+    litter = (((_e548 * smoothstep(0.5f, 0.7f, _e551.z)) * _e555) * 0.8f);
+    let _e560 = grass;
+    let _e561 = litter;
+    grass = (_e560 - _e561);
+    let _e563 = xz_2;
+    let _e564 = dpdx(_e563);
+    dpx_3 = _e564;
+    let _e566 = xz_2;
+    let _e567 = dpdy(_e566);
+    dpy_3 = _e567;
+    let _e585 = dist_2;
+    gFar = smoothstep(18f, 70f, _e585);
+    let _e588 = grass;
+    let _e590 = gFar;
+    if ((_e588 * (1f - _e590)) > 0.004f) {
+        {
+            let _e596 = xz_2;
+            let _e597 = dpx_3;
+            let _e598 = dpy_3;
+            dr_valeTERRAIN_FRAG_frag_layerAt(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, 0f, _e596, _e597, _e598, 2.6f, (&a_4), (&b_3));
+            let _e604 = grass;
+            let _e606 = gFar;
+            let _e610 = a_4;
+            w_2 = ((_e604 * (1f - _e606)) * (0.3f + _e610.w));
+            let _e614 = A_2;
+            let _e615 = a_4;
+            let _e616 = w_2;
+            A_2 = (_e614 + (_e615 * _e616));
+            let _e619 = B_2;
+            let _e620 = b_3;
+            let _e621 = w_2;
+            B_2 = (_e619 + (_e620 * _e621));
+            let _e624 = ws;
+            let _e625 = w_2;
+            ws = (_e624 + _e625);
+            let _e627 = b_3;
+            t_1 = ((_e627.xy * 2f) - vec2(1f));
+            let _e635 = Nd;
+            let _e636 = w_2;
+            let _e637 = t_1;
+            let _e640 = t_1;
+            Nd = (_e635 + (_e636 * vec3<f32>(_e637.x, 0f, _e640.y)));
+        }
+    }
+    let _e645 = grass;
+    let _e646 = gFar;
+    if ((_e645 * _e646) > 0.004f) {
+        {
+            let _e651 = xz_2;
+            let _e652 = dpx_3;
+            let _e653 = dpy_3;
+            dr_valeTERRAIN_FRAG_frag_layerAt(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, 8f, _e651, _e652, _e653, 46f, (&a_4), (&b_3));
+            let _e659 = grass;
+            let _e660 = gFar;
+            let _e663 = a_4;
+            w_2 = ((_e659 * _e660) * (0.3f + _e663.w));
+            let _e667 = A_2;
+            let _e668 = a_4;
+            let _e669 = w_2;
+            A_2 = (_e667 + (_e668 * _e669));
+            let _e672 = B_2;
+            let _e673 = b_3;
+            let _e674 = w_2;
+            B_2 = (_e672 + (_e673 * _e674));
+            let _e677 = ws;
+            let _e678 = w_2;
+            ws = (_e677 + _e678);
+            let _e680 = b_3;
+            t_2 = ((_e680.xy * 2f) - vec2(1f));
+            let _e688 = Nd;
+            let _e689 = w_2;
+            let _e690 = t_2;
+            let _e693 = t_2;
+            Nd = (_e688 + (_e689 * vec3<f32>(_e690.x, 0f, _e693.y)));
+        }
+    }
+    let _e698 = soil;
+    if (_e698 > 0.004f) {
+        {
+            let _e702 = xz_2;
+            let _e703 = dpx_3;
+            let _e704 = dpy_3;
+            dr_valeTERRAIN_FRAG_frag_layerAt(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, 1f, _e702, _e703, _e704, 3.2f, (&a_4), (&b_3));
+            let _e710 = soil;
+            let _e712 = a_4;
+            w_2 = (_e710 * (0.3f + _e712.w));
+            let _e716 = A_2;
+            let _e717 = a_4;
+            let _e718 = w_2;
+            A_2 = (_e716 + (_e717 * _e718));
+            let _e721 = B_2;
+            let _e722 = b_3;
+            let _e723 = w_2;
+            B_2 = (_e721 + (_e722 * _e723));
+            let _e726 = ws;
+            let _e727 = w_2;
+            ws = (_e726 + _e727);
+            let _e729 = b_3;
+            t_3 = ((_e729.xy * 2f) - vec2(1f));
+            let _e737 = Nd;
+            let _e738 = w_2;
+            let _e739 = t_3;
+            let _e742 = t_3;
+            Nd = (_e737 + (_e738 * vec3<f32>(_e739.x, 0f, _e742.y)));
+        }
+    }
+    let _e747 = shore;
+    let _e748 = gravel;
+    if ((_e747 + _e748) > 0.004f) {
+        {
+            let _e753 = xz_2;
+            let _e754 = dpx_3;
+            let _e755 = dpy_3;
+            dr_valeTERRAIN_FRAG_frag_layerAt(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, 4f, _e753, _e754, _e755, 2.2f, (&a_4), (&b_3));
+            let _e761 = shore;
+            let _e762 = gravel;
+            let _e764 = a_4;
+            w_2 = (_e761 + (_e762 * (0.3f + _e764.w)));
+            let _e769 = A_2;
+            let _e770 = a_4;
+            let _e771 = w_2;
+            A_2 = (_e769 + (_e770 * _e771));
+            let _e774 = B_2;
+            let _e775 = b_3;
+            let _e776 = w_2;
+            B_2 = (_e774 + (_e775 * _e776));
+            let _e779 = ws;
+            let _e780 = w_2;
+            ws = (_e779 + _e780);
+            let _e782 = b_3;
+            t_4 = ((_e782.xy * 2f) - vec2(1f));
+            let _e790 = Nd;
+            let _e791 = w_2;
+            let _e792 = t_4;
+            let _e795 = t_4;
+            Nd = (_e790 + (_e791 * vec3<f32>(_e792.x, 0f, _e795.y)));
+        }
+    }
+    let _e800 = moss;
+    if (_e800 > 0.004f) {
+        {
+            let _e804 = xz_2;
+            let _e805 = dpx_3;
+            let _e806 = dpy_3;
+            dr_valeTERRAIN_FRAG_frag_layerAt(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, 3f, _e804, _e805, _e806, 3.4f, (&a_4), (&b_3));
+            let _e812 = moss;
+            let _e814 = a_4;
+            w_2 = (_e812 * (0.3f + _e814.w));
+            let _e818 = A_2;
+            let _e819 = a_4;
+            let _e820 = w_2;
+            A_2 = (_e818 + (_e819 * _e820));
+            let _e823 = B_2;
+            let _e824 = b_3;
+            let _e825 = w_2;
+            B_2 = (_e823 + (_e824 * _e825));
+            let _e828 = ws;
+            let _e829 = w_2;
+            ws = (_e828 + _e829);
+            let _e831 = b_3;
+            t_5 = ((_e831.xy * 2f) - vec2(1f));
+            let _e839 = Nd;
+            let _e840 = w_2;
+            let _e841 = t_5;
+            let _e844 = t_5;
+            Nd = (_e839 + (_e840 * vec3<f32>(_e841.x, 0f, _e844.y)));
+        }
+    }
+    let _e849 = litter;
+    if (_e849 > 0.004f) {
+        {
+            let _e853 = xz_2;
+            let _e854 = dpx_3;
+            let _e855 = dpy_3;
+            dr_valeTERRAIN_FRAG_frag_layerAt(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, 5f, _e853, _e854, _e855, 2.8f, (&a_4), (&b_3));
+            let _e861 = litter;
+            let _e863 = a_4;
+            w_2 = (_e861 * (0.3f + _e863.w));
+            let _e867 = A_2;
+            let _e868 = a_4;
+            let _e869 = w_2;
+            A_2 = (_e867 + (_e868 * _e869));
+            let _e872 = B_2;
+            let _e873 = b_3;
+            let _e874 = w_2;
+            B_2 = (_e872 + (_e873 * _e874));
+            let _e877 = ws;
+            let _e878 = w_2;
+            ws = (_e877 + _e878);
+            let _e880 = b_3;
+            t_6 = ((_e880.xy * 2f) - vec2(1f));
+            let _e888 = Nd;
+            let _e889 = w_2;
+            let _e890 = t_6;
+            let _e893 = t_6;
+            Nd = (_e888 + (_e889 * vec3<f32>(_e890.x, 0f, _e893.y)));
+        }
+    }
+    let _e898 = snow;
+    let _e900 = cliff;
+    if ((_e898 * (1f - _e900)) > 0.004f) {
+        {
+            let _e906 = xz_2;
+            let _e907 = dpx_3;
+            let _e908 = dpy_3;
+            dr_valeTERRAIN_FRAG_frag_layerAt(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, 6f, _e906, _e907, _e908, 6f, (&a_4), (&b_3));
+            let _e914 = snow;
+            let _e916 = cliff;
+            let _e920 = a_4;
+            w_2 = ((_e914 * (1f - _e916)) * (0.3f + _e920.w));
+            let _e924 = A_2;
+            let _e925 = a_4;
+            let _e926 = w_2;
+            A_2 = (_e924 + (_e925 * _e926));
+            let _e929 = B_2;
+            let _e930 = b_3;
+            let _e931 = w_2;
+            B_2 = (_e929 + (_e930 * _e931));
+            let _e934 = ws;
+            let _e935 = w_2;
+            ws = (_e934 + _e935);
+            let _e937 = b_3;
+            t_7 = ((_e937.xy * 2f) - vec2(1f));
+            let _e945 = Nd;
+            let _e946 = w_2;
+            let _e947 = t_7;
+            let _e950 = t_7;
+            Nd = (_e945 + (_e946 * vec3<f32>(_e947.x, 0f, _e950.y)));
+        }
+    }
+    let _e957 = rock;
+    if (_e957 > 0.004f) {
+        {
+            let _e960 = N_6;
+            bw = pow((abs(_e960.xz) + vec2(0.0001f)), vec2(6f));
+            let _e970 = bw;
+            let _e971 = bw;
+            let _e973 = bw;
+            bw = (_e970 / vec2((_e971.x + _e973.y)));
+            let _e978 = dr_valeTERRAIN_FRAG_frag_vWorld_1;
+            let _e979 = n1_2;
+            let _e984 = n1_2;
+            pos = (_e978 + vec3<f32>((_e979.w * 9f), 0f, (_e984.x * 9f)));
+            let _e997 = bw;
+            if (_e997.x > 0.03f) {
+                {
+                    let _e1001 = pos;
+                    let _e1003 = dist_2;
+                    let _e1004 = dr_valeTERRAIN_FRAG_frag_global.uSunDir;
+                    let _e1006 = dr_valeTERRAIN_FRAG_frag_global.uSunDir;
+                    let _e1008 = N_6;
+                    dr_valeTERRAIN_FRAG_frag_rockSample(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e1001.zy, _e1003, _e1004.zy, (_e1006.x * sign(_e1008.x)), (&a_4), (&b_3), (&t_8), (&sh));
+                    let _e1020 = rock;
+                    let _e1021 = bw;
+                    let _e1025 = a_4;
+                    w_2 = ((_e1020 * _e1021.x) * (0.3f + _e1025.w));
+                    let _e1029 = A_2;
+                    let _e1030 = a_4;
+                    let _e1031 = w_2;
+                    A_2 = (_e1029 + (_e1030 * _e1031));
+                    let _e1034 = B_2;
+                    let _e1035 = b_3;
+                    let _e1036 = w_2;
+                    B_2 = (_e1034 + (_e1035 * _e1036));
+                    let _e1039 = ws;
+                    let _e1040 = w_2;
+                    ws = (_e1039 + _e1040);
+                    let _e1042 = Nd;
+                    let _e1043 = w_2;
+                    let _e1047 = t_8;
+                    let _e1049 = t_8;
+                    Nd = (_e1042 + ((_e1043 * 1.5f) * vec3<f32>(0f, _e1047.y, _e1049.x)));
+                    let _e1054 = rs;
+                    let _e1055 = sh;
+                    let _e1056 = w_2;
+                    rs = (_e1054 + (_e1055 * _e1056));
+                    let _e1059 = rw;
+                    let _e1060 = w_2;
+                    rw = (_e1059 + _e1060);
+                }
+            }
+            let _e1062 = bw;
+            if (_e1062.y > 0.03f) {
+                {
+                    let _e1066 = pos;
+                    let _e1068 = dist_2;
+                    let _e1069 = dr_valeTERRAIN_FRAG_frag_global.uSunDir;
+                    let _e1071 = dr_valeTERRAIN_FRAG_frag_global.uSunDir;
+                    let _e1073 = N_6;
+                    dr_valeTERRAIN_FRAG_frag_rockSample(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e1066.xy, _e1068, _e1069.xy, (_e1071.z * sign(_e1073.z)), (&a_4), (&b_3), (&t_8), (&sh));
+                    let _e1085 = rock;
+                    let _e1086 = bw;
+                    let _e1090 = a_4;
+                    w_2 = ((_e1085 * _e1086.y) * (0.3f + _e1090.w));
+                    let _e1094 = A_2;
+                    let _e1095 = a_4;
+                    let _e1096 = w_2;
+                    A_2 = (_e1094 + (_e1095 * _e1096));
+                    let _e1099 = B_2;
+                    let _e1100 = b_3;
+                    let _e1101 = w_2;
+                    B_2 = (_e1099 + (_e1100 * _e1101));
+                    let _e1104 = ws;
+                    let _e1105 = w_2;
+                    ws = (_e1104 + _e1105);
+                    let _e1107 = Nd;
+                    let _e1108 = w_2;
+                    let _e1111 = t_8;
+                    let _e1113 = t_8;
+                    Nd = (_e1107 + ((_e1108 * 1.5f) * vec3<f32>(_e1111.x, _e1113.y, 0f)));
+                    let _e1119 = rs;
+                    let _e1120 = sh;
+                    let _e1121 = w_2;
+                    rs = (_e1119 + (_e1120 * _e1121));
+                    let _e1124 = rw;
+                    let _e1125 = w_2;
+                    rw = (_e1124 + _e1125);
+                }
+            }
+            let _e1128 = rs;
+            let _e1129 = rw;
+            let _e1133 = rw;
+            let _e1134 = ws;
+            relief = mix(1f, (_e1128 / max(_e1129, 0.0001f)), clamp((_e1133 / max(_e1134, 0.0001f)), 0f, 1f));
+        }
+    }
+    let _e1142 = A_2;
+    let _e1143 = ws;
+    A_2 = (_e1142 / vec4(max(_e1143, 0.0001f)));
+    let _e1148 = B_2;
+    let _e1149 = ws;
+    B_2 = (_e1148 / vec4(max(_e1149, 0.0001f)));
+    let _e1154 = Nd;
+    let _e1155 = ws;
+    Nd = (_e1154 / vec3(max(_e1155, 0.0001f)));
+    let _e1160 = N_6;
+    let _e1161 = Nd;
+    Ns = normalize((_e1160 + (_e1161 * 0.9f)));
+    let _e1167 = A_2;
+    alb = _e1167.xyz;
+    let _e1170 = alb;
+    let _e1179 = n1_2;
+    let _e1185 = n2_2;
+    alb = (_e1170 * (mix(vec3<f32>(0.82f, 0.9f, 0.8f), vec3<f32>(1.16f, 1.08f, 0.94f), vec3(_e1179.x)) * (0.86f + (0.28f * _e1185.w))));
+    let _e1191 = xz_2;
+    let _e1198 = textureSample(drTex11, drSampler11, ((_e1191 / vec2(13f)) + vec2(0.7f)));
+    pn = _e1198;
+    let _e1200 = n1_2;
+    let _e1201 = n2_2;
+    let _e1202 = pn;
+    let _e1204 = dr_valeTERRAIN_FRAG_frag_meadowFamily(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e1200, _e1201, _e1202.x);
+    fam_2 = _e1204;
+    let _e1206 = pn;
+    let _e1208 = dr_valeTERRAIN_FRAG_frag_meadowClover(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e1206.y);
+    clover = _e1208;
+    let _e1210 = fam_2;
+    let _e1213 = dr_valeTERRAIN_FRAG_frag_meadowTip(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e1210, vec2(0.5f));
+    let _e1222 = n1_2;
+    meadow = (_e1213 * mix(vec3<f32>(0.82f, 0.9f, 0.8f), vec3<f32>(1.16f, 1.08f, 0.94f), vec3(_e1222.x)));
+    let _e1228 = meadow;
+    let _e1229 = meadow;
+    let _e1235 = clover;
+    let _e1238 = pn;
+    let _e1240 = n2_2;
+    let _e1242 = dr_valeTERRAIN_FRAG_frag_meadowShade(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e1238.z, _e1240.y);
+    meadow = (mix(_e1228, (_e1229 * vec3<f32>(0.62f, 0.92f, 0.78f)), vec3(_e1235)) * _e1242);
+    let _e1244 = alb;
+    let _e1245 = meadow;
+    let _e1248 = A_2;
+    let _e1258 = grass;
+    alb = mix(_e1244, (_e1245 * (0.34f + (3.4f * dot(_e1248.xyz, vec3<f32>(0.3f, 0.6f, 0.1f))))), vec3((_e1258 * 0.9f)));
+    let _e1264 = cw;
+    outer = (1f - _e1264);
+    let _e1267 = A_2;
+    lumA = dot(_e1267.xyz, vec3<f32>(0.3f, 0.6f, 0.1f));
+    let _e1275 = alb;
+    let _e1282 = lumA;
+    let _e1286 = outer;
+    let _e1289 = h;
+    let _e1292 = grass;
+    alb = mix(_e1275, (vec3<f32>(0.2f, 0.18f, 0.095f) * (0.6f + (2f * _e1282))), vec3((((_e1286 * smoothstep(250f, 900f, _e1289)) * _e1292) * 0.6f)));
+    let _e1298 = outer;
+    let _e1299 = grass;
+    let _e1303 = n2_2;
+    let _e1305 = n1_2;
+    let _e1316 = h;
+    let _e1322 = h;
+    woods = ((((_e1298 * _e1299) * smoothstep(0.5f, 0.62f, (_e1303.z + ((_e1305.y - 0.5f) * 0.4f)))) * smoothstep(60f, 250f, _e1316)) * (1f - smoothstep(800f, 1200f, _e1322)));
+    let _e1327 = alb;
+    let _e1334 = lumA;
+    let _e1338 = woods;
+    alb = mix(_e1327, (vec3<f32>(0.028f, 0.05f, 0.024f) * (0.7f + (1.5f * _e1334))), vec3((_e1338 * 0.8f)));
+    let _e1343 = alb;
+    let _e1350 = A_2;
+    let _e1360 = path;
+    let _e1361 = flat;
+    alb = mix(_e1343, (vec3<f32>(0.44f, 0.34f, 0.215f) * (0.55f + (1.9f * dot(_e1350.xyz, vec3<f32>(0.3f, 0.6f, 0.1f))))), vec3(((_e1360 * _e1361) * 0.62f)));
+    let _e1367 = dist_2;
+    let _e1370 = path;
+    if ((_e1367 < 30f) && (_e1370 > 0.05f)) {
+        {
+            let _e1374 = xz_2;
+            pc = (_e1374 * 5.5f);
+            let _e1378 = pc;
+            pid = floor(_e1378);
+            let _e1381 = pc;
+            pf = (fract(_e1381) - vec2(0.5f));
+            let _e1387 = pid;
+            let _e1388 = dr_valeTERRAIN_FRAG_frag_hash32_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e1387);
+            ph = _e1388;
+            let _e1392 = xz_2;
+            let _e1397 = textureSampleLevel(drTex11, drSampler11, (_e1392 / vec2(37f)), 0f);
+            pdrift = ((smoothstep(0.5f, 0.72f, _e1397.z) * 0.6f) + 0.04f);
+            let _e1405 = ph;
+            pa = (_e1405.z * 6.2832f);
+            let _e1410 = pa;
+            let _e1412 = pa;
+            let _e1415 = pa;
+            let _e1417 = pa;
+            let _e1422 = pf;
+            let _e1423 = ph;
+            pq = (mat2x2<f32>(vec2<f32>(cos(_e1410), -(sin(_e1412))), vec2<f32>(sin(_e1415), cos(_e1417))) * (_e1422 - ((_e1423.xy - vec2(0.5f)) * 0.6f)));
+            let _e1434 = pq;
+            pq.x = (_e1434.x * 1.75f);
+            let _e1441 = pq;
+            let _e1445 = pid;
+            let _e1449 = dr_valeTERRAIN_FRAG_frag_hash12_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, (_e1445 + vec2(7.3f)));
+            let _e1450 = pdrift;
+            let _e1456 = dist_2;
+            let _e1460 = path;
+            petal = ((((1f - smoothstep(0.1f, 0.13f, length(_e1441))) * step(_e1449, _e1450)) * (1f - smoothstep(20f, 30f, _e1456))) * _e1460);
+            let _e1463 = alb;
+            let _e1472 = ph;
+            let _e1476 = petal;
+            alb = mix(_e1463, mix(vec3<f32>(0.86f, 0.5f, 0.58f), vec3<f32>(0.93f, 0.8f, 0.82f), vec3(_e1472.x)), vec3((_e1476 * 0.9f)));
+        }
+    }
+    let _e1481 = grass;
+    let _e1482 = gFar;
+    farMeadow = (_e1481 * _e1482);
+    let _e1487 = xz_2;
+    let _e1494 = textureSample(drTex11, drSampler11, ((_e1487 / vec2(73f)) + vec2(0.6f)));
+    drift = smoothstep(0.5f, 0.68f, _e1494.z);
+    let _e1498 = xz_2;
+    let _e1505 = textureSample(drTex11, drSampler11, ((_e1498 / vec2(131f)) + vec2(0.2f)));
+    famF = fract((_e1505.y * 3.7f));
+    let _e1511 = famF;
+    if (_e1511 < 0.34f) {
+        local_3 = vec3<f32>(0.4f, 0.29f, 0.72f);
+    } else {
+        let _e1518 = famF;
+        if (_e1518 < 0.6f) {
+            local_2 = vec3<f32>(0.78f, 0.2f, 0.2f);
+        } else {
+            let _e1525 = famF;
+            if (_e1525 < 0.82f) {
+                local_1 = vec3<f32>(0.86f, 0.86f, 0.8f);
+            } else {
+                local_1 = vec3<f32>(0.92f, 0.68f, 0.14f);
+            }
+            let _e1537 = local_1;
+            local_2 = _e1537;
+        }
+        let _e1539 = local_2;
+        local_3 = _e1539;
+    }
+    let _e1541 = local_3;
+    fcol = _e1541;
+    let _e1545 = xz_2;
+    let _e1552 = textureSample(drTex11, drSampler11, ((_e1545 / vec2(5.3f)) + vec2(0.13f)));
+    speck = smoothstep(0.42f, 0.7f, _e1552.x);
+    let _e1556 = alb;
+    let _e1557 = fcol;
+    let _e1560 = drift;
+    let _e1561 = speck;
+    let _e1565 = farMeadow;
+    alb = mix(_e1556, (_e1557 * 0.55f), vec3((((_e1560 * _e1561) * 0.34f) * _e1565)));
+    let _e1569 = alb;
+    let _e1571 = rock;
+    let _e1576 = xz_2;
+    let _e1581 = h;
+    let _e1585 = textureSample(drTex11, drSampler11, vec2<f32>(dot(_e1576, vec2<f32>(0.021f, 0.017f)), (_e1581 * 0.0016f)));
+    alb = (_e1569 * (1f - ((_e1571 * 0.3f) * smoothstep(0.5f, 0.75f, _e1585.y))));
+    let _e1595 = h;
+    wet = (1f - smoothstep(-0.1f, 0.9f, _e1595));
+    let _e1599 = alb;
+    let _e1602 = wet;
+    alb = (_e1599 * mix(1f, 0.55f, _e1602));
+    let _e1605 = B_2;
+    let _e1608 = wet;
+    rough_4 = mix(_e1605.z, 0.28f, _e1608);
+    let _e1611 = alb;
+    let _e1616 = snow;
+    let _e1617 = cliff;
+    alb = mix(_e1611, vec3<f32>(0.9f, 0.93f, 0.98f), vec3(((_e1616 * _e1617) * 0.5f)));
+    let _e1623 = B_2;
+    let _e1627 = aoM;
+    let _e1633 = curv;
+    ao_2 = ((_e1623.w * (0.25f + (0.75f * _e1627))) * (1f - (0.3f * clamp((_e1633 * 1.5f), 0f, 1f))));
+    let _e1649 = cw;
+    texel = mix(8f, 1f, _e1649);
+    let _e1652 = N_6;
+    let _e1655 = N_6;
+    let _e1659 = texel;
+    let _e1664 = N_6;
+    let _e1669 = N_6;
+    out = (vec3<f32>(_e1652.x, 0f, _e1655.z) * (((1.5f * _e1659) * smoothstep(0.3f, 0.7f, (1f - _e1664.y))) / max(length(_e1669.xz), 0.001f)));
+    let _e1677 = dr_valeTERRAIN_FRAG_frag_vWorld_1;
+    let _e1678 = N_6;
+    let _e1682 = out;
+    let _e1684 = dr_valeTERRAIN_FRAG_frag_global.uSunDir;
+    let _e1688 = dr_valeTERRAIN_FRAG_frag_sunVisibility(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, (((_e1677 + (_e1678 * 0.35f)) + _e1682) + (_e1684 * 0.25f)));
+    let _e1689 = relief;
+    vis = (_e1688 * _e1689);
+    let _e1692 = alb;
+    let _e1693 = rough_4;
+    let _e1695 = Ns;
+    let _e1696 = V_2;
+    let _e1697 = vis;
+    let _e1698 = ao_2;
+    let _e1700 = dr_valeTERRAIN_FRAG_frag_shadeSurface(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e1692, _e1693, 0f, _e1695, _e1696, _e1697, _e1698, 0f);
+    col_1 = _e1700;
+    let _e1702 = farMeadow;
+    if (_e1702 > 0f) {
+        {
+            let _e1705 = V_2;
+            let _e1707 = dr_valeTERRAIN_FRAG_frag_global.uSunDir;
+            back_1 = pow(clamp(dot(-(_e1705), _e1707), 0f, 1f), 2f);
+            let _e1715 = col_1;
+            let _e1716 = alb;
+            let _e1717 = dr_valeTERRAIN_FRAG_frag_global.uSunColor;
+            let _e1720 = vis;
+            let _e1724 = back_1;
+            let _e1728 = farMeadow;
+            let _e1730 = ao_2;
+            col_1 = (_e1715 + ((_e1716 * _e1717) * ((((0.3183f * _e1720) * (0.16f + (0.6f * _e1724))) * _e1728) * _e1730)));
+        }
+    }
+    let _e1734 = cw;
+    if (_e1734 > 0f) {
+        let _e1737 = col_1;
+        let _e1738 = alb;
+        let _e1739 = dr_valeTERRAIN_FRAG_frag_vWorld_1;
+        let _e1740 = Ns;
+        let _e1741 = dr_valeTERRAIN_FRAG_frag_lampLight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, _e1739, _e1740);
+        let _e1743 = ao_2;
+        col_1 = (_e1737 + ((_e1738 * _e1741) * _e1743));
+    }
+    let _e1746 = col_1;
+    dr_valeTERRAIN_FRAG_frag_drColor = vec4<f32>(_e1746.x, _e1746.y, _e1746.z, 1f);
+    return;
+}
+
+fn dr_valeTERRAIN_FRAG_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, drWindowXY: vec2<f32>, vWorld: vec3<f32>) -> dr_valeTERRAIN_FRAG_frag_FragmentOutput {
+    dr_valeTERRAIN_FRAG_frag_drWindowXY_1 = drWindowXY;
+    dr_valeTERRAIN_FRAG_frag_vWorld_1 = vWorld;
+    dr_valeTERRAIN_FRAG_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12);
+    let _e91 = dr_valeTERRAIN_FRAG_frag_drColor;
+    return dr_valeTERRAIN_FRAG_frag_FragmentOutput(_e91);
+}
+`},TERRAIN_VERT:{uniforms:[{name:"uLodCam",type:"vec3"},{name:"uLodBase",type:"float"},{name:"viewMatrix",type:"mat4"},{name:"projectionMatrix",type:"mat4"}],textures:[{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"}],inputs:[{name:"iNode",type:"vec4"},{name:"position",type:"vec3"}],outputs:[{name:"vWorld",type:"vec3",read:"dr_valeTERRAIN_VERT_vertResult.dr_valeTERRAIN_VERT_vert_vWorld"}],wgsl:`fn dr_valeTERRAIN_VERT_vert(arg_uLodCam: vec3f, arg_uLodBase: f32, arg_viewMatrix: mat4x4f, arg_projectionMatrix: mat4x4f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, in_iNode: vec4f, in_position: vec3f) -> vec4f {
+dr_valeTERRAIN_VERT_vert_global = dr_valeTERRAIN_VERT_vert_DrInputs(arg_uLodCam, arg_uLodBase, arg_viewMatrix, arg_projectionMatrix);
+dr_valeTERRAIN_VERT_vertResult = dr_valeTERRAIN_VERT_vert_main(drTex0, drSampler0, drTex1, drSampler1, in_iNode, in_position);
+return dr_valeTERRAIN_VERT_vertResult.dr_valeTERRAIN_VERT_vert_gl_Position;
+}
+var<private> dr_valeTERRAIN_VERT_vertResult: dr_valeTERRAIN_VERT_vert_VertexOutput;
+struct dr_valeTERRAIN_VERT_vert_DrInputs {
+    uLodCam: vec3<f32>,
+    uLodBase: f32,
+    viewMatrix: mat4x4<f32>,
+    projectionMatrix: mat4x4<f32>,
+}
+
+struct dr_valeTERRAIN_VERT_vert_VertexOutput {
+    dr_valeTERRAIN_VERT_vert_vWorld: vec3<f32>,
+    dr_valeTERRAIN_VERT_vert_gl_Position: vec4<f32>,
+}
+
+const dr_valeTERRAIN_VERT_vert_CORE_SIZE: f32 = 2048f;
+const dr_valeTERRAIN_VERT_vert_REGION_SIZE: f32 = 16384f;
+
+var<private> dr_valeTERRAIN_VERT_vert_iNode_1: vec4<f32>;
+var<private> dr_valeTERRAIN_VERT_vert_position_1: vec3<f32>;
+var<private> dr_valeTERRAIN_VERT_vert_vWorld: vec3<f32>;
+var<private> dr_valeTERRAIN_VERT_vert_global: dr_valeTERRAIN_VERT_vert_DrInputs;
+
+
+
+
+var<private> dr_valeTERRAIN_VERT_vert_gl_Position: vec4<f32>;
+
+fn dr_valeTERRAIN_VERT_vert_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e: vec2<f32>;
+
+    xz_1 = xz;
+    let _e19 = xz_1;
+    e = (abs(_e19) / vec2(1024f));
+    let _e30 = e;
+    let _e32 = e;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e30.x, _e32.y)));
+}
+
+fn dr_valeTERRAIN_VERT_vert_terrainHeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, xz_2: vec2<f32>) -> f32 {
+    var xz_3: vec2<f32>;
+    var h: f32;
+    var w: f32;
+
+    xz_3 = xz_2;
+    let _e19 = xz_3;
+    let _e27 = textureSampleLevel(drTex1, drSampler1, ((_e19 / vec2(16384f)) + vec2(0.5f)), 0f);
+    h = _e27.x;
+    let _e30 = xz_3;
+    let _e31 = dr_valeTERRAIN_VERT_vert_coreWeight(drTex0, drSampler0, drTex1, drSampler1, _e30);
+    w = _e31;
+    let _e33 = w;
+    if (_e33 > 0f) {
+        let _e36 = h;
+        let _e37 = xz_3;
+        let _e45 = textureSampleLevel(drTex0, drSampler0, ((_e37 / vec2(2048f)) + vec2(0.5f)), 0f);
+        let _e47 = w;
+        h = mix(_e36, _e45.x, _e47);
+    }
+    let _e49 = h;
+    return _e49;
+}
+
+fn dr_valeTERRAIN_VERT_vert_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler) {
+    var cell: f32;
+    var g: vec2<f32>;
+    var xz_4: vec2<f32>;
+    var h_1: f32;
+    var rEnd: f32;
+    var k: f32;
+
+    let _e17 = dr_valeTERRAIN_VERT_vert_iNode_1;
+    cell = (_e17.z / 8f);
+    let _e22 = dr_valeTERRAIN_VERT_vert_position_1;
+    g = _e22.xy;
+    let _e25 = dr_valeTERRAIN_VERT_vert_iNode_1;
+    let _e27 = g;
+    let _e28 = cell;
+    xz_4 = (_e25.xy + (_e27 * _e28));
+    let _e32 = xz_4;
+    let _e33 = dr_valeTERRAIN_VERT_vert_terrainHeight(drTex0, drSampler0, drTex1, drSampler1, _e32);
+    h_1 = _e33;
+    let _e35 = dr_valeTERRAIN_VERT_vert_global.uLodBase;
+    let _e36 = dr_valeTERRAIN_VERT_vert_iNode_1;
+    rEnd = (_e35 * exp2(_e36.w));
+    let _e41 = xz_4;
+    let _e43 = h_1;
+    let _e44 = xz_4;
+    let _e47 = dr_valeTERRAIN_VERT_vert_global.uLodCam;
+    let _e49 = rEnd;
+    let _e53 = rEnd;
+    k = clamp(((distance(vec3<f32>(_e41.x, _e43, _e44.y), _e47) - (_e49 * 0.82f)) / (_e53 * 0.16f)), 0f, 1f);
+    let _e61 = xz_4;
+    let _e62 = g;
+    let _e68 = cell;
+    let _e70 = k;
+    xz_4 = (_e61 - (((fract((_e62 * 0.5f)) * 2f) * _e68) * _e70));
+    let _e73 = xz_4;
+    let _e74 = dr_valeTERRAIN_VERT_vert_terrainHeight(drTex0, drSampler0, drTex1, drSampler1, _e73);
+    h_1 = _e74;
+    let _e75 = xz_4;
+    let _e77 = h_1;
+    let _e78 = xz_4;
+    dr_valeTERRAIN_VERT_vert_vWorld = vec3<f32>(_e75.x, _e77, _e78.y);
+    let _e82 = dr_valeTERRAIN_VERT_vert_global.projectionMatrix;
+    let _e83 = dr_valeTERRAIN_VERT_vert_global.viewMatrix;
+    let _e85 = dr_valeTERRAIN_VERT_vert_vWorld;
+    dr_valeTERRAIN_VERT_vert_gl_Position = ((_e82 * _e83) * vec4<f32>(_e85.x, _e85.y, _e85.z, 1f));
+    return;
+}
+
+fn dr_valeTERRAIN_VERT_vert_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, iNode: vec4<f32>, position: vec3<f32>) -> dr_valeTERRAIN_VERT_vert_VertexOutput {
+    dr_valeTERRAIN_VERT_vert_iNode_1 = iNode;
+    dr_valeTERRAIN_VERT_vert_position_1 = position;
+    dr_valeTERRAIN_VERT_vert_main_1(drTex0, drSampler0, drTex1, drSampler1);
+    let _e31 = dr_valeTERRAIN_VERT_vert_vWorld;
+    let _e33 = dr_valeTERRAIN_VERT_vert_gl_Position;
+    return dr_valeTERRAIN_VERT_vert_VertexOutput(_e31, _e33);
+}
 `},TONEMAP:{uniforms:[{name:"uSaturation",type:"float"},{name:"uContrast",type:"float"},{name:"uBloomStrength",type:"float"},{name:"uExposure",type:"float"},{name:"uVignette",type:"float"},{name:"uSharpen",type:"float"},{name:"uTexel",type:"vec2"}],textures:[{name:"uColor",type:"sampler2D"},{name:"uBloom",type:"sampler2D"}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeTONEMAP_frag(arg_uSaturation: f32, arg_uContrast: f32, arg_uBloomStrength: f32, arg_uExposure: f32, arg_uVignette: f32, arg_uSharpen: f32, arg_uTexel: vec2f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, in_drWindowXY: vec2f, in_vUv: vec2f) -> vec4f {
 dr_valeTONEMAP_frag_global = dr_valeTONEMAP_frag_DrInputs(arg_uSaturation, arg_uContrast, arg_uBloomStrength, arg_uExposure, arg_uVignette, arg_uSharpen, arg_uTexel);
 let drResult = dr_valeTONEMAP_frag_main(drTex0, drSampler0, drTex1, drSampler1, in_drWindowXY, in_vUv);
@@ -4938,7 +8513,7 @@ fn dr_valeTONEMAP_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1
     let _e33 = dr_valeTONEMAP_frag_drColor;
     return dr_valeTONEMAP_frag_FragmentOutput(_e33);
 }
-`}};var k=new Map;function I(d,e,{flipY:_=!1}={}){let r=fe[d];if(!r)throw Error(`Missing native Vale pass ${d}`);let l={};for(let n of r.uniforms){let t=e[n.name];l["arg_"+n.name]=te(t.value,t.value?.isColor?"color":n.type).onRenderUpdate(()=>t.value)}for(let[n,t]of r.textures.entries()){let a=e[t.name];if(!a?.value)throw Error(`${d}: missing ${t.name}`);let f=t.type==="sampler3D"?ne(a.value):re(a.value),v=(t.loadOnly?f:f.gather(0)).onRenderUpdate(()=>a.value);l["drTex"+n]=v,t.loadOnly||(l["drSampler"+n]=v)}for(let n of r.inputs)if(n.name==="drWindowXY")l.in_drWindowXY=le(W.x,_e.y.sub(W.y));else if(n.name==="vUv")l.in_vUv=_?P.flipY():P;else throw Error(`${d}: unknown fullscreen input ${n.name}`);return k.has(d)||k.set(d,ae(r.wgsl)),k.get(d)(l)}var s=class{constructor({fragment:e,uniforms:_={},flipY:r=!1}){this.name=e,this.uniforms=_,this.material=new Q,this.material.name="Vale "+e,this.material.depthWrite=this.material.depthTest=this.material.toneMapped=!1,this.mesh=new Z(this.material),this.flipY=r,this.mesh.onBeforeRender=()=>this.prepare()}prepare(){this.material.fragmentNode??=I(this.name,this.uniforms,{flipY:this.flipY})}render(e,_=null){e.setRenderTarget(_),e.render(this.mesh,this.mesh.camera)}renderRegion(e,_,r,l,n,t,a=0){_.scissor.set(r,l,n,t),_.scissorTest=!0;try{e.setRenderTarget(_,a),e.render(this.mesh,this.mesh.camera)}finally{_.scissorTest=!1}}dispose(){this.material.dispose()}};function O(d,e,_={}){return new M(d,e,{type:b,minFilter:A,magFilter:A,depthBuffer:!1,..._})}var w=class{constructor(e){this.renderer=e,this.target=null,this.layer=0}setRenderTarget(e,_=0){this.target=e,this.layer=_}render(e,_){let r=this.renderer,l=r.getRenderTarget(),n=r.getActiveCubeFace(),t=r.getActiveMipmapLevel(),a=r.autoClear;try{r.autoClear=!1,r.setRenderTarget(this.target,this.layer),r.render(e,_)}finally{r.autoClear=a,r.setRenderTarget(l,n,t)}}settled(){return this.renderer.backend.device.queue.onSubmittedWorkDone()}async readRenderTargetPixelsAsync(e,_,r,l,n,t){let a=await this.renderer.readRenderTargetPixelsAsync(e,_,r,l,n);t.set(a)}};var S=`
+`}};var cr=new Map;function ir(a,e,{flipY:_=!1}={}){let r=He[a];if(!r)throw Error(`Missing native Vale pass ${a}`);let f={};for(let d of r.uniforms){let l=e[d.name];if(d.count)for(let t=0;t<d.count;t++)f[`arg_${d.name}_${t}`]=ur(l.value[t],d.type).onRenderUpdate(()=>l.value[t]);else f["arg_"+d.name]=ur(l.value,l.value?.isColor?"color":d.type).onRenderUpdate(()=>l.value)}for(let[d,l]of r.textures.entries()){let t=e[l.name];if(!t?.value)throw Error(`${a}: missing ${l.name}`);let n=l.type==="sampler3D"?Xr(t.value):Zr(t.value),o=(l.loadOnly?n:n.gather(0)).onRenderUpdate(()=>t.value);f["drTex"+d]=o,l.loadOnly||(f["drSampler"+d]=o)}for(let d of r.inputs)if(d.name==="drWindowXY")f.in_drWindowXY=Jr(pr.x,$r.y.sub(pr.y));else if(d.name==="vUv")f.in_vUv=_?mr.flipY():mr;else throw Error(`${a}: unknown fullscreen input ${d.name}`);return cr.has(a)||cr.set(a,Qr(r.wgsl)),cr.get(a)(f)}var D=class{constructor({fragment:e,uniforms:_={},flipY:r=!1}){this.name=e,this.uniforms=_,this.material=new Vr,this.material.name="Vale "+e,this.material.depthWrite=this.material.depthTest=this.material.toneMapped=!1,this.mesh=new qr(this.material),this.flipY=r,this.mesh.onBeforeRender=()=>this.prepare()}prepare(){this.material.fragmentNode??=ir(this.name,this.uniforms,{flipY:this.flipY})}render(e,_=null){e.setRenderTarget(_),e.render(this.mesh,this.mesh.camera)}renderRegion(e,_,r,f,d,l,t=0){_.scissor.set(r,f,d,l),_.scissorTest=!0;try{e.setRenderTarget(_,t),e.render(this.mesh,this.mesh.camera)}finally{_.scissorTest=!1}}dispose(){this.material.dispose()}};function P(a,e,_={}){return new We(a,e,{type:ce,minFilter:G,magFilter:G,depthBuffer:!1,..._})}var Ve=class{constructor(e){this.renderer=e,this.target=null,this.layer=0}setRenderTarget(e,_=0){this.target=e,this.layer=_}render(e,_){let r=this.renderer,f=r.getRenderTarget(),d=r.getActiveCubeFace(),l=r.getActiveMipmapLevel(),t=r.autoClear;try{r.autoClear=!1,r.setRenderTarget(this.target,this.layer),r.render(e,_)}finally{r.autoClear=t,r.setRenderTarget(f,d,l)}}settled(){return this.renderer.backend.device.queue.onSubmittedWorkDone()}async readRenderTargetPixelsAsync(e,_,r,f,d,l){let t=await this.renderer.readRenderTargetPixelsAsync(e,_,r,f,d);l.set(t)}};var U=`
 #define PI 3.14159265359
 #define TAU 6.28318530718
 #define saturate(x) clamp(x, 0.0, 1.0)
@@ -4982,7 +8557,7 @@ float ign(vec2 px) { return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.
 
 vec3 srgbToLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
 vec3 linearToSrgb(vec3 c) { c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
-`,y=`
+`,V=`
 const float SKY_POW = 1.7;
 vec2 dirToSky(vec3 d) {
   float e = asin(clamp(d.y, -1.0, 1.0)) / 1.5707963;
@@ -4995,7 +8570,7 @@ vec3 skyToDir(vec2 uv) {
   float a = (uv.x - 0.5) * 6.2831853;
   return vec3(cos(e) * cos(a), sin(e), cos(e) * sin(a));
 }
-`,D=`
+`,ge=`
 const float RG = 6360.0e3;
 const float RT = 6460.0e3;
 const vec3 BETA_R = vec3(5.802e-6, 13.558e-6, 33.1e-6);
@@ -5033,7 +8608,7 @@ vec3 sunOpticalDepth(vec3 p, vec3 L) {
 }
 float phaseR(float mu) { return 0.0596831 * (1.0 + mu * mu); }
 float phaseHG(float mu, float g) { float g2 = g * g; return 0.0795775 * (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * mu, 1e-4), 1.5); }
-`;var Ee=new X(-1,1,1,-1,0,1);var ce=`
+`;var F_=new de(-1,1,1,-1,0,1);var n_=`
 uniform vec3 uSunDir;
 uniform vec3 uSunE;
 uniform float uTurbidity;
@@ -5044,11 +8619,11 @@ vec3 sunTransmittance(vec3 p) {
   vec2 g = raySphere(p, uSunDir, RG - 200.0);
   float vis = (g.x > 0.0 && g.x < 1e19) ? 0.0 : 1.0;
   return exp(-atmoExtinction(od)) * vis;
-}`,ze=`
-${S}
-${y}
-${D}
-${ce}
+}`,Ct=`
+${U}
+${V}
+${ge}
+${n_}
 uniform float uMs;
 uniform float uCamAlt;
 uniform vec3 uAmbTop;
@@ -5092,7 +8667,7 @@ void main() {
     sum += exp(-atmoExtinction(od)) * uGroundAlbedo * irr / PI;
   }
   outColor = vec4(max(sum, 0.0), 1.0);
-}`,oe=`
+}`,l_=`
 const float CLOUD_POW = 1.7;
 vec2 dirToCloudUv(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)) / 1.5707963;
@@ -5102,12 +8677,12 @@ vec3 cloudUvToDir(vec2 uv) {
   float e = pow(uv.y, CLOUD_POW) * 1.5707963;
   float a = (uv.x - 0.5) * 6.2831853;
   return vec3(cos(e) * cos(a), sin(e), cos(e) * sin(a));
-}`,We=`
-${S}
-${y}
-${D}
-${ce}
-${oe}
+}`,Dt=`
+${U}
+${V}
+${ge}
+${n_}
+${l_}
 uniform float uCamAlt;
 uniform float uCloudTime;
 uniform vec2 uWind;
@@ -5222,8 +8797,8 @@ void main() {
   vec3 cl = mix(sky * a, L, aer);
   // Composite cirrus behind the cumulus. Output is premultiplied radiance plus opacity.
   outColor = vec4(max(cl + cc * (1.0 - a), 0.0), 1.0 - (1.0 - a) * (1.0 - ca));
-}`;var H=`
-${oe}
+}`;var Y=`
+${l_}
 uniform sampler2D uSkyAtmo;
 uniform sampler2D uCloudA;
 uniform sampler2D uCloudB;
@@ -5262,19 +8837,19 @@ vec4 sampleSky(vec3 d) {
   return vec4(atmo * (1.0 - c.a) + c.rgb, 1.0 - c.a);
 }
 vec3 sampleEnv(vec3 d, float lod) { return textureLod(uSkyEnv, dirToSky(d), lod).rgb; }
-`,Pe=`
-${S}
-${y}
-${H}
+`,Nt=`
+${U}
+${V}
+${Y}
 void main() {
   outColor = vec4(min(sampleSky(skyToDir(vUv)).rgb, vec3(60.0)), 1.0);
-}`,de=636e4,ve=646e4,ye=[5802e-9,13558e-9,331e-7],Ae=444e-8,De=[65e-8,1881e-9,85e-9];function Le(d,e,_){let r=de+d,l=r*e[1],n=r*r-ve*ve,t=-l+Math.sqrt(l*l-n),a=0,f=0,v=0,m=0,p=48;for(let c=1;c<=p;c++){let x=c/p,u=t*x*x,o=.5*(u+m),T=Math.max(0,Math.hypot(e[0]*o,r+e[1]*o,e[2]*o)-de);a+=Math.exp(-T/8e3)*(u-m),f+=Math.exp(-T/1200)*(u-m)*_,v+=Math.max(0,1-Math.abs(T-25e3)/15e3)*(u-m),m=u}return[0,1,2].map(c=>Math.exp(-(ye[c]*a+Ae*f+De[c]*v)))}var B=class{constructor(e,_={}){this.renderer=e,this.cloudW=_.cloudWidth??1024,this.cloudH=_.cloudHeight??256,this.tile=_.tile??32,this.tilesPerFrame=_.tilesPerFrame??1,this.fadeSeconds=_.fadeSeconds??4,this.sunDir=new g(1,.15,.3).normalize(),this.sunIrradiance=new g(1,.97,.93).multiplyScalar(22),this.turbidity=2.6,this.cloudTime=2600,this.windSpeed=1,this.sunColor=new G,this.sh=Array.from({length:9},()=>new g),this.atmo=O(1024,512),this.atmo.texture.wrapS=E;let r=()=>{let n=O(this.cloudW,this.cloudH);return n.texture.wrapS=E,n};this.cloudFront=r(),this.cloudBack=r(),this.cloudRaw=r(),this.env=O(256,128,{generateMipmaps:!0,minFilter:F}),this.env.texture.wrapS=E,this.tiny=O(32,16,{type:q,minFilter:K,magFilter:K}),this.mix=1,this.cursor=0,this.ready=!1,this._sweep=0,this._bakeTarget=null,this._makeNoise();let l={uSunDir:{value:this.sunDir},uSunE:{value:this.sunIrradiance},uTurbidity:{value:this.turbidity}};this.ambTop=new g(.16,.24,.42),this.ambBottom=new g(.2,.17,.2),this.atmoBake=new s({fragment:"ATMO_BAKE",uniforms:{...l,uMs:{value:1.25},uCamAlt:{value:350},uAmbTop:{value:this.ambTop},uGroundAlbedo:{value:new g(.1,.12,.07)}}}),this.cloudBake=new s({fragment:"CLOUD_BAKE",uniforms:{...l,uCamAlt:{value:350},uCloudTime:{value:0},uWind:{value:new i(14,5)},uCoverage:{value:.58},uDensity:{value:.045},uSeed:{value:0},uSteps:{value:_.cloudSteps??44},uCloudTint:{value:new g(1.45,1,.66)},uAmbTop:{value:this.ambTop},uAmbBottom:{value:this.ambBottom},uNoiseBase:{value:this.noiseBase.texture},uNoiseDetail:{value:this.noiseDetail.texture},uWeather:{value:this.weather.texture},uAtmo:{value:this.atmo.texture}}}),this.cloudFilter=new s({fragment:"CLOUD_FILTER",uniforms:{uSrc:{value:this.cloudRaw.texture},uTexel:{value:new i(1/this.cloudW,1/this.cloudH)}}}),this.uniforms={uSkyAtmo:{value:this.atmo.texture},uCloudA:{value:this.cloudFront.texture},uCloudB:{value:this.cloudBack.texture},uCloudMix:{value:1},uCloudRes:{value:new i(this.cloudW,this.cloudH)},uSkyEnv:{value:this.env.texture}},this.resolve=new s({fragment:"RESOLVE",uniforms:this.uniforms}),this.setSun(_.azimuthDeg??16,_.elevationDeg??9)}_makeNoise(){let e=this.renderer,_=new s({fragment:"NOISE_GEN",uniforms:{uSlice:{value:0},uMode:{value:0}}}),r=(l,n)=>{let t=new J(l,l,l,{depthBuffer:!1}),a=t.texture;a.format=N,a.type=L,a.minFilter=a.magFilter=A,a.wrapS=a.wrapT=a.wrapR=E,a.generateMipmaps=!1,_.uniforms.uMode.value=n;for(let f=0;f<l;f++)_.uniforms.uSlice.value=(f+.5)/l,e.setRenderTarget(t,f),e.render(_.mesh,Ee);return t};this.noiseBase=r(64,0),this.noiseDetail=r(32,1),this.weather=new Y(512,512,{depthBuffer:!1,format:N,type:L}),this.weather.texture.wrapS=this.weather.texture.wrapT=E,_.uniforms.uMode.value=2,_.render(e,this.weather),_.dispose(),e.setRenderTarget(null)}setSun(e,_){let r=z.degToRad(e),l=z.degToRad(_);this.sunDir.set(Math.cos(l)*Math.cos(r),Math.sin(l),Math.cos(l)*Math.sin(r));let n=Le(350,this.sunDir.toArray(),this.turbidity),t=[this.sunIrradiance.x*n[0],this.sunIrradiance.y*n[1],this.sunIrradiance.z*n[2]],a=.2126*t[0]+.7152*t[1]+.0722*t[2],f=this.sunWarmth??.6,v=this.sunBoost??1.25;this.sunColor.setRGB(a+(t[0]-a)*f,a+(t[1]-a)*f,a+(t[2]-a)*f).multiplyScalar(v),this.invalidate()}invalidate(){this.ready=!1}setCloudQuality(e,_=44){let r=e/4;if(this.cloudBake.uniforms.uSteps.value=_,e!==this.cloudW){this.cloudW=e,this.cloudH=r;for(let l of[this.cloudFront,this.cloudBack,this.cloudRaw])l.setSize(e,r);this.cloudFilter.uniforms.uTexel.value.set(1/e,1/r),this.uniforms.uCloudRes.value.set(e,r),this._bakeTarget=null,this.mix=1,this.invalidate()}}_bakeAtmosphere(){for(let e=0;e<512;e+=128)for(let _=0;_<1024;_+=128)this.atmoBake.renderRegion(this.renderer,this.atmo,_,e,128,128)}_bakeCloudTiles(e){let _=Math.ceil(this.cloudW/this.tile),r=Math.ceil(this.cloudH/this.tile),l=_*r;for(let n=0;n<e&&this.cursor<l;n++,this.cursor++){let t=this.cursor%_,a=Math.floor(this.cursor/_);this.cloudBake.renderRegion(this.renderer,this._bakeTarget,t*this.tile,a*this.tile,this.tile,this.tile)}return this.cursor>=l}_startSweep(e){this._bakeTarget=this.cloudRaw,this.cloudBake.uniforms.uCloudTime.value=e,this.cloudBake.uniforms.uSeed.value=this._sweep%16*7.31,this.cursor=0}_finishSweep(e){this.cloudFilter.render(this.renderer,this.cloudBack),[this.cloudFront,this.cloudBack]=[this.cloudBack,this.cloudFront],this.uniforms.uCloudA.value=this.cloudBack.texture,this.uniforms.uCloudB.value=this.cloudFront.texture,this.mix=e?1:0,this._sweep++,this._bakeTarget=null,this._needSH=!0}async bakeFull(e){this._bakeAtmosphere();for(let _=0;_<2;_++){this._startSweep(this.cloudTime),e?.throwIfAborted();for(let r=0;r<this.cloudH;r+=32){for(let l=0;l<this.cloudW;l+=512)this.cloudBake.renderRegion(this.renderer,this._bakeTarget,l,r,Math.min(512,this.cloudW-l),Math.min(32,this.cloudH-r));(r+32)%128===0&&(await this.renderer.settled(),e?.throwIfAborted())}this._finishSweep(!0),this.uniforms.uCloudMix.value=1,this.resolve.render(this.renderer,this.env),await this._computeSH()}this._needSH=!1,this.ready=!0}update(e){if(this.cloudTime+=e*this.windSpeed,!this.ready)throw Error("Vale sky bake pending");this.mix<1?this.mix=Math.min(1,this.mix+e/this.fadeSeconds):(this._bakeTarget||this._startSweep(this.cloudTime+this.fadeSeconds*this.windSpeed),this.tilesPerFrame>0&&this._bakeCloudTiles(this.tilesPerFrame)&&this._finishSweep(!1)),this.uniforms.uCloudMix.value=this.mix,this.resolve.render(this.renderer,this.env),this._needSH&&this.mix>=1&&(this._needSH=!1,this._computeSHAsync())}_computeSHAsync(){this.resolve.render(this.renderer,this.tiny);let r=new Float32Array(512*4);this.renderer.readRenderTargetPixelsAsync(this.tiny,0,0,32,16,r).then(()=>this._projectSH(r)).catch(()=>{})}async _computeSH(){this.resolve.render(this.renderer,this.tiny);let r=new Float32Array(512*4);await this.renderer.readRenderTargetPixelsAsync(this.tiny,0,0,32,16,r),this._projectSH(r)}_projectSH(e){let l=this.sh;for(let p of l)p.set(0,0,0);let n=0,t=1.7;for(let p=0;p<16;p++){let c=(p+.5)/16*2-1,x=Math.sign(c)*Math.pow(Math.abs(c),t)*Math.PI*.5,u=Math.cos(x)*t*Math.pow(Math.abs(c),t-1);for(let o=0;o<32;o++){let T=((o+.5)/32-.5)*Math.PI*2,me=Math.cos(x)*Math.cos(T),xe=Math.sin(x),ie=Math.cos(x)*Math.sin(T),R=(p*32+o)*4,ge=Math.min(e[R],40),Te=Math.min(e[R+1],40),Se=Math.min(e[R+2],40),U=pe(me,xe,ie);for(let h=0;h<9;h++)l[h].x+=ge*U[h]*u,l[h].y+=Te*U[h]*u,l[h].z+=Se*U[h]*u;n+=u}}let a=4*Math.PI/n,f=[1,2/3,2/3,2/3,.25,.25,.25,.25,.25];for(let p=0;p<9;p++)l[p].multiplyScalar(a*f[p]);let v=this.evalSH(0,1,0),m=this.evalSH(0,-1,0);this.ambTop.copy(v).multiplyScalar(.6),this.ambBottom.copy(m).multiplyScalar(.55).addScaledVector(v,.18)}evalSH(e,_,r){let l=pe(e,_,r),n=new g;for(let t=0;t<9;t++)n.addScaledVector(this.sh[t],l[t]);return n}};function pe(d,e,_){return[.282095,.488603*e,.488603*_,.488603*d,1.092548*d*e,1.092548*e*_,.315392*(3*_*_-1),1.092548*d*_,.546274*(d*d-e*e)]}var ue=`
+}`,__=636e4,t_=646e4,I_=[5802e-9,13558e-9,331e-7],K_=444e-8,P_=[65e-8,1881e-9,85e-9];function U_(a,e,_){let r=__+a,f=r*e[1],d=r*r-t_*t_,l=-f+Math.sqrt(f*f-d),t=0,n=0,o=0,s=0,v=48;for(let p=1;p<=v;p++){let u=p/v,m=l*u*u,i=.5*(m+s),x=Math.max(0,Math.hypot(e[0]*i,r+e[1]*i,e[2]*i)-__);t+=Math.exp(-x/8e3)*(m-s),n+=Math.exp(-x/1200)*(m-s)*_,o+=Math.max(0,1-Math.abs(x-25e3)/15e3)*(m-s),s=m}return[0,1,2].map(p=>Math.exp(-(I_[p]*t+K_*n+P_[p]*o)))}var ye=class{constructor(e,_={}){this.renderer=e,this.cloudW=_.cloudWidth??1024,this.cloudH=_.cloudHeight??256,this.tile=_.tile??32,this.tilesPerFrame=_.tilesPerFrame??1,this.fadeSeconds=_.fadeSeconds??4,this.sunDir=new C(1,.15,.3).normalize(),this.sunIrradiance=new C(1,.97,.93).multiplyScalar(22),this.turbidity=2.6,this.cloudTime=2600,this.windSpeed=1,this.sunColor=new Nr,this.sh=Array.from({length:9},()=>new C),this.atmo=P(1024,512),this.atmo.texture.wrapS=re;let r=()=>{let d=P(this.cloudW,this.cloudH);return d.texture.wrapS=re,d};this.cloudFront=r(),this.cloudBack=r(),this.cloudRaw=r(),this.env=P(256,128,{generateMipmaps:!0,minFilter:fe}),this.env.texture.wrapS=re,this.tiny=P(32,16,{type:X,minFilter:q,magFilter:q}),this.mix=1,this.cursor=0,this.ready=!1,this._sweep=0,this._bakeTarget=null,this._makeNoise();let f={uSunDir:{value:this.sunDir},uSunE:{value:this.sunIrradiance},uTurbidity:{value:this.turbidity}};this.ambTop=new C(.16,.24,.42),this.ambBottom=new C(.2,.17,.2),this.atmoBake=new D({fragment:"ATMO_BAKE",uniforms:{...f,uMs:{value:1.25},uCamAlt:{value:350},uAmbTop:{value:this.ambTop},uGroundAlbedo:{value:new C(.1,.12,.07)}}}),this.cloudBake=new D({fragment:"CLOUD_BAKE",uniforms:{...f,uCamAlt:{value:350},uCloudTime:{value:0},uWind:{value:new B(14,5)},uCoverage:{value:.58},uDensity:{value:.045},uSeed:{value:0},uSteps:{value:_.cloudSteps??44},uCloudTint:{value:new C(1.45,1,.66)},uAmbTop:{value:this.ambTop},uAmbBottom:{value:this.ambBottom},uNoiseBase:{value:this.noiseBase.texture},uNoiseDetail:{value:this.noiseDetail.texture},uWeather:{value:this.weather.texture},uAtmo:{value:this.atmo.texture}}}),this.cloudFilter=new D({fragment:"CLOUD_FILTER",uniforms:{uSrc:{value:this.cloudRaw.texture},uTexel:{value:new B(1/this.cloudW,1/this.cloudH)}}}),this.uniforms={uSkyAtmo:{value:this.atmo.texture},uCloudA:{value:this.cloudFront.texture},uCloudB:{value:this.cloudBack.texture},uCloudMix:{value:1},uCloudRes:{value:new B(this.cloudW,this.cloudH)},uSkyEnv:{value:this.env.texture}},this.resolve=new D({fragment:"RESOLVE",uniforms:this.uniforms}),this.setSun(_.azimuthDeg??16,_.elevationDeg??9)}_makeNoise(){let e=this.renderer,_=new D({fragment:"NOISE_GEN",uniforms:{uSlice:{value:0},uMode:{value:0}}}),r=(f,d)=>{let l=new Gr(f,f,f,{depthBuffer:!1}),t=l.texture;t.format=ie,t.type=k,t.minFilter=t.magFilter=G,t.wrapS=t.wrapT=t.wrapR=re,t.generateMipmaps=!1,_.uniforms.uMode.value=d;for(let n=0;n<f;n++)_.uniforms.uSlice.value=(n+.5)/f,e.setRenderTarget(l,n),e.render(_.mesh,F_);return l};this.noiseBase=r(64,0),this.noiseDetail=r(32,1),this.weather=new _e(512,512,{depthBuffer:!1,format:ie,type:k}),this.weather.texture.wrapS=this.weather.texture.wrapT=re,_.uniforms.uMode.value=2,_.render(e,this.weather),_.dispose(),e.setRenderTarget(null)}setSun(e,_){let r=Be.degToRad(e),f=Be.degToRad(_);this.sunDir.set(Math.cos(f)*Math.cos(r),Math.sin(f),Math.cos(f)*Math.sin(r));let d=U_(350,this.sunDir.toArray(),this.turbidity),l=[this.sunIrradiance.x*d[0],this.sunIrradiance.y*d[1],this.sunIrradiance.z*d[2]],t=.2126*l[0]+.7152*l[1]+.0722*l[2],n=this.sunWarmth??.6,o=this.sunBoost??1.25;this.sunColor.setRGB(t+(l[0]-t)*n,t+(l[1]-t)*n,t+(l[2]-t)*n).multiplyScalar(o),this.invalidate()}invalidate(){this.ready=!1}setCloudQuality(e,_=44){let r=e/4;if(this.cloudBake.uniforms.uSteps.value=_,e!==this.cloudW){this.cloudW=e,this.cloudH=r;for(let f of[this.cloudFront,this.cloudBack,this.cloudRaw])f.setSize(e,r);this.cloudFilter.uniforms.uTexel.value.set(1/e,1/r),this.uniforms.uCloudRes.value.set(e,r),this._bakeTarget=null,this.mix=1,this.invalidate()}}_bakeAtmosphere(){for(let e=0;e<512;e+=128)for(let _=0;_<1024;_+=128)this.atmoBake.renderRegion(this.renderer,this.atmo,_,e,128,128)}_bakeCloudTiles(e){let _=Math.ceil(this.cloudW/this.tile),r=Math.ceil(this.cloudH/this.tile),f=_*r;for(let d=0;d<e&&this.cursor<f;d++,this.cursor++){let l=this.cursor%_,t=Math.floor(this.cursor/_);this.cloudBake.renderRegion(this.renderer,this._bakeTarget,l*this.tile,t*this.tile,this.tile,this.tile)}return this.cursor>=f}_startSweep(e){this._bakeTarget=this.cloudRaw,this.cloudBake.uniforms.uCloudTime.value=e,this.cloudBake.uniforms.uSeed.value=this._sweep%16*7.31,this.cursor=0}_finishSweep(e){this.cloudFilter.render(this.renderer,this.cloudBack),[this.cloudFront,this.cloudBack]=[this.cloudBack,this.cloudFront],this.uniforms.uCloudA.value=this.cloudBack.texture,this.uniforms.uCloudB.value=this.cloudFront.texture,this.mix=e?1:0,this._sweep++,this._bakeTarget=null,this._needSH=!0}async bakeFull(e){this._bakeAtmosphere();for(let _=0;_<2;_++){this._startSweep(this.cloudTime),e?.throwIfAborted();for(let r=0;r<this.cloudH;r+=32){for(let f=0;f<this.cloudW;f+=512)this.cloudBake.renderRegion(this.renderer,this._bakeTarget,f,r,Math.min(512,this.cloudW-f),Math.min(32,this.cloudH-r));(r+32)%128===0&&(await this.renderer.settled(),e?.throwIfAborted())}this._finishSweep(!0),this.uniforms.uCloudMix.value=1,this.resolve.render(this.renderer,this.env),await this._computeSH()}this._needSH=!1,this.ready=!0}update(e){if(this.cloudTime+=e*this.windSpeed,!this.ready)throw Error("Vale sky bake pending");this.mix<1?this.mix=Math.min(1,this.mix+e/this.fadeSeconds):(this._bakeTarget||this._startSweep(this.cloudTime+this.fadeSeconds*this.windSpeed),this.tilesPerFrame>0&&this._bakeCloudTiles(this.tilesPerFrame)&&this._finishSweep(!1)),this.uniforms.uCloudMix.value=this.mix,this.resolve.render(this.renderer,this.env),this._needSH&&this.mix>=1&&(this._needSH=!1,this._computeSHAsync())}_computeSHAsync(){this.resolve.render(this.renderer,this.tiny);let r=new Float32Array(512*4);this.renderer.readRenderTargetPixelsAsync(this.tiny,0,0,32,16,r).then(()=>this._projectSH(r)).catch(()=>{})}async _computeSH(){this.resolve.render(this.renderer,this.tiny);let r=new Float32Array(512*4);await this.renderer.readRenderTargetPixelsAsync(this.tiny,0,0,32,16,r),this._projectSH(r)}_projectSH(e){let f=this.sh;for(let v of f)v.set(0,0,0);let d=0,l=1.7;for(let v=0;v<16;v++){let p=(v+.5)/16*2-1,u=Math.sign(p)*Math.pow(Math.abs(p),l)*Math.PI*.5,m=Math.cos(u)*l*Math.pow(Math.abs(p),l-1);for(let i=0;i<32;i++){let x=((i+.5)/32-.5)*Math.PI*2,c=Math.cos(u)*Math.cos(x),g=Math.sin(u),S=Math.cos(u)*Math.sin(x),T=(v*32+i)*4,A=Math.min(e[T],40),E=Math.min(e[T+1],40),w=Math.min(e[T+2],40),y=a_(c,g,S);for(let R=0;R<9;R++)f[R].x+=A*y[R]*m,f[R].y+=E*y[R]*m,f[R].z+=w*y[R]*m;d+=m}}let t=4*Math.PI/d,n=[1,2/3,2/3,2/3,.25,.25,.25,.25,.25];for(let v=0;v<9;v++)f[v].multiplyScalar(t*n[v]);let o=this.evalSH(0,1,0),s=this.evalSH(0,-1,0);this.ambTop.copy(o).multiplyScalar(.6),this.ambBottom.copy(s).multiplyScalar(.55).addScaledVector(o,.18)}evalSH(e,_,r){let f=a_(e,_,r),d=new C;for(let l=0;l<9;l++)d.addScaledVector(this.sh[l],f[l]);return d}};function a_(a,e,_){return[.282095,.488603*e,.488603*_,.488603*a,1.092548*a*e,1.092548*e*_,.315392*(3*_*_-1),1.092548*a*_,.546274*(a*a-e*e)]}var oe=`
 uniform vec3 uSH[9];
 vec3 shIrradiance(vec3 n) {
   return max(uSH[0] * 0.282095 + uSH[1] * (0.488603 * n.y) + uSH[2] * (0.488603 * n.z) + uSH[3] * (0.488603 * n.x)
     + uSH[4] * (1.092548 * n.x * n.y) + uSH[5] * (1.092548 * n.y * n.z) + uSH[6] * (0.315392 * (3.0 * n.z * n.z - 1.0))
     + uSH[7] * (1.092548 * n.x * n.z) + uSH[8] * (0.546274 * (n.x * n.x - n.y * n.y)), vec3(0.0));
-}`;var V=`
+}`;var Fe=`
 uniform mat4 uProjInv;
 uniform mat4 uCamWorld;
 uniform vec3 uCamPos;
@@ -5286,7 +8861,7 @@ uniform vec3 uCamPos;
   vec3 viewPosFromDepth(vec2 uv, float d) { vec4 v = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return v.xyz / v.w; }
 #endif
 vec3 worldFromView(vec3 v) { return (uCamWorld * vec4(v, 1.0)).xyz; }
-`,be=`
+`,xr=`
 uniform vec4 uHaze;   // x: extinction at sea level (1/m), y: scale height (m), z: sun glow, w: unused
 uniform vec4 uMist;   // x: extinction at the lake surface, y: scale height, z: base height, w: unused
 float fogOpticalDepth(float beta, float H, float h0, float h1, float dist) {
@@ -5310,14 +8885,14 @@ vec4 fogBetween(vec3 ro, vec3 rd, float dist, vec3 sunDir, vec3 sunColor) {
   vec3 col = (hazeCol * odH + mistCol * odM) / max(od, 1e-6);
   return vec4(col * (1.0 - T), T);
 }
-`,Ge=`
-${S}
-${y}
-${D}
-${H}
-${ue}
+`,G_=`
+${U}
 ${V}
-${be}
+${ge}
+${Y}
+${oe}
+${Fe}
+${xr}
 uniform sampler2D uColor;
 uniform sampler2D uDepth;
 uniform sampler2D uVol;
@@ -5394,9 +8969,9 @@ void main() {
     col = col * f.a + f.rgb;
   }
   outColor = vec4(col, 1.0);
-}`,je=`
-${S}
-${V}
+}`,W_=`
+${U}
+${Fe}
 uniform sampler2D uCurrent;
 uniform sampler2D uHistory;
 uniform sampler2D uDepth;
@@ -5475,8 +9050,8 @@ void main() {
   float blend = (offscreen || uReset > 0.5) ? 1.0 : uBlend;
   vec3 res = mix(clipped, cur, blend);
   outColor = vec4(max(expand(fromYCoCg(res)), 0.0), 1.0);
-}`,$e=`
-${S}
+}`,Kt=`
+${U}
 uniform sampler2D uTex;
 uniform vec2 uTexel;
 uniform float uFirst;
@@ -5498,9 +9073,9 @@ void main() {
     col = e * 0.125 + (a + c + g + i) * 0.03125 + (b + d + f + h) * 0.0625 + (j + k + l + m) * 0.125;
   }
   outColor = vec4(max(col, 0.0), 1.0);
-}`;var Xe=`
-${S}
-${V}
+}`;var k_=`
+${U}
+${Fe}
 uniform sampler2D uDepth;
 uniform vec2 uTexel;
 uniform float uProjScale;
@@ -5534,4 +9109,1049 @@ void main() {
   }
   float ao = max(0.0, 1.0 - sum * 5.0 / (R2 * R2 * R2 * float(N)) * 1.15);
   outColor = vec4(ao);
-}`;var Je=Array.from({length:16},(d,e)=>{let _=r=>{let l=1,n=0,t=e+1;for(;t>0;)l/=r,n+=l*(t%r),t=Math.floor(t/r);return n};return[_(2)-.5,_(3)-.5]});var C=class{constructor(){this.levels=6,this.down=new s({fragment:"BLOOM_DOWN",uniforms:{uTex:{value:null},uTexel:{value:new i},uFirst:{value:0}}}),this.up=new s({fragment:"BLOOM_UP",uniforms:{uTex:{value:null},uBase:{value:null},uTexel:{value:new i},uRadius:{value:1}}})}setSize(e,_){this.mips?.forEach(r=>r.dispose()),this.ups?.forEach(r=>r.dispose()),this.mips=[],this.ups=[];for(let r=0;r<this.levels;r++)e=Math.max(2,Math.floor(e/2)),_=Math.max(2,Math.floor(_/2)),this.mips.push(O(e,_)),this.ups.push(O(e,_))}render(e,_){let r=_,l=_.image?.width,n=_.image?.height;for(let a=0;a<this.levels;a++){let f=this.mips[a];this.down.uniforms.uTex.value=r,this.down.uniforms.uTexel.value.set(.5/f.width,.5/f.height),this.down.uniforms.uFirst.value=a===0?1:0,this.down.render(e,f),r=f.texture}let t=this.mips[this.levels-1].texture;for(let a=this.levels-2;a>=0;a--){let f=this.ups[a];this.up.uniforms.uTex.value=t,this.up.uniforms.uBase.value=this.mips[a].texture,this.up.uniforms.uTexel.value.set(1/f.width,1/f.height),this.up.render(e,f),t=f.texture}return t}};var se={seed:20261112,coreSize:2048,coreRes:2048,regionSize:16384,regionRes:2048,waterLevel:0,heightMin:-64,heightMax:3136,sun:{azimuthDeg:33,elevationDeg:12}};async function i_(d,e,_,r){let l=new w(d),n=new B(l,se.sun),t=new $(62,1,.3,12e4);t.coordinateSystem=d.coordinateSystem;let a=new M(1,1,{type:b,depthTexture:new j(1,1)}),f=new C,v=new i,m=new s({fragment:"SKY_DRAW",flipY:!0,uniforms:{...n.uniforms,uProjInv:{value:t.projectionMatrixInverse},uCamWorld:{value:t.matrixWorld},uSunDir:{value:n.sunDir},uSunColor:{value:n.sunColor}}}),p=new ee(d);p.outputColorTransform=!1;let c={uColor:{value:a.texture},uBloom:{value:a.texture},uBloomStrength:{value:.1},uExposure:{value:.29},uSaturation:{value:1.42},uContrast:{value:1.14},uVignette:{value:.22},uSharpen:{value:.5},uTexel:{value:new i}};function x(){d.getDrawingBufferSize(v),!(a.width===v.x&&a.height===v.y&&f.mips)&&(a.setSize(v.x,v.y),f.setSize(v.x,v.y),c.uTexel.value.set(1/v.x,1/v.y))}function u(){for(let o of[n.noiseBase,n.noiseDetail,n.weather,n.atmo,n.cloudFront,n.cloudBack,n.cloudRaw,n.env,n.tiny,n.atmoBake,n.cloudBake,n.cloudFilter,n.resolve,m,...f.mips??[],...f.ups??[],f.down,f.up,p,a])o?.dispose()}try{return n.setCloudQuality(e==="high"?2048:1024,e==="high"?56:44),n.tilesPerFrame=e==="low"?0:e==="high"?3:1,await n.bakeFull(_),_.throwIfAborted(),x(),c.uBloom.value=f.ups[0].texture,p.outputNode=I("TONEMAP",c),{camera:t,target:a,sky:n,dispose:u,render(o){x(),t.updateProjectionMatrix(),t.updateMatrixWorld(),n.update(o);let T=d.getRenderTarget();try{d.setRenderTarget(a),d.clear(!0,!0,!1),m.render(l,a),r(a,t),c.uBloom.value=f.render(l,a.texture),d.setRenderTarget(T),p.render()}finally{d.setRenderTarget(T)}}}}catch(o){throw u(),o}}export{i_ as openNativeVale};
+}`,qe=class{constructor(e){this.pipe=e,this.enabled=!0,this.radius=1.3,this.pass=new D({fragment:k_,defines:e.depthDefines,uniforms:{...e.camUniforms,uDepth:{value:null},uTexel:{value:new B},uProjScale:{value:1},uFrame:e.globals.uFrame,uRadius:{value:this.radius}}})}setSize(e,_){this.target?.dispose(),this.target=P(Math.ceil(e/2),Math.ceil(_/2),{type:k,format:J}),this.pass.uniforms.uTexel.value.set(1/e,1/_),this.rh=_}render(e,_,r){let f=this.pass.uniforms;return f.uDepth.value=_,f.uRadius.value=this.radius,f.uProjScale.value=.5*this.rh*r.projectionMatrix.elements[5],this.pass.render(e,this.target),this.target.texture}},je=class{constructor(e){let _=e.globals;this.haze=new H(4e-5,900,.025,0),this.mist=new H(2e-4,60,2,0),this.mute=Array.from({length:8},()=>new H),this.hero=new H,this.uniforms={uHaze:{value:this.haze},uMist:{value:this.mist}},this.pass=new D({fragment:G_,defines:e.depthDefines,uniforms:{uColor:{value:null},uDepth:{value:null},uVol:{value:null},uVolInfo:{value:new C},uVolSize:{value:new B(1,1)},uMute:{value:this.mute},uHero:{value:this.hero},uTimeF:_.uTime,uAo:{value:null},uAoStrength:{value:0},...e.camUniforms,...e.sky.uniforms,...this.uniforms,uSunDir:_.uSunDir,uSunColor:_.uSunColor,uSH:_.uSH}})}render(e,_,r,f,d=null,l=0,t=null){let n=this.pass.uniforms;n.uAo.value=t,n.uAoStrength.value=t?this.aoStrength??.9:0,n.uColor.value=_,n.uDepth.value=r,n.uVol.value=d,n.uVolInfo.value.set(d?1:0,l,0),d&&n.uVolSize.value.set(d.image.width,d.image.height),this.pass.render(e,f)}},f_=Array.from({length:16},(a,e)=>{let _=r=>{let f=1,d=0,l=e+1;for(;l>0;)f/=r,d+=f*(l%r),l=Math.floor(l/r);return d};return[_(2)-.5,_(3)-.5]}),Ye=class{constructor(e){this.pipe=e,this.prevViewProj=new K,this.jitter=new B,this.index=0,this.reset=!0,this.enabled=!0,this.pass=new D({fragment:W_,defines:e.depthDefines,uniforms:{uCurrent:{value:null},uHistory:{value:null},uDepth:{value:null},...e.camUniforms,uPrevViewProj:{value:this.prevViewProj},uJitter:{value:this.jitter},uRenderSize:{value:new B},uOutSize:{value:new B},uBlend:{value:.1},uReset:{value:1}}})}setSize(e,_){this.history?.forEach(r=>r.dispose()),this.history=[P(e,_),P(e,_)],this.pass.uniforms.uOutSize.value.set(e,_),this.reset=!0}applyJitter(e,_,r){if(!this.enabled){this.jitter.set(0,0);return}let[f,d]=f_[this.index=(this.index+1)%f_.length],l=e.projectionMatrix.elements;l[8]+=f*2/_,l[9]+=d*2/r,e.projectionMatrixInverse.copy(e.projectionMatrix).invert(),this.jitter.set(-f/_,-d/r)}render(e,_,r,f,d){let l=this.pass.uniforms,[t,n]=this.history;return l.uCurrent.value=_,l.uDepth.value=r,l.uHistory.value=t.texture,l.uRenderSize.value.set(f,d),l.uReset.value=this.reset?1:0,this.pass.render(e,n),this.history=[n,t],this.reset=!1,n.texture}},Ee=class{constructor(){this.levels=6,this.down=new D({fragment:"BLOOM_DOWN",uniforms:{uTex:{value:null},uTexel:{value:new B},uFirst:{value:0}}}),this.up=new D({fragment:"BLOOM_UP",uniforms:{uTex:{value:null},uBase:{value:null},uTexel:{value:new B},uRadius:{value:1}}})}setSize(e,_){this.mips?.forEach(r=>r.dispose()),this.ups?.forEach(r=>r.dispose()),this.mips=[],this.ups=[];for(let r=0;r<this.levels;r++)e=Math.max(2,Math.floor(e/2)),_=Math.max(2,Math.floor(_/2)),this.mips.push(P(e,_)),this.ups.push(P(e,_))}render(e,_){let r=_,f=_.image?.width,d=_.image?.height;for(let t=0;t<this.levels;t++){let n=this.mips[t];this.down.uniforms.uTex.value=r,this.down.uniforms.uTexel.value.set(.5/n.width,.5/n.height),this.down.uniforms.uFirst.value=t===0?1:0,this.down.render(e,n),r=n.texture}let l=this.mips[this.levels-1].texture;for(let t=this.levels-2;t>=0;t--){let n=this.ups[t];this.up.uniforms.uTex.value=l,this.up.uniforms.uBase.value=this.mips[t].texture,this.up.uniforms.uTexel.value.set(1/n.width,1/n.height),this.up.render(e,n),l=n.texture}return l}};function Ie(a){let e=a>>>0;return function(){e=e+1831565813>>>0;let _=e;return _=Math.imul(_^_>>>15,_|1),_^=_+Math.imul(_^_>>>7,_|61),((_^_>>>14)>>>0)/4294967296}}function $e(a,e,_=0){let r=Math.imul(a|0,374761393)^Math.imul(e|0,668265263)^Math.imul(_|0,2147483647);return r=Math.imul(r^r>>>13,1274126177),r^=r>>>16,(r>>>0)/4294967296}var d_=a=>a<0?0:a>1?1:a,be=(a,e,_)=>a+(e-a)*_;function ae(a,e,_){let r=d_((_-a)/(e-a));return r*r*(3-2*r)}var se={seed:20261112,coreSize:2048,coreRes:2048,regionSize:16384,regionRes:2048,waterLevel:0,heightMin:-64,heightMax:3136,sun:{azimuthDeg:33,elevationDeg:12}},hr=[{id:"dawn",x:-650,z:-70,r:150,h:208,ax:1.25,rot:.25,seed:11},{id:"crown",x:-960,z:-110,r:290,h:268,ax:1,rot:0,seed:12},{id:"petal",x:-335,z:-410,r:185,h:176,ax:1.2,rot:-.3,seed:13},{id:"cantor",x:95,z:-525,r:235,h:150,ax:1.3,rot:.1,seed:14},{id:"east",x:575,z:-440,r:195,h:128,ax:1.1,rot:.5,seed:15},{id:"south1",x:-390,z:430,r:225,h:192,ax:1.25,rot:.2,seed:16},{id:"aurel",x:115,z:545,r:265,h:162,ax:1.35,rot:-.15,seed:17},{id:"south3",x:640,z:440,r:205,h:136,ax:1.1,rot:.4,seed:18},{id:"choir",x:150,z:-15,r:92,h:84,ax:1.15,rot:.6,seed:19},{id:"pin1",x:-180,z:60,r:26,h:96,ax:1,rot:0,seed:21,pinnacle:!0},{id:"pin2",x:-95,z:-120,r:19,h:64,ax:1,rot:0,seed:22,pinnacle:!0},{id:"pin3",x:380,z:95,r:32,h:118,ax:1.2,rot:1,seed:23,pinnacle:!0},{id:"pin4",x:455,z:-70,r:17,h:58,ax:1,rot:0,seed:24,pinnacle:!0},{id:"pin5",x:-330,z:-60,r:22,h:74,ax:1,rot:0,seed:25,pinnacle:!0},{id:"pin6",x:720,z:30,r:36,h:102,ax:1.3,rot:2,seed:26,pinnacle:!0},{id:"pin7",x:15,z:170,r:15,h:46,ax:1,rot:0,seed:27,pinnacle:!0},{id:"elder",x:2750,z:1480,r:430,h:236,ax:1.2,rot:.3,seed:31}];function Ke(a){return 150*Math.sin(a/2600+.2)+50*Math.sin(a/1100+2)-75}function V_(a){let e=ae(-1500,-820,a),_=ae(2200,6200,a);return 46+224*e+2100*_*_}function q_(a,e){let _=Ke(a),r=_-e,f=e-_,d=ae(1700,5200,r),l=ae(2600,6800,f)*.5,t=ae(-1500,-5200,a)*.9,n=1-.88*ae(1200,5200,a);return Math.max(Math.max(d,l)*n,t*.85)}function o_(){let a=hr.map(f=>({...f})),e=Ie(se.seed),_=540,r=7700;for(let f=-r;f<r;f+=_)for(let d=-r;d<r;d+=_){let l=e(),t=e(),n=e(),o=e(),s=e(),v=e(),p=e(),u=d+(.15+.7*l)*_,m=f+(.15+.7*t)*_;if(Math.abs(u)<1150&&Math.abs(m)<1050)continue;let i=ae(3e3,6500,u);if(n<.22+.6*i||q_(u,m)>.42)continue;let x=be(130,255,o)*(1-.3*i),c=Math.abs(m-Ke(u));if(c<V_(u)+x*.85)continue;let g=!1;for(let A of a)if(Math.hypot(A.x-u,A.z-m)<(A.r+x)*.82){g=!0;break}if(g)continue;let S=ae(300,2600,c),T=be(be(105,180,s),be(150,330,s),S)*(1-.45*i);a.push({id:`m${a.length}`,x:u,z:m,r:x,h:T,ax:be(.8,1.45,v),rot:p*3.14,seed:100+a.length})}return a}var i_=`
+uniform sampler2DShadow uShadowCsm;
+uniform sampler2DShadow uShadowStatic;
+uniform mat4 uCsmMat[2];
+uniform mat4 uStaticMat;
+uniform vec4 uShadowInfo;    // x: cascade texel (uv), y: static texel (uv), z: cascade fade distance, w: enabled
+
+float shadowTap(sampler2DShadow tex, vec3 c) {
+#ifdef REVERSED_DEPTH
+  return texture(tex, c);
+#else
+  return texture(tex, vec3(c.xy, c.z * 0.5 + 0.5));
+#endif
+}
+// 3x3 PCF built from four bilinear comparison taps plus the centre.
+float shadowPcf(sampler2DShadow tex, vec3 c, vec2 texel) {
+  float s = shadowTap(tex, c) * 2.0;
+  s += shadowTap(tex, c + vec3(-texel.x, -texel.y, 0.0)) + shadowTap(tex, c + vec3(texel.x, -texel.y, 0.0));
+  s += shadowTap(tex, c + vec3(-texel.x, texel.y, 0.0)) + shadowTap(tex, c + vec3(texel.x, texel.y, 0.0));
+  return s / 6.0;
+}
+#ifdef SOFT_SHADOWS
+uniform sampler2D uShadowRaw;   // the cascades again, readable as plain depth for the blocker search
+uniform vec4 uSoft;             // x: 0 off, 0.75 near cascade only, 1 both; y: frame index, zw: penumbra (uv) per unit of depth, cascade 0 / 1
+uniform vec4 uSoftLimit;        // xy: widest penumbra (uv) for cascade 0 / 1, z: narrowest (uv), w: unused
+const vec2 DISC[12] = vec2[12](vec2(-0.326, -0.406), vec2(-0.840, -0.074), vec2(-0.696, 0.457), vec2(-0.203, 0.621),
+  vec2(0.962, -0.195), vec2(0.473, -0.480), vec2(0.519, 0.767), vec2(0.185, -0.893),
+  vec2(0.507, 0.064), vec2(0.896, 0.412), vec2(-0.322, -0.933), vec2(-0.792, -0.598));
+// Soft shadows: measure how far above the receiver its blockers sit and widen the filter in
+// proportion, so a shadow is crisp at the foot of the thing that casts it and soft far away.
+// uv is local to cascade i; z is the receiver's depth as stored in the map; dz is how that
+// depth changes across the map, so a sloping receiver is not taken for its own blocker.
+float softShadow(int i, vec2 uv, float z, float bias, vec2 dz) {
+  float rmax = i == 0 ? uSoftLimit.x : uSoftLimit.y;
+  float a = ign(gl_FragCoord.xy + uSoft.y * 5.588) * 6.2831853;
+  vec2 rx = vec2(cos(a), sin(a)), ry = vec2(-rx.y, rx.x);
+  float sum = 0.0, cnt = 0.0;
+  // Nine taps: the receiver's own spot, then a ring that crowds toward the centre so thin
+  // casters close by (a leg, a sword) are found as surely as broad ones far away.
+  for (int k = 0; k < 9; k++) {
+    vec2 o = k == 0 ? vec2(0.0) : DISC[k - 1] * length(DISC[k - 1]);
+    vec2 q = clamp(uv + (rx * o.x + ry * o.y) * rmax, 0.003, 0.997);
+    float d = textureLod(uShadowRaw, vec2((q.x + float(i)) * 0.5, q.y), 0.0).r;
+    float zq = z + dot(q - uv, dz);
+#ifdef REVERSED_DEPTH
+    float b = step(zq + bias, d);
+#else
+    float b = step(d, zq - bias);
+#endif
+    sum += d * b; cnt += b;
+  }
+  if (cnt < 0.5) return 1.0;
+  if (cnt > 8.5) return 0.0;
+  float pen = clamp(abs(sum / cnt - z) * (i == 0 ? uSoft.z : uSoft.w), uSoftLimit.z, rmax);
+  float s = 0.0;
+  for (int k = 0; k < 12; k++) {
+    vec2 q = clamp(uv + (rx * DISC[k].x + ry * DISC[k].y) * pen, 0.003, 0.997);
+    float zq = z + dot(q - uv, dz);
+#ifdef REVERSED_DEPTH
+    s += textureLod(uShadowCsm, vec3((q.x + float(i)) * 0.5, q.y, zq + bias), 0.0);
+#else
+    s += textureLod(uShadowCsm, vec3((q.x + float(i)) * 0.5, q.y, zq - bias), 0.0);
+#endif
+  }
+  return s / 12.0;
+}
+#endif
+// 1 = lit, 0 = shadowed by an object. p should already be nudged off the surface.
+// One exit only: some shader compilers mishandle several returns inside the cascade loop.
+float objectShadow(vec3 p) {
+  float lit = -1.0;
+#ifdef SOFT_SHADOWS
+  vec3 dpx = dFdx(p), dpy = dFdy(p);
+#endif
+  if (uShadowInfo.w < 0.5) lit = 1.0;
+  for (int i = 0; i < 2; i++) {
+    if (lit >= 0.0) break;
+    vec3 n = (uCsmMat[i] * vec4(p, 1.0)).xyz;
+    vec2 e = abs(n.xy);
+    if (max(e.x, e.y) >= 0.96) continue;
+    vec2 uv = n.xy * 0.5 + 0.5;
+    float bias = (i == 0 ? 0.0006 : 0.0016);
+#ifdef REVERSED_DEPTH
+    float z = n.z, zb = bias;
+#else
+    float z = n.z * 0.5 + 0.5, zb = bias * 0.5;
+#endif
+#ifdef SOFT_SHADOWS
+    if (uSoft.x > (i == 0 ? 0.5 : 0.9)) {
+      // How the receiver's depth changes across the map, from its screen-space slope.
+      vec3 sx = mat3(uCsmMat[i]) * dpx, sy = mat3(uCsmMat[i]) * dpy;
+      vec2 ux = sx.xy * 0.5, uy = sy.xy * 0.5;
+      float det = ux.x * uy.y - ux.y * uy.x;
+      vec2 dz = abs(det) > 1e-14 ? vec2(uy.y * sx.z - ux.y * sy.z, ux.x * sy.z - uy.x * sx.z) / det : vec2(0.0);
+#ifndef REVERSED_DEPTH
+      dz *= 0.5;
+#endif
+      float lim = 0.02 / (i == 0 ? uSoftLimit.x : uSoftLimit.y);
+      lit = softShadow(i, uv, z, zb, clamp(dz, vec2(-lim), vec2(lim)));
+    } else
+#endif
+    {
+#ifdef REVERSED_DEPTH
+      lit = shadowPcf(uShadowCsm, vec3((uv.x + float(i)) * 0.5, uv.y, n.z + bias), vec2(uShadowInfo.x * 0.5, uShadowInfo.x));
+#else
+      lit = shadowPcf(uShadowCsm, vec3((uv.x + float(i)) * 0.5, uv.y, n.z - bias), vec2(uShadowInfo.x * 0.5, uShadowInfo.x));
+#endif
+    }
+  }
+  if (lit < 0.0) {
+    vec4 c = uStaticMat * vec4(p, 1.0);
+    vec2 e = abs(c.xy);
+    lit = 1.0;
+    if (max(e.x, e.y) <= 0.995) {
+#ifdef REVERSED_DEPTH
+      lit = shadowPcf(uShadowStatic, vec3(c.xy * 0.5 + 0.5, c.z + 0.0025), vec2(uShadowInfo.y, uShadowInfo.y * 4.0));
+#else
+      lit = shadowPcf(uShadowStatic, vec3(c.xy * 0.5 + 0.5, c.z - 0.0025), vec2(uShadowInfo.y, uShadowInfo.y * 4.0));
+#endif
+    }
+  }
+  return lit;
+}
+`,j_="void main() {}",pe=class{constructor(e,_={}){this.pipe=e,this.size=_.size??1536,this.splits=_.splits??[26,96],this.enabled=!0;let r=e.reversed,f=(d,l)=>{let t=new _e(d,l,{depthBuffer:!0,format:J,type:k,minFilter:q,magFilter:q}),n=new he(d,l,X);return n.compareFunction=r?zr:Lr,n.minFilter=n.magFilter=G,t.depthTexture=n,t};this.csm=f(this.size*2,this.size),this.csmRaw=new _e(this.size*2,this.size,{depthBuffer:!0,format:J,type:k,minFilter:q,magFilter:q}),this.csmRaw.depthTexture=new he(this.size*2,this.size,X),this.csmRaw.depthTexture.minFilter=this.csmRaw.depthTexture.magFilter=q,e.renderer.initRenderTarget(this.csmRaw),this.soft=!0,this.rate=1,this.softness=.012,this.staticSize=_.staticSize??[4096,1024],this.static=f(...this.staticSize),this.cams=[new de,new de],this.staticCam=new de,this.scene=new te,this.staticScene=new te,this.scene.matrixWorldAutoUpdate=!1,this.staticScene.matrixWorldAutoUpdate=!1,this.twins=[],this.uniforms={uShadowCsm:{value:this.csm.depthTexture},uShadowStatic:{value:this.static.depthTexture},uCsmMat:{value:[new K,new K]},uStaticMat:{value:new K},uShadowInfo:{value:new H(1/this.size,1/this.staticSize[0],this.splits[1],1)},uShadowRaw:{value:this.csmRaw.depthTexture},uSoft:{value:new H(1,0,0,0)},uSoftLimit:{value:new H(.01,.004,1.2/this.size,0)}},this._staticDirty=!0}static depthMaterial(e={}){return new Re({vertexShader:"void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",fragmentShader:j_,colorWrite:!1,...e})}addCaster(e,_,{dynamic:r=!0,fixed:f=!1,staticMat:d=null}={}){let l=t=>{let n=new Q(e.geometry,t);return n.matrixAutoUpdate=!1,n.frustumCulled=e.frustumCulled,n};if(r){let t=l(_);this.scene.add(t),this.twins.push([e,t])}if(f){let t=l(d??_);this.staticScene.add(t),this.twins.push([e,t]),this._staticDirty=!0}}_sync(){for(let[e,_]of this.twins)_.visible=e.visible,_.matrixWorld.copy(e.matrixWorld),_.isSkinnedMesh&&_.bindMatrixInverse.copy(e.bindMatrixInverse)}_fitOrtho(e,_,r,f,d){let l=this.pipe.sky.sunDir;ve.lookAt(s_.set(0,0,0),v_.copy(l).negate(),p_),Ze.copy(ve).invert();let t=m_.copy(_).applyMatrix4(Ze);if(d){let n=r*2/d;t.x=Math.round(t.x/n)*n,t.y=Math.round(t.y/n)*n}t.applyMatrix4(ve),e.position.copy(t).addScaledVector(l,f),e.quaternion.setFromRotationMatrix(ve),e.left=-r,e.right=r,e.top=r,e.bottom=-r,e.near=.5,e.far=f+r+60,this.pipe.reversed&&(e._reversedDepth=!0),e.updateProjectionMatrix(),e.updateMatrixWorld(!0),e.matrixWorldInverse.copy(e.matrixWorld).invert()}bakeStatic(){let e=this.pipe.renderer,_=this.pipe.sky.sunDir,r=this.staticCam;ve.lookAt(s_.set(0,0,0),v_.copy(_).negate(),p_),Ze.copy(ve).invert();let f=new ke;for(let t of[-1040,1040])for(let n of[-5,340])for(let o of[-1040,1040])f.expandByPoint(m_.set(t,n,o).applyMatrix4(Ze));let d=(f.min.x+f.max.x)/2,l=(f.min.y+f.max.y)/2;r.position.set(d,l,f.max.z+50).applyMatrix4(ve),r.quaternion.setFromRotationMatrix(ve),r.left=f.min.x-d,r.right=f.max.x-d,r.bottom=f.min.y-l,r.top=f.max.y-l,r.near=1,r.far=f.max.z-f.min.z+100,this.pipe.reversed&&(r._reversedDepth=!0),r.updateProjectionMatrix(),r.updateMatrixWorld(!0),r.matrixWorldInverse.copy(r.matrixWorld).invert(),this._sync(),e.setRenderTarget(this.static),e.clear(!0,!0,!1),e.render(this.staticScene,r),this.uniforms.uStaticMat.value.multiplyMatrices(r.projectionMatrix,r.matrixWorldInverse),this._staticDirty=!1}update(e){if(this.uniforms.uShadowInfo.value.w=this.enabled?1:0,this.uniforms.uSoft.value.x=this.soft==="near"?.75:this.soft?1:0,this.uniforms.uSoft.value.y=this.pipe.globals.uFrame.value,!this.enabled)return;this._staticDirty&&this.bakeStatic();let _=this.pipe.renderer,r=this.size;this._sync(),e.getWorldDirection(u_);let f=Y_.setFromMatrixPosition(e.matrixWorld),d=Math.tan(Be.degToRad(e.fov/2)),l=d*e.aspect,t=e.near;this._frame=(this._frame??0)+1;for(let n=0;n<2;n++){let o=this.splits[n];if((this.rate===2?n===0?this._frame%2===1:this._frame%4!==1:n===1&&this._frame%3!==0)&&this._frame>4){t=o;continue}let v=1+d*d+l*l,p=Math.min(o,.5*(t+o)*v),u=Math.ceil(Math.hypot(o-p,o*l,o*d)*1.02);if(c_.copy(f).addScaledVector(u_,p),this._fitOrtho(this.cams[n],c_,u,260,r),this.csm.viewport.set(n*r,0,r,r),this.csm.scissor.set(n*r,0,r,r),this.csm.scissorTest=!0,_.setRenderTarget(this.csm),_.clear(!1,!0,!1),_.render(this.scene,this.cams[n]),this.uniforms.uCsmMat.value[n].multiplyMatrices(this.cams[n].projectionMatrix,this.cams[n].matrixWorldInverse),this.soft){_.copyTextureToTexture(this.csm.depthTexture,this.csmRaw.depthTexture,$_.set(Z_.set(n*r,0),X_.set((n+1)*r,r)),J_.set(n*r,0));let m=this.cams[n],i=m.far-m.near,x=u*2,c=this.uniforms.uSoft.value,g=this.uniforms.uSoftLimit.value;n===0?(c.z=i*this.softness/x,g.x=.9/x):(c.w=i*this.softness/x,g.y=1.3/x)}t=o}this.csm.scissorTest=!1,this.csm.viewport.set(0,0,r*2,r)}},ve=new K,Ze=new K,s_=new C,v_=new C,p_=new C(0,1,0),m_=new C,u_=new C,Y_=new C,c_=new C,$_=new Wr,Z_=new B,X_=new B,J_=new B;var we=`
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;     // sun irradiance at ground level
+uniform float uBounce;
+${i_}
+uniform sampler2D uWeatherTex;
+uniform vec4 uCloudShadow;  // xy: drift offset (m), z: threshold, w: strength
+
+// Slow patches of cloud shade drifting over the land.
+float cloudShadow(vec3 p) {
+  vec2 q = p.xz + uSunDir.xz * ((4300.0 - p.y) / max(uSunDir.y, 0.08)) + uCloudShadow.xy;
+  float w = textureLod(uWeatherTex, q / 9000.0, 0.0).r;
+  return 1.0 - uCloudShadow.w * smoothstep(uCloudShadow.z, uCloudShadow.z + 0.2, w);
+}
+// Sun visibility at a world position: terrain, objects and clouds combined.
+float sunVisibility(vec3 p) { return terrainSunVis(p) * objectShadow(p) * cloudShadow(p); }
+
+// Sunlight thrown back by lit cliff walls and ground. The sky probe cannot know about it, so
+// faces turned away from the sun get a warm fill, strongest on walls and weaker on floors.
+vec3 bounceLight(vec3 N) {
+  vec2 lh = normalize(uSunDir.xz);
+  float away = saturate(0.4 - 0.6 * dot(N.xz, lh));
+  return uSunColor * (uBounce * away * (1.0 - 0.35 * saturate(N.y)));
+}
+
+// Warm light from the nearest lanterns: small pools that matter in the shade and at dusk.
+// Returns irradiance for a white surface; multiply by albedo.
+uniform vec4 uLamps[8];     // xyz: position, w: strength (0 = unused)
+vec3 lampLight(vec3 P, vec3 N) {
+  float sum = 0.0;
+  for (int i = 0; i < 8; i++) {
+    vec3 d = uLamps[i].xyz - P;
+    float r2 = dot(d, d);
+    if (uLamps[i].w <= 0.0 || r2 > 256.0) continue;
+    float fall = sq(1.0 - sq(r2 / 256.0)) / (1.0 + r2 * 0.35);
+    // Wrapped a little: a lantern is a glowing box, not a point.
+    sum += uLamps[i].w * fall * saturate(dot(N, d) * inversesqrt(r2) * 0.8 + 0.2);
+  }
+  return vec3(1.0, 0.6, 0.27) * sum;
+}
+
+vec3 envBRDF(vec3 F0, float rough, float ndv) {
+  vec4 r = rough * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
+  float a004 = min(r.x * r.x, exp2(-9.28 * ndv)) * r.x + r.y;
+  vec2 ab = vec2(-1.04, 1.04) * a004 + r.zw;
+  return F0 * ab.x + ab.y;
+}
+
+// translucency: 0 for solid surfaces, up to 1 for thin leaves and petals.
+vec3 shadeSurface(vec3 albedo, float rough, float metal, vec3 N, vec3 V, float sunVis, float ao, float translucency) {
+  vec3 L = uSunDir, H = normalize(V + L);
+  float ndl = saturate(dot(N, L)), ndv = max(dot(N, V), 1e-3), ndh = saturate(dot(N, H)), vdh = saturate(dot(V, H));
+  vec3 F0 = mix(vec3(0.04), albedo, metal);
+  float a = rough * rough, a2 = a * a;
+  float D = a2 / (PI * sq(ndh * ndh * (a2 - 1.0) + 1.0));
+  float k = sq(rough + 1.0) * 0.125;
+  float G = (ndl / (ndl * (1.0 - k) + k)) * (ndv / (ndv * (1.0 - k) + k));
+  vec3 F = F0 + (1.0 - F0) * pow(1.0 - vdh, 5.0);
+  vec3 spec = min(D * G / max(4.0 * ndl * ndv, 1e-3), 60.0) * F;
+  vec3 kd = (1.0 - F) * (1.0 - metal);
+  vec3 col = (kd * albedo * 0.3183 + spec) * uSunColor * ndl * sunVis;
+  // Light passing through thin foliage when the sun is behind it.
+  if (translucency > 0.0) {
+    float back = saturate(dot(-N, L)) * 0.6 + pow(saturate(dot(-V, L)), 4.0) * 0.8;
+    col += albedo * uSunColor * 0.3183 * back * translucency * sunVis;
+  }
+  // Sky ambient and environment reflection, with horizon fade for the specular part.
+  vec3 R = reflect(-V, N);
+  vec3 envS = sampleEnv(R, rough * 6.0) * envBRDF(F0, rough, ndv) * saturate(1.0 + dot(R, N));
+  col += (kd * albedo * (shIrradiance(N) + bounceLight(N)) + envS * mix(1.0, ao, 0.7)) * ao;
+  return col;
+}
+`;var x_=`
+#define PI 3.14159265359
+#define saturate(x) clamp(x, 0.0, 1.0)
+float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec2 hash22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
+vec3 hash32(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yxz + 33.33); return fract((p3.xxy + p3.yzz) * p3.zyx); }
+
+// Periodic gradient noise, roughly [-1, 1]. per is the lattice period (use the frequency).
+float pgn(vec2 p, vec2 per, float seed) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  vec2 ga = hash22(mod(i, per) + seed) * 2.0 - 1.0, gb = hash22(mod(i + vec2(1, 0), per) + seed) * 2.0 - 1.0;
+  vec2 gc = hash22(mod(i + vec2(0, 1), per) + seed) * 2.0 - 1.0, gd = hash22(mod(i + vec2(1, 1), per) + seed) * 2.0 - 1.0;
+  float a = dot(ga, f), b = dot(gb, f - vec2(1, 0)), c = dot(gc, f - vec2(0, 1)), d = dot(gd, f - vec2(1, 1));
+  return 1.6 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+// fbm in [0,1]. freq is a vec2 so noise can be stretched and still tile.
+float pfbm(vec2 uv, vec2 freq, int oct, float seed) {
+  float a = 0.5, s = 0.0, n = 0.0;
+  for (int i = 0; i < oct; i++) { s += a * pgn(uv * freq, freq, seed + float(i) * 19.7); n += a; freq *= 2.0; a *= 0.5; }
+  return s / n * 0.5 + 0.5;
+}
+float pridge(vec2 uv, vec2 freq, int oct, float seed) {
+  float a = 0.5, s = 0.0, n = 0.0;
+  for (int i = 0; i < oct; i++) { float v = 1.0 - abs(pgn(uv * freq, freq, seed + float(i) * 13.1)); s += a * v * v; n += a; freq *= 2.0; a *= 0.5; }
+  return s / n;
+}
+// Periodic cellular noise: x = F1, y = F2, z = cell id, w = second hash of the cell.
+vec4 pworley(vec2 uv, vec2 freq, float seed) {
+  vec2 p = uv * freq, i = floor(p), f = fract(p);
+  float f1 = 9.0, f2 = 9.0; vec2 idc = vec2(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 o = vec2(float(x), float(y));
+    vec2 c = mod(i + o, freq);
+    vec2 r = o + hash22(c + seed * 7.7) - f;
+    float d = dot(r, r);
+    if (d < f1) { f2 = f1; f1 = d; idc = c; } else if (d < f2) f2 = d;
+  }
+  return vec4(sqrt(f1), sqrt(f2), hash12(idc + seed * 3.3), hash12(idc * 1.7 + seed * 9.1 + 4.0));
+}
+// Vector from p to the closest cell point plus that cell's id, for placing shapes per cell.
+vec4 pcell(vec2 uv, vec2 freq, float seed) {
+  vec2 p = uv * freq, i = floor(p), f = fract(p);
+  float f1 = 9.0; vec2 best = vec2(0.0), idc = vec2(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 o = vec2(float(x), float(y));
+    vec2 c = mod(i + o, freq);
+    vec2 r = o + hash22(c + seed * 7.7) - f;
+    float d = dot(r, r);
+    if (d < f1) { f1 = d; best = r; idc = c; }
+  }
+  return vec4(best, hash12(idc + seed * 3.3), hash12(idc * 1.7 + seed * 9.1 + 4.0));
+}
+float remap01(float v, float a, float b) { return saturate((v - a) / (b - a)); }
+float sq3(float x) { x = saturate(x); return x * x; }
+vec3 srgb(float r, float g, float b) { return pow(vec3(r, g, b), vec3(2.2)); }
+`;var ra=new de(-1,1,1,-1,0,1);var h_=`
+// Jointed rock: cells measured with a squared-off distance so their borders run mostly
+// along and across the bedding, like real fracture sets. Returns x = distance to the nearest
+// joint, yzw = three hashes of the block; rel is the offset from the block's centre.
+vec4 blocks(vec2 uv, vec2 freq, float seed, out vec2 rel) {
+  vec2 p = uv * freq, i = floor(p), f = fract(p);
+  float f1 = 9.0, f2 = 9.0; vec2 idc = vec2(0.0); rel = vec2(0.0);
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec2 o = vec2(float(x), float(y));
+    vec2 c = mod(i + o, freq);
+    vec2 r = o + 0.14 + 0.72 * hash22(c + seed * 7.7) - f;
+    float d = max(abs(r.x), abs(r.y)) + 0.12 * (abs(r.x) + abs(r.y));
+    if (d < f1) { f2 = f1; f1 = d; idc = c; rel = r; } else if (d < f2) f2 = d;
+  }
+  return vec4(f2 - f1, hash12(idc + seed * 3.3), hash12(idc * 1.7 + seed * 9.1 + 4.0), hash12(idc * 2.3 + seed * 5.7 + 9.0));
+}`,Q_=`
+${h_}
+
+// Close-up cliff detail for a tile of a few metres: broken facets, chips and pitting.
+// Its colour is authored around mid grey because it multiplies the far layer's colour.
+void material(vec2 uv, out float h, out vec3 col, out float rough) {
+  float wa = pfbm(uv, vec2(4.0), 3, 1.0) - 0.5, wb = pfbm(uv, vec2(4.0), 3, 2.0) - 0.5;
+  vec2 q = uv + vec2(wb, wa) * 0.045;
+  vec2 r1, r2, r3;
+  vec4 b1 = blocks(q, vec2(4.0, 3.0), 3.0, r1);
+  vec4 b2 = blocks(q + vec2(b1.y * 0.3, b1.z * 0.4), vec2(10.0, 7.0), 5.0, r2);
+  vec4 b3 = blocks(q + vec2(b2.z * 0.2, b2.y * 0.3), vec2(23.0, 17.0), 7.0, r3);
+  float open2 = smoothstep(0.38, 0.62, pfbm(q, vec2(5.0, 4.0), 2, 23.0));
+  float j1 = smoothstep(0.0, 0.05, b1.x), j2 = mix(1.0, smoothstep(0.0, 0.07, b2.x), open2);
+  // Every block breaks along its own plane, so neighbouring faces catch the light differently.
+  float t1 = 0.5 + (b1.y - 0.5) * 0.6 + dot(r1, vec2(b1.z - 0.5, b1.w - 0.5)) * 0.9;
+  float t2 = 0.5 + (b2.y - 0.5) * 0.5 + dot(r2, vec2(b2.z - 0.5, b2.w - 0.5)) * 1.5;
+  float t3 = 0.5 + (b3.y - 0.5) * 0.5 + dot(r3, vec2(b3.z - 0.5, b3.w - 0.5)) * 1.5;
+  float chips = pridge(uv + 0.01 * wa, vec2(17.0, 12.0), 4, 9.0);
+  float pits = pfbm(uv, vec2(38.0), 4, 11.0);
+  float grain = pfbm(uv, vec2(120.0), 3, 13.0);
+  h = saturate(0.2 * t1 * j1 + 0.3 * t2 * j2 + 0.18 * t3 + 0.14 * (1.0 - chips) + 0.1 * pits + 0.08 * grain);
+  col = vec3(0.5) * mix(vec3(0.88, 0.91, 0.97), vec3(1.12, 1.04, 0.92), b2.w);
+  col *= 0.86 + 0.28 * b3.w;
+  col *= mix(0.62, 1.0, j1) * mix(0.76, 1.0, j2);
+  col *= 0.74 + 0.3 * smoothstep(0.15, 0.75, h) + 0.34 * (grain - 0.5);
+  col *= 1.0 - 0.25 * smoothstep(0.55, 0.8, pits);
+  vec4 l = pworley(uv, vec2(15.0), 21.0);
+  float lichen = (1.0 - smoothstep(0.1, 0.34, l.x + 0.25 * (grain - 0.5))) * step(0.66, l.z) * j1;
+  col = mix(col, vec3(0.5) * (l.w < 0.5 ? vec3(1.18, 1.2, 0.9) : vec3(1.3, 1.02, 0.62)), lichen * 0.55);
+  rough = 0.9 - 0.08 * lichen;
+}`,et=`
+// Turf seen between the blades: fine fibres lying every way, soft tufts, no hard lumps.
+void material(vec2 uv, out float h, out vec3 col, out float rough) {
+  float big = pfbm(uv, vec2(3.0), 4, 1.0);
+  float mid = pfbm(uv, vec2(11.0), 4, 2.0);
+  float b1 = pfbm(uv + 0.02 * mid, vec2(130.0, 20.0), 3, 3.0), b2 = pfbm(uv, vec2(20.0, 130.0), 3, 4.0);
+  float b3 = pfbm(uv + 0.03 * big, vec2(70.0, 70.0), 3, 6.0);
+  float blades = mix(mix(b1, b2, smoothstep(0.4, 0.6, pfbm(uv, vec2(7.0), 2, 5.0))), b3, 0.35);
+  vec4 tuft = pworley(uv, vec2(19.0), 6.0);
+  float clump = 1.0 - smoothstep(0.0, 0.8, tuft.x);
+  h = 0.18 * clump + 0.62 * blades + 0.2 * mid;
+  vec3 deep = srgb(0.17, 0.31, 0.08), lush = srgb(0.35, 0.51, 0.15), dry = srgb(0.56, 0.54, 0.26), dark = srgb(0.09, 0.16, 0.05);
+  col = mix(deep, lush, smoothstep(0.25, 0.75, big * 0.6 + blades * 0.4));
+  col = mix(col, dry, smoothstep(0.62, 0.85, mid) * 0.4);
+  col = mix(mix(dark, col, 0.8), col, smoothstep(0.2, 0.6, blades));
+  col *= 0.92 + 0.16 * tuft.z;
+  rough = 0.84;
+}`,rt=`
+// Packed earth: uneven tone, a scatter of stones in two sizes, chaff pressed into the dirt,
+// and hairline cracks only where it has dried hardest.
+void material(vec2 uv, out float h, out vec3 col, out float rough) {
+  float n = pfbm(uv, vec2(5.0), 5, 1.0), mid = pfbm(uv, vec2(17.0), 4, 2.0), fine = pfbm(uv, vec2(64.0), 4, 3.0);
+  float earth = 0.5 * n + 0.3 * mid + 0.2 * fine;
+  vec4 p1 = pworley(uv, vec2(13.0), 3.0), p2 = pworley(uv, vec2(37.0), 5.0);
+  float s1 = (1.0 - smoothstep(0.15, 0.26, p1.x)) * step(0.74, p1.z);
+  float s2 = (1.0 - smoothstep(0.2, 0.33, p2.x)) * step(0.64, p2.z);
+  float stone = max(s1, s2 * 0.85);
+  vec4 crk = pworley(uv + 0.03 * (mid - 0.5), vec2(7.0), 4.0);
+  float crack = 1.0 - (1.0 - smoothstep(0.0, 0.03, crk.y - crk.x)) * smoothstep(0.56, 0.74, n) * 0.6;
+  float chaff = smoothstep(0.7, 0.86, pfbm(uv, vec2(44.0, 9.0), 3, 7.0)) * (1.0 - stone);
+  h = (0.45 * earth + 0.1) * crack + 0.42 * stone * (0.55 + 0.45 * (1.0 - min(p1.x, p2.x) * 3.0));
+  vec3 dry = srgb(0.5, 0.4, 0.28), damp = srgb(0.3, 0.23, 0.16), pale = srgb(0.58, 0.5, 0.38);
+  col = mix(damp, dry, smoothstep(0.3, 0.7, n * 0.7 + mid * 0.3));
+  col = mix(col, pale, smoothstep(0.6, 0.85, mid) * 0.4) * (0.82 + 0.36 * fine);
+  col *= mix(0.7, 1.0, crack);
+  vec3 sc = mix(srgb(0.56, 0.54, 0.5), srgb(0.4, 0.37, 0.34), p1.w);
+  sc = mix(sc, srgb(0.62, 0.5, 0.38), step(0.75, p2.w));
+  col = mix(col, sc * (0.8 + 0.4 * fine), stone);
+  col = mix(col, srgb(0.55, 0.5, 0.25), chaff * 0.5);
+  rough = mix(0.94, 0.68, stone);
+}`,_t=`
+void material(vec2 uv, out float h, out vec3 col, out float rough) {
+  vec4 w = pworley(uv, vec2(9.0), 1.0), w2 = pworley(uv, vec2(23.0), 2.0);
+  float lump = 1.0 - smoothstep(0.0, 0.8, w.x), lump2 = 1.0 - smoothstep(0.0, 0.75, w2.x);
+  float fuzz = pfbm(uv, vec2(96.0), 3, 3.0);
+  h = 0.5 * lump * lump + 0.3 * lump2 + 0.2 * fuzz;
+  col = mix(srgb(0.13, 0.2, 0.05), srgb(0.36, 0.44, 0.1), smoothstep(0.2, 0.9, h));
+  col = mix(col, srgb(0.45, 0.42, 0.14), smoothstep(0.6, 0.9, pfbm(uv, vec2(5.0), 3, 4.0)) * 0.4);
+  col *= 0.8 + 0.4 * fuzz;
+  rough = 0.95;
+}`,tt=`
+// Shore and gravel: rippled sand with stones of three sizes that gather in drifts, so no
+// two metres of it look alike.
+void material(vec2 uv, out float h, out vec3 col, out float rough) {
+  float big = pfbm(uv, vec2(3.0), 4, 1.0), sandN = pfbm(uv, vec2(72.0), 4, 3.0);
+  float ripple = pfbm(uv + 0.02 * big, vec2(5.0, 24.0), 3, 5.0);
+  float drift = smoothstep(0.38, 0.66, big);
+  vec4 a = pworley(uv, vec2(8.0), 1.0), b = pworley(uv, vec2(19.0), 2.0), c = pworley(uv, vec2(43.0), 3.0);
+  float sa = (1.0 - smoothstep(0.2, 0.3, a.x)) * step(1.0 - 0.4 * drift, a.z);
+  float sb = (1.0 - smoothstep(0.22, 0.33, b.x)) * step(0.94 - 0.5 * drift, b.z);
+  float sc = (1.0 - smoothstep(0.24, 0.36, c.x)) * step(0.8 - 0.45 * drift, c.z);
+  float da = sa * (1.0 - sq3(a.x / 0.3)), db = sb * (1.0 - sq3(b.x / 0.33)), dc = sc * (1.0 - sq3(c.x / 0.36));
+  float stone = max(sa, max(sb, sc));
+  float sand = 0.16 + 0.1 * ripple + 0.06 * sandN;
+  h = max(sand, max(0.5 + 0.5 * da, max(0.36 + 0.4 * db, 0.26 + 0.3 * dc)) * stone);
+  float id = sa > 0.5 ? a.w : sb > 0.5 ? b.w : c.w;
+  vec3 st = id < 0.4 ? srgb(0.55, 0.54, 0.52) : id < 0.62 ? srgb(0.38, 0.37, 0.37) : id < 0.82 ? srgb(0.63, 0.52, 0.4) : srgb(0.8, 0.78, 0.72);
+  st *= 0.78 + 0.44 * pfbm(uv, vec2(60.0), 3, 5.0);
+  vec3 sandC = mix(srgb(0.6, 0.54, 0.42), srgb(0.5, 0.44, 0.33), smoothstep(0.4, 0.7, ripple)) * (0.8 + 0.4 * sandN);
+  col = mix(sandC, st, stone);
+  // A dark rim of damp around each stone seats it in the sand.
+  col *= 1.0 - 0.3 * (1.0 - stone) * (1.0 - smoothstep(0.3, 0.42, min(a.x + (1.0 - step(1.0 - 0.4 * drift, a.z)), b.x + (1.0 - step(0.94 - 0.5 * drift, b.z)))));
+  rough = mix(0.92, 0.5, stone);
+}`,at=`
+// Forest floor: dark humus under scattered fallen leaves in autumn reds and ochres.
+void material(vec2 uv, out float h, out vec3 col, out float rough) {
+  float n = pfbm(uv, vec2(7.0), 5, 1.0), fine = pfbm(uv, vec2(60.0), 3, 2.0);
+  h = 0.3 * n + 0.1 * fine;
+  col = mix(srgb(0.16, 0.12, 0.08), srgb(0.26, 0.2, 0.13), n) * (0.75 + 0.5 * fine);
+  rough = 0.95;
+  for (int k = 0; k < 3; k++) {
+    vec4 c = pcell(uv, vec2(13.0 + 6.0 * float(k)), 3.0 + float(k) * 5.0);
+    float ang = c.z * 6.283;
+    vec2 d = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * c.xy;
+    float leaf = 1.0 - smoothstep(0.2, 0.24, length(vec2(d.x, d.y * 2.3)) + 2.2 * d.x * d.x);
+    leaf *= step(0.42, c.w);
+    float vein = 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.02, abs(d.y)));
+    vec3 lc = c.z < 0.3 ? srgb(0.62, 0.3, 0.1) : c.z < 0.55 ? srgb(0.5, 0.13, 0.09) : c.z < 0.8 ? srgb(0.6, 0.48, 0.16) : srgb(0.32, 0.21, 0.12);
+    lc *= (0.7 + 0.6 * c.w) * vein;
+    col = mix(col, lc, leaf);
+    h = mix(h, 0.5 + 0.15 * float(k) + 0.1 * (1.0 - length(d) * 4.0), leaf);
+    rough = mix(rough, 0.7, leaf);
+  }
+}`,nt=`
+void material(vec2 uv, out float h, out vec3 col, out float rough) {
+  float drift = pfbm(uv, vec2(4.0), 5, 1.0), fine = pfbm(uv, vec2(70.0), 3, 2.0);
+  h = 0.75 * drift + 0.25 * fine;
+  col = mix(srgb(0.86, 0.9, 0.96), srgb(0.97, 0.98, 1.0), drift);
+  rough = 0.55 + 0.25 * fine;
+}`,lt=`
+${h_}
+
+// Cliff face for a tile of well over a hundred metres: tall pillars between vertical joints,
+// cut by bedding planes into stepped blocks that each break along their own plane.
+// u runs along the face, v is up.
+void material(vec2 uv, out float h, out vec3 col, out float rough) {
+  float wa = pfbm(uv, vec2(3.0), 3, 1.0) - 0.5, wb = pfbm(uv, vec2(3.0), 3, 2.0) - 0.5;
+  vec2 q = uv + vec2(wb * 0.035, wa * 0.05);
+  vec2 r1, r2, r3, r4;
+  vec4 b1 = blocks(q, vec2(6.0, 2.0), 3.0, r1);
+  vec4 b2 = blocks(q + vec2(0.0, b1.y * 0.41), vec2(11.0, 5.0), 5.0, r2);
+  vec4 b3 = blocks(q + vec2(b2.y * 0.3, b1.y * 0.17), vec2(26.0, 13.0), 7.0, r3);
+  vec4 b4 = blocks(q + vec2(b3.y * 0.2, b2.z * 0.3), vec2(57.0, 37.0), 11.0, r4);
+  float flute = pridge(uv + vec2(0.0, wa * 0.1), vec2(34.0, 3.0), 3, 9.0);
+  float grain = pfbm(uv, vec2(64.0), 4, 13.0);
+  float beds = pfbm(q, vec2(2.0, 30.0), 3, 15.0);
+  // Joints are only open in places, so blocks merge into larger slabs of irregular size.
+  float open2 = smoothstep(0.34, 0.58, pfbm(q, vec2(4.0, 3.0), 2, 23.0));
+  float open3 = smoothstep(0.46, 0.7, pfbm(q, vec2(8.0, 6.0), 2, 29.0));
+  float j1 = smoothstep(0.0, 0.07, b1.x);
+  float j2 = mix(1.0, smoothstep(0.0, 0.08, b2.x), open2);
+  float j3 = mix(1.0, smoothstep(0.0, 0.11, b3.x), open3);
+  float t1 = 0.5 + (b1.y - 0.5) * 0.8 + r1.x * (b1.z - 0.5) * 0.9;
+  float t2 = 0.5 + mix(0.0, (b2.y - 0.5) * 0.7 + dot(r2, vec2(b2.z - 0.5, b2.w - 0.5)) * 1.2, open2);
+  float t3 = 0.5 + (b3.y - 0.5) * 0.4 + dot(r3, vec2(b3.z - 0.5, b3.w - 0.5)) * 1.6;
+  float t4 = 0.5 + dot(r4, vec2(b4.z - 0.5, b4.w - 0.5)) * 1.7;
+  h = saturate(0.26 * t1 * j1 + 0.22 * t2 * j2 + 0.22 * t3 * j3 + 0.1 * t4 + 0.1 * flute + 0.05 * grain + 0.03 * beds);
+  vec3 cream = srgb(0.74, 0.7, 0.62), grey = srgb(0.56, 0.56, 0.55), warm = srgb(0.68, 0.56, 0.43), dark = srgb(0.3, 0.28, 0.27), pale = srgb(0.8, 0.78, 0.72);
+  col = mix(grey, cream, smoothstep(0.2, 0.8, 0.5 * b2.w + 0.3 * b1.w + 0.2 * b3.w));
+  col = mix(col, warm, smoothstep(0.52, 0.82, pfbm(q, vec2(3.0, 5.0), 3, 17.0)) * 0.5);
+  col = mix(col, pale, smoothstep(0.6, 0.85, pfbm(q, vec2(5.0, 9.0), 3, 31.0)) * 0.35);
+  col *= 0.94 + 0.14 * (beds - 0.5);
+  col *= 0.9 + 0.2 * b4.y;
+  col *= mix(0.7, 1.0, j1) * mix(0.78, 1.0, j2) * mix(0.86, 1.0, j3);
+  col *= 0.84 + 0.28 * smoothstep(0.15, 0.8, h);
+  float streak = pfbm(uv + vec2(0.0, wa * 0.06), vec2(42.0, 2.0), 3, 19.0);
+  col = mix(col, dark, smoothstep(0.58, 0.84, streak) * 0.42);
+  col *= 0.87 + 0.26 * grain;
+  rough = 0.9;
+}`,ft=`
+// Meadow seen from tens of metres away: soft swathes laid over by the wind, broad patches of
+// tone and a dusting of wildflowers. Nothing in it should read as a lump.
+void material(vec2 uv, out float h, out vec3 col, out float rough) {
+  float big = pfbm(uv, vec2(3.0), 5, 1.0), mid = pfbm(uv, vec2(9.0), 4, 2.0), fine = pfbm(uv, vec2(48.0), 4, 3.0);
+  float swathe = pfbm(uv + 0.05 * big, vec2(7.0, 26.0), 3, 5.0);
+  float tips = pfbm(uv, vec2(120.0, 60.0), 3, 7.0);
+  h = 0.4 * swathe + 0.3 * fine + 0.2 * mid + 0.1 * tips;
+  vec3 deep = srgb(0.17, 0.31, 0.08), lush = srgb(0.36, 0.52, 0.15), dry = srgb(0.56, 0.54, 0.26);
+  col = mix(deep, lush, smoothstep(0.3, 0.7, big * 0.5 + mid * 0.5));
+  col = mix(col, dry, smoothstep(0.6, 0.8, pfbm(uv, vec2(5.0), 4, 6.0)) * 0.45);
+  col *= 0.84 + 0.2 * swathe + 0.12 * tips;
+  vec4 fl = pworley(uv, vec2(120.0), 9.0);
+  float patchy = smoothstep(0.52, 0.7, pfbm(uv, vec2(4.0), 3, 8.0));
+  float speck = (1.0 - smoothstep(0.1, 0.22, fl.x)) * step(0.45, fl.z) * patchy;
+  vec3 fc = fl.w < 0.3 ? srgb(0.95, 0.93, 0.88) : fl.w < 0.55 ? srgb(0.78, 0.5, 0.86) : fl.w < 0.8 ? srgb(0.96, 0.6, 0.72) : srgb(0.98, 0.84, 0.3);
+  col = mix(col, fc, speck * 0.8);
+  rough = 0.86;
+}`,g_=[{name:"grass",code:et,bump:2},{name:"soil",code:rt,bump:7},{name:"rock",code:Q_,bump:24,aoStrength:.4},{name:"moss",code:_t,bump:6},{name:"pebble",code:tt,bump:9},{name:"litter",code:at,bump:5},{name:"snow",code:nt,bump:3},{name:"rockFar",code:lt,bump:22,aoRadius:4,aoStrength:.33},{name:"meadowFar",code:ft,bump:2.2}];var S_=`
+// 0 = lush, 1 = dry and golden. Broad drift across the mesa with patches a few strides wide.
+float meadowFamily(vec4 n1, vec4 n2, float patchNoise) { return clamp(0.5 + (n1.a - 0.5) * 1.5 + (n2.a - 0.5) * 1.2 + (patchNoise - 0.5) * 1.3, 0.0, 1.0); }
+// Low, dark, blue-green patches (clover and moss) scattered through the taller grass.
+float meadowClover(float patchNoise) { return smoothstep(0.6, 0.7, patchNoise); }
+// Light and dark through the sward: deeper, bluer green in the hollows of the pattern and
+// paler, yellower growth between, whatever the family. a: metre-scale noise, b: ten-metre scale.
+vec3 meadowShade(float a, float b) {
+  return mix(vec3(0.7, 0.84, 0.8), vec3(1.32, 1.2, 0.86), smoothstep(0.34, 0.66, a * 0.55 + b * 0.45));
+}
+// Colour of a blade tip. r is a per-blade random pair; pass 0.5 for the average.
+vec3 meadowTip(float fam, vec2 r) {
+  vec3 lush = vec3(0.07, 0.19, 0.028), olive = vec3(0.15, 0.2, 0.045), gold = vec3(0.3, 0.26, 0.075);
+  vec3 c = mix(lush, olive, smoothstep(0.3, 0.56, fam + (r.x - 0.5) * 0.34));
+  return mix(c, gold, smoothstep(0.6, 0.86, fam + (r.y - 0.5) * 0.4) * 0.8);
+}
+`;async function T_(a,e){let _=await fetch(a);if(!_.ok)throw new Error(`${a} answered ${_.status}`);let r=_.body.pipeThrough(new DecompressionStream("gzip")),f=await new Response(r).arrayBuffer(),d=new Uint16Array(f),l=new Float32Array(d.length),t=(e.max-e.min)/65535;for(let n=0;n<d.length;n++)l[n]=e.min+d[n]*t;return l}function R_(a,e){let _=new Ir(a,e,e,J,X);return _.minFilter=G,_.magFilter=G,_.generateMipmaps=!1,_.wrapS=_.wrapT=Or,_.needsUpdate=!0,_}var ua=`
+${x_}
+void main() {
+  outColor = vec4(pfbm(vUv, vec2(4.0), 6, 1.0), pfbm(vUv, vec2(4.0), 6, 7.0), pfbm(vUv, vec2(6.0), 5, 13.0), pfbm(vUv, vec2(3.0), 6, 23.0));
+}`;var Oe=`
+uniform sampler2D uHCore;
+uniform sampler2D uHRegion;
+uniform sampler2D uSCore;
+uniform sampler2D uSRegion;
+const float CORE_SIZE = ${se.coreSize.toFixed(1)};
+const float REGION_SIZE = ${se.regionSize.toFixed(1)};
+float coreWeight(vec2 xz) {
+  vec2 e = abs(xz) / (CORE_SIZE * 0.5);
+  return 1.0 - smoothstep(0.9, 0.985, max(e.x, e.y));
+}
+float terrainHeight(vec2 xz) {
+  float h = textureLod(uHRegion, xz / REGION_SIZE + 0.5, 0.0).r;
+  float w = coreWeight(xz);
+  if (w > 0.0) h = mix(h, textureLod(uHCore, xz / CORE_SIZE + 0.5, 0.0).r, w);
+  return h;
+}
+// Sun visibility from the baked terrain shadow maps for a point at any height.
+float terrainSunVis(vec3 p) {
+  float w = coreWeight(p.xz);
+  vec2 s = textureLod(uSRegion, p.xz / REGION_SIZE + 0.5, 0.0).rg;
+  float g = textureLod(uHRegion, p.xz / REGION_SIZE + 0.5, 0.0).r;
+  if (w > 0.0) {
+    s = mix(s, textureLod(uSCore, p.xz / CORE_SIZE + 0.5, 0.0).rg, w);
+    g = mix(g, textureLod(uHCore, p.xz / CORE_SIZE + 0.5, 0.0).r, w);
+  }
+  float pen = 0.35 + s.g * 0.012;        // penumbra widens with distance to the occluder
+  return smoothstep(-pen, pen, p.y - (g + s.r));
+}
+`,dt=`
+${Oe}
+in vec4 iNode;
+uniform vec3 uLodCam;
+uniform float uLodBase;
+out vec3 vWorld;
+void main() {
+  float cell = iNode.z / 8.0;
+  vec2 g = position.xy;
+  vec2 xz = iNode.xy + g * cell;
+  float h = terrainHeight(xz);
+  float rEnd = uLodBase * exp2(iNode.w);
+  float k = clamp((distance(vec3(xz.x, h, xz.y), uLodCam) - rEnd * 0.82) / (rEnd * 0.16), 0.0, 1.0);
+  xz -= fract(g * 0.5) * 2.0 * cell * k;
+  // Point-sampled heights keep cliff edges crisp at every level of detail.
+  h = terrainHeight(xz);
+  vWorld = vec3(xz.x, h, xz.y);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+}`,ot=g_.map((a,e)=>`#define L_${a.name.toUpperCase()} ${e.toFixed(1)}`).join(`
+`),st=`
+${U}
+${V}
+${Y}
+${oe}
+${Oe}
+${we}
+uniform sampler2D uNCore;
+uniform sampler2D uNRegion;
+uniform sampler2DArray uAO;      // layer 0: core, layer 1: region (one sampler keeps us inside the unit limit)
+uniform sampler2DArray uTA;
+uniform sampler2DArray uTB;
+${ot}
+uniform sampler2D uNoise;
+uniform sampler2D uPathTex;
+uniform float uFrame;
+in vec3 vWorld;
+${S_}
+
+void layerAt(float layer, vec2 p, vec2 dpx, vec2 dpy, float s, out vec4 A, out vec4 B) {
+  A = textureGrad(uTA, vec3(p / s, layer), dpx / s, dpy / s);
+  B = textureGrad(uTB, vec3(p / s, layer), dpx / s, dpy / s);
+}
+// Cliff rock. The far layer carries the pillars, joints and blocks at every range; the close
+// layer adds fracture detail on top, and past a kilometre a coarser copy keeps the faces
+// alive. p is the position on the projection plane in metres, sunP the sun direction in that
+// plane and sunN its part along the outward normal, used to let the relief shadow itself.
+const float ROCK_TILE = 130.0;
+const float ROCK_DEPTH = 5.6;
+void rockSample(vec2 p, float dist, vec2 sunP, float sunN, out vec4 A, out vec4 B, out vec2 nrm, out float shade) {
+  vec2 dpx = dFdx(p), dpy = dFdy(p);
+  float near = 1.0 - smoothstep(60.0, 220.0, dist), far = smoothstep(700.0, 1600.0, dist);
+  vec4 a, b;
+  layerAt(L_ROCKFAR, p, dpx, dpy, ROCK_TILE, A, B);
+  float h0 = A.a;
+  nrm = B.rg * 2.0 - 1.0;
+  if (far > 0.0) {
+    layerAt(L_ROCKFAR, p + 211.0, dpx, dpy, 620.0, a, b);
+    A = mix(A, a, far); B.ba = mix(B.ba, b.ba, far); nrm = mix(nrm, b.rg * 2.0 - 1.0, far);
+  }
+  if (near > 0.0) {
+    layerAt(L_ROCK, p, dpx, dpy, 9.0, a, b);
+    A.rgb *= mix(vec3(1.0), a.rgb * 2.0, near);
+    A.a = mix(A.a, A.a * 0.8 + a.a * 0.2, near);
+    B.b = mix(B.b, b.b, near * 0.5); B.a *= mix(1.0, b.a, near);
+    nrm += (b.rg * 2.0 - 1.0) * near * 0.85;
+  }
+  shade = 1.0;
+  if (sunN > 0.0 && far < 1.0) {
+    float lp = max(length(sunP), 1e-3);
+    vec2 dir = sunP / lp;
+    float rise = sunN / lp;                                   // climb per metre along the face
+    float reach = min(ROCK_DEPTH * (1.02 - h0) / max(rise, 0.04), 22.0);
+    float lod = max(0.5 * log2(max(dot(dpx, dpx), dot(dpy, dpy))) + log2(1024.0 / ROCK_TILE), 0.0);
+    float jit = fract(ign(gl_FragCoord.xy) + uFrame * 0.618);
+    float occ = 0.0;
+    for (int i = 0; i < 6; i++) {
+      float s = reach * (float(i) + jit) / 6.0;
+      float hi = textureLod(uTA, vec3((p + dir * s) / ROCK_TILE, L_ROCKFAR), lod).a;
+      occ = max(occ, ((hi - h0) * ROCK_DEPTH - s * rise) / (0.2 + 0.1 * s));
+    }
+    shade = 1.0 - saturate(occ) * (1.0 - far);
+  }
+}
+void main() {
+  vec2 xz = vWorld.xz;
+  float dist = distance(vWorld, cameraPosition);
+  vec3 V = (cameraPosition - vWorld) / dist;
+  float cw = coreWeight(xz);
+  // Under paved courts the ground is cut away, so no bump of turf shows through the stone.
+  if (cw > 0.0 && textureLod(uPathTex, xz / CORE_SIZE + 0.5, 0.0).g > 0.5) discard;
+  vec4 nm = texture(uNRegion, xz / REGION_SIZE + 0.5);
+  float aoM = texture(uAO, vec3(xz / REGION_SIZE + 0.5, 1.0)).r;
+  if (cw > 0.0) {
+    nm = mix(nm, texture(uNCore, xz / CORE_SIZE + 0.5), cw);
+    aoM *= mix(1.0, texture(uAO, vec3(xz / CORE_SIZE + 0.5, 0.0)).r, cw);
+  }
+  vec2 nd = nm.rg * 2.0 - 1.0;
+  vec3 N = normalize(vec3(nd.x, sqrt(max(1.0 - dot(nd, nd), 0.0)), nd.y));
+  // The baked normal has one texel per metre of ground, which smears a rim down the steep
+  // face below it. Where the real face is much steeper than the map claims, trust the face.
+  vec3 Ng = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  if (Ng.y < 0.0) Ng = -Ng;
+  float steeper = smoothstep(0.1, 0.34, N.y - Ng.y);
+  N = normalize(mix(N, Ng, steeper));
+  nm.a = mix(nm.a, 1.0, steeper * smoothstep(0.26, 0.5, 1.0 - Ng.y));
+  float curv = nm.b * 2.0 - 1.0;
+  float h = vWorld.y;
+
+  vec4 n1 = texture(uNoise, xz / 410.0);
+  vec4 n2 = texture(uNoise, xz / 57.0 + 0.31);
+  // Outside the core the height map has one texel every eight metres, and its slopes come
+  // out smooth as clay. Break them into ribs and gullies with a few taps of noise, most on
+  // steep ground, so the far ranges catch the light like weathered rock.
+  float farK = (1.0 - cw) * smoothstep(500.0, 1400.0, dist);
+  if (farK > 0.0) {
+    float lodF = clamp(log2(dist / 600.0), 0.0, 4.0), e = 14.0;
+    #define FAR_H(p) (textureLod(uNoise, (p) / 700.0, 0.0).r + 0.4 * textureLod(uNoise, (p) / 190.0 + 0.3, lodF).g)
+    float f0 = FAR_H(xz), fx = FAR_H(xz + vec2(e, 0.0)), fz = FAR_H(xz + vec2(0.0, e));
+    vec2 fg = vec2(fx - f0, fz - f0) * (150.0 / e);
+    N = normalize(N + vec3(-fg.x, 0.0, -fg.y) * farK * (0.35 + 0.65 * smoothstep(0.02, 0.3, 1.0 - N.y)));
+  }
+
+  // --- layer weights ---
+  float cliff = smoothstep(0.3, 0.7, nm.a + (n2.r - 0.5) * 0.35);
+  float shore = (1.0 - smoothstep(0.5, 2.6, h + n2.g * 1.6)) * (1.0 - cliff);
+  float snow = smoothstep(1000.0, 1450.0, h + n1.r * 520.0) * (1.0 - 0.75 * cliff);
+  float ledge = smoothstep(0.5, 0.85, N.y + (n2.b - 0.5) * 0.3);
+  float moss = cliff * ledge * smoothstep(0.35, 0.6, n1.g + n2.a * 0.3);
+  float rock = cliff * (1.0 - moss);
+  float flat_ = (1.0 - cliff) * (1.0 - shore);
+  float soil = flat_ * saturate(smoothstep(0.1, 0.26, 1.0 - N.y) + smoothstep(0.25, 0.7, curv) * 0.7 + smoothstep(0.66, 0.8, n2.r) * 0.5);
+  // Worn routes between the sites: packed earth and gravel instead of turf.
+  float path = cw > 0.0 ? texture(uPathTex, xz / CORE_SIZE + 0.5).r * cw * (1.0 - cliff) : 0.0;
+  soil = max(soil, path * flat_ * 0.75);
+  float gravel = path * flat_ * 0.6 * smoothstep(0.35, 0.7, n2.g);
+  soil -= min(soil, gravel);
+  float grass = flat_ - soil - gravel;
+  float lowland = 1.0 - smoothstep(26.0, 60.0, h);             // shaded forest floor in the lowlands
+  float litter = grass * smoothstep(0.5, 0.7, n1.b) * lowland * 0.8;
+  grass -= litter;
+
+  vec2 dpx = dFdx(xz), dpy = dFdy(xz);
+  vec4 A = vec4(0.0), B = vec4(0.0), a, b;
+  float ws = 0.0, w;
+  vec3 Nd = vec3(0.0);
+#define TOP(layer, weight, s0) if (weight > 0.004) { layerAt(layer, xz, dpx, dpy, s0, a, b); w = weight * (0.3 + a.a); A += a * w; B += b * w; ws += w; vec2 t = b.rg * 2.0 - 1.0; Nd += w * vec3(t.x, 0.0, t.y); }
+  // Grass hands over to the far meadow layer so the ground never goes flat with distance.
+  float gFar = smoothstep(18.0, 70.0, dist);
+  TOP(L_GRASS, grass * (1.0 - gFar), 2.6)
+  TOP(L_MEADOWFAR, grass * gFar, 46.0)
+  TOP(L_SOIL, soil, 3.2)
+  TOP(L_PEBBLE, shore + gravel, 2.2)
+  TOP(L_MOSS, moss, 3.4)
+  TOP(L_LITTER, litter, 2.8)
+  TOP(L_SNOW, snow * (1.0 - cliff), 6.0)
+  float relief = 1.0;
+  if (rock > 0.004) {
+    // Triplanar on the two side planes so joints stay upright on every face.
+    vec2 bw = pow(abs(N.xz) + 1e-4, vec2(6.0));
+    bw /= bw.x + bw.y;
+    vec3 pos = vWorld + vec3(n1.a * 9.0, 0.0, n1.r * 9.0);    // keep the tiling from lining up
+    vec2 t; float sh, rs = 0.0, rw = 0.0;
+    if (bw.x > 0.03) {
+      rockSample(pos.zy, dist, uSunDir.zy, uSunDir.x * sign(N.x), a, b, t, sh);
+      w = rock * bw.x * (0.3 + a.a); A += a * w; B += b * w; ws += w;
+      Nd += w * 1.5 * vec3(0.0, t.y, t.x); rs += sh * w; rw += w;
+    }
+    if (bw.y > 0.03) {
+      rockSample(pos.xy, dist, uSunDir.xy, uSunDir.z * sign(N.z), a, b, t, sh);
+      w = rock * bw.y * (0.3 + a.a); A += a * w; B += b * w; ws += w;
+      Nd += w * 1.5 * vec3(t.x, t.y, 0.0); rs += sh * w; rw += w;
+    }
+    relief = mix(1.0, rs / max(rw, 1e-4), saturate(rw / max(ws, 1e-4)));
+  }
+  A /= max(ws, 1e-4); B /= max(ws, 1e-4); Nd /= max(ws, 1e-4);
+  vec3 Ns = normalize(N + Nd * 0.9);
+
+  vec3 alb = A.rgb;
+  // Large-scale colour drift so no two meadows or cliff faces look the same.
+  alb *= mix(vec3(0.82, 0.9, 0.8), vec3(1.16, 1.08, 0.94), n1.r) * (0.86 + 0.28 * n2.a);
+  // Under the blades the ground wears the meadow's own colours, a little darker, so what
+  // shows between them reads as depth in the grass. Clover patches are darker and bluer.
+  vec4 pn = texture(uNoise, xz / 13.0 + 0.7);
+  float fam = meadowFamily(n1, n2, pn.r);
+  float clover = meadowClover(pn.g);
+  vec3 meadow = meadowTip(fam, vec2(0.5)) * mix(vec3(0.82, 0.9, 0.8), vec3(1.16, 1.08, 0.94), n1.r);
+  meadow = mix(meadow, meadow * vec3(0.62, 0.92, 0.78), clover) * meadowShade(pn.b, n2.g);
+  alb = mix(alb, meadow * (0.34 + 3.4 * dot(A.rgb, vec3(0.3, 0.6, 0.1))), grass * 0.9);
+  // Away from the valley the green is alpine: paler and browner with height, with dark woods
+  // on the middle slopes.
+  float outer = 1.0 - cw, lumA = dot(A.rgb, vec3(0.3, 0.6, 0.1));
+  alb = mix(alb, vec3(0.2, 0.18, 0.095) * (0.6 + 2.0 * lumA), outer * smoothstep(250.0, 900.0, h) * grass * 0.6);
+  float woods = outer * grass * smoothstep(0.5, 0.62, n2.b + (n1.g - 0.5) * 0.4) * smoothstep(60.0, 250.0, h) * (1.0 - smoothstep(800.0, 1200.0, h));
+  alb = mix(alb, vec3(0.028, 0.05, 0.024) * (0.7 + 1.5 * lumA), woods * 0.8);
+  // The worn routes are pale, sandy earth: a warm line through the green that leads the eye.
+  alb = mix(alb, vec3(0.44, 0.34, 0.215) * (0.55 + 1.9 * dot(A.rgb, vec3(0.3, 0.6, 0.1))), path * flat_ * 0.62);
+  // Petals blown onto the bare earth of the paths.
+  if (dist < 30.0 && path > 0.05) {
+    vec2 pc = xz * 5.5, pid = floor(pc), pf = fract(pc) - 0.5;
+    vec3 ph = hash32(pid);
+    float pdrift = smoothstep(0.5, 0.72, textureLod(uNoise, xz / 37.0, 0.0).b) * 0.6 + 0.04;
+    float pa = ph.z * 6.2832;
+    vec2 pq = mat2(cos(pa), -sin(pa), sin(pa), cos(pa)) * (pf - (ph.xy - 0.5) * 0.6);
+    pq.x *= 1.75;
+    float petal = (1.0 - smoothstep(0.1, 0.13, length(pq))) * step(hash12(pid + 7.3), pdrift) * (1.0 - smoothstep(20.0, 30.0, dist)) * path;
+    alb = mix(alb, mix(vec3(0.86, 0.5, 0.58), vec3(0.93, 0.8, 0.82), ph.x), petal * 0.9);
+  }
+  // Past the reach of the drawn blades and flowers the ground has to be the whole meadow:
+  // the drifts of lupin, poppy, daisy and buttercup show as a broken wash of their colour.
+  float farMeadow = grass * gFar;
+  float drift = smoothstep(0.5, 0.68, texture(uNoise, xz / 73.0 + 0.6).b);
+  float famF = fract(texture(uNoise, xz / 131.0 + 0.2).g * 3.7);
+  vec3 fcol = famF < 0.34 ? vec3(0.4, 0.29, 0.72) : famF < 0.6 ? vec3(0.78, 0.2, 0.2) : famF < 0.82 ? vec3(0.86, 0.86, 0.8) : vec3(0.92, 0.68, 0.14);
+  float speck = smoothstep(0.42, 0.7, texture(uNoise, xz / 5.3 + 0.13).r);
+  alb = mix(alb, fcol * 0.55, drift * speck * 0.34 * farMeadow);
+  // Rain streaks and damp at the foot of the cliffs.
+  alb *= 1.0 - rock * 0.3 * smoothstep(0.5, 0.75, texture(uNoise, vec2(dot(xz, vec2(0.021, 0.017)), h * 0.0016)).g);
+  float wet = 1.0 - smoothstep(-0.1, 0.9, h);
+  alb *= mix(1.0, 0.55, wet);
+  float rough = mix(B.b, 0.28, wet);
+  alb = mix(alb, vec3(0.9, 0.93, 0.98), snow * cliff * 0.5);
+
+  float ao = B.a * (0.25 + 0.75 * aoM) * (1.0 - 0.3 * saturate(curv * 1.5));
+  // On a steep face one shadow-map texel spans many metres of height, so a shadow lying on
+  // the ledge above would smear down the wall. Look the shadow up a texel out from the face.
+  float texel = mix(REGION_SIZE / ${se.regionRes.toFixed(1)}, CORE_SIZE / ${se.coreRes.toFixed(1)}, cw);
+  vec3 out_ = vec3(N.x, 0.0, N.z) * (1.5 * texel * smoothstep(0.3, 0.7, 1.0 - N.y) / max(length(N.xz), 1e-3));
+  float vis = sunVisibility(vWorld + N * 0.35 + out_ + uSunDir * 0.25) * relief;
+  vec3 col = shadeSurface(alb, rough, 0.0, Ns, V, vis, ao, 0.0);
+  // Standing grass catches a low sun on its blades and glows when the sun is behind it;
+  // a bare ground plane would do neither. Add what the blades would add where they are no
+  // longer drawn, so near and far meadow carry the same light.
+  if (farMeadow > 0.0) {
+    float back = pow(saturate(dot(-V, uSunDir)), 2.0);
+    col += alb * uSunColor * (0.3183 * vis * (0.16 + 0.6 * back) * farMeadow * ao);
+  }
+  if (cw > 0.0) col += alb * lampLight(vWorld, Ns) * ao;
+  gl_FragColor = vec4(col, 1.0);
+}`,Xe=class a{static async load(e,_=()=>{}){let r=await(await fetch(new URL("scenes/vale-world.json",document.baseURI).href)).json();_("heights",.1);let[f,d]=await Promise.all([T_(new URL("scenes/vale-core_h.bin",document.baseURI).href,r.core),T_(new URL("scenes/vale-region_h.bin",document.baseURI).href,r.region)]);return _("maps",.5),new a(e,f,d,r)}constructor(e,_,r,f){this.pipe=e,this.core=_,this.region=r,this.meta=f,this.coreRes=f.core.res,this.regionRes=f.region.res,this.coreSize=f.core.size,this.regionSize=f.region.size;let d=e.renderer;this.texHCore=R_(_,this.coreRes),this.texHRegion=R_(r,this.regionRes);let l=(o,s,v)=>{let p=s===k,u=new _e(o,o,{depthBuffer:!1,type:s,format:v,generateMipmaps:p,minFilter:p?fe:G,magFilter:G});return u.texture.anisotropy=p?8:1,u};this.nCore=l(this.coreRes,k,Ge),this.nRegion=l(this.regionRes,k,Ge),this.ao=new vr(this.coreRes,this.coreRes,2,{depthBuffer:!1}),Object.assign(this.ao.texture,{format:J,type:k,generateMipmaps:!0,minFilter:fe,magFilter:G,anisotropy:8}),this.sCore=l(this.coreRes,ce,ie),this.sRegion=l(this.regionRes,ce,ie);let t=new D({fragment:"NORMAL_BAKE",uniforms:{uH:{value:this.texHCore},uTexel:{value:this.coreSize/this.coreRes},uRes:{value:this.coreRes}}});t.render(d,this.nCore),t.uniforms.uH.value=this.texHRegion,t.uniforms.uTexel.value=this.regionSize/this.regionRes,t.uniforms.uRes.value=this.regionRes,t.render(d,this.nRegion),t.dispose(),this.noise=new _e(256,256,{depthBuffer:!1,generateMipmaps:!0,minFilter:fe,magFilter:G}),this.noise.texture.wrapS=this.noise.texture.wrapT=re;let n=new D({fragment:"NOISE_BAKE"});n.render(d,this.noise),n.dispose(),this.layers=e.baked.sets.terrain,this.shadowBake=new D({fragment:"SHADOW_BAKE",uniforms:{uH:{value:null},uHFar:{value:this.texHRegion},uSize:{value:1},uFarSize:{value:this.regionSize},uTexel:{value:1},uSunDir:{value:e.sky.sunDir},uSteps:{value:200}}}),this.aoBake=new D({fragment:"AO_BAKE",uniforms:{uH:{value:null},uSize:{value:1},uRadius:{value:1}}}),this._queue=[],this.queueBakes(),this.uniforms={uHCore:{value:this.texHCore},uHRegion:{value:this.texHRegion},uSCore:{value:this.sCore.texture},uSRegion:{value:this.sRegion.texture}},this.surfaceUniforms={uNCore:{value:this.nCore.texture},uNRegion:{value:this.nRegion.texture},uAO:{value:this.ao.texture},uTA:{value:this.layers.a},uTB:{value:this.layers.b},uNoise:{value:this.noise.texture},uPathTex:{value:null}},this.pathMask=new _e(2048,2048,{depthBuffer:!1,type:k,format:ie,generateMipmaps:!0,minFilter:fe,magFilter:G}),this.surfaceUniforms.uPathTex.value=this.pathMask.texture,e.terrainUniforms=this.uniforms,this._buildPyramid(),this._buildMesh()}bakePaths(e,_=[]){let r=[],f=[];for(let t of _)r.push(new H(t[0],t[1],t[2],t[3])),f.push(t[4]);for(let t of e)for(let n=0;n<t.length-1&&r.length<96;n++)r.push(new H(t[n][0],t[n][1],t[n+1][0],t[n+1][1]));let d=r.length;for(;r.length<96;)r.push(new H);for(;f.length<96;)f.push(0);let l=new D({fragment:"PATH_BAKE",uniforms:{uSeg:{value:r},uRad:{value:f},uCount:{value:d},uSize:{value:this.coreSize}}});l.render(this.pipe.renderer,this.pathMask),l.dispose(),this.pipe.renderer.setRenderTarget(null)}queueBakes(){this._queue.length=0;let e=256,_=(l,t)=>{for(let n=0;n<l;n+=e)for(let o=0;o<l;o+=e)this._queue.push(()=>t(o,n,e))},r=this.pipe.renderer,f=(l,t,n,o)=>(s,v,p)=>{let u=this.aoBake.uniforms;u.uH.value=t,u.uSize.value=n,u.uRadius.value=o,this.aoBake.renderRegion(r,this.ao,s,v,p,p,l)},d=(l,t,n,o,s)=>(v,p,u)=>{let m=this.shadowBake.uniforms;m.uH.value=t,m.uSize.value=n,m.uTexel.value=n/o,m.uSteps.value=s,this.shadowBake.renderRegion(r,l,v,p,u,u)};_(this.regionRes,f(1,this.texHRegion,this.regionSize,640)),_(this.coreRes,f(0,this.texHCore,this.coreSize,48)),_(this.regionRes,d(this.sRegion,this.texHRegion,this.regionSize,this.regionRes,150)),_(this.coreRes,d(this.sCore,this.texHCore,this.coreSize,this.coreRes,230)),this._queueTotal=this._queue.length}bakeStep(e=2){for(let _=0;_<e&&this._queue.length;_++)this._queue.shift()();return this._queue.length/this._queueTotal}heightAt(e,_){let r=(o,s,v)=>{let p=(e/v+.5)*s-.5,u=(_/v+.5)*s-.5,m=Math.max(0,Math.min(s-2,Math.floor(p))),i=Math.max(0,Math.min(s-2,Math.floor(u))),x=Math.max(0,Math.min(1,p-m)),c=Math.max(0,Math.min(1,u-i)),g=i*s+m;return(o[g]*(1-x)+o[g+1]*x)*(1-c)+(o[g+s]*(1-x)+o[g+s+1]*x)*c},f=Math.max(Math.abs(e),Math.abs(_))/(this.coreSize*.5),d=f<.9?0:r(this.region,this.regionRes,this.regionSize);if(f>=.985)return d;let l=r(this.core,this.coreRes,this.coreSize);if(f<=.9)return l;let t=(f-.9)/.085,n=1-t*t*(3-2*t);return d+(l-d)*n}_buildPyramid(){let e=this.regionRes,_=e/2,r=new Float32Array(_*_),f=new Float32Array(_*_);for(let d=0;d<_;d++)for(let l=0;l<_;l++){let t=this.region[2*d*e+2*l],n=this.region[2*d*e+2*l+1],o=this.region[(2*d+1)*e+2*l],s=this.region[(2*d+1)*e+2*l+1];r[d*_+l]=Math.min(t,n,o,s),f[d*_+l]=Math.max(t,n,o,s)}for(this.pyr=[{n:_,mn:r,mx:f}];_>1;){let d=_/2,l=new Float32Array(d*d),t=new Float32Array(d*d);for(let n=0;n<d;n++)for(let o=0;o<d;o++){let s=2*n*_+2*o;l[n*d+o]=Math.min(r[s],r[s+1],r[s+_],r[s+_+1]),t[n*d+o]=Math.max(f[s],f[s+1],f[s+_],f[s+_+1])}_=d,r=l,f=t,this.pyr.push({n:_,mn:r,mx:f})}this.levels=this.pyr.length,this.leaf=this.regionSize/this.pyr[0].n}_buildMesh(){let _=[],r=[];for(let l=0;l<=8;l++)for(let t=0;t<=8;t++)_.push(t,l,0);for(let l=0;l<8;l++)for(let t=0;t<8;t++){let n=l*9+t,o=n+1,s=n+8+1,v=s+1;(t+l)%2===0?r.push(n,s,o,o,s,v):r.push(n,s,v,n,v,o)}let f=new Ur;f.setAttribute("position",new Te(_,3)),f.setIndex(r),this.maxNodes=4096,this.nodeData=new Float32Array(this.maxNodes*4),this.nodeAttr=new Kr(this.nodeData,4),this.nodeAttr.setUsage(Cr),f.setAttribute("iNode",this.nodeAttr),f.instanceCount=0;let d=this.pipe.globals;this.lodUniforms={uLodCam:{value:new C},uLodBase:{value:64}},this.material=new Re({vertexShader:dt,fragmentShader:st,defines:{...this.pipe.depthDefines,SOFT_SHADOWS:1},uniforms:{...this.pipe.lit(),...this.surfaceUniforms,...this.lodUniforms}}),this.material=this.pipe.surface("TERRAIN",this.material),this.mesh=new Q(f,this.material),this.mesh.frustumCulled=!1,this.mesh.matrixAutoUpdate=!1,this.geometry=f,this.lodScale=2}select(e){let _=vt.setFromMatrixPosition(e.matrixWorld);A_.multiplyMatrices(e.projectionMatrix,e.matrixWorldInverse),y_.setFromProjectionMatrix(A_,e.coordinateSystem,e.reversedDepth);let r=64*this.lodScale;this.lodUniforms.uLodCam.value.copy(_),this.lodUniforms.uLodBase.value=r;let f=this.regionSize/2,d=this.leaf,l=this.pyr,t=this.nodeData,n=this.maxNodes,o=0,s=(m,i,x,c)=>{if(o>=n)return;let g=o*4;t[g]=m,t[g+1]=i,t[g+2]=x,t[g+3]=c,o++},v=(m,i,x,c,g,S)=>{let T=Math.max(m-_.x,0,_.x-m-x),A=Math.max(c-_.y,0,_.y-g),E=Math.max(i-_.z,0,_.z-i-x);return T*T+A*A+E*E<=S*S},p=(m,i,x)=>{let c=l[m],g=d*(1<<m),S=-f+i*g,T=-f+x*g,A=c.mn[x*c.n+i]-4,E=c.mx[x*c.n+i]+4;if(!v(S,T,g,A,E,r*(1<<m)))return!1;if(gr.min.set(S,A,T),gr.max.set(S+g,E,T+g),!y_.intersectsBox(gr))return!0;let w=g/2;if(m===0||!v(S,T,g,A,E,r*(1<<m-1)))s(S,T,w,m),s(S+w,T,w,m),s(S,T+w,w,m),s(S+w,T+w,w,m);else for(let y=0;y<4;y++){let R=2*i+(y&1),b=2*x+(y>>1);p(m-1,R,b)||s(S+(y&1)*w,T+(y>>1)*w,w,m)}return!0},u=this.levels-1;if(!p(u,0,0)){let m=this.regionSize/2;s(-m,-m,m,u),s(0,-m,m,u),s(-m,0,m,u),s(0,0,m,u)}this.geometry.instanceCount=o,this.nodeAttr.clearUpdateRanges(),this.nodeAttr.addUpdateRange(0,o*4),this.nodeAttr.needsUpdate=!0,this.nodeCount=o}},vt=new C,A_=new K,y_=new Pr,gr=new ke;var pt=`
+${U}
+${V}
+${ge}
+${Y}
+${oe}
+${Fe}
+${xr}
+${Oe}
+${we}
+uniform sampler2D uDepth;
+uniform sampler3D uNoise3;
+uniform float uTime;
+uniform float uFrame;
+uniform float uMaxDist;
+uniform vec3 uWindDir;
+const int STEPS = 16;
+
+// Extinction at a point: thin high haze plus low mist broken up by drifting noise.
+vec2 densities(vec3 p) {
+  float haze = uHaze.x * exp(-max(p.y, -200.0) / uHaze.y);
+  float mist = uMist.x * exp(-max(p.y - uMist.z, -50.0) / uMist.y);
+  if (mist > 1e-6) {
+    vec3 q = p * (1.0 / 240.0) + uWindDir * uTime * 0.012;
+    float n = textureLod(uNoise3, q, 0.0).r;
+    float n2 = textureLod(uNoise3, q * 3.7 + 0.3, 0.0).r;
+    mist *= smoothstep(0.25, 0.85, n * 0.75 + n2 * 0.35) * 2.6;
+  }
+  return vec2(haze, mist);
+}
+
+void main() {
+  float d = texture(uDepth, vUv).r;
+  vec3 vp = viewPosFromDepth(vUv, isSky(d) ? 0.5 : d);
+  vec3 rd = normalize(worldFromView(vp) - uCamPos);
+  float dist = isSky(d) ? uMaxDist : min(length(vp), uMaxDist);
+  float mu = dot(rd, uSunDir);
+  float phase = mix(phaseHG(mu, 0.74), phaseHG(mu, 0.2), 0.4);
+  vec3 hdir = normalize(vec3(rd.x, 0.05 + max(rd.y, 0.0) * 0.35, rd.z));
+  vec3 skyCol = sampleEnv(hdir, 1.0);
+  vec3 ambient = shIrradiance(vec3(0.0, 1.0, 0.0));
+
+  float jitter = ign(gl_FragCoord.xy + uFrame * 5.588);
+  vec3 L = vec3(0.0);
+  float T = 1.0;
+  // Quadratic step distribution: fine near the camera, coarse far away.
+  float prev = 0.0;
+  for (int i = 0; i < STEPS; i++) {
+    float f = (float(i) + jitter) / float(STEPS);
+    float t1 = dist * f * f + dist * f * 0.08;
+    t1 = min(t1, dist);
+    float dt = t1 - prev;
+    vec3 p = uCamPos + rd * (prev + dt * 0.5);
+    prev = t1;
+    vec2 dn = densities(p);
+    float sigma = dn.x + dn.y;
+    if (sigma < 1e-7) continue;
+    float vis = terrainSunVis(p) * cloudShadow(p);
+    // Buildings and trees: one unfiltered tap of the static map is enough for shafts.
+    vec4 sc = uStaticMat * vec4(p, 1.0);
+    if (max(abs(sc.x), abs(sc.y)) < 0.995) vis *= shadowTap(uShadowStatic, vec3(sc.xy * 0.5 + 0.5, sc.z + 0.004));
+    vec3 S = (uSunColor * phase * vis * 1.7 + skyCol * 0.2 + ambient * 0.22) * dn.x
+           + (uSunColor * (0.03 + phase * 0.9) * vis * 1.7 + ambient * 0.85) * dn.y;
+    float e = exp(-sigma * dt);
+    L += T * S * (1.0 - e) / sigma;
+    T *= e;
+  }
+  outColor = vec4(L, T);
+}`,Je=class{constructor(e){this.pipe=e,this.maxDist=1400,this.enabled=!0;let _=e.globals;this.pass=new D({fragment:pt,defines:e.depthDefines,uniforms:{...e.lit(),...e.camUniforms,...e.fog.uniforms,uDepth:{value:null},uNoise3:{value:e.sky.noiseDetail.texture},uMaxDist:{value:this.maxDist},uWindDir:{value:new C(.9,.05,.4)},uTime:_.uTime,uFrame:_.uFrame}})}setSize(e,_){this.target?.dispose(),this.target=P(Math.max(2,Math.ceil(e/4)),Math.max(2,Math.ceil(_/4)))}render(e,_){return this.pass.uniforms.uDepth.value=_,this.pass.uniforms.uMaxDist.value=this.maxDist,this.pass.render(e,this.target),this.target.texture}};var mt=`
+${U}
+${V}
+${Y}
+uniform mat4 uProjInv;
+uniform mat4 uCamWorld;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+void main() {
+  vec4 v = uProjInv * vec4(vUv * 2.0 - 1.0, 0.5, 1.0);
+  vec3 rd = normalize((uCamWorld * vec4(normalize(v.xyz / v.w), 0.0)).xyz);
+  vec4 s = sampleSkySmooth(rd);
+  vec3 col = s.rgb;
+  // Sun disc with limb darkening, dimmed by the cloud transmittance stored in alpha.
+  float ang = acos(clamp(dot(rd, uSunDir), -1.0, 1.0));
+  float disc = 1.0 - smoothstep(0.0046, 0.0054, ang);
+  float limb = 1.0 - 0.45 * sq(ang / 0.0054);
+  col += uSunColor * disc * limb * 260.0 * s.a * step(0.0, rd.y + 0.004);
+  // The aureole: sunlight scattered forward by the haze, far wider than the disc itself.
+  float au = 0.42 * exp(-ang * 30.0) + 0.075 * exp(-ang * 8.0) + 0.013 * exp(-ang * 2.6);
+  col += uSunColor * au * mix(0.3, 1.0, s.a) * smoothstep(-0.03, 0.01, rd.y);
+  outColor = vec4(col, 1.0);
+}`,ut=`
+uniform float uSaturation;
+uniform float uContrast;
+vec3 agxDefaultContrastApprox(vec3 x) {
+  vec3 x2 = x * x, x4 = x2 * x2;
+  return 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
+}
+vec3 agx(vec3 c) {
+  const mat3 inMat = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
+  const mat3 outMat = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
+  const float minEv = -12.47393, maxEv = 4.026069;
+  c = inMat * c;
+  c = clamp(log2(max(c, 1e-10)), minEv, maxEv);
+  c = (c - minEv) / (maxEv - minEv);
+  c = agxDefaultContrastApprox(c);
+  float l = luma(c);
+  c = pow(max(c, 0.0), vec3(uContrast));
+  c = l + uSaturation * (c - l);
+  c = pow(max(outMat * c, 0.0), vec3(2.2));
+  // Split tone: shadows lean cool, highlights lean warm, as in evening light.
+  float lt = luma(c);
+  return c * mix(vec3(0.9, 0.97, 1.09), vec3(1.04, 1.0, 0.95), smoothstep(0.04, 0.55, lt));
+}`,ct=`
+${U}
+${ut}
+uniform sampler2D uColor;
+uniform sampler2D uBloom;
+uniform float uBloomStrength;
+uniform float uExposure;
+uniform float uVignette;
+uniform float uSharpen;
+uniform vec2 uTexel;
+// Reversible compression to 0..1, so sharpening treats sunlit and shaded detail alike and
+// bright edges do not ring.
+vec3 squash(vec3 x) { x *= uExposure; return x / (1.0 + max(x.r, max(x.g, x.b))); }
+vec3 unsquash(vec3 y) { return y / (max(1.0 - max(y.r, max(y.g, y.b)), 1e-3) * uExposure); }
+void main() {
+  vec3 c = textureLod(uColor, vUv, 0.0).rgb;
+  if (uSharpen > 0.0) {
+    // Contrast-adaptive sharpening: strongest on soft detail, backing off at hard edges.
+    vec3 m = squash(c);
+    vec3 n = squash(textureLod(uColor, vUv + vec2(0.0, uTexel.y), 0.0).rgb), s = squash(textureLod(uColor, vUv - vec2(0.0, uTexel.y), 0.0).rgb);
+    vec3 e = squash(textureLod(uColor, vUv + vec2(uTexel.x, 0.0), 0.0).rgb), w = squash(textureLod(uColor, vUv - vec2(uTexel.x, 0.0), 0.0).rgb);
+    float lc = luma(m), ln = luma(n), ls = luma(s), le = luma(e), lw = luma(w);
+    float mn = min(lc, min(min(ln, ls), min(le, lw))), mx = max(lc, max(max(ln, ls), max(le, lw)));
+    float amp = sqrt(saturate(min(mn, 1.0 - mx) / max(mx, 1e-4)));
+    float k = -amp * uSharpen * 0.2;
+    vec3 sharp = clamp((m + (n + s + e + w) * k) / (1.0 + 4.0 * k), 0.0, 0.995);
+    c = unsquash(sharp);
+  }
+  c = mix(c, textureLod(uBloom, vUv, 0.0).rgb / 6.0, uBloomStrength);
+  vec2 q = vUv - 0.5;
+  c *= 1.0 - uVignette * smoothstep(0.25, 1.1, dot(q, q) * 2.2);
+  c = agx(c * uExposure);
+  c = linearToSrgb(saturate(c));
+  c += (ign(gl_FragCoord.xy) - 0.5) / 255.0;
+  outColor = vec4(c, 1.0);
+}`,it=`
+uniform sampler2D uDepth;
+uniform mat4 uProjInv;
+void main() {
+  float d = texture(uDepth, vUv).r;
+#ifdef REVERSED_DEPTH
+  vec4 v = uProjInv * vec4(vUv * 2.0 - 1.0, d, 1.0);
+  outColor = vec4(d <= 0.0 ? 1.0e6 : -v.z / v.w);
+#else
+  vec4 v = uProjInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+  outColor = vec4(d >= 1.0 ? 1.0e6 : -v.z / v.w);
+#endif
+}`,xt=`
+uniform sampler2D uTex;
+void main() { outColor = texture(uTex, vUv); }`,Me=class{constructor(e,_={}){let r=new kr({canvas:e,antialias:!1,alpha:!1,depth:!1,stencil:!1,powerPreference:"high-performance",reversedDepthBuffer:!0});r.outputColorSpace=Mr,r.toneMapping=wr,r.autoClear=!1,r.info.autoReset=!1,r.setPixelRatio(1),this.renderer=r,this.reversed=r.capabilities.reversedDepthBuffer===!0,this.depthDefines=this.reversed?{REVERSED_DEPTH:1}:{},this.scene=new te,this.sceneT=new te,this.scene.matrixWorldAutoUpdate=!1,this.sceneT.matrixWorldAutoUpdate=!1,this.camera=new Ae(55,16/9,.3,12e4),this.renderScale=_.renderScale??1,this.exposure=.29,this.bloomStrength=.1,this.time=0,this.onBeforeScene=[],this.sky=new ye(r,_.sky),this.globals={uTime:{value:0},uFrame:{value:0},uSunDir:{value:this.sky.sunDir},uSunColor:{value:this.sky.sunColor},uSH:{value:this.sky.sh},uBounce:{value:.07},uLamps:{value:Array.from({length:8},()=>new H)},...this.sky.uniforms},this.camUniforms={uProjInv:{value:new K},uCamWorld:{value:new K},uCamPos:{value:new C}},this.shadows=new pe(this,_.shadows),this.cloudShadow=new H(0,0,.7,.72),this.terrainUniforms={},this.skyPass=new D({fragment:mt,far:this.reversed,uniforms:{...this.sky.uniforms,...this.camUniforms,uSunDir:this.globals.uSunDir,uSunColor:this.globals.uSunColor}}),this.sceneUniforms={uOpaque:{value:null},uLinDepth:{value:null},uProjJ:{value:new K},uResolution:{value:new B}},this.linDepthPass=new D({fragment:it,defines:this.depthDefines,uniforms:{uDepth:{value:null},uProjInv:this.camUniforms.uProjInv}}),this.copyPass=new D({fragment:xt,uniforms:{uTex:{value:null}}}),this.fog=new je(this),this.ao=new qe(this),this.taa=new Ye(this),this.bloom=new Ee,this.tonemap=new D({fragment:ct,uniforms:{uColor:{value:null},uBloom:{value:null},uBloomStrength:{value:.06},uExposure:{value:this.exposure},uSaturation:{value:1.42},uContrast:{value:1.14},uVignette:{value:.22},uSharpen:{value:.5},uTexel:{value:new B}}}),this._viewProj=new K,this.setSize(e.clientWidth||1280,e.clientHeight||720)}resetGL(){if(this.renderer.resetState(),this.reversed){let e=this.renderer.state.buffers.depth;e.setReversed(!0),e.setClear(1)}}attachWorld(){this.volumetrics=new Je(this),this.volumetrics.setSize(this.rw,this.rh)}lit(){let e=this.globals;return{...this.sky.uniforms,...this.shadows.uniforms,...this.terrainUniforms,uSunDir:e.uSunDir,uSunColor:e.uSunColor,uSH:e.uSH,uBounce:e.uBounce,uLamps:e.uLamps,uTime:e.uTime,uFrame:e.uFrame,uWeatherTex:{value:this.sky.weather.texture},uCloudShadow:{value:this.cloudShadow}}}setSize(e,_,r=!1){this.displayW=Math.max(2,Math.floor(e)),this.displayH=Math.max(2,Math.floor(_)),r||this.renderer.setSize(this.displayW,this.displayH,!1);let f=Math.max(2,Math.round(this.displayW*this.renderScale)),d=Math.max(2,Math.round(this.displayH*this.renderScale));this.rw=f,this.rh=d,this.rtScene?.dispose(),this.rtFog?.dispose(),this.rtScene=P(f,d,{depthBuffer:!0}),this.rtScene.depthTexture=new he(f,d,X),this.rtScene.depthTexture.minFilter=this.rtScene.depthTexture.magFilter=q,this.rtFog=P(f,d),this.volumetrics?.setSize(f,d),this.ao.setSize(f,d),this.rtOpaque?.dispose(),this.rtLinDepth?.dispose(),this.rtOpaque=P(f,d),this.rtLinDepth=P(f,d,{type:X,format:J,minFilter:q,magFilter:q}),this.sceneUniforms.uOpaque.value=this.rtOpaque.texture,this.sceneUniforms.uLinDepth.value=this.rtLinDepth.texture,this.sceneUniforms.uResolution.value.set(f,d),r||(this.taa.setSize(this.displayW,this.displayH),this.bloom.setSize(this.displayW,this.displayH)),this.tonemap.uniforms.uTexel.value.set(1/this.displayW,1/this.displayH),this.camera.aspect=this.displayW/this.displayH,this.camera.updateProjectionMatrix()}setLamps(e,_=2){this.lampList=e.map(([r,f,d],l)=>({x:r,y:f,z:d,s:_,i:l,d:0}))}_updateLamps(e){let _=this.lampList,r=this.globals.uLamps.value;if(!_||!_.length)return;let f=e.position;for(let d of _)d.d=Math.hypot(d.x-f.x,d.y-f.y,d.z-f.z);_.sort((d,l)=>d.d-l.d);for(let d=0;d<8;d++){let l=_[d],t=l?l.s*(1-Math.min(1,Math.max(0,(l.d-60)/30)))*(.94+.06*Math.sin(this.time*6.3+l.i*2.4)):0;l&&t>0?r[d].set(l.x,l.y,l.z,t):r[d].set(0,0,0,0)}}setRenderScale(e){this.renderScale=e,this.setSize(this.displayW,this.displayH,!0),this.tonemap.uniforms.uSharpen.value=.45+.5*Math.min(1,Math.max(0,(1-e)/.45))}render(e,_={}){let r=this.renderer;this.time+=e,this.globals.uTime.value=this.time,this.globals.uFrame.value=(this.globals.uFrame.value+1)%64,this._updateLamps(this.camera),r.info.reset(),this.sky.update(e);let f=this.camera;f.updateMatrixWorld(),this.reversed&&(f._reversedDepth=!0),f.updateProjectionMatrix(),this._viewProj.multiplyMatrices(f.projectionMatrix,f.matrixWorldInverse),this.taa.applyJitter(f,this.rw,this.rh),this.camUniforms.uProjInv.value.copy(f.projectionMatrixInverse),this.camUniforms.uCamWorld.value.copy(f.matrixWorld),this.camUniforms.uCamPos.value.setFromMatrixPosition(f.matrixWorld);for(let s of this.onBeforeScene)s(f,e);this.cloudShadow.x=this.sky.cloudTime*14,this.cloudShadow.y=this.sky.cloudTime*5,this.shadows.update(f),r.setRenderTarget(this.rtScene),r.clear(!1,!0,!1),this.reversed||(this.skyPass.render(r,this.rtScene),r.setRenderTarget(this.rtScene)),r.render(this.scene,f),this.reversed&&this.skyPass.render(r,this.rtScene),this.sceneT.children.length&&(this.copyPass.uniforms.uTex.value=this.rtScene.texture,this.copyPass.render(r,this.rtOpaque),this.linDepthPass.uniforms.uDepth.value=this.rtScene.depthTexture,this.linDepthPass.render(r,this.rtLinDepth),this.sceneUniforms.uProjJ.value.copy(f.projectionMatrix),r.setRenderTarget(this.rtScene),r.render(this.sceneT,f));let d=this.volumetrics?.enabled?this.volumetrics.render(r,this.rtScene.depthTexture):null,l=this.ao.enabled?this.ao.render(r,this.rtScene.depthTexture,f):null;this.fog.render(r,this.rtScene.texture,this.rtScene.depthTexture,this.rtFog,d,this.volumetrics?.maxDist??0,l);let t=this.rtFog.texture;if(this.taa.enabled&&(t=this.taa.render(r,this.rtFog.texture,this.rtScene.depthTexture,this.rw,this.rh),this.taa.prevViewProj.copy(this._viewProj)),_.toScreen===!1)return t;let n=this.bloom.render(r,t),o=this.tonemap.uniforms;o.uColor.value=this.debugTex??t,o.uBloom.value=n,o.uBloomStrength.value=this.debugTex?0:this.bloomStrength??.06,o.uExposure.value=this.exposure,this.tonemap.render(r,null)}};var h={ASHLAR:0,MARBLE:1,GOLD:2,ROOF:3,PAVING:4,FRIEZE:5,GLASS:6,DARK:7},Qe=Math.PI*2,I=class{constructor(){this.pos=[],this.nrm=[],this.mat=[],this.idx=[],this.m=new K,this.stack=[],this.matId=h.ASHLAR,this.flip=!1,this._v=new C,this._n=new C,this._nm=new Dr}get vertexCount(){return this.pos.length/3}get triCount(){return this.idx.length/3}push(){return this.stack.push(this.m.clone()),this}pop(){return this.m.copy(this.stack.pop()),this}translate(e,_,r){return this.m.multiply(Le.makeTranslation(e,_,r)),this}rotateY(e){return this.m.multiply(Le.makeRotationY(e)),this}rotateX(e){return this.m.multiply(Le.makeRotationX(e)),this}rotateZ(e){return this.m.multiply(Le.makeRotationZ(e)),this}scale(e,_,r){return this.m.multiply(Le.makeScale(e,_,r)),this}shearYX(e){return this.m.multiply(Le.set(1,0,0,0,e,1,0,0,0,0,1,0,0,0,0,1)),this}at(e,_,r,f,d){return this.push().translate(e,_,r),f&&this.rotateY(f),d(this),this.pop()}mat_(e){return this.matId=e,this}vert(e,_,r,f,d,l){let t=this._v.set(e,_,r).applyMatrix4(this.m);this._nm.getNormalMatrix(this.m);let n=this._n.set(f,d,l).applyMatrix3(this._nm).normalize();return this.pos.push(t.x,t.y,t.z),this.nrm.push(n.x,n.y,n.z),this.mat.push(this.matId),this.pos.length/3-1}tri(e,_,r){this.flip?this.idx.push(e,r,_):this.idx.push(e,_,r)}quad(e,_,r,f){let d=_[0]-e[0],l=_[1]-e[1],t=_[2]-e[2],n=f[0]-e[0],o=f[1]-e[1],s=f[2]-e[2],v=l*s-t*o,p=t*n-d*s,u=d*o-l*n,m=Math.hypot(v,p,u)||1;v/=m,p/=m,u/=m;let i=this.vert(e[0],e[1],e[2],v,p,u),x=this.vert(_[0],_[1],_[2],v,p,u),c=this.vert(r[0],r[1],r[2],v,p,u),g=this.vert(f[0],f[1],f[2],v,p,u);this.tri(i,x,c),this.tri(i,c,g)}triFlat(e,_,r){let f=_[0]-e[0],d=_[1]-e[1],l=_[2]-e[2],t=r[0]-e[0],n=r[1]-e[1],o=r[2]-e[2],s=d*o-l*n,v=l*t-f*o,p=f*n-d*t,u=Math.hypot(s,v,p)||1;s/=u,v/=u,p/=u,this.tri(this.vert(e[0],e[1],e[2],s,v,p),this.vert(_[0],_[1],_[2],s,v,p),this.vert(r[0],r[1],r[2],s,v,p))}box(e,_,r,f,d,l,t=""){let n=e+f,o=_+d,s=r+l;return t.includes("+x")||this.quad([n,_,s],[n,_,r],[n,o,r],[n,o,s]),t.includes("-x")||this.quad([e,_,r],[e,_,s],[e,o,s],[e,o,r]),t.includes("+y")||this.quad([e,o,s],[n,o,s],[n,o,r],[e,o,r]),t.includes("-y")||this.quad([e,_,r],[n,_,r],[n,_,s],[e,_,s]),t.includes("+z")||this.quad([e,_,s],[n,_,s],[n,o,s],[e,o,s]),t.includes("-z")||this.quad([n,_,r],[e,_,r],[e,o,r],[n,o,r]),this}cbox(e,_,r,f,d,l,t){return this.box(e-f/2,_,r-l/2,f,d,l,t)}lathe(e,_,{smooth:r=!0,a0:f=0,a1:d=Qe,capTop:l=!1,capBottom:t=!1,phase:n=0}={}){let o=Math.abs(d-f-Qe)<1e-6,s=e.length,v=e.map((u,m)=>{let i=e[Math.max(0,m-1)],x=e[Math.min(s-1,m+1)],c=x[0]-i[0],g=x[1]-i[1],S=Math.hypot(c,g)||1;return[g/S,-c/S]});for(let u=0;u<_;u++){let m=f+(d-f)*u/_+n,i=f+(d-f)*(u+1)/_+n,x=(m+i)/2;for(let c=0;c<s-1;c++){let[g,S]=e[c],[T,A]=e[c+1];if(g<1e-5&&T<1e-5)continue;let E=(N,O,z,F,W)=>{let le=Math.cos(z),ue=Math.sin(z),Ne=Math.cos(W),Ue=Math.sin(W);return this.vert(N*le,O,N*ue,v[F][0]*Ne,v[F][1],v[F][0]*Ue)},w=r?m:x,y=r?i:x,R=E(g,S,m,c,w),b=E(g,S,i,c,y),L=E(T,A,m,c+1,w),M=E(T,A,i,c+1,y);g>1e-5&&this.tri(R,M,b),T>1e-5&&this.tri(R,L,M)}}let p=(u,m)=>{let[i,x]=e[u];if(i<1e-5)return;let c=this.vert(0,x,0,0,m?1:-1,0);for(let g=0;g<_;g++){let S=f+(d-f)*g/_+n,T=f+(d-f)*(g+1)/_+n,A=this.vert(i*Math.cos(S),x,i*Math.sin(S),0,m?1:-1,0),E=this.vert(i*Math.cos(T),x,i*Math.sin(T),0,m?1:-1,0);m?this.tri(c,E,A):this.tri(c,A,E)}};return l&&p(s-1,!0),t&&p(0,!1),this}prism(e,_,r,f,d,l={}){return this.lathe([[e,r],[_,f]],d,{smooth:!1,phase:Math.PI/d,...l})}ribbon(e,_,r,f=!0){let d=e.length,l=f?d:d-1;for(let t=0;t<l;t++){let n=e[t],o=e[(t+1)%d];this.quad([n[0],n[1],_],[o[0],o[1],_],[o[0],o[1],r],[n[0],n[1],r])}return this}build(){let e=new Fr;return e.setAttribute("position",new Te(this.pos,3)),e.setAttribute("normal",new Te(this.nrm,3)),e.setAttribute("aMat",new Te(this.mat,1)),e.setIndex(this.pos.length/3>65535?new Hr(this.idx,1):new Br(this.idx,1)),e.computeBoundingSphere(),e.computeBoundingBox(),e}},Le=new K;function er(a,e=1,_=12){let r=a/2,f=[];if(e<=.5){for(let s=0;s<=_;s++){let v=Math.PI*(1-s/_);f.push([Math.cos(v)*r,Math.sin(v)*r])}return f}let d=e*a,l=d-r,t=Math.sqrt(Math.max(d*d-l*l,0)),n=Math.atan2(t,-l),o=Math.floor(_/2);for(let s=0;s<=o;s++){let v=Math.PI+(n-Math.PI)*(s/o);f.push([l+Math.cos(v)*d,Math.sin(v)*d])}for(let s=o-1;s>=0;s--)f.push([-f[s][0],f[s][1]]);return f}function rr(a,e=1){if(e<=.5)return a/2;let _=e*a,r=_-a/2;return Math.sqrt(Math.max(_*_-r*r,0))}function ze(a,e,_,r,f,d,l,t,n,o=1,s=12){let v=d/2,p=-d/2,u=l-t/2,m=l+t/2,i=er(t,o,s).map(([c,g])=>[l+c,n+g]),x=(c,g)=>{let S=(T,A,E,w)=>g?a.quad([T[0],T[1],c],[A[0],A[1],c],[E[0],E[1],c],[w[0],w[1],c]):a.quad([w[0],w[1],c],[E[0],E[1],c],[A[0],A[1],c],[T[0],T[1],c]);u>e+1e-4&&S([e,r],[u,r],[u,f],[e,f]),_>m+1e-4&&S([m,r],[_,r],[_,f],[m,f]);for(let T=0;T<i.length-1;T++)S(i[T],i[T+1],[i[T+1][0],f],[i[T][0],f])};x(v,!0),x(p,!1),a.quad([u,r,v],[u,r,p],[u,n,p],[u,n,v]),a.quad([m,r,p],[m,r,v],[m,n,v],[m,n,p]);for(let c=0;c<i.length-1;c++){let g=i[c],S=i[c+1];a.quad([g[0],g[1],v],[g[0],g[1],p],[S[0],S[1],p],[S[0],S[1],v])}a.quad([e,f,v],[_,f,v],[_,f,p],[e,f,p]),a.quad([e,r,p],[e,r,v],[e,f,v],[e,f,p]),a.quad([_,r,v],[_,r,p],[_,f,p],[_,f,v])}function Ce(a,e,_,r,f,d,l=1,t=10){let n=e-f/2,o=e+f/2;a.quad([n,_,r],[o,_,r],[o,d,r],[n,d,r]);let s=er(f,l,t).map(([v,p])=>[e+v,d+p]);for(let v=0;v<s.length-1;v++)a.triFlat([e,d,r],[s[v+1][0],s[v+1][1],r],[s[v][0],s[v][1],r])}function ee(a,e,_,r,f,d,l,t,n,o=10){let s=er(f+t*2,l,o).map(([i,x])=>[e+i,d+x]),v=er(f,l,o).map(([i,x])=>[e+i,d+x]),p=r+n;for(let i=0;i<s.length-1;i++)a.quad([v[i][0],v[i][1],p],[v[i+1][0],v[i+1][1],p],[s[i+1][0],s[i+1][1],p],[s[i][0],s[i][1],p]),a.quad([s[i][0],s[i][1],p],[s[i+1][0],s[i+1][1],p],[s[i+1][0],s[i+1][1],r],[s[i][0],s[i][1],r]);let u=e-f/2,m=e+f/2;a.box(u-t,_,r,t,d-_,n,"-z"),a.box(m,_,r,t,d-_,n,"-z")}function Se(a,e,_,{sides:r=12,shaftMat:f=h.MARBLE,gold:d=!0}={}){let l=e,t=_;a.mat_(h.MARBLE).cbox(0,0,0,l*2.9,l*.5,l*2.9),a.mat_(f).lathe([[l*1.32,l*.5],[l*1.36,l*.72],[l*1.12,l*.86],[l*1.18,l*1.05],[l,l*1.25],[l*.98,t*.4],[l*.84,t-l*2.3]],r),a.mat_(d?h.GOLD:h.MARBLE).lathe([[l*.86,t-l*2.3],[l*.98,t-l*2.15],[l*.86,t-l*2]],r),a.mat_(h.MARBLE).lathe([[l*.84,t-l*2],[l*.92,t-l*1.5],[l*1.25,t-l*.75],[l*1.42,t-l*.45]],r),a.cbox(0,t-l*.45,0,l*3,l*.45,l*3)}function $(a,e,_,{sides:r=8,mat:f=h.ROOF,finial:d=!0}={}){let l=e,t=_;a.mat_(h.MARBLE).prism(l*1.12,l*1.12,0,l*.18,r,{capTop:!0}),f===h.ROOF?(a.mat_(h.ROOF).lathe([[l,l*.18],[l*.8,t*.16],[l*.5,t*.48]],r,{smooth:!1,phase:Math.PI/r}),a.mat_(h.GOLD).lathe([[l*.5,t*.48],[l*.56,t*.487],[l*.56,t*.5],[l*.485,t*.507],[l*.2,t*.84],[l*.045,t]],r,{smooth:!1,phase:Math.PI/r})):a.mat_(f).lathe([[l,l*.18],[l*.8,t*.16],[l*.5,t*.48],[l*.2,t*.84],[l*.045,t]],r,{smooth:!1,phase:Math.PI/r}),d&&(a.mat_(h.GOLD).lathe([[l*.1,t*.84],[l*.24,t*.86],[l*.24,t*.875],[l*.08,t*.89]],8),a.lathe([[l*.045,t],[l*.13,t+l*.14],[l*.16,t+l*.28],[l*.1,t+l*.42],[l*.022,t+l*.6],[l*.012,t+l*1.6],[0,t+l*1.8]],8))}function _r(a,e,{kind:_=1,sides:r=20,ribs:f=8,mat:d=h.MARBLE,lantern:l=!0}={}){let t=e,n=[],o=12,s=_===1?1.22:1;for(let v=0;v<=o;v++){let p=v/o*Math.PI*.5,u=_===1?1+.06*Math.sin(p*2):1;n.push([Math.cos(p)*t*u*(_===1?Math.pow(Math.cos(p),.12):1),Math.sin(p)*t*s])}if(n[o][0]=t*.05,a.mat_(h.MARBLE).lathe([[t*1.06,-t*.1],[t*1.09,-t*.03],[t*1.02,0]],r),a.mat_(d).lathe(n,r),f){a.mat_(h.GOLD);let v=n.map(([u,m])=>[u+t*.022,m]),p=.055;for(let u=0;u<f;u++)a.lathe(v,1,{a0:u/f*Qe-p/2,a1:u/f*Qe+p/2,smooth:!1})}if(l){let v=t*s;a.mat_(h.GOLD).lathe([[t*.1,v-t*.02],[t*.14,v+t*.05],[t*.07,v+t*.1],[t*.11,v+t*.2],[t*.03,v+t*.32],[t*.015,v+t*.75],[0,v+t*.82]],8)}return t*s}function ne(a,e,{height:_=1.05,detail:r=1}={}){let d=Math.max(1,Math.round(e/3.2)),l=e/d;a.mat_(h.MARBLE),a.box(0,0,-.17,e,.14,.34),a.box(0,_-.16,-.2,e,.16,.4);for(let t=0;t<=d;t++)a.box(t*l-.19,0,-.19,.38,_+.1,.38),a.at(t*l,0,0,0,n=>n.mat_(h.GOLD).lathe([[.1,_+.1],[.17,_+.2],[.11,_+.33],[0,_+.4]],6)),a.mat_(h.MARBLE);if(r>0){let t=Math.max(2,Math.round(l/.42));for(let n=0;n<d;n++)for(let o=1;o<t;o++)a.at(n*l+o*l/t,.14,0,0,s=>s.lathe([[.075,0],[.105,.12],[.05,.3],[.085,.55],[.05,_-.4],[.075,_-.3]],6))}else a.box(0,.14,-.05,e,_-.3,.1)}function Sr(a,e,_,r,{solid:f=!0}={}){let d=Math.max(1,Math.round(_/.17)),l=e/d,t=_/d;a.mat_(h.PAVING);for(let n=0;n<d;n++)a.box(n*l,f?0:n*t,-r/2,l+.02,f?(n+1)*t:t,r,f?n===d-1?"-y":"-y+x":"")}var Rr=Math.PI*2;function Tr(a,e,_,r,f,d){let l=e/_*Rr;a.push().rotateY(Math.PI/2-l).translate(0,r,f),d(a),a.pop()}function tr(a,e,_,{detail:r=1,sharp:f=1.15,gold:d=!1}={}){let l=rr(e,f),t=Math.max(.2,_-l);a.mat_(h.GLASS),Ce(a,0,0,.04,e,t,f,r?10:6),r&&(a.mat_(d?h.GOLD:h.MARBLE),ee(a,0,0,0,e,t,f,Math.max(.14,e*.12),.16,10),a.mat_(h.MARBLE).box(-e/2-.3,-.22,0,e+.6,.22,.3),e>1.6&&a.mat_(h.DARK).box(-.05,0,.05,.1,t+l*.55,.06))}function Z(a,{r:e=6,h:_=40,sides:r=8,stages:f=3,top:d="spire",spireH:l,detail:t=1,foot:n=14,glassEvery:o=1}={}){let s=_/f;a.mat_(h.ASHLAR).prism(e*1.14,e*1.08,-n,.01,r),a.mat_(h.MARBLE).prism(e*1.1,e*1.1,0,.9,r,{capTop:!0});let v=e;for(let u=0;u<f;u++){let m=u*s,i=m+s,x=v*.93;a.mat_(h.ASHLAR).prism(v,v,m,i,r),a.mat_(u===f-1?h.GOLD:h.MARBLE).lathe([[v,i-.9],[v+.38,i-.55],[v+.52,i-.1],[v+.52,i],[x,i+.01]],r,{smooth:!1,phase:Math.PI/r}),t&&a.mat_(h.FRIEZE).prism(v+.06,v+.06,i-1.9,i-.9,r);let c=v*Math.cos(Math.PI/r),g=2*v*Math.sin(Math.PI/r);for(let S=0;S<r;S+=o){let T=Math.min(g*.36,2.6),A=s*(u===f-1?.62:.5);Tr(a,S,r,m+s*.2,c,E=>tr(E,T,A,{detail:t})),t&&Tr(a,S,r,m,c,E=>{E.mat_(h.MARBLE).box(-g/2,0,-.02,.5,s-.9,.3)})}v=x}let p=_;if(a.mat_(h.MARBLE).prism(v*1.12,v*1.12,p,p+1.1,r,{capTop:!0}),t&&r<=8)for(let u=0;u<r;u++){let m=u/r*Rr+Math.PI/r;a.at(Math.cos(m)*v*1.08,p+1.1,Math.sin(m)*v*1.08,0,i=>$(i,v*.1,v*.85,{sides:4,mat:h.MARBLE}))}if(p+=1.1,d==="spire"){let u=l??_*.6;a.at(0,p,0,0,m=>$(m,v*.96,u,{sides:r})),p+=u*1.1}else d==="dome"?(a.mat_(h.ASHLAR).prism(v*.9,v*.9,p,p+v*.5,16),a.at(0,p+v*.5,0,0,u=>{p+=v*.5+_r(u,v*.92,{sides:t?20:12,ribs:8})*1.7})):(a.at(0,p,0,0,u=>$(u,v*.5,v*2.4,{sides:r})),p+=v*2.6);return p}function ar(a,{w:e=40,d:_=18,h:r=24,bays:f=6,detail:d=1,foot:l=14,door:t=!0}={}){a.mat_(h.ASHLAR).box(-e/2-.8,-l,-_/2-.8,e+1.6,l+1.2,_+1.6),a.box(-e/2,1.2,-_/2,e,r-1.2,_,"-y"),a.mat_(h.MARBLE).box(-e/2-.5,r,-_/2-.5,e+1,.9,_+1),d&&a.mat_(h.FRIEZE).box(-e/2-.08,r-1.3,-_/2-.08,e+.16,1.3,_+.16,"+y-y");let n=e/f;for(let u of[1,-1]){a.push(),u<0&&a.rotateY(Math.PI);for(let m=0;m<f;m++){let i=-e/2+(m+.5)*n;a.at(i,r*.16,_/2,0,x=>tr(x,Math.min(n*.42,3.4),r*.66,{detail:d}))}for(let m=0;m<=f;m++){let i=-e/2+m*n;a.mat_(h.ASHLAR).box(i-.7,0,_/2,1.4,r*.82,1.6,"-z"),a.mat_(h.MARBLE).box(i-.8,r*.82,_/2,1.6,.4,1.75,"-z"),d&&a.at(i,r*.82+.4,_/2+.85,0,x=>$(x,.5,r*.22,{sides:4,mat:h.MARBLE}))}a.pop()}for(let u of[1,-1])a.push(),a.rotateY(u>0?Math.PI/2:-Math.PI/2),a.at(0,r*.34,e/2,0,m=>tr(m,_*.3,r*.6,{detail:d,gold:!0})),t&&u>0&&(a.mat_(h.DARK),a.at(0,0,e/2,0,m=>Ce(m,0,0,.05,_*.2,r*.16,1,8)),a.mat_(h.GOLD),a.at(0,0,e/2,0,m=>ee(m,0,0,0,_*.2,r*.16,1,.3,.3,8))),a.pop();let o=_*.5,s=r+.9,v=e/2+.6,p=_/2+.6;if(a.mat_(h.ROOF),a.quad([-v,s,p],[v,s,p],[v,s+o,0],[-v,s+o,0]),a.quad([v,s,-p],[-v,s,-p],[-v,s+o,0],[v,s+o,0]),a.mat_(h.ASHLAR),a.triFlat([v,s,p],[v,s,-p],[v,s+o,0]),a.triFlat([-v,s,-p],[-v,s,p],[-v,s+o,0]),a.mat_(h.GOLD).box(-v,s+o-.1,-.22,v*2,.4,.44),d)for(let u of[-1,1])a.at(u*v,s+o+.2,0,0,m=>$(m,.45,5,{sides:4,mat:h.GOLD}));return s+o}function nr(a,{r:e=5,colH:_=5.6,n:r=8,detail:f=1}={}){a.mat_(h.PAVING).lathe([[e+1.5,-3],[e+1.5,.2],[e+1.1,.2],[e+1.1,.4],[e+.7,.4],[e+.7,.6],[0,.6]],f?28:14);for(let t=0;t<r;t++){let n=t/r*Rr;a.at(Math.cos(n)*(e-.35),.6,Math.sin(n)*(e-.35),0,o=>Se(o,.34,_,{sides:f?12:6}))}let d=.6+_,l=f?28:14;a.mat_(h.MARBLE).lathe([[e-1,d],[e+.12,d],[e+.12,d+.5]],l),a.mat_(h.FRIEZE).lathe([[e+.06,d+.5],[e+.06,d+1.2]],l),a.mat_(h.GOLD).lathe([[e+.06,d+1.2],[e+.4,d+1.45],[e+.4,d+1.6],[e-.3,d+1.62]],l),a.at(0,d+1.6,0,0,t=>_r(t,e-.3,{sides:l,ribs:r}))}function lr(a,{w:e=30,d:_=20,depth:r=20,rail:f="nsew",detail:d=1}={}){a.mat_(h.ASHLAR).box(-e/2,-r,-_/2,e,r-.3,_,"+y-y"),a.mat_(h.MARBLE).box(-e/2-.35,-.75,-_/2-.35,e+.7,.45,_+.7),a.mat_(h.PAVING).box(-e/2,-.3,-_/2,e,.3,_,"-y");let l=(t,n,o)=>{for(let s=0;s<=n;s++)o(-t/2+s*t/n)};a.mat_(h.ASHLAR),l(e,Math.max(2,Math.round(e/9)),t=>{a.box(t-.6,-r,_/2,1.2,r-.75,.55,"-z"),a.box(t-.6,-r,-_/2-.55,1.2,r-.75,.55,"+z")}),l(_,Math.max(2,Math.round(_/9)),t=>{a.box(e/2,-r,t-.6,.55,r-.75,1.2,"-x"),a.box(-e/2-.55,-r,t-.6,.55,r-.75,1.2,"+x")}),f.includes("s")&&a.at(-e/2,0,_/2-.25,0,t=>ne(t,e,{detail:d})),f.includes("n")&&a.at(-e/2,0,-_/2+.25,0,t=>ne(t,e,{detail:d})),f.includes("e")&&a.at(e/2-.25,0,_/2,Math.PI/2,t=>ne(t,_,{detail:d})),f.includes("w")&&a.at(-e/2+.25,0,_/2,Math.PI/2,t=>ne(t,_,{detail:d}))}function me(a,e,{bay:_=4.4,colH:r=4.8,t:f=.9,top:d=1.5,detail:l=1,colR:t=.33,grand:n=!1}={}){let o=Math.max(1,Math.round(e/_)),s=e/o,v=n?t*2.8:.9,p=l?12:6,u=rr(s-v,.85),m=r+u+d;for(let i=0;i<=o;i++)if(a.at(i*s,0,0,0,x=>Se(x,t,r,{sides:p})),n){for(let x of[-1,1])a.at(i*s,0,x*t*1.2,0,c=>Se(c,t*.42,r,{sides:8}));a.at(i*s,m+.22,0,0,x=>$(x,t*.6,t*5,{sides:4,mat:h.MARBLE}))}a.mat_(h.MARBLE);for(let i=0;i<o;i++)ze(a,i*s,(i+1)*s,r,m,f,(i+.5)*s,s-v,r,.85,l?12:6);if(n){for(let i=0;i<o;i++){let x=(i+.5)*s;a.mat_(h.MARBLE),ee(a,x,r,f/2,s-v,r,.85,.5,.24,12),a.at(x,0,0,Math.PI,c=>ee(c,0,r,f/2,s-v,r,.85,.5,.24,12))}a.mat_(h.FRIEZE).box(0,m-1,-f/2-.06,e,.9,f+.12,"+y-y")}return a.mat_(h.GOLD).box(0,m,-f/2-.12,e,.22,f+.24),m+.22}function fr(a,e,_,r,f,d,l,{width:t=7,span:n=24,detail:o=1,parapet:s=!0,slope:v=0,balusters:p=!1}={}){let u=Math.hypot(f-_,d-r),m=Math.atan2(-(d-r),f-_),i=Math.max(1,Math.round(u/n)),x=u/i,c=Math.min(3.4,x*.2),g=x-c,S=.8,T=rr(g,S),A=l-1.5-T,E=(f-_)/u,w=(d-r)/u;a.push().translate(_,0,r).rotateY(m),v&&a.shearYX(v);let y=[];for(let R=0;R<=i;R++){let b=_+E*R*x,L=r+w*R*x,M=1/0;for(let O of[-3,0,3])M=Math.min(M,e(b-w*O,L+E*O));M=Math.min(M-3,A-2)-Math.max(0,v*R*x),y.push(M);let N=A-M;a.mat_(h.ASHLAR).box(R*x-c/2,M,-t/2-.3,c,N,t+.6,"-y"),N>22&&a.box(R*x-c/2-.5,M,-t/2-.8,c+1,N*.45,t+1.6,"-y"),a.mat_(h.MARBLE);for(let O=A-.5;O>M+6;O-=17)a.box(R*x-c/2-.25,O,-t/2-.55,c+.5,.5,t+1.1);o&&a.at(R*x,l+(s?1.15:0),0,0,O=>{for(let z of[-1,1])O.mat_(h.MARBLE).box(-.3,0,z*(t/2-.1)-.3,.6,.5,.6),O.at(0,.5,z*(t/2-.1),0,F=>$(F,.24,2.6,{sides:4,mat:h.GOLD}))})}a.mat_(h.ASHLAR);for(let R=0;R<i;R++){ze(a,R*x,(R+1)*x,A,l-.5,t,(R+.5)*x,g,A,S,o?14:8);let b=Math.max(y[R],y[R+1]);if(A-b>70){let L=b+(A-b)*.5;ze(a,R*x+c/2,(R+1)*x-c/2,L-T,L+2.4,t*.7,(R+.5)*x,g,L-T,S,o?12:8)}}if(a.mat_(h.MARBLE).box(-1,l-.5,-t/2-.5,u+2,.3,t+1),a.mat_(h.PAVING).box(-1,l-.2,-t/2,u+2,.2,t,"-y"),s)if(o)for(let R of[-1,1])a.at(0,l,R*(t/2-.25),0,b=>ne(b,u,{detail:p?1:0}));else for(let R of[-1,1])a.mat_(h.MARBLE).box(0,l,R*(t/2-.25)-.15,u,1,.3);a.pop()}function b_(a,{seed:e=1,scale:_=1,detail:r=1}={}){let f=Ie(e*977+5),d=_,l=(S,T)=>S+(T-S)*f(),t=l(64,86)*d,n=l(44,58)*d,o=46;a.at(0,4*d,0,0,S=>lr(S,{w:t,d:n,depth:o,rail:"s",detail:r?1:0}));let s=Math.round(t/(9*d));for(let S=0;S<s;S++){let T=-t/2+(S+.5)*(t/s);a.at(T,4*d-15*d,n/2+.02,0,A=>{A.mat_(h.DARK),Ce(A,0,0,.02,4.6*d,6*d,1,8),r&&(A.mat_(h.MARBLE),ee(A,0,0,0,4.6*d,6*d,1,.4*d,.3,8))})}let v=4*d,p=t*.62,u=n*.36,m=l(22,30)*d;a.at(0,v,-n*.2,0,S=>ar(S,{w:p,d:u,h:m,bays:Math.round(p/(7*d)),detail:r,foot:2}));let i=l(74,112)*d;a.at(l(-6,6)*d,v,-n*.2-u*.2,0,S=>Z(S,{r:7.4*d,h:i,sides:8,stages:4,top:"spire",spireH:i*l(.5,.7),detail:r,foot:4}));let x=[[-t*.42,-n*.34],[t*.42,-n*.34],[-t*.44,n*.3],[t*.44,n*.3],[-t*.2,-n*.44],[t*.22,-n*.44]];for(let[S,T]of x){if(f()<.18)continue;let A=l(30,68)*d,E=l(3.4,5.2)*d;a.at(S,v,T,f()*.4,w=>Z(w,{r:E,h:A,sides:f()<.5?6:8,stages:A>46*d?3:2,top:f()<.72?"spire":"dome",spireH:A*l(.5,.85),detail:r,foot:6}))}let c=l(8.5,11.5)*d;a.at(l(-10,10)*d,v,n*.2,0,S=>{S.mat_(h.ASHLAR).prism(c,c,0,c*1.15,16),S.mat_(h.GOLD).lathe([[c,c*1.15],[c+.5*d,c*1.2],[c+.5*d,c*1.27],[c*.95,c*1.28]],16,{smooth:!1,phase:Math.PI/16});for(let T=0;T<16;T+=2)Tr(S,T,16,c*.2,c*Math.cos(Math.PI/16),A=>tr(A,c*.2,c*.8,{detail:r}));S.at(0,c*1.28,0,0,T=>_r(T,c*.95,{sides:r?24:14,ribs:12}))});let g=r?5:3;for(let S=0;S<g;S++){let T=l(-t*.48,t*.48),A=l(-n*.1,n*.44),E=l(16,34)*d;a.at(T,v,A,0,w=>{w.mat_(h.MARBLE).prism(1.3*d,1.1*d,0,E*.45,6,{capTop:!0}),w.at(0,E*.45,0,0,y=>$(y,1.05*d,E*.7,{sides:6,mat:h.MARBLE}))})}}function w_(a,e=3.2){a.mat_(h.MARBLE).cbox(0,0,0,.5,.35,.5),a.mat_(h.DARK).lathe([[.1,.35],[.07,e*.5],[.06,e-.55],[.16,e-.5]],6),a.mat_(h.GLASS).prism(.2,.26,e-.5,e-.05,4),a.mat_(h.GOLD).lathe([[.3,e-.05],[.2,e+.08],[.04,e+.2],[0,e+.36]],4,{smooth:!1,phase:Math.PI/4}),a.lathe([[.22,e-.56],[.28,e-.5],[.22,e-.46]],4,{smooth:!1,phase:Math.PI/4})}function Ar(a,e=2.3){for(let _ of[-1,1])a.mat_(h.MARBLE).box(_*(e/2-.42)-.16,0,-.24,.32,.4,.48),a.box(_*(e/2-.42)-.22,0,-.28,.44,.08,.56);a.mat_(h.MARBLE).box(-e/2,.4,-.3,e,.13,.6),a.mat_(h.GOLD).box(-e/2+.06,.445,.3,e-.12,.04,.012),a.box(-e/2+.06,.445,-.312,e-.12,.04,.012)}function O_(a,e=6,_=.62){return a.mat_(h.MARBLE).box(-e/2,0,-_/2,e,.1,_),a.box(-e/2+.06,.1,-_/2+.06,e-.12,.34,_-.12),a.box(-e/2,.44,-_/2,e,.1,_),a.mat_(h.GOLD).box(-e/2+.05,.3,-_/2+.045,e-.1,.035,_-.09),a.mat_(h.DARK).box(-e/2+.1,.5,-_/2+.1,e-.2,.03,_-.2),.5}function De(a,e=.75){return a.mat_(h.MARBLE).lathe([[e*.62,0],[e*.7,.08],[e*.5,.16],[e*.42,.36],[e*.9,.8],[e,1],[e*1.07,1.04],[e*1.07,1.12],[e*.9,1.12],[e*.86,1.04]],14),a.mat_(h.GOLD).lathe([[e*.94,.83],[e*1,.87],[e*.96,.91]],14),a.mat_(h.DARK).lathe([[e*.88,1.05],[0,1.07]],14),1.05}function yr(a,e=1.3){let _={smooth:!1,phase:Math.PI/8};a.mat_(h.MARBLE).lathe([[.95,0],[.95,.22],[.74,.32],[.62,1.15],[.76,1.25],[.76,1.36],[0,1.36]],8,_),a.mat_(h.FRIEZE).prism(.66,.64,.5,1,8),a.mat_(h.GOLD).lathe([[.2,1.36],[.09,1.46],[.07,1.95],[.14,2]],8);let r=2+e,f=(d,l)=>a.lathe([[d-l,-l],[d+l,-l],[d+l,l],[d-l,l],[d-l,-l]],40);return a.push().translate(0,r,0),f(e,.05),a.push().rotateX(Math.PI/2),f(e*.98,.045),a.pop(),a.push().rotateZ(.41).rotateX(.2),f(e*.86,.04),a.pop(),a.push().rotateY(.9).rotateX(Math.PI/2-.5),f(e*.72,.035),a.pop(),a.push().rotateZ(.41),a.lathe([[.022,-e*1.08],[.022,e*1.08]],6),a.pop(),a.lathe([[0,-.24],[.17,-.17],[.24,0],[.17,.17],[0,.24]],12),a.pop(),r+e}function E_(a,e){let _=e*.35,r=e*.7;return a<_?1.12+(.96-1.12)*((a-2.8)/(_-2.8)):.96+(.76-.96)*((a-_)/(r-_))}function Pe(a,e=22){let _=Math.PI,r={smooth:!1,phase:_/8};a.mat_(h.PAVING).lathe([[5.2,-4],[5.2,.25],[4.4,.25],[4.4,.5],[3.6,.5],[3.6,.75],[0,.75]],24),a.mat_(h.GOLD).lathe([[3.3,.76],[3.1,.77]],24),a.mat_(h.MARBLE).lathe([[2,.75],[2,.98],[1.8,1.08],[1.66,1.24]],8,r),a.mat_(h.FRIEZE).prism(1.52,1.52,1.24,2.34,8),a.mat_(h.MARBLE).lathe([[1.52,2.34],[1.66,2.42],[1.86,2.52],[1.86,2.68],[1.2,2.8],[0,2.8]],8,r);for(let t=0;t<8;t++){let n=(t+.5)*_/4;a.at(Math.cos(n)*1.6,1.24,Math.sin(n)*1.6,0,o=>o.mat_(h.MARBLE).lathe([[.14,0],[.14,.07],[.1,.12],[.085,.96],[.14,1.03],[.14,1.1]],8))}a.mat_(h.GOLD).lathe([[1.9,2.69],[1.86,2.72],[1.26,2.82]],8,r);let f=e*.35,d=e*.7;a.mat_(h.MARBLE).lathe([[1.12,2.8],[.96,f],[.76,d]],8,r),a.mat_(h.GOLD);for(let t=0;t<8;t++){a.push().rotateY((t+.5)*_/4);for(let[o,s,v,p]of[[1.12,2.8,.96,f],[.96,f,.76,d]])a.quad([o+.04,s,-.055],[v+.04,p,-.055],[v+.04,p,.055],[o+.04,s,.055]),a.quad([o+.04,s,.055],[v+.04,p,.055],[v+.04-.09,p,.055],[o+.04-.09,s,.055]),a.quad([o+.04-.09,s,-.055],[v+.04-.09,p,-.055],[v+.04,p,-.055],[o+.04,s,-.055]);a.pop(),a.push().rotateY(t*_/4);let n=Math.cos(_/8);for(let o of[3,d-.3]){let s=E_(o,e)*n;a.box(s-.03,o-.09,-.09,.14,.18,.18)}a.pop()}for(let t of[.3,.5]){let n=E_(e*t,e);a.lathe([[n,e*t-.12],[n+.12,e*t],[n,e*t+.12]],8,r)}a.lathe([[.76,d-.16],[.9,d-.04],[.9,d+.04]],8,r);let l=e*.86;for(let t=0;t<4;t++){a.push().rotateY(t/4*Math.PI*2+Math.PI/4);let n=[[.55,e*.7],[1.5,e*.76],[1.75,e*.84],[1.3,e*.93],[.5,e*1]];for(let o=0;o<n.length-1;o++){let[s,v]=n[o],[p,u]=n[o+1],m=.16-o*.025;a.quad([s,v,-m],[p,u,-m],[p,u,m],[s,v,m]),a.quad([s,v,m],[p,u,m],[p-.2,u,m],[s-.2,v,m]),a.quad([s-.2,v,-m],[p-.2,u,-m],[p,u,-m],[s,v,-m]),a.quad([s-.2,v,m],[p-.2,u,m],[p-.2,u,-m],[s-.2,v,-m])}a.pop()}return a.mat_(h.MARBLE).lathe([[.72,e*.7],[.9,e*.72],[.4,e*.76],[0,e*.77]],8),l}function M_(a,{w:e=70,tiers:_=3,step:r=22,out:f=9,detail:d=0,seed:l=1}={}){let t=Ie(l*131+7);for(let n=0;n<_;n++){let o=e*(1-n*.16),s=-n*r,v=n*f,p=16,u=p/2;a.at(0,s,v,0,m=>{lr(m,{w:o,d:p,depth:r+26,rail:"s",detail:0});let i=Math.max(3,Math.round(o/8.5)),x=o/i,c=-r+.4;for(let g=0;g<i;g++){let S=-o/2+(g+.5)*x,T=x*.56,A=r*.24;m.at(S,c,u+.03,0,y=>{y.mat_(t()<.35?h.GLASS:h.DARK),Ce(y,0,0,.02,T,A,1.05,8),y.mat_(h.MARBLE),ee(y,0,0,0,T,A,1.05,.4,.34,8)});let E=c+r*.52,w=r*.27;for(let y of[-.2,.2])m.at(S+y*x,E,u+.03,0,R=>{R.mat_(t()<.6?h.GLASS:h.DARK),Ce(R,0,0,.02,x*.17,w*.72,1.3,6),R.mat_(h.MARBLE).box(-x*.11,-.3,0,x*.22,.3,.28)});m.mat_(h.MARBLE).box(S-x/2-.35,-r-4,u,.7,r+3.2,.7,"-z")}if(m.mat_(h.MARBLE).box(-o/2-.2,c+r*.46,u,o+.4,.42,.5,"-z"),m.box(-o/2-.2,c+r*.86,u,o+.4,.34,.42,"-z"),m.mat_(h.GOLD).box(-o/2,-1.1,u+.36,o,.3,.12),n>0){let g=o*.72,S=2.2,T=-f+u;m.at(-g/2,0,S,0,A=>{let E=me(A,g,{bay:4.4,colH:4.4,t:.7,top:1,detail:0});A.mat_(h.ROOF).quad([-.5,E,.6],[g+.5,E,.6],[g+.5,E+2.6,T-S],[-.5,E+2.6,T-S]),A.mat_(h.MARBLE).box(-.5,E-.25,.35,g+1,.25,.3)})}else m.at(0,0,-1.5,0,g=>{nr(g,{r:5.2,colH:6.2,n:8,detail:0})});for(let g=0;g<2+(n===0?1:0);g++){let S=g%2?1:-1,T=S*o*(.3+.16*t()),A=12+t()*16;m.at(T,0,-p*.18,0,E=>Z(E,{r:2.2+t()*1.4,h:A,sides:6,stages:2,top:t()<.7?"spire":"dome",spireH:A*.8,detail:0,foot:1,glassEvery:2}))}})}}var ht=`
+in float aMat;
+out vec3 vWorld; out vec3 vNormal; out float vMat;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWorld = w.xyz; vNormal = normalize(mat3(modelMatrix) * normal); vMat = aMat;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`,gt=`
+${U}
+${V}
+${Y}
+${oe}
+${Oe}
+${we}
+uniform sampler2DArray uArchA;
+uniform sampler2DArray uArchB;
+uniform sampler2D uNoise;
+uniform float uGlow;
+uniform vec4 uLattice;      // xyz: centre of the great rings, w: how brightly they are lit (0 = dark)
+uniform vec4 uPlazas[12];    // xy: centre (world xz), z: radius, w: points of the rose (radius 0 = unused)
+in vec3 vWorld; in vec3 vNormal; in float vMat;
+const float TILE[8] = float[8](4.2, 3.0, 1.3, 2.6, 3.4, 2.4, 1.7, 2.0);
+
+void main() {
+  int m = int(vMat + 0.5);
+  vec3 N = normalize(vNormal);
+  float dist = distance(vWorld, cameraPosition);
+  vec3 V = (cameraPosition - vWorld) / dist;
+  vec3 w = pow(abs(N), vec3(5.0));
+  w /= w.x + w.y + w.z;
+  float tile = TILE[m];
+  vec3 p = vWorld / tile;
+  vec4 A = vec4(0.0), B = vec4(0.0);
+  vec3 Nd = vec3(0.0);
+  float layer = float(m);
+  // Masonry seen from above is paved rather than coursed.
+  float topLayer = (m == 0) ? 4.0 : layer;
+  if (w.x > 0.02) {
+    vec2 uv = p.zy;
+    vec4 a = textureGrad(uArchA, vec3(uv, layer), dFdx(uv), dFdy(uv)), b = textureGrad(uArchB, vec3(uv, layer), dFdx(uv), dFdy(uv));
+    A += a * w.x; B += b * w.x;
+    vec2 t = b.rg * 2.0 - 1.0; Nd += w.x * vec3(0.0, t.y, t.x);
+  }
+  if (w.z > 0.02) {
+    vec2 uv = p.xy;
+    vec4 a = textureGrad(uArchA, vec3(uv, layer), dFdx(uv), dFdy(uv)), b = textureGrad(uArchB, vec3(uv, layer), dFdx(uv), dFdy(uv));
+    A += a * w.z; B += b * w.z;
+    vec2 t = b.rg * 2.0 - 1.0; Nd += w.z * vec3(t.x, t.y, 0.0);
+  }
+  if (w.y > 0.02) {
+    vec2 uv = p.xz * (m == 0 ? 0.84 : 1.0);
+    vec4 a = textureGrad(uArchA, vec3(uv, topLayer), dFdx(uv), dFdy(uv)), b = textureGrad(uArchB, vec3(uv, topLayer), dFdx(uv), dFdy(uv));
+    A += a * w.y; B += b * w.y;
+    vec2 t = b.rg * 2.0 - 1.0; Nd += w.y * vec3(t.x, 0.0, t.y);
+  }
+  float wsum = (w.x > 0.02 ? w.x : 0.0) + (w.z > 0.02 ? w.z : 0.0) + (w.y > 0.02 ? w.y : 0.0);
+  A /= wsum; B /= wsum; Nd /= wsum;
+  vec3 Ns = normalize(N + Nd * 0.85);
+
+  vec3 alb = A.rgb;
+  float rough = B.b, metal = 0.0, ao = B.a;
+  bool stone = m == 0 || m == 1 || m == 4 || m == 5;
+  if (stone || m == 3) {
+    // Weathering: damp and moss near the ground, rain streaks down walls, broad tone drift.
+    float above = vWorld.y - terrainHeight(vWorld.xz);
+    vec4 n1 = texture(uNoise, vWorld.xz / 63.0 + vWorld.y * 0.013);
+    vec4 n2 = texture(uNoise, vec2(dot(vWorld.xz, vec2(0.19, 0.23)), vWorld.y * 0.021));
+    // Floors people walk on stay cleaner than the foot of a wall.
+    float floorK = 1.0 - 0.75 * smoothstep(0.5, 0.9, N.y);
+    float damp = (1.0 - smoothstep(0.0, 7.0, above)) * (0.45 + 0.55 * n1.r) * floorK;
+    float streak = smoothstep(0.5, 0.78, n2.g) * (1.0 - abs(N.y)) * 0.3;
+    alb *= mix(vec3(0.92, 0.9, 0.86), vec3(1.06, 1.04, 1.0), n1.a);
+    alb *= 1.0 - streak;
+    alb = mix(alb, alb * vec3(0.62, 0.6, 0.5), damp * 0.7);
+    float moss = smoothstep(0.58, 0.78, n1.g + damp * 0.4) * (1.0 - smoothstep(4.0, 26.0, above)) * 0.7 * floorK;
+    alb = mix(alb, vec3(0.07, 0.11, 0.03) * (0.6 + n1.b), moss);
+    rough = mix(rough, 0.95, moss);
+    ao *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 2.5, above));
+  }
+  if ((m == 4 || m == 0) && N.y > 0.9) {
+    // Inlaid floors: each court carries a rose of polished marble inside banded borders. The
+    // slabs, joints and grain of the paving underneath stay visible through the pattern.
+    float tone = luma(alb) / 0.5;
+    for (int i = 0; i < 12; i++) {
+      float R = uPlazas[i].z;
+      vec2 d = vWorld.xz - uPlazas[i].xy;
+      float r = length(d) / max(R, 1e-3);
+      if (R <= 0.0 || r > 1.0) continue;
+      float n = uPlazas[i].w, a = atan(d.y, d.x), aa = 0.008 + dist * 0.0022 / R;
+      float t1 = abs(fract(a * n / TAU) - 0.5) * 2.0, t2 = abs(fract(a * n / TAU + 0.5) - 0.5) * 2.0;
+      float s1 = 0.6 * mix(1.0, 0.36, pow(t1, 0.8)), s2 = 0.41 * mix(1.0, 0.45, pow(t2, 0.8));
+      float in1 = 1.0 - smoothstep(s1 - aa, s1, r), in2 = 1.0 - smoothstep(s2 - aa, s2, r);
+      float band = smoothstep(0.87, 0.87 + aa, r) * (1.0 - smoothstep(0.985 - aa, 0.985, r));
+      float ring = smoothstep(0.655, 0.655 + aa, r) * (1.0 - smoothstep(0.7 - aa, 0.7, r));
+      float core = 1.0 - smoothstep(0.1 - aa, 0.1, r);
+      vec3 cream = vec3(0.86, 0.81, 0.72), rose = vec3(0.57, 0.44, 0.39), slate = vec3(0.27, 0.31, 0.36);
+      alb = mix(alb, slate * tone, band * 0.8);
+      alb = mix(alb, cream * tone, max(ring, in1) * 0.85);
+      alb = mix(alb, rose * tone, in2 * 0.85);
+      alb = mix(alb, slate * tone, core * 0.8);
+      // A fine dark joint outlines every piece of the inlay.
+      float line = max(max(1.0 - smoothstep(0.0, aa * 1.6, abs(r - s1)), 1.0 - smoothstep(0.0, aa * 1.6, abs(r - s2))),
+                       max(1.0 - smoothstep(0.0, aa * 1.6, abs(r - 0.87)), 1.0 - smoothstep(0.0, aa * 1.6, abs(r - 0.7))));
+      alb *= 1.0 - 0.45 * line * step(r, 0.99);
+      rough = mix(rough, rough * 0.62, max(max(in1, in2), max(ring, band)) * (1.0 - line));
+    }
+    // Fallen petals, gathered in drifts by the wind.
+    if (dist < 34.0) {
+      vec2 pc = vWorld.xz * 5.5, pid = floor(pc), pf = fract(pc) - 0.5;
+      vec3 ph = hash32(pid);
+      float drift = smoothstep(0.5, 0.72, textureLod(uNoise, vWorld.xz / 37.0, 0.0).b) * 0.75 + 0.05;
+      float pa = ph.z * 6.2832;
+      vec2 pq = mat2(cos(pa), -sin(pa), sin(pa), cos(pa)) * (pf - (ph.xy - 0.5) * 0.6);
+      pq.x *= 1.75;
+      float petal = (1.0 - smoothstep(0.1, 0.13, length(pq))) * step(hash12(pid + 7.3), drift) * (1.0 - smoothstep(22.0, 34.0, dist));
+      alb = mix(alb, mix(vec3(0.86, 0.5, 0.58), vec3(0.93, 0.8, 0.82), ph.x), petal * 0.92);
+      rough = mix(rough, 0.8, petal);
+    }
+  }
+  if (m == 2) metal = 1.0;
+  if (m == 7) metal = 0.6;
+
+  // Paving seen at a low angle stays stone: without this a court floor turns into a sheet of
+  // reflected sky that reads as water, or as nothing at all.
+  if ((m == 4 || m == 0) && N.y > 0.9) rough = mix(rough, max(rough, 0.72), pow(1.0 - saturate(dot(N, V)), 1.6));
+  float vis = sunVisibility(vWorld + N * 0.12 + uSunDir * 0.12);
+  vec3 col = shadeSurface(alb, rough, metal, Ns, V, vis, ao, 0.0);
+  col += alb * (1.0 - metal) * lampLight(vWorld, Ns) * ao;
+  // Gilding in shade mirrors the blue of the sky and comes out olive, which on a floor reads
+  // as grass showing through the paving. It keeps its own hue at the brightness it had.
+  if (m == 2) col = mix(col, luma(col) * vec3(1.45, 1.0, 0.42), 0.6);
+  if (uLattice.w > 0.001) {
+    // The Lattice answers every spire that sings: its gilding burns and its stone takes the glow.
+    float on = (1.0 - smoothstep(1950.0, 2250.0, distance(vWorld, uLattice.xyz))) * uLattice.w;
+    col += (m == 2 ? vec3(1.0, 0.7, 0.32) * 5.0 : m == 5 ? vec3(1.0, 0.78, 0.45) * 1.6 : m == 1 ? vec3(1.0, 0.8, 0.5) * 0.35 : vec3(0.0)) * on;
+  }
+  if (m == 6) {
+    // Lit interiors: the glazing glows warm at dusk.
+    // Not every room is lit: each window gets its own brightness, and some stay dark.
+    float lit = hash12(floor(vWorld.xz * 0.21) + floor(vWorld.y * 0.09));
+    col = col * 0.5 + A.rgb * vec3(1.0, 0.7, 0.4) * uGlow * smoothstep(0.3, 0.75, lit) * (0.5 + 0.9 * lit);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`;function L_(a,e){let _=a.baked.sets.architecture,r=new Re({vertexShader:ht,fragmentShader:gt,defines:{...a.depthDefines,SOFT_SHADOWS:1},uniforms:{...a.lit(),uArchA:{value:_.a},uArchB:{value:_.b},uNoise:e.surfaceUniforms.uNoise,uGlow:{value:3.2},uPlazas:{value:Array.from({length:12},()=>new H)},uLattice:{value:new H(3700,430,760,0)}}});return r.userData.layers=_,a.surface("ARCH",r)}var dr=class{constructor(e,_,r){this.pipe=e,this.terrain=_,this.mesas=r,this.material=L_(e,_),this.depthMaterial=pe.depthMaterial(),this.group=new xe,this.stats={meshes:0,tris:0},this.quarters=[],this.farSolids=[]}add(e,{near:_=!1}={}){let r=new Q(e.build(),this.material);r.matrixAutoUpdate=!1,this.group.add(r);let f=r.geometry.boundingSphere.center;return Math.max(Math.abs(f.x),Math.abs(f.z))<1150&&this.pipe.shadows.addCaster(r,this.depthMaterial,{dynamic:_,fixed:!0}),this.stats.meshes++,this.stats.tris+=e.triCount,r}citadelOn(e,{seed:_,scale:r=1,detail:f=0,along:d=0,inset:l=.42}={}){let t=Math.sign(Ke(e.x)-e.z)||1,n=e.x+d,o=e.z+t*e.r*l,s=this.terrain,v=Math.min(s.heightAt(n,o),s.heightAt(n+20,o),s.heightAt(n-20,o),s.heightAt(n,o+15),s.heightAt(n,o-15)),p=new I;return p.at(n,v,o,t>0?0:Math.PI,u=>b_(u,{seed:_,scale:r,detail:f})),this.add(p)}buildFarCities(){let e=new Set(hr.map(t=>t.id)),_=Object.fromEntries(this.mesas.map(t=>[t.id,t]));this.farSolids.push(this.citadelOn(_.aurel,{seed:11,scale:1.35,detail:1,along:70,inset:.3}).geometry),this.farSolids.push(this.citadelOn(_.crown,{seed:12,scale:1.2,detail:1,along:-20,inset:.2}).geometry),this.farSolids.push(this.citadelOn(_.south1,{seed:13,scale:.85,detail:0,along:-60,inset:.4}).geometry),this.farSolids.push(this.citadelOn(_.south3,{seed:14,scale:.95,detail:0,along:20,inset:.35}).geometry),this.citadelOn(_.elder,{seed:15,scale:1.5,detail:0,inset:.55});{let t=new I,n=[592,-262],o=[628,252],s=Math.min(this.terrain.heightAt(n[0],n[1]),this.terrain.heightAt(o[0],o[1]))-1.5;fr(t,(v,p)=>this.terrain.heightAt(v,p),n[0],n[1],o[0],o[1],s,{width:11,span:46,detail:0}),this.farSolids.push(this.add(t).geometry);for(let v of["pin1","pin3","pin6","pin5"]){let p=_[v],u=new I,m=this.terrain.heightAt(p.x,p.z);u.at(p.x,m,p.z,0,i=>Z(i,{r:p.r*.22+1.5,h:22+p.r*.6,sides:8,stages:2,top:"spire",spireH:20+p.r*.5,detail:0,foot:12})),this.add(u)}}for(let[t,n,o,s,v,p]of[[150,296,Math.PI,96,4,1],[-330,222,Math.PI,70,3,2],[640,238,Math.PI,72,3,3],[260,-322,0,80,3,4],[600,-248,0,64,3,5],[-826,30,Math.PI/2,80,3,6]]){let u=new I,m=Math.sin(o),i=Math.cos(o),x=0,c=this.terrain.heightAt(t,n);for(;x<80&&this.terrain.heightAt(t+m*(x+6),n+i*(x+6))>c-8;)x+=2;u.at(t+m*x,c+.4,n+i*x,o,g=>M_(g,{w:s,tiers:v,step:24,out:10,detail:0,seed:p})),this.quarters.push([t+m*x,n+i*x,s/2+10]),this.farSolids.push(this.add(u).geometry)}let r=[];for(let t of this.mesas){if(e.has(t.id)||t.pinnacle||t.r<150)continue;let n=Math.abs(t.z-Ke(t.x)),o=n<900?.62:n<2200?.34:.14;if($e(Math.round(t.x),Math.round(t.z),77)>o)continue;let s=.55+.6*$e(Math.round(t.x),Math.round(t.z),78);this.citadelOn(t,{seed:100+r.length,scale:s,detail:0}),r.push(t)}let f=this.terrain,d=(t,n)=>f.heightAt(t,n),l=0;for(let t=0;t<r.length&&l<14;t++)for(let n=t+1;n<r.length;n++){let o=r[t],s=r[n],v=Math.hypot(o.x-s.x,o.z-s.z),p=v-o.r-s.r;if(p>260||p<20||Math.abs(o.h-s.h)>45)continue;let u=(s.x-o.x)/v,m=(s.z-o.z)/v,i=Math.min(o.h,s.h)-4,x=new I;fr(x,d,o.x+u*(o.r*.78),o.z+m*(o.r*.78),s.x-u*(s.r*.78),s.z-m*(s.r*.78),i,{width:9,span:34,detail:0}),this.add(x),l++;break}return r.length}buildPlayable(){let e=this.terrain,_=(n,o)=>e.heightAt(n,o),r={spires:[],solids:[],lanterns:[],planters:[],beds:[],floors:[]};r.plazas=[[-515,-70,9.5,16],[-499,-70,6.6,8],[-372,-392,18.5,12],[66,-498,21.4,12],[150,-15,29.6,14]],r.plazas.forEach((n,o)=>this.material.uniforms.uPlazas.value[o].set(...n));let f=n=>{let o=this.add(n,{near:!0});return r.solids.push(o.geometry),o},d=(n,o,s,v)=>{n.at(o,s,v,0,p=>w_(p)),r.lanterns.push([o,s+2.95,v])};{let n=new I,o=-512,s=-70,v=210.4;n.at(o,v,s,Math.PI/2,m=>{lr(m,{w:42,d:26,depth:36,rail:"",detail:1});for(let c of[-1,1])m.at(c>0?7.2:-21,0,12.75,0,g=>ne(g,13.8,{detail:1}));m.at(0,0,13,0,c=>{c.mat_(h.ASHLAR).lathe([[7.4,-36],[7.4,-.75]],24),c.mat_(h.MARBLE).lathe([[7.4,-.75],[7.8,-.6],[7.8,-.3],[7.4,-.3]],24),c.mat_(h.PAVING).lathe([[7.4,-.3],[7.4,0],[0,0]],24),c.mat_(h.GOLD).lathe([[4.6,.012],[4.3,.014]],32),c.lathe([[2.2,.012],[2,.014]],24);for(let g=0;g<7;g++){let S=g/7*Math.PI,T=(g+1)/7*Math.PI,A=Math.cos(S)*7.05,E=Math.sin(S)*7.05,w=Math.cos(T)*7.05,y=Math.sin(T)*7.05;c.at(A,0,E,Math.atan2(-(y-E),w-A),R=>ne(R,Math.hypot(w-A,y-E),{detail:1}))}});for(let c of[-1,1])m.at(c*17.5,0,-11,-Math.PI/2,g=>me(g,20,{bay:5,colH:5.2,detail:1,colR:.36,grand:!0}));for(let c of[-1,1])for(let g of[-8.5,-3.5,1.5,6.5])m.at(c*19.2,0,g,Math.PI/2,S=>Ar(S,2.4));for(let c of[-1,1])m.at(c*12.6,0,7.4,c*.5,g=>yr(g,1.25));for(let[c,g]of[[-20,11.4],[20,11.4],[-8.6,11.4],[8.6,11.4],[-7.2,-11.6],[7.2,-11.6],[-13.4,-2.5],[13.4,-2.5]]){let S=0;m.at(c,0,g,0,T=>{S=De(T,.72)}),r.planters.push([o+g,v+S,s-c])}for(let c of[-1,1]){let g=0;m.at(c*14.3,0,11.95,0,S=>{g=O_(S,8.4)});for(let S=0;S<6;S++)r.beds.push([o+11.95,v+g,s-c*(10.8+S*1.4),S])}let i=v-_(o-13-7,s)+.3,x=i*2.3;m.at(0,-i,-13-x,-Math.PI/2,c=>Sr(c,x,i,18));for(let c of[-1,1])m.mat_(h.ASHLAR).box(c*9.6-.5,-i-2,-13-x,1,i+2.9,x)});for(let[m,i]of[[12.5,20],[12.5,-20],[-12.5,20],[-12.5,-20],[14.7,6.3],[14.7,-6.3]])d(n,o+m,v,s+i);let p=-540,u=-22;n.at(p,_(p,u)+.05,u,0,m=>nr(m,{r:4.6,colH:5.2,n:8,detail:1})),f(n),r.floors.push({x:o,y:v,z:s,w:26,d:42},{x:o+13,y:v,z:s,r:7.4,half:!0}),r.spawn={x:o-7,y:v+.1,z:s,yaw:Math.PI/2},r.vista={x:o+14,y:v+1.7,z:s}}{let n=new I,o=[-573.5,-152.9],s=[-446.6,-289.7],v=_(o[0],o[1])+.3,p=_(s[0],s[1])+.3,u=Math.hypot(s[0]-o[0],s[1]-o[1]);fr(n,_,o[0],o[1],s[0],s[1],v,{width:6.4,span:28,detail:1,slope:(p-v)/u,balusters:!0}),r.viaduct={a:o,c:s,ya:v,yc:p},f(n)}{let n=new I,o=-372,s=-392,v=_(o,s);n.at(o,v,s,0,p=>{p.mat_(h.PAVING).lathe([[19,-6],[19,.12],[0,.12]],36),p.mat_(h.GOLD).lathe([[12.4,.13],[12,.135]],36);let u=Pe(p,22);r.spires.push({id:"petal",x:o,y:v+u,z:s,base:v,h:22}),r.floors.push({x:o,y:v+.12,z:s,r:19});for(let m=0;m<12;m++){if(m===3||m===8)continue;let i=m/12*Math.PI*2;p.at(Math.cos(i)*16.5,.12,Math.sin(i)*16.5,0,x=>Se(x,.42,m%5===0?3.2:6.4,{sides:12}))}for(let m of[.5,1.3,3,3.9,4.8]){let i=Math.cos(m)*17.8,x=Math.sin(m)*17.8,c=0;p.at(i,.12,x,0,g=>{c=De(g,.8)}),r.planters.push([o+i,v+.12+c,s+x])}for(let m of[1,6]){let i=m/12*Math.PI*2,x=(m+1)/12*Math.PI*2,c=Math.cos(i)*16.5,g=Math.sin(i)*16.5,S=Math.cos(x)*16.5,T=Math.sin(x)*16.5;p.at(c,6.52,g,Math.atan2(-(T-g),S-c),A=>{let E=Math.hypot(S-c,T-g);A.mat_(h.MARBLE).box(-.7,0,-.5,E+1.4,.55,1),A.mat_(h.FRIEZE).box(-.6,.55,-.44,E+1.2,.5,.88,"-y"),A.mat_(h.MARBLE).box(-.8,1.05,-.58,E+1.6,.22,1.16)})}for(let[m,i]of[[3,.5],[8,-.35]]){let x=m/12*Math.PI*2,c=Math.cos(x)*17.2,g=Math.sin(x)*17.2;for(let S=0;S<3;S++)p.push().translate(c+Math.cos(x+1.57)*(S*1.9-1.6),.5,g+Math.sin(x+1.57)*(S*1.9-1.6)+S*.4).rotateY(x+i+S*.3).rotateZ(Math.PI/2),p.mat_(h.MARBLE).lathe([[0,-.75],[.42,-.75],[.42,.75],[0,.75]],12),p.pop()}});for(let p of[.6,2.2,3.8,5.4])d(n,o+Math.cos(p)*20.5,_(o+Math.cos(p)*20.5,s+Math.sin(p)*20.5),s+Math.sin(p)*20.5);f(n)}{let n=new I,o=-118,s=-459,v=_(o,s)-.1,p=25.4,u=56;n.at(o,v,s,Math.PI,m=>{Sr(m,u,p,9);for(let i=0;i<7;i++){let x=i*u/7,c=(i+1)*p/7;for(let g of[-1,1]){let S=c+1.2;for(let T=0;T<=5;T++)for(let A of[3.8,4.5,5.2,6])S=Math.max(S,_(o-(x+T/5*(u/7)),s-g*A)-v+.6);S=Math.min(S,c+9),m.mat_(h.ASHLAR).box(x,-3,g*4.5-.5,u/7+.1,S+3,1),m.mat_(h.MARBLE).box(x-.1,S,g*4.5-.6,u/7+.3,.25,1.2)}}m.mat_(h.PAVING).box(u,p-6,-7,9,6,14,"-y")});for(let m of[-1,1])n.at(o+5,v,s+m*9.5,0,i=>Z(i,{r:2.6,h:17,sides:6,stages:2,top:"spire",spireH:12,detail:1,foot:8}));f(n)}{let n=new I,o=66,s=-498,v=_(o,s);n.at(o,v,s,0,c=>{c.mat_(h.PAVING).lathe([[22,-6],[22,.12],[0,.12]],40),c.mat_(h.GOLD).lathe([[14.4,.13],[14,.135]],40);let g=Pe(c,24);r.spires.push({id:"cantor",x:o,y:v+g,z:s,base:v,h:24}),r.floors.push({x:o,y:v+.12,z:s,r:22});for(let S=0;S<6;S++){let T=S/6*Math.PI*2+.26,A=Math.cos(T)*19.6,E=Math.sin(T)*19.6,w=0;c.at(A,.12,E,0,y=>{w=De(y,.8)}),r.planters.push([o+A,v+.12+w,s+E])}});let p=96,u=-590;n.at(p,_(p,u),u,0,c=>ar(c,{w:50,d:19,h:25,bays:7,detail:1,foot:10}));for(let c of[-31,31])n.at(p+c,_(p+c,u+4),u+4,0,g=>Z(g,{r:4.2,h:44,sides:8,stages:3,top:"spire",spireH:30,detail:1,foot:10}));for(let c of[-13,13])n.at(p+c,_(p+c,u+14),u+14,-Math.PI/2,g=>me(g,30,{bay:5,colH:5.4,detail:1}));for(let c of[.4,1.9,3.5,5])d(n,o+Math.cos(c)*23.5,_(o+Math.cos(c)*23.5,s+Math.sin(c)*23.5),s+Math.sin(c)*23.5);let m=98,i=-336,x=_(m,i);n.at(m,x,i,0,c=>{c.mat_(h.PAVING).box(-9,-8,-5,18,8.15,10),c.mat_(h.ASHLAR),ze(c,-8,8,.15,17,2.4,0,8.6,6.5,1,16),c.mat_(h.MARBLE),ee(c,0,.15,1.2,8.6,6.5,1,.75,.36,16),c.at(0,0,0,Math.PI,g=>{g.mat_(h.MARBLE),ee(g,0,.15,1.2,8.6,6.5,1,.75,.36,16)});for(let g of[-1,1])c.mat_(h.MARBLE).box(g*8-.7,.15,-1.55,1.4,16.9,3.1),c.mat_(h.GOLD).box(g*8-.8,5.2,-1.65,1.6,.22,3.3),c.box(g*8-.8,11.2,-1.65,1.6,.22,3.3);c.mat_(h.FRIEZE).box(-7.3,15.7,-1.26,14.6,1.15,2.52,"+y-y"),c.mat_(h.GOLD).box(-8.4,17,-1.4,16.8,.5,2.8);for(let g of[-1,1])c.at(g*7,17.5,0,0,S=>Z(S,{r:1.2,h:4,sides:6,stages:1,top:"spire",spireH:7,detail:0,foot:.2,glassEvery:2}))});for(let c of[-1,1])d(n,m+c*6.2,_(m+c*6.2,i-8),i-8);r.gate={x:m,y:x,z:i},r.bridge={from:[m,x+.2,i+4.5],to:[150,_(150,-84)+.3,-84]},f(n)}r.outer=[],r.vines=[],r.banners=[];let l=(n,o,s,v,p)=>{let u=Math.cos(v)*o,m=Math.sin(v)*o,i=Math.cos(p)*o,x=Math.sin(p)*o,c=Math.hypot(i-u,x-m);n.at(u,s,m,Math.atan2(-(x-m),i-u),g=>{g.mat_(h.MARBLE).box(-.7,0,-.5,c+1.4,.55,1),g.mat_(h.FRIEZE).box(-.6,.55,-.44,c+1.2,.5,.88,"-y"),g.mat_(h.MARBLE).box(-.8,1.05,-.58,c+1.6,.22,1.16),g.mat_(h.GOLD).box(-.8,1.27,-.6,c+1.6,.05,1.2,"-y")})};for(let[n,o,s,v,p,u]of[["east",578,-437,24,0,5.5],["south3",517,437,26,1,1.57],["aurel",136,546,28,2,2.9],["south1",-405,435,26,3,3.4],["crown",-1005,-168,34,4,3.93]]){let m=new I,i=_(o,s)+.5,x=p===4?25:21,c=p===4?8.4:6.4,g=p===4?16:12,S=Math.PI*2,T=(y,R,b)=>Math.abs(Math.atan2(Math.sin(y-R),Math.cos(y-R)))<b,A=(y,R=Math.PI/g+.02)=>T(y,u,R)||T(y,u+Math.PI,R),E=y=>Math.atan2(-Math.cos(y),-Math.sin(y));m.at(o,i,s,0,y=>{y.mat_(h.PAVING).lathe([[x,-9],[x,.12],[0,.12]],48);let R=p===4?x+8:x,b=p===4?-.25:.12;p===4&&y.mat_(h.PAVING).lathe([[x+8,-9],[x+8,-.25],[x-.2,-.25]],48),y.mat_(h.MARBLE).lathe([[R+1.5,-9],[R+1.5,b-.38],[R+1,b-.38],[R+1,b-.2],[R+.5,b-.2],[R+.5,b-.02],[R-.05,b-.02]],48),y.mat_(h.ASHLAR).lathe([[R+5.6,b-2.7],[R+1.45,b-.4]],48),y.mat_(h.GOLD).lathe([[x*.64,.13],[x*.62,.135]],48),y.mat_(h.GOLD).lathe([[x*.87,.13],[x*.862,.135]],48);let L=Pe(y,v);r.spires.push({id:n,x:o,y:i+L,z:s,base:i,h:v}),r.floors.push({x:o,y:i+.12,z:s,r:x});let M=O=>(O+.5)/g*S,N=[];for(let O=0;O<g;O++)N.push(!A(M(O))),N[O]&&y.at(Math.cos(M(O))*(x-2.8),.12,Math.sin(M(O))*(x-2.8),0,z=>Se(z,.45,c,{sides:12}));for(let O=0;O<g;O++){let z=(O+1)%g;N[O]&&N[z]&&(O*5+p*3)%7!==0&&l(y,x-2.8,.12+c,M(O),M(z))}for(let O=0;O<g;O+=2){let z=O/g*S;if(A(z,.5))continue;let F=Math.cos(z)*(x-1.25),W=Math.sin(z)*(x-1.25),le=0;y.at(F,.12,W,0,ue=>{le=De(ue,.78)}),r.planters.push([o+F,i+.12+le,s+W])}if(p===2){for(let O of[.3,.46])y.mat_(h.GOLD).lathe([[x*O+.22,.13],[x*O,.135]],48);for(let O of[1.571,-1.571])y.at(Math.cos(u+O)*(x-6),.12,Math.sin(u+O)*(x-6),u+O,z=>yr(z,1.2))}if(p===3)for(let O of[.9,2.2,-.9,-2.2])y.at(Math.cos(u+O)*(x-5.2),.12,Math.sin(u+O)*(x-5.2),E(u+O),z=>Ar(z,2.4));if(p===4){let z=x+5.4;for(let F=0;F<12;F++){let W=F/12*S,le=(F+1)/12*S;if(A((W+le)/2,.3))continue;let ue=Math.cos(W)*z,Ne=Math.sin(W)*z,Ue=Math.cos(le)*z,Er=Math.sin(le)*z,br=Math.hypot(Ue-ue,Er-Ne);y.at(ue,-.25,Ne,Math.atan2(-(Er-Ne),Ue-ue),B_=>me(B_,br,{bay:br/2,colH:8.2,t:1.2,top:2,detail:1,colR:.5,grand:!0}))}}});let w=(y,R)=>[o+Math.cos(y)*R,s+Math.sin(y)*R];for(let y of[u,u+Math.PI])for(let R of[-.2,.2]){let[b,L]=w(y+R,(p===4?x+8:x)+2.6);d(m,b,_(b,L),L)}if(p===0){for(let b=0;b<10;b++){let L=b*.6283+.31;if(A(L,.3))continue;let[M,N]=w(L,x+8.5);d(m,M,_(M,N),N)}for(let b of[.75,1.9,-.75,-1.9]){let[L,M]=w(u+b,x-4.6);d(m,L,i+.12,M)}let[y,R]=w(u,x+13);m.at(y,_(y,R)-.3,R,0,b=>Z(b,{r:3.1,h:23,sides:8,stages:3,top:"spire",spireH:13,detail:1,foot:6}))}if(p===1){let[y,R]=w(5.55,x+11);m.at(y,_(y,R)+.05,R,0,W=>nr(W,{r:4.2,colH:4.8,n:8,detail:1}));let b=18,[L,M]=w(u,x+8.5),N=E(u)+Math.PI/2,O=Math.cos(N),z=-Math.sin(N),F=_(L,M)-.15;m.at(L-O*b/2,F,M-z*b/2,N,W=>me(W,b,{bay:3.6,colH:4.6,detail:1})),r.vines.push([[L-O*b/2,F+6.6,M-z*b/2],[L+O*b/2,F+6.6,M+z*b/2],{drop:2.8,density:1.4}])}if(p===2){let[y,R]=w(u,x+19),b=Math.min(_(y,R),_(...w(u,x+12)))-.2;m.at(y,b,R,E(u),L=>{ar(L,{w:30,d:12,h:15,bays:5,detail:1,foot:6});for(let M of[-19,19])L.at(M,0,1,0,N=>Z(N,{r:3.3,h:26,sides:8,stages:3,top:"spire",spireH:14,detail:1,foot:6}))})}if(p===3)for(let y of[.785,2.356,-.785,-2.356]){let R=u+y,b=14,[L,M]=w(R,x+8),N=E(R)+Math.PI/2,O=Math.cos(N),z=-Math.sin(N),F=_(L,M)-.15;m.at(L-O*b/2,F,M-z*b/2,N,W=>me(W,b,{bay:3.5,colH:4.2,detail:1})),r.vines.push([[L-O*b/2,F+6.2,M-z*b/2],[L+O*b/2,F+6.2,M+z*b/2],{drop:3,density:1.6}])}if(p===4){for(let y of[-.36,.36]){let[R,b]=w(u+y,x+15.5);m.at(R,_(R,b)-.3,b,0,L=>Z(L,{r:3.6,h:30,sides:8,stages:4,top:"spire",spireH:17,detail:1,foot:6}))}for(let y=0;y<12;y++){let R=(y+.5)/12*S;if(A(R,.3)||y%2)continue;let[b,L]=w(R,x+4.7);r.banners.push([b,i+8.6,L,E(R),1.5,5.6])}}f(m),this.material.uniforms.uPlazas.value[5+p].set(o,s,x*.56,8+p*2),r.outer.push({id:n,x:o,z:s,y:i,r:x,away:u,style:p})}{let n=new I,o=150,s=-15,v=_(o,s);n.at(o,v,s,0,p=>{p.mat_(h.PAVING).lathe([[40,-8],[40,.1],[0,.1]],48),p.mat_(h.GOLD).lathe([[30.4,.11],[30,.115]],48),p.lathe([[9.3,.11],[9,.115]],32);let u=14,m=34,i=2*m*Math.sin(Math.PI/u);for(let c=0;c<u;c++){if(c===10)continue;let g=c/u*Math.PI*2,S=(c+1)/u*Math.PI*2,T=Math.cos(g)*m,A=Math.sin(g)*m,E=Math.cos(S)*m,w=Math.sin(S)*m;p.at(T,.1,A,Math.atan2(-(w-A),E-T),y=>me(y,i,{bay:i,colH:9.5,t:1.5,top:2.8,detail:1,colR:.72,grand:!0}))}for(let c=0;c<u;c++){if(c===10||c===11)continue;let g=c/u*Math.PI*2,S=Math.cos(g)*37.7,T=Math.sin(g)*37.7,A=0;p.at(S,.1,T,0,E=>{A=De(E,.85)}),r.planters.push([o+S,v+.1+A,s+T])}let x=Pe(p,28);r.spires.push({id:"choir",x:o,y:v+x,z:s,base:v,h:28}),r.floors.push({x:o,y:v+.1,z:s,r:40})}),f(n),r.arena={x:o,y:v,z:s,r:31}}let t=["petal","cantor","choir","east","south3","aurel","south1","crown"];return r.spires.sort((n,o)=>t.indexOf(n.id)-t.indexOf(o.id)),r}};var St=Math.PI*2;function Tt(a,e,_,r,{sides:f=180,teeth:d=0,toothLen:l=0}={}){a.mat_(h.MARBLE).lathe([[e-_,-r],[e+_,-r]],f),a.lathe([[e+_,r],[e-_,r]],f),a.mat_(h.GOLD).lathe([[e+_,-r],[e+_+r*.35,-r*.4],[e+_+r*.35,r*.4],[e+_,r]],f),a.lathe([[e-_,r],[e-_-r*.3,r*.4],[e-_-r*.3,-r*.4],[e-_,-r]],f),a.mat_(h.FRIEZE).lathe([[e-_*.45,-r*1.04],[e+_*.45,-r*1.04]],f),a.lathe([[e+_*.45,r*1.04],[e-_*.45,r*1.04]],f);for(let t=0;t<d;t++){let n=t/d*St;a.push().rotateY(n).translate(e+_,0,0),a.mat_(h.MARBLE).box(0,-r*.7,-l*.5,l*.9,r*1.4,l),a.mat_(h.GOLD).box(l*.9,-r*.35,-l*.3,l*.3,r*.7,l*.6),a.pop()}}var or=class{constructor(e,_){this.group=new xe,this.center=new C(3700,430,760),this.rings=[];let r=(f,d,l,t,n,o,s,v)=>{let p=new I;if(Tt(p,f,d,l,t),t.pendants)for(let i=0;i<t.pendants;i++){let x=Math.PI*(.18+.64*(i/(t.pendants-1))),c=120+260*Math.abs(Math.sin(i*2.4+1));p.push().translate(Math.sin(x)*(f-d),0,Math.cos(x)*(f-d)).rotateZ(Math.PI/2),p.mat_(h.GOLD).lathe([[1.2,0],[1.2,c*.82],[5.5,c*.86],[7.5,c*.92],[3,c*.97],[0,c]],8),p.pop()}let u=new Q(p.build(),_);u.frustumCulled=!1;let m=new xe;return m.position.copy(this.center),m.rotation.set(n,o,s),m.add(u),this.group.add(m),this.rings.push({mesh:u,pivot:m,spin:v,tris:p.triCount}),u};r(1500,26,15,{sides:220,teeth:72,toothLen:30,pendants:9},0,.32,Math.PI/2,0),r(1010,13,8,{sides:180,teeth:48,toothLen:18},.5,.1,Math.PI/2-.5,.006),r(1840,5,3.4,{sides:220},-.45,.5,Math.PI/2+.35,-.004),r(640,6,4,{sides:140,teeth:36,toothLen:10},.9,-.3,Math.PI/2-.2,.011),this.group.updateMatrixWorld(!0)}update(e){for(let _ of this.rings)_.spin&&(_.mesh.rotation.y+=_.spin*e,_.mesh.updateMatrixWorld())}};function Rt(a,e=9.5,_=1.3){let f=[];for(let n=0;n<=12;n++){let o=n/12,s=Math.sin(Math.PI*o);f.push({x:(o-.5)*e,w:_*Math.pow(Math.sin(Math.PI*(.035+.93*o)),.62),draft:.12+.3*s,sy:.5+1.15*Math.pow(Math.abs(2*o-1),3)})}let d=(n,o,s,v,p)=>{let u=o[0]-n[0],m=o[1]-n[1],i=o[2]-n[2],x=v[0]-n[0],c=v[1]-n[1],g=v[2]-n[2];(m*g-i*c)*p[0]+(i*x-u*g)*p[1]+(u*c-m*x)*p[2]<0?a.quad(n,v,s,o):a.quad(n,o,s,v)},l=.36;for(let n=0;n<12;n++)for(let o of[1,-1]){let s=[f[n],f[n+1]].map(u=>({K:[u.x,-u.draft,0],B:[u.x,-u.draft*.45,o*.74*u.w],G:[u.x,u.sy,o*u.w],Gi:[u.x,u.sy,o*.84*u.w],D:[u.x,u.sy-l,o*.8*u.w],C:[u.x,u.sy-l,0]})),[v,p]=s;a.mat_(h.MARBLE),d(v.K,p.K,p.B,v.B,[0,-1,o*.6]),d(v.B,p.B,p.G,v.G,[0,-.25,o]),a.mat_(h.GOLD),d(v.G,p.G,p.Gi,v.Gi,[0,1,0]),a.mat_(h.MARBLE),d(v.Gi,p.Gi,p.D,v.D,[0,.2,-o]),a.mat_(h.DARK),d(v.D,p.D,p.C,v.C,[0,1,0])}for(let[n,o,s,v]of[[e/2-.1,1,7,.4],[-e/2+.1,-1,5,.34]]){a.push().translate(n,f[0].sy-.1,0),a.mat_(h.GOLD);for(let p=0;p<s;p++)a.rotateZ(-o*(p<2?.16:-.42)),a.box(-.05,0,-.06,.1,v,.12),a.translate(0,v*.94,0);a.lathe([[0,-.02],[.13,.06],[.16,.16],[.1,.27],[0,.32]],8),a.pop()}let t=f[12/2].sy-l;for(let n of[-1,1])for(let o of[-1,1])a.at(n*.95-.3,t,o*.6,0,s=>s.mat_(h.DARK).lathe([[.035,0],[.035,1.55]],6));a.mat_(h.MARBLE).box(-1.45,t+1.55,-.8,2.3,.08,1.6),a.at(-.3,t+1.63,0,Math.PI/4,n=>$(n,1,.95,{sides:4,mat:h.GOLD})),a.at(e*.33,f[9].sy-l,0,0,n=>{n.mat_(h.DARK).lathe([[.03,0],[.03,1.05]],6),n.mat_(h.GLASS).prism(.09,.12,1.05,1.3,4),n.mat_(h.GOLD).lathe([[.15,1.3],[.05,1.4],[0,1.5]],4,{smooth:!1,phase:Math.PI/4})})}var sr=class{constructor(e,_,r){let f=[[-262,18,.5,1],[-148,-44,2.6,.9],[-36,74,-.3,1.1],[64,124,.9,1],[248,44,2.2,1],[336,-14,-.6,.9],[522,22,.3,1.15],[118,168,1.7,.9],[176,172,1.4,1],[-420,-30,.2,.9],[700,-40,2.8,1]],d=new I;this.count=0;for(let[t,n,o,s]of f)_.heightAt(t,n)>-1.6||(d.push().translate(t,-.04,n).rotateY(o).scale(s,s,s),Rt(d),d.pop(),this.count++);if(this.group=new xe,!this.count)return;let l=new Q(d.build(),r);l.matrixAutoUpdate=!1,l.frustumCulled=!1,this.group.add(l),e.shadows.addCaster(l,pe.depthMaterial(),{dynamic:!1,fixed:!0})}};function z_(a,e){let _=[[[-538,-70],[-551,-100],[-562,-138],[-572,-151]],[[-447,-291],[-427,-320],[-398,-358],[-380,-378]],[[-358,-402],[-300,-424],[-232,-449],[-180,-459]],[[-110,-459],[-60,-470],[8,-488],[46,-496]],[[72,-478],[85,-420],[96,-362],[98,-344]],[[-524,-48],[-536,-30]],[[569,-414],[562,-372]],[[538,425],[572,352]],[[124,524],[92,452]],[[-388,416],[-348,356]],[[-978,-150],[-905,-98],[-878,16]]],r=[[-372,-392,-372,-392,18.7],[66,-498,66,-498,21.7],[150,-15,150,-15,39.7],[94,-336,102,-336,4.9],[-172,-459,-119,-459,5.4],[-178.5,-459,-178.5,-459,6.6],[578,-437,578,-437,23.6],[517,437,517,437,23.6],[136,546,136,546,23.6],[-405,435,-405,435,23.6],[-1005,-168,-1005,-168,35.6],[540,416.4,540,416.4,5.6],[602,-461,602,-461,4.6],[95.25,547.8,99.07,563.34,8.5]];e.bakePaths(_,r);let f=new dr(a,e,o_());f.buildFarCities();let d=f.buildPlayable();a.scene.add(f.group),a.setLamps(d.lanterns);let l=new or(a,f.material),t=new sr(a,e,f.material);return a.scene.add(l.group,t.group),{arch:f,sites:d,lattice:l}}var C_={terrain:{size:1024,count:9,names:["grass","soil","rock","moss","pebble","litter","snow","rockFar","meadowFar"],a:{file:"terrain-a-93fde1f9b54d.bin.gz",sha256:"93fde1f9b54dd0d6ef07c5872a26162835f22e6a583da7942fd9f05c5a9c29ea",bytes:37748736,compressedBytes:9570151},b:{file:"terrain-b-e0b91609787f.bin.gz",sha256:"e0b91609787f601bc760c148e63635a17da4ff7bc79287d3171663fee8459f18",bytes:37748736,compressedBytes:15073135}},architecture:{size:1024,count:8,names:["ashlar","marble","gold","roof","paving","frieze","glass","dark"],a:{file:"architecture-a-28c1e49c7d00.bin.gz",sha256:"28c1e49c7d00dac6325af23dfc183ea1dc6233a3ee537cc53a39e987866e8b8e",bytes:33554432,compressedBytes:5141032},b:{file:"architecture-b-0548925c9c91.bin.gz",sha256:"0548925c9c91ab13d55998d87b981d8067478074ed4dd0317437322e1dbdd17c",bytes:33554432,compressedBytes:8648617}},bark:{size:512,count:1,names:["bark"],a:{file:"bark-a-3db458b14feb.bin.gz",sha256:"3db458b14febeb285704ca47299b66b74175ae1c6e3730c18db94c6805a77392",bytes:1048576,compressedBytes:282623},b:{file:"bark-b-e40ec9acace3.bin.gz",sha256:"e40ec9acace3c090f98c96a8401d194acc2a6ac95d6bca55d9203d50c5cb79f2",bytes:1048576,compressedBytes:446662}},foliage:{size:512,count:10,a:{file:"foliage-a-fb455350ab18.bin.gz",sha256:"fb455350ab182edd15d8cc67ab024cd05f841686a7edf1339b4a8453d02702aa",bytes:10485760,compressedBytes:1219846},b:{file:"foliage-b-f114eeeac656.bin.gz",sha256:"f114eeeac656d8cecee65b80947d1d0e9d37f71e4bb25cfa98d5bbc85917f70e",bytes:10485760,compressedBytes:655497}}};async function D_(a,e,_){_?.throwIfAborted();let r=new URL("scenes/vale-materials/",document.baseURI),f=Object.entries(C_).flatMap(([o,s])=>["a","b"].map(v=>({name:o,set:s,kind:v}))),d={},l=[],t=0;function n(){for(let o of Object.values(d))o.a?.dispose(),o.b?.dispose()}try{return await new Promise((o,s)=>{let v=f.length,p=()=>s(_.reason);_?.addEventListener("abort",p,{once:!0});let u=()=>_?.removeEventListener("abort",p),m=i=>{if(t===f.length)return;let x=t++,{set:c,kind:g}=f[x];i.postMessage({slot:x,url:new URL(c[g].file,r).href,size:c.size,count:c.count})};try{for(let i=0;i<Math.min(2,navigator.hardwareConcurrency||1);i++){let x=new Worker(new URL("../vale-material-worker.js",r),{type:"module"});l.push(x),x.onerror=c=>{u(),s(Error(c.message))},x.onmessage=({data:c})=>{try{if(c.error)throw Error(c.error);let{name:g,set:S,kind:T}=f[c.slot],A=d[g]??={index:Object.fromEntries((S.names??[]).map((w,y)=>[w,y]))},E=new a.DataArrayTexture(c.rgba,S.size,S.size,S.count);E.colorSpace=T==="a"?a.SRGBColorSpace:a.NoColorSpace,E.wrapS=E.wrapT=g==="foliage"?a.ClampToEdgeWrapping:a.RepeatWrapping,E.minFilter=a.LinearMipmapLinearFilter,E.magFilter=a.LinearFilter,E.generateMipmaps=!0,E.anisotropy=g==="foliage"?4:Math.min(8,e),E.needsUpdate=!0,A[T]=E,--v===0?(u(),o()):m(x)}catch(g){u(),s(g)}},m(x)}}catch(i){u(),s(i)}}),{sets:d,dispose:n}}catch(o){throw n(),o}finally{for(let o of l)o.terminate()}}async function N_(a,e,_,r){let f=await D_(Yr,a.getMaxAnisotropy(),r),d=new te,l={..._.uniforms,uSunDir:{value:_.sunDir},uSunColor:{value:_.sunColor},uSH:{value:_.sh},uBounce:{value:.07},uTime:{value:0},uFrame:{value:0},uLamps:{value:Array.from({length:8},()=>new H)}},t={scene:d,sky:_,baked:f,renderer:e,depthDefines:{},globals:l,terrainUniforms:{},time:0,cloudShadow:new H(0,0,.7,.72),shadows:{uniforms:{},addCaster(){}},setLamps:Me.prototype.setLamps,lit:Me.prototype.lit,_updateLamps:Me.prototype._updateLamps,surface(s,v){let p=e_({name:s,vertex:He[s+"_VERT"],fragment:He[s+"_FRAG"]},v);return r_(p,v),p.uniforms=v.uniforms,p}},n;function o(){let s=new Set;if(d.traverse(v=>{s.add(v.geometry),s.add(v.material)}),n)for(let v of["texHCore","texHRegion","nCore","nRegion","ao","sCore","sRegion","pathMask","noise","aoBake","shadowBake"])s.add(n[v]);for(let v of s)v?.dispose();d.clear(),f.dispose()}try{n=await Xe.load(t),r.throwIfAborted(),d.add(n.mesh);let{lattice:s,sites:v}=z_(t,n);for(;n._queue.length;)n.bakeStep(32),await e.settled(),r.throwIfAborted();return{scene:d,dispose:o,async prepare(p){let u=new Ae(62,1,.3,12e4);u.coordinateSystem=a.coordinateSystem;let m=v.vista;u.position.set(m.x,m.y+3,m.z),u.lookAt(m.x+40,m.y+6,m.z),u.updateProjectionMatrix(),u.updateMatrixWorld(),n.select(u);let i=new te,x=new Set;d.traverse(g=>{if(!g.isMesh||x.has(g.material))return;let S=g.clone(!1);S.frustumCulled=!1,S.visible=!0,i.add(S),x.add(g.material)});let c=a.getRenderTarget();try{a.setRenderTarget(p),await a.compileAsync(i,u,d)}finally{a.setRenderTarget(c),i.clear()}},update(p,u){t.time+=u,l.uTime.value=t.time,l.uFrame.value=(l.uFrame.value+1)%64,t._updateLamps(p),t.cloudShadow.x=_.cloudTime*14,t.cloudShadow.y=_.cloudTime*5,n.select(p),s.update(u)}}}catch(s){throw o(),s}}async function An(a,e,_,r){let f=new Ve(a),d=new ye(f,se.sun),l=new Ae(62,1,.3,12e4);l.coordinateSystem=a.coordinateSystem;let t=new We(1,1,{type:ce,depthTexture:new he(1,1)}),n=new Ee,o=new B,s=new D({fragment:"SKY_DRAW",flipY:!0,uniforms:{...d.uniforms,uProjInv:{value:l.projectionMatrixInverse},uCamWorld:{value:l.matrixWorld},uSunDir:{value:d.sunDir},uSunColor:{value:d.sunColor}}}),v=new jr(a),p;v.outputColorTransform=!1;let u={uColor:{value:t.texture},uBloom:{value:t.texture},uBloomStrength:{value:.1},uExposure:{value:.29},uSaturation:{value:1.42},uContrast:{value:1.14},uVignette:{value:.22},uSharpen:{value:.5},uTexel:{value:new B}};function m(){a.getDrawingBufferSize(o),!(t.width===o.x&&t.height===o.y&&n.mips)&&(t.setSize(o.x,o.y),n.setSize(o.x,o.y),u.uTexel.value.set(1/o.x,1/o.y))}function i(){p?.dispose();for(let x of[d.noiseBase,d.noiseDetail,d.weather,d.atmo,d.cloudFront,d.cloudBack,d.cloudRaw,d.env,d.tiny,d.atmoBake,d.cloudBake,d.cloudFilter,d.resolve,s,...n.mips??[],...n.ups??[],n.down,n.up,v,t])x?.dispose()}try{return d.setCloudQuality(e==="high"?2048:1024,e==="high"?56:44),d.tilesPerFrame=e==="low"?0:e==="high"?3:1,await d.bakeFull(_),_.throwIfAborted(),p=await N_(a,f,d,_),m(),await p.prepare(t),_.throwIfAborted(),u.uBloom.value=n.ups[0].texture,v.outputNode=ir("TONEMAP",u),{camera:l,target:t,sky:d,dispose:i,render(x){m(),l.updateProjectionMatrix(),l.updateMatrixWorld(),d.update(x),p.update(l,x);let c=a.getRenderTarget();try{a.setRenderTarget(t),a.clear(!0,!0,!1),s.render(f,t),f.render(p.scene,l),r(t,l),u.uBloom.value=n.render(f,t.texture),a.setRenderTarget(c),v.render()}finally{a.setRenderTarget(c)}}}}catch(x){throw i(),x}}export{An as openNativeVale};

@@ -91,6 +91,10 @@ export function combatMaterial(source,object) {
   const key=shaderKey(source,object);
   const program=programs[key]??sourcePrograms.get(key);
   if(!program)return;
+  return authoredMaterial(program,source);
+}
+
+export function authoredMaterial(program,source) {
   const {vertex,fragment}=program;
   const material=new AuthoredShaderMaterial();
   material.useSourceSkin=vertex.inputs.some(input=>input.name==='drSkinnedPosition');

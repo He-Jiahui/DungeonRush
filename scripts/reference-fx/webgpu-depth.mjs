@@ -54,6 +54,41 @@ async function pixels(blocked){
   for(let i=0;i<data.length;i+=4)if(data[i]||data[i+1]||data[i+2])count++;
   return count;
 }
+window.checkValeFloor=async()=>{
+  const {openNativeVale}=await import('/hd/fx-native/unsungvale.mjs');
+  let discardDepth=false,readback;
+  const r=frame.renderer;
+  const vale=await openNativeVale(r,'low',new AbortController().signal,(hdr,source)=>{
+    camera.coordinateSystem=source.coordinateSystem;camera.near=source.near;camera.far=source.far;
+    camera.projectionMatrix.copy(source.projectionMatrix);camera.projectionMatrixInverse.copy(source.projectionMatrixInverse);
+    if(discardDepth){r.setRenderTarget(hdr);r.clear(false,true,false);}
+    const read=()=>r.readRenderTargetPixelsAsync(hdr,0,0,hdr.width,hdr.height);
+    const before=read();
+    frame.drawOverlay(hdr,null,scene,camera,()=>layer.drawNative(frame,camera));
+    readback=Promise.all([before,read()]).then(([a,b])=>{
+      let changed=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2])changed++;
+      return changed;
+    });
+  });
+  wall.visible=false;
+  camera.position.set(0,10,.02);camera.lookAt(0,0,0);camera.updateMatrixWorld();
+  vale.camera.position.copy(camera.position).add(new T.Vector3(-519,210.4,-70));
+  vale.camera.quaternion.copy(camera.quaternion);vale.camera.aspect=1.6;
+  async function sample(y,clear=false){
+    parent.position.y=y;discardDepth=clear;vale.render(0);return readback;
+  }
+  try{
+    const id='mage.hf.quill3',source={family:'linear',key:'ice',placement:'target'};
+    await layer.prepareLoadout([id],undefined,frame);
+    await layer.warmNative(frame,await loadSourceSpell(source.family,source.key),0);
+    layer.handle({type:'abilityRelease',id:1,castId:241,abilityId:id,pos:{x:0,z:0},aimPoint:{x:0,z:0},yaw:0,feel:'large'},
+      world,1,settings,0,{source,duration:3,speed:1,age:0,scale:1,place:()=>{}});
+    await new Promise(done=>setTimeout(done,0));
+    let visible=0;
+    for(let i=0;i<90 && visible<20;i++){layer.update(1/60,world,settings);if(i%3===2)visible=await sample(1);}
+    return {id,visible,covered:await sample(-12),depthCleared:await sample(-12,true)};
+  }finally{layer.reset();vale.dispose();}
+};
 window.check=async(id,family,key,placement)=>{
   layer.reset();
   await layer.prepareLoadout([id],undefined,frame);
@@ -81,7 +116,7 @@ const server=createServer(async(req,res)=>{
   if(!file.startsWith(root+sep))return res.writeHead(403).end();
   try {
     const body=await readFile(file);
-    res.writeHead(200,{'content-type':file.endsWith('.mjs')?'text/javascript':'application/octet-stream'}).end(body);
+    res.writeHead(200,{'content-type':/\.m?js$/.test(file)?'text/javascript':'application/octet-stream'}).end(body);
   } catch {res.writeHead(404).end();}
 });
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
@@ -109,7 +144,8 @@ try {
   });
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.waitForFunction(()=>window.check);
-  const selected=process.argv.slice(2).filter(arg=>arg!=='--msaa');
+  const vale=process.argv.includes('--vale-floor');
+  const selected=process.argv.slice(2).filter(arg=>arg!=='--msaa'&&arg!=='--vale-floor');
   const families=selected.length ? selected : Object.keys(casts);
   const tests=[];
   for(const family of families)for(const [key,id,placement] of casts[family]){
@@ -117,7 +153,13 @@ try {
     const baseCast=id==='tank.br.mill'||id==='mage.ss.well';
     tests.push([id,family,key,baseCast?undefined:placement]);
   }
-  for(const test of tests){
+  if(vale){
+    const report=await page.evaluate(()=>window.checkValeFloor());
+    console.log(report);
+    assert.ok(report.visible>12 && report.depthCleared>0);
+    assert.equal(report.covered,0);
+  }
+  for(const test of vale&&!selected.length?[]:tests){
     const result=await page.evaluate(args=>window.check(...args),test);
     console.log(result);
     assert.equal(result.source,test[1]+'/'+test[2]);
@@ -126,7 +168,7 @@ try {
     assert.deepEqual(result.missing,[]);
     assert.equal(result.livePipelines,0,'cold spell pipeline: '+test[0]);
   }
-  if(families.includes('hand')){
+  if(families.includes('hand')&&(!vale||selected.length)){
     const detail=await page.evaluate(()=>window.handDetails());
     console.log(detail);
     for(const result of Object.values(detail))assert.ok(result.before>0 && result.after>0 && result.changed>3);

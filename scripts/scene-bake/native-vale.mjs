@@ -5,7 +5,12 @@ import {resolve} from 'node:path';
 import {materialStage} from '../reference-fx/material-stage.mjs';
 
 const project=resolve('references/unsung-vale/src');
-const stages={pipeline:['SKY_DRAW','TONEMAP'],sky:['ATMO_BAKE','NOISE_GEN','CLOUD_BAKE','CLOUD_FILTER','RESOLVE'],post:['BLOOM_DOWN','BLOOM_UP']};
+const stages={
+  'engine/pipeline':['SKY_DRAW','TONEMAP'],'engine/sky':['ATMO_BAKE','NOISE_GEN','CLOUD_BAKE','CLOUD_FILTER','RESOLVE'],
+  'engine/post':['BLOOM_DOWN','BLOOM_UP'],
+  'world/terrain':['TERRAIN_VERT','TERRAIN_FRAG','NORMAL_BAKE','AO_BAKE','SHADOW_BAKE','NOISE_BAKE','PATH_BAKE'],
+  'world/arch/archMaterial':['ARCH_VERT','ARCH_FRAG'],
+};
 // Specialize the two calls by texture. GLSL permits a combined sampler argument,
 // whereas the translated function receives separate WGSL texture and sampler handles.
 function specializeClouds(source){
@@ -22,27 +27,66 @@ function specializeClouds(source){
 const cache=resolve('.cache/native-wgsl/vale-source.cjs');
 await mkdir(resolve('.cache/native-wgsl'),{recursive:true});
 await build({stdin:{resolveDir:project,contents:Object.entries(stages).map(([file,names])=>
-  `export {${names.join(',')}} from './engine/${file}.js';`).join('\n')},bundle:true,platform:'node',format:'cjs',outfile:cache,
+  `export {${names.join(',')}} from './${file}.js';`).join('\n')},bundle:true,platform:'node',format:'cjs',outfile:cache,
   plugins:[{name:'vale-stage-sources',setup(api){
-    api.onLoad({filter:/[/\\]engine[/\\](sky|pipeline|post)\.js$/},async({path})=>{
-      const names=stages[path.match(/(\w+)\.js$/)[1]];
+    api.onLoad({filter:/unsung-vale[/\\]src[/\\].*\.js$/},async({path})=>{
+      const names=stages[path.slice(project.length+1,-3).replaceAll('\\','/')];
+      if(!names)return;
       return {contents:(await readFile(path,'utf8')).replace(new RegExp(`^const (${names.join('|')}) = `,'gm'),'export const $1 = ')};
     });
   }}]});
 const original=createRequire(import.meta.url)(cache);
 const compiled={};
 for(const [name,fragment] of Object.entries(original)){
-  compiled[name]=materialStage('vale'+name,'frag','varying vec2 vUv;\n'+specializeClouds(fragment).replace(/\boutColor\b/g,'gl_FragColor'));
+  const vertex=name.endsWith('_VERT'),surface=vertex||name.endsWith('_FRAG');
+  let source=specializeClouds(fragment);
+  if(surface){
+    source=source.replace(/\b(in|out) (float|vec[234]) (\w+);/g,(_,io,t,n)=>`${vertex&&io==='in'?'attribute':'varying'} ${t} ${n};`);
+    // The low preset disables object shadows. Specialize the same early-out
+    // before translating so unused shadow maps consume no fragment bindings.
+    source=source.replace(/float objectShadow\(vec3 p\) \{[\s\S]*?\n\}/,'float objectShadow(vec3 p){return 1.0;}');
+  }else source='varying vec2 vUv;\n'+source.replace(/\boutColor\b/g,'gl_FragColor');
+  compiled[name]=materialStage('vale'+name,vertex?'vert':'frag',source,{},surface||name.endsWith('_BAKE')&&name!=='ATMO_BAKE'&&name!=='CLOUD_BAKE');
 }
 await writeFile('src/view/webgpu/generated/vale-passes.json',JSON.stringify(compiled)+'\n');
 
 // Keep the original tiling, cloud interpolation, spherical harmonics and bloom pyramid.
 export const nativeValePlugin={name:'native-vale',setup(api){
-  api.onResolve({filter:/^\.\/fullscreen\.js$/},({importer})=>/unsung-vale[/\\]src[/\\]engine/.test(importer)
+  api.onResolve({filter:/^vale-build-sites$/},()=>({path:project+'/main.js',namespace:'vale-build-sites'}));
+  api.onLoad({filter:/.*/,namespace:'vale-build-sites'},async({path})=>{
+    const main=await readFile(path,'utf8'),start=main.indexOf('const routes ='),end=main.indexOf('// What stands on the polished floors');
+    if(start<0||end<=start)throw Error('Unknown Vale site setup');
+    return {resolveDir:project,contents:`
+      import {Architecture} from './world/arch/sites.js';
+      import {buildMesas} from './world/layout.js';
+      import {Lattice} from './world/landmarks.js';
+      import {Boats} from './world/boats.js';
+      export function buildSites(pipe,terrain){
+        ${main.slice(start,end).replace(/^await stage\(.+\);|^window\.__arch = arch;/gm,'')}
+        const lattice=new Lattice(pipe,arch.material),boats=new Boats(pipe,terrain,arch.material);
+        pipe.scene.add(lattice.group,boats.group);
+        return {arch,sites,lattice};
+      }`};
+  });
+  api.onLoad({filter:/unsung-vale[/\\]src[/\\]world[/\\]terrain\.js$/},async({path})=>{
+    let contents=(await readFile(path,'utf8'))
+      .replace(/'\/world\/([^']+)'/g,(_,file)=>`new URL('scenes/vale-${file}',document.baseURI).href`)
+      .replace('new TextureForge(r).bake(TERRAIN_MATERIALS, 1024)','pipe.baked.sets.terrain')
+      .replace('this.mesh = new THREE.Mesh(geo, this.material);',`this.material=this.pipe.surface('TERRAIN',this.material);
+        this.mesh = new THREE.Mesh(geo, this.material);`);
+    for(const name of stages['world/terrain'].filter(n=>n.endsWith('_BAKE')))contents=contents.replaceAll('fragment: '+name+',',`fragment:'${name}',`)
+      .replaceAll('fragment: '+name+' }',`fragment:'${name}' }`);
+    return {contents};
+  });
+  api.onLoad({filter:/unsung-vale[/\\]src[/\\]world[/\\]arch[/\\]archMaterial\.js$/},async({path})=>({
+    contents:(await readFile(path,'utf8')).replace('new TextureForge(pipe.renderer).bake(ARCH_MATERIALS, 1024)','pipe.baked.sets.architecture')
+      .replace('return mat;',`return pipe.surface('ARCH',mat);`)
+  }));
+  api.onResolve({filter:/fullscreen\.js$/},({importer})=>/unsung-vale[/\\]src/.test(importer)
     ?{path:resolve('src/view/webgpu/vale-pass.js')}:undefined);
   api.onLoad({filter:/unsung-vale[/\\]src[/\\]engine[/\\](sky|post)\.js$/},async({path})=>{
     let contents=(await readFile(path,'utf8')).replaceAll('\r\n','\n');
-    const names=stages[path.match(/(\w+)\.js$/)[1]];
+    const names=stages['engine/'+path.match(/(\w+)\.js$/)[1]];
     for(const name of names)contents=contents.replaceAll('fragment: '+name+',',`fragment:'${name}',`);
     if(path.endsWith('sky.js')){
       contents=contents.replace('new THREE.WebGL3DRenderTarget','new THREE.RenderTarget3D')

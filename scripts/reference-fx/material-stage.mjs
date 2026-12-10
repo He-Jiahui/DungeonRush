@@ -10,7 +10,7 @@ const textureTypes={sampler2D:'texture2D',sampler3D:'texture3D',sampler2DArray:'
 
 /** Compile the actual ShaderMaterial stage. The wrapper connects its original
  * entry-point inputs/outputs to Three's native vertex attributes, uniforms and varyings. */
-export function materialStage(name,stage,source,defines={}) {
+export function materialStage(name,stage,source,defines={},reachableOnly=false) {
   const vertex=stage==='vert', prefix='dr_'+name+'_'+stage;
   const inputs=[], outputs=[], uniforms=[], textures=[];
   let glsl=source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'')
@@ -49,6 +49,28 @@ vec4 drReadHistory(vec2 coord) {
   if(/^\s*#(?:if|define)/m.test(glsl))glsl=preprocess(glsl,{
     defines:Object.fromEntries(Object.entries(defines).map(([key,value])=>[key,String(value)])),
   });
+  if(reachableOnly){
+    const ast=parse(glsl,{quiet:true,stage:vertex?'vertex':'fragment'});
+    const functions=ast.program.filter(node=>node.type==='function');
+    const nameOf=fn=>fn.prototype.header.name.identifier;
+    const byName=new Map();
+    for(const fn of functions){
+      const name=nameOf(fn);
+      if(!byName.has(name))byName.set(name,[]);
+      byName.get(name).push(fn);
+    }
+    const active=new Set();
+    function visit(name){
+      if(active.has(name))return;
+      active.add(name);
+      for(const fn of byName.get(name)??[]){
+        for(const call of generate(fn.body).matchAll(/\b(\w+)\s*\(/g))if(byName.has(call[1]))visit(call[1]);
+      }
+    }
+    visit('main');
+    ast.program=ast.program.filter(node=>node.type!=='function'||active.has(nameOf(node)));
+    glsl=generate(ast);
+  }
   // A specialized distortion pass returns its displacement before the common
   // colour epilogue. Naga validates unreachable sampler calls too.
   if(/\breturn\s*;/.test(glsl)){
@@ -80,6 +102,10 @@ vec4 drReadHistory(vec2 coord) {
     }
     return '';
   });
+  if(reachableOnly){
+    for(const fields of [textures,uniforms])for(let i=fields.length-1;i>=0;i--)
+      if(!new RegExp(`\\b${fields[i].name}\\b`).test(glsl))fields.splice(i,1);
+  }
   for(const [name,type] of Object.entries(builtins))if(new RegExp(`\\b${name}\\b`).test(glsl))uniforms.push({name,type});
   if(vertex)for(const [name,type] of Object.entries(defaultAttributes)){
     if(new RegExp(`\\b${name}\\b`).test(glsl) && !inputs.some(input=>input.name===name))inputs.push({name,type});
