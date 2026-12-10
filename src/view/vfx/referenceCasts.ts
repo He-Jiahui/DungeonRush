@@ -91,9 +91,9 @@ export class ReferenceCasts {
         stage.view(camera,this.size.x,this.size.y);
       }
       if (!nodeStages.length && !glslStages.length) return;
-      this.backdrop.capture(renderer);
-      this.glsl.render(renderer,camera,glslStages);
-      this.nodes.render(renderer,camera,nodeStages);
+      const hostState=this.backdrop.capture(renderer);
+      this.glsl.render(renderer,camera,glslStages,hostState);
+      this.nodes.render(renderer,camera,nodeStages,hostState);
       this.backdrop.blend(renderer,camera,.80);
     };
   }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hostRasterSnapshot } from './hostRasterState';
 
 /** Preserve scene colour across the donor renderers, including opaque models and custom node shaders. */
 export class SpellBackdrop {
@@ -24,7 +25,11 @@ export class SpellBackdrop {
     const target = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
     const source = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
     const previousRead = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
-    const [x,y,width,height] = gl.getParameter(gl.VIEWPORT) as Int32Array;
+    const bounds = gl.getParameter(gl.VIEWPORT) as Int32Array;
+    const [x,y,width,height] = bounds;
+    // Read the host state together, before the copy submits more GPU work.
+    // Both donor renderers restore this same state between their passes.
+    const {scissorBox,clear} = hostRasterSnapshot(gl);
     const texture = target?.texture;
     const type = texture?.type ?? THREE.UnsignedByteType;
     const format = texture?.format ?? THREE.RGBAFormat;
@@ -49,6 +54,7 @@ export class SpellBackdrop {
       gl.viewport(x,y,width,height);
       if (scissor) gl.enable(gl.SCISSOR_TEST); else gl.disable(gl.SCISSOR_TEST);
     }
+    return {source,previousRead,bounds,scissorBox,scissor,clear,target,face,level};
   }
 
   blend(renderer: THREE.WebGLRenderer, camera: THREE.Camera, keep: number) {

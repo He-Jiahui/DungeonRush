@@ -206,7 +206,7 @@ export class SourceNodePass {
       this.renderer = renderer;
     }).catch(error => { this.error = error; console.error('Source spell node renderer',error); });
   }
-  render(host, camera, stages) {
+  render(host, camera, stages, hostState) {
     if (!stages.length || this.error) return;
     if(!this.lights) {
       const stage=stages[0],engine=stage.source.engine;
@@ -222,13 +222,10 @@ export class SourceNodePass {
     const renderer = this.renderer;
     if (!renderer) return;
     const gl = host.getContext();
-    const previous = host.getRenderTarget(), face = host.getActiveCubeFace(), level = host.getActiveMipmapLevel();
-    const bounds = gl.getParameter(gl.VIEWPORT);
+    const {bounds,clear,scissorBox,scissor:scissorsOn,source,previousRead,target,face,level} = hostState;
     const viewport = this.viewport.fromArray(bounds);
-    const scissor = this.scissor.fromArray(gl.getParameter(gl.SCISSOR_BOX));
-    const scissorsOn = gl.isEnabled(gl.SCISSOR_TEST);
-    const clear=gl.getParameter(gl.COLOR_CLEAR_VALUE);
-    this.framebuffer = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
+    const scissor = this.scissor.fromArray(scissorBox);
+    this.framebuffer = source;
     try {
       // Both renderers cache WebGL state. Reset the host and renew the r185 backend state at the boundary.
       // The element-array binding belongs to the bound VAO. Resetting GL while
@@ -282,7 +279,9 @@ export class SourceNodePass {
       this.framebuffer = null;
       gl.bindVertexArray(null);
       host.resetState();
-      host.setRenderTarget(previous,face,level);
+      host.setRenderTarget(target,face,level);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,source);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,previousRead);
       // Restore device pixels for the active target. setViewport uses the
       // canvas's logical pixels, which differ on the low-quality HDR target.
       host.state.viewport(viewport); host.state.scissor(scissor); host.state.setScissorTest(scissorsOn);

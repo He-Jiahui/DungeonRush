@@ -49,23 +49,29 @@ try {
     const room=h.session.run.rooms.find(r=>r.kind==='miniboss');
     if(!room || h.runToRoom(room.id,1800)<0) throw Error(`Party did not reach the miniboss in ${dungeonId}`);
     const readyStart=performance.now();
-    await h.sceneryReady();
+    const waitForEntry=()=>Promise.all([h.sceneryReady(),h.view.entryReady?.()]);
+    await waitForEntry();
     const preparationWaitMs=performance.now()-readyStart;
     const preparedPrograms=h.view.fx.referenceCasts.programs?.keys.size??0;
     const gl=document.querySelector('canvas').getContext('webgl2'), info=gl.getExtension('WEBGL_debug_renderer_info');
     const adapter=info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
     const deltas=[], cpu=[], gpu=[], queries=[], firstCast={}, phases=[];
     const timer=gl.getExtension('EXT_disjoint_timer_query_webgl2');
-    const passMs={}, perFrame={},driverCalls={};
+    const passMs={}, perFrame={},driverCalls={},instrumented=new WeakMap();
     let timingPass;
     const observePass=(object,method,name)=>{
       if(!object || typeof object[method]!=='function')return;
+      let methods=instrumented.get(object);
+      if(!methods){methods=new Set();instrumented.set(object,methods);}
+      if(methods.has(method))return;
+      methods.add(method);
       const draw=object[method];
       object[method]=function(...args){
         const start=performance.now(),previous=timingPass;
-        timingPass=name;
+        const pass=typeof name==='function'?name(...args):name;
+        timingPass=pass;
         try{return draw.apply(this,args);}
-        finally{perFrame[name]=(perFrame[name]??0)+performance.now()-start;timingPass=previous;}
+        finally{perFrame[pass]=(perFrame[pass]??0)+performance.now()-start;timingPass=previous;}
       };
     };
     if(measurePasses)for(const method of ['compileShader','linkProgram','getProgramInfoLog','getProgramParameter',
@@ -74,7 +80,7 @@ try {
       const call=gl[method];
       gl[method]=function(...args){
         if(!timingPass)return call.apply(this,args);
-        const key=timingPass+'/'+method;
+        const key=timingPass+'/'+method+(method==='getParameter' ? '/0x'+args[0].toString(16) : '');
         const stat=driverCalls[key]??={count:0,totalMs:0,peakMs:0};
         const start=performance.now();
         try{return call.apply(this,args);}
@@ -84,15 +90,22 @@ try {
     function attachPassTimers(){
       if(!measurePasses)return;
       const fx=h.view.fx;
+      observePass(h.session,'step','simulation');
+      observePass(h.view,'render','frameDraw');
+      observePass(h.view.referenceScene,'draw','dungeonDraw');
+      observePass(h.view.renderer,'render',scene=>scene===h.view.referenceScene?.gfx.scene?'hostScene':'auxiliaryScene');
+      observePass(h.view.renderer.shadowMap,'render','shadowDraw');
       observePass(fx?.referenceCasts,'update','sourceUpdate');
       observePass(fx?.referenceCasts?.nodes,'render','sourceNodeDraw');
       observePass(fx?.referenceCasts?.glsl,'render','sourceGLSLDraw');
+      observePass(fx?.referenceCasts?.backdrop,'capture','backdropCapture');
+      observePass(fx?.referenceCasts?.backdrop,'blend','backdropBlend');
       observePass(fx?.nativeTimeline,'update','settlementUpdate');
     }
     attachPassTimers();
     const active=()=>h.session.world.hostiles().some(e=>e.tier==='miniboss' && e.alive && e.inCombat);
     const seek=()=>{for(let i=0;i<3600&&!active();i++)h.session.step();if(!active())throw Error('Miniboss did not engage');};
-    const restart=()=>{h.start(options);attachPassTimers();h.runToRoom(room.id,1800);seek();};
+    const restart=async()=>{h.start(options);attachPassTimers();h.runToRoom(room.id,1800);await waitForEntry();seek();};
     seek();let elapsed=0, encounters=1, previous=await new Promise(requestAnimationFrame),warm=0, pending=[];
     const ultWindows=new Map(), overlapFrames=[];
     const observe=()=>h.session.world.onEvent(ev=>{
@@ -106,7 +119,7 @@ try {
       const now=await new Promise(requestAnimationFrame),delta=now-previous;previous=now;
       for(const id of pending) {if(id==='@phase')phases.push(delta);else firstCast[id]=delta;}pending=[];
       if([...ultWindows.values()].filter(end=>end>h.session.world.time).length>=2)overlapFrames.push(delta);
-      if(!active()) {ultWindows.clear();restart(); observe(); encounters++; previous=await new Promise(requestAnimationFrame);continue;}
+      if(!active()) {ultWindows.clear();await restart(); observe(); encounters++; previous=await new Promise(requestAnimationFrame);continue;}
       if(fixedFrames || warm>=3000){deltas.push(delta);elapsed+=delta;}else warm+=delta;
       const query=timer && deltas.length%8===0 && queries.length<4 ? gl.createQuery() : null;
       if(query)gl.beginQuery(timer.TIME_ELAPSED_EXT,query);
