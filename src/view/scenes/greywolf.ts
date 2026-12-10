@@ -30,7 +30,7 @@ export class GreyWolfScene {
     this.dungeonId=layout.dungeonId;this.costume=theme;
     this.library=sharedLibrary(theme);
     const gfx=this.gfx=this.library.createGfx({canvas:renderer.domElement,renderer,quality});
-    this.fillFloor=layout.theme.style==='crag' ? .63 : .46;
+    this.fillFloor=layout.theme.style==='crag' ? .92 : .76;
     if(map) {
       const level:SourceLevel=buildMap(this.library,gfx,map);
       this.level=level;
@@ -74,8 +74,6 @@ export class GreyWolfScene {
         vignette:.16, grain:.006, sharpen:.17, sCurve:.12,
         aoRadius:.65, aoIntensity:1.25,
       });
-      const fill=gfx.scene.getObjectByName('camFill');
-      if(fill instanceof THREE.DirectionalLight)this.cameraFill=fill;
       gfx.setShadowBounds(new THREE.Vector3(0,-6,0),new THREE.Vector3(layout.cols,38,layout.rows));
       const ground=groundOf(layout);
       const kit=this.library.createKit(gfx,{heightAt:ground,seed:20261111});
@@ -105,6 +103,8 @@ export class GreyWolfScene {
       gfx.scene.add(fittings);
       gfx.setFireLights(kit.fires);
     }
+    const fill=gfx.scene.getObjectByName('camFill');
+    if(fill instanceof THREE.DirectionalLight)this.cameraFill=fill;
     this.authoredBloom=gfx.look.bloom;
     gfx.scene.add(content);
     renderer.shadowMap.autoUpdate=true;
@@ -144,7 +144,8 @@ export class GreyWolfScene {
     }
     this.gfx.update(dt);
     if(this.cameraFill) {
-      this.cameraFill.intensity=Math.max(this.fillFloor,this.cameraFill.intensity);
+      // gfx.update restores the environment's current light, including lightning, every frame.
+      this.cameraFill.intensity=Math.max(this.fillFloor,this.cameraFill.intensity+.20);
       this.cameraFill.color.lerp(NEUTRAL_FILL,.38);
     }
     this.level?.update(dt,this.gfx.time,this.gfx);
