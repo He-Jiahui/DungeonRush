@@ -1,3 +1,4 @@
+import {unitObject,type V3} from '../objects/catalog';
 import { bindSourceHumanoid } from './scenes/greywolf-skeleton';
 import { applyPaintedSurface } from '../art/paintedSurface';
 import { axisPose, BeastMotion, CharacterMotion } from './characterMotion';
@@ -53,6 +54,7 @@ function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUnifor
 export class ActorView {
   readonly uniforms = surfaceUniforms();
   readonly bodyCeiling = { value: 100 };
+  private socketOffsets?:Record<string,V3>;
   readonly id: number;
   readonly tpl: RigTemplate;
   readonly motion: CharacterMotion | null;
@@ -123,7 +125,7 @@ export class ActorView {
   stepped = false;
 
   constructor(e: ReplicatedEntity, tpl: RigTemplate, fresh: boolean, private readonly frost?: () => ArtMap, paint?: THREE.Texture) {
-    this.id = e.id;
+    this.id = e.id;this.socketOffsets=unitObject(e.classKey??e.defId)?.sockets;
     this.tpl = tpl;
     this.beastMotion=BeastMotion.forRig(tpl);
     this.motion=tpl.archetype==='humanoid'||tpl.archetype==='golem'||tpl.look==='mounted'?new CharacterMotion(tpl):null;
@@ -288,10 +290,15 @@ export class ActorView {
   clearNativeMotion():void {this.nativeRig=null;this.nativeFocus=undefined;}
   socket(which: 'handR' | 'handL' | 'head', out: THREE.Vector3): THREE.Vector3 {
     const visible=this.nativeRig?.joints[which];
-    return (visible??this.bones[this.tpl[which]]).getWorldPosition(out);
+    const node=visible??this.bones[this.tpl[which]],off=this.socketOffsets?.[which];
+    if(off)return node.localToWorld(out.fromArray(off));return node.getWorldPosition(out);
   }
   /** where this body gathers casts and looses bolts: the weapon focus (wand tip, censer, hammer head), else the hand */
   castPoint(out: THREE.Vector3, fallback: 'handR' | 'handL' = 'handR'): THREE.Vector3 {
+    const point=this.baseCastPoint(out,fallback),off=this.socketOffsets?.weapon;
+    if(off){const c=Math.cos(this.yaw),s=Math.sin(this.yaw);point.x+=(off[0]*c+off[2]*s)*this.scale;point.y+=off[1]*this.scale;point.z+=(off[2]*c-off[0]*s)*this.scale;}return point;
+  }
+  private baseCastPoint(out:THREE.Vector3,fallback:'handR'|'handL'){
     if(this.nativeFocus?.(out))return out;
     const f = this.tpl.focus;
     if (!f) return this.socket(fallback, out);

@@ -1,4 +1,4 @@
-﻿import rows from '../data/skill-axes';
+import rows from '../data/skill-axes';
 import type { AbilityDef, ActionState, EffectDef, VfxSpec } from '../core/types';
 import type { WeaponAction } from '../core/weaponAction';
 
@@ -25,8 +25,11 @@ export interface AxisClip {
   speed: number;
   trim: number;
   blend: number;
+  transition?: 'linear' | 'smooth';
 }
 export interface SkillAxis {
+  targeting?: AbilityDef['targeting'];
+  range?: number;
   version: 1;
   id: string;
   windup: number;
@@ -53,6 +56,8 @@ export function applyAxis(def: AbilityDef, axis = axes.get(def.id)): AbilityDef 
   }
   return {
     ...def,
+    ...(axis.targeting ? { targeting: axis.targeting } : {}),
+    ...(axis.range !== undefined ? { range: axis.range } : {}),
     castTime: axis.windup,
     recovery: axis.recovery,
     channel: axis.channel,

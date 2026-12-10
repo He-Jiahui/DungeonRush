@@ -1,4 +1,5 @@
-﻿import schema from './axis-schema.json';
+import { fxObject } from '../objects/catalog';
+import schema from './axis-schema.json';
 import { axes, type SkillAxis } from './axis';
 import { motionAssets, parts, spells } from './assets';
 type Node =
@@ -29,9 +30,13 @@ function matches(id: number, v: unknown): boolean {
     Object.entries(n.props).every(([k, i]) => obj[k] === undefined || matches(i, obj[k]))
   );
 }
-export function validateAxis(raw: unknown): asserts raw is SkillAxis {
+export function validateAxis(
+  raw: unknown,
+  others?: { ids: Set<string>; fx: Set<string> },
+): asserts raw is SkillAxis {
   const a = raw as SkillAxis;
-  if (!a || !axes.has(a.id) || a.version !== 1) throw Error('技能 ID 或文件版本无效');
+  if (!a || (!axes.has(a.id) && !others?.ids.has(a.id)) || a.version !== 1)
+    throw Error('技能 ID 或文件版本无效');
   if (!matches(0, a)) {
     const root = nodes[0] as { props: Record<string, number> };
     for (const [k, i] of Object.entries(root.props)) {
@@ -64,7 +69,54 @@ export function validateAxis(raw: unknown): asserts raw is SkillAxis {
     if (!v.key || keys.has(v.key) || v.at < 0) throw Error(`片段 ${v.key} 的标识或时间无效`);
     keys.add(v.key);
   }
+  function effectRules(e: import('../core/types').EffectDef, key: string) {
+    if (e.selectAt && e.selectAt.range < 0) throw Error(key + ' 选点距离无效');
+    if (e.type === 'scatter') {
+      if (
+        !Number.isInteger(e.count) ||
+        e.count < 1 ||
+        e.count > 512 ||
+        !Number.isInteger(e.perWave) ||
+        e.perWave < 1 ||
+        Math.min(e.radius, e.delay, e.spacing, e.interval, e.lockBefore ?? 0) < 0
+      )
+        throw Error(key + ' 落点数量、间隔或范围无效');
+      if (
+        e.impactFx &&
+        !(e.impactFx in parts || spells.has(e.impactFx) || fxObject(e.impactFx) || others?.fx.has(e.impactFx))
+      )
+        throw Error(key + ' 命中特效不存在');
+    }
+    if (
+      e.type === 'summon' &&
+      (!Number.isInteger(e.count) || e.count < 1 || e.count > 512 || (e.lifetime != null && e.lifetime <= 0))
+    )
+      throw Error(key + ' 召唤数量或寿命无效');
+    if (e.type === 'camera' && (e.duration <= 0 || e.shake < 0)) throw Error(key + ' 镜头时长或震动强度无效');
+    if (e.type === 'zone' && (e.duration < 0 || (e.interval ?? 1) <= 0 || (e.delay ?? 0) < 0))
+      throw Error(key + ' 区域时长或间隔无效');
+    if ('shape' in e && e.shape) {
+      const s = e.shape;
+      if (
+        (s.kind === 'ring' && (s.inner < 0 || s.outer <= s.inner)) ||
+        (s.kind === 'circle' && s.radius < 0) ||
+        (s.kind === 'cone' && (s.arcDeg <= 0 || s.arcDeg > 360 || s.range < 0)) ||
+        (s.kind === 'line' && (s.length < 0 || s.width <= 0))
+      )
+        throw Error(key + ' 判定形状尺寸无效');
+    }
+    for (const v of Object.values(e)) {
+      if (Array.isArray(v))
+        for (const child of v) {
+          if (child && typeof child === 'object' && 'type' in child) effectRules(child, key);
+        }
+      else if (v && typeof v === 'object' && 'type' in v)
+        effectRules(v as import('../core/types').EffectDef, key);
+    }
+  }
+  if (a.range !== undefined && a.range < 0) throw Error('最大施法距离无效');
   for (const k of a.events) {
+    effectRules(k.effect, k.key);
     const max =
       k.phase === 'windup'
         ? a.windup
@@ -85,7 +137,12 @@ export function validateAxis(raw: unknown): asserts raw is SkillAxis {
     if (
       c.kind === 'motion'
         ? !Object.hasOwn(motionAssets, c.asset)
-        : !(Object.hasOwn(parts, c.asset) || spells.has(c.asset))
+        : !(
+            Object.hasOwn(parts, c.asset) ||
+            spells.has(c.asset) ||
+            fxObject(c.asset) ||
+            others?.fx.has(c.asset)
+          )
     )
       throw Error(`${c.key} 素材不存在`);
     if (c.duration <= 0 || c.speed <= 0 || c.scale <= 0 || c.trim < 0 || c.blend < 0)

@@ -52,7 +52,7 @@ export class ReplicaWorld extends Grid implements WorldView {
     return this.ids.get(id) ?? this.retired.get(id)?.entity;
   }
   party(downed = false) {
-    return this.entities.filter((e) => e.team === 'party' && (downed || e.alive));
+    return this.entities.filter((e) => e.team === 'party' && e.kind!=='enemy' && (downed || e.alive));
   }
   hostiles() {
     return this.entities.filter((e) => e.team === 'hostile' && e.alive);

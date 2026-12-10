@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
@@ -9,20 +9,30 @@
   <body>
     <header>
       <div class="brand">DungeonRush</div>
-      <h1>技能时间轴</h1>
+      <h1>对象编辑器</h1>
+      <nav>
+        <button id="skillHome" class="current">技能</button><button id="unitHome">单位</button
+        ><button id="fxHome">特效</button>
+      </nav>
       <output id="status" role="status">加载技能库…</output><button id="import">导入 JSON</button
       ><button id="export">导出 JSON</button><button id="save" class="primary">保存到项目</button
       ><input id="file" type="file" accept=".json" hidden />
     </header>
     <main>
       <aside class="library">
-        <h2>技能库</h2>
+        <div class="heading">
+          <h2>技能库</h2>
+          <button id="newSkill">复制新建</button><button id="skillPack">导出依赖包</button>
+        </div>
         <input id="find" type="search" placeholder="搜索技能名或 ID" aria-label="搜索技能" /><select
           id="group"
           aria-label="技能分类"
         ></select
         ><select id="skills" size="7" aria-label="技能列表"></select>
-        <h2>素材库</h2>
+        <div class="heading">
+          <h2>素材库</h2>
+          <label><input id="favorites" type="checkbox" /> 只看收藏</label>
+        </div>
         <select id="kind" aria-label="素材类型">
           <option value="fx">特效</option>
           <option value="motion">角色动作</option>

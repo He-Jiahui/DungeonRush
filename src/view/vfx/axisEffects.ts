@@ -1,3 +1,5 @@
+import { AuthoredParticles, expandFx, placeLeaf, type Leaf } from '../../objects/render';
+import { fxObject, sourceDuration } from '../../objects/catalog';
 import * as THREE from 'three';
 import { axes, type AxisClip } from '../../timeline/axis';
 import { parts, spells } from '../../timeline/assets';
@@ -7,6 +9,10 @@ import type { SimEvent, WorldView, Vec2 } from '../../core/types';
 import type { ReferenceCasts } from './referenceCasts';
 
 interface Cue {
+  leaf: Leaf;
+  particles?: AuthoredParticles;
+  tint: THREE.Color;
+  gain: number;
   clip: AxisClip;
   id: string;
   actor: number;
@@ -29,13 +35,47 @@ export class AxisEffects {
     private source: ReferenceCasts,
     private floor: (x: number, z: number) => number,
   ) {}
-  handle(e: SimEvent, w: WorldView, age = 0, only?: string) {
+  handle(e: SimEvent, w: WorldView, age = 0, only?: string, preview?: AxisClip[]) {
+    if (e.type === 'objectFx') {
+      const clip: AxisClip = {
+        key: 'impact',
+        kind: 'fx',
+        asset: e.asset,
+        trigger: 'release',
+        at: 0,
+        duration: sourceDuration(e.asset),
+        anchor: 'ground',
+        offset: [0, 0.05, 0],
+        yaw: 0,
+        scale: 1,
+        speed: 1,
+        trim: 0,
+        blend: 0,
+      };
+      this.handle(
+        {
+          type: 'abilityRelease',
+          id: e.id,
+          castId: e.castId,
+          abilityId: e.abilityId,
+          pos: e.point,
+          aimPoint: e.point,
+          yaw: e.yaw,
+          feel: 'small',
+        },
+        w,
+        age,
+        undefined,
+        [clip],
+      );
+      return;
+    }
     if (e.type === 'wipe') {
       this.reset();
       return;
     }
     if (e.type === 'death' || e.type === 'despawn' || e.type === 'interrupted' || e.type === 'abilityEnd') {
-      this.cues = this.cues.filter(
+      this.filterCues(
         (q) =>
           q.actor !== e.id ||
           ('castId' in e && e.castId !== undefined && e.castId !== q.cast) ||
@@ -49,7 +89,31 @@ export class AxisEffects {
     const id = 'abilityId' in e ? e.abilityId : shot?.abilityId;
     if (!id) return;
     const axis = axes.get(id);
-    if (!axis?.clips.length) return;
+    let clips = preview ?? axis?.clips;
+    if (!preview && axis?.source && e.type === 'abilityRelease') {
+      const asset = axis.source.family + '/' + axis.source.key;
+      if (fxObject(asset))
+        clips = [
+          ...axis.clips,
+          {
+            key: 'native-source',
+            kind: 'fx',
+            asset,
+            trigger: 'release',
+            at: 0,
+            duration: sourceDuration(asset),
+            trim: 0,
+            speed: 1,
+            scale: 1,
+            yaw: 0,
+            offset: [0, 0, 0],
+            anchor:
+              axis.source.placement === 'ground' || axis.source.placement === 'target' ? 'ground' : 'caster',
+            blend: 0,
+          },
+        ];
+    }
+    if (!clips?.length) return;
     const trigger =
       e.type === 'abilityStart'
         ? 'start'
@@ -69,29 +133,38 @@ export class AxisEffects {
     if (!entity) return;
     const target = ('targetId' in e ? e.targetId : (entity.action?.targetId ?? entity.targetId)) ?? undefined;
     const point = ('aimPoint' in e ? e.aimPoint : 'pos' in e ? e.pos : entity.action?.aimPoint) ?? entity.pos;
-    for (const clip of axis.clips) {
-      if (
-        (only && clip.key !== only) ||
-        clip.kind !== 'fx' ||
-        clip.trigger !== trigger ||
-        (clip.event && clip.event !== e.timelineKey)
-      )
-        continue;
-      const t = age - clip.at;
-      if (t >= clip.duration) continue;
-      this.cues.push({
-        id,
-        actor,
-        target,
-        cast: e.castId,
-        shot: shot?.id,
-        point: { ...point },
-        yaw: 'yaw' in e && typeof e.yaw === 'number' ? e.yaw : entity.yaw,
-        age: t,
-        clip,
-        launched: false,
-        color: axis.visual.color ?? this.d.looks.ability(id).color,
-      });
+    for (const entry of clips) {
+      for (const leaf of expandFx(entry)) {
+        const clip = leaf.clip;
+        if (
+          (only && clip.key !== only) ||
+          clip.kind !== 'fx' ||
+          clip.trigger !== trigger ||
+          (clip.event && clip.event !== e.timelineKey)
+        )
+          continue;
+        const t = age - clip.at;
+        if (t >= clip.duration) continue;
+        this.cues.push({
+          leaf,
+          tint: leaf.nodes.reduce(
+            (color, n) => color.multiply(new THREE.Color(n.fx.tint)),
+            new THREE.Color(0xffffff),
+          ),
+          gain: leaf.nodes.reduce((k, n) => k * n.fx.brightness * n.fx.opacity, 1),
+          id,
+          actor,
+          target,
+          cast: e.castId,
+          shot: shot?.id,
+          point: { ...point },
+          yaw: 'yaw' in e && typeof e.yaw === 'number' ? e.yaw : entity.yaw,
+          age: t,
+          clip,
+          launched: false,
+          color: axis?.visual.color ?? this.d.looks.ability(id).color,
+        });
+      }
     }
   }
   private position(q: Cue, w: WorldView, out: THREE.Vector3) {
@@ -112,7 +185,7 @@ export class AxisEffects {
   }
   update(dt: number, w: WorldView, player: number) {
     if (w.restoredCasts && this.restored !== w.restoredCasts) {
-      this.cues=[];
+      this.filterCues(() => false);
       this.source.clearAuthoredLayers();
       this.restored = w.restoredCasts;
       for (const r of this.restored) if (r.clipKey) this.handle(r.event, w, r.age, r.clipKey);
@@ -128,7 +201,23 @@ export class AxisEffects {
         this.position(q, w, this.pos);
         const yaw = q.yaw + (clip.yaw * Math.PI) / 180;
         const source = spells.get(clip.asset);
-        if (source && !q.launched) {
+        if (q.leaf.emitter) {
+          if (!q.particles) {
+            q.particles = new AuthoredParticles(q.leaf.emitter, q.cast ?? q.actor);
+            this.d.parent.add(q.particles.group);
+          }
+          const g = q.particles.group;
+          g.position.copy(this.pos);
+          g.rotation.set(0, yaw, 0);
+          g.scale.setScalar(clip.scale);
+          placeLeaf(q.leaf, q.age, g);
+          q.particles.draw(
+            q.age * clip.speed + clip.trim,
+            Math.max(0, clip.duration * clip.speed + clip.trim - q.leaf.emitter.life),
+            q.tint,
+            q.gain,
+          );
+        } else if (source && !q.launched) {
           q.launched = true;
           this.source.handle(
             {
@@ -147,13 +236,16 @@ export class AxisEffects {
             q.age,
             {
               source,
+              tint: q.tint,
+              gain: q.gain,
               duration: clip.duration,
               speed: clip.speed,
               age: clip.trim,
               scale: clip.scale,
               place: (g) => {
                 this.position(q, w, g.position);
-                g.rotation.y = yaw;
+                g.rotation.set(0, yaw, 0);
+                placeLeaf(q.leaf, q.age, g);
               },
             },
           );
@@ -161,7 +253,7 @@ export class AxisEffects {
       }
       q.age += dt;
     }
-    this.cues = this.cues.filter((q) => q.age < q.clip.duration);
+    this.filterCues((q) => q.age < q.clip.duration);
     for (const pool of Object.values(this.pools ?? {})) pool.end();
   }
   private draw(q: Cue, yaw: number) {
@@ -182,7 +274,7 @@ export class AxisEffects {
     mesh.position.copy(this.pos);
     mesh.rotation.set(0, yaw, 0);
     mesh.scale.setScalar(k);
-    u.uColor.value.setHex(q.color);
+    u.uColor.value.setHex(q.color).multiply(q.tint).multiplyScalar(q.gain);
     if (u.uAlpha) u.uAlpha.value = (1 - t * 0.8) * (this.d.settings().reduceFlash ? 0.4 : 0.9);
     switch (q.clip.asset) {
       case 'slash':
@@ -206,9 +298,17 @@ export class AxisEffects {
         mesh.scale.set(0.4 * k, 2 * k, 0.4 * k);
         break;
     }
+    placeLeaf(q.leaf, q.age, mesh);
+  }
+  private filterCues(keep: (q: Cue) => boolean) {
+    this.cues = this.cues.filter((q) => {
+      if (keep(q)) return true;
+      q.particles?.dispose();
+      return false;
+    });
   }
   reset() {
-    this.cues = [];
+    this.filterCues(() => false);
     this.restored = undefined;
     for (const pool of Object.values(this.pools ?? {})) {
       pool.begin();
@@ -216,6 +316,7 @@ export class AxisEffects {
     }
   }
   dispose() {
+    this.reset();
     for (const pool of Object.values(this.pools ?? {})) pool.dispose();
   }
 }

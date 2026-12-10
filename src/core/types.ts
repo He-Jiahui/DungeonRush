@@ -136,7 +136,11 @@ export type Shape = { plane?:'ground' } & (
 /** who an effect can touch, relative to the caster's team. Default: 'enemies' for damage/status-debuff/interrupt/taunt/displace/detonate, 'allies' for heal/shield/cleanse/revive. */
 export type Affects = 'enemies' | 'allies' | 'self' | 'all';
 
+export interface Selection {mode:'target'|'self'|'ground'|'mouse'|'nearest'|'casting';sample:'start'|'release'|'each';range:number;center:'caster'|'point'}
+export interface ScatterEffect extends EffectBase {type:'scatter';followWarning?:boolean;lockBefore?:number;impactFx?:string;residue?:ZoneEffect;count:number;radius:number;spacing:number;perWave:number;interval:number;delay:number;afterCast:boolean;shape:Shape;visual:string;onHit:EffectDef[]}
+export interface CameraEffect extends EffectBase {type:'camera';shake:number;zoom:number;offset:[number,number,number];focus:boolean;duration:number}
 interface EffectBase {
+  selectAt?:Selection;
   affects?: Affects;
   /** 0..1 roll per application (default 1) */
   chance?: number;
@@ -229,6 +233,8 @@ export interface Binding {
   cap?: number;
 }
 export interface ZoneEffect extends EffectBase {
+  onEnter?:EffectDef[];onLeave?:EffectDef[];
+  residue?:ZoneEffect;
   /** Friendly field: remove matching status patterns and spend radius per cleansed bearer. */
   wash?:{patterns:readonly string[]; shrink:number; exhaustedRadius:number};
   /** Play one pulse at this field on ticks that actually heal or cleanse a target. */
@@ -333,6 +339,8 @@ export interface DetonateEffect extends EffectBase {
 }
 export interface SummonEffect extends EffectBase {
   type: 'summon';
+  team?:'caster'|'opponent';
+  lifetime?:number|null;
   enemyId: string;
   count: number;
   at?: Anchor;
@@ -469,7 +477,7 @@ export interface PeriodicEffect extends EffectBase {
   consume?: readonly string[];
 }
 export type EffectDef =
-  | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
+  | ScatterEffect | CameraEffect | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
   | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | SpreadStatusEffect | FixateEffect;
 
@@ -766,6 +774,7 @@ export const SLOT_KEYS: readonly HeritageSlot[] = ['basic', 'heavy', 'a1', 'a2',
 
 /** what an entity wants to do this tick — written by input (player) or a Brain (AI), consumed by the sim */
 export interface Intent {
+  cursorPoint?:Vec2;
   /** Explicit ground casts keep their confirmed point while waiting in the input buffer. */
   placements?: { abilityId: string; point: Vec2 }[];
   interact?: boolean;
@@ -921,6 +930,7 @@ export interface EnemyDef {
 }
 
 export interface SpawnOpts {
+  summonTeam?:Team;
   /** Native cards equipped for this encounter. Omitted on a full founding kit. */
   nativeAbilities?: string[];
   abilities?: string[];
@@ -1143,6 +1153,8 @@ export interface FieldCue {
 }
 /** Combat events carry the host clock at emission. Older recordings may omit it. */
 export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number; simTime?: number; pulseIndex?: number } & (
+  | {type:'objectFx';id:number;abilityId:string;asset:string;point:Vec2;yaw:number}
+  | {type:'skillCamera';id:number;abilityId?:string;point:Vec2;cue:CameraEffect}
   | {type:'beatCue';pos:Vec2;note:number}
   | {type:'beatStart';id:string;roomId:string;stream:boolean}
   | {type:'beatResolve';id:string;grade:import('../run/beats/types').BeatGrade}
@@ -1859,6 +1871,7 @@ export interface IGameSession extends ISessionView {
 // ───────────────────────────── presentation interfaces (browser only) ─────────────────────────────
 
 export interface AimState {
+  cursorPoint?:Vec2;
   /** camera-forward yaw projected on the ground */
   yaw: number;
   /** ground point under the crosshair (clamped to a sane distance) */

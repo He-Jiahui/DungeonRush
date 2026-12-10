@@ -1,3 +1,4 @@
+import {unitObject} from '../../objects/catalog';
 import {dungeonEnvironments, foePresentation, poseSourceFoe, sourceFoe, sourceFocus} from './greywolf-foes';
 import * as THREE from 'three';
 import { sharedLibrary, type Costume, type SourceGfx, type SourceLevel, type SourceRig } from '../../../assets/greywolf/library';
@@ -154,7 +155,7 @@ export class GreyWolfScene {
       let model=this.model.get(actor);
       if(!model) {
         if(e.classKey)continue;
-        const profile=foePresentation(this.dungeonId,this.costume,e.defId);
+        const profile=foePresentation(this.dungeonId,this.costume,unitObject(e.defId)?.model??e.defId);
         if(!profile)continue;
         model=sourceFoe(this.library,this.gfx,profile,e.id);
         model.root.name='source-foe:'+('asset' in profile?profile.asset:(profile.form??profile.look??profile.role));

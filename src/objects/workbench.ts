@@ -1,0 +1,682 @@
+import {
+  captured,
+  partTimes,
+  authored,
+  objectKey,
+  fxObject,
+  transformAt,
+  frame,
+  emitter,
+  makeFx,
+  type GameObject,
+  type FxObject,
+  type UnitObject,
+} from './catalog';
+import { units, installObject } from './install';
+import { dependencyPack, checkObjects } from './check';
+import { animatedThumb } from './fxStage';
+import { axes, type SkillAxis } from '../timeline/axis';
+import { parts, motionAssets } from '../timeline/assets';
+import { getAbility, hasAbility } from '../core/registry';
+import { storeObjects } from './store';
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+export const fxIds = () => [
+  ...new Set([
+    ...Object.keys(parts),
+    ...Object.keys(captured),
+    ...[...authored.values()].filter((o) => o.kind === 'fx').map((o) => o.id),
+  ]),
+];
+const thumbnails = new Map<string, string>(),
+  stamps = new Map<string, string>(),
+  pending = new Map<string, Promise<string>>();
+export async function thumb(id: string) {
+  const fx = fxObject(id);
+  if (!fx) return captured[id]?.thumb ?? `objects/thumbs/${id}.webp`;
+  const stamp = JSON.stringify(dependencyPack(fx));
+  const key = id + stamp;
+  if (stamps.get(id) === stamp && thumbnails.has(id)) return thumbnails.get(id)!;
+  const existing = pending.get(key);
+  if (existing) return existing;
+  const job = animatedThumb(id)
+    .then((blob) => {
+      const url = URL.createObjectURL(blob);
+      const old = thumbnails.get(id);
+      if (old) URL.revokeObjectURL(old);
+      stamps.set(id, stamp);
+      thumbnails.set(id, url);
+      return url;
+    })
+    .finally(() => pending.delete(key));
+  pending.set(key, job);
+  return job;
+}
+const favorites = new Set<string>(JSON.parse(localStorage.getItem('dr.object.favorites') ?? '[]'));
+export const starred = (id: string) => favorites.has(id);
+export function favorite(id: string) {
+  if (starred(id)) favorites.delete(id);
+  else favorites.add(id);
+  localStorage.setItem('dr.object.favorites', JSON.stringify([...favorites]));
+}
+export function menu(e: MouseEvent, actions: [string, () => void][]) {
+  e.preventDefault();
+  document.getElementById('objectMenu')?.remove();
+  const m = document.createElement('div');
+  m.id = 'objectMenu';
+  m.setAttribute('role', 'menu');
+  for (const [name, fn] of actions) {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.onclick = () => {
+      m.remove();
+      fn();
+    };
+    m.append(b);
+  }
+  document.body.append(m);
+  m.style.left = Math.min(e.clientX, innerWidth - 142) + 'px';
+  m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 5) + 'px';
+  m.querySelector('button')?.focus();
+  const close = (ev: Event) => {
+    if (!m.contains(ev.target as Node)) {
+      m.remove();
+      document.removeEventListener('pointerdown', close, true);
+    }
+  };
+  document.addEventListener('pointerdown', close, true);
+  m.onkeydown = (ev) => {
+    if (ev.key === 'Escape') m.remove();
+  };
+}
+export function askValues(title: string, fields: [string, string][], done: (values: string[]) => void) {
+  const d = document.createElement('dialog');
+  d.className = 'objPrompt';
+  const h = document.createElement('h3');
+  h.textContent = title;
+  d.append(h);
+  const form = document.createElement('form');
+  form.method = 'dialog';
+  const inputs = fields.map(([name, value]) => {
+    const l = document.createElement('label'),
+      i = document.createElement('input');
+    l.append(name, i);
+    i.value = value;
+    i.required = true;
+    form.append(l);
+    return i;
+  });
+  const ok = document.createElement('button');
+  ok.textContent = '应用';
+  form.append(ok);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    try {
+      done(inputs.map((i) => i.value));
+      d.close();
+    } catch (err) {
+      inputs[0].setCustomValidity(String(err));
+      inputs[0].reportValidity();
+      inputs[0].setCustomValidity('');
+    }
+  };
+  d.append(form);
+  document.body.append(d);
+  d.onclose = () => d.remove();
+  d.showModal();
+  inputs[0]?.select();
+}
+export function trimValues(
+  start: number,
+  duration: number,
+  speed: number,
+  done: (start: number, duration: number) => void,
+) {
+  askValues(
+    '裁剪素材（秒）',
+    [
+      ['入点', String(start)],
+      ['出点', String(start + duration * speed)],
+    ],
+    ([a, b]) => {
+      if (!(Number(a) >= 0 && Number(b) > Number(a))) throw Error('出点须大于入点');
+      done(+a, (+b - +a) / speed);
+    },
+  );
+}
+export function speedValue(old: number, done: (v: number) => void) {
+  askValues('播放倍率', [['倍率', String(old === 1 ? 2 : old)]], ([v]) => {
+    if (!(Number(v) > 0 && Number(v) <= 32)) throw Error('倍率应在 0 到 32 之间');
+    done(+v);
+  });
+}
+export function fileDownload(name: string, value: unknown) {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(value, null, 2) + '\n'], { type: 'application/json' }),
+  );
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const labels: Record<string, string> = {
+  name: '名称',
+  base: '继承模板',
+  model: '模型 / 骨架',
+  brain: 'AI 模板',
+  brainParams: 'AI 参数',
+  stats: '属性',
+  visual: '模型外观',
+  radius: '半径',
+  abilities: '可用技能',
+  loadout: '技能槽',
+  motions: '动作映射',
+  duration: '时长 / 秒',
+  loop: '循环',
+  tail: '拖尾 / 秒',
+  tint: '主色',
+  brightness: '亮度',
+  opacity: '透明度',
+  frames: '变换关键帧',
+  position: '位移 XYZ',
+  rotation: '旋转 XYZ（度）',
+  scale: '大小',
+  t: '时间',
+  layers: '特效层',
+  asset: '素材',
+  at: '起点 / 秒',
+  trim: '裁入 / 秒',
+  speed: '倍率',
+  emitter: '粒子发射器',
+  rate: '每秒发射',
+  burst: '喷发数量',
+  life: '粒子寿命',
+  velocity: '初速度 XYZ',
+  spread: '扩散',
+  gravity: '重力',
+  texture: '贴图路径',
+  curve: '生命周期曲线',
+  color: '颜色',
+  size: '大小',
+  alpha: '透明度',
+  type: '效果类型',
+  shape: '判定形状',
+  range: '最远距离',
+  count: '数量',
+  spacing: '最小间距',
+  perWave: '每波数量',
+  interval: '间隔 / 秒',
+  afterCast: '吟唱结束后落下',
+  delay: '预警延迟 / 秒',
+  onHit: '命中效果',
+  onTick: '每跳效果',
+  lifetime: '召唤寿命（空为本局永久）',
+  enemyId: '单位模板',
+  team: '阵营',
+  zoom: '视野角增量',
+  offset: '偏移 XYZ',
+  shake: '震屏强度',
+  focus: '聚焦目标',
+  distance: '位移距离',
+  school: '伤害元素',
+  inner: '内半径',
+  outer: '外半径',
+  arcDeg: '角度',
+  width: '宽度',
+  length: '长度',
+  direction: '方向',
+  mode: '模式',
+  affects: '影响阵营',
+  amount: '威力',
+  lockout: '打断锁定时长',
+  target: '目标',
+  power: '威力系数',
+  maxHp: '最大生命',
+  angle: '角度',
+  speedMult: '倍率',
+};
+type Tree = Record<string, any>;
+export function objectFields(
+  parent: HTMLElement,
+  obj: Tree,
+  changed: () => void,
+  options: {
+    choices?: (key: string, value: any) => string[] | undefined;
+    skip?: string[];
+    depth?: number;
+  } = {},
+) {
+  function paint(host: HTMLElement, owner: Tree, key: string, depth: number) {
+    const v = owner[key];
+    if (v === undefined) return;
+    const title = labels[key] ?? key;
+    if (v !== null && typeof v === 'object') {
+      const details = document.createElement('details');
+      details.open = depth < 1;
+      const head = document.createElement('summary');
+      head.textContent = title + (Array.isArray(v) ? ` (${v.length})` : '');
+      details.append(head);
+      host.append(details);
+      for (const k of Object.keys(v)) paint(details, v, k, depth + 1);
+      return;
+    }
+    const l = document.createElement('label');
+    l.append(title);
+    const choices = options.choices?.(key, v);
+    const i = choices ? document.createElement('select') : document.createElement('input');
+    if (i instanceof HTMLSelectElement) {
+      for (const x of new Set([String(v ?? ''), ...choices!])) i.add(new Option(x, x));
+    } else {
+      i.type =
+        typeof v === 'boolean'
+          ? 'checkbox'
+          : typeof v === 'number' || key === 'lifetime'
+            ? 'number'
+            : typeof v === 'string' && /^#[\da-f]{6}$/i.test(v)
+              ? 'color'
+              : 'text';
+      i.step = 'any';
+      if (i.type === 'checkbox') i.checked = v;
+    }
+    i.value = v ?? '';
+    i.onchange = () => {
+      owner[key] =
+        typeof v === 'boolean'
+          ? (i as HTMLInputElement).checked
+          : typeof v === 'number' || key === 'lifetime'
+            ? i.value === '' && key === 'lifetime'
+              ? null
+              : Number(i.value)
+            : i.value;
+      changed();
+    };
+    l.append(i);
+    host.append(l);
+  }
+  for (const k of Object.keys(obj)) if (!options.skip?.includes(k)) paint(parent, obj, k, options.depth ?? 0);
+}
+export function button(host: HTMLElement, text: string, fn: () => void) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = text;
+  b.onclick = fn;
+  host.append(b);
+  return b;
+}
+interface Hooks {
+  current: () => SkillAxis;
+  skill: (id: string) => void;
+  changed: () => void;
+  previewUnit: (u: UnitObject) => void;
+  pause: () => void;
+}
+let hooks: Hooks;
+let draft: GameObject | undefined;
+let kind: 'unit' | 'fx' = 'fx';
+let directory: FileSystemDirectoryHandle | undefined;
+const drafts = new Map<string, GameObject>();
+function message(s: string) {
+  $('objStatus').textContent = s;
+}
+function fxDraft(id: string) {
+  const existing = fxObject(id);
+  return existing ? structuredClone(existing) : makeFx(id, 'native:' + id);
+}
+function openItem(id: string) {
+  const existing = drafts.get(kind + '/' + id);
+  draft = existing ?? (kind === 'unit' ? structuredClone(units().get(id)!) : fxDraft(id));
+  if (draft.kind === 'fx' && !fxObject(id) && !existing) {
+    draft.duration = captured[id]?.duration ?? partTimes[id] ?? 1;
+    draft.layers[0].duration = draft.duration;
+    draft.name = parts[id as keyof typeof parts] ?? id;
+  }
+  draw();
+}
+export function openObject(type: 'unit' | 'fx', id?: string) {
+  hooks.pause();
+  kind = type;
+  const all = type === 'unit' ? [...units().keys()] : fxIds();
+  openItem(id ?? all[0]);
+  const d = $<HTMLDialogElement>('objects');
+  if (!d.open) d.showModal();
+}
+function changed() {
+  if (draft) drafts.set(objectKey(draft), draft);
+  message('草稿已修改');
+}
+function apply() {
+  if (!draft) return;
+  checkObjects([draft]);
+  const copy = structuredClone(draft);
+  authored.set(objectKey(copy), copy);
+  installObject(copy);
+  hooks.changed();
+  message('已应用到预览');
+}
+function draw() {
+  if (!draft) return;
+  const o = draft;
+  const list = $<HTMLSelectElement>('objectList'),
+    filter = $<HTMLInputElement>('objectFilter').value.toLowerCase();
+  const options =
+    kind === 'unit'
+      ? [...units()].map(([id, u]) => [id, u.name])
+      : fxIds().map((s) => [s, fxObject(s)?.name ?? parts[s as keyof typeof parts] ?? s]);
+  for (const d of drafts.values())
+    if (d.kind === kind && !options.some((x) => x[0] === d.id)) options.push([d.id, d.name]);
+  list.replaceChildren(
+    ...options
+      .filter((x) => x.join(' ').toLowerCase().includes(filter))
+      .map(([id, name]) => new Option(name + ' · ' + id, id)),
+  );
+  list.value = o.id;
+  $('objTitle').textContent = kind === 'unit' ? '单位编辑器' : '特效编辑器';
+  $('objId').textContent = o.id;
+  const pane = $('objectProperties');
+  pane.replaceChildren();
+  $('objPreview').replaceChildren();
+  objectFields(pane, o, changed, {
+    skip: ['version', 'id', 'kind', 'player', 'base', 'axis'],
+    choices: (k) =>
+      k === 'model'
+        ? [...units().values()].filter((u) => u.player === (o as UnitObject).player).map((u) => u.id)
+        : k === 'asset'
+          ? [
+              'particles',
+              ...fxIds().filter((id) => id !== o.id),
+              ...Object.keys(captured).map((id) => 'native:' + id),
+            ]
+          : k === 'brain'
+            ? [...new Set([...units().values()].map((u) => u.brain))]
+            : undefined,
+  });
+  if (o.kind === 'fx') {
+    const img = document.createElement('img');
+    img.alt = o.name + ' 动态预览';
+    $('objPreview').append(img);
+    void thumb(o.id)
+      .then((url) => {
+        if (img.isConnected) img.src = url;
+      })
+      .catch((e) => message(String(e)));
+    button(pane, '添加发射器', () => {
+      o.layers.push({ asset: 'particles', at: 0, trim: 0, speed: 1, duration: o.duration, emitter: emitter() });
+      changed();
+      draw();
+    });
+    button(pane, '添加引用层', () => {
+      o.layers.push({ asset: 'native:slash', at: 0, trim: 0, speed: 1, duration: 0.28 });
+      changed();
+      draw();
+    });
+    button(pane, '添加变换帧', () => {
+      o.frames.push({ ...structuredClone(o.frames.at(-1) ?? frame()), t: (o.frames.at(-1)?.t ?? 0) + 0.25 });
+      changed();
+      draw();
+    });
+    for (const [i, l] of o.layers.entries()) {
+      if (l.emitter)
+        button(pane, `第 ${i + 1} 层添加曲线点`, () => {
+          const cr = l.emitter!.curve;
+          cr.splice(Math.max(0, cr.length - 1), 0, { ...cr[0], t: (cr.at(-2)?.t ?? 0) / 2 + 0.5 });
+          changed();
+          draw();
+        });
+      if (o.layers.length > 1)
+        button(pane, `移除第 ${i + 1} 层`, () => {
+          o.layers.splice(i, 1);
+          changed();
+          draw();
+        });
+    }
+  } else if (o.kind === 'unit') {
+    button($('objPreview'), '在场景中试放技能', () => {
+      try {
+        apply();
+        hooks.previewUnit(o);
+        $<HTMLDialogElement>('objects').close();
+      } catch (e) {
+        message(String(e));
+      }
+    });
+    button(pane, '添加技能', () =>
+      askValues('添加技能', [['技能 ID', hooks.current().id]], ([id]) => {
+        if (!hasAbility(id)) throw Error('未知技能');
+        o.abilities.push(id);
+        changed();
+        draw();
+      }),
+    );
+    button(pane, '配置动作', () =>
+      askValues(
+        '动作映射',
+        [
+          ['动作状态', 'idle'],
+          ['素材 ID', 'idle'],
+        ],
+        ([k, v]) => {
+          if (!(v in motionAssets)) throw Error('未知动作');
+          o.motions[k] = v;
+          changed();
+          draw();
+        },
+      ),
+    );
+    for (const id of o.abilities) {
+      button($('objPreview'), '打开 ' + id, () => {
+        $<HTMLDialogElement>('objects').close();
+        hooks.skill(id);
+      });
+    }
+  }
+}
+async function saveProject() {
+  apply();
+  const picker = (window as any).showDirectoryPicker;
+  if (!picker) throw Error('请在 localhost 的 Chrome / Edge 保存，或导出对象包');
+  directory ??= await picker({ mode: 'readwrite', id: 'dr-objects' });
+  try {
+    await directory!.getFileHandle('library.ts');
+  } catch {
+    directory = undefined;
+    throw Error('请选择项目的 src/objects 目录');
+  }
+  const next = [...authored.values()];
+  checkObjects(next);
+  await navigator.locks.request('dr-object-library', () => storeObjects(directory!, next));
+  message('已保存独立对象 JSON');
+}
+
+export function setupObjects(h: Hooks) {
+  hooks = h;
+  const d = document.createElement('dialog');
+  d.id = 'objects';
+  d.onclose = () => h.changed();
+  d.innerHTML = `<div class="objHead"><h2 id="objTitle"></h2><small id="objId"></small><button id="objClose">返回时间轴</button></div><div class="objLayout"><aside><input id="objectFilter" type="search" placeholder="搜索对象"><select id="objectList" size="15"></select><button id="objNew">新建</button><button id="objClone">复制为新对象</button></aside><section id="objPreview"></section><section id="objectProperties"></section></div><div class="objHead"><output id="objStatus"></output><button id="objApply">应用并预览</button><button id="objFile">导出对象</button><button id="objPack">导出依赖包</button><button id="objExample">载入守灵者示例</button><button id="objLoad">导入</button><button id="objSave">保存到项目</button><input id="objInput" type="file" accept=".json" hidden></div>`;
+  document.body.append(d);
+  $('objClose').onclick = () => d.close();
+  $('objectFilter').oninput = draw;
+  $<HTMLSelectElement>('objectList').onchange = () => openItem($<HTMLSelectElement>('objectList').value);
+  $('objApply').onclick = () => {
+    try {
+      apply();
+      draw();
+    } catch (e) {
+      message(String(e));
+    }
+  };
+  const copy = (blank: boolean) => {
+    if (!draft) return;
+    askValues(
+      blank ? '新建对象' : '复制对象',
+      [
+        ['对象 ID', `custom.${kind}.${Date.now().toString(36)}`],
+        ['名称', blank ? '新对象' : draft.name + ' 副本'],
+      ],
+      ([id, name]) => {
+        if (
+          authored.has(kind + '/' + id) ||
+          units().has(id) ||
+          fxIds().includes(id) ||
+          drafts.has(kind + '/' + id)
+        )
+          throw Error('ID 已存在');
+        const o = blank && kind === 'fx' ? makeFx(id) : structuredClone(draft!);
+        o.id = id;
+        o.name = name;
+        draft = o;
+        changed();
+        draw();
+      },
+    );
+  };
+  $('objNew').onclick = () => copy(true);
+  $('objClone').onclick = () => copy(false);
+  $('objPack').onclick = () => {
+    try {
+      apply();
+      fileDownload(draft!.id.replaceAll('/', '-') + '.pack.json', dependencyPack(draft!));
+    } catch (e) {
+      message(String(e));
+    }
+  };
+  $('objFile').onclick = () => {
+    try {
+      checkObjects([draft!]);
+      fileDownload(draft!.id.replaceAll('/', '-') + '.json', draft);
+    } catch (e) {
+      message(String(e));
+    }
+  };
+  $('objSave').onclick = () => void saveProject().catch((e) => message(String(e)));
+  $('objExample').onclick = async () => {
+    try {
+      const r = await fetch('./objects/examples/warden.pack.json');
+      if (!r.ok) throw Error('示例读取失败');
+      const rows = (await r.json()).objects as GameObject[];
+      importObjects(rows);
+      message('已载入守灵者示例');
+    } catch (e) {
+      message(String(e));
+    }
+  };
+  $('objLoad').onclick = () => $('objInput').click();
+  $<HTMLInputElement>('objInput').onchange = async (e) => {
+    const input = e.target as HTMLInputElement;
+    try {
+      const data = JSON.parse(await input.files![0].text()),
+        rows: GameObject[] = data.objects ?? [data];
+      importObjects(rows);
+      message('已导入 ' + rows.length + ' 个对象');
+    } catch (err) {
+      message(String(err));
+    } finally {
+      input.value = '';
+    }
+  };
+}
+export function createSkill(axis: SkillAxis, open: (id: string) => void) {
+  askValues(
+    '复制技能',
+    [
+      ['新技能 ID', 'custom.skill.' + Date.now().toString(36)],
+      ['名称', '新技能'],
+    ],
+    ([id, name]) => {
+      if (hasAbility(id) || axes.has(id)) throw Error('技能 ID 已存在');
+      const o: GameObject = {
+        version: 1,
+        kind: 'skill',
+        id,
+        name,
+        base: (authored.get('skill/' + axis.id) as any)?.base ?? axis.id,
+        axis: { ...structuredClone(axis), id },
+      };
+      checkObjects([o]);
+      authored.set(objectKey(o), o);
+      installObject(o);
+      hooks.changed();
+      open(id);
+    },
+  );
+}
+export async function saveSkillObject(axis: SkillAxis) {
+  const o = authored.get('skill/' + axis.id);
+  if (o?.kind !== 'skill') return false;
+  o.axis = structuredClone(axis);
+  const before = draft;
+  draft = o;
+  try {
+    await saveProject();
+  } finally {
+    draft = before;
+  }
+  return true;
+}
+export function libraryTiming(id: string, what: 'trim' | 'speed', refresh: () => void) {
+  const o = fxDraft(id);
+  if (!fxObject(id) && o.layers[0].asset.startsWith('native:')) {
+    o.duration = captured[id]?.duration ?? partTimes[id] ?? 1;
+    o.layers[0].duration = o.duration;
+  }
+  const change = (s: number, t: number, d: number) => {
+    o.layers = o.layers.flatMap((layer) => {
+      const left = Math.max(t, layer.at),
+        right = Math.min(t + d * s, layer.at + layer.duration);
+      return right > left
+        ? [
+            {
+              ...layer,
+              at: (left - t) / s,
+              trim: layer.trim + (left - layer.at) * layer.speed,
+              duration: (right - left) / s,
+              speed: layer.speed * s,
+            },
+          ]
+        : [];
+    });
+    const start = transformAt(o.frames, t),
+      end = transformAt(o.frames, t + d * s);
+    o.frames = [
+      { ...start, t: 0 },
+      ...o.frames.filter((f) => f.t > t && f.t < t + d * s).map((f) => ({ ...f, t: (f.t - t) / s })),
+      { ...end, t: d },
+    ];
+    o.duration = d;
+    checkObjects([o]);
+    authored.set(objectKey(o), o);
+    drafts.set(objectKey(o), o);
+    refresh();
+  };
+  if (what === 'speed') speedValue(1, (v) => change(v, 0, o.duration / v));
+  else trimValues(0, o.duration, 1, (t, d) => change(1, t, d));
+}
+
+export function importObjects(rows: GameObject[]) {
+  if (!rows.length) throw Error('对象包为空');
+  checkObjects(rows);
+  for (const o of rows) {
+    authored.set(objectKey(o), o);
+    drafts.delete(objectKey(o));
+  }
+  for (const o of rows.filter((x) => x.kind === 'skill')) installObject(o);
+  for (const o of rows.filter((x) => x.kind === 'unit')) installObject(o);
+  hooks.changed();
+  const first = rows[0];
+  if (first.kind === 'skill') {
+    $<HTMLDialogElement>('objects').close();
+    hooks.skill(first.id);
+  } else openObject(first.kind, first.id);
+}
+export function packSkill(axis: SkillAxis) {
+  const old = authored.get('skill/' + axis.id);
+  const skill: GameObject = {
+    kind: 'skill',
+    version: 1,
+    base: old?.kind === 'skill' ? old.base : axis.id,
+    id: axis.id,
+    name: getAbility(axis.id).name,
+    axis,
+  };
+  fileDownload(axis.id + '.pack.json', dependencyPack(skill));
+}

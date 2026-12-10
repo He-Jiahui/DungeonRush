@@ -1,4 +1,5 @@
 /** Registers every content module exactly once. Safe to call repeatedly. */
+import {installObjects} from './objects/install';
 import { registerMechanicAbilities } from './mechanics/abilities';
 import { bindMechanics } from './mechanics/bindings';
 import { registerSimContent } from './sim';
@@ -19,4 +20,5 @@ export function installContent(): void {
   registerRunContent();
   registerMechanicAbilities();
   bindMechanics();
+  installObjects();
 }

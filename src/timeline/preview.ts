@@ -1,3 +1,4 @@
+import { authored, type UnitObject } from '../objects/catalog';
 import { installContent } from '../content';
 import { allClasses, allEnemies, getAbility, hasAbility } from '../core/registry';
 import {
@@ -39,6 +40,8 @@ export class Preview {
   private axis!: SkillAxis;
   private settings = defaultSettings();
   private dirty = false;
+  unit?: UnitObject;
+  seed = 242;
   frame = 0;
   scenario: Scenario = 'hit';
   distance = 2.3;
@@ -64,8 +67,11 @@ export class Preview {
     this.dirty = false;
     const a = this.axis;
     axes.set(a.id, a);
+    const object = authored.get('skill/' + a.id);
     const def = applyAxis(definition(a.id), a),
-      cls = players.get(a.id) ?? 'tank';
+      cls = this.unit?.player
+        ? (this.unit.id as ClassKey)
+        : (players.get(object?.kind === 'skill' ? object.base : a.id) ?? 'tank');
     // The preview runs in its own page. Cache lookups in the actor graph read the same draft as the simulation.
     Object.assign(definition(a.id), def);
     this.settings = { ...this.settings, quality: this.quality };
@@ -76,7 +82,7 @@ export class Preview {
         classKey: cls,
         role: CLASS_ROLE[cls],
         depth: 1,
-        seed: 242,
+        seed: this.seed,
         partyMode: 'solo',
       },
       newProfile(this.settings),
@@ -89,11 +95,11 @@ export class Preview {
     const center = w.layout.rooms.find((r) => r.kind === 'boss')!.center;
     w.teleport(p, w.nearestWalkable(center, p.radius), 0);
     const enemy = w.spawnEnemy(
-      owners.get(a.id) ?? 'mob.ember.crusher',
+      this.unit && !this.unit.player ? this.unit.id : (owners.get(a.id) ?? 'mob.ember.crusher'),
       w.nearestWalkable({ x: p.pos.x, z: p.pos.z + dist }, 0.75),
     );
     enemy.brain = null;
-    this.actor = players.has(a.id) ? p : enemy;
+    this.actor = (this.unit ? this.unit.player : players.has(a.id) || object?.kind === 'skill') ? p : enemy;
     this.target = def.targeting === 'ally' ? this.actor : this.actor === p ? enemy : p;
     this.target.hp = Math.max(1, Math.floor(this.target.stats.maxHp * 0.55));
     if (this.actor !== p) w.teleport(enemy, enemy.pos, Math.PI);
@@ -101,7 +107,7 @@ export class Preview {
       ...this.actor.abilities.filter((x) => x.def.id !== a.id),
       { def, cooldownLeft: 0, lockout: 0, charges: 1 },
     ];
-    this.actor.resource = this.actor.stats.maxResource;
+    this.actor.resource = Math.max(def.cost ?? 0, this.actor.stats.maxResource);
     this.view.setSession(s);
     this.view.resize(this.canvas.parentElement!.clientWidth, this.canvas.parentElement!.clientHeight);
     (this.view as unknown as { debugPose(yaw: number, pitch: number, d: number): void }).debugPose(
@@ -139,6 +145,11 @@ export class Preview {
       'projectileSpawn',
       'projectileHit',
       'abilityPulse',
+      'zoneSpawn',
+      'zoneArmed',
+      'zoneEnd',
+      'objectFx',
+      'skillCamera',
       'interrupted',
       'abilityEnd',
     ];

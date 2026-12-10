@@ -1,4 +1,5 @@
 import { effectKeys } from '../timeline/axis';
+import {scatter,selectedContext} from './skillPlacement';
 import { getCustomEffect, getStatus, hasStatusDef } from '../core/registry';
 import { clamp, DEG, pointInShape, TAU, vdist, yawOf, yawTo } from '../core/math';
 import type { Affects, CleanseEffect, EffectCtx, EffectDef, Entity, HealEffect, PeriodicEffect, ResolvedShape, School, Shape, Vec2 } from '../core/types';
@@ -210,9 +211,12 @@ function schedulePeriodic(w:World, eff:PeriodicEffect, ctx:EffectCtx):void {
 }
 
 function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, taunted: Set<Entity>): void {
+  if(eff.selectAt){const selected=selectedContext(w,ctx,eff.selectAt);if(!selected)return;ctx=selected;}
   const caster = ctx.caster;
   const mult = ctx.amountMult ?? 1;
   switch (eff.type) {
+    case 'scatter':scatter(w,ctx,eff);return;
+    case 'camera':w.emit({type:'skillCamera',id:caster.id,abilityId:ctx.abilityId,point:ctx.aimPoint,cue:eff});return;
     case 'damage': {
       // A pressure effect cannot fire without its own completed warning (including on scripted replay).
       const a = caster.action;
@@ -443,9 +447,16 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
         const rr = radius * Math.sqrt(w.rng.next());
         const pos = { x: at.x + Math.sin(ang) * rr, z: at.z + Math.cos(ang) * rr };
         const s = w.spawnEnemy(eff.enemyId, pos, {
-          yaw: caster.yaw, packId: caster.packId, inCombat: true, forces: 0, summonerId: caster.id, hpMult, dmgMult,
+          summonTeam:eff.team==='opponent'?(caster.team==='party'?'hostile':'party'):eff.team==='caster'?caster.team:'hostile',yaw: caster.yaw, packId: caster.packId, inCombat: true, forces: 0, summonerId: caster.id, hpMult, dmgMult,
         });
-        if (top) {
+        if(eff.lifetime!=null)w.schedule(eff.lifetime,()=>{if(w.getEntity(s.id)===s)w.despawn(s.id);});
+        if(s.team==='party'){
+          const native=s.brain;s.brain={update(self,world,dt){const enemy=world.enemiesOf(self).filter(e=>e.alive).sort((a,b)=>vdist(self.pos,a.pos)-vdist(self.pos,b.pos)||a.id-b.id)[0];
+            if(enemy){self.targetId=enemy.id;self.threat[enemy.id]=Math.max(1,self.threat[enemy.id]??0);native?.update(self,world,dt);}
+            else{self.targetId=null;const len=vdist(self.pos,caster.pos);self.intent.move=len>2?{x:(caster.pos.x-self.pos.x)/len,z:(caster.pos.z-self.pos.z)/len}:{x:0,z:0};}}
+          };
+        }
+        if (top && top.team!==s.team) {
           s.threat[top.id] = 1;
           s.targetId = top.id;
         }

@@ -1,3 +1,4 @@
+import {authored} from '../objects/catalog';
 import {axes} from '../timeline/axis';
 import {nativeExceptions} from '../mechanics/composition';
 import { encounterTempo } from '../mechanics/encounterTempo';
@@ -30,7 +31,7 @@ export const RULES_REVISION = 14;
 export const rulesFingerprint = (revision = RULES_REVISION) =>
   hashString(
     JSON.stringify([
-      revision,sourceCollisionVersion,[...axes.values()],
+      revision,sourceCollisionVersion,[...axes.values()],[...authored.values()],
       encounterTempo,
       PARTY_SEATS,
       SEAT_DEFAULTS,

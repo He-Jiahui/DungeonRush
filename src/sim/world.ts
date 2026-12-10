@@ -1,3 +1,4 @@
+import {cancelWarnings} from './skillPlacement';
 import { bandOf } from '../mechanics/library';
 import { tuneHostileCooldowns } from '../mechanics/encounterTempo';
 import { immuneToHardControl, kickWindow, pressureHit } from '../core/castResponse';
@@ -198,7 +199,7 @@ export class World implements IWorld {
     return this.byId.get(id);
   }
   party(includeDowned = false): Entity[] {
-    return this.entities.filter((e) => e.team === 'party' && (e.alive || (includeDowned && e.downed)));
+    return this.entities.filter((e) => e.team === 'party' && e.kind!=='enemy' && (e.alive || (includeDowned && e.downed)));
   }
   hostiles(): Entity[] {
     return this.entities.filter((e) => e.team === 'hostile' && e.alive);
@@ -355,7 +356,7 @@ export class World implements IWorld {
     base.maxHp *= hpMult;
     base.power *= dmgMult;
     base = applyStatMods(base, opts.extraMods ?? []);
-    const e = this.baseEntity('enemy', 'hostile', def.id, def.name, base, pos, opts.yaw ?? 0, def.radius*(opts.tags?.includes('rank.great')?1.35:1));
+    const e = this.baseEntity('enemy', opts.summonTeam??'hostile', def.id, def.name, base, pos, opts.yaw ?? 0, def.radius*(opts.tags?.includes('rank.great')?1.35:1));
     e.tier = def.tier;
     e.custom.band = bandOf(this.depth);
     e.traits = def.traits;
@@ -1150,6 +1151,7 @@ export class World implements IWorld {
 
   /** ends the current action without the interrupt rules (death, reset, forced cancels) */
   endAction(e: Entity): void {
+    cancelWarnings(this,e);
     const a = e.action;
     if (!a) return;
     this.endCircuit(e);
@@ -1206,7 +1208,7 @@ export class World implements IWorld {
     e.vel.x = e.vel.z = 0;
     this.clearStatuses(e, true);
     e.stunned = e.rooted = e.silenced = e.invulnerable = e.dashing = false;
-    if (e.team === 'party') {
+    if (e.team === 'party' && e.kind!=='enemy') {
       e.downed = true;
       e.meters.deaths++;
     } else {
@@ -1379,7 +1381,7 @@ export class World implements IWorld {
         continue;
       }
       const r = this.runtimes.get(e.id);
-      if (e.team === 'hostile' && r && r.despawnAt !== null && this.time + 1e-9 >= r.despawnAt) this.despawn(e.id);
+      if (e.kind === 'enemy' && r && r.despawnAt !== null && this.time + 1e-9 >= r.despawnAt) this.despawn(e.id);
     }
   }
 

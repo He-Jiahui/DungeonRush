@@ -12,6 +12,9 @@ import type { CastTrace } from './runtime';
 export interface HazardMeta {
   pulseIndex?: number;
   cast?: CastTrace;
+  inside?:Set<number>;
+  trackPoint?:{target:number;dx:number;dz:number;lockBefore:number};
+  impactFx?:string;
   affected?:Set<number>;
   statusId?: string;
   /** the spawning entity; kept even after it dies or despawns so lingering hazards still resolve */
@@ -380,9 +383,16 @@ function springTrap(w: World, z: Zone, m: HazardMeta): void {
   endZone(w, z, m);
 }
 
+function zoneOccupants(w:World,z:Zone,m:HazardMeta,ending:boolean){
+  if(!m.owner||(!z.def.onEnter?.length&&!z.def.onLeave?.length))return;
+  const before=m.inside??new Set<number>(),next=new Set(ending?[]:w.queryShape(z.shape,e=>e.alive).map(e=>e.id));m.inside=next;
+  const run=(ids:Set<number>,others:Set<number>,effects:EffectDef[]|undefined)=>{if(!effects?.length)return;for(const id of ids)if(!others.has(id)){const target=w.getEntity(id);if(target)w.withCast(m.cast,()=>runEffects(w,effects,{caster:m.owner!,target,abilityId:z.abilityId,origin:z.shape.pos,yaw:z.shape.yaw,aimPoint:z.shape.pos,amountMult:z.amountMult},w.newSerial()));}};
+  run(next,before,z.def.onEnter);run(before,next,z.def.onLeave);
+}
 function endZone(w: World, z: Zone, m: HazardMeta): void {
   if (m.ended) return;
   m.ended = true;
+  zoneOccupants(w,z,m,true);
   // The host may remove the zone before another snapshot. Carry the terminal outcome with the event.
   w.emit({ type: 'zoneEnd', id: z.id, castId:m.cast?.id, field:fieldCue(z), ...(z.triggered ? {triggered:true} : {}) });
 }
@@ -399,6 +409,7 @@ export function removeZone(w: World, id: number): boolean {
     if (m.ended) return false;
     m.ended = true;
   }
+  if(m)zoneOccupants(w,w.zones[i],m,true);
   const field=fieldCue(w.zones[i]);
   w.hazardMeta.delete(id);
   w.zones.splice(i, 1);
@@ -490,6 +501,8 @@ export function updateZones(w: World, dt: number): void {
         if (z.shape.kind === 'cone' || z.shape.kind === 'line') z.shape.yaw = f.yaw;
       }
     }
+    if(!m.armed && m.trackPoint && z.delayLeft>m.trackPoint.lockBefore){const e=w.getEntity(m.trackPoint.target);if(e?.alive)Object.assign(z.shape.pos,w.nearestWalkable({x:e.pos.x+m.trackPoint.dx,z:e.pos.z+m.trackPoint.dz},0));}
+    if(m.armed && !m.ended)zoneOccupants(w,z,m,false);
     if (!m.armed) {
       z.delayLeft -= dt;
       if (z.delayLeft > 1e-6) continue;
@@ -502,7 +515,9 @@ export function updateZones(w: World, dt: number): void {
         else if (trapHasPrey(w, z)) springTrap(w, z, m);
         continue;
       }
-      tickZone(w, z, m);
+      if(z.def.residue && m.owner){const residue=z.def.residue;w.withCast(m.cast,()=>createZone(w,{ownerId:z.ownerId,team:z.team,pos:{...z.shape.pos},yaw:z.shape.yaw,abilityId:z.abilityId,amountMult:z.amountMult,def:residue},m.owner!,w.newSerial()));}
+      if(m.impactFx&&z.abilityId)w.withCast(m.cast,()=>w.emit({type:'objectFx',id:z.ownerId,abilityId:z.abilityId!,asset:m.impactFx!,point:{...z.shape.pos},yaw:z.shape.yaw}));
+      zoneOccupants(w,z,m,false);tickZone(w, z, m);
       if (z.duration <= 0) endZone(w, z, m);
       continue;
     }

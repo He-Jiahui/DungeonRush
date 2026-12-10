@@ -1,0 +1,128 @@
+import { authored, objectKey, fxObject, partTimes, captured, type GameObject, type FxObject } from './catalog';
+import { hasEnemy, hasAbility, hasClass, hasBrain } from '../core/registry';
+import type { ClassKey } from '../core/types';
+import { axes } from '../timeline/axis';
+import { validateAxis } from '../timeline/validate';
+import { motionAssets } from '../timeline/assets';
+export function checkObjects(rows: GameObject[]) {
+  const map = new Map(authored),
+    ids = new Set<string>();
+  for (const o of rows) {
+    if (
+      !o ||
+      o.version !== 1 ||
+      !['unit', 'fx', 'skill'].includes(o.kind) ||
+      !/^[a-zA-Z0-9][\w./-]{0,100}$/.test(o.id) ||
+      o.id.includes('..') ||
+      !o.name?.trim()
+    )
+      throw Error('对象 ID、名称或版本无效');
+    const k = objectKey(o);
+    if (ids.has(k)) throw Error('重复对象 ' + k);
+    ids.add(k);
+    map.set(k, o);
+  }
+  const num = (n: number, field: string, min = -Infinity) => {
+    if (!Number.isFinite(n) || n < min) throw Error(field + ' 数值无效');
+  };
+  function fx(o: FxObject, path: Set<string>) {
+    if (path.has(o.id)) throw Error('特效引用成环 ' + [...path, o.id].join(' → '));
+    const next = new Set(path).add(o.id);
+    num(o.duration, '时长', 0.001);
+    num(o.tail, '拖尾', 0);
+    num(o.opacity, '透明度', 0);
+    num(o.brightness, '亮度', 0);
+    if (!/^#[0-9a-f]{6}$/i.test(o.tint) || !o.frames.length || !o.layers.length)
+      throw Error('需要主色、变换帧和素材层');
+    let last = -1;
+    for (const f of o.frames) {
+      num(f.t, '关键帧', 0);
+      if (f.t < last) throw Error('变换关键帧须按时间排列');
+      last = f.t;
+      num(f.scale, '缩放', 0);
+      for (const v of [...f.position, ...f.rotation]) num(v, '变换');
+    }
+    for (const l of o.layers) {
+      num(l.at, '层起点', 0);
+      num(l.duration, '层时长', 0.001);
+      num(l.speed, '倍率', 0.001);
+      num(l.trim, '裁入', 0);
+      if (l.asset === 'particles') {
+        const e = l.emitter;
+        if (!e || !e.curve.length) throw Error('发射器需要生命周期曲线');
+        num(e.rate, '发射率', 0);
+        num(e.life, '粒子寿命', 0.001);
+        num(e.burst, '喷发数量', 0);
+        num(e.spread, '扩散', 0);
+        num(e.gravity, '重力');
+        if (e.burst + e.rate * e.life > 8192) throw Error('单发射器同时存活粒子超出 8192');
+        let t = -1;
+        for (const c of e.curve) {
+          if (c.t < t || c.t < 0 || c.t > 1 || !/^#[0-9a-f]{6}$/i.test(c.color))
+            throw Error('曲线时间或颜色无效');
+          t = c.t;
+          num(c.size, '粒子大小', 0);
+          num(c.alpha, '粒子透明度', 0);
+        }
+        continue;
+      }
+      const child = map.get('fx/' + l.asset);
+      if (child?.kind === 'fx') fx(child, next);
+      else if (!(l.asset.replace(/^native:/, '') in captured || l.asset.replace(/^native:/, '') in partTimes))
+        throw Error('找不到特效 ' + l.asset);
+    }
+  }
+  for (const o of rows) {
+    if (o.kind === 'fx') fx(o, new Set());
+    if (o.kind === 'unit') {
+      const exists = (id: string) => (o.player ? hasClass(id as ClassKey) : hasEnemy(id));
+      if (!exists(o.base) || !exists(o.model)) throw Error('找不到单位模板或模型 ' + o.base + ' / ' + o.model);
+      if (!o.player && !hasBrain(o.brain)) throw Error('未知 AI ' + o.brain);
+      if (o.player && !o.loadout) throw Error('职业需要技能槽');
+      for (const id of [...o.abilities, ...Object.values(o.loadout ?? {})])
+        if (!hasAbility(id) && !map.has('skill/' + id)) throw Error('未知技能 ' + id);
+      for (const [k, v] of Object.entries(o.stats)) num(v, k);
+      num(o.radius, '半径', 0.01);
+      for (const id of Object.values(o.motions)) if (!(id in motionAssets)) throw Error('未知动作 ' + id);
+    }
+    if (o.kind === 'skill') {
+      if (!hasAbility(o.base) || o.axis.id !== o.id) throw Error('技能模板或轴 ID 无效');
+      validateAxis(o.axis, {
+        ids: new Set([o.id]),
+        fx: new Set([...map.values()].filter((x) => x.kind === 'fx').map((x) => x.id)),
+      });
+    }
+  }
+}
+export function dependencyPack(root: GameObject) {
+  const out = new Map<string, GameObject>();
+  function add(o: GameObject) {
+    const k = objectKey(o);
+    if (out.has(k)) return;
+    out.set(k, o);
+    const child = (kind: string, id: string) => {
+      const v = authored.get(kind + '/' + id);
+      if (v) add(v);
+    };
+    if (o.kind === 'fx') o.layers.forEach((l) => child('fx', l.asset));
+    else if (o.kind === 'unit') {
+      o.abilities.forEach((id) => child('skill', id));
+      Object.values(o.loadout ?? {}).forEach((id) => child('skill', id));
+      child('unit', o.base);
+      child('unit', o.model);
+    } else {
+      o.axis.clips.forEach((c) => child('fx', c.asset));
+      const walk = (v: unknown) => {
+        if (!v || typeof v !== 'object') return;
+        if ('impactFx' in v && typeof v.impactFx === 'string') child('fx', v.impactFx);
+        if ('enemyId' in v && typeof v.enemyId === 'string') child('unit', v.enemyId);
+        Object.values(v).forEach(walk);
+      };
+      walk(o.axis.events);
+      if (o.axis.source) child('fx', o.axis.source.family + '/' + o.axis.source.key);
+      child('skill', o.base);
+    }
+  }
+  add(root);
+  return { version: 1, objects: [...out.values()] };
+}

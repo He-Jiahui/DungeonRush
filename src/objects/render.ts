@@ -1,0 +1,141 @@
+﻿import * as THREE from 'three';
+import { fxObject, transformAt, type FxObject, type Emitter } from './catalog';
+import type { AxisClip } from '../timeline/axis';
+export type Leaf = {
+  clip: AxisClip;
+  nodes: { fx: FxObject; origin: number; rate: number }[];
+  emitter?: Emitter;
+};
+/** Intersect child playback windows with the parent trim and convert back into cast seconds. */
+export function expandFx(clip: AxisClip): Leaf[] {
+  const out: Leaf[] = [];
+  function visit(c: AxisClip, nodes: Leaf['nodes'], seen: Set<string>, raw = false, emitter?: Emitter) {
+    const fx = raw ? undefined : fxObject(c.asset);
+    if (!fx || emitter) {
+      out.push({ clip: c, nodes, emitter });
+      return;
+    }
+    if (seen.has(fx.id) || fx.duration <= 0) return;
+    const path = new Set(seen).add(fx.id),
+      end = c.trim + c.duration * c.speed;
+    const first = fx.loop ? Math.floor(c.trim / fx.duration) : 0,
+      last = fx.loop ? Math.ceil(end / fx.duration) : 1;
+    for (let cycle = first; cycle < last; cycle++)
+      for (const l of fx.layers) {
+        const begin = cycle * fx.duration + l.at;
+        const left = Math.max(c.trim, begin),
+          right = Math.min(end, begin + l.duration + (l.emitter ? l.emitter.life : 0));
+        if (right <= left) continue;
+        const origin = c.at + (cycle * fx.duration - c.trim) / c.speed;
+        visit(
+          {
+            ...c,
+            asset: l.asset.replace(/^native:/, ''),
+            at: c.at + (left - c.trim) / c.speed,
+            duration: (right - left) / c.speed,
+            trim: l.trim + (left - begin) * l.speed,
+            speed: c.speed * l.speed,
+          },
+          [...nodes, { fx, origin, rate: c.speed }],
+          path,
+          l.asset.startsWith('native:'),
+          l.emitter,
+        );
+      }
+  }
+  visit(clip, [], new Set());
+  return out;
+}
+export function placeLeaf(leaf: Leaf, age: number, g: THREE.Object3D) {
+  for (const n of leaf.nodes) {
+    const f = transformAt(n.fx.frames, (leaf.clip.at + age - n.origin) * n.rate);
+    const v = new THREE.Vector3(...f.position).multiply(g.scale).applyQuaternion(g.quaternion);
+    g.position.add(v);
+    g.rotateY((f.rotation[1] * Math.PI) / 180);
+    g.rotateX((f.rotation[0] * Math.PI) / 180);
+    g.rotateZ((f.rotation[2] * Math.PI) / 180);
+    g.scale.multiplyScalar(f.scale);
+  }
+}
+function noise(i: number) {
+  const a = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+  return a - Math.floor(a);
+}
+const textures = new Map<string, THREE.Texture>();
+export class AuthoredParticles {
+  readonly group = new THREE.Group();
+  private mesh: THREE.Points;
+  private pos: THREE.BufferAttribute;
+  private colors: THREE.BufferAttribute;
+  private sizes: THREE.BufferAttribute;
+  private color = new THREE.Color();
+  private second = new THREE.Color();
+  private count: number;
+  constructor(
+    private e: Emitter,
+    private seed: number,
+  ) {
+    this.count = Math.min(8192, Math.ceil(e.rate * e.life) + e.burst + 1);
+    const g = new THREE.BufferGeometry();
+    this.pos = new THREE.BufferAttribute(new Float32Array(this.count * 3), 3);
+    this.colors = new THREE.BufferAttribute(new Float32Array(this.count * 4), 4);
+    this.sizes = new THREE.BufferAttribute(new Float32Array(this.count), 1);
+    g.setAttribute('position', this.pos);
+    g.setAttribute('shade', this.colors);
+    g.setAttribute('diameter', this.sizes);
+    if (e.texture && !textures.has(e.texture))
+      textures.set(e.texture, new THREE.TextureLoader().load(e.texture));
+    const m = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { map: { value: textures.get(e.texture) ?? null }, textured: { value: !!e.texture } },
+      vertexShader: `attribute vec4 shade;attribute float diameter;varying vec4 v;void main(){v=shade;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=clamp(diameter*length(modelMatrix[0].xyz)*420./max(.1,-p.z),1.,160.);}`,
+      fragmentShader: `varying vec4 v;uniform sampler2D map;uniform bool textured;void main(){float a=1.-smoothstep(.1,.5,length(gl_PointCoord-.5));gl_FragColor=v*(textured?texture2D(map,gl_PointCoord):vec4(1.,1.,1.,a));}`,
+    });
+    this.mesh = new THREE.Points(g, m);
+    this.mesh.frustumCulled = false;
+    this.group.add(this.mesh);
+  }
+  draw(t: number, stop: number, tint: THREE.Color, gain: number) {
+    const e = this.e;
+    let used = 0;
+    const last = e.burst + Math.floor(Math.min(t, stop) * e.rate);
+    const first = Math.max(0, e.burst + Math.floor((t - e.life) * e.rate));
+    const emit = (id: number, born: number) => {
+      const age = t - born;
+      if (age < 0 || age >= e.life || used >= this.count) return;
+      const f = age / e.life;
+      let k = 0;
+      while (k + 1 < e.curve.length && e.curve[k + 1].t <= f) k++;
+      const a = e.curve[k],
+        b = e.curve[k + 1] ?? a,
+        ratio = Math.max(0, Math.min(1, (f - a.t) / (b.t - a.t || 1)));
+      this.color.set(a.color).lerp(this.second.set(b.color), ratio).multiply(tint);
+      const n = id * 3 + this.seed;
+      this.pos.setXYZ(
+        used,
+        (e.velocity[0] + (noise(n) - 0.5) * e.spread) * age,
+        (e.velocity[1] + (noise(n + 1) - 0.5) * e.spread) * age + (e.gravity * age * age) / 2,
+        (e.velocity[2] + (noise(n + 2) - 0.5) * e.spread) * age,
+      );
+      this.colors.setXYZW(
+        used,
+        this.color.r,
+        this.color.g,
+        this.color.b,
+        (a.alpha + (b.alpha - a.alpha) * ratio) * gain,
+      );
+      this.sizes.setX(used++, a.size + (b.size - a.size) * ratio);
+    };
+    if (t < e.life) for (let i = 0; i < e.burst; i++) emit(i, 0);
+    if (e.rate > 0) for (let i = Math.max(e.burst, first); i < last; i++) emit(i, (i - e.burst + 1) / e.rate);
+    this.mesh.geometry.setDrawRange(0, used);
+    this.pos.needsUpdate = this.colors.needsUpdate = this.sizes.needsUpdate = true;
+  }
+  dispose() {
+    this.group.removeFromParent();
+    this.mesh.geometry.dispose();
+    (this.mesh.material as THREE.Material).dispose();
+  }
+}

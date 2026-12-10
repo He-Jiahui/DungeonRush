@@ -355,3 +355,143 @@ h2 {
   opacity: 0.45;
   cursor: ew-resize;
 }
+header nav,
+.objHead {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.current {
+  border-color: var(--accent);
+}
+.library .heading {
+  padding: 0;
+}
+.library .heading label {
+  font-size: 11px;
+  white-space: nowrap;
+}
+#assets:has(.fxCard) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 4px;
+  align-content: start;
+  flex: 3;
+}
+.fxCard {
+  overflow: hidden;
+  min-width: 0;
+  font-size: 11px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  word-break: break-all;
+}
+.fxCard img {
+  width: 100%;
+  aspect-ratio: 1.5;
+  object-fit: cover;
+  display: block;
+  background: #17201e;
+}
+.fxCard small {
+  display: block;
+  color: var(--accent);
+  font:
+    11px Consolas,
+    monospace;
+}
+.fxCard.active {
+  outline: 1px solid var(--accent);
+}
+dialog {
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+dialog::backdrop {
+  background: #070a08ae;
+}
+#objects {
+  width: min(1100px, 96vw);
+  padding: 0;
+}
+#objects aside {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.objLayout {
+  display: grid;
+  grid-template-columns: 22% 35% 43%;
+  min-height: 350px;
+  height: min(62vh, 660px);
+}
+.objLayout > * {
+  padding: 12px;
+  overflow: auto;
+  border-right: 1px solid var(--line);
+}
+.objHead {
+  padding: 12px;
+  border-block: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.objHead output,
+.objHead small {
+  flex: 1;
+  color: var(--accent);
+}
+#objPreview img {
+  width: 100%;
+  aspect-ratio: 1.5;
+  object-fit: contain;
+}
+#objPreview button {
+  display: block;
+  margin: 5px;
+}
+#objectProperties label,
+.objPrompt label {
+  display: grid;
+  grid-template-columns: 44% 56%;
+  align-items: center;
+  gap: 3px;
+  margin: 5px 0;
+  font-size: 12px;
+}
+#objectProperties input,
+#objectProperties select {
+  width: 100%;
+  min-width: 0;
+}
+#objectProperties details,
+.inspector details {
+  padding: 4px 0 4px 8px;
+  border-left: 1px solid var(--line);
+}
+#objectMenu {
+  position: fixed;
+  z-index: 10000;
+  min-width: 138px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  box-shadow: 0 6px 18px #0009;
+}
+#objectMenu button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  border: none;
+}
+.objPrompt {
+  min-width: 330px;
+}
+.objPrompt form > button {
+  float: right;
+}
+.objLayout summary {
+  color: var(--accent);
+  cursor: pointer;
+}

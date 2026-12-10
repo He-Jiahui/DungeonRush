@@ -1,0 +1,458 @@
+{
+  "version": 1,
+  "objects": [
+    {
+      "version": 1,
+      "kind": "unit",
+      "id": "workshop.warden",
+      "base": "tank",
+      "model": "tank",
+      "name": "守灵者",
+      "player": true,
+      "stats": {
+        "weaponHit": 0,
+        "mainAttr": 0,
+        "attrCoef": 0,
+        "gather": 0,
+        "maxHp": 1600,
+        "power": 90,
+        "armor": 0.285,
+        "haste": 0,
+        "crit": 0.05,
+        "critBonus": 0,
+        "moveSpeed": 6,
+        "healPower": 1,
+        "damageDealtMult": 1,
+        "damageTakenMult": 1,
+        "threatMult": 4,
+        "maxResource": 100,
+        "resourceRegen": 1.5,
+        "poise": 240
+      },
+      "visual": {
+        "archetype": "humanoid",
+        "build": "heavy",
+        "scale": 1.08,
+        "primary": 6000598,
+        "secondary": 2831426,
+        "glow": 10274047,
+        "weapon": "shield_mace",
+        "headgear": "helm",
+        "extras": [
+          "pauldrons",
+          "cape"
+        ]
+      },
+      "radius": 0.5,
+      "brain": "player",
+      "brainParams": {},
+      "abilities": [
+        "tank.bash1",
+        "tank.slam",
+        "tank.charge",
+        "tank.roar",
+        "tank.aegis",
+        "tank.ult",
+        "tank.dodge",
+        "workshop.spirit-call",
+        "workshop.meteor-rain",
+        "workshop.counterstep"
+      ],
+      "loadout": {
+        "basic": "tank.bash1",
+        "heavy": "workshop.spirit-call",
+        "a1": "tank.charge",
+        "a2": "tank.roar",
+        "a3": "tank.aegis",
+        "ult": "tank.ult",
+        "dodge": "tank.dodge"
+      },
+      "motions": {}
+    },
+    {
+      "version": 1,
+      "kind": "skill",
+      "id": "workshop.spirit-call",
+      "name": "召唤毒灵",
+      "base": "tank.slam",
+      "axis": {
+        "version": 1,
+        "id": "workshop.spirit-call",
+        "windup": 0.2,
+        "recovery": 0.36666666666666664,
+        "motion": {
+          "clip": "bash",
+          "contact": 0.48,
+          "windup": 12,
+          "recover": 22,
+          "link": 11,
+          "dodge": 0,
+          "buffer": 16
+        },
+        "visual": {
+          "cast": "weapon_glow",
+          "release": "thrust",
+          "impact": "burst",
+          "anim": "shield_bash",
+          "color": 6000598
+        },
+        "source": null,
+        "events": [
+          {
+            "key": "spirit",
+            "at": 0,
+            "phase": "release",
+            "effect": {
+              "type": "summon",
+              "enemyId": "workshop.toxin-spirit",
+              "count": 1,
+              "at": "aim",
+              "radius": 1,
+              "team": "caster",
+              "lifetime": null
+            }
+          }
+        ],
+        "clips": []
+      }
+    },
+    {
+      "version": 1,
+      "kind": "unit",
+      "id": "workshop.toxin-spirit",
+      "base": "mob.ember.crusher",
+      "model": "mob.ember.crusher",
+      "name": "毒灵",
+      "player": false,
+      "stats": {
+        "maxHp": 900,
+        "power": 55,
+        "armor": 0.2,
+        "moveSpeed": 3.4,
+        "poise": 220
+      },
+      "visual": {
+        "archetype": "golem",
+        "build": "huge",
+        "scale": 1.5,
+        "primary": 4491878,
+        "secondary": 9650204,
+        "glow": 10085504,
+        "weapon": "hammer",
+        "headgear": "horns",
+        "extras": [
+          "pauldrons",
+          "embers"
+        ]
+      },
+      "radius": 0.85,
+      "brain": "ai.brute",
+      "brainParams": {
+        "attackDelay": 0.9
+      },
+      "abilities": [
+        "e.crusher.maul",
+        "e.crusher.slam",
+        "e.crusher.quake"
+      ],
+      "motions": {}
+    },
+    {
+      "version": 1,
+      "kind": "skill",
+      "id": "workshop.meteor-rain",
+      "name": "陨石雨",
+      "base": "mage.cinderfall",
+      "axis": {
+        "version": 1,
+        "id": "workshop.meteor-rain",
+        "windup": 1.2,
+        "recovery": 0.42,
+        "motion": {
+          "clip": "shan_h1",
+          "contact": 0.19826589595375724,
+          "windup": 21,
+          "recover": 20,
+          "link": 9,
+          "dodge": 4,
+          "buffer": 16
+        },
+        "visual": {
+          "cast": "rune_circle",
+          "release": "meteor",
+          "impact": "fire",
+          "anim": "cast_up",
+          "color": 16747066
+        },
+        "source": null,
+        "events": [
+          {
+            "key": "rain",
+            "phase": "windup",
+            "at": 0,
+            "effect": {
+              "type": "scatter",
+              "selectAt": {
+                "mode": "mouse",
+                "range": 15,
+                "sample": "start",
+                "center": "point"
+              },
+              "radius": 4,
+              "count": 5,
+              "perWave": 1,
+              "interval": 0.2,
+              "spacing": 1,
+              "afterCast": true,
+              "followWarning": false,
+              "lockBefore": 0.25,
+              "impactFx": "workshop.ember",
+              "delay": 0.15,
+              "shape": {
+                "kind": "circle",
+                "radius": 1.2
+              },
+              "visual": "fire_pool",
+              "onHit": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 1
+                  },
+                  "school": "fire"
+                }
+              ],
+              "residue": {
+                "type": "zone",
+                "at": "aim",
+                "shape": {
+                  "kind": "circle",
+                  "radius": 2,
+                  "at": "aim"
+                },
+                "delay": 0,
+                "duration": 4,
+                "interval": 1,
+                "visual": "poison",
+                "onTick": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 0.2
+                    },
+                    "school": "nature"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "clips": [],
+        "targeting": "ground",
+        "range": 16
+      }
+    },
+    {
+      "version": 1,
+      "kind": "fx",
+      "id": "workshop.ember",
+      "name": "陨石爆点",
+      "duration": 0.25,
+      "loop": false,
+      "tail": 0.7,
+      "tint": "#ffffff",
+      "brightness": 1,
+      "opacity": 1,
+      "frames": [
+        {
+          "t": 0,
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1
+        }
+      ],
+      "layers": [
+        {
+          "asset": "particles",
+          "at": 0,
+          "duration": 0.25,
+          "trim": 0,
+          "speed": 1,
+          "emitter": {
+            "rate": 24,
+            "burst": 10,
+            "life": 0.7,
+            "velocity": [
+              0,
+              1.4,
+              0
+            ],
+            "spread": 0.7,
+            "gravity": -0.9,
+            "texture": "",
+            "curve": [
+              {
+                "t": 0,
+                "color": "#ffe8b2",
+                "size": 0.18,
+                "alpha": 1
+              },
+              {
+                "t": 1,
+                "color": "#fe832b",
+                "size": 0.03,
+                "alpha": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "kind": "skill",
+      "id": "workshop.counterstep",
+      "name": "破咒突进",
+      "base": "tank.slam",
+      "axis": {
+        "version": 1,
+        "id": "workshop.counterstep",
+        "windup": 0.2,
+        "recovery": 0.36666666666666664,
+        "motion": {
+          "clip": "bash",
+          "contact": 0.48,
+          "windup": 12,
+          "recover": 22,
+          "link": 11,
+          "dodge": 0,
+          "buffer": 16
+        },
+        "visual": {
+          "cast": "weapon_glow",
+          "release": "thrust",
+          "impact": "burst",
+          "anim": "shield_bash",
+          "color": 6000598
+        },
+        "source": null,
+        "events": [
+          {
+            "key": "dash",
+            "at": 0,
+            "phase": "release",
+            "effect": {
+              "type": "dash",
+              "direction": "toTarget",
+              "distance": 3,
+              "duration": 0.2,
+              "selectAt": {
+                "mode": "casting",
+                "range": 12,
+                "center": "caster",
+                "sample": "release"
+              }
+            }
+          },
+          {
+            "key": "interrupt",
+            "at": 0,
+            "phase": "release",
+            "effect": {
+              "type": "interrupt",
+              "shape": {
+                "kind": "target"
+              },
+              "lockout": 1,
+              "selectAt": {
+                "mode": "casting",
+                "range": 12,
+                "center": "caster",
+                "sample": "release"
+              }
+            }
+          },
+          {
+            "key": "camera",
+            "at": 0,
+            "phase": "release",
+            "effect": {
+              "type": "camera",
+              "shake": 0.1,
+              "zoom": -4,
+              "offset": [
+                0,
+                0.1,
+                0
+              ],
+              "focus": false,
+              "duration": 0.4,
+              "selectAt": {
+                "mode": "casting",
+                "range": 12,
+                "center": "caster",
+                "sample": "release"
+              }
+            }
+          }
+        ],
+        "clips": [
+          {
+            "key": "step",
+            "kind": "motion",
+            "asset": "bash",
+            "duration": 0.3,
+            "at": 0,
+            "speed": 1,
+            "trim": 0,
+            "scale": 1,
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0,
+            "trigger": "start",
+            "anchor": "caster",
+            "blend": 0.06
+          },
+          {
+            "key": "return",
+            "kind": "motion",
+            "asset": "guard",
+            "at": 0.18,
+            "duration": 0.32,
+            "speed": 1,
+            "trim": 0,
+            "scale": 1,
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "yaw": 0,
+            "trigger": "start",
+            "anchor": "caster",
+            "blend": 0.08,
+            "transition": "smooth"
+          }
+        ],
+        "range": 12
+      }
+    }
+  ]
+}

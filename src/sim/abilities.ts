@@ -1,3 +1,4 @@
+import {lockSelections} from './skillPlacement';
 import { groundPoint } from '../core/groundCast';
 import { assistHalfAngle, chooseCast } from './castAssist';
 import { warnedWardTarget } from './wardAssist';
@@ -250,6 +251,7 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   };
   if (pressure) action.warnedIds = pressure === 'party' ? w.party().map(m => m.id) : plan.target ? [plan.target.id] : [];
   e.action = action;
+  lockSelections(w,effectCtx(w,e,action),[...def.effects,...def.channelEffects??[],...def.timedEffects?.map(k=>k.effect)??[]],'start');
   r.fixedPlacement = !!plan.fixedPlacement;
   e.yaw = plan.yaw;
   r.actionTick = w.tick;
@@ -301,6 +303,7 @@ function timedEffects(w:World,e:Entity,a:ActionState,def:AbilityDef,from:number,
 function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
   const def = w.rt(e).castSnapshot?.def??st.def;
   const context = effectCtx(w, e, a);
+  lockSelections(w,context,[...def.effects,...def.channelEffects??[],...def.timedEffects?.map(k=>k.effect)??[]],'release');
   // Body separation can move a caster on the release tick. A committed cone or lane lands
   // at the last origin shown to players, even if the caster has since been nudged sideways.
   if (e.team === 'hostile' && (a.telegraph?.kind === 'cone' || a.telegraph?.kind === 'line'))

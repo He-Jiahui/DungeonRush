@@ -1,3 +1,23 @@
+import {
+  packSkill,
+  importObjects,
+  setupObjects,
+  openObject,
+  createSkill,
+  saveSkillObject,
+  menu,
+  speedValue,
+  trimValues,
+  favorite,
+  starred,
+  fxIds,
+  thumb,
+  objectFields,
+  button,
+  libraryTiming,
+} from '../objects/workbench';
+import { authored, fxObject, sourceDuration } from '../objects/catalog';
+import { recipe, effectNames, selectionNames, schools, shape as makeShape } from '../objects/recipes';
 import { anchors, axes, clipTime, eventTime, type SkillAxis, type AxisClip, type BattleKey } from './axis';
 import { motionAssets, parts, spells, compatibleMotion } from './assets';
 import { validateAxis } from './validate';
@@ -24,7 +44,7 @@ const sockets = {
   ground: '瞄准地面',
   projectile: '弹体',
 };
-const effects = { damage: '伤害', heal: '治疗', projectile: '发射物' };
+const effects = effectNames;
 const snap = (s: number) => Math.max(0, Math.round(s * 60) / 60);
 const pretty = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
 let axis = structuredClone(axes.get('tank.slam')!),
@@ -65,6 +85,8 @@ function skillList() {
   );
 }
 function changeSkill(id: string) {
+  if (preview) preview.unit = undefined;
+  select('skills').value = id;
   axis = structuredClone(drafts.get(id) ?? baseline.get(id)!);
   selected = 'timing';
   undo = [];
@@ -74,6 +96,7 @@ function changeSkill(id: string) {
   render();
   status(drafts.has(id) ? '已恢复草稿' : '已载入');
 }
+const motionTiming = new Map<string, { speed: number; trim: number; duration: number }>();
 let reloadTimer = 0;
 function load() {
   stop();
@@ -193,7 +216,7 @@ function assets() {
   const kind = select('kind').value,
     query = input('searchAsset').value.toLowerCase();
   let items: [string, string][];
-  if (kind === 'fx') items = [...Object.entries(parts), ...entries([...spells.keys()])];
+  if (kind === 'fx') items = fxIds().map((k) => [k, fxObject(k)?.name ?? parts[k as keyof typeof parts] ?? k]);
   else if (kind === 'battle') items = Object.entries(effects);
   else {
     const visual = modelFor(axis.id);
@@ -201,6 +224,7 @@ function assets() {
     const look = enemy ? enemyLooks.get(enemy.id) : undefined;
     items = entries(Object.keys(motionAssets).filter((k) => compatibleMotion(k, visual.archetype, look)));
   }
+  if (input('favorites').checked) items = items.filter(([k]) => starred(k));
   items = items.filter(([k, v]) => (k + v).toLowerCase().includes(query));
   if (!items.some(([k]) => k === asset)) asset = items[0]?.[0] ?? '';
   el('assets').replaceChildren(
@@ -208,7 +232,93 @@ function assets() {
       const b = document.createElement('button');
       b.className = 'asset' + (asset === k ? ' active' : '');
       b.textContent = v;
+      if (kind === 'fx') {
+        b.classList.add('fxCard');
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.alt = '';
+        b.prepend(img);
+        void thumb(k)
+          .then((url) => {
+            if (img.isConnected) img.src = url;
+          })
+          .catch(report);
+        const time = document.createElement('small'),
+          fx = fxObject(k);
+        time.textContent =
+          (fx?.loop ? '循环 · ' : '') +
+          sourceDuration(k).toFixed(2) +
+          ' s' +
+          (fx?.tail ? ' + ' + fx.tail + ' s 拖尾' : '') +
+          (starred(k) ? ' ★' : '');
+        b.append(time);
+      }
+      b.oncontextmenu = (ev) =>
+        menu(ev, [
+          [
+            kind === 'fx' ? '编辑特效' : '编辑片段',
+            () => {
+              if (kind === 'fx') openObject('fx', k);
+              else add(k);
+            },
+          ],
+          ['加速', () => libraryTiming(k, 'speed', () => assets())],
+          ['裁剪', () => libraryTiming(k, 'trim', () => assets())],
+          [
+            starred(k) ? '取消收藏' : '收藏',
+            () => {
+              favorite(k);
+              assets();
+            },
+          ],
+        ]);
       b.draggable = true;
+      if (kind === 'motion')
+        b.oncontextmenu = (ev) => {
+          const row = motionTiming.get(k) ?? {
+            speed: 1,
+            trim: 0,
+            duration: motionAssets[k as keyof typeof motionAssets].duration,
+          };
+          menu(ev, [
+            ['编辑', () => add(k)],
+            [
+              '加速',
+              () =>
+                speedValue(row.speed, (v) => {
+                  motionTiming.set(k, { ...row, speed: v, duration: (row.duration * row.speed) / v });
+                  assets();
+                }),
+            ],
+            [
+              '裁剪',
+              () =>
+                trimValues(row.trim, row.duration, row.speed, (trim, duration) => {
+                  motionTiming.set(k, { ...row, trim, duration });
+                  assets();
+                }),
+            ],
+            [
+              starred(k) ? '取消收藏' : '收藏',
+              () => {
+                favorite(k);
+                assets();
+              },
+            ],
+          ]);
+        };
+      if (kind === 'battle')
+        b.oncontextmenu = (ev) =>
+          menu(ev, [
+            ['编辑', () => add(k)],
+            [
+              starred(k) ? '取消收藏' : '收藏',
+              () => {
+                favorite(k);
+                assets();
+              },
+            ],
+          ]);
       b.onclick = () => {
         asset = k;
         assets();
@@ -220,6 +330,8 @@ function assets() {
   );
 }
 function newEffect(k: string): EffectDef {
+  const builtin = recipe(k);
+  if (builtin) return builtin;
   if (k === 'projectile')
     return {
       type: 'projectile',
@@ -251,9 +363,7 @@ function insert(a: SkillAxis, k: string, t: number) {
     const motion = kind === 'motion';
     const d = motion
       ? (motionAssets[k as keyof typeof motionAssets]?.duration ?? 0.4)
-      : spells.has(k)
-        ? 0.7
-        : 0.28;
+      : sourceDuration(k) + (fxObject(k)?.tail ?? 0);
     a.clips.push({
       key,
       kind: motion ? 'motion' : 'fx',
@@ -269,6 +379,7 @@ function insert(a: SkillAxis, k: string, t: number) {
       trim: 0,
       blend: motion ? 0.04 : 0,
     });
+    if (motion && motionTiming.has(k)) Object.assign(a.clips.at(-1)!, motionTiming.get(k));
     if (motion) a.recovery = Math.max(a.recovery, snap(t + d - a.windup - (a.channel?.duration ?? 0)));
   }
   return key;
@@ -360,6 +471,54 @@ function lanes() {
     b.textContent = label;
     b.title = label + ` · ${t.toFixed(3)} s`;
     b.dataset.key = key;
+    const authoredClip = axis.clips.find((c) => c.key === key);
+    b.oncontextmenu = (ev) => {
+      selected = key;
+      fields();
+      const actions: [string, () => void][] = [
+        [
+          '编辑',
+          () => {
+            if (authoredClip?.kind === 'fx') openObject('fx', authoredClip.asset);
+            else fields();
+          },
+        ],
+      ];
+      if (authoredClip) {
+        actions.push(
+          [
+            '加速',
+            () =>
+              speedValue(authoredClip.speed, (v) =>
+                edit((a) => {
+                  const c = a.clips.find((x) => x.key === key)!;
+                  c.duration = (c.duration * c.speed) / v;
+                  c.speed = v;
+                }),
+              ),
+          ],
+          [
+            '裁剪',
+            () =>
+              trimValues(authoredClip.trim, authoredClip.duration, authoredClip.speed, (t, d) =>
+                edit((a) => {
+                  const c = a.clips.find((x) => x.key === key)!;
+                  c.trim = t;
+                  c.duration = d;
+                }),
+              ),
+          ],
+          [
+            starred(authoredClip.asset) ? '取消收藏' : '收藏',
+            () => {
+              favorite(authoredClip.asset);
+              assets();
+            },
+          ],
+        );
+      }
+      menu(ev, actions);
+    };
     if (axis.clips.some((c) => c.key === key)) b.classList.add('resizable');
     b.style.left = `${Math.min(97, (t / end) * 100)}%`;
     b.style.width = `clamp(36px,${Math.max(3, (d / end) * 100)}%,100%)`;
@@ -463,6 +622,16 @@ function fields() {
   const event = (a: SkillAxis) => a.events.find((v) => v.key === selected)!;
   if (c) {
     title(c.asset);
+    if (c.kind === 'motion')
+      field(
+        '过渡曲线',
+        c.transition ?? 'linear',
+        [
+          ['linear', '线性'],
+          ['smooth', '平滑'],
+        ],
+        (s) => edit((a) => (clip(a).transition = s as AxisClip['transition'])),
+      );
     field(
       '触发',
       c.trigger,
@@ -583,6 +752,91 @@ function fields() {
           },
         );
     }
+    field(
+      '选点方式',
+      eff.selectAt?.mode ?? 'default',
+      [['default', '技能默认'], ...Object.entries(selectionNames)],
+      (s) =>
+        edit((a) => {
+          const e = event(a).effect;
+          if (s === 'default') delete e.selectAt;
+          else
+            e.selectAt = {
+              mode: s as import('../core/types').Selection['mode'],
+              range: definition(a.id).range || 12,
+              sample: 'release',
+              center: 'point',
+            };
+        }),
+    );
+    if (eff.selectAt) {
+      field(
+        '取样',
+        eff.selectAt.sample,
+        [
+          ['start', '起手锁定'],
+          ['release', '释放锁定'],
+          ['each', '每段重选'],
+        ],
+        (s) =>
+          edit((a) => (event(a).effect.selectAt!.sample = s as import('../core/types').Selection['sample'])),
+      );
+      num('搜索与施法距离', eff.selectAt.range, (a, n) => (event(a).effect.selectAt!.range = n));
+      field(
+        '判定起点',
+        eff.selectAt.center,
+        [
+          ['caster', '施法者'],
+          ['point', '选中位置'],
+        ],
+        (s) => edit((a) => (event(a).effect.selectAt!.center = s as 'caster' | 'point')),
+      );
+    }
+    if (eff.type === 'damage')
+      field('伤害元素', eff.school ?? 'physical', entries(schools), (s) =>
+        edit((a) => Object.assign(event(a).effect, { school: s })),
+      );
+    if (!['damage', 'heal', 'projectile'].includes(eff.type)) {
+      const copy = structuredClone(eff);
+      const commit = () => edit((a) => (event(a).effect = copy));
+      if ('shape' in copy && copy.shape)
+        field('形状', copy.shape.kind, entries(['target', 'circle', 'ring', 'line', 'cone']), (s) =>
+          edit((a) => Object.assign(event(a).effect, { shape: makeShape(s) })),
+        );
+      objectFields(panel, copy, commit, {
+        skip: ['type', 'selectAt'],
+        choices: (k) =>
+          k === 'direction'
+            ? ['aim', 'move', 'back', 'toTarget']
+            : k === 'team'
+              ? ['caster', 'opponent']
+              : k === 'mode' && copy.type === 'displace'
+                ? ['push', 'pull']
+                : k === 'school'
+                  ? schools
+                  : k === 'at'
+                    ? ['self', 'aim', 'target']
+                    : undefined,
+      });
+      if (copy.type === 'zone') {
+        for (const k of ['onEnter', 'onLeave'] as const)
+          button(panel, k === 'onEnter' ? '添加进入效果' : '添加离开效果', () => {
+            (copy[k] ??= []).push({
+              type: 'damage',
+              shape: { kind: 'target' },
+              amount: { power: 0.2 },
+              school: 'nature',
+            });
+            commit();
+          });
+      }
+      if (copy.type === 'scatter') {
+        button(panel, '附加落点毒池', () => {
+          copy.residue = recipe('zone') as import('../core/types').ZoneEffect;
+          commit();
+        });
+      }
+    }
     const details = document.createElement('details'),
       summary = document.createElement('summary'),
       area = document.createElement('textarea'),
@@ -644,6 +898,21 @@ function fields() {
       );
   } else {
     title('施法与取消窗口');
+    field(
+      '施放方式',
+      axis.targeting ?? definition(axis.id).targeting,
+      [
+        ['none', '自身'],
+        ['direction', '方向'],
+        ['enemy', '敌人'],
+        ['ally', '友方'],
+        ['ground', '地面确认'],
+      ],
+      (s) => edit((a) => (a.targeting = s as SkillAxis['targeting'])),
+    );
+    num('最大施法距离', axis.range ?? definition(axis.id).range, (a, n) => (a.range = n));
+    if (!axis.channel)
+      button(panel, '添加引导阶段', () => edit((a) => (a.channel = { duration: 3, interval: 1 })));
     num('释放 / 秒', axis.windup, (a, n) => (a.windup = n));
     num('后摇 / 秒', axis.recovery, (a, n) => (a.recovery = n));
     if (axis.channel) {
@@ -718,6 +987,10 @@ async function save() {
   const value = axis;
   try {
     validateAxis(value);
+    if (await saveSkillObject(value)) {
+      status('已保存技能对象');
+      return;
+    }
     const pick = (
       window as Window & { showDirectoryPicker?: (o: unknown) => Promise<FileSystemDirectoryHandle> }
     ).showDirectoryPicker;
@@ -752,6 +1025,10 @@ input('file').onchange = async () => {
     const f = input('file').files?.[0];
     if (!f) return;
     const a: unknown = JSON.parse((await f.text()).replace(/^\uFEFF/, ''));
+    if (a && typeof a === 'object' && 'objects' in a && Array.isArray(a.objects)) {
+      importObjects(a.objects);
+      return;
+    }
     validateAxis(a);
     if (a.id !== axis.id) changeSkill(a.id);
     edit((v) => {
@@ -803,6 +1080,45 @@ select('group').onchange = skillList;
 select('skills').onchange = () => changeSkill(select('skills').value);
 input('searchAsset').oninput = assets;
 select('kind').onchange = assets;
+el('skillPack').onclick = () => {
+  try {
+    packSkill(axis);
+  } catch (e) {
+    report(e);
+  }
+};
+function refreshObjects() {
+  for (const [id, a] of axes) if (!baseline.has(id)) baseline.set(id, structuredClone(a));
+  skillList();
+  render();
+}
+setupObjects({
+  current: () => axis,
+  skill: (id) => {
+    refreshObjects();
+    changeSkill(id);
+  },
+  changed: refreshObjects,
+  pause: stop,
+  previewUnit: (u) => {
+    const id = u.abilities.find((id) => axes.has(id));
+    if (id) {
+      changeSkill(id);
+      currentPreview().unit = u;
+      load();
+      seek(0);
+    }
+  },
+});
+el('unitHome').onclick = () => openObject('unit');
+el('fxHome').onclick = () => openObject('fx', fxIds().includes(asset) ? asset : undefined);
+el('skillHome').onclick = () => {
+  if (preview) preview.unit = undefined;
+  load();
+  seek(frame);
+};
+el('newSkill').onclick = () => createSkill(axis, changeSkill);
+input('favorites').onchange = assets;
 opts(select('group'), [['', '全部技能'], ...entries([...new Set([...axes.keys()].map(category))])]);
 skillList();
 render();

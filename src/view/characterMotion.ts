@@ -1,3 +1,4 @@
+import {unitObject} from '../objects/catalog';
 import {axes,phaseTime,clipTime} from '../timeline/axis';
 import {compatibleMotion} from '../timeline/assets';
 import { Quaternion, type Bone } from 'three';
@@ -122,12 +123,13 @@ export class CharacterMotion {
     this.elapsed=base===this.travel?this.elapsed+dt:0;this.travel=base;
     const travelSpeed=speed/Math.max(.25,(e.visual.scale??1)*this.rig.stride*2);
     if(air===0&&!e.dashing)this.stride=(this.stride+dt*travelSpeed)%1;
-    blend(this.target,'idle',(this.clock/clips.idle.duration)%1,1);
+    const custom=unitObject(e.classKey??e.defId)?.motions;const idle=(custom?.idle && custom.idle in library?custom.idle:'idle') as MotionClip;
+    blend(this.target,idle,(this.clock/library[idle].duration)%1,1);
     // Barycentric forward/backward/strafe blend, with phase-locked walk and run cycles.
     if(!this.rider&&this.movingWeight>.001){
       const forward=Math.abs(p.fwd),side=Math.abs(p.side),sideMix=side/Math.max(.001,side+forward);
       blend(this.target,p.fwd<0?'back':'walk',this.stride,this.movingWeight);
-      if(p.fwd>=0)blend(this.target,'run',this.stride,this.movingWeight*this.runWeight);
+      if(p.fwd>=0)blend(this.target,(custom?.run && custom.run in library?custom.run:'run') as MotionClip,this.stride,this.movingWeight*this.runWeight);
       blend(this.target,p.side>0?'left':'right',this.stride,this.movingWeight*sideMix);
     }
     if(base==='takeoff')blend(this.target,'lift',(1-air)/.27,1);
@@ -230,7 +232,10 @@ export function axisPose(bones:Bone[],rig:RigTemplate,e:ReplicatedEntity){
     const count=animal?16:JOINTS,offset=!animal && rig.look==='mounted'?17:0;
     const target=bones.slice(offset+1,offset+1+count).map(b=>b.quaternion);
     if(target.length!==count)continue;
-    const w=clip.blend>0?clamp(Math.min(t,clip.duration-t)/clip.blend):1;
+    let w=clip.blend>0?clamp(Math.min(t,clip.duration-t)/clip.blend):1;
+    const previous=axis.clips.filter(other=>other!==clip&&other.kind==='motion'&&clipTime(axis,other)<clipTime(axis,clip)&&compatibleMotion(other.asset,rig.archetype,rig.look));
+    const overlap=Math.max(0,...previous.map(other=>clipTime(axis,other)+other.duration-clipTime(axis,clip)));
+    if(overlap>0&&t<overlap)w=Math.min(w,t/overlap);if(clip.transition==='smooth')w=w*w*(3-2*w);
     blend(target,key,(clip.trim+t*clip.speed)/library[key].duration,w,false);
   }
 }

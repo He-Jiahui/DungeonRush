@@ -56,7 +56,7 @@ export class PlayerControl {
     const right = { x: -fwd.z, z: fwd.x };
     it.move = vclampLen({ x: fwd.x * ctl.moveY + right.x * ctl.moveX, z: fwd.z * ctl.moveY + right.z * ctl.moveX }, 1);
     it.aimYaw = aim.yaw;
-    it.aimPoint = aim.point;
+    it.aimPoint = aim.point;it.cursorPoint=aim.cursorPoint??aim.point;
 
     if (ctl.lockTarget) this.lockId = this.pickLock(session, aim, this.lockId);
     const locked = this.lockId !== null ? session.world.getEntity(this.lockId) : undefined;

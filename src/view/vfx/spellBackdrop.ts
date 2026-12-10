@@ -5,11 +5,11 @@ import { hostRasterSnapshot } from './hostRasterState';
 export class SpellBackdrop {
   private readonly saved = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   private readonly material = new THREE.RawShaderMaterial({
-    uniforms: { backdrop: { value: this.saved.texture }, keep: { value: .8 } },
+    uniforms: { backdrop: { value: this.saved.texture }, keep: { value: .8 },after:{value:this.saved.texture},tint:{value:new THREE.Color(0xffffff)},gain:{value:1},graded:{value:false} },
     vertexShader: `attribute vec3 position; varying vec2 vUv;
       void main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader: `precision highp float; uniform sampler2D backdrop; uniform float keep; varying vec2 vUv;
-      void main(){gl_FragColor=vec4(texture2D(backdrop,vUv).rgb,keep);}`,
+    fragmentShader: `precision highp float; uniform sampler2D backdrop; uniform float keep; uniform sampler2D after;uniform vec3 tint;uniform float gain;uniform bool graded; varying vec2 vUv;
+      void main(){vec3 base=texture2D(backdrop,vUv).rgb;vec3 delta=texture2D(after,vUv).rgb-base;gl_FragColor=graded?vec4(base+delta*tint*gain,1.):vec4(base,keep);}`,
     transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
     blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -56,6 +56,10 @@ export class SpellBackdrop {
   blend(renderer: THREE.WebGLRenderer, camera: THREE.Camera, keep: number) {
     this.material.uniforms.keep.value = keep;
     renderer.renderBufferDirect(camera,this.scene,this.geometry,this.material,this.quad,null);
+  }
+  grade(renderer:THREE.WebGLRenderer,camera:THREE.Camera,after:SpellBackdrop,tint:THREE.Color,gain:number){
+    const u=this.material.uniforms;u.after.value=after.saved.texture;u.tint.value.copy(tint);u.gain.value=gain;u.graded.value=true;
+    try{renderer.renderBufferDirect(camera,this.scene,this.geometry,this.material,this.quad,null);}finally{u.graded.value=false;}
   }
   dispose() {this.saved.dispose();this.material.dispose();this.geometry.dispose();}
 }
