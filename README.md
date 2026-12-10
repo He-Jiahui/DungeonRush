@@ -4,9 +4,7 @@ A playable, browser-based, third-person **timed dungeon-run action game**. Pick 
 **Depth** into a dungeon instance, pull trash packs, hold locked wave arenas, beat a mini-boss and a three-phase final
 boss before the clock runs out — then spend loot, shards and talent points and go deeper.
 
-Built with **three.js + TypeScript + esbuild**. Combat pairs procedural geometry and shaders with selected MIT casting and hit effects.
-Short earshot samples play through WebAudio alongside synthesized effects and music (see NOTICE). All names, prose, encounters and UI are original;
-only design *methods* are borrowed from the timed-instanced-dungeon and action-RPG genres.
+DungeonRush runs on **Three.js r180, TypeScript and esbuild**. Grey Wolf Contract supplies the main render pipeline, shoulder camera, procedural Web Audio engine and native scene builders. DungeonRush runs the class builds, combat rules and timed encounters. Seven spell projects supply the 56 native effects used by the combat renderer. [Grey Wolf source manifest](assets/greywolf/source-manifest.json) · [Spell bindings and verification](scripts/reference-fx/README.md)
 
 ## Run it
 
@@ -64,7 +62,7 @@ Hold a ground-targeted skill to preview its footprint and release to confirm. A 
 
 - **Seal & Depth.** A run is a dungeon at a Seal Depth. Each depth multiplies enemy health and damage; **affixes**
   (run modifiers) join at depth 3, 6 and 10. You may start any depth up to your current Seal Depth.
-- **The clock.** Each dungeon has a time limit (8:30 / 9:00). It starts when the party leaves the first room or enters combat.
+- **The clock.** The sortie card shows the selected dungeon's time limit. The clock starts when the party leaves the first room or enters combat.
   Finish in time to deepen your Seal: **+1**, **+2** with ≥ 20% of the clock left, **+3** with ≥ 40% left.
   Overtime still completes the dungeon (reduced rewards, no Seal upgrade).
 - **Deaths.** Every party-member death costs **10 s** and counts toward the **death limit** (13 / 10 / 8 for Party and 8 / 6 / 5 for Solo
@@ -131,6 +129,17 @@ There is **no networked multiplayer**; co-op is with AI companions (see Known ga
   Settings → Reset progress wipes it.
 
 ### Dungeons
+
+The Sortie screen and the LAN lobby offer the six original routes and 17 source dungeons. Choose a depth and specialization before entering. Empty party seats are filled by companions.
+
+| Source | Selectable dungeons |
+|---|---|
+| Grey Wolf Contract | Training Courtyard, Wasteland Outpost, Sunken Bell Mine and the 2×2, 3×3, 4×4 and 5×5 Goblin Caves |
+| Grey Wolf Contract, Lampbearer theme | Huangquan Ferry and Hall of Yanluo |
+| Standalone worlds | Stonehenge Solstice, LanternTown, The Golden Line and Unsung Vale |
+| Combat stages | Moonlit Night Watch, Runic Casting Court, Elemental Bending Yard and Candlelit Ritual Circle |
+
+In Wasteland Outpost, recover the relic in the keep and defeat its guards to open the route to the south gate. Taking the relic while a guard lives earns one charge. Keep it for an interrupt and stagger against the guardian, or spend it on field aid for injured teammates. The briefing gives the objective and payoff for each map. Golden Line uses WebGPU for the original moving train and scenery.
 
 | Dungeon | Trash | Mini-boss | Final boss |
 |---|---|---|---|
@@ -271,15 +280,14 @@ design/plan.md  design intent and rules                 tests/     node:test sui
   dealers (founding and new), and the solo Mage is the weakest of them on Emberfall.
 - Items are wearable by seat, so a class perk can end up on the other class of that seat, where it is inert (the gear
   screen marks it).
-- Three dungeons. Gamepad support is untested. Desktop only (no touch controls).
+- The desktop controls support keyboard, mouse and gamepad. Gamepad bindings have been tested with simulated input.
 
 ## Method references and licences
 
 The three roads and the sealed dungeons use scenery adapted from `StarKnightt/golden-line`,
 `MeltTheManual/stonehenge-solstice`, `zalo/LanternTown`, and `Leonxlnx/unsung-vale`. The playable renderer uses
 local meshes, source-authored shaders and offline bakes; it never contacts the upstream demos. See `NOTICE` §4
-and `LICENSES` for exact sources, revisions and rights. Sky-islands, rainy-night-webgpu, the local reference game
-and general raid and action-RPG designs remain methods only.
+and `LICENSES` for exact sources, revisions and rights. The independent source dungeons load the shipped geometry, textures and original scene code for their selected map.
 
 For the original implementation of Moonwake Citadel, the four added classes and the three ranged damage classes, only those repositories' READMEs, design notes and source comment headers were read, for
 methods: building architecture from a small parametric kit at three scales of detail, far silhouettes and fog that keep
@@ -288,8 +296,7 @@ an ability as arm → wind-up → release → travel → impact → decay with a
 The instance's spatial language (wings, courtyards, overlooks, staged boss rooms) follows how instanced dungeons and raids
 are laid out in the genre in general; no map, room, name or encounter of any game was reproduced.
 
-The combat renderer now uses portions of `LinearAbiltyCastingThreeJS` and `SamuraiThirdPersonTemplateThreeJS`.
-The audio bank uses one-shots generated with earshot. `NOTICE` section 5 records the source revisions and licenses.
+The combat renderer instantiates the original spell programs and models in response to authoritative cast events. Grey Wolf's sound engine handles listener position, sound effects and music. `NOTICE` records the origins of these assets and of the earlier earshot samples included in the package.
 
 The project was built with the project-local agent skills under `.claude/skills/` —
 `gamedev-skills/awesome-gamedev-agent-skills` and `nexu-io/opengame` (both Apache-2.0). See `NOTICE` and `LICENSES/`.
@@ -303,4 +310,4 @@ The Burgrave’s Toll adds three roads to the Play screen after Moonwake Citadel
 
 Watch the wind and leave the marked herd lane on the Steppe. Stand by a dark lamp to relight it in Tallowgate. On the Crags, draw the Wayworn onto silver ground and bring a warded opponent across the chalk-and-ink seam. Weather, terrain, architecture and the three music arrangements are generated locally. With language set to Automatic, a Simplified Chinese browser opens the game in Simplified Chinese. Traditional Chinese browsers use English. An explicit choice in Settings takes priority. Simplified Chinese remains a preview.
 
-The **Sortie** tab shows the selected specialization portrait and six illustrated routes. Open **Class Skills** for the active ultimate, or **Folio → Places** for encountered creature portraits. **Settings → Field Folio** can reveal all entries. See `assets/astra-runtime/README.md` for the source archive, web editions and packaging details.
+The **Sortie** tab shows the selected specialization portrait and the dungeon list. Open **Class Skills** for the active ultimate, or **Folio → Places** for encountered creature portraits. **Settings → Field Folio** can reveal all entries. See `assets/astra-runtime/README.md` for the source archive, web editions and packaging details.
