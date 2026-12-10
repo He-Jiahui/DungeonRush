@@ -41,8 +41,45 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "rog.double"
+        "type": "branch",
+        "subject": "target",
+        "condition": {
+          "kind": "any",
+          "conditions": [
+            {
+              "kind": "flag",
+              "flag": "stunned"
+            },
+            {
+              "kind": "status",
+              "status": "st.sundered"
+            }
+          ]
+        },
+        "then": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.45
+            },
+            "criticalPower": true,
+            "canCrit": false
+          }
+        ],
+        "otherwise": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.45
+            }
+          }
+        ]
       }
     }
   ],

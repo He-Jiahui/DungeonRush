@@ -62,6 +62,10 @@ const maneuverBehaviors=new Map([['rog.settle','rogue.cutthroat'],['rog.behind',
   ['mask.redClaw','hollowmask.thornfang'],['mask.toss','hollowmask.thornfang']]);
 for(const [behavior,spec] of maneuverBehaviors)migrations.set(behavior,spec);
 for(const behavior of ['mw.call','mw.summon','e.selfDestruct'])migrations.set(behavior,'');
+const hitBehaviors=new Map([['dps.brand','dps.gloamedge'],['dps.discharge','dps.stormtread'],
+  ['priest.drain','priest.dirgecaller'],['rog.double','rogue.cutthroat'],['mask.bite','hollowmask.thornfang'],
+  ['pal.gv.execute','paladin.gavel'],['snare.breath','snarewright.farshot'],['snare.chop','snarewright.wayfarer']]);
+for(const [behavior,spec] of hitBehaviors)migrations.set(behavior,spec);
 function run(m,id,spec,variant,behavior){
   const shelter=behavior==='boss.bellwarden.shelter';
   const rearWall=variant===2 && (behavior==='rog.arrive'||behavior==='rog.behind');
@@ -75,7 +79,7 @@ function run(m,id,spec,variant,behavior){
     ability.recovery=before.recovery;
     delete ability.motion;
   }
-  const gearBuild=(wardBehaviors.has(behavior)||behavior==='rog.septic'||behavior==='dps.recall'||behavior==='mage.spendHeat'||behavior==='priest.mend_lowest'||behavior==='gale.mend') && variant===1?{set:spec+'.set',bind:true,pure:true,specials:[]}:undefined;
+  const gearBuild=(wardBehaviors.has(behavior)||behavior==='rog.septic'||behavior==='dps.recall'||behavior==='mage.spendHeat'||behavior==='priest.mend_lowest'||behavior==='gale.mend'||behavior==='priest.drain'||behavior==='pal.gv.execute') && variant===1?{set:spec+'.set',bind:true,pure:true,specials:[]}:undefined;
   if(gearBuild)m.bindAbility(ability,gearBuild);
   const party=Array.from({length:3},(_,i)=>{
     const abilities=[ability];
@@ -121,6 +125,30 @@ function run(m,id,spec,variant,behavior){
   }
   if(variant===1)caster.tags.push('mask.secondSkin');
   caster.resource=caster.stats.maxResource=500;
+  if(hitBehaviors.has(behavior)){
+    for(const stats of [caster.baseStats,caster.stats])Object.assign(stats,{crit:variant===1?1:0,resourceRegen:0});
+    caster.resource=80;
+    enemy.hp=enemy.baseStats.maxHp=enemy.stats.maxHp=5000;
+    const status={'dps.discharge':'st.dps.momentum','snare.breath':'st.snare.steady','mask.bite':'st.mask.frenzy'}[behavior];
+    if(status && variant)world.applyStatus(caster,status,{srcId:caster.id,stacks:variant+1});
+    if(behavior==='snare.chop' && variant)world.applyStatus(enemy,'st.snare.toxin',{srcId:caster.id,stacks:variant});
+    if(behavior==='mask.bite' && variant===1)world.applyStatus(caster,'st.mask.stalk',{srcId:caster.id});
+    if(behavior==='rog.double' && variant)world.applyStatus(enemy,'st.sundered',{srcId:caster.id});
+    if(behavior==='pal.gv.execute')enemy.hp=enemy.stats.maxHp*[.30,.30,.24][variant];
+    if(['pal.gv.execute','snare.chop','snare.breath','mask.bite','dps.discharge'].includes(behavior) && variant)
+      world.applyStatus(enemy,'st.marked',{srcId:party[1].id});
+    if(behavior==='dps.brand' && variant===2)world.applyStatus(enemy,'st.pal.rampart',{srcId:enemy.id});
+    if(behavior==='priest.drain'){
+      caster.hp=1;
+      for(const x of [15,17]){
+        const other=world.spawnEnemy('mob.ember.thrall',{x,z:18});
+        other.brain=null;other.hp=other.baseStats.maxHp=other.stats.maxHp=5000;
+        if(x===17)world.addShield(other,5000,12,other.id);
+      }
+      if(variant)world.applyStatus(caster,'st.priest.verses',{srcId:caster.id,stacks:3});
+      if(variant===2)world.addShield(enemy,5000,12,enemy.id);
+    }
+  }
   const chosen=[];
   if(targetedBehaviors.has(behavior)){
     for(const [x,z] of [[16,17.2],[16,20],[23,18],[37,18]]){
@@ -311,6 +339,9 @@ function run(m,id,spec,variant,behavior){
   const longCast=id.startsWith('boss.') || behavior==='mage.whiteout' || periodicBehaviors.has(behavior) || behavior==='mech.wash' || behavior==='mech.chase';
   const ticks=behavior==='heal.lamp'?740:longCast?600:240;
   for(let i=0;i<ticks;i++){
+    if(behavior==='priest.drain' && caster.action?.phase==='channel' && i<90 && !world.hasStatus(caster,'st.priest.verses'))
+      world.applyStatus(caster,'st.priest.verses',{srcId:caster.id,stacks:3});
+    if(behavior==='priest.drain' && variant===2 && i===100)assert.ok(world.interrupt(caster,{force:true}));
     if(behavior==='mage.whiteout'){
       if(variant===1 && i===98)world.teleport(enemy,{x:36,z:36});
       if(variant===1 && i===146)world.teleport(enemy,{x:16,z:18});
@@ -597,6 +628,28 @@ for(const m of [old,current]){
 }
 for(let variant=0;variant<3;variant++)assert.deepEqual(collectDebt(current,variant),collectDebt(old,variant));
 verified.push('rog.ct.debtor');
+// An enclosing cast can supply additional potency. Discharge replaces it,
+// while Held Breath carries it through projectile travel and the primer detonation.
+function scaledHits(m,id,multiplier){
+  const w=new m.World(m.makeTestLayout(40,40),242);
+  const a=m.getAbility(id), host=w.spawnPartyMember(m.makeTestMemberSpec('dps',{abilities:[a]}),{x:16,z:16});
+  const target=w.spawnEnemy('mob.ember.thrall',{x:16,z:18});
+  host.brain=target.brain=null;
+  host.baseStats.crit=host.stats.crit=0;
+  target.hp=target.baseStats.maxHp=target.stats.maxHp=5000;
+  w.applyStatus(host,id==='snare.fs.breath'?'st.snare.steady':'st.dps.momentum',{srcId:host.id,stacks:3});
+  w.applyStatus(target,'st.marked',{srcId:host.id});
+  w.applyEffects(host,a.effects,{target,aimPoint:target.pos,yaw:0,abilityId:id,amountMult:multiplier});
+  for(let i=0;i<45;i++)w.step(m.SIM_DT);
+  return w.drainEvents().filter(e=>e.type==='damage' && e.abilityId===id).map(e=>e.amount);
+}
+for(const id of ['dps.st.discharge','snare.fs.breath']){
+  const base=scaledHits(current,id,1), scaled=scaledHits(current,id,1.75);
+  assert.equal(base.length,2,id+' needs a strike and a detonation');
+  assert.deepEqual(scaled,scaledHits(old,id,1.75));
+  if(id==='dps.st.discharge')assert.deepEqual(scaled,base);
+  else assert.ok(scaled[0]>base[0],id+' uses inherited potency on the arrow');
+}
 await mkdir('.cache/quality',{recursive:true});
 await writeFile('.cache/quality/skill-behavior-parity.json',JSON.stringify({seed:242,variants:3,
   timing:baselineWeaponWindows?'baseline weapon windows for effect comparison':'registered windows',verified},null,2));

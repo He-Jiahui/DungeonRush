@@ -52,6 +52,7 @@ function collectRoutes(def: AbilityDef, effects: readonly EffectDef[] = def.effe
         case 'zone': walk(e.onTick, delay + (e.delay ?? 0), perMetre, dash, shot, false); break;
         case 'dash': walk(e.onArrive, delay + e.duration, perMetre, true, shot, false); break;
         case 'damage': walk(e.onHit, delay, perMetre, dash, shot, false); break;
+        case 'damageResponse': walk(e.effects,delay,perMetre,dash,shot,certain);break;
         case 'chain': walk(e.effects,delay,perMetre,dash,shot,false); break;
         case 'selectEnemies': walk(e.effects,delay,perMetre,dash,shot,false);walk(e.firstEffects,delay,perMetre,dash,shot,false);break;
         case 'branch': {

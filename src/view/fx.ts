@@ -630,6 +630,21 @@ export class FxSystem {
         }
         break;
       }
+      case 'criticalRefund': {
+        if(ev.srcId===this.playerId)this.text('+'+Math.round(ev.amount),ev.srcId,ev.pos,TEXT_STYLES.callout,.34);
+        break;
+      }
+      case 'drainSettled': {
+        const end=this.chest(ev.srcId,ev.pos,V2);
+        const gain=this.d.settings().reduceFlash?.27:.80;
+        for(const target of ev.targets){
+          const start=this.chest(target.id,target.pos,V1);
+          this.nativeTimeline.drain(ev.srcId,start.x,start.y,start.z,gain);
+          this.beamLine(start.x,start.y,start.z,end.x,end.y,end.z,.13,C1.setHex(0xbc77e8).multiplyScalar(gain),.25);
+        }
+        if(ev.healed>0)this.nativeTimeline.support(end.x,end.y,end.z,0xc59ae7,.74,gain,true);
+        break;
+      }
       case 'statusProgress': {
         if(!hasStatusDef(ev.statusId) || getStatus(ev.statusId).surface!=='frozen')break;
         const actor=this.d.actors.get(ev.targetId);

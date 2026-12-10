@@ -171,7 +171,8 @@ export function detonates(def: AbilityDef, primers: readonly string[], overcharg
       }
       if (e.type === 'detonate') return !e.primers || e.primers.some((p) => primers.includes(p));
       if(e.type==='branch')return walk(e.then)||walk(e.otherwise);
-      if(e.type==='withStacks' || e.type==='chain')return walk(e.effects);
+      if(e.type==='withStacks')return walk(e.effects)||walk(e.otherwise);
+      if(e.type==='damageResponse'||e.type==='chain')return walk(e.effects);
       if(e.type==='selectEnemies')return walk(e.effects)||walk(e.firstEffects);
       return (
         ('onHit' in e && walk(e.onHit)) ||

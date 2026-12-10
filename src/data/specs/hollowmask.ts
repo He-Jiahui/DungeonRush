@@ -35,6 +35,8 @@ const support={
     effects:[{type:'extendStatus',statuses:[bloom],seconds:1,capAtDuration:true}]},
 } satisfies Record<string,EffectDef>;
 const buildFrenzy:EffectDef={type:'status',status:frenzy,affects:'self',baseSnapshot:true};
+const bite=(criticalPower:boolean):EffectDef=>({type:'withStacks',subject:'caster',status:frenzy,effects:[
+  {type:'damage',shape:target,amount:{power:1.3},stackPower:{perStack:.13},criticalPower},detonate(100)]});
 const redClaw=when('caster',{kind:'status',status:'st.mask.red'},[
   {type:'dash',distance:8,direction:'toTarget',duration:.18,through:true,iframes:false,requireTarget:true},buildFrenzy,
 ],[buildFrenzy]);
@@ -78,7 +80,7 @@ export const skills: AbilityDef[] = [
   skill("rm.petal", "Petalfall", "Recover health and plant Blooms on yourself and the nearest ally. 2 charges.",
     ["single_heal"], "none", 0, 8, 0, [{type:'heal',affects:'self',shape:target,amount:{casterMaxHpPct:.08}},self(bloom),support['mask.petal']], dodge),
   skill("tf.snap", "Gullet Snap", "Bite harder with each Frenzy stack and detonate primers. Costs 30 Resin.",
-    ["single_damage"], "enemy", 3, 6, -30, [script('mask.bite')], {tags:['heavy','melee']}),
+    ["single_damage"], "enemy", 3, 6, -30, [{type:'withStacks',subject:'caster',status:'st.mask.stalk',consume:'before',minimum:1,effects:[bite(true)],otherwise:[bite(false)]}], {tags:['heavy','melee']}),
   skill("tf.ult", "Red Moon Hunt", "Fill Frenzy and leap with your claws under the red moon.",
     ["empower", "mobility"], "none", 8, 60, 0, [self('st.mask.red'),{type:'status',status:frenzy,affects:'self',stacks:5,duration:8}], {tags:['ultimate']}),
   skill("tf.leap", "Fen Leap", "Leap through danger and strike nearby foes on landing. 2 charges.",

@@ -28,8 +28,34 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "pal.gv.execute"
+        "type": "branch",
+        "subject": "target",
+        "condition": {
+          "kind": "healthBelow",
+          "fraction": 0.25
+        },
+        "then": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.6900000000000002
+            }
+          }
+        ],
+        "otherwise": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.3
+            }
+          }
+        ]
       }
     },
     {

@@ -31,8 +31,13 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "priest.prepareRequiem"
+        "type": "withStacks",
+        "subject": "caster",
+        "status": "st.priest.verses",
+        "effects": [],
+        "snapshot": "save",
+        "minimum": 3,
+        "consume": "before"
       }
     },
     {
@@ -40,8 +45,44 @@
       "phase": "pulse",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "priest.drain"
+        "type": "damageResponse",
+        "effects": [
+          {
+            "type": "withStacks",
+            "subject": "caster",
+            "status": "st.priest.verses",
+            "effects": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "circle",
+                  "radius": 4,
+                  "at": "target"
+                },
+                "amount": {
+                  "power": 0.5
+                }
+              }
+            ],
+            "snapshot": "read",
+            "minimum": 3,
+            "otherwise": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.5
+                }
+              }
+            ]
+          }
+        ],
+        "response": {
+          "kind": "drain",
+          "fraction": 0.3
+        }
       }
     }
   ],

@@ -34,6 +34,7 @@ export class ReferenceTimeline {
   private readonly farDepth=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);
   private readonly charges=new Map<number,{caster:number;handle:Burst;height:number}>();
   private readonly flights=new Map<number,{handle:Burst;height:number}>();
+  private readonly returns=new Map<Burst,{caster:number;x:number;y:number;z:number}>();
   constructor(parent:THREE.Object3D,private ground:GroundFn) {
     this.recallBlades=new RecallBlades(parent);
     this.frozen=new FrozenCrystals(parent);
@@ -122,6 +123,11 @@ export class ReferenceTimeline {
     this.burst('contact',x,y+.55,z,modes[school],color,.35,radius*1.25,.46,gain,.72);
     this.surface('residue',x,z,surfaces[school],color,radius*1.65,.85,gain);
   }
+  drain(caster:number,x:number,y:number,z:number,gain:number){
+    this.burst('pulse',x,y,z,BurstMode.AIR,0xb57ce8,1.32,.14,.40,gain,.9);
+    const orb=this.burst('travel',x,y,z,BurstMode.STORM,0xdb9dff,.24,.31,.30,gain);
+    this.returns.set(orb,{caster,x,y,z});
+  }
   freezing(x:number,y:number,z:number,radius:number,gain:number,applied:boolean){
     const ice=0x94ddff;
     this.burst('pulse',x,y,z,BurstMode.FROST,ice,applied?radius*1.9:radius,applied?radius:.12,.35,gain,applied?1.25:.72);
@@ -165,9 +171,19 @@ export class ReferenceTimeline {
       handle.mesh.position.set(p.pos.x,this.ground(p.pos.x,p.pos.z)+height,p.pos.z);
       handle.age=Math.min(handle.life*.48,handle.age);
     }
+    for(const [orb,start] of this.returns){
+      const caster=actors.get(start.caster);
+      if(!caster)orb.age=orb.life;
+      else{
+        const t=Math.min(1,(orb.age+dt)/orb.life);
+        orb.mesh.position.set(start.x+(caster.x-start.x)*t,
+          start.y+(caster.chestY()-start.y)*t+.45*Math.sin(Math.PI*t),start.z+(caster.z-start.z)*t);
+      }
+      if(orb.age+dt>=orb.life)this.returns.delete(orb);
+    }
     this.bursts.update(dt);this.decals.update(dt);
   }
-  reset(){this.frozen.clear();this.recallBlades.clear();this.charges.clear();this.flights.clear();this.bursts.clear();this.decals.clear();}
+  reset(){this.frozen.clear();this.recallBlades.clear();this.charges.clear();this.flights.clear();this.returns.clear();this.bursts.clear();this.decals.clear();}
   dispose(){this.reset();this.frozen.dispose();this.recallBlades.dispose();this.bursts.dispose();this.decals.dispose();this.farDepth.dispose();}
 }
 const upColor=new THREE.Color(0xfff0d4);

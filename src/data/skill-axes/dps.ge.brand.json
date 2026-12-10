@@ -27,8 +27,29 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "dps.brand"
+        "type": "damageResponse",
+        "effects": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.7
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.marked",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ],
+        "response": {
+          "kind": "resourceOnCrit",
+          "amount": 15
+        }
       }
     }
   ],

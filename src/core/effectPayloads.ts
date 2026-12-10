@@ -8,7 +8,8 @@ export function effectPayloads(list: readonly EffectDef[], out: EffectDef[] = []
       if (e.type === 'periodic' && e.tick.type !== 'selfHot') effectPayloads([e.tick],out);
       if (e.type === 'partyZones') effectPayloads([e.zone],out);
       if (e.type === 'followers') effectPayloads([e.ifEmpty],out);
-      if (e.type === 'selectParty' || e.type === 'chain' || e.type==='withStacks') effectPayloads(e.effects,out);
+      if (e.type === 'selectParty' || e.type === 'chain' || e.type==='withStacks' || e.type==='damageResponse') effectPayloads(e.effects,out);
+      if(e.type==='withStacks' && e.otherwise)effectPayloads(e.otherwise,out);
       if(e.type==='selectEnemies'){
         effectPayloads(e.effects,out);
         if(e.firstEffects)effectPayloads(e.firstEffects,out);

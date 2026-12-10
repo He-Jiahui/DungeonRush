@@ -179,15 +179,16 @@ function build(): Map<string, Preset> {
   add(P('hit.crit', 'sfx', { layers: [tone('sine', 2400, 0.3, env(0.001, 0.12), { f1: 2300, fm: { ratio: 4, index: 0.5 } }), noise('highpass', 7000, 0.3, env(0.001, 0.05))] }, 0.06, HIGH));
   add(P('hit.kill', 'sfx', { layers: [tone('sine', 125, 0.75, env(0.002, 0.2), { f1: 40 }), noise('lowpass', 2200, 0.45, env(0.002, 0.15), { f1: 200 }), tone('triangle', 660, 0.16, env(0.002, 0.12), { f1: 330, at: 0.02 })] }, 0.07, NORMAL));
   add(P('hit.absorb', 'sfx', { layers: [tone('sine', 1250, 0.28, env(0.001, 0.16), { fm: { ratio: 1.41, index: 0.8, decay: 0.1 } }), noise('highpass', 4200, 0.25, env(0.001, 0.035))] }, 0.07, NORMAL));
-  add(P('shield.gain','sfx',{layers:[tone('sine',440,.18,env(.012,.21),{f1:660})]},.08,NORMAL));
+  add(P('shield.gain','sfx',{layers:[tone('sine',440,.18,env(.012,.21),{f1:660}),tone('sine',880,.075,env(.018,.14),{at:.035})]},.08,NORMAL));
   add(P('shield.break','sfx',{layers:[noise('highpass',2800,.35,env(.002,.14)),tone('triangle',870,.21,env(.002,.24),{f1:330})]},.08,NORMAL));
-  add(P('shield.expire','sfx',{layers:[noise('lowpass',900,.13,env(.04,.16))]},.09,LOW));
-  add(P('shield.dispel','sfx',{layers:[tone('sine',710,.21,env(.008,.18),{f1:210})]},.08,NORMAL));
+  add(P('shield.expire','sfx',{layers:[noise('lowpass',900,.13,env(.04,.16)),tone('sine',330,.055,env(.035,.14),{f1:230})]},.09,LOW));
+  add(P('shield.dispel','sfx',{layers:[tone('sine',710,.21,env(.008,.18),{f1:210}),noise('highpass',2150,.10,env(.002,.045))]},.08,NORMAL));
   add(P('status.freeze','sfx',{layers:[noise('highpass',2800,.24,env(.002,.12)),tone('triangle',1060,.15,env(.002,.16),{f1:520})]},.08,NORMAL));
-  add(P('status.spread','sfx',{layers:[tone('triangle',460,.18,env(.004,.12),{f1:720})]},.07,NORMAL));
+  add(P('drain.return','sfx',{layers:[tone('sine',450,.18,env(.006,.15),{f1:230}),tone('sine',215,.09,env(.02,.11),{at:.05})]},.08,NORMAL));
+  add(P('status.spread','sfx',{layers:[tone('triangle',460,.18,env(.004,.12),{f1:720}),tone('sine',920,.065,env(.009,.08),{at:.035})]},.07,NORMAL));
   add(P('field.blast','sfx',{layers:[noise('lowpass',1200,.44,env(.003,.24)),tone('sine',124,.6,env(.002,.26),{f1:42})]},.08,HIGH));
   add(P('wave.toll','sfx',{layers:[tone('sine',180,.32,env(.003,.45)),tone('triangle',346,.18,env(.003,.27))]},.08,NORMAL));
-  add(P('wave.rope','sfx',{layers:[noise('bandpass',540,.24,env(.01,.19))]},.08,NORMAL));
+  add(P('wave.rope','sfx',{layers:[noise('bandpass',540,.24,env(.01,.19)),tone('triangle',175,.10,env(.005,.11),{f1:125})]},.08,NORMAL));
   add(P('hurt.player', 'sfx', hurtRecipe(false), 0.075, HIGH, 0.04));
   add(P('hurt.player.heavy', 'sfx', hurtRecipe(true), 0.1, CRITICAL, 0.03));
 

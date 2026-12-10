@@ -27,8 +27,52 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "snare.breath"
+        "type": "withStacks",
+        "subject": "caster",
+        "status": "st.snare.steady",
+        "effects": [
+          {
+            "type": "projectile",
+            "speed": 44,
+            "range": 30,
+            "radius": 0.38,
+            "visual": "arrow",
+            "onHit": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 2.4
+                },
+                "onHit": [
+                  {
+                    "type": "detonate",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "refund": 0,
+                    "bonus": [
+                      {
+                        "type": "damage",
+                        "shape": {
+                          "kind": "target"
+                        },
+                        "amount": {
+                          "power": 1.4
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "potency": {
+          "perStack": 0.1
+        }
       }
     }
   ],

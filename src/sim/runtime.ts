@@ -33,6 +33,7 @@ export interface ShieldInstance {
 
 /** Held by delayed deliveries even after the actor starts another action. */
 export interface CastTrace {
+  stackSnapshot?:Record<string,number>;
   key?: string;
   id: number;
   contacted: boolean;
@@ -40,6 +41,8 @@ export interface CastTrace {
 
 /** per-entity simulation state that is not part of the shared Entity contract */
 export interface EntityRuntime {
+  /** Direct effect evaluations without a running action. */
+  stackSnapshot?:Record<string,number>;
   hitSequences?:WeakMap<Entity,Map<string,{hits:number;last:number}>>;
   cast?: CastTrace;
   fixedPlacement?: boolean;

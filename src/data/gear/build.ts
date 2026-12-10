@@ -32,7 +32,9 @@ export function bindAbility(a:AbilityDef,b:PowerBuild){if(!b.bind||!b.set)return
  case 'tank.breaker.set':length('tank.br.arc3','st.sundered',4);fin('tank.br.split',e=>{if('shape'in e&&e.shape?.kind==='line')e.shape.length*=1.4;});break;
  case 'tank.warcaller.set':fin('tank.wc.strike3',e=>{if(e.type==='status'&&e.status==='st.tank.rally'){e.duration=6;if(e.shape?.kind==='circle')e.shape.radius=10;}});break;
  case 'paladin.bastion.set':fin('pal.step',e=>{if(e.type==='status'&&e.status==='st.pal.guard')e.stacks=(e.stacks??1)+1;});break;
- case 'paladin.gavel.set':length('pal.gv.stroke3','st.marked',4);break;
+ case 'paladin.gavel.set':
+   length('pal.gv.stroke3','st.marked',4);
+   fin('pal.gv.sentence',e=>{if(e.type==='branch' && e.condition.kind==='healthBelow')e.condition.fraction=.35;});break;
  case 'paladin.sanctum.set':
    if(['pal.sc.mend1','pal.sc.mend2','pal.sc.mend3'].includes(a.id))walk(a.effects,e=>{
      if(e.type==='selectParty' && e.select.kind==='lowestHealth')e.select.range=13;
@@ -68,7 +70,9 @@ export function bindAbility(a:AbilityDef,b:PowerBuild){if(!b.bind||!b.set)return
    }
  });break;
  case 'priest.votary.set':onHit('priest.vo.flick3',status('st.marked'));break;
- case 'priest.dirgecaller.set':onHit('priest.dc.note3',status('st.gear.undertone'));if(a.id==='priest.dc.note3')a.effects.push({type:'gauge',spec:'priest.dirgecaller',status:'st.priest.verses'});break;
+ case 'priest.dirgecaller.set':
+   if(a.id==='priest.dc.requiem')for(const e of a.channelEffects??[])if(e.type==='damageResponse' && e.response.kind==='drain')e.response.fraction=.4;
+   onHit('priest.dc.note3',status('st.gear.undertone'));if(a.id==='priest.dc.note3')a.effects.push({type:'gauge',spec:'priest.dirgecaller',status:'st.priest.verses'});break;
  case 'ashbinder.fiendleash.set':gain('ash.flick3',4);onHit('ash.flick3',status('st.ignited'));break;
  case 'ashbinder.slowburn.set':fin('ash.sb.flick3',e=>{if(e.type==='status'&&e.status==='st.ash.smoulder')e.stacks=2;});break;
  case 'ashbinder.kilnburst.set':length('ash.kb.shot3','st.ignited',3);if(a.id==='ash.kb.crucible')a.range+=4;break;

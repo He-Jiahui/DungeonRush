@@ -15,14 +15,15 @@ const knife=(power:number,count=1,onHit:EffectDef[]=[]):EffectDef=>({type:'proje
 const builderChain=(prefix:string,names:string[],ranged:boolean)=>names.map((name,i)=>ability(prefix+(i+1),name,ranged?'Throw a sigil knife and generate Verve.':'Sweep the arc and generate Verve.',ranged?['single_damage']:['aoe_damage'],'direction',ranged?16:3.4,0,i===2?8:4,ranged?[knife([20,22,20][i],i===2?3:1,i===2?[mark]:[])]:[damage([18,20,36][i],arc,i===2?[shock]:[])],{tags:['basic',ranged?'ranged':'melee'],castTime:.1,comboWindow:.9,comboNext:i<2?'dps.'+prefix+(i+2):undefined}));
 export const bladeSkills:AbilityDef[]=[
  ...builderChain('st.arc',['Arc Cut','Counter Arc','Storm Gash'],false),...builderChain('kc.flick',['Flick Knife','Second Flick','Fanned Sigils'],true),
- ability('st.discharge','Discharge','Spend Momentum to strike nearby foes and detonate primers.',['aoe_damage'],'none',5,6,-25,[script('dps.discharge')]),
+ ability('st.discharge','Discharge','Spend Momentum to strike nearby foes and detonate primers.',['aoe_damage'],'none',5,6,-25,[{type:'withStacks',subject:'caster',status:'st.dps.momentum',consume:'before',potency:{perStack:.15,replace:true},
+   effects:[damage(60,circle(5),[detonate(90)])]}]),
  ability('st.ult','Tempest Circuit','Race between nearby enemies, Shock them and return to your starting point.',['aoe_damage','mobility'],'none',12,60,0,[],{tags:['ultimate'],channel:{duration:1.5,interval:.25},circuit:{radius:12,maxTargets:6},channelEffects:[damage(90),shock]}),
  ability('st.skip','Spark Skip','Blink forward and leave an exploding spark behind.',['mobility','aoe_damage'],'direction',6,5,0,[zone(circle(2.5),'self',0,1,[damage(25)],{delay:.5}),dash(6,'aim',true),momentum],dodge),
  ability('kc.recall','Recall Blades','Recall the sigils lodged in marked enemies and detonate their marks.',['aoe_damage'],'none',20,7,-25,[{type:'selectEnemies',select:{kind:'markedHostiles',status:'st.marked',range:20},
    effects:[damage(90),{type:'detonate',shape:target,primers:['mark'],bonus:[damage(100)],returnTrail:true}],refund:12}]),
  ability('kc.ult','Hundred Sigils','Repeated volleys strike and mark enemies around the target.',['aoe_damage'],'enemy',20,60,0,[],{tags:['ultimate'],channel:{duration:2,interval:.2},channelEffects:[damage(30,circle(3,'target'),[mark])]}),
  ability('kc.backflip','Backflip Toss','Flip backward and throw a knife at the nearest enemy.',['mobility'],'direction',6,6,0,[{type:'selectEnemies',select:{kind:'nearestHostile'},effects:[damage(30)]},dash(6,'back',true)],dodge),
- ability('ge.brand','Dusk Brand','Stab and mark the target. A critical hit refunds the cost.',['single_damage'],'enemy',3,8,-15,[script('dps.brand')]),
+ ability('ge.brand','Dusk Brand','Stab and mark the target. A critical hit refunds the cost.',['single_damage'],'enemy',3,8,-15,[{type:'damageResponse',effects:[damage(70),mark],response:{kind:'resourceOnCrit',amount:15}}]),
  ability('ge.return','Glint Return','Become untouchable and strike back against an attacker.',['damage_reduction','single_damage'],'none',0,14,0,[self('st.dps.glint')]),
  ability('ge.crossfall','Crossfall','Leap to a foe, strike nearby enemies and detonate their primers.',['mobility','aoe_damage'],'enemy',8,10,-25,[dash(8,'toTarget',false,[damage(100,circle(3),[detonate(80)])])]),
  ability('ge.vein','Open Vein','Cut the target and leave a stacking bleed.',['single_damage'],'enemy',3,9,-15,[damage(50),status('st.dps.openvein')]),

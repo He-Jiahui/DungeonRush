@@ -35,8 +35,58 @@
         "duration": 0.18,
         "onArrive": [
           {
-            "type": "custom",
-            "id": "snare.chop"
+            "type": "withStacks",
+            "status": "st.snare.toxin",
+            "effects": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.2
+                },
+                "stackPower": {
+                  "perStack": 0.24
+                }
+              },
+              {
+                "type": "detonate",
+                "shape": {
+                  "kind": "target"
+                },
+                "refund": 0,
+                "bonus": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 0.9
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "dash",
+                "distance": 4,
+                "direction": "back",
+                "through": true,
+                "iframes": false,
+                "duration": 0.18
+              }
+            ],
+            "otherwise": [
+              {
+                "type": "dash",
+                "distance": 4,
+                "direction": "back",
+                "through": true,
+                "iframes": false,
+                "duration": 0.18
+              }
+            ]
           }
         ]
       }

@@ -1,9 +1,10 @@
 import {callPack,summonChildren} from './gathering';
+import { CRIT_ZONE } from '../core/damage';
 import { effectKeys } from '../timeline/axis';
 import {scatter,selectedContext} from './skillPlacement';
 import { getCustomEffect, getStatus, hasStatusDef } from '../core/registry';
 import { clamp, DEG, pointInShape, TAU, vdist, yawOf, yawTo } from '../core/math';
-import type { Affects, CleanseEffect, EffectCtx, EffectDef, Entity, HealEffect, PeriodicEffect, SelectPartyEffect, ResolvedShape, School, Shape, Vec2 } from '../core/types';
+import type { Affects, CleanseEffect, EffectCtx, EffectDef, Entity, DamageResponseEffect, HealEffect, PeriodicEffect, SelectPartyEffect, ResolvedShape, School, Shape, Vec2 } from '../core/types';
 import { ST_TAUNTED, INTERRUPT_LOCKOUT } from './builtins';
 import { createProjectile, createZone } from './hazards';
 import { resolveShape } from './shapes';
@@ -125,7 +126,9 @@ export function runEffects(w: World, effects: readonly EffectDef[], ctx: EffectC
       const key=effectKeys.get(eff), parent=w.currentCast;
       if(key && parent && key!==parent.key){
         // Delayed projectiles retain the root event identity and share the cast's primary-contact flag.
-        const tagged={id:parent.id,key,get contacted(){return parent.contacted;},set contacted(value:boolean){parent.contacted=value;}};
+        const tagged={id:parent.id,key,
+          get contacted(){return parent.contacted;},set contacted(value:boolean){parent.contacted=value;},
+          get stackSnapshot(){return parent.stackSnapshot;},set stackSnapshot(value){parent.stackSnapshot=value;}};
         w.withCast(tagged,()=>applyEffect(w,eff,ctx,serial,taunted),w.currentPulseIndex());
       } else applyEffect(w, eff, ctx, serial, taunted);
     }
@@ -250,6 +253,33 @@ function partyRecipients(w:World,eff:SelectPartyEffect,ctx:EffectCtx):Entity[] {
   }
 }
 
+/** Observe synchronous settlement including redirected and echoed damage before conversions finish. */
+function respondToDamage(w:World,eff:DamageResponseEffect,ctx:EffectCtx):void {
+  const {caster,abilityId}=ctx, rule=eff.response, castId=w.currentCast?.id;
+  const targets=new Map<number,{id:number;pos:Vec2;amount:number}>();
+  let total=0;
+  const off=w.onEvent(event=>{
+    if(event.type!=='damage' || event.srcId!==caster.id || event.abilityId!==abilityId || event.castId!==castId)return;
+    if(rule.kind==='resourceOnCrit'){
+      if(!event.crit)return;
+      const before=caster.resource;
+      caster.resource=Math.min(caster.stats.maxResource,before+rule.amount);
+      if(caster.resource>before)w.emit({type:'criticalRefund',srcId:caster.id,targetId:event.targetId,abilityId,
+        amount:caster.resource-before,pos:{...caster.pos}});
+    }else if(event.amount>0){
+      total+=event.amount;
+      const previous=targets.get(event.targetId);
+      if(previous)previous.amount+=event.amount;
+      else targets.set(event.targetId,{id:event.targetId,pos:{...event.pos},amount:event.amount});
+    }
+  });
+  try{w.applyEffects(caster,eff.effects,ctx);}finally{off();}
+  if(rule.kind==='drain' && total>0){
+    const healed=w.heal(caster.id,caster,total*rule.fraction,{abilityId,canCrit:false});
+    w.emit({type:'drainSettled',srcId:caster.id,abilityId,pos:{...caster.pos},healed,targets:[...targets.values()]});
+  }
+}
+
 function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, taunted: Set<Entity>): void {
   if(eff.selectAt){const selected=selectedContext(w,ctx,eff.selectAt);if(!selected)return;ctx=selected;}
   const caster = ctx.caster;
@@ -271,8 +301,9 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       const school = eff.school ?? abilitySchool(ctx);
       if(eff.impactField==='blast' && hits.shape?.kind==='circle')
         w.emit({type:'blast',id:caster.id,abilityId:ctx.abilityId,pos:{...hits.center},radius:hits.shape.radius??0,school});
-      const scaling=eff.stackPower ? {...eff.amount,power:Math.max(eff.stackPower.minimumPower??0,
+      let scaling=eff.stackPower ? {...eff.amount,power:Math.max(eff.stackPower.minimumPower??0,
         (eff.amount.power??0)+(ctx.capturedStacks??0)*eff.stackPower.perStack)} : eff.amount;
+      if(eff.criticalPower)scaling={...scaling,power:(scaling.power??0)*CRIT_ZONE*(1+caster.stats.critBonus)};
       for (const t of hits.targets) {
         const amount = w.evalScaling(scaling, caster, t, school) * mult;
         const res = w.damageInternal(caster, t, amount, {
@@ -558,13 +589,23 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
         abilityId:ctx.abilityId,statusId:eff.status,hits,required:eff.count,applied,pos:{...target.pos}});
       return;
     }
+    case 'damageResponse':return respondToDamage(w,eff,ctx);
     case 'withStacks': {
       const subject=eff.subject==='caster'?caster:ctx.target;
-      if(!subject)return;
-      const stacks=w.getStatus(subject,eff.status)?.stacks??0;
-      if(stacks<(eff.minimum??0))return;
+      if(!subject){
+        if(eff.otherwise)runEffects(w,eff.otherwise,ctx,serial,taunted);
+        return;
+      }
+      const store=w.currentCast??w.rt(caster);
+      const stacks=eff.snapshot==='read' ? store.stackSnapshot?.[eff.status]??0 : w.getStatus(subject,eff.status)?.stacks??0;
+      if(eff.snapshot==='save')(store.stackSnapshot??={})[eff.status]=stacks;
+      if(stacks<(eff.minimum??0)){
+        if(eff.otherwise)runEffects(w,eff.otherwise,ctx,serial,taunted);
+        return;
+      }
       if(eff.consume==='before')w.removeStatus(subject,eff.status);
-      runEffects(w,eff.effects,{...ctx,capturedStacks:stacks},serial,taunted);
+      const amountMult=eff.potency?(eff.potency.replace?1:mult)*(1+eff.potency.perStack*stacks):mult;
+      runEffects(w,eff.effects,{...ctx,capturedStacks:stacks,amountMult},serial,taunted);
       if(eff.consume==='after')w.removeStatus(subject,eff.status);
       return;
     }

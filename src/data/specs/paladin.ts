@@ -32,7 +32,7 @@ const basics=(prefix:string,names:string[],amounts:number[],gains:number[],mend=
 export const palSpecAbilities:AbilityDef[]=[
  ...basics('gv.stroke',['Gavel Stroke','Cross Stroke','Closing Argument'],[20,22,40],[8,8,14]),
  ...basics('sc.mend',['Mending Stroke','Second Stroke','Benediction Blow'],[12,14,24],[3,3,6],true),
- ab('gv.sentence','Pass Sentence','Strike for 130% power, with 30% more below 25% health. Detonate primers for 110% power and refund 12 Fervor.',['single_damage'],'enemy',3,6,-30,[script('pal.gv.execute'),det(1.1,12)]),
+ ab('gv.sentence','Pass Sentence','Strike for 130% power, with 30% more below 25% health. Detonate primers for 110% power and refund 12 Fervor.',['single_damage'],'enemy',3,6,-30,[when('target',{kind:'healthBelow',fraction:.25},[damage(1.3*1.3)],[damage(1.3)]),det(1.1,12)]),
  ab('gv.ult','Court in Session','For 8 seconds gain haste and damage; Closing Argument drops a hammer.',['empower','aoe_damage'],'none',0,60,0,[self('st.pal.court')],{castTime:.4,tags:['ultimate']}),
  ab('gv.stride','Zealous Stride','Dash 6 metres; your next basic builds double Fervor.',['mobility'],'direction',6,6,0,[{type:'dash',distance:6,duration:.22,iframes:true},self('st.pal.zeal')],dodge),
  ab('sc.shutout','Shut Out','Bash for 40% power, Mark and interrupt for 3 seconds.',['interrupt'],'enemy',3,9,8,[damage(.4),kick(3),mark]),

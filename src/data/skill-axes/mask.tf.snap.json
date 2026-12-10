@@ -27,8 +27,90 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "mask.bite"
+        "type": "withStacks",
+        "subject": "caster",
+        "status": "st.mask.stalk",
+        "effects": [
+          {
+            "type": "withStacks",
+            "subject": "caster",
+            "status": "st.mask.frenzy",
+            "effects": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.3
+                },
+                "stackPower": {
+                  "perStack": 0.13
+                },
+                "criticalPower": true
+              },
+              {
+                "type": "detonate",
+                "shape": {
+                  "kind": "target"
+                },
+                "refund": 0,
+                "bonus": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "minimum": 1,
+        "consume": "before",
+        "otherwise": [
+          {
+            "type": "withStacks",
+            "subject": "caster",
+            "status": "st.mask.frenzy",
+            "effects": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.3
+                },
+                "stackPower": {
+                  "perStack": 0.13
+                }
+              },
+              {
+                "type": "detonate",
+                "shape": {
+                  "kind": "target"
+                },
+                "refund": 0,
+                "bonus": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 1
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     }
   ],

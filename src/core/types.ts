@@ -153,6 +153,8 @@ export interface DamageEffect extends EffectBase {
   type: 'damage';
   /** Added to the power coefficient for each stack captured by withStacks. */
   stackPower?:{perStack:number; minimumPower?:number};
+  /** Apply critical potency to the authored power coefficient, separately from the actual critical roll. */
+  criticalPower?:boolean;
   /** Hostile cast only: resolves on the warned seats, even through a dodge. */
   unavoidable?: 'marked' | 'party';
   shape: Shape;
@@ -439,6 +441,9 @@ export interface ConsecutiveHitsEffect extends EffectBase {
 /** Capture the subject's stacks once, including when the first blow kills the target. */
 export interface WithStacksEffect extends EffectBase {
   type:'withStacks';
+  snapshot?:'save'|'read';
+  potency?:{perStack:number; replace?:boolean};
+  otherwise?:EffectDef[];
   subject?:'caster'|'target';
   status:string;
   minimum?:number;
@@ -503,6 +508,11 @@ export interface NotchFinisherEffect extends EffectBase {
   fullRefund:{tag:string; units:number};
   record:string;
 }
+export interface DamageResponseEffect extends EffectBase {
+  type:'damageResponse';
+  effects:EffectDef[];
+  response:{kind:'resourceOnCrit';amount:number}|{kind:'drain';fraction:number};
+}
 export interface CoverEffect extends EffectBase {
   type:'grantCover';
   status:string;
@@ -529,7 +539,7 @@ export interface PeriodicEffect extends EffectBase {
 export type EffectDef =
   | ScatterEffect | CameraEffect | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect | RepositionEffect | NotchFinisherEffect | CallPackEffect | ReinforcementsEffect | (EffectBase & {type:'consumeCaster'});
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect | RepositionEffect | NotchFinisherEffect | DamageResponseEffect | CallPackEffect | ReinforcementsEffect | (EffectBase & {type:'consumeCaster'});
 
 /** context an effect list runs in */
 export interface EffectCtx {
@@ -1240,6 +1250,8 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | { type: 'interrupted'; id: number; abilityId: string; byId: number | null }
   | { type: 'staggered'; id: number; duration: number }
   | { type: 'statusApplied'; id: number; statusId: string; srcId: number | null; stacks: number; duration: number }
+  | {type:'drainSettled';srcId:number;abilityId?:string;pos:Vec2;healed:number;targets:{id:number;pos:Vec2;amount:number}[]}
+  | {type:'criticalRefund';srcId:number;targetId:number;abilityId?:string;amount:number;pos:Vec2}
   | { type:'statusExtended'; srcId:number; targetId:number; statusId:string; abilityId?:string; seconds:number; pos:Vec2; zoneId?:number }
   | { type:'statusProgress'; srcId:number; targetId:number; statusId:string; abilityId?:string; hits:number; required:number; applied:boolean; pos:Vec2 }
   | { type:'statusSpread'; srcId:number; fromId:number; targetId:number; statusId:string; abilityId?:string; stacks:number; from:Vec2; pos:Vec2 }
