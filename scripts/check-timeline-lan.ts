@@ -10,7 +10,7 @@ import { listDungeons } from '../src/run';
 import { newProfile } from '../src/meta/profile';
 import { summaryFromProfile } from '../src/meta/summary';
 import { getAbility } from '../src/core/registry';
-import type { Entity, IGameSession, ReplicatedEntity, SimEvent } from '../src/core/types';
+import type { Entity, IGameSession, ReplicatedEntity, RunOptions, SimEvent } from '../src/core/types';
 
 const profile=newProfile();
 const server=new WebSocketServer({host:'127.0.0.1',port:0});
@@ -28,41 +28,78 @@ for(let i=0;i<2;i++){
 
 function stage(session:IGameSession){
   const w=session.world,healer=session.player;
-  const tank=w.party().find(e=>e.partySeat==='tank')!;
+  const recipient=w.party().find(e=>e.partySeat==='tank')??healer;
+  const interrupt=recipient===healer?'heal.pw.refract':'tank.slam';
   const center=w.layout.rooms.find(r=>r.kind==='boss')!.center;
   for(const e of w.hostiles()) w.despawn(e.id);
   for(const [i,e] of w.party().entries()){
     e.brain=null;
     w.teleport(e,w.nearestWalkable({x:center.x+i*1.8,z:center.z},e.radius));
   }
-  const elite=w.spawnEnemy('mob.ember.crusher',w.nearestWalkable({x:tank.pos.x,z:tank.pos.z+1.9},.75),
+  const elite=w.spawnEnemy('mob.ember.crusher',w.nearestWalkable({x:recipient.pos.x,z:recipient.pos.z+1.9},.75),
     {abilities:['mech.006'],inCombat:true});
   elite.brain=null;
-  const hunter=w.spawnEnemy('mob.ember.crusher',w.nearestWalkable({x:tank.pos.x+4,z:tank.pos.z+2},.75),
+  const hunter=w.spawnEnemy('mob.ember.crusher',w.nearestWalkable({x:recipient.pos.x+4,z:recipient.pos.z+2},.75),
     {abilities:['mech.067','mech.093']});
   hunter.brain=null;
   // Explicit loadout for the scene; all effects, timings and targeting use the live definitions.
   function equip(e:Entity,id:string){
     if(!e.abilities.some(s=>s.def.id===id))e.abilities=[...e.abilities,{def:getAbility(id),charges:1,cooldownLeft:0,lockout:0}];
   }
-  equip(tank,'tank.slam');equip(healer,'heal.mend');equip(healer,'heal.ward');
-  tank.hp=Math.floor(tank.stats.maxHp*.6);
+  equip(recipient,interrupt);equip(healer,'heal.mend');equip(healer,'heal.ward');
+  recipient.hp=Math.floor(recipient.stats.maxHp*.6);
   const cast=(src:Entity,id:string,target:Entity)=>{
     src.resource=src.stats.maxResource;
     assert.ok(w.tryUseAbility(src,id,{targetId:target.id,point:{...target.pos},yaw:Math.atan2(target.pos.x-src.pos.x,target.pos.z-src.pos.z)}),id);
   };
-  return {healer,tank,elite,hunter,at(tick:number){
-    if(tick===0){ cast(elite,'mech.006',tank);cast(healer,'heal.mend',tank);cast(hunter,'mech.067',tank); }
-    if(tick===63)w.applyStatus(tank,'st.mech.fray',{srcId:hunter.id});
-    if(tick===72){w.applyStatus(tank,'st.mech.rot',{srcId:elite.id});cast(healer,'heal.ward',tank);}
-    if(tick===120)cast(hunter,'mech.093',tank);
-    if(tick===190)cast(tank,'tank.slam',elite);
+  return {healer,recipient,elite,hunter,at(tick:number){
+    if(tick===0){ cast(elite,'mech.006',recipient);cast(healer,'heal.mend',recipient);cast(hunter,'mech.067',recipient); }
+    if(tick===63)w.applyStatus(recipient,'st.mech.fray',{srcId:hunter.id});
+    if(tick===72){w.applyStatus(recipient,'st.mech.rot',{srcId:elite.id});cast(healer,'heal.ward',recipient);}
+    if(tick===120)cast(hunter,'mech.093',recipient);
+    if(tick===190)cast(recipient,interrupt,elite);
   }};
 }
 function vitals(e:ReplicatedEntity){
   return [e.id,e.alive,e.hp,e.shield,e.action,e.fixation??null,e.statuses.map(s=>[s.id,s.stacks,s.timeLeft])];
 }
 const relevant=new Set(['damage','heal','cleansed','statusApplied','statusRemoved','abilityStart','abilityRelease','abilityEnd','interrupted','abilityPulse','shieldChange','fixation']);
+function checkSettlements(events:SimEvent[]){
+  const pulses=events.filter(e=>e.type==='abilityPulse');
+  const channel=pulses.filter(e=>e.abilityId==='mech.006');
+  assert.equal(channel.length,1);
+  const [pulse]=channel;
+  assert.ok(pulse.castId && pulse.simTick!==undefined);
+  const hits=events.filter(e=>e.type==='damage' && e.castId===pulse.castId);
+  assert.ok(hits.length>0);
+  assert.ok(hits.every(e=>e.simTick===pulse.simTick && e.simTime===pulse.simTime));
+  assert.ok(events.some(e=>e.type==='interrupted' && e.castId===pulse.castId && e.simTick!>pulse.simTick!));
+  const washes=pulses.filter(e=>e.abilityId==='mech.067');
+  assert.equal(washes.length,1);
+  assert.ok(events.some(e=>e.type==='cleansed' && e.zoneId===washes[0].zoneId && e.simTick===washes[0].simTick));
+  assert.deepEqual(events.filter(e=>e.type==='fixation').map(e=>e.phase),['start','end']);
+  assert.ok(events.some(e=>e.type==='heal' && e.abilityId==='heal.mend' && e.amount>0));
+  assert.ok(events.some(e=>e.type==='shieldChange' && e.phase==='gain' && e.abilityId==='heal.ward'));
+  return pulse;
+}
+function runSolo(options:RunOptions,ticks:number){
+  const session=createSession({...options,partyMode:'solo'},profile);
+  assert.equal(session.world.party(true).length,1);
+  const sample=stage(session),settlements:SimEvent[]=[];
+  session.world.onEvent(event=>{
+    if(!relevant.has(event.type))return;
+    assert.equal(event.simTick,session.world.tick);
+    assert.equal(event.simTime,session.world.time);
+    settlements.push(event);
+  });
+  for(let i=0;i<ticks;i++){
+    sample.at(i);
+    session.step();
+  }
+  const pulse=checkSettlements(settlements);
+  assert.deepEqual(settlements.filter(e=>e.type==='damage' && e.castId===pulse.castId).map(e=>e.targetId),[session.playerId]);
+  return {members:1,pulseTick:pulse.simTick,settlements};
+}
 const rows=[];
 try{
   const maps=['dg.emberfall','dg.reliquary','dg.moonwake','dg.steppe','dg.tallowgate','dg.crags'];
@@ -75,7 +112,7 @@ try{
     // A second seat takes over the existing tank. Its build matches the single-player companion.
     host.drive('tank','player','Tank');
     const a=stage(local),b=stage(host.session),writer=new Writer();
-    const replicas=[b.healer,b.tank].map(e=>new NetSession(options,e.id,wireLayout(host.session.world.layout)));
+    const replicas=[b.healer,b.recipient].map(e=>new NetSession(options,e.id,wireLayout(host.session.world.layout)));
     local.world.drainEvents();host.session.world.drainEvents();
     const counts:Record<string,number>={};
     const settlements:SimEvent[]=[];
@@ -102,27 +139,18 @@ try{
         assert.equal(replica.world.tick,local.world.tick);
         const pool=(zones:typeof local.world.zones)=>zones.filter(z=>z.abilityId==='mech.067').map(z=>[z.id,z.shape,z.team]);
         assert.deepEqual(pool(replica.world.zones),pool(local.world.zones));
-        for(const e of [b.healer,b.tank,b.elite,b.hunter]){
+        for(const e of [b.healer,b.recipient,b.elite,b.hunter]){
           assert.deepEqual(vitals(replica.world.getEntity(e.id)!),parse(stringify(vitals(e))));
           assert.deepEqual(vitals(e),vitals(local.world.getEntity(e.id)!));
         }
       }));
       batch=[];packets++;
     }
-    const pulses=settlements.filter(e=>e.type==='abilityPulse');
-    assert.equal(pulses.filter(e=>e.abilityId==='mech.006').length,1);
-    const washes=pulses.filter(e=>e.abilityId==='mech.067');
-    assert.equal(washes.length,1);
-    assert.ok(settlements.some(e=>e.type==='cleansed' && e.zoneId===washes[0].zoneId && e.simTick===washes[0].simTick));
-    assert.deepEqual(settlements.filter(e=>e.type==='fixation').map(e=>e.phase),['start','end']);
-    assert.ok(counts.interrupted && counts.heal && counts.damage && counts.shieldChange);
-    const pulse=pulses.find(e=>e.abilityId==='mech.006');
-    assert.ok(pulse?.castId && pulse.simTick !== undefined);
-    const hits=settlements.filter(e=>e.type==='damage' && e.castId===pulse.castId);
-    assert.ok(hits.length>0);
-    assert.ok(hits.every(e=>e.simTick===pulse.simTick && e.simTime===pulse.simTime));
-    rows.push({dungeonId,seed:242,ticks,peers:replicas.length,packetsPerPeer:packets,counts,settlements});
-    console.log(dungeonId,packets,'snapshots, same local/host events and both seat replicas');
+    const partyPulse=checkSettlements(settlements);
+    const solo=runSolo(options,ticks);
+    assert.equal(solo.pulseTick,partyPulse.simTick);
+    rows.push({dungeonId,seed:242,ticks,peers:replicas.length,packetsPerPeer:packets,counts,settlements,solo});
+    console.log(dungeonId,'solo and party settled; identical party events across local/host and',packets,'snapshots per client');
   }
   mkdirSync('.cache/quality',{recursive:true});
   writeFileSync('.cache/quality/timeline-lan.json',JSON.stringify(rows,null,2));
