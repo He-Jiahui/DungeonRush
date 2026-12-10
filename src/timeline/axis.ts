@@ -1,3 +1,4 @@
+import {activeProject} from '../objects/project';
 import rows from '../data/skill-axes';
 import type { AbilityDef, ActionState, EffectDef, VfxSpec } from '../core/types';
 import type { WeaponAction } from '../core/weaponAction';
@@ -42,6 +43,7 @@ export interface SkillAxis {
   clips: AxisClip[];
 }
 export const axes = new Map(rows.map((axis) => [axis.id, axis]));
+for(const axis of activeProject.axes)axes.set(axis.id,axis);
 export const effectKeys = new WeakMap<object, string>();
 export function applyAxis(def: AbilityDef, axis = axes.get(def.id)): AbilityDef {
   if (!axis) return def;

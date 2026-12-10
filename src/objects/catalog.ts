@@ -1,3 +1,4 @@
+import {activeProject} from './project';
 import records from './library';
 import captures from './captures.json';
 import type { ClassDef, EnemyDef } from '../core/types';
@@ -70,7 +71,7 @@ export interface SkillObject {
 export type GameObject = FxObject | UnitObject | SkillObject;
 export const authored = new Map<string, GameObject>();
 export const objectKey = (o: Pick<GameObject, 'kind' | 'id'>) => o.kind + '/' + o.id;
-for (const o of records as unknown as GameObject[]) authored.set(objectKey(o), o);
+for (const o of activeProject.objects ?? records as unknown as GameObject[]) authored.set(objectKey(o), o);
 export const captured: Record<string, { thumb: string; duration: number }> = captures;
 export const partTimes: Record<string, number> = {
   slash: 0.28,

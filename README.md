@@ -324,4 +324,12 @@ The **Sortie** tab shows the selected specialization portrait and the dungeon li
 
 在「单位」或「特效」页点击「载入守灵者示例」，可试用独立职业、毒灵、陨石雨、毒池、打断位移和组合粒子。切换回技能页可逐帧检查预警、命中和取消。永久召唤持续到本局结束、单位死亡或被遣散。
 
-编辑原有技能轴时选择 `src/data/skill-axes`。新建技能、单位和特效保存时选择 `src/objects`；每个对象写入 `definitions` 下的独立 JSON，全部写入后更新 `library.ts` 索引。导出依赖包可把相关对象一起带到另一份工程。重新载入游戏并开一局即可使用已保存的对象。基础法术动图可用 `python scripts/reference-fx/build-thumbnails.py` 从原作对照录制重建，部件动图可在开发服务运行时执行 `node scripts/reference-fx/bake-part-thumbnails.mjs` 重建。
+使用本地目录保存模式时，编辑原有技能轴选择 `src/data/skill-axes`。新建技能、单位和特效保存时选择 `src/objects`；每个对象写入 `definitions` 下的独立 JSON，全部写入后更新 `library.ts` 索引。导出依赖包可把相关对象一起带到另一份工程。重新载入游戏并开一局即可使用已保存的对象。基础法术动图可用 `python scripts/reference-fx/build-thumbnails.py` 从原作对照录制重建，部件动图可在开发服务运行时执行 `node scripts/reference-fx/bake-part-thumbnails.mjs` 重建。
+
+## 网页整套配置与服务器
+
+运行 `npm run dev`，打开终端显示的 `/skill-timeline.html`。编辑器自动加载同一台服务器的项目。修改多个技能、单位或特效后，点击「保存整套配置」即可一起写入。服务器会校验引用和版本，然后原子替换 `src/objects/server-project.json`。重启后配置仍在，开发版游戏刷新并开始新一局即可读取。生产版通过 `npm run build` 将配置打入构建。
+
+「服务器」面板可填写另一台运行此项目的服务器地址和访问密钥，再点「连接并加载」。若两人编辑了同一版本，后保存者会看到冲突提示，草稿仍可导出。使用「导出整套草稿」备份，通过页头「导入 JSON」恢复后可继续编辑并保存。
+
+本机通过 `localhost` 可直接保存。要让其他电脑保存，在服务端 PowerShell 设置 `$env:DR_EDITOR_TOKEN = '替换为团队自定的密钥'` 后运行 `npm run dev`，其他电脑打开终端的 Network 地址，在「服务器」里输入相同密钥。若编辑器网页与配置服务使用不同来源，在服务端用 `DR_EDITOR_ORIGINS` 指定可连接的网页来源，多个来源以逗号分隔，例如 `http://localhost:5173,http://tools.example:5173`。

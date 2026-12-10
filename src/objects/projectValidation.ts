@@ -1,0 +1,47 @@
+import nativeRows from '../data/skill-axes';
+import { hasEnemy } from '../core/registry';
+import { validateAxis } from '../timeline/validate';
+import { checkObjects } from './check';
+import type { ProjectConfig } from './project';
+
+export function validateProject(config: ProjectConfig) {
+  if (!config || config.version !== 1 || !Array.isArray(config.axes) || !Array.isArray(config.objects))
+    throw Error('项目格式无效');
+  const ids = new Set(nativeRows.map((a) => a.id));
+  const fx = new Set(config.objects.filter((o) => o?.kind === 'fx').map((o) => o.id));
+  for (const axis of config.axes) {
+    if (!ids.delete(axis?.id)) throw Error('重复或未知的基础技能 ' + axis?.id);
+    try {
+      validateAxis(axis, { ids: new Set([axis.id]), fx });
+    } catch (e) {
+      throw Error(axis.id + ' · ' + (e as Error).message);
+    }
+  }
+  if (ids.size) throw Error('项目缺少基础技能 ' + ids.values().next().value);
+  const objects = config.objects;
+  const units = new Set(objects.filter((o) => o.kind === 'unit' && !o.player).map((o) => o.id));
+  function references(value: unknown) {
+    if (!value || typeof value !== 'object') return;
+    if (
+      'enemyId' in value &&
+      typeof value.enemyId === 'string' &&
+      !hasEnemy(value.enemyId) &&
+      !units.has(value.enemyId)
+    )
+      throw Error('未知召唤单位 ' + value.enemyId);
+    for (const v of Object.values(value)) references(v);
+  }
+  for (const o of objects) {
+    if (
+      o.kind === 'unit' &&
+      (!o.visual ||
+        !['humanoid', 'beast', 'floater', 'golem', 'serpent', 'swarm'].includes(o.visual.archetype) ||
+        !Number.isFinite(o.visual.primary) ||
+        !Number.isFinite(o.visual.secondary))
+    )
+      throw Error('单位外观无效 ' + o.id);
+  }
+  checkObjects(objects);
+  for (const a of [...config.axes, ...objects.flatMap((o) => (o.kind === 'skill' ? [o.axis] : []))])
+    references(a.events);
+}

@@ -30,7 +30,7 @@ await writeHdIndex(out);
 await mkdir(out + '/assets/icons', { recursive: true });
 await Promise.all(iconFiles.map(file => cp(file, out + '/' + file)));
 const result = await build({
-  entryPoints: { main: 'src/main.ts', 'skill-timeline': 'src/timeline/editor.ts' },
+  entryPoints: { main: 'src/main.ts', 'skill-timeline': 'src/timeline/entry.ts' },
   bundle: true,
   format: 'esm',
   target: 'es2022',

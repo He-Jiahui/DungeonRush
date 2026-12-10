@@ -304,6 +304,7 @@ export function button(host: HTMLElement, text: string, fn: () => void) {
   return b;
 }
 interface Hooks {
+  saveSuite: () => Promise<boolean>;
   current: () => SkillAxis;
   skill: (id: string) => void;
   changed: () => void;
@@ -315,6 +316,24 @@ let draft: GameObject | undefined;
 let kind: 'unit' | 'fx' = 'fx';
 let directory: FileSystemDirectoryHandle | undefined;
 const drafts = new Map<string, GameObject>();
+export function projectObjects() {
+  const objects = new Map(authored);
+  for (const [key, obj] of drafts) objects.set(key, obj);
+  return [...objects.values()].map((o) => structuredClone(o));
+}
+export function acceptSavedObjects(objects: GameObject[]) {
+  for (const obj of objects) {
+    const key = objectKey(obj),
+      local = drafts.get(key);
+    if (local && JSON.stringify(local) !== JSON.stringify(obj)) continue;
+    if (JSON.stringify(authored.get(key)) !== JSON.stringify(obj)) {
+      const saved = structuredClone(obj);
+      authored.set(key, saved);
+      installObject(saved);
+    }
+    drafts.delete(key);
+  }
+}
 function message(s: string) {
   $('objStatus').textContent = s;
 }
@@ -471,6 +490,10 @@ function draw() {
   }
 }
 async function saveProject() {
+  if (await hooks.saveSuite()) {
+    message('整套配置已保存到服务器');
+    return;
+  }
   apply();
   const picker = (window as any).showDirectoryPicker;
   if (!picker) throw Error('请在 localhost 的 Chrome / Edge 保存，或导出对象包');

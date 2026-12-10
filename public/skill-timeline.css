@@ -495,3 +495,4 @@ dialog::backdrop {
   color: var(--accent);
   cursor: pointer;
 }
+.project-server{width:min(490px,94vw);padding:16px}.project-server header,.project-server footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.project-server header{min-height:0;padding:0 0 12px;background:none;justify-content:space-between}.project-server label{display:grid;grid-template-columns:82px 1fr;align-items:center;gap:5px;margin:12px 0}.project-server input{min-width:0}.project-server p{font-size:13px;color:var(--soft);overflow-wrap:anywhere}.project-server footer{justify-content:flex-end}

@@ -1,3 +1,9 @@
+import { activate, currentTarget, remoteRevision } from '../objects/connection';
+import { validateProject } from '../objects/projectValidation';
+import { serverPanel } from '../objects/serverPanel';
+import type { ProjectConfig } from '../objects/project';
+import nativeAxes from '../data/skill-axes';
+import { projectObjects, fileDownload, acceptSavedObjects } from '../objects/workbench';
 import {
   packSkill,
   importObjects,
@@ -986,6 +992,7 @@ let dir: FileSystemDirectoryHandle | undefined;
 async function save() {
   const value = axis;
   try {
+    if (await saveSuite()) return;
     validateAxis(value);
     if (await saveSkillObject(value)) {
       status('已保存技能对象');
@@ -1025,6 +1032,13 @@ input('file').onchange = async () => {
     const f = input('file').files?.[0];
     if (!f) return;
     const a: unknown = JSON.parse((await f.text()).replace(/^\uFEFF/, ''));
+    if (a && typeof a === 'object' && 'axes' in a && 'objects' in a) {
+      const project = a as ProjectConfig;
+      validateProject(project);
+      if (window.confirm('将整套备份载入编辑器并替换当前草稿？保存后才会写入服务器。'))
+        await activate(currentTarget(), { project, etag: remoteRevision, draft: true });
+      return;
+    }
     if (a && typeof a === 'object' && 'objects' in a && Array.isArray(a.objects)) {
       importObjects(a.objects);
       return;
@@ -1092,7 +1106,21 @@ function refreshObjects() {
   skillList();
   render();
 }
+function suite(): ProjectConfig {
+  const objects = projectObjects();
+  for (const object of objects) {
+    const draft = drafts.get(object.id);
+    if (object.kind === 'skill' && draft) object.axis = structuredClone(draft);
+  }
+  const bySkill = new Map(objects.flatMap((o) => (o.kind === 'skill' ? [[o.id, o.axis] as const] : [])));
+  return {
+    version: 1,
+    axes: nativeAxes.map((row) => drafts.get(row.id) ?? bySkill.get(row.id) ?? baseline.get(row.id)!),
+    objects,
+  };
+}
 setupObjects({
+  saveSuite: () => saveSuite(),
   current: () => axis,
   skill: (id) => {
     refreshObjects();
@@ -1123,6 +1151,18 @@ opts(select('group'), [['', '全部技能'], ...entries([...new Set([...axes.key
 skillList();
 render();
 status(`${axes.size} 个技能`);
+const saveSuite = serverPanel(
+  suite,
+  status,
+  (data) => fileDownload('DungeonRush-project.json', data),
+  (data) => {
+    acceptSavedObjects(data.objects);
+    for (const saved of [...data.axes, ...data.objects.flatMap((o) => (o.kind === 'skill' ? [o.axis] : []))]) {
+      baseline.set(saved.id, saved);
+      if (JSON.stringify(drafts.get(saved.id)) === JSON.stringify(saved)) drafts.delete(saved.id);
+    }
+  },
+);
 requestAnimationFrame(() => seek(0));
 // Newly loaded shaders, models and resized targets can finish while the playhead is paused.
 setInterval(() => {
