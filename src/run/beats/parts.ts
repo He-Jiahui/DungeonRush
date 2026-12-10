@@ -124,10 +124,12 @@ export class Parts {
     this.workerAssigned = false;
     this.presses.clear();
     const party = this.w.party();
+    // When the last LAN player leaves, RunHost gives companions the navigator brain.
+    const allBots = !!this.s.options.lanSeats && this.w.party(true).every(p => p.kind === 'companion');
     this.humans = party
-      .filter((p) => p.kind === 'player')
+      .filter((p) => allBots || p.kind === 'player')
       .sort((a, b) => PARTY_SEATS.indexOf(a.partySeat!) - PARTY_SEATS.indexOf(b.partySeat!));
-    this.helpers = party.filter((p) => p.kind !== 'player');
+    this.helpers = allBots ? [] : party.filter((p) => p.kind !== 'player');
     for (const p of party) {
       p.custom.beatChain = ['hunt', 'quell', 'rescue'].includes(this.spec.type);
       delete p.custom.objFocus;
