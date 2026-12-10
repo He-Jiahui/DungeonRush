@@ -54,8 +54,8 @@
           }
         }
       ],
-      "castTime": 0.14,
-      "recovery": 0.34,
+      "castTime": 0.11666666666666667,
+      "recovery": 0.35,
       "feel": "small",
       "tags": [
         "basic",
@@ -66,7 +66,16 @@
         "impact": "spark"
       },
       "comboWindow": 1,
-      "comboNext": "mask.sh.fist2"
+      "comboNext": "mask.sh.fist2",
+      "motion": {
+        "clip": "shoujia_l1",
+        "contact": 0.12388059701492539,
+        "windup": 7,
+        "recover": 21,
+        "link": 8,
+        "dodge": 3,
+        "buffer": 10
+      }
     },
     {
       "id": "mask.sh.fist2",
@@ -95,8 +104,8 @@
           }
         }
       ],
-      "castTime": 0.14,
-      "recovery": 0.34,
+      "castTime": 0.13333333333333333,
+      "recovery": 0.3333333333333333,
       "feel": "small",
       "tags": [
         "basic",
@@ -107,7 +116,16 @@
         "impact": "spark"
       },
       "comboWindow": 1,
-      "comboNext": "mask.sh.fist3"
+      "comboNext": "mask.sh.fist3",
+      "motion": {
+        "clip": "shoujia_l2",
+        "contact": 0.20786516853932585,
+        "windup": 8,
+        "recover": 20,
+        "link": 7,
+        "dodge": 3,
+        "buffer": 10
+      }
     },
     {
       "id": "mask.sh.fist3",
@@ -152,8 +170,8 @@
           "stacks": 1
         }
       ],
-      "castTime": 0.14,
-      "recovery": 0.34,
+      "castTime": 0.11666666666666667,
+      "recovery": 0.4,
       "feel": "large",
       "tags": [
         "basic",
@@ -163,7 +181,16 @@
         "release": "slash_arc",
         "impact": "spark"
       },
-      "comboWindow": 1
+      "comboWindow": 1,
+      "motion": {
+        "clip": "shoujia_l3",
+        "contact": 0.09622641509433962,
+        "windup": 7,
+        "recover": 24,
+        "link": 9,
+        "dodge": 3,
+        "buffer": 16
+      }
     },
     {
       "id": "mask.sh.buck",
@@ -214,7 +241,7 @@
         }
       ],
       "castTime": 0,
-      "recovery": 0.25,
+      "recovery": 0.23333333333333334,
       "feel": "medium",
       "tags": [
         "heavy",
@@ -223,6 +250,15 @@
       "vfx": {
         "release": "slash_arc",
         "impact": "spark"
+      },
+      "motion": {
+        "clip": "shoujia_martial",
+        "contact": 0.10409090909090908,
+        "windup": 0,
+        "recover": 14,
+        "link": 4,
+        "dodge": 4,
+        "buffer": 10
       }
     },
     {
@@ -275,7 +311,7 @@
         }
       ],
       "castTime": 0,
-      "recovery": 0.25,
+      "recovery": 0.23333333333333334,
       "feel": "medium",
       "tags": [
         "nature"
@@ -283,6 +319,15 @@
       "vfx": {
         "release": "slash_arc",
         "impact": "spark"
+      },
+      "motion": {
+        "clip": "shoujia_martial",
+        "contact": 0.10409090909090908,
+        "windup": 0,
+        "recover": 14,
+        "link": 4,
+        "dodge": 4,
+        "buffer": 10
       }
     },
     {
@@ -318,7 +363,7 @@
         }
       ],
       "castTime": 0,
-      "recovery": 0.25,
+      "recovery": 0.23333333333333334,
       "feel": "medium",
       "tags": [
         "nature"
@@ -326,6 +371,15 @@
       "vfx": {
         "release": "slash_arc",
         "impact": "spark"
+      },
+      "motion": {
+        "clip": "shoujia_martial",
+        "contact": 0.10409090909090908,
+        "windup": 0,
+        "recover": 14,
+        "link": 4,
+        "dodge": 4,
+        "buffer": 10
       }
     },
     {
@@ -397,7 +451,7 @@
         }
       ],
       "castTime": 0,
-      "recovery": 0.25,
+      "recovery": 0.23333333333333334,
       "feel": "medium",
       "tags": [
         "nature"
@@ -405,6 +459,15 @@
       "vfx": {
         "release": "slash_arc",
         "impact": "spark"
+      },
+      "motion": {
+        "clip": "shoujia_martial",
+        "contact": 0.10409090909090908,
+        "windup": 0,
+        "recover": 14,
+        "link": 4,
+        "dodge": 4,
+        "buffer": 10
       }
     },
     {
@@ -470,7 +533,7 @@
         }
       ],
       "castTime": 0,
-      "recovery": 0.25,
+      "recovery": 0.23333333333333334,
       "feel": "medium",
       "tags": [
         "nature"
@@ -478,6 +541,15 @@
       "vfx": {
         "release": "slash_arc",
         "impact": "spark"
+      },
+      "motion": {
+        "clip": "shoujia_martial",
+        "contact": 0.10409090909090908,
+        "windup": 0,
+        "recover": 14,
+        "link": 4,
+        "dodge": 4,
+        "buffer": 10
       }
     },
     {
@@ -528,7 +600,7 @@
         }
       ],
       "castTime": 0,
-      "recovery": 0.25,
+      "recovery": 0.23333333333333334,
       "feel": "medium",
       "tags": [
         "ultimate",
@@ -537,6 +609,15 @@
       "vfx": {
         "release": "slash_arc",
         "impact": "spark"
+      },
+      "motion": {
+        "clip": "shoujia_martial",
+        "contact": 0.10409090909090908,
+        "windup": 0,
+        "recover": 14,
+        "link": 4,
+        "dodge": 4,
+        "buffer": 10
       }
     },
     {
@@ -579,7 +660,16 @@
       },
       "charges": 2,
       "cancelsWindup": true,
-      "cancelsRecovery": true
+      "cancelsRecovery": true,
+      "motion": {
+        "clip": "dashF",
+        "contact": 0,
+        "windup": 0,
+        "recover": 15,
+        "link": 8,
+        "dodge": 2,
+        "buffer": 13
+      }
     }
   ],
   "loadout": {

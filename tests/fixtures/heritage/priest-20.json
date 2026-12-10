@@ -37,7 +37,7 @@
       "description": "Loose a spark of holy light for 15% power. Restores 2 Piety.",
       "cooldown": 0,
       "castTime": 0.15,
-      "recovery": 0.28,
+      "recovery": 0.2833333333333333,
       "range": 22,
       "targeting": "direction",
       "gain": 2,
@@ -76,6 +76,15 @@
         "impact": "holy",
         "anim": "cast_fwd",
         "color": 16773312
+      },
+      "motion": {
+        "clip": "shan_l1",
+        "contact": 0.2885057471264368,
+        "windup": 9,
+        "recover": 17,
+        "link": 6,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -88,8 +97,8 @@
       ],
       "description": "A second spark for 17% power. Restores 2 Piety.",
       "cooldown": 0,
-      "castTime": 0.15,
-      "recovery": 0.28,
+      "castTime": 0.13333333333333333,
+      "recovery": 0.3,
       "range": 22,
       "targeting": "direction",
       "gain": 2,
@@ -128,6 +137,15 @@
         "impact": "holy",
         "anim": "cast_fwd",
         "color": 16773312
+      },
+      "motion": {
+        "clip": "shan_l2",
+        "contact": 0.19799999999999998,
+        "windup": 8,
+        "recover": 18,
+        "link": 7,
+        "dodge": 3,
+        "buffer": 13
       }
     },
     {
@@ -141,8 +159,8 @@
       ],
       "description": "Finisher: a flare for 30% power that detonates a primed target for another 45% power (refunds 4 Piety), and mends the most wounded ally within 12 m of you for 30% power. Restores 4 Piety.",
       "cooldown": 0,
-      "castTime": 0.25,
-      "recovery": 0.36,
+      "castTime": 0.26666666666666666,
+      "recovery": 0.35,
       "range": 22,
       "targeting": "direction",
       "gain": 4,
@@ -212,6 +230,15 @@
         "impact": "holy",
         "anim": "cast_fwd",
         "color": 16773312
+      },
+      "motion": {
+        "clip": "cast",
+        "contact": 0.54,
+        "windup": 16,
+        "recover": 21,
+        "link": 11,
+        "dodge": 3,
+        "buffer": 13
       }
     },
     {
@@ -226,8 +253,8 @@
       ],
       "description": "Speak a word that flies 20 m: 45% power, interrupts casts (3 s lockout), silences for 2.5 s and Marks the target (takes 8% more damage, primed for detonation). Restores 6 Piety.",
       "cooldown": 10,
-      "castTime": 0.12,
-      "recovery": 0.3,
+      "castTime": 0.13333333333333333,
+      "recovery": 0.2833333333333333,
       "range": 20,
       "targeting": "direction",
       "gain": 6,
@@ -283,6 +310,15 @@
         "impact": "holy",
         "anim": "cast_fwd",
         "color": 13220095
+      },
+      "motion": {
+        "clip": "shan_martial",
+        "contact": 0.3690909090909091,
+        "windup": 8,
+        "recover": 17,
+        "link": 5,
+        "dodge": 3,
+        "buffer": 13
       }
     },
     {
@@ -325,6 +361,15 @@
         "impact": "heal",
         "anim": "channel",
         "color": 16773312
+      },
+      "motion": {
+        "clip": "cast",
+        "contact": 0.54,
+        "windup": 48,
+        "recover": 12,
+        "link": 6,
+        "dodge": 1,
+        "buffer": 13
       }
     },
     {
@@ -385,6 +430,15 @@
         "impact": "heal",
         "anim": "cast_fwd",
         "color": 12582864
+      },
+      "motion": {
+        "clip": "cast",
+        "contact": 0.54,
+        "windup": 0,
+        "recover": 15,
+        "link": 8,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -449,6 +503,15 @@
         "impact": "holy",
         "anim": "cast_fwd",
         "color": 13220095
+      },
+      "motion": {
+        "clip": "guard",
+        "contact": 0.3,
+        "windup": 0,
+        "recover": 12,
+        "link": 6,
+        "dodge": 1,
+        "buffer": 13
       }
     },
     {
@@ -486,6 +549,15 @@
       "vfx": {
         "release": "hallow",
         "impact": "spark"
+      },
+      "motion": {
+        "clip": "shan_martial",
+        "contact": 0.3690909090909091,
+        "windup": 0,
+        "recover": 15,
+        "link": 5,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -500,7 +572,7 @@
       "description": "Raise every fallen ally within 20 m with 40% health and heal all allies within 20 m for 100% power, then sing for 4 s, healing them for 45% power every second.",
       "cooldown": 65,
       "castTime": 0.6,
-      "recovery": 0.4,
+      "recovery": 0.43333333333333335,
       "range": 20,
       "targeting": "none",
       "moveMult": 0.4,
@@ -565,6 +637,15 @@
         "impact": "heal",
         "anim": "channel",
         "color": 16773312
+      },
+      "motion": {
+        "clip": "cast",
+        "contact": 0.54,
+        "windup": 36,
+        "recover": 26,
+        "link": 13,
+        "dodge": 3,
+        "buffer": 16
       }
     },
     {
@@ -603,6 +684,15 @@
         "release": "blink",
         "anim": "cast_up",
         "color": 13220095
+      },
+      "motion": {
+        "clip": "dashF",
+        "contact": 0,
+        "windup": 0,
+        "recover": 9,
+        "link": 5,
+        "dodge": 1,
+        "buffer": 13
       }
     }
   ],

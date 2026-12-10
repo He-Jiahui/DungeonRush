@@ -36,7 +36,7 @@
       ],
       "description": "Broad swing hitting enemies in front for 12% power. Builds 6 Grit.",
       "cooldown": 0,
-      "castTime": 0.12,
+      "castTime": 0.11666666666666667,
       "recovery": 0.3,
       "range": 3,
       "targeting": "direction",
@@ -68,6 +68,15 @@
         "impact": "spark",
         "anim": "swing_r",
         "color": 10274047
+      },
+      "motion": {
+        "clip": "TaBuZfromSWO",
+        "contact": 0.19708454810495632,
+        "windup": 7,
+        "recover": 18,
+        "link": 7,
+        "dodge": 0,
+        "buffer": 13
       }
     },
     {
@@ -80,7 +89,7 @@
       ],
       "description": "Backhanded rake with the shield rim for 14% power. Builds 6 Grit.",
       "cooldown": 0,
-      "castTime": 0.12,
+      "castTime": 0.11666666666666667,
       "recovery": 0.3,
       "range": 3,
       "targeting": "direction",
@@ -112,6 +121,15 @@
         "impact": "spark",
         "anim": "swing_l",
         "color": 10274047
+      },
+      "motion": {
+        "clip": "jian_l2",
+        "contact": 0.2760233918128655,
+        "windup": 7,
+        "recover": 18,
+        "link": 7,
+        "dodge": 0,
+        "buffer": 13
       }
     },
     {
@@ -125,8 +143,8 @@
       ],
       "description": "Overhead finisher for 24% power that knocks enemies back, staggers hard and leaves them Cracked (primed, 15% less armor). Builds 12 Grit.",
       "cooldown": 0,
-      "castTime": 0.22,
-      "recovery": 0.42,
+      "castTime": 0.2,
+      "recovery": 0.45,
       "range": 3.4,
       "targeting": "direction",
       "gain": 12,
@@ -165,6 +183,15 @@
         "impact": "burst",
         "anim": "overhead",
         "color": 10274047
+      },
+      "motion": {
+        "clip": "two_atk_xuli",
+        "contact": 0.20743775952585652,
+        "windup": 12,
+        "recover": 27,
+        "link": 10,
+        "dodge": 0,
+        "buffer": 16
       }
     },
     {
@@ -178,8 +205,8 @@
       ],
       "description": "Drive the shield forward for 55% power: interrupts casts (3 s lockout), staggers heavily and leaves enemies Cracked. Builds 10 Grit.",
       "cooldown": 8,
-      "castTime": 0.18,
-      "recovery": 0.35,
+      "castTime": 0.2,
+      "recovery": 0.36666666666666664,
       "range": 3.2,
       "targeting": "direction",
       "gain": 10,
@@ -227,6 +254,15 @@
         "impact": "burst",
         "anim": "shield_bash",
         "color": 6000598
+      },
+      "motion": {
+        "clip": "bash",
+        "contact": 0.48,
+        "windup": 12,
+        "recover": 22,
+        "link": 11,
+        "dodge": 0,
+        "buffer": 16
       }
     },
     {
@@ -241,8 +277,8 @@
       "description": "Charge up to 10 m behind the shield, then slam for 45% power around you. Primed enemies are detonated for another 70% power with a heavy stagger. Costs 20 Grit; each detonation refunds 8.",
       "cooldown": 10,
       "cost": 20,
-      "castTime": 0.08,
-      "recovery": 0.3,
+      "castTime": 0.11666666666666667,
+      "recovery": 0.26666666666666666,
       "range": 10,
       "targeting": "direction",
       "effects": [
@@ -302,6 +338,15 @@
         "impact": "burst",
         "anim": "shield_bash",
         "color": 6000598
+      },
+      "motion": {
+        "clip": "bash",
+        "contact": 0.48,
+        "windup": 7,
+        "recover": 16,
+        "link": 8,
+        "dodge": 0,
+        "buffer": 13
       }
     },
     {
@@ -359,6 +404,15 @@
         "impact": "spark",
         "anim": "roar",
         "color": 6000598
+      },
+      "motion": {
+        "clip": "jian_h1",
+        "contact": 0.1762295081967213,
+        "windup": 6,
+        "recover": 18,
+        "link": 8,
+        "dodge": 0,
+        "buffer": 13
       }
     },
     {
@@ -406,6 +460,15 @@
         "impact": "holy",
         "anim": "cast_up",
         "color": 10274047
+      },
+      "motion": {
+        "clip": "guard",
+        "contact": 0.3,
+        "windup": 0,
+        "recover": 12,
+        "link": 6,
+        "dodge": 0,
+        "buffer": 13
       }
     },
     {
@@ -449,7 +512,7 @@
         }
       ],
       "castTime": 0,
-      "recovery": 0.25,
+      "recovery": 0.2833333333333333,
       "school": "physical",
       "tags": [
         "melee"
@@ -460,6 +523,15 @@
         "release": "slam",
         "impact": "spark",
         "anim": "slam"
+      },
+      "motion": {
+        "clip": "two_atk_xuli",
+        "contact": 0.20743775952585652,
+        "windup": 0,
+        "recover": 17,
+        "link": 7,
+        "dodge": 0,
+        "buffer": 16
       }
     },
     {
@@ -551,6 +623,15 @@
         "impact": "burst",
         "anim": "slam",
         "color": 16757596
+      },
+      "motion": {
+        "clip": "two_atk_xuli",
+        "contact": 0.20743775952585652,
+        "windup": 21,
+        "recover": 27,
+        "link": 10,
+        "dodge": 0,
+        "buffer": 16
       }
     },
     {
@@ -589,6 +670,15 @@
         "release": "none",
         "anim": "spin",
         "color": 6000598
+      },
+      "motion": {
+        "clip": "dashF",
+        "contact": 0,
+        "windup": 0,
+        "recover": 9,
+        "link": 5,
+        "dodge": 0,
+        "buffer": 13
       }
     }
   ],

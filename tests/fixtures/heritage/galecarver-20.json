@@ -36,8 +36,8 @@
       ],
       "description": "Flick a forked spark at up to 22 m for 24% power. Restores 3 Static.",
       "cooldown": 0,
-      "castTime": 0.22,
-      "recovery": 0.26,
+      "castTime": 0.23333333333333334,
+      "recovery": 0.25,
       "range": 22,
       "targeting": "direction",
       "gain": 3,
@@ -78,6 +78,15 @@
         "impact": "storm",
         "anim": "cast_fwd",
         "color": 10481919
+      },
+      "motion": {
+        "clip": "cast",
+        "contact": 0.54,
+        "windup": 14,
+        "recover": 15,
+        "link": 8,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -90,8 +99,8 @@
       ],
       "description": "A second, crackling spark at up to 22 m for 26% power. Restores 3 Static.",
       "cooldown": 0,
-      "castTime": 0.22,
-      "recovery": 0.26,
+      "castTime": 0.23333333333333334,
+      "recovery": 0.25,
       "range": 22,
       "targeting": "direction",
       "gain": 3,
@@ -132,6 +141,15 @@
         "impact": "storm",
         "anim": "cast_fwd",
         "color": 10481919
+      },
+      "motion": {
+        "clip": "cast",
+        "contact": 0.54,
+        "windup": 14,
+        "recover": 15,
+        "link": 8,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -144,8 +162,8 @@
       ],
       "description": "Finisher: lash a 20 m line of lightning that strikes the first 2 enemies on it at once for 50% power each, Shocking them (primed). Restores 8 Static.",
       "cooldown": 0,
-      "castTime": 0.25,
-      "recovery": 0.34,
+      "castTime": 0.26666666666666666,
+      "recovery": 0.31666666666666665,
       "range": 20,
       "targeting": "direction",
       "gain": 8,
@@ -186,6 +204,15 @@
         "impact": "storm",
         "anim": "cast_fwd",
         "color": 13170431
+      },
+      "motion": {
+        "clip": "cast",
+        "contact": 0.54,
+        "windup": 16,
+        "recover": 19,
+        "link": 10,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -200,7 +227,7 @@
       "cooldown": 7,
       "cost": 30,
       "castTime": 0.6,
-      "recovery": 0.3,
+      "recovery": 0.3333333333333333,
       "range": 24,
       "targeting": "ground",
       "moveMult": 0.35,
@@ -298,6 +325,15 @@
         "impact": "storm",
         "anim": "cast_up",
         "color": 13170431
+      },
+      "motion": {
+        "clip": "cast",
+        "contact": 0.54,
+        "windup": 36,
+        "recover": 20,
+        "link": 10,
+        "dodge": 2,
+        "buffer": 16
       }
     },
     {
@@ -400,7 +436,16 @@
         "anim": "slam",
         "color": 10481919
       },
-      "charges": 2
+      "charges": 2,
+      "motion": {
+        "clip": "cast",
+        "contact": 0.54,
+        "windup": 18,
+        "recover": 18,
+        "link": 9,
+        "dodge": 2,
+        "buffer": 13
+      }
     },
     {
       "id": "gale.snapgale",
@@ -465,6 +510,15 @@
         "impact": "storm",
         "anim": "cast_fwd",
         "color": 13170431
+      },
+      "motion": {
+        "clip": "qiang_martial",
+        "contact": 0.1356521739130435,
+        "windup": 0,
+        "recover": 15,
+        "link": 5,
+        "dodge": 3,
+        "buffer": 13
       }
     },
     {
@@ -536,6 +590,15 @@
         "impact": "storm",
         "anim": "cast_up",
         "color": 10481919
+      },
+      "motion": {
+        "clip": "qiang_martial",
+        "contact": 0.1356521739130435,
+        "windup": 0,
+        "recover": 15,
+        "link": 5,
+        "dodge": 3,
+        "buffer": 13
       }
     },
     {
@@ -607,6 +670,15 @@
       "vfx": {
         "release": "lightning",
         "impact": "spark"
+      },
+      "motion": {
+        "clip": "qiang_martial",
+        "contact": 0.1356521739130435,
+        "windup": 0,
+        "recover": 15,
+        "link": 5,
+        "dodge": 3,
+        "buffer": 13
       }
     },
     {
@@ -622,7 +694,7 @@
       "description": "Shield yourself for 80% power for 4 s and raise a great storm-post up to 20 m away. After 0.5 s it strikes everything within 9 m every 0.5 s for 8 s, 24% power each time.",
       "cooldown": 45,
       "castTime": 0.35,
-      "recovery": 0.4,
+      "recovery": 0.43333333333333335,
       "range": 20,
       "targeting": "ground",
       "telegraph": {
@@ -685,6 +757,15 @@
         "impact": "storm",
         "anim": "cast_up",
         "color": 13170431
+      },
+      "motion": {
+        "clip": "cast",
+        "contact": 0.54,
+        "windup": 21,
+        "recover": 26,
+        "link": 13,
+        "dodge": 3,
+        "buffer": 16
       }
     },
     {
@@ -724,6 +805,15 @@
         "release": "blink",
         "anim": "cast_up",
         "color": 10481919
+      },
+      "motion": {
+        "clip": "dashF",
+        "contact": 0,
+        "windup": 0,
+        "recover": 9,
+        "link": 5,
+        "dodge": 1,
+        "buffer": 13
       }
     }
   ],

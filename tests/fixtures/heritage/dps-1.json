@@ -36,8 +36,8 @@
       ],
       "description": "Quick cross slash for 20% power. Builds 4 Verve.",
       "cooldown": 0,
-      "castTime": 0.08,
-      "recovery": 0.28,
+      "castTime": 0.08333333333333333,
+      "recovery": 0.26666666666666666,
       "range": 2.8,
       "targeting": "direction",
       "gain": 4,
@@ -68,6 +68,15 @@
         "impact": "spark",
         "anim": "swing_r",
         "color": 14704592
+      },
+      "motion": {
+        "clip": "shuangdao_l1",
+        "contact": 0.19642857142857142,
+        "windup": 5,
+        "recover": 16,
+        "link": 6,
+        "dodge": 2,
+        "buffer": 10
       }
     },
     {
@@ -80,8 +89,8 @@
       ],
       "description": "Returning slash for 22% power. Builds 4 Verve.",
       "cooldown": 0,
-      "castTime": 0.08,
-      "recovery": 0.28,
+      "castTime": 0.06666666666666667,
+      "recovery": 0.2833333333333333,
       "range": 2.8,
       "targeting": "direction",
       "gain": 4,
@@ -112,6 +121,15 @@
         "impact": "spark",
         "anim": "swing_l",
         "color": 14704592
+      },
+      "motion": {
+        "clip": "shuangdao_l2",
+        "contact": 0.12356687898089172,
+        "windup": 4,
+        "recover": 17,
+        "link": 8,
+        "dodge": 4,
+        "buffer": 10
       }
     },
     {
@@ -124,8 +142,8 @@
       ],
       "description": "Spinning finisher for 42% power that staggers and opens a Bleed (7% power per second for 4 s). Builds 8 Verve.",
       "cooldown": 0,
-      "castTime": 0.18,
-      "recovery": 0.38,
+      "castTime": 0.13333333333333333,
+      "recovery": 0.4166666666666667,
       "range": 3,
       "targeting": "direction",
       "gain": 8,
@@ -162,6 +180,15 @@
         "impact": "burst",
         "anim": "spin",
         "color": 14704592
+      },
+      "motion": {
+        "clip": "shuangdao_l3",
+        "contact": 0.0670807453416149,
+        "windup": 8,
+        "recover": 25,
+        "link": 11,
+        "dodge": 6,
+        "buffer": 10
       }
     },
     {
@@ -175,8 +202,8 @@
       "description": "Lunging double thrust for 80% power in a 4.5 m line. Every primed enemy hit is detonated for another 110% power; each detonation refunds 15 Verve. Costs 25 Verve.",
       "cooldown": 6,
       "cost": 25,
-      "castTime": 0.22,
-      "recovery": 0.32,
+      "castTime": 0.16666666666666666,
+      "recovery": 0.4,
       "range": 4.5,
       "targeting": "direction",
       "effects": [
@@ -229,6 +256,15 @@
         "impact": "shadow",
         "anim": "thrust",
         "color": 8011007
+      },
+      "motion": {
+        "clip": "shuangdao_h1",
+        "contact": 0.10898876404494383,
+        "windup": 10,
+        "recover": 24,
+        "link": 11,
+        "dodge": 5,
+        "buffer": 16
       }
     },
     {
@@ -242,8 +278,8 @@
       "description": "Hurl a sigil-carved knife that pierces up to 2 enemies for 60% power each and Marks them (+8% damage taken, primed for detonation). Costs 15 Verve.",
       "cooldown": 5,
       "cost": 15,
-      "castTime": 0.1,
-      "recovery": 0.25,
+      "castTime": 0.13333333333333333,
+      "recovery": 0.21666666666666667,
       "range": 18,
       "targeting": "direction",
       "effects": [
@@ -284,6 +320,15 @@
         "impact": "shadow",
         "anim": "shoot",
         "color": 8011007
+      },
+      "motion": {
+        "clip": "toss",
+        "contact": 0.56,
+        "windup": 8,
+        "recover": 13,
+        "link": 7,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -299,7 +344,7 @@
       "cooldown": 9,
       "cost": 20,
       "castTime": 0,
-      "recovery": 0.2,
+      "recovery": 0.18333333333333332,
       "range": 8,
       "targeting": "direction",
       "effects": [
@@ -343,6 +388,15 @@
         "impact": "storm",
         "anim": "thrust",
         "color": 10456319
+      },
+      "motion": {
+        "clip": "shuangdao_martial",
+        "contact": 0.18363636363636363,
+        "windup": 0,
+        "recover": 11,
+        "link": 4,
+        "dodge": 2,
+        "buffer": 10
       }
     },
     {
@@ -396,6 +450,15 @@
         "impact": "burst",
         "anim": "thrust",
         "color": 14704592
+      },
+      "motion": {
+        "clip": "kick",
+        "contact": 0.52,
+        "windup": 0,
+        "recover": 15,
+        "link": 8,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -419,7 +482,7 @@
         }
       ],
       "castTime": 0,
-      "recovery": 0.25,
+      "recovery": 0.23333333333333334,
       "feel": "medium",
       "tags": [
         "storm"
@@ -427,6 +490,15 @@
       "vfx": {
         "release": "slash_arc",
         "impact": "spark"
+      },
+      "motion": {
+        "clip": "shuangdao_martial",
+        "contact": 0.18363636363636363,
+        "windup": 0,
+        "recover": 14,
+        "link": 5,
+        "dodge": 2,
+        "buffer": 10
       }
     },
     {
@@ -439,7 +511,7 @@
       ],
       "description": "Detonate every primer in front of you for 120% power each, gain Gloaming Frenzy (+20% crit, +10% damage [×] for 6 s), then carve the dark for 1.5 s: 6 slashes of 60% power in a wide arc.",
       "cooldown": 60,
-      "castTime": 0.15,
+      "castTime": 0.18333333333333332,
       "recovery": 0.35,
       "range": 4.5,
       "targeting": "direction",
@@ -508,6 +580,15 @@
         "impact": "shadow",
         "anim": "channel",
         "color": 8011007
+      },
+      "motion": {
+        "clip": "cast",
+        "contact": 0.54,
+        "windup": 11,
+        "recover": 21,
+        "link": 11,
+        "dodge": 3,
+        "buffer": 16
       }
     },
     {
@@ -546,6 +627,15 @@
         "release": "blink",
         "anim": "spin",
         "color": 8011007
+      },
+      "motion": {
+        "clip": "dashF",
+        "contact": 0,
+        "windup": 0,
+        "recover": 9,
+        "link": 5,
+        "dodge": 1,
+        "buffer": 13
       }
     }
   ],

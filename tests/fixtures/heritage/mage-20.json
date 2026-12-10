@@ -36,8 +36,8 @@
       ],
       "description": "Write a bolt in the air and loose it at up to 24 m for 25% power. Restores 3 Ink.",
       "cooldown": 0,
-      "castTime": 0.22,
-      "recovery": 0.26,
+      "castTime": 0.2,
+      "recovery": 0.2833333333333333,
       "range": 24,
       "targeting": "direction",
       "gain": 3,
@@ -78,6 +78,15 @@
         "impact": "burst",
         "anim": "cast_fwd",
         "color": 9427199
+      },
+      "motion": {
+        "clip": "shan_l1",
+        "contact": 0.2885057471264368,
+        "windup": 12,
+        "recover": 17,
+        "link": 6,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -90,8 +99,8 @@
       ],
       "description": "A second, crossing bolt at up to 24 m for 27% power. Restores 3 Ink.",
       "cooldown": 0,
-      "castTime": 0.22,
-      "recovery": 0.26,
+      "castTime": 0.18333333333333332,
+      "recovery": 0.3,
       "range": 24,
       "targeting": "direction",
       "gain": 3,
@@ -132,6 +141,15 @@
         "impact": "burst",
         "anim": "cast_fwd",
         "color": 9427199
+      },
+      "motion": {
+        "clip": "shan_l2",
+        "contact": 0.19799999999999998,
+        "windup": 11,
+        "recover": 18,
+        "link": 7,
+        "dodge": 3,
+        "buffer": 13
       }
     },
     {
@@ -144,8 +162,8 @@
       ],
       "description": "Finisher: a burning lance out to 26 m that pierces 2 enemies for 50% power each. Restores 8 Ink.",
       "cooldown": 0,
-      "castTime": 0.3,
-      "recovery": 0.36,
+      "castTime": 0.25,
+      "recovery": 0.4166666666666667,
       "range": 26,
       "targeting": "direction",
       "gain": 8,
@@ -186,6 +204,15 @@
         "impact": "fire",
         "anim": "cast_fwd",
         "color": 16747066
+      },
+      "motion": {
+        "clip": "shan_l3",
+        "contact": 0.15586206896551724,
+        "windup": 15,
+        "recover": 25,
+        "link": 11,
+        "dodge": 5,
+        "buffer": 13
       }
     },
     {
@@ -201,7 +228,7 @@
       "cooldown": 7,
       "cost": 30,
       "castTime": 0.9,
-      "recovery": 0.3,
+      "recovery": 0.3333333333333333,
       "range": 26,
       "targeting": "direction",
       "moveMult": 0.3,
@@ -287,6 +314,15 @@
         "impact": "burst",
         "anim": "cast_fwd",
         "color": 4874200
+      },
+      "motion": {
+        "clip": "shan_h1",
+        "contact": 0.19826589595375724,
+        "windup": 54,
+        "recover": 20,
+        "link": 9,
+        "dodge": 4,
+        "buffer": 16
       }
     },
     {
@@ -301,8 +337,8 @@
       "description": "Stamp a frost seal on the ground up to 22 m away: 70% power to enemies within 4 m, Chilling them (primed) and rooting them for 1.5 s. Costs 20 Ink.",
       "cooldown": 9,
       "cost": 20,
-      "castTime": 0.3,
-      "recovery": 0.3,
+      "castTime": 0.2833333333333333,
+      "recovery": 0.31666666666666665,
       "range": 22,
       "targeting": "ground",
       "telegraph": {
@@ -350,6 +386,15 @@
         "impact": "frost",
         "anim": "cast_up",
         "color": 12577535
+      },
+      "motion": {
+        "clip": "shan_martial",
+        "contact": 0.3690909090909091,
+        "windup": 17,
+        "recover": 19,
+        "link": 6,
+        "dodge": 3,
+        "buffer": 13
       }
     },
     {
@@ -411,6 +456,15 @@
         "impact": "storm",
         "anim": "cast_fwd",
         "color": 11057407
+      },
+      "motion": {
+        "clip": "shan_martial",
+        "contact": 0.3690909090909091,
+        "windup": 0,
+        "recover": 12,
+        "link": 4,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -425,7 +479,7 @@
       "cooldown": 16,
       "cost": 35,
       "castTime": 0.35,
-      "recovery": 0.3,
+      "recovery": 0.3333333333333333,
       "range": 22,
       "targeting": "ground",
       "telegraph": {
@@ -506,6 +560,15 @@
         "impact": "fire",
         "anim": "cast_up",
         "color": 16747066
+      },
+      "motion": {
+        "clip": "shan_h1",
+        "contact": 0.19826589595375724,
+        "windup": 21,
+        "recover": 20,
+        "link": 9,
+        "dodge": 4,
+        "buffer": 16
       }
     },
     {
@@ -569,6 +632,15 @@
         "kind": "line",
         "length": 26,
         "width": 1.4
+      },
+      "motion": {
+        "clip": "shan_martial",
+        "contact": 0.3690909090909091,
+        "windup": 30,
+        "recover": 18,
+        "link": 5,
+        "dodge": 3,
+        "buffer": 13
       }
     },
     {
@@ -583,7 +655,7 @@
       "description": "Ward yourself with a shield of 100% power for 4 s, then channel for 3 s: every 0.25 s a glyph seeks your target and bursts for 38% power on everything within 2.5 m (12 glyphs).",
       "cooldown": 45,
       "castTime": 0.35,
-      "recovery": 0.4,
+      "recovery": 0.43333333333333335,
       "range": 24,
       "targeting": "direction",
       "moveMult": 0.4,
@@ -644,6 +716,15 @@
         "impact": "burst",
         "anim": "channel",
         "color": 4874200
+      },
+      "motion": {
+        "clip": "cast",
+        "contact": 0.54,
+        "windup": 21,
+        "recover": 26,
+        "link": 13,
+        "dodge": 3,
+        "buffer": 16
       }
     },
     {
@@ -696,6 +777,15 @@
         "release": "blink",
         "anim": "cast_up",
         "color": 9427199
+      },
+      "motion": {
+        "clip": "dashF",
+        "contact": 0,
+        "windup": 0,
+        "recover": 9,
+        "link": 5,
+        "dodge": 1,
+        "buffer": 13
       }
     }
   ],

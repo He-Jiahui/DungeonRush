@@ -37,7 +37,7 @@
       ],
       "description": "Swing the hammer through enemies in front for 12% power. Builds 6 Fervor; a hit adds a stack of Ringing Guard (4% less damage taken each, up to 3).",
       "cooldown": 0,
-      "castTime": 0.12,
+      "castTime": 0.11666666666666667,
       "recovery": 0.3,
       "range": 3,
       "targeting": "direction",
@@ -76,6 +76,15 @@
         "impact": "spark",
         "anim": "swing_r",
         "color": 16773808
+      },
+      "motion": {
+        "clip": "TaBuZfromSWO",
+        "contact": 0.19708454810495632,
+        "windup": 7,
+        "recover": 18,
+        "link": 12,
+        "dodge": 0,
+        "buffer": 13
       }
     },
     {
@@ -89,7 +98,7 @@
       ],
       "description": "Bring the hammer back across for 14% power. Builds 6 Fervor; a hit adds a stack of Ringing Guard.",
       "cooldown": 0,
-      "castTime": 0.12,
+      "castTime": 0.11666666666666667,
       "recovery": 0.3,
       "range": 3,
       "targeting": "direction",
@@ -128,6 +137,15 @@
         "impact": "spark",
         "anim": "swing_l",
         "color": 16773808
+      },
+      "motion": {
+        "clip": "jian_l2",
+        "contact": 0.2760233918128655,
+        "windup": 7,
+        "recover": 18,
+        "link": 12,
+        "dodge": 0,
+        "buffer": 13
       }
     },
     {
@@ -142,8 +160,8 @@
       ],
       "description": "Finisher: an overhead knell for 25% power; each enemy hit heals you for 1.5% of your max health, adds a stack of Ringing Guard and is Marked (takes 8% more damage, primed for detonation). Builds 12 Fervor.",
       "cooldown": 0,
-      "castTime": 0.22,
-      "recovery": 0.42,
+      "castTime": 0.2,
+      "recovery": 0.45,
       "range": 3.2,
       "targeting": "direction",
       "gain": 12,
@@ -199,6 +217,15 @@
         "impact": "holy",
         "anim": "overhead",
         "color": 15779674
+      },
+      "motion": {
+        "clip": "two_atk_xuli",
+        "contact": 0.20743775952585652,
+        "windup": 12,
+        "recover": 27,
+        "link": 18,
+        "dodge": 0,
+        "buffer": 16
       }
     },
     {
@@ -213,8 +240,8 @@
       ],
       "description": "Slam the shield into enemies in front for 50% power: interrupts casts (3 s lockout), stuns for 1 s and leaves them Cracked (15% less armor, primed for detonation). Builds 10 Fervor.",
       "cooldown": 9,
-      "castTime": 0.2,
-      "recovery": 0.35,
+      "castTime": 0.21666666666666667,
+      "recovery": 0.36666666666666664,
       "range": 3.2,
       "targeting": "direction",
       "gain": 10,
@@ -271,6 +298,15 @@
         "impact": "burst",
         "anim": "shield_bash",
         "color": 15779674
+      },
+      "motion": {
+        "clip": "bash",
+        "contact": 0.48,
+        "windup": 13,
+        "recover": 22,
+        "link": 15,
+        "dodge": 0,
+        "buffer": 16
       }
     },
     {
@@ -284,8 +320,8 @@
       ],
       "description": "Hurl the hammer up to 18 m: 40% power with five times the threat, taunts the enemy hit for 4 s, and detonates a primed target for another 60% power (refunds 8 Fervor). Builds 8 Fervor.",
       "cooldown": 8,
-      "castTime": 0.15,
-      "recovery": 0.3,
+      "castTime": 0.18333333333333332,
+      "recovery": 0.26666666666666666,
       "range": 18,
       "targeting": "direction",
       "gain": 8,
@@ -355,6 +391,15 @@
         "impact": "holy",
         "anim": "shoot",
         "color": 16773808
+      },
+      "motion": {
+        "clip": "toss",
+        "contact": 0.56,
+        "windup": 11,
+        "recover": 16,
+        "link": 11,
+        "dodge": 0,
+        "buffer": 13
       }
     },
     {
@@ -369,8 +414,8 @@
       ],
       "description": "Hallow the ground within 7 m of you for 6 s: taunts enemies inside for as long as they stay (the hold lapses about a second after they leave or the ground fades), burns them for 20% power at once and 8% power every second with triple threat, and heals allies inside for 10% power every second. Builds 10 Fervor.",
       "cooldown": 14,
-      "castTime": 0.15,
-      "recovery": 0.3,
+      "castTime": 0.13333333333333333,
+      "recovery": 0.31666666666666665,
       "range": 7,
       "targeting": "none",
       "gain": 10,
@@ -456,6 +501,15 @@
         "impact": "holy",
         "anim": "slam",
         "color": 15779674
+      },
+      "motion": {
+        "clip": "jian_h1",
+        "contact": 0.1762295081967213,
+        "windup": 8,
+        "recover": 19,
+        "link": 13,
+        "dodge": 0,
+        "buffer": 13
       }
     },
     {
@@ -503,6 +557,15 @@
         "impact": "holy",
         "anim": "shield_bash",
         "color": 16773808
+      },
+      "motion": {
+        "clip": "bash",
+        "contact": 0.48,
+        "windup": 0,
+        "recover": 12,
+        "link": 8,
+        "dodge": 0,
+        "buffer": 13
       }
     },
     {
@@ -549,6 +612,15 @@
         "release": "hallow",
         "impact": "spark",
         "color": 16770723
+      },
+      "motion": {
+        "clip": "jian_h1",
+        "contact": 0.1762295081967213,
+        "windup": 0,
+        "recover": 15,
+        "link": 10,
+        "dodge": 0,
+        "buffer": 13
       }
     },
     {
@@ -563,7 +635,7 @@
       ],
       "description": "Plant your oath: you are untouchable for 2.5 s and heal 20% of your max health, allies within 10 m (you included) gain a shield worth 12% of your max health for 8 s, and enemies within 10 m take 80% power and are taunted for 4 s.",
       "cooldown": 75,
-      "castTime": 0.3,
+      "castTime": 0.25,
       "recovery": 0.45,
       "range": 10,
       "targeting": "none",
@@ -636,6 +708,15 @@
         "impact": "holy",
         "anim": "slam",
         "color": 16773808
+      },
+      "motion": {
+        "clip": "jian_h1",
+        "contact": 0.1762295081967213,
+        "windup": 15,
+        "recover": 27,
+        "link": 18,
+        "dodge": 0,
+        "buffer": 16
       }
     },
     {
@@ -682,6 +763,15 @@
         "release": "none",
         "anim": "shield_bash",
         "color": 15779674
+      },
+      "motion": {
+        "clip": "dashF",
+        "contact": 0,
+        "windup": 0,
+        "recover": 9,
+        "link": 6,
+        "dodge": 0,
+        "buffer": 13
       }
     }
   ],

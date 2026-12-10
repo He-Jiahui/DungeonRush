@@ -36,8 +36,8 @@
       ],
       "description": "Flick a live cinder at up to 24 m for 25% power. Restores 3 Kindling.",
       "cooldown": 0,
-      "castTime": 0.22,
-      "recovery": 0.26,
+      "castTime": 0.2,
+      "recovery": 0.2833333333333333,
       "range": 24,
       "targeting": "direction",
       "gain": 3,
@@ -78,6 +78,15 @@
         "impact": "fire",
         "anim": "cast_fwd",
         "color": 16742954
+      },
+      "motion": {
+        "clip": "shan_l1",
+        "contact": 0.2885057471264368,
+        "windup": 12,
+        "recover": 17,
+        "link": 6,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -90,8 +99,8 @@
       ],
       "description": "A second, hotter coal at up to 24 m for 27% power. Restores 3 Kindling.",
       "cooldown": 0,
-      "castTime": 0.22,
-      "recovery": 0.26,
+      "castTime": 0.18333333333333332,
+      "recovery": 0.3,
       "range": 24,
       "targeting": "direction",
       "gain": 3,
@@ -132,6 +141,15 @@
         "impact": "fire",
         "anim": "cast_fwd",
         "color": 16742954
+      },
+      "motion": {
+        "clip": "shan_l2",
+        "contact": 0.19799999999999998,
+        "windup": 11,
+        "recover": 18,
+        "link": 7,
+        "dodge": 3,
+        "buffer": 13
       }
     },
     {
@@ -144,8 +162,8 @@
       ],
       "description": "Finisher: a white-hot dart out to 26 m that pierces 2 enemies for 50% power each. Restores 8 Kindling.",
       "cooldown": 0,
-      "castTime": 0.3,
-      "recovery": 0.34,
+      "castTime": 0.25,
+      "recovery": 0.38333333333333336,
       "range": 26,
       "targeting": "direction",
       "gain": 8,
@@ -186,6 +204,15 @@
         "impact": "fire",
         "anim": "cast_fwd",
         "color": 16757575
+      },
+      "motion": {
+        "clip": "shan_l3",
+        "contact": 0.15586206896551724,
+        "windup": 15,
+        "recover": 23,
+        "link": 10,
+        "dodge": 5,
+        "buffer": 13
       }
     },
     {
@@ -200,7 +227,7 @@
       "cooldown": 7,
       "cost": 30,
       "castTime": 0.6,
-      "recovery": 0.3,
+      "recovery": 0.3333333333333333,
       "range": 26,
       "targeting": "direction",
       "moveMult": 0.35,
@@ -263,6 +290,15 @@
         "impact": "fire",
         "anim": "cast_fwd",
         "color": 16742954
+      },
+      "motion": {
+        "clip": "shan_h1",
+        "contact": 0.19826589595375724,
+        "windup": 36,
+        "recover": 20,
+        "link": 9,
+        "dodge": 4,
+        "buffer": 16
       }
     },
     {
@@ -277,8 +313,8 @@
       "description": "Hurl a brimstone seed at an enemy up to 24 m away. It always lands: 25% power, and a Gnawling latches onto that enemy for 8 s, biting everything within 2.5 m of it every second for 12% power and Igniting it (primed). If its host dies, the Gnawling leaps to the nearest enemy in the fight. Costs 25 Kindling.",
       "cooldown": 12,
       "cost": 25,
-      "castTime": 0.3,
-      "recovery": 0.3,
+      "castTime": 0.2833333333333333,
+      "recovery": 0.31666666666666665,
       "range": 24,
       "targeting": "enemy",
       "effects": [
@@ -342,6 +378,15 @@
         "impact": "fire",
         "anim": "cast_fwd",
         "color": 14173242
+      },
+      "motion": {
+        "clip": "shan_martial",
+        "contact": 0.3690909090909091,
+        "windup": 17,
+        "recover": 19,
+        "link": 6,
+        "dodge": 3,
+        "buffer": 13
       }
     },
     {
@@ -403,6 +448,15 @@
         "impact": "shadow",
         "anim": "cast_fwd",
         "color": 6969958
+      },
+      "motion": {
+        "clip": "shan_martial",
+        "contact": 0.3690909090909091,
+        "windup": 0,
+        "recover": 12,
+        "link": 4,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -416,8 +470,8 @@
       "description": "Mark a 4.5 m rift up to 22 m away; 1 s later it tears open for 150% power, detonating Ignited enemies for another 90% power, then smoulders for 3 s, burning everything on it for 12% power every 0.5 s. Costs 35 Kindling.",
       "cooldown": 16,
       "cost": 35,
-      "castTime": 0.3,
-      "recovery": 0.3,
+      "castTime": 0.25,
+      "recovery": 0.38333333333333336,
       "range": 22,
       "targeting": "ground",
       "telegraph": {
@@ -525,6 +579,15 @@
         "impact": "fire",
         "anim": "cast_up",
         "color": 16757575
+      },
+      "motion": {
+        "clip": "shan_h1",
+        "contact": 0.19826589595375724,
+        "windup": 15,
+        "recover": 23,
+        "link": 10,
+        "dodge": 4,
+        "buffer": 16
       }
     },
     {
@@ -590,6 +653,15 @@
         "impact": "spark",
         "anim": "cast_fwd",
         "color": 16742954
+      },
+      "motion": {
+        "clip": "shan_martial",
+        "contact": 0.3690909090909091,
+        "windup": 0,
+        "recover": 15,
+        "link": 5,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -605,7 +677,7 @@
       "description": "Ward yourself with a shield of 80% power for 4 s and call the Ruinmaw up to 20 m away: 0.6 s later it rises and mauls everything within 5 m every 0.6 s for 6 s, 40% power a bite (10 bites), Igniting what it bites (primed).",
       "cooldown": 45,
       "castTime": 0.35,
-      "recovery": 0.4,
+      "recovery": 0.43333333333333335,
       "range": 20,
       "targeting": "ground",
       "telegraph": {
@@ -676,6 +748,15 @@
         "impact": "fire",
         "anim": "cast_up",
         "color": 14173242
+      },
+      "motion": {
+        "clip": "shan_h1",
+        "contact": 0.19826589595375724,
+        "windup": 21,
+        "recover": 26,
+        "link": 11,
+        "dodge": 5,
+        "buffer": 16
       }
     },
     {
@@ -715,6 +796,15 @@
         "release": "blink",
         "anim": "cast_up",
         "color": 6969958
+      },
+      "motion": {
+        "clip": "dashF",
+        "contact": 0,
+        "windup": 0,
+        "recover": 9,
+        "link": 5,
+        "dodge": 1,
+        "buffer": 13
       }
     }
   ],

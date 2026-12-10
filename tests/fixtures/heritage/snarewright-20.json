@@ -37,7 +37,7 @@
       "description": "Loose a reed arrow at up to 26 m for 24% power. Builds 4 Tension.",
       "cooldown": 0,
       "castTime": 0.2,
-      "recovery": 0.24,
+      "recovery": 0.23333333333333334,
       "range": 26,
       "targeting": "direction",
       "gain": 4,
@@ -78,6 +78,15 @@
         "impact": "spark",
         "anim": "shoot",
         "color": 14221194
+      },
+      "motion": {
+        "clip": "bow",
+        "contact": 0.45,
+        "windup": 12,
+        "recover": 14,
+        "link": 7,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -91,7 +100,7 @@
       "description": "A second, quicker-nocked arrow at up to 26 m for 26% power. Builds 4 Tension.",
       "cooldown": 0,
       "castTime": 0.2,
-      "recovery": 0.24,
+      "recovery": 0.23333333333333334,
       "range": 26,
       "targeting": "direction",
       "gain": 4,
@@ -132,6 +141,15 @@
         "impact": "spark",
         "anim": "shoot",
         "color": 14221194
+      },
+      "motion": {
+        "clip": "bow",
+        "contact": 0.45,
+        "windup": 12,
+        "recover": 14,
+        "link": 7,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -144,8 +162,8 @@
       ],
       "description": "Finisher: a broad-headed arrow out to 26 m that pierces 2 enemies for 48% power each and Marks them (primed). Builds 8 Tension.",
       "cooldown": 0,
-      "castTime": 0.28,
-      "recovery": 0.34,
+      "castTime": 0.2833333333333333,
+      "recovery": 0.3333333333333333,
       "range": 26,
       "targeting": "direction",
       "gain": 8,
@@ -194,6 +212,15 @@
         "impact": "spark",
         "anim": "shoot",
         "color": 14221194
+      },
+      "motion": {
+        "clip": "bow",
+        "contact": 0.45,
+        "windup": 17,
+        "recover": 20,
+        "link": 10,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -208,7 +235,7 @@
       "cooldown": 7,
       "cost": 30,
       "castTime": 0.75,
-      "recovery": 0.3,
+      "recovery": 0.3333333333333333,
       "range": 30,
       "targeting": "direction",
       "moveMult": 0.3,
@@ -302,6 +329,15 @@
         "impact": "burst",
         "anim": "shoot",
         "color": 14221194
+      },
+      "motion": {
+        "clip": "bow",
+        "contact": 0.45,
+        "windup": 45,
+        "recover": 20,
+        "link": 10,
+        "dodge": 2,
+        "buffer": 16
       }
     },
     {
@@ -317,8 +353,8 @@
       "cooldown": 8,
       "charges": 2,
       "cost": 15,
-      "castTime": 0.25,
-      "recovery": 0.3,
+      "castTime": 0.26666666666666666,
+      "recovery": 0.2833333333333333,
       "range": 24,
       "targeting": "ground",
       "telegraph": {
@@ -384,6 +420,15 @@
         "impact": "spark",
         "anim": "cast_fwd",
         "color": 4156218
+      },
+      "motion": {
+        "clip": "toss",
+        "contact": 0.56,
+        "windup": 16,
+        "recover": 17,
+        "link": 9,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -447,6 +492,15 @@
         "impact": "spark",
         "anim": "shoot",
         "color": 14221194
+      },
+      "motion": {
+        "clip": "bow",
+        "contact": 0.45,
+        "windup": 0,
+        "recover": 12,
+        "link": 6,
+        "dodge": 1,
+        "buffer": 13
       }
     },
     {
@@ -461,8 +515,8 @@
       "description": "Roll a powder cask up to 24 m. It arms after 0.6 s and waits up to 20 s; the first enemy to step within 4 m sets it off: Marked enemies inside are detonated for 90% power, then everything inside takes 130% power, is knocked back and Ignited (primed). Costs 30 Tension.",
       "cooldown": 12,
       "cost": 30,
-      "castTime": 0.3,
-      "recovery": 0.3,
+      "castTime": 0.31666666666666665,
+      "recovery": 0.31666666666666665,
       "range": 24,
       "targeting": "ground",
       "telegraph": {
@@ -545,7 +599,16 @@
         "anim": "cast_fwd",
         "color": 16751162
       },
-      "charges": 2
+      "charges": 2,
+      "motion": {
+        "clip": "toss",
+        "contact": 0.56,
+        "windup": 19,
+        "recover": 19,
+        "link": 10,
+        "dodge": 2,
+        "buffer": 16
+      }
     },
     {
       "id": "snare.gl.net",
@@ -592,6 +655,15 @@
       "vfx": {
         "release": "arrow_loose",
         "impact": "spark"
+      },
+      "motion": {
+        "clip": "bow",
+        "contact": 0.45,
+        "windup": 0,
+        "recover": 15,
+        "link": 8,
+        "dodge": 2,
+        "buffer": 13
       }
     },
     {
@@ -605,7 +677,7 @@
       "description": "Loose a sky-full of arrows at a point up to 24 m away: after 0.4 s they rain on a 5.5 m circle every 0.25 s for 3 s, each volley dealing 21% power to everything inside.",
       "cooldown": 45,
       "castTime": 0.35,
-      "recovery": 0.4,
+      "recovery": 0.43333333333333335,
       "range": 24,
       "targeting": "ground",
       "telegraph": {
@@ -655,6 +727,15 @@
         "impact": "spark",
         "anim": "cast_up",
         "color": 14221194
+      },
+      "motion": {
+        "clip": "bow",
+        "contact": 0.45,
+        "windup": 21,
+        "recover": 26,
+        "link": 13,
+        "dodge": 3,
+        "buffer": 16
       }
     },
     {
@@ -692,6 +773,15 @@
         "release": "none",
         "anim": "spin",
         "color": 4156218
+      },
+      "motion": {
+        "clip": "dashF",
+        "contact": 0,
+        "windup": 0,
+        "recover": 9,
+        "link": 5,
+        "dodge": 1,
+        "buffer": 13
       }
     }
   ],

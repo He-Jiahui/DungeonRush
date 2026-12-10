@@ -24,7 +24,8 @@ const nativeContact: Record<NativeStrike,number> = {bow:.45,raise:.60,cast:.54,k
 
 function strikeFor(a:AbilityDef,weapon:string,step:number):StrikeClip {
   const {release,anim}=a.vfx??{}, tags=a.tags??[];
-  if(tags.includes('dodge'))return 'dashF';
+  if(tags.includes('dodge'))return a.effects.every(e=>e.type==='status'||e.type==='shield')?'guard':'dashF';
+  if(a.targeting==='ally' && a.effects.some(e=>e.type==='shield'))return 'guard';
   if(/(?:kick|heel)$/.test(a.id))return 'kick';
   if(release==='trap_toss'||release==='hammer_throw')return 'toss';
   if(release==='arrow_loose'||anim==='shoot')return weapon==='bow'?'bow':'toss';
@@ -72,8 +73,8 @@ export function weaponActions(defs:readonly AbilityDef[],weapon:string):AbilityD
     const fraction=(point:number)=>Math.min(1,Math.max(0,(point-contact)/(1-contact)));
     const linkFraction=source ? .30+.43*fraction(source.chain) : .50;
     // Returning a shield hammer to guard takes longer than the paired-blade handoff.
-    const link=Math.round(recover*(weapon==='shield_hammer'?Math.max(.62,linkFraction):linkFraction));
-    const dodge=Math.round(recover*(source ? .10+.40*fraction(source.dodge) : .12));
+    const link=Math.round(recover*(weapon==='shield_hammer'?Math.max(2/3,linkFraction):linkFraction));
+    const dodge=weapon.startsWith('shield_')?0:Math.round(recover*(source ? .10+.40*fraction(source.dodge) : .12));
     const motion:WeaponAction={clip,contact,windup,recover,link,dodge,buffer:heavy?16:fast?10:13};
     return {...a,castTime:windup/60,recovery:recover/60,motion};
   });
