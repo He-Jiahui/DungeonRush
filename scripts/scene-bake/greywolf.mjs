@@ -16,7 +16,7 @@ const entries = {
   createCameraRig: '__m364_camera_js', CFG:'__m7_config_js',
   createGfx: '__m159_render_js', createPhysics: '__m49_physics_js',
   buildOutpost: '__m325_world_outpost_js', buildCourtyard: '__m326_world_courtyard_js',
-  buildMine: '__m316_world_mine_js', buildGoblinCaves: '__m327_world_goblin_caves_js',
+  buildMine: '__m316_world_mine_js',
   buildHuangquan: '__m241_world_huangquan_js', buildYanluo: '__m323_world_yanluo_js',
   outpostHeight:'__m325_world_outpost_js', yardHeight:'__m326_world_courtyard_js',
   huangquanHeight:'__m241_world_huangquan_js', yanluoHeight:'__m323_world_yanluo_js',

@@ -16,7 +16,6 @@ export class GreyWolfScene {
   private readonly library;
   private readonly dungeonId:string;
   private readonly costume:Costume;
-  private caveBoss:'cave_troll'|'cyclops'='cave_troll';
   private readonly model=new Map<ActorView,SourceRig>();
   private readonly authoredBloom:number;
   private readonly cameraFill?:THREE.DirectionalLight;
@@ -34,8 +33,6 @@ export class GreyWolfScene {
     if(map) {
       const level:SourceLevel=buildMap(this.library,gfx,map);
       this.level=level;
-      const boss=level.pickPosts?.(()=>.5,8,undefined,new Set(['cave_troll','cyclops'])).find(p=>p.post.asset==='cave_troll'||p.post.asset==='cyclops');
-      if(boss?.post.asset==='cyclops')this.caveBoss='cyclops';
       this.offset.set(Math.floor(level.bounds.min[0])-1,0,Math.floor(level.bounds.min[2])-1);
       const physics=this.library.createPhysics({heightAt:level.heightAt,colliders:level.colliders,bounds:level.bounds});
       this.camera=new GreyWolfCamera(this.library,gfx,physics,this.offset);
@@ -99,7 +96,7 @@ export class GreyWolfScene {
       let model=this.model.get(actor);
       if(!model) {
         if(e.classKey)continue;
-        const profile=foePresentation(this.dungeonId,this.costume,e.defId,this.caveBoss);
+        const profile=foePresentation(this.dungeonId,this.costume,e.defId);
         if(!profile)continue;
         model=sourceFoe(this.library,this.gfx,profile,e.id);
         model.root.name='source-foe:'+('asset' in profile?profile.asset:(profile.form??profile.look??profile.role));

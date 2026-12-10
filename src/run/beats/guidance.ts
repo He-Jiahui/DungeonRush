@@ -38,6 +38,7 @@ function nearest(actors: Actor[], pos: Vec2, eligible: (a: Actor, i: number) => 
 export function playerObjectivePos({ run, player: hero }: { run: RunState; player: Hero }): Vec2 | null {
   const b = currentTask(run);
   if (!b || b.grade || clearingRemainder(run)) return run.objectivePos;
+  if (b.instruction === 'key.entry') return run.objectivePos;
   if (b.type === 'lesson' || (b.type === 'pledge' && run.pledge === undefined))
     return nearest(b.actors, hero.pos, () => true) ?? run.objectivePos;
   // Independent work sites are chosen from this seat, not the host player's position.

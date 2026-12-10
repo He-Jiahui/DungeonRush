@@ -115,6 +115,8 @@ export interface OverlaySpec {
   radius: number;
 }
 export interface Blueprint {
+  /** On open keystone maps either side pack can supply the last forces needed at the gate. */
+  alternateForcesPacks?: boolean;
   projectileWind?: ProjectileWind;
   ambient?: AmbientSpec[];
   overlays?: OverlaySpec[];

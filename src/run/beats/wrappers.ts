@@ -92,7 +92,10 @@ export class BossRoom extends Parts {
     this.phase = phase;
     if (s.info.thread?.id === 'relic') {
       for (const [i] of this.presses) {
+        if (a[i].done || s.threadTokens <= 0) continue;
         a[i].done = true;
+        s.threadTokens--;
+        this.live.tokens = s.threadTokens;
         w.interrupt(b, { force: true });
         w.applyStatus(b, 'st.staggered', { duration: 3 });
       }

@@ -1495,15 +1495,18 @@ class RunDirector implements IRunDirector {
   /**
    * forcesRequired: 85% of all trash forces (spawned packs + waves, actual once spawned, planned before), but never
    * more than the mandatory trash is sure to give (non-optional packs, and each unspawned wave at the smallest roll
-   * of the lowest adaptive budget), so a struggling party that skips every optional pack can still open the door.
+   * of the lowest adaptive budget). Routes with two alternate flanks instead require enough forces from
+   * either one, using actual spawned forces so the gate stays payable on every seed.
    */
   private recomputeRequired(): void {
     let total = this.movedForces;
     let mandatory = this.movedForces;
+    let cheapestSidePack = Infinity;
     for (const room of this.rooms) {
       for (const p of room.packs) {
         total += p.forces;
         if (!p.spec.optional) mandatory += p.forces;
+        else if(p.forces>0) cheapestSidePack=Math.min(cheapestSidePack,p.forces);
       }
       if (!room.arena) continue;
       for (const w of room.arena.waves) {
@@ -1511,7 +1514,8 @@ class RunDirector implements IRunDirector {
         mandatory += w.spawned ? w.spawnForces : w.minimum;
       }
     }
-    this.state.forcesRequired = Math.min(Math.ceil(total * FORCES_SHARE), mandatory);
+    this.state.forcesRequired = this.bp.alternateForcesPacks && Number.isFinite(cheapestSidePack)
+      ? mandatory + cheapestSidePack : Math.min(Math.ceil(total * FORCES_SHARE), mandatory);
   }
 
   private sendForces(): void {
@@ -1579,6 +1583,11 @@ class RunDirector implements IRunDirector {
     if (beat?.live.grade && room.rt.state === 'cleared') {
       const next = this.rooms[room.index + 1];
       if (next) {
+        if (this.bp.alternateForcesPacks && s.forces<s.forcesRequired) {
+          s.objective={key:'objective.thin',params:{have:s.forces,required:s.forcesRequired}};
+          this.setObjectivePos(this.nearestPack(room.packs.filter(p=>p.spec.optional)));
+          return;
+        }
         s.objective = { key: 'objective.advance', params: { room: this.roomRef(next.spec.id) } };
         this.setObjectivePos(next.def.entry);
         return;

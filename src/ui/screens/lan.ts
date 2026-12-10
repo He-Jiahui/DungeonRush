@@ -20,6 +20,7 @@ import {specName} from './specEditor';
 import { seatBuild } from '../../meta/summary';
 import { itemName, className, companionName, dungeonName, affixName } from '../content';
 import { listDungeons, affixesFor } from '../../run';
+import { jobKey } from '../../run/keystones';
 import { roleLabel } from '../format';
 const button = (label: string, fn: () => void, disabled = false) =>
   h('button', { type: 'button', class: 'dr-btn', onclick: fn, disabled }, label);
@@ -250,6 +251,7 @@ export class LanPanel {
         affixesFor(state.dungeonId, state.depth).map(affixName).join(', ') || t('lan.noAffixes'),
       ),
       h('small', null, t('lan.capNote')),
+      h('p',{class:'dr-muted'},t('route.first',{job:t(jobKey(state.dungeonId))})),
       setup && state.swap?.to === me.id && target && other
         ? h(
             'div',

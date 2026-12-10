@@ -48,7 +48,7 @@ for (const locale of ['zh-CN', 'en'] as const) test(`${locale}: the Steppe choic
   assert.equal(interactPrompt(view(f), 'V'), '');
   const skip = makeRun('dg.steppe'); enter(skip, 1);
   assert.equal(skip.director.state.pledge, undefined);
-  assert.equal(skip.director.state.beat?.type, 'chase');
+  assert.equal(skip.director.state.beat?.keystone, 'defend');
 });
 
 test('an optional lamp teaches standing, reveals work, then retires the practice and its marker', () => {
@@ -63,21 +63,12 @@ test('an optional lamp teaches standing, reveals work, then retires the practice
   assert.ok(!nearby(playerObjectivePos({ run: f.director.state, player: f.player }), b.actors[0]));
 });
 
-test('field carts show actual stops, hand off to the next cart, and announce Partial by name', () => {
-  setLocale('en'); const f = makeRun('dg.steppe', { partyMode: 'solo' }), b = enter(f, 1);
-  move(f, b.actors[0]); f.run(0.45);
-  assert.match(read(f).readout, /Carts stopped: 0\/3 · Station: \d+%/);
-  f.run(0.6);
-  assert.match(read(f).readout, /Carts stopped: 1\/3/);
-  assert.ok(!nearby(playerObjectivePos({ run: f.director.state, player: f.player }), b.actors[0]));
-  f.run(95);
-  assert.equal(b.grade, 'partial');
-  assert.match(read(f).title, /Partial.*Shard Carts/);
-  assert.match(read(f).job, /Advance/);
-  assert.equal(read(f).readout, '');
-  assert.match(outcome(f), /Shard Carts.*Partially completed/);
+test('the beacon shows standing progress and points back at the remaining crew',()=>{
+  setLocale('en');const f=makeRun('dg.steppe',{partyMode:'solo'}),b=enter(f,1);
+  move(f,b.actors[0]);f.run(.5);assert.match(read(f).readout,/Station: [1-9]/);
+  f.run(3);assert.ok(b.actors[0].done);assert.equal(b.grade,undefined);
+  assert.match(read(f).readout,/Route progress: 1\/2/);
 });
-
 test('font switches from a real start prompt to holding the ring, and reports the next stage', () => {
   setLocale('en'); const f = makeRun('dg.reliquary', { partyMode: 'solo' }), b = enter(f, 2);
   move(f, b.actors[0]);
@@ -125,20 +116,10 @@ test('escort tracks distance and resolve separately and does not invent an inter
 
 test('pack and moonlight quotas count only enemies that qualify', () => {
   setLocale('en'); const f = makeRun('dg.moonwake'), b = enter(f, 1);
-  assert.equal(read(f).readout, 'Enemy groups cleared: 0/3');
-  const crew = f.world.hostiles().filter(e => e.custom.room === b.room && !e.custom.optional);
-  const packId = crew[0].packId;
-  for (const e of crew.filter(e => e.packId === packId)) f.world.kill(e, f.player.id);
-  f.tick();
-  assert.equal(read(f).readout, 'Enemy groups cleared: 0/3');
-  assert.match(read(f).job, /reinforcements at the marker/);
-  const approach = { ...f.director.state.objectivePos! };
-  f.run(3.5);
-  const reinforcement = f.world.hostiles().find(e => e.packId === packId && e.tags.includes('run:reinforcement'));
-  assert.ok(reinforcement);
-  assert.ok(Math.hypot(approach.x - reinforcement.pos.x, approach.z - reinforcement.pos.z) < 2);
-  f.world.kill(reinforcement, f.player.id);
-  f.tick(); assert.equal(read(f).readout, 'Enemy groups cleared: 1/3');
+  assert.equal(b.keystone,'priority');
+  const captain=f.world.hostiles().find(e=>e.defId==='mob.moon.cantor' && e.custom.room===b.room)!;
+  f.world.kill(captain,f.player.id);f.tick();assert.ok(b.actors[0].done);
+  assert.equal(read(f).readout,'Route progress: 1/2');
   const well = enter(f, 2), beam = well.actors[4];
   const wave = f.world.hostiles().filter(e => e.tags.includes('run:wave'));
   f.world.teleport(wave[0], { x: beam.x + 20, z: beam.z }); f.world.kill(wave[0]); f.tick();
@@ -148,30 +129,17 @@ test('pack and moonlight quotas count only enemies that qualify', () => {
   assert.match(read(f).readout, /Forces slain in moonlight: [1-9]/);
 });
 
-test('a failed bell sequence points to remaining enemies; once cleared it names the lapse and advances', () => {
-  setLocale('en'); const f = makeRun('dg.reliquary', { partyMode: 'solo' }), b = enter(f, 1);
-  for (let i = 0; i < 3; i++) {
-    f.run(4.1); move(f, b.actors[(b.notes![0] + 1) % 4]); use(f);
-    if (i < 2) { assert.match(read(f).job, /Wrong bell/); assert.equal(interactPrompt(view(f), 'G'), ''); }
+test('the two bell controls show the next usable station and award the encounter once',()=>{
+  setLocale('en');const f=makeRun('dg.reliquary',{partyMode:'solo'}),b=enter(f,1);
+  move(f,b.actors[0]);assert.match(interactPrompt(view(f),'G'),/G.*Operate/);use(f);
+  assert.ok(nearby(playerObjectivePos({run:f.director.state,player:f.player}),b.actors[1]));
+  move(f,b.actors[1]);use(f);assert.equal(b.grade,undefined);
+  for(let i=0;i<300&&!b.grade;i++){
+    for(const e of f.world.hostiles().filter(e=>e.custom.room===b.room&&!e.custom.optional))f.world.kill(e,f.player.id);
+    f.tick();
   }
-  assert.equal(msgKey(f.director.state.objective), 'beat.guide.clear');
-  assert.match(read(f).job, /Clear the remaining enemies: [1-9]/);
-  assert.equal(read(f).readout, '');
-  assert.equal(interactPrompt(view(f), 'G'), '');
-  const remaining = f.world.hostiles().filter(e => e.custom.room === b.room && !e.custom.optional);
-  assert.ok(remaining.some(e => nearby(playerObjectivePos({ run: f.director.state, player: f.player }), e.pos)));
-  for (const e of remaining) f.world.kill(e, f.player.id);
-  f.tick();
-  assert.equal(b.grade, undefined);
-  assert.match(read(f).job, /[Ii]ntercept|[Cc]lear the remaining enemies: [1-9]/);
-  f.run(3.5);
-  const reinforcement = f.world.hostiles().filter(e => e.custom.room === b.room && !e.custom.optional);
-  assert.ok(reinforcement.length && reinforcement.every(e => e.tags.includes('run:reinforcement')));
-  for (const e of reinforcement) f.world.kill(e, f.player.id);
-  f.tick(); assert.equal(b.grade, 'lapsed');
-  setLocale('zh-CN'); assert.match(outcome(f), /未达成.*已开放/); setLocale('en');
-  assert.match(read(f).job, /Advance/);
-  f.director.abandon(); assert.equal(currentTask(f.director.state), undefined);
+  assert.equal(b.grade,'full');assert.equal(eventsOf(f.events,'tokenEarn').length,1);
+  assert.match(read(f).job,/Advance/);f.director.abandon();assert.equal(currentTask(f.director.state),undefined);
 });
 
 test('a delivery marker belongs to the carrying seat; a free seat can still fetch another stone', () => {

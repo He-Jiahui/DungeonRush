@@ -425,7 +425,7 @@ class App implements IApp {
       if (isClassKey(c) && CLASS_ROLE[c] === seatRole(seat)) companions[seat] = c;
     }
     const dungeons = listDungeons();
-    const dungeonId = q.get('dungeon') ?? dungeons[0].id;
+    const dungeonId = dungeons.find(d => d.id === q.get('dungeon'))?.id ?? dungeons[0].id;
     this.startRun({
       dungeonId,
       depth: Math.max(1, Number(q.get('depth') ?? 1) | 0),

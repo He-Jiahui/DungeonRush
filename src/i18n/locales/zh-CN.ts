@@ -1,10 +1,23 @@
 import {gearNames,gearStatusDescriptions} from './gear.zh-CN';
 import { roadContent } from './roads.zh-CN';
 import { sourceRouteChinese } from './sourceRoutes.zh-CN';
+import { keystoneChinese } from '../../run/keystones';
+import { guardianChinese } from '../../bosses/keystoneGuardians';
 import type { Catalog } from '../types';
 
 export const zhCN = {
   ui: {
+    ...keystoneChinese,
+    'key.breach': '攻破敌方据点',
+    'key.defend': '守住地标',
+    'key.sequence': '依次启动两处机关',
+    'key.priority': '击破先锋',
+    'key.operate': '操作标记的机关',
+    'key.step': '路线进度',
+    'key.entry': '前往首个交战地标',
+    'key.flanks': '首领门前可选打侧翼精英或护卫队，补足开门兵力。',
+    'key.boss': '击败最终首领',
+    'key.bossHint': '{name} · {action}：{counter}',
   'gw.entry': '出发地',
   'gw.advance': '沿地标指引前往信物所在处。',
   'gw.recover': '夺回信物',
@@ -25,7 +38,6 @@ export const zhCN = {
   'gw.job.outpost': '进入主楼密室取走信物，消灭守卫。趁守卫尚存时夺取可为南门烽火蓄能。',
   'gw.job.courtyard': '在木桩场夺取演武令并击败守卫。趁守卫尚存时夺取可获得一份信物之力。',
   'gw.job.sunken_bell_mine': '深入盲泵房，取回泵印并清剿守卫。趁守卫尚存时夺印可获得一份信物之力。',
-  'gw.job.caves': '在标记的信物箱前取印并清剿守卫。趁守卫尚存时夺印可为出口传送门蓄能。',
   'gw.job.huangquan_ferry': '进入往生殿正殿夺回魂印并清剿守卫。趁守卫尚存时夺印可为归魂阵蓄能。',
   'gw.job.yanluo_hall': '在阎罗殿公案取回判书并清剿守卫。趁守卫尚存时夺取可为西角门归魂阵蓄能。',
   'route.aidOffer': '花 1 份{thread}，为本房队友各回复最大生命的 {pct}%',
@@ -1329,6 +1341,7 @@ export const zhCN = {
     "hud.float.staggered": "失衡",
   },
   content: {
+    ...guardianChinese,
     "pattern:MP-001.name": "缓瞄", "pattern:MP-001.description": "长时间瞄准一名非坦克队员。打断施法、为目标减伤，若有瞄准线则横移避开。",
     "pattern:MP-005.name": "弱者印记", "pattern:MP-005.description": "点名生命比例最低的队员，2.5 秒后只对其造成伤害。目标损失的生命越多，伤害越高。提前开盾或治疗至半血以上。",
     "pattern:MP-006.name": "渐起哀歌", "pattern:MP-006.description": "每秒震击全队的引导法术。打断引导，或让治疗者准备应对全队伤害。",

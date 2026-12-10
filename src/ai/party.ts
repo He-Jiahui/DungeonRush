@@ -367,18 +367,6 @@ function healerSpot(bb: PartyBB, healRange: number): Vec2 | null {
   const tank = world.party().find((e) => e.role === 'tank' && e.id !== self.id) ?? bb.leader;
   if(bb.kit.basic && !bb.kit.ranged){const target=(tank?.targetId!=null?world.getEntity(tank.targetId):undefined)??bb.target;
     if(target?.alive && target.team!==self.team)return meleeSpot(bb,target,bb.kit.fightRange);}
-  // A lone caster has no tank to hold the target in the open. In the cave keep
-  // a clear firing lane on the same gallery instead of retreating around a rock.
-  if(alone(bb)&&world.layout.dungeonId.startsWith('gw.goblin_caves')&&bb.target?.tier==='boss'){
-    const target=bb.target;
-    if(nearestD>=3&&nearestD<=9&&world.lineOfSight(self.pos,target.pos))return null;
-    const bearing=Math.atan2(self.pos.x-target.pos.x,self.pos.z-target.pos.z);
-    for(const side of [0,1,-1,2,-2,3,-3,4]){
-      const yaw=bearing+side*Math.PI/4;
-      const point={x:target.pos.x+Math.sin(yaw)*6,z:target.pos.z+Math.cos(yaw)*6,y:target.pos.y};
-      if(world.isWalkable(point,self.radius)&&world.lineOfSight(point,target.pos)&&bb.nav.reachable(self.pos,point))return point;
-    }
-  }
   const tankOk = !tank || tank.id === self.id || (vdist(tank.pos, self.pos) < healRange - 3 && world.lineOfSight(self.pos, tank.pos));
   // hysteresis: only reposition when outside the band or the tank is out of reach
   if (nearestD >= HEALER_BAND_MIN - 1 && nearestD <= HEALER_BAND_MAX + 2 && tankOk) return null;
@@ -1399,6 +1387,11 @@ function buildPartyTree(): BtNode<PartyBB> {
       if(['toll','hold','carry','slip','weigh','surge','recover'].includes(b.type)&&vdist(hero.pos,goal)<2&&bb.now>=Number(hero.custom.nextBeatUse??0)){
         if(b.actors.some(a=>a.usable&&!a.done&&!a.cooldown&&vdist(a,goal)<.5)&&!(b.type==='carry'&&item&&b.room==='meadows')){hero.intent.interact=true;hero.custom.nextBeatUse=bb.now+.6}}
       const station=b.actors.find(a=>!a.done&&vdist(a,goal)<.5);
+      if(b.keystone==='priority')return FAILURE;
+      if(b.keystone==='defend' && station && vdist(hero.pos,station)<2.2 && station.progress>0) {
+        setMove(hero,0,0);
+        return RUNNING;
+      }
       if(station && ((b.type==='lure'&&b.room==='ford')||b.type==='cleanse') && hero.hp>hero.stats.maxHp*.5){
         if(vdist(hero.pos,station)>1.5){moveTo(bb,station,1);return RUNNING;}
         if(station.work && station.progress>0 && station.progress<1){setMove(hero,0,0);return RUNNING;}

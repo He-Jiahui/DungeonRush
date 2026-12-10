@@ -20,8 +20,7 @@ test('all 36 equipped specializations fit the native joint tree and preserve the
 });
 test('the source map selects its patrol, elite and guardian, preserving species on the original DungeonRush maps',()=>{
  for(const [map,costume,boss,mob,elite] of [
-  ['gw.sunken_bell_mine','classic','boss.vharn','mob.ember.slinger','mob.ember.crusher'],['gw.goblin_caves','classic','boss.vharn','mob.ember.thrall','mob.ember.crusher'],['gw.huangquan_ferry','youming','boss.eclipsed','mob.moon.bowman','mob.moon.templar'],['gw.yanluo_hall','youming','boss.eclipsed','mob.moon.vigilant','mob.moon.templar'],
+  ['gw.sunken_bell_mine','classic','boss.keystone.sunken_bell_mine','mob.ember.slinger','mob.ember.crusher'],['gw.huangquan_ferry','youming','boss.keystone.huangquan_ferry','mob.moon.bowman','mob.moon.templar'],['gw.yanluo_hall','youming','boss.keystone.yanluo_hall','mob.moon.vigilant','mob.moon.templar'],
  ] as const)for(const id of [boss,mob,elite])assert.ok(foePresentation(map,costume,id),map+' '+id);
- assert.deepEqual(foePresentation('gw.goblin_caves_5x5','classic','boss.vharn','cyclops'),{asset:'cyclops'});
  assert.equal(foePresentation('dg.steppe','classic','boss.cinderhorn'),null);
 });

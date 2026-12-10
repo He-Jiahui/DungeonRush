@@ -1,5 +1,7 @@
 import { registerMechanicAbilities } from '../mechanics/abilities';
 import { registerRoadBosses } from './roadBosses';
+import { registerKeystoneGuardians } from './keystoneGuardians';
+import { mechanicDecks } from '../mechanics/bindings';
 /**
  * Boss encounters: Kiln-Warden Dross and Vharn the Unquenched (Emberfall Foundry), The Silt Abbot and
  * Ysolde of the Still Water (Drowned Reliquary), Bell-Warden Ostric and Saint Ilvane the Eclipsed (Moonwake
@@ -31,4 +33,5 @@ export function registerBosses(): void {
   registerYsolde();
   registerBellwarden();
   registerEclipsed();
+  registerKeystoneGuardians(mechanicDecks);
 }

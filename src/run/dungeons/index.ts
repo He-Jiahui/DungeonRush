@@ -7,9 +7,22 @@ import { RELIQUARY } from './reliquary';
 
 import { STEPPE } from './steppe';
 import { greyWolfDungeons } from './greywolf';
-export const ROADS: readonly Blueprint[] = [STEPPE, TALLOWGATE, CRAGS];
+import { keystones } from '../keystones';
 
-export const BLUEPRINTS: readonly Blueprint[] = [EMBERFALL, RELIQUARY, MOONWAKE, ...ROADS, ...greyWolfDungeons];
+function keystoneRoute(base:Blueprint):Blueprint {
+  const route=keystones[base.info.id], opening=base.rooms[1].id;
+  let group=0;
+  const packs=base.packs.map(pack=>{
+    if(pack.room!==opening || pack.optional)return pack;
+    const table=base.tables[pack.table];
+    const priority=[route.lead,route.escort,route.swarm][group++ % 3];
+    const lead=table.entries.some(e=>e.id===priority) ? priority : (pack.lead??table.entries[0].id);
+    return {...pack,lead,formation:pack.formation??(group===1?'ranks' as const:'ring' as const)};
+  });
+  return {...base,packs};
+}
+export const ROADS: readonly Blueprint[] = [STEPPE, TALLOWGATE, CRAGS].map(keystoneRoute);
+export const BLUEPRINTS: readonly Blueprint[] = [...[EMBERFALL, RELIQUARY, MOONWAKE].map(keystoneRoute), ...ROADS, ...greyWolfDungeons];
 
 export function getBlueprint(dungeonId: string): Blueprint {
   const bp = BLUEPRINTS.find((b) => b.info.id === dungeonId);

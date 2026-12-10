@@ -8,6 +8,7 @@ import { parse,stringify,wireLayout,Writer } from '../../src/net/replicate';
 import { greyWolfDungeons } from '../../src/run/dungeons/greywolf';
 import { getNav } from '../../src/ai/nav';
 import { RunHost } from '../../src/server/runHost';
+import { keystones } from '../../src/run/keystones';
 
 installContent();
 for(const bp of greyWolfDungeons)test(`${bp.info.id}: two seats share one charge and regroup at a reachable checkpoint`,()=>{
@@ -23,7 +24,16 @@ for(const bp of greyWolfDungeons)test(`${bp.info.id}: two seats share one charge
   }
   const use=()=>{for(const seat of ['tank','dps2'] as const)host.input(seat,{...idleIntent(),interact:true});return replicate();};
   for(const p of world.party())world.teleport(p,room.entry);
-  replicate(true);use();
+  replicate(true);
+  const route=keystones[bp.info.id];
+  if(route.task==='priority')world.kill(world.hostiles().find(e=>!e.custom.optional&&e.defId===route.lead)!);
+  for(let i=0;i<420&&s.run.beat?.actors.some(actor=>!actor.done);i++){
+    const point=s.run.beat.actors.find(actor=>!actor.done)!;
+    world.teleport(a,point);world.teleport(b,point);
+    for(const seat of ['tank','dps2'] as const)host.input(seat,{...idleIntent(),interact:true});
+    host.step();
+  }
+  for(const p of world.party())world.teleport(p,room.entry);
   for(let i=0;i<600&&!s.run.beat?.grade;i++){
     for(const enemy of world.hostiles().filter(e=>e.custom.room===room.id))world.kill(enemy);
     host.step();

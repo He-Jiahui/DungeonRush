@@ -322,6 +322,8 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     dungeonCards,
     dungeon && h('p', { class: 'dr-mode-line' }, tr('route.brief', { time: fmtClock(app.timeLimitFor(dungeon.id, state.depth)), boss: finalBossName(dungeon) })),
     brief && h('p', { class: 'dr-mode-line' }, tr('route.first', { job: tr(brief.first.instruction) })),
+    dungeon && (dungeon.id.startsWith('gw.') || dungeon.id.startsWith('scene.')) &&
+      h('p',{class:'dr-mode-line'},tr('key.flanks')),
     h('div', { class: 'dr-setup-row' },
       h('div', { class: 'dr-setup-depth' }, h('h3', { class: 'dr-h3' }, tr('play.sealDepth')), stepper, h('small',null,tr('sortie.open',{seal:profile.sealDepth}))),
       facts,

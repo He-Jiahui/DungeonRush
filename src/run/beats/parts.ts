@@ -84,6 +84,7 @@ export class Parts {
     this.solo = s.options.partyMode === 'solo';
     this.band = s.options.depth >= 10 ? 3 : s.options.depth >= 6 ? 2 : s.options.depth >= 3 ? 1 : 0;
     this.live = {
+      ...(spec.keystone ? {keystone:spec.keystone} : {}),
       id: spec.id,
       type: spec.type,
       room: spec.room,

@@ -66,7 +66,6 @@ export interface SourceLibrary {
   buildHuangquan(gfx:SourceGfx,options:object):SourceLevel;
   buildYanluo(gfx:SourceGfx,options:object):SourceLevel;
   buildMine(gfx:SourceGfx,options:object):SourceLevel;
-  buildGoblinCaves(gfx:SourceGfx,size:number):SourceLevel;
 }
 export interface SourcePhysics {
   addCollider(box:object):void;

@@ -30,6 +30,7 @@ export type SlotType = BeatType | 'lesson' | 'pledge' | 'reckoning' | 'miniboss'
 export const slots = ['start', 'trash2', 'arena3', 'trash4', 'miniboss', 'arena6', 'rest', 'boss'] as const;
 export type RouteSlot = (typeof slots)[number];
 export interface BeatBlueprint {
+  keystone?: import('../keystones').Keystone['task'];
   id: BeatId;
   room: string;
   type: SlotType;
@@ -75,6 +76,7 @@ export interface Actor extends Vec2 {
   usable?: boolean;
 }
 export interface LiveBeat {
+  keystone?: import('../keystones').Keystone['task'];
   id: BeatId;
   room: string;
   type: SlotType;

@@ -23,10 +23,11 @@ export function targetName(run: RunState, pos: Vec2): string {
   const i = b.actors.findIndex(a => !a.done && vdistSq(a, pos) < 0.01);
   if (i < 0) return t(b.type === 'hunt' ? 'beat.target.foreman' : b.type === 'rescue' ? 'beat.target.cantor' : b.type === 'quell' ? 'beat.target.voice' : b.type === 'pull' || b.type === 'surge' || b.type === 'weigh' ? 'beat.target.foes' : b.type === 'boss' || b.type === 'miniboss' ? 'hud.boss' : 'beat.guide.objective');
   const a = b.actors[i];
+  if(b.instruction==='key.entry')return t('key.entry');
   if (b.type === 'pledge') return t(pledgeLabel(run.info.thread!.id, i));
   if (a.kind === 'item') return t(itemLabel(b.room));
   switch (b.type) {
-    case 'recover': return t('gw.claim');
+    case 'recover': return t(b.keystone ? b.title : 'gw.claim');
     case 'lesson': return t(b.room === 'narthex' ? 'beat.target.bell' : 'beat.target.lamp');
     case 'gauntlet': return t('beat.target.tap');
     case 'sabotage': return t('beat.target.bellows');
@@ -84,6 +85,7 @@ export function taskReadout(run: RunState, hero: Hero, key: string) {
       else job = t('beat.guide.pledge', { key: key || t('input.interact') });
     } else if (b.type === 'lesson') {
       if (b.actors[0]?.done) title = t('beat.guide.practiced');
+      else if (b.instruction === 'key.entry') job = t(b.instruction);
       else if (b.room !== 'narthex') job = t('beat.guide.practiceLamp');
       else job = t('beat.guide.practiceBell', { key: key || t('input.interact') });
     } else if (b.type === 'boss' || b.type === 'miniboss') {

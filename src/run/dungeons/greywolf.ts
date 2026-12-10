@@ -13,6 +13,7 @@ import { doorId, type Blueprint } from '../blueprint';
 import type { DungeonBeatScript } from '../beats/types';
 import { EMBERFALL } from './emberfall';
 import { MOONWAKE } from './moonwake';
+import { guardianId, jobKey, keystones } from '../keystones';
 
 const sourceMaps = [
   ...maps.map(map=>({...map,id:String(map.id),dungeonId:`gw.${map.id}`,nav:navigation[map.id as keyof typeof navigation]})),
@@ -23,11 +24,8 @@ const sourceMaps = [
   ...Object.entries(combatStages).map(([id,nav])=>({id,dungeonId:`scene.${id}`,name:
     id==='night-watch'?'Moonlit Night Watch':id==='rune-court'?'Runic Casting Court':id==='ritual-circle'?'Candlelit Ritual Circle':'Elemental Bending Yard',theme:'classic',nav})),
 ];
-// Encounters fought between standing stones or cave pillars give the party fewer
-// uninterrupted attack windows. Price those guardians for a five-minute relic run.
+// Tight landmarks give the party fewer uninterrupted attack windows during a five-minute run.
 function guardianBalance(id:string,theme:string|number|undefined) {
-  if(id==='goblin_caves_3x3')return {healthScale:.83,damageScale:.12};
-  if(id.startsWith('goblin_caves'))return {healthScale:.91,damageScale:.12};
   if(id==='stonehenge-solstice')return {healthScale:.97,damageScale:.27};
   if(id==='lanterntown')return {healthScale:.93,damageScale:.43};
   if(id==='sunken_bell_mine')return {healthScale:1,damageScale:.76};
@@ -37,7 +35,7 @@ function guardianBalance(id:string,theme:string|number|undefined) {
 }
 /** A portal can be on a stair landing or between two monoliths. Keep the trigger at the
  * original landmark and use the closest broad fighting surface on its own level. */
-function guardianCourt(exit:Vec2, otherLandmarks:Vec2[], heights:DataView, cols:number, rows:number): Vec2 {
+function guardianCourt(exit:Vec2, otherLandmarks:Vec2[], heights:DataView, cols:number, rows:number, keepAway=0): Vec2 {
   const cell=(x:number,z:number)=>z*cols+x;
   const start=cell(Math.floor(exit.x),Math.floor(exit.z));
   const elevation=heights.getInt16(start*2,true);
@@ -51,7 +49,7 @@ function guardianCourt(exit:Vec2, otherLandmarks:Vec2[], heights:DataView, cols:
       if(!inside(x+dx,z+dz))clearance=Math.min(clearance,Math.hypot(dx,dz));
     const distance=Math.hypot(x+.5-exit.x,z+.5-exit.z);
     const overlaps=otherLandmarks.some(p=>Math.hypot(x+.5-p.x,z+.5-p.z)<Math.min(12,Math.hypot(exit.x-p.x,exit.z-p.z)-1));
-    const score=clearance-distance*.12-(overlaps?20:0);
+    const score=clearance-distance*.12-(overlaps?20:0)-Math.max(0,keepAway-distance)*4;
     if(score>bestScore){bestScore=score;best={x:x+.5,z:z+.5};}
     for(const [nx,nz] of [[x-1,z],[x+1,z],[x,z-1],[x,z+1]]){
       const next=cell(nx,nz);
@@ -68,19 +66,24 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
   const radius = points.map((p,i) => Math.min(10, ...points.filter((_,j)=>i!==j).map(q=>Math.max(Math.abs(q.x-p.x),Math.abs(q.z-p.z))*.45)));
   const raw=unzlibSync(Uint8Array.from(atob(nav.floor),c=>c.charCodeAt(0)));
   const heights=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
-  const court=map.id.startsWith('goblin_caves')||map.id==='lanterntown'||map.id==='stonehenge-solstice'
+  const court=map.id==='lanterntown'||map.id==='stonehenge-solstice'
     ? guardianCourt(nav.exit,[nav.spawn,nav.goal],heights,nav.cols,nav.rows):nav.exit;
   const rooms:Blueprint['rooms']=[
     {id:'entry',kind:'start',name:entry,expectedClear:0},
     {id:'relic',kind:'pack',name:relic,expectedClear:35},
     {id:'exit',kind:'boss',name:exit,expectedClear:60},
   ];
-  const classic=map.theme==='classic';
-  const boss=classic?'boss.vharn':'boss.eclipsed';
+  const route=keystones[map.dungeonId];
+  const support = new Set(['acolyte','chanter','cantor','frontcaller','gustcaller','sprite','linkboy','snuffer','cupbearer']);
+  const cost=(id:string)=> support.has(id.split('.').at(-1)!) ? 3 : 2;
+  // The optional escort guards a side approach. Both groups occupy valid floor in the same room.
+  const side=guardianCourt(nav.goal,[nav.spawn,nav.exit],heights,nav.cols,nav.rows,9);
+  const flank=guardianCourt(nav.goal,[nav.spawn,nav.exit,side],heights,nav.cols,nav.rows,9);
   return {
+    alternateForcesPacks:true,
     cols:nav.cols,rows:nav.rows,spawn:nav.spawn,spawnYaw:nav.yaw,
     info:{...base.info,id:map.dungeonId,name,blurb:rooms.map(r=>r.name).join(' → '),roomCount:3,parTime:300,
-      bossName:classic?'Vharn the Unquenched':'Saint Ilvane the Eclipsed',minibossName:undefined,
+      bossName:route.boss[0],minibossName:undefined,
       theme:{...base.info.theme,id:'theme.'+map.id,style:'dungeon',sky:undefined}},
     rooms,
     carve(canvas){
@@ -98,27 +101,33 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
       canvas.doors.push({id:doorId('relic','exit'),kind:'boss',cells:[],pos:nav.exit,yaw:nav.yaw,width:0,open:false});
     },
     tables:{patrol:{entries:[
-      {id:classic?'mob.ember.thrall':'mob.moon.vigilant',cost:2,weight:3},
-      {id:classic?'mob.ember.slinger':'mob.moon.bowman',cost:2,weight:1,max:1},
-    ],elite:{id:classic?'mob.ember.crusher':'mob.moon.templar',cost:6},maxCount:4}},
-    packs:[{room:'relic',at:nav.goal,budget:8,table:'patrol'}],
-    arenas:[],bosses:[{room:'exit',enemyId:boss,final:true,summonAtGate:doorId('relic','exit'),
+      {id:route.lead,cost:cost(route.lead),weight:1,max:1},
+      {id:route.escort,cost:cost(route.escort),weight:3},
+      {id:route.swarm,cost:1,weight:2,max:3},
+    ],elite:{id:route.elite,cost:6},maxCount:5},
+      flank:{entries:[{id:route.swarm,cost:1,weight:1},{id:route.escort,cost:cost(route.escort),weight:2}],
+        elite:{id:route.elite,cost:6},maxCount:5}},
+    packs:[{room:'relic',at:nav.goal,budget:11,table:'patrol',lead:route.lead,formation:'ranks'},
+      {room:'relic',at:side,budget:6,table:'flank',optional:true,elite:true,formation:'ring',stance:'hold'},
+      {room:'relic',at:flank,budget:6,table:'flank',optional:true,lead:route.escort,formation:'scatter',stance:'hold'}],
+    arenas:[],bosses:[{room:'exit',enemyId:guardianId(map.dungeonId),final:true,summonAtGate:doorId('relic','exit'),
       ...guardianBalance(map.id,map.theme)}],
     beats:[{room:'entry',type:'teach',intensity:.2},{room:'relic',type:'combat',intensity:.65},{room:'exit',type:'climax',intensity:1}],
   };
 });
 
 export const greyWolfScripts:DungeonBeatScript[]=greyWolfDungeons.map((bp,index)=>{
-  const {nav,id:name}=sourceMaps[index];
+  const {nav}=sourceMaps[index];
   const points:Vec2[]=[nav.spawn,nav.goal,nav.exit];
-  const kind=name.startsWith('goblin_caves')?'caves':name;
+  const route=keystones[bp.info.id];
   return {
     dungeonId:bp.info.id,thread:{id:'relic',label:'gw.reserve',tokenMax:4,spendAtBoss:'beat.thread.relic'},
     beats:bp.rooms.map((room,i)=>({
       room:room.id,id:`${bp.info.id}.${room.id}`,type:i===2?'boss':i===1?'recover':'lesson',slot:i===2?'boss':i===1?'trash2':'start',
-      title:i===2?'gw.guardian':i===1?'gw.recover':'gw.entry',
-      instruction:i===2?'gw.defeat':i===1?`gw.job.${kind}` as LabelKey:'gw.advance',
-      params:{points:[points[i]],budgets:i===1?[8]:[]},budget:{bodies:i===1?4:0,forces:i===1?8:0},
+      title:i===2?'gw.guardian':i===1?`key.${route.task}` as LabelKey:'gw.entry',
+      instruction:i===2?'key.boss':i===1?jobKey(bp.info.id):'key.entry',
+      keystone:i===1?route.task:undefined,
+      params:{points:[points[i]],budgets:i===1?[11]:[]},budget:{bodies:i===1?5:0,forces:i===1?11:0},
     })),
   };
 });

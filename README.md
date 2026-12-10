@@ -130,16 +130,16 @@ There is **no networked multiplayer**; co-op is with AI companions (see Known ga
 
 ### Dungeons
 
-The Sortie screen and the LAN lobby offer the six original routes and 17 source dungeons. Choose a depth and specialization before entering. Empty party seats are filled by companions.
+The Sortie screen and the LAN lobby offer 19 timed dungeons. Choose a depth and specialization before entering. Each briefing describes the first objective and the final boss's signature attack.
 
 | Source | Selectable dungeons |
 |---|---|
-| Grey Wolf Contract | Training Courtyard, Wasteland Outpost, Sunken Bell Mine and the 2×2, 3×3, 4×4 and 5×5 Goblin Caves |
+| Grey Wolf Contract | Training Courtyard, Wasteland Outpost and Sunken Bell Mine |
 | Grey Wolf Contract, Lampbearer theme | Huangquan Ferry and Hall of Yanluo |
 | Standalone worlds | Stonehenge Solstice, LanternTown, The Golden Line and Unsung Vale |
 | Combat stages | Moonlit Night Watch, Runic Casting Court, Elemental Bending Yard and Candlelit Ritual Circle |
 
-In Wasteland Outpost, recover the relic in the keep and defeat its guards to open the route to the south gate. Taking the relic while a guard lives earns one charge. Keep it for an interrupt and stagger against the guardian, or spend it on field aid for injured teammates. The briefing gives the objective and payoff for each map. Golden Line uses WebGPU for the original moving train and scenery.
+In Wasteland Outpost, disable the signal fire under guard and defeat the patrol. Choose a side elite or its escort to finish enemy forces, then face the Ashwatch Commander at the south gate. The mine instead requires two pump controls in order, and LanternTown rewards defending the fountain lamp during combat. A full objective grants a charge for field aid or a three-second stagger against the boss. Golden Line uses WebGPU for its moving train and scenery.
 
 | Dungeon | Trash | Mini-boss | Final boss |
 |---|---|---|---|

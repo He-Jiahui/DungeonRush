@@ -3,16 +3,17 @@ import test from 'node:test';
 import { greyWolfDungeons } from '../../src/run/dungeons/greywolf';
 import { clearAt, floodFrom, reached } from '../../src/run/validate';
 import { makeRun, moveParty } from './helpers';
-import { greyWolfPhysics } from '../../src/physics/greywolf';
+import { installContent } from '../../src/content';
+import { keystones } from '../../src/run/keystones';
+import { getBlueprint } from '../../src/run/dungeons';
 
-test('cave steering rejects a shortcut that crosses the deep pit between two walkable ledges', () => {
-  const f=makeRun('gw.goblin_caves_4x4',{partyMode:'solo'});
-  const physics=greyWolfPhysics(f.world.layout)!;
-  assert.equal(physics.segment({x:27.86,y:0,z:14.94},{x:25.7,y:-.1,z:22.2},.45),false);
+installContent();
+test('all goblin cave sizes are retired from the playable catalog', () => {
+  for (const suffix of ['', '_3x3','_4x4','_5x5']) assert.throws(()=>getBlueprint('gw.goblin_caves'+suffix),/unknown dungeon/);
 });
 
 for (const bp of greyWolfDungeons) for (const partyMode of ['solo', 'party'] as const) {
-  test(`${bp.info.id} ${partyMode}: secure the relic and summon the guardian at the source exit`, () => {
+  test(`${bp.info.id} ${partyMode}: complete the landmark objective, choose a flank and summon the guardian`, () => {
     const f = makeRun(bp.info.id, { seed: 7, partyMode });
     const { world, director } = f, run = director.state;
     const [,relic,exit] = world.layout.rooms;
@@ -30,15 +31,25 @@ for (const bp of greyWolfDungeons) for (const partyMode of ['solo', 'party'] as 
     f.tick();
     assert.equal(run.beat?.type,'recover');
     assert.ok(run.forcesRequired>0);
-    f.player.intent.interact=true;
-    f.tick();
-    assert.ok(run.beat!.actors[0].done);
-    for(let i=0;i<600 && !world.layout.doors[0].open;i++) {
-      for(const enemy of world.hostiles().filter(e=>e.custom.room==='relic')) world.kill(enemy);
+    const rule=keystones[bp.info.id];
+    if(rule.task==='priority')world.kill(world.hostiles().find(e=>!e.custom.optional && e.defId===rule.lead)!);
+    for(let i=0;i<420 && run.beat!.actors.some(a=>!a.done);i++) {
+      const station=run.beat!.actors.find(a=>!a.done)!;
+      moveParty(f,station);
+      f.player.intent.interact=true;
+      f.tick();
+    }
+    assert.ok(run.beat!.actors.every(a=>a.done));
+    for(let i=0;i<600 && !run.beat?.grade;i++) {
+      for(const enemy of world.hostiles().filter(e=>e.custom.room==='relic' && !e.custom.optional)) world.kill(enemy);
       f.tick();
     }
     assert.equal(run.beats[0]?.grade,'full');
     assert.equal(run.threadTokens,1);
+    assert.equal(world.layout.doors[0].open,false);
+    const flank=world.hostiles().find(e=>e.custom.optional && e.tier==='elite')!;
+    for(const enemy of world.hostiles().filter(e=>e.packId===flank.packId)) world.kill(enemy);
+    f.tick();
     assert.ok(run.forces>=run.forcesRequired);
     assert.ok(world.layout.doors[0].open);
     assert.equal(world.hostiles().filter(e=>e.defId===bp.bosses[0].enemyId).length,1);

@@ -6,8 +6,7 @@ import * as source from '../../assets/greywolf/physics';
 import type {DungeonLayout,Vec2} from '../core/types';
 
 type Point=Vec2;
-type Cave={x:number;z:number;width:number;height:number;unit:number;palette:number[];cells:string};
-type RecordData={bounds:{min:number[];max:number[]};navOptions:object;colliders:string;cave?:Cave};
+type RecordData={bounds:{min:number[];max:number[]};navOptions:object;colliders:string};
 function inflate(s:string){return unzlibSync(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));}
 const instances=new WeakMap<DungeonLayout,GreyWolfPhysics>();
 const navigationByMap=new Map<string,SourceNav>();
@@ -26,18 +25,9 @@ export class GreyWolfPhysics {
   private readonly offsetZ:number;
   private readonly heightAt:(x:number,z:number)=>number;
   constructor(private readonly layout:DungeonLayout,id:string,private readonly record:RecordData) {
-    const c=record.cave;
-    if(c){
-      const values=inflate(c.cells);
-      this.heightAt=(x,z)=>{
-        const col=Math.floor((x-c.x)/c.unit),row=Math.floor((z-c.z)/c.unit);
-        return col>=0&&row>=0&&col<c.width&&row<c.height?c.palette[values[row*c.width+col]]:0;
-      };
-    }else{
-      const surfaces:Record<string,(x:number,z:number)=>number>={outpost:source.outpostHeight,courtyard:source.yardHeight,
-        huangquan_ferry:source.huangquanHeight,yanluo_hall:source.yanluoHeight,sunken_bell_mine:()=>0};
-      this.heightAt=surfaces[id];
-    }
+    const surfaces:Record<string,(x:number,z:number)=>number>={outpost:source.outpostHeight,courtyard:source.yardHeight,
+      huangquan_ferry:source.huangquanHeight,yanluo_hall:source.yanluoHeight,sunken_bell_mine:()=>0};
+    this.heightAt=surfaces[id];
     this.offsetX=Math.floor(record.bounds.min[0])-1;
     this.offsetZ=Math.floor(record.bounds.min[2])-1;
     this.physics=source.createPhysics({bounds:record.bounds,heightAt:this.heightAt,
@@ -54,7 +44,7 @@ export class GreyWolfPhysics {
   private local(p:Vector3):Point{return {x:p.x-this.offsetX,y:p.y,z:p.z-this.offsetZ};}
   private navigation(radius?:number){
     // Enemy and party capsule widths differ. A path through a shoulder-wide doorway must fit
-    // the same cylinder the movement solver sweeps, including at the source cave's sharp bends.
+    // the same cylinder the movement solver sweeps, including bends between walls.
     const key=`${this.layout.dungeonId}/${radius??'default'}`;
     let nav=navigationByMap.get(key);
     if(!nav){nav=this.physics.buildNav({...this.record.navOptions,...(radius!==undefined&&{radius:movementRadius(radius)})});navigationByMap.set(key,nav);}
@@ -85,25 +75,13 @@ export class GreyWolfPhysics {
     let body=this.bodies.get(p);
     if(!body){body={feet:new Vector3(),vy:0};this.bodies.set(p,body);}
     const dt=elapsed||1/60, feet=this.feet(p,body.feet);
-    const requestedX=dx,requestedZ=dz;
-    if(this.record.cave && (dx||dz)){
-      // These galleries have two walkable floors separated by a vertical shaft. Combat
-      // strafing and body separation use the same supported step as the route planner.
-      const fromY=feet.y;
-      const supported=(x:number,z:number)=>this.physics.groundAt(x,z,fromY+.38).y>=fromY-.5;
-      if(supported(feet.x,feet.z)&&!supported(feet.x+dx,feet.z+dz)){
-        if(supported(feet.x+dx,feet.z))dz=0;
-        else if(supported(feet.x,feet.z+dz))dx=0;
-        else dx=dz=0;
-      }
-    }
     const vy=elapsed?body.vy-22*dt:0;
     this.b.set(dx/dt,vy,dz/dt);
     const hit=this.physics.moveCapsule(feet,this.b,dt,{radius:movementRadius(r),height:1.7,stepHeight:.38});
     if(elapsed)body.vy=hit.grounded?0:this.b.y;
     const mx=feet.x-this.offsetX-p.x,mz=feet.z-this.offsetZ-p.z;
     p.x=feet.x-this.offsetX;p.y=feet.y;p.z=feet.z-this.offsetZ;
-    return {blockedX:dx!==requestedX||hit.hitWall&&Math.abs(dx-mx)>1e-4,blockedZ:dz!==requestedZ||hit.hitWall&&Math.abs(dz-mz)>1e-4};
+    return {blockedX:hit.hitWall&&Math.abs(dx-mx)>1e-4,blockedZ:hit.hitWall&&Math.abs(dz-mz)>1e-4};
   }
   path(p:Point,q:Point,radius?:number){
     return this.navigation(radius).findPath(this.feet(p,this.a),this.feet(q,this.b))?.map(node=>this.local(node))??null;

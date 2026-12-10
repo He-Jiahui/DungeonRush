@@ -1,6 +1,7 @@
 import {patterns, overlays} from '../mechanics/library';
 import {SETS,SPECIALS} from '../data/gear/powers';
 import { roadScripts } from '../bosses/roadBosses';
+import { keystoneBossScripts } from '../bosses/keystoneGuardians';
 import {specsFor} from '../core/specs';
 import { bossScript as bellwarden } from '../bosses/bellwarden';
 import { bossScript as eclipsed } from '../bosses/eclipsed';
@@ -47,7 +48,7 @@ for (const d of BLUEPRINTS) for (const r of d.rooms) {
   add('room',d.info.id+'/'+r.id,'name',r.name);
   add('room',d.info.id+'/'+r.id,'zone',r.zone);
 }
-for (const script of [abbot,dross,vharn,ysolde,bellwarden,eclipsed,...roadScripts]) {
+for (const script of [abbot,dross,vharn,ysolde,bellwarden,eclipsed,...roadScripts,...keystoneBossScripts]) {
   const info = BOSS_INFO[script.id];
   for (const field of ['name','title','intro'] as const) add('boss',script.id,field,info[field]);
   add('boss',script.id,'enrage',script.enrageText);

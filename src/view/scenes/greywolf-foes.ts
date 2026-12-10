@@ -14,24 +14,18 @@ const guards:Record<string,Role>={
   'mob.ember.thrall':'guard','mob.ember.slinger':'archer','mob.moon.vigilant':'guard','mob.moon.bowman':'archer',
   'mob.moon.templar':'chief','mob.town.watch.boltman':'archer','mob.town.watch.liveryman':'guard','mob.range.quintain':'dummy',
 };
-const cave:Record<string,CaveAsset>={
-  'mob.ember.thrall':'gob_warrior','mob.ember.slinger':'gob_archer','mob.ember.acolyte':'gob_mage','mob.ember.bomber':'gob_bolas',
-  'mob.ember.crusher':'gob_axeman','boss.vharn.add.oathsworn':'gob_warrior',
-};
 /** Profiles use the actual encounter ID. Only source scenes with matching anatomy replace a visible body. */
-export function foePresentation(dungeon:string,costume:Costume,id:string,caveBoss:CaveAsset='cave_troll'):FoePresentation|null {
-  if(dungeon.startsWith('gw.goblin_caves')){
-    if(id==='boss.vharn')return {asset:caveBoss};
-    if(cave[id])return {asset:cave[id]};
-  }
+export function foePresentation(dungeon:string,costume:Costume,id:string):FoePresentation|null {
+  const guardian=id.startsWith('boss.keystone.');
   if(dungeon==='gw.sunken_bell_mine'){
     if(id==='mob.ember.crusher')return {asset:'skel_guardsman'};
     if(id==='mob.ember.acolyte')return {asset:'skel_mage'};
-    if(id==='boss.vharn')return {asset:'skel_champion'};
+    if(guardian)return {asset:'skel_champion'};
     const role=guards[id];if(role==='archer'||role==='guard')return {role,look:'mine_skeleton',costume:'classic'};
   }
-  if(dungeon.startsWith('gw.') && id==='boss.vharn')return {role:'chief',costume};
-  if(dungeon.startsWith('gw.') && id==='boss.eclipsed')return {role:'chief',form:dungeon==='gw.yanluo_hall'?'niutou':'mamian',costume:'youming'};
+  if(dungeon.startsWith('gw.') && guardian) return costume==='youming'
+    ? {role:'chief',form:dungeon==='gw.yanluo_hall'?'niutou':'mamian',costume}
+    : {role:'chief',costume};
   if(dungeon.startsWith('gw.') && id==='mob.ember.crusher')return {role:'chief',costume};
   return guards[id]?{role:guards[id],costume}:null;
 }

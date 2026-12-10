@@ -7,8 +7,9 @@ import { bossScript as ysolde } from '../bosses/ysolde';
 import { bossScript as bellwarden } from '../bosses/bellwarden';
 import { bossScript as eclipsed } from '../bosses/eclipsed';
 import { roadScripts } from '../bosses/roadBosses';
+import { keystoneBossScripts } from '../bosses/keystoneGuardians';
 
-export const mechanicDecks = [dross, abbot, vharn, ysolde, bellwarden, eclipsed, ...roadScripts];
+export const mechanicDecks = [dross, abbot, vharn, ysolde, bellwarden, eclipsed, ...roadScripts, ...keystoneBossScripts];
 const native = new Map<string, string>();
 for (const row of patterns.values()) for (const id of row.existing ?? []) native.set(id, row.id);
 const traits: Record<string, string> = {

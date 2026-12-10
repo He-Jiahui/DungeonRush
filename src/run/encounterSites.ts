@@ -22,7 +22,7 @@ export function authoredPack(authored: PackSpec, depth: number, mode: PartyMode)
     if (spec.room === 'bailey' && spec.patrol && depth >= 6) spec.lead = 'mob.moon.cantor';
     if (spec.room === 'scriptorium') spec.lead = 'mob.moon.cantor';
     if (spec.room === 'snuffed') spec.lead = 'mob.town.wickless.snuffer';
-    if (spec.room === 'longgrass') spec.lead = 'mob.steppe.ringbreaker.torchrunner';
+    if (spec.room === 'longgrass') spec.lead ??= 'mob.steppe.ringbreaker.torchrunner';
     if (spec.room === 'chandlers' && spec.at.x > 105) spec.stance = 'hold';
   }
   return spec;

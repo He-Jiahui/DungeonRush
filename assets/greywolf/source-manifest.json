@@ -24,34 +24,6 @@
       "builder": "buildMine"
     },
     {
-      "id": "goblin_caves",
-      "name": "哥布林洞穴 · 2×2",
-      "theme": "classic",
-      "builder": "buildGoblinCaves",
-      "size": 2
-    },
-    {
-      "id": "goblin_caves_3x3",
-      "name": "哥布林洞穴 · 3×3",
-      "theme": "classic",
-      "builder": "buildGoblinCaves",
-      "size": 3
-    },
-    {
-      "id": "goblin_caves_4x4",
-      "name": "哥布林洞穴 · 4×4",
-      "theme": "classic",
-      "builder": "buildGoblinCaves",
-      "size": 4
-    },
-    {
-      "id": "goblin_caves_5x5",
-      "name": "哥布林洞穴 · 5×5",
-      "theme": "classic",
-      "builder": "buildGoblinCaves",
-      "size": 5
-    },
-    {
       "id": "huangquan_ferry",
       "name": "黄泉渡",
       "theme": "youming",
@@ -66,7 +38,7 @@
   ],
   "outputs": {
     "library.js": {
-      "sha256LF": "cd86b14368b159635730ac99595d1a57e60d0d691fbf9e77a8005814ab48b057",
+      "sha256LF": "394eb2bde320f79f2cd0c0a3673e4c5503e6d3fa22a1f084b652e72433c81987",
       "modules": [
         {
           "path": "src/geo_kit.js",
@@ -1074,186 +1046,6 @@
           "outputSha256": "89039d807e75bf8c36e67c5fb754b127b4ba3be22ce791102c00f58d45f46a35"
         },
         {
-          "path": "src/gc_room_cavern_lake_a.js",
-          "sourceSha256": "280d05bad7d1213a8778e4f0ffadf3f7390ba68762b988ee595578b41056c752",
-          "outputSha256": "280d05bad7d1213a8778e4f0ffadf3f7390ba68762b988ee595578b41056c752"
-        },
-        {
-          "path": "src/gc_room_cave_altar_a.js",
-          "sourceSha256": "7afbb9719f39010564ce8243bca6abcfa5878583265e076eaf8b2a513a53c4f8",
-          "outputSha256": "7afbb9719f39010564ce8243bca6abcfa5878583265e076eaf8b2a513a53c4f8"
-        },
-        {
-          "path": "src/gc_room_ants_nest.js",
-          "sourceSha256": "f45ce9574254cbe4cb7a1dffb6b0217ff37126d11c3e03a1cdc42e0cc677b971",
-          "outputSha256": "f45ce9574254cbe4cb7a1dffb6b0217ff37126d11c3e03a1cdc42e0cc677b971"
-        },
-        {
-          "path": "src/gc_room_valley_a.js",
-          "sourceSha256": "c71728ba9d805410175b2ded8b78751b3233ca529ebc55593e71c43e5319cb7a",
-          "outputSha256": "c71728ba9d805410175b2ded8b78751b3233ca529ebc55593e71c43e5319cb7a"
-        },
-        {
-          "path": "src/gc_room_goblin_rooms.js",
-          "sourceSha256": "7d72d18cc767fd6a04d25c7a19a9a46e3fceb343c8b5028b3d0dd27227d985de",
-          "outputSha256": "7d72d18cc767fd6a04d25c7a19a9a46e3fceb343c8b5028b3d0dd27227d985de"
-        },
-        {
-          "path": "src/gc_room_goblin_bandits.js",
-          "sourceSha256": "ef6cb58fe84fa49cdd7e8a6940d7ed601f43e5fba34baa0c27603296e8ae2fa5",
-          "outputSha256": "ef6cb58fe84fa49cdd7e8a6940d7ed601f43e5fba34baa0c27603296e8ae2fa5"
-        },
-        {
-          "path": "src/gc_room_cavern_lake_b.js",
-          "sourceSha256": "7249b5d981138a441320d7ee87e32a96d9ebc16e55cda928b8193af3a6dfb0a7",
-          "outputSha256": "7249b5d981138a441320d7ee87e32a96d9ebc16e55cda928b8193af3a6dfb0a7"
-        },
-        {
-          "path": "src/gc_room_cave_hideout_b.js",
-          "sourceSha256": "1fd152f230ed1deb81253582969b82b5656794192314ff9c02802db1b1cad6a5",
-          "outputSha256": "1fd152f230ed1deb81253582969b82b5656794192314ff9c02802db1b1cad6a5"
-        },
-        {
-          "path": "src/gc_room_cave_tunnels.js",
-          "sourceSha256": "4af65587a6d966b6d70308efd3c395b47e01bf801b9b089e6c5e1c33efc3bc9a",
-          "outputSha256": "4af65587a6d966b6d70308efd3c395b47e01bf801b9b089e6c5e1c33efc3bc9a"
-        },
-        {
-          "path": "src/gc_room_goblin_maze_b.js",
-          "sourceSha256": "c38c3546b38640c1d2efacddfa1f9b4237ce6b2233fe82c5e04fbf21dca684f0",
-          "outputSha256": "c38c3546b38640c1d2efacddfa1f9b4237ce6b2233fe82c5e04fbf21dca684f0"
-        },
-        {
-          "path": "src/gc_room_goblin_maze_a.js",
-          "sourceSha256": "e877ef550a450d4b06e529db0bc0061163452068d382b900b87df558bcde7c30",
-          "outputSha256": "e877ef550a450d4b06e529db0bc0061163452068d382b900b87df558bcde7c30"
-        },
-        {
-          "path": "src/gc_room_prisons_a.js",
-          "sourceSha256": "13e35c348e972f05ceb1a8badb97a50091b94c613e70f3d2519cb8cfeb5c7c67",
-          "outputSha256": "13e35c348e972f05ceb1a8badb97a50091b94c613e70f3d2519cb8cfeb5c7c67"
-        },
-        {
-          "path": "src/gc_room_spider_nest.js",
-          "sourceSha256": "c362fd0bb2248171cb8b9e5ffd355a7bb1b3141c52c5e55a1362dcbd96303220",
-          "outputSha256": "c362fd0bb2248171cb8b9e5ffd355a7bb1b3141c52c5e55a1362dcbd96303220"
-        },
-        {
-          "path": "src/gc_room_cave_hideout.js",
-          "sourceSha256": "ffc70d5baa4932e8d656531b0ecc91ff5ab85d1c23aa2ddc1c247cefaba52c52",
-          "outputSha256": "ffc70d5baa4932e8d656531b0ecc91ff5ab85d1c23aa2ddc1c247cefaba52c52"
-        },
-        {
-          "path": "src/gc_room_goblin_town_b.js",
-          "sourceSha256": "4c739ef4ec2b8e32411075b14e930337e9fca92ccc345421877eb20d969ef458",
-          "outputSha256": "4c739ef4ec2b8e32411075b14e930337e9fca92ccc345421877eb20d969ef458"
-        },
-        {
-          "path": "src/gc_room_stone_graves_b.js",
-          "sourceSha256": "0aff4afe15a7b0bb1eee4ad74df637d75bbec5535e1f7a988aadf126e888c1a5",
-          "outputSha256": "0aff4afe15a7b0bb1eee4ad74df637d75bbec5535e1f7a988aadf126e888c1a5"
-        },
-        {
-          "path": "src/gc_room_goblin_mine.js",
-          "sourceSha256": "36c34124724d312c9c19e13fa814b1a24fe85ac037ac16f4417300315007656d",
-          "outputSha256": "36c34124724d312c9c19e13fa814b1a24fe85ac037ac16f4417300315007656d"
-        },
-        {
-          "path": "src/gc_room_cave_altar_b.js",
-          "sourceSha256": "e36e3c1fd987252cfbf6787848724c57752cb47b9e901b96de441011f7f8d168",
-          "outputSha256": "e36e3c1fd987252cfbf6787848724c57752cb47b9e901b96de441011f7f8d168"
-        },
-        {
-          "path": "src/gc_room_prisons_b.js",
-          "sourceSha256": "3b176af2df589eb000e330b7bea7ba77debed54b9dd78d1ccaa34d216fd5f594",
-          "outputSha256": "3b176af2df589eb000e330b7bea7ba77debed54b9dd78d1ccaa34d216fd5f594"
-        },
-        {
-          "path": "src/gc_room_pit_hall.js",
-          "sourceSha256": "d523525822152790841cbb7944dc14970e7ee623043d1a1a39a0cd4b427e9d54",
-          "outputSha256": "d523525822152790841cbb7944dc14970e7ee623043d1a1a39a0cd4b427e9d54"
-        },
-        {
-          "path": "src/gc_room_stone_graves_a.js",
-          "sourceSha256": "943f4ff534cc39f1033b37e4494ba3735e7d13d254ecb951ecc1a32bb3599195",
-          "outputSha256": "943f4ff534cc39f1033b37e4494ba3735e7d13d254ecb951ecc1a32bb3599195"
-        },
-        {
-          "path": "src/gc_room_mole_tunnel.js",
-          "sourceSha256": "c6449ea1d4c60b50e482829d38f0f310b623ab45abbb28d87c5f98b8ed7df6a5",
-          "outputSha256": "c6449ea1d4c60b50e482829d38f0f310b623ab45abbb28d87c5f98b8ed7df6a5"
-        },
-        {
-          "path": "src/goblin_cave_layout.js",
-          "sourceSha256": "937c66f886aa507cc427e593611af75d62a6d64fb96abb7bede34ede9ef26091",
-          "outputSha256": "937c66f886aa507cc427e593611af75d62a6d64fb96abb7bede34ede9ef26091"
-        },
-        {
-          "path": "src/gc_room_spider_cave.js",
-          "sourceSha256": "a63e447f534de3c5b43ba027c5d9f7f33bf43f64db69b6297b5fb17154f3929f",
-          "outputSha256": "a63e447f534de3c5b43ba027c5d9f7f33bf43f64db69b6297b5fb17154f3929f"
-        },
-        {
-          "path": "src/gc_room_cave_tombs.js",
-          "sourceSha256": "1f0e2be733874e9480d815869287c408c2e0c75d9aab980dbce4279061d436d5",
-          "outputSha256": "1f0e2be733874e9480d815869287c408c2e0c75d9aab980dbce4279061d436d5"
-        },
-        {
-          "path": "src/gc_room_valley_b.js",
-          "sourceSha256": "6440a0ede36347b7d4ba93f17fae6681839aab31c4b6f35b440b977f2cec0fbb",
-          "outputSha256": "6440a0ede36347b7d4ba93f17fae6681839aab31c4b6f35b440b977f2cec0fbb"
-        },
-        {
-          "path": "src/gc_cave_kit.js",
-          "sourceSha256": "8669c5f9fded95e27b170099ec6eb0612f94025a8b7060c26c54b84a61b88ca4",
-          "outputSha256": "8669c5f9fded95e27b170099ec6eb0612f94025a8b7060c26c54b84a61b88ca4"
-        },
-        {
-          "path": "src/gc_props.js",
-          "sourceSha256": "52c8670e8be56cd316e5568b3ad12ef2273ff173baaed7a1314f0f7ab620b058",
-          "outputSha256": "52c8670e8be56cd316e5568b3ad12ef2273ff173baaed7a1314f0f7ab620b058"
-        },
-        {
-          "path": "src/gc_interact.js",
-          "sourceSha256": "3709eaaec1f1bf2060e8c1630c4430628f914300d0b57903c124febed3a76caa",
-          "outputSha256": "3709eaaec1f1bf2060e8c1630c4430628f914300d0b57903c124febed3a76caa"
-        },
-        {
-          "path": "src/gc_room.js",
-          "sourceSha256": "e426b178feaa4718139d048e7442a3e2019fc9b237ae0394a52b124b33af7c7f",
-          "outputSha256": "e426b178feaa4718139d048e7442a3e2019fc9b237ae0394a52b124b33af7c7f"
-        },
-        {
-          "path": "src/gc_board.js",
-          "sourceSha256": "da166ab292cf64b7dd5ea77b29158172a652b6c7b36346f2f7f1cec1dfe788d7",
-          "outputSha256": "da166ab292cf64b7dd5ea77b29158172a652b6c7b36346f2f7f1cec1dfe788d7"
-        },
-        {
-          "path": "src/gc_pool.js",
-          "sourceSha256": "ae8ca8145ac80ac85d7ce21aaa6eda069b6e8f8c53b2c6353d4def963de0f6a3",
-          "outputSha256": "ae8ca8145ac80ac85d7ce21aaa6eda069b6e8f8c53b2c6353d4def963de0f6a3"
-        },
-        {
-          "path": "src/goblin_cave_sites.js",
-          "sourceSha256": "1dfafa18385ad310c134f8f734631e55f0b709cf1d3196f821963ab3781faf6c",
-          "outputSha256": "1dfafa18385ad310c134f8f734631e55f0b709cf1d3196f821963ab3781faf6c"
-        },
-        {
-          "path": "src/goblin_cave_art.js",
-          "sourceSha256": "cf2be2b67dbfe0101572638804359afbf72a2d59b1b7ac72508da7249b593d25",
-          "outputSha256": "cf2be2b67dbfe0101572638804359afbf72a2d59b1b7ac72508da7249b593d25"
-        },
-        {
-          "path": "src/goblin_cave_fire.js",
-          "sourceSha256": "c3321933bcc576ab0bd6e3a5c2638dd6a97c895bcfebbb80764e4761649cbfc4",
-          "outputSha256": "c3321933bcc576ab0bd6e3a5c2638dd6a97c895bcfebbb80764e4761649cbfc4"
-        },
-        {
-          "path": "src/world_goblin_caves.js",
-          "sourceSha256": "baf7a230f533397fa3f877441a162127d656551b477ec8ca545355654ce26a00",
-          "outputSha256": "baf7a230f533397fa3f877441a162127d656551b477ec8ca545355654ce26a00"
-        },
-        {
           "path": "src/camera_fit.js",
           "sourceSha256": "90d1ce208445aea28ffb9fbeb3965aa4f6264bd4fd54f655bf0aa036f1e5bf53",
           "outputSha256": "90d1ce208445aea28ffb9fbeb3965aa4f6264bd4fd54f655bf0aa036f1e5bf53"
@@ -1304,13 +1096,13 @@
       "sha256LF": "f0036a66e5f6596079f11d6deeb85c7c07d457466ac70079a81162561566cfc7"
     },
     "maps.js": {
-      "sha256LF": "c69875b167f39fa3f8072be969be2386e083034f6ba7d4cdaef72031d1820598"
+      "sha256LF": "1489e747b0b3f176e4cbe15e9c912d79ac54341302811a672eee1e6b064f9e75"
     },
     "navigation.json": {
-      "sha256LF": "731cd51fc113992f783d09ff17fa3fc1caa51ed134ef98f2f95a7337c322006e"
+      "sha256LF": "e75c79af6dfb693dd52cc4d92bc5448cebe07049f3eb2c451275d17901d69aef"
     },
     "collision.json": {
-      "sha256LF": "eb719fb794cc90291a2933aef9bb3b2d647bf13d822ae61bdd89cf4d9c66129c"
+      "sha256LF": "4f93969fe37420e311bee566a2f84ecd63e4fe1bb3501321d607622c8197192a"
     }
   }
 }

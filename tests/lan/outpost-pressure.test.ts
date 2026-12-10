@@ -29,7 +29,7 @@ test('Outpost: a reconnect during a boss aftershock restores the personal warnin
     const events = host.step();
     for (const ev of events) {
       if (ev.type === 'stationUse' && ev.hero === s.playerId) interactions++;
-      if (ev.type === 'bossEngage' && ev.defId === 'boss.vharn') bossEngaged = true;
+      if (ev.type === 'bossEngage' && ev.defId === 'boss.keystone.outpost') bossEngaged = true;
       if (ev.type === 'abilityRelease' && ev.abilityId === WEAK_LINK && ev.id === s.run.bossId) marks++;
       if (ev.type === 'zoneSpawn' && s.world.zones.some(z => z.id === ev.id && z.abilityId === markAftershock.id)) aftershocks++;
     }

@@ -36,49 +36,35 @@ for (const scene of eightRoomRoutes)
       assert.equal(f.director.state.beat!.type, b.type);
     }
   });
-test('the executable routes contain every library verb, with one pull and one surge', () => {
-  const types = scripts.flatMap((s) => s.beats.map((b) => b.type));
-  for (const t of BEAT_TYPES) assert.ok(types.includes(t), t);
-  for (const t of ['pull', 'surge']) assert.equal(types.filter((x) => x === t).length, 1);
+test('the six long routes introduce a keystone task before the later wings', () => {
+  assert.equal(eightRoomRoutes.length, 6);
+  assert.deepEqual(new Set(eightRoomRoutes.map(route=>route.beats[1].keystone)),new Set(['breach','sequence','priority','defend']));
+  for(const scene of scripts)for(const b of scene.beats)if(b.slot==='trash2')assert.ok(BEAT_TYPES.includes(b.type as typeof BEAT_TYPES[number]));
 });
-test('Emberfall: the tap opens the route and pays the surviving budget exactly once without death procs', () => {
-  const f = makeRun('dg.emberfall', { partyMode: 'solo' }),
-    b = enter(f, 1);
-  for (const e of f.world.hostiles().filter(e => e.custom.room === 'causeway' && !e.custom.optional)) f.world.alertPack(e, f.player.id);
-  f.run(3.3);
-  const targets = f.world.hostiles().filter((e) => e.custom.room === 'causeway' && !e.custom.optional),
-    quota = targets.reduce((n, e) => n + e.forces, 0);
-  f.world.teleport(f.player, b.actors[0]);
-  f.run(1.55);
-  assert.equal(b.grade, 'full');
-  assert.equal(f.director.state.threadTokens, 1);
-  assert.equal(f.director.state.forces, quota);
-  assert.ok(f.world.layout.doors.find((d) => d.id === 'causeway>bellows')?.open);
-  assert.ok(targets.every((e) => e.alive && e.custom.routing));
-  f.run(3);
-  assert.equal(f.director.state.forces, quota);
-  assert.equal(eventsOf(f.events, 'death').length, 0);
-});
-test('Reliquary: matching the visible call wins; wrong notes lapse and the door still requires combat', () => {
-  for (const win of [true, false]) {
-    const f = makeRun('dg.reliquary', { partyMode: 'solo' }),
-      b = enter(f, 1);
-    for (let i = 0; i < 3; i++) {
-      f.run(4.1);
-      const next = b.notes![win ? i : 0];
-      use(f, b.actors[win ? next : (next + 1) % 4]);
-    }
-    if (!win) {
-      assert.equal(b.grade, undefined);
-      assert.equal(f.director.state.rooms[1].state, 'active');
-      for (const e of f.world.hostiles().filter((e) => e.custom.room === 'nave' && !e.custom.optional)) f.world.kill(e);
-      f.run(3.3);
-      for (const e of f.world.hostiles().filter(e => e.custom.room === 'nave' && e.tags.includes('run:reinforcement'))) f.world.kill(e);
-      f.tick();
-    }
-    assert.equal(b.grade, win ? 'full' : 'lapsed');
-    assert.equal(f.director.state.threadTokens, win ? 1 : 0);
+function clearOpening(f: RunFixture) {
+  for(let i=0;i<270&&!f.director.state.beat?.grade;i++){
+    for(const foe of f.world.hostiles().filter(e=>e.custom.room===f.director.state.beat?.room&&!e.custom.optional))f.world.kill(foe,f.player.id);
+    f.tick();
   }
+}
+test('the foundry valve grants a reserve only when operated before the crew is cleared', () => {
+  for(const underGuard of [true,false]){
+    const f=makeRun('dg.emberfall',{partyMode:'solo'}), b=enter(f,1);
+    if(underGuard)use(f,b.actors[0]);
+    clearOpening(f);
+    if(!underGuard)use(f,b.actors[0]);
+    assert.equal(b.grade,underGuard?'full':'partial');
+    assert.equal(f.director.state.threadTokens,Number(underGuard));
+    assert.ok(f.world.layout.doors.find(d=>d.id==='causeway>bellows')?.open);
+  }
+});
+test('the reliquary bells must be silenced in order',()=>{
+  const f=makeRun('dg.reliquary',{partyMode:'solo'}),b=enter(f,1);
+  assert.equal(b.actors.length,2);
+  use(f,b.actors[1]);assert.equal(b.actors[1].done,false);
+  use(f,b.actors[0]);use(f,b.actors[1]);
+  assert.ok(b.actors.every(bell=>bell.done));assert.equal(b.grade,undefined);
+  clearOpening(f);assert.equal(b.grade,'full');
 });
 test('Moonwake: killing a binder and working the desk routs only that court; two freed keepers carry tapers', () => {
   const f = makeRun('dg.moonwake', { partyMode: 'solo' }),
@@ -107,22 +93,11 @@ test('Moonwake: killing a binder and working the desk routs only that court; two
   assert.equal(b.grade, 'full');
   assert.equal(f.director.state.tapers, 2);
 });
-test('Steppe: cut a moving cart and transfer escaped crews without paying their forces twice', () => {
-  const f = makeRun('dg.steppe', { partyMode: 'solo' }),
-    b = enter(f, 1);
-  f.world.teleport(f.player, b.actors[0]);
-  f.run(1.1);
-  assert.ok(b.actors[0].done);
-  f.run(95);
-  assert.equal(b.grade, 'partial');
-  const before = f.director.state.forces;
-  enter(f, 2);
-  f.run(26);
-  const debt = f.world.hostiles().filter((e) => e.tags.includes('run:debt'));
-  assert.ok(debt.length);
-  assert.equal(f.director.state.forces, before);
-  f.run(38);
-  assert.equal(f.director.state.rooms[2].state, 'active');
+test('Steppe: hold the herd beacon while the outriders are still in the field',()=>{
+  const f=makeRun('dg.steppe',{partyMode:'solo'}),b=enter(f,1);
+  f.world.teleport(f.player,b.actors[0]);f.run(1);assert.ok(b.actors[0].progress>0);
+  f.run(2.1);assert.ok(b.actors[0].done);assert.equal(b.grade,undefined);
+  clearOpening(f);assert.equal(b.grade,'full');assert.equal(f.director.state.threadTokens,1);
 });
 test('Tallowgate: solo winches latch separately; killing no muster can still raise the gate', () => {
   const f = makeRun('dg.tallowgate', { partyMode: 'solo' }),
@@ -186,6 +161,8 @@ test('the forces gate remains payable when optional pockets are skipped, in ever
             enter(f, index);
             const room = s.rooms[index];
             for (let tick = 0; tick < 900 && room.state !== 'cleared'; tick++) {
+              const beat=s.beat, station=beat?.actors.find(a=>!a.done);
+              if(beat?.keystone && station){f.world.teleport(f.player,station);f.player.intent.interact=true;}
               for (const e of f.world.hostiles()) {
                 if (e.custom.optional || e.custom.routing || e.tier === 'boss' || e.tier === 'miniboss') continue;
                 if (
