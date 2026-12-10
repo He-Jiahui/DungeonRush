@@ -1,4 +1,5 @@
 import { bindSourceHumanoid } from './scenes/greywolf-skeleton';
+import { applyPaintedSurface } from '../art/paintedSurface';
 import { BeastMotion, CharacterMotion } from './characterMotion';
 import { artMap, type ArtMap } from './astraTexture';
 import { Disposer } from './util';
@@ -28,13 +29,14 @@ const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
 
 function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUniforms>, bodyCeiling:THREE.IUniform): THREE.MeshStandardMaterial {
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.62, metalness: 0.16, alphaHash: true });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.78, metalness: 0.025, alphaHash: true });
   const uRim = { value: rim };
   mat.onBeforeCompile = (shader) => {
     withAtmosphere(shader);
     shader.uniforms.uRimColor = uRim;
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRimColor;');
     patchSurface(shader, uniforms);
+    applyPaintedSurface(shader);
     shader.uniforms.uBodyCeiling = bodyCeiling;
     shader.fragmentShader =
       'uniform float uBodyCeiling;\n' +
@@ -43,7 +45,7 @@ function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUnifor
         `outgoingLight*=min(1.,uBodyCeiling/max(.001,dot(outgoingLight,vec3(.2126,.7152,.0722))));\n#include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => 'dr-actor-rim';
+  mat.customProgramCacheKey = () => 'dr-actor-painted-rim';
   return mat;
 }
 

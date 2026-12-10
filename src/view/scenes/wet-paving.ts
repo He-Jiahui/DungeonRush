@@ -35,22 +35,23 @@ export function wetPaving(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
     mat.vertexShader.replace('vUv = textureMatrix', 'vWorld=(modelMatrix*vec4(position,1.)).xyz; vUv = textureMatrix');
   mat.fragmentShader = `uniform sampler2D tDiffuse,uStone;uniform float uTime,uCourt;varying vec4 vUv;varying vec3 vWorld;
     void main(){vec2 q=vWorld.xz;vec3 tile=texture2D(uStone,fract(q/3.)).rgb;float h=dot(tile,vec3(.3,.6,.1));
-    float nLo=texture2D(uStone,fract(q*.11)).g,nHi=texture2D(uStone,fract(q*.93+vec2(.31,.77))).b;
-    float sheet=.5+.5*smoothstep(.25,.7,nLo*.7+nHi*.3+.18),puddle=1.-smoothstep(.2,.55,h+.128);
+    // Sample stone colour in linear light for shading, but derive height from
+    // perceptual luminance. Linear night cobbles otherwise all fall below the puddle threshold.
+    float surface=sqrt(h);
+    float nLo=sqrt(texture2D(uStone,fract(q*.11)).g),nHi=sqrt(texture2D(uStone,fract(q*.93+vec2(.31,.77))).b);
+    float wetPatch=smoothstep(.33,.66,nLo*.72+nHi*.28);
+    float joint=1.-smoothstep(.24,.53,surface);
+    float puddle=wetPatch*joint;
     float tt=uTime*.03;vec2 rip=texture2D(uStone,fract(q*1.3+vec2(tt,tt*.7))).rg-.5;
-    vec2 st=vUv.xy/vUv.w+(.002+.007*puddle)*rip+vec2(dFdx(h),dFdy(h))*.027;
+    vec2 st=vUv.xy/vUv.w+mix(.009,.002,puddle)*rip+vec2(dFdx(surface),dFdy(surface))*.016;
     vec3 reflected=texture2D(tDiffuse,st).rgb*.4;
-    for(int i=1;i<=3;i++){float r=float(i)*(.001+.005*sheet);reflected+=(texture2D(tDiffuse,st+vec2(0,r)).rgb+texture2D(tDiffuse,st-vec2(0,r)).rgb)*.1;}
-    float nv=abs(normalize(cameraPosition-vWorld).y),s2=1.-nv*nv;
-    float wet=.04+.96*s2*s2*mix(.16,.73,max(puddle,sheet*.7));
-    // In the fountain court raised cobbles stay diffuse. Water between them catches the lamps.
-    float pool=1.-smoothstep(.09,.36,h+.12*(nHi-.5));
-    vec3 stone=tile*vec3(.59,.48,.37);
-    vec3 court=mix(stone,reflected,mix(.07,.72,pool)*s2*s2);
-    vec2 edge=abs(q-vec2(100.,57.2));
-    float square=(1.-smoothstep(14.,16.,edge.x))*(1.-smoothstep(13.,15.,edge.y));
-    float alpha=mix(.62,.05+.18*pool*s2*s2,square);
-    gl_FragColor=vec4(mix(reflected,court,uCourt),mix(wet,alpha,uCourt));
+    for(int i=1;i<=3;i++){float r=float(i)*mix(.006,.0015,puddle);reflected+=(texture2D(tDiffuse,st+vec2(.45*r,r)).rgb+texture2D(tDiffuse,st-vec2(.45*r,r)).rgb)*.1;}
+    float facing=abs(normalize(cameraPosition-vWorld).y);
+    float fresnel=.025+.975*pow(1.-facing,5.);
+    float film=mix(.045,.47,puddle)*fresnel;
+    // The opaque paving underneath supplies the stone colour, lighting and shadows.
+    // Keep the reflection pass additive in coverage only, without tinting the whole courtyard.
+    gl_FragColor=vec4(reflected,film*mix(.92,1.,uCourt));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }`;

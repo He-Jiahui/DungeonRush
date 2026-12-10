@@ -11,11 +11,13 @@ const result = await build({ stdin: { resolveDir: process.cwd(), contents: `
   import { installContent } from './src/content';
   import { allClasses, allEnemies } from './src/core/registry';
   import { RigLibrary } from './src/view/rig';
+  import { applyPaintedSurface } from './src/art/paintedSurface';
   installContent();
   const renderer = new T.WebGLRenderer({alpha:true, antialias:true, preserveDrawingBuffer:true});
   renderer.setSize(240,300);
   const scene = new T.Scene(), rigs = new RigLibrary();
-  const material = new T.MeshStandardMaterial({vertexColors:true, roughness:.86});
+  const material = new T.MeshStandardMaterial({vertexColors:true, roughness:.78, metalness:.025});
+  material.onBeforeCompile=applyPaintedSurface;
   scene.add(new T.HemisphereLight(0xfff1d4,0x899ab2,1.9));
   const key = new T.DirectionalLight(0xffe7ce,2.2);
   key.position.set(-2,4,3);

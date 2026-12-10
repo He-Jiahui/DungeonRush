@@ -1,0 +1,26 @@
+import type { WebGLProgramParametersWithUniforms } from 'three';
+
+/** The paint atlas has four columns and eight rows. Tiles 9–12 carry the
+ * source metal, leather, cloth and chainmail. Authored stone/ice overrides
+ * are applied later by the combat surface shader. */
+export function applyPaintedSurface(shader: WebGLProgramParametersWithUniforms): void {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <roughnessmap_fragment>',
+    `#include <roughnessmap_fragment>
+    #ifdef USE_MAP
+      vec2 paintCell = floor(clamp(vMapUv, 0.0, 0.99999) * vec2(4.0, 8.0));
+      float paintTile = paintCell.x + (7.0 - paintCell.y) * 4.0;
+      bool plate = paintTile == 9.0, chain = paintTile == 12.0;
+      float pigment = dot(diffuseColor.rgb, vec3(.2126,.7152,.0722));
+      if (plate || chain) roughnessFactor = mix(chain ? .56 : .47, chain ? .39 : .30, smoothstep(.12,.7,pigment));
+      else if (paintTile == 10.0) roughnessFactor = .67;
+      else if (paintTile == 11.0 || paintTile == 17.0 || paintTile == 22.0) roughnessFactor = .91;
+    #endif`,
+  ).replace(
+    '#include <metalnessmap_fragment>',
+    `#include <metalnessmap_fragment>
+    #ifdef USE_MAP
+      if (plate || chain) metalnessFactor = plate ? .72 : .57;
+    #endif`,
+  );
+}

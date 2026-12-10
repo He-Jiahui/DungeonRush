@@ -209,7 +209,10 @@ class View implements IView {
     const p = session.player;
     this.rig.reset(p.yaw, p.pos);
     this.standaloneScene=createStandaloneScene(L,this.scene,this.renderer);
-    if(!this.standaloneScene)this.referenceScene = new GreyWolfScene(this.scene, this.renderer, L, this.appliedQuality);
+    if(!this.standaloneScene){
+      this.referenceScene = new GreyWolfScene(this.scene, this.renderer, L, this.appliedQuality);
+      this.referenceScene.setReducedFlash(!!this.settings?.reduceFlash);
+    }
     this.key.visible = this.hemi.visible = false;
     this.warm(session);
   }
@@ -454,6 +457,7 @@ class View implements IView {
     this.settings = settings;
     this.rig?.applySettings(settings);
     if (this.overlay) this.overlay.reduceFlash = !!settings.reduceFlash;
+    this.referenceScene?.setReducedFlash(!!settings.reduceFlash);
     if (this.actors) this.actors.low=settings.quality==='low';
     if (qualityChanged) {
       this.appliedQuality = settings.quality;

@@ -22,6 +22,9 @@ export class GreyWolfScene {
   private readonly costume:Costume;
   private caveBoss:'cave_troll'|'cyclops'='cave_troll';
   private readonly model=new Map<ActorView,SourceRig>();
+  private readonly authoredBloom:number;
+  private readonly cameraFill?:THREE.DirectionalLight;
+  private readonly fillFloor:number;
   private readonly level?:SourceLevel;
   private readonly fittings?:THREE.Group;
   private readonly offset=new THREE.Vector3();
@@ -31,6 +34,7 @@ export class GreyWolfScene {
     this.dungeonId=layout.dungeonId;this.costume=theme;
     this.library=sharedLibrary(theme);
     const gfx=this.gfx=this.library.createGfx({canvas:renderer.domElement,renderer,quality});
+    this.fillFloor=layout.theme.style==='crag' ? .63 : .46;
     if(map) {
       const level:SourceLevel=buildMap(this.library,gfx,map);
       this.level=level;
@@ -49,6 +53,15 @@ export class GreyWolfScene {
       this.camera=new GreyWolfCamera(this.library,gfx,physics,this.offset);
       this.syncDoors=sync;
       gfx.setEnvironment(env);
+      // These imported dungeon materials carry baked paint and lit windows. Keep their
+      // scene-linear colours intact until the native compositor applies its final grade.
+      Object.assign(gfx.look,{
+        bloom:.038, bloomMix:.48, dirt:.008, streak:.012, ca:.00025,
+        vignette:.16, grain:.006, sharpen:.17, sCurve:.12,
+        aoRadius:.65, aoIntensity:1.25,
+      });
+      const fill=gfx.scene.getObjectByName('camFill');
+      if(fill instanceof THREE.DirectionalLight)this.cameraFill=fill;
       gfx.setShadowBounds(new THREE.Vector3(0,-6,0),new THREE.Vector3(layout.cols,38,layout.rows));
       const ground=groundOf(layout);
       const kit=this.library.createKit(gfx,{heightAt:ground,seed:20261111});
@@ -78,6 +91,7 @@ export class GreyWolfScene {
       gfx.scene.add(fittings);
       gfx.setFireLights(kit.fires);
     }
+    this.authoredBloom=gfx.look.bloom;
     gfx.scene.add(content);
     renderer.shadowMap.autoUpdate=true;
   }
@@ -105,8 +119,15 @@ export class GreyWolfScene {
     }
     for(const [actor,model] of this.model)if(actors.views.get(actor.id)!==actor){actor.clearNativeMotion();model.dispose();this.model.delete(actor);}
   }
+  setReducedFlash(reduced:boolean) {
+    this.gfx.look.bloom = this.authoredBloom * (reduced ? .45 : 1);
+  }
   draw(_camera:THREE.PerspectiveCamera,dt:number) {
     this.gfx.update(dt);
+    if(this.cameraFill) {
+      this.cameraFill.intensity=Math.max(this.fillFloor,this.cameraFill.intensity);
+      this.cameraFill.color.lerp(NEUTRAL_FILL,.38);
+    }
     this.level?.update(dt,this.gfx.time,this.gfx);
     this.content.position.copy(this.offset);
     this.camera.applyImpact();
@@ -127,3 +148,4 @@ export class GreyWolfScene {
     this.gfx.dispose();
   }
 }
+const NEUTRAL_FILL=new THREE.Color(0xe0d8ce);

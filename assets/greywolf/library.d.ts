@@ -14,6 +14,7 @@ export interface SourceLevel {
 }
 export interface SourceGfx {
   scene:Scene;
+  look:{bloom:number;bloomMix:number;dirt:number;streak:number;ca:number;vignette:number;grain:number;sharpen:number;agxMix:number;sCurve:number;aoRadius:number;aoIntensity:number};
   camera:PerspectiveCamera;
   renderer:WebGLRenderer;
   time:number;
