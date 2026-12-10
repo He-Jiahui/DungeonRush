@@ -151,9 +151,12 @@ export class ReferenceCasts {
     }
     const draw=(stages:SourceSpell[])=>{
       const pass=stages[0].source.nodeRenderer?this.nodes:this.glsl;
-      if(pass===this.glsl)for(const stage of stages){
+      for(const stage of stages){
         const depth=stage.source.lib.frame.uSceneDepth;
-        if(depth)depth.value=frame.spellDepth();
+        if(depth){
+          const packed=frame.spellDepth();
+          depth.value=pass===this.glsl?packed:frame.softDepthTexture;
+        }
       }
       pass.setupLights(stages[0]);
       const writes=new Set<THREE.Material>();

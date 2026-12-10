@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, Camera, Color, DepthTexture, Group, HalfFloatType, Material, Mesh, NearestFilter, Object3D, PerspectiveCamera, RenderTarget, Scene, ShaderMaterial, Vector2 } from 'three';
+import { ACESFilmicToneMapping, AlwaysDepth, Camera, Color, DepthTexture, Group, HalfFloatType, Material, Mesh, NearestFilter, Object3D, PerspectiveCamera, RenderTarget, Scene, ShaderMaterial, Vector2 } from 'three';
 import { type PostProcessing, WebGPURenderer, NodeMaterial, PMREMGenerator, QuadMesh } from 'three/webgpu';
 import { ivec2, screenCoordinate, screenSize, texture, textureLoad, uniform, vec4, wgslFn } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
@@ -8,6 +8,26 @@ import { greywolfMaterial } from './greywolf-materials';
 import { combatMaterial, loadSourcePrograms, syncPipelineState } from './combat-materials';
 import { particleGeometry } from './particle-geometry';
 import { pointSpriteMesh } from './point-sprites';
+
+function depthPacker(depthTexture:DepthTexture){
+  const packMaterial=new NodeMaterial();
+  const input=textureLoad(depthTexture,ivec2(screenCoordinate.x,screenSize.y.sub(1).sub(screenCoordinate.y)));
+  // The authored volume shaders consume packed GL window depth with a bottom-left origin.
+  const depth=input.r;
+  packMaterial.fragmentNode=wgslFn(`fn packSpellDepth(d:f32)->vec4f {
+    if(d<=0.){return vec4f(0.);} if(d>=1.){return vec4f(1.);}
+    let scaled=d*16777216.; let bits=floor(scaled);
+    return vec4f(floor(bits/65536.)/255., fract(floor(bits/256.)/256.)*256./255.,
+                 fract(bits/256.)*256./255., fract(scaled));
+  }`)({d:depth});
+  // Node spells sample WebGPU window depth with a top-left origin.
+  const raw=textureLoad(depthTexture,ivec2(screenCoordinate.xy));
+  packMaterial.depthNode=raw.r;
+  packMaterial.depthFunc=AlwaysDepth;
+  packMaterial.depthTest=packMaterial.depthWrite=true;
+  packMaterial.toneMapped=false;
+  return {mesh:new QuadMesh(packMaterial),material:packMaterial,input,raw};
+}
 
 /** The scene pass owns the HDR color and depth attachments. Transparent combat
  * draws run after opaque geometry on the same device, before grading the HDR result. */
@@ -19,13 +39,15 @@ export class NativeFrame {
   private readonly worldTarget = new RenderTarget(1,1,{type:HalfFloatType,depthTexture:new DepthTexture(1,1),samples:0});
   private sceneTarget?:RenderTarget;
   get world(){return this.sceneTarget ?? this.worldTarget;}
-  private readonly depthInput=textureLoad(this.worldTarget.depthTexture!,ivec2(screenCoordinate.x,screenSize.y.sub(1).sub(screenCoordinate.y)));
   private readonly before = new RenderTarget(1,1,{type:HalfFloatType,depthBuffer:false});
   private readonly after = this.before.clone();
   private readonly tint = uniform(new Color());
   private readonly composite = new QuadMesh(new NodeMaterial());
-  private readonly packedDepth = new RenderTarget(1,1,{depthBuffer:false,magFilter:NearestFilter,minFilter:NearestFilter});
-  private readonly pack = new QuadMesh(new NodeMaterial());
+  private readonly packedDepth = new RenderTarget(1,1,{depthTexture:new DepthTexture(1,1),magFilter:NearestFilter,minFilter:NearestFilter});
+  get softDepthTexture(){return this.packedDepth.depthTexture!;}
+  private readonly pack = depthPacker(this.worldTarget.depthTexture!);
+  private multisamplePack?:ReturnType<typeof depthPacker>;
+  spellSamples=0;
   private depthReady = false;
   private readonly size = new Vector2();
   private glow?: ReturnType<typeof bloom>;
@@ -48,16 +70,7 @@ export class NativeFrame {
     const material = this.composite.material as NodeMaterial;
     material.fragmentNode = vec4(base.rgb.add(result.rgb.sub(base.rgb).mul(this.tint)),base.a);
     material.depthWrite = material.depthTest = material.toneMapped = false;
-    const packMaterial=this.pack.material as NodeMaterial;
-    // The authored volume shaders consume packed GL window depth with a bottom-left origin.
-    const depth=this.depthInput.r;
-    packMaterial.fragmentNode=wgslFn(`fn packSpellDepth(d:f32)->vec4f {
-      if(d<=0.){return vec4f(0.);} if(d>=1.){return vec4f(1.);}
-      let scaled=d*16777216.; let bits=floor(scaled);
-      return vec4f(floor(bits/65536.)/255., fract(floor(bits/256.)/256.)*256./255.,
-                   fract(bits/256.)*256./255., fract(scaled));
-    }`)({d:depth});
-    packMaterial.depthTest=packMaterial.depthWrite=packMaterial.toneMapped=false;
+
   }
 
   bindParticles(source: ShaderMaterial) {
@@ -66,15 +79,22 @@ export class NativeFrame {
     this.owned.add(material);
   }
 
-  async prepareSpellPasses() {
+  private packFor(target:RenderTarget){
+    const pack=target.samples>1 ? this.multisamplePack??=depthPacker(target.depthTexture!) : this.pack;
+    pack.input.value=pack.raw.value=target.depthTexture!;
+    return pack.mesh;
+  }
+
+  async prepareSpellPasses(target:RenderTarget=this.worldTarget) {
     const r=this.renderer,previous=r.getRenderTarget();
     try {
       this.initTarget(this.before);
       this.initTarget(this.after);
-      r.setRenderTarget(this.worldTarget);
+      r.setRenderTarget(target);
       await r.compileAsync(this.composite,this.composite.camera);
       r.setRenderTarget(this.packedDepth);
-      await r.compileAsync(this.pack,this.pack.camera);
+      const pack=this.packFor(target);
+      await r.compileAsync(pack,pack.camera);
     } finally {r.setRenderTarget(previous);}
   }
 
@@ -212,7 +232,7 @@ export class NativeFrame {
       try {
         this.packedDepth.setSize(this.world.width,this.world.height);
         r.setRenderTarget(this.packedDepth);
-        this.pack.render(r);
+        this.packFor(this.world).render(r);
         this.depthReady=true;
       } finally {r.setRenderTarget(previous);}
     }
@@ -263,7 +283,6 @@ export class NativeFrame {
     const opaque=r.opaque,transparent=r.transparent;
     const auxiliary=target.textures.slice(1);
     this.sceneTarget=target;
-    this.depthInput.value=target.depthTexture!;
     try {
       r.setRenderTarget(target);
       r.autoClear=false;
@@ -286,7 +305,6 @@ export class NativeFrame {
       effects();
     } finally {
       this.sceneTarget=undefined;
-      this.depthInput.value=this.worldTarget.depthTexture!;
       this.depthReady=false;
       target.textures.length=1;
       target.textures.push(...auxiliary);
@@ -314,6 +332,9 @@ export class NativeFrame {
     return this.submit(scene,()=>generator.fromScene(scene,0,.1,100,{size}));
   }
   unbind() {
+    this.multisamplePack?.material.dispose();
+    this.multisamplePack=undefined;
+    this.pack.input.value=this.pack.raw.value=this.worldTarget.depthTexture!;
     for(const release of this.releaseMaterials)release();
     this.sceneMaterials=new WeakMap();
     this.pipeline?.dispose();
@@ -330,7 +351,7 @@ export class NativeFrame {
     this.pmrem?.dispose();
     this.world.dispose();
     this.packedDepth.dispose();
-    (this.pack.material as Material).dispose();
+    this.pack.material.dispose();
     this.before.dispose();
     this.after.dispose();
     (this.composite.material as Material).dispose();

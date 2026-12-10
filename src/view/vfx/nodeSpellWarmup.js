@@ -34,8 +34,10 @@ export class NodeSpellWarmup {
   request(host, source, distance, native) {
     const key = sourceWarmupKey(source,distance);
     const existing = this.entries.get(key);
-    if (existing) return existing.ready;
-    const entry = {};
+    const samples=native?.spellSamples??0;
+    if (existing?.samples===samples) return existing.ready;
+    existing?.stage?.dispose();
+    const entry = {samples,stage:undefined,ready:undefined};
     const active = () => this.entries.get(key) === entry && (native || !host.getContext().isContextLost());
     this.entries.set(key,entry);
     const prepare = async () => {
@@ -51,11 +53,12 @@ export class NodeSpellWarmup {
       const lib = await sampleLibrary(source.family);
       if (!active()) return;
       if (lib.frame.uEnvMap) lib.frame.uEnvMap.value = source.environment;
+      if(native && source.nodeRenderer && lib.frame.uSceneDepth)lib.frame.uSceneDepth.value=native.softDepthTexture;
       const scene = new Scene(), root = new Group();
       scene.environment = source.environment;
       scene.add(root);
       const stage = new SourceSpell({...source,lib},root,0x71a9);
-      const scratch = new WebGLRenderTarget(64,64,{type:HalfFloatType});
+      const scratch = new WebGLRenderTarget(64,64,{type:HalfFloatType,samples});
       try {
         const camera = new PerspectiveCamera(48,1,.1,200);
         camera.position.set(0,3,8);

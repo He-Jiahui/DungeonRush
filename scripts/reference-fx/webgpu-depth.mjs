@@ -7,6 +7,7 @@ import { chromium } from 'playwright-core';
 import { resolve, sep } from 'node:path';
 import { casts } from './catalogue.mjs';
 
+const multisampled=process.argv.includes('--msaa');
 const code=(await build({stdin:{resolveDir:process.cwd(),contents:`
 import * as T from 'three';
 import {installContent} from './src/content';
@@ -31,10 +32,24 @@ const world={getEntity:id=>({id,pos:{x:0,z:0}})},settings=defaultSettings();
 const wall=new T.Mesh(new T.BoxGeometry(50,42,.4),new T.MeshBasicMaterial({color:0}));
 wall.quaternion.copy(camera.quaternion);wall.position.copy(camera.position).multiplyScalar(.75);
 scene.add(wall);
+const foreground=new T.Scene();
+const target=${multisampled} ? new T.WebGLRenderTarget(256,160,{
+  type:T.HalfFloatType,samples:4,depthTexture:new T.DepthTexture(256,160)
+}) : null;
+if(target){
+  scene.remove(wall);
+  foreground.add(wall);
+  foreground.background=new T.Color(0);
+  frame.spellSamples=target.samples;
+  await frame.prepareSpellPasses(target);
+}
 async function pixels(blocked){
   wall.visible=blocked;
-  frame.draw(scene,camera,()=>layer.drawNative(frame,camera));
-  const data=await frame.renderer.readRenderTargetPixelsAsync(frame.world,0,0,256,160);
+  if(target){
+    frame.drawHeight(foreground,camera,target);
+    frame.drawOverlay(target,null,scene,camera,()=>layer.drawNative(frame,camera));
+  }else frame.draw(scene,camera,()=>layer.drawNative(frame,camera));
+  const data=await frame.renderer.readRenderTargetPixelsAsync(target??frame.world,0,0,256,160);
   let count=0;
   for(let i=0;i<data.length;i+=4)if(data[i]||data[i+1]||data[i+2])count++;
   return count;
@@ -94,7 +109,7 @@ try {
   });
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.waitForFunction(()=>window.check);
-  const selected=process.argv.slice(2);
+  const selected=process.argv.slice(2).filter(arg=>arg!=='--msaa');
   const families=selected.length ? selected : Object.keys(casts);
   const tests=[];
   for(const family of families)for(const [key,id,placement] of casts[family]){
