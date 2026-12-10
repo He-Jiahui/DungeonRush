@@ -206,10 +206,17 @@ export class CameraRig {
   }
 
   /** A source-owned camera consumes the same aggregated combat impacts as the legacy orbit. */
-  applySourceImpact(camera:{shake(strength:number):void;fovPunch(degrees:number):void},dt:number):void {
+  applySourceImpact(camera:{shake(strength:number):void;fovPunch(degrees:number):void;kick?(pitch:number,yaw:number):void},dt:number):void {
     if(!this.settings.reduceMotion){
       const gain=Math.max(0,Math.min(2,finiteOr(this.settings.shake,1)));
-      if(this.pendingTrauma>0)camera.shake(this.pendingTrauma*gain);
+      if(this.pendingTrauma>0 && gain>0){
+        const strength=this.pendingTrauma*gain;
+        camera.shake(strength);
+        if(this.impactYaw!==undefined){
+          const relative=this.impactYaw-this.yaw;
+          camera.kick?.(-.045*Math.cos(relative)*strength,.065*Math.sin(relative)*strength);
+        }
+      }
       if(this.fovPunch>0)camera.fovPunch(this.fovPunch*gain);
     }
     this.trauma=Math.max(0,Math.min(1,this.trauma+this.pendingTrauma)-dt*TUNING.feel.traumaDecay);

@@ -166,8 +166,8 @@ export class ReferenceTimeline {
     this.burst('contact',x,y,z,BurstMode.WATER,color,inward?radius:.12,inward?.08:radius,.39,gain*.88);
     if(!inward)this.surface('residue',x,z,DecalType.RIPPLE,color,radius*1.28,.56,gain);
   }
-  pulse(x:number,y:number,z:number,color:number,gain:number){
-    this.burst('pulse',x,y,z,BurstMode.STORM,color,.25,1.27,.34,gain,.8);
+  pulse(x:number,y:number,z:number,color:number,gain:number,school:School='storm'){
+    this.burst('pulse',x,y,z,modes[school],color,.25,1.27,.34,gain,.8);
   }
   interrupt(x:number,y:number,z:number,color:number,gain:number){
     this.burst('interrupt',x,y,z,BurstMode.FROST,color,1.03,.08,.26,gain);

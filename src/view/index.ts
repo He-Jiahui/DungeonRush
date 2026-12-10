@@ -264,7 +264,7 @@ class View implements IView {
       this.referenceScene.setReducedFlash(!!this.settings?.reduceFlash);
       if (this.actors && this.bars) {
         this.bars.begin();
-        this.actors.sync(session.world, 1, 0, 0, this.bars, this.ghostColor, session.player);
+        this.actors.sync(session.world, 1, 0, 0, this.bars, this.ghostColor, session.player,!!this.settings?.reduceFlash);
         this.referenceScene.updateActors(this.actors, session.world.entities, 0);
         this.bars.end();
       }
@@ -404,7 +404,7 @@ class View implements IView {
     this.time.value = (this.time.value as number) + sdt;
     const world = session.world;
     this.bars.begin();
-    this.actors.sync(world, alpha, sdt, rdt, this.bars, this.ghostColor,session.player);
+    this.actors.sync(world, alpha, sdt, rdt, this.bars, this.ghostColor,session.player,!!this.settings?.reduceFlash);
     this.referenceScene?.updateActors(this.actors,world.entities,sdt);
     this.bars.end();
 

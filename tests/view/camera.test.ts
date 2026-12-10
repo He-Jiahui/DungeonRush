@@ -66,6 +66,24 @@ test('CameraRig never ends a frame inside a solid cell, with or without shake', 
   assert.ok(frames > 1000);
 });
 
+test('the source camera takes the strongest contact direction once and respects reduced motion',()=>{
+  const rig=new CameraRig({...SETTINGS}),kicks:number[][]=[],shakes:number[]=[];
+  rig.yaw=0;
+  const source={shake:(s:number)=>shakes.push(s),fovPunch:()=>{},kick:(p:number,y:number)=>kicks.push([p,y])};
+  rig.addImpact('large',0,1,Math.PI/2);
+  rig.addImpact('small',0,1,-Math.PI/2);
+  rig.applySourceImpact(source,1/60);
+  rig.applySourceImpact(source,1/60);
+  assert.equal(shakes.length,1);
+  assert.equal(kicks.length,1);
+  assert.ok(kicks[0][1]>0 && Math.abs(kicks[0][0])<1e-10);
+  rig.applySettings({...SETTINGS,reduceMotion:true});
+  rig.addImpact('large',0,1,-Math.PI/2);
+  rig.applySourceImpact(source,1/60);
+  assert.equal(kicks.length,1);
+  assert.equal(shakes.length,1);
+});
+
 test('trauma decays to rest in bounded real time and stays within [0, 1]', () => {
   const rig = new CameraRig(SETTINGS);
   rig.reset(0, { x: 10, z: 10 });

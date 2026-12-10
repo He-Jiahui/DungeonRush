@@ -31,12 +31,12 @@ export class HitStop {
     this.left = 0;
   }
 
-  onEvents(events: readonly SimEvent[], session: ISessionView): void {
+  onEvents(events: readonly SimEvent[], session: Pick<ISessionView,'playerId'>): void {
     const playerId = session.playerId;
     const f = TUNING.feel;
     for (const ev of events) {
       if (ev.type === 'damage') {
-        if (ev.dot || !(ev.amount>0 || ev.absorbed>0)) continue;
+        if (ev.dot || ev.pulseIndex!==undefined || !(ev.amount>0 || ev.absorbed>0)) continue;
         if (ev.targetId === playerId) this.trigger(f.hitStopPlayerHurt);
         else if (ev.srcId === playerId) {
           if(ev.primary!==false)this.trigger(f.hitStop[ev.feel]);
@@ -44,7 +44,7 @@ export class HitStop {
         }
       } else if (ev.type === 'bossDefeated') {
         this.trigger(f.hitStopBossKill);
-      } else if (ev.type === 'combo' && ev.srcId === playerId) {
+      } else if (ev.type === 'combo' && ev.srcId === playerId && ev.pulseIndex===undefined) {
         this.trigger(f.hitStop.large);
       }
     }

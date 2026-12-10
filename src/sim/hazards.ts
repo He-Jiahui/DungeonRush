@@ -1,5 +1,6 @@
 import type { EffectCtx, EffectDef, Entity, Projectile, ProjectileSpec, ResolvedShape, Team, Vec2, Zone, ZoneSpec } from '../core/types';
 import { clearFollowerBody, followerSlot } from '../core/follower';
+import { effectPayloads } from '../core/effectPayloads';
 import { angleDiff, damp, turnToward, vdist, yawTo } from '../core/math';
 import { affectsOk, finishTaunt, runEffects } from './effects';
 import { eastwardDrift } from './projectileWind';
@@ -10,6 +11,7 @@ import type { CastTrace } from './runtime';
 
 /** simulation-side bookkeeping for a projectile or zone */
 export interface HazardMeta {
+  pulseOnSettlement?: boolean;
   pulseIndex?: number;
   cast?: CastTrace;
   inside?:Set<number>;
@@ -102,6 +104,8 @@ export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, seria
   };
   const m = meta(w, z.id, owner ?? w.getEntity(spec.ownerId) ?? null, serial);
   m.statusId = statusId;
+  m.pulseOnSettlement=def.supportPulse || (!def.trap && !def.bound && duration>=Math.max(.001,def.interval??.5)
+    && effectPayloads(def.onTick).some(e=>e.type==='damage' || e.type==='heal'));
   if (def.bound && m.owner) {
     const cap = def.bound.cap ?? m.owner.abilities.find(a => a.def.id === spec.abilityId)?.def.charges ?? 1;
     const siblings = w.zones.filter(p => p.ownerId === z.ownerId && p.def.bound?.fiend === def.bound!.fiend);
@@ -121,7 +125,7 @@ export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, seria
 function washPool(w:World,z:Zone,m:HazardMeta,wash:NonNullable<Zone['def']['wash']>):void {
   if(m.ended)return;
   const index=m.pulseIndex=(m.pulseIndex??0)+1;
-  w.withSupportField(z,m.cast,index,()=>{
+  w.withFieldPulse(z,m.cast,index,()=>{
     for(const member of w.party()){
       if(vdist(member.pos,z.shape.pos)>(z.shape.radius??0))continue;
       const frays=member.statuses.filter(s=>wash.patterns.includes(getStatus(s.id).pattern??''));
@@ -310,12 +314,12 @@ function perTarget(eff: EffectDef): boolean {
 }
 
 function tickZone(w: World, z: Zone, m: HazardMeta): void {
-  if (!z.def.supportPulse || !z.abilityId || !m.owner) {
+  if (!m.pulseOnSettlement || !z.abilityId || !m.owner) {
     w.withCast(m.cast, () => applyZoneTick(w,z,m));
     return;
   }
   const index = m.pulseIndex = (m.pulseIndex ?? 0) + 1;
-  w.withSupportField(z,m.cast,index,() => applyZoneTick(w,z,m));
+  w.withFieldPulse(z,m.cast,index,() => applyZoneTick(w,z,m));
 }
 
 function applyZoneTick(w: World, z: Zone, m: HazardMeta): void {

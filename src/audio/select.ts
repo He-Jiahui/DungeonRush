@@ -226,28 +226,29 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       if (ev.absorbed > 0) out.push(play('hit.absorb', pos, ev.amount > 0 ? .46 : toPlayer ? .9 : .7));
       if (ev.amount <= 0) return;
       const allyHush = !fromPlayer && ctx.entity(ev.srcId)?.team === 'party' ? (ctx.hush ? 0.501 : 0.78) : 1;
-      const tierGain = ev.primary===false && !ev.dot ? .68 : ev.feel === 'none' ? 0.7 : 1;
+      const repeating = ev.dot || ev.pulseIndex!==undefined;
+      const tierGain = ev.primary===false && !repeating ? .68 : ev.feel === 'none' ? 0.7 : 1;
       if (toPlayer) {
         const heavy = ev.feel === 'large' || ev.crit;
         out.push(
           play(
             heavy ? 'hurt.player.heavy' : 'hurt.player',
             null,
-            ev.dot ? 0.5 : 1,
-            ev.dot ? { priority: PRI.NORMAL } : {},
+            repeating ? 0.5 : 1,
+            repeating ? { priority: PRI.NORMAL } : {},
           ),
         );
-        if (!ev.dot) out.push(play(hitKey(ev.school, ev.feel), null, 0.55));
+        if (!repeating) out.push(play(hitKey(ev.school, ev.feel), null, 0.55));
         return;
       }
       const party = target?.team === 'party';
-      const priority: Priority = ev.dot ? PRI.LOW : fromPlayer ? PRI.HIGH : party ? PRI.NORMAL : PRI.LOW;
+      const priority: Priority = repeating ? PRI.LOW : fromPlayer ? PRI.HIGH : party ? PRI.NORMAL : PRI.LOW;
       out.push(
-        play(hitKey(ev.school, ev.feel), pos, (ev.dot ? 0.45 : fromPlayer ? 1 : 0.75) * tierGain * allyHush, {
+        play(hitKey(ev.school, ev.feel), pos, (repeating ? 0.45 : fromPlayer ? 1 : 0.75) * tierGain * allyHush, {
           priority,
         }),
       );
-      if (ev.crit && !ev.dot)
+      if (ev.crit && !repeating)
         out.push(
           play('hit.crit', pos, (fromPlayer ? 1 : 0.6) * allyHush, { priority: fromPlayer ? PRI.HIGH : PRI.LOW }),
         );

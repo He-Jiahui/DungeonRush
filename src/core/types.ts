@@ -1275,8 +1275,8 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | { type:'aidResolved'; id:number; abilityId?:string; outcome:'linked'|'rallied'; pos:Vec2; recipients:{id:number;pos:Vec2}[] }
   | { type: 'spawn'; id: number; reinforcement?:{srcId:number;abilityId:string;pos:Vec2} }
   | { type: 'despawn'; id: number }
-  | { type: 'damage'; srcId: number | null; targetId: number; amount: number; absorbed: number; crit: boolean; school: School; pos: Vec2; feel: FeelTier; killed: boolean; abilityId?: string; dot?: boolean; overkill?: number; primary?: boolean; incomingYaw?: number; contact?: Vec2 }
-  | { type: 'abilityPulse'; id: number; abilityId: string; pos: Vec2; index: number; zoneId?: number }
+  | { type: 'damage'; srcId: number | null; targetId: number; amount: number; absorbed: number; crit: boolean; school: School; pos: Vec2; feel: FeelTier; killed: boolean; abilityId?: string; dot?: boolean; overkill?: number; primary?: boolean; incomingYaw?: number; contact?: Vec2; zoneId?:number }
+  | { type: 'abilityPulse'; id: number; abilityId: string; pos: Vec2; index: number; zoneId?: number; damageSchool?:School; lane?:{yaw:number;length:number;width:number} }
   | { type: 'groupChecked'; id: number; abilityId?: string; pos: Vec2; required: number; present: number; radius: number }
   | { type:'fixation'; phase:'start'|'end'; id:number; targetId:number; pos:Vec2; abilityId:string }
   | { type: 'shieldChange'; phase: 'gain' | 'absorb' | 'break' | 'expire' | 'dispel'; targetId: number; pos: Vec2;

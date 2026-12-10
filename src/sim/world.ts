@@ -97,7 +97,7 @@ export class World implements IWorld {
   currentSerial = 0;
   currentCast?: CastTrace;
   private currentPulse?: number;
-  private supportField?: {zone:Zone; cast?:CastTrace; index:number; settled:boolean};
+  private pulseField?: {zone:Zone; cast?:CastTrace; index:number; settled:boolean; damageSchool?:School};
   private nextCastId = 1;
   private nextShieldId = 1;
   private readonly statusCasts = new WeakMap<StatusInstance, CastTrace>();
@@ -117,17 +117,21 @@ export class World implements IWorld {
     finally { this.currentCast = previous; this.currentPulse = previousPulse; }
   }
 
-  withSupportField(zone:Zone, cast:CastTrace|undefined, index:number, resolve:()=>void):void {
-    const previous = this.supportField;
-    const field = this.supportField = {zone,cast,index,settled:false};
+  withFieldPulse(zone:Zone, cast:CastTrace|undefined, index:number, resolve:()=>void):void {
+    const previous = this.pulseField;
+    const field:NonNullable<World['pulseField']> = this.pulseField = {zone,cast,index,settled:false};
     try {
-      this.withCast(cast,resolve);
+      this.withCast(cast,resolve,index);
     } finally {
-      this.supportField = previous;
+      this.pulseField = previous;
     }
     const abilityId = zone.abilityId;
+    const shape=zone.shape;
+    const lane=field.damageSchool && shape.kind==='line'
+      ? {yaw:shape.yaw,length:shape.length??0,width:shape.width??0} : undefined;
     if (field.settled && abilityId) this.withCast(cast,() => this.emit({
-      type:'abilityPulse', id:zone.ownerId, abilityId, zoneId:zone.id, index, pos:{...zone.shape.pos},
+      type:'abilityPulse', id:zone.ownerId, abilityId, zoneId:zone.id, index, pos:{...shape.pos},
+      ...(field.damageSchool?{damageSchool:field.damageSchool}:{}),...(lane?{lane}:{}),
     }),index);
   }
 
@@ -147,12 +151,13 @@ export class World implements IWorld {
       ev.simTick = this.tick;
       ev.simTime = this.time;
       if(this.currentPulse!==undefined && this.currentCast?.id===ev.castId)ev.pulseIndex=this.currentPulse;
-      if (this.supportField && (ev.type==='heal' || ev.type==='cleansed' || ev.type==='resourceRestored' || ev.type==='threatRaised' || ev.type==='statusExtended')) {
-        const field=this.supportField;
+      if (this.pulseField && ((ev.type==='damage' && (ev.amount>0 || ev.absorbed>0)) || ev.type==='heal' || ev.type==='cleansed' || ev.type==='resourceRestored' || ev.type==='threatRaised' || ev.type==='statusExtended')) {
+        const field=this.pulseField;
         if (ev.abilityId===field.zone.abilityId && ev.srcId===field.zone.ownerId && ev.castId===field.cast?.id) {
           ev.pulseIndex=field.index;
           ev.zoneId=field.zone.id;
           field.settled=true;
+          if(ev.type==='damage')field.damageSchool=ev.school;
         }
       }
     }

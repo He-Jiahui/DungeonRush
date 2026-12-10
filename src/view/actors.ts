@@ -339,6 +339,7 @@ export class ActorView {
     isBossish: boolean,
     low = false,
     dungeon = '',
+    reduceFlash = false,
   ): void {
     this.x = this.prevX + (this.currX - this.prevX) * alpha;
     this.z = this.prevZ + (this.currZ - this.prevZ) * alpha;
@@ -568,7 +569,8 @@ export class ActorView {
     if (active >= 5) opacity = this.fade * clamp01(this.spawnT * 2.2) * this.cameraFade * (e.faded ? 0.4 : 1);
     this.mat.opacity = opacity;
     // a sharp pop that falls off fast; bosses take hits constantly, so their flash is kept below the bloom threshold
-    this.mat.emissive.copy(FLASH).multiplyScalar(this.flash * this.flash * (isBossish ? 0.4 : 0.85));
+    const hitFlash=this.flash*(reduceFlash?.33:1);
+    this.mat.emissive.copy(FLASH).multiplyScalar(hitFlash * hitFlash * (isBossish ? 0.4 : 0.85));
     if (e.team === 'hostile' && a && a.phase === 'windup')
       this.mat.emissive.add(_col.copy(DANGER).multiplyScalar(0.38 * this.charge * this.charge));
     this.mat.emissive.add(_col.copy(this.statusTint).multiplyScalar(active >= 5 ? 0.3 : 1));
@@ -581,7 +583,7 @@ export class ActorView {
     if (this.glowMat) {
       this.glowMat.opacity = opacity;
       const g =
-        Math.min(isBossish ? 1.6 : 2.0, 1 + 1.2 * this.charge + this.flash * 0.4) * (this.downed > 0.5 ? 0.3 : 1);
+        Math.min(isBossish ? 1.6 : 2.0, 1 + 1.2 * this.charge + hitFlash * 0.4) * (this.downed > 0.5 ? 0.3 : 1);
       this.glowMat.color.setScalar(g * (active === OVERLAY.frozen ? 0.3 : active === OVERLAY.phased ? 0.6 : 1));
       if (this.glow) this.glow.visible = active !== OVERLAY.petrified;
     }
@@ -740,7 +742,7 @@ export class ActorManager {
     if (v && v.group.visible) this.ghosts.spawn(v, color, life, alpha);
   }
 
-  sync(world: WorldView, alpha: number, simDt: number, realDt: number, bars: HealthBars, ghostColor: (e: ReplicatedEntity) => THREE.Color, player?:ReplicatedEntity): void {
+  sync(world: WorldView, alpha: number, simDt: number, realDt: number, bars: HealthBars, ghostColor: (e: ReplicatedEntity) => THREE.Color, player?:ReplicatedEntity,reduceFlash=false): void {
     const tick = world.tick;
     const steps = this.lastTick < 0 ? 0 : tick - this.lastTick;
     this.lastTick = tick;
@@ -786,7 +788,7 @@ export class ActorManager {
       const pose = world.renderPosition?.(e.id);
       if (pose) { v.prevX = v.currX = pose.x; v.prevZ = v.currZ = pose.z; v.prevYaw = v.currYaw = pose.yaw; }
       v.gy = e.pos.y ?? this.ground(v.prevX + (v.currX - v.prevX) * a, v.prevZ + (v.currZ - v.prevZ) * a);
-      v.update(e, this.looks, a, simDt, realDt, bossish,this.low,world.layout.dungeonId);
+      v.update(e, this.looks, a, simDt, realDt, bossish,this.low,world.layout.dungeonId,reduceFlash);
 
       if (e.dashing || v.uniforms.uSurface.value.y===OVERLAY.phased) {
         v.ghostT += simDt;

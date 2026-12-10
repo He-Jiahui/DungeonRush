@@ -181,7 +181,6 @@ export class ClassZones {
       case 'fiend_colossus':
         k.shock(s.x, s.zz, R, BRIM, 0.55, 0.22, 0, 0.9);
         N.burst(s.x, s.g + 0.3, s.zz, C1.setHex(SMOKE_C), 14, 3, WISP, { up: 0.5, radius: R * 0.4 });
-        k.d.camera.addImpact('medium', k.distToPlayer(s.x, s.zz), s.z.ownerId === k.pid ? 0.8 : 0.5);
         break;
       default:
         break;
@@ -270,8 +269,6 @@ export class ClassZones {
     const x = s.x;
     const zz = s.zz;
     const g = s.g;
-    const own = z.ownerId === k.pid ? 1 : 0.6;
-    const dist = k.distToPlayer(x, zz);
     switch (s.vis) {
       case 'brimstone_gate': {
         k.pillar(x, zz, R * 0.42, 9, EMBER_HOT, 0.6);
@@ -285,7 +282,6 @@ export class ClassZones {
         N.burst(x, g + 0.5, zz, C2.setHex(SMOKE_C), 16, 3, WISP, { up: 0.8, radius: R * 0.5 });
         A.emit(x, g + 1.2, zz, 0, 0, 0, C1.setHex(BRIM).multiplyScalar(2), GLOW, 1.4, 2.6 * this.fx.flashK);
         k.dungeonView?.punchLight(x, g + 1.5, zz, EMBER_HOT, 2.4 * this.fx.flashK);
-        k.d.camera.addImpact('large', dist, own);
         break;
       }
       case 'sky_strike': {
@@ -302,7 +298,6 @@ export class ClassZones {
         N.burst(x, g + 0.2, zz, C2.setHex(0x4a4a50), 14, 3.5, DUST, { up: 0.3, flat: true, radius: R * 0.4 });
         A.emit(x, g + 1, zz, 0, 0, 0, C1.setHex(STORM).multiplyScalar(2), GLOW, 1.6, 2.8 * this.fx.flashK);
         k.dungeonView?.punchLight(x, g + 2.5, zz, STORM_W, 2.8 * this.fx.flashK);
-        k.d.camera.addImpact('large', dist, own);
         break;
       }
       case 'snare_jaw':
@@ -313,7 +308,6 @@ export class ClassZones {
           k.slash(x, g + 0.35, zz, s.yaw, 0.55, 0.9, 0.06, false, 1.57, C2, 0.9);
           k.slash(x, g + 0.35, zz, s.yaw + Math.PI, 0.55, 0.9, 0.06, true, 1.57, C2, 0.9);
           N.burst(x, g + 0.1, zz, C1.setHex(0x6a625a), 8, 2, DUST, { up: 0.2, flat: true });
-          k.d.camera.addImpact('medium', dist, own * 0.7);
         }
         break;
       case 'snare_cask':
@@ -328,7 +322,6 @@ export class ClassZones {
           N.burst(x, g + 0.6, zz, C2.setHex(0x3a3634), 16, 3, WISP, { up: 0.9, radius: R * 0.4 });
           A.emit(x, g + 0.8, zz, 0, 0, 0, C1.setHex(POWDER).multiplyScalar(2), GLOW, 1.4, 2.4 * this.fx.flashK);
           k.dungeonView?.punchLight(x, g + 1.2, zz, POWDER, 2.2 * this.fx.flashK);
-          k.d.camera.addImpact('large', dist, own);
         } else {
           N.burst(x, g + FUSE_TIP[1], zz, C2.setHex(0x5a5654), 5, 0.8, WISP, { up: 1 });
         }
@@ -594,7 +587,6 @@ export class ClassZones {
         k.d.norm.burst(gx, gg + 0.2, gz, C2.setHex(0x3a3230), 12, 5, SHARD, { up: 1.2, radius: 0.5 });
         k.d.norm.burst(gx, gg + 0.2, gz, C2.setHex(0x5a5048), 10, 3, DUST, { up: 0.3, flat: true, radius: 1 });
         k.dungeonView?.punchLight(gx, gg + 1.2, gz, EMBER_HOT, 1.4 * this.fx.flashK);
-        k.d.camera.addImpact('medium', k.distToPlayer(gx, gz), z.ownerId === k.pid ? 0.8 : 0.5);
       }
     }
     const A = k.d.add;

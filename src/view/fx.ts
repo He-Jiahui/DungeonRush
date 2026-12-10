@@ -476,20 +476,22 @@ export class FxSystem {
         const src = ev.srcId !== null ? world.getEntity(ev.srcId) : undefined;
         const p = this.chest(ev.targetId, ev.pos, V1);
         const heavy = ev.feel === 'large' || ev.feel === 'medium';
-        if (tv && ev.amount > 0 && !ev.dot) {
+        const repeating=ev.dot || ev.pulseIndex!==undefined;
+        if (tv && ev.amount > 0 && !repeating) {
           tv.onHit(
             src ? src.pos : null,
             heavy,
             !!target && (target.knockbackImmune || target.tier === 'boss' || target.tier === 'miniboss'),
             ev.incomingYaw,
           );
-        } else if (tv && ev.amount > 0 && ev.dot) {
+        } else if (tv && ev.amount > 0 && repeating) {
           tv.flash = Math.max(tv.flash, 0.35);
         }
         const sig = playerSignature(ev.abilityId),
           own = ev.srcId === this.playerId;
-        if (this.hitTick !== world.tick) {
-          this.hitTick = world.tick;
+        const tick=ev.simTick??world.tick;
+        if (this.hitTick !== tick) {
+          this.hitTick = tick;
           this.hits.clear();
         }
         const key = ev.castId ?? (ev.srcId + ':' + ev.abilityId),
@@ -499,7 +501,7 @@ export class FxSystem {
         // in a cleave still flinch without covering the ground warning in sparks.
         if (ev.amount > 0 || ev.absorbed > 0) {
           const look = ev.abilityId ? this.d.looks.ability(ev.abilityId) : undefined;
-          const primary = !ev.dot && (ev.primary ?? nth === 1);
+          const primary = !repeating && (ev.primary ?? nth === 1);
           const yaw = ev.incomingYaw ?? src?.yaw ?? 0;
           const dx = Math.sin(yaw), dz = Math.cos(yaw);
           const radius = (target?.radius ?? .5) * .75;
@@ -515,7 +517,7 @@ export class FxSystem {
             const cue=shot && (impact==='spark'||impact==='burst') ? contactCue(ev.school)??'launch'
               :stone?'burst':contactCue(impact) ?? 'spark';
             const visible=own || ev.targetId===this.playerId || (primary && dist<20);
-            if(visible && !ev.dot){
+            if(visible && !repeating){
               const size=primary?(timeline?.size??1.7):.88, life=timeline?.life??.24;
               const gain=strength*(this.clarity.overlap(ev.pos)<2?.56:1)*1.18;
               const floor=this.ground(x,z);
@@ -555,7 +557,7 @@ export class FxSystem {
               else if (impact === 'shadow' || impact === 'holy') this.shell(x,p.y,z,.42,tint.getHex(),.22,impact === 'holy');
             }
           }
-          if (own && primary) this.d.camera.addImpact(ev.feel,dist,ev.crit ? .9 : .65, heavy ? yaw : undefined);
+          if (own && primary) this.d.camera.addImpact(ev.feel,dist,ev.feel==='large'?1:ev.crit?.9:.65,heavy?yaw:undefined);
         }
         if (sig && src && sig.form === 'chain' && ev.abilityId && !this.d.looks.ability(ev.abilityId).explicitLinks) {
           const id = src.id + ':' + ev.abilityId;
@@ -579,8 +581,10 @@ export class FxSystem {
         }
         if (target && ev.targetId === this.playerId && ev.amount > 0) {
           const frac = ev.amount / Math.max(1, target.stats.maxHp);
-          if (!ev.dot) this.d.camera.addTrauma(TUNING.feel.traumaPlayerHurt * Math.min(1, Math.max(0.35, frac / 0.12)));
-          this.d.overlay.hurt(Math.min(0.6, 0.18 + frac * 3));
+          if (!repeating){
+            this.d.camera.addTrauma(TUNING.feel.traumaPlayerHurt * Math.min(1, Math.max(0.35, frac / 0.12)));
+            this.d.overlay.hurt(Math.min(0.6, 0.18 + frac * 3));
+          }
         }
         if (target) this.number(ev, target);
         break;
@@ -745,8 +749,16 @@ export class FxSystem {
         if (ev.zoneId !== undefined) {
           const {x,z}=ev.pos;
           const y=this.ground(x,z)+.35;
-          this.nativeTimeline.support(x,y,z,look.color,1.35,pulseGain);
-          A.burst(x,y,z,C1.setHex(look.color).multiplyScalar(pulseGain),8,1.6,MOTE,{up:1.5,radius:.55});
+          const color=ev.damageSchool?SCHOOL_COLOR[ev.damageSchool]:look.color;
+          if(ev.damageSchool)this.nativeTimeline.pulse(x,y,z,color,pulseGain*.65,ev.damageSchool);
+          else this.nativeTimeline.support(x,y,z,color,1.35,pulseGain);
+          if(ev.lane){
+            const streak=this.spawn(K.ZONEFADE,.23);
+            Object.assign(streak,{sk:DK.line,x,z,yaw:ev.lane.yaw,a:ev.lane.length,b:ev.lane.width*.32});
+            streak.color.setHex(color).multiplyScalar(pulseGain*.72);
+            streak.rim.setHex(color).lerp(WHITE,.38).multiplyScalar(pulseGain);
+          }
+          A.burst(x,y,z,C1.setHex(color).multiplyScalar(pulseGain),ev.damageSchool?3:8,1.6,MOTE,{up:1.5,radius:.55});
           break;
         }
         this.d.actors.get(ev.id)?.motion?.onPulse(ev.abilityId);

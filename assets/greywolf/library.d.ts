@@ -101,6 +101,7 @@ export interface SourceCamera {
   update(dt:number):void;
   snap():void;
   shake(strength:number):void;
+  kick(pitch:number,yaw:number,rateMul?:number):void;
   fovPunch(degrees:number,duration?:number):void;
   applyImpactView():void;
   restoreImpactView():void;

@@ -912,8 +912,6 @@ export class ClassFx {
     A.emit(x, g + 1, zz, 0, 0, 0, C3.setHex(color).lerp(C2.setHex(STAR_WHITE), 0.6).multiplyScalar(2), GLOW, 1.2, 2.4 * this.flashK);
     this.ring(x, g + 0.2, zz, 0, false, 0.5, R * 1.15, 0.05, STAR_WHITE, 0.55, 0.6);
     this.k.dungeonView?.punchLight(x, g + 1.5, zz, 0xffb060, 2.2 * this.flashK);
-    const dist = this.k.distToPlayer(x, zz);
-    this.k.d.camera.addImpact('large', dist, z.ownerId === this.k.pid ? 1 : 0.6);
   }
 
   /** particles of an active zone; returns true when the preset owns them (the generic embers are then skipped) */
