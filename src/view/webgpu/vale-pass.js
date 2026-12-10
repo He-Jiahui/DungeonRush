@@ -10,6 +10,7 @@ export function valeFragment(name,uniforms,{flipY=false}={}){
   const args={};
   for(const u of stage.uniforms){
     const box=uniforms[u.name];
+    if(!box)throw Error(`${name}: missing uniform ${u.name}`);
     if(u.count){
       for(let i=0;i<u.count;i++)args[`arg_${u.name}_${i}`]=uniform(box.value[i],u.type).onRenderUpdate(()=>box.value[i]);
     }else args['arg_'+u.name]=uniform(box.value,box.value?.isColor?'color':u.type).onRenderUpdate(()=>box.value);

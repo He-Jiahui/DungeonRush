@@ -8,7 +8,8 @@ import {useBakedImpostors} from './vale-forest.mjs';
 const project=resolve('references/unsung-vale/src');
 const stages={
   'engine/pipeline':['SKY_DRAW','TONEMAP'],'engine/sky':['ATMO_BAKE','NOISE_GEN','CLOUD_BAKE','CLOUD_FILTER','RESOLVE'],
-  'engine/post':['BLOOM_DOWN','BLOOM_UP'],
+  'engine/post':['BLOOM_DOWN','BLOOM_UP','AO_PASS','FOG_PASS','TAA_PASS'],
+  'engine/volumetrics':['VOL'],
   'world/terrain':['TERRAIN_VERT','TERRAIN_FRAG','NORMAL_BAKE','AO_BAKE','SHADOW_BAKE','NOISE_BAKE','PATH_BAKE'],
   'world/arch/archMaterial':['ARCH_VERT','ARCH_FRAG'],
   'world/water':['WAVE_BAKE','WATER_VERT','WATER_FRAG'],
@@ -53,14 +54,21 @@ for(const [name,fragment] of Object.entries(sources)){
   const vertex=name.endsWith('_VERT'),surface=vertex||name.endsWith('_FRAG');
   let source=specializeClouds(fragment).replace(/\bprecision\s+(?:lowp|mediump|highp)\s+\w+\s*;/g,'');
   source=source.replaceAll('gl_FragCoord.yx','gl_FragCoord.xy.yx');
-  if(source.includes('uniform sampler2D uLinDepth;')){
-    // The source reads the nearest linear-depth texel. Keep the R32F texture unfiltered,
-    // including on devices without the optional float32-filterable feature.
-    source=source.replace(/texture(Lod)?\(\s*uLinDepth\s*,/g,(_,lod)=>lod?'valeZLod(':'valeZ(')
-      .replace('uniform sampler2D uLinDepth;',`uniform sampler2D uLinDepth;
-vec4 valeZ(vec2 uv){ivec2 s=textureSize(uLinDepth,0);return texelFetch(uLinDepth,clamp(ivec2(uv*vec2(s)),ivec2(0),s-1),0);}
-vec4 valeZLod(vec2 uv,float lod){return valeZ(uv);}`);
+  for(const depth of ['uLinDepth','uDepth']){
+    if(!source.includes(`uniform sampler2D ${depth};`))continue;
+    // Both snapshots use nearest R32F texels, including on devices without float32 filtering.
+    const fn='read_'+depth;
+    source=source.replace(new RegExp(`texture(Lod)?\\(\\s*${depth}\\s*,`,'g'),(_,lod)=>fn+(lod?'Lod(':'('))
+      .replace(`uniform sampler2D ${depth};`,`uniform sampler2D ${depth};
+vec4 ${fn}(vec2 uv){ivec2 s=textureSize(${depth},0);return texelFetch(${depth},clamp(ivec2(uv*vec2(s)),ivec2(0),s-1),0);}
+vec4 ${fn}Lod(vec2 uv,float lod){return ${fn}(uv);}`);
   }
+  // Native clip-space Z already matches the stored depth; the panorama and
+  // post targets use the original bottom-left screen UV convention.
+  source=source.replace('d * 2.0 - 1.0, 1.0); return v.xyz / v.w;', 'd, 1.0); return v.xyz / v.w;');
+  if(name==='TAA_PASS')source=source.replace('  // Reproject with camera motion only.',
+    '  if(uReset>0.5){outColor=vec4(max(expand(fromYCoCg(cur)),0.0),1.0);return;}\n  // Reproject with camera motion only.');
+  if(name==='VOL')source=source.replace(/vec4 sc = uStaticMat[^;]+;\s*if \(max\(abs\(sc.x\), abs\(sc.y\)\) < 0.995\) vis \*= shadowTap\([^\n]+/,'');
   if(surface){
     source=source.replace(/\b(in|out) (float|vec[234]) (\w+);/g,(_,io,t,n)=>`${vertex&&io==='in'?'attribute':'varying'} ${t} ${n};`);
     // The low preset disables object shadows. Specialize the same early-out
@@ -73,7 +81,7 @@ vec4 valeZLod(vec2 uv,float lod){return valeZ(uv);}`);
   const key=stage+JSON.stringify(defines)+'\n'+source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'').trim();
   if(stageNames.has(key)){compiled[name]=stageNames.get(key);continue;}
   stageNames.set(key,name);
-  compiled[name]=materialStage('vale'+name,stage,source,defines,surface||name.endsWith('_BAKE')&&name!=='ATMO_BAKE'&&name!=='CLOUD_BAKE');
+  compiled[name]=materialStage('vale'+name,stage,source,defines,surface||name.endsWith('_PASS')||name==='VOL'||name.endsWith('_BAKE')&&name!=='ATMO_BAKE'&&name!=='CLOUD_BAKE');
 }
 await writeFile('src/view/webgpu/generated/vale-passes.json',JSON.stringify(compiled)+'\n');
 
@@ -146,10 +154,11 @@ export const nativeValePlugin={name:'native-vale',setup(api){
   }));
   api.onResolve({filter:/fullscreen\.js$/},({importer})=>/unsung-vale[/\\]src/.test(importer)
     ?{path:resolve('src/view/webgpu/vale-pass.js')}:undefined);
-  api.onLoad({filter:/unsung-vale[/\\]src[/\\]engine[/\\](sky|post)\.js$/},async({path})=>{
+  api.onLoad({filter:/unsung-vale[/\\]src[/\\]engine[/\\](sky|post|volumetrics)\.js$/},async({path})=>{
     let contents=(await readFile(path,'utf8')).replaceAll('\r\n','\n');
     const names=stages['engine/'+path.match(/(\w+)\.js$/)[1]];
     for(const name of names)contents=contents.replaceAll('fragment: '+name+',',`fragment:'${name}',`);
+    if(path.endsWith('post.js'))contents=contents.replace('u.uVol.value = vol;', 'u.uVol.value = vol ?? this.noVolume;');
     if(path.endsWith('sky.js')){
       contents=contents.replace('new THREE.WebGL3DRenderTarget','new THREE.RenderTarget3D')
         .replace('  bakeFull() {','  async bakeFull(signal) {')

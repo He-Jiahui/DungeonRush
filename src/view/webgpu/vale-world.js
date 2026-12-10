@@ -86,7 +86,7 @@ export async function createValeWorld(renderer,facade,sky,signal,sceneUniforms,q
       await facade.settled();
       signal.throwIfAborted();
     }
-    return {scene,surfaces,dispose,async prepare(target){
+    return {pipe,scene,surfaces,dispose,async prepare(target){
       const camera=new T.PerspectiveCamera(62,1,.3,120000);
       camera.coordinateSystem=renderer.coordinateSystem;
       const p=sites.vista;

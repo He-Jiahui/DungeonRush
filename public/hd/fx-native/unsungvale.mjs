@@ -1,4 +1,4 @@
-import{c as Sa,d as Ta}from"./shared-plu73e6c.mjs";import{$ as pa,Da as ma,Eb as ca,Oa as sa,Wa as dr,Xa as Ur,Ya as F_,gb as xa,hb as ua,ib as w_,ob as fr,ub as ia}from"./shared-5bmmmlgm.mjs";import{c as Hr,m as Pr,s as va,w as oa}from"./shared-4g7vakoo.mjs";import{a as fa}from"./shared-tes7yp3q.mjs";import{$ as Y_,Aa as Ae,Ad as le,Bd as Q_,C as tr,Ca as xe,Cc as $_,Ed as ee,Fc as Z_,Fe as Qe,Gd as ea,Ia as ge,Ic as Je,Ja as Ue,Jd as be,Ke as Br,Ld as lr,Mg as na,Nd as ke,Ra as Tr,Sd as ra,Ua as he,Ud as _a,Wa as Xe,Wd as H,Wg as da,Xd as Rr,Yd as Me,dc as j_,ef as la,fe as P,hf as Ir,ie as aa,ig as nr,kd as gr,ke as re,ld as j,le as b_,lg as Ke,md as X_,nd as V,ne as ta,o as ce,od as J_,pa as Ee,qa as y_,sa as ue,td as $,tg as pe,u as Dr,ud as hr,vd as ye,vf as k,w as Cr,xa as fe,xd as Wr}from"./shared-4hymw6e2.mjs";var Er={AO_BAKE:{uniforms:[{name:"uSize",type:"float"},{name:"uRadius",type:"float"}],textures:[{name:"uH",type:"sampler2D"}],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeAO_BAKE_frag(arg_uSize: f32, arg_uRadius: f32, drTex0: texture_2d<f32>, drSampler0: sampler, in_vUv: vec2f) -> vec4f {
+import{c as Ta,d as ga}from"./shared-plu73e6c.mjs";import{$ as ma,Da as sa,Eb as Sa,Oa as xa,Wa as fr,Xa as jr,Ya as L_,gb as ua,hb as ia,ib as O_,ob as er,ub as ca}from"./shared-5bmmmlgm.mjs";import{c as qr,m as Yr,s as pa,w as oa}from"./shared-4g7vakoo.mjs";import{a as va}from"./shared-tes7yp3q.mjs";import{$ as $_,Aa as Ee,Ad as _e,Bd as ra,C as lr,Ca as xe,Cc as Z_,Ed as ee,Fc as J_,Fe as Qe,Gd as _a,Ia as ge,Ic as Je,Ja as Ue,Jd as be,Ke as kr,Ld as nr,Mg as da,Nd as ke,Ra as Ar,Sd as aa,Ua as he,Ud as ta,Wa as Ze,Wd as I,Wg as fa,Xd as br,Yd as Ge,dc as X_,ef as na,fe as B,hf as Kr,ie as Ur,ig as dr,kd as Er,ke as re,ld as j,le as w_,lg as Ke,md as Q_,nd as V,ne as la,o as ce,od as ea,pa as Ae,qa as F_,sa as ue,td as $,tg as me,u as Wr,ud as yr,vd as ye,vf as k,w as Ir,xa as ve,xd as Br}from"./shared-4hymw6e2.mjs";var Fr={AO_BAKE:{uniforms:[{name:"uSize",type:"float"},{name:"uRadius",type:"float"}],textures:[{name:"uH",type:"sampler2D"}],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeAO_BAKE_frag(arg_uSize: f32, arg_uRadius: f32, drTex0: texture_2d<f32>, drSampler0: sampler, in_vUv: vec2f) -> vec4f {
 dr_valeAO_BAKE_frag_global = dr_valeAO_BAKE_frag_DrInputs(arg_uSize, arg_uRadius);
 let drResult = dr_valeAO_BAKE_frag_main(drTex0, drSampler0, in_vUv);
 return drResult.dr_valeAO_BAKE_frag_drColor;
@@ -93,6 +93,288 @@ fn dr_valeAO_BAKE_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, vUv: v
     dr_valeAO_BAKE_frag_main_1(drTex0, drSampler0);
     let _e15 = dr_valeAO_BAKE_frag_drColor;
     return dr_valeAO_BAKE_frag_FragmentOutput(_e15);
+}
+`},AO_PASS:{uniforms:[{name:"uProjInv",type:"mat4"},{name:"uTexel",type:"vec2"},{name:"uProjScale",type:"float"},{name:"uFrame",type:"float"},{name:"uRadius",type:"float"}],textures:[{name:"uDepth",type:"sampler2D",loadOnly:!0}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeAO_PASS_frag(arg_uProjInv: mat4x4f, arg_uTexel: vec2f, arg_uProjScale: f32, arg_uFrame: f32, arg_uRadius: f32, drTex0: texture_2d<f32>, in_drWindowXY: vec2f, in_vUv: vec2f) -> vec4f {
+dr_valeAO_PASS_frag_global = dr_valeAO_PASS_frag_DrInputs(arg_uProjInv, arg_uTexel, arg_uProjScale, arg_uFrame, arg_uRadius);
+let drResult = dr_valeAO_PASS_frag_main(drTex0, in_drWindowXY, in_vUv);
+return drResult.dr_valeAO_PASS_frag_drColor;
+}
+struct dr_valeAO_PASS_frag_DrInputs {
+    uProjInv: mat4x4<f32>,
+    uTexel: vec2<f32>,
+    uProjScale: f32,
+    uFrame: f32,
+    uRadius: f32,
+}
+
+struct dr_valeAO_PASS_frag_FragmentOutput {
+    dr_valeAO_PASS_frag_drColor: vec4<f32>,
+}
+
+const dr_valeAO_PASS_frag_N: i32 = 10i;
+
+var<private> dr_valeAO_PASS_frag_drWindowXY_1: vec2<f32>;
+var<private> dr_valeAO_PASS_frag_vUv_1: vec2<f32>;
+var<private> dr_valeAO_PASS_frag_drColor: vec4<f32>;
+var<private> dr_valeAO_PASS_frag_global: dr_valeAO_PASS_frag_DrInputs;
+
+
+
+fn dr_valeAO_PASS_frag_ign(drTex0: texture_2d<f32>, px: vec2<f32>) -> f32 {
+    var px_1: vec2<f32>;
+
+    px_1 = px;
+    let _e18 = px_1;
+    return fract((52.982918f * fract(dot(_e18, vec2<f32>(0.06711056f, 0.00583715f)))));
+}
+
+fn dr_valeAO_PASS_frag_isSky(drTex0: texture_2d<f32>, d: f32) -> bool {
+    var d_1: f32;
+
+    d_1 = d;
+    let _e17 = d_1;
+    return (_e17 >= 1f);
+}
+
+fn dr_valeAO_PASS_frag_viewPosFromDepth(drTex0: texture_2d<f32>, uv: vec2<f32>, d_2: f32) -> vec3<f32> {
+    var uv_1: vec2<f32>;
+    var d_3: f32;
+    var v: vec4<f32>;
+
+    uv_1 = uv;
+    d_3 = d_2;
+    let _e19 = dr_valeAO_PASS_frag_global.uProjInv;
+    let _e20 = uv_1;
+    let _e25 = ((_e20 * 2f) - vec2(1f));
+    let _e26 = d_3;
+    v = (_e19 * vec4<f32>(_e25.x, _e25.y, _e26, 1f));
+    let _e33 = v;
+    let _e35 = v;
+    return (_e33.xyz / vec3(_e35.w));
+}
+
+fn dr_valeAO_PASS_frag_read_uDepth(drTex0: texture_2d<f32>, uv_2: vec2<f32>) -> vec4<f32> {
+    var uv_3: vec2<f32>;
+    var s: vec2<i32>;
+
+    uv_3 = uv_2;
+    let _e18 = textureDimensions(drTex0, 0i);
+    s = vec2<i32>(_e18);
+    let _e21 = uv_3;
+    let _e22 = s;
+    let _e28 = s;
+    let _e34 = textureLoad(drTex0, clamp(vec2<i32>((_e21 * vec2<f32>(_e22))), vec2(0i), (_e28 - vec2(1i))), 0i);
+    return _e34;
+}
+
+fn dr_valeAO_PASS_frag_read_uDepthLod(drTex0: texture_2d<f32>, uv_4: vec2<f32>, lod: f32) -> vec4<f32> {
+    var uv_5: vec2<f32>;
+    var lod_1: f32;
+
+    uv_5 = uv_4;
+    lod_1 = lod;
+    let _e19 = uv_5;
+    let _e20 = dr_valeAO_PASS_frag_read_uDepth(drTex0, _e19);
+    return _e20;
+}
+
+fn dr_valeAO_PASS_frag_vpos(drTex0: texture_2d<f32>, uv_6: vec2<f32>) -> vec3<f32> {
+    var uv_7: vec2<f32>;
+    var d_4: f32;
+    var local: f32;
+
+    uv_7 = uv_6;
+    let _e18 = uv_7;
+    let _e20 = dr_valeAO_PASS_frag_read_uDepthLod(drTex0, _e18, 0f);
+    d_4 = _e20.x;
+    let _e23 = uv_7;
+    let _e24 = d_4;
+    let _e25 = dr_valeAO_PASS_frag_isSky(drTex0, _e24);
+    if _e25 {
+        local = 0.000001f;
+    } else {
+        let _e27 = d_4;
+        local = _e27;
+    }
+    let _e29 = local;
+    let _e30 = dr_valeAO_PASS_frag_viewPosFromDepth(drTex0, _e23, _e29);
+    return _e30;
+}
+
+fn dr_valeAO_PASS_frag_main_1(drTex0: texture_2d<f32>) {
+    var d_5: f32;
+    var P: vec3<f32>;
+    var r: vec3<f32>;
+    var l: vec3<f32>;
+    var u: vec3<f32>;
+    var dn: vec3<f32>;
+    var local_1: vec3<f32>;
+    var dx: vec3<f32>;
+    var local_2: vec3<f32>;
+    var dy: vec3<f32>;
+    var n: vec3<f32>;
+    var dist: f32;
+    var R: f32;
+    var rpx: f32;
+    var phi: f32;
+    var sum: f32 = 0f;
+    var R2_: f32;
+    var i: i32 = 0i;
+    var a: f32;
+    var ang: f32;
+    var Q: vec3<f32>;
+    var v_1: vec3<f32>;
+    var vv: f32;
+    var vn: f32;
+    var f: f32;
+    var ao: f32;
+
+    let _e16 = dr_valeAO_PASS_frag_vUv_1;
+    let _e18 = dr_valeAO_PASS_frag_read_uDepthLod(drTex0, _e16, 0f);
+    d_5 = _e18.x;
+    let _e21 = d_5;
+    let _e22 = dr_valeAO_PASS_frag_isSky(drTex0, _e21);
+    if _e22 {
+        {
+            dr_valeAO_PASS_frag_drColor = vec4(1f);
+            return;
+        }
+    }
+    let _e25 = dr_valeAO_PASS_frag_vUv_1;
+    let _e26 = d_5;
+    let _e27 = dr_valeAO_PASS_frag_viewPosFromDepth(drTex0, _e25, _e26);
+    P = _e27;
+    let _e29 = dr_valeAO_PASS_frag_vUv_1;
+    let _e30 = dr_valeAO_PASS_frag_global.uTexel;
+    let _e35 = dr_valeAO_PASS_frag_vpos(drTex0, (_e29 + vec2<f32>(_e30.x, 0f)));
+    let _e36 = P;
+    r = (_e35 - _e36);
+    let _e39 = P;
+    let _e40 = dr_valeAO_PASS_frag_vUv_1;
+    let _e41 = dr_valeAO_PASS_frag_global.uTexel;
+    let _e46 = dr_valeAO_PASS_frag_vpos(drTex0, (_e40 - vec2<f32>(_e41.x, 0f)));
+    l = (_e39 - _e46);
+    let _e49 = dr_valeAO_PASS_frag_vUv_1;
+    let _e51 = dr_valeAO_PASS_frag_global.uTexel;
+    let _e55 = dr_valeAO_PASS_frag_vpos(drTex0, (_e49 + vec2<f32>(0f, _e51.y)));
+    let _e56 = P;
+    u = (_e55 - _e56);
+    let _e59 = P;
+    let _e60 = dr_valeAO_PASS_frag_vUv_1;
+    let _e62 = dr_valeAO_PASS_frag_global.uTexel;
+    let _e66 = dr_valeAO_PASS_frag_vpos(drTex0, (_e60 - vec2<f32>(0f, _e62.y)));
+    dn = (_e59 - _e66);
+    let _e69 = r;
+    let _e72 = l;
+    if (abs(_e69.z) < abs(_e72.z)) {
+        let _e76 = r;
+        local_1 = _e76;
+    } else {
+        let _e77 = l;
+        local_1 = _e77;
+    }
+    let _e79 = local_1;
+    dx = _e79;
+    let _e81 = u;
+    let _e84 = dn;
+    if (abs(_e81.z) < abs(_e84.z)) {
+        let _e88 = u;
+        local_2 = _e88;
+    } else {
+        let _e89 = dn;
+        local_2 = _e89;
+    }
+    let _e91 = local_2;
+    dy = _e91;
+    let _e93 = dx;
+    let _e94 = dy;
+    n = normalize(cross(_e93, _e94));
+    let _e98 = P;
+    dist = -(_e98.z);
+    let _e102 = dr_valeAO_PASS_frag_global.uRadius;
+    let _e104 = dist;
+    R = (_e102 * (1f + (_e104 * 0.025f)));
+    let _e110 = R;
+    let _e111 = dr_valeAO_PASS_frag_global.uProjScale;
+    let _e113 = dist;
+    rpx = ((_e110 * _e111) / max(_e113, 0.1f));
+    let _e118 = rpx;
+    if (_e118 < 1.5f) {
+        {
+            dr_valeAO_PASS_frag_drColor = vec4(1f);
+            return;
+        }
+    }
+    let _e123 = rpx;
+    rpx = min(_e123, 90f);
+    let _e126 = dr_valeAO_PASS_frag_drWindowXY_1;
+    let _e127 = dr_valeAO_PASS_frag_global.uFrame;
+    let _e132 = dr_valeAO_PASS_frag_ign(drTex0, (_e126 + vec2((_e127 * 5.588f))));
+    phi = (_e132 * 6.2831855f);
+    let _e138 = R;
+    let _e139 = R;
+    R2_ = (_e138 * _e139);
+    loop {
+        let _e144 = i;
+        if !((_e144 < dr_valeAO_PASS_frag_N)) {
+            break;
+        }
+        {
+            let _e150 = i;
+            a = ((f32(_e150) + 0.5f) / 10f);
+            let _e158 = a;
+            let _e161 = phi;
+            ang = ((_e158 * 43.98f) + _e161);
+            let _e164 = dr_valeAO_PASS_frag_vUv_1;
+            let _e165 = ang;
+            let _e167 = ang;
+            let _e170 = a;
+            let _e172 = rpx;
+            let _e174 = dr_valeAO_PASS_frag_global.uTexel;
+            let _e177 = dr_valeAO_PASS_frag_vpos(drTex0, (_e164 + (((vec2<f32>(cos(_e165), sin(_e167)) * _e170) * _e172) * _e174)));
+            Q = _e177;
+            let _e179 = Q;
+            let _e180 = P;
+            v_1 = (_e179 - _e180);
+            let _e183 = v_1;
+            let _e184 = v_1;
+            vv = dot(_e183, _e184);
+            let _e187 = v_1;
+            let _e188 = n;
+            vn = dot(_e187, _e188);
+            let _e191 = R2_;
+            let _e192 = vv;
+            f = max((_e191 - _e192), 0f);
+            let _e197 = sum;
+            let _e198 = f;
+            let _e199 = f;
+            let _e201 = f;
+            let _e203 = vn;
+            let _e205 = dist;
+            let _e211 = vv;
+            sum = (_e197 + (((_e198 * _e199) * _e201) * max((((_e203 - (0.012f * _e205)) - 0.02f) / (0.01f + _e211)), 0f)));
+        }
+        continuing {
+            let _e147 = i;
+            i = (_e147 + 1i);
+        }
+    }
+    let _e220 = sum;
+    let _e223 = R2_;
+    let _e224 = R2_;
+    let _e226 = R2_;
+    ao = max(0f, (1f - (((_e220 * 5f) / (((_e223 * _e224) * _e226) * 10f)) * 1.15f)));
+    let _e237 = ao;
+    dr_valeAO_PASS_frag_drColor = vec4(_e237);
+    return;
+}
+
+fn dr_valeAO_PASS_frag_main(drTex0: texture_2d<f32>, drWindowXY: vec2<f32>, vUv: vec2<f32>) -> dr_valeAO_PASS_frag_FragmentOutput {
+    dr_valeAO_PASS_frag_drWindowXY_1 = drWindowXY;
+    dr_valeAO_PASS_frag_vUv_1 = vUv;
+    dr_valeAO_PASS_frag_main_1(drTex0);
+    let _e27 = dr_valeAO_PASS_frag_drColor;
+    return dr_valeAO_PASS_frag_FragmentOutput(_e27);
 }
 `},ARCH_FRAG:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uBounce",type:"float"},{name:"uCloudShadow",type:"vec4"},{name:"uLamps",type:"vec4",count:8},{name:"uGlow",type:"float"},{name:"uLattice",type:"vec4"},{name:"uPlazas",type:"vec4",count:12},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uArchA",type:"sampler2DArray"},{name:"uArchB",type:"sampler2DArray"},{name:"uNoise",type:"sampler2D"}],inputs:[{name:"vWorld",type:"vec3"},{name:"vNormal",type:"vec3"},{name:"vMat",type:"float"}],outputs:[],wgsl:`fn dr_valeARCH_FRAG_frag(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uBounce: f32, arg_uCloudShadow: vec4f, arg_uLamps_0: vec4f, arg_uLamps_1: vec4f, arg_uLamps_2: vec4f, arg_uLamps_3: vec4f, arg_uLamps_4: vec4f, arg_uLamps_5: vec4f, arg_uLamps_6: vec4f, arg_uLamps_7: vec4f, arg_uGlow: f32, arg_uLattice: vec4f, arg_uPlazas_0: vec4f, arg_uPlazas_1: vec4f, arg_uPlazas_2: vec4f, arg_uPlazas_3: vec4f, arg_uPlazas_4: vec4f, arg_uPlazas_5: vec4f, arg_uPlazas_6: vec4f, arg_uPlazas_7: vec4f, arg_uPlazas_8: vec4f, arg_uPlazas_9: vec4f, arg_uPlazas_10: vec4f, arg_uPlazas_11: vec4f, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d_array<f32>, drSampler6: sampler, drTex7: texture_2d_array<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, in_vWorld: vec3f, in_vNormal: vec3f, in_vMat: f32) -> vec4f {
 dr_valeARCH_FRAG_frag_global = dr_valeARCH_FRAG_frag_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunDir, arg_uSunColor, arg_uBounce, arg_uCloudShadow, array<vec4f,8>(arg_uLamps_0, arg_uLamps_1, arg_uLamps_2, arg_uLamps_3, arg_uLamps_4, arg_uLamps_5, arg_uLamps_6, arg_uLamps_7), arg_uGlow, arg_uLattice, array<vec4f,12>(arg_uPlazas_0, arg_uPlazas_1, arg_uPlazas_2, arg_uPlazas_3, arg_uPlazas_4, arg_uPlazas_5, arg_uPlazas_6, arg_uPlazas_7, arg_uPlazas_8, arg_uPlazas_9, arg_uPlazas_10, arg_uPlazas_11), arg_cameraPosition);
@@ -4674,7 +4956,7 @@ fn dr_valeFALL_FRAG_frag_sunVisibility(drTex0: texture_2d<f32>, drSampler0: samp
     return ((_e41 * _e43) * _e46);
 }
 
-fn dr_valeFALL_FRAG_frag_valeZ(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, uv: vec2<f32>) -> vec4<f32> {
+fn dr_valeFALL_FRAG_frag_read_uLinDepth(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, uv: vec2<f32>) -> vec4<f32> {
     var uv_1: vec2<f32>;
     var s_1: vec2<i32>;
 
@@ -4779,7 +5061,7 @@ fn dr_valeFALL_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, dr
     alpha = clamp(((_e207 * (0.97f - (0.28f * _e210))) + ((_e214 * _e215) * 0.8f)), 0f, 1f);
     let _e224 = dr_valeFALL_FRAG_frag_drWindowXY_1;
     let _e225 = dr_valeFALL_FRAG_frag_global.uResolution;
-    let _e227 = dr_valeFALL_FRAG_frag_valeZ(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, (_e224 / _e225));
+    let _e227 = dr_valeFALL_FRAG_frag_read_uLinDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, (_e224 / _e225));
     sceneZ = _e227.x;
     let _e230 = dr_valeFALL_FRAG_frag_global.viewMatrix;
     let _e231 = dr_valeFALL_FRAG_frag_vWorld_1;
@@ -5796,6 +6078,719 @@ fn dr_valeFLY_VERT_vert_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex
     let _e55 = dr_valeFLY_VERT_vert_gl_Position;
     return dr_valeFLY_VERT_vert_VertexOutput(_e49, _e51, _e53, _e55);
 }
+`},FOG_PASS:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uProjInv",type:"mat4"},{name:"uCamWorld",type:"mat4"},{name:"uCamPos",type:"vec3"},{name:"uHaze",type:"vec4"},{name:"uMist",type:"vec4"},{name:"uAoStrength",type:"float"},{name:"uVolInfo",type:"vec3"},{name:"uMute",type:"vec4",count:8},{name:"uHero",type:"vec4"},{name:"uTimeF",type:"float"},{name:"uVolSize",type:"vec2"},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uColor",type:"sampler2D"},{name:"uDepth",type:"sampler2D",loadOnly:!0},{name:"uVol",type:"sampler2D"},{name:"uAo",type:"sampler2D"}],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeFOG_PASS_frag(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uProjInv: mat4x4f, arg_uCamWorld: mat4x4f, arg_uCamPos: vec3f, arg_uHaze: vec4f, arg_uMist: vec4f, arg_uAoStrength: f32, arg_uVolInfo: vec3f, arg_uMute_0: vec4f, arg_uMute_1: vec4f, arg_uMute_2: vec4f, arg_uMute_3: vec4f, arg_uMute_4: vec4f, arg_uMute_5: vec4f, arg_uMute_6: vec4f, arg_uMute_7: vec4f, arg_uHero: vec4f, arg_uTimeF: f32, arg_uVolSize: vec2f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, in_vUv: vec2f) -> vec4f {
+dr_valeFOG_PASS_frag_global = dr_valeFOG_PASS_frag_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uProjInv, arg_uCamWorld, arg_uCamPos, arg_uHaze, arg_uMist, arg_uAoStrength, arg_uVolInfo, array<vec4f,8>(arg_uMute_0, arg_uMute_1, arg_uMute_2, arg_uMute_3, arg_uMute_4, arg_uMute_5, arg_uMute_6, arg_uMute_7), arg_uHero, arg_uTimeF, arg_uVolSize, arg_uSunDir, arg_uSunColor);
+let drResult = dr_valeFOG_PASS_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, in_vUv);
+return drResult.dr_valeFOG_PASS_frag_drColor;
+}
+struct dr_valeFOG_PASS_frag_DrInputs {
+    uSH: array<vec3<f32>, 9>,
+    uProjInv: mat4x4<f32>,
+    uCamWorld: mat4x4<f32>,
+    uCamPos: vec3<f32>,
+    uHaze: vec4<f32>,
+    uMist: vec4<f32>,
+    uAoStrength: f32,
+    uVolInfo: vec3<f32>,
+    uMute: array<vec4<f32>, 8>,
+    uHero: vec4<f32>,
+    uTimeF: f32,
+    uVolSize: vec2<f32>,
+    uSunDir: vec3<f32>,
+    uSunColor: vec3<f32>,
+}
+
+struct dr_valeFOG_PASS_frag_FragmentOutput {
+    dr_valeFOG_PASS_frag_drColor: vec4<f32>,
+}
+
+const dr_valeFOG_PASS_frag_SKY_POW: f32 = 1.7f;
+const dr_valeFOG_PASS_frag_RG: f32 = 6360000f;
+const dr_valeFOG_PASS_frag_RT: f32 = 6460000f;
+const dr_valeFOG_PASS_frag_BETA_R: vec3<f32> = vec3<f32>(0.000005802f, 0.000013558f, 0.0000331f);
+const dr_valeFOG_PASS_frag_BETA_M: f32 = 0.000003996f;
+const dr_valeFOG_PASS_frag_BETA_M_EXT: f32 = 0.00000444f;
+const dr_valeFOG_PASS_frag_BETA_O: vec3<f32> = vec3<f32>(0.00000065f, 0.000001881f, 0.000000085f);
+const dr_valeFOG_PASS_frag_H_R: f32 = 8000f;
+const dr_valeFOG_PASS_frag_H_M: f32 = 1200f;
+const dr_valeFOG_PASS_frag_CLOUD_POW: f32 = 1.7f;
+
+var<private> dr_valeFOG_PASS_frag_vUv_1: vec2<f32>;
+var<private> dr_valeFOG_PASS_frag_drColor: vec4<f32>;
+var<private> dr_valeFOG_PASS_frag_global: dr_valeFOG_PASS_frag_DrInputs;
+
+
+
+
+
+
+
+
+
+
+
+fn dr_valeFOG_PASS_frag_sq(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, x: f32) -> f32 {
+    var x_1: f32;
+
+    x_1 = x;
+    let _e42 = x_1;
+    let _e43 = x_1;
+    return (_e42 * _e43);
+}
+
+fn dr_valeFOG_PASS_frag_luma(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, c: vec3<f32>) -> f32 {
+    var c_1: vec3<f32>;
+
+    c_1 = c;
+    let _e42 = c_1;
+    return dot(_e42, vec3<f32>(0.2126f, 0.7152f, 0.0722f));
+}
+
+fn dr_valeFOG_PASS_frag_hash12_(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, p: vec2<f32>) -> f32 {
+    var p_1: vec2<f32>;
+    var p3_: vec3<f32>;
+
+    p_1 = p;
+    let _e42 = p_1;
+    p3_ = fract((vec3<f32>(_e42.xyx) * 0.1031f));
+    let _e49 = p3_;
+    let _e50 = p3_;
+    let _e51 = p3_;
+    p3_ = (_e49 + vec3(dot(_e50, (_e51.yzx + vec3(33.33f)))));
+    let _e59 = p3_;
+    let _e61 = p3_;
+    let _e64 = p3_;
+    return fract(((_e59.x + _e61.y) * _e64.z));
+}
+
+fn dr_valeFOG_PASS_frag_vnoise(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, p_2: vec2<f32>) -> f32 {
+    var p_3: vec2<f32>;
+    var i: vec2<f32>;
+    var f: vec2<f32>;
+    var u: vec2<f32>;
+
+    p_3 = p_2;
+    let _e42 = p_3;
+    i = floor(_e42);
+    let _e45 = p_3;
+    f = fract(_e45);
+    let _e48 = f;
+    let _e49 = f;
+    let _e51 = f;
+    let _e53 = f;
+    let _e54 = f;
+    u = (((_e48 * _e49) * _e51) * ((_e53 * ((_e54 * 6f) - vec2(15f))) + vec2(10f)));
+    let _e66 = i;
+    let _e67 = dr_valeFOG_PASS_frag_hash12_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e66);
+    let _e68 = i;
+    let _e75 = dr_valeFOG_PASS_frag_hash12_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, (_e68 + vec2<f32>(1f, 0f)));
+    let _e76 = u;
+    let _e79 = i;
+    let _e86 = dr_valeFOG_PASS_frag_hash12_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, (_e79 + vec2<f32>(0f, 1f)));
+    let _e87 = i;
+    let _e94 = dr_valeFOG_PASS_frag_hash12_(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, (_e87 + vec2<f32>(1f, 1f)));
+    let _e95 = u;
+    let _e98 = u;
+    return mix(mix(_e67, _e75, _e76.x), mix(_e86, _e94, _e95.x), _e98.y);
+}
+
+fn dr_valeFOG_PASS_frag_dirToSky(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, d: vec3<f32>) -> vec2<f32> {
+    var d_1: vec3<f32>;
+    var e: f32;
+    var t: f32;
+
+    d_1 = d;
+    let _e43 = d_1;
+    e = (asin(clamp(_e43.y, -1f, 1f)) / 1.5707963f);
+    let _e53 = e;
+    let _e55 = e;
+    t = (sign(_e53) * pow(abs(_e55), 0.58823526f));
+    let _e63 = d_1;
+    let _e65 = d_1;
+    let _e72 = t;
+    return vec2<f32>(((atan2(_e63.z, _e65.x) * 0.15915494f) + 0.5f), ((_e72 * 0.5f) + 0.5f));
+}
+
+fn dr_valeFOG_PASS_frag_phaseHG(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, mu: f32, g: f32) -> f32 {
+    var mu_1: f32;
+    var g_1: f32;
+    var g2_: f32;
+
+    mu_1 = mu;
+    g_1 = g;
+    let _e53 = g_1;
+    let _e54 = g_1;
+    g2_ = (_e53 * _e54);
+    let _e59 = g2_;
+    let _e63 = g2_;
+    let _e66 = g_1;
+    let _e68 = mu_1;
+    return ((0.0795775f * (1f - _e59)) / pow(max(((1f + _e63) - ((2f * _e66) * _e68)), 0.0001f), 1.5f));
+}
+
+fn dr_valeFOG_PASS_frag_sampleEnv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, d_2: vec3<f32>, lod: f32) -> vec3<f32> {
+    var d_3: vec3<f32>;
+    var lod_1: f32;
+
+    d_3 = d_2;
+    lod_1 = lod;
+    let _e54 = d_3;
+    let _e55 = dr_valeFOG_PASS_frag_dirToSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e54);
+    let _e56 = lod_1;
+    let _e57 = textureSampleLevel(drTex0, drSampler0, _e55, _e56);
+    return _e57.xyz;
+}
+
+fn dr_valeFOG_PASS_frag_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e54 = dr_valeFOG_PASS_frag_global.uSH[0];
+    let _e59 = dr_valeFOG_PASS_frag_global.uSH[1];
+    let _e61 = n_1;
+    let _e68 = dr_valeFOG_PASS_frag_global.uSH[2];
+    let _e70 = n_1;
+    let _e77 = dr_valeFOG_PASS_frag_global.uSH[3];
+    let _e79 = n_1;
+    let _e86 = dr_valeFOG_PASS_frag_global.uSH[4];
+    let _e88 = n_1;
+    let _e91 = n_1;
+    let _e98 = dr_valeFOG_PASS_frag_global.uSH[5];
+    let _e100 = n_1;
+    let _e103 = n_1;
+    let _e110 = dr_valeFOG_PASS_frag_global.uSH[6];
+    let _e113 = n_1;
+    let _e116 = n_1;
+    let _e126 = dr_valeFOG_PASS_frag_global.uSH[7];
+    let _e128 = n_1;
+    let _e131 = n_1;
+    let _e138 = dr_valeFOG_PASS_frag_global.uSH[8];
+    let _e140 = n_1;
+    let _e142 = n_1;
+    let _e145 = n_1;
+    let _e147 = n_1;
+    return max((((((((((_e54 * 0.282095f) + (_e59 * (0.488603f * _e61.y))) + (_e68 * (0.488603f * _e70.z))) + (_e77 * (0.488603f * _e79.x))) + (_e86 * ((1.092548f * _e88.x) * _e91.y))) + (_e98 * ((1.092548f * _e100.y) * _e103.z))) + (_e110 * (0.315392f * (((3f * _e113.z) * _e116.z) - 1f)))) + (_e126 * ((1.092548f * _e128.x) * _e131.z))) + (_e138 * (0.546274f * ((_e140.x * _e142.x) - (_e145.y * _e147.y))))), vec3(0f));
+}
+
+fn dr_valeFOG_PASS_frag_isSky(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, d_4: f32) -> bool {
+    var d_5: f32;
+
+    d_5 = d_4;
+    let _e52 = d_5;
+    return (_e52 >= 1f);
+}
+
+fn dr_valeFOG_PASS_frag_viewPosFromDepth(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, uv: vec2<f32>, d_6: f32) -> vec3<f32> {
+    var uv_1: vec2<f32>;
+    var d_7: f32;
+    var v: vec4<f32>;
+
+    uv_1 = uv;
+    d_7 = d_6;
+    let _e54 = dr_valeFOG_PASS_frag_global.uProjInv;
+    let _e55 = uv_1;
+    let _e60 = ((_e55 * 2f) - vec2(1f));
+    let _e61 = d_7;
+    v = (_e54 * vec4<f32>(_e60.x, _e60.y, _e61, 1f));
+    let _e68 = v;
+    let _e70 = v;
+    return (_e68.xyz / vec3(_e70.w));
+}
+
+fn dr_valeFOG_PASS_frag_worldFromView(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, v_1: vec3<f32>) -> vec3<f32> {
+    var v_2: vec3<f32>;
+
+    v_2 = v_1;
+    let _e52 = dr_valeFOG_PASS_frag_global.uCamWorld;
+    let _e53 = v_2;
+    return (_e52 * vec4<f32>(_e53.x, _e53.y, _e53.z, 1f)).xyz;
+}
+
+fn dr_valeFOG_PASS_frag_fogOpticalDepth(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, beta: f32, H: f32, h0_: f32, h1_: f32, dist: f32) -> f32 {
+    var beta_1: f32;
+    var H_1: f32;
+    var h0_1: f32;
+    var h1_1: f32;
+    var dist_1: f32;
+    var dh: f32;
+    var a: f32;
+    var b: f32;
+    var local: f32;
+    var avg: f32;
+
+    beta_1 = beta;
+    H_1 = H;
+    h0_1 = h0_;
+    h1_1 = h1_;
+    dist_1 = dist;
+    let _e60 = h1_1;
+    let _e61 = h0_1;
+    dh = (_e60 - _e61);
+    let _e64 = h0_1;
+    let _e69 = H_1;
+    a = exp((-(max(_e64, -200f)) / _e69));
+    let _e73 = h1_1;
+    let _e78 = H_1;
+    b = exp((-(max(_e73, -200f)) / _e78));
+    let _e82 = dh;
+    if (abs(_e82) > 0.05f) {
+        let _e86 = a;
+        let _e87 = b;
+        let _e89 = H_1;
+        let _e91 = dh;
+        local = (((_e86 - _e87) * _e89) / _e91);
+    } else {
+        let _e93 = a;
+        local = _e93;
+    }
+    let _e95 = local;
+    avg = _e95;
+    let _e97 = beta_1;
+    let _e98 = avg;
+    let _e100 = dist_1;
+    return ((_e97 * _e98) * _e100);
+}
+
+fn dr_valeFOG_PASS_frag_fogBetween(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, ro: vec3<f32>, rd: vec3<f32>, dist_2: f32, sunDir: vec3<f32>, sunColor: vec3<f32>) -> vec4<f32> {
+    var ro_1: vec3<f32>;
+    var rd_1: vec3<f32>;
+    var dist_3: f32;
+    var sunDir_1: vec3<f32>;
+    var sunColor_1: vec3<f32>;
+    var p1_: vec3<f32>;
+    var odH: f32;
+    var odM: f32;
+    var mu_2: f32;
+    var hdir: vec3<f32>;
+    var hazeCol: vec3<f32>;
+    var mistCol: vec3<f32>;
+    var od: f32;
+    var T: f32;
+    var col: vec3<f32>;
+
+    ro_1 = ro;
+    rd_1 = rd;
+    dist_3 = dist_2;
+    sunDir_1 = sunDir;
+    sunColor_1 = sunColor;
+    let _e60 = ro_1;
+    let _e61 = rd_1;
+    let _e62 = dist_3;
+    p1_ = (_e60 + (_e61 * _e62));
+    let _e66 = dr_valeFOG_PASS_frag_global.uHaze;
+    let _e68 = dr_valeFOG_PASS_frag_global.uHaze;
+    let _e70 = ro_1;
+    let _e72 = p1_;
+    let _e74 = dist_3;
+    let _e75 = dr_valeFOG_PASS_frag_fogOpticalDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e66.x, _e68.y, _e70.y, _e72.y, _e74);
+    odH = _e75;
+    let _e77 = dr_valeFOG_PASS_frag_global.uMist;
+    let _e79 = dr_valeFOG_PASS_frag_global.uMist;
+    let _e81 = ro_1;
+    let _e83 = dr_valeFOG_PASS_frag_global.uMist;
+    let _e86 = p1_;
+    let _e88 = dr_valeFOG_PASS_frag_global.uMist;
+    let _e91 = dist_3;
+    let _e92 = dr_valeFOG_PASS_frag_fogOpticalDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e77.x, _e79.y, (_e81.y - _e83.z), (_e86.y - _e88.z), _e91);
+    odM = _e92;
+    let _e94 = rd_1;
+    let _e95 = sunDir_1;
+    mu_2 = dot(_e94, _e95);
+    let _e98 = rd_1;
+    let _e101 = rd_1;
+    let _e108 = rd_1;
+    hdir = normalize(vec3<f32>(_e98.x, (0.05f + (max(_e101.y, 0f) * 0.35f)), _e108.z));
+    let _e113 = hdir;
+    let _e115 = dr_valeFOG_PASS_frag_sampleEnv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e113, 1f);
+    let _e116 = sunColor_1;
+    let _e117 = dr_valeFOG_PASS_frag_global.uHaze;
+    let _e120 = mu_2;
+    let _e122 = dr_valeFOG_PASS_frag_phaseHG(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e120, 0.72f);
+    hazeCol = (_e115 + ((_e116 * _e117.z) * _e122));
+    let _e130 = dr_valeFOG_PASS_frag_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, vec3<f32>(0f, 1f, 0f));
+    let _e133 = sunColor_1;
+    let _e136 = dr_valeFOG_PASS_frag_global.uHaze;
+    let _e139 = mu_2;
+    let _e141 = dr_valeFOG_PASS_frag_phaseHG(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e139, 0.6f);
+    mistCol = ((_e130 * 0.9f) + (_e133 * (0.035f + ((0.5f * _e136.z) * _e141))));
+    let _e147 = odH;
+    let _e148 = odM;
+    od = (_e147 + _e148);
+    let _e151 = od;
+    T = exp(-(_e151));
+    let _e155 = hazeCol;
+    let _e156 = odH;
+    let _e158 = mistCol;
+    let _e159 = odM;
+    let _e162 = od;
+    col = (((_e155 * _e156) + (_e158 * _e159)) / vec3(max(_e162, 0.000001f)));
+    let _e168 = col;
+    let _e170 = T;
+    let _e172 = (_e168 * (1f - _e170));
+    let _e173 = T;
+    return vec4<f32>(_e172.x, _e172.y, _e172.z, _e173);
+}
+
+fn dr_valeFOG_PASS_frag_read_uDepth(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, uv_2: vec2<f32>) -> vec4<f32> {
+    var uv_3: vec2<f32>;
+    var s: vec2<i32>;
+
+    uv_3 = uv_2;
+    let _e53 = textureDimensions(drTex2, 0i);
+    s = vec2<i32>(_e53);
+    let _e56 = uv_3;
+    let _e57 = s;
+    let _e63 = s;
+    let _e69 = textureLoad(drTex2, clamp(vec2<i32>((_e56 * vec2<f32>(_e57))), vec2(0i), (_e63 - vec2(1i))), 0i);
+    return _e69;
+}
+
+fn dr_valeFOG_PASS_frag_read_uDepthLod(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, uv_4: vec2<f32>, lod_2: f32) -> vec4<f32> {
+    var uv_5: vec2<f32>;
+    var lod_3: f32;
+
+    uv_5 = uv_4;
+    lod_3 = lod_2;
+    let _e54 = uv_5;
+    let _e55 = dr_valeFOG_PASS_frag_read_uDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e54);
+    return _e55;
+}
+
+fn dr_valeFOG_PASS_frag_viewDist(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, uv_6: vec2<f32>) -> f32 {
+    var uv_7: vec2<f32>;
+    var d_8: f32;
+    var local_1: f32;
+
+    uv_7 = uv_6;
+    let _e52 = uv_7;
+    let _e54 = dr_valeFOG_PASS_frag_read_uDepthLod(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e52, 0f);
+    d_8 = _e54.x;
+    let _e57 = d_8;
+    let _e58 = dr_valeFOG_PASS_frag_isSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e57);
+    if _e58 {
+        local_1 = 100000f;
+    } else {
+        let _e60 = uv_7;
+        let _e61 = d_8;
+        let _e62 = dr_valeFOG_PASS_frag_viewPosFromDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e60, _e61);
+        local_1 = length(_e62);
+    }
+    let _e65 = local_1;
+    return _e65;
+}
+
+fn dr_valeFOG_PASS_frag_volumetric(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, dist_4: f32) -> vec4<f32> {
+    var dist_5: f32;
+    var p_4: vec2<f32>;
+    var base: vec2<f32>;
+    var f_1: vec2<f32>;
+    var acc: vec4<f32> = vec4(0f);
+    var wsum: f32 = 0f;
+    var j: i32 = 0i;
+    var i_1: i32;
+    var o: vec2<f32>;
+    var uv_8: vec2<f32>;
+    var local_2: f32;
+    var local_3: f32;
+    var w: f32;
+    var dd: f32;
+    var dc: f32;
+
+    dist_5 = dist_4;
+    let _e52 = dr_valeFOG_PASS_frag_vUv_1;
+    let _e53 = dr_valeFOG_PASS_frag_global.uVolSize;
+    p_4 = ((_e52 * _e53) - vec2(0.5f));
+    let _e59 = p_4;
+    base = floor(_e59);
+    let _e62 = p_4;
+    let _e63 = base;
+    f_1 = (_e62 - _e63);
+    loop {
+        let _e73 = j;
+        if !((_e73 < 2i)) {
+            break;
+        }
+        i_1 = 0i;
+        loop {
+            let _e82 = i_1;
+            if !((_e82 < 2i)) {
+                break;
+            }
+            {
+                let _e89 = i_1;
+                let _e91 = j;
+                o = vec2<f32>(f32(_e89), f32(_e91));
+                let _e95 = base;
+                let _e96 = o;
+                let _e101 = dr_valeFOG_PASS_frag_global.uVolSize;
+                uv_8 = (((_e95 + _e96) + vec2(0.5f)) / _e101);
+                let _e104 = i_1;
+                if (_e104 == 0i) {
+                    let _e108 = f_1;
+                    local_2 = (1f - _e108.x);
+                } else {
+                    let _e111 = f_1;
+                    local_2 = _e111.x;
+                }
+                let _e114 = local_2;
+                let _e115 = j;
+                if (_e115 == 0i) {
+                    let _e119 = f_1;
+                    local_3 = (1f - _e119.y);
+                } else {
+                    let _e122 = f_1;
+                    local_3 = _e122.y;
+                }
+                let _e125 = local_3;
+                w = (_e114 * _e125);
+                let _e128 = uv_8;
+                let _e129 = dr_valeFOG_PASS_frag_viewDist(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e128);
+                let _e130 = dr_valeFOG_PASS_frag_global.uVolInfo;
+                dd = min(_e129, _e130.y);
+                let _e134 = dist_5;
+                let _e135 = dr_valeFOG_PASS_frag_global.uVolInfo;
+                dc = min(_e134, _e135.y);
+                let _e139 = w;
+                let _e142 = dd;
+                let _e143 = dc;
+                let _e148 = dc;
+                w = (_e139 * (1f / (1f + ((abs((_e142 - _e143)) * 40f) / max(_e148, 1f)))));
+                let _e155 = acc;
+                let _e156 = uv_8;
+                let _e158 = textureSampleLevel(drTex3, drSampler3, _e156, 0f);
+                let _e159 = w;
+                acc = (_e155 + (_e158 * _e159));
+                let _e162 = wsum;
+                let _e163 = w;
+                wsum = (_e162 + _e163);
+            }
+            continuing {
+                let _e86 = i_1;
+                i_1 = (_e86 + 1i);
+            }
+        }
+        continuing {
+            let _e77 = j;
+            j = (_e77 + 1i);
+        }
+    }
+    let _e165 = acc;
+    let _e166 = wsum;
+    return (_e165 / vec4(max(_e166, 0.00001f)));
+}
+
+fn dr_valeFOG_PASS_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler) {
+    var col_1: vec3<f32>;
+    var d_9: f32;
+    var sky: bool;
+    var local_4: f32;
+    var vp: vec3<f32>;
+    var local_5: f32;
+    var dist_6: f32;
+    var rd_2: vec3<f32>;
+    var ao: f32;
+    var wp: vec3<f32>;
+    var hd: f32;
+    var local_6: f32;
+    var keep: f32;
+    var i_2: i32 = 0i;
+    var d_10: f32;
+    var m: f32;
+    var g_2: f32;
+    var duo: vec3<f32>;
+    var rim: f32;
+    var v_3: vec4<f32>;
+    var far: vec4<f32> = vec4<f32>(0f, 0f, 0f, 1f);
+    var f_2: vec4<f32>;
+
+    let _e50 = dr_valeFOG_PASS_frag_vUv_1;
+    let _e51 = textureSample(drTex1, drSampler1, _e50);
+    col_1 = _e51.xyz;
+    let _e54 = dr_valeFOG_PASS_frag_vUv_1;
+    let _e55 = dr_valeFOG_PASS_frag_read_uDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e54);
+    d_9 = _e55.x;
+    let _e58 = d_9;
+    let _e59 = dr_valeFOG_PASS_frag_isSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e58);
+    sky = _e59;
+    let _e61 = dr_valeFOG_PASS_frag_vUv_1;
+    let _e62 = sky;
+    if _e62 {
+        local_4 = 0.5f;
+    } else {
+        let _e64 = d_9;
+        local_4 = _e64;
+    }
+    let _e66 = local_4;
+    let _e67 = dr_valeFOG_PASS_frag_viewPosFromDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e61, _e66);
+    vp = _e67;
+    let _e69 = sky;
+    if _e69 {
+        local_5 = 100000f;
+    } else {
+        let _e71 = vp;
+        local_5 = length(_e71);
+    }
+    let _e74 = local_5;
+    dist_6 = _e74;
+    let _e76 = vp;
+    let _e77 = dr_valeFOG_PASS_frag_worldFromView(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e76);
+    let _e78 = dr_valeFOG_PASS_frag_global.uCamPos;
+    rd_2 = normalize((_e77 - _e78));
+    let _e82 = sky;
+    let _e84 = dr_valeFOG_PASS_frag_global.uAoStrength;
+    if (!(_e82) && (_e84 > 0f)) {
+        {
+            let _e88 = dr_valeFOG_PASS_frag_vUv_1;
+            let _e89 = textureSample(drTex4, drSampler4, _e88);
+            ao = _e89.x;
+            let _e92 = col_1;
+            let _e94 = ao;
+            let _e95 = dr_valeFOG_PASS_frag_global.uAoStrength;
+            let _e98 = col_1;
+            let _e99 = dr_valeFOG_PASS_frag_luma(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e98);
+            col_1 = (_e92 * mix(1f, _e94, (_e95 * (1f - (0.45f * clamp((_e99 * 0.6f), 0f, 1f))))));
+        }
+    }
+    let _e110 = sky;
+    if !(_e110) {
+        {
+            let _e112 = dr_valeFOG_PASS_frag_global.uCamPos;
+            let _e113 = rd_2;
+            let _e114 = dist_6;
+            wp = (_e112 + (_e113 * _e114));
+            let _e118 = wp;
+            let _e119 = dr_valeFOG_PASS_frag_global.uHero;
+            hd = distance(_e118, _e119.xyz);
+            let _e123 = dr_valeFOG_PASS_frag_global.uHero;
+            if (_e123.w > 0f) {
+                let _e128 = dr_valeFOG_PASS_frag_global.uHero;
+                let _e132 = dr_valeFOG_PASS_frag_global.uHero;
+                let _e134 = hd;
+                let _e135 = wp;
+                let _e139 = dr_valeFOG_PASS_frag_global.uTimeF;
+                let _e144 = dr_valeFOG_PASS_frag_vnoise(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, ((_e135.xz * 1.7f) + vec2((_e139 * 0.3f))));
+                local_6 = (1f - smoothstep((_e128.w * 0.4f), _e132.w, (_e134 + ((_e144 - 0.5f) * 0.5f))));
+            } else {
+                local_6 = 0f;
+            }
+            let _e154 = local_6;
+            keep = _e154;
+            loop {
+                let _e158 = i_2;
+                if !((_e158 < 8i)) {
+                    break;
+                }
+                {
+                    let _e165 = i_2;
+                    let _e167 = dr_valeFOG_PASS_frag_global.uMute[_e165];
+                    if (_e167.w <= 0.001f) {
+                        continue;
+                    }
+                    let _e171 = wp;
+                    let _e173 = i_2;
+                    let _e175 = dr_valeFOG_PASS_frag_global.uMute[_e173];
+                    let _e178 = wp;
+                    let _e182 = dr_valeFOG_PASS_frag_vnoise(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, (_e178.xz * 0.21f));
+                    let _e188 = dr_valeFOG_PASS_frag_global.uTimeF;
+                    let _e191 = wp;
+                    d_10 = ((distance(_e171.xz, _e175.xy) + ((_e182 - 0.5f) * 7f)) + (sin(((_e188 * 0.7f) + (_e191.x * 0.05f))) * 0.8f));
+                    let _e202 = i_2;
+                    let _e204 = dr_valeFOG_PASS_frag_global.uMute[_e202];
+                    let _e208 = i_2;
+                    let _e210 = dr_valeFOG_PASS_frag_global.uMute[_e208];
+                    let _e212 = d_10;
+                    let _e215 = i_2;
+                    let _e217 = dr_valeFOG_PASS_frag_global.uMute[_e215];
+                    let _e221 = keep;
+                    m = (((1f - smoothstep((_e204.z - 5f), _e210.z, _e212)) * _e217.w) * (1f - _e221));
+                    let _e225 = col_1;
+                    let _e226 = dr_valeFOG_PASS_frag_luma(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e225);
+                    g_2 = _e226;
+                    let _e238 = g_2;
+                    let _e242 = g_2;
+                    duo = ((mix(vec3<f32>(0.6f, 0.67f, 0.96f), vec3<f32>(0.95f, 0.97f, 1f), vec3(smoothstep(0f, 1.4f, _e238))) * _e242) * 1.12f);
+                    let _e247 = col_1;
+                    let _e248 = duo;
+                    let _e249 = m;
+                    let _e255 = g_2;
+                    col_1 = mix(_e247, _e248, vec3(((_e249 * 0.92f) * (1f - smoothstep(2.5f, 8f, _e255)))));
+                    let _e261 = d_10;
+                    let _e262 = i_2;
+                    let _e264 = dr_valeFOG_PASS_frag_global.uMute[_e262];
+                    let _e269 = dr_valeFOG_PASS_frag_sq(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, ((_e261 - _e264.z) / 1.6f));
+                    let _e272 = i_2;
+                    let _e274 = dr_valeFOG_PASS_frag_global.uMute[_e272];
+                    rim = (exp(-(_e269)) * _e274.w);
+                    let _e278 = col_1;
+                    let _e283 = rim;
+                    let _e286 = g_2;
+                    col_1 = (_e278 + ((vec3<f32>(1f, 0.72f, 0.35f) * _e283) * (0.05f + (_e286 * 0.5f))));
+                }
+                continuing {
+                    let _e162 = i_2;
+                    i_2 = (_e162 + 1i);
+                }
+            }
+        }
+    }
+    let _e292 = dr_valeFOG_PASS_frag_global.uVolInfo;
+    if (_e292.x > 0.5f) {
+        {
+            let _e296 = dist_6;
+            let _e297 = dr_valeFOG_PASS_frag_volumetric(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e296);
+            v_3 = _e297;
+            let _e305 = sky;
+            let _e307 = dist_6;
+            let _e308 = dr_valeFOG_PASS_frag_global.uVolInfo;
+            if (!(_e305) && (_e307 > _e308.y)) {
+                let _e312 = dr_valeFOG_PASS_frag_global.uCamPos;
+                let _e313 = rd_2;
+                let _e314 = dr_valeFOG_PASS_frag_global.uVolInfo;
+                let _e318 = rd_2;
+                let _e319 = dist_6;
+                let _e320 = dr_valeFOG_PASS_frag_global.uVolInfo;
+                let _e323 = dr_valeFOG_PASS_frag_global.uSunDir;
+                let _e324 = dr_valeFOG_PASS_frag_global.uSunColor;
+                let _e325 = dr_valeFOG_PASS_frag_fogBetween(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, (_e312 + (_e313 * _e314.y)), _e318, (_e319 - _e320.y), _e323, _e324);
+                far = _e325;
+            }
+            let _e326 = col_1;
+            let _e327 = v_3;
+            let _e330 = far;
+            let _e333 = v_3;
+            let _e336 = v_3;
+            let _e338 = far;
+            col_1 = ((((_e326 * _e327.w) * _e330.w) + _e333.xyz) + (_e336.w * _e338.xyz));
+        }
+    } else {
+        let _e342 = sky;
+        if !(_e342) {
+            {
+                let _e344 = dr_valeFOG_PASS_frag_global.uCamPos;
+                let _e345 = rd_2;
+                let _e346 = dist_6;
+                let _e347 = dr_valeFOG_PASS_frag_global.uSunDir;
+                let _e348 = dr_valeFOG_PASS_frag_global.uSunColor;
+                let _e349 = dr_valeFOG_PASS_frag_fogBetween(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4, _e344, _e345, _e346, _e347, _e348);
+                f_2 = _e349;
+                let _e351 = col_1;
+                let _e352 = f_2;
+                let _e355 = f_2;
+                col_1 = ((_e351 * _e352.w) + _e355.xyz);
+            }
+        }
+    }
+    let _e358 = col_1;
+    dr_valeFOG_PASS_frag_drColor = vec4<f32>(_e358.x, _e358.y, _e358.z, 1f);
+    return;
+}
+
+fn dr_valeFOG_PASS_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, vUv: vec2<f32>) -> dr_valeFOG_PASS_frag_FragmentOutput {
+    dr_valeFOG_PASS_frag_vUv_1 = vUv;
+    dr_valeFOG_PASS_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drTex3, drSampler3, drTex4, drSampler4);
+    let _e75 = dr_valeFOG_PASS_frag_drColor;
+    return dr_valeFOG_PASS_frag_FragmentOutput(_e75);
+}
 `},GLOSS_FRAG:{uniforms:[{name:"uProjJ",type:"mat4"},{name:"uResolution",type:"vec2"},{name:"uFrame",type:"float"},{name:"uPlazas",type:"vec4",count:12},{name:"viewMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uOpaque",type:"sampler2D"},{name:"uLinDepth",type:"sampler2D",loadOnly:!0}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vWorld",type:"vec3"}],outputs:[],wgsl:`fn dr_valeGLOSS_FRAG_frag(arg_uProjJ: mat4x4f, arg_uResolution: vec2f, arg_uFrame: f32, arg_uPlazas_0: vec4f, arg_uPlazas_1: vec4f, arg_uPlazas_2: vec4f, arg_uPlazas_3: vec4f, arg_uPlazas_4: vec4f, arg_uPlazas_5: vec4f, arg_uPlazas_6: vec4f, arg_uPlazas_7: vec4f, arg_uPlazas_8: vec4f, arg_uPlazas_9: vec4f, arg_uPlazas_10: vec4f, arg_uPlazas_11: vec4f, arg_viewMatrix: mat4x4f, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, in_drWindowXY: vec2f, in_vWorld: vec3f) -> vec4f {
 dr_valeGLOSS_FRAG_frag_global = dr_valeGLOSS_FRAG_frag_DrInputs(arg_uProjJ, arg_uResolution, arg_uFrame, array<vec4f,12>(arg_uPlazas_0, arg_uPlazas_1, arg_uPlazas_2, arg_uPlazas_3, arg_uPlazas_4, arg_uPlazas_5, arg_uPlazas_6, arg_uPlazas_7, arg_uPlazas_8, arg_uPlazas_9, arg_uPlazas_10, arg_uPlazas_11), arg_viewMatrix, arg_cameraPosition);
 let drResult = dr_valeGLOSS_FRAG_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, in_drWindowXY, in_vWorld);
@@ -5866,7 +6861,7 @@ fn dr_valeGLOSS_FRAG_frag_sampleEnv(drTex0: texture_2d<f32>, drSampler0: sampler
     return _e30.xyz;
 }
 
-fn dr_valeGLOSS_FRAG_frag_valeZ(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, uv: vec2<f32>) -> vec4<f32> {
+fn dr_valeGLOSS_FRAG_frag_read_uLinDepth(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, uv: vec2<f32>) -> vec4<f32> {
     var uv_1: vec2<f32>;
     var s: vec2<i32>;
 
@@ -5880,14 +6875,14 @@ fn dr_valeGLOSS_FRAG_frag_valeZ(drTex0: texture_2d<f32>, drSampler0: sampler, dr
     return _e42;
 }
 
-fn dr_valeGLOSS_FRAG_frag_valeZLod(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, uv_2: vec2<f32>, lod_2: f32) -> vec4<f32> {
+fn dr_valeGLOSS_FRAG_frag_read_uLinDepthLod(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, uv_2: vec2<f32>, lod_2: f32) -> vec4<f32> {
     var uv_3: vec2<f32>;
     var lod_3: f32;
 
     uv_3 = uv_2;
     lod_3 = lod_2;
     let _e27 = uv_3;
-    let _e28 = dr_valeGLOSS_FRAG_frag_valeZ(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e27);
+    let _e28 = dr_valeGLOSS_FRAG_frag_read_uLinDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e27);
     return _e28;
 }
 
@@ -6075,7 +7070,7 @@ fn dr_valeGLOSS_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, d
                 break;
             }
             let _e358 = uv_4;
-            let _e360 = dr_valeGLOSS_FRAG_frag_valeZLod(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e358, 0f);
+            let _e360 = dr_valeGLOSS_FRAG_frag_read_uLinDepthLod(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e358, 0f);
             sz = _e360.x;
             let _e363 = p;
             rz = -(_e363.z);
@@ -8448,7 +9443,7 @@ fn dr_valeMIST_FRAG_frag_cloudShadow(drTex0: texture_2d<f32>, drSampler0: sample
     return (1f - (_e68.w * smoothstep(_e70.z, (_e72.z + 0.2f), _e76)));
 }
 
-fn dr_valeMIST_FRAG_frag_valeZ(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, uv: vec2<f32>) -> vec4<f32> {
+fn dr_valeMIST_FRAG_frag_read_uLinDepth(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, uv: vec2<f32>) -> vec4<f32> {
     var uv_1: vec2<f32>;
     var s_1: vec2<i32>;
 
@@ -8492,7 +9487,7 @@ fn dr_valeMIST_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, dr
     a = ((((_e72 * _e73) * smoothstep(0f, 0.15f, _e77)) * (1f - smoothstep(0.4f, 1f, _e83))) * 0.2f);
     let _e89 = dr_valeMIST_FRAG_frag_drWindowXY_1;
     let _e90 = dr_valeMIST_FRAG_frag_global.uResolution;
-    let _e92 = dr_valeMIST_FRAG_frag_valeZ(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, (_e89 / _e90));
+    let _e92 = dr_valeMIST_FRAG_frag_read_uLinDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, (_e89 / _e90));
     sceneZ = _e92.x;
     let _e95 = dr_valeMIST_FRAG_frag_global.viewMatrix;
     let _e96 = dr_valeMIST_FRAG_frag_vWorld_1;
@@ -12328,6 +13323,455 @@ fn dr_valeSKY_DRAW_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex
     let _e35 = dr_valeSKY_DRAW_frag_drColor;
     return dr_valeSKY_DRAW_frag_FragmentOutput(_e35);
 }
+`},TAA_PASS:{uniforms:[{name:"uProjInv",type:"mat4"},{name:"uCamWorld",type:"mat4"},{name:"uPrevViewProj",type:"mat4"},{name:"uJitter",type:"vec2"},{name:"uRenderSize",type:"vec2"},{name:"uOutSize",type:"vec2"},{name:"uBlend",type:"float"},{name:"uReset",type:"float"}],textures:[{name:"uCurrent",type:"sampler2D"},{name:"uHistory",type:"sampler2D"},{name:"uDepth",type:"sampler2D",loadOnly:!0}],inputs:[{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeTAA_PASS_frag(arg_uProjInv: mat4x4f, arg_uCamWorld: mat4x4f, arg_uPrevViewProj: mat4x4f, arg_uJitter: vec2f, arg_uRenderSize: vec2f, arg_uOutSize: vec2f, arg_uBlend: f32, arg_uReset: f32, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, in_vUv: vec2f) -> vec4f {
+dr_valeTAA_PASS_frag_global = dr_valeTAA_PASS_frag_DrInputs(arg_uProjInv, arg_uCamWorld, arg_uPrevViewProj, arg_uJitter, arg_uRenderSize, arg_uOutSize, arg_uBlend, arg_uReset);
+let drResult = dr_valeTAA_PASS_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, in_vUv);
+return drResult.dr_valeTAA_PASS_frag_drColor;
+}
+struct dr_valeTAA_PASS_frag_DrInputs {
+    uProjInv: mat4x4<f32>,
+    uCamWorld: mat4x4<f32>,
+    uPrevViewProj: mat4x4<f32>,
+    uJitter: vec2<f32>,
+    uRenderSize: vec2<f32>,
+    uOutSize: vec2<f32>,
+    uBlend: f32,
+    uReset: f32,
+}
+
+struct dr_valeTAA_PASS_frag_FragmentOutput {
+    dr_valeTAA_PASS_frag_drColor: vec4<f32>,
+}
+
+var<private> dr_valeTAA_PASS_frag_vUv_1: vec2<f32>;
+var<private> dr_valeTAA_PASS_frag_drColor: vec4<f32>;
+var<private> dr_valeTAA_PASS_frag_global: dr_valeTAA_PASS_frag_DrInputs;
+
+
+
+
+
+
+
+fn dr_valeTAA_PASS_frag_luma(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, c: vec3<f32>) -> f32 {
+    var c_1: vec3<f32>;
+
+    c_1 = c;
+    let _e26 = c_1;
+    return dot(_e26, vec3<f32>(0.2126f, 0.7152f, 0.0722f));
+}
+
+fn dr_valeTAA_PASS_frag_isSky(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, d: f32) -> bool {
+    var d_1: f32;
+
+    d_1 = d;
+    let _e26 = d_1;
+    return (_e26 >= 1f);
+}
+
+fn dr_valeTAA_PASS_frag_viewPosFromDepth(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, uv: vec2<f32>, d_2: f32) -> vec3<f32> {
+    var uv_1: vec2<f32>;
+    var d_3: f32;
+    var v: vec4<f32>;
+
+    uv_1 = uv;
+    d_3 = d_2;
+    let _e28 = dr_valeTAA_PASS_frag_global.uProjInv;
+    let _e29 = uv_1;
+    let _e34 = ((_e29 * 2f) - vec2(1f));
+    let _e35 = d_3;
+    v = (_e28 * vec4<f32>(_e34.x, _e34.y, _e35, 1f));
+    let _e42 = v;
+    let _e44 = v;
+    return (_e42.xyz / vec3(_e44.w));
+}
+
+fn dr_valeTAA_PASS_frag_worldFromView(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, v_1: vec3<f32>) -> vec3<f32> {
+    var v_2: vec3<f32>;
+
+    v_2 = v_1;
+    let _e26 = dr_valeTAA_PASS_frag_global.uCamWorld;
+    let _e27 = v_2;
+    return (_e26 * vec4<f32>(_e27.x, _e27.y, _e27.z, 1f)).xyz;
+}
+
+fn dr_valeTAA_PASS_frag_read_uDepth(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, uv_2: vec2<f32>) -> vec4<f32> {
+    var uv_3: vec2<f32>;
+    var s: vec2<i32>;
+
+    uv_3 = uv_2;
+    let _e27 = textureDimensions(drTex2, 0i);
+    s = vec2<i32>(_e27);
+    let _e30 = uv_3;
+    let _e31 = s;
+    let _e37 = s;
+    let _e43 = textureLoad(drTex2, clamp(vec2<i32>((_e30 * vec2<f32>(_e31))), vec2(0i), (_e37 - vec2(1i))), 0i);
+    return _e43;
+}
+
+fn dr_valeTAA_PASS_frag_read_uDepthLod(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, uv_4: vec2<f32>, lod: f32) -> vec4<f32> {
+    var uv_5: vec2<f32>;
+    var lod_1: f32;
+
+    uv_5 = uv_4;
+    lod_1 = lod;
+    let _e28 = uv_5;
+    let _e29 = dr_valeTAA_PASS_frag_read_uDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e28);
+    return _e29;
+}
+
+fn dr_valeTAA_PASS_frag_toYCoCg(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, c_2: vec3<f32>) -> vec3<f32> {
+    var c_3: vec3<f32>;
+
+    c_3 = c_2;
+    let _e27 = c_3;
+    let _e31 = c_3;
+    let _e36 = c_3;
+    let _e41 = c_3;
+    let _e45 = c_3;
+    let _e51 = c_3;
+    let _e55 = c_3;
+    let _e60 = c_3;
+    return vec3<f32>((((0.25f * _e27.x) + (0.5f * _e31.y)) + (0.25f * _e36.z)), ((0.5f * _e41.x) - (0.5f * _e45.z)), (((-0.25f * _e51.x) + (0.5f * _e55.y)) - (0.25f * _e60.z)));
+}
+
+fn dr_valeTAA_PASS_frag_fromYCoCg(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, c_4: vec3<f32>) -> vec3<f32> {
+    var c_5: vec3<f32>;
+
+    c_5 = c_4;
+    let _e26 = c_5;
+    let _e28 = c_5;
+    let _e31 = c_5;
+    let _e34 = c_5;
+    let _e36 = c_5;
+    let _e39 = c_5;
+    let _e41 = c_5;
+    let _e44 = c_5;
+    return vec3<f32>(((_e26.x + _e28.y) - _e31.z), (_e34.x + _e36.z), ((_e39.x - _e41.y) - _e44.z));
+}
+
+fn dr_valeTAA_PASS_frag_squash(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, c_6: vec3<f32>) -> vec3<f32> {
+    var c_7: vec3<f32>;
+
+    c_7 = c_6;
+    let _e26 = c_7;
+    let _e28 = c_7;
+    let _e29 = dr_valeTAA_PASS_frag_luma(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e28);
+    return (_e26 / vec3((1f + _e29)));
+}
+
+fn dr_valeTAA_PASS_frag_expand(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, c_8: vec3<f32>) -> vec3<f32> {
+    var c_9: vec3<f32>;
+
+    c_9 = c_8;
+    let _e26 = c_9;
+    let _e28 = c_9;
+    let _e29 = dr_valeTAA_PASS_frag_luma(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e28);
+    return (_e26 / vec3(max((1f - _e29), 0.0001f)));
+}
+
+fn dr_valeTAA_PASS_frag_historyCatmullRom(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, uv_6: vec2<f32>) -> vec3<f32> {
+    var uv_7: vec2<f32>;
+    var pos: vec2<f32>;
+    var tc: vec2<f32>;
+    var f: vec2<f32>;
+    var w0_: vec2<f32>;
+    var w1_: vec2<f32>;
+    var w2_: vec2<f32>;
+    var w3_: vec2<f32>;
+    var w12_: vec2<f32>;
+    var t0_: vec2<f32>;
+    var t3_: vec2<f32>;
+    var t12_: vec2<f32>;
+    var c_10: vec3<f32>;
+    var wsum: f32;
+
+    uv_7 = uv_6;
+    let _e26 = uv_7;
+    let _e27 = dr_valeTAA_PASS_frag_global.uOutSize;
+    pos = (_e26 * _e27);
+    let _e30 = pos;
+    tc = (floor((_e30 - vec2(0.5f))) + vec2(0.5f));
+    let _e39 = pos;
+    let _e40 = tc;
+    f = (_e39 - _e40);
+    let _e43 = f;
+    let _e46 = f;
+    let _e49 = f;
+    w0_ = (_e43 * (vec2(-0.5f) + (_e46 * (vec2(1f) - (0.5f * _e49)))));
+    let _e59 = f;
+    let _e60 = f;
+    let _e65 = f;
+    w1_ = (vec2(1f) + ((_e59 * _e60) * (vec2(-2.5f) + (1.5f * _e65))));
+    let _e73 = f;
+    let _e75 = f;
+    let _e78 = f;
+    w2_ = (_e73 * (vec2(0.5f) + (_e75 * (vec2(2f) - (1.5f * _e78)))));
+    let _e87 = f;
+    let _e88 = f;
+    let _e93 = f;
+    w3_ = ((_e87 * _e88) * (vec2(-0.5f) + (0.5f * _e93)));
+    let _e99 = w1_;
+    let _e100 = w2_;
+    w12_ = (_e99 + _e100);
+    let _e103 = tc;
+    let _e107 = dr_valeTAA_PASS_frag_global.uOutSize;
+    t0_ = ((_e103 - vec2(1f)) / _e107);
+    let _e110 = tc;
+    let _e114 = dr_valeTAA_PASS_frag_global.uOutSize;
+    t3_ = ((_e110 + vec2(2f)) / _e114);
+    let _e117 = tc;
+    let _e118 = w2_;
+    let _e119 = w12_;
+    let _e122 = dr_valeTAA_PASS_frag_global.uOutSize;
+    t12_ = ((_e117 + (_e118 / _e119)) / _e122);
+    let _e125 = t12_;
+    let _e127 = t0_;
+    let _e131 = textureSampleLevel(drTex1, drSampler1, vec2<f32>(_e125.x, _e127.y), 0f);
+    let _e133 = w12_;
+    let _e135 = w0_;
+    let _e139 = t0_;
+    let _e141 = t12_;
+    let _e145 = textureSampleLevel(drTex1, drSampler1, vec2<f32>(_e139.x, _e141.y), 0f);
+    let _e147 = w0_;
+    let _e149 = w12_;
+    let _e154 = t12_;
+    let _e156 = t12_;
+    let _e160 = textureSampleLevel(drTex1, drSampler1, vec2<f32>(_e154.x, _e156.y), 0f);
+    let _e162 = w12_;
+    let _e164 = w12_;
+    let _e169 = t3_;
+    let _e171 = t12_;
+    let _e175 = textureSampleLevel(drTex1, drSampler1, vec2<f32>(_e169.x, _e171.y), 0f);
+    let _e177 = w3_;
+    let _e179 = w12_;
+    let _e184 = t12_;
+    let _e186 = t3_;
+    let _e190 = textureSampleLevel(drTex1, drSampler1, vec2<f32>(_e184.x, _e186.y), 0f);
+    let _e192 = w12_;
+    let _e194 = w3_;
+    c_10 = (((((_e131.xyz * (_e133.x * _e135.y)) + (_e145.xyz * (_e147.x * _e149.y))) + (_e160.xyz * (_e162.x * _e164.y))) + (_e175.xyz * (_e177.x * _e179.y))) + (_e190.xyz * (_e192.x * _e194.y)));
+    let _e200 = w12_;
+    let _e202 = w0_;
+    let _e205 = w0_;
+    let _e207 = w12_;
+    let _e211 = w12_;
+    let _e213 = w12_;
+    let _e217 = w3_;
+    let _e219 = w12_;
+    let _e223 = w12_;
+    let _e225 = w3_;
+    wsum = (((((_e200.x * _e202.y) + (_e205.x * _e207.y)) + (_e211.x * _e213.y)) + (_e217.x * _e219.y)) + (_e223.x * _e225.y));
+    let _e230 = c_10;
+    let _e231 = wsum;
+    return max((_e230 / vec3(_e231)), vec3(0f));
+}
+
+fn dr_valeTAA_PASS_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>) {
+    var texel: vec2<f32>;
+    var cuv: vec2<f32>;
+    var m1_: vec3<f32> = vec3(0f);
+    var m2_: vec3<f32> = vec3(0f);
+    var cur: vec3<f32> = vec3(0f);
+    var bestD: f32 = -1f;
+    var bestUv: vec2<f32>;
+    var y: i32 = -1i;
+    var x: i32;
+    var o: vec2<f32>;
+    var c_11: vec3<f32>;
+    var d_4: f32;
+    var sigma: vec3<f32>;
+    var huv: vec2<f32>;
+    var wp: vec3<f32>;
+    var pc: vec4<f32>;
+    var v_3: vec4<f32>;
+    var dir: vec3<f32>;
+    var pc_1: vec4<f32>;
+    var offscreen: bool;
+    var hist: vec3<f32>;
+    var lo: vec3<f32>;
+    var hi: vec3<f32>;
+    var clipped: vec3<f32>;
+    var local: f32;
+    var blend: f32;
+    var res: vec3<f32>;
+
+    let _e25 = dr_valeTAA_PASS_frag_global.uRenderSize;
+    texel = (vec2(1f) / _e25);
+    let _e29 = dr_valeTAA_PASS_frag_vUv_1;
+    let _e30 = dr_valeTAA_PASS_frag_global.uJitter;
+    cuv = (_e29 + _e30);
+    let _e45 = cuv;
+    bestUv = _e45;
+    loop {
+        let _e50 = y;
+        if !((_e50 <= 1i)) {
+            break;
+        }
+        x = -1i;
+        loop {
+            let _e60 = x;
+            if !((_e60 <= 1i)) {
+                break;
+            }
+            {
+                let _e67 = x;
+                let _e69 = y;
+                let _e72 = texel;
+                o = (vec2<f32>(f32(_e67), f32(_e69)) * _e72);
+                let _e75 = cuv;
+                let _e76 = o;
+                let _e79 = textureSampleLevel(drTex0, drSampler0, (_e75 + _e76), 0f);
+                let _e81 = dr_valeTAA_PASS_frag_squash(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e79.xyz);
+                let _e82 = dr_valeTAA_PASS_frag_toYCoCg(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e81);
+                c_11 = _e82;
+                let _e84 = m1_;
+                let _e85 = c_11;
+                m1_ = (_e84 + _e85);
+                let _e87 = m2_;
+                let _e88 = c_11;
+                let _e89 = c_11;
+                m2_ = (_e87 + (_e88 * _e89));
+                let _e92 = x;
+                let _e95 = y;
+                if ((_e92 == 0i) && (_e95 == 0i)) {
+                    let _e99 = c_11;
+                    cur = _e99;
+                }
+                let _e100 = cuv;
+                let _e101 = o;
+                let _e104 = dr_valeTAA_PASS_frag_read_uDepthLod(drTex0, drSampler0, drTex1, drSampler1, drTex2, (_e100 + _e101), 0f);
+                d_4 = _e104.x;
+                let _e107 = bestD;
+                let _e110 = d_4;
+                let _e111 = bestD;
+                if ((_e107 < 0f) || (_e110 < _e111)) {
+                    {
+                        let _e114 = d_4;
+                        bestD = _e114;
+                        let _e115 = cuv;
+                        let _e116 = o;
+                        bestUv = (_e115 + _e116);
+                    }
+                }
+            }
+            continuing {
+                let _e64 = x;
+                x = (_e64 + 1i);
+            }
+        }
+        continuing {
+            let _e54 = y;
+            y = (_e54 + 1i);
+        }
+    }
+    let _e118 = m1_;
+    m1_ = (_e118 / vec3(9f));
+    let _e122 = m2_;
+    m2_ = (_e122 / vec3(9f));
+    let _e126 = m2_;
+    let _e127 = m1_;
+    let _e128 = m1_;
+    sigma = sqrt(max((_e126 - (_e127 * _e128)), vec3(0f)));
+    let _e136 = dr_valeTAA_PASS_frag_global.uReset;
+    if (_e136 > 0.5f) {
+        {
+            let _e139 = cur;
+            let _e140 = dr_valeTAA_PASS_frag_fromYCoCg(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e139);
+            let _e141 = dr_valeTAA_PASS_frag_expand(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e140);
+            let _e144 = max(_e141, vec3(0f));
+            dr_valeTAA_PASS_frag_drColor = vec4<f32>(_e144.x, _e144.y, _e144.z, 1f);
+            return;
+        }
+    }
+    let _e150 = dr_valeTAA_PASS_frag_vUv_1;
+    huv = _e150;
+    let _e152 = bestD;
+    let _e153 = dr_valeTAA_PASS_frag_isSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e152);
+    if !(_e153) {
+        {
+            let _e155 = bestUv;
+            let _e156 = bestD;
+            let _e157 = dr_valeTAA_PASS_frag_viewPosFromDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e155, _e156);
+            let _e158 = dr_valeTAA_PASS_frag_worldFromView(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e157);
+            wp = _e158;
+            let _e160 = dr_valeTAA_PASS_frag_global.uPrevViewProj;
+            let _e161 = wp;
+            pc = (_e160 * vec4<f32>(_e161.x, _e161.y, _e161.z, 1f));
+            let _e169 = dr_valeTAA_PASS_frag_vUv_1;
+            let _e170 = pc;
+            let _e172 = pc;
+            let _e181 = bestUv;
+            let _e182 = dr_valeTAA_PASS_frag_global.uJitter;
+            huv = (_e169 + ((((_e170.xy / vec2(_e172.w)) * 0.5f) + vec2(0.5f)) - (_e181 - _e182)));
+        }
+    } else {
+        {
+            let _e186 = dr_valeTAA_PASS_frag_global.uProjInv;
+            let _e187 = cuv;
+            let _e192 = ((_e187 * 2f) - vec2(1f));
+            v_3 = (_e186 * vec4<f32>(_e192.x, _e192.y, 0.5f, 1f));
+            let _e200 = dr_valeTAA_PASS_frag_global.uCamWorld;
+            let _e201 = v_3;
+            let _e203 = v_3;
+            let _e207 = normalize((_e201.xyz / vec3(_e203.w)));
+            dir = normalize((_e200 * vec4<f32>(_e207.x, _e207.y, _e207.z, 0f)).xyz);
+            let _e217 = dr_valeTAA_PASS_frag_global.uPrevViewProj;
+            let _e218 = dir;
+            pc_1 = (_e217 * vec4<f32>(_e218.x, _e218.y, _e218.z, 0f));
+            let _e226 = pc_1;
+            let _e228 = pc_1;
+            huv = (((_e226.xy / vec2(_e228.w)) * 0.5f) + vec2(0.5f));
+        }
+    }
+    let _e237 = huv;
+    let _e241 = huv;
+    let _e246 = huv;
+    let _e251 = huv;
+    offscreen = ((((_e237.x < 0f) || (_e241.x > 1f)) || (_e246.y < 0f)) || (_e251.y > 1f));
+    let _e257 = huv;
+    let _e258 = dr_valeTAA_PASS_frag_historyCatmullRom(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e257);
+    let _e259 = dr_valeTAA_PASS_frag_squash(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e258);
+    let _e260 = dr_valeTAA_PASS_frag_toYCoCg(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e259);
+    hist = _e260;
+    let _e262 = m1_;
+    let _e263 = sigma;
+    lo = (_e262 - (_e263 * 1.25f));
+    let _e268 = m1_;
+    let _e269 = sigma;
+    hi = (_e268 + (_e269 * 1.25f));
+    let _e274 = hist;
+    let _e275 = lo;
+    let _e276 = hi;
+    clipped = clamp(_e274, _e275, _e276);
+    let _e279 = offscreen;
+    let _e280 = dr_valeTAA_PASS_frag_global.uReset;
+    if (_e279 || (_e280 > 0.5f)) {
+        local = 1f;
+    } else {
+        let _e285 = dr_valeTAA_PASS_frag_global.uBlend;
+        local = _e285;
+    }
+    let _e287 = local;
+    blend = _e287;
+    let _e289 = clipped;
+    let _e290 = cur;
+    let _e291 = blend;
+    res = mix(_e289, _e290, vec3(_e291));
+    let _e295 = res;
+    let _e296 = dr_valeTAA_PASS_frag_fromYCoCg(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e295);
+    let _e297 = dr_valeTAA_PASS_frag_expand(drTex0, drSampler0, drTex1, drSampler1, drTex2, _e296);
+    let _e300 = max(_e297, vec3(0f));
+    dr_valeTAA_PASS_frag_drColor = vec4<f32>(_e300.x, _e300.y, _e300.z, 1f);
+    return;
+}
+
+fn dr_valeTAA_PASS_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, vUv: vec2<f32>) -> dr_valeTAA_PASS_frag_FragmentOutput {
+    dr_valeTAA_PASS_frag_vUv_1 = vUv;
+    dr_valeTAA_PASS_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2);
+    let _e35 = dr_valeTAA_PASS_frag_drColor;
+    return dr_valeTAA_PASS_frag_FragmentOutput(_e35);
+}
 `},TERRAIN_FRAG:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uBounce",type:"float"},{name:"uCloudShadow",type:"vec4"},{name:"uLamps",type:"vec4",count:8},{name:"uFrame",type:"float"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uNCore",type:"sampler2D"},{name:"uNRegion",type:"sampler2D"},{name:"uAO",type:"sampler2DArray"},{name:"uTA",type:"sampler2DArray"},{name:"uTB",type:"sampler2DArray"},{name:"uNoise",type:"sampler2D"},{name:"uPathTex",type:"sampler2D"}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vWorld",type:"vec3"}],outputs:[],wgsl:`fn dr_valeTERRAIN_FRAG_frag(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uBounce: f32, arg_uCloudShadow: vec4f, arg_uLamps_0: vec4f, arg_uLamps_1: vec4f, arg_uLamps_2: vec4f, arg_uLamps_3: vec4f, arg_uLamps_4: vec4f, arg_uLamps_5: vec4f, arg_uLamps_6: vec4f, arg_uLamps_7: vec4f, arg_uFrame: f32, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d_array<f32>, drSampler8: sampler, drTex9: texture_2d_array<f32>, drSampler9: sampler, drTex10: texture_2d_array<f32>, drSampler10: sampler, drTex11: texture_2d<f32>, drSampler11: sampler, drTex12: texture_2d<f32>, drSampler12: sampler, in_drWindowXY: vec2f, in_vWorld: vec3f) -> vec4f {
 dr_valeTERRAIN_FRAG_frag_global = dr_valeTERRAIN_FRAG_frag_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uSunDir, arg_uSunColor, arg_uBounce, arg_uCloudShadow, array<vec4f,8>(arg_uLamps_0, arg_uLamps_1, arg_uLamps_2, arg_uLamps_3, arg_uLamps_4, arg_uLamps_5, arg_uLamps_6, arg_uLamps_7), arg_uFrame, arg_cameraPosition);
 let drResult = dr_valeTERRAIN_FRAG_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drSampler9, drTex10, drSampler10, drTex11, drSampler11, drTex12, drSampler12, in_drWindowXY, in_vWorld);
@@ -14658,6 +16102,483 @@ fn dr_valeTONEMAP_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1
     let _e33 = dr_valeTONEMAP_frag_drColor;
     return dr_valeTONEMAP_frag_FragmentOutput(_e33);
 }
+`},VOL:{uniforms:[{name:"uSH",type:"vec3",count:9},{name:"uProjInv",type:"mat4"},{name:"uCamWorld",type:"mat4"},{name:"uCamPos",type:"vec3"},{name:"uHaze",type:"vec4"},{name:"uMist",type:"vec4"},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uCloudShadow",type:"vec4"},{name:"uTime",type:"float"},{name:"uFrame",type:"float"},{name:"uMaxDist",type:"float"},{name:"uWindDir",type:"vec3"}],textures:[{name:"uSkyEnv",type:"sampler2D"},{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uDepth",type:"sampler2D",loadOnly:!0},{name:"uNoise3",type:"sampler3D"}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vUv",type:"vec2"}],outputs:[],wgsl:`fn dr_valeVOL_frag(arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uProjInv: mat4x4f, arg_uCamWorld: mat4x4f, arg_uCamPos: vec3f, arg_uHaze: vec4f, arg_uMist: vec4f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uCloudShadow: vec4f, arg_uTime: f32, arg_uFrame: f32, arg_uMaxDist: f32, arg_uWindDir: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, in_drWindowXY: vec2f, in_vUv: vec2f) -> vec4f {
+dr_valeVOL_frag_global = dr_valeVOL_frag_DrInputs(array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uProjInv, arg_uCamWorld, arg_uCamPos, arg_uHaze, arg_uMist, arg_uSunDir, arg_uSunColor, arg_uCloudShadow, arg_uTime, arg_uFrame, arg_uMaxDist, arg_uWindDir);
+let drResult = dr_valeVOL_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, in_drWindowXY, in_vUv);
+return drResult.dr_valeVOL_frag_drColor;
+}
+struct dr_valeVOL_frag_DrInputs {
+    uSH: array<vec3<f32>, 9>,
+    uProjInv: mat4x4<f32>,
+    uCamWorld: mat4x4<f32>,
+    uCamPos: vec3<f32>,
+    uHaze: vec4<f32>,
+    uMist: vec4<f32>,
+    uSunDir: vec3<f32>,
+    uSunColor: vec3<f32>,
+    uCloudShadow: vec4<f32>,
+    uTime: f32,
+    uFrame: f32,
+    uMaxDist: f32,
+    uWindDir: vec3<f32>,
+}
+
+struct dr_valeVOL_frag_FragmentOutput {
+    dr_valeVOL_frag_drColor: vec4<f32>,
+}
+
+const dr_valeVOL_frag_SKY_POW: f32 = 1.7f;
+const dr_valeVOL_frag_RG: f32 = 6360000f;
+const dr_valeVOL_frag_RT: f32 = 6460000f;
+const dr_valeVOL_frag_BETA_R: vec3<f32> = vec3<f32>(0.000005802f, 0.000013558f, 0.0000331f);
+const dr_valeVOL_frag_BETA_M: f32 = 0.000003996f;
+const dr_valeVOL_frag_BETA_M_EXT: f32 = 0.00000444f;
+const dr_valeVOL_frag_BETA_O: vec3<f32> = vec3<f32>(0.00000065f, 0.000001881f, 0.000000085f);
+const dr_valeVOL_frag_H_R: f32 = 8000f;
+const dr_valeVOL_frag_H_M: f32 = 1200f;
+const dr_valeVOL_frag_CLOUD_POW: f32 = 1.7f;
+const dr_valeVOL_frag_CORE_SIZE: f32 = 2048f;
+const dr_valeVOL_frag_REGION_SIZE: f32 = 16384f;
+const dr_valeVOL_frag_STEPS: i32 = 16i;
+
+var<private> dr_valeVOL_frag_drWindowXY_1: vec2<f32>;
+var<private> dr_valeVOL_frag_vUv_1: vec2<f32>;
+var<private> dr_valeVOL_frag_drColor: vec4<f32>;
+var<private> dr_valeVOL_frag_global: dr_valeVOL_frag_DrInputs;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+fn dr_valeVOL_frag_ign(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, px: vec2<f32>) -> f32 {
+    var px_1: vec2<f32>;
+
+    px_1 = px;
+    let _e48 = px_1;
+    return fract((52.982918f * fract(dot(_e48, vec2<f32>(0.06711056f, 0.00583715f)))));
+}
+
+fn dr_valeVOL_frag_dirToSky(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, d: vec3<f32>) -> vec2<f32> {
+    var d_1: vec3<f32>;
+    var e: f32;
+    var t: f32;
+
+    d_1 = d;
+    let _e48 = d_1;
+    e = (asin(clamp(_e48.y, -1f, 1f)) / 1.5707963f);
+    let _e58 = e;
+    let _e60 = e;
+    t = (sign(_e58) * pow(abs(_e60), 0.58823526f));
+    let _e68 = d_1;
+    let _e70 = d_1;
+    let _e77 = t;
+    return vec2<f32>(((atan2(_e68.z, _e70.x) * 0.15915494f) + 0.5f), ((_e77 * 0.5f) + 0.5f));
+}
+
+fn dr_valeVOL_frag_phaseHG(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, mu: f32, g: f32) -> f32 {
+    var mu_1: f32;
+    var g_1: f32;
+    var g2_: f32;
+
+    mu_1 = mu;
+    g_1 = g;
+    let _e58 = g_1;
+    let _e59 = g_1;
+    g2_ = (_e58 * _e59);
+    let _e64 = g2_;
+    let _e68 = g2_;
+    let _e71 = g_1;
+    let _e73 = mu_1;
+    return ((0.0795775f * (1f - _e64)) / pow(max(((1f + _e68) - ((2f * _e71) * _e73)), 0.0001f), 1.5f));
+}
+
+fn dr_valeVOL_frag_sampleEnv(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, d_2: vec3<f32>, lod: f32) -> vec3<f32> {
+    var d_3: vec3<f32>;
+    var lod_1: f32;
+
+    d_3 = d_2;
+    lod_1 = lod;
+    let _e59 = d_3;
+    let _e60 = dr_valeVOL_frag_dirToSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, _e59);
+    let _e61 = lod_1;
+    let _e62 = textureSampleLevel(drTex0, drSampler0, _e60, _e61);
+    return _e62.xyz;
+}
+
+fn dr_valeVOL_frag_shIrradiance(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, n: vec3<f32>) -> vec3<f32> {
+    var n_1: vec3<f32>;
+
+    n_1 = n;
+    let _e59 = dr_valeVOL_frag_global.uSH[0];
+    let _e64 = dr_valeVOL_frag_global.uSH[1];
+    let _e66 = n_1;
+    let _e73 = dr_valeVOL_frag_global.uSH[2];
+    let _e75 = n_1;
+    let _e82 = dr_valeVOL_frag_global.uSH[3];
+    let _e84 = n_1;
+    let _e91 = dr_valeVOL_frag_global.uSH[4];
+    let _e93 = n_1;
+    let _e96 = n_1;
+    let _e103 = dr_valeVOL_frag_global.uSH[5];
+    let _e105 = n_1;
+    let _e108 = n_1;
+    let _e115 = dr_valeVOL_frag_global.uSH[6];
+    let _e118 = n_1;
+    let _e121 = n_1;
+    let _e131 = dr_valeVOL_frag_global.uSH[7];
+    let _e133 = n_1;
+    let _e136 = n_1;
+    let _e143 = dr_valeVOL_frag_global.uSH[8];
+    let _e145 = n_1;
+    let _e147 = n_1;
+    let _e150 = n_1;
+    let _e152 = n_1;
+    return max((((((((((_e59 * 0.282095f) + (_e64 * (0.488603f * _e66.y))) + (_e73 * (0.488603f * _e75.z))) + (_e82 * (0.488603f * _e84.x))) + (_e91 * ((1.092548f * _e93.x) * _e96.y))) + (_e103 * ((1.092548f * _e105.y) * _e108.z))) + (_e115 * (0.315392f * (((3f * _e118.z) * _e121.z) - 1f)))) + (_e131 * ((1.092548f * _e133.x) * _e136.z))) + (_e143 * (0.546274f * ((_e145.x * _e147.x) - (_e150.y * _e152.y))))), vec3(0f));
+}
+
+fn dr_valeVOL_frag_isSky(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, d_4: f32) -> bool {
+    var d_5: f32;
+
+    d_5 = d_4;
+    let _e57 = d_5;
+    return (_e57 >= 1f);
+}
+
+fn dr_valeVOL_frag_viewPosFromDepth(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, uv: vec2<f32>, d_6: f32) -> vec3<f32> {
+    var uv_1: vec2<f32>;
+    var d_7: f32;
+    var v: vec4<f32>;
+
+    uv_1 = uv;
+    d_7 = d_6;
+    let _e59 = dr_valeVOL_frag_global.uProjInv;
+    let _e60 = uv_1;
+    let _e65 = ((_e60 * 2f) - vec2(1f));
+    let _e66 = d_7;
+    v = (_e59 * vec4<f32>(_e65.x, _e65.y, _e66, 1f));
+    let _e73 = v;
+    let _e75 = v;
+    return (_e73.xyz / vec3(_e75.w));
+}
+
+fn dr_valeVOL_frag_worldFromView(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, v_1: vec3<f32>) -> vec3<f32> {
+    var v_2: vec3<f32>;
+
+    v_2 = v_1;
+    let _e57 = dr_valeVOL_frag_global.uCamWorld;
+    let _e58 = v_2;
+    return (_e57 * vec4<f32>(_e58.x, _e58.y, _e58.z, 1f)).xyz;
+}
+
+fn dr_valeVOL_frag_coreWeight(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, xz: vec2<f32>) -> f32 {
+    var xz_1: vec2<f32>;
+    var e_1: vec2<f32>;
+
+    xz_1 = xz;
+    let _e59 = xz_1;
+    e_1 = (abs(_e59) / vec2(1024f));
+    let _e70 = e_1;
+    let _e72 = e_1;
+    return (1f - smoothstep(0.9f, 0.985f, max(_e70.x, _e72.y)));
+}
+
+fn dr_valeVOL_frag_terrainSunVis(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, p: vec3<f32>) -> f32 {
+    var p_1: vec3<f32>;
+    var w: f32;
+    var s: vec2<f32>;
+    var g_2: f32;
+    var pen: f32;
+
+    p_1 = p;
+    let _e59 = p_1;
+    let _e61 = dr_valeVOL_frag_coreWeight(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, _e59.xz);
+    w = _e61;
+    let _e63 = p_1;
+    let _e72 = textureSampleLevel(drTex4, drSampler4, ((_e63.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    s = _e72.xy;
+    let _e75 = p_1;
+    let _e84 = textureSampleLevel(drTex2, drSampler2, ((_e75.xz / vec2(16384f)) + vec2(0.5f)), 0f);
+    g_2 = _e84.x;
+    let _e87 = w;
+    if (_e87 > 0f) {
+        {
+            let _e90 = s;
+            let _e91 = p_1;
+            let _e100 = textureSampleLevel(drTex3, drSampler3, ((_e91.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e102 = w;
+            s = mix(_e90, _e100.xy, vec2(_e102));
+            let _e105 = g_2;
+            let _e106 = p_1;
+            let _e115 = textureSampleLevel(drTex1, drSampler1, ((_e106.xz / vec2(2048f)) + vec2(0.5f)), 0f);
+            let _e117 = w;
+            g_2 = mix(_e105, _e115.x, _e117);
+        }
+    }
+    let _e120 = s;
+    pen = (0.35f + (_e120.y * 0.012f));
+    let _e126 = pen;
+    let _e128 = pen;
+    let _e129 = p_1;
+    let _e131 = g_2;
+    let _e132 = s;
+    return smoothstep(-(_e126), _e128, (_e129.y - (_e131 + _e132.x)));
+}
+
+fn dr_valeVOL_frag_cloudShadow(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, p_2: vec3<f32>) -> f32 {
+    var p_3: vec3<f32>;
+    var q: vec2<f32>;
+    var w_1: f32;
+
+    p_3 = p_2;
+    let _e59 = p_3;
+    let _e61 = dr_valeVOL_frag_global.uSunDir;
+    let _e64 = p_3;
+    let _e67 = dr_valeVOL_frag_global.uSunDir;
+    let _e74 = dr_valeVOL_frag_global.uCloudShadow;
+    q = ((_e59.xz + (_e61.xz * ((4300f - _e64.y) / max(_e67.y, 0.08f)))) + _e74.xy);
+    let _e78 = q;
+    let _e83 = textureSampleLevel(drTex5, drSampler5, (_e78 / vec2(9000f)), 0f);
+    w_1 = _e83.x;
+    let _e87 = dr_valeVOL_frag_global.uCloudShadow;
+    let _e89 = dr_valeVOL_frag_global.uCloudShadow;
+    let _e91 = dr_valeVOL_frag_global.uCloudShadow;
+    let _e95 = w_1;
+    return (1f - (_e87.w * smoothstep(_e89.z, (_e91.z + 0.2f), _e95)));
+}
+
+fn dr_valeVOL_frag_read_uDepth(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, uv_2: vec2<f32>) -> vec4<f32> {
+    var uv_3: vec2<f32>;
+    var s_1: vec2<i32>;
+
+    uv_3 = uv_2;
+    let _e60 = textureDimensions(drTex6, 0i);
+    s_1 = vec2<i32>(_e60);
+    let _e63 = uv_3;
+    let _e64 = s_1;
+    let _e70 = s_1;
+    let _e76 = textureLoad(drTex6, clamp(vec2<i32>((_e63 * vec2<f32>(_e64))), vec2(0i), (_e70 - vec2(1i))), 0i);
+    return _e76;
+}
+
+fn dr_valeVOL_frag_densities(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, p_4: vec3<f32>) -> vec2<f32> {
+    var p_5: vec3<f32>;
+    var haze: f32;
+    var mist: f32;
+    var q_1: vec3<f32>;
+    var n_2: f32;
+    var n2_: f32;
+
+    p_5 = p_4;
+    let _e60 = dr_valeVOL_frag_global.uHaze;
+    let _e62 = p_5;
+    let _e68 = dr_valeVOL_frag_global.uHaze;
+    haze = (_e60.x * exp((-(max(_e62.y, -200f)) / _e68.y)));
+    let _e74 = dr_valeVOL_frag_global.uMist;
+    let _e76 = p_5;
+    let _e78 = dr_valeVOL_frag_global.uMist;
+    let _e85 = dr_valeVOL_frag_global.uMist;
+    mist = (_e74.x * exp((-(max((_e76.y - _e78.z), -50f)) / _e85.y)));
+    let _e91 = mist;
+    if (_e91 > 0.000001f) {
+        {
+            let _e94 = p_5;
+            let _e99 = dr_valeVOL_frag_global.uWindDir;
+            let _e100 = dr_valeVOL_frag_global.uTime;
+            q_1 = ((_e94 * 0.004166667f) + ((_e99 * _e100) * 0.012f));
+            let _e106 = q_1;
+            let _e108 = textureSampleLevel(drTex7, drSampler7, _e106, 0f);
+            n_2 = _e108.x;
+            let _e111 = q_1;
+            let _e118 = textureSampleLevel(drTex7, drSampler7, ((_e111 * 3.7f) + vec3(0.3f)), 0f);
+            n2_ = _e118.x;
+            let _e121 = mist;
+            let _e124 = n_2;
+            let _e127 = n2_;
+            mist = (_e121 * (smoothstep(0.25f, 0.85f, ((_e124 * 0.75f) + (_e127 * 0.35f))) * 2.6f));
+        }
+    }
+    let _e135 = haze;
+    let _e136 = mist;
+    return vec2<f32>(_e135, _e136);
+}
+
+fn dr_valeVOL_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler) {
+    var d_8: f32;
+    var local: f32;
+    var vp: vec3<f32>;
+    var rd: vec3<f32>;
+    var local_1: f32;
+    var dist: f32;
+    var mu_2: f32;
+    var phase: f32;
+    var hdir: vec3<f32>;
+    var skyCol: vec3<f32>;
+    var ambient: vec3<f32>;
+    var jitter: f32;
+    var L: vec3<f32> = vec3(0f);
+    var T: f32 = 1f;
+    var prev: f32 = 0f;
+    var i: i32 = 0i;
+    var f: f32;
+    var t1_: f32;
+    var dt: f32;
+    var p_6: vec3<f32>;
+    var dn: vec2<f32>;
+    var sigma: f32;
+    var vis: f32;
+    var S: vec3<f32>;
+    var e_2: f32;
+
+    let _e58 = dr_valeVOL_frag_vUv_1;
+    let _e59 = dr_valeVOL_frag_read_uDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, _e58);
+    d_8 = _e59.x;
+    let _e62 = dr_valeVOL_frag_vUv_1;
+    let _e63 = d_8;
+    let _e64 = dr_valeVOL_frag_isSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, _e63);
+    if _e64 {
+        local = 0.5f;
+    } else {
+        let _e66 = d_8;
+        local = _e66;
+    }
+    let _e68 = local;
+    let _e69 = dr_valeVOL_frag_viewPosFromDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, _e62, _e68);
+    vp = _e69;
+    let _e71 = vp;
+    let _e72 = dr_valeVOL_frag_worldFromView(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, _e71);
+    let _e73 = dr_valeVOL_frag_global.uCamPos;
+    rd = normalize((_e72 - _e73));
+    let _e77 = d_8;
+    let _e78 = dr_valeVOL_frag_isSky(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, _e77);
+    if _e78 {
+        let _e79 = dr_valeVOL_frag_global.uMaxDist;
+        local_1 = _e79;
+    } else {
+        let _e80 = vp;
+        let _e82 = dr_valeVOL_frag_global.uMaxDist;
+        local_1 = min(length(_e80), _e82);
+    }
+    let _e85 = local_1;
+    dist = _e85;
+    let _e87 = rd;
+    let _e88 = dr_valeVOL_frag_global.uSunDir;
+    mu_2 = dot(_e87, _e88);
+    let _e91 = mu_2;
+    let _e93 = dr_valeVOL_frag_phaseHG(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, _e91, 0.74f);
+    let _e94 = mu_2;
+    let _e96 = dr_valeVOL_frag_phaseHG(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, _e94, 0.2f);
+    phase = mix(_e93, _e96, 0.4f);
+    let _e100 = rd;
+    let _e103 = rd;
+    let _e110 = rd;
+    hdir = normalize(vec3<f32>(_e100.x, (0.05f + (max(_e103.y, 0f) * 0.35f)), _e110.z));
+    let _e115 = hdir;
+    let _e117 = dr_valeVOL_frag_sampleEnv(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, _e115, 1f);
+    skyCol = _e117;
+    let _e123 = dr_valeVOL_frag_shIrradiance(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, vec3<f32>(0f, 1f, 0f));
+    ambient = _e123;
+    let _e125 = dr_valeVOL_frag_drWindowXY_1;
+    let _e126 = dr_valeVOL_frag_global.uFrame;
+    let _e131 = dr_valeVOL_frag_ign(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, (_e125 + vec2((_e126 * 5.588f))));
+    jitter = _e131;
+    loop {
+        let _e142 = i;
+        if !((_e142 < dr_valeVOL_frag_STEPS)) {
+            break;
+        }
+        {
+            let _e148 = i;
+            let _e150 = jitter;
+            f = ((f32(_e148) + _e150) / 16f);
+            let _e156 = dist;
+            let _e157 = f;
+            let _e159 = f;
+            let _e161 = dist;
+            let _e162 = f;
+            t1_ = (((_e156 * _e157) * _e159) + ((_e161 * _e162) * 0.08f));
+            let _e168 = t1_;
+            let _e169 = dist;
+            t1_ = min(_e168, _e169);
+            let _e171 = t1_;
+            let _e172 = prev;
+            dt = (_e171 - _e172);
+            let _e175 = dr_valeVOL_frag_global.uCamPos;
+            let _e176 = rd;
+            let _e177 = prev;
+            let _e178 = dt;
+            p_6 = (_e175 + (_e176 * (_e177 + (_e178 * 0.5f))));
+            let _e185 = t1_;
+            prev = _e185;
+            let _e186 = p_6;
+            let _e187 = dr_valeVOL_frag_densities(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, _e186);
+            dn = _e187;
+            let _e189 = dn;
+            let _e191 = dn;
+            sigma = (_e189.x + _e191.y);
+            let _e195 = sigma;
+            if (_e195 < 0.0000001f) {
+                continue;
+            }
+            let _e198 = p_6;
+            let _e199 = dr_valeVOL_frag_terrainSunVis(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, _e198);
+            let _e200 = p_6;
+            let _e201 = dr_valeVOL_frag_cloudShadow(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7, _e200);
+            vis = (_e199 * _e201);
+            let _e204 = dr_valeVOL_frag_global.uSunColor;
+            let _e205 = phase;
+            let _e207 = vis;
+            let _e211 = skyCol;
+            let _e215 = ambient;
+            let _e219 = dn;
+            let _e222 = dr_valeVOL_frag_global.uSunColor;
+            let _e224 = phase;
+            let _e229 = vis;
+            let _e233 = ambient;
+            let _e237 = dn;
+            S = (((((((_e204 * _e205) * _e207) * 1.7f) + (_e211 * 0.2f)) + (_e215 * 0.22f)) * _e219.x) + (((((_e222 * (0.03f + (_e224 * 0.9f))) * _e229) * 1.7f) + (_e233 * 0.85f)) * _e237.y));
+            let _e242 = sigma;
+            let _e244 = dt;
+            e_2 = exp((-(_e242) * _e244));
+            let _e248 = L;
+            let _e249 = T;
+            let _e250 = S;
+            let _e253 = e_2;
+            let _e256 = sigma;
+            L = (_e248 + (((_e249 * _e250) * (1f - _e253)) / vec3(_e256)));
+            let _e260 = T;
+            let _e261 = e_2;
+            T = (_e260 * _e261);
+        }
+        continuing {
+            let _e145 = i;
+            i = (_e145 + 1i);
+        }
+    }
+    let _e263 = L;
+    let _e264 = T;
+    dr_valeVOL_frag_drColor = vec4<f32>(_e263.x, _e263.y, _e263.z, _e264);
+    return;
+}
+
+fn dr_valeVOL_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drTex7: texture_3d<f32>, drSampler7: sampler, drWindowXY: vec2<f32>, vUv: vec2<f32>) -> dr_valeVOL_frag_FragmentOutput {
+    dr_valeVOL_frag_drWindowXY_1 = drWindowXY;
+    dr_valeVOL_frag_vUv_1 = vUv;
+    dr_valeVOL_frag_main_1(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drTex7, drSampler7);
+    let _e95 = dr_valeVOL_frag_drColor;
+    return dr_valeVOL_frag_FragmentOutput(_e95);
+}
 `},WATER_FRAG:{uniforms:[{name:"uCloudMix",type:"float"},{name:"uSH",type:"vec3",count:9},{name:"uHaze",type:"vec4"},{name:"uSunDir",type:"vec3"},{name:"uSunColor",type:"vec3"},{name:"uCloudShadow",type:"vec4"},{name:"uProjJ",type:"mat4"},{name:"uResolution",type:"vec2"},{name:"uTime",type:"float"},{name:"viewMatrix",type:"mat4"},{name:"cameraPosition",type:"vec3"}],textures:[{name:"uSkyAtmo",type:"sampler2D"},{name:"uCloudA",type:"sampler2D"},{name:"uCloudB",type:"sampler2D"},{name:"uHCore",type:"sampler2D"},{name:"uHRegion",type:"sampler2D"},{name:"uSCore",type:"sampler2D"},{name:"uSRegion",type:"sampler2D"},{name:"uWeatherTex",type:"sampler2D"},{name:"uOpaque",type:"sampler2D"},{name:"uLinDepth",type:"sampler2D",loadOnly:!0},{name:"uWaves",type:"sampler2D"}],inputs:[{name:"drWindowXY",type:"vec2"},{name:"vWorld",type:"vec3"}],outputs:[],wgsl:`fn dr_valeWATER_FRAG_frag(arg_uCloudMix: f32, arg_uSH_0: vec3f, arg_uSH_1: vec3f, arg_uSH_2: vec3f, arg_uSH_3: vec3f, arg_uSH_4: vec3f, arg_uSH_5: vec3f, arg_uSH_6: vec3f, arg_uSH_7: vec3f, arg_uSH_8: vec3f, arg_uHaze: vec4f, arg_uSunDir: vec3f, arg_uSunColor: vec3f, arg_uCloudShadow: vec4f, arg_uProjJ: mat4x4f, arg_uResolution: vec2f, arg_uTime: f32, arg_viewMatrix: mat4x4f, arg_cameraPosition: vec3f, drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, drTex9: texture_2d<f32>, drTex10: texture_2d<f32>, drSampler10: sampler, in_drWindowXY: vec2f, in_vWorld: vec3f) -> vec4f {
 dr_valeWATER_FRAG_frag_global = dr_valeWATER_FRAG_frag_DrInputs(arg_uCloudMix, array<vec3f,9>(arg_uSH_0, arg_uSH_1, arg_uSH_2, arg_uSH_3, arg_uSH_4, arg_uSH_5, arg_uSH_6, arg_uSH_7, arg_uSH_8), arg_uHaze, arg_uSunDir, arg_uSunColor, arg_uCloudShadow, arg_uProjJ, arg_uResolution, arg_uTime, arg_viewMatrix, arg_cameraPosition);
 let drResult = dr_valeWATER_FRAG_frag_main(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drTex10, drSampler10, in_drWindowXY, in_vWorld);
@@ -14936,7 +16857,7 @@ fn dr_valeWATER_FRAG_frag_sunVisibility(drTex0: texture_2d<f32>, drSampler0: sam
     return ((_e62 * _e64) * _e67);
 }
 
-fn dr_valeWATER_FRAG_frag_valeZ(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, drTex9: texture_2d<f32>, drTex10: texture_2d<f32>, drSampler10: sampler, uv_1: vec2<f32>) -> vec4<f32> {
+fn dr_valeWATER_FRAG_frag_read_uLinDepth(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, drTex9: texture_2d<f32>, drTex10: texture_2d<f32>, drSampler10: sampler, uv_1: vec2<f32>) -> vec4<f32> {
     var uv_2: vec2<f32>;
     var s_1: vec2<i32>;
 
@@ -14950,14 +16871,14 @@ fn dr_valeWATER_FRAG_frag_valeZ(drTex0: texture_2d<f32>, drSampler0: sampler, dr
     return _e78;
 }
 
-fn dr_valeWATER_FRAG_frag_valeZLod(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, drTex9: texture_2d<f32>, drTex10: texture_2d<f32>, drSampler10: sampler, uv_3: vec2<f32>, lod: f32) -> vec4<f32> {
+fn dr_valeWATER_FRAG_frag_read_uLinDepthLod(drTex0: texture_2d<f32>, drSampler0: sampler, drTex1: texture_2d<f32>, drSampler1: sampler, drTex2: texture_2d<f32>, drSampler2: sampler, drTex3: texture_2d<f32>, drSampler3: sampler, drTex4: texture_2d<f32>, drSampler4: sampler, drTex5: texture_2d<f32>, drSampler5: sampler, drTex6: texture_2d<f32>, drSampler6: sampler, drTex7: texture_2d<f32>, drSampler7: sampler, drTex8: texture_2d<f32>, drSampler8: sampler, drTex9: texture_2d<f32>, drTex10: texture_2d<f32>, drSampler10: sampler, uv_3: vec2<f32>, lod: f32) -> vec4<f32> {
     var uv_4: vec2<f32>;
     var lod_1: f32;
 
     uv_4 = uv_3;
     lod_1 = lod;
     let _e63 = uv_4;
-    let _e64 = dr_valeWATER_FRAG_frag_valeZ(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drTex10, drSampler10, _e63);
+    let _e64 = dr_valeWATER_FRAG_frag_read_uLinDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drTex10, drSampler10, _e63);
     return _e64;
 }
 
@@ -15069,7 +16990,7 @@ fn dr_valeWATER_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, d
     let _e86 = dr_valeWATER_FRAG_frag_waveNormal(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drTex10, drSampler10, _e83.xz, _e85);
     N = _e86;
     let _e88 = suv;
-    let _e89 = dr_valeWATER_FRAG_frag_valeZ(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drTex10, drSampler10, _e88);
+    let _e89 = dr_valeWATER_FRAG_frag_read_uLinDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drTex10, drSampler10, _e88);
     sceneZ = _e89.x;
     let _e92 = sceneZ;
     let _e93 = viewZ;
@@ -15080,7 +17001,7 @@ fn dr_valeWATER_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, d
     let _e111 = viewZ;
     ruv = (_e98 + (((_e99.xz * 0.035f) * clamp((_e103 * 0.4f), 0f, 1f)) / vec2((1f + (_e111 * 0.02f)))));
     let _e119 = ruv;
-    let _e120 = dr_valeWATER_FRAG_frag_valeZ(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drTex10, drSampler10, _e119);
+    let _e120 = dr_valeWATER_FRAG_frag_read_uLinDepth(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drTex10, drSampler10, _e119);
     sceneZ2_ = _e120.x;
     let _e123 = sceneZ2_;
     let _e124 = viewZ;
@@ -15174,7 +17095,7 @@ fn dr_valeWATER_FRAG_frag_main_1(drTex0: texture_2d<f32>, drSampler0: sampler, d
                 break;
             }
             let _e335 = uv_5;
-            let _e337 = dr_valeWATER_FRAG_frag_valeZLod(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drTex10, drSampler10, _e335, 0f);
+            let _e337 = dr_valeWATER_FRAG_frag_read_uLinDepthLod(drTex0, drSampler0, drTex1, drSampler1, drTex2, drSampler2, drTex3, drSampler3, drTex4, drSampler4, drTex5, drSampler5, drTex6, drSampler6, drTex7, drSampler7, drTex8, drSampler8, drTex9, drTex10, drSampler10, _e335, 0f);
             sz = _e337.x;
             let _e340 = p_8;
             rz = -(_e340.z);
@@ -17491,7 +19412,7 @@ fn dr_valeLEAF_VINE_FRAG_frag_main(drTex0: texture_2d<f32>, drSampler0: sampler,
     let _e87 = dr_valeLEAF_VINE_FRAG_frag_drColor;
     return dr_valeLEAF_VINE_FRAG_frag_FragmentOutput(_e87);
 }
-`}};var L_=new WeakMap;function Kr(n){return typeof Er[n]=="string"?Er[Er[n]]:Er[n]}function O_(n,e,{flipY:r=!1}={}){let _=Kr(n);if(!_)throw Error(`Missing native Vale pass ${n}`);let l={};for(let f of _.uniforms){let t=e[f.name];if(f.count)for(let a=0;a<f.count;a++)l[`arg_${f.name}_${a}`]=fr(t.value[a],f.type).onRenderUpdate(()=>t.value[a]);else l["arg_"+f.name]=fr(t.value,t.value?.isColor?"color":f.type).onRenderUpdate(()=>t.value)}for(let[f,t]of _.textures.entries()){let a=e[t.name];if(!a?.value)throw Error(`${n}: missing ${t.name}`);let d=t.type==="sampler3D"?ua(a.value):xa(a.value),v=(t.loadOnly?d:d.gather(0)).onRenderUpdate(()=>a.value);l["drTex"+f]=v,t.loadOnly||(l["drSampler"+f]=v)}for(let f of _.inputs)if(f.name==="drWindowXY")l.in_drWindowXY=ia(dr.x,Ur.y.sub(dr.y));else if(f.name==="vUv")l.in_vUv=r?F_.flipY():F_;else throw Error(`${n}: unknown fullscreen input ${f.name}`);return L_.has(_)||L_.set(_,ca(_.wgsl)),L_.get(_)(l)}var U=class{constructor({fragment:e,uniforms:r={},flipY:_=!1}){this.name=e,this.uniforms=r,this.material=new Hr,this.material.name="Vale "+e,this.material.depthWrite=this.material.depthTest=this.material.toneMapped=!1,this.mesh=new Pr(this.material),this.flipY=_,this.mesh.onBeforeRender=()=>this.prepare()}prepare(){this.material.fragmentNode??=O_(this.name,this.uniforms,{flipY:this.flipY})}render(e,r=null){e.setRenderTarget(r),e.render(this.mesh,this.mesh.camera)}renderRegion(e,r,_,l,f,t,a=0){r.scissor.set(_,l,f,t),r.scissorTest=!0;try{e.setRenderTarget(r,a),e.render(this.mesh,this.mesh.camera)}finally{r.scissorTest=!1}}dispose(){this.material.dispose()}};function me(n,e,r={}){return new hr(n,e,{type:Ue,minFilter:fe,magFilter:fe,depthBuffer:!1,...r})}var kr=class{constructor(e){this.renderer=e,this.target=null,this.layer=0}setRenderTarget(e,r=0){this.target=e,this.layer=r}render(e,r){let _=this.renderer,l=_.getRenderTarget(),f=_.getActiveCubeFace(),t=_.getActiveMipmapLevel(),a=_.autoClear;try{_.autoClear=!1,_.setRenderTarget(this.target,this.layer),_.render(e,r)}finally{_.autoClear=a,_.setRenderTarget(l,f,t)}}settled(){return this.renderer.backend.device.queue.onSubmittedWorkDone()}async readRenderTargetPixelsAsync(e,r,_,l,f,t){let a=await this.renderer.readRenderTargetPixelsAsync(e,r,_,l,f);t.set(a)}};var W=`
+`}};var G_=new WeakMap;function Xr(n){return typeof Fr[n]=="string"?Fr[Fr[n]]:Fr[n]}function M_(n,e,{flipY:_=!1}={}){let r=Xr(n);if(!r)throw Error(`Missing native Vale pass ${n}`);let l={};for(let f of r.uniforms){let t=e[f.name];if(!t)throw Error(`${n}: missing uniform ${f.name}`);if(f.count)for(let a=0;a<f.count;a++)l[`arg_${f.name}_${a}`]=er(t.value[a],f.type).onRenderUpdate(()=>t.value[a]);else l["arg_"+f.name]=er(t.value,t.value?.isColor?"color":f.type).onRenderUpdate(()=>t.value)}for(let[f,t]of r.textures.entries()){let a=e[t.name];if(!a?.value)throw Error(`${n}: missing ${t.name}`);let d=t.type==="sampler3D"?ia(a.value):ua(a.value),v=(t.loadOnly?d:d.gather(0)).onRenderUpdate(()=>a.value);l["drTex"+f]=v,t.loadOnly||(l["drSampler"+f]=v)}for(let f of r.inputs)if(f.name==="drWindowXY")l.in_drWindowXY=ca(fr.x,jr.y.sub(fr.y));else if(f.name==="vUv")l.in_vUv=_?L_.flipY():L_;else throw Error(`${n}: unknown fullscreen input ${f.name}`);return G_.has(r)||G_.set(r,Sa(r.wgsl)),G_.get(r)(l)}var U=class{constructor({fragment:e,uniforms:_={},flipY:r=!1}){this.name=e,this.uniforms=_,this.material=new qr,this.material.name="Vale "+e,this.material.depthWrite=this.material.depthTest=this.material.toneMapped=!1,this.mesh=new Yr(this.material),this.flipY=r,this.mesh.onBeforeRender=()=>this.prepare()}prepare(){this.material.fragmentNode??=M_(this.name,this.uniforms,{flipY:this.flipY})}render(e,_=null){e.setRenderTarget(_),e.render(this.mesh,this.mesh.camera)}renderRegion(e,_,r,l,f,t,a=0){_.scissor.set(r,l,f,t),_.scissorTest=!0;try{e.setRenderTarget(_,a),e.render(this.mesh,this.mesh.camera)}finally{_.scissorTest=!1}}dispose(){this.material.dispose()}};function de(n,e,_={}){return new yr(n,e,{type:Ue,minFilter:ve,magFilter:ve,depthBuffer:!1,..._})}var $r=class{constructor(e){this.renderer=e,this.target=null,this.layer=0}setRenderTarget(e,_=0){this.target=e,this.layer=_}render(e,_){let r=this.renderer,l=r.getRenderTarget(),f=r.getActiveCubeFace(),t=r.getActiveMipmapLevel(),a=r.autoClear;try{r.autoClear=!1,r.setRenderTarget(this.target,this.layer),r.render(e,_)}finally{r.autoClear=a,r.setRenderTarget(l,f,t)}}settled(){return this.renderer.backend.device.queue.onSubmittedWorkDone()}async readRenderTargetPixelsAsync(e,_,r,l,f,t){let a=await this.renderer.readRenderTargetPixelsAsync(e,_,r,l,f);t.set(a)}};var H=`
 #define PI 3.14159265359
 #define TAU 6.28318530718
 #define saturate(x) clamp(x, 0.0, 1.0)
@@ -17548,7 +19469,7 @@ vec3 skyToDir(vec2 uv) {
   float a = (uv.x - 0.5) * 6.2831853;
   return vec3(cos(e) * cos(a), sin(e), cos(e) * sin(a));
 }
-`,Ne=`
+`,De=`
 const float RG = 6360.0e3;
 const float RT = 6460.0e3;
 const vec3 BETA_R = vec3(5.802e-6, 13.558e-6, 33.1e-6);
@@ -17586,7 +19507,7 @@ vec3 sunOpticalDepth(vec3 p, vec3 L) {
 }
 float phaseR(float mu) { return 0.0596831 * (1.0 + mu * mu); }
 float phaseHG(float mu, float g) { float g2 = g * g; return 0.0795775 * (1.0 - g2) / pow(max(1.0 + g2 - 2.0 * g * mu, 1e-4), 1.5); }
-`;var mt=new Ke(-1,1,1,-1,0,1);var Ea=`
+`;var st=new Ke(-1,1,1,-1,0,1);var Ea=`
 uniform vec3 uSunDir;
 uniform vec3 uSunE;
 uniform float uTurbidity;
@@ -17597,10 +19518,10 @@ vec3 sunTransmittance(vec3 p) {
   vec2 g = raySphere(p, uSunDir, RG - 200.0);
   float vis = (g.x > 0.0 && g.x < 1e19) ? 0.0 : 1.0;
   return exp(-atmoExtinction(od)) * vis;
-}`,Xl=`
-${W}
+}`,jl=`
+${H}
 ${K}
-${Ne}
+${De}
 ${Ea}
 uniform float uMs;
 uniform float uCamAlt;
@@ -17645,7 +19566,7 @@ void main() {
     sum += exp(-atmoExtinction(od)) * uGroundAlbedo * irr / PI;
   }
   outColor = vec4(max(sum, 0.0), 1.0);
-}`,Aa=`
+}`,ya=`
 const float CLOUD_POW = 1.7;
 vec2 dirToCloudUv(vec3 d) {
   float e = asin(clamp(d.y, 0.0, 1.0)) / 1.5707963;
@@ -17655,12 +19576,12 @@ vec3 cloudUvToDir(vec2 uv) {
   float e = pow(uv.y, CLOUD_POW) * 1.5707963;
   float a = (uv.x - 0.5) * 6.2831853;
   return vec3(cos(e) * cos(a), sin(e), cos(e) * sin(a));
-}`,Jl=`
-${W}
+}`,$l=`
+${H}
 ${K}
-${Ne}
+${De}
 ${Ea}
-${Aa}
+${ya}
 uniform float uCamAlt;
 uniform float uCloudTime;
 uniform vec2 uWind;
@@ -17776,7 +19697,7 @@ void main() {
   // Composite cirrus behind the cumulus. Output is premultiplied radiance plus opacity.
   outColor = vec4(max(cl + cc * (1.0 - a), 0.0), 1.0 - (1.0 - a) * (1.0 - ca));
 }`;var Y=`
-${Aa}
+${ya}
 uniform sampler2D uSkyAtmo;
 uniform sampler2D uCloudA;
 uniform sampler2D uCloudB;
@@ -17815,19 +19736,19 @@ vec4 sampleSky(vec3 d) {
   return vec4(atmo * (1.0 - c.a) + c.rgb, 1.0 - c.a);
 }
 vec3 sampleEnv(vec3 d, float lod) { return textureLod(uSkyEnv, dirToSky(d), lod).rgb; }
-`,Ql=`
-${W}
+`,Xl=`
+${H}
 ${K}
 ${Y}
 void main() {
   outColor = vec4(min(sampleSky(skyToDir(vUv)).rgb, vec3(60.0)), 1.0);
-}`,ga=636e4,ha=646e4,st=[5802e-9,13558e-9,331e-7],xt=444e-8,ut=[65e-8,1881e-9,85e-9];function it(n,e,r){let _=ga+n,l=_*e[1],f=_*_-ha*ha,t=-l+Math.sqrt(l*l-f),a=0,d=0,v=0,o=0,p=48;for(let s=1;s<=p;s++){let x=s/p,m=t*x*x,c=.5*(m+o),u=Math.max(0,Math.hypot(e[0]*c,_+e[1]*c,e[2]*c)-ga);a+=Math.exp(-u/8e3)*(m-o),d+=Math.exp(-u/1200)*(m-o)*r,v+=Math.max(0,1-Math.abs(u-25e3)/15e3)*(m-o),o=m}return[0,1,2].map(s=>Math.exp(-(st[s]*a+xt*d+ut[s]*v)))}var vr=class{constructor(e,r={}){this.renderer=e,this.cloudW=r.cloudWidth??1024,this.cloudH=r.cloudHeight??256,this.tile=r.tile??32,this.tilesPerFrame=r.tilesPerFrame??1,this.fadeSeconds=r.fadeSeconds??4,this.sunDir=new V(1,.15,.3).normalize(),this.sunIrradiance=new V(1,.97,.93).multiplyScalar(22),this.turbidity=2.6,this.cloudTime=2600,this.windSpeed=1,this.sunColor=new ea,this.sh=Array.from({length:9},()=>new V),this.atmo=me(1024,512),this.atmo.texture.wrapS=Ee;let _=()=>{let f=me(this.cloudW,this.cloudH);return f.texture.wrapS=Ee,f};this.cloudFront=_(),this.cloudBack=_(),this.cloudRaw=_(),this.env=me(256,128,{generateMipmaps:!0,minFilter:Ae}),this.env.texture.wrapS=Ee,this.tiny=me(32,16,{type:ge,minFilter:ue,magFilter:ue}),this.mix=1,this.cursor=0,this.ready=!1,this._sweep=0,this._bakeTarget=null,this._makeNoise();let l={uSunDir:{value:this.sunDir},uSunE:{value:this.sunIrradiance},uTurbidity:{value:this.turbidity}};this.ambTop=new V(.16,.24,.42),this.ambBottom=new V(.2,.17,.2),this.atmoBake=new U({fragment:"ATMO_BAKE",uniforms:{...l,uMs:{value:1.25},uCamAlt:{value:350},uAmbTop:{value:this.ambTop},uGroundAlbedo:{value:new V(.1,.12,.07)}}}),this.cloudBake=new U({fragment:"CLOUD_BAKE",uniforms:{...l,uCamAlt:{value:350},uCloudTime:{value:0},uWind:{value:new j(14,5)},uCoverage:{value:.58},uDensity:{value:.045},uSeed:{value:0},uSteps:{value:r.cloudSteps??44},uCloudTint:{value:new V(1.45,1,.66)},uAmbTop:{value:this.ambTop},uAmbBottom:{value:this.ambBottom},uNoiseBase:{value:this.noiseBase.texture},uNoiseDetail:{value:this.noiseDetail.texture},uWeather:{value:this.weather.texture},uAtmo:{value:this.atmo.texture}}}),this.cloudFilter=new U({fragment:"CLOUD_FILTER",uniforms:{uSrc:{value:this.cloudRaw.texture},uTexel:{value:new j(1/this.cloudW,1/this.cloudH)}}}),this.uniforms={uSkyAtmo:{value:this.atmo.texture},uCloudA:{value:this.cloudFront.texture},uCloudB:{value:this.cloudBack.texture},uCloudMix:{value:1},uCloudRes:{value:new j(this.cloudW,this.cloudH)},uSkyEnv:{value:this.env.texture}},this.resolve=new U({fragment:"RESOLVE",uniforms:this.uniforms}),this.setSun(r.azimuthDeg??16,r.elevationDeg??9)}_makeNoise(){let e=this.renderer,r=new U({fragment:"NOISE_GEN",uniforms:{uSlice:{value:0},uMode:{value:0}}}),_=(l,f)=>{let t=new na(l,l,l,{depthBuffer:!1}),a=t.texture;a.format=Xe,a.type=xe,a.minFilter=a.magFilter=fe,a.wrapS=a.wrapT=a.wrapR=Ee,a.generateMipmaps=!1,r.uniforms.uMode.value=f;for(let d=0;d<l;d++)r.uniforms.uSlice.value=(d+.5)/l,e.setRenderTarget(t,d),e.render(r.mesh,mt);return t};this.noiseBase=_(64,0),this.noiseDetail=_(32,1),this.weather=new ye(512,512,{depthBuffer:!1,format:Xe,type:xe}),this.weather.texture.wrapS=this.weather.texture.wrapT=Ee,r.uniforms.uMode.value=2,r.render(e,this.weather),r.dispose(),e.setRenderTarget(null)}setSun(e,r){let _=gr.degToRad(e),l=gr.degToRad(r);this.sunDir.set(Math.cos(l)*Math.cos(_),Math.sin(l),Math.cos(l)*Math.sin(_));let f=it(350,this.sunDir.toArray(),this.turbidity),t=[this.sunIrradiance.x*f[0],this.sunIrradiance.y*f[1],this.sunIrradiance.z*f[2]],a=.2126*t[0]+.7152*t[1]+.0722*t[2],d=this.sunWarmth??.6,v=this.sunBoost??1.25;this.sunColor.setRGB(a+(t[0]-a)*d,a+(t[1]-a)*d,a+(t[2]-a)*d).multiplyScalar(v),this.invalidate()}invalidate(){this.ready=!1}setCloudQuality(e,r=44){let _=e/4;if(this.cloudBake.uniforms.uSteps.value=r,e!==this.cloudW){this.cloudW=e,this.cloudH=_;for(let l of[this.cloudFront,this.cloudBack,this.cloudRaw])l.setSize(e,_);this.cloudFilter.uniforms.uTexel.value.set(1/e,1/_),this.uniforms.uCloudRes.value.set(e,_),this._bakeTarget=null,this.mix=1,this.invalidate()}}_bakeAtmosphere(){for(let e=0;e<512;e+=128)for(let r=0;r<1024;r+=128)this.atmoBake.renderRegion(this.renderer,this.atmo,r,e,128,128)}_bakeCloudTiles(e){let r=Math.ceil(this.cloudW/this.tile),_=Math.ceil(this.cloudH/this.tile),l=r*_;for(let f=0;f<e&&this.cursor<l;f++,this.cursor++){let t=this.cursor%r,a=Math.floor(this.cursor/r);this.cloudBake.renderRegion(this.renderer,this._bakeTarget,t*this.tile,a*this.tile,this.tile,this.tile)}return this.cursor>=l}_startSweep(e){this._bakeTarget=this.cloudRaw,this.cloudBake.uniforms.uCloudTime.value=e,this.cloudBake.uniforms.uSeed.value=this._sweep%16*7.31,this.cursor=0}_finishSweep(e){this.cloudFilter.render(this.renderer,this.cloudBack),[this.cloudFront,this.cloudBack]=[this.cloudBack,this.cloudFront],this.uniforms.uCloudA.value=this.cloudBack.texture,this.uniforms.uCloudB.value=this.cloudFront.texture,this.mix=e?1:0,this._sweep++,this._bakeTarget=null,this._needSH=!0}async bakeFull(e){this._bakeAtmosphere();for(let r=0;r<2;r++){this._startSweep(this.cloudTime),e?.throwIfAborted();for(let _=0;_<this.cloudH;_+=32){for(let l=0;l<this.cloudW;l+=512)this.cloudBake.renderRegion(this.renderer,this._bakeTarget,l,_,Math.min(512,this.cloudW-l),Math.min(32,this.cloudH-_));(_+32)%128===0&&(await this.renderer.settled(),e?.throwIfAborted())}this._finishSweep(!0),this.uniforms.uCloudMix.value=1,this.resolve.render(this.renderer,this.env),await this._computeSH()}this._needSH=!1,this.ready=!0}update(e){if(this.cloudTime+=e*this.windSpeed,!this.ready)throw Error("Vale sky bake pending");this.mix<1?this.mix=Math.min(1,this.mix+e/this.fadeSeconds):(this._bakeTarget||this._startSweep(this.cloudTime+this.fadeSeconds*this.windSpeed),this.tilesPerFrame>0&&this._bakeCloudTiles(this.tilesPerFrame)&&this._finishSweep(!1)),this.uniforms.uCloudMix.value=this.mix,this.resolve.render(this.renderer,this.env),this._needSH&&this.mix>=1&&(this._needSH=!1,this._computeSHAsync())}_computeSHAsync(){this.resolve.render(this.renderer,this.tiny);let _=new Float32Array(512*4);this.renderer.readRenderTargetPixelsAsync(this.tiny,0,0,32,16,_).then(()=>this._projectSH(_)).catch(()=>{})}async _computeSH(){this.resolve.render(this.renderer,this.tiny);let _=new Float32Array(512*4);await this.renderer.readRenderTargetPixelsAsync(this.tiny,0,0,32,16,_),this._projectSH(_)}_projectSH(e){let l=this.sh;for(let p of l)p.set(0,0,0);let f=0,t=1.7;for(let p=0;p<16;p++){let s=(p+.5)/16*2-1,x=Math.sign(s)*Math.pow(Math.abs(s),t)*Math.PI*.5,m=Math.cos(x)*t*Math.pow(Math.abs(s),t-1);for(let c=0;c<32;c++){let u=((c+.5)/32-.5)*Math.PI*2,i=Math.cos(x)*Math.cos(u),S=Math.sin(x),T=Math.cos(x)*Math.sin(u),h=(p*32+c)*4,g=Math.min(e[h],40),R=Math.min(e[h+1],40),b=Math.min(e[h+2],40),y=Ra(i,S,T);for(let E=0;E<9;E++)l[E].x+=g*y[E]*m,l[E].y+=R*y[E]*m,l[E].z+=b*y[E]*m;f+=m}}let a=4*Math.PI/f,d=[1,2/3,2/3,2/3,.25,.25,.25,.25,.25];for(let p=0;p<9;p++)l[p].multiplyScalar(a*d[p]);let v=this.evalSH(0,1,0),o=this.evalSH(0,-1,0);this.ambTop.copy(v).multiplyScalar(.6),this.ambBottom.copy(o).multiplyScalar(.55).addScaledVector(v,.18)}evalSH(e,r,_){let l=Ra(e,r,_),f=new V;for(let t=0;t<9;t++)f.addScaledVector(this.sh[t],l[t]);return f}};function Ra(n,e,r){return[.282095,.488603*e,.488603*r,.488603*n,1.092548*n*e,1.092548*e*r,.315392*(3*r*r-1),1.092548*n*r,.546274*(n*n-e*e)]}var Z=`
+}`,ha=636e4,Ra=646e4,xt=[5802e-9,13558e-9,331e-7],ut=444e-8,it=[65e-8,1881e-9,85e-9];function ct(n,e,_){let r=ha+n,l=r*e[1],f=r*r-Ra*Ra,t=-l+Math.sqrt(l*l-f),a=0,d=0,v=0,p=0,o=48;for(let s=1;s<=o;s++){let x=s/o,m=t*x*x,c=.5*(m+p),u=Math.max(0,Math.hypot(e[0]*c,r+e[1]*c,e[2]*c)-ha);a+=Math.exp(-u/8e3)*(m-p),d+=Math.exp(-u/1200)*(m-p)*_,v+=Math.max(0,1-Math.abs(u-25e3)/15e3)*(m-p),p=m}return[0,1,2].map(s=>Math.exp(-(xt[s]*a+ut*d+it[s]*v)))}var vr=class{constructor(e,_={}){this.renderer=e,this.cloudW=_.cloudWidth??1024,this.cloudH=_.cloudHeight??256,this.tile=_.tile??32,this.tilesPerFrame=_.tilesPerFrame??1,this.fadeSeconds=_.fadeSeconds??4,this.sunDir=new V(1,.15,.3).normalize(),this.sunIrradiance=new V(1,.97,.93).multiplyScalar(22),this.turbidity=2.6,this.cloudTime=2600,this.windSpeed=1,this.sunColor=new _a,this.sh=Array.from({length:9},()=>new V),this.atmo=de(1024,512),this.atmo.texture.wrapS=Ae;let r=()=>{let f=de(this.cloudW,this.cloudH);return f.texture.wrapS=Ae,f};this.cloudFront=r(),this.cloudBack=r(),this.cloudRaw=r(),this.env=de(256,128,{generateMipmaps:!0,minFilter:Ee}),this.env.texture.wrapS=Ae,this.tiny=de(32,16,{type:ge,minFilter:ue,magFilter:ue}),this.mix=1,this.cursor=0,this.ready=!1,this._sweep=0,this._bakeTarget=null,this._makeNoise();let l={uSunDir:{value:this.sunDir},uSunE:{value:this.sunIrradiance},uTurbidity:{value:this.turbidity}};this.ambTop=new V(.16,.24,.42),this.ambBottom=new V(.2,.17,.2),this.atmoBake=new U({fragment:"ATMO_BAKE",uniforms:{...l,uMs:{value:1.25},uCamAlt:{value:350},uAmbTop:{value:this.ambTop},uGroundAlbedo:{value:new V(.1,.12,.07)}}}),this.cloudBake=new U({fragment:"CLOUD_BAKE",uniforms:{...l,uCamAlt:{value:350},uCloudTime:{value:0},uWind:{value:new j(14,5)},uCoverage:{value:.58},uDensity:{value:.045},uSeed:{value:0},uSteps:{value:_.cloudSteps??44},uCloudTint:{value:new V(1.45,1,.66)},uAmbTop:{value:this.ambTop},uAmbBottom:{value:this.ambBottom},uNoiseBase:{value:this.noiseBase.texture},uNoiseDetail:{value:this.noiseDetail.texture},uWeather:{value:this.weather.texture},uAtmo:{value:this.atmo.texture}}}),this.cloudFilter=new U({fragment:"CLOUD_FILTER",uniforms:{uSrc:{value:this.cloudRaw.texture},uTexel:{value:new j(1/this.cloudW,1/this.cloudH)}}}),this.uniforms={uSkyAtmo:{value:this.atmo.texture},uCloudA:{value:this.cloudFront.texture},uCloudB:{value:this.cloudBack.texture},uCloudMix:{value:1},uCloudRes:{value:new j(this.cloudW,this.cloudH)},uSkyEnv:{value:this.env.texture}},this.resolve=new U({fragment:"RESOLVE",uniforms:this.uniforms}),this.setSun(_.azimuthDeg??16,_.elevationDeg??9)}_makeNoise(){let e=this.renderer,_=new U({fragment:"NOISE_GEN",uniforms:{uSlice:{value:0},uMode:{value:0}}}),r=(l,f)=>{let t=new da(l,l,l,{depthBuffer:!1}),a=t.texture;a.format=Ze,a.type=xe,a.minFilter=a.magFilter=ve,a.wrapS=a.wrapT=a.wrapR=Ae,a.generateMipmaps=!1,_.uniforms.uMode.value=f;for(let d=0;d<l;d++)_.uniforms.uSlice.value=(d+.5)/l,e.setRenderTarget(t,d),e.render(_.mesh,st);return t};this.noiseBase=r(64,0),this.noiseDetail=r(32,1),this.weather=new ye(512,512,{depthBuffer:!1,format:Ze,type:xe}),this.weather.texture.wrapS=this.weather.texture.wrapT=Ae,_.uniforms.uMode.value=2,_.render(e,this.weather),_.dispose(),e.setRenderTarget(null)}setSun(e,_){let r=Er.degToRad(e),l=Er.degToRad(_);this.sunDir.set(Math.cos(l)*Math.cos(r),Math.sin(l),Math.cos(l)*Math.sin(r));let f=ct(350,this.sunDir.toArray(),this.turbidity),t=[this.sunIrradiance.x*f[0],this.sunIrradiance.y*f[1],this.sunIrradiance.z*f[2]],a=.2126*t[0]+.7152*t[1]+.0722*t[2],d=this.sunWarmth??.6,v=this.sunBoost??1.25;this.sunColor.setRGB(a+(t[0]-a)*d,a+(t[1]-a)*d,a+(t[2]-a)*d).multiplyScalar(v),this.invalidate()}invalidate(){this.ready=!1}setCloudQuality(e,_=44){let r=e/4;if(this.cloudBake.uniforms.uSteps.value=_,e!==this.cloudW){this.cloudW=e,this.cloudH=r;for(let l of[this.cloudFront,this.cloudBack,this.cloudRaw])l.setSize(e,r);this.cloudFilter.uniforms.uTexel.value.set(1/e,1/r),this.uniforms.uCloudRes.value.set(e,r),this._bakeTarget=null,this.mix=1,this.invalidate()}}_bakeAtmosphere(){for(let e=0;e<512;e+=128)for(let _=0;_<1024;_+=128)this.atmoBake.renderRegion(this.renderer,this.atmo,_,e,128,128)}_bakeCloudTiles(e){let _=Math.ceil(this.cloudW/this.tile),r=Math.ceil(this.cloudH/this.tile),l=_*r;for(let f=0;f<e&&this.cursor<l;f++,this.cursor++){let t=this.cursor%_,a=Math.floor(this.cursor/_);this.cloudBake.renderRegion(this.renderer,this._bakeTarget,t*this.tile,a*this.tile,this.tile,this.tile)}return this.cursor>=l}_startSweep(e){this._bakeTarget=this.cloudRaw,this.cloudBake.uniforms.uCloudTime.value=e,this.cloudBake.uniforms.uSeed.value=this._sweep%16*7.31,this.cursor=0}_finishSweep(e){this.cloudFilter.render(this.renderer,this.cloudBack),[this.cloudFront,this.cloudBack]=[this.cloudBack,this.cloudFront],this.uniforms.uCloudA.value=this.cloudBack.texture,this.uniforms.uCloudB.value=this.cloudFront.texture,this.mix=e?1:0,this._sweep++,this._bakeTarget=null,this._needSH=!0}async bakeFull(e){this._bakeAtmosphere();for(let _=0;_<2;_++){this._startSweep(this.cloudTime),e?.throwIfAborted();for(let r=0;r<this.cloudH;r+=32){for(let l=0;l<this.cloudW;l+=512)this.cloudBake.renderRegion(this.renderer,this._bakeTarget,l,r,Math.min(512,this.cloudW-l),Math.min(32,this.cloudH-r));(r+32)%128===0&&(await this.renderer.settled(),e?.throwIfAborted())}this._finishSweep(!0),this.uniforms.uCloudMix.value=1,this.resolve.render(this.renderer,this.env),await this._computeSH()}this._needSH=!1,this.ready=!0}update(e){if(this.cloudTime+=e*this.windSpeed,!this.ready)throw Error("Vale sky bake pending");this.mix<1?this.mix=Math.min(1,this.mix+e/this.fadeSeconds):(this._bakeTarget||this._startSweep(this.cloudTime+this.fadeSeconds*this.windSpeed),this.tilesPerFrame>0&&this._bakeCloudTiles(this.tilesPerFrame)&&this._finishSweep(!1)),this.uniforms.uCloudMix.value=this.mix,this.resolve.render(this.renderer,this.env),this._needSH&&this.mix>=1&&(this._needSH=!1,this._computeSHAsync())}_computeSHAsync(){this.resolve.render(this.renderer,this.tiny);let r=new Float32Array(512*4);this.renderer.readRenderTargetPixelsAsync(this.tiny,0,0,32,16,r).then(()=>this._projectSH(r)).catch(()=>{})}async _computeSH(){this.resolve.render(this.renderer,this.tiny);let r=new Float32Array(512*4);await this.renderer.readRenderTargetPixelsAsync(this.tiny,0,0,32,16,r),this._projectSH(r)}_projectSH(e){let l=this.sh;for(let o of l)o.set(0,0,0);let f=0,t=1.7;for(let o=0;o<16;o++){let s=(o+.5)/16*2-1,x=Math.sign(s)*Math.pow(Math.abs(s),t)*Math.PI*.5,m=Math.cos(x)*t*Math.pow(Math.abs(s),t-1);for(let c=0;c<32;c++){let u=((c+.5)/32-.5)*Math.PI*2,i=Math.cos(x)*Math.cos(u),S=Math.sin(x),T=Math.cos(x)*Math.sin(u),h=(o*32+c)*4,g=Math.min(e[h],40),R=Math.min(e[h+1],40),F=Math.min(e[h+2],40),y=Aa(i,S,T);for(let E=0;E<9;E++)l[E].x+=g*y[E]*m,l[E].y+=R*y[E]*m,l[E].z+=F*y[E]*m;f+=m}}let a=4*Math.PI/f,d=[1,2/3,2/3,2/3,.25,.25,.25,.25,.25];for(let o=0;o<9;o++)l[o].multiplyScalar(a*d[o]);let v=this.evalSH(0,1,0),p=this.evalSH(0,-1,0);this.ambTop.copy(v).multiplyScalar(.6),this.ambBottom.copy(p).multiplyScalar(.55).addScaledVector(v,.18)}evalSH(e,_,r){let l=Aa(e,_,r),f=new V;for(let t=0;t<9;t++)f.addScaledVector(this.sh[t],l[t]);return f}};function Aa(n,e,_){return[.282095,.488603*e,.488603*_,.488603*n,1.092548*n*e,1.092548*e*_,.315392*(3*_*_-1),1.092548*n*_,.546274*(n*n-e*e)]}var X=`
 uniform vec3 uSH[9];
 vec3 shIrradiance(vec3 n) {
   return max(uSH[0] * 0.282095 + uSH[1] * (0.488603 * n.y) + uSH[2] * (0.488603 * n.z) + uSH[3] * (0.488603 * n.x)
     + uSH[4] * (1.092548 * n.x * n.y) + uSH[5] * (1.092548 * n.y * n.z) + uSH[6] * (0.315392 * (3.0 * n.z * n.z - 1.0))
     + uSH[7] * (1.092548 * n.x * n.z) + uSH[8] * (0.546274 * (n.x * n.x - n.y * n.y)), vec3(0.0));
-}`;var Ar=`
+}`;var wr=`
 uniform mat4 uProjInv;
 uniform mat4 uCamWorld;
 uniform vec3 uCamPos;
@@ -17839,7 +19760,7 @@ uniform vec3 uCamPos;
   vec3 viewPosFromDepth(vec2 uv, float d) { vec4 v = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return v.xyz / v.w; }
 #endif
 vec3 worldFromView(vec3 v) { return (uCamWorld * vec4(v, 1.0)).xyz; }
-`,yr=`
+`,Lr=`
 uniform vec4 uHaze;   // x: extinction at sea level (1/m), y: scale height (m), z: sun glow, w: unused
 uniform vec4 uMist;   // x: extinction at the lake surface, y: scale height, z: base height, w: unused
 float fogOpticalDepth(float beta, float H, float h0, float h1, float dist) {
@@ -17863,14 +19784,14 @@ vec4 fogBetween(vec3 ro, vec3 rd, float dist, vec3 sunDir, vec3 sunColor) {
   vec3 col = (hazeCol * odH + mistCol * odM) / max(od, 1e-6);
   return vec4(col * (1.0 - T), T);
 }
-`,ct=`
-${W}
+`,rn=`
+${H}
 ${K}
-${Ne}
+${De}
 ${Y}
-${Z}
-${Ar}
-${yr}
+${X}
+${wr}
+${Lr}
 uniform sampler2D uColor;
 uniform sampler2D uDepth;
 uniform sampler2D uVol;
@@ -17947,9 +19868,9 @@ void main() {
     col = col * f.a + f.rgb;
   }
   outColor = vec4(col, 1.0);
-}`,St=`
-${W}
-${Ar}
+}`,_n=`
+${H}
+${wr}
 uniform sampler2D uCurrent;
 uniform sampler2D uHistory;
 uniform sampler2D uDepth;
@@ -18028,8 +19949,8 @@ void main() {
   float blend = (offscreen || uReset > 0.5) ? 1.0 : uBlend;
   vec3 res = mix(clipped, cur, blend);
   outColor = vec4(max(expand(fromYCoCg(res)), 0.0), 1.0);
-}`,tn=`
-${W}
+}`,an=`
+${H}
 uniform sampler2D uTex;
 uniform vec2 uTexel;
 uniform float uFirst;
@@ -18051,9 +19972,9 @@ void main() {
     col = e * 0.125 + (a + c + g + i) * 0.03125 + (b + d + f + h) * 0.0625 + (j + k + l + m) * 0.125;
   }
   outColor = vec4(max(col, 0.0), 1.0);
-}`;var Tt=`
-${W}
-${Ar}
+}`;var tn=`
+${H}
+${wr}
 uniform sampler2D uDepth;
 uniform vec2 uTexel;
 uniform float uProjScale;
@@ -18087,7 +20008,7 @@ void main() {
   }
   float ao = max(0.0, 1.0 - sum * 5.0 / (R2 * R2 * R2 * float(N)) * 1.15);
   outColor = vec4(ao);
-}`,qr=class{constructor(e){this.pipe=e,this.enabled=!0,this.radius=1.3,this.pass=new U({fragment:Tt,defines:e.depthDefines,uniforms:{...e.camUniforms,uDepth:{value:null},uTexel:{value:new j},uProjScale:{value:1},uFrame:e.globals.uFrame,uRadius:{value:this.radius}}})}setSize(e,r){this.target?.dispose(),this.target=me(Math.ceil(e/2),Math.ceil(r/2),{type:xe,format:he}),this.pass.uniforms.uTexel.value.set(1/e,1/r),this.rh=r}render(e,r,_){let l=this.pass.uniforms;return l.uDepth.value=r,l.uRadius.value=this.radius,l.uProjScale.value=.5*this.rh*_.projectionMatrix.elements[5],this.pass.render(e,this.target),this.target.texture}},Yr=class{constructor(e){let r=e.globals;this.haze=new $(4e-5,900,.025,0),this.mist=new $(2e-4,60,2,0),this.mute=Array.from({length:8},()=>new $),this.hero=new $,this.uniforms={uHaze:{value:this.haze},uMist:{value:this.mist}},this.pass=new U({fragment:ct,defines:e.depthDefines,uniforms:{uColor:{value:null},uDepth:{value:null},uVol:{value:null},uVolInfo:{value:new V},uVolSize:{value:new j(1,1)},uMute:{value:this.mute},uHero:{value:this.hero},uTimeF:r.uTime,uAo:{value:null},uAoStrength:{value:0},...e.camUniforms,...e.sky.uniforms,...this.uniforms,uSunDir:r.uSunDir,uSunColor:r.uSunColor,uSH:r.uSH}})}render(e,r,_,l,f=null,t=0,a=null){let d=this.pass.uniforms;d.uAo.value=a,d.uAoStrength.value=a?this.aoStrength??.9:0,d.uColor.value=r,d.uDepth.value=_,d.uVol.value=f,d.uVolInfo.value.set(f?1:0,t,0),f&&d.uVolSize.value.set(f.image.width,f.image.height),this.pass.render(e,l)}},ya=Array.from({length:16},(n,e)=>{let r=_=>{let l=1,f=0,t=e+1;for(;t>0;)l/=_,f+=l*(t%_),t=Math.floor(t/_);return f};return[r(2)-.5,r(3)-.5]}),jr=class{constructor(e){this.pipe=e,this.prevViewProj=new le,this.jitter=new j,this.index=0,this.reset=!0,this.enabled=!0,this.pass=new U({fragment:St,defines:e.depthDefines,uniforms:{uCurrent:{value:null},uHistory:{value:null},uDepth:{value:null},...e.camUniforms,uPrevViewProj:{value:this.prevViewProj},uJitter:{value:this.jitter},uRenderSize:{value:new j},uOutSize:{value:new j},uBlend:{value:.1},uReset:{value:1}}})}setSize(e,r){this.history?.forEach(_=>_.dispose()),this.history=[me(e,r),me(e,r)],this.pass.uniforms.uOutSize.value.set(e,r),this.reset=!0}applyJitter(e,r,_){if(!this.enabled){this.jitter.set(0,0);return}let[l,f]=ya[this.index=(this.index+1)%ya.length],t=e.projectionMatrix.elements;t[8]+=l*2/r,t[9]+=f*2/_,e.projectionMatrixInverse.copy(e.projectionMatrix).invert(),this.jitter.set(-l/r,-f/_)}render(e,r,_,l,f){let t=this.pass.uniforms,[a,d]=this.history;return t.uCurrent.value=r,t.uDepth.value=_,t.uHistory.value=a.texture,t.uRenderSize.value.set(l,f),t.uReset.value=this.reset?1:0,this.pass.render(e,d),this.history=[d,a],this.reset=!1,d.texture}},or=class{constructor(){this.levels=6,this.down=new U({fragment:"BLOOM_DOWN",uniforms:{uTex:{value:null},uTexel:{value:new j},uFirst:{value:0}}}),this.up=new U({fragment:"BLOOM_UP",uniforms:{uTex:{value:null},uBase:{value:null},uTexel:{value:new j},uRadius:{value:1}}})}setSize(e,r){this.mips?.forEach(_=>_.dispose()),this.ups?.forEach(_=>_.dispose()),this.mips=[],this.ups=[];for(let _=0;_<this.levels;_++)e=Math.max(2,Math.floor(e/2)),r=Math.max(2,Math.floor(r/2)),this.mips.push(me(e,r)),this.ups.push(me(e,r))}render(e,r){let _=r,l=r.image?.width,f=r.image?.height;for(let a=0;a<this.levels;a++){let d=this.mips[a];this.down.uniforms.uTex.value=_,this.down.uniforms.uTexel.value.set(.5/d.width,.5/d.height),this.down.uniforms.uFirst.value=a===0?1:0,this.down.render(e,d),_=d.texture}let t=this.mips[this.levels-1].texture;for(let a=this.levels-2;a>=0;a--){let d=this.ups[a];this.up.uniforms.uTex.value=t,this.up.uniforms.uBase.value=this.mips[a].texture,this.up.uniforms.uTexel.value.set(1/d.width,1/d.height),this.up.render(e,d),t=d.texture}return t}};function _e(n){let e=n>>>0;return function(){e=e+1831565813>>>0;let r=e;return r=Math.imul(r^r>>>15,r|1),r^=r+Math.imul(r^r>>>7,r|61),((r^r>>>14)>>>0)/4294967296}}function er(n,e,r=0){let _=Math.imul(n|0,374761393)^Math.imul(e|0,668265263)^Math.imul(r|0,2147483647);return _=Math.imul(_^_>>>13,1274126177),_^=_>>>16,(_>>>0)/4294967296}var ba=n=>n*n*n*(n*(n*6-15)+10);function $r(n,e,r){let _=er(n,e,r)*6.283185307;return[Math.cos(_),Math.sin(_)]}function Fa(n,e,r=0){let _=Math.floor(n),l=Math.floor(e),f=n-_,t=e-l,a=$r(_,l,r),d=$r(_+1,l,r),v=$r(_,l+1,r),o=$r(_+1,l+1,r),p=a[0]*f+a[1]*t,s=d[0]*(f-1)+d[1]*t,x=v[0]*f+v[1]*(t-1),m=o[0]*(f-1)+o[1]*(t-1),c=ba(f),u=ba(t);return 1.41*(p+c*(s-p)+u*(x-p)+c*u*(p-s-x+m))}function Fe(n,e,r=5,_=0,l=2.03,f=.5){let t=.5,a=0,d=0;for(let v=0;v<r;v++)a+=t*Fa(n,e,_+v*17),d+=t,n=n*l+13.7,e=e*l-7.3,t*=f;return a/d}var wa=n=>n<0?0:n>1?1:n,pr=(n,e,r)=>n+(e-n)*r;function ie(n,e,r){let _=wa((r-n)/(e-n));return _*_*(3-2*_)}var Ge={seed:20261112,coreSize:2048,coreRes:2048,regionSize:16384,regionRes:2048,waterLevel:0,heightMin:-64,heightMax:3136,sun:{azimuthDeg:33,elevationDeg:12}},M_=[{id:"dawn",x:-650,z:-70,r:150,h:208,ax:1.25,rot:.25,seed:11},{id:"crown",x:-960,z:-110,r:290,h:268,ax:1,rot:0,seed:12},{id:"petal",x:-335,z:-410,r:185,h:176,ax:1.2,rot:-.3,seed:13},{id:"cantor",x:95,z:-525,r:235,h:150,ax:1.3,rot:.1,seed:14},{id:"east",x:575,z:-440,r:195,h:128,ax:1.1,rot:.5,seed:15},{id:"south1",x:-390,z:430,r:225,h:192,ax:1.25,rot:.2,seed:16},{id:"aurel",x:115,z:545,r:265,h:162,ax:1.35,rot:-.15,seed:17},{id:"south3",x:640,z:440,r:205,h:136,ax:1.1,rot:.4,seed:18},{id:"choir",x:150,z:-15,r:92,h:84,ax:1.15,rot:.6,seed:19},{id:"pin1",x:-180,z:60,r:26,h:96,ax:1,rot:0,seed:21,pinnacle:!0},{id:"pin2",x:-95,z:-120,r:19,h:64,ax:1,rot:0,seed:22,pinnacle:!0},{id:"pin3",x:380,z:95,r:32,h:118,ax:1.2,rot:1,seed:23,pinnacle:!0},{id:"pin4",x:455,z:-70,r:17,h:58,ax:1,rot:0,seed:24,pinnacle:!0},{id:"pin5",x:-330,z:-60,r:22,h:74,ax:1,rot:0,seed:25,pinnacle:!0},{id:"pin6",x:720,z:30,r:36,h:102,ax:1.3,rot:2,seed:26,pinnacle:!0},{id:"pin7",x:15,z:170,r:15,h:46,ax:1,rot:0,seed:27,pinnacle:!0},{id:"elder",x:2750,z:1480,r:430,h:236,ax:1.2,rot:.3,seed:31}],De=[{id:"petalPool",x:-300,z:-330,r:34,level:173.2,depth:3,out:[.35,.94]},{id:"cantorPool",x:60,z:-400,r:46,level:147,depth:3.5,out:[.1,.99]},{id:"eastPool",x:560,z:-330,r:38,level:125.2,depth:3,out:[-.2,.98]},{id:"aurelPool",x:80,z:400,r:52,level:159,depth:3.5,out:[.15,-.99]},{id:"south1Pool",x:-330,z:320,r:40,level:189,depth:3,out:[.3,-.95]},{id:"south3Pool",x:600,z:330,r:36,level:133.2,depth:3,out:[-.25,-.97]},{id:"crownPool",x:-865,z:65,r:44,level:264.5,depth:3.5,out:[.75,.66]}];function qe(n){return 150*Math.sin(n/2600+.2)+50*Math.sin(n/1100+2)-75}function gt(n){let e=ie(-1500,-820,n),r=ie(2200,6200,n);return 46+224*e+2100*r*r}function ht(n,e){let r=qe(n),_=r-e,l=e-r,f=ie(1700,5200,_),t=ie(2600,6800,l)*.5,a=ie(-1500,-5200,n)*.9,d=1-.88*ie(1200,5200,n);return Math.max(Math.max(f,t)*d,a*.85)}function La(){let n=M_.map(l=>({...l})),e=_e(Ge.seed),r=540,_=7700;for(let l=-_;l<_;l+=r)for(let f=-_;f<_;f+=r){let t=e(),a=e(),d=e(),v=e(),o=e(),p=e(),s=e(),x=f+(.15+.7*t)*r,m=l+(.15+.7*a)*r;if(Math.abs(x)<1150&&Math.abs(m)<1050)continue;let c=ie(3e3,6500,x);if(d<.22+.6*c||ht(x,m)>.42)continue;let u=pr(130,255,v)*(1-.3*c),i=Math.abs(m-qe(x));if(i<gt(x)+u*.85)continue;let S=!1;for(let g of n)if(Math.hypot(g.x-x,g.z-m)<(g.r+u)*.82){S=!0;break}if(S)continue;let T=ie(300,2600,i),h=pr(pr(105,180,o),pr(150,330,o),T)*(1-.45*c);n.push({id:`m${n.length}`,x,z:m,r:u,h,ax:pr(.8,1.45,p),rot:s*3.14,seed:100+n.length})}return n}var Da=`
+}`,pr=class{constructor(e){this.pipe=e,this.enabled=!0,this.radius=1.3,this.pass=new U({fragment:"AO_PASS",defines:e.depthDefines,uniforms:{...e.camUniforms,uDepth:{value:null},uTexel:{value:new j},uProjScale:{value:1},uFrame:e.globals.uFrame,uRadius:{value:this.radius}}})}setSize(e,_){this.target?.dispose(),this.target=de(Math.ceil(e/2),Math.ceil(_/2),{type:xe,format:he}),this.pass.uniforms.uTexel.value.set(1/e,1/_),this.rh=_}render(e,_,r){let l=this.pass.uniforms;return l.uDepth.value=_,l.uRadius.value=this.radius,l.uProjScale.value=.5*this.rh*r.projectionMatrix.elements[5],this.pass.render(e,this.target),this.target.texture}},or=class{constructor(e){let _=e.globals;this.haze=new $(4e-5,900,.025,0),this.mist=new $(2e-4,60,2,0),this.mute=Array.from({length:8},()=>new $),this.hero=new $,this.uniforms={uHaze:{value:this.haze},uMist:{value:this.mist}},this.pass=new U({fragment:"FOG_PASS",defines:e.depthDefines,uniforms:{uColor:{value:null},uDepth:{value:null},uVol:{value:null},uVolInfo:{value:new V},uVolSize:{value:new j(1,1)},uMute:{value:this.mute},uHero:{value:this.hero},uTimeF:_.uTime,uAo:{value:null},uAoStrength:{value:0},...e.camUniforms,...e.sky.uniforms,...this.uniforms,uSunDir:_.uSunDir,uSunColor:_.uSunColor,uSH:_.uSH}})}render(e,_,r,l,f=null,t=0,a=null){let d=this.pass.uniforms;d.uAo.value=a,d.uAoStrength.value=a?this.aoStrength??.9:0,d.uColor.value=_,d.uDepth.value=r,d.uVol.value=f??this.noVolume,d.uVolInfo.value.set(f?1:0,t,0),f&&d.uVolSize.value.set(f.image.width,f.image.height),this.pass.render(e,l)}},ba=Array.from({length:16},(n,e)=>{let _=r=>{let l=1,f=0,t=e+1;for(;t>0;)l/=r,f+=l*(t%r),t=Math.floor(t/r);return f};return[_(2)-.5,_(3)-.5]}),mr=class{constructor(e){this.pipe=e,this.prevViewProj=new _e,this.jitter=new j,this.index=0,this.reset=!0,this.enabled=!0,this.pass=new U({fragment:"TAA_PASS",defines:e.depthDefines,uniforms:{uCurrent:{value:null},uHistory:{value:null},uDepth:{value:null},...e.camUniforms,uPrevViewProj:{value:this.prevViewProj},uJitter:{value:this.jitter},uRenderSize:{value:new j},uOutSize:{value:new j},uBlend:{value:.1},uReset:{value:1}}})}setSize(e,_){this.history?.forEach(r=>r.dispose()),this.history=[de(e,_),de(e,_)],this.pass.uniforms.uOutSize.value.set(e,_),this.reset=!0}applyJitter(e,_,r){if(!this.enabled){this.jitter.set(0,0);return}let[l,f]=ba[this.index=(this.index+1)%ba.length],t=e.projectionMatrix.elements;t[8]+=l*2/_,t[9]+=f*2/r,e.projectionMatrixInverse.copy(e.projectionMatrix).invert(),this.jitter.set(-l/_,-f/r)}render(e,_,r,l,f){let t=this.pass.uniforms,[a,d]=this.history;return t.uCurrent.value=_,t.uDepth.value=r,t.uHistory.value=a.texture,t.uRenderSize.value.set(l,f),t.uReset.value=this.reset?1:0,this.pass.render(e,d),this.history=[d,a],this.reset=!1,d.texture}},sr=class{constructor(){this.levels=6,this.down=new U({fragment:"BLOOM_DOWN",uniforms:{uTex:{value:null},uTexel:{value:new j},uFirst:{value:0}}}),this.up=new U({fragment:"BLOOM_UP",uniforms:{uTex:{value:null},uBase:{value:null},uTexel:{value:new j},uRadius:{value:1}}})}setSize(e,_){this.mips?.forEach(r=>r.dispose()),this.ups?.forEach(r=>r.dispose()),this.mips=[],this.ups=[];for(let r=0;r<this.levels;r++)e=Math.max(2,Math.floor(e/2)),_=Math.max(2,Math.floor(_/2)),this.mips.push(de(e,_)),this.ups.push(de(e,_))}render(e,_){let r=_,l=_.image?.width,f=_.image?.height;for(let a=0;a<this.levels;a++){let d=this.mips[a];this.down.uniforms.uTex.value=r,this.down.uniforms.uTexel.value.set(.5/d.width,.5/d.height),this.down.uniforms.uFirst.value=a===0?1:0,this.down.render(e,d),r=d.texture}let t=this.mips[this.levels-1].texture;for(let a=this.levels-2;a>=0;a--){let d=this.ups[a];this.up.uniforms.uTex.value=t,this.up.uniforms.uBase.value=this.mips[a].texture,this.up.uniforms.uTexel.value.set(1/d.width,1/d.height),this.up.render(e,d),t=d.texture}return t}};function ae(n){let e=n>>>0;return function(){e=e+1831565813>>>0;let _=e;return _=Math.imul(_^_>>>15,_|1),_^=_+Math.imul(_^_>>>7,_|61),((_^_>>>14)>>>0)/4294967296}}function rr(n,e,_=0){let r=Math.imul(n|0,374761393)^Math.imul(e|0,668265263)^Math.imul(_|0,2147483647);return r=Math.imul(r^r>>>13,1274126177),r^=r>>>16,(r>>>0)/4294967296}var Fa=n=>n*n*n*(n*(n*6-15)+10);function Zr(n,e,_){let r=rr(n,e,_)*6.283185307;return[Math.cos(r),Math.sin(r)]}function wa(n,e,_=0){let r=Math.floor(n),l=Math.floor(e),f=n-r,t=e-l,a=Zr(r,l,_),d=Zr(r+1,l,_),v=Zr(r,l+1,_),p=Zr(r+1,l+1,_),o=a[0]*f+a[1]*t,s=d[0]*(f-1)+d[1]*t,x=v[0]*f+v[1]*(t-1),m=p[0]*(f-1)+p[1]*(t-1),c=Fa(f),u=Fa(t);return 1.41*(o+c*(s-o)+u*(x-o)+c*u*(o-s-x+m))}function Fe(n,e,_=5,r=0,l=2.03,f=.5){let t=.5,a=0,d=0;for(let v=0;v<_;v++)a+=t*wa(n,e,r+v*17),d+=t,n=n*l+13.7,e=e*l-7.3,t*=f;return a/d}var La=n=>n<0?0:n>1?1:n,xr=(n,e,_)=>n+(e-n)*_;function ie(n,e,_){let r=La((_-n)/(e-n));return r*r*(3-2*r)}var Me={seed:20261112,coreSize:2048,coreRes:2048,regionSize:16384,regionRes:2048,waterLevel:0,heightMin:-64,heightMax:3136,sun:{azimuthDeg:33,elevationDeg:12}},z_=[{id:"dawn",x:-650,z:-70,r:150,h:208,ax:1.25,rot:.25,seed:11},{id:"crown",x:-960,z:-110,r:290,h:268,ax:1,rot:0,seed:12},{id:"petal",x:-335,z:-410,r:185,h:176,ax:1.2,rot:-.3,seed:13},{id:"cantor",x:95,z:-525,r:235,h:150,ax:1.3,rot:.1,seed:14},{id:"east",x:575,z:-440,r:195,h:128,ax:1.1,rot:.5,seed:15},{id:"south1",x:-390,z:430,r:225,h:192,ax:1.25,rot:.2,seed:16},{id:"aurel",x:115,z:545,r:265,h:162,ax:1.35,rot:-.15,seed:17},{id:"south3",x:640,z:440,r:205,h:136,ax:1.1,rot:.4,seed:18},{id:"choir",x:150,z:-15,r:92,h:84,ax:1.15,rot:.6,seed:19},{id:"pin1",x:-180,z:60,r:26,h:96,ax:1,rot:0,seed:21,pinnacle:!0},{id:"pin2",x:-95,z:-120,r:19,h:64,ax:1,rot:0,seed:22,pinnacle:!0},{id:"pin3",x:380,z:95,r:32,h:118,ax:1.2,rot:1,seed:23,pinnacle:!0},{id:"pin4",x:455,z:-70,r:17,h:58,ax:1,rot:0,seed:24,pinnacle:!0},{id:"pin5",x:-330,z:-60,r:22,h:74,ax:1,rot:0,seed:25,pinnacle:!0},{id:"pin6",x:720,z:30,r:36,h:102,ax:1.3,rot:2,seed:26,pinnacle:!0},{id:"pin7",x:15,z:170,r:15,h:46,ax:1,rot:0,seed:27,pinnacle:!0},{id:"elder",x:2750,z:1480,r:430,h:236,ax:1.2,rot:.3,seed:31}],Ne=[{id:"petalPool",x:-300,z:-330,r:34,level:173.2,depth:3,out:[.35,.94]},{id:"cantorPool",x:60,z:-400,r:46,level:147,depth:3.5,out:[.1,.99]},{id:"eastPool",x:560,z:-330,r:38,level:125.2,depth:3,out:[-.2,.98]},{id:"aurelPool",x:80,z:400,r:52,level:159,depth:3.5,out:[.15,-.99]},{id:"south1Pool",x:-330,z:320,r:40,level:189,depth:3,out:[.3,-.95]},{id:"south3Pool",x:600,z:330,r:36,level:133.2,depth:3,out:[-.25,-.97]},{id:"crownPool",x:-865,z:65,r:44,level:264.5,depth:3.5,out:[.75,.66]}];function qe(n){return 150*Math.sin(n/2600+.2)+50*Math.sin(n/1100+2)-75}function St(n){let e=ie(-1500,-820,n),_=ie(2200,6200,n);return 46+224*e+2100*_*_}function Tt(n,e){let _=qe(n),r=_-e,l=e-_,f=ie(1700,5200,r),t=ie(2600,6800,l)*.5,a=ie(-1500,-5200,n)*.9,d=1-.88*ie(1200,5200,n);return Math.max(Math.max(f,t)*d,a*.85)}function Oa(){let n=z_.map(l=>({...l})),e=ae(Me.seed),_=540,r=7700;for(let l=-r;l<r;l+=_)for(let f=-r;f<r;f+=_){let t=e(),a=e(),d=e(),v=e(),p=e(),o=e(),s=e(),x=f+(.15+.7*t)*_,m=l+(.15+.7*a)*_;if(Math.abs(x)<1150&&Math.abs(m)<1050)continue;let c=ie(3e3,6500,x);if(d<.22+.6*c||Tt(x,m)>.42)continue;let u=xr(130,255,v)*(1-.3*c),i=Math.abs(m-qe(x));if(i<St(x)+u*.85)continue;let S=!1;for(let g of n)if(Math.hypot(g.x-x,g.z-m)<(g.r+u)*.82){S=!0;break}if(S)continue;let T=ie(300,2600,i),h=xr(xr(105,180,p),xr(150,330,p),T)*(1-.45*c);n.push({id:`m${n.length}`,x,z:m,r:u,h,ax:xr(.8,1.45,o),rot:s*3.14,seed:100+n.length})}return n}var Ca=`
 uniform sampler2DShadow uShadowCsm;
 uniform sampler2DShadow uShadowStatic;
 uniform mat4 uCsmMat[2];
@@ -18210,11 +20131,11 @@ float objectShadow(vec3 p) {
   }
   return lit;
 }
-`,Rt="void main() {}",je=class{constructor(e,r={}){this.pipe=e,this.size=r.size??1536,this.splits=r.splits??[26,96],this.enabled=!0;let _=e.reversed,l=(f,t)=>{let a=new ye(f,t,{depthBuffer:!0,format:he,type:xe,minFilter:ue,magFilter:ue}),d=new Qe(f,t,ge);return d.compareFunction=_?Z_:$_,d.minFilter=d.magFilter=fe,a.depthTexture=d,a};this.csm=l(this.size*2,this.size),this.csmRaw=new ye(this.size*2,this.size,{depthBuffer:!0,format:he,type:xe,minFilter:ue,magFilter:ue}),this.csmRaw.depthTexture=new Qe(this.size*2,this.size,ge),this.csmRaw.depthTexture.minFilter=this.csmRaw.depthTexture.magFilter=ue,e.renderer.initRenderTarget(this.csmRaw),this.soft=!0,this.rate=1,this.softness=.012,this.staticSize=r.staticSize??[4096,1024],this.static=l(...this.staticSize),this.cams=[new Ke,new Ke],this.staticCam=new Ke,this.scene=new be,this.staticScene=new be,this.scene.matrixWorldAutoUpdate=!1,this.staticScene.matrixWorldAutoUpdate=!1,this.twins=[],this.uniforms={uShadowCsm:{value:this.csm.depthTexture},uShadowStatic:{value:this.static.depthTexture},uCsmMat:{value:[new le,new le]},uStaticMat:{value:new le},uShadowInfo:{value:new $(1/this.size,1/this.staticSize[0],this.splits[1],1)},uShadowRaw:{value:this.csmRaw.depthTexture},uSoft:{value:new $(1,0,0,0)},uSoftLimit:{value:new $(.01,.004,1.2/this.size,0)}},this._staticDirty=!0}static depthMaterial(e={}){return new k({vertexShader:"void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",fragmentShader:Rt,colorWrite:!1,...e})}addCaster(e,r,{dynamic:_=!0,fixed:l=!1,staticMat:f=null}={}){let t=a=>{let d=new P(e.geometry,a);return d.matrixAutoUpdate=!1,d.frustumCulled=e.frustumCulled,d};if(_){let a=t(r);this.scene.add(a),this.twins.push([e,a])}if(l){let a=t(f??r);this.staticScene.add(a),this.twins.push([e,a]),this._staticDirty=!0}}_sync(){for(let[e,r]of this.twins)r.visible=e.visible,r.matrixWorld.copy(e.matrixWorld),r.isSkinnedMesh&&r.bindMatrixInverse.copy(e.bindMatrixInverse)}_fitOrtho(e,r,_,l,f){let t=this.pipe.sky.sunDir;Ye.lookAt(Oa.set(0,0,0),Ma.copy(t).negate(),Ga),Zr.copy(Ye).invert();let a=za.copy(r).applyMatrix4(Zr);if(f){let d=_*2/f;a.x=Math.round(a.x/d)*d,a.y=Math.round(a.y/d)*d}a.applyMatrix4(Ye),e.position.copy(a).addScaledVector(t,l),e.quaternion.setFromRotationMatrix(Ye),e.left=-_,e.right=_,e.top=_,e.bottom=-_,e.near=.5,e.far=l+_+60,this.pipe.reversed&&(e._reversedDepth=!0),e.updateProjectionMatrix(),e.updateMatrixWorld(!0),e.matrixWorldInverse.copy(e.matrixWorld).invert()}bakeStatic(){let e=this.pipe.renderer,r=this.pipe.sky.sunDir,_=this.staticCam;Ye.lookAt(Oa.set(0,0,0),Ma.copy(r).negate(),Ga),Zr.copy(Ye).invert();let l=new lr;for(let a of[-1040,1040])for(let d of[-5,340])for(let v of[-1040,1040])l.expandByPoint(za.set(a,d,v).applyMatrix4(Zr));let f=(l.min.x+l.max.x)/2,t=(l.min.y+l.max.y)/2;_.position.set(f,t,l.max.z+50).applyMatrix4(Ye),_.quaternion.setFromRotationMatrix(Ye),_.left=l.min.x-f,_.right=l.max.x-f,_.bottom=l.min.y-t,_.top=l.max.y-t,_.near=1,_.far=l.max.z-l.min.z+100,this.pipe.reversed&&(_._reversedDepth=!0),_.updateProjectionMatrix(),_.updateMatrixWorld(!0),_.matrixWorldInverse.copy(_.matrixWorld).invert(),this._sync(),e.setRenderTarget(this.static),e.clear(!0,!0,!1),e.render(this.staticScene,_),this.uniforms.uStaticMat.value.multiplyMatrices(_.projectionMatrix,_.matrixWorldInverse),this._staticDirty=!1}update(e){if(this.uniforms.uShadowInfo.value.w=this.enabled?1:0,this.uniforms.uSoft.value.x=this.soft==="near"?.75:this.soft?1:0,this.uniforms.uSoft.value.y=this.pipe.globals.uFrame.value,!this.enabled)return;this._staticDirty&&this.bakeStatic();let r=this.pipe.renderer,_=this.size;this._sync(),e.getWorldDirection(Va);let l=Et.setFromMatrixPosition(e.matrixWorld),f=Math.tan(gr.degToRad(e.fov/2)),t=f*e.aspect,a=e.near;this._frame=(this._frame??0)+1;for(let d=0;d<2;d++){let v=this.splits[d];if((this.rate===2?d===0?this._frame%2===1:this._frame%4!==1:d===1&&this._frame%3!==0)&&this._frame>4){a=v;continue}let p=1+f*f+t*t,s=Math.min(v,.5*(a+v)*p),x=Math.ceil(Math.hypot(v-s,v*t,v*f)*1.02);if(Na.copy(l).addScaledVector(Va,s),this._fitOrtho(this.cams[d],Na,x,260,_),this.csm.viewport.set(d*_,0,_,_),this.csm.scissor.set(d*_,0,_,_),this.csm.scissorTest=!0,r.setRenderTarget(this.csm),r.clear(!1,!0,!1),r.render(this.scene,this.cams[d]),this.uniforms.uCsmMat.value[d].multiplyMatrices(this.cams[d].projectionMatrix,this.cams[d].matrixWorldInverse),this.soft){r.copyTextureToTexture(this.csm.depthTexture,this.csmRaw.depthTexture,At.set(yt.set(d*_,0),bt.set((d+1)*_,_)),Ft.set(d*_,0));let m=this.cams[d],c=m.far-m.near,u=x*2,i=this.uniforms.uSoft.value,S=this.uniforms.uSoftLimit.value;d===0?(i.z=c*this.softness/u,S.x=.9/u):(i.w=c*this.softness/u,S.y=1.3/u)}a=v}this.csm.scissorTest=!1,this.csm.viewport.set(0,0,_*2,_)}},Ye=new le,Zr=new le,Oa=new V,Ma=new V,Ga=new V(0,1,0),za=new V,Va=new V,Et=new V,Na=new V,At=new da,yt=new j,bt=new j,Ft=new j;var ae=`
+`,gt="void main() {}",je=class{constructor(e,_={}){this.pipe=e,this.size=_.size??1536,this.splits=_.splits??[26,96],this.enabled=!0;let r=e.reversed,l=(f,t)=>{let a=new ye(f,t,{depthBuffer:!0,format:he,type:xe,minFilter:ue,magFilter:ue}),d=new Qe(f,t,ge);return d.compareFunction=r?J_:Z_,d.minFilter=d.magFilter=ve,a.depthTexture=d,a};this.csm=l(this.size*2,this.size),this.csmRaw=new ye(this.size*2,this.size,{depthBuffer:!0,format:he,type:xe,minFilter:ue,magFilter:ue}),this.csmRaw.depthTexture=new Qe(this.size*2,this.size,ge),this.csmRaw.depthTexture.minFilter=this.csmRaw.depthTexture.magFilter=ue,e.renderer.initRenderTarget(this.csmRaw),this.soft=!0,this.rate=1,this.softness=.012,this.staticSize=_.staticSize??[4096,1024],this.static=l(...this.staticSize),this.cams=[new Ke,new Ke],this.staticCam=new Ke,this.scene=new be,this.staticScene=new be,this.scene.matrixWorldAutoUpdate=!1,this.staticScene.matrixWorldAutoUpdate=!1,this.twins=[],this.uniforms={uShadowCsm:{value:this.csm.depthTexture},uShadowStatic:{value:this.static.depthTexture},uCsmMat:{value:[new _e,new _e]},uStaticMat:{value:new _e},uShadowInfo:{value:new $(1/this.size,1/this.staticSize[0],this.splits[1],1)},uShadowRaw:{value:this.csmRaw.depthTexture},uSoft:{value:new $(1,0,0,0)},uSoftLimit:{value:new $(.01,.004,1.2/this.size,0)}},this._staticDirty=!0}static depthMaterial(e={}){return new k({vertexShader:"void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",fragmentShader:gt,colorWrite:!1,...e})}addCaster(e,_,{dynamic:r=!0,fixed:l=!1,staticMat:f=null}={}){let t=a=>{let d=new B(e.geometry,a);return d.matrixAutoUpdate=!1,d.frustumCulled=e.frustumCulled,d};if(r){let a=t(_);this.scene.add(a),this.twins.push([e,a])}if(l){let a=t(f??_);this.staticScene.add(a),this.twins.push([e,a]),this._staticDirty=!0}}_sync(){for(let[e,_]of this.twins)_.visible=e.visible,_.matrixWorld.copy(e.matrixWorld),_.isSkinnedMesh&&_.bindMatrixInverse.copy(e.bindMatrixInverse)}_fitOrtho(e,_,r,l,f){let t=this.pipe.sky.sunDir;Ye.lookAt(Ga.set(0,0,0),Ma.copy(t).negate(),za),Jr.copy(Ye).invert();let a=Va.copy(_).applyMatrix4(Jr);if(f){let d=r*2/f;a.x=Math.round(a.x/d)*d,a.y=Math.round(a.y/d)*d}a.applyMatrix4(Ye),e.position.copy(a).addScaledVector(t,l),e.quaternion.setFromRotationMatrix(Ye),e.left=-r,e.right=r,e.top=r,e.bottom=-r,e.near=.5,e.far=l+r+60,this.pipe.reversed&&(e._reversedDepth=!0),e.updateProjectionMatrix(),e.updateMatrixWorld(!0),e.matrixWorldInverse.copy(e.matrixWorld).invert()}bakeStatic(){let e=this.pipe.renderer,_=this.pipe.sky.sunDir,r=this.staticCam;Ye.lookAt(Ga.set(0,0,0),Ma.copy(_).negate(),za),Jr.copy(Ye).invert();let l=new nr;for(let a of[-1040,1040])for(let d of[-5,340])for(let v of[-1040,1040])l.expandByPoint(Va.set(a,d,v).applyMatrix4(Jr));let f=(l.min.x+l.max.x)/2,t=(l.min.y+l.max.y)/2;r.position.set(f,t,l.max.z+50).applyMatrix4(Ye),r.quaternion.setFromRotationMatrix(Ye),r.left=l.min.x-f,r.right=l.max.x-f,r.bottom=l.min.y-t,r.top=l.max.y-t,r.near=1,r.far=l.max.z-l.min.z+100,this.pipe.reversed&&(r._reversedDepth=!0),r.updateProjectionMatrix(),r.updateMatrixWorld(!0),r.matrixWorldInverse.copy(r.matrixWorld).invert(),this._sync(),e.setRenderTarget(this.static),e.clear(!0,!0,!1),e.render(this.staticScene,r),this.uniforms.uStaticMat.value.multiplyMatrices(r.projectionMatrix,r.matrixWorldInverse),this._staticDirty=!1}update(e){if(this.uniforms.uShadowInfo.value.w=this.enabled?1:0,this.uniforms.uSoft.value.x=this.soft==="near"?.75:this.soft?1:0,this.uniforms.uSoft.value.y=this.pipe.globals.uFrame.value,!this.enabled)return;this._staticDirty&&this.bakeStatic();let _=this.pipe.renderer,r=this.size;this._sync(),e.getWorldDirection(Da);let l=ht.setFromMatrixPosition(e.matrixWorld),f=Math.tan(Er.degToRad(e.fov/2)),t=f*e.aspect,a=e.near;this._frame=(this._frame??0)+1;for(let d=0;d<2;d++){let v=this.splits[d];if((this.rate===2?d===0?this._frame%2===1:this._frame%4!==1:d===1&&this._frame%3!==0)&&this._frame>4){a=v;continue}let o=1+f*f+t*t,s=Math.min(v,.5*(a+v)*o),x=Math.ceil(Math.hypot(v-s,v*t,v*f)*1.02);if(Na.copy(l).addScaledVector(Da,s),this._fitOrtho(this.cams[d],Na,x,260,r),this.csm.viewport.set(d*r,0,r,r),this.csm.scissor.set(d*r,0,r,r),this.csm.scissorTest=!0,_.setRenderTarget(this.csm),_.clear(!1,!0,!1),_.render(this.scene,this.cams[d]),this.uniforms.uCsmMat.value[d].multiplyMatrices(this.cams[d].projectionMatrix,this.cams[d].matrixWorldInverse),this.soft){_.copyTextureToTexture(this.csm.depthTexture,this.csmRaw.depthTexture,Rt.set(At.set(d*r,0),Et.set((d+1)*r,r)),yt.set(d*r,0));let m=this.cams[d],c=m.far-m.near,u=x*2,i=this.uniforms.uSoft.value,S=this.uniforms.uSoftLimit.value;d===0?(i.z=c*this.softness/u,S.x=.9/u):(i.w=c*this.softness/u,S.y=1.3/u)}a=v}this.csm.scissorTest=!1,this.csm.viewport.set(0,0,r*2,r)}},Ye=new _e,Jr=new _e,Ga=new V,Ma=new V,za=new V(0,1,0),Va=new V,Da=new V,ht=new V,Na=new V,Rt=new fa,At=new j,Et=new j,yt=new j;var te=`
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;     // sun irradiance at ground level
 uniform float uBounce;
-${Da}
+${Ca}
 uniform sampler2D uWeatherTex;
 uniform vec4 uCloudShadow;  // xy: drift offset (m), z: threshold, w: strength
 
@@ -18282,7 +20203,7 @@ vec3 shadeSurface(vec3 albedo, float rough, float metal, vec3 N, vec3 V, float s
   col += (kd * albedo * (shIrradiance(N) + bounceLight(N)) + envS * mix(1.0, ao, 0.7)) * ao;
   return col;
 }
-`;var Ca=`
+`;var Pa=`
 #define PI 3.14159265359
 #define saturate(x) clamp(x, 0.0, 1.0)
 float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -18338,7 +20259,7 @@ vec4 pcell(vec2 uv, vec2 freq, float seed) {
 float remap01(float v, float a, float b) { return saturate((v - a) / (b - a)); }
 float sq3(float x) { x = saturate(x); return x * x; }
 vec3 srgb(float r, float g, float b) { return pow(vec3(r, g, b), vec3(2.2)); }
-`;var cn=new Ke(-1,1,1,-1,0,1);var Wa=`
+`;var cn=new Ke(-1,1,1,-1,0,1);var Ha=`
 // Jointed rock: cells measured with a squared-off distance so their borders run mostly
 // along and across the bedding, like real fracture sets. Returns x = distance to the nearest
 // joint, yzw = three hashes of the block; rel is the offset from the block's centre.
@@ -18353,8 +20274,8 @@ vec4 blocks(vec2 uv, vec2 freq, float seed, out vec2 rel) {
     if (d < f1) { f2 = f1; f1 = d; idc = c; rel = r; } else if (d < f2) f2 = d;
   }
   return vec4(f2 - f1, hash12(idc + seed * 3.3), hash12(idc * 1.7 + seed * 9.1 + 4.0), hash12(idc * 2.3 + seed * 5.7 + 9.0));
-}`,Ot=`
-${Wa}
+}`,wt=`
+${Ha}
 
 // Close-up cliff detail for a tile of a few metres: broken facets, chips and pitting.
 // Its colour is authored around mid grey because it multiplies the far layer's colour.
@@ -18384,7 +20305,7 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
   float lichen = (1.0 - smoothstep(0.1, 0.34, l.x + 0.25 * (grain - 0.5))) * step(0.66, l.z) * j1;
   col = mix(col, vec3(0.5) * (l.w < 0.5 ? vec3(1.18, 1.2, 0.9) : vec3(1.3, 1.02, 0.62)), lichen * 0.55);
   rough = 0.9 - 0.08 * lichen;
-}`,Mt=`
+}`,Lt=`
 // Turf seen between the blades: fine fibres lying every way, soft tufts, no hard lumps.
 void material(vec2 uv, out float h, out vec3 col, out float rough) {
   float big = pfbm(uv, vec2(3.0), 4, 1.0);
@@ -18401,7 +20322,7 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
   col = mix(mix(dark, col, 0.8), col, smoothstep(0.2, 0.6, blades));
   col *= 0.92 + 0.16 * tuft.z;
   rough = 0.84;
-}`,Gt=`
+}`,Ot=`
 // Packed earth: uneven tone, a scatter of stones in two sizes, chaff pressed into the dirt,
 // and hairline cracks only where it has dried hardest.
 void material(vec2 uv, out float h, out vec3 col, out float rough) {
@@ -18424,7 +20345,7 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
   col = mix(col, sc * (0.8 + 0.4 * fine), stone);
   col = mix(col, srgb(0.55, 0.5, 0.25), chaff * 0.5);
   rough = mix(0.94, 0.68, stone);
-}`,zt=`
+}`,Gt=`
 void material(vec2 uv, out float h, out vec3 col, out float rough) {
   vec4 w = pworley(uv, vec2(9.0), 1.0), w2 = pworley(uv, vec2(23.0), 2.0);
   float lump = 1.0 - smoothstep(0.0, 0.8, w.x), lump2 = 1.0 - smoothstep(0.0, 0.75, w2.x);
@@ -18434,7 +20355,7 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
   col = mix(col, srgb(0.45, 0.42, 0.14), smoothstep(0.6, 0.9, pfbm(uv, vec2(5.0), 3, 4.0)) * 0.4);
   col *= 0.8 + 0.4 * fuzz;
   rough = 0.95;
-}`,Vt=`
+}`,Mt=`
 // Shore and gravel: rippled sand with stones of three sizes that gather in drifts, so no
 // two metres of it look alike.
 void material(vec2 uv, out float h, out vec3 col, out float rough) {
@@ -18457,7 +20378,7 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
   // A dark rim of damp around each stone seats it in the sand.
   col *= 1.0 - 0.3 * (1.0 - stone) * (1.0 - smoothstep(0.3, 0.42, min(a.x + (1.0 - step(1.0 - 0.4 * drift, a.z)), b.x + (1.0 - step(0.94 - 0.5 * drift, b.z)))));
   rough = mix(0.92, 0.5, stone);
-}`,Nt=`
+}`,zt=`
 // Forest floor: dark humus under scattered fallen leaves in autumn reds and ochres.
 void material(vec2 uv, out float h, out vec3 col, out float rough) {
   float n = pfbm(uv, vec2(7.0), 5, 1.0), fine = pfbm(uv, vec2(60.0), 3, 2.0);
@@ -18477,14 +20398,14 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
     h = mix(h, 0.5 + 0.15 * float(k) + 0.1 * (1.0 - length(d) * 4.0), leaf);
     rough = mix(rough, 0.7, leaf);
   }
-}`,Dt=`
+}`,Vt=`
 void material(vec2 uv, out float h, out vec3 col, out float rough) {
   float drift = pfbm(uv, vec2(4.0), 5, 1.0), fine = pfbm(uv, vec2(70.0), 3, 2.0);
   h = 0.75 * drift + 0.25 * fine;
   col = mix(srgb(0.86, 0.9, 0.96), srgb(0.97, 0.98, 1.0), drift);
   rough = 0.55 + 0.25 * fine;
-}`,Ct=`
-${Wa}
+}`,Dt=`
+${Ha}
 
 // Cliff face for a tile of well over a hundred metres: tall pillars between vertical joints,
 // cut by bedding planes into stepped blocks that each break along their own plane.
@@ -18523,7 +20444,7 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
   col = mix(col, dark, smoothstep(0.58, 0.84, streak) * 0.42);
   col *= 0.87 + 0.26 * grain;
   rough = 0.9;
-}`,Wt=`
+}`,Nt=`
 // Meadow seen from tens of metres away: soft swathes laid over by the wind, broad patches of
 // tone and a dusting of wildflowers. Nothing in it should read as a lump.
 void material(vec2 uv, out float h, out vec3 col, out float rough) {
@@ -18541,7 +20462,7 @@ void material(vec2 uv, out float h, out vec3 col, out float rough) {
   vec3 fc = fl.w < 0.3 ? srgb(0.95, 0.93, 0.88) : fl.w < 0.55 ? srgb(0.78, 0.5, 0.86) : fl.w < 0.8 ? srgb(0.96, 0.6, 0.72) : srgb(0.98, 0.84, 0.3);
   col = mix(col, fc, speck * 0.8);
   rough = 0.86;
-}`,br=[{name:"grass",code:Mt,bump:2},{name:"soil",code:Gt,bump:7},{name:"rock",code:Ot,bump:24,aoStrength:.4},{name:"moss",code:zt,bump:6},{name:"pebble",code:Vt,bump:9},{name:"litter",code:Nt,bump:5},{name:"snow",code:Dt,bump:3},{name:"rockFar",code:Ct,bump:22,aoRadius:4,aoStrength:.33},{name:"meadowFar",code:Wt,bump:2.2}];var Xr=`
+}`,Or=[{name:"grass",code:Lt,bump:2},{name:"soil",code:Ot,bump:7},{name:"rock",code:wt,bump:24,aoStrength:.4},{name:"moss",code:Gt,bump:6},{name:"pebble",code:Mt,bump:9},{name:"litter",code:zt,bump:5},{name:"snow",code:Vt,bump:3},{name:"rockFar",code:Dt,bump:22,aoRadius:4,aoStrength:.33},{name:"meadowFar",code:Nt,bump:2.2}];var Qr=`
 // 0 = lush, 1 = dry and golden. Broad drift across the mesa with patches a few strides wide.
 float meadowFamily(vec4 n1, vec4 n2, float patchNoise) { return clamp(0.5 + (n1.a - 0.5) * 1.5 + (n2.a - 0.5) * 1.2 + (patchNoise - 0.5) * 1.3, 0.0, 1.0); }
 // Low, dark, blue-green patches (clover and moss) scattered through the taller grass.
@@ -18557,8 +20478,8 @@ vec3 meadowTip(float fam, vec2 r) {
   vec3 c = mix(lush, olive, smoothstep(0.3, 0.56, fam + (r.x - 0.5) * 0.34));
   return mix(c, gold, smoothstep(0.6, 0.86, fam + (r.y - 0.5) * 0.4) * 0.8);
 }
-`;async function Ba(n,e,r){let _=await fetch(n,{signal:r});if(!_.ok)throw new Error(`${n} answered ${_.status}`);let l=_.body.pipeThrough(new DecompressionStream("gzip")),f=await new Response(l).arrayBuffer(),t=new Uint16Array(f),a=new Float32Array(t.length),d=(e.max-e.min)/65535;for(let v=0;v<t.length;v++)a[v]=e.min+t[v]*d;return a}function Ia(n,e){let r=new aa(n,e,e,he,ge);return r.minFilter=fe,r.magFilter=fe,r.generateMipmaps=!1,r.wrapS=r.wrapT=y_,r.needsUpdate=!0,r}var On=`
-${Ca}
+`;async function Wa(n,e,_){let r=await fetch(n,{signal:_});if(!r.ok)throw new Error(`${n} answered ${r.status}`);let l=r.body.pipeThrough(new DecompressionStream("gzip")),f=await new Response(l).arrayBuffer(),t=new Uint16Array(f),a=new Float32Array(t.length),d=(e.max-e.min)/65535;for(let v=0;v<t.length;v++)a[v]=e.min+t[v]*d;return a}function Ia(n,e){let _=new Ur(n,e,e,he,ge);return _.minFilter=ve,_.magFilter=ve,_.generateMipmaps=!1,_.wrapS=_.wrapT=F_,_.needsUpdate=!0,_}var On=`
+${Pa}
 void main() {
   outColor = vec4(pfbm(vUv, vec2(4.0), 6, 1.0), pfbm(vUv, vec2(4.0), 6, 7.0), pfbm(vUv, vec2(6.0), 5, 13.0), pfbm(vUv, vec2(3.0), 6, 23.0));
 }`;var Q=`
@@ -18566,8 +20487,8 @@ uniform sampler2D uHCore;
 uniform sampler2D uHRegion;
 uniform sampler2D uSCore;
 uniform sampler2D uSRegion;
-const float CORE_SIZE = ${Ge.coreSize.toFixed(1)};
-const float REGION_SIZE = ${Ge.regionSize.toFixed(1)};
+const float CORE_SIZE = ${Me.coreSize.toFixed(1)};
+const float REGION_SIZE = ${Me.regionSize.toFixed(1)};
 float coreWeight(vec2 xz) {
   vec2 e = abs(xz) / (CORE_SIZE * 0.5);
   return 1.0 - smoothstep(0.9, 0.985, max(e.x, e.y));
@@ -18590,7 +20511,7 @@ float terrainSunVis(vec3 p) {
   float pen = 0.35 + s.g * 0.012;        // penumbra widens with distance to the occluder
   return smoothstep(-pen, pen, p.y - (g + s.r));
 }
-`,Bt=`
+`,Ct=`
 ${Q}
 in vec4 iNode;
 uniform vec3 uLodCam;
@@ -18608,25 +20529,25 @@ void main() {
   h = terrainHeight(xz);
   vWorld = vec3(xz.x, h, xz.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
-}`,It=br.map((n,e)=>`#define L_${n.name.toUpperCase()} ${e.toFixed(1)}`).join(`
+}`,Pt=Or.map((n,e)=>`#define L_${n.name.toUpperCase()} ${e.toFixed(1)}`).join(`
 `),Ht=`
-${W}
+${H}
 ${K}
 ${Y}
-${Z}
+${X}
 ${Q}
-${ae}
+${te}
 uniform sampler2D uNCore;
 uniform sampler2D uNRegion;
 uniform sampler2DArray uAO;      // layer 0: core, layer 1: region (one sampler keeps us inside the unit limit)
 uniform sampler2DArray uTA;
 uniform sampler2DArray uTB;
-${It}
+${Pt}
 uniform sampler2D uNoise;
 uniform sampler2D uPathTex;
 uniform float uFrame;
 in vec3 vWorld;
-${Xr}
+${Qr}
 
 void layerAt(float layer, vec2 p, vec2 dpx, vec2 dpy, float s, out vec4 A, out vec4 B) {
   A = textureGrad(uTA, vec3(p / s, layer), dpx / s, dpy / s);
@@ -18815,7 +20736,7 @@ void main() {
   float ao = B.a * (0.25 + 0.75 * aoM) * (1.0 - 0.3 * saturate(curv * 1.5));
   // On a steep face one shadow-map texel spans many metres of height, so a shadow lying on
   // the ledge above would smear down the wall. Look the shadow up a texel out from the face.
-  float texel = mix(REGION_SIZE / ${Ge.regionRes.toFixed(1)}, CORE_SIZE / ${Ge.coreRes.toFixed(1)}, cw);
+  float texel = mix(REGION_SIZE / ${Me.regionRes.toFixed(1)}, CORE_SIZE / ${Me.coreRes.toFixed(1)}, cw);
   vec3 out_ = vec3(N.x, 0.0, N.z) * (1.5 * texel * smoothstep(0.3, 0.7, 1.0 - N.y) / max(length(N.xz), 1e-3));
   float vis = sunVisibility(vWorld + N * 0.35 + out_ + uSunDir * 0.25) * relief;
   vec3 col = shadeSurface(alb, rough, 0.0, Ns, V, vis, ao, 0.0);
@@ -18828,21 +20749,21 @@ void main() {
   }
   if (cw > 0.0) col += alb * lampLight(vWorld, Ns) * ao;
   gl_FragColor = vec4(col, 1.0);
-}`,Fr=class{static async loadData(e,r=()=>{}){let _=await(await fetch(new URL("scenes/vale-world.json",document.baseURI).href,{signal:e})).json();r("heights",.1);let[l,f]=await Promise.all([Ba(new URL("scenes/vale-core_h.bin",document.baseURI).href,_.core,e),Ba(new URL("scenes/vale-region_h.bin",document.baseURI).href,_.region,e)]);return r("maps",.5),{core:l,region:f,meta:_}}constructor(e,r,_,l){this.pipe=e,this.core=r,this.region=_,this.meta=l,this.coreRes=l.core.res,this.regionRes=l.region.res,this.coreSize=l.core.size,this.regionSize=l.region.size;let f=e.renderer;this.texHCore=Ia(r,this.coreRes),this.texHRegion=Ia(_,this.regionRes);let t=(v,o,p)=>{let s=o===xe,x=new ye(v,v,{depthBuffer:!1,type:o,format:p,generateMipmaps:s,minFilter:s?Ae:fe,magFilter:fe});return x.texture.anisotropy=s?8:1,x};this.nCore=t(this.coreRes,xe,Tr),this.nRegion=t(this.regionRes,xe,Tr),this.ao=new Wr(this.coreRes,this.coreRes,2,{depthBuffer:!1}),Object.assign(this.ao.texture,{format:he,type:xe,generateMipmaps:!0,minFilter:Ae,magFilter:fe,anisotropy:8}),this.sCore=t(this.coreRes,Ue,Xe),this.sRegion=t(this.regionRes,Ue,Xe);let a=new U({fragment:"NORMAL_BAKE",uniforms:{uH:{value:this.texHCore},uTexel:{value:this.coreSize/this.coreRes},uRes:{value:this.coreRes}}});a.render(f,this.nCore),a.uniforms.uH.value=this.texHRegion,a.uniforms.uTexel.value=this.regionSize/this.regionRes,a.uniforms.uRes.value=this.regionRes,a.render(f,this.nRegion),a.dispose(),this.noise=new ye(256,256,{depthBuffer:!1,generateMipmaps:!0,minFilter:Ae,magFilter:fe}),this.noise.texture.wrapS=this.noise.texture.wrapT=Ee;let d=new U({fragment:"NOISE_BAKE"});d.render(f,this.noise),d.dispose(),this.layers=e.baked.sets.terrain,this.shadowBake=new U({fragment:"SHADOW_BAKE",uniforms:{uH:{value:null},uHFar:{value:this.texHRegion},uSize:{value:1},uFarSize:{value:this.regionSize},uTexel:{value:1},uSunDir:{value:e.sky.sunDir},uSteps:{value:200}}}),this.aoBake=new U({fragment:"AO_BAKE",uniforms:{uH:{value:null},uSize:{value:1},uRadius:{value:1}}}),this._queue=[],this.queueBakes(),this.uniforms={uHCore:{value:this.texHCore},uHRegion:{value:this.texHRegion},uSCore:{value:this.sCore.texture},uSRegion:{value:this.sRegion.texture}},this.surfaceUniforms={uNCore:{value:this.nCore.texture},uNRegion:{value:this.nRegion.texture},uAO:{value:this.ao.texture},uTA:{value:this.layers.a},uTB:{value:this.layers.b},uNoise:{value:this.noise.texture},uPathTex:{value:null}},this.pathMask=new ye(2048,2048,{depthBuffer:!1,type:xe,format:Xe,generateMipmaps:!0,minFilter:Ae,magFilter:fe}),this.surfaceUniforms.uPathTex.value=this.pathMask.texture,e.terrainUniforms=this.uniforms,this._buildPyramid(),this._buildMesh()}bakePaths(e,r=[]){let _=[],l=[];for(let a of r)_.push(new $(a[0],a[1],a[2],a[3])),l.push(a[4]);for(let a of e)for(let d=0;d<a.length-1&&_.length<96;d++)_.push(new $(a[d][0],a[d][1],a[d+1][0],a[d+1][1]));let f=_.length;for(;_.length<96;)_.push(new $);for(;l.length<96;)l.push(0);let t=new U({fragment:"PATH_BAKE",uniforms:{uSeg:{value:_},uRad:{value:l},uCount:{value:f},uSize:{value:this.coreSize}}});t.render(this.pipe.renderer,this.pathMask),t.dispose(),this.pipe.renderer.setRenderTarget(null)}queueBakes(){this._queue.length=0;let e=256,r=(t,a)=>{for(let d=0;d<t;d+=e)for(let v=0;v<t;v+=e)this._queue.push(()=>a(v,d,e))},_=this.pipe.renderer,l=(t,a,d,v)=>(o,p,s)=>{let x=this.aoBake.uniforms;x.uH.value=a,x.uSize.value=d,x.uRadius.value=v,this.aoBake.renderRegion(_,this.ao,o,p,s,s,t)},f=(t,a,d,v,o)=>(p,s,x)=>{let m=this.shadowBake.uniforms;m.uH.value=a,m.uSize.value=d,m.uTexel.value=d/v,m.uSteps.value=o,this.shadowBake.renderRegion(_,t,p,s,x,x)};r(this.regionRes,l(1,this.texHRegion,this.regionSize,640)),r(this.coreRes,l(0,this.texHCore,this.coreSize,48)),r(this.regionRes,f(this.sRegion,this.texHRegion,this.regionSize,this.regionRes,150)),r(this.coreRes,f(this.sCore,this.texHCore,this.coreSize,this.coreRes,230)),this._queueTotal=this._queue.length}bakeStep(e=2){for(let r=0;r<e&&this._queue.length;r++)this._queue.shift()();return this._queue.length/this._queueTotal}heightAt(e,r){let _=(v,o,p)=>{let s=(e/p+.5)*o-.5,x=(r/p+.5)*o-.5,m=Math.max(0,Math.min(o-2,Math.floor(s))),c=Math.max(0,Math.min(o-2,Math.floor(x))),u=Math.max(0,Math.min(1,s-m)),i=Math.max(0,Math.min(1,x-c)),S=c*o+m;return(v[S]*(1-u)+v[S+1]*u)*(1-i)+(v[S+o]*(1-u)+v[S+o+1]*u)*i},l=Math.max(Math.abs(e),Math.abs(r))/(this.coreSize*.5),f=l<.9?0:_(this.region,this.regionRes,this.regionSize);if(l>=.985)return f;let t=_(this.core,this.coreRes,this.coreSize);if(l<=.9)return t;let a=(l-.9)/.085,d=1-a*a*(3-2*a);return f+(t-f)*d}_buildPyramid(){let e=this.regionRes,r=e/2,_=new Float32Array(r*r),l=new Float32Array(r*r);for(let f=0;f<r;f++)for(let t=0;t<r;t++){let a=this.region[2*f*e+2*t],d=this.region[2*f*e+2*t+1],v=this.region[(2*f+1)*e+2*t],o=this.region[(2*f+1)*e+2*t+1];_[f*r+t]=Math.min(a,d,v,o),l[f*r+t]=Math.max(a,d,v,o)}for(this.pyr=[{n:r,mn:_,mx:l}];r>1;){let f=r/2,t=new Float32Array(f*f),a=new Float32Array(f*f);for(let d=0;d<f;d++)for(let v=0;v<f;v++){let o=2*d*r+2*v;t[d*f+v]=Math.min(_[o],_[o+1],_[o+r],_[o+r+1]),a[d*f+v]=Math.max(l[o],l[o+1],l[o+r],l[o+r+1])}r=f,_=t,l=a,this.pyr.push({n:r,mn:_,mx:l})}this.levels=this.pyr.length,this.leaf=this.regionSize/this.pyr[0].n}_buildMesh(){let r=[],_=[];for(let t=0;t<=8;t++)for(let a=0;a<=8;a++)r.push(a,t,0);for(let t=0;t<8;t++)for(let a=0;a<8;a++){let d=t*9+a,v=d+1,o=d+8+1,p=o+1;(a+t)%2===0?_.push(d,o,v,v,o,p):_.push(d,o,p,d,p,v)}let l=new pe;l.setAttribute("position",new H(r,3)),l.setIndex(_),this.maxNodes=4096,this.nodeData=new Float32Array(this.maxNodes*4),this.nodeAttr=new re(this.nodeData,4),this.nodeAttr.setUsage(Je),l.setAttribute("iNode",this.nodeAttr),l.instanceCount=0;let f=this.pipe.globals;this.lodUniforms={uLodCam:{value:new V},uLodBase:{value:64}},this.material=new k({vertexShader:Bt,fragmentShader:Ht,defines:{...this.pipe.depthDefines,SOFT_SHADOWS:1},uniforms:{...this.pipe.lit(),...this.surfaceUniforms,...this.lodUniforms}}),this.material=this.pipe.surface("TERRAIN",this.material),this.mesh=new P(l,this.material),this.mesh.frustumCulled=!1,this.mesh.matrixAutoUpdate=!1,this.geometry=l,this.lodScale=2}select(e){let r=Pt.setFromMatrixPosition(e.matrixWorld);Ha.multiplyMatrices(e.projectionMatrix,e.matrixWorldInverse),Pa.setFromProjectionMatrix(Ha,e.coordinateSystem,e.reversedDepth);let _=64*this.lodScale;this.lodUniforms.uLodCam.value.copy(r),this.lodUniforms.uLodBase.value=_;let l=this.regionSize/2,f=this.leaf,t=this.pyr,a=this.nodeData,d=this.maxNodes,v=0,o=(m,c,u,i)=>{if(v>=d)return;let S=v*4;a[S]=m,a[S+1]=c,a[S+2]=u,a[S+3]=i,v++},p=(m,c,u,i,S,T)=>{let h=Math.max(m-r.x,0,r.x-m-u),g=Math.max(i-r.y,0,r.y-S),R=Math.max(c-r.z,0,r.z-c-u);return h*h+g*g+R*R<=T*T},s=(m,c,u)=>{let i=t[m],S=f*(1<<m),T=-l+c*S,h=-l+u*S,g=i.mn[u*i.n+c]-4,R=i.mx[u*i.n+c]+4;if(!p(T,h,S,g,R,_*(1<<m)))return!1;if(G_.min.set(T,g,h),G_.max.set(T+S,R,h+S),!Pa.intersectsBox(G_))return!0;let b=S/2;if(m===0||!p(T,h,S,g,R,_*(1<<m-1)))o(T,h,b,m),o(T+b,h,b,m),o(T,h+b,b,m),o(T+b,h+b,b,m);else for(let y=0;y<4;y++){let E=2*c+(y&1),F=2*u+(y>>1);s(m-1,E,F)||o(T+(y&1)*b,h+(y>>1)*b,b,m)}return!0},x=this.levels-1;if(!s(x,0,0)){let m=this.regionSize/2;o(-m,-m,m,x),o(0,-m,m,x),o(-m,0,m,x),o(0,0,m,x)}this.geometry.instanceCount=v,this.nodeAttr.clearUpdateRanges(),this.nodeAttr.addUpdateRange(0,v*4),this.nodeAttr.needsUpdate=!0,this.nodeCount=v}},Pt=new V,Ha=new le,Pa=new ta,G_=new lr;var Ut=`
+}`,Gr=class{static async loadData(e,_=()=>{}){let r=await(await fetch(new URL("scenes/vale-world.json",document.baseURI).href,{signal:e})).json();_("heights",.1);let[l,f]=await Promise.all([Wa(new URL("scenes/vale-core_h.bin",document.baseURI).href,r.core,e),Wa(new URL("scenes/vale-region_h.bin",document.baseURI).href,r.region,e)]);return _("maps",.5),{core:l,region:f,meta:r}}constructor(e,_,r,l){this.pipe=e,this.core=_,this.region=r,this.meta=l,this.coreRes=l.core.res,this.regionRes=l.region.res,this.coreSize=l.core.size,this.regionSize=l.region.size;let f=e.renderer;this.texHCore=Ia(_,this.coreRes),this.texHRegion=Ia(r,this.regionRes);let t=(v,p,o)=>{let s=p===xe,x=new ye(v,v,{depthBuffer:!1,type:p,format:o,generateMipmaps:s,minFilter:s?Ee:ve,magFilter:ve});return x.texture.anisotropy=s?8:1,x};this.nCore=t(this.coreRes,xe,Ar),this.nRegion=t(this.regionRes,xe,Ar),this.ao=new Br(this.coreRes,this.coreRes,2,{depthBuffer:!1}),Object.assign(this.ao.texture,{format:he,type:xe,generateMipmaps:!0,minFilter:Ee,magFilter:ve,anisotropy:8}),this.sCore=t(this.coreRes,Ue,Ze),this.sRegion=t(this.regionRes,Ue,Ze);let a=new U({fragment:"NORMAL_BAKE",uniforms:{uH:{value:this.texHCore},uTexel:{value:this.coreSize/this.coreRes},uRes:{value:this.coreRes}}});a.render(f,this.nCore),a.uniforms.uH.value=this.texHRegion,a.uniforms.uTexel.value=this.regionSize/this.regionRes,a.uniforms.uRes.value=this.regionRes,a.render(f,this.nRegion),a.dispose(),this.noise=new ye(256,256,{depthBuffer:!1,generateMipmaps:!0,minFilter:Ee,magFilter:ve}),this.noise.texture.wrapS=this.noise.texture.wrapT=Ae;let d=new U({fragment:"NOISE_BAKE"});d.render(f,this.noise),d.dispose(),this.layers=e.baked.sets.terrain,this.shadowBake=new U({fragment:"SHADOW_BAKE",uniforms:{uH:{value:null},uHFar:{value:this.texHRegion},uSize:{value:1},uFarSize:{value:this.regionSize},uTexel:{value:1},uSunDir:{value:e.sky.sunDir},uSteps:{value:200}}}),this.aoBake=new U({fragment:"AO_BAKE",uniforms:{uH:{value:null},uSize:{value:1},uRadius:{value:1}}}),this._queue=[],this.queueBakes(),this.uniforms={uHCore:{value:this.texHCore},uHRegion:{value:this.texHRegion},uSCore:{value:this.sCore.texture},uSRegion:{value:this.sRegion.texture}},this.surfaceUniforms={uNCore:{value:this.nCore.texture},uNRegion:{value:this.nRegion.texture},uAO:{value:this.ao.texture},uTA:{value:this.layers.a},uTB:{value:this.layers.b},uNoise:{value:this.noise.texture},uPathTex:{value:null}},this.pathMask=new ye(2048,2048,{depthBuffer:!1,type:xe,format:Ze,generateMipmaps:!0,minFilter:Ee,magFilter:ve}),this.surfaceUniforms.uPathTex.value=this.pathMask.texture,e.terrainUniforms=this.uniforms,this._buildPyramid(),this._buildMesh()}bakePaths(e,_=[]){let r=[],l=[];for(let a of _)r.push(new $(a[0],a[1],a[2],a[3])),l.push(a[4]);for(let a of e)for(let d=0;d<a.length-1&&r.length<96;d++)r.push(new $(a[d][0],a[d][1],a[d+1][0],a[d+1][1]));let f=r.length;for(;r.length<96;)r.push(new $);for(;l.length<96;)l.push(0);let t=new U({fragment:"PATH_BAKE",uniforms:{uSeg:{value:r},uRad:{value:l},uCount:{value:f},uSize:{value:this.coreSize}}});t.render(this.pipe.renderer,this.pathMask),t.dispose(),this.pipe.renderer.setRenderTarget(null)}queueBakes(){this._queue.length=0;let e=256,_=(t,a)=>{for(let d=0;d<t;d+=e)for(let v=0;v<t;v+=e)this._queue.push(()=>a(v,d,e))},r=this.pipe.renderer,l=(t,a,d,v)=>(p,o,s)=>{let x=this.aoBake.uniforms;x.uH.value=a,x.uSize.value=d,x.uRadius.value=v,this.aoBake.renderRegion(r,this.ao,p,o,s,s,t)},f=(t,a,d,v,p)=>(o,s,x)=>{let m=this.shadowBake.uniforms;m.uH.value=a,m.uSize.value=d,m.uTexel.value=d/v,m.uSteps.value=p,this.shadowBake.renderRegion(r,t,o,s,x,x)};_(this.regionRes,l(1,this.texHRegion,this.regionSize,640)),_(this.coreRes,l(0,this.texHCore,this.coreSize,48)),_(this.regionRes,f(this.sRegion,this.texHRegion,this.regionSize,this.regionRes,150)),_(this.coreRes,f(this.sCore,this.texHCore,this.coreSize,this.coreRes,230)),this._queueTotal=this._queue.length}bakeStep(e=2){for(let _=0;_<e&&this._queue.length;_++)this._queue.shift()();return this._queue.length/this._queueTotal}heightAt(e,_){let r=(v,p,o)=>{let s=(e/o+.5)*p-.5,x=(_/o+.5)*p-.5,m=Math.max(0,Math.min(p-2,Math.floor(s))),c=Math.max(0,Math.min(p-2,Math.floor(x))),u=Math.max(0,Math.min(1,s-m)),i=Math.max(0,Math.min(1,x-c)),S=c*p+m;return(v[S]*(1-u)+v[S+1]*u)*(1-i)+(v[S+p]*(1-u)+v[S+p+1]*u)*i},l=Math.max(Math.abs(e),Math.abs(_))/(this.coreSize*.5),f=l<.9?0:r(this.region,this.regionRes,this.regionSize);if(l>=.985)return f;let t=r(this.core,this.coreRes,this.coreSize);if(l<=.9)return t;let a=(l-.9)/.085,d=1-a*a*(3-2*a);return f+(t-f)*d}_buildPyramid(){let e=this.regionRes,_=e/2,r=new Float32Array(_*_),l=new Float32Array(_*_);for(let f=0;f<_;f++)for(let t=0;t<_;t++){let a=this.region[2*f*e+2*t],d=this.region[2*f*e+2*t+1],v=this.region[(2*f+1)*e+2*t],p=this.region[(2*f+1)*e+2*t+1];r[f*_+t]=Math.min(a,d,v,p),l[f*_+t]=Math.max(a,d,v,p)}for(this.pyr=[{n:_,mn:r,mx:l}];_>1;){let f=_/2,t=new Float32Array(f*f),a=new Float32Array(f*f);for(let d=0;d<f;d++)for(let v=0;v<f;v++){let p=2*d*_+2*v;t[d*f+v]=Math.min(r[p],r[p+1],r[p+_],r[p+_+1]),a[d*f+v]=Math.max(l[p],l[p+1],l[p+_],l[p+_+1])}_=f,r=t,l=a,this.pyr.push({n:_,mn:r,mx:l})}this.levels=this.pyr.length,this.leaf=this.regionSize/this.pyr[0].n}_buildMesh(){let _=[],r=[];for(let t=0;t<=8;t++)for(let a=0;a<=8;a++)_.push(a,t,0);for(let t=0;t<8;t++)for(let a=0;a<8;a++){let d=t*9+a,v=d+1,p=d+8+1,o=p+1;(a+t)%2===0?r.push(d,p,v,v,p,o):r.push(d,p,o,d,o,v)}let l=new me;l.setAttribute("position",new I(_,3)),l.setIndex(r),this.maxNodes=4096,this.nodeData=new Float32Array(this.maxNodes*4),this.nodeAttr=new re(this.nodeData,4),this.nodeAttr.setUsage(Je),l.setAttribute("iNode",this.nodeAttr),l.instanceCount=0;let f=this.pipe.globals;this.lodUniforms={uLodCam:{value:new V},uLodBase:{value:64}},this.material=new k({vertexShader:Ct,fragmentShader:Ht,defines:{...this.pipe.depthDefines,SOFT_SHADOWS:1},uniforms:{...this.pipe.lit(),...this.surfaceUniforms,...this.lodUniforms}}),this.material=this.pipe.surface("TERRAIN",this.material),this.mesh=new B(l,this.material),this.mesh.frustumCulled=!1,this.mesh.matrixAutoUpdate=!1,this.geometry=l,this.lodScale=2}select(e){let _=Wt.setFromMatrixPosition(e.matrixWorld);Ba.multiplyMatrices(e.projectionMatrix,e.matrixWorldInverse),Ua.setFromProjectionMatrix(Ba,e.coordinateSystem,e.reversedDepth);let r=64*this.lodScale;this.lodUniforms.uLodCam.value.copy(_),this.lodUniforms.uLodBase.value=r;let l=this.regionSize/2,f=this.leaf,t=this.pyr,a=this.nodeData,d=this.maxNodes,v=0,p=(m,c,u,i)=>{if(v>=d)return;let S=v*4;a[S]=m,a[S+1]=c,a[S+2]=u,a[S+3]=i,v++},o=(m,c,u,i,S,T)=>{let h=Math.max(m-_.x,0,_.x-m-u),g=Math.max(i-_.y,0,_.y-S),R=Math.max(c-_.z,0,_.z-c-u);return h*h+g*g+R*R<=T*T},s=(m,c,u)=>{let i=t[m],S=f*(1<<m),T=-l+c*S,h=-l+u*S,g=i.mn[u*i.n+c]-4,R=i.mx[u*i.n+c]+4;if(!o(T,h,S,g,R,r*(1<<m)))return!1;if(V_.min.set(T,g,h),V_.max.set(T+S,R,h+S),!Ua.intersectsBox(V_))return!0;let F=S/2;if(m===0||!o(T,h,S,g,R,r*(1<<m-1)))p(T,h,F,m),p(T+F,h,F,m),p(T,h+F,F,m),p(T+F,h+F,F,m);else for(let y=0;y<4;y++){let E=2*c+(y&1),b=2*u+(y>>1);s(m-1,E,b)||p(T+(y&1)*F,h+(y>>1)*F,F,m)}return!0},x=this.levels-1;if(!s(x,0,0)){let m=this.regionSize/2;p(-m,-m,m,x),p(0,-m,m,x),p(-m,0,m,x),p(0,0,m,x)}this.geometry.instanceCount=v,this.nodeAttr.clearUpdateRanges(),this.nodeAttr.addUpdateRange(0,v*4),this.nodeAttr.needsUpdate=!0,this.nodeCount=v}},Wt=new V,Ba=new _e,Ua=new la,V_=new nr;var It=`
 out vec3 vWorld;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vWorld = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
-}`,kt=`
-${W}
+}`,Bt=`
+${H}
 ${K}
-${Ne}
+${De}
 ${Y}
-${Z}
-${yr}
+${X}
+${Lr}
 ${Q}
-${ae}
+${te}
 uniform sampler2D uOpaque;
 uniform sampler2D uLinDepth;
 uniform sampler2D uWaves;
@@ -18933,19 +20854,19 @@ void main() {
   float foamN = texture(uWaves, vWorld.xz / 3.1 + uTime * 0.02).a;
   col = mix(col, light * 0.55, shore * smoothstep(0.45, 0.75, foamN + shore * 0.35) * 0.8);
   gl_FragColor = vec4(col, 1.0);
-}`,Jr=class{constructor(e,r){this.pipe=e;let _=e.renderer,l=e.globals,f=new ye(512,512,{depthBuffer:!1,generateMipmaps:!0,minFilter:Ae,magFilter:fe});f.texture.wrapS=f.texture.wrapT=Ee,f.texture.anisotropy=8;let t=new U({fragment:"WAVE_BAKE"});t.render(_,f),t.dispose(),this.waves=f,this.uniforms={uWaves:{value:f.texture},...e.sceneUniforms},this.material=new k({vertexShader:Ut,fragmentShader:kt,defines:e.depthDefines,uniforms:{...this.uniforms,...e.lit(),...e.fog.uniforms}}),this.material=e.surface("WATER",this.material),this.group=new ee;let a=new P(new Ir(12e4,12e4).rotateX(-Math.PI/2),this.material);a.position.y=Ge.waterLevel,a.frustumCulled=!1,this.group.add(a);for(let d of De){let v=new P(new Br(d.r+10,40).rotateX(-Math.PI/2),this.material);v.position.set(d.x,d.level,d.z),this.group.add(v)}this.group.updateMatrixWorld(!0)}};var Kt=`
+}`,e_=class{constructor(e,_){this.pipe=e;let r=e.renderer,l=e.globals,f=new ye(512,512,{depthBuffer:!1,generateMipmaps:!0,minFilter:Ee,magFilter:ve});f.texture.wrapS=f.texture.wrapT=Ae,f.texture.anisotropy=8;let t=new U({fragment:"WAVE_BAKE"});t.render(r,f),t.dispose(),this.waves=f,this.uniforms={uWaves:{value:f.texture},...e.sceneUniforms},this.material=new k({vertexShader:It,fragmentShader:Bt,defines:e.depthDefines,uniforms:{...this.uniforms,...e.lit(),...e.fog.uniforms}}),this.material=e.surface("WATER",this.material),this.group=new ee;let a=new B(new Kr(12e4,12e4).rotateX(-Math.PI/2),this.material);a.position.y=Me.waterLevel,a.frustumCulled=!1,this.group.add(a);for(let d of Ne){let v=new B(new kr(d.r+10,40).rotateX(-Math.PI/2),this.material);v.position.set(d.x,d.level,d.z),this.group.add(v)}this.group.updateMatrixWorld(!0)}};var Ut=`
 in vec3 aInfo;      // x: across (-1..1), y: distance along the fall (m), z: total length (m)
 out vec3 vWorld; out vec3 vInfo;
 void main() {
   vWorld = position; vInfo = aInfo;
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
-}`,qt=`
-${W}
+}`,kt=`
+${H}
 ${K}
 ${Y}
-${Z}
+${X}
 ${Q}
-${ae}
+${te}
 uniform sampler2D uNoise;
 uniform sampler2D uLinDepth;
 uniform vec2 uResolution;
@@ -18982,7 +20903,7 @@ void main() {
   float white = smoothstep(0.42, 0.8, n * 0.55 + strands * 0.35 + fine * 0.3);
   vec3 col = mix(vec3(0.5, 0.64, 0.7), vec3(1.0), white) * light;
   gl_FragColor = vec4(col, alpha);
-}`,Yt=`
+}`,Kt=`
 in vec4 iPos;      // xyz: emitter, w: size
 in vec4 iParam;    // x: phase, y: rise speed, z: drift, w: lifetime
 uniform float uTime;
@@ -19002,13 +20923,13 @@ void main() {
   vWorld = c + (right * q.x + up * q.y) * size;
   vUv = position.xy * 0.5 + 0.5;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
-}`,jt=`
-${W}
+}`,qt=`
+${H}
 ${K}
 ${Y}
-${Z}
+${X}
 ${Q}
-${ae}
+${te}
 uniform sampler2D uNoise;
 uniform sampler2D uLinDepth;
 uniform vec2 uResolution;
@@ -19028,14 +20949,14 @@ void main() {
   float back = pow(saturate(dot(-V, uSunDir)), 2.0);
   vec3 light = uSunColor * 0.3183 * vis * (0.5 + 2.2 * back) + shIrradiance(vec3(0.0, 1.0, 0.0));
   gl_FragColor = vec4(vec3(0.74, 0.77, 0.8) * light, a);
-}`,Qr=class{constructor(e,r,_){this.pipe=e,this.terrain=r;let l=e.depthDefines,f={...e.lit(),...e.sceneUniforms,uNoise:r.surfaceUniforms.uNoise};this.fallMat=new k({vertexShader:Kt,fragmentShader:qt,uniforms:f,defines:l,transparent:!0,depthWrite:!1,side:ce}),this.wind=new V(.9,0,.4),this.mistMat=new k({vertexShader:Yt,fragmentShader:jt,uniforms:{...f,uWind:{value:this.wind}},defines:l,transparent:!0,depthWrite:!1}),this.fallMat=e.surface("FALL",this.fallMat),this.mistMat=e.surface("MIST",this.mistMat),this.group=new ee,this.falls=[];let t=[],a=[],d=[],v=[],o=_e(31337),p=(S,T,h,g,R,b,y=2.6)=>{let E=r,F=[],O=0,L=0,M=null,w=null;for(let I=0;I<400;I++){let J=S+h*O,se=T+g*O,Re=E.heightAt(J,se),oe=O/y,Se=Math.max(b-4.905*oe*oe,Re+.25),Te=[J,Se,se];if(M&&(L+=Math.hypot(Te[0]-M[0],Te[1]-M[1],Te[2]-M[2])),F.push({p:Te,len:L}),M=Te,Se<=.4||I>6&&Re>Se-.3&&Re<3){w=Te;break}if(I>10&&Se<=Re+.3&&E.heightAt(J+h*4,se+g*4)>Re-1.2){w=Te;break}O+=Se>Re+1?.35:1.2}if(F.length<4||L<12)return null;let G=t.length/3,z=-g,D=h;for(let{p:I,len:J}of F){let se=R*(.5+.12*Math.min(1,J/30));t.push(I[0]-z*se+h*.4,I[1],I[2]-D*se+g*.4,I[0]+z*se+h*.4,I[1],I[2]+D*se+g*.4),a.push(-1,J,L,1,J,L)}for(let I=0;I<F.length-1;I++){let J=G+I*2;d.push(J,J+1,J+2,J+1,J+3,J+2)}let B=w??F[F.length-1].p,N=b-B[1],C=Math.min(44,Math.round(10+N/5));for(let I=0;I<C;I++)v.push([B[0]+(o()-.5)*R*1.6,B[1]+1+o()*3,B[2]+(o()-.5)*R*1.6,R*(1.3+o()*1.5)+N*.03,o(),.9+o()*1.6,.4+o(),7+o()*6]);let X=F[Math.floor(F.length*.55)].p;for(let I=0;I<5;I++)v.push([X[0]+h*2,X[1]-o()*N*.25,X[2]+g*2,R*(1+o()),o(),-1.5-o()*2,.6+o(),6+o()*5]);return this.falls.push({top:[S,b,T],end:B,width:R,drop:N}),B};for(let S of De){let[T,h]=S.out,g=S.r;for(;g<170&&r.heightAt(S.x+T*g,S.z+h*g)>S.level-2.2;)g+=1;p(S.x+T*(g-1.5),S.z+h*(g-1.5),T,h,13,S.level-.5);for(let R of[-1,1])p(S.x+T*(g-1.5)-h*R*15,S.z+h*(g-1.5)+T*R*15,T,h,4.5,S.level-1.2,2)}for(let S of _){if(S.pinnacle||S.r<140||Math.max(Math.abs(S.x),Math.abs(S.z))<1050)continue;let T=er(Math.round(S.x),Math.round(S.z),55),h=Math.abs(S.z-qe(S.x));if(T>(h<1400?.7:.35))continue;let g=Math.sign(qe(S.x)-S.z)||1,R=(T*9.7%1-.5)*1.6,b=Math.sin(R),y=Math.cos(R)*g,E=S.r*.5,F=r.heightAt(S.x+b*E,S.z+y*E);for(;E<S.r*1.5&&r.heightAt(S.x+b*E,S.z+y*E)>F-6;)F=Math.min(F,r.heightAt(S.x+b*E,S.z+y*E)+.1),E+=1.5;p(S.x+b*(E-2),S.z+y*(E-2),b,y,9+T*8,F-1.5,3.2)}let s=new Me;s.setAttribute("position",new H(t,3)),s.setAttribute("aInfo",new H(a,3)),s.setIndex(d);let x=new P(s,this.fallMat);x.frustumCulled=!1,x.renderOrder=2,this.group.add(x);let m=new pe;m.setAttribute("position",new H([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3)),m.setIndex([0,1,2,0,2,3]);let c=new Float32Array(v.length*4),u=new Float32Array(v.length*4);v.forEach((S,T)=>{c.set(S.slice(0,4),T*4),u.set(S.slice(4),T*4)}),m.setAttribute("iPos",new re(c,4)),m.setAttribute("iParam",new re(u,4)),m.instanceCount=v.length;let i=new P(m,this.mistMat);i.frustumCulled=!1,i.renderOrder=3,this.group.add(i),this.mistCount=v.length}};var $t=`
+}`,r_=class{constructor(e,_,r){this.pipe=e,this.terrain=_;let l=e.depthDefines,f={...e.lit(),...e.sceneUniforms,uNoise:_.surfaceUniforms.uNoise};this.fallMat=new k({vertexShader:Ut,fragmentShader:kt,uniforms:f,defines:l,transparent:!0,depthWrite:!1,side:ce}),this.wind=new V(.9,0,.4),this.mistMat=new k({vertexShader:Kt,fragmentShader:qt,uniforms:{...f,uWind:{value:this.wind}},defines:l,transparent:!0,depthWrite:!1}),this.fallMat=e.surface("FALL",this.fallMat),this.mistMat=e.surface("MIST",this.mistMat),this.group=new ee,this.falls=[];let t=[],a=[],d=[],v=[],p=ae(31337),o=(S,T,h,g,R,F,y=2.6)=>{let E=_,b=[],L=0,G=0,O=null,w=null;for(let W=0;W<400;W++){let J=S+h*L,se=T+g*L,Re=E.heightAt(J,se),oe=L/y,Se=Math.max(F-4.905*oe*oe,Re+.25),Te=[J,Se,se];if(O&&(G+=Math.hypot(Te[0]-O[0],Te[1]-O[1],Te[2]-O[2])),b.push({p:Te,len:G}),O=Te,Se<=.4||W>6&&Re>Se-.3&&Re<3){w=Te;break}if(W>10&&Se<=Re+.3&&E.heightAt(J+h*4,se+g*4)>Re-1.2){w=Te;break}L+=Se>Re+1?.35:1.2}if(b.length<4||G<12)return null;let M=t.length/3,z=-g,N=h;for(let{p:W,len:J}of b){let se=R*(.5+.12*Math.min(1,J/30));t.push(W[0]-z*se+h*.4,W[1],W[2]-N*se+g*.4,W[0]+z*se+h*.4,W[1],W[2]+N*se+g*.4),a.push(-1,J,G,1,J,G)}for(let W=0;W<b.length-1;W++){let J=M+W*2;d.push(J,J+1,J+2,J+1,J+3,J+2)}let C=w??b[b.length-1].p,D=F-C[1],P=Math.min(44,Math.round(10+D/5));for(let W=0;W<P;W++)v.push([C[0]+(p()-.5)*R*1.6,C[1]+1+p()*3,C[2]+(p()-.5)*R*1.6,R*(1.3+p()*1.5)+D*.03,p(),.9+p()*1.6,.4+p(),7+p()*6]);let Z=b[Math.floor(b.length*.55)].p;for(let W=0;W<5;W++)v.push([Z[0]+h*2,Z[1]-p()*D*.25,Z[2]+g*2,R*(1+p()),p(),-1.5-p()*2,.6+p(),6+p()*5]);return this.falls.push({top:[S,F,T],end:C,width:R,drop:D}),C};for(let S of Ne){let[T,h]=S.out,g=S.r;for(;g<170&&_.heightAt(S.x+T*g,S.z+h*g)>S.level-2.2;)g+=1;o(S.x+T*(g-1.5),S.z+h*(g-1.5),T,h,13,S.level-.5);for(let R of[-1,1])o(S.x+T*(g-1.5)-h*R*15,S.z+h*(g-1.5)+T*R*15,T,h,4.5,S.level-1.2,2)}for(let S of r){if(S.pinnacle||S.r<140||Math.max(Math.abs(S.x),Math.abs(S.z))<1050)continue;let T=rr(Math.round(S.x),Math.round(S.z),55),h=Math.abs(S.z-qe(S.x));if(T>(h<1400?.7:.35))continue;let g=Math.sign(qe(S.x)-S.z)||1,R=(T*9.7%1-.5)*1.6,F=Math.sin(R),y=Math.cos(R)*g,E=S.r*.5,b=_.heightAt(S.x+F*E,S.z+y*E);for(;E<S.r*1.5&&_.heightAt(S.x+F*E,S.z+y*E)>b-6;)b=Math.min(b,_.heightAt(S.x+F*E,S.z+y*E)+.1),E+=1.5;o(S.x+F*(E-2),S.z+y*(E-2),F,y,9+T*8,b-1.5,3.2)}let s=new Ge;s.setAttribute("position",new I(t,3)),s.setAttribute("aInfo",new I(a,3)),s.setIndex(d);let x=new B(s,this.fallMat);x.frustumCulled=!1,x.renderOrder=2,this.group.add(x);let m=new me;m.setAttribute("position",new I([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3)),m.setIndex([0,1,2,0,2,3]);let c=new Float32Array(v.length*4),u=new Float32Array(v.length*4);v.forEach((S,T)=>{c.set(S.slice(0,4),T*4),u.set(S.slice(4),T*4)}),m.setAttribute("iPos",new re(c,4)),m.setAttribute("iParam",new re(u,4)),m.instanceCount=v.length;let i=new B(m,this.mistMat);i.frustumCulled=!1,i.renderOrder=3,this.group.add(i),this.mistCount=v.length}};var Yt=`
 out vec3 vWorld;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vWorld = w.xyz;
   gl_Position = projectionMatrix * viewMatrix * w;
-}`,Zt=`
-${W}
+}`,jt=`
+${H}
 ${K}
 ${Y}
 uniform sampler2D uOpaque;
@@ -19102,16 +21023,16 @@ void main() {
   // Never take more away than the floor has.
   vec3 base = textureLod(uOpaque, suv, 0.0).rgb;
   gl_FragColor = vec4(max(add, -0.85 * base), 0.0);
-}`,e_=class{constructor(e,r,_){this.group=new ee;let l=new k({vertexShader:$t,fragmentShader:Zt,uniforms:{...e.sceneUniforms,...e.sky.uniforms,uFrame:e.globals.uFrame,uPlazas:_},transparent:!0,depthWrite:!1,blending:Dr,blendEquation:Cr,blendSrc:tr,blendDst:tr}),f=e.surface("GLOSS",l);for(let t of r){let a=t.r?new Br(t.r,48,t.half?-Math.PI/2:0,t.half?Math.PI:Math.PI*2):new Ir(t.w,t.d);a.rotateX(-Math.PI/2);let d=new P(a,f);d.position.set(t.x,t.y+.012,t.z),d.matrixAutoUpdate=!1,d.updateMatrix(),this.group.add(d)}this.group.updateMatrixWorld(!0)}};var Xt=`
-${W}
+}`,__=class{constructor(e,_,r){this.group=new ee;let l=new k({vertexShader:Yt,fragmentShader:jt,uniforms:{...e.sceneUniforms,...e.sky.uniforms,uFrame:e.globals.uFrame,uPlazas:r},transparent:!0,depthWrite:!1,blending:Wr,blendEquation:Ir,blendSrc:lr,blendDst:lr}),f=e.surface("GLOSS",l);for(let t of _){let a=t.r?new kr(t.r,48,t.half?-Math.PI/2:0,t.half?Math.PI:Math.PI*2):new Kr(t.w,t.d);a.rotateX(-Math.PI/2);let d=new B(a,f);d.position.set(t.x,t.y+.012,t.z),d.matrixAutoUpdate=!1,d.updateMatrix(),this.group.add(d)}this.group.updateMatrixWorld(!0)}};var _d=`
+${H}
 ${K}
-${Ne}
+${De}
 ${Y}
-${Z}
-${Ar}
-${yr}
+${X}
+${wr}
+${Lr}
 ${Q}
-${ae}
+${te}
 uniform sampler2D uDepth;
 uniform sampler3D uNoise3;
 uniform float uTime;
@@ -19170,8 +21091,8 @@ void main() {
     T *= e;
   }
   outColor = vec4(L, T);
-}`,r_=class{constructor(e){this.pipe=e,this.maxDist=1400,this.enabled=!0;let r=e.globals;this.pass=new U({fragment:Xt,defines:e.depthDefines,uniforms:{...e.lit(),...e.camUniforms,...e.fog.uniforms,uDepth:{value:null},uNoise3:{value:e.sky.noiseDetail.texture},uMaxDist:{value:this.maxDist},uWindDir:{value:new V(.9,.05,.4)},uTime:r.uTime,uFrame:r.uFrame}})}setSize(e,r){this.target?.dispose(),this.target=me(Math.max(2,Math.ceil(e/4)),Math.max(2,Math.ceil(r/4)))}render(e,r){return this.pass.uniforms.uDepth.value=r,this.pass.uniforms.uMaxDist.value=this.maxDist,this.pass.render(e,this.target),this.target.texture}};var Jt=`
-${W}
+}`,ur=class{constructor(e){this.pipe=e,this.maxDist=1400,this.enabled=!0;let _=e.globals;this.pass=new U({fragment:"VOL",defines:e.depthDefines,uniforms:{...e.lit(),...e.camUniforms,...e.fog.uniforms,uDepth:{value:null},uNoise3:{value:e.sky.noiseDetail.texture},uMaxDist:{value:this.maxDist},uWindDir:{value:new V(.9,.05,.4)},uTime:_.uTime,uFrame:_.uFrame}})}setSize(e,_){this.target?.dispose(),this.target=de(Math.max(2,Math.ceil(e/4)),Math.max(2,Math.ceil(_/4)))}render(e,_){return this.pass.uniforms.uDepth.value=_,this.pass.uniforms.uMaxDist.value=this.maxDist,this.pass.render(e,this.target),this.target.texture}};var $t=`
+${H}
 ${K}
 ${Y}
 uniform mat4 uProjInv;
@@ -19192,7 +21113,7 @@ void main() {
   float au = 0.42 * exp(-ang * 30.0) + 0.075 * exp(-ang * 8.0) + 0.013 * exp(-ang * 2.6);
   col += uSunColor * au * mix(0.3, 1.0, s.a) * smoothstep(-0.03, 0.01, rd.y);
   outColor = vec4(col, 1.0);
-}`,Qt=`
+}`,Xt=`
 uniform float uSaturation;
 uniform float uContrast;
 vec3 agxDefaultContrastApprox(vec3 x) {
@@ -19214,9 +21135,9 @@ vec3 agx(vec3 c) {
   // Split tone: shadows lean cool, highlights lean warm, as in evening light.
   float lt = luma(c);
   return c * mix(vec3(0.9, 0.97, 1.09), vec3(1.04, 1.0, 0.95), smoothstep(0.04, 0.55, lt));
-}`,el=`
-${W}
-${Qt}
+}`,Zt=`
+${H}
+${Xt}
 uniform sampler2D uColor;
 uniform sampler2D uBloom;
 uniform float uBloomStrength;
@@ -19249,7 +21170,7 @@ void main() {
   c = linearToSrgb(saturate(c));
   c += (ign(gl_FragCoord.xy) - 0.5) / 255.0;
   outColor = vec4(c, 1.0);
-}`,rl=`
+}`,Jt=`
 uniform sampler2D uDepth;
 uniform mat4 uProjInv;
 void main() {
@@ -19261,22 +21182,22 @@ void main() {
   vec4 v = uProjInv * vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
   outColor = vec4(d >= 1.0 ? 1.0e6 : -v.z / v.w);
 #endif
-}`,_l=`
+}`,Qt=`
 uniform sampler2D uTex;
-void main() { outColor = texture(uTex, vUv); }`,mr=class{constructor(e,r={}){let _=new fa({canvas:e,antialias:!1,alpha:!1,depth:!1,stencil:!1,powerPreference:"high-performance",reversedDepthBuffer:!0});_.outputColorSpace=j_,_.toneMapping=Y_,_.autoClear=!1,_.info.autoReset=!1,_.setPixelRatio(1),this.renderer=_,this.reversed=_.capabilities.reversedDepthBuffer===!0,this.depthDefines=this.reversed?{REVERSED_DEPTH:1}:{},this.scene=new be,this.sceneT=new be,this.scene.matrixWorldAutoUpdate=!1,this.sceneT.matrixWorldAutoUpdate=!1,this.camera=new nr(55,16/9,.3,12e4),this.renderScale=r.renderScale??1,this.exposure=.29,this.bloomStrength=.1,this.time=0,this.onBeforeScene=[],this.sky=new vr(_,r.sky),this.globals={uTime:{value:0},uFrame:{value:0},uSunDir:{value:this.sky.sunDir},uSunColor:{value:this.sky.sunColor},uSH:{value:this.sky.sh},uBounce:{value:.07},uLamps:{value:Array.from({length:8},()=>new $)},...this.sky.uniforms},this.camUniforms={uProjInv:{value:new le},uCamWorld:{value:new le},uCamPos:{value:new V}},this.shadows=new je(this,r.shadows),this.cloudShadow=new $(0,0,.7,.72),this.terrainUniforms={},this.skyPass=new U({fragment:Jt,far:this.reversed,uniforms:{...this.sky.uniforms,...this.camUniforms,uSunDir:this.globals.uSunDir,uSunColor:this.globals.uSunColor}}),this.sceneUniforms={uOpaque:{value:null},uLinDepth:{value:null},uProjJ:{value:new le},uResolution:{value:new j}},this.linDepthPass=new U({fragment:rl,defines:this.depthDefines,uniforms:{uDepth:{value:null},uProjInv:this.camUniforms.uProjInv}}),this.copyPass=new U({fragment:_l,uniforms:{uTex:{value:null}}}),this.fog=new Yr(this),this.ao=new qr(this),this.taa=new jr(this),this.bloom=new or,this.tonemap=new U({fragment:el,uniforms:{uColor:{value:null},uBloom:{value:null},uBloomStrength:{value:.06},uExposure:{value:this.exposure},uSaturation:{value:1.42},uContrast:{value:1.14},uVignette:{value:.22},uSharpen:{value:.5},uTexel:{value:new j}}}),this._viewProj=new le,this.setSize(e.clientWidth||1280,e.clientHeight||720)}resetGL(){if(this.renderer.resetState(),this.reversed){let e=this.renderer.state.buffers.depth;e.setReversed(!0),e.setClear(1)}}attachWorld(){this.volumetrics=new r_(this),this.volumetrics.setSize(this.rw,this.rh)}lit(){let e=this.globals;return{...this.sky.uniforms,...this.shadows.uniforms,...this.terrainUniforms,uSunDir:e.uSunDir,uSunColor:e.uSunColor,uSH:e.uSH,uBounce:e.uBounce,uLamps:e.uLamps,uTime:e.uTime,uFrame:e.uFrame,uWeatherTex:{value:this.sky.weather.texture},uCloudShadow:{value:this.cloudShadow}}}setSize(e,r,_=!1){this.displayW=Math.max(2,Math.floor(e)),this.displayH=Math.max(2,Math.floor(r)),_||this.renderer.setSize(this.displayW,this.displayH,!1);let l=Math.max(2,Math.round(this.displayW*this.renderScale)),f=Math.max(2,Math.round(this.displayH*this.renderScale));this.rw=l,this.rh=f,this.rtScene?.dispose(),this.rtFog?.dispose(),this.rtScene=me(l,f,{depthBuffer:!0}),this.rtScene.depthTexture=new Qe(l,f,ge),this.rtScene.depthTexture.minFilter=this.rtScene.depthTexture.magFilter=ue,this.rtFog=me(l,f),this.volumetrics?.setSize(l,f),this.ao.setSize(l,f),this.rtOpaque?.dispose(),this.rtLinDepth?.dispose(),this.rtOpaque=me(l,f),this.rtLinDepth=me(l,f,{type:ge,format:he,minFilter:ue,magFilter:ue}),this.sceneUniforms.uOpaque.value=this.rtOpaque.texture,this.sceneUniforms.uLinDepth.value=this.rtLinDepth.texture,this.sceneUniforms.uResolution.value.set(l,f),_||(this.taa.setSize(this.displayW,this.displayH),this.bloom.setSize(this.displayW,this.displayH)),this.tonemap.uniforms.uTexel.value.set(1/this.displayW,1/this.displayH),this.camera.aspect=this.displayW/this.displayH,this.camera.updateProjectionMatrix()}setLamps(e,r=2){this.lampList=e.map(([_,l,f],t)=>({x:_,y:l,z:f,s:r,i:t,d:0}))}_updateLamps(e){let r=this.lampList,_=this.globals.uLamps.value;if(!r||!r.length)return;let l=e.position;for(let f of r)f.d=Math.hypot(f.x-l.x,f.y-l.y,f.z-l.z);r.sort((f,t)=>f.d-t.d);for(let f=0;f<8;f++){let t=r[f],a=t?t.s*(1-Math.min(1,Math.max(0,(t.d-60)/30)))*(.94+.06*Math.sin(this.time*6.3+t.i*2.4)):0;t&&a>0?_[f].set(t.x,t.y,t.z,a):_[f].set(0,0,0,0)}}setRenderScale(e){this.renderScale=e,this.setSize(this.displayW,this.displayH,!0),this.tonemap.uniforms.uSharpen.value=.45+.5*Math.min(1,Math.max(0,(1-e)/.45))}render(e,r={}){let _=this.renderer;this.time+=e,this.globals.uTime.value=this.time,this.globals.uFrame.value=(this.globals.uFrame.value+1)%64,this._updateLamps(this.camera),_.info.reset(),this.sky.update(e);let l=this.camera;l.updateMatrixWorld(),this.reversed&&(l._reversedDepth=!0),l.updateProjectionMatrix(),this._viewProj.multiplyMatrices(l.projectionMatrix,l.matrixWorldInverse),this.taa.applyJitter(l,this.rw,this.rh),this.camUniforms.uProjInv.value.copy(l.projectionMatrixInverse),this.camUniforms.uCamWorld.value.copy(l.matrixWorld),this.camUniforms.uCamPos.value.setFromMatrixPosition(l.matrixWorld);for(let o of this.onBeforeScene)o(l,e);this.cloudShadow.x=this.sky.cloudTime*14,this.cloudShadow.y=this.sky.cloudTime*5,this.shadows.update(l),_.setRenderTarget(this.rtScene),_.clear(!1,!0,!1),this.reversed||(this.skyPass.render(_,this.rtScene),_.setRenderTarget(this.rtScene)),_.render(this.scene,l),this.reversed&&this.skyPass.render(_,this.rtScene),this.sceneT.children.length&&(this.copyPass.uniforms.uTex.value=this.rtScene.texture,this.copyPass.render(_,this.rtOpaque),this.linDepthPass.uniforms.uDepth.value=this.rtScene.depthTexture,this.linDepthPass.render(_,this.rtLinDepth),this.sceneUniforms.uProjJ.value.copy(l.projectionMatrix),_.setRenderTarget(this.rtScene),_.render(this.sceneT,l));let f=this.volumetrics?.enabled?this.volumetrics.render(_,this.rtScene.depthTexture):null,t=this.ao.enabled?this.ao.render(_,this.rtScene.depthTexture,l):null;this.fog.render(_,this.rtScene.texture,this.rtScene.depthTexture,this.rtFog,f,this.volumetrics?.maxDist??0,t);let a=this.rtFog.texture;if(this.taa.enabled&&(a=this.taa.render(_,this.rtFog.texture,this.rtScene.depthTexture,this.rw,this.rh),this.taa.prevViewProj.copy(this._viewProj)),r.toScreen===!1)return a;let d=this.bloom.render(_,a),v=this.tonemap.uniforms;v.uColor.value=this.debugTex??a,v.uBloom.value=d,v.uBloomStrength.value=this.debugTex?0:this.bloomStrength??.06,v.uExposure.value=this.exposure,this.tonemap.render(_,null)}};var A={ASHLAR:0,MARBLE:1,GOLD:2,ROOF:3,PAVING:4,FRIEZE:5,GLASS:6,DARK:7},__=Math.PI*2,ve=class{constructor(){this.pos=[],this.nrm=[],this.mat=[],this.idx=[],this.m=new le,this.stack=[],this.matId=A.ASHLAR,this.flip=!1,this._v=new V,this._n=new V,this._nm=new J_}get vertexCount(){return this.pos.length/3}get triCount(){return this.idx.length/3}push(){return this.stack.push(this.m.clone()),this}pop(){return this.m.copy(this.stack.pop()),this}translate(e,r,_){return this.m.multiply(sr.makeTranslation(e,r,_)),this}rotateY(e){return this.m.multiply(sr.makeRotationY(e)),this}rotateX(e){return this.m.multiply(sr.makeRotationX(e)),this}rotateZ(e){return this.m.multiply(sr.makeRotationZ(e)),this}scale(e,r,_){return this.m.multiply(sr.makeScale(e,r,_)),this}shearYX(e){return this.m.multiply(sr.set(1,0,0,0,e,1,0,0,0,0,1,0,0,0,0,1)),this}at(e,r,_,l,f){return this.push().translate(e,r,_),l&&this.rotateY(l),f(this),this.pop()}mat_(e){return this.matId=e,this}vert(e,r,_,l,f,t){let a=this._v.set(e,r,_).applyMatrix4(this.m);this._nm.getNormalMatrix(this.m);let d=this._n.set(l,f,t).applyMatrix3(this._nm).normalize();return this.pos.push(a.x,a.y,a.z),this.nrm.push(d.x,d.y,d.z),this.mat.push(this.matId),this.pos.length/3-1}tri(e,r,_){this.flip?this.idx.push(e,_,r):this.idx.push(e,r,_)}quad(e,r,_,l){let f=r[0]-e[0],t=r[1]-e[1],a=r[2]-e[2],d=l[0]-e[0],v=l[1]-e[1],o=l[2]-e[2],p=t*o-a*v,s=a*d-f*o,x=f*v-t*d,m=Math.hypot(p,s,x)||1;p/=m,s/=m,x/=m;let c=this.vert(e[0],e[1],e[2],p,s,x),u=this.vert(r[0],r[1],r[2],p,s,x),i=this.vert(_[0],_[1],_[2],p,s,x),S=this.vert(l[0],l[1],l[2],p,s,x);this.tri(c,u,i),this.tri(c,i,S)}triFlat(e,r,_){let l=r[0]-e[0],f=r[1]-e[1],t=r[2]-e[2],a=_[0]-e[0],d=_[1]-e[1],v=_[2]-e[2],o=f*v-t*d,p=t*a-l*v,s=l*d-f*a,x=Math.hypot(o,p,s)||1;o/=x,p/=x,s/=x,this.tri(this.vert(e[0],e[1],e[2],o,p,s),this.vert(r[0],r[1],r[2],o,p,s),this.vert(_[0],_[1],_[2],o,p,s))}box(e,r,_,l,f,t,a=""){let d=e+l,v=r+f,o=_+t;return a.includes("+x")||this.quad([d,r,o],[d,r,_],[d,v,_],[d,v,o]),a.includes("-x")||this.quad([e,r,_],[e,r,o],[e,v,o],[e,v,_]),a.includes("+y")||this.quad([e,v,o],[d,v,o],[d,v,_],[e,v,_]),a.includes("-y")||this.quad([e,r,_],[d,r,_],[d,r,o],[e,r,o]),a.includes("+z")||this.quad([e,r,o],[d,r,o],[d,v,o],[e,v,o]),a.includes("-z")||this.quad([d,r,_],[e,r,_],[e,v,_],[d,v,_]),this}cbox(e,r,_,l,f,t,a){return this.box(e-l/2,r,_-t/2,l,f,t,a)}lathe(e,r,{smooth:_=!0,a0:l=0,a1:f=__,capTop:t=!1,capBottom:a=!1,phase:d=0}={}){let v=Math.abs(f-l-__)<1e-6,o=e.length,p=e.map((x,m)=>{let c=e[Math.max(0,m-1)],u=e[Math.min(o-1,m+1)],i=u[0]-c[0],S=u[1]-c[1],T=Math.hypot(i,S)||1;return[S/T,-i/T]});for(let x=0;x<r;x++){let m=l+(f-l)*x/r+d,c=l+(f-l)*(x+1)/r+d,u=(m+c)/2;for(let i=0;i<o-1;i++){let[S,T]=e[i],[h,g]=e[i+1];if(S<1e-5&&h<1e-5)continue;let R=(M,w,G,z,D)=>{let B=Math.cos(G),N=Math.sin(G),C=Math.cos(D),X=Math.sin(D);return this.vert(M*B,w,M*N,p[z][0]*C,p[z][1],p[z][0]*X)},b=_?m:u,y=_?c:u,E=R(S,T,m,i,b),F=R(S,T,c,i,y),O=R(h,g,m,i+1,b),L=R(h,g,c,i+1,y);S>1e-5&&this.tri(E,L,F),h>1e-5&&this.tri(E,O,L)}}let s=(x,m)=>{let[c,u]=e[x];if(c<1e-5)return;let i=this.vert(0,u,0,0,m?1:-1,0);for(let S=0;S<r;S++){let T=l+(f-l)*S/r+d,h=l+(f-l)*(S+1)/r+d,g=this.vert(c*Math.cos(T),u,c*Math.sin(T),0,m?1:-1,0),R=this.vert(c*Math.cos(h),u,c*Math.sin(h),0,m?1:-1,0);m?this.tri(i,R,g):this.tri(i,g,R)}};return t&&s(o-1,!0),a&&s(0,!1),this}prism(e,r,_,l,f,t={}){return this.lathe([[e,_],[r,l]],f,{smooth:!1,phase:Math.PI/f,...t})}ribbon(e,r,_,l=!0){let f=e.length,t=l?f:f-1;for(let a=0;a<t;a++){let d=e[a],v=e[(a+1)%f];this.quad([d[0],d[1],r],[v[0],v[1],r],[v[0],v[1],_],[d[0],d[1],_])}return this}build(){let e=new Me;return e.setAttribute("position",new H(this.pos,3)),e.setAttribute("normal",new H(this.nrm,3)),e.setAttribute("aMat",new H(this.mat,1)),e.setIndex(this.pos.length/3>65535?new _a(this.idx,1):new ra(this.idx,1)),e.computeBoundingSphere(),e.computeBoundingBox(),e}},sr=new le;function a_(n,e=1,r=12){let _=n/2,l=[];if(e<=.5){for(let o=0;o<=r;o++){let p=Math.PI*(1-o/r);l.push([Math.cos(p)*_,Math.sin(p)*_])}return l}let f=e*n,t=f-_,a=Math.sqrt(Math.max(f*f-t*t,0)),d=Math.atan2(a,-t),v=Math.floor(r/2);for(let o=0;o<=v;o++){let p=Math.PI+(d-Math.PI)*(o/v);l.push([t+Math.cos(p)*f,Math.sin(p)*f])}for(let o=v-1;o>=0;o--)l.push([-l[o][0],l[o][1]]);return l}function t_(n,e=1){if(e<=.5)return n/2;let r=e*n,_=r-n/2;return Math.sqrt(Math.max(r*r-_*_,0))}function xr(n,e,r,_,l,f,t,a,d,v=1,o=12){let p=f/2,s=-f/2,x=t-a/2,m=t+a/2,c=a_(a,v,o).map(([i,S])=>[t+i,d+S]),u=(i,S)=>{let T=(h,g,R,b)=>S?n.quad([h[0],h[1],i],[g[0],g[1],i],[R[0],R[1],i],[b[0],b[1],i]):n.quad([b[0],b[1],i],[R[0],R[1],i],[g[0],g[1],i],[h[0],h[1],i]);x>e+1e-4&&T([e,_],[x,_],[x,l],[e,l]),r>m+1e-4&&T([m,_],[r,_],[r,l],[m,l]);for(let h=0;h<c.length-1;h++)T(c[h],c[h+1],[c[h+1][0],l],[c[h][0],l])};u(p,!0),u(s,!1),n.quad([x,_,p],[x,_,s],[x,d,s],[x,d,p]),n.quad([m,_,s],[m,_,p],[m,d,p],[m,d,s]);for(let i=0;i<c.length-1;i++){let S=c[i],T=c[i+1];n.quad([S[0],S[1],p],[S[0],S[1],s],[T[0],T[1],s],[T[0],T[1],p])}n.quad([e,l,p],[r,l,p],[r,l,s],[e,l,s]),n.quad([e,_,s],[e,_,p],[e,l,p],[e,l,s]),n.quad([r,_,p],[r,_,s],[r,l,s],[r,l,p])}function ur(n,e,r,_,l,f,t=1,a=10){let d=e-l/2,v=e+l/2;n.quad([d,r,_],[v,r,_],[v,f,_],[d,f,_]);let o=a_(l,t,a).map(([p,s])=>[e+p,f+s]);for(let p=0;p<o.length-1;p++)n.triFlat([e,f,_],[o[p+1][0],o[p+1][1],_],[o[p][0],o[p][1],_])}function ze(n,e,r,_,l,f,t,a,d,v=10){let o=a_(l+a*2,t,v).map(([c,u])=>[e+c,f+u]),p=a_(l,t,v).map(([c,u])=>[e+c,f+u]),s=_+d;for(let c=0;c<o.length-1;c++)n.quad([p[c][0],p[c][1],s],[p[c+1][0],p[c+1][1],s],[o[c+1][0],o[c+1][1],s],[o[c][0],o[c][1],s]),n.quad([o[c][0],o[c][1],s],[o[c+1][0],o[c+1][1],s],[o[c+1][0],o[c+1][1],_],[o[c][0],o[c][1],_]);let x=e-l/2,m=e+l/2;n.box(x-a,r,_,a,f-r,d,"-z"),n.box(m,r,_,a,f-r,d,"-z")}function rr(n,e,r,{sides:_=12,shaftMat:l=A.MARBLE,gold:f=!0}={}){let t=e,a=r;n.mat_(A.MARBLE).cbox(0,0,0,t*2.9,t*.5,t*2.9),n.mat_(l).lathe([[t*1.32,t*.5],[t*1.36,t*.72],[t*1.12,t*.86],[t*1.18,t*1.05],[t,t*1.25],[t*.98,a*.4],[t*.84,a-t*2.3]],_),n.mat_(f?A.GOLD:A.MARBLE).lathe([[t*.86,a-t*2.3],[t*.98,a-t*2.15],[t*.86,a-t*2]],_),n.mat_(A.MARBLE).lathe([[t*.84,a-t*2],[t*.92,a-t*1.5],[t*1.25,a-t*.75],[t*1.42,a-t*.45]],_),n.cbox(0,a-t*.45,0,t*3,t*.45,t*3)}function we(n,e,r,{sides:_=8,mat:l=A.ROOF,finial:f=!0}={}){let t=e,a=r;n.mat_(A.MARBLE).prism(t*1.12,t*1.12,0,t*.18,_,{capTop:!0}),l===A.ROOF?(n.mat_(A.ROOF).lathe([[t,t*.18],[t*.8,a*.16],[t*.5,a*.48]],_,{smooth:!1,phase:Math.PI/_}),n.mat_(A.GOLD).lathe([[t*.5,a*.48],[t*.56,a*.487],[t*.56,a*.5],[t*.485,a*.507],[t*.2,a*.84],[t*.045,a]],_,{smooth:!1,phase:Math.PI/_})):n.mat_(l).lathe([[t,t*.18],[t*.8,a*.16],[t*.5,a*.48],[t*.2,a*.84],[t*.045,a]],_,{smooth:!1,phase:Math.PI/_}),f&&(n.mat_(A.GOLD).lathe([[t*.1,a*.84],[t*.24,a*.86],[t*.24,a*.875],[t*.08,a*.89]],8),n.lathe([[t*.045,a],[t*.13,a+t*.14],[t*.16,a+t*.28],[t*.1,a+t*.42],[t*.022,a+t*.6],[t*.012,a+t*1.6],[0,a+t*1.8]],8))}function l_(n,e,{kind:r=1,sides:_=20,ribs:l=8,mat:f=A.MARBLE,lantern:t=!0}={}){let a=e,d=[],v=12,o=r===1?1.22:1;for(let p=0;p<=v;p++){let s=p/v*Math.PI*.5,x=r===1?1+.06*Math.sin(s*2):1;d.push([Math.cos(s)*a*x*(r===1?Math.pow(Math.cos(s),.12):1),Math.sin(s)*a*o])}if(d[v][0]=a*.05,n.mat_(A.MARBLE).lathe([[a*1.06,-a*.1],[a*1.09,-a*.03],[a*1.02,0]],_),n.mat_(f).lathe(d,_),l){n.mat_(A.GOLD);let p=d.map(([x,m])=>[x+a*.022,m]),s=.055;for(let x=0;x<l;x++)n.lathe(p,1,{a0:x/l*__-s/2,a1:x/l*__+s/2,smooth:!1})}if(t){let p=a*o;n.mat_(A.GOLD).lathe([[a*.1,p-a*.02],[a*.14,p+a*.05],[a*.07,p+a*.1],[a*.11,p+a*.2],[a*.03,p+a*.32],[a*.015,p+a*.75],[0,p+a*.82]],8)}return a*o}function Ce(n,e,{height:r=1.05,detail:_=1}={}){let f=Math.max(1,Math.round(e/3.2)),t=e/f;n.mat_(A.MARBLE),n.box(0,0,-.17,e,.14,.34),n.box(0,r-.16,-.2,e,.16,.4);for(let a=0;a<=f;a++)n.box(a*t-.19,0,-.19,.38,r+.1,.38),n.at(a*t,0,0,0,d=>d.mat_(A.GOLD).lathe([[.1,r+.1],[.17,r+.2],[.11,r+.33],[0,r+.4]],6)),n.mat_(A.MARBLE);if(_>0){let a=Math.max(2,Math.round(t/.42));for(let d=0;d<f;d++)for(let v=1;v<a;v++)n.at(d*t+v*t/a,.14,0,0,o=>o.lathe([[.075,0],[.105,.12],[.05,.3],[.085,.55],[.05,r-.4],[.075,r-.3]],6))}else n.box(0,.14,-.05,e,r-.3,.1)}function z_(n,e,r,_,{solid:l=!0}={}){let f=Math.max(1,Math.round(r/.17)),t=e/f,a=r/f;n.mat_(A.PAVING);for(let d=0;d<f;d++)n.box(d*t,l?0:d*a,-_/2,t+.02,l?(d+1)*a:a,_,l?d===f-1?"-y":"-y+x":"")}var N_=Math.PI*2;function V_(n,e,r,_,l,f){let t=e/r*N_;n.push().rotateY(Math.PI/2-t).translate(0,_,l),f(n),n.pop()}function n_(n,e,r,{detail:_=1,sharp:l=1.15,gold:f=!1}={}){let t=t_(e,l),a=Math.max(.2,r-t);n.mat_(A.GLASS),ur(n,0,0,.04,e,a,l,_?10:6),_&&(n.mat_(f?A.GOLD:A.MARBLE),ze(n,0,0,0,e,a,l,Math.max(.14,e*.12),.16,10),n.mat_(A.MARBLE).box(-e/2-.3,-.22,0,e+.6,.22,.3),e>1.6&&n.mat_(A.DARK).box(-.05,0,.05,.1,a+t*.55,.06))}function Le(n,{r:e=6,h:r=40,sides:_=8,stages:l=3,top:f="spire",spireH:t,detail:a=1,foot:d=14,glassEvery:v=1}={}){let o=r/l;n.mat_(A.ASHLAR).prism(e*1.14,e*1.08,-d,.01,_),n.mat_(A.MARBLE).prism(e*1.1,e*1.1,0,.9,_,{capTop:!0});let p=e;for(let x=0;x<l;x++){let m=x*o,c=m+o,u=p*.93;n.mat_(A.ASHLAR).prism(p,p,m,c,_),n.mat_(x===l-1?A.GOLD:A.MARBLE).lathe([[p,c-.9],[p+.38,c-.55],[p+.52,c-.1],[p+.52,c],[u,c+.01]],_,{smooth:!1,phase:Math.PI/_}),a&&n.mat_(A.FRIEZE).prism(p+.06,p+.06,c-1.9,c-.9,_);let i=p*Math.cos(Math.PI/_),S=2*p*Math.sin(Math.PI/_);for(let T=0;T<_;T+=v){let h=Math.min(S*.36,2.6),g=o*(x===l-1?.62:.5);V_(n,T,_,m+o*.2,i,R=>n_(R,h,g,{detail:a})),a&&V_(n,T,_,m,i,R=>{R.mat_(A.MARBLE).box(-S/2,0,-.02,.5,o-.9,.3)})}p=u}let s=r;if(n.mat_(A.MARBLE).prism(p*1.12,p*1.12,s,s+1.1,_,{capTop:!0}),a&&_<=8)for(let x=0;x<_;x++){let m=x/_*N_+Math.PI/_;n.at(Math.cos(m)*p*1.08,s+1.1,Math.sin(m)*p*1.08,0,c=>we(c,p*.1,p*.85,{sides:4,mat:A.MARBLE}))}if(s+=1.1,f==="spire"){let x=t??r*.6;n.at(0,s,0,0,m=>we(m,p*.96,x,{sides:_})),s+=x*1.1}else f==="dome"?(n.mat_(A.ASHLAR).prism(p*.9,p*.9,s,s+p*.5,16),n.at(0,s+p*.5,0,0,x=>{s+=p*.5+l_(x,p*.92,{sides:a?20:12,ribs:8})*1.7})):(n.at(0,s,0,0,x=>we(x,p*.5,p*2.4,{sides:_})),s+=p*2.6);return s}function d_(n,{w:e=40,d:r=18,h:_=24,bays:l=6,detail:f=1,foot:t=14,door:a=!0}={}){n.mat_(A.ASHLAR).box(-e/2-.8,-t,-r/2-.8,e+1.6,t+1.2,r+1.6),n.box(-e/2,1.2,-r/2,e,_-1.2,r,"-y"),n.mat_(A.MARBLE).box(-e/2-.5,_,-r/2-.5,e+1,.9,r+1),f&&n.mat_(A.FRIEZE).box(-e/2-.08,_-1.3,-r/2-.08,e+.16,1.3,r+.16,"+y-y");let d=e/l;for(let x of[1,-1]){n.push(),x<0&&n.rotateY(Math.PI);for(let m=0;m<l;m++){let c=-e/2+(m+.5)*d;n.at(c,_*.16,r/2,0,u=>n_(u,Math.min(d*.42,3.4),_*.66,{detail:f}))}for(let m=0;m<=l;m++){let c=-e/2+m*d;n.mat_(A.ASHLAR).box(c-.7,0,r/2,1.4,_*.82,1.6,"-z"),n.mat_(A.MARBLE).box(c-.8,_*.82,r/2,1.6,.4,1.75,"-z"),f&&n.at(c,_*.82+.4,r/2+.85,0,u=>we(u,.5,_*.22,{sides:4,mat:A.MARBLE}))}n.pop()}for(let x of[1,-1])n.push(),n.rotateY(x>0?Math.PI/2:-Math.PI/2),n.at(0,_*.34,e/2,0,m=>n_(m,r*.3,_*.6,{detail:f,gold:!0})),a&&x>0&&(n.mat_(A.DARK),n.at(0,0,e/2,0,m=>ur(m,0,0,.05,r*.2,_*.16,1,8)),n.mat_(A.GOLD),n.at(0,0,e/2,0,m=>ze(m,0,0,0,r*.2,_*.16,1,.3,.3,8))),n.pop();let v=r*.5,o=_+.9,p=e/2+.6,s=r/2+.6;if(n.mat_(A.ROOF),n.quad([-p,o,s],[p,o,s],[p,o+v,0],[-p,o+v,0]),n.quad([p,o,-s],[-p,o,-s],[-p,o+v,0],[p,o+v,0]),n.mat_(A.ASHLAR),n.triFlat([p,o,s],[p,o,-s],[p,o+v,0]),n.triFlat([-p,o,-s],[-p,o,s],[-p,o+v,0]),n.mat_(A.GOLD).box(-p,o+v-.1,-.22,p*2,.4,.44),f)for(let x of[-1,1])n.at(x*p,o+v+.2,0,0,m=>we(m,.45,5,{sides:4,mat:A.GOLD}));return o+v}function f_(n,{r:e=5,colH:r=5.6,n:_=8,detail:l=1}={}){n.mat_(A.PAVING).lathe([[e+1.5,-3],[e+1.5,.2],[e+1.1,.2],[e+1.1,.4],[e+.7,.4],[e+.7,.6],[0,.6]],l?28:14);for(let a=0;a<_;a++){let d=a/_*N_;n.at(Math.cos(d)*(e-.35),.6,Math.sin(d)*(e-.35),0,v=>rr(v,.34,r,{sides:l?12:6}))}let f=.6+r,t=l?28:14;n.mat_(A.MARBLE).lathe([[e-1,f],[e+.12,f],[e+.12,f+.5]],t),n.mat_(A.FRIEZE).lathe([[e+.06,f+.5],[e+.06,f+1.2]],t),n.mat_(A.GOLD).lathe([[e+.06,f+1.2],[e+.4,f+1.45],[e+.4,f+1.6],[e-.3,f+1.62]],t),n.at(0,f+1.6,0,0,a=>l_(a,e-.3,{sides:t,ribs:_}))}function v_(n,{w:e=30,d:r=20,depth:_=20,rail:l="nsew",detail:f=1}={}){n.mat_(A.ASHLAR).box(-e/2,-_,-r/2,e,_-.3,r,"+y-y"),n.mat_(A.MARBLE).box(-e/2-.35,-.75,-r/2-.35,e+.7,.45,r+.7),n.mat_(A.PAVING).box(-e/2,-.3,-r/2,e,.3,r,"-y");let t=(a,d,v)=>{for(let o=0;o<=d;o++)v(-a/2+o*a/d)};n.mat_(A.ASHLAR),t(e,Math.max(2,Math.round(e/9)),a=>{n.box(a-.6,-_,r/2,1.2,_-.75,.55,"-z"),n.box(a-.6,-_,-r/2-.55,1.2,_-.75,.55,"+z")}),t(r,Math.max(2,Math.round(r/9)),a=>{n.box(e/2,-_,a-.6,.55,_-.75,1.2,"-x"),n.box(-e/2-.55,-_,a-.6,.55,_-.75,1.2,"+x")}),l.includes("s")&&n.at(-e/2,0,r/2-.25,0,a=>Ce(a,e,{detail:f})),l.includes("n")&&n.at(-e/2,0,-r/2+.25,0,a=>Ce(a,e,{detail:f})),l.includes("e")&&n.at(e/2-.25,0,r/2,Math.PI/2,a=>Ce(a,r,{detail:f})),l.includes("w")&&n.at(-e/2+.25,0,r/2,Math.PI/2,a=>Ce(a,r,{detail:f}))}function $e(n,e,{bay:r=4.4,colH:_=4.8,t:l=.9,top:f=1.5,detail:t=1,colR:a=.33,grand:d=!1}={}){let v=Math.max(1,Math.round(e/r)),o=e/v,p=d?a*2.8:.9,s=t?12:6,x=t_(o-p,.85),m=_+x+f;for(let c=0;c<=v;c++)if(n.at(c*o,0,0,0,u=>rr(u,a,_,{sides:s})),d){for(let u of[-1,1])n.at(c*o,0,u*a*1.2,0,i=>rr(i,a*.42,_,{sides:8}));n.at(c*o,m+.22,0,0,u=>we(u,a*.6,a*5,{sides:4,mat:A.MARBLE}))}n.mat_(A.MARBLE);for(let c=0;c<v;c++)xr(n,c*o,(c+1)*o,_,m,l,(c+.5)*o,o-p,_,.85,t?12:6);if(d){for(let c=0;c<v;c++){let u=(c+.5)*o;n.mat_(A.MARBLE),ze(n,u,_,l/2,o-p,_,.85,.5,.24,12),n.at(u,0,0,Math.PI,i=>ze(i,0,_,l/2,o-p,_,.85,.5,.24,12))}n.mat_(A.FRIEZE).box(0,m-1,-l/2-.06,e,.9,l+.12,"+y-y")}return n.mat_(A.GOLD).box(0,m,-l/2-.12,e,.22,l+.24),m+.22}function o_(n,e,r,_,l,f,t,{width:a=7,span:d=24,detail:v=1,parapet:o=!0,slope:p=0,balusters:s=!1}={}){let x=Math.hypot(l-r,f-_),m=Math.atan2(-(f-_),l-r),c=Math.max(1,Math.round(x/d)),u=x/c,i=Math.min(3.4,u*.2),S=u-i,T=.8,h=t_(S,T),g=t-1.5-h,R=(l-r)/x,b=(f-_)/x;n.push().translate(r,0,_).rotateY(m),p&&n.shearYX(p);let y=[];for(let E=0;E<=c;E++){let F=r+R*E*u,O=_+b*E*u,L=1/0;for(let w of[-3,0,3])L=Math.min(L,e(F-b*w,O+R*w));L=Math.min(L-3,g-2)-Math.max(0,p*E*u),y.push(L);let M=g-L;n.mat_(A.ASHLAR).box(E*u-i/2,L,-a/2-.3,i,M,a+.6,"-y"),M>22&&n.box(E*u-i/2-.5,L,-a/2-.8,i+1,M*.45,a+1.6,"-y"),n.mat_(A.MARBLE);for(let w=g-.5;w>L+6;w-=17)n.box(E*u-i/2-.25,w,-a/2-.55,i+.5,.5,a+1.1);v&&n.at(E*u,t+(o?1.15:0),0,0,w=>{for(let G of[-1,1])w.mat_(A.MARBLE).box(-.3,0,G*(a/2-.1)-.3,.6,.5,.6),w.at(0,.5,G*(a/2-.1),0,z=>we(z,.24,2.6,{sides:4,mat:A.GOLD}))})}n.mat_(A.ASHLAR);for(let E=0;E<c;E++){xr(n,E*u,(E+1)*u,g,t-.5,a,(E+.5)*u,S,g,T,v?14:8);let F=Math.max(y[E],y[E+1]);if(g-F>70){let O=F+(g-F)*.5;xr(n,E*u+i/2,(E+1)*u-i/2,O-h,O+2.4,a*.7,(E+.5)*u,S,O-h,T,v?12:8)}}if(n.mat_(A.MARBLE).box(-1,t-.5,-a/2-.5,x+2,.3,a+1),n.mat_(A.PAVING).box(-1,t-.2,-a/2,x+2,.2,a,"-y"),o)if(v)for(let E of[-1,1])n.at(0,t,E*(a/2-.25),0,F=>Ce(F,x,{detail:s?1:0}));else for(let E of[-1,1])n.mat_(A.MARBLE).box(0,t,E*(a/2-.25)-.15,x,1,.3);n.pop()}function ka(n,{seed:e=1,scale:r=1,detail:_=1}={}){let l=_e(e*977+5),f=r,t=(T,h)=>T+(h-T)*l(),a=t(64,86)*f,d=t(44,58)*f,v=46;n.at(0,4*f,0,0,T=>v_(T,{w:a,d,depth:v,rail:"s",detail:_?1:0}));let o=Math.round(a/(9*f));for(let T=0;T<o;T++){let h=-a/2+(T+.5)*(a/o);n.at(h,4*f-15*f,d/2+.02,0,g=>{g.mat_(A.DARK),ur(g,0,0,.02,4.6*f,6*f,1,8),_&&(g.mat_(A.MARBLE),ze(g,0,0,0,4.6*f,6*f,1,.4*f,.3,8))})}let p=4*f,s=a*.62,x=d*.36,m=t(22,30)*f;n.at(0,p,-d*.2,0,T=>d_(T,{w:s,d:x,h:m,bays:Math.round(s/(7*f)),detail:_,foot:2}));let c=t(74,112)*f;n.at(t(-6,6)*f,p,-d*.2-x*.2,0,T=>Le(T,{r:7.4*f,h:c,sides:8,stages:4,top:"spire",spireH:c*t(.5,.7),detail:_,foot:4}));let u=[[-a*.42,-d*.34],[a*.42,-d*.34],[-a*.44,d*.3],[a*.44,d*.3],[-a*.2,-d*.44],[a*.22,-d*.44]];for(let[T,h]of u){if(l()<.18)continue;let g=t(30,68)*f,R=t(3.4,5.2)*f;n.at(T,p,h,l()*.4,b=>Le(b,{r:R,h:g,sides:l()<.5?6:8,stages:g>46*f?3:2,top:l()<.72?"spire":"dome",spireH:g*t(.5,.85),detail:_,foot:6}))}let i=t(8.5,11.5)*f;n.at(t(-10,10)*f,p,d*.2,0,T=>{T.mat_(A.ASHLAR).prism(i,i,0,i*1.15,16),T.mat_(A.GOLD).lathe([[i,i*1.15],[i+.5*f,i*1.2],[i+.5*f,i*1.27],[i*.95,i*1.28]],16,{smooth:!1,phase:Math.PI/16});for(let h=0;h<16;h+=2)V_(T,h,16,i*.2,i*Math.cos(Math.PI/16),g=>n_(g,i*.2,i*.8,{detail:_}));T.at(0,i*1.28,0,0,h=>l_(h,i*.95,{sides:_?24:14,ribs:12}))});let S=_?5:3;for(let T=0;T<S;T++){let h=t(-a*.48,a*.48),g=t(-d*.1,d*.44),R=t(16,34)*f;n.at(h,p,g,0,b=>{b.mat_(A.MARBLE).prism(1.3*f,1.1*f,0,R*.45,6,{capTop:!0}),b.at(0,R*.45,0,0,y=>we(y,1.05*f,R*.7,{sides:6,mat:A.MARBLE}))})}}function Ka(n,e=3.2){n.mat_(A.MARBLE).cbox(0,0,0,.5,.35,.5),n.mat_(A.DARK).lathe([[.1,.35],[.07,e*.5],[.06,e-.55],[.16,e-.5]],6),n.mat_(A.GLASS).prism(.2,.26,e-.5,e-.05,4),n.mat_(A.GOLD).lathe([[.3,e-.05],[.2,e+.08],[.04,e+.2],[0,e+.36]],4,{smooth:!1,phase:Math.PI/4}),n.lathe([[.22,e-.56],[.28,e-.5],[.22,e-.46]],4,{smooth:!1,phase:Math.PI/4})}function D_(n,e=2.3){for(let r of[-1,1])n.mat_(A.MARBLE).box(r*(e/2-.42)-.16,0,-.24,.32,.4,.48),n.box(r*(e/2-.42)-.22,0,-.28,.44,.08,.56);n.mat_(A.MARBLE).box(-e/2,.4,-.3,e,.13,.6),n.mat_(A.GOLD).box(-e/2+.06,.445,.3,e-.12,.04,.012),n.box(-e/2+.06,.445,-.312,e-.12,.04,.012)}function qa(n,e=6,r=.62){return n.mat_(A.MARBLE).box(-e/2,0,-r/2,e,.1,r),n.box(-e/2+.06,.1,-r/2+.06,e-.12,.34,r-.12),n.box(-e/2,.44,-r/2,e,.1,r),n.mat_(A.GOLD).box(-e/2+.05,.3,-r/2+.045,e-.1,.035,r-.09),n.mat_(A.DARK).box(-e/2+.1,.5,-r/2+.1,e-.2,.03,r-.2),.5}function ir(n,e=.75){return n.mat_(A.MARBLE).lathe([[e*.62,0],[e*.7,.08],[e*.5,.16],[e*.42,.36],[e*.9,.8],[e,1],[e*1.07,1.04],[e*1.07,1.12],[e*.9,1.12],[e*.86,1.04]],14),n.mat_(A.GOLD).lathe([[e*.94,.83],[e*1,.87],[e*.96,.91]],14),n.mat_(A.DARK).lathe([[e*.88,1.05],[0,1.07]],14),1.05}function C_(n,e=1.3){let r={smooth:!1,phase:Math.PI/8};n.mat_(A.MARBLE).lathe([[.95,0],[.95,.22],[.74,.32],[.62,1.15],[.76,1.25],[.76,1.36],[0,1.36]],8,r),n.mat_(A.FRIEZE).prism(.66,.64,.5,1,8),n.mat_(A.GOLD).lathe([[.2,1.36],[.09,1.46],[.07,1.95],[.14,2]],8);let _=2+e,l=(f,t)=>n.lathe([[f-t,-t],[f+t,-t],[f+t,t],[f-t,t],[f-t,-t]],40);return n.push().translate(0,_,0),l(e,.05),n.push().rotateX(Math.PI/2),l(e*.98,.045),n.pop(),n.push().rotateZ(.41).rotateX(.2),l(e*.86,.04),n.pop(),n.push().rotateY(.9).rotateX(Math.PI/2-.5),l(e*.72,.035),n.pop(),n.push().rotateZ(.41),n.lathe([[.022,-e*1.08],[.022,e*1.08]],6),n.pop(),n.lathe([[0,-.24],[.17,-.17],[.24,0],[.17,.17],[0,.24]],12),n.pop(),_+e}function Ua(n,e){let r=e*.35,_=e*.7;return n<r?1.12+(.96-1.12)*((n-2.8)/(r-2.8)):.96+(.76-.96)*((n-r)/(_-r))}function wr(n,e=22){let r=Math.PI,_={smooth:!1,phase:r/8};n.mat_(A.PAVING).lathe([[5.2,-4],[5.2,.25],[4.4,.25],[4.4,.5],[3.6,.5],[3.6,.75],[0,.75]],24),n.mat_(A.GOLD).lathe([[3.3,.76],[3.1,.77]],24),n.mat_(A.MARBLE).lathe([[2,.75],[2,.98],[1.8,1.08],[1.66,1.24]],8,_),n.mat_(A.FRIEZE).prism(1.52,1.52,1.24,2.34,8),n.mat_(A.MARBLE).lathe([[1.52,2.34],[1.66,2.42],[1.86,2.52],[1.86,2.68],[1.2,2.8],[0,2.8]],8,_);for(let a=0;a<8;a++){let d=(a+.5)*r/4;n.at(Math.cos(d)*1.6,1.24,Math.sin(d)*1.6,0,v=>v.mat_(A.MARBLE).lathe([[.14,0],[.14,.07],[.1,.12],[.085,.96],[.14,1.03],[.14,1.1]],8))}n.mat_(A.GOLD).lathe([[1.9,2.69],[1.86,2.72],[1.26,2.82]],8,_);let l=e*.35,f=e*.7;n.mat_(A.MARBLE).lathe([[1.12,2.8],[.96,l],[.76,f]],8,_),n.mat_(A.GOLD);for(let a=0;a<8;a++){n.push().rotateY((a+.5)*r/4);for(let[v,o,p,s]of[[1.12,2.8,.96,l],[.96,l,.76,f]])n.quad([v+.04,o,-.055],[p+.04,s,-.055],[p+.04,s,.055],[v+.04,o,.055]),n.quad([v+.04,o,.055],[p+.04,s,.055],[p+.04-.09,s,.055],[v+.04-.09,o,.055]),n.quad([v+.04-.09,o,-.055],[p+.04-.09,s,-.055],[p+.04,s,-.055],[v+.04,o,-.055]);n.pop(),n.push().rotateY(a*r/4);let d=Math.cos(r/8);for(let v of[3,f-.3]){let o=Ua(v,e)*d;n.box(o-.03,v-.09,-.09,.14,.18,.18)}n.pop()}for(let a of[.3,.5]){let d=Ua(e*a,e);n.lathe([[d,e*a-.12],[d+.12,e*a],[d,e*a+.12]],8,_)}n.lathe([[.76,f-.16],[.9,f-.04],[.9,f+.04]],8,_);let t=e*.86;for(let a=0;a<4;a++){n.push().rotateY(a/4*Math.PI*2+Math.PI/4);let d=[[.55,e*.7],[1.5,e*.76],[1.75,e*.84],[1.3,e*.93],[.5,e*1]];for(let v=0;v<d.length-1;v++){let[o,p]=d[v],[s,x]=d[v+1],m=.16-v*.025;n.quad([o,p,-m],[s,x,-m],[s,x,m],[o,p,m]),n.quad([o,p,m],[s,x,m],[s-.2,x,m],[o-.2,p,m]),n.quad([o-.2,p,-m],[s-.2,x,-m],[s,x,-m],[o,p,-m]),n.quad([o-.2,p,m],[s-.2,x,m],[s-.2,x,-m],[o-.2,p,-m])}n.pop()}return n.mat_(A.MARBLE).lathe([[.72,e*.7],[.9,e*.72],[.4,e*.76],[0,e*.77]],8),t}function Ya(n,{w:e=70,tiers:r=3,step:_=22,out:l=9,detail:f=0,seed:t=1}={}){let a=_e(t*131+7);for(let d=0;d<r;d++){let v=e*(1-d*.16),o=-d*_,p=d*l,s=16,x=s/2;n.at(0,o,p,0,m=>{v_(m,{w:v,d:s,depth:_+26,rail:"s",detail:0});let c=Math.max(3,Math.round(v/8.5)),u=v/c,i=-_+.4;for(let S=0;S<c;S++){let T=-v/2+(S+.5)*u,h=u*.56,g=_*.24;m.at(T,i,x+.03,0,y=>{y.mat_(a()<.35?A.GLASS:A.DARK),ur(y,0,0,.02,h,g,1.05,8),y.mat_(A.MARBLE),ze(y,0,0,0,h,g,1.05,.4,.34,8)});let R=i+_*.52,b=_*.27;for(let y of[-.2,.2])m.at(T+y*u,R,x+.03,0,E=>{E.mat_(a()<.6?A.GLASS:A.DARK),ur(E,0,0,.02,u*.17,b*.72,1.3,6),E.mat_(A.MARBLE).box(-u*.11,-.3,0,u*.22,.3,.28)});m.mat_(A.MARBLE).box(T-u/2-.35,-_-4,x,.7,_+3.2,.7,"-z")}if(m.mat_(A.MARBLE).box(-v/2-.2,i+_*.46,x,v+.4,.42,.5,"-z"),m.box(-v/2-.2,i+_*.86,x,v+.4,.34,.42,"-z"),m.mat_(A.GOLD).box(-v/2,-1.1,x+.36,v,.3,.12),d>0){let S=v*.72,T=2.2,h=-l+x;m.at(-S/2,0,T,0,g=>{let R=$e(g,S,{bay:4.4,colH:4.4,t:.7,top:1,detail:0});g.mat_(A.ROOF).quad([-.5,R,.6],[S+.5,R,.6],[S+.5,R+2.6,h-T],[-.5,R+2.6,h-T]),g.mat_(A.MARBLE).box(-.5,R-.25,.35,S+1,.25,.3)})}else m.at(0,0,-1.5,0,S=>{f_(S,{r:5.2,colH:6.2,n:8,detail:0})});for(let S=0;S<2+(d===0?1:0);S++){let T=S%2?1:-1,h=T*v*(.3+.16*a()),g=12+a()*16;m.at(h,0,-s*.18,0,R=>Le(R,{r:2.2+a()*1.4,h:g,sides:6,stages:2,top:a()<.7?"spire":"dome",spireH:g*.8,detail:0,foot:1,glassEvery:2}))}})}}var al=`
+void main() { outColor = texture(uTex, vUv); }`,ir=class{constructor(e,_={}){let r=new va({canvas:e,antialias:!1,alpha:!1,depth:!1,stencil:!1,powerPreference:"high-performance",reversedDepthBuffer:!0});r.outputColorSpace=X_,r.toneMapping=$_,r.autoClear=!1,r.info.autoReset=!1,r.setPixelRatio(1),this.renderer=r,this.reversed=r.capabilities.reversedDepthBuffer===!0,this.depthDefines=this.reversed?{REVERSED_DEPTH:1}:{},this.scene=new be,this.sceneT=new be,this.scene.matrixWorldAutoUpdate=!1,this.sceneT.matrixWorldAutoUpdate=!1,this.camera=new dr(55,16/9,.3,12e4),this.renderScale=_.renderScale??1,this.exposure=.29,this.bloomStrength=.1,this.time=0,this.onBeforeScene=[],this.sky=new vr(r,_.sky),this.globals={uTime:{value:0},uFrame:{value:0},uSunDir:{value:this.sky.sunDir},uSunColor:{value:this.sky.sunColor},uSH:{value:this.sky.sh},uBounce:{value:.07},uLamps:{value:Array.from({length:8},()=>new $)},...this.sky.uniforms},this.camUniforms={uProjInv:{value:new _e},uCamWorld:{value:new _e},uCamPos:{value:new V}},this.shadows=new je(this,_.shadows),this.cloudShadow=new $(0,0,.7,.72),this.terrainUniforms={},this.skyPass=new U({fragment:$t,far:this.reversed,uniforms:{...this.sky.uniforms,...this.camUniforms,uSunDir:this.globals.uSunDir,uSunColor:this.globals.uSunColor}}),this.sceneUniforms={uOpaque:{value:null},uLinDepth:{value:null},uProjJ:{value:new _e},uResolution:{value:new j}},this.linDepthPass=new U({fragment:Jt,defines:this.depthDefines,uniforms:{uDepth:{value:null},uProjInv:this.camUniforms.uProjInv}}),this.copyPass=new U({fragment:Qt,uniforms:{uTex:{value:null}}}),this.fog=new or(this),this.ao=new pr(this),this.taa=new mr(this),this.bloom=new sr,this.tonemap=new U({fragment:Zt,uniforms:{uColor:{value:null},uBloom:{value:null},uBloomStrength:{value:.06},uExposure:{value:this.exposure},uSaturation:{value:1.42},uContrast:{value:1.14},uVignette:{value:.22},uSharpen:{value:.5},uTexel:{value:new j}}}),this._viewProj=new _e,this.setSize(e.clientWidth||1280,e.clientHeight||720)}resetGL(){if(this.renderer.resetState(),this.reversed){let e=this.renderer.state.buffers.depth;e.setReversed(!0),e.setClear(1)}}attachWorld(){this.volumetrics=new ur(this),this.volumetrics.setSize(this.rw,this.rh)}lit(){let e=this.globals;return{...this.sky.uniforms,...this.shadows.uniforms,...this.terrainUniforms,uSunDir:e.uSunDir,uSunColor:e.uSunColor,uSH:e.uSH,uBounce:e.uBounce,uLamps:e.uLamps,uTime:e.uTime,uFrame:e.uFrame,uWeatherTex:{value:this.sky.weather.texture},uCloudShadow:{value:this.cloudShadow}}}setSize(e,_,r=!1){this.displayW=Math.max(2,Math.floor(e)),this.displayH=Math.max(2,Math.floor(_)),r||this.renderer.setSize(this.displayW,this.displayH,!1);let l=Math.max(2,Math.round(this.displayW*this.renderScale)),f=Math.max(2,Math.round(this.displayH*this.renderScale));this.rw=l,this.rh=f,this.rtScene?.dispose(),this.rtFog?.dispose(),this.rtScene=de(l,f,{depthBuffer:!0}),this.rtScene.depthTexture=new Qe(l,f,ge),this.rtScene.depthTexture.minFilter=this.rtScene.depthTexture.magFilter=ue,this.rtFog=de(l,f),this.volumetrics?.setSize(l,f),this.ao.setSize(l,f),this.rtOpaque?.dispose(),this.rtLinDepth?.dispose(),this.rtOpaque=de(l,f),this.rtLinDepth=de(l,f,{type:ge,format:he,minFilter:ue,magFilter:ue}),this.sceneUniforms.uOpaque.value=this.rtOpaque.texture,this.sceneUniforms.uLinDepth.value=this.rtLinDepth.texture,this.sceneUniforms.uResolution.value.set(l,f),r||(this.taa.setSize(this.displayW,this.displayH),this.bloom.setSize(this.displayW,this.displayH)),this.tonemap.uniforms.uTexel.value.set(1/this.displayW,1/this.displayH),this.camera.aspect=this.displayW/this.displayH,this.camera.updateProjectionMatrix()}setLamps(e,_=2){this.lampList=e.map(([r,l,f],t)=>({x:r,y:l,z:f,s:_,i:t,d:0}))}_updateLamps(e){let _=this.lampList,r=this.globals.uLamps.value;if(!_||!_.length)return;let l=e.position;for(let f of _)f.d=Math.hypot(f.x-l.x,f.y-l.y,f.z-l.z);_.sort((f,t)=>f.d-t.d);for(let f=0;f<8;f++){let t=_[f],a=t?t.s*(1-Math.min(1,Math.max(0,(t.d-60)/30)))*(.94+.06*Math.sin(this.time*6.3+t.i*2.4)):0;t&&a>0?r[f].set(t.x,t.y,t.z,a):r[f].set(0,0,0,0)}}setRenderScale(e){this.renderScale=e,this.setSize(this.displayW,this.displayH,!0),this.tonemap.uniforms.uSharpen.value=.45+.5*Math.min(1,Math.max(0,(1-e)/.45))}render(e,_={}){let r=this.renderer;this.time+=e,this.globals.uTime.value=this.time,this.globals.uFrame.value=(this.globals.uFrame.value+1)%64,this._updateLamps(this.camera),r.info.reset(),this.sky.update(e);let l=this.camera;l.updateMatrixWorld(),this.reversed&&(l._reversedDepth=!0),l.updateProjectionMatrix(),this._viewProj.multiplyMatrices(l.projectionMatrix,l.matrixWorldInverse),this.taa.applyJitter(l,this.rw,this.rh),this.camUniforms.uProjInv.value.copy(l.projectionMatrixInverse),this.camUniforms.uCamWorld.value.copy(l.matrixWorld),this.camUniforms.uCamPos.value.setFromMatrixPosition(l.matrixWorld);for(let p of this.onBeforeScene)p(l,e);this.cloudShadow.x=this.sky.cloudTime*14,this.cloudShadow.y=this.sky.cloudTime*5,this.shadows.update(l),r.setRenderTarget(this.rtScene),r.clear(!1,!0,!1),this.reversed||(this.skyPass.render(r,this.rtScene),r.setRenderTarget(this.rtScene)),r.render(this.scene,l),this.reversed&&this.skyPass.render(r,this.rtScene),this.sceneT.children.length&&(this.copyPass.uniforms.uTex.value=this.rtScene.texture,this.copyPass.render(r,this.rtOpaque),this.linDepthPass.uniforms.uDepth.value=this.rtScene.depthTexture,this.linDepthPass.render(r,this.rtLinDepth),this.sceneUniforms.uProjJ.value.copy(l.projectionMatrix),r.setRenderTarget(this.rtScene),r.render(this.sceneT,l));let f=this.volumetrics?.enabled?this.volumetrics.render(r,this.rtScene.depthTexture):null,t=this.ao.enabled?this.ao.render(r,this.rtScene.depthTexture,l):null;this.fog.render(r,this.rtScene.texture,this.rtScene.depthTexture,this.rtFog,f,this.volumetrics?.maxDist??0,t);let a=this.rtFog.texture;if(this.taa.enabled&&(a=this.taa.render(r,this.rtFog.texture,this.rtScene.depthTexture,this.rw,this.rh),this.taa.prevViewProj.copy(this._viewProj)),_.toScreen===!1)return a;let d=this.bloom.render(r,a),v=this.tonemap.uniforms;v.uColor.value=this.debugTex??a,v.uBloom.value=d,v.uBloomStrength.value=this.debugTex?0:this.bloomStrength??.06,v.uExposure.value=this.exposure,this.tonemap.render(r,null)}};var A={ASHLAR:0,MARBLE:1,GOLD:2,ROOF:3,PAVING:4,FRIEZE:5,GLASS:6,DARK:7},a_=Math.PI*2,pe=class{constructor(){this.pos=[],this.nrm=[],this.mat=[],this.idx=[],this.m=new _e,this.stack=[],this.matId=A.ASHLAR,this.flip=!1,this._v=new V,this._n=new V,this._nm=new ea}get vertexCount(){return this.pos.length/3}get triCount(){return this.idx.length/3}push(){return this.stack.push(this.m.clone()),this}pop(){return this.m.copy(this.stack.pop()),this}translate(e,_,r){return this.m.multiply(cr.makeTranslation(e,_,r)),this}rotateY(e){return this.m.multiply(cr.makeRotationY(e)),this}rotateX(e){return this.m.multiply(cr.makeRotationX(e)),this}rotateZ(e){return this.m.multiply(cr.makeRotationZ(e)),this}scale(e,_,r){return this.m.multiply(cr.makeScale(e,_,r)),this}shearYX(e){return this.m.multiply(cr.set(1,0,0,0,e,1,0,0,0,0,1,0,0,0,0,1)),this}at(e,_,r,l,f){return this.push().translate(e,_,r),l&&this.rotateY(l),f(this),this.pop()}mat_(e){return this.matId=e,this}vert(e,_,r,l,f,t){let a=this._v.set(e,_,r).applyMatrix4(this.m);this._nm.getNormalMatrix(this.m);let d=this._n.set(l,f,t).applyMatrix3(this._nm).normalize();return this.pos.push(a.x,a.y,a.z),this.nrm.push(d.x,d.y,d.z),this.mat.push(this.matId),this.pos.length/3-1}tri(e,_,r){this.flip?this.idx.push(e,r,_):this.idx.push(e,_,r)}quad(e,_,r,l){let f=_[0]-e[0],t=_[1]-e[1],a=_[2]-e[2],d=l[0]-e[0],v=l[1]-e[1],p=l[2]-e[2],o=t*p-a*v,s=a*d-f*p,x=f*v-t*d,m=Math.hypot(o,s,x)||1;o/=m,s/=m,x/=m;let c=this.vert(e[0],e[1],e[2],o,s,x),u=this.vert(_[0],_[1],_[2],o,s,x),i=this.vert(r[0],r[1],r[2],o,s,x),S=this.vert(l[0],l[1],l[2],o,s,x);this.tri(c,u,i),this.tri(c,i,S)}triFlat(e,_,r){let l=_[0]-e[0],f=_[1]-e[1],t=_[2]-e[2],a=r[0]-e[0],d=r[1]-e[1],v=r[2]-e[2],p=f*v-t*d,o=t*a-l*v,s=l*d-f*a,x=Math.hypot(p,o,s)||1;p/=x,o/=x,s/=x,this.tri(this.vert(e[0],e[1],e[2],p,o,s),this.vert(_[0],_[1],_[2],p,o,s),this.vert(r[0],r[1],r[2],p,o,s))}box(e,_,r,l,f,t,a=""){let d=e+l,v=_+f,p=r+t;return a.includes("+x")||this.quad([d,_,p],[d,_,r],[d,v,r],[d,v,p]),a.includes("-x")||this.quad([e,_,r],[e,_,p],[e,v,p],[e,v,r]),a.includes("+y")||this.quad([e,v,p],[d,v,p],[d,v,r],[e,v,r]),a.includes("-y")||this.quad([e,_,r],[d,_,r],[d,_,p],[e,_,p]),a.includes("+z")||this.quad([e,_,p],[d,_,p],[d,v,p],[e,v,p]),a.includes("-z")||this.quad([d,_,r],[e,_,r],[e,v,r],[d,v,r]),this}cbox(e,_,r,l,f,t,a){return this.box(e-l/2,_,r-t/2,l,f,t,a)}lathe(e,_,{smooth:r=!0,a0:l=0,a1:f=a_,capTop:t=!1,capBottom:a=!1,phase:d=0}={}){let v=Math.abs(f-l-a_)<1e-6,p=e.length,o=e.map((x,m)=>{let c=e[Math.max(0,m-1)],u=e[Math.min(p-1,m+1)],i=u[0]-c[0],S=u[1]-c[1],T=Math.hypot(i,S)||1;return[S/T,-i/T]});for(let x=0;x<_;x++){let m=l+(f-l)*x/_+d,c=l+(f-l)*(x+1)/_+d,u=(m+c)/2;for(let i=0;i<p-1;i++){let[S,T]=e[i],[h,g]=e[i+1];if(S<1e-5&&h<1e-5)continue;let R=(O,w,M,z,N)=>{let C=Math.cos(M),D=Math.sin(M),P=Math.cos(N),Z=Math.sin(N);return this.vert(O*C,w,O*D,o[z][0]*P,o[z][1],o[z][0]*Z)},F=r?m:u,y=r?c:u,E=R(S,T,m,i,F),b=R(S,T,c,i,y),L=R(h,g,m,i+1,F),G=R(h,g,c,i+1,y);S>1e-5&&this.tri(E,G,b),h>1e-5&&this.tri(E,L,G)}}let s=(x,m)=>{let[c,u]=e[x];if(c<1e-5)return;let i=this.vert(0,u,0,0,m?1:-1,0);for(let S=0;S<_;S++){let T=l+(f-l)*S/_+d,h=l+(f-l)*(S+1)/_+d,g=this.vert(c*Math.cos(T),u,c*Math.sin(T),0,m?1:-1,0),R=this.vert(c*Math.cos(h),u,c*Math.sin(h),0,m?1:-1,0);m?this.tri(i,R,g):this.tri(i,g,R)}};return t&&s(p-1,!0),a&&s(0,!1),this}prism(e,_,r,l,f,t={}){return this.lathe([[e,r],[_,l]],f,{smooth:!1,phase:Math.PI/f,...t})}ribbon(e,_,r,l=!0){let f=e.length,t=l?f:f-1;for(let a=0;a<t;a++){let d=e[a],v=e[(a+1)%f];this.quad([d[0],d[1],_],[v[0],v[1],_],[v[0],v[1],r],[d[0],d[1],r])}return this}build(){let e=new Ge;return e.setAttribute("position",new I(this.pos,3)),e.setAttribute("normal",new I(this.nrm,3)),e.setAttribute("aMat",new I(this.mat,1)),e.setIndex(this.pos.length/3>65535?new ta(this.idx,1):new aa(this.idx,1)),e.computeBoundingSphere(),e.computeBoundingBox(),e}},cr=new _e;function t_(n,e=1,_=12){let r=n/2,l=[];if(e<=.5){for(let p=0;p<=_;p++){let o=Math.PI*(1-p/_);l.push([Math.cos(o)*r,Math.sin(o)*r])}return l}let f=e*n,t=f-r,a=Math.sqrt(Math.max(f*f-t*t,0)),d=Math.atan2(a,-t),v=Math.floor(_/2);for(let p=0;p<=v;p++){let o=Math.PI+(d-Math.PI)*(p/v);l.push([t+Math.cos(o)*f,Math.sin(o)*f])}for(let p=v-1;p>=0;p--)l.push([-l[p][0],l[p][1]]);return l}function l_(n,e=1){if(e<=.5)return n/2;let _=e*n,r=_-n/2;return Math.sqrt(Math.max(_*_-r*r,0))}function Sr(n,e,_,r,l,f,t,a,d,v=1,p=12){let o=f/2,s=-f/2,x=t-a/2,m=t+a/2,c=t_(a,v,p).map(([i,S])=>[t+i,d+S]),u=(i,S)=>{let T=(h,g,R,F)=>S?n.quad([h[0],h[1],i],[g[0],g[1],i],[R[0],R[1],i],[F[0],F[1],i]):n.quad([F[0],F[1],i],[R[0],R[1],i],[g[0],g[1],i],[h[0],h[1],i]);x>e+1e-4&&T([e,r],[x,r],[x,l],[e,l]),_>m+1e-4&&T([m,r],[_,r],[_,l],[m,l]);for(let h=0;h<c.length-1;h++)T(c[h],c[h+1],[c[h+1][0],l],[c[h][0],l])};u(o,!0),u(s,!1),n.quad([x,r,o],[x,r,s],[x,d,s],[x,d,o]),n.quad([m,r,s],[m,r,o],[m,d,o],[m,d,s]);for(let i=0;i<c.length-1;i++){let S=c[i],T=c[i+1];n.quad([S[0],S[1],o],[S[0],S[1],s],[T[0],T[1],s],[T[0],T[1],o])}n.quad([e,l,o],[_,l,o],[_,l,s],[e,l,s]),n.quad([e,r,s],[e,r,o],[e,l,o],[e,l,s]),n.quad([_,r,o],[_,r,s],[_,l,s],[_,l,o])}function Tr(n,e,_,r,l,f,t=1,a=10){let d=e-l/2,v=e+l/2;n.quad([d,_,r],[v,_,r],[v,f,r],[d,f,r]);let p=t_(l,t,a).map(([o,s])=>[e+o,f+s]);for(let o=0;o<p.length-1;o++)n.triFlat([e,f,r],[p[o+1][0],p[o+1][1],r],[p[o][0],p[o][1],r])}function ze(n,e,_,r,l,f,t,a,d,v=10){let p=t_(l+a*2,t,v).map(([c,u])=>[e+c,f+u]),o=t_(l,t,v).map(([c,u])=>[e+c,f+u]),s=r+d;for(let c=0;c<p.length-1;c++)n.quad([o[c][0],o[c][1],s],[o[c+1][0],o[c+1][1],s],[p[c+1][0],p[c+1][1],s],[p[c][0],p[c][1],s]),n.quad([p[c][0],p[c][1],s],[p[c+1][0],p[c+1][1],s],[p[c+1][0],p[c+1][1],r],[p[c][0],p[c][1],r]);let x=e-l/2,m=e+l/2;n.box(x-a,_,r,a,f-_,d,"-z"),n.box(m,_,r,a,f-_,d,"-z")}function _r(n,e,_,{sides:r=12,shaftMat:l=A.MARBLE,gold:f=!0}={}){let t=e,a=_;n.mat_(A.MARBLE).cbox(0,0,0,t*2.9,t*.5,t*2.9),n.mat_(l).lathe([[t*1.32,t*.5],[t*1.36,t*.72],[t*1.12,t*.86],[t*1.18,t*1.05],[t,t*1.25],[t*.98,a*.4],[t*.84,a-t*2.3]],r),n.mat_(f?A.GOLD:A.MARBLE).lathe([[t*.86,a-t*2.3],[t*.98,a-t*2.15],[t*.86,a-t*2]],r),n.mat_(A.MARBLE).lathe([[t*.84,a-t*2],[t*.92,a-t*1.5],[t*1.25,a-t*.75],[t*1.42,a-t*.45]],r),n.cbox(0,a-t*.45,0,t*3,t*.45,t*3)}function we(n,e,_,{sides:r=8,mat:l=A.ROOF,finial:f=!0}={}){let t=e,a=_;n.mat_(A.MARBLE).prism(t*1.12,t*1.12,0,t*.18,r,{capTop:!0}),l===A.ROOF?(n.mat_(A.ROOF).lathe([[t,t*.18],[t*.8,a*.16],[t*.5,a*.48]],r,{smooth:!1,phase:Math.PI/r}),n.mat_(A.GOLD).lathe([[t*.5,a*.48],[t*.56,a*.487],[t*.56,a*.5],[t*.485,a*.507],[t*.2,a*.84],[t*.045,a]],r,{smooth:!1,phase:Math.PI/r})):n.mat_(l).lathe([[t,t*.18],[t*.8,a*.16],[t*.5,a*.48],[t*.2,a*.84],[t*.045,a]],r,{smooth:!1,phase:Math.PI/r}),f&&(n.mat_(A.GOLD).lathe([[t*.1,a*.84],[t*.24,a*.86],[t*.24,a*.875],[t*.08,a*.89]],8),n.lathe([[t*.045,a],[t*.13,a+t*.14],[t*.16,a+t*.28],[t*.1,a+t*.42],[t*.022,a+t*.6],[t*.012,a+t*1.6],[0,a+t*1.8]],8))}function n_(n,e,{kind:_=1,sides:r=20,ribs:l=8,mat:f=A.MARBLE,lantern:t=!0}={}){let a=e,d=[],v=12,p=_===1?1.22:1;for(let o=0;o<=v;o++){let s=o/v*Math.PI*.5,x=_===1?1+.06*Math.sin(s*2):1;d.push([Math.cos(s)*a*x*(_===1?Math.pow(Math.cos(s),.12):1),Math.sin(s)*a*p])}if(d[v][0]=a*.05,n.mat_(A.MARBLE).lathe([[a*1.06,-a*.1],[a*1.09,-a*.03],[a*1.02,0]],r),n.mat_(f).lathe(d,r),l){n.mat_(A.GOLD);let o=d.map(([x,m])=>[x+a*.022,m]),s=.055;for(let x=0;x<l;x++)n.lathe(o,1,{a0:x/l*a_-s/2,a1:x/l*a_+s/2,smooth:!1})}if(t){let o=a*p;n.mat_(A.GOLD).lathe([[a*.1,o-a*.02],[a*.14,o+a*.05],[a*.07,o+a*.1],[a*.11,o+a*.2],[a*.03,o+a*.32],[a*.015,o+a*.75],[0,o+a*.82]],8)}return a*p}function Ce(n,e,{height:_=1.05,detail:r=1}={}){let f=Math.max(1,Math.round(e/3.2)),t=e/f;n.mat_(A.MARBLE),n.box(0,0,-.17,e,.14,.34),n.box(0,_-.16,-.2,e,.16,.4);for(let a=0;a<=f;a++)n.box(a*t-.19,0,-.19,.38,_+.1,.38),n.at(a*t,0,0,0,d=>d.mat_(A.GOLD).lathe([[.1,_+.1],[.17,_+.2],[.11,_+.33],[0,_+.4]],6)),n.mat_(A.MARBLE);if(r>0){let a=Math.max(2,Math.round(t/.42));for(let d=0;d<f;d++)for(let v=1;v<a;v++)n.at(d*t+v*t/a,.14,0,0,p=>p.lathe([[.075,0],[.105,.12],[.05,.3],[.085,.55],[.05,_-.4],[.075,_-.3]],6))}else n.box(0,.14,-.05,e,_-.3,.1)}function D_(n,e,_,r,{solid:l=!0}={}){let f=Math.max(1,Math.round(_/.17)),t=e/f,a=_/f;n.mat_(A.PAVING);for(let d=0;d<f;d++)n.box(d*t,l?0:d*a,-r/2,t+.02,l?(d+1)*a:a,r,l?d===f-1?"-y":"-y+x":"")}var C_=Math.PI*2;function N_(n,e,_,r,l,f){let t=e/_*C_;n.push().rotateY(Math.PI/2-t).translate(0,r,l),f(n),n.pop()}function d_(n,e,_,{detail:r=1,sharp:l=1.15,gold:f=!1}={}){let t=l_(e,l),a=Math.max(.2,_-t);n.mat_(A.GLASS),Tr(n,0,0,.04,e,a,l,r?10:6),r&&(n.mat_(f?A.GOLD:A.MARBLE),ze(n,0,0,0,e,a,l,Math.max(.14,e*.12),.16,10),n.mat_(A.MARBLE).box(-e/2-.3,-.22,0,e+.6,.22,.3),e>1.6&&n.mat_(A.DARK).box(-.05,0,.05,.1,a+t*.55,.06))}function Le(n,{r:e=6,h:_=40,sides:r=8,stages:l=3,top:f="spire",spireH:t,detail:a=1,foot:d=14,glassEvery:v=1}={}){let p=_/l;n.mat_(A.ASHLAR).prism(e*1.14,e*1.08,-d,.01,r),n.mat_(A.MARBLE).prism(e*1.1,e*1.1,0,.9,r,{capTop:!0});let o=e;for(let x=0;x<l;x++){let m=x*p,c=m+p,u=o*.93;n.mat_(A.ASHLAR).prism(o,o,m,c,r),n.mat_(x===l-1?A.GOLD:A.MARBLE).lathe([[o,c-.9],[o+.38,c-.55],[o+.52,c-.1],[o+.52,c],[u,c+.01]],r,{smooth:!1,phase:Math.PI/r}),a&&n.mat_(A.FRIEZE).prism(o+.06,o+.06,c-1.9,c-.9,r);let i=o*Math.cos(Math.PI/r),S=2*o*Math.sin(Math.PI/r);for(let T=0;T<r;T+=v){let h=Math.min(S*.36,2.6),g=p*(x===l-1?.62:.5);N_(n,T,r,m+p*.2,i,R=>d_(R,h,g,{detail:a})),a&&N_(n,T,r,m,i,R=>{R.mat_(A.MARBLE).box(-S/2,0,-.02,.5,p-.9,.3)})}o=u}let s=_;if(n.mat_(A.MARBLE).prism(o*1.12,o*1.12,s,s+1.1,r,{capTop:!0}),a&&r<=8)for(let x=0;x<r;x++){let m=x/r*C_+Math.PI/r;n.at(Math.cos(m)*o*1.08,s+1.1,Math.sin(m)*o*1.08,0,c=>we(c,o*.1,o*.85,{sides:4,mat:A.MARBLE}))}if(s+=1.1,f==="spire"){let x=t??_*.6;n.at(0,s,0,0,m=>we(m,o*.96,x,{sides:r})),s+=x*1.1}else f==="dome"?(n.mat_(A.ASHLAR).prism(o*.9,o*.9,s,s+o*.5,16),n.at(0,s+o*.5,0,0,x=>{s+=o*.5+n_(x,o*.92,{sides:a?20:12,ribs:8})*1.7})):(n.at(0,s,0,0,x=>we(x,o*.5,o*2.4,{sides:r})),s+=o*2.6);return s}function f_(n,{w:e=40,d:_=18,h:r=24,bays:l=6,detail:f=1,foot:t=14,door:a=!0}={}){n.mat_(A.ASHLAR).box(-e/2-.8,-t,-_/2-.8,e+1.6,t+1.2,_+1.6),n.box(-e/2,1.2,-_/2,e,r-1.2,_,"-y"),n.mat_(A.MARBLE).box(-e/2-.5,r,-_/2-.5,e+1,.9,_+1),f&&n.mat_(A.FRIEZE).box(-e/2-.08,r-1.3,-_/2-.08,e+.16,1.3,_+.16,"+y-y");let d=e/l;for(let x of[1,-1]){n.push(),x<0&&n.rotateY(Math.PI);for(let m=0;m<l;m++){let c=-e/2+(m+.5)*d;n.at(c,r*.16,_/2,0,u=>d_(u,Math.min(d*.42,3.4),r*.66,{detail:f}))}for(let m=0;m<=l;m++){let c=-e/2+m*d;n.mat_(A.ASHLAR).box(c-.7,0,_/2,1.4,r*.82,1.6,"-z"),n.mat_(A.MARBLE).box(c-.8,r*.82,_/2,1.6,.4,1.75,"-z"),f&&n.at(c,r*.82+.4,_/2+.85,0,u=>we(u,.5,r*.22,{sides:4,mat:A.MARBLE}))}n.pop()}for(let x of[1,-1])n.push(),n.rotateY(x>0?Math.PI/2:-Math.PI/2),n.at(0,r*.34,e/2,0,m=>d_(m,_*.3,r*.6,{detail:f,gold:!0})),a&&x>0&&(n.mat_(A.DARK),n.at(0,0,e/2,0,m=>Tr(m,0,0,.05,_*.2,r*.16,1,8)),n.mat_(A.GOLD),n.at(0,0,e/2,0,m=>ze(m,0,0,0,_*.2,r*.16,1,.3,.3,8))),n.pop();let v=_*.5,p=r+.9,o=e/2+.6,s=_/2+.6;if(n.mat_(A.ROOF),n.quad([-o,p,s],[o,p,s],[o,p+v,0],[-o,p+v,0]),n.quad([o,p,-s],[-o,p,-s],[-o,p+v,0],[o,p+v,0]),n.mat_(A.ASHLAR),n.triFlat([o,p,s],[o,p,-s],[o,p+v,0]),n.triFlat([-o,p,-s],[-o,p,s],[-o,p+v,0]),n.mat_(A.GOLD).box(-o,p+v-.1,-.22,o*2,.4,.44),f)for(let x of[-1,1])n.at(x*o,p+v+.2,0,0,m=>we(m,.45,5,{sides:4,mat:A.GOLD}));return p+v}function v_(n,{r:e=5,colH:_=5.6,n:r=8,detail:l=1}={}){n.mat_(A.PAVING).lathe([[e+1.5,-3],[e+1.5,.2],[e+1.1,.2],[e+1.1,.4],[e+.7,.4],[e+.7,.6],[0,.6]],l?28:14);for(let a=0;a<r;a++){let d=a/r*C_;n.at(Math.cos(d)*(e-.35),.6,Math.sin(d)*(e-.35),0,v=>_r(v,.34,_,{sides:l?12:6}))}let f=.6+_,t=l?28:14;n.mat_(A.MARBLE).lathe([[e-1,f],[e+.12,f],[e+.12,f+.5]],t),n.mat_(A.FRIEZE).lathe([[e+.06,f+.5],[e+.06,f+1.2]],t),n.mat_(A.GOLD).lathe([[e+.06,f+1.2],[e+.4,f+1.45],[e+.4,f+1.6],[e-.3,f+1.62]],t),n.at(0,f+1.6,0,0,a=>n_(a,e-.3,{sides:t,ribs:r}))}function p_(n,{w:e=30,d:_=20,depth:r=20,rail:l="nsew",detail:f=1}={}){n.mat_(A.ASHLAR).box(-e/2,-r,-_/2,e,r-.3,_,"+y-y"),n.mat_(A.MARBLE).box(-e/2-.35,-.75,-_/2-.35,e+.7,.45,_+.7),n.mat_(A.PAVING).box(-e/2,-.3,-_/2,e,.3,_,"-y");let t=(a,d,v)=>{for(let p=0;p<=d;p++)v(-a/2+p*a/d)};n.mat_(A.ASHLAR),t(e,Math.max(2,Math.round(e/9)),a=>{n.box(a-.6,-r,_/2,1.2,r-.75,.55,"-z"),n.box(a-.6,-r,-_/2-.55,1.2,r-.75,.55,"+z")}),t(_,Math.max(2,Math.round(_/9)),a=>{n.box(e/2,-r,a-.6,.55,r-.75,1.2,"-x"),n.box(-e/2-.55,-r,a-.6,.55,r-.75,1.2,"+x")}),l.includes("s")&&n.at(-e/2,0,_/2-.25,0,a=>Ce(a,e,{detail:f})),l.includes("n")&&n.at(-e/2,0,-_/2+.25,0,a=>Ce(a,e,{detail:f})),l.includes("e")&&n.at(e/2-.25,0,_/2,Math.PI/2,a=>Ce(a,_,{detail:f})),l.includes("w")&&n.at(-e/2+.25,0,_/2,Math.PI/2,a=>Ce(a,_,{detail:f}))}function $e(n,e,{bay:_=4.4,colH:r=4.8,t:l=.9,top:f=1.5,detail:t=1,colR:a=.33,grand:d=!1}={}){let v=Math.max(1,Math.round(e/_)),p=e/v,o=d?a*2.8:.9,s=t?12:6,x=l_(p-o,.85),m=r+x+f;for(let c=0;c<=v;c++)if(n.at(c*p,0,0,0,u=>_r(u,a,r,{sides:s})),d){for(let u of[-1,1])n.at(c*p,0,u*a*1.2,0,i=>_r(i,a*.42,r,{sides:8}));n.at(c*p,m+.22,0,0,u=>we(u,a*.6,a*5,{sides:4,mat:A.MARBLE}))}n.mat_(A.MARBLE);for(let c=0;c<v;c++)Sr(n,c*p,(c+1)*p,r,m,l,(c+.5)*p,p-o,r,.85,t?12:6);if(d){for(let c=0;c<v;c++){let u=(c+.5)*p;n.mat_(A.MARBLE),ze(n,u,r,l/2,p-o,r,.85,.5,.24,12),n.at(u,0,0,Math.PI,i=>ze(i,0,r,l/2,p-o,r,.85,.5,.24,12))}n.mat_(A.FRIEZE).box(0,m-1,-l/2-.06,e,.9,l+.12,"+y-y")}return n.mat_(A.GOLD).box(0,m,-l/2-.12,e,.22,l+.24),m+.22}function o_(n,e,_,r,l,f,t,{width:a=7,span:d=24,detail:v=1,parapet:p=!0,slope:o=0,balusters:s=!1}={}){let x=Math.hypot(l-_,f-r),m=Math.atan2(-(f-r),l-_),c=Math.max(1,Math.round(x/d)),u=x/c,i=Math.min(3.4,u*.2),S=u-i,T=.8,h=l_(S,T),g=t-1.5-h,R=(l-_)/x,F=(f-r)/x;n.push().translate(_,0,r).rotateY(m),o&&n.shearYX(o);let y=[];for(let E=0;E<=c;E++){let b=_+R*E*u,L=r+F*E*u,G=1/0;for(let w of[-3,0,3])G=Math.min(G,e(b-F*w,L+R*w));G=Math.min(G-3,g-2)-Math.max(0,o*E*u),y.push(G);let O=g-G;n.mat_(A.ASHLAR).box(E*u-i/2,G,-a/2-.3,i,O,a+.6,"-y"),O>22&&n.box(E*u-i/2-.5,G,-a/2-.8,i+1,O*.45,a+1.6,"-y"),n.mat_(A.MARBLE);for(let w=g-.5;w>G+6;w-=17)n.box(E*u-i/2-.25,w,-a/2-.55,i+.5,.5,a+1.1);v&&n.at(E*u,t+(p?1.15:0),0,0,w=>{for(let M of[-1,1])w.mat_(A.MARBLE).box(-.3,0,M*(a/2-.1)-.3,.6,.5,.6),w.at(0,.5,M*(a/2-.1),0,z=>we(z,.24,2.6,{sides:4,mat:A.GOLD}))})}n.mat_(A.ASHLAR);for(let E=0;E<c;E++){Sr(n,E*u,(E+1)*u,g,t-.5,a,(E+.5)*u,S,g,T,v?14:8);let b=Math.max(y[E],y[E+1]);if(g-b>70){let L=b+(g-b)*.5;Sr(n,E*u+i/2,(E+1)*u-i/2,L-h,L+2.4,a*.7,(E+.5)*u,S,L-h,T,v?12:8)}}if(n.mat_(A.MARBLE).box(-1,t-.5,-a/2-.5,x+2,.3,a+1),n.mat_(A.PAVING).box(-1,t-.2,-a/2,x+2,.2,a,"-y"),p)if(v)for(let E of[-1,1])n.at(0,t,E*(a/2-.25),0,b=>Ce(b,x,{detail:s?1:0}));else for(let E of[-1,1])n.mat_(A.MARBLE).box(0,t,E*(a/2-.25)-.15,x,1,.3);n.pop()}function Ka(n,{seed:e=1,scale:_=1,detail:r=1}={}){let l=ae(e*977+5),f=_,t=(T,h)=>T+(h-T)*l(),a=t(64,86)*f,d=t(44,58)*f,v=46;n.at(0,4*f,0,0,T=>p_(T,{w:a,d,depth:v,rail:"s",detail:r?1:0}));let p=Math.round(a/(9*f));for(let T=0;T<p;T++){let h=-a/2+(T+.5)*(a/p);n.at(h,4*f-15*f,d/2+.02,0,g=>{g.mat_(A.DARK),Tr(g,0,0,.02,4.6*f,6*f,1,8),r&&(g.mat_(A.MARBLE),ze(g,0,0,0,4.6*f,6*f,1,.4*f,.3,8))})}let o=4*f,s=a*.62,x=d*.36,m=t(22,30)*f;n.at(0,o,-d*.2,0,T=>f_(T,{w:s,d:x,h:m,bays:Math.round(s/(7*f)),detail:r,foot:2}));let c=t(74,112)*f;n.at(t(-6,6)*f,o,-d*.2-x*.2,0,T=>Le(T,{r:7.4*f,h:c,sides:8,stages:4,top:"spire",spireH:c*t(.5,.7),detail:r,foot:4}));let u=[[-a*.42,-d*.34],[a*.42,-d*.34],[-a*.44,d*.3],[a*.44,d*.3],[-a*.2,-d*.44],[a*.22,-d*.44]];for(let[T,h]of u){if(l()<.18)continue;let g=t(30,68)*f,R=t(3.4,5.2)*f;n.at(T,o,h,l()*.4,F=>Le(F,{r:R,h:g,sides:l()<.5?6:8,stages:g>46*f?3:2,top:l()<.72?"spire":"dome",spireH:g*t(.5,.85),detail:r,foot:6}))}let i=t(8.5,11.5)*f;n.at(t(-10,10)*f,o,d*.2,0,T=>{T.mat_(A.ASHLAR).prism(i,i,0,i*1.15,16),T.mat_(A.GOLD).lathe([[i,i*1.15],[i+.5*f,i*1.2],[i+.5*f,i*1.27],[i*.95,i*1.28]],16,{smooth:!1,phase:Math.PI/16});for(let h=0;h<16;h+=2)N_(T,h,16,i*.2,i*Math.cos(Math.PI/16),g=>d_(g,i*.2,i*.8,{detail:r}));T.at(0,i*1.28,0,0,h=>n_(h,i*.95,{sides:r?24:14,ribs:12}))});let S=r?5:3;for(let T=0;T<S;T++){let h=t(-a*.48,a*.48),g=t(-d*.1,d*.44),R=t(16,34)*f;n.at(h,o,g,0,F=>{F.mat_(A.MARBLE).prism(1.3*f,1.1*f,0,R*.45,6,{capTop:!0}),F.at(0,R*.45,0,0,y=>we(y,1.05*f,R*.7,{sides:6,mat:A.MARBLE}))})}}function qa(n,e=3.2){n.mat_(A.MARBLE).cbox(0,0,0,.5,.35,.5),n.mat_(A.DARK).lathe([[.1,.35],[.07,e*.5],[.06,e-.55],[.16,e-.5]],6),n.mat_(A.GLASS).prism(.2,.26,e-.5,e-.05,4),n.mat_(A.GOLD).lathe([[.3,e-.05],[.2,e+.08],[.04,e+.2],[0,e+.36]],4,{smooth:!1,phase:Math.PI/4}),n.lathe([[.22,e-.56],[.28,e-.5],[.22,e-.46]],4,{smooth:!1,phase:Math.PI/4})}function P_(n,e=2.3){for(let _ of[-1,1])n.mat_(A.MARBLE).box(_*(e/2-.42)-.16,0,-.24,.32,.4,.48),n.box(_*(e/2-.42)-.22,0,-.28,.44,.08,.56);n.mat_(A.MARBLE).box(-e/2,.4,-.3,e,.13,.6),n.mat_(A.GOLD).box(-e/2+.06,.445,.3,e-.12,.04,.012),n.box(-e/2+.06,.445,-.312,e-.12,.04,.012)}function Ya(n,e=6,_=.62){return n.mat_(A.MARBLE).box(-e/2,0,-_/2,e,.1,_),n.box(-e/2+.06,.1,-_/2+.06,e-.12,.34,_-.12),n.box(-e/2,.44,-_/2,e,.1,_),n.mat_(A.GOLD).box(-e/2+.05,.3,-_/2+.045,e-.1,.035,_-.09),n.mat_(A.DARK).box(-e/2+.1,.5,-_/2+.1,e-.2,.03,_-.2),.5}function gr(n,e=.75){return n.mat_(A.MARBLE).lathe([[e*.62,0],[e*.7,.08],[e*.5,.16],[e*.42,.36],[e*.9,.8],[e,1],[e*1.07,1.04],[e*1.07,1.12],[e*.9,1.12],[e*.86,1.04]],14),n.mat_(A.GOLD).lathe([[e*.94,.83],[e*1,.87],[e*.96,.91]],14),n.mat_(A.DARK).lathe([[e*.88,1.05],[0,1.07]],14),1.05}function H_(n,e=1.3){let _={smooth:!1,phase:Math.PI/8};n.mat_(A.MARBLE).lathe([[.95,0],[.95,.22],[.74,.32],[.62,1.15],[.76,1.25],[.76,1.36],[0,1.36]],8,_),n.mat_(A.FRIEZE).prism(.66,.64,.5,1,8),n.mat_(A.GOLD).lathe([[.2,1.36],[.09,1.46],[.07,1.95],[.14,2]],8);let r=2+e,l=(f,t)=>n.lathe([[f-t,-t],[f+t,-t],[f+t,t],[f-t,t],[f-t,-t]],40);return n.push().translate(0,r,0),l(e,.05),n.push().rotateX(Math.PI/2),l(e*.98,.045),n.pop(),n.push().rotateZ(.41).rotateX(.2),l(e*.86,.04),n.pop(),n.push().rotateY(.9).rotateX(Math.PI/2-.5),l(e*.72,.035),n.pop(),n.push().rotateZ(.41),n.lathe([[.022,-e*1.08],[.022,e*1.08]],6),n.pop(),n.lathe([[0,-.24],[.17,-.17],[.24,0],[.17,.17],[0,.24]],12),n.pop(),r+e}function ka(n,e){let _=e*.35,r=e*.7;return n<_?1.12+(.96-1.12)*((n-2.8)/(_-2.8)):.96+(.76-.96)*((n-_)/(r-_))}function Mr(n,e=22){let _=Math.PI,r={smooth:!1,phase:_/8};n.mat_(A.PAVING).lathe([[5.2,-4],[5.2,.25],[4.4,.25],[4.4,.5],[3.6,.5],[3.6,.75],[0,.75]],24),n.mat_(A.GOLD).lathe([[3.3,.76],[3.1,.77]],24),n.mat_(A.MARBLE).lathe([[2,.75],[2,.98],[1.8,1.08],[1.66,1.24]],8,r),n.mat_(A.FRIEZE).prism(1.52,1.52,1.24,2.34,8),n.mat_(A.MARBLE).lathe([[1.52,2.34],[1.66,2.42],[1.86,2.52],[1.86,2.68],[1.2,2.8],[0,2.8]],8,r);for(let a=0;a<8;a++){let d=(a+.5)*_/4;n.at(Math.cos(d)*1.6,1.24,Math.sin(d)*1.6,0,v=>v.mat_(A.MARBLE).lathe([[.14,0],[.14,.07],[.1,.12],[.085,.96],[.14,1.03],[.14,1.1]],8))}n.mat_(A.GOLD).lathe([[1.9,2.69],[1.86,2.72],[1.26,2.82]],8,r);let l=e*.35,f=e*.7;n.mat_(A.MARBLE).lathe([[1.12,2.8],[.96,l],[.76,f]],8,r),n.mat_(A.GOLD);for(let a=0;a<8;a++){n.push().rotateY((a+.5)*_/4);for(let[v,p,o,s]of[[1.12,2.8,.96,l],[.96,l,.76,f]])n.quad([v+.04,p,-.055],[o+.04,s,-.055],[o+.04,s,.055],[v+.04,p,.055]),n.quad([v+.04,p,.055],[o+.04,s,.055],[o+.04-.09,s,.055],[v+.04-.09,p,.055]),n.quad([v+.04-.09,p,-.055],[o+.04-.09,s,-.055],[o+.04,s,-.055],[v+.04,p,-.055]);n.pop(),n.push().rotateY(a*_/4);let d=Math.cos(_/8);for(let v of[3,f-.3]){let p=ka(v,e)*d;n.box(p-.03,v-.09,-.09,.14,.18,.18)}n.pop()}for(let a of[.3,.5]){let d=ka(e*a,e);n.lathe([[d,e*a-.12],[d+.12,e*a],[d,e*a+.12]],8,r)}n.lathe([[.76,f-.16],[.9,f-.04],[.9,f+.04]],8,r);let t=e*.86;for(let a=0;a<4;a++){n.push().rotateY(a/4*Math.PI*2+Math.PI/4);let d=[[.55,e*.7],[1.5,e*.76],[1.75,e*.84],[1.3,e*.93],[.5,e*1]];for(let v=0;v<d.length-1;v++){let[p,o]=d[v],[s,x]=d[v+1],m=.16-v*.025;n.quad([p,o,-m],[s,x,-m],[s,x,m],[p,o,m]),n.quad([p,o,m],[s,x,m],[s-.2,x,m],[p-.2,o,m]),n.quad([p-.2,o,-m],[s-.2,x,-m],[s,x,-m],[p,o,-m]),n.quad([p-.2,o,m],[s-.2,x,m],[s-.2,x,-m],[p-.2,o,-m])}n.pop()}return n.mat_(A.MARBLE).lathe([[.72,e*.7],[.9,e*.72],[.4,e*.76],[0,e*.77]],8),t}function ja(n,{w:e=70,tiers:_=3,step:r=22,out:l=9,detail:f=0,seed:t=1}={}){let a=ae(t*131+7);for(let d=0;d<_;d++){let v=e*(1-d*.16),p=-d*r,o=d*l,s=16,x=s/2;n.at(0,p,o,0,m=>{p_(m,{w:v,d:s,depth:r+26,rail:"s",detail:0});let c=Math.max(3,Math.round(v/8.5)),u=v/c,i=-r+.4;for(let S=0;S<c;S++){let T=-v/2+(S+.5)*u,h=u*.56,g=r*.24;m.at(T,i,x+.03,0,y=>{y.mat_(a()<.35?A.GLASS:A.DARK),Tr(y,0,0,.02,h,g,1.05,8),y.mat_(A.MARBLE),ze(y,0,0,0,h,g,1.05,.4,.34,8)});let R=i+r*.52,F=r*.27;for(let y of[-.2,.2])m.at(T+y*u,R,x+.03,0,E=>{E.mat_(a()<.6?A.GLASS:A.DARK),Tr(E,0,0,.02,u*.17,F*.72,1.3,6),E.mat_(A.MARBLE).box(-u*.11,-.3,0,u*.22,.3,.28)});m.mat_(A.MARBLE).box(T-u/2-.35,-r-4,x,.7,r+3.2,.7,"-z")}if(m.mat_(A.MARBLE).box(-v/2-.2,i+r*.46,x,v+.4,.42,.5,"-z"),m.box(-v/2-.2,i+r*.86,x,v+.4,.34,.42,"-z"),m.mat_(A.GOLD).box(-v/2,-1.1,x+.36,v,.3,.12),d>0){let S=v*.72,T=2.2,h=-l+x;m.at(-S/2,0,T,0,g=>{let R=$e(g,S,{bay:4.4,colH:4.4,t:.7,top:1,detail:0});g.mat_(A.ROOF).quad([-.5,R,.6],[S+.5,R,.6],[S+.5,R+2.6,h-T],[-.5,R+2.6,h-T]),g.mat_(A.MARBLE).box(-.5,R-.25,.35,S+1,.25,.3)})}else m.at(0,0,-1.5,0,S=>{v_(S,{r:5.2,colH:6.2,n:8,detail:0})});for(let S=0;S<2+(d===0?1:0);S++){let T=S%2?1:-1,h=T*v*(.3+.16*a()),g=12+a()*16;m.at(h,0,-s*.18,0,R=>Le(R,{r:2.2+a()*1.4,h:g,sides:6,stages:2,top:a()<.7?"spire":"dome",spireH:g*.8,detail:0,foot:1,glassEvery:2}))}})}}var el=`
 in float aMat;
 out vec3 vWorld; out vec3 vNormal; out float vMat;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vWorld = w.xyz; vNormal = normalize(mat3(modelMatrix) * normal); vMat = aMat;
   gl_Position = projectionMatrix * viewMatrix * w;
-}`,tl=`
-${W}
+}`,rl=`
+${H}
 ${K}
 ${Y}
-${Z}
+${X}
 ${Q}
-${ae}
+${te}
 uniform sampler2DArray uArchA;
 uniform sampler2DArray uArchB;
 uniform sampler2D uNoise;
@@ -19406,7 +21327,7 @@ void main() {
     col = col * 0.5 + A.rgb * vec3(1.0, 0.7, 0.4) * uGlow * smoothstep(0.3, 0.75, lit) * (0.5 + 0.9 * lit);
   }
   gl_FragColor = vec4(col, 1.0);
-}`;function ja(n,e){let r=n.baked.sets.architecture,_=new k({vertexShader:al,fragmentShader:tl,defines:{...n.depthDefines,SOFT_SHADOWS:1},uniforms:{...n.lit(),uArchA:{value:r.a},uArchB:{value:r.b},uNoise:e.surfaceUniforms.uNoise,uGlow:{value:3.2},uPlazas:{value:Array.from({length:12},()=>new $)},uLattice:{value:new $(3700,430,760,0)}}});return _.userData.layers=r,n.surface("ARCH",_)}var p_=class{constructor(e,r,_){this.pipe=e,this.terrain=r,this.mesas=_,this.material=ja(e,r),this.depthMaterial=je.depthMaterial(),this.group=new ee,this.stats={meshes:0,tris:0},this.quarters=[],this.farSolids=[]}add(e,{near:r=!1}={}){let _=new P(e.build(),this.material);_.matrixAutoUpdate=!1,this.group.add(_);let l=_.geometry.boundingSphere.center;return Math.max(Math.abs(l.x),Math.abs(l.z))<1150&&this.pipe.shadows.addCaster(_,this.depthMaterial,{dynamic:r,fixed:!0}),this.stats.meshes++,this.stats.tris+=e.triCount,_}citadelOn(e,{seed:r,scale:_=1,detail:l=0,along:f=0,inset:t=.42}={}){let a=Math.sign(qe(e.x)-e.z)||1,d=e.x+f,v=e.z+a*e.r*t,o=this.terrain,p=Math.min(o.heightAt(d,v),o.heightAt(d+20,v),o.heightAt(d-20,v),o.heightAt(d,v+15),o.heightAt(d,v-15)),s=new ve;return s.at(d,p,v,a>0?0:Math.PI,x=>ka(x,{seed:r,scale:_,detail:l})),this.add(s)}buildFarCities(){let e=new Set(M_.map(a=>a.id)),r=Object.fromEntries(this.mesas.map(a=>[a.id,a]));this.farSolids.push(this.citadelOn(r.aurel,{seed:11,scale:1.35,detail:1,along:70,inset:.3}).geometry),this.farSolids.push(this.citadelOn(r.crown,{seed:12,scale:1.2,detail:1,along:-20,inset:.2}).geometry),this.farSolids.push(this.citadelOn(r.south1,{seed:13,scale:.85,detail:0,along:-60,inset:.4}).geometry),this.farSolids.push(this.citadelOn(r.south3,{seed:14,scale:.95,detail:0,along:20,inset:.35}).geometry),this.citadelOn(r.elder,{seed:15,scale:1.5,detail:0,inset:.55});{let a=new ve,d=[592,-262],v=[628,252],o=Math.min(this.terrain.heightAt(d[0],d[1]),this.terrain.heightAt(v[0],v[1]))-1.5;o_(a,(p,s)=>this.terrain.heightAt(p,s),d[0],d[1],v[0],v[1],o,{width:11,span:46,detail:0}),this.farSolids.push(this.add(a).geometry);for(let p of["pin1","pin3","pin6","pin5"]){let s=r[p],x=new ve,m=this.terrain.heightAt(s.x,s.z);x.at(s.x,m,s.z,0,c=>Le(c,{r:s.r*.22+1.5,h:22+s.r*.6,sides:8,stages:2,top:"spire",spireH:20+s.r*.5,detail:0,foot:12})),this.add(x)}}for(let[a,d,v,o,p,s]of[[150,296,Math.PI,96,4,1],[-330,222,Math.PI,70,3,2],[640,238,Math.PI,72,3,3],[260,-322,0,80,3,4],[600,-248,0,64,3,5],[-826,30,Math.PI/2,80,3,6]]){let x=new ve,m=Math.sin(v),c=Math.cos(v),u=0,i=this.terrain.heightAt(a,d);for(;u<80&&this.terrain.heightAt(a+m*(u+6),d+c*(u+6))>i-8;)u+=2;x.at(a+m*u,i+.4,d+c*u,v,S=>Ya(S,{w:o,tiers:p,step:24,out:10,detail:0,seed:s})),this.quarters.push([a+m*u,d+c*u,o/2+10]),this.farSolids.push(this.add(x).geometry)}let _=[];for(let a of this.mesas){if(e.has(a.id)||a.pinnacle||a.r<150)continue;let d=Math.abs(a.z-qe(a.x)),v=d<900?.62:d<2200?.34:.14;if(er(Math.round(a.x),Math.round(a.z),77)>v)continue;let o=.55+.6*er(Math.round(a.x),Math.round(a.z),78);this.citadelOn(a,{seed:100+_.length,scale:o,detail:0}),_.push(a)}let l=this.terrain,f=(a,d)=>l.heightAt(a,d),t=0;for(let a=0;a<_.length&&t<14;a++)for(let d=a+1;d<_.length;d++){let v=_[a],o=_[d],p=Math.hypot(v.x-o.x,v.z-o.z),s=p-v.r-o.r;if(s>260||s<20||Math.abs(v.h-o.h)>45)continue;let x=(o.x-v.x)/p,m=(o.z-v.z)/p,c=Math.min(v.h,o.h)-4,u=new ve;o_(u,f,v.x+x*(v.r*.78),v.z+m*(v.r*.78),o.x-x*(o.r*.78),o.z-m*(o.r*.78),c,{width:9,span:34,detail:0}),this.add(u),t++;break}return _.length}buildPlayable(){let e=this.terrain,r=(d,v)=>e.heightAt(d,v),_={spires:[],solids:[],lanterns:[],planters:[],beds:[],floors:[]};_.plazas=[[-515,-70,9.5,16],[-499,-70,6.6,8],[-372,-392,18.5,12],[66,-498,21.4,12],[150,-15,29.6,14]],_.plazas.forEach((d,v)=>this.material.uniforms.uPlazas.value[v].set(...d));let l=d=>{let v=this.add(d,{near:!0});return _.solids.push(v.geometry),v},f=(d,v,o,p)=>{d.at(v,o,p,0,s=>Ka(s)),_.lanterns.push([v,o+2.95,p])};{let d=new ve,v=-512,o=-70,p=210.4;d.at(v,p,o,Math.PI/2,m=>{v_(m,{w:42,d:26,depth:36,rail:"",detail:1});for(let i of[-1,1])m.at(i>0?7.2:-21,0,12.75,0,S=>Ce(S,13.8,{detail:1}));m.at(0,0,13,0,i=>{i.mat_(A.ASHLAR).lathe([[7.4,-36],[7.4,-.75]],24),i.mat_(A.MARBLE).lathe([[7.4,-.75],[7.8,-.6],[7.8,-.3],[7.4,-.3]],24),i.mat_(A.PAVING).lathe([[7.4,-.3],[7.4,0],[0,0]],24),i.mat_(A.GOLD).lathe([[4.6,.012],[4.3,.014]],32),i.lathe([[2.2,.012],[2,.014]],24);for(let S=0;S<7;S++){let T=S/7*Math.PI,h=(S+1)/7*Math.PI,g=Math.cos(T)*7.05,R=Math.sin(T)*7.05,b=Math.cos(h)*7.05,y=Math.sin(h)*7.05;i.at(g,0,R,Math.atan2(-(y-R),b-g),E=>Ce(E,Math.hypot(b-g,y-R),{detail:1}))}});for(let i of[-1,1])m.at(i*17.5,0,-11,-Math.PI/2,S=>$e(S,20,{bay:5,colH:5.2,detail:1,colR:.36,grand:!0}));for(let i of[-1,1])for(let S of[-8.5,-3.5,1.5,6.5])m.at(i*19.2,0,S,Math.PI/2,T=>D_(T,2.4));for(let i of[-1,1])m.at(i*12.6,0,7.4,i*.5,S=>C_(S,1.25));for(let[i,S]of[[-20,11.4],[20,11.4],[-8.6,11.4],[8.6,11.4],[-7.2,-11.6],[7.2,-11.6],[-13.4,-2.5],[13.4,-2.5]]){let T=0;m.at(i,0,S,0,h=>{T=ir(h,.72)}),_.planters.push([v+S,p+T,o-i])}for(let i of[-1,1]){let S=0;m.at(i*14.3,0,11.95,0,T=>{S=qa(T,8.4)});for(let T=0;T<6;T++)_.beds.push([v+11.95,p+S,o-i*(10.8+T*1.4),T])}let c=p-r(v-13-7,o)+.3,u=c*2.3;m.at(0,-c,-13-u,-Math.PI/2,i=>z_(i,u,c,18));for(let i of[-1,1])m.mat_(A.ASHLAR).box(i*9.6-.5,-c-2,-13-u,1,c+2.9,u)});for(let[m,c]of[[12.5,20],[12.5,-20],[-12.5,20],[-12.5,-20],[14.7,6.3],[14.7,-6.3]])f(d,v+m,p,o+c);let s=-540,x=-22;d.at(s,r(s,x)+.05,x,0,m=>f_(m,{r:4.6,colH:5.2,n:8,detail:1})),l(d),_.floors.push({x:v,y:p,z:o,w:26,d:42},{x:v+13,y:p,z:o,r:7.4,half:!0}),_.spawn={x:v-7,y:p+.1,z:o,yaw:Math.PI/2},_.vista={x:v+14,y:p+1.7,z:o}}{let d=new ve,v=[-573.5,-152.9],o=[-446.6,-289.7],p=r(v[0],v[1])+.3,s=r(o[0],o[1])+.3,x=Math.hypot(o[0]-v[0],o[1]-v[1]);o_(d,r,v[0],v[1],o[0],o[1],p,{width:6.4,span:28,detail:1,slope:(s-p)/x,balusters:!0}),_.viaduct={a:v,c:o,ya:p,yc:s},l(d)}{let d=new ve,v=-372,o=-392,p=r(v,o);d.at(v,p,o,0,s=>{s.mat_(A.PAVING).lathe([[19,-6],[19,.12],[0,.12]],36),s.mat_(A.GOLD).lathe([[12.4,.13],[12,.135]],36);let x=wr(s,22);_.spires.push({id:"petal",x:v,y:p+x,z:o,base:p,h:22}),_.floors.push({x:v,y:p+.12,z:o,r:19});for(let m=0;m<12;m++){if(m===3||m===8)continue;let c=m/12*Math.PI*2;s.at(Math.cos(c)*16.5,.12,Math.sin(c)*16.5,0,u=>rr(u,.42,m%5===0?3.2:6.4,{sides:12}))}for(let m of[.5,1.3,3,3.9,4.8]){let c=Math.cos(m)*17.8,u=Math.sin(m)*17.8,i=0;s.at(c,.12,u,0,S=>{i=ir(S,.8)}),_.planters.push([v+c,p+.12+i,o+u])}for(let m of[1,6]){let c=m/12*Math.PI*2,u=(m+1)/12*Math.PI*2,i=Math.cos(c)*16.5,S=Math.sin(c)*16.5,T=Math.cos(u)*16.5,h=Math.sin(u)*16.5;s.at(i,6.52,S,Math.atan2(-(h-S),T-i),g=>{let R=Math.hypot(T-i,h-S);g.mat_(A.MARBLE).box(-.7,0,-.5,R+1.4,.55,1),g.mat_(A.FRIEZE).box(-.6,.55,-.44,R+1.2,.5,.88,"-y"),g.mat_(A.MARBLE).box(-.8,1.05,-.58,R+1.6,.22,1.16)})}for(let[m,c]of[[3,.5],[8,-.35]]){let u=m/12*Math.PI*2,i=Math.cos(u)*17.2,S=Math.sin(u)*17.2;for(let T=0;T<3;T++)s.push().translate(i+Math.cos(u+1.57)*(T*1.9-1.6),.5,S+Math.sin(u+1.57)*(T*1.9-1.6)+T*.4).rotateY(u+c+T*.3).rotateZ(Math.PI/2),s.mat_(A.MARBLE).lathe([[0,-.75],[.42,-.75],[.42,.75],[0,.75]],12),s.pop()}});for(let s of[.6,2.2,3.8,5.4])f(d,v+Math.cos(s)*20.5,r(v+Math.cos(s)*20.5,o+Math.sin(s)*20.5),o+Math.sin(s)*20.5);l(d)}{let d=new ve,v=-118,o=-459,p=r(v,o)-.1,s=25.4,x=56;d.at(v,p,o,Math.PI,m=>{z_(m,x,s,9);for(let c=0;c<7;c++){let u=c*x/7,i=(c+1)*s/7;for(let S of[-1,1]){let T=i+1.2;for(let h=0;h<=5;h++)for(let g of[3.8,4.5,5.2,6])T=Math.max(T,r(v-(u+h/5*(x/7)),o-S*g)-p+.6);T=Math.min(T,i+9),m.mat_(A.ASHLAR).box(u,-3,S*4.5-.5,x/7+.1,T+3,1),m.mat_(A.MARBLE).box(u-.1,T,S*4.5-.6,x/7+.3,.25,1.2)}}m.mat_(A.PAVING).box(x,s-6,-7,9,6,14,"-y")});for(let m of[-1,1])d.at(v+5,p,o+m*9.5,0,c=>Le(c,{r:2.6,h:17,sides:6,stages:2,top:"spire",spireH:12,detail:1,foot:8}));l(d)}{let d=new ve,v=66,o=-498,p=r(v,o);d.at(v,p,o,0,i=>{i.mat_(A.PAVING).lathe([[22,-6],[22,.12],[0,.12]],40),i.mat_(A.GOLD).lathe([[14.4,.13],[14,.135]],40);let S=wr(i,24);_.spires.push({id:"cantor",x:v,y:p+S,z:o,base:p,h:24}),_.floors.push({x:v,y:p+.12,z:o,r:22});for(let T=0;T<6;T++){let h=T/6*Math.PI*2+.26,g=Math.cos(h)*19.6,R=Math.sin(h)*19.6,b=0;i.at(g,.12,R,0,y=>{b=ir(y,.8)}),_.planters.push([v+g,p+.12+b,o+R])}});let s=96,x=-590;d.at(s,r(s,x),x,0,i=>d_(i,{w:50,d:19,h:25,bays:7,detail:1,foot:10}));for(let i of[-31,31])d.at(s+i,r(s+i,x+4),x+4,0,S=>Le(S,{r:4.2,h:44,sides:8,stages:3,top:"spire",spireH:30,detail:1,foot:10}));for(let i of[-13,13])d.at(s+i,r(s+i,x+14),x+14,-Math.PI/2,S=>$e(S,30,{bay:5,colH:5.4,detail:1}));for(let i of[.4,1.9,3.5,5])f(d,v+Math.cos(i)*23.5,r(v+Math.cos(i)*23.5,o+Math.sin(i)*23.5),o+Math.sin(i)*23.5);let m=98,c=-336,u=r(m,c);d.at(m,u,c,0,i=>{i.mat_(A.PAVING).box(-9,-8,-5,18,8.15,10),i.mat_(A.ASHLAR),xr(i,-8,8,.15,17,2.4,0,8.6,6.5,1,16),i.mat_(A.MARBLE),ze(i,0,.15,1.2,8.6,6.5,1,.75,.36,16),i.at(0,0,0,Math.PI,S=>{S.mat_(A.MARBLE),ze(S,0,.15,1.2,8.6,6.5,1,.75,.36,16)});for(let S of[-1,1])i.mat_(A.MARBLE).box(S*8-.7,.15,-1.55,1.4,16.9,3.1),i.mat_(A.GOLD).box(S*8-.8,5.2,-1.65,1.6,.22,3.3),i.box(S*8-.8,11.2,-1.65,1.6,.22,3.3);i.mat_(A.FRIEZE).box(-7.3,15.7,-1.26,14.6,1.15,2.52,"+y-y"),i.mat_(A.GOLD).box(-8.4,17,-1.4,16.8,.5,2.8);for(let S of[-1,1])i.at(S*7,17.5,0,0,T=>Le(T,{r:1.2,h:4,sides:6,stages:1,top:"spire",spireH:7,detail:0,foot:.2,glassEvery:2}))});for(let i of[-1,1])f(d,m+i*6.2,r(m+i*6.2,c-8),c-8);_.gate={x:m,y:u,z:c},_.bridge={from:[m,u+.2,c+4.5],to:[150,r(150,-84)+.3,-84]},l(d)}_.outer=[],_.vines=[],_.banners=[];let t=(d,v,o,p,s)=>{let x=Math.cos(p)*v,m=Math.sin(p)*v,c=Math.cos(s)*v,u=Math.sin(s)*v,i=Math.hypot(c-x,u-m);d.at(x,o,m,Math.atan2(-(u-m),c-x),S=>{S.mat_(A.MARBLE).box(-.7,0,-.5,i+1.4,.55,1),S.mat_(A.FRIEZE).box(-.6,.55,-.44,i+1.2,.5,.88,"-y"),S.mat_(A.MARBLE).box(-.8,1.05,-.58,i+1.6,.22,1.16),S.mat_(A.GOLD).box(-.8,1.27,-.6,i+1.6,.05,1.2,"-y")})};for(let[d,v,o,p,s,x]of[["east",578,-437,24,0,5.5],["south3",517,437,26,1,1.57],["aurel",136,546,28,2,2.9],["south1",-405,435,26,3,3.4],["crown",-1005,-168,34,4,3.93]]){let m=new ve,c=r(v,o)+.5,u=s===4?25:21,i=s===4?8.4:6.4,S=s===4?16:12,T=Math.PI*2,h=(y,E,F)=>Math.abs(Math.atan2(Math.sin(y-E),Math.cos(y-E)))<F,g=(y,E=Math.PI/S+.02)=>h(y,x,E)||h(y,x+Math.PI,E),R=y=>Math.atan2(-Math.cos(y),-Math.sin(y));m.at(v,c,o,0,y=>{y.mat_(A.PAVING).lathe([[u,-9],[u,.12],[0,.12]],48);let E=s===4?u+8:u,F=s===4?-.25:.12;s===4&&y.mat_(A.PAVING).lathe([[u+8,-9],[u+8,-.25],[u-.2,-.25]],48),y.mat_(A.MARBLE).lathe([[E+1.5,-9],[E+1.5,F-.38],[E+1,F-.38],[E+1,F-.2],[E+.5,F-.2],[E+.5,F-.02],[E-.05,F-.02]],48),y.mat_(A.ASHLAR).lathe([[E+5.6,F-2.7],[E+1.45,F-.4]],48),y.mat_(A.GOLD).lathe([[u*.64,.13],[u*.62,.135]],48),y.mat_(A.GOLD).lathe([[u*.87,.13],[u*.862,.135]],48);let O=wr(y,p);_.spires.push({id:d,x:v,y:c+O,z:o,base:c,h:p}),_.floors.push({x:v,y:c+.12,z:o,r:u});let L=w=>(w+.5)/S*T,M=[];for(let w=0;w<S;w++)M.push(!g(L(w))),M[w]&&y.at(Math.cos(L(w))*(u-2.8),.12,Math.sin(L(w))*(u-2.8),0,G=>rr(G,.45,i,{sides:12}));for(let w=0;w<S;w++){let G=(w+1)%S;M[w]&&M[G]&&(w*5+s*3)%7!==0&&t(y,u-2.8,.12+i,L(w),L(G))}for(let w=0;w<S;w+=2){let G=w/S*T;if(g(G,.5))continue;let z=Math.cos(G)*(u-1.25),D=Math.sin(G)*(u-1.25),B=0;y.at(z,.12,D,0,N=>{B=ir(N,.78)}),_.planters.push([v+z,c+.12+B,o+D])}if(s===2){for(let w of[.3,.46])y.mat_(A.GOLD).lathe([[u*w+.22,.13],[u*w,.135]],48);for(let w of[1.571,-1.571])y.at(Math.cos(x+w)*(u-6),.12,Math.sin(x+w)*(u-6),x+w,G=>C_(G,1.2))}if(s===3)for(let w of[.9,2.2,-.9,-2.2])y.at(Math.cos(x+w)*(u-5.2),.12,Math.sin(x+w)*(u-5.2),R(x+w),G=>D_(G,2.4));if(s===4){let G=u+5.4;for(let z=0;z<12;z++){let D=z/12*T,B=(z+1)/12*T;if(g((D+B)/2,.3))continue;let N=Math.cos(D)*G,C=Math.sin(D)*G,X=Math.cos(B)*G,I=Math.sin(B)*G,J=Math.hypot(X-N,I-C);y.at(N,-.25,C,Math.atan2(-(I-C),X-N),se=>$e(se,J,{bay:J/2,colH:8.2,t:1.2,top:2,detail:1,colR:.5,grand:!0}))}}});let b=(y,E)=>[v+Math.cos(y)*E,o+Math.sin(y)*E];for(let y of[x,x+Math.PI])for(let E of[-.2,.2]){let[F,O]=b(y+E,(s===4?u+8:u)+2.6);f(m,F,r(F,O),O)}if(s===0){for(let F=0;F<10;F++){let O=F*.6283+.31;if(g(O,.3))continue;let[L,M]=b(O,u+8.5);f(m,L,r(L,M),M)}for(let F of[.75,1.9,-.75,-1.9]){let[O,L]=b(x+F,u-4.6);f(m,O,c+.12,L)}let[y,E]=b(x,u+13);m.at(y,r(y,E)-.3,E,0,F=>Le(F,{r:3.1,h:23,sides:8,stages:3,top:"spire",spireH:13,detail:1,foot:6}))}if(s===1){let[y,E]=b(5.55,u+11);m.at(y,r(y,E)+.05,E,0,D=>f_(D,{r:4.2,colH:4.8,n:8,detail:1}));let F=18,[O,L]=b(x,u+8.5),M=R(x)+Math.PI/2,w=Math.cos(M),G=-Math.sin(M),z=r(O,L)-.15;m.at(O-w*F/2,z,L-G*F/2,M,D=>$e(D,F,{bay:3.6,colH:4.6,detail:1})),_.vines.push([[O-w*F/2,z+6.6,L-G*F/2],[O+w*F/2,z+6.6,L+G*F/2],{drop:2.8,density:1.4}])}if(s===2){let[y,E]=b(x,u+19),F=Math.min(r(y,E),r(...b(x,u+12)))-.2;m.at(y,F,E,R(x),O=>{d_(O,{w:30,d:12,h:15,bays:5,detail:1,foot:6});for(let L of[-19,19])O.at(L,0,1,0,M=>Le(M,{r:3.3,h:26,sides:8,stages:3,top:"spire",spireH:14,detail:1,foot:6}))})}if(s===3)for(let y of[.785,2.356,-.785,-2.356]){let E=x+y,F=14,[O,L]=b(E,u+8),M=R(E)+Math.PI/2,w=Math.cos(M),G=-Math.sin(M),z=r(O,L)-.15;m.at(O-w*F/2,z,L-G*F/2,M,D=>$e(D,F,{bay:3.5,colH:4.2,detail:1})),_.vines.push([[O-w*F/2,z+6.2,L-G*F/2],[O+w*F/2,z+6.2,L+G*F/2],{drop:3,density:1.6}])}if(s===4){for(let y of[-.36,.36]){let[E,F]=b(x+y,u+15.5);m.at(E,r(E,F)-.3,F,0,O=>Le(O,{r:3.6,h:30,sides:8,stages:4,top:"spire",spireH:17,detail:1,foot:6}))}for(let y=0;y<12;y++){let E=(y+.5)/12*T;if(g(E,.3)||y%2)continue;let[F,O]=b(E,u+4.7);_.banners.push([F,c+8.6,O,R(E),1.5,5.6])}}l(m),this.material.uniforms.uPlazas.value[5+s].set(v,o,u*.56,8+s*2),_.outer.push({id:d,x:v,z:o,y:c,r:u,away:x,style:s})}{let d=new ve,v=150,o=-15,p=r(v,o);d.at(v,p,o,0,s=>{s.mat_(A.PAVING).lathe([[40,-8],[40,.1],[0,.1]],48),s.mat_(A.GOLD).lathe([[30.4,.11],[30,.115]],48),s.lathe([[9.3,.11],[9,.115]],32);let x=14,m=34,c=2*m*Math.sin(Math.PI/x);for(let i=0;i<x;i++){if(i===10)continue;let S=i/x*Math.PI*2,T=(i+1)/x*Math.PI*2,h=Math.cos(S)*m,g=Math.sin(S)*m,R=Math.cos(T)*m,b=Math.sin(T)*m;s.at(h,.1,g,Math.atan2(-(b-g),R-h),y=>$e(y,c,{bay:c,colH:9.5,t:1.5,top:2.8,detail:1,colR:.72,grand:!0}))}for(let i=0;i<x;i++){if(i===10||i===11)continue;let S=i/x*Math.PI*2,T=Math.cos(S)*37.7,h=Math.sin(S)*37.7,g=0;s.at(T,.1,h,0,R=>{g=ir(R,.85)}),_.planters.push([v+T,p+.1+g,o+h])}let u=wr(s,28);_.spires.push({id:"choir",x:v,y:p+u,z:o,base:p,h:28}),_.floors.push({x:v,y:p+.1,z:o,r:40})}),l(d),_.arena={x:v,y:p,z:o,r:31}}let a=["petal","cantor","choir","east","south3","aurel","south1","crown"];return _.spires.sort((d,v)=>a.indexOf(d.id)-a.indexOf(v.id)),_}};var ll=Math.PI*2;function nl(n,e,r,_,{sides:l=180,teeth:f=0,toothLen:t=0}={}){n.mat_(A.MARBLE).lathe([[e-r,-_],[e+r,-_]],l),n.lathe([[e+r,_],[e-r,_]],l),n.mat_(A.GOLD).lathe([[e+r,-_],[e+r+_*.35,-_*.4],[e+r+_*.35,_*.4],[e+r,_]],l),n.lathe([[e-r,_],[e-r-_*.3,_*.4],[e-r-_*.3,-_*.4],[e-r,-_]],l),n.mat_(A.FRIEZE).lathe([[e-r*.45,-_*1.04],[e+r*.45,-_*1.04]],l),n.lathe([[e+r*.45,_*1.04],[e-r*.45,_*1.04]],l);for(let a=0;a<f;a++){let d=a/f*ll;n.push().rotateY(d).translate(e+r,0,0),n.mat_(A.MARBLE).box(0,-_*.7,-t*.5,t*.9,_*1.4,t),n.mat_(A.GOLD).box(t*.9,-_*.35,-t*.3,t*.3,_*.7,t*.6),n.pop()}}var m_=class{constructor(e,r){this.group=new ee,this.center=new V(3700,430,760),this.rings=[];let _=(l,f,t,a,d,v,o,p)=>{let s=new ve;if(nl(s,l,f,t,a),a.pendants)for(let c=0;c<a.pendants;c++){let u=Math.PI*(.18+.64*(c/(a.pendants-1))),i=120+260*Math.abs(Math.sin(c*2.4+1));s.push().translate(Math.sin(u)*(l-f),0,Math.cos(u)*(l-f)).rotateZ(Math.PI/2),s.mat_(A.GOLD).lathe([[1.2,0],[1.2,i*.82],[5.5,i*.86],[7.5,i*.92],[3,i*.97],[0,i]],8),s.pop()}let x=new P(s.build(),r);x.frustumCulled=!1;let m=new ee;return m.position.copy(this.center),m.rotation.set(d,v,o),m.add(x),this.group.add(m),this.rings.push({mesh:x,pivot:m,spin:p,tris:s.triCount}),x};_(1500,26,15,{sides:220,teeth:72,toothLen:30,pendants:9},0,.32,Math.PI/2,0),_(1010,13,8,{sides:180,teeth:48,toothLen:18},.5,.1,Math.PI/2-.5,.006),_(1840,5,3.4,{sides:220},-.45,.5,Math.PI/2+.35,-.004),_(640,6,4,{sides:140,teeth:36,toothLen:10},.9,-.3,Math.PI/2-.2,.011),this.group.updateMatrixWorld(!0)}update(e){for(let r of this.rings)r.spin&&(r.mesh.rotation.y+=r.spin*e,r.mesh.updateMatrixWorld())}};function dl(n,e=9.5,r=1.3){let l=[];for(let d=0;d<=12;d++){let v=d/12,o=Math.sin(Math.PI*v);l.push({x:(v-.5)*e,w:r*Math.pow(Math.sin(Math.PI*(.035+.93*v)),.62),draft:.12+.3*o,sy:.5+1.15*Math.pow(Math.abs(2*v-1),3)})}let f=(d,v,o,p,s)=>{let x=v[0]-d[0],m=v[1]-d[1],c=v[2]-d[2],u=p[0]-d[0],i=p[1]-d[1],S=p[2]-d[2];(m*S-c*i)*s[0]+(c*u-x*S)*s[1]+(x*i-m*u)*s[2]<0?n.quad(d,p,o,v):n.quad(d,v,o,p)},t=.36;for(let d=0;d<12;d++)for(let v of[1,-1]){let o=[l[d],l[d+1]].map(x=>({K:[x.x,-x.draft,0],B:[x.x,-x.draft*.45,v*.74*x.w],G:[x.x,x.sy,v*x.w],Gi:[x.x,x.sy,v*.84*x.w],D:[x.x,x.sy-t,v*.8*x.w],C:[x.x,x.sy-t,0]})),[p,s]=o;n.mat_(A.MARBLE),f(p.K,s.K,s.B,p.B,[0,-1,v*.6]),f(p.B,s.B,s.G,p.G,[0,-.25,v]),n.mat_(A.GOLD),f(p.G,s.G,s.Gi,p.Gi,[0,1,0]),n.mat_(A.MARBLE),f(p.Gi,s.Gi,s.D,p.D,[0,.2,-v]),n.mat_(A.DARK),f(p.D,s.D,s.C,p.C,[0,1,0])}for(let[d,v,o,p]of[[e/2-.1,1,7,.4],[-e/2+.1,-1,5,.34]]){n.push().translate(d,l[0].sy-.1,0),n.mat_(A.GOLD);for(let s=0;s<o;s++)n.rotateZ(-v*(s<2?.16:-.42)),n.box(-.05,0,-.06,.1,p,.12),n.translate(0,p*.94,0);n.lathe([[0,-.02],[.13,.06],[.16,.16],[.1,.27],[0,.32]],8),n.pop()}let a=l[12/2].sy-t;for(let d of[-1,1])for(let v of[-1,1])n.at(d*.95-.3,a,v*.6,0,o=>o.mat_(A.DARK).lathe([[.035,0],[.035,1.55]],6));n.mat_(A.MARBLE).box(-1.45,a+1.55,-.8,2.3,.08,1.6),n.at(-.3,a+1.63,0,Math.PI/4,d=>we(d,1,.95,{sides:4,mat:A.GOLD})),n.at(e*.33,l[9].sy-t,0,0,d=>{d.mat_(A.DARK).lathe([[.03,0],[.03,1.05]],6),d.mat_(A.GLASS).prism(.09,.12,1.05,1.3,4),d.mat_(A.GOLD).lathe([[.15,1.3],[.05,1.4],[0,1.5]],4,{smooth:!1,phase:Math.PI/4})})}var s_=class{constructor(e,r,_){let l=[[-262,18,.5,1],[-148,-44,2.6,.9],[-36,74,-.3,1.1],[64,124,.9,1],[248,44,2.2,1],[336,-14,-.6,.9],[522,22,.3,1.15],[118,168,1.7,.9],[176,172,1.4,1],[-420,-30,.2,.9],[700,-40,2.8,1]],f=new ve;this.count=0;for(let[a,d,v,o]of l)r.heightAt(a,d)>-1.6||(f.push().translate(a,-.04,d).rotateY(v).scale(o,o,o),dl(f),f.pop(),this.count++);if(this.group=new ee,!this.count)return;let t=new P(f.build(),_);t.matrixAutoUpdate=!1,t.frustumCulled=!1,this.group.add(t),e.shadows.addCaster(t,je.depthMaterial(),{dynamic:!1,fixed:!0})}};var We=[0,1,0],W_=2.399963,te=(n,e)=>[n[0]+e[0],n[1]+e[1],n[2]+e[2]],Ze=(n,e)=>[n[0]-e[0],n[1]-e[1],n[2]-e[2]],q=(n,e)=>[n[0]*e,n[1]*e,n[2]*e],$a=(n,e)=>n[0]*e[0]+n[1]*e[1]+n[2]*e[2],cr=(n,e)=>[n[1]*e[2]-n[2]*e[1],n[2]*e[0]-n[0]*e[2],n[0]*e[1]-n[1]*e[0]],Lr=n=>Math.hypot(n[0],n[1],n[2]),ne=n=>{let e=Lr(n)||1;return[n[0]/e,n[1]/e,n[2]/e]},Oe=(n,e,r)=>n+(e-n)*r;function ar(n){let e=Math.abs(n[1])<.9?We:[1,0,0];return ne(cr(n,e))}function _r(n,e,r){let _=Math.cos(r),l=Math.sin(r),f=$a(n,e),t=cr(e,n);return[n[0]*_+t[0]*l+e[0]*f*(1-_),n[1]*_+t[1]*l+e[1]*f*(1-_),n[2]*_+t[2]*l+e[2]*f*(1-_)]}var Or={ember:{height:[11,17],trunkR:.42,lean:.12,branchStart:.28,n1:[10,13],n2:[6,8],n3:[4,5],spread:.62,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.92+.08)),.55),tropism:.1,droop:0,wiggle:.34,cardSize:[1.3,2],cardsPerTwig:5,leaf:0},blossom:{height:[6.5,10],trunkR:.3,lean:.22,branchStart:.3,n1:[9,12],n2:[6,8],n3:[4,5],spread:.82,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.8+.2)),.45),tropism:.02,droop:.42,wiggle:.42,cardSize:[1.05,1.6],cardsPerTwig:5,leaf:1},elder:{height:[15,23],trunkR:.55,lean:.08,branchStart:.36,n1:[12,15],n2:[6,8],n3:[4,5],spread:.5,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.9+.1)),.7),tropism:.16,droop:.12,wiggle:.3,cardSize:[1.5,2.2],cardsPerTwig:5,leaf:2},cypress:{height:[13,24],trunkR:.26,lean:.03,branchStart:.06,n1:[26,34],n2:[2,3],n3:[0,0],spread:.085,crown:n=>.35+.65*Math.pow(Math.sin(Math.PI*Math.min(1,n*.78+.2)),.6)*(1-n*.55),tropism:.55,droop:0,wiggle:.12,cardSize:[1.3,1.9],cardsPerTwig:3,leaf:3},great:{height:[470,470],trunkR:30,lean:.05,branchStart:.34,n1:[26,26],n2:[9,10],n3:[4,5],spread:.7,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.86+.14)),.5),tropism:.1,droop:.1,wiggle:.3,cardSize:[30,48],cardsPerTwig:5,leaf:1},shrub:{height:[1.3,2.2],trunkR:.055,lean:.25,branchStart:.04,n1:[8,10],n2:[3,4],n3:[0,0],spread:.8,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.8+.2)),.5),tropism:.04,droop:.22,wiggle:.5,cardSize:[.75,1.1],cardsPerTwig:3,leaf:4},green:{height:[10,16],trunkR:.4,lean:.1,branchStart:.3,n1:[10,13],n2:[6,7],n3:[4,5],spread:.56,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.9+.1)),.6),tropism:.12,droop:.05,wiggle:.34,cardSize:[1.3,1.95],cardsPerTwig:5,leaf:4}};function x_(n,e){let r=Or[n],_=_e(e*7919+13),l=E=>Oe(E[0],E[1],_()),f=E=>Math.round(Oe(E[0],E[1],_())),t=l(r.height),a=t*r.spread,d=[],v=[];function o(E,F,O,L,M,w,G,z){let D=[E],B=[L],N=F,C=E,X=O/w;for(let I=1;I<=w;I++){let J=I/w,se=ar(N),Re=r.wiggle*(M===0?.35:1);N=ne(te(te(N,q(_r(se,N,_()*6.283),(_()-.2)*Re)),q(We,G(J)))),C=te(C,q(N,X)),D.push(C),B.push(Math.max(.012,L*Math.pow(1-J*.82,M===0?.9:1.15)))}return d.push({pts:D,radii:B,level:M,phase:z}),D}let p=(E,F)=>{let O=F*(E.length-1),L=Math.min(E.length-2,Math.floor(O)),M=O-L;return{p:te(q(E[L],1-M),q(E[L+1],M)),d:ne(Ze(E[L+1],E[L]))}},s=_r([1,0,0],We,_()*6.283),x=o([0,-.4,0],ne(te(We,q(s,r.lean*(.4+_())))),t*.96+.4,r.trunkR*(t/Oe(r.height[0],r.height[1],.5)),0,9,()=>.05,0),m=E=>d[0].radii[Math.min(d[0].radii.length-1,Math.round(E*(d[0].radii.length-1)))],c=t*r.branchStart,u=t-c,i=[x[x.length-1][0]*.6,c+u*.55,x[x.length-1][2]*.6];function S(E,F,O,L,M=null){for(let w=0;w<F;w++){let{p:G,d:z}=p(E,F===1?1:.45+.55*(w/(F-1))),D=ne(Ze(G,i)),B=ne(te(te(q(D,.6),q(We,.35+.5*_())),q(_r(ar(z),z,_()*6.283),.75)));r.leaf===3&&(B=ne(te(q(D,1),q(_r(ar(z),z,_()*6.283),.35))));let N=r.leaf===3?ne(te(We,q(D,.25))):ne(cr(B,te(z,[.01,.02,.03]))),C=l(r.cardSize)*O,X=te(G,q(D,C*.18));r.droop>0&&(X[1]-=C*.25*r.droop),v.push({c:X,n:B,t:N,size:C,phase:L,lobe:M}),r.leaf!==3&&w%2===0&&v.push({c:te(X,q(B,C*.12)),n:ne(cr(B,N)),t:N,size:C*.9,phase:L,lobe:M})}}let T=f(r.n1);for(let E=0;E<T;E++){let F=(E+.3+_()*.5)/T,O=Oe(r.branchStart,.97,Math.pow(F,.85)),{p:L,d:M}=p(x,O),w=E*W_+_()*.6,G=_r(ar(M),M,w),z=(O-r.branchStart)/(1-r.branchStart),D=r.leaf===3?Oe(.9,.5,z):Oe(1.35,.35,Math.pow(z,.9)),B=ne(te(q(M,Math.cos(D)),q(G,Math.sin(D)))),N=Math.max(.6,a*r.crown(z)*(r.leaf===3?.75+.5*_():.6+.75*_())),C=_()*6.283,X=Math.min(m(O)*.6,.05+N*.028),I=r.droop,J=o(L,B,N,X,1,r.leaf===3?4:7,oe=>r.tropism*(1-oe)*.5-I*oe*oe*.6,C),se=r.leaf===3?null:{c:p(J,.72).p,r:Math.max(1,N*.55)};if(r.leaf===3)S(J,3,1,C);else for(let oe of[.55,.85]){let Se=p(J,oe);v.push({c:Se.p,n:ne(te(We,q(G,.4))),t:Se.d,size:l(r.cardSize)*2.1,phase:C,fill:!0,lobe:se})}let Re=f(r.n2);for(let oe=0;oe<Re;oe++){let Se=Oe(.28,.98,(oe+_()*.6)/Re),Te=p(J,Se),tt=_r(ar(Te.d),Te.d,oe*W_*1.7+_()),K_=Oe(.5,.95,_()),lt=ne(te(te(q(Te.d,Math.cos(K_)),q(tt,Math.sin(K_))),q(We,.12))),q_=N*(1-Se*.55)*Oe(.42,.7,_()),E_=o(Te.p,lt,q_,X*(1-Se*.7)*.6,2,5,Pe=>r.tropism*.3-I*Pe*.75,C+oe);r.leaf!==3&&S(E_,2,1.15,C+oe,se);let A_=f(r.n3);if(A_===0){S(E_,r.cardsPerTwig,1,C+oe,se);continue}for(let Pe=0;Pe<A_;Pe++){let nt=Oe(.3,1,(Pe+_()*.5)/A_),Nr=p(E_,nt),dt=_r(ar(Nr.d),Nr.d,Pe*W_*2.1+_()),ft=ne(te(te(q(Nr.d,.75),q(dt,.7)),q(We,.1-I*.9))),vt=o(Nr.p,ft,q_*Oe(.3,.5,_()),.03,3,3,ot=>-I*ot*.9,C+oe+Pe*.3);S(vt,r.cardsPerTwig,1,C+oe+Pe*.3,se)}}}let h=0,g=0,R=0;for(let E of v)h+=E.c[0],g+=E.c[1],R+=E.c[2];let b=[h/v.length,g/v.length,R/v.length],y=0;for(let E of v)y=Math.max(y,Lr(Ze(E.c,b)));return{species:n,height:t,crownCenter:b,crownRadius:y,branches:d,cards:v,leafKind:r.leaf}}function Mr(n,e=3,r=[9,6,4,3]){let _=[],l=[],f=[],t=[],a=[],d=n.height;for(let v of n.branches){if(v.level>e)continue;let o=r[v.level],p=_.length/3,s=null,x=0;for(let m=0;m<v.pts.length;m++){let c=v.pts[m],u=ne(Ze(v.pts[Math.min(m+1,v.pts.length-1)],v.pts[Math.max(m-1,0)])),i=s?ne(Ze(s,q(u,$a(s,u)))):ar(u);s=i;let S=cr(u,i),T=v.radii[m];v.level===0&&(T*=1+1.1*Math.exp(-Math.max(0,c[1])*1.6)),m>0&&(x+=Lr(Ze(c,v.pts[m-1])));for(let h=0;h<=o;h++){let g=h/o*6.283185,R=te(q(i,Math.cos(g)),q(S,Math.sin(g))),b=v.level===0?1+.07*Math.sin(g*3+c[1]*.9)+.05*Math.sin(g*5-c[1]*1.7):1;_.push(c[0]+R[0]*T*b,c[1]+R[1]*T*b,c[2]+R[2]*T*b),l.push(R[0],R[1],R[2]),f.push(h/o*Math.max(1,Math.round(T*6.283/.9)),x/.9);let y=Math.pow(Math.max(0,c[1])/d,1.5);t.push(y,v.phase,v.level>=2?m/(v.pts.length-1):0)}}for(let m=0;m<v.pts.length-1;m++)for(let c=0;c<o;c++){let u=p+m*(o+1)+c,i=u+o+1;a.push(u,u+1,i,u+1,i+1,i)}}return{position:new Float32Array(_),normal:new Float32Array(l),uv:new Float32Array(f),wind:new Float32Array(t),index:new Uint32Array(a)}}function Gr(n,e=1,r=1){let _=[],l=[],f=[],t=[],a=[],d=[],v=n.height,o=n.crownCenter,p=_e(991),s=1/e,x=0;for(let m of n.cards){if(x+=1,x<s)continue;x-=s;let c=m.size*r*.5,u=m.t,i=ne(cr(m.n,u)),S=p(),T=p()<.5?-1:1,h=_.length/3,g=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let[R,b]of g){let y=[m.c[0]+(u[0]*R+i[0]*b)*c,m.c[1]+(u[1]*R+i[1]*b)*c,m.c[2]+(u[2]*R+i[2]*b)*c],E=Ze(y,o),F=Lr(E),O=q(ne(E),.45),L=1-Math.min(1,F/n.crownRadius);if(m.lobe){let M=Ze(y,m.lobe.c),w=Lr(M);O=te(O,q(ne(M),.8)),L=Math.min(1,L*.75+(1-Math.min(1,w/m.lobe.r))*.45)}else O=te(O,q(ne(E),.55));O=ne(te(O,q(m.n,.14))),m.fill&&(L=Math.max(L,.72)),_.push(y[0],y[1],y[2]),l.push(O[0],O[1],O[2]),f.push(T*R*.5+.5,b*.5+.5),t.push(Math.pow(Math.max(0,m.c[1])/v,1.5),m.phase,1),a.push(L,S)}d.push(h,h+1,h+2,h,h+2,h+3)}return{position:new Float32Array(_),normal:new Float32Array(l),uv:new Float32Array(f),wind:new Float32Array(t),leaf:new Float32Array(a),index:new Uint32Array(d)}}var B_=typeof location<"u"?new URLSearchParams(location.search):null,Ve=!!B_&&(B_.has("capture")||B_.has("film"));var fl=[["ember",1],["ember",2],["ember",3],["blossom",1],["blossom",2],["elder",1],["elder",2],["cypress",1],["cypress",2],["green",1],["green",2],["green",3]],zr=Ve?96:56,i_=Ve?300:160,I_=8;var S_=`
+}`;function $a(n,e){let _=n.baked.sets.architecture,r=new k({vertexShader:el,fragmentShader:rl,defines:{...n.depthDefines,SOFT_SHADOWS:1},uniforms:{...n.lit(),uArchA:{value:_.a},uArchB:{value:_.b},uNoise:e.surfaceUniforms.uNoise,uGlow:{value:3.2},uPlazas:{value:Array.from({length:12},()=>new $)},uLattice:{value:new $(3700,430,760,0)}}});return r.userData.layers=_,n.surface("ARCH",r)}var m_=class{constructor(e,_,r){this.pipe=e,this.terrain=_,this.mesas=r,this.material=$a(e,_),this.depthMaterial=je.depthMaterial(),this.group=new ee,this.stats={meshes:0,tris:0},this.quarters=[],this.farSolids=[]}add(e,{near:_=!1}={}){let r=new B(e.build(),this.material);r.matrixAutoUpdate=!1,this.group.add(r);let l=r.geometry.boundingSphere.center;return Math.max(Math.abs(l.x),Math.abs(l.z))<1150&&this.pipe.shadows.addCaster(r,this.depthMaterial,{dynamic:_,fixed:!0}),this.stats.meshes++,this.stats.tris+=e.triCount,r}citadelOn(e,{seed:_,scale:r=1,detail:l=0,along:f=0,inset:t=.42}={}){let a=Math.sign(qe(e.x)-e.z)||1,d=e.x+f,v=e.z+a*e.r*t,p=this.terrain,o=Math.min(p.heightAt(d,v),p.heightAt(d+20,v),p.heightAt(d-20,v),p.heightAt(d,v+15),p.heightAt(d,v-15)),s=new pe;return s.at(d,o,v,a>0?0:Math.PI,x=>Ka(x,{seed:_,scale:r,detail:l})),this.add(s)}buildFarCities(){let e=new Set(z_.map(a=>a.id)),_=Object.fromEntries(this.mesas.map(a=>[a.id,a]));this.farSolids.push(this.citadelOn(_.aurel,{seed:11,scale:1.35,detail:1,along:70,inset:.3}).geometry),this.farSolids.push(this.citadelOn(_.crown,{seed:12,scale:1.2,detail:1,along:-20,inset:.2}).geometry),this.farSolids.push(this.citadelOn(_.south1,{seed:13,scale:.85,detail:0,along:-60,inset:.4}).geometry),this.farSolids.push(this.citadelOn(_.south3,{seed:14,scale:.95,detail:0,along:20,inset:.35}).geometry),this.citadelOn(_.elder,{seed:15,scale:1.5,detail:0,inset:.55});{let a=new pe,d=[592,-262],v=[628,252],p=Math.min(this.terrain.heightAt(d[0],d[1]),this.terrain.heightAt(v[0],v[1]))-1.5;o_(a,(o,s)=>this.terrain.heightAt(o,s),d[0],d[1],v[0],v[1],p,{width:11,span:46,detail:0}),this.farSolids.push(this.add(a).geometry);for(let o of["pin1","pin3","pin6","pin5"]){let s=_[o],x=new pe,m=this.terrain.heightAt(s.x,s.z);x.at(s.x,m,s.z,0,c=>Le(c,{r:s.r*.22+1.5,h:22+s.r*.6,sides:8,stages:2,top:"spire",spireH:20+s.r*.5,detail:0,foot:12})),this.add(x)}}for(let[a,d,v,p,o,s]of[[150,296,Math.PI,96,4,1],[-330,222,Math.PI,70,3,2],[640,238,Math.PI,72,3,3],[260,-322,0,80,3,4],[600,-248,0,64,3,5],[-826,30,Math.PI/2,80,3,6]]){let x=new pe,m=Math.sin(v),c=Math.cos(v),u=0,i=this.terrain.heightAt(a,d);for(;u<80&&this.terrain.heightAt(a+m*(u+6),d+c*(u+6))>i-8;)u+=2;x.at(a+m*u,i+.4,d+c*u,v,S=>ja(S,{w:p,tiers:o,step:24,out:10,detail:0,seed:s})),this.quarters.push([a+m*u,d+c*u,p/2+10]),this.farSolids.push(this.add(x).geometry)}let r=[];for(let a of this.mesas){if(e.has(a.id)||a.pinnacle||a.r<150)continue;let d=Math.abs(a.z-qe(a.x)),v=d<900?.62:d<2200?.34:.14;if(rr(Math.round(a.x),Math.round(a.z),77)>v)continue;let p=.55+.6*rr(Math.round(a.x),Math.round(a.z),78);this.citadelOn(a,{seed:100+r.length,scale:p,detail:0}),r.push(a)}let l=this.terrain,f=(a,d)=>l.heightAt(a,d),t=0;for(let a=0;a<r.length&&t<14;a++)for(let d=a+1;d<r.length;d++){let v=r[a],p=r[d],o=Math.hypot(v.x-p.x,v.z-p.z),s=o-v.r-p.r;if(s>260||s<20||Math.abs(v.h-p.h)>45)continue;let x=(p.x-v.x)/o,m=(p.z-v.z)/o,c=Math.min(v.h,p.h)-4,u=new pe;o_(u,f,v.x+x*(v.r*.78),v.z+m*(v.r*.78),p.x-x*(p.r*.78),p.z-m*(p.r*.78),c,{width:9,span:34,detail:0}),this.add(u),t++;break}return r.length}buildPlayable(){let e=this.terrain,_=(d,v)=>e.heightAt(d,v),r={spires:[],solids:[],lanterns:[],planters:[],beds:[],floors:[]};r.plazas=[[-515,-70,9.5,16],[-499,-70,6.6,8],[-372,-392,18.5,12],[66,-498,21.4,12],[150,-15,29.6,14]],r.plazas.forEach((d,v)=>this.material.uniforms.uPlazas.value[v].set(...d));let l=d=>{let v=this.add(d,{near:!0});return r.solids.push(v.geometry),v},f=(d,v,p,o)=>{d.at(v,p,o,0,s=>qa(s)),r.lanterns.push([v,p+2.95,o])};{let d=new pe,v=-512,p=-70,o=210.4;d.at(v,o,p,Math.PI/2,m=>{p_(m,{w:42,d:26,depth:36,rail:"",detail:1});for(let i of[-1,1])m.at(i>0?7.2:-21,0,12.75,0,S=>Ce(S,13.8,{detail:1}));m.at(0,0,13,0,i=>{i.mat_(A.ASHLAR).lathe([[7.4,-36],[7.4,-.75]],24),i.mat_(A.MARBLE).lathe([[7.4,-.75],[7.8,-.6],[7.8,-.3],[7.4,-.3]],24),i.mat_(A.PAVING).lathe([[7.4,-.3],[7.4,0],[0,0]],24),i.mat_(A.GOLD).lathe([[4.6,.012],[4.3,.014]],32),i.lathe([[2.2,.012],[2,.014]],24);for(let S=0;S<7;S++){let T=S/7*Math.PI,h=(S+1)/7*Math.PI,g=Math.cos(T)*7.05,R=Math.sin(T)*7.05,F=Math.cos(h)*7.05,y=Math.sin(h)*7.05;i.at(g,0,R,Math.atan2(-(y-R),F-g),E=>Ce(E,Math.hypot(F-g,y-R),{detail:1}))}});for(let i of[-1,1])m.at(i*17.5,0,-11,-Math.PI/2,S=>$e(S,20,{bay:5,colH:5.2,detail:1,colR:.36,grand:!0}));for(let i of[-1,1])for(let S of[-8.5,-3.5,1.5,6.5])m.at(i*19.2,0,S,Math.PI/2,T=>P_(T,2.4));for(let i of[-1,1])m.at(i*12.6,0,7.4,i*.5,S=>H_(S,1.25));for(let[i,S]of[[-20,11.4],[20,11.4],[-8.6,11.4],[8.6,11.4],[-7.2,-11.6],[7.2,-11.6],[-13.4,-2.5],[13.4,-2.5]]){let T=0;m.at(i,0,S,0,h=>{T=gr(h,.72)}),r.planters.push([v+S,o+T,p-i])}for(let i of[-1,1]){let S=0;m.at(i*14.3,0,11.95,0,T=>{S=Ya(T,8.4)});for(let T=0;T<6;T++)r.beds.push([v+11.95,o+S,p-i*(10.8+T*1.4),T])}let c=o-_(v-13-7,p)+.3,u=c*2.3;m.at(0,-c,-13-u,-Math.PI/2,i=>D_(i,u,c,18));for(let i of[-1,1])m.mat_(A.ASHLAR).box(i*9.6-.5,-c-2,-13-u,1,c+2.9,u)});for(let[m,c]of[[12.5,20],[12.5,-20],[-12.5,20],[-12.5,-20],[14.7,6.3],[14.7,-6.3]])f(d,v+m,o,p+c);let s=-540,x=-22;d.at(s,_(s,x)+.05,x,0,m=>v_(m,{r:4.6,colH:5.2,n:8,detail:1})),l(d),r.floors.push({x:v,y:o,z:p,w:26,d:42},{x:v+13,y:o,z:p,r:7.4,half:!0}),r.spawn={x:v-7,y:o+.1,z:p,yaw:Math.PI/2},r.vista={x:v+14,y:o+1.7,z:p}}{let d=new pe,v=[-573.5,-152.9],p=[-446.6,-289.7],o=_(v[0],v[1])+.3,s=_(p[0],p[1])+.3,x=Math.hypot(p[0]-v[0],p[1]-v[1]);o_(d,_,v[0],v[1],p[0],p[1],o,{width:6.4,span:28,detail:1,slope:(s-o)/x,balusters:!0}),r.viaduct={a:v,c:p,ya:o,yc:s},l(d)}{let d=new pe,v=-372,p=-392,o=_(v,p);d.at(v,o,p,0,s=>{s.mat_(A.PAVING).lathe([[19,-6],[19,.12],[0,.12]],36),s.mat_(A.GOLD).lathe([[12.4,.13],[12,.135]],36);let x=Mr(s,22);r.spires.push({id:"petal",x:v,y:o+x,z:p,base:o,h:22}),r.floors.push({x:v,y:o+.12,z:p,r:19});for(let m=0;m<12;m++){if(m===3||m===8)continue;let c=m/12*Math.PI*2;s.at(Math.cos(c)*16.5,.12,Math.sin(c)*16.5,0,u=>_r(u,.42,m%5===0?3.2:6.4,{sides:12}))}for(let m of[.5,1.3,3,3.9,4.8]){let c=Math.cos(m)*17.8,u=Math.sin(m)*17.8,i=0;s.at(c,.12,u,0,S=>{i=gr(S,.8)}),r.planters.push([v+c,o+.12+i,p+u])}for(let m of[1,6]){let c=m/12*Math.PI*2,u=(m+1)/12*Math.PI*2,i=Math.cos(c)*16.5,S=Math.sin(c)*16.5,T=Math.cos(u)*16.5,h=Math.sin(u)*16.5;s.at(i,6.52,S,Math.atan2(-(h-S),T-i),g=>{let R=Math.hypot(T-i,h-S);g.mat_(A.MARBLE).box(-.7,0,-.5,R+1.4,.55,1),g.mat_(A.FRIEZE).box(-.6,.55,-.44,R+1.2,.5,.88,"-y"),g.mat_(A.MARBLE).box(-.8,1.05,-.58,R+1.6,.22,1.16)})}for(let[m,c]of[[3,.5],[8,-.35]]){let u=m/12*Math.PI*2,i=Math.cos(u)*17.2,S=Math.sin(u)*17.2;for(let T=0;T<3;T++)s.push().translate(i+Math.cos(u+1.57)*(T*1.9-1.6),.5,S+Math.sin(u+1.57)*(T*1.9-1.6)+T*.4).rotateY(u+c+T*.3).rotateZ(Math.PI/2),s.mat_(A.MARBLE).lathe([[0,-.75],[.42,-.75],[.42,.75],[0,.75]],12),s.pop()}});for(let s of[.6,2.2,3.8,5.4])f(d,v+Math.cos(s)*20.5,_(v+Math.cos(s)*20.5,p+Math.sin(s)*20.5),p+Math.sin(s)*20.5);l(d)}{let d=new pe,v=-118,p=-459,o=_(v,p)-.1,s=25.4,x=56;d.at(v,o,p,Math.PI,m=>{D_(m,x,s,9);for(let c=0;c<7;c++){let u=c*x/7,i=(c+1)*s/7;for(let S of[-1,1]){let T=i+1.2;for(let h=0;h<=5;h++)for(let g of[3.8,4.5,5.2,6])T=Math.max(T,_(v-(u+h/5*(x/7)),p-S*g)-o+.6);T=Math.min(T,i+9),m.mat_(A.ASHLAR).box(u,-3,S*4.5-.5,x/7+.1,T+3,1),m.mat_(A.MARBLE).box(u-.1,T,S*4.5-.6,x/7+.3,.25,1.2)}}m.mat_(A.PAVING).box(x,s-6,-7,9,6,14,"-y")});for(let m of[-1,1])d.at(v+5,o,p+m*9.5,0,c=>Le(c,{r:2.6,h:17,sides:6,stages:2,top:"spire",spireH:12,detail:1,foot:8}));l(d)}{let d=new pe,v=66,p=-498,o=_(v,p);d.at(v,o,p,0,i=>{i.mat_(A.PAVING).lathe([[22,-6],[22,.12],[0,.12]],40),i.mat_(A.GOLD).lathe([[14.4,.13],[14,.135]],40);let S=Mr(i,24);r.spires.push({id:"cantor",x:v,y:o+S,z:p,base:o,h:24}),r.floors.push({x:v,y:o+.12,z:p,r:22});for(let T=0;T<6;T++){let h=T/6*Math.PI*2+.26,g=Math.cos(h)*19.6,R=Math.sin(h)*19.6,F=0;i.at(g,.12,R,0,y=>{F=gr(y,.8)}),r.planters.push([v+g,o+.12+F,p+R])}});let s=96,x=-590;d.at(s,_(s,x),x,0,i=>f_(i,{w:50,d:19,h:25,bays:7,detail:1,foot:10}));for(let i of[-31,31])d.at(s+i,_(s+i,x+4),x+4,0,S=>Le(S,{r:4.2,h:44,sides:8,stages:3,top:"spire",spireH:30,detail:1,foot:10}));for(let i of[-13,13])d.at(s+i,_(s+i,x+14),x+14,-Math.PI/2,S=>$e(S,30,{bay:5,colH:5.4,detail:1}));for(let i of[.4,1.9,3.5,5])f(d,v+Math.cos(i)*23.5,_(v+Math.cos(i)*23.5,p+Math.sin(i)*23.5),p+Math.sin(i)*23.5);let m=98,c=-336,u=_(m,c);d.at(m,u,c,0,i=>{i.mat_(A.PAVING).box(-9,-8,-5,18,8.15,10),i.mat_(A.ASHLAR),Sr(i,-8,8,.15,17,2.4,0,8.6,6.5,1,16),i.mat_(A.MARBLE),ze(i,0,.15,1.2,8.6,6.5,1,.75,.36,16),i.at(0,0,0,Math.PI,S=>{S.mat_(A.MARBLE),ze(S,0,.15,1.2,8.6,6.5,1,.75,.36,16)});for(let S of[-1,1])i.mat_(A.MARBLE).box(S*8-.7,.15,-1.55,1.4,16.9,3.1),i.mat_(A.GOLD).box(S*8-.8,5.2,-1.65,1.6,.22,3.3),i.box(S*8-.8,11.2,-1.65,1.6,.22,3.3);i.mat_(A.FRIEZE).box(-7.3,15.7,-1.26,14.6,1.15,2.52,"+y-y"),i.mat_(A.GOLD).box(-8.4,17,-1.4,16.8,.5,2.8);for(let S of[-1,1])i.at(S*7,17.5,0,0,T=>Le(T,{r:1.2,h:4,sides:6,stages:1,top:"spire",spireH:7,detail:0,foot:.2,glassEvery:2}))});for(let i of[-1,1])f(d,m+i*6.2,_(m+i*6.2,c-8),c-8);r.gate={x:m,y:u,z:c},r.bridge={from:[m,u+.2,c+4.5],to:[150,_(150,-84)+.3,-84]},l(d)}r.outer=[],r.vines=[],r.banners=[];let t=(d,v,p,o,s)=>{let x=Math.cos(o)*v,m=Math.sin(o)*v,c=Math.cos(s)*v,u=Math.sin(s)*v,i=Math.hypot(c-x,u-m);d.at(x,p,m,Math.atan2(-(u-m),c-x),S=>{S.mat_(A.MARBLE).box(-.7,0,-.5,i+1.4,.55,1),S.mat_(A.FRIEZE).box(-.6,.55,-.44,i+1.2,.5,.88,"-y"),S.mat_(A.MARBLE).box(-.8,1.05,-.58,i+1.6,.22,1.16),S.mat_(A.GOLD).box(-.8,1.27,-.6,i+1.6,.05,1.2,"-y")})};for(let[d,v,p,o,s,x]of[["east",578,-437,24,0,5.5],["south3",517,437,26,1,1.57],["aurel",136,546,28,2,2.9],["south1",-405,435,26,3,3.4],["crown",-1005,-168,34,4,3.93]]){let m=new pe,c=_(v,p)+.5,u=s===4?25:21,i=s===4?8.4:6.4,S=s===4?16:12,T=Math.PI*2,h=(y,E,b)=>Math.abs(Math.atan2(Math.sin(y-E),Math.cos(y-E)))<b,g=(y,E=Math.PI/S+.02)=>h(y,x,E)||h(y,x+Math.PI,E),R=y=>Math.atan2(-Math.cos(y),-Math.sin(y));m.at(v,c,p,0,y=>{y.mat_(A.PAVING).lathe([[u,-9],[u,.12],[0,.12]],48);let E=s===4?u+8:u,b=s===4?-.25:.12;s===4&&y.mat_(A.PAVING).lathe([[u+8,-9],[u+8,-.25],[u-.2,-.25]],48),y.mat_(A.MARBLE).lathe([[E+1.5,-9],[E+1.5,b-.38],[E+1,b-.38],[E+1,b-.2],[E+.5,b-.2],[E+.5,b-.02],[E-.05,b-.02]],48),y.mat_(A.ASHLAR).lathe([[E+5.6,b-2.7],[E+1.45,b-.4]],48),y.mat_(A.GOLD).lathe([[u*.64,.13],[u*.62,.135]],48),y.mat_(A.GOLD).lathe([[u*.87,.13],[u*.862,.135]],48);let L=Mr(y,o);r.spires.push({id:d,x:v,y:c+L,z:p,base:c,h:o}),r.floors.push({x:v,y:c+.12,z:p,r:u});let G=w=>(w+.5)/S*T,O=[];for(let w=0;w<S;w++)O.push(!g(G(w))),O[w]&&y.at(Math.cos(G(w))*(u-2.8),.12,Math.sin(G(w))*(u-2.8),0,M=>_r(M,.45,i,{sides:12}));for(let w=0;w<S;w++){let M=(w+1)%S;O[w]&&O[M]&&(w*5+s*3)%7!==0&&t(y,u-2.8,.12+i,G(w),G(M))}for(let w=0;w<S;w+=2){let M=w/S*T;if(g(M,.5))continue;let z=Math.cos(M)*(u-1.25),N=Math.sin(M)*(u-1.25),C=0;y.at(z,.12,N,0,D=>{C=gr(D,.78)}),r.planters.push([v+z,c+.12+C,p+N])}if(s===2){for(let w of[.3,.46])y.mat_(A.GOLD).lathe([[u*w+.22,.13],[u*w,.135]],48);for(let w of[1.571,-1.571])y.at(Math.cos(x+w)*(u-6),.12,Math.sin(x+w)*(u-6),x+w,M=>H_(M,1.2))}if(s===3)for(let w of[.9,2.2,-.9,-2.2])y.at(Math.cos(x+w)*(u-5.2),.12,Math.sin(x+w)*(u-5.2),R(x+w),M=>P_(M,2.4));if(s===4){let M=u+5.4;for(let z=0;z<12;z++){let N=z/12*T,C=(z+1)/12*T;if(g((N+C)/2,.3))continue;let D=Math.cos(N)*M,P=Math.sin(N)*M,Z=Math.cos(C)*M,W=Math.sin(C)*M,J=Math.hypot(Z-D,W-P);y.at(D,-.25,P,Math.atan2(-(W-P),Z-D),se=>$e(se,J,{bay:J/2,colH:8.2,t:1.2,top:2,detail:1,colR:.5,grand:!0}))}}});let F=(y,E)=>[v+Math.cos(y)*E,p+Math.sin(y)*E];for(let y of[x,x+Math.PI])for(let E of[-.2,.2]){let[b,L]=F(y+E,(s===4?u+8:u)+2.6);f(m,b,_(b,L),L)}if(s===0){for(let b=0;b<10;b++){let L=b*.6283+.31;if(g(L,.3))continue;let[G,O]=F(L,u+8.5);f(m,G,_(G,O),O)}for(let b of[.75,1.9,-.75,-1.9]){let[L,G]=F(x+b,u-4.6);f(m,L,c+.12,G)}let[y,E]=F(x,u+13);m.at(y,_(y,E)-.3,E,0,b=>Le(b,{r:3.1,h:23,sides:8,stages:3,top:"spire",spireH:13,detail:1,foot:6}))}if(s===1){let[y,E]=F(5.55,u+11);m.at(y,_(y,E)+.05,E,0,N=>v_(N,{r:4.2,colH:4.8,n:8,detail:1}));let b=18,[L,G]=F(x,u+8.5),O=R(x)+Math.PI/2,w=Math.cos(O),M=-Math.sin(O),z=_(L,G)-.15;m.at(L-w*b/2,z,G-M*b/2,O,N=>$e(N,b,{bay:3.6,colH:4.6,detail:1})),r.vines.push([[L-w*b/2,z+6.6,G-M*b/2],[L+w*b/2,z+6.6,G+M*b/2],{drop:2.8,density:1.4}])}if(s===2){let[y,E]=F(x,u+19),b=Math.min(_(y,E),_(...F(x,u+12)))-.2;m.at(y,b,E,R(x),L=>{f_(L,{w:30,d:12,h:15,bays:5,detail:1,foot:6});for(let G of[-19,19])L.at(G,0,1,0,O=>Le(O,{r:3.3,h:26,sides:8,stages:3,top:"spire",spireH:14,detail:1,foot:6}))})}if(s===3)for(let y of[.785,2.356,-.785,-2.356]){let E=x+y,b=14,[L,G]=F(E,u+8),O=R(E)+Math.PI/2,w=Math.cos(O),M=-Math.sin(O),z=_(L,G)-.15;m.at(L-w*b/2,z,G-M*b/2,O,N=>$e(N,b,{bay:3.5,colH:4.2,detail:1})),r.vines.push([[L-w*b/2,z+6.2,G-M*b/2],[L+w*b/2,z+6.2,G+M*b/2],{drop:3,density:1.6}])}if(s===4){for(let y of[-.36,.36]){let[E,b]=F(x+y,u+15.5);m.at(E,_(E,b)-.3,b,0,L=>Le(L,{r:3.6,h:30,sides:8,stages:4,top:"spire",spireH:17,detail:1,foot:6}))}for(let y=0;y<12;y++){let E=(y+.5)/12*T;if(g(E,.3)||y%2)continue;let[b,L]=F(E,u+4.7);r.banners.push([b,c+8.6,L,R(E),1.5,5.6])}}l(m),this.material.uniforms.uPlazas.value[5+s].set(v,p,u*.56,8+s*2),r.outer.push({id:d,x:v,z:p,y:c,r:u,away:x,style:s})}{let d=new pe,v=150,p=-15,o=_(v,p);d.at(v,o,p,0,s=>{s.mat_(A.PAVING).lathe([[40,-8],[40,.1],[0,.1]],48),s.mat_(A.GOLD).lathe([[30.4,.11],[30,.115]],48),s.lathe([[9.3,.11],[9,.115]],32);let x=14,m=34,c=2*m*Math.sin(Math.PI/x);for(let i=0;i<x;i++){if(i===10)continue;let S=i/x*Math.PI*2,T=(i+1)/x*Math.PI*2,h=Math.cos(S)*m,g=Math.sin(S)*m,R=Math.cos(T)*m,F=Math.sin(T)*m;s.at(h,.1,g,Math.atan2(-(F-g),R-h),y=>$e(y,c,{bay:c,colH:9.5,t:1.5,top:2.8,detail:1,colR:.72,grand:!0}))}for(let i=0;i<x;i++){if(i===10||i===11)continue;let S=i/x*Math.PI*2,T=Math.cos(S)*37.7,h=Math.sin(S)*37.7,g=0;s.at(T,.1,h,0,R=>{g=gr(R,.85)}),r.planters.push([v+T,o+.1+g,p+h])}let u=Mr(s,28);r.spires.push({id:"choir",x:v,y:o+u,z:p,base:o,h:28}),r.floors.push({x:v,y:o+.1,z:p,r:40})}),l(d),r.arena={x:v,y:o,z:p,r:31}}let a=["petal","cantor","choir","east","south3","aurel","south1","crown"];return r.spires.sort((d,v)=>a.indexOf(d.id)-a.indexOf(v.id)),r}};var _l=Math.PI*2;function al(n,e,_,r,{sides:l=180,teeth:f=0,toothLen:t=0}={}){n.mat_(A.MARBLE).lathe([[e-_,-r],[e+_,-r]],l),n.lathe([[e+_,r],[e-_,r]],l),n.mat_(A.GOLD).lathe([[e+_,-r],[e+_+r*.35,-r*.4],[e+_+r*.35,r*.4],[e+_,r]],l),n.lathe([[e-_,r],[e-_-r*.3,r*.4],[e-_-r*.3,-r*.4],[e-_,-r]],l),n.mat_(A.FRIEZE).lathe([[e-_*.45,-r*1.04],[e+_*.45,-r*1.04]],l),n.lathe([[e+_*.45,r*1.04],[e-_*.45,r*1.04]],l);for(let a=0;a<f;a++){let d=a/f*_l;n.push().rotateY(d).translate(e+_,0,0),n.mat_(A.MARBLE).box(0,-r*.7,-t*.5,t*.9,r*1.4,t),n.mat_(A.GOLD).box(t*.9,-r*.35,-t*.3,t*.3,r*.7,t*.6),n.pop()}}var s_=class{constructor(e,_){this.group=new ee,this.center=new V(3700,430,760),this.rings=[];let r=(l,f,t,a,d,v,p,o)=>{let s=new pe;if(al(s,l,f,t,a),a.pendants)for(let c=0;c<a.pendants;c++){let u=Math.PI*(.18+.64*(c/(a.pendants-1))),i=120+260*Math.abs(Math.sin(c*2.4+1));s.push().translate(Math.sin(u)*(l-f),0,Math.cos(u)*(l-f)).rotateZ(Math.PI/2),s.mat_(A.GOLD).lathe([[1.2,0],[1.2,i*.82],[5.5,i*.86],[7.5,i*.92],[3,i*.97],[0,i]],8),s.pop()}let x=new B(s.build(),_);x.frustumCulled=!1;let m=new ee;return m.position.copy(this.center),m.rotation.set(d,v,p),m.add(x),this.group.add(m),this.rings.push({mesh:x,pivot:m,spin:o,tris:s.triCount}),x};r(1500,26,15,{sides:220,teeth:72,toothLen:30,pendants:9},0,.32,Math.PI/2,0),r(1010,13,8,{sides:180,teeth:48,toothLen:18},.5,.1,Math.PI/2-.5,.006),r(1840,5,3.4,{sides:220},-.45,.5,Math.PI/2+.35,-.004),r(640,6,4,{sides:140,teeth:36,toothLen:10},.9,-.3,Math.PI/2-.2,.011),this.group.updateMatrixWorld(!0)}update(e){for(let _ of this.rings)_.spin&&(_.mesh.rotation.y+=_.spin*e,_.mesh.updateMatrixWorld())}};function tl(n,e=9.5,_=1.3){let l=[];for(let d=0;d<=12;d++){let v=d/12,p=Math.sin(Math.PI*v);l.push({x:(v-.5)*e,w:_*Math.pow(Math.sin(Math.PI*(.035+.93*v)),.62),draft:.12+.3*p,sy:.5+1.15*Math.pow(Math.abs(2*v-1),3)})}let f=(d,v,p,o,s)=>{let x=v[0]-d[0],m=v[1]-d[1],c=v[2]-d[2],u=o[0]-d[0],i=o[1]-d[1],S=o[2]-d[2];(m*S-c*i)*s[0]+(c*u-x*S)*s[1]+(x*i-m*u)*s[2]<0?n.quad(d,o,p,v):n.quad(d,v,p,o)},t=.36;for(let d=0;d<12;d++)for(let v of[1,-1]){let p=[l[d],l[d+1]].map(x=>({K:[x.x,-x.draft,0],B:[x.x,-x.draft*.45,v*.74*x.w],G:[x.x,x.sy,v*x.w],Gi:[x.x,x.sy,v*.84*x.w],D:[x.x,x.sy-t,v*.8*x.w],C:[x.x,x.sy-t,0]})),[o,s]=p;n.mat_(A.MARBLE),f(o.K,s.K,s.B,o.B,[0,-1,v*.6]),f(o.B,s.B,s.G,o.G,[0,-.25,v]),n.mat_(A.GOLD),f(o.G,s.G,s.Gi,o.Gi,[0,1,0]),n.mat_(A.MARBLE),f(o.Gi,s.Gi,s.D,o.D,[0,.2,-v]),n.mat_(A.DARK),f(o.D,s.D,s.C,o.C,[0,1,0])}for(let[d,v,p,o]of[[e/2-.1,1,7,.4],[-e/2+.1,-1,5,.34]]){n.push().translate(d,l[0].sy-.1,0),n.mat_(A.GOLD);for(let s=0;s<p;s++)n.rotateZ(-v*(s<2?.16:-.42)),n.box(-.05,0,-.06,.1,o,.12),n.translate(0,o*.94,0);n.lathe([[0,-.02],[.13,.06],[.16,.16],[.1,.27],[0,.32]],8),n.pop()}let a=l[12/2].sy-t;for(let d of[-1,1])for(let v of[-1,1])n.at(d*.95-.3,a,v*.6,0,p=>p.mat_(A.DARK).lathe([[.035,0],[.035,1.55]],6));n.mat_(A.MARBLE).box(-1.45,a+1.55,-.8,2.3,.08,1.6),n.at(-.3,a+1.63,0,Math.PI/4,d=>we(d,1,.95,{sides:4,mat:A.GOLD})),n.at(e*.33,l[9].sy-t,0,0,d=>{d.mat_(A.DARK).lathe([[.03,0],[.03,1.05]],6),d.mat_(A.GLASS).prism(.09,.12,1.05,1.3,4),d.mat_(A.GOLD).lathe([[.15,1.3],[.05,1.4],[0,1.5]],4,{smooth:!1,phase:Math.PI/4})})}var x_=class{constructor(e,_,r){let l=[[-262,18,.5,1],[-148,-44,2.6,.9],[-36,74,-.3,1.1],[64,124,.9,1],[248,44,2.2,1],[336,-14,-.6,.9],[522,22,.3,1.15],[118,168,1.7,.9],[176,172,1.4,1],[-420,-30,.2,.9],[700,-40,2.8,1]],f=new pe;this.count=0;for(let[a,d,v,p]of l)_.heightAt(a,d)>-1.6||(f.push().translate(a,-.04,d).rotateY(v).scale(p,p,p),tl(f),f.pop(),this.count++);if(this.group=new ee,!this.count)return;let t=new B(f.build(),r);t.matrixAutoUpdate=!1,t.frustumCulled=!1,this.group.add(t),e.shadows.addCaster(t,je.depthMaterial(),{dynamic:!1,fixed:!0})}};var Pe=[0,1,0],W_=2.399963,le=(n,e)=>[n[0]+e[0],n[1]+e[1],n[2]+e[2]],Xe=(n,e)=>[n[0]-e[0],n[1]-e[1],n[2]-e[2]],q=(n,e)=>[n[0]*e,n[1]*e,n[2]*e],Xa=(n,e)=>n[0]*e[0]+n[1]*e[1]+n[2]*e[2],hr=(n,e)=>[n[1]*e[2]-n[2]*e[1],n[2]*e[0]-n[0]*e[2],n[0]*e[1]-n[1]*e[0]],zr=n=>Math.hypot(n[0],n[1],n[2]),ne=n=>{let e=zr(n)||1;return[n[0]/e,n[1]/e,n[2]/e]},Oe=(n,e,_)=>n+(e-n)*_;function tr(n){let e=Math.abs(n[1])<.9?Pe:[1,0,0];return ne(hr(n,e))}function ar(n,e,_){let r=Math.cos(_),l=Math.sin(_),f=Xa(n,e),t=hr(e,n);return[n[0]*r+t[0]*l+e[0]*f*(1-r),n[1]*r+t[1]*l+e[1]*f*(1-r),n[2]*r+t[2]*l+e[2]*f*(1-r)]}var Vr={ember:{height:[11,17],trunkR:.42,lean:.12,branchStart:.28,n1:[10,13],n2:[6,8],n3:[4,5],spread:.62,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.92+.08)),.55),tropism:.1,droop:0,wiggle:.34,cardSize:[1.3,2],cardsPerTwig:5,leaf:0},blossom:{height:[6.5,10],trunkR:.3,lean:.22,branchStart:.3,n1:[9,12],n2:[6,8],n3:[4,5],spread:.82,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.8+.2)),.45),tropism:.02,droop:.42,wiggle:.42,cardSize:[1.05,1.6],cardsPerTwig:5,leaf:1},elder:{height:[15,23],trunkR:.55,lean:.08,branchStart:.36,n1:[12,15],n2:[6,8],n3:[4,5],spread:.5,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.9+.1)),.7),tropism:.16,droop:.12,wiggle:.3,cardSize:[1.5,2.2],cardsPerTwig:5,leaf:2},cypress:{height:[13,24],trunkR:.26,lean:.03,branchStart:.06,n1:[26,34],n2:[2,3],n3:[0,0],spread:.085,crown:n=>.35+.65*Math.pow(Math.sin(Math.PI*Math.min(1,n*.78+.2)),.6)*(1-n*.55),tropism:.55,droop:0,wiggle:.12,cardSize:[1.3,1.9],cardsPerTwig:3,leaf:3},great:{height:[470,470],trunkR:30,lean:.05,branchStart:.34,n1:[26,26],n2:[9,10],n3:[4,5],spread:.7,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.86+.14)),.5),tropism:.1,droop:.1,wiggle:.3,cardSize:[30,48],cardsPerTwig:5,leaf:1},shrub:{height:[1.3,2.2],trunkR:.055,lean:.25,branchStart:.04,n1:[8,10],n2:[3,4],n3:[0,0],spread:.8,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.8+.2)),.5),tropism:.04,droop:.22,wiggle:.5,cardSize:[.75,1.1],cardsPerTwig:3,leaf:4},green:{height:[10,16],trunkR:.4,lean:.1,branchStart:.3,n1:[10,13],n2:[6,7],n3:[4,5],spread:.56,crown:n=>Math.pow(Math.sin(Math.PI*Math.min(1,n*.9+.1)),.6),tropism:.12,droop:.05,wiggle:.34,cardSize:[1.3,1.95],cardsPerTwig:5,leaf:4}};function u_(n,e){let _=Vr[n],r=ae(e*7919+13),l=E=>Oe(E[0],E[1],r()),f=E=>Math.round(Oe(E[0],E[1],r())),t=l(_.height),a=t*_.spread,d=[],v=[];function p(E,b,L,G,O,w,M,z){let N=[E],C=[G],D=b,P=E,Z=L/w;for(let W=1;W<=w;W++){let J=W/w,se=tr(D),Re=_.wiggle*(O===0?.35:1);D=ne(le(le(D,q(ar(se,D,r()*6.283),(r()-.2)*Re)),q(Pe,M(J)))),P=le(P,q(D,Z)),N.push(P),C.push(Math.max(.012,G*Math.pow(1-J*.82,O===0?.9:1.15)))}return d.push({pts:N,radii:C,level:O,phase:z}),N}let o=(E,b)=>{let L=b*(E.length-1),G=Math.min(E.length-2,Math.floor(L)),O=L-G;return{p:le(q(E[G],1-O),q(E[G+1],O)),d:ne(Xe(E[G+1],E[G]))}},s=ar([1,0,0],Pe,r()*6.283),x=p([0,-.4,0],ne(le(Pe,q(s,_.lean*(.4+r())))),t*.96+.4,_.trunkR*(t/Oe(_.height[0],_.height[1],.5)),0,9,()=>.05,0),m=E=>d[0].radii[Math.min(d[0].radii.length-1,Math.round(E*(d[0].radii.length-1)))],c=t*_.branchStart,u=t-c,i=[x[x.length-1][0]*.6,c+u*.55,x[x.length-1][2]*.6];function S(E,b,L,G,O=null){for(let w=0;w<b;w++){let{p:M,d:z}=o(E,b===1?1:.45+.55*(w/(b-1))),N=ne(Xe(M,i)),C=ne(le(le(q(N,.6),q(Pe,.35+.5*r())),q(ar(tr(z),z,r()*6.283),.75)));_.leaf===3&&(C=ne(le(q(N,1),q(ar(tr(z),z,r()*6.283),.35))));let D=_.leaf===3?ne(le(Pe,q(N,.25))):ne(hr(C,le(z,[.01,.02,.03]))),P=l(_.cardSize)*L,Z=le(M,q(N,P*.18));_.droop>0&&(Z[1]-=P*.25*_.droop),v.push({c:Z,n:C,t:D,size:P,phase:G,lobe:O}),_.leaf!==3&&w%2===0&&v.push({c:le(Z,q(C,P*.12)),n:ne(hr(C,D)),t:D,size:P*.9,phase:G,lobe:O})}}let T=f(_.n1);for(let E=0;E<T;E++){let b=(E+.3+r()*.5)/T,L=Oe(_.branchStart,.97,Math.pow(b,.85)),{p:G,d:O}=o(x,L),w=E*W_+r()*.6,M=ar(tr(O),O,w),z=(L-_.branchStart)/(1-_.branchStart),N=_.leaf===3?Oe(.9,.5,z):Oe(1.35,.35,Math.pow(z,.9)),C=ne(le(q(O,Math.cos(N)),q(M,Math.sin(N)))),D=Math.max(.6,a*_.crown(z)*(_.leaf===3?.75+.5*r():.6+.75*r())),P=r()*6.283,Z=Math.min(m(L)*.6,.05+D*.028),W=_.droop,J=p(G,C,D,Z,1,_.leaf===3?4:7,oe=>_.tropism*(1-oe)*.5-W*oe*oe*.6,P),se=_.leaf===3?null:{c:o(J,.72).p,r:Math.max(1,D*.55)};if(_.leaf===3)S(J,3,1,P);else for(let oe of[.55,.85]){let Se=o(J,oe);v.push({c:Se.p,n:ne(le(Pe,q(M,.4))),t:Se.d,size:l(_.cardSize)*2.1,phase:P,fill:!0,lobe:se})}let Re=f(_.n2);for(let oe=0;oe<Re;oe++){let Se=Oe(.28,.98,(oe+r()*.6)/Re),Te=o(J,Se),lt=ar(tr(Te.d),Te.d,oe*W_*1.7+r()),Y_=Oe(.5,.95,r()),nt=ne(le(le(q(Te.d,Math.cos(Y_)),q(lt,Math.sin(Y_))),q(Pe,.12))),j_=D*(1-Se*.55)*Oe(.42,.7,r()),y_=p(Te.p,nt,j_,Z*(1-Se*.7)*.6,2,5,Be=>_.tropism*.3-W*Be*.75,P+oe);_.leaf!==3&&S(y_,2,1.15,P+oe,se);let b_=f(_.n3);if(b_===0){S(y_,_.cardsPerTwig,1,P+oe,se);continue}for(let Be=0;Be<b_;Be++){let dt=Oe(.3,1,(Be+r()*.5)/b_),Hr=o(y_,dt),ft=ar(tr(Hr.d),Hr.d,Be*W_*2.1+r()),vt=ne(le(le(q(Hr.d,.75),q(ft,.7)),q(Pe,.1-W*.9))),pt=p(Hr.p,vt,j_*Oe(.3,.5,r()),.03,3,3,ot=>-W*ot*.9,P+oe+Be*.3);S(pt,_.cardsPerTwig,1,P+oe+Be*.3,se)}}}let h=0,g=0,R=0;for(let E of v)h+=E.c[0],g+=E.c[1],R+=E.c[2];let F=[h/v.length,g/v.length,R/v.length],y=0;for(let E of v)y=Math.max(y,zr(Xe(E.c,F)));return{species:n,height:t,crownCenter:F,crownRadius:y,branches:d,cards:v,leafKind:_.leaf}}function Dr(n,e=3,_=[9,6,4,3]){let r=[],l=[],f=[],t=[],a=[],d=n.height;for(let v of n.branches){if(v.level>e)continue;let p=_[v.level],o=r.length/3,s=null,x=0;for(let m=0;m<v.pts.length;m++){let c=v.pts[m],u=ne(Xe(v.pts[Math.min(m+1,v.pts.length-1)],v.pts[Math.max(m-1,0)])),i=s?ne(Xe(s,q(u,Xa(s,u)))):tr(u);s=i;let S=hr(u,i),T=v.radii[m];v.level===0&&(T*=1+1.1*Math.exp(-Math.max(0,c[1])*1.6)),m>0&&(x+=zr(Xe(c,v.pts[m-1])));for(let h=0;h<=p;h++){let g=h/p*6.283185,R=le(q(i,Math.cos(g)),q(S,Math.sin(g))),F=v.level===0?1+.07*Math.sin(g*3+c[1]*.9)+.05*Math.sin(g*5-c[1]*1.7):1;r.push(c[0]+R[0]*T*F,c[1]+R[1]*T*F,c[2]+R[2]*T*F),l.push(R[0],R[1],R[2]),f.push(h/p*Math.max(1,Math.round(T*6.283/.9)),x/.9);let y=Math.pow(Math.max(0,c[1])/d,1.5);t.push(y,v.phase,v.level>=2?m/(v.pts.length-1):0)}}for(let m=0;m<v.pts.length-1;m++)for(let c=0;c<p;c++){let u=o+m*(p+1)+c,i=u+p+1;a.push(u,u+1,i,u+1,i+1,i)}}return{position:new Float32Array(r),normal:new Float32Array(l),uv:new Float32Array(f),wind:new Float32Array(t),index:new Uint32Array(a)}}function Nr(n,e=1,_=1){let r=[],l=[],f=[],t=[],a=[],d=[],v=n.height,p=n.crownCenter,o=ae(991),s=1/e,x=0;for(let m of n.cards){if(x+=1,x<s)continue;x-=s;let c=m.size*_*.5,u=m.t,i=ne(hr(m.n,u)),S=o(),T=o()<.5?-1:1,h=r.length/3,g=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let[R,F]of g){let y=[m.c[0]+(u[0]*R+i[0]*F)*c,m.c[1]+(u[1]*R+i[1]*F)*c,m.c[2]+(u[2]*R+i[2]*F)*c],E=Xe(y,p),b=zr(E),L=q(ne(E),.45),G=1-Math.min(1,b/n.crownRadius);if(m.lobe){let O=Xe(y,m.lobe.c),w=zr(O);L=le(L,q(ne(O),.8)),G=Math.min(1,G*.75+(1-Math.min(1,w/m.lobe.r))*.45)}else L=le(L,q(ne(E),.55));L=ne(le(L,q(m.n,.14))),m.fill&&(G=Math.max(G,.72)),r.push(y[0],y[1],y[2]),l.push(L[0],L[1],L[2]),f.push(T*R*.5+.5,F*.5+.5),t.push(Math.pow(Math.max(0,m.c[1])/v,1.5),m.phase,1),a.push(G,S)}d.push(h,h+1,h+2,h,h+2,h+3)}return{position:new Float32Array(r),normal:new Float32Array(l),uv:new Float32Array(f),wind:new Float32Array(t),leaf:new Float32Array(a),index:new Uint32Array(d)}}var I_=typeof location<"u"?new URLSearchParams(location.search):null,Ve=!!I_&&(I_.has("capture")||I_.has("film"));var ll=[["ember",1],["ember",2],["ember",3],["blossom",1],["blossom",2],["elder",1],["elder",2],["cypress",1],["cypress",2],["green",1],["green",2],["green",3]],Cr=Ve?96:56,c_=Ve?300:160,B_=8;var T_=`
 in vec4 iTree;     // xyz position, w scale
 in vec4 iParam;    // x yaw, y seed, z leaf layer, w unused
 in vec3 aWind;
@@ -19432,8 +21353,8 @@ void lodFade() {
   float n = ign(gl_FragCoord.xy + uFrame * 5.588);
   if (uFade.x > 0.0 && n > (dist - uFade.x + 10.0) / 10.0) discard;
   if (uFade.y > 0.0 && n <= (dist - uFade.y) / 10.0) discard;
-}`,vl=`
-${S_}
+}`,nl=`
+${T_}
 out vec3 vWorld; out vec3 vNormal; out vec2 vUv; out float vH; out float vTreeDist;
 void main() {
   vTreeDist = distance(iTree.xyz, cameraPosition);
@@ -19441,13 +21362,13 @@ void main() {
   wp += windOffset(wp);
   vWorld = wp; vNormal = treeRotate(normal); vUv = uv; vH = aWind.x;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-}`,ol=`
-${W}
+}`,dl=`
+${H}
 ${K}
 ${Y}
-${Z}
+${X}
 ${Q}
-${ae}
+${te}
 ${Za}
 uniform sampler2DArray uBarkA;
 uniform sampler2DArray uBarkB;
@@ -19469,8 +21390,8 @@ void main() {
   float ao = b.a * mix(1.0, 0.45, smoothstep(0.1, 0.5, vH));
   float vis = sunVisibility(vWorld + N * 0.08 + uSunDir * 0.15) * mix(1.0, 0.5, smoothstep(0.08, 0.4, vH));
   gl_FragColor = vec4(shadeSurface(alb, b.b, 0.0, N, V, vis, ao, 0.0), 1.0);
-}`,pl=`
-${S_}
+}`,fl=`
+${T_}
 in vec2 aLeaf;
 out vec3 vWorld; out vec3 vNormal; out vec2 vUv; out vec3 vLeaf; out float vTreeDist;
 void main() {
@@ -19479,7 +21400,7 @@ void main() {
   wp += windOffset(wp);
   vWorld = wp; vNormal = treeRotate(normal); vUv = uv; vLeaf = vec3(aLeaf, iParam.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-}`,Xa=`
+}`,Ja=`
 vec3 shadeLeaves(vec3 alb, vec3 Nc, vec3 N, vec3 V, vec3 wp, float inner, float thin) {
   float ao = mix(1.0, 0.24, inner);
   float tv = sunVisibility(wp + uSunDir * 0.7);
@@ -19493,15 +21414,15 @@ vec3 shadeLeaves(vec3 alb, vec3 Nc, vec3 N, vec3 V, vec3 wp, float inner, float 
   vec3 through = mix(alb, sqrt(alb) * 0.5, 0.5) * vec3(1.1, 1.0, 0.7);
   col += through * uSunColor * 0.3183 * back * tv * (1.0 - inner * 0.85) * 0.6 * thin;
   return col;
-}`,ml=`
-${W}
+}`,vl=`
+${H}
 ${K}
 ${Y}
-${Z}
+${X}
 ${Q}
-${ae}
+${te}
 ${Za}
-${Xa}
+${Ja}
 uniform sampler2DArray uLeaves;
 uniform sampler2DArray uLeavesB;
 uniform float uLeafLayer;
@@ -19557,7 +21478,7 @@ void main() {
 #endif
   vec3 V = normalize(cameraPosition - vWorld);
   gl_FragColor = vec4(shadeLeaves(alb, Nc, N, V, vWorld, vLeaf.x, tb.b), 1.0);
-}`,sl=`
+}`,pl=`
 in vec4 iTree;     // xyz position, w scale
 in vec4 iParam;    // x yaw, y seed, z atlas row, w quad size (m, unscaled)
 out vec2 vUv; out vec3 vWorld; out vec4 vInfo; out float vTreeDist;
@@ -19570,19 +21491,19 @@ void main() {
   vec3 wp = iTree.xyz + right * position.x * size * 0.5 + vec3(0.0, position.y * size, 0.0);
   // Pick the baked view closest to where the camera sits in the tree's own frame.
   float phi = atan(dir.y, dir.x) + iParam.x;
-  float frame = mod(floor(phi / 6.2831853 * ${I_}.0 + 0.5), ${I_}.0);
-  vUv = vec2((frame + position.x * 0.5 + 0.5) / ${I_}.0, position.y);
+  float frame = mod(floor(phi / 6.2831853 * ${B_}.0 + 0.5), ${B_}.0);
+  vUv = vec2((frame + position.x * 0.5 + 0.5) / ${B_}.0, position.y);
   vWorld = wp;
   vInfo = vec4(iParam.x, iParam.y, iParam.z, frame);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-}`,xl=`
-${W}
+}`,ol=`
+${H}
 ${K}
 ${Y}
-${Z}
+${X}
 ${Q}
-${ae}
-${Xa}
+${te}
+${Ja}
 uniform sampler2D uImpA;
 uniform sampler2D uImpB;
 uniform float uRows;
@@ -19593,7 +21514,7 @@ void main() {
   vec4 a = texture(uImpA, uv);
   if (a.a < 0.5) discard;
   // Hand over from the mid-detail mesh.
-  if (ign(gl_FragCoord.xy + uFrame * 5.588) > (vTreeDist - ${(i_-10).toFixed(1)}) / 10.0) discard;
+  if (ign(gl_FragCoord.xy + uFrame * 5.588) > (vTreeDist - ${(c_-10).toFixed(1)}) / 10.0) discard;
   vec4 b = texture(uImpB, uv);
   vec3 n = normalize(b.xyz * 2.0 - 1.0);
   float c = cos(vInfo.x), s = sin(vInfo.x);
@@ -19601,24 +21522,24 @@ void main() {
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 alb = a.rgb * mix(vec3(0.78, 0.84, 0.92), vec3(1.2, 1.08, 0.94), vInfo.y);
   gl_FragColor = vec4(shadeLeaves(alb, N, N, V, vWorld, 1.0 - b.a, 0.8), 1.0);
-}`,ul=`
-${S_}
+}`,ml=`
+${T_}
 void main() {
   vec3 wp = treeRotate(position) * iTree.w + iTree.xyz;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp + windOffset(wp), 1.0);
-}`,il=`
-${S_}
+}`,sl=`
+${T_}
 out vec2 vUv;
 void main() {
   vec3 wp = treeRotate(position) * iTree.w + iTree.xyz;
   vUv = uv;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp + windOffset(wp), 1.0);
-}`,cl=`
+}`,xl=`
 precision highp sampler2DArray;
 uniform sampler2DArray uLeaves;
 uniform float uLeafLayer;
 in vec2 vUv;
-void main() { if (texture(uLeaves, vec3(vUv, uLeafLayer)).a < 0.4) discard; }`,Sl=`
+void main() { if (texture(uLeaves, vec3(vUv, uLeafLayer)).a < 0.4) discard; }`,ul=`
 in vec4 iTree; in vec4 iParam;
 uniform vec3 uSunDir;
 uniform vec3 uCamPos;
@@ -19636,11 +21557,11 @@ void main() {
   vUv = vec2((frame + position.x * 0.5 + 0.5) / 8.0, position.y);
   vRow = iParam.z;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-}`,Tl=`
+}`,il=`
 uniform sampler2D uImpA;
 uniform float uRows;
 in vec2 vUv; in float vRow;
-void main() { if (texture(uImpA, vec2(vUv.x, (vRow + clamp(vUv.y, 0.004, 0.996)) / uRows)).a < 0.5) discard; }`;function H_(n,e={}){let r=new pe;return r.setAttribute("position",new ke(n.position,3)),r.setAttribute("normal",new ke(n.normal,3)),r.setAttribute("uv",new ke(n.uv,2)),r.setAttribute("aWind",new ke(n.wind,3)),n.leaf&&r.setAttribute("aLeaf",new ke(n.leaf,2)),r.setIndex(new ke(n.index,1)),Object.assign(r,e),r}var P_=Ve?150:84,u_=48,U_={ember:[.8,.72,.7],blossom:[.62,.52,.52],elder:[1.25,1.2,1.15],cypress:[.95,.72,.6],green:[.9,.85,.75]},c_=class{constructor(e,r){this.pipe=e,this.terrain=r;let _=e.renderer,l=e.globals;this.group=new ee,this.wind=new V(.7,0,.35);let f=e.baked.sets.foliage;this.leafAtlas=f.a,this.leafAtlasB=f.b,this.bark=e.baked.sets.bark;let t={...e.lit(),uWind:{value:this.wind}},a=e.depthDefines;this.shared=t;let d=(x,m,c={})=>new k({name:"WOOD",vertexShader:vl,fragmentShader:ol,defines:{...a,...c},uniforms:{...t,uBarkA:{value:this.bark.a},uBarkB:{value:this.bark.b},uBarkTint:{value:new V(...x)},uFade:{value:new j(...m)}}}),v=(x,m,c={},u=1)=>new k({name:"LEAF",vertexShader:pl,fragmentShader:ml,defines:{...a,...c},side:ce,uniforms:{...t,uLeaves:{value:this.leafAtlas},uLeavesB:{value:this.leafAtlasB},uLeafLayer:{value:x},uLeafTile:{value:u},uFade:{value:new j(...m)}}}),o=new k({vertexShader:ul,fragmentShader:"void main() {}",uniforms:t,colorWrite:!1}),p={},s=x=>p[x]??=new k({name:"LEAF_DEPTH",vertexShader:il,fragmentShader:cl,side:ce,colorWrite:!1,uniforms:{...t,uLeaves:{value:this.leafAtlas},uLeafLayer:{value:x}}});this._mkWood=d,this._mkLeaf=v,this.variants=fl.map(([x,m],c)=>{let u=x_(x,m*17+c),i=Or[x].leaf,S=[{max:Ve?260:96,wood:Mr(u,2,[9,6,4,3]),leaves:Gr(u,1,1),fade:[0,zr-10]},{max:Ve?2400:768,wood:Mr(u,1,[6,4,3,3]),leaves:Gr(u,.2,1.75),fade:[zr,i_-10]}].map((g,R)=>{let b=new re(new Float32Array(g.max*4),4),y=new re(new Float32Array(g.max*4),4);b.setUsage(Je),y.setUsage(Je);let E=[[g.wood,d(U_[x],g.fade)],[g.leaves,v(i,g.fade)]].map(([F,O],L)=>{let M=H_(F);M.setAttribute("iTree",b),M.setAttribute("iParam",y),M.instanceCount=0;let w=new P(M,O);return w.frustumCulled=!1,w.matrixAutoUpdate=!1,this.group.add(w),R===0&&e.shadows.addCaster(w,L===0?o:s(i)),w});return{...g,iTree:b,iParam:y,meshes:E,count:0}}),T=Math.max(u.crownRadius*1.05,1.5),h=Math.max(u.height+1.2,T*2)*1.04;return{species:x,tree:u,layer:i,lods:S,size:h}}),this._bakeImpostors(d,v),this.trees=[],this.chunks=new Map}_bakeImpostors(e,r){let _=this.pipe.renderer,l=this.variants.length,f=this.pipe.baked.sets.impostors;this.impA={texture:f.a},this.impB={texture:f.b},this.impMaterial=new k({name:"IMP",vertexShader:sl,fragmentShader:xl,defines:this.pipe.depthDefines,uniforms:{...this.shared,uImpA:{value:this.impA.texture},uImpB:{value:this.impB.texture},uRows:{value:l}}});let t=d=>new k({name:"IMP_DEPTH",vertexShader:Sl,fragmentShader:Tl,colorWrite:!1,uniforms:{uSunDir:this.pipe.globals.uSunDir,uImpA:{value:this.impA.texture},uRows:{value:l},uCamPos:this.pipe.camUniforms.uCamPos,uSkipNear:{value:d}}});this.impDepth=t(0),this.impDepthCsm=t(zr-6);let a=new Me;a.setAttribute("position",new ke(new Float32Array([-1,0,0,1,0,0,1,1,0,-1,1,0]),3)),a.setIndex([0,1,2,0,2,3]),this.impQuad=a}addGreatTree(e,r,_){let l=x_("great",4),f=v=>new re(new Float32Array(v),4),t=f([e,r,_,1]),a=f([.6,.35,Or.great.leaf,0]),d=[[Mr(l,3,[14,9,6,4]),this._mkWood(U_.elder,[0,0])],[Gr(l,1,1),this._mkLeaf(Or.great.leaf,[0,0],{LEAF_TILED:1,LEAF_ROSE:1},4)]];for(let[v,o]of d){let p=H_(v);p.setAttribute("iTree",t),p.setAttribute("iParam",a),p.instanceCount=1;let s=new P(p,o);s.frustumCulled=!1,s.matrixAutoUpdate=!1,this.group.add(s)}return l}trunkColliders(e,r=1100){let _=0;for(let l of this.trees){if(Math.abs(l.x)>r||Math.abs(l.z)>r)continue;let f=this.variants[l.v],t=f.tree.branches[0],a=Math.cos(l.yaw),d=Math.sin(l.yaw),v=o=>[l.x+(a*o[0]+d*o[2])*l.s,l.y+o[1]*l.s,l.z+(-d*o[0]+a*o[2])*l.s];for(let o=0;o<t.pts.length-1&&!(t.pts[o][1]*l.s>5);o++)e(v(t.pts[o]),v(t.pts[o+1]),Math.max(t.radii[o],t.radii[o+1])*l.s*.94),_++;f.species==="cypress"&&(e([l.x,l.y+.4,l.z],[l.x,l.y+5,l.z],.62*l.s),_++)}return _}populate(e=()=>!1,r=[]){let _=this.terrain,l=_e(90210),f={};this.variants.forEach((v,o)=>{(f[v.species]??=[]).push(o)});let t=v=>{let o=f[v];return o[Math.floor(l()*o.length)]},a=this.trees,d=(v,o,p,s)=>{for(let x=-v;x<v;x+=o)for(let m=-v;m<v;m+=o){let c=m+l()*o,u=x+l()*o,i=l(),S=l(),T=l(),h=l();if(Math.max(Math.abs(c),Math.abs(u))<p||s&&c*c+u*u>v*v)continue;let g=_.heightAt(c,u);if(g<1.3||g>900)continue;let R=s?6:1.6,b=_.heightAt(c+R,u)-_.heightAt(c-R,u),y=_.heightAt(c,u+R)-_.heightAt(c,u-R);if(Math.hypot(b,y)/(2*R)>.42)continue;let E=Fe(c/170,u/170,3,501)*.5+.5,F=g<62,O=F?ie(.4,.62,E)*.7:ie(.5,.7,E)*.5;if(O=Math.max(O,.03)*(s?1.6:1),i>O||e(c,u))continue;let L=Fe(c/290,u/290,2,777)*.5+.5,M;S<.12?M="cypress":F?M=T<.9?"green":T<.94?"ember":T<.97?"elder":"blossom":L<.4?M=T<.5?"ember":T<.88?"green":"elder":L<.55?M=T<.5?"blossom":T<.8?"green":"ember":M=T<.68?"green":T<.86?"elder":"blossom",a.push({x:c,y:g-.15,z:u,s:.8+.5*h,yaw:l()*6.283,seed:l(),v:t(M)})}};d(1e3,7.5,0,!1),d(4600,15,1e3,!0);for(let v of r)a.push({x:v.x,y:_.heightAt(v.x,v.z)-.15,z:v.z,s:v.scale??1,yaw:l()*6.283,seed:l(),v:t(v.species)});return this._buildChunks(),a.length}_buildChunks(){this.chunkSize=128;for(let _ of this.trees){let l=Math.floor(_.x/128)+","+Math.floor(_.z/128),f=this.chunks.get(l);f||(f={cx:Math.floor(_.x/128),cz:Math.floor(_.z/128),list:[]},this.chunks.set(l,f)),f.list.push(_)}let r=new Map;for(let _ of this.trees){let l=Math.max(Math.abs(_.x),Math.abs(_.z))<1024?512:1536,f=l+":"+Math.floor(_.x/l)+","+Math.floor(_.z/l);(r.get(f)??r.set(f,[]).get(f)).push(_)}for(let _ of r.values()){let l=_.length,f=new Float32Array(l*4),t=new Float32Array(l*4),a=new lr;_.forEach((o,p)=>{let s=this.variants[o.v];f.set([o.x,o.y,o.z,o.s],p*4),t.set([o.yaw,o.seed,o.v,s.size],p*4),a.expandByPoint(k_.set(o.x,o.y,o.z)),a.expandByPoint(k_.set(o.x,o.y+s.size*o.s,o.z))});let d=new pe;d.setAttribute("position",this.impQuad.getAttribute("position")),d.setIndex(this.impQuad.getIndex()),d.setAttribute("iTree",new re(f,4)),d.setAttribute("iParam",new re(t,4)),d.instanceCount=l,d.boundingSphere=a.getBoundingSphere(new Rr),d.boundingSphere.radius+=30;let v=new P(d,this.impMaterial);v.matrixAutoUpdate=!1,this.group.add(v),this.pipe.shadows.addCaster(v,this.impDepthCsm,{dynamic:!0,fixed:!0,staticMat:this.impDepth})}}addShrubs(e){let r=this.terrain,_=_e(60611),l=u_,f=[[4,.62],[1,.2],[2,.18]];this.shrubs=f.map(([v],o)=>{let p=x_("shrub",301+o*7),s=Ve?900:320,x=new re(new Float32Array(s*4),4),m=new re(new Float32Array(s*4),4);x.setUsage(Je),m.setUsage(Je);let c=[0,P_-12],u=[[Mr(p,1,[5,4,3,3]),this._mkWood(U_.green,c)],[Gr(p,1,1),this._mkLeaf(v,c)]].map(([i,S])=>{let T=H_(i);T.setAttribute("iTree",x),T.setAttribute("iParam",m),T.instanceCount=0;let h=new P(T,S);return h.frustumCulled=!1,h.matrixAutoUpdate=!1,h.visible=!1,this.group.add(h),h});return{layer:v,iTree:x,iParam:m,meshes:u,count:0,max:s}}),this.shrubCells=new Map,this._listPos=null;let t=6.5,a=1e3,d=0;for(let v=-a;v<a;v+=t)for(let o=-a;o<a;o+=t){let p=o+_()*t,s=v+_()*t,x=_(),m=_(),c=_(),u=r.heightAt(p,s);if(u<1.6||u>300)continue;let i=1.5,S=r.heightAt(p+i,s)-r.heightAt(p-i,s),T=r.heightAt(p,s+i)-r.heightAt(p,s-i);if(Math.hypot(S,T)/(2*i)>.4)continue;let h=Fe(p/170,s/170,3,501)*.5+.5,g=ie(.36,.5,h)*(1-ie(.6,.8,h));if(x>.03+.3*g||e(p,s))continue;let R=m<f[0][1]?0:m<f[0][1]+f[1][1]?1:2,b=Math.floor(p/l)+","+Math.floor(s/l),y=this.shrubCells.get(b);y||this.shrubCells.set(b,y=[]),y.push({x:p,y:u-.06,z:s,s:.7+.75*c,yaw:_()*6.283,seed:_(),k:R}),d++}return d}addShrubAt(e,r,_,l=.6,f=1){let t=Math.floor(e/u_)+","+Math.floor(_/u_),a=this.shrubCells.get(t);a||this.shrubCells.set(t,a=[]),a.push({x:e,y:r,z:_,s:l,yaw:(e*12.9898+_*78.233)%6.283,seed:Math.abs(Math.sin(e*3.7+_*1.3)),k:f}),this._listPos=null}_updateShrubs(e){for(let t of this.shrubs)t.count=0;let r=u_,_=Math.ceil((P_+4)/r),l=Math.floor(e.x/r),f=Math.floor(e.z/r);for(let t=-_;t<=_;t++)for(let a=-_;a<=_;a++){let d=this.shrubCells.get(l+a+","+(f+t));if(d)for(let v of d){if(Math.hypot(v.x-e.x,v.y-e.y,v.z-e.z)>P_+2)continue;let o=this.shrubs[v.k];if(o.count>=o.max)continue;let p=o.count*4;o.iTree.array[p]=v.x,o.iTree.array[p+1]=v.y,o.iTree.array[p+2]=v.z,o.iTree.array[p+3]=v.s,o.iParam.array[p]=v.yaw,o.iParam.array[p+1]=v.seed,o.iParam.array[p+2]=o.layer,o.iParam.array[p+3]=0,o.count++}}for(let t of this.shrubs){for(let a of t.meshes)a.geometry.instanceCount=t.count,a.visible=t.count>0;if(t.count)for(let a of[t.iTree,t.iParam])a.clearUpdateRanges(),a.addUpdateRange(0,t.count*4),a.needsUpdate=!0}}update(e){let r=k_.setFromMatrixPosition(e.matrixWorld);if(this._listPos&&r.distanceToSquared(this._listPos)<1.44&&this._listTrees===this.trees.length)return;(this._listPos??=new V).copy(r),this._listTrees=this.trees.length,this.shrubs&&this._updateShrubs(r);for(let a of this.variants)for(let d of a.lods)d.count=0;let _=this.chunkSize,l=Math.ceil((i_+10)/_),f=Math.floor(r.x/_),t=Math.floor(r.z/_);for(let a=-l;a<=l;a++)for(let d=-l;d<=l;d++){let v=this.chunks.get(f+d+","+(t+a));if(v)for(let o of v.list){let p=Math.hypot(o.x-r.x,o.y-r.y,o.z-r.z);if(p>i_+4)continue;let s=this.variants[o.v];for(let x=0;x<2;x++){if(x===0?p>zr+2:p<zr-12)continue;let m=s.lods[x];if(m.count>=m.max)continue;let c=m.count*4;m.iTree.array[c]=o.x,m.iTree.array[c+1]=o.y,m.iTree.array[c+2]=o.z,m.iTree.array[c+3]=o.s,m.iParam.array[c]=o.yaw,m.iParam.array[c+1]=o.seed,m.iParam.array[c+2]=s.layer,m.iParam.array[c+3]=0,m.count++}}}for(let a of this.variants)for(let d of a.lods){for(let v of d.meshes)v.geometry.instanceCount=d.count,v.visible=d.count>0;if(d.count)for(let v of[d.iTree,d.iParam])v.clearUpdateRanges(),v.addUpdateRange(0,d.count*4),v.needsUpdate=!0}}},k_=new V;var Be=16,Ie=32,Ja=`
+void main() { if (texture(uImpA, vec2(vUv.x, (vRow + clamp(vUv.y, 0.004, 0.996)) / uRows)).a < 0.5) discard; }`;function U_(n,e={}){let _=new me;return _.setAttribute("position",new ke(n.position,3)),_.setAttribute("normal",new ke(n.normal,3)),_.setAttribute("uv",new ke(n.uv,2)),_.setAttribute("aWind",new ke(n.wind,3)),n.leaf&&_.setAttribute("aLeaf",new ke(n.leaf,2)),_.setIndex(new ke(n.index,1)),Object.assign(_,e),_}var k_=Ve?150:84,i_=48,K_={ember:[.8,.72,.7],blossom:[.62,.52,.52],elder:[1.25,1.2,1.15],cypress:[.95,.72,.6],green:[.9,.85,.75]},S_=class{constructor(e,_){this.pipe=e,this.terrain=_;let r=e.renderer,l=e.globals;this.group=new ee,this.wind=new V(.7,0,.35);let f=e.baked.sets.foliage;this.leafAtlas=f.a,this.leafAtlasB=f.b,this.bark=e.baked.sets.bark;let t={...e.lit(),uWind:{value:this.wind}},a=e.depthDefines;this.shared=t;let d=(x,m,c={})=>new k({name:"WOOD",vertexShader:nl,fragmentShader:dl,defines:{...a,...c},uniforms:{...t,uBarkA:{value:this.bark.a},uBarkB:{value:this.bark.b},uBarkTint:{value:new V(...x)},uFade:{value:new j(...m)}}}),v=(x,m,c={},u=1)=>new k({name:"LEAF",vertexShader:fl,fragmentShader:vl,defines:{...a,...c},side:ce,uniforms:{...t,uLeaves:{value:this.leafAtlas},uLeavesB:{value:this.leafAtlasB},uLeafLayer:{value:x},uLeafTile:{value:u},uFade:{value:new j(...m)}}}),p=new k({vertexShader:ml,fragmentShader:"void main() {}",uniforms:t,colorWrite:!1}),o={},s=x=>o[x]??=new k({name:"LEAF_DEPTH",vertexShader:sl,fragmentShader:xl,side:ce,colorWrite:!1,uniforms:{...t,uLeaves:{value:this.leafAtlas},uLeafLayer:{value:x}}});this._mkWood=d,this._mkLeaf=v,this.variants=ll.map(([x,m],c)=>{let u=u_(x,m*17+c),i=Vr[x].leaf,S=[{max:Ve?260:96,wood:Dr(u,2,[9,6,4,3]),leaves:Nr(u,1,1),fade:[0,Cr-10]},{max:Ve?2400:768,wood:Dr(u,1,[6,4,3,3]),leaves:Nr(u,.2,1.75),fade:[Cr,c_-10]}].map((g,R)=>{let F=new re(new Float32Array(g.max*4),4),y=new re(new Float32Array(g.max*4),4);F.setUsage(Je),y.setUsage(Je);let E=[[g.wood,d(K_[x],g.fade)],[g.leaves,v(i,g.fade)]].map(([b,L],G)=>{let O=U_(b);O.setAttribute("iTree",F),O.setAttribute("iParam",y),O.instanceCount=0;let w=new B(O,L);return w.frustumCulled=!1,w.matrixAutoUpdate=!1,this.group.add(w),R===0&&e.shadows.addCaster(w,G===0?p:s(i)),w});return{...g,iTree:F,iParam:y,meshes:E,count:0}}),T=Math.max(u.crownRadius*1.05,1.5),h=Math.max(u.height+1.2,T*2)*1.04;return{species:x,tree:u,layer:i,lods:S,size:h}}),this._bakeImpostors(d,v),this.trees=[],this.chunks=new Map}_bakeImpostors(e,_){let r=this.pipe.renderer,l=this.variants.length,f=this.pipe.baked.sets.impostors;this.impA={texture:f.a},this.impB={texture:f.b},this.impMaterial=new k({name:"IMP",vertexShader:pl,fragmentShader:ol,defines:this.pipe.depthDefines,uniforms:{...this.shared,uImpA:{value:this.impA.texture},uImpB:{value:this.impB.texture},uRows:{value:l}}});let t=d=>new k({name:"IMP_DEPTH",vertexShader:ul,fragmentShader:il,colorWrite:!1,uniforms:{uSunDir:this.pipe.globals.uSunDir,uImpA:{value:this.impA.texture},uRows:{value:l},uCamPos:this.pipe.camUniforms.uCamPos,uSkipNear:{value:d}}});this.impDepth=t(0),this.impDepthCsm=t(Cr-6);let a=new Ge;a.setAttribute("position",new ke(new Float32Array([-1,0,0,1,0,0,1,1,0,-1,1,0]),3)),a.setIndex([0,1,2,0,2,3]),this.impQuad=a}addGreatTree(e,_,r){let l=u_("great",4),f=v=>new re(new Float32Array(v),4),t=f([e,_,r,1]),a=f([.6,.35,Vr.great.leaf,0]),d=[[Dr(l,3,[14,9,6,4]),this._mkWood(K_.elder,[0,0])],[Nr(l,1,1),this._mkLeaf(Vr.great.leaf,[0,0],{LEAF_TILED:1,LEAF_ROSE:1},4)]];for(let[v,p]of d){let o=U_(v);o.setAttribute("iTree",t),o.setAttribute("iParam",a),o.instanceCount=1;let s=new B(o,p);s.frustumCulled=!1,s.matrixAutoUpdate=!1,this.group.add(s)}return l}trunkColliders(e,_=1100){let r=0;for(let l of this.trees){if(Math.abs(l.x)>_||Math.abs(l.z)>_)continue;let f=this.variants[l.v],t=f.tree.branches[0],a=Math.cos(l.yaw),d=Math.sin(l.yaw),v=p=>[l.x+(a*p[0]+d*p[2])*l.s,l.y+p[1]*l.s,l.z+(-d*p[0]+a*p[2])*l.s];for(let p=0;p<t.pts.length-1&&!(t.pts[p][1]*l.s>5);p++)e(v(t.pts[p]),v(t.pts[p+1]),Math.max(t.radii[p],t.radii[p+1])*l.s*.94),r++;f.species==="cypress"&&(e([l.x,l.y+.4,l.z],[l.x,l.y+5,l.z],.62*l.s),r++)}return r}populate(e=()=>!1,_=[]){let r=this.terrain,l=ae(90210),f={};this.variants.forEach((v,p)=>{(f[v.species]??=[]).push(p)});let t=v=>{let p=f[v];return p[Math.floor(l()*p.length)]},a=this.trees,d=(v,p,o,s)=>{for(let x=-v;x<v;x+=p)for(let m=-v;m<v;m+=p){let c=m+l()*p,u=x+l()*p,i=l(),S=l(),T=l(),h=l();if(Math.max(Math.abs(c),Math.abs(u))<o||s&&c*c+u*u>v*v)continue;let g=r.heightAt(c,u);if(g<1.3||g>900)continue;let R=s?6:1.6,F=r.heightAt(c+R,u)-r.heightAt(c-R,u),y=r.heightAt(c,u+R)-r.heightAt(c,u-R);if(Math.hypot(F,y)/(2*R)>.42)continue;let E=Fe(c/170,u/170,3,501)*.5+.5,b=g<62,L=b?ie(.4,.62,E)*.7:ie(.5,.7,E)*.5;if(L=Math.max(L,.03)*(s?1.6:1),i>L||e(c,u))continue;let G=Fe(c/290,u/290,2,777)*.5+.5,O;S<.12?O="cypress":b?O=T<.9?"green":T<.94?"ember":T<.97?"elder":"blossom":G<.4?O=T<.5?"ember":T<.88?"green":"elder":G<.55?O=T<.5?"blossom":T<.8?"green":"ember":O=T<.68?"green":T<.86?"elder":"blossom",a.push({x:c,y:g-.15,z:u,s:.8+.5*h,yaw:l()*6.283,seed:l(),v:t(O)})}};d(1e3,7.5,0,!1),d(4600,15,1e3,!0);for(let v of _)a.push({x:v.x,y:r.heightAt(v.x,v.z)-.15,z:v.z,s:v.scale??1,yaw:l()*6.283,seed:l(),v:t(v.species)});return this._buildChunks(),a.length}_buildChunks(){this.chunkSize=128;for(let r of this.trees){let l=Math.floor(r.x/128)+","+Math.floor(r.z/128),f=this.chunks.get(l);f||(f={cx:Math.floor(r.x/128),cz:Math.floor(r.z/128),list:[]},this.chunks.set(l,f)),f.list.push(r)}let _=new Map;for(let r of this.trees){let l=Math.max(Math.abs(r.x),Math.abs(r.z))<1024?512:1536,f=l+":"+Math.floor(r.x/l)+","+Math.floor(r.z/l);(_.get(f)??_.set(f,[]).get(f)).push(r)}for(let r of _.values()){let l=r.length,f=new Float32Array(l*4),t=new Float32Array(l*4),a=new nr;r.forEach((p,o)=>{let s=this.variants[p.v];f.set([p.x,p.y,p.z,p.s],o*4),t.set([p.yaw,p.seed,p.v,s.size],o*4),a.expandByPoint(q_.set(p.x,p.y,p.z)),a.expandByPoint(q_.set(p.x,p.y+s.size*p.s,p.z))});let d=new me;d.setAttribute("position",this.impQuad.getAttribute("position")),d.setIndex(this.impQuad.getIndex()),d.setAttribute("iTree",new re(f,4)),d.setAttribute("iParam",new re(t,4)),d.instanceCount=l,d.boundingSphere=a.getBoundingSphere(new br),d.boundingSphere.radius+=30;let v=new B(d,this.impMaterial);v.matrixAutoUpdate=!1,this.group.add(v),this.pipe.shadows.addCaster(v,this.impDepthCsm,{dynamic:!0,fixed:!0,staticMat:this.impDepth})}}addShrubs(e){let _=this.terrain,r=ae(60611),l=i_,f=[[4,.62],[1,.2],[2,.18]];this.shrubs=f.map(([v],p)=>{let o=u_("shrub",301+p*7),s=Ve?900:320,x=new re(new Float32Array(s*4),4),m=new re(new Float32Array(s*4),4);x.setUsage(Je),m.setUsage(Je);let c=[0,k_-12],u=[[Dr(o,1,[5,4,3,3]),this._mkWood(K_.green,c)],[Nr(o,1,1),this._mkLeaf(v,c)]].map(([i,S])=>{let T=U_(i);T.setAttribute("iTree",x),T.setAttribute("iParam",m),T.instanceCount=0;let h=new B(T,S);return h.frustumCulled=!1,h.matrixAutoUpdate=!1,h.visible=!1,this.group.add(h),h});return{layer:v,iTree:x,iParam:m,meshes:u,count:0,max:s}}),this.shrubCells=new Map,this._listPos=null;let t=6.5,a=1e3,d=0;for(let v=-a;v<a;v+=t)for(let p=-a;p<a;p+=t){let o=p+r()*t,s=v+r()*t,x=r(),m=r(),c=r(),u=_.heightAt(o,s);if(u<1.6||u>300)continue;let i=1.5,S=_.heightAt(o+i,s)-_.heightAt(o-i,s),T=_.heightAt(o,s+i)-_.heightAt(o,s-i);if(Math.hypot(S,T)/(2*i)>.4)continue;let h=Fe(o/170,s/170,3,501)*.5+.5,g=ie(.36,.5,h)*(1-ie(.6,.8,h));if(x>.03+.3*g||e(o,s))continue;let R=m<f[0][1]?0:m<f[0][1]+f[1][1]?1:2,F=Math.floor(o/l)+","+Math.floor(s/l),y=this.shrubCells.get(F);y||this.shrubCells.set(F,y=[]),y.push({x:o,y:u-.06,z:s,s:.7+.75*c,yaw:r()*6.283,seed:r(),k:R}),d++}return d}addShrubAt(e,_,r,l=.6,f=1){let t=Math.floor(e/i_)+","+Math.floor(r/i_),a=this.shrubCells.get(t);a||this.shrubCells.set(t,a=[]),a.push({x:e,y:_,z:r,s:l,yaw:(e*12.9898+r*78.233)%6.283,seed:Math.abs(Math.sin(e*3.7+r*1.3)),k:f}),this._listPos=null}_updateShrubs(e){for(let t of this.shrubs)t.count=0;let _=i_,r=Math.ceil((k_+4)/_),l=Math.floor(e.x/_),f=Math.floor(e.z/_);for(let t=-r;t<=r;t++)for(let a=-r;a<=r;a++){let d=this.shrubCells.get(l+a+","+(f+t));if(d)for(let v of d){if(Math.hypot(v.x-e.x,v.y-e.y,v.z-e.z)>k_+2)continue;let p=this.shrubs[v.k];if(p.count>=p.max)continue;let o=p.count*4;p.iTree.array[o]=v.x,p.iTree.array[o+1]=v.y,p.iTree.array[o+2]=v.z,p.iTree.array[o+3]=v.s,p.iParam.array[o]=v.yaw,p.iParam.array[o+1]=v.seed,p.iParam.array[o+2]=p.layer,p.iParam.array[o+3]=0,p.count++}}for(let t of this.shrubs){for(let a of t.meshes)a.geometry.instanceCount=t.count,a.visible=t.count>0;if(t.count)for(let a of[t.iTree,t.iParam])a.clearUpdateRanges(),a.addUpdateRange(0,t.count*4),a.needsUpdate=!0}}update(e){let _=q_.setFromMatrixPosition(e.matrixWorld);if(this._listPos&&_.distanceToSquared(this._listPos)<1.44&&this._listTrees===this.trees.length)return;(this._listPos??=new V).copy(_),this._listTrees=this.trees.length,this.shrubs&&this._updateShrubs(_);for(let a of this.variants)for(let d of a.lods)d.count=0;let r=this.chunkSize,l=Math.ceil((c_+10)/r),f=Math.floor(_.x/r),t=Math.floor(_.z/r);for(let a=-l;a<=l;a++)for(let d=-l;d<=l;d++){let v=this.chunks.get(f+d+","+(t+a));if(v)for(let p of v.list){let o=Math.hypot(p.x-_.x,p.y-_.y,p.z-_.z);if(o>c_+4)continue;let s=this.variants[p.v];for(let x=0;x<2;x++){if(x===0?o>Cr+2:o<Cr-12)continue;let m=s.lods[x];if(m.count>=m.max)continue;let c=m.count*4;m.iTree.array[c]=p.x,m.iTree.array[c+1]=p.y,m.iTree.array[c+2]=p.z,m.iTree.array[c+3]=p.s,m.iParam.array[c]=p.yaw,m.iParam.array[c+1]=p.seed,m.iParam.array[c+2]=s.layer,m.iParam.array[c+3]=0,m.count++}}}for(let a of this.variants)for(let d of a.lods){for(let v of d.meshes)v.geometry.instanceCount=d.count,v.visible=d.count>0;if(d.count)for(let v of[d.iTree,d.iParam])v.clearUpdateRanges(),v.addUpdateRange(0,d.count*4),v.needsUpdate=!0}}},q_=new V;var He=16,We=32,Qa=`
 uniform sampler2D uNCore;
 uniform sampler2D uNoise;
 uniform sampler2D uPathTex;
@@ -19648,7 +21569,7 @@ uniform vec3 uWind;
 uniform float uTime;
 uniform float uFadeDist;
 uniform vec4 uPools[7];     // xz: centre, z: radius, w: water level of each mesa-top pool
-${Xr}
+${Qr}
 // x: height above sea level, y: growth 0..1 (0 = nothing grows here), z: macro tone,
 // w: meadow family (lush to dry). clover is set to how much of a low clover patch this is.
 float gClover;
@@ -19687,14 +21608,14 @@ vec2 windBend(vec2 xz, float stiff) {
   vec2 wd = uWind.xz;
   float wave = sin(uTime * 1.1 - dot(xz, wd) * 0.22) * 0.5 + sin(uTime * 2.3 + dot(xz, vec2(0.31, 0.17))) * 0.25;
   return wd * (0.22 + 0.3 * wave) * stiff + vec2(sin(uTime * 3.1 + xz.x * 1.7), cos(uTime * 2.7 + xz.y * 1.9)) * 0.04;
-}`,gl=`
-${W}
+}`,cl=`
+${H}
 ${K}
 ${Y}
-${Z}
+${X}
 ${Q}
-${ae}
-${Ja}
+${te}
+${Qa}
 in vec4 iBlade;     // xy: position inside the cell, zw: random
 out vec3 vColor;
 void main() {
@@ -19740,16 +21661,16 @@ void main() {
   col += alb * lampLight(p, vec3(0.0, 1.0, 0.0));
   vColor = col;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-}`,hl=`
+}`,Sl=`
 in vec3 vColor;
-void main() { gl_FragColor = vec4(vColor, 1.0); }`,Rl=`
-${W}
+void main() { gl_FragColor = vec4(vColor, 1.0); }`,Tl=`
+${H}
 ${K}
 ${Y}
-${Z}
+${X}
 ${Q}
-${ae}
-${Ja}
+${te}
+${Qa}
 in vec4 iBlade;
 out vec3 vLight; out vec3 vTint; out vec3 vUvl; out float vBack;
 void main() {
@@ -19782,7 +21703,7 @@ void main() {
   vLight = uSunColor * 0.3183 * vis * 0.75 + shIrradiance(vec3(0.0, 1.0, 0.0)) * mix(0.45, 1.0, t);
   vBack = pow(saturate(dot(-V, uSunDir)), 2.0) * vis;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-}`,El=`
+}`,gl=`
 precision highp sampler2DArray;
 uniform sampler2DArray uLeaves;
 uniform vec3 uSunColor;
@@ -19792,7 +21713,7 @@ void main() {
   if (t.a < 0.42) discard;
   vec3 alb = t.rgb * vTint;
   gl_FragColor = vec4(alb * (vLight + uSunColor * 0.3183 * vBack * 0.7), 1.0);
-}`,T_=class{constructor(e,r,_,l,f={}){this.pipe=e,this.radius=f.radius??72,this.n=Math.ceil(this.radius*2/Be);let t=_e(4242),a=e.depthDefines;this.fade={value:this.radius};let d={...e.lit(),uNCore:r.surfaceUniforms.uNCore,uNoise:r.surfaceUniforms.uNoise,uPathTex:r.surfaceUniforms.uPathTex,uWind:{value:l},uFadeDist:this.fade,uPools:{value:De.map(g=>new $(g.x,g.z,g.r,g.level))}},v=[],o=[];for(let g=0;g<3;g++){let R=g*5;v.push(-1,0,g,1,0,g,-1,.58,g,1,.58,g,0,1,g),o.push(R,R+1,R+2,R+1,R+3,R+2,R+2,R+3,R+4)}let p=Math.round(Be*Be*(f.density??15)),s=new Float32Array(p*4);for(let g=0;g<p;g++)s.set([t()*Be,t()*Be,t(),t()],g*4);let x=new re(s,4),m=g=>{let R=new pe;return R.setAttribute("position",new H(v,3)),R.setIndex(o),R.setAttribute("iBlade",x),R.instanceCount=g,R.boundingSphere=new Rr(new V(Be/2,0,Be/2),Be),R};this.grassGeo=[m(p),m(Math.round(p*.42)),m(Math.round(p*.17))],this.grassMat=new k({name:"GRASS",vertexShader:gl,fragmentShader:hl,uniforms:d,defines:a,side:ce});let c=[],u=[];for(let g=0;g<2;g++){let R=g*4;c.push(-1,0,g,1,0,g,1,1,g,-1,1,g),u.push(R,R+1,R+2,R,R+2,R+3)}let i=Math.round(Ie*Ie*(f.flowerDensity??1.6)),S=new Float32Array(i*4);for(let g=0;g<i;g++)S.set([t()*Ie,t()*Ie,t(),t()],g*4);let T=new pe;T.setAttribute("position",new H(c,3)),T.setIndex(u),T.setAttribute("iBlade",new re(S,4)),T.instanceCount=i,T.boundingSphere=new Rr(new V(Ie/2,0,Ie/2),Ie),this.flowerMat=new k({name:"FLOWER",vertexShader:Rl,fragmentShader:El,defines:a,side:ce,uniforms:{...d,uLeaves:{value:_}}}),this.group=new ee,this.cells=[];for(let g=0;g<this.n;g++)for(let R=0;R<this.n;R++){let b=new P(this.grassGeo[0],this.grassMat);this.group.add(b),this.cells.push({i:R,j:g,mesh:b,size:Be,n:this.n,grass:!0})}let h=Math.ceil(this.radius*2/Ie)+1;for(let g=0;g<h;g++)for(let R=0;R<h;R++){let b=new P(T,this.flowerMat);this.group.add(b),this.cells.push({i:R,j:g,mesh:b,size:Ie,n:h,grass:!1})}this.terrain=r}update(e){let r=Al.setFromMatrixPosition(e.matrixWorld),_=this.scale??1;for(let l of this.cells){let f=l.size,t=l.n,a=Math.floor(r.x/f)-(t>>1),d=Math.floor(r.z/f)-(t>>1),v=a+((l.i-a)%t+t)%t,o=d+((l.j-d)%t+t)%t,p=v*f,s=o*f,x=p+f/2,m=s+f/2,c=this.terrain.heightAt(x,m),u=Math.hypot(x-r.x,m-r.z,c-r.y),i=u<this.radius*_+f&&c>.5;l.mesh.visible=i,i&&(l.grass&&(l.mesh.geometry=this.grassGeo[u<30*_?0:u<52*_?1:2]),l.mesh.position.set(p,c,s),l.mesh.updateMatrixWorld())}}},Al=new V;var g_=class{constructor(e,r,_=()=>!1){let l=(o,p)=>e.heightAt(o,p),f=_e(4711),t={4:[],9:[],1:[]},a=1010,d=2.5,v=0;for(let o=-a;o<a;o+=d)for(let p=-a;p<a;p+=d){let s=p+f()*d,x=o+f()*d,m=f(),c=f(),u=f(),i=f(),S=f(),T=l(s,x);if(T<24)continue;let h=3,g=l(s-h,x)-l(s+h,x),R=l(s,x-h)-l(s,x+h),b=Math.hypot(g,R);if(b<7)continue;let y=g/b,E=R/b;if(Math.abs(l(s-y*2.5,x-E*2.5)-T)>1.1)continue;let F=Fe(s/46,x/46,3,913)*.5+.5;if(m>(F>.43?.9:.12)||_(s,x))continue;let O=-1;for(let N=0;N<=4.5;N+=.25)if(l(s+y*N,x+E*N)<T-.9){O=N;break}if(O<0)continue;let L=l(s+y*Math.max(0,O-.5),x+E*Math.max(0,O-.5)),M=2.4+5.2*c*c,w=M*(.9+.3*u),G=2+Math.floor(i*4.2),z=[{s:O-.9,y:L+.3}],D=O;for(let N=1;N<=G;N++){let C=L-N*w+.2,X=!1;for(let I=0;I<40;I++,D+=.2)if(l(s+y*D,x+E*D)<=C){X=!0;break}if(!X)break;z.push({s:D+.32,y:C})}if(z.length<2)continue;let B=S<.8?4:S<.93?9:1;B!==4&&z.length>3&&(z.length=3),t[B].push({x:s,z:x,nx:y,nz:E,w:M,rows:z,ph:f()*6.283,r:f()}),v++}this.count=v,this.group=new ee;for(let o of[4,9,1]){let p=t[o];if(!p.length)continue;let s=[],x=[],m=[],c=[],u=[],i=[];for(let g of p){let R=-g.nz,b=g.nx,y=g.rows.length-1,E=new V(g.nx*.75,.62,g.nz*.75).normalize();for(let F=0;F<y;F++){let O=g.rows[F],L=g.rows[F+1],M=g.w*.5*(1-.42*(F/y)),w=g.w*.5*(1-.42*((F+1)/y)),G=s.length/3;for(let[z,D,B,N,C]of[[L,-1,0,w,F+1],[L,1,0,w,F+1],[O,1,1,M,F],[O,-1,1,M,F]])s.push(g.x+g.nx*z.s+R*D*N,z.y,g.z+g.nz*z.s+b*D*N),x.push(E.x,E.y,E.z),m.push(.5+D*.4,.08+B*.86),c.push(0,g.ph,C/y*1.6),u.push(.12+.22*(C/y),g.r);i.push(G,G+1,G+2,G,G+2,G+3)}}let S=g=>new re(new Float32Array(g),4),T=new pe;T.setAttribute("position",new H(s,3)),T.setAttribute("normal",new H(x,3)),T.setAttribute("uv",new H(m,2)),T.setAttribute("aWind",new H(c,3)),T.setAttribute("aLeaf",new H(u,2)),T.setIndex(i),T.setAttribute("iTree",S([0,0,0,1])),T.setAttribute("iParam",S([0,.45,o,0])),T.instanceCount=1;let h=new P(T,r._mkLeaf(o,[0,0],{FIXED_ALPHA:1,LEAF_TILED:1},2));h.frustumCulled=!1,h.matrixAutoUpdate=!1,this.group.add(h)}}};var He=128,yl=340,bl=110;function Vr(n,e){let r=new la(1,e),_=_e(n),l=r.attributes.position,f=new V,t=new V,a=[];for(let d=0;d<7;d++)t.set(_()*2-1,_()*1.4-.5,_()*2-1).normalize(),a.push([t.clone(),.55+.35*_()]);for(let d=0;d<l.count;d++){f.fromBufferAttribute(l,d);let v=f.clone().normalize();f.multiplyScalar(.86+.2*Fe(v.x*1.7+n,v.y*1.7+v.z*2.3,2,n+3));for(let[o,p]of a){let s=f.dot(o)-p;s>0&&f.addScaledVector(o,-s)}l.setXYZ(d,f.x,f.y,f.z)}return r.computeVertexNormals(),r.computeBoundingSphere(),r}var Fl=`
+}`,g_=class{constructor(e,_,r,l,f={}){this.pipe=e,this.radius=f.radius??72,this.n=Math.ceil(this.radius*2/He);let t=ae(4242),a=e.depthDefines;this.fade={value:this.radius};let d={...e.lit(),uNCore:_.surfaceUniforms.uNCore,uNoise:_.surfaceUniforms.uNoise,uPathTex:_.surfaceUniforms.uPathTex,uWind:{value:l},uFadeDist:this.fade,uPools:{value:Ne.map(g=>new $(g.x,g.z,g.r,g.level))}},v=[],p=[];for(let g=0;g<3;g++){let R=g*5;v.push(-1,0,g,1,0,g,-1,.58,g,1,.58,g,0,1,g),p.push(R,R+1,R+2,R+1,R+3,R+2,R+2,R+3,R+4)}let o=Math.round(He*He*(f.density??15)),s=new Float32Array(o*4);for(let g=0;g<o;g++)s.set([t()*He,t()*He,t(),t()],g*4);let x=new re(s,4),m=g=>{let R=new me;return R.setAttribute("position",new I(v,3)),R.setIndex(p),R.setAttribute("iBlade",x),R.instanceCount=g,R.boundingSphere=new br(new V(He/2,0,He/2),He),R};this.grassGeo=[m(o),m(Math.round(o*.42)),m(Math.round(o*.17))],this.grassMat=new k({name:"GRASS",vertexShader:cl,fragmentShader:Sl,uniforms:d,defines:a,side:ce});let c=[],u=[];for(let g=0;g<2;g++){let R=g*4;c.push(-1,0,g,1,0,g,1,1,g,-1,1,g),u.push(R,R+1,R+2,R,R+2,R+3)}let i=Math.round(We*We*(f.flowerDensity??1.6)),S=new Float32Array(i*4);for(let g=0;g<i;g++)S.set([t()*We,t()*We,t(),t()],g*4);let T=new me;T.setAttribute("position",new I(c,3)),T.setIndex(u),T.setAttribute("iBlade",new re(S,4)),T.instanceCount=i,T.boundingSphere=new br(new V(We/2,0,We/2),We),this.flowerMat=new k({name:"FLOWER",vertexShader:Tl,fragmentShader:gl,defines:a,side:ce,uniforms:{...d,uLeaves:{value:r}}}),this.group=new ee,this.cells=[];for(let g=0;g<this.n;g++)for(let R=0;R<this.n;R++){let F=new B(this.grassGeo[0],this.grassMat);this.group.add(F),this.cells.push({i:R,j:g,mesh:F,size:He,n:this.n,grass:!0})}let h=Math.ceil(this.radius*2/We)+1;for(let g=0;g<h;g++)for(let R=0;R<h;R++){let F=new B(T,this.flowerMat);this.group.add(F),this.cells.push({i:R,j:g,mesh:F,size:We,n:h,grass:!1})}this.terrain=_}update(e){let _=hl.setFromMatrixPosition(e.matrixWorld),r=this.scale??1;for(let l of this.cells){let f=l.size,t=l.n,a=Math.floor(_.x/f)-(t>>1),d=Math.floor(_.z/f)-(t>>1),v=a+((l.i-a)%t+t)%t,p=d+((l.j-d)%t+t)%t,o=v*f,s=p*f,x=o+f/2,m=s+f/2,c=this.terrain.heightAt(x,m),u=Math.hypot(x-_.x,m-_.z,c-_.y),i=u<this.radius*r+f&&c>.5;l.mesh.visible=i,i&&(l.grass&&(l.mesh.geometry=this.grassGeo[u<30*r?0:u<52*r?1:2]),l.mesh.position.set(o,c,s),l.mesh.updateMatrixWorld())}}},hl=new V;var h_=class{constructor(e,_,r=()=>!1){let l=(p,o)=>e.heightAt(p,o),f=ae(4711),t={4:[],9:[],1:[]},a=1010,d=2.5,v=0;for(let p=-a;p<a;p+=d)for(let o=-a;o<a;o+=d){let s=o+f()*d,x=p+f()*d,m=f(),c=f(),u=f(),i=f(),S=f(),T=l(s,x);if(T<24)continue;let h=3,g=l(s-h,x)-l(s+h,x),R=l(s,x-h)-l(s,x+h),F=Math.hypot(g,R);if(F<7)continue;let y=g/F,E=R/F;if(Math.abs(l(s-y*2.5,x-E*2.5)-T)>1.1)continue;let b=Fe(s/46,x/46,3,913)*.5+.5;if(m>(b>.43?.9:.12)||r(s,x))continue;let L=-1;for(let D=0;D<=4.5;D+=.25)if(l(s+y*D,x+E*D)<T-.9){L=D;break}if(L<0)continue;let G=l(s+y*Math.max(0,L-.5),x+E*Math.max(0,L-.5)),O=2.4+5.2*c*c,w=O*(.9+.3*u),M=2+Math.floor(i*4.2),z=[{s:L-.9,y:G+.3}],N=L;for(let D=1;D<=M;D++){let P=G-D*w+.2,Z=!1;for(let W=0;W<40;W++,N+=.2)if(l(s+y*N,x+E*N)<=P){Z=!0;break}if(!Z)break;z.push({s:N+.32,y:P})}if(z.length<2)continue;let C=S<.8?4:S<.93?9:1;C!==4&&z.length>3&&(z.length=3),t[C].push({x:s,z:x,nx:y,nz:E,w:O,rows:z,ph:f()*6.283,r:f()}),v++}this.count=v,this.group=new ee;for(let p of[4,9,1]){let o=t[p];if(!o.length)continue;let s=[],x=[],m=[],c=[],u=[],i=[];for(let g of o){let R=-g.nz,F=g.nx,y=g.rows.length-1,E=new V(g.nx*.75,.62,g.nz*.75).normalize();for(let b=0;b<y;b++){let L=g.rows[b],G=g.rows[b+1],O=g.w*.5*(1-.42*(b/y)),w=g.w*.5*(1-.42*((b+1)/y)),M=s.length/3;for(let[z,N,C,D,P]of[[G,-1,0,w,b+1],[G,1,0,w,b+1],[L,1,1,O,b],[L,-1,1,O,b]])s.push(g.x+g.nx*z.s+R*N*D,z.y,g.z+g.nz*z.s+F*N*D),x.push(E.x,E.y,E.z),m.push(.5+N*.4,.08+C*.86),c.push(0,g.ph,P/y*1.6),u.push(.12+.22*(P/y),g.r);i.push(M,M+1,M+2,M,M+2,M+3)}}let S=g=>new re(new Float32Array(g),4),T=new me;T.setAttribute("position",new I(s,3)),T.setAttribute("normal",new I(x,3)),T.setAttribute("uv",new I(m,2)),T.setAttribute("aWind",new I(c,3)),T.setAttribute("aLeaf",new I(u,2)),T.setIndex(i),T.setAttribute("iTree",S([0,0,0,1])),T.setAttribute("iParam",S([0,.45,p,0])),T.instanceCount=1;let h=new B(T,_._mkLeaf(p,[0,0],{FIXED_ALPHA:1,LEAF_TILED:1},2));h.frustumCulled=!1,h.matrixAutoUpdate=!1,this.group.add(h)}}};var Ie=128,Rl=340,Al=110;function Pr(n,e){let _=new na(1,e),r=ae(n),l=_.attributes.position,f=new V,t=new V,a=[];for(let d=0;d<7;d++)t.set(r()*2-1,r()*1.4-.5,r()*2-1).normalize(),a.push([t.clone(),.55+.35*r()]);for(let d=0;d<l.count;d++){f.fromBufferAttribute(l,d);let v=f.clone().normalize();f.multiplyScalar(.86+.2*Fe(v.x*1.7+n,v.y*1.7+v.z*2.3,2,n+3));for(let[p,o]of a){let s=f.dot(p)-o;s>0&&f.addScaledVector(p,-s)}l.setXYZ(d,f.x,f.y,f.z)}return _.computeVertexNormals(),_.computeBoundingSphere(),_}var El=`
 out vec3 vWorld; out vec3 vNormal; out float vUp;
 void main() {
   vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
@@ -19800,13 +21721,13 @@ void main() {
   vNormal = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
   vUp = position.y * 0.5 + 0.5;
   gl_Position = projectionMatrix * viewMatrix * w;
-}`,Sr=br.findIndex(n=>n.name==="rock").toFixed(1),wl=br.findIndex(n=>n.name==="moss").toFixed(1),Ll=`
-${W}
+}`,Rr=Or.findIndex(n=>n.name==="rock").toFixed(1),yl=Or.findIndex(n=>n.name==="moss").toFixed(1),bl=`
+${H}
 ${K}
 ${Y}
-${Z}
+${X}
 ${Q}
-${ae}
+${te}
 uniform sampler2DArray uTA;
 uniform sampler2DArray uTB;
 uniform sampler2D uNoise;
@@ -19817,8 +21738,8 @@ void main() {
   // Fracture detail from the cliff's close-up layer, projected on the two steepest axes.
   vec3 w = pow(abs(N), vec3(4.0)); w /= w.x + w.y + w.z;
   vec2 ux = vWorld.zy / 3.4, uy = vWorld.xz / 3.4, uz = vWorld.xy / 3.4;
-  vec4 a = textureGrad(uTA, vec3(ux, ${Sr}), dFdx(ux), dFdy(ux)) * w.x + textureGrad(uTA, vec3(uy, ${Sr}), dFdx(uy), dFdy(uy)) * w.y + textureGrad(uTA, vec3(uz, ${Sr}), dFdx(uz), dFdy(uz)) * w.z;
-  vec4 b = textureGrad(uTB, vec3(ux, ${Sr}), dFdx(ux), dFdy(ux)) * w.x + textureGrad(uTB, vec3(uy, ${Sr}), dFdx(uy), dFdy(uy)) * w.y + textureGrad(uTB, vec3(uz, ${Sr}), dFdx(uz), dFdy(uz)) * w.z;
+  vec4 a = textureGrad(uTA, vec3(ux, ${Rr}), dFdx(ux), dFdy(ux)) * w.x + textureGrad(uTA, vec3(uy, ${Rr}), dFdx(uy), dFdy(uy)) * w.y + textureGrad(uTA, vec3(uz, ${Rr}), dFdx(uz), dFdy(uz)) * w.z;
+  vec4 b = textureGrad(uTB, vec3(ux, ${Rr}), dFdx(ux), dFdy(ux)) * w.x + textureGrad(uTB, vec3(uy, ${Rr}), dFdx(uy), dFdy(uy)) * w.y + textureGrad(uTB, vec3(uz, ${Rr}), dFdx(uz), dFdy(uz)) * w.z;
   vec4 n1 = texture(uNoise, vWorld.xz / 37.0 + vWorld.y * 0.02);
   // The same limestone as the cliffs: cream to grey, stained warm in places.
   vec3 stone = mix(vec3(0.17, 0.17, 0.165), vec3(0.33, 0.3, 0.24), n1.r);
@@ -19827,7 +21748,7 @@ void main() {
   // Moss and lichen settle on the tops; the foot stays dark and damp.
   float top = smoothstep(0.35, 0.75, N.y + (n1.g - 0.5) * 0.5) * smoothstep(0.25, 0.5, n1.a);
   vec2 um = vWorld.xz / 2.6;
-  vec3 moss = textureGrad(uTA, vec3(um, ${wl}), dFdx(um), dFdy(um)).rgb;
+  vec3 moss = textureGrad(uTA, vec3(um, ${yl}), dFdx(um), dFdy(um)).rgb;
   alb = mix(alb, moss, top * 0.8);
   float foot = smoothstep(0.02, 0.45, vUp);
   alb *= mix(0.4, 1.0, foot);
@@ -19839,12 +21760,12 @@ void main() {
   vec3 col = shadeSurface(alb, rough, 0.0, N, V, vis, ao, 0.0);
   col += alb * lampLight(vWorld, N) * ao;
   gl_FragColor = vec4(col, 1.0);
-}`,h_=class{constructor(e,r,_=()=>!1){this.terrain=r,this.group=new ee;let l=new k({vertexShader:"void main() { gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }",fragmentShader:"void main() {}",colorWrite:!1}),f=new k({name:"ROCK",vertexShader:Fl,fragmentShader:Ll,defines:e.depthDefines,uniforms:{...e.lit(),uTA:r.surfaceUniforms.uTA,uTB:r.surfaceUniforms.uTB,uNoise:r.surfaceUniforms.uNoise}}),t=[Vr(11,2),Vr(23,2),Vr(37,2)],a=[Vr(41,1),Vr(53,1)],d=r,v=(h,g)=>d.heightAt(h,g),o=_e(9041),p=new Map,s=(h,g,R,b)=>{let y=Math.floor(h/He)+","+Math.floor(g/He)+(b?"b":"s"),E=p.get(y);E||p.set(y,E={big:b,cx:(Math.floor(h/He)+.5)*He,cz:(Math.floor(g/He)+.5)*He,list:[]}),E.list.push([h,g,R])},x=1e3;for(let h=0;h<52e3;h++){let g=(o()*2-1)*x,R=(o()*2-1)*x,b=o(),y=o(),E=v(g,R);if(E<-2.2||E>280)continue;let F=2,O=v(g+F,R)-v(g-F,R),L=v(g,R+F)-v(g,R-F),M=Math.hypot(O,L)/(2*F);if(!(M>.75)){if(E<70){let w=0,G=0;for(let[D,B]of[[14,0],[-14,0],[0,14],[0,-14],[10,10],[-10,10],[10,-10],[-10,-10]])w=Math.max(w,v(g+D,R+B)-E),G=Math.max(G,v(g+D*2.2,R+B*2.2)-E);let z=E<2.2?1:0;w>22?s(g,R,.8+3*y*y,!0):G>22?b<.5&&s(g,R,.5+1.8*y*y,!0):z&&b<.16*(Fe(g/60,R/60,2,31)*.5+.9)?s(g,R,.45+1.6*y*y,!0):b<.012&&s(g,R,.5+1.2*y,!0)}else if(M<.2&&!_(g,R)){let w=Fe(g/46,R/46,3,77)*.5+.5;w>.62&&b<.22*(w-.62)/.38&&s(g,R,.32+.75*y*y,!1)}}}let m=new le,c=new X_,u=new Q_,i=new V,S=new V;this.cells=[];let T=0;for(let h of p.values()){let g=h.big?t:a,R=new b_(g[Math.floor(o()*g.length)],f,h.list.length);h.list.forEach(([y,E,F],O)=>{let L=.55+.4*o();u.set((o()-.5)*.7,o()*6.283,(o()-.5)*.7),i.set(y,v(y,E)+F*L*.3,E),S.set(F*(.8+.5*o()),F*L,F*(.8+.5*o())),R.setMatrixAt(O,m.compose(i,c.setFromEuler(u),S))}),R.instanceMatrix.needsUpdate=!0,R.frustumCulled=!1,R.matrixAutoUpdate=!1,this.group.add(R);let b=new b_(R.geometry,l,h.list.length);b.instanceMatrix=R.instanceMatrix,b.frustumCulled=!1,b.matrixAutoUpdate=!1,b.visible=!1,e.shadows.scene.add(b),this.cells.push({mesh:R,twin:b,cx:h.cx,cz:h.cz,y:v(h.cx,h.cz),reach:h.big?yl:bl,sizes:h.list.map(y=>y[2])}),T+=h.list.length}this.count=T,this.group.updateMatrixWorld(!0)}colliders(){let e=new V,r=new le;return this.cells.map(_=>({cx:_.cx,cz:_.cz,r:He*.75,build:()=>{let l=_.mesh.geometry.attributes.position,f=[];for(let a=0;a<_.mesh.count;a++)if(!(_.sizes[a]<.42)){_.mesh.getMatrixAt(a,r);for(let d=0;d<l.count;d++)e.fromBufferAttribute(l,d).applyMatrix4(r),f.push(e.x,e.y,e.z)}if(!f.length)return null;let t=new Me;return t.setAttribute("position",new H(f,3)),t.setIndex(Array.from({length:f.length/3},(a,d)=>d)),t.computeBoundingBox(),t}}))}update(e){let r=Ol.setFromMatrixPosition(e.matrixWorld);for(let _ of this.cells){let l=Math.hypot(_.cx-r.x,_.cz-r.z);_.mesh.visible=l<_.reach+He*.75,_.twin.visible=l<96+He*.75}}},Ol=new V;var Ml=`${W}
+}`,R_=class{constructor(e,_,r=()=>!1){this.terrain=_,this.group=new ee;let l=new k({vertexShader:"void main() { gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }",fragmentShader:"void main() {}",colorWrite:!1}),f=new k({name:"ROCK",vertexShader:El,fragmentShader:bl,defines:e.depthDefines,uniforms:{...e.lit(),uTA:_.surfaceUniforms.uTA,uTB:_.surfaceUniforms.uTB,uNoise:_.surfaceUniforms.uNoise}}),t=[Pr(11,2),Pr(23,2),Pr(37,2)],a=[Pr(41,1),Pr(53,1)],d=_,v=(h,g)=>d.heightAt(h,g),p=ae(9041),o=new Map,s=(h,g,R,F)=>{let y=Math.floor(h/Ie)+","+Math.floor(g/Ie)+(F?"b":"s"),E=o.get(y);E||o.set(y,E={big:F,cx:(Math.floor(h/Ie)+.5)*Ie,cz:(Math.floor(g/Ie)+.5)*Ie,list:[]}),E.list.push([h,g,R])},x=1e3;for(let h=0;h<52e3;h++){let g=(p()*2-1)*x,R=(p()*2-1)*x,F=p(),y=p(),E=v(g,R);if(E<-2.2||E>280)continue;let b=2,L=v(g+b,R)-v(g-b,R),G=v(g,R+b)-v(g,R-b),O=Math.hypot(L,G)/(2*b);if(!(O>.75)){if(E<70){let w=0,M=0;for(let[N,C]of[[14,0],[-14,0],[0,14],[0,-14],[10,10],[-10,10],[10,-10],[-10,-10]])w=Math.max(w,v(g+N,R+C)-E),M=Math.max(M,v(g+N*2.2,R+C*2.2)-E);let z=E<2.2?1:0;w>22?s(g,R,.8+3*y*y,!0):M>22?F<.5&&s(g,R,.5+1.8*y*y,!0):z&&F<.16*(Fe(g/60,R/60,2,31)*.5+.9)?s(g,R,.45+1.6*y*y,!0):F<.012&&s(g,R,.5+1.2*y,!0)}else if(O<.2&&!r(g,R)){let w=Fe(g/46,R/46,3,77)*.5+.5;w>.62&&F<.22*(w-.62)/.38&&s(g,R,.32+.75*y*y,!1)}}}let m=new _e,c=new Q_,u=new ra,i=new V,S=new V;this.cells=[];let T=0;for(let h of o.values()){let g=h.big?t:a,R=new w_(g[Math.floor(p()*g.length)],f,h.list.length);h.list.forEach(([y,E,b],L)=>{let G=.55+.4*p();u.set((p()-.5)*.7,p()*6.283,(p()-.5)*.7),i.set(y,v(y,E)+b*G*.3,E),S.set(b*(.8+.5*p()),b*G,b*(.8+.5*p())),R.setMatrixAt(L,m.compose(i,c.setFromEuler(u),S))}),R.instanceMatrix.needsUpdate=!0,R.frustumCulled=!1,R.matrixAutoUpdate=!1,this.group.add(R);let F=new w_(R.geometry,l,h.list.length);F.instanceMatrix=R.instanceMatrix,F.frustumCulled=!1,F.matrixAutoUpdate=!1,F.visible=!1,e.shadows.scene.add(F),this.cells.push({mesh:R,twin:F,cx:h.cx,cz:h.cz,y:v(h.cx,h.cz),reach:h.big?Rl:Al,sizes:h.list.map(y=>y[2])}),T+=h.list.length}this.count=T,this.group.updateMatrixWorld(!0)}colliders(){let e=new V,_=new _e;return this.cells.map(r=>({cx:r.cx,cz:r.cz,r:Ie*.75,build:()=>{let l=r.mesh.geometry.attributes.position,f=[];for(let a=0;a<r.mesh.count;a++)if(!(r.sizes[a]<.42)){r.mesh.getMatrixAt(a,_);for(let d=0;d<l.count;d++)e.fromBufferAttribute(l,d).applyMatrix4(_),f.push(e.x,e.y,e.z)}if(!f.length)return null;let t=new Ge;return t.setAttribute("position",new I(f,3)),t.setIndex(Array.from({length:f.length/3},(a,d)=>d)),t.computeBoundingBox(),t}}))}update(e){let _=Fl.setFromMatrixPosition(e.matrixWorld);for(let r of this.cells){let l=Math.hypot(r.cx-_.x,r.cz-_.z);r.mesh.visible=l<r.reach+Ie*.75,r.twin.visible=l<96+Ie*.75}}},Fl=new V;var wl=`${H}
 ${K}
 ${Y}
-${Z}
+${X}
 ${Q}
-${ae}`,Gl=`
+${te}`,Ll=`
 in vec3 aInfo;      // x: phase, y: hang (0 at the rod, 1 at the tip), z: unused
 uniform float uTime; uniform vec3 uWind;
 out vec3 vWorld; out vec3 vNormal; out vec2 vUv;
@@ -19861,8 +21782,8 @@ void main() {
   vNormal = normalize(cross(py - p, px - p));
   vWorld = p; vUv = uv;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-}`,zl=`
-${Ml}
+}`,Ol=`
+${wl}
 in vec3 vWorld; in vec3 vNormal; in vec2 vUv;
 void main() {
   vec3 N = normalize(vNormal); vec3 V = normalize(cameraPosition - vWorld);
@@ -19883,12 +21804,12 @@ void main() {
   // Thin cloth lets the low sun through.
   col += alb * uSunColor * 0.3183 * saturate(dot(-N, uSunDir)) * 0.55 * vis * (1.0 - gold);
   gl_FragColor = vec4(col, 1.0);
-}`,Vl=`
+}`,Gl=`
 in vec4 iSeed;
 uniform float uTime; uniform vec3 uWind; uniform vec3 uCenter; uniform float uBox;
 out vec2 vUv; out vec3 vLight; out float vShade;
-${W.replace(/vec3 srgbToLinear[\s\S]*$/,"")}
-${Z}
+${H.replace(/vec3 srgbToLinear[\s\S]*$/,"")}
+${X}
 ${Q}
 uniform vec3 uSunDir; uniform vec3 uSunColor;
 void main() {
@@ -19906,7 +21827,7 @@ void main() {
   vShade = 0.75 + 0.25 * sin(a);
   vLight = uSunColor * 0.3183 * terrainSunVis(c) * 0.9 + shIrradiance(vec3(0.0, 1.0, 0.0));
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-}`,Nl=`
+}`,Ml=`
 in vec2 vUv; in vec3 vLight; in float vShade;
 void main() {
   // A rounded petal with a notch.
@@ -19914,11 +21835,11 @@ void main() {
   if (d > 0.9 || (vUv.y > 0.55 && abs(vUv.x) < 0.12)) discard;
   vec3 alb = mix(vec3(0.86, 0.5, 0.6), vec3(0.95, 0.78, 0.82), vUv.y * 0.5 + 0.5) * vShade;
   gl_FragColor = vec4(alb * vLight, 1.0);
-}`,Dl=`
+}`,zl=`
 in vec4 iSeed;
 uniform float uTime; uniform vec3 uWind; uniform vec3 uCenter; uniform float uBox;
 out vec2 vUv; out float vGlow;
-${W.replace(/vec3 srgbToLinear[\s\S]*$/,"")}
+${H.replace(/vec3 srgbToLinear[\s\S]*$/,"")}
 ${Q}
 uniform vec3 uSunDir;
 void main() {
@@ -19939,19 +21860,19 @@ void main() {
   vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), toC)), up = normalize(cross(toC, right));
   vUv = position.xy;
   gl_Position = projectionMatrix * viewMatrix * vec4(c + (right * position.x + up * position.y) * size, 1.0);
-}`,Cl=`
+}`,Vl=`
 uniform vec3 uSunColor;
 in vec2 vUv; in float vGlow;
 void main() {
   float a = exp(-dot(vUv, vUv) * 3.6) - 0.027;
   if (a <= 0.0 || vGlow <= 0.002) discard;
   gl_FragColor = vec4(uSunColor * (0.13 * a * vGlow), 0.0);
-}`,Wl=`
+}`,Dl=`
 in vec4 iSeed;
 uniform float uTime; uniform vec3 uCenter; uniform float uBox;
 out vec2 vUv; out vec3 vLight; out float vKind;
-${W.replace(/vec3 srgbToLinear[sS]*$/,"")}
-${Z}
+${H.replace(/vec3 srgbToLinear[sS]*$/,"")}
+${X}
 ${Q}
 uniform vec3 uSunDir; uniform vec3 uSunColor;
 void main() {
@@ -19975,7 +21896,7 @@ void main() {
   vKind = fract(s * 5.7);
   vLight = uSunColor * 0.3183 * terrainSunVis(vec3(c.x, y, c.y)) * (0.75 + 0.25 * flap) + shIrradiance(vec3(0.0, 1.0, 0.0));
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-}`,Bl=`
+}`,Nl=`
 in vec2 vUv; in vec3 vLight; in float vKind;
 void main() {
   // Two rounded wings with a darker margin.
@@ -19985,7 +21906,7 @@ void main() {
   vec3 alb = vKind < 0.34 ? vec3(0.9, 0.9, 0.82) : vKind < 0.6 ? vec3(0.95, 0.72, 0.16) : vKind < 0.82 ? vec3(0.22, 0.4, 0.9) : vec3(0.9, 0.36, 0.1);
   alb *= mix(1.0, 0.25, smoothstep(0.36, 0.5, d));
   gl_FragColor = vec4(alb * vLight, 1.0);
-}`,Il=`
+}`,Cl=`
 in vec4 iBird;     // x: flock, y: place in flock, z: phase, w: size
 uniform float uTime;
 out float vShade;
@@ -20004,6 +21925,6 @@ void main() {
   vec3 wp = c + right * p.x + vec3(0.0, p.y, 0.0) + fwd * p.z;
   vShade = 0.5 + 0.5 * flap;
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-}`,Hl=`
+}`,Pl=`
 in float vShade;
-void main() { gl_FragColor = vec4(vec3(0.035, 0.035, 0.045) * (0.7 + 0.5 * vShade), 1.0); }`,R_=class{constructor(e,r,_){this.pipe=e,this.group=new ee,this.wind=_.wind;let l={...e.lit(),uWind:{value:this.wind}};this._b={pos:[],nrm:[],uv:[],info:[],idx:[]},this.bannerMat=new k({name:"BANNER",vertexShader:Gl,fragmentShader:zl,uniforms:l,defines:e.depthDefines,side:ce}),this._v={9:[],4:[]},this.forest=_,this.rnd=_e(8675309);let f=520,t=new Float32Array(f*4),a=_e(99);for(let S=0;S<f*4;S++)t[S]=a();let d=new pe;d.setAttribute("position",new H([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3)),d.setIndex([0,1,2,0,2,3]),d.setAttribute("iSeed",new re(t,4)),d.instanceCount=f,this.petalCenter=new V,this.petals=new P(d,new k({name:"PETAL",vertexShader:Vl,fragmentShader:Nl,side:ce,uniforms:{...l,uCenter:{value:this.petalCenter},uBox:{value:46}}})),this.petals.frustumCulled=!1,this.group.add(this.petals);let v=700,o=new Float32Array(v*4);for(let S=0;S<v*4;S++)o[S]=a();let p=new pe;p.setAttribute("position",new H([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3)),p.setIndex([0,1,2,0,2,3]),p.setAttribute("iSeed",new re(o,4)),p.instanceCount=v,this.motes=new P(p,new k({name:"MOTE",vertexShader:Dl,fragmentShader:Cl,uniforms:{...l,uCenter:{value:this.petalCenter},uBox:{value:34}},transparent:!0,depthWrite:!1,blending:Dr,blendEquation:Cr,blendSrc:tr,blendDst:tr})),this.motes.frustumCulled=!1,this.groupT=new ee,this.groupT.add(this.motes);let s=56,x=new Float32Array(s*4);for(let S=0;S<s*4;S++)x[S]=a();let m=new pe;m.setAttribute("position",new H([-1,-.5,0,-1,.7,0,0,-.3,0,0,.45,0,1,-.5,0,1,.7,0],3)),m.setIndex([0,2,1,1,2,3,2,4,3,3,4,5]),m.setAttribute("iSeed",new re(x,4)),m.instanceCount=s,this.butterflies=new P(m,new k({name:"FLY",vertexShader:Wl,fragmentShader:Bl,side:ce,uniforms:{...l,uCenter:{value:this.petalCenter},uBox:{value:44}}})),this.butterflies.frustumCulled=!1,this.group.add(this.butterflies);let c=33,u=new Float32Array(c*4);for(let S=0;S<c;S++)u.set([Math.floor(S/11),S%11,a()*3,.9+a()*.5],S*4);let i=new pe;i.setAttribute("position",new H([0,0,.5,-1.6,0,-.1,-.5,0,-.35,0,0,.5,.5,0,-.35,1.6,0,-.1],3)),i.setAttribute("iBird",new re(u,4)),i.instanceCount=c,this.birds=new P(i,new k({name:"BIRD",vertexShader:Il,fragmentShader:Hl,uniforms:{uTime:e.globals.uTime},side:ce})),this.birds.frustumCulled=!1,this.group.add(this.birds)}banner(e,r,_,l,f=1.3,t=4.2){let a=this._b,d=4,v=16,o=a.pos.length/3,p=this.rnd()*6.283,s=Math.cos(l),x=Math.sin(l);for(let m=0;m<=v;m++)for(let c=0;c<=d;c++){let u=c/d,i=m/v,S=(u-.5)*f;a.pos.push(e+S*s,r-i*t,_-S*x),a.nrm.push(x,0,s),a.uv.push(u,i),a.info.push(p,i,0)}for(let m=0;m<v;m++)for(let c=0;c<d;c++){let u=o+m*(d+1)+c,i=u+d+1;a.idx.push(u,i,u+1,u+1,i,i+1)}}vines(e,r,{drop:_=2.2,density:l=1.6}={}){let f=Math.hypot(r[0]-e[0],r[2]-e[2]),t=Math.round(f*l),a=this.rnd,d=(r[0]-e[0])/f,v=(r[2]-e[2])/f;for(let o=0;o<t;o++){let p=a(),s=e[0]+(r[0]-e[0])*p,x=e[2]+(r[2]-e[2])*p,m=e[1]+(r[1]-e[1])*p,c=_*(.45+.75*a()),u=.5+.35*a(),i=a()*Math.PI,S=(a()-.5)*.7,T=Math.cos(i),h=Math.sin(i);this._v[9].push({x:s-v*S,y:m,z:x+d*S,ux:T*u*.5,uz:h*u*.5,len:c,ph:a()*6.283,r:a()}),o%2===0&&this._v[4].push({x:s-v*S*1.3,y:m+.55,z:x+d*S*1.3,ux:d*.75,uz:v*.75,len:1+.5*a(),ph:a()*6.283,r:a()})}}finish(){let e=this._b;if(e.pos.length){let r=new Me;r.setAttribute("position",new H(e.pos,3)),r.setAttribute("normal",new H(e.nrm,3)),r.setAttribute("uv",new H(e.uv,2)),r.setAttribute("aInfo",new H(e.info,3)),r.setIndex(e.idx);let _=new P(r,this.bannerMat);_.frustumCulled=!1,this.group.add(_)}for(let r of[9,4]){let _=this._v[r];if(!_.length)continue;let l=[],f=[],t=[],a=[],d=[],v=[];for(let x of _){let m=l.length/3;for(let[c,u]of[[-1,0],[1,0],[1,1],[-1,1]])l.push(x.x+x.ux*c,x.y-x.len*(1-u),x.z+x.uz*c),f.push(-x.uz*.5,.75,x.ux*.5),t.push(c*.5+.5,u),a.push(0,x.ph,(1-u)*2.2),d.push(.25*(1-u),x.r);v.push(m,m+1,m+2,m,m+2,m+3)}let o=x=>new re(new Float32Array(x),4),p=new pe;p.setAttribute("position",new H(l,3)),p.setAttribute("normal",new H(f,3)),p.setAttribute("uv",new H(t,2)),p.setAttribute("aWind",new H(a,3)),p.setAttribute("aLeaf",new H(d,2)),p.setIndex(v),p.setAttribute("iTree",o([0,0,0,1])),p.setAttribute("iParam",o([0,.5,r,0])),p.instanceCount=1;let s=new P(p,this.forest._mkLeaf(r,[0,0]));s.frustumCulled=!1,this.group.add(s)}}update(e){this.petalCenter.setFromMatrixPosition(e.matrixWorld)}};function Qa(n,e){let r=[[[-538,-70],[-551,-100],[-562,-138],[-572,-151]],[[-447,-291],[-427,-320],[-398,-358],[-380,-378]],[[-358,-402],[-300,-424],[-232,-449],[-180,-459]],[[-110,-459],[-60,-470],[8,-488],[46,-496]],[[72,-478],[85,-420],[96,-362],[98,-344]],[[-524,-48],[-536,-30]],[[569,-414],[562,-372]],[[538,425],[572,352]],[[124,524],[92,452]],[[-388,416],[-348,356]],[[-978,-150],[-905,-98],[-878,16]]],_=[[-372,-392,-372,-392,18.7],[66,-498,66,-498,21.7],[150,-15,150,-15,39.7],[94,-336,102,-336,4.9],[-172,-459,-119,-459,5.4],[-178.5,-459,-178.5,-459,6.6],[578,-437,578,-437,23.6],[517,437,517,437,23.6],[136,546,136,546,23.6],[-405,435,-405,435,23.6],[-1005,-168,-1005,-168,35.6],[540,416.4,540,416.4,5.6],[602,-461,602,-461,4.6],[95.25,547.8,99.07,563.34,8.5]];e.bakePaths(r,_);let l=new p_(n,e,La());l.buildFarCities();let f=l.buildPlayable();n.scene.add(l.group),n.setLamps(f.lanterns);let t=new m_(n,l.material),a=new s_(n,e,l.material);n.scene.add(t.group,a.group);let d=new c_(n,e),v=[...De.map(u=>[u.x,u.z,u.r+5]),[-512,-70,34],[-540,-22,9],[-372,-392,24],[66,-498,27],[96,-590,34],[98,-336,13],[150,-15,44],[-146,-459,34],[578,-437,27],[517,437,27],[136,546,27],[-405,435,33],[-1005,-168,47],[540,416.4,9],[602,-461,8],[517,466.5,12],[97,556,25]],o=(u,i)=>r.some(S=>S.some((T,h)=>{if(h===0)return!1;let g=S[h-1],R=T[0]-g[0],b=T[1]-g[1],y=Math.max(0,Math.min(1,((u-g[0])*R+(i-g[1])*b)/(R*R+b*b)));return Math.hypot(u-g[0]-R*y,i-g[1]-b*y)<6}));d.populate((u,i)=>o(u,i)||v.some(([S,T,h])=>(u-S)*(u-S)+(i-T)*(i-T)<h*h),[{x:-531,z:-93,species:"ember",scale:1.3},{x:-533,z:-46,species:"blossom",scale:1.25},{x:-549,z:-34,species:"elder",scale:1},{x:-356,z:-420,species:"blossom",scale:1.2},{x:-392,z:-376,species:"ember",scale:1.15},{x:40,z:-520,species:"blossom",scale:1.2},{x:-582,z:-96,species:"elder",scale:1.9},{x:-604,z:-28,species:"blossom",scale:2},{x:-300,z:-452,species:"elder",scale:1.8},{x:18,z:-562,species:"blossom",scale:2},{x:192,z:22,species:"blossom",scale:1.8},{x:100,z:-30,species:"elder",scale:1.7},{x:40,z:600,species:"elder",scale:2.4},{x:-420,z:360,species:"blossom",scale:2.6},{x:-330,z:470,species:"elder",scale:2.3},{x:600,z:-400,species:"elder",scale:2.4},{x:600,z:470,species:"blossom",scale:2.6},{x:-900,z:-160,species:"elder",scale:2.6},...f.outer.flatMap(u=>Array.from({length:11},(i,S)=>{let T=S*.571+.3+u.style,h=u.r+(u.style===4?21:13)+S%3*3.5;if(Math.abs(Math.atan2(Math.sin(T-u.away),Math.cos(T-u.away)))<(u.style===2?1:.6))return null;let g=[["ember","ember","blossom"],["green","cypress","green"],["elder","elder","blossom"],["blossom","ember","blossom"],["blossom","elder","blossom"]][u.style][S%3];return{x:u.x+Math.cos(T)*h,z:u.z+Math.sin(T)*h,species:g,scale:1+.14*(S%3)+(u.style===4?.25:0)}}).filter(Boolean))]),d.addGreatTree(2750,e.heightAt(2750,1480)-6,1480),n.scene.add(d.group);let p=new T_(n,e,d.leafAtlas,d.wind,Ve?{radius:120}:{});Ve&&(p.lodBoost=1.6),n.scene.add(p.group);let s=(u,i)=>o(u,i)||v.some(([S,T,h])=>(u-S)*(u-S)+(i-T)*(i-T)<(h+4)*(h+4)),x=new h_(n,e,s);d.addShrubs(s),f.planters.forEach(([u,i,S],T)=>d.addShrubAt(u,i-.1,S,.55+.1*(T%3),1+T%2)),f.beds.forEach(([u,i,S,T])=>d.addShrubAt(u,i-.12,S,.34+.06*(T%3),1+T%2)),n.scene.add(x.group);let m=new g_(e,d,(u,i)=>s(u,i)||l.quarters.some(([S,T,h])=>(u-S)*(u-S)+(i-T)*(i-T)<h*h)||De.some(S=>{let T=(u-S.x)*S.out[0]+(i-S.z)*S.out[1],h=Math.abs(-(u-S.x)*S.out[1]+(i-S.z)*S.out[0]);return T>0&&T<160&&h<13}));n.scene.add(m.group);let c=new R_(n,e,d);for(let[u,i]of[[-87.5,1],[-52.5,-1]]){for(let S of[-.6,.6])c.vines([-523,219.2,u+S],[-503,219.2,u+S],{drop:3.4,density:1.5});for(let S=1;S<=3;S++)c.banner(-523+5*S,215.4,u+i*.62,i>0?0:Math.PI,1.25,3.8)}for(let u of[-1,1])for(let[i,S]of[[1.3,0],[-1.3,Math.PI]])c.banner(f.gate.x+u*5.9,f.gate.y+14.6,f.gate.z+i,S,1.5,7.2);for(let[u,i,S]of f.vines??[])for(let T of[-.45,.45])c.vines([u[0],u[1],u[2]+T],[i[0],i[1],i[2]+T],S);for(let u of f.banners??[])c.banner(...u);return c.finish(),n.scene.add(c.group),n.sceneT.add(c.groupT),{arch:l,sites:f,lattice:t,forest:d,cover:p,rocks:x,dressing:c}}var et={terrain:{size:1024,count:9,names:["grass","soil","rock","moss","pebble","litter","snow","rockFar","meadowFar"],a:{file:"terrain-a-93fde1f9b54d.bin.gz",sha256:"93fde1f9b54dd0d6ef07c5872a26162835f22e6a583da7942fd9f05c5a9c29ea",bytes:37748736,compressedBytes:9570151},b:{file:"terrain-b-e0b91609787f.bin.gz",sha256:"e0b91609787f601bc760c148e63635a17da4ff7bc79287d3171663fee8459f18",bytes:37748736,compressedBytes:15073135}},architecture:{size:1024,count:8,names:["ashlar","marble","gold","roof","paving","frieze","glass","dark"],a:{file:"architecture-a-28c1e49c7d00.bin.gz",sha256:"28c1e49c7d00dac6325af23dfc183ea1dc6233a3ee537cc53a39e987866e8b8e",bytes:33554432,compressedBytes:5141032},b:{file:"architecture-b-0548925c9c91.bin.gz",sha256:"0548925c9c91ab13d55998d87b981d8067478074ed4dd0317437322e1dbdd17c",bytes:33554432,compressedBytes:8648617}},bark:{size:512,count:1,names:["bark"],a:{file:"bark-a-3db458b14feb.bin.gz",sha256:"3db458b14febeb285704ca47299b66b74175ae1c6e3730c18db94c6805a77392",bytes:1048576,compressedBytes:282623},b:{file:"bark-b-e40ec9acace3.bin.gz",sha256:"e40ec9acace3c090f98c96a8401d194acc2a6ac95d6bca55d9203d50c5cb79f2",bytes:1048576,compressedBytes:446662}},foliage:{size:512,count:10,a:{file:"foliage-a-fb455350ab18.bin.gz",sha256:"fb455350ab182edd15d8cc67ab024cd05f841686a7edf1339b4a8453d02702aa",bytes:10485760,compressedBytes:1219846},b:{file:"foliage-b-f114eeeac656.bin.gz",sha256:"f114eeeac656d8cecee65b80947d1d0e9d37f71e4bb25cfa98d5bbc85917f70e",bytes:10485760,compressedBytes:655497}},impostors:{width:2048,height:3072,count:1,a:{file:"impostors-a-bca389de9027.bin.gz",sha256:"bca389de9027d7a7cfbbad5a0177175814ec075a3670e35e72906da40fb8b0f6",bytes:25165824,compressedBytes:3600008},b:{file:"impostors-b-edef518dc4aa.bin.gz",sha256:"edef518dc4aa706f069aacaba63466404269984e38e4e3ffe9893d2217e594c0",bytes:25165824,compressedBytes:4784223}}};async function rt(n,e,r){r?.throwIfAborted();let _=new URL("scenes/vale-materials/",document.baseURI),l=Object.entries(et).flatMap(([v,o])=>["a","b"].map(p=>({name:v,set:o,kind:p}))),f={},t=[],a=0;function d(){for(let v of Object.values(f))v.a?.dispose(),v.b?.dispose()}try{return await new Promise((v,o)=>{let p=l.length,s=()=>o(r.reason);r?.addEventListener("abort",s,{once:!0});let x=()=>r?.removeEventListener("abort",s),m=c=>{if(a===l.length)return;let u=a++,{set:i,kind:S}=l[u];c.postMessage({slot:u,url:new URL(i[S].file,_).href,width:i.width??i.size,height:i.height??i.size,count:i.count})};try{for(let c=0;c<Math.min(2,navigator.hardwareConcurrency||1);c++){let u=new Worker(new URL("../vale-material-worker.js?layout=2",_),{type:"module"});t.push(u),u.onerror=i=>{x(),o(Error(i.message))},u.onmessage=({data:i})=>{try{if(i.error)throw Error(i.error);let{name:S,set:T,kind:h}=l[i.slot],g=f[S]??={index:Object.fromEntries((T.names??[]).map((b,y)=>[b,y]))},R=S==="impostors"?new n.DataTexture(i.rgba,T.width,T.height):new n.DataArrayTexture(i.rgba,T.size,T.size,T.count);R.colorSpace=h==="a"?n.SRGBColorSpace:n.NoColorSpace,R.wrapS=R.wrapT=["foliage","impostors"].includes(S)?n.ClampToEdgeWrapping:n.RepeatWrapping,R.minFilter=n.LinearMipmapLinearFilter,R.magFilter=n.LinearFilter,R.generateMipmaps=!0,R.anisotropy=S==="impostors"?1:S==="foliage"?4:Math.min(8,e),R.needsUpdate=!0,g[h]=R,--p===0?(x(),v()):m(u)}catch(S){x(),o(S)}},m(u)}}catch(c){x(),o(c)}}),{sets:f,dispose:d}}catch(v){throw d(),v}finally{for(let v of t)v.terminate()}}async function _t(n,e){let[r,_]=await Promise.allSettled([rt(oa,n.getMaxAnisotropy(),e),Fr.loadData(e)]);if(r.status==="rejected")throw r.reason;if(_.status==="rejected")throw r.value.dispose(),_.reason;return{baked:r.value,..._.value}}async function at(n,e,r,_,l,f,t){let{baked:a,core:d,region:v,meta:o}=t,p=new be,s=new be,x={...r.uniforms,uSunDir:{value:r.sunDir},uSunColor:{value:r.sunColor},uSH:{value:r.sh},uBounce:{value:.07},uTime:{value:0},uFrame:{value:0},uLamps:{value:Array.from({length:8},()=>new $)}},m={scene:p,sceneT:s,sky:r,baked:a,renderer:e,depthDefines:{},globals:x,terrainUniforms:{},sceneUniforms:l,time:0,camUniforms:{uCamPos:{value:new V}},fog:{uniforms:{uHaze:{value:new $(4e-5,900,.025,0)},uMist:{value:new $(2e-4,60,2,0)}}},cloudShadow:new $(0,0,.7,.72),shadows:{scene:new be,uniforms:{},addCaster(){}},setLamps:mr.prototype.setLamps,lit:mr.prototype.lit,_updateLamps:mr.prototype._updateLamps,surface(S,T,h){let g=Sa({name:S,vertex:Kr(S+"_VERT"),fragment:Kr(S+"_FRAG")},T,h);return Ta(g,T),g.uniforms=T.uniforms,g}},c,u;function i(){let S=new Set;for(let T of[p,s,m.shadows.scene])T.traverse(h=>{S.add(h.geometry),S.add(h.material),h.isInstancedMesh&&h.dispose()});if(S.add(u?.waves),c)for(let T of["texHCore","texHRegion","nCore","nRegion","ao","sCore","sRegion","pathMask","noise","aoBake","shadowBake"])S.add(c[T]);for(let T of S)T?.dispose();p.clear(),s.clear(),m.shadows.scene.clear()}try{_.throwIfAborted(),c=new Fr(m,d,v,o),p.add(c.mesh);let{arch:S,lattice:T,sites:h,forest:g,cover:R,rocks:b,dressing:y}=Qa(m,c),E=f==="high"?1:f==="medium"?.75:.55;R.scale=E,R.fade.value=R.radius*E;let F=new Map,O=new Map;for(let M of[p,s])M.traverse(w=>{let G=w.material;if(!G?.isShaderMaterial)return;let z=G.defines.LEAF_ROSE?"LEAF_ROSE":G.defines.FIXED_ALPHA?"LEAF_VINE":G.name;if(z==="WOOD"||G.name==="LEAF"){if(w.valeFoliageUniforms=G.uniforms,!O.has(z)){let B=Object.fromEntries(Object.entries(z==="WOOD"?{uFade:"vec2",uBarkTint:"vec3"}:{uFade:"vec2",uLeafLayer:"float",uLeafTile:"float"}).map(([N,C])=>[N,sa("valeFoliageUniforms."+N+".value",C)]));O.set(z,m.surface(z,G,B))}w.material=O.get(z)}else F.has(G)||F.set(G,m.surface(z,G)),w.material=F.get(G)});u=new Jr(m,c);let L=new Qr(m,c,S.mesas);for(s.add(u.group,L.group),f==="high"&&s.add(new e_(m,h.floors,S.material.uniforms.uPlazas).group);c._queue.length;)c.bakeStep(32),await e.settled(),_.throwIfAborted();return{scene:p,surfaces:s,dispose:i,async prepare(M){let w=new nr(62,1,.3,12e4);w.coordinateSystem=n.coordinateSystem;let G=h.vista;w.position.set(G.x,G.y+3,G.z),w.lookAt(G.x+40,G.y+6,G.z),w.updateProjectionMatrix(),w.updateMatrixWorld(),c.select(w),g.update(w),R.update(w);let z=new be,D=new Set;for(let N of[p,s])N.traverse(C=>{if(!C.isMesh||D.has(C.material))return;let X=C.clone(!1);X.valeFoliageUniforms=C.valeFoliageUniforms,X.frustumCulled=!1,X.visible=!0,z.add(X),D.add(C.material)});let B=n.getRenderTarget();try{n.setRenderTarget(M),await n.compileAsync(z,w,p)}finally{n.setRenderTarget(B);for(let N of z.children)N.isInstancedMesh&&N.dispose();z.clear()}},update(M,w){m.time+=w,x.uTime.value=m.time,x.uFrame.value=(x.uFrame.value+1)%64,m._updateLamps(M),m.cloudShadow.x=r.cloudTime*14,m.cloudShadow.y=r.cloudTime*5,m.camUniforms.uCamPos.value.copy(M.position),c.select(M),T.update(w),g.update(M),R.update(M),b.update(M),y.update(M)}}}catch(S){throw i(),S}}async function Q2(n,e,r,_,l=f=>f()){r.throwIfAborted();let f=new kr(n),t=new vr(f,Ge.sun),a=new nr(62,1,.3,12e4);a.coordinateSystem=n.coordinateSystem;let d=new hr(1,1,{type:Ue,depthTexture:new Qe(1,1)}),v=new hr(1,1,{count:2,type:Ue,depthBuffer:!1}),o=v.textures[1];o.type=ge,o.format=he,o.minFilter=o.magFilter=ue;let p={uOpaque:{value:v.texture},uLinDepth:{value:o},uProjJ:{value:a.projectionMatrix},uResolution:{value:new j}},s=pa(dr.x,Ur.y.sub(1).sub(dr.y)),x=w_(d.depthTexture,s).r,m=fr(a.near),c=fr(a.far),u=m.mul(c).div(x.oneMinus().mul(c.sub(m)).add(m)),i=new Hr;i.fragmentNode=ma(w_(d.texture,s),x.greaterThanEqual(1).select(1e6,u)),i.depthWrite=i.depthTest=i.toneMapped=!1;let S=new Pr(i),T=new or,h=new j,g=new U({fragment:"SKY_DRAW",flipY:!0,uniforms:{...t.uniforms,uProjInv:{value:a.projectionMatrixInverse},uCamWorld:{value:a.matrixWorld},uSunDir:{value:t.sunDir},uSunColor:{value:t.sunColor}}}),R=new va(n),b,y;R.outputColorTransform=!1;let E={uColor:{value:d.texture},uBloom:{value:d.texture},uBloomStrength:{value:.1},uExposure:{value:.29},uSaturation:{value:1.42},uContrast:{value:1.14},uVignette:{value:.22},uSharpen:{value:.5},uTexel:{value:new j}};function F(){n.getDrawingBufferSize(h),!(d.width===h.x&&d.height===h.y&&T.mips)&&(d.setSize(h.x,h.y),v.setSize(h.x,h.y),p.uResolution.value.copy(h),T.setSize(h.x,h.y),E.uTexel.value.set(1/h.x,1/h.y))}function O(){b?.dispose(),y?.dispose();for(let L of[t.noiseBase,t.noiseDetail,t.weather,t.atmo,t.cloudFront,t.cloudBack,t.cloudRaw,t.env,t.tiny,t.atmoBake,t.cloudBake,t.cloudFilter,t.resolve,g,...T.mips??[],...T.ups??[],T.down,T.up,R,d,v,i])L?.dispose()}try{t.setCloudQuality(e==="high"?2048:1024,e==="high"?56:44),t.tilesPerFrame=e==="low"?0:e==="high"?3:1;let[L,M]=await Promise.allSettled([_t(n,r),t.bakeFull(r)]);if(L.status==="rejected")throw L.reason;if(y=L.value.baked,M.status==="rejected")throw M.reason;return r.throwIfAborted(),b=await at(n,f,t,r,p,e,L.value),F(),await l(()=>(r.throwIfAborted(),b.prepare(d))),r.throwIfAborted(),E.uBloom.value=T.ups[0].texture,R.outputNode=O_("TONEMAP",E),{camera:a,target:d,sky:t,dispose:O,render(w){F(),a.updateProjectionMatrix(),a.updateMatrixWorld(),t.update(w),b.update(a,w);let G=n.getRenderTarget();try{n.setRenderTarget(d),n.clear(!0,!0,!1),g.render(f,d),f.render(b.scene,a);let z=()=>{m.value=a.near,c.value=a.far,f.setRenderTarget(v),f.render(S,S.camera),f.setRenderTarget(d),f.render(b.surfaces,a)};_?_(d,a,z):z(),E.uBloom.value=T.render(f,d.texture),n.setRenderTarget(G),R.render()}finally{n.setRenderTarget(G)}}}}catch(L){throw O(),L}}export{Q2 as openNativeVale};
+void main() { gl_FragColor = vec4(vec3(0.035, 0.035, 0.045) * (0.7 + 0.5 * vShade), 1.0); }`,A_=class{constructor(e,_,r){this.pipe=e,this.group=new ee,this.wind=r.wind;let l={...e.lit(),uWind:{value:this.wind}};this._b={pos:[],nrm:[],uv:[],info:[],idx:[]},this.bannerMat=new k({name:"BANNER",vertexShader:Ll,fragmentShader:Ol,uniforms:l,defines:e.depthDefines,side:ce}),this._v={9:[],4:[]},this.forest=r,this.rnd=ae(8675309);let f=520,t=new Float32Array(f*4),a=ae(99);for(let S=0;S<f*4;S++)t[S]=a();let d=new me;d.setAttribute("position",new I([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3)),d.setIndex([0,1,2,0,2,3]),d.setAttribute("iSeed",new re(t,4)),d.instanceCount=f,this.petalCenter=new V,this.petals=new B(d,new k({name:"PETAL",vertexShader:Gl,fragmentShader:Ml,side:ce,uniforms:{...l,uCenter:{value:this.petalCenter},uBox:{value:46}}})),this.petals.frustumCulled=!1,this.group.add(this.petals);let v=700,p=new Float32Array(v*4);for(let S=0;S<v*4;S++)p[S]=a();let o=new me;o.setAttribute("position",new I([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3)),o.setIndex([0,1,2,0,2,3]),o.setAttribute("iSeed",new re(p,4)),o.instanceCount=v,this.motes=new B(o,new k({name:"MOTE",vertexShader:zl,fragmentShader:Vl,uniforms:{...l,uCenter:{value:this.petalCenter},uBox:{value:34}},transparent:!0,depthWrite:!1,blending:Wr,blendEquation:Ir,blendSrc:lr,blendDst:lr})),this.motes.frustumCulled=!1,this.groupT=new ee,this.groupT.add(this.motes);let s=56,x=new Float32Array(s*4);for(let S=0;S<s*4;S++)x[S]=a();let m=new me;m.setAttribute("position",new I([-1,-.5,0,-1,.7,0,0,-.3,0,0,.45,0,1,-.5,0,1,.7,0],3)),m.setIndex([0,2,1,1,2,3,2,4,3,3,4,5]),m.setAttribute("iSeed",new re(x,4)),m.instanceCount=s,this.butterflies=new B(m,new k({name:"FLY",vertexShader:Dl,fragmentShader:Nl,side:ce,uniforms:{...l,uCenter:{value:this.petalCenter},uBox:{value:44}}})),this.butterflies.frustumCulled=!1,this.group.add(this.butterflies);let c=33,u=new Float32Array(c*4);for(let S=0;S<c;S++)u.set([Math.floor(S/11),S%11,a()*3,.9+a()*.5],S*4);let i=new me;i.setAttribute("position",new I([0,0,.5,-1.6,0,-.1,-.5,0,-.35,0,0,.5,.5,0,-.35,1.6,0,-.1],3)),i.setAttribute("iBird",new re(u,4)),i.instanceCount=c,this.birds=new B(i,new k({name:"BIRD",vertexShader:Cl,fragmentShader:Pl,uniforms:{uTime:e.globals.uTime},side:ce})),this.birds.frustumCulled=!1,this.group.add(this.birds)}banner(e,_,r,l,f=1.3,t=4.2){let a=this._b,d=4,v=16,p=a.pos.length/3,o=this.rnd()*6.283,s=Math.cos(l),x=Math.sin(l);for(let m=0;m<=v;m++)for(let c=0;c<=d;c++){let u=c/d,i=m/v,S=(u-.5)*f;a.pos.push(e+S*s,_-i*t,r-S*x),a.nrm.push(x,0,s),a.uv.push(u,i),a.info.push(o,i,0)}for(let m=0;m<v;m++)for(let c=0;c<d;c++){let u=p+m*(d+1)+c,i=u+d+1;a.idx.push(u,i,u+1,u+1,i,i+1)}}vines(e,_,{drop:r=2.2,density:l=1.6}={}){let f=Math.hypot(_[0]-e[0],_[2]-e[2]),t=Math.round(f*l),a=this.rnd,d=(_[0]-e[0])/f,v=(_[2]-e[2])/f;for(let p=0;p<t;p++){let o=a(),s=e[0]+(_[0]-e[0])*o,x=e[2]+(_[2]-e[2])*o,m=e[1]+(_[1]-e[1])*o,c=r*(.45+.75*a()),u=.5+.35*a(),i=a()*Math.PI,S=(a()-.5)*.7,T=Math.cos(i),h=Math.sin(i);this._v[9].push({x:s-v*S,y:m,z:x+d*S,ux:T*u*.5,uz:h*u*.5,len:c,ph:a()*6.283,r:a()}),p%2===0&&this._v[4].push({x:s-v*S*1.3,y:m+.55,z:x+d*S*1.3,ux:d*.75,uz:v*.75,len:1+.5*a(),ph:a()*6.283,r:a()})}}finish(){let e=this._b;if(e.pos.length){let _=new Ge;_.setAttribute("position",new I(e.pos,3)),_.setAttribute("normal",new I(e.nrm,3)),_.setAttribute("uv",new I(e.uv,2)),_.setAttribute("aInfo",new I(e.info,3)),_.setIndex(e.idx);let r=new B(_,this.bannerMat);r.frustumCulled=!1,this.group.add(r)}for(let _ of[9,4]){let r=this._v[_];if(!r.length)continue;let l=[],f=[],t=[],a=[],d=[],v=[];for(let x of r){let m=l.length/3;for(let[c,u]of[[-1,0],[1,0],[1,1],[-1,1]])l.push(x.x+x.ux*c,x.y-x.len*(1-u),x.z+x.uz*c),f.push(-x.uz*.5,.75,x.ux*.5),t.push(c*.5+.5,u),a.push(0,x.ph,(1-u)*2.2),d.push(.25*(1-u),x.r);v.push(m,m+1,m+2,m,m+2,m+3)}let p=x=>new re(new Float32Array(x),4),o=new me;o.setAttribute("position",new I(l,3)),o.setAttribute("normal",new I(f,3)),o.setAttribute("uv",new I(t,2)),o.setAttribute("aWind",new I(a,3)),o.setAttribute("aLeaf",new I(d,2)),o.setIndex(v),o.setAttribute("iTree",p([0,0,0,1])),o.setAttribute("iParam",p([0,.5,_,0])),o.instanceCount=1;let s=new B(o,this.forest._mkLeaf(_,[0,0]));s.frustumCulled=!1,this.group.add(s)}}update(e){this.petalCenter.setFromMatrixPosition(e.matrixWorld)}};function et(n,e){let _=[[[-538,-70],[-551,-100],[-562,-138],[-572,-151]],[[-447,-291],[-427,-320],[-398,-358],[-380,-378]],[[-358,-402],[-300,-424],[-232,-449],[-180,-459]],[[-110,-459],[-60,-470],[8,-488],[46,-496]],[[72,-478],[85,-420],[96,-362],[98,-344]],[[-524,-48],[-536,-30]],[[569,-414],[562,-372]],[[538,425],[572,352]],[[124,524],[92,452]],[[-388,416],[-348,356]],[[-978,-150],[-905,-98],[-878,16]]],r=[[-372,-392,-372,-392,18.7],[66,-498,66,-498,21.7],[150,-15,150,-15,39.7],[94,-336,102,-336,4.9],[-172,-459,-119,-459,5.4],[-178.5,-459,-178.5,-459,6.6],[578,-437,578,-437,23.6],[517,437,517,437,23.6],[136,546,136,546,23.6],[-405,435,-405,435,23.6],[-1005,-168,-1005,-168,35.6],[540,416.4,540,416.4,5.6],[602,-461,602,-461,4.6],[95.25,547.8,99.07,563.34,8.5]];e.bakePaths(_,r);let l=new m_(n,e,Oa());l.buildFarCities();let f=l.buildPlayable();n.scene.add(l.group),n.setLamps(f.lanterns);let t=new s_(n,l.material),a=new x_(n,e,l.material);n.scene.add(t.group,a.group);let d=new S_(n,e),v=[...Ne.map(u=>[u.x,u.z,u.r+5]),[-512,-70,34],[-540,-22,9],[-372,-392,24],[66,-498,27],[96,-590,34],[98,-336,13],[150,-15,44],[-146,-459,34],[578,-437,27],[517,437,27],[136,546,27],[-405,435,33],[-1005,-168,47],[540,416.4,9],[602,-461,8],[517,466.5,12],[97,556,25]],p=(u,i)=>_.some(S=>S.some((T,h)=>{if(h===0)return!1;let g=S[h-1],R=T[0]-g[0],F=T[1]-g[1],y=Math.max(0,Math.min(1,((u-g[0])*R+(i-g[1])*F)/(R*R+F*F)));return Math.hypot(u-g[0]-R*y,i-g[1]-F*y)<6}));d.populate((u,i)=>p(u,i)||v.some(([S,T,h])=>(u-S)*(u-S)+(i-T)*(i-T)<h*h),[{x:-531,z:-93,species:"ember",scale:1.3},{x:-533,z:-46,species:"blossom",scale:1.25},{x:-549,z:-34,species:"elder",scale:1},{x:-356,z:-420,species:"blossom",scale:1.2},{x:-392,z:-376,species:"ember",scale:1.15},{x:40,z:-520,species:"blossom",scale:1.2},{x:-582,z:-96,species:"elder",scale:1.9},{x:-604,z:-28,species:"blossom",scale:2},{x:-300,z:-452,species:"elder",scale:1.8},{x:18,z:-562,species:"blossom",scale:2},{x:192,z:22,species:"blossom",scale:1.8},{x:100,z:-30,species:"elder",scale:1.7},{x:40,z:600,species:"elder",scale:2.4},{x:-420,z:360,species:"blossom",scale:2.6},{x:-330,z:470,species:"elder",scale:2.3},{x:600,z:-400,species:"elder",scale:2.4},{x:600,z:470,species:"blossom",scale:2.6},{x:-900,z:-160,species:"elder",scale:2.6},...f.outer.flatMap(u=>Array.from({length:11},(i,S)=>{let T=S*.571+.3+u.style,h=u.r+(u.style===4?21:13)+S%3*3.5;if(Math.abs(Math.atan2(Math.sin(T-u.away),Math.cos(T-u.away)))<(u.style===2?1:.6))return null;let g=[["ember","ember","blossom"],["green","cypress","green"],["elder","elder","blossom"],["blossom","ember","blossom"],["blossom","elder","blossom"]][u.style][S%3];return{x:u.x+Math.cos(T)*h,z:u.z+Math.sin(T)*h,species:g,scale:1+.14*(S%3)+(u.style===4?.25:0)}}).filter(Boolean))]),d.addGreatTree(2750,e.heightAt(2750,1480)-6,1480),n.scene.add(d.group);let o=new g_(n,e,d.leafAtlas,d.wind,Ve?{radius:120}:{});Ve&&(o.lodBoost=1.6),n.scene.add(o.group);let s=(u,i)=>p(u,i)||v.some(([S,T,h])=>(u-S)*(u-S)+(i-T)*(i-T)<(h+4)*(h+4)),x=new R_(n,e,s);d.addShrubs(s),f.planters.forEach(([u,i,S],T)=>d.addShrubAt(u,i-.1,S,.55+.1*(T%3),1+T%2)),f.beds.forEach(([u,i,S,T])=>d.addShrubAt(u,i-.12,S,.34+.06*(T%3),1+T%2)),n.scene.add(x.group);let m=new h_(e,d,(u,i)=>s(u,i)||l.quarters.some(([S,T,h])=>(u-S)*(u-S)+(i-T)*(i-T)<h*h)||Ne.some(S=>{let T=(u-S.x)*S.out[0]+(i-S.z)*S.out[1],h=Math.abs(-(u-S.x)*S.out[1]+(i-S.z)*S.out[0]);return T>0&&T<160&&h<13}));n.scene.add(m.group);let c=new A_(n,e,d);for(let[u,i]of[[-87.5,1],[-52.5,-1]]){for(let S of[-.6,.6])c.vines([-523,219.2,u+S],[-503,219.2,u+S],{drop:3.4,density:1.5});for(let S=1;S<=3;S++)c.banner(-523+5*S,215.4,u+i*.62,i>0?0:Math.PI,1.25,3.8)}for(let u of[-1,1])for(let[i,S]of[[1.3,0],[-1.3,Math.PI]])c.banner(f.gate.x+u*5.9,f.gate.y+14.6,f.gate.z+i,S,1.5,7.2);for(let[u,i,S]of f.vines??[])for(let T of[-.45,.45])c.vines([u[0],u[1],u[2]+T],[i[0],i[1],i[2]+T],S);for(let u of f.banners??[])c.banner(...u);return c.finish(),n.scene.add(c.group),n.sceneT.add(c.groupT),{arch:l,sites:f,lattice:t,forest:d,cover:o,rocks:x,dressing:c}}var rt={terrain:{size:1024,count:9,names:["grass","soil","rock","moss","pebble","litter","snow","rockFar","meadowFar"],a:{file:"terrain-a-93fde1f9b54d.bin.gz",sha256:"93fde1f9b54dd0d6ef07c5872a26162835f22e6a583da7942fd9f05c5a9c29ea",bytes:37748736,compressedBytes:9570151},b:{file:"terrain-b-e0b91609787f.bin.gz",sha256:"e0b91609787f601bc760c148e63635a17da4ff7bc79287d3171663fee8459f18",bytes:37748736,compressedBytes:15073135}},architecture:{size:1024,count:8,names:["ashlar","marble","gold","roof","paving","frieze","glass","dark"],a:{file:"architecture-a-28c1e49c7d00.bin.gz",sha256:"28c1e49c7d00dac6325af23dfc183ea1dc6233a3ee537cc53a39e987866e8b8e",bytes:33554432,compressedBytes:5141032},b:{file:"architecture-b-0548925c9c91.bin.gz",sha256:"0548925c9c91ab13d55998d87b981d8067478074ed4dd0317437322e1dbdd17c",bytes:33554432,compressedBytes:8648617}},bark:{size:512,count:1,names:["bark"],a:{file:"bark-a-3db458b14feb.bin.gz",sha256:"3db458b14febeb285704ca47299b66b74175ae1c6e3730c18db94c6805a77392",bytes:1048576,compressedBytes:282623},b:{file:"bark-b-e40ec9acace3.bin.gz",sha256:"e40ec9acace3c090f98c96a8401d194acc2a6ac95d6bca55d9203d50c5cb79f2",bytes:1048576,compressedBytes:446662}},foliage:{size:512,count:10,a:{file:"foliage-a-fb455350ab18.bin.gz",sha256:"fb455350ab182edd15d8cc67ab024cd05f841686a7edf1339b4a8453d02702aa",bytes:10485760,compressedBytes:1219846},b:{file:"foliage-b-f114eeeac656.bin.gz",sha256:"f114eeeac656d8cecee65b80947d1d0e9d37f71e4bb25cfa98d5bbc85917f70e",bytes:10485760,compressedBytes:655497}},impostors:{width:2048,height:3072,count:1,a:{file:"impostors-a-bca389de9027.bin.gz",sha256:"bca389de9027d7a7cfbbad5a0177175814ec075a3670e35e72906da40fb8b0f6",bytes:25165824,compressedBytes:3600008},b:{file:"impostors-b-edef518dc4aa.bin.gz",sha256:"edef518dc4aa706f069aacaba63466404269984e38e4e3ffe9893d2217e594c0",bytes:25165824,compressedBytes:4784223}}};async function _t(n,e,_){_?.throwIfAborted();let r=new URL("scenes/vale-materials/",document.baseURI),l=Object.entries(rt).flatMap(([v,p])=>["a","b"].map(o=>({name:v,set:p,kind:o}))),f={},t=[],a=0;function d(){for(let v of Object.values(f))v.a?.dispose(),v.b?.dispose()}try{return await new Promise((v,p)=>{let o=l.length,s=()=>p(_.reason);_?.addEventListener("abort",s,{once:!0});let x=()=>_?.removeEventListener("abort",s),m=c=>{if(a===l.length)return;let u=a++,{set:i,kind:S}=l[u];c.postMessage({slot:u,url:new URL(i[S].file,r).href,width:i.width??i.size,height:i.height??i.size,count:i.count})};try{for(let c=0;c<Math.min(2,navigator.hardwareConcurrency||1);c++){let u=new Worker(new URL("../vale-material-worker.js?layout=2",r),{type:"module"});t.push(u),u.onerror=i=>{x(),p(Error(i.message))},u.onmessage=({data:i})=>{try{if(i.error)throw Error(i.error);let{name:S,set:T,kind:h}=l[i.slot],g=f[S]??={index:Object.fromEntries((T.names??[]).map((F,y)=>[F,y]))},R=S==="impostors"?new n.DataTexture(i.rgba,T.width,T.height):new n.DataArrayTexture(i.rgba,T.size,T.size,T.count);R.colorSpace=h==="a"?n.SRGBColorSpace:n.NoColorSpace,R.wrapS=R.wrapT=["foliage","impostors"].includes(S)?n.ClampToEdgeWrapping:n.RepeatWrapping,R.minFilter=n.LinearMipmapLinearFilter,R.magFilter=n.LinearFilter,R.generateMipmaps=!0,R.anisotropy=S==="impostors"?1:S==="foliage"?4:Math.min(8,e),R.needsUpdate=!0,g[h]=R,--o===0?(x(),v()):m(u)}catch(S){x(),p(S)}},m(u)}}catch(c){x(),p(c)}}),{sets:f,dispose:d}}catch(v){throw d(),v}finally{for(let v of t)v.terminate()}}async function at(n,e){let[_,r]=await Promise.allSettled([_t(oa,n.getMaxAnisotropy(),e),Gr.loadData(e)]);if(_.status==="rejected")throw _.reason;if(r.status==="rejected")throw _.value.dispose(),r.reason;return{baked:_.value,...r.value}}async function tt(n,e,_,r,l,f,t){let{baked:a,core:d,region:v,meta:p}=t,o=new be,s=new be,x={..._.uniforms,uSunDir:{value:_.sunDir},uSunColor:{value:_.sunColor},uSH:{value:_.sh},uBounce:{value:.07},uTime:{value:0},uFrame:{value:0},uLamps:{value:Array.from({length:8},()=>new $)}},m={scene:o,sceneT:s,sky:_,baked:a,renderer:e,depthDefines:{},globals:x,terrainUniforms:{},sceneUniforms:l,time:0,camUniforms:{uCamPos:{value:new V}},fog:{uniforms:{uHaze:{value:new $(4e-5,900,.025,0)},uMist:{value:new $(2e-4,60,2,0)}}},cloudShadow:new $(0,0,.7,.72),shadows:{scene:new be,uniforms:{},addCaster(){}},setLamps:ir.prototype.setLamps,lit:ir.prototype.lit,_updateLamps:ir.prototype._updateLamps,surface(S,T,h){let g=Ta({name:S,vertex:Xr(S+"_VERT"),fragment:Xr(S+"_FRAG")},T,h);return ga(g,T),g.uniforms=T.uniforms,g}},c,u;function i(){let S=new Set;for(let T of[o,s,m.shadows.scene])T.traverse(h=>{S.add(h.geometry),S.add(h.material),h.isInstancedMesh&&h.dispose()});if(S.add(u?.waves),c)for(let T of["texHCore","texHRegion","nCore","nRegion","ao","sCore","sRegion","pathMask","noise","aoBake","shadowBake"])S.add(c[T]);for(let T of S)T?.dispose();o.clear(),s.clear(),m.shadows.scene.clear()}try{r.throwIfAborted(),c=new Gr(m,d,v,p),o.add(c.mesh);let{arch:S,lattice:T,sites:h,forest:g,cover:R,rocks:F,dressing:y}=et(m,c),E=f==="high"?1:f==="medium"?.75:.55;R.scale=E,R.fade.value=R.radius*E;let b=new Map,L=new Map;for(let O of[o,s])O.traverse(w=>{let M=w.material;if(!M?.isShaderMaterial)return;let z=M.defines.LEAF_ROSE?"LEAF_ROSE":M.defines.FIXED_ALPHA?"LEAF_VINE":M.name;if(z==="WOOD"||M.name==="LEAF"){if(w.valeFoliageUniforms=M.uniforms,!L.has(z)){let C=Object.fromEntries(Object.entries(z==="WOOD"?{uFade:"vec2",uBarkTint:"vec3"}:{uFade:"vec2",uLeafLayer:"float",uLeafTile:"float"}).map(([D,P])=>[D,xa("valeFoliageUniforms."+D+".value",P)]));L.set(z,m.surface(z,M,C))}w.material=L.get(z)}else b.has(M)||b.set(M,m.surface(z,M)),w.material=b.get(M)});u=new e_(m,c);let G=new r_(m,c,S.mesas);for(s.add(u.group,G.group),f==="high"&&s.add(new __(m,h.floors,S.material.uniforms.uPlazas).group);c._queue.length;)c.bakeStep(32),await e.settled(),r.throwIfAborted();return{pipe:m,scene:o,surfaces:s,dispose:i,async prepare(O){let w=new dr(62,1,.3,12e4);w.coordinateSystem=n.coordinateSystem;let M=h.vista;w.position.set(M.x,M.y+3,M.z),w.lookAt(M.x+40,M.y+6,M.z),w.updateProjectionMatrix(),w.updateMatrixWorld(),c.select(w),g.update(w),R.update(w);let z=new be,N=new Set;for(let D of[o,s])D.traverse(P=>{if(!P.isMesh||N.has(P.material))return;let Z=P.clone(!1);Z.valeFoliageUniforms=P.valeFoliageUniforms,Z.frustumCulled=!1,Z.visible=!0,z.add(Z),N.add(P.material)});let C=n.getRenderTarget();try{n.setRenderTarget(O),await n.compileAsync(z,w,o)}finally{n.setRenderTarget(C);for(let D of z.children)D.isInstancedMesh&&D.dispose();z.clear()}},update(O,w){m.time+=w,x.uTime.value=m.time,x.uFrame.value=(x.uFrame.value+1)%64,m._updateLamps(O),m.cloudShadow.x=_.cloudTime*14,m.cloudShadow.y=_.cloudTime*5,m.camUniforms.uCamPos.value.copy(O.position),c.select(O),T.update(w),g.update(O),R.update(O),F.update(O),y.update(O)}}}catch(S){throw i(),S}}var E_=class{constructor(e,_,r){this.pipe=e,this.camera=_,this.scale={low:.55,medium:.63,high:.8}[r],e.camUniforms.uCamWorld={value:_.matrixWorld},e.camUniforms.uProjInv={value:_.projectionMatrixInverse},this.noVolume=new Ur(new Uint8Array([0,0,0,255]),1,1),this.noVolume.needsUpdate=!0,this.fog=new or(e),this.fog.noVolume=this.noVolume,this.fog.uniforms.uHaze.value=e.fog.uniforms.uHaze.value,this.fog.uniforms.uMist.value=e.fog.uniforms.uMist.value,e.fog=this.fog,this.ao=new pr(e),this.taa=new mr(e),this.volume=r==="low"?null:new ur(e),this.fogTarget=de(1,1),this.viewProj=new _e}resize(e,_,r,l){this.fogTarget.setSize(r,l),this.ao.setSize(r,l),this.volume?.setSize(r,l),this.taa.setSize(e,_)}jitter(e,_){let r=this.camera;this.viewProj.multiplyMatrices(r.projectionMatrix,r.matrixWorldInverse),this.taa.applyJitter(r,e,_)}render(e,_,r,l,f){let t=this.volume?.render(e,r),a=this.ao.render(e,r,this.camera);this.fog.render(e,_,r,this.fogTarget,t,this.volume?.maxDist??0,a);let d=this.taa.render(e,this.fogTarget.texture,r,l,f);return this.taa.prevViewProj.copy(this.viewProj),d}dispose(){for(let e of[this.fogTarget,this.fog.pass,this.ao.pass,this.ao.target,this.volume?.pass,this.volume?.target,this.taa.pass,...this.taa.history??[],this.noVolume])e?.dispose()}};async function nf(n,e,_,r,l=f=>f()){_.throwIfAborted();let f=new $r(n),t=new vr(f,Me.sun),a=new dr(62,1,.3,12e4);a.coordinateSystem=n.coordinateSystem;let d=new yr(1,1,{type:Ue,depthTexture:new Qe(1,1)}),v=new yr(1,1,{count:2,type:Ue,depthBuffer:!1}),p=v.textures[1];p.type=ge,p.format=he,p.minFilter=p.magFilter=ue;let o={uOpaque:{value:v.texture},uLinDepth:{value:p},uProjJ:{value:a.projectionMatrix},uResolution:{value:new j}},s=ma(fr.x,jr.y.sub(1).sub(fr.y)),x=O_(d.depthTexture,s).r,m=er(a.near),c=er(a.far),u=m.mul(c).div(x.oneMinus().mul(c.sub(m)).add(m)),i=new qr,S=er(0);i.fragmentNode=sa(O_(d.texture,s),S.equal(1).select(x,x.greaterThanEqual(1).select(1e6,u))),i.depthWrite=i.depthTest=i.toneMapped=!1;let T=new Yr(i),h=new sr,g=new j,R=new U({fragment:"SKY_DRAW",flipY:!0,uniforms:{...t.uniforms,uProjInv:{value:a.projectionMatrixInverse},uCamWorld:{value:a.matrixWorld},uSunDir:{value:t.sunDir},uSunColor:{value:t.sunColor}}}),F=new pa(n),y,E,b;F.outputColorTransform=!1;let L={uColor:{value:d.texture},uBloom:{value:d.texture},uBloomStrength:{value:.1},uExposure:{value:.29},uSaturation:{value:1.42},uContrast:{value:1.14},uVignette:{value:.22},uSharpen:{value:.5},uTexel:{value:new j}};function G(){if(n.getDrawingBufferSize(g),b.taa.history&&b.taa.history[0].width===g.x&&b.taa.history[0].height===g.y)return;let w=Math.max(2,Math.round(g.x*b.scale)),M=Math.max(2,Math.round(g.y*b.scale));d.setSize(w,M),v.setSize(w,M),o.uResolution.value.set(w,M),b.resize(g.x,g.y,w,M),h.setSize(g.x,g.y),L.uTexel.value.set(1/g.x,1/g.y),L.uSharpen.value=.45+.5*Math.min(1,(1-b.scale)/.45)}function O(){y?.dispose(),b?.dispose(),E?.dispose();for(let w of[t.noiseBase,t.noiseDetail,t.weather,t.atmo,t.cloudFront,t.cloudBack,t.cloudRaw,t.env,t.tiny,t.atmoBake,t.cloudBake,t.cloudFilter,t.resolve,R,...h.mips??[],...h.ups??[],h.down,h.up,F,d,v,i])w?.dispose()}try{t.setCloudQuality(e==="high"?2048:1024,e==="high"?56:44),t.tilesPerFrame=e==="low"?0:e==="high"?3:1;let[w,M]=await Promise.allSettled([at(n,_),t.bakeFull(_)]);if(w.status==="rejected")throw w.reason;if(E=w.value.baked,M.status==="rejected")throw M.reason;return _.throwIfAborted(),y=await tt(n,f,t,_,o,e,w.value),b=new E_(y.pipe,a,e),G(),await l(()=>(_.throwIfAborted(),y.prepare(d))),_.throwIfAborted(),L.uBloom.value=h.ups[0].texture,F.outputNode=M_("TONEMAP",L,{flipY:!0}),{camera:a,target:d,sky:t,dispose:O,render(z){G(),a.updateProjectionMatrix(),a.updateMatrixWorld(),b.jitter(d.width,d.height),t.update(z),y.update(a,z);let N=n.getRenderTarget();try{n.setRenderTarget(d),n.clear(!0,!0,!1),R.render(f,d),f.render(y.scene,a);let C=()=>{m.value=a.near,c.value=a.far,S.value=0,f.setRenderTarget(v),f.render(T,T.camera),f.setRenderTarget(d),f.render(y.surfaces,a)};r?r(d,a,C):C(),S.value=1,f.setRenderTarget(v),f.render(T,T.camera);let D=b.render(f,v.texture,p,d.width,d.height);L.uColor.value=D,L.uBloom.value=h.render(f,D),n.setRenderTarget(N),F.render()}finally{n.setRenderTarget(N)}}}}catch(w){throw O(),w}}export{nf as openNativeVale};

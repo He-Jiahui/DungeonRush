@@ -216,8 +216,8 @@ export class NativeFrame {
     } finally { warm.removeFromParent();this.renderer.setRenderTarget(previous); }
     await ready;
   }
-  private resizeTarget(target:RenderTarget) {
-    this.renderer.getDrawingBufferSize(this.size);
+  private resizeTarget(target:RenderTarget,source?:RenderTarget) {
+    if(source)this.size.set(source.width,source.height);else this.renderer.getDrawingBufferSize(this.size);
     if(target.width===this.size.x && target.height===this.size.y)return;
     target.setSize(this.size.x,this.size.y);
     if(target===this.before || target===this.after)this.initTarget(target);
@@ -241,8 +241,8 @@ export class NativeFrame {
   /** Runs inside the world target. Both source and grading draw after opaque depth is stored. */
   spell(draw:()=>void,tint?:Color,gain=1) {
     const r=this.renderer;
-    this.resizeTarget(this.before);
-    this.resizeTarget(this.after);
+    this.resizeTarget(this.before,this.world);
+    this.resizeTarget(this.after,this.world);
     r.copyTextureToTexture(this.world.texture,this.before.texture);
     const clear=r.autoClear;
     try {
