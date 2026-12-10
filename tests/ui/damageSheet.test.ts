@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {setLocale} from '../../src/i18n';
 import { meta, newProfile } from '../../src/meta';
 import { damageSheetRows, fmtStatMod, fmtTalentMod } from '../../src/ui/format';
 test('starter Vesperblade sheet exposes trained hit, named attribute, aptitude and damage operators', () => {
+  setLocale('en');
   const stats = meta.computeStats(newProfile(), 'dps');
   assert.deepEqual(Object.fromEntries(damageSheetRows('dps', stats)), {
     'Weapon Hit': '45',

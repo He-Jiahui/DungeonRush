@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import {setLocale} from '../../src/i18n';
 import {
   fmtClock, fmtCompact, fmtCooldown, fmtInt, fmtStatDelta, fmtStatMod, fmtStatValue, fmtTalentMod, forcesPercent, hex, nextRunDepth,
   readTimer, rgbTriplet, useFailText,
@@ -49,6 +50,7 @@ test('timer tiers follow the Seal thresholds (+3 at >= 40% left, +2 at >= 20%, +
 });
 
 test('stat lines', () => {
+  setLocale('en');
   assert.equal(fmtStatMod({ stat: 'maxHp', add: 40 }), '+40 Vitality');
   assert.equal(fmtStatMod({ stat: 'haste', add: 0.03 }), '+3% Haste');
   assert.equal(fmtStatMod({ stat: 'power', mul: 1.08 }), '+8% Power [×]');
@@ -62,6 +64,7 @@ test('stat lines', () => {
 });
 
 test('talent modifiers and failure text', () => {
+  setLocale('en');
   const name = (id: string) => (id === 'dps.rend' ? 'Shadow Rend' : id);
   assert.equal(fmtTalentMod({ kind: 'ability', abilityId: 'dps.rend', field: 'cooldown', add: -1 }, name), 'Shadow Rend cooldown \u22121 s');
   assert.equal(fmtTalentMod({ kind: 'ability', abilityId: 'dps.rend', field: 'damage', mul: 1.1 }, name), 'Shadow Rend damage +10% [×]');

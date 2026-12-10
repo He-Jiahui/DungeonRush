@@ -18,7 +18,7 @@ test('Sanctum conversion preserves the public heal and credits Oathlight in both
   assert.equal(world.heal(playerId, other, 100 / player.stats.healPower, {abilityId:'pal.sc.touch'}), 100);
   assert.equal(linked.hp, 31);
   assert.equal(events.length, 2);
-  assert.deepEqual(events[1], {type:'heal', srcId:playerId, targetId:linked.id, amount:30, crit:false, pos:{...linked.pos}, abilityId:'st.pal.lamp'});
+  assert.deepEqual(events[1], {type:'heal', srcId:playerId, targetId:linked.id, amount:30, crit:false, pos:{...linked.pos}, abilityId:'st.pal.lamp', simTick:world.tick,simTime:world.time});
   const link = signals[1];
   assert.ok(link.type === 'heal' && link.statusId === 'st.pal.lamp' && link.abilityId === undefined && !link.hot);
   const sources = s.tally!.bySource(0, 'healing', playerId);

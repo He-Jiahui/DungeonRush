@@ -10,6 +10,7 @@ import { skillLayers } from '../../src/ui/glyphs/composition';
 import { buildMemberSpec } from '../../src/meta/progression';
 import { newProfile } from '../../src/meta/profile';
 import { buildLayout } from '../../src/run';
+import {getBlueprint} from '../../src/run/dungeons';
 import { BeatRoom } from '../../src/run/beats/encounter';
 import type { Encounter } from '../../src/run/beats/parts';
 import { scripts } from '../../src/run/beats/scripts';
@@ -101,7 +102,7 @@ for (const ringBell of [false, true]) {
       assert.ok(hawk);
       if (ringBell) {
         // Only the bell's station and its recipients participate in this encounter fixture.
-        const state: Partial<RunState> = { options: { dungeonId: 'dg.reliquary', role: 'dps', partyMode: 'solo', depth: 1 }, threadTokens: 1, pledge: 0, pockets: [] };
+        const state: Partial<RunState> = { info:getBlueprint('dg.reliquary').info, options: { dungeonId: 'dg.reliquary', role: 'dps', partyMode: 'solo', depth: 1 }, threadTokens: 1, pledge: 0, pockets: [] };
         const host = { boss: () => target, enemies: () => [target, neighbour], entry: at, centre: at } as Encounter;
         const room = new BeatRoom(world, state as RunState, sanctum, host);
         room.initialize();
