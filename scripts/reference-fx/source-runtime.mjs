@@ -7,6 +7,7 @@ import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { casts, projects } from './catalogue.mjs';
+import { flatGeometryPlugin } from './flat-geometry.mjs';
 
 const directory = 'public/hd/fx-native';
 const require = createRequire(import.meta.url);
@@ -67,7 +68,7 @@ const result = await build({
   entryPoints:entries, outdir:directory, bundle:true, splitting:true, format:'esm', target:'es2022',
   chunkNames:'shared-[hash]', outExtension:{'.js':'.mjs'}, write:false, minify:true, metafile:true,
   legalComments:'inline',
-  plugins:[{name:'source-modules', setup(api) {
+  plugins:[flatGeometryPlugin,{name:'source-modules', setup(api) {
     api.onResolve({filter:/^source:/}, ({path})=>({path:path.slice(7),namespace:'source'}));
     api.onLoad({filter:/.*/,namespace:'source'}, ({path})=>({contents:inputs[path],resolveDir:resolve('.')}));
     api.onResolve({filter:/^three(?:\/|$)/}, ({path})=> {

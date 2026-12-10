@@ -5,6 +5,7 @@ import { build } from 'esbuild';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
+import { flatGeometryPlugin } from '../reference-fx/flat-geometry.mjs';
 
 const projects={
   'night-watch':'SoldierThirdPersonThreeJS','bending-yard':'AvatarCastingAbilitiesThreeJS',
@@ -72,7 +73,7 @@ window.fetch=(resource,init)=>{
   await build({stdin:{contents,resolveDir:`${root}/src`},bundle:true,format:'esm',target:'es2022',minify:true,
     alias:{three,'three/addons':`${three}/examples/jsm`,'three/webgpu':`${three}/build/three.webgpu.js`,'three/tsl':`${three}/build/three.tsl.js`,'lil-gui':`${tools}/lil-gui`},
     external:['@mediapipe/tasks-vision'],outfile:`${out}/entry.mjs`,
-    plugins:[{name:'resolve-source-dependencies',setup(b){
+    plugins:[flatGeometryPlugin,{name:'resolve-source-dependencies',setup(b){
       b.onLoad({filter:/lil-gui\.esm\.js$/},()=>({
         loader:'js',contents:gui.replace(font[0],`\${new URL('../data/${fontName}',import.meta.url).href}`),
       }));
