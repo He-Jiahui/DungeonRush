@@ -1187,6 +1187,7 @@ export class DecalPool {
       mesh.removeFromParent();
     }
   }
+  get shaderSample() { return this.slots[0].mesh; }
   /** show every look once so all program variants compile before play */
   warm(): void {
     const c = new THREE.Color(1, 1, 1);

@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Mesh, NoBlending, PerspectiveCamera, Scene, ShaderMaterial, type WebGLRenderer } from 'three';
+import { PostShaderCache, warmShaderPasses } from '../../src/view/shaderWarmup';
+
+test('every linked variant is reflected once, with the real camera mask and target restored between polls', async () => {
+  const scene = new Scene(), camera = new PerspectiveCamera(), mesh = new Mesh();
+  mesh.visible = false;
+  mesh.layers.set(1);
+  scene.add(mesh);
+  let target = 'canvas', polls = 0, reflections = 0;
+  const program = {usedTimes: 1, isReady: () => ++polls > 1, getUniforms() {
+    assert.equal(target, 'canvas');
+    assert.equal(camera.layers.mask, 1);
+    reflections++;
+  }};
+  const dead = {usedTimes: 0, isReady: () => assert.fail('polled a deleted program')};
+  const renderer = {
+    getContext: () => ({isContextLost: () => false, flush() {}}),
+    setRenderTarget(t: string) { target = t; },
+    getRenderTarget: () => target,
+    compile(group: Scene) {
+      assert.equal(target, null);
+      assert.equal(camera.layers.mask, 2);
+      group.traverse(node => assert.equal(node, mesh));
+      return [mesh.material, mesh.material];
+    },
+    properties: {get: () => ({programs: new Map(Object.entries({front: program, back: dead}))})},
+  };
+  await warmShaderPasses(renderer as unknown as WebGLRenderer, [{scene, camera, root: scene, target: () => null, layer: 1}], () => false);
+  assert.equal(reflections, 1);
+  assert.equal(mesh.parent, scene);
+  assert.equal(mesh.visible, false);
+});
+
+test('fullscreen programs survive session uniforms, distinguish quality defines, and release on reset', () => {
+  const cache = new PostShaderCache();
+  const m = new ShaderMaterial({defines: {AO_TAPS: 8}, uniforms: {image: {value: 1}}, blending: NoBlending});
+  const first = cache.keep(m);
+  assert.equal(first.blending, NoBlending);
+  assert.deepEqual(first.uniforms, {});
+  assert.equal(cache.keep(m.clone()), first);
+  m.defines.AO_TAPS = 12;
+  assert.notEqual(cache.keep(m), first);
+  let disposed = false;
+  first.addEventListener('dispose', () => { disposed = true; });
+  cache.clear();
+  assert.equal(disposed, true);
+});

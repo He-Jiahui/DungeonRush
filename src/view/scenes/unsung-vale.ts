@@ -16,7 +16,7 @@ export function createUnsungValeScene(content: THREE.Scene, renderer: THREE.WebG
   let valley: Valley | undefined, disposed=false, failure: unknown;
   let width=canvas.clientWidth,height=canvas.clientHeight;
   const [ox,oz]=navigation.origin;
-  import(new URL('scenes/unsung-vale.mjs',document.baseURI).href).then(async mod=>{
+  const ready = import(new URL('scenes/unsung-vale.mjs',document.baseURI).href).then(async mod=>{
     if(disposed)return;
     const v: Valley=await mod.createVale(canvas,ShaderChunk);
     if(disposed){v.dispose();return;}
@@ -27,6 +27,7 @@ export function createUnsungValeScene(content: THREE.Scene, renderer: THREE.WebG
     valley.resize(width,height);
   }).catch(e=>{if(!disposed)failure=e;});
   return {
+    ready,
     draw(camera,dt){
       if(failure)throw failure;
       if(!valley)return;

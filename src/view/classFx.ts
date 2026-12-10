@@ -1208,6 +1208,7 @@ export class ClassFx {
     this.bolts.end();
     this.props.end();
   }
+  shaderSamples() { return [this.rings.meshes[0], this.bolts.meshes[0]]; }
   warm(): void {
     this.rings.begin();
     this.rings.next();

@@ -2,6 +2,7 @@ import { Group, PerspectiveCamera, PointLight, Scene } from 'three';
 import { SourceSpell } from './sourceSpellRuntime';
 
 const yieldFrame = () => new Promise(resolve=>setTimeout(resolve,16));
+export const sourceWarmupKey = (source, distance) => source.family+'/'+source.key+(distance>0?'/line':'/point');
 
 /** Keep one material reference per compiled variant for this encounter. The
  * renderer can reuse a linked program even after the cast that needed it ends. */
@@ -11,7 +12,10 @@ export class SourceWarmup {
     this.keys = new Set();
     this.pins = new Set();
     this.requested = new Map();
-    this.queue = Promise.resolve();
+    this.completed = new Map();
+    // Two samples can link on the driver while the main thread constructs the next one.
+    this.lanes = Array.from({length:Math.min(2, globalThis.navigator?.hardwareConcurrency || 2)}, () => Promise.resolve());
+    this.nextLane = 0;
     this.generation = 0;
     this.scene = new Scene();
     for(let i=0;i<6;i++) this.scene.add(new PointLight(0xffffff,0));
@@ -23,10 +27,11 @@ export class SourceWarmup {
   }
   request(host, source, distance) {
     if(source.nodeRenderer)return;
-    const key=source.family+'/'+source.key+(distance>0?'/line':'/point');
+    const key=sourceWarmupKey(source,distance);
     if(this.requested.has(key))return this.requested.get(key);
     const generation=this.generation;
-    const job=this.queue.then(async()=>{
+    const lane=this.nextLane++ % this.lanes.length;
+    const job=this.lanes[lane].then(async()=>{
       if(generation!==this.generation)return;
       await yieldFrame();
       if(generation!==this.generation || host.getContext().isContextLost())return;
@@ -40,14 +45,16 @@ export class SourceWarmup {
       const lib=await import(/* @vite-ignore */ url.href);
       if(generation!==this.generation)return;
       if(lib.frame.uEnvMap)lib.frame.uEnvMap.value=source.environment;
-      await this.prepare(this.pass.renderer,{...source,lib},distance,generation);
+      const keys=await this.prepare(this.pass.renderer,{...source,lib},distance,generation);
+      if(keys && generation===this.generation)this.completed.set(key,keys);
     });
     this.requested.set(key,job);
-    this.queue=job.catch(()=>{
+    this.lanes[lane]=job.catch(()=>{
       if(this.requested.get(key)===job)this.requested.delete(key);
     });
     return job;
   }
+  get queue() { return Promise.all(this.lanes); }
   compileSamples(renderer, source, distance, copies) {
     const stage=new SourceSpell(source,new Group(),0x71a9);
     const variants=new Map();
@@ -131,16 +138,32 @@ export class SourceWarmup {
         this.pins.add(mat);
         for(const key of programs.keys())this.keys.add(key);
       }
+      return new Set(variants.keys());
     }finally{
       for(const mat of copies.values())if(!this.pins.has(mat))mat.dispose();
     }
   }
-  reset() {
+  retain(sources) {
     this.generation++;
     this.requested.clear();
-    for(const mat of this.pins)mat.dispose();
-    this.pins.clear();
+    const keep = new Set();
+    for(const [source,keys] of this.completed){
+      if(!sources.has(source)){this.completed.delete(source);continue;}
+      this.requested.set(source,Promise.resolve());
+      for(const key of keys)keep.add(key);
+    }
     this.keys.clear();
+    for(const mat of this.pins){
+      const keys=this.pass.renderer?.properties.get(mat).programs?.keys();
+      const owned=keys ? [...keys] : [];
+      if(owned.some(key=>keep.has(key))){
+        for(const key of owned)this.keys.add(key);
+      }else{
+        mat.dispose();
+        this.pins.delete(mat);
+      }
+    }
   }
+  reset() { this.retain(new Set()); }
   dispose() {this.reset();for(const light of this.scene.children)light.dispose();}
 }

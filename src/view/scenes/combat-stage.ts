@@ -43,6 +43,9 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
   let actorLayerReady=false, app:SourceApp|undefined, elapsed=0, dt=0;
   let template='', backend:'auto'|'webgl2'='auto';
   const dualBackend=id==='ritual-circle';
+  let finishBoot!: () => void, failBoot!: (reason: unknown) => void;
+  const ready = new Promise<void>((resolve,reject) => { finishBoot = resolve; failBoot = reject; });
+  void ready.catch(() => {}); // Live LAN sessions do not await the local entry dialog.
   const sceneStyle='body > :not(canvas),body::after,body::before{display:none!important}canvas{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;visibility:visible!important}';
 
   function prepare(native:SourceApp){
@@ -84,6 +87,7 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
     if(sourceSky){sky.color.copy(sourceSky.color);sky.groundColor.copy(sourceSky.groundColor);sky.intensity=sourceSky.intensity;}
     foreground.add(content,sun,sky);actorLayerReady=true;
     frame.dataset.backend=native.renderer.backend || 'webgl2';
+    finishBoot();
   }
   function clearSource() {
     app?.stop();app=undefined;actorLayerReady=false;
@@ -99,6 +103,7 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
       return;
     }
     frame.dataset.backend='unavailable';
+    failBoot(reason);
     console.error('Combat arena failed to initialize',id,reason);
   }
   function boot() {
@@ -125,6 +130,7 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
     boot();
   }).catch(fail);
   return {
+    ready,
     draw(camera,delta,worldTime,player){
       if(!app||!actorLayerReady)return;
       dt=delta;elapsed=worldTime??elapsed+delta;
@@ -142,7 +148,7 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
     },
     resize(width,height){frame.style.width=`${width}px`;frame.style.height=`${height}px`;},
     dispose(){
-      abort.abort();clearSource();frame.remove();foreground.remove(content);
+      abort.abort();finishBoot();clearSource();frame.remove();foreground.remove(content);
       depthMaterial.dispose();sun.dispose();sky.dispose();
     },
   };

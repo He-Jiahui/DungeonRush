@@ -27,7 +27,7 @@ export function createLanternTownScene(content: THREE.Scene, renderer: THREE.Web
   plate.minFilter=plate.magFilter=THREE.NearestFilter;
   let width=renderer.domElement.width,height=renderer.domElement.height,clock=0,stream:TownStream|undefined;
   const source=new URL('scenes/lantern-town.mjs',document.baseURI);
-  import(source.href).then(m=>m.createTown(canvas,width,height)).then((town:TownStream)=>{
+  const streamReady = import(source.href).then(m=>m.createTown(canvas,width,height)).then((town:TownStream)=>{
     if(disposed){town.dispose();return;}
     stream=town;town.resize(width,height);environment.background=plate;
     if(root.children.length)environment.add(content);
@@ -48,7 +48,7 @@ export function createLanternTownScene(content: THREE.Scene, renderer: THREE.Web
     }
     for(const t of textures){t.dispose();t.source.data?.close?.();}
   }
-  loader.loadAsync(new URL('scenes/lantern-town-best.glb',document.baseURI).href).then(gltf=>{
+  const modelReady = loader.loadAsync(new URL('scenes/lantern-town-best.glb',document.baseURI).href).then(gltf=>{
     if(disposed){release(gltf.scene);return;}
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse(o=>{if(o instanceof THREE.Mesh){
@@ -61,6 +61,7 @@ export function createLanternTownScene(content: THREE.Scene, renderer: THREE.Web
   }).catch(e=>{if(!disposed)failure=e;});
   const lens=new THREE.PerspectiveCamera(62,1,.08,1500);
   const stage={
+    ready: Promise.all([streamReady, modelReady]),
     async settle(){await stream?.settle(clock);},
     draw(camera:THREE.PerspectiveCamera,dt:number,worldTime?:number){
       if(failure)throw failure;

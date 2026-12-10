@@ -289,7 +289,7 @@ export class FxSystem {
     return s;
   }
 
-  bind(world: WorldView | null, playerId: number, dungeon: DungeonView | null, ground?: GroundFn): void {
+  bind(world: WorldView | null, playerId: number, dungeon: DungeonView | null, ground?: GroundFn) {
     this.ground = ground ?? (() => 0);
     // decals over uneven raised floor conform to it (layouts without elevation keep the flat quads)
     this.signatures.sceneId = world?.layout.theme.id ?? '';
@@ -297,8 +297,8 @@ export class FxSystem {
     this.world = world;
     if(world)this.contacts.preload();
     this.playerId = playerId;
-    if(world)this.referenceCasts.prepareLoadout(world.party(true).flatMap(member=>Object.values(member.loadout)),this.d.renderer);
     this.dungeon = dungeon;
+    if(world)return this.referenceCasts.prepareLoadout(world.party(true).flatMap(member=>Object.values(member.loadout)),this.d.renderer);
   }
 
   reset(): void {
@@ -2736,6 +2736,15 @@ export class FxSystem {
     this.beams.end();
     this.shells.end();
     this.pillars.end();
+  }
+
+  /** One actual mesh per detached pool is sufficient because all its slots share a shader. */
+  shaderSamples(): THREE.Object3D[] {
+    const pools = [this.arcs, this.beams, this.shells, this.pillars, this.charges, this.impacts];
+    const samples: THREE.Object3D[] = [...pools.map(pool => pool.meshes[0]), ...this.cfx.shaderSamples(), this.d.decals.shaderSample];
+    const projectile = this.projFree.at(-1);
+    if (projectile) samples.push(projectile.group);
+    return samples;
   }
 
   /** make every pooled mesh visible once so all programs compile during warm-up */

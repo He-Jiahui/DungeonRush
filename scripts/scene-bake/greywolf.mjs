@@ -64,12 +64,26 @@ const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source])
     source = replaceOnce(source, 's = bakeSet(name, d, size);', 's = loadSet ? loadSet(name, size, aniso) : bakeSet(name, d, size);');
     source = replaceOnce(source, 'for (const [name, s] of sets) bakeSet', 'if (!loadSet) for (const [name, s] of sets) bakeSet');
   }
+  if (id === '__m166_post_js') {
+    source = replaceOnce(source, 'get sceneTarget() { return R.scene; },', `get sceneTarget() { return R.scene; },
+    shaderPasses(keep) {
+      const intermediate = materials.filter(m => m !== mFxaa && (post.aoEnabled || (m !== mAO && m !== mBlurAO)));
+      const passFor = (material, target) => ({root: new THREE.Mesh(fsGeo, material), scene: fsScene, camera: fsCam, target});
+      return [passFor(intermediate.map(keep), () => R.comp), passFor(keep(mFxaa), () => null)];
+    },`);
+  }
   if (id === entries.createGfx) {
     source = replaceOnce(source, 'const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high);', '// Keep the shader\'s light count and sampling kernel stable across live preset changes.\n  const lightLayout = opts.loadMaterialSet ? {fireLights:3, shadowType:0} : {};\n  const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high, lightLayout);');
     source = replaceOnce(source, 'Object.assign(Q, q);', 'Object.assign(Q, q, lightLayout);');
     source = replaceOnce(source, 'render() {\n      if (contextLost) return;\n      if (!post.sceneTarget)', 'render(refreshShadow = true) {\n      if (contextLost) return;\n      if (!post.sceneTarget)');
     source = replaceOnce(source, 'sun.shadow.needsUpdate = true;', 'sun.shadow.needsUpdate = refreshShadow || !sun.shadow.map;');
-    source = replaceOnce(source, 'renderer, scene, camera, mats, shared, sunDir,', 'renderer, scene, camera, mats, shared, sunDir,\n    get sceneTarget() { return post.sceneTarget; },');
+    source = replaceOnce(source, 'renderer, scene, camera, mats, shared, sunDir,', `renderer, scene, camera, mats, shared, sunDir,
+    get sceneTarget() { return post.sceneTarget; },
+    shaderPasses(keep) {
+      const world = {root: scene, scene, camera, target: () => post.sceneTarget};
+      // Both colour passes are linear offscreen targets, each with its own camera layers.
+      return [{...world, layer: 0}, {...world, layer: FX_LAYER}, ...post.shaderPasses(keep)];
+    },`);
     source = replaceOnce(source, 'createMaterials(renderer, shared, Q);', 'createMaterials(renderer, shared, Q, opts.loadMaterialSet);');
     source = replaceOnce(source, 'const renderer = new THREE.WebGLRenderer(', 'const renderer = opts.renderer || new THREE.WebGLRenderer(');
     source = replaceOnce(source, 'renderer.dispose();', 'renderer.shadowMap.render = smRender;\n      if (!opts.renderer) renderer.dispose();');

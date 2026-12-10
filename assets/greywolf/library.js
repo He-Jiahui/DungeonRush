@@ -31425,6 +31425,11 @@ function createPost(renderer, o) {
     look: { bloom: 0.065, bloomMix: 0.62, dirt: 0.05, streak: 0.03, ca: 0.0013, vignette: 0.3, grain: 0.02, sharpen: 0.3, agxMix: 0.25, sCurve: 0.22, aoRadius: 0.9, aoIntensity: 2.0, tau: 1.5 },
     hdr,
     get sceneTarget() { return R.scene; },
+    shaderPasses(keep) {
+      const intermediate = materials.filter(m => m !== mFxaa && (post.aoEnabled || (m !== mAO && m !== mBlurAO)));
+      const passFor = (material, target) => ({root: new THREE.Mesh(fsGeo, material), scene: fsScene, camera: fsCam, target});
+      return [passFor(intermediate.map(keep), () => R.comp), passFor(keep(mFxaa), () => null)];
+    },
     get width() { return W; }, get height() { return H; },
     get passes() { return post._passes; }, _passes: 0,
     pulseImpact({ ca, vignette, flash, durationS, scarlet = 0 }) {
@@ -35627,6 +35632,11 @@ function createGfx(opts) {
   const gfx = {
     renderer, scene, camera, mats, shared, sunDir,
     get sceneTarget() { return post.sceneTarget; },
+    shaderPasses(keep) {
+      const world = {root: scene, scene, camera, target: () => post.sceneTarget};
+      // Both colour passes are linear offscreen targets, each with its own camera layers.
+      return [{...world, layer: 0}, {...world, layer: FX_LAYER}, ...post.shaderPasses(keep)];
+    },
     quality: Q,
     post: { damage: 0, lowHealth: 0, focus: 0, fade: 0, flash: 0, saturation: 1,
       pulseImpact: post.pulseImpact, clearImpact: post.clearImpact },

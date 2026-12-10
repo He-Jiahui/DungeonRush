@@ -101,10 +101,11 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
     native=ride;mat.colorWrite=false;
     frame.dataset.status='webgpu';
   }
-  void open().catch(fail);
+  const ready = open().catch(fail);
   const previousColor=new THREE.Color();
   let lastClock: number | undefined;
   return {
+    ready,
     draw(next:THREE.PerspectiveCamera,dt:number,worldTime?:number) {
       camera=next;
       elapsed=worldTime??(elapsed+dt);

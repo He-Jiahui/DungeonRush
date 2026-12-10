@@ -8,6 +8,7 @@ import { GreyWolfMaterials } from './greywolf-materials';
 import {groundOf} from '../ground';
 import { CITADEL_LAMP_Y } from './lantern';
 import {dungeonCameraPhysics,GreyWolfCamera} from './greywolf-camera';
+import {warmShaderPasses, type PostShaderCache} from '../shaderWarmup';
 
 /** The donor draws its world in its own coordinate system. Replicas arrive in dungeon coordinates. */
 export class GreyWolfScene {
@@ -23,33 +24,11 @@ export class GreyWolfScene {
     const generation = ++this.generation;
     this.prepared = false;
     this.nextShadow = 0;
-    const gfx = this.gfx, renderer = gfx.renderer;
-    const visibles: THREE.Object3D[] = [];
-    gfx.scene.traverseVisible(o => {
-      if ((o as THREE.Mesh).material && o.layers.test(gfx.camera.layers)) visibles.push(o);
-    });
-    // Three's compile() normally walks hidden VFX pools as well. Submit only the
-    // materials that can appear in this pass, using the real HDR target and lights.
-    const submission = new THREE.Group();
-    submission.traverse = visit => visibles.forEach(visit);
-    const previous = renderer.getRenderTarget();
-    let programs: Set<{ isReady(): boolean }>;
-    try {
-      renderer.setRenderTarget(gfx.sceneTarget);
-      const materials = renderer.compile(submission, gfx.camera, gfx.scene);
-      programs = new Set();
-      for (const material of materials) {
-        const props = renderer.properties.get(material) as {programs?: Map<string, {isReady(): boolean}>};
-        if (props.programs) for (const program of props.programs.values()) programs.add(program);
-      }
-    } finally { renderer.setRenderTarget(previous); }
-    const wait = async () => {
-      while (generation === this.generation && !renderer.getContext().isContextLost() &&
-             [...programs].some(program => !program.isReady())) {
-        await new Promise(resolve => setTimeout(resolve, 16));
-      }
-    };
-    this.ready = Promise.all([wait(), this.materials.ready()]).then(() => {
+    const gfx = this.gfx;
+    const passes = gfx.shaderPasses(this.postShaders.keep);
+    passes[0].detached = this.effectSamples;
+    const shaders = warmShaderPasses(gfx.renderer, passes, () => generation !== this.generation);
+    this.ready = Promise.all([shaders, this.materials.ready()]).then(() => {
       if (generation === this.generation) this.prepared = true;
     });
     // LAN rendering can continue as resources stream. Local entries show a retry on failure.
@@ -74,7 +53,8 @@ export class GreyWolfScene {
   private readonly fittings?:THREE.Group;
   private readonly offset=new THREE.Vector3();
   private readonly signalFlame?: (progress:number)=>void;
-  constructor(private readonly content:THREE.Scene,renderer:THREE.WebGLRenderer,layout:DungeonLayout,quality:Settings['quality']) {
+  constructor(private readonly content:THREE.Scene,renderer:THREE.WebGLRenderer,layout:DungeonLayout,quality:Settings['quality'],
+    private readonly postShaders:PostShaderCache, private readonly effectSamples:THREE.Object3D[]) {
     const map=maps.find(m=>'gw.'+m.id===layout.dungeonId);
     const [theme,env]=dungeonEnvironments[layout.dungeonId] ?? [map?.theme==='youming'?'youming':'classic','outpost'];
     this.dungeonId=layout.dungeonId;this.costume=theme;

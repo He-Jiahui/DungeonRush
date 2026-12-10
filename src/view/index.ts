@@ -14,6 +14,7 @@ import { groundFootprint } from '../core/groundCast';
 import { DungeonView } from './dungeon';
 import { playerObjectivePos } from '../run/beats/interact';
 import { FxSystem } from './fx';
+import {trackHostRaster} from './vfx/hostRasterState';
 import { LightRig, SHADOW_HALF } from './lightrig';
 import { LookCache } from './looks';
 import { FloatingText } from './numbers';
@@ -23,6 +24,7 @@ import { QuarksLayer } from './quarksLayer';
 import { qualityProfile, type QualityProfile } from './quality';
 import { RigLibrary } from './rig';
 import { ScreenOverlay } from './screen';
+import { PostShaderCache } from './shaderWarmup';
 import { finiteOr } from './util';
 
 const KEY_DIR = new THREE.Vector3(0.42, 1, 0.3).normalize();
@@ -33,6 +35,7 @@ class View implements IView {
   private referenceScene: GreyWolfScene | null = null;
   private standaloneScene: StandaloneScene | null = null;
   private renderer: THREE.WebGLRenderer | null = null;
+  private releaseRaster?:()=>void;
   private canvas: HTMLCanvasElement | null = null;
   private settings: Settings | null = null;
   private q: QualityProfile = qualityProfile('medium');
@@ -45,6 +48,7 @@ class View implements IView {
   private readonly hemi = new THREE.HemisphereLight(0xffffff, 0x202020, 1);
   private readonly key = new THREE.DirectionalLight(0xffffff, 1.8);
   private readonly lights = new LightRig(this.hemi, this.key);
+  private readonly postShaders = new PostShaderCache();
   private readonly keyDir = KEY_DIR.clone();
   private readonly lightRot = new THREE.Matrix4();
   private readonly lightInv = new THREE.Matrix4();
@@ -68,6 +72,7 @@ class View implements IView {
   private shadowAge = Infinity;
   private readonly shadowCenter = new THREE.Vector2(Infinity,Infinity);
   private session: ISessionView | null = null;
+  private loadoutReady?: Promise<unknown>;
   private width = 1;
   private height = 1;
   private fps = 60;
@@ -76,6 +81,7 @@ class View implements IView {
   private lost = false;
   private readonly onLost = (): void => {
     this.lost = true;
+    this.postShaders.clear();
   };
   private readonly onRestored = (): void => {
     this.lost = false;
@@ -88,6 +94,8 @@ class View implements IView {
       if (Array.isArray(m)) for (const x of m) x.needsUpdate = true;
       else if (m) m.needsUpdate = true;
     });
+    // The donor restores its lights and render targets in its own canvas listener.
+    queueMicrotask(() => { this.referenceScene?.prepare(); });
   };
 
   init(canvas: HTMLCanvasElement, settings: Settings): void {    if (this.renderer) this.dispose();
@@ -98,6 +106,7 @@ class View implements IView {
     // the shared fog model must be in place before the first material compiles
     installAtmosphere();
     const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+    this.releaseRaster=trackHostRaster(r.getContext() as WebGL2RenderingContext,canvas);
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.1;
@@ -205,12 +214,14 @@ class View implements IView {
     this.rig.setLayout(L);
     if (this.actors) this.actors.ground = this.dungeon.ground;
     if (this.decals) this.decals.ground = this.dungeon.ground;
-    this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground);
+    this.loadoutReady = this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground);
     const p = session.player;
     this.rig.reset(p.yaw, p.pos);
     this.standaloneScene=createStandaloneScene(L,this.scene,this.renderer);
+    this.key.visible = this.hemi.visible = false;
     if(!this.standaloneScene){
-      this.referenceScene = new GreyWolfScene(this.scene, this.renderer, L, this.appliedQuality);
+      this.referenceScene = new GreyWolfScene(this.scene, this.renderer, L, this.appliedQuality,
+        this.postShaders, this.fx?.shaderSamples() ?? []);
       this.referenceScene.setReducedFlash(!!this.settings?.reduceFlash);
       if (this.actors && this.bars) {
         this.bars.begin();
@@ -220,15 +231,27 @@ class View implements IView {
       }
       this.referenceScene.prepare();
     }
-    this.key.visible = this.hemi.visible = false;
-    // The first normal frame draws the actual camera, actors and active effects.
     this.shadowAge = Infinity;
     this.renderer.shadowMap.needsUpdate = true;
   }
 
-  entryReady() { return this.referenceScene?.entryReady(); }
+  async entryReady() {
+    const session = this.session;
+    const ready = () => this.referenceScene?.entryReady() ?? this.standaloneScene?.ready;
+    let sceneReady;
+    do {
+      sceneReady = ready();
+      await Promise.all([sceneReady, this.loadoutReady]);
+      if (!session || session !== this.session || this.lost) return;
+    } while (sceneReady !== ready());
+    // Shadows, height baking and native compositors select additional programs during a draw.
+    // Exercise the actual entry camera under the loading dialog, without advancing simulation.
+    this.referenceScene?.gfx.refreshHeightMap();
+    this.render(0, 0, 1);
+  }
 
   private teardownSession(): void {
+    this.loadoutReady = undefined;
     this.standaloneScene?.dispose();
     this.standaloneScene=null;
     this.referenceScene?.dispose();
@@ -539,6 +562,7 @@ class View implements IView {
 
   dispose(): void {
     this.teardownSession();
+    this.postShaders.clear();
     this.fx?.dispose();
     this.quarks?.dispose();
     this.quarks = null;
@@ -561,6 +585,8 @@ class View implements IView {
       this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
     }
     this.renderer?.dispose();
+    this.releaseRaster?.();
+    this.releaseRaster=undefined;
     this.renderer = null;
     this.rig = null;
     this.canvas = null;

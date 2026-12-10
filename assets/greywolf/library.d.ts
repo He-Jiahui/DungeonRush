@@ -15,6 +15,8 @@ export interface SourceLevel {
 export interface SourceGfx {
   scene:Scene;
   readonly sceneTarget: import("three").WebGLRenderTarget;
+  shaderPasses(keep: import('../../src/view/shaderWarmup').PostShaderCache['keep']): import('../../src/view/shaderWarmup').ShaderPass[];
+  refreshHeightMap():void;
   look:{bloom:number;bloomMix:number;dirt:number;streak:number;ca:number;vignette:number;grain:number;sharpen:number;agxMix:number;sCurve:number;aoRadius:number;aoIntensity:number};
   camera:PerspectiveCamera;
   renderer:WebGLRenderer;

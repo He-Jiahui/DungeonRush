@@ -8,7 +8,7 @@ import { SOURCE_SPELL_ORDER } from '../clarity';
 import bindings from './referenceBindings.json';
 import sources from './sourceBindings.json';
 import { SourceSpell, SourceNodePass, loadSourceSpell } from './sourceSpellRuntime.js';
-import { SourceWarmup } from './sourceWarmup.js';
+import { SourceWarmup, sourceWarmupKey } from './sourceWarmup.js';
 import { SpellBackdrop } from './spellBackdrop';
 import { track } from '../scenes/assets';
 
@@ -99,6 +99,7 @@ export class ReferenceCasts {
   preload(_name:string, ids:readonly string[] = [], host?:THREE.WebGLRenderer) {
     if (typeof document === 'undefined') return;
     const generation=this.programs.generation;
+    const jobs: Promise<unknown>[] = [];
     for (const id of ids) {
       const source = sourceForAbility(id);
       if (!source)continue;
@@ -108,18 +109,23 @@ export class ReferenceCasts {
         const distance=source.placement==='line'?Math.max(1.5,getAbility(id).range):0;
         return this.programs.request(host,lib,distance);
       })) : loaded;
-      void job.catch(error=>console.error(`Prepare spell ${id}`,error));
+      jobs.push(job.catch(error=>console.error(`Prepare spell ${id}`,error)));
     }
+    return Promise.all(jobs);
   }
   prepareLoadout(ids:readonly string[],host?:THREE.WebGLRenderer) {
     this.host = host;
     const equipped=[...new Set(ids)];
     const key=equipped.slice().sort().join('|');
     if(this.loadoutKey!==key){
-      this.programs.reset();
+      const sources = equipped.flatMap(id => {
+        const source = sourceForAbility(id);
+        return source ? [sourceWarmupKey(source, source.placement === 'line' ? 1 : 0)] : [];
+      });
+      this.programs.retain(new Set(sources));
       this.loadoutKey=key;
     }
-    this.preload('',equipped,host);
+    return this.preload('',equipped,host);
   }
   private remove(cast:LiveCast, reuse=true) {
     cast.stopped = true;

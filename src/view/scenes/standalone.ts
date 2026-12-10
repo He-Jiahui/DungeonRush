@@ -8,6 +8,7 @@ import { combatStage } from './combat-stage';
 import { createGoldenLineScene } from './golden-line';
 
 export interface StandaloneScene {
+  ready: Promise<unknown>;
   draw(camera: THREE.PerspectiveCamera, dt: number, worldTime?: number, player?: {x:number;y?:number;z:number}): void;
   resize(width: number, height: number): void;
   dispose(): void;
@@ -27,7 +28,7 @@ export function createStandaloneScene(layout: DungeonLayout, content: THREE.Scen
   const originalProjection = new THREE.Matrix4();
 
   const url = new URL('scenes/solstice-r160.mjs', document.baseURI);
-  import(url.href).then(native => {
+  const ready = import(url.href).then(native => {
     if (disposed) return;
     nativeRenderer = new native.WebGLRenderer({canvas, context: renderer.getContext()}) as THREE.WebGLRenderer;
     scene = buildMonument(native, nativeRenderer);
@@ -41,6 +42,7 @@ export function createStandaloneScene(layout: DungeonLayout, content: THREE.Scen
   }).catch(reason => {error = reason;});
 
   return {
+    ready,
     draw(camera, dt) {
       if (error) throw error;
       if (!scene || !nativeRenderer) return;
