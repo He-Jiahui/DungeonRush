@@ -7,7 +7,7 @@ import { combatBaseline, wireBaseline } from './baseline';
 
 // The two parent fixtures describe different starter builds and enemy decks. The integrated
 // capture and the controls used to validate it are documented in baseline-provenance.md.
-const integrated = JSON.parse(readFileSync(new URL('./gear-v2-aem-goldens.json', import.meta.url), 'utf8'));
+const integrated = JSON.parse(readFileSync(new URL('./greywolf-goldens.json', import.meta.url), 'utf8'));
 for (const mode of ['solo', 'party'] as const) {
   test(`I7: ${mode} runs the gear-v2 starter against the MB-242 opening deck`, () => {
     const session = createSession({ role: 'dps', partyMode: mode, dungeonId: 'dg.emberfall', depth: 1, seed: 422, autoplay: true }, newProfile());
@@ -21,6 +21,6 @@ for (const mode of ['solo', 'party'] as const) {
     assert.deepEqual(combatBaseline(mode, false), integrated[mode]);
   });
 }
-test('serialized protocol 11 lobby matches the integrated run', () => {
+test('serialized protocol 12 lobby matches the integrated run', () => {
   assert.deepEqual(wireBaseline(), integrated.wire);
 });

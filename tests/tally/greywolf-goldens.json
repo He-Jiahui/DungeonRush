@@ -1,0 +1,271 @@
+{
+  "solo": {
+    "result": {
+      "beats": [
+        {
+          "room": "causeway",
+          "type": "gauntlet",
+          "grade": "partial"
+        },
+        {
+          "room": "bellows",
+          "type": "sabotage",
+          "grade": "partial"
+        },
+        {
+          "room": "gallery",
+          "type": "hunt",
+          "grade": "full"
+        },
+        {
+          "room": "crucible",
+          "type": "lure",
+          "grade": "partial"
+        }
+      ],
+      "tokens": 1,
+      "dungeonId": "dg.emberfall",
+      "depth": 1,
+      "affixes": [],
+      "partyMode": "solo",
+      "role": "dps",
+      "specId": "dps.gloamedge",
+      "classKey": "dps",
+      "success": true,
+      "timed": true,
+      "upgrade": 2,
+      "elapsed": 407.33333333329153,
+      "timeLimit": 510,
+      "finalTime": 407.33333333329153,
+      "deaths": 0,
+      "deathLimit": 8,
+      "forcesPct": 100,
+      "members": [
+        {
+          "id": 1,
+          "partySeat": "dps",
+          "name": "Vesperblade",
+          "role": "dps",
+          "specId": "dps.gloamedge",
+          "classKey": "dps",
+          "isPlayer": true,
+          "damageDone": 34214,
+          "healingDone": 3951,
+          "damageTaken": 4071,
+          "deaths": 0,
+          "interrupts": 21,
+          "combos": 48
+        }
+      ],
+      "score": 1201
+    },
+    "meters": [
+      {
+        "seat": "dps",
+        "meters": {
+          "damageDone": 34214.259999999995,
+          "healingDone": 3951,
+          "damageTaken": 4071,
+          "kills": 44,
+          "deaths": 0,
+          "interrupts": 21,
+          "combos": 48
+        }
+      }
+    ],
+    "events": "b66abcb62e1d5c06fdea0ffe4093c311aa340cf01d552e685fbd3745a4bcb115",
+    "count": 7536
+  },
+  "party": {
+    "result": {
+      "beats": [
+        {
+          "room": "causeway",
+          "type": "gauntlet",
+          "grade": "partial"
+        },
+        {
+          "room": "bellows",
+          "type": "sabotage",
+          "grade": "partial"
+        },
+        {
+          "room": "gallery",
+          "type": "hunt",
+          "grade": "full"
+        },
+        {
+          "room": "crucible",
+          "type": "lure",
+          "grade": "partial"
+        }
+      ],
+      "tokens": 1,
+      "dungeonId": "dg.emberfall",
+      "depth": 1,
+      "affixes": [],
+      "partyMode": "party",
+      "role": "dps",
+      "specId": "dps.gloamedge",
+      "classKey": "dps",
+      "success": true,
+      "timed": true,
+      "upgrade": 3,
+      "elapsed": 303.7166666667191,
+      "timeLimit": 510,
+      "finalTime": 303.7166666667191,
+      "deaths": 0,
+      "deathLimit": 13,
+      "forcesPct": 100,
+      "members": [
+        {
+          "id": 1,
+          "partySeat": "dps",
+          "name": "Vesperblade",
+          "role": "dps",
+          "specId": "dps.gloamedge",
+          "classKey": "dps",
+          "isPlayer": true,
+          "damageDone": 23890,
+          "healingDone": 0,
+          "damageTaken": 2113,
+          "deaths": 0,
+          "interrupts": 4,
+          "combos": 29
+        },
+        {
+          "id": 2,
+          "partySeat": "tank",
+          "name": "Orrin",
+          "role": "tank",
+          "specId": "tank.bulwark",
+          "classKey": "tank",
+          "isPlayer": false,
+          "damageDone": 14793,
+          "healingDone": 0,
+          "damageTaken": 3613,
+          "deaths": 0,
+          "interrupts": 4,
+          "combos": 7
+        },
+        {
+          "id": 3,
+          "partySeat": "healer",
+          "name": "Maelis",
+          "role": "healer",
+          "specId": "healer.dawnmender",
+          "classKey": "healer",
+          "isPlayer": false,
+          "damageDone": 16906,
+          "healingDone": 12069,
+          "damageTaken": 2894,
+          "deaths": 0,
+          "interrupts": 1,
+          "combos": 110
+        },
+        {
+          "id": 4,
+          "partySeat": "dps2",
+          "name": "Ysmer",
+          "role": "dps",
+          "specId": "mage.starscribe",
+          "classKey": "mage",
+          "isPlayer": false,
+          "damageDone": 30058,
+          "healingDone": 60,
+          "damageTaken": 2502,
+          "deaths": 0,
+          "interrupts": 3,
+          "combos": 37
+        },
+        {
+          "id": 5,
+          "partySeat": "dps3",
+          "name": "Tamsk",
+          "role": "dps",
+          "specId": "rogue.cutthroat",
+          "classKey": "rogue",
+          "isPlayer": false,
+          "damageDone": 24793,
+          "healingDone": 0,
+          "damageTaken": 2050,
+          "deaths": 0,
+          "interrupts": 5,
+          "combos": 22
+        }
+      ],
+      "score": 1404
+    },
+    "meters": [
+      {
+        "seat": "dps",
+        "meters": {
+          "damageDone": 23889.870000000003,
+          "healingDone": 0,
+          "damageTaken": 2112.8875,
+          "kills": 8,
+          "deaths": 0,
+          "interrupts": 4,
+          "combos": 29
+        }
+      },
+      {
+        "seat": "tank",
+        "meters": {
+          "damageDone": 14793.33,
+          "healingDone": 0,
+          "damageTaken": 3613.4375,
+          "kills": 11,
+          "deaths": 0,
+          "interrupts": 4,
+          "combos": 7
+        }
+      },
+      {
+        "seat": "healer",
+        "meters": {
+          "damageDone": 16905.66,
+          "healingDone": 12069.324999999999,
+          "damageTaken": 2894,
+          "kills": 14,
+          "deaths": 0,
+          "interrupts": 1,
+          "combos": 110
+        }
+      },
+      {
+        "seat": "dps2",
+        "meters": {
+          "damageDone": 30057.879999999997,
+          "healingDone": 60,
+          "damageTaken": 2502,
+          "kills": 12,
+          "deaths": 0,
+          "interrupts": 3,
+          "combos": 37
+        }
+      },
+      {
+        "seat": "dps3",
+        "meters": {
+          "damageDone": 24792.619999999995,
+          "healingDone": 0,
+          "damageTaken": 2050,
+          "kills": 14,
+          "deaths": 0,
+          "interrupts": 5,
+          "combos": 22
+        }
+      }
+    ],
+    "events": "187528c3270c3824b1c84193ba00a5798395ad7d7d52e8182c7227f031134ffa",
+    "count": 20379
+  },
+  "wire": {
+    "protocol": 12,
+    "frames": 362,
+    "started": 1,
+    "completed": 1,
+    "hash": "1822c9a439fbd8d7d7f2c91f6e129501e20f81cff768e19c1e6a18e272660930"
+  }
+}
