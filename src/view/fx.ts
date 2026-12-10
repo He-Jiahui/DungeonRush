@@ -2213,7 +2213,6 @@ export class FxSystem {
     const halo = new THREE.Sprite(haloMat);
     group.add(core, halo);
     group.visible = false;
-    this.d.parent.add(group);
     return {
       group,
       core,
@@ -2241,6 +2240,7 @@ export class FxSystem {
 
   private releaseProj(s: ProjSlot): void {
     s.group.visible = false;
+    s.group.removeFromParent();
     s.id = -1;
     this.projFree.push(s);
   }
@@ -2268,6 +2268,7 @@ export class FxSystem {
         const free = this.projFree.pop();
         if (!free) continue;
         s = free;
+        this.d.parent.add(s.group);
         s.id = p.id;
         const vis = p.def.visual;
         const preset: ProjectilePreset =
@@ -2651,11 +2652,11 @@ export class FxSystem {
     }
     this.cfx.warm();
     const s = this.projFree[this.projFree.length - 1];
-    if (s) s.group.visible = true;
+    if (s) { this.d.parent.add(s.group); s.group.visible = true; }
   }
   unwarm(): void {
     this.end();
-    for (const s of this.projFree) s.group.visible = false;
+    for (const s of this.projFree) { s.group.visible = false; s.group.removeFromParent(); }
   }
 
   dispose(): void {

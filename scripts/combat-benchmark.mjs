@@ -36,14 +36,16 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}/`,{waitUntil:'domcontentloaded',timeout:120000});
   await page.waitForFunction(()=>!!window.__viewHarness,null,{timeout:90000});
   const captureMs=Number(process.env.DR_BENCH_MS??60000);
-  if (!Number.isFinite(captureMs) || captureMs<1000) throw Error('Invalid sample duration');
   const fixedFrames=Number(process.env.DR_BENCH_FRAMES??0);
   if(!Number.isInteger(fixedFrames) || fixedFrames<0)throw Error('Invalid fixed frame count');
+  if (!Number.isFinite(captureMs) || captureMs<1000) throw Error('Invalid sample duration');
   const report=await page.evaluate(async({dungeonId,captureMs,fixedFrames,skipPrograms,measurePasses})=>{
     const h=window.__viewHarness;
     if(skipPrograms)h.view.fx.referenceCasts.programs.request=()=>Promise.resolve();
+    const loadStart=performance.now();
     const options={dungeonId,quality:'high',seed:242,classKey:'mage',depth:1};
     h.start(options);
+    const loadMs=performance.now()-loadStart;
     const room=h.session.run.rooms.find(r=>r.kind==='miniboss');
     if(!room || h.runToRoom(room.id,1800)<0) throw Error(`Party did not reach the miniboss in ${dungeonId}`);
     const readyStart=performance.now();
@@ -52,7 +54,8 @@ try {
     const preparedPrograms=h.view.fx.referenceCasts.programs?.keys.size??0;
     const gl=document.querySelector('canvas').getContext('webgl2'), info=gl.getExtension('WEBGL_debug_renderer_info');
     const adapter=info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-    const deltas=[], cpu=[], firstCast={}, phases=[];
+    const deltas=[], cpu=[], gpu=[], queries=[], firstCast={}, phases=[];
+    const timer=gl.getExtension('EXT_disjoint_timer_query_webgl2');
     const passMs={}, perFrame={},driverCalls={};
     let timingPass;
     const observePass=(object,method,name)=>{
@@ -105,17 +108,26 @@ try {
       if([...ultWindows.values()].filter(end=>end>h.session.world.time).length>=2)overlapFrames.push(delta);
       if(!active()) {ultWindows.clear();restart(); observe(); encounters++; previous=await new Promise(requestAnimationFrame);continue;}
       if(fixedFrames || warm>=3000){deltas.push(delta);elapsed+=delta;}else warm+=delta;
+      const query=timer && deltas.length%8===0 && queries.length<4 ? gl.createQuery() : null;
+      if(query)gl.beginQuery(timer.TIME_ELAPSED_EXT,query);
       const start=performance.now();h.frames(1,fixedFrames?1/30:Math.min(.1,delta/1000));cpu.push(performance.now()-start);
       for(const name of Object.keys(perFrame)){
         (passMs[name]??=[]).push(perFrame[name]);perFrame[name]=0;
       }
+      if(query){gl.endQuery(timer.TIME_ELAPSED_EXT);queries.push(query);}
+      while(queries.length && gl.getQueryParameter(queries[0],gl.QUERY_RESULT_AVAILABLE)) {
+        const ready=queries.shift();
+        if(!gl.getParameter(timer.GPU_DISJOINT_EXT))gpu.push(gl.getQueryParameter(ready,gl.QUERY_RESULT)/1e6);
+        gl.deleteQuery(ready);
+      }
     }
-    deltas.sort((a,b)=>a-b);cpu.sort((a,b)=>a-b);
+    queries.forEach(q=>gl.deleteQuery(q));
+    deltas.sort((a,b)=>a-b);cpu.sort((a,b)=>a-b);gpu.sort((a,b)=>a-b);
     overlapFrames.sort((a,b)=>a-b);
     return {adapter,dungeonId,room:room.id,party:h.session.world.party(true).length,frames:deltas.length,encounters,combatMs:elapsed,
       preparationWaitMs,preparedPrograms,fixedFrames,
       simultaneousUlts:{windowSeconds:1,frames:overlapFrames.length,p95:overlapFrames[Math.floor(overlapFrames.length*.95)]??null},
-      passMs, driverCalls,
+      loadMs, passMs, driverCalls, gpuSamples:gpu.length, gpuP95:gpu[Math.floor(gpu.length*.95)]??null,
       cpuP95:cpu[Math.floor(cpu.length*.95)],firstCast,phases,p50:deltas[Math.floor(deltas.length*.5)],p95:deltas[Math.floor(deltas.length*.95)],
       max:deltas.at(-1),stats:h.view.stats(),events:h.eventCounts};
   },{dungeonId,captureMs,fixedFrames,skipPrograms:process.argv.includes('--skip-programs'),measurePasses:process.argv.includes('--timings')});

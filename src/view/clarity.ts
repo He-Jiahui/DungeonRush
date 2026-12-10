@@ -1,6 +1,8 @@
 import { pointInShape } from '../core/math';
 import type { ResolvedShape, Settings, Vec2 } from '../core/types';
 import type { VfxSignature } from '../data/sigForms';
+/** The native pass shares the dungeon depth buffer. Ground warnings composite immediately afterward. */
+export const SOURCE_SPELL_ORDER=2000;
 export const LADDER = ['act', 'danger', 'self', 'party', 'objective', 'own', 'ally', 'ambient'] as const;
 export type AttentionState = 'calm' | 'engaged' | 'hush';
 const scalars = { calm: [1, 1, 1], engaged: [0.7, 0.75, 0.5], hush: [0.45, 0.5, 0.25] };

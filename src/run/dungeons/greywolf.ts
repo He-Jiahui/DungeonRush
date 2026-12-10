@@ -25,12 +25,38 @@ const sourceMaps = [
 ];
 // Encounters fought between standing stones or cave pillars give the party fewer
 // uninterrupted attack windows. Price those guardians for a five-minute relic run.
-function guardianHealth(id:string,theme:string|number|undefined) {
-  if(id==='goblin_caves')return .32;
-  if(id.startsWith('goblin_caves'))return .42;
-  if(id==='stonehenge-solstice')return .35;
-  if(id==='lanterntown')return .55;
-  return theme==='youming'?.65:1;
+function guardianBalance(id:string,theme:string|number|undefined) {
+  if(id.startsWith('goblin_caves'))return {healthScale:.91,damageScale:.12};
+  if(id==='stonehenge-solstice')return {healthScale:.97,damageScale:.27};
+  if(id==='lanterntown')return {healthScale:.93,damageScale:.43};
+  if(id==='sunken_bell_mine')return {healthScale:1,damageScale:.76};
+  if(theme==='youming')return {healthScale:1,damageScale:.56};
+  return {};
+}
+/** A portal can be on a stair landing or between two monoliths. Keep the trigger at the
+ * original landmark and use the closest broad fighting surface on its own level. */
+function guardianCourt(exit:Vec2, otherLandmarks:Vec2[], heights:DataView, cols:number, rows:number): Vec2 {
+  const cell=(x:number,z:number)=>z*cols+x;
+  const start=cell(Math.floor(exit.x),Math.floor(exit.z));
+  const elevation=heights.getInt16(start*2,true);
+  const inside=(x:number,z:number)=>x>=1&&x<cols-1&&z>=1&&z<rows-1&&Math.abs(heights.getInt16(cell(x,z)*2,true)-elevation)<=50;
+  const seen=new Set([start]),queue=[start];
+  let best=exit,bestScore=-Infinity;
+  for(let i=0;i<queue.length;i++){
+    const x=queue[i]%cols,z=Math.floor(queue[i]/cols);
+    let clearance=8;
+    for(let dz=-7;dz<=7;dz++)for(let dx=-7;dx<=7;dx++)
+      if(!inside(x+dx,z+dz))clearance=Math.min(clearance,Math.hypot(dx,dz));
+    const distance=Math.hypot(x+.5-exit.x,z+.5-exit.z);
+    const overlaps=otherLandmarks.some(p=>Math.hypot(x+.5-p.x,z+.5-p.z)<Math.min(12,Math.hypot(exit.x-p.x,exit.z-p.z)-1));
+    const score=clearance-distance*.12-(overlaps?20:0);
+    if(score>bestScore){bestScore=score;best={x:x+.5,z:z+.5};}
+    for(const [nx,nz] of [[x-1,z],[x+1,z],[x,z-1],[x,z+1]]){
+      const next=cell(nx,nz);
+      if(!seen.has(next)&&inside(nx,nz)&&Math.hypot(nx+.5-exit.x,nz+.5-exit.z)<=12){seen.add(next);queue.push(next);}
+    }
+  }
+  return best;
 }
 export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
   const nav=map.nav;
@@ -40,6 +66,8 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
   const radius = points.map((p,i) => Math.min(10, ...points.filter((_,j)=>i!==j).map(q=>Math.max(Math.abs(q.x-p.x),Math.abs(q.z-p.z))*.45)));
   const raw=unzlibSync(Uint8Array.from(atob(nav.floor),c=>c.charCodeAt(0)));
   const heights=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
+  const court=map.id.startsWith('goblin_caves')||map.id==='lanterntown'||map.id==='stonehenge-solstice'
+    ? guardianCourt(nav.exit,[nav.spawn,nav.goal],heights,nav.cols,nav.rows):nav.exit;
   const rooms:Blueprint['rooms']=[
     {id:'entry',kind:'start',name:entry,expectedClear:0},
     {id:'relic',kind:'pack',name:relic,expectedClear:35},
@@ -54,14 +82,15 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
       theme:{...base.info.theme,id:'theme.'+map.id,style:'dungeon',sky:undefined}},
     rooms,
     carve(canvas){
-      for(const [i,room] of rooms.entries()) canvas.room(room.id,room.kind,room.name,points[i],points[i],[],{floor:0});
+      for(const [i,room] of rooms.entries()) canvas.room(room.id,room.kind,room.name,i===2?court:points[i],points[i],[],{floor:0});
       for(let i=0;i<nav.cols*nav.rows;i++) {
         const y=heights.getInt16(i*2,true);
         if(y===-32768)continue;
         const x=i%nav.cols+.5,z=Math.floor(i/nav.cols)+.5;
         canvas.floor[i]=1;canvas.elev[i]=y/100;
         // Only landmarks trigger encounters. The space between them remains freely traversable.
-        canvas.owner[i]=points.findIndex((p,j)=>Math.max(Math.abs(x-p.x),Math.abs(z-p.z))<=radius[j]);
+        const room=points.findIndex((p,j)=>Math.max(Math.abs(x-p.x),Math.abs(z-p.z))<=radius[j]);
+        canvas.owner[i]=room<0&&Math.hypot(x-court.x,z-court.z)<=8?2:room;
       }
       // The original extraction site is open ground. Lighting it summons its guardian.
       canvas.doors.push({id:doorId('relic','exit'),kind:'boss',cells:[],pos:nav.exit,yaw:nav.yaw,width:0,open:false});
@@ -72,7 +101,7 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
     ],elite:{id:classic?'mob.ember.crusher':'mob.moon.templar',cost:6},maxCount:4}},
     packs:[{room:'relic',at:nav.goal,budget:8,table:'patrol'}],
     arenas:[],bosses:[{room:'exit',enemyId:boss,final:true,summonAtGate:doorId('relic','exit'),
-      healthScale:guardianHealth(map.id,map.theme)}],
+      ...guardianBalance(map.id,map.theme)}],
     beats:[{room:'entry',type:'teach',intensity:.2},{room:'relic',type:'combat',intensity:.65},{room:'exit',type:'climax',intensity:1}],
   };
 });

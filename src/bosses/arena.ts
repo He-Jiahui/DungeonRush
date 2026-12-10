@@ -34,7 +34,8 @@ export function arenaOf(world: IWorld, boss: Entity): Arena {
   const arena: Arena = room
     ? {
         minX: room.minX, minZ: room.minZ, maxX: room.maxX, maxZ: room.maxZ,
-        center: { x: (room.minX + room.maxX) / 2, z: (room.minZ + room.maxZ) / 2 },
+        center: world.layout.dungeonId.startsWith('gw.')||world.layout.dungeonId.startsWith('scene.')
+          ? {...room.center} : { x: (room.minX + room.maxX) / 2, z: (room.minZ + room.maxZ) / 2 },
         halfSize: Math.min(room.maxX - room.minX, room.maxZ - room.minZ) / 2,
         portals: room.portals.slice(),
       }

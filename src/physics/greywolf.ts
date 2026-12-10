@@ -85,13 +85,25 @@ export class GreyWolfPhysics {
     let body=this.bodies.get(p);
     if(!body){body={feet:new Vector3(),vy:0};this.bodies.set(p,body);}
     const dt=elapsed||1/60, feet=this.feet(p,body.feet);
+    const requestedX=dx,requestedZ=dz;
+    if(this.record.cave && (dx||dz)){
+      // These galleries have two walkable floors separated by a vertical shaft. Combat
+      // strafing and body separation use the same supported step as the route planner.
+      const fromY=feet.y;
+      const supported=(x:number,z:number)=>this.physics.groundAt(x,z,fromY+.38).y>=fromY-.5;
+      if(supported(feet.x,feet.z)&&!supported(feet.x+dx,feet.z+dz)){
+        if(supported(feet.x+dx,feet.z))dz=0;
+        else if(supported(feet.x,feet.z+dz))dx=0;
+        else dx=dz=0;
+      }
+    }
     const vy=elapsed?body.vy-22*dt:0;
     this.b.set(dx/dt,vy,dz/dt);
     const hit=this.physics.moveCapsule(feet,this.b,dt,{radius:movementRadius(r),height:1.7,stepHeight:.38});
     if(elapsed)body.vy=hit.grounded?0:this.b.y;
     const mx=feet.x-this.offsetX-p.x,mz=feet.z-this.offsetZ-p.z;
     p.x=feet.x-this.offsetX;p.y=feet.y;p.z=feet.z-this.offsetZ;
-    return {blockedX:hit.hitWall&&Math.abs(dx-mx)>1e-4,blockedZ:hit.hitWall&&Math.abs(dz-mz)>1e-4};
+    return {blockedX:dx!==requestedX||hit.hitWall&&Math.abs(dx-mx)>1e-4,blockedZ:dz!==requestedZ||hit.hitWall&&Math.abs(dz-mz)>1e-4};
   }
   path(p:Point,q:Point,radius?:number){
     return this.navigation(radius).findPath(this.feet(p,this.a),this.feet(q,this.b))?.map(node=>this.local(node))??null;

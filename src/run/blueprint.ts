@@ -75,6 +75,8 @@ export interface BossSpec {
   summonAtGate?: string;
   /** Encounter-specific endurance. Compact source landmarks have room for fewer simultaneous hazards. */
   healthScale?: number;
+  /** Space available to evade the guardian's area attacks at the authored landmark. */
+  damageScale?: number;
 }
 
 /** level-design pacing beat for a room (checked by tests with the level-design skill's sawtooth rule) */

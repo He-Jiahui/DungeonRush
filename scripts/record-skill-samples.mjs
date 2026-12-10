@@ -8,6 +8,7 @@ import { chromium } from 'playwright-core';
 import { build } from 'esbuild';
 import { serveViewArt } from './view-art-files.mjs';
 import { samples } from './skill-sample-stage.mjs';
+import { checkWarningOverlap } from './reference-fx/warning-overlap.mjs';
 
 const source = resolve(process.env.DR_SAMPLE_SRC || 'src');
 const ffmpeg = process.env.DR_FFMPEG || 'ffmpeg';
@@ -17,7 +18,7 @@ function encode(args,input) {
   if(result.status!==0)throw Error(result.stderr.toString());
   return result.stdout;
 }
-const bundle = (await build({stdin:{contents:"import './view/dev/harness'; export {createAudio} from './audio/index';",
+const bundle = (await build({stdin:{contents:"import './view/dev/harness'; export {createAudio} from './audio/index'; export {getAbility} from './core/registry';",
   resolveDir:source},bundle:true,format:'esm',write:false})).outputFiles[0].contents;
 const root = resolve('public');
 const server = createServer(async (req,res) => {
@@ -32,7 +33,16 @@ const server = createServer(async (req,res) => {
   try { res.end(await readFile(file)); } catch { res.writeHead(404).end(); }
 });
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
-if(process.argv.includes('--play')){
+if(process.argv.includes('--warning')){
+  const browser=await chromium.launch({channel:'msedge',args:['--ignore-gpu-blocklist','--enable-unsafe-swiftshader']});
+  try {
+    const page=await browser.newPage({viewport:{width:960,height:540},deviceScaleFactor:1});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await checkWarningOverlap(page,`http://127.0.0.1:${server.address().port}/`,
+      '.cache/quality/warning-overlap',process.env.DR_MAP||'dg.emberfall',process.env.DR_SAMPLE_QUALITY||'high');
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();server.close();}
+} else if(process.argv.includes('--play')){
   console.log(`Skill practice http://127.0.0.1:${server.address().port}/practice`);
 } else {
 const out = process.env.DR_SAMPLE_OUT || '.cache/quality/timeline-samples/current';

@@ -6,6 +6,9 @@ import { newProfile } from '../../src/meta';
 import { groundPoint } from '../../src/core/groundCast';
 import type { ControlState } from '../../src/core/types';
 import { validatedIntent } from '../../src/net/validate';
+import { RunHost } from '../../src/server/runHost';
+import { summaryFromProfile } from '../../src/meta/summary';
+import { idleIntent } from '../../src/net/netSession';
 
 const input:ControlState={moveX:0,moveY:0,lookX:0,lookY:0,zoom:0,held:{},pressed:[],pause:false,interact:false,lockTarget:false};
 const start=()=>createSession({dungeonId:'dg.moonwake',depth:1,role:'dps',classKey:'mage',partyMode:'party',seed:242},newProfile());
@@ -51,4 +54,19 @@ test('an idle, death or lost hold cancels the pending ground cast',()=>{
     control.frame(session,{...input,slotEdges:[{...edge,down:false}]},aim);
     control.beforeTick(session);assert.equal(control.preview,null);assert.deepEqual(p.intent.use,[]);
   }
+});
+
+test('a subsequent LAN look packet cannot move a ground cast awaiting its host tick',()=>{
+  const host=new RunHost({dungeonId:'dg.moonwake',depth:1,role:'dps',partyMode:'party',seed:242},
+    [{seat:'dps',classKey:'mage',summary:summaryFromProfile(newProfile(),'mage')}],false);
+  host.drive('dps','player','Mage');
+  const mage=host.entity('dps'), id=mage.loadout.a1;
+  assert.ok(id, 'Mage must have a first skill equipped');
+  const point=host.session.world.nearestWalkable({x:mage.pos.x,z:mage.pos.z+4});
+  host.input('dps',{...idleIntent(),use:[id],placements:[{abilityId:id,point}]});
+  host.input('dps',{...idleIntent(),aimYaw:2.8,aimPoint:{x:mage.pos.x-3,z:mage.pos.z}});
+  const events=host.step();
+  assert.deepEqual(mage.action?.aimPoint,point);
+  assert.equal(events.filter(ev=>ev.type==='abilityStart'&&ev.id===mage.id).length,1);
+  assert.equal(mage.intent.placements,undefined);
 });

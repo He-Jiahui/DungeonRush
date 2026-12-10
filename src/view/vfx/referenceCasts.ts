@@ -4,6 +4,7 @@ import { castDuration } from '../../core/castDuration';
 import type { Settings, SimEvent, Vec2, WorldView } from '../../core/types';
 import type { GroundFn } from '../ground';
 import type { ClarityGovernor } from '../clarity';
+import { SOURCE_SPELL_ORDER } from '../clarity';
 import bindings from './referenceBindings.json';
 import sources from './sourceBindings.json';
 import { SourceSpell, SourceNodePass, loadSourceSpell } from './sourceSpellRuntime.js';
@@ -61,7 +62,7 @@ export class ReferenceCasts {
     private viewCamera?:THREE.PerspectiveCamera) {
     this.surface.geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0,0,0,0,0,0],3));
     this.surface.frustumCulled = false;
-    this.surface.renderOrder = 2000;
+    this.surface.renderOrder = SOURCE_SPELL_ORDER;
     this.surface.name = 'Source spell node pass';
     this.surface.onAfterRender = (renderer,_scene,camera) => {
       if (!this.casts.size || !(camera as THREE.PerspectiveCamera).isPerspectiveCamera) return;

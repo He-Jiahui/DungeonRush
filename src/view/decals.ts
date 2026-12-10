@@ -1,4 +1,5 @@
 import { RISK_GLSL } from './vfx/hazardMask';
+import { SOURCE_SPELL_ORDER } from './clarity';
 import { LINEAR_INDICATORS } from './vfx/vendor/linearIndicators';
 import { GROUND_FX_GLSL, RIBBON_GLSL } from './vfx/vendor/castingSurfaces';
 import {VERBS,type Verb} from './cues';
@@ -355,7 +356,7 @@ void main() {
   if (uHostile > 0.5) {
     // The distance field keeps the hit boundary fixed. All instructions are geometric, in a second ink.
     float ang=atan(p.x,p.y), radius=max(.2,uKind==1?uShape.y:uShape.x);
-    float strokeW = max(.085 + .018 * uRankRims, aa * 2.);
+    float strokeW = max(.11 + .045*uUrgent + .018*uRankRims, aa*2.5);
     vec3 zone = linearZoneBand(radius-sd, radius, strokeW);
     float rim = inside * max(zone.x, .38*zone.y);
     float mark=0.;float rimOnly=0.;
@@ -377,8 +378,16 @@ void main() {
       vec2 q = p - vec2(0., uKind==3 ? .5*uShape.x : 0.);
       mark=max(mark,inside * bandAt(q.y,.18-abs(q.x),.06,aa) * (1.-smoothstep(.27,.37,abs(q.x))));
     }
+    // Put the dark backing inside the hit boundary. A bright flame or wet
+    // floor can match the rim hue, but cannot match both adjacent strokes.
+    if(uVerb!=6 && uVerb!=9 && uVerb!=11){
+      float keyline=inside*bandAt(sd,strokeW+.04,.055,aa);
+      col=mix(col,vec3(.035,.011,.012),keyline);
+      a=max(a,keyline*.90);
+    }
     float ink=max(rim,mark);
     col=mix(col,uVerb==6 ? vec3(.35,.92,1.) : uRim,ink);
+    col=mix(col,vec3(1.,.68,.36),rim*uUrgent*.36);
     col*=mix(1.,uInkGain,ink);
     a=max(a,ink*.96);
     // A sub-edge dark keyline preserves contrast on bright floors.
@@ -1000,7 +1009,7 @@ export class DecalSlot {
     this.lift = this.u.uHostile.value ? 0.05 : 0.025 + layer * 0.006;
     this.u.uLift.value = this.lift;
     if (!this.conformed) this.mesh.position.y = this.lift;
-    this.mesh.renderOrder = this.u.uHostile.value ? (opts?.urgent ? 27 : 26) : 4 + Math.min(2, layer);
+    this.mesh.renderOrder = this.u.uHostile.value ? SOURCE_SPELL_ORDER+(opts?.urgent ? 2 : 1) : 4 + Math.min(2, layer);
     this.mesh.visible = true;
     return this;
   }

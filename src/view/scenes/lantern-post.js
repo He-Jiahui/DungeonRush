@@ -18,11 +18,20 @@ export class TownScatter {
       uniforms: { src: { value: null }, stepSize: { value: new Vector2() } },
       fragment: `uniform sampler2D src;uniform vec2 stepSize;void main(){outColor=texture(src,vUv)*.22702+(texture(src,vUv+stepSize*1.38461)+texture(src,vUv-stepSize*1.38461))*.31624+(texture(src,vUv+stepSize*3.23076)+texture(src,vUv-stepSize*3.23076))*.07087;}`,
     });
-    this.join = new FullscreenPass({
-      uniforms: { ...inputs, levels: { value: [] }, amount: { value: 1 }, tick: { value: 0 } },
-      fragment: `${fogShare}uniform sampler2D src,levels[6];uniform float amount,tick;void main(){float p=path(vUv);float f=fogShare(p,.04)*.7;vec3 c=texture(src,vUv).rgb,bloom=vec3(0.),haze=vec3(0.);float total=0.,wall=0.;
+    this.scatter = new FullscreenPass({
+      uniforms: { ...inputs, levels: { value: [] }, amount: { value: 1 } },
+      fragment: `${fogShare}uniform sampler2D levels[6];uniform float amount;void main(){float p=path(vUv);float f=fogShare(p,.04)*.7;vec3 bloom=vec3(0.),haze=vec3(0.);float total=0.,wall=0.;
  ${fogWeights.map((fw, i) => `{vec4 b=texture(levels[${i}],vUv);bloom+=b.rgb*${((i + 1) / 21).toFixed(8)};float wf=${(fw * (i + 1)).toFixed(5)},lit=b.a/max(dot(b.rgb,vec3(1./3.)),1.e-7);float w=wf*clamp(1.-max(f-lit,0.)*.99,0.,1.);haze+=b.rgb*w;total+=w;wall+=wf;}`).join('\n')}
- c=mix(c,bloom,.14*amount);c=mix(c,haze/max(total,1.e-6),f*total/wall*amount);vec2 q=vUv-.5;c*=1.-dot(q,q)*.35*1.6;c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.03);float grain=fract(sin(dot(vUv*917.3+fract(tick),vec2(12.9898,78.233)))*43758.5453)-.5;outColor=vec4(max(c+grain*.012*(c+.02),0.),1.);}`,
+ float fogFactor=f*total/wall*amount;
+ outColor=vec4(bloom*.14*amount*(1.-fogFactor)+haze/max(total,1.e-6)*fogFactor,(1.-.14*amount)*(1.-fogFactor));}`,
+    });
+    // Resolve only the smooth veil at half resolution. The original colour, HUD
+    // contrast and small combat silhouettes stay at the native pixel grid.
+    this.join = new FullscreenPass({
+      uniforms: {src:{value:null}, scatter:{value:null}, tick:{value:0}},
+      fragment: `uniform sampler2D src,scatter;uniform float tick;void main(){
+ vec4 fog=texture(scatter,vUv);vec3 c=texture(src,vUv).rgb*fog.a+fog.rgb;
+ vec2 q=vUv-.5;c*=1.-dot(q,q)*.35*1.6;c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.03);float grain=fract(sin(dot(vUv*917.3+fract(tick),vec2(12.9898,78.233)))*43758.5453)-.5;outColor=vec4(max(c+grain*.012*(c+.02),0.),1.);}`,
     });
   }
   setSize(w, h) {
@@ -31,10 +40,10 @@ export class TownScatter {
     for (let i = 0; i < 6; i++) {
       w = Math.max(1, Math.floor(w / 2));
       h = Math.max(1, Math.floor(h / 2));
-      if (!i) this.down = makeTarget(w, h);
+      if (!i) { this.down = makeTarget(w, h); this.veil = makeTarget(w,h); }
       this.pairs.push([makeTarget(w, h), makeTarget(w, h)]);
     }
-    this.join.uniforms.levels.value = this.pairs.map((p) => p[1].texture);
+    this.scatter.uniforms.levels.value = this.pairs.map((p) => p[1].texture);
   }
   render(r, src, depth, out, amount) {
     this.pack.uniforms.src.value = src;
@@ -51,17 +60,20 @@ export class TownScatter {
       prev = b;
     }
     this.join.uniforms.src.value = src;
-    this.join.uniforms.depth.value = depth;
-    this.join.uniforms.amount.value = amount;
+    this.scatter.uniforms.depth.value = depth;
+    this.scatter.uniforms.amount.value = amount;
+    this.scatter.render(r,this.veil);
+    this.join.uniforms.scatter.value=this.veil.texture;
     this.join.uniforms.tick.value += 0.618;
     this.join.render(r, out);
   }
   release() {
     this.down?.dispose();
+    this.veil?.dispose();
     for (const p of this.pairs ?? []) for (const t of p) t.dispose();
   }
   dispose() {
     this.release();
-    for (const p of [this.pack, this.blur, this.join]) p.dispose();
+    for (const p of [this.pack, this.blur, this.scatter, this.join]) p.dispose();
   }
 }

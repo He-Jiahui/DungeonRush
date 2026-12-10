@@ -22,7 +22,7 @@ for (const bp of greyWolfDungeons) for (const partyMode of ['solo', 'party'] as 
       assert.ok(clearAt(world.layout,site.entry,.9,'open'));
     }
     f.tick();
-    moveParty(f,exit.center);
+    moveParty(f,exit.entry);
     f.tick();
     assert.equal(run.roomIndex,0);
     assert.ok(!world.hostiles().some(e=>e.defId===bp.bosses[0].enemyId));
@@ -49,7 +49,7 @@ for (const bp of greyWolfDungeons) for (const partyMode of ['solo', 'party'] as 
       assert.equal(run.threadTokens,0);
       assert.equal(run.beats[0].aidSpent,true);
     }
-    moveParty(f,exit.center);
+    moveParty(f,exit.entry);
     f.tick();
     assert.equal(run.beat!.type,'boss');
     assert.equal(run.beat!.actors.length,partyMode==='solo'?1:0);

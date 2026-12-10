@@ -325,7 +325,7 @@ export class StatusStrip {
           slot.el.title = look.name;
           const id = s.id;
           const portrait = () => glyph(statusDrawings[id] ? { layers: [], drawing: statusDrawings[id] } : symbol(look.mark), look.name, 24);
-          slot.icon.replaceChildren(portrait());
+          slot.icon.replaceChildren(iconArt(statusArtId(id),portrait));
           this.tip?.bind(slot.el, () => h('div', { class: 'dr-tip-body' },
             h('div', { class: 'dr-tip-head' }, h('span', { class: 'dr-tip-icon' }, iconArt(statusArtId(id), portrait)), h('b', null, look.name)),
             hasStatusDef(id) ? h('p', { class: 'dr-tip-text' }, tc('status', id, 'description', getStatus(id).description)) : null));

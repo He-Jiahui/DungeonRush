@@ -202,9 +202,10 @@ export class SourceNodePass {
     if (!renderer) return;
     const gl = host.getContext();
     const previous = host.getRenderTarget(), face = host.getActiveCubeFace(), level = host.getActiveMipmapLevel();
-    const viewport = host.getViewport(this.viewport), scissor = host.getScissor(this.scissor);
-    const scissorsOn = host.getScissorTest();
     const bounds = gl.getParameter(gl.VIEWPORT);
+    const viewport = this.viewport.fromArray(bounds);
+    const scissor = this.scissor.fromArray(gl.getParameter(gl.SCISSOR_BOX));
+    const scissorsOn = gl.isEnabled(gl.SCISSOR_TEST);
     const clear=gl.getParameter(gl.COLOR_CLEAR_VALUE);
     this.framebuffer = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
     try {
@@ -254,7 +255,9 @@ export class SourceNodePass {
       this.framebuffer = null;
       host.resetState();
       host.setRenderTarget(previous,face,level);
-      host.setViewport(viewport); host.setScissor(scissor); host.setScissorTest(scissorsOn);
+      // Restore device pixels for the active target. setViewport uses the
+      // canvas's logical pixels, which differ on the low-quality HDR target.
+      host.state.viewport(viewport); host.state.scissor(scissor); host.state.setScissorTest(scissorsOn);
       gl.clearColor(clear[0],clear[1],clear[2],clear[3]);
     }
   }

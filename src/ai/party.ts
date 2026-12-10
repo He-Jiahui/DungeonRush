@@ -1108,6 +1108,16 @@ function evade(bb: PartyBB): Status {
     return RUNNING;
   }
   self.custom.aiState = 'evading';
+  if(danger.shape.kind==='ring' && danger.shape.inner && bb.world.layout.dungeonId.startsWith('gw.')){
+    // A shrinking ring burns OUTSIDE its centre. On galleries the safe floor may be
+    // round a corner or down stairs, so a straight-line flee can run forever.
+    const centre=bb.world.nearestWalkable(danger.shape.pos,self.radius);
+    if(!bb.nav.segmentClear(self.pos,centre,self.radius) && bb.nav.reachable(self.pos,centre)){
+      moveTo(bb,centre,Math.max(.3,danger.shape.inner*.55));
+      if(bb.target&&bb.kit.ranged)basicAttack(bb,bb.target);
+      return RUNNING;
+    }
+  }
   // a ranged fighter with a hostile on top of it leaps back first: most blows land around their source
   if (tryEscape(bb)) return RUNNING;
   const spot = escapeSpot(bb);
@@ -1115,7 +1125,10 @@ function evade(bb: PartyBB): Status {
     if(danger.shape.low && danger.timeLeft<=.25 && danger.timeLeft>=.05)self.intent.jump=true;
     // nowhere obviously safe: back away from the source
     const src = bb.world.getEntity(danger.srcId);
-    if (src) moveTo(bb, awayFrom(bb, src.pos, 8), 0.3);
+    if (src) {
+      const target=danger.shape.kind==='ring' && danger.shape.inner ? danger.shape.pos : awayFrom(bb,src.pos,8);
+      moveTo(bb,target,0.3);
+    }
     return RUNNING;
   }
   const speed = Math.max(1, self.stats.moveSpeed);

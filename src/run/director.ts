@@ -640,6 +640,13 @@ class RunDirector implements IRunDirector {
       const room = this.roomById.get(spec.room);
       if (!room) throw new Error('boss references unknown room ' + spec.room);
       const opts = this.spawnOpts(this.nextPackId++, yawTo(room.def.center, room.def.entry), false, 'boss');
+      if (spec.damageScale !== undefined) {
+        // Use the damage multiplier as well as the power budget: floor pulses and
+        // status ticks can include fixed damage, while summoned adds inherit power.
+        const scale=Math.sqrt(spec.damageScale);
+        opts.dmgMult=(opts.dmgMult??1)*scale;
+        opts.extraMods=[{stat:'damageDealtMult',mul:scale}];
+      }
       opts.hpMult = (spec.healthScale ?? 1) * bossHpMult(this.state.options.depth, this.state.options.partyMode) *
         routeBossEndurance(this.bp.info.id, this.state.options.depth);
       if (spec.final && this.state.options.partyMode === 'party')
