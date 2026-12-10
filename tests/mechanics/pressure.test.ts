@@ -138,7 +138,8 @@ test('boss decks recur through marks, authored signatures and native attacks wit
     });});
     step(w,55);
     const signature=guardianSignatures.get(deck.id);
-    const marks=casts.filter(c=>c.id===WEAK_LINK), bursts=casts.filter(c=>signature
+    const mark=deck.mark??WEAK_LINK;
+    const marks=casts.filter(c=>c.id===mark), bursts=casts.filter(c=>signature
       ? c.id===signature : pressureHit(getAbility(c.id))?.unavoidable==='party');
     assert.ok(marks.length>=4 && bursts.length>=3,deck.id+' '+JSON.stringify(casts)); assert.equal(marks[0].target,q.id);
     if(signature)assert.ok(bursts.every(c=>c.warning && !pressureHit(getAbility(c.id))),`${deck.id} positional warning`);
@@ -147,7 +148,7 @@ test('boss decks recur through marks, authored signatures and native attacks wit
     for(const phase of deck.phases) for(const band of [1,2,3,4] as const) for(const solo of [false,true]) {
       const cards = phaseCards(phase,band,solo);
       assert.ok(cards.length<=3+Math.max(1,band-Number(solo)),deck.id);
-      assert.ok(cards.some(c=>c.ability===WEAK_LINK) && cards.some(c=>c.kind==='signature') && cards.some(c=>!pressureHit(getAbility(c.ability))),deck.id);
+      assert.ok(cards.some(c=>c.ability===mark) && cards.some(c=>c.kind==='signature') && cards.some(c=>!pressureHit(getAbility(c.ability))),deck.id);
     }
   }
 });

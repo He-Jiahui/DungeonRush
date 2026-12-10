@@ -1,7 +1,7 @@
 import type { Band } from '../mechanics/library';
 import { WEAK_LINK, markedMember } from '../mechanics/pressure';
 import { combatBalance } from '../mechanics/combatBalance';
-import { encounterTempo } from '../mechanics/encounterTempo';
+import { encounterTempo, keystonePressure } from '../mechanics/encounterTempo';
 /**
  * Generic boss brain: one behavior tree shared by every boss, driven by a per-boss BossScript (phases,
  * ability decks, intermissions, phase passives, soft enrage).
@@ -78,6 +78,8 @@ export interface PhaseScript {
 
 // These arrays also feed the HUD. Card objects are shared with the Folio's later pattern binding.
 const bandDecks = new WeakMap<PhaseScript, Map<number, DeckCard[]>>();
+/** Abilities that fill a boss's healer-pressure mark lane: the shared Weak Link, or a boss's own mark. */
+const markAbilities = new Set<string>([WEAK_LINK]);
 /** Count every playable card, even a native card without a Folio pattern binding. */
 export function phaseCards(phase: PhaseScript, band: Band, solo = false): DeckCard[] {
   const limit = 3 + Math.max(1, band - Number(solo));
@@ -86,7 +88,7 @@ export function phaseCards(phase: PhaseScript, band: Band, solo = false): DeckCa
   const key = band * 2 + Number(solo), cached = bands.get(key);
   if (cached) return cached;
   const available = phase.deck.filter(c => !c.minBand || c.minBand <= band);
-  const pressure = (c: DeckCard) => c.ability === WEAK_LINK || c.kind === 'signature';
+  const pressure = (c: DeckCard) => markAbilities.has(c.ability) || c.kind === 'signature';
   const cards = [...available.filter(pressure), ...available.filter(c => !pressure(c))].slice(0, limit);
   bands.set(key, cards);
   return cards;
@@ -100,6 +102,8 @@ export interface BossScript {
   /** base seconds between actions (divided by custom.aggression) */
   gap: number;
   phases: PhaseScript[];
+  /** The boss's own unavoidable mark on the most wounded seat. Defaults to the shared Weak Link. */
+  mark?: string;
   /** statuses this boss may put on itself that must not survive a reset */
   selfStatuses?: string[];
   /**
@@ -266,7 +270,7 @@ class BossBrain implements Brain {
     if (!p) return;
     this.passiveT -= dt;
     if (this.passiveT > 0) return;
-    this.passiveT = p.every * encounterTempo[this.world.partyMode ?? 'party'].floor;
+    this.passiveT = p.every * (.88 - .18 * keystonePressure(this.world.depth)) * encounterTempo[this.world.partyMode ?? 'party'].floor;
     p.run(this.world, this.self, this.arena, this.passiveRuns++);
   }
 
@@ -432,7 +436,8 @@ class BossBrain implements Brain {
     }
     if (cands.length === 0) return 'failure';
     // Give each due pressure lane the first playable turn; interleave the boss's own deck between deadlines.
-    const dueAt = (c: DeckCard) => c.ability === WEAK_LINK ? this.markDue : c.kind === 'signature' ? this.partyDue : Infinity;
+    const mark = this.script.mark ?? WEAK_LINK;
+    const dueAt = (c: DeckCard) => c.ability === mark ? this.markDue : c.kind === 'signature' ? this.partyDue : Infinity;
     // Introduce the first playable native card in the authored teaching order. Never stall an
     // out-of-reach party or interrupt an intermission to do this; due pressure can still fire.
     const introduction = this.introducePhase ? cands.find(c => dueAt(c) === Infinity) : undefined;
@@ -465,9 +470,9 @@ class BossBrain implements Brain {
     if (!world.tryUseAbility(self, card.ability, { yaw: yawTo(self.pos, t.pos), point: vcopy(t.pos), targetId: t.id })) return 'failure';
     // heavy blows are aimed at a guardian; against anyone else they land where the target stood when the wind-up began
     if (t.role !== 'tank' && self.action && isTankbuster(self, card.ability)) self.action.targetId = null;
-    if (card.ability === WEAK_LINK || card.kind === 'signature') {
+    if (card.ability === mark || card.kind === 'signature') {
       const due = this.fightTime + self.abilities.find(s => s.def.id === card.ability)!.def.cooldown;
-      if (card.ability === WEAK_LINK) { this.markDue = due; this.previousMark = t.id; }
+      if (card.ability === mark) { this.markDue = due; this.previousMark = t.id; }
       else this.partyDue = due;
     }
     const pressure = Number.isFinite(dueAt(card));
@@ -480,7 +485,7 @@ class BossBrain implements Brain {
     if (card.kind === 'melee') this.meleeStreak++;
     else this.meleeStreak = 0;
     const aggression = typeof self.custom.aggression === 'number' && self.custom.aggression > 0 ? self.custom.aggression : 1;
-    this.gap = this.script.gap * encounterTempo[world.partyMode ?? 'party'].bossGap / Math.max(0.25, aggression);
+    this.gap = this.script.gap * (.82 - .15 * keystonePressure(world.depth)) * encounterTempo[world.partyMode ?? 'party'].bossGap / Math.max(0.25, aggression);
     return 'success';
   }
 
@@ -567,10 +572,12 @@ function isTankbuster(self: Entity, abilityId: string): boolean {
 export const bossThresholds=new Map<string,number[]>();
 export function registerBossBrain(script: BossScript): void {
   const cards = getEnemy(script.id).abilities;
-  if (!cards.includes(WEAK_LINK)) cards.push(WEAK_LINK);
+  const mark = script.mark ?? WEAK_LINK;
+  markAbilities.add(mark);
+  if (!cards.includes(mark)) cards.push(mark);
   for (const phase of script.phases) {
-    if (!phase.deck.some(c => c.ability === WEAK_LINK))
-      phase.deck.push({ ability: WEAK_LINK, pattern: 'MP-005', kind: 'ranged', aim: 'wounded', reach: 45, weight: 1 });
+    if (!phase.deck.some(c => c.ability === mark))
+      phase.deck.push({ ability: mark, ...(mark === WEAK_LINK ? { pattern: 'MP-005' } : {}), kind: 'ranged', aim: 'wounded', reach: 45, weight: 1 });
     bandDecks.delete(phase);
   }
   bossThresholds.set(script.id,script.phases.slice(1).map(p=>p.at));

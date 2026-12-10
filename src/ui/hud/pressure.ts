@@ -66,7 +66,7 @@ export class PressureWarnings {
     }
     show(this.aftershock.el, read.aftershockIn !== undefined);
     if (read.aftershockIn !== undefined) {
-      this.aftershock.who.set(abilityName(markAftershock.id));
+      this.aftershock.who.set(abilityName(read.aftershockAbility ?? markAftershock.id));
       this.aftershock.answer.set(t('hud.leaveAftershock'));
       this.aftershock.time.set(t('hud.pressureSeconds', { time: read.aftershockIn.toFixed(1) }));
     }

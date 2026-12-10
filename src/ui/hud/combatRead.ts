@@ -1,3 +1,4 @@
+import {isTrialMark} from '../../run/keystones';
 import { castBeats, liveCast, pressureHit } from '../../core/castResponse';
 import { pointInShape } from '../../core/math';
 import { markAftershock } from '../../mechanics/encounterTempo';
@@ -8,7 +9,7 @@ import { slotAction } from '../../view/cues';
 
 export interface CastCall extends CastChoice { slot: SlotKey }
 export interface Warning { caster: ReplicatedEntity; member?: ReplicatedEntity; left: number; pulses: number }
-export interface CombatRead { pending: Map<number, IncomingStop>; marked: Set<number>; lanes: [Warning?, Warning?]; counts: [number, number]; call?: CastCall; guard?: SlotKey; ward?: AbilityDef; aftershockIn?: number }
+export interface CombatRead { pending: Map<number, IncomingStop>; marked: Set<number>; lanes: [Warning?, Warning?]; counts: [number, number]; call?: CastCall; guard?: SlotKey; ward?: AbilityDef; aftershockIn?: number; aftershockAbility?: string }
 
 function ready(p: ReplicatedEntity, a: AbilityState, def: AbilityDef) {
   if (!p.alive || p.stunned || (p.silenced && !def.tags?.includes('basic')) || p.statuses.some(s => s.id === 'st.phased') ||
@@ -30,9 +31,9 @@ export function readCombat(s: Pick<ISessionView, 'world' | 'player'> & {options:
   const p = s.player, view: CombatRead = { pending: new Map(), marked: new Set(), lanes: [], counts: [0, 0] };
   if (p.alive) {
     for (const zone of s.world.zones) {
-      if (zone.team === 'hostile' && zone.abilityId === markAftershock.id && zone.delayLeft > 0 &&
-          pointInShape(zone.shape, p.pos, p.radius)) {
-        view.aftershockIn = Math.min(view.aftershockIn ?? Infinity, zone.delayLeft);
+      if (zone.team === 'hostile' && (zone.abilityId === markAftershock.id || isTrialMark(zone.abilityId)) && zone.delayLeft > 0 &&
+          pointInShape(zone.shape, p.pos, p.radius) && zone.delayLeft < (view.aftershockIn ?? Infinity)) {
+        view.aftershockIn = zone.delayLeft; view.aftershockAbility=zone.abilityId;
       }
     }
   }

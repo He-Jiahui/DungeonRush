@@ -1,3 +1,4 @@
+import { trialChinese, trialKit } from './sourceTrials';
 import type { AbilityDef } from '../core/types';
 import { getEnemy, registerAbilities, registerEnemies } from '../core/registry';
 import { roadAttack } from '../ai/roadRoster';
@@ -14,11 +15,6 @@ const counters = {
   drain:['Interrupt the siphon before it heals the enemy.','打断汲取，阻止敌人回血。'],
   hook:['Leave the frontal arc to avoid the slowing hook.','绕出正面，避开减速钩击。'],
   sweep:['Face the sweep away from allies and leave its arc.','把横扫背对队友，离开扇形。'],
-} as const;
-const nextNames = {
-  ring:['Closing Ring','合围震环'], charge:['Rushing Assault','破阵冲锋'], shot:['Piercing Volley','贯穿齐射'],
-  mark:['Ground Verdict','落地裁决'], pool:['Scorched Ground','焦土'], drain:['Siphon','虹吸'],
-  hook:['Dragging Hook','牵引钩'], sweep:['Wide Cleave','大回旋'],
 } as const;
 const phaseNames = [['First challenge','试探'],['Escalation','变招'],['Last stand','决战']] as const;
 const scripts:BossScript[] = [];
@@ -38,41 +34,43 @@ function action(id:string, name:readonly [string,string], move:keyof typeof coun
 // Build the catalog before the i18n manifest is read. Registry writes occur only at game boot.
 const skills=new Map<string,AbilityDef[]>();
 for(const [dungeon,r] of Object.entries(keystones)){
-  const signature=action(routeSkillId(dungeon),r.attack,r.move,true);
-  skills.set(dungeon,[signature]);
-  if(!isSourceDungeon(dungeon))continue;
+  if (!isSourceDungeon(dungeon)) {
+    skills.set(dungeon,[action(routeSkillId(dungeon),r.attack,r.move!,true)]);
+    continue;
+  }
+  const kit=trialKit(dungeon);
+  skills.set(dungeon,kit);
+  const [signature, mark, tank, ground]=kit;
   const id=guardianId(dungeon);
-  const second=action(id+'.follow',nextNames[r.follow],r.follow,false);
-  const strike=action(id+'.strike',nextNames.sweep,'sweep',false);
-  skills.get(dungeon)!.push(second,strike);
-  const sig:DeckCard={ability:signature.id,kind:'signature',reach:signature.range,weight:2,aim:r.move==='shot'||r.move==='mark'?'far':'threat'};
-  const follow:DeckCard={ability:second.id,kind:r.follow==='shot'?'ranged':'area',reach:second.range,weight:3,aim:'threat'};
-  const cleave:DeckCard={ability:strike.id,kind:'melee',reach:7,weight:2,aim:'threat'};
-  const info={name:r.boss[0],title:r.attack[0],intro:counters[r.move][0],phases:3};
+  const sig:DeckCard={ability:signature.id,kind:'signature',reach:signature.range,weight:2,aim:'far'};
+  const cleave:DeckCard={ability:tank.id,kind:'melee',reach:tank.range,weight:3,aim:'threat'};
+  const floor:DeckCard={ability:ground.id,kind:'area',reach:ground.range,weight:2,aim:'threat'};
+  const info={name:r.boss[0],title:r.attack[0],intro:signature.description,phases:3};
   BOSS_INFO[id]=info;
   guardianChinese[`enemy:${id}.name`]=guardianChinese[`boss:${id}.name`]=r.boss[1];
   guardianChinese[`boss:${id}.title`]=r.attack[1];
-  guardianChinese[`boss:${id}.intro`]=counters[r.move][1];
+  guardianChinese[`boss:${id}.intro`] = trialChinese[`ability:${signature.id}.description`];
   guardianChinese[`boss:${id}.enrage`]='首领的攻击正在增强。';
   const phases=phaseNames.map(([name,zh],i):PhaseScript=>{
     guardianChinese[`boss:${id}.phase.${i+1}.name`]=zh;
     if(i) guardianChinese[`boss:${id}.phase.${i+1}.announce`]=zh;
     const transition = i===1 && (r.task==='priority'||r.task==='defend');
-    return {name,at:[1,.68,.34][i],deck:i===0?[cleave,sig]:[follow,sig,cleave],
+    return {name,at:[1,.68,.34][i],deck:i===0?[cleave,sig,floor]:[floor,sig,cleave],
       ...(i?{announce:name}:{}),
-      ...(transition?{adds:[{id:r.task==='priority'?r.lead:r.swarm,count:r.task==='priority'?1:3}]}:{}),
-      ...(i===2 || (i===1 && r.task==='breach')?{quicken:true}:{}),
-      ...(i===1 && r.task==='sequence'?{passive:{first:8,every:18,run(world,boss){
-        const target=world.topThreat(boss);
-        if(!target)return;
-        world.spawnZone({pos:{...target.pos},ownerId:boss.id,team:'hostile',abilityId:signature.id,
-          def:{type:'zone',at:'self',shape:{kind:'ring',inner:2,outer:5},delay:1.6,duration:0,
-            visual:'shockwave',onTick:[{type:'damage',shape:{kind:'target'},amount:{power:.75}}]}});
+      ...(transition?{adds:[{id:r.task==='priority'?r.lead:r.swarm,count:r.task==='priority'?1:2}]}:{}),
+      ...(i>=1?{passive:{first:6,every:i===1?16:12,run(world,boss){
+        // A phase pulse persists alongside the deck. Aim one warned footprint at the threat
+        // holder so interrupting the next signature still buys breathing room for other seats.
+        const target=world.topThreat(boss), effect=ground.effects[0];
+        if(target && effect.type==='partyZones')world.spawnZone({ownerId:boss.id,team:boss.team,
+          abilityId:ground.id,pos:{...target.pos},yaw:boss.yaw,def:effect.zone});
       }}}:{}),
+      ...(i===2?{quicken:true}:{}),
     };
   });
-  scripts.push({id,gap:.95,enrageAt:225,enrageText:'The guardian grows stronger.',seekSight:true,phases});
+  scripts.push({id,mark:mark.id,gap:.65,enrageAt:225,enrageText:'The guardian grows stronger.',seekSight:true,phases});
 }
+Object.assign(guardianChinese,trialChinese);
 export const keystoneBossScripts=scripts;
 export function registerKeystoneGuardians(originals:BossScript[]) {
   for(const [dungeon,r] of Object.entries(keystones)){
@@ -90,7 +88,7 @@ export function registerKeystoneGuardians(originals:BossScript[]) {
     }
     const base=getEnemy(r.base), id=guardianId(dungeon);
     registerEnemies([{...base,id,name:r.boss[0],description:undefined,tier:'boss',brain:id,
-      forces:0,stats:{...base.stats,maxHp:26000,power:82},abilities:abilities.map(a=>a.id)}]);
+      forces:0,stats:{...base.stats,maxHp:30000,power:95},abilities:abilities.map(a=>a.id)}]);
     registerBossBrain(scripts.find(s=>s.id===id)!);
   }
 }

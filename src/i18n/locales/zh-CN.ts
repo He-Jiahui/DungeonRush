@@ -4,6 +4,7 @@ import { sourceRouteChinese } from './sourceRoutes.zh-CN';
 import { keystoneChinese } from '../../run/keystones';
 import { fixtureChinese } from '../fixtureText';
 import { guardianChinese } from '../../bosses/keystoneGuardians';
+import { sourceRosterChinese } from '../../ai/sourceRoster';
 import type { Catalog } from '../types';
 
 export const zhCN = {
@@ -1355,6 +1356,7 @@ export const zhCN = {
   },
   content: {
     ...guardianChinese,
+    ...sourceRosterChinese,
     "pattern:MP-001.name": "缓瞄", "pattern:MP-001.description": "长时间瞄准一名非坦克队员。打断施法、为目标减伤，若有瞄准线则横移避开。",
     "pattern:MP-005.name": "弱者印记", "pattern:MP-005.description": "点名生命比例最低的队员，2.5 秒后只对其造成伤害。目标损失的生命越多，伤害越高。提前开盾或治疗至半血以上。",
     "pattern:MP-006.name": "渐起哀歌", "pattern:MP-006.description": "每秒震击全队的引导法术。打断引导，或让治疗者准备应对全队伤害。",

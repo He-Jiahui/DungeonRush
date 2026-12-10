@@ -367,7 +367,7 @@ export class World implements IWorld {
       if (def.traits?.includes(trait)) e.abilities.push(...this.abilityStates([getAbility(id)]));
     }
     if(opts.abilities?.length)e.custom.overlayAbilities=opts.abilities;
-    if (defId !== QUINTAIN_ID) tuneHostileCooldowns(e.abilities, this.partyMode, def.tier);
+    if (defId !== QUINTAIN_ID) tuneHostileCooldowns(e.abilities, this.partyMode, def.tier, this.depth);
     e.packId = opts.packId ?? null;
     e.inCombat = opts.inCombat ?? false;
     e.aggroRadius = def.aggroRadius;

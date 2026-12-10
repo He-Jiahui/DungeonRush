@@ -76,8 +76,6 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
     {id:'exit',kind:'boss',name:exit,expectedClear:60},
   ];
   const route=keystones[map.dungeonId];
-  const support = new Set(['acolyte','chanter','cantor','frontcaller','gustcaller','sprite','linkboy','snuffer','cupbearer']);
-  const cost=(id:string)=> support.has(id.split('.').at(-1)!) ? 3 : 2;
   // The optional escort guards a side approach. Both groups occupy valid floor in the same room.
   const side=guardianCourt(objective,[nav.spawn,nav.exit],heights,nav.cols,nav.rows,9);
   const flank=guardianCourt(objective,[nav.spawn,nav.exit,side],heights,nav.cols,nav.rows,9);
@@ -103,11 +101,11 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
       canvas.doors.push({id:doorId('relic','exit'),kind:'boss',cells:[],pos:nav.exit,yaw:nav.yaw,width:0,open:false});
     },
     tables:{patrol:{entries:[
-      {id:route.lead,cost:cost(route.lead),weight:1,max:1},
-      {id:route.escort,cost:cost(route.escort),weight:3},
+      {id:route.lead,cost:3,weight:1,max:1},
+      {id:route.escort,cost:2,weight:3},
       {id:route.swarm,cost:1,weight:2,max:3},
     ],elite:{id:route.elite,cost:6},maxCount:5},
-      flank:{entries:[{id:route.swarm,cost:1,weight:1},{id:route.escort,cost:cost(route.escort),weight:2}],
+      flank:{entries:[{id:route.swarm,cost:1,weight:1},{id:route.escort,cost:2,weight:2}],
         elite:{id:route.elite,cost:6},maxCount:5}},
     packs:[{room:'relic',at:objective,budget:11,table:'patrol',lead:route.lead,formation:'ranks'},
       {room:'relic',at:side,budget:6,table:'flank',optional:true,elite:true,formation:'ring',stance:'hold'},

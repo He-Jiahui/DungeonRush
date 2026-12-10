@@ -1,3 +1,5 @@
+import { keystonePressure } from '../mechanics/encounterTempo';
+import { isSourceDungeon } from './keystones';
 import {authoredPack,authoredWaves} from './encounterSites';
 import { combatBalance, finalBossEndurance, routeBossEndurance, tunePressure } from '../mechanics/combatBalance';
 import { AIM, DIRGE, markedMember } from '../mechanics/pressure';
@@ -439,6 +441,10 @@ class RunDirector implements IRunDirector {
 
   private spawnHostile(id: string, pos: Vec2, opts: SpawnOpts): Entity {
     const tier = getEnemy(id).tier;
+    const pressure=keystonePressure(this.state.options.depth);
+    const boss=tier==='boss'||tier==='miniboss';
+    const output=boss ? 1.16 + .48 * pressure : 1.04 + .57 * pressure;
+    opts={...opts,extraMods:[...(opts.extraMods??[]),{stat:'damageDealtMult',mul:output}]};
     if (tier === 'elite' && !opts.tags?.includes('rank.great')) {
       opts = { ...opts, hpMult: (opts.hpMult ?? 1) * combatBalance.eliteHp, dmgMult: (opts.dmgMult ?? 1) * combatBalance.elitePower };
     } else if (tier === 'normal' || tier === 'minion') {
@@ -456,6 +462,8 @@ class RunDirector implements IRunDirector {
   }
 
   private compose(ids:string[],room:RoomCtl,table:SpawnTable,spec:Partial<PackSpec>,site:string,budget:number,recipe?:number,exact?:string[]):Body[] {
+    // Source packs have dedicated support, escort and elite actions at every depth.
+    if (isSourceDungeon(this.bp.info.id)) return ids.map(id => ({id,opts:{}}));
     const options=this.state.options, fraction=room.index/Math.max(1,this.bp.rooms.length-1),band=bandOf(options.depth);
     const bodies=composeEncounter(ids,{dungeon:this.bp.info.id,site,seed:this.world.seed,table,budget,
       required:exact??[...(spec.elite?[ids[0]]:[]),...(spec.lead?[spec.lead]:[])],fixed:!!(exact||spec.ambush||spec.posts),
@@ -509,7 +517,7 @@ class RunDirector implements IRunDirector {
       }
       // The first mandatory pull on each approach buys one second arrival from its existing formation.
       const skipOpening = ['causeway', 'longgrass', 'ford'].includes(spec.room);
-      const secondArrival = !spec.optional && !spec.ambush && [1, 3].includes(room.index) && bodies.length >= 2 &&
+      const secondArrival = !isSourceDungeon(this.bp.info.id) && !spec.optional && !spec.ambush && [1, 3].includes(room.index) && bodies.length >= 2 &&
         (!skipOpening || room.packs.some(p => !p.spec.optional)) &&
         !room.packs.some(p => p.pending?.some(b => b.opts?.tags?.includes('run:reinforcement')));
       bodies.forEach(({id,opts}, k) => {

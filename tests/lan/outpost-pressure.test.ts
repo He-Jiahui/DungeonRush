@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pointInShape } from '../../src/core/math';
-import { markAftershock } from '../../src/mechanics/encounterTempo';
-import { WEAK_LINK } from '../../src/mechanics/pressure';
+import {trialMarkId} from '../../src/run/keystones';
+const outpostMark=trialMarkId('boss.keystone.outpost');
 import { summaryFromProfile } from '../../src/meta/summary';
 import { NetSession } from '../../src/net/netSession';
 import { parse, stringify, wireLayout, Writer } from '../../src/net/replicate';
@@ -30,11 +30,11 @@ test('Outpost: a reconnect during a boss aftershock restores the personal warnin
     for (const ev of events) {
       if (ev.type === 'stationUse' && ev.hero === s.playerId) interactions++;
       if (ev.type === 'bossEngage' && ev.defId === 'boss.keystone.outpost') bossEngaged = true;
-      if (ev.type === 'abilityRelease' && ev.abilityId === WEAK_LINK && ev.id === s.run.bossId) marks++;
-      if (ev.type === 'zoneSpawn' && s.world.zones.some(z => z.id === ev.id && z.abilityId === markAftershock.id)) aftershocks++;
+      if (ev.type === 'abilityRelease' && ev.abilityId === outpostMark && ev.id === s.run.bossId) marks++;
+      if (ev.type === 'zoneSpawn' && s.world.zones.some(z => z.id === ev.id && z.abilityId === outpostMark)) aftershocks++;
     }
     if (!guest) {
-      const field = s.world.zones.find(z => z.abilityId === markAftershock.id && z.delayLeft > 0 &&
+      const field = s.world.zones.find(z => z.abilityId === outpostMark && z.delayLeft > 0 &&
         z.delayLeft < z.delay - .25 && pointInShape(z.shape, s.player.pos, s.player.radius));
       if (!field) continue;
       guest = new NetSession(options, s.playerId, wireLayout(s.world.layout));
@@ -44,7 +44,7 @@ test('Outpost: a reconnect during a boss aftershock restores the personal warnin
       const restored = guest.world.zones.find(z => z.id === field.id)!;
       assert.equal(restored.ownerId, s.run.bossId);
       assert.deepEqual(restored.shape, field.shape);
-      assert.equal(restored.shape.radius, 6.5);
+      assert.equal(restored.shape.radius, 3.4);
       assert.equal(restored.delay, 1.8);
       assert.equal(readCombat(guest).aftershockIn, field.delayLeft);
       recoveredLeft = field.delayLeft;
@@ -54,7 +54,7 @@ test('Outpost: a reconnect during a boss aftershock restores the personal warnin
       const field = guest.world.zones.find(z => z.id === zoneId);
       if (field) {
         assert.ok(field.delayLeft <= recoveredLeft);
-        const outside = guest.world.party().find(p => !guest!.world.zones.some(z => z.abilityId === markAftershock.id &&
+        const outside = guest.world.party().find(p => !guest!.world.zones.some(z => z.abilityId === outpostMark &&
           pointInShape(z.shape, p.pos, p.radius)));
         if (outside && !outsideChecked) {
           const otherGuest = new NetSession(options, outside.id, wireLayout(s.world.layout));

@@ -1,3 +1,4 @@
+import { keystonePressure } from './encounterTempo';
 import type { AbilityDef, EffectDef, Entity } from '../core/types';
 import { AIM, DIRGE, WEAK_LINK } from './pressure';
 
@@ -64,7 +65,7 @@ export function tunePressure(e: Entity, depth: number, solo: boolean): void {
     const ticks = def.channel ? Math.round(def.channel.duration / def.channel.interval) : 1;
     const physical = def.school === 'physical';
     const power = e.stats.power + (physical ? e.stats.physAtk ?? 0 : e.stats.magAtk ?? 0);
-    const amount = pressureTarget(depth, party) * (elite ? 1 : .65) * (solo ? .7 : 1);
+    const amount = (1 + .30 * keystonePressure(depth)) * pressureTarget(depth, party) * (elite ? 1 : .65) * (solo ? .7 : 1);
     const coefficient = amount / (Math.max(1, power) * ticks * (physical ? .9 : 1));
     const tune = (effect: EffectDef): EffectDef => effect.type === 'damage' && effect.unavoidable
       ? { ...effect, amount: { ...effect.amount, power: coefficient } } : effect;

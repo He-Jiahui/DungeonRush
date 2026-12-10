@@ -1,3 +1,4 @@
+import {sourceBodies,guardianId,keystones,isSourceDungeon} from '../../src/run/keystones';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import names from './roster.json';
@@ -13,7 +14,9 @@ registerBosses();
 test('the named bestiary preserves its founding identities and labels every road creature', () => {
   // The practice target is a range fixture, not a named bestiary identity.
   const defs = allEnemies().filter((d) => !d.tags?.includes('dummy'));
-  assert.deepEqual(Object.fromEntries(defs.map((d) => [d.id, d.name])), { ...names, ...roadNames });
+  const sceneIds = new Set([...Object.keys(sourceBodies), ...Object.keys(keystones).filter(isSourceDungeon).map(guardianId)]);
+  assert.deepEqual(new Set(defs.filter(d=>d.id.startsWith('mob.src.')||d.id.startsWith('boss.keystone.')).map(d=>d.id)),sceneIds);
+  assert.deepEqual(Object.fromEntries(defs.filter(d=>!sceneIds.has(d.id)).map((d) => [d.id, d.name])), { ...names, ...roadNames });
   for (const d of defs) {
     assert.ok(d.kind && d.faction, d.id);
     if (d.tier !== 'boss' && d.tier !== 'miniboss') assert.ok(d.role, d.id);

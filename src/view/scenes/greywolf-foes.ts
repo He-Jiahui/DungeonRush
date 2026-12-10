@@ -1,3 +1,4 @@
+import {sourceBodies} from '../../run/keystones';
 import type {Vector3} from 'three';
 import type { ReplicatedEntity } from '../../core/types';
 import type { Costume, SourceGfx, SourceLibrary, SourceRig } from '../../../assets/greywolf/library';
@@ -16,6 +17,7 @@ const guards:Record<string,Role>={
 };
 /** Profiles use the actual encounter ID. Only source scenes with matching anatomy replace a visible body. */
 export function foePresentation(dungeon:string,costume:Costume,id:string):FoePresentation|null {
+  id=sourceBodies[id]??id;
   const guardian=id.startsWith('boss.keystone.');
   if(dungeon==='gw.sunken_bell_mine'){
     if(id==='mob.ember.crusher')return {asset:'skel_guardsman'};
