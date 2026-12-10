@@ -68,5 +68,65 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Antler Buck",
+    "description": "Interrupt and knock enemies back with your antlers. Restores 10 Resin.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "aoe_damage",
+      "crowd_control",
+      "interrupt"
+    ],
+    "cooldown": 8,
+    "cost": 0,
+    "gain": 10,
+    "feel": "medium",
+    "tags": [
+      "heavy",
+      "interrupt"
+    ]
+  },
+  "targeting": "direction",
+  "range": 4
 }

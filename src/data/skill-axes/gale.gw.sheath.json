@@ -49,5 +49,55 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Static Sheath",
+    "description": "Shield yourself and send electricity back at nearby attackers. Costs 15 Static.",
+    "school": "storm",
+    "icon": "ϟ",
+    "hudTags": [
+      "shield"
+    ],
+    "cooldown": 16,
+    "cost": 15,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "storm"
+    ]
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "galecarver.groundwire",
+      "name": "静电护套 · 防守",
+      "trigger": "defend",
+      "steps": [
+        "gale.gw.sheath",
+        "gale.gw.strike1"
+      ],
+      "window": 4
+    }
+  ]
 }

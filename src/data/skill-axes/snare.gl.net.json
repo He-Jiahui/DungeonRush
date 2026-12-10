@@ -52,5 +52,57 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Weighted Net",
+    "description": "Root and Mark enemies caught in the net. Costs 20 Tension.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "aoe_damage",
+      "crowd_control"
+    ],
+    "cooldown": 14,
+    "cost": 20,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "ground",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "snarewright.gripline",
+      "name": "张网蓄射",
+      "trigger": "attack",
+      "steps": [
+        "snare.gl.net",
+        "snare.gripjaw",
+        "snare.longdraw"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -58,5 +58,78 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Arc Dash",
+    "description": "Dash through danger and discharge on arrival. 2 charges.",
+    "school": "storm",
+    "icon": "ϟ",
+    "hudTags": [
+      "mobility",
+      "aoe_damage"
+    ],
+    "cooldown": 5,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "dodge"
+    ],
+    "charges": 2,
+    "cancelsWindup": true,
+    "cancelsRecovery": true
+  },
+  "targeting": "direction",
+  "range": 6,
+  "flows": [
+    {
+      "owner": "galecarver.groundwire",
+      "name": "电弧冲刺 · 脱离",
+      "trigger": "escape",
+      "steps": [
+        "gale.gw.arc",
+        "gale.gw.strike1"
+      ],
+      "window": 4
+    }
+  ]
 }

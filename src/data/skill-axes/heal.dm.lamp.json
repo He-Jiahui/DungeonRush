@@ -62,5 +62,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Hanging Lamp",
+    "description": "Hang a lamp that periodically heals the most wounded ally nearby.",
+    "school": "holy",
+    "icon": "✦",
+    "hudTags": [
+      "single_heal",
+      "summon"
+    ],
+    "cooldown": 24,
+    "cost": 25,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "holy"
+    ]
+  },
+  "targeting": "ground",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "healer.dawnmender",
+      "name": "悬灯 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "heal.dm.lamp",
+        "heal.glare"
+      ],
+      "window": 4
+    }
+  ]
 }

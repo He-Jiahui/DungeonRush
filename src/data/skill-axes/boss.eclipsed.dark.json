@@ -10,5 +10,49 @@
   },
   "source": null,
   "events": [],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "The Eclipse",
+    "description": "In the last phase darkness covers the nave but for one drifting pool of moonlight: 60 shadow per second outside it.",
+    "icon": "🌑",
+    "school": "shadow",
+    "cooldown": 0,
+    "telegraph": "none",
+    "tags": [
+      "hazard"
+    ]
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "boss.eclipsed",
+      "name": "场地机制 · 月蚀降临",
+      "trigger": "encounter",
+      "steps": [
+        "boss.eclipsed.dark"
+      ],
+      "window": 4
+    }
+  ]
 }

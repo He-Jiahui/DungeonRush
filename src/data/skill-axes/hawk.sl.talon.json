@@ -98,5 +98,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Talon Brand",
+    "description": "Send the hawk to tear armor and leave a bleeding wound. Costs 15 Keen.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 8,
+    "cost": 15,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 24,
+  "flows": [
+    {
+      "owner": "hawkreeve.skyleash",
+      "name": "爪痕烙印 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "hawk.sl.talon",
+        "hawk.sl.stoop"
+      ],
+      "window": 4
+    }
+  ]
 }

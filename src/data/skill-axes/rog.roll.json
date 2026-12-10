@@ -56,5 +56,57 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Fade Roll",
+    "icon": "🌫️",
+    "school": "shadow",
+    "hudTags": [
+      "mobility"
+    ],
+    "description": "Roll 5 m in your move direction, untouchable while rolling. Enemies forget half their threat on you, and you are Veiled for 2 s: your next Settle the Tally counts as striking from behind. 2 charges.",
+    "cooldown": 5,
+    "charges": 2,
+    "cancelsRecovery": true,
+    "cancelsWindup": true,
+    "feel": "small",
+    "tags": [
+      "dodge",
+      "mobility"
+    ]
+  },
+  "targeting": "direction",
+  "range": 5,
+  "flows": [
+    {
+      "owner": "rogue.cutthroat",
+      "name": "隐踪翻滚 · 脱离",
+      "trigger": "escape",
+      "steps": [
+        "rog.roll",
+        "rog.jab1"
+      ],
+      "window": 4
+    }
+  ]
 }

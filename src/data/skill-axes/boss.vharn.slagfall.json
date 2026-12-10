@@ -26,5 +26,60 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "telegraph": "none",
+    "name": "Slagfall",
+    "description": "Molten slag falls on every player and two more spots: 150 fire on impact after 1.6 s, then burning ground for 5 s.",
+    "icon": "☄",
+    "school": "fire",
+    "tags": [
+      "ranged",
+      "aoe"
+    ],
+    "feel": "large",
+    "sfx": "boss_lob",
+    "cooldown": 13
+  },
+  "targeting": "none",
+  "range": 40
 }

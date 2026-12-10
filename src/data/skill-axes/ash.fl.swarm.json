@@ -64,5 +64,80 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Emberling Swarm",
+    "description": "Loose a swarm of Emberlings on a 5 m patch of ground up to 22 m away for 6 s. They burn every enemy on it every 0.5 s for 10% power and Ignite it (primed). Costs 25 Kindling.",
+    "school": "fire",
+    "icon": "♨",
+    "hudTags": [
+      "aoe_damage",
+      "summon"
+    ],
+    "cooldown": 14,
+    "cost": 25,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "fire"
+    ],
+    "telegraph": {
+      "kind": "circle",
+      "radius": 5,
+      "at": "aim"
+    }
+  },
+  "targeting": "ground",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "ashbinder.fiendleash",
+      "name": "余烬蜂群 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "ash.fl.swarm",
+        "ash.cinderheart"
+      ],
+      "window": 4
+    }
+  ]
 }

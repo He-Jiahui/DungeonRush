@@ -62,5 +62,55 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Drag Home",
+    "description": "Drag and root a foe. An immovable enemy is slowed instead. Costs 15 Keen.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "crowd_control"
+    ],
+    "cooldown": 16,
+    "cost": 15,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "hawkreeve.skyleash",
+      "name": "拖归 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "hawk.sl.drag",
+        "hawk.sl.stoop"
+      ],
+      "window": 4
+    }
+  ]
 }

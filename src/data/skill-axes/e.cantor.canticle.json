@@ -43,5 +43,79 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Canticle of Mending",
+    "description": "An interruptible hymn: if it finishes, every ally within 12 m is mended for 15% of its health and hallowed (25% less damage taken, 20% more dealt [×]) for 6 s.",
+    "school": "holy",
+    "cooldown": 14,
+    "interruptible": true,
+    "telegraph": "none",
+    "tags": [
+      "support",
+      "heal",
+      "buff"
+    ],
+    "sfx": "enemy_chant"
+  },
+  "targeting": "none",
+  "range": 14
 }

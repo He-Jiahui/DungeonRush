@@ -54,5 +54,77 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Steadying Grace",
+    "description": "Heal yourself for 12% of maximum health and cleanse 1 harmful effect.",
+    "hudTags": [
+      "single_heal",
+      "cleanse"
+    ],
+    "cooldown": 8,
+    "gain": 0,
+    "school": "holy",
+    "feel": "medium",
+    "icon": "⚒",
+    "tags": [
+      "dodge"
+    ],
+    "charges": 2,
+    "cancelsRecovery": true,
+    "cancelsWindup": true
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "paladin.sanctum",
+      "name": "安抚恩典 · 脱离",
+      "trigger": "escape",
+      "steps": [
+        "pal.sc.grace",
+        "pal.sc.mend1"
+      ],
+      "window": 4
+    }
+  ]
 }

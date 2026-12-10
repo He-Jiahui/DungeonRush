@@ -55,5 +55,78 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 1.3,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "The Weighing",
+    "description": "A ring expands around the caster. Stand close or move away.",
+    "feel": "large",
+    "cooldown": 2.8,
+    "telegraph": "auto",
+    "tracking": false,
+    "interruptible": false,
+    "moveMult": 0,
+    "tags": [
+      "melee"
+    ]
+  },
+  "targeting": "direction",
+  "range": 7
 }

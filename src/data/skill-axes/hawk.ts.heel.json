@@ -72,5 +72,76 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Heel Cut",
+    "description": "Interrupt and root the enemy with a low chop. Restores 12 Keen.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "crowd_control",
+      "interrupt"
+    ],
+    "cooldown": 12,
+    "cost": 0,
+    "gain": 12,
+    "feel": "medium",
+    "tags": [
+      "near",
+      "interrupt"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 3,
+  "flows": [
+    {
+      "owner": "hawkreeve.talonstep",
+      "name": "斩踵 · 打断",
+      "trigger": "interrupt",
+      "steps": [
+        "hawk.ts.heel",
+        "hawk.ts.chop1"
+      ],
+      "window": 4
+    }
+  ]
 }

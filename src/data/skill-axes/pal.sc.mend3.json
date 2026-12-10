@@ -60,5 +60,95 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.13333333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.2833333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Benediction Blow",
+    "description": "Strike for 24% power and gain 6 Fervor. Heal the most wounded nearby ally.",
+    "hudTags": [
+      "single_damage",
+      "single_heal"
+    ],
+    "cooldown": 0,
+    "gain": 6,
+    "school": "holy",
+    "feel": "medium",
+    "icon": "⚒",
+    "tags": [
+      "basic",
+      "melee"
+    ],
+    "comboWindow": 0.9
+  },
+  "targeting": "enemy",
+  "range": 3,
+  "flows": [
+    {
+      "owner": "paladin.sanctum",
+      "name": "终结技窗口",
+      "trigger": "wounded",
+      "steps": [
+        "pal.sc.mend3",
+        "pal.sc.ult"
+      ],
+      "window": 4
+    }
+  ]
 }

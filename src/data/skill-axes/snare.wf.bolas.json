@@ -62,5 +62,76 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Bolas",
+    "description": "Interrupt and root the target with weighted cords. Restores 10 Tension.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "crowd_control",
+      "interrupt"
+    ],
+    "cooldown": 12,
+    "cost": 0,
+    "gain": 10,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "snarewright.wayfarer",
+      "name": "缠足穿林",
+      "trigger": "attack",
+      "steps": [
+        "snare.wf.bolas",
+        "snare.wf.thorns",
+        "snare.wf.rush"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -33,5 +33,45 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Mews Unbarred",
+    "description": "Call more hawks to strengthen rakes and widen Stoop.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "aoe_damage",
+      "summon"
+    ],
+    "cooldown": 60,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "ultimate",
+      "burst"
+    ]
+  },
+  "targeting": "none",
+  "range": 24
 }

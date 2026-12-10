@@ -47,5 +47,93 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.8,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Cumulative Sentence",
+    "description": "Charge an 8-metre line for 220% power, staggering and Cracking enemies.",
+    "hudTags": [
+      "charge",
+      "aoe_damage"
+    ],
+    "cooldown": 16,
+    "cost": 35,
+    "school": "holy",
+    "feel": "medium",
+    "icon": "⚒",
+    "tags": [
+      "melee"
+    ]
+  },
+  "targeting": "direction",
+  "range": 8,
+  "flows": [
+    {
+      "owner": "paladin.gavel",
+      "name": "累罪重判 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "pal.gv.cumulative",
+        "pal.gv.sentence"
+      ],
+      "window": 4
+    }
+  ]
 }

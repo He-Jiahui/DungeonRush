@@ -47,5 +47,56 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Sweetwater",
+    "description": "Cleanse harmful effects and plant Bloom. Costs 12 Resin.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "single_heal",
+      "cleanse"
+    ],
+    "cooldown": 8,
+    "cost": 12,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "nature"
+    ]
+  },
+  "targeting": "ally",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "hollowmask.rainmother",
+      "name": "甘泉 · 救援",
+      "trigger": "wounded",
+      "steps": [
+        "mask.rm.sweet",
+        "mask.rm.graft"
+      ],
+      "window": 4
+    }
+  ]
 }

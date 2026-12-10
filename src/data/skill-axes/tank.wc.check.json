@@ -68,5 +68,63 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.2833333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Haft Check",
+    "description": "Check a cone of enemies, interrupting and taunting each one.",
+    "hudTags": [
+      "group_taunt",
+      "interrupt"
+    ],
+    "cooldown": 8,
+    "cost": 0,
+    "gain": 10,
+    "school": "physical",
+    "tags": [
+      "melee"
+    ],
+    "feel": "medium",
+    "icon": "⚒"
+  },
+  "targeting": "direction",
+  "range": 3.5
 }

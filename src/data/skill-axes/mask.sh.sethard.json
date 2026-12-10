@@ -45,5 +45,58 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Set Hard",
+    "description": "Harden your mask, gain Rind and resist damage. 2 charges.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "damage_reduction"
+    ],
+    "cooldown": 7,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "dodge"
+    ],
+    "charges": 2,
+    "cancelsWindup": true,
+    "cancelsRecovery": true
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "hollowmask.stonehide",
+      "name": "凝脂 · 脱离",
+      "trigger": "escape",
+      "steps": [
+        "mask.sh.sethard",
+        "mask.sh.fist1"
+      ],
+      "window": 4
+    }
+  ]
 }

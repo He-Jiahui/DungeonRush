@@ -49,5 +49,90 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Slag Fuse",
+    "description": "Lights its own fuse and bursts after a strobing wind-up. Step out of the ring, or interrupt it.",
+    "school": "fire",
+    "cooldown": 0,
+    "interruptible": true,
+    "tags": [
+      "aoe",
+      "suicide"
+    ],
+    "sfx": "enemy_explode",
+    "feel": "large",
+    "pattern": "MP-045"
+  },
+  "targeting": "none",
+  "range": 2.6,
+  "flows": [
+    {
+      "owner": "mob.ember.bomber",
+      "name": "炉渣引信 · 单招周期",
+      "trigger": "attack",
+      "steps": [
+        "e.bomber.fuse"
+      ],
+      "window": 4
+    }
+  ]
 }

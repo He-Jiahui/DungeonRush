@@ -49,5 +49,58 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Sworn Ward",
+    "description": "Shield yourself and take a Vow.",
+    "school": "holy",
+    "icon": "✦",
+    "hudTags": [
+      "shield"
+    ],
+    "cooldown": 8,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "dodge"
+    ],
+    "charges": 2,
+    "cancelsWindup": true,
+    "cancelsRecovery": true
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "priest.votary",
+      "name": "誓言守护 · 脱离",
+      "trigger": "escape",
+      "steps": [
+        "priest.vo.ward",
+        "priest.vo.flick1"
+      ],
+      "window": 4
+    }
+  ]
 }

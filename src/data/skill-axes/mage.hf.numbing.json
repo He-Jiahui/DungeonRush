@@ -61,5 +61,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Numbing Word",
+    "description": "Interrupt and slow the target with a word of frost. Restores 10 Ink.",
+    "school": "frost",
+    "icon": "✧",
+    "hudTags": [
+      "crowd_control",
+      "interrupt"
+    ],
+    "cooldown": 12,
+    "cost": 0,
+    "gain": 10,
+    "feel": "medium",
+    "tags": [
+      "arcane"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 24,
+  "flows": [
+    {
+      "owner": "mage.hoarfrost",
+      "name": "麻木之言 · 打断",
+      "trigger": "interrupt",
+      "steps": [
+        "mage.hf.numbing",
+        "mage.hf.quill1"
+      ],
+      "window": 4
+    }
+  ]
 }

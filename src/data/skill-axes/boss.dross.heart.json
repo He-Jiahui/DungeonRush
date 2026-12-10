@@ -53,5 +53,106 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 3,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Furnace Heart",
+    "description": "Interruptible. Stokes its core for 3 s; if it finishes, the whole room takes 140 fire and Dross deals 25% more damage [×] for 12 s.",
+    "icon": "♨",
+    "school": "fire",
+    "cooldown": 15,
+    "telegraph": "none",
+    "interruptible": true,
+    "tags": [
+      "signature",
+      "aoe",
+      "interruptible"
+    ],
+    "feel": "large",
+    "sfx": "boss_signature",
+    "pattern": "MP-008"
+  },
+  "targeting": "none",
+  "range": 40,
+  "flows": [
+    {
+      "owner": "boss.dross",
+      "name": "阶段 1 · 熔炉之心",
+      "trigger": "attack",
+      "steps": [
+        "boss.dross.heart",
+        "mech.005"
+      ],
+      "window": 7,
+      "phase": 1
+    },
+    {
+      "owner": "boss.dross",
+      "name": "阶段 2 · 熔炉之心",
+      "trigger": "attack",
+      "steps": [
+        "boss.dross.heart",
+        "mech.005"
+      ],
+      "window": 7,
+      "phase": 2
+    }
+  ]
 }

@@ -613,7 +613,7 @@ export function createSkill(axis: SkillAxis, open: (id: string) => void) {
         id,
         name,
         base: (authored.get('skill/' + axis.id) as any)?.base ?? axis.id,
-        axis: { ...structuredClone(axis), id },
+        axis: { ...structuredClone(axis), id, flows:[],rules:axis.rules?{...axis.rules,name}:undefined },
       };
       checkObjects([o]);
       authored.set(objectKey(o), o);

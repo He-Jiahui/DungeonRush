@@ -64,5 +64,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.2833333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Grudge Mark",
+    "description": "Mark the target and Crack its armor.",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 16,
+    "cost": 0,
+    "gain": 15,
+    "school": "physical",
+    "tags": [
+      "melee"
+    ],
+    "feel": "medium",
+    "icon": "⚒"
+  },
+  "targeting": "enemy",
+  "range": 14,
+  "flows": [
+    {
+      "owner": "tank.breaker",
+      "name": "宿怨印 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "tank.br.grudge",
+        "tank.br.split"
+      ],
+      "window": 4
+    }
+  ]
 }

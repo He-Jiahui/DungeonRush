@@ -28,7 +28,10 @@ export interface AxisClip {
   blend: number;
   transition?: 'linear' | 'smooth';
 }
+export type SkillRules=Pick<AbilityDef,'name'|'description'|'cooldown'> & Partial<Pick<AbilityDef,'icon'|'school'|'charges'|'cost'|'gain'|'moveMult'|'tracking'|'interruptible'|'telegraph'|'tags'|'sfx'|'comboNext'|'comboWindow'|'cancelsRecovery'|'cancelsWindup'|'feel'|'pattern'|'severity'|'circuit'|'hudTags'>>;
 export interface SkillAxis {
+  rules?:SkillRules;
+  flows?:import('./flows').SkillFlow[];
   targeting?: AbilityDef['targeting'];
   range?: number;
   version: 1;
@@ -58,6 +61,8 @@ export function applyAxis(def: AbilityDef, axis = axes.get(def.id)): AbilityDef 
   }
   return {
     ...def,
+    ...axis.rules,
+    flows:axis.flows,
     ...(axis.targeting ? { targeting: axis.targeting } : {}),
     ...(axis.range !== undefined ? { range: axis.range } : {}),
     castTime: axis.windup,

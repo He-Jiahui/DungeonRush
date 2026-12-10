@@ -33,5 +33,95 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1.1,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "telegraph": "auto",
+    "tracking": true,
+    "name": "Slag Sweep",
+    "description": "A wide frontal sweep of the slag hammer: 130 physical in a 7 m, 100° cone and a shove.",
+    "icon": "🌋",
+    "school": "physical",
+    "tags": [
+      "melee",
+      "aoe",
+      "cleave"
+    ],
+    "feel": "medium",
+    "sfx": "boss_swing",
+    "cooldown": 4.5
+  },
+  "targeting": "direction",
+  "range": 7,
+  "flows": [
+    {
+      "owner": "boss.dross",
+      "name": "阶段 2 · 炉渣横扫",
+      "trigger": "attack",
+      "steps": [
+        "boss.dross.sweep",
+        "boss.dross.spit",
+        "boss.dross.anvil"
+      ],
+      "window": 5,
+      "phase": 2
+    }
+  ]
 }

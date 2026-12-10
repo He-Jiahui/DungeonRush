@@ -6,5 +6,47 @@
   "visual": {},
   "source": null,
   "events": [],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Mark Aftershock",
+    "description": "The boss leaves a 6.5 m rune where the mark resolved. Leave the circle before it erupts.",
+    "school": "shadow",
+    "cooldown": 0,
+    "tags": [
+      "hazard"
+    ]
+  },
+  "targeting": "ground",
+  "range": 45,
+  "flows": [
+    {
+      "owner": "encounter",
+      "name": "印记余震 · 事件响应",
+      "trigger": "encounter",
+      "steps": [
+        "mech.mark-aftershock"
+      ],
+      "window": 4
+    }
+  ]
 }

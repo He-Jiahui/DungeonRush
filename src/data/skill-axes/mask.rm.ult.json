@@ -71,5 +71,65 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "pulse",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "pulse",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.23,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Spring Returns",
+    "description": "Revive fallen allies and channel healing Blooms around you.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "channel",
+      "group_heal",
+      "revive"
+    ],
+    "cooldown": 90,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "ultimate",
+      "revive"
+    ]
+  },
+  "targeting": "none",
+  "range": 20
 }

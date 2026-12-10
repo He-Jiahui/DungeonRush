@@ -51,5 +51,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Daybloom",
+    "description": "Plant a seed that bursts into healing light.",
+    "school": "holy",
+    "icon": "✦",
+    "hudTags": [
+      "group_heal"
+    ],
+    "cooldown": 12,
+    "cost": 20,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "holy"
+    ]
+  },
+  "targeting": "ground",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "healer.dawnmender",
+      "name": "昼花 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "heal.dm.bloom",
+        "heal.glare"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -51,5 +51,76 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Quickfletch",
+    "description": "Fire a rapid sequence of arrows at reduced movement speed. Costs 20 Tension.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "channel",
+      "single_damage"
+    ],
+    "cooldown": 9,
+    "cost": 20,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ],
+    "moveMult": 0.6
+  },
+  "targeting": "enemy",
+  "range": 26,
+  "flows": [
+    {
+      "owner": "snarewright.farshot",
+      "name": "疾羽 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "snare.fs.quick",
+        "snare.fs.breath"
+      ],
+      "window": 4
+    }
+  ]
 }

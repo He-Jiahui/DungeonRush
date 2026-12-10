@@ -58,5 +58,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Cutting Heel",
+    "icon": "🦵",
+    "school": "physical",
+    "hudTags": [
+      "aoe_damage",
+      "interrupt"
+    ],
+    "description": "Snap kick for 50% power that interrupts casts (4 s lockout) and staggers. Builds 15 Verve.",
+    "cooldown": 12,
+    "gain": 15,
+    "feel": "medium",
+    "tags": [
+      "interrupt",
+      "melee"
+    ]
+  },
+  "targeting": "direction",
+  "range": 3,
+  "flows": [
+    {
+      "owner": "dps.gloamedge",
+      "name": "截击踢 · 打断",
+      "trigger": "interrupt",
+      "steps": [
+        "dps.kick",
+        "dps.cut1"
+      ],
+      "window": 4
+    }
+  ]
 }

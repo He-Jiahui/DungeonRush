@@ -40,5 +40,43 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Light Lattice",
+    "description": "Weave a shield over nearby allies.",
+    "school": "holy",
+    "icon": "✦",
+    "hudTags": [
+      "group_shield"
+    ],
+    "cooldown": 16,
+    "cost": 30,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "holy"
+    ]
+  },
+  "targeting": "none",
+  "range": 12
 }

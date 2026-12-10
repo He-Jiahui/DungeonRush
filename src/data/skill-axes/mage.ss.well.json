@@ -72,5 +72,95 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.4,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Gravity Well",
+    "description": "Pull enemies into a well that slows and damages them. Costs 25 Ink.",
+    "school": "arcane",
+    "icon": "✧",
+    "hudTags": [
+      "aoe_damage",
+      "crowd_control"
+    ],
+    "cooldown": 16,
+    "cost": 25,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "arcane"
+    ]
+  },
+  "targeting": "ground",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "mage.starscribe",
+      "name": "引星坠火",
+      "trigger": "attack",
+      "steps": [
+        "mage.ss.well",
+        "mage.cinderfall",
+        "mage.lodestar"
+      ],
+      "window": 4
+    }
+  ]
 }

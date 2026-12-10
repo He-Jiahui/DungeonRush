@@ -46,5 +46,104 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 1.5,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Ferry Wake",
+    "description": "Bait the floor warnings apart, then leave them clear.",
+    "school": "frost",
+    "feel": "large",
+    "tracking": false,
+    "cooldown": 10,
+    "telegraph": "none",
+    "tags": [
+      "aoe",
+      "ranged"
+    ]
+  },
+  "targeting": "ground",
+  "range": 28,
+  "flows": [
+    {
+      "owner": "boss.keystone.huangquan_ferry",
+      "name": "阶段 2 · 摆渡尾流",
+      "trigger": "attack",
+      "steps": [
+        "boss.keystone.huangquan_ferry.ground",
+        "boss.keystone.huangquan_ferry.signature",
+        "boss.keystone.huangquan_ferry.breaker"
+      ],
+      "window": 6,
+      "phase": 2
+    },
+    {
+      "owner": "boss.keystone.huangquan_ferry",
+      "name": "阶段 3 · 摆渡尾流",
+      "trigger": "attack",
+      "steps": [
+        "boss.keystone.huangquan_ferry.ground",
+        "boss.keystone.huangquan_ferry.signature",
+        "boss.keystone.huangquan_ferry.breaker"
+      ],
+      "window": 6,
+      "phase": 3
+    }
+  ]
 }

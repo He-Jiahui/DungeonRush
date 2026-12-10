@@ -52,5 +52,82 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 2.8,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Hymn of the Deep",
+    "description": "Interruptible. A 2.8 s hymn; if it finishes, every player takes 130 frost and is numbed (35% slower) for 6 s.",
+    "icon": "🎶",
+    "school": "frost",
+    "cooldown": 15,
+    "telegraph": "none",
+    "interruptible": true,
+    "tags": [
+      "signature",
+      "aoe",
+      "interruptible"
+    ],
+    "feel": "large",
+    "sfx": "boss_signature",
+    "pattern": "MP-008"
+  },
+  "targeting": "none",
+  "range": 40
 }

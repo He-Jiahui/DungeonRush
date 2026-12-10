@@ -43,5 +43,63 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "pulse",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "pulse",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.23,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Quiver Empty",
+    "description": "Channel repeated throws into a cone. Costs 25 Keen.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "channel",
+      "aoe_damage"
+    ],
+    "cooldown": 12,
+    "cost": 25,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "direction",
+  "range": 14
 }

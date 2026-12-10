@@ -52,5 +52,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.2833333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Breather Call",
+    "description": "Restore health to nearby allies now and over time.",
+    "hudTags": [
+      "group_heal"
+    ],
+    "cooldown": 24,
+    "cost": 30,
+    "gain": 0,
+    "school": "physical",
+    "tags": [
+      "melee"
+    ],
+    "feel": "medium",
+    "icon": "⚒"
+  },
+  "targeting": "none",
+  "range": 10,
+  "flows": [
+    {
+      "owner": "tank.warcaller",
+      "name": "换气令 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "tank.wc.breather",
+        "tank.wc.check"
+      ],
+      "window": 4
+    }
+  ]
 }

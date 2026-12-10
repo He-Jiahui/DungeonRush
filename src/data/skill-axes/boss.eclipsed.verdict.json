@@ -32,5 +32,95 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1.5,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "telegraph": "auto",
+    "tracking": true,
+    "name": "Silver Verdict",
+    "description": "Drives her blade down on her target: 340 holy in a 2.4 m circle. Mitigate, or dodge at the last moment. Against anyone but a guardian it lands where they stood when the wind-up began.",
+    "icon": "⚔",
+    "school": "holy",
+    "tags": [
+      "melee",
+      "heavy",
+      "tankbuster"
+    ],
+    "feel": "large",
+    "sfx": "boss_slam",
+    "cooldown": 12
+  },
+  "targeting": "enemy",
+  "range": 7,
+  "flows": [
+    {
+      "owner": "boss.eclipsed",
+      "name": "阶段 1 · 银月裁决",
+      "trigger": "attack",
+      "steps": [
+        "boss.eclipsed.verdict",
+        "boss.eclipsed.wax",
+        "boss.eclipsed.crescent"
+      ],
+      "window": 5,
+      "phase": 1
+    }
+  ]
 }

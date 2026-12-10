@@ -53,5 +53,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Pollen Drift",
+    "description": "Heal nearby allies and plant Bloom on them. Costs 25 Resin.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "group_heal"
+    ],
+    "cooldown": 16,
+    "cost": 25,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "nature"
+    ]
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "hollowmask.rainmother",
+      "name": "花粉飘流 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "mask.rm.pollen",
+        "mask.rm.spore"
+      ],
+      "window": 4
+    }
+  ]
 }

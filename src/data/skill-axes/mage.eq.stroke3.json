@@ -56,5 +56,94 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.3333333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Cinder Signature",
+    "description": "Sign the spell in cinders to Ignite the target. Restores 8 Ink.",
+    "school": "fire",
+    "icon": "✧",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 0,
+    "cost": 0,
+    "gain": 8,
+    "feel": "medium",
+    "tags": [
+      "basic",
+      "ranged"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "mage.emberquill",
+      "name": "终结技窗口",
+      "trigger": "attack",
+      "steps": [
+        "mage.eq.stroke3",
+        "mage.eq.ult"
+      ],
+      "window": 4
+    }
+  ]
 }

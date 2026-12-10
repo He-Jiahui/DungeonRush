@@ -71,5 +71,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Cense the Guilty",
+    "description": "Burn and Mark an enemy with the censer.",
+    "school": "holy",
+    "icon": "✦",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 6,
+    "cost": 12,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "holy"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "priest.votary",
+      "name": "焚香问罪 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "priest.vo.cense",
+        "priest.vo.reckon"
+      ],
+      "window": 4
+    }
+  ]
 }

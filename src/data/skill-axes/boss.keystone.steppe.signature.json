@@ -39,5 +39,106 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 2.5,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Stampede Lane",
+    "description": "Leave the charge lane before the cast ends.",
+    "pattern": "MP-021",
+    "feel": "large",
+    "cooldown": 14,
+    "telegraph": "auto",
+    "tracking": false,
+    "interruptible": true,
+    "moveMult": 0,
+    "tags": [
+      "melee",
+      "signature"
+    ]
+  },
+  "targeting": "direction",
+  "range": 12,
+  "flows": [
+    {
+      "owner": "boss.unbridled",
+      "name": "阶段 2 · 踏阵奔袭",
+      "trigger": "attack",
+      "steps": [
+        "boss.keystone.steppe.signature",
+        "boss.unbridled.2",
+        "mech.007"
+      ],
+      "window": 6,
+      "phase": 2
+    },
+    {
+      "owner": "boss.unbridled",
+      "name": "阶段 3 · 踏阵奔袭",
+      "trigger": "attack",
+      "steps": [
+        "boss.keystone.steppe.signature",
+        "boss.unbridled.3",
+        "mech.007"
+      ],
+      "window": 6,
+      "phase": 3
+    }
+  ]
 }

@@ -62,5 +62,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Annul",
+    "description": "Strip a protective effect, strike and silence the enemy. Costs 10 Ink.",
+    "school": "arcane",
+    "icon": "✧",
+    "hudTags": [
+      "single_damage",
+      "silence"
+    ],
+    "cooldown": 14,
+    "cost": 10,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "arcane"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 24,
+  "flows": [
+    {
+      "owner": "mage.starscribe",
+      "name": "注销 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "mage.ss.annul",
+        "mage.lodestar"
+      ],
+      "window": 4
+    }
+  ]
 }

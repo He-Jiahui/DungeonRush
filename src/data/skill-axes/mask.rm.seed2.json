@@ -37,5 +37,84 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.18333333333333332,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.3,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Second Seed",
+    "description": "Throw a seed at the enemy. Restores 3 Resin.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 0,
+    "cost": 0,
+    "gain": 3,
+    "feel": "small",
+    "tags": [
+      "basic",
+      "ranged"
+    ],
+    "comboWindow": 1,
+    "comboNext": "mask.rm.seed3"
+  },
+  "targeting": "enemy",
+  "range": 18
 }

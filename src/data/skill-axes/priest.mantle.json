@@ -53,5 +53,60 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Votive Mantle",
+    "icon": "🧣",
+    "school": "holy",
+    "hudTags": [
+      "shield",
+      "single_heal"
+    ],
+    "description": "Wrap an ally (or the most hurt ally) in a mantle that absorbs 160% power of damage for 10 s; when the mantle fades it heals them for 50% power. 2 charges. Costs 18 Piety.",
+    "cooldown": 10,
+    "charges": 2,
+    "cost": 18,
+    "feel": "small",
+    "tags": [
+      "defensive",
+      "shield",
+      "single-target",
+      "ranged"
+    ]
+  },
+  "targeting": "ally",
+  "range": 25,
+  "flows": [
+    {
+      "owner": "priest.vigilkeeper",
+      "name": "守夜祷告",
+      "trigger": "wounded",
+      "steps": [
+        "priest.mantle",
+        "priest.vk.candle",
+        "priest.prayer"
+      ],
+      "window": 4
+    }
+  ]
 }

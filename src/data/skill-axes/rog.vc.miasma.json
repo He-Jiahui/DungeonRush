@@ -54,5 +54,56 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Miasma Flask",
+    "description": "Lay a cloud that builds Venom and weakens enemy attacks. Costs 20 Tally.",
+    "school": "physical",
+    "icon": "🗡",
+    "hudTags": [
+      "aoe_damage",
+      "crowd_control"
+    ],
+    "cooldown": 14,
+    "cost": 20,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "ground",
+  "range": 12,
+  "flows": [
+    {
+      "owner": "rogue.venomcraft",
+      "name": "瘴气瓶 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "rog.vc.miasma",
+        "rog.vc.septic"
+      ],
+      "window": 4
+    }
+  ]
 }

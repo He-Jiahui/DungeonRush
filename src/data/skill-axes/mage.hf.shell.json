@@ -49,5 +49,58 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Hoar Shell",
+    "description": "Shield yourself and Chill attackers within melee reach. 2 charges.",
+    "school": "arcane",
+    "icon": "✧",
+    "hudTags": [
+      "shield"
+    ],
+    "cooldown": 8,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "dodge"
+    ],
+    "charges": 2,
+    "cancelsWindup": true,
+    "cancelsRecovery": true
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "mage.hoarfrost",
+      "name": "霜壳 · 脱离",
+      "trigger": "escape",
+      "steps": [
+        "mage.hf.shell",
+        "mage.hf.quill1"
+      ],
+      "window": 4
+    }
+  ]
 }

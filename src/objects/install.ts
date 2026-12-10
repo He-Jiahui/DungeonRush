@@ -55,6 +55,7 @@ export function units() {
 export function installObject(o: GameObject) {
   if (o.kind === 'fx') return;
   if (o.kind === 'skill') {
+    if(o.axis.rules)o.axis.rules={...o.axis.rules,name:o.name};
     axes.set(o.id, o.axis);
     const def = applyAxis({ ...structuredClone(getAbility(o.base)), id: o.id, name: o.name }, o.axis);
     if (hasAbility(o.id)) Object.assign(getAbility(o.id), def);

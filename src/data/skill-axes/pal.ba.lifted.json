@@ -46,5 +46,57 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "pulse",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "pulse",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Lifted Shield",
+    "description": "For 3 seconds reduce frontal damage by 60% and protect allies behind you.",
+    "hudTags": [
+      "channel",
+      "damage_reduction",
+      "group_damage_reduction"
+    ],
+    "cooldown": 18,
+    "gain": 0,
+    "school": "holy",
+    "feel": "medium",
+    "icon": "⚒",
+    "tags": [
+      "melee"
+    ],
+    "moveMult": 0.4
+  },
+  "targeting": "direction",
+  "range": 4,
+  "flows": [
+    {
+      "owner": "paladin.bastion",
+      "name": "举盾 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "pal.ba.lifted",
+        "pal.censure"
+      ],
+      "window": 6
+    }
+  ]
 }

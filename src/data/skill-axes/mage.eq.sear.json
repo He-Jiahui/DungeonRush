@@ -58,5 +58,56 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Sear Shut",
+    "description": "Consume Heat to heal over time and remove a harmful effect.",
+    "school": "arcane",
+    "icon": "✧",
+    "hudTags": [
+      "single_heal",
+      "cleanse"
+    ],
+    "cooldown": 25,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "arcane"
+    ]
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "mage.emberquill",
+      "name": "灼合 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "mage.eq.sear",
+        "mage.eq.brand"
+      ],
+      "window": 4
+    }
+  ]
 }

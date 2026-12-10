@@ -33,5 +33,90 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.85,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Parting Shot",
+    "description": "Shoots a bolt that stops at cover.",
+    "pattern": "MP-003",
+    "feel": "medium",
+    "cooldown": 4,
+    "telegraph": "auto",
+    "tracking": false,
+    "interruptible": false,
+    "moveMult": 0.5,
+    "tags": [
+      "ranged"
+    ]
+  },
+  "targeting": "direction",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "mob.steppe.cindershod.bowrider",
+      "name": "回身射击 · 单招周期",
+      "trigger": "attack",
+      "steps": [
+        "e.bowrider.partingshot"
+      ],
+      "window": 4
+    }
+  ]
 }

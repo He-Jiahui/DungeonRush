@@ -61,5 +61,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Snuffing Throw",
+    "description": "Interrupt and silence an enemy at range.",
+    "school": "storm",
+    "icon": "⚡",
+    "hudTags": [
+      "silence",
+      "interrupt"
+    ],
+    "cooldown": 12,
+    "cost": 0,
+    "gain": 15,
+    "feel": "medium",
+    "tags": [
+      "storm"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "dps.knifecaster",
+      "name": "封声投掷 · 打断",
+      "trigger": "interrupt",
+      "steps": [
+        "dps.kc.snuff",
+        "dps.kc.flick1"
+      ],
+      "window": 4
+    }
+  ]
 }

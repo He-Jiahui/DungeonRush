@@ -95,5 +95,88 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.35,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Riftcleave",
+    "icon": "🌋",
+    "school": "physical",
+    "hudTags": [
+      "group_taunt",
+      "aoe_damage"
+    ],
+    "description": "Split the ground in a 12 m line: 240% power, heavy stagger, leaves everything hit Cracked and taunts it for 3 s; the rift keeps grinding for 35% power every 0.5 s for 3 s.",
+    "cooldown": 60,
+    "telegraph": {
+      "kind": "line",
+      "length": 12,
+      "width": 3.5
+    },
+    "feel": "large",
+    "tags": [
+      "ultimate",
+      "aoe",
+      "primer",
+      "taunt"
+    ]
+  },
+  "targeting": "direction",
+  "range": 12
 }

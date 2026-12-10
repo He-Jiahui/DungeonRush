@@ -69,5 +69,77 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Petalfall",
+    "description": "Recover health and plant Blooms on yourself and the nearest ally. 2 charges.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "single_heal"
+    ],
+    "cooldown": 8,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "dodge"
+    ],
+    "charges": 2,
+    "cancelsWindup": true,
+    "cancelsRecovery": true
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "hollowmask.rainmother",
+      "name": "落英 · 脱离",
+      "trigger": "escape",
+      "steps": [
+        "mask.rm.petal",
+        "mask.rm.seed1"
+      ],
+      "window": 4
+    }
+  ]
 }

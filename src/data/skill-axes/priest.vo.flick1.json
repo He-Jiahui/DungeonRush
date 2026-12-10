@@ -37,5 +37,96 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.31666666666666665,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Censer Flick",
+    "description": "Swing the censer to strike at range.",
+    "school": "holy",
+    "icon": "✦",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 0,
+    "cost": 0,
+    "gain": 3,
+    "feel": "medium",
+    "tags": [
+      "basic",
+      "ranged"
+    ],
+    "comboNext": "priest.vo.flick2"
+  },
+  "targeting": "enemy",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "priest.votary",
+      "name": "普攻连段",
+      "trigger": "attack",
+      "steps": [
+        "priest.vo.flick1",
+        "priest.vo.flick2",
+        "priest.vo.flick3"
+      ],
+      "window": 4
+    }
+  ]
 }

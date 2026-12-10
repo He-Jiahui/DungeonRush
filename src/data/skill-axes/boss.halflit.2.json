@@ -85,5 +85,92 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 1.3,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Burning Brand",
+    "description": "Spills burning ground underfoot.",
+    "feel": "large",
+    "cooldown": 2.8,
+    "telegraph": "auto",
+    "tracking": false,
+    "interruptible": false,
+    "moveMult": 0,
+    "tags": [
+      "melee"
+    ]
+  },
+  "targeting": "direction",
+  "range": 7,
+  "flows": [
+    {
+      "owner": "boss.halflit",
+      "name": "阶段 3 · 灼热烙印",
+      "trigger": "attack",
+      "steps": [
+        "boss.halflit.2",
+        "boss.halflit.1",
+        "boss.halflit.signature"
+      ],
+      "window": 6,
+      "phase": 3
+    }
+  ]
 }

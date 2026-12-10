@@ -59,5 +59,111 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 2.1,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Fault Seed",
+    "description": "Shield the marked ally, then leave the second impact.",
+    "school": "nature",
+    "feel": "large",
+    "tracking": false,
+    "cooldown": 9,
+    "telegraph": {
+      "kind": "target"
+    },
+    "tags": [
+      "ranged"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 45,
+  "flows": [
+    {
+      "owner": "boss.keystone.bending-yard",
+      "name": "阶段 1 · 地脉种子",
+      "trigger": "attack",
+      "steps": [
+        "boss.keystone.bending-yard.warrant"
+      ],
+      "window": 5,
+      "phase": 1
+    },
+    {
+      "owner": "boss.keystone.bending-yard",
+      "name": "阶段 2 · 地脉种子",
+      "trigger": "attack",
+      "steps": [
+        "boss.keystone.bending-yard.warrant"
+      ],
+      "window": 5,
+      "phase": 2
+    },
+    {
+      "owner": "boss.keystone.bending-yard",
+      "name": "阶段 3 · 地脉种子",
+      "trigger": "attack",
+      "steps": [
+        "boss.keystone.bending-yard.warrant"
+      ],
+      "window": 5,
+      "phase": 3
+    }
+  ]
 }

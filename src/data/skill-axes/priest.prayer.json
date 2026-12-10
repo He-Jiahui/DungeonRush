@@ -41,5 +41,84 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.8,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Graven Prayer",
+    "icon": "🙏",
+    "school": "holy",
+    "hudTags": [
+      "charge",
+      "single_heal"
+    ],
+    "description": "Pray over the ally you target (or the most hurt ally in range, you included) for 0.8 s, then heal them for 280% power. Costs 30 Piety.",
+    "cooldown": 0,
+    "cost": 30,
+    "moveMult": 0.5,
+    "feel": "medium",
+    "tags": [
+      "heal",
+      "single-target",
+      "ranged"
+    ]
+  },
+  "targeting": "ally",
+  "range": 25
 }

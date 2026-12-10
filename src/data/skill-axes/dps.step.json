@@ -63,5 +63,64 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.18333333333333332,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Gloamstride",
+    "icon": "🌀",
+    "school": "storm",
+    "hudTags": [
+      "mobility",
+      "aoe_damage"
+    ],
+    "description": "Phase 8 m forward through enemies, untouchable on the way, cutting everything along the path for 80% power and Shocking it (storm damage over time, primed for detonation). Costs 20 Verve.",
+    "cooldown": 9,
+    "cost": 20,
+    "feel": "medium",
+    "tags": [
+      "mobility",
+      "primer",
+      "aoe"
+    ]
+  },
+  "targeting": "direction",
+  "range": 8
 }

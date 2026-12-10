@@ -27,5 +27,89 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 2.5,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Updraft",
+    "description": "Calls a strike on marked ground. Interrupt the cast or leave the circle.",
+    "feel": "medium",
+    "cooldown": 4,
+    "telegraph": "auto",
+    "tracking": false,
+    "interruptible": true,
+    "moveMult": 0,
+    "tags": [
+      "ranged"
+    ]
+  },
+  "targeting": "ground",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "mob.crag.elemental.gustcaller",
+      "name": "上升气流 · 单招周期",
+      "trigger": "attack",
+      "steps": [
+        "e.gustcaller.updraft"
+      ],
+      "window": 6
+    }
+  ]
 }

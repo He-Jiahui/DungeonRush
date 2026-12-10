@@ -58,5 +58,55 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Frost Furrow",
+    "description": "Carve a frozen strip that roots each enemy on first crossing. Costs 25 Ink.",
+    "school": "arcane",
+    "icon": "✧",
+    "hudTags": [
+      "crowd_control"
+    ],
+    "cooldown": 18,
+    "cost": 25,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "arcane"
+    ]
+  },
+  "targeting": "ground",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "mage.hoarfrost",
+      "name": "霜沟 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "mage.hf.furrow",
+        "mage.hf.break"
+      ],
+      "window": 4
+    }
+  ]
 }

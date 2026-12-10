@@ -62,5 +62,56 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Dead Air",
+    "description": "Interrupt on landing and silence enemies inside the hush.",
+    "school": "holy",
+    "icon": "✦",
+    "hudTags": [
+      "silence",
+      "interrupt"
+    ],
+    "cooldown": 14,
+    "cost": 0,
+    "gain": 8,
+    "feel": "medium",
+    "tags": [
+      "holy"
+    ]
+  },
+  "targeting": "ground",
+  "range": 18,
+  "flows": [
+    {
+      "owner": "priest.dirgecaller",
+      "name": "死寂 · 打断",
+      "trigger": "interrupt",
+      "steps": [
+        "priest.dc.deadair",
+        "priest.dc.note1"
+      ],
+      "window": 4
+    }
+  ]
 }

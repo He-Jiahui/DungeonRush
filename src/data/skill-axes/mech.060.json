@@ -24,5 +24,69 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "pattern": "MP-060",
+    "name": "Counted Circle",
+    "description": "A ground circle needs a set number of members inside when it lands (pips show the count), or the whole party is hit.",
+    "telegraph": {
+      "kind": "circle",
+      "radius": 3,
+      "at": "aim"
+    },
+    "cooldown": 12,
+    "interruptible": false
+  },
+  "targeting": "ground",
+  "range": 18,
+  "flows": [
+    {
+      "owner": "encounter",
+      "name": "Counted Circle · 事件响应",
+      "trigger": "encounter",
+      "steps": [
+        "mech.060"
+      ],
+      "window": 5
+    }
+  ]
 }

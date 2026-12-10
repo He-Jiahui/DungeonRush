@@ -82,5 +82,95 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.2833333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.31666666666666665,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Call Gnawling",
+    "icon": "👹",
+    "school": "fire",
+    "hudTags": [
+      "aoe_damage",
+      "summon"
+    ],
+    "description": "Hurl a brimstone seed at an enemy up to 24 m away. It always lands: 25% power, and a Gnawling latches onto that enemy for 8 s, biting everything within 2.5 m of it every second for 12% power and Igniting it (primed). If its host dies, the Gnawling leaps to the nearest enemy in the fight. Costs 25 Kindling.",
+    "cooldown": 12,
+    "cost": 25,
+    "feel": "medium",
+    "tags": [
+      "summon",
+      "primer",
+      "ranged"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 24,
+  "flows": [
+    {
+      "owner": "ashbinder.fiendleash",
+      "name": "召唤啃噬魔 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "ash.gnawling",
+        "ash.cinderheart"
+      ],
+      "window": 4
+    }
+  ]
 }

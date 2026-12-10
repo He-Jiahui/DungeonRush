@@ -39,5 +39,96 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.35,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Kiln Shot",
+    "description": "Fire a hot shot from the kiln. Restores 4 Kindling.",
+    "school": "fire",
+    "icon": "♨",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 0,
+    "cost": 0,
+    "gain": 4,
+    "feel": "medium",
+    "tags": [
+      "basic",
+      "ranged"
+    ],
+    "comboNext": "ash.kb.shot2"
+  },
+  "targeting": "enemy",
+  "range": 24,
+  "flows": [
+    {
+      "owner": "ashbinder.kilnburst",
+      "name": "普攻连段",
+      "trigger": "attack",
+      "steps": [
+        "ash.kb.shot1",
+        "ash.kb.shot2",
+        "ash.kb.shot3"
+      ],
+      "window": 4
+    }
+  ]
 }

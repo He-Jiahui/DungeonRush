@@ -25,5 +25,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "telegraph": "none",
+    "name": "Moonbeam Procession",
+    "description": "A beam of moonlight crosses the nave band by band, each 3.2 m band shown 1.2 s before it burns for 120 arcane. It does not stop: step back through it once the band in front of you has passed.",
+    "icon": "☄",
+    "school": "arcane",
+    "tags": [
+      "ranged",
+      "aoe",
+      "sweep"
+    ],
+    "feel": "medium",
+    "sfx": "boss_wave",
+    "cooldown": 18
+  },
+  "targeting": "none",
+  "range": 40,
+  "flows": [
+    {
+      "owner": "boss.eclipsed",
+      "name": "阶段 1 · 月光巡行",
+      "trigger": "attack",
+      "steps": [
+        "boss.eclipsed.procession",
+        "boss.eclipsed.litany",
+        "mech.005"
+      ],
+      "window": 7,
+      "phase": 1
+    }
+  ]
 }

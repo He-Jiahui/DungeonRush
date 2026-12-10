@@ -46,5 +46,94 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.13333333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.31666666666666665,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Live Notch",
+    "description": "Finish the chain by Shocking the target. Restores 10 Static.",
+    "school": "storm",
+    "icon": "ϟ",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 0,
+    "cost": 0,
+    "gain": 10,
+    "feel": "medium",
+    "tags": [
+      "basic",
+      "melee"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 3,
+  "flows": [
+    {
+      "owner": "galecarver.groundwire",
+      "name": "终结技窗口",
+      "trigger": "attack",
+      "steps": [
+        "gale.gw.strike3",
+        "gale.gw.ult"
+      ],
+      "window": 4
+    }
+  ]
 }

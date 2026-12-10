@@ -82,5 +82,97 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.18333333333333332,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Writ of Summons",
+    "icon": "⚒️",
+    "school": "holy",
+    "hudTags": [
+      "taunt",
+      "single_damage"
+    ],
+    "description": "Hurl the hammer up to 18 m: 40% power with five times the threat, taunts the enemy hit for 4 s, and detonates a primed target for another 60% power (refunds 8 Fervor). Builds 8 Fervor.",
+    "cooldown": 8,
+    "gain": 8,
+    "feel": "medium",
+    "tags": [
+      "ranged",
+      "taunt",
+      "threat",
+      "detonator"
+    ]
+  },
+  "targeting": "direction",
+  "range": 18,
+  "flows": [
+    {
+      "owner": "paladin.bastion",
+      "name": "立誓迎击",
+      "trigger": "attack",
+      "steps": [
+        "pal.writ",
+        "pal.toll1",
+        "pal.censure"
+      ],
+      "window": 4
+    }
+  ]
 }

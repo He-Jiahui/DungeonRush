@@ -38,5 +38,69 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 1.1,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "pattern": "MP-098",
+    "name": "Shroud Web",
+    "description": "A field that slows by 40% for 5 s and deals no damage.",
+    "telegraph": {
+      "kind": "circle",
+      "radius": 3,
+      "at": "aim"
+    },
+    "cooldown": 12,
+    "interruptible": false
+  },
+  "targeting": "ground",
+  "range": 18,
+  "flows": [
+    {
+      "owner": "encounter",
+      "name": "Shroud Web · 事件响应",
+      "trigger": "encounter",
+      "steps": [
+        "mech.098"
+      ],
+      "window": 4
+    }
+  ]
 }

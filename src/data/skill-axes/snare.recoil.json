@@ -70,5 +70,78 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Recoil Shot",
+    "icon": "↩️",
+    "school": "physical",
+    "hudTags": [
+      "mobility",
+      "single_damage",
+      "interrupt"
+    ],
+    "description": "Instantly snap an arrow along a 26 m line: interrupts every cast it crosses (4 s lockout) and hits the first enemy for 40% power, while the recoil throws you 5 m back. Builds 10 Tension.",
+    "cooldown": 12,
+    "gain": 10,
+    "feel": "medium",
+    "tags": [
+      "interrupt",
+      "ranged",
+      "mobility",
+      "escape"
+    ]
+  },
+  "targeting": "direction",
+  "range": 26,
+  "flows": [
+    {
+      "owner": "snarewright.gripline",
+      "name": "后跃射 · 打断",
+      "trigger": "interrupt",
+      "steps": [
+        "snare.recoil",
+        "snare.shot1"
+      ],
+      "window": 4
+    }
+  ]
 }

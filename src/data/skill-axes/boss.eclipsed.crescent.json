@@ -33,5 +33,95 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "telegraph": "auto",
+    "tracking": true,
+    "name": "Crescent Cleave",
+    "description": "A silver crescent from her blade: 150 holy in an 8 m, 140° cone, knocking back.",
+    "icon": "☽",
+    "school": "holy",
+    "tags": [
+      "melee",
+      "aoe",
+      "cleave"
+    ],
+    "feel": "medium",
+    "sfx": "boss_swing",
+    "cooldown": 4.5
+  },
+  "targeting": "direction",
+  "range": 8,
+  "flows": [
+    {
+      "owner": "boss.eclipsed",
+      "name": "阶段 2 · 弦月劈斩",
+      "trigger": "attack",
+      "steps": [
+        "boss.eclipsed.crescent",
+        "boss.eclipsed.verdict",
+        "boss.eclipsed.wax"
+      ],
+      "window": 5,
+      "phase": 2
+    }
+  ]
 }

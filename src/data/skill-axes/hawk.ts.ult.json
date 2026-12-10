@@ -87,5 +87,65 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Stoop and Strike",
+    "description": "Dive with the hawk, stun the target and ready both Stride bonuses.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "mobility",
+      "aoe_damage",
+      "crowd_control"
+    ],
+    "cooldown": 60,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "ultimate",
+      "burst"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 16
 }

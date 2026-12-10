@@ -46,5 +46,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Long Wick",
+    "description": "Strike the target and add several Smoulder stacks. Costs 12 Kindling.",
+    "school": "fire",
+    "icon": "♨",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 6,
+    "cost": 12,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "fire"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 24,
+  "flows": [
+    {
+      "owner": "ashbinder.slowburn",
+      "name": "点芯蓄火",
+      "trigger": "attack",
+      "steps": [
+        "ash.sb.wick",
+        "ash.sb.bank",
+        "ash.sb.stoke"
+      ],
+      "window": 4
+    }
+  ]
 }

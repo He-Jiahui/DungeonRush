@@ -28,5 +28,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.9,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "telegraph": "none",
+    "name": "Still Ripples",
+    "description": "The water erupts outward in three bands around her (0–4 m, 4–8 m, 8–12 m), 0.6 s apart: 130 frost per band.",
+    "icon": "◌",
+    "school": "frost",
+    "tags": [
+      "aoe",
+      "ring"
+    ],
+    "feel": "medium",
+    "sfx": "boss_ripple",
+    "cooldown": 14
+  },
+  "targeting": "none",
+  "range": 40,
+  "flows": [
+    {
+      "owner": "boss.ysolde",
+      "name": "阶段 3 · 静水涟漪",
+      "trigger": "attack",
+      "steps": [
+        "boss.ysolde.ripple",
+        "boss.ysolde.lash",
+        "boss.ysolde.crush"
+      ],
+      "window": 5,
+      "phase": 3
+    }
+  ]
 }

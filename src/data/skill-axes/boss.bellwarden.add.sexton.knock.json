@@ -30,5 +30,88 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.7,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "telegraph": "auto",
+    "tracking": true,
+    "name": "Handbell Knock",
+    "description": "A swing of a heavy handbell: 40 physical in a 2.8 m cone.",
+    "school": "physical",
+    "tags": [
+      "melee"
+    ],
+    "feel": "small",
+    "cooldown": 1.8
+  },
+  "targeting": "direction",
+  "range": 2.6,
+  "flows": [
+    {
+      "owner": "boss.bellwarden.add.sexton",
+      "name": "手铃敲击 · 单招周期",
+      "trigger": "attack",
+      "steps": [
+        "boss.bellwarden.add.sexton.knock"
+      ],
+      "window": 4
+    }
+  ]
 }

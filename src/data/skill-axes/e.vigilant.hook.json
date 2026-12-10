@@ -42,5 +42,91 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.9,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Gaff and Drag",
+    "description": "Lunges the halberd's hook down a narrow lane and drags whoever it catches back to the guard.",
+    "school": "physical",
+    "cooldown": 10,
+    "tracking": false,
+    "tags": [
+      "melee",
+      "heavy"
+    ],
+    "sfx": "enemy_heavy",
+    "feel": "medium"
+  },
+  "targeting": "enemy",
+  "range": 6,
+  "flows": [
+    {
+      "owner": "mob.moon.vigilant",
+      "name": "钩戟回拖 · 衔接",
+      "trigger": "attack",
+      "steps": [
+        "e.vigilant.hook",
+        "e.vigilant.jab",
+        "e.vigilant.sweep"
+      ],
+      "window": 4
+    }
+  ]
 }

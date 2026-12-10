@@ -38,5 +38,94 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Rail Run",
+    "description": "Rushes up to 10 m to its target and slams a 2.6 m circle on arrival.",
+    "school": "physical",
+    "feel": "medium",
+    "cooldown": 7,
+    "telegraph": {
+      "kind": "line",
+      "length": 10,
+      "width": 5.2
+    },
+    "tags": [
+      "melee",
+      "mobility"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 10,
+  "flows": [
+    {
+      "owner": "mob.src.golden-line.brakeforeman",
+      "name": "沿轨冲撞 · 衔接",
+      "trigger": "attack",
+      "steps": [
+        "e.src.golden-line.railrun",
+        "e.src.golden-line.brakebar",
+        "e.src.golden-line.steamwhistle"
+      ],
+      "window": 4
+    }
+  ]
 }

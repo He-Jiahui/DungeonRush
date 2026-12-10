@@ -44,5 +44,58 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Shieldstep",
+    "icon": "💨",
+    "school": "physical",
+    "hudTags": [
+      "damage_reduction",
+      "mobility"
+    ],
+    "description": "Step 4.5 m behind the shield in your move direction, untouchable while moving, and gain a stack of Ringing Guard. 2 charges.",
+    "cooldown": 6,
+    "charges": 2,
+    "cancelsRecovery": true,
+    "cancelsWindup": true,
+    "feel": "small",
+    "tags": [
+      "dodge",
+      "mobility"
+    ]
+  },
+  "targeting": "direction",
+  "range": 4.5,
+  "flows": [
+    {
+      "owner": "paladin.bastion",
+      "name": "盾步 · 脱离",
+      "trigger": "escape",
+      "steps": [
+        "pal.step",
+        "pal.toll1"
+      ],
+      "window": 4
+    }
+  ]
 }

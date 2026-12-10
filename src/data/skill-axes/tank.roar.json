@@ -65,5 +65,96 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.1,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.3,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Iron Bellow",
+    "icon": "📯",
+    "school": "physical",
+    "hudTags": [
+      "damage_reduction",
+      "group_taunt",
+      "aoe_damage"
+    ],
+    "description": "War cry that taunts every enemy within 9 m for 4 s, deals 25% power with triple threat and grants you Braced (+10% armor, 6 s). Builds 15 Grit.",
+    "cooldown": 12,
+    "gain": 15,
+    "feel": "medium",
+    "tags": [
+      "taunt",
+      "aoe",
+      "threat"
+    ]
+  },
+  "targeting": "none",
+  "range": 9,
+  "flows": [
+    {
+      "owner": "tank.bulwark",
+      "name": "钢铁战吼 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "tank.roar",
+        "tank.slam"
+      ],
+      "window": 4
+    }
+  ]
 }

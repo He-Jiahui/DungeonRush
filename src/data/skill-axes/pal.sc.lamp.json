@@ -33,5 +33,55 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Lamp of the Oath",
+    "description": "For 12 seconds repeat 30% of your effective healing to others on this ally.",
+    "hudTags": [
+      "single_heal"
+    ],
+    "cooldown": 20,
+    "cost": 15,
+    "school": "holy",
+    "feel": "medium",
+    "icon": "⚒",
+    "tags": [
+      "melee"
+    ]
+  },
+  "targeting": "ally",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "paladin.sanctum",
+      "name": "灯下急救",
+      "trigger": "wounded",
+      "steps": [
+        "pal.sc.lamp",
+        "pal.sc.touch",
+        "pal.sc.mend1"
+      ],
+      "window": 4
+    }
+  ]
 }

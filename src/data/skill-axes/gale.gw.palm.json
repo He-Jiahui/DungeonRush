@@ -61,5 +61,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Thunderpalm",
+    "description": "Interrupt and stun with a thunderous palm strike. Restores 12 Static.",
+    "school": "storm",
+    "icon": "ϟ",
+    "hudTags": [
+      "crowd_control",
+      "interrupt"
+    ],
+    "cooldown": 12,
+    "cost": 0,
+    "gain": 12,
+    "feel": "medium",
+    "tags": [
+      "storm"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 3,
+  "flows": [
+    {
+      "owner": "galecarver.groundwire",
+      "name": "雷掌 · 打断",
+      "trigger": "interrupt",
+      "steps": [
+        "gale.gw.palm",
+        "gale.gw.strike1"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -53,6 +53,11 @@ export function validateAxis(
     }
     throw Error('缺少必要字段');
   }
+  for(const flow of a.flows??[]){
+    if(!flow.name.trim()||!flow.owner.trim()||flow.steps[0]!==a.id||flow.window<=0||flow.window>120||flow.steps.length>32||flow.phase!==undefined&&(!Number.isInteger(flow.phase)||flow.phase<1))throw Error(`连招 ${flow.name} 的起手、阶段或窗口无效`);
+    for(const id of flow.steps)if(!axes.has(id)&&!others?.ids.has(id))throw Error(`连招 ${flow.name} 找不到技能 ${id}`);
+  }
+  if(a.rules&&(a.rules.cooldown<0||(a.rules.cost??0)<0||(a.rules.charges??1)<1))throw Error('技能冷却、消耗或充能无效');
   if (a.windup < 0 || a.recovery < 0 || (a.channel && (a.channel.interval <= 0 || a.channel.duration <= 0)))
     throw Error('前后摇或引导间隔无效');
   if (a.source && !spells.has(a.source.family + '/' + a.source.key)) throw Error('完整法术素材不存在');

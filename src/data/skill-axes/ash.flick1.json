@@ -52,5 +52,97 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Cinder Flick",
+    "icon": "🔸",
+    "school": "fire",
+    "hudTags": [
+      "single_damage"
+    ],
+    "description": "Flick a live cinder at up to 24 m for 25% power. Restores 3 Kindling.",
+    "cooldown": 0,
+    "gain": 3,
+    "moveMult": 0.7,
+    "comboWindow": 1,
+    "comboNext": "ash.flick2",
+    "feel": "small",
+    "tags": [
+      "basic",
+      "ranged"
+    ]
+  },
+  "targeting": "direction",
+  "range": 24,
+  "flows": [
+    {
+      "owner": "ashbinder.fiendleash",
+      "name": "普攻连段",
+      "trigger": "attack",
+      "steps": [
+        "ash.flick1",
+        "ash.flick2",
+        "ash.flick3"
+      ],
+      "window": 4
+    }
+  ]
 }

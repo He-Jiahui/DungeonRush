@@ -87,5 +87,90 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.35,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.3333333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Cinderfall",
+    "icon": "☄️",
+    "school": "fire",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "description": "Mark a 5 m star-rune up to 22 m away; 1.5 s later a burning star lands on it for 200% power, shattering Chilled enemies for another 100% power and Igniting everything it hits (primed). Costs 35 Ink.",
+    "cooldown": 16,
+    "cost": 35,
+    "telegraph": {
+      "kind": "circle",
+      "radius": 5,
+      "at": "aim"
+    },
+    "feel": "large",
+    "tags": [
+      "ranged",
+      "aoe",
+      "ground",
+      "delayed",
+      "primer",
+      "detonator"
+    ]
+  },
+  "targeting": "ground",
+  "range": 22
 }

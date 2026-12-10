@@ -63,5 +63,89 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.4,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Gleaming Ground",
+    "icon": "⭕",
+    "school": "holy",
+    "hudTags": [
+      "aoe_damage",
+      "group_heal"
+    ],
+    "description": "Lay a 4.5 m circle of gleaming light at the aim point for 6 s: allies inside heal 32% power and enemies inside take 12% power every second. Costs 30 Glow.",
+    "cooldown": 14,
+    "cost": 30,
+    "telegraph": {
+      "kind": "circle",
+      "radius": 4.5,
+      "at": "aim"
+    },
+    "feel": "small",
+    "tags": [
+      "heal",
+      "aoe",
+      "ground",
+      "zone"
+    ]
+  },
+  "targeting": "ground",
+  "range": 20
 }

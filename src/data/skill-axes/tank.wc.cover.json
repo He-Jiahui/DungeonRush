@@ -42,5 +42,57 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.2833333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Cover Them",
+    "description": "Dash to an ally, shield both of you and taunt the enemies attacking them.",
+    "hudTags": [
+      "mobility",
+      "shield",
+      "taunt"
+    ],
+    "cooldown": 15,
+    "cost": 0,
+    "gain": 0,
+    "school": "physical",
+    "tags": [
+      "melee"
+    ],
+    "feel": "medium",
+    "icon": "⚒"
+  },
+  "targeting": "ally",
+  "range": 14,
+  "flows": [
+    {
+      "owner": "tank.warcaller",
+      "name": "掩护同袍 · 救援",
+      "trigger": "wounded",
+      "steps": [
+        "tank.wc.cover",
+        "tank.wc.strike1"
+      ],
+      "window": 4
+    }
+  ]
 }

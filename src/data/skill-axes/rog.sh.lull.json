@@ -62,7 +62,7 @@
                     "shape": {
                       "kind": "target"
                     },
-                    "duration": 3.0,
+                    "duration": 3,
                     "baseSnapshot": true
                   }
                 ],
@@ -96,7 +96,7 @@
                     "shape": {
                       "kind": "target"
                     },
-                    "duration": 2.0,
+                    "duration": 2,
                     "baseSnapshot": true
                   }
                 ],
@@ -118,5 +118,55 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Lullaby Tap",
+    "description": "Stun until the target takes damage. Shroud extends the stun.",
+    "school": "physical",
+    "icon": "🗡",
+    "hudTags": [
+      "crowd_control"
+    ],
+    "cooldown": 20,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 3,
+  "flows": [
+    {
+      "owner": "rogue.smokehand",
+      "name": "催眠轻击 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "rog.sh.lull",
+        "rog.sh.arrival"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -33,5 +33,55 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Mirror Script",
+    "description": "Repeat the next spell with a wind-up at reduced power.",
+    "school": "arcane",
+    "icon": "✧",
+    "hudTags": [
+      "empower"
+    ],
+    "cooldown": 20,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "arcane"
+    ]
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "mage.starscribe",
+      "name": "镜像字 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "mage.ss.mirror",
+        "mage.lodestar"
+      ],
+      "window": 4
+    }
+  ]
 }

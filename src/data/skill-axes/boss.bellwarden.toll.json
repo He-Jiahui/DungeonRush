@@ -27,5 +27,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.9,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "telegraph": "none",
+    "name": "Tolling Rings",
+    "description": "The toll rolls outward in 3 m rings with silent rings between them: 120 arcane in each rung ring after 1.4 s. Once cracked, a second toll rings the silent rings as the first fades: step through into the ring that just rang.",
+    "icon": "◎",
+    "school": "arcane",
+    "tags": [
+      "aoe",
+      "ring"
+    ],
+    "feel": "medium",
+    "sfx": "boss_ripple",
+    "cooldown": 13
+  },
+  "targeting": "none",
+  "range": 40,
+  "flows": [
+    {
+      "owner": "boss.bellwarden",
+      "name": "阶段 2 · 震鸣环",
+      "trigger": "attack",
+      "steps": [
+        "boss.bellwarden.toll",
+        "boss.bellwarden.knell",
+        "mech.005"
+      ],
+      "window": 7,
+      "phase": 2
+    }
+  ]
 }

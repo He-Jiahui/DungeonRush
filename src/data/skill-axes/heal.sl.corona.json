@@ -33,5 +33,56 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Corona",
+    "description": "Strengthen your damage and let your darts heal an injured ally.",
+    "school": "holy",
+    "icon": "✦",
+    "hudTags": [
+      "single_heal",
+      "empower"
+    ],
+    "cooldown": 20,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "holy"
+    ]
+  },
+  "targeting": "none",
+  "range": 15,
+  "flows": [
+    {
+      "owner": "healer.sunlancer",
+      "name": "日冕 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "heal.sl.corona",
+        "heal.sl.zenith"
+      ],
+      "window": 4
+    }
+  ]
 }

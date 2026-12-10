@@ -86,5 +86,64 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "pulse",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "pulse",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.23,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Requiem",
+    "description": "Drain health over several pulses. Full Verses extend the drain to nearby enemies.",
+    "school": "shadow",
+    "icon": "✦",
+    "hudTags": [
+      "channel",
+      "single_damage"
+    ],
+    "cooldown": 7,
+    "cost": 30,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "heavy",
+      "ranged"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 20
 }

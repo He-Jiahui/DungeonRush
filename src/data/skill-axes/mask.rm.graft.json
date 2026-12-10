@@ -59,5 +59,95 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.5,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Graft",
+    "description": "Heal an ally and consume their Bloom for extra healing. Costs 20 Resin.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "charge",
+      "single_heal"
+    ],
+    "cooldown": 0,
+    "cost": 20,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "nature"
+    ]
+  },
+  "targeting": "ally",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "hollowmask.rainmother",
+      "name": "播种催生",
+      "trigger": "attack",
+      "steps": [
+        "mask.rm.graft",
+        "mask.rm.garden",
+        "mask.rm.spore"
+      ],
+      "window": 4
+    }
+  ]
 }

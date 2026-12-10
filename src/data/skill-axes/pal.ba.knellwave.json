@@ -47,5 +47,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Knellwave",
+    "description": "Deal 40% power within 6 metres with triple threat; gain one Ringing Guard per hit.",
+    "hudTags": [
+      "damage_reduction",
+      "aoe_damage"
+    ],
+    "cooldown": 10,
+    "gain": 8,
+    "school": "holy",
+    "feel": "medium",
+    "icon": "⚒",
+    "tags": [
+      "melee"
+    ]
+  },
+  "targeting": "none",
+  "range": 6,
+  "flows": [
+    {
+      "owner": "paladin.bastion",
+      "name": "鸣盾波 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "pal.ba.knellwave",
+        "pal.censure"
+      ],
+      "window": 4
+    }
+  ]
 }

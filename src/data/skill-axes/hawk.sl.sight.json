@@ -33,5 +33,56 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Shared Sight",
+    "description": "Improve your critical chance and hasten your hawk’s rakes.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "empower"
+    ],
+    "cooldown": 20,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "hawkreeve.skyleash",
+      "name": "鹰隼合击",
+      "trigger": "attack",
+      "steps": [
+        "hawk.sl.sight",
+        "hawk.sl.harry",
+        "hawk.sl.stoop"
+      ],
+      "window": 4
+    }
+  ]
 }

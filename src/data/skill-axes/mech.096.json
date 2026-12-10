@@ -27,5 +27,69 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 1.05,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "pattern": "MP-096",
+    "name": "Cast Net",
+    "description": "A 2.2 m circle roots whoever is inside for 1.5 s after a 1.0 s mark.",
+    "telegraph": {
+      "kind": "circle",
+      "radius": 2.2,
+      "at": "aim"
+    },
+    "cooldown": 12,
+    "interruptible": false
+  },
+  "targeting": "ground",
+  "range": 18,
+  "flows": [
+    {
+      "owner": "encounter",
+      "name": "Cast Net · 事件响应",
+      "trigger": "encounter",
+      "steps": [
+        "mech.096"
+      ],
+      "window": 4
+    }
+  ]
 }

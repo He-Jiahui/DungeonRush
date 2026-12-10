@@ -56,5 +56,68 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Plague Ledger",
+    "description": "Shatter vials around the landing point, fully poison enemies and accelerate your Venom ticks.",
+    "school": "physical",
+    "icon": "🗡",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "cooldown": 60,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "ultimate",
+      "aoe"
+    ],
+    "telegraph": {
+      "kind": "circle",
+      "radius": 8,
+      "at": "aim"
+    }
+  },
+  "targeting": "ground",
+  "range": 16
 }

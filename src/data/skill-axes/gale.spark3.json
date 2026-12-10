@@ -52,5 +52,96 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.26666666666666666,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.31666666666666665,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Thunderlash",
+    "icon": "🌩️",
+    "school": "storm",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "description": "Finisher: lash a 20 m line of lightning that strikes the first 2 enemies on it at once for 50% power each, Shocking them (primed). Restores 8 Static.",
+    "cooldown": 0,
+    "gain": 8,
+    "moveMult": 0.5,
+    "feel": "medium",
+    "tags": [
+      "basic",
+      "ranged",
+      "finisher",
+      "primer"
+    ]
+  },
+  "targeting": "direction",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "galecarver.thunderhead",
+      "name": "终结技窗口",
+      "trigger": "defend",
+      "steps": [
+        "gale.spark3",
+        "gale.ult"
+      ],
+      "window": 4
+    }
+  ]
 }

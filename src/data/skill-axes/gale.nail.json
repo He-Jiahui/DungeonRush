@@ -77,5 +77,92 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.6,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.3333333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Stormnail",
+    "icon": "🔩",
+    "school": "storm",
+    "hudTags": [
+      "charge",
+      "aoe_damage"
+    ],
+    "description": "Charge for 0.6 s while the strike point follows your target, then nail a bolt from the sky into a 2.5 m circle up to 24 m away: 160% power, and each primed enemy in it is detonated for another 120% power and refunds 15 Static. Costs 30 Static.",
+    "cooldown": 7,
+    "cost": 30,
+    "moveMult": 0.35,
+    "tracking": true,
+    "telegraph": {
+      "kind": "circle",
+      "radius": 2.5,
+      "at": "aim"
+    },
+    "feel": "large",
+    "tags": [
+      "heavy",
+      "ranged",
+      "detonator",
+      "charged",
+      "ground"
+    ]
+  },
+  "targeting": "ground",
+  "range": 24
 }

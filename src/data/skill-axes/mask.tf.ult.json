@@ -45,5 +45,44 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Red Moon Hunt",
+    "description": "Fill Frenzy and leap with your claws under the red moon.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "mobility",
+      "empower"
+    ],
+    "cooldown": 60,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "ultimate"
+    ]
+  },
+  "targeting": "none",
+  "range": 8
 }

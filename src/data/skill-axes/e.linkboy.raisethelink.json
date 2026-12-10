@@ -8,5 +8,70 @@
   },
   "source": null,
   "events": [],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 2.5,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Raise the Link",
+    "description": "Interrupt the call before it reaches the watch.",
+    "feel": "medium",
+    "cooldown": 4,
+    "telegraph": "auto",
+    "tracking": false,
+    "interruptible": true,
+    "moveMult": 0,
+    "tags": [
+      "ranged"
+    ]
+  },
+  "targeting": "direction",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "mob.town.watch.linkboy",
+      "name": "高举火炬 · 单招周期",
+      "trigger": "attack",
+      "steps": [
+        "e.linkboy.raisethelink"
+      ],
+      "window": 6
+    }
+  ]
 }

@@ -66,5 +66,76 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Tripwire",
+    "description": "Lay a trap that stuns and Cracks the first group to cross it. Builds 10 Tally.",
+    "school": "physical",
+    "icon": "🗡",
+    "hudTags": [
+      "aoe_damage",
+      "crowd_control"
+    ],
+    "cooldown": 12,
+    "cost": 0,
+    "gain": 10,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "ground",
+  "range": 10,
+  "flows": [
+    {
+      "owner": "rogue.smokehand",
+      "name": "布绊突袭",
+      "trigger": "attack",
+      "steps": [
+        "rog.sh.trip",
+        "rog.sh.coin",
+        "rog.sh.arrival"
+      ],
+      "window": 4
+    }
+  ]
 }

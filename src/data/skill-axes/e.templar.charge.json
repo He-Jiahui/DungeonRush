@@ -57,5 +57,93 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1.1,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Oathbound Charge",
+    "description": "Levels the shield and charges 10 m down a marked lane, bowling over everyone in it, then stands winded (30% more damage taken) for 3 s.",
+    "school": "physical",
+    "cooldown": 10,
+    "tracking": false,
+    "tags": [
+      "melee",
+      "heavy",
+      "mobility"
+    ],
+    "sfx": "enemy_leap",
+    "feel": "large",
+    "pattern": "MP-021"
+  },
+  "targeting": "enemy",
+  "range": 10,
+  "flows": [
+    {
+      "owner": "mob.moon.templar",
+      "name": "誓约冲锋 · 衔接",
+      "trigger": "attack",
+      "steps": [
+        "e.templar.charge",
+        "e.templar.blow",
+        "e.templar.arc"
+      ],
+      "window": 5
+    }
+  ]
 }

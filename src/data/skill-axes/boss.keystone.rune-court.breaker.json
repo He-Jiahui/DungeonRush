@@ -29,5 +29,92 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1.35,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Sealbreaker",
+    "description": "Heavy blow on the threat holder. Face it away and use mitigation.",
+    "school": "arcane",
+    "feel": "large",
+    "tracking": true,
+    "cooldown": 5.2,
+    "telegraph": "auto",
+    "tags": [
+      "melee",
+      "tankbuster"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 7,
+  "flows": [
+    {
+      "owner": "boss.keystone.rune-court",
+      "name": "阶段 1 · 碎印掌",
+      "trigger": "attack",
+      "steps": [
+        "boss.keystone.rune-court.breaker",
+        "boss.keystone.rune-court.signature",
+        "boss.keystone.rune-court.ground"
+      ],
+      "window": 6,
+      "phase": 1
+    }
+  ]
 }

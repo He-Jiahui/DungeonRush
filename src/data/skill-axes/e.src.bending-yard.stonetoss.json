@@ -39,5 +39,76 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 1,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Stone Toss",
+    "description": "Lobs a charge that bursts in a 1.8 m circle where it lands.",
+    "school": "nature",
+    "feel": "medium",
+    "cooldown": 7,
+    "tags": [
+      "ranged",
+      "aoe"
+    ]
+  },
+  "targeting": "ground",
+  "range": 15
 }

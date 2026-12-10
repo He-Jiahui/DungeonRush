@@ -37,5 +37,58 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Glimmer Hop",
+    "icon": "💫",
+    "school": "arcane",
+    "hudTags": [
+      "mobility"
+    ],
+    "description": "Flash 7 m in your move direction, untouchable in transit. 2 charges.",
+    "cooldown": 6,
+    "charges": 2,
+    "cancelsRecovery": true,
+    "cancelsWindup": true,
+    "feel": "small",
+    "tags": [
+      "dodge",
+      "mobility",
+      "blink"
+    ]
+  },
+  "targeting": "direction",
+  "range": 7,
+  "flows": [
+    {
+      "owner": "healer.dawnmender",
+      "name": "微光跃迁 · 脱离",
+      "trigger": "escape",
+      "steps": [
+        "heal.blink",
+        "heal.dart1"
+      ],
+      "window": 4
+    }
+  ]
 }

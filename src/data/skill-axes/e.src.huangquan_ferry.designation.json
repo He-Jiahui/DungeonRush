@@ -38,5 +38,89 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1.85,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Collect the Fare",
+    "description": "Marks one ally of the tank. Interrupt or cleanse before the elite answers.",
+    "school": "frost",
+    "feel": "medium",
+    "cooldown": 9,
+    "telegraph": "none",
+    "interruptible": true,
+    "tags": [
+      "ranged",
+      "designation"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "mob.src.huangquan_ferry.tollkeeper",
+      "name": "索取渡资 · 单招周期",
+      "trigger": "attack",
+      "steps": [
+        "e.src.huangquan_ferry.designation"
+      ],
+      "window": 5
+    }
+  ]
 }

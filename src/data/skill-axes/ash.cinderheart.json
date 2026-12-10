@@ -73,5 +73,98 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.6,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Cinderheart",
+    "icon": "❤️‍🔥",
+    "school": "fire",
+    "hudTags": [
+      "charge",
+      "single_damage"
+    ],
+    "description": "Charge for 0.6 s, then hurl a brimstone heart out to 26 m that follows your target: 160% power, and a primed enemy is detonated for another 120% power and refunds 15 Kindling. Costs 30 Kindling.",
+    "cooldown": 7,
+    "cost": 30,
+    "moveMult": 0.35,
+    "tracking": true,
+    "telegraph": "auto",
+    "feel": "large",
+    "tags": [
+      "heavy",
+      "ranged",
+      "detonator",
+      "charged"
+    ]
+  },
+  "targeting": "direction",
+  "range": 26,
+  "flows": [
+    {
+      "owner": "ashbinder.fiendleash",
+      "name": "烬心 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "ash.cinderheart"
+      ],
+      "window": 4
+    }
+  ]
 }

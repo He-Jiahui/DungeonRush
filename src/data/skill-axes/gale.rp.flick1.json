@@ -37,5 +37,96 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.16666666666666666,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.2833333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Dew Flick",
+    "description": "Flick a drop of rain at a distant foe. Restores 3 Static.",
+    "school": "nature",
+    "icon": "ϟ",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 0,
+    "cost": 0,
+    "gain": 3,
+    "feel": "medium",
+    "tags": [
+      "basic",
+      "ranged"
+    ],
+    "comboNext": "gale.rp.flick2"
+  },
+  "targeting": "enemy",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "galecarver.rainpost",
+      "name": "普攻连段",
+      "trigger": "attack",
+      "steps": [
+        "gale.rp.flick1",
+        "gale.rp.flick2",
+        "gale.rp.flick3"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -52,5 +52,58 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.2833333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Plant Standard",
+    "description": "A banner strengthens nearby allies, reduces incoming damage and builds threat.",
+    "hudTags": [
+      "group_damage_reduction",
+      "summon",
+      "empower"
+    ],
+    "cooldown": 20,
+    "cost": 25,
+    "gain": 0,
+    "school": "physical",
+    "tags": [
+      "melee"
+    ],
+    "feel": "medium",
+    "icon": "⚒"
+  },
+  "targeting": "ground",
+  "range": 10,
+  "flows": [
+    {
+      "owner": "tank.warcaller",
+      "name": "战旗推进",
+      "trigger": "attack",
+      "steps": [
+        "tank.wc.standard",
+        "tank.wc.wedge",
+        "tank.wc.check"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -56,5 +56,44 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Soot Bank",
+    "description": "Lay a cloud that slows enemies and builds Smoulder. Costs 22 Kindling.",
+    "school": "fire",
+    "icon": "♨",
+    "hudTags": [
+      "aoe_damage",
+      "crowd_control"
+    ],
+    "cooldown": 14,
+    "cost": 22,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "fire"
+    ]
+  },
+  "targeting": "ground",
+  "range": 22
 }

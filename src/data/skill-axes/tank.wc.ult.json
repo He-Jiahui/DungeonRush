@@ -50,5 +50,45 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.2833333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Hold Fast!",
+    "description": "Protect allies against damage and knockback, taunt enemies, and fill Grit.",
+    "hudTags": [
+      "group_damage_reduction",
+      "group_taunt"
+    ],
+    "cooldown": 75,
+    "cost": 0,
+    "gain": 100,
+    "school": "physical",
+    "tags": [
+      "ultimate",
+      "defensive"
+    ],
+    "feel": "medium",
+    "icon": "⚒"
+  },
+  "targeting": "none",
+  "range": 12
 }

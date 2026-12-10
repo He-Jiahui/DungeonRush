@@ -84,5 +84,45 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Lights Out",
+    "description": "Fill Tally and raise smoke that silences and marks foes while protecting allies. Builds 100 Tally.",
+    "school": "physical",
+    "icon": "🗡",
+    "hudTags": [
+      "group_damage_reduction",
+      "silence"
+    ],
+    "cooldown": 75,
+    "cost": 0,
+    "gain": 100,
+    "feel": "medium",
+    "tags": [
+      "ultimate",
+      "defensive"
+    ]
+  },
+  "targeting": "none",
+  "range": 8
 }

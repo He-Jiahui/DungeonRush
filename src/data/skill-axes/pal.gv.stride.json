@@ -45,5 +45,57 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Zealous Stride",
+    "description": "Dash 6 metres; your next basic builds double Fervor.",
+    "hudTags": [
+      "mobility"
+    ],
+    "cooldown": 6,
+    "gain": 0,
+    "school": "holy",
+    "feel": "medium",
+    "icon": "⚒",
+    "tags": [
+      "dodge"
+    ],
+    "charges": 2,
+    "cancelsRecovery": true,
+    "cancelsWindup": true
+  },
+  "targeting": "direction",
+  "range": 6,
+  "flows": [
+    {
+      "owner": "paladin.gavel",
+      "name": "狂热步 · 脱离",
+      "trigger": "escape",
+      "steps": [
+        "pal.gv.stride",
+        "pal.gv.stroke1"
+      ],
+      "window": 4
+    }
+  ]
 }

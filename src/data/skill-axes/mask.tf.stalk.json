@@ -42,5 +42,55 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Stalk",
+    "description": "Move faster, shed threat and ready a critical bite.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "empower"
+    ],
+    "cooldown": 18,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "nature"
+    ]
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "hollowmask.thornfang",
+      "name": "潜猎 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "mask.tf.stalk",
+        "mask.tf.snap"
+      ],
+      "window": 4
+    }
+  ]
 }

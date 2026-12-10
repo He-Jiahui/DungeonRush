@@ -53,5 +53,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "pulse",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "pulse",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.23,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Litany of Hours",
+    "description": "Channel pulses of healing that extend Tended on the ally.",
+    "school": "holy",
+    "icon": "✦",
+    "hudTags": [
+      "channel",
+      "single_heal"
+    ],
+    "cooldown": 10,
+    "cost": 20,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "holy"
+    ]
+  },
+  "targeting": "ally",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "priest.vigilkeeper",
+      "name": "时辰连祷 · 救援",
+      "trigger": "wounded",
+      "steps": [
+        "priest.vk.hours",
+        "priest.prayer"
+      ],
+      "window": 6
+    }
+  ]
 }

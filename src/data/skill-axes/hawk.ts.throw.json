@@ -83,5 +83,64 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Parting Throw",
+    "description": "Spring back and throw a hatchet that detonates primers. Costs 20 Keen.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "mobility",
+      "single_damage"
+    ],
+    "cooldown": 5,
+    "cost": 20,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "heavy",
+      "far"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 18
 }

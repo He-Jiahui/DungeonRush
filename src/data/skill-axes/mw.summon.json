@@ -25,5 +25,67 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.3,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Summon Allies",
+    "description": "Calls reinforcements to marked positions.",
+    "cooldown": 12,
+    "interruptible": true,
+    "tags": [
+      "gather"
+    ],
+    "pattern": "MP-041"
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "encounter",
+      "name": "召集盟友 · 事件响应",
+      "trigger": "encounter",
+      "steps": [
+        "mw.summon"
+      ],
+      "window": 5
+    }
+  ]
 }

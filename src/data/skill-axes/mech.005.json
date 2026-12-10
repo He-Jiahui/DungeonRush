@@ -30,5 +30,170 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 2.5,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "pattern": "MP-005",
+    "name": "Weak Link",
+    "description": "Marks the lowest-health member; the mark bursts on them alone after 2.5 s, harder the lower they are. Heal or shield them above half.",
+    "telegraph": "none",
+    "cooldown": 9,
+    "interruptible": false,
+    "school": "shadow",
+    "feel": "large",
+    "tags": [
+      "ranged"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 45,
+  "flows": [
+    {
+      "owner": "boss.cinderhorn",
+      "name": "阶段 2 · 弱者印记",
+      "trigger": "attack",
+      "steps": [
+        "mech.005"
+      ],
+      "window": 5,
+      "phase": 2
+    },
+    {
+      "owner": "boss.unbridled",
+      "name": "阶段 1 · 弱者印记",
+      "trigger": "attack",
+      "steps": [
+        "mech.005"
+      ],
+      "window": 5,
+      "phase": 1
+    },
+    {
+      "owner": "boss.unbridled",
+      "name": "阶段 3 · 弱者印记",
+      "trigger": "attack",
+      "steps": [
+        "mech.005"
+      ],
+      "window": 5,
+      "phase": 3
+    },
+    {
+      "owner": "boss.wickless",
+      "name": "阶段 2 · 弱者印记",
+      "trigger": "attack",
+      "steps": [
+        "mech.005"
+      ],
+      "window": 5,
+      "phase": 2
+    },
+    {
+      "owner": "boss.burgrave",
+      "name": "阶段 1 · 弱者印记",
+      "trigger": "attack",
+      "steps": [
+        "mech.005"
+      ],
+      "window": 5,
+      "phase": 1
+    },
+    {
+      "owner": "boss.burgrave",
+      "name": "阶段 3 · 弱者印记",
+      "trigger": "attack",
+      "steps": [
+        "mech.005"
+      ],
+      "window": 5,
+      "phase": 3
+    },
+    {
+      "owner": "boss.hosteller",
+      "name": "阶段 2 · 弱者印记",
+      "trigger": "attack",
+      "steps": [
+        "mech.005"
+      ],
+      "window": 5,
+      "phase": 2
+    },
+    {
+      "owner": "boss.halflit",
+      "name": "阶段 1 · 弱者印记",
+      "trigger": "attack",
+      "steps": [
+        "mech.005"
+      ],
+      "window": 5,
+      "phase": 1
+    },
+    {
+      "owner": "boss.halflit",
+      "name": "阶段 3 · 弱者印记",
+      "trigger": "attack",
+      "steps": [
+        "mech.005"
+      ],
+      "window": 5,
+      "phase": 3
+    }
+  ]
 }

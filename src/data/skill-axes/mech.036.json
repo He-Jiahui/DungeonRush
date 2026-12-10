@@ -26,5 +26,65 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.6,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "pattern": "MP-036",
+    "name": "Facing Guard",
+    "description": "Takes far less from the front. Flank it, or stagger it to break the stance.",
+    "telegraph": "none",
+    "cooldown": 12,
+    "interruptible": false
+  },
+  "targeting": "none",
+  "range": 18,
+  "flows": [
+    {
+      "owner": "encounter",
+      "name": "Facing Guard · 事件响应",
+      "trigger": "encounter",
+      "steps": [
+        "mech.036"
+      ],
+      "window": 4
+    }
+  ]
 }

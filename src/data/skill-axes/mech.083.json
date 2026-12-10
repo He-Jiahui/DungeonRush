@@ -48,5 +48,84 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1.8,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "pulse",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "pulse",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.23,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "pattern": "MP-083",
+    "name": "Wearing Chorus",
+    "description": "Each party-wide pulse leaves a stack (10% damage taken, 12 s). End the source before the stacks pile up.",
+    "telegraph": "none",
+    "cooldown": 12,
+    "interruptible": true
+  },
+  "targeting": "enemy",
+  "range": 18,
+  "flows": [
+    {
+      "owner": "encounter",
+      "name": "Wearing Chorus · 事件响应",
+      "trigger": "encounter",
+      "steps": [
+        "mech.083"
+      ],
+      "window": 8
+    }
+  ]
 }

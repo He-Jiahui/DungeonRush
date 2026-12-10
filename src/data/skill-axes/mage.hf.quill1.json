@@ -37,5 +37,109 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.16666666666666666,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.31666666666666665,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Rime Quill",
+    "description": "Send a frozen quill into the target. Restores 3 Ink.",
+    "school": "frost",
+    "icon": "✧",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 0,
+    "cost": 0,
+    "gain": 3,
+    "feel": "medium",
+    "tags": [
+      "basic",
+      "ranged"
+    ],
+    "comboNext": "mage.hf.quill2"
+  },
+  "targeting": "enemy",
+  "range": 24,
+  "flows": [
+    {
+      "owner": "mage.hoarfrost",
+      "name": "霜印 · 冰牢 · 碎霜",
+      "trigger": "attack",
+      "steps": [
+        "mage.hf.quill1",
+        "mage.hf.quill2",
+        "mage.hf.quill3",
+        "mage.hf.freeze",
+        "mage.hf.break"
+      ],
+      "window": 4
+    },
+    {
+      "owner": "mage.hoarfrost",
+      "name": "普攻连段",
+      "trigger": "attack",
+      "steps": [
+        "mage.hf.quill1",
+        "mage.hf.quill2",
+        "mage.hf.quill3"
+      ],
+      "window": 4
+    }
+  ]
 }

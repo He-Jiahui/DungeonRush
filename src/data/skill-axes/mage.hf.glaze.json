@@ -49,5 +49,55 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Glaze",
+    "description": "Shield an ally. When the shield ends it Chills nearby enemies. Costs 15 Ink.",
+    "school": "arcane",
+    "icon": "✧",
+    "hudTags": [
+      "shield"
+    ],
+    "cooldown": 16,
+    "cost": 15,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "arcane"
+    ]
+  },
+  "targeting": "ally",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "mage.hoarfrost",
+      "name": "冰釉 · 救援",
+      "trigger": "wounded",
+      "steps": [
+        "mage.hf.glaze",
+        "mage.hf.quill1"
+      ],
+      "window": 4
+    }
+  ]
 }

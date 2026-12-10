@@ -60,5 +60,95 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.11666666666666667,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Stump Drop",
+    "description": "Sweep enemies with a wooden fist. Restores 12 Resin.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "cooldown": 0,
+    "cost": 0,
+    "gain": 12,
+    "feel": "large",
+    "tags": [
+      "basic",
+      "melee"
+    ],
+    "comboWindow": 1
+  },
+  "targeting": "direction",
+  "range": 3,
+  "flows": [
+    {
+      "owner": "hollowmask.stonehide",
+      "name": "终结技窗口",
+      "trigger": "defend",
+      "steps": [
+        "mask.sh.fist3",
+        "mask.sh.ult"
+      ],
+      "window": 4
+    }
+  ]
 }

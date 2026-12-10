@@ -43,5 +43,44 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Windless Moment",
+    "description": "Make arrows home and pierce. Held Breath casts faster and its first use is free.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "single_damage",
+      "empower"
+    ],
+    "cooldown": 60,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "ultimate"
+    ]
+  },
+  "targeting": "none",
+  "range": 0
 }

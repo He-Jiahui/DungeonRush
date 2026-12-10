@@ -100,5 +100,63 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Sic",
+    "description": "Lash an enemy up to 24 m away for 60% power, pin it for 1.5 s and mark it as Prey for 6 s. Every fiend you have bound goes for it at once, and fiends bite Prey 30% harder. With an empty leash, an Emberling answers first. Restores 10 Kindling.",
+    "school": "fire",
+    "icon": "♨",
+    "hudTags": [
+      "single_damage",
+      "crowd_control"
+    ],
+    "cooldown": 8,
+    "cost": 0,
+    "gain": 10,
+    "feel": "medium",
+    "tags": [
+      "fire"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 24
 }

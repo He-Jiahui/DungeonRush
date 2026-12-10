@@ -10,5 +10,49 @@
   },
   "source": null,
   "events": [],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Encroaching Fire",
+    "description": "In the last phase the forge floor burns inward: 60 fire per second outside the shrinking safe circle.",
+    "icon": "⭕",
+    "school": "fire",
+    "cooldown": 0,
+    "telegraph": "none",
+    "tags": [
+      "hazard"
+    ]
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "boss.vharn",
+      "name": "场地机制 · 步步逼近",
+      "trigger": "encounter",
+      "steps": [
+        "boss.vharn.ring"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -55,5 +55,65 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Sporeburst",
+    "description": "Burst spores around an enemy to interrupt and slow the pack. Restores 10 Resin.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "aoe_damage",
+      "crowd_control",
+      "interrupt"
+    ],
+    "cooldown": 9,
+    "cost": 0,
+    "gain": 10,
+    "feel": "medium",
+    "tags": [
+      "heavy",
+      "interrupt"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 20
 }

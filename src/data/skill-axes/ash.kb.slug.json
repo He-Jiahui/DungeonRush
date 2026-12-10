@@ -48,5 +48,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Slag Slug",
+    "description": "Strike instantly and Ignite the target. Costs 20 Kindling.",
+    "school": "fire",
+    "icon": "♨",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 8,
+    "cost": 20,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "fire"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 24,
+  "flows": [
+    {
+      "owner": "ashbinder.kilnburst",
+      "name": "熔渣弹 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "ash.kb.slug",
+        "ash.kb.crucible"
+      ],
+      "window": 4
+    }
+  ]
 }

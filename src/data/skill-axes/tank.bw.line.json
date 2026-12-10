@@ -49,5 +49,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.3333333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Shield Line",
+    "description": "Raise a line ahead that reduces damage to allies standing inside.",
+    "hudTags": [
+      "group_damage_reduction"
+    ],
+    "cooldown": 22,
+    "cost": 25,
+    "gain": 0,
+    "school": "physical",
+    "tags": [
+      "melee"
+    ],
+    "feel": "medium",
+    "icon": "⚒"
+  },
+  "targeting": "direction",
+  "range": 6,
+  "flows": [
+    {
+      "owner": "tank.bulwark",
+      "name": "盾墙阵线 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "tank.bw.line",
+        "tank.slam"
+      ],
+      "window": 4
+    }
+  ]
 }

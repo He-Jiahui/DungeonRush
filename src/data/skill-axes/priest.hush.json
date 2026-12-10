@@ -68,5 +68,97 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.13333333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Word of Stillness",
+    "icon": "🤫",
+    "school": "holy",
+    "hudTags": [
+      "single_damage",
+      "silence",
+      "interrupt"
+    ],
+    "description": "Speak a word that flies 20 m: 45% power, interrupts casts (3 s lockout), silences for 2.5 s and Marks the target (takes 8% more damage, primed for detonation). Restores 6 Piety.",
+    "cooldown": 10,
+    "gain": 6,
+    "feel": "medium",
+    "tags": [
+      "heavy",
+      "ranged",
+      "interrupt",
+      "primer"
+    ]
+  },
+  "targeting": "direction",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "priest.vigilkeeper",
+      "name": "止息圣言 · 打断",
+      "trigger": "interrupt",
+      "steps": [
+        "priest.hush",
+        "priest.psalm1"
+      ],
+      "window": 4
+    }
+  ]
 }

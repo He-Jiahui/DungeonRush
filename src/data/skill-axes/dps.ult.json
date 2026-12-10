@@ -87,5 +87,85 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.18333333333333332,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "pulse",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "pulse",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.23,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Gloaming Frenzy",
+    "icon": "🌑",
+    "school": "shadow",
+    "hudTags": [
+      "channel",
+      "aoe_damage"
+    ],
+    "description": "Detonate every primer in front of you for 120% power each, gain Gloaming Frenzy (+20% crit, +10% damage [×] for 6 s), then carve the dark for 1.5 s: 6 slashes of 60% power in a wide arc.",
+    "cooldown": 60,
+    "moveMult": 0.5,
+    "feel": "large",
+    "tags": [
+      "ultimate",
+      "burst",
+      "detonator",
+      "aoe",
+      "melee"
+    ]
+  },
+  "targeting": "direction",
+  "range": 4.5
 }

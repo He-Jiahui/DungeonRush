@@ -51,5 +51,56 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Shieldmate",
+    "description": "Shield an ally and take part of their incoming damage.",
+    "hudTags": [
+      "damage_reduction",
+      "shield"
+    ],
+    "cooldown": 14,
+    "cost": 15,
+    "gain": 0,
+    "school": "physical",
+    "tags": [
+      "melee"
+    ],
+    "feel": "medium",
+    "icon": "⚒"
+  },
+  "targeting": "ally",
+  "range": 12,
+  "flows": [
+    {
+      "owner": "tank.bulwark",
+      "name": "并肩执盾 · 救援",
+      "trigger": "wounded",
+      "steps": [
+        "tank.bw.mate",
+        "tank.bash1"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -52,5 +52,84 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Fletch Shot",
+    "icon": "🏹",
+    "school": "physical",
+    "hudTags": [
+      "single_damage"
+    ],
+    "description": "A second, quicker-nocked arrow at up to 26 m for 26% power. Builds 4 Tension.",
+    "cooldown": 0,
+    "gain": 4,
+    "moveMult": 0.75,
+    "comboWindow": 1,
+    "comboNext": "snare.shot3",
+    "feel": "small",
+    "tags": [
+      "basic",
+      "ranged"
+    ]
+  },
+  "targeting": "direction",
+  "range": 26
 }

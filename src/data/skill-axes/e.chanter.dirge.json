@@ -33,5 +33,93 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "pulse",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "pulse",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.23,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Drowning Dirge",
+    "description": "An interruptible lament: every few heartbeats a pulse of cold dread washes over the whole party.",
+    "school": "shadow",
+    "cooldown": 14,
+    "interruptible": true,
+    "telegraph": "none",
+    "tags": [
+      "signature",
+      "aoe",
+      "channel"
+    ],
+    "sfx": "enemy_chant",
+    "pattern": "MP-006"
+  },
+  "targeting": "none",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "mob.tide.chanter",
+      "name": "溺亡挽歌 · 衔接",
+      "trigger": "attack",
+      "steps": [
+        "e.chanter.dirge",
+        "e.chanter.veil",
+        "e.chanter.hex"
+      ],
+      "window": 7
+    }
+  ]
 }

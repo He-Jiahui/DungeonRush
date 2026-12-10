@@ -89,5 +89,86 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "pulse",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "pulse",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Call In Every Debt",
+    "icon": "🩸",
+    "school": "physical",
+    "hudTags": [
+      "channel",
+      "aoe_damage"
+    ],
+    "description": "Detonate every primer in a 3.5 m arc for 100% power each and fill your Tally, then cut loose for 1.8 s: 9 strikes of 36% power in the arc, each adding a Venom stack.",
+    "cooldown": 60,
+    "moveMult": 0.5,
+    "tracking": true,
+    "feel": "large",
+    "tags": [
+      "ultimate",
+      "burst",
+      "melee",
+      "aoe",
+      "detonator"
+    ]
+  },
+  "targeting": "direction",
+  "range": 3.5
 }

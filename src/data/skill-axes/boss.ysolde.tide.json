@@ -26,5 +26,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "telegraph": "none",
+    "name": "Tidewall",
+    "description": "A wall of water crosses the room band by band, each band shown 1.2 s before it breaks: 120 frost. Find the gap.",
+    "icon": "🌊",
+    "school": "frost",
+    "tags": [
+      "aoe",
+      "sweep"
+    ],
+    "feel": "medium",
+    "sfx": "boss_wave",
+    "cooldown": 18
+  },
+  "targeting": "none",
+  "range": 40,
+  "flows": [
+    {
+      "owner": "boss.ysolde",
+      "name": "阶段 3 · 潮墙",
+      "trigger": "attack",
+      "steps": [
+        "boss.ysolde.tide",
+        "boss.ysolde.hymn",
+        "mech.005"
+      ],
+      "window": 6,
+      "phase": 3
+    }
+  ]
 }

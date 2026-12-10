@@ -69,5 +69,77 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Mire Stomp",
+    "description": "Drag enemies in, taunt them and build extra threat. Restores 15 Resin.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "group_taunt",
+      "aoe_damage",
+      "crowd_control"
+    ],
+    "cooldown": 12,
+    "cost": 0,
+    "gain": 15,
+    "feel": "medium",
+    "tags": [
+      "nature"
+    ]
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "hollowmask.stonehide",
+      "name": "泥沼冲阵",
+      "trigger": "attack",
+      "steps": [
+        "mask.sh.mire",
+        "mask.sh.rush",
+        "mask.sh.buck"
+      ],
+      "window": 4
+    }
+  ]
 }

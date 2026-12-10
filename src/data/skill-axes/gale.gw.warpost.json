@@ -78,5 +78,77 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Warpost",
+    "description": "Carve a post that empowers allies and pulses damage into enemies. Costs 20 Static.",
+    "school": "storm",
+    "icon": "ϟ",
+    "hudTags": [
+      "aoe_damage",
+      "summon",
+      "empower"
+    ],
+    "cooldown": 18,
+    "cost": 20,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "storm"
+    ]
+  },
+  "targeting": "ground",
+  "range": 10,
+  "flows": [
+    {
+      "owner": "galecarver.groundwire",
+      "name": "地桩导流",
+      "trigger": "attack",
+      "steps": [
+        "gale.gw.warpost",
+        "gale.gw.lash",
+        "gale.gw.ground"
+      ],
+      "window": 4
+    }
+  ]
 }

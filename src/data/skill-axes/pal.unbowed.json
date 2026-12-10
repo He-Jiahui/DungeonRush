@@ -51,5 +51,76 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Unbowed",
+    "icon": "🛡️",
+    "school": "holy",
+    "hudTags": [
+      "damage_reduction",
+      "single_heal"
+    ],
+    "description": "Brace behind the shield: take 50% less damage and gain 150 poise for 5 s, and heal 8% of your max health. Costs 25 Fervor.",
+    "cooldown": 18,
+    "cost": 25,
+    "feel": "medium",
+    "tags": [
+      "defensive",
+      "buff",
+      "heal"
+    ]
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "paladin.bastion",
+      "name": "不屈 · 救援",
+      "trigger": "wounded",
+      "steps": [
+        "pal.unbowed",
+        "pal.ba.interpose"
+      ],
+      "window": 4
+    }
+  ]
 }

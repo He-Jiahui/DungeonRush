@@ -33,5 +33,63 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.4,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.2833333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Hillfall",
+    "description": "Leap into the pack, Crack enemies and strengthen your basic attacks.",
+    "hudTags": [
+      "mobility",
+      "aoe_damage"
+    ],
+    "cooldown": 60,
+    "cost": 0,
+    "gain": 0,
+    "school": "physical",
+    "tags": [
+      "ultimate"
+    ],
+    "feel": "medium",
+    "icon": "⚒"
+  },
+  "targeting": "ground",
+  "range": 12
 }

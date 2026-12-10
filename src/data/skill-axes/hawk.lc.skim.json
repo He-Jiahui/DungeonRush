@@ -49,5 +49,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Skimming Javelin",
+    "description": "Skim the ground to strike and Crack enemies along a line. Costs 20 Keen.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "cooldown": 9,
+    "cost": 20,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "direction",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "hawkreeve.longcast",
+      "name": "掠地标枪 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "hawk.lc.skim",
+        "hawk.lc.skyfall"
+      ],
+      "window": 4
+    }
+  ]
 }

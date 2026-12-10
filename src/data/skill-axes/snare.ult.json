@@ -57,5 +57,88 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.35,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Thousandfletch",
+    "icon": "🌧️",
+    "school": "physical",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "description": "Loose a sky-full of arrows at a point up to 24 m away: after 0.4 s they rain on a 5.5 m circle every 0.25 s for 3 s, each volley dealing 21% power to everything inside.",
+    "cooldown": 60,
+    "telegraph": {
+      "kind": "circle",
+      "radius": 5.5,
+      "at": "aim"
+    },
+    "feel": "large",
+    "tags": [
+      "ultimate",
+      "burst",
+      "aoe",
+      "ranged",
+      "ground"
+    ]
+  },
+  "targeting": "ground",
+  "range": 24
 }

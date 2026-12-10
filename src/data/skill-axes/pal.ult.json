@@ -100,5 +100,89 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Last Rampart",
+    "icon": "🏰",
+    "school": "holy",
+    "hudTags": [
+      "group_shield",
+      "group_taunt",
+      "aoe_damage"
+    ],
+    "description": "Plant your oath: you are untouchable for 2.5 s and heal 20% of your max health, allies within 10 m (you included) gain a shield worth 12% of your max health for 8 s, and enemies within 10 m take 80% power and are taunted for 4 s.",
+    "cooldown": 75,
+    "telegraph": {
+      "kind": "circle",
+      "radius": 10
+    },
+    "feel": "large",
+    "tags": [
+      "ultimate",
+      "defensive",
+      "taunt",
+      "aoe",
+      "party"
+    ]
+  },
+  "targeting": "none",
+  "range": 10
 }

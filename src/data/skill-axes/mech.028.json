@@ -45,5 +45,88 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "pattern": "MP-028",
+    "name": "Shove Cone",
+    "description": "A cone that pushes 3-4 m for light damage. Keep open floor behind you, not pools or idle packs.",
+    "telegraph": {
+      "kind": "cone",
+      "range": 6,
+      "arcDeg": 90
+    },
+    "cooldown": 12,
+    "interruptible": false
+  },
+  "targeting": "enemy",
+  "range": 18,
+  "flows": [
+    {
+      "owner": "encounter",
+      "name": "Shove Cone · 事件响应",
+      "trigger": "encounter",
+      "steps": [
+        "mech.028"
+      ],
+      "window": 4
+    }
+  ]
 }

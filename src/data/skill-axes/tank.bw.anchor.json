@@ -34,5 +34,55 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.2833333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Anchor Stance",
+    "description": "Brace in place, gain poise and slow enemies that strike you.",
+    "hudTags": [
+      "damage_reduction"
+    ],
+    "cooldown": 20,
+    "cost": 20,
+    "gain": 0,
+    "school": "physical",
+    "tags": [
+      "melee"
+    ],
+    "feel": "medium",
+    "icon": "⚒"
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "tank.bulwark",
+      "name": "锚定架势 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "tank.bw.anchor",
+        "tank.slam"
+      ],
+      "window": 4
+    }
+  ]
 }

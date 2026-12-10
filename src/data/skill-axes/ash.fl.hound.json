@@ -65,5 +65,76 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Bind Coalhound",
+    "description": "Bind a Coalhound to your heel for 30 s. It runs down the enemy you attack and bites it and every enemy within 2 m of it each second for 18.3% power, Igniting them (primed). With nothing to hunt it returns to your heel. Casting again rebinds it for a full 30 s. Costs 30 Kindling.",
+    "school": "fire",
+    "icon": "♨",
+    "hudTags": [
+      "single_damage",
+      "summon"
+    ],
+    "cooldown": 30,
+    "cost": 30,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "fire"
+    ]
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "ashbinder.fiendleash",
+      "name": "召犬烙印驱咬",
+      "trigger": "attack",
+      "steps": [
+        "ash.fl.hound",
+        "ash.brand",
+        "ash.fl.sic"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -61,5 +61,77 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Thornlunge",
+    "description": "Leap to an enemy, wound it and pin it in place.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "mobility",
+      "single_damage",
+      "crowd_control"
+    ],
+    "cooldown": 9,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "nature"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 12,
+  "flows": [
+    {
+      "owner": "hollowmask.thornfang",
+      "name": "扑杀撕裂",
+      "trigger": "attack",
+      "steps": [
+        "mask.tf.lunge",
+        "mask.tf.rend",
+        "mask.tf.snap"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -12,5 +12,68 @@
   },
   "source": null,
   "events": [],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 1.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Point",
+    "description": "Indicate the next pull to the party.",
+    "cooldown": 0,
+    "telegraph": {
+      "kind": "line",
+      "length": 15,
+      "width": 0.6
+    },
+    "moveMult": 1
+  },
+  "targeting": "ground",
+  "range": 30,
+  "flows": [
+    {
+      "owner": "party-guide",
+      "name": "Point · 事件响应",
+      "trigger": "encounter",
+      "steps": [
+        "ai.point.boss"
+      ],
+      "window": 4
+    }
+  ]
 }

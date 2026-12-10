@@ -88,5 +88,103 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.31666666666666665,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.31666666666666665,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Blastcask Snare",
+    "icon": "🛢️",
+    "school": "fire",
+    "hudTags": [
+      "aoe_damage",
+      "crowd_control"
+    ],
+    "description": "Roll a powder cask up to 24 m. It arms after 0.6 s and waits up to 20 s; the first enemy to step within 4 m sets it off: Marked enemies inside are detonated for 90% power, then everything inside takes 130% power, is knocked back and Ignited (primed). Costs 30 Tension.",
+    "cooldown": 14,
+    "cost": 30,
+    "telegraph": {
+      "kind": "circle",
+      "radius": 4,
+      "at": "aim"
+    },
+    "feel": "large",
+    "tags": [
+      "trap",
+      "ground",
+      "aoe",
+      "detonator",
+      "primer",
+      "ranged"
+    ]
+  },
+  "targeting": "ground",
+  "range": 24,
+  "flows": [
+    {
+      "owner": "snarewright.gripline",
+      "name": "爆桶陷阱 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "snare.cask",
+        "snare.longdraw"
+      ],
+      "window": 4
+    }
+  ]
 }

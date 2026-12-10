@@ -43,5 +43,55 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Second Shadow",
+    "description": "Dash through danger and enter Shroud on arrival.",
+    "school": "physical",
+    "icon": "🗡",
+    "hudTags": [
+      "mobility"
+    ],
+    "cooldown": 14,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "direction",
+  "range": 9,
+  "flows": [
+    {
+      "owner": "rogue.smokehand",
+      "name": "第二道影 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "rog.sh.second",
+        "rog.sh.arrival"
+      ],
+      "window": 4
+    }
+  ]
 }

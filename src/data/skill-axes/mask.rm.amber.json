@@ -50,5 +50,56 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Amber Coat",
+    "description": "Shield the ally and soften incoming damage. Costs 15 Resin.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "damage_reduction",
+      "shield"
+    ],
+    "cooldown": 14,
+    "cost": 15,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "nature"
+    ]
+  },
+  "targeting": "ally",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "hollowmask.rainmother",
+      "name": "琥珀外衣 · 救援",
+      "trigger": "wounded",
+      "steps": [
+        "mask.rm.amber",
+        "mask.rm.graft"
+      ],
+      "window": 4
+    }
+  ]
 }

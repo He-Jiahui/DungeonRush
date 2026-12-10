@@ -26,5 +26,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.6,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "telegraph": "none",
+    "name": "Grave Bell",
+    "description": "Two players are tolled: after 4.5 s each releases 110 frost to everyone within 3.5 m. Spread out.",
+    "icon": "🔔",
+    "school": "frost",
+    "tags": [
+      "aoe",
+      "spread"
+    ],
+    "feel": "medium",
+    "sfx": "boss_mark",
+    "cooldown": 14
+  },
+  "targeting": "none",
+  "range": 40,
+  "flows": [
+    {
+      "owner": "boss.abbot",
+      "name": "阶段 2 · 丧钟",
+      "trigger": "attack",
+      "steps": [
+        "boss.abbot.bell",
+        "boss.abbot.undertow",
+        "boss.abbot.censer"
+      ],
+      "window": 5,
+      "phase": 2
+    }
+  ]
 }

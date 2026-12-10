@@ -64,5 +64,78 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Close the Gap",
+    "description": "Dash to the target and slow it for a follow-up throw.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "mobility",
+      "single_damage",
+      "crowd_control"
+    ],
+    "cooldown": 9,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "near",
+      "mobility"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 14,
+  "flows": [
+    {
+      "owner": "hawkreeve.talonstep",
+      "name": "近袭召鹰",
+      "trigger": "attack",
+      "steps": [
+        "hawk.ts.close",
+        "hawk.ts.signal",
+        "hawk.ts.throw"
+      ],
+      "window": 4
+    }
+  ]
 }

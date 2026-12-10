@@ -85,5 +85,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Flare Up",
+    "description": "Consume Smoulder in a burst and detonate Ignite. Costs 20 Kindling.",
+    "school": "fire",
+    "icon": "♨",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "cooldown": 10,
+    "cost": 20,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "fire"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 24,
+  "flows": [
+    {
+      "owner": "ashbinder.slowburn",
+      "name": "火势骤起 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "ash.sb.flare",
+        "ash.sb.stoke"
+      ],
+      "window": 4
+    }
+  ]
 }

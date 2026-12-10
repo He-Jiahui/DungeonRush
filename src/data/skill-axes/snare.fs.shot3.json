@@ -55,5 +55,95 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.16666666666666666,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Flagging Shot",
+    "description": "Mark the enemy with the last arrow. Restores 8 Tension.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 0,
+    "cost": 0,
+    "gain": 8,
+    "feel": "medium",
+    "tags": [
+      "basic",
+      "ranged"
+    ],
+    "moveMult": 1
+  },
+  "targeting": "enemy",
+  "range": 28,
+  "flows": [
+    {
+      "owner": "snarewright.farshot",
+      "name": "终结技窗口",
+      "trigger": "attack",
+      "steps": [
+        "snare.fs.shot3",
+        "snare.fs.ult"
+      ],
+      "window": 4
+    }
+  ]
 }

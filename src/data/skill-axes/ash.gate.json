@@ -111,5 +111,101 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Brimstone Gate",
+    "icon": "🕳️",
+    "school": "fire",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "description": "Mark a 4.5 m rift up to 22 m away; 1 s later it tears open for 150% power, detonating Ignited enemies for another 90% power, then smoulders for 3 s, burning everything on it for 12% power every 0.5 s. Costs 35 Kindling.",
+    "cooldown": 16,
+    "cost": 35,
+    "telegraph": {
+      "kind": "circle",
+      "radius": 4.5,
+      "at": "aim"
+    },
+    "feel": "large",
+    "tags": [
+      "aoe",
+      "ground",
+      "delayed",
+      "detonator",
+      "ranged"
+    ]
+  },
+  "targeting": "ground",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "ashbinder.fiendleash",
+      "name": "硫火之门 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "ash.gate",
+        "ash.cinderheart"
+      ],
+      "window": 4
+    }
+  ]
 }

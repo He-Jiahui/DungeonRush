@@ -65,5 +65,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Unburden",
+    "description": "Cleanse 2 harmful effects, heal 60% power and shield 60% power for 5 seconds.",
+    "hudTags": [
+      "shield",
+      "single_heal",
+      "cleanse"
+    ],
+    "cooldown": 8,
+    "cost": 12,
+    "school": "holy",
+    "feel": "medium",
+    "icon": "⚒",
+    "tags": [
+      "melee"
+    ]
+  },
+  "targeting": "ally",
+  "range": 16,
+  "flows": [
+    {
+      "owner": "paladin.sanctum",
+      "name": "卸负 · 救援",
+      "trigger": "wounded",
+      "steps": [
+        "pal.sc.unburden",
+        "pal.sc.touch"
+      ],
+      "window": 4
+    }
+  ]
 }

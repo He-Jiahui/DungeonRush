@@ -68,5 +68,78 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.21666666666666667,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Shinsplitter",
+    "icon": "🦶",
+    "school": "physical",
+    "hudTags": [
+      "aoe_damage",
+      "crowd_control",
+      "interrupt"
+    ],
+    "description": "A low kick for 35% power that interrupts casts (4 s lockout), stuns for 1 s and leaves the target Cracked (primed, 15% less armor). Builds 20 Tally.",
+    "cooldown": 12,
+    "gain": 20,
+    "feel": "medium",
+    "tags": [
+      "interrupt",
+      "melee",
+      "primer",
+      "control"
+    ]
+  },
+  "targeting": "direction",
+  "range": 3,
+  "flows": [
+    {
+      "owner": "rogue.cutthroat",
+      "name": "断胫踢 · 打断",
+      "trigger": "interrupt",
+      "steps": [
+        "rog.kick",
+        "rog.jab1"
+      ],
+      "window": 4
+    }
+  ]
 }

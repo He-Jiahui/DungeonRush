@@ -104,5 +104,101 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.13333333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.31666666666666665,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Sworn Ground",
+    "icon": "✨",
+    "school": "holy",
+    "hudTags": [
+      "group_taunt",
+      "aoe_damage",
+      "group_heal"
+    ],
+    "description": "Hallow the ground within 7 m of you for 6 s: taunts enemies inside for as long as they stay (the hold lapses about a second after they leave or the ground fades), burns them for 20% power at once and 8% power every second with triple threat, and heals allies inside for 10% power every second. Builds 10 Fervor.",
+    "cooldown": 14,
+    "gain": 10,
+    "telegraph": {
+      "kind": "circle",
+      "radius": 7
+    },
+    "feel": "medium",
+    "tags": [
+      "taunt",
+      "aoe",
+      "threat",
+      "zone"
+    ]
+  },
+  "targeting": "none",
+  "range": 7,
+  "flows": [
+    {
+      "owner": "paladin.bastion",
+      "name": "誓约之地 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "pal.stand",
+        "pal.censure"
+      ],
+      "window": 4
+    }
+  ]
 }

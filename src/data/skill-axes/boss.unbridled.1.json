@@ -33,5 +33,105 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1.3,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Ring Volley",
+    "description": "Shoots a bolt that stops at cover.",
+    "pattern": "MP-003",
+    "feel": "large",
+    "cooldown": 4,
+    "telegraph": "auto",
+    "tracking": false,
+    "interruptible": false,
+    "moveMult": 0.5,
+    "tags": [
+      "ranged"
+    ]
+  },
+  "targeting": "direction",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "boss.unbridled",
+      "name": "阶段 1 · 环内齐射",
+      "trigger": "attack",
+      "steps": [
+        "boss.unbridled.1",
+        "mech.007",
+        "boss.unbridled.signature"
+      ],
+      "window": 6,
+      "phase": 1
+    },
+    {
+      "owner": "boss.unbridled",
+      "name": "阶段 2 · 环内齐射",
+      "trigger": "attack",
+      "steps": [
+        "boss.unbridled.1",
+        "boss.unbridled.signature",
+        "mech.005"
+      ],
+      "window": 6,
+      "phase": 2
+    }
+  ]
 }

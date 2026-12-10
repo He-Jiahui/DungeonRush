@@ -43,5 +43,96 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.06666666666666667,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Quick Needle",
+    "icon": "🗡️",
+    "school": "physical",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "description": "A fast stab for 16% power. Builds 10 Tally (half a notch).",
+    "cooldown": 0,
+    "gain": 10,
+    "comboWindow": 0.8,
+    "comboNext": "rog.jab2",
+    "feel": "small",
+    "tags": [
+      "basic",
+      "melee"
+    ]
+  },
+  "targeting": "direction",
+  "range": 2.6,
+  "flows": [
+    {
+      "owner": "rogue.cutthroat",
+      "name": "普攻连段",
+      "trigger": "attack",
+      "steps": [
+        "rog.jab1",
+        "rog.jab2",
+        "rog.jab3"
+      ],
+      "window": 4
+    }
+  ]
 }

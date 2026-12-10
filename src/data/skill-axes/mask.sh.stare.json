@@ -47,5 +47,57 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Mask Stare",
+    "description": "Taunt the target, slow it and weaken its attacks. Restores 8 Resin.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "damage_reduction",
+      "taunt",
+      "crowd_control"
+    ],
+    "cooldown": 10,
+    "cost": 0,
+    "gain": 8,
+    "feel": "medium",
+    "tags": [
+      "nature"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "hollowmask.stonehide",
+      "name": "面具凝视 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "mask.sh.stare",
+        "mask.sh.buck"
+      ],
+      "window": 4
+    }
+  ]
 }

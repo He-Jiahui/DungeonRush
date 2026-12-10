@@ -49,5 +49,96 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.16666666666666666,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.31666666666666665,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Ember Stroke",
+    "description": "Scribe a burning stroke to build Heat. Restores 3 Ink.",
+    "school": "fire",
+    "icon": "✧",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 0,
+    "cost": 0,
+    "gain": 3,
+    "feel": "medium",
+    "tags": [
+      "basic",
+      "ranged"
+    ],
+    "comboNext": "mage.eq.stroke2"
+  },
+  "targeting": "enemy",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "mage.emberquill",
+      "name": "普攻连段",
+      "trigger": "attack",
+      "steps": [
+        "mage.eq.stroke1",
+        "mage.eq.stroke2",
+        "mage.eq.stroke3"
+      ],
+      "window": 4
+    }
+  ]
 }

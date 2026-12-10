@@ -55,5 +55,102 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.2833333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.31666666666666665,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Rime Seal",
+    "icon": "❄️",
+    "school": "frost",
+    "hudTags": [
+      "aoe_damage",
+      "crowd_control"
+    ],
+    "description": "Stamp a frost seal on the ground up to 22 m away: 70% power to enemies within 4 m, Chilling them (primed) and rooting them for 1.5 s. Costs 20 Ink.",
+    "cooldown": 10,
+    "cost": 20,
+    "telegraph": {
+      "kind": "circle",
+      "radius": 4,
+      "at": "aim"
+    },
+    "feel": "medium",
+    "tags": [
+      "ranged",
+      "aoe",
+      "ground",
+      "primer",
+      "control"
+    ]
+  },
+  "targeting": "ground",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "mage.starscribe",
+      "name": "霜印 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "mage.rime",
+        "mage.lodestar"
+      ],
+      "window": 4
+    }
+  ]
 }

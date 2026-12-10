@@ -74,5 +74,78 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Spark Skip",
+    "description": "Blink forward and leave an exploding spark behind.",
+    "school": "storm",
+    "icon": "⚡",
+    "hudTags": [
+      "mobility",
+      "aoe_damage"
+    ],
+    "cooldown": 5,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "dodge"
+    ],
+    "charges": 2,
+    "cancelsWindup": true,
+    "cancelsRecovery": true
+  },
+  "targeting": "direction",
+  "range": 6,
+  "flows": [
+    {
+      "owner": "dps.stormtread",
+      "name": "火花闪步 · 脱离",
+      "trigger": "escape",
+      "steps": [
+        "dps.st.skip",
+        "dps.st.arc1"
+      ],
+      "window": 4
+    }
+  ]
 }

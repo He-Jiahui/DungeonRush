@@ -62,5 +62,55 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Hallowed Plate",
+    "description": "Shield yourself for 15% of maximum health for 8 seconds. Cleanse every 2 seconds while shielded.",
+    "hudTags": [
+      "shield",
+      "cleanse"
+    ],
+    "cooldown": 30,
+    "cost": 30,
+    "school": "holy",
+    "feel": "medium",
+    "icon": "⚒",
+    "tags": [
+      "melee"
+    ]
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "paladin.bastion",
+      "name": "圣铸甲 · 防守",
+      "trigger": "defend",
+      "steps": [
+        "pal.ba.plate",
+        "pal.toll1"
+      ],
+      "window": 4
+    }
+  ]
 }

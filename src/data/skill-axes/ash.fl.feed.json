@@ -73,5 +73,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Feed the Leash",
+    "description": "Feed the leash for 8 s: your bound fiends bite 40% harder and 30% faster, and every binding lasts 3 s longer. Fiends you call while it lasts are fed too; feeding the Ruinmaw is your strongest moment. With an empty leash, an Emberling answers first. Costs 20 Kindling.",
+    "school": "fire",
+    "icon": "♨",
+    "hudTags": [
+      "empower"
+    ],
+    "cooldown": 20,
+    "cost": 20,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "fire"
+    ]
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "ashbinder.fiendleash",
+      "name": "饲养魔仆 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "ash.fl.feed",
+        "ash.cinderheart"
+      ],
+      "window": 4
+    }
+  ]
 }

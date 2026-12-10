@@ -29,5 +29,60 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.8,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "telegraph": "none",
+    "name": "Undertow",
+    "description": "Drags lanes of black water outward: 135 shadow along each 16 m lane after 1.3 s. A lane follows every player; later, a full fan.",
+    "icon": "🌊",
+    "school": "shadow",
+    "tags": [
+      "ranged",
+      "aoe"
+    ],
+    "feel": "medium",
+    "sfx": "boss_wave",
+    "cooldown": 8
+  },
+  "targeting": "none",
+  "range": 40
 }

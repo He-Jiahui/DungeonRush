@@ -38,5 +38,55 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Vesper Bell",
+    "description": "Tend every ally within the sound of the bell.",
+    "school": "holy",
+    "icon": "✦",
+    "hudTags": [
+      "group_heal"
+    ],
+    "cooldown": 14,
+    "cost": 25,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "holy"
+    ]
+  },
+  "targeting": "none",
+  "range": 14,
+  "flows": [
+    {
+      "owner": "priest.vigilkeeper",
+      "name": "晚祷钟 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "priest.vk.bell",
+        "priest.hush"
+      ],
+      "window": 4
+    }
+  ]
 }

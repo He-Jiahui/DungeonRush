@@ -41,5 +41,88 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 1.1,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "pattern": "MP-018",
+    "name": "Dead Lane",
+    "description": "A lane is marked for 1.1 s, then burns for 4-6 s, splitting the floor.",
+    "telegraph": {
+      "kind": "line",
+      "length": 12,
+      "width": 2
+    },
+    "cooldown": 12,
+    "interruptible": false
+  },
+  "targeting": "enemy",
+  "range": 18,
+  "flows": [
+    {
+      "owner": "encounter",
+      "name": "Dead Lane · 事件响应",
+      "trigger": "encounter",
+      "steps": [
+        "mech.018"
+      ],
+      "window": 4
+    }
+  ]
 }

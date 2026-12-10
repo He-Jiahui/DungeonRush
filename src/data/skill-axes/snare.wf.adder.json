@@ -53,5 +53,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Adder Head",
+    "description": "Apply several layers of Toxin with one arrow. Costs 12 Tension.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 6,
+    "cost": 12,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "snarewright.wayfarer",
+      "name": "蝰蛇箭头 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "snare.wf.adder",
+        "snare.wf.rush"
+      ],
+      "window": 4
+    }
+  ]
 }

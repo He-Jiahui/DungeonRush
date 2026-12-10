@@ -36,5 +36,58 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Vaulting Pole",
+    "description": "Vault forward through incoming attacks. 2 charges.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "mobility"
+    ],
+    "cooldown": 6,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "dodge"
+    ],
+    "charges": 2,
+    "cancelsWindup": true,
+    "cancelsRecovery": true
+  },
+  "targeting": "direction",
+  "range": 8,
+  "flows": [
+    {
+      "owner": "hawkreeve.longcast",
+      "name": "撑杆跃 · 脱离",
+      "trigger": "escape",
+      "steps": [
+        "hawk.lc.vault",
+        "hawk.lc.cast1"
+      ],
+      "window": 4
+    }
+  ]
 }

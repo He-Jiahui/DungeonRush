@@ -114,5 +114,63 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Gullet Snap",
+    "description": "Bite harder with each Frenzy stack and detonate primers. Costs 30 Resin.",
+    "school": "nature",
+    "icon": "❖",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 6,
+    "cost": 30,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "heavy",
+      "melee"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 3
 }

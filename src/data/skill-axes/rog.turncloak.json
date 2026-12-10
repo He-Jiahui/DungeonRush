@@ -84,5 +84,77 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.18333333333333332,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Turncloak",
+    "icon": "🦇",
+    "school": "shadow",
+    "hudTags": [
+      "mobility",
+      "single_damage"
+    ],
+    "description": "Dart up to 12 m to your target, untouchable on the way, and come up behind it: detonates its primer for 80% power, then stabs for 45% power and adds 2 Venom stacks. Builds 20 Tally.",
+    "cooldown": 12,
+    "gain": 20,
+    "feel": "medium",
+    "tags": [
+      "mobility",
+      "gap-closer",
+      "melee",
+      "detonator"
+    ]
+  },
+  "targeting": "direction",
+  "range": 12,
+  "flows": [
+    {
+      "owner": "rogue.cutthroat",
+      "name": "翻身绕背 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "rog.turncloak",
+        "rog.settle"
+      ],
+      "window": 4
+    }
+  ]
 }

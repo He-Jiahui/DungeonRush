@@ -27,5 +27,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.8,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "telegraph": "none",
+    "name": "Rope Lash",
+    "description": "The snapped bell ropes whip across the whole court in parallel 2.4 m lanes 4 m apart: 120 physical after 1.3 s. Once cracked, a second set whips through the gaps as the first lands: step into a lane that just struck.",
+    "icon": "〰",
+    "school": "physical",
+    "tags": [
+      "ranged",
+      "aoe",
+      "sweep"
+    ],
+    "feel": "medium",
+    "sfx": "boss_wave",
+    "cooldown": 12
+  },
+  "targeting": "none",
+  "range": 40,
+  "flows": [
+    {
+      "owner": "boss.bellwarden",
+      "name": "阶段 1 · 钟绳鞭笞",
+      "trigger": "attack",
+      "steps": [
+        "boss.bellwarden.ropes",
+        "boss.bellwarden.knell",
+        "mech.005"
+      ],
+      "window": 7,
+      "phase": 1
+    }
+  ]
 }

@@ -37,5 +37,91 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.5,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Charcoal Pellet",
+    "description": "Fires a missile that stops at the first foe it meets.",
+    "school": "fire",
+    "feel": "small",
+    "cooldown": 2,
+    "tracking": true,
+    "telegraph": "none",
+    "tags": [
+      "basic",
+      "ranged"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 15,
+  "flows": [
+    {
+      "owner": "mob.src.lanterntown.wickcutter",
+      "name": "炭丸 · 衔接",
+      "trigger": "attack",
+      "steps": [
+        "e.src.lanterntown.charcoal",
+        "e.src.lanterntown.lightsout",
+        "e.src.lanterntown.designation"
+      ],
+      "window": 5
+    }
+  ]
 }

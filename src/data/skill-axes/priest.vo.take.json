@@ -50,5 +50,57 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Take the Vow",
+    "description": "Give an ally a Vow and a shield.",
+    "school": "holy",
+    "icon": "✦",
+    "hudTags": [
+      "shield"
+    ],
+    "cooldown": 3,
+    "cost": 10,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "holy"
+    ],
+    "charges": 2
+  },
+  "targeting": "ally",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "priest.votary",
+      "name": "代受与偿还",
+      "trigger": "attack",
+      "steps": [
+        "priest.vo.take",
+        "priest.vo.bear",
+        "priest.vo.reckon"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -54,5 +54,84 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.6,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Lantern Touch",
+    "icon": "💛",
+    "school": "holy",
+    "hudTags": [
+      "charge",
+      "single_heal"
+    ],
+    "description": "Heal the ally you target (or the most hurt ally in range, you included) for 180% power and leave Afterglow (12% power per second for 6 s). Costs 22 Glow.",
+    "cooldown": 0,
+    "cost": 22,
+    "moveMult": 0.6,
+    "feel": "small",
+    "tags": [
+      "heal",
+      "single-target",
+      "ranged"
+    ]
+  },
+  "targeting": "ally",
+  "range": 25
 }

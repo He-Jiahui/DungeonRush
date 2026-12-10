@@ -75,5 +75,87 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.6,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "pulse",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "pulse",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.23,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Undying Canticle",
+    "icon": "🎶",
+    "school": "holy",
+    "hudTags": [
+      "charge",
+      "channel",
+      "group_heal",
+      "revive"
+    ],
+    "description": "Raise every fallen ally within 20 m with 40% health and heal all allies within 20 m for 100% power, then sing for 4 s, healing them for 45% power every second.",
+    "cooldown": 90,
+    "moveMult": 0.4,
+    "feel": "large",
+    "tags": [
+      "ultimate",
+      "heal",
+      "revive",
+      "aoe",
+      "channel"
+    ]
+  },
+  "targeting": "none",
+  "range": 20
 }

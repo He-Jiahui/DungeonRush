@@ -10,5 +10,49 @@
   },
   "source": null,
   "events": [],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Closing Dark",
+    "description": "In the last phase the light shrinks: 60 frost per second outside the safe circle.",
+    "icon": "⭕",
+    "school": "frost",
+    "cooldown": 0,
+    "telegraph": "none",
+    "tags": [
+      "hazard"
+    ]
+  },
+  "targeting": "none",
+  "range": 0,
+  "flows": [
+    {
+      "owner": "boss.ysolde",
+      "name": "场地机制 · 黑暗合围",
+      "trigger": "encounter",
+      "steps": [
+        "boss.ysolde.ring"
+      ],
+      "window": 4
+    }
+  ]
 }

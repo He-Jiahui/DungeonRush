@@ -58,5 +58,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Glass Dome",
+    "description": "Shield a patch of ground with a dome that heals allies and reduces damage.",
+    "school": "holy",
+    "icon": "✦",
+    "hudTags": [
+      "group_damage_reduction",
+      "group_heal"
+    ],
+    "cooldown": 30,
+    "cost": 35,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "holy"
+    ]
+  },
+  "targeting": "ground",
+  "range": 18,
+  "flows": [
+    {
+      "owner": "healer.prismward",
+      "name": "琉璃穹顶 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "heal.pw.dome",
+        "heal.pw.refract"
+      ],
+      "window": 4
+    }
+  ]
 }

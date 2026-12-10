@@ -83,5 +83,74 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Double Entry",
+    "description": "Strike twice. The second stab critically hits stunned or Cracked foes. Costs 20 Tally.",
+    "school": "physical",
+    "icon": "🗡",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 8,
+    "cost": 20,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 3,
+  "flows": [
+    {
+      "owner": "rogue.cutthroat",
+      "name": "复式记账 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "rog.ct.double",
+        "rog.settle"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -68,5 +68,77 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Parting Gust",
+    "description": "Interrupt enemies in a cone and drive them back. Restores 10 Static.",
+    "school": "storm",
+    "icon": "ϟ",
+    "hudTags": [
+      "aoe_damage",
+      "crowd_control",
+      "interrupt"
+    ],
+    "cooldown": 9,
+    "cost": 0,
+    "gain": 10,
+    "feel": "medium",
+    "tags": [
+      "heavy",
+      "interrupt"
+    ]
+  },
+  "targeting": "direction",
+  "range": 8,
+  "flows": [
+    {
+      "owner": "galecarver.rainpost",
+      "name": "分浪风 · 打断",
+      "trigger": "interrupt",
+      "steps": [
+        "gale.rp.gust",
+        "gale.rp.flick1"
+      ],
+      "window": 4
+    }
+  ]
 }

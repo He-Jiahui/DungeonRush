@@ -51,5 +51,57 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Lattice Barrier",
+    "icon": "🧱",
+    "school": "arcane",
+    "hudTags": [
+      "damage_reduction",
+      "group_shield"
+    ],
+    "description": "Raise a shimmering wall: you take 40% less damage for 6 s, and allies within 8 m (you included) gain a shield worth 8% of your max health. Costs 30 Grit.",
+    "cooldown": 30,
+    "cost": 30,
+    "feel": "medium",
+    "tags": [
+      "defensive",
+      "party",
+      "buff"
+    ]
+  },
+  "targeting": "none",
+  "range": 8,
+  "flows": [
+    {
+      "owner": "tank.bulwark",
+      "name": "晶格屏障 · 防守",
+      "trigger": "defend",
+      "steps": [
+        "tank.aegis",
+        "tank.bash1"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -63,5 +63,104 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "start",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.3,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.7,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.3,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Carve Stormpost",
+    "icon": "🪵",
+    "school": "storm",
+    "hudTags": [
+      "aoe_damage",
+      "summon"
+    ],
+    "description": "Carve a storm-post into the floor up to 22 m away. After 0.4 s it pulses once a second for 10 s, striking enemies within 7 m for 16% power and Shocking them (primed). Costs 25 Static.",
+    "cooldown": 14,
+    "cost": 25,
+    "telegraph": {
+      "kind": "circle",
+      "radius": 7,
+      "at": "aim"
+    },
+    "feel": "medium",
+    "tags": [
+      "totem",
+      "summon",
+      "primer",
+      "aoe",
+      "ground",
+      "ranged"
+    ]
+  },
+  "targeting": "ground",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "galecarver.thunderhead",
+      "name": "立柱引雷",
+      "trigger": "attack",
+      "steps": [
+        "gale.post",
+        "gale.th.draw",
+        "gale.nail"
+      ],
+      "window": 4
+    }
+  ]
 }

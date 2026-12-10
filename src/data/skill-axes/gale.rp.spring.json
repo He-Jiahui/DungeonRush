@@ -60,5 +60,44 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Springpost",
+    "description": "Place a post that quickens movement and resource recovery. Costs 15 Static.",
+    "school": "storm",
+    "icon": "ϟ",
+    "hudTags": [
+      "summon",
+      "empower"
+    ],
+    "cooldown": 20,
+    "cost": 15,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "storm"
+    ]
+  },
+  "targeting": "ground",
+  "range": 22
 }

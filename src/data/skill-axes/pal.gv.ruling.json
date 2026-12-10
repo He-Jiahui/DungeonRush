@@ -50,5 +50,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Summary Ruling",
+    "description": "Dash up to 12 metres, deal 70% power and root for 1.5 seconds.",
+    "hudTags": [
+      "mobility",
+      "single_damage",
+      "crowd_control"
+    ],
+    "cooldown": 12,
+    "gain": 0,
+    "school": "holy",
+    "feel": "medium",
+    "icon": "⚒",
+    "tags": [
+      "melee"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 12,
+  "flows": [
+    {
+      "owner": "paladin.gavel",
+      "name": "即决裁定 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "pal.gv.ruling",
+        "pal.gv.sentence"
+      ],
+      "window": 4
+    }
+  ]
 }

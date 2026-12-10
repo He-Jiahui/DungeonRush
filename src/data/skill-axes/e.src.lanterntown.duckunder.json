@@ -38,5 +38,93 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.8,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Duck Under",
+    "description": "Rushes up to 6 m to its target and slams a 1.5 m circle on arrival.",
+    "school": "physical",
+    "feel": "medium",
+    "cooldown": 7,
+    "telegraph": {
+      "kind": "line",
+      "length": 6,
+      "width": 3
+    },
+    "tags": [
+      "melee",
+      "mobility"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 6,
+  "flows": [
+    {
+      "owner": "mob.src.lanterntown.pickpocket",
+      "name": "钻身绕后 · 衔接",
+      "trigger": "attack",
+      "steps": [
+        "e.src.lanterntown.duckunder",
+        "e.src.lanterntown.shiv"
+      ],
+      "window": 4
+    }
+  ]
 }

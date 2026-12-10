@@ -101,5 +101,97 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.26666666666666666,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Hymnal Flare",
+    "icon": "🔥",
+    "school": "holy",
+    "hudTags": [
+      "single_damage",
+      "single_heal"
+    ],
+    "description": "Finisher: a flare for 30% power that detonates a primed target for another 45% power (refunds 4 Piety), and mends the most wounded ally within 12 m of you for 30% power. Restores 4 Piety.",
+    "cooldown": 0,
+    "gain": 4,
+    "feel": "medium",
+    "tags": [
+      "basic",
+      "ranged",
+      "finisher",
+      "detonator",
+      "heal"
+    ]
+  },
+  "targeting": "direction",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "priest.vigilkeeper",
+      "name": "终结技窗口",
+      "trigger": "wounded",
+      "steps": [
+        "priest.psalm3",
+        "priest.ult"
+      ],
+      "window": 8
+    }
+  ]
 }

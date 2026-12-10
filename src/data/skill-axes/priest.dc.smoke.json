@@ -45,5 +45,56 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Censer Smoke",
+    "description": "Lay a lingering shadow wound on the enemy.",
+    "school": "shadow",
+    "icon": "✦",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 0,
+    "cost": 12,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "holy"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "priest.dirgecaller",
+      "name": "烟幕丧钟",
+      "trigger": "attack",
+      "steps": [
+        "priest.dc.smoke",
+        "priest.dc.toll",
+        "priest.dc.requiem"
+      ],
+      "window": 5
+    }
+  ]
 }

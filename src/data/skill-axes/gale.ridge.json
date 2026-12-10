@@ -78,5 +78,78 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Ridgeleap",
+    "icon": "🏔️",
+    "school": "storm",
+    "hudTags": [
+      "mobility",
+      "shield",
+      "aoe_damage"
+    ],
+    "description": "Crack the ground where you stand (60% power to enemies within 3.5 m, Shocking them (primed)) and leap 8 m back, away from your aim, wrapped in a static shield of 40% power for 3 s (yours only). Costs 15 Static.",
+    "cooldown": 10,
+    "cost": 15,
+    "feel": "medium",
+    "tags": [
+      "mobility",
+      "escape",
+      "aoe",
+      "primer"
+    ]
+  },
+  "targeting": "direction",
+  "range": 8,
+  "flows": [
+    {
+      "owner": "galecarver.thunderhead",
+      "name": "脊跃 · 防守",
+      "trigger": "defend",
+      "steps": [
+        "gale.ridge",
+        "gale.spark1"
+      ],
+      "window": 4
+    }
+  ]
 }

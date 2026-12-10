@@ -73,5 +73,97 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.11666666666666667,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.26666666666666666,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Breakline Rush",
+    "icon": "🐂",
+    "school": "physical",
+    "hudTags": [
+      "mobility",
+      "aoe_damage"
+    ],
+    "description": "Charge up to 10 m behind the shield, then slam for 45% power around you. Primed enemies are detonated for another 70% power with a heavy stagger. Costs 20 Grit; each detonation refunds 8.",
+    "cooldown": 10,
+    "cost": 20,
+    "feel": "medium",
+    "tags": [
+      "mobility",
+      "gap-closer",
+      "detonator",
+      "melee"
+    ]
+  },
+  "targeting": "direction",
+  "range": 10,
+  "flows": [
+    {
+      "owner": "tank.bulwark",
+      "name": "冲锋接盾击",
+      "trigger": "attack",
+      "steps": [
+        "tank.charge",
+        "tank.bash1",
+        "tank.slam"
+      ],
+      "window": 4
+    }
+  ]
 }

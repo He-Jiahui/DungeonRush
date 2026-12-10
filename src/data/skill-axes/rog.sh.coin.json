@@ -32,5 +32,43 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Thrown Coin",
+    "description": "Turn enemies toward the coin, slow them and divert threat away from vulnerable allies.",
+    "school": "physical",
+    "icon": "🗡",
+    "hudTags": [
+      "crowd_control"
+    ],
+    "cooldown": 15,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "ground",
+  "range": 20
 }

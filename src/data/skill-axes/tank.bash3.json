@@ -51,5 +51,96 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Anvil Drop",
+    "icon": "🔨",
+    "school": "physical",
+    "hudTags": [
+      "aoe_damage",
+      "crowd_control"
+    ],
+    "description": "Overhead finisher for 24% power that knocks enemies back, staggers hard and leaves them Cracked (primed, 15% less armor). Builds 12 Grit.",
+    "cooldown": 0,
+    "gain": 12,
+    "feel": "medium",
+    "tags": [
+      "basic",
+      "melee",
+      "finisher",
+      "primer"
+    ]
+  },
+  "targeting": "direction",
+  "range": 3.4,
+  "flows": [
+    {
+      "owner": "tank.bulwark",
+      "name": "终结技窗口",
+      "trigger": "attack",
+      "steps": [
+        "tank.bash3",
+        "tank.ult"
+      ],
+      "window": 4
+    }
+  ]
 }

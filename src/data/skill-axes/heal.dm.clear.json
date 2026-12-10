@@ -53,5 +53,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.23333333333333334,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.52,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Clear Light",
+    "description": "Cleanse and heal every nearby ally.",
+    "school": "holy",
+    "icon": "✦",
+    "hudTags": [
+      "group_heal",
+      "cleanse"
+    ],
+    "cooldown": 16,
+    "cost": 20,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "holy"
+    ]
+  },
+  "targeting": "none",
+  "range": 12,
+  "flows": [
+    {
+      "owner": "healer.dawnmender",
+      "name": "澄明之光 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "heal.dm.clear",
+        "heal.glare"
+      ],
+      "window": 4
+    }
+  ]
 }

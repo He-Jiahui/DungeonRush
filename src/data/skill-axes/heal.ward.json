@@ -52,5 +52,59 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Facet Shield",
+    "icon": "💠",
+    "school": "arcane",
+    "hudTags": [
+      "shield",
+      "cleanse"
+    ],
+    "description": "Shield an ally for 170% power for 8 s and cleanse up to 2 harmful effects. With no ally selected, protects the lowest health fraction, accounting for incoming marks. Costs 20 Glow.",
+    "cooldown": 10,
+    "cost": 20,
+    "feel": "small",
+    "tags": [
+      "defensive",
+      "shield",
+      "cleanse",
+      "single-target"
+    ]
+  },
+  "targeting": "ally",
+  "range": 25,
+  "flows": [
+    {
+      "owner": "healer.dawnmender",
+      "name": "结界接力治疗",
+      "trigger": "wounded",
+      "steps": [
+        "heal.ward",
+        "heal.sanctuary",
+        "heal.mend"
+      ],
+      "window": 4
+    }
+  ]
 }

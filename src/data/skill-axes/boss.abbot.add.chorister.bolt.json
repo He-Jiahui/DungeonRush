@@ -38,5 +38,88 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Murk Bolt",
+    "description": "Interruptible. A slow bolt of murk: 40 shadow.",
+    "school": "shadow",
+    "cooldown": 2.2,
+    "telegraph": "auto",
+    "interruptible": true,
+    "tags": [
+      "ranged"
+    ],
+    "feel": "small"
+  },
+  "targeting": "enemy",
+  "range": 15,
+  "flows": [
+    {
+      "owner": "boss.abbot.add.chorister",
+      "name": "浊水箭 · 单招周期",
+      "trigger": "attack",
+      "steps": [
+        "boss.abbot.add.chorister.bolt"
+      ],
+      "window": 4
+    }
+  ]
 }

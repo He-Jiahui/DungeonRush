@@ -38,5 +38,56 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Shrive",
+    "description": "Cleanse harmful effects and heal for each effect removed.",
+    "school": "holy",
+    "icon": "✦",
+    "hudTags": [
+      "single_heal",
+      "cleanse"
+    ],
+    "cooldown": 10,
+    "cost": 10,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "holy"
+    ]
+  },
+  "targeting": "ally",
+  "range": 22,
+  "flows": [
+    {
+      "owner": "priest.vigilkeeper",
+      "name": "赦罪 · 救援",
+      "trigger": "wounded",
+      "steps": [
+        "priest.vk.shrive",
+        "priest.prayer"
+      ],
+      "window": 4
+    }
+  ]
 }

@@ -38,5 +38,94 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Ride Down",
+    "description": "Rushes up to 11 m to its target and slams a 2.4 m circle on arrival.",
+    "school": "physical",
+    "feel": "medium",
+    "cooldown": 7,
+    "telegraph": {
+      "kind": "line",
+      "length": 11,
+      "width": 4.8
+    },
+    "tags": [
+      "melee",
+      "mobility"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 11,
+  "flows": [
+    {
+      "owner": "mob.src.night-watch.moonlancer",
+      "name": "纵马践踏 · 衔接",
+      "trigger": "attack",
+      "steps": [
+        "e.src.night-watch.ridedown",
+        "e.src.night-watch.lancejab",
+        "e.src.night-watch.crescent"
+      ],
+      "window": 4
+    }
+  ]
 }

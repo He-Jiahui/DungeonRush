@@ -74,5 +74,95 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.21666666666666667,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "flight",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "projectile",
+      "anchor": "projectile",
+      "at": 0,
+      "duration": 0.36,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.55,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Prism Lance",
+    "icon": "🔆",
+    "school": "holy",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "description": "Finisher: a lance that pierces every enemy in its path for 32% power. Primed enemies it passes are detonated for another 50% power and refund 5 Glow each. Restores 6 Glow.",
+    "cooldown": 0,
+    "gain": 6,
+    "feel": "medium",
+    "tags": [
+      "basic",
+      "ranged",
+      "finisher",
+      "detonator"
+    ]
+  },
+  "targeting": "direction",
+  "range": 24,
+  "flows": [
+    {
+      "owner": "healer.dawnmender",
+      "name": "终结技窗口",
+      "trigger": "wounded",
+      "steps": [
+        "heal.lance",
+        "heal.ult"
+      ],
+      "window": 4
+    }
+  ]
 }

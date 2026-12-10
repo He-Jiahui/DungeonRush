@@ -56,5 +56,75 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Thrown Gavel",
+    "description": "Strike and Mark a target for 90% power. The returning hammer deals 40% power along its line.",
+    "hudTags": [
+      "aoe_damage",
+      "single_damage"
+    ],
+    "cooldown": 8,
+    "cost": 15,
+    "school": "holy",
+    "feel": "medium",
+    "icon": "⚒",
+    "tags": [
+      "melee"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 20,
+  "flows": [
+    {
+      "owner": "paladin.gavel",
+      "name": "掷锤定罪",
+      "trigger": "attack",
+      "steps": [
+        "pal.gv.thrown",
+        "pal.gv.circle",
+        "pal.gv.sentence"
+      ],
+      "window": 4
+    }
+  ]
 }

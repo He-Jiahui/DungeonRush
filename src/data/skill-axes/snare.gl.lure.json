@@ -63,5 +63,55 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Bait Lure",
+    "description": "The lure reaches 8 m. Draw enemies toward a lure and slow them.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "crowd_control"
+    ],
+    "cooldown": 18,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "ground",
+  "range": 24,
+  "flows": [
+    {
+      "owner": "snarewright.gripline",
+      "name": "诱饵 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "snare.gl.lure",
+        "snare.longdraw"
+      ],
+      "window": 4
+    }
+  ]
 }

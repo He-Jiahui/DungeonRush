@@ -48,5 +48,55 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Marking Smoke",
+    "description": "The smoke covers 6 m. Mark enemies inside the smoke, exposing them to the party.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "empower"
+    ],
+    "cooldown": 18,
+    "cost": 0,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "physical"
+    ]
+  },
+  "targeting": "ground",
+  "range": 26,
+  "flows": [
+    {
+      "owner": "snarewright.farshot",
+      "name": "标记烟幕 · 进攻",
+      "trigger": "attack",
+      "steps": [
+        "snare.fs.smoke",
+        "snare.fs.breath"
+      ],
+      "window": 4
+    }
+  ]
 }

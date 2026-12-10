@@ -26,5 +26,60 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.6,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "telegraph": "none",
+    "name": "Burden of Ash",
+    "description": "One player bears a 180 fire blow per party member after 5 s, split evenly between everyone standing within 3.5 m of them. Stack up.",
+    "icon": "⊕",
+    "school": "fire",
+    "tags": [
+      "aoe",
+      "stack"
+    ],
+    "feel": "large",
+    "sfx": "boss_mark",
+    "cooldown": 22
+  },
+  "targeting": "none",
+  "range": 40
 }

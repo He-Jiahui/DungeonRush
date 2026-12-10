@@ -37,5 +37,58 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Cinder Slip",
+    "icon": "💨",
+    "school": "shadow",
+    "hudTags": [
+      "mobility"
+    ],
+    "description": "Burst into ash and re-form 7 m away in your move direction, untouchable in between. 2 charges.",
+    "cooldown": 6,
+    "charges": 2,
+    "cancelsRecovery": true,
+    "cancelsWindup": true,
+    "feel": "small",
+    "tags": [
+      "dodge",
+      "mobility",
+      "blink"
+    ]
+  },
+  "targeting": "direction",
+  "range": 7,
+  "flows": [
+    {
+      "owner": "ashbinder.fiendleash",
+      "name": "烬遁 · 脱离",
+      "trigger": "escape",
+      "steps": [
+        "ash.slip",
+        "ash.flick1"
+      ],
+      "window": 4
+    }
+  ]
 }

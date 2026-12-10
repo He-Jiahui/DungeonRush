@@ -108,5 +108,63 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "ring",
+      "trigger": "release",
+      "anchor": "ground",
+      "at": 0,
+      "duration": 0.25,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.95,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Glove Signal",
+    "description": "Order the hawk to strike, Mark and weaken its target. Costs 15 Keen.",
+    "school": "physical",
+    "icon": "➶",
+    "hudTags": [
+      "single_damage"
+    ],
+    "cooldown": 10,
+    "cost": 15,
+    "gain": 0,
+    "feel": "medium",
+    "tags": [
+      "far",
+      "ranged"
+    ]
+  },
+  "targeting": "enemy",
+  "range": 20
 }

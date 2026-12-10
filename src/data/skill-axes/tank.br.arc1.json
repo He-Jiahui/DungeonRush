@@ -40,5 +40,97 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.11666666666666667,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "swing",
+      "kind": "fx",
+      "asset": "slash",
+      "trigger": "release",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 0.3333333333333333,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.57,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "contact",
+      "kind": "fx",
+      "asset": "burst",
+      "trigger": "hit",
+      "anchor": "target",
+      "at": 0,
+      "duration": 0.15,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.32,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "name": "Maul Arc",
+    "description": "Strike a cone for 22% power and gain 8 Grit.",
+    "hudTags": [
+      "aoe_damage"
+    ],
+    "cooldown": 0,
+    "cost": 0,
+    "gain": 8,
+    "school": "physical",
+    "tags": [
+      "basic",
+      "melee"
+    ],
+    "feel": "medium",
+    "icon": "⚒",
+    "comboNext": "tank.br.arc2",
+    "comboWindow": 0.9
+  },
+  "targeting": "direction",
+  "range": 3.4,
+  "flows": [
+    {
+      "owner": "tank.breaker",
+      "name": "普攻连段",
+      "trigger": "attack",
+      "steps": [
+        "tank.br.arc1",
+        "tank.br.arc2",
+        "tank.br.arc3"
+      ],
+      "window": 4
+    }
+  ]
 }

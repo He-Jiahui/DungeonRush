@@ -28,5 +28,69 @@
       }
     }
   ],
-  "clips": []
+  "clips": [
+    {
+      "key": "prepare",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "start",
+      "anchor": "weapon",
+      "at": 0,
+      "duration": 1.2,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.53,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    },
+    {
+      "key": "release",
+      "kind": "fx",
+      "asset": "charge",
+      "trigger": "release",
+      "anchor": "caster",
+      "at": 0,
+      "duration": 0.38,
+      "trim": 0,
+      "speed": 1,
+      "yaw": 0,
+      "scale": 0.65,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "blend": 0
+    }
+  ],
+  "rules": {
+    "pattern": "MP-031",
+    "name": "Hook Line",
+    "description": "A lane pull: the first member caught is dragged 6 m to the caster. Sidestep, or let the tank take it.",
+    "telegraph": {
+      "kind": "line",
+      "length": 12,
+      "width": 2
+    },
+    "cooldown": 12,
+    "interruptible": false
+  },
+  "targeting": "enemy",
+  "range": 18,
+  "flows": [
+    {
+      "owner": "encounter",
+      "name": "Hook Line · 事件响应",
+      "trigger": "encounter",
+      "steps": [
+        "mech.031"
+      ],
+      "window": 4
+    }
+  ]
 }
