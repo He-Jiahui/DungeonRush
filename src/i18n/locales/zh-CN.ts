@@ -3018,7 +3018,7 @@ export const zhCN = {
     "status:st.boss.ward.name": "坚不可摧",
     "status:st.boss.ward.description": "转阶段期间免疫所有伤害。先对付召唤物。",
     "status:st.boss.enrage.name": "怒火攀升",
-    "status:st.boss.enrage.description": "长时间交战后，每累计 15 秒可攻击时间提高 5% 强度 [×]，最多叠加 6 层。",
+    "status:st.boss.enrage.description": "长时间交战后，每累计 15 秒可攻击时间提高 5% 强度 [×]，最多叠加六层。",
     "status:st.boss.quicken.name": "加速",
     "status:st.boss.quicken.description": "蓄力与特殊机制的生效速度提高约10%。",
     "status:st.boss.spread.name": "分散站位",
