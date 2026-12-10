@@ -12,12 +12,23 @@ import { checkLanternPips } from './check-skill-pips.mjs';
 import { sceneFiles } from './scene-files.mjs';
 import { atlasFiles } from './icon-files.mjs';
 import { sampleFiles } from './sample-files.mjs';
+import { synthSound } from '../assets/greywolf/audio.js';
 
 if (process.argv.length > 2) throw new Error('Local smoke only. Use BASE=/ or BASE=/DungeonRush/.');
 const base = ('/' + (process.env.BASE || '/DungeonRush/') + '/').replace(/\/{2,}/g, '/');
 const hd = await hdIndex();
 const hdUrls = [hdIndexPath, ...Object.entries(hd.packs).flatMap(([id, files]) =>
-  files.map(asset => `hd/${id}/${asset.path}?v=${asset.sha256}`))];
+  files.flatMap(asset => {
+    const path=`hd/${id}/${asset.path}`;
+    // Source spell modules resolve their imports and textures relative to the module URL.
+    if(id==='fx-native'){
+      const urls=[path,`${path}?v=${asset.sha256}`];
+      if(asset.path.endsWith('.mjs'))urls.push(`${path}?prepare`);
+      return urls;
+    }
+    if(path==='hd/steppe/drove-camp.mesh.gz' || path==='hd/tallowgate/lantern.mesh.gz')return [path,`${path}?v=${asset.sha256}`];
+    return [`${path}?v=${asset.sha256}`];
+  }))];
 execFileSync(process.execPath, ['scripts/build.mjs', '--pages'], { stdio: 'inherit' });
 const server = spawn(process.execPath, ['scripts/serve.mjs', process.env.DR_DIST || 'dist'], {
   env: { ...process.env, BASE: base, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'],
@@ -37,7 +48,8 @@ try {
     assert.equal(outside.status, 404);
     console.log('GET / outside the mount: 404');
   }
-  browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
+  browser = await chromium.launch({ ...(process.env.DR_BROWSER ? {executablePath:process.env.DR_BROWSER} : {channel:'chrome'}),
+    args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 
   async function boot(path, { redirect = false, partySize = 0 } = {}) {
     const context = await browser.newContext({ serviceWorkers: 'block', locale:'en-US' });
@@ -57,12 +69,27 @@ try {
       });
       await context.routeWebSocket('**/*', (ws) => { errors.push('WebSocket attempt: ' + ws.url()); ws.close(); });
       if (!partySize && !redirect) await context.addInitScript(() => {
+        // Observe audio buffers that actually enter the running Web Audio graph after a gesture.
+        const play=AudioBufferSourceNode.prototype.start;
+        window.__playedCues=[];
+        AudioBufferSourceNode.prototype.start=function(...args){
+          const result=play.apply(this,args);
+          if(this.buffer && this.context.state==='running'){
+            const samples=this.buffer.getChannelData(0);
+            window.__playedCues.push({length:samples.length,rate:this.buffer.sampleRate,
+              signal:[.13,.31,.57,.81].map(p=>samples[Math.floor(samples.length*p)])});
+          }
+          return result;
+        };
         // Prismward has two ranks of Quick Lantern. The borrowed skill belongs to Dawnmender.
         localStorage.setItem('dungeonrush.profile.v1', JSON.stringify({version:1, roles:{healer:{
           level:4, spec:2, specs:{2:{talents:{'heal.t.hands':2, 'heal.t.swift':2}}},
         }}}));
       });
       const page = await context.newPage();
+      // The first source scene compiles the HDR material and shadow variants during entry.
+      // Other source-scene smoke checks give this same cold browser action three minutes.
+      page.setDefaultTimeout(180000);
       page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('requestfailed', (r) => errors.push('failed request: ' + r.url()));
@@ -73,13 +100,13 @@ try {
         await page.waitForFunction((size) => {
           const state = window.__omGame?.getState();
           return state?.phase !== 'hub' && state?.run?.party.length === size;
-        }, partySize, { timeout: 20000 });
+        }, partySize);
         const scene=new URL(origin+path).searchParams.get('dungeon');
         if(scene)assert.equal(await page.evaluate(()=>window.__omGame.getState().run.dungeon),scene);
         const cls = new URL(origin + path).searchParams.get('autostart');
         assert.equal(await page.evaluate(() => window.__omGame.getState().run.classKey), cls);
       } else {
-        await page.waitForFunction(() => window.__omGame?.getState().phase === 'hub', null, { timeout: 20000 });
+        await page.waitForFunction(() => window.__omGame?.getState().phase === 'hub');
         const tabs = page.locator('.dr-hub-top').getByRole('tab');
         assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(n => n.firstChild.textContent)), ['Sortie','Class Skills','Talents','Gear','Records','Folio','Settings','How to Play']);
         assert.equal(await page.locator('[data-k="aiGear"]').count(), 0);
@@ -135,7 +162,8 @@ try {
           assert.equal(await capture.textContent(),'E');
           assert.equal(await page.locator('[data-bind-action="a2"] button').first().textContent(),'T');
           await layouts.locator('[data-value=classic]').click();
-          await page.evaluate(()=>window.__omGame.sendAction('startRun',{classKey:'mage',partyMode:'solo'}));
+          await page.getByRole('tab',{name:'Sortie',exact:true}).click();
+          await page.locator('[data-k="start"]').click();
           await page.locator('.dr-enter').click();
           await page.waitForFunction(()=>!!document.pointerLockElement);
           const skill4 = page.locator('.dr-slot-a4 .dr-slot-key');
@@ -159,7 +187,15 @@ try {
       assert.deepEqual(errors, []);
       const format = ([status, url]) => `${status} ${url}`;
       for (const [status,url] of responses.filter(([,url]) => media.has(url))) assert.equal(status,200,url);
-      if (!partySize && !redirect) assert.ok(responses.some(([,url]) => url === origin + base + 'sfx/confirm.ogg'));
+      if (!partySize && !redirect) {
+        const cues=await page.evaluate(()=>window.__playedCues);
+        const played=cues.some(({length,rate,signal})=>{
+          const samples=synthSound('ui_start',0,rate)?.ch[0];
+          return samples?.length===length && [.13,.31,.57,.81].every((p,i)=>
+            Math.abs(signal[i]-samples[Math.floor(samples.length*p)])<.0001);
+        });
+        assert.ok(played,'starting the selected dungeon plays the original Grey Wolf confirmation cue');
+      }
       assert.deepEqual(responses.filter(([,url]) => !media.has(url)).map(format).sort(), expected.map(([s, p]) => format([s, origin + p])).sort());
       console.log(`${path}: ${partySize ? `run with ${partySize} player(s) including AI` : 'hub'}; ` +
         responses.map(([s, u]) => `${s} ${u.slice(origin.length)}`).join(', ') + '; no errors or sockets');
