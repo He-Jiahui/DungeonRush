@@ -160,7 +160,9 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
         .filter((p) => p.id !== target?.id)
         .slice(0, 1))
         marked(e, h.pos, { kind: 'circle', radius: 3 }, 1.6, 0.9);
-    if (job === 'outrider' || (job === 'unbridled' && e.custom.phase === 3)) {
+    // Only a gallop has a return pass. A jab or a party-wide mark can release between the two lanes.
+    const pairedRider = job === 'outrider' || (job === 'unbridled' && e.custom.phase === 3);
+    if (pairedRider && e.abilities.find(a => a.def.id === ev.abilityId)?.def.effects.some(effect => effect.type === 'dash')) {
       const ticket = world.tick;
       passes.set(e.id, ticket);
       world.schedule(1.4, () => {
@@ -175,7 +177,7 @@ export function bindRoadEncounters(world: IWorld, run: RunState) {
         });
       });
     }
-    if (job === 'cinderhorn' && e.custom.phase === 2) {
+    if (ev.abilityId === 'boss.cinderhorn.2' && e.custom.phase === 2) {
       const room = world.layout.rooms[4],
         n = (run.options.partyMode === 'solo' ? 2 : 3)-Number(!!e.custom.hobbled);
       for (let i = 0; i < n; i++)
