@@ -51,8 +51,12 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "pal.gv.return"
+        "type": "returnStrike",
+        "delay": 0.2,
+        "width": 1.2,
+        "amount": {
+          "power": 0.4
+        }
       }
     }
   ],

@@ -38,7 +38,8 @@ export const holdSkills:AbilityDef[]=[
  ...blows('br.arc',['Maul Arc','Back Arc','Felling Arc'],[22,24,46],[8,8,14],[crack]),
  ...blows('wc.strike',['Standard Strike','Haft Sweep','Rallying Blow'],[12,14,22],[6,6,12],[apply('st.tank.rally',ring(8))]),
  skill('br.split','Splitblow','Charge a line strike and detonate primers.',['aoe_damage'],'direction',5,7,-25,[hurt(1.5,line(5,2),{onHit:[combo(1.1,12)]})],{castTime:.5}),
- skill('br.ult','Hillfall','Leap into the pack, Crack enemies and strengthen your basic attacks.',['mobility','aoe_damage'],'ground',12,60,0,[effect('hillfall')],{castTime:.4,tags:['ultimate']}),
+ skill('br.ult','Hillfall','Leap into the pack, Crack enemies and strengthen your basic attacks.',['mobility','aoe_damage'],'ground',12,60,0,[{type:'dash',direction:'toAimPoint',distance:12,duration:.24,arcHeight:1.25,through:true,onArrive:[
+   hurt(2.6,ring(5),{impactField:'blast',onHit:[crack]}),self('st.tank.hill')]}],{castTime:.4,tags:['ultimate'],vfx:{release:'slam',impact:'spark',anim:'slam',sig:{flags:['ult']}}}),
  skill('br.shoulder','Shoulder Through','Dash through enemies and stagger those in your path.',['mobility'],'direction',5,6,0,[hurt(.01,line(5,1.5),{stagger:12}),{type:'dash',direction:'aim',distance:5,duration:.2,through:true,iframes:true}],guard),
  skill('wc.check','Haft Check','Check a cone of enemies, interrupting and taunting each one.',['interrupt','group_taunt'],'direction',3.5,8,10,[hurt(.45,cone(3.5)),{type:'interrupt',shape:cone(3.5),lockout:3},taunt(3,cone(3.5))]),
  skill('wc.ult','Hold Fast!','Protect allies against damage and knockback, taunt enemies, and fill Grit.',['group_damage_reduction','group_taunt'],'none',12,75,100,[apply('st.tank.fast',ring(12)),taunt(4,ring(12))],{tags:['ultimate','defensive']}),

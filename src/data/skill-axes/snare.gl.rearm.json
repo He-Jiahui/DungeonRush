@@ -27,8 +27,9 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "snare.rearm"
+        "type": "rearmTraps",
+        "window": 30,
+        "fallbackStatus": "st.snare.snareshot"
       }
     }
   ],

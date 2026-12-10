@@ -69,6 +69,8 @@ for(const [behavior,spec] of hitBehaviors)migrations.set(behavior,spec);
 const defensiveBehaviors=new Map([['pal.ba.lift','paladin.bastion'],['pal.sc.intercede','paladin.sanctum'],
   ['mask.old','hollowmask.stonehide'],['tank.cover','tank.wallcaptain'],['priest.candle','priest.vigilkeeper']]);
 for(const [behavior,spec] of defensiveBehaviors)migrations.set(behavior,spec);
+for(const [behavior,spec] of [['pal.gv.return','paladin.gavel'],['tank.hillfall','tank.breaker'],
+  ['gale.borne','galecarver.groundwire'],['snare.rearm','snarewright.gloamtrapper']])migrations.set(behavior,spec);
 function run(m,id,spec,variant,behavior){
   const shelter=behavior==='boss.bellwarden.shelter';
   const rearWall=variant===2 && (behavior==='rog.arrive'||behavior==='rog.behind');
@@ -86,6 +88,8 @@ function run(m,id,spec,variant,behavior){
   if(gearBuild)m.bindAbility(ability,gearBuild);
   const party=Array.from({length:3},(_,i)=>{
     const abilities=[ability];
+    if(behavior==='gale.borne')abilities.push(...['gale.gw.strike1','gale.gw.strike2','gale.gw.strike3'].slice(0,variant===2?1:3).map(m.getAbility));
+    if(behavior==='snare.rearm' && variant)abilities.push(m.getAbility('snare.gl.pit'));
     if(behavior==='dps.closing')abilities.push(m.getAbility('dps.kc.backflip'));
     const e=world.spawnPartyMember(m.makeTestMemberSpec('dps',{isPlayer:i===0,abilities,gearBuild:i===0?gearBuild:undefined}),
       {x:16+(variant?4:1)*i,z:16});
@@ -166,6 +170,17 @@ function run(m,id,spec,variant,behavior){
     if(behavior==='tank.cover'){
       const second=world.spawnEnemy('mob.ember.thrall',{x:20,z:18});second.brain=null;
       enemy.targetId=target.id;second.targetId=party[2].id;
+    }
+  }
+  if(behavior==='gale.borne')caster.loadout.basic='gale.gw.strike1';
+  if(behavior==='snare.rearm' && variant){
+    const trap=caster.abilities.find(a=>a.def.id==='snare.gl.pit');trap.charges=0;trap.cooldownLeft=15;
+  }
+  if(behavior==='pal.gv.return' || behavior==='tank.hillfall'){
+    enemy.hp=enemy.stats.maxHp=enemy.baseStats.maxHp=5000;
+    world.teleport(enemy,{x:16,z:variant===0?18:26});
+    for(const [x,z] of [[16,22],[18.5,20]]){
+      const foe=world.spawnEnemy('mob.ember.thrall',{x,z});foe.brain=null;
     }
   }
   const chosen=[];
@@ -353,11 +368,16 @@ function run(m,id,spec,variant,behavior){
     // Snap the once-per-selection refund before regeneration or a later gear proc.
     assert.equal(caster.resource,[65,85,77][variant],id+' resource immediately after release');
   }
+  const followState=[];
   const events=[], chargeChanges=[], shieldGrants=[], transfers=[];
   const sourcePulses=[], settledTicks=[], mechanism=[], detonationTargets=[],extensions=[],maneuvers=[];
   const longCast=id.startsWith('boss.') || behavior==='mage.whiteout' || periodicBehaviors.has(behavior) || behavior==='mech.wash' || behavior==='mech.chase';
   const ticks=behavior==='heal.lamp'||behavior==='priest.candle'?740:longCast?600:240;
   for(let i=0;i<ticks;i++){
+    if(behavior==='pal.gv.return' && variant===1 && i===5)world.teleport(caster,{x:22,z:16});
+    if(behavior==='pal.gv.return' && variant===2 && i===5)world.kill(enemy);
+    if(behavior==='tank.hillfall' && variant===2 && i===5)assert.ok(world.interrupt(caster,{force:true}));
+    if(behavior==='snare.rearm' && variant===1 && i===80)assert.ok(world.tryUseAbility(caster,'snare.gl.pit',{point:{x:17,z:22}}));
     if(behavior==='pal.ba.lift' && i===45 && variant===1){
       world.teleport(party[1],{x:16,z:21});world.teleport(party[2],{x:17,z:14});
     }
@@ -392,6 +412,8 @@ function run(m,id,spec,variant,behavior){
     }
     const chargesBefore=backflip?.charges;
     world.step(m.SIM_DT);
+    if(behavior==='gale.borne')followState.push([caster.comboNext,caster.comboTimer]);
+    if(behavior==='snare.rearm' && variant)followState.push([caster.abilities[1].charges,caster.abilities[1].cooldownLeft,...world.zones.map(z=>z.delayLeft)]);
     if(behavior==='mw.summon')for(const child of world.hostiles().filter(unit=>unit.tags.includes('summoner:'+caster.id)))child.brain=null;
     if(behavior==='mech.wash')mechanism.push(world.zones.find(z=>z.abilityId===id)?.shape.radius??null);
     if(behavior==='mech.chase')mechanism.push(m===current?caster.fixation?.targetId??null:
@@ -556,7 +578,7 @@ function run(m,id,spec,variant,behavior){
   }
   if(behavior==='mw.summon')assert.equal(world.hostiles().filter(e=>e.tags.includes('summoner:'+caster.id)).length,variant===2?0:2);
   const positions=maneuverBehaviors.has(behavior)?[caster,enemy].map(e=>[e.id,e.pos,e.yaw,e.resource,e.custom.rogLastNotches]):undefined;
-  return {events,pets,positions,chargeChanges,mechanism,footprints,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
+  return {events,pets,positions,followState,chargeChanges,mechanism,footprints,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
     units:world.entities.map(e=>[e.id,e.hp,e.shield,e.resource,e.pos,
     e.statuses.map(s=>[s.id,s.stacks,s.timeLeft])]),zones:world.zones.map(z=>z.shape)};
 }

@@ -82,7 +82,7 @@ export const skills: AbilityDef[] = [
   skill("gw.palm", "Thunderpalm", "Interrupt and stun with a thunderous palm strike. Restores 12 Static.",
     ["interrupt", "crowd_control"], "enemy", 3, 12, 12, [interrupt(4),damage(45),status('st.gale.stun')]),
   skill("gw.borne", "Bolt-Borne", "Blink to the target and prepare your basic finisher.",
-    ["mobility", "single_damage"], "enemy", 16, 10, 0, [dash(16,'toTarget',true,[damage(70),script('gale.borne')])]),
+    ["mobility", "single_damage"], "enemy", 16, 10, 0, [dash(16,'toTarget',true,[damage(70),{type:'advanceCombo',links:2,window:3}])]),
   skill("gw.sheath", "Static Sheath", "Shield yourself and send electricity back at nearby attackers. Costs 15 Static.",
     ["shield"], "none", 0, 16, -15, [{type:'shield',affects:'self',shape:target,amount:{power:1.2},duration:6},self('st.gale.sheath')]),
 ];

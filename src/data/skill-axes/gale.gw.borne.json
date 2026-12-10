@@ -44,8 +44,9 @@
             }
           },
           {
-            "type": "custom",
-            "id": "gale.borne"
+            "type": "advanceCombo",
+            "links": 2,
+            "window": 3
           }
         ]
       }

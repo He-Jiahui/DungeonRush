@@ -37,7 +37,9 @@ export class ReferenceTimeline {
   private readonly charges=new Map<number,{caster:number;handle:Burst;height:number}>();
   private readonly flights=new Map<number,{handle:Burst;height:number}>();
   private readonly returns=new Map<Burst,{caster:number;x:number;y:number;z:number}>();
-  constructor(parent:THREE.Object3D,private ground:GroundFn) {
+  private readonly hammers:{mesh:THREE.Mesh;from:THREE.Vector3;caster:number;start:number;duration:number;end:THREE.Vector3}[]=[];
+  private readonly spareHammers:THREE.Mesh[]=[];
+  constructor(private parent:THREE.Object3D,private ground:GroundFn) {
     this.recallBlades=new RecallBlades(parent);
     this.frozen=new FrozenCrystals(parent);
     this.farDepth.needsUpdate=true;
@@ -131,6 +133,15 @@ export class ReferenceTimeline {
     const orb=this.burst('travel',x,y,z,BurstMode.STORM,0xdb9dff,.24,.31,.30,gain);
     this.returns.set(orb,{caster,x,y,z});
   }
+  returnHammer(geometry:THREE.BufferGeometry,material:THREE.Material,caster:number,from:THREE.Vector3,end:THREE.Vector3,start:number,duration:number,gain:number){
+    const mesh=this.spareHammers.pop()??new THREE.Mesh(geometry,material);
+    mesh.name='Returning gavel';mesh.scale.setScalar(2.1);mesh.position.copy(from);this.parent.add(mesh);
+    this.hammers.push({mesh,caster,from:from.clone(),end:end.clone(),start,duration:Math.max(.001,duration)});
+    this.burst('contact',from.x,from.y,from.z,BurstMode.EARTH,0xffcb68,.16,1.45,.28,gain);
+  }
+  private retireHammer(i:number){
+    const {mesh}=this.hammers[i];mesh.removeFromParent();this.spareHammers.push(mesh);this.hammers.splice(i,1);
+  }
   freezing(x:number,y:number,z:number,radius:number,gain:number,applied:boolean){
     const ice=0x94ddff;
     this.burst('pulse',x,y,z,BurstMode.FROST,ice,applied?radius*1.9:radius,applied?radius:.12,.35,gain,applied?1.25:.72);
@@ -157,6 +168,13 @@ export class ReferenceTimeline {
   }
   update(dt:number,world:WorldView,actors:ActorManager,reducedFlash=false){
     this.recallBlades.update(dt,actors,reducedFlash);
+    for(let i=this.hammers.length-1;i>=0;i--){
+      const h=this.hammers[i], t=THREE.MathUtils.clamp((world.time-h.start)/h.duration,0,1);
+      if(t>=1){this.retireHammer(i);continue;}
+      actors.get(h.caster)?.socket('handR',h.end);
+      h.mesh.position.lerpVectors(h.from,h.end,t);h.mesh.position.y+=Math.sin(t*Math.PI)*.4;
+      h.mesh.rotation.set(t*Math.PI*3,Math.atan2(h.end.x-h.from.x,h.end.z-h.from.z),.32,'YXZ');
+    }
     frame.uTime.value+=dt;frame.uDelta.value=dt;
     for(const [id,{caster,handle,height}] of this.charges){
       const e=world.getEntity(caster),action=e?.action;
@@ -186,7 +204,7 @@ export class ReferenceTimeline {
     }
     this.bursts.update(dt);this.decals.update(dt);
   }
-  reset(){this.guards.clear();this.frozen.clear();this.recallBlades.clear();this.charges.clear();this.flights.clear();this.returns.clear();this.bursts.clear();this.decals.clear();}
+  reset(){while(this.hammers.length)this.retireHammer(this.hammers.length-1);this.guards.clear();this.frozen.clear();this.recallBlades.clear();this.charges.clear();this.flights.clear();this.returns.clear();this.bursts.clear();this.decals.clear();}
   dispose(){this.reset();this.guards.dispose();this.frozen.dispose();this.recallBlades.dispose();this.bursts.dispose();this.decals.dispose();this.farDepth.dispose();}
 }
 const upColor=new THREE.Color(0xfff0d4);

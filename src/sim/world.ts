@@ -35,7 +35,7 @@ const FEEL_ORDER: FeelTier[] = ['none', 'small', 'medium', 'large'];
 const TIMED_COMBAT_EVENTS = new Set<SimEvent['type']>([
   'abilityStart', 'abilityRelease', 'abilityPulse', 'abilityEnd', 'interrupted', 'damage', 'heal',
   'shieldChange', 'cleansed', 'groupChecked', 'fixation', 'statusApplied', 'statusRemoved', 'statusSpread', 'statusExtended', 'statusProgress', 'combo', 'dodged',
-  'blast', 'aidResolved', 'healthPaid', 'resourceRestored', 'drainSettled', 'criticalRefund', 'staggered', 'dash', 'repositioned', 'finisherSpent', 'projectileSpawn', 'projectileHit', 'projectileEnd', 'zoneSpawn', 'zoneArmed',
+  'weaponReturn','trapsReadied','trapQuickened','comboPrepared','blast', 'aidResolved', 'healthPaid', 'resourceRestored', 'drainSettled', 'criticalRefund', 'staggered', 'dash', 'repositioned', 'finisherSpent', 'projectileSpawn', 'projectileHit', 'projectileEnd', 'zoneSpawn', 'zoneArmed',
   'zoneEnd', 'death', 'revive',
 ]);
 const raiseFeel = (f: FeelTier, min: FeelTier): FeelTier =>
@@ -1495,10 +1495,10 @@ export class World implements IWorld {
     e.yaw = turnToward(e.yaw, goal, HOSTILE_TURN_RATE * dt);
   }
 
-  startDash(e: Entity, to: Vec2, duration: number, iframes: boolean, onArrive: EffectDef[] | undefined, ctx: EffectCtx, serial: number): void {
+  startDash(e: Entity, to: Vec2, duration: number, iframes: boolean, onArrive: EffectDef[] | undefined, ctx: EffectCtx, serial: number, arcHeight?:number): void {
     const r = this.rt(e);
     const from = { x: e.pos.x, z: e.pos.z };
-    this.emit({ type: 'dash', id: e.id, from, to: { x: to.x, z: to.z }, duration });
+    this.emit({ type: 'dash', id: e.id, from, to: { x: to.x, z: to.z }, duration,...(arcHeight?{arcHeight}:{}) });
     r.knock.x = r.knock.z = 0;
     r.moveVel.x = r.moveVel.z = 0;
     r.dash = { from, to: { x: to.x, z: to.z }, t: 0, duration: Math.max(0, duration), iframes, onArrive, ctx, serial, cast: this.currentCast };

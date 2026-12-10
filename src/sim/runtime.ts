@@ -41,6 +41,7 @@ export interface CastTrace {
 
 /** per-entity simulation state that is not part of the shared Entity contract */
 export interface EntityRuntime {
+  primedTraps?:{abilities:Set<string>;until:number};
   /** Direct effect evaluations without a running action. */
   stackSnapshot?:Record<string,number>;
   hitSequences?:WeakMap<Entity,Map<string,{hits:number;last:number}>>;

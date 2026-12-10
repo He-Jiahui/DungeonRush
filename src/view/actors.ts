@@ -103,6 +103,7 @@ export class ActorView {
   tremble = 0;
   charge = 0;
   animT = Math.random() * 10;
+  leap?:{elapsed:number;duration:number;height:number};
   spawnT = 1;
   deathT = 0;
   fade = 1;
@@ -526,7 +527,14 @@ export class ActorView {
     const arch = this.tpl.archetype;
     t.rotation.set(0, 0, 0);
     const hop = clamp01((e.air ?? 0) / TUNING.player.jump.airtime);
-    t.position.set(0, (4 * hop * (1 - hop) * TUNING.player.jump.apex) / this.scale, 0);
+    let elevation=4*hop*(1-hop)*TUNING.player.jump.apex;
+    if(this.leap){
+      this.leap.elapsed+=simDt;
+      const progress=clamp01(this.leap.elapsed/this.leap.duration);
+      if(!e.dashing || progress>=1)this.leap=undefined;
+      else elevation=Math.max(elevation,4*progress*(1-progress)*this.leap.height);
+    }
+    t.position.set(0,elevation/this.scale,0);
     if (this.collapse > 0) {
       if (arch === 'humanoid' || arch === 'golem') t.rotation.x = -this.collapse * 1.42;
       else if (arch === 'beast' || arch === 'serpent') t.rotation.z = this.collapse * 1.3;

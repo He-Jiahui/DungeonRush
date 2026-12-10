@@ -630,6 +630,27 @@ export class FxSystem {
         }
         break;
       }
+      case 'weaponReturn': {
+        const gain=this.d.settings().reduceFlash?.30:.88;
+        const from=V1.set(ev.from.x,this.ground(ev.from.x,ev.from.z)+1,ev.from.z);
+        const to=this.chest(ev.srcId,ev.to,V2);
+        if(ev.phase==='launch')this.nativeTimeline.returnHammer(this.shapes.geo.hammer,this.solidMat,ev.srcId,from,to,ev.simTime??world.time,ev.duration,gain);
+        else{
+          this.nativeTimeline.support(to.x,to.y,to.z,0xffca64,.75,gain,true);
+          this.beamLine(from.x,from.y,from.z,to.x,to.y,to.z,.12,C1.setHex(0xffcb67).multiplyScalar(gain),.15);
+        }
+        break;
+      }
+      case 'trapsReadied':
+      case 'comboPrepared': {
+        const p=this.chest(ev.srcId,ev.pos,V1),gain=this.d.settings().reduceFlash?.30:.75;
+        this.nativeTimeline.support(p.x,p.y,p.z,ev.type==='trapsReadied'?0xecad63:0x82cffa,1.05,gain,true);
+        break;
+      }
+      case 'trapQuickened': {
+        this.nativeTimeline.landing(ev.pos.x,ev.pos.z,.94,'physical',0xffc464,this.d.settings().reduceFlash?.28:.8);
+        break;
+      }
       case 'healthPaid': {
         const from=this.chest(ev.srcId,ev.pos,V1),to=this.chest(ev.targetId,ev.targetPos,V2);
         const gain=this.d.settings().reduceFlash?.28:.82;
@@ -856,8 +877,9 @@ export class FxSystem {
         this.nativeTimeline.blast(x,z,ev.radius,ev.school,SCHOOL_COLOR[ev.school],gain);
         const ring=this.spawn(K.SHAPEFLASH,.23);
         Object.assign(ring,{sk:DK.ring,x,z,yaw:0,a:Math.max(0,ev.radius-.20),b:ev.radius});
-        ring.color.setHex(0xef6334).multiplyScalar(gain);
-        ring.rim.setHex(0xffab65).multiplyScalar(gain);
+        const allied=world.getEntity(ev.id)?.team==='party';
+        ring.color.setHex(allied?0xb58840:0xef6334).multiplyScalar(gain);
+        ring.rim.setHex(allied?0xffe4a5:0xffab65).multiplyScalar(gain);
         break;
       }
       case 'aidResolved': {
@@ -1075,6 +1097,7 @@ export class FxSystem {
       }
       case 'dash': {
         const actor=this.d.actors.get(ev.id);
+        if(actor)actor.leap=ev.arcHeight && ev.duration>0?{elapsed:Math.max(0,world.time-(ev.simTime??world.time)),duration:ev.duration,height:ev.arcHeight}:undefined;
         if(actor?.motion){
           const dx=ev.to.x-ev.from.x,dz=ev.to.z-ev.from.z;
           const s=Math.sin(actor.yaw),c=Math.cos(actor.yaw);

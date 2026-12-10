@@ -1,3 +1,4 @@
+import {advanceCombo, rearmTraps, returnStrike} from './followups';
 import {callPack,summonChildren} from './gathering';
 import { CRIT_ZONE } from '../core/damage';
 import { effectKeys } from '../timeline/axis';
@@ -404,7 +405,10 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       const dir = eff.direction ?? 'aim';
       let yaw = ctx.yaw;
       let dist = eff.distance;
-      if (dir === 'move') {
+      if(dir==='toAimPoint'){
+        yaw=yawTo(caster.pos,ctx.aimPoint);
+        dist=Math.min(dist,vdist(caster.pos,ctx.aimPoint));
+      }else if (dir === 'move') {
         const m = caster.intent.move;
         if (Math.hypot(m.x, m.z) > 0.1) yaw = yawOf(m);
       } else if (dir === 'back') {
@@ -418,7 +422,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
         caster.yaw = yaw;
         if (caster.action && caster.action.abilityId === ctx.abilityId) caster.action.yaw = yaw;
       }
-      w.startDash(caster, to, eff.duration*(caster.custom.hobbled?1.25:1), !!eff.iframes, eff.onArrive, { ...ctx, yaw }, serial);
+      w.startDash(caster, to, eff.duration*(caster.custom.hobbled?1.25:1), !!eff.iframes, eff.onArrive, { ...ctx, yaw }, serial,eff.arcHeight);
       return;
     }
     case 'reposition':return reposition(w,ctx,eff);
@@ -494,6 +498,9 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       if(eff.reportGain && caster.resource>before)w.emit({type:'resourceRestored',srcId:caster.id,abilityId:ctx.abilityId,amount:caster.resource-before,pos:{...caster.pos}});
       return;
     }
+    case 'returnStrike':return returnStrike(w,ctx,eff);
+    case 'advanceCombo':return advanceCombo(w,ctx,eff);
+    case 'rearmTraps':return rearmTraps(w,ctx,eff);
     case 'restoreCharges': {
       const skill = caster.abilities.find(state => state.def.id === eff.ability);
       if (!skill) return;

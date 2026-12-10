@@ -273,6 +273,13 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
     case 'fixation':
       out.push(play(ev.phase==='start'?'warn.windup':'proj.fade',ev.pos,ev.targetId===pid?.85:.55));
       return;
+    case 'weaponReturn':
+      out.push(play(ev.phase==='launch'?'proj.whiff':'shield.gain',ev.phase==='launch'?ev.from:ev.to,.53));
+      return;
+    case 'trapsReadied':
+    case 'comboPrepared':
+      out.push(play('rel.buff',ev.pos,.37));
+      return;
     case 'healthPaid':
       out.push(play('shield.gain',ev.targetId===pid?null:ev.targetPos,.66));
       return;

@@ -1,3 +1,4 @@
+import { consumeTrapReadiness } from './followups';
 import {callCandidate} from './gathering';
 import {lockSelections} from './skillPlacement';
 import { groundPoint } from '../core/groundCast';
@@ -322,6 +323,7 @@ function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
     type: 'abilityRelease', id: e.id, abilityId: def.id, yaw: a.yaw, pos: { ...context.origin },
     aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, feel: def.feel ?? 'small',
   });
+  consumeTrapReadiness(w,e,def.id);
   const echo = w.rt(e).castSnapshot?.echo ?? 0;
   runEffects(w, def.effects, context, w.newSerial());
   if (echo && e.alive) runEffects(w, def.effects, {...context,amountMult:(context.amountMult??1)*echo}, w.newSerial());

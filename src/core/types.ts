@@ -285,12 +285,13 @@ export interface ZoneEffect extends EffectBase {
 }
 export interface DashEffect extends EffectBase {
   requireTarget?:boolean;
+  arcHeight?:number;
   type: 'dash';
   distance: number;
   /** seconds the dash takes */
   duration: number;
   /** 'aim' = action yaw; 'move' = current move intent (falls back to aim); 'back' = away from aim; 'toTarget' = stop in melee range of the target */
-  direction?: 'aim' | 'move' | 'back' | 'toTarget';
+  direction?: 'aim' | 'move' | 'back' | 'toTarget' | 'toAimPoint';
   /** invulnerable while dashing */
   iframes?: boolean;
   /** pass through entities (walls always block) */
@@ -320,6 +321,15 @@ export interface ResourceEffect extends EffectBase {
   reportGain?:boolean;
   /** added to the caster's resource (may be negative) */
   amount: number;
+}
+export interface ReturnStrikeEffect extends EffectBase {
+  type:'returnStrike';delay:number;width:number;amount:Scaling;
+}
+export interface RearmTrapsEffect extends EffectBase {
+  type:'rearmTraps';window:number;fallbackStatus:string;
+}
+export interface AdvanceComboEffect extends EffectBase {
+  type:'advanceCombo';links:number;window:number;
 }
 export interface RestoreChargesEffect extends EffectBase {
   type: 'restoreCharges';
@@ -549,7 +559,7 @@ export interface PeriodicEffect extends EffectBase {
 export type EffectDef =
   | ScatterEffect | CameraEffect | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect | RepositionEffect | NotchFinisherEffect | DamageResponseEffect | (EffectBase & {type:'payHealth'; fraction:number; floor:number}) | CallPackEffect | ReinforcementsEffect | (EffectBase & {type:'consumeCaster'});
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect | RepositionEffect | ReturnStrikeEffect | RearmTrapsEffect | AdvanceComboEffect | NotchFinisherEffect | DamageResponseEffect | (EffectBase & {type:'payHealth'; fraction:number; floor:number}) | CallPackEffect | ReinforcementsEffect | (EffectBase & {type:'consumeCaster'});
 
 /** context an effect list runs in */
 export interface EffectCtx {
@@ -1263,6 +1273,10 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | { type: 'staggered'; id: number; duration: number }
   | { type: 'statusApplied'; id: number; statusId: string; srcId: number | null; stacks: number; duration: number }
   | {type:'drainSettled';srcId:number;abilityId?:string;pos:Vec2;healed:number;targets:{id:number;pos:Vec2;amount:number}[]}
+  | {type:'weaponReturn';phase:'launch'|'catch';srcId:number;abilityId?:string;from:Vec2;to:Vec2;duration:number}
+  | {type:'trapsReadied';srcId:number;abilityId?:string;slots:string[];pos:Vec2}
+  | {type:'trapQuickened';srcId:number;abilityId:string;zoneId:number;pos:Vec2}
+  | {type:'comboPrepared';srcId:number;abilityId?:string;next:string;duration:number;pos:Vec2}
   | {type:'resourceRestored';srcId:number;abilityId?:string;zoneId?:number;amount:number;pos:Vec2}
   | {type:'healthPaid';srcId:number;targetId:number;abilityId?:string;amount:number;pos:Vec2;targetPos:Vec2}
   | {type:'criticalRefund';srcId:number;targetId:number;abilityId?:string;amount:number;pos:Vec2}
@@ -1279,7 +1293,7 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | { type: 'zoneEnd'; id: number; triggered?: true; field?: FieldCue }
   | { type: 'repositioned'; id:number; srcId:number; abilityId?:string; placement:RepositionEffect['placement']; from:Vec2; to:Vec2; yaw:number }
   | { type: 'finisherSpent'; id:number; targetId:number|null; abilityId?:string; pos:Vec2; units:number; limit:number; refund:number }
-  | { type: 'dash'; id: number; from: Vec2; to: Vec2; duration: number }
+  | { type: 'dash'; id: number; from: Vec2; to: Vec2; duration: number; arcHeight?:number }
   | { type: 'taunt'; id: number; byId: number }
   | { type: 'aggro'; id: number; targetId: number }
   | { type: 'door'; doorId: string; open: boolean }

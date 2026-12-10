@@ -65,7 +65,7 @@ export const skills: AbilityDef[] = [
   skill("gl.pit", "Pitfall", "The 3.5 m trap arms after 0.3 s and waits up to 12 s. Spring a trap that stuns and Cracks the enemies inside. Costs 30 Tension.",
     ["crowd_control", "aoe_damage"], "ground", 22, 20, -30, [zone(circle(3.5),'aim',12,1,[damage(90),status('st.snare.stun'),status('st.sundered')],{trap:true,delay:.3})]),
   skill("gl.rearm", "Rearm", "Ready your traps and quicken the next one. Without traps, your next shot roots.",
-    ["empower"], "none", 0, 25, 0, [script('snare.rearm')]),
+    ["empower"], "none", 0, 25, 0, [{type:'rearmTraps',window:30,fallbackStatus:'st.snare.snareshot'}]),
   skill("fs.quick", "Quickfletch", "Fire a rapid sequence of arrows at reduced movement speed. Costs 20 Tension.",
     ["single_damage"], "enemy", 26, 9, -20, [], {channel:{duration:1.6,interval:.2},channelEffects:[arrow(18)],moveMult:.6}),
   skill("fs.through", "Throughline", "Charge for 0.5 s. Send an arrow through every enemy on the line. Costs 25 Tension.",

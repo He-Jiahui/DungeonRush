@@ -15,7 +15,12 @@
   "visual": {
     "release": "slam",
     "impact": "spark",
-    "anim": "slam"
+    "anim": "slam",
+    "sig": {
+      "flags": [
+        "ult"
+      ]
+    }
   },
   "source": {
     "family": "ext",
@@ -28,8 +33,39 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "tank.hillfall"
+        "type": "dash",
+        "direction": "toAimPoint",
+        "distance": 12,
+        "duration": 0.24,
+        "through": true,
+        "onArrive": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 5
+            },
+            "amount": {
+              "power": 2.6
+            },
+            "impactField": "blast",
+            "onHit": [
+              {
+                "type": "status",
+                "shape": {
+                  "kind": "target"
+                },
+                "status": "st.sundered"
+              }
+            ]
+          },
+          {
+            "type": "status",
+            "affects": "self",
+            "status": "st.tank.hill"
+          }
+        ],
+        "arcHeight": 1.25
       }
     }
   ],
