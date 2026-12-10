@@ -3,15 +3,28 @@ import assert from 'node:assert/strict';
 import { installContent } from '../../src/content';
 import { allEnemies, allClasses, getEnemy } from '../../src/core/registry';
 import { RigLibrary } from '../../src/view/rig';
-import { enemyLooks,classOutfits } from '../../src/art/actorModels';
+import { enemyLooks,classOutfits,outfitParts } from '../../src/art/actorModels';
+import {routeEnemy} from '../../src/run/keystones';
 
 installContent();
 test('every registered actor has a body with valid UVs and normalized, in-range skin weights',()=>{
   const library=new RigLibrary();
   try {
-    assert.deepEqual([...enemyLooks.keys()].sort(),allEnemies().map(d=>d.id).sort());
+    const bases=new Set(allEnemies().map(d=>routeEnemy(d.id)??d.id));
+    assert.deepEqual([...enemyLooks.keys()].sort(),[...bases].sort());
     assert.equal(new Set(Object.values(classOutfits)).size,allClasses().length);
-    const templates=[...allEnemies().map(d=>library.get(d.visual,d.id)),...allClasses().map(d=>library.get(d.visual,'',d.key))];
+    const sources=allClasses().map(cls=>{
+      const [body]=outfitParts(classOutfits[cls.key]);
+      assert.ok(body,cls.key);
+      // A wardrobe change within either shared Flare body still counts as the same body.
+      return body.startsWith('hero/') || body.startsWith('heroine/') ? body.split('/')[0] : body;
+    });
+    assert.equal(new Set(sources).size,allClasses().length,JSON.stringify(sources));
+    const templates=[...allEnemies().map(d=>{
+      const rig=library.get(d.visual,d.id);
+      assert.equal(rig.look,enemyLooks.get(routeEnemy(d.id)??d.id),d.id);
+      return rig;
+    }),...allClasses().map(d=>library.get(d.visual,'',d.key))];
     for(const tpl of templates){
       assert.ok(tpl.look); const geo=tpl.body, uv=geo.getAttribute('uv'), skin=geo.getAttribute('skinIndex'), weights=geo.getAttribute('skinWeight');
       assert.equal(uv.count,geo.getAttribute('position').count,tpl.key);

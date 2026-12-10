@@ -1,70 +1,71 @@
 id,outfit,body_parts_or_rig,spawns_depth6_seed242,map_counts,visible_rig_by_map
 tank,bulwark,hero/head_short hero/plate_cuirass hero/plate_gauntlets hero/plate_greaves hero/plate_boots hero/plate_helm,,,
 paladin,oathguard,od/Defender,,,
-dps,duelist,heroine/head_long heroine/leather_chest heroine/leather_gloves heroine/cloth_pants heroine/leather_boots,,,
+dps,swordmaster,0ad/Duelist,,,
 rogue,shadowblade,od/DarkElf,,,
-mage,scholar,hero/head_bald hero/mage_vest hero/mage_sleeves hero/mage_skirt hero/mage_boots hero/mage_hood,,,
+mage,arcanist,od/Wizard,,,
 ashbinder,ritualist,od/Cultist,,,
-snarewright,ranger,heroine/head_long heroine/leather_chest heroine/chain_gloves heroine/leather_pants heroine/chain_boots heroine/leather_hood,,,
-galecarver,tempest,hero/head_short hero/mage_vest hero/chain_gloves hero/leather_pants hero/mage_boots,,,
-healer,weaver,heroine/head_long heroine/mage_vest heroine/mage_sleeves heroine/mage_skirt heroine/mage_boots,,,
+snarewright,trapper,0ad/Trapper,,,
+galecarver,stormcaller,0ad/Stormcaller,,,
+healer,lightweaver,0ad/Lightweaver,,,
 priest,friar,od/Monk,,,
 hollowmask,masked,heroine/head_long heroine/chain_cuirass heroine/leather_gloves heroine/leather_pants heroine/leather_boots heroine/chain_coif,,,
 hawkreeve,trailwarden,od/Adventurer,,,
-mob.steppe.ringbreaker.reaver,bandit,hero/head_bald hero/leather_chest hero/cloth_gloves hero/leather_pants hero/leather_boots,33,dg.steppe=33,dg.steppe=bandit
-mob.moon.vigilant,watch,hero/head_short hero/chain_cuirass hero/chain_gloves hero/chain_greaves hero/chain_boots hero/chain_coif,32,dg.moonwake=32,dg.moonwake=GreyWolf/youming/guard
-mob.moon.stalker,rogue,hero/head_short hero/leather_chest hero/leather_gloves hero/leather_pants hero/leather_boots hero/leather_hood,27,dg.moonwake=27,dg.moonwake=rogue
-mob.tide.leech,leech,leech,25,dg.reliquary=25,dg.reliquary=leech
+mob.steppe.ringbreaker.reaver,bandit,hero/head_bald hero/leather_chest hero/cloth_gloves hero/leather_pants hero/leather_boots,36,dg.steppe=36,dg.steppe=bandit
+mob.moon.vigilant,watch,hero/head_short hero/chain_cuirass hero/chain_gloves hero/chain_greaves hero/chain_boots hero/chain_coif,33,dg.moonwake=33,dg.moonwake=GreyWolf/youming/guard
 mob.crag.vermin.rafterbat,bat,bat,24,dg.crags=24,dg.crags=bat
-mob.steppe.cindershod.bowrider,mounted,mounted,22,dg.steppe=22,dg.steppe=mounted
-mob.ember.hound,wolf,wolf,21,dg.emberfall=21,dg.emberfall=wolf
-mob.tide.husk,skeleton,skeleton/Skeleton,21,dg.reliquary=21,dg.reliquary=skeleton
-mob.steppe.herd.jackal,wolf,wolf,20,dg.steppe=20,dg.steppe=wolf
-mob.steppe.ringbreaker.torchrunner,levy,hero/head_short hero/cloth_shirt hero/cloth_gloves hero/cloth_pants hero/leather_boots,19,dg.steppe=19,dg.steppe=levy
-mob.crag.wildlife.ram,ram,ram,18,dg.crags=18,dg.crags=ram
-mob.ember.thrall,levy,hero/head_short hero/cloth_shirt hero/cloth_gloves hero/cloth_pants hero/leather_boots,16,dg.emberfall=16,dg.emberfall=GreyWolf/classic/guard
-mob.town.wickless.footpad,rogue,hero/head_short hero/leather_chest hero/leather_gloves hero/leather_pants hero/leather_boots hero/leather_hood,16,dg.tallowgate=16,dg.tallowgate=rogue
-mob.moon.bowman,ranger,heroine/head_long heroine/leather_chest heroine/chain_gloves heroine/leather_pants heroine/chain_boots heroine/leather_hood,15,dg.moonwake=15,dg.moonwake=GreyWolf/youming/archer
-mob.town.wickless.cutpurse,rogue,hero/head_short hero/leather_chest hero/leather_gloves hero/leather_pants hero/leather_boots hero/leather_hood,13,dg.tallowgate=13,dg.tallowgate=rogue
-mob.crag.lingerers.wayworn,levy,hero/head_short hero/cloth_shirt hero/cloth_gloves hero/cloth_pants hero/leather_boots,12,dg.crags=12,dg.crags=levy
-mob.ember.bomber,bandit,hero/head_bald hero/leather_chest hero/cloth_gloves hero/leather_pants hero/leather_boots,12,dg.emberfall=12,dg.emberfall=bandit
-mob.ember.slinger,ranger,heroine/head_long heroine/leather_chest heroine/chain_gloves heroine/leather_pants heroine/chain_boots heroine/leather_hood,12,dg.emberfall=12,dg.emberfall=GreyWolf/classic/archer
+mob.moon.stalker,rogue,hero/head_short hero/leather_chest hero/leather_gloves hero/leather_pants hero/leather_boots hero/leather_hood,24,dg.moonwake=24,dg.moonwake=rogue
+mob.tide.leech,leech,leech,24,dg.reliquary=24,dg.reliquary=leech
+mob.tide.husk,skeleton,skeleton/Skeleton,23,dg.reliquary=23,dg.reliquary=skeleton
+mob.steppe.ringbreaker.torchrunner,levy,hero/head_short hero/cloth_shirt hero/cloth_gloves hero/cloth_pants hero/leather_boots,20,dg.steppe=20,dg.steppe=levy
+mob.steppe.herd.jackal,wolf,wolf,19,dg.steppe=19,dg.steppe=wolf
+mob.town.wickless.cutpurse,rogue,hero/head_short hero/leather_chest hero/leather_gloves hero/leather_pants hero/leather_boots hero/leather_hood,19,dg.tallowgate=19,dg.tallowgate=rogue
+mob.ember.hound,wolf,wolf,18,dg.emberfall=18,dg.emberfall=wolf
+mob.town.wickless.footpad,rogue,hero/head_short hero/leather_chest hero/leather_gloves hero/leather_pants hero/leather_boots hero/leather_hood,17,dg.tallowgate=17,dg.tallowgate=rogue
+mob.ember.thrall,levy,hero/head_short hero/cloth_shirt hero/cloth_gloves hero/cloth_pants hero/leather_boots,15,dg.emberfall=15,dg.emberfall=GreyWolf/classic/guard
+mob.steppe.cindershod.bowrider,mounted,mounted,15,dg.steppe=15,dg.steppe=mounted
+mob.crag.wildlife.ram,ram,ram,13,dg.crags=13,dg.crags=ram
+mob.steppe.ringbreaker.frontcaller,tempest,hero/head_short hero/mage_vest hero/chain_gloves hero/leather_pants hero/mage_boots,13,dg.steppe=13,dg.steppe=tempest
+mob.tide.spitter,serpent,serpent,12,dg.reliquary=12,dg.reliquary=serpent
 mob.town.watch.liveryman,watch,hero/head_short hero/chain_cuirass hero/chain_gloves hero/chain_greaves hero/chain_boots hero/chain_coif,12,dg.tallowgate=12,dg.tallowgate=GreyWolf/classic/guard
-mob.tide.spitter,serpent,serpent,11,dg.reliquary=11,dg.reliquary=serpent
-mob.tide.wisp,wisp,wisp,11,dg.reliquary=11,dg.reliquary=wisp
-mob.crag.host.laud,tempest,hero/head_short hero/mage_vest hero/chain_gloves hero/leather_pants hero/mage_boots,10,dg.crags=10,dg.crags=tempest
+mob.crag.host.laud,tempest,hero/head_short hero/mage_vest hero/chain_gloves hero/leather_pants hero/mage_boots,11,dg.crags=11,dg.crags=tempest
+mob.ember.bomber,bandit,hero/head_bald hero/leather_chest hero/cloth_gloves hero/leather_pants hero/leather_boots,10,dg.emberfall=10,dg.emberfall=bandit
 mob.tide.chanter,sexton,hero/head_bald hero/cloth_shirt hero/chain_gloves hero/mage_skirt hero/leather_boots,10,dg.reliquary=10,dg.reliquary=sexton
 boss.eclipsed.add.mote,wisp,wisp,9,dg.moonwake=9,dg.moonwake=wisp
-mob.moon.cantor,priest,hero/head_bald hero/cloth_shirt hero/cloth_gloves hero/mage_skirt hero/cloth_sandals hero/mage_hood,9,dg.moonwake=9,dg.moonwake=priest
-mob.town.watch.boltman,ranger,heroine/head_long heroine/leather_chest heroine/chain_gloves heroine/leather_pants heroine/chain_boots heroine/leather_hood,9,dg.tallowgate=9,dg.tallowgate=GreyWolf/classic/archer
+mob.town.wickless.dartsman,rogue,hero/head_short hero/leather_chest hero/leather_gloves hero/leather_pants hero/leather_boots hero/leather_hood,9,dg.tallowgate=9,dg.tallowgate=rogue
 boss.vharn.add.cinder,wolf,wolf,8,dg.emberfall=8,dg.emberfall=wolf
-mob.town.wickless.dartsman,rogue,hero/head_short hero/leather_chest hero/leather_gloves hero/leather_pants hero/leather_boots hero/leather_hood,8,dg.tallowgate=8,dg.tallowgate=rogue
-mob.steppe.cindershod.outrider,mounted,mounted,7,dg.steppe=7,dg.steppe=mounted
-mob.town.wickless.snuffer,masked,heroine/head_long heroine/chain_cuirass heroine/leather_gloves heroine/leather_pants heroine/leather_boots heroine/chain_coif,7,dg.tallowgate=7,dg.tallowgate=masked
+mob.crag.umbral.lapse,skeleton,skeleton/Skeleton,8,dg.crags=8,dg.crags=skeleton
+mob.ember.acolyte,scholar,hero/head_bald hero/mage_vest hero/mage_sleeves hero/mage_skirt hero/mage_boots hero/mage_hood,8,dg.emberfall=8,dg.emberfall=scholar
+mob.ember.slinger,ranger,heroine/head_long heroine/leather_chest heroine/chain_gloves heroine/leather_pants heroine/chain_boots heroine/leather_hood,8,dg.emberfall=8,dg.emberfall=GreyWolf/classic/archer
+mob.moon.cantor,priest,hero/head_bald hero/cloth_shirt hero/cloth_gloves hero/mage_skirt hero/cloth_sandals hero/mage_hood,8,dg.moonwake=8,dg.moonwake=priest
+mob.town.wickless.snuffer,masked,heroine/head_long heroine/chain_cuirass heroine/leather_gloves heroine/leather_pants heroine/leather_boots heroine/chain_coif,8,dg.tallowgate=8,dg.tallowgate=masked
+mob.crag.lingerers.wayworn,levy,hero/head_short hero/cloth_shirt hero/cloth_gloves hero/cloth_pants hero/leather_boots,7,dg.crags=7,dg.crags=levy
+mob.moon.censer,sexton,hero/head_bald hero/cloth_shirt hero/chain_gloves hero/mage_skirt hero/leather_boots,7,dg.moonwake=7,dg.moonwake=sexton
 boss.ysolde.add.thrall,skeleton,skeleton/Skeleton,6,dg.reliquary=6,dg.reliquary=skeleton
-mob.crag.umbral.lapse,skeleton,skeleton/Skeleton,6,dg.crags=6,dg.crags=skeleton
-mob.ember.acolyte,scholar,hero/head_bald hero/mage_vest hero/mage_sleeves hero/mage_skirt hero/mage_boots hero/mage_hood,6,dg.emberfall=6,dg.emberfall=scholar
-mob.moon.censer,sexton,hero/head_bald hero/cloth_shirt hero/chain_gloves hero/mage_skirt hero/leather_boots,6,dg.moonwake=6,dg.moonwake=sexton
-mob.town.tallymen.tallyman,masked,heroine/head_long heroine/chain_cuirass heroine/leather_gloves heroine/leather_pants heroine/leather_boots heroine/chain_coif,6,dg.tallowgate=6,dg.tallowgate=masked
-mob.crag.scarpkin.talon,ranger,heroine/head_long heroine/leather_chest heroine/chain_gloves heroine/leather_pants heroine/chain_boots heroine/leather_hood,5,dg.crags=5,dg.crags=ranger
+mob.moon.bowman,ranger,heroine/head_long heroine/leather_chest heroine/chain_gloves heroine/leather_pants heroine/chain_boots heroine/leather_hood,6,dg.moonwake=6,dg.moonwake=GreyWolf/youming/archer
+mob.steppe.cindershod.outrider,mounted,mounted,6,dg.steppe=6,dg.steppe=mounted
+mob.tide.wisp,wisp,wisp,6,dg.reliquary=6,dg.reliquary=wisp
 mob.moon.templar,bulwark,hero/head_short hero/plate_cuirass hero/plate_gauntlets hero/plate_greaves hero/plate_boots hero/plate_helm,5,dg.moonwake=5,dg.moonwake=GreyWolf/youming/chief
-mob.steppe.ringbreaker.frontcaller,tempest,hero/head_short hero/mage_vest hero/chain_gloves hero/leather_pants hero/mage_boots,5,dg.steppe=5,dg.steppe=tempest
-mob.town.watch.linkboy,levy,hero/head_short hero/cloth_shirt hero/cloth_gloves hero/cloth_pants hero/leather_boots,5,dg.tallowgate=5,dg.tallowgate=levy
 boss.dross.add.mite,mite,mite,4,dg.emberfall=4,dg.emberfall=mite
 boss.ysolde.add.reflection,iceQueen,iceQueen,4,dg.reliquary=4,dg.reliquary=iceQueen
+mob.crag.scarpkin.talon,ranger,heroine/head_long heroine/leather_chest heroine/chain_gloves heroine/leather_pants heroine/chain_boots heroine/leather_hood,4,dg.crags=4,dg.crags=ranger
 mob.tide.sentinel,stone,stone,4,dg.reliquary=4,dg.reliquary=stone
-mob.town.wickless.bruiser,bandit,hero/head_bald hero/leather_chest hero/cloth_gloves hero/leather_pants hero/leather_boots,4,dg.tallowgate=4,dg.tallowgate=bandit
+mob.town.watch.linkboy,levy,hero/head_short hero/cloth_shirt hero/cloth_gloves hero/cloth_pants hero/leather_boots,4,dg.tallowgate=4,dg.tallowgate=levy
 boss.abbot.add.chorister,sexton,hero/head_bald hero/cloth_shirt hero/chain_gloves hero/mage_skirt hero/leather_boots,3,dg.reliquary=3,dg.reliquary=sexton
 boss.bellwarden.add.sexton,sexton,hero/head_bald hero/cloth_shirt hero/chain_gloves hero/mage_skirt hero/leather_boots,3,dg.moonwake=3,dg.moonwake=sexton
 boss.eclipsed.add.squire,watch,hero/head_short hero/chain_cuirass hero/chain_gloves hero/chain_greaves hero/chain_boots hero/chain_coif,3,dg.moonwake=3,dg.moonwake=watch
 boss.vharn.add.oathsworn,watch,hero/head_short hero/chain_cuirass hero/chain_gloves hero/chain_greaves hero/chain_boots hero/chain_coif,3,dg.emberfall=3,dg.emberfall=watch
+mob.crag.bloodless.cupbearer,masked,heroine/head_long heroine/chain_cuirass heroine/leather_gloves heroine/leather_pants heroine/leather_boots heroine/chain_coif,3,dg.crags=3,dg.crags=masked
+mob.crag.elemental.gust,wisp,wisp,3,dg.crags=3,dg.crags=wisp
+mob.crag.elemental.screeling,stone,stone,3,dg.crags=3,dg.crags=stone
 mob.crag.interred.penitent,skeleton,skeleton/Skeleton,3,dg.crags=3,dg.crags=skeleton
-mob.crag.wildlife.shrike,shrike,shrike,3,dg.crags=3,dg.crags=shrike
 mob.ember.crusher,stone,stone,3,dg.emberfall=3,dg.emberfall=stone
-mob.crag.bloodless.cupbearer,masked,heroine/head_long heroine/chain_cuirass heroine/leather_gloves heroine/leather_pants heroine/leather_boots heroine/chain_coif,2,dg.crags=2,dg.crags=masked
-mob.crag.elemental.sprite,wisp,wisp,2,dg.crags=2,dg.crags=wisp
+mob.town.tallymen.tallyman,masked,heroine/head_long heroine/chain_cuirass heroine/leather_gloves heroine/leather_pants heroine/leather_boots heroine/chain_coif,3,dg.tallowgate=3,dg.tallowgate=masked
+mob.town.watch.boltman,ranger,heroine/head_long heroine/leather_chest heroine/chain_gloves heroine/leather_pants heroine/chain_boots heroine/leather_hood,3,dg.tallowgate=3,dg.tallowgate=GreyWolf/classic/archer
+mob.town.wickless.bruiser,bandit,hero/head_bald hero/leather_chest hero/cloth_gloves hero/leather_pants hero/leather_boots,3,dg.tallowgate=3,dg.tallowgate=bandit
 mob.crag.scarpkin.roostguard,watch,hero/head_short hero/chain_cuirass hero/chain_gloves hero/chain_greaves hero/chain_boots hero/chain_coif,2,dg.crags=2,dg.crags=watch
 mob.crag.weighers.weigher,stone,stone,2,dg.crags=2,dg.crags=stone
+mob.crag.wildlife.shrike,shrike,shrike,2,dg.crags=2,dg.crags=shrike
 boss.abbot,abbot,hero/head_bald hero/cloth_shirt hero/cloth_gloves hero/mage_skirt hero/cloth_sandals hero/mage_hood,1,dg.reliquary=1,dg.reliquary=abbot
 boss.bellwarden,bulwark,hero/head_short hero/plate_cuirass hero/plate_gauntlets hero/plate_greaves hero/plate_boots hero/plate_helm,1,dg.moonwake=1,dg.moonwake=bulwark
 boss.burgrave,court,hero/head_short hero/plate_cuirass hero/chain_gloves hero/chain_greaves hero/plate_boots,1,dg.tallowgate=1,dg.tallowgate=court
@@ -77,9 +78,21 @@ boss.unbridled,mounted,mounted,1,dg.steppe=1,dg.steppe=mounted
 boss.vharn,minotaur,minotaur/Minotaur,1,dg.emberfall=1,dg.emberfall=minotaur
 boss.wickless,binder,heroine/head_long heroine/chain_cuirass heroine/mage_sleeves heroine/mage_skirt heroine/chain_boots heroine/mage_hood,1,dg.tallowgate=1,dg.tallowgate=binder
 boss.ysolde,iceQueen,iceQueen,1,dg.reliquary=1,dg.reliquary=iceQueen
-mob.crag.elemental.screeling,stone,stone,1,dg.crags=1,dg.crags=stone
+mob.crag.elemental.gustcaller,scholar,hero/head_bald hero/mage_vest hero/mage_sleeves hero/mage_skirt hero/mage_boots hero/mage_hood,1,dg.crags=1,dg.crags=scholar
 mob.town.watch.bailiff,court,hero/head_short hero/plate_cuirass hero/chain_gloves hero/chain_greaves hero/plate_boots,1,dg.tallowgate=1,dg.tallowgate=court
-mob.crag.elemental.gust,wisp,wisp,0,,
-mob.crag.elemental.gustcaller,scholar,hero/head_bald hero/mage_vest hero/mage_sleeves hero/mage_skirt hero/mage_boots hero/mage_hood,0,,
+boss.keystone.bending-yard,dross,dross,0,,
+boss.keystone.courtyard,court,hero/head_short hero/plate_cuirass hero/chain_gloves hero/chain_greaves hero/plate_boots,0,,
+boss.keystone.golden-line,mounted,mounted,0,,
+boss.keystone.huangquan_ferry,iceQueen,iceQueen,0,,
+boss.keystone.lanterntown,binder,heroine/head_long heroine/chain_cuirass heroine/mage_sleeves heroine/mage_skirt heroine/chain_boots heroine/mage_hood,0,,
+boss.keystone.night-watch,court,hero/head_short hero/plate_cuirass hero/chain_gloves hero/chain_greaves hero/plate_boots,0,,
+boss.keystone.outpost,minotaur,minotaur/Minotaur,0,,
+boss.keystone.ritual-circle,abbot,hero/head_bald hero/cloth_shirt hero/cloth_gloves hero/mage_skirt hero/cloth_sandals hero/mage_hood,0,,
+boss.keystone.rune-court,bulwark,hero/head_short hero/plate_cuirass hero/plate_gauntlets hero/plate_greaves hero/plate_boots hero/plate_helm,0,,
+boss.keystone.stonehenge-solstice,weaver,heroine/head_long heroine/mage_vest heroine/mage_sleeves heroine/mage_skirt heroine/mage_boots,0,,
+boss.keystone.sunken_bell_mine,dross,dross,0,,
+boss.keystone.unsung-vale,paladin,heroine/head_long heroine/plate_cuirass heroine/chain_gloves heroine/mage_skirt heroine/plate_boots,0,,
+boss.keystone.yanluo_hall,paladin,heroine/head_long heroine/plate_cuirass heroine/chain_gloves heroine/mage_skirt heroine/plate_boots,0,,
+mob.crag.elemental.sprite,wisp,wisp,0,,
 mob.crag.elemental.tor,stone,stone,0,,
 mob.range.quintain,dummy,dummy,0,,

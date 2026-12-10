@@ -7,13 +7,16 @@ DungeonRush uses derived meshes, bind poses, skin weights, armour combinations a
 * Rubberduck, Vampire Bat (animated). Reduced mesh, remapped skin and original bat paint. Source released under CC0. [Model](https://opengameart.org/content/vampire-bat-animated) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/)
 * Skorpio and Danimal, Tentacle Monster. Adapted mesh, proportions, orientation and original green texture for the crypt leech. Source and adaptation licensed under CC BY-SA 4.0. [Model](https://opengameart.org/content/tentacle-monster) · [License](https://creativecommons.org/licenses/by-sa/4.0/)
 
-Five bodies, with their original diffuse paint, come from [OpenDungeons revision a9efe49](https://github.com/OpenDungeons/OpenDungeons/tree/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c). The adapters change the bind pose, joints, weights, scale and atlas layout. Each adaptation and its corresponding atlas tiles are available under the indicated license.
+Six bodies, with their original diffuse paint, come from [OpenDungeons revision a9efe49](https://github.com/OpenDungeons/OpenDungeons/tree/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c). The adapters change the bind pose, joints, weights, scale and atlas layout. Each adaptation and its corresponding atlas tiles are available under the indicated license.
 
 * Defender (Paladin) — Konstantin Maystrenko, Anthony Myers and Danimal, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
 * Dark Elf (Rogue) — Contmike and Danimal, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 * Adventurer (Hawkreeve) — Danimal, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 * Monk (Priest) — CDmir and hwoarangmy, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The original Monk textures are by CDmir, CC0.
 * Cultist (Ashbinder) — Danimal, Dread Knight and Katarzyna Zalecka, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+* Wizard (Mage) — Skorpio, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+
+Four other classes use complete 0 A.D. outfits from Wildfire Games. Vesperblade uses Boudicca’s armour and head, Snarewright uses the Han archer and rice hat, Galecarver uses the Celtic druid and mistletoe headdress, and Lumenweaver uses the Carthaginian priestess. `scripts/actors/antiquity.py` assembles the heads at their source attachment points, imports original garment and face textures, and passes the bind pose and weights to the common retargeter. These mesh and texture adaptations use [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). [Wildfire Games](https://wildfiregames.com/) · [0 A.D. source revision](https://github.com/0ad/0ad/tree/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art)
 
 To rebuild, run `python scripts/actors/fetch.py`, `blender -b --disable-autoexec --python-exit-code 1 -P scripts/actors/bake.py`, `python scripts/actors/ogre-humanoids.py` and `python scripts/actors/atlas.py` from the repository root. The bakers use Blender 3.6.23, Python with Pillow and numpy, curl and 7-Zip. Run `node scripts/scene-bake/class-previews.mjs` to render the twelve class cards at a common scale.
 

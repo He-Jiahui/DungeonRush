@@ -1,6 +1,7 @@
 """Pack original paint into a padded sRGB atlas. Each model keeps its source UVs."""
 from pathlib import Path
 from PIL import Image, ImageOps, ImageDraw
+from antiquity import texture_images
 
 root = Path('.cache/actor-sources')
 files = [None,'animal_cattle_black.png','horse_bay_01.png','animal_wolf.png','animal_goat.png','animal_hawk.png','bat/bat_tex.jpg','bat/bat_parts.jpg','TentacleGreen.png','metal.jpg','leather.jpg','shirtblack.jpg','chain_diffuse.jpg','animal_crow.png']
@@ -22,9 +23,13 @@ for row in range(-1,17):
         draw.line([(x-9,y+2),(x,y+10),(x+7,y+5)],fill=(216,224,211),width=2)
 atlas.paste(scales,(3*size,3*size))
 fantasy = root/'opendungeons/materials/textures'
-for slot,name in enumerate(('Defender','DarkElfCloth','DarkElfSkin','DarkElfHorns','DarkElfHair',
-                            'Adventurer','MonkBody','MonkHair','MonkHead','Cultist'),16):
-    img = Image.open(fantasy/(name+'.png')).convert('RGB').resize((size-4,size-4),Image.Resampling.LANCZOS)
+originals = ('Defender','DarkElfCloth','DarkElfSkin','DarkElfHorns','DarkElfHair',
+             'Adventurer','MonkBody','MonkHair','MonkHead','Cultist','Wizard')
+paint = [Image.open(fantasy/(name+'.png')).convert('RGB') for name in originals]
+paint.extend(img for _,img in texture_images())
+assert 16 + len(paint) == 32
+for slot,img in enumerate(paint,16):
+    img = img.resize((size-4,size-4),Image.Resampling.LANCZOS)
     tile = img.resize((size,size)); tile.paste(img,(2,2))
     atlas.paste(tile,(slot%4*size,slot//4*size))
 atlas.save('public/actors/character-paint.webp',quality=84,method=6)

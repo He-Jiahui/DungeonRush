@@ -198,5 +198,130 @@
     "file": "opendungeons/materials/textures/Cultist.png",
     "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/materials/textures/Cultist.png",
     "sha256": "5ba8ad413f0ce8f1d0abc918686ba315c9b84cda21771edf36c86bdb328127cd"
+  },
+  {
+    "file": "0ad-humans/meshes/props/helmet/celt_mistletoe.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/props/helmet/celt_mistletoe.dae",
+    "sha256": "9f5848fbb8c0a251628cdf5ce0dc521eb6c028f7b10c6b61a61985f4c8705f01"
+  },
+  {
+    "file": "0ad-humans/meshes/props/helmet/han_ricehat.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/props/helmet/han_ricehat.dae",
+    "sha256": "3b2d360be6636b44d458006c1cb1d4f0a9b015815e6350a7f39193a1998da177"
+  },
+  {
+    "file": "0ad-humans/meshes/props/helmet/old/kart_healer_hat.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/props/helmet/old/kart_healer_hat.dae",
+    "sha256": "563f73dd05bb69b241a1b41d9e3234649e3131e9e69f93b6187f38e8688b668f"
+  },
+  {
+    "file": "0ad-humans/meshes/props/new/dude_head.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/props/new/dude_head.dae",
+    "sha256": "cd9b853b175feb8d89ada520ca5079edfa2de8e9aa20292c1d0ad3366740795e"
+  },
+  {
+    "file": "0ad-humans/meshes/props/new/head_boudicca.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/props/new/head_boudicca.dae",
+    "sha256": "453c87d8e973528bdf1d894e02920e1c82f4a3f93daa2b76180b42b6d47b3c36"
+  },
+  {
+    "file": "0ad-humans/meshes/props/new/head_female_c.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/props/new/head_female_c.dae",
+    "sha256": "911707c112776ca0aa7022f3f1740bdc2098583fda77c1569010c327defbe730"
+  },
+  {
+    "file": "0ad-humans/meshes/props/new/head_longhair.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/props/new/head_longhair.dae",
+    "sha256": "3ee141b79819b6128dcb3ea4abda50bce857054d755c1affcb39d9f11fa8d6f5"
+  },
+  {
+    "file": "0ad-humans/meshes/skeletal/new/f_armor_dress.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/skeletal/new/f_armor_dress.dae",
+    "sha256": "af4f0e1c8e3f9fe72aa971a4c68a76ed9509fc618910331ca97b7d6ec68e5f69"
+  },
+  {
+    "file": "0ad-humans/meshes/skeletal/new/f_dress.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/skeletal/new/f_dress.dae",
+    "sha256": "44118a38ee058b2e83a4f35dd7999db23b72ffbb5633877488e94ba59159556b"
+  },
+  {
+    "file": "0ad-humans/meshes/skeletal/new/m_armor_pants_tunic_long.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/skeletal/new/m_armor_pants_tunic_long.dae",
+    "sha256": "7d53a2aa836fac234ec0e286de28965e4b293b014489054346118cc0b694294e"
+  },
+  {
+    "file": "0ad-humans/meshes/skeletal/new/m_tunic_long.dae",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/meshes/skeletal/new/m_tunic_long.dae",
+    "sha256": "788346b24a3604e7408ee9c57baca4cee8c0912ec80bb7b87253207b45ff1c3b"
+  },
+  {
+    "file": "0ad-humans/textures/skins/props/head/celt_a.dds",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/props/head/celt_a.dds",
+    "sha256": "c6e5ffa5c672782a231ca4ee909f793ca1842a3816cd52b598d34e0b17e905c8"
+  },
+  {
+    "file": "0ad-humans/textures/skins/props/head/celt_fem_boudicca_1.dds",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/props/head/celt_fem_boudicca_1.dds",
+    "sha256": "4d6eec9c2b85bdbd27c0ec9d820727ec38922a04305c1e2b8f8c27e9c9acb314"
+  },
+  {
+    "file": "0ad-humans/textures/skins/props/head/han_a.png",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/props/head/han_a.png",
+    "sha256": "6f9b51e92e1bf562340748a231e56f98a74b333157d0abbfedd23fadec98c47e"
+  },
+  {
+    "file": "0ad-humans/textures/skins/props/head/kart_fem_a_cin.dds",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/props/head/kart_fem_a_cin.dds",
+    "sha256": "34c2d691962fc350084287c567448a2756fc14c19f7c5ef4194928c75916bf97"
+  },
+  {
+    "file": "0ad-humans/textures/skins/props/helmet/celt_mistletoe.png",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/props/helmet/celt_mistletoe.png",
+    "sha256": "6fc525477e627157be23511e021dfb480ceefb83e9969c5d88ebfbdb6b308516"
+  },
+  {
+    "file": "0ad-humans/textures/skins/props/helmet/old/celt_hood_1.dds",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/props/helmet/old/celt_hood_1.dds",
+    "sha256": "0a0a74e5b2bd01a4b90821bf1cd1c7e0cb5724a0a4ce6c8918a96f87e649b647"
+  },
+  {
+    "file": "0ad-humans/textures/skins/props/helmets/han_ricehat.png",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/props/helmets/han_ricehat.png",
+    "sha256": "586f984e68c74215b4dd9a9d5a23fcca15adb6fc44481ff086b09b10c57c3f6c"
+  },
+  {
+    "file": "0ad-humans/textures/skins/skeletal/brit/dress_female_boudicca_02.png",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/skeletal/brit/dress_female_boudicca_02.png",
+    "sha256": "641d4481a0626407300e52710f51e65b157003a07a29d32e25a7c22a960b71b9"
+  },
+  {
+    "file": "0ad-humans/textures/skins/skeletal/celt/druid_01.png",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/skeletal/celt/druid_01.png",
+    "sha256": "e1c1371bfc74f0f9ff57a83e4c3e27d646375508405902df49a65c0b37714e43"
+  },
+  {
+    "file": "0ad-humans/textures/skins/skeletal/han/lamellar_01_lacquered_01.png",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/skeletal/han/lamellar_01_lacquered_01.png",
+    "sha256": "1525a6949d145437eb761021c34fc3394e2c0baab66d8e6ef9eb930b213838f0"
+  },
+  {
+    "file": "0ad-humans/textures/skins/skeletal/hele/dress_female_01.png",
+    "url": "https://raw.githubusercontent.com/0ad/0ad/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/textures/skins/skeletal/hele/dress_female_01.png",
+    "sha256": "db5e8f8e9fb061150306ac84c5e63345c3197bd11e9f4f578aaf01d18ee7326f"
+  },
+  {
+    "file": "opendungeons/models/Wizard.mesh",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/models/Wizard.mesh",
+    "sha256": "d35c5a5d18e3daafbcc2954a34c35bdb28d7b9aa4907643c60973aa6f714b392"
+  },
+  {
+    "file": "opendungeons/models/Wizard.skeleton",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/models/Wizard.skeleton",
+    "sha256": "4249d981a5af983688659e48a183889fecce2d67b63792948d1ecd04b4967925"
+  },
+  {
+    "file": "opendungeons/materials/textures/Wizard.png",
+    "url": "https://raw.githubusercontent.com/OpenDungeons/OpenDungeons/a9efe49a6f0790f8b5f89a6cd93775b197ecab1c/materials/textures/Wizard.png",
+    "sha256": "b3f44a3392b2c8fce04c8f26346cd0eca58d5ce6d489c38d8566447f549a7783"
   }
 ]

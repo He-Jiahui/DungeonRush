@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { classOutfits, enemyLooks, outfitParts, type ActorLook } from '../../src/art/actorModels';
 import { dungeonEnvironments, foePresentation } from '../../src/view/scenes/greywolf-foes';
+import { routeEnemy } from '../../src/run/keystones';
 import { installContent } from '../../src/content';
 import { allClasses, allEnemies } from '../../src/core/registry';
 import type { Entity } from '../../src/core/types';
@@ -37,7 +38,7 @@ const heroes = allClasses().map(c=>{
   return [c.key,look,sources(look),'','',''];
 });
 const bodies = allEnemies().map(e=>{
-  const look=enemyLooks.get(e.id);
+  const look=enemyLooks.get(routeEnemy(e.id)??e.id);
   const perMap=counts.get(e.id) ?? new Map<string,number>();
   const rendered=[...perMap.keys()].map(map=>{
     const native=foePresentation(map,dungeonEnvironments[map][0],e.id);

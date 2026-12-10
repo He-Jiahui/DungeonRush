@@ -24,8 +24,12 @@ const outfits = {
   court: 'hero head_short plate_cuirass chain_gloves chain_greaves plate_boots',
   sexton: 'hero head_bald cloth_shirt chain_gloves mage_skirt leather_boots',
 };
-const dungeonBodies = { oathguard:'Defender', shadowblade:'DarkElf', trailwarden:'Adventurer', friar:'Monk', ritualist:'Cultist' } as const;
-export const classOutfits: Record<ClassKey,keyof typeof outfits | keyof typeof dungeonBodies> = {tank:'bulwark',paladin:'oathguard',dps:'duelist',rogue:'shadowblade',mage:'scholar',ashbinder:'ritualist',snarewright:'ranger',galecarver:'tempest',healer:'weaver',priest:'friar',hollowmask:'masked',hawkreeve:'trailwarden'};
+const dungeonBodies = {
+  oathguard:'od/Defender', shadowblade:'od/DarkElf', trailwarden:'od/Adventurer', friar:'od/Monk',
+  ritualist:'od/Cultist', arcanist:'od/Wizard', swordmaster:'0ad/Duelist', stormcaller:'0ad/Stormcaller',
+  lightweaver:'0ad/Lightweaver', trapper:'0ad/Trapper',
+} as const;
+export const classOutfits: Record<ClassKey,keyof typeof outfits | keyof typeof dungeonBodies> = {tank:'bulwark',paladin:'oathguard',dps:'swordmaster',rogue:'shadowblade',mage:'arcanist',ashbinder:'ritualist',snarewright:'trapper',galecarver:'stormcaller',healer:'lightweaver',priest:'friar',hollowmask:'masked',hawkreeve:'trailwarden'};
 export type ActorLook = keyof typeof outfits | keyof typeof dungeonBodies | 'minotaur' | 'skeleton' | 'bull' | 'mounted' | 'wolf' | 'ram' | 'mite' | 'bat' | 'leech' | 'shrike' | 'serpent' | 'iceQueen' | 'dross' | 'abbot' | 'stone' | 'wisp' | 'dummy';
 const roster: Partial<Record<ActorLook,string>> = {
   bull:'boss.cinderhorn', mounted:'boss.unbridled mob.steppe.cindershod.bowrider mob.steppe.cindershod.outrider',
@@ -48,11 +52,11 @@ const roster: Partial<Record<ActorLook,string>> = {
 export const enemyLooks = new Map(Object.entries(roster).flatMap(([look,ids]) => ids.split(' ').map(id=>[id,look as ActorLook] as const)));
 export const hasDungeonBody = (look:ActorLook) => Object.hasOwn(dungeonBodies,look);
 export function dungeonAnchors(look:ActorLook) {
-  const key = 'od/'+dungeonBodies[look as keyof typeof dungeonBodies];
-  return dungeonHumanoids[key as keyof typeof dungeonHumanoids]?.anchors;
+  const key = dungeonBodies[look as keyof typeof dungeonBodies];
+  return dungeonHumanoids[key]?.anchors;
 }
 export function outfitParts(look:ActorLook):string[] {
-  if (hasDungeonBody(look)) return ['od/'+dungeonBodies[look as keyof typeof dungeonBodies]];
+  if (hasDungeonBody(look)) return [dungeonBodies[look as keyof typeof dungeonBodies]];
   if (look==='minotaur') return ['minotaur/Minotaur'];
   if (look==='skeleton') return ['skeleton/Skeleton'];
   const outfit=outfits[look as keyof typeof outfits];
@@ -87,10 +91,11 @@ export function actorMesh(name:string, dye:number, remap?:(bone:number)=>number,
   if(low && Object.hasOwn(catalogue,name+'-low'))name+='-low';
   let s=decoded.get(name);
   if (!s) {
-    const data=name.startsWith('od/') ? dungeonHumanoids[name as keyof typeof dungeonHumanoids]?.packed : (catalogue as Record<string,string>)[name];
+    const humanoid=dungeonHumanoids[name as keyof typeof dungeonHumanoids];
+    const data=humanoid?.packed ?? (catalogue as Record<string,string>)[name];
     if (!data) throw new Error('Missing actor mesh '+name);
     const bytes=unzlibSync(Uint8Array.from(atob(data),c=>c.charCodeAt(0)));
-    s=name.startsWith('od/')?unpackDungeonMesh(bytes):JSON.parse(strFromU8(bytes)) as SourceMesh;
+    s=humanoid?unpackDungeonMesh(bytes):JSON.parse(strFromU8(bytes)) as SourceMesh;
     decoded.set(name,s);
   }
   const count=s.p.length/3, color=new THREE.Color(), uniform=new THREE.Color(dye);

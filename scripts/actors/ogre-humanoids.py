@@ -11,6 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+from antiquity import COSTUMES, read_costume
 
 
 ROOT = Path(".cache/actor-sources/opendungeons/models")
@@ -25,9 +26,10 @@ RIGS = {
     "Adventurer": "MasterBone C3 C2 Head Upperarm_R Forearm_R Hand_R Upperarm_L Forearm_L Hand_L Upperleg_R Lowerleg_R Upperleg_L Lowerleg_L",
     "Monk": "Hips Spine Spine1 Head Arm_R ForeArm_R Hand_R Arm_L ForeArm_L Hand_L UpLeg_R Leg_R UpLeg_L Leg_L",
     "Cultist": "hips spine chest head upper_arm.R forearm.R hand.R upper_arm.L forearm.L hand.L thigh.R shin.R thigh.L shin.L",
+    "Wizard": "cog2 cog spine head arm_r forearm_r hand_r arm_l forearm_l hand_l leg_r lowleg_r leg_l lowleg_l",
 }
 PAINT = ["Defender", "DarkElfCloth", "DarkElfSkin", "DarkElfHorns", "DarkElfHair",
-         "Adventurer", "MonkBody", "MonkHair", "MonkHead", "Cultist"]
+         "Adventurer", "MonkBody", "MonkHair", "MonkHead", "Cultist", "Wizard", *COSTUMES, "Accessories"]
 
 
 def chunks(data, start, end):
@@ -140,8 +142,11 @@ def align(source, target):
 
 
 def bake(name):
-    anchors, remap = skeleton(name)
-    parts = read_mesh(name)
+    if name in COSTUMES:
+        anchors, remap, parts = read_costume(name)
+    else:
+        anchors, remap = skeleton(name)
+        parts = read_mesh(name)
     floor = min(g[0][ix,1].min() for _,g,_,ix in parts)
     crown = max(g[0][ix,1].max() for _,g,_,ix in parts)
     scale = 1.84/(crown-floor)
@@ -184,7 +189,7 @@ def bake(name):
         uvs[:,1] = 1-uvs[:,1]
         # Source UV islands can end at exactly 1.0 on a tile edge.
         uvs = np.clip(uvs,0,1)
-        tile = 16 + PAINT.index(mat)
+        tile = 16 + PAINT.index(mat.removesuffix("/TWOSIDE"))
         out["uv"].extend(np.column_stack((np.rint(uvs*4095),np.full(len(used),tile))).astype(int).ravel().tolist())
         out["j"].extend(joints.ravel().tolist())
         out["w"].extend(np.rint(255*top).astype(int).ravel().tolist())
@@ -203,4 +208,5 @@ def bake(name):
 
 if __name__ == "__main__":
     catalog = {"od/"+name:bake(name) for name in RIGS}
+    catalog.update({"0ad/"+name:bake(name) for name in COSTUMES})
     Path("src/art/dungeon-humanoids.json").write_text(json.dumps(catalog,separators=(",",":"))+"\n",encoding="utf8")
