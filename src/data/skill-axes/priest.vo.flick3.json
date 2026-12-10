@@ -41,8 +41,22 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "priest.freeVow"
+        "type": "selectParty",
+        "select": {
+          "kind": "lowestHealth",
+          "range": 20,
+          "withoutStatus": "st.priest.vow"
+        },
+        "effects": [
+          {
+            "type": "status",
+            "status": "st.priest.vow",
+            "shape": {
+              "kind": "target"
+            },
+            "baseSnapshot": true
+          }
+        ]
       }
     }
   ],

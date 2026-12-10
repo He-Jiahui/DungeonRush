@@ -864,7 +864,23 @@ export class FxSystem {
         });
         break;
       }
+      case 'statusExtended': {
+        const actor=this.d.actors.get(ev.targetId);
+        if(!actor || !hasStatusDef(ev.statusId))break;
+        const def=getStatus(ev.statusId);
+        const color=def.kind==='buff'?HEAL_COLOR:SCHOOL_COLOR[def.dot?.school??'shadow'];
+        this.nativeTimeline.pulse(actor.x,actor.chestY(),actor.z,color,this.d.settings().reduceFlash?.23:.50);
+        break;
+      }
       case 'statusApplied': {
+        const grant=hasStatusDef(ev.statusId)?getStatus(ev.statusId).grantCue:undefined;
+        const receiver=grant && this.d.actors.get(ev.id);
+        if(grant && receiver){
+          const strength=this.d.settings().reduceFlash?.3:.85;
+          this.nativeTimeline.blessing(receiver.x,receiver.chestY(),receiver.z,receiver.scale,grant,strength);
+          A.burst(receiver.x,receiver.chestY(),receiver.z,C1.setHex(grant==='bloom'?0x80e9a4:0xffdb8d).multiplyScalar(strength),
+            grant==='bloom'?7:4,1.7,MOTE,{radius:.4*receiver.scale,up:1.25});
+        }
         if (passiveBrace(ev.statusId) && ev.srcId !== null && this.braceTick.get(ev.srcId) !== world.tick) {
           const source = world.getEntity(ev.srcId);
           if (source) this.shock(source.pos.x, source.pos.z, 22, INSTRUCT_COLOR, 0.4, 0.09, 0, 0.5);

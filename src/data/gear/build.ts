@@ -60,7 +60,13 @@ export function bindAbility(a:AbilityDef,b:PowerBuild){if(!b.bind||!b.set)return
    }
  });break;
  case 'healer.sunlancer.set':length('heal.sl.dart3','st.ignited',3);fin('heal.sl.zenith',e=>{if('shape'in e&&e.shape?.kind==='line')e.shape.width*=1.25;});break;
- case 'priest.vigilkeeper.set':fin('priest.psalm3',e=>{if(e.type==='custom'&&e.id==='priest.mend_lowest')e.params={radius:15,power:.45};});break;
+ case 'priest.vigilkeeper.set':fin('priest.psalm3',e=>{
+   if(e.type==='custom' && e.id==='priest.mend_lowest')e.params={radius:15,power:.45};
+   if(e.type==='selectParty' && e.select.kind==='lowestHealth' && e.select.extraTargetTag==='priest.twofold'){
+     e.select.range=15;
+     for(const heal of e.effects)if(heal.type==='heal')heal.amount.basePower=.45;
+   }
+ });break;
  case 'priest.votary.set':onHit('priest.vo.flick3',status('st.marked'));break;
  case 'priest.dirgecaller.set':onHit('priest.dc.note3',status('st.gear.undertone'));if(a.id==='priest.dc.note3')a.effects.push({type:'gauge',spec:'priest.dirgecaller',status:'st.priest.verses'});break;
  case 'ashbinder.fiendleash.set':gain('ash.flick3',4);onHit('ash.flick3',status('st.ignited'));break;

@@ -8,14 +8,21 @@ import * as variants from './specs/priest';
  * raises the fallen and keeps healing the party for as long as the song lasts.
  * Resource: Piety, regenerating steadily; the strong heals cost enough that spamming them runs it dry.
  */
-import type { AbilityDef, ClassDef, ClassKit, ClassPerk, CustomEffectFn, Entity, StatusDef, TalentDef } from '../core/types';
+import type { AbilityDef, ClassDef, ClassKit, ClassPerk, CustomEffectFn, SelectPartyEffect, StatusDef, TalentDef } from '../core/types';
 
 const LILAC = 0xc9b8ff;
 const CANDLE = 0xfff0c0;
 const VIOLET = 0x6a55b0;
 
-/** talent flag read by priest.mend_lowest: the finisher's mend reaches a second ally */
+/** The finisher can reach a second wounded ally. */
 export const PRIEST_FLAG_TWOFOLD = 'priest.twofold';
+
+function psalmMend(range=12,power=.3):SelectPartyEffect {
+  return {type:'selectParty',candidates:'allies',select:{kind:'lowestHealth',range,from:'origin',
+    injuredOnly:true,includeRadius:true,extraTargetTag:PRIEST_FLAG_TWOFOLD},
+    effects:[{type:'heal',shape:{kind:'target'},amount:{basePower:power}}]};
+}
+
 
 // ───────────── statuses ─────────────
 
@@ -86,7 +93,7 @@ const basic3: AbilityDef = {
       ],
     },
     // released with the flare, not on impact: the mend must not depend on the flare finding an enemy
-    { type: 'custom', id: 'priest.mend_lowest', params: { radius: 12, power: 0.3 } },
+    psalmMend(),
   ],
   feel: 'medium', tags: ['basic', 'ranged', 'finisher', 'detonator', 'heal'],
   vfx: abilityVisual('priest.psalm3'),
@@ -176,22 +183,11 @@ export const PRIEST_ABILITIES: AbilityDef[] = [basic1, basic2, basic3, hush, pra
 
 // ───────────── custom effects ─────────────
 
-/**
- * Heal the most wounded living ally (lowest health fraction, ties by id) within params.radius of the effect origin
- * for params.power × caster power; with the Twofold Hymn talent the second most wounded too. Allies at full health
- * are skipped, so the mend never lands as an empty number.
- */
-const mendLowest: CustomEffectFn = (world, ctx, params) => {
-  const caster = ctx.caster;
-  const radius = typeof params.radius === 'number' ? params.radius : 12;
-  const power = typeof params.power === 'number' ? params.power : 0.3;
-  const count = caster.tags.includes(PRIEST_FLAG_TWOFOLD) ? 2 : 1;
-  const hurt: Entity[] = world
-    .alliesOf(caster)
-    .filter((a) => a.hp < a.stats.maxHp && Math.hypot(a.pos.x - ctx.origin.x, a.pos.z - ctx.origin.z) <= radius + a.radius)
-    .sort((a, b) => a.hp / Math.max(1, a.stats.maxHp) - b.hp / Math.max(1, b.stats.maxHp) || a.id - b.id);
-  const amount = power * caster.stats.power * (ctx.amountMult ?? 1);
-  for (const ally of hurt.slice(0, count)) world.heal(caster.id, ally, amount, { abilityId: ctx.abilityId, canCrit: true });
+/** Older authored axes can supply their own radius and coefficient. */
+const mendLowest:CustomEffectFn=(world,ctx,params)=>{
+  const range=typeof params.radius==='number'?params.radius:12;
+  const power=typeof params.power==='number'?params.power:.3;
+  world.applyEffects(ctx.caster,[psalmMend(range,power)],ctx);
 };
 
 // ───────────── talents ─────────────

@@ -41,8 +41,22 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "mask.seed"
+        "type": "selectParty",
+        "select": {
+          "kind": "lowestHealth",
+          "range": 12,
+          "extraTargetTag": "mask.twinSeeds"
+        },
+        "effects": [
+          {
+            "type": "status",
+            "status": "st.mask.bloom",
+            "shape": {
+              "kind": "target"
+            },
+            "baseSnapshot": true
+          }
+        ]
       }
     }
   ],

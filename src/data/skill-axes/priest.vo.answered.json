@@ -27,8 +27,52 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "priest.answered"
+        "type": "selectParty",
+        "select": {
+          "kind": "linked",
+          "status": "st.priest.vow",
+          "orRange": 14
+        },
+        "effects": [
+          {
+            "type": "branch",
+            "subject": "target",
+            "condition": {
+              "kind": "status",
+              "status": "st.priest.vow",
+              "byCaster": true
+            },
+            "then": [
+              {
+                "type": "heal",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.4
+                }
+              }
+            ],
+            "otherwise": [
+              {
+                "type": "heal",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.7
+                }
+              }
+            ]
+          },
+          {
+            "type": "status",
+            "status": "st.priest.vow",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
       }
     }
   ],

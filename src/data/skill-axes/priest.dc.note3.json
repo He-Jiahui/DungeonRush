@@ -41,8 +41,14 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "priest.extend"
+        "type": "extendStatus",
+        "statuses": [
+          "st.priest.censersmoke",
+          "st.priest.toll",
+          "st.priest.cense"
+        ],
+        "seconds": 2,
+        "byCaster": true
       }
     }
   ],

@@ -60,7 +60,7 @@ const rows = [...allAbilities(),...roomCasts].sort((a,b)=>a.id.localeCompare(b.i
     })),
     fieldPulses: effects.flatMap(e=>e.type==='zone' && (e.supportPulse||e.wash)?[{
       cue:'abilityPulse',at:e.at,interval:e.interval??.5,duration:e.duration,
-      outcomes:e.wash?['cleanse']:effectPayloads(e.onTick).flatMap(f=>f.type==='heal'||f.type==='cleanse'?[f.type]:[]),
+      outcomes:e.wash?['cleanse']:effectPayloads(e.onTick).flatMap(f=>f.type==='heal'||f.type==='cleanse'||f.type==='extendStatus'?[f.type]:[]),
     }]:[]),
     ...(effects.some(e=>e.type==='fixate')?{fixation:effects.filter(e=>e.type==='fixate').map(e=>({
       cue:'fixation',duration:e.duration,excludeRole:e.excludeRole,

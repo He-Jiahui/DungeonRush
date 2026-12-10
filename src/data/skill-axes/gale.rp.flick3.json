@@ -41,8 +41,23 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "gale.mend"
+        "type": "selectParty",
+        "select": {
+          "kind": "lowestHealth",
+          "range": 12,
+          "extraIfBoundTo": "gale.rp.flick3"
+        },
+        "effects": [
+          {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.35
+            }
+          }
+        ]
       }
     }
   ],

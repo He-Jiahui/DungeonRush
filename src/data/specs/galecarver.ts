@@ -1,5 +1,5 @@
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
-import {bounceHits,delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
+import {legacyPayloads,bounceHits,delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
 const shock=status('st.shocked'), cone={kind:'cone',range:8,arcDeg:80} as const;
 const lightning=(amount:number,refund=0):EffectDef=>({type:'detonate',shape:target,primers:['shock'],refund,bonus:[damage(amount)]});
 import { GALE_POST_IDS as posts, overchargePost, overchargeRadius } from '../galePosts';
@@ -18,10 +18,13 @@ export const statuses=[
  debuff('st.gale.stun','Thunderstruck Palm','Cannot act.',1,{stun:true}),
  buff('st.gale.sheath','Charged Sheath','Shock enemies that strike from close range.',6,{onStruck:[script('gale.returnBolt')]}),
 ];
+const support={
+  'gale.mend':{type:'selectParty',select:{kind:'lowestHealth',range:12,extraIfBoundTo:'gale.rp.flick3'},effects:[heal(35)]},
+  'gale.shower':{type:'selectParty',select:{kind:'nearby',range:7,from:{ownedZone:'gale.rp.post'},excludeTarget:true},effects:[heal(50)]},
+} satisfies Record<string,EffectDef>;
 export const customEffects:Record<string,CustomEffectFn>={
- 'gale.mend':(w,c)=>{const allies=w.party().filter(e=>e.alive&&gap(e.pos,c.caster.pos)<=12).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id);for(const ally of allies.slice(0,c.caster.gearBuild?.bind&&c.abilityId==='gale.rp.flick3'?2:1))w.applyEffects(c.caster,[heal(35)],{...c,target:ally});},
+ ...legacyPayloads(support),
  'gale.overcharge':(w,c)=>{const p=overchargePost(w.zones,c.caster.id,c.aimPoint);if(!p){w.applyEffects(c.caster,[damage(90,circle(3,'aim'))],c);return;}const aimPoint={...p.shape.pos};w.removeZone(p.id);w.applyEffects(c.caster,[damage(150,circle(overchargeRadius(p),'aim'),[lightning(80)])],{...c,aimPoint});},
- 'gale.shower':(w,c)=>{const t=c.target;if(!t)return;const post=w.zones.find(z=>z.ownerId===c.caster.id&&z.abilityId==='gale.rp.post'&&gap(z.shape.pos,t.pos)<=7);if(!post)return;for(const ally of w.party())if(ally!==t&&gap(ally.pos,post.shape.pos)<=7)w.applyEffects(c.caster,[heal(50)],{...c,target:ally});},
  'gale.borne':(_w,c)=>{const root=c.caster.loadout.basic;const step=c.caster.abilities.find(a=>a.def.id===root)?.def.comboNext;const fin=c.caster.abilities.find(a=>a.def.id===step)?.def.comboNext;if(fin){c.caster.comboNext=fin;c.caster.comboTimer=3;}},
  'gale.returnBolt':delivers({effects: [shock]}, (w,c)=>{if(c.target&&gap(c.caster.pos,c.target.pos)<=4)w.applyEffects(c.caster,[damage(25),shock],c);}),
 };
@@ -33,7 +36,7 @@ export const skills: AbilityDef[] = [
   skill("rp.flick2", "Second Dew", "Follow the first drop with another. Restores 3 Static.",
     ["single_damage"], "enemy", 20, 0, 3, [damage(17)], chain('rp.flick',2)),
   skill("rp.flick3", "Mending Drop", "Strike and mend the most wounded nearby ally. Restores 6 Static.",
-    ["single_damage", "single_heal"], "enemy", 20, 0, 6, [damage(30),script('gale.mend')], chain('rp.flick',3)),
+    ["single_damage", "single_heal"], "enemy", 20, 0, 6, [damage(30),support['gale.mend']], chain('rp.flick',3)),
   skill("rp.gust", "Parting Gust", "Interrupt enemies in a cone and drive them back. Restores 10 Static.",
     ["interrupt", "crowd_control", "aoe_damage"], "direction", 8, 9, 10, [interrupt(3,cone),damage(50,cone),{type:'displace',mode:'push',distance:3,shape:cone}], {tags:['heavy','interrupt']}),
   skill("rp.ult", "Monsoon Post", "Raise fallen allies near a rain post, then heal and cleanse them.",
@@ -65,7 +68,7 @@ export const skills: AbilityDef[] = [
   skill("rp.post", "Carve Rainpost", "Place a post that heals allies standing in its rain. Costs 25 Static. 2 charges.",
     ["summon", "group_heal"], "ground", 22, 12, -25, [zone(circle(7),'aim',12,1,[heal(22)],{affects:'allies',visual:'storm_post',supportPulse:true})], {charges:2}),
   skill("rp.sunshower", "Sunshower", "Heal an ally. Inside a Rainpost the shower also heals other allies there. Costs 22 Static.",
-    ["single_heal"], "ally", 22, 0, -22, [heal(190),script('gale.shower')], {castTime:0.6}),
+    ["single_heal"], "ally", 22, 0, -22, [heal(190),support['gale.shower']], {castTime:0.6}),
   skill("rp.cloak", "Raincloak", "Shield the ally and wash away harmful effects. Costs 18 Static.",
     ["shield", "cleanse"], "ally", 22, 10, -18, [shield(150,8),cleanse(2)]),
   skill("rp.lull", "Lullwind", "Heal nearby allies and soften incoming damage. Costs 25 Static.",

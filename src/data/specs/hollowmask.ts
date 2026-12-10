@@ -1,6 +1,6 @@
 import {CRIT_ZONE} from '../../core/damage';
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
-import {delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
+import {legacyPayloads,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
 const rind='st.mask.rind', bloom='st.mask.bloom', frenzy='st.mask.frenzy', bleed=status('st.mask.bleed');
 const cone=(range:number)=>({kind:'cone',range,arcDeg:110} as const);
 const chain=(slug:string,i:number):Partial<AbilityDef>=>({comboWindow:1,feel:i===3?'large':'small',tags:['basic',slug==='rm.seed'?'ranged':'melee'],castTime:.14,recovery:.34,comboNext:i<3?`mask.${slug}${i+1}`:undefined});
@@ -9,7 +9,7 @@ export const statuses=[
  debuff('st.mask.hookbleed','Hooked Wound','Hooked thorns deepen the bleed.',6,{dot:{interval:1,amount:{power:.04}}}),
  buff(rind,'Rind','Each layer reduces incoming damage.',4,{maxStacks:5,decayOne:true,mods:[{stat:'damageTakenMult',mul:.97}]}),
  buff('st.mask.grain','Stone Grain','Being struck builds Rind.',Infinity,{onStruck:[addRind(1)]}),
- buff(bloom,'Bloom','A living seed heals its bearer over time.',8,{hot:{amount:{power:.14},interval:1}}),
+ buff(bloom,'Bloom','A living seed heals its bearer over time.',8,{grantCue:'bloom',hot:{amount:{power:.14},interval:1}}),
  buff(frenzy,'Frenzy','Each stack increases haste.',5,{maxStacks:5,mods:[{stat:'haste',add:.04}]}),
  debuff('st.mask.bleed','Briar Wound','Bleeds while thorns cling to the wound.',6,{dot:{amount:{power:.08},interval:1}}),
  buff('st.mask.old','Old-Growth Bark','Maximum health rises and Rind stays full.',8,{mods:[{stat:'maxHp',mul:1.3}]}),
@@ -25,12 +25,18 @@ export const statuses=[
  buff('st.mask.stalk','Stalking Pace','Run faster and prime a critical bite.',4,{mods:[{stat:'moveSpeed',mul:1.4}]}),
  debuff('st.mask.daze','Tossed','Unable to act after being thrown.',1,{stun:true}),
 ];
+const plantBloom:EffectDef={type:'status',status:bloom,shape:target,baseSnapshot:true};
+export const secondSeed:EffectDef={type:'selectParty',select:{kind:'lowestHealth',range:12,withoutStatus:bloom},effects:[plantBloom]};
+const support={
+  'mask.seed':{type:'selectParty',select:{kind:'lowestHealth',range:12,extraTargetTag:'mask.twinSeeds'},effects:[plantBloom]},
+  'mask.petal':{type:'selectParty',select:{kind:'nearestOther'},effects:[plantBloom]},
+  'mask.secondSeed':secondSeed,
+  'mask.garden':{type:'selectParty',select:{kind:'nearby',range:5,from:'origin'},
+    effects:[{type:'extendStatus',statuses:[bloom],seconds:1,capAtDuration:true}]},
+} satisfies Record<string,EffectDef>;
 export const customEffects:Record<string,CustomEffectFn>={
+ ...legacyPayloads(support),
  'mask.old':(w,c)=>{w.applyStatus(c.caster,rind,{stacks:5,duration:12,srcId:c.caster.id});w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*.3/1.3,{abilityId:c.abilityId});},
- 'mask.secondSeed':delivers({effects: [status(bloom)]}, (w,c)=>{const other=w.party().filter(e=>e.alive&&!w.hasStatus(e,bloom)&&Math.hypot(e.pos.x-c.caster.pos.x,e.pos.z-c.caster.pos.z)<=12).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id)[0];if(other)w.applyStatus(other,bloom,{srcId:c.caster.id});}),
- 'mask.seed':delivers({effects: [status(bloom)]}, (w,c)=>{const n=c.caster.tags.includes('mask.twinSeeds')?2:1;const list=w.party().filter(e=>e.alive&&Math.hypot(e.pos.x-c.caster.pos.x,e.pos.z-c.caster.pos.z)<=12).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id);for(const ally of list.slice(0,n))w.applyStatus(ally,bloom,{srcId:c.caster.id});}),
- 'mask.garden':(w,c)=>{for(const ally of w.party())if(Math.hypot(ally.pos.x-c.origin.x,ally.pos.z-c.origin.z)<=5){const s=w.getStatus(ally,bloom);if(s)s.timeLeft=Math.min(s.duration,s.timeLeft+1);}},
- 'mask.petal':delivers({effects: [status(bloom)]}, (w,c)=>{const e=w.party().filter(e=>e.alive&&e!==c.caster).sort((a,b)=>Math.hypot(a.pos.x-c.caster.pos.x,a.pos.z-c.caster.pos.z)-Math.hypot(b.pos.x-c.caster.pos.x,b.pos.z-c.caster.pos.z)||a.id-b.id)[0];if(e)w.applyStatus(e,bloom,{srcId:c.caster.id});}),
  'mask.bite':(w,c)=>{let pct=130*(1+.1*(w.getStatus(c.caster,frenzy)?.stacks??0));if(w.removeStatus(c.caster,'st.mask.stalk'))pct*=CRIT_ZONE * (1 + c.caster.stats.critBonus);w.applyEffects(c.caster,[damage(pct),detonate(100)],c);},
  'mask.toss':(w,c)=>{const t=c.target;if(!t||t.knockbackImmune)return;const pos={x:c.caster.pos.x-5*Math.sin(c.yaw),z:c.caster.pos.z-5*Math.cos(c.yaw)};if(w.lineOfSight(t.pos,pos))w.teleport(t,w.nearestWalkable(pos,t.radius));},
  'mask.redClaw':(w,c)=>{if(w.hasStatus(c.caster,'st.mask.red')&&c.target)w.applyEffects(c.caster,[dash(8,'toTarget')],c);w.applyStatus(c.caster,frenzy,{srcId:c.caster.id});},
@@ -49,7 +55,7 @@ export const skills: AbilityDef[] = [
   skill("rm.seed2", "Second Seed", "Throw a seed at the enemy. Restores 3 Resin.",
     ["single_damage"], "enemy", 18, 0, 3, [damage(16)], chain('rm.seed',2)),
   skill("rm.seed3", "Bloomseed", "Throw a seed at the enemy. Restores 6 Resin.",
-    ["single_damage"], "enemy", 18, 0, 6, [damage(28),script('mask.seed')], chain('rm.seed',3)),
+    ["single_damage"], "enemy", 18, 0, 6, [damage(28),support['mask.seed']], chain('rm.seed',3)),
   skill("tf.claw1", "Bramble Claw", "Rake the enemy and build Frenzy. Restores 8 Resin.",
     ["single_damage"], "enemy", 3, 0, 8, [script('mask.redClaw'),damage(18)], chain('tf.claw',1)),
   skill("tf.claw2", "Cross Claw", "Rake the enemy and build Frenzy. Restores 8 Resin.",
@@ -67,7 +73,7 @@ export const skills: AbilityDef[] = [
   skill("rm.ult", "Spring Returns", "Revive fallen allies and channel healing Blooms around you.",
     ["revive", "group_heal"], "none", 20, 90, 0, [{type:'revive',shape:circle(20),hpPct:.4}], {tags:['ultimate','revive'],channel:{duration:4,interval:1},channelEffects:[heal(70,circle(20)),status(bloom,circle(20))]}),
   skill("rm.petal", "Petalfall", "Recover health and plant Blooms on yourself and the nearest ally. 2 charges.",
-    ["single_heal"], "none", 0, 8, 0, [{type:'heal',affects:'self',shape:target,amount:{casterMaxHpPct:.08}},self(bloom),script('mask.petal')], dodge),
+    ["single_heal"], "none", 0, 8, 0, [{type:'heal',affects:'self',shape:target,amount:{casterMaxHpPct:.08}},self(bloom),support['mask.petal']], dodge),
   skill("tf.snap", "Gullet Snap", "Bite harder with each Frenzy stack and detonate primers. Costs 30 Resin.",
     ["single_damage"], "enemy", 3, 6, -30, [script('mask.bite')], {tags:['heavy','melee']}),
   skill("tf.ult", "Red Moon Hunt", "Fill Frenzy and leap with your claws under the red moon.",
@@ -87,7 +93,7 @@ export const skills: AbilityDef[] = [
   skill("rm.graft", "Graft", "Heal an ally and consume their Bloom for extra healing. Costs 20 Resin.",
     ["single_heal"], "ally", 22, 0, -20, [heal(170),{type:'withStacks',status:bloom,minimum:1,consume:'before',effects:[heal(60)]}], {castTime:0.5}),
   skill("rm.garden", "Fen Garden", "Grow a garden that heals allies and sustains their Blooms. Costs 28 Resin.",
-    ["group_heal"], "ground", 20, 14, -28, [zone(circle(5),'aim',8,1,[heal(28),script('mask.garden')],{affects:'allies',visual:'heal_circle',supportPulse:true})]),
+    ["group_heal"], "ground", 20, 14, -28, [zone(circle(5),'aim',8,1,[heal(28),support['mask.garden']],{affects:'allies',visual:'heal_circle',supportPulse:true})]),
   skill("rm.sweet", "Sweetwater", "Cleanse harmful effects and plant Bloom. Costs 12 Resin.",
     ["cleanse", "single_heal"], "ally", 22, 8, -12, [cleanse(2),status(bloom)]),
   skill("rm.pollen", "Pollen Drift", "Heal nearby allies and plant Bloom on them. Costs 25 Resin.",

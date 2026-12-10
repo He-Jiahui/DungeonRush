@@ -18,7 +18,7 @@ import { makeRng, turnToward, yawOf, yawTo, clamp } from '../core/math';
 import { TUNING } from '../core/tuning';
 import type {
   AbilityDef, AbilityState, AimInput, DamageOpts, DungeonLayout, EffectCtx, EffectDef, Entity, FeelTier, ForecastBlow, ForecastLoss, IWorld,
-  PartyMemberSpec, Projectile, ProjectileSpec, ResolvedShape, Rng, School, SimEvent, SpawnOpts, StatMod, StatusDef,
+  PartyMemberSpec, Projectile, ProjectileSpec, ResolvedShape, Rng, Scaling, School, SimEvent, SpawnOpts, StatMod, StatusDef,
   StatusInstance, Team, UseCheck, Vec2, Zone, ZoneSpec,
 } from '../core/types';
 import { pointInShape } from '../core/math';
@@ -34,7 +34,7 @@ import { commandLeash, createProjectile, createZone, removeZone, updateProjectil
 const FEEL_ORDER: FeelTier[] = ['none', 'small', 'medium', 'large'];
 const TIMED_COMBAT_EVENTS = new Set<SimEvent['type']>([
   'abilityStart', 'abilityRelease', 'abilityPulse', 'abilityEnd', 'interrupted', 'damage', 'heal',
-  'shieldChange', 'cleansed', 'groupChecked', 'fixation', 'statusApplied', 'statusRemoved', 'statusSpread', 'statusProgress', 'combo', 'dodged',
+  'shieldChange', 'cleansed', 'groupChecked', 'fixation', 'statusApplied', 'statusRemoved', 'statusSpread', 'statusExtended', 'statusProgress', 'combo', 'dodged',
   'staggered', 'dash', 'projectileSpawn', 'projectileHit', 'projectileEnd', 'zoneSpawn', 'zoneArmed',
   'zoneEnd', 'death', 'revive',
 ]);
@@ -146,7 +146,7 @@ export class World implements IWorld {
       ev.simTick = this.tick;
       ev.simTime = this.time;
       if(this.currentPulse!==undefined && this.currentCast?.id===ev.castId)ev.pulseIndex=this.currentPulse;
-      if (this.supportField && (ev.type==='heal' || ev.type==='cleansed')) {
+      if (this.supportField && (ev.type==='heal' || ev.type==='cleansed' || ev.type==='statusExtended')) {
         const field=this.supportField;
         if (ev.abilityId===field.zone.abilityId && ev.srcId===field.zone.ownerId && ev.castId===field.cast?.id) {
           ev.pulseIndex=field.index;
@@ -647,10 +647,10 @@ export class World implements IWorld {
 
   // ───────────── combat ─────────────
 
-  evalScaling(s: { base?: number; power?: number; targetMaxHpPct?: number; casterMaxHpPct?: number; targetMissingHpPct?: number },
+  evalScaling(s: Scaling,
     caster: Entity, target: Entity | null, kind:School|'heal'='physical', hp = target?.hp ?? 0): number {
     const schoolPower = caster.stats[kind==='heal'?'healAtk':kind==='physical'?'physAtk':'magAtk']??0;
-    let v = (s.base ?? 0) + (s.power ?? 0) * (caster.stats.power+schoolPower) + (s.casterMaxHpPct ?? 0) * caster.stats.maxHp;
+    let v = (s.base ?? 0) + (s.basePower ?? 0)*caster.stats.power + (s.power ?? 0) * (caster.stats.power+schoolPower) + (s.casterMaxHpPct ?? 0) * caster.stats.maxHp;
     if (target) v += (s.targetMaxHpPct ?? 0) * target.stats.maxHp + (s.targetMissingHpPct ?? 0) * Math.max(0, target.stats.maxHp - hp);
     return finiteOr(v, 0);
   }

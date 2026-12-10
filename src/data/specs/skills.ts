@@ -24,6 +24,10 @@ export const detonate = (amount:number,refund=0,shape:Shape=target):EffectDef =>
 export function delivers(delivery: NonNullable<CustomEffectFn['delivery']>, handler: CustomEffectFn): CustomEffectFn {
   return Object.assign(handler, { delivery });
 }
+export function legacyPayloads(payloads:Record<string,EffectDef>):Record<string,CustomEffectFn> {
+  return Object.fromEntries(Object.entries(payloads).map(([id,effect])=>[id,
+    delivers({effects:[effect]},(w,ctx)=>w.applyEffects(ctx.caster,[effect],ctx))]));
+}
 export const script = (id:string):EffectDef => ({type:'custom',id});
 export const dash = (distance:number,direction:'aim'|'back'|'toTarget',iframes=false,onArrive?:EffectDef[]):EffectDef => ({type:'dash',distance,direction,through:true,iframes,duration:.18,onArrive});
 export const zone = (shape:Shape,at:'self'|'aim'|'target',duration:number,interval:number,onTick:EffectDef[],over:Partial<Extract<EffectDef,{type:'zone'}>>={}):EffectDef => ({type:'zone',shape,at,duration,interval,onTick,...over});

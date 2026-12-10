@@ -45,8 +45,11 @@
       "phase": "pulse",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "priest.extendTended"
+        "type": "extendStatus",
+        "statuses": [
+          "st.priest.tended"
+        ],
+        "seconds": 1
       }
     }
   ],

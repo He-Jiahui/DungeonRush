@@ -115,6 +115,11 @@ export class ReferenceTimeline {
     this.burst('pulse',x,y,z,BurstMode.FROST,ice,applied?radius*1.9:radius,applied?radius:.12,.35,gain,applied?1.25:.72);
     if(applied)this.surface('residue',x,z,DecalType.FROST,ice,radius*2,.7,gain);
   }
+  blessing(x:number,y:number,z:number,radius:number,cue:'bloom'|'vow',gain:number){
+    const bloom=cue==='bloom', color=bloom?0x73e39a:0xffcf72;
+    this.burst('contact',x,y,z,bloom?BurstMode.AIR:BurstMode.WATER,color,.12,radius*1.8,.4,gain,bloom?1.15:.55);
+    this.surface('residue',x,z,bloom?DecalType.FOAM:DecalType.RIPPLE,color,radius*2.3,.62,gain);
+  }
   support(x:number,y:number,z:number,color:number,radius:number,gain:number,inward=false){
     this.burst('contact',x,y,z,BurstMode.WATER,color,inward?radius:.12,inward?.08:radius,.39,gain*.88);
     if(!inward)this.surface('residue',x,z,DecalType.RIPPLE,color,radius*1.28,.56,gain);

@@ -18,7 +18,7 @@ const talents=talentTree('mask',[
 ]);
 const perks:ClassPerk[]=[
   {id:"perk.hollowmask.coat",name:"Resin Coat",description:"Set Hard also shields you.",mods:[{kind:'addEffect',abilityId:'mask.sh.sethard',effect:{type:'shield',shape:{kind:'target'},affects:'self',duration:3,amount:{casterMaxHpPct:.05}}}]},
-  {id:"perk.hollowmask.seeds",name:"Twin Seeds",description:"Bloomseed reaches a second wounded ally.",mods:[{kind:'addEffect',abilityId:'mask.rm.seed3',effect:{type:'custom',id:'mask.secondSeed'}}]},
+  {id:"perk.hollowmask.seeds",name:"Twin Seeds",description:"Bloomseed reaches a second wounded ally.",mods:[{kind:'addEffect',abilityId:'mask.rm.seed3',effect:variants.secondSeed}]},
   {id:"perk.hollowmask.thorns",name:"Hooked Thorns",description:"Thorn Drag leaves a stronger bleed.",mods:[{kind:'addEffect',abilityId:'mask.tf.claw3',effect:{type:'status',status:'st.mask.hookbleed'}}]},
   {id:"perk.hollowmask.stare",name:"Hard Stare",description:"Mask Stare recharges faster.",mods:[{kind:'ability',abilityId:'mask.sh.stare',field:'cooldown',add:-2}]},
 ];

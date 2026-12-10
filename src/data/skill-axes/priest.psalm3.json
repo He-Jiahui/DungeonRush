@@ -77,12 +77,27 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "priest.mend_lowest",
-        "params": {
-          "radius": 12,
-          "power": 0.3
-        }
+        "type": "selectParty",
+        "select": {
+          "kind": "lowestHealth",
+          "range": 12,
+          "injuredOnly": true,
+          "includeRadius": true,
+          "extraTargetTag": "priest.twofold",
+          "from": "origin"
+        },
+        "effects": [
+          {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "basePower": 0.3
+            }
+          }
+        ],
+        "candidates": "allies"
       }
     }
   ],

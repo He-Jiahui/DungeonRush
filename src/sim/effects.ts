@@ -2,7 +2,7 @@ import { effectKeys } from '../timeline/axis';
 import {scatter,selectedContext} from './skillPlacement';
 import { getCustomEffect, getStatus, hasStatusDef } from '../core/registry';
 import { clamp, DEG, pointInShape, TAU, vdist, yawOf, yawTo } from '../core/math';
-import type { Affects, CleanseEffect, EffectCtx, EffectDef, Entity, HealEffect, PeriodicEffect, ResolvedShape, School, Shape, Vec2 } from '../core/types';
+import type { Affects, CleanseEffect, EffectCtx, EffectDef, Entity, HealEffect, PeriodicEffect, SelectPartyEffect, ResolvedShape, School, Shape, Vec2 } from '../core/types';
 import { ST_TAUNTED, INTERRUPT_LOCKOUT } from './builtins';
 import { createProjectile, createZone } from './hazards';
 import { resolveShape } from './shapes';
@@ -210,6 +210,38 @@ function schedulePeriodic(w:World, eff:PeriodicEffect, ctx:EffectCtx):void {
   }
 }
 
+function partyRecipients(w:World,eff:SelectPartyEffect,ctx:EffectCtx):Entity[] {
+  const {caster,target,origin}=ctx;
+  const members=eff.candidates==='allies'?w.alliesOf(caster):w.party();
+  const rule=eff.select;
+  switch(rule.kind){
+    case 'linked':
+      return members.filter(ally=>w.getStatus(ally,rule.status)?.srcId===caster.id ||
+        (rule.orRange!==undefined && vdist(ally.pos,caster.pos)<=rule.orRange));
+    case 'nearestOther':
+      return members.filter(ally=>ally!==caster)
+        .sort((a,b)=>vdist(a.pos,caster.pos)-vdist(b.pos,caster.pos)||a.id-b.id).slice(0,1);
+    case 'nearby': {
+      let centre=origin;
+      if(rule.from!=='origin'){
+        const abilityId=rule.from.ownedZone;
+        const zone=target && w.zones.find(z=>z.ownerId===caster.id && z.abilityId===abilityId && vdist(z.shape.pos,target.pos)<=rule.range);
+        if(!zone)return [];
+        centre=zone.shape.pos;
+      }
+      return members.filter(ally=>(!rule.excludeTarget || ally!==target) && vdist(ally.pos,centre)<=rule.range);
+    }
+    case 'lowestHealth': {
+      const centre=rule.from==='origin'?origin:caster.pos;
+      const extra=(rule.extraTargetTag && caster.tags.includes(rule.extraTargetTag)) || (rule.extraIfBoundTo && rule.extraIfBoundTo===ctx.abilityId && caster.gearBuild?.bind);
+      return members.filter(ally=>(!rule.injuredOnly || ally.hp<ally.stats.maxHp) &&
+        (!rule.withoutStatus || !w.hasStatus(ally,rule.withoutStatus)) &&
+        vdist(ally.pos,centre)<=rule.range+(rule.includeRadius?ally.radius:0))
+        .sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp || a.id-b.id).slice(0,extra?2:1);
+    }
+  }
+}
+
 function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, taunted: Set<Entity>): void {
   if(eff.selectAt){const selected=selectedContext(w,ctx,eff.selectAt);if(!selected)return;ctx=selected;}
   const caster = ctx.caster;
@@ -275,7 +307,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
         const warned = !!a && a.abilityId === ctx.abilityId && a.phase === 'windup' && a.t >= a.duration - 1e-9 &&
           ((a.duration >= 1.6 && !!ability?.interruptible) ||
            (!!footprints?.length && footprints.every(mark => pointInShape(mark, t.pos, t.radius))));
-        w.applyStatusInternal(t, eff.status, caster.id, eff.duration, eff.stacks, mult, warned, ctx.abilityId);
+        w.applyStatusInternal(t,eff.status,caster.id,eff.duration,eff.stacks,eff.baseSnapshot?1:mult,warned,eff.baseSnapshot?undefined:ctx.abilityId);
       }
       return;
     }
@@ -519,6 +551,18 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       if(eff.consume==='after')w.removeStatus(subject,eff.status);
       return;
     }
+    case 'extendStatus': {
+      const target=ctx.target;
+      if(!target?.alive)return;
+      for(const status of target.statuses){
+        if(!eff.statuses.includes(status.id) || (eff.byCaster && status.srcId!==caster.id))continue;
+        const previous=status.timeLeft;
+        status.timeLeft=eff.capAtDuration?Math.min(status.duration,previous+eff.seconds):previous+eff.seconds;
+        if(status.timeLeft>previous)w.emit({type:'statusExtended',srcId:caster.id,targetId:target.id,statusId:status.id,
+          abilityId:ctx.abilityId,seconds:status.timeLeft-previous,pos:{...target.pos}});
+      }
+      return;
+    }
     case 'spreadStatus': {
       const from=ctx.target;
       if(!from)return;
@@ -597,13 +641,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
     }
     case 'selectParty': {
       if(eff.requireCasterStatus && !w.hasStatus(caster,eff.requireCasterStatus))return;
-      const selection=eff.select;
-      const party=w.party();
-      const recipients=selection.kind==='linked'
-        ? party.filter(ally=>w.getStatus(ally,selection.status)?.srcId===caster.id)
-        : party.filter(ally=>vdist(ally.pos,selection.from==='origin'?ctx.origin:caster.pos)<=selection.range)
-          .sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp || a.id-b.id).slice(0,1);
-      for(const target of recipients)w.applyEffects(caster,eff.effects,{...ctx,target});
+      for(const target of partyRecipients(w,eff,ctx))w.applyEffects(caster,eff.effects,{...ctx,target});
       return;
     }
     case 'gauge': {

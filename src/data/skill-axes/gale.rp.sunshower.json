@@ -41,8 +41,26 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "gale.shower"
+        "type": "selectParty",
+        "select": {
+          "kind": "nearby",
+          "range": 7,
+          "from": {
+            "ownedZone": "gale.rp.post"
+          },
+          "excludeTarget": true
+        },
+        "effects": [
+          {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.5
+            }
+          }
+        ]
       }
     }
   ],

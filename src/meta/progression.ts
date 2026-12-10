@@ -255,6 +255,7 @@ const finite = (x: number, fallback: number): number => (Number.isFinite(x) ? x 
 
 function scaleScaling(s: Scaling, f: number): void {
   if (s.base !== undefined) s.base *= f;
+  if (s.basePower !== undefined) s.basePower *= f;
   if (s.power !== undefined) s.power *= f;
   if (s.targetMaxHpPct !== undefined) s.targetMaxHpPct *= f;
   if (s.casterMaxHpPct !== undefined) s.casterMaxHpPct *= f;

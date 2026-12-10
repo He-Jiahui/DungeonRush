@@ -23,6 +23,22 @@ function cast(w:IWorld,e:Entity,id:string,t:Entity) { assert.ok(w.tryUseAbility(
 function step(w:IWorld,seconds:number) {for(let i=0;i<Math.round(seconds/SIM_DT);i++)w.step(SIM_DT);}
 const read=(world:World,player:Entity)=>readCombat({world,player,options:{}});
 
+test('a garden renews a full-health bearer once per effective tick, up to the original Bloom duration',()=>{
+  const w=room(),id='mask.rm.garden',caster=seat(w,'healer',true,15,15,{a1:id}),ally=seat(w,'tank',false,18,15);
+  ally.brain=null;
+  w.applyStatus(ally,'st.mask.bloom',{duration:8,srcId:ally.id});
+  w.getStatus(ally,'st.mask.bloom')!.timeLeft=7.6;
+  cast(w,caster,id,ally);step(w,.15);
+  const events=w.drainEvents(),extended=events.filter(e=>e.type==='statusExtended'),pulse=events.find(e=>e.type==='abilityPulse');
+  assert.equal(extended.length,1);assert.ok(pulse?.zoneId && pulse.castId);
+  assert.ok(Math.abs(extended[0].seconds-.4)<1e-6);
+  assert.deepEqual([extended[0].targetId,extended[0].castId,extended[0].zoneId,extended[0].simTick,extended[0].pulseIndex],
+    [ally.id,pulse.castId,pulse.zoneId,pulse.simTick,1]);
+  assert.ok(!events.some(e=>e.type==='heal'));
+  w.teleport(ally,pos(30,30));step(w,1);
+  assert.ok(!w.drainEvents().some(e=>e.type==='abilityPulse' || e.type==='statusExtended'));
+});
+
 test('two Whiteouts track each caster independently through interruption and recasting',()=>{
   const w=room(), id='mage.hf.ult', first=seat(w,'dps',true,16,16,{ult:id}), second=seat(w,'dps',true,14,16,{ult:id});
   const enemy=w.spawnEnemy('mob.ember.thrall',pos(16,18));enemy.brain=null;

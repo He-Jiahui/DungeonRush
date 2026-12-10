@@ -52,6 +52,11 @@ for(const [behavior,spec] of stackBehaviors)migrations.set(behavior,spec);
 const targetedBehaviors=new Map([['dps.recall','dps.knifecaster'],['dps.backknife','dps.knifecaster'],
   ['hawk.firstMark','hawkreeve.longcast'],['hawk.cliff','hawkreeve.longcast']]);
 for(const [behavior,spec] of targetedBehaviors)migrations.set(behavior,spec);
+const supportBehaviors=new Map([['priest.mend_lowest','priest.vigilkeeper'],['priest.freeVow','priest.votary'],
+  ['priest.answered','priest.votary'],['priest.extend','priest.dirgecaller'],['priest.extendTended','priest.vigilkeeper'],
+  ['mask.seed','hollowmask.rainmother'],['mask.petal','hollowmask.rainmother'],['mask.garden','hollowmask.rainmother'],
+  ['gale.mend','galecarver.rainpost'],['gale.shower','galecarver.rainpost']]);
+for(const [behavior,spec] of supportBehaviors)migrations.set(behavior,spec);
 function run(m,id,spec,variant,behavior){
   const shelter=behavior==='boss.bellwarden.shelter';
   const layout=m.makeTestLayout(40,40,shelter?{walls:[{c0:19,r0:14,c1:20,r1:21}]}:{});
@@ -64,7 +69,7 @@ function run(m,id,spec,variant,behavior){
     ability.recovery=before.recovery;
     delete ability.motion;
   }
-  const gearBuild=(wardBehaviors.has(behavior)||behavior==='rog.septic'||behavior==='dps.recall'||behavior==='mage.spendHeat') && variant===1?{set:spec+'.set',bind:true,pure:true,specials:[]}:undefined;
+  const gearBuild=(wardBehaviors.has(behavior)||behavior==='rog.septic'||behavior==='dps.recall'||behavior==='mage.spendHeat'||behavior==='priest.mend_lowest'||behavior==='gale.mend') && variant===1?{set:spec+'.set',bind:true,pure:true,specials:[]}:undefined;
   if(gearBuild)m.bindAbility(ability,gearBuild);
   const party=Array.from({length:3},(_,i)=>{
     const abilities=[ability];
@@ -78,7 +83,7 @@ function run(m,id,spec,variant,behavior){
     const neighbors=variant===0?[]:variant===1?[[20,18],[24,18],[28,18],[32,18]]:[[13,18],[19,18],[16,23],[16,32]];
     for(const [x,z] of neighbors)world.spawnEnemy('mob.ember.thrall',{x,z}).brain=null;
   }
-  const caster=spec?party[0]:enemy, target=['heal.glint','heal.threadPulse','heal.lamp','priest.shrive','heal.facet','pal.sc.touchHeal','mask.graft'].includes(behavior)?party[1]:spec?enemy:party[0];
+  const caster=spec?party[0]:enemy, target=['heal.glint','heal.threadPulse','heal.lamp','priest.shrive','heal.facet','pal.sc.touchHeal','mask.graft','priest.extendTended','gale.shower','mask.garden'].includes(behavior)?party[1]:spec?enemy:party[0];
   if(followers.has(behavior) && variant){
     // One active hound either belongs to the caster or to a different ally.
     const owner=variant===1?caster:party[1];
@@ -213,6 +218,40 @@ function run(m,id,spec,variant,behavior){
     world.applyStatus(caster,'st.mage.heat',{srcId:caster.id,stacks:variant===2?4:5});
     if(variant!==2)world.applyStatus(caster,'st.mage.hotbrand',{srcId:caster.id});
   }
+  if(supportBehaviors.has(behavior)){
+    const [self,first,second]=party;
+    self.hp=self.stats.maxHp*.8;
+    first.hp=second.hp=Math.round(first.stats.maxHp*.1);
+    if(behavior==='priest.mend_lowest'){
+      for(const stats of [self.baseStats,self.stats])stats.healAtk=40;
+      if(variant===1){self.tags.push('priest.twofold');world.teleport(second,{x:31.3,z:16});}
+      if(variant===2)for(const unit of party)unit.hp=unit.stats.maxHp;
+    }
+    if(behavior==='mask.seed' && variant===1)self.tags.push('mask.twinSeeds');
+    if(behavior==='mask.seed' && variant===2)world.teleport(first,{x:35,z:35});
+    if(behavior==='mask.petal' && variant===2){world.kill(first);world.kill(second);}
+    if(behavior==='priest.freeVow' && variant){
+      world.applyStatus(first,'st.priest.vow',{srcId:second.id});
+      if(variant===2)for(const other of [self,second])world.applyStatus(other,'st.priest.vow',{srcId:self.id});
+    }
+    if(behavior==='priest.answered'){
+      world.teleport(first,{x:35,z:35});
+      if(variant)world.applyStatus(first,'st.priest.vow',{srcId:variant===1?self.id:second.id});
+    }
+    if(behavior==='priest.extend' && variant){
+      world.applyStatus(enemy,'st.priest.toll',{srcId:self.id,duration:10});
+      world.applyStatus(enemy,'st.priest.censersmoke',{srcId:variant===1?self.id:first.id,duration:10});
+    }
+    if(behavior==='priest.extendTended' && variant)world.applyStatus(first,'st.priest.tended',{srcId:variant===1?self.id:second.id,duration:9});
+    if(behavior==='mask.garden' && variant){
+      world.applyStatus(first,'st.mask.bloom',{srcId:second.id,duration:8});
+      world.getStatus(first,'st.mask.bloom').timeLeft=variant===1?4:7.9;
+    }
+    if(behavior==='gale.shower' && variant){
+      const owner=variant===1?self:second;
+      world.applyEffects(owner,m.getAbility('gale.rp.post').effects,{abilityId:'gale.rp.post',aimPoint:{...first.pos}});
+    }
+  }
   world.drainEvents();
   const footprints=[];
   if(moonPatterns.has(behavior))world.onEvent(e=>{
@@ -227,7 +266,7 @@ function run(m,id,spec,variant,behavior){
     assert.equal(caster.resource,[65,85,77][variant],id+' resource immediately after release');
   }
   const events=[], chargeChanges=[], shieldGrants=[], transfers=[];
-  const sourcePulses=[], settledTicks=[], mechanism=[], detonationTargets=[];
+  const sourcePulses=[], settledTicks=[], mechanism=[], detonationTargets=[],extensions=[];
   const longCast=id.startsWith('boss.') || behavior==='mage.whiteout' || periodicBehaviors.has(behavior) || behavior==='mech.wash' || behavior==='mech.chase';
   const ticks=behavior==='heal.lamp'?740:longCast?600:240;
   for(let i=0;i<ticks;i++){
@@ -260,6 +299,7 @@ function run(m,id,spec,variant,behavior){
       Number(caster.custom.huntUntil)>world.time-m.SIM_DT+1e-9?caster.custom.hunt:null);
     if(backflip && chargesBefore!==backflip.charges)chargeChanges.push([world.tick,backflip.charges,backflip.cooldownLeft]);
     for(const e of world.drainEvents()){
+      if(e.type==='statusExtended' && e.abilityId===id)extensions.push(e);
       if(behavior==='dps.recall' && e.type==='combo'){
         detonationTargets.push(e.targetId);
         if(m===current)assert.ok(e.returnTo && e.abilityId===id && e.castId);
@@ -365,6 +405,23 @@ function run(m,id,spec,variant,behavior){
     }
   }
   if(behavior==='mage.spendHeat')assert.equal(world.getStatus(caster,'st.mage.heat')?.stacks??0,[0,1,4][variant]);
+  if(supportBehaviors.has(behavior)){
+    const heals=events.filter(([,e])=>e.type==='heal' && e.abilityId===id).map(([,e])=>[e.targetId,e.amount]);
+    const statuses=events.filter(([,e])=>e.type==='statusApplied').map(([,e])=>e);
+    if(behavior==='priest.mend_lowest')assert.deepEqual(heals,[ [[2,30]], [[2,45],[3,45]], [] ][variant]);
+    if(behavior==='gale.mend')assert.deepEqual(heals.map(h=>h[0]),variant===1?[2,3]:[2]);
+    if(behavior==='gale.shower')assert.deepEqual(heals.map(h=>h[0]),variant===1?[2,1,3]:[2]);
+    if(behavior==='mask.seed')assert.deepEqual(statuses.filter(e=>e.statusId==='st.mask.bloom').map(e=>e.id),[[2],[2,3],[3]][variant]);
+    if(behavior==='mask.petal')assert.deepEqual(statuses.filter(e=>e.statusId==='st.mask.bloom').map(e=>e.id),variant===2?[1]:[1,2]);
+    if(behavior==='priest.freeVow')assert.deepEqual(statuses.filter(e=>e.statusId==='st.priest.vow').map(e=>e.id),[[2],[3],[]][variant]);
+    if(behavior==='priest.answered')assert.deepEqual(heals.map(h=>h[0]),variant===1?[1,2,3]:[1,3]);
+    if(m===current && behavior==='priest.extend')assert.equal(extensions.length,[0,2,1][variant]);
+    if(m===current && behavior==='priest.extendTended')assert.equal(extensions.length,variant?6:0);
+    if(m===current && behavior==='mask.garden'){
+      if(!variant)assert.deepEqual(extensions,[]);
+      else assert.ok(extensions.length && extensions.every(e=>e.targetId===2 && e.seconds<=1 && e.seconds>0));
+    }
+  }
   if(behavior==='mech.chase')assert.deepEqual([...new Set(mechanism)],variant===2?[null]:[null,party[variant===1?2:1].id]);
   if(behavior==='mech.wash'){
     const sizes=[...new Set(mechanism.filter(r=>r!==null).map(r=>Math.round(r*10)))];

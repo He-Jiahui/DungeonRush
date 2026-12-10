@@ -47,8 +47,22 @@
             }
           },
           {
-            "type": "custom",
-            "id": "mask.garden"
+            "type": "selectParty",
+            "select": {
+              "kind": "nearby",
+              "range": 5,
+              "from": "origin"
+            },
+            "effects": [
+              {
+                "type": "extendStatus",
+                "statuses": [
+                  "st.mask.bloom"
+                ],
+                "seconds": 1,
+                "capAtDuration": true
+              }
+            ]
           }
         ],
         "affects": "allies",

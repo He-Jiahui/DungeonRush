@@ -111,6 +111,8 @@ export interface StatMod { stat: StatKey; add?: number; mul?: number }
 
 /** amount = base + power×casterPower + targetMaxHpPct×target.maxHp + casterMaxHpPct×caster.maxHp + targetMissingHpPct×(target.maxHp−target.hp) */
 export interface Scaling {
+  /** Coefficient of caster power before school-specific attack bonuses. */
+  basePower?:number;
   base?: number;
   power?: number;
   targetMaxHpPct?: number;
@@ -186,6 +188,8 @@ export interface ShieldEffect extends EffectBase {
   duration: number;
 }
 export interface StatusEffect extends EffectBase {
+  /** Apply this status with its own unmodified periodic potency. */
+  baseSnapshot?:boolean;
   type: 'status';
   /** default: {kind:'target'} when a contextual target exists, else the caster */
   shape?: Shape;
@@ -382,7 +386,13 @@ export interface GaugeEffect extends EffectBase {
 /** Re-evaluate source marks and current health when the parent hit actually settles. */
 export interface SelectPartyEffect extends EffectBase {
   type:'selectParty';
-  select:{kind:'linked';status:string}|{kind:'lowestHealth';range:number;from?:'origin'};
+  candidates?:'party'|'allies';
+  select:
+    | {kind:'linked';status:string;orRange?:number}
+    | {kind:'lowestHealth';range:number;from?:'origin';includeRadius?:boolean;injuredOnly?:boolean;
+       withoutStatus?:string;extraTargetTag?:string;extraIfBoundTo?:string}
+    | {kind:'nearestOther'}
+    | {kind:'nearby';range:number;from:'origin'|{ownedZone:string};excludeTarget?:boolean};
   requireCasterStatus?:string;
   effects:EffectDef[];
 }
@@ -423,6 +433,13 @@ export interface WithStacksEffect extends EffectBase {
   minimum?:number;
   consume?:'before'|'after';
   effects:EffectDef[];
+}
+export interface ExtendStatusEffect extends EffectBase {
+  type:'extendStatus';
+  statuses:string[];
+  seconds:number;
+  byCaster?:boolean;
+  capAtDuration?:boolean;
 }
 export interface SpreadStatusEffect extends EffectBase {
   type:'spreadStatus';
@@ -487,7 +504,7 @@ export interface PeriodicEffect extends EffectBase {
 export type EffectDef =
   | ScatterEffect | CameraEffect | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | SpreadStatusEffect | FixateEffect;
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect;
 
 /** context an effect list runs in */
 export interface EffectCtx {
@@ -672,6 +689,7 @@ export interface ResolvedShape {
 // ───────────────────────────── statuses ─────────────────────────────
 
 export interface StatusDef {
+  grantCue?:'bloom'|'vow';
   pattern?: string;
   surface?: (typeof SURFACE_OVERLAYS)[number];
   surfaceBy?: 'stacks';
@@ -1192,6 +1210,7 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | { type: 'interrupted'; id: number; abilityId: string; byId: number | null }
   | { type: 'staggered'; id: number; duration: number }
   | { type: 'statusApplied'; id: number; statusId: string; srcId: number | null; stacks: number; duration: number }
+  | { type:'statusExtended'; srcId:number; targetId:number; statusId:string; abilityId?:string; seconds:number; pos:Vec2; zoneId?:number }
   | { type:'statusProgress'; srcId:number; targetId:number; statusId:string; abilityId?:string; hits:number; required:number; applied:boolean; pos:Vec2 }
   | { type:'statusSpread'; srcId:number; fromId:number; targetId:number; statusId:string; abilityId?:string; stacks:number; from:Vec2; pos:Vec2 }
   | { type: 'statusRemoved'; id: number; statusId: string; expired: boolean }
