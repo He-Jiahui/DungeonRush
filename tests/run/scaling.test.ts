@@ -12,8 +12,8 @@ test('depth and party-mode multipliers follow TUNING.run', () => {
   const d1 = baseScaling(1, 'party');
   assert.deepEqual(d1, { hpMult: TUNING.run.partyHpMult, dmgMult: 1, partyScale: 1 });
   const d5 = baseScaling(5, 'party');
-  assert.ok(Math.abs(d5.hpMult - d1.hpMult * TUNING.run.hpPerDepth ** 4) < 1e-9);
-  assert.ok(Math.abs(d5.dmgMult - TUNING.run.dmgPerDepth ** 4) < 1e-9);
+  assert.ok(Math.abs(d5.hpMult - 1.105 * d1.hpMult * TUNING.run.hpPerDepth ** 4) < 1e-9);
+  assert.ok(Math.abs(d5.dmgMult - 1.255 * TUNING.run.dmgPerDepth ** 4) < 1e-9);
   const solo = baseScaling(1, 'solo');
   assert.equal(solo.hpMult, TUNING.run.soloHpMult);
   assert.equal(solo.dmgMult, TUNING.run.soloDmgMult);
@@ -29,9 +29,12 @@ test('death budgets use fixed seats; Solo multipliers stay relative to authored 
   for (let depth = 1; depth <= 25; depth++) {
     assert.equal(deathLimitFor(depth, 'party'), depth < 5 ? 13 : depth < 10 ? 10 : 8);
     assert.equal(deathLimitFor(depth, 'solo'), depth < 5 ? 8 : depth < 10 ? 6 : 5);
-    assert.deepEqual(baseScaling(depth, 'solo'), { hpMult: 1.2 ** (depth-1) * 0.95, dmgMult: 1.13 ** (depth-1) * 0.7, partyScale: 0.6 });
-    assert.equal(bossHpMult(depth, 'solo'), 1.2 ** (depth-1) * 0.58);
-    assert.equal(bossHpMult(depth, 'party'), 1.2 ** (depth-1) * TUNING.run.partyBossHpMult);
+    const extra = Math.max(0, Math.min(10, depth-2));
+    const hp = (1+.035*extra)*1.2**(depth-1);
+    const damage = (1+.085*extra)*1.13**(depth-1);
+    assert.deepEqual(baseScaling(depth,'solo'),{hpMult:hp*.95,dmgMult:damage*.7,partyScale:.6});
+    assert.equal(bossHpMult(depth,'solo'),hp*.58);
+    assert.equal(bossHpMult(depth,'party'),hp*TUNING.run.partyBossHpMult);
   }
 });
 

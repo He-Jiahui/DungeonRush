@@ -1,3 +1,4 @@
+import { targetItemLevel } from '../../run/sealPressure';
 import { illustration, plate, portrait } from '../astraArt';
 import { specArt } from '../composedArt';
 import { choiceStrip } from '../choiceStrip';
@@ -214,6 +215,10 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     const limit = app.timeLimitFor(dungeon.id, state.depth);
     const affixes = app.affixesFor(dungeon.id, state.depth);
     facts = h('div', { class: 'dr-facts' },
+      state.depth >= 3 && h('div', null,
+        h('small', null, tr('play.sealEquipment')),
+        h('b', null, String(targetItemLevel(state.depth))),
+        h('small', null, tr(state.depth >= 5 ? 'play.deepEquipment' : 'play.lowEquipment'))),
       h('div', null, h('small', null, tr('play.timeLimit')), h('b', null, fmtClock(limit))),
       h('div', null, h('small', null, tr('play.deathLimit')), h('b', null, String(app.deathLimitFor(state.depth, state.partyMode)))),
       h('div', null, h('small', null, tr('play.sealDepth')), h('b', null, tr('route.tiers', { two: fmtClock(limit * 0.8), three: fmtClock(limit * 0.6) }))),

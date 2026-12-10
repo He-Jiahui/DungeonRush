@@ -1,6 +1,7 @@
+import {effectKeys} from '../timeline/axis';
+import { sealEquipment } from '../run/sealPressure';
 import {powerBuild,permanentMods,bindAbility} from '../data/gear/build';
 import {gearConversions} from '../data/gear/conversions';
-import {SLOT_WEIGHT} from '../data/gear/budget';
 import {mainPool} from '../data/gear/lines';
 import {gradedItem} from '../data/items';
 import { equippedSlots, specOf } from '../core/specs';
@@ -31,7 +32,7 @@ import { CLASS_APTITUDE, CLASS_ROLE, GEAR_SLOTS, EQUIPPED_SLOTS } from '../core/
 import { getAbility, getClass, getStatus, hasStatusDef } from '../core/registry';
 import { applyStatMods } from '../core/stats';
 import { COMPANION_TALENT_ORDER, RARITY, STARTER_BASES, STARTER_ILVL, getItemBase, makeItem, perkActiveFor, registerClassContent } from '../data';
-import { gearForRole, gearScore, standardMain } from './gear';
+import { gearForRole, standardMain } from './gear';
 
 export const LEVEL_CAP = 20;
 /** per-level growth of the class base (not of gear) */
@@ -210,13 +211,15 @@ function playerBuild(p: Profile, cls: ClassKey, index=p.roles[cls].spec ?? 0): B
 
 /** companions mirror the player's class level and ~90% of its gear score on their seat's starter bases */
 export function companionBuild(p: Profile, cls: ClassKey, playerCls: ClassKey, index:SpecIndex=0, playerSeat?: Role): Build {
-  return averageBuild(cls, p.roles[playerCls].level, gearScore(p, playerCls, playerSeat),index);
+  return averageBuild(cls, p.roles[playerCls].level, [gearForRole(p,playerCls,playerSeat)],index);
 }
-function averageBuild(cls: ClassKey, level: number, score: number,index:SpecIndex=0): Build {
+function averageBuild(cls: ClassKey, level: number, loadouts: RoleSummary['gear'][],index:SpecIndex=0): Build {
+  const score = loadouts.reduce((sum, items) => sum + sealEquipment(equippedItems(items)).level, 0) / loadouts.length;
   const ilvl = Math.max(STARTER_ILVL, Math.round(score * COMPANION_GEAR_FRACTION));
-  const grade = ilvl > STARTER_ILVL ? 'blue' : 'white';
   const gear: Item[] = [];
   for (const slot of GEAR_SLOTS) {
+    const improved = loadouts.filter(items => items[slot] && items[slot].grade !== 'white').length;
+    const grade = ilvl > STARTER_ILVL && improved * 2 >= loadouts.length ? 'blue' : 'white';
     const base = getItemBase(STARTER_BASES[specOf({classKey:cls,spec:index}).role][slot]);
     if (!base) continue;
     const main=standardMain(cls,slot,specOf({classKey:cls,spec:index}).role,index);
@@ -241,6 +244,8 @@ function cloneDeep<T>(v: T): T {
   if (v && typeof v === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, x] of Object.entries(v as Record<string, unknown>)) out[k] = cloneDeep(x);
+    const timelineKey=effectKeys.get(v);
+    if(timelineKey)effectKeys.set(out,timelineKey);
     return out as T;
   }
   return v;
@@ -391,8 +396,7 @@ export function buildMemberSpec(p: Profile, cls: ClassKey, opts: MemberOptions):
 }
 export function humanAverageBuild(summaries: RoleSummary[], cls: ClassKey,index:SpecIndex=0) {
   const level = Math.round(summaries.reduce((sum,s)=>sum+s.level,0)/summaries.length);
-  const score = summaries.reduce((sum,s)=>sum+equippedItems(s.gear).reduce((n,i)=>n+i.ilvl*SLOT_WEIGHT[i.slot],0),0)/summaries.length/4.8;
-  return averageBuild(cls,level,score,index);
+  return averageBuild(cls,level,summaries.map(s=>s.gear),index);
 }
 export function companionBuildFromHumans(summaries: RoleSummary[], cls: ClassKey, index:SpecIndex=0, loan?: Item[]) {
   const build = humanAverageBuild(summaries,cls,index);
@@ -418,6 +422,7 @@ function memberSpec(cls: ClassKey,b:Build,isPlayer:boolean,index:SpecIndex=0,ids
     const borrow=powers.specials.find(s=>s.id==='sp.resource.borrowed-hands');if(borrow&&[loadout.a1,loadout.a2,loadout.a3,loadout.a4].includes(a.id)){if(spec.pool.includes(a.id))a.cost=(a.cost??0)*(1+.1*borrow.factor);else a.cooldown/=1+.2*borrow.factor;}
   }return a;});
   return {
+    sealEquipment:sealEquipment(b.gear),
     ...(powers?{gearBuild:powers}:{}),classId: b.cls.id,
     classKey: b.cls.key,
     specId:spec.id,role:spec.role,

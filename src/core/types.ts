@@ -928,6 +928,7 @@ export interface SpawnOpts {
 
 /** everything the sim needs to spawn a party member; produced by meta.buildMemberSpec */
 export interface PartyMemberSpec {
+  sealEquipment?:{level:number;reinforced:number};
   gearBuild?:import('../data/gear/build').PowerBuild;
   specId?: string;
   resourceStart?: 'full'|'empty';

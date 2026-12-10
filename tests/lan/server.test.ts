@@ -494,7 +494,8 @@ test('all AI finishes a run after the only human leaves; same typed name cannot 
   advance(31000);
   assert.equal(room.state().phase, 'running');
   for (let i = 0; i < 65000 && !room.run!.session.run.result; i++) room.tick();
-  assert.ok(room.run!.session.run.result?.success);
+  const finished=room.run!.session.run;
+  assert.ok(finished.result?.success,JSON.stringify({room:finished.rooms[finished.roomIndex],objective:finished.objective,beat:finished.beat?.id,deaths:finished.deaths,elapsed:finished.elapsed}));
   assert.ok(!a.messages.some((m) => m.type === 'complete'));
 });
 test('refreshing an unready build preserves the host waiting deadline', () => {
@@ -544,7 +545,7 @@ test('accepting a swap replaces both builds and both bags before the gear plan f
 
 test('combined interaction rules reject earlier hosts and recorded inputs',async()=>{
   const {RULES_REVISION,rulesFingerprint}=await import('../../src/net/contentHash');
-  const room=new Room(opts(),()=>0);assert.equal(RULES_REVISION,13);
+  const room=new Room(opts(),()=>0);assert.equal(RULES_REVISION,14);
   assert.equal(room.join({...hello('Earlier rules'),contentHash:rulesFingerprint(2)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 6'),contentHash:rulesFingerprint(6)},()=>{}),'version');
   assert.equal(room.join({...hello('Earlier rules 5'),contentHash:rulesFingerprint(5)},()=>{}),'version');
@@ -554,7 +555,7 @@ test('combined interaction rules reject earlier hosts and recorded inputs',async
   const record = new RunHost({ dungeonId: 'dg.steppe', depth: 1, seed: 264, role: 'tank', partyMode: 'party' }, [
     { seat: 'tank', classKey: 'tank', summary: summaryFromProfile(newProfile(), 'tank') },
   ], true).record!;
-  for (const previous of [9, 10, 11, 12]) {
+  for (const previous of [9, 10, 11, 12, 13]) {
     const hash = rulesFingerprint(previous);
     assert.equal(room.join({ ...hello('Earlier interactions'), contentHash: hash }, () => {}), 'version');
     assert.throws(() => replay({ ...record, hash }), /Recording version mismatch/);

@@ -25,8 +25,8 @@ import { zhCN } from '../i18n/locales/zh-CN';
 import { contentManifest } from '../i18n/content';
 import sourceCollisionVersion from '../../assets/greywolf/collision-version.json';
 installContent();
-// A post-clear interact can now spend a thread on field aid.
-export const RULES_REVISION = 13;
+// Depth-three scaling, equipped seal resistance and richer loot share a host rules revision.
+export const RULES_REVISION = 14;
 export const rulesFingerprint = (revision = RULES_REVISION) =>
   hashString(
     JSON.stringify([

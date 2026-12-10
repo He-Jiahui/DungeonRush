@@ -1,3 +1,4 @@
+import { applySealPressure } from '../run/sealPressure';
 import {specOf,specRole} from '../core/specs';
 import {localGearPlan,lanGearPlan,plannedItems} from '../meta/gearPlan';
 /**
@@ -204,6 +205,7 @@ function assemble(
   party.forEach(({ seat, cls }, i) => {
     const role = seatRole(seat);
     const spec = specFor(seat, cls);
+    applySealPressure(spec, options.depth, layout.rooms.length >= 8, options.partyMode === 'solo');
     const isPlayer = spec.isPlayer;
     const number = ordinals[seat];
     if (!isPlayer) spec.name = COMPANION_NAMES[cls] + (number ? ' ' + number : '');
