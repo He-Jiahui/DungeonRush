@@ -216,6 +216,7 @@ test('a retired trap carries its outcome across the wire even without a final zo
     const ends = net.drain().filter(e => e.type === 'zoneEnd' && e.id === z.id);
     assert.equal(ends.length, 1);
     assert.deepEqual(ends, parse(stringify(authoritative.filter(e => e.type === 'zoneEnd' && e.id === z.id))));
+    assert.ok(ends[0].type === 'zoneEnd');
     assert.equal(ends[0].triggered, trigger ? true : undefined);
   }
 });

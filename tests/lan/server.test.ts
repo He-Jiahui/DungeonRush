@@ -131,7 +131,7 @@ test('Outpost reconnect restores the same five seats and a usable replica on the
     while(!predicate() && Date.now()<end)await new Promise(r=>setTimeout(r,10));
     assert.ok(predicate(),'timed out waiting for the LAN state');
   }
-  const clients=[];
+  const clients: Awaited<ReturnType<typeof connect>>[]=[];
   for(const role of PARTY_SEATS)clients.push(await connect(role));
   await until(()=>host.room.state().people.filter(p=>p.seat).length===5);
   clients[0].send({type:'settings',depth:1,dungeonId:'gw.outpost'});
