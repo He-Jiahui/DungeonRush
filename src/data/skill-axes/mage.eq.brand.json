@@ -27,8 +27,12 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "mage.spendHeat"
+        "type": "withStacks",
+        "subject": "caster",
+        "status": "st.mage.heat",
+        "minimum": 5,
+        "consume": "before",
+        "effects": []
       }
     },
     {

@@ -1,0 +1,1 @@
+The Glacial Prison crystal geometry and math helpers come from HandCastAbilityThreeJS commit `3431252f7ad88059681d4b9b6484cb7483f7d0d6`. DungeonRush instances the original crystal mesh around each bearer of a frozen surface.

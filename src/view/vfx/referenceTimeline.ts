@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FrozenCrystals } from './frozenCrystals';
 import { RecallBlades } from './recallBlades';
 import {BurstMode, BurstSystem} from './upstream/linear-extended/effects/BurstSphere.js';
 import {DecalType, DecalSystem} from './upstream/linear-extended/effects/GroundDecals.js';
@@ -19,6 +20,7 @@ const up=new THREE.Vector3(0,1,0);
 /** The upstream systems own their geometry, shader programs, motion curves and pools. */
 export class ReferenceTimeline {
   readonly recallBlades:RecallBlades;
+  readonly frozen:FrozenCrystals;
   private readonly bursts:BurstSystem;
   private readonly decals:DecalSystem;
   private readonly position=new THREE.Vector3();
@@ -34,12 +36,13 @@ export class ReferenceTimeline {
   private readonly flights=new Map<number,{handle:Burst;height:number}>();
   constructor(parent:THREE.Object3D,private ground:GroundFn) {
     this.recallBlades=new RecallBlades(parent);
+    this.frozen=new FrozenCrystals(parent);
     this.farDepth.needsUpdate=true;
     this.bursts=new BurstSystem(parent);
     this.decals=new DecalSystem(parent);
   }
   shaderSamples():THREE.Object3D[] {
-    const samples:THREE.Object3D[] = [this.recallBlades.mesh];
+    const samples:THREE.Object3D[] = [this.recallBlades.mesh,this.frozen.mesh];
     for (const pool of [this.bursts, this.decals]) {
       const release = pool.prewarm();
       try {
@@ -107,6 +110,11 @@ export class ReferenceTimeline {
     this.burst('contact',x,stone?this.ground(x,z)+.21:y,z,modes[school],color,.17,size*.43,stone?.39:.27,gain,stone?.46:1);
     this.surface('residue',x,z,surfaces[school],stone?0xf2ad67:color,size*.56,stone?.92:.63,gain*.82);
   }
+  freezing(x:number,y:number,z:number,radius:number,gain:number,applied:boolean){
+    const ice=0x94ddff;
+    this.burst('pulse',x,y,z,BurstMode.FROST,ice,applied?radius*1.9:radius,applied?radius:.12,.35,gain,applied?1.25:.72);
+    if(applied)this.surface('residue',x,z,DecalType.FROST,ice,radius*2,.7,gain);
+  }
   support(x:number,y:number,z:number,color:number,radius:number,gain:number,inward=false){
     this.burst('contact',x,y,z,BurstMode.WATER,color,inward?radius:.12,inward?.08:radius,.39,gain*.88);
     if(!inward)this.surface('residue',x,z,DecalType.RIPPLE,color,radius*1.28,.56,gain);
@@ -142,7 +150,7 @@ export class ReferenceTimeline {
     }
     this.bursts.update(dt);this.decals.update(dt);
   }
-  reset(){this.recallBlades.clear();this.charges.clear();this.flights.clear();this.bursts.clear();this.decals.clear();}
-  dispose(){this.reset();this.recallBlades.dispose();this.bursts.dispose();this.decals.dispose();this.farDepth.dispose();}
+  reset(){this.frozen.clear();this.recallBlades.clear();this.charges.clear();this.flights.clear();this.bursts.clear();this.decals.clear();}
+  dispose(){this.reset();this.frozen.dispose();this.recallBlades.dispose();this.bursts.dispose();this.decals.dispose();this.farDepth.dispose();}
 }
 const upColor=new THREE.Color(0xfff0d4);

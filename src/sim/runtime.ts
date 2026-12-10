@@ -40,6 +40,7 @@ export interface CastTrace {
 
 /** per-entity simulation state that is not part of the shared Entity contract */
 export interface EntityRuntime {
+  hitSequences?:WeakMap<Entity,Map<string,{hits:number;last:number}>>;
   cast?: CastTrace;
   fixedPlacement?: boolean;
   circuit?:{origin:Vec2;visited:Set<number>};

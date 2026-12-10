@@ -408,9 +408,17 @@ export interface ChainEffect extends EffectBase {
   candidates:'hostiles'|'enemies';
   effects:EffectDef[];
 }
-/** Capture the target's stacks once, including when the first blow kills it. */
+/** Count confirmed hits on this target separately for each caster. A gap starts a new sequence. */
+export interface ConsecutiveHitsEffect extends EffectBase {
+  type:'consecutiveHits';
+  count:number;
+  maxGap:number;
+  status:string;
+}
+/** Capture the subject's stacks once, including when the first blow kills the target. */
 export interface WithStacksEffect extends EffectBase {
   type:'withStacks';
+  subject?:'caster'|'target';
   status:string;
   minimum?:number;
   consume?:'before'|'after';
@@ -479,7 +487,7 @@ export interface PeriodicEffect extends EffectBase {
 export type EffectDef =
   | ScatterEffect | CameraEffect | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | SpreadStatusEffect | FixateEffect;
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | SpreadStatusEffect | FixateEffect;
 
 /** context an effect list runs in */
 export interface EffectCtx {
@@ -1184,6 +1192,7 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | { type: 'interrupted'; id: number; abilityId: string; byId: number | null }
   | { type: 'staggered'; id: number; duration: number }
   | { type: 'statusApplied'; id: number; statusId: string; srcId: number | null; stacks: number; duration: number }
+  | { type:'statusProgress'; srcId:number; targetId:number; statusId:string; abilityId?:string; hits:number; required:number; applied:boolean; pos:Vec2 }
   | { type:'statusSpread'; srcId:number; fromId:number; targetId:number; statusId:string; abilityId?:string; stacks:number; from:Vec2; pos:Vec2 }
   | { type: 'statusRemoved'; id: number; statusId: string; expired: boolean }
   | { type: 'combo'; srcId: number; targetId: number; primer: string; pos: Vec2; abilityId?:string; returnTo?:Vec2 }

@@ -493,14 +493,30 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
         w.applyStatus(member,eff.status,{srcId:caster.id});
       return;
     }
-    case 'withStacks': {
+    case 'consecutiveHits': {
       const target=ctx.target;
-      if(!target)return;
-      const stacks=w.getStatus(target,eff.status)?.stacks??0;
+      if(!target?.alive)return;
+      const sequences=w.rt(target).hitSequences??=new WeakMap();
+      let source=sequences.get(caster);
+      if(!source){source=new Map();sequences.set(caster,source);}
+      const key=(ctx.abilityId??'')+'/'+eff.status;
+      const previous=source.get(key);
+      const hits=previous && w.time-previous.last<=eff.maxGap ? Math.min(eff.count+1,previous.hits+1) : 1;
+      source.set(key,{hits,last:w.time});
+      if(hits>eff.count)return;
+      const applied=hits===eff.count && !!w.applyStatus(target,eff.status,{srcId:caster.id});
+      if(hits<eff.count || applied)w.emit({type:'statusProgress',srcId:caster.id,targetId:target.id,
+        abilityId:ctx.abilityId,statusId:eff.status,hits,required:eff.count,applied,pos:{...target.pos}});
+      return;
+    }
+    case 'withStacks': {
+      const subject=eff.subject==='caster'?caster:ctx.target;
+      if(!subject)return;
+      const stacks=w.getStatus(subject,eff.status)?.stacks??0;
       if(stacks<(eff.minimum??0))return;
-      if(eff.consume==='before')w.removeStatus(target,eff.status);
+      if(eff.consume==='before')w.removeStatus(subject,eff.status);
       runEffects(w,eff.effects,{...ctx,capturedStacks:stacks},serial,taunted);
-      if(eff.consume==='after')w.removeStatus(target,eff.status);
+      if(eff.consume==='after')w.removeStatus(subject,eff.status);
       return;
     }
     case 'spreadStatus': {

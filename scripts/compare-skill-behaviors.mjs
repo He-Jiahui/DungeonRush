@@ -38,6 +38,8 @@ migrations.set('priest.pall','priest.votary');
 migrations.set('dps.closing','dps.knifecaster');
 migrations.set('heal.lamp','healer.dawnmender');
 migrations.set('priest.shrive','priest.vigilkeeper');
+migrations.set('mage.whiteout','mage.hoarfrost');
+migrations.set('mage.spendHeat','mage.emberquill');
 migrations.set('mech.wash','');
 migrations.set('mech.chase','');
 const wardBehaviors=new Map([['heal.facet','healer.prismward'],['heal.settingShield','healer.prismward'],
@@ -62,7 +64,7 @@ function run(m,id,spec,variant,behavior){
     ability.recovery=before.recovery;
     delete ability.motion;
   }
-  const gearBuild=(wardBehaviors.has(behavior)||behavior==='rog.septic'||behavior==='dps.recall') && variant===1?{set:spec+'.set',bind:true,pure:true,specials:[]}:undefined;
+  const gearBuild=(wardBehaviors.has(behavior)||behavior==='rog.septic'||behavior==='dps.recall'||behavior==='mage.spendHeat') && variant===1?{set:spec+'.set',bind:true,pure:true,specials:[]}:undefined;
   if(gearBuild)m.bindAbility(ability,gearBuild);
   const party=Array.from({length:3},(_,i)=>{
     const abilities=[ability];
@@ -205,6 +207,12 @@ function run(m,id,spec,variant,behavior){
     if(behavior==='mage.sear' && variant)world.applyStatus(caster,'st.mage.heat',{srcId:caster.id,stacks:4,duration:12});
     if(behavior==='ash.warm')world.applyStatus(enemy,'st.ash.smoulder',{srcId:variant===2?party[1].id:caster.id,duration:12});
   }
+  if(behavior==='mage.whiteout')enemy.hp=enemy.stats.maxHp=3000;
+  if(behavior==='mage.spendHeat'){
+    if(variant===1)world.removeStatus(caster,'st.mage.heat');
+    world.applyStatus(caster,'st.mage.heat',{srcId:caster.id,stacks:variant===2?4:5});
+    if(variant!==2)world.applyStatus(caster,'st.mage.hotbrand',{srcId:caster.id});
+  }
   world.drainEvents();
   const footprints=[];
   if(moonPatterns.has(behavior))world.onEvent(e=>{
@@ -220,9 +228,14 @@ function run(m,id,spec,variant,behavior){
   }
   const events=[], chargeChanges=[], shieldGrants=[], transfers=[];
   const sourcePulses=[], settledTicks=[], mechanism=[], detonationTargets=[];
-  const longCast=id.startsWith('boss.') || periodicBehaviors.has(behavior) || behavior==='mech.wash' || behavior==='mech.chase';
+  const longCast=id.startsWith('boss.') || behavior==='mage.whiteout' || periodicBehaviors.has(behavior) || behavior==='mech.wash' || behavior==='mech.chase';
   const ticks=behavior==='heal.lamp'?740:longCast?600:240;
   for(let i=0;i<ticks;i++){
+    if(behavior==='mage.whiteout'){
+      if(variant===1 && i===98)world.teleport(enemy,{x:36,z:36});
+      if(variant===1 && i===146)world.teleport(enemy,{x:16,z:18});
+      if(variant===2 && i===100)assert.ok(world.interrupt(caster,{force:true}));
+    }
     if(behavior==='mech.wash' && variant===2 && [80,110,140,170].includes(i))
       world.applyStatus(target,'st.mech.notch',{srcId:caster.id});
     if(behavior==='heal.lamp' && variant===1){
@@ -343,6 +356,15 @@ function run(m,id,spec,variant,behavior){
       assert.ok(chargeChanges[0][2]>0);
     }
   }
+  if(behavior==='mage.whiteout'){
+    const freezes=events.filter(([,e])=>e.type==='statusApplied' && e.statusId==='st.mage.frozen');
+    assert.equal(freezes.length,variant===2?0:1);
+    if(freezes.length){
+      const hits=events.filter(([tick,e])=>tick<=freezes[0][0] && e.type==='damage' && e.abilityId===id);
+      assert.equal(hits.length,variant===1?5:3);
+    }
+  }
+  if(behavior==='mage.spendHeat')assert.equal(world.getStatus(caster,'st.mage.heat')?.stacks??0,[0,1,4][variant]);
   if(behavior==='mech.chase')assert.deepEqual([...new Set(mechanism)],variant===2?[null]:[null,party[variant===1?2:1].id]);
   if(behavior==='mech.wash'){
     const sizes=[...new Set(mechanism.filter(r=>r!==null).map(r=>Math.round(r*10)))];

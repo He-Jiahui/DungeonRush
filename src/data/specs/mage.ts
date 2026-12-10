@@ -15,14 +15,12 @@ export const statuses=[
   debuff('st.mage.annul','Annulled','Cannot start a cast.',1.5,{silence:true}),
   debuff('st.mage.fuse','Lit Fuse','Explodes when its fuse expires.',4,{onExpire:[damage(140,circle(4,'target'),[ignite])]}),
   buff('st.mage.kindle','Kindled Quill','Writes spells more quickly.',6,{mods:[{stat:'haste',add:.15}]}),
-  debuff('st.mage.whiteout','Snowblind','Moves slowly inside the storm.',1,{slow:.5}),
-  debuff('st.mage.frozen','Frozen Solid','Frozen in place and unable to act.',2,{stun:true}),
+  debuff('st.mage.whiteout','Snowblind','Moves slowly inside the storm.',1,{slow:.5,surface:'rime'}),
+  debuff('st.mage.frozen','Frozen Solid','Frozen in place and unable to act.',2,{stun:true,surface:'frozen'}),
   debuff('st.mage.numb','Numbing Frost','Moves more slowly.',3,{slow:.4}),
   buff('st.mage.hoarshell','Shell of Rime','Chills enemies that strike from close range.',3,{onStruck:[script('mage.chillMelee')]}),
 ];
 export const customEffects:Record<string,CustomEffectFn>={
-  'mage.spendHeat':(w,c)=>{if(w.getStatus(c.caster,heat)?.stacks===5){w.removeStatus(c.caster,heat);if(c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='mage.emberquill.set')w.applyStatus(c.caster,heat,{srcId:c.caster.id});}},
-  'mage.whiteout':(w,c)=>{const e=c.target;if(!e)return;const key=`whiteout:${c.caster.id}`;const last=Number(e.custom[key+'last']??-100);const ticks=w.time-last>.8?1:Number(e.custom[key]??0)+1;e.custom[key]=ticks;e.custom[key+'last']=w.time;if(ticks===3)w.applyStatus(e,'st.mage.frozen',{srcId:c.caster.id});},
   'mage.chillMelee':(w,c)=>{const t=c.target;if(t&&Math.hypot(t.pos.x-c.caster.pos.x,t.pos.z-c.caster.pos.z)<=4)w.applyEffects(c.caster,[chill],c);},
 };
 // Skill catalogue
@@ -35,7 +33,7 @@ export const skills: AbilityDef[] = [
   skill("eq.stroke3", "Cinder Signature", "Sign the spell in cinders to Ignite the target. Restores 8 Ink.",
     ["single_damage"], "enemy", 22, 0, 8, [damage(48,target,[ignite,gainHeat(1)])], chain('eq.stroke',3)),
   skill("eq.brand", "Brandscript", "Blast enemies around the target and detonate Ignite. Full Heat makes the cast instant. Costs 30 Ink.",
-    ["aoe_damage"], "enemy", 22, 6, -30, [script('mage.spendHeat'),damage(180),damage(60,circle(3,'target')),fireBurst], {school:'fire',castTime:.8,tags:['heavy','ranged','detonator']}),
+    ["aoe_damage"], "enemy", 22, 6, -30, [{type:'withStacks',subject:'caster',status:heat,minimum:5,consume:'before',effects:[]},damage(180),damage(60,circle(3,'target')),fireBurst], {school:'fire',castTime:.8,tags:['heavy','ranged','detonator']}),
   skill("eq.ult", "Burn the Page", "Summon a firestorm that Ignites enemies and fills Heat.",
     ["aoe_damage"], "ground", 22, 60, 0, [damage(220,circle(7,'aim'),[ignite]),zone(circle(7),'aim',5,.5,[damage(30),ignite],{visual:'fire_pool'}),gainHeat(5)], {school:'fire',castTime:.5,tags:['ultimate','aoe']}),
   skill("eq.flash", "Flashpaper", "Blink forward and Ignite enemies around your departure point. 2 charges.",
@@ -49,7 +47,7 @@ export const skills: AbilityDef[] = [
   skill("hf.break", "Breakfrost", "Shatter a Chilled or immobilized foe for extra damage around it. Costs 30 Ink.",
     ["aoe_damage"], "enemy", 24, 6, -30, [damage(150),when('target',{kind:'any',conditions:[{kind:'flag',flag:'rooted'},{kind:'flag',flag:'stunned'},{kind:'status',status:'st.chilled'}]},[damage(130),damage(80,circle(4,'target'))])], {school:'frost',castTime:.6,tags:['heavy','ranged']}),
   skill("hf.ult", "Whiteout", "Channel a blizzard that Chills and eventually freezes enemies inside.",
-    ["aoe_damage", "crowd_control"], "ground", 24, 75, 0, [], {school:'frost',castTime:.5,tags:['ultimate'],channel:{duration:4,interval:.5},channelEffects:[damage(35,circle(8,'aim'),[chill,status('st.mage.whiteout'),script('mage.whiteout')])]}),
+    ["aoe_damage", "crowd_control"], "ground", 24, 75, 0, [], {school:'frost',castTime:.5,tags:['ultimate'],channel:{duration:4,interval:.5},channelEffects:[damage(35,circle(8,'aim'),[chill,status('st.mage.whiteout'),{type:'consecutiveHits',status:'st.mage.frozen',count:3,maxGap:.8}])]}),
   skill("hf.shell", "Hoar Shell", "Shield yourself and Chill attackers within melee reach. 2 charges.",
     ["shield"], "none", 0, 8, 0, [{type:'shield',shape:target,affects:'self',duration:3,amount:{power:1.2}},self('st.mage.hoarshell')], dodge),
   skill("ss.orrery", "Orrery", "Orbiting glyphs join your next basic attacks. Costs 20 Ink.",

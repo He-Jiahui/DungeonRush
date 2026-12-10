@@ -56,8 +56,10 @@
             }
           },
           {
-            "type": "custom",
-            "id": "mage.whiteout"
+            "type": "consecutiveHits",
+            "status": "st.mage.frozen",
+            "count": 3,
+            "maxGap": 0.8
           }
         ]
       }

@@ -23,6 +23,35 @@ function cast(w:IWorld,e:Entity,id:string,t:Entity) { assert.ok(w.tryUseAbility(
 function step(w:IWorld,seconds:number) {for(let i=0;i<Math.round(seconds/SIM_DT);i++)w.step(SIM_DT);}
 const read=(world:World,player:Entity)=>readCombat({world,player,options:{}});
 
+test('two Whiteouts track each caster independently through interruption and recasting',()=>{
+  const w=room(), id='mage.hf.ult', first=seat(w,'dps',true,16,16,{ult:id}), second=seat(w,'dps',true,14,16,{ult:id});
+  const enemy=w.spawnEnemy('mob.ember.thrall',pos(16,18));enemy.brain=null;
+  enemy.hp=enemy.stats.maxHp=5000;
+  cast(w,first,id,enemy);step(w,.70);cast(w,second,id,enemy);step(w,.95);
+  assert.ok(w.interrupt(first,{force:true}));step(w,1.3);
+  const events=w.drainEvents(),progress=events.filter(e=>e.type==='statusProgress');
+  const a=progress.filter(e=>e.srcId===first.id),b=progress.filter(e=>e.srcId===second.id);
+  assert.deepEqual(a.map(e=>[e.hits,e.applied]),[[1,false],[2,false]]);
+  assert.deepEqual(b.map(e=>[e.hits,e.applied]),[[1,false],[2,false],[3,true]]);
+  const freeze=events.filter(e=>e.type==='statusApplied').find(e=>e.statusId==='st.mage.frozen');
+  assert.ok(freeze && b[2].castId && b[2].castId!==a[0].castId);
+  assert.deepEqual([freeze.srcId,freeze.castId,freeze.pulseIndex,freeze.simTick],[second.id,b[2].castId,3,b[2].simTick]);
+  first.abilities[0].cooldownLeft=first.abilities[0].lockout=0;first.abilities[0].charges=1;
+  cast(w,first,id,enemy);step(w,1.1);
+  const restarted=w.drainEvents().filter(e=>e.type==='statusProgress').find(e=>e.srcId===first.id);
+  assert.ok(restarted && restarted.castId!==a[0].castId && restarted.hits===1 && !restarted.applied);
+});
+
+test('a control-immune boss receives Whiteout damage without a frozen confirmation',()=>{
+  const w=room(), id='mage.hf.ult', mage=seat(w,'dps',true,16,16,{ult:id});
+  const boss=w.spawnEnemy('boss.vharn',pos(16,19));boss.brain=null;
+  cast(w,mage,id,boss);step(w,5);
+  const events=w.drainEvents();
+  assert.equal(events.filter(e=>e.type==='damage' && e.abilityId===id && e.targetId===boss.id).length,8);
+  assert.deepEqual(events.filter(e=>e.type==='statusProgress').map(e=>[e.hits,e.applied]),[[1,false],[2,false]]);
+  assert.ok(!w.hasStatus(boss,'st.mage.frozen'));
+});
+
 test('a placed Monsoon Post plays one beat per effective field, even with multiple recipients',()=>{
   const w=room(), id='gale.rp.ult', at=pos(20,12);
   const caster=seat(w,'healer',true,8,12,{ult:id});

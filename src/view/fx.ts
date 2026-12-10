@@ -630,6 +630,16 @@ export class FxSystem {
         }
         break;
       }
+      case 'statusProgress': {
+        if(!hasStatusDef(ev.statusId) || getStatus(ev.statusId).surface!=='frozen')break;
+        const actor=this.d.actors.get(ev.targetId);
+        const y=this.ground(ev.pos.x,ev.pos.z)+(actor?.chestH()??1)*(ev.applied?1:ev.hits/ev.required);
+        const radius=(world.getEntity(ev.targetId)?.radius??.5)+.25;
+        const gain=this.d.settings().reduceFlash?.32:.88;
+        this.nativeTimeline.freezing(ev.pos.x,y,ev.pos.z,radius,gain,ev.applied);
+        if(ev.applied)A.burst(ev.pos.x,y,ev.pos.z,C1.setHex(SCHOOL_COLOR.frost).multiplyScalar(gain),8,2.3,SHARD,{up:.9,radius:radius*.7});
+        break;
+      }
       case 'statusSpread': {
         const school=hasStatusDef(ev.statusId)?getStatus(ev.statusId).dot?.school:undefined;
         const color=SCHOOL_COLOR[school??'arcane'];
@@ -847,7 +857,7 @@ export class FxSystem {
       }
       case 'statusRemoved': {
         const v = this.d.actors.get(ev.id);
-        if (!v || !['st.frozen', 'st.petrified', 'st.phased', 'st.unmoored'].includes(ev.statusId)) break;
+        if (!v || (!['st.petrified','st.phased','st.unmoored'].includes(ev.statusId) && (!hasStatusDef(ev.statusId)||getStatus(ev.statusId).surface!=='frozen'))) break;
         v.flash = Math.max(0.35, v.flash);
         A.burst(v.x, v.chestY(), v.z, C1.setHex(ev.statusId === 'st.petrified' ? 0x999596 : 0xbcd8ff), 10, 3, SPARK, {
           up: 0.35,
@@ -2086,6 +2096,8 @@ export class FxSystem {
     const chest = v.chestY();
     const chestH = v.chestH();
     const topH = v.topH();
+    const frozen=e.statuses.find(s=>hasStatusDef(s.id) && getStatus(s.id).surface==='frozen');
+    if(frozen)this.nativeTimeline.frozen.add(e.id,v.x,v.gy,v.z,e.radius,topH,frozen.duration-frozen.timeLeft,frozen.timeLeft);
     for (const st of e.statuses) {
       const sl = this.d.looks.status(st.id);
       if (sl.vfx === 'binding' || sl.vfx === 'mouthSeal') {
@@ -2740,6 +2752,7 @@ export class FxSystem {
   begin(): void {
     this.cfx.begin();
     this.charges.begin();
+    this.nativeTimeline.frozen.begin();
     this.impacts.begin();
     this.arcs.begin();
     this.beams.begin();
@@ -2749,6 +2762,7 @@ export class FxSystem {
   end(): void {
     this.cfx.end();
     this.charges.end();
+    this.nativeTimeline.frozen.end();
     this.impacts.end();
     this.arcs.end();
     this.beams.end();

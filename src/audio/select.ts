@@ -8,6 +8,7 @@ import {passiveBrace,fallbackCue,hostileMark,VERB_CUE} from '../view/cues';
 import { DUCK, type DuckSpec } from './mix';
 import { hasPreset, type HitTier } from './presets';
 import { PRI, type Priority } from './recipe';
+import { getStatus, hasStatusDef } from '../core/registry';
 import {waveContact} from '../core/waveContact';
 
 export interface EntityInfo {
@@ -262,6 +263,10 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
     }
     case 'fixation':
       out.push(play(ev.phase==='start'?'warn.windup':'proj.fade',ev.pos,ev.targetId===pid?.85:.55));
+      return;
+    case 'statusProgress':
+      if(ev.applied && hasStatusDef(ev.statusId) && getStatus(ev.statusId).surface==='frozen')
+        out.push(play('status.freeze',ev.pos,ev.srcId===pid?.75:.55));
       return;
     case 'statusSpread':
       out.push(play('status.spread',ev.pos,ev.srcId===pid?.62:.38));

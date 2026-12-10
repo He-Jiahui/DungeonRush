@@ -47,7 +47,10 @@ export function bindAbility(a:AbilityDef,b:PowerBuild){if(!b.bind||!b.set)return
  });break;
  case 'rogue.smokehand.set':fin('rog.sh.tap3',e=>{if(e.type==='status')e.duration=(e.duration??getStatus(e.status).duration)*1.5;});break;
  case 'mage.starscribe.set':onHit('mage.bolt3',{type:'custom',id:'gear.firstMark'});gain('mage.bolt3',4);break;
- case 'mage.emberquill.set':fin('mage.eq.stroke3',e=>{if(e.type==='gauge'&&e.status==='st.mage.heat')e.stacks=2;});break;
+ case 'mage.emberquill.set':
+   fin('mage.eq.stroke3',e=>{if(e.type==='gauge'&&e.status==='st.mage.heat')e.stacks=2;});
+   fin('mage.eq.brand',e=>{if(e.type==='withStacks' && e.status==='st.mage.heat')e.effects.push({type:'status',affects:'self',status:e.status});});
+   break;
  case 'mage.hoarfrost.set':fin('mage.hf.quill3',e=>{if(e.type==='status')e.duration=(e.duration??getStatus(e.status).duration)*1.5;});fin('mage.hf.shell',e=>{if(e.type==='shield'||e.type==='status'&&e.duration)e.duration=e.duration!*1.33;});break;
  case 'healer.dawnmender.set':gain('heal.lance',3);fin('heal.lance',e=>{if(e.type==='detonate')e.refund=(e.refund??0)+2;});break;
  case 'healer.prismward.set':fin('heal.pw.dart3',e=>{
