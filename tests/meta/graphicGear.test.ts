@@ -27,8 +27,8 @@ test('grade budgets, source levels, pity across ineligible rolls, and band bound
     Object.values(SLOT_WEIGHT).reduce<number>((s,v)=>s+v,0),
     4.8,
   );
-  assert.equal(dropLevel(10, 2, 4, 'gold'), 76);
-  assert.equal(dropLevel(1, 0, 4, 'white'), 19);
+  assert.equal(dropLevel(10, 2, 4, 'gold'), 41);
+  assert.equal(dropLevel(1, 0, 4, 'white'), 10);
   assert.deepEqual(LINE_WEIGHT, [1, 1.5, 1.95, 2.35, 2.7, 3, 3.25]);
   const rows = valueLines('armor', 'purple', 70, [
     { attr: 'maxHp', q: 1 },
@@ -36,8 +36,8 @@ test('grade budgets, source levels, pity across ineligible rolls, and band bound
     { attr: 'rally', q: 1 },
     { attr: 'brisk', q: 1 },
   ]);
-  assert.ok(Math.abs(rows[1].add! - (3 * 70 * 1.22 * 1.35 * 0.8 * (2.35 - 1)) / 3.5) < 1e-9);
-  assert.equal(rows[3].add, 0.02 * 1.6 * 1.22 * 1.35);
+  assert.ok(Math.abs(rows[1].add! - (3 * 70 * 1.22 * 1.35 * 0.8 * (2.35 - 1)) / 3.5 * (1 + 60/180)) < 1e-9);
+  assert.equal(rows[3].add, 0.02 * 1.6 * 1.22 * 1.35 * (1 + 60/180));
   assert.equal(shownLevel(70, 2, [{ attr: 'maxHp', q: 0.85 }]), 72);
   assert.equal(shownLevel(70, 2, [{ attr: 'maxHp', q: 1.15 }]), 76);
   assert.deepEqual(specialRange('orange', 64), [1, 1]);
@@ -45,7 +45,7 @@ test('grade budgets, source levels, pity across ineligible rolls, and band bound
   assert.deepEqual(specialRange('gold', 90), [2, 3]);
   const p = { orange: 28, gold: 78 };
   const result = (d: number) => drawGrade(0, gradeWeights(d, 0), p, false);
-  assert.equal(result(10), 'white');
+  assert.equal(result(10), 'green');
   assert.equal(result(2), 'white');
   assert.deepEqual(p, { orange: 29, gold: 79 });
   assert.equal(result(10), 'gold');

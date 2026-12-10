@@ -2,7 +2,7 @@ import { MAX_SEAL_DEPTH } from '../core/sealDepth';
 import { GEAR_SLOTS, type ClassKey, type Profile, type SpecIndex,type RoleSummary } from '../core/types';
 import { sanitizeItem } from './profile';
 import {specOf,validateLoadout} from '../core/specs';
-import { canWear,gearForRole } from './gear';
+import { canWear,gearForRole,growSetItem } from './gear';
 import { classFor,ranksFor, talentsValid, LEVEL_CAP } from './progression';
 export function summaryFromProfile(p: Profile, cls: ClassKey, index:SpecIndex=p.roles[cls].spec??0):RoleSummary {
   const {level,xp}=p.roles[cls], spec=specOf({classKey:cls,spec:index});
@@ -41,6 +41,7 @@ export function readSummary(v: unknown, role: ClassKey,index:SpecIndex=0): RoleS
     }
     const item = sanitizeItem(raw);
     if (!item || item.slot !== slot || !canWear(item, role,specOf({classKey:role,spec:index}).role) || seen.has(item.uid)) return null;
+    if (item.cls===role) growSetItem(item,v.level);
     gear[slot] = item;
     seen.add(item.uid);
   }

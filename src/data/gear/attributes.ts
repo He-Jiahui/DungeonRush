@@ -51,7 +51,9 @@ export const ADVANCED = {
   menace: { base: 0.06, cap: 0.6, tank: 1.5, healer: 0.8, dps: 0.8 },
 } as const;
 export type AttrKey = keyof typeof PRIMARY | keyof typeof SECONDARY | keyof typeof ADVANCED;
-export type ItemLine = { attr: AttrKey; q: number } | { attr: 'kit'; perkId: string; q: number };
+export const MAX_REFINEMENT = 3;
+export const REFINEMENT_PER_RANK = .08;
+export type ItemLine = { attr: AttrKey; q: number; rank?:number } | { attr: 'kit'; perkId: string; q: number };
 export type ItemSpecial = { id: string; roll: number };
 export const isAdvanced = (k: string): k is keyof typeof ADVANCED => Object.hasOwn(ADVANCED, k);
 export const isSecondary = (k: string): k is keyof typeof SECONDARY => Object.hasOwn(SECONDARY, k);

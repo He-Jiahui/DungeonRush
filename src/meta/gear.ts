@@ -2,8 +2,9 @@ import {pickSet,missingSlot,setClass,setSpec,fillSpecials,powerName} from './pow
 import { SETS, SPECIALS } from '../data/gear/powers';
 import { getClass, getAbility, hasAbility, hasClass } from '../core/registry';
 import { specsFor, specOf } from '../core/specs';
-import { GRADE, LEGACY_GRADE, SLOT_WEIGHT, dropLevel, drawGrade, gradeWeights } from '../data/gear/budget';
-import { rollLines, mainPool, valueLines } from '../data/gear/lines';
+import { GRADE, setBaseLevel, LEGACY_GRADE, SLOT_WEIGHT, dropLevel, drawGrade, gradeWeights } from '../data/gear/budget';
+import { MAX_REFINEMENT } from '../data/gear/attributes';
+import { rollLines, mainPool, valueLines, shownLevel } from '../data/gear/lines';
 import { gradedItem } from '../data/items';
 /**
  * Equipment rules: equip / unequip, shard upgrades, salvage, gear score and loot rolls.
@@ -110,6 +111,7 @@ export function equip(p: Profile, cls: ClassKey, uid: string): boolean {
   if (index < 0) return false;
   const item = p.inventory[index];
   if (!canWear(item, cls, specOf({ classKey: cls, spec: p.roles[cls].spec ?? 0 }).role)) return false;
+  if (item.cls === cls) growSetItem(item, p.roles[cls].level);
   p.inventory.splice(index, 1);
   const gear = gearForRole(p, cls);
   const prev = gear[item.slot];
@@ -146,9 +148,43 @@ export function upgradeCost(item: Item): number {
   return item.upgrade >= upgradeCap(item) ? 0 : stepCost(item, item.upgrade);
 }
 
+/** Shards improve a single rolled secondary without changing the item's level or its other lines. */
+export function refinementCost(item: Item, index: number): number | null {
+  const line = item.lines[index];
+  if (item.legacy || index < 1 || !line || line.attr === 'kit' || (line.rank ?? 0) >= MAX_REFINEMENT) return null;
+  return Math.ceil((8 + item.dropIlvl / 2) * (1 + (line.rank ?? 0)));
+}
+export function refineItem(profile: Profile, uid: string, index: number): boolean {
+  const item = findItem(profile, uid)?.item;
+  if (!item) return false;
+  const price = refinementCost(item, index), line = item.lines[index];
+  if (price === null || profile.shards < price || line.attr === 'kit') return false;
+  profile.shards -= price;
+  line.rank = (line.rank ?? 0) + 1;
+  refreshItemStats(item);
+  return true;
+}
+
 /** secondary stat keys of an item (every line after the main one) */
 export function secondariesOf(item: Item): StatKey[] {
   return item.stats.slice(1).map((m) => m.stat);
+}
+
+/** Raise the same bound piece, keeping its UID, set, rolls and purchased upgrades. */
+export function growSetItem(item: Item, level: number): void {
+  if (item.grade !== 'green' || !item.setId) return;
+  const budget = setBaseLevel(level) + GRADE.green.ilvlBonus;
+  if (budget <= item.dropIlvl) return;
+  item.dropIlvl = budget;
+  item.ilvl = shownLevel(budget, item.upgrade, item.lines);
+  refreshItemStats(item);
+}
+export function growClassSets(profile: Pick<Profile,'roles'|'inventory'>, cls: ClassKey): void {
+  const role = profile.roles[cls];
+  for (const item of profile.inventory) if (item.cls === cls) growSetItem(item, role.level);
+  for (const gear of [role.gear, ...Object.values(role.gearByRole ?? {})]) {
+    if (gear) for (const item of Object.values(gear)) if (item?.cls === cls) growSetItem(item, role.level);
+  }
 }
 
 /** re-derive every stat line from base, rarity and current item level */
@@ -305,7 +341,9 @@ export function rollLoot(p: Profile, rng: Rng, req: LootRequest): Item[] {
       : undefined;
     const lines = rollLines(rng, slot, role, grade, schoolMix(cls, spec?.index ?? 0), kit);
     if(set&&!lines.some(l=>l.attr===set.setLine.attr))lines[1]={attr:set.setLine.attr,q:lines[1].q};
-    const item=gradedItem(newUid(rng,taken),base,grade,dropLevel(req.depth,req.sealUpgrade??0,req.sources?.[i]??0,grade),lines);
+    const budget = set ? setBaseLevel(p.roles[setClass(set)].level) + GRADE.green.ilvlBonus
+      : dropLevel(req.depth, req.sealUpgrade ?? 0, req.sources?.[i] ?? 0, grade);
+    const item=gradedItem(newUid(rng,taken),base,grade,budget,lines);
     if(set){item.setId=set.id;item.cls=setClass(set);}else fillSpecials(item,role,spec?.id,rng);
     item.name=powerName(item);items.push(item);
   }

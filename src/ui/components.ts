@@ -1,3 +1,4 @@
+import { itemLevelParts } from '../data/gear/budget';
 import { plate } from './astraArt';
 import {powerDetail} from './powerDetail';
 import {attrMark} from './glyphs/attr/marks';
@@ -214,6 +215,7 @@ export interface StatDelta { stat: StatKey; before: number; after: number }
  * ("Holdfast only") and, when `viewer` is another class, says it would do nothing there.
  */
 export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null, viewer?: ClassKey): HTMLElement {
+  const parts = itemLevelParts(item);
   const cap = ctx.app.meta.upgradeCap(item);
   const sheet=viewer?ctx.app.meta.computeStats(ctx.app.profile,viewer):null;
   const lines=h('ul',{class:'dr-statlines'},item.stats.map(m=>{
@@ -251,6 +253,8 @@ export function itemDetail(ctx: UiCtx, item: Item, deltas: StatDelta[] | null, v
       h('span', { class: 'dr-item-glyph big dr-grade-surround', ...plate('frame.' + item.grade), 'aria-hidden': 'true' }, itemGlyph(item)),
       h('div', null,
         h('div',{class:'dr-item-name'},iconArt('gear.' + item.baseId), ' ', itemName(item),item.legacy?h('small',{class:'dr-heritage'},tr('gear.legacy')):null),
+        h('div', { class: 'dr-item-sub' }, tr('gear.levelParts', parts)),
+        item.setId && h('small', {class:'dr-muted'}, tr('gear.setGrowth')),
         h('div', { class: 'dr-item-sub' }, tr('gear.itemLevelUpgrades', { rarity: rarityLabel(item.grade), slot: slotLabel(item.slot), ilvl: item.ilvl, upgrade: item.upgrade, cap })),
       ),
     ),

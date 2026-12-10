@@ -26,8 +26,8 @@ import { zhCN } from '../i18n/locales/zh-CN';
 import { contentManifest } from '../i18n/content';
 import sourceCollisionVersion from '../../assets/greywolf/collision-version.json';
 installContent();
-// Depth-three scaling, equipped seal resistance and richer loot share a host rules revision.
-export const RULES_REVISION = 14;
+// Fifty-floor scaling and the base-level equipment wire format must agree across peers.
+export const RULES_REVISION = 15;
 export const rulesFingerprint = (revision = RULES_REVISION) =>
   hashString(
     JSON.stringify([

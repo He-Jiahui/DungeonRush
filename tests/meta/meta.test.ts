@@ -334,7 +334,7 @@ test('a timed clear grants xp, shards, loot and deepens the seal', () => {
   assert.equal(p.bestDepth['dg.emberfall'], 3);
   assert.equal(r.items.length, 4);
   assert.ok(r.items.some((i) => !['white','green'].includes(i.grade)), 'timed clears guarantee a rare or better');
-  for (const it of r.items) assert.ok(it.ilvl >= 25, 'depth-3 loot ilvl ' + it.ilvl);
+  for (const it of r.items) assert.ok(it.grade !== 'white' && it.ilvl >= 10, 'depth-3 loot ' + it.ilvl);
   assert.equal(p.inventory.length, 4);
   assert.equal(p.shards, r.shards);
   assert.equal(r.xpGained, Math.round((100 + 120) * 1.55));

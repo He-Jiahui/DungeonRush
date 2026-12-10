@@ -1,3 +1,4 @@
+import { GRADE } from './budget';
 import type { Item } from '../../core/types';
 /** Strip derived values at the storage/wire boundary. Legacy rolls keep only their old stat ids. */
 export function itemRecord(_key: string, value: unknown): unknown {
@@ -16,7 +17,9 @@ export function itemRecord(_key: string, value: unknown): unknown {
     baseId: it.baseId,
     grade: it.grade,
     slot: it.slot,
-    dropIlvl: it.dropIlvl,
+    // Store the roll before its quality bonus. Old saves used the combined dropIlvl.
+    ...(it.legacy || it.dropIlvl <= GRADE[it.grade].ilvlBonus
+      ? {dropIlvl:it.dropIlvl} : {baseLevel:it.dropIlvl - GRADE[it.grade].ilvlBonus}),
     upgrade: it.upgrade,
     lines: it.legacy
       ? [

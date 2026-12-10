@@ -1,3 +1,5 @@
+import { refineItem, refinementCost } from '../../meta/gear';
+import { MAX_REFINEMENT, REFINEMENT_PER_RANK } from '../../data/gear/attributes';
 import { plate } from '../astraArt';
 import {currencyGlyph} from '../glyphs';
 import {PRIMARY,SECONDARY,ADVANCED,type AttrKey} from '../../data/gear/attributes';
@@ -187,6 +189,15 @@ export function buildGear(ctx: UiCtx, state: HubState, refresh: () => void): HTM
         refresh();
       },
     }, maxed ? tr('gear.upgradeMaxed') : h('span', null, tr('gear.upgrade'), h('b', { class: 'dr-shard' }, currencyGlyph('shards', tr('gear.shards')), ' ' + fmtInt(cost)))));
+    for (const [index,line] of item.lines.entries()) {
+      if (!index || line.attr==='kit' || item.legacy) continue;
+      const price=refinementCost(item,index), rank=line.rank??0;
+      const name=statLabel(line.attr);
+      actions.appendChild(h('button', {class:'dr-btn',type:'button','data-k':'refine-'+line.attr,
+        disabled:price===null || p.shards<price, title:tr('gear.refineHint',{pct:Math.round(REFINEMENT_PER_RANK*100)}),
+        onclick:()=>{ if(refineItem(p,item.uid,index)){ctx.sfx('upgrade');app.commitProfile();} refresh(); },
+      },tr('gear.refine',{name,rank,max:MAX_REFINEMENT}),price!==null && h('b',{class:'dr-shard'},currencyGlyph('shards',tr('gear.shards')),' '+fmtInt(price))));
+    }
     if (!equippedBy) {
       const value = meta.salvageValue(item);
       actions.appendChild(h('button', {

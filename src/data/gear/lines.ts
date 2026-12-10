@@ -2,7 +2,7 @@ import { homes } from './homes';
 import type { Role, Rng, StatMod } from '../../core/types';
 import { GRADE, gearStatBonus, LINE_WEIGHT, SLOT_WEIGHT, band, type Grade, type Slot } from './budget';
 import {
-  ADVANCED,
+  REFINEMENT_PER_RANK, ADVANCED,
   PRIMARY,
   SECONDARY,
   isAdvanced,
@@ -23,6 +23,8 @@ export function valueLines(
 ): StatMod[] {
   const costs = lines.slice(1).reduce((sum, l) => sum + (isAdvanced(l.attr) ? 1.5 : 1), 0);
   const share = costs ? (LINE_WEIGHT[lines.length - 1] - 1) / costs : 0;
+  // Secondary and advanced rolls keep their individual quality, and improve between band boundaries too.
+  const secondaryGrowth = 1 + Math.max(0, level - 10) / 180;
   const bandMult = { Kindle: 1, Temper: 1.3, Forge: 1.6, Apex: 1.9 }[band(level)];
   return lines.flatMap(({ attr, q }, i) => {
     if (attr === 'kit') return [];
@@ -34,7 +36,10 @@ export function valueLines(
         gearStatBonus(grade) * SLOT_WEIGHT[slot] *
         (i === 0 ? 1 : share) *
         q;
-    return [{ stat: attr, add: attr === 'menace' && role !== 'tank' ? -add : add }];
+    const strength = (i > 0 || isAdvanced(attr) || isSecondary(attr)) ? add * secondaryGrowth : add;
+    const line = lines[i];
+    const refined = strength * (1 + (line.attr !== 'kit' && i > 0 ? line.rank ?? 0 : 0) * REFINEMENT_PER_RANK);
+    return [{ stat: attr, add: attr === 'menace' && role !== 'tank' ? -refined : refined }];
   });
 }
 export function mainPool(slot: Slot, role: Role, grade: Grade): AttrKey[] {

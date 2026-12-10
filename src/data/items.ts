@@ -10,7 +10,7 @@ import {hasClass,getClass} from '../core/registry';
  *   lineValue(stat, ilvl, rarity, weight) = PER_ILVL[stat] × ilvl × RARITY[rarity].quality × weight
  * The first line is the base's main stat (weight 1); every further line is a secondary (weight 0.5).
  * A common ilvl-10 legacy weapon gives +12 power after rounding.
- * Loot item level: 10 + 5 × depth + RARITY[rarity].ilvlBonus. Upgrades add UPGRADE_ILVL per step up to RARITY.upgradeCap.
+ * Modern loot uses the floor base and quality bonus in gear/budget. Each smithing step adds UPGRADE_ILVL.
  */
 import { validateDamageCopy, validateStatMod } from '../core/damageContent';
 import type { ClassKey, ClassPerk, GearSlot, Item, Rarity, Role, StatKey, StatMod, TalentMod } from '../core/types';

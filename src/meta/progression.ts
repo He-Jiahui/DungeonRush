@@ -1,4 +1,5 @@
 import {effectKeys} from '../timeline/axis';
+import { MAX_HERO_LEVEL } from '../data/gear/budget';
 import { sealEquipment } from '../run/sealPressure';
 import {powerBuild,permanentMods,bindAbility} from '../data/gear/build';
 import {gearConversions} from '../data/gear/conversions';
@@ -32,9 +33,10 @@ import { CLASS_APTITUDE, CLASS_ROLE, GEAR_SLOTS, EQUIPPED_SLOTS } from '../core/
 import { getAbility, getClass, getStatus, hasStatusDef } from '../core/registry';
 import { applyStatMods } from '../core/stats';
 import { COMPANION_TALENT_ORDER, RARITY, STARTER_BASES, STARTER_ILVL, getItemBase, makeItem, perkActiveFor, registerClassContent } from '../data';
-import { gearForRole, standardMain } from './gear';
+import { gearForRole, growClassSets, standardMain } from './gear';
 
-export const LEVEL_CAP = 20;
+export const LEVEL_CAP = MAX_HERO_LEVEL;
+const TALENT_POINT_CAP = 20;
 /** per-level growth of the class base (not of gear) */
 export const HP_PER_LEVEL = 0.04;
 export const POWER_PER_LEVEL = 0.03;
@@ -65,6 +67,7 @@ export function addXp(p: Profile, cls: ClassKey, amount: number): number {
     gained += 1;
   }
   if (rp.level >= LEVEL_CAP) rp.xp = 0;
+  if (gained) growClassSets(p, cls);
   return gained;
 }
 
@@ -92,7 +95,7 @@ export function ranksFor(p:Profile,cls:ClassKey,index=p.roles[cls].spec ?? 0):Re
 }
 export function talentPoints(p: Profile, cls: ClassKey): { total: number; spent: number; free: number } {
   const rp = p.roles[cls];
-  const total = Math.min(LEVEL_CAP, rp.level);
+  const total = Math.min(TALENT_POINT_CAP, rp.level);
   const spent = totalSpent(ranksFor(p,cls));
   return { total, spent, free: Math.max(0, total - spent) };
 }
@@ -103,7 +106,7 @@ export function checkAllocate(cls: ClassDef, talents: Record<string, number>, le
   if (!t) return { ok: false, reason: {key:'talents.reason.unknown'} };
   const rank = talents[t.id] ?? 0;
   if (rank >= t.maxRank) return { ok: false, reason: {key:'talents.reason.max',params:{talent:{content:'talent',id:t.id}}} };
-  if (totalSpent(talents) >= Math.min(LEVEL_CAP, level)) return { ok: false, reason: {key:'talents.reason.noPoints'} };
+  if (totalSpent(talents) >= Math.min(TALENT_POINT_CAP, level)) return { ok: false, reason: {key:'talents.reason.noPoints'} };
   if (t.requires && !(talents[t.requires] > 0)) {
     return { ok: false, reason: {key:'talents.reason.requires',params:{talent:{content:'talent',id:t.requires}}} };
   }
@@ -134,7 +137,7 @@ export function refundTalents(p: Profile, cls: ClassKey): void {
 
 /** true if the talent map could have been built by legal allocations at this level */
 export function talentsValid(cls: ClassDef, talents: Record<string, number>, level: number): boolean {
-  if (totalSpent(talents) > Math.min(LEVEL_CAP, level)) return false;
+  if (totalSpent(talents) > Math.min(TALENT_POINT_CAP, level)) return false;
   for (const id in talents) {
     const t = findTalent(cls, id);
     const rank = talents[id];

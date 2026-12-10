@@ -1,3 +1,5 @@
+import { sealDepth } from '../../core/sealDepth';
+
 /** MB-246 §2: grade is a display ladder; green's budget belongs to the set track. */
 export const GRADE_ORDER = ['white', 'green', 'blue', 'purple', 'yellow', 'orange', 'gold'] as const;
 export type Grade = (typeof GRADE_ORDER)[number];
@@ -39,15 +41,37 @@ export const GRADE = {
   gold: grade(3, 4, 1.42, 8, 12, 3, 250, 10, 0.25, '#C98A1C'),
 } satisfies Record<Grade, ReturnType<typeof grade>>;
 export const LEGACY_GRADE = { common: 'white', rare: 'blue', epic: 'purple', mythic: 'yellow' } as const;
-export const dropLevel = (depth: number, upgrade: number, source: 0 | 2 | 4, grade: Grade) =>
-  10 + 5 * Math.max(1, depth) + 2 * Math.min(3, Math.max(0, upgrade)) + source + GRADE[grade].ilvlBonus;
+/** All qualities roll against the same base at a given depth and reward source. */
+const earlyDropBases = [10, 11, 13, 16, 19, 22, 23, 25, 27, 29];
+export const MAX_HERO_LEVEL = 50;
+export function setBaseLevel(level: number): number {
+  const rank = Math.min(MAX_HERO_LEVEL, Math.max(1, level));
+  // Two timed clears per depth typically bring a class to levels 11, 18, 28 and 38
+  // at seals 10, 20, 35 and 50. Carry the original piece through those gear bands.
+  const opening = Math.min(10, rank - 1) * 1.75;
+  const climb = Math.max(0, Math.min(rank, 38) - 11) * 4.4;
+  return Math.floor(10 + opening + climb + Math.max(0, rank - 38));
+}
+export function dropLevel(depth: number, upgrade: number, source: 0 | 2 | 4, grade: Grade): number {
+  const floor = sealDepth(depth);
+  const base = earlyDropBases[floor-1] ?? 29 + 3 * (floor-10);
+  const clearBonus = floor <= 2 ? 0 : Math.floor(source / 2) + Math.min(3, Math.max(0, upgrade));
+  return base + clearBonus + GRADE[grade].ilvlBonus;
+}
+/** The displayed base includes craftsmanship, but excludes the quality and smithing bonuses. */
+export function itemLevelParts(item: {grade:Grade; ilvl:number; upgrade:number; legacy?:boolean}) {
+  const quality = item.legacy ? 0 : GRADE[item.grade].ilvlBonus;
+  const smithing = 2 * item.upgrade;
+  return {base:item.ilvl - quality - smithing, quality, smithing};
+}
 export const band = (ilvl: number) =>
   ilvl < 40 ? 'Kindle' : ilvl < 65 ? 'Temper' : ilvl < 90 ? 'Forge' : 'Apex';
 export function gradeWeights(depth: number, luck: number): Record<Grade, number> {
+  const commonWeight = Math.max(8, 50 - 3 * luck);
   return {
-    white: Math.max(8, 50 - 3 * luck),
+    white: depth <= 2 ? commonWeight : 0,
     green: depth >= 3 ? 4 + 0.5 * luck : 0,
-    blue: 34 + 0.6 * luck,
+    blue: 34 + 0.6 * luck + (depth >= 3 ? commonWeight : 0),
     purple: 12 + 1.3 * luck,
     yellow: 3 + 0.6 * luck,
     orange: depth >= 5 ? 0.8 + 0.3 * luck : 0,

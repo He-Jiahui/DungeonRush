@@ -1,3 +1,4 @@
+import { MAX_REFINEMENT } from '../data/gear/attributes';
 import { MAX_SEAL_DEPTH } from '../core/sealDepth';
 import {emptyFolio,readFolio} from './folio';
 import {powerName,setSpec} from './powerLoot';
@@ -33,7 +34,7 @@ import { resolveCompanion, SEAT_DEFAULTS } from '../core/party';
 import { TUNING } from '../core/tuning';
 import { hasClass } from '../core/registry';
 import { RARITY, getItemBase, getPerk, makeItem, perkFitsBase, registerClassContent } from '../data';
-import { canWear, refreshItemStats, starterGear } from './gear';
+import { canWear, refreshItemStats, growClassSets, starterGear } from './gear';
 import { LEVEL_CAP, classFor, talentsValid, xpToNext } from './progression';
 import { getStore } from './storage';
 
@@ -139,27 +140,31 @@ export function sanitizeItem(v: unknown): Item | null {
   if (!base || typeof v.grade!=='string'||!Object.hasOwn(GRADE,v.grade)||v.slot!==base.slot)return null;
   const grade=v.grade as Grade, row=GRADE[grade];
   const validInt=(n:unknown,lo:number,hi:number):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=lo&&n<=hi;
-  if(!validInt(v.dropIlvl,1,5050)||!validInt(v.upgrade,0,row.upgradeCap))return null;
-  const upgrade=v.upgrade,ilvl=v.dropIlvl+2*upgrade;
+  // Read both the historical combined budget and the independent base/grade format.
+  if (v.baseLevel !== undefined && (!validInt(v.baseLevel,1,5050) || v.legacy || v.dropIlvl !== undefined)) return null;
+  const dropLevel = typeof v.baseLevel === 'number' ? v.baseLevel + row.ilvlBonus : v.dropIlvl;
+  if(!validInt(dropLevel,1,5050)||!validInt(v.upgrade,0,row.upgradeCap))return null;
+  const upgrade=v.upgrade,ilvl=dropLevel+2*upgrade;
   if(!v.legacy){
     if(!Array.isArray(v.lines)||v.lines.length<row.min||v.lines.length>row.max)return null;
     const lines:ItemLine[]=[];
     for(const line of v.lines){
       if(!isObj(line)||typeof line.q!=='number'||!Number.isFinite(line.q)||line.q<.85||line.q>1.15||Math.abs(line.q*1000-Math.round(line.q*1000))>1e-8||typeof line.attr!=='string'||lines.some(l=>l.attr===line.attr))return null;
+      if(line.rank!==undefined && (!validInt(line.rank,1,MAX_REFINEMENT) || !lines.length || line.attr==='kit'))return null;
       if(line.attr==='kit'){
         const perk=typeof line.perkId==='string'?getPerk(line.perkId):undefined;
         if(!perk||!row.perkChance||!lines.length||!perkFitsBase(perk,base))return null;
         lines.push({attr:'kit',q:line.q,perkId:perk.id});
-      }else if(isAttribute(line.attr))lines.push({attr:line.attr,q:line.q});else return null;
+      }else if(isAttribute(line.attr))lines.push({attr:line.attr,q:line.q,...(line.rank ? {rank:line.rank}: {})});else return null;
     }
     const main=lines[0];if(main.attr==='kit'||!mainPool(base.slot,base.role??'dps',grade).includes(main.attr)||lines.filter(l=>isAdvanced(l.attr)).length>advancedLimit(base.slot,grade))return null;
-    const item=gradedItem(v.uid,base,grade,v.dropIlvl,lines,upgrade);
+    const item=gradedItem(v.uid,base,grade,dropLevel,lines,upgrade);
     if(grade==='green'){
       const set=SETS.find(s=>s.id===v.setId);if(!set||!Object.hasOwn(set.pieces,base.slot)||!isClassKey(v.cls)||set.spec.split('.')[0]!==v.cls||!lines.some(l=>l.attr===set.setLine.attr))return null;
       if(base.role&&base.role!==setSpec(set).role)return null;
       item.setId=set.id;item.cls=v.cls;
     }else if(v.setId!==undefined||v.cls!==undefined)return null;
-    const [min,max]=specialRange(grade,v.dropIlvl);const specials=v.specials??[];
+    const [min,max]=specialRange(grade,dropLevel);const specials=v.specials??[];
     if(!Array.isArray(specials)||specials.length<min||specials.length>max||specials.length+lines.length>7)return null;
     for(const sp of specials){
       if(!isObj(sp)||typeof sp.id!=='string'||typeof sp.roll!=='number'||!Number.isFinite(sp.roll)||sp.roll<0||sp.roll>1||
@@ -185,7 +190,7 @@ export function sanitizeItem(v: unknown): Item | null {
   const perkId=kit&&typeof kit.perkId==='string'?kit.perkId:isObj(v.perk)&&typeof v.perk.id==='string'?v.perk.id:null;
   const perk = perkId ? getPerk(perkId) : undefined;
   const item = makeItem(v.uid, base, rarity, ilvl, secondaries.slice(0, RARITY[rarity].lines - 1), perk && perkFitsBase(perk, base) ? perk : undefined);
-  item.upgrade = upgrade;item.dropIlvl=v.dropIlvl;
+  item.upgrade = upgrade;item.dropIlvl=dropLevel;
   refreshItemStats(item);
   return item;
 }
@@ -288,6 +293,7 @@ export function sanitizeProfile(d: Json): Profile {
       }
     }
   }
+  for (const cls of CLASS_KEYS) growClassSets({roles,inventory},cls);
   const bestDepth: Record<string, number> = {};
   if (isObj(d.bestDepth)) for (const [k, depth] of Object.entries(d.bestDepth)) bestDepth[k] = int(depth, 0, 0, 999);
   const records: Profile['records'] = {};
