@@ -1,3 +1,4 @@
+import { sealDepth } from '../core/sealDepth';
 import {getClass,hasClass} from '../core/registry';
 import {specsFor} from '../core/specs';
 /**
@@ -22,7 +23,7 @@ export function playedClass(result: RunResult): ClassKey {
 
 export function applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardSummary {
   const cls = playedClass(result);
-  const depth = Math.max(1, Math.floor(Number.isFinite(result.depth) ? result.depth : 1));
+  const depth = sealDepth(result.depth);
   const upgrade = result.success && result.timed ? Math.min(3, Math.max(0, Math.floor(result.upgrade || 0))) : 0;
   const abandoned = !result.success && result.failReason === 'abandoned';
 
@@ -57,7 +58,7 @@ export function applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardS
   const oldSeal = p.sealDepth;
   let newBest = false;
   if (result.success && result.timed) {
-    p.sealDepth = Math.max(p.sealDepth, depth + upgrade);
+    p.sealDepth = sealDepth(Math.max(p.sealDepth, depth + upgrade));
     const best = p.bestDepth[result.dungeonId] ?? 0;
     const prior = p.records[result.dungeonId];
     p.timedClears++;

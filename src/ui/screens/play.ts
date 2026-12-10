@@ -1,3 +1,4 @@
+import { sealDepth } from '../../core/sealDepth';
 import { targetItemLevel } from '../../run/sealPressure';
 import { illustration, plate, portrait } from '../astraArt';
 import { specArt } from '../composedArt';
@@ -33,7 +34,7 @@ const PARTY_COPY: Record<PartyMode, { title: LabelKey; line: LabelKey }> = {
 };
 
 export function clampDepth(ctx: UiCtx, depth: number): number {
-  const max = Math.max(1, Math.floor(ctx.app.profile.sealDepth || 1));
+  const max = sealDepth(ctx.app.profile.sealDepth);
   return Math.max(1, Math.min(max, Math.floor(Number.isFinite(depth) ? depth : 1)));
 }
 
@@ -202,7 +203,7 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
     ));
   }));
 
-  const maxDepth = Math.max(1, Math.floor(profile.sealDepth || 1));
+  const maxDepth = sealDepth(profile.sealDepth);
   const stepDepth = (delta: number): void => {
     const next = clampDepth(ctx, state.depth + delta);
     if (next === state.depth) {

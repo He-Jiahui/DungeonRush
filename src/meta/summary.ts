@@ -1,3 +1,4 @@
+import { MAX_SEAL_DEPTH } from '../core/sealDepth';
 import { GEAR_SLOTS, type ClassKey, type Profile, type SpecIndex,type RoleSummary } from '../core/types';
 import { sanitizeItem } from './profile';
 import {specOf,validateLoadout} from '../core/specs';
@@ -19,7 +20,7 @@ export function readSummary(v: unknown, role: ClassKey,index:SpecIndex=0): RoleS
     (v.spec !== undefined && v.spec !== index) ||
     !integer(v.level, 1, LEVEL_CAP) ||
     !integer(v.xp, 0, 1e8) ||
-    !integer(v.sealDepth, 1, 999) ||
+    !integer(v.sealDepth, 1, MAX_SEAL_DEPTH) ||
     !object(v.gear) ||
     !object(v.talents)
   )

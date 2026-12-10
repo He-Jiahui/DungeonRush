@@ -1,3 +1,4 @@
+import { sealDepth } from '../core/sealDepth';
 /**
  * Difficulty scaling: depth and party-size multipliers, the death limit, and the adaptive director that nudges wave
  * budgets and enemy attack cadence toward how the run is going. Everything is a pure function of sim state, so a run
@@ -19,12 +20,16 @@ export interface BaseScaling {
 
 /** Keep the opening two depths introductory, then increase pack and guardian budgets together. */
 function deepThreat(depth: number): number { return Math.min(10, Math.max(0, depth - 2)); }
+// Past ten, gear and health grow by level; exponential enemy growth would outrun both.
+function depthBudget(depth: number, perDepth: number, perLateFloor: number): number {
+  return perDepth ** Math.min(depth - 1, 9) * (1 + perLateFloor * Math.max(0, depth - 10));
+}
 export function baseScaling(depth: number, partyMode: PartyMode): BaseScaling {
-  const d = Math.max(1, Math.floor(Number.isFinite(depth) ? depth : 1));
+  const d = sealDepth(depth);
   const solo = partyMode === 'solo';
   return {
-    hpMult: (1 + .035 * deepThreat(d)) * TUNING.run.hpPerDepth ** (d - 1) * (solo ? TUNING.run.soloHpMult : TUNING.run.partyHpMult),
-    dmgMult: (1 + .085 * deepThreat(d)) * TUNING.run.dmgPerDepth ** (d - 1) * (solo ? TUNING.run.soloDmgMult : 1),
+    hpMult: (1 + .035 * deepThreat(d)) * depthBudget(d, TUNING.run.hpPerDepth, .055) * (solo ? TUNING.run.soloHpMult : TUNING.run.partyHpMult),
+    dmgMult: (1 + .085 * deepThreat(d)) * depthBudget(d, TUNING.run.dmgPerDepth, .028) * (solo ? TUNING.run.soloDmgMult : 1),
     partyScale: solo ? SOLO_WAVE_SCALE : 1,
   };
 }
@@ -34,8 +39,8 @@ export function baseScaling(depth: number, partyMode: PartyMode): BaseScaling {
  * of boss mechanics and the fewer adds already carry part of the load a party's numbers would.
  */
 export function bossHpMult(depth: number, partyMode: PartyMode): number {
-  const d = Math.max(1, Math.floor(Number.isFinite(depth) ? depth : 1));
-  return (1 + .035 * deepThreat(d)) * TUNING.run.hpPerDepth ** (d - 1) * (partyMode === 'solo' ? TUNING.run.soloBossHpMult : TUNING.run.partyBossHpMult);
+  const d = sealDepth(depth);
+  return (1 + .035 * deepThreat(d)) * depthBudget(d, TUNING.run.hpPerDepth, .055) * (partyMode === 'solo' ? TUNING.run.soloBossHpMult : TUNING.run.partyBossHpMult);
 }
 
 /** the run fails when deaths exceed this */

@@ -34,12 +34,12 @@ test('registerRunContent registered six original affixes and their statuses', ()
 
 test('affixesFor: 0/1/2/3 affixes at depth <3 / ≥3 / ≥6 / ≥10, no duplicates, minDepth respected, deterministic', () => {
   for (const id of ['dg.emberfall', 'dg.reliquary', 'dg.moonwake']) {
-    for (let depth = 1; depth <= 20; depth++) {
+    for (let depth = 1; depth <= 50; depth++) {
       const a = affixesFor(id, depth);
       const b = affixesFor(id, depth);
       assert.deepEqual(a.map((x) => x.id), b.map((x) => x.id));
       assert.equal(a.length, affixCount(depth));
-      assert.equal(a.length, depth >= 10 ? 3 : depth >= 6 ? 2 : depth >= 3 ? 1 : 0);
+      assert.equal(a.length, depth >= 50 ? 6 : depth >= 35 ? 5 : depth >= 20 ? 4 : depth >= 10 ? 3 : depth >= 6 ? 2 : depth >= 3 ? 1 : 0);
       assert.equal(new Set(a.map((x) => x.id)).size, a.length);
       for (const x of a) assert.ok(x.minDepth <= depth);
     }

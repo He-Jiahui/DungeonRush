@@ -1,3 +1,4 @@
+import { sealDepth } from '../core/sealDepth';
 import { deepSourceSkills } from '../ai/sourceRoster';
 import { keystonePressure } from '../mechanics/encounterTempo';
 import { isSourceDungeon } from './keystones';
@@ -211,7 +212,7 @@ class RunDirector implements IRunDirector {
     this.adaptive = new AdaptiveDirector(options.partyMode);
     this.bp = getBlueprint(options.dungeonId);
     this.rng = world.rng.fork('run.director');
-    const depth = Math.max(1, Math.floor(Number.isFinite(options.depth) ? options.depth : 1));
+    const depth = sealDepth(options.depth);
     const party = world.party(true);
     const player = party.find((e) => e.kind === 'player') ?? party[0];
     if (!player) throw new Error('createDirector: spawn the party before creating the director');

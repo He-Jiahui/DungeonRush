@@ -1,3 +1,4 @@
+import { MAX_SEAL_DEPTH } from '../core/sealDepth';
 import {emptyFolio,readFolio} from './folio';
 import {powerName,setSpec} from './powerLoot';
 import {itemRecord} from '../data/gear/record';
@@ -331,7 +332,7 @@ export function sanitizeProfile(d: Json): Profile {
     inventory,
     bestDepth,
     ...presets, records, timedClears: int(d.timedClears, 0, 0, Number.MAX_SAFE_INTEGER),
-    sealDepth: typeof d.sealDepth === 'number' && d.sealDepth <= 999 ? int(d.sealDepth, TUNING.seal.defaultDepth, TUNING.seal.defaultDepth) : TUNING.seal.defaultDepth,
+    sealDepth: typeof d.sealDepth === 'number' && d.sealDepth <= 999 ? int(d.sealDepth, TUNING.seal.defaultDepth, TUNING.seal.defaultDepth, MAX_SEAL_DEPTH) : TUNING.seal.defaultDepth,
     lastRole: specRole({classKey:lastClass,spec:roles[lastClass].spec ?? 0}),
     lastClass,
     companions,

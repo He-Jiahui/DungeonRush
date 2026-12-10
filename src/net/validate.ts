@@ -1,3 +1,4 @@
+import { MAX_SEAL_DEPTH } from '../core/sealDepth';
 import { sanitizeItem } from '../meta/profile';
 import { INVENTORY_CAP } from '../meta/gear';
 import type { Item,RoleSummary } from '../core/types';
@@ -141,7 +142,7 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
         return { type: t, seq: v.seq, intent: v.intent };
       break;
     case 'settings':
-      if (only(v, 'dungeonId', 'depth') && text(v.dungeonId, 64) && integer(v.depth, 1, 999))
+      if (only(v, 'dungeonId', 'depth') && text(v.dungeonId, 64) && integer(v.depth, 1, MAX_SEAL_DEPTH))
         return { type: t, depth: v.depth, dungeonId: v.dungeonId };
       break;
     case 'moveWaiting':

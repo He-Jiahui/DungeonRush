@@ -1,3 +1,4 @@
+import { sealDepth } from '../core/sealDepth';
 import { applySealPressure } from '../run/sealPressure';
 import {specOf,specRole} from '../core/specs';
 import {localGearPlan,lanGearPlan,plannedItems} from '../meta/gearPlan';
@@ -192,6 +193,7 @@ function assemble(
   specFor: (seat: PartySeat, cls: ClassKey) => PartyMemberSpec,
   observe = true,
 ): IGameSession {
+  options = {...options, depth:sealDepth(options.depth)};
   const seed = options.seed ?? defaultSeed(options);
   const layout = buildLayout(options.dungeonId, seed);
   const world = createWorld({layout,seed,depth:options.depth});

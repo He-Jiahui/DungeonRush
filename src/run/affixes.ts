@@ -98,6 +98,9 @@ export const AFFIX_STATUSES: readonly StatusDef[] = [
 
 /** number of affixes active at a depth: 1 / 2 / 3 from depth 3 / 6 / 10 */
 export function affixCount(depth: number): number {
+  if (depth >= 50) return 6;
+  if (depth >= 35) return 5;
+  if (depth >= 20) return 4;
   if (depth >= 10) return 3;
   if (depth >= 6) return 2;
   if (depth >= 3) return 1;

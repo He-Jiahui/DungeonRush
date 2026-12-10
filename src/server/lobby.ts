@@ -1,3 +1,4 @@
+import { MAX_SEAL_DEPTH } from '../core/sealDepth';
 import { lanGearPlan, planScore } from '../meta/gearPlan';
 import type { GearPreview } from '../net/protocol';
 import type { Item } from '../core/types';
@@ -83,7 +84,7 @@ export class Room {
   }
   private cap() {
     const a = this.seated();
-    return a.length ? Math.min(...a.map((p) => p.summary!.sealDepth)) : 1;
+    return a.length ? Math.min(MAX_SEAL_DEPTH,...a.map((p) => p.summary!.sealDepth)) : 1;
   }
   private seatSpecs() {
     return this.seated().map(p => ({seat:p.seat!,classKey:p.classKey!,name:p.name,peerId:p.id,summary:p.summary!,bag:p.bag}));
