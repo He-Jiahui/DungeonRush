@@ -150,7 +150,7 @@ function perceive(bb: EnemyBB, dt: number): void {
 
   let target: Entity | null = null;
   if (self.inCombat && party.length > 0) {
-    target = Number(self.custom.huntUntil)>world.time ? world.getEntity(Number(self.custom.hunt))??null : world.topThreat(self);
+    target = self.fixation && self.fixation.until>world.time ? world.getEntity(self.fixation.targetId)??null : world.topThreat(self);
     if (!target || !target.alive || target.downed) target = nearest(party, self.pos);
   }
   if (target !== bb.target) {

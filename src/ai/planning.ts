@@ -131,7 +131,7 @@ export function bindThreat(bb: PartyBB) {
     const protects =
       (act && act.pattern && !act.interruptible) ||
       w.topThreat(h)?.role === 'healer' ||
-      (h.custom.huntUntil && Number(h.custom.huntUntil) > w.time);
+      (h.fixation && h.fixation.until > w.time);
     if (!protects) continue;
     const incoming = act ? incomingStop(w,h) : null;
     for (const k of bb.kit.controls) {

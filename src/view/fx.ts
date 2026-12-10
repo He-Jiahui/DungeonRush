@@ -1,4 +1,5 @@
 import { kickWindow, pressureHit } from '../core/castResponse';
+import { fixationTarget } from '../core/fixation';
 import {signStrip} from '../mechanics/signs';
 import {atlasSigns} from '../ui/glyphs/mech';
 import {pattern,severityOf,bandOf} from '../mechanics/library';
@@ -634,6 +635,13 @@ export class FxSystem {
         this.nativeTimeline.support(p.x,p.y,p.z,color,.62,this.d.settings().reduceFlash?.32:.78,true);
         this.contacts.spawn('cleanse',p.x,p.y,p.z,1.15,.32,this.d.settings().reduceFlash?.28:.72,3);
         A.burst(p.x,p.y,p.z,C1.setHex(color).multiplyScalar(this.d.settings().reduceFlash ? .32 : .75),6,2.8,MOTE,{up:1.2,radius:.36});
+        break;
+      }
+      case 'fixation': {
+        const p=this.chest(ev.targetId,ev.pos,V1);
+        const gain=this.d.settings().reduceFlash?.3:.82;
+        if(ev.phase==='start')this.nativeTimeline.pulse(p.x,p.y,p.z,INSTRUCT_COLOR,gain);
+        else this.nativeTimeline.interrupt(p.x,p.y,p.z,INSTRUCT_COLOR,gain*.7);
         break;
       }
       case 'groupChecked': {
@@ -1344,6 +1352,16 @@ export class FxSystem {
       if (!a || !(a.phase === 'windup' || a.phase === 'channel')) continue;
       const def = e.abilities.find(state => state.def.id === a.abilityId)?.def ?? (hasAbility(a.abilityId) ? getAbility(a.abilityId) : undefined);
       let shape = a.telegraph;
+      if(shape && def?.effects.some(f=>f.type==='zone' && f.wash)){
+        D.next()?.look(DS.teleFriendly,C1.setHex(FRIENDLY_TEAL),C1,clamp01(a.t/a.duration),.7,{layer:1,fill:0}).resolved(shape);
+        continue;
+      }
+      const chase=def?.effects.find(f=>f.type==='fixate');
+      if(chase && a.phase==='windup'){
+        const prey=fixationTarget(world.party(),e.pos,chase.excludeRole);
+        if(prey)this.huntMark(prey.id,.64);
+        continue;
+      }
       const dash = def?.effects.find((f) => f.type === 'dash');
       if (shape?.kind === 'line' && dash?.distance === 5 && shape.length === 12) shape = { ...shape, length: 5 };
       const m = hostileMark(a.abilityId, def, shape, e.tier),
@@ -1838,6 +1856,12 @@ export class FxSystem {
     // zones
     for (const z of world.zones) {
       if (z.team === 'hostile') continue;
+      if(z.def.wash){
+        D.next()?.look(DS.teleFriendly,C1.setHex(FRIENDLY_TEAL),C2.setHex(HEAL_COLOR),1,.78,{
+          layer:1,fill:this.clarity.overlap(z.shape.pos)<2?0:.48,
+        }).resolved(z.shape);
+        continue;
+      }
       const owner = world.getEntity(z.ownerId),
         sig = playerSignature(z.abilityId);
       if (!owner) continue;
@@ -1998,12 +2022,29 @@ export class FxSystem {
     }
   }
 
+  private huntMark(id:number,strength:number){
+    const target=this.d.actors.get(id);
+    if(target)this.d.glyphs.add(target.x,target.topY()+.72,target.z,.65,42+atlasSigns.indexOf('mech.sign.hunt'),C1.setHex(INSTRUCT_COLOR),strength);
+    return target;
+  }
+
   private auras(e: ReplicatedEntity, v: ActorView, dt: number, pScale: number): void {
     const A = this.d.add;
     const N = this.d.norm;
     let primerCount = 0;
     let stun = e.stunned || (e.id === this.playerId && (e.rooted || e.silenced));
     let ward = false;
+    if(e.fixation && e.fixation.until>(this.world?.time??0)){
+      const target=this.huntMark(e.fixation.targetId,1), tether=target && this.beams.next();
+      if(tether && target){
+        tether.position.set(v.x,v.chestY(),v.z);
+        const end=V2.set(target.x,target.chestY(),target.z);
+        tether.lookAt(end);
+        tether.scale.set(.055,.055,tether.position.distanceTo(end));
+        tether.material.uniforms.uColor.value.setHex(INSTRUCT_COLOR);
+        tether.material.uniforms.uAlpha.value=this.d.settings().reduceFlash?.42:.78;
+      }
+    }
     if (e.statuses.some((s) => s.id === 'st.petrified')) return;
     if (e.statuses.some((s) => s.id === 'st.phased'))
       this.d.glyphs.add(v.x, v.topY() + 0.65, v.z, 0.38, GLYPH.diamond, C1.setHex(0xb9a7ce), 1);

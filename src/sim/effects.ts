@@ -5,6 +5,7 @@ import { ST_TAUNTED, INTERRUPT_LOCKOUT } from './builtins';
 import { createProjectile, createZone } from './hazards';
 import { resolveShape } from './shapes';
 import { meetsEffectCondition } from '../core/effectConditions';
+import { fixationTarget } from '../core/fixation';
 import { applyHazardPattern } from '../bosses/hazardPatterns';
 import type { World } from './world';
 
@@ -299,6 +300,10 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
     }
     case 'zone': {
       const pos = anchorPoint(eff.at, ctx);
+      if(eff.wash){
+        createZone(w,{ownerId:caster.id,team:'party',pos,def:eff,abilityId:ctx.abilityId},null,serial);
+        return;
+      }
       const followId = eff.follow === 'caster' ? caster.id : eff.follow === 'target' ? (ctx.target ? ctx.target.id : null) : null;
       createZone(w, {
         ownerId: caster.id, team: caster.team, pos, yaw: ctx.yaw, def: eff, school: abilitySchool(ctx),
@@ -457,6 +462,11 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
     }
     case 'custom': {
       getCustomEffect(eff.id)(w, ctx, eff.params ?? {});
+      return;
+    }
+    case 'fixate': {
+      const prey=fixationTarget(w.party(),caster.pos,eff.excludeRole);
+      if(prey && ctx.abilityId)w.startFixation(caster,prey,ctx.abilityId,eff.duration);
       return;
     }
     case 'hazardPattern': return applyHazardPattern(w,caster,eff.pattern);

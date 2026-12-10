@@ -4,6 +4,7 @@ import { angleDiff, damp, turnToward, vdist, yawTo } from '../core/math';
 import { affectsOk, finishTaunt, runEffects } from './effects';
 import { eastwardDrift } from './projectileWind';
 import { resolveShape } from './shapes';
+import { getStatus } from '../core/registry';
 import type { World } from './world';
 import type { CastTrace } from './runtime';
 
@@ -105,7 +106,28 @@ export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, seria
   }
   w.zones.push(z);
   w.emit({ type: 'zoneSpawn', id: z.id, field:fieldCue(z) });
+  if(def.wash)washPool(w,z,m,def.wash);
   return z;
+}
+
+function washPool(w:World,z:Zone,m:HazardMeta,wash:NonNullable<Zone['def']['wash']>):void {
+  if(m.ended)return;
+  const index=m.pulseIndex=(m.pulseIndex??0)+1;
+  w.withSupportField(z,m.cast,index,()=>{
+    for(const member of w.party()){
+      if(vdist(member.pos,z.shape.pos)>(z.shape.radius??0))continue;
+      const frays=member.statuses.filter(s=>wash.patterns.includes(getStatus(s.id).pattern??''));
+      let cleared=false;
+      for(const s of frays)if(w.removeStatus(member,s.id)){
+        cleared=true;
+        w.emit({type:'cleansed',srcId:z.ownerId,targetId:member.id,statusId:s.id,abilityId:z.abilityId,pos:{...member.pos}});
+      }
+      if(!cleared)continue;
+      z.shape.radius=Math.max(0,(z.shape.radius??0)-wash.shrink);
+      if(z.shape.radius<=wash.exhaustedRadius){w.removeZone(z.id);break;}
+    }
+  });
+  if(!m.ended)w.schedule(z.def.interval??.5,()=>washPool(w,z,m,wash));
 }
 
 function hitsTeam(team: Team, ownerId: number, e: Entity, affects: string): boolean {

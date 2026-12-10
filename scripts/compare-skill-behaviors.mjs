@@ -34,6 +34,8 @@ migrations.set('priest.pall','priest.votary');
 migrations.set('dps.closing','dps.knifecaster');
 migrations.set('heal.lamp','healer.dawnmender');
 migrations.set('priest.shrive','priest.vigilkeeper');
+migrations.set('mech.wash','');
+migrations.set('mech.chase','');
 const wardBehaviors=new Map([['heal.facet','healer.prismward'],['heal.settingShield','healer.prismward'],
   ['pal.sc.strokeHeal','paladin.sanctum'],['pal.sc.touchHeal','paladin.sanctum']]);
 for(const [behavior,spec] of wardBehaviors)migrations.set(behavior,spec);
@@ -83,6 +85,16 @@ function run(m,id,spec,variant,behavior){
   }
   if(variant===1)caster.tags.push('mask.secondSkin');
   caster.resource=caster.stats.maxResource=500;
+  if(behavior==='mech.chase'){
+    party[0].role='tank';
+    party[1].role=variant===2?'tank':'healer';
+    party[2].role=variant===2?'tank':'dps';
+    if(variant===1)world.teleport(party[2],{x:16,z:19});
+  }
+  if(behavior==='mech.wash' && variant){
+    world.applyStatus(target,'st.mech.notch',{srcId:caster.id});
+    world.applyStatus(target,'st.mech.fray',{srcId:caster.id});
+  }
   if(behavior==='heal.lamp'){
     world.teleport(target,{x:32,z:16});
     caster.hp=1;
@@ -154,8 +166,11 @@ function run(m,id,spec,variant,behavior){
   const yaw=behavior==='boss.primer' && variant!==2 ? Math.atan2(target.pos.x-caster.pos.x,target.pos.z-caster.pos.z) : caster.yaw;
   assert.ok(world.tryUseAbility(caster,id,{point:target.pos,yaw,targetId:target.id}),id+' refused');
   const events=[], chargeChanges=[], shieldGrants=[], transfers=[];
-  const sourcePulses=[], settledTicks=[];
-  for(let i=0;i<(behavior==='heal.lamp'?740:id.startsWith('boss.')||periodicBehaviors.has(behavior)?600:240);i++){
+  const sourcePulses=[], settledTicks=[], mechanism=[];
+  for(let i=0;i<(behavior.startsWith('mech.') && ['mech.wash','mech.chase'].includes(behavior)?600:
+    behavior==='heal.lamp'?740:id.startsWith('boss.')||periodicBehaviors.has(behavior)?600:240);i++){
+    if(behavior==='mech.wash' && variant===2 && [80,110,140,170].includes(i))
+      world.applyStatus(target,'st.mech.notch',{srcId:caster.id});
     if(behavior==='heal.lamp' && variant===1){
       if(i===90)world.teleport(target,{x:36,z:36});
       if(i===220)world.teleport(target,{x:32,z:16});
@@ -173,6 +188,9 @@ function run(m,id,spec,variant,behavior){
     }
     const chargesBefore=backflip?.charges;
     world.step(m.SIM_DT);
+    if(behavior==='mech.wash')mechanism.push(world.zones.find(z=>z.abilityId===id)?.shape.radius??null);
+    if(behavior==='mech.chase')mechanism.push(m===current?caster.fixation?.targetId??null:
+      Number(caster.custom.huntUntil)>world.time-m.SIM_DT+1e-9?caster.custom.hunt:null);
     if(backflip && chargesBefore!==backflip.charges)chargeChanges.push([world.tick,backflip.charges,backflip.cooldownLeft]);
     for(const e of world.drainEvents()){
       if(e.type==='statusSpread' && e.abilityId===id)transfers.push(e);
@@ -252,7 +270,12 @@ function run(m,id,spec,variant,behavior){
       assert.ok(chargeChanges[0][2]>0);
     }
   }
-  return {events,pets,chargeChanges,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
+  if(behavior==='mech.chase')assert.deepEqual([...new Set(mechanism)],variant===2?[null]:[null,party[variant===1?2:1].id]);
+  if(behavior==='mech.wash'){
+    const sizes=[...new Set(mechanism.filter(r=>r!==null).map(r=>Math.round(r*10)))];
+    assert.deepEqual(sizes,variant===0?[30]:variant===1?[24]:[24,18,12,6]);
+  }
+  return {events,pets,chargeChanges,mechanism,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
     units:world.entities.map(e=>[e.id,e.hp,e.shield,e.resource,e.pos,
     e.statuses.map(s=>[s.id,s.stacks,s.timeLeft])]),zones:world.zones.map(z=>z.shape)};
 }

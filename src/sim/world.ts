@@ -33,7 +33,7 @@ import { commandLeash, createProjectile, createZone, removeZone, updateProjectil
 const FEEL_ORDER: FeelTier[] = ['none', 'small', 'medium', 'large'];
 const TIMED_COMBAT_EVENTS = new Set<SimEvent['type']>([
   'abilityStart', 'abilityRelease', 'abilityPulse', 'abilityEnd', 'interrupted', 'damage', 'heal',
-  'shieldChange', 'cleansed', 'groupChecked', 'statusApplied', 'statusRemoved', 'statusSpread', 'combo', 'dodged',
+  'shieldChange', 'cleansed', 'groupChecked', 'fixation', 'statusApplied', 'statusRemoved', 'statusSpread', 'combo', 'dodged',
   'staggered', 'dash', 'projectileSpawn', 'projectileHit', 'projectileEnd', 'zoneSpawn', 'zoneArmed',
   'zoneEnd', 'death', 'revive',
 ]);
@@ -398,6 +398,7 @@ export class World implements IWorld {
   despawn(id: number): void {
     const e = this.byId.get(id);
     if (!e) return;
+    this.clearFixationsFor(e);
     const i = this.entities.indexOf(e);
     if (i >= 0) this.entities.splice(i, 1);
     this.byId.delete(id);
@@ -1095,7 +1096,28 @@ export class World implements IWorld {
     }
   }
 
+  startFixation(holder:Entity,target:Entity,abilityId:string,duration:number):void {
+    this.endFixation(holder);
+    const link=holder.fixation={targetId:target.id,until:this.time+duration,abilityId,castId:this.currentCast?.id};
+    this.emit({type:'fixation',phase:'start',id:holder.id,targetId:target.id,pos:{...target.pos},abilityId});
+    this.schedule(duration,()=>{if(holder.fixation===link)this.endFixation(holder);});
+  }
+
+  private endFixation(holder:Entity):void {
+    const link=holder.fixation;
+    if(!link)return;
+    holder.fixation=null;
+    this.emit({type:'fixation',phase:'end',id:holder.id,targetId:link.targetId,
+      pos:{...(this.byId.get(link.targetId)?.pos??holder.pos)},abilityId:link.abilityId,castId:link.castId});
+  }
+
+  private clearFixationsFor(unit:Entity):void {
+    this.endFixation(unit);
+    if(unit.team==='party')for(const e of this.entities)if(e.fixation?.targetId===unit.id)this.endFixation(e);
+  }
+
   resetHostile(hostile: Entity, healToFull = false): void {
+    this.endFixation(hostile);
     if (hostile.traits?.length) {
       hostile.custom.generation = Number(hostile.custom.generation ?? 0)+1;
       for (const h of this.hostiles()) if (h.tags.includes('summoner:'+hostile.id)) this.despawn(h.id);
@@ -1152,6 +1174,7 @@ export class World implements IWorld {
 
   kill(e: Entity, killerId: number | null = null): void {
     if (!e.alive) return;
+    this.clearFixationsFor(e);
     this.gear.killed(e);e.alive = false;
     for(const s of e.statuses.slice()){
       const effects=getStatus(s.id).onHolderDeath,applier=s.srcId===null?undefined:this.byId.get(s.srcId);

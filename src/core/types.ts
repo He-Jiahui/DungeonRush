@@ -229,6 +229,8 @@ export interface Binding {
   cap?: number;
 }
 export interface ZoneEffect extends EffectBase {
+  /** Friendly field: remove matching status patterns and spend radius per cleansed bearer. */
+  wash?:{patterns:readonly string[]; shrink:number; exhaustedRadius:number};
   /** Play one pulse at this field on ticks that actually heal or cleanse a target. */
   supportPulse?: boolean;
   /** Separate combat-log identity when a warned floor impact follows a targeted hit. */
@@ -354,6 +356,11 @@ export interface GroupCheckEffect extends EffectBase {
   seats: number;
   failurePower: number;
 }
+export interface FixateEffect extends EffectBase {
+  type:'fixate';
+  duration:number;
+  excludeRole:Role;
+}
 /** Build the casting specialization's own status-backed gauge. */
 export interface GaugeEffect extends EffectBase {
   type: 'gauge';
@@ -443,7 +450,7 @@ export interface PeriodicEffect extends EffectBase {
 export type EffectDef =
   | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | SpreadStatusEffect;
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | SpreadStatusEffect | FixateEffect;
 
 /** context an effect list runs in */
 export interface EffectCtx {
@@ -764,6 +771,7 @@ export interface Brain {
 export type BrainFactory = (self: Entity, world: IWorld, params: Record<string, number | string | boolean>) => Brain;
 
 export interface Entity {
+  fixation?:{targetId:number; until:number; abilityId:string; castId?:number}|null;
   gearBuild?:import('../data/gear/build').PowerBuild;
   traits?: CreatureTrait[];
   stance?: 'wander' | 'hold' | 'dormant';
@@ -1120,6 +1128,7 @@ export type SimEvent = { castId?: number; simTick?: number; simTime?: number; pu
   | { type: 'damage'; srcId: number | null; targetId: number; amount: number; absorbed: number; crit: boolean; school: School; pos: Vec2; feel: FeelTier; killed: boolean; abilityId?: string; dot?: boolean; overkill?: number; primary?: boolean; incomingYaw?: number; contact?: Vec2 }
   | { type: 'abilityPulse'; id: number; abilityId: string; pos: Vec2; index: number; zoneId?: number }
   | { type: 'groupChecked'; id: number; abilityId?: string; pos: Vec2; required: number; present: number; radius: number }
+  | { type:'fixation'; phase:'start'|'end'; id:number; targetId:number; pos:Vec2; abilityId:string }
   | { type: 'shieldChange'; phase: 'gain' | 'absorb' | 'break' | 'expire' | 'dispel'; targetId: number; pos: Vec2;
       amount: number; abilityId?: string; incomingYaw?: number; srcId?:number|null; layerId?:number;
       cause?: {srcId:number|null; abilityId?:string; castId?:number; pulseIndex?:number} }
@@ -1743,6 +1752,7 @@ export interface SeatSpec {
   summary: RoleSummary;
 }
 export const replicatedKeys = [
+  'fixation',
   'faded','partySeat','specId','classKey','companionOrdinal','air',
   'id',
   'kind',

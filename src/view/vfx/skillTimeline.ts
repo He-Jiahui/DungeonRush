@@ -30,7 +30,8 @@ export function resolveSkillTimeline(def:AbilityDef|null) {
   }
   const key=form(), template=templates[key];
   const ultimate=tags.includes('ultimate')||tags.includes('signature');
-  const hasContact=effects.some(e=>['damage','heal','shield','custom','detonate','hazardPattern','groupCheck','partyZones','periodic'].includes(e.type));
+  const wash=effects.some(e=>e.type==='zone' && e.wash);
+  const hasContact=wash||effects.some(e=>['damage','heal','shield','custom','detonate','hazardPattern','groupCheck','partyZones','periodic','fixate'].includes(e.type));
   return {...template,form:key,ultimate,size:template.size*(ultimate?1.45:1),
     stages:{
       windup:(def?.castTime??0)>0 && def?.vfx?.cast!=='none'?template.windup:'silent',
@@ -38,7 +39,7 @@ export function resolveSkillTimeline(def:AbilityDef|null) {
       travel:has('projectile')?'projectile':'silent',
       field:has('zone')||has('partyZones')||has('hazardPattern')?'zone lifecycle':'silent',
       pulse:def?.channel?'settled channel tick':has('periodic')?'settled periodic tick':
-        effects.some(e=>e.type==='zone' && e.supportPulse)?'settled field tick':'silent',
+        wash||effects.some(e=>e.type==='zone' && e.supportPulse)?'settled field tick':'silent',
       contact:hasContact?template.contact:'silent',
       residue:hasContact?template.residue:'silent',
       recovery:(def?.recovery??0)>0?'withdraw':'silent',

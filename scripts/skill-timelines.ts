@@ -58,10 +58,13 @@ const rows = [...allAbilities(),...roomCasts].sort((a,b)=>a.id.localeCompare(b.i
     periodic: effects.filter(e=>e.type==='periodic').map(e=>({
       cue:'abilityPulse', count:e.count, interval:e.interval, require:e.require, outcome:e.tick.type,
     })),
-    fieldPulses: effects.flatMap(e=>e.type==='zone' && e.supportPulse?[{
+    fieldPulses: effects.flatMap(e=>e.type==='zone' && (e.supportPulse||e.wash)?[{
       cue:'abilityPulse',at:e.at,interval:e.interval??.5,duration:e.duration,
-      outcomes:effectPayloads(e.onTick).flatMap(f=>f.type==='heal'||f.type==='cleanse'?[f.type]:[]),
+      outcomes:e.wash?['cleanse']:effectPayloads(e.onTick).flatMap(f=>f.type==='heal'||f.type==='cleanse'?[f.type]:[]),
     }]:[]),
+    ...(effects.some(e=>e.type==='fixate')?{fixation:effects.filter(e=>e.type==='fixate').map(e=>({
+      cue:'fixation',duration:e.duration,excludeRole:e.excludeRole,
+    }))}:{}),
     recovery:a.recovery,
   };
   const missing:string[] = [];

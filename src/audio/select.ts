@@ -259,6 +259,9 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       out.push(play('shield.'+ev.phase,pos,gain));
       return;
     }
+    case 'fixation':
+      out.push(play(ev.phase==='start'?'warn.windup':'proj.fade',ev.pos,ev.targetId===pid?.85:.55));
+      return;
     case 'statusSpread':
       out.push(play('status.spread',ev.pos,ev.srcId===pid?.62:.38));
       return;

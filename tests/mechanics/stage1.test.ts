@@ -280,6 +280,75 @@ test('Washing Pool removes a registered Fray and shrinks only for a cleansed bea
   assert.equal(z.shape.radius, r);
 });
 
+test('a wash pulse spends one radius step per bearer and persists after its caster leaves',()=>{
+  const w=arenaWorld(),at={x:16,z:16};
+  const member=spawnDummy(w,at), edge=spawnDummy(w,{x:18.8,z:16});
+  const mob=w.spawnEnemy('mob.ember.crusher',{x:16,z:20},{abilities:['mech.067']});mob.brain=null;
+  for(const m of [member,edge])w.applyStatus(m,'st.mech.notch',{srcId:mob.id});
+  w.applyStatus(member,'st.mech.fray',{srcId:mob.id});
+  assert.ok(w.tryUseAbility(mob,'mech.067',{point:at}));
+  const events=run(w,1.2).events,zone=w.zones.find(z=>z.abilityId==='mech.067')!;
+  assert.equal(zone.shape.radius,2.4);
+  const cleanses=events.filter(e=>e.type==='cleansed'), pulses=events.filter(e=>e.type==='abilityPulse');
+  assert.equal(cleanses.length,2);assert.equal(pulses.length,1);
+  for(const e of cleanses)assert.deepEqual([e.targetId,e.zoneId,e.pulseIndex,e.simTick],[member.id,zone.id,1,pulses[0].simTick]);
+  assert.ok(w.hasStatus(edge,'st.mech.notch'));
+  w.despawn(mob.id);
+  w.teleport(edge,at);
+  const next=run(w,.5).events.filter(e=>e.type==='cleansed');
+  assert.equal(next.length,1);
+  assert.deepEqual([next[0].targetId,next[0].srcId,next[0].castId],[edge.id,mob.id,pulses[0].castId]);
+  for(let i=0;i<3;i++){
+    w.applyStatus(member,'st.mech.fray',{srcId:null});
+    run(w,.26);
+  }
+  assert.ok(!w.zones.includes(zone));
+  w.applyStatus(member,'st.mech.fray',{srcId:null});
+  assert.ok(!run(w,.6).events.some(e=>e.type==='cleansed'));
+});
+
+test('late LAN arrivals recover an active chase; death and natural expiry clear the same cast on both seats',async()=>{
+  const {Writer,wireLayout,stringify,parse}=await import('../../src/net/replicate');
+  const {NetSession}=await import('../../src/net/netSession');
+  const host=createSession({role:'tank',partyMode:'party',dungeonId:'dg.emberfall',depth:1,seed:242},newProfile());
+  const w=host.world,tank=host.player;
+  for(const h of w.hostiles())w.despawn(h.id);
+  const centre=w.layout.rooms.find(r=>r.kind==='boss')!.center;
+  const at=(dx:number)=>w.nearestWalkable({x:centre.x+dx,z:centre.z},.65);
+  for(const member of w.party()){member.brain=null;w.teleport(member,at(9));}
+  const prey=w.party().find(e=>e.role!=='tank')!;
+  w.teleport(tank,at(1));w.teleport(prey,at(3));
+  const hunter=w.spawnEnemy('mob.ember.crusher',at(0),{abilities:['mech.093']});hunter.brain=null;
+  const replicas=[tank,prey].map(seat=>new NetSession(host.options,seat.id,wireLayout(w.layout)));
+  const writers=[new Writer(),new Writer()];
+  const sync=(i:number,events:ReturnType<typeof w.drainEvents>)=>{
+    replicas[i].apply(parse(stringify(writers[i].snap(host,events))));
+    assert.deepEqual(replicas[i].drain(),parse(stringify(events)));
+    return replicas[i].world.getEntity(hunter.id)?.fixation;
+  };
+  sync(0,w.drainEvents());
+  assert.ok(w.tryUseAbility(hunter,'mech.093',{targetId:tank.id}));
+  const first=run(w,1.3).events;
+  const started=first.find(e=>e.type==='fixation');
+  assert.ok(started?.phase==='start' && started.castId && started.targetId===prey.id);
+  assert.deepEqual(sync(0,first),hunter.fixation);
+  assert.deepEqual(sync(1,[]),hunter.fixation);
+  const end=run(w,8.1).events;
+  const expired=end.find(e=>e.type==='fixation');
+  assert.ok(expired?.phase==='end' && expired.castId===started.castId);
+  assert.ok(Math.abs(expired.simTime!-started.simTime!-8)<1e-6);
+  for(const i of [0,1])assert.equal(sync(i,end),null);
+  run(w,4);
+  assert.ok(w.tryUseAbility(hunter,'mech.093',{targetId:tank.id}));
+  const again=run(w,1.3).events;
+  for(const i of [0,1])assert.equal(sync(i,again)?.targetId,prey.id);
+  w.kill(prey,hunter.id);
+  const lost=w.drainEvents();
+  assert.equal(lost.filter(e=>e.type==='fixation' && e.phase==='end').length,1);
+  for(const i of [0,1])assert.equal(sync(i,lost),null);
+  assert.ok(!run(w,8.1).events.some(e=>e.type==='fixation'));
+});
+
 test('lan-signs / lan-folio: serialized full frame and delta preserve open, cracked and Answered states', async () => {
   const { Writer, wireLayout, stringify, parse } = await import('../../src/net/replicate');
   const { NetSession } = await import('../../src/net/netSession');

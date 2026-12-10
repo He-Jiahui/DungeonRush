@@ -1,9 +1,8 @@
-import { getStatus, hasAbility, registerAbilities, registerCustomEffect, registerStatuses } from '../core/registry';
-import type { AbilityDef, EffectDef, Entity, IWorld, Shape, StatusDef } from '../core/types';
+import { hasAbility, registerAbilities, registerStatuses } from '../core/registry';
+import type { AbilityDef, EffectDef, IWorld, Shape, StatusDef } from '../core/types';
 import { pattern } from './library';
 import { markAftershock } from './encounterTempo';
 import { mechanicVisuals } from './presentation';
-import { vdist } from '../core/math';
 const target: Shape = { kind: 'target' },
   circle = (radius: number, at: 'aim' | 'self' = 'self'): Shape => ({ kind: 'circle', radius, at });
 const hit = (shape: Shape, power: number): EffectDef => ({ type: 'damage', shape, amount: { power }, canCrit: false });
@@ -73,14 +72,17 @@ add(50, 1.6, 'none', [{ type: 'heal', shape: target, amount: { targetMaxHpPct: 0
 add(60, 2, circle(3, 'aim'), [{type:'groupCheck',radius:3,seats:3,failurePower:3}], {
   targeting: 'ground',
 });
-add(67, 1, circle(3, 'aim'), [{ type: 'custom', id: 'mech.wash' }], { targeting: 'ground' });
+add(67, 1, circle(3, 'aim'), [{
+  type:'zone', at:'aim', shape:circle(3), duration:8, interval:.25, visual:'heal_circle', onTick:[],
+  wash:{patterns:['MP-078','MP-083','MP-084','MP-085'],shrink:.6,exhaustedRadius:.5},
+}], { targeting:'ground' });
 add(78, 1.2, target, [hit(target, 1), apply('st.mech.notch')]);
 add(83, 1.8, 'none', [], {
   channel: { duration: 3, interval: 1 },
   channelEffects: [hit(circle(30), 0.5), apply('st.mech.fray', circle(30))],
 });
 add(87, 1.2, target, [apply('st.mech.rot')]);
-add(93, 1.2, target, [{ type: 'custom', id: 'mech.chase' }]);
+add(93, 1.2, target, [{type:'fixate',duration:8,excludeRole:'tank'}]);
 add(96, 1.05, circle(2.2, 'aim'), [apply('st.mech.net', circle(2.2, 'aim'))], { targeting: 'ground' });
 add(97, 1.8, target, [apply('st.mech.hush')]);
 add(98, 1.1, circle(3, 'aim'), [zone(circle(3), 5, [apply('st.mech.web')])], { targeting: 'ground' });
@@ -139,52 +141,6 @@ export function registerMechanicAbilities() {
   if (hasAbility('ai.point')) return;
   registerAbilities(mechanicAbilities);
   registerStatuses(mechanicStatuses);
-  registerCustomEffect('mech.wash', (w, c) => {
-    const z = w.spawnZone({
-      ownerId: c.caster.id,
-      team: 'party',
-      pos: c.aimPoint,
-      abilityId: c.abilityId,
-      def: {
-        type: 'zone',
-        at: 'aim',
-        shape: circle(3),
-        duration: 8,
-        interval: 0.25,
-        onTick: [],
-        visual: 'heal_circle',
-      },
-    });
-    const cleanse = () => {
-      if (!w.zones.includes(z)) return;
-      for (const m of w.party()) {
-        if (vdist(m.pos, z.shape.pos) > (z.shape.radius ?? 0)) continue;
-        const frays = m.statuses.filter((st) =>
-          ['MP-078', 'MP-083', 'MP-084', 'MP-085'].includes(getStatus(st.id).pattern ?? ''),
-        );
-        if (!frays.length) continue;
-        for (const st of frays) if (w.removeStatus(m, st.id))
-          w.emit({type:'cleansed',srcId:c.caster.id,targetId:m.id,statusId:st.id,abilityId:c.abilityId,pos:{...m.pos}});
-        z.shape.radius = (z.shape.radius ?? 3) - 0.6;
-        if (z.shape.radius <= 0.5) {
-          w.removeZone(z.id);
-          return;
-        }
-      }
-      w.schedule(0.25, cleanse);
-    };
-    cleanse();
-  });
-  registerCustomEffect('mech.chase', (w, c) => {
-    const prey = w
-      .party()
-      .filter((e) => e.role !== 'tank')
-      .sort((a, b) => vdist(a.pos, c.caster.pos) - vdist(b.pos, c.caster.pos))[0];
-    if (prey) {
-      c.caster.custom.hunt = prey.id;
-      c.caster.custom.huntUntil = w.time + 8;
-    }
-  });
 }
 // Mechanics which start on a cast or death need the same host event path in local and LAN worlds.
 export function watchMechanics(w: IWorld) {

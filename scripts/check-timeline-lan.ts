@@ -38,6 +38,9 @@ function stage(session:IGameSession){
   const elite=w.spawnEnemy('mob.ember.crusher',w.nearestWalkable({x:tank.pos.x,z:tank.pos.z+1.9},.75),
     {abilities:['mech.006'],inCombat:true});
   elite.brain=null;
+  const hunter=w.spawnEnemy('mob.ember.crusher',w.nearestWalkable({x:tank.pos.x+4,z:tank.pos.z+2},.75),
+    {abilities:['mech.067','mech.093']});
+  hunter.brain=null;
   // Explicit loadout for the scene; all effects, timings and targeting use the live definitions.
   function equip(e:Entity,id:string){
     if(!e.abilities.some(s=>s.def.id===id))e.abilities=[...e.abilities,{def:getAbility(id),charges:1,cooldownLeft:0,lockout:0}];
@@ -48,16 +51,18 @@ function stage(session:IGameSession){
     src.resource=src.stats.maxResource;
     assert.ok(w.tryUseAbility(src,id,{targetId:target.id,point:{...target.pos},yaw:Math.atan2(target.pos.x-src.pos.x,target.pos.z-src.pos.z)}),id);
   };
-  return {healer,tank,elite,at(tick:number){
-    if(tick===0){ cast(elite,'mech.006',tank);cast(healer,'heal.mend',tank); }
+  return {healer,tank,elite,hunter,at(tick:number){
+    if(tick===0){ cast(elite,'mech.006',tank);cast(healer,'heal.mend',tank);cast(hunter,'mech.067',tank); }
+    if(tick===63)w.applyStatus(tank,'st.mech.fray',{srcId:hunter.id});
     if(tick===72){w.applyStatus(tank,'st.mech.rot',{srcId:elite.id});cast(healer,'heal.ward',tank);}
+    if(tick===120)cast(hunter,'mech.093',tank);
     if(tick===190)cast(tank,'tank.slam',elite);
   }};
 }
 function vitals(e:ReplicatedEntity){
-  return [e.id,e.alive,e.hp,e.shield,e.action,e.statuses.map(s=>[s.id,s.stacks,s.timeLeft])];
+  return [e.id,e.alive,e.hp,e.shield,e.action,e.fixation??null,e.statuses.map(s=>[s.id,s.stacks,s.timeLeft])];
 }
-const relevant=new Set(['damage','heal','cleansed','statusApplied','statusRemoved','abilityStart','abilityRelease','abilityEnd','interrupted','abilityPulse','shieldChange']);
+const relevant=new Set(['damage','heal','cleansed','statusApplied','statusRemoved','abilityStart','abilityRelease','abilityEnd','interrupted','abilityPulse','shieldChange','fixation']);
 const rows=[];
 try{
   const maps=['dg.emberfall','dg.reliquary','dg.moonwake','dg.steppe','dg.tallowgate','dg.crags'];
@@ -81,7 +86,7 @@ try{
       settlements.push(event);
     });
     let batch:SimEvent[]=[], packets=0;
-    const ticks=330;
+    const ticks=690;
     for(let tick=0;tick<ticks;tick++){
       a.at(tick);b.at(tick);
       const localEvents=local.step(),hostEvents=host.step();
@@ -95,15 +100,23 @@ try{
         const [data]=await received;const replica=replicas[i];replica.apply(parse(data.toString()));
         assert.deepEqual(replica.drain(),parse(stringify(batch)));
         assert.equal(replica.world.tick,local.world.tick);
-        for(const e of [b.healer,b.tank,b.elite]){
+        const pool=(zones:typeof local.world.zones)=>zones.filter(z=>z.abilityId==='mech.067').map(z=>[z.id,z.shape,z.team]);
+        assert.deepEqual(pool(replica.world.zones),pool(local.world.zones));
+        for(const e of [b.healer,b.tank,b.elite,b.hunter]){
           assert.deepEqual(vitals(replica.world.getEntity(e.id)!),parse(stringify(vitals(e))));
           assert.deepEqual(vitals(e),vitals(local.world.getEntity(e.id)!));
         }
       }));
       batch=[];packets++;
     }
-    assert.equal(counts.abilityPulse,1);assert.ok(counts.interrupted && counts.heal && counts.damage && counts.cleansed && counts.shieldChange);
-    const pulse=settlements.find(e=>e.type==='abilityPulse');
+    const pulses=settlements.filter(e=>e.type==='abilityPulse');
+    assert.equal(pulses.filter(e=>e.abilityId==='mech.006').length,1);
+    const washes=pulses.filter(e=>e.abilityId==='mech.067');
+    assert.equal(washes.length,1);
+    assert.ok(settlements.some(e=>e.type==='cleansed' && e.zoneId===washes[0].zoneId && e.simTick===washes[0].simTick));
+    assert.deepEqual(settlements.filter(e=>e.type==='fixation').map(e=>e.phase),['start','end']);
+    assert.ok(counts.interrupted && counts.heal && counts.damage && counts.shieldChange);
+    const pulse=pulses.find(e=>e.abilityId==='mech.006');
     assert.ok(pulse?.castId && pulse.simTick !== undefined);
     const hits=settlements.filter(e=>e.type==='damage' && e.castId===pulse.castId);
     assert.ok(hits.length>0);
