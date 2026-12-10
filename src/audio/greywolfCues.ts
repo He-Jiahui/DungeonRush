@@ -5,6 +5,7 @@ const cues: Record<string, string> = {
   'rel.healcast':'heal_start', 'rel.buff':'relic', 'rel.summon':'undead_groan', 'rel.beam':'frost_lance',
   'rel.nova':'frost_nova', 'rel.cast.frost':'frost_release', 'rel.cast.shadow':'silence_release',
   'cast.physical':'sword_draw', 'cast.frost':'frost_charge', 'cast.pulse':'spark', 'cast.holy':'heal_start',
+  'shield.gain':'relic', 'shield.break':'frost_shatter', 'shield.expire':'cloth', 'shield.dispel':'silence_release',
   'hit.absorb':'hit_shield', 'hit.crit':'hit_head_crack', 'hit.kill':'killmarker', 'hurt.player':'player_hurt',
   'hurt.player.heavy':'hit_flesh_heavy', 'dodge.perfect':'backstep', 'move.dash':'dash', 'move.blink':'frost_blink',
   'warn.windup':'gob_alert', 'warn.interrupt':'spotted', interrupt:'longsword_parry', stagger:'guard_break',

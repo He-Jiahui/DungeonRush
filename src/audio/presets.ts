@@ -179,6 +179,10 @@ function build(): Map<string, Preset> {
   add(P('hit.crit', 'sfx', { layers: [tone('sine', 2400, 0.3, env(0.001, 0.12), { f1: 2300, fm: { ratio: 4, index: 0.5 } }), noise('highpass', 7000, 0.3, env(0.001, 0.05))] }, 0.06, HIGH));
   add(P('hit.kill', 'sfx', { layers: [tone('sine', 125, 0.75, env(0.002, 0.2), { f1: 40 }), noise('lowpass', 2200, 0.45, env(0.002, 0.15), { f1: 200 }), tone('triangle', 660, 0.16, env(0.002, 0.12), { f1: 330, at: 0.02 })] }, 0.07, NORMAL));
   add(P('hit.absorb', 'sfx', { layers: [tone('sine', 1250, 0.28, env(0.001, 0.16), { fm: { ratio: 1.41, index: 0.8, decay: 0.1 } }), noise('highpass', 4200, 0.25, env(0.001, 0.035))] }, 0.07, NORMAL));
+  add(P('shield.gain','sfx',{layers:[tone('sine',440,.18,env(.012,.21),{f1:660})]},.08,NORMAL));
+  add(P('shield.break','sfx',{layers:[noise('highpass',2800,.35,env(.002,.14)),tone('triangle',870,.21,env(.002,.24),{f1:330})]},.08,NORMAL));
+  add(P('shield.expire','sfx',{layers:[noise('lowpass',900,.13,env(.04,.16))]},.09,LOW));
+  add(P('shield.dispel','sfx',{layers:[tone('sine',710,.21,env(.008,.18),{f1:210})]},.08,NORMAL));
   add(P('hurt.player', 'sfx', hurtRecipe(false), 0.075, HIGH, 0.04));
   add(P('hurt.player.heavy', 'sfx', hurtRecipe(true), 0.1, CRITICAL, 0.03));
 

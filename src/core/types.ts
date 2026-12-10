@@ -1093,7 +1093,9 @@ export type SimEvent = { castId?: number; simTick?: number; simTime?: number; pu
   | { type: 'damage'; srcId: number | null; targetId: number; amount: number; absorbed: number; crit: boolean; school: School; pos: Vec2; feel: FeelTier; killed: boolean; abilityId?: string; dot?: boolean; overkill?: number; primary?: boolean; incomingYaw?: number; contact?: Vec2 }
   | { type: 'abilityPulse'; id: number; abilityId: string; pos: Vec2; index: number; zoneId?: number }
   | { type: 'groupChecked'; id: number; abilityId?: string; pos: Vec2; required: number; present: number; radius: number }
-  | { type: 'shieldChange'; phase: 'gain' | 'absorb' | 'break' | 'expire'; targetId: number; pos: Vec2; amount: number; abilityId?: string; incomingYaw?: number }
+  | { type: 'shieldChange'; phase: 'gain' | 'absorb' | 'break' | 'expire' | 'dispel'; targetId: number; pos: Vec2;
+      amount: number; abilityId?: string; incomingYaw?: number; srcId?:number|null; layerId?:number;
+      cause?: {srcId:number|null; abilityId?:string; castId?:number; pulseIndex?:number} }
   | { type: 'cleansed'; targetId: number; srcId: number; statusId: string; pos: Vec2; abilityId?: string; zoneId?:number }
   | { type: 'heal'; srcId: number | null; targetId: number; amount: number; crit: boolean; pos: Vec2; abilityId?: string; hot?: boolean; zoneId?:number }
   | { type: 'dodged'; targetId: number; srcId: number | null; pos: Vec2; how?:'jump' }

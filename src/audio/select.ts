@@ -221,10 +221,7 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       const fromPlayer = ev.srcId === pid;
       const target = ctx.entity(ev.targetId);
       const pos = toPlayer ? null : ev.pos;
-      if (ev.amount <= 0 && ev.absorbed > 0) {
-        out.push(play('hit.absorb', pos, toPlayer ? 0.9 : 0.7));
-        return;
-      }
+      if (ev.absorbed > 0) out.push(play('hit.absorb', pos, ev.amount > 0 ? .46 : toPlayer ? .9 : .7));
       if (ev.amount <= 0) return;
       const allyHush = !fromPlayer && ctx.entity(ev.srcId)?.team === 'party' ? (ctx.hush ? 0.501 : 0.78) : 1;
       const tierGain = ev.feel === 'none' ? 0.7 : 1;
@@ -253,6 +250,13 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
           play('hit.crit', pos, (fromPlayer ? 1 : 0.6) * allyHush, { priority: fromPlayer ? PRI.HIGH : PRI.LOW }),
         );
       if (ev.killed && target?.team !== 'party') out.push(play('hit.kill', pos, fromPlayer ? 1 : 0.7));
+      return;
+    }
+    case 'shieldChange': {
+      if (ev.phase==='absorb') return; // The damage event mixes one impact across all absorbing layers.
+      const pos=ev.targetId===pid ? null : ev.pos;
+      const gain={gain:.52,break:.8,expire:.25,dispel:.62}[ev.phase];
+      out.push(play('shield.'+ev.phase,pos,gain));
       return;
     }
     case 'heal': {

@@ -158,7 +158,7 @@ function applyCleanse(w:World, eff:CleanseEffect, ctx:EffectCtx):number {
       const amount = w.evalScaling(eff.healPerStatus,caster,t,'heal') * removed * (ctx.amountMult ?? 1);
       w.healInternal(caster,t,amount,{abilityId:ctx.abilityId,statusId:ctx.statusId,canCrit:true});
     }
-    if(kind==='buff'&&removed<count){const shields=w.rt(t).shields;shields.splice(0,count-removed);t.shield=shields.reduce((sum,s)=>sum+s.amount,0);}
+    if(kind==='buff'&&removed<count)w.dispelShields(t,count-removed,caster,ctx.abilityId);
   }
   return totalRemoved;
 }

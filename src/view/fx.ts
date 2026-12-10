@@ -596,6 +596,9 @@ export class FxSystem {
           this.contacts.spawn('frost',p.x,p.y,p.z,2.25,.32,light,2);
           this.fragments.burst(p.x,p.y,p.z,0,false,SHIELD_COLOR,8,ev.targetId,this.ground);
           A.burst(p.x,p.y,p.z,C1.setHex(SHIELD_COLOR).multiplyScalar(light),8,3.1,SHARD,{radius,up:.18});
+        } else if(ev.phase==='dispel') {
+          this.nativeTimeline.support(p.x,p.y,p.z,SHIELD_COLOR,radius,light,true);
+          this.contacts.spawn('cleanse',p.x,p.y,p.z,1.2,.28,light,2);
         } else {
           if(ev.phase==='gain')this.contacts.spawn('shield',p.x,p.y,p.z,2.2,.44,light,2);
           this.shell(p.x,p.y,p.z,radius,SHIELD_COLOR,ev.phase === 'gain' ? .32 : .48,ev.phase === 'gain',light);

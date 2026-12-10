@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { AbilityDef, FeelTier, RunResult, SimEvent, School } from '../../src/core/types';
 import { hasPreset, SCHOOLS } from '../../src/audio/presets';
+import { sourceCue } from '../../src/audio/greywolfCues';
 import { hitKey, mergePlays, newSelectState, releaseKey, resolveSfxKey, selectSounds, type EntityInfo, type PlayAction, type SoundAction, type SoundCtx } from '../../src/audio/select';
 
 const PLAYER = 1;
@@ -42,6 +43,17 @@ function run(ev: SimEvent, ctx = makeCtx()): SoundAction[] {
 }
 const keys = (acts: SoundAction[]): string[] => acts.filter((a): a is PlayAction => a.kind === 'play').map((a) => a.key);
 const P = { x: 3, z: 4 };
+
+test('shield phases play distinct donor sounds and partial damage mixes one shield impact',()=>{
+  for(const [phase,source] of [['gain','relic'],['break','frost_shatter'],['expire','cloth'],['dispel','silence_release']] as const){
+    const [action]=run({type:'shieldChange',phase,targetId:ALLY,pos:P,amount:10,castId:3,simTick:7,simTime:7/60});
+    assert.ok(action.kind==='play' && hasPreset(action.key));
+    assert.deepEqual([sourceCue(action.key),action.pos,action.castId,action.simTick,action.simTime],[source,P,3,7,7/60]);
+  }
+  const layer=run({type:'shieldChange',phase:'absorb',targetId:ALLY,pos:P,amount:10});
+  const hit=run({type:'damage',srcId:MOB,targetId:ALLY,amount:10,absorbed:20,crit:false,school:'frost',pos:P,feel:'small',killed:false});
+  assert.deepEqual(keys([...layer,...layer,...hit]),['hit.absorb','hit.frost.small']);
+});
 
 test('every School × FeelTier resolves to an existing preset; unknown school falls back', () => {
   const tiers: FeelTier[] = ['none', 'small', 'medium', 'large'];

@@ -22,6 +22,7 @@ export interface DashState {
 }
 
 export interface ShieldInstance {
+  id: number;
   cast?: CastTrace;
   onEnd?:EffectDef[];
   abilityId?: string;

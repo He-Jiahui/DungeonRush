@@ -133,6 +133,35 @@ test('shield layers and cleanses report only their settled outcomes',()=>{
   assert.deepEqual(events.filter(e=>e.type==='cleansed').map(e=>e.statusId),['st.mech.rot']);
 });
 
+test('Prism Shell carries its own cast through expiry or a hostile hit and exposes a separate dispel cause',()=>{
+  const id='heal.pw.shell';
+  for(const phase of ['break','expire','dispel'] as const){
+    const w=room(),holder=seat(w,'healer',true,20,18,{dodge:id});
+    const enemy=w.spawnEnemy('mob.ember.crusher',pos(20,22));enemy.brain=null;
+    holder.hp=500;
+    assert.ok(w.tryUseAbility(holder,id));
+    const gain=w.drainEvents().find(e=>e.type==='shieldChange');
+    assert.ok(gain?.phase==='gain' && gain.castId && gain.layerId);
+    const hostileCast=w.newCast();
+    if(phase==='expire')step(w,3.1);
+    else w.withCast(hostileCast,()=>{
+      if(phase==='break')w.dealDamage(enemy.id,holder,holder.shield,{raw:true,abilityId:'mech.006',canCrit:false});
+      else w.applyEffects(enemy,[{type:'cleanse',kind:'buff',shape:{kind:'target'}}],{target:holder,abilityId:'test.purge'});
+    },2);
+    const events=w.drainEvents(), changes=events.filter(e=>e.type==='shieldChange');
+    assert.deepEqual(changes.map(e=>e.phase),phase==='break'?['absorb','break']:[phase]);
+    for(const e of changes){
+      assert.deepEqual([e.srcId,e.targetId,e.abilityId,e.castId,e.layerId],[holder.id,holder.id,id,gain.castId,gain.layerId]);
+      if(phase==='expire')assert.equal(e.cause,undefined);
+      else assert.deepEqual(e.cause,{srcId:enemy.id,abilityId:phase==='break'?'mech.006':'test.purge',castId:hostileCast.id,pulseIndex:2});
+    }
+    assert.equal(holder.shield,0);
+    const heals=events.filter(e=>e.type==='heal');
+    assert.deepEqual(heals.map(e=>[e.abilityId,e.castId,e.srcId,e.targetId,e.simTick]),
+      phase==='dispel'?[]:[[id,gain.castId,holder.id,holder.id,changes.at(-1)!.simTick]]);
+  }
+});
+
 test('a later missing-health mark uses the HP left by prior pulses and expiring shields, without mutating the live fight',()=>{
   const w=room(),p=seat(w,'healer',true,20,18,{heavy:'heal.ward'}),boss=w.spawnEnemy('boss.vharn',pos(18,23),{inCombat:true}),elite=w.spawnEnemy('mob.ember.crusher',pos(21,22),{abilities:[DIRGE],inCombat:true});boss.brain=elite.brain=null;
   p.stats.armor=.25;cast(w,elite,DIRGE,p);step(w,1.55);cast(w,boss,WEAK_LINK,p);step(w,.45);w.addShield(p,31,.4,p.id);w.addShield(p,20,5,p.id);w.drainEvents();

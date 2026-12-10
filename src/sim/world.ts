@@ -22,7 +22,7 @@ import type {
 } from '../core/types';
 import { pointInShape } from '../core/math';
 import { Grid } from './geometry';
-import { createRuntime, type CastTrace, type EntityRuntime } from './runtime';
+import { createRuntime, type CastTrace, type EntityRuntime, type ShieldInstance } from './runtime';
 import {
   BOSS_STAGGER_DURATION, CORPSE_TIME, INTERRUPT_LOCKOUT, KNOCK_DECAY, ST_BARED, ST_STAGGERED, QUINTAIN_ID, STAGGER_DECAY, STAGGER_IMMUNITY,
 } from './builtins';
@@ -97,6 +97,7 @@ export class World implements IWorld {
   private currentPulse?: number;
   private supportField?: {zone:Zone; cast?:CastTrace; index:number; settled:boolean};
   private nextCastId = 1;
+  private nextShieldId = 1;
   private readonly statusCasts = new WeakMap<StatusInstance, CastTrace>();
 
   newCast(): CastTrace {
@@ -522,7 +523,7 @@ export class World implements IWorld {
       this.removeStatus(target,statusId);
       return this.applyStatusInternal(target,def.onMaxStacks,srcId,undefined,1,1,warned,abilityId);
     }
-    if (statusId === 'st.e.shelled') this.addShield(target,target.stats.maxHp*.25,dur,srcId);
+    if (statusId === 'st.e.shelled') this.addShield(target,target.stats.maxHp*.25,dur,srcId,abilityId??statusId);
     return inst;
   }
 
@@ -836,6 +837,7 @@ export class World implements IWorld {
     let absorbs: Extract<TallySignal, {type:'damage'}>['absorbs'];
     if (target.shield > 0 && r.shields.length) {
       let left = hit.absorbed;
+      const cause = {srcId:src?.id??null, abilityId:opts.abilityId, castId:this.currentCast?.id, pulseIndex:this.currentPulse};
       for (const sh of r.shields) {
         if (left <= 0) break;
         const take = Math.min(sh.amount, left);
@@ -843,7 +845,8 @@ export class World implements IWorld {
         left -= take;
         absorbed += take;
         if (take > 0) this.emit({ type: 'shieldChange', phase: 'absorb', targetId: target.id,
-          pos: { ...target.pos }, incomingYaw, amount: take, abilityId: sh.abilityId, castId: sh.cast?.id });
+          pos: { ...target.pos }, incomingYaw, amount: take, abilityId: sh.abilityId, castId: sh.cast?.id,
+          srcId:sh.srcId, layerId:sh.id, cause });
         if (this.tracksTally && take > 0) (absorbs ??= []).push({srcId: sh.srcId, abilityId: sh.abilityId, amount: take});
         const giver = sh.srcId !== null ? this.byId.get(sh.srcId) : undefined;
         if (giver) giver.meters.healingDone += take;
@@ -851,7 +854,7 @@ export class World implements IWorld {
       const ended=r.shields.filter(s=>s.amount<=1e-9);
       r.shields = r.shields.filter((s) => s.amount > 1e-9);
       target.shield = r.shields.reduce((a, s) => a + s.amount, 0);
-      for(const sh of ended)this.withCast(sh.cast, () => this.shieldEnded(target,sh,'break'));
+      for(const sh of ended)this.withCast(sh.cast, () => this.shieldEnded(target,sh,'break',cause));
     }
     let hpLoss=hit.hp;
     if(target.hp>1&&hpLoss>=target.hp&&powerFactor(target,'not-yet')&&avoidable&&this.gear.preventDeath(target)){hpLoss=target.hp-1;}
@@ -1016,23 +1019,34 @@ export class World implements IWorld {
     return actual;
   }
 
-  private shieldEnded(holder:Entity,shield:import('./runtime').ShieldInstance, phase:'break'|'expire'):void {
-    this.emit({ type:'shieldChange', phase, targetId: holder.id, pos:{...holder.pos}, abilityId:shield.abilityId, amount:shield.amount });
+  private shieldEnded(holder:Entity,shield:ShieldInstance,phase:'break'|'expire'|'dispel',
+    cause?:Extract<SimEvent,{type:'shieldChange'}>['cause']):void {
+    this.emit({type:'shieldChange',phase,targetId:holder.id,pos:{...holder.pos},abilityId:shield.abilityId,
+      amount:shield.amount,srcId:shield.srcId,layerId:shield.id,cause});
+    if(phase==='dispel')return;
     if(!isGearId(shield.abilityId)){this.gear.signal(holder,{kind:shield.amount<=0?'onShieldBroken':'onShieldExpired',ability:shield.abilityId,amount:Math.max(0,shield.amount)});}
     if(!shield.onEnd)return;
     const caster=shield.srcId===null?holder:this.byId.get(shield.srcId);
-    if(caster)this.applyEffects(caster,shield.onEnd,{target:holder,origin:{...holder.pos},aimPoint:{...holder.pos}});
+    if(caster)this.applyEffects(caster,shield.onEnd,{target:holder,origin:{...holder.pos},aimPoint:{...holder.pos},abilityId:shield.abilityId});
+  }
+  dispelShields(holder:Entity,count:number,caster:Entity,abilityId?:string):void {
+    const layers=this.rt(holder).shields;
+    const removed=layers.splice(0,count);
+    holder.shield=layers.reduce((sum,s)=>sum+s.amount,0);
+    const cause={srcId:caster.id,abilityId,castId:this.currentCast?.id,pulseIndex:this.currentPulse};
+    for(const layer of removed)this.withCast(layer.cast,()=>this.shieldEnded(holder,layer,'dispel',cause));
   }
   addShield(target: Entity, amount: number, duration: number, srcId: number | null = null, abilityId?: string, onEnd?:EffectDef[]): void {
     amount*=(1+(target.stats.rally??0)/3000)*(1+(srcId===null?0:this.getEntity(srcId)?.stats.shieldcraft??0));
     if (!target.alive || !(amount > 0) || !Number.isFinite(amount) || !(duration > 0)) return;
     const r = this.rt(target);
     if(srcId!==null&&!isGearId(abilityId))this.gear.signal(this.byId.get(srcId),{kind:'onShieldApplied',ability:abilityId,target});
-    r.shields.push({ amount, timeLeft: duration, srcId, abilityId, onEnd, cast: this.currentCast });
+    const id=this.nextShieldId++;
+    r.shields.push({ id, amount, timeLeft: duration, srcId, abilityId, onEnd, cast: this.currentCast });
     // soonest-expiring absorbs first
     r.shields.sort((a, b) => a.timeLeft - b.timeLeft);
     target.shield = r.shields.reduce((a, s) => a + s.amount, 0);
-    this.emit({ type:'shieldChange', phase:'gain', targetId:target.id, pos:{...target.pos}, amount, abilityId });
+    this.emit({type:'shieldChange',phase:'gain',targetId:target.id,pos:{...target.pos},amount,abilityId,srcId,layerId:id});
   }
 
   addThreat(hostile: Entity, srcId: number, amount: number): void {
