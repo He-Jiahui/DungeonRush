@@ -13,8 +13,8 @@ import { picture, batch, pose } from './assets';
 import { groundOf } from '../ground';
 import heights from './vale-heights.json';
 import region from './vale-region.json';
-import { MeshBuilder } from './vale-builder.js';
-import { citadel, tuningSpire, pavilion, arcade, armillary, viaduct, tower, cliffTiers } from './vale-kit.js';
+import { M, MeshBuilder } from './vale-builder.js';
+import { citadel, tuningSpire, pavilion, arcade, viaduct, tower, cliffTiers } from './vale-kit.js';
 
 /** World-space triplanar stone, paving on horizontal ashlar, brass inlays, slate and stained glass.
  * The offline atlas carries the actual TextureForge pigment and relief of all eight architecture layers. */
@@ -151,10 +151,18 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
   const land = new T.Mesh(geo, valeSurface(d, 'meadow'));
   land.receiveShadow = land.castShadow = true;
   root.add(land);
-  const water = new T.Mesh(d.add(new T.PlaneGeometry(1850, 1850)), lakeMaterial(d, time));
+  const waterSurface = lakeMaterial(d, time);
+  const water = new T.Mesh(d.add(new T.PlaneGeometry(1850, 1850)), waterSurface);
   water.rotation.x = -Math.PI / 2;
   water.position.set(80, sy(0), 150);
   root.add(water);
+  const pool = l.props.find(prop=>prop.kind==='fountain')!;
+  const poolY = floor(pool.pos.x,pool.pos.z)+.08;
+  const lipY=poolY+40, lipZ=pool.pos.z+5.8;
+  const basin = new T.Mesh(d.add(new T.CircleGeometry(pool.scale-.22,48)),waterSurface);
+  basin.rotation.x=-Math.PI/2;
+  basin.position.set(pool.pos.x,poolY,pool.pos.z);
+  root.add(basin);
   valeMeadow(l, root, d, h, time);
   const mat = valeSurface(d, 'architecture', false, true);
   const put = (b: MeshBuilder, x: number, y: number, z: number, s: number, yaw = 0) => {
@@ -164,6 +172,7 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
     m.rotation.y = yaw;
     m.castShadow = m.receiveShadow = true;
     root.add(m);
+    return m;
   };
   for (const [ox, oz, seed, scale] of [
     [185, 466, 11, 1.35],
@@ -184,7 +193,6 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
   dawnTerrace(dawn);
   put(dawn, 50, 0.022, 18, 0.83, Math.PI);
   for (const [x, z, y, yaw] of [
-    [132, 142, 21, Math.PI],
     [20, 60, 13, Math.PI / 2],
     [213, 99, 22, -Math.PI / 2],
   ]) {
@@ -192,6 +200,11 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
     cliffTiers(b, { w: 64, tiers: 3, step: 13, out: 6, detail: 1, seed: 17 });
     put(b, x, y, z, 0.43, yaw);
   }
+  // The shelf and the Guest-Hall share this narrow cliff. Keep all three
+  // source terraces behind the cascade and out of the walking lanes on either side.
+  const shelfFace=new MeshBuilder();
+  cliffTiers(shelfFace,{w:42,tiers:3,step:12,out:3,detail:1,seed:17});
+  put(shelfFace,pool.pos.x,lipY,lipZ+1.6,1,Math.PI).scale.set(.6,1,.17);
   // The six named quarters from arch/sites.js step down the valley-facing rim.
   for (const [ox, oz, yaw, w, tiers, seed] of [
     [150, 296, Math.PI, 96, 4, 1],
@@ -247,7 +260,12 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
     if (p.kind === 'pillar' || p.kind === 'colossus' || p.kind === 'statue') tuningSpire(b, 15);
     else if (p.kind === 'altar') pavilion(b, { r: 4, colH: 5, n: 8 });
     else if (p.kind === 'column') arcade(b, 5, { bay: 5, colH: 5 });
-    else if (p.kind === 'fountain') armillary(b, 3.2);
+    else if (p.kind === 'fountain'){
+      const r=p.scale;
+      b.mat_(M.ASHLAR).lathe([[r-.02,-.08],[r,.18],[r-.08,.28],[r-.30,.25],[r-.32,-.04]],32);
+      put(b,p.pos.x,floor(p.pos.x,p.pos.z),p.pos.z,1,p.yaw);
+      continue;
+    }
     else continue;
     put(b, p.pos.x, floor(p.pos.x, p.pos.z), p.pos.z, p.kind === 'statue' ? 0.44 : 0.85, p.yaw);
   }
@@ -306,27 +324,67 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
       if (k && foliage) foliage.name = 'Vale trees';
     }
   }
+  const fallNoise = picture(d, 'vale-fall-noise', true);
+  fallNoise.wrapS = fallNoise.wrapT = T.RepeatWrapping;
   const fmat = d.add(
     new T.ShaderMaterial({
       side: T.DoubleSide,
       transparent: true,
       depthWrite: false,
-      uniforms: { uTime: time, uNoise: { value: picture(d, 'vale-relief', true) } },
-      vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec2 v;uniform float uTime;uniform sampler2D uNoise;void main(){float across=v.x*2.-1.,along=(1.-v.y)*27.,fall=sqrt(along*19.6+9.),tt=uTime*.62;
-      vec3 n=texture2D(uNoise,fract(vec2(across*.7+3.1,along*.013-tt*.9-fall*.012))).rgb;float strands=texture2D(uNoise,fract(vec2(across*9.+.7,along*.02-tt*1.9-fall*.02))).r;float edge=1.-smoothstep(.55,1.,abs(across)+(n.r-.5)*.5);float body=smoothstep(.3+.22*(1.-v.y),.56+.16*(1.-v.y),n.g*.72+strands*.4)*edge;gl_FragColor=vec4(mix(vec3(.5,.64,.7),vec3(1.),strands)*1.6,body*.87);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+      uniforms: { uTime: time, uNoise: { value: fallNoise } },
+      vertexShader: `attribute vec3 fallInfo;
+        varying vec3 vFall, vWorld;
+        void main() {
+          vFall = fallInfo;
+          vWorld = (modelMatrix * vec4(position, 1.)).xyz;
+          gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.);
+        }`,
+      // Unsung Vale's sheet uses three noise octaves plus independent alpha strands.
+      fragmentShader: `varying vec3 vFall, vWorld;
+        uniform float uTime;
+        uniform sampler2D uNoise;
+        void main() {
+          float across=vFall.x, along=vFall.y, breakup=clamp(along/max(vFall.z,1.),0.,1.);
+          float fall=sqrt(along*19.6+9.), tt=uTime*.62;
+          float n=.5*texture2D(uNoise,vec2(across*.7+3.1,along*.013-tt*.9-fall*.012)).r
+            + .32*texture2D(uNoise,vec2(across*1.9-1.3,along*.031-tt*1.5)).g
+            + .28*texture2D(uNoise,vec2(across*4.7,along*.075-tt*2.4)).b;
+          float strands=texture2D(uNoise,vec2(across*9.+.7,along*.02-tt*1.9-fall*.02)).a;
+          float fine=texture2D(uNoise,vec2(across*23.,along*.055-tt*3.2)).r;
+          float edge=1.-smoothstep(.55,1.,abs(across)+(n-.5)*.5);
+          float body=smoothstep(.3+.22*breakup,.56+.16*breakup,n*.72+strands*.4)*edge;
+          float alpha=clamp(body*(.97-.28*breakup)+(1.-smoothstep(0.,5.,along))*edge*.8,0.,1.);
+          if(alpha<.01) discard;
+          vec3 sight=normalize(cameraPosition-vWorld);
+          float back=pow(max(dot(-sight,vec3(.53274,.20791,-.82034)),0.),3.);
+          vec3 light=vec3(.32,.39,.45)+vec3(.83,.69,.56)*(.55+1.6*back)*.3183;
+          vec3 water=mix(vec3(.5,.64,.7),vec3(1.),smoothstep(.42,.8,n*.55+strands*.35+fine*.3));
+          gl_FragColor=vec4(water*light,alpha);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
     }),
   );
   const falls: T.Mesh[] = [];
   for (const [x, z] of [
-    [132, 134],
+    [pool.pos.x, lipZ],
     [sx(-330), sz(-300)],
     [sx(392), sz(610)],
   ]) {
-    const top = Math.max(13, h(x, z) + 1),
-      len = top - sy(0);
-    const f = new T.Mesh(d.add(new T.PlaneGeometry(4.7, len, 1, 16)), fmat);
-    f.position.set(x, top - len / 2, z);
+    const atPool=falls.length===0;
+    const top = atPool ? lipY : Math.max(13, h(x, z) + 1);
+    const bottom = atPool ? poolY : sy(0);
+    const drop = top-bottom;
+    const run = atPool ? lipZ-pool.pos.z : 0;
+    const len = Math.hypot(drop,run);
+    const plane = d.add(new T.PlaneGeometry(4.7, len, 1, 16));
+    const coords = plane.getAttribute('uv'), info=[];
+    for (let i=0;i<coords.count;i++)
+      info.push(coords.getX(i)*2-1, (1-coords.getY(i))*len, len);
+    plane.setAttribute('fallInfo',new T.Float32BufferAttribute(info,3));
+    const f = new T.Mesh(plane, fmat);
+    f.rotation.x=Math.atan2(run,drop);
+    f.position.set(x, top-drop/2, z-run/2);
     falls.push(f);
     root.add(f);
   }
@@ -335,16 +393,24 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
     const geo = d.add(new T.BufferGeometry());
     geo.setAttribute('position', new T.Float32BufferAttribute(src.pos,3));
     geo.setIndex(src.idx);
-    const uv: number[] = [];
-    for(let i=0; i<src.info.length; i+=3) uv.push(src.info[i]*.5+.5, 1-src.info[i+1]/src.info[i+2]);
-    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+    geo.setAttribute('fallInfo',new T.Float32BufferAttribute(src.info,3));
     const sheet = new T.Mesh(geo, fmat);
     sheet.name = 'Veilwater Petal Pool';
-    const lip = Math.max(13,h(132,134)+1);
-    const lowest = Math.min(...src.pos.filter((_,i) => i%3===1));
-    sheet.scale.setScalar((lip-sy(0)) / -lowest);
-    sheet.position.set(132,lip,134);
-    sheet.rotation.y = Math.PI;
+    // Match the lip and landing of the central source ribbon to the shelf's solid plunge pool.
+    // Each station in the bake contains the left and right bank and the authored travel distance.
+    let last=0;
+    while(last+6<src.info.length && src.info[last+7]>0) last+=6;
+    const centre=(i:number)=>new T.Vector3((src.pos[i]+src.pos[i+3])/2,
+      (src.pos[i+1]+src.pos[i+4])/2,(src.pos[i+2]+src.pos[i+5])/2);
+    const from=centre(0), to=centre(last), span=to.clone().sub(from);
+    const width=Math.max(...src.pos.filter((_,i)=>i%3===0))-Math.min(...src.pos.filter((_,i)=>i%3===0));
+    sheet.matrixAutoUpdate=false;
+    sheet.matrix.makeTranslation(pool.pos.x,lipY,lipZ)
+      .multiply(new T.Matrix4().makeRotationY(Math.PI))
+      .multiply(new T.Matrix4().makeScale(1.38*pool.scale/width,(lipY-poolY)/-span.y,
+        (lipZ-pool.pos.z)/Math.hypot(span.x,span.z)))
+      .multiply(new T.Matrix4().makeRotationY(-Math.atan2(span.x,span.z)))
+      .multiply(new T.Matrix4().makeTranslation(-from.x,-from.y,-from.z));
     root.add(sheet);
     falls[0].visible = false;
     const mist = d.add(new T.ShaderMaterial({
