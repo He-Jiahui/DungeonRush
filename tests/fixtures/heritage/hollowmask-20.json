@@ -146,11 +146,10 @@
           ]
         },
         {
-          "type": "custom",
-          "id": "mask.addRind",
-          "params": {
-            "n": 1
-          }
+          "type": "gauge",
+          "spec": "hollowmask.stonehide",
+          "status": "st.mask.rind",
+          "stacks": 1
         }
       ],
       "castTime": 0.14,
@@ -454,11 +453,10 @@
               ]
             },
             {
-              "type": "custom",
-              "id": "mask.addRind",
-              "params": {
-                "n": 1
-              }
+              "type": "gauge",
+              "spec": "hollowmask.stonehide",
+              "status": "st.mask.rind",
+              "stacks": 1
             }
           ]
         },
@@ -568,11 +566,11 @@
       "gain": 0,
       "effects": [
         {
-          "type": "custom",
-          "id": "mask.addRind",
-          "params": {
-            "n": 2
-          }
+          "type": "gauge",
+          "spec": "hollowmask.stonehide",
+          "status": "st.mask.rind",
+          "stacks": 2,
+          "bonusTag": "mask.secondSkin"
         },
         {
           "type": "status",

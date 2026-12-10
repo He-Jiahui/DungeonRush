@@ -570,8 +570,30 @@
               }
             },
             {
-              "type": "custom",
-              "id": "gale.skip"
+              "type": "chain",
+              "anchor": "previous",
+              "includeFirst": false,
+              "count": 3,
+              "range": 7,
+              "candidates": "enemies",
+              "effects": [
+                {
+                  "type": "damage",
+                  "shape": {
+                    "kind": "target"
+                  },
+                  "amount": {
+                    "power": 0.55
+                  }
+                },
+                {
+                  "type": "status",
+                  "status": "st.shocked",
+                  "shape": {
+                    "kind": "target"
+                  }
+                }
+              ]
             }
           ]
         }
