@@ -15,7 +15,7 @@ export async function hdIndex(root = 'public/hd') {
   for (const directory of directories.sort((a, b) => a.name.localeCompare(b.name))) {
     const id = directory.name;
     if (id === 'index.json' && directory.isFile()) continue;
-    if (!directory.isDirectory() || !/^(steppe|crags|steppe-textures|crags-textures|tallowgate|golden-line|ui-skills|ui-status|fx-[a-z0-9-]+)$/.test(id))
+    if (!directory.isDirectory() || !/^(greywolf-materials|steppe|crags|steppe-textures|crags-textures|tallowgate|golden-line|ui-skills|ui-status|fx-[a-z0-9-]+)$/.test(id))
       throw Error(`Unexpected HD pack: ${id}`);
     const entries = await readdir(join(root, id), { withFileTypes: true });
     packs[id] = await Promise.all(entries.sort((a,b) => a.name.localeCompare(b.name)).map(async entry => {

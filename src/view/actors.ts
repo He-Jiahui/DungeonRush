@@ -732,6 +732,13 @@ export class ActorManager {
     const a = clamp01(finiteOr(alpha, 1));
     for (const e of world.entities) {
       if (!Number.isFinite(e.pos.x + e.pos.z)) continue;
+      // Dormant packs in later rooms still exist in the simulation. Allocate their
+      // visual rigs on approach; the wider retirement radius avoids boundary churn.
+      if (player && e.team === 'hostile' && !e.inCombat && e.targetId !== player.id) {
+        const distance = this.low ? 64 : 96;
+        const radius = this.views.has(e.id) ? distance + 16 : distance;
+        if ((e.pos.x-player.pos.x)**2 + (e.pos.z-player.pos.z)**2 > radius**2) continue;
+      }
       this.seen.add(e.id);
       let v = this.views.get(e.id);
       if (!v) {

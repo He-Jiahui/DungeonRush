@@ -33118,7 +33118,7 @@ function softwareGL(renderer) {
   } catch (e) { return false; }
 }
 
-function createMaterials(renderer, shared, quality) {
+function createMaterials(renderer, shared, quality, loadSet) {
   shared = shared || {};
   quality = quality || { name: 'high', tex: 1024 };
   const texEdge = Math.max(64, quality.tex || 1024);
@@ -33148,7 +33148,7 @@ function createMaterials(renderer, shared, quality) {
       let size = 256; const want = texEdge / (d.div || 1);
       while (size < want && size < 2048) size *= 2;
       if (texEdge < 256) size = texEdge;
-      s = bakeSet(name, d, size);
+      s = loadSet ? loadSet(name, size, aniso) : bakeSet(name, d, size);
       s.tile = d.tile; s.name = name;
       sets.set(name, s);
     }
@@ -33302,7 +33302,7 @@ function createMaterials(renderer, shared, quality) {
     update() {},
     restoreContext() {
       // The texture objects stay bound to uniforms and meshes, but their rendered pixels were lost.
-      for (const [name, s] of sets) bakeSet(name, SETS[name], s.size, s.target);
+      if (!loadSet) for (const [name, s] of sets) bakeSet(name, SETS[name], s.size, s.target);
       baker.releaseScratch();
       for (const m of all) m.needsUpdate = true;
     },
@@ -35193,7 +35193,9 @@ function createGfx(opts) {
   if (!hdr) console.warn('[gfx] no float colour buffers: running the 8-bit fallback path (no HDR, no environment map)');
   const softShadows = installSoftShadows();
 
-  const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high);      // one mutable object: A2 keeps a reference
+  // Keep the shader's light count and sampling kernel stable across live preset changes.
+  const lightLayout = opts.loadMaterialSet ? {fireLights:3, shadowType:0} : {};
+  const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high, lightLayout);      // one mutable object: A2 keeps a reference
   const shadowTypes = [THREE.BasicShadowMap, THREE.PCFShadowMap, THREE.PCFSoftShadowMap];
   renderer.shadowMap.type = softShadows ? shadowTypes[Q.shadowType] : THREE.PCFSoftShadowMap;
 
@@ -35262,7 +35264,7 @@ function createGfx(opts) {
   rain.setCounts(Q.rain, Q.splash);
   scene.add(rain.group);
   const flames = createFlameFactory({ shared, noiseTex, layer: FX_LAYER });
-  const mats = createMaterials(renderer, shared, Q);
+  const mats = createMaterials(renderer, shared, Q, opts.loadMaterialSet);
 
   // ───────────────────────────── state
   let env = ENVIRONMENTS.outpost, envName = 'outpost', envRT = null;
@@ -35624,6 +35626,7 @@ function createGfx(opts) {
 
   const gfx = {
     renderer, scene, camera, mats, shared, sunDir,
+    get sceneTarget() { return post.sceneTarget; },
     quality: Q,
     post: { damage: 0, lowHealth: 0, focus: 0, fade: 0, flash: 0, saturation: 1,
       pulseImpact: post.pulseImpact, clearImpact: post.clearImpact },
@@ -35753,7 +35756,7 @@ function createGfx(opts) {
       if (!q || q.name === Q.name) return;
       compiled = new WeakSet();
       const prevType = Q.shadowType;
-      Object.assign(Q, q);
+      Object.assign(Q, q, lightLayout);
       const size = Math.min(Q.shadow, caps.maxTextureSize);
       if (sun.shadow.mapSize.x !== size) {
         sun.shadow.mapSize.set(size, size);
@@ -35797,7 +35800,7 @@ function createGfx(opts) {
       if (mats.update) mats.update(dt);
     },
 
-    render() {
+    render(refreshShadow = true) {
       if (contextLost) return;
       if (!post.sceneTarget) gfx.resize();
       renderer.info.reset();
@@ -35814,7 +35817,7 @@ function createGfx(opts) {
         fit.update(sunDir, camera, sm, Q.shadowSpan);
       }
       stats.shadowMap = sm;
-      sun.shadow.needsUpdate = true;
+      sun.shadow.needsUpdate = refreshShadow || !sun.shadow.map;
       if (heightDirty > 0 && --heightDirty === 0) bakeHeightMap();
       const pe = camera.projectionMatrix.elements;
       shared.uView.value.set(2 / (pe[5] * post.height), post.width, post.height, 0);

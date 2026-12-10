@@ -14,6 +14,7 @@ export interface SourceLevel {
 }
 export interface SourceGfx {
   scene:Scene;
+  readonly sceneTarget: import("three").WebGLRenderTarget;
   look:{bloom:number;bloomMix:number;dirt:number;streak:number;ca:number;vignette:number;grain:number;sharpen:number;agxMix:number;sCurve:number;aoRadius:number;aoIntensity:number};
   camera:PerspectiveCamera;
   renderer:WebGLRenderer;
@@ -21,11 +22,12 @@ export interface SourceGfx {
   post:{flash:number};
   mats:{get(name:string):Material};
   setEnvironment(name:string):void;
+  setQuality(name:string):void;
   setShadowBounds(min:Vector3,max:Vector3):void;
   setFireLights(fires:object[]):void;
   resize():void;
   update(dt:number):void;
-  render():void;
+  render(refreshShadow?:boolean):void;
   dispose():void;
 }
 export interface SourceRig {
@@ -58,7 +60,7 @@ export interface SourceLibrary {
   ymStoneLantern(builder:object,x:number,y:number,z:number,height:number,opts:object):void;
   ymStele(builder:object,x:number,y:number,z:number,width:number,height:number,thickness:number,opts:object):void;
   disposeTree(group:Group):void;
-  createGfx(options:{canvas:HTMLCanvasElement;renderer?:WebGLRenderer;quality:string}):SourceGfx;
+  createGfx(options:{canvas:HTMLCanvasElement;renderer?:WebGLRenderer;quality:string;loadMaterialSet?:(name:string,size:number,anisotropy:number)=>{t0:import("three").DataTexture;t1:import("three").DataTexture;size:number}}):SourceGfx;
   createWitcher(gfx:SourceGfx,options:object):SourceRig;
   createGoblin(gfx:SourceGfx,options:object):SourceRig;
   buildCourtyard(gfx:SourceGfx,options:object):SourceLevel;

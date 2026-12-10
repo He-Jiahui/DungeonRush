@@ -57,6 +57,7 @@ export class ReferenceCasts {
   private readonly backdrop = new SpellBackdrop();
   private readonly programs = new SourceWarmup(this.glsl);
   private loadoutKey = '';
+  private host?: THREE.WebGLRenderer;
   private readonly surface = new THREE.Mesh(new THREE.BufferGeometry(),
     new THREE.MeshBasicMaterial({ transparent:true, colorWrite:false, depthWrite:false }));
   private readonly size = new THREE.Vector2();
@@ -71,7 +72,7 @@ export class ReferenceCasts {
     this.surface.renderOrder = SOURCE_SPELL_ORDER;
     this.surface.name = 'Source spell node pass';
     this.surface.onAfterRender = (renderer,_scene,camera) => {
-      if (!this.casts.size || !(camera as THREE.PerspectiveCamera).isPerspectiveCamera) return;
+      if (!this.casts.size || camera.userData.reflectionPass || !(camera as THREE.PerspectiveCamera).isPerspectiveCamera) return;
       if (this.frame === renderer.info.render.frame) return;
       this.frame = renderer.info.render.frame;
       renderer.getDrawingBufferSize(this.size);
@@ -111,6 +112,7 @@ export class ReferenceCasts {
     }
   }
   prepareLoadout(ids:readonly string[],host?:THREE.WebGLRenderer) {
+    this.host = host;
     const equipped=[...new Set(ids)];
     const key=equipped.slice().sort().join('|');
     if(this.loadoutKey!==key){
@@ -215,7 +217,14 @@ export class ReferenceCasts {
     this.casts.add(cast);
     if (!this.surface.parent) this.parent.add(this.surface);
     if (typeof document === 'undefined') return;
-    void loadSourceSpell(source.family,source.key).then(lib => {
+    void loadSourceSpell(source.family,source.key).then(async lib => {
+      // The base cast and warning are already live. Add the HD stage once its
+      // shaders have linked, provided the cast is still on screen.
+      if (cast.stopped) return;
+      if (this.host && !lib.nodeRenderer) {
+        const distance = source.placement === 'line' ? Math.max(1.5, ability.range) : 0;
+        await this.programs.request(this.host, lib, distance);
+      }
       if (cast.stopped) return;
       const key=cast.group.userData.source as string;
       const cached=this.idle.get(key);

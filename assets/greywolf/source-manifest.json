@@ -38,7 +38,7 @@
   ],
   "outputs": {
     "library.js": {
-      "sha256LF": "394eb2bde320f79f2cd0c0a3673e4c5503e6d3fa22a1f084b652e72433c81987",
+      "sha256LF": "00184662cd6cc959e3171ac4d50b792891858140f4c876f979a0afc582dbffdf",
       "modules": [
         {
           "path": "src/geo_kit.js",
@@ -773,7 +773,7 @@
         {
           "path": "src/materials.js",
           "sourceSha256": "2be0612b8930f093453ae22c5e347d773333ff0f6d1680427ce5b07ab05a13e8",
-          "outputSha256": "2be0612b8930f093453ae22c5e347d773333ff0f6d1680427ce5b07ab05a13e8"
+          "outputSha256": "6a96083fffdeb178af24d09351ce6280e6f3545ec1374c9031910af8cb7b1a82"
         },
         {
           "path": "src/terrain_shader.js",
@@ -798,7 +798,7 @@
         {
           "path": "src/render.js",
           "sourceSha256": "c3e08145326506d1dedd2cd5d6bf49554c85e7f8bf3ac6c30c9bab5bc2d8b02d",
-          "outputSha256": "e9bb410691cb47ddf761d3970593c87c0936619c66ee759dc99d6342aff83eaf"
+          "outputSha256": "b2614454c5719dd6ecf756f7c163ea2085af21d3648284299bd6c8c92be027f3"
         },
         {
           "path": "src/lan_teams.js",

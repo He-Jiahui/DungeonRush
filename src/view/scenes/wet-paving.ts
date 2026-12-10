@@ -22,6 +22,8 @@ export function wetPaving(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   const reflector = new Reflector(g, { textureWidth: 416, textureHeight: 260, multisample: 0, clipBias: 0.002 });
+  reflector.name = 'Courtyard paving reflection';
+  reflector.camera.userData.reflectionPass = true;
   reflector.rotation.x = -Math.PI / 2;
   reflector.position.y = 0.11;
   const mat = reflector.material as T.ShaderMaterial;
@@ -63,7 +65,9 @@ export function wetPaving(l: DungeonLayout, root: T.Group, d: Disposer, time: T.
   reflector.onBeforeRender = (...args) => {
     const cam = args[2],
       now = performance.now();
-    if (now - last > 110 || prev.distanceToSquared(cam.position) > 1 || dir.angleTo(cam.quaternion) > 0.1) {
+    const elapsed = now - last;
+    const moved = prev.distanceToSquared(cam.position) > 1 || dir.angleTo(cam.quaternion) > 0.1;
+    if (elapsed > (reflector.userData.refreshMs ?? 110) || (moved && elapsed >= 65)) {
       render(...args);
       prev.copy(cam.position);
       dir.copy(cam.quaternion);

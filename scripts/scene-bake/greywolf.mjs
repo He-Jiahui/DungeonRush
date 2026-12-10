@@ -59,7 +59,18 @@ const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source])
       return `${indent}${JSON.stringify(tip)}${comma}`;
     });
   }
+  if (id === '__m169_materials_js') {
+    source = replaceOnce(source, 'function createMaterials(renderer, shared, quality) {', 'function createMaterials(renderer, shared, quality, loadSet) {');
+    source = replaceOnce(source, 's = bakeSet(name, d, size);', 's = loadSet ? loadSet(name, size, aniso) : bakeSet(name, d, size);');
+    source = replaceOnce(source, 'for (const [name, s] of sets) bakeSet', 'if (!loadSet) for (const [name, s] of sets) bakeSet');
+  }
   if (id === entries.createGfx) {
+    source = replaceOnce(source, 'const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high);', '// Keep the shader\'s light count and sampling kernel stable across live preset changes.\n  const lightLayout = opts.loadMaterialSet ? {fireLights:3, shadowType:0} : {};\n  const Q = Object.assign({}, QUALITY[opts.quality] || QUALITY.high, lightLayout);');
+    source = replaceOnce(source, 'Object.assign(Q, q);', 'Object.assign(Q, q, lightLayout);');
+    source = replaceOnce(source, 'render() {\n      if (contextLost) return;\n      if (!post.sceneTarget)', 'render(refreshShadow = true) {\n      if (contextLost) return;\n      if (!post.sceneTarget)');
+    source = replaceOnce(source, 'sun.shadow.needsUpdate = true;', 'sun.shadow.needsUpdate = refreshShadow || !sun.shadow.map;');
+    source = replaceOnce(source, 'renderer, scene, camera, mats, shared, sunDir,', 'renderer, scene, camera, mats, shared, sunDir,\n    get sceneTarget() { return post.sceneTarget; },');
+    source = replaceOnce(source, 'createMaterials(renderer, shared, Q);', 'createMaterials(renderer, shared, Q, opts.loadMaterialSet);');
     source = replaceOnce(source, 'const renderer = new THREE.WebGLRenderer(', 'const renderer = opts.renderer || new THREE.WebGLRenderer(');
     source = replaceOnce(source, 'renderer.dispose();', 'renderer.shadowMap.render = smRender;\n      if (!opts.renderer) renderer.dispose();');
     source = replaceOnce(source, 'if (!c.visible || c.isLight ||', 'if (c.isScene || !c.visible || c.isLight ||');

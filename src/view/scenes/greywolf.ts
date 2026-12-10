@@ -4,6 +4,7 @@ import { sharedLibrary, type Costume, type SourceGfx, type SourceLevel, type Sou
 import { maps, buildMap } from '../../../assets/greywolf/maps.js';
 import type { DungeonLayout, ReplicatedEntity, RunState, Settings } from '../../core/types';
 import type { ActorManager, ActorView } from '../actors';
+import { GreyWolfMaterials } from './greywolf-materials';
 import {groundOf} from '../ground';
 import { CITADEL_LAMP_Y } from './lantern';
 import {dungeonCameraPhysics,GreyWolfCamera} from './greywolf-camera';
@@ -11,6 +12,55 @@ import {dungeonCameraPhysics,GreyWolfCamera} from './greywolf-camera';
 /** The donor draws its world in its own coordinate system. Replicas arrive in dungeon coordinates. */
 export class GreyWolfScene {
   readonly gfx:SourceGfx;
+  private readonly materials = new GreyWolfMaterials();
+  private generation = 0;
+  private shadowInterval = 0;
+  private nextShadow = 0;
+  private prepared = true;
+  private ready: Promise<void> = Promise.resolve();
+
+  prepare() {
+    const generation = ++this.generation;
+    this.prepared = false;
+    this.nextShadow = 0;
+    const gfx = this.gfx, renderer = gfx.renderer;
+    const visibles: THREE.Object3D[] = [];
+    gfx.scene.traverseVisible(o => {
+      if ((o as THREE.Mesh).material && o.layers.test(gfx.camera.layers)) visibles.push(o);
+    });
+    // Three's compile() normally walks hidden VFX pools as well. Submit only the
+    // materials that can appear in this pass, using the real HDR target and lights.
+    const submission = new THREE.Group();
+    submission.traverse = visit => visibles.forEach(visit);
+    const previous = renderer.getRenderTarget();
+    let programs: Set<{ isReady(): boolean }>;
+    try {
+      renderer.setRenderTarget(gfx.sceneTarget);
+      const materials = renderer.compile(submission, gfx.camera, gfx.scene);
+      programs = new Set();
+      for (const material of materials) {
+        const props = renderer.properties.get(material) as {programs?: Map<string, {isReady(): boolean}>};
+        if (props.programs) for (const program of props.programs.values()) programs.add(program);
+      }
+    } finally { renderer.setRenderTarget(previous); }
+    const wait = async () => {
+      while (generation === this.generation && !renderer.getContext().isContextLost() &&
+             [...programs].some(program => !program.isReady())) {
+        await new Promise(resolve => setTimeout(resolve, 16));
+      }
+    };
+    this.ready = Promise.all([wait(), this.materials.ready()]).then(() => {
+      if (generation === this.generation) this.prepared = true;
+    });
+    // LAN rendering can continue as resources stream. Local entries show a retry on failure.
+    void this.ready.catch(() => { if (generation === this.generation) this.prepared = true; });
+    return this.ready;
+  }
+  entryReady() { return this.ready; }
+  setQuality(quality: Settings['quality']) {
+    this.gfx.setQuality(quality);
+    this.shadowInterval = SHADOW_INTERVAL[quality];
+  }
   readonly camera:GreyWolfCamera;
   private readonly syncDoors?:()=>void;
   private readonly library;
@@ -29,7 +79,8 @@ export class GreyWolfScene {
     const [theme,env]=dungeonEnvironments[layout.dungeonId] ?? [map?.theme==='youming'?'youming':'classic','outpost'];
     this.dungeonId=layout.dungeonId;this.costume=theme;
     this.library=sharedLibrary(theme);
-    const gfx=this.gfx=this.library.createGfx({canvas:renderer.domElement,renderer,quality});
+    const gfx=this.gfx=this.library.createGfx({canvas:renderer.domElement,renderer,quality,loadMaterialSet:this.materials.load});
+    this.shadowInterval = SHADOW_INTERVAL[quality];
     this.fillFloor=layout.theme.style==='crag' ? .92 : .76;
     if(map) {
       const level:SourceLevel=buildMap(this.library,gfx,map);
@@ -143,6 +194,7 @@ export class GreyWolfScene {
     this.gfx.look.bloom = this.authoredBloom * (reduced ? .45 : 1);
   }
   draw(_camera:THREE.PerspectiveCamera,dt:number,run?:RunState) {
+    if (!this.prepared) return;
     if(this.signalFlame && run) {
       const actor=run.beat?.actors.find(a=>a.fixtureKind==='signalFire');
       const finished=actor?.done || run.beats.some(result=>result.type==='recover');
@@ -158,7 +210,10 @@ export class GreyWolfScene {
     const shifted=this.offset.x!==0 || this.offset.z!==0;
     if(shifted)this.content.position.copy(this.offset);
     this.camera.applyImpact();
-    try {this.gfx.render();}
+    const now = performance.now();
+    const refreshShadow = now >= this.nextShadow;
+    if (refreshShadow) this.nextShadow = now + this.shadowInterval;
+    try {this.gfx.render(refreshShadow);}
     finally {
       this.camera.restoreImpact();
       if(shifted){
@@ -168,6 +223,7 @@ export class GreyWolfScene {
     }
   }
   dispose() {
+    this.generation++;
     this.content.removeFromParent();
     this.content.position.set(0,0,0);
     for(const [actor,rig] of this.model){actor.clearNativeMotion();rig.dispose();actor.body.visible=true;if(actor.glow)actor.glow.visible=true;}
@@ -175,6 +231,8 @@ export class GreyWolfScene {
     this.level?.dispose();
     if(this.fittings)this.library.disposeTree(this.fittings);
     this.gfx.dispose();
+    this.materials.dispose();
   }
 }
 const NEUTRAL_FILL=new THREE.Color(0xe0d8ce);
+const SHADOW_INTERVAL = {low: 100, medium: 50, high: 1000 / 30};

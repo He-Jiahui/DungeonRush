@@ -1908,6 +1908,7 @@ export interface IView {
   init(canvas: HTMLCanvasElement, settings: Settings): void;
   /** build (or tear down, when null) the dungeon scene for a session */
   setSession(session: ISessionView | null): void;
+  entryReady?(): Promise<void> | undefined;
   /** feed sim events from the ticks stepped this frame (spawn VFX, shake, floating numbers…) */
   handleEvents(events: SimEvent[]): void;
   /** apply mouse-look to the camera rig */

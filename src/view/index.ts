@@ -81,7 +81,7 @@ class View implements IView {
     this.lost = false;
     if (this.renderer) {
       this.renderer.shadowMap.needsUpdate = true;
-      this.lights.restore(this.scene, this.renderer);
+      if (!this.referenceScene) this.lights.restore(this.scene, this.renderer);
     }
     this.scene.traverse((o) => {
       const m = (o as THREE.Mesh).material;
@@ -162,8 +162,11 @@ class View implements IView {
     const r = this.renderer;
     if (!r) return;
     const q = this.q;
-    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatioCap));
-    r.shadowMap.enabled = q.shadows;
+    if (this.referenceScene) this.referenceScene.setQuality(this.appliedQuality);
+    else {
+      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatioCap));
+      r.shadowMap.enabled = q.shadows;
+    }
     this.key.castShadow = q.shadows;
     if (this.key.shadow.mapSize.x !== q.shadowMapSize) {
       this.key.shadow.mapSize.set(q.shadowMapSize, q.shadowMapSize);
@@ -172,12 +175,8 @@ class View implements IView {
     }
     if (this.add) this.add.scale = q.particleScale;
     if (this.norm) this.norm.scale = q.particleScale;
-    this.scene.traverse((o) => {
-      const m = (o as THREE.Mesh).material;
-      if (Array.isArray(m)) for (const x of m) x.needsUpdate = true;
-      else if (m) m.needsUpdate = true;
-    });
-    this.resize(this.width, this.height);
+    // The donor updates its render targets and shadow variants in setQuality.
+    if (!this.referenceScene) this.resize(this.width, this.height);
   }
 
   showLoot(items:readonly import('../core/types').Item[]){if(this.session&&this.dungeon){this.scene.add(this.loot);this.loot.display(items,this.session.player.pos,this.dungeon.ground);}}
@@ -190,17 +189,18 @@ class View implements IView {
     const L = session.world.layout;
     const t = L.theme;
     this.keyDir.copy(KEY_DIR);
-    if(t.style==='steppe')this.keyDir.set(.612,.108,.783).normalize(); // golden-line: azimuth 38°, elevation 6.2°
-    if(t.style==='crag')this.keyDir.set(.53274,.20791,-.82034).normalize(); // Vale: WORLD.sun, azimuth 33°, elevation 12°
+    if(t.style==='steppe')this.keyDir.set(.612,.108,.783).normalize(); // golden-line: azimuth 38掳, elevation 6.2掳
+    if(t.style==='crag')this.keyDir.set(.53274,.20791,-.82034).normalize(); // Vale: WORLD.sun, azimuth 33掳, elevation 12掳
     this.lightRot.lookAt(this.keyDir,new THREE.Vector3(),new THREE.Vector3(0,1,0));
     this.lightInv.copy(this.lightRot).transpose();
     this.atmo.apply(this.scene, L, this.keyDir);
-    const lit = this.lights.apply(this.scene, this.renderer, t, this.keyDir);
+    const nativeLighting = !L.dungeonId.startsWith('scene.');
+    const lit = this.lights.apply(this.scene, this.renderer, t, this.keyDir, nativeLighting);
     this.overlay?.setVignette(0); // The selected scene owns its final grade.
     this.setShadowHalf(lit.shadowHalf);
     this.rig.camera.far = lit.cameraFar;
     this.rig.camera.updateProjectionMatrix();
-    this.dungeon = new DungeonView(L, this.q, this.time, this.renderer.capabilities.getMaxAnisotropy() >= 4 ? 4 : 1, this.keyDir);
+    this.dungeon = new DungeonView(L, this.q, this.time, this.renderer.capabilities.getMaxAnisotropy() >= 4 ? 4 : 1, this.keyDir, nativeLighting);
     this.scene.add(this.dungeon.root);
     this.rig.setLayout(L);
     if (this.actors) this.actors.ground = this.dungeon.ground;
@@ -212,32 +212,21 @@ class View implements IView {
     if(!this.standaloneScene){
       this.referenceScene = new GreyWolfScene(this.scene, this.renderer, L, this.appliedQuality);
       this.referenceScene.setReducedFlash(!!this.settings?.reduceFlash);
+      if (this.actors && this.bars) {
+        this.bars.begin();
+        this.actors.sync(session.world, 1, 0, 0, this.bars, this.ghostColor, session.player);
+        this.referenceScene.updateActors(this.actors, session.world.entities, 0);
+        this.bars.end();
+      }
+      this.referenceScene.prepare();
     }
     this.key.visible = this.hemi.visible = false;
-    this.warm(session);
-  }
-
-  /** Warm the active scene using the lighting and render target that will present it. */
-  private warm(session: ISessionView): void {
-    if (!this.renderer || !this.rig || !this.actors || !this.bars || !this.decals || !this.fx) return;
-    this.bars.begin();
-    this.actors.sync(session.world, 1, 0, 0, this.bars, () => _ghost.setRGB(1, 1, 1),session.player);
-    this.bars.end();
-    this.rig.update(0, session.player.pos, session.world.layout, false);
-    this.referenceScene?.camera?.update(0,session.player.pos,this.dungeon!.ground(session.player.pos.x,session.player.pos.z),0,0,this.rig,this.settings!);
-    this.updateKeyLight(session.player.pos);
+    // The first normal frame draws the actual camera, actors and active effects.
     this.shadowAge = Infinity;
     this.renderer.shadowMap.needsUpdate = true;
-    this.decals.warm();
-    this.fx.warm();
-    try {
-      this.draw();
-    } finally {
-      this.decals.begin();
-      this.decals.end();
-      this.fx.unwarm();
-    }
   }
+
+  entryReady() { return this.referenceScene?.entryReady(); }
 
   private teardownSession(): void {
     this.standaloneScene?.dispose();
@@ -463,8 +452,8 @@ class View implements IView {
       this.appliedQuality = settings.quality;
       this.q = qualityProfile(settings.quality);
       this.applyQuality();
-      const s = this.session;
-      if (s) this.setSession(s);
+      this.dungeon?.setQuality(this.q);
+      this.referenceScene?.prepare();
     }
   }
 

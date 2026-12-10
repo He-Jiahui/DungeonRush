@@ -206,6 +206,18 @@ export class DungeonView {
   attention = new Attention();
   ambientBudget = 0.04;
   private ambientMax = 0;
+  private readonly nativeLighting: boolean;
+  setQuality(q: QualityProfile): void {
+    const counts = AMBIENT_COUNTS[this.layout.theme.particles ?? ''] ?? [160, 340, 520];
+    this.ambientMax = counts[q.ambientCount <= 160 ? 0 : q.ambientCount <= 340 ? 1 : 2];
+    this.torches.forEach((slot, i) => { slot.light.visible = i < q.torchLights; });
+    this.impacts.forEach((slot, i) => { slot.light.visible = this.nativeLighting || i < q.impactLights; });
+    const reflection = this.root.getObjectByName('Courtyard paving reflection');
+    if (reflection) {
+      reflection.visible = q.composer;
+      reflection.userData.refreshMs = q.pixelRatioCap >= 2 ? 110 : 220;
+    }
+  }
   private cards: THREE.Mesh[] = [];
   private airCardCount = 0;
   private propGlow?: THREE.ShaderMaterial;
@@ -228,8 +240,10 @@ export class DungeonView {
     time: THREE.IUniform,
     anisotropy: number,
     keyDir?: THREE.Vector3,
+    nativeLighting = false,
   ) {
     this.layout = layout;
+    this.nativeLighting = nativeLighting;
     this.lit = lightLook(layout.theme);
     const t = layout.theme;
     this.ground = groundOf(layout);
@@ -268,7 +282,7 @@ export class DungeonView {
     this.buildPortals(layout.rooms);
     // drawn straight to the canvas (no composer) the additive fx add in display space and read much stronger
     this.buildHalos(layout.lights, time, kd, q.composer ? 1 : 0.5);
-    for (let i = 0; i < q.torchLights; i++) {
+    for (let i = 0; i < (nativeLighting ? 0 : 8); i++) {
       // over the open citadel a lantern is shaded from above: a downward spot pools its light on the paving and the
       // foot of the walls instead of washing whole facades orange (the baked lamp light follows the same cone)
       // (wide, fully soft-edged cone and a softer-than-inverse-square decay: a broad pool, not a stage spot)
@@ -279,15 +293,14 @@ export class DungeonView {
       if ((light as THREE.SpotLight).isSpotLight) this.root.add((light as THREE.SpotLight).target);
       this.torches.push({ light, index: -1, fade: 0 });
     }
-    for (let i = 0; i < q.impactLights; i++) {
+    for (let i = 0; i < (nativeLighting ? 1 : 2); i++) {
       const light = new THREE.PointLight(0xffffff, 0, 9, 2);
       this.root.add(light);
       this.impacts.push({ light, energy: 0 });
     }
-    this.ambientMax = (AMBIENT_COUNTS[t.particles ?? ''] ?? [160, 340, 520])[
-      q.ambientCount <= 160 ? 0 : q.ambientCount <= 340 ? 1 : 2
-    ];
-    this.ambient = this.buildAmbient(t.particles, this.ambientMax, time, t.wallHeight);
+    const counts = AMBIENT_COUNTS[t.particles ?? ''] ?? [160, 340, 520];
+    this.ambient = this.buildAmbient(t.particles, Math.max(...counts), time, t.wallHeight);
+    this.setQuality(q);
 
     this.beaconMat = this.d.add(
       new THREE.ShaderMaterial({
@@ -1435,7 +1448,7 @@ export class DungeonView {
   punchLight(x: number, y: number, z: number, hex: number, energy: number): void {
     if (this.impacts.length === 0 || !Number.isFinite(x + y + z)) return;
     let slot = this.impacts[0];
-    for (const s of this.impacts) if (s.energy < slot.energy) slot = s;
+    for (const s of this.impacts) if (s.light.visible && s.energy < slot.energy) slot = s;
     slot.energy = Math.max(slot.energy, energy);
     slot.light.position.set(x, y, z);
     slot.light.color.setHex(hex);

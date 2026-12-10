@@ -67,6 +67,7 @@ class App implements IApp {
   private _session: IGameSession | null = null;
   /** abilities the player has started this run (automation hook: lets a playtest prove a kit answers its keys) */
   private readonly playerUsed = new Set<string>();
+  private loadingSession: IGameSession | null = null;
   private _paused = false;
   private _lastReward: RewardSummary | null = null;
   private acc = 0;
@@ -206,7 +207,7 @@ class App implements IApp {
       // A hosted lobby can reconnect between the click and the next frame.
       if (this.lan?.state) { this.ui.showHub(); this.openLan(); return; }
       try {
-        this.startLocalSession(opts);
+        this.startLocalSession(opts, true);
       } catch (err) {
         console.warn('[DungeonRush] dungeon entry failed:', err);
         this.exitRun();
@@ -215,7 +216,7 @@ class App implements IApp {
     });
   }
 
-  private startLocalSession(opts: RunOptions): void {
+  private startLocalSession(opts: RunOptions, showLoading = false): void {
     opts = { ...opts, depth: Math.max(1, Math.floor(opts.depth) || 1) };
     // built before anything is torn down or saved: a class that does not fill the seat (or is not installed) throws here
     const session = createSession(opts, this.profile);
@@ -237,8 +238,22 @@ class App implements IApp {
     this.hitStop.reset();
     this.control.reset();
     this.view.setSession(session);
-    this.ui.onRunStart(session);
-    this.audio.setMusic('explore');
+    const ready = showLoading && this.view.entryReady?.();
+    const enter = () => {
+      if (this._session !== session) return;
+      this.loadingSession = null;
+      this.ui.onRunStart(session);
+      this.audio.setMusic('explore');
+    };
+    if (ready) {
+      this.loadingSession = session;
+      void ready.then(enter).catch(error => {
+        if (this._session !== session) return;
+        console.warn('[DungeonRush] dungeon entry failed:', error);
+        this.exitRun();
+        this.ui.showEntryError();
+      });
+    } else enter();
   }
 
   exitRun(): void {
@@ -274,6 +289,7 @@ class App implements IApp {
   private frame(realDt: number): void {
     const session = this._session;
     const ctl = this.input.consume();
+    if (session && this.loadingSession === session) return;
     const tallySession = this.session;
     if (ctl.tallyAction && tallySession && this.input.active && !this._paused && !tallySession.run.result) {
       tallyCommand(this, tallySession, ctl.tallyAction);
@@ -398,6 +414,7 @@ class App implements IApp {
   private teardownSession(): void {
     if (!this._session) return;
     this._session = null;
+    this.loadingSession = null;
     this._paused = false;
     this.runEnded = false;
     this.pendingResult = null;
