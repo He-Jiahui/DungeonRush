@@ -10,6 +10,7 @@ import { allHazards } from '../src/bosses/mechanics';
 import references from '../src/view/vfx/referenceBindings.json';
 import {deepSourceSkills} from '../src/ai/sourceRoster';
 import {packPatternSkills} from '../src/mechanics/packs';
+import {pattern} from '../src/mechanics/library';
 import {markAftershock} from '../src/mechanics/encounterTempo';
 import {WEAK_LINK} from '../src/mechanics/pressure';
 import {axes} from '../src/timeline/axis';
@@ -61,6 +62,7 @@ const rows = [...allAbilities(),...roomCasts].sort((a,b)=>a.id.localeCompare(b.i
   const custom = effects.flatMap(e => e.type === 'custom' ? [e.id] : []);
   const field = fieldSkills.has(a.id) || effects.some(e => e.type === 'zone' || e.type==='hazardPattern');
   const origin = roomCastById.has(a.id) ? 'room' : 'registry';
+  const mechanic=pattern(a.pattern);
   const stages = {
     timeline:look.timeline.stages, template:look.timeline.form,
     windup: {cue:look.cast, source:a.castTime <= 0 ? 'instant' : a.vfx?.cast ? 'explicit' : 'template'},
@@ -87,6 +89,7 @@ const rows = [...allAbilities(),...roomCasts].sort((a,b)=>a.id.localeCompare(b.i
   if (!a.vfx?.release && look.release === 'none' && !field && !look.projectile && !look.dash)
     missing.push('release cue or explicit silence');
   return {id:a.id,name:a.name,owners:[...owners.get(a.id) ?? []],origin,pattern:a.pattern,
+    ...(mechanic?{mechanic:{tells:mechanic.tells,answers:mechanic.answers,signs:mechanic.signs,lead:mechanic.lead}}:{}),
     targeting:a.targeting,castTime:a.castTime,telegraph:a.telegraph,effects:[...new Set(effects.map(e=>e.type))],
     custom,stages,field,reference:references[a.id as keyof typeof references],
     definition:`src/data/skill-axes/${a.id}.json`,sourceSpell:axis.source,

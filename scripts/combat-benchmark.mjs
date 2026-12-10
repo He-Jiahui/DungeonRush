@@ -41,6 +41,16 @@ try {
   if (!Number.isFinite(captureMs) || captureMs<1000) throw Error('Invalid sample duration');
   const report=await page.evaluate(async({dungeonId,captureMs,fixedFrames,skipPrograms,measurePasses})=>{
     const h=window.__viewHarness;
+    // Record the browser's presentation cadence before starting the encounter.
+    const idle=[];
+    let idleStart=await new Promise(requestAnimationFrame);
+    for(let i=0;i<120;i++){
+      const now=await new Promise(requestAnimationFrame);
+      if(i>=10)idle.push(now-idleStart);
+      idleStart=now;
+    }
+    idle.sort((a,b)=>a-b);
+    const idleRaf={frames:idle.length,p50:idle[Math.floor(idle.length*.5)],p95:idle[Math.floor(idle.length*.95)]};
     if(skipPrograms)h.view.fx.referenceCasts.programs.request=()=>Promise.resolve();
     const loadStart=performance.now();
     const options={dungeonId,quality:'high',seed:242,classKey:'mage',depth:1};
@@ -160,6 +170,8 @@ try {
     deltas.sort((a,b)=>a-b);cpu.sort((a,b)=>a-b);gpu.sort((a,b)=>a-b);
     overlapFrames.sort((a,b)=>a-b);
     return {adapter,dungeonId,room:room.id,party:h.session.world.party(true).length,frames:deltas.length,encounters,combatMs:elapsed,
+      idleRaf,intervalsAboveBudget:deltas.filter(ms=>ms>1000/60).length,
+      intervalsAboveOneAndAHalfRefreshes:deltas.filter(ms=>ms>1.5*idleRaf.p50).length,
       preparationWaitMs,preparedPrograms,fixedFrames,
       simultaneousUlts:{windowSeconds:1,frames:overlapFrames.length,p95:overlapFrames[Math.floor(overlapFrames.length*.95)]??null},
       loadMs, passMs, driverCalls, gpuSamples:gpu.length, gpuP95:gpu[Math.floor(gpu.length*.95)]??null,
