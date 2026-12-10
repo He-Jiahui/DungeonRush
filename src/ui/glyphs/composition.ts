@@ -36,6 +36,7 @@ function deliveryModifiers(def: AbilityDef) {
     if (s.stationaryStacks) visitStatus(s.stationaryStacks.status);
   }
   for (const effect of effects) {
+    if (effect.type === 'periodic' && effect.count > 1 && effect.interval > 0) overtime = true;
     if (effect.type === 'zone') {
       area ||= hasAreaPayload(effect);
       const hasTicks = effect.neutralDamage !== undefined ? effect.neutralDamage > 0 :

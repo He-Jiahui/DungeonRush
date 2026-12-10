@@ -5,6 +5,7 @@ export function effectPayloads(list: readonly EffectDef[], out: EffectDef[] = []
   for (const e of list) {
     out.push(e);
     if(scope==='all'){
+      if (e.type === 'periodic' && e.tick.type !== 'selfHot') effectPayloads([e.tick],out);
       if (e.type === 'partyZones') effectPayloads([e.zone],out);
       if (e.type === 'followers') effectPayloads([e.ifEmpty],out);
       if (e.type === 'selectParty' || e.type === 'chain') effectPayloads(e.effects,out);

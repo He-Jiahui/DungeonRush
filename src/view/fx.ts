@@ -168,6 +168,7 @@ export class FxSystem {
   private readonly nativeTimeline:ReferenceTimeline;
   private readonly releasedCasts=new Map<number,number>();
   private readonly pulseRecipients=new Map<number,{index:number;targets:Set<number>}>();
+  private pulseTick=-1;
   private focus = { x: 0, z: 0 };
   private hits = new Map<string, number>();
   private hitTick = -1;
@@ -419,6 +420,11 @@ export class FxSystem {
     if (!world) return;
     this.referenceCasts.handle(ev, world, this.playerId, this.d.settings());
     if(ev.castId!==undefined && ev.pulseIndex!==undefined) {
+      const tick=ev.simTick??world.tick;
+      if(tick!==this.pulseTick){
+        this.pulseRecipients.clear();
+        this.pulseTick=tick;
+      }
       const id=ev.type==='damage' && (ev.amount>0 || ev.absorbed>0) ? ev.targetId :
         ev.type==='heal' && ev.amount>0 ? ev.targetId : ev.type==='statusApplied' ? ev.id : undefined;
       if(id!==undefined){

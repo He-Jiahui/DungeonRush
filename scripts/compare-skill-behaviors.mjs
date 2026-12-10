@@ -24,6 +24,9 @@ const conditionalBehaviors=new Map([['mage.shatter','mage.hoarfrost'],['mage.hai
   ['hawk.drag','hawkreeve.talonstep'],['hawk.weave','hawkreeve.talonstep']]);
 for(const [behavior,spec] of conditionalBehaviors)migrations.set(behavior,spec);
 const threatBehaviors=new Set(['rog.shed','priest.pall']);
+const periodicBehaviors=new Map([['heal.threadPulse','healer.dawnmender'],['pal.ba.cleansePlate','paladin.bastion'],
+  ['ash.warm','ashbinder.slowburn'],['mage.sear','mage.emberquill'],['mask.moss','hollowmask.stonehide']]);
+for(const [behavior,spec] of periodicBehaviors)migrations.set(behavior,spec);
 const followers=new Map([['ash.sic','ashbinder.fiendleash'],['ash.feed','ashbinder.fiendleash'],['hawk.command','hawkreeve.skyleash']]);
 for(const [behavior,spec] of followers)migrations.set(behavior,spec);
 migrations.set('rog.shed','rogue.smokehand');
@@ -41,7 +44,7 @@ function run(m,id,spec,variant,behavior){
     const neighbors=variant===0?[]:variant===1?[[20,18],[24,18],[28,18],[32,18]]:[[13,18],[19,18],[16,23],[16,32]];
     for(const [x,z] of neighbors)world.spawnEnemy('mob.ember.thrall',{x,z}).brain=null;
   }
-  const caster=spec?party[0]:enemy, target=behavior==='heal.glint'?party[1]:spec?enemy:party[0];
+  const caster=spec?party[0]:enemy, target=behavior==='heal.glint'||behavior==='heal.threadPulse'?party[1]:spec?enemy:party[0];
   if(followers.has(behavior) && variant){
     // One active hound either belongs to the caster or to a different ally.
     const owner=variant===1?caster:party[1];
@@ -81,17 +84,48 @@ function run(m,id,spec,variant,behavior){
       if(variant===2)for(let i=0;i<122;i++)world.step(m.SIM_DT);
     }
   }
+  if(periodicBehaviors.has(behavior)){
+    caster.hp=variant===2?caster.stats.maxHp:1;
+    if(behavior==='heal.threadPulse')target.hp=variant===2?target.stats.maxHp:1;
+    if(behavior==='mask.moss' && variant)world.applyStatus(caster,'st.mask.rind',{srcId:caster.id,stacks:4,duration:12});
+    if(behavior==='mage.sear' && variant)world.applyStatus(caster,'st.mage.heat',{srcId:caster.id,stacks:4,duration:12});
+    if(behavior==='ash.warm')world.applyStatus(enemy,'st.ash.smoulder',{srcId:variant===2?party[1].id:caster.id,duration:12});
+  }
   world.drainEvents();
   const yaw=behavior==='boss.primer' && variant!==2 ? Math.atan2(target.pos.x-caster.pos.x,target.pos.z-caster.pos.z) : caster.yaw;
   assert.ok(world.tryUseAbility(caster,id,{point:target.pos,yaw,targetId:target.id}),id+' refused');
   const events=[];
-  for(let i=0;i<(id.startsWith('boss.')?600:240);i++){
+  const sourcePulses=[], settledTicks=[];
+  for(let i=0;i<(id.startsWith('boss.')||periodicBehaviors.has(behavior)?600:240);i++){
+    if(behavior==='heal.threadPulse' && variant===1){
+      if(i===90)world.teleport(target,{x:37,z:37});
+      if(i===210)world.teleport(target,{x:18,z:16});
+    }
+    if(behavior==='ash.warm' && variant===1 && i===90)world.removeStatus(enemy,'st.ash.smoulder');
+    if(behavior==='mask.moss' && variant===1 && i===90)world.removeStatus(caster,'st.mask.rind');
+    if(behavior==='mage.sear' && variant===1 && i===90)world.applyStatus(caster,'st.mage.heat',{srcId:caster.id,stacks:1});
+    if(behavior==='pal.ba.cleansePlate'){
+      if(variant!==2 && [60,180,300,420].includes(i))world.applyStatus(caster,'st.chilled',{srcId:enemy.id,duration:20});
+      if(variant===1 && i===151)world.dealDamage(enemy.id,caster,caster.shield,{raw:true,canCrit:false});
+    }
     world.step(m.SIM_DT);
     for(const e of world.drainEvents()){
+      if(m===current && periodicBehaviors.has(behavior) && e.abilityId===id){
+        if(e.type==='abilityPulse')sourcePulses.push([e.castId,e.index,e.simTick,e.simTime]);
+        if(e.type==='cleansed' || (e.type==='heal' && e.amount>0))settledTicks.push([e.castId,e.pulseIndex,e.simTick,e.simTime]);
+      }
       if(!['damage','heal','statusApplied','statusRemoved','abilityRelease','abilityEnd','interrupted','zoneSpawn','zoneArmed','zoneEnd'].includes(e.type))continue;
       const {castId,simTick,simTime,pulseIndex,primary,incomingYaw,contact,field,...outcome}=e;
       events.push([world.tick,outcome]);
     }
+  }
+  if(m===current && periodicBehaviors.has(behavior)){
+    assert.deepEqual(sourcePulses,settledTicks,`${id}: one source beat for every confirmed target outcome`);
+    for(const [castId,index,tick,time] of sourcePulses)assert.ok(castId && index>0 && tick>0 && time>0);
+    if(behavior==='heal.threadPulse' && variant===1)
+      assert.deepEqual(sourcePulses.map(p=>p[1]),[1,4,5,6,7],`${id}: leaving range skips beats and returning resumes the same cast`);
+    if(behavior==='pal.ba.cleansePlate' && variant===1)
+      assert.deepEqual(sourcePulses.map(p=>p[1]),[1],`${id}: depleting the shield stops later cleanses`);
   }
   const pets=followers.has(behavior)?world.zones.filter(z=>z.def.bound).map(z=>({
     ownerId:z.ownerId,abilityId:z.abilityId,kind:z.def.bound.fiend,prey:z.followId,life:z.timeLeft,
@@ -111,6 +145,12 @@ for(const a of old.allAbilities()){
     const args=[a.id,migrations.get(behavior.id),variant,behavior.id];
     const actual=run(current,...args);
     assert.deepEqual(actual,run(old,...args),`${a.id} variant ${variant}`);
+    if(periodicBehaviors.has(behavior.id)){
+      const ticks=actual.events.filter(([,e])=>behavior.id==='pal.ba.cleansePlate'?
+        e.type==='statusRemoved' && e.statusId==='st.chilled':e.type==='heal' && e.abilityId===a.id);
+      if(variant===2)assert.equal(ticks.length,0,`${a.id} should have no effective ticks`);
+      else assert.ok(ticks.length>0,`${a.id} needs an effective tick`);
+    }
     if(followers.has(behavior.id)){
       const own=actual.pets.filter(p=>p.ownerId===1);
       assert.equal(own.length,1);

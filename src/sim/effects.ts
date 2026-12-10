@@ -1,6 +1,6 @@
 import { getCustomEffect, getStatus, hasStatusDef } from '../core/registry';
 import { clamp, DEG, pointInShape, TAU, vdist, yawOf, yawTo } from '../core/math';
-import type { Affects, EffectCtx, EffectDef, Entity, ResolvedShape, School, Shape, Vec2 } from '../core/types';
+import type { Affects, CleanseEffect, EffectCtx, EffectDef, Entity, HealEffect, PeriodicEffect, ResolvedShape, School, Shape, Vec2 } from '../core/types';
 import { ST_TAUNTED, INTERRUPT_LOCKOUT } from './builtins';
 import { createProjectile, createZone } from './hazards';
 import { resolveShape } from './shapes';
@@ -124,6 +124,76 @@ export function finishTaunt(w:World, caster:Entity, victims:Set<Entity>):void {
   if(victims.size) w.gear.signal(caster,{kind:'onTaunt',stacks:victims.size,of:'action'});
 }
 
+function applyHeal(w:World, eff:HealEffect, ctx:EffectCtx):number {
+  const {caster}=ctx;
+  const hits=collect(w,ctx,eff.shape,eff.affects ?? 'allies');
+  let healed=0;
+  for(const target of hits.targets){
+    const amount=w.evalScaling(eff.amount,caster,target,'heal')*(ctx.amountMult ?? 1);
+    healed+=w.healInternal(caster,target,amount,{abilityId:ctx.abilityId,statusId:ctx.statusId,canCrit:true});
+  }
+  return healed;
+}
+
+function applyCleanse(w:World, eff:CleanseEffect, ctx:EffectCtx):number {
+  const caster=ctx.caster;
+  const kind=eff.kind??'debuff';
+  const hits = collect(w, ctx, eff.shape, eff.affects ?? (kind==='buff'?'enemies':'allies'));
+  const count = Math.max(1, Math.floor(eff.count ?? 1));
+  let totalRemoved=0;
+  for (const t of hits.targets) {
+    let removed = 0;
+    for (let i = t.statuses.length - 1; i >= 0 && removed < count; i--) {
+      const s = t.statuses[i];
+      const d = getStatus(s.id);
+      if (d.kind !== kind || !d.dispellable) continue;
+      if (!w.removeStatusInternal(t, s.id, false)) continue;
+      w.emit({ type:'cleansed', srcId:caster.id, targetId:t.id, abilityId:ctx.abilityId, statusId:s.id, pos:{...t.pos} });
+      if (w.tracksTally) w.emitTally({type:'cleanse', byId:caster.id, targetId:t.id, statusId:s.id});
+      removed++;
+    }
+    totalRemoved+=removed;
+    if(removed)w.gear.signal(caster,{kind:'x.onCleanse',target:t,stacks:removed,ability:ctx.abilityId});
+    if(kind==='buff'&&removed<count){const shields=w.rt(t).shields;shields.splice(0,count-removed);t.shield=shields.reduce((sum,s)=>sum+s.amount,0);}
+  }
+  return totalRemoved;
+}
+
+function tickEligible(w:World, ctx:EffectCtx, require:PeriodicEffect['require']):boolean {
+  const {caster,target}=ctx;
+  if(!caster.alive || !require)return caster.alive;
+  switch(require.kind){
+    case 'shielded': return caster.shield>0;
+    case 'linkedTarget': return !!target?.alive && w.getStatus(target,require.status)?.srcId===caster.id &&
+      vdist(caster.pos,target.pos)<=require.range;
+    case 'markedEnemy': return w.enemiesOf(caster).some(e=>e.statuses.some(s=>s.srcId===caster.id && require.statuses.includes(s.id)));
+  }
+}
+
+function schedulePeriodic(w:World, eff:PeriodicEffect, ctx:EffectCtx):void {
+  const {caster,abilityId}=ctx, {tick}=eff;
+  const bonus=tick.type==='selfHot'?tick.perStack:undefined;
+  const stacks=bonus?Math.max(bonus.minimum??0,w.getStatus(caster,bonus.status)?.stacks??0):0;
+  for(const id of eff.consume??[])w.removeStatus(caster,id);
+  for(let index=1;index<=eff.count;index++){
+    w.schedule(index*eff.interval,()=>{
+      if(!tickEligible(w,ctx,eff.require))return;
+      w.withCast(w.currentCast,()=>{
+        let settled:number;
+        if(tick.type==='selfHot'){
+          const fraction=tick.maxHpPct+stacks*(bonus?.maxHpPct??0);
+          settled=w.heal(caster.id,caster,caster.stats.maxHp*fraction,{abilityId,hot:true});
+        }else if(tick.type==='heal'){
+          settled=applyHeal(w,tick,ctx);
+        }else{
+          settled=applyCleanse(w,tick,ctx);
+        }
+        if(settled>0 && abilityId)w.emit({type:'abilityPulse',id:caster.id,abilityId,index,pos:{...caster.pos}});
+      },index);
+    });
+  }
+}
+
 function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, taunted: Set<Entity>): void {
   const caster = ctx.caster;
   const mult = ctx.amountMult ?? 1;
@@ -150,13 +220,8 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       }
       return;
     }
-    case 'heal': {
-      const hits = collect(w, ctx, eff.shape, eff.affects ?? 'allies');
-      for (const t of hits.targets) {
-        w.healInternal(caster, t, w.evalScaling(eff.amount,caster,t,'heal') * mult, { abilityId: ctx.abilityId, statusId: ctx.statusId, canCrit: true });
-      }
-      return;
-    }
+    case 'heal': applyHeal(w,eff,ctx);return;
+    case 'periodic': schedulePeriodic(w,eff,ctx);return;
     case 'shield': {
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'allies');
       for (const t of hits.targets) {
@@ -314,26 +379,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       caster.resource = clamp(caster.resource + eff.amount, 0, Math.max(0, caster.stats.maxResource));
       return;
     }
-    case 'cleanse': {
-      const kind=eff.kind??'debuff';
-      const hits = collect(w, ctx, eff.shape, eff.affects ?? (kind==='buff'?'enemies':'allies'));
-      const count = Math.max(1, Math.floor(eff.count ?? 1));
-      for (const t of hits.targets) {
-        let removed = 0;
-        for (let i = t.statuses.length - 1; i >= 0 && removed < count; i--) {
-          const s = t.statuses[i];
-          const d = getStatus(s.id);
-          if (d.kind !== kind || !d.dispellable) continue;
-          if (!w.removeStatusInternal(t, s.id, false)) continue;
-          w.emit({ type:'cleansed', srcId:caster.id, targetId:t.id, abilityId:ctx.abilityId, statusId:s.id, pos:{...t.pos} });
-          if (w.tracksTally) w.emitTally({type:'cleanse', byId:caster.id, targetId:t.id, statusId:s.id});
-          removed++;
-        }
-        if(removed)w.gear.signal(caster,{kind:'x.onCleanse',target:t,stacks:removed,ability:ctx.abilityId});
-        if(kind==='buff'&&removed<count){const shields=w.rt(t).shields;shields.splice(0,count-removed);t.shield=shields.reduce((sum,s)=>sum+s.amount,0);}
-      }
-      return;
-    }
+    case 'cleanse': applyCleanse(w,eff,ctx);return;
     case 'detonate': {
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'enemies');
       for (const t of hits.targets) {

@@ -1,5 +1,5 @@
 import type {AbilityDef, ClassDef, CustomEffectFn, EffectDef, SpecDef} from '../../core/types';
-import {when,delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
+import {when,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
 const heat='st.mage.heat', chill=status('st.chilled'), ignite=status('st.ignited');
 const root=status('st.mage.rimebound',target,1.5);
 const cone={kind:'cone',range:8,arcDeg:80} as const;
@@ -22,7 +22,6 @@ export const statuses=[
 ];
 export const customEffects:Record<string,CustomEffectFn>={
   'mage.spendHeat':(w,c)=>{if(w.getStatus(c.caster,heat)?.stacks===5){w.removeStatus(c.caster,heat);if(c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='mage.emberquill.set')w.applyStatus(c.caster,heat,{srcId:c.caster.id});}},
-  'mage.sear':delivers({pulses: {kind: 'heal', count: 3, interval: 1}}, (w,c)=>{const n=w.getStatus(c.caster,heat)?.stacks??0;w.removeStatus(c.caster,heat);w.removeStatus(c.caster,'st.mage.hotbrand');for(let i=1;i<=3;i++)w.schedule(i,()=>{if(c.caster.alive)w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*(.05+.01*n),{abilityId:c.abilityId,hot:true});});}),
   'mage.whiteout':(w,c)=>{const e=c.target;if(!e)return;const key=`whiteout:${c.caster.id}`;const last=Number(e.custom[key+'last']??-100);const ticks=w.time-last>.8?1:Number(e.custom[key]??0)+1;e.custom[key]=ticks;e.custom[key+'last']=w.time;if(ticks===3)w.applyStatus(e,'st.mage.frozen',{srcId:c.caster.id});},
   'mage.chillMelee':(w,c)=>{const t=c.target;if(t&&Math.hypot(t.pos.x-c.caster.pos.x,t.pos.z-c.caster.pos.z)<=4)w.applyEffects(c.caster,[chill],c);},
 };
@@ -68,7 +67,7 @@ export const skills: AbilityDef[] = [
   skill("eq.charline", "Charline", "Burn a strip of ground that Ignites enemies crossing it. Costs 20 Ink.",
     ["aoe_damage"], "direction", 16, 12, -20, [zone(line(16,2.5),'self',5,.5,[damage(14),ignite],{visual:'fire_pool'})], {school:'fire',castTime:.3}),
   skill("eq.sear", "Sear Shut", "Consume Heat to heal over time and remove a harmful effect.",
-    ["single_heal", "cleanse"], "none", 0, 25, 0, [script('mage.sear'),{type:'cleanse',shape:target,affects:'self',count:1}]),
+    ["single_heal", "cleanse"], "none", 0, 25, 0, [{type:'periodic',count:3,interval:1,consume:[heat,'st.mage.hotbrand'],tick:{type:'selfHot',maxHpPct:.05,perStack:{status:heat,maxHpPct:.01}}},{type:'cleanse',shape:target,affects:'self',count:1}]),
   skill("eq.blowback", "Blowback", "Interrupt and push enemies in a cone. Restores 10 Ink.",
     ["interrupt", "crowd_control", "aoe_damage"], "direction", 8, 12, 10, [interrupt(3,cone),damage(45,cone),{type:'displace',shape:cone,mode:'push',distance:3}], {school:'fire'}),
   skill("eq.kindle", "Kindle Script", "Build Heat and briefly increase haste.",

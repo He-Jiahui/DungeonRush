@@ -1,5 +1,5 @@
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
-import {when,splitHit,delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
+import {when,splitHit,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
 const skill=builder('heal','holy','✦','hallow');
 const ignite=status('st.ignited'), mark=status('st.marked');
 export const lumenStatuses=[
@@ -27,7 +27,7 @@ export const lumenSkills:AbilityDef[]=[
  skill('pw.refract','Refract','A ray splits across enemies, interrupting and marking them.',['interrupt','aoe_damage'],'enemy',20,9,10,[splitHit(3,6,[damage(45),interrupt(3),mark])]),
  skill('pw.ult','Cathedral of Glass','Raise fallen allies, shield the party and reduce incoming damage.',['revive','group_shield','group_damage_reduction'],'none',20,90,0,[{type:'revive',shape:circle(20),hpPct:.4},shield(220,10,circle(20)),status('st.heal.cathedral',circle(20))],{castTime:.6,tags:['ultimate']}),
  skill('pw.shell','Prism Shell','Shield yourself and heal when the shield ends.',['shield'],'none',0,8,0,[{type:'shield',affects:'self',shape:target,amount:{power:1.4},duration:3,onEnd:[heal(60)]}],dodge),
- skill('dm.thread','Lightthread','Weave a healing thread to an ally. Your darts mend them while linked.',['single_heal'],'ally',22,8,-15,[status('st.heal.thread'),script('heal.threadPulse')]),
+ skill('dm.thread','Lightthread','Weave a healing thread to an ally. Your darts mend them while linked.',['single_heal'],'ally',22,8,-15,[status('st.heal.thread'),{type:'periodic',count:8,interval:1,require:{kind:'linkedTarget',status:'st.heal.thread',range:22},tick:{type:'heal',shape:target,amount:{power:.25}}}]),
  skill('dm.bloom','Daybloom','Plant a seed that bursts into healing light.',['group_heal'],'ground',20,12,-20,[zone(circle(5),'aim',0,1,[heal(110)],{delay:1.5})]),
  skill('dm.glint','Second Glint','Heal an ally. The heal doubles on a severely wounded target.',['single_heal'],'ally',22,14,0,[when('target',{kind:'healthBelow',fraction:.3},[heal(180)],[heal(90)])]),
  skill('dm.clear','Clear Light','Cleanse and heal every nearby ally.',['cleanse','group_heal'],'none',12,16,-20,[cleanse(1,circle(12)),heal(40,circle(12))],{recovery:0.23}),
@@ -48,7 +48,6 @@ export const lumenEffects:Record<string,CustomEffectFn>={
  'heal.settingShield':(w,c)=>{const ally=lowest(w,c.caster.pos,15);if(ally)w.applyEffects(c.caster,[c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='healer.prismward.set'?shield(60,7):shield(40,5)],{...c,target:ally});},
  'heal.lamp':(w,c)=>{const ally=lowest(w,c.origin,12);if(ally)w.applyEffects(c.caster,[heal(45)],{...c,target:ally});},
  'heal.facet':(w,c)=>{if(!c.target)return;const h=c.caster.stats.power*1.5*c.caster.stats.healPower;const excess=h-(c.target.stats.maxHp-c.target.hp);w.heal(c.caster.id,c.target,c.caster.stats.power*1.5,{abilityId:c.abilityId});if(excess>0)w.addShield(c.target,Math.min(excess,c.caster.stats.power*.8),6,c.caster.id);},
- 'heal.threadPulse':delivers({pulses: {kind: 'heal', count: 8, interval: 1}}, (w,c)=>{const ally=c.target;if(!ally)return;for(let i=1;i<=8;i++)w.schedule(i,()=>{if(c.caster.alive&&ally.alive&&w.getStatus(ally,'st.heal.thread')?.srcId===c.caster.id&&Math.hypot(ally.pos.x-c.caster.pos.x,ally.pos.z-c.caster.pos.z)<=22)w.applyEffects(c.caster,[heal(25)],{...c,target:ally});});}),
 };
 export function lumenSpecs(c:ClassDef):SpecDef[]{const pool=(slug:string)=>lumenSkills.filter(a=>a.id.startsWith('heal.'+slug+'.')).slice(-5).map(a=>a.id);return [heritageWithFourth(c,pool('dm'),'heal.dm.clear'),
  specialization(c,1,'sunlancer','Sunlancer','Brand foes and pierce them with a charged lance.','dps',{maxHp:820,armor:.06,poise:90,moveSpeed:5.8,healPower:1,resourceRegen:5},{basic:'heal.sl.dart1',heavy:'heal.sl.zenith',ult:'heal.sl.ult',dodge:'heal.sl.flare'},pool('sl'),['heal.sl.brand','heal.sl.split','heal.sl.glare','heal.sl.glass']),

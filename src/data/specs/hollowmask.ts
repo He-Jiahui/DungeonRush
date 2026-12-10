@@ -27,7 +27,6 @@ export const statuses=[
 ];
 export const customEffects:Record<string,CustomEffectFn>={
  'mask.old':(w,c)=>{w.applyStatus(c.caster,rind,{stacks:5,duration:12,srcId:c.caster.id});w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*.3/1.3,{abilityId:c.abilityId});},
- 'mask.moss':delivers({pulses: {kind: 'heal', count: 4, interval: 1}}, (w,c)=>{const n=Math.max(1,w.getStatus(c.caster,rind)?.stacks??0);for(let t=1;t<=4;t++)w.schedule(t,()=>{if(c.caster.alive)w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*.01*n,{hot:true,abilityId:c.abilityId});});}),
  'mask.secondSeed':delivers({effects: [status(bloom)]}, (w,c)=>{const other=w.party().filter(e=>e.alive&&!w.hasStatus(e,bloom)&&Math.hypot(e.pos.x-c.caster.pos.x,e.pos.z-c.caster.pos.z)<=12).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id)[0];if(other)w.applyStatus(other,bloom,{srcId:c.caster.id});}),
  'mask.seed':delivers({effects: [status(bloom)]}, (w,c)=>{const n=c.caster.tags.includes('mask.twinSeeds')?2:1;const list=w.party().filter(e=>e.alive&&Math.hypot(e.pos.x-c.caster.pos.x,e.pos.z-c.caster.pos.z)<=12).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id);for(const ally of list.slice(0,n))w.applyStatus(ally,bloom,{srcId:c.caster.id});}),
  'mask.graft':(w,c)=>{if(c.target&&w.removeStatus(c.target,bloom))w.applyEffects(c.caster,[heal(60)],c);},
@@ -81,7 +80,7 @@ export const skills: AbilityDef[] = [
   skill("sh.stare", "Mask Stare", "Taunt the target, slow it and weaken its attacks. Restores 8 Resin.",
     ["taunt", "damage_reduction", "crowd_control"], "enemy", 20, 10, 8, [{type:'taunt',shape:target,duration:5},status('st.mask.stare')]),
   skill("sh.moss", "Mossmend", "Recover health over time based on your Rind. Costs 25 Resin.",
-    ["single_heal"], "none", 0, 18, -25, [script('mask.moss')]),
+    ["single_heal"], "none", 0, 18, -25, [{type:'periodic',count:4,interval:1,tick:{type:'selfHot',maxHpPct:0,perStack:{status:rind,maxHpPct:.01,minimum:1}}}]),
   skill("sh.thicket", "Thicket Ring", "Raise a thorn ring that slows enemies and protects allies. Costs 30 Resin.",
     ["crowd_control", "group_damage_reduction", "aoe_damage"], "none", 0, 20, -30, [zone(circle(6),'self',6,1,[damage(15),status('st.mask.snag')]),zone(circle(6),'self',6,1,[status('st.mask.briarward')],{affects:'allies'})]),
   skill("sh.rush", "Bog Rush", "Charge through enemies to gain Rind and detonate primers. Costs 15 Resin.",

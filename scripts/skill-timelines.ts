@@ -55,6 +55,9 @@ const rows = [...allAbilities(),...roomCasts].sort((a,b)=>a.id.localeCompare(b.i
     release: {cue:look.release, source:a.vfx?.release ? 'explicit' : field ? 'field' : 'template'},
     contact: {cue:look.impact, source:a.vfx?.impact ? 'explicit' : 'template'},
     pulse: a.channel ? {cue:'abilityPulse',interval:a.channel.interval,duration:a.channel.duration} : null,
+    periodic: effects.filter(e=>e.type==='periodic').map(e=>({
+      cue:'abilityPulse', count:e.count, interval:e.interval, require:e.require, outcome:e.tick.type,
+    })),
     recovery:a.recovery,
   };
   const missing:string[] = [];

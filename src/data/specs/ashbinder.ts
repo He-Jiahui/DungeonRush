@@ -21,7 +21,6 @@ export const customEffects:Record<string,CustomEffectFn>={
  'ash.stoke':delivers({effects: [applySmoulder(2)]}, (w,c)=>{const t=c.target;if(!t)return;const n=w.getStatus(t,smoulder)?.stacks??0;if(!n)return;w.applyEffects(c.caster,[damage(20*n)],c);for(const e of w.enemiesOf(c.caster))if(e!==t&&Math.hypot(e.pos.x-t.pos.x,e.pos.z-t.pos.z)<=5)w.applyStatus(e,smoulder,{stacks:2,srcId:c.caster.id});}),
  'ash.flare':(w,c)=>{const t=c.target;if(!t)return;const n=w.getStatus(t,smoulder)?.stacks??0;w.removeStatus(t,smoulder);w.applyEffects(c.caster,[damage(30*n),damage(15*n,circle(4,'target')),ignition(90)],c);},
  'ash.wardenBite':(w,c,p)=>{if(c.target&&Math.hypot(c.target.pos.x-c.caster.pos.x,c.target.pos.z-c.caster.pos.z)<=4)w.applyEffects(c.caster,[damage(Number(p.powerPercent))],c);},
- 'ash.warm':delivers({pulses: {kind: 'heal', count: 8, interval: 1}}, (w,c)=>{for(let tick=1;tick<=8;tick++)w.schedule(tick,()=>{if(c.caster.alive&&w.enemiesOf(c.caster).some(e=>e.statuses.some(s=>s.srcId===c.caster.id&&(s.id===smoulder||s.id==='st.ignited'))))w.heal(c.caster.id,c.caster,c.caster.stats.maxHp*.02,{hot:true,abilityId:c.abilityId});});}),
 };
 // Skill catalogue
 const build = builder('ash', 'fire', '♨', 'cinder_cast');
@@ -71,7 +70,7 @@ export const skills: AbilityDef[] = [
   skill("sb.throat", "Throatful of Ash", "Interrupt and silence the target and add Smoulder. Restores 10 Kindling.",
     ["interrupt", "silence"], "enemy", 22, 12, 10, [interrupt(4),status('st.ash.throat'),applySmoulder(1)]),
   skill("sb.warm", "Warm Hands", "Heal while an enemy carries your Smoulder or Ignite.",
-    ["single_heal"], "none", 0, 18, 0, [script('ash.warm')]),
+    ["single_heal"], "none", 0, 18, 0, [{type:'periodic',count:8,interval:1,require:{kind:'markedEnemy',statuses:[smoulder,'st.ignited']},tick:{type:'selfHot',maxHpPct:.02}}]),
   skill("sb.flare", "Flare Up", "Consume Smoulder in a burst and detonate Ignite. Costs 20 Kindling.",
     ["aoe_damage"], "enemy", 24, 10, -20, [script('ash.flare')]),
   skill("kb.slug", "Slag Slug", "Strike instantly and Ignite the target. Costs 20 Kindling.",

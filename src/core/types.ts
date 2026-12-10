@@ -393,10 +393,24 @@ export interface PartyZonesEffect extends EffectBase {
   scatter: number;
   zone: ZoneEffect;
 }
+/** Independent ticks after release. A stack bonus is captured once; eligibility is checked at each tick. */
+export interface PeriodicEffect extends EffectBase {
+  type: 'periodic';
+  interval: number;
+  count: number;
+  require?: {kind:'shielded'} | {kind:'linkedTarget';status:string;range:number} |
+    {kind:'markedEnemy';statuses:readonly string[]};
+  tick: HealEffect | CleanseEffect | {
+    type:'selfHot';
+    maxHpPct:number;
+    perStack?:{status:string;maxHpPct:number;minimum?:number};
+  };
+  consume?: readonly string[];
+}
 export type EffectDef =
   | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect;
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect;
 
 /** context an effect list runs in */
 export interface EffectCtx {
