@@ -17,6 +17,7 @@ export class SpellBackdrop {
     new THREE.Float32BufferAttribute([-1,-1,0, 3,-1,0, -1,3,0], 3));
   private readonly quad = new THREE.Mesh(this.geometry,this.material);
   private readonly scene = new THREE.Scene();
+  get shaderSample() { return this.quad; }
 
   capture(renderer: THREE.WebGLRenderer) {
     const gl = renderer.getContext() as WebGL2RenderingContext;

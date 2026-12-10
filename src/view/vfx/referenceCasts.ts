@@ -65,6 +65,7 @@ export class ReferenceCasts {
   private frame = -1;
   private restored?:WorldView['restoredCasts'];
   private playerId = 0;
+  shaderSamples() { return [this.surface, this.backdrop.shaderSample]; }
   constructor(private parent:THREE.Object3D, private ground:GroundFn, private clarity:ClarityGovernor,
     private viewCamera?:THREE.PerspectiveCamera) {
     this.surface.geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0,0,0,0,0,0],3));

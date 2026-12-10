@@ -35,6 +35,19 @@ export class ReferenceTimeline {
     this.bursts=new BurstSystem(parent);
     this.decals=new DecalSystem(parent);
   }
+  shaderSamples():THREE.Object3D[] {
+    const samples:THREE.Object3D[] = [];
+    for (const pool of [this.bursts, this.decals]) {
+      const release = pool.prewarm();
+      try {
+        for (const mesh of pool.group.children) {
+          mesh.layers.set(0); // DR draws timeline bursts and residue on the HDR world pass.
+          samples.push(mesh);
+        }
+      } finally { release(); }
+    }
+    return samples;
+  }
   private burst(phase:Phase,x:number,y:number,z:number,mode:number,color:number,from:number,to:number,life:number,gain:number,squash=1){
     if (phase !== 'windup' && phase !== 'travel') {
       from *= .65;

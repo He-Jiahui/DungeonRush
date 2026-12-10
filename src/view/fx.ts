@@ -2741,7 +2741,10 @@ export class FxSystem {
   /** One actual mesh per detached pool is sufficient because all its slots share a shader. */
   shaderSamples(): THREE.Object3D[] {
     const pools = [this.arcs, this.beams, this.shells, this.pillars, this.charges, this.impacts];
-    const samples: THREE.Object3D[] = [...pools.map(pool => pool.meshes[0]), ...this.cfx.shaderSamples(), this.d.decals.shaderSample];
+    const samples: THREE.Object3D[] = [
+      ...pools.map(pool => pool.meshes[0]), ...this.cfx.shaderSamples(), this.d.decals.shaderSample,
+      ...this.nativeTimeline.shaderSamples(), ...this.referenceCasts.shaderSamples(),
+    ];
     const projectile = this.projFree.at(-1);
     if (projectile) samples.push(projectile.group);
     return samples;
