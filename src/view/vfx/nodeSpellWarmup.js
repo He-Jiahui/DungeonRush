@@ -69,7 +69,11 @@ export class NodeSpellWarmup {
           while (stage.elapsed+1e-6 < time) stage.advance(Math.min(1/60,time-stage.elapsed),stage.elapsed);
           const emitters = stage.lights.lights.map(({light})=>light).filter(light=>light.visible);
           for (const light of emitters) light.visible=false;
-          root.traverse(o=>{o.frustumCulled=false;});
+          root.traverse(o=>{
+            o.frustumCulled=false;
+            // The native spell pass tests the world depth and keeps it read-only.
+            if(native)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)m.depthWrite=false;
+          });
           scene.updateMatrixWorld(true);
           try {
             const previous=renderer.getRenderTarget();
@@ -93,7 +97,7 @@ export class NodeSpellWarmup {
             liveScene.add(root);
             host.setRenderTarget(scratch);
             host.clear();
-            if(native)this.pass.drawStages(host,camera,[stage],source.nodeRenderer?undefined:native);
+            if(native)this.pass.drawStages(host,camera,[stage],native);
             else this.pass.render(host,camera,[stage],{...hostRasterSnapshot(host.getContext()),target:scratch,face:0,level:0});
           } finally {
             for(const o of hidden)o.visible=true;

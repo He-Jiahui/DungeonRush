@@ -155,7 +155,7 @@ export class ReferenceCasts {
         for(const mat of Array.isArray(m)?m:[m])if(mat?.depthWrite){writes.add(mat);mat.depthWrite=false;}
       });
       try {
-        pass.drawStages(frame.renderer,camera,stages,pass===this.glsl?frame:undefined);
+        pass.drawStages(frame.renderer,camera,stages,frame);
       } finally {
         for(const mat of writes)mat.depthWrite=true;
         for(const stage of stages)stage.root.visible=false;
@@ -303,7 +303,7 @@ export class ReferenceCasts {
       layer,elapsed:age, stopped:false, released, placement:source.placement, duration:layer?.duration??(released?referenceLifetime(ev.abilityId):ev.castTime)};
     this.parent.add(group);
     this.casts.add(cast);
-    if (!this.surface.parent) this.parent.add(this.surface);
+    if (!this.native && !this.surface.parent) this.parent.add(this.surface);
     if (typeof document === 'undefined') return;
     void loadSourceSpell(source.family,source.key).then(async lib => {
       // The base cast and warning are already live. Add the HD stage once its

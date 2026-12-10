@@ -66,6 +66,18 @@ export class NativeFrame {
     this.owned.add(material);
   }
 
+  async prepareSpellPasses() {
+    const r=this.renderer,previous=r.getRenderTarget();
+    try {
+      this.initTarget(this.before);
+      this.initTarget(this.after);
+      r.setRenderTarget(this.worldTarget);
+      await r.compileAsync(this.composite,this.composite.camera);
+      r.setRenderTarget(this.packedDepth);
+      await r.compileAsync(this.pack,this.pack.camera);
+    } finally {r.setRenderTarget(previous);}
+  }
+
   bind(strength: number) {
     this.unbind();
     const color = texture(this.world.texture);
@@ -186,7 +198,13 @@ export class NativeFrame {
   }
   private resizeTarget(target:RenderTarget) {
     this.renderer.getDrawingBufferSize(this.size);
+    if(target.width===this.size.x && target.height===this.size.y)return;
     target.setSize(this.size.x,this.size.y);
+    if(target===this.before || target===this.after)this.initTarget(target);
+  }
+  private initTarget(target:RenderTarget) {
+    // Register copy-only attachments with the r185 backend so resize releases the old GPU allocation.
+    (this.renderer as WebGPURenderer & {initRenderTarget(target:RenderTarget):void}).initRenderTarget(target);
   }
   spellDepth() {
     if(!this.depthReady){
@@ -333,7 +351,9 @@ export async function openNativeFrame(canvas: HTMLCanvasElement) {
     if (!('isWebGPUBackend' in renderer.backend)) throw new Error('Native WebGPU backend unavailable');
     renderer.setClearColor(new Color(0x050507),1);
     canvas.dataset.renderer = 'webgpu';
-    return new NativeFrame(renderer,device);
+    const frame=new NativeFrame(renderer,device);
+    await frame.prepareSpellPasses();
+    return frame;
   } catch(error) {
     device.destroy();
     throw error;

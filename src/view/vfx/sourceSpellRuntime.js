@@ -159,6 +159,7 @@ export class SourceSpell {
 export class SourceNodePass {
   constructor(nodes=true) {
     this.nodes = nodes;
+    this.spellFrame = 0;
     this.scene = new THREE.Scene();
     this.viewport = new THREE.Vector4();
     this.scissor = new THREE.Vector4();
@@ -268,6 +269,8 @@ export class SourceNodePass {
     }
   }
   drawStages(renderer,camera,stages,nativeFrame) {
+    const sharedFrame=nativeFrame && this.nodes ? renderer._nodes.nodeFrame : null;
+    const hostFrame=sharedFrame && [sharedFrame.frameId,sharedFrame.time,sharedFrame.deltaTime,renderer.info.frame];
     try {
       this.lights.collect(stages,camera);
       const slots=this.lights.slots;
@@ -288,17 +291,21 @@ export class SourceNodePass {
           // The host drives this subpass. Update FRAME-frequency lighting for the instant
           // and coordinate system being drawn, including after a LAN replay seek.
           const frame=renderer._nodes.nodeFrame;
-          frame.update();
+          // The enclosing scene pass and temporal post effects use the host frame ID.
+          // Give each spell its own lighting update without advancing the town's clock.
+          if(sharedFrame)frame.frameId=--this.spellFrame;
+          else frame.update();
           frame.time=stage.source.lib.frame.uTime.value;
           frame.deltaTime=stage.source.lib.frame.uDelta.value;
           renderer.info.frame=frame.frameId;
         }
         stage.manager.preRender?.(renderer,stage.camera,stage.camera);
-        if(nativeFrame)nativeFrame.drawSource(this.scene,stage.camera);
+        if(nativeFrame && !this.nodes)nativeFrame.drawSource(this.scene,stage.camera);
         else renderer.render(this.scene,stage.camera);
         stage.root.visible=false;
       }
     } finally {
+      if(sharedFrame)[sharedFrame.frameId,sharedFrame.time,sharedFrame.deltaTime,renderer.info.frame]=hostFrame;
       for(const stage of stages){
         stage.root.visible=true;
         stage.root.matrix.copy(stage.placement);stage.root.matrixWorldNeedsUpdate=true;
