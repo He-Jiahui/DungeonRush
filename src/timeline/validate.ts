@@ -1,0 +1,97 @@
+﻿import schema from './axis-schema.json';
+import { axes, type SkillAxis } from './axis';
+import { motionAssets, parts, spells } from './assets';
+type Node =
+  | string
+  | {
+      value?: unknown;
+      union?: number[];
+      all?: number[];
+      items?: number;
+      tuple?: number[];
+      props?: Record<string, number>;
+      required?: string[];
+    };
+const nodes = schema as Node[];
+function matches(id: number, v: unknown): boolean {
+  const n = nodes[id];
+  if (typeof n === 'string') return typeof v === n && (n !== 'number' || Number.isFinite(v));
+  if ('value' in n) return v === n.value;
+  if (n.union) return n.union.some((i) => matches(i, v));
+  if (n.all) return n.all.every((i) => matches(i, v));
+  if (n.items !== undefined) return Array.isArray(v) && v.every((x) => matches(n.items!, x));
+  if (n.tuple)
+    return Array.isArray(v) && v.length === n.tuple.length && n.tuple.every((i, j) => matches(i, v[j]));
+  if (!n.props || !v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const obj = v as Record<string, unknown>;
+  return (
+    n.required!.every((k) => Object.hasOwn(obj, k)) &&
+    Object.entries(n.props).every(([k, i]) => obj[k] === undefined || matches(i, obj[k]))
+  );
+}
+export function validateAxis(raw: unknown): asserts raw is SkillAxis {
+  const a = raw as SkillAxis;
+  if (!a || !axes.has(a.id) || a.version !== 1) throw Error('技能 ID 或文件版本无效');
+  if (!matches(0, a)) {
+    const root = nodes[0] as { props: Record<string, number> };
+    for (const [k, i] of Object.entries(root.props)) {
+      const v = (a as unknown as Record<string, unknown>)[k];
+      if (v === undefined || matches(i, v)) continue;
+      if (Array.isArray(v)) {
+        const arr = nodes[i] as { items?: number };
+        if (arr.items !== undefined) {
+          const idx = v.findIndex((x) => !matches(arr.items!, x));
+          throw Error(`${k} 第 ${idx + 1} 项字段或类型错误`);
+        }
+      }
+      throw Error(`${k} 字段或类型错误`);
+    }
+    throw Error('缺少必要字段');
+  }
+  if (a.windup < 0 || a.recovery < 0 || (a.channel && (a.channel.interval <= 0 || a.channel.duration <= 0)))
+    throw Error('前后摇或引导间隔无效');
+  if (a.source && !spells.has(a.source.family + '/' + a.source.key)) throw Error('完整法术素材不存在');
+  if (
+    a.motion &&
+    (a.motion.contact < 0 ||
+      a.motion.contact >= 1 ||
+      [a.motion.link, a.motion.dodge].some((v) => v < 0 || v > a.recovery * 60 + 1e-6) ||
+      a.motion.buffer < 0)
+  )
+    throw Error('?????????????????');
+  const keys = new Set<string>();
+  for (const v of [...a.events, ...a.clips]) {
+    if (!v.key || keys.has(v.key) || v.at < 0) throw Error(`片段 ${v.key} 的标识或时间无效`);
+    keys.add(v.key);
+  }
+  for (const k of a.events) {
+    const max =
+      k.phase === 'windup'
+        ? a.windup
+        : k.phase === 'recovery'
+          ? a.recovery
+          : k.phase === 'channel'
+            ? (a.channel?.duration ?? 0)
+            : k.phase === 'pulse'
+              ? 0
+              : a.recovery + (a.channel?.duration ?? 0);
+    if (k.at > max + 1e-8 || (['channel', 'pulse'].includes(k.phase) && !a.channel))
+      throw Error(`${k.key} 超出对应阶段，请延长该阶段或移动关键帧`);
+    const e = k.effect;
+    if (e.type === 'projectile' && (e.speed <= 0 || e.range <= 0 || e.radius <= 0))
+      throw Error(`${k.key} 的弹体速度、射程和半径须大于零`);
+  }
+  for (const c of a.clips) {
+    if (
+      c.kind === 'motion'
+        ? !Object.hasOwn(motionAssets, c.asset)
+        : !(Object.hasOwn(parts, c.asset) || spells.has(c.asset))
+    )
+      throw Error(`${c.key} 素材不存在`);
+    if (c.duration <= 0 || c.speed <= 0 || c.scale <= 0 || c.trim < 0 || c.blend < 0)
+      throw Error(`${c.key} 播放参数无效`);
+    if (c.kind === 'motion' && !['start', 'release'].includes(c.trigger))
+      throw Error(`${c.key} 动作需要绑定起手或释放`);
+    if (c.event && !a.events.some((k) => k.key === c.event)) throw Error(`${c.key} 找不到来源事件 ${c.event}`);
+  }
+}

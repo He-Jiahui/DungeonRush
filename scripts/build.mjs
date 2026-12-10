@@ -30,11 +30,11 @@ await writeHdIndex(out);
 await mkdir(out + '/assets/icons', { recursive: true });
 await Promise.all(iconFiles.map(file => cp(file, out + '/' + file)));
 const result = await build({
-  entryPoints: ['src/main.ts'],
+  entryPoints: { main: 'src/main.ts', 'skill-timeline': 'src/timeline/editor.ts' },
   bundle: true,
   format: 'esm',
   target: 'es2022',
-  outfile: out + '/build/main.js',
+  outdir: out + '/build',
   define: { DUNGEONRUSH_REFERENCE_GALLERY: 'false', DUNGEONRUSH_PAGES: String(pages), ...(pages ? {} : await lanDefines()) },
   minify: true,
   // An eliminated network module must not be recoverable from a downloadable Pages source map.

@@ -40,3 +40,17 @@ test('a reconnect only restores the visible release, even for a long-lived effec
   assert.equal(history.at(world.time + .2)[0]?.age,.2);
   assert.deepEqual(history.at(world.time + .33),[]);
 });
+
+test('a reconnect restores a bound contact layer at its elapsed age without applying damage again', async()=>{
+  const {axes}=await import('../../src/timeline/axis');
+  const s=createSession({role:'tank',dungeonId:'dg.emberfall',depth:1,seed:242,partyMode:'solo'},newProfile());
+  const id=s.player.id,abilityId='tank.slam',axis=axes.get(abilityId)!;
+  axes.set(abilityId,{...axis,clips:[{key:'contact-light',kind:'fx',asset:'burst',trigger:'hit',event:'second',anchor:'target',at:0,duration:.75,scale:1,speed:1,yaw:0,offset:[0,0,0],trim:0,blend:0}]});
+  try{
+    const w=s.world;castHistory(w);
+    w.emit({type:'damage',srcId:id,targetId:id,amount:1,crit:false,absorbed:0,school:'physical',pos:{...s.player.pos},feel:'small',killed:false,abilityId,castId:44,timelineKey:'second'});
+    for(let i=0;i<12;i++)s.step();
+    const peer=new NetSession(s.options,id,wireLayout(w.layout));peer.apply(parse(stringify(new Writer(false).snap(s,[]))));
+    const layer=peer.world.restoredCasts?.find(c=>c.clipKey==='contact-light');assert.ok(layer);assert.ok(Math.abs(layer.age-.2)<1e-7);assert.equal(layer.event.timelineKey,'second');assert.deepEqual(peer.drain(),[]);
+  }finally{axes.set(abilityId,axis);}
+});

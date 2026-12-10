@@ -8,14 +8,14 @@ await mkdir('public/assets/icons', { recursive: true });
 await Promise.all(iconFiles.map(file => cp(file, 'public/' + file)));
 const port = Number(process.env.PORT || 5173);
 const ctx = await context({
-  entryPoints: ['src/main.ts'],
+  entryPoints: { main: 'src/main.ts', 'skill-timeline': 'src/timeline/editor.ts' },
   plugins: [{ name: 'hd-index', setup(build) { build.onStart(() => writeHdIndex('public')); } }],
   bundle: true,
   define:{DUNGEONRUSH_PAGES:"false"},
 
   format: 'esm',
   target: 'es2022',
-  outfile: 'public/build/main.js',
+  outdir: 'public/build',
   sourcemap: true,
   logLevel: 'info',
 });

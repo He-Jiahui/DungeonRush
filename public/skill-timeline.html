@@ -1,0 +1,82 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>技能时间轴 · DungeonRush</title>
+    <link rel="stylesheet" href="./skill-timeline.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">DungeonRush</div>
+      <h1>技能时间轴</h1>
+      <output id="status" role="status">加载技能库…</output><button id="import">导入 JSON</button
+      ><button id="export">导出 JSON</button><button id="save" class="primary">保存到项目</button
+      ><input id="file" type="file" accept=".json" hidden />
+    </header>
+    <main>
+      <aside class="library">
+        <h2>技能库</h2>
+        <input id="find" type="search" placeholder="搜索技能名或 ID" aria-label="搜索技能" /><select
+          id="group"
+          aria-label="技能分类"
+        ></select
+        ><select id="skills" size="7" aria-label="技能列表"></select>
+        <h2>素材库</h2>
+        <select id="kind" aria-label="素材类型">
+          <option value="fx">特效</option>
+          <option value="motion">角色动作</option>
+          <option value="battle">战斗效果</option></select
+        ><input id="searchAsset" type="search" placeholder="筛选素材" aria-label="筛选素材" />
+        <div id="assets"></div>
+        <div class="buttons"><button id="solo">试播</button><button id="add">＋ 加入时间轴</button></div>
+      </aside>
+      <section class="stage">
+        <div class="heading">
+          <div>
+            <small id="skillId"></small>
+            <h2 id="name">预览</h2>
+          </div>
+          <select id="scenario" aria-label="预览场景">
+            <option value="hit">命中</option>
+            <option value="miss">打空</option>
+            <option value="interrupt">打断</option>
+          </select>
+        </div>
+        <div class="screen"><canvas></canvas></div>
+        <div class="options">
+          <label>距离 <input id="distance" type="number" min="0.5" max="50" step="0.5" value="2.3" /> m</label
+          ><label><input id="shapes" type="checkbox" checked /> 判定范围</label
+          ><select id="quality" aria-label="画质">
+            <option value="low">低画质</option>
+            <option value="medium">中画质</option>
+            <option value="high">高画质</option>
+          </select>
+        </div>
+        <div id="log" aria-label="实际战斗事件"></div>
+      </section>
+      <aside class="inspector">
+        <h2>片段属性</h2>
+        <div id="fields"></div>
+      </aside>
+      <section class="timeline">
+        <div class="transport">
+          <h2>编排</h2>
+          <button id="prev" aria-label="上一帧">◀│</button><button id="play" class="primary">播放</button
+          ><button id="next" aria-label="下一帧">│▶</button><output id="time">0 F</output
+          ><select id="speed" aria-label="播放速度">
+            <option value="0.25">¼ 倍</option>
+            <option value="0.5">½ 倍</option>
+            <option value="1" selected>1 倍</option></select
+          ><label><input id="loop" type="checkbox" /> 循环</label>
+          <div class="spacer"></div>
+          <button id="undo">撤销</button><button id="redo">重做</button><button id="copy">复制片段</button
+          ><button id="del">删除片段</button>
+        </div>
+        <input id="scrub" type="range" min="0" value="0" aria-label="时间游标" />
+        <div id="lanes"></div>
+      </section>
+    </main>
+    <script type="module" src="./build/skill-timeline.js"></script>
+  </body>
+</html>

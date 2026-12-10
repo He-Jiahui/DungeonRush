@@ -1,0 +1,814 @@
+import { anchors, axes, clipTime, eventTime, type SkillAxis, type AxisClip, type BattleKey } from './axis';
+import { motionAssets, parts, spells, compatibleMotion } from './assets';
+import { validateAxis } from './validate';
+import { category, definition, modelFor, Preview, type Scenario } from './preview';
+import { abilityName } from '../ui/content';
+import { CLIPS } from '../view/anim';
+import { CORE_CASTS, CLASS_CASTS, CORE_RELEASES, CLASS_RELEASES } from '../view/presets';
+import { enemyLooks } from '../art/actorModels';
+import { allEnemies } from '../core/registry';
+import type { EffectDef, Settings } from '../core/types';
+const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const input = (id: string) => el<HTMLInputElement>(id),
+  select = (id: string) => el<HTMLSelectElement>(id);
+const baseline = new Map([...axes].map(([id, a]) => [id, structuredClone(a)]));
+const drafts = new Map<string, SkillAxis>();
+const phases = { windup: '前摇', release: '释放', channel: '引导', pulse: '每次脉冲', recovery: '后摇' };
+const triggers = { start: '起手', release: '释放', hit: '实际命中', pulse: '实际脉冲', projectile: '弹体生成' };
+const sockets = {
+  caster: '施法者',
+  weapon: '武器',
+  handR: '右手',
+  handL: '左手',
+  target: '目标',
+  ground: '瞄准地面',
+  projectile: '弹体',
+};
+const effects = { damage: '伤害', heal: '治疗', projectile: '发射物' };
+const snap = (s: number) => Math.max(0, Math.round(s * 60) / 60);
+const pretty = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
+let axis = structuredClone(axes.get('tank.slam')!),
+  selected = 'timing',
+  asset = 'slash',
+  frame = 0,
+  playing = false,
+  acc = 0,
+  last = 0;
+let undo: SkillAxis[] = [],
+  redo: SkillAxis[] = [],
+  preview: Preview | undefined,
+  previewAxis = axis;
+function status(s: string, error = false) {
+  const o = el('status');
+  o.textContent = s;
+  o.classList.toggle('error', error);
+}
+function opts(s: HTMLSelectElement, entries: [string, string][], value?: string) {
+  s.replaceChildren(...entries.map(([id, name]) => new Option(name, id)));
+  if (value !== undefined) s.value = value;
+}
+const entries = (v: readonly string[]): [string, string][] => v.map((x) => [x, x]);
+function report(e: unknown) {
+  status(e instanceof Error ? e.message : String(e), true);
+}
+function skillList() {
+  const q = input('find').value.toLowerCase(),
+    g = select('group').value;
+  opts(
+    select('skills'),
+    [...baseline.keys()]
+      .filter(
+        (id) => (!g || category(id) === g) && `${id} ${abilityName(definition(id))}`.toLowerCase().includes(q),
+      )
+      .map((id) => [id, `${abilityName(definition(id))} · ${id}`]),
+    axis.id,
+  );
+}
+function changeSkill(id: string) {
+  axis = structuredClone(drafts.get(id) ?? baseline.get(id)!);
+  selected = 'timing';
+  undo = [];
+  redo = [];
+  frame = 0;
+  load();
+  render();
+  status(drafts.has(id) ? '已恢复草稿' : '已载入');
+}
+let reloadTimer = 0;
+function load() {
+  stop();
+  previewAxis = axis;
+  preview?.load(axis);
+  clearTimeout(reloadTimer);
+  reloadTimer = window.setTimeout(() => {
+    if (previewAxis === axis && !playing) seek(frame);
+  }, 180);
+}
+function edit(fn: (a: SkillAxis) => void) {
+  const next = structuredClone(axis);
+  fn(next);
+  if (next.motion) {
+    if (next.recovery !== axis.recovery) {
+      next.motion.link = Math.min(next.motion.link, Math.round(next.recovery * 60));
+      next.motion.dodge = Math.min(next.motion.dodge, Math.round(next.recovery * 60));
+    }
+    next.motion.windup = next.windup * 60;
+    next.motion.recover = next.recovery * 60;
+  }
+  undo.push(axis);
+  if (undo.length > 60) undo.shift();
+  redo = [];
+  axis = next;
+  drafts.set(axis.id, axis);
+  load();
+  render();
+  status('草稿已修改');
+}
+function history(from: SkillAxis[], to: SkillAxis[]) {
+  const a = from.pop();
+  if (a) {
+    to.push(axis);
+    axis = a;
+    drafts.set(a.id, a);
+    load();
+    render();
+    status('草稿已修改');
+  }
+}
+function endTime() {
+  const current = previewAxis;
+  return Math.max(
+    1.2,
+    current.windup + current.recovery + (current.channel?.duration ?? 0) + 0.5,
+    ...current.clips.map((c) => clipTime(current, c) + c.duration + 0.2),
+  );
+}
+function stop() {
+  playing = false;
+  el('play').textContent = '播放';
+}
+function currentPreview() {
+  if (!preview) {
+    preview = new Preview(document.querySelector('canvas')!);
+    preview.load(previewAxis);
+  }
+  preview.scenario = select('scenario').value as Scenario;
+  preview.distance = Number(input('distance').value);
+  preview.quality = select('quality').value as Settings['quality'];
+  preview.shape = input('shapes').checked;
+  preview.selectedEvent = selected;
+  return preview;
+}
+function seek(n: number) {
+  try {
+    validateAxis(previewAxis);
+    frame = Math.max(0, Math.min(Math.round(n), Math.ceil(endTime() * 60)));
+    currentPreview().seek(frame);
+    clock();
+  } catch (e) {
+    stop();
+    report(e);
+  }
+}
+function play() {
+  if (playing) {
+    stop();
+    return;
+  }
+  if (frame >= Math.ceil(endTime() * 60)) frame = 0;
+  seek(frame);
+  if (el('status').classList.contains('error')) return;
+  playing = true;
+  acc = 0;
+  last = performance.now();
+  el('play').textContent = '暂停';
+  requestAnimationFrame(tick);
+}
+function tick(now: number) {
+  if (!playing) return;
+  acc += Math.min(0.1, (now - last) / 1000) * 60 * Number(select('speed').value);
+  last = now;
+  if (acc >= 1) {
+    const steps = Math.floor(acc);
+    acc -= steps;
+    seek(frame + steps);
+    if (frame >= Math.ceil(endTime() * 60)) {
+      if (input('loop').checked) seek(0);
+      else stop();
+    }
+  }
+  if (playing) requestAnimationFrame(tick);
+}
+function clock() {
+  el('time').textContent = `${frame} F · ${(frame / 60).toFixed(3)} s`;
+  input('scrub').value = String(frame);
+  el('lanes').style.setProperty('--playhead', `${(frame / (endTime() * 60)) * 100}%`);
+  el('log').textContent =
+    preview?.events
+      .slice(-9)
+      .map((e) => `${e.frame}F ${e.type}${e.key ? ' · ' + e.key : ''}`)
+      .join('　') ?? '';
+}
+function assets() {
+  const kind = select('kind').value,
+    query = input('searchAsset').value.toLowerCase();
+  let items: [string, string][];
+  if (kind === 'fx') items = [...Object.entries(parts), ...entries([...spells.keys()])];
+  else if (kind === 'battle') items = Object.entries(effects);
+  else {
+    const visual = modelFor(axis.id);
+    const enemy = allEnemies().find((e) => e.abilities.includes(axis.id));
+    const look = enemy ? enemyLooks.get(enemy.id) : undefined;
+    items = entries(Object.keys(motionAssets).filter((k) => compatibleMotion(k, visual.archetype, look)));
+  }
+  items = items.filter(([k, v]) => (k + v).toLowerCase().includes(query));
+  if (!items.some(([k]) => k === asset)) asset = items[0]?.[0] ?? '';
+  el('assets').replaceChildren(
+    ...items.map(([k, v]) => {
+      const b = document.createElement('button');
+      b.className = 'asset' + (asset === k ? ' active' : '');
+      b.textContent = v;
+      b.draggable = true;
+      b.onclick = () => {
+        asset = k;
+        assets();
+      };
+      b.ondblclick = () => add(k);
+      b.ondragstart = (e) => e.dataTransfer?.setData('text/plain', k);
+      return b;
+    }),
+  );
+}
+function newEffect(k: string): EffectDef {
+  if (k === 'projectile')
+    return {
+      type: 'projectile',
+      speed: 10,
+      range: 12,
+      radius: 0.22,
+      visual: 'bolt',
+      onHit: [{ type: 'damage', shape: { kind: 'target' }, amount: { power: 1 } }],
+    };
+  return k === 'heal'
+    ? { type: 'heal', affects: 'allies', shape: { kind: 'target' }, amount: { power: 1 } }
+    : {
+        type: 'damage',
+        affects: 'enemies',
+        shape: { kind: 'cone', range: 3, arcDeg: 90 },
+        amount: { power: 1 },
+      };
+}
+function insert(a: SkillAxis, k: string, t: number) {
+  const key = unique();
+  const kind = select('kind').value;
+  if (kind === 'battle') {
+    const phase = t + 1e-6 < a.windup ? 'windup' : 'release',
+      at = snap(phase === 'windup' ? t : t - a.windup);
+    a.events.push({ key, phase, at, effect: newEffect(k) });
+    if (phase === 'release' && at > a.recovery + (a.channel?.duration ?? 0))
+      a.recovery = snap(at - (a.channel?.duration ?? 0) + 0.1);
+  } else {
+    const motion = kind === 'motion';
+    const d = motion
+      ? (motionAssets[k as keyof typeof motionAssets]?.duration ?? 0.4)
+      : spells.has(k)
+        ? 0.7
+        : 0.28;
+    a.clips.push({
+      key,
+      kind: motion ? 'motion' : 'fx',
+      asset: k,
+      trigger: 'start',
+      at: snap(t),
+      duration: d,
+      anchor: motion ? 'caster' : k === 'slash' ? 'weapon' : k === 'burst' ? 'target' : 'ground',
+      offset: [0, 0, 0],
+      yaw: 0,
+      scale: 1,
+      speed: 1,
+      trim: 0,
+      blend: motion ? 0.04 : 0,
+    });
+    if (motion) a.recovery = Math.max(a.recovery, snap(t + d - a.windup - (a.channel?.duration ?? 0)));
+  }
+  return key;
+}
+function add(k: string, t = frame / 60) {
+  if (!k) return;
+  edit((a) => {
+    selected = insert(a, k, t);
+  });
+}
+function solo() {
+  if (!asset) return;
+  const draft = structuredClone(axis);
+  draft.source = null;
+  draft.clips = [];
+  draft.events = [];
+  insert(draft, asset, 0);
+  if (select('kind').value === 'battle') {
+    draft.events[0].phase = 'release';
+  }
+  previewAxis = draft;
+  currentPreview().load(draft);
+  frame = 0;
+  status('素材试播');
+  stop();
+  play();
+}
+function moveKey(a: SkillAxis, key: string, time: number) {
+  const c = a.clips.find((v) => v.key === key),
+    e = a.events.find((v) => v.key === key);
+  if (c) c.at = snap(time - clipTime(a, c) + c.at);
+  else if (e) {
+    if (e.phase === 'pulse') return;
+    const rel = snap(time);
+    e.phase = rel < a.windup ? 'windup' : 'release';
+    e.at = e.phase === 'windup' ? rel : snap(rel - a.windup);
+  } else if (key === 'timing') a.windup = snap(time);
+  else if (key === 'end') a.recovery = snap(time - a.windup - (a.channel?.duration ?? 0));
+  else if (a.motion && (key === 'link' || key === 'dodge'))
+    a.motion[key] = Math.round(Math.min(a.recovery, snap(time - a.windup - (a.channel?.duration ?? 0))) * 60);
+}
+function lanes() {
+  const root = el('lanes'),
+    end = endTime();
+  root.replaceChildren();
+  input('scrub').max = String(Math.ceil(end * 60));
+  function row(id: string, name: string) {
+    const wrap = document.createElement('div');
+    wrap.className = 'lane';
+    wrap.dataset.row = id;
+    const label = document.createElement('span');
+    label.textContent = name;
+    const track = document.createElement('div');
+    track.className = 'track';
+    wrap.append(label, track);
+    root.append(wrap);
+    track.onpointerdown = (e) => {
+      if (e.target === track) {
+        stop();
+        seek(((e.clientX - track.getBoundingClientRect().left) / track.clientWidth) * end * 60);
+      }
+    };
+    track.ondragover = (e) => e.preventDefault();
+    track.ondrop = (e) => {
+      e.preventDefault();
+      const k = e.dataTransfer?.getData('text/plain');
+      if (k) add(k, ((e.clientX - track.getBoundingClientRect().left) / track.clientWidth) * end);
+    };
+    return track;
+  }
+  const ruler = row('ruler', '时间 / 秒');
+  for (let i = 0; i < 6; i++) {
+    const t = document.createElement('span');
+    t.className = 'ticks';
+    t.style.left = `${i * 18}%`;
+    t.textContent = (end * i * 0.18).toFixed(2);
+    ruler.append(t);
+  }
+  const tracks = new Map<HTMLElement, number[]>();
+  function block(track: HTMLElement, key: string, label: string, t: number, d: number, drag = true) {
+    const ends = tracks.get(track) ?? [];
+    tracks.set(track, ends);
+    const minSec = (42 / Math.max(1, track.clientWidth)) * end;
+    let index = ends.findIndex((last) => last + 0.012 <= t);
+    if (index < 0) index = ends.length;
+    ends[index] = t + Math.max(minSec, d);
+    const b = document.createElement('button');
+    b.className = 'block' + (key === selected ? ' sel' : '');
+    b.textContent = label;
+    b.title = label + ` · ${t.toFixed(3)} s`;
+    b.dataset.key = key;
+    if (axis.clips.some((c) => c.key === key)) b.classList.add('resizable');
+    b.style.left = `${Math.min(97, (t / end) * 100)}%`;
+    b.style.width = `clamp(36px,${Math.max(3, (d / end) * 100)}%,100%)`;
+    b.style.top = `${index * 24 + 3}px`;
+    track.style.height = `${ends.length * 24 + 6}px`;
+    track.append(b);
+    b.onclick = () => {
+      selected = key;
+      fields();
+      if (preview) {
+        preview.selectedEvent = selected;
+        preview.seek(frame);
+      }
+      root.querySelectorAll('.sel').forEach((x) => x.classList.remove('sel'));
+      b.classList.add('sel');
+    };
+    b.onpointerdown = (e) => {
+      if (!drag) return;
+      const start = e.clientX;
+      const authored = axis.clips.find((c) => c.key === key);
+      const rect = b.getBoundingClientRect();
+      const resize = !!authored && e.clientX >= rect.right - 8;
+      b.setPointerCapture(e.pointerId);
+      b.onpointermove = (v) => {
+        if (resize) b.style.width = `${Math.max(10, rect.width + v.clientX - start)}px`;
+        else b.style.transform = `translateX(${v.clientX - start}px)`;
+      };
+      b.onpointerup = (v) => {
+        b.onpointermove = null;
+        b.style.transform = '';
+        if (Math.abs(v.clientX - start) > 3) {
+          selected = key;
+          const delta = ((v.clientX - start) / track.clientWidth) * end;
+          if (resize)
+            edit((a) => {
+              a.clips.find((c) => c.key === key)!.duration = Math.max(1 / 60, snap(authored.duration + delta));
+            });
+          else edit((a) => moveKey(a, key, t + delta));
+        }
+      };
+    };
+  }
+  const timing = row('timing', '战斗时序');
+  block(timing, 'timing', '释放', axis.windup, 0.09);
+  block(timing, 'end', '后摇结束', axis.windup + (axis.channel?.duration ?? 0) + axis.recovery, 0.1);
+  if (axis.motion) {
+    for (const k of ['link', 'dodge'] as const)
+      block(
+        timing,
+        k,
+        k === 'link' ? '连击' : '闪避',
+        axis.windup + (axis.channel?.duration ?? 0) + axis.motion[k] / 60,
+        0.08,
+      );
+  }
+  const m = row('motion', '角色动作'),
+    f = row('fx', '特效'),
+    g = row('battle', '战斗事件');
+  block(m, 'base', axis.motion?.clip ?? axis.visual.anim ?? '默认动作', 0, axis.windup + axis.recovery, false);
+  if (axis.visual.cast) block(f, 'visual', axis.visual.cast, 0, axis.windup, false);
+  if (axis.visual.release) block(f, 'visual', axis.visual.release, axis.windup, 0.12, false);
+  if (axis.source) block(f, 'source', axis.source.family + '/' + axis.source.key, axis.windup, 0.32, false);
+  for (const c of axis.clips) block(c.kind === 'motion' ? m : f, c.key, c.asset, clipTime(axis, c), c.duration);
+  for (const k of axis.events) block(g, k.key, k.effect.type, eventTime(axis, k), 0.12);
+  clock();
+}
+function fields() {
+  const panel = el('fields');
+  panel.replaceChildren();
+  function title(t: string) {
+    const h = document.createElement('h3');
+    h.textContent = t;
+    panel.append(h);
+  }
+  function field(
+    t: string,
+    v: string | number,
+    choices: [string, string][] | null,
+    commit: (v: string) => void,
+  ) {
+    const l = document.createElement('label'),
+      s = choices ? document.createElement('select') : document.createElement('input');
+    l.append(t, s);
+    panel.append(l);
+    if (s instanceof HTMLSelectElement) opts(s, choices!, String(v));
+    else {
+      s.type = typeof v === 'number' ? 'number' : 'text';
+      s.step = 'any';
+      s.value = String(v);
+    }
+    s.onchange = () => {
+      if (s.checkValidity()) commit(s.value);
+    };
+  }
+  function num(t: string, v: number, set: (a: SkillAxis, n: number) => void) {
+    field(t, v, null, (s) => edit((a) => set(a, Number(s))));
+  }
+  const c = axis.clips.find((v) => v.key === selected),
+    e = axis.events.find((v) => v.key === selected);
+  const clip = (a: SkillAxis) => a.clips.find((v) => v.key === selected)!;
+  const event = (a: SkillAxis) => a.events.find((v) => v.key === selected)!;
+  if (c) {
+    title(c.asset);
+    field(
+      '触发',
+      c.trigger,
+      c.kind === 'motion' ? Object.entries(triggers).slice(0, 2) : Object.entries(triggers),
+      (s) =>
+        edit((a) => {
+          clip(a).trigger = s as AxisClip['trigger'];
+        }),
+    );
+    if (c.kind === 'fx') {
+      field(
+        '跟随挂点',
+        c.anchor,
+        anchors.map((k) => [k, sockets[k]]),
+        (s) =>
+          edit((a) => {
+            clip(a).anchor = s as AxisClip['anchor'];
+          }),
+      );
+      field(
+        '来源事件',
+        c.event ?? '',
+        [['', '全部事件'], ...axis.events.map((k): [string, string] => [k.key, k.key + ' · ' + k.effect.type])],
+        (s) =>
+          edit((a) => {
+            clip(a).event = s || undefined;
+          }),
+      );
+    }
+    for (const [k, t] of [
+      ['at', '延迟 / 秒'],
+      ['duration', '时长 / 秒'],
+      ['trim', '素材起点 / 秒'],
+      ['speed', '播放速度'],
+      ...(c.kind === 'motion'
+        ? [['blend', '混合 / 秒']]
+        : [
+            ['scale', '大小'],
+            ['yaw', '朝向 / 度'],
+          ]),
+    ] as [keyof Pick<AxisClip, 'at' | 'duration' | 'trim' | 'speed' | 'blend' | 'scale' | 'yaw'>, string][]) {
+      num(t, c[k], (a, n) => (clip(a)[k] = n));
+    }
+    if (c.kind === 'fx')
+      for (let i = 0; i < 3; i++) num('偏移 ' + 'XYZ'[i], c.offset[i], (a, n) => (clip(a).offset[i] = n));
+  } else if (e) {
+    title(e.effect.type);
+    field('阶段', e.phase, Object.entries(phases), (s) =>
+      edit((a) => {
+        event(a).phase = s as BattleKey['phase'];
+        if (s === 'pulse') event(a).at = 0;
+      }),
+    );
+    num('延迟 / 秒', e.at, (a, n) => (event(a).at = n));
+    const eff = e.effect;
+    if (eff.type === 'damage' || eff.type === 'heal') {
+      num('基础数值', eff.amount.base ?? 0, (a, n) => {
+        const v = event(a).effect;
+        if (v.type === 'damage' || v.type === 'heal') v.amount.base = n;
+      });
+      num('威力系数', eff.amount.power ?? 0, (a, n) => {
+        const v = event(a).effect;
+        if (v.type === 'damage' || v.type === 'heal') v.amount.power = n;
+      });
+      field(
+        '作用阵营',
+        eff.affects ?? (eff.type === 'heal' ? 'allies' : 'enemies'),
+        [
+          ['enemies', '敌人'],
+          ['allies', '友方'],
+          ['self', '自身'],
+          ['all', '所有单位'],
+        ],
+        (s) => edit((a) => (event(a).effect.affects = s as EffectDef['affects'])),
+      );
+      field(
+        '范围',
+        eff.shape.kind,
+        [
+          ['target', '单体'],
+          ['cone', '扇形'],
+          ['circle', '圆形'],
+          ['line', '直线'],
+          ['ring', '圆环'],
+        ],
+        (s) =>
+          edit((a) => {
+            const v = event(a).effect;
+            if (v.type === 'heal' || v.type === 'damage')
+              v.shape =
+                s === 'cone'
+                  ? { kind: s, range: 3, arcDeg: 90 }
+                  : s === 'circle'
+                    ? { kind: s, radius: 3 }
+                    : s === 'line'
+                      ? { kind: s, length: 4, width: 1 }
+                      : s === 'ring'
+                        ? { kind: s, inner: 1, outer: 3 }
+                        : { kind: 'target' };
+          }),
+      );
+      for (const [k, val] of Object.entries(eff.shape))
+        if (typeof val === 'number')
+          num(k, val, (a, n) => {
+            const v = event(a).effect;
+            if (v.type === 'heal' || v.type === 'damage') Object.assign(v.shape, { [k]: n });
+          });
+    } else if (eff.type === 'projectile') {
+      for (const k of ['speed', 'range', 'radius', 'pierce', 'count', 'spreadDeg'] as const)
+        num(
+          { speed: '速度', range: '射程', radius: '半径', pierce: '穿透', count: '数量', spreadDeg: '散射角' }[
+            k
+          ],
+          eff[k] ?? (k === 'count' ? 1 : 0),
+          (a, n) => {
+            const v = event(a).effect;
+            if (v.type === 'projectile') v[k] = n;
+          },
+        );
+    }
+    const details = document.createElement('details'),
+      summary = document.createElement('summary'),
+      area = document.createElement('textarea'),
+      apply = document.createElement('button');
+    summary.textContent = '完整效果 JSON';
+    area.value = pretty(eff);
+    area.setAttribute('aria-label', '完整效果 JSON');
+    apply.textContent = '应用效果';
+    apply.onclick = () => {
+      try {
+        const next = structuredClone(axis);
+        event(next).effect = JSON.parse(area.value);
+        validateAxis(next);
+        edit((a) => (event(a).effect = event(next).effect));
+      } catch (err) {
+        report(err);
+      }
+    };
+    details.append(summary, area, apply);
+    panel.append(details);
+  } else if (['source', 'visual', 'base'].includes(selected)) {
+    title('基础演出');
+    field(
+      '完整法术',
+      axis.source ? axis.source.family + '/' + axis.source.key : '',
+      [['', '关闭'], ...entries([...spells.keys()])],
+      (s) =>
+        edit((a) => {
+          a.source = s ? { ...spells.get(s)! } : null;
+        }),
+    );
+    if (axis.source)
+      field(
+        '法术位置',
+        axis.source.placement,
+        [
+          ['self', '自身'],
+          ['ground', '地面'],
+          ['target', '目标'],
+          ['line', '面向'],
+        ],
+        (s) => edit((a) => (a.source!.placement = s)),
+      );
+    if (axis.motion)
+      field(
+        '武器动作',
+        axis.motion.clip,
+        entries([...new Set([...baseline.values()].flatMap((a) => (a.motion ? [a.motion.clip] : [])))]),
+        (s) => edit((a) => (a.motion!.clip = s as NonNullable<SkillAxis['motion']>['clip'])),
+      );
+    for (const [k, t, names] of [
+      ['anim', '姿势', Object.keys(CLIPS)],
+      ['cast', '蓄力', [...CORE_CASTS, ...CLASS_CASTS]],
+      ['release', '释放', [...CORE_RELEASES, ...CLASS_RELEASES]],
+      ['impact', '命中', [...new Set([...baseline.values()].map((a) => a.visual.impact ?? 'none'))]],
+    ] as const)
+      field(t, axis.visual[k] ?? '', [['', '自动'], ...entries(names)], (s) =>
+        edit((a) => (a.visual[k] = s || undefined)),
+      );
+  } else {
+    title('施法与取消窗口');
+    num('释放 / 秒', axis.windup, (a, n) => (a.windup = n));
+    num('后摇 / 秒', axis.recovery, (a, n) => (a.recovery = n));
+    if (axis.channel) {
+      num('引导 / 秒', axis.channel.duration, (a, n) => (a.channel!.duration = n));
+      num('脉冲间隔 / 秒', axis.channel.interval, (a, n) => (a.channel!.interval = n));
+    }
+    if (axis.motion) {
+      for (const [k, t] of [
+        ['link', '连击 / 帧'],
+        ['dodge', '闪避 / 帧'],
+        ['buffer', '输入缓冲 / 帧'],
+        ['contact', '动作接触点'],
+      ] as const)
+        num(t, axis.motion[k], (a, n) => (a.motion![k] = n));
+    }
+    const b = document.createElement('button');
+    b.textContent = '编辑基础演出';
+    b.onclick = () => {
+      selected = 'visual';
+      fields();
+    };
+    panel.append(b);
+  }
+  el<HTMLButtonElement>('copy').disabled = el<HTMLButtonElement>('del').disabled = !c && !e;
+}
+function render() {
+  el('skillId').textContent = axis.id;
+  el('name').textContent = abilityName(definition(axis.id));
+  fields();
+  assets();
+  lanes();
+  el<HTMLButtonElement>('undo').disabled = !undo.length;
+  el<HTMLButtonElement>('redo').disabled = !redo.length;
+}
+el('copy').onclick = () =>
+  edit((a) => {
+    const k = a.clips.find((c) => c.key === selected) ?? a.events.find((c) => c.key === selected);
+    if (!k) return;
+    const cp = structuredClone(k);
+    cp.key = unique();
+    if ('asset' in cp) a.clips.push(cp);
+    else a.events.push(cp);
+    selected = cp.key;
+  });
+el('del').onclick = () =>
+  edit((a) => {
+    a.clips = a.clips.filter((c) => c.key !== selected);
+    a.events = a.events.filter((c) => c.key !== selected);
+    for (const clip of a.clips) if (clip.event === selected) delete clip.event;
+    selected = 'timing';
+  });
+function unique() {
+  return globalThis.crypto?.randomUUID?.() ?? `key-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+function download() {
+  try {
+    validateAxis(axis);
+    const url = URL.createObjectURL(new Blob([pretty(axis)], { type: 'application/json' })),
+      b = document.createElement('a');
+    b.href = url;
+    b.download = axis.id + '.json';
+    b.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status('已导出 ' + b.download);
+  } catch (e) {
+    report(e);
+  }
+}
+type WritableFile = FileSystemFileHandle;
+let dir: FileSystemDirectoryHandle | undefined;
+async function save() {
+  const value = axis;
+  try {
+    validateAxis(value);
+    const pick = (
+      window as Window & { showDirectoryPicker?: (o: unknown) => Promise<FileSystemDirectoryHandle> }
+    ).showDirectoryPicker;
+    if (!pick) throw Error('在本机 localhost 使用 Chrome / Edge 保存到项目，或选择导出 JSON');
+    status('请选择 src/data/skill-axes 目录');
+    dir ??= await pick.call(window, { id: 'dungeonrush-axes', mode: 'readwrite' });
+    let handle: WritableFile;
+    try {
+      handle = (await dir.getFileHandle(value.id + '.json')) as WritableFile;
+    } catch {
+      dir = undefined;
+      throw Error('请选择项目中的 src/data/skill-axes 目录');
+    }
+    const stored = JSON.parse((await (await handle.getFile()).text()).replace(/^\uFEFF/, ''));
+    if (pretty(stored) !== pretty(baseline.get(value.id)) && pretty(stored) !== pretty(value))
+      throw Error('磁盘版本已更新，请先导出草稿并重新载入');
+    const writer = await handle.createWritable();
+    await writer.write(pretty(value));
+    await writer.close();
+    baseline.set(value.id, structuredClone(value));
+    if (drafts.get(value.id) === value) drafts.delete(value.id);
+    status('已保存 ' + value.id + '.json');
+  } catch (e) {
+    report(e);
+  }
+}
+el('save').onclick = save;
+el('export').onclick = download;
+el('import').onclick = () => input('file').click();
+input('file').onchange = async () => {
+  try {
+    const f = input('file').files?.[0];
+    if (!f) return;
+    const a: unknown = JSON.parse((await f.text()).replace(/^\uFEFF/, ''));
+    validateAxis(a);
+    if (a.id !== axis.id) changeSkill(a.id);
+    edit((v) => {
+      delete v.channel;
+      delete v.motion;
+      Object.assign(v, a);
+    });
+    select('group').value = '';
+    input('find').value = '';
+    skillList();
+    status('已导入草稿 ' + a.id);
+  } catch (e) {
+    report(e);
+  } finally {
+    input('file').value = '';
+  }
+};
+el('undo').onclick = () => history(undo, redo);
+el('redo').onclick = () => history(redo, undo);
+el('solo').onclick = solo;
+el('add').onclick = () => add(asset);
+el('play').onclick = () => {
+  status('预览');
+  if (previewAxis !== axis) {
+    load();
+    frame = 0;
+  }
+  play();
+};
+el('prev').onclick = () => {
+  stop();
+  seek(frame - 1);
+};
+el('next').onclick = () => {
+  stop();
+  seek(frame + 1);
+};
+input('scrub').oninput = () => {
+  stop();
+  seek(Number(input('scrub').value));
+};
+for (const k of ['scenario', 'distance', 'quality', 'shapes'])
+  el(k).onchange = () => {
+    load();
+    seek(frame);
+  };
+input('find').oninput = skillList;
+select('group').onchange = skillList;
+select('skills').onchange = () => changeSkill(select('skills').value);
+input('searchAsset').oninput = assets;
+select('kind').onchange = assets;
+opts(select('group'), [['', '全部技能'], ...entries([...new Set([...axes.keys()].map(category))])]);
+skillList();
+render();
+status(`${axes.size} 个技能`);
+requestAnimationFrame(() => seek(0));
+// Newly loaded shaders, models and resized targets can finish while the playhead is paused.
+setInterval(() => {
+  if (!playing && !document.hidden) preview?.paint();
+}, 160);
