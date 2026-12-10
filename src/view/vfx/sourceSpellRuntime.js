@@ -133,6 +133,13 @@ export class SourceSpell {
     if (frame.uDelta) frame.uDelta.value = dt;
     if (!this.source.nodeRenderer && frame.uSceneDepth && !frame.uSceneDepth.value) frame.uSceneDepth.value = far;
     this.manager.update(dt);
+    // The donor refreshes its live ray-march setting each tick. Cap only the visible
+    // combat cloud after that refresh, including when a cached spell is used again.
+    if(this.glow<1 && this.effect?.nebula?.visible){
+      const steps=this.effect.nebulaMaterial.uniforms.uSteps;
+      const cap=this.glow<=.17?18:24;
+      steps.value=Math.min(steps.value,cap);
+    }
     this.particles.flush();
     this.decals.update(dt);
     this.fissures?.update(dt);
