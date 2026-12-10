@@ -263,6 +263,7 @@ export interface ZoneEffect extends EffectBase {
   shape: Shape;
   /** arming time shown as a ground telegraph before the first tick */
   delay?: number;
+  soloDelay?: number;
   /** lifetime after arming. 0 = one burst when the delay ends */
   duration: number;
   /** seconds between ticks while active (default 0.5) */

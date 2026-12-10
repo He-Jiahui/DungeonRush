@@ -94,7 +94,7 @@ export function createZone(w: World, spec: ZoneSpec, owner: Entity | null, seria
   const shape:ResolvedShape = resolveShape(def.shape, pos, yaw, pos, null) ?? { kind: 'circle', pos, yaw, radius: 1 };
   if(owner?.stats.reach){if(shape.radius)shape.radius*=1+owner.stats.reach;if(shape.outer)shape.outer*=1+owner.stats.reach;if(shape.inner)shape.inner*=1+owner.stats.reach;}
   const duration=Math.max(0,def.duration)*(1+(owner?.stats.linger??0));
-  const delay = Math.max(0, def.delay ?? 0);
+  const delay = Math.max(0,(w.partyMode==='solo'?def.soloDelay:undefined)??def.delay??0);
   const z: Zone = {
     id: w.nextHazardId++, ownerId: spec.ownerId, team: spec.team, abilityId: spec.abilityId, shape,
     delayLeft: delay, delay, timeLeft:duration,duration, tickLeft: 0,
