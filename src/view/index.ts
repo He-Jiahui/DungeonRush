@@ -249,8 +249,8 @@ class View implements IView {
         this.standaloneScene=nativeGoldenLine(this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
       }else if(L.dungeonId==='scene.unsung-vale'){
         this.standaloneScene=nativeUnsungVale(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
-      }else if(L.dungeonId==='scene.stonehenge-solstice'){
-        this.standaloneScene=nativeCastingArena('stonehenge-solstice',this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
+      }else if(L.dungeonId==='scene.stonehenge-solstice'||L.dungeonId==='scene.night-watch'){
+        this.standaloneScene=nativeCastingArena(L.dungeonId==='scene.night-watch'?'night-watch':'stonehenge-solstice',this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
       }else if(L.dungeonId==='scene.ritual-circle'||L.dungeonId==='scene.bending-yard'||L.dungeonId==='scene.rune-court'){
         const arena=L.dungeonId==='scene.bending-yard'?'bending-yard':L.dungeonId==='scene.rune-court'?'rune-court':'ritual-circle';
         this.standaloneScene=nativeCastingArena(arena,this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));

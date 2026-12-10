@@ -16,6 +16,7 @@ const stages={
   'bending-yard':{file:'castingcourts',origin:navigation['bending-yard'].origin},
   'rune-court':{file:'castingcourts',origin:navigation['rune-court'].origin},
   'stonehenge-solstice':{file:'solstice',origin:solstice.origin},
+  'night-watch':{file:'nightwatch',origin:navigation['night-watch'].origin},
 };
 export function nativeCastingArena(id:keyof typeof stages,content:THREE.Scene,frame:NativeFrame,effects:(c:THREE.PerspectiveCamera)=>void):StandaloneScene{
   const abort=new AbortController(),lens=new THREE.PerspectiveCamera(),player=new THREE.Vector3();
@@ -37,7 +38,7 @@ export function nativeCastingArena(id:keyof typeof stages,content:THREE.Scene,fr
   const ready=import(new URL(`hd/fx-native/${file}.mjs`,document.baseURI).href).then(mod=>
     frame.enqueueWarm(async()=>{
       if(abort.signal.aborted)return;
-      const open=id==='stonehenge-solstice'?mod.openSolstice:id==='ritual-circle'?mod.openRitualCircle:mod.openCastingCourt;
+      const open=id==='night-watch'?mod.openNightWatch:id==='stonehenge-solstice'?mod.openSolstice:id==='ritual-circle'?mod.openRitualCircle:mod.openCastingCourt;
       const next=await open(frame.renderer,abort.signal,overlay,id);
       try{
         if(!abort.signal.aborted)await frame.prepareSpellPasses(next.target);

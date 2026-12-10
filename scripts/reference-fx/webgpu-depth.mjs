@@ -69,7 +69,8 @@ window.checkEyeDepth=async()=>{
 };
 window.checkArenaFloor=async arenaId=>{
   const monument=arenaId==='stonehenge-solstice';
-  const open=monument?(await import('/hd/fx-native/solstice.mjs')).openSolstice:arenaId==='ritual-circle'?(await import('/hd/fx-native/ritualcircle.mjs')).openRitualCircle:
+  const open=arenaId==='night-watch'?(await import('/hd/fx-native/nightwatch.mjs')).openNightWatch:
+    monument?(await import('/hd/fx-native/solstice.mjs')).openSolstice:arenaId==='ritual-circle'?(await import('/hd/fx-native/ritualcircle.mjs')).openRitualCircle:
     (await import('/hd/fx-native/castingcourts.mjs')).openCastingCourt;
   const r=frame.renderer;
   let readback,clearDepth=false;
@@ -306,7 +307,7 @@ try {
     assert.deepEqual(result.cascadeDraws,[2,2]);
     assert.ok(result.coverage.every(n=>n>0) && result.shadowed>0 && result.penumbra>0);
   }
-  for(const arena of [...(ritual?['ritual-circle']:[]),...(courts?['bending-yard','rune-court']:[]),...(monument?['stonehenge-solstice']:[])]){
+  for(const arena of [...(ritual?['ritual-circle']:[]),...(courts?['bending-yard','rune-court','night-watch']:[]),...(monument?['stonehenge-solstice']:[])]){
     const result=await page.evaluate(id=>window.checkArenaFloor(id),arena);
     console.log(result);
     assert.ok(result.above>12 && (result.withoutStone??result.withoutFloorDepth)>0);

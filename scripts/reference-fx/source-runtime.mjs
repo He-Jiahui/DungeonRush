@@ -14,6 +14,7 @@ import { nativeValePlugin } from '../scene-bake/native-vale.mjs';
 import { nativeRitualPlugin } from '../scene-bake/native-ritual.mjs';
 import { nativeCourtsPlugin } from '../scene-bake/native-courts.mjs';
 import { nativeSolsticePlugin } from '../scene-bake/native-solstice.mjs';
+import { nativeWatchPlugin } from '../scene-bake/native-night-watch.mjs';
 import './greywolf-sky.mjs';
 import './combat-shaders.mjs';
 
@@ -79,11 +80,12 @@ entries.unsungvale = 'src/view/webgpu/unsung-vale.js';
 entries.ritualcircle = 'src/view/webgpu/ritual-circle.js';
 entries.castingcourts = 'src/view/webgpu/casting-courts.js';
 entries.solstice = 'src/view/webgpu/solstice.js';
+entries.nightwatch = 'src/view/webgpu/night-watch.js';
 const result = await build({
   entryPoints:entries, outdir:directory, bundle:true, splitting:true, format:'esm', target:'es2022',
   chunkNames:'shared-[hash]', outExtension:{'.js':'.mjs'}, write:false, minify:true, metafile:true,
   legalComments:'inline',
-  plugins:[flatGeometryPlugin,nativeTownPlugin,nativeGoldenPlugin,nativeValePlugin,nativeRitualPlugin,nativeCourtsPlugin,nativeSolsticePlugin,{name:'source-modules', setup(api) {
+  plugins:[flatGeometryPlugin,nativeTownPlugin,nativeGoldenPlugin,nativeValePlugin,nativeRitualPlugin,nativeCourtsPlugin,nativeSolsticePlugin,nativeWatchPlugin,{name:'source-modules', setup(api) {
     api.onResolve({filter:/^source:/}, ({path})=>({path:path.slice(7),namespace:'source'}));
     api.onLoad({filter:/.*/,namespace:'source'}, ({path})=>({contents:inputs[path],resolveDir:resolve('.')}));
     api.onResolve({filter:/^three(?:\/|$)/}, ({path,importer})=> {

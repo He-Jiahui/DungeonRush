@@ -75,7 +75,7 @@ try {
         window.__omGame.getStats().triangles>100000 && window.__omGame.getState().run?.objective,since,{timeout:90000});
     }
     const court=['scene.bending-yard','scene.rune-court'].includes(id);
-    if(court||['scene.golden-line','scene.unsung-vale','scene.ritual-circle','scene.stonehenge-solstice'].includes(id)){
+    if(court||['scene.golden-line','scene.unsung-vale','scene.ritual-circle','scene.stonehenge-solstice','scene.night-watch'].includes(id)){
       await page.evaluate(()=>window.__omGame.sendAction('hub'));
       await page.waitForFunction(()=>window.__omGame.getState().phase==='hub');
       assert.ok(await page.evaluate(id=>window.__omGame.sendAction('hubSelect',{dungeonId:id,classKey:'mage',partyMode:'solo'}),id));
@@ -100,6 +100,7 @@ try {
     if(id==='scene.unsung-vale')assert.ok(report.stats.triangles>100000,'Authored Vale geometry missing from the native frame');
     if(id==='scene.ritual-circle')assert.ok(report.stats.triangles>100000,'Authored ritual arena missing from the native frame');
     if(id==='scene.stonehenge-solstice')assert.ok(report.stats.triangles>300000,'Solstice terrain and grass missing from the native frame');
+    if(id==='scene.night-watch')assert.ok(report.stats.triangles>100000,'Night Watch terrain missing from the native frame');
     assert.ok(report.submissions && report.stats.triangles>0 && report.objective);
     assert.deepEqual([...report.validation,...errors],[]);
     console.log(`${id}: ${report.stats.triangles} triangles, ${report.objective}`);
