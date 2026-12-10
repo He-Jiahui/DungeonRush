@@ -103,7 +103,7 @@ export const skills: AbilityDef[] = [
   skill("tf.howl", "Cutting Howl", "Interrupt enemies and weaken their attacks. Restores 12 Resin.",
     ["interrupt", "aoe_damage"], "direction", 8, 12, 12, [interrupt(3,cone(8)),damage(30,cone(8),[status('st.mask.howl')])]),
   skill("tf.stalk", "Stalk", "Move faster, shed threat and ready a critical bite.",
-    ["empower"], "none", 0, 18, 0, [self('st.mask.stalk'),{type:'custom',id:'rog.shed',params:{keep:.5}}]),
+    ["empower"], "none", 0, 18, 0, [self('st.mask.stalk'),{type:'scaleThreat',keep:.5}]),
   skill("tf.toss", "Toss Prey", "Throw the target behind you and stun it. Costs 20 Resin.",
     ["crowd_control", "single_damage"], "enemy", 3, 14, -20, [damage(80),script('mask.toss'),status('st.mask.daze')]),
 ];

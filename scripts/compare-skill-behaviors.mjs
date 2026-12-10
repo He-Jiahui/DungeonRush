@@ -23,6 +23,9 @@ const conditionalBehaviors=new Map([['mage.shatter','mage.hoarfrost'],['mage.hai
   ['heal.lensBonus','healer.solarchanter'],['heal.glint','healer.daymender'],
   ['hawk.drag','hawkreeve.talonstep'],['hawk.weave','hawkreeve.talonstep']]);
 for(const [behavior,spec] of conditionalBehaviors)migrations.set(behavior,spec);
+const threatBehaviors=new Set(['rog.shed','priest.pall']);
+migrations.set('rog.shed','rogue.smokehand');
+migrations.set('priest.pall','priest.votary');
 function run(m,id,spec,variant,behavior){
   const world=new m.World(m.makeTestLayout(40,40),242);
   const ability=m.getAbility(id);
@@ -37,6 +40,13 @@ function run(m,id,spec,variant,behavior){
     for(const [x,z] of neighbors)world.spawnEnemy('mob.ember.thrall',{x,z}).brain=null;
   }
   const caster=spec?party[0]:enemy, target=behavior==='heal.glint'?party[1]:spec?enemy:party[0];
+  if(threatBehaviors.has(behavior)){
+    const second=world.spawnEnemy('mob.ember.thrall',{x:30,z:20});
+    second.brain=null;
+    if(variant!==0)world.addThreat(enemy,caster.id,120);
+    if(variant===2)world.addThreat(second,caster.id,48);
+    world.addThreat(enemy,party[1].id,75);
+  }
   caster.specId=variant===2?'':spec;
   if(id.startsWith('boss.'))caster.custom.phase=variant+1;
   if(variant===1)caster.tags.push('mask.secondSkin');
@@ -74,7 +84,8 @@ function run(m,id,spec,variant,behavior){
       events.push([world.tick,outcome]);
     }
   }
-  return {events,units:world.entities.map(e=>[e.id,e.hp,e.shield,e.resource,e.pos,
+  return {events,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
+    units:world.entities.map(e=>[e.id,e.hp,e.shield,e.resource,e.pos,
     e.statuses.map(s=>[s.id,s.stacks,s.timeLeft])]),zones:world.zones.map(z=>z.shape)};
 }
 const verified=[];
@@ -85,6 +96,12 @@ for(const a of old.allAbilities()){
     const args=[a.id,migrations.get(behavior.id),variant,behavior.id];
     const actual=run(current,...args);
     assert.deepEqual(actual,run(old,...args),`${a.id} variant ${variant}`);
+    if(threatBehaviors.has(behavior.id)){
+      const keep=Number(behavior.params?.keep??.5);
+      assert.equal(actual.threat[0][1],variant===0?undefined:120*keep);
+      assert.equal(actual.threat[1][1],variant===2?48*keep:undefined);
+      assert.equal(actual.threat[0][2],75);
+    }
     if(behavior.id==='boss.primer' && variant!==2){
       const marks=actual.events.filter(([,e])=>e.type==='statusApplied' && e.statusId===behavior.params.status);
       assert.ok(marks.length,`${a.id} must apply its primer on confirmed hits`);

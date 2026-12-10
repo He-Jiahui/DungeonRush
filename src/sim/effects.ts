@@ -268,6 +268,14 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       }
       return;
     }
+    case 'scaleThreat': {
+      const keep=clamp(eff.keep,0,1);
+      for(const enemy of w.enemiesOf(caster)){
+        const current=enemy.threat[caster.id];
+        if(current>0)enemy.threat[caster.id]=current*keep;
+      }
+      return;
+    }
     case 'taunt': {
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'enemies');
       for (const t of hits.targets) {

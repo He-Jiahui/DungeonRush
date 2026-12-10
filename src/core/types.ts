@@ -188,6 +188,10 @@ export interface PrimeEffect extends EffectBase {
   status:string;
   duration?:number;
 }
+export interface ScaleThreatEffect extends EffectBase {
+  type:'scaleThreat';
+  keep:number;
+}
 export interface ProjectileEffect extends EffectBase {
   type: 'projectile';
   speed: number;
@@ -389,7 +393,7 @@ export interface PartyZonesEffect extends EffectBase {
 export type EffectDef =
   | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect;
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect;
 
 /** context an effect list runs in */
 export interface EffectCtx {

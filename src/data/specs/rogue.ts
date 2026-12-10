@@ -70,7 +70,7 @@ export const skills: AbilityDef[] = [
   skill("sh.ult", "Lights Out", "Fill Tally and raise smoke that silences and marks foes while protecting allies. Builds 100 Tally.",
     ["silence", "group_damage_reduction"], "none", 8, 75, 100, [smokeZone(false),smokeZone(true)], {tags:['ultimate','defensive']}),
   skill("sh.thin", "Thin Air", "Drop threat and enter Shroud. Briefly take less damage. 2 charges.",
-    ["damage_reduction"], "none", 0, 9, 0, [{type:'custom',id:'rog.shed',params:{keep:0}},self(shroud),self('st.rog.cover')], dodge),
+    ["damage_reduction"], "none", 0, 9, 0, [{type:'scaleThreat',keep:0},self(shroud),self('st.rog.cover')], dodge),
   skill("ct.wire", "Wire Loop", "Silence the target with a wire that leaves a bleeding wound. Builds 20 Tally.",
     ["silence", "single_damage"], "enemy", 3, 14, 20, [damage(40),status('st.rog.silence'),status('st.rog.wire')]),
   skill("ct.opening", "False Opening", "Gain Tally and let your next Settle count as a rear attack. Builds 20 Tally.",

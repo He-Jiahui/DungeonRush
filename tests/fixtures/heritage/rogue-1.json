@@ -574,11 +574,8 @@
       "cancelsWindup": true,
       "effects": [
         {
-          "type": "custom",
-          "id": "rog.shed",
-          "params": {
-            "keep": 0.5
-          }
+          "type": "scaleThreat",
+          "keep": 0.5
         },
         {
           "type": "status",

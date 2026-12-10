@@ -277,7 +277,7 @@ const dodge: AbilityDef = {
   description: 'Roll 5 m in your move direction, untouchable while rolling. Enemies forget half their threat on you, and you are Veiled for 2 s: your next Settle the Tally counts as striking from behind. 2 charges.',
   ...abilityTiming('rog.roll'), targeting: 'direction', cancelsRecovery: true, cancelsWindup: true,
   effects: [
-    { type: 'custom', id: 'rog.shed', params: { keep: 0.5 } },
+    { type:'scaleThreat', keep:.5 },
     { type: 'status', affects: 'self', status: ST_VEIL },
     { type: 'dash', distance: 5, duration: 0.2, direction: 'move', iframes: true, through: true },
   ],
