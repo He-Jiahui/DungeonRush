@@ -1,4 +1,5 @@
 import { renderMsg, msgKey } from '../../src/i18n/messages';
+import { finalBossEndurance,routeBossEndurance } from '../../src/mechanics/combatBalance';
 /**
  * Run director flow on the real simulation with brainless stand-in enemies: a whole "cheated" run (teleport the party
  * along objectivePos, kill hostiles once they engage), forces gating, deaths / respawns / wipes / the death limit,
@@ -106,9 +107,9 @@ for (const dungeonId of ['dg.emberfall', 'dg.reliquary', 'dg.moonwake']) {
     const engage = eventsOf(evs, 'bossEngage');
     const defeated = eventsOf(evs, 'bossDefeated');
     const names = BOSS_NAMES[dungeonId];
-    assert.deepEqual(engage.map((e) => renderMsg({content:"boss", id:e.defId,field:"name"})), names);
+    assert.deepEqual(engage.map((e) => renderMsg({content:"boss", id:e.defId,field:"name"},'en')), names);
     assert.ok(engage.every((e) => renderMsg({content:'boss',id:e.defId,field:'title'}).length > 0));
-    assert.deepEqual(defeated.map((e) => renderMsg({content:"boss", id:e.defId,field:"name"})), names);
+    assert.deepEqual(defeated.map((e) => renderMsg({content:"boss", id:e.defId,field:"name"},'en')), names);
     assert.equal(s.bossId, null);
 
     const done = eventsOf(evs, 'runComplete');
@@ -296,9 +297,11 @@ test('solo scaling: weaker hostiles and smaller wave budgets than party mode', (
   assert.ok(Math.abs(hp(solo) - hp(party) / party.director.state.scaling.hpMult * TUNING.run.soloHpMult) < 1e-6);
   assert.ok(solo.director.state.forcesRequired < party.director.state.forcesRequired, 'smaller planned waves');
   const deep = makeRun('dg.emberfall', { seed: 4, depth: 6 });
-  // A thinned trash body's multiplier also depends on its siblings. Check depth scaling on the unthinned boss.
+  // The final boss also takes the route's endurance adjustments at these depths.
   const bossHp=(f:RunFixture)=>f.world.hostiles().find(h=>h.tier==='boss')!.stats.maxHp;
-  assert.ok(Math.abs(bossHp(deep)-bossHp(party)*TUNING.run.hpPerDepth**5)<1e-6);
+  const deepEndurance=routeBossEndurance('dg.emberfall',6)*finalBossEndurance('dg.emberfall',6);
+  const baseEndurance=routeBossEndurance('dg.emberfall',1)*finalBossEndurance('dg.emberfall',1);
+  assert.ok(Math.abs(bossHp(deep)-bossHp(party)*TUNING.run.hpPerDepth**5*deepEndurance/baseEndurance)<1e-6);
 });
 
 test('adaptive difficulty drives hostile aggression and stays in bounds during a run', () => {

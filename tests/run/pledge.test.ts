@@ -46,7 +46,8 @@ for (const [i, name] of ['The Herd-horn', 'The Firebreak Rake'].entries()) {
 
     walkToPledge(s, i);
     assert.deepEqual(point(playerObjectivePos(s)!), point(station));
-    assert.equal(interactPrompt(s, 'G'), `G · Choose: ${name}`);
+    const effect=['Call a herd at the final boss.','Grass fires burn out sooner.'][i];
+    assert.equal(interactPrompt(s, 'G'), `G · Choose: ${name} · ${effect}`);
     s.player.intent.interact = true;
     assert.deepEqual(s.step().filter(e => e.type === 'pledgeChosen'), [
       { type: 'pledgeChosen', id: b.id, hero: s.playerId, choice: i },
@@ -76,7 +77,7 @@ test('both Crags shrine pledges are usable from the road-facing side of their so
   for (const [i, name] of ['Chalk', 'Ink'].entries()) {
     const s = createSession({ ...steppe, dungeonId: 'dg.crags' }, newProfile(), false);
     walkToPledge(s, i);
-    assert.equal(interactPrompt(s, 'G'), `G · Choose: ${name}`);
+    assert.equal(interactPrompt(s, 'G'), `G · Choose: ${name} · ${name} ground softens a failed weighing.`);
     s.player.intent.interact = true;
     s.step();
     assert.equal(s.run.pledge, i);
@@ -115,7 +116,7 @@ test('a remote seat can accept the other station; the host commits and replicate
   s.world.teleport(s.player, b.actors[0]);
   s.world.teleport(remote, b.actors[1]);
   client.apply(parse(stringify(writer.snap(s, host.step()))));
-  assert.equal(interactPrompt(client, 'Enter'), 'Enter · Choose: The Firebreak Rake');
+  assert.equal(interactPrompt(client, 'Enter'), 'Enter · Choose: The Firebreak Rake · Grass fires burn out sooner.');
   assert.deepEqual(point(playerObjectivePos(s)!), point(b.actors[0]));
   assert.deepEqual(point(playerObjectivePos(client)!), point(b.actors[1]));
   host.input('dps2', { ...idleIntent(), interact: true });

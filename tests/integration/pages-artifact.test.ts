@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cp, mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import icons from '../../assets/icons/manifest.json';
 import cues from '../../src/audio/sample-cues.json';
 import test from 'node:test';
@@ -16,7 +16,6 @@ import test from 'node:test';
 test('Pages verifier rejects absolute links, sourcemaps and unlisted art assets independently', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'dungeonrush-pages-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  for (const dir of ['build', 'LICENSES', 'sfx', 'scenes', 'assets', 'assets/icons', 'astra', 'classes', 'actors']) await mkdir(join(root, dir));
   const html = '<meta name="robots" content="noindex"><link href="./build/main.js">';
   const hd = await hdIndex();
   await mkdir(join(root, 'hd'));
@@ -35,7 +34,11 @@ test('Pages verifier rejects absolute links, sourcemaps and unlisted art assets 
     ...Object.fromEntries(Object.keys(cues).map(name => [`sfx/${name}.ogg`, 'sample'])),
     'LICENSES/MIT-earshot.txt': 'license', 'LICENSES/MIT-combat-vfx.txt': 'license',
     'NOTICE.txt': 'notice', 'LICENSES/Apache-2.0.txt': 'license', 'LICENSES/MIT-three.js.txt': 'license',
-  })) await writeFile(join(root, file), body);
+  })) {
+    const path=join(root,file);
+    await mkdir(dirname(path),{recursive:true});
+    await writeFile(path,body);
+  }
   const verify = () => spawnSync(process.execPath, ['scripts/verify-pages.mjs', root], { encoding: 'utf8' });
   const baseline = verify();
   assert.equal(baseline.status, 0, baseline.stderr);

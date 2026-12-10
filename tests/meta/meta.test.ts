@@ -1,4 +1,5 @@
 import { renderMsg } from '../../src/i18n/messages';
+import {setLocale} from '../../src/i18n';
 /**
  * Meta-progression behaviour: persistence (round-trip, migration, corrupt/newer-save fallback), talents, gear math,
  * member specs (mods applied without touching the registry) and run rewards.
@@ -168,6 +169,7 @@ test('xp curve rises and talent points follow level', () => {
 });
 
 test('talent allocation rules give readable reasons', () => {
+  setLocale('en');
   const p = newProfile();
   const r1 = meta.canAllocate(p, 'tank', 'tank.t.drills');
   assert.equal(r1.ok, false);
