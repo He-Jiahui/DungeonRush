@@ -90,8 +90,14 @@ try {
   });
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.waitForFunction(()=>window.check);
-  const tests=[['tank.br.mill','shots','djinn'],['mage.ss.well','shots2','horizon']];
-  for(const family of process.argv.slice(2))for(const [key,id,placement] of casts[family])tests.push([id,family,key,placement]);
+  const selected=process.argv.slice(2);
+  const families=selected.length ? selected : Object.keys(casts);
+  const tests=[];
+  for(const family of families)for(const [key,id,placement] of casts[family]){
+    // These two fixtures exercise an ordinary release. The others explicitly exercise their authored timeline layer.
+    const baseCast=id==='tank.br.mill'||id==='mage.ss.well';
+    tests.push([id,family,key,baseCast?undefined:placement]);
+  }
   for(const test of tests){
     const result=await page.evaluate(args=>window.check(...args),test);
     console.log(result);
@@ -101,7 +107,7 @@ try {
     assert.deepEqual(result.missing,[]);
     assert.equal(result.livePipelines,0,'cold spell pipeline: '+test[0]);
   }
-  if(process.argv.includes('hand')){
+  if(families.includes('hand')){
     const detail=await page.evaluate(()=>window.handDetails());
     console.log(detail);
     for(const result of Object.values(detail))assert.ok(result.before>0 && result.after>0 && result.changed>3);
