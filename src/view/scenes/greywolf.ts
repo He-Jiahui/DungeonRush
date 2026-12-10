@@ -10,6 +10,7 @@ import {groundOf} from '../ground';
 import { CITADEL_LAMP_Y } from './lantern';
 import {dungeonCameraPhysics,GreyWolfCamera} from './greywolf-camera';
 import {warmShaderPasses, type PostShaderCache} from '../shaderWarmup';
+import type {NativeFrame} from '../webgpu/frame';
 
 /** The donor draws its world in its own coordinate system. Replicas arrive in dungeon coordinates. */
 export class GreyWolfScene {
@@ -21,20 +22,28 @@ export class GreyWolfScene {
   private prepared = true;
   private ready: Promise<void> = Promise.resolve();
 
-  prepare() {
+  prepare(loadoutReady?:Promise<unknown>) {
     const generation = ++this.generation;
     this.prepared = false;
     this.nextShadow = 0;
     const gfx = this.gfx;
-    const passes = gfx.shaderPasses(this.postShaders.keep);
-    passes[0].detached = this.effectSamples;
-    const shaders = warmShaderPasses(gfx.renderer, passes, () => generation !== this.generation);
-    this.ready = Promise.all([shaders, this.materials.ready()]).then(() => {
+    const textures=this.materials.ready();
+    const preparation = this.native
+      ? Promise.all([loadoutReady,textures]).then(()=>{
+        if(generation===this.generation)return this.native!.prepare(gfx.scene,gfx.camera);
+      })
+      : Promise.all([this.prepareGL(gfx,generation),textures]);
+    this.ready = preparation.then(() => {
       if (generation === this.generation) this.prepared = true;
     });
     // LAN rendering can continue as resources stream. Local entries show a retry on failure.
     void this.ready.catch(() => { if (generation === this.generation) this.prepared = true; });
     return this.ready;
+  }
+  private prepareGL(gfx:SourceGfx,generation:number) {
+    const passes=gfx.shaderPasses(this.postShaders.keep);
+    passes[0].detached=this.effectSamples;
+    return warmShaderPasses(gfx.renderer as THREE.WebGLRenderer,passes,()=>generation!==this.generation);
   }
   entryReady() { return this.ready; }
   setQuality(quality: Settings['quality']) {
@@ -54,13 +63,20 @@ export class GreyWolfScene {
   private readonly fittings?:THREE.Group;
   private readonly offset=new THREE.Vector3();
   private readonly signalFlame?: (progress:number)=>void;
-  constructor(private readonly content:THREE.Scene,renderer:THREE.WebGLRenderer,layout:DungeonLayout,quality:Settings['quality'],
-    private readonly postShaders:PostShaderCache, private readonly effectSamples:THREE.Object3D[]) {
+  constructor(private readonly content:THREE.Scene,renderer:SourceGfx['renderer'],layout:DungeonLayout,quality:Settings['quality'],
+    private readonly postShaders:PostShaderCache, private readonly effectSamples:THREE.Object3D[],
+    private readonly native?:NativeFrame, effects?:(camera:THREE.PerspectiveCamera)=>void) {
     const map=maps.find(m=>'gw.'+m.id===layout.dungeonId);
     const [theme,env]=dungeonEnvironments[layout.dungeonId] ?? [map?.theme==='youming'?'youming':'classic','outpost'];
     this.dungeonId=layout.dungeonId;this.costume=theme;
     this.library=sharedLibrary(theme);
-    const gfx=this.gfx=this.library.createGfx({canvas:renderer.domElement,renderer,quality,loadMaterialSet:this.materials.load});
+    const gfx=this.gfx=this.library.createGfx({canvas:renderer.domElement,renderer,quality,loadMaterialSet:this.materials.load,
+      native:native && {
+        maxTextureSize:native.maxTextureSize,
+        draw:(scene,camera)=>native.draw(scene,camera,()=>effects?.(camera)),
+        drawHeight:(scene,camera,target)=>native.drawHeight(scene,camera,target),
+        environment:(scene,size)=>native.environment(scene,size),
+      }});
     this.shadowInterval = SHADOW_INTERVAL[quality];
     this.fillFloor=layout.theme.style==='crag' ? .92 : .76;
     if(map) {
@@ -145,7 +161,7 @@ export class GreyWolfScene {
     if(fill instanceof THREE.DirectionalLight)this.cameraFill=fill;
     this.authoredBloom=gfx.look.bloom;
     gfx.scene.add(content);
-    renderer.shadowMap.autoUpdate=true;
+    if('autoUpdate' in renderer.shadowMap)renderer.shadowMap.autoUpdate=true;
   }
   updateActors(actors:ActorManager,entities:Iterable<ReplicatedEntity>,dt:number) {
     this.syncDoors?.();
@@ -173,6 +189,7 @@ export class GreyWolfScene {
   }
   setReducedFlash(reduced:boolean) {
     this.gfx.look.bloom = this.authoredBloom * (reduced ? .45 : 1);
+    this.native?.setBloom(this.gfx.look.bloom);
   }
   draw(_camera:THREE.PerspectiveCamera,dt:number,run?:RunState) {
     if (!this.prepared) return;

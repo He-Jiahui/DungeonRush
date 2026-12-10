@@ -238,15 +238,18 @@ class View implements IView {
     this.rig.reset(p.yaw, p.pos);
     if (this.native) {
       this.native.bind(this.q.bloomStrength);
-      this.shadowAge=Infinity;
-      return;
+      if (L.dungeonId.startsWith('scene.')) {
+        this.shadowAge=Infinity;
+        return;
+      }
     }
-    if (!this.renderer) return;
-    this.standaloneScene=createStandaloneScene(L,this.scene,this.renderer);
+    if (this.renderer)this.standaloneScene=createStandaloneScene(L,this.scene,this.renderer);
     this.key.visible = this.hemi.visible = false;
     if(!this.standaloneScene){
-      this.referenceScene = new GreyWolfScene(this.scene, this.renderer, L, this.appliedQuality,
-        this.postShaders, this.fx?.shaderSamples() ?? []);
+      const native=this.native;
+      this.referenceScene = new GreyWolfScene(this.scene, native?.renderer ?? this.renderer!, L, this.appliedQuality,
+        this.postShaders, this.fx?.shaderSamples() ?? [],native,
+        native ? camera=>this.fx?.drawNativeSpells(native,camera) : undefined);
       this.referenceScene.setReducedFlash(!!this.settings?.reduceFlash);
       if (this.actors && this.bars) {
         this.bars.begin();
@@ -254,10 +257,10 @@ class View implements IView {
         this.referenceScene.updateActors(this.actors, session.world.entities, 0);
         this.bars.end();
       }
-      this.referenceScene.prepare();
+      this.referenceScene.prepare(this.loadoutReady);
     }
     this.shadowAge = Infinity;
-    this.renderer.shadowMap.needsUpdate = true;
+    if(this.renderer)this.renderer.shadowMap.needsUpdate = true;
   }
 
   async entryReady() {
@@ -272,7 +275,7 @@ class View implements IView {
     // Shadows, height baking and native compositors select additional programs during a draw.
     // Exercise the actual entry camera under the loading dialog, without advancing simulation.
     this.referenceScene?.gfx.refreshHeightMap();
-    if (this.native && this.rig) await this.native.prepare(this.scene,this.rig.camera);
+    if (this.native && !this.referenceScene && this.rig) await this.native.prepare(this.scene,this.rig.camera);
     if (this.session !== session) return;
     this.render(0, 0, 1);
   }
@@ -490,6 +493,7 @@ class View implements IView {
   }
 
   private draw(dt=0): void {
+    if(this.referenceScene && this.rig){this.referenceScene.draw(this.rig.camera,dt,this.session?.run);return;}
     if(this.native && this.rig){
       const frame=this.native, camera=this.rig.camera;
       frame.draw(this.scene,camera,()=>this.fx?.drawNativeSpells(frame,camera));
@@ -499,7 +503,6 @@ class View implements IView {
     const rig = this.rig;
     if (!r || !rig) return;
     if(this.standaloneScene){this.standaloneScene.draw(rig.camera,dt,this.session?.world.time,this.session?.player.pos);return;}
-    if(this.referenceScene){this.referenceScene.draw(rig.camera,dt,this.session?.run);return;}
     r.setRenderTarget(null);
     r.clear();
   }
@@ -527,7 +530,7 @@ class View implements IView {
       this.q = qualityProfile(settings.quality);
       this.applyQuality();
       this.dungeon?.setQuality(this.q);
-      this.referenceScene?.prepare();
+      this.referenceScene?.prepare(this.loadoutReady);
     }
   }
 

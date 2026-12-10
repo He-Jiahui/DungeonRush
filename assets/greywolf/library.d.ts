@@ -19,7 +19,7 @@ export interface SourceGfx {
   refreshHeightMap():void;
   look:{bloom:number;bloomMix:number;dirt:number;streak:number;ca:number;vignette:number;grain:number;sharpen:number;agxMix:number;sCurve:number;aoRadius:number;aoIntensity:number};
   camera:PerspectiveCamera;
-  renderer:WebGLRenderer;
+  renderer:WebGLRenderer | import('../../src/view/webgpu/frame').NativeFrame['renderer'];
   time:number;
   post:{flash:number};
   mats:{get(name:string):Material};
@@ -62,7 +62,12 @@ export interface SourceLibrary {
   ymStoneLantern(builder:object,x:number,y:number,z:number,height:number,opts:object):void;
   ymStele(builder:object,x:number,y:number,z:number,width:number,height:number,thickness:number,opts:object):void;
   disposeTree(group:Group):void;
-  createGfx(options:{canvas:HTMLCanvasElement;renderer?:WebGLRenderer;quality:string;loadMaterialSet?:(name:string,size:number,anisotropy:number)=>{t0:import("three").DataTexture;t1:import("three").DataTexture;size:number}}):SourceGfx;
+  createGfx(options:{canvas:HTMLCanvasElement;renderer?:SourceGfx['renderer'];native?:{
+    maxTextureSize:number;
+    draw(scene:Scene,camera:PerspectiveCamera):void;
+    drawHeight(scene:Scene,camera:import('three').Camera,target:import('three').RenderTarget):void;
+    environment(scene:Scene,size:number):import('three').RenderTarget;
+  };quality:string;loadMaterialSet?:(name:string,size:number,anisotropy:number)=>{t0:import("three").DataTexture;t1:import("three").DataTexture;size:number}}):SourceGfx;
   createWitcher(gfx:SourceGfx,options:object):SourceRig;
   createGoblin(gfx:SourceGfx,options:object):SourceRig;
   buildCourtyard(gfx:SourceGfx,options:object):SourceLevel;

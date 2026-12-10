@@ -1,9 +1,10 @@
-import { ACESFilmicToneMapping, Color, DepthTexture, HalfFloatType, Material, Mesh, PerspectiveCamera, RenderTarget, Scene, ShaderMaterial, Vector2 } from 'three';
-import { type PostProcessing, WebGPURenderer, NodeMaterial, QuadMesh } from 'three/webgpu';
+import { ACESFilmicToneMapping, Camera, Color, DepthTexture, HalfFloatType, Material, Mesh, PerspectiveCamera, RenderTarget, Scene, ShaderMaterial, Vector2 } from 'three';
+import { type PostProcessing, WebGPURenderer, NodeMaterial, PMREMGenerator, QuadMesh } from 'three/webgpu';
 import { texture, uniform, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { particleMaterial } from './particles';
 import { prepareSceneObject, RenderPipeline } from './sceneObjects';
+import { greywolfMaterial } from './greywolf-materials';
 
 /** The scene pass owns the HDR color and depth attachments. Transparent combat
  * draws run after opaque geometry on the same device, before grading the HDR result. */
@@ -20,6 +21,10 @@ export class NativeFrame {
   private readonly size = new Vector2();
   private glow?: ReturnType<typeof bloom>;
   private readonly owned = new Set<Material>();
+  private sceneMaterials = new WeakMap<Material,Material | undefined>();
+  private readonly releaseMaterials = new Set<()=>void>();
+  private pmrem?:PMREMGenerator;
+  get maxTextureSize() { return this.device.limits.maxTextureDimension2D; }
 
   constructor(readonly renderer: WebGPURenderer, private readonly device: GPUDevice) {
     this.hidden.visible = false;
@@ -48,13 +53,29 @@ export class NativeFrame {
     if (this.glow) this.glow.strength.value = strength;
   }
 
-  private material = (source: Material) => {
+  private material(source:Material,object:Mesh) {
     const native = this.particles.get(source);
     if (native) return native;
+    if(!this.sceneMaterials.has(source)){
+      const mapped=greywolfMaterial(source,object);
+      this.sceneMaterials.set(source,mapped);
+      if(mapped){
+        const release=()=>{
+          mapped.dispose();
+          this.sceneMaterials.delete(source);
+          this.releaseMaterials.delete(release);
+          source.removeEventListener('dispose',release);
+        };
+        source.addEventListener('dispose',release);
+        this.releaseMaterials.add(release);
+      }
+    }
+    const mapped=this.sceneMaterials.get(source);
+    if(mapped)return mapped;
     if (!(source as ShaderMaterial).isShaderMaterial) return source;
     this.pendingMaterials.add(source.name || source.type);
     return this.hidden;
-  };
+  }
 
   // Existing controllers update the original material's uniform boxes every tick.
   // Substitute draw materials only while building/submitting the native render list.
@@ -66,7 +87,7 @@ export class NativeFrame {
         const mesh = object as Mesh;
         const source = mesh.material;
         if (!source) return;
-        const materials = Array.isArray(source) ? source.map(this.material) : this.material(source);
+        const materials = Array.isArray(source) ? source.map(m=>this.material(m,mesh)) : this.material(source,mesh);
         if (materials === source) return;
         restore.push([mesh,source]);
         mesh.material = materials;
@@ -120,7 +141,20 @@ export class NativeFrame {
     } finally { r.setRenderTarget(previous); }
     this.pipeline.render();
   }
+  drawHeight(scene:Scene,camera:Camera,target:RenderTarget) {
+    const previous=this.renderer.getRenderTarget();
+    try {
+      this.renderer.setRenderTarget(target);
+      this.submit(scene,()=>this.renderer.render(scene,camera));
+    } finally {this.renderer.setRenderTarget(previous);}
+  }
+  environment(scene:Scene,size:number) {
+    const generator=this.pmrem??=new PMREMGenerator(this.renderer);
+    return this.submit(scene,()=>generator.fromScene(scene,0,.1,100,{size}));
+  }
   unbind() {
+    for(const release of this.releaseMaterials)release();
+    this.sceneMaterials=new WeakMap();
     this.pipeline?.dispose();
     this.glow?.dispose();
     this.pipeline = this.glow = undefined;
@@ -131,6 +165,7 @@ export class NativeFrame {
     for (const material of this.owned) material.dispose();
     this.owned.clear();
     this.hidden.dispose();
+    this.pmrem?.dispose();
     this.world.dispose();
     this.before.dispose();
     this.after.dispose();

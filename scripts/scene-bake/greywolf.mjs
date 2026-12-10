@@ -80,6 +80,14 @@ const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source])
     source = replaceOnce(source, 's = bakeSet(name, d, size);', 's = loadSet ? loadSet(name, size, aniso) : bakeSet(name, d, size);');
     source = replaceOnce(source, 'for (const [name, s] of sets) bakeSet', 'if (!loadSet) for (const [name, s] of sets) bakeSet');
   }
+  if (id === '__m101_texbake_js') {
+    source = replaceOnce(source, 'renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1',
+      'renderer.getMaxAnisotropy?.() ?? renderer.capabilities?.getMaxAnisotropy?.() ?? 1');
+  }
+  if(source.includes('buildEnvironment(renderer, size) {')) {
+    source = replaceOnce(source,'buildEnvironment(renderer, size) {',
+      'buildEnvironment(renderer, size, native) {\n      if (native) return native.environment(envScene, size);');
+  }
   if (id === '__m166_post_js') {
     source = replaceOnce(source, 'get sceneTarget() { return R.scene; },', `get sceneTarget() { return R.scene; },
     shaderPasses(keep) {
@@ -105,6 +113,33 @@ const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source])
     source = replaceOnce(source, 'const renderer = new THREE.WebGLRenderer(', 'const renderer = opts.renderer || new THREE.WebGLRenderer(');
     source = replaceOnce(source, 'renderer.dispose();', 'renderer.shadowMap.render = smRender;\n      if (!opts.renderer) renderer.dispose();');
     source = replaceOnce(source, 'if (!c.visible || c.isLight ||', 'if (c.isScene || !c.visible || c.isLight ||');
+    source = replaceOnce(source, 'renderer.toneMapping = THREE.NoToneMapping;', 'if (!opts.native) renderer.toneMapping = THREE.NoToneMapping;');
+    source = replaceOnce(source, 'const caps = renderer.capabilities, ext = renderer.extensions;',
+      'const caps = opts.native || renderer.capabilities, ext = renderer.extensions;');
+    source = replaceOnce(source, "const floatDepth = ext.has(", "const floatDepth = !!opts.native || ext.has(");
+    source = replaceOnce(source, 'const softShadows = installSoftShadows();', 'const softShadows = !opts.native && installSoftShadows();');
+    source = replaceOnce(source, 'if (hdr && !contextLost) {', `if (opts.native) {
+      scene.background = new THREE.Color().fromArray(env.horizon);
+      scene.fog = new THREE.FogExp2(scene.background, env.fogSigma);
+    }
+    if (hdr && !contextLost) {`);
+    source = replaceOnce(source,'sky.buildEnvironment(renderer, Q.env)','sky.buildEnvironment(renderer, Q.env, opts.native)');
+    source = replaceOnce(source, 'function installShadowPass() {', 'function installShadowPass() {\n    if (opts.native) return;');
+    source = replaceOnce(source, 'renderer.shadowMap.render = smRender;', 'if (!opts.native) renderer.shadowMap.render = smRender;');
+    source = replaceOnce(source, 'renderer.setRenderTarget(heightRT);', 'if (!opts.native) renderer.setRenderTarget(heightRT);');
+    source = replaceOnce(source, 'renderer.render(scene, heightCam);',
+      'if (opts.native) opts.native.drawHeight(scene, heightCam, heightRT); else renderer.render(scene, heightCam);');
+    source = replaceOnce(source, 'renderer.setRenderTarget(post.sceneTarget);\n      renderer.autoClear = true;',
+      `if (!opts.native) renderer.setRenderTarget(post.sceneTarget);
+      renderer.autoClear = true;
+      const drawWorld = () => {
+        if (!opts.native) return renderer.render(scene,camera);
+        camera.layers.enable(FX_LAYER);
+        try { opts.native.draw(scene,camera); } finally { camera.layers.set(0); }
+      };`);
+    source = replaceOnce(source, 'renderer.render(scene,camera);\n        }finally', 'drawWorld();\n        }finally');
+    source = replaceOnce(source, '}else renderer.render(scene,camera);', '}else drawWorld();');
+    source = replaceOnce(source, 'post.render(frame);', 'if (!opts.native) post.render(frame);');
   }
   return source;
 }).join('\n\n');

@@ -13673,7 +13673,7 @@ function createBaker(renderer, maxAniso) {
   const programs = new Map();      // group name -> RawShaderMaterial
   const scratch = new Map();       // size -> MRT
   const targets = [];
-  const aniso = Math.max(1, Math.min(maxAniso || 8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1));
+  const aniso = Math.max(1, Math.min(maxAniso || 8, renderer.getMaxAnisotropy?.() ?? renderer.capabilities?.getMaxAnisotropy?.() ?? 1));
   const finalMat = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3, vertexShader: BAKE_VERT, fragmentShader: FINAL_FRAG, depthTest: false, depthWrite: false,
     uniforms: { tA: { value: null }, tB: { value: null }, tC: { value: null }, uSize: { value: 256 }, uSlope: { value: 1 } },
@@ -30609,7 +30609,8 @@ function createSky(noiseTex, shared) {
     setFlash(v, dir) { uniforms.uFlash.value = v; if (dir) uniforms.uFlashDir.value.copy(dir); },
     resetEnvironment() { pmrem?.dispose(); pmrem = null; },
     // PMREM of the current sky; returns a WebGLRenderTarget (caller owns / disposes it) or null if the GPU cannot do it
-    buildEnvironment(renderer, size) {
+    buildEnvironment(renderer, size, native) {
+      if (native) return native.environment(envScene, size);
       try {
         if (!pmrem) pmrem = new THREE.PMREMGenerator(renderer);
         return pmrem.fromScene(envScene, 0, 0.1, 100, { size: size || 256 });
@@ -35192,15 +35193,15 @@ function createGfx(opts) {
   const canvas = opts.canvas;
   const renderer = opts.renderer || new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, depth: true, stencil: false, powerPreference: 'high-performance' });
   renderer.localClippingEnabled = true; // local FP chest surfaces; no camera, MSAA or shadow-policy change
-  renderer.toneMapping = THREE.NoToneMapping;                 // HDR pipeline: the curve is applied in the grade pass
+  if (!opts.native) renderer.toneMapping = THREE.NoToneMapping;                 // HDR pipeline: the curve is applied in the grade pass
   renderer.shadowMap.enabled = true;
   renderer.info.autoReset = false;
   renderer.setClearColor(0x000000, 1);
-  const caps = renderer.capabilities, ext = renderer.extensions;
-  const floatDepth = ext.has('EXT_color_buffer_float');
+  const caps = opts.native || renderer.capabilities, ext = renderer.extensions;
+  const floatDepth = !!opts.native || ext.has('EXT_color_buffer_float');
   const hdr = floatDepth || ext.has('EXT_color_buffer_half_float');
   if (!hdr) console.warn('[gfx] no float colour buffers: running the 8-bit fallback path (no HDR, no environment map)');
-  const softShadows = installSoftShadows();
+  const softShadows = !opts.native && installSoftShadows();
 
   // Keep the shader's light count and sampling kernel stable across live preset changes.
   const lightLayout = opts.loadMaterialSet ? {fireLights:3, shadowType:0} : {};
@@ -35322,9 +35323,9 @@ function createGfx(opts) {
     scene.overrideMaterial = heightMat; sky.mesh.visible = false;
     noBake.hide();
     try {
-      renderer.setRenderTarget(heightRT);
+      if (!opts.native) renderer.setRenderTarget(heightRT);
       renderer.autoClear = true;
-      renderer.render(scene, heightCam);
+      if (opts.native) opts.native.drawHeight(scene, heightCam, heightRT); else renderer.render(scene, heightCam);
     } finally {
       scene.overrideMaterial = prevOverride;
       sky.mesh.visible = skyVis;
@@ -35360,8 +35361,12 @@ function createGfx(opts) {
     post.applyEnvironment(env);
     if (envRT) { envRT.dispose(); envRT = null; }
     scene.environment = null;
+    if (opts.native) {
+      scene.background = new THREE.Color().fromArray(env.horizon);
+      scene.fog = new THREE.FogExp2(scene.background, env.fogSigma);
+    }
     if (hdr && !contextLost) {
-      envRT = sky.buildEnvironment(renderer, Q.env);
+      envRT = sky.buildEnvironment(renderer, Q.env, opts.native);
       if (envRT) { scene.environment = envRT.texture; scene.environmentIntensity = env.envIntensity; }
     }
     updateDynamics(0);
@@ -35588,6 +35593,7 @@ function createGfx(opts) {
     stats.shadowSkipped = nFar;
   }
   function installShadowPass() {
+    if (opts.native) return;
     smRender = renderer.shadowMap.render;
     renderer.shadowMap.render = function (lights, scn, cam) {
       if (caveRender && scn === scene) return caveRender.withShadow(() => drawShadowMap(lights, scn, cam));
@@ -35852,8 +35858,13 @@ function createGfx(opts) {
         flashLight.intensity = 0; camFill.intensity = 0;
       }
       camera.layers.set(0);
-      renderer.setRenderTarget(post.sceneTarget);
+      if (!opts.native) renderer.setRenderTarget(post.sceneTarget);
       renderer.autoClear = true;
+      const drawWorld = () => {
+        if (!opts.native) return renderer.render(scene,camera);
+        camera.layers.enable(FX_LAYER);
+        try { opts.native.draw(scene,camera); } finally { camera.layers.set(0); }
+      };
       if(caveRender||caveRigs){
         try{
           if(caveRender){
@@ -35861,9 +35872,9 @@ function createGfx(opts) {
             caveRender.prepare(camera,sun.shadow.getFrustum(),Q.shadowDist,sunDir);
           }
           caveRigs?.prepare(camera,caveRigList);
-          renderer.render(scene,camera);
+          drawWorld();
         }finally{caveRigs?.restore();caveRender?.restore();}
-      }else renderer.render(scene,camera);
+      }else drawWorld();
       if (view === DEBUG_VIEWS.shadow) {
         scene.overrideMaterial = prevOverride; scene.environment = prevEnv; hemi.intensity = hemiI; sky.mesh.visible = true;
       }
@@ -35872,7 +35883,7 @@ function createGfx(opts) {
       // ---- post chain -> canvas
       frame.dt = lastDt; frame.params = gfx.post; frame.flash = flash; frame.debug = view;
       frame.debugScale = view === DEBUG_VIEWS.shadow ? Math.PI / Math.max(0.01, sun.intensity) : 1;
-      post.render(frame);
+      if (!opts.native) post.render(frame);
       renderer.setRenderTarget(null);
       stats.passes = post.passes; stats.frameCalls = renderer.info.render.calls; stats.frameTris = renderer.info.render.triangles;
       stats.programs = renderer.info.programs ? renderer.info.programs.length : 0;
@@ -35895,7 +35906,7 @@ function createGfx(opts) {
       if (heightRT) { heightRT.depthTexture.dispose(); heightRT.dispose(); }
       if (mats.dispose) mats.dispose();
       noiseTex.dispose(); heightMat.dispose(); shadowDbgMat.dispose();
-      renderer.shadowMap.render = smRender;
+      if (!opts.native) renderer.shadowMap.render = smRender;
       if (!opts.renderer) renderer.dispose();
     },
   };

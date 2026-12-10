@@ -8,6 +8,7 @@ import { basename, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { casts, projects } from './catalogue.mjs';
 import { flatGeometryPlugin } from './flat-geometry.mjs';
+import './greywolf-sky.mjs';
 
 const directory = 'public/hd/fx-native';
 const require = createRequire(import.meta.url);

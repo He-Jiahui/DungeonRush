@@ -4,5 +4,8 @@
   "type": "module",
   "dependencies": {
     "three": "0.185.1"
+  },
+  "devDependencies": {
+    "naga-wasi-cli": "0.1.0"
   }
 }
