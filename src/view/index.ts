@@ -1,3 +1,4 @@
+import {SkillLens} from './skillLens';
 import {wardWeight,lightAtMonument} from './scenes/solstice';
 import {GreyWolfScene} from './scenes/greywolf';
 import {createStandaloneScene, type StandaloneScene} from './scenes/standalone';
@@ -25,6 +26,7 @@ import { qualityProfile, type QualityProfile } from './quality';
 import { RigLibrary } from './rig';
 import { ScreenOverlay } from './screen';
 import { PostShaderCache } from './shaderWarmup';
+import type { NativeFrame } from './webgpu/frame';
 import { finiteOr } from './util';
 
 const KEY_DIR = new THREE.Vector3(0.42, 1, 0.3).normalize();
@@ -32,6 +34,11 @@ const _v = new THREE.Vector3();
 const _ghost = new THREE.Color();
 
 class View implements IView {
+  private lens=new SkillLens();
+  private cursorNdc:THREE.Vector2|null=null;
+  private readonly cursorRay=new THREE.Raycaster();
+  private readonly trackCursor=(e:PointerEvent)=>{const rect=this.canvas?.getBoundingClientRect();if(rect&&rect.width&&rect.height)this.cursorNdc=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);};
+  constructor(private native?: NativeFrame) {}
   private referenceScene: GreyWolfScene | null = null;
   private standaloneScene: StandaloneScene | null = null;
   private renderer: THREE.WebGLRenderer | null = null;
@@ -101,24 +108,26 @@ class View implements IView {
   };
 
   init(canvas: HTMLCanvasElement, settings: Settings): void {    if (this.renderer) this.dispose();
-    this.canvas = canvas;
+    this.canvas = canvas;canvas.addEventListener('pointermove',this.trackCursor);
     this.settings = settings;
     this.q = qualityProfile(settings.quality);
     this.appliedQuality = settings.quality;
     // the shared fog model must be in place before the first material compiles
     installAtmosphere();
-    const r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
-    this.releaseRaster=trackHostRaster(r.getContext() as WebGL2RenderingContext,canvas);
+    const r = this.native?.renderer ?? new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
+    if (r instanceof THREE.WebGLRenderer) {
+      this.renderer = r;
+      this.releaseRaster=trackHostRaster(r.getContext() as WebGL2RenderingContext,canvas);
+      canvas.addEventListener('webglcontextlost', this.onLost);
+      canvas.addEventListener('webglcontextrestored', this.onRestored);
+    }
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.1;
     r.shadowMap.type = THREE.PCFShadowMap;
-    r.shadowMap.autoUpdate = false;
+    if (this.renderer) this.renderer.shadowMap.autoUpdate = false;
     r.info.autoReset = false;
     r.setClearColor(0x050507, 1);
-    this.renderer = r;
-    canvas.addEventListener('webglcontextlost', this.onLost);
-    canvas.addEventListener('webglcontextrestored', this.onRestored);
 
     this.rig = new CameraRig(settings);
     this.scene.add(this.hemi, this.key, this.key.target, this.fxRoot);
@@ -140,6 +149,8 @@ class View implements IView {
     this.decals = new DecalPool(this.fxRoot, 180, this.time);
     this.add = new ParticleSystem(6144, true, this.time);
     this.norm = new ParticleSystem(2048, false, this.time);
+    this.native?.bindParticles(this.add.mesh.material);
+    this.native?.bindParticles(this.norm.mesh.material);
     this.fxRoot.add(this.add.mesh, this.norm.mesh);
     this.quarks = new QuarksLayer(this.fxRoot, 8);
     this.glyphs = new GlyphLayer(160);
@@ -149,7 +160,8 @@ class View implements IView {
     this.overlay = new ScreenOverlay();
     this.scene.add(this.overlay.mesh);
     this.fx = new FxSystem({
-      renderer:r,
+      renderer:this.renderer ?? undefined,
+      native:this.native,
       parent: this.fxRoot,
       time: this.time,
       add: this.add,
@@ -170,7 +182,7 @@ class View implements IView {
   }
 
   private applyQuality(): void {
-    const r = this.renderer;
+    const r = this.renderer ?? this.native?.renderer;
     if (!r) return;
     const q = this.q;
     if (this.referenceScene) this.referenceScene.setQuality(this.appliedQuality);
@@ -186,6 +198,7 @@ class View implements IView {
     }
     if (this.add) this.add.scale = q.particleScale;
     if (this.norm) this.norm.scale = q.particleScale;
+    this.native?.setBloom(q.bloomStrength);
     // The donor updates its render targets and shadow variants in setQuality.
     if (!this.referenceScene) this.resize(this.width, this.height);
   }
@@ -195,10 +208,11 @@ class View implements IView {
   setSession(session: ISessionView | null): void {
     clearTimeout(this.hubWarmTimer);
     this.hubLoadout = '';
+    this.lens.clear();
     this.preview=null;
     this.teardownSession();
     this.session = session;
-    if (!session || !this.renderer || !this.rig) return;
+    if (!session || !(this.renderer || this.native) || !this.rig) return;
     const L = session.world.layout;
     const t = L.theme;
     this.keyDir.copy(KEY_DIR);
@@ -213,7 +227,8 @@ class View implements IView {
     this.setShadowHalf(lit.shadowHalf);
     this.rig.camera.far = lit.cameraFar;
     this.rig.camera.updateProjectionMatrix();
-    this.dungeon = new DungeonView(L, this.q, this.time, this.renderer.capabilities.getMaxAnisotropy() >= 4 ? 4 : 1, this.keyDir, nativeLighting);
+    const anisotropy = this.native?.renderer.getMaxAnisotropy() ?? this.renderer!.capabilities.getMaxAnisotropy();
+    this.dungeon = new DungeonView(L, this.q, this.time, anisotropy >= 4 ? 4 : 1, this.keyDir, nativeLighting);
     this.scene.add(this.dungeon.root);
     this.rig.setLayout(L);
     if (this.actors) this.actors.ground = this.dungeon.ground;
@@ -221,6 +236,12 @@ class View implements IView {
     this.loadoutReady = this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground);
     const p = session.player;
     this.rig.reset(p.yaw, p.pos);
+    if (this.native) {
+      this.native.bind(this.q.bloomStrength);
+      this.shadowAge=Infinity;
+      return;
+    }
+    if (!this.renderer) return;
     this.standaloneScene=createStandaloneScene(L,this.scene,this.renderer);
     this.key.visible = this.hemi.visible = false;
     if(!this.standaloneScene){
@@ -251,12 +272,14 @@ class View implements IView {
     // Shadows, height baking and native compositors select additional programs during a draw.
     // Exercise the actual entry camera under the loading dialog, without advancing simulation.
     this.referenceScene?.gfx.refreshHeightMap();
+    if (this.native && this.rig) await this.native.prepare(this.scene,this.rig.camera);
+    if (this.session !== session) return;
     this.render(0, 0, 1);
   }
 
   prewarmLoadout(ids: readonly string[]) {
     const key = [...new Set(ids)].sort().join('|');
-    if (this.session || key === this.hubLoadout || !this.renderer) return;
+    if (this.session || key === this.hubLoadout || !(this.renderer || this.native)) return;
     this.hubLoadout = key;
     clearTimeout(this.hubWarmTimer);
     // Coalesce rapid class/spec changes and paint the hub before submitting GPU work.
@@ -266,6 +289,7 @@ class View implements IView {
   }
 
   private teardownSession(): void {
+    this.native?.unbind();
     this.loadoutReady = undefined;
     this.standaloneScene?.dispose();
     this.standaloneScene=null;
@@ -292,6 +316,9 @@ class View implements IView {
   handleEvents(events: SimEvent[]): void {
     if (!this.session || !this.fx) return;
     for (const ev of events) {
+      if(ev.type==='skillCamera'&&ev.id===this.session?.playerId&&!this.settings?.reduceMotion)this.lens.start(ev.cue,ev.point,ev.castId);
+      if(ev.type==='interrupted'&&ev.id===this.session?.playerId)this.lens.stop(ev.castId);
+      if(ev.type==='wipe')this.lens.clear();
       try {
         this.fx.handle(ev);
       } catch (err) {
@@ -313,9 +340,12 @@ class View implements IView {
 
   getAim(): AimState {
     const p = this.session?.player.pos ?? { x: 0, z: 0 };
-    if(this.referenceScene?.camera)return this.referenceScene.camera.aim(p);
-    if (!this.rig) return { yaw: 0, point: { x: p.x, z: p.z } };
-    return this.rig.getAim(p);
+    if (!this.rig) return { yaw: 0, point: { ...p } };
+    const aim=this.referenceScene?.camera?.aim(p)??this.rig.getAim(p);
+    if(!this.cursorNdc||document.pointerLockElement||!this.dungeon)return aim;
+    this.cursorRay.setFromCamera(this.cursorNdc,this.rig.camera);const ray=this.cursorRay.ray;
+    for(let t=.1;t<120;t+=.3){const v=ray.at(t,_v);if(v.y<=this.dungeon.ground(v.x,v.z))return {...aim,cursorPoint:{x:v.x,z:v.z}};}
+    return aim;
   }
 
   private setShadowHalf(half: number): void {
@@ -347,7 +377,7 @@ class View implements IView {
     const rdt = Math.min(0.25, Math.max(0, finiteOr(realDt, 0)));
     const sdt = Math.min(0.25, Math.max(0, finiteOr(simDt, 0)));
     if (rdt > 0) this.fps += (1 / Math.max(rdt, 1e-3) - this.fps) * Math.min(1, rdt * 2);
-    const r = this.renderer;
+    const r = this.renderer ?? this.native?.renderer;
     if (!r || this.lost) return;
     r.info.reset();
     const session = this.session;
@@ -414,7 +444,7 @@ class View implements IView {
     this.shadowAge += rdt;
     if (this.shadowAge >= 1/30 - .0001 || Math.hypot(focus.x-this.shadowCenter.x,focus.z-this.shadowCenter.y)>1) {
       this.updateKeyLight(focus);
-      r.shadowMap.needsUpdate = true;
+      if (this.renderer) this.renderer.shadowMap.needsUpdate = true;
       this.shadowCenter.set(focus.x,focus.z);
       this.shadowAge = 0;
     }
@@ -456,10 +486,15 @@ class View implements IView {
     this.norm.flush();
     this.numbers.update(rdt, rig.camera);
     this.overlay.update(rdt);
-    this.draw(sdt);
+    this.lens.render(rig.camera,sdt,()=>this.draw(sdt));
   }
 
   private draw(dt=0): void {
+    if(this.native && this.rig){
+      const frame=this.native, camera=this.rig.camera;
+      frame.draw(this.scene,camera,()=>this.fx?.drawNativeSpells(frame,camera));
+      return;
+    }
     const r = this.renderer;
     const rig = this.rig;
     if (!r || !rig) return;
@@ -472,15 +507,16 @@ class View implements IView {
   resize(width: number, height: number): void {
     this.width = Math.max(1, Math.floor(finiteOr(width, 1)));
     this.height = Math.max(1, Math.floor(finiteOr(height, 1)));
-    if (!this.renderer) return;
-    this.renderer.setSize(this.width, this.height);
+    const renderer = this.renderer ?? this.native?.renderer;
+    if (!renderer) return;
+    renderer.setSize(this.width, this.height);
     this.rig?.setSize(this.width, this.height);
     this.referenceScene?.gfx.resize();
     this.standaloneScene?.resize(this.width,this.height);
   }
 
   applySettings(settings: Settings): void {
-    const qualityChanged = !!this.renderer && settings.quality !== this.appliedQuality;
+    const qualityChanged = !!(this.renderer || this.native) && settings.quality !== this.appliedQuality;
     this.settings = settings;
     this.rig?.applySettings(settings);
     if (this.overlay) this.overlay.reduceFlash = !!settings.reduceFlash;
@@ -500,6 +536,10 @@ class View implements IView {
   }
 
   stats(): { drawCalls: number; triangles: number; fps: number } {
+    if (this.native) {
+      const info=this.native.renderer.info.render;
+      return {drawCalls:info.drawCalls,triangles:info.triangles,fps:Math.round(this.fps*10)/10};
+    }
     const info = this.renderer?.info.render;
     return { drawCalls: info?.calls ?? 0, triangles: info?.triangles ?? 0, fps: Math.round(this.fps * 10) / 10 };
   }
@@ -598,10 +638,13 @@ class View implements IView {
     this.scene.remove(this.hemi, this.key, this.key.target, this.fxRoot);
     this.fx = this.actors = this.decals = this.add = this.norm = this.quarks = this.glyphs = this.bars = this.numbers = this.overlay = this.lib = null;
     if (this.canvas) {
+      this.canvas.removeEventListener('pointermove',this.trackCursor);
       this.canvas.removeEventListener('webglcontextlost', this.onLost);
       this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
     }
     this.renderer?.dispose();
+    this.native?.dispose();
+    this.native = undefined;
     this.releaseRaster?.();
     this.releaseRaster=undefined;
     this.renderer = null;
@@ -612,6 +655,16 @@ class View implements IView {
 
 export function createView(): IView {
   return new View();
+}
+
+export async function createCanvasView(canvas: HTMLCanvasElement): Promise<IView> {
+  if (new URLSearchParams(location.search).get('backend') === 'webgpu') {
+    // The native host and the authored TSL spells must share a node library and device.
+    const {openNativeFrame}:typeof import('./webgpu/frame') =
+      await import(new URL('hd/fx-native/frame.mjs',document.baseURI).href);
+    return new View(await openNativeFrame(canvas));
+  }
+  return createView();
 }
 
 const _upAxis=new THREE.Vector3(0,1,0),_monumentSun=new THREE.Vector3(),_wardSunColor=new THREE.Color(1,.83,.64),_wardFill=new THREE.Color(.46,.55,.82);

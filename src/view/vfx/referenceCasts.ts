@@ -1,4 +1,5 @@
 import {axes} from '../../timeline/axis';
+import {fxObject} from '../../objects/catalog';
 import {spells} from '../../timeline/assets';
 import {roomCastById} from '../../run/beats/casts';
 import * as THREE from 'three';
@@ -14,6 +15,7 @@ import { SourceSpell, SourceNodePass, loadSourceSpell } from './sourceSpellRunti
 import { SourceWarmup, sourceWarmupKey } from './sourceWarmup.js';
 import { NodeSpellWarmup } from './nodeSpellWarmup.js';
 import { SpellBackdrop } from './spellBackdrop';
+import type { NativeFrame } from '../webgpu/frame';
 import { track } from '../scenes/assets';
 
 interface Binding {pack:string;placement:string;color:string}
@@ -63,12 +65,13 @@ interface LiveCast {
   stage?:SourceSpell; elapsed:number; stopped:boolean; released:boolean; duration:number;
   recalled?:boolean; layer?:SpellLayer;
 }
-export interface SpellLayer {source:Source; duration:number; speed:number; age:number; scale:number; place:(group:THREE.Group)=>void}
+export interface SpellLayer {tint?:THREE.Color;gain?:number;source:Source; duration:number; speed:number; age:number; scale:number; place:(group:THREE.Group)=>void}
 export class ReferenceCasts {
   private readonly casts = new Set<LiveCast>();
   private readonly idle = new Map<string,{stage:SourceSpell; until:number}>();
   private readonly nodes = new SourceNodePass();
   private readonly glsl = new SourceNodePass(false);
+  private readonly after=new SpellBackdrop();
   private readonly backdrop = new SpellBackdrop();
   private readonly programs = new SourceWarmup(this.glsl);
   private readonly nodePrograms = new NodeSpellWarmup(this.nodes);
@@ -89,10 +92,12 @@ export class ReferenceCasts {
     this.surface.renderOrder = SOURCE_SPELL_ORDER;
     this.surface.name = 'Source spell node pass';
     this.surface.onAfterRender = (renderer,_scene,camera) => {
+      if (!('isWebGLRenderer' in renderer)) return;
       if (!this.casts.size || camera.userData.reflectionPass || !(camera as THREE.PerspectiveCamera).isPerspectiveCamera) return;
       if (this.frame === renderer.info.render.frame) return;
       this.frame = renderer.info.render.frame;
       renderer.getDrawingBufferSize(this.size);
+      const graded:LiveCast[]=[];
       const nodeStages:SourceSpell[] = [];
       const glslStages:SourceSpell[] = [];
       for (const cast of this.casts) {
@@ -103,26 +108,67 @@ export class ReferenceCasts {
         stage.root.matrix.copy(cast.group.matrixWorld);
         stage.root.matrixAutoUpdate = false;
         stage.root.matrixWorldNeedsUpdate = true;
-        (stage.source.nodeRenderer ? nodeStages : glslStages).push(stage);
+        if(cast.layer?.tint && (cast.layer.tint.getHex()!==0xffffff||cast.layer.gain!==1))graded.push(cast);
+        else (stage.source.nodeRenderer ? nodeStages : glslStages).push(stage);
         stage.view(camera,this.size.x,this.size.y);
       }
-      if (!nodeStages.length && !glslStages.length) return;
+      for(const c of graded)c.stage!.root.visible=false;
+      if(nodeStages.length || glslStages.length){
       const hostState=this.backdrop.capture(renderer);
       this.glsl.render(renderer,camera,glslStages,hostState);
       this.nodes.render(renderer,camera,nodeStages,hostState);
-      this.backdrop.blend(renderer,camera,.80);
+      this.backdrop.blend(renderer,camera,.80);}
+      if(graded.length)for(const s of [...nodeStages,...glslStages])s.root.visible=false;
+      for(const cast of graded){const stage=cast.stage!,layer=cast.layer!;const state=this.backdrop.capture(renderer);
+        (stage.source.nodeRenderer?this.nodes:this.glsl).render(renderer,camera,[stage],state);this.after.capture(renderer);
+        this.backdrop.grade(renderer,camera,this.after,layer.tint!, .2*(layer.gain??1));stage.root.visible=false;}
     };
   }
-  preload(_name:string, ids:readonly string[] = [], host?:THREE.WebGLRenderer) {
+  drawNative(frame:NativeFrame,camera:THREE.PerspectiveCamera) {
+    if (!this.casts.size) return;
+    const normal:SourceSpell[]=[], graded:{stage:SourceSpell;tint:THREE.Color;gain?:number}[]=[];
+    for(const cast of this.casts) {
+      const stage=cast.stage;
+      if(!stage?.source.nodeRenderer)continue;
+      stage.root.visible=false;
+      if(!cast.group.visible)continue;
+      stage.root.matrix.copy(cast.group.matrixWorld);
+      stage.root.matrixAutoUpdate=false;
+      stage.root.matrixWorldNeedsUpdate=true;
+      stage.view(camera,frame.world.width,frame.world.height);
+      const style=cast.layer as (SpellLayer & {tint?:THREE.Color;gain?:number})|undefined;
+      if(style?.tint && (style.tint.getHex()!==0xffffff || style.gain!==1))graded.push({stage,tint:style.tint,gain:style.gain});
+      else normal.push(stage);
+    }
+    const draw=(stages:SourceSpell[], tint?:THREE.Color, gain?:number)=>{
+      this.nodes.setupLights(stages[0]);
+      const writes=new Set<THREE.Material>();
+      for(const stage of stages)stage.root.traverse((object:THREE.Object3D)=>{
+        const m=(object as THREE.Mesh).material;
+        for(const mat of Array.isArray(m)?m:[m])if(mat?.depthWrite){writes.add(mat);mat.depthWrite=false;}
+      });
+      try {
+        frame.spell(()=>this.nodes.drawStages(frame.renderer,camera,stages),tint,gain);
+      } finally {
+        for(const mat of writes)mat.depthWrite=true;
+        for(const stage of stages)stage.root.visible=false;
+      }
+    };
+    if(normal.length)draw(normal);
+    for(const cast of graded)draw([cast.stage],cast.tint,cast.gain);
+  }
+
+  preload(_name:string, ids:readonly string[] = [], host?:THREE.WebGLRenderer,native?:NativeFrame) {
     if (typeof document === 'undefined') return;
     const generation=this.programs.generation;
     const jobs: Promise<unknown>[] = [];
     for (const id of ids) {
       for(const source of sourcesForLoadout(id)){
         const loaded=loadSourceSpell(source.family,source.key);
-        const job=host ? track(loaded.then(lib=>{
+        const job=host || native ? track(loaded.then(lib=>{
           if(generation!==this.programs.generation)return;
           const distance=source.placement==='line'?Math.max(1.5,(hasAbility(id)?getAbility(id):roomCastById.get(id)!).range):0;
+          if(native)return lib.nodeRenderer ? this.nodePrograms.request(native.renderer,lib,distance,true) : undefined;
           return (lib.nodeRenderer ? this.nodePrograms : this.programs).request(host,lib,distance);
         })) : loaded;
         jobs.push(job.catch(error=>console.error(`Prepare spell ${id}`,error)));
@@ -130,7 +176,7 @@ export class ReferenceCasts {
     }
     return Promise.all(jobs);
   }
-  prepareLoadout(ids:readonly string[],host?:THREE.WebGLRenderer) {
+  prepareLoadout(ids:readonly string[],host?:THREE.WebGLRenderer,native?:NativeFrame) {
     this.host = host;
     const equipped=[...new Set(ids)];
     const sources=equipped.flatMap(id=>sourcesForLoadout(id).map(source=>sourceWarmupKey(source,source.placement==='line'?1:0)));
@@ -140,7 +186,7 @@ export class ReferenceCasts {
       this.nodePrograms.retain(new Set(sources));
       this.loadoutKey=key;
     }
-    return this.preload('',equipped,host);
+    return this.preload('',equipped,host,native);
   }
   private remove(cast:LiveCast, reuse=true) {
     cast.stopped = true;
@@ -187,6 +233,7 @@ export class ReferenceCasts {
     }
     if (ev.type !== 'abilityStart' && ev.type !== 'abilityRelease') return;
     const source = layer?.source ?? sourceForAbility(ev.abilityId), actor = world.getEntity(ev.id);
+    if (!layer && source && fxObject(source.family+'/'+source.key))return;
     if (!source || (ev.type==='abilityStart' && !actor)) return;
     const released = ev.type==='abilityRelease';
     if (released && age >= (layer?.duration??referenceLifetime(ev.abilityId))) {
@@ -338,6 +385,6 @@ export class ReferenceCasts {
   dispose() {
     this.nodePrograms.retain(new Set());
     this.reset(); this.programs.dispose(); this.nodes.dispose(); this.glsl.dispose(); this.surface.removeFromParent();
-    this.surface.geometry.dispose(); this.surface.material.dispose(); this.backdrop.dispose();
+    this.surface.geometry.dispose(); this.surface.material.dispose(); this.backdrop.dispose();this.after.dispose();
   }
 }

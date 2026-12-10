@@ -22,7 +22,7 @@ import { createSession } from './game/session';
 import { frameTimes, HitStop } from './game/feel';
 import { PlayerControl } from './game/playerControl';
 import { runSelfTests } from './game/selfTests';
-import { createView } from './view';
+import { createCanvasView } from './view';
 import { createInput } from './input';
 import { createUi, type HubSelection, type UiShell } from './ui';
 import { tallyCommand } from './ui/tally/preferences';
@@ -57,7 +57,6 @@ class App implements IApp {
   }
   readonly meta: IMeta = meta;
   profile: Profile;
-  readonly view: IView = createView();
   readonly input: IInput = createInput();
   readonly audio: IAudio = createAudio();
   private readonly ui: UiShell = createUi();
@@ -85,7 +84,7 @@ class App implements IApp {
   /** sticky for the page's lifetime: live tuning was changed through the automation hook, so every later run is assisted */
   private tuned = false;
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly uiRoot: HTMLElement) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly uiRoot: HTMLElement, readonly view: IView) {
     installContent();
     this.profile = meta.loadProfile();
   }
@@ -583,11 +582,11 @@ class App implements IApp {
   }
 }
 
-function start(): void {
+async function start(): Promise<void> {
   const canvas = document.getElementById('game') as HTMLCanvasElement | null;
   const uiRoot = document.getElementById('ui');
   if (!canvas || !uiRoot) throw new Error('missing #game canvas or #ui root');
-  const app = new App(canvas, uiRoot);
+  const app = new App(canvas, uiRoot, await createCanvasView(canvas));
   app.boot();
   document.getElementById('boot')?.remove();
 }
@@ -595,7 +594,7 @@ function start(): void {
 try {
   initLocale(location.search);
   document.documentElement.lang=getLocale();
-  start();
+  await start();
 } catch (err) {
   console.error('[DungeonRush] boot failed', err);
   const boot = document.getElementById('boot');

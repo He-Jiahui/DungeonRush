@@ -123,6 +123,7 @@ function countFor(rate: number, dt: number): number {
 
 export interface FxDeps {
   renderer?: THREE.WebGLRenderer;
+  native?: import('./webgpu/frame').NativeFrame;
   parent: THREE.Object3D;
   time: THREE.IUniform;
   add: ParticleSystem;
@@ -305,7 +306,10 @@ export class FxSystem {
   }
 
   prewarmLoadout(ids:readonly string[]) {
-    return this.referenceCasts.prepareLoadout(ids,this.d.renderer);
+    return this.referenceCasts.prepareLoadout(ids,this.d.renderer,this.d.native);
+  }
+  drawNativeSpells(frame: import('./webgpu/frame').NativeFrame,camera:THREE.PerspectiveCamera) {
+    this.referenceCasts.drawNative(frame,camera);
   }
 
   reset(): void {

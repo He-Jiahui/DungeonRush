@@ -253,6 +253,22 @@ export class SourceNodePass {
       // resetState clears the context's alpha to zero. The transmission prepass reads its
       // own background alpha, so put the source clear colour back before it renders glass.
       gl.clearColor(0,0,0,1);
+      this.drawStages(renderer,camera,stages);
+    } finally {
+      this.framebuffer = null;
+      gl.bindVertexArray(null);
+      host.resetState();
+      host.setRenderTarget(target,face,level);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,source);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,previousRead);
+      // Restore device pixels for the active target. setViewport uses the
+      // canvas's logical pixels, which differ on the low-quality HDR target.
+      host.state.viewport(viewport); host.state.scissor(scissor); host.state.setScissorTest(scissorsOn);
+      gl.clearColor(clear[0],clear[1],clear[2],clear[3]);
+    }
+  }
+  drawStages(renderer,camera,stages) {
+    try {
       this.lights.collect(stages,camera);
       const slots=this.lights.slots;
       this.worldLights??=slots.map(()=>new THREE.Vector3());
@@ -287,16 +303,6 @@ export class SourceNodePass {
         stage.root.matrix.copy(stage.placement);stage.root.matrixWorldNeedsUpdate=true;
       }
       this.lights.restore();
-      this.framebuffer = null;
-      gl.bindVertexArray(null);
-      host.resetState();
-      host.setRenderTarget(target,face,level);
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,source);
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,previousRead);
-      // Restore device pixels for the active target. setViewport uses the
-      // canvas's logical pixels, which differ on the low-quality HDR target.
-      host.state.viewport(viewport); host.state.scissor(scissor); host.state.setScissorTest(scissorsOn);
-      gl.clearColor(clear[0],clear[1],clear[2],clear[3]);
     }
   }
   dispose() { this.disposed = true; this.lights?.dispose(); this.renderer?.dispose(); }

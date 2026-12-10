@@ -64,6 +64,7 @@ inputs.engine = `
 entries.engine = 'source:engine';
 entries.nodes = 'source:nodes';
 inputs.nodes = `export { WebGPURenderer } from 'three/webgpu';`;
+entries.frame = 'src/view/webgpu/frame.ts';
 const result = await build({
   entryPoints:entries, outdir:directory, bundle:true, splitting:true, format:'esm', target:'es2022',
   chunkNames:'shared-[hash]', outExtension:{'.js':'.mjs'}, write:false, minify:true, metafile:true,

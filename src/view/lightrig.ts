@@ -185,7 +185,7 @@ export class LightRig {
   constructor(private readonly hemi: THREE.HemisphereLight, private readonly key: THREE.DirectionalLight) {}
 
   /** set the lights for a theme; returns the look so the view can size its shadow box and far plane */
-  apply(scene: THREE.Scene, renderer: THREE.WebGLRenderer, theme: ThemeDef, keyDir: THREE.Vector3, nativeLighting = false): LightLook {
+  apply(scene: THREE.Scene, renderer: THREE.WebGLRenderer | null, theme: ThemeDef, keyDir: THREE.Vector3, nativeLighting = false): LightLook {
     const look = lightLook(theme);
     this.look = look;
     this.hemi.color.setHex(look.hemiSky);
@@ -196,7 +196,7 @@ export class LightRig {
     this.key.shadow.radius = look.shadowRadius;
     this.keyDir.copy(keyDir);
     // A nested content scene is lit by the outer renderer's environment.
-    if (nativeLighting) return look;
+    if (nativeLighting || !renderer) return look;
     const name=theme.style==='steppe'?'golden':theme.style==='crag'?'vale':theme.style==='town'||theme.style==='citadel'?'lantern':null;
     this.bindEnv(scene, renderer, look);
     if (name && typeof Image !== 'undefined') {

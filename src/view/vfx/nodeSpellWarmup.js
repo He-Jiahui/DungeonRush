@@ -30,18 +30,21 @@ export class NodeSpellWarmup {
       entry.stage?.dispose();
     }
   }
-  request(host, source, distance) {
+  request(host, source, distance, native = false) {
     const key = sourceWarmupKey(source,distance);
     const existing = this.entries.get(key);
     if (existing) return existing.ready;
     const entry = {};
-    const active = () => this.entries.get(key) === entry && !host.getContext().isContextLost();
+    const active = () => this.entries.get(key) === entry && (native || !host.getContext().isContextLost());
     this.entries.set(key,entry);
     entry.ready = this.queue.then(async () => {
       if (!active()) return;
-      this.pass.init(host, source.nodeRenderer);
-      await this.pass.initializing;
-      if (!active() || !this.pass.renderer) return;
+      if (!native) {
+        this.pass.init(host, source.nodeRenderer);
+        await this.pass.initializing;
+      }
+      const renderer=native ? host : this.pass.renderer;
+      if (!active() || !renderer) return;
       // Sample in a separate module instance so advancing the preview clock cannot
       // replace a live spell's camera, shared uniforms or deterministic particle seed.
       const lib = await sampleLibrary(source.family);
@@ -67,7 +70,15 @@ export class NodeSpellWarmup {
           for (const light of emitters) light.visible=false;
           root.traverse(o=>{o.frustumCulled=false;});
           scene.updateMatrixWorld(true);
-          try { await this.pass.renderer.compileAsync(scene,camera,this.pass.scene); }
+          try {
+            const previous=renderer.getRenderTarget();
+            let ready;
+            try {
+              if(native)renderer.setRenderTarget(scratch);
+              ready=renderer.compileAsync(scene,camera,this.pass.scene);
+            } finally {if(native)renderer.setRenderTarget(previous);}
+            await ready;
+          }
           finally { for(const light of emitters)light.visible=true; }
           if (!active()) return;
           // Node environment conversion, transmission and material uploads run on draw.
@@ -81,7 +92,8 @@ export class NodeSpellWarmup {
             liveScene.add(root);
             host.setRenderTarget(scratch);
             host.clear();
-            this.pass.render(host,camera,[stage],{...hostRasterSnapshot(host.getContext()),target:scratch,face:0,level:0});
+            if(native)this.pass.drawStages(host,camera,[stage]);
+            else this.pass.render(host,camera,[stage],{...hostRasterSnapshot(host.getContext()),target:scratch,face:0,level:0});
           } finally {
             for(const o of hidden)o.visible=true;
             liveScene.environment=environment;
