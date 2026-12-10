@@ -1,10 +1,11 @@
-import { ACESFilmicToneMapping, Camera, Color, DepthTexture, HalfFloatType, Material, Mesh, PerspectiveCamera, RenderTarget, Scene, ShaderMaterial, Vector2 } from 'three';
+import { ACESFilmicToneMapping, Camera, Color, DepthTexture, Group, HalfFloatType, Material, Mesh, Object3D, PerspectiveCamera, RenderTarget, Scene, ShaderMaterial, Vector2 } from 'three';
 import { type PostProcessing, WebGPURenderer, NodeMaterial, PMREMGenerator, QuadMesh } from 'three/webgpu';
 import { texture, uniform, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { particleMaterial } from './particles';
 import { prepareSceneObject, RenderPipeline } from './sceneObjects';
 import { greywolfMaterial } from './greywolf-materials';
+import { combatMaterial, syncPipelineState } from './combat-materials';
 
 /** The scene pass owns the HDR color and depth attachments. Transparent combat
  * draws run after opaque geometry on the same device, before grading the HDR result. */
@@ -57,7 +58,7 @@ export class NativeFrame {
     const native = this.particles.get(source);
     if (native) return native;
     if(!this.sceneMaterials.has(source)){
-      const mapped=greywolfMaterial(source,object);
+      const mapped=greywolfMaterial(source,object) ?? combatMaterial(source);
       this.sceneMaterials.set(source,mapped);
       if(mapped){
         const release=()=>{
@@ -71,7 +72,10 @@ export class NativeFrame {
       }
     }
     const mapped=this.sceneMaterials.get(source);
-    if(mapped)return mapped;
+    if(mapped){
+      syncPipelineState(mapped,source);
+      return mapped;
+    }
     if (!(source as ShaderMaterial).isShaderMaterial) return source;
     this.pendingMaterials.add(source.name || source.type);
     return this.hidden;
@@ -97,15 +101,29 @@ export class NativeFrame {
       for (const [mesh,source] of restore) mesh.material = source;
     }
   }
-  async prepare(scene: Scene, camera: PerspectiveCamera) {
+  async prepare(scene: Scene, camera: PerspectiveCamera, samples:readonly Object3D[] = []) {
     const target = this.world;
     this.resizeTarget(target);
     const previous = this.renderer.getRenderTarget();
+    const warm=new Group();
+    for(const root of samples)root.traverse(object=>{
+      const mesh=object as Mesh;
+      if(!mesh.isMesh || !mesh.material || Array.isArray(mesh.material))return;
+      const material=this.material(mesh.material,mesh);
+      if(material===this.hidden || material===mesh.material)return;
+      const proxy=mesh.clone(false);
+      proxy.material=material;
+      proxy.visible=true;
+      proxy.frustumCulled=false;
+      proxy.layers.mask=camera.layers.mask;
+      warm.add(proxy);
+    });
     let ready;
     try {
+      scene.add(warm);
       this.renderer.setRenderTarget(target);
       ready = this.submit(scene,()=>this.renderer.compileAsync(scene,camera));
-    } finally { this.renderer.setRenderTarget(previous); }
+    } finally { warm.removeFromParent();this.renderer.setRenderTarget(previous); }
     await ready;
   }
   private resizeTarget(target:RenderTarget) {

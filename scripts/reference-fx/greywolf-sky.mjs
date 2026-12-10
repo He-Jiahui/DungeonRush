@@ -1,19 +1,14 @@
 // Compile the donor's sky, including its cloud noise and moon variant, at asset-build time.
-import { WASI } from 'node:wasi';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { relative, resolve } from 'node:path';
+import { compileGLSL } from './compile-glsl.mjs';
 
-const wasm = createRequire(import.meta.url).resolve('naga-wasi-cli/wasi/naga.wasm');
-const compiler = new WebAssembly.Module(readFileSync(wasm));
-const directory = '.cache/greywolf-wgsl';
 const source = readFileSync('assets/greywolf/library.js','utf8');
 const code = name => {
   const start = `const ${name} = \``;
   if (source.split(start).length !== 2) throw Error(`Expected one ${name} in the donor`);
   return source.split(start)[1].split('`;')[0];
 };
-mkdirSync(directory,{recursive:true});
 
 function compileSky(moon) {
   const prefix = moon ? 'gwMoon' : 'gwSky';
@@ -34,13 +29,7 @@ layout(set=0,binding=0) uniform Sky { ${fields.map(([name,type])=>`${type} ${nam
 layout(set=0,binding=1) uniform texture2D noiseTex;
 layout(set=0,binding=2) uniform sampler noiseSampler;
 ${shader}`;
-  const input=`${prefix}.frag`, output=`${prefix}.wgsl`;
-  writeFileSync(`${directory}/${input}`,glsl);
-  const wasi = new WASI({version:'preview1',returnOnExit:true,preopens:{'.':resolve(directory)},
-    args:['naga','--input-kind','glsl','--shader-stage','frag',input,output]});
-  const status=wasi.start(new WebAssembly.Instance(compiler,wasi.getImportObject()));
-  if(status)throw Error(`Naga failed compiling ${prefix} (${status})`);
-  let wgsl=readFileSync(`${directory}/${output}`,'utf8').replaceAll('\r\n','\n');
+  let wgsl=compileGLSL(prefix,'frag',glsl);
   // TSL supplies bindings in its existing frame and material bind groups.
   // Keep the compiler's arithmetic, passing the two texture handles through its helper calls.
   const entry=wgsl.indexOf('@fragment');

@@ -275,7 +275,7 @@ class View implements IView {
     // Shadows, height baking and native compositors select additional programs during a draw.
     // Exercise the actual entry camera under the loading dialog, without advancing simulation.
     this.referenceScene?.gfx.refreshHeightMap();
-    if (this.native && !this.referenceScene && this.rig) await this.native.prepare(this.scene,this.rig.camera);
+    if (this.native && !this.referenceScene && this.rig) await this.native.prepare(this.scene,this.rig.camera,this.fx?.shaderSamples());
     if (this.session !== session) return;
     this.render(0, 0, 1);
   }

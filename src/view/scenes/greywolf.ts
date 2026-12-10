@@ -30,7 +30,7 @@ export class GreyWolfScene {
     const textures=this.materials.ready();
     const preparation = this.native
       ? Promise.all([loadoutReady,textures]).then(()=>{
-        if(generation===this.generation)return this.native!.prepare(gfx.scene,gfx.camera);
+        if(generation===this.generation)return this.native!.prepare(gfx.scene,gfx.camera,this.effectSamples);
       })
       : Promise.all([this.prepareGL(gfx,generation),textures]);
     this.ready = preparation.then(() => {
