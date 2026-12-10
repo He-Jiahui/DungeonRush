@@ -157,15 +157,21 @@ try {
       for(let i=0;i<units.length;i++){
         const e=units[i],k=e===p?0:(i%2?1:-1)*(1+Math.floor(i/2))*.95;
         const at=w.nearestWalkable({x:boss.pos.x-3.8*dx+k*tx,z:boss.pos.z-3.8*dz+k*tz},e.radius);
-        w.teleport(e,at,yaw);e.brain=null;e.intent.use=[];
+        w.teleport(e,at,yaw);e.brain=null;e.intent.use=[];e.intent.move.x=0;e.intent.move.z=0;
       }
+      h.frozen=true;
       h.camera(yaw,.37,9.5,25);
       const camera=h.view.rig.camera;
-      const pointVisible=(point,height)=>{
+      const pointVisible=(point,height,margin=1)=>{
         const pos=camera.position.clone().set(point.x,h.view.dungeon.ground(point.x,point.z)+height,point.z).project(camera);
-        return pos.z>=-1 && pos.z<=1 && Math.abs(pos.x)<1 && Math.abs(pos.y)<1;
+        return pos.z>=-1 && pos.z<=1 && Math.abs(pos.x)<margin && Math.abs(pos.y)<margin;
       };
-      const releases=[], casts=[],live=new Map(),intervals=[];
+      for(const turn of [0,Math.PI/2,-Math.PI/2,Math.PI]){
+        if(units.every(e=>pointVisible(e.pos,1,.85)))break;
+        h.camera(yaw+turn,.56,11,20);
+      }
+      if(!units.every(e=>pointVisible(e.pos,1)))throw Error('Could not frame the five release origins');
+      const releases=[], casts=[],live=new Map(),intervals=[],fiveSeatIntervals=[];
       const off=w.onEvent(ev=>{
         if(ev.type==='abilityRelease' && units.some(e=>e.id===ev.id && e.loadout.ult===ev.abilityId)){
           live.set(ev.id,{until:w.time+1,point:ev.pos});releases.push({ability:ev.abilityId,t:w.time,caster:ev.id});
@@ -185,13 +191,18 @@ try {
       while(w.time-start<4){
         const now=await new Promise(requestAnimationFrame),delta=now-prev;prev=now;
         if(prevCount>=2)intervals.push(delta);
+        if(prevCount===5)fiveSeatIntervals.push(delta);
         h.frames(1,Math.min(.1,delta/1000));
         prevCount=[...live.values()].filter(v=>v.until>w.time && pointVisible(v.point,1)).length;
         peak=Math.max(peak,prevCount);
       }
       off();intervals.sort((a,b)=>a-b);
       if(!intervals.length)throw Error('No overlapping on-screen releases: '+JSON.stringify(casts));
+      fiveSeatIntervals.sort((a,b)=>a-b);
+      if(!fiveSeatIntervals.length)throw Error('No frame contained all five release origins: '+JSON.stringify({casts,releases,peak}));
       return {method:'five seats request equipped ultimates; screen-projected release origins within 1 sim second',
+        fiveSeats:{frames:fiveSeatIntervals.length,p50:fiveSeatIntervals[Math.floor(fiveSeatIntervals.length*.5)],
+          p95:fiveSeatIntervals[Math.floor(fiveSeatIntervals.length*.95)]},
         casts,releases,peak,frames:intervals.length,p50:intervals[Math.floor(intervals.length*.5)],
         p95:intervals[Math.floor(intervals.length*.95)],max:intervals.at(-1)};
     });
