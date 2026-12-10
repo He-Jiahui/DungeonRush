@@ -75,8 +75,10 @@ export class ReferenceCasts {
   private readonly backdrop = new SpellBackdrop();
   private readonly programs = new SourceWarmup(this.glsl);
   private readonly nodePrograms = new NodeSpellWarmup(this.nodes);
+  private readonly nativeGLSLPrograms = new NodeSpellWarmup(this.glsl);
   private loadoutKey = '';
   private host?: THREE.WebGLRenderer;
+  private native?:NativeFrame;
   private readonly surface = new THREE.Mesh(new THREE.BufferGeometry(),
     new THREE.MeshBasicMaterial({ transparent:true, colorWrite:false, depthWrite:false }));
   private readonly size = new THREE.Vector2();
@@ -126,10 +128,10 @@ export class ReferenceCasts {
   }
   drawNative(frame:NativeFrame,camera:THREE.PerspectiveCamera) {
     if (!this.casts.size) return;
-    const normal:SourceSpell[]=[], graded:{stage:SourceSpell;tint:THREE.Color;gain?:number}[]=[];
+    const nodes:SourceSpell[]=[], glsl:SourceSpell[]=[], graded:{stage:SourceSpell;tint:THREE.Color;gain?:number}[]=[];
     for(const cast of this.casts) {
       const stage=cast.stage;
-      if(!stage?.source.nodeRenderer)continue;
+      if(!stage)continue;
       stage.root.visible=false;
       if(!cast.group.visible)continue;
       stage.root.matrix.copy(cast.group.matrixWorld);
@@ -138,24 +140,32 @@ export class ReferenceCasts {
       stage.view(camera,frame.world.width,frame.world.height);
       const style=cast.layer as (SpellLayer & {tint?:THREE.Color;gain?:number})|undefined;
       if(style?.tint && (style.tint.getHex()!==0xffffff || style.gain!==1))graded.push({stage,tint:style.tint,gain:style.gain});
-      else normal.push(stage);
+      else (stage.source.nodeRenderer?nodes:glsl).push(stage);
     }
-    const draw=(stages:SourceSpell[], tint?:THREE.Color, gain?:number)=>{
-      this.nodes.setupLights(stages[0]);
+    const draw=(stages:SourceSpell[])=>{
+      const pass=stages[0].source.nodeRenderer?this.nodes:this.glsl;
+      if(pass===this.glsl)for(const stage of stages){
+        const depth=stage.source.lib.frame.uSceneDepth;
+        if(depth)depth.value=frame.spellDepth();
+      }
+      pass.setupLights(stages[0]);
       const writes=new Set<THREE.Material>();
       for(const stage of stages)stage.root.traverse((object:THREE.Object3D)=>{
         const m=(object as THREE.Mesh).material;
         for(const mat of Array.isArray(m)?m:[m])if(mat?.depthWrite){writes.add(mat);mat.depthWrite=false;}
       });
       try {
-        frame.spell(()=>this.nodes.drawStages(frame.renderer,camera,stages),tint,gain);
+        pass.drawStages(frame.renderer,camera,stages,pass===this.glsl?frame:undefined);
       } finally {
         for(const mat of writes)mat.depthWrite=true;
         for(const stage of stages)stage.root.visible=false;
       }
     };
-    if(normal.length)draw(normal);
-    for(const cast of graded)draw([cast.stage],cast.tint,cast.gain);
+    if(glsl.length||nodes.length)frame.spell(()=>{
+      if(glsl.length)draw(glsl);
+      if(nodes.length)draw(nodes);
+    });
+    for(const cast of graded)frame.spell(()=>draw([cast.stage]),cast.tint,cast.gain);
   }
 
   preload(_name:string, ids:readonly string[] = [], host?:THREE.WebGLRenderer,native?:NativeFrame) {
@@ -168,7 +178,7 @@ export class ReferenceCasts {
         const job=host || native ? track(loaded.then(lib=>{
           if(generation!==this.programs.generation)return;
           const distance=source.placement==='line'?Math.max(1.5,(hasAbility(id)?getAbility(id):roomCastById.get(id)!).range):0;
-          if(native)return lib.nodeRenderer ? this.nodePrograms.request(native.renderer,lib,distance,true) : undefined;
+          if(native)return this.warmNative(native,lib,distance);
           return (lib.nodeRenderer ? this.nodePrograms : this.programs).request(host,lib,distance);
         })) : loaded;
         jobs.push(job.catch(error=>console.error(`Prepare spell ${id}`,error)));
@@ -178,15 +188,24 @@ export class ReferenceCasts {
   }
   prepareLoadout(ids:readonly string[],host?:THREE.WebGLRenderer,native?:NativeFrame) {
     this.host = host;
+    this.native = native;
     const equipped=[...new Set(ids)];
     const sources=equipped.flatMap(id=>sourcesForLoadout(id).map(source=>sourceWarmupKey(source,source.placement==='line'?1:0)));
     const key=sources.slice().sort().join('|');
     if(this.loadoutKey!==key){
       this.programs.retain(new Set(sources));
       this.nodePrograms.retain(new Set(sources));
+      this.nativeGLSLPrograms.retain(new Set(sources));
       this.loadoutKey=key;
     }
     return this.preload('',equipped,host,native);
+  }
+  private async warmNative(frame:NativeFrame,lib:Awaited<ReturnType<typeof loadSourceSpell>>,distance:number) {
+    if(lib.nodeRenderer)return this.nodePrograms.request(frame.renderer,lib,distance,frame);
+    const generation=this.programs.generation;
+    if(await frame.loadSourcePrograms(lib.family) && generation===this.programs.generation){
+      return this.nativeGLSLPrograms.request(frame.renderer,lib,distance,frame);
+    }
   }
   private remove(cast:LiveCast, reuse=true) {
     cast.stopped = true;
@@ -290,6 +309,8 @@ export class ReferenceCasts {
       // The base cast and warning are already live. Add the HD stage once its
       // shaders have linked, provided the cast is still on screen.
       if (cast.stopped) return;
+      if(this.native && !lib.nodeRenderer && !await this.native.loadSourcePrograms(lib.family))return;
+      if (cast.stopped) return;
       if (this.host && !lib.nodeRenderer) {
         const distance = source.placement === 'line' ? Math.max(1.5, ability.range) : 0;
         await this.programs.request(this.host, lib, distance);
@@ -383,6 +404,7 @@ export class ReferenceCasts {
     this.idle.clear();this.restored=undefined;
   }
   dispose() {
+    this.nativeGLSLPrograms.retain(new Set());
     this.nodePrograms.retain(new Set());
     this.reset(); this.programs.dispose(); this.nodes.dispose(); this.glsl.dispose(); this.surface.removeFromParent();
     this.surface.geometry.dispose(); this.surface.material.dispose(); this.backdrop.dispose();this.after.dispose();

@@ -3,7 +3,7 @@ import preprocess from '@shaderfrog/glsl-parser/preprocessor/index.js';
 import { ShaderChunk } from 'three';
 
 const wgslTypes={float:'f32',int:'i32',vec2:'vec2f',vec3:'vec3f',vec4:'vec4f',mat3:'mat3x3f',mat4:'mat4x4f'};
-const builtins={modelMatrix:'mat4',viewMatrix:'mat4',modelViewMatrix:'mat4',projectionMatrix:'mat4',normalMatrix:'mat3',cameraPosition:'vec3'};
+const builtins={modelMatrix:'mat4',viewMatrix:'mat4',modelViewMatrix:'mat4',projectionMatrix:'mat4',normalMatrix:'mat3',cameraPosition:'vec3',instanceMatrix:'mat4'};
 const defaultAttributes={position:'vec3',normal:'vec3',uv:'vec2'};
 
 /** Compile the actual ShaderMaterial stage. The wrapper connects its original

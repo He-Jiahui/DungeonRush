@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { resolve, sep } from 'node:path';
+import { casts } from './catalogue.mjs';
 
 const code=(await build({stdin:{resolveDir:process.cwd(),contents:`
 import * as T from 'three';
@@ -35,16 +36,19 @@ async function pixels(blocked){
   for(let i=0;i<data.length;i+=4)if(data[i]||data[i+1]||data[i+2])count++;
   return count;
 }
-window.check=async(id,family,key)=>{
+window.check=async(id,family,key,placement)=>{
   layer.reset();
   await layer.prepareLoadout([id],undefined,frame);
   await loadSourceSpell(family,key);
-  layer.handle({type:'abilityRelease',id:1,castId:17,abilityId:id,pos:{x:0,z:0},aimPoint:{x:0,z:0},yaw:0,feel:'large'},world,1,settings);
+  const event={type:'abilityRelease',id:1,castId:17,abilityId:id,pos:{x:0,z:0},aimPoint:{x:0,z:0},yaw:0,feel:'large'};
+  layer.handle(event,world,1,settings,0,placement?{source:{family,key,placement},duration:3,speed:1,age:0,scale:1,place:()=>{}}:undefined);
   await new Promise(done=>setTimeout(done,0));
+  const start=window.newPipelines;
   let visible=0;
-  for(let i=0;i<18;i++){layer.update(1/60,world,settings);if(i%3===2 && (visible=await pixels(false))>12)break;}
+  for(let i=0;i<150;i++){layer.update(1/60,world,settings);if(i%3===2 && (visible=await pixels(false))>12)break;}
   const blocked=await pixels(true);
-  return {id,visible,blocked};
+  const stage=[...layer.casts][0]?.stage;
+  return {id,source:stage?.family+'/'+stage?.key,visible,blocked,livePipelines:window.newPipelines-start,missing:[...frame.pendingMaterials]};
 };`},external:['/hd/*'],bundle:true,format:'esm',write:false})).outputFiles[0].contents;
 
 const root=resolve('public');
@@ -68,6 +72,14 @@ try {
   page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,500));}});
   await page.addInitScript(()=>{
     window.graphics=[];
+    window.newPipelines=0;
+    for(const name of ['createRenderPipeline','createRenderPipelineAsync']){
+      const create=GPUDevice.prototype[name];
+      GPUDevice.prototype[name]=function(descriptor){
+        if(descriptor.label?.includes('Dungeon spell'))window.newPipelines++;
+        return create.call(this,descriptor);
+      };
+    }
     const original=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(type,...args){
       if(type!=='2d')window.graphics.push(type);
@@ -76,11 +88,16 @@ try {
   });
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.waitForFunction(()=>window.check);
-  for(const test of [['tank.br.mill','shots','djinn'],['mage.ss.well','shots2','horizon']]){
+  const tests=[['tank.br.mill','shots','djinn'],['mage.ss.well','shots2','horizon']];
+  for(const family of process.argv.slice(2))for(const [key,id,placement] of casts[family])tests.push([id,family,key,placement]);
+  for(const test of tests){
     const result=await page.evaluate(args=>window.check(...args),test);
     console.log(result);
+    assert.equal(result.source,test[1]+'/'+test[2]);
     assert.ok(result.visible>0);
     assert.equal(result.blocked,0);
+    assert.deepEqual(result.missing,[]);
+    assert.equal(result.livePipelines,0,'cold spell pipeline: '+test[0]);
   }
   assert.deepEqual(await page.evaluate(()=>window.graphics),['webgpu']);
   assert.deepEqual(errors,[]);

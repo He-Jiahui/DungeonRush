@@ -9,7 +9,8 @@ function hash(text) {
   hashes.set(text,result);
   return result;
 }
-export function shaderKey(material) {
+export function shaderKey(material, object) {
   return [hash(material.vertexShader),hash(material.fragmentShader),
-    ...Object.entries(material.defines??{}).sort(([a],[b])=>a.localeCompare(b)).flat()].join('.');
+    ...Object.entries(material.defines??{}).sort(([a],[b])=>a.localeCompare(b)).flat(),
+    ...(object?.isInstancedMesh && material.vertexShader.includes('USE_INSTANCING') ? ['instanced'] : [])].join('.');
 }

@@ -1,14 +1,54 @@
-import { DataTexture, MeshBasicNodeMaterial } from 'three/webgpu';
-import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, expression, modelNormalMatrix, modelViewMatrix,
-  modelWorldMatrix, screenCoordinate, screenSize, texture, uniform, varyingProperty, vec2, wgslFn } from 'three/tsl';
+import { DataTexture, InstancedInterleavedBuffer, MeshBasicNodeMaterial } from 'three/webgpu';
+import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, expression, float, int, instancedDynamicBufferAttribute, mat3, mat4, modelNormalMatrix, modelViewMatrix,
+  modelWorldMatrix, screenCoordinate, screenSize, texture, uniform, varyingProperty, vec2, vec3, vec4, wgslFn } from 'three/tsl';
 import programs from './generated/combat-programs.json';
 import { shaderKey } from './shader-key';
+import { gunzipSync } from 'fflate';
+
+const families=new Map();
+const sourcePrograms=new Map();
+const convertedFamilies=new Set(['linear','ext']);
+export function loadSourcePrograms(family) {
+  if(!convertedFamilies.has(family))return Promise.resolve(false);
+  if(!families.has(family)){
+    const load=async()=>{
+      const response=await fetch(new URL(`${family}-wgsl.json.gz`,import.meta.url));
+      if(!response.ok)throw Error(`Native spell programs ${family}: HTTP ${response.status}`);
+      const data=new Uint8Array(await response.arrayBuffer());
+      const {programs:indices,stages}=JSON.parse(new TextDecoder().decode(data[0]===0x1f&&data[1]===0x8b?gunzipSync(data):data));
+      for(const [key,[v,f]] of Object.entries(indices))sourcePrograms.set(key,{name:'spell',vertex:stages[v],fragment:stages[f]});
+      return true;
+    };
+    families.set(family,load().catch(error=>{families.delete(family);throw error;}));
+  }
+  return families.get(family);
+}
+
+// An authored ShaderMaterial can consume the full instance transform, including nonuniform scale.
+const matrixBuffers=new WeakMap();
+const instanceTransform=Fn((_,builder)=>{
+  const source=builder.object.instanceMatrix;
+  let interleaved=matrixBuffers.get(source);
+  if(!interleaved){
+    interleaved=new InstancedInterleavedBuffer(source.array,16);
+    matrixBuffers.set(source,interleaved);
+  }
+  const columns=[0,4,8,12].map(offset=>instancedDynamicBufferAttribute(interleaved,'vec4',16,offset));
+  columns[0].onObjectUpdate(()=>{interleaved.version=source.version;});
+  return mat4(...columns);
+});
 
 const matrices={modelMatrix:modelWorldMatrix,viewMatrix:cameraViewMatrix,modelViewMatrix,normalMatrix:modelNormalMatrix,
   projectionMatrix:cameraProjectionMatrix,cameraPosition};
 const stages=new WeakMap();
 const transparentPixel=new DataTexture(new Uint8Array([0,0,0,0]),1,1);
 transparentPixel.needsUpdate=true;
+// Both projection and instancing are already in the translated vertex stage.
+// The standard local-position prelude would add a second, unused matrix buffer
+// named after its runtime ID, giving every new cast a different pipeline.
+class AuthoredShaderMaterial extends MeshBasicNodeMaterial {
+  setupPosition() {}
+}
 function nativeStage(stage) {
   if(!stages.has(stage))stages.set(stage,wgslFn(stage.wgsl));
   return stages.get(stage);
@@ -18,9 +58,16 @@ function bindings(stage, source) {
   const args={};
   for(const u of stage.uniforms){
     const name='arg_'+u.name;
+    if(u.name==='instanceMatrix'){args[name]=instanceTransform();continue;}
     if(matrices[u.name]){args[name]=matrices[u.name];continue;}
     const box=source.uniforms[u.name];
-    if(!box)throw Error(`Missing shader uniform ${u.name} on ${source.name}`);
+    if(!box){
+      // Active GL uniforms start at zero, including optional inputs which a material never assigns.
+      const zero=({float,int,vec2,vec3,vec4,mat3,mat4})[u.type](0);
+      if(!u.count)args[name]=zero;
+      else for(let i=0;i<u.count;i++)args[`${name}_${i}`]=zero;
+      continue;
+    }
     const bind=value=>uniform(value(),value()?.isColor?'color':u.type).onRenderUpdate(value);
     if(!u.count)args[name]=bind(()=>box.value);
     else for(let i=0;i<u.count;i++)args[`${name}_${i}`]=bind(()=>box.value[i]);
@@ -36,12 +83,13 @@ function bindings(stage, source) {
   return args;
 }
 
-export function combatMaterial(source) {
+export function combatMaterial(source,object) {
   if(!source.isShaderMaterial)return;
-  const program=programs[shaderKey(source)];
+  const key=shaderKey(source,object);
+  const program=programs[key]??sourcePrograms.get(key);
   if(!program)return;
   const {vertex,fragment}=program;
-  const material=new MeshBasicNodeMaterial();
+  const material=new AuthoredShaderMaterial();
   material.name='Dungeon '+program.name;
   const va=bindings(vertex,source),fa=bindings(fragment,source);
   for(const input of vertex.inputs)va['in_'+input.name]=attribute(input.name,input.type);

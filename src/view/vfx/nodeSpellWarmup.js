@@ -30,14 +30,15 @@ export class NodeSpellWarmup {
       entry.stage?.dispose();
     }
   }
-  request(host, source, distance, native = false) {
+  /** @param {import('../webgpu/frame').NativeFrame} [native] */
+  request(host, source, distance, native) {
     const key = sourceWarmupKey(source,distance);
     const existing = this.entries.get(key);
     if (existing) return existing.ready;
     const entry = {};
     const active = () => this.entries.get(key) === entry && (native || !host.getContext().isContextLost());
     this.entries.set(key,entry);
-    entry.ready = this.queue.then(async () => {
+    const prepare = async () => {
       if (!active()) return;
       if (!native) {
         this.pass.init(host, source.nodeRenderer);
@@ -75,7 +76,7 @@ export class NodeSpellWarmup {
             let ready;
             try {
               if(native)renderer.setRenderTarget(scratch);
-              ready=renderer.compileAsync(scene,camera,this.pass.scene);
+              ready=native && !source.nodeRenderer ? native.compileSource(scene,camera,this.pass.scene) : renderer.compileAsync(scene,camera,this.pass.scene);
             } finally {if(native)renderer.setRenderTarget(previous);}
             await ready;
           }
@@ -92,7 +93,7 @@ export class NodeSpellWarmup {
             liveScene.add(root);
             host.setRenderTarget(scratch);
             host.clear();
-            if(native)this.pass.drawStages(host,camera,[stage]);
+            if(native)this.pass.drawStages(host,camera,[stage],source.nodeRenderer?undefined:native);
             else this.pass.render(host,camera,[stage],{...hostRasterSnapshot(host.getContext()),target:scratch,face:0,level:0});
           } finally {
             for(const o of hidden)o.visible=true;
@@ -106,7 +107,8 @@ export class NodeSpellWarmup {
         scratch.dispose();
         if (!entry.stage) stage.dispose();
       }
-    });
+    };
+    entry.ready = native ? native.enqueueWarm(prepare) : this.queue.then(prepare);
     this.queue = entry.ready.catch(()=>{
       if (this.entries.get(key)===entry) this.entries.delete(key);
     });

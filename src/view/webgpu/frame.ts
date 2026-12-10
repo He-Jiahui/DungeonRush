@@ -1,11 +1,12 @@
-import { ACESFilmicToneMapping, Camera, Color, DepthTexture, Group, HalfFloatType, Material, Mesh, Object3D, PerspectiveCamera, RenderTarget, Scene, ShaderMaterial, Vector2 } from 'three';
+import { ACESFilmicToneMapping, Camera, Color, DepthTexture, Group, HalfFloatType, Material, Mesh, NearestFilter, Object3D, PerspectiveCamera, RenderTarget, Scene, ShaderMaterial, Vector2 } from 'three';
 import { type PostProcessing, WebGPURenderer, NodeMaterial, PMREMGenerator, QuadMesh } from 'three/webgpu';
-import { texture, uniform, vec4 } from 'three/tsl';
+import { ivec2, screenCoordinate, screenSize, texture, textureLoad, uniform, vec4, wgslFn } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { particleMaterial } from './particles';
 import { prepareSceneObject, RenderPipeline } from './sceneObjects';
 import { greywolfMaterial } from './greywolf-materials';
-import { combatMaterial, syncPipelineState } from './combat-materials';
+import { combatMaterial, loadSourcePrograms, syncPipelineState } from './combat-materials';
+import { particleGeometry } from './particle-geometry';
 
 /** The scene pass owns the HDR color and depth attachments. Transparent combat
  * draws run after opaque geometry on the same device, before grading the HDR result. */
@@ -19,13 +20,20 @@ export class NativeFrame {
   private readonly after = this.before.clone();
   private readonly tint = uniform(new Color());
   private readonly composite = new QuadMesh(new NodeMaterial());
+  private readonly packedDepth = new RenderTarget(1,1,{depthBuffer:false,magFilter:NearestFilter,minFilter:NearestFilter});
+  private readonly pack = new QuadMesh(new NodeMaterial());
+  private depthReady = false;
   private readonly size = new Vector2();
   private glow?: ReturnType<typeof bloom>;
   private readonly owned = new Set<Material>();
   private sceneMaterials = new WeakMap<Material,Material | undefined>();
   private readonly releaseMaterials = new Set<()=>void>();
+  private readonly spellMaterials = new WeakMap<Material,Material | undefined>();
+  private readonly releaseSpellMaterials = new Set<()=>void>();
   private pmrem?:PMREMGenerator;
+  private warmQueue:Promise<unknown>=Promise.resolve();
   get maxTextureSize() { return this.device.limits.maxTextureDimension2D; }
+  readonly loadSourcePrograms=loadSourcePrograms;
 
   constructor(readonly renderer: WebGPURenderer, private readonly device: GPUDevice) {
     this.hidden.visible = false;
@@ -36,6 +44,17 @@ export class NativeFrame {
     const material = this.composite.material as NodeMaterial;
     material.fragmentNode = vec4(base.rgb.add(result.rgb.sub(base.rgb).mul(this.tint)),base.a);
     material.depthWrite = material.depthTest = material.toneMapped = false;
+    const packMaterial=this.pack.material as NodeMaterial;
+    // The authored volume shaders consume packed GL window depth with a bottom-left origin.
+    const coord=ivec2(screenCoordinate.x,screenSize.y.sub(1).sub(screenCoordinate.y));
+    const depth=textureLoad(this.world.depthTexture!,coord).r;
+    packMaterial.fragmentNode=wgslFn(`fn packSpellDepth(d:f32)->vec4f {
+      if(d<=0.){return vec4f(0.);} if(d>=1.){return vec4f(1.);}
+      let scaled=d*16777216.; let bits=floor(scaled);
+      return vec4f(floor(bits/65536.)/255., fract(floor(bits/256.)/256.)*256./255.,
+                   fract(bits/256.)*256./255., fract(scaled));
+    }`)({d:depth});
+    packMaterial.depthTest=packMaterial.depthWrite=packMaterial.toneMapped=false;
   }
 
   bindParticles(source: ShaderMaterial) {
@@ -54,26 +73,29 @@ export class NativeFrame {
     if (this.glow) this.glow.strength.value = strength;
   }
 
-  private material(source:Material,object:Mesh) {
+  private material(source:Material,object:Mesh,spell=false) {
     const native = this.particles.get(source);
     if (native) return native;
-    if(!this.sceneMaterials.has(source)){
-      const mapped=greywolfMaterial(source,object) ?? combatMaterial(source);
-      this.sceneMaterials.set(source,mapped);
+    const cache=spell?this.spellMaterials:this.sceneMaterials;
+    const disposers=spell?this.releaseSpellMaterials:this.releaseMaterials;
+    if(!cache.has(source)){
+      const mapped=greywolfMaterial(source,object) ?? combatMaterial(source,object);
+      cache.set(source,mapped);
       if(mapped){
         const release=()=>{
           mapped.dispose();
-          this.sceneMaterials.delete(source);
-          this.releaseMaterials.delete(release);
+          cache.delete(source);
+          disposers.delete(release);
           source.removeEventListener('dispose',release);
         };
         source.addEventListener('dispose',release);
-        this.releaseMaterials.add(release);
+        disposers.add(release);
       }
     }
-    const mapped=this.sceneMaterials.get(source);
+    const mapped=cache.get(source);
     if(mapped){
       syncPipelineState(mapped,source);
+      if(spell)mapped.depthWrite=false;
       return mapped;
     }
     if (!(source as ShaderMaterial).isShaderMaterial) return source;
@@ -83,22 +105,39 @@ export class NativeFrame {
 
   // Existing controllers update the original material's uniform boxes every tick.
   // Substitute draw materials only while building/submitting the native render list.
-  private submit<T>(scene: Scene, fn: () => T) {
+  private submit<T>(scene: Scene, fn: () => T, holdUntilCompiled=false, spell=false) {
     const restore: [Mesh, Mesh['material']][] = [];
+    const geometries:[Mesh,Mesh['geometry']][]=[];
+    const release=()=>{
+      for(const [mesh,source] of restore)mesh.material=source;
+      for(const [mesh,geometry] of geometries)mesh.geometry=geometry;
+    };
+    let deferred=false;
     try {
       scene.traverseVisible(object => {
         prepareSceneObject(this.renderer,object);
         const mesh = object as Mesh;
         const source = mesh.material;
         if (!source) return;
-        const materials = Array.isArray(source) ? source.map(m=>this.material(m,mesh)) : this.material(source,mesh);
+        if(mesh.geometry?.isBufferGeometry){
+          const geometry=particleGeometry(mesh.geometry);
+          if(geometry!==mesh.geometry){geometries.push([mesh,mesh.geometry]);mesh.geometry=geometry;}
+        }
+        const materials = Array.isArray(source) ? source.map(m=>this.material(m,mesh,spell)) : this.material(source,mesh,spell);
         if (materials === source) return;
         restore.push([mesh,source]);
         mesh.material = materials;
       });
-      return fn();
+      const result=fn();
+      if(holdUntilCompiled && result instanceof Promise){
+        // r185 revisits object.geometry after awaiting node builds. This scene
+        // contains only the sampled spell and may stay adapted until linking finishes.
+        deferred=true;
+        return result.finally(release) as T;
+      }
+      return result;
     } finally {
-      for (const [mesh,source] of restore) mesh.material = source;
+      if(!deferred)release();
     }
   }
   async prepare(scene: Scene, camera: PerspectiveCamera, samples:readonly Object3D[] = []) {
@@ -130,6 +169,18 @@ export class NativeFrame {
     this.renderer.getDrawingBufferSize(this.size);
     target.setSize(this.size.x,this.size.y);
   }
+  spellDepth() {
+    if(!this.depthReady){
+      const r=this.renderer,previous=r.getRenderTarget();
+      try {
+        this.packedDepth.setSize(this.world.width,this.world.height);
+        r.setRenderTarget(this.packedDepth);
+        this.pack.render(r);
+        this.depthReady=true;
+      } finally {r.setRenderTarget(previous);}
+    }
+    return this.packedDepth.texture;
+  }
   /** Runs inside the world target. Both source and grading draw after opaque depth is stored. */
   spell(draw:()=>void,tint?:Color,gain=1) {
     const r=this.renderer;
@@ -155,6 +206,7 @@ export class NativeFrame {
     try {
       r.setRenderTarget(this.world);
       this.submit(scene,()=>r.render(scene,camera));
+      this.depthReady=false;
       effects();
     } finally { r.setRenderTarget(previous); }
     this.pipeline.render();
@@ -165,6 +217,17 @@ export class NativeFrame {
       this.renderer.setRenderTarget(target);
       this.submit(scene,()=>this.renderer.render(scene,camera));
     } finally {this.renderer.setRenderTarget(previous);}
+  }
+  compileSource(scene:Scene,camera:Camera,lights:Scene) {
+    return this.submit(scene,()=>this.renderer.compileAsync(scene,camera,lights),true,true);
+  }
+  enqueueWarm<T>(work:()=>Promise<T>):Promise<T> {
+    const next=this.warmQueue.then(work);
+    this.warmQueue=next.catch(()=>undefined);
+    return next;
+  }
+  drawSource(scene:Scene,camera:Camera) {
+    this.submit(scene,()=>this.renderer.render(scene,camera),false,true);
   }
   environment(scene:Scene,size:number) {
     const generator=this.pmrem??=new PMREMGenerator(this.renderer);
@@ -180,11 +243,14 @@ export class NativeFrame {
   }
   dispose() {
     this.unbind();
+    for(const release of this.releaseSpellMaterials)release();
     for (const material of this.owned) material.dispose();
     this.owned.clear();
     this.hidden.dispose();
     this.pmrem?.dispose();
     this.world.dispose();
+    this.packedDepth.dispose();
+    (this.pack.material as Material).dispose();
     this.before.dispose();
     this.after.dispose();
     (this.composite.material as Material).dispose();

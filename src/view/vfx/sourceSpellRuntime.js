@@ -267,7 +267,7 @@ export class SourceNodePass {
       gl.clearColor(clear[0],clear[1],clear[2],clear[3]);
     }
   }
-  drawStages(renderer,camera,stages) {
+  drawStages(renderer,camera,stages,nativeFrame) {
     try {
       this.lights.collect(stages,camera);
       const slots=this.lights.slots;
@@ -294,7 +294,8 @@ export class SourceNodePass {
           renderer.info.frame=frame.frameId;
         }
         stage.manager.preRender?.(renderer,stage.camera,stage.camera);
-        renderer.render(this.scene,stage.camera);
+        if(nativeFrame)nativeFrame.drawSource(this.scene,stage.camera);
+        else renderer.render(this.scene,stage.camera);
         stage.root.visible=false;
       }
     } finally {
