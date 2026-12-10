@@ -824,7 +824,12 @@
     "references/golden-line/src/world/terrain.js": "b73b0714a7b84b47ed8d85459ccb809898192ac293e1a98f80a55541101d1d5f",
     "references/golden-line/src/world/town.js": "93944a577483824a6e03e761db0b30cfb9be0d6100278ddd4d72ddac9abc0ee6",
     "references/golden-line/src/world/track.js": "59c475f691d353e545e42ee3ac2850f6a59d483588f61dca755c321c6e0f65ce",
-    "references/golden-line/src/world/world.js": "8d0b92e39c50703da0c3eb4dc4dab178b79a53564a494086cdee69483f07a3b8"
+    "references/golden-line/src/world/world.js": "8d0b92e39c50703da0c3eb4dc4dab178b79a53564a494086cdee69483f07a3b8",
+    "references/unsung-vale/src/engine/glsl.js": "4d55d5a61033061872b1e552b42602945154bd5c60e039383e25e1a7d42f7d8d",
+    "references/unsung-vale/src/engine/post.js": "f21444fcb9c2c4ee2fa81b5153f9b1062e213721680bd5645dbbad55c06da5e1",
+    "references/unsung-vale/src/engine/sky.js": "d92f861b76b1002bb7394a5950e87ee4bf29fe5a90f6c98b4c74cc0fa7e6140a",
+    "references/unsung-vale/src/util/noise.js": "29db2db4c3abc19b0e6a05d05f88937990bdddba827fc63730d263257a67fd21",
+    "references/unsung-vale/src/world/layout.js": "26f50c8b45cf3aa3fa353e7bf7ce0082b38d9d47162ce0e3a0b6b294871e27ba"
   },
   "modules": {
     "nodes.mjs": "0031686ad57febfe8dd06e533ad62b7d95d89e38011920ce75f1cfdf02cede9b",
@@ -832,6 +837,7 @@
     "lanterntown.mjs": "da205674c2a367176b79a9b2d1f8405ce909fefcb1e63e036471d6f2e81209e9",
     "goldenline.mjs": "2bc54633abf4b451449e919e802af5970020bc3458beae3d1730faeecf86ef1f",
     "shared-lxtjqw5i.mjs": "5d93e2b77c4eb248c4134afbda1101ab2b11d18cc9220d2f3b39815e57aa387a",
+    "unsungvale.mjs": "0e90aef8fdd12662575d1c4e24dd7154e028271fa19b0856b22245343a523456",
     "shared-2dd43dio.mjs": "dc9a3fdf625c942b2cf1daf5592a3a9420e8c477b7d102ff83674ab34700fead",
     "shared-zaxnfqjm.mjs": "2a6d70313785d7389c6485a35b41cf43c421aec1c5af20c4a9967a3116a4c0da",
     "avatar.mjs": "658fd60fc8bf37ac86d982469c8c35f028390947694d5a1d88299c2ed86cacb0",

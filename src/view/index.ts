@@ -4,6 +4,7 @@ import {GreyWolfScene} from './scenes/greywolf';
 import {createStandaloneScene, type StandaloneScene} from './scenes/standalone';
 import {nativeLanternTown} from './scenes/lantern-town';
 import {nativeGoldenLine} from './scenes/golden-line';
+import {nativeUnsungVale} from './scenes/unsung-vale';
 import {LootBeams} from './loot';
 import * as THREE from 'three';
 import type { AimState, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
@@ -245,6 +246,8 @@ class View implements IView {
         this.standaloneScene=nativeLanternTown(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
       }else if(L.dungeonId==='scene.golden-line'){
         this.standaloneScene=nativeGoldenLine(this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
+      }else if(L.dungeonId==='scene.unsung-vale'){
+        this.standaloneScene=nativeUnsungVale(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
       }else frame.bind(this.q.bloomStrength);
       if (!this.standaloneScene && L.dungeonId.startsWith('scene.')) {
         this.shadowAge=Infinity;

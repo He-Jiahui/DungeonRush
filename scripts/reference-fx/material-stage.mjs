@@ -6,6 +6,7 @@ import { ShaderChunk } from 'three';
 const wgslTypes={float:'f32',int:'i32',vec2:'vec2f',vec3:'vec3f',vec4:'vec4f',mat3:'mat3x3f',mat4:'mat4x4f'};
 const builtins={modelMatrix:'mat4',viewMatrix:'mat4',modelViewMatrix:'mat4',projectionMatrix:'mat4',normalMatrix:'mat3',cameraPosition:'vec3',instanceMatrix:'mat4',drViewportSize:'vec2'};
 const defaultAttributes={position:'vec3',normal:'vec3',uv:'vec2'};
+const textureTypes={sampler2D:'texture2D',sampler3D:'texture3D',sampler2DArray:'texture2DArray',sampler2DShadow:'texture2D'};
 
 /** Compile the actual ShaderMaterial stage. The wrapper connects its original
  * entry-point inputs/outputs to Three's native vertex attributes, uniforms and varyings. */
@@ -71,10 +72,10 @@ vec4 drReadHistory(vec2 coord) {
     glsl='varying float drFront;\n'+glsl.replaceAll('gl_FrontFacing','(drFront > 0.5)');
   }
   glsl=glsl.replace(/\b(uniform|varying|attribute)\s+(\w+)\s+([^;]+);/g,(_,kind,type,list)=>{
-    const dest=kind==='uniform' ? (type==='sampler2D'?textures:uniforms) : (kind==='varying' && vertex ? outputs : inputs);
+    const dest=kind==='uniform' ? (textureTypes[type]?textures:uniforms) : (kind==='varying' && vertex ? outputs : inputs);
     for(const item of list.split(',')){
       const match=/^(\w+)(?:\[(\d+)\])?$/.exec(item.trim());
-      if(!match||(!wgslTypes[type] && type!=='sampler2D'))throw Error(`${prefix}: unsupported ${kind} ${type} ${item}`);
+      if(!match||(!wgslTypes[type] && !textureTypes[type]))throw Error(`${prefix}: unsupported ${kind} ${type} ${item}`);
       dest.push({name:match[1],type,...(match[2]?{count:+match[2]}:{})});
     }
     return '';
@@ -99,8 +100,8 @@ vec4 drReadHistory(vec2 coord) {
     ...outputs.map((f,i)=>`layout(location=${i}) out ${field(f)}`),
     !vertex && 'layout(location=0) out vec4 drColor;',
     uniforms.length && `layout(std140,set=0,binding=0) uniform DrInputs { ${uniforms.map(field).join(' ')} };`,
-    ...textures.flatMap((f,i)=>[`layout(set=0,binding=${1+2*i}) uniform texture2D drTex${i};`,
-      `layout(set=0,binding=${2+2*i}) uniform sampler drSampler${i};`,`#define ${f.name} sampler2D(drTex${i},drSampler${i})`]),
+    ...textures.flatMap((f,i)=>[`layout(set=0,binding=${1+2*i}) uniform ${textureTypes[f.type]} drTex${i};`,
+      `layout(set=0,binding=${2+2*i}) uniform ${f.type==='sampler2DShadow'?'samplerShadow':'sampler'} drSampler${i};`,`#define ${f.name} ${f.type}(drTex${i},drSampler${i})`]),
     glsl.replaceAll('gl_FragColor','drColor').replace(/\btexture2D\s*\(/g,'texture('),
   ].filter(Boolean);
   let wgsl=compileGLSL(prefix,stage,declarations.join('\n'));
@@ -115,10 +116,12 @@ vec4 drReadHistory(vec2 coord) {
   const outputField=(attr,index)=>struct.match(new RegExp(`@${attr}\\(${index}\\)\\s+(\\w+)`))?.[1];
   const result=vertex?outputField('builtin','position'):outputField('location','0');
   if(!result)throw Error(`Missing output in ${prefix}`);
+  const resourceTypes=new Map();
   for(const [i,handle] of handles.entries()){
-    const binding=new RegExp(`@group\\(0\\) @binding\\(${i+1}\\)\\s*var (\\w+): [^;]+;`);
+    const binding=new RegExp(`@group\\(0\\) @binding\\(${i+1}\\)\\s*var (\\w+): ([^;]+);`);
     const match=binding.exec(wgsl);
     if(!match)throw Error(`Missing ${handle} in ${prefix}`);
+    resourceTypes.set(handle,match[2]);
     wgsl=wgsl.replace(binding,'').replace(new RegExp(`\\b${match[1]}\\b`,'g'),handle);
   }
   handles=handles.filter(handle=>{
@@ -127,7 +130,7 @@ vec4 drReadHistory(vec2 coord) {
     textures[+match[1]].loadOnly=true;
     return false;
   });
-  const handleDecl=handles.map(name=>name+': '+(name.startsWith('drSampler')?'sampler':'texture_2d<f32>'));
+  const handleDecl=handles.map(name=>name+': '+resourceTypes.get(name));
   wgsl=wgsl.replace(/@(vertex|fragment)\s+fn main\(/,'fn main(')
     .replace(/@(?:location|builtin|interpolate)\([^)]*\)\s*/g,'')
     .replace(/@group\(0\) @binding\(0\)\s*var<uniform>/,'var<private>');

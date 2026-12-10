@@ -10,6 +10,7 @@ import { casts, projects } from './catalogue.mjs';
 import { flatGeometryPlugin } from './flat-geometry.mjs';
 import { nativeTownPlugin } from '../scene-bake/native-town.mjs';
 import { nativeGoldenPlugin } from '../scene-bake/native-golden.mjs';
+import { nativeValePlugin } from '../scene-bake/native-vale.mjs';
 import './greywolf-sky.mjs';
 import './combat-shaders.mjs';
 
@@ -71,11 +72,12 @@ inputs.nodes = `export { WebGPURenderer } from 'three/webgpu';`;
 entries.frame = 'src/view/webgpu/frame.ts';
 entries.lanterntown = 'src/view/webgpu/lantern-town.js';
 entries.goldenline = 'src/view/webgpu/golden-line.js';
+entries.unsungvale = 'src/view/webgpu/unsung-vale.js';
 const result = await build({
   entryPoints:entries, outdir:directory, bundle:true, splitting:true, format:'esm', target:'es2022',
   chunkNames:'shared-[hash]', outExtension:{'.js':'.mjs'}, write:false, minify:true, metafile:true,
   legalComments:'inline',
-  plugins:[flatGeometryPlugin,nativeTownPlugin,nativeGoldenPlugin,{name:'source-modules', setup(api) {
+  plugins:[flatGeometryPlugin,nativeTownPlugin,nativeGoldenPlugin,nativeValePlugin,{name:'source-modules', setup(api) {
     api.onResolve({filter:/^source:/}, ({path})=>({path:path.slice(7),namespace:'source'}));
     api.onLoad({filter:/.*/,namespace:'source'}, ({path})=>({contents:inputs[path],resolveDir:resolve('.')}));
     api.onResolve({filter:/^three(?:\/|$)/}, ({path,importer})=> {

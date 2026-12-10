@@ -1,8 +1,38 @@
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import {ShaderChunk} from 'three';
 import type { StandaloneScene } from './standalone';
 import navigation from '../../../assets/unsung-vale/navigation.json';
 import {hostTargetVersion} from '../vfx/hostRasterState';
+import type {NativeFrame} from '../webgpu/frame';
+import type {Settings} from '../../core/types';
+
+export function nativeUnsungVale(content:THREE.Scene,frame:NativeFrame,quality:Settings['quality'],effects:(c:THREE.PerspectiveCamera)=>void):StandaloneScene{
+  const abort=new AbortController(),lens=new THREE.PerspectiveCamera();
+  const sun=new THREE.DirectionalLight(0xffddab,2.4),sky=new THREE.HemisphereLight(0xe4edff,0x686743,1.4);
+  sun.position.set(70,100,60);content.add(sun,sky);
+  let valley:{camera:THREE.PerspectiveCamera;render(dt:number):void;dispose():void}|undefined;
+  function overlay(target:THREE.RenderTarget,cam:THREE.PerspectiveCamera){
+    lens.near=cam.near;lens.far=cam.far;lens.coordinateSystem=cam.coordinateSystem;
+    lens.projectionMatrix.copy(cam.projectionMatrix);lens.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
+    frame.drawOverlay(target,null,content,lens,()=>effects(lens));
+  }
+  const ready=import(new URL('hd/fx-native/unsungvale.mjs',document.baseURI).href).then(mod=>frame.enqueueWarm(async()=>{
+    if(abort.signal.aborted)return;
+    const next=await mod.openNativeVale(frame.renderer,quality,abort.signal,overlay);
+    if(abort.signal.aborted)next.dispose();else valley=next;
+  })).catch(error=>{if(!abort.signal.aborted)throw error;});
+  void ready.catch(()=>{});
+  return {ready,draw(camera,dt){
+    if(!valley)return;
+    lens.position.copy(camera.position);lens.quaternion.copy(camera.quaternion);
+    lens.aspect=camera.aspect;lens.fov=camera.fov;
+    const source=valley.camera;
+    source.position.copy(lens.position);source.position.x+=navigation.origin[0];source.position.z+=navigation.origin[1];
+    source.quaternion.copy(lens.quaternion);source.fov=lens.fov;source.aspect=lens.aspect;
+    valley.render(dt);
+  },resize(){/* Targets follow the shared drawing buffer. */},
+  dispose(){abort.abort();valley?.dispose();content.remove(sun,sky);sun.dispose();sky.dispose();}};
+}
 
 interface Valley {
   layer: THREE.Group;
