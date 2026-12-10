@@ -1,5 +1,5 @@
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { abs, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, max, mix, normalGeometry, normalWorld, positionGeometry, positionWorld, smoothstep, texture, transformNormalToView, uniform, varying, vec2, vec3, vec4, wgslFn } from 'three/tsl';
+import { abs, cameraProjectionMatrix, cameraViewMatrix, clamp, diffuseColor, dot, float, max, mix, normalGeometry, normalWorld, positionGeometry, positionWorld, reference, smoothstep, texture, transformNormalToView, uniform, varying, vec2, vec3, vec4, wgslFn } from 'three/tsl';
 import skyModules from './generated/greywolf-sky.json';
 
 const skySun = wgslFn(skyModules.sun.wgsl);
@@ -78,6 +78,17 @@ function groundMaterial(source,u) {
 }
 
 export function greywolfMaterial(source, object) {
+  if(source.userData.paintedActor){
+    const material=standard(source);
+    material.map=source.map;
+    material.emissive=source.emissive;
+    material.opacityNode=reference('opacity','float',source);
+    material.roughness=.84;
+    // Blend the lit diffuse with its hand-painted albedo before adding specular and hit emission.
+    material.backdropNode=diffuseColor.rgb.mul(.74);
+    material.backdropAlphaNode=float(.22);
+    return material;
+  }
   if(source.name==='gw_sky' || source.name==='gw_sky_env')return skyMaterial(source);
   if(source.name==='gw_ground' && object.userData.gw?.uniforms)return groundMaterial(source,object.userData.gw.uniforms);
   const uniforms=source.userData.gw?.uniforms;

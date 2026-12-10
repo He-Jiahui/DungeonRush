@@ -31,6 +31,7 @@ const _s = new THREE.Vector3();
 
 function rimMaterial(rim: THREE.Color, uniforms: ReturnType<typeof surfaceUniforms>, bodyCeiling:THREE.IUniform): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: false, roughness: 0.78, metalness: 0.025, alphaHash: true });
+  mat.userData.paintedActor=true;
   const uRim = { value: rim };
   mat.onBeforeCompile = (shader) => {
     withAtmosphere(shader);
