@@ -1,4 +1,4 @@
-import { getCustomEffect, getStatus } from '../core/registry';
+import { getCustomEffect, getStatus, hasStatusDef } from '../core/registry';
 import { clamp, DEG, pointInShape, TAU, vdist, yawOf, yawTo } from '../core/math';
 import type { Affects, EffectCtx, EffectDef, Entity, ResolvedShape, School, Shape, Vec2 } from '../core/types';
 import { ST_TAUNTED, INTERRUPT_LOCKOUT } from './builtins';
@@ -163,6 +163,11 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
         const amount = w.evalScaling(eff.amount,caster,t,'heal') * mult * caster.stats.healPower;
         w.addShield(t, amount, eff.duration, caster.id, ctx.abilityId, eff.onEnd);
       }
+      return;
+    }
+    case 'prime': {
+      if(ctx.target?.alive && hasStatusDef(eff.status))
+        w.applyStatus(ctx.target,eff.status,{srcId:caster.id,duration:eff.duration});
       return;
     }
     case 'status': {

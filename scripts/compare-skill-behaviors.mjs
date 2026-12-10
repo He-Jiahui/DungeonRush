@@ -13,7 +13,7 @@ async function load(root){
 }
 const old=await load(process.argv[2]||'.cache/quality/timeline-before/src'),current=await load('src');
 const migrations=new Map([['hawk.stride','hawkreeve.talonstep'],['mage.addHeat','mage.emberquill'],
-  ['mask.addRind','hollowmask.stonehide'],['priest.verse','priest.dirgecaller'],['heal.dartLinks','healer.prismward'],['mech.hail',''],['mech.count','']]);
+  ['mask.addRind','hollowmask.stonehide'],['priest.verse','priest.dirgecaller'],['heal.dartLinks','healer.prismward'],['mech.hail',''],['mech.count',''],['boss.primer','']]);
 for(const a of current.allAbilities())if(a.effects.some(e=>e.type==='hazardPattern'))migrations.set(a.id,'');
 const chainBehaviors=new Map([['heal.refract','healer.prismward'],['heal.split','healer.solarchanter'],
   ['dps.bounce','dps.knifecaster'],['dps.leaping','dps.stormtread'],['gale.skip','galecarver.thunderhead']]);
@@ -63,7 +63,8 @@ function run(m,id,spec,variant,behavior){
     }
   }
   world.drainEvents();
-  assert.ok(world.tryUseAbility(caster,id,{point:target.pos,yaw:caster.yaw,targetId:target.id}),id+' refused');
+  const yaw=behavior==='boss.primer' && variant!==2 ? Math.atan2(target.pos.x-caster.pos.x,target.pos.z-caster.pos.z) : caster.yaw;
+  assert.ok(world.tryUseAbility(caster,id,{point:target.pos,yaw,targetId:target.id}),id+' refused');
   const events=[];
   for(let i=0;i<(id.startsWith('boss.')?600:240);i++){
     world.step(m.SIM_DT);
@@ -84,6 +85,11 @@ for(const a of old.allAbilities()){
     const args=[a.id,migrations.get(behavior.id),variant,behavior.id];
     const actual=run(current,...args);
     assert.deepEqual(actual,run(old,...args),`${a.id} variant ${variant}`);
+    if(behavior.id==='boss.primer' && variant!==2){
+      const marks=actual.events.filter(([,e])=>e.type==='statusApplied' && e.statusId===behavior.params.status);
+      assert.ok(marks.length,`${a.id} must apply its primer on confirmed hits`);
+      assert.ok(marks.every(([,e])=>e.duration===behavior.params.duration));
+    }
     if(behavior.id==='heal.dartLinks'){
       const heals=actual.events.filter(([,e])=>e.type==='heal').map(([,e])=>e.targetId);
       assert.deepEqual(heals,variant===2?[]:[2,3],`${a.id} selected recipients, variant ${variant}`);

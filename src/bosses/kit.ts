@@ -18,7 +18,7 @@ export const dmg = (shape: Shape, power: number, school: School, extra: Partial<
 export const script = (id: string, params?: Record<string, number | string | boolean>): CustomEffect => ({ type: 'custom', id, params });
 
 /** shared primer (owned by the content module) put on every entity this hit lands on, if that status exists */
-export const primer = (status: string, duration: number): CustomEffect => script('boss.primer', { status, duration });
+export const primer = (status: string, duration: number): EffectDef => ({type:'prime',status,duration});
 
 /** radius that covers any arena: used by party-wide signature punishments */
 export const ARENA_WIDE = 40;

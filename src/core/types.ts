@@ -182,6 +182,12 @@ export interface StatusEffect extends EffectBase {
   duration?: number;
   stacks?: number;
 }
+/** Place a registered combo primer on the contextual victim with the applier's own status scaling. */
+export interface PrimeEffect extends EffectBase {
+  type:'prime';
+  status:string;
+  duration?:number;
+}
 export interface ProjectileEffect extends EffectBase {
   type: 'projectile';
   speed: number;
@@ -383,7 +389,7 @@ export interface PartyZonesEffect extends EffectBase {
 export type EffectDef =
   | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect;
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect;
 
 /** context an effect list runs in */
 export interface EffectCtx {
