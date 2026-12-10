@@ -1,0 +1,90 @@
+{
+  "terrain": {
+    "size": 1024,
+    "count": 9,
+    "names": [
+      "grass",
+      "soil",
+      "rock",
+      "moss",
+      "pebble",
+      "litter",
+      "snow",
+      "rockFar",
+      "meadowFar"
+    ],
+    "a": {
+      "file": "terrain-a-93fde1f9b54d.bin.gz",
+      "sha256": "93fde1f9b54dd0d6ef07c5872a26162835f22e6a583da7942fd9f05c5a9c29ea",
+      "bytes": 37748736,
+      "compressedBytes": 9570151
+    },
+    "b": {
+      "file": "terrain-b-e0b91609787f.bin.gz",
+      "sha256": "e0b91609787f601bc760c148e63635a17da4ff7bc79287d3171663fee8459f18",
+      "bytes": 37748736,
+      "compressedBytes": 15073135
+    }
+  },
+  "architecture": {
+    "size": 1024,
+    "count": 8,
+    "names": [
+      "ashlar",
+      "marble",
+      "gold",
+      "roof",
+      "paving",
+      "frieze",
+      "glass",
+      "dark"
+    ],
+    "a": {
+      "file": "architecture-a-28c1e49c7d00.bin.gz",
+      "sha256": "28c1e49c7d00dac6325af23dfc183ea1dc6233a3ee537cc53a39e987866e8b8e",
+      "bytes": 33554432,
+      "compressedBytes": 5141032
+    },
+    "b": {
+      "file": "architecture-b-0548925c9c91.bin.gz",
+      "sha256": "0548925c9c91ab13d55998d87b981d8067478074ed4dd0317437322e1dbdd17c",
+      "bytes": 33554432,
+      "compressedBytes": 8648617
+    }
+  },
+  "bark": {
+    "size": 512,
+    "count": 1,
+    "names": [
+      "bark"
+    ],
+    "a": {
+      "file": "bark-a-3db458b14feb.bin.gz",
+      "sha256": "3db458b14febeb285704ca47299b66b74175ae1c6e3730c18db94c6805a77392",
+      "bytes": 1048576,
+      "compressedBytes": 282623
+    },
+    "b": {
+      "file": "bark-b-e40ec9acace3.bin.gz",
+      "sha256": "e40ec9acace3c090f98c96a8401d194acc2a6ac95d6bca55d9203d50c5cb79f2",
+      "bytes": 1048576,
+      "compressedBytes": 446662
+    }
+  },
+  "foliage": {
+    "size": 512,
+    "count": 10,
+    "a": {
+      "file": "foliage-a-fb455350ab18.bin.gz",
+      "sha256": "fb455350ab182edd15d8cc67ab024cd05f841686a7edf1339b4a8453d02702aa",
+      "bytes": 10485760,
+      "compressedBytes": 1219846
+    },
+    "b": {
+      "file": "foliage-b-f114eeeac656.bin.gz",
+      "sha256": "f114eeeac656d8cecee65b80947d1d0e9d37f71e4bb25cfa98d5bbc85917f70e",
+      "bytes": 10485760,
+      "compressedBytes": 655497
+    }
+  }
+}

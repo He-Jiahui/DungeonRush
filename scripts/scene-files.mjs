@@ -1,11 +1,14 @@
 import combatApps from '../assets/combat-stages/app-files.json' with {type:'json'};
 import lanternStream from '../assets/lanterntown/stream-files.json' with {type:'json'};
+import valeMaterials from '../public/scenes/vale-materials/index.json' with {type:'json'};
 // Only a selected standalone dungeon imports its upstream engine and loads this scenery.
 export const standaloneFiles = [
   'scenes/lantern-town.mjs','scenes/lite_tc_worker.js',
   ...lanternStream.map(f=>'scenes/lantern-town/'+f.path),
   ...combatApps,
   'scenes/unsung-vale.mjs',
+  'scenes/vale-material-worker.js','scenes/vale-materials/index.json',
+  ...Object.values(valeMaterials).flatMap(set=>[set.a,set.b].map(asset=>'scenes/vale-materials/'+asset.file)),
   'scenes/vale-core_h.bin',
   'scenes/vale-region_h.bin',
   'scenes/vale-world.json',

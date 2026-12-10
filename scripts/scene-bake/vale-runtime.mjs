@@ -10,11 +10,16 @@ if(createHash('sha256').update(main).digest('hex')!=='a0a3f2063e676b3c12aba86710
 if(JSON.parse(await readFile(`${three}/package.json`)).version!=='0.187.0')throw Error('Unsung Vale requires three@0.187.0');
 const page=main.toString('utf8').replaceAll('\r\n','\n');
 const source=page.slice(page.indexOf('const pipe = new Pipeline'),page.indexOf('await stage(0.82'))
-  .replace(/^window\.__\w+ = .+;\n/gm,'').replace(/^await stage\(.+\);\n/gm,'');
+  .replace(/^window\.__\w+ = .+;\n/gm,'').replace(/^await stage\(.+\);\n/gm,'')
+  .replace('const settings = new Settings(pipe.renderer);',`const settings = new Settings(pipe.renderer);
+    pipe.bakedReady=loadValeMaterials(THREE,pipe.renderer.capabilities.getMaxAnisotropy(),signal).then(
+      baked=>{pipe.baked=baked;},error=>{if(!signal?.aborted)console.warn('Vale material pack:',error);});
+    pipe.bakeSignal=signal;`);
 const imports=page.split('\n').filter(l=>l.startsWith('import ') && !/\/(?:game\/(?:game|story)|ui\/|audio\/|anim\/|cine\/)|Governor/.test(l)).join('\n');
 const markers=page.match(/pipe.onBeforeScene.push\(.+?\); \}\);/)[0];
 const contents=`${imports}
-export async function createVale(canvas,combatChunks={}){
+import {loadValeMaterials} from 'vale-material-pack';
+export async function createVale(canvas,combatChunks={},signal){
 for(const [key,text] of Object.entries(combatChunks))if(!(key in THREE.ShaderChunk))THREE.ShaderChunk[key]=text;
 const params=new URLSearchParams();${source}
 applySettings(settings,{pipe,game:{rig:{},input:{}},cover,gloss});
@@ -28,15 +33,26 @@ for(const k of Object.values(pipe))if(k?.isWebGLRenderTarget)resources.add(k);
 for(const r of resources)r.dispose();pipe.renderer.dispose();}};}
 `;
 await build({stdin:{contents,resolveDir:`${project}/src`},bundle:true,format:'esm',minify:true,target:'es2022',
-  alias:{three},outfile:'public/scenes/unsung-vale.mjs',
+  alias:{three,'vale-material-pack':resolve('src/view/scenes/vale-materials.js')},outfile:'public/scenes/unsung-vale.mjs',
   plugins:[{name:'local-vale-height-data',setup(b){
     // Combat batches and billboards retain their r180 object layout when the Vale r187 renderer visits them.
     b.onLoad({filter:/[/\\]build[/\\]three\.module\.js$/},async({path})=>({loader:'js',contents:(await readFile(path,'utf8'))
       .replaceAll('object.matrixWorld.determinantAffine()', '(object.matrixWorld.determinantAffine?.() ?? object.matrixWorld.determinant())')
       .replace(/object\.intersectsFrustum\( (_?frustum) \)/g,'(object.intersectsFrustum ? object.intersectsFrustum($1) : object.isSprite ? $1.intersectsSprite(object) : $1.intersectsObject(object))')}));
     b.onLoad({filter:/[/\\]world[/\\]terrain\.js$/},async({path})=>({loader:'js',contents:(await readFile(path,'utf8'))
+      .replace('return new Terrain(pipe, core, region, meta);',`await pipe.bakedReady;
+        if(pipe.bakeSignal?.aborted){pipe.baked?.dispose();pipe.renderer.dispose();throw pipe.bakeSignal.reason;}
+        return new Terrain(pipe, core, region, meta);`)
+      .replace('new TextureForge(r).bake(TERRAIN_MATERIALS, 1024)','pipe.baked?.sets.terrain ?? new TextureForge(r).bake(TERRAIN_MATERIALS, 1024)')
       .replace(/'\/world\/([^']+)'/g,(_,file)=>`new URL('vale-${file}',import.meta.url).href`)}));
+    b.onLoad({filter:/[/\\]arch[/\\]archMaterial\.js$/},async({path})=>({contents:(await readFile(path,'utf8'))
+      .replace('new TextureForge(pipe.renderer).bake(ARCH_MATERIALS, 1024)','pipe.baked?.sets.architecture ?? new TextureForge(pipe.renderer).bake(ARCH_MATERIALS, 1024)')}));
+    b.onLoad({filter:/[/\\]flora[/\\]forest\.js$/},async({path})=>({contents:(await readFile(path,'utf8'))
+      .replace('const atlas = bakeLeafAtlas', 'const atlas = (!FILM && pipe.baked?.sets.foliage) || bakeLeafAtlas')
+      .replace('this.bark = new TextureForge','this.bark = pipe.baked?.sets.bark ?? new TextureForge')}));
   }}]});
+await build({entryPoints:['src/view/scenes/vale-material-worker.js'],outfile:'public/scenes/vale-material-worker.js',
+  format:'esm',target:'es2022',minify:true});
 for(const f of ['world.json','region_h.bin','core_h.bin'])await cp(`${project}/public/world/${f}`,`public/scenes/vale-${f}`);
 // Walk the original Dawn Terrace at its as-authored elevation, including the overlook and arcade openings.
 const origin=[-529,-95],cols=40,rows=50, floor=new Int16Array(cols*rows).fill(-32768);

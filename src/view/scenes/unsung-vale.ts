@@ -13,12 +13,13 @@ interface Valley {
 
 export function createUnsungValeScene(content: THREE.Scene, renderer: THREE.WebGLRenderer): StandaloneScene {
   const canvas=renderer.domElement;
+  const abort=new AbortController();
   let valley: Valley | undefined, disposed=false, failure: unknown;
   let width=canvas.clientWidth,height=canvas.clientHeight;
   const [ox,oz]=navigation.origin;
   const ready = import(new URL('scenes/unsung-vale.mjs',document.baseURI).href).then(async mod=>{
     if(disposed)return;
-    const v: Valley=await mod.createVale(canvas,ShaderChunk);
+    const v: Valley=await mod.createVale(canvas,ShaderChunk,abort.signal);
     if(disposed){v.dispose();return;}
     valley=v;
     valley.layer.position.set(ox,0,oz);
@@ -44,6 +45,7 @@ export function createUnsungValeScene(content: THREE.Scene, renderer: THREE.WebG
     resize(w,h){width=w;height=h;valley?.resize(w,h);},
     dispose(){
       disposed=true;
+      abort.abort();
       if(valley){valley.layer.remove(content);valley.dispose();renderer.resetState();}
     },
   };
