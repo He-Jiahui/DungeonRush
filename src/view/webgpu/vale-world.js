@@ -9,8 +9,17 @@ import {loadValeMaterials} from '../scenes/vale-materials.js';
 import {authoredMaterial,syncPipelineState} from './combat-materials.js';
 import {valeStage} from './vale-pass.js';
 
-export async function createValeWorld(renderer,facade,sky,signal,sceneUniforms,quality){
-  const baked=await loadValeMaterials(T,renderer.getMaxAnisotropy(),signal);
+export async function loadValeWorldInputs(renderer,signal){
+  const [materials,heights]=await Promise.allSettled([
+    loadValeMaterials(T,renderer.getMaxAnisotropy(),signal),Terrain.loadData(signal),
+  ]);
+  if(materials.status==='rejected')throw materials.reason;
+  if(heights.status==='rejected'){materials.value.dispose();throw heights.reason;}
+  return {baked:materials.value,...heights.value};
+}
+
+export async function createValeWorld(renderer,facade,sky,signal,sceneUniforms,quality,inputs){
+  const {baked,core,region,meta}=inputs;
   const scene=new T.Scene(),surfaces=new T.Scene();
   const globals={...sky.uniforms,uSunDir:{value:sky.sunDir},uSunColor:{value:sky.sunColor},uSH:{value:sky.sh},
     uBounce:{value:.07},uTime:{value:0},uFrame:{value:0},uLamps:{value:Array.from({length:8},()=>new T.Vector4())}};
@@ -32,11 +41,11 @@ export async function createValeWorld(renderer,facade,sky,signal,sceneUniforms,q
     resources.add(water?.waves);
     if(terrain)for(const name of ['texHCore','texHRegion','nCore','nRegion','ao','sCore','sRegion','pathMask','noise','aoBake','shadowBake'])resources.add(terrain[name]);
     for(const resource of resources)resource?.dispose();
-    scene.clear();surfaces.clear();baked.dispose();
+    scene.clear();surfaces.clear();
   }
   try{
-    terrain=await Terrain.load(pipe);
     signal.throwIfAborted();
+    terrain=new Terrain(pipe,core,region,meta);
     scene.add(terrain.mesh);
     const {arch,lattice,sites}=buildSites(pipe,terrain);
     water=new Water(pipe,terrain);

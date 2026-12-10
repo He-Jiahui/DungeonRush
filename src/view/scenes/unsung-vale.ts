@@ -16,11 +16,11 @@ export function nativeUnsungVale(content:THREE.Scene,frame:NativeFrame,quality:S
     lens.projectionMatrix.copy(cam.projectionMatrix);lens.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
     frame.drawOverlay(target,null,content,lens,()=>effects(lens),water);
   }
-  const ready=import(new URL('hd/fx-native/unsungvale.mjs',document.baseURI).href).then(mod=>frame.enqueueWarm(async()=>{
+  const ready=import(new URL('hd/fx-native/unsungvale.mjs',document.baseURI).href).then(async mod=>{
     if(abort.signal.aborted)return;
-    const next=await mod.openNativeVale(frame.renderer,quality,abort.signal,overlay);
+    const next=await mod.openNativeVale(frame.renderer,quality,abort.signal,overlay,(work:()=>Promise<unknown>)=>frame.enqueueWarm(work));
     if(abort.signal.aborted)next.dispose();else valley=next;
-  })).catch(error=>{if(!abort.signal.aborted)throw error;});
+  }).catch(error=>{if(!abort.signal.aborted)throw error;});
   void ready.catch(()=>{});
   return {ready,draw(camera,dt){
     if(!valley)return;

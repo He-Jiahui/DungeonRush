@@ -87,6 +87,12 @@ export const nativeValePlugin={name:'native-vale',setup(api){
   });
   api.onLoad({filter:/unsung-vale[/\\]src[/\\]world[/\\]terrain\.js$/},async({path})=>{
     let contents=(await readFile(path,'utf8'))
+      .replace('async function loadHeights(url, meta)', 'async function loadHeights(url, meta, signal)')
+      .replace('await fetch(url)', 'await fetch(url,{signal})')
+      .replace('static async load(pipe, onProgress = () => {})','static async loadData(signal, onProgress = () => {})')
+      .replace("fetch('/world/world.json')","fetch('/world/world.json',{signal})")
+      .replace('meta.core),','meta.core,signal),').replace('meta.region),','meta.region,signal),')
+      .replace('return new Terrain(pipe, core, region, meta);','return {core,region,meta};')
       .replace(/'\/world\/([^']+)'/g,(_,file)=>`new URL('scenes/vale-${file}',document.baseURI).href`)
       .replace('new TextureForge(r).bake(TERRAIN_MATERIALS, 1024)','pipe.baked.sets.terrain')
       .replace('this.mesh = new THREE.Mesh(geo, this.material);',`this.material=this.pipe.surface('TERRAIN',this.material);

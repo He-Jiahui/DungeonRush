@@ -4,9 +4,10 @@ import {Sky} from '../../../references/unsung-vale/src/engine/sky.js';
 import {BloomPass} from '../../../references/unsung-vale/src/engine/post.js';
 import {WORLD} from '../../../references/unsung-vale/src/world/layout.js';
 import {FullscreenPass,ValePassRenderer,valeFragment} from './vale-pass.js';
-import {createValeWorld} from './vale-world.js';
+import {createValeWorld,loadValeWorldInputs} from './vale-world.js';
 
-export async function openNativeVale(renderer,quality,signal,overlay){
+export async function openNativeVale(renderer,quality,signal,overlay,enqueue=work=>work()){
+  signal.throwIfAborted();
   const facade=new ValePassRenderer(renderer),sky=new Sky(facade,WORLD.sun);
   const camera=new PerspectiveCamera(62,1,.3,120000);
   camera.coordinateSystem=renderer.coordinateSystem;
@@ -29,7 +30,7 @@ export async function openNativeVale(renderer,quality,signal,overlay){
     uProjInv:{value:camera.projectionMatrixInverse},uCamWorld:{value:camera.matrixWorld},
     uSunDir:{value:sky.sunDir},uSunColor:{value:sky.sunColor}}});
   const grade=new RenderPipeline(renderer);
-  let world;
+  let world,baked;
   grade.outputColorTransform=false;
   const uniforms={uColor:{value:target.texture},uBloom:{value:target.texture},uBloomStrength:{value:.1},uExposure:{value:.29},
     uSaturation:{value:1.42},uContrast:{value:1.14},uVignette:{value:.22},uSharpen:{value:.5},uTexel:{value:new Vector2()}};
@@ -43,6 +44,7 @@ export async function openNativeVale(renderer,quality,signal,overlay){
   }
   function dispose(){
     world?.dispose();
+    baked?.dispose();
     for(const resource of [sky.noiseBase,sky.noiseDetail,sky.weather,sky.atmo,sky.cloudFront,sky.cloudBack,sky.cloudRaw,
       sky.env,sky.tiny,sky.atmoBake,sky.cloudBake,sky.cloudFilter,sky.resolve,skyPass,...(bloom.mips??[]),...(bloom.ups??[]),
       bloom.down,bloom.up,grade,target,snapshot,copyMat])resource?.dispose();
@@ -50,11 +52,16 @@ export async function openNativeVale(renderer,quality,signal,overlay){
   try{
     sky.setCloudQuality(quality==='high'?2048:1024,quality==='high'?56:44);
     sky.tilesPerFrame=quality==='low'?0:quality==='high'?3:1;
-    await sky.bakeFull(signal);
+    // The sky facade restores the host target on every submission. Its bounded
+    // GPU batches can overlap the asset workers and the asynchronous spell compiler.
+    const [assets,lighting]=await Promise.allSettled([loadValeWorldInputs(renderer,signal),sky.bakeFull(signal)]);
+    if(assets.status==='rejected')throw assets.reason;
+    baked=assets.value.baked;
+    if(lighting.status==='rejected')throw lighting.reason;
     signal.throwIfAborted();
-    world=await createValeWorld(renderer,facade,sky,signal,sceneUniforms,quality);
+    world=await createValeWorld(renderer,facade,sky,signal,sceneUniforms,quality,assets.value);
     resize();
-    await world.prepare(target);
+    await enqueue(()=>{signal.throwIfAborted();return world.prepare(target);});
     signal.throwIfAborted();
     uniforms.uBloom.value=bloom.ups[0].texture;
     grade.outputNode=valeFragment('TONEMAP',uniforms);

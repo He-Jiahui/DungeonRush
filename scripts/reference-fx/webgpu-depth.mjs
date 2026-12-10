@@ -59,6 +59,16 @@ window.checkValeFloor=async()=>{
   let discardDepth=false,showWater=true,readback,onlySurface;
   const meshes=new Map();
   const r=frame.renderer;
+  // Return to the hub while both the asset workers and the first sky batch are pending,
+  // then open a fresh valley on the same device.
+  const leaving=new AbortController();
+  const interrupted=openNativeVale(r,'low',leaving.signal);
+  leaving.abort();
+  try{
+    const abandoned=await interrupted;
+    abandoned.dispose();
+    throw Error('Abandoned Vale entry completed');
+  }catch(error){if(error!==leaving.signal.reason)throw error;}
   function delta(before,after){
     return Promise.all([before,after]).then(([a,b])=>{
       let changed=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2])changed++;
