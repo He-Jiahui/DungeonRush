@@ -219,6 +219,8 @@ try {
     const report=await page.evaluate(()=>window.valeFoliage());
     console.log(report);
     for(const key of ['near','wind','wood','mid','far','grass'])assert.ok(report[key]>0,key);
+    assert.equal(report.woodMaterials,1);
+    assert.equal(report.leafMaterials,1);
   }
   for(const test of (vale||flora)&&!selected.length?[]:tests){
     const result=await page.evaluate(args=>window.check(...args),test);

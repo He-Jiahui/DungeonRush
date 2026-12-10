@@ -10,8 +10,10 @@ export async function checkValeFoliage(frame){
   });
   const previous=renderer.getRenderObjectFunction();
   try{
+    const materials={WOOD:new Set(),LEAF:new Set()};
     let family='',distance='';
     renderer.setRenderObjectFunction((o,scene,camera,geometry,material,...rest)=>{
+      materials[material.name.slice(8)]?.add(material.id);
       if(material.name!=='Dungeon '+family)return;
       const fade=(o.valeFoliageUniforms??material.uniforms).uFade?.value;
       if(distance==='near' && (!fade||fade.x!==0||fade.y===0))return;
@@ -34,6 +36,7 @@ export async function checkValeFoliage(frame){
     const sha=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
     return {near:count(still),wind:moving,wood:count(await capture('WOOD','near',near)),
       mid:count(await capture('LEAF','mid',new Vector3(78,24,22))),
-      far:count(await capture('IMP','',new Vector3(28,60,235))),grass:count(grass),leafHash:await sha(still)};
+      far:count(await capture('IMP','',new Vector3(28,60,235))),grass:count(grass),leafHash:await sha(still),
+      woodMaterials:materials.WOOD.size,leafMaterials:materials.LEAF.size};
   }finally{renderer.setRenderObjectFunction(previous);vale.dispose();}
 }

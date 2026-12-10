@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu';
+import {reference} from 'three/tsl';
 import {Terrain} from '../../../references/unsung-vale/src/world/terrain.js';
 import {Water} from '../../../references/unsung-vale/src/world/water.js';
 import {Waterfalls} from '../../../references/unsung-vale/src/world/waterfalls.js';
@@ -28,8 +29,8 @@ export async function createValeWorld(renderer,facade,sky,signal,sceneUniforms,q
     fog:{uniforms:{uHaze:{value:new T.Vector4(4e-5,900,.025,0)},uMist:{value:new T.Vector4(2e-4,60,2,0)}}},
     cloudShadow:new T.Vector4(0,0,.7,.72),shadows:{scene:new T.Scene(),uniforms:{},addCaster(){}},
     setLamps:Pipeline.prototype.setLamps,lit:Pipeline.prototype.lit,_updateLamps:Pipeline.prototype._updateLamps,
-    surface(name,source){
-      const material=authoredMaterial({name,vertex:valeStage(name+'_VERT'),fragment:valeStage(name+'_FRAG')},source);
+    surface(name,source,objectUniforms){
+      const material=authoredMaterial({name,vertex:valeStage(name+'_VERT'),fragment:valeStage(name+'_FRAG')},source,objectUniforms);
       syncPipelineState(material,source);
       material.uniforms=source.uniforms;
       return material;
@@ -54,15 +55,26 @@ export async function createValeWorld(renderer,facade,sky,signal,sceneUniforms,q
     const {arch,lattice,sites,forest,cover,rocks,dressing}=buildSites(pipe,terrain);
     const density=quality==='high'?1:quality==='medium'?.75:.55;
     cover.scale=density;cover.fade.value=cover.radius*density;
-    const mapped=new Map();
+    const mapped=new Map(),treeMaterials=new Map();
     for(const root of [scene,surfaces])root.traverse(o=>{
       const source=o.material;
       if(!source?.isShaderMaterial)return;
-      if(!mapped.has(source)){
-        const name=source.defines.LEAF_ROSE?'LEAF_ROSE':source.defines.FIXED_ALPHA?'LEAF_VINE':source.name;
-        mapped.set(source,pipe.surface(name,source));
+      const name=source.defines.LEAF_ROSE?'LEAF_ROSE':source.defines.FIXED_ALPHA?'LEAF_VINE':source.name;
+      if(name==='WOOD'||source.name==='LEAF'){
+        // The same shader and atlases serve all species and both mesh LODs.
+        // Fade distances, leaf layer/tile and bark tint vary per draw.
+        o.valeFoliageUniforms=source.uniforms;
+        if(!treeMaterials.has(name)){
+          const fields=name==='WOOD'?{uFade:'vec2',uBarkTint:'vec3'}:{uFade:'vec2',uLeafLayer:'float',uLeafTile:'float'};
+          const nodes=Object.fromEntries(Object.entries(fields).map(([key,type])=>
+            [key,reference('valeFoliageUniforms.'+key+'.value',type)]));
+          treeMaterials.set(name,pipe.surface(name,source,nodes));
+        }
+        o.material=treeMaterials.get(name);
+      }else{
+        if(!mapped.has(source))mapped.set(source,pipe.surface(name,source));
+        o.material=mapped.get(source);
       }
-      o.material=mapped.get(source);
     });
     water=new Water(pipe,terrain);
     const falls=new Waterfalls(pipe,terrain,arch.mesas);
@@ -85,6 +97,7 @@ export async function createValeWorld(renderer,facade,sky,signal,sceneUniforms,q
       for(const root of [scene,surfaces])root.traverse(o=>{
         if(!o.isMesh || seen.has(o.material))return;
         const proxy=o.clone(false);
+        proxy.valeFoliageUniforms=o.valeFoliageUniforms;
         proxy.frustumCulled=false;proxy.visible=true;
         warm.add(proxy);seen.add(o.material);
       });
@@ -92,7 +105,11 @@ export async function createValeWorld(renderer,facade,sky,signal,sceneUniforms,q
       try{
         renderer.setRenderTarget(target);
         await renderer.compileAsync(warm,camera,scene);
-      }finally{renderer.setRenderTarget(previous);warm.clear();}
+      }finally{
+        renderer.setRenderTarget(previous);
+        for(const proxy of warm.children)if(proxy.isInstancedMesh)proxy.dispose();
+        warm.clear();
+      }
     },update(camera,dt){
       pipe.time+=dt;globals.uTime.value=pipe.time;globals.uFrame.value=(globals.uFrame.value+1)%64;
       pipe._updateLamps(camera);pipe.cloudShadow.x=sky.cloudTime*14;pipe.cloudShadow.y=sky.cloudTime*5;

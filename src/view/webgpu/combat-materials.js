@@ -56,10 +56,11 @@ function nativeStage(stage) {
   return stages.get(stage);
 }
 
-function bindings(stage, source) {
+function bindings(stage, source, objectUniforms) {
   const args={};
   for(const u of stage.uniforms){
     const name='arg_'+u.name;
+    if(objectUniforms?.[u.name]){args[name]=objectUniforms[u.name];continue;}
     if(u.name==='instanceMatrix'){args[name]=instanceTransform();continue;}
     if(matrices[u.name]){args[name]=matrices[u.name];continue;}
     const box=source.uniforms[u.name];
@@ -94,12 +95,12 @@ export function combatMaterial(source,object) {
   return authoredMaterial(program,source);
 }
 
-export function authoredMaterial(program,source) {
+export function authoredMaterial(program,source,objectUniforms) {
   const {vertex,fragment}=program;
   const material=new AuthoredShaderMaterial();
   material.useSourceSkin=vertex.inputs.some(input=>input.name==='drSkinnedPosition');
   material.name='Dungeon '+program.name;
-  const va=bindings(vertex,source),fa=bindings(fragment,source);
+  const va=bindings(vertex,source,objectUniforms),fa=bindings(fragment,source,objectUniforms);
   for(const input of vertex.inputs){
     const adapted={drSkinnedPosition:positionLocal,drSkinnedNormal:normalLocal}[input.name];
     va['in_'+input.name]=adapted??attribute(input.name,input.type);
