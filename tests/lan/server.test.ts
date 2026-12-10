@@ -31,11 +31,14 @@ const seat = (role: PartySeat, sealDepth = 1) => ({
   ...seatBuild(newProfile(),SEAT_DEFAULTS[role]),
   summary: { ...summaryFromProfile(newProfile(), SEAT_DEFAULTS[role]), sealDepth },
 });
-test('private interface binding, explicit port and invalid public defaults', () => {
+test('default IPv4 wildcard binding, explicit private interfaces and public address validation', () => {
   for (const ip of ['::1', '127.0.0.1', '10.1.2.3', '::ffff:192.168.1.2', 'fd00::1', 'fe80::1'])
     assert.ok(privateAddress(ip), ip);
   for (const ip of ['0.0.0.0', '8.8.8.8', '172.32.0.1', '::', '2001:db8::1']) assert.equal(privateAddress(ip), false);
-  assert.throws(() => parseCli(['--host', '0.0.0.0']));
+  assert.deepEqual(parseCli([]).hosts, ['0.0.0.0']);
+  assert.deepEqual(parseCli(['--host', '0.0.0.0']).hosts, ['0.0.0.0']);
+  assert.deepEqual(parseCli(['--host', '127.0.0.1']).hosts, ['127.0.0.1']);
+  assert.throws(() => parseCli(['--host', '8.8.8.8']));
   assert.throws(() => parseCli(['--port', '80']));
 });
 function harness() {

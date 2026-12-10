@@ -1,10 +1,9 @@
 import { build } from 'esbuild';
 import { lanDefines } from './lan-compatibility.mjs';
-import { execFileSync } from 'node:child_process';
 import { readFile, mkdir } from 'node:fs/promises';
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));
-const version =
-  pkg.version + '+' + execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { encoding: 'utf8' }).trim();
+const revision = process.env.GITHUB_SHA?.slice(0, 12);
+const version = revision ? `${pkg.version}+${revision}` : pkg.version;
 await mkdir('dist-lan', { recursive: true });
 const r = await build({
   entryPoints: ['src/server/main.ts'],

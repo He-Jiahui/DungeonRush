@@ -3,7 +3,7 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { authority, localName, privateAddress, interfaces } from './addresses';
+import { authority, joinHosts, privateAddress } from './addresses';
 import { Room } from './lobby';
 import { readMessage } from '../net/validate';
 import { catalogHash, contentHash } from '../net/contentHash';
@@ -224,9 +224,7 @@ export async function startHost(
       if (c.explicit || attempt >= 9 || (err as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw err;
     }
   }
-  const names = [...c.hosts, 'localhost', localName()];
-  if (c.allowPublic && c.hosts.some((h) => ['0.0.0.0', '::'].includes(h))) names.push(...interfaces());
-  allowed = new Set(names.map((ip) => authority(ip.toLowerCase(), port)));
+  allowed = new Set(joinHosts(c.hosts).map((ip) => authority(ip.toLowerCase(), port)));
   let lastHeartbeat = performance.now();
   const heartbeat = setInterval(() => {
     const now = performance.now();

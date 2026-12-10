@@ -53,7 +53,7 @@ Use a trusted private home network. There is no encryption. Do not forward
 ports on the router. Allow Node through the host firewall on private networks
 only. On Windows, choose Private networks in Defender Firewall. On macOS allow
 incoming connections for Node. On Linux scope any inbound TCP rule to your
-local subnet. The default is TCP 47615; if busy the server tries the next nine
+local subnet. The server listens on 0.0.0.0 (all IPv4 interfaces) on TCP 47615 by default. If busy it tries the next nine
 ports. Use the port it prints. An explicit --port does not fall back.
 If .local fails, use the printed IP address. Check both devices are on the same
 network; guest/AP isolation, VPN routes and some hotspots prevent peer access.

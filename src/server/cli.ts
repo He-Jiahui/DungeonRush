@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import { isIP } from 'node:net';
-import { privateAddress, interfaces } from './addresses';
+import { privateAddress } from './addresses';
 export const DEFAULT_PORT = 47615;
 export const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export function parseCli(argv: string[], env: NodeJS.ProcessEnv = {}) {
@@ -61,9 +61,9 @@ export function parseCli(argv: string[], env: NodeJS.ProcessEnv = {}) {
         throw Error('Unknown option: ' + arg);
     }
   }
-  if (!hosts.length) hosts.push(...interfaces());
+  if (!hosts.length) hosts.push('0.0.0.0');
   for (const host of hosts)
-    if (!isIP(host) || (!allowPublic && !privateAddress(host)))
+    if (!isIP(host) || (host !== '0.0.0.0' && !allowPublic && !privateAddress(host)))
       throw Error('Choose a private interface address, or explicitly use --allow-public.');
   if (!code) code = Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join('');
   return {

@@ -27,4 +27,16 @@ export function interfaces() {
   return [...ips];
 }
 export const localName = () => hostname().split('.')[0].toLowerCase() + '.local';
+export function joinHosts(bindHosts: readonly string[]) {
+  const names = new Set(['localhost', localName()]);
+  for (const host of bindHosts) {
+    if (host === '0.0.0.0' || host === '::') {
+      const family = isIP(host);
+      for (const ip of interfaces()) if (isIP(ip) === family) names.add(ip);
+    } else {
+      names.add(host);
+    }
+  }
+  return [...names];
+}
 export const authority = (ip: string, port: number) => (ip.includes(':') ? '[' + ip + ']' : ip) + ':' + port;
