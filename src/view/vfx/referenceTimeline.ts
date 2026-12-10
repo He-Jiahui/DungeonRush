@@ -117,6 +117,11 @@ export class ReferenceTimeline {
     this.burst('contact',to.x,this.ground(to.x,to.z)+(thrown?.22:height),to.z,mode,color,.18,thrown?1.6:1.1,.35,gain,thrown?.50:1);
     this.surface('residue',to.x,to.z,thrown?DecalType.CRACK:DecalType.RIPPLE,color,thrown?1.9:1.3,.64,gain);
   }
+  blast(x:number,z:number,radius:number,school:School,color:number,gain:number){
+    const y=this.ground(x,z);
+    this.burst('contact',x,y+.55,z,modes[school],color,.35,radius*1.25,.46,gain,.72);
+    this.surface('residue',x,z,surfaces[school],color,radius*1.65,.85,gain);
+  }
   freezing(x:number,y:number,z:number,radius:number,gain:number,applied:boolean){
     const ice=0x94ddff;
     this.burst('pulse',x,y,z,BurstMode.FROST,ice,applied?radius*1.9:radius,applied?radius:.12,.35,gain,applied?1.25:.72);

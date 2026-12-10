@@ -19,7 +19,7 @@ export function resolveSkillTimeline(def:AbilityDef|null) {
   const has=(type:string)=>effects.some(e=>e.type===type);
   function form():TimelineForm {
     if(def?.channel)return 'channel';
-    if(tags.includes('summon') || has('summon') || def?.vfx?.release==='summonCall')return 'summon';
+    if(tags.includes('summon') || has('summon') || has('reinforcements') || def?.vfx?.release==='summonCall')return 'summon';
     if(def?.targeting==='ally'||tags.includes('heal')||(!has('damage')&&(has('shield')||has('cleanse')||has('periodic'))))return 'support';
     if(has('projectile'))return 'projectile';
     if(has('zone')||has('partyZones')||has('hazardPattern')||def?.targeting==='ground')return 'field';
@@ -31,13 +31,13 @@ export function resolveSkillTimeline(def:AbilityDef|null) {
   const key=form(), template=templates[key];
   const ultimate=tags.includes('ultimate')||tags.includes('signature');
   const wash=effects.some(e=>e.type==='zone' && e.wash);
-  const hasContact=wash||effects.some(e=>['damage','heal','shield','custom','detonate','hazardPattern','groupCheck','partyZones','periodic','fixate'].includes(e.type));
+  const hasContact=wash||effects.some(e=>['damage','heal','shield','custom','detonate','hazardPattern','groupCheck','partyZones','periodic','fixate','reinforcements','callPack'].includes(e.type));
   return {...template,form:key,ultimate,size:template.size*(ultimate?1.45:1),
     stages:{
       windup:(def?.castTime??0)>0 && def?.vfx?.cast!=='none'?template.windup:'silent',
       release:template.release,
       travel:has('projectile')?'projectile':'silent',
-      field:has('zone')||has('partyZones')||has('hazardPattern')?'zone lifecycle':'silent',
+      field:has('reinforcements')?'marked spawn positions':has('zone')||has('partyZones')||has('hazardPattern')?'zone lifecycle':'silent',
       pulse:def?.channel?'settled channel tick':has('periodic')?'settled periodic tick':
         wash||effects.some(e=>e.type==='zone' && e.supportPulse)?'settled field tick':'silent',
       contact:hasContact?template.contact:'silent',

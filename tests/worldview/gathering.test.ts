@@ -75,6 +75,67 @@ for (const mode of ['solo', 'party'] as const) {
     assert.equal(w.hostiles().length, mode === 'solo' ? 0 : 2);
   });
 }
+test('each aid cast locks an eligible pack during its own wind-up and rechecks it on release',()=>{
+  const w=arenaWorld();w.partyMode='party';
+  const target=spawnDummy(w,{x:17,z:20}),a=creature(w,'caller'),optional=creature(w,'hold',2,22),valid=creature(w,'hold',3,26);
+  for(const mob of [a,optional,valid])mob.brain=null;
+  optional.custom.optional=true;w.alertPack(a,target.id);
+  assert.ok(w.tryUseAbility(a,'mw.call'));assert.equal(a.action!.calledPackMember,valid.id);
+  assert.ok(w.interrupt(a,{force:true}));assert.ok(!run(w,2.1).events.some(ev=>ev.type==='aidResolved'));
+  const st=a.abilities.find(s=>s.def.id==='mw.call')!;st.cooldownLeft=st.lockout=0;st.charges=1;
+  assert.ok(w.tryUseAbility(a,'mw.call'));w.teleport(valid,{x:42,z:42});
+  const result=run(w,2.3).events.find(ev=>ev.type==='aidResolved');
+  assert.ok(result?.outcome==='rallied' && result.castId);assert.deepEqual(result.recipients.map(r=>r.id),[a.id]);
+  assert.ok(!optional.inCombat && !valid.inCombat);
+});
+
+test('a late replica sees the marked summon sites and clears them on death, reset, or arrival',async()=>{
+  const {createSession}=await import('../../src/game/session'),{newProfile}=await import('../../src/meta/profile');
+  const {Writer,wireLayout,stringify,parse}=await import('../../src/net/replicate'),{NetSession}=await import('../../src/net/netSession');
+  for(const finish of ['arrive','reset','death'] as const){
+    const host=createSession({role:'tank',dungeonId:'dg.emberfall',depth:1,partyMode:'party',seed:242},newProfile());
+    const w=host.world,p=host.player;for(const old of w.hostiles())w.despawn(old.id);
+    for(const member of w.party())member.brain=null;
+    const caster=w.spawnEnemy('mob.ember.acolyte',w.nearestWalkable({x:p.pos.x,z:p.pos.z+3},.55),{packId:91,inCombat:true,abilities:['mw.summon']});
+    caster.brain=null;caster.custom.overlaySummon='mob.ember.thrall';
+    assert.ok(w.tryUseAbility(caster,'mw.summon'));
+    const release=run(w,2.2).events.find(ev=>ev.type==='abilityRelease' && ev.abilityId==='mw.summon');
+    assert.ok(release?.castId);const marks=caster.summonWarnings![0];assert.equal(marks.points.length,2);
+    const writer=new Writer(), guest=new NetSession(host.options,p.id,wireLayout(w.layout));
+    const sync=(events:ReturnType<typeof w.drainEvents>)=>{
+      guest.apply(parse(stringify(writer.snap(host,events))));
+      assert.deepEqual(guest.drain(),parse(stringify(events)));
+      return guest.world.getEntity(caster.id)?.summonWarnings;
+    };
+    assert.deepEqual(sync([]),[marks]);
+    if(finish==='death')w.kill(caster,p.id);
+    if(finish==='reset'){w.resetHostile(caster,true);w.alertPack(caster,p.id);}
+    if(finish!=='arrive')assert.deepEqual(sync(w.drainEvents()),[]);
+    const events=run(w,1).events;assert.deepEqual(sync(events),[]);
+    const arrivals=events.filter(e=>e.type==='spawn').filter(e=>e.reinforcement);
+    assert.deepEqual(arrivals.map(e=>e.reinforcement!.pos),finish==='arrive'?marks.points:[]);
+    for(const ev of arrivals){assert.equal(ev.castId,release.castId);assert.equal(ev.reinforcement!.srcId,caster.id);
+      assert.equal(ev.reinforcement!.abilityId,'mw.summon');assert.ok(Math.abs(ev.simTime!-release.simTime!-1)<1e-6);}
+  }
+});
+
+test('the fuse hits only the last warned footprint and an interrupted fuse leaves its owner alive',()=>{
+  const w=arenaWorld(), bomber=w.spawnEnemy('mob.ember.bomber',{x:16,z:16});bomber.brain=null;
+  const inside=spawnDummy(w,{x:18,z:16}), outside=spawnDummy(w,{x:23,z:16});
+  const id='e.bomber.fuse';bomber.stats.reach=.2;
+  assert.ok(w.tryUseAbility(bomber,id));run(w,.3);assert.ok(w.interrupt(bomber,{byId:inside.id}));
+  assert.ok(!run(w,1.5).events.some(e=>e.type==='blast'));assert.ok(bomber.alive);
+  const skill=bomber.abilities.find(s=>s.def.id===id)!;skill.cooldownLeft=skill.lockout=0;skill.charges=1;
+  assert.ok(w.tryUseAbility(bomber,id));const action=bomber.action!;
+  while(action.duration-action.t>1/60+1e-9)w.step(1/60);
+  const mark=structuredClone(action.telegraph!);assert.equal(mark.radius,4.2);
+  w.teleport(bomber,{x:24,z:16});
+  const events=run(w,.1).events,blast=events.find(e=>e.type==='blast');
+  assert.ok(blast && blast.castId===action.castId);assert.deepEqual([blast.pos,blast.radius],[mark.pos,mark.radius]);
+  assert.ok(inside.hp<inside.stats.maxHp && outside.hp===outside.stats.maxHp && !bomber.alive);
+  assert.deepEqual(events.filter(e=>e.type==='damage').filter(e=>e.abilityId===id).map(e=>[e.targetId,e.simTick]),[[inside.id,blast.simTick]]);
+});
+
 test('dormant is targetable and wakes slowly while rooted bodies resist displacement', () => {
   const w = arenaWorld();
   const e = creature(w, 'dormant');
@@ -270,11 +331,11 @@ function occupySlots(w: IWorld) {
 
 test('a required ambush survives losing its guard at the engagement cap', () => {
   const bp = BLUEPRINTS[0];
-  const spec = bp.packs[0];
-  const originalPacks=bp.packs;
-  // Keep the tested room's ambush independent of other packs' delayed reinforcements.
-  bp.packs=originalPacks.filter(p=>p===spec || p.room!==spec.room);
-  spec.ambush = true;
+  const originalPacks=bp.packs, original=originalPacks[0];
+  const table='fixture.fiveAmbushers';
+  bp.tables[table]={...bp.tables[original.table],entries:[{id:'mob.ember.thrall',cost:1,weight:1}],maxCount:5};
+  const spec={...original,ambush:true,table,budget:5,lead:undefined,elite:false};
+  bp.packs=[spec,...originalPacks.filter(p=>p.room!==spec.room)];
   try {
     const f = makeRun(bp.info.id);
     const w = f.world;
@@ -299,10 +360,14 @@ test('a required ambush survives losing its guard at the engagement cap', () => 
     assert.ok(survivors().every(e => e.inCombat));
     for (const e of survivors()) w.kill(e);
     f.tick();
-    for(const e of w.party())w.teleport(e,w.layout.rooms[1].entry);f.run(8.1);
+    for(const e of w.party())w.teleport(e,w.layout.rooms[1].entry);
+    f.tick();
+    const valve=f.director.state.beat?.actors.find(actor=>actor.fixtureKind && !actor.done);
+    assert.ok(valve,'the Causeway valve is available after the ambush');
+    w.teleport(f.player,valve);f.player.intent.interact=true;f.tick();f.run(.5);
     assert.ok(roomCleared());
   } finally {
-    delete spec.ambush;
+    delete bp.tables[table];
     bp.packs=originalPacks;
   }
 });

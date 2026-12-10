@@ -149,6 +149,7 @@ interface EffectBase {
 }
 
 export interface DamageEffect extends EffectBase {
+  impactField?:'blast';
   type: 'damage';
   /** Added to the power coefficient for each stack captured by withStacks. */
   stackPower?:{perStack:number; minimumPower?:number};
@@ -342,6 +343,15 @@ export interface DetonateEffect extends EffectBase {
   /** resource refunded to the caster per detonation */
   refund?: number;
 }
+export interface CallPackEffect extends EffectBase {
+  type:'callPack'; range:number; fallbackStatus:string;
+}
+export interface ReinforcementsEffect extends EffectBase {
+  type:'reinforcements'; delay:number; radius:number; markerRadius:number; defaultCount:number;
+}
+export interface SummonWarning {
+  abilityId:string; points:Vec2[]; radius:number; start:number; until:number;
+}
 export interface SummonEffect extends EffectBase {
   type: 'summon';
   team?:'caster'|'opponent';
@@ -519,7 +529,7 @@ export interface PeriodicEffect extends EffectBase {
 export type EffectDef =
   | ScatterEffect | CameraEffect | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect | RepositionEffect | NotchFinisherEffect;
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect | RepositionEffect | NotchFinisherEffect | CallPackEffect | ReinforcementsEffect | (EffectBase & {type:'consumeCaster'});
 
 /** context an effect list runs in */
 export interface EffectCtx {
@@ -666,6 +676,7 @@ export interface AbilityState {
 
 export type ActionPhase = 'windup' | 'channel' | 'recovery';
 export interface ActionState {
+  calledPackMember?:number|null;
   /** Host-assigned identity, stable from windup through any lingering payload. */
   castId?: number;
   pulseIndex?: number;
@@ -845,6 +856,7 @@ export interface Brain {
 export type BrainFactory = (self: Entity, world: IWorld, params: Record<string, number | string | boolean>) => Brain;
 
 export interface Entity {
+  summonWarnings?:SummonWarning[];
   fixation?:{targetId:number; until:number; abilityId:string; castId?:number}|null;
   gearBuild?:import('../data/gear/build').PowerBuild;
   traits?: CreatureTrait[];
@@ -971,6 +983,7 @@ export interface EnemyDef {
 }
 
 export interface SpawnOpts {
+  reinforcementAbility?:string;
   summonTeam?:Team;
   /** Native cards equipped for this encounter. Omitted on a full founding kit. */
   nativeAbilities?: string[];
@@ -1204,7 +1217,9 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | {type:'pledgeChosen';id:string;choice:number;hero:number}
   | { type: 'materialImmune'; id: number }
   | { type: 'gatherTell'; pos: Vec2; end?: Vec2; radius: number; duration: number }
-  | { type: 'spawn'; id: number }
+  | { type:'blast'; id:number; abilityId?:string; pos:Vec2; radius:number; school:School }
+  | { type:'aidResolved'; id:number; abilityId?:string; outcome:'linked'|'rallied'; pos:Vec2; recipients:{id:number;pos:Vec2}[] }
+  | { type: 'spawn'; id: number; reinforcement?:{srcId:number;abilityId:string;pos:Vec2} }
   | { type: 'despawn'; id: number }
   | { type: 'damage'; srcId: number | null; targetId: number; amount: number; absorbed: number; crit: boolean; school: School; pos: Vec2; feel: FeelTier; killed: boolean; abilityId?: string; dot?: boolean; overkill?: number; primary?: boolean; incomingYaw?: number; contact?: Vec2 }
   | { type: 'abilityPulse'; id: number; abilityId: string; pos: Vec2; index: number; zoneId?: number }
@@ -1840,6 +1855,7 @@ export interface SeatSpec {
   summary: RoleSummary;
 }
 export const replicatedKeys = [
+  'summonWarnings',
   'fixation',
   'faded','partySeat','specId','classKey','companionOrdinal','air',
   'id',

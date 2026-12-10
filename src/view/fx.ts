@@ -827,6 +827,24 @@ export class FxSystem {
         if (v) this.text(tr('hud.float.immune'), ev.id, { x: v.x, z: v.z }, TEXT_STYLES.warn, 0.5);
         break;
       }
+      case 'blast': {
+        const {x,z}=ev.pos, gain=this.d.settings().reduceFlash?.3:.9;
+        this.nativeTimeline.blast(x,z,ev.radius,ev.school,SCHOOL_COLOR[ev.school],gain);
+        const ring=this.spawn(K.SHAPEFLASH,.23);
+        Object.assign(ring,{sk:DK.ring,x,z,yaw:0,a:Math.max(0,ev.radius-.20),b:ev.radius});
+        ring.color.setHex(0xef6334).multiplyScalar(gain);
+        ring.rim.setHex(0xffab65).multiplyScalar(gain);
+        break;
+      }
+      case 'aidResolved': {
+        const tint=ev.outcome==='linked'?0xffb264:0xd1ad7f;
+        const gain=this.d.settings().reduceFlash?.28:.74;
+        for(const recipient of ev.recipients){
+          const p=this.chest(recipient.id,recipient.pos,V1);
+          this.nativeTimeline.support(p.x,p.y,p.z,tint,.8,gain);
+        }
+        break;
+      }
       case 'gatherTell': {
         const t = this.spawn(K.SHAPEFLASH, ev.duration);
         t.x = ev.pos.x;
@@ -1097,6 +1115,13 @@ export class FxSystem {
         this.dungeon?.flareRoom(ev.roomId);
         break;
       case 'spawn': {
+        if(ev.reinforcement){
+          const {x,z}=ev.reinforcement.pos;
+          const gain=this.d.settings().reduceFlash?.3:.82;
+          this.nativeTimeline.landing(x,z,.95,'physical',0xffb76b,gain);
+          this.pillar(x,z,.34,2.3,0xffb76b,.42);
+          break;
+        }
         const e = world.getEntity(ev.id);
         if (!e || e.team !== 'hostile' || world.time < 0.05) break;
         const theme = world.layout.theme.glow;
@@ -1422,9 +1447,35 @@ export class FxSystem {
     };
     for (const e of world.entities) {
       if (e.team !== 'hostile' || !e.alive) continue;
+      if(e.summonWarnings)for(const warning of e.summonWarnings){
+        if(warning.until<=world.time)continue;
+        const progress=clamp01((world.time-warning.start)/Math.max(.001,warning.until-warning.start));
+        for(const point of warning.points){
+          D.next()?.look(DS.placement,C1.setHex(0xa56b33),C2.setHex(0xffc16f),progress,.85,{layer:2,fill:.12})
+            .shape(DK.circle,point.x,point.z,0,warning.radius);
+          const floor=this.ground(point.x,point.z), column=this.pillars.next();
+          if(column){
+            column.position.set(point.x,floor,point.z);
+            column.scale.set(.26,1.35+.6*progress,.26);
+            column.material.uniforms.uColor.value.setHex(0xffb367);
+            column.material.uniforms.uAlpha.value=this.d.settings().reduceFlash?.32:.7;
+          }
+          this.d.glyphs.add(point.x,floor+1.3+.6*progress,point.z,.48,GLYPH.rune,C2,.9);
+        }
+      }
       const a = e.action,
         v = this.d.actors.get(e.id);
       if (!a || !(a.phase === 'windup' || a.phase === 'channel')) continue;
+      if(a.phase==='windup' && a.calledPackMember!=null && v){
+        const ally=this.d.actors.get(a.calledPackMember), beam=ally && this.beams.next();
+        if(beam && ally){
+          beam.position.set(v.x,v.chestY(),v.z);
+          const end=V2.set(ally.x,ally.chestY(),ally.z);
+          beam.lookAt(end);beam.scale.set(.065,.065,beam.position.distanceTo(end));
+          beam.material.uniforms.uColor.value.setHex(0xffbd78);
+          beam.material.uniforms.uAlpha.value=this.d.settings().reduceFlash?.38:.8;
+        }
+      }
       const def = e.abilities.find(state => state.def.id === a.abilityId)?.def ?? (hasAbility(a.abilityId) ? getAbility(a.abilityId) : undefined);
       let shape = a.telegraph;
       if(shape && def?.effects.some(f=>f.type==='zone' && f.wash)){

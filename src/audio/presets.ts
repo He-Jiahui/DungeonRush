@@ -185,6 +185,7 @@ function build(): Map<string, Preset> {
   add(P('shield.dispel','sfx',{layers:[tone('sine',710,.21,env(.008,.18),{f1:210})]},.08,NORMAL));
   add(P('status.freeze','sfx',{layers:[noise('highpass',2800,.24,env(.002,.12)),tone('triangle',1060,.15,env(.002,.16),{f1:520})]},.08,NORMAL));
   add(P('status.spread','sfx',{layers:[tone('triangle',460,.18,env(.004,.12),{f1:720})]},.07,NORMAL));
+  add(P('field.blast','sfx',{layers:[noise('lowpass',1200,.44,env(.003,.24)),tone('sine',124,.6,env(.002,.26),{f1:42})]},.08,HIGH));
   add(P('wave.toll','sfx',{layers:[tone('sine',180,.32,env(.003,.45)),tone('triangle',346,.18,env(.003,.27))]},.08,NORMAL));
   add(P('wave.rope','sfx',{layers:[noise('bandpass',540,.24,env(.01,.19))]},.08,NORMAL));
   add(P('hurt.player', 'sfx', hurtRecipe(false), 0.075, HIGH, 0.04));

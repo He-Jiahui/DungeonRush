@@ -1,3 +1,4 @@
+import {callCandidate} from './gathering';
 import {lockSelections} from './skillPlacement';
 import { groundPoint } from '../core/groundCast';
 import { assistHalfAngle, chooseCast } from './castAssist';
@@ -217,6 +218,13 @@ export function startAbility(w: World, e: Entity, abilityId: string, aim: AimInp
   return true;
 }
 
+function castTelegraph(def:AbilityDef,caster:Entity,yaw:number,point:Vec2,target:Entity|null){
+  const shape=telegraphFor(def,caster.team==='hostile',caster.pos,yaw,point,target);
+  if(shape?.kind==='circle' && shape.radius && caster.stats.reach && def.effects.some(e=>e.type==='damage' && e.impactField==='blast'))
+    shape.radius*=1+caster.stats.reach;
+  return shape;
+}
+
 function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void {
   const {def,potency,consume,mods,echo}=modifiedCast(e,st.def,w,plan.target);
   const r = w.rt(e);w.gear.beforeCast(e,def);
@@ -244,12 +252,14 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   // The advertised preparation window survives quickening, enrage and objective haste.
   const cast = pressure ? Math.max(1.6, st.def.castTime, scaledCast) : scaledCast;
   if (e.kind === 'player' && !plan.preserveLock && plan.target && plan.target.team !== e.team) e.targetId = plan.target.id;
-  const telegraph = telegraphFor(def, e.team === 'hostile', e.pos, plan.yaw, plan.aimPoint, plan.target);
+  const telegraph = castTelegraph(def,e,plan.yaw,plan.aimPoint,plan.target);
   const action: ActionState = {
     castId: trace.id, abilityId: def.id, phase: 'windup', t: 0, duration: cast, yaw: plan.yaw, aimPoint: plan.aimPoint,
     targetId: plan.target ? plan.target.id : null, tickLeft: 0, telegraph,
   };
   if (pressure) action.warnedIds = pressure === 'party' ? w.party().map(m => m.id) : plan.target ? [plan.target.id] : [];
+  const call=def.effects.find(eff=>eff.type==='callPack' || (eff.type==='custom' && eff.id==='mw.call'));
+  if(call)action.calledPackMember=callCandidate(w,e,call.type==='callPack'?call.range:30)?.id??null;
   e.action = action;
   lockSelections(w,effectCtx(w,e,action),[...def.effects,...def.channelEffects??[],...def.timedEffects?.map(k=>k.effect)??[]],'start');
   r.fixedPlacement = !!plan.fixedPlacement;
@@ -393,7 +403,7 @@ export function advanceActions(w: World, dt: number): void {
       if (a.t >= a.duration - 1e-9) {
         w.withCast(r.cast, () => release(w, e, st, a));
       } else {
-        a.telegraph = telegraphFor(def, e.team === 'hostile', e.pos, a.yaw, a.aimPoint, actionTarget(w, a));
+        a.telegraph = castTelegraph(def,e,a.yaw,a.aimPoint,actionTarget(w,a));
       }
     } else if (a.phase === 'channel') {
       if (def.tracking) retarget(w, e, def, a);

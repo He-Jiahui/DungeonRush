@@ -17,8 +17,11 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "mw.summon"
+        "type": "reinforcements",
+        "delay": 1,
+        "radius": 2,
+        "markerRadius": 0.8,
+        "defaultCount": 2
       }
     }
   ],

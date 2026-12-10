@@ -35,7 +35,7 @@ const FEEL_ORDER: FeelTier[] = ['none', 'small', 'medium', 'large'];
 const TIMED_COMBAT_EVENTS = new Set<SimEvent['type']>([
   'abilityStart', 'abilityRelease', 'abilityPulse', 'abilityEnd', 'interrupted', 'damage', 'heal',
   'shieldChange', 'cleansed', 'groupChecked', 'fixation', 'statusApplied', 'statusRemoved', 'statusSpread', 'statusExtended', 'statusProgress', 'combo', 'dodged',
-  'staggered', 'dash', 'repositioned', 'finisherSpent', 'projectileSpawn', 'projectileHit', 'projectileEnd', 'zoneSpawn', 'zoneArmed',
+  'blast', 'aidResolved', 'staggered', 'dash', 'repositioned', 'finisherSpent', 'projectileSpawn', 'projectileHit', 'projectileEnd', 'zoneSpawn', 'zoneArmed',
   'zoneEnd', 'death', 'revive',
 ]);
 const raiseFeel = (f: FeelTier, min: FeelTier): FeelTier =>
@@ -142,7 +142,7 @@ export class World implements IWorld {
   emit(ev: SimEvent): void {
     if (this.currentCast && !('castId' in ev)) ev.castId = this.currentCast.id;
     if(this.currentCast?.key && ev.castId===this.currentCast.id) ev.timelineKey=this.currentCast.key;
-    if (TIMED_COMBAT_EVENTS.has(ev.type)) {
+    if (TIMED_COMBAT_EVENTS.has(ev.type) || (ev.type==='spawn' && ev.reinforcement)) {
       ev.simTick = this.tick;
       ev.simTime = this.time;
       if(this.currentPulse!==undefined && this.currentCast?.id===ev.castId)ev.pulseIndex=this.currentPulse;
@@ -314,11 +314,11 @@ export class World implements IWorld {
     return out;
   }
 
-  private register(e: Entity): void {
+  private register(e:Entity,reinforcement?:Extract<SimEvent,{type:'spawn'}>['reinforcement']):void {
     this.entities.push(e);
     this.byId.set(e.id, e);
     this.rt(e);
-    this.emit({ type: 'spawn', id: e.id });
+    this.emit({ type:'spawn',id:e.id,...(reinforcement?{reinforcement}:{}) });
   }
 
   spawnPartyMember(spec: PartyMemberSpec, pos: Vec2, yaw = 0): Entity {
@@ -391,7 +391,8 @@ export class World implements IWorld {
     e.resource = base.maxResource;
     e.custom.hpMult = hpMult;
     e.custom.dmgMult = dmgMult;
-    this.register(e);
+    this.register(e,opts.reinforcementAbility && opts.summonerId!==undefined?
+      {srcId:opts.summonerId,abilityId:opts.reinforcementAbility,pos:{...e.pos}}:undefined);
     if (e.stance === 'dormant') this.applyStatus(e,'st.e.dormant');
     for (const st of def.spawnStatuses ?? []) this.applyStatus(e, st, { srcId: null });
     for (const st of opts.statuses ?? []) this.applyStatus(e, st, { srcId: null });
@@ -1125,6 +1126,7 @@ export class World implements IWorld {
 
   resetHostile(hostile: Entity, healToFull = false): void {
     this.endFixation(hostile);
+    if(hostile.summonWarnings)hostile.summonWarnings=[];
     if (hostile.traits?.length) {
       hostile.custom.generation = Number(hostile.custom.generation ?? 0)+1;
       for (const h of this.hostiles()) if (h.tags.includes('summoner:'+hostile.id)) this.despawn(h.id);
@@ -1184,6 +1186,7 @@ export class World implements IWorld {
     if (!e.alive) return;
     this.clearFixationsFor(e);
     this.gear.killed(e);e.alive = false;
+    if(e.summonWarnings)e.summonWarnings=[];
     for(const s of e.statuses.slice()){
       const effects=getStatus(s.id).onHolderDeath,applier=s.srcId===null?undefined:this.byId.get(s.srcId);
       if(effects && applier?.alive){this.removeStatus(e,s.id);this.applyEffects(applier,effects,{origin:{...e.pos},target:e,abilityId:s.id});}

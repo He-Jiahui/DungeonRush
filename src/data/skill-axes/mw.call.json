@@ -17,8 +17,9 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "mw.call"
+        "type": "callPack",
+        "range": 30,
+        "fallbackStatus": "st.e.rallied"
       }
     }
   ],

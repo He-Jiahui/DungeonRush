@@ -261,6 +261,15 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       out.push(play('shield.'+ev.phase,pos,gain));
       return;
     }
+    case 'blast':
+      out.push(play('field.blast',ev.pos,.9,{priority:PRI.HIGH}));
+      return;
+    case 'aidResolved':
+      if(ev.recipients.length)out.push(play(ev.outcome==='linked'?'warn.windup':'rel.buff',ev.pos,.55));
+      return;
+    case 'spawn':
+      if(ev.reinforcement)out.push(play('rel.summon',ev.reinforcement.pos,.6));
+      return;
     case 'fixation':
       out.push(play(ev.phase==='start'?'warn.windup':'proj.fade',ev.pos,ev.targetId===pid?.85:.55));
       return;
@@ -342,7 +351,7 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       out.push({ kind: 'stopCast', id: ev.id });
       const caster = ctx.entity(ev.id);
       const def = ctx.ability(ev.id, ev.abilityId);
-      if(def?.effects.some(e=>e.type==='zone' && e.wash))return;
+      if(def?.effects.some(e=>(e.type==='zone' && e.wash) || e.type==='callPack' || e.type==='reinforcements' || (e.type==='damage' && e.impactField==='blast')))return;
       const key = releaseKey(def, ev.feel);
       const mine = ev.id === pid;
       const boss = caster?.tier === 'boss' || caster?.tier === 'miniboss';

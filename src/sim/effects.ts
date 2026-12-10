@@ -1,3 +1,4 @@
+import {callPack,summonChildren} from './gathering';
 import { effectKeys } from '../timeline/axis';
 import {scatter,selectedContext} from './skillPlacement';
 import { getCustomEffect, getStatus, hasStatusDef } from '../core/registry';
@@ -27,28 +28,34 @@ export function affectsOk(caster: Entity, e: Entity, affects: Affects): boolean 
 
 interface Hits {
   targets: Entity[];
+  shape?:ResolvedShape;
   /** where the shape is centred (push/pull origin, knockback source) */
   center: Vec2;
 }
 
 /** living entities an effect touches: the contextual target for 'target' shapes, else everything inside the shape */
-function collect(w: World, ctx: EffectCtx, shape: Shape, affects: Affects, maxTargets?: number): Hits {
+function collect(w: World, ctx: EffectCtx, shape: Shape, affects: Affects, maxTargets?: number, committed?:ResolvedShape): Hits {
   const caster = ctx.caster;
   if (affects === 'self') return { targets: caster.alive ? [caster] : [], center: { x: caster.pos.x, z: caster.pos.z } };
   if (shape.kind === 'target') {
     const t = ctx.target;
     return { targets: t && t.alive && affectsOk(caster, t, affects) ? [t] : [], center: { x: ctx.origin.x, z: ctx.origin.z } };
   }
-  const resolved = resolveShape(shape, ctx.origin, ctx.yaw, ctx.aimPoint, ctx.target);
+  const resolved = committed ?? resolveShape(shape, ctx.origin, ctx.yaw, ctx.aimPoint, ctx.target);
   if (!resolved) return { targets: [], center: { x: ctx.origin.x, z: ctx.origin.z } };
-  const reach=caster.stats.reach??0;if(resolved.radius)resolved.radius*=1+reach;if(resolved.outer)resolved.outer*=1+reach;if(resolved.inner)resolved.inner*=1+reach;
+  if(!committed){
+    const reach=1+(caster.stats.reach??0);
+    if(resolved.radius)resolved.radius*=reach;
+    if(resolved.outer)resolved.outer*=reach;
+    if(resolved.inner)resolved.inner*=reach;
+  }
   const targets = w.queryShape(resolved, (e) => affectsOk(caster, e, affects),caster);
   if (maxTargets !== undefined && maxTargets >= 0 && targets.length > maxTargets) {
     const c = resolved.pos;
     targets.sort((a, b) => vdist(a.pos, c) - vdist(b.pos, c) || a.id - b.id);
     targets.length = Math.floor(maxTargets);
   }
-  return { targets, center: resolved.pos };
+  return { targets, center: resolved.pos, shape:resolved };
 }
 
 function abilitySchool(ctx: EffectCtx): School {
@@ -256,10 +263,14 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       const warned = eff.unavoidable && a?.abilityId === ctx.abilityId && a?.warnedIds &&
         (a.phase === 'channel' || (a.phase === 'windup' && a.t >= a.duration - 1e-9)) ? a.warnedIds : undefined;
       if (eff.unavoidable && !warned) return;
-      const hits = warned ? { center: ctx.origin, targets: warned.flatMap(id => {
+      const blastFootprint=eff.impactField==='blast' && eff.shape.kind==='circle' && a?.telegraph?.kind==='circle' &&
+        a.abilityId===ctx.abilityId && a.phase==='windup' && a.t>=a.duration-1e-9 ? a.telegraph : undefined;
+      const hits:Hits = warned ? { center: ctx.origin, targets: warned.flatMap(id => {
         const m = w.getEntity(id); return m?.alive && m.team === 'party' ? [m] : [];
-      }) } : collect(w, ctx, eff.shape, eff.affects ?? 'enemies', eff.maxTargets);
+      }) } : collect(w, ctx, eff.shape, eff.affects ?? 'enemies', eff.maxTargets,blastFootprint);
       const school = eff.school ?? abilitySchool(ctx);
+      if(eff.impactField==='blast' && hits.shape?.kind==='circle')
+        w.emit({type:'blast',id:caster.id,abilityId:ctx.abilityId,pos:{...hits.center},radius:hits.shape.radius??0,school});
       const scaling=eff.stackPower ? {...eff.amount,power:Math.max(eff.stackPower.minimumPower??0,
         (eff.amount.power??0)+(ctx.capturedStacks??0)*eff.stackPower.perStack)} : eff.amount;
       for (const t of hits.targets) {
@@ -470,6 +481,9 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       }
       return;
     }
+    case 'consumeCaster':if(caster.alive)w.kill(caster,null);return;
+    case 'callPack':return callPack(w,caster,eff,ctx.abilityId);
+    case 'reinforcements':return summonChildren(w,caster,false,eff,ctx.abilityId);
     case 'summon': {
       const at = anchorPoint(eff.at, ctx);
       const radius = eff.radius ?? 2;

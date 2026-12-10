@@ -61,6 +61,7 @@ const maneuverBehaviors=new Map([['rog.settle','rogue.cutthroat'],['rog.behind',
   ['rog.arrive','rogue.smokehand'],['rog.lull','rogue.smokehand'],['rog.cosh','rogue.smokehand'],
   ['mask.redClaw','hollowmask.thornfang'],['mask.toss','hollowmask.thornfang']]);
 for(const [behavior,spec] of maneuverBehaviors)migrations.set(behavior,spec);
+for(const behavior of ['mw.call','mw.summon','e.selfDestruct'])migrations.set(behavior,'');
 function run(m,id,spec,variant,behavior){
   const shelter=behavior==='boss.bellwarden.shelter';
   const rearWall=variant===2 && (behavior==='rog.arrive'||behavior==='rog.behind');
@@ -276,6 +277,22 @@ function run(m,id,spec,variant,behavior){
       if(variant===2)world.teleport(enemy,{x:35,z:35});
     }
   }
+  const gathering=behavior==='mw.call'||behavior==='mw.summon';
+  let reserve;
+  if(gathering){
+    world.partyMode=variant===1?'solo':'party';
+    caster.packId=12;caster.custom.room='court';caster.inCombat=true;
+    caster.custom.overlaySummon='mob.ember.thrall';world.addThreat(caster,party[0].id,100);
+    if(behavior==='mw.call'){
+      reserve=world.spawnEnemy('mob.ember.thrall',{x:23,z:18},{packId:13});reserve.brain=null;reserve.custom.room='court';
+      // The old trait brain selected the nearby pack during its wind-up.
+      if(m===old && variant!==1)caster.custom.callTarget=reserve.id;
+    }
+  }
+  if(behavior==='e.selfDestruct'){
+    world.teleport(party[0],{x:16,z:20});world.teleport(party[1],{x:25,z:18});world.teleport(party[2],{x:28,z:18});
+    if(variant===1)world.teleport(party[0],{x:30,z:18});
+  }
   world.drainEvents();
   const footprints=[];
   if(moonPatterns.has(behavior))world.onEvent(e=>{
@@ -299,6 +316,8 @@ function run(m,id,spec,variant,behavior){
       if(variant===1 && i===146)world.teleport(enemy,{x:16,z:18});
       if(variant===2 && i===100)assert.ok(world.interrupt(caster,{force:true}));
     }
+    if(i===40 && variant===2 && (behavior==='e.selfDestruct'||behavior==='mw.call'))assert.ok(world.interrupt(caster,{force:true}));
+    if(i===150 && behavior==='mw.summon' && variant===2)world.kill(caster,party[0].id);
     if(behavior==='mech.wash' && variant===2 && [80,110,140,170].includes(i))
       world.applyStatus(target,'st.mech.notch',{srcId:caster.id});
     if(behavior==='heal.lamp' && variant===1){
@@ -318,6 +337,7 @@ function run(m,id,spec,variant,behavior){
     }
     const chargesBefore=backflip?.charges;
     world.step(m.SIM_DT);
+    if(behavior==='mw.summon')for(const child of world.hostiles().filter(unit=>unit.tags.includes('summoner:'+caster.id)))child.brain=null;
     if(behavior==='mech.wash')mechanism.push(world.zones.find(z=>z.abilityId===id)?.shape.radius??null);
     if(behavior==='mech.chase')mechanism.push(m===current?caster.fixation?.targetId??null:
       Number(caster.custom.huntUntil)>world.time-m.SIM_DT+1e-9?caster.custom.hunt:null);
@@ -472,6 +492,14 @@ function run(m,id,spec,variant,behavior){
   }
   if(moonPatterns.has(behavior))assert.ok(footprints.length>0,`${id} must produce telegraphed ground shapes`);
   if(shelter)assert.equal(events.filter(([,e])=>e.type==='statusApplied' && e.statusId==='st.boss.bellwarden.sheltered').length,[0,1,3][variant]);
+  if(behavior==='e.selfDestruct'){
+    const victims=events.filter(([,e])=>e.type==='damage' && e.abilityId===id).map(([,e])=>e.targetId);
+    assert.deepEqual(victims,variant===0?[party[0].id]:[]);assert.equal(caster.alive,variant===2);
+  }
+  if(behavior==='mw.call'){
+    assert.equal(reserve.inCombat,variant===0);assert.equal(world.hasStatus(caster,'st.e.rallied'),variant===1);
+  }
+  if(behavior==='mw.summon')assert.equal(world.hostiles().filter(e=>e.tags.includes('summoner:'+caster.id)).length,variant===2?0:2);
   const positions=maneuverBehaviors.has(behavior)?[caster,enemy].map(e=>[e.id,e.pos,e.yaw,e.resource,e.custom.rogLastNotches]):undefined;
   return {events,pets,positions,chargeChanges,mechanism,footprints,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
     units:world.entities.map(e=>[e.id,e.hp,e.shield,e.resource,e.pos,

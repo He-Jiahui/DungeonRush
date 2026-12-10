@@ -334,8 +334,8 @@ export const ENEMY_ABILITIES: AbilityDef[] = [
     targeting: 'none',
     interruptible: true,
     effects: [
-      dmg(4.0, { kind: 'circle', radius: 3.5 }, { school: 'fire', knockback: 3, stagger: 20, feel: 'large', onHit: [ignite(4)] }),
-      { type: 'custom', id: 'e.selfDestruct' },
+      {...dmg(4.0, { kind: 'circle', radius: 3.5 }, { school: 'fire', knockback: 3, stagger: 20, feel: 'large', onHit: [ignite(4)] }),impactField:'blast'},
+      {type:'consumeCaster'},
     ],
     tags: ['aoe', 'suicide'],
     vfx: abilityVisual('e.bomber.fuse'),

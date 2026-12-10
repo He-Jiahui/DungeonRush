@@ -7,7 +7,7 @@ const cues: Record<string, string> = {
   'cast.physical':'sword_draw', 'cast.frost':'frost_charge', 'cast.pulse':'spark', 'cast.holy':'heal_start',
   'shield.gain':'relic', 'shield.break':'frost_shatter', 'shield.expire':'cloth', 'shield.dispel':'silence_release',
   'status.spread':'spark', 'status.freeze':'frost_shatter',
-  'wave.toll':'mine_bell', 'wave.rope':'mine_rope',
+  'field.blast':'guard_break', 'wave.toll':'mine_bell', 'wave.rope':'mine_rope',
   'hit.absorb':'hit_shield', 'hit.crit':'hit_head_crack', 'hit.kill':'killmarker', 'hurt.player':'player_hurt',
   'hurt.player.heavy':'hit_flesh_heavy', 'dodge.perfect':'backstep', 'move.dash':'dash', 'move.blink':'frost_blink',
   'warn.windup':'gob_alert', 'warn.interrupt':'spotted', interrupt:'longsword_parry', stagger:'guard_break',

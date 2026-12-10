@@ -36,7 +36,8 @@
             "duration": 4,
             "chance": 1
           }
-        ]
+        ],
+        "impactField": "blast"
       }
     },
     {
@@ -44,8 +45,7 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "e.selfDestruct"
+        "type": "consumeCaster"
       }
     }
   ],
