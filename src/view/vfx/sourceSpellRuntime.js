@@ -56,6 +56,7 @@ export class SpellRandom {
 // Source code that explicitly sets y=0 therefore also works on bridges and elevated combat rooms.
 export class SourceSpell {
   elapsed = 0;
+  glow = 1;
   constructor(source, group, seed) {
     const {engine, lib, models, family, key} = source;
     this.source = source;
@@ -233,6 +234,9 @@ export class SourceNodePass {
         stage.root.matrix.identity();stage.root.matrixWorldNeedsUpdate=true;
         slots.forEach((slot,i)=>slot.position.copy(this.worldLights[i]).applyMatrix4(stage.inverse));
         stage.camera.layers.enable(1);
+        // Families share their uniform bank. Apply the gain immediately before this cast draws.
+        const glow=stage.source.lib.frame.uGlobalGlow;
+        if(glow) glow.value=stage.glow;
         if(this.nodes){
           // The host drives this subpass. Update FRAME-frequency lighting for the instant
           // and coordinate system being drawn, including after a LAN replay seek.

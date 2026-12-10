@@ -127,7 +127,7 @@ void main() {
     bool enemy = uStyle == 0;
     bool personal = uStyle == 14;
     float progress = clamp(uProgress, 0., 1.);
-    float width = max(enemy ? .095 : .065, 1.8 * aa);
+    float width = max(enemy || personal ? .14 : .065, (personal ? 3. : 1.8) * aa);
     float reach = max(.05, uKind == 1 ? uShape.y - uShape.x : uShape.x);
     vec3 zone = linearZoneBand(reach - sd, reach, width);
     float outline = inside * max(zone.x, zone.y * .38);
@@ -142,6 +142,11 @@ void main() {
     if (!enemy) paint *= uFill;
     col = mix(uColor, uRim, max(outline * .78, front * uFill * .45));
     a = max(paint, outline * inkGain * (personal || enemy ? .95 : .60));
+    if(personal){
+      float backing=inside*bandAt(sd,width*1.55,max(.045,aa*1.2),aa);
+      col=mix(col,vec3(.008,.028,.030),backing*(1.-outline));
+      a=max(a,backing*.85*inkGain);
+    }
   } else if (uStyle == 2 && uHostile < .5) {
     float rim = inside * (1.0 - smoothstep(0.12 - aa, 0.12 + aa, sd));
     vec2 q = p + uSeed * 17.0;
@@ -356,7 +361,7 @@ void main() {
   if (uHostile > 0.5) {
     // The distance field keeps the hit boundary fixed. All instructions are geometric, in a second ink.
     float ang=atan(p.x,p.y), radius=max(.2,uKind==1?uShape.y:uShape.x);
-    float strokeW = max(.11 + .045*uUrgent + .018*uRankRims, aa*2.5);
+    float strokeW = max(.22 + .060*uUrgent + .018*uRankRims, aa*3.6);
     vec3 zone = linearZoneBand(radius-sd, radius, strokeW);
     float rim = inside * max(zone.x, .38*zone.y);
     float mark=0.;float rimOnly=0.;
@@ -381,9 +386,9 @@ void main() {
     // Put the dark backing inside the hit boundary. A bright flame or wet
     // floor can match the rim hue, but cannot match both adjacent strokes.
     if(uVerb!=6 && uVerb!=9 && uVerb!=11){
-      float keyline=inside*bandAt(sd,strokeW+.04,.055,aa);
-      col=mix(col,vec3(.035,.011,.012),keyline);
-      a=max(a,keyline*.90);
+      float keyline=inside*bandAt(sd,strokeW+max(.065,aa),max(.075,aa*1.35),aa);
+      col=mix(col,vec3(.018,.006,.008),keyline);
+      a=max(a,keyline*.97);
     }
     float ink=max(rim,mark);
     col=mix(col,uVerb==6 ? vec3(.35,.92,1.) : uRim,ink);
@@ -1009,7 +1014,8 @@ export class DecalSlot {
     this.lift = this.u.uHostile.value ? 0.05 : 0.025 + layer * 0.006;
     this.u.uLift.value = this.lift;
     if (!this.conformed) this.mesh.position.y = this.lift;
-    this.mesh.renderOrder = this.u.uHostile.value ? SOURCE_SPELL_ORDER+(opts?.urgent ? 2 : 1) : 4 + Math.min(2, layer);
+    this.mesh.renderOrder = this.u.uHostile.value ? SOURCE_SPELL_ORDER+(opts?.urgent ? 2 : 1)
+      : style===DS.placement ? SOURCE_SPELL_ORDER+.5 : 4 + Math.min(2, layer);
     this.mesh.visible = true;
     return this;
   }

@@ -43,6 +43,7 @@ export function referenceLifetime(id:string) {
 }
 interface LiveCast {
   id:string; actor:number; castId?:number; channel:boolean; placement:string; group:THREE.Group;
+  owner:'self'|'ally'|'hostile';
   stage?:SourceSpell; elapsed:number; stopped:boolean; released:boolean; duration:number;
   recalled?:boolean;
 }
@@ -58,7 +59,8 @@ export class ReferenceCasts {
   private clock = 0;
   private frame = -1;
   private restored?:WorldView['restoredCasts'];
-  constructor(private parent:THREE.Object3D, private ground:GroundFn, _clarity:ClarityGovernor,
+  private playerId = 0;
+  constructor(private parent:THREE.Object3D, private ground:GroundFn, private clarity:ClarityGovernor,
     private viewCamera?:THREE.PerspectiveCamera) {
     this.surface.geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0,0,0,0,0,0],3));
     this.surface.frustumCulled = false;
@@ -74,6 +76,8 @@ export class ReferenceCasts {
       for (const cast of this.casts) {
         const stage = cast.stage;
         if (!stage) continue;
+        stage.root.visible=cast.group.visible;
+        if (!stage.root.visible) continue;
         stage.root.matrix.copy(cast.group.matrixWorld);
         stage.root.matrixAutoUpdate = false;
         stage.root.matrixWorldNeedsUpdate = true;
@@ -116,7 +120,8 @@ export class ReferenceCasts {
     this.casts.delete(cast);
     if (!this.casts.size) this.surface.removeFromParent();
   }
-  handle(ev:SimEvent, world:WorldView, _player:number, settings:Settings, age=0) {
+  handle(ev:SimEvent, world:WorldView, player:number, settings:Settings, age=0) {
+    this.playerId=player;
     if (ev.type === 'wipe') {
       for (const cast of this.casts) this.remove(cast);
       this.restored=world.restoredCasts;
@@ -161,7 +166,8 @@ export class ReferenceCasts {
     group.position.set(at.x,this.ground(at.x,at.z),at.z);
     group.rotation.y = ev.yaw;
     group.userData.source = `${source.family}/${source.key}`;
-    const cast:LiveCast = {id:ev.abilityId, actor:ev.id, castId:ev.castId, group, channel:!!ability.channel,
+    const owner=ev.id===player?'self':actor?.team==='hostile'?'hostile':'ally';
+    const cast:LiveCast = {id:ev.abilityId, actor:ev.id, castId:ev.castId, group, owner, channel:!!ability.channel,
       elapsed:age, stopped:false, released, placement:source.placement, duration:released?referenceLifetime(ev.abilityId):ev.castTime};
     this.parent.add(group);
     this.casts.add(cast);
@@ -175,7 +181,6 @@ export class ReferenceCasts {
       cast.stage = new SourceSpell(lib,root,cast.castId ?? cast.actor);
       if(this.viewCamera) cast.stage.view(this.viewCamera,this.size.x || 1,this.size.y || 1);
       cast.stage.start(source.placement === 'line' ? Math.max(ability.range,1.5) : 0);
-      if (settings.reduceFlash && lib.lib.frame.uGlobalGlow) lib.lib.frame.uGlobalGlow.value = .38;
       this.seek(cast);
     }).catch(error => { this.remove(cast); console.error(`Start spell ${cast.id}`, error); });
   }
@@ -198,11 +203,25 @@ export class ReferenceCasts {
     this.remove(cast);
     return false;
   }
-  update(dt:number, world:WorldView, settings:Settings) {
+  update(dt:number, world:WorldView, settings:Settings, player=this.playerId) {
     this.clock += dt;
     if(world.restoredCasts && this.restored!==world.restoredCasts) {
       this.restored=world.restoredCasts;
-      for(const entry of this.restored) this.handle(entry.event,world,0,settings,entry.age);
+      for(const entry of this.restored) this.handle(entry.event,world,player,settings,entry.age);
+    }
+    const full=settings.fxDensity==='full', essential=settings.fxDensity==='essential';
+    const allyLimit=essential ? 0 : full ? 3 : 1;
+    let allies=0, self=0, hostiles=0;
+    // Show the newest casts first. Hidden stages keep their original timing for LAN and persistent zones.
+    for(const cast of Array.from(this.casts).reverse()){
+      cast.group.visible=cast.owner==='ally' ? ++allies<=allyLimit
+        : cast.owner==='self' ? ++self<=(essential?1:2) : ++hostiles<=2;
+      const scale=(cast.owner==='ally'?.24:.40)*(full?1.10:essential?.76:1);
+      cast.group.scale.set(scale,scale*.62,cast.placement==='line'?.75:scale);
+      if(cast.stage) {
+        const nearWarning=this.clarity.overlap({x:cast.group.position.x,z:cast.group.position.z},1)===0;
+        cast.stage.glow=(cast.owner==='ally'?.15:.34)*(settings.reduceFlash?.5:1)*(nearWarning?.65:1);
+      }
     }
     for (const cast of this.casts) {
       cast.elapsed += dt;
@@ -215,9 +234,7 @@ export class ReferenceCasts {
         if (typeof document === 'undefined' && cast.elapsed >= cast.duration) this.remove(cast);
         continue;
       }
-      const frame = stage.source.lib.frame;
       if(this.viewCamera) stage.view(this.viewCamera,this.size.x || 1,this.size.y || 1);
-      if (frame.uGlobalGlow) frame.uGlobalGlow.value = settings.reduceFlash ? .38 : 1;
       // Keep the original step size. Reconstructing dt from two accumulated clocks can move a
       // floor(rate * dt) emission into the next tick and change every subsequent random draw.
       if(cast.released && dt>0) this.step(cast,dt,this.clock);

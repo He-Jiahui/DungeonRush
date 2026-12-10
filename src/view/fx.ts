@@ -1631,7 +1631,7 @@ export class FxSystem {
     this.signatures.particleScale = this.d.add.scale;
     this.signatures.begin();
     this.hostileFrame(world, player, realDt, depth);
-    this.referenceCasts.update(simDt, world, this.d.settings());
+    this.referenceCasts.update(simDt, world, this.d.settings(), this.playerId);
     this.contacts.update(simDt);
     this.fragments.update(simDt);
     this.nativeTimeline.update(simDt,world,this.d.actors);

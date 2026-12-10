@@ -2,6 +2,7 @@ import {VERB_PATH} from '../data/verbGlyphs';
 import {VERBS} from './cues';
 import {atlasSigns,glyphPath} from '../ui/glyphs/mech';
 import * as THREE from 'three';
+import { SOURCE_SPELL_ORDER } from './clarity';
 
 const BILLBOARD_VERT_HEAD = /* glsl */ `
 vec3 camRight() { return vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); }
@@ -61,8 +62,9 @@ export class HealthBars extends BillboardLayer {
         void main() {
           float w = iMisc.x;
           float y0 = iData.w > 0.0 ? -0.13 : 0.0;
-          float height=.075+.025*iMisc.z; float ly = mix(y0,height+.13,position.y+.5); flags=iFlags;
-          vec3 p = iPos + camRight() * position.x * w + camUp() * ly;
+          float height=.1+.025*iMisc.z; float ly = mix(y0,height+.22,position.y+.5); flags=iFlags;
+          float distanceScale=clamp(-(viewMatrix*vec4(iPos,1.)).z/12.,1.,2.4);
+          vec3 p = iPos + (camRight() * position.x * w + camUp() * ly)*distanceScale;
           vXY = vec2(position.x+.5,ly>=0.?ly/height*.1:ly);
           vData = iData; vMisc = iMisc;
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
@@ -76,13 +78,17 @@ export class HealthBars extends BillboardLayer {
           if(y>.1){
             float h=(y-.1)*9.; float x=(u-.5)*8.;
             if(flags.y>.5 && abs(x)<.7 && abs(h-abs(x)-.18)<.22 && (flags.y<1.5||abs(x)>.23))col=vec3(1.,.35,.13);
-            else if(vMisc.z>1.5 && u<.17 && h<.25+.65*abs(fract(u*16.)*2.-1.))col=vec3(.87,.72,.54);
+            else if(vMisc.z>3.5 && abs(x)<1.25 && h<.55+.55*abs(cos(x*2.6)))col=vec3(1.,.84,.32);
+            else if(vMisc.z>2.5 && abs(x)+abs(h-.65)<.65)col=vec3(1.,.60,.24);
+            else if(vMisc.z>1.5 && abs(abs(x)-.48)+abs(h-.46)<.43)col=vec3(.96,.57,1.);
             else discard;
           }else if (y >= 0.0) {
             float border = step(u, bx) + step(1.0 - bx, u) + step(y, 0.018) + step(0.082, y);
             float hp = vData.x; float shield = vData.y; float lag = vData.z;
             vec3 fill = mix(vec3(0.72, 0.06, 0.04), vec3(1.0, 0.24, 0.12), smoothstep(0.02, 0.09, y));
-            if (vMisc.z > 1.5) fill = mix(fill, vec3(1.0, 0.55, 0.12), 0.35);
+            if (vMisc.z > 3.5) fill=vec3(.95,.62,.12);
+            else if(vMisc.z>2.5) fill=vec3(.95,.32,.065);
+            else if(vMisc.z>1.5) fill=vec3(.73,.23,.92);
             col = vec3(0.05, 0.03, 0.04);
             if (u < lag) col = vec3(0.95, 0.85, 0.7);
             if (flags.x > .5) fill *= .48+.52*step(.5,fract(14.*u+y*10.));
@@ -107,7 +113,7 @@ export class HealthBars extends BillboardLayer {
       transparent: true,
       depthWrite: false,
     }));
-    this.mesh.renderOrder = 40;
+    this.mesh.renderOrder = SOURCE_SPELL_ORDER + 4;
   }
   /** hp/shield/lag/cast as fractions 0..1; cast 0 hides the cast bar */
   add(x: number, y: number, z: number, width: number, hp: number, shield: number, lag: number, cast: number, interruptible: boolean, tier: number, alpha: number, phased=false,cue=0,vulnerable=false): void {
