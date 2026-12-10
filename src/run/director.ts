@@ -839,8 +839,16 @@ class RunDirector implements IRunDirector {
   }
   private accessibleRoom(pos: Vec2): number {
     const index = this.roomAt(pos);
-    const gate = this.bp.bosses.find(b => b.summonAtGate && b.room === this.rooms[index]?.spec.id)?.summonAtGate;
-    return gate && !this.progress.get(gate) ? -1 : index;
+    const next=this.rooms[index];
+    const gate = this.bp.bosses.find(b => b.summonAtGate && b.room === next?.spec.id)?.summonAtGate;
+    if(!gate)return index;
+    if(!this.progress.get(gate))return -1;
+    // A source landmark can stand inside the guardian's larger arena bounds. The
+    // party can still use field aid there until someone approaches the actual exit.
+    const frontier=this.rooms[this.state.roomIndex];
+    if(frontier.index<index && vdistSq(pos,next.def.entry)>9 &&
+        this.encounters.get(frontier.spec.id)?.live.actors.some(a=>a.fixtureKind&&vdistSq(pos,a)<=9))return frontier.index;
+    return index;
   }
   private updatePresence(): void {
     const party = this.world.party();

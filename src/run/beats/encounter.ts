@@ -3,6 +3,8 @@ import { keystones } from '../keystones';
 import { pledgeLabel } from './interact';
 import { itemLabel } from './guidance';
 import { getNav } from '../../ai/nav';
+import { fixtureSites } from '../fixtureSites';
+import { atFixture } from './interact';
 import { call } from './casts';
 import { vdist, vlerp, yawTo } from '../../core/math';
 import { getBlueprint } from '../dungeons';
@@ -61,17 +63,18 @@ export class BeatRoom extends BossRoom {
       case 'recover':
         if (this.spec.keystone) {
           const mode = this.spec.keystone;
-          const origin = a[0] ?? { ...this.h.centre, kind:'station' as const, progress:0, done:false, used:false, cooldown:0, meter:100 };
-          const required = mode === 'sequence' ? 2 : 1;
-          this.a.splice(required);
-          if (!a.length) a.push(origin);
-          if (required === 2 && a.length === 1) {
-            const pos = this.secondStation(origin);
-            a.push({...origin,...pos});
+          const sites=fixtureSites[this.s.info.id];
+          for(const [i,site] of sites.entries()){
+            const actor=a[i];
+            actor.fixtureKind=site.kind;
+            actor.yaw=site.yaw??0;
+            actor.usable=i===0 && (mode==='sequence'||mode==='breach');
           }
-          a[0].usable = mode === 'sequence' || mode === 'breach';
-          if (a[1]) a[1].usable = false;
           if (mode === 'defend') a[0].radius = 2.2;
+          if (mode === 'priority') {
+            const captain=this.h.enemies().find(e=>e.defId===keystones[this.s.info.id].lead);
+            if(captain)a.push({...captain.pos,targetId:captain.id,kind:'watch',progress:0,done:false,used:false,cooldown:0,meter:100});
+          }
           this.live.meter.label = 'key.step';
         } else use(0);
         break;
@@ -126,6 +129,11 @@ export class BeatRoom extends BossRoom {
     }
     for (const x of a) {
       x.anchor = { x: x.x, z: x.z };
+      if(x.fixtureKind){
+        // Keep the render and use positions identical. Only resolve the height of this floor.
+        x.y=this.w.nearestWalkable(x,.1).y;
+        continue;
+      }
       if (x.kind !== 'zone' && x.kind !== 'watch' && this.room !== 'belfry') {
         const clearance = 0.65;
         let point = this.w.nearestWalkable(x, clearance);
@@ -165,48 +173,47 @@ export class BeatRoom extends BossRoom {
   private needFeed() {
     return Math.ceil(this.h.quota() * (this.banded(0.55, 0.6, 0.65, 0.7) - (this.solo ? 0.1 : 0)));
   }
-  private secondStation(first: import('../../core/types').Vec2) {
-    // Keep both interactions on the landmark's own floor and separated by more than the use radius.
-    for (const radius of [4,3,2.5]) for (let n=0;n<8;n++) {
-      const angle=n*Math.PI/4;
-      const point={x:first.x+Math.cos(angle)*radius,z:first.z+Math.sin(angle)*radius,...(first.y===undefined?{}:{y:first.y})};
-      if(this.w.isWalkable(point,.65) && this.w.lineOfSight(first,point) && getNav(this.w).reachable(first,point)) return point;
-    }
-    return this.w.nearestWalkable(this.h.entry,.65);
-  }
   private tickKeystone() {
     const {a,h,spec}=this;
     const fighting=h.remaining();
     if(spec.keystone==='priority'){
       const enemyId=keystones[this.s.info.id].lead;
-      const captain=h.enemies().find(e=>e.defId===enemyId);
+      const captain=h.enemies().find(e=>a[0]?.targetId!==undefined?e.id===a[0].targetId:e.defId===enemyId);
       if(captain){
-        Object.assign(a[0],captain.pos);
+        if(!a.length)a.push({...captain.pos,targetId:captain.id,kind:'watch',progress:0,done:false,used:false,cooldown:0,meter:100});
+        Object.assign(a[0],captain.pos,{targetId:captain.id});
         for(const actor of this.w.party()) if(actor.brain) actor.custom.objFocus=captain.id;
         if(this.room==='bailey' && this.hard && captain.inCombat && !captain.custom.calledWatch && call(this.w,captain,'beat.patrolCall'))
           captain.custom.calledWatch=true;
       }
       // A reinforcement may still be queued. Only a witnessed captain death earns an early kill.
-      if(!fighting&&!a[0].done){
+      if(!fighting&&a[0]&&!a[0].done){
         a[0].done=true;
         a[0].used=false;
       }
     }else if(spec.keystone==='defend'){
-      if(!a[0].done && this.stand(0,6,this.humans,true)){
-        a[0].done=true;
-        a[0].used=fighting;
+      const station=a[0], seconds=this.solo?3:6;
+      if(!station.done){
+        const present=this.w.party().some(p=>p.alive&&!p.downed&&!p.stunned&&atFixture(station,p.pos,this.w));
+        station.work=seconds;
+        station.progress=Math.max(0,Math.min(1,station.progress+(present?1:-.5)*this.dt/seconds));
+        if(station.progress>=1-1e-8)this.completeFixture(0,fighting);
       }
     }else{
       const i=a.findIndex(x=>!x.done);
       if(i>=0 && this.presses.has(i)){
-        a[i].done=true;
-        a[i].usable=false;
-        a[i].used=fighting;
+        this.completeFixture(i,fighting);
         if(a[i+1])a[i+1].usable=true;
       }
     }
     this.count(a.filter(x=>x.done).length+Number(!fighting),a.length+1);
-    if(!fighting && a.every(x=>x.done))this.grade(a.every(x=>x.used));
+    if(!fighting && a.every(x=>x.done))this.grade(a.length>0&&a.every(x=>x.used));
+  }
+  private completeFixture(i:number,underPressure:boolean){
+    const actor=this.a[i];
+    if(!actor.fixtureKind||actor.done)return;
+    Object.assign(actor,{done:true,usable:false,used:underPressure,progress:1});
+    this.w.announce({key:`fixture.done.${actor.fixtureKind}`},'success');
   }
   private idsAt(i: number) {
     return this.h.enemies(i);
@@ -252,6 +259,7 @@ export class BeatRoom extends BossRoom {
       return;
     }
     if (type === 'lesson') {
+      if(this.spec.instruction==='key.entry')return;
       if (!a[0].done && (this.room === 'narthex' ? this.presses.has(0) : this.stand(0, 2))) {
         a[0].done = true;
         w.announce({ key: 'beat.feedback.practiced', params: { title: { label: this.spec.title } } }, 'success');
@@ -1001,6 +1009,7 @@ export class BeatRoom extends BossRoom {
         actor.done=previous.done;
         actor.used=previous.used;
         actor.usable=previous.usable;
+        actor.progress=previous.progress;
       }
     }
     const keep = ['rescue', 'chase', 'sabotage', 'cleanse', 'lure', 'carry', 'seize', 'surge'];
@@ -1092,7 +1101,7 @@ export class BeatRoom extends BossRoom {
   event(ev: SimEvent, group: number | undefined) {
     if (this.finished) return;
     if (this.spec.keystone === 'priority' && ev.type === 'death' && group !== undefined &&
-        this.w.getEntity(ev.id)?.defId === keystones[this.s.info.id].lead && !this.a[0].done) {
+        this.w.getEntity(ev.id)?.defId === keystones[this.s.info.id].lead && this.a[0]?.targetId===ev.id && !this.a[0].done) {
       this.a[0].done = true;
       this.a[0].used = this.h.remaining();
     }

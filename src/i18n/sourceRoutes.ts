@@ -5,7 +5,7 @@ export const sourceRouteEnglish: Record<string, RouteNames> = {
   'gw.courtyard': ['Training Courtyard', 'Training Path', 'Target Yard', 'Sword Trial'],
   'gw.outpost': ['Wasteland Outpost', 'Marsh Trail', 'Keep Strongroom', 'South Gate Beacon'],
   'gw.sunken_bell_mine': ['Sunken Bell Mine', 'Bellmouth Shed', 'Blind Pump House', 'Twin-Furnace Flue'],
-  'gw.huangquan_ferry': ['Huangquan Ferry', 'Soul Guide Slope', 'Hall of Rebirth', 'Old Road Soul Circle'],
+  'gw.huangquan_ferry': ['Huangquan Ferry', 'Soul Guide Slope', 'Wangchuan Ferry Landing', 'Old Road Soul Circle'],
   'gw.yanluo_hall': ['Hall of Yanluo', 'Spirit Way', 'Judgment Bench', 'West Gate Soul Circle'],
   'scene.stonehenge-solstice': ['Stonehenge Solstice', 'Stone Avenue', 'Heel Stone', 'Stone Circle Altar'],
   'scene.lanterntown': ['LanternTown', 'South Gate Lantern Street', 'Fountain Square', 'Terrace Monument'],

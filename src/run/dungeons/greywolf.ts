@@ -14,6 +14,7 @@ import type { DungeonBeatScript } from '../beats/types';
 import { EMBERFALL } from './emberfall';
 import { MOONWAKE } from './moonwake';
 import { guardianId, jobKey, keystones } from '../keystones';
+import { fixtureSites } from '../fixtureSites';
 
 const sourceMaps = [
   ...maps.map(map=>({...map,id:String(map.id),dungeonId:`gw.${map.id}`,nav:navigation[map.id as keyof typeof navigation]})),
@@ -62,7 +63,8 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
   const nav=map.nav;
   const [name, entry, relic, exit] = sourceRouteEnglish[map.dungeonId];
   const base=map.theme==='classic'?EMBERFALL:MOONWAKE;
-  const points=[nav.spawn,nav.goal,nav.exit];
+  const objective=fixtureSites[map.dungeonId][0]?.pos??nav.goal;
+  const points=[nav.spawn,objective,nav.exit];
   const radius = points.map((p,i) => Math.min(10, ...points.filter((_,j)=>i!==j).map(q=>Math.max(Math.abs(q.x-p.x),Math.abs(q.z-p.z))*.45)));
   const raw=unzlibSync(Uint8Array.from(atob(nav.floor),c=>c.charCodeAt(0)));
   const heights=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
@@ -77,8 +79,8 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
   const support = new Set(['acolyte','chanter','cantor','frontcaller','gustcaller','sprite','linkboy','snuffer','cupbearer']);
   const cost=(id:string)=> support.has(id.split('.').at(-1)!) ? 3 : 2;
   // The optional escort guards a side approach. Both groups occupy valid floor in the same room.
-  const side=guardianCourt(nav.goal,[nav.spawn,nav.exit],heights,nav.cols,nav.rows,9);
-  const flank=guardianCourt(nav.goal,[nav.spawn,nav.exit,side],heights,nav.cols,nav.rows,9);
+  const side=guardianCourt(objective,[nav.spawn,nav.exit],heights,nav.cols,nav.rows,9);
+  const flank=guardianCourt(objective,[nav.spawn,nav.exit,side],heights,nav.cols,nav.rows,9);
   return {
     alternateForcesPacks:true,
     cols:nav.cols,rows:nav.rows,spawn:nav.spawn,spawnYaw:nav.yaw,
@@ -107,7 +109,7 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
     ],elite:{id:route.elite,cost:6},maxCount:5},
       flank:{entries:[{id:route.swarm,cost:1,weight:1},{id:route.escort,cost:cost(route.escort),weight:2}],
         elite:{id:route.elite,cost:6},maxCount:5}},
-    packs:[{room:'relic',at:nav.goal,budget:11,table:'patrol',lead:route.lead,formation:'ranks'},
+    packs:[{room:'relic',at:objective,budget:11,table:'patrol',lead:route.lead,formation:'ranks'},
       {room:'relic',at:side,budget:6,table:'flank',optional:true,elite:true,formation:'ring',stance:'hold'},
       {room:'relic',at:flank,budget:6,table:'flank',optional:true,lead:route.escort,formation:'scatter',stance:'hold'}],
     arenas:[],bosses:[{room:'exit',enemyId:guardianId(map.dungeonId),final:true,summonAtGate:doorId('relic','exit'),
@@ -118,7 +120,6 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
 
 export const greyWolfScripts:DungeonBeatScript[]=greyWolfDungeons.map((bp,index)=>{
   const {nav}=sourceMaps[index];
-  const points:Vec2[]=[nav.spawn,nav.goal,nav.exit];
   const route=keystones[bp.info.id];
   return {
     dungeonId:bp.info.id,thread:{id:'relic',label:'gw.reserve',tokenMax:4,spendAtBoss:'beat.thread.relic'},
@@ -127,7 +128,7 @@ export const greyWolfScripts:DungeonBeatScript[]=greyWolfDungeons.map((bp,index)
       title:i===2?'gw.guardian':i===1?`key.${route.task}` as LabelKey:'gw.entry',
       instruction:i===2?'key.boss':i===1?jobKey(bp.info.id):'key.entry',
       keystone:i===1?route.task:undefined,
-      params:{points:[points[i]],budgets:i===1?[11]:[]},budget:{bodies:i===1?5:0,forces:i===1?11:0},
+      params:{points:i===2?[nav.exit]:i===1?fixtureSites[bp.info.id].map(site=>site.pos):[],budgets:i===1?[11]:[]},budget:{bodies:i===1?5:0,forces:i===1?11:0},
     })),
   };
 });

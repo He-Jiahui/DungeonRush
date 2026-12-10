@@ -13,8 +13,14 @@ export function fieldAidOffer(run: RunState, world: WorldView, player: Replicate
   const result = run.beats.at(-1);
   if (result?.room !== room.id || result.aidSpent) return;
   const bounds = world.layout.rooms.find(r => r.id === room.id);
-  if (!bounds || !inRoom(player, bounds)) return;
-  const allies = world.party().filter(p => inRoom(p, bounds));
+  if (!bounds) return;
+  // In an open dungeon the second authored station can be in the next gallery.
+  // The party that just secured it may spend the charge at that station as well.
+  const atSite = (p:ReplicatedEntity) => inRoom(p,bounds) || run.beat!.actors.some(a=>
+    a.fixtureKind && Math.hypot(a.x-p.pos.x,a.z-p.pos.z)<=3 &&
+    (a.y===undefined || p.pos.y===undefined || Math.abs(a.y-p.pos.y)<1.7) && world.lineOfSight(p.pos,a));
+  if(!atSite(player))return;
+  const allies = world.party().filter(atSite);
   if (allies.some(p => p.hp <= p.stats.maxHp * 0.75)) return { allies, result };
 }
 

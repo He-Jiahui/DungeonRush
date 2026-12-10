@@ -39,7 +39,7 @@ const routes = {
     ['mob.steppe.ringbreaker.frontcaller','mob.town.watch.boltman','mob.steppe.ringbreaker.torchrunner','mob.town.watch.bailiff'],'boss.vharn',['Ashwatch Commander','灰哨指挥官'],['Beacon Barrage','烽台点射'],'shot','mark'),
   'gw.sunken_bell_mine':route('sequence',['Open the intake, then start the drainage pump. Clear the miners before entering the flue.','先开进水闸，再启动排水泵。清掉井工后进入双炉烟道。'],
     ['mob.ember.acolyte','mob.tide.husk','mob.ember.bomber','mob.ember.crusher'],'boss.dross',['The Bellfounder','沉钟铸工'],['Boiler Rupture','锅炉爆裂'],'ring','pool'),
-  'gw.huangquan_ferry':route('defend',['Hold the mooring circle until the ferry arrives. Defeat the ferrymen before crossing.','守住系船阵直到渡舟靠岸，再击败拦路的渡卒。'],
+  'gw.huangquan_ferry':route('defend',['Guard the mooring winch while the crew tightens the ferry line. Defeat the ferrymen before crossing.','守住忘川渡口的系船绞盘，收紧渡舟缆绳，再击败拦路的渡卒。'],
     ['mob.crag.bloodless.cupbearer','mob.tide.husk','mob.tide.wisp','mob.crag.interred.penitent'],'boss.ysolde',['Keeper of the Last Crossing','黄泉摆渡使'],['Soul Toll','渡魂索命'],'drain','ring'),
   'gw.yanluo_hall':route('priority',['Defeat the court chanter first, then the bailiffs, to unseal the west gate.','先击败宣判祭司，再清理鬼差，解除西门封印。'],
     ['mob.moon.cantor','mob.crag.umbral.lapse','mob.moon.censer','mob.crag.weighers.weigher'],'boss.eclipsed',['Magistrate of Ash','冥庭判官'],['Sentence of Ash','落印判罪'],'mark','sweep'),

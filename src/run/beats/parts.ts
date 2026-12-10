@@ -153,8 +153,8 @@ export class Parts {
     for (const p of this.humans) {
       if (!p.intent.interact) continue;
       p.intent.interact = false;
-      if (this.lapsing || p.stunned || p.action?.phase === 'windup') continue;
-      const k = nearestUse(this.a, p, this.room);
+      if (this.lapsing || !p.alive || p.downed || p.stunned || p.action?.phase === 'windup') continue;
+      const k = nearestUse(this.a, p, this.room,this.w);
       if (
         k === undefined &&
         this.spec.type === 'slip' &&

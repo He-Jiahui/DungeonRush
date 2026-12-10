@@ -3,6 +3,7 @@ import { greyWolfScripts } from '../dungeons/greywolf';
 import type { DungeonBeatScript, SlotType, BeatBlueprint } from './types';
 import { slots } from './types';
 import { jobKey, keystones } from '../keystones';
+import { fixtureSites } from '../fixtureSites';
 import type { LabelKey as MsgKey } from '../../i18n/types';
 type Row = [string, SlotType, [number, number][], number[], BeatBlueprint['pocket']?];
 function scene(dungeonId: string, key: string, spendAtBoss: string, rows: Row[]): DungeonBeatScript {
@@ -26,7 +27,7 @@ function scene(dungeonId: string, key: string, spendAtBoss: string, rows: Row[])
         title:i===1?`key.${keystones[dungeonId].task}` as MsgKey:`beat.${id}.title` as MsgKey,
         instruction:i===1?jobKey(dungeonId):`beat.${id}.job` as MsgKey,
         keystone:i===1?keystones[dungeonId].task:undefined,
-        params: { points:i===1 ? [packs[0].at] : points.map(([x, z]) => ({ x, z })), budgets },
+        params: { points:i===1 ? fixtureSites[dungeonId].map(site=>site.pos) : points.map(([x, z]) => ({ x, z })), budgets },
         budget: { bodies, forces: budgets.reduce((a, b) => a + b, 0) },
         pocket,
       };

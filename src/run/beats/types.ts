@@ -60,6 +60,9 @@ export interface BeatResult {
   grade: BeatGrade;
 }
 export interface Actor extends Vec2 {
+  fixtureKind?: import('../fixtureSites').FixtureKind;
+  targetId?: number;
+  contested?: boolean;
   anchor?: Vec2;
   kind: 'station' | 'item' | 'mover' | 'works' | 'captive' | 'watch' | 'zone';
   progress: number;

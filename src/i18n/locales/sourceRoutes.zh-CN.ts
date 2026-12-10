@@ -3,7 +3,7 @@ const routes: Record<string, readonly [string, string, string, string]> = {
   'gw.courtyard': ['演武庭院', '演武道', '木桩场', '剑术考核'],
   'gw.outpost': ['荒原哨站', '沼径', '主楼密室', '南门烽火'],
   'gw.sunken_bell_mine': ['沉钟矿井', '钟口工棚', '盲泵房', '双炉烟道'],
-  'gw.huangquan_ferry': ['黄泉渡', '引魂坡', '往生殿正殿', '古道归魂阵'],
+  'gw.huangquan_ferry': ['黄泉渡', '引魂坡', '忘川渡口', '古道归魂阵'],
   'gw.yanluo_hall': ['阎罗殿', '神道', '阎罗殿公案', '西角门归魂阵'],
   'scene.stonehenge-solstice': ['夏至巨石阵', '巨石大道', '踵石', '石圈祭坛'],
   'scene.lanterntown': ['灯镇', '南门灯街', '喷泉广场', '露台纪念碑'],
