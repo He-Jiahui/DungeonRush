@@ -16,7 +16,10 @@ export class NativeFrame {
   readonly pendingMaterials = new Set<string>();
   private readonly hidden = new Material();
   private pipeline?: PostProcessing;
-  readonly world = new RenderTarget(1,1,{type:HalfFloatType,depthTexture:new DepthTexture(1,1),samples:0});
+  private readonly worldTarget = new RenderTarget(1,1,{type:HalfFloatType,depthTexture:new DepthTexture(1,1),samples:0});
+  private sceneTarget?:RenderTarget;
+  get world(){return this.sceneTarget ?? this.worldTarget;}
+  private readonly depthInput=textureLoad(this.worldTarget.depthTexture!,ivec2(screenCoordinate.x,screenSize.y.sub(1).sub(screenCoordinate.y)));
   private readonly before = new RenderTarget(1,1,{type:HalfFloatType,depthBuffer:false});
   private readonly after = this.before.clone();
   private readonly tint = uniform(new Color());
@@ -47,8 +50,7 @@ export class NativeFrame {
     material.depthWrite = material.depthTest = material.toneMapped = false;
     const packMaterial=this.pack.material as NodeMaterial;
     // The authored volume shaders consume packed GL window depth with a bottom-left origin.
-    const coord=ivec2(screenCoordinate.x,screenSize.y.sub(1).sub(screenCoordinate.y));
-    const depth=textureLoad(this.world.depthTexture!,coord).r;
+    const depth=this.depthInput.r;
     packMaterial.fragmentNode=wgslFn(`fn packSpellDepth(d:f32)->vec4f {
       if(d<=0.){return vec4f(0.);} if(d>=1.){return vec4f(1.);}
       let scaled=d*16777216.; let bits=floor(scaled);
@@ -234,6 +236,49 @@ export class NativeFrame {
       this.renderer.setRenderTarget(target);
       this.submit(scene,()=>this.renderer.render(scene,camera));
     } finally {this.renderer.setRenderTarget(previous);}
+  }
+  /** Continue an authored scene pass, retaining its HDR color and opaque depth.
+   * Keep the town-only wetness and motion attachments out of combat pipelines. */
+  drawOverlay(target:RenderTarget, sceneMRT:ReturnType<WebGPURenderer['getMRT']>, scene:Scene, camera:PerspectiveCamera, effects:()=>void) {
+    const r=this.renderer, previous=r.getRenderTarget(), mrt=r.getMRT();
+    const clear=r.autoClear, background=scene.background;
+    const opaque=r.opaque,transparent=r.transparent;
+    const auxiliary=target.textures.slice(1);
+    this.sceneTarget=target;
+    this.depthInput.value=target.depthTexture!;
+    try {
+      r.setRenderTarget(target);
+      r.autoClear=false;
+      scene.background=null;
+      this.submit(scene,()=>{
+        if(sceneMRT){
+          // Opaque actors replace the street's wetness and velocity at the pixels they cover.
+          r.setMRT(sceneMRT);
+          r.transparent=false;
+          r.render(scene,camera);
+          r.transparent=transparent;
+          r.opaque=false;
+        }
+        target.textures.length=1;
+        r.setMRT(null);
+        r.render(scene,camera);
+      });
+      r.opaque=opaque;
+      this.depthReady=false;
+      effects();
+    } finally {
+      this.sceneTarget=undefined;
+      this.depthInput.value=this.worldTarget.depthTexture!;
+      this.depthReady=false;
+      target.textures.length=1;
+      target.textures.push(...auxiliary);
+      scene.background=background;
+      r.autoClear=clear;
+      r.opaque=opaque;
+      r.transparent=transparent;
+      r.setRenderTarget(previous);
+      r.setMRT(mrt);
+    }
   }
   compileSource(scene:Scene,camera:Camera,lights:Scene) {
     return this.submit(scene,()=>this.renderer.compileAsync(scene,camera,lights),true,true);

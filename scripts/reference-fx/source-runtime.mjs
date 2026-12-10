@@ -8,6 +8,7 @@ import { basename, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { casts, projects } from './catalogue.mjs';
 import { flatGeometryPlugin } from './flat-geometry.mjs';
+import { nativeTownPlugin } from '../scene-bake/native-town.mjs';
 import './greywolf-sky.mjs';
 import './combat-shaders.mjs';
 
@@ -67,15 +68,17 @@ entries.engine = 'source:engine';
 entries.nodes = 'source:nodes';
 inputs.nodes = `export { WebGPURenderer } from 'three/webgpu';`;
 entries.frame = 'src/view/webgpu/frame.ts';
+entries.lanterntown = 'src/view/webgpu/lantern-town.js';
 const result = await build({
   entryPoints:entries, outdir:directory, bundle:true, splitting:true, format:'esm', target:'es2022',
   chunkNames:'shared-[hash]', outExtension:{'.js':'.mjs'}, write:false, minify:true, metafile:true,
   legalComments:'inline',
-  plugins:[flatGeometryPlugin,{name:'source-modules', setup(api) {
+  plugins:[flatGeometryPlugin,nativeTownPlugin,{name:'source-modules', setup(api) {
     api.onResolve({filter:/^source:/}, ({path})=>({path:path.slice(7),namespace:'source'}));
     api.onLoad({filter:/.*/,namespace:'source'}, ({path})=>({contents:inputs[path],resolveDir:resolve('.')}));
-    api.onResolve({filter:/^three(?:\/|$)/}, ({path})=> {
+    api.onResolve({filter:/^three(?:\/|$)/}, ({path,importer})=> {
       // Use ESM exports even when resolving with Node's CommonJS resolver.
+      if(path==='three' && /LanternTown[/\\]web/.test(importer))path='three/webgpu';
       return {path:require.resolve(path).replace(/three\.cjs$/, 'three.module.js')};
     });
     api.onLoad({filter:/[/\\]three[/\\]build[/\\]three\.webgpu\.js$/},async({path})=>{

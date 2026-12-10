@@ -36,9 +36,17 @@ try {
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error'||/entry failed|pipeline creation failed/i.test(m.text()))errors.push(m.text());});
     page.on('response',r=>{if(r.status()>=400)errors.push(`${r.status()} ${r.url()}`);});
-    await page.addInitScript(()=>{
-      localStorage.setItem('dungeonrush.profile.v1',JSON.stringify({version:2,settings:{quality:'low'},lastPartyMode:'solo'}));
-      const probe=window.nativeProbe={contexts:[],submissions:0,validation:[],checks:[]};
+    await page.addInitScript(quality=>{
+      performance.setResourceTimingBufferSize(5000);
+      localStorage.setItem('dungeonrush.profile.v1',JSON.stringify({version:2,settings:{quality},lastPartyMode:'solo'}));
+      const probe=window.nativeProbe={contexts:[],devices:0,submissions:0,validation:[],checks:[]};
+      const requestDevice=GPUAdapter.prototype.requestDevice;
+      GPUAdapter.prototype.requestDevice=async function(...args){
+        const device=await requestDevice.apply(this,args);
+        probe.devices++;
+        device.addEventListener('uncapturederror',e=>probe.validation.push(e.error.message));
+        return device;
+      };
       const context=HTMLCanvasElement.prototype.getContext, submit=GPUQueue.prototype.submit, module=GPUDevice.prototype.createShaderModule;
       HTMLCanvasElement.prototype.getContext=function(name,...args){
         if(name!=='2d')probe.contexts.push(name);
@@ -52,11 +60,20 @@ try {
         }));
         return shader;
       };
-    });
+    },process.env.DR_QUALITY || 'low');
     const query=new URLSearchParams({backend:'webgpu',autostart:'mage',mode:'solo',dungeon:id,seed:'241'});
     await page.goto(`http://127.0.0.1:${server.address().port}/?${query}`,{waitUntil:'domcontentloaded'});
     await page.locator('.dr-enter').first().click({timeout:180000});
     await page.waitForFunction(()=>window.__omGame.getStats().tick>5 && window.__omGame.getStats().drawCalls>0);
+    if(id==='scene.lanterntown'){
+      await page.waitForFunction(()=>window.__omGame.getStats().triangles>100000);
+      await page.evaluate(()=>window.__omGame.sendAction('hub'));
+      await page.waitForFunction(()=>window.__omGame.getState().phase==='hub');
+      const since=await page.evaluate(()=>performance.now());
+      assert.equal(await page.evaluate(id=>window.__omGame.sendAction('startRun',{dungeonId:id,classKey:'mage',partyMode:'solo',seed:241}),id),true);
+      await page.waitForFunction(since=>performance.getEntriesByType('resource').some(e=>e.name.includes('/_next/base.') && e.startTime>=since) &&
+        window.__omGame.getStats().triangles>100000 && window.__omGame.getState().run?.objective,since,{timeout:90000});
+    }
     const report=await page.evaluate(async()=>{
       const {checks,...probe}=window.nativeProbe;
       await Promise.all(checks);
@@ -68,6 +85,8 @@ try {
     await page.close();
     assert.equal(report.dungeon,id);
     assert.deepEqual(report.contexts,['webgpu']);
+    assert.equal(report.devices,1);
+    if(id==='scene.lanterntown')assert.ok(report.stats.triangles>100000,'Authored town geometry missing from the native frame');
     assert.ok(report.submissions && report.stats.triangles>0 && report.objective);
     assert.deepEqual([...report.validation,...errors],[]);
     console.log(`${id}: ${report.stats.triangles} triangles, ${report.objective}`);

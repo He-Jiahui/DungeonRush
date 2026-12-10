@@ -3,6 +3,52 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import site from '../../../assets/lanterntown/navigation.json';
 import type { StandaloneScene } from './standalone';
+import type { NativeFrame } from '../webgpu/frame';
+import type { Settings } from '../../core/types';
+
+export function nativeLanternTown(content:THREE.Scene,frame:NativeFrame,quality:Settings['quality'],effects:(lens:THREE.PerspectiveCamera)=>void):StandaloneScene {
+  const abort=new AbortController(),lens=new THREE.PerspectiveCamera();
+  const ambient=new THREE.HemisphereLight(0xbfd4ff,0x3a2a1a,1.2);
+  content.add(ambient);
+  let elapsed=0, town:{camera:THREE.PerspectiveCamera;render(t:number):void;dispose():void}|undefined;
+  const overlay=(target:THREE.RenderTarget,mrt:ReturnType<typeof frame.renderer.getMRT>,source:THREE.PerspectiveCamera)=>{
+    lens.near=source.near;
+    lens.far=source.far;
+    lens.coordinateSystem=source.coordinateSystem;
+    lens.projectionMatrix.copy(source.projectionMatrix);
+    lens.projectionMatrixInverse.copy(source.projectionMatrixInverse);
+    frame.drawOverlay(target,mrt,content,lens,()=>effects(lens));
+  };
+  const ready=import(new URL('hd/fx-native/lanterntown.mjs',document.baseURI).href)
+    .then(async mod=>{
+      if(abort.signal.aborted)return;
+      const opened=await mod.openTown(frame.renderer,quality,abort.signal,overlay);
+      if(abort.signal.aborted)opened.dispose();else town=opened;
+    }).catch(error=>{if(!abort.signal.aborted)throw error;});
+  void ready.catch(()=>{}); // LAN can enter before its scene has finished streaming.
+  return {
+    ready,
+    draw(camera,dt,t){
+      if(!town)return;
+      const source=town.camera;
+      source.position.copy(camera.position);
+      source.position.x+=site.origin[0];
+      source.position.z+=site.origin[1];
+      source.quaternion.copy(camera.quaternion);
+      source.aspect=camera.aspect;
+      source.fov=camera.fov;
+      source.updateProjectionMatrix();
+      lens.position.copy(camera.position);
+      lens.quaternion.copy(camera.quaternion);
+      lens.fov=source.fov;
+      lens.aspect=source.aspect;
+      elapsed=t??elapsed+dt;
+      town.render(elapsed);
+    },
+    resize(){/* The scene pass reads the shared renderer's drawing buffer size. */},
+    dispose(){abort.abort();town?.dispose();ambient.removeFromParent();}
+  };
+}
 
 interface TownStream {
   camera:THREE.PerspectiveCamera;

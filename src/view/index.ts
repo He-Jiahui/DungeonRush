@@ -2,6 +2,7 @@ import {SkillLens} from './skillLens';
 import {wardWeight,lightAtMonument} from './scenes/solstice';
 import {GreyWolfScene} from './scenes/greywolf';
 import {createStandaloneScene, type StandaloneScene} from './scenes/standalone';
+import {nativeLanternTown} from './scenes/lantern-town';
 import {LootBeams} from './loot';
 import * as THREE from 'three';
 import type { AimState, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
@@ -237,8 +238,11 @@ class View implements IView {
     const p = session.player;
     this.rig.reset(p.yaw, p.pos);
     if (this.native) {
-      this.native.bind(this.q.bloomStrength);
-      if (L.dungeonId.startsWith('scene.')) {
+      const frame=this.native;
+      if(L.dungeonId==='scene.lanterntown'){
+        this.standaloneScene=nativeLanternTown(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
+      }else frame.bind(this.q.bloomStrength);
+      if (!this.standaloneScene && L.dungeonId.startsWith('scene.')) {
         this.shadowAge=Infinity;
         return;
       }
@@ -494,6 +498,7 @@ class View implements IView {
 
   private draw(dt=0): void {
     if(this.referenceScene && this.rig){this.referenceScene.draw(this.rig.camera,dt,this.session?.run);return;}
+    if(this.standaloneScene && this.rig){this.standaloneScene.draw(this.rig.camera,dt,this.session?.world.time,this.session?.player.pos);return;}
     if(this.native && this.rig){
       const frame=this.native, camera=this.rig.camera;
       frame.draw(this.scene,camera,()=>this.fx?.drawNativeSpells(frame,camera));
@@ -502,7 +507,6 @@ class View implements IView {
     const r = this.renderer;
     const rig = this.rig;
     if (!r || !rig) return;
-    if(this.standaloneScene){this.standaloneScene.draw(rig.camera,dt,this.session?.world.time,this.session?.player.pos);return;}
     r.setRenderTarget(null);
     r.clear();
   }
