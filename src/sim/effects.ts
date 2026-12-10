@@ -379,6 +379,18 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       caster.resource = clamp(caster.resource + eff.amount, 0, Math.max(0, caster.stats.maxResource));
       return;
     }
+    case 'restoreCharges': {
+      const skill = caster.abilities.find(state => state.def.id === eff.ability);
+      if (!skill) return;
+      const max = skill.def.charges ?? 1;
+      if (eff.charges === 'all') {
+        skill.charges = max;
+        skill.cooldownLeft = 0;
+      } else {
+        skill.charges = Math.min(max, skill.charges + eff.charges);
+      }
+      return;
+    }
     case 'cleanse': applyCleanse(w,eff,ctx);return;
     case 'detonate': {
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'enemies');

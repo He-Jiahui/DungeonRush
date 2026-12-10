@@ -1,5 +1,5 @@
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
-import {bounceHits,buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
+import {bounceHits,buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,when,zone} from './skills';
 const ability=builder('dps','storm','⚡','slash_arc');
 const mark=status('st.marked'),shock=status('st.shocked'),momentum=self('st.dps.momentum');
 const arc={kind:'cone',range:3.4,arcDeg:110} as const;
@@ -35,7 +35,12 @@ export const bladeSkills:AbilityDef[]=[
  ability('kc.ricochet','Ricochet','Bounce a knife between up to four enemies.',['aoe_damage'],'enemy',18,8,-20,[damage(50),bounceHits(3,8,[damage(50)])]),
  ability('kc.snuff','Snuffing Throw','Interrupt and silence an enemy at range.',['interrupt','silence'],'enemy',20,12,15,[damage(40),interrupt(4),status('st.dps.snuff')]),
  ability('kc.scatter','Sigil Scatter','Lay a patch that marks, slows and damages enemies.',['crowd_control','aoe_damage'],'ground',14,14,-20,[zone(circle(4),'aim',8,1,[damage(10),mark,status('st.dps.vortex',target,1.1)])]),
- ability('kc.closing','Closing Cut','Close on a marked foe, detonate the mark and restore a Backflip Toss charge.',['mobility','single_damage'],'enemy',16,12,0,[dash(16,'toTarget',false,[damage(80),script('dps.closing')])]),
+ ability('kc.closing','Closing Cut','Close on a marked foe, detonate the mark and restore a Backflip Toss charge.',['mobility','single_damage'],'enemy',16,12,0,[
+   dash(16,'toTarget',false,[damage(80),when('target',{kind:'status',status:'st.marked'},[
+     {type:'detonate',shape:target,primers:['mark'],bonus:[damage(100)]},
+     {type:'restoreCharges',ability:'dps.kc.backflip',charges:1},
+   ])]),
+ ]),
 ];
 const distance=(a:{pos:{x:number;z:number}},b:{pos:{x:number;z:number}})=>Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z);
 export const bladeEffects:Record<string,CustomEffectFn>={
@@ -44,7 +49,6 @@ export const bladeEffects:Record<string,CustomEffectFn>={
  'dps.brand':(w,c)=>{const off=w.onEvent(ev=>{if(ev.type==='damage'&&ev.abilityId===c.abilityId&&ev.srcId===c.caster.id&&ev.crit)c.caster.resource=Math.min(c.caster.stats.maxResource,c.caster.resource+15);});try{w.applyEffects(c.caster,[damage(70),mark],c);}finally{off();}},
  'dps.backknife':(w,c)=>{const nearest=w.hostiles().sort((a,b)=>distance(a,c.caster)-distance(b,c.caster)||a.id-b.id)[0];if(nearest)w.applyEffects(c.caster,[damage(30)],{...c,target:nearest});},
  'dps.overrun':(w,c)=>{const n=w.queryShape({kind:'line',length:10,width:2,pos:c.origin,yaw:c.yaw},e=>e.team!==c.caster.team).length;if(n)w.applyStatus(c.caster,'st.dps.momentum',{srcId:c.caster.id,stacks:Math.min(2,n)});},
- 'dps.closing':(w,c)=>{if(c.target&&w.hasStatus(c.target,'st.marked')){w.applyEffects(c.caster,[{type:'detonate',shape:target,primers:['mark'],bonus:[damage(100)]}],c);const back=c.caster.abilities.find(a=>a.def.id==='dps.kc.backflip');if(back)back.charges=Math.min(back.def.charges??1,back.charges+1);}},
 };
 export function bladeSpecs(c:ClassDef):SpecDef[]{const pool=(slug:string)=>bladeSkills.filter(a=>a.id.startsWith('dps.'+slug+'.')).slice(-5).map(a=>a.id);const stats={maxHp:950,armor:.1,threatMult:1,poise:120,moveSpeed:6,resourceRegen:9};return [heritageWithFourth(c,pool('ge'),'dps.ge.brand'),
  specialization(c,1,'stormtread','Stormtread','Build Momentum with dashes and spend it on Discharge.','dps',stats,{basic:'dps.st.arc1',heavy:'dps.st.discharge',ult:'dps.st.ult',dodge:'dps.st.skip'},pool('st'),['dps.st.current','dps.st.heel','dps.st.overrun','dps.st.vortex'],{gauge:{status:'st.dps.momentum',max:4,label:'Momentum'}}),

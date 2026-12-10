@@ -31,11 +31,14 @@ const followers=new Map([['ash.sic','ashbinder.fiendleash'],['ash.feed','ashbind
 for(const [behavior,spec] of followers)migrations.set(behavior,spec);
 migrations.set('rog.shed','rogue.smokehand');
 migrations.set('priest.pall','priest.votary');
+migrations.set('dps.closing','dps.knifecaster');
 function run(m,id,spec,variant,behavior){
   const world=new m.World(m.makeTestLayout(40,40),242);
   const ability=m.getAbility(id);
   const party=Array.from({length:3},(_,i)=>{
-    const e=world.spawnPartyMember(m.makeTestMemberSpec('dps',{isPlayer:i===0,abilities:[ability]}),
+    const abilities=[ability];
+    if(behavior==='dps.closing')abilities.push(m.getAbility('dps.kc.backflip'));
+    const e=world.spawnPartyMember(m.makeTestMemberSpec('dps',{isPlayer:i===0,abilities}),
       {x:16+(variant?4:1)*i,z:16});
     e.brain=null;return e;
   });
@@ -61,6 +64,12 @@ function run(m,id,spec,variant,behavior){
   }
   caster.specId=variant===2?'':spec;
   if(id.startsWith('boss.'))caster.custom.phase=variant+1;
+  const backflip=caster.abilities.find(a=>a.def.id==='dps.kc.backflip');
+  if(backflip){
+    backflip.charges=variant===2?backflip.def.charges:0;
+    backflip.cooldownLeft=backflip.charges?0:5;
+    if(variant)world.applyStatus(enemy,'st.marked',{srcId:party[1].id});
+  }
   if(variant===1)caster.tags.push('mask.secondSkin');
   caster.resource=caster.stats.maxResource=500;
   if(spec==='mage.emberquill' && variant===1)world.applyStatus(caster,'st.mage.heat',{srcId:caster.id,stacks:4});
@@ -94,7 +103,7 @@ function run(m,id,spec,variant,behavior){
   world.drainEvents();
   const yaw=behavior==='boss.primer' && variant!==2 ? Math.atan2(target.pos.x-caster.pos.x,target.pos.z-caster.pos.z) : caster.yaw;
   assert.ok(world.tryUseAbility(caster,id,{point:target.pos,yaw,targetId:target.id}),id+' refused');
-  const events=[];
+  const events=[], chargeChanges=[];
   const sourcePulses=[], settledTicks=[];
   for(let i=0;i<(id.startsWith('boss.')||periodicBehaviors.has(behavior)?600:240);i++){
     if(behavior==='heal.threadPulse' && variant===1){
@@ -108,7 +117,9 @@ function run(m,id,spec,variant,behavior){
       if(variant!==2 && [60,180,300,420].includes(i))world.applyStatus(caster,'st.chilled',{srcId:enemy.id,duration:20});
       if(variant===1 && i===151)world.dealDamage(enemy.id,caster,caster.shield,{raw:true,canCrit:false});
     }
+    const chargesBefore=backflip?.charges;
     world.step(m.SIM_DT);
+    if(backflip && chargesBefore!==backflip.charges)chargeChanges.push([world.tick,backflip.charges,backflip.cooldownLeft]);
     for(const e of world.drainEvents()){
       if(m===current && periodicBehaviors.has(behavior) && e.abilityId===id){
         if(e.type==='abilityPulse')sourcePulses.push([e.castId,e.index,e.simTick,e.simTime]);
@@ -131,9 +142,49 @@ function run(m,id,spec,variant,behavior){
     ownerId:z.ownerId,abilityId:z.abilityId,kind:z.def.bound.fiend,prey:z.followId,life:z.timeLeft,
     command:world.hazardMeta.get(z.id)?.command,
   })):undefined;
-  return {events,pets,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
+  if(backflip){
+    const hits=events.filter(([,e])=>e.type==='damage' && e.abilityId===id);
+    assert.equal(hits.length,variant?2:1);
+    assert.equal(backflip.charges,[0,1,backflip.def.charges][variant]);
+    if(variant===1){
+      assert.equal(chargeChanges[0][0],hits[1][0]);
+      assert.ok(chargeChanges[0][2]>0);
+    }
+  }
+  return {events,pets,chargeChanges,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
     units:world.entities.map(e=>[e.id,e.hp,e.shield,e.resource,e.pos,
     e.statuses.map(s=>[s.id,s.stacks,s.timeLeft])]),zones:world.zones.map(z=>z.shape)};
+}
+// The refund lives on the applied status, outside the ability's effect tree.
+function collectDebt(m,variant){
+  const world=new m.World(m.makeTestLayout(40,40),242);
+  const debtor=m.getAbility('rog.ct.debtor'), cloak=m.getAbility('rog.turncloak');
+  const owner=world.spawnPartyMember(m.makeTestMemberSpec('dps',{
+    isPlayer:true,abilities:variant===2?[debtor]:[debtor,cloak],
+  }),{x:16,z:16});
+  const ally=world.spawnPartyMember(m.makeTestMemberSpec('dps',{abilities:[cloak]}),{x:18,z:16});
+  const enemy=world.spawnEnemy('mob.ember.thrall',{x:16,z:18});
+  owner.brain=ally.brain=enemy.brain=null;
+  assert.ok(world.tryUseAbility(owner,debtor.id,{targetId:enemy.id}));
+  for(let i=0;i<120 && !world.hasStatus(enemy,'st.rog.debtor');i++)world.step(m.SIM_DT);
+  assert.ok(world.hasStatus(enemy,'st.rog.debtor'));
+  owner.resource=variant===1?95:10;
+  ally.resource=5;
+  for(const unit of [owner,ally]){
+    const skill=unit.abilities.find(a=>a.def.id===cloak.id);
+    if(skill)Object.assign(skill,{charges:0,cooldownLeft:5});
+  }
+  const balances=()=>[owner,ally].map(e=>{
+    const skill=e.abilities.find(a=>a.def.id===cloak.id);
+    return [e.resource,skill?.charges,skill?.cooldownLeft];
+  });
+  world.dealDamage(ally.id,enemy,enemy.hp*10,{raw:true,canCrit:false});
+  assert.equal(enemy.alive,false);
+  const paid=balances();
+  assert.deepEqual(paid,[[variant===1?100:70,variant===2?undefined:cloak.charges??1,variant===2?undefined:0],[5,0,5]]);
+  world.kill(enemy,owner.id);
+  assert.deepEqual(balances(),paid);
+  return {paid,tick:world.tick};
 }
 const verified=[];
 for(const a of old.allAbilities()){
@@ -181,6 +232,21 @@ for(const a of old.allAbilities()){
   }
   verified.push(a.id);
 }
+// Inspect the last missing charge before the world's regular timer tick clears a full cooldown.
+for(const m of [old,current]){
+  const w=new m.World(m.makeTestLayout(40,40),242);
+  const backflip=m.getAbility('dps.kc.backflip'), closing=m.getAbility('dps.kc.closing');
+  const caster=w.spawnPartyMember(m.makeTestMemberSpec('dps',{abilities:[backflip]}),{x:16,z:16});
+  const enemy=w.spawnEnemy('mob.ember.thrall',{x:16,z:18});
+  const state=caster.abilities[0];
+  Object.assign(state,{charges:backflip.charges-1,cooldownLeft:3});
+  w.applyStatus(enemy,'st.marked',{srcId:caster.id});
+  w.applyEffects(caster,closing.effects.find(e=>e.type==='dash').onArrive,{target:enemy,abilityId:closing.id});
+  assert.equal(state.charges,backflip.charges);
+  assert.equal(state.cooldownLeft,3);
+}
+for(let variant=0;variant<3;variant++)assert.deepEqual(collectDebt(current,variant),collectDebt(old,variant));
+verified.push('rog.ct.debtor');
 await mkdir('.cache/quality',{recursive:true});
 await writeFile('.cache/quality/skill-behavior-parity.json',JSON.stringify({seed:242,variants:3,verified},null,2));
 console.log(`${verified.length} migrated skills matched on all three scenarios`);

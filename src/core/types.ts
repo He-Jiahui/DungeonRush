@@ -292,6 +292,11 @@ export interface ResourceEffect extends EffectBase {
   /** added to the caster's resource (may be negative) */
   amount: number;
 }
+export interface RestoreChargesEffect extends EffectBase {
+  type: 'restoreCharges';
+  ability: string;
+  charges: number | 'all';
+}
 export interface CleanseEffect extends EffectBase {
   kind?: 'buff' | 'debuff';
   type: 'cleanse';
@@ -409,7 +414,7 @@ export interface PeriodicEffect extends EffectBase {
 }
 export type EffectDef =
   | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect
-  | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | CleanseEffect | DetonateEffect
+  | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
   | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect;
 
 /** context an effect list runs in */
