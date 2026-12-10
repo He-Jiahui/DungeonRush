@@ -9,7 +9,12 @@ import { serveViewArt } from '../view-art-files.mjs';
 
 const output='playtest-out/reference-fx';
 await mkdir(output,{recursive:true});
-const compiled=await build({entryPoints:['src/view/dev/harness.ts'],bundle:true,format:'esm',write:false,logLevel:'silent'});
+const compiled=await build({stdin:{contents:`
+  import './src/view/dev/harness';
+  import {loadSourceSpell} from './src/view/vfx/sourceSpellRuntime';
+  import {sourceForAbility} from './src/view/vfx/referenceCasts';
+  window.prepareProofSpell = id => {const s=sourceForAbility(id);return loadSourceSpell(s.family,s.key);};
+`,resolveDir:process.cwd()},bundle:true,format:'esm',write:false,logLevel:'silent'});
 const doc='<!doctype html><meta charset=utf-8><link rel=icon href=data:,><script type=module src=/harness.js></script>';
 const server=createServer((req,res)=>{
   if(serveViewArt(req,res))return;
@@ -34,22 +39,19 @@ try {
   ]){
     const result=await page.evaluate(async ([id,spec])=>{
       const h=window.__viewHarness;
-      h.start({classKey:'mage',spec,loadout:spec?undefined:['mage.ss.trailing','mage.ss.well','mage.ss.orrery','mage.ss.mirror'],
+      h.start({dungeonId:'gw.outpost',classKey:'mage',spec,loadout:spec?undefined:['mage.ss.trailing','mage.ss.well','mage.ss.orrery','mage.ss.mirror'],
         quality:'medium',seed:7,autoplay:false});
       const s=h.session,p=s.player;
       const r=s.world.layout.rooms[0];
       const near={x:p.pos.x,z:p.pos.z};
       h.pose({...near,yaw:0,pitch:.43,distance:9,settle:1});
-      const fx=h.view.fx.referenceCasts;
-      for(let i=0;i<300&&!fx.packs.has('mage');i++)await new Promise(done=>setTimeout(done,30));
-      if(!fx.packs.has('mage'))throw Error('Mage pack unavailable');
-      fx.texture('mage',id+'.webp');fx.texture('mage','dendrite.webp');
-      for(let i=0;i<100&&!fx.packs.get('mage').textures.has(id+'.webp');i++)await new Promise(done=>setTimeout(done,20));
+      await window.prepareProofSpell(id);
       const ok=h.fire(p.id,id,{dist:5,seconds:0});
       if(!ok)throw Error('Actual cast rejected '+id);
       return {dungeon:s.options.dungeonId,room:r.id,player:p.id,source:id,spec};
     },[id,spec]);
     const labels=['charge','release','impact','decay'];
+    let observed=false;
     for(let i=0;i<4;i++){
       await page.evaluate(seconds=>{
         const h=window.__viewHarness;h.frozen=false;
@@ -57,8 +59,11 @@ try {
       },times[i]);
       const filename=`${output}/${id}-${labels[i]}.png`;
       await page.screenshot({path:filename});
+      observed ||= await page.evaluate(id=>[...window.__viewHarness.view.fx.referenceCasts.casts]
+        .some(c=>c.id===id && c.stage?.root.children.length>0),id);
       console.log(filename);
     }
+    if(!observed)throw Error('The outpost runtime never drew '+id);
     console.log(JSON.stringify(result));
   }
   // Replay five concurrent release events through the production client event path.
@@ -90,7 +95,7 @@ try {
   ];
   const cell=(file,label)=>`<figure><a href="${file}"><img src="${file}" alt="${label}"></a><figcaption>${label}</figcaption></figure>`;
   const sections=references.map(([id,name,project,source])=>`<section><h2>${name} · ${id}</h2><div>${cell(`../../references/${project}/docs/screenshots/${source}.jpg`,'上游样图')}${['charge','release','impact','decay'].map((phase,i)=>cell(`${id}-${phase}.png`,['蓄力','释放','峰值','消散'][i])).join('')}</div></section>`).join('');
-  await writeFile(`${output}/comparison.html`,`<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>DungeonRush 技能实机对照</title><style>body{background:#16191c;color:#edf2f5;font:15px system-ui;margin:2rem}section div{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}section{margin-bottom:34px}h2{font-size:18px}figure{margin:0}img{width:100%;aspect-ratio:7/4;object-fit:contain;background:#0c0e10}figcaption{margin:.4em 0}</style><h1>正式战斗技能演出</h1><p>Emberfall · Party · 中画质 · 固定第三人称镜头。点图查看原尺寸。</p>${sections}</html>`);
+  await writeFile(`${output}/comparison.html`,`<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>DungeonRush 技能实机对照</title><style>body{background:#16191c;color:#edf2f5;font:15px system-ui;margin:2rem}section div{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}section{margin-bottom:34px}h2{font-size:18px}figure{margin:0}img{width:100%;aspect-ratio:7/4;object-fit:contain;background:#0c0e10}figcaption{margin:.4em 0}</style><h1>正式战斗技能演出</h1><p>荒原哨站 · 五人小队 · 中画质 · 固定第三人称镜头。点图查看原尺寸。</p>${sections}</html>`);
   console.log(JSON.stringify(performance));
   if(errors.length)throw Error('Browser reported '+errors.length+' errors.');
 } finally {await browser.close();server.close();}
