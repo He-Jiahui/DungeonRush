@@ -8,6 +8,7 @@ import type { Disposer } from '../util';
 import { field } from './fields';
 import { bakeNoise } from './sarsen.js';
 import { campEdge, cropCover, droveTrack, steppeHeight } from './steppe-land';
+import { addTerrainTiles } from './terrain-tiles';
 
 export function steppeGround(l: DungeonLayout, root: T.Group, d: Disposer) {
   const height = steppeHeight(l),
@@ -33,7 +34,7 @@ export function steppeGround(l: DungeonLayout, root: T.Group, d: Disposer) {
       if (i + 1 < xs.length && j + 1 < zs.length)
         idx.push(k, k + 1, k + zs.length, k + 1, k + zs.length + 1, k + zs.length);
     }
-  const g = d.add(new T.BufferGeometry());
+  const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
   g.setAttribute('color', new T.Float32BufferAttribute(pigment, 3));
   g.setAttribute('fieldCover', new T.Float32BufferAttribute(surface, 3));
@@ -100,8 +101,5 @@ export function steppeGround(l: DungeonLayout, root: T.Group, d: Disposer) {
         normal=normalize(normal+mat3(viewMatrix)*vec3(bump.x*.21+.20*cover.z,0.,bump.y*.21+.25*cover.z));`,
         );
   };
-  const land = new T.Mesh(g, m);
-  land.name = 'Drove terrain';
-  land.receiveShadow = true;
-  root.add(land);
+  addTerrainTiles(root,d,g,zs.length,m,'Drove terrain',false);
 }

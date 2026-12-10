@@ -8,6 +8,7 @@ import * as T from 'three';
 import type { DungeonLayout } from '../../core/types';
 import type { Disposer } from '../util';
 import { terrainApron } from './apron';
+import { addTerrainTiles } from './terrain-tiles';
 import { generateTree, buildWood, buildLeaves } from './vale-trees.js';
 import { picture, batch, pose } from './assets';
 import { groundOf } from '../ground';
@@ -144,13 +145,11 @@ export function valeLandscape(l: DungeonLayout, root: T.Group, d: Disposer, time
       if (u < zs.length - 1 && v < xs.length - 1)
         idx.push(i, i + 1, i + zs.length, i + 1, i + zs.length + 1, i + zs.length);
     }
-  const geo = d.add(new T.BufferGeometry());
+  const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const land = new T.Mesh(geo, valeSurface(d, 'meadow'));
-  land.receiveShadow = land.castShadow = true;
-  root.add(land);
+  addTerrainTiles(root,d,geo,zs.length,valeSurface(d,'meadow'),'Vale terrain',true);
   const waterSurface = lakeMaterial(d, time);
   const water = new T.Mesh(d.add(new T.PlaneGeometry(1850, 1850)), waterSurface);
   water.rotation.x = -Math.PI / 2;
