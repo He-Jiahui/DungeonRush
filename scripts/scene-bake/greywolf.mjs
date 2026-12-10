@@ -59,6 +59,22 @@ const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source])
       return `${indent}${JSON.stringify(tip)}${comma}`;
     });
   }
+  if (id === '__m100_class_fabrics_js') {
+    source = replaceOnce(source, "scale=gender==='female' ? .96 : 1)", "scale=gender==='female' ? .96 : 1, loadSet)");
+    source = replaceOnce(source, 'baker:createBaker(renderer,4)', 'baker:loadSet ? null : createBaker(renderer,4)');
+    source = replaceOnce(source, 'const [index,tile,relief,color]=recipes[kind];', `if(loadSet){
+      atlas.sets.set(kind,loadSet('fabric-'+kind,512,4));
+      return;
+    }
+    const [index,tile,relief,color]=recipes[kind];`);
+    source = replaceOnce(source, 'atlas.baker.dispose();', 'atlas.baker?.dispose();');
+  }
+  if (source.includes('createClassFabrics(opts.renderer,archetype,gender,s)')) {
+    source = replaceOnce(source, 'createClassFabrics(opts.renderer,archetype,gender,s)', 'createClassFabrics(opts.renderer,archetype,gender,s,opts.loadMaterialSet)');
+  }
+  if (source.includes('portrait:opts.portrait,renderer:gfx.renderer')) {
+    source = replaceOnce(source, 'portrait:opts.portrait,renderer:gfx.renderer', 'portrait:opts.portrait,renderer:gfx.renderer,loadMaterialSet:gfx.loadMaterialSet');
+  }
   if (id === '__m169_materials_js') {
     source = replaceOnce(source, 'function createMaterials(renderer, shared, quality) {', 'function createMaterials(renderer, shared, quality, loadSet) {');
     source = replaceOnce(source, 's = bakeSet(name, d, size);', 's = loadSet ? loadSet(name, size, aniso) : bakeSet(name, d, size);');
@@ -78,6 +94,7 @@ const library = [...modules].filter(([id]) => needed.has(id)).map(([id, source])
     source = replaceOnce(source, 'render() {\n      if (contextLost) return;\n      if (!post.sceneTarget)', 'render(refreshShadow = true) {\n      if (contextLost) return;\n      if (!post.sceneTarget)');
     source = replaceOnce(source, 'sun.shadow.needsUpdate = true;', 'sun.shadow.needsUpdate = refreshShadow || !sun.shadow.map;');
     source = replaceOnce(source, 'renderer, scene, camera, mats, shared, sunDir,', `renderer, scene, camera, mats, shared, sunDir,
+    loadMaterialSet: opts.loadMaterialSet,
     get sceneTarget() { return post.sceneTarget; },
     shaderPasses(keep) {
       const world = {root: scene, scene, camera, target: () => post.sceneTarget};

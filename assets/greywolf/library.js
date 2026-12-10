@@ -14001,17 +14001,21 @@ function loweredHood(scale) {
   return g.build(scale);
 }
 
-function createClassFabrics(renderer, archetype, gender, scale=gender==='female' ? .96 : 1) {
+function createClassFabrics(renderer, archetype, gender, scale=gender==='female' ? .96 : 1, loadSet) {
   let atlas;
   const cloaks=new WeakMap(), hoodGeos=new Set(), dyed=new Map();
   function ensure(kind) {
     if(!renderer?.capabilities?.isWebGL2 || !renderer.getContext)return;
     if(!atlas){
       atlas=atlases.get(renderer);
-      if(!atlas){atlas={baker:createBaker(renderer,4),sets:new Map(),refs:0};atlases.set(renderer,atlas);}
+      if(!atlas){atlas={baker:loadSet ? null : createBaker(renderer,4),sets:new Map(),refs:0};atlases.set(renderer,atlas);}
       atlas.refs++;
     }
     if(atlas.sets.has(kind))return;
+    if(loadSet){
+      atlas.sets.set(kind,loadSet('fabric-'+kind,512,4));
+      return;
+    }
     const [index,tile,relief,color]=recipes[kind];
     atlas.sets.set(kind,atlas.baker.bake({name:kind,group:'class_tailoring',code:RECIPE,kind:index,
       size:512,p:color,tile,relief,seed:124}));
@@ -14055,7 +14059,7 @@ function createClassFabrics(renderer, archetype, gender, scale=gender==='female'
     if(hood)hood.visible=!headCovered;
   }
   return {fit,fitCloak,dispose(){
-    if(atlas && --atlas.refs===0){atlas.baker.dispose();atlases.delete(renderer);}
+    if(atlas && --atlas.refs===0){atlas.baker?.dispose();atlases.delete(renderer);}
     for(const geo of hoodGeos)geo.dispose();
     hoodGeos.clear();
     for(const mat of dyed.values())mat.dispose();
@@ -22727,7 +22731,7 @@ function buildReal(kind, role, skel, mats, opts) {
   const classPortrait=!themed && human && look!=='witcher' && look!=='ciri';
   const usePortrait=!themed && (classPortrait || human && opts.portrait);
   const gender=lookGender(look),archetype=human?artArchetype(look):null;
-  const fabrics=!themed && human && (classPortrait || opts.portrait!=='showroom')?createClassFabrics(opts.renderer,archetype,gender,s):null;
+  const fabrics=!themed && human && (classPortrait || opts.portrait!=='showroom')?createClassFabrics(opts.renderer,archetype,gender,s,opts.loadMaterialSet):null;
   let cloak=null,focus=null;
   let spec;
   if (human) {
@@ -24364,7 +24368,7 @@ function createRig(kind, gfx, opts) {
   // the costume follows the theme unless the caller names one (the cave's monsters name 'classic'): a raid foe's
   // body (char_youming_foe.js: 鬼差, 阴兵, 牛头 / 马面) and his 鬼眼 below are decided by the same value
   const costume = opts.costume ?? (YOUMING ? 'youming' : 'classic');
-  const body = buildBody(kind, skel, gfx.mats, { role, seed: opts.seed, look: opts.look, costume, postId: opts.postId, form: opts.form, portrait:opts.portrait,renderer:gfx.renderer });
+  const body = buildBody(kind, skel, gfx.mats, { role, seed: opts.seed, look: opts.look, costume, postId: opts.postId, form: opts.form, portrait:opts.portrait,renderer:gfx.renderer,loadMaterialSet:gfx.loadMaterialSet });
   const mounts = body.mounts, gear = body.gear;
   const staffCrownZ=-.398*skel.scale;
   const frostFeet=new THREE.Vector3(), frostOrb=new THREE.Vector3(), frostTip=new THREE.Vector3(), frostMotionSample={};
@@ -35631,6 +35635,7 @@ function createGfx(opts) {
 
   const gfx = {
     renderer, scene, camera, mats, shared, sunDir,
+    loadMaterialSet: opts.loadMaterialSet,
     get sceneTarget() { return post.sceneTarget; },
     shaderPasses(keep) {
       const world = {root: scene, scene, camera, target: () => post.sceneTarget};
