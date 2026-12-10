@@ -43,7 +43,7 @@ test('listDungeons exposes every dungeon with its fixed name and boss names (Emb
   for (const d of list) {
     if(d.id.startsWith('gw.')||d.id.startsWith('scene.')){
       const l=buildLayout(d.id,42);
-      assert.deepEqual(l.rooms.map(r=>r.id),['entry','relic','exit']);
+      assert.deepEqual(l.rooms.map(r=>r.id),['entry','relic','muster','exit']);
       assert.equal(d.roomCount,l.rooms.length);
       assert.equal(unreachableFloor(l,l.spawn),0);
       continue;

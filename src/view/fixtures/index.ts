@@ -30,6 +30,8 @@ export function installFixtures(dungeon: string, root: Group, ground: GroundFn, 
     return {model, shown: 0};
   });
   const socket = isSourceDungeon(dungeon) ? travelReliquary() : undefined;
+  const signal=isSourceDungeon(dungeon)?industrialFixture('herdBeacon'):undefined;
+  if(signal){attach(signal);signal.root.visible=false;}
   if (socket) {
     attach(socket);
     socket.root.visible = false;
@@ -37,6 +39,11 @@ export function installFixtures(dungeon: string, root: Group, ground: GroundFn, 
   for (const resource of resources) disposer.add(resource);
   let previousTime: number | undefined;
   return (run: RunState) => {
+    if(signal){
+      const actor=run.beat?.type==='counterattack'?run.beat.actors[0]:undefined;
+      signal.root.visible=!!actor;
+      if(actor){signal.root.position.set(actor.x,actor.y??ground(actor.x,actor.z),actor.z);signal.update(Number(actor.used),run.elapsed);}
+    }
     if (socket) {
       const actor = run.beat?.type === 'boss' ? run.beat.actors[0] : undefined;
       socket.root.visible = !!actor;

@@ -1,3 +1,4 @@
+import {sourceMusters} from './sourceMusters';
 import { unzlibSync } from 'fflate';
 import navigation from '../../../assets/greywolf/navigation.json';
 import solstice from '../../../assets/stonehenge/navigation.json';
@@ -64,7 +65,8 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
   const [name, entry, relic, exit] = sourceRouteEnglish[map.dungeonId];
   const base=map.theme==='classic'?EMBERFALL:MOONWAKE;
   const objective=fixtureSites[map.dungeonId][0]?.pos??nav.goal;
-  const points=[nav.spawn,objective,nav.exit];
+  const muster=sourceMusters[map.dungeonId];
+  const points=[nav.spawn,objective,muster.pos,nav.exit];
   const radius = points.map((p,i) => Math.min(10, ...points.filter((_,j)=>i!==j).map(q=>Math.max(Math.abs(q.x-p.x),Math.abs(q.z-p.z))*.45)));
   const raw=unzlibSync(Uint8Array.from(atob(nav.floor),c=>c.charCodeAt(0)));
   const heights=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
@@ -73,6 +75,7 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
   const rooms:Blueprint['rooms']=[
     {id:'entry',kind:'start',name:entry,expectedClear:0},
     {id:'relic',kind:'pack',name:relic,expectedClear:35},
+    {id:'muster',kind:'arena',name:muster.name,expectedClear:68},
     {id:'exit',kind:'boss',name:exit,expectedClear:60},
   ];
   const route=keystones[map.dungeonId];
@@ -82,12 +85,12 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
   return {
     alternateForcesPacks:true,
     cols:nav.cols,rows:nav.rows,spawn:nav.spawn,spawnYaw:nav.yaw,
-    info:{...base.info,id:map.dungeonId,name,blurb:rooms.map(r=>r.name).join(' → '),roomCount:3,parTime:300,
+    info:{...base.info,id:map.dungeonId,name,blurb:rooms.map(r=>r.name).join(' → '),roomCount:rooms.length,parTime:375,
       bossName:route.boss[0],minibossName:undefined,
       theme:{...base.info.theme,id:'theme.'+map.id,style:'dungeon',sky:undefined}},
     rooms,
     carve(canvas){
-      for(const [i,room] of rooms.entries()) canvas.room(room.id,room.kind,room.name,i===2?court:points[i],points[i],[],{floor:0});
+      for(const [i,room] of rooms.entries()) canvas.room(room.id,room.kind,room.name,room.id==='exit'?court:points[i],points[i],[],{floor:0});
       for(let i=0;i<nav.cols*nav.rows;i++) {
         const y=heights.getInt16(i*2,true);
         if(y===-32768)continue;
@@ -95,10 +98,11 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
         canvas.floor[i]=1;canvas.elev[i]=y/100;
         // Only landmarks trigger encounters. The space between them remains freely traversable.
         const room=points.findIndex((p,j)=>Math.max(Math.abs(x-p.x),Math.abs(z-p.z))<=radius[j]);
-        canvas.owner[i]=room<0&&Math.hypot(x-court.x,z-court.z)<=8?2:room;
+        canvas.owner[i]=room<0&&Math.hypot(x-court.x,z-court.z)<=8?3:room;
       }
       // The original extraction site is open ground. Lighting it summons its guardian.
-      canvas.doors.push({id:doorId('relic','exit'),kind:'boss',cells:[],pos:nav.exit,yaw:nav.yaw,width:0,open:false});
+      canvas.doors.push({id:doorId('relic','muster'),kind:'gate',cells:[],pos:muster.pos,yaw:nav.yaw,width:0,open:false});
+      canvas.doors.push({id:doorId('muster','exit'),kind:'boss',cells:[],pos:nav.exit,yaw:nav.yaw,width:0,open:false});
     },
     tables:{patrol:{entries:[
       {id:route.lead,cost:3,weight:1,max:1},
@@ -110,9 +114,12 @@ export const greyWolfDungeons:Blueprint[]=sourceMaps.map(map=>{
     packs:[{room:'relic',at:objective,budget:11,table:'patrol',lead:route.lead,formation:'ranks'},
       {room:'relic',at:side,budget:6,table:'flank',optional:true,elite:true,formation:'ring',stance:'hold'},
       {room:'relic',at:flank,budget:6,table:'flank',optional:true,lead:route.escort,formation:'scatter',stance:'hold'}],
-    arenas:[],bosses:[{room:'exit',enemyId:guardianId(map.dungeonId),final:true,summonAtGate:doorId('relic','exit'),
+    arenas:[{room:'muster',table:'patrol',waves:[
+      {budget:8,lead:route.escort,ambush:true}, {budget:10,lead:route.lead,ambush:true},
+      {budget:13,elite:true,lead:route.escort,ambush:true},
+    ]}],bosses:[{room:'exit',enemyId:guardianId(map.dungeonId),final:true,summonAtGate:doorId('muster','exit'),
       ...guardianBalance(map.id,map.theme)}],
-    beats:[{room:'entry',type:'teach',intensity:.2},{room:'relic',type:'combat',intensity:.65},{room:'exit',type:'climax',intensity:1}],
+    beats:[{room:'entry',type:'teach',intensity:.2},{room:'relic',type:'combat',intensity:.65},{room:'muster',type:'combat',intensity:.82},{room:'exit',type:'climax',intensity:1}],
   };
 });
 
@@ -121,12 +128,19 @@ export const greyWolfScripts:DungeonBeatScript[]=greyWolfDungeons.map((bp,index)
   const route=keystones[bp.info.id];
   return {
     dungeonId:bp.info.id,thread:{id:'relic',label:'gw.reserve',tokenMax:4,spendAtBoss:'beat.thread.relic'},
-    beats:bp.rooms.map((room,i)=>({
-      room:room.id,id:`${bp.info.id}.${room.id}`,type:i===2?'boss':i===1?'recover':'lesson',slot:i===2?'boss':i===1?'trash2':'start',
-      title:i===2?'gw.guardian':i===1?`key.${route.task}` as LabelKey:'gw.entry',
-      instruction:i===2?'key.boss':i===1?jobKey(bp.info.id):'key.entry',
-      keystone:i===1?route.task:undefined,
-      params:{points:i===2?[nav.exit]:i===1?fixtureSites[bp.info.id].map(site=>site.pos):[],budgets:i===1?[11]:[]},budget:{bodies:i===1?5:0,forces:i===1?11:0},
-    })),
+    beats:bp.rooms.map(room=>{
+      const base={room:room.id,id:`${bp.info.id}.${room.id}`,params:{points:[],budgets:[]},budget:{bodies:0,forces:0}};
+      switch(room.id){
+        case 'entry': return {...base,type:'lesson',slot:'start',title:'gw.entry',instruction:'key.entry'};
+        case 'relic': return {...base,type:'recover',slot:'trash2',title:`key.${route.task}` as LabelKey,instruction:jobKey(bp.info.id),keystone:route.task,
+          params:{points:fixtureSites[bp.info.id].map(site=>site.pos),budgets:[11]},budget:{bodies:5,forces:11}};
+        case 'muster': {
+          const arena=bp.arenas[0], budgets=arena.waves.map(w=>w.budget);
+          return {...base,type:'counterattack',slot:'arena3',title:'key.counterattack',instruction:'key.counterJob',
+            params:{points:[sourceMusters[bp.info.id].pos],budgets},budget:{bodies:budgets.length*bp.tables[arena.table].maxCount,forces:budgets.reduce((a,b)=>a+b,0)}};
+        }
+        default: return {...base,type:'boss',slot:'boss',title:'gw.guardian',instruction:'key.boss',params:{points:[nav.exit],budgets:[]}};
+      }
+    }),
   };
 });

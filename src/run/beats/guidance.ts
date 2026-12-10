@@ -83,7 +83,7 @@ export function itemLabel(room: string): LabelKey {
 }
 
 const counted: Partial<Record<SlotType, LabelKey>> = {
-  chase: 'beat.count.carts', cleanse: 'beat.count.knots', sabotage: 'beat.count.bellows',
+  counterattack:'key.wavesCleared', chase: 'beat.count.carts', cleanse: 'beat.count.knots', sabotage: 'beat.count.bellows',
   defend: 'beat.count.stones', pull: 'beat.count.packs', quell: 'beat.count.voices',
   feed: 'beat.count.moonlight', rescue: 'beat.count.keepers', kindle: 'beat.count.lamps',
   surge: 'beat.count.cairn', toll: 'beat.count.notes', hunt: 'beat.count.foreman', carry: 'beat.count.offerings',

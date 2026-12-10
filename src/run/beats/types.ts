@@ -2,6 +2,7 @@ import type { Vec2 } from '../../core/types';
 import type { LabelKey as MsgKey } from '../../i18n/types';
 export type BeatId = string;
 export const BEAT_TYPES = [
+  'counterattack',
   'pull',
   'surge',
   'gauntlet',

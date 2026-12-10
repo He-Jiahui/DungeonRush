@@ -1,3 +1,4 @@
+import {sourceMusters} from '../../run/dungeons/sourceMusters';
 // The three names are the landmarks used by the source maps, in walking order.
 const routes: Record<string, readonly [string, string, string, string]> = {
   'gw.courtyard': ['演武庭院', '演武道', '木桩场', '剑术考核'],
@@ -18,8 +19,9 @@ const routes: Record<string, readonly [string, string, string, string]> = {
 export const sourceRouteChinese: Record<string, string> = {};
 for (const [id, [name, entry, relic, exit]] of Object.entries(routes)) {
   sourceRouteChinese[`dungeon:${id}.name`] = name;
-  sourceRouteChinese[`dungeon:${id}.blurb`] = [entry, relic, exit].join(' → ');
+  sourceRouteChinese[`dungeon:${id}.blurb`] = [entry, relic, sourceMusters[id].chinese, exit].join(' → ');
   sourceRouteChinese[`room:${id}/entry.name`] = entry;
   sourceRouteChinese[`room:${id}/relic.name`] = relic;
+  sourceRouteChinese[`room:${id}/muster.name`] = sourceMusters[id].chinese;
   sourceRouteChinese[`room:${id}/exit.name`] = exit;
 }

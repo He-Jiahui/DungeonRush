@@ -10,6 +10,7 @@ export function pips(n: number) {
   return '●'.repeat(k) + '○'.repeat(4 - k);
 }
 export const glyph: Record<SlotType, string> = {
+  counterattack: '⚑',
   recover: '◇',
   pull: '⚔',
   surge: '≋',
@@ -69,6 +70,7 @@ export function interactPrompt(session: ISessionView, key: string) {
       verb = t('beat.pledgePrompt', { choice: t(pledgeLabel(thread, i)) }) + ' · ' +
         t(`route.${thread}.${i}` as import('../i18n/types').LabelKey);
     }
+    else if (b.type === 'counterattack') verb = t('key.signalEarly');
     else if (b.type === 'recover') verb = t('gw.claim');
     else if (b.type === 'boss' && run.info.thread?.id === 'relic') verb = t('fixture.spend');
     else if (a.kind === 'item') verb = t(a.carrier === player.id ? 'beat.guide.putDown' : 'beat.guide.take', { item: t(itemLabel(b.room)) });

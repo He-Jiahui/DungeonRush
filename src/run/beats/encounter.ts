@@ -197,7 +197,9 @@ export class BeatRoom extends BossRoom {
         const present=this.w.party().some(p=>p.alive&&!p.downed&&!p.stunned&&atFixture(station,p.pos,this.w));
         station.work=seconds;
         station.progress=Math.max(0,Math.min(1,station.progress+(present?1:-.5)*this.dt/seconds));
-        if(station.progress>=1-1e-8)this.completeFixture(0,fighting);
+        if(present && fighting)station.contested=true;
+        if(station.progress===0)station.contested=false;
+        if(station.progress>=1-1e-8)this.completeFixture(0,!!station.contested);
       }
     }else{
       const i=a.findIndex(x=>!x.done);
@@ -271,6 +273,17 @@ export class BeatRoom extends BossRoom {
       return;
     }
     switch (type) {
+      case 'counterattack': {
+        const signal=a[0];
+        const next=Array.from({length:h.groups},(_,i)=>i).find(i=>!h.spawned(i)) ?? h.groups;
+        const cleared=Array.from({length:next},(_,i)=>i).filter(i=>!h.remaining(i)).length;
+        this.count(cleared,h.groups);
+        if(cleared===h.groups){this.grade(signal.used);return;}
+        signal.usable=next>0 && next<h.groups && cleared<next && !signal.used;
+        if(signal.usable && this.presses.has(0)){signal.used=true;signal.usable=false;this.stage=next;}
+        if(next<h.groups && (cleared===next || (signal.used && this.stage===next))) h.stream(next,this.h.centre);
+        return;
+      }
       case 'recover': {
         if(this.spec.keystone){this.tickKeystone();return;}
         const seal = a[0];
@@ -990,6 +1003,7 @@ export class BeatRoom extends BossRoom {
   /** Completed subgoals are checkpoints. A retry must never pay a rescued keeper or a cart twice. */
   preserveGroup(i: number) {
     switch (this.spec.type) {
+      case 'counterattack': return this.h.spawned(i) && !this.h.remaining(i);
       case 'hold':
         return i < this.stage;
       case 'cleanse':
@@ -1002,6 +1016,7 @@ export class BeatRoom extends BossRoom {
     }
   }
   restore(old: BeatRoom) {
+    if(this.spec.type==='counterattack'){this.a[0].used=old.a[0].used;this.stage=old.stage;}
     if (this.spec.type === 'recover') {
       for (const [i, actor] of this.a.entries()) {
         const previous=old.a[i];
@@ -1010,6 +1025,7 @@ export class BeatRoom extends BossRoom {
         actor.used=previous.used;
         actor.usable=previous.usable;
         actor.progress=previous.progress;
+        actor.contested=previous.contested;
       }
     }
     const keep = ['rescue', 'chase', 'sabotage', 'cleanse', 'lure', 'carry', 'seize', 'surge'];

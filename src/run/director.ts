@@ -612,7 +612,7 @@ class RunDirector implements IRunDirector {
       if (!room) throw new Error('arena references unknown room ' + spec.room);
       if (spec.waves.some((w) => w.ambush)) this.world.gatheringEnabled = true;
       const {waves,recipe}=authoredWaves(this.bp.info.id,room.index,spec);
-      room.rt.waves = recipe.type === 'surge' ? waves.length : 0;
+      room.rt.waves = (recipe.type === 'surge'||recipe.type==='counterattack') ? waves.length : 0;
       room.arena = {
         spec,
         table: this.table(spec.table),
@@ -848,6 +848,8 @@ class RunDirector implements IRunDirector {
   private accessibleRoom(pos: Vec2): number {
     const index = this.roomAt(pos);
     const next=this.rooms[index];
+    // Source maps have open terrain. Walking ahead must not skip an unresolved landmark.
+    if (this.bp.alternateForcesPacks && index>0 && this.rooms[index-1].rt.state!=='cleared') return -1;
     const gate = this.bp.bosses.find(b => b.summonAtGate && b.room === next?.spec.id)?.summonAtGate;
     if(!gate)return index;
     if(!this.progress.get(gate))return -1;
@@ -1117,7 +1119,7 @@ class RunDirector implements IRunDirector {
             );
             for (const slots of wave.slots) for (const pos of slots) cue(w, pos, 1.2, 0.9);
           } else if (spec.room === 'crucible') cue(w, wave.portals[0], 3, 2);
-          if (spec.type === 'surge') {
+          if (spec.type === 'surge'||spec.type==='counterattack') {
             room.rt.wave = i + 1;
             w.emit({ type: 'waveStart', roomId: spec.room, wave: i + 1, of: groups });
           }
@@ -1599,9 +1601,9 @@ class RunDirector implements IRunDirector {
     if (beat?.live.grade && room.rt.state === 'cleared') {
       const next = this.rooms[room.index + 1];
       if (next) {
-        if (this.bp.alternateForcesPacks && s.forces<s.forcesRequired) {
+        if (this.bp.alternateForcesPacks && next.spec.kind==='boss' && s.forces<s.forcesRequired) {
           s.objective={key:'objective.thin',params:{have:s.forces,required:s.forcesRequired}};
-          this.setObjectivePos(this.nearestPack(room.packs.filter(p=>p.spec.optional)));
+          this.setObjectivePos(this.nearestPack(this.rooms.flatMap(r=>r.packs.filter(p=>p.spec.optional))));
           return;
         }
         s.objective = { key: 'objective.advance', params: { room: this.roomRef(next.spec.id) } };
