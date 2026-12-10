@@ -11,6 +11,9 @@ export const splitHit=(count:number,range:number,effects:EffectDef[]):EffectDef=
 export const circle = (radius:number, at:'self'|'aim'|'target'='self'):Shape => ({kind:'circle', radius, at});
 export const line = (length:number,width:number):Shape => ({kind:'line',length,width});
 export const damage = (power:number,shape:Shape=target,onHit?:EffectDef[]):EffectDef => ({type:'damage',shape,amount:{power:power/100},onHit});
+export const stackDamage=(base:number,perStack:number,shape:Shape=target,minimum=0):EffectDef=>({
+  type:'damage',shape,amount:{power:base/100},stackPower:{perStack:perStack/100,minimumPower:minimum/100},
+});
 export const heal = (power:number,shape:Shape=target):EffectDef => ({type:'heal',shape,amount:{power:power/100}});
 export const shield = (power:number,duration:number,shape:Shape=target,onEnd?:EffectDef[]):EffectDef => ({type:'shield',shape,duration,amount:{power:power/100},onEnd});
 export const status = (id:string,shape:Shape=target,duration?:number):EffectDef => ({type:'status',status:id,shape,duration});

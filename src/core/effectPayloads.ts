@@ -8,7 +8,7 @@ export function effectPayloads(list: readonly EffectDef[], out: EffectDef[] = []
       if (e.type === 'periodic' && e.tick.type !== 'selfHot') effectPayloads([e.tick],out);
       if (e.type === 'partyZones') effectPayloads([e.zone],out);
       if (e.type === 'followers') effectPayloads([e.ifEmpty],out);
-      if (e.type === 'selectParty' || e.type === 'chain') effectPayloads(e.effects,out);
+      if (e.type === 'selectParty' || e.type === 'chain' || e.type==='withStacks') effectPayloads(e.effects,out);
       if (e.type === 'branch') {
         effectPayloads(e.then,out);
         if(e.otherwise)effectPayloads(e.otherwise,out);

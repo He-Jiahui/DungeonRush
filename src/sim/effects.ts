@@ -216,8 +216,10 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
         const m = w.getEntity(id); return m?.alive && m.team === 'party' ? [m] : [];
       }) } : collect(w, ctx, eff.shape, eff.affects ?? 'enemies', eff.maxTargets);
       const school = eff.school ?? abilitySchool(ctx);
+      const scaling=eff.stackPower ? {...eff.amount,power:Math.max(eff.stackPower.minimumPower??0,
+        (eff.amount.power??0)+(ctx.capturedStacks??0)*eff.stackPower.perStack)} : eff.amount;
       for (const t of hits.targets) {
-        const amount = w.evalScaling(eff.amount, caster, t, school) * mult;
+        const amount = w.evalScaling(scaling, caster, t, school) * mult;
         const res = w.damageInternal(caster, t, amount, {
           unavoidable: !!warned, school, incomingYaw:ctx.incomingYaw, contact:t === ctx.target ? ctx.contact : undefined,
           boundBite:ctx.boundBite, canCrit: eff.canCrit ?? true, abilityId: ctx.abilityId, statusId: ctx.statusId, feel: eff.feel ?? 'small',
@@ -458,6 +460,34 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       return;
     }
     case 'hazardPattern': return applyHazardPattern(w,caster,eff.pattern);
+    case 'withStacks': {
+      const target=ctx.target;
+      if(!target)return;
+      const stacks=w.getStatus(target,eff.status)?.stacks??0;
+      if(stacks<(eff.minimum??0))return;
+      if(eff.consume==='before')w.removeStatus(target,eff.status);
+      runEffects(w,eff.effects,{...ctx,capturedStacks:stacks},serial,taunted);
+      if(eff.consume==='after')w.removeStatus(target,eff.status);
+      return;
+    }
+    case 'spreadStatus': {
+      const from=ctx.target;
+      if(!from)return;
+      const stacks=eff.stacks==='captured' ? ctx.capturedStacks??0 : eff.stacks??1;
+      if(stacks<=0)return;
+      if(!eff.onRefresh || w.getStatus(from,eff.status)?.srcId===caster.id){
+        let recipients=w.enemiesOf(caster).filter(e=>e!==from && vdist(e.pos,from.pos)<=eff.range);
+        if(eff.nearest!==undefined)recipients=recipients.sort((a,b)=>
+          vdist(a.pos,from.pos)-vdist(b.pos,from.pos)||a.id-b.id).slice(0,eff.nearest);
+        for(const target of recipients){
+          const applied=w.applyStatus(target,eff.status,{srcId:caster.id,stacks});
+          if(applied)w.emit({type:'statusSpread',srcId:caster.id,fromId:from.id,targetId:target.id,
+            statusId:applied.id,stacks:applied.stacks,abilityId:ctx.abilityId,from:{...from.pos},pos:{...target.pos}});
+        }
+      }
+      if(eff.onRefresh)w.applyStatus(from,eff.status,{srcId:caster.id,stacks});
+      return;
+    }
     case 'branch': {
       const subject=eff.subject==='caster'?caster:ctx.target;
       if(!subject)return;

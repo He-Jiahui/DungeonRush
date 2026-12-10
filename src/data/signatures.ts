@@ -83,7 +83,7 @@ export function resolveSignature(a: AbilityDef, cls: ClassDef, spec: SpecDef): V
     if (shape?.kind === 'circle' || shape?.kind === 'ring')
       return shape.at && shape.at !== 'self' ? 'seal' : tags.includes('melee') ? 'slam' : 'nova';
     if (duty.includes('crowd_control') && !basic) return 'bind';
-    if (!has('damage') && (has('custom') || has('chain')) && duty[0] !== 'single_damage' && duty.includes('aoe_damage'))
+    if (!has('damage') && (has('custom') || has('chain') || has('withStacks')) && duty[0] !== 'single_damage' && duty.includes('aoe_damage'))
       return melee ? 'nova' : 'chain';
     if (melee) return basic ? 'arc' : 'thrust';
     if (basic) return 'dart';

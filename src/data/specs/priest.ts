@@ -1,5 +1,5 @@
 import type {AbilityDef,ClassDef,CustomEffectFn,Entity,SpecDef} from '../../core/types';
-import {delivers,buff,builder,circle,cleanse,damage,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,script,self,shield,specialization,status,target,zone} from './skills';
+import {buff,builder,circle,cleanse,damage,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,script,self,shield,specialization,status,target,zone} from './skills';
 const vow='st.priest.vow',verses='st.priest.verses',smoke='st.priest.censersmoke',toll='st.priest.toll',burn='st.priest.cense';
 const harms=[smoke,toll,burn];
 const cone={kind:'cone',range:8,arcDeg:90} as const;
@@ -28,7 +28,6 @@ export const customEffects:Record<string,CustomEffectFn>={
  'priest.extendTended':(w,c)=>{const s=c.target&&w.getStatus(c.target,'st.priest.tended');if(s)s.timeLeft++;},
  'priest.candle':(_w,c)=>{if(c.target===c.caster)c.caster.resource=Math.min(c.caster.stats.maxResource,c.caster.resource+2);},
  'priest.answered':(w,c)=>{for(const ally of w.party()){if(!ally.alive)continue;const vowed=w.getStatus(ally,vow)?.srcId===c.caster.id;if(vowed||distance(ally,c.caster)<=14)w.applyEffects(c.caster,[heal(vowed?140:70),status(vow)],{...c,target:ally});}},
- 'priest.toll':delivers({effects: [status(toll)]}, (w,c)=>{const t=c.target;if(!t)return;if(w.getStatus(t,toll)?.srcId===c.caster.id){const near=w.enemiesOf(c.caster).filter(e=>e!==t&&distance(e,t)<=6).sort((a,b)=>distance(a,t)-distance(b,t)||a.id-b.id);for(const e of near.slice(0,2))w.applyStatus(e,toll,{srcId:c.caster.id});}w.applyStatus(t,toll,{srcId:c.caster.id});}),
 };
 // Skill catalogue
 const skill = builder('priest', 'holy', '✦', 'hallow');
@@ -80,7 +79,7 @@ export const skills: AbilityDef[] = [
   skill("dc.smoke", "Censer Smoke", "Lay a lingering shadow wound on the enemy.",
     ["single_damage"], "enemy", 20, 0, -12, [status(smoke),{type:'gauge',spec:'priest.dirgecaller',status:verses}], {school:'shadow'}),
   skill("dc.toll", "Mourning Toll", "Mark the enemy and apply a lingering toll. Refresh it to spread the toll.",
-    ["aoe_damage"], "enemy", 20, 8, -15, [damage(30),script('priest.toll'),status('st.marked'),{type:'gauge',spec:'priest.dirgecaller',status:verses}], {school:'shadow'}),
+    ["aoe_damage"], "enemy", 20, 8, -15, [damage(30),{type:'spreadStatus',status:toll,range:6,nearest:2,onRefresh:true},status('st.marked'),{type:'gauge',spec:'priest.dirgecaller',status:verses}], {school:'shadow'}),
   skill("dc.deadair", "Dead Air", "Interrupt on landing and silence enemies inside the hush.",
     ["interrupt", "silence"], "ground", 18, 14, 8, [interrupt(3,circle(4,'aim')),zone(circle(4),'aim',3,.25,[status('st.priest.quiet')])]),
   skill("dc.cloth", "Gravecloth", "Lay a damaging patch that roots each enemy the first time it crosses.",

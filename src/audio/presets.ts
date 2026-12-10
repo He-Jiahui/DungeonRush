@@ -183,6 +183,7 @@ function build(): Map<string, Preset> {
   add(P('shield.break','sfx',{layers:[noise('highpass',2800,.35,env(.002,.14)),tone('triangle',870,.21,env(.002,.24),{f1:330})]},.08,NORMAL));
   add(P('shield.expire','sfx',{layers:[noise('lowpass',900,.13,env(.04,.16))]},.09,LOW));
   add(P('shield.dispel','sfx',{layers:[tone('sine',710,.21,env(.008,.18),{f1:210})]},.08,NORMAL));
+  add(P('status.spread','sfx',{layers:[tone('triangle',460,.18,env(.004,.12),{f1:720})]},.07,NORMAL));
   add(P('hurt.player', 'sfx', hurtRecipe(false), 0.075, HIGH, 0.04));
   add(P('hurt.player.heavy', 'sfx', hurtRecipe(true), 0.1, CRITICAL, 0.03));
 

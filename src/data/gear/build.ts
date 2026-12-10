@@ -41,6 +41,9 @@ export function bindAbility(a:AbilityDef,b:PowerBuild){if(!b.bind||!b.set)return
  case 'dps.gloamedge.set':fin('dps.cut3',e=>{if(e.type==='status')e.duration=(e.duration??getStatus(e.status).duration)*1.5;});break;
  case 'dps.stormtread.set':onHit('dps.st.arc3',{type:'status',affects:'self',status:'st.dps.momentum'});break;
  case 'rogue.cutthroat.set':length('rog.roll','st.rog.veil',2);gain('rog.jab3',5);break;
+ case 'rogue.venomcraft.set':fin('rog.vc.septic',e=>{
+   if(e.type==='withStacks')for(const child of e.effects)if(child.type==='spreadStatus')child.range=6;
+ });break;
  case 'rogue.smokehand.set':fin('rog.sh.tap3',e=>{if(e.type==='status')e.duration=(e.duration??getStatus(e.status).duration)*1.5;});break;
  case 'mage.starscribe.set':onHit('mage.bolt3',{type:'custom',id:'gear.firstMark'});gain('mage.bolt3',4);break;
  case 'mage.emberquill.set':fin('mage.eq.stroke3',e=>{if(e.type==='gauge'&&e.status==='st.mage.heat')e.stacks=2;});break;

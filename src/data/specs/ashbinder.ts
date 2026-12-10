@@ -1,6 +1,6 @@
 import {EMBERLING,attackWithFollowers} from '../emberling';
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
-import {delivers,buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
+import {buff,builder,circle,damage,stackDamage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,self,specialization,status,target,zone} from './skills';
 const smoulder='st.ash.smoulder',ignite=status('st.ignited');
 const applySmoulder=(stacks:number):EffectDef=>({type:'status',status:smoulder,stacks});
 const chain=(slug:string,step:number):Partial<AbilityDef>=>({tags:['basic','ranged'],castTime:.16,recovery:.34,comboNext:step<3?`ash.${slug}${step+1}`:undefined});
@@ -18,8 +18,6 @@ export const statuses=[
  debuff('st.ash.stopper','Heat Fracture','Fire deals more damage to the target.',5,{schoolVulnerability:{school:'fire',multiplier:1.1}}),
 ];
 export const customEffects:Record<string,CustomEffectFn>={
- 'ash.stoke':delivers({effects: [applySmoulder(2)]}, (w,c)=>{const t=c.target;if(!t)return;const n=w.getStatus(t,smoulder)?.stacks??0;if(!n)return;w.applyEffects(c.caster,[damage(20*n)],c);for(const e of w.enemiesOf(c.caster))if(e!==t&&Math.hypot(e.pos.x-t.pos.x,e.pos.z-t.pos.z)<=5)w.applyStatus(e,smoulder,{stacks:2,srcId:c.caster.id});}),
- 'ash.flare':(w,c)=>{const t=c.target;if(!t)return;const n=w.getStatus(t,smoulder)?.stacks??0;w.removeStatus(t,smoulder);w.applyEffects(c.caster,[damage(30*n),damage(15*n,circle(4,'target')),ignition(90)],c);},
  'ash.wardenBite':(w,c,p)=>{if(c.target&&Math.hypot(c.target.pos.x-c.caster.pos.x,c.target.pos.z-c.caster.pos.z)<=4)w.applyEffects(c.caster,[damage(Number(p.powerPercent))],c);},
 };
 // Skill catalogue
@@ -36,7 +34,9 @@ export const skills: AbilityDef[] = [
   skill("sb.flick3", "Raked Coals", "Rake the coals for a heavier Smoulder strike. Restores 8 Kindling.",
     ["single_damage"], "enemy", 24, 0, 8, [damage(34,target,[applySmoulder(1)])], chain('sb.flick',3)),
   skill("sb.stoke", "Stoke", "Ignite the target and spread its Smoulder to nearby foes. Costs 25 Kindling.",
-    ["aoe_damage"], "enemy", 24, 5, -25, [script('ash.stoke'),ignite], {tags:['heavy','ranged']}),
+    ["aoe_damage"], "enemy", 24, 5, -25, [{type:'withStacks',status:smoulder,minimum:1,effects:[
+      stackDamage(0,20),{type:'spreadStatus',status:smoulder,range:5,stacks:2},
+    ]},ignite], {tags:['heavy','ranged']}),
   skill("sb.ult", "Everburn", "Fully stack Smoulder in an area and sustain the stronger burns.",
     ["aoe_damage"], "ground", 22, 60, 0, [{type:'status',shape:circle(8,'aim'),status:smoulder,stacks:5},self('st.ash.everburn')], {tags:['ultimate'],castTime:.4}),
   skill("sb.husk", "Ash Husk", "Resist incoming blows and coat attackers in Smoulder. 2 charges.",
@@ -72,7 +72,9 @@ export const skills: AbilityDef[] = [
   skill("sb.warm", "Warm Hands", "Heal while an enemy carries your Smoulder or Ignite.",
     ["single_heal"], "none", 0, 18, 0, [{type:'periodic',count:8,interval:1,require:{kind:'markedEnemy',statuses:[smoulder,'st.ignited']},tick:{type:'selfHot',maxHpPct:.02}}]),
   skill("sb.flare", "Flare Up", "Consume Smoulder in a burst and detonate Ignite. Costs 20 Kindling.",
-    ["aoe_damage"], "enemy", 24, 10, -20, [script('ash.flare')]),
+    ["aoe_damage"], "enemy", 24, 10, -20, [{type:'withStacks',status:smoulder,consume:'before',effects:[
+      stackDamage(0,30),stackDamage(0,15,circle(4,'target')),ignition(90),
+    ]}]),
   skill("kb.slug", "Slag Slug", "Strike instantly and Ignite the target. Costs 20 Kindling.",
     ["single_damage"], "enemy", 24, 8, -20, [damage(110,target,[ignite])]),
   skill("kb.mortar", "Mortar Pot", "Lob a pot that explodes after a delay and Ignites nearby enemies. Costs 25 Kindling.",

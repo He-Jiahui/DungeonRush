@@ -259,6 +259,9 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       out.push(play('shield.'+ev.phase,pos,gain));
       return;
     }
+    case 'statusSpread':
+      out.push(play('status.spread',ev.pos,ev.srcId===pid?.62:.38));
+      return;
     case 'heal': {
       if (ev.amount <= 0) return;
       const big = ev.crit || (!ev.hot && ev.amount >= 120);

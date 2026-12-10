@@ -37,10 +37,14 @@ migrations.set('priest.shrive','priest.vigilkeeper');
 const wardBehaviors=new Map([['heal.facet','healer.prismward'],['heal.settingShield','healer.prismward'],
   ['pal.sc.strokeHeal','paladin.sanctum'],['pal.sc.touchHeal','paladin.sanctum']]);
 for(const [behavior,spec] of wardBehaviors)migrations.set(behavior,spec);
+const stackBehaviors=new Map([['rog.septic','rogue.venomcraft'],['rog.consumeVenom','rogue.venomcraft'],
+  ['ash.stoke','ashbinder.slowburn'],['ash.flare','ashbinder.slowburn'],
+  ['priest.toll','priest.dirgecaller'],['mask.graft','hollowmask.rainmother']]);
+for(const [behavior,spec] of stackBehaviors)migrations.set(behavior,spec);
 function run(m,id,spec,variant,behavior){
   const world=new m.World(m.makeTestLayout(40,40),242);
   const ability=structuredClone(m.getAbility(id));
-  const gearBuild=wardBehaviors.has(behavior) && variant===1?{set:spec+'.set',bind:true,pure:true,specials:[]}:undefined;
+  const gearBuild=(wardBehaviors.has(behavior)||behavior==='rog.septic') && variant===1?{set:spec+'.set',bind:true,pure:true,specials:[]}:undefined;
   if(gearBuild)m.bindAbility(ability,gearBuild);
   const party=Array.from({length:3},(_,i)=>{
     const abilities=[ability];
@@ -54,7 +58,7 @@ function run(m,id,spec,variant,behavior){
     const neighbors=variant===0?[]:variant===1?[[20,18],[24,18],[28,18],[32,18]]:[[13,18],[19,18],[16,23],[16,32]];
     for(const [x,z] of neighbors)world.spawnEnemy('mob.ember.thrall',{x,z}).brain=null;
   }
-  const caster=spec?party[0]:enemy, target=['heal.glint','heal.threadPulse','heal.lamp','priest.shrive','heal.facet','pal.sc.touchHeal'].includes(behavior)?party[1]:spec?enemy:party[0];
+  const caster=spec?party[0]:enemy, target=['heal.glint','heal.threadPulse','heal.lamp','priest.shrive','heal.facet','pal.sc.touchHeal','mask.graft'].includes(behavior)?party[1]:spec?enemy:party[0];
   if(followers.has(behavior) && variant){
     // One active hound either belongs to the caster or to a different ally.
     const owner=variant===1?caster:party[1];
@@ -122,6 +126,23 @@ function run(m,id,spec,variant,behavior){
     }
     if(behavior==='heal.settingShield' && variant===2)world.teleport(enemy,{x:20,z:16});
   }
+  const spreadTargets=[];
+  if(stackBehaviors.has(behavior)){
+    const status=behavior.startsWith('rog.')?'st.rog.venom':behavior.startsWith('ash.')?'st.ash.smoulder':
+      behavior==='priest.toll'?'st.priest.toll':'st.mask.bloom';
+    if(variant)world.applyStatus(target,status,{srcId:variant===1?caster.id:party[1].id,stacks:variant===1?4:2});
+    if(behavior==='mask.graft')target.hp=1;
+    else{
+      // Insertion order differs from distance order. The fourth neighbour is immune to the spread.
+      for(const x of [21.5,18.5,14.5,13,24]){
+        const unit=world.spawnEnemy('mob.ember.thrall',{x,z:18});
+        unit.brain=null;spreadTargets.push(unit);
+      }
+      world.applyStatus(spreadTargets[3],'st.pal.rampart',{srcId:spreadTargets[3].id});
+      if(variant===2 && behavior==='rog.septic')target.hp=1;
+      if(behavior==='ash.flare' && variant!==1)world.applyStatus(target,'st.ignited',{srcId:party[1].id});
+    }
+  }
   if(periodicBehaviors.has(behavior)){
     caster.hp=variant===2?caster.stats.maxHp:1;
     if(behavior==='heal.threadPulse')target.hp=variant===2?target.stats.maxHp:1;
@@ -132,7 +153,7 @@ function run(m,id,spec,variant,behavior){
   world.drainEvents();
   const yaw=behavior==='boss.primer' && variant!==2 ? Math.atan2(target.pos.x-caster.pos.x,target.pos.z-caster.pos.z) : caster.yaw;
   assert.ok(world.tryUseAbility(caster,id,{point:target.pos,yaw,targetId:target.id}),id+' refused');
-  const events=[], chargeChanges=[], shieldGrants=[];
+  const events=[], chargeChanges=[], shieldGrants=[], transfers=[];
   const sourcePulses=[], settledTicks=[];
   for(let i=0;i<(behavior==='heal.lamp'?740:id.startsWith('boss.')||periodicBehaviors.has(behavior)?600:240);i++){
     if(behavior==='heal.lamp' && variant===1){
@@ -154,6 +175,7 @@ function run(m,id,spec,variant,behavior){
     world.step(m.SIM_DT);
     if(backflip && chargesBefore!==backflip.charges)chargeChanges.push([world.tick,backflip.charges,backflip.cooldownLeft]);
     for(const e of world.drainEvents()){
+      if(e.type==='statusSpread' && e.abilityId===id)transfers.push(e);
       if(m===current && wardBehaviors.has(behavior) && e.type==='shieldChange' && e.phase==='gain'){
         assert.ok(e.abilityId===id && e.castId && e.layerId && e.srcId===caster.id);
         shieldGrants.push([e.targetId,e.amount,world.rt(world.getEntity(e.targetId)).shields[0].timeLeft]);
@@ -166,6 +188,19 @@ function run(m,id,spec,variant,behavior){
       const {castId,simTick,simTime,pulseIndex,zoneId,primary,incomingYaw,contact,field,...outcome}=e;
       events.push([world.tick,outcome]);
     }
+  }
+  if(stackBehaviors.has(behavior) && m===current){
+    const receivers=variant===0?[]:behavior==='priest.toll' && variant===1?[2,1]:
+      behavior==='rog.septic'&&variant===1?[0,1,2]:
+      behavior==='rog.septic'||behavior==='ash.stoke'?[1,2]:[];
+    assert.deepEqual(transfers.map(e=>e.targetId),receivers.map(i=>spreadTargets[i].id),`${id}: spread recipients`);
+    for(const e of transfers){
+      assert.equal(e.fromId,target.id);
+      assert.equal(e.srcId,caster.id);
+      assert.ok(e.castId && e.simTick!==undefined && e.simTime!==undefined);
+      assert.equal(e.stacks,behavior==='priest.toll'?1:behavior==='rog.septic'&&variant===1?4:2);
+    }
+    if(behavior==='rog.septic'&&variant===2)assert.equal(target.alive,false);
   }
   if(behavior==='heal.facet' || behavior==='pal.sc.touchHeal' || behavior==='pal.sc.strokeHeal'){
     const heals=events.filter(([,e])=>e.type==='heal').map(([,e])=>[e.targetId,e.amount,e.crit]);

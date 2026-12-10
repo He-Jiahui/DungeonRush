@@ -1,6 +1,6 @@
 import { CRIT_ZONE } from '../../core/damage';
 import type { AbilityDef, ClassDef, CustomEffectFn, EffectDef, ReplicatedEntity, SpecDef } from '../../core/types';
-import {delivers, buff, builder, circle, damage, dash, debuff, dodge, heritageWithFourth, interrupt, script, self, specialization, status, target, zone } from './skills';
+import {delivers, buff, builder, circle, damage, stackDamage, dash, debuff, dodge, heritageWithFourth, interrupt, script, self, specialization, status, target, zone } from './skills';
 
 const venom = (stacks = 1): EffectDef => ({type:'status', status:'st.rog.venom', stacks});
 const shroud = 'st.rog.shroud';
@@ -25,20 +25,9 @@ export const statuses = [
   debuff('st.rog.coin','Distracted','Turns to the sound and moves more slowly.',2,{slow:.5}),
 ];
 const chain = (id:string, step:number):Partial<AbilityDef> => ({tags:['basic','melee'], comboNext:step<3?`rog.${id}${step+1}`:undefined, castTime:.12, recovery:.32});
-const byStacks = (consume:boolean):CustomEffectFn => (world,ctx) => {
-  const victim = ctx.target;
-  if (!victim) return;
-  const stacks = world.getStatus(victim,'st.rog.venom')?.stacks ?? 0;
-  world.applyEffects(ctx.caster,[damage(consume?Math.max(60,35*stacks):40+20*stacks)],ctx);
-  if (consume) world.removeStatus(victim,'st.rog.venom');
-  else if (stacks) for(const enemy of world.enemiesOf(ctx.caster)) {
-    if(enemy!==victim && Math.hypot(enemy.pos.x-victim.pos.x,enemy.pos.z-victim.pos.z)<=(ctx.caster.gearBuild?.bind&&ctx.caster.gearBuild.set==='rogue.venomcraft.set'?6:4)) world.applyStatus(enemy,'st.rog.venom',{srcId:ctx.caster.id,stacks});
-  }
-};
 const blinkBehind:EffectDef = {type:'custom',id:'rog.behind'};
 const smokeZone = (friendly:boolean):EffectDef => zone(circle(8),'self',6,.5,friendly?[status('st.rog.refuge')]:[status('st.rog.silence'),status('st.marked')],{affects:friendly?'allies':'enemies',visual:'void_pool'});
 export const customEffects: Record<string,CustomEffectFn> = {
-  'rog.septic':delivers({effects: [venom()]}, byStacks(false)), 'rog.consumeVenom':byStacks(true),
   'rog.double':(w,c)=>{const t=c.target;if(!t)return;const crit=t.stunned||w.hasStatus(t,'st.sundered');w.applyEffects(c.caster,[{type:'damage',shape:target,amount:{power:.45*(crit?CRIT_ZONE * (1 + c.caster.stats.critBonus):1)},canCrit:!crit}],c);},
   'rog.dust':delivers({effects:[status('st.rog.dazed')]},(w,c)=>{const t=c.target;if(!t)return;if(t.tier==='boss'||t.tier==='miniboss')w.dealDamage(c.caster.id,t,1,{stagger:60,abilityId:c.abilityId});else w.applyStatus(t,'st.rog.dazed',{duration:t.tier==='elite'?1.2:2.5,srcId:c.caster.id});}),
   'rog.cosh':delivers({controlStatus:(s,t)=>coshStun(s,t)?'st.rog.dazed':undefined},(w,c)=>{const t=c.target;if(t && coshStun(c.caster,t))w.applyStatus(t,'st.rog.dazed',{duration:.8,srcId:c.caster.id});}),
@@ -56,7 +45,9 @@ export const skills: AbilityDef[] = [
   skill("vc.cut3", "Deep Dose", "Drive a double dose of Venom into the wound. Builds 15 Tally.",
     ["single_damage"], "enemy", 3, 0, 15, [damage(28,target,[venom(2)])], chain('vc.cut',3)),
   skill("vc.septic", "Turn Septic", "Strike harder per Venom stack and spread the stacks to nearby enemies. Costs 40 Tally.",
-    ["single_damage", "aoe_damage"], "enemy", 3, 5, -40, [script('rog.septic')], {tags:['heavy','melee']}),
+    ["single_damage", "aoe_damage"], "enemy", 3, 5, -40, [{type:'withStacks',status:'st.rog.venom',effects:[
+      stackDamage(40,20),{type:'spreadStatus',status:'st.rog.venom',range:4,stacks:'captured'},
+    ]}], {tags:['heavy','melee']}),
   skill("vc.ult", "Plague Ledger", "Shatter vials around the landing point, fully poison enemies and accelerate your Venom ticks.",
     ["aoe_damage"], "ground", 16, 60, 0, [damage(60,circle(8,'aim'),[venom(5)]),self('st.rog.plague')], {tags:['ultimate','aoe'],telegraph:circle(8,'aim')}),
   skill("vc.slick", "Slick Step", "Dash through harm and leave a pool that steadily poisons enemies. 2 charges.",
@@ -92,7 +83,7 @@ export const skills: AbilityDef[] = [
   skill("vc.pearl", "Choke Pearl", "Interrupt the target with a poisonous pearl. Builds 20 Tally.",
     ["interrupt"], "enemy", 14, 12, 20, [interrupt(4),damage(30,target,[venom()])]),
   skill("vc.comedue", "Come Due", "Consume Venom to deal immediate damage and Crack the target. Costs 20 Tally.",
-    ["single_damage"], "enemy", 3, 10, -20, [script('rog.consumeVenom'),cracked]),
+    ["single_damage"], "enemy", 3, 10, -20, [{type:'withStacks',status:'st.rog.venom',consume:'after',effects:[stackDamage(0,35,target,60)]},cracked]),
   skill("sh.lull", "Lullaby Tap", "Stun until the target takes damage. Shroud extends the stun.",
     ["crowd_control"], "enemy", 3, 20, 0, [script('rog.lull')]),
   skill("sh.trip", "Tripwire", "Lay a trap that stuns and Cracks the first group to cross it. Builds 10 Tally.",

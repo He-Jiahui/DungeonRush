@@ -52,7 +52,8 @@ function deliveryModifiers(def: AbilityDef) {
         const pulses = delivery?.pulses;
         if (pulses && pulses.count > 1 && pulses.interval > 0) overtime = true;
       }
-      if (effect.type === 'status') visitStatus(effect.status);
+      if (effect.type === 'spreadStatus') area=true;
+      if (effect.type === 'status' || effect.type==='spreadStatus') visitStatus(effect.status);
     }
   }
   return { area, overtime };

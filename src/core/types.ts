@@ -144,6 +144,8 @@ interface EffectBase {
 
 export interface DamageEffect extends EffectBase {
   type: 'damage';
+  /** Added to the power coefficient for each stack captured by withStacks. */
+  stackPower?:{perStack:number; minimumPower?:number};
   /** Hostile cast only: resolves on the warned seats, even through a dodge. */
   unavoidable?: 'marked' | 'party';
   shape: Shape;
@@ -378,6 +380,23 @@ export interface ChainEffect extends EffectBase {
   candidates:'hostiles'|'enemies';
   effects:EffectDef[];
 }
+/** Capture the target's stacks once, including when the first blow kills it. */
+export interface WithStacksEffect extends EffectBase {
+  type:'withStacks';
+  status:string;
+  minimum?:number;
+  consume?:'before'|'after';
+  effects:EffectDef[];
+}
+export interface SpreadStatusEffect extends EffectBase {
+  type:'spreadStatus';
+  status:string;
+  range:number;
+  stacks?:number|'captured';
+  nearest?:number;
+  /** Apply to the primary every time. Only a refresh of the caster's own status spreads. */
+  onRefresh?:boolean;
+}
 export type EffectCondition =
   | { kind:'status'; status:string; byCaster?:boolean }
   | { kind:'healthBelow'; fraction:number }
@@ -424,10 +443,11 @@ export interface PeriodicEffect extends EffectBase {
 export type EffectDef =
   | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect;
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | SpreadStatusEffect;
 
 /** context an effect list runs in */
 export interface EffectCtx {
+  capturedStacks?:number;
   /** Travel direction at contact for a moving projectile. */
   incomingYaw?: number;
   contact?: Vec2;
@@ -1113,6 +1133,7 @@ export type SimEvent = { castId?: number; simTick?: number; simTime?: number; pu
   | { type: 'interrupted'; id: number; abilityId: string; byId: number | null }
   | { type: 'staggered'; id: number; duration: number }
   | { type: 'statusApplied'; id: number; statusId: string; srcId: number | null; stacks: number; duration: number }
+  | { type:'statusSpread'; srcId:number; fromId:number; targetId:number; statusId:string; abilityId?:string; stacks:number; from:Vec2; pos:Vec2 }
   | { type: 'statusRemoved'; id: number; statusId: string; expired: boolean }
   | { type: 'combo'; srcId: number; targetId: number; primer: string; pos: Vec2 }
   | { type: 'projectileSpawn'; id: number; pos?: Vec2 }

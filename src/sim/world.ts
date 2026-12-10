@@ -33,7 +33,7 @@ import { commandLeash, createProjectile, createZone, removeZone, updateProjectil
 const FEEL_ORDER: FeelTier[] = ['none', 'small', 'medium', 'large'];
 const TIMED_COMBAT_EVENTS = new Set<SimEvent['type']>([
   'abilityStart', 'abilityRelease', 'abilityPulse', 'abilityEnd', 'interrupted', 'damage', 'heal',
-  'shieldChange', 'cleansed', 'groupChecked', 'statusApplied', 'statusRemoved', 'combo', 'dodged',
+  'shieldChange', 'cleansed', 'groupChecked', 'statusApplied', 'statusRemoved', 'statusSpread', 'combo', 'dodged',
   'staggered', 'dash', 'projectileSpawn', 'projectileHit', 'projectileEnd', 'zoneSpawn', 'zoneArmed',
   'zoneEnd', 'death', 'revive',
 ]);
@@ -1235,7 +1235,7 @@ export class World implements IWorld {
       yaw: ctx.yaw ?? caster.yaw,
       aimPoint: ctx.aimPoint ?? caster.intent.aimPoint ?? { x: origin.x, z: origin.z },
       target,
-      amountMult: ctx.amountMult ?? 1, boundBite: ctx.boundBite,
+      amountMult: ctx.amountMult ?? 1, boundBite: ctx.boundBite, capturedStacks:ctx.capturedStacks,
     };
     if (ctx.abilityId !== undefined) full.abilityId = ctx.abilityId;
     if (ctx.statusId !== undefined) full.statusId = ctx.statusId;

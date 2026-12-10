@@ -614,6 +614,15 @@ export class FxSystem {
         }
         break;
       }
+      case 'statusSpread': {
+        const school=hasStatusDef(ev.statusId)?getStatus(ev.statusId).dot?.school:undefined;
+        const color=SCHOOL_COLOR[school??'arcane'];
+        const gain=this.d.settings().reduceFlash?.28:.82;
+        const a=this.chest(ev.fromId,ev.from,V1), b=this.chest(ev.targetId,ev.pos,V2);
+        this.beamLine(a.x,a.y,a.z,b.x,b.y,b.z,.085,C1.setHex(color).multiplyScalar(gain),.25);
+        this.nativeTimeline.contact(b.x,b.y,b.z,school??'arcane',color,undefined,gain);
+        break;
+      }
       case 'cleansed': {
         const p = this.chest(ev.targetId,ev.pos,V1);
         const state = this.d.looks.status(ev.statusId);
