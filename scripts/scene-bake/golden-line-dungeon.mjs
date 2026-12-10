@@ -68,8 +68,12 @@ ${library}
 ${bootConstants};
 const uq={stage:async()=>signal.throwIfAborted()};
 ${boot}
-return {renderer:t,camera:a,world:f,cameraman:S,streamer:g,lighting:l,tod:d,
- dungeon:{state:C,frame:T,step:D,render:O,stop:()=>t.setAnimationLoop(null)}};
+// The upstream film recorder also pins TSL time to the simulation. In a hosted game the
+// page may have been open for minutes before the train, or may reconnect mid-run.
+const nodeFrame=t._nodes.nodeFrame;
+nodeFrame.update=function(){this.frameId++;};
+return {renderer:t,scene:i,camera:a,world:f,cameraman:S,streamer:g,lighting:l,tod:d,
+ dungeon:{state:C,frame:T,step:D,render:()=>{nodeFrame.time=C.time;nodeFrame.deltaTime=T.dt;O();},stop:()=>t.setAnimationLoop(null),resetShot:()=>S.compose(w(),'drone',cq)}};
 }
 try {const ride=await hq();signal.throwIfAborted();signal.addEventListener('abort',dispose,{once:true});return ride;}
 catch(error){dispose();throw error;}

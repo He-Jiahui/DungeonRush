@@ -27,14 +27,21 @@ hero.position.set(x,y+1,z);content.add(hero);
 camera.position.set(x-6,y+3,z-6);camera.lookAt(x+3,y+1,z+4);
 const frame=document.querySelector('iframe');
 window.drawGolden=(time,dt=1/60)=>scene.draw(camera,dt,time);
-window.matchSource=(pose,time=0)=>{hero.visible=false;camera.position.fromArray(pose.eye);camera.position.x-=site.origin[0];camera.position.z-=site.origin[1];camera.quaternion.fromArray(pose.rotation);camera.fov=pose.fov;camera.updateProjectionMatrix();scene.draw(camera,0,time);};
+window.matchSource=(pose,time=0)=>{hero.visible=false;camera.position.fromArray(pose.eye);camera.position.x-=site.origin[0];camera.position.z-=site.origin[1];camera.quaternion.fromArray(pose.rotation);camera.fov=pose.fov;if(pose.near!==undefined)camera.near=pose.near;camera.updateProjectionMatrix();scene.draw(camera,0,time);};
 window.setGoldenX=dx=>{camera.position.x+=dx;};
 window.endGolden=()=>{scene.dispose();host.dispose();};
 window.goldenInfo=()=>({status:frame.dataset.status,title:frame.title});
 window.goldenCamera=async()=>{const r=await frame.contentWindow.goldenReady;return {...window.goldenInfo(),frame:r.dungeon.frame.sFront,position:r.camera.position.toArray(),eye:r.cameraman.truePosition.toArray(),expected:[camera.position.x+site.origin[0],camera.position.y,camera.position.z+site.origin[1]],gpu:r.renderer.backend.isWebGPUBackend,adapter:r.renderer.backend.device.adapterInfo?.description};};
 window.drawGolden(0);
 `;
-const code=(await build({stdin:{contents:harness,resolveDir:process.cwd()},bundle:true,write:false,format:'esm',target:'es2022'})).outputFiles[0].contents;
+const baseline=process.argv.includes('--baseline');
+const pinned=path=>execFileSync('git',['show',`cb74fc5:${path}`],{maxBuffer:5_000_000});
+const plugins=baseline?[{name:'original-adapter',setup(b){
+  b.onLoad({filter:/[\\/]src[\\/]view[\\/]scenes[\\/]golden-line\.ts$/},()=>({
+    contents:pinned('src/view/scenes/golden-line.ts'),loader:'ts',resolveDir:process.cwd()+'/src/view/scenes',
+  }));
+}}]:[];
+const code=(await build({stdin:{contents:harness,resolveDir:process.cwd()},plugins,bundle:true,write:false,format:'esm',target:'es2022'})).outputFiles[0].contents;
 const donor=await readFile('references/golden-line/index.html');
 const html='<!doctype html><meta charset=utf-8><style>*{margin:0}body>canvas{position:fixed;inset:0}</style><canvas></canvas><script type=module src="harness.js"></script>';
 const server=createServer(async(req,res)=>{
@@ -44,7 +51,8 @@ const server=createServer(async(req,res)=>{
   if(path.startsWith('/DungeonRush/hd/golden-line/')){
     const file=path.split('/').pop();
     if(!['index.html','player.mjs','frame.mjs','terrain-worker.js','audio-bank-worker.js'].includes(file))return res.writeHead(404).end();
-    return res.writeHead(200,{'content-type':file.endsWith('.html')?'text/html':'text/javascript'}).end(await readFile('public/hd/golden-line/'+file));
+    const resource='public/hd/golden-line/'+file;
+    return res.writeHead(200,{'content-type':file.endsWith('.html')?'text/html':'text/javascript'}).end(baseline?pinned(resource):await readFile(resource));
   }
   res.writeHead(200,{'content-type':'text/html; charset=utf-8'}).end(html);
 });
@@ -53,6 +61,10 @@ const url=`http://127.0.0.1:${server.address().port}`;
 let browser;
 try {
   browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-webgpu','--ignore-gpu-blocklist','--use-angle=d3d11','--enable-gpu']});
+  if(process.argv.includes('--fidelity')){
+    const { measureFidelity }=await import('./golden-line-fidelity.mjs');
+    await measureFidelity(browser,url,out);
+  } else {
   const page=await browser.newPage({viewport:{width:800,height:450}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url+'/original?hud=0',{waitUntil:'domcontentloaded'});
@@ -121,4 +133,5 @@ try {
   assert.equal(await page.locator('body > canvas').isVisible(),true);
   await writeFile(out+'/verification.json',JSON.stringify({original,start,next,matched,fallback:true,errors},null,2));
   console.log(JSON.stringify({original,start,next}));
+  }
 } finally {await browser?.close();server.close();}
