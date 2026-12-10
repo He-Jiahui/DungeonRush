@@ -1,0 +1,226 @@
+{
+  "extended/ward": {
+    "duration": 10.883,
+    "thumb": "objects/thumbs/extended-ward.webp"
+  },
+  "shots2/starfall": {
+    "duration": 6.483,
+    "thumb": "objects/thumbs/shots2-starfall.webp"
+  },
+  "ext/firePortal": {
+    "duration": 9.45,
+    "thumb": "objects/thumbs/ext-firePortal.webp"
+  },
+  "hand/phoenix": {
+    "duration": 16.417,
+    "thumb": "objects/thumbs/hand-phoenix.webp"
+  },
+  "extended/cascade": {
+    "duration": 16.55,
+    "thumb": "objects/thumbs/extended-cascade.webp"
+  },
+  "shots2/blades": {
+    "duration": 6.217,
+    "thumb": "objects/thumbs/shots2-blades.webp"
+  },
+  "hand/voidslash": {
+    "duration": 3.15,
+    "thumb": "objects/thumbs/hand-voidslash.webp"
+  },
+  "shots2/glitch": {
+    "duration": 6.217,
+    "thumb": "objects/thumbs/shots2-glitch.webp"
+  },
+  "hand/shard": {
+    "duration": 13.317,
+    "thumb": "objects/thumbs/hand-shard.webp"
+  },
+  "extended/cyber": {
+    "duration": 2.217,
+    "thumb": "objects/thumbs/extended-cyber.webp"
+  },
+  "shots2/tempest": {
+    "duration": 6.217,
+    "thumb": "objects/thumbs/shots2-tempest.webp"
+  },
+  "avatar/water": {
+    "duration": 4.983,
+    "thumb": "objects/thumbs/avatar-water.webp"
+  },
+  "shots/mercury": {
+    "duration": 6.017,
+    "thumb": "objects/thumbs/shots-mercury.webp"
+  },
+  "ext/electrical": {
+    "duration": 7.05,
+    "thumb": "objects/thumbs/ext-electrical.webp"
+  },
+  "linear/thunder": {
+    "duration": 9.35,
+    "thumb": "objects/thumbs/linear-thunder.webp"
+  },
+  "shots2/maelstrom": {
+    "duration": 6.217,
+    "thumb": "objects/thumbs/shots2-maelstrom.webp"
+  },
+  "shots/orbital": {
+    "duration": 6.617,
+    "thumb": "objects/thumbs/shots-orbital.webp"
+  },
+  "hand/drone": {
+    "duration": 8.283,
+    "thumb": "objects/thumbs/hand-drone.webp"
+  },
+  "shots2/paper": {
+    "duration": 6.217,
+    "thumb": "objects/thumbs/shots2-paper.webp"
+  },
+  "ext/aether": {
+    "duration": 10.75,
+    "thumb": "objects/thumbs/ext-aether.webp"
+  },
+  "shots/prism": {
+    "duration": 6.517,
+    "thumb": "objects/thumbs/shots-prism.webp"
+  },
+  "shots/solar": {
+    "duration": 7.65,
+    "thumb": "objects/thumbs/shots-solar.webp"
+  },
+  "extended/rend": {
+    "duration": 12.317,
+    "thumb": "objects/thumbs/extended-rend.webp"
+  },
+  "linear/meteor": {
+    "duration": 11.35,
+    "thumb": "objects/thumbs/linear-meteor.webp"
+  },
+  "avatar/fire": {
+    "duration": 12.883,
+    "thumb": "objects/thumbs/avatar-fire.webp"
+  },
+  "ext/pyre": {
+    "duration": 13.95,
+    "thumb": "objects/thumbs/ext-pyre.webp"
+  },
+  "hand/frost": {
+    "duration": 12.917,
+    "thumb": "objects/thumbs/hand-frost.webp"
+  },
+  "linear/glacier": {
+    "duration": 13.75,
+    "thumb": "objects/thumbs/linear-glacier.webp"
+  },
+  "hand/glacial": {
+    "duration": 4.15,
+    "thumb": "objects/thumbs/hand-glacial.webp"
+  },
+  "linear/ice": {
+    "duration": 10.55,
+    "thumb": "objects/thumbs/linear-ice.webp"
+  },
+  "shots/cryo": {
+    "duration": 6.583,
+    "thumb": "objects/thumbs/shots-cryo.webp"
+  },
+  "hand/flux": {
+    "duration": 11.583,
+    "thumb": "objects/thumbs/hand-flux.webp"
+  },
+  "linear/beam": {
+    "duration": 9.983,
+    "thumb": "objects/thumbs/linear-beam.webp"
+  },
+  "shots2/horizon": {
+    "duration": 6.317,
+    "thumb": "objects/thumbs/shots2-horizon.webp"
+  },
+  "extended/astral": {
+    "duration": 8.45,
+    "thumb": "objects/thumbs/extended-astral.webp"
+  },
+  "ext/portal": {
+    "duration": 12.65,
+    "thumb": "objects/thumbs/ext-portal.webp"
+  },
+  "shots/spore": {
+    "duration": 6.517,
+    "thumb": "objects/thumbs/shots-spore.webp"
+  },
+  "shots2/sakura": {
+    "duration": 6.217,
+    "thumb": "objects/thumbs/shots2-sakura.webp"
+  },
+  "extended/growth": {
+    "duration": 21.817,
+    "thumb": "objects/thumbs/extended-growth.webp"
+  },
+  "ext/kraken": {
+    "duration": 20.983,
+    "thumb": "objects/thumbs/ext-kraken.webp"
+  },
+  "shots2/eclipse": {
+    "duration": 6.317,
+    "thumb": "objects/thumbs/shots2-eclipse.webp"
+  },
+  "shots/aurora": {
+    "duration": 6.517,
+    "thumb": "objects/thumbs/shots-aurora.webp"
+  },
+  "shots/banshee": {
+    "duration": 6.517,
+    "thumb": "objects/thumbs/shots-banshee.webp"
+  },
+  "extended/ink": {
+    "duration": 9.483,
+    "thumb": "objects/thumbs/extended-ink.webp"
+  },
+  "shots2/ink": {
+    "duration": 6.217,
+    "thumb": "objects/thumbs/shots2-ink.webp"
+  },
+  "extended/venom": {
+    "duration": 10.15,
+    "thumb": "objects/thumbs/extended-venom.webp"
+  },
+  "hand/toxic": {
+    "duration": 12.75,
+    "thumb": "objects/thumbs/hand-toxic.webp"
+  },
+  "extended/acid": {
+    "duration": 11.75,
+    "thumb": "objects/thumbs/extended-acid.webp"
+  },
+  "shots/chrono": {
+    "duration": 6.517,
+    "thumb": "objects/thumbs/shots-chrono.webp"
+  },
+  "hand/monowheel": {
+    "duration": 6.317,
+    "thumb": "objects/thumbs/hand-monowheel.webp"
+  },
+  "linear/snare": {
+    "duration": 7.517,
+    "thumb": "objects/thumbs/linear-snare.webp"
+  },
+  "avatar/wind": {
+    "duration": 6.25,
+    "thumb": "objects/thumbs/avatar-wind.webp"
+  },
+  "extended/quake": {
+    "duration": 20.683,
+    "thumb": "objects/thumbs/extended-quake.webp"
+  },
+  "shots/djinn": {
+    "duration": 6.517,
+    "thumb": "objects/thumbs/shots-djinn.webp"
+  },
+  "ext/earth": {
+    "duration": 5.717,
+    "thumb": "objects/thumbs/ext-earth.webp"
+  },
+  "avatar/earth": {
+    "duration": 9.083,
+    "thumb": "objects/thumbs/avatar-earth.webp"
+  }
+}
