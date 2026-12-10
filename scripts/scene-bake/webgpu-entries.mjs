@@ -74,13 +74,14 @@ try {
       await page.waitForFunction(since=>performance.getEntriesByType('resource').some(e=>e.name.includes('/_next/base.') && e.startTime>=since) &&
         window.__omGame.getStats().triangles>100000 && window.__omGame.getState().run?.objective,since,{timeout:90000});
     }
-    if(['scene.golden-line','scene.unsung-vale','scene.ritual-circle'].includes(id)){
+    const court=['scene.bending-yard','scene.rune-court'].includes(id);
+    if(court||['scene.golden-line','scene.unsung-vale','scene.ritual-circle'].includes(id)){
       await page.evaluate(()=>window.__omGame.sendAction('hub'));
       await page.waitForFunction(()=>window.__omGame.getState().phase==='hub');
       assert.ok(await page.evaluate(id=>window.__omGame.sendAction('hubSelect',{dungeonId:id,classKey:'mage',partyMode:'solo'}),id));
       await page.locator('.dr-start').click();
       await page.locator('.dr-enter').first().click({timeout:180000});
-      await page.waitForFunction(()=>window.__omGame.getStats().triangles>100000 && window.__omGame.getState().run?.objective);
+      await page.waitForFunction(court=>window.__omGame.getStats().triangles>(court?0:100000) && window.__omGame.getState().run?.objective,court);
     }
     const report=await page.evaluate(async()=>{
       const {checks,...probe}=window.nativeProbe;

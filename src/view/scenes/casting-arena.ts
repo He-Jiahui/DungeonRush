@@ -3,19 +3,19 @@ import navigation from '../../../assets/combat-stages/navigation.json';
 import type {NativeFrame} from '../webgpu/frame';
 import type {StandaloneScene} from './standalone';
 
-type RitualScene={
+type Arena={
   camera:THREE.PerspectiveCamera;
   target:THREE.RenderTarget;
   env:{sun:THREE.DirectionalLight;hemi:THREE.HemisphereLight};
   render(dt:number,t:number,player:THREE.Vector3):void;
   dispose():void;
 };
-export function nativeRitualCircle(content:THREE.Scene,frame:NativeFrame,effects:(c:THREE.PerspectiveCamera)=>void):StandaloneScene{
+export function nativeCastingArena(id:'ritual-circle'|'bending-yard'|'rune-court',content:THREE.Scene,frame:NativeFrame,effects:(c:THREE.PerspectiveCamera)=>void):StandaloneScene{
   const abort=new AbortController(),lens=new THREE.PerspectiveCamera(),player=new THREE.Vector3();
   const sun=new THREE.DirectionalLight(),hemi=new THREE.HemisphereLight();
   content.add(sun,hemi);
-  const [ox,oz]=navigation['ritual-circle'].origin;
-  let arena:RitualScene|undefined,elapsed=0;
+  const [ox,oz]=navigation[id].origin;
+  let arena:Arena|undefined,elapsed=0;
   const overlay=(target:THREE.RenderTarget,source:THREE.PerspectiveCamera)=>{
     if(!arena)return;
     lens.coordinateSystem=source.coordinateSystem;
@@ -27,10 +27,12 @@ export function nativeRitualCircle(content:THREE.Scene,frame:NativeFrame,effects
     hemi.color.copy(arena.env.hemi.color);hemi.groundColor.copy(arena.env.hemi.groundColor);hemi.intensity=arena.env.hemi.intensity;
     frame.drawOverlay(target,null,content,lens,()=>effects(lens));
   };
-  const ready=import(new URL('hd/fx-native/ritualcircle.mjs',document.baseURI).href).then(mod=>
+  const file=id==='ritual-circle'?'ritualcircle':'castingcourts';
+  const ready=import(new URL(`hd/fx-native/${file}.mjs`,document.baseURI).href).then(mod=>
     frame.enqueueWarm(async()=>{
       if(abort.signal.aborted)return;
-      const next=await mod.openRitualCircle(frame.renderer,abort.signal,overlay);
+      const open=id==='ritual-circle'?mod.openRitualCircle:mod.openCastingCourt;
+      const next=await open(frame.renderer,abort.signal,overlay,id);
       try{
         if(!abort.signal.aborted)await frame.prepareSpellPasses(next.target);
         if(abort.signal.aborted)next.dispose();else arena=next;

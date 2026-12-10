@@ -67,11 +67,12 @@ window.checkEyeDepth=async()=>{
   try{return [await read(3),await read(17),await read(null)];}
   finally{quad.geometry.dispose();quad.material.dispose();}
 };
-window.checkRitualFloor=async()=>{
-  const {openRitualCircle}=await import('/hd/fx-native/ritualcircle.mjs');
+window.checkArenaFloor=async arenaId=>{
+  const open=arenaId==='ritual-circle'?(await import('/hd/fx-native/ritualcircle.mjs')).openRitualCircle:
+    (await import('/hd/fx-native/castingcourts.mjs')).openCastingCourt;
   const r=frame.renderer;
   let readback,clearDepth=false;
-  const arena=await openRitualCircle(r,new AbortController().signal,(hdr,lens)=>{
+  const arena=await open(r,new AbortController().signal,(hdr,lens)=>{
     if(clearDepth){const previous=r.getRenderTarget();r.setRenderTarget(hdr);r.clear(false,true,false);r.setRenderTarget(previous);}
     const read=()=>r.readRenderTargetPixelsAsync(hdr,0,0,hdr.width,hdr.height);
     const before=read();frame.drawOverlay(hdr,null,scene,lens,()=>layer.drawNative(frame,lens));
@@ -79,7 +80,7 @@ window.checkRitualFloor=async()=>{
       let n=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2])n++;
       return n;
     });
-  });
+  },arenaId);
   const source={family:'linear',key:'ice',placement:'target'},id='mage.hf.quill3';
   const lens=arena.camera;
   lens.position.set(0,10,.02);lens.lookAt(0,0,0);lens.aspect=1.6;
@@ -87,7 +88,7 @@ window.checkRitualFloor=async()=>{
   const anchor=new T.Vector3();
   const sample=y=>{parent.position.y=y;arena.render(0,0,anchor);return readback;};
   try{
-    frame.spellSamples=4;await frame.prepareSpellPasses(arena.target);
+    frame.spellSamples=arena.target.samples;await frame.prepareSpellPasses(arena.target);
     await layer.prepareLoadout([id],undefined,frame);
     await layer.warmNative(frame,await loadSourceSpell(source.family,source.key),0);
     layer.handle({type:'abilityRelease',id:1,castId:241,abilityId:id,pos:{x:0,z:0},aimPoint:{x:0,z:0},yaw:0,feel:'large'},
@@ -97,7 +98,7 @@ window.checkRitualFloor=async()=>{
     for(let i=0;i<90 && above<20;i++){layer.update(1/60,world,settings);if(i%3===2)above=await sample(1);}
     const covered=await sample(-10);
     clearDepth=true;
-    return {id,above,covered,withoutFloorDepth:await sample(-10)};
+    return {arena:arenaId,id,above,covered,withoutFloorDepth:await sample(-10)};
   }finally{layer.reset();arena.dispose();}
 };
 async function pixels(blocked){
@@ -258,7 +259,8 @@ try {
   const flora=process.argv.includes('--vale-flora');
   const shadows=process.argv.includes('--vale-shadows');
   const ritual=process.argv.includes('--ritual-floor');
-  const selected=process.argv.slice(2).filter(arg=>!['--msaa','--vale-floor','--vale-flora','--vale-shadows','--ritual-floor'].includes(arg));
+  const courts=process.argv.includes('--court-floors');
+  const selected=process.argv.slice(2).filter(arg=>!['--msaa','--vale-floor','--vale-flora','--vale-shadows','--ritual-floor','--court-floors'].includes(arg));
   const families=selected.length ? selected : Object.keys(casts);
   const tests=[];
   for(const family of families)for(const [key,id,placement] of casts[family]){
@@ -289,13 +291,13 @@ try {
     assert.deepEqual(result.cascadeDraws,[2,2]);
     assert.ok(result.coverage.every(n=>n>0) && result.shadowed>0 && result.penumbra>0);
   }
-  if(ritual){
-    const result=await page.evaluate(()=>window.checkRitualFloor());
+  for(const arena of [...(ritual?['ritual-circle']:[]),...(courts?['bending-yard','rune-court']:[])]){
+    const result=await page.evaluate(id=>window.checkArenaFloor(id),arena);
     console.log(result);
     assert.ok(result.above>12 && result.withoutFloorDepth>0);
     assert.equal(result.covered,0);
   }
-  const catalogue=selected.length||!(vale||flora||shadows||ritual);
+  const catalogue=selected.length||!(vale||flora||shadows||ritual||courts);
   for(const test of catalogue?tests:[]){
     const result=await page.evaluate(args=>window.check(...args),test);
     console.log(result);
