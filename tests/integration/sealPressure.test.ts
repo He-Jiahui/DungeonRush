@@ -1,4 +1,4 @@
-﻿import { test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installContent } from '../../src/content';
 import { CLASS_KEYS, CLASS_ROLE, GEAR_SLOTS, SIM_DT, type Grade } from '../../src/core/types';
@@ -42,14 +42,22 @@ function play(dungeonId: string, depth: number, ilvl: number, white: boolean, se
 test('a white-geared opening challenge can be won with casualties; the next band punishes white gear', () => {
   const shallow = play('gw.outpost', 3, 10, true);
   assert.ok(shallow.success && shallow.deaths > 0);
-  const deep = play('dg.emberfall', 5, 20, true);
+  const deep = play('dg.emberfall', 5, 10, true);
   assert.ok(!deep.timed && deep.deaths > 0);
 });
 
+test('depth six defeats a level-twenty blue and purple kit on the short and long routes', () => {
+  for (const id of ['scene.golden-line','dg.emberfall']) {
+    const result = play(id, 6, 20, false);
+    assert.equal(result.success, false);
+    assert.equal(result.failReason, 'deaths');
+  }
+});
+
 test('geared seats can earn a clean multi-upgrade and a fast under-level party can still overreach', () => {
-  assert.equal(targetItemLevel(6),20);
+  assert.equal(targetItemLevel(6),26);
   assert.equal(targetItemLevel(10),30);
-  for (const result of [play('gw.outpost',7,20,false), play('gw.outpost',10,30,false), play('scene.golden-line',6,19,false)]) {
+  for (const result of [play('gw.outpost',7,27,false), play('gw.outpost',10,30,false), play('scene.golden-line',6,25,false)]) {
     assert.equal(result.deaths,0);
     assert.ok(result.upgrade>=2);
   }

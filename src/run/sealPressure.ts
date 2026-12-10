@@ -2,7 +2,7 @@ import { SLOT_WEIGHT } from '../data/gear/budget';
 import type { Item, PartyMemberSpec } from '../core/types';
 
 /** Equipped item level for a clean, fast run, indexed by seal depth. */
-const targetLevels = [0, 0, 0, 13, 14, 17, 20, 20, 25, 30, 30];
+const targetLevels = [0, 0, 0, 13, 14, 17, 26, 27, 28, 30, 30];
 export function targetItemLevel(depth: number): number {
   const floor = Number.isFinite(depth) ? Math.max(1, Math.floor(depth)) : 1;
   return targetLevels[floor] ?? 30 + (floor - 10) * 3;
@@ -27,7 +27,7 @@ export function applySealPressure(member: PartyMemberSpec, depth: number, longRo
   const { level, reinforced } = member.sealEquipment;
   const missing = Math.max(0, target - level);
   const early = depth <= 4;
-  const deficit = Math.min(2, missing / (early ? 5 : 2) + (early ? 0 : 1 - reinforced));
+  const deficit = Math.min(depth >= 6 ? 3.5 : 2, missing / (early ? 5 : 2) + (early ? 0 : 1 - reinforced));
   const mastery = Math.min(1, Math.max(0, (level - 10) / 20)) * reinforced / (1 + 2 * missing);
   // Early long routes already require four graded encounters and a miniboss before the guardian.
   const enduranceRun = (longRoute || solo) && early;
