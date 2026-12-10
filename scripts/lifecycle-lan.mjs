@@ -8,6 +8,7 @@ import { newProfile, sanitizeItem, PROFILE_KEY, BACKUP_KEY } from '../src/meta/p
 import { createAutoplayBrain } from '../src/ai/index.ts';
 import { nearestUse } from '../src/run/beats/interact.ts';
 import { setImmediate as yieldToSockets } from 'node:timers/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 const dungeonId = process.argv[2] || 'gw.outpost';
 let clockOffset = 0;
 const sockets = new Map();
@@ -146,7 +147,7 @@ try {
   }
   // Simulate a timed finish quickly to exercise the real result message and browser persistence path.
   const s = host.room.run.session;
-  const advanceToResult = async session => {
+  const advanceFight = async (session, beforeFinish=false) => {
     console.log('Starting accelerated fight', host.room.state().people.map(({name,online,seat})=>({name,online,seat})));
     for (const e of session.world.party()) if (e.kind === 'player') e.brain = createAutoplayBrain(e.role, () => session.run);
     let nextYield = performance.now() + 30;
@@ -158,6 +159,8 @@ try {
         }
       }
       host.room.run.step();
+      const boss=session.run.bossId && session.world.getEntity(session.run.bossId);
+      if(beforeFinish && boss?.alive && boss.hp<boss.stats.maxHp*.2) return;
       if (performance.now() >= nextYield) {
         await yieldToSockets();
         nextYield = performance.now() + 30;
@@ -166,8 +169,9 @@ try {
     host.room.tick();
     console.log('Host settlement', host.room.state().phase, session.run.result?.dungeonId, session.run.result?.elapsed,
       host.room.state().people.map(({name,online,seat})=>({name,online,seat})));
+    assert.ok(session.run.result,`Run stalled in ${session.run.rooms[session.run.roomIndex]?.id} at ${session.world.time}s`);
   };
-  await advanceToResult(s);
+  await advanceFight(s);
   assert.ok(s.run.result.success && s.run.result.timed);
   const resultButton = async page=>{
     await page.bringToFront();
@@ -215,6 +219,7 @@ try {
   await until(() => host.room.state().depth === 2);
   const paid = await p.evaluate((k) => localStorage.getItem(k), PROFILE_KEY);
   assert.equal(JSON.parse(paid).runsCompleted, 1);
+  assert.equal(JSON.parse(paid).lanApplied.length,1);
   await start();
   const seat=host.room.state().leader;
   const dropLeader=async()=>{
@@ -235,21 +240,25 @@ try {
   assert.equal(host.room.run.entity('tank').id,originalEntity);
   assert.equal(host.room.run.entity('tank').kind,'player');
   console.log('PASS: after three seconds offline AI takes the tank, and the reconnecting player reclaims the same entity.');
-  await dropLeader();
   const session = host.room.run.session;
-  await advanceToResult(session);
+  await advanceFight(session,true);
+  await dropLeader();
+  await advanceFight(session);
   assert.ok(session.run.result?.success);
   host.room.tick();
   await context.setOffline(false);
   await resultButton(p);
-  assert.equal(await p.evaluate((k) => JSON.parse(localStorage.getItem(k)).runsCompleted, PROFILE_KEY), 2);
+  const redeemed=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),PROFILE_KEY);
+  assert.equal(redeemed.runsCompleted,2);
+  assert.equal(new Set(redeemed.lanApplied).size,2);
   await pressButton(await resultButton(p));
   await until(() => host.room.state().phase === 'lobby');
   await start();
   const unchanged = await p.evaluate((k) => localStorage.getItem(k), PROFILE_KEY);
-  await dropLeader();
   const missed = host.room.run.session;
-  await advanceToResult(missed);
+  await advanceFight(missed,true);
+  await dropLeader();
+  await advanceFight(missed);
   assert.ok(missed.run.result?.success);
   host.room.tick();
   clockOffset += 90001;
@@ -258,6 +267,16 @@ try {
   await p.getByText('You were away when the run ended or your reservation expired. No rewards.').waitFor();
   assert.equal(await p.evaluate((k) => localStorage.getItem(k), PROFILE_KEY), unchanged);
   assert.deepEqual(errors, []);
+  await mkdir('playtest-out/lan-lifecycle',{recursive:true});
+  await writeFile('playtest-out/lan-lifecycle/results.json',JSON.stringify({
+    dungeonId,browser:browser.version(),driver:'production socket worker',errors,
+    sessions:[s,session,missed].map(({options,run})=>({depth:options.depth,seed:options.seed,
+      success:run.result.success,timed:run.result.timed,elapsed:run.result.elapsed})),
+    partyStatsCompared:30,restoredEntityId:originalEntity,aiAfterMs:3001,
+    lateJoinPaidRuns:drop.runsCompleted,leaderPaidRunsBeforeReconnect:JSON.parse(paid).runsCompleted,
+    leaderPaidRunsAfterReconnect:redeemed.runsCompleted,distinctReceipts:redeemed.lanApplied.length,
+    expiredAfterMs:90001,expiredSaveUnchanged:true,
+  },null,2)+'\n');
   console.log(
     'PASS: profile import/backup, duplicate-tab exclusion, invite scrub, paid full drop-in reward to the correct role, paid result once, next Seal cap, reconnect and full page reload during results, reserved settlement on reconnect, expired reservation unpaid.',
   );
