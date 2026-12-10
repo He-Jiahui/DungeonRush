@@ -66,7 +66,8 @@ export class ContactLayer extends BillboardLayer {
       if(slot.age>=slot.life){candidate=slot;break;}
       if(slot.priority<priority && (!candidate || slot.priority<candidate.priority))candidate=slot;
     }
-    if(candidate)Object.assign(candidate,{x,y,z,size:size*.7,row:sources[cue].row,age:-delay,life,gain:gain*.55,priority});
+    if(candidate)Object.assign(candidate,{x,y,z,size:size*.54,row:sources[cue].row,age:-delay*.3,
+      life:Math.min(.14,life*.38),gain:gain*.48,priority});
   }
   update(dt:number){
     this.begin();

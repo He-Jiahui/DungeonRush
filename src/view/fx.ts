@@ -226,12 +226,13 @@ export class FxSystem {
     color: THREE.Color,
     strength: number,
   ): void {
-    const t = this.spawn(K.ARC, sweep + 0.2);
+    sweep *= .6;
+    const t = this.spawn(K.ARC, sweep + .07);
     t.x = x;
     t.y = y;
     t.z = z;
     t.yaw = yaw;
-    t.a = radius;
+    t.a = radius * .78;
     t.b = half;
     t.c = sweep;
     t.flag = mirror ? 1 : 0;
@@ -251,14 +252,14 @@ export class FxSystem {
     color: THREE.Color,
     life: number,
   ): void {
-    const t = this.spawn(K.BEAM, life);
+    const t = this.spawn(K.BEAM, Math.min(.15, life * .55));
     t.x = x;
     t.y = y;
     t.z = z;
     t.x2 = x2;
     t.y2 = y2;
     t.z2 = z2;
-    t.a = width;
+    t.a = width * .72;
     t.color.copy(color);
   }
   /** ids of living entities hostile to team within r of (x, z) (at most max, written to out) */
@@ -348,33 +349,33 @@ export class FxSystem {
 
   /** expanding ground ring; strength < 1 for party effects so they never outshine hostile telegraphs */
   shock(x: number, z: number, radius: number, hex: number, life = 0.55, width = 0.18, delay = 0, strength = 1): void {
-    const t = this.spawn(K.SHOCK, life);
+    const t = this.spawn(K.SHOCK, Math.min(.15, life * .42));
     t.x = x;
     t.z = z;
-    t.a = Math.max(0.3, radius);
+    t.a = Math.max(0.3, radius * .65);
     t.b = width * (0.6 + 0.4 * strength);
-    t.t = -delay;
+    t.t = -delay * .35;
     t.color.setHex(hex).multiplyScalar(1.1 * strength);
     t.rim.copy(t.color);
     t.c = strength;
   }
 
   pillar(x: number, z: number, radius: number, height: number, hex: number, life: number): void {
-    const t = this.spawn(K.PILLAR, life);
+    const t = this.spawn(K.PILLAR, Math.min(.15, life * .45));
     t.x = x;
     t.z = z;
-    t.a = radius;
-    t.b = height;
+    t.a = radius * .70;
+    t.b = height * .62;
     t.y = this.ground(x, z);
     t.color.setHex(hex);
   }
 
   shell(x: number, y: number, z: number, radius: number, hex: number, life: number, grow = true, strength = 1): void {
-    const t = this.spawn(K.SHELL, life);
+    const t = this.spawn(K.SHELL, Math.min(.15, life * .45));
     t.x = x;
     t.y = y;
     t.z = z;
-    t.a = radius;
+    t.a = radius * .68;
     t.flag = grow ? 1 : 0;
     t.color.setHex(hex).multiplyScalar(strength);
   }
@@ -726,7 +727,7 @@ export class FxSystem {
         v?.onStart();
         const c = this.tele.get(ev.id);
         if (c) {
-          const t = this.spawn(K.SHAPEFLASH, 0.3);
+          const t = this.spawn(K.SHAPEFLASH, 0.12);
           t.sk = c.sk;
           t.a = c.a;
           t.b = c.b;
@@ -882,7 +883,7 @@ export class FxSystem {
         this.shock(z.shape.pos.x, z.shape.pos.z, r, st.hostile ? DANGER_RIM : st.look.rim, 0.45, 0.2);
         if (!st.hostile) this.cfx.zoneArmed(z, st.look.color);
         if (z.duration <= 0 && !this.wavesOrderAbility(z.abilityId)) {
-          const t = this.spawn(K.SHAPEFLASH, 0.28);
+          const t = this.spawn(K.SHAPEFLASH, 0.12);
           t.sk = st.sk;
           t.a = st.a;
           t.b = st.b;
@@ -1239,7 +1240,7 @@ export class FxSystem {
       return;
     }
     if (cached && e.team === 'hostile') {
-      const t = this.spawn(K.SHAPEFLASH, 0.28);
+      const t = this.spawn(K.SHAPEFLASH, 0.12);
       Object.assign(t, { sk: cached.sk, a: cached.a, b: cached.b, x: cached.x, z: cached.z, yaw: cached.yaw, flag: 0 });
       t.color.setHex(DANGER_FILL);
       t.rim.setHex(DANGER_RIM);

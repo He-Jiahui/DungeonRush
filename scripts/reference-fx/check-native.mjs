@@ -31,15 +31,20 @@ const code = (await build({stdin:{contents:`
     let pixels=0;for(let i=0;i<data.length;i+=4)if(Math.max(data[i],data[i+1],data[i+2])>12)pixels++;
     return pixels;
   }
-  window.check = async ({id,family,key,time=1.05})=>{
+  window.check = async ({id,family,key})=>{
     if (layer) layer.reset(); else layer = new ReferenceCasts(actors,()=>0,new ClarityGovernor());
     cam.position.set(12,8,18);cam.lookAt(0,1,3);cam.updateMatrixWorld();
     await loadSourceSpell(family,key);
     layer.handle({type:'abilityRelease',id:1,castId:17,abilityId:id,yaw:0,pos:{x:0,z:0},aimPoint:{x:0,z:0},feel:'large'},world,1,clock);
     await new Promise(r=>setTimeout(r,0)); await frame();
-    await layer.nodes.initializing;
-    for(let t=0;t<time;t+=1/60)layer.update(1/60,world,clock);
-    const front=await frame(), baseline=data.slice();
+    await Promise.all([layer.glsl.initializing,layer.nodes.initializing]);
+    // Find a visible early frame for each authored attack. Their emission peaks differ.
+    let time=0, front=0, baseline;
+    for(let i=0;i<18;i++){
+      layer.update(1/60,world,clock);time+=1/60;
+      if(i%3===2){front=await frame();if(front>=48)break;}
+    }
+    baseline=data.slice();
     actors.position.set(43,11,-37);actors.rotation.y=.74;actors.updateMatrixWorld(true);
     cam.position.applyMatrix4(actors.matrixWorld);cam.quaternion.premultiply(actors.quaternion);cam.updateMatrixWorld();
     const translated=await frame();
@@ -66,7 +71,7 @@ const code = (await build({stdin:{contents:`
     for(const event of events)layer.handle(event,world,1,clock);
     await new Promise(done=>setTimeout(done,0));await frame();
     await Promise.all([layer.glsl.initializing,layer.nodes.initializing]);
-    for(let i=0;i<32;i++)layer.update(1/60,world,clock);
+    for(let i=0;i<10;i++)layer.update(1/60,world,clock);
     const count=layer.casts.size,visible=await frame(),blocked=await frame(true);
     layer.handle({type:'interrupted',id:2,castId:101,abilityId:spells[1].id,byId:9},world,1,clock);
     const afterInterrupt=layer.casts.size,first=events[0];
@@ -118,7 +123,7 @@ try {
     const pick=(family,key)=>{const row=casts[family].find(r=>r[0]===key);return {family,key,id:row[1]};};
     const five=[pick('linear','beam'),pick('shots','cryo'),pick('shots2','horizon'),pick('hand','phoenix'),pick('extended','cyber')];
     const party=await page.evaluate(spells=>window.checkParty(spells),five);
-    assert.equal(party.count,5);assert.equal(party.afterInterrupt,4);assert.equal(party.afterFull,4);
+    assert.equal(party.count,5);assert.equal(party.afterInterrupt,4);assert.equal(party.afterFull,3);
     assert.ok(party.visible>party.blocked);assert.equal(party.glError,0);
     await writeFile('playtest-out/native-casts/party.json',JSON.stringify(party,null,2));
   }

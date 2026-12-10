@@ -19,11 +19,11 @@ export class ImpactFragments {
     for(let i=0;i<count;i++){
       const p=this.pieces[this.cursor++%this.pieces.length];
       const a=yaw+(stone?i*2.39996:(i%2?1:-1)*(.23+i*.118)), bias=(i*17+seed*3)%11/10;
-      const speed=(stone?2.8:3.9)+bias*2.4;
+      const speed=(stone?2.3:3.1)+bias*1.8;
       p.x=x;p.y=y;p.z=z;p.dx=Math.sin(a)*speed;p.dz=Math.cos(a)*speed;
-      p.dy=2.9+bias*3;p.size=(stone?.12:.084)+bias*.09;p.stretch=stone?1.4:3.4;
-      p.life=.49+bias*.3;p.age=0;p.angle=i+seed*.31;p.color=tint;
-      p.floor=ground(x+p.dx*.38,z+p.dz*.38)+p.size*.38;
+      p.dy=2.2+bias*2;p.size=(stone?.08:.055)+bias*.05;p.stretch=stone?1.4:2.6;
+      p.life=.09+bias*.06;p.age=0;p.angle=i+seed*.31;p.color=tint;
+      p.floor=ground(x+p.dx*p.life,z+p.dz*p.life)+p.size*.38;
     }
   }
   update(dt:number){

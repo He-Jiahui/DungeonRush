@@ -71,9 +71,11 @@ test('a full LAN snapshot catches up a cast once and a matching release continue
   const group=root.children.find(c=>c.userData.source);
   assert.ok(group);
   layer.handle(release,resumed,1,settings);
-  layer.update(.01,{...world,restoredCasts:[{event:release,age:.4}]},settings);
+  layer.update(.01,{...world,restoredCasts:[{event:release,age:.12}]},settings);
   assert.equal(root.children.filter(c=>c.userData.source).length,1);
   assert.equal(group.rotation.y,.7);
+  layer.update(.01,{...world,restoredCasts:[{event:release,age:.4}]},settings);
+  assert.equal(root.children.length,0,'a stale release must not replay its burst');
   layer.handle({type:'wipe'},world,1,settings);
   assert.equal(root.children.length,0);
   layer.dispose();

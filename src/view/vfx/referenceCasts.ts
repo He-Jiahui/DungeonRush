@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { allClasses, getAbility, hasAbility } from '../../core/registry';
-import { castDuration } from '../../core/castDuration';
 import type { Settings, SimEvent, Vec2, WorldView } from '../../core/types';
 import type { GroundFn } from '../ground';
 import type { ClarityGovernor } from '../clarity';
@@ -9,6 +8,7 @@ import bindings from './referenceBindings.json';
 import sources from './sourceBindings.json';
 import { SourceSpell, SourceNodePass, loadSourceSpell } from './sourceSpellRuntime.js';
 import { SourceWarmup } from './sourceWarmup.js';
+import { SpellBackdrop } from './spellBackdrop';
 import { track } from '../scenes/assets';
 
 interface Binding {pack:string;placement:string;color:string}
@@ -39,8 +39,10 @@ export function sourceForAbility(id:string):Source|undefined {
 }
 
 export function referenceLifetime(id:string) {
-  return castDuration(getAbility(id));
+  return getAbility(id).channel?.duration ?? .32;
 }
+const contactTail = .12;
+const RELEASE_SPEED = 2.5;
 interface LiveCast {
   id:string; actor:number; castId?:number; channel:boolean; placement:string; group:THREE.Group;
   owner:'self'|'ally'|'hostile';
@@ -51,6 +53,7 @@ export class ReferenceCasts {
   private readonly casts = new Set<LiveCast>();
   private readonly nodes = new SourceNodePass();
   private readonly glsl = new SourceNodePass(false);
+  private readonly backdrop = new SpellBackdrop();
   private readonly programs = new SourceWarmup(this.glsl);
   private loadoutKey = '';
   private readonly surface = new THREE.Mesh(new THREE.BufferGeometry(),
@@ -84,8 +87,11 @@ export class ReferenceCasts {
         (stage.source.nodeRenderer ? nodeStages : glslStages).push(stage);
         stage.view(camera,this.size.x,this.size.y);
       }
+      if (!nodeStages.length && !glslStages.length) return;
+      this.backdrop.capture(renderer);
       this.glsl.render(renderer,camera,glslStages);
       this.nodes.render(renderer,camera,nodeStages);
+      this.backdrop.blend(renderer,camera,.80);
     };
   }
   preload(_name:string, ids:readonly string[] = [], host?:THREE.WebGLRenderer) {
@@ -122,6 +128,13 @@ export class ReferenceCasts {
   }
   handle(ev:SimEvent, world:WorldView, player:number, settings:Settings, age=0) {
     this.playerId=player;
+    if ((ev.type === 'damage' || ev.type === 'heal') && ev.castId !== undefined) {
+      for (const cast of this.casts) {
+        if (cast.castId === ev.castId && cast.actor === ev.srcId && cast.released && !cast.channel)
+          cast.duration = Math.min(cast.duration, cast.elapsed + contactTail);
+      }
+      return;
+    }
     if (ev.type === 'wipe') {
       for (const cast of this.casts) this.remove(cast);
       this.restored=world.restoredCasts;
@@ -132,7 +145,10 @@ export class ReferenceCasts {
         if (cast.actor !== ev.id || ('abilityId' in ev && ev.abilityId !== cast.id)) continue;
         if ('abilityId' in ev && ev.castId !== undefined && cast.castId !== ev.castId) continue;
         if (!cast.released || (cast.channel && ev.type !== 'abilityEnd')) this.remove(cast);
-        else if (cast.channel) cast.channel = false;
+        else if (cast.channel) {
+          cast.channel = false;
+          cast.duration = Math.min(cast.duration, cast.elapsed + contactTail);
+        }
       }
       return;
     }
@@ -140,6 +156,11 @@ export class ReferenceCasts {
     const source = sourceForAbility(ev.abilityId), actor = world.getEntity(ev.id);
     if (!source || (ev.type==='abilityStart' && !actor)) return;
     const released = ev.type==='abilityRelease';
+    if (released && age >= referenceLifetime(ev.abilityId)) {
+      for (const cast of this.casts)
+        if (cast.actor === ev.id && cast.id === ev.abilityId && cast.castId === ev.castId) this.remove(cast);
+      return;
+    }
     if (!released && !(ev.castTime>0 && source.family==='linear' && source.key==='beam')) {
       this.preload('',[ev.abilityId]);
       return;
@@ -187,7 +208,8 @@ export class ReferenceCasts {
   private seek(cast:LiveCast) {
     const stage=cast.stage!;
     const charge = stage.family==='linear' && stage.key==='beam' ? stage.source.lib.settings.beam.charge : 0;
-    const target = cast.released ? charge+cast.elapsed : charge*Math.min(.999,cast.elapsed/cast.duration);
+    const target = cast.released ? charge + cast.elapsed * (cast.channel ? 1 : RELEASE_SPEED)
+      : charge*Math.min(.999,cast.elapsed/cast.duration);
     while(stage.elapsed + 1e-6 < target) {
       const dt=Math.min(1/60,target-stage.elapsed);
       if(!this.step(cast,dt,this.clock-target+stage.elapsed+dt)) return;
@@ -195,7 +217,7 @@ export class ReferenceCasts {
   }
   private step(cast:LiveCast,dt:number,time:number) {
     const stage=cast.stage!;
-    if(!cast.recalled && stage.elapsed+dt>=cast.duration) {
+    if(cast.released && !cast.recalled && cast.elapsed >= cast.duration - .045) {
       cast.recalled=true;
       stage.dismiss();
     }
@@ -225,6 +247,7 @@ export class ReferenceCasts {
     }
     for (const cast of this.casts) {
       cast.elapsed += dt;
+      if (cast.released && cast.elapsed >= cast.duration) { this.remove(cast); continue; }
       if (!cast.released || cast.placement === 'self') {
         const p = world.getEntity(cast.actor)?.pos;
         if (p) cast.group.position.set(p.x,this.ground(p.x,p.z),p.z);
@@ -237,13 +260,13 @@ export class ReferenceCasts {
       if(this.viewCamera) stage.view(this.viewCamera,this.size.x || 1,this.size.y || 1);
       // Keep the original step size. Reconstructing dt from two accumulated clocks can move a
       // floor(rate * dt) emission into the next tick and change every subsequent random draw.
-      if(cast.released && dt>0) this.step(cast,dt,this.clock);
+      if(cast.released && dt>0) this.step(cast,dt * (cast.channel ? 1 : RELEASE_SPEED),this.clock);
       else if(!cast.released) this.seek(cast);
     }
   }
   reset() { for (const cast of this.casts) this.remove(cast); this.restored=undefined; }
   dispose() {
     this.reset(); this.programs.dispose(); this.nodes.dispose(); this.glsl.dispose(); this.surface.removeFromParent();
-    this.surface.geometry.dispose(); this.surface.material.dispose();
+    this.surface.geometry.dispose(); this.surface.material.dispose(); this.backdrop.dispose();
   }
 }

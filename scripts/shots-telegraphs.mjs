@@ -7,7 +7,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
-import { sceneFiles } from './scene-files.mjs';
+import { serveViewArt } from './view-art-files.mjs';
 
 const out = process.argv[2] ?? '.cache/telegraph-shots';
 await mkdir(out, { recursive: true });
@@ -24,9 +24,9 @@ const bundle = await build({
   write: false,
 });
 const server = createServer(async (req, res) => {
+  if (serveViewArt(req, res)) return;
   if (req.url === '/game.js')
     res.writeHead(200, { 'Content-Type': 'text/javascript' }).end(bundle.outputFiles[0].contents);
-  else if (sceneFiles.includes(req.url.slice(1))) res.end(await readFile(join('public', req.url.slice(1))));
   else if (req.url === '/')
     res
       .writeHead(200, { 'Content-Type': 'text/html;charset=utf-8' })

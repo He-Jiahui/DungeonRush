@@ -128,6 +128,9 @@ export class SignatureLayer {
     return this.used;
   }
   spawn(v: Stamp) {
+    if (!v.windup && v.phase === undefined) {
+      v.life = Math.min(v.s.form === 'skyfall' ? .24 : .18, v.life);
+    }
     if (this.live.length < 120) this.live.push(v);
     else {
       const i = this.live.findIndex((p) => !p.own && !p.received && p.s.loudness < 2);
@@ -246,6 +249,7 @@ export class SignatureLayer {
     if (s.form === 'brand') lift = 0.3 * (1 - sat(t * 2));
     if (s.form === 'wave') forward = t * v.reach * 0.5;
     m.position.set(v.x + Math.sin(v.yaw) * forward, v.y + lift, v.z + Math.cos(v.yaw) * forward);
+    if (!v.windup && !v.ground) scale *= .74;
     m.scale.set(v.width * scale, v.height * scale, v.reach * scale);
     m.renderOrder =
       v.ground ||
@@ -273,7 +277,7 @@ export class SignatureLayer {
     ink(u.uTint.value, signatureTint(s, v.role), v.own, peak, !!settings.reduceFlash);
     ink(u.uBody.value, style.lod === 2 ? signatureTint(s, v.role) : s.body, v.own, peak, !!settings.reduceFlash);
     ink(u.uTrim.value, style.lod === 2 ? signatureTint(s, v.role) : s.trim, v.own, peak, !!settings.reduceFlash);
-    u.uAlpha.value = (v.opacity ?? 1) * style.alpha * alpha;
+    u.uAlpha.value = (v.opacity ?? 1) * style.alpha * alpha * (v.windup || v.ground ? 1 : .58);
     return style;
   }
   end() {

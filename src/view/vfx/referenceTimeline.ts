@@ -36,6 +36,11 @@ export class ReferenceTimeline {
     this.decals=new DecalSystem(parent);
   }
   private burst(phase:Phase,x:number,y:number,z:number,mode:number,color:number,from:number,to:number,life:number,gain:number,squash=1){
+    if (phase !== 'windup' && phase !== 'travel') {
+      from *= .65;
+      to *= .65;
+      life = Math.min(.14, life * .4);
+    }
     const handle=this.bursts.spawn(mode,this.position.set(x,y,z),{radius:from,endRadius:to,life,
       colorA:this.a.setHex(color).multiplyScalar(.34),colorB:this.b.setHex(color),
       colorC:this.c.setHex(color).lerp(upColor,.62),squash,intensity:1.16,opacity:gain,
@@ -47,9 +52,11 @@ export class ReferenceTimeline {
     return handle;
   }
   private surface(phase:Phase,x:number,z:number,kind:number,color:number,radius:number,life:number,gain:number){
+    radius *= .54;
+    life = Math.min(.14, life * .22);
     const height=this.ground(x,z)+.055;
     const decal=this.decals.spawn(kind,this.position.set(x,height,z),{height,radius,life,growth:.18,width:.09,
-      colorA:this.a.setHex(color).multiplyScalar(.34),colorB:this.b.setHex(color),intensity:gain});
+      colorA:this.a.setHex(color).multiplyScalar(.34),colorB:this.b.setHex(color),intensity:gain*.63});
     decal.mesh.layers.set(0);
     decal.mesh.renderOrder=1;
     decal.mesh.userData.timelinePhase=phase;

@@ -43,9 +43,9 @@ export class QuarksLayer {
     const system = new QuarksParticleSystem({
       duration: 0.45,
       looping: false,
-      startLife: new IntervalValue(0.18, 0.4),
-      startSpeed: new IntervalValue(2.5, 7),
-      startSize: new IntervalValue(0.05, 0.14),
+      startLife: new IntervalValue(0.07, 0.14),
+      startSpeed: new IntervalValue(2.5, 5),
+      startSize: new IntervalValue(0.04, 0.09),
       startColor: new ConstantColor(new QuarksVector4(1, 0.85, 0.45, 1)),
       worldSpace: true,
       emissionOverTime: new ConstantValue(0),

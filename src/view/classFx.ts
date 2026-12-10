@@ -1096,8 +1096,8 @@ export class ClassFx {
 
   /** a short-lived floor mark (scorch, rime, a fading seal) that sits on the ground under it */
   mark(x: number, z: number, radius: number, pattern: number, hex: number, rimHex: number, life: number): void {
-    const s = this.spawn(T.MARK, life);
-    s.x = x; s.z = z; s.a = radius; s.flag = pattern; s.seed = Math.random() * 7;
+    const s = this.spawn(T.MARK, Math.min(.14, life * .36));
+    s.x = x; s.z = z; s.a = radius * .65; s.flag = pattern; s.seed = Math.random() * 7;
     s.color.setHex(hex);
     s.rim.setHex(rimHex);
   }

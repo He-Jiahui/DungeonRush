@@ -163,10 +163,30 @@ export class SourceNodePass {
     if (this.initializing || this.renderer) return;
     const gl = host.getContext();
     const methods = new Map();
+    let mainTarget = true, requestedDepthWrite = true;
     const context = new Proxy(gl,{set:(target,key,value)=>Reflect.set(target,key,value,target),get:(target,key) => {
       // The parent renderer owns this context and may outlive many dungeon sessions.
       if (key === 'getExtension') return name => name === 'WEBGL_lose_context' ? null : gl.getExtension(name);
-      if (key === 'bindFramebuffer') return (point, fb) => gl.bindFramebuffer(point,fb ?? this.framebuffer ?? null);
+      if (key === 'bindFramebuffer') return (point, fb) => {
+        gl.bindFramebuffer(point,fb ?? this.framebuffer ?? null);
+        if (point !== gl.READ_FRAMEBUFFER) {
+          mainTarget = !fb;
+          gl.depthMask(!mainTarget && requestedDepthWrite);
+        }
+      };
+      if (key === 'depthMask') return write => {
+        requestedDepthWrite = write;
+        gl.depthMask(!mainTarget && write);
+      };
+      if (key === 'texImage3D' || key === 'texSubImage3D') return (...args) => {
+        const flip = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL), premultiply = gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+        try { gl[key](...args); } finally {
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,flip);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,premultiply);
+        }
+      };
       if (key === 'drawBuffers') return buffers => gl.drawBuffers(
         this.framebuffer && buffers.includes(gl.BACK) ? buffers.map(b=>b===gl.BACK?gl.COLOR_ATTACHMENT0:b) : buffers);
       if (key === 'readBuffer') return buffer => gl.readBuffer(this.framebuffer && buffer===gl.BACK ? gl.COLOR_ATTACHMENT0 : buffer);
@@ -211,6 +231,9 @@ export class SourceNodePass {
     this.framebuffer = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
     try {
       // Both renderers cache WebGL state. Reset the host and renew the r185 backend state at the boundary.
+      // The element-array binding belongs to the bound VAO. Resetting GL while
+      // another renderer's VAO is bound erases that renderer's index buffer.
+      gl.bindVertexArray(null);
       host.resetState();
       gl.bindFramebuffer(gl.FRAMEBUFFER,this.framebuffer);
       if(this.nodes) {
@@ -257,6 +280,7 @@ export class SourceNodePass {
       }
       this.lights.restore();
       this.framebuffer = null;
+      gl.bindVertexArray(null);
       host.resetState();
       host.setRenderTarget(previous,face,level);
       // Restore device pixels for the active target. setViewport uses the

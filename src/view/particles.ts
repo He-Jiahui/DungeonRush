@@ -235,8 +235,8 @@ export class ParticleSystem {
         vz * sp,
         col,
         s,
-        0.6 + Math.random() * 0.7,
-        0.6 + Math.random() * 0.8,
+        Math.min(.16 / Math.max(.01, s.life), .28 + Math.random() * .18),
+        .46 + Math.random() * .42,
       );
     }
   }
