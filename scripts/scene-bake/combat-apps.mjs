@@ -14,6 +14,14 @@ const tools=resolve(process.argv[2]||'.cache/stage-r185/node_modules'),three=`${
 if(JSON.parse(await readFile(`${three}/package.json`)).version!=='0.185.1')throw Error('Expected three@0.185.1');
 const paths=[],sources={};
 const packed=new Map();
+const guiFile=`${tools}/lil-gui/dist/lil-gui.esm.js`;
+const gui=await readFile(guiFile,'utf8');
+const font=gui.match(/data:application\/font-woff2[^,]*,([A-Za-z0-9+/=]+)/);
+if(!font)throw Error('lil-gui font not found');
+const fontBytes=Buffer.from(font[1],'base64'),fontName=createHash('sha256').update(fontBytes).digest('hex').slice(0,20)+'.woff2';
+await mkdir('public/scenes/combat-apps/data',{recursive:true});
+await writeFile('public/scenes/combat-apps/data/'+fontName,fontBytes);
+paths.push('scenes/combat-apps/data/'+fontName);
 for(const [id,project] of Object.entries(projects)) {
   const root=resolve('references',project),dir=`scenes/combat-apps/${id}`,out=`public/${dir}`;
   await mkdir(out,{recursive:true});
@@ -65,6 +73,12 @@ window.fetch=(resource,init)=>{
     alias:{three,'three/addons':`${three}/examples/jsm`,'three/webgpu':`${three}/build/three.webgpu.js`,'three/tsl':`${three}/build/three.tsl.js`,'lil-gui':`${tools}/lil-gui`},
     external:['@mediapipe/tasks-vision'],outfile:`${out}/entry.mjs`,
     plugins:[{name:'resolve-source-dependencies',setup(b){
+      b.onLoad({filter:/lil-gui\.esm\.js$/},()=>({
+        loader:'js',contents:gui.replace(font[0],`\${new URL('../data/${fontName}',import.meta.url).href}`),
+      }));
+      b.onLoad({filter:/[/\\]GLTFLoader\.js$/},async({path})=>({
+        loader:'js',contents:(await readFile(path,'utf8')).replace("typeof createImageBitmap === 'undefined'","document.querySelector('meta[name=\"dungeonrush-lan\"]') || window.parent.document.querySelector('meta[name=\"dungeonrush-lan\"]') || typeof createImageBitmap === 'undefined'"),
+      }));
       b.onLoad({filter:/[/\\]ui[/\\]contact\.js$/},async({path})=>({
         loader:'js',contents:(await readFile(path,'utf8')).replace(/src="\.\/contact\/([^"]+)"/g,(_,name)=>`src="\${window.localSourceAsset('./contact/${name}')}"`),
       }));

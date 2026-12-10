@@ -6,14 +6,19 @@ import { createInterface } from 'node:readline';
 import { chromium } from 'playwright-core';
 import { greyWolfDungeons } from '../src/run/dungeons/greywolf.ts';
 
-const output='playtest-out/source-scenes/selection';
+const lan=process.argv.includes('--lan');
+const output='playtest-out/source-scenes/'+(lan?'lan-selection':'selection');
 await mkdir(output,{recursive:true});
-const [build='dist',...requested]=process.argv.slice(2);
-const server=spawn(process.execPath,['scripts/serve.mjs',build],{env:{...process.env,PORT:'0'},stdio:['ignore','pipe','inherit']});
+const [build='dist',...requested]=process.argv.slice(2).filter(v=>v!=='--lan');
+const args=lan?[build+'/server.mjs','--host','127.0.0.1','--port','0','--code','K7QP2M']:['scripts/serve.mjs',build];
+const server=spawn(process.execPath,args,{env:{...process.env,PORT:'0'},stdio:['ignore','pipe','inherit']});
 let browser;
 try{
-  const [line]=await once(createInterface({input:server.stdout}),'line',{signal:AbortSignal.timeout(60000)});
-  const url=`http://127.0.0.1:${line.match(/localhost:(\d+)/)[1]}/`;
+  let url;
+  for await(const line of createInterface({input:server.stdout})){
+    const port=/localhost:(\d+)/.exec(line)?.[1];if(port){url=`http://127.0.0.1:${port}/`;break;}
+  }
+  assert.ok(url,'server exited before printing its URL');
   browser=await chromium.launch({channel:'msedge',args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog']});
   let failed=0;
   for(const bp of greyWolfDungeons){
