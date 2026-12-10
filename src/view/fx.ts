@@ -1,3 +1,4 @@
+import {AxisEffects} from './vfx/axisEffects';
 import { kickWindow, pressureHit } from '../core/castResponse';
 import { fixationTarget } from '../core/fixation';
 import {signStrip} from '../mechanics/signs';
@@ -167,6 +168,7 @@ export class FxSystem {
   private readonly referenceCasts: ReferenceCasts;
   private readonly contacts: ContactLayer;
   private readonly fragments:ImpactFragments;
+  private readonly axisEffects:AxisEffects;
   private readonly nativeTimeline:ReferenceTimeline;
   private readonly releasedCasts=new Map<number,number>();
   private readonly pulseRecipients=new Map<number,{index:number;targets:Set<number>}>();
@@ -192,6 +194,7 @@ export class FxSystem {
     this.fragments=new ImpactFragments(d.parent);
     this.nativeTimeline=new ReferenceTimeline(d.parent,(x,z)=>this.ground(x,z));
     this.referenceCasts = new ReferenceCasts(d.parent, (x,z) => this.ground(x,z), this.clarity,d.camera.camera);
+    this.axisEffects=new AxisEffects(d,this.referenceCasts,(x,z)=>this.ground(x,z));
     this.signatures = new SignatureLayer(d.parent, d.time, d.decals.maskUniforms);
     this.charges = chargePool(d.parent, d.time);
     this.impacts = impactPool(d.parent, d.time);
@@ -303,6 +306,7 @@ export class FxSystem {
 
   reset(): void {
     this.alertBudget = 6;
+    this.axisEffects.reset();
     this.referenceCasts.reset();
     this.contacts.reset();
     this.fragments.reset();
@@ -420,6 +424,7 @@ export class FxSystem {
   handle(ev: SimEvent): void {
     const world = this.world;
     if (!world) return;
+    this.axisEffects.handle(ev,world);
     this.referenceCasts.handle(ev, world, this.playerId, this.d.settings());
     if(ev.castId!==undefined && ev.pulseIndex!==undefined) {
       const tick=ev.simTick??world.tick;
@@ -1702,6 +1707,7 @@ export class FxSystem {
     this.signatures.particleScale = this.d.add.scale;
     this.signatures.begin();
     this.hostileFrame(world, player, realDt, depth);
+    this.axisEffects.update(simDt,world,this.playerId);
     this.referenceCasts.update(simDt, world, this.d.settings(), this.playerId);
     this.contacts.update(simDt);
     this.fragments.update(simDt);
@@ -2766,7 +2772,7 @@ export class FxSystem {
   }
 
   dispose(): void {
-    this.referenceCasts.dispose();
+    this.referenceCasts.dispose();this.axisEffects.dispose();
     this.contacts.dispose();
     this.fragments.dispose();
     this.nativeTimeline.dispose();

@@ -1,6 +1,6 @@
 import { bindSourceHumanoid } from './scenes/greywolf-skeleton';
 import { applyPaintedSurface } from '../art/paintedSurface';
-import { BeastMotion, CharacterMotion } from './characterMotion';
+import { axisPose, BeastMotion, CharacterMotion } from './characterMotion';
 import { artMap, type ArtMap } from './astraTexture';
 import { Disposer } from './util';
 import { patchSurface, surfaceUniforms, resolveOverlay, SKIN, OVERLAY, RIM } from './surfaces';
@@ -510,6 +510,7 @@ export class ActorView {
           cape.rotation.z += this.capeLag * .20;
         }
       }
+      axisPose(this.bones,this.tpl,e);
     } else this.capeLag = 0;
 
     // whole-body posture

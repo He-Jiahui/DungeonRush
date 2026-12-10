@@ -34,6 +34,7 @@ test('Cinderfall survives zero-duration zone removal and has a timed marker, fal
     d: { add: {}, norm: {}, settings: () => ({ quality: 'low' }) },
     world: { zones: [] },
     referenceCasts: { handle() {} },
+    axisEffects: { handle() {} },
     signatures: { spawn: (stamp: { age: number; life: number }) => releases.push(stamp) },
     delayed: new Map([[7, { s, age: 1.5, life: lifeFor(s), ground: true, phase: 1 }]]),
   });

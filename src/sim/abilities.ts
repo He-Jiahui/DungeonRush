@@ -285,7 +285,7 @@ function timedEffects(w:World,e:Entity,a:ActionState,def:AbilityDef,from:number,
   const due=def.timedEffects.flatMap(k=>{
     const relative=k.phase==='release' && a.phase!=='windup'?k.at-channelOffset:k.phase===a.phase?k.at:NaN;
     if(k.phase==='release' && a.phase==='recovery' && channelOffset>0 && relative<=1e-9)return [];
-    return relative>from*scale+1e-9 && relative<=to*scale+1e-9?[{relative,effect:k.effect}]:[];
+    return relative>(from===-Infinity?-Infinity:from*scale+1e-9) && relative<=to*scale+1e-9?[{relative,effect:k.effect}]:[];
   }).sort((x,y)=>x.relative-y.relative);
   for(const {effect} of due){
     if(!e.alive||e.action!==a)break;

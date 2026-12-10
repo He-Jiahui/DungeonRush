@@ -1191,7 +1191,9 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
 export type SimEventType = SimEvent['type'];
 export type SimEventOf<T extends SimEventType> = Extract<SimEvent, { type: T }>;
 export interface RestoredCast {
-  event: SimEventOf<'abilityStart' | 'abilityRelease'>;
+  event: SimEventOf<'abilityStart'|'abilityRelease'|'damage'|'heal'|'abilityPulse'|'projectileSpawn'>;
+  /** Clip to restore silently, including payloads still travelling after release. */
+  clipKey?:string;
   /** Seconds since the authoritative event, on the simulation clock. */
   age: number;
 }

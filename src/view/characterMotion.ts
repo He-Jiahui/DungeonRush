@@ -1,3 +1,5 @@
+import {axes,phaseTime,clipTime} from '../timeline/axis';
+import {compatibleMotion} from '../timeline/assets';
 import { Quaternion, type Bone } from 'three';
 import { unzlibSync } from 'three/addons/libs/fflate.module.js';
 import clips from '../art/combat-motion.json';
@@ -209,5 +211,26 @@ export class BeastMotion {
     if(attack&&strike>0)blend(this.sample,attack,1-strike,Math.min(1,strike*4));
     const w=clamp(Math.max(p.amp,strike))*(1-p.slump);
     for(let i=0;i<this.sample.length;i++)bones[i+1].quaternion.slerp(this.sample[i],w*((i===2||i===3) ? .64 : .92));
+  }
+}
+
+/** Sample an authored layer after locomotion and before the source skeleton receives its pose. */
+export function axisPose(bones:Bone[],rig:RigTemplate,e:ReplicatedEntity){
+  const action=e.action;
+  if(!action || !e.alive)return;
+  const axis=axes.get(action.abilityId);
+  if(!axis?.clips.length)return;
+  const time=phaseTime(action,axis);
+  for(const clip of axis.clips){
+    if(clip.kind!=='motion'||!compatibleMotion(clip.asset,rig.archetype,rig.look))continue;
+    const t=time-clipTime(axis,clip);
+    if(t<0||t>=clip.duration)continue;
+    const key=clip.asset as keyof typeof library;
+    const animal=key in animalClips;
+    const count=animal?16:JOINTS,offset=!animal && rig.look==='mounted'?17:0;
+    const target=bones.slice(offset+1,offset+1+count).map(b=>b.quaternion);
+    if(target.length!==count)continue;
+    const w=clip.blend>0?clamp(Math.min(t,clip.duration-t)/clip.blend):1;
+    blend(target,key,(clip.trim+t*clip.speed)/library[key].duration,w,false);
   }
 }

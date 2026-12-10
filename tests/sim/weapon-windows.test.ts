@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { installContent } from '../../src/content';
+import {axes} from '../../src/timeline/axis';
 import { KITS } from '../../src/data';
 import { getAbility } from '../../src/core/registry';
 import { SIM_DT } from '../../src/core/types';
@@ -21,7 +22,10 @@ test('each playable action binds a real pose and ordered frame windows without c
     assert.equal(a.castTime,m.windup/60);
     assert.equal(a.recovery,m.recover/60);
     assert.ok(m.dodge>=0&&m.dodge<=m.recover&&m.link>=0&&m.link<=m.recover);
-    assert.deepEqual([a.effects,a.channelEffects,a.cost,a.cooldown],[authored.effects,authored.channelEffects,authored.cost,authored.cooldown]);
+    const axis=axes.get(a.id)!;
+    assert.deepEqual(a.effects,axis.events.filter(k=>k.phase==='release'&&k.at===0).map(k=>k.effect));
+    assert.deepEqual(a.channelEffects??[],axis.events.filter(k=>k.phase==='pulse').map(k=>k.effect));
+    assert.deepEqual([a.cost,a.cooldown],[authored.cost,authored.cooldown]);
   }
 });
 test('melee release and damage share a tick; dodge and chain open on their individual frames',()=>{

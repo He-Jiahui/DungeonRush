@@ -1,3 +1,5 @@
+import {axes} from '../../timeline/axis';
+import {roomCastById} from '../../run/beats/casts';
 import * as THREE from 'three';
 import { castDuration, contactTail } from '../../core/castDuration';
 import { allClasses, getAbility, hasAbility } from '../../core/registry';
@@ -21,6 +23,8 @@ const equivalents = new Map<string,Source>();
 
 /** Extend the explicit bindings within the same cast shape, school and action roles. */
 export function sourceForAbility(id:string):Source|undefined {
+  const axis=axes.get(id);
+  if(axis)return axis.source??undefined;
   if (originals[id]) return originals[id];
   if (equivalents.has(id)) return equivalents.get(id);
   if (!hasAbility(id)) return;
@@ -41,15 +45,16 @@ export function sourceForAbility(id:string):Source|undefined {
 }
 
 export function referenceLifetime(id:string) {
-  return castDuration(getAbility(id));
+  return castDuration(hasAbility(id)?getAbility(id):roomCastById.get(id)!);
 }
 const RELEASE_SPEED = 2.5;
 interface LiveCast {
   id:string; actor:number; castId?:number; channel:boolean; placement:string; group:THREE.Group;
   owner:'self'|'ally'|'hostile';
   stage?:SourceSpell; elapsed:number; stopped:boolean; released:boolean; duration:number;
-  recalled?:boolean;
+  recalled?:boolean; layer?:SpellLayer;
 }
+export interface SpellLayer {source:Source; duration:number; speed:number; age:number; scale:number; place:(group:THREE.Group)=>void}
 export class ReferenceCasts {
   private readonly casts = new Set<LiveCast>();
   private readonly idle = new Map<string,{stage:SourceSpell; until:number}>();
@@ -109,7 +114,7 @@ export class ReferenceCasts {
       const loaded=loadSourceSpell(source.family,source.key);
       const job=host ? track(loaded.then(lib=>{
         if(generation!==this.programs.generation)return;
-        const distance=source.placement==='line'?Math.max(1.5,getAbility(id).range):0;
+        const distance=source.placement==='line'?Math.max(1.5,(hasAbility(id)?getAbility(id):roomCastById.get(id)!).range):0;
         return (lib.nodeRenderer ? this.nodePrograms : this.programs).request(host,lib,distance);
       })) : loaded;
       jobs.push(job.catch(error=>console.error(`Prepare spell ${id}`,error)));
@@ -147,11 +152,11 @@ export class ReferenceCasts {
     this.casts.delete(cast);
     if (!this.casts.size) this.surface.removeFromParent();
   }
-  handle(ev:SimEvent, world:WorldView, player:number, settings:Settings, age=0) {
+  handle(ev:SimEvent, world:WorldView, player:number, settings:Settings, age=0, layer?:SpellLayer) {
     this.playerId=player;
     if ((ev.type === 'damage' || ev.type === 'heal') && ev.castId !== undefined) {
       for (const cast of this.casts) {
-        if (cast.castId === ev.castId && cast.actor === ev.srcId && cast.released && !cast.channel)
+        if (!cast.layer && cast.castId === ev.castId && cast.actor === ev.srcId && cast.released && !cast.channel)
           cast.duration = Math.min(cast.duration, cast.elapsed + contactTail);
       }
       return;
@@ -165,6 +170,7 @@ export class ReferenceCasts {
       for (const cast of this.casts) {
         if (cast.actor !== ev.id || ('abilityId' in ev && ev.abilityId !== cast.id)) continue;
         if ('abilityId' in ev && ev.castId !== undefined && cast.castId !== ev.castId) continue;
+        if(cast.layer && ev.type==='interrupted'){this.remove(cast);continue;}
         if (!cast.released || (cast.channel && ev.type !== 'abilityEnd')) this.remove(cast);
         else if (cast.channel) {
           cast.channel = false;
@@ -174,10 +180,10 @@ export class ReferenceCasts {
       return;
     }
     if (ev.type !== 'abilityStart' && ev.type !== 'abilityRelease') return;
-    const source = sourceForAbility(ev.abilityId), actor = world.getEntity(ev.id);
+    const source = layer?.source ?? sourceForAbility(ev.abilityId), actor = world.getEntity(ev.id);
     if (!source || (ev.type==='abilityStart' && !actor)) return;
     const released = ev.type==='abilityRelease';
-    if (released && age >= referenceLifetime(ev.abilityId)) {
+    if (released && age >= (layer?.duration??referenceLifetime(ev.abilityId))) {
       for (const cast of this.casts)
         if (cast.actor === ev.id && cast.id === ev.abilityId && cast.castId === ev.castId) this.remove(cast);
       return;
@@ -187,7 +193,7 @@ export class ReferenceCasts {
       return;
     }
     const at:Vec2 = released ? (source.placement === 'ground' || source.placement === 'target' ? ev.aimPoint : ev.pos) : actor!.pos;
-    const current = [...this.casts].find(c=>c.actor===ev.id && c.id===ev.abilityId &&
+    const current = !layer && [...this.casts].find(c=>!c.layer && c.actor===ev.id && c.id===ev.abilityId &&
       (ev.castId!==undefined ? c.castId===ev.castId : !c.released));
     if (current) {
       if (current.released===released && age>current.elapsed) {
@@ -202,7 +208,7 @@ export class ReferenceCasts {
       }
       return;
     }
-    const ability = getAbility(ev.abilityId);
+    const ability = hasAbility(ev.abilityId)?getAbility(ev.abilityId):roomCastById.get(ev.abilityId)!;
     // Hidden donor stages still own emitters, lights and GPU buffers. Bound residents as
     // well as draw calls, including pending imports during a burst or a full LAN snapshot.
     const owner=ev.id===player?'self':actor?.team==='hostile'?'hostile':'ally';
@@ -222,7 +228,7 @@ export class ReferenceCasts {
     group.rotation.y = ev.yaw;
     group.userData.source = `${source.family}/${source.key}`;
     const cast:LiveCast = {id:ev.abilityId, actor:ev.id, castId:ev.castId, group, owner, channel:!!ability.channel,
-      elapsed:age, stopped:false, released, placement:source.placement, duration:released?referenceLifetime(ev.abilityId):ev.castTime};
+      layer,elapsed:age, stopped:false, released, placement:source.placement, duration:layer?.duration??(released?referenceLifetime(ev.abilityId):ev.castTime)};
     this.parent.add(group);
     this.casts.add(cast);
     if (!this.surface.parent) this.parent.add(this.surface);
@@ -255,7 +261,7 @@ export class ReferenceCasts {
   private seek(cast:LiveCast) {
     const stage=cast.stage!;
     const charge = stage.family==='linear' && stage.key==='beam' ? stage.source.lib.settings.beam.charge : 0;
-    const target = cast.released ? charge + cast.elapsed * (cast.channel ? 1 : RELEASE_SPEED)
+    const target = cast.released ? charge + (cast.layer?.age??0) + cast.elapsed * (cast.layer?.speed??(cast.channel ? 1 : RELEASE_SPEED))
       : charge*Math.min(.999,cast.elapsed/cast.duration);
     while(stage.elapsed + 1e-6 < target) {
       const dt=Math.min(1/60,target-stage.elapsed);
@@ -279,7 +285,7 @@ export class ReferenceCasts {
     }
     if(world.restoredCasts && this.restored!==world.restoredCasts) {
       this.restored=world.restoredCasts;
-      for(const entry of this.restored) this.handle(entry.event,world,player,settings,entry.age);
+      for(const entry of this.restored) if(!entry.clipKey)this.handle(entry.event,world,player,settings,entry.age);
     }
     const full=settings.fxDensity==='full', essential=settings.fxDensity==='essential';
     const allyLimit=essential ? 0 : full ? 3 : 1;
@@ -288,8 +294,8 @@ export class ReferenceCasts {
     for(const cast of Array.from(this.casts).reverse()){
       cast.group.visible=cast.owner==='ally' ? ++allies<=allyLimit
         : cast.owner==='self' ? ++self<=(essential?1:2) : ++hostiles<=2;
-      const scale=(cast.owner==='ally'?.24:.40)*(full?1.10:essential?.76:1);
-      cast.group.scale.set(scale,scale*.62,cast.placement==='line'?.75:scale);
+      const scale=(cast.layer?.scale??1)*(cast.owner==='ally'?.24:.40)*(full?1.10:essential?.76:1);
+      cast.group.scale.set(scale,scale*.62,cast.placement==='line'?.75*(cast.layer?.scale??1):scale);
       if(cast.stage) {
         const nearWarning=this.clarity.overlap({x:cast.group.position.x,z:cast.group.position.z},1)===0;
         cast.stage.glow=(cast.owner==='ally'?.15:.34)*(settings.reduceFlash?.5:1)*(nearWarning?.65:1);
@@ -298,7 +304,8 @@ export class ReferenceCasts {
     for (const cast of this.casts) {
       cast.elapsed += dt;
       if (cast.released && cast.elapsed >= cast.duration) { this.remove(cast); continue; }
-      if (!cast.released || cast.placement === 'self') {
+      if(cast.layer)cast.layer.place(cast.group);
+      else if (!cast.released || cast.placement === 'self') {
         const p = world.getEntity(cast.actor)?.pos;
         if (p) cast.group.position.set(p.x,this.ground(p.x,p.z),p.z);
       }
@@ -310,7 +317,7 @@ export class ReferenceCasts {
       if(this.viewCamera) stage.view(this.viewCamera,this.size.x || 1,this.size.y || 1);
       // Keep the original step size. Reconstructing dt from two accumulated clocks can move a
       // floor(rate * dt) emission into the next tick and change every subsequent random draw.
-      if(cast.released && dt>0) this.step(cast,dt * (cast.channel ? 1 : RELEASE_SPEED),this.clock);
+      if(cast.released && dt>0) this.step(cast,dt * (cast.layer?.speed??(cast.channel ? 1 : RELEASE_SPEED)),this.clock);
       else if(!cast.released) this.seek(cast);
     }
   }
