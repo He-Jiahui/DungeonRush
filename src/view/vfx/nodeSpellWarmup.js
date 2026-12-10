@@ -65,14 +65,33 @@ export class NodeSpellWarmup {
         stage.view(camera,256,256);
         stage.start(distance);
         this.pass.setupLights(stage);
+        const compiled=new WeakMap();
         for (const time of [0,.3,1.1]) {
           while (stage.elapsed+1e-6 < time) stage.advance(Math.min(1/60,time-stage.elapsed),stage.elapsed);
           const emitters = stage.lights.lights.map(({light})=>light).filter(light=>light.visible);
           for (const light of emitters) light.visible=false;
-          root.traverse(o=>{
+          const skipped=[];
+          let needsCompile=false;
+          root.traverseVisible(o=>{
             o.frustumCulled=false;
             // The native spell pass tests the world depth and keeps it read-only.
             if(native)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)m.depthWrite=false;
+            if(!o.material || !o.layers.test(camera.layers))return;
+            // A static mesh sharing both geometry and material uses the same vertex layout and program.
+            // Skinned, instanced and morphing meshes retain their object-specific variants.
+            if(!native || Array.isArray(o.material)){needsCompile=true;return;}
+            const identity=o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !o.isBatchedMesh &&
+              !o.morphTargetInfluences && !o.geometry?.isInstancedBufferGeometry ? o.geometry : o;
+            let materials=compiled.get(identity);
+            if(!materials){materials=new WeakMap();compiled.set(identity,materials);}
+            const previous=materials.get(o.material);
+            if(previous?.version===o.material.version && previous.geometry===o.geometry){
+              skipped.push([o,o.layers.mask]);
+              o.layers.mask=0;
+            } else {
+              materials.set(o.material,{version:o.material.version,geometry:o.geometry});
+              needsCompile=true;
+            }
           });
           scene.updateMatrixWorld(true);
           try {
@@ -80,11 +99,14 @@ export class NodeSpellWarmup {
             let ready;
             try {
               if(native)renderer.setRenderTarget(scratch);
-              ready=native && !source.nodeRenderer ? native.compileSource(scene,camera,this.pass.scene) : renderer.compileAsync(scene,camera,this.pass.scene);
+              if(needsCompile)ready=native && !source.nodeRenderer ? native.compileSource(scene,camera,this.pass.scene) : renderer.compileAsync(scene,camera,this.pass.scene);
             } finally {if(native)renderer.setRenderTarget(previous);}
             await ready;
           }
-          finally { for(const light of emitters)light.visible=true; }
+          finally {
+            for(const [o,mask] of skipped)o.layers.mask=mask;
+            for(const light of emitters)light.visible=true;
+          }
           if (!active()) return;
           // Node environment conversion, transmission and material uploads run on draw.
           // Exercise them on the same backend while keeping its live spells out of this pass.

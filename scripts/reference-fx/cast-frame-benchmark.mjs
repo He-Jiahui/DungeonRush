@@ -53,14 +53,19 @@ try {
   const report = await page.evaluate(async ({id,dungeonId})=>{
     const h = window.__viewHarness, view = h.view, layer = view.fx.referenceCasts;
     const prepare = layer.prepareLoadout.bind(layer);
-    layer.prepareLoadout = (_ids,...renderer)=>prepare([id],...renderer);
+    let loadoutMs;
+    layer.prepareLoadout = async (_ids,...renderer)=>{
+      const start=performance.now();
+      try{return await prepare([id],...renderer);}
+      finally{loadoutMs=performance.now()-start;}
+    };
     const options = {dungeonId,classKey:'tank',seed:241,depth:1,quality:'medium',autoplay:false};
     const enter = async () => {
       const start = performance.now();
       h.start(options);
       await view.entryReady();
       await h.sceneryReady();
-      return {ms:performance.now()-start, materialFiles:performance.getEntriesByType('resource')
+      return {ms:performance.now()-start,loadoutMs, materialFiles:performance.getEntriesByType('resource')
         .filter(x=>x.startTime>=start && x.name.includes('/greywolf-materials/')).length};
     };
     const coldEntry = await enter();

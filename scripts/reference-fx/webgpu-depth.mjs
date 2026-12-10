@@ -11,6 +11,7 @@ const code=(await build({stdin:{resolveDir:process.cwd(),contents:`
 import * as T from 'three';
 import {installContent} from './src/content';
 import {ReferenceCasts} from './src/view/vfx/referenceCasts';
+import {axes} from './src/timeline/axis';
 import {loadSourceSpell} from './src/view/vfx/sourceSpellRuntime';
 import {ClarityGovernor} from './src/view/clarity';
 import {defaultSettings} from './src/meta/profile';
@@ -41,7 +42,10 @@ async function pixels(blocked){
 window.check=async(id,family,key,placement)=>{
   layer.reset();
   await layer.prepareLoadout([id],undefined,frame);
-  await loadSourceSpell(family,key);
+  const lib=await loadSourceSpell(family,key);
+  // A muted base effect is absent from the equipped loadout. This catalogue fixture
+  // explicitly injects that effect as a layer, so prepare its matching variant too.
+  if(placement && axes.get(id)?.sourceGain===0)await layer.warmNative(frame,lib,placement==='line'?1.5:0);
   const event={type:'abilityRelease',id:1,castId:17,abilityId:id,pos:{x:0,z:0},aimPoint:{x:0,z:0},yaw:0,feel:'large'};
   layer.handle(event,world,1,settings,0,placement?{source:{family,key,placement},duration:3,speed:1,age:0,scale:1,place:()=>{}}:undefined);
   await new Promise(done=>setTimeout(done,0));
