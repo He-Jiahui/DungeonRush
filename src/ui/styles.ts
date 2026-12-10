@@ -273,6 +273,8 @@ padding:.5em .6em;border-radius:.5em;background:rgba(0,0,0,.3);border:1px solid 
 .dr-eq-ilvl{font-size:.76em;color:var(--muted)}
 .dr-item-glyph{display:grid;place-items:center;width:2.2em;height:2.2em;border-radius:.4em;font-size:1.1em;background:radial-gradient(circle at 40% 30%,color-mix(in srgb,var(--rar,#888) 35%,transparent),rgba(0,0,0,.4));flex:none}
 .dr-item-glyph.big{width:2.8em;height:2.8em;font-size:1.4em}
+.dr-item-art{position:relative;display:grid;place-items:center;width:100%;height:100%}
+.dr-item-art>canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .dr-sheet{display:grid;grid-template-columns:1fr auto;gap:.2em .8em;margin:0;font-size:.88em}
 .dr-sheet dt{color:var(--muted)}
 .dr-sheet dd{margin:0;text-align:right;font-weight:600}

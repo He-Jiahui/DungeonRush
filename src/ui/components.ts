@@ -168,7 +168,16 @@ export function classSwitch(ctx: UiCtx, selected: ClassKey, onPick: (cls: ClassK
   return group;
 }
 
-export function itemGlyph(item:Item){return gearGlyph(item.slot,itemName(item),item.baseId,item.grade,getItemBase(item.baseId)?.role,item.specials?.length??0);}
+export function itemGlyph(item: Item) {
+  const label = itemName(item);
+  const base = iconArt('gear.' + item.baseId, () =>
+    gearGlyph(item.slot, label, item.baseId, item.grade, getItemBase(item.baseId)?.role));
+  if (!item.specials?.length) return base;
+  const stars = glyph({layers:item.specials.map((_, i) => ({
+    mark:'star', color:'#FFF2D3', scale:0.24, x:3 + i*15, y:0,
+  }))}, label, 32);
+  return h('span', {class:'dr-item-art'}, base, stars);
+}
 /** a square inventory cell; the caller wires the click */
 /** whether the class may wear the item (tried on a scratch copy of the profile, so the real one is untouched) */
 export function canEquip(ctx: UiCtx, cls: ClassKey, uid: string): boolean {

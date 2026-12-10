@@ -18,7 +18,7 @@ export async function checkGearInspection(browser, url) {
     const marks=new Map();
     for (let i=0;i<2;i++) {
       const cell=cells.nth(i); await cell.click();
-      await detail.locator('[data-icon="gear.wpn.wardmaul"][data-loaded]').waitFor({state:'visible'});
+      await detail.locator('.dr-item-glyph.big [data-icon="gear.wpn.wardmaul"][data-loaded]').waitFor({state:'visible'});
       const image=c=>c.toDataURL();
       const tile=detail.locator('.dr-item-glyph.big canvas');
       assert.equal(await tile.evaluate(image),await cell.locator('canvas').evaluate(image));
