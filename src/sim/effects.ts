@@ -4,6 +4,7 @@ import type { Affects, EffectCtx, EffectDef, Entity, ResolvedShape, School, Shap
 import { ST_TAUNTED, INTERRUPT_LOCKOUT } from './builtins';
 import { createProjectile, createZone } from './hazards';
 import { resolveShape } from './shapes';
+import { meetsEffectCondition } from '../core/effectConditions';
 import { applyHazardPattern } from '../bosses/hazardPatterns';
 import type { World } from './world';
 
@@ -366,6 +367,13 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       return;
     }
     case 'hazardPattern': return applyHazardPattern(w,caster,eff.pattern);
+    case 'branch': {
+      const subject=eff.subject==='caster'?caster:ctx.target;
+      if(!subject)return;
+      const selected=meetsEffectCondition(eff.condition,subject,caster)?eff.then:eff.otherwise;
+      if(selected?.length)w.applyEffects(caster,selected,ctx);
+      return;
+    }
     case 'chain': {
       const first=ctx.target;
       if(!first || eff.count<=0)return;

@@ -351,6 +351,19 @@ export interface ChainEffect extends EffectBase {
   candidates:'hostiles'|'enemies';
   effects:EffectDef[];
 }
+export type EffectCondition =
+  | { kind:'status'; status:string; byCaster?:boolean }
+  | { kind:'healthBelow'; fraction:number }
+  | { kind:'flag'; flag:'rooted'|'stunned'|'knockbackImmune' }
+  | { kind:'casting' }
+  | { kind:'any'; conditions:EffectCondition[] };
+export interface BranchEffect extends EffectBase {
+  type:'branch';
+  subject:'caster'|'target';
+  condition:EffectCondition;
+  then:EffectDef[];
+  otherwise?:EffectDef[];
+}
 export type HazardPattern =
   | { kind:'mark'; hazard:string; count:number; status:string }
   | { kind:'rain'; impact:string; pool:string; extra:number; extraFromPhase?:number }
@@ -370,7 +383,7 @@ export interface PartyZonesEffect extends EffectBase {
 export type EffectDef =
   | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect;
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect;
 
 /** context an effect list runs in */
 export interface EffectCtx {

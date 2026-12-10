@@ -1,6 +1,6 @@
 import {EMBERLING} from '../emberling';
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
-import {delivers,buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
+import {when,delivers,buff,builder,circle,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
 const mark=status('st.marked'),bleed=status('st.hawk.bleed');
 const cone=(range:number)=>({kind:'cone',range,arcDeg:80} as const);
 const chain=(slug:string,i:number):Partial<AbilityDef>=>({tags:['basic',slug==='ts.chop'?'near':'far',slug==='ts.chop'?'melee':'ranged'],feel:i===3?'large':'small',castTime:.15,recovery:.34,comboWindow:1,comboNext:i<3?`hawk.${slug}${i+1}`:undefined});
@@ -25,14 +25,12 @@ export const customEffects:Record<string,CustomEffectFn>={
  'hawk.command':delivers({effects: [EMBERLING]}, (w,c)=>{if(c.target)w.commandLeash(c.caster,c.target,c);}),
  'hawk.call':delivers({effects: hawkFollowers}, (w,c)=>{if(w.zones.some(z=>z.ownerId===c.caster.id&&z.abilityId==='hawk.follower'))return;w.applyEffects(c.caster,[hawkFollowers[c.caster.specId==='hawkreeve.skyleash'?1:0]],{...c,abilityId:'hawk.follower'});}),
  'hawk.extraRake':(w,c)=>{if(w.hasStatus(c.caster,'st.hawk.mews'))w.applyEffects(c.caster,[damage(w.hasStatus(c.caster,'st.hawk.mewsPower')?50.4:42)],c);},
- 'hawk.drag':delivers({effects:[status('st.hawk.root'),status('st.hawk.slow')]},(w,c)=>{const t=c.target;if(!t)return;w.applyEffects(c.caster,t.knockbackImmune?[status('st.hawk.slow')]:[{type:'displace',mode:'pull',shape:target,distance:6},status('st.hawk.root')],c);}),
  'hawk.firstMark': (w,c) => {
    const nearby = w.enemiesOf(c.caster).filter(e => Math.hypot(e.pos.x-c.caster.pos.x,e.pos.z-c.caster.pos.z)-e.radius <= 10);
    const marked = nearby.find(e => e === c.target) ?? nearby.sort((a,b) => a.id-b.id)[0];
    if (marked) w.applyStatus(marked,'st.marked',{srcId:c.caster.id});
  },
  'hawk.cliff':delivers({effects:[status('st.hawk.stun')]},(w,c)=>{const hits=w.queryShape({kind:'line',pos:c.origin,yaw:c.yaw,length:30,width:3},e=>e.team!==c.caster.team).sort((a,b)=>Math.hypot(a.pos.x-c.origin.x,a.pos.z-c.origin.z)-Math.hypot(b.pos.x-c.origin.x,b.pos.z-c.origin.z));hits.forEach((t,i)=>w.applyEffects(c.caster,[damage(i===0?420:250),status('st.hawk.stun')],{...c,target:t}));}),
- 'hawk.weave':(w,c)=>{const id=w.hasStatus(c.caster,'st.hawk.open')?'st.hawk.close':'st.hawk.open';w.applyStatus(c.caster,id,{srcId:c.caster.id});},
 };
 // Skill catalogue
 const skill = builder('hawk', 'physical', '➶', 'arrow_loose');
@@ -72,11 +70,11 @@ export const skills: AbilityDef[] = [
   skill("ts.ult", "Stoop and Strike", "Dive with the hawk, stun the target and ready both Stride bonuses.",
     ["mobility", "aoe_damage", "crowd_control"], "enemy", 16, 60, 0, [dash(16,'toTarget',false,[damage(200),damage(150,circle(4,'target')) ,status('st.hawk.stun')]),{type:'status',affects:'self',status:'st.hawk.open',duration:8},{type:'status',affects:'self',status:'st.hawk.close',duration:8}], {tags:['ultimate','burst']}),
   skill("ts.weave", "Weave", "Dash through harm and gain a missing Stride bonus. 3 charges.",
-    ["mobility"], "direction", 5, 6, 0, [dash(5,'aim',true),script('hawk.weave')], {...dodge,charges:3}),
+    ["mobility"], "direction", 5, 6, 0, [dash(5,'aim',true),when('caster',{kind:'status',status:'st.hawk.open'},[self('st.hawk.close')],[self('st.hawk.open')])], {...dodge,charges:3}),
   skill("sl.harry", "Harry", "Send the hawk to interrupt and weaken its prey. Restores 10 Keen.",
     ["interrupt", "crowd_control"], "enemy", 24, 10, 10, [interrupt(4),status('st.hawk.harry'),script('hawk.command')]),
   skill("sl.drag", "Drag Home", "Drag and root a foe. An immovable enemy is slowed instead. Costs 15 Keen.",
-    ["crowd_control"], "enemy", 20, 16, -15, [script('hawk.drag')]),
+    ["crowd_control"], "enemy", 20, 16, -15, [when('target',{kind:'flag',flag:'knockbackImmune'},[status('st.hawk.slow')],[{type:'displace',mode:'pull',shape:target,distance:6},status('st.hawk.root')])]),
   skill("sl.circle", "Circle High", "Circle above a clearing and rake and Mark enemies below. Costs 25 Keen.",
     ["aoe_damage"], "ground", 22, 14, -25, [zone(circle(6),'aim',6,.5,[damage(14),mark],{visual:'hawk_circle'})]),
   skill("sl.sight", "Shared Sight", "Improve your critical chance and hasten your hawk’s rakes.",

@@ -6,6 +6,7 @@ import { TUNING } from '../core/tuning';
 import { SIM_DT, type AbilityDef, type EffectDef, type Projectile, type ProjectileEffect, type Shape, type ReplicatedEntity, type Vec2, type WorldView } from '../core/types';
 import { pattern } from '../mechanics/library';
 import { resolveShape } from './shapes';
+import { meetsEffectCondition } from '../core/effectConditions';
 import { immuneToMaterial } from './materialStatuses';
 
 export function assistHalfAngle(edge: number, reach: number): number {
@@ -16,7 +17,7 @@ export function assistHalfAngle(edge: number, reach: number): number {
 type Unit = ReplicatedEntity;
 type ReadWorld<T> = Pick<WorldView, 'lineOfSight' | 'zones' | 'projectiles' | 'getEntity'> & { readonly entities: readonly T[] };
 type Control = (source: Unit, target: Unit) => string | undefined;
-interface Route { effect: 'kick' | 'move' | Control; delay: number; perMetre: number; dash: boolean; shot?: ProjectileEffect; certain: boolean; shape?: Shape }
+interface Route { effect: 'kick' | 'move' | Control; delay: number; perMetre: number; dash: boolean; shot?: ProjectileEffect; certain: boolean; shape?: Shape; eligible?:(caster:Unit,target:Unit)=>boolean }
 const routes = new WeakMap<AbilityDef, Route[]>();
 /** Follow the branch that actually delivers the answer. A kick on a projectile or trap is not instant. */
 function routesOf(def: AbilityDef) {
@@ -52,6 +53,18 @@ function collectRoutes(def: AbilityDef, effects: readonly EffectDef[] = def.effe
         case 'dash': walk(e.onArrive, delay + e.duration, perMetre, true, shot, false); break;
         case 'damage': walk(e.onHit, delay, perMetre, dash, shot, false); break;
         case 'chain': walk(e.effects,delay,perMetre,dash,shot,false); break;
+        case 'branch': {
+          for(const [list,expected] of [[e.then,true],[e.otherwise,false]] as const){
+            const offset=result.length;
+            walk(list,delay,perMetre,dash,shot,false);
+            for(const route of result.slice(offset)){
+              const nested=route.eligible;
+              route.eligible=(caster,target)=>meetsEffectCondition(e.condition,e.subject==='caster'?caster:target,caster)===expected &&
+                (!nested || nested(caster,target));
+            }
+          }
+          break;
+        }
         case 'custom': {
           if (customs.has(e.id)) break;
           customs.add(e.id);
@@ -100,6 +113,7 @@ function obstructed(units: readonly Unit[], origin: Vec2, to: Unit, yaw: number,
 /** The input and its HUD call use the same caster, window, geometry and response ordering. */
 export interface CastChoice<T extends Unit = Unit> { target: T; rank: number; danger: number; next: number; interval: number; arrival: number }
 function responseRank(player: Unit, e: Unit, cast: AbilityDef, route: Route) {
+  if(route.eligible && !route.eligible(player,e))return 0;
   if (route.dash && player.rooted) return 0;
   if (route.effect === 'kick') return kickWindow(e, cast) ? 3 : 0;
   if (e.invulnerable) return 0;

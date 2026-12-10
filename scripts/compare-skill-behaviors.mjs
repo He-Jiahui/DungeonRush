@@ -18,6 +18,11 @@ for(const a of current.allAbilities())if(a.effects.some(e=>e.type==='hazardPatte
 const chainBehaviors=new Map([['heal.refract','healer.prismward'],['heal.split','healer.solarchanter'],
   ['dps.bounce','dps.knifecaster'],['dps.leaping','dps.stormtread'],['gale.skip','galecarver.thunderhead']]);
 for(const [behavior,spec] of chainBehaviors)migrations.set(behavior,spec);
+const conditionalBehaviors=new Map([['mage.shatter','mage.hoarfrost'],['mage.hail','mage.hoarfrost'],
+  ['snare.sidewind','snarewright.windfarer'],['snare.pinion','snarewright.windfarer'],
+  ['heal.lensBonus','healer.solarchanter'],['heal.glint','healer.daymender'],
+  ['hawk.drag','hawkreeve.talonstep'],['hawk.weave','hawkreeve.talonstep']]);
+for(const [behavior,spec] of conditionalBehaviors)migrations.set(behavior,spec);
 function run(m,id,spec,variant,behavior){
   const world=new m.World(m.makeTestLayout(40,40),242);
   const ability=m.getAbility(id);
@@ -26,12 +31,12 @@ function run(m,id,spec,variant,behavior){
       {x:16+(variant?4:1)*i,z:16});
     e.brain=null;return e;
   });
-  const enemy=world.spawnEnemy('mob.ember.thrall',{x:16,z:18},{abilities:[id]});enemy.brain=null;
+  const enemy=world.spawnEnemy('mob.ember.thrall',{x:16,z:18},{abilities:behavior==='snare.pinion'?[id,'mech.006']:[id]});enemy.brain=null;
   if(chainBehaviors.has(behavior)){
     const neighbors=variant===0?[]:variant===1?[[20,18],[24,18],[28,18],[32,18]]:[[13,18],[19,18],[16,23],[16,32]];
     for(const [x,z] of neighbors)world.spawnEnemy('mob.ember.thrall',{x,z}).brain=null;
   }
-  const caster=spec?party[0]:enemy, target=spec?enemy:party[0];
+  const caster=spec?party[0]:enemy, target=behavior==='heal.glint'?party[1]:spec?enemy:party[0];
   caster.specId=variant===2?'':spec;
   if(id.startsWith('boss.'))caster.custom.phase=variant+1;
   if(variant===1)caster.tags.push('mask.secondSkin');
@@ -42,6 +47,20 @@ function run(m,id,spec,variant,behavior){
     if(variant!==2)world.applyStatus(party[1],'st.heal.thread',{srcId:caster.id});
     world.applyStatus(party[2],'st.heal.thread',{srcId:variant===0?caster.id:party[1].id});
     if(variant===1)world.applyStatus(caster,'st.heal.corona',{srcId:caster.id});
+  }
+  if(conditionalBehaviors.has(behavior)){
+    const opts={srcId:caster.id,duration:6};
+    if(behavior==='mage.shatter' && variant===2)world.applyStatus(enemy,'st.mech.net',opts);
+    if((behavior==='mage.shatter'||behavior==='mage.hail') && variant===1)world.applyStatus(enemy,'st.chilled',opts);
+    if(behavior==='snare.sidewind' && variant)world.applyStatus(enemy,'st.snare.toxin',{...opts,stacks:variant});
+    if(behavior==='heal.lensBonus' && variant)world.applyStatus(enemy,'st.heal.lens',{...opts,srcId:variant===1?caster.id:party[1].id});
+    if(behavior==='heal.glint')target.hp=target.stats.maxHp*[.1,.3,.55][variant];
+    if(behavior==='hawk.weave' && variant)world.applyStatus(caster,variant===1?'st.hawk.open':'st.hawk.close',opts);
+    if(behavior==='hawk.drag')enemy.knockbackImmune=variant===1;
+    if(behavior==='snare.pinion' && variant){
+      assert.ok(world.tryUseAbility(enemy,'mech.006'));
+      if(variant===2)for(let i=0;i<122;i++)world.step(m.SIM_DT);
+    }
   }
   world.drainEvents();
   assert.ok(world.tryUseAbility(caster,id,{point:target.pos,yaw:caster.yaw,targetId:target.id}),id+' refused');

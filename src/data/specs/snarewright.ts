@@ -1,5 +1,5 @@
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
-import {delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
+import {when,delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heritageWithFourth,interrupt,line,script,self,specialization,status,target,zone} from './skills';
 const steady='st.snare.steady', toxin='st.snare.toxin', mark=status('st.marked');
 const root=(duration:number)=>status('st.snare.gripped',target,duration);
 const poison=(stacks:number):EffectDef=>({type:'status',status:toxin,stacks});
@@ -28,8 +28,6 @@ export const customEffects:Record<string,CustomEffectFn>={
  'snare.breath':(w,c)=>{const n=w.getStatus(c.caster,steady)?.stacks??0;w.applyEffects(c.caster,[arrow(240,[detonate(140)])],{...c,amountMult:(c.amountMult??1)*(1+.1*n)});},
  'snare.chop':(w,c)=>{const n=c.target?w.getStatus(c.target,toxin)?.stacks??0:0;w.applyEffects(c.caster,[damage(120*(1+.2*n)),detonate(90),dash(4,'back')],c);},
  'snare.rearm':(w,c)=>{const traps=c.caster.abilities.filter(a=>a.def.effects.some(e=>e.type==='zone'&&e.trap));for(const a of traps){a.charges=a.def.charges??1;a.cooldownLeft=0;}if(traps.length){const stop=w.onEvent(ev=>{if(ev.type!=='abilityRelease'||ev.id!==c.caster.id||!traps.some(a=>a.def.id===ev.abilityId))return;stop();w.schedule(.001,()=>{for(const z of w.zones)if(z.ownerId===c.caster.id&&z.abilityId===ev.abilityId)z.delayLeft=0;});});w.schedule(30,stop);}else w.applyStatus(c.caster,'st.snare.snareshot',{srcId:c.caster.id});},
- 'snare.pinion':delivers({effects:[status('st.snare.stun')]},(w,c)=>{const t=c.target;if(t)w.applyEffects(c.caster,[t.action&&t.action.phase!=='recovery'?status('st.snare.stun',target,1):root(2)],c);}),
- 'snare.sidewind':(w,c)=>{const t=c.target;if(!t)return;const toxic=w.hasStatus(t,toxin);w.applyEffects(c.caster,[damage(toxic?91:70),...(toxic?[mark]:[])],c);},
 };
 // Skill catalogue
 const skill = builder('snare', 'physical', '➶', 'arrow_loose');
@@ -77,7 +75,7 @@ export const skills: AbilityDef[] = [
   skill("fs.smoke", "Marking Smoke", "The smoke covers 6 m. Mark enemies inside the smoke, exposing them to the party.",
     ["empower"], "ground", 26, 18, 0, [zone(circle(6),'aim',8,.5,[mark])]),
   skill("fs.pinion", "Pinion", "Root the enemy, or stun it if it is casting. Costs 15 Tension.",
-    ["crowd_control", "single_damage"], "enemy", 28, 12, -15, [damage(70),script('snare.pinion')]),
+    ["crowd_control", "single_damage"], "enemy", 28, 12, -15, [damage(70),when('target',{kind:'casting'},[status('st.snare.stun',target,1)],[root(2)])]),
   skill("wf.adder", "Adder Head", "Apply several layers of Toxin with one arrow. Costs 12 Tension.",
     ["single_damage"], "enemy", 22, 6, -12, [arrow(40,[poison(3)])]),
   skill("wf.thorns", "Thornscatter", "Thorns cover 4 m. Scatter thorns at your feet to slow and poison enemies. Costs 15 Tension.",
@@ -87,7 +85,7 @@ export const skills: AbilityDef[] = [
   skill("wf.dressing", "Field Dressing", "Recover health over time and remove a harmful effect.",
     ["single_heal", "cleanse"], "none", 0, 25, 0, [self('st.snare.dressing'),{type:'cleanse',affects:'self',shape:target,count:1}]),
   skill("wf.sidewind", "Sidewind Volley", "Fan arrows into a cone. Toxic enemies are Marked and take extra damage. Costs 25 Tension.",
-    ["aoe_damage"], "direction", 12, 10, -25, [{type:'projectile',speed:36,range:12,radius:.5,count:3,spreadDeg:28,visual:'arrow',onHit:[script('snare.sidewind')]}]),
+    ["aoe_damage"], "direction", 12, 10, -25, [{type:'projectile',speed:36,range:12,radius:.5,count:3,spreadDeg:28,visual:'arrow',onHit:[when('target',{kind:'status',status:toxin},[damage(91),mark],[damage(70)])]}]),
 ];
 export function specs(cls:ClassDef):SpecDef[]{
  const ids=(p:string,n:string)=>n.split(' ').map(id=>`snare.${p}.${id}`);

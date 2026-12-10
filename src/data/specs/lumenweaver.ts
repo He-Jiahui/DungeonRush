@@ -1,5 +1,5 @@
 import type {AbilityDef,ClassDef,CustomEffectFn,EffectDef,SpecDef} from '../../core/types';
-import {splitHit,delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
+import {when,splitHit,delivers,buff,builder,circle,cleanse,damage,dash,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,line,script,self,shield,specialization,status,target,zone} from './skills';
 const skill=builder('heal','holy','✦','hallow');
 const ignite=status('st.ignited'), mark=status('st.marked');
 export const lumenStatuses=[
@@ -21,7 +21,7 @@ const dartLinks:EffectDef[] = [
 const chain=(prefix:string,names:string[],amounts:number[],sun:boolean)=>names.map((n,i)=>skill(prefix+(i+1),n,'Fire a dart and restore Glow.',sun?['single_damage','aoe_damage']:['single_damage','shield'],'direction',sun?22:20,0,(sun?[3,3,8]:[3,3,6])[i],[{type:'projectile',speed:28,range:sun?22:20,radius:.4,pierce:sun&&i===2?-1:0,visual:'bolt',onHit:[damage(amounts[i]),...dartLinks,...(i===2?[sun?ignite:script('heal.settingShield')]:[])]}],{tags:['basic','ranged'],castTime:.14,comboNext:i<2?'heal.'+prefix+(i+2):undefined,comboWindow:.9}));
 export const lumenSkills:AbilityDef[]=[
  ...chain('sl.dart',['Sun Dart','Noon Dart','Flare Lance'],[24,26,46],true),...chain('pw.dart',['Facet Dart','Second Facet','Setting Dart'],[15,17,30],false),
- skill('sl.zenith','Zenith Lance','Pierce a line and detonate primers.',['aoe_damage'],'direction',24,6,-30,[damage(160,line(24,2),[detonate(120,12),script('heal.lensBonus')])],{castTime:.7}),
+ skill('sl.zenith','Zenith Lance','Pierce a line and detonate primers.',['aoe_damage'],'direction',24,6,-30,[damage(160,line(24,2),[detonate(120,12),when('target',{kind:'status',status:'st.heal.lens',byCaster:true},[damage(16)])])],{castTime:.7}),
  skill('sl.ult','High Noon','A sunbeam follows the target, striking nearby enemies and mending nearby allies.',['aoe_damage'],'enemy',22,60,0,[],{channel:{duration:3,interval:.25},channelEffects:[damage(36,circle(3,'target')),heal(15,circle(3,'target'))],tags:['ultimate','ranged']}),
  skill('sl.flare','Flarestep','Blink forward and weaken enemies at the departure point.',['mobility'],'direction',7,6,0,[status('st.heal.dazzle',circle(3)),dash(7,'aim',true)],dodge),
  skill('pw.refract','Refract','A ray splits across enemies, interrupting and marking them.',['interrupt','aoe_damage'],'enemy',20,9,10,[splitHit(3,6,[damage(45),interrupt(3),mark])]),
@@ -29,7 +29,7 @@ export const lumenSkills:AbilityDef[]=[
  skill('pw.shell','Prism Shell','Shield yourself and heal when the shield ends.',['shield'],'none',0,8,0,[{type:'shield',affects:'self',shape:target,amount:{power:1.4},duration:3,onEnd:[heal(60)]}],dodge),
  skill('dm.thread','Lightthread','Weave a healing thread to an ally. Your darts mend them while linked.',['single_heal'],'ally',22,8,-15,[status('st.heal.thread'),script('heal.threadPulse')]),
  skill('dm.bloom','Daybloom','Plant a seed that bursts into healing light.',['group_heal'],'ground',20,12,-20,[zone(circle(5),'aim',0,1,[heal(110)],{delay:1.5})]),
- skill('dm.glint','Second Glint','Heal an ally. The heal doubles on a severely wounded target.',['single_heal'],'ally',22,14,0,[script('heal.glint')]),
+ skill('dm.glint','Second Glint','Heal an ally. The heal doubles on a severely wounded target.',['single_heal'],'ally',22,14,0,[when('target',{kind:'healthBelow',fraction:.3},[heal(180)],[heal(90)])]),
  skill('dm.clear','Clear Light','Cleanse and heal every nearby ally.',['cleanse','group_heal'],'none',12,16,-20,[cleanse(1,circle(12)),heal(40,circle(12))],{recovery:0.23}),
  skill('dm.lamp','Hanging Lamp','Hang a lamp that periodically heals the most wounded ally nearby.',['summon','single_heal'],'ground',20,24,-25,[zone(circle(12),'aim',12,2,[script('heal.lamp')],{visual:'heal_circle'})]),
  skill('sl.brand','Solar Brand','Brand the target with burning light and Ignite it.',['single_damage'],'enemy',22,8,-15,[damage(50),status('st.heal.brand'),ignite]),
@@ -47,10 +47,8 @@ const lowest=(w:Parameters<CustomEffectFn>[0],point:{x:number;z:number},range:nu
 export const lumenEffects:Record<string,CustomEffectFn>={
  'heal.settingShield':(w,c)=>{const ally=lowest(w,c.caster.pos,15);if(ally)w.applyEffects(c.caster,[c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='healer.prismward.set'?shield(60,7):shield(40,5)],{...c,target:ally});},
  'heal.lamp':(w,c)=>{const ally=lowest(w,c.origin,12);if(ally)w.applyEffects(c.caster,[heal(45)],{...c,target:ally});},
- 'heal.glint':(w,c)=>{if(c.target)w.applyEffects(c.caster,[heal(c.target.hp<c.target.stats.maxHp*.3?180:90)],c);},
  'heal.facet':(w,c)=>{if(!c.target)return;const h=c.caster.stats.power*1.5*c.caster.stats.healPower;const excess=h-(c.target.stats.maxHp-c.target.hp);w.heal(c.caster.id,c.target,c.caster.stats.power*1.5,{abilityId:c.abilityId});if(excess>0)w.addShield(c.target,Math.min(excess,c.caster.stats.power*.8),6,c.caster.id);},
  'heal.threadPulse':delivers({pulses: {kind: 'heal', count: 8, interval: 1}}, (w,c)=>{const ally=c.target;if(!ally)return;for(let i=1;i<=8;i++)w.schedule(i,()=>{if(c.caster.alive&&ally.alive&&w.getStatus(ally,'st.heal.thread')?.srcId===c.caster.id&&Math.hypot(ally.pos.x-c.caster.pos.x,ally.pos.z-c.caster.pos.z)<=22)w.applyEffects(c.caster,[heal(25)],{...c,target:ally});});}),
- 'heal.lensBonus':(w,c)=>{if(c.target && w.getStatus(c.target,'st.heal.lens')?.srcId===c.caster.id)w.applyEffects(c.caster,[damage(16)],c);},
 };
 export function lumenSpecs(c:ClassDef):SpecDef[]{const pool=(slug:string)=>lumenSkills.filter(a=>a.id.startsWith('heal.'+slug+'.')).slice(-5).map(a=>a.id);return [heritageWithFourth(c,pool('dm'),'heal.dm.clear'),
  specialization(c,1,'sunlancer','Sunlancer','Brand foes and pierce them with a charged lance.','dps',{maxHp:820,armor:.06,poise:90,moveSpeed:5.8,healPower:1,resourceRegen:5},{basic:'heal.sl.dart1',heavy:'heal.sl.zenith',ult:'heal.sl.ult',dodge:'heal.sl.flare'},pool('sl'),['heal.sl.brand','heal.sl.split','heal.sl.glare','heal.sl.glass']),

@@ -1,7 +1,9 @@
-import type {AbilityDef, ClassDef, CustomEffectFn, EffectDef, HudRoleTag, School, Shape, SpecDef, StatusDef, Stats} from '../../core/types';
+import type {AbilityDef, BranchEffect, ClassDef, CustomEffectFn, EffectCondition, EffectDef, HudRoleTag, School, Shape, SpecDef, StatusDef, Stats} from '../../core/types';
 import {heritageSpec} from '../../core/specs';
 
 export const target:Shape = {kind:'target'};
+export const when=(subject:BranchEffect['subject'],condition:EffectCondition,then:EffectDef[],otherwise?:EffectDef[]):BranchEffect=>
+  ({type:'branch',subject,condition,then,otherwise});
 export const bounceHits=(count:number,range:number,effects:EffectDef[],candidates:'hostiles'|'enemies'='hostiles'):EffectDef=>
   ({type:'chain',anchor:'previous',includeFirst:false,count,range,candidates,effects});
 export const splitHit=(count:number,range:number,effects:EffectDef[]):EffectDef=>
