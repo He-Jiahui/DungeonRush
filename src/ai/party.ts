@@ -752,6 +752,12 @@ function fighterCombat(bb: PartyBB): Status {
   if (!target) return FAILURE;
   face(self, target.pos);
   self.custom.aiState = 'fighting';
+  if (kit.ranged && target.tier === 'boss' && !bb.world.lineOfSight(self.pos,target.pos)) {
+    // Do not chain aimed casts into an obstructing wall. Closing gradually also
+    // works on a winding staircase; normal ranged spacing resumes once the shot is clear.
+    moveTo(bb,target.pos,.8);
+    return RUNNING;
+  }
   if (!planGuard(bb) && !tryInterrupt(bb) && !bindThreat(bb) && !tryDefensive(bb)) {
     const acted = (bb.role === 'tank' && tryTaunt(bb, target)) || tryEscape(bb) || trySpecUtility(bb,target) || tryUltimate(bb, target) || tryRotation(bb, target, true);
     if (!acted) basicAttack(bb, target);
@@ -783,7 +789,12 @@ function fighterCombat(bb: PartyBB): Status {
       face(self, target.pos);
       return RUNNING;
     }
-    if (d > kit.fightRange * 0.85 || !bb.world.lineOfSight(self.pos, target.pos)) moveTo(bb, target.pos, kit.fightRange * 0.7);
+    if (!bb.world.lineOfSight(self.pos, target.pos)) {
+      // Reach the next side of the obstruction. A normal ranged stopping distance
+      // can leave the archer motionless behind a column, even with a valid path.
+      moveTo(bb,target.pos,.8);
+    }
+    else if (d > kit.fightRange * 0.85) moveTo(bb, target.pos, kit.fightRange * 0.7);
     else if (d < 6) moveTo(bb, awayFrom(bb, target.pos, 8), 0.5);
     else setMove(self, 0, 0);
   } else {
