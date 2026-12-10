@@ -1,3 +1,4 @@
+import { routeEnemy } from '../../src/run/keystones';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installAll } from '../ai/harness';
@@ -11,7 +12,10 @@ test('all authored surfaces have shader codes and only the five existing ghosts 
   for (const key of SURFACE_SKINS) assert.ok(Number.isInteger(SKIN[key]));
   for (const key of SURFACE_OVERLAYS) assert.ok(OVERLAY[key] > 0);
   for (const key of SURFACE_RIMS) assert.ok(Number.isInteger(RIM[key]));
-  assert.equal(allEnemies().filter((d) => d.visual.surface).length, 5);
+  const skinned = allEnemies().filter(d=>d.visual.surface);
+  const bodies = new Set(skinned.map(d=>routeEnemy(d.id)??d.id));
+  assert.equal(bodies.size,5);
+  for(const d of skinned) assert.deepEqual(d.visual.surface,getEnemy(routeEnemy(d.id)??d.id).visual.surface);
   assert.equal(getEnemy('mob.tide.wisp').visual.surface?.skin, 'ghost_water');
   for (const d of allStatuses()) if (d.surface) assert.ok(OVERLAY[d.surface]);
 });

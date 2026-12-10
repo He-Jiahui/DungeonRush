@@ -234,3 +234,20 @@ test('a lawful Band 2 Hailwright actually draws the locked Heavy Peal from its G
   for(let i=0;i<360&&e.action?.abilityId!=='mech.007';i++)w.step(SIM_DT);
   assert.equal(e.action?.abilityId,'mech.007');assert.deepEqual(e.action?.warnedIds,[p.id]);assert.equal(w.interrupt(e,{byId:p.id}),false);
 });
+
+test('deep source orders mark one seat and the elite spends only an uncleansed mark', () => {
+  const route=keystones['gw.outpost'], focus='e.src.outpost.designation', pulse='e.src.outpost.reckoning', mark='st.src.outpost.exposed';
+  for(const answer of ['ignore','cleanse','interrupt'] as const){
+    const w=arena(), p=member(w,pos(15,15),'dps'), tank=member(w,pos(16,15));
+    const captain=spawn(w,route.lead,pos(15,18),[focus]), elite=spawn(w,route.elite,pos(16,18),[pulse]);
+    cast(w,captain,focus,p); step(w,2);
+    assert.ok(w.hasStatus(p,mark)); assert.ok(!w.hasStatus(tank,mark));
+    if(answer==='cleanse')w.applyEffects(tank,[{type:'cleanse',shape:{kind:'target'},count:1}],{target:p});
+    cast(w,elite,pulse); const warned=elite.action!.warnedIds; assert.deepEqual(new Set(warned),new Set([p.id,tank.id]));
+    if(answer==='interrupt')assert.ok(w.interrupt(elite,{byId:tank.id}));
+    w.drainEvents();step(w,2.5);
+    const hits=w.drainEvents().filter(e=>e.type==='damage' && e.srcId===elite.id && e.abilityId===pulse);
+    assert.equal(hits.length,answer==='ignore'?3:answer==='cleanse'?2:0);
+    assert.equal(w.hasStatus(p,mark),answer==='interrupt');
+  }
+});

@@ -588,8 +588,42 @@ const rosters: Record<string, [color: number, build: Build]> = {
   }],
 };
 
+// In deeper keystones a captain exposes one seat. An elite from the same crew can cash in
+// that exposure on a completed pulse. Killing the captain, cleansing or stopping the elite all help.
+const commands: Record<string,[School,Text,Text]> = {
+  'gw.courtyard':['physical',['Duel Challenge','点将令'],['Shield Cadence','盾阵擂鼓']],
+  'gw.outpost':['fire',['Paint the Target','烽火照准'],['Powder Requisition','火药殉爆']],
+  'gw.sunken_bell_mine':['physical',['Sound the Seam','探脉回音'],['Blast Shift','矿脉起爆']],
+  'gw.huangquan_ferry':['frost',['Collect the Fare','索取渡资'],['Break the Mooring','断缆寒潮']],
+  'gw.yanluo_hall':['shadow',['Name the Accused','勾名'],['Read the Sentence','宣读刑律']],
+  'scene.stonehenge-solstice':['holy',['Trace the Shadow','循影'],['Turn the Lintel','转动楣石']],
+  'scene.lanterntown':['fire',['Oil the Wick','浸油'],['Street Ignition','长街连燃']],
+  'scene.golden-line':['storm',['Issue a Brake Order','制动号令'],['Rail Discharge','钢轨放电']],
+  'scene.unsung-vale':['arcane',['Find the Soloist','选定领唱'],['Break the Chorus','破音']],
+  'scene.night-watch':['shadow',['Mark the Quarry','标定猎物'],['Nightfall Horn','入夜猎号']],
+  'scene.rune-court':['arcane',['Draw the Anchor','绘制符锚'],['Unbind the Court','术庭解缚']],
+  'scene.bending-yard':['nature',['Find the Fault','寻觅断层'],['Shift the Bedrock','撬动地基']],
+  'scene.ritual-circle':['fire',['Name the Offering','选祭'],['Collect the Offering','收祭']],
+};
+export const deepSourceSkills=new Map<string,string>();
+function buildCommand(dungeon:string,color:number){
+  const [school,focus,pulse]=commands[dungeon], roster=keystones[dungeon];
+  const mark=condition({id:stid(dungeon,'exposed'),name:focus[0],kind:'debuff',duration:7,dispellable:true,vfx:'mark',
+    description:'Bleeds until cleansed. The elite can consume the mark for an extra hit.',dot:{interval:1,amount:{power:.65},school}},
+    [focus[1],'持续失血，可驱散。精英可消耗此标记，追加一次伤害。']);
+  deepSourceSkills.set(roster.lead,skill(sid(dungeon,'designation'),focus,
+    ['Marks one ally of the tank. Interrupt or cleanse before the elite answers.','点名坦克身旁的一名队员。在精英出手前打断或驱散。'],school,{
+      targeting:'enemy',range:22,cooldown:9,castTime:1.85,recovery:.5,telegraph:'none',interruptible:true,tags:['ranged','designation'],
+      effects:[hit(target,2.7,school,{unavoidable:'marked',onHit:[{type:'status',status:mark,shape:target}]})],
+      vfx:look(school,color,{cast:'charge_glow',release:'beam',anim:'cast_fwd'})}));
+  deepSourceSkills.set(roster.elite,skill(sid(dungeon,'reckoning'),pulse,
+    ['Interrupt the pulse or shield the party. A marked member takes a second hit.','打断震击或为全队开盾。被标记的队员将额外承受一次重击。'],school,{
+      targeting:'none',range:24,cooldown:13,castTime:2.25,recovery:.8,telegraph:'none',interruptible:true,tags:['ranged','aoe'],
+      effects:[hit(target,1.65,school,{unavoidable:'party',onHit:[{type:'withStacks',status:mark,minimum:1,consume:'before',effects:[hit(target,1.8,school)]}]})],
+      vfx:look(school,color,{cast:'charge_glow',release:'nova',anim:'cast_up'})}));
+}
 // Build the catalog before the i18n manifest is read. Registry writes occur only at game boot.
-for (const [dungeon, [color, build]] of Object.entries(rosters)) build(dungeon, color);
+for (const [dungeon, [color, build]] of Object.entries(rosters)) {build(dungeon, color);buildCommand(dungeon,color);}
 
 /** Registers the thirteen source rosters. Their scene bodies must already be registered. */
 export function registerSourceRoster(): void {

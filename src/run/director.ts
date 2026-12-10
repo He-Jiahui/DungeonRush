@@ -1,3 +1,4 @@
+import { deepSourceSkills } from '../ai/sourceRoster';
 import { keystonePressure } from '../mechanics/encounterTempo';
 import { isSourceDungeon } from './keystones';
 import {authoredPack,authoredWaves} from './encounterSites';
@@ -463,7 +464,10 @@ class RunDirector implements IRunDirector {
 
   private compose(ids:string[],room:RoomCtl,table:SpawnTable,spec:Partial<PackSpec>,site:string,budget:number,recipe?:number,exact?:string[]):Body[] {
     // Source packs have dedicated support, escort and elite actions at every depth.
-    if (isSourceDungeon(this.bp.info.id)) return ids.map(id => ({id,opts:{}}));
+    if (isSourceDungeon(this.bp.info.id)) return ids.map(id => {
+      const command=this.state.options.depth>=6 ? deepSourceSkills.get(id) : undefined;
+      return {id,opts:command ? {abilities:[command],hpMult:1.4} : {}};
+    });
     const options=this.state.options, fraction=room.index/Math.max(1,this.bp.rooms.length-1),band=bandOf(options.depth);
     const bodies=composeEncounter(ids,{dungeon:this.bp.info.id,site,seed:this.world.seed,table,budget,
       required:exact??[...(spec.elite?[ids[0]]:[]),...(spec.lead?[spec.lead]:[])],fixed:!!(exact||spec.ambush||spec.posts),

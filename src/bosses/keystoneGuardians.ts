@@ -23,7 +23,8 @@ export const guardianChinese:Record<string,string> = {};
 function action(id:string, name:readonly [string,string], move:keyof typeof counters, signature:boolean):AbilityDef {
   const a=roadAttack(id,name[0],move,signature?1.55:1.05,true);
   a.description=counters[move][0];
-  a.castTime=signature?2.3:1.2;
+  a.castTime=signature?2.5:1.2;
+  if(signature)a.interruptible=true;
   a.cooldown=signature?14:5;
   if(signature) a.tags=[...(a.tags??[]),'signature'];
   guardianChinese[`ability:${id}.name`]=name[1];

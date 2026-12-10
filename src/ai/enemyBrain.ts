@@ -803,7 +803,7 @@ export class EnemyBrain implements Brain {
     if(this.bb.target && self.inCombat && !self.action && !draggedOff(this.bb) && world.time>=this.bb.nextAttackAt){
       const added=(self.custom.overlayAbilities as string[]|undefined)??[];
       for(const id of added){const st=ready(this.bb,id);if(!st)continue;let target=this.bb.target;
-        const picksMark = id === AIM || id === WEAK_LINK;
+        const picksMark = id === AIM || id === WEAK_LINK || st.tags?.includes('designation');
         if(picksMark){const marked=markedMember(world,self,st.range,id===WEAK_LINK,this.bb.lastMarked);if(!marked)continue;target=marked;}
         if(st.targeting==='ally'){target=world.alliesOf(self).filter(e=>vdist(self.pos,e.pos)<=st.range).sort((a,b)=>hpPct(a)-hpPct(b))[0]??self;if(st.pattern==='MP-050'&&hpPct(target)>.85)continue;}
         if(id==='mw.call'){const other=world.hostiles().filter(h=>!h.inCombat&&h.packId!==self.packId&&vdist(h.pos,self.pos)<=30).sort((a,b)=>vdist(a.pos,self.pos)-vdist(b.pos,self.pos))[0];if(other)self.custom.callTarget=other.id;}
