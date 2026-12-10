@@ -224,7 +224,7 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
       if (ev.absorbed > 0) out.push(play('hit.absorb', pos, ev.amount > 0 ? .46 : toPlayer ? .9 : .7));
       if (ev.amount <= 0) return;
       const allyHush = !fromPlayer && ctx.entity(ev.srcId)?.team === 'party' ? (ctx.hush ? 0.501 : 0.78) : 1;
-      const tierGain = ev.feel === 'none' ? 0.7 : 1;
+      const tierGain = ev.primary===false && !ev.dot ? .68 : ev.feel === 'none' ? 0.7 : 1;
       if (toPlayer) {
         const heavy = ev.feel === 'large' || ev.crit;
         out.push(

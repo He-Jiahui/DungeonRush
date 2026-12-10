@@ -8,6 +8,7 @@ import { resolveSkillTimeline } from './vfx/skillTimeline';
 
 /** everything the view needs to present one ability, derived once from its def (with safe fallbacks) */
 export interface AbilityLook {
+  motion?:AbilityDef['motion'];
   timeline:ReturnType<typeof resolveSkillTimeline>;
   id: string;
   clip: string;
@@ -108,6 +109,7 @@ export function deriveLook(id: string, def: AbilityDef | null): AbilityLook {
   return {
     id,
     timeline:resolveSkillTimeline(def),
+    motion:def.motion,
     clip: clip ?? 'swing_r',
     clipExplicit,
     release,

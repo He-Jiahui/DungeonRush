@@ -239,20 +239,20 @@ export class ActorView {
   onRelease(look: AbilityLook): void {
     if (look.dash && look.release === 'none') return;
     this.swingClip = this.clipFor(look);
-    this.motion?.onRelease(this.swingClip,this.weapon);
+    this.motion?.onRelease(this.swingClip,this.weapon,look.motion);
     this.beastMotion?.release();
     this.swingT = 0;
     if (this.swingClip.contactOnRelease) this.ch.set(poseArray(this.swingClip.S));
     this.alt ^= 1;
   }
 
-  onHit(src: Vec2 | null, heavy: boolean, resist: boolean): void {
+  onHit(src: Vec2 | null, heavy: boolean, resist: boolean, incomingYaw?:number): void {
     this.flash = 1;
     const k = (heavy ? 1 : 0.65) * (resist ? 0.35 : 1);
     this.flinch = Math.max(this.flinch, k);
-    if (src) {
-      let dx = this.x - src.x;
-      let dz = this.z - src.z;
+    if (src || incomingYaw!==undefined) {
+      let dx = incomingYaw!==undefined ? Math.sin(incomingYaw) : this.x - src!.x;
+      let dz = incomingYaw!==undefined ? Math.cos(incomingYaw) : this.z - src!.z;
       const d = Math.hypot(dx, dz);
       if (d > 1e-4) {
         dx /= d;
@@ -261,11 +261,13 @@ export class ActorView {
         const s = Math.sin(this.yaw);
         this.flinchX = dx * c - dz * s;
         this.flinchZ = dx * s + dz * c;
+        this.motion?.onHit(this.flinchX,this.flinchZ,k);
         return;
       }
     }
     this.flinchX = 0;
     this.flinchZ = -1;
+    this.motion?.onHit(0,-1,k);
   }
 
   private nativeFocus?: (out:THREE.Vector3)=>THREE.Vector3|null;

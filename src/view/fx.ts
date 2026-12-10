@@ -466,6 +466,7 @@ export class FxSystem {
             src ? src.pos : null,
             heavy,
             !!target && (target.knockbackImmune || target.tier === 'boss' || target.tier === 'miniboss'),
+            ev.incomingYaw,
           );
         } else if (tv && ev.amount > 0 && ev.dot) {
           tv.flash = Math.max(tv.flash, 0.35);
@@ -653,6 +654,7 @@ export class FxSystem {
           A.burst(x,y,z,C1.setHex(look.color).multiplyScalar(pulseGain),8,1.6,MOTE,{up:1.5,radius:.55});
           break;
         }
+        this.d.actors.get(ev.id)?.motion?.onPulse(ev.abilityId);
         const p = this.chest(ev.id,ev.pos,V1);
         this.nativeTimeline.pulse(p.x,p.y,p.z,look.color,pulseGain);
         this.contacts.spawn('pulse',p.x,p.y,p.z,2.95,.36,pulseGain,2);
