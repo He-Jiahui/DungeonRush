@@ -445,7 +445,14 @@ export function bakedMaterial(params: THREE.MeshStandardMaterialParameters, wet 
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 aBake;\nvarying vec3 vBake;\nvarying vec3 vWetP;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBake = aBake;\nvWetP = vec3((modelMatrix * vec4(transformed, 1.0)).xz, normal.y);');
+    // A standard stone BRDF contributes no direct light behind its surface normal.
+    // Reject those lights before the shadow filters and the specular BRDF run.
+    const directLights = THREE.ShaderChunk.lights_fragment_begin
+      .replace(/(get(?:Point|Spot|Directional)LightInfo\([^;]+;)/g,
+        '$1\n directLight.visible = directLight.visible && dot(geometryNormal, directLight.direction) > 0.0;')
+      .replaceAll('RE_Direct( directLight,', 'if (directLight.visible) RE_Direct( directLight,');
     shader.fragmentShader = shader.fragmentShader
+      .replace('#include <lights_fragment_begin>', directLights)
       .replace('#include <common>', `#include <common>
 varying vec3 vBake;
 varying vec3 vWetP;
