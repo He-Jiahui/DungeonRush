@@ -26,7 +26,7 @@ export async function capture({side,family,key,id,placement,seconds,framesPerSec
   const node=reference && family.startsWith('shots');
   const Renderer=node?(await import('/lib/build/three.webgpu.js')).WebGPURenderer:T.WebGLRenderer;
   const gl=new Renderer({preserveDrawingBuffer:true,antialias:false,...(node?{forceWebGL:true}:{})});
-  if(node)await gl.init();
+  if(node){await gl.init();gl._animation.stop();}
   gl.setSize(width,height,false);gl.outputColorSpace=T.LinearSRGBColorSpace;gl.setClearColor(0);
   const target=node?new T.RenderTarget(width,height,{type:T.UnsignedByteType}):new T.WebGLRenderTarget(width,height);
   const scene=new T.Scene();const root=new T.Group();scene.add(root);
@@ -106,7 +106,12 @@ export async function capture({side,family,key,id,placement,seconds,framesPerSec
     setCamera(.55+Math.min(1,t/seconds)*Math.PI*1.6);
     while(t<to-1e-6){const delta=Math.min(dt,to-t);t+=delta;simulationTime=t;tick(t,delta);}
     gl.setRenderTarget(target);gl.clear();
-    if(node)manager.preRender?.(gl,cam,cam);
+    if(node){
+      // Drive the original renderer's normal animation-frame update explicitly while seeking.
+      gl._nodes.nodeFrame.update();
+      gl.info.frame=gl._nodes.nodeFrame.frameId;
+      manager.preRender?.(gl,cam,cam);
+    }
     gl.render(scene,cam);
     if(node) rgba.set(await gl.readRenderTargetPixelsAsync(target,0,0,width,height));
     else gl.readRenderTargetPixels(target,0,0,width,height,rgba);

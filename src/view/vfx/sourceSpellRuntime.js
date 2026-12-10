@@ -154,12 +154,6 @@ export class SourceNodePass {
   constructor(nodes=true) {
     this.nodes = nodes;
     this.scene = new THREE.Scene();
-    this.lights = new SourceLights(this.scene);
-    if(nodes) {
-      this.scene.add(new THREE.HemisphereLight(0xefefff,0x635978,1.4));
-      const sun = new THREE.DirectionalLight(0xffeacf,2);
-      sun.position.set(7,12,5); this.scene.add(sun);
-    }
     this.viewport = new THREE.Vector4();
     this.scissor = new THREE.Vector4();
     this.camera = new THREE.PerspectiveCamera();
@@ -187,11 +181,22 @@ export class SourceNodePass {
     renderer.toneMapping = THREE.NoToneMapping;
     this.initializing = Promise.resolve(renderer.init?.()).then(() => {
       if (this.disposed) { renderer.dispose(); return; }
+      if (this.nodes) renderer._animation.stop();
       this.renderer = renderer;
     }).catch(error => { this.error = error; console.error('Source spell node renderer',error); });
   }
   render(host, camera, stages) {
     if (!stages.length || this.error) return;
+    if(!this.lights) {
+      const stage=stages[0],engine=stage.source.engine;
+      // r185's node library registers light classes by constructor identity.
+      if(this.nodes){
+        this.scene.add(new engine.HemisphereLight(0xefefff,0x635978,1.4));
+        const sun=new engine.DirectionalLight(0xffeacf,2);
+        sun.position.set(7,12,5);this.scene.add(sun);
+      }
+      this.lights=new SourceLights(this.scene,stage.lights.lights[0].light.constructor);
+    }
     this.init(host,this.nodes ? stages[0].source.nodeRenderer : stages[0].source.engine.WebGLRenderer);
     const renderer = this.renderer;
     if (!renderer) return;
@@ -200,6 +205,7 @@ export class SourceNodePass {
     const viewport = host.getViewport(this.viewport), scissor = host.getScissor(this.scissor);
     const scissorsOn = host.getScissorTest();
     const bounds = gl.getParameter(gl.VIEWPORT);
+    const clear=gl.getParameter(gl.COLOR_CLEAR_VALUE);
     this.framebuffer = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
     try {
       // Both renderers cache WebGL state. Reset the host and renew the r185 backend state at the boundary.
@@ -211,6 +217,9 @@ export class SourceNodePass {
       } else renderer.resetState();
       if (renderer.domElement.width !== bounds[2] || renderer.domElement.height !== bounds[3])
         renderer.setSize(bounds[2],bounds[3],false);
+      // resetState clears the context's alpha to zero. The transmission prepass reads its
+      // own background alpha, so put the source clear colour back before it renders glass.
+      gl.clearColor(0,0,0,1);
       this.lights.collect(stages,camera);
       const slots=this.lights.slots;
       this.worldLights??=slots.map(()=>new THREE.Vector3());
@@ -223,6 +232,15 @@ export class SourceNodePass {
         stage.root.matrix.identity();stage.root.matrixWorldNeedsUpdate=true;
         slots.forEach((slot,i)=>slot.position.copy(this.worldLights[i]).applyMatrix4(stage.inverse));
         stage.camera.layers.enable(1);
+        if(this.nodes){
+          // The host drives this subpass. Update FRAME-frequency lighting for the instant
+          // and coordinate system being drawn, including after a LAN replay seek.
+          const frame=renderer._nodes.nodeFrame;
+          frame.update();
+          frame.time=stage.source.lib.frame.uTime.value;
+          frame.deltaTime=stage.source.lib.frame.uDelta.value;
+          renderer.info.frame=frame.frameId;
+        }
         stage.manager.preRender?.(renderer,stage.camera,stage.camera);
         renderer.render(this.scene,stage.camera);
         stage.root.visible=false;
@@ -237,7 +255,8 @@ export class SourceNodePass {
       host.resetState();
       host.setRenderTarget(previous,face,level);
       host.setViewport(viewport); host.setScissor(scissor); host.setScissorTest(scissorsOn);
+      gl.clearColor(clear[0],clear[1],clear[2],clear[3]);
     }
   }
-  dispose() { this.disposed = true; this.lights.dispose(); this.renderer?.dispose(); }
+  dispose() { this.disposed = true; this.lights?.dispose(); this.renderer?.dispose(); }
 }

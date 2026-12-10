@@ -3,8 +3,8 @@ import { PointLight, Vector3 } from 'three';
 // Every source family has one six-light pool in its original scene. DungeonRush
 // simulates casts in local coordinates, then draws their roots in one shared scene.
 export class SourceLights {
-  constructor(scene) {
-    this.slots = Array.from({length:6}, () => new PointLight(0xffffff,0));
+  constructor(scene, Light=PointLight) {
+    this.slots = Array.from({length:6}, () => new Light(0xffffff,0));
     scene.add(...this.slots);
     this.position = new Vector3();
     this.contributors = [];

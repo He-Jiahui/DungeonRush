@@ -82,6 +82,7 @@ try {
       const metrics=JSON.parse(report.stdout);
       await writeFile(join(dir,'comparison.json'),JSON.stringify({...args,measurements,...metrics},null,2));
       console.log(id,metrics);
+      if(!metrics.withinRepeatability) failures.push({id,error:'Frame difference exceeds original replay variation',mae:metrics.mae});
     }catch(e){const error=[String(e),...errors].join('\n');failures.push({id,error});console.error(id,error.slice(0,1600));}
   }
   const rows=[];
