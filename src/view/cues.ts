@@ -169,6 +169,7 @@ export function detonates(def: AbilityDef, primers: readonly string[], overcharg
             return overchargedPost && primers.includes('shock');
         }
       }
+      if(e.type==='detonateZone')return walk([overchargedPost?e.burst:e.fallback]);
       if (e.type === 'detonate') return !e.primers || e.primers.some((p) => primers.includes(p));
       if(e.type==='branch')return walk(e.then)||walk(e.otherwise);
       if(e.type==='withStacks')return walk(e.effects)||walk(e.otherwise);
@@ -234,6 +235,7 @@ export function detonationReady(
   if ((def.cost ?? 0) > p.resource + 1e-9) return false;
   const distance = Math.hypot(p.pos.x - target.pos.x, p.pos.z - target.pos.z);
   if (distance - target.radius > def.range + 1e-6) return false;
-  const post = a.def.id === 'gale.th.overcharge' ? overchargePost(world.zones, p.id, target.pos) : undefined;
-  return detonates(def, primers, !!post && Math.hypot(post.shape.pos.x - target.pos.x, post.shape.pos.z - target.pos.z) <= overchargeRadius(post) + target.radius);
+  const consume=def.effects.find(e=>e.type==='detonateZone');
+  const post=consume || a.def.id==='gale.th.overcharge'?overchargePost(world.zones,p.id,target.pos,consume?.abilities):undefined;
+  return detonates(def, primers, !!post && Math.hypot(post.shape.pos.x - target.pos.x, post.shape.pos.z - target.pos.z) <= overchargeRadius(post,consume?.burst.shape.radius)*(1+(p.stats.reach??0)) + target.radius);
 }

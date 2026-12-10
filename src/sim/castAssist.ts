@@ -55,6 +55,8 @@ function collectRoutes(def: AbilityDef, effects: readonly EffectDef[] = def.effe
         case 'damageResponse': walk(e.effects,delay,perMetre,dash,shot,certain);break;
         case 'chain': walk(e.effects,delay,perMetre,dash,shot,false); break;
         case 'selectEnemies': walk(e.effects,delay,perMetre,dash,shot,false);walk(e.firstEffects,delay,perMetre,dash,shot,false);break;
+        case 'detonateZone':walk([e.burst,e.fallback],delay,perMetre,dash,shot,false);break;
+        case 'distract':result.push({effect:()=>e.status,delay,perMetre,dash,shot,certain:false});break;
         case 'branch': {
           for(const [list,expected] of [[e.then,true],[e.otherwise,false]] as const){
             const offset=result.length;

@@ -32,7 +32,7 @@ export const bladeSkills:AbilityDef[]=[
  ability('st.gyre','Gyre Edge','Spin at full speed, striking nearby enemies repeatedly.',['aoe_damage'],'none',4,10,-25,[],{channel:{duration:1.6,interval:.4},channelEffects:[damage(32,circle(4))],moveMult:1}),
  ability('st.vortex','Vortex Draw','Pull enemies toward the vortex and slow them.',['crowd_control','aoe_damage'],'ground',10,16,-20,[damage(30,circle(6,'aim'),[status('st.dps.vortex')]),{type:'displace',shape:circle(6,'aim'),mode:'pull',distance:3}]),
  ability('st.heel','Stormheel','Stomp to interrupt and Shock nearby enemies.',['interrupt','aoe_damage'],'none',4,12,15,[damage(35,circle(4),[interrupt(3),shock])]),
- ability('st.overrun','Overrun','Cut through enemies ahead and build Momentum with each hit.',['mobility','aoe_damage'],'direction',10,12,-20,[script('dps.overrun'),damage(70,line(10,2)),dash(10,'aim')]),
+ ability('st.overrun','Overrun','Cut through enemies ahead and build Momentum with each hit.',['mobility','aoe_damage'],'direction',10,12,-20,[{type:'countEnemies',shape:line(10,2),status:'st.dps.momentum',cap:2},damage(70,line(10,2)),dash(10,'aim')]),
  ability('kc.pin','Pinning Knife','Root and mark the target with a thrown knife.',['crowd_control','single_damage'],'enemy',18,10,-15,[damage(60),status('st.dps.pin'),mark]),
  ability('kc.ricochet','Ricochet','Bounce a knife between up to four enemies.',['aoe_damage'],'enemy',18,8,-20,[damage(50),bounceHits(3,8,[damage(50)])]),
  ability('kc.snuff','Snuffing Throw','Interrupt and silence an enemy at range.',['interrupt','silence'],'enemy',20,12,15,[damage(40),interrupt(4),status('st.dps.snuff')]),

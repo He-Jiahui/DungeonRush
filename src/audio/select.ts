@@ -273,6 +273,12 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
     case 'fixation':
       out.push(play(ev.phase==='start'?'warn.windup':'proj.fade',ev.pos,ev.targetId===pid?.85:.55));
       return;
+    case 'zoneDischarged':
+      out.push(play(ev.consumed!==null?'hit.storm.large':'hit.storm.small',ev.pos,ev.consumed!==null?.72:.45));
+      return;
+    case 'distraction':
+      out.push(play('coin.drop',ev.pos,.62));
+      return;
     case 'weaponReturn':
       out.push(play(ev.phase==='launch'?'proj.whiff':'shield.gain',ev.phase==='launch'?ev.from:ev.to,.53));
       return;

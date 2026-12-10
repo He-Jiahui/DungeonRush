@@ -71,6 +71,9 @@ const defensiveBehaviors=new Map([['pal.ba.lift','paladin.bastion'],['pal.sc.int
 for(const [behavior,spec] of defensiveBehaviors)migrations.set(behavior,spec);
 for(const [behavior,spec] of [['pal.gv.return','paladin.gavel'],['tank.hillfall','tank.breaker'],
   ['gale.borne','galecarver.groundwire'],['snare.rearm','snarewright.gloamtrapper']])migrations.set(behavior,spec);
+const fieldRules=new Map([['dps.overrun','dps.stormtread'],['gale.overcharge','galecarver.thunderhead'],
+  ['rog.dust','rogue.cutthroat'],['rog.coin','rogue.smokehand'],['tank.heave','tank.breaker'],['tank.bannerThreat','tank.warcaller']]);
+for(const [behavior,spec] of fieldRules)migrations.set(behavior,spec);
 function run(m,id,spec,variant,behavior){
   const shelter=behavior==='boss.bellwarden.shelter';
   const rearWall=variant===2 && (behavior==='rog.arrive'||behavior==='rog.behind');
@@ -181,6 +184,30 @@ function run(m,id,spec,variant,behavior){
     world.teleport(enemy,{x:16,z:variant===0?18:26});
     for(const [x,z] of [[16,22],[18.5,20]]){
       const foe=world.spawnEnemy('mob.ember.thrall',{x,z});foe.brain=null;
+    }
+  }
+  if(fieldRules.has(behavior)){
+    enemy.hp=enemy.stats.maxHp=enemy.baseStats.maxHp=5000;
+    if(behavior==='rog.dust'||behavior==='tank.heave'){
+      enemy.tier=['normal','elite','boss'][variant];
+      if(variant===2)world.applyStatus(caster,'st.rog.veil',{srcId:caster.id});
+    }
+    if(behavior==='dps.overrun'){
+      if(variant===0)world.teleport(enemy,{x:34,z:34});
+      if(variant===2)for(const z of [20,22,24])world.spawnEnemy('mob.ember.thrall',{x:16,z}).brain=null;
+    }
+    if(behavior==='rog.coin' || behavior==='tank.bannerThreat'){
+      party[1].role='tank';
+      for(const x of [21,22.3,27])world.spawnEnemy('mob.ember.thrall',{x,z:18}).brain=null;
+      for(const unit of world.hostiles())for(const ally of party)world.addThreat(unit,ally.id,100);
+    }
+    if(behavior==='gale.overcharge'){
+      const post=m.getAbility('gale.gw.warpost');
+      world.applyEffects(party[1],post.effects,{abilityId:post.id,aimPoint:{...enemy.pos}});
+      if(variant){
+        for(const x of [14,30])world.applyEffects(caster,post.effects,{abilityId:post.id,aimPoint:{x,z:18}});
+        if(variant===1)world.applyStatus(enemy,'st.shocked',{srcId:party[1].id});
+      }
     }
   }
   const chosen=[];
@@ -578,7 +605,8 @@ function run(m,id,spec,variant,behavior){
   }
   if(behavior==='mw.summon')assert.equal(world.hostiles().filter(e=>e.tags.includes('summoner:'+caster.id)).length,variant===2?0:2);
   const positions=maneuverBehaviors.has(behavior)?[caster,enemy].map(e=>[e.id,e.pos,e.yaw,e.resource,e.custom.rogLastNotches]):undefined;
-  return {events,pets,positions,followState,chargeChanges,mechanism,footprints,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
+  const fieldOutcome=fieldRules.has(behavior)?world.hostiles().map(e=>[e.id,e.yaw,e.stagger,{...e.threat}]):undefined;
+  return {events,pets,fieldOutcome,positions,followState,chargeChanges,mechanism,footprints,threat:threatBehaviors.has(behavior)?world.hostiles().map(e=>({...e.threat})):undefined,
     units:world.entities.map(e=>[e.id,e.hp,e.shield,e.resource,e.pos,
     e.statuses.map(s=>[s.id,s.stacks,s.timeLeft])]),zones:world.zones.map(z=>z.shape)};
 }

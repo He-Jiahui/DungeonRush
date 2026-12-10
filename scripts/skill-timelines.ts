@@ -45,7 +45,7 @@ for(const a of roomCasts)owner(a.id,roomOwners[a.id]??'room encounter');
 const fieldSkills = new Set(['boss.vharn.ring','boss.ysolde.ring','boss.eclipsed.dark']);
 const rows = [...allAbilities(),...roomCasts].sort((a,b)=>a.id.localeCompare(b.id)).map(a=>{
   const look = deriveLook(a.id,a);
-  const effects = effectPayloads([...a.effects,...a.channelEffects ?? []]);
+  const effects = effectPayloads([...a.effects,...a.channelEffects ?? [],...a.timedEffects?.map(k=>k.effect)??[]]);
   const custom = effects.flatMap(e => e.type === 'custom' ? [e.id] : []);
   const field = fieldSkills.has(a.id) || effects.some(e => e.type === 'zone' || e.type==='hazardPattern');
   const origin = roomCastById.has(a.id) ? 'room' : 'registry';

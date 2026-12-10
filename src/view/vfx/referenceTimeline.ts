@@ -123,6 +123,16 @@ export class ReferenceTimeline {
     this.burst('contact',to.x,this.ground(to.x,to.z)+(thrown?.22:height),to.z,mode,color,.18,thrown?1.6:1.1,.35,gain,thrown?.50:1);
     this.surface('residue',to.x,to.z,thrown?DecalType.CRACK:DecalType.RIPPLE,color,thrown?1.9:1.3,.64,gain);
   }
+  discharge(x:number,z:number,radius:number,consumed:boolean,gain:number){
+    const color=consumed?0x8bdcff:0xadbafa;
+    this.burst('pulse',x,this.ground(x,z)+.57,z,BurstMode.STORM,color,.26,radius*1.25,.4,gain,.7);
+    this.surface('residue',x,z,DecalType.ARC,color,radius*2,.9,gain);
+  }
+  coin(x:number,z:number,gain:number){
+    const y=this.ground(x,z);
+    this.burst('contact',x,y+.16,z,BurstMode.EARTH,0xffcb5a,.22,.82,.29,gain,.35);
+    this.surface('residue',x,z,DecalType.RIPPLE,0xffcb5a,2.3,.55,gain);
+  }
   blast(x:number,z:number,radius:number,school:School,color:number,gain:number){
     const y=this.ground(x,z);
     this.burst('contact',x,y+.55,z,modes[school],color,.35,radius*1.25,.46,gain,.72);

@@ -5,6 +5,12 @@ export function effectPayloads(list: readonly EffectDef[], out: EffectDef[] = []
   for (const e of list) {
     out.push(e);
     if(scope==='all'){
+      if((e.type==='zone' || e.type==='scatter') && e.residue)effectPayloads([e.residue],out);
+      if(e.type==='zone'){
+        if(e.onEnter)effectPayloads(e.onEnter,out);
+        if(e.onLeave)effectPayloads(e.onLeave,out);
+      }
+      if(e.type==='detonateZone')effectPayloads([e.burst,e.fallback],out);
       if (e.type === 'periodic' && e.tick.type !== 'selfHot') effectPayloads([e.tick],out);
       if (e.type === 'partyZones') effectPayloads([e.zone],out);
       if (e.type === 'followers') effectPayloads([e.ifEmpty],out);

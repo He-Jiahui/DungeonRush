@@ -1,4 +1,4 @@
-import { delivers } from './skills';
+import { delivers,when } from './skills';
 import type {AbilityDef,ClassDef,EffectDef,HudRoleTag,Shape,SpecDef,StatusDef,CustomEffectFn} from '../../core/types';
 import {heritageSpec} from '../../core/specs';
 const target:Shape={kind:'target'};
@@ -49,12 +49,13 @@ export const holdSkills:AbilityDef[]=[
  skill('bw.mate','Shieldmate','Shield an ally and take part of their incoming damage.',['damage_reduction','shield'],'ally',12,14,-15,[apply('st.tank.mate'),{type:'shield',shape:target,duration:6,amount:{casterMaxHpPct:.06}}]),
  skill('bw.line','Shield Line','Raise a line ahead that reduces damage to allies standing inside.',['group_damage_reduction'],'direction',6,22,-25,[{type:'zone',at:'self',shape:line(6,3),duration:5,interval:.5,onTick:[apply('st.tank.line')]}],{castTime:.3}),
  skill('bw.wake','Stonewake','Stomp, Crack and slow nearby enemies with increased threat.',['aoe_damage','crowd_control'],'none',6,12,0,[hurt(.6,ring(6),{threatMult:3,onHit:[crack,apply('st.tank.wake')]})],{castTime:.5}),
- skill('br.heave','Heave','Stagger elites or stun lesser foes and Crack their armor.',['aoe_damage','crowd_control'],'direction',3.5,9,-15,[hurt(.7,cone(3.5),{onHit:[crack,effect('heave')]})]),
+ skill('br.heave','Heave','Stagger elites or stun lesser foes and Crack their armor.',['aoe_damage','crowd_control'],'direction',3.5,9,-15,[hurt(.7,cone(3.5),{onHit:[crack,when('target',{kind:'tier',tiers:['normal']},[{type:'status',status:'st.tank.heave',shape:target,baseSnapshot:true}],
+   [{type:'poiseStrike',damage:1,stagger:45,canCrit:false,sourceOnly:true}])]})]),
  skill('br.mill','Millwheel','Spin through nearby enemies while moving.',['aoe_damage'],'none',4,14,-30,[],{channel:{duration:2,interval:.4},channelEffects:[hurt(.35,ring(4))],moveMult:.7}),
  skill('br.cry','Stagger Cry','Interrupt a cone and weaken the damage of enemies hit.',['interrupt','aoe_damage'],'direction',6,12,15,[hurt(.3,cone(6),{onHit:[{type:'interrupt',shape:target,lockout:3},apply('st.tank.cry')]})]),
  skill('br.grudge','Grudge Mark','Mark the target and Crack its armor.',['single_damage'],'enemy',14,16,15,[hurt(.2),apply('st.marked',target,8),apply('st.sundered',target,8)]),
  skill('br.vault','Ram Vault','Leap onto an enemy, strike nearby foes and detonate their primers.',['mobility','aoe_damage'],'enemy',9,11,-10,[jump(9,[hurt(.6,ring(3),{onHit:[combo(.7)]})])]),
- skill('wc.standard','Plant Standard','A banner strengthens nearby allies, reduces incoming damage and builds threat.',['summon','group_damage_reduction','empower'],'ground',10,20,-25,[{type:'zone',at:'aim',shape:ring(7),duration:10,interval:.5,onTick:[apply('st.tank.standard'),effect('bannerThreat')]}]),
+ skill('wc.standard','Plant Standard','A banner strengthens nearby allies, reduces incoming damage and builds threat.',['summon','group_damage_reduction','empower'],'ground',10,20,-25,[{type:'zone',at:'aim',shape:ring(7),duration:10,interval:.5,supportPulse:true,onTick:[apply('st.tank.standard'),{type:'raiseThreat',shape:ring(7),amount:10}]}]),
  skill('wc.call','Call the Target','Taunt and Mark a target, increasing the damage it takes.',['taunt','empower'],'enemy',20,10,10,[taunt(4),apply('st.marked'),apply('st.tank.called')]),
  skill('wc.breather','Breather Call','Restore health to nearby allies now and over time.',['group_heal'],'none',10,24,-30,[{type:'heal',shape:ring(10),amount:{targetMaxHpPct:.06}},apply('st.tank.breath',ring(10))]),
  skill('wc.wedge','Wedge Advance','Advance behind the shield, shoving and taunting enemies in your path.',['mobility','group_taunt','crowd_control','aoe_damage'],'direction',7,12,-15,[hurt(.4,line(7,2.4),{knockback:2,onHit:[taunt(3)]}),jump(7,[],'aim')]),
