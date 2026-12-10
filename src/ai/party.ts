@@ -367,6 +367,18 @@ function healerSpot(bb: PartyBB, healRange: number): Vec2 | null {
   const tank = world.party().find((e) => e.role === 'tank' && e.id !== self.id) ?? bb.leader;
   if(bb.kit.basic && !bb.kit.ranged){const target=(tank?.targetId!=null?world.getEntity(tank.targetId):undefined)??bb.target;
     if(target?.alive && target.team!==self.team)return meleeSpot(bb,target,bb.kit.fightRange);}
+  // A lone caster has no tank to hold the target in the open. In the cave keep
+  // a clear firing lane on the same gallery instead of retreating around a rock.
+  if(alone(bb)&&world.layout.dungeonId.startsWith('gw.goblin_caves')&&bb.target?.tier==='boss'){
+    const target=bb.target;
+    if(nearestD>=3&&nearestD<=9&&world.lineOfSight(self.pos,target.pos))return null;
+    const bearing=Math.atan2(self.pos.x-target.pos.x,self.pos.z-target.pos.z);
+    for(const side of [0,1,-1,2,-2,3,-3,4]){
+      const yaw=bearing+side*Math.PI/4;
+      const point={x:target.pos.x+Math.sin(yaw)*6,z:target.pos.z+Math.cos(yaw)*6,y:target.pos.y};
+      if(world.isWalkable(point,self.radius)&&world.lineOfSight(point,target.pos)&&bb.nav.reachable(self.pos,point))return point;
+    }
+  }
   const tankOk = !tank || tank.id === self.id || (vdist(tank.pos, self.pos) < healRange - 3 && world.lineOfSight(self.pos, tank.pos));
   // hysteresis: only reposition when outside the band or the tank is out of reach
   if (nearestD >= HEALER_BAND_MIN - 1 && nearestD <= HEALER_BAND_MAX + 2 && tankOk) return null;
@@ -1114,7 +1126,9 @@ function evade(bb: PartyBB): Status {
     const centre=bb.world.nearestWalkable(danger.shape.pos,self.radius);
     if(!bb.nav.segmentClear(self.pos,centre,self.radius) && bb.nav.reachable(self.pos,centre)){
       moveTo(bb,centre,Math.max(.3,danger.shape.inner*.55));
-      if(bb.target&&bb.kit.ranged)basicAttack(bb,bb.target);
+      // A boss can hold the only doorway into the safe centre. Keep attacking or
+      // interrupting in melee while the capsule moves toward it.
+      if(bb.target){face(self,bb.target.pos);if(!tryRotation(bb,bb.target,false))basicAttack(bb,bb.target);}
       return RUNNING;
     }
   }

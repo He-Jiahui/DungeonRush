@@ -26,10 +26,12 @@ const sourceMaps = [
 // Encounters fought between standing stones or cave pillars give the party fewer
 // uninterrupted attack windows. Price those guardians for a five-minute relic run.
 function guardianBalance(id:string,theme:string|number|undefined) {
+  if(id==='goblin_caves_3x3')return {healthScale:.83,damageScale:.12};
   if(id.startsWith('goblin_caves'))return {healthScale:.91,damageScale:.12};
   if(id==='stonehenge-solstice')return {healthScale:.97,damageScale:.27};
   if(id==='lanterntown')return {healthScale:.93,damageScale:.43};
   if(id==='sunken_bell_mine')return {healthScale:1,damageScale:.76};
+  if(id==='rune-court'||id==='ritual-circle')return {soloHealthScale:1.07};
   if(theme==='youming')return {healthScale:1,damageScale:.56};
   return {};
 }

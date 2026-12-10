@@ -647,7 +647,8 @@ class RunDirector implements IRunDirector {
         opts.dmgMult=(opts.dmgMult??1)*scale;
         opts.extraMods=[{stat:'damageDealtMult',mul:scale}];
       }
-      opts.hpMult = (spec.healthScale ?? 1) * bossHpMult(this.state.options.depth, this.state.options.partyMode) *
+      const endurance = (this.state.options.partyMode === 'solo' ? spec.soloHealthScale : undefined) ?? spec.healthScale ?? 1;
+      opts.hpMult = endurance * bossHpMult(this.state.options.depth, this.state.options.partyMode) *
         routeBossEndurance(this.bp.info.id, this.state.options.depth);
       if (spec.final && this.state.options.partyMode === 'party')
         opts.hpMult *= finalBossEndurance(this.bp.info.id, this.state.options.depth);
