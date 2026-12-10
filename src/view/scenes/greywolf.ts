@@ -38,6 +38,12 @@ export class GreyWolfScene {
       const physics=this.library.createPhysics({heightAt:level.heightAt,colliders:level.colliders,bounds:level.bounds});
       this.camera=new GreyWolfCamera(this.library,gfx,physics,this.offset);
       gfx.setEnvironment(level.env);
+      // Preserve the map's fire and fog colours while keeping thin silhouettes readable.
+      gfx.look.bloom *= .8;
+      gfx.look.ca *= .35;
+      gfx.look.grain *= .5;
+      gfx.look.vignette *= .75;
+      gfx.look.aoIntensity *= .8;
       gfx.scene.add(level.group);
       level.setLanRender?.();
       gfx.setFireLights(level.fires);
