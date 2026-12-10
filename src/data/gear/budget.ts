@@ -12,6 +12,8 @@ export const SLOT_WEIGHT = {
   relic: 0.5,
 } as const;
 export type Slot = keyof typeof SLOT_WEIGHT;
+/** Equipment lines grow in value as better gear replaces the starter set. */
+export const gearStatBonus = (grade: Grade) => grade==='white' ? 1.15 : 1.35;
 export const LINE_WEIGHT = [1, 1.5, 1.95, 2.35, 2.7, 3.0, 3.25] as const;
 function grade(
   min: number,
@@ -43,11 +45,11 @@ export const band = (ilvl: number) =>
   ilvl < 40 ? 'Kindle' : ilvl < 65 ? 'Temper' : ilvl < 90 ? 'Forge' : 'Apex';
 export function gradeWeights(depth: number, luck: number): Record<Grade, number> {
   return {
-    white: Math.max(8, 55 - 3 * luck),
+    white: Math.max(8, 50 - 3 * luck),
     green: depth >= 3 ? 4 + 0.5 * luck : 0,
-    blue: 28 + 0.6 * luck,
-    purple: 9 + 1.3 * luck,
-    yellow: 2 + 0.6 * luck,
+    blue: 34 + 0.6 * luck,
+    purple: 12 + 1.3 * luck,
+    yellow: 3 + 0.6 * luck,
     orange: depth >= 5 ? 0.8 + 0.3 * luck : 0,
     gold: depth >= 10 ? 0.15 + 0.1 * luck : 0,
   };

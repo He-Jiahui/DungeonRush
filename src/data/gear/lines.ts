@@ -1,6 +1,6 @@
 import { homes } from './homes';
 import type { Role, Rng, StatMod } from '../../core/types';
-import { GRADE, LINE_WEIGHT, SLOT_WEIGHT, band, type Grade, type Slot } from './budget';
+import { GRADE, gearStatBonus, LINE_WEIGHT, SLOT_WEIGHT, band, type Grade, type Slot } from './budget';
 import {
   ADVANCED,
   PRIMARY,
@@ -27,11 +27,11 @@ export function valueLines(
   return lines.flatMap(({ attr, q }, i) => {
     if (attr === 'kit') return [];
     const add = isAdvanced(attr)
-      ? ADVANCED[attr].base * bandMult * GRADE[grade].quality * q * (i === 0 ? 1.6 : 1)
+      ? ADVANCED[attr].base * bandMult * GRADE[grade].quality * gearStatBonus(grade) * q * (i === 0 ? 1.6 : 1)
       : (isSecondary(attr) ? 3 : PRIMARY[attr]) *
         level *
         GRADE[grade].quality *
-        SLOT_WEIGHT[slot] *
+        gearStatBonus(grade) * SLOT_WEIGHT[slot] *
         (i === 0 ? 1 : share) *
         q;
     return [{ stat: attr, add: attr === 'menace' && role !== 'tank' ? -add : add }];

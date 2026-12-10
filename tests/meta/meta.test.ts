@@ -26,7 +26,7 @@ beforeEach(() => {
 
 const ROLES: Role[] = ['tank', 'dps', 'healer'];
 const BASELINE: Record<Role, { maxHp: number; armor: number }> = {
-  tank: { maxHp: 1735, armor: 0.285 }, dps: { maxHp: 1085, armor: 0.1 }, healer: { maxHp: 985, armor: 0.08 },
+  tank: { maxHp: 1755.25, armor: 0.285 }, dps: { maxHp: 1105.25, armor: 0.1 }, healer: { maxHp: 1005.25, armor: 0.08 },
 };
 
 function runResult(over: Partial<RunResult> = {}): RunResult {
@@ -142,7 +142,7 @@ test('load repairs out-of-range and tampered fields', () => {
   assert.equal(p.sealDepth, 6);
   assert.equal(p.roles.dps.level, LEVEL_CAP);
   assert.deepEqual(p.roles.dps.talents, {});
-  assert.equal(p.roles.tank.gear.weapon?.stats[0].add, 10, 'stats are re-derived from the item tables');
+  assert.equal(p.roles.tank.gear.weapon?.stats[0].add, 11.5, 'stats are re-derived from the item tables');
   assert.equal(p.inventory.length, 0);
   assert.equal(p.settings.masterVolume, 1);
 });
@@ -235,7 +235,7 @@ test('upgrades cost rising shards, add item level up to the cap and re-derive st
   assert.ok(costs[1] > costs[0] && costs[2] > costs[1], 'rising costs ' + costs.join(','));
   assert.equal(it.ilvl, 21);
   assert.equal(it.upgrade, 3);
-  assert.equal(it.stats[0].add, 21);
+  assert.equal(it.stats[0].add, 24);
   assert.equal(meta.upgradeItem(p, it.uid), false, 'capped');
   assert.equal(meta.upgradeCost(it), 0);
   const poor = newProfile();
@@ -332,10 +332,10 @@ test('a timed clear grants xp, shards, loot and deepens the seal', () => {
   assert.equal(r.sealDepth, 6);
   assert.ok(r.newBest);
   assert.equal(p.bestDepth['dg.emberfall'], 3);
-  assert.equal(r.items.length, 3);
+  assert.equal(r.items.length, 4);
   assert.ok(r.items.some((i) => !['white','green'].includes(i.grade)), 'timed clears guarantee a rare or better');
   for (const it of r.items) assert.ok(it.ilvl >= 25, 'depth-3 loot ilvl ' + it.ilvl);
-  assert.equal(p.inventory.length, 3);
+  assert.equal(p.inventory.length, 4);
   assert.equal(p.shards, r.shards);
   assert.equal(r.xpGained, Math.round((100 + 120) * 1.55));
   assert.equal(p.roles.dps.level, 2);
@@ -352,7 +352,7 @@ test('the seal never lowers; overtime and failures do not deepen it', () => {
   assert.equal(r1.sealDelta, 0);
   const r2 = meta.applyRunResult(p, runResult({ depth: 8, timed: false, upgrade: 0 }), makeRng(3));
   assert.equal(r2.sealDelta, 0);
-  assert.equal(r2.items.length, 2, 'overtime: base drop + deep-depth drop, no timed bonus');
+  assert.equal(r2.items.length, 3, 'overtime awards the base, depth-three and depth-five drops');
   const r3 = meta.applyRunResult(p, runResult({ depth: 8, success: false, timed: false, upgrade: 0, failReason: 'deaths' }), makeRng(4));
   assert.equal(p.sealDepth, 8);
   assert.equal(r3.items.length, 1);

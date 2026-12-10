@@ -1,4 +1,4 @@
-import {LEGACY_GRADE,type Grade} from './gear/budget';
+import {gearStatBonus,LEGACY_GRADE,type Grade} from './gear/budget';
 import {shownLevel,valueLines} from './gear/lines';
 import type {ItemLine} from './gear/attributes';
 import {specsFor} from '../core/specs';
@@ -9,7 +9,7 @@ import {hasClass,getClass} from '../core/registry';
  * Stat budget (linear in item level, so upgrades can re-derive every line exactly):
  *   lineValue(stat, ilvl, rarity, weight) = PER_ILVL[stat] × ilvl × RARITY[rarity].quality × weight
  * The first line is the base's main stat (weight 1); every further line is a secondary (weight 0.5).
- * A common ilvl-10 weapon therefore gives +10 power, a mythic ilvl-66 weapon +92 power.
+ * A common ilvl-10 legacy weapon gives +12 power after rounding.
  * Loot item level: 10 + 5 × depth + RARITY[rarity].ilvlBonus. Upgrades add UPGRADE_ILVL per step up to RARITY.upgradeCap.
  */
 import { validateDamageCopy, validateStatMod } from '../core/damageContent';
@@ -66,7 +66,7 @@ export const SECONDARY_WEIGHT = 0.5;
 
 export function lineValue(stat: StatKey, ilvl: number, rarity: Rarity, weight: number): number {
   const per = PER_ILVL[stat] ?? 0;
-  const raw = per * Math.max(0, ilvl) * RARITY[rarity].quality * weight;
+  const raw = per * Math.max(0, ilvl) * RARITY[rarity].quality * gearStatBonus(LEGACY_GRADE[rarity]) * weight;
   if (!Number.isFinite(raw)) return 0;
   return INTEGER_STATS.has(stat) ? Math.max(1, Math.round(raw)) : Math.round(raw * 1000) / 1000;
 }

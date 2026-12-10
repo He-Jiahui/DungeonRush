@@ -36,8 +36,8 @@ test('grade budgets, source levels, pity across ineligible rolls, and band bound
     { attr: 'rally', q: 1 },
     { attr: 'brisk', q: 1 },
   ]);
-  assert.ok(Math.abs(rows[1].add! - (3 * 70 * 1.22 * 0.8 * (2.35 - 1)) / 3.5) < 1e-9);
-  assert.equal(rows[3].add, 0.02 * 1.6 * 1.22);
+  assert.ok(Math.abs(rows[1].add! - (3 * 70 * 1.22 * 1.35 * 0.8 * (2.35 - 1)) / 3.5) < 1e-9);
+  assert.equal(rows[3].add, 0.02 * 1.6 * 1.22 * 1.35);
   assert.equal(shownLevel(70, 2, [{ attr: 'maxHp', q: 0.85 }]), 72);
   assert.equal(shownLevel(70, 2, [{ attr: 'maxHp', q: 1.15 }]), 76);
   assert.deepEqual(specialRange('orange', 64), [1, 1]);
@@ -112,9 +112,9 @@ test('dropped gear round-trips ids and rolls; payload cannot set values, grant p
   assert.equal(off.weapon.dropIlvl, 32);
   assert.equal(off.weapon.perk?.id, 'perk.honed');
   assert.deepEqual(off.weapon.stats, [
-    { stat: 'power', add: 45 },
-    { stat: 'healPower', add: 0.068 },
-    { stat: 'haste', add: 0.023 },
+    { stat: 'power', add: 61 },
+    { stat: 'healPower', add: 0.091 },
+    { stat: 'haste', add: 0.030 },
   ]);
   assert.equal(off.signet?.grade, 'white');
   assert.equal(role.spec, 2);

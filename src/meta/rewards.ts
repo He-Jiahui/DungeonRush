@@ -32,13 +32,15 @@ export function applyRunResult(p: Profile, result: RunResult, rng: Rng): RewardS
 
   let shards = result.success ? 15 + 5 * depth + 8 * upgrade : abandoned ? 2 : 5 + 2 * depth;
 
-  const count = result.success ? 1 + (result.timed ? 1 : 0) + (upgrade >= 2 ? 1 : 0) + (depth >= 5 ? 1 : 0) : abandoned ? 0 : 1;
-  const sources:(0|2|4)[]=[result.success?4:0];
-  if(result.success&&result.timed)sources.push(2);
-  if(upgrade>=2)sources.push(2);
-  if(result.success&&depth>=5)sources.push(0);
+  const sources: (0|2|4)[] = abandoned ? [] : [result.success ? 4 : 0];
+  if (result.success) {
+    if (result.timed) sources.push(2);
+    if (upgrade >= 2) sources.push(2);
+    if (depth >= 3) sources.push(0);
+    if (depth >= 5) sources.push(0);
+  }
   const rolled = rollLoot(p, rng, {
-    cls, role:result.role, specId:result.specId, depth, count, sealUpgrade:upgrade,
+    cls, role:result.role, specId:result.specId, depth, count:sources.length, sealUpgrade:upgrade,
     sources, luck: 0.6 * depth + 1.5 * upgrade + (result.timed && result.success ? 2 : 0), guaranteeRare: result.success && result.timed,
   });
   const items = [];
