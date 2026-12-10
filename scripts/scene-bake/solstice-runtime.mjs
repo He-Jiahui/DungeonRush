@@ -20,8 +20,14 @@ const scene=between('renderer.outputColorSpace','// ─────────�
 const adapted=scene.replace("document.querySelectorAll('[data-state]').forEach(b => b.classList.toggle('on', b.dataset.state === state));",'')
   .replace(/  els\('az'\)\.value = sun\.az;[\s\S]*?(?=\n}\nfunction setSunAz)/,'')
   .replace('renderer.setPixelRatio(pixelRatio);','')
-  .replace('let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);','');
-writeFileSync(`${out}/scene.js`,provenance+`export function buildMonument(THREE,renderer) {\n${terrain}\n${adapted}
+  .replace('let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);','')
+  .replace(/function bakeNoise\(\) \{([\s\S]*?)(  const mk = data => \{[^\n]+\n)/,
+    (_,body,mk)=>`function bakeNoise() {\n${mk.replace('data, N, N,','data, 512, 512,')}  if (baked) return [mk(baked.noise), mk(baked.normal)];${body}`)
+  .replace('const d = new Uint16Array(HT_N * HT_N);','const d = baked?.height ?? new Uint16Array(HT_N * HT_N);')
+  .replace('for (let j = 0; j < HT_N;','if (!baked) for (let j = 0; j < HT_N;')
+  .replace('bakeSplat(footprints[state]);',`if (baked && state === 'today') { splatData.set(baked.splat); splatTex.needsUpdate = true; }
+  else bakeSplat(footprints[state]);`);
+writeFileSync(`${out}/scene.js`,provenance+`export function buildMonument(THREE,renderer,baked) {\n${terrain}\n${adapted}
 setMonument('today'); sun.az=90; setSunEl(.8);
 return {scene,camera,hemi,sunLight,setSunAz,setSunEl,draw(dt){
   U.uTime.value+=Math.min(.1,dt); sky.position.copy(camera.position);

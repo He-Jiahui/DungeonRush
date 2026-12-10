@@ -1,6 +1,7 @@
 import combatApps from '../assets/combat-stages/app-files.json' with {type:'json'};
 import lanternStream from '../assets/lanterntown/stream-files.json' with {type:'json'};
 import valeMaterials from '../public/scenes/vale-materials/index.json' with {type:'json'};
+import solsticeSurfaces from '../assets/stonehenge/surfaces.json' with {type:'json'};
 // Only a selected standalone dungeon imports its upstream engine and loads this scenery.
 export const standaloneFiles = [
   'scenes/lantern-town.mjs','scenes/lite_tc_worker.js',
@@ -16,6 +17,7 @@ export const standaloneFiles = [
   'scenes/draco_decoder.wasm',
   'scenes/draco_wasm_wrapper.js',
   'scenes/solstice-r160.mjs',
+  'scenes/'+solsticeSurfaces.file,
 ];
 // Common scenery stays in the base game budget.
 export const sceneFiles = [

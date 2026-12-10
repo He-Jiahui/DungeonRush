@@ -1,5 +1,5 @@
 // Generated from stonehenge-solstice/index.html sha256 a3d108753935a6fad03c9845d038a9d9f75ab5cd9405c06056132ba954ff31cf.
-export function buildMonument(THREE,renderer) {
+export function buildMonument(THREE,renderer,baked) {
 const DEG = Math.PI / 180, TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -95,6 +95,8 @@ const camera = new THREE.PerspectiveCamera(36, 1, 0.25, 14000);
 
 // ───────────────────────────── procedural textures ─────────────────────────────
 function bakeNoise() {
+  const mk = data => { const t = new THREE.DataTexture(data, 512, 512, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = MAX_ANISO; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; };
+  if (baked) return [mk(baked.noise), mk(baked.normal)];
   const N = 512, ch = [0, 1, 2, 3].map(() => new Float32Array(N * N));
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const u = x / N, v = y / N, i = y * N + x; let s, a, p;
@@ -112,15 +114,14 @@ function bakeNoise() {
     let nx = -(H[y * N + xr] - H[y * N + xl]) * 9, ny = -(H[yd * N + x] - H[yu * N + x]) * 9, nz = 1;
     const l = Math.hypot(nx, ny, nz); nd[i * 4] = (nx / l * .5 + .5) * 255; nd[i * 4 + 1] = (ny / l * .5 + .5) * 255; nd[i * 4 + 2] = (nz / l * .5 + .5) * 255; nd[i * 4 + 3] = 255;
   }
-  const mk = data => { const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = MAX_ANISO; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; };
   return [mk(d), mk(nd)];
 }
 const [noiseTex, noiseNTex] = bakeNoise();
 
 const HT_N = 512, HT_SIZE = 640;
 const heightTex = (() => {
-  const d = new Uint16Array(HT_N * HT_N);
-  for (let j = 0; j < HT_N; j++) for (let i = 0; i < HT_N; i++) d[j * HT_N + i] = THREE.DataUtils.toHalfFloat(terrainH(((i + .5) / HT_N - .5) * HT_SIZE, ((j + .5) / HT_N - .5) * HT_SIZE));
+  const d = baked?.height ?? new Uint16Array(HT_N * HT_N);
+  if (!baked) for (let j = 0; j < HT_N; j++) for (let i = 0; i < HT_N; i++) d[j * HT_N + i] = THREE.DataUtils.toHalfFloat(terrainH(((i + .5) / HT_N - .5) * HT_SIZE, ((j + .5) / HT_N - .5) * HT_SIZE));
   const t = new THREE.DataTexture(d, HT_N, HT_N, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 })();
 
@@ -592,7 +593,8 @@ function setMonument(state) {
   monumentState = state;
   if (!stoneMeshes[state]) buildStones(state);
   for (const k in stoneMeshes) stoneMeshes[k].visible = k === state;
-  bakeSplat(footprints[state]); shadowDirty = true;
+  if (baked && state === 'today') { splatData.set(baked.splat); splatTex.needsUpdate = true; }
+  else bakeSplat(footprints[state]); shadowDirty = true;
   
 }
 

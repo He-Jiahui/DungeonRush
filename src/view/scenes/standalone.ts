@@ -6,6 +6,7 @@ import { createLanternTownScene } from './lantern-town';
 import { createUnsungValeScene } from './unsung-vale';
 import { combatStage } from './combat-stage';
 import { createGoldenLineScene } from './golden-line';
+import {loadSolsticeSurfaces} from './solstice-surfaces';
 
 export interface StandaloneScene {
   ready: Promise<unknown>;
@@ -28,12 +29,16 @@ export function createStandaloneScene(layout: DungeonLayout, content: THREE.Scen
   const viewport = new THREE.Vector2();
   const offset = new THREE.Vector3(site.origin[0], 0, site.origin[1]);
   const originalProjection = new THREE.Matrix4();
+  const abort=new AbortController();
 
   const url = new URL('scenes/solstice-r160.mjs', document.baseURI);
-  const ready = import(url.href).then(native => {
+  const ready = Promise.all([import(url.href),loadSolsticeSurfaces(abort.signal).catch(error=>{
+    if(!abort.signal.aborted)console.warn('Rebaking Stonehenge materials',error);
+    return undefined;
+  })]).then(([native,baked]) => {
     if (disposed) return;
     nativeRenderer = new native.WebGLRenderer({canvas, context: renderer.getContext()}) as THREE.WebGLRenderer;
-    scene = buildMonument(native, nativeRenderer);
+    scene = buildMonument(native, nativeRenderer,baked);
     skyLight.copy(scene.hemi);
     sunlight.copy(scene.sunLight);
     sunlight.castShadow = false;
@@ -78,6 +83,7 @@ export function createStandaloneScene(layout: DungeonLayout, content: THREE.Scen
     resize() { nativeRenderer?.setSize(canvas.width, canvas.height, false); },
     dispose() {
       disposed = true;
+      abort.abort();
       content.remove(skyLight, sunlight, sunlight.target);
       scene?.dispose();
       nativeRenderer?.dispose();

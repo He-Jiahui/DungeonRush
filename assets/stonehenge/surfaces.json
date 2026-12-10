@@ -1,0 +1,34 @@
+{
+  "file": "solstice-surfaces-0463c4eff63d.bin.gz",
+  "bytes": 6815744,
+  "maps": {
+    "noise": {
+      "offset": 0,
+      "length": 1048576,
+      "width": 512,
+      "height": 512,
+      "sha256": "b4e7bf965e50e4cd1d4e3852e6e88c4d79e3c59c5c18cc25273887e9b39830c7"
+    },
+    "normal": {
+      "offset": 1048576,
+      "length": 1048576,
+      "width": 512,
+      "height": 512,
+      "sha256": "97d5d1ffdabaf268a7c2a8703bac90df5571a5e0aa19e113914298f1eef8f918"
+    },
+    "height": {
+      "offset": 2097152,
+      "length": 524288,
+      "width": 512,
+      "height": 512,
+      "sha256": "d7c770993da862da1dc578a98df6fceae7e0d88970816df6ab71458d0f87ba91"
+    },
+    "splat": {
+      "offset": 2621440,
+      "length": 4194304,
+      "width": 1024,
+      "height": 1024,
+      "sha256": "cb1d6d1875bcfcd6acd940beb8fa4abaeea7e722707369f630d752f0ae38c88f"
+    }
+  }
+}
