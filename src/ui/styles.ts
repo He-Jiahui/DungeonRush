@@ -665,6 +665,8 @@ background:radial-gradient(circle at 50% 35%,rgba(var(--role-rgb),.28),rgba(6,7,
 .dr-obj-icon{position:absolute;left:-.36em;top:-.36em;width:.72em;height:.72em;transform:rotate(45deg);background:#d8f27a;border:1.5px solid #26351e;box-shadow:0 1px 3px #0009}
 .dr-obj.is-edge .dr-obj-icon{transform:rotate(var(--rot,0rad));background:none;border:0;box-shadow:none;width:0;height:0;left:-.55em;top:-.72em;border-left:.55em solid transparent;border-right:.55em solid transparent;border-bottom:1em solid #d8f27a;filter:drop-shadow(0 1px 2px #162012);transform-origin:50% 70%}
 .dr-obj-dist{position:absolute;top:.8em;left:0;transform:translateX(-50%);width:max-content;max-width:min(180px,43vw);padding:.15em .45em;border-radius:.28em;background:rgba(10,18,12,.9);color:#edffb3;font-size:max(.78em,12px);font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.dr-obj.is-task .dr-obj-dist{border:1px solid #bfda77;background:#142218;color:#f3ffce;font-size:max(.85em,13px);padding:.25em .55em}
+.dr-obj.is-task:not(.is-edge) .dr-obj-icon{outline:1px solid #f4ffc9;outline-offset:2px}
 .dr-downed{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4em;background:radial-gradient(ellipse at center,rgba(10,10,14,.15),rgba(10,10,14,.7));backdrop-filter:grayscale(.85) brightness(.85)}
 .dr-down-title{font:700 2.2em/1 var(--font-display);color:#ffcbbd;text-shadow:0 2px 8px #000;letter-spacing:.04em}
 .dr-down-sub{font-weight:600;color:var(--text);text-shadow:0 1px 4px #000}

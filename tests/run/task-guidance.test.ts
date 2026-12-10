@@ -65,9 +65,10 @@ test('an optional lamp teaches standing, reveals work, then retires the practice
 
 test('the beacon shows standing progress and points back at the remaining crew',()=>{
   setLocale('en');const f=makeRun('dg.steppe',{partyMode:'solo'}),b=enter(f,1);
-  move(f,b.actors[0]);f.run(.5);assert.match(read(f).readout,/Station: [1-9]/);
+  move(f,b.actors[0]);f.run(.5);assert.match(read(f).readout,/Hold position · [1-9]/);
   f.run(3);assert.ok(b.actors[0].done);assert.equal(b.grade,undefined);
-  assert.match(read(f).readout,/Route progress: 1\/2/);
+  assert.equal(read(f).title,'Step 2 of 2');
+  assert.equal(read(f).job,'Defeat the remaining guards');
 });
 test('font switches from a real start prompt to holding the ring, and reports the next stage', () => {
   setLocale('en'); const f = makeRun('dg.reliquary', { partyMode: 'solo' }), b = enter(f, 2);
@@ -119,7 +120,7 @@ test('pack and moonlight quotas count only enemies that qualify', () => {
   assert.equal(b.keystone,'priority');
   const captain=f.world.hostiles().find(e=>e.defId==='mob.moon.cantor' && e.custom.room===b.room)!;
   f.world.kill(captain,f.player.id);f.tick();assert.ok(b.actors[0].done);
-  assert.equal(read(f).readout,'Route progress: 1/2');
+  assert.equal(read(f).job,'Defeat the remaining guards');
   const well = enter(f, 2), beam = well.actors[4];
   const wave = f.world.hostiles().filter(e => e.tags.includes('run:wave'));
   f.world.teleport(wave[0], { x: beam.x + 20, z: beam.z }); f.world.kill(wave[0]); f.tick();
@@ -131,7 +132,7 @@ test('pack and moonlight quotas count only enemies that qualify', () => {
 
 test('the two bell controls show the next usable station and award the encounter once',()=>{
   setLocale('en');const f=makeRun('dg.reliquary',{partyMode:'solo'}),b=enter(f,1);
-  move(f,b.actors[0]);assert.match(interactPrompt(view(f),'G'),/G.*Operate/);use(f);
+  move(f,b.actors[0]);assert.match(interactPrompt(view(f),'G'),/G.*Muffle the choir bell/);use(f);
   assert.ok(nearby(playerObjectivePos({run:f.director.state,player:f.player}),b.actors[1]));
   move(f,b.actors[1]);use(f);assert.equal(b.grade,undefined);
   for(let i=0;i<300&&!b.grade;i++){
@@ -140,6 +141,29 @@ test('the two bell controls show the next usable station and award the encounter
   }
   assert.equal(b.grade,'full');assert.equal(eventsOf(f.events,'tokenEarn').length,1);
   assert.match(read(f).job,/Advance/);f.director.abandon();assert.equal(currentTask(f.director.state),undefined);
+});
+
+test('mine controls require the intake before the pump and guide a newly joined seat to the same step', () => {
+  setLocale('zh-CN');
+  const f = makeRun('gw.sunken_bell_mine', { partyMode: 'solo' }), b = enter(f, 1), run = f.director.state;
+  const [intake,pump] = b.actors;
+  assert.equal(targetName(run, intake), '进水闸');
+  move(f,pump);
+  assert.match(interactPrompt(view(f),'V'), /需先完成.*进水闸/);
+  use(f);
+  assert.equal(pump.done,false);
+  move(f,intake);
+  assert.match(interactPrompt(view(f),'V'), /V.*进水闸/);
+  use(f);
+  const snapshot = JSON.parse(JSON.stringify(run));
+  assert.equal(taskReadout(snapshot,f.player,'G').job,'启动排水泵');
+  assert.equal(targetName(snapshot,playerObjectivePos({run:snapshot,player:f.player})!), '排水泵');
+  move(f,pump);
+  assert.match(interactPrompt(view(f),'V'), /V.*启动排水泵/);
+  use(f); use(f);
+  assert.equal(messages(f,'fixture.done.drainPump').length,1);
+  assert.equal(read(f).job,'击败剩余守卫');
+  setLocale('en');
 });
 
 test('a delivery marker belongs to the carrying seat; a free seat can still fetch another stone', () => {

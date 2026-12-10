@@ -98,6 +98,7 @@ export class BossRoom extends Parts {
         this.live.tokens = s.threadTokens;
         w.interrupt(b, { force: true });
         w.applyStatus(b, 'st.staggered', { duration: 3 });
+        w.announce({ key: 'fixture.spent' }, 'success');
       }
       return;
     }

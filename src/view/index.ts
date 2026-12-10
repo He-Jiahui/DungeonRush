@@ -437,7 +437,7 @@ class View implements IView {
     const rig = this.rig;
     if (!r || !rig) return;
     if(this.standaloneScene){this.standaloneScene.draw(rig.camera,dt,this.session?.world.time,this.session?.player.pos);return;}
-    if(this.referenceScene){this.referenceScene.draw(rig.camera,dt);return;}
+    if(this.referenceScene){this.referenceScene.draw(rig.camera,dt,this.session?.run);return;}
     r.setRenderTarget(null);
     r.clear();
   }

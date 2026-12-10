@@ -1,5 +1,17 @@
 import { keystoneEnglish } from '../../run/keystones';
+import { fixtureEnglish } from '../fixtureText';
 export const en = {
+  ...fixtureEnglish,
+  'fixture.step': 'Step {n} of {max}',
+  'fixture.next': 'Next · {action}',
+  'fixture.numbered': '{name} {n}',
+  'fixture.clear': 'Defeat the remaining guards',
+  'fixture.kill': 'Defeat {enemy} first',
+  'fixture.hold': 'Hold position · {pct}%',
+  'fixture.locked': 'First · {action}',
+  'fixture.socket': 'Relic stand',
+  'fixture.spend': 'Use the relic stand to interrupt the guardian',
+  'fixture.spent': 'Relic discharged · guardian staggered',
   ...keystoneEnglish,
   'key.breach': 'Break the enemy position',
   'key.defend': 'Hold the landmark',

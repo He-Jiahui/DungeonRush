@@ -3,6 +3,7 @@ import {wardWeight,lightAtMonument} from './scenes/solstice';
 import type {GlyphLayer} from './billboards';
 import type {ClarityGovernor} from './clarity';
 import {beatMarkers} from './beatMarkers';
+import {installFixtures} from './fixtures';
 import { getBlueprint } from '../run/dungeons';
 import { roadOverlays } from './roadOverlays';
 import type { RunState } from '../core/types';
@@ -186,6 +187,7 @@ export class DungeonView {
   private animateRoad?: (dt:number, eye:THREE.Vector3)=>void;
   private updatePiers?: (fallen: readonly number[], outward?: number) => void;
   private updateBeats: ReturnType<typeof beatMarkers>;
+  private readonly updateFixtures: ReturnType<typeof installFixtures>;
   private updateOverlays?: (run: RunState, gain: number) => void;
   readonly root = new THREE.Group();
   readonly portals: PortalView[] = [];
@@ -231,6 +233,7 @@ export class DungeonView {
     this.lit = lightLook(layout.theme);
     const t = layout.theme;
     this.ground = groundOf(layout);
+    this.updateFixtures=installFixtures(layout.dungeonId,this.root,this.ground,this.d);
     this.updateBeats=beatMarkers(this.root,this.d,this.ground);
     this.citadel = t.style === 'citadel';
     if (layout.dungeonId.startsWith('gw.') || layout.dungeonId.startsWith('scene.')) {
@@ -1439,7 +1442,11 @@ export class DungeonView {
   }
 
   update(realDt: number, simDt: number, focus: Vec2, objective: Vec2 | null, camera: THREE.Vector3, run?: RunState,glyphs?:GlyphLayer,governor?:ClarityGovernor): void {
-    if(run){this.updateOverlays?.(run,this.attention.gain);if(glyphs&&governor)this.updateBeats(run,focus,glyphs,governor);}
+    if(run){
+      this.updateFixtures(run);
+      this.updateOverlays?.(run,this.attention.gain);
+      if(glyphs&&governor)this.updateBeats(run,focus,glyphs,governor);
+    }
     if(run&&(run.fallenPiers||run.fallenWorks))this.updatePiers?.([...(run.fallenPiers??[]),...(run.fallenWorks??[])],run.outwardPier);
     this.animateRoad?.(realDt,camera);
     const L = this.layout;

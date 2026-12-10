@@ -89,17 +89,14 @@ try {
       await page.waitForFunction(() => !!document.pointerLockElement);
       // Walking straight through the yard skips its optional pledge and starts the real Causeway.
       await walk('w', 'z', 57.5, 1);
-      await page.waitForFunction(() => /[1-9]\d?%/.test(document.querySelector('.dr-task-read').textContent), null, { timeout: 10000 });
-      const working = await capture('closing-valve');
+      await page.waitForFunction(() => document.querySelector('.dr-interact-prompt').textContent.includes('泄渣阀'), null, { timeout: 10000 });
+      const working = await capture('open-valve');
       assert.equal(working.room, 'causeway');
-      assert.match(working.readout, /关闭阀门/);
-      assert.equal(working.prompt, '');
-      await page.waitForFunction(() => document.querySelector('.dr-task-title').textContent.includes('圆满'), null, { timeout: 12000 });
-      await page.waitForFunction(() => [...document.querySelectorAll('.dr-toasts .dr-toast')].some(e => e.textContent.includes('圆满') && Number(getComputedStyle(e).opacity) > 0.9));
+      assert.match(working.prompt, /G.*泄渣阀/);
+      await page.keyboard.press('g');
+      await page.waitForFunction(() => !document.querySelector('.dr-interact-prompt').textContent.includes('泄渣阀'));
       const resolved = await capture('valve-resolved');
-      assert.ok(resolved.toasts.some(t => t.includes('圆满') && t.includes('+1')));
-      assert.equal(resolved.readout, '');
-      assert.match(resolved.job, /推进/);
+      assert.match(resolved.job, /守卫|推进/);
     }
     assert.deepEqual(errors, []);
     await page.close();

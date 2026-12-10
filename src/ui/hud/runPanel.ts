@@ -66,7 +66,7 @@ export class RunPanel {
     this.zone = new Txt(this.zoneEl);
     const roomEl = h('span', { class: 'dr-room' });
     const waveEl = h('span', { class: 'dr-wave' });
-    const objEl = h('div', { class: 'dr-objective' });
+    const objEl = h('div', { class: 'dr-objective', 'aria-live': 'polite', 'aria-atomic': 'true' });
     this.room = new Txt(roomEl);
     this.wave = new Txt(waveEl);
     this.objective = new Txt(objEl,true);

@@ -45,14 +45,14 @@ export function beatMarkers(root: THREE.Group, d: Disposer, ground: (x: number, 
     used = 0;
     rows.forEach(({ mark, u }, i) => {
       const a = b?.actors[i];
-      mark.visible = !!(a && !a.done && !b?.grade);
+      mark.visible = !!(a && !a.done && !b?.grade && (b?.keystone !== 'sequence' || a.usable));
       if (!a || !mark.visible) return;
       const distance = Math.hypot(focus.x - a.x, focus.z - a.z);
       if (distance > 40 && a.kind !== 'watch') {
         mark.visible = false;
         return;
       }
-      const y = ground(a.x, a.z);
+      const y = a.y ?? ground(a.x, a.z);
       mark.position.set(a.x, y + 0.11, a.z);
       const r = a.radius ?? 2.2;
       mark.scale.setScalar(r);
@@ -79,7 +79,7 @@ export function beatMarkers(root: THREE.Group, d: Disposer, ground: (x: number, 
                       : 29;
         glyphs.add(
           a.x,
-          y + 1.2,
+          y + (b?.keystone === 'priority' ? 2.9 : a.fixtureKind ? 2.4 : 1.2),
           a.z,
           distance <= 12 ? 0.72 : distance * 0.008,
           distance <= 12 || b?.cue === i || a.lit ? tile : 7,

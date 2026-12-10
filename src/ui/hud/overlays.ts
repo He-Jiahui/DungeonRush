@@ -179,6 +179,7 @@ export class ObjectiveMarker {
 
   update(session: ISessionView): void {
     const { run, player } = session, b = currentTask(run);
+    this.primary.el.classList.toggle('is-task', !!b?.keystone && !b.grade && b.actors.some(a => !a.done));
     const goal = playerObjectivePos(session);
     if (!goal || !player.alive || (run.phase !== 'active' && run.phase !== 'intro')) {
       show(this.primary.el, false); show(this.other.el, false); return;
@@ -198,7 +199,7 @@ export class ObjectiveMarker {
       const visible = sp && Number.isFinite(sp.x + sp.y) && sp.x >= mx && sp.x <= vw - mx && sp.y >= my && sp.y <= vh - my;
       let x: number, y: number, angle: number | undefined;
       if (sp && visible) {
-        if (b?.type === 'boss' || b?.type === 'miniboss') { show(pin.el, false); return; }
+        if ((b?.type === 'boss' || b?.type === 'miniboss') && pin === this.primary) { show(pin.el, false); return; }
         x = sp.x; y = sp.y;
       }
       else {
@@ -229,7 +230,8 @@ export class ObjectiveMarker {
       return new DOMRect(x - half, y - above, 2 * half, above + below);
     };
     const first = place(this.primary, goal);
-    const alternative = b?.type === 'pledge' && run.pledge === undefined ? b.actors.find(a => !a.done && a !== goal) : undefined;
+    const alternative = b?.type === 'pledge' && run.pledge === undefined ? b.actors.find(a => !a.done && a !== goal)
+      : b?.type === 'boss' && run.info.thread?.id === 'relic' && run.threadTokens > 0 ? b.actors.find(a => a.usable && !a.done) : undefined;
     if (alternative) place(this.other, alternative, first);
     else show(this.other.el, false);
   }

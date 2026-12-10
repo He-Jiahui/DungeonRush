@@ -2,11 +2,23 @@ import {gearNames,gearStatusDescriptions} from './gear.zh-CN';
 import { roadContent } from './roads.zh-CN';
 import { sourceRouteChinese } from './sourceRoutes.zh-CN';
 import { keystoneChinese } from '../../run/keystones';
+import { fixtureChinese } from '../fixtureText';
 import { guardianChinese } from '../../bosses/keystoneGuardians';
 import type { Catalog } from '../types';
 
 export const zhCN = {
   ui: {
+    ...fixtureChinese,
+    'fixture.step': '第 {n} 步 / 共 {max} 步',
+    'fixture.next': '接下来 · {action}',
+    'fixture.numbered': '第 {n} 处{name}',
+    'fixture.clear': '击败剩余守卫',
+    'fixture.kill': '优先击败{enemy}',
+    'fixture.hold': '守住此处 · {pct}%',
+    'fixture.locked': '需先完成 · {action}',
+    'fixture.socket': '信物支架',
+    'fixture.spend': '使用信物支架，打断守关者',
+    'fixture.spent': '信物已释放，守关者陷入失衡',
     ...keystoneChinese,
     'key.breach': '攻破敌方据点',
     'key.defend': '守住地标',

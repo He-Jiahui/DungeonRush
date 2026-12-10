@@ -6,8 +6,48 @@ import { renderMsg, t } from '../i18n';
 import { renderRef } from '../i18n/messages';
 import { clearingRemainder, currentTask, itemLabel } from '../run/beats/guidance';
 import type { BeatGrade, LiveBeat } from '../run/beats/types';
+import { isSourceDungeon, keystones } from '../run/keystones';
 
 type Hero = { id: number; pos: Vec2 };
+
+function enemyLead(run: RunState): string {
+  return renderRef({ content: 'enemy', id: keystones[run.info.id].lead, field: 'name' });
+}
+
+export function fixtureLabel(beat: LiveBeat, index: number, field: 'name'|'action'): string {
+  const kind = beat.actors[index]?.fixtureKind;
+  if (!kind) return t(beat.title);
+  const text = t(`fixture.${field}.${kind}`);
+  if (!beat.actors.some((a, i) => i !== index && a.fixtureKind === kind)) return text;
+  return field === 'name' ? t('fixture.numbered', {name: text, n: index + 1}) : text + ` (${index + 1}/${beat.actors.length})`;
+}
+
+function keystoneReadout(run: RunState, b: LiveBeat) {
+  if (b.keystone === 'priority' && !b.actors.length) {
+    return {title: t('fixture.step',{n:1,max:2}),job: t('fixture.kill',{enemy:enemyLead(run)}),
+      readout: t('fixture.next',{action:t('fixture.clear')}),fraction:0};
+  }
+  const active = b.actors.findIndex(a => !a.done);
+  const count = b.actors.length;
+  const clear = active < 0 || clearingRemainder(run);
+  const step = clear ? count + 1 : active + 1;
+  const title = t('fixture.step', {n: step, max: count + 1});
+  if (clear) {
+    const job = clearingRemainder(run) ? renderMsg(run.objective) : t('fixture.clear');
+    return { title, job, readout: '', fraction: count / (count + 1) };
+  }
+  const action = (i: number) => b.keystone === 'priority'
+    ? t('fixture.kill', {enemy: enemyLead(run)}) : fixtureLabel(b, i, 'action');
+  const actor = b.actors[active];
+  const guardProgress = b.keystone === 'defend' ? actor.progress : 0;
+  const next = active + 1 < count ? action(active + 1)
+    : b.meter.value > active ? '' : t('fixture.clear');
+  const readout = [
+    guardProgress > 0 ? t('fixture.hold', {pct: Math.floor(guardProgress * 100)}) : '',
+    next ? t('fixture.next', {action: next}) : '',
+  ].filter(Boolean).join(' · ');
+  return { title, job: action(active), readout, fraction: (active + guardProgress) / (count + 1) };
+}
 
 /** The same small names identify the action, its marker and the item the party just moved. */
 export function targetName(run: RunState, pos: Vec2): string {
@@ -21,13 +61,18 @@ export function targetName(run: RunState, pos: Vec2): string {
   if (clearingRemainder(run)) return t('beat.target.foes');
   if (b.room === 'assay' && b.actors.some(a => a.anchor === pos)) return t('beat.target.stock');
   const i = b.actors.findIndex(a => !a.done && vdistSq(a, pos) < 0.01);
+  if (b.type === 'boss' && run.info.thread?.id === 'relic' && i >= 0 && b.actors[i] === pos) return t('fixture.socket');
+  if (b.keystone) {
+    if (i < 0) return t('beat.target.foes');
+    return b.keystone === 'priority' ? enemyLead(run) : fixtureLabel(b, i, 'name');
+  }
   if (i < 0) return t(b.type === 'hunt' ? 'beat.target.foreman' : b.type === 'rescue' ? 'beat.target.cantor' : b.type === 'quell' ? 'beat.target.voice' : b.type === 'pull' || b.type === 'surge' || b.type === 'weigh' ? 'beat.target.foes' : b.type === 'boss' || b.type === 'miniboss' ? 'hud.boss' : 'beat.guide.objective');
   const a = b.actors[i];
   if(b.instruction==='key.entry')return t('key.entry');
   if (b.type === 'pledge') return t(pledgeLabel(run.info.thread!.id, i));
   if (a.kind === 'item') return t(itemLabel(b.room));
   switch (b.type) {
-    case 'recover': return t(b.keystone ? b.title : 'gw.claim');
+    case 'recover': return t('gw.claim');
     case 'lesson': return t(b.room === 'narthex' ? 'beat.target.bell' : 'beat.target.lamp');
     case 'gauntlet': return t('beat.target.tap');
     case 'sabotage': return t('beat.target.bellows');
@@ -77,7 +122,12 @@ export function taskReadout(run: RunState, hero: Hero, key: string) {
   const b = currentTask(run);
   let title = t('beat.guide.objective'), job = renderMsg(run.objective), readout = '';
   let fraction: number | undefined;
+  if (!b && isSourceDungeon(run.info.id) && run.objective && 'key' in run.objective &&
+      (run.objective.key === 'objective.slay' || run.objective.key === 'objective.thin')) {
+    return {title: job, job: t('key.flanks'), readout, fraction};
+  }
   if (b) {
+    if (b.keystone && !b.grade) return keystoneReadout(run, b);
     title = t(b.title);
     if (b.grade) title = t('beat.guide.graded', { grade: t(`beat.${b.grade}`), title });
     else if (b.type === 'pledge') {
@@ -91,6 +141,8 @@ export function taskReadout(run: RunState, hero: Hero, key: string) {
     } else if (b.type === 'boss' || b.type === 'miniboss') {
       title = job;
       job = t(b.instruction);
+      if (b.type === 'boss' && run.info.thread?.id === 'relic' && run.threadTokens > 0 && b.actors.some(a => a.usable && !a.done))
+        readout = t('fixture.spend');
     } else if (b.type !== 'reckoning' && !clearingRemainder(run)) {
       if (b.type === 'toll' && !b.actors[0].usable) job = t('beat.feedback.wrongBell');
       if (b.type === 'hold') job = t(b.actors[0].usable ? 'beat.guide.startFont' : 'beat.guide.holdFont');
