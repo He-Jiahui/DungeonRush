@@ -67,6 +67,39 @@ window.checkEyeDepth=async()=>{
   try{return [await read(3),await read(17),await read(null)];}
   finally{quad.geometry.dispose();quad.material.dispose();}
 };
+window.checkRitualFloor=async()=>{
+  const {openRitualCircle}=await import('/hd/fx-native/ritualcircle.mjs');
+  const r=frame.renderer;
+  let readback,clearDepth=false;
+  const arena=await openRitualCircle(r,new AbortController().signal,(hdr,lens)=>{
+    if(clearDepth){const previous=r.getRenderTarget();r.setRenderTarget(hdr);r.clear(false,true,false);r.setRenderTarget(previous);}
+    const read=()=>r.readRenderTargetPixelsAsync(hdr,0,0,hdr.width,hdr.height);
+    const before=read();frame.drawOverlay(hdr,null,scene,lens,()=>layer.drawNative(frame,lens));
+    readback=Promise.all([before,read()]).then(([a,b])=>{
+      let n=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2])n++;
+      return n;
+    });
+  });
+  const source={family:'linear',key:'ice',placement:'target'},id='mage.hf.quill3';
+  const lens=arena.camera;
+  lens.position.set(0,10,.02);lens.lookAt(0,0,0);lens.aspect=1.6;
+  lens.updateProjectionMatrix();lens.updateMatrixWorld();wall.visible=false;
+  const anchor=new T.Vector3();
+  const sample=y=>{parent.position.y=y;arena.render(0,0,anchor);return readback;};
+  try{
+    frame.spellSamples=4;await frame.prepareSpellPasses(arena.target);
+    await layer.prepareLoadout([id],undefined,frame);
+    await layer.warmNative(frame,await loadSourceSpell(source.family,source.key),0);
+    layer.handle({type:'abilityRelease',id:1,castId:241,abilityId:id,pos:{x:0,z:0},aimPoint:{x:0,z:0},yaw:0,feel:'large'},
+      world,1,settings,0,{source,duration:3,speed:1,age:0,scale:1,place:()=>{}});
+    await new Promise(done=>setTimeout(done,0));
+    let above=0;
+    for(let i=0;i<90 && above<20;i++){layer.update(1/60,world,settings);if(i%3===2)above=await sample(1);}
+    const covered=await sample(-10);
+    clearDepth=true;
+    return {id,above,covered,withoutFloorDepth:await sample(-10)};
+  }finally{layer.reset();arena.dispose();}
+};
 async function pixels(blocked){
   wall.visible=blocked;
   if(target){
@@ -224,7 +257,8 @@ try {
   const vale=process.argv.includes('--vale-floor');
   const flora=process.argv.includes('--vale-flora');
   const shadows=process.argv.includes('--vale-shadows');
-  const selected=process.argv.slice(2).filter(arg=>!['--msaa','--vale-floor','--vale-flora','--vale-shadows'].includes(arg));
+  const ritual=process.argv.includes('--ritual-floor');
+  const selected=process.argv.slice(2).filter(arg=>!['--msaa','--vale-floor','--vale-flora','--vale-shadows','--ritual-floor'].includes(arg));
   const families=selected.length ? selected : Object.keys(casts);
   const tests=[];
   for(const family of families)for(const [key,id,placement] of casts[family]){
@@ -255,7 +289,14 @@ try {
     assert.deepEqual(result.cascadeDraws,[2,2]);
     assert.ok(result.coverage.every(n=>n>0) && result.shadowed>0 && result.penumbra>0);
   }
-  for(const test of (vale||flora||shadows)&&!selected.length?[]:tests){
+  if(ritual){
+    const result=await page.evaluate(()=>window.checkRitualFloor());
+    console.log(result);
+    assert.ok(result.above>12 && result.withoutFloorDepth>0);
+    assert.equal(result.covered,0);
+  }
+  const catalogue=selected.length||!(vale||flora||shadows||ritual);
+  for(const test of catalogue?tests:[]){
     const result=await page.evaluate(args=>window.check(...args),test);
     console.log(result);
     assert.equal(result.source,test[1]+'/'+test[2]);
@@ -264,7 +305,7 @@ try {
     assert.deepEqual(result.missing,[]);
     assert.equal(result.livePipelines,0,'cold spell pipeline: '+test[0]);
   }
-  if(families.includes('hand')&&(!(vale||flora||shadows)||selected.length)){
+  if(families.includes('hand')&&catalogue){
     const detail=await page.evaluate(()=>window.handDetails());
     console.log(detail);
     for(const result of Object.values(detail))assert.ok(result.before>0 && result.after>0 && result.changed>3);

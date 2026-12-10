@@ -77,6 +77,7 @@ export function nativeGoldenLine(content:THREE.Scene,frame:NativeFrame,effects:(
   const abort=new AbortController(), lens=new THREE.PerspectiveCamera();
   const sun=new THREE.DirectionalLight(),sky=new THREE.HemisphereLight();
   content.add(sun,sun.target,sky);
+  let entryTarget:THREE.RenderTarget|undefined;
   let draw:ReturnType<typeof driveRide>|undefined,close:(()=>void)|undefined;
   const overlay=(target:THREE.RenderTarget,source:THREE.PerspectiveCamera)=>{
     lens.near=source.near;
@@ -94,11 +95,13 @@ export function nativeGoldenLine(content:THREE.Scene,frame:NativeFrame,effects:(
       close=result.dispose;
       await frame.prepareSpellPasses(result.target);
       if(abort.signal.aborted)return;
+      entryTarget=result.target;
       draw=driveRide(result.ride,sun,sky);
     })).catch(error=>{if(!abort.signal.aborted)throw error;});
   void ready.catch(()=>{});
   return {
     ready,
+    get entryTarget(){return entryTarget;},
     draw(camera,dt,t){
       lens.position.copy(camera.position);
       lens.quaternion.copy(camera.quaternion);

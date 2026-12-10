@@ -4,13 +4,14 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
-import { basename, resolve } from 'node:path';
+import { basename, relative, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { casts, projects } from './catalogue.mjs';
 import { flatGeometryPlugin } from './flat-geometry.mjs';
 import { nativeTownPlugin } from '../scene-bake/native-town.mjs';
 import { nativeGoldenPlugin } from '../scene-bake/native-golden.mjs';
 import { nativeValePlugin } from '../scene-bake/native-vale.mjs';
+import { nativeRitualPlugin } from '../scene-bake/native-ritual.mjs';
 import './greywolf-sky.mjs';
 import './combat-shaders.mjs';
 
@@ -73,11 +74,12 @@ entries.frame = 'src/view/webgpu/frame.ts';
 entries.lanterntown = 'src/view/webgpu/lantern-town.js';
 entries.goldenline = 'src/view/webgpu/golden-line.js';
 entries.unsungvale = 'src/view/webgpu/unsung-vale.js';
+entries.ritualcircle = 'src/view/webgpu/ritual-circle.js';
 const result = await build({
   entryPoints:entries, outdir:directory, bundle:true, splitting:true, format:'esm', target:'es2022',
   chunkNames:'shared-[hash]', outExtension:{'.js':'.mjs'}, write:false, minify:true, metafile:true,
   legalComments:'inline',
-  plugins:[flatGeometryPlugin,nativeTownPlugin,nativeGoldenPlugin,nativeValePlugin,{name:'source-modules', setup(api) {
+  plugins:[flatGeometryPlugin,nativeTownPlugin,nativeGoldenPlugin,nativeValePlugin,nativeRitualPlugin,{name:'source-modules', setup(api) {
     api.onResolve({filter:/^source:/}, ({path})=>({path:path.slice(7),namespace:'source'}));
     api.onLoad({filter:/.*/,namespace:'source'}, ({path})=>({contents:inputs[path],resolveDir:resolve('.')}));
     api.onResolve({filter:/^three(?:\/|$)/}, ({path,importer})=> {
@@ -117,7 +119,9 @@ for (const file of previousModules) {
   if (/^shared-[a-z0-9]+\.mjs$/.test(file) && !outputHashes[file]) await unlink(`${directory}/${file}`);
 }
 const sources = {};
-for (const file of Object.keys(result.metafile.inputs).filter(file=>file.startsWith('references/')).sort()) {
+const sourceFiles=Object.keys(result.metafile.inputs).map(file=>file.startsWith('ritual-source:')
+  ?relative('.',file.slice('ritual-source:'.length)).replaceAll('\\','/'):file);
+for (const file of [...new Set(sourceFiles.filter(file=>file.startsWith('references/')))].sort()) {
   sources[file] = sha(await readFile(file));
 }
 await writeFile(`${directory}/sources.json`,JSON.stringify({

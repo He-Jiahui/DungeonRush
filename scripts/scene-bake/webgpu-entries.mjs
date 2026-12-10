@@ -74,7 +74,7 @@ try {
       await page.waitForFunction(since=>performance.getEntriesByType('resource').some(e=>e.name.includes('/_next/base.') && e.startTime>=since) &&
         window.__omGame.getStats().triangles>100000 && window.__omGame.getState().run?.objective,since,{timeout:90000});
     }
-    if(id==='scene.golden-line'||id==='scene.unsung-vale'){
+    if(['scene.golden-line','scene.unsung-vale','scene.ritual-circle'].includes(id)){
       await page.evaluate(()=>window.__omGame.sendAction('hub'));
       await page.waitForFunction(()=>window.__omGame.getState().phase==='hub');
       assert.ok(await page.evaluate(id=>window.__omGame.sendAction('hubSelect',{dungeonId:id,classKey:'mage',partyMode:'solo'}),id));
@@ -97,6 +97,7 @@ try {
     if(id==='scene.lanterntown')assert.ok(report.stats.triangles>100000,'Authored town geometry missing from the native frame');
     if(id==='scene.golden-line')assert.ok(report.stats.triangles>100000,'Authored railway geometry missing from the native frame');
     if(id==='scene.unsung-vale')assert.ok(report.stats.triangles>100000,'Authored Vale geometry missing from the native frame');
+    if(id==='scene.ritual-circle')assert.ok(report.stats.triangles>100000,'Authored ritual arena missing from the native frame');
     assert.ok(report.submissions && report.stats.triangles>0 && report.objective);
     assert.deepEqual([...report.validation,...errors],[]);
     console.log(`${id}: ${report.stats.triangles} triangles, ${report.objective}`);

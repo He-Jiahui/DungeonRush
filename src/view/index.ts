@@ -5,6 +5,7 @@ import {createStandaloneScene, type StandaloneScene} from './scenes/standalone';
 import {nativeLanternTown} from './scenes/lantern-town';
 import {nativeGoldenLine} from './scenes/golden-line';
 import {nativeUnsungVale} from './scenes/unsung-vale';
+import {nativeRitualCircle} from './scenes/ritual-circle';
 import {LootBeams} from './loot';
 import * as THREE from 'three';
 import type { AimState, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
@@ -236,7 +237,7 @@ class View implements IView {
     this.rig.setLayout(L);
     if (this.actors) this.actors.ground = this.dungeon.ground;
     if (this.decals) this.decals.ground = this.dungeon.ground;
-    if(this.native)this.native.spellSamples=L.dungeonId==='scene.golden-line'?4:0;
+    if(this.native)this.native.spellSamples=['scene.golden-line','scene.ritual-circle'].includes(L.dungeonId)?4:0;
     this.loadoutReady = this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground);
     const p = session.player;
     this.rig.reset(p.yaw, p.pos);
@@ -248,6 +249,8 @@ class View implements IView {
         this.standaloneScene=nativeGoldenLine(this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
       }else if(L.dungeonId==='scene.unsung-vale'){
         this.standaloneScene=nativeUnsungVale(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
+      }else if(L.dungeonId==='scene.ritual-circle'){
+        this.standaloneScene=nativeRitualCircle(this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
       }else frame.bind(this.q.bloomStrength);
       if (!this.standaloneScene && L.dungeonId.startsWith('scene.')) {
         this.shadowAge=Infinity;
@@ -286,7 +289,8 @@ class View implements IView {
     // Shadows, height baking and native compositors select additional programs during a draw.
     // Exercise the actual entry camera under the loading dialog, without advancing simulation.
     this.referenceScene?.gfx.refreshHeightMap();
-    if (this.native && !this.referenceScene && this.rig) await this.native.prepare(this.scene,this.rig.camera,this.fx?.shaderSamples());
+    if (this.native && !this.referenceScene && this.rig)
+      await this.native.prepare(this.scene,this.rig.camera,this.fx?.shaderSamples(),this.standaloneScene?.entryTarget);
     if (this.session !== session) return;
     this.render(0, 0, 1);
   }

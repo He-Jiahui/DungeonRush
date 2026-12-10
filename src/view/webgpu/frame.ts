@@ -199,9 +199,9 @@ export class NativeFrame {
       if(!deferred)release();
     }
   }
-  async prepare(scene: Scene, camera: PerspectiveCamera, samples:readonly Object3D[] = []) {
-    const target = this.world;
-    this.resizeTarget(target);
+  async prepare(scene: Scene, camera: PerspectiveCamera, samples:readonly Object3D[] = [],scenePass?:RenderTarget) {
+    const target = scenePass??this.world;
+    if(!scenePass)this.resizeTarget(target);
     const previous = this.renderer.getRenderTarget();
     const warm=new Group();
     for(const root of samples)root.traverse(object=>{
