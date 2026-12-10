@@ -32,6 +32,7 @@ for (const [path, data] of [
       .replace('./build/main.js', './build/' + filename),
   ],
   ['build/' + filename, js],
+  ['build/lan-socket.js', await readFile('src/net/socket-worker.js')],
   ['build/main.js.map', await readFile('dist/build/main.js.map')],
   ...await Promise.all([...sampleFiles, ...sceneFiles, ...iconFiles, ...astraFiles, ...classPreviewFiles, 'actors/character-paint.webp', 'actors/SOURCES.md', ...hd].map(async path => [path, await readFile('dist/' + path)])),
   ['tuning.json', await readFile('dist/tuning.json')],

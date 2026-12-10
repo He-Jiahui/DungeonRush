@@ -29,6 +29,7 @@ interface Peer {
   unreadySince: number;
   movable: boolean;
   complete?: Extract<ServerMessage, { type: 'complete' }>;
+  receivedResult?: boolean;
   bag: Item[];
   summary: RoleSummary | null;
   ready: boolean;
@@ -39,6 +40,7 @@ interface Peer {
   seq: number;
   applied: number;
   resync: boolean;
+  pendingSnapshots?: number[];
   assist: boolean;
   important: SimEvent[];
 }
@@ -219,6 +221,7 @@ export class Room {
     p.connectedOrder = ++this.connectionOrder;
     p.send = send;
     p.slow = slow;
+    p.pendingSnapshots = h.snapshotReceipts ? [] : undefined;
     p.cover = false;
     p.seq = -1;
     p.applied = -1;
@@ -300,7 +303,7 @@ export class Room {
     }
     if (
       this.phase === 'results' &&
-      !this.seated().some((p) => !p.send && p.complete) &&
+      !this.seated().some((p) => p.complete && (!p.send || (p.pendingSnapshots && !p.receivedResult && !p.ack))) &&
       (now >= this.deadline || this.seated().every((p) => p.ack))
     ) {
       this.run = null;
@@ -309,6 +312,7 @@ export class Room {
         p.left = false;
         p.ack = false;
         p.complete = undefined;
+        p.receivedResult = false;
         this.unready(p, true);
         p.assist = false;
         p.cover = false;
@@ -336,6 +340,15 @@ export class Room {
     )
       return deny('notLeader');
     switch (m.type) {
+      case 'receivedResult':
+        if (p.complete?.runId === m.runId) p.receivedResult = true;
+        return;
+      case 'seenSnapshot': {
+        const sent = p.pendingSnapshots;
+        const index = sent?.indexOf(m.tick) ?? -1;
+        if (index >= 0) sent!.splice(0,index+1);
+        return;
+      }
       case 'stand':
       case 'moveWaiting': {
         if (!lobby) return deny('inProgress');
@@ -554,6 +567,7 @@ export class Room {
   }
   private startMessage(p: Peer) {
     p.resync = true;
+    if (p.pendingSnapshots) p.pendingSnapshots.length = 0;
     const run = this.run!,
       s = run.session;
     const seats = Object.fromEntries(PARTY_SEATS.map((r) => [r, run.entity(r).id])) as Record<PartySeat, number>;
@@ -572,6 +586,7 @@ export class Room {
       assisted: this.bots || !!this.config.tuning || p.assist,
     });
     p.send?.({ type: 'snap', snap: new Writer(false).snap(s, [], true), ack: p.applied });
+    p.pendingSnapshots?.push(s.world.tick);
   }
   tick() {
     if (this.phase !== 'running' || !this.run) return;
@@ -604,7 +619,9 @@ export class Room {
       const snap = this.writer.snap(s, this.events);
       for (const p of this.seated()) {
         if (!p.send) continue;
-        if (p.slow()) {
+        // A browser may accept socket bytes while its renderer is still constructing the world.
+        // Keep a short ordered pipeline, then deliver a full current frame when the client catches up.
+        if (!s.run.result && (p.slow() || (p.pendingSnapshots?.length ?? 0) >= 4)) {
           p.resync = true;
           p.important.push(
             ...this.events.filter(
@@ -622,6 +639,7 @@ export class Room {
         });
         p.important = [];
         p.resync = false;
+        p.pendingSnapshots?.push(s.world.tick);
       }
       this.events = [];
     }

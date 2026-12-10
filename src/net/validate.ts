@@ -85,7 +85,8 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
   switch (t) {
     case 'hello':
       if (
-        only(v, 'protocol', 'contentHash', 'catalogHash', 'code', 'name', 'token') &&
+        only(v, 'protocol', 'contentHash', 'catalogHash', 'code', 'name', 'token', 'snapshotReceipts') &&
+        (v.snapshotReceipts === undefined || v.snapshotReceipts === true) &&
         integer(v.protocol, 0, 65535) &&
         text(v.contentHash, 128) &&
         text(v.catalogHash, 128) &&
@@ -103,6 +104,7 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
           code: v.code,
           name: v.name.trim(),
           token: v.token,
+          ...(v.snapshotReceipts === true ? {snapshotReceipts:true} : {}),
         };
       break;
     case 'sit': case 'swap': {
@@ -126,6 +128,12 @@ export function readMessage(v: unknown, swapSeat?: PartySeat): ClientMessage | n
       break;
     case 'idle':
       if (only(v, 'seq') && integer(v.seq, 0, Number.MAX_SAFE_INTEGER)) return { type: t, seq: v.seq };
+      break;
+    case 'seenSnapshot':
+      if (only(v, 'tick') && integer(v.tick, 0, Number.MAX_SAFE_INTEGER)) return {type:t, tick:v.tick};
+      break;
+    case 'receivedResult':
+      if (only(v, 'runId') && text(v.runId,64)) return {type:t, runId:v.runId};
       break;
     case 'input':
       if (only(v, 'seq', 'intent') && integer(v.seq, 0, Number.MAX_SAFE_INTEGER) && intent(v.intent))

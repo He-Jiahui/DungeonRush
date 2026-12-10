@@ -103,16 +103,22 @@ class App implements IApp {
     this.ui.showHub();
     if(!DUNGEONRUSH_PAGES && document.querySelector('meta[name="dungeonrush-lan"][content="1"]')){
     this.lan = new lanModules!.LanMode(this, {
-      start: (s) => {
-        this.teardownSession();
+      start: (s, resumed) => {
+        if (!resumed) this.teardownSession();
         this._paused = false;
         this.runEnded = false;
         this.assisted = this.tuned;
         this.hitStop.reset();
         this.control.reset();
-        this.view.setSession(s);
+        if (!resumed) this.view.setSession(s);
         this.ui.onRunStart(s);
         this.audio.setMusic('explore');
+      },
+      suspend: () => {
+        this.control.reset();
+        this.hitStop.reset();
+        this.input.release();
+        this.view.setGroundPreview?.(null);
       },
       reset: () => {
         this.control.reset();
@@ -298,7 +304,7 @@ class App implements IApp {
         this.ui.handleEvents(ev, replica);
       }
       const dt = frameTimes(realDt, this.hitStop.update(realDt), true);
-      this.view.render(realDt, dt.presentation, 1);
+      if (!document.hidden) this.view.render(realDt, dt.presentation, 1);
       this.audio.update(realDt, replica);
       this.ui.update(realDt, replica);
       return;

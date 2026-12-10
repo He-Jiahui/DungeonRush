@@ -222,7 +222,7 @@ class View implements IView {
     this.warm(session);
   }
 
-  /** compile every program the session can show before play begins, so the first hit never hitches */
+  /** Warm the active scene using the lighting and render target that will present it. */
   private warm(session: ISessionView): void {
     if (!this.renderer || !this.rig || !this.actors || !this.bars || !this.decals || !this.fx) return;
     this.bars.begin();
@@ -236,7 +236,6 @@ class View implements IView {
     this.decals.warm();
     this.fx.warm();
     try {
-      this.renderer.compile(this.scene, this.rig.camera);
       this.draw();
     } finally {
       this.decals.begin();

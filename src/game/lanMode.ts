@@ -12,7 +12,8 @@ import { LanPanel } from '../ui/screens/lan';
 export { LanPanel };
 import { seatBuild } from '../meta/summary';
 interface Shell {
-  start: (s: NetSession) => void;
+  start: (s: NetSession, resumed: boolean) => void;
+  suspend: () => void;
   reset: () => void;
   result: (r: RunResult, reward: RewardSummary) => void;
   assisted: () => boolean;
@@ -23,6 +24,7 @@ export class LanMode {
   session: NetSession | null = null;
   private practice: PracticeInput | null = null;
   private staged: NetSession | null = null;
+  private retained: NetSession | null = null;
   private runId = '';
   private seq = 0;
   private lastSend = -Infinity;
@@ -49,10 +51,12 @@ export class LanMode {
       (code, end) => {
         if (!end) {
           this.recovering ||= !!(this.session || this.staged) && !this.displayingResult;
+          this.retained ??= this.displayingResult ? null : this.session;
           this.editing = this.displayingResult = false;
           this.session = this.staged = null;
           this.state = null;
-          this.shell.reset();
+          if (this.retained) this.shell.suspend();
+          else this.shell.reset();
           this.form(code);
           return;
         }
@@ -124,7 +128,7 @@ export class LanMode {
     );
   }
   private clear() {
-    this.session = this.staged = null;
+    this.session = this.staged = this.retained = null;
     this.state = null;
     this.editing = this.displayingResult = false;
     this.shell.reset();
@@ -169,6 +173,10 @@ export class LanMode {
         }
         if (this.recovering) {
           this.recovering = false;
+          if (this.retained) {
+            this.retained = null;
+            this.shell.reset();
+          }
           this.panel.message('missed');
         }
         if (m.state.phase === 'results' && !this.session && !this.displayingResult) this.client.send({ type: 'ack' });
@@ -195,9 +203,16 @@ export class LanMode {
         }
         this.practice = null;
         this.recovering = false;
+        const previous = this.retained;
+        const returning = previous && this.runId === m.runId && previous.playerId === m.playerId &&
+          previous.options.dungeonId === m.options.dungeonId && previous.options.seed === m.options.seed;
         this.runId = m.runId;
         this.serverAssist = m.assisted;
-        this.staged = new NetSession(m.options, m.playerId, m.layout);
+        this.staged = returning ? previous : new NetSession(m.options, m.playerId, m.layout);
+        if (returning) {
+          previous.drain();
+          Object.assign(previous.options, m.options);
+        }
         this.seq = 0;
         this.lastSend = -Infinity;
         this.displayingResult = this.editing = false;
@@ -210,7 +225,9 @@ export class LanMode {
           this.session = s;
           this.staged = null;
           this.panel.hide();
-          this.shell.start(s);
+          const resumed = this.retained === s;
+          this.retained = null;
+          this.shell.start(s, resumed);
           if (this.shell.assisted()) this.client.send({ type: 'assist' });
           if (new URLSearchParams(location.search).get('autoplay') === '1') {
             this.serverAssist = true;
@@ -221,10 +238,15 @@ export class LanMode {
         break;
       }
       case 'complete': {
-        if (this.displayingResult && this.runId === m.runId) return;
+        if (this.displayingResult && this.runId === m.runId) {
+          this.client.send({type:'receivedResult',runId:m.runId});
+          return;
+        }
         this.runId = m.runId;
         this.panel.hide();
         this.recovering = false;
+        this.session ??= this.retained;
+        this.retained = null;
         this.displayingResult = true;
         this.refreshSummary = true;
         const { result, reward, alreadyPaid } = settle(
@@ -240,6 +262,7 @@ export class LanMode {
           m.runId,
         );
         if (!alreadyPaid && !reward.unrewarded) {if(this.session)commitFolio(this.session,this.app.profile);this.app.meta.saveProfile(this.app.profile); }
+        this.client.send({type:'receivedResult',runId:m.runId});
         if (alreadyPaid) {
           this.exit();
           return;
@@ -248,7 +271,7 @@ export class LanMode {
         break;
       }
       case 'left':
-        this.session = this.staged = null;
+        this.session = this.staged = this.retained = null;
         this.shell.reset();
         this.panel.message('left');
         break;

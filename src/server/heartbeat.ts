@@ -11,15 +11,17 @@ export class PeerHeartbeat {
   probe(now: number) {
     this.firstProbe ??= now;
   }
+  resumePolling() {
+    // The host's clock advanced during a missed probe cycle. Wait for a reply to a fresh ping.
+    this.firstProbe = null;
+  }
   /** Two cold clients on the same GPU can spend over 170 seconds inside the native map builder. */
   sceneStarted(now:number) {
     this.loadingDeadline=now+240_000;
   }
   receivedInput(now:number) {
-    if(this.loadingDeadline!==null) {
-      this.loadingDeadline=null;
-      this.acknowledge(now);
-    }
+    this.loadingDeadline=null;
+    this.acknowledge(now);
   }
   expired(now: number) {
     if(this.loadingDeadline!==null && now<this.loadingDeadline) return false;

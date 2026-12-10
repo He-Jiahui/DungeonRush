@@ -11,7 +11,7 @@ import type {
 } from '../core/types';
 import type { Snapshot } from './replicate';
 // Never reuse a protocol number for another wire shape.
-export const PROTOCOL = 11;
+export const PROTOCOL = 12;
 
 export type WireLayout = Omit<DungeonLayout, 'solid' | 'tiles' | 'elevation'> & {
   elevation?: number[];
@@ -34,6 +34,7 @@ export type ClientMessage =
       code: string;
       name: string;
       token?: string;
+      snapshotReceipts?: true;
     }
   | ({ type: 'sit' | 'swap'; seat: PartySeat } & SeatBuild)
   | ({ type: 'answer'; accept: true } & SeatBuild)
@@ -47,6 +48,8 @@ export type ClientMessage =
   | { type: 'settings'; depth: number; dungeonId: string }
   | { type: 'start' | 'leave' | 'abandon' | 'ack' | 'assist' | 'autoplay' | 'bots' }
   | { type: 'idle'; seq: number }
+  | { type: 'seenSnapshot'; tick: number }
+  | { type: 'receivedResult'; runId: string }
   | { type: 'input'; seq: number; intent: Intent };
 export interface Occupant {
   id: number;

@@ -5,12 +5,11 @@ import { parse } from './replicate';
 const PREFIX = 'dungeonrush.lan.',
   LOCK = PREFIX + 'profileLease';
 export class LanClient {
-  private ws: WebSocket | null = null;
+  private worker: Worker | null = null;
+  private connected = false;
   private name = '';
   private code = '';
   private active = false;
-  private retry = 0;
-  private deadline = 0;
   private pulse = 0;
   private tag = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
   constructor(
@@ -54,7 +53,6 @@ export class LanClient {
       this.name = name;
       this.code = code;
       sessionStorage.setItem(PREFIX + 'name', name);
-      this.deadline = 0;
       this.open();
     } catch {
       this.stop();
@@ -63,9 +61,10 @@ export class LanClient {
   }
   private open() {
     if (!this.active) return;
-    const ws = (this.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'));
-    ws.onopen = () =>
-      this.send({
+    const worker = this.worker = new Worker(new URL('build/lan-socket.js', document.baseURI), {name:'DungeonRush LAN'});
+    worker.postMessage({
+      address:(location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws',
+      hello: {
         type: 'hello',
         protocol: PROTOCOL,
         contentHash: contentHash(),
@@ -73,12 +72,25 @@ export class LanClient {
         name: this.name,
         code: this.code,
         token: sessionStorage.getItem(PREFIX + 'token') ?? undefined,
-      });
-    ws.onmessage = (event) => {
-      if (ws !== this.ws) return;
-      const m = parse(event.data) as ServerMessage;
+        snapshotReceipts: true,
+      },
+    });
+    worker.onerror = () => {
+      if (worker !== this.worker) return;
+      this.stop();
+      this.status('lost',true);
+    };
+    worker.onmessage = ({data}) => {
+      if (worker !== this.worker) return;
+      if (data.status) {
+        this.connected = false;
+        if (data.terminal) this.stop();
+        this.status(data.status,data.terminal);
+        return;
+      }
+      const m = parse(data.packet) as ServerMessage;
       if (m.type === 'welcome') {
-        this.deadline = 0;
+        this.connected = true;
         sessionStorage.setItem(PREFIX + 'token', m.token);
       }
       if (m.type === 'error' && m.fatal) {
@@ -92,34 +104,22 @@ export class LanClient {
         return;
       }
       this.receive(m);
-    };
-    ws.onclose = () => {
-      if (!this.active || ws !== this.ws) return;
-      this.ws = null;
-      if (!this.deadline) this.deadline = Date.now() + 90000;
-      if (Date.now() >= this.deadline) {
-        this.stop();
-        this.status('lost', true);
-      } else {
-        this.status('reconnecting', false);
-        this.retry = window.setTimeout(() => this.open(), 750);
-      }
+      if (m.type === 'snap') this.send({type:'seenSnapshot', tick:m.snap.tick});
     };
   }
   send(m: ClientMessage) {
-    if (this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(m,itemRecord));
+    if (this.worker && this.connected) {
+      this.worker.postMessage({packet:JSON.stringify(m,itemRecord)});
       return true;
     }
     return false;
   }
   stop() {
     this.active = false;
-    clearTimeout(this.retry);
+    this.connected = false;
     clearInterval(this.pulse);
-    const ws = this.ws;
-    this.ws = null;
-    if (ws) ws.close();
+    this.worker?.postMessage({stop:true});
+    this.worker = null;
     try {
       if (this.owns()) localStorage.removeItem(LOCK);
     } catch {

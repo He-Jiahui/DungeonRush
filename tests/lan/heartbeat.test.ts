@@ -31,3 +31,26 @@ test('the cold scene grace ends on first input and expires even when a client ne
   assert.equal(peer.expired(284999),false);
   assert.equal(peer.expired(285000),true);
 });
+
+test('gameplay receipts keep a live socket connected while control pongs are delayed', () => {
+  const peer = new PeerHeartbeat(0);
+  peer.sceneStarted(0);
+  peer.receivedInput(1000);
+  peer.probe(5000);
+  peer.receivedInput(14000);
+  peer.probe(15000);
+  assert.equal(peer.expired(25000), false);
+  peer.probe(25000);
+  assert.equal(peer.expired(29000), true);
+});
+
+test('the host sends a fresh probe after stalling with an older one outstanding', () => {
+  const peer = new PeerHeartbeat(0);
+  peer.probe(5000);
+  peer.resumePolling();
+  assert.equal(peer.expired(45000), false);
+  peer.probe(45000);
+  assert.equal(peer.expired(50000), false);
+  peer.probe(50000);
+  assert.equal(peer.expired(55000), true);
+});

@@ -58,16 +58,50 @@ function harness() {
     },
   };
 }
-test('with current hashes, the lobby rejects protocol 10 and welcomes protocol 11', () => {
+test('with current hashes, the lobby requires the current wire protocol', () => {
   const { room } = harness();
-  const current = { ...hello('One'), protocol: 11 };
+  const current = hello('One');
   const messages: ServerMessage[] = [];
   const receive = (m: ServerMessage) => messages.push(m);
-  assert.equal(room.join({ ...current, protocol: 10 }, receive), 'version');
+  assert.equal(room.join({ ...current, protocol: PROTOCOL - 1 }, receive), 'version');
   assert.equal(room.state().people.length, 0);
   const id = room.join(current, receive);
   assert.equal(typeof id, 'number');
-  assert.ok(messages.some(m => m.type === 'welcome' && m.id === id && m.protocol === 11));
+  assert.ok(messages.some(m => m.type === 'welcome' && m.id === id && m.protocol === PROTOCOL));
+});
+test('a loading browser has a bounded snapshot queue and resumes from current full state', () => {
+  const {room,advance} = harness();
+  const messages: ServerMessage[] = [];
+  const id = room.join({...hello('Loading tank'),snapshotReceipts:true}, m=>messages.push(m));
+  assert.ok(typeof id==='number');
+  room.act(id,seat('tank'));
+  room.act(id,{type:'ready',ready:true});
+  room.act(id,{type:'start'});
+  advance(3100);
+  const snapshots = () => messages.filter((m): m is Extract<ServerMessage,{type:'snap'}> => m.type==='snap');
+  for(let i=0;i<60;i++) room.tick();
+  assert.equal(snapshots().length,4);
+  const last = snapshots().at(-1)!.snap;
+  room.act(id,{type:'seenSnapshot',tick:last.tick+100});
+  room.tick();room.tick();
+  assert.equal(snapshots().length,4);
+  room.act(id,{type:'seenSnapshot',tick:last.tick});
+  room.tick();room.tick();
+  assert.equal(snapshots().length,5);
+  assert.equal(snapshots().at(-1)!.snap.full,true);
+  assert.equal(snapshots().at(-1)!.snap.tick,room.run!.session.world.tick);
+  room.act(id,{type:'abandon'});
+  room.tick();
+  const result=messages.find((m):m is Extract<ServerMessage,{type:'complete'}>=>m.type==='complete')!;
+  assert.ok(result);
+  advance(31000);
+  assert.equal(room.state().phase,'results');
+  room.act(id,{type:'receivedResult',runId:'a different run'});
+  advance(1000);
+  assert.equal(room.state().phase,'results');
+  room.act(id,{type:'receivedResult',runId:result.runId});
+  advance(1);
+  assert.equal(room.state().phase,'lobby');
 });
 test('lowest Seal, contested seat, drop-in grace, abandon and replay', () => {
   const { room, join, advance } = harness();

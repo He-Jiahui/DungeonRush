@@ -21,7 +21,8 @@ class PolicySocket extends WebSocket {
 export async function startHost(
   c: Config,
   assets: Assets,
-  testing: { now?: () => number; manual?: boolean; record?: boolean; buildId?: string } = {},
+  testing: { now?: () => number; manual?: boolean; record?: boolean; buildId?: string;
+    onPeerConnected?: (id:number, socket:WebSocket) => void } = {},
 ) {
   const buildId = testing.buildId ?? 'development';
   if (c.recordDir) mkdirSync(c.recordDir, { recursive: true });
@@ -182,11 +183,12 @@ export async function startHost(
             }
             id = result;
             clearTimeout(timeout);
+            testing.onPeerConnected?.(id,s);
           } else if (!m || m.type === 'hello') {
             if(raw && typeof raw==='object' && ['sit','swap','answer','aiClass','aiPicks'].includes((raw as {type:string}).type)) send({type:'error',code:'loadout'});
             else reject('invalid');
           } else {
-            if(m.type==='input') heartbeatState.receivedInput(now);
+            if(m.type==='input' || m.type==='seenSnapshot') heartbeatState.receivedInput(now);
             room.act(id,m);
           }
         });
@@ -225,10 +227,14 @@ export async function startHost(
   const names = [...c.hosts, 'localhost', localName()];
   if (c.allowPublic && c.hosts.some((h) => ['0.0.0.0', '::'].includes(h))) names.push(...interfaces());
   allowed = new Set(names.map((ip) => authority(ip.toLowerCase(), port)));
+  let lastHeartbeat = performance.now();
   const heartbeat = setInterval(() => {
+    const now = performance.now();
+    const hostStalled = now - lastHeartbeat > 10000;
+    lastHeartbeat = now;
     for (const [s, peer] of beat) {
       if (s.readyState !== WebSocket.OPEN) continue;
-      const now = performance.now();
+      if (hostStalled) peer.resumePolling();
       if (peer.expired(now)) {
         // Let the I/O phase process replies already queued during a long host tick.
         setImmediate(() => { if (s.readyState === WebSocket.OPEN && peer.expired(performance.now())) s.terminate(); });
