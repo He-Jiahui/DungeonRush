@@ -7,6 +7,7 @@ import { prepareSceneObject, RenderPipeline } from './sceneObjects';
 import { greywolfMaterial } from './greywolf-materials';
 import { combatMaterial, loadSourcePrograms, syncPipelineState } from './combat-materials';
 import { particleGeometry } from './particle-geometry';
+import { pointSpriteMesh } from './point-sprites';
 
 /** The scene pass owns the HDR color and depth attachments. Transparent combat
  * draws run after opaque geometry on the same device, before grading the HDR result. */
@@ -113,7 +114,9 @@ export class NativeFrame {
   private submit<T>(scene: Scene, fn: () => T, holdUntilCompiled=false, spell=false) {
     const restore: [Mesh, Mesh['material']][] = [];
     const geometries:[Mesh,Mesh['geometry']][]=[];
+    const pointMeshes:Mesh[]=[];
     const release=()=>{
+      for(const proxy of pointMeshes)proxy.removeFromParent();
       for(const [mesh,source] of restore)mesh.material=source;
       for(const [mesh,geometry] of geometries)mesh.geometry=geometry;
     };
@@ -124,6 +127,15 @@ export class NativeFrame {
         const mesh = object as Mesh;
         const source = mesh.material;
         if (!source) return;
+        if('isPoints' in object && !Array.isArray(source) && (source as ShaderMaterial).vertexShader?.includes('gl_PointSize')){
+          const material=this.material(source,mesh,spell);
+          if(material!==this.hidden){
+            const proxy=pointSpriteMesh(object,material);
+            object.add(proxy);pointMeshes.push(proxy);
+            restore.push([mesh,source]);mesh.material=this.hidden;
+            return;
+          }
+        }
         if(mesh.geometry?.isBufferGeometry){
           const geometry=particleGeometry(mesh.geometry);
           if(geometry!==mesh.geometry){geometries.push([mesh,mesh.geometry]);mesh.geometry=geometry;}

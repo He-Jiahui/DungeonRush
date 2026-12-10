@@ -4,7 +4,7 @@ import {generate,parse} from '@shaderfrog/glsl-parser/index.js';
 import { ShaderChunk } from 'three';
 
 const wgslTypes={float:'f32',int:'i32',vec2:'vec2f',vec3:'vec3f',vec4:'vec4f',mat3:'mat3x3f',mat4:'mat4x4f'};
-const builtins={modelMatrix:'mat4',viewMatrix:'mat4',modelViewMatrix:'mat4',projectionMatrix:'mat4',normalMatrix:'mat3',cameraPosition:'vec3',instanceMatrix:'mat4'};
+const builtins={modelMatrix:'mat4',viewMatrix:'mat4',modelViewMatrix:'mat4',projectionMatrix:'mat4',normalMatrix:'mat3',cameraPosition:'vec3',instanceMatrix:'mat4',drViewportSize:'vec2'};
 const defaultAttributes={position:'vec3',normal:'vec3',uv:'vec2'};
 
 /** Compile the actual ShaderMaterial stage. The wrapper connects its original
@@ -15,6 +15,36 @@ export function materialStage(name,stage,source,defines={}) {
   let glsl=source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'')
     .replace(/#include <packing>/g,ShaderChunk.packing)
     .replace(/#include <(?:tonemapping_fragment|colorspace_fragment)>/g,'');
+  if(vertex && glsl.includes('#include <skinning_vertex>')){
+    glsl='attribute vec3 drSkinnedPosition; attribute vec3 drSkinnedNormal;\n'+glsl
+      .replace('#include <begin_vertex>','vec3 transformed=drSkinnedPosition;')
+      .replace('#include <beginnormal_vertex>','vec3 objectNormal=drSkinnedNormal;')
+      .replace(/#include <(?:skinning_pars_vertex|skinbase_vertex|skinnormal_vertex|skinning_vertex)>/g,'');
+  }
+  if(vertex && glsl.includes('gl_PointSize')){
+    glsl='attribute vec3 drPointPosition; attribute vec2 drPointCorner; varying vec2 drSpriteUV; float drDiameter;\n'+glsl
+      .replace(/\bposition\b/g,'drPointPosition').replaceAll('gl_PointSize','drDiameter')
+      .replace(/\bvoid\s+main\s*\(/,'void drPointCenter(')+`
+void main(){
+  drPointCenter();
+  drSpriteUV=vec2(.5+drPointCorner.x,.5-drPointCorner.y);
+  if(abs(gl_Position.x)<=gl_Position.w && abs(gl_Position.y)<=gl_Position.w)
+    gl_Position.xy+=2.*drPointCorner*max(1.,drDiameter)/drViewportSize*gl_Position.w;
+  else gl_Position=vec4(2.,2.,2.,1.);
+}`;
+  }else if(!vertex && glsl.includes('gl_PointCoord')){
+    glsl='varying vec2 drSpriteUV;\n'+glsl.replaceAll('gl_PointCoord','drSpriteUV');
+  }
+  // The phoenix wake reads the centre of a nearest-filtered RGBA32F history texel.
+  // Vertex shaders have no implicit derivatives. A load also works on GPUs without float filtering.
+  if(vertex && /texture2D\(\s*uHistory\s*,/.test(glsl)){
+    glsl=glsl.replace(/texture2D\(\s*uHistory\s*,/g,'drReadHistory(')
+      .replace('uniform sampler2D uHistory;',`uniform sampler2D uHistory;
+vec4 drReadHistory(vec2 coord) {
+  ivec2 size=textureSize(uHistory,0);
+  return texelFetch(uHistory,clamp(ivec2(coord*vec2(size)),ivec2(0),size-1),0);
+}`);
+  }
   if(/^\s*#(?:if|define)/m.test(glsl))glsl=preprocess(glsl,{
     defines:Object.fromEntries(Object.entries(defines).map(([key,value])=>[key,String(value)])),
   });
@@ -54,8 +84,7 @@ export function materialStage(name,stage,source,defines={}) {
     if(new RegExp(`\\b${name}\\b`).test(glsl) && !inputs.some(input=>input.name===name))inputs.push({name,type});
   }
   const field=f=>`${f.type} ${f.name}${f.count?`[${f.count}]`:''};`;
-  const handles=textures.flatMap((_,i)=>[`drTex${i}`,`drSampler${i}`]);
-  const handleDecl=handles.map((name,i)=>name+': '+(i%2?'sampler':'texture_2d<f32>'));
+  let handles=textures.flatMap((_,i)=>[`drTex${i}`,`drSampler${i}`]);
   // GLSL ES allows a combined sampler as a function parameter. Split its
   // texture/sampler pair for Vulkan GLSL (the input language of Naga).
   glsl=glsl.replace(/(\w+\s+\w+\s*\()sampler2D\s+(\w+)(\s*,)/g,(_,head,arg,comma)=>
@@ -92,6 +121,13 @@ export function materialStage(name,stage,source,defines={}) {
     if(!match)throw Error(`Missing ${handle} in ${prefix}`);
     wgsl=wgsl.replace(binding,'').replace(new RegExp(`\\b${match[1]}\\b`,'g'),handle);
   }
+  handles=handles.filter(handle=>{
+    const match=/^drSampler(\d+)$/.exec(handle);
+    if(!match || new RegExp(`\\b${handle}\\b`).test(wgsl))return true;
+    textures[+match[1]].loadOnly=true;
+    return false;
+  });
+  const handleDecl=handles.map(name=>name+': '+(name.startsWith('drSampler')?'sampler':'texture_2d<f32>'));
   wgsl=wgsl.replace(/@(vertex|fragment)\s+fn main\(/,'fn main(')
     .replace(/@(?:location|builtin|interpolate)\([^)]*\)\s*/g,'')
     .replace(/@group\(0\) @binding\(0\)\s*var<uniform>/,'var<private>');

@@ -76,7 +76,7 @@ try {
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(()=>window.collect);
   const selected=process.argv.slice(2);
-  for(const family of selected.length?selected:['linear','ext','avatar','extended']){
+  for(const family of selected.length?selected:['linear','ext','avatar','extended','hand']){
     if(!Object.hasOwn(casts,family)||family.startsWith('shots'))throw Error(`Unknown GLSL family ${family}`);
     const materials=await page.evaluate(([f,entries])=>window.collect(f,entries),[family,casts[family]]);
     const pack=compile(materials);

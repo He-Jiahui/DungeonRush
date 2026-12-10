@@ -14,11 +14,13 @@ import {ReferenceCasts} from './src/view/vfx/referenceCasts';
 import {loadSourceSpell} from './src/view/vfx/sourceSpellRuntime';
 import {ClarityGovernor} from './src/view/clarity';
 import {defaultSettings} from './src/meta/profile';
+import {checkHandDetails} from './scripts/reference-fx/hand-details.js';
 installContent();
 const {openNativeFrame}=await import('/hd/fx-native/frame.mjs');
 const frame=await openNativeFrame(document.querySelector('canvas'));
 frame.renderer.setSize(256,160);
 frame.bind(.12);
+window.handDetails=()=>checkHandDetails(frame);
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(46,1.6,.1,120);
 scene.background=new T.Color(0);
 camera.position.set(12,8,18);camera.lookAt(0,1,3);camera.updateMatrixWorld();
@@ -98,6 +100,12 @@ try {
     assert.equal(result.blocked,0);
     assert.deepEqual(result.missing,[]);
     assert.equal(result.livePipelines,0,'cold spell pipeline: '+test[0]);
+  }
+  if(process.argv.includes('hand')){
+    const detail=await page.evaluate(()=>window.handDetails());
+    console.log(detail);
+    for(const result of Object.values(detail))assert.ok(result.before>0 && result.after>0 && result.changed>3);
+    assert.ok(detail.lamps.after>detail.lamps.before*2);
   }
   assert.deepEqual(await page.evaluate(()=>window.graphics),['webgpu']);
   assert.deepEqual(errors,[]);

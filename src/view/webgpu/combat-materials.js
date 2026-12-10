@@ -1,13 +1,13 @@
 import { DataTexture, InstancedInterleavedBuffer, MeshBasicNodeMaterial } from 'three/webgpu';
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, expression, float, frontFacing, int, instancedDynamicBufferAttribute, mat3, mat4, modelNormalMatrix, modelViewMatrix,
-  modelWorldMatrix, screenCoordinate, screenSize, texture, uniform, varyingProperty, vec2, vec3, vec4, wgslFn } from 'three/tsl';
+  modelWorldMatrix, normalLocal, positionLocal, screenCoordinate, screenSize, texture, uniform, varyingProperty, vec2, vec3, vec4, wgslFn } from 'three/tsl';
 import programs from './generated/combat-programs.json';
 import { shaderKey } from './shader-key';
 import { gunzipSync } from 'fflate';
 
 const families=new Map();
 const sourcePrograms=new Map();
-const convertedFamilies=new Set(['linear','ext','avatar','extended']);
+const convertedFamilies=new Set(['linear','ext','avatar','extended','hand']);
 export function loadSourcePrograms(family) {
   if(!convertedFamilies.has(family))return Promise.resolve(false);
   if(!families.has(family)){
@@ -39,7 +39,7 @@ const instanceTransform=Fn((_,builder)=>{
 });
 
 const matrices={modelMatrix:modelWorldMatrix,viewMatrix:cameraViewMatrix,modelViewMatrix,normalMatrix:modelNormalMatrix,
-  projectionMatrix:cameraProjectionMatrix,cameraPosition};
+  projectionMatrix:cameraProjectionMatrix,cameraPosition,drViewportSize:screenSize};
 const stages=new WeakMap();
 const transparentPixel=new DataTexture(new Uint8Array([0,0,0,0]),1,1);
 transparentPixel.needsUpdate=true;
@@ -47,7 +47,9 @@ transparentPixel.needsUpdate=true;
 // The standard local-position prelude would add a second, unused matrix buffer
 // named after its runtime ID, giving every new cast a different pipeline.
 class AuthoredShaderMaterial extends MeshBasicNodeMaterial {
-  setupPosition() {}
+  setupPosition(builder) {
+    if(this.useSourceSkin && builder.object.isSkinnedMesh)super.setupPosition(builder);
+  }
 }
 function nativeStage(stage) {
   if(!stages.has(stage))stages.set(stage,wgslFn(stage.wgsl));
@@ -76,9 +78,10 @@ function bindings(stage, source) {
     const box=source.uniforms[t.name];
     // r185 normally replaces nearest sampling with textureLoad and drops its
     // sampler binding. The imported WGSL explicitly takes both handles.
-    const map=texture(box.value??transparentPixel).gather(0).onRenderUpdate(()=>box.value??transparentPixel);
+    const node=texture(box.value??transparentPixel);
+    const map=(t.loadOnly?node:node.gather(0)).onRenderUpdate(()=>box.value??transparentPixel);
     args[`drTex${i}`]=map;
-    args[`drSampler${i}`]=map;
+    if(!t.loadOnly)args[`drSampler${i}`]=map;
   }
   return args;
 }
@@ -90,9 +93,13 @@ export function combatMaterial(source,object) {
   if(!program)return;
   const {vertex,fragment}=program;
   const material=new AuthoredShaderMaterial();
+  material.useSourceSkin=vertex.inputs.some(input=>input.name==='drSkinnedPosition');
   material.name='Dungeon '+program.name;
   const va=bindings(vertex,source),fa=bindings(fragment,source);
-  for(const input of vertex.inputs)va['in_'+input.name]=attribute(input.name,input.type);
+  for(const input of vertex.inputs){
+    const adapted={drSkinnedPosition:positionLocal,drSkinnedNormal:normalLocal}[input.name];
+    va['in_'+input.name]=adapted??attribute(input.name,input.type);
+  }
   const varyings=new Map(vertex.outputs.map(o=>[o.name,varyingProperty(o.type,'drV_'+o.name)]));
   const fragmentInputs=new Map(varyings);
   fragmentInputs.set('drWindowXY',vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y)));
