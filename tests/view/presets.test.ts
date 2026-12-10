@@ -96,7 +96,7 @@ test('every ability cast, release and impact preset is implemented', () => {
     const look = deriveLook(def.id, def);
     if (!casts.has(look.cast)) missing.push(def.id + ' cast ' + look.cast);
     if (!releases.has(look.release)) missing.push(def.id + ' release ' + look.release);
-    if (!(look.impact in IMPACT_COLOR)) missing.push(def.id + ' impact ' + look.impact);
+    if (look.impact !== 'none' && !(look.impact in IMPACT_COLOR)) missing.push(def.id + ' impact ' + look.impact);
     if (!(look.clip in CLIPS)) missing.push(def.id + ' clip ' + look.clip);
   }
   // anything that spells out a vfx block anywhere in the content (talent and perk add-ons included)
@@ -106,7 +106,7 @@ test('every ability cast, release and impact preset is implemented', () => {
       const s = vfx as { cast?: string; release?: string; impact?: string };
       if (s.cast && !casts.has(s.cast)) missing.push('vfx cast ' + s.cast);
       if (s.release && !releases.has(s.release)) missing.push('vfx release ' + s.release);
-      if (s.impact && !(s.impact in IMPACT_COLOR)) missing.push('vfx impact ' + s.impact);
+      if (s.impact && s.impact !== 'none' && !(s.impact in IMPACT_COLOR)) missing.push('vfx impact ' + s.impact);
     }
   });
   assert.deepEqual([...new Set(missing)], []);

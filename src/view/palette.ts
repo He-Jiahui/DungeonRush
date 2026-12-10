@@ -66,6 +66,7 @@ export const ZONE_LOOKS: Record<string, ZoneLook> = {
   storm: { pattern: ZONE_PATTERN.storm, color: 0x8f9cff, rim: 0xe8ecff },
   rune: { pattern: ZONE_PATTERN.rune, color: 0xff7ad8, rim: 0xffd0f0 },
   quake: { pattern: ZONE_PATTERN.quake, color: 0xd8742a, rim: 0xffc27a },
+  shockwave: { pattern: ZONE_PATTERN.quake, color: 0xd8742a, rim: 0xffc27a },
   poison: { pattern: ZONE_PATTERN.swirl, color: 0x6cff3a, rim: 0xd2ff9a },
   holy_ground: { pattern: ZONE_PATTERN.radiant, color: 0xffd25a, rim: 0xfff2c0 },
   // the later classes: starlight (violet fill, pale gold rim: never the orange-red of danger), soot, consecrated gold

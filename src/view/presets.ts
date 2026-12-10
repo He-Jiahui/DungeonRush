@@ -14,7 +14,8 @@ export type CoreCast = (typeof CORE_CASTS)[number];
 export type ClassCast = (typeof CLASS_CASTS)[number];
 
 /** release presets drawn by FxSystem.release */
-export const CORE_RELEASES = ['none', 'slash_arc', 'spin', 'thrust', 'slam', 'shockwave', 'roar', 'nova', 'beam', 'heal_burst', 'buff_aura', 'blink'] as const;
+export const CORE_RELEASES = ['none', 'slash_arc', 'spin', 'thrust', 'slam', 'shockwave', 'roar', 'nova', 'beam', 'heal_burst', 'buff_aura', 'blink',
+  'point', 'tether', 'rallyCall', 'summonCall', 'brace'] as const;
 /** release presets of the later classes, drawn by ClassFx */
 export const CLASS_RELEASES = [
   'bolt_cast', 'meteor', 'smite', 'hallow', 'vanish', 'backstab', 'hammer_throw', 'frost_nova',
@@ -31,7 +32,8 @@ export const PROJECTILE_PRESETS = [
 export type ProjectilePreset = (typeof PROJECTILE_PRESETS)[number];
 
 /** status aura presets (StatusDef.vfx) drawn by FxSystem.auras / ClassFx.aura */
-export const CORE_STATUS_VFX = ['bared', 'burn', 'chill', 'shock', 'mark', 'shield', 'regen', 'enrage', 'stun', 'ward', 'bleed', 'poison'] as const;
+export const CORE_STATUS_VFX = ['bared', 'burn', 'chill', 'shock', 'mark', 'shield', 'regen', 'enrage', 'stun', 'ward', 'bleed', 'poison',
+  'binding', 'mouthSeal'] as const;
 export const CLASS_STATUS_VFX = ['venom', 'blessing', 'bulwark', 'veil', 'snared'] as const;
 export type CoreStatusVfx = (typeof CORE_STATUS_VFX)[number];
 export type ClassStatusVfx = (typeof CLASS_STATUS_VFX)[number];
