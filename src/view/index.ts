@@ -20,7 +20,6 @@ import { FloatingText } from './numbers';
 import { ROLE_COLOR } from './palette';
 import { ParticleSystem } from './particles';
 import { QuarksLayer } from './quarksLayer';
-import { PostStack, postLook } from './post';
 import { qualityProfile, type QualityProfile } from './quality';
 import { RigLibrary } from './rig';
 import { ScreenOverlay } from './screen';
@@ -42,7 +41,6 @@ class View implements IView {
   private readonly loot=new LootBeams();
   private readonly scene = new THREE.Scene();
   private rig: CameraRig | null = null;
-  private post: PostStack | null = null;
   private readonly atmo = new Atmosphere();
   private readonly hemi = new THREE.HemisphereLight(0xffffff, 0x202020, 1);
   private readonly key = new THREE.DirectionalLight(0xffffff, 1.8);
@@ -174,10 +172,6 @@ class View implements IView {
     }
     if (this.add) this.add.scale = q.particleScale;
     if (this.norm) this.norm.scale = q.particleScale;
-    this.post?.dispose();
-    this.post = this.rig ? new PostStack(r, this.scene, this.rig.camera, q) : null;
-    const theme = this.session?.world.layout.theme;
-    if (this.post && theme) this.post.setLook(postLook(theme));
     this.scene.traverse((o) => {
       const m = (o as THREE.Mesh).material;
       if (Array.isArray(m)) for (const x of m) x.needsUpdate = true;
@@ -202,14 +196,12 @@ class View implements IView {
     this.lightInv.copy(this.lightRot).transpose();
     this.atmo.apply(this.scene, L, this.keyDir);
     const lit = this.lights.apply(this.scene, this.renderer, t, this.keyDir);
-    this.post?.setLook(postLook(t));
-    this.overlay?.setVignette(this.post?.overlayVignette ?? postLook(t).vignette);
+    this.overlay?.setVignette(0); // The selected scene owns its final grade.
     this.setShadowHalf(lit.shadowHalf);
     this.rig.camera.far = lit.cameraFar;
     this.rig.camera.updateProjectionMatrix();
     this.dungeon = new DungeonView(L, this.q, this.time, this.renderer.capabilities.getMaxAnisotropy() >= 4 ? 4 : 1, this.keyDir);
     this.scene.add(this.dungeon.root);
-    this.post?.setKeyLight(this.dungeon.sky?.moonDir ?? null);
     this.rig.setLayout(L);
     if (this.actors) this.actors.ground = this.dungeon.ground;
     if (this.decals) this.decals.ground = this.dungeon.ground;
@@ -264,7 +256,6 @@ class View implements IView {
     this.looks.clear();
     this.atmo.clear(this.scene);
     this.lights.clear(this.scene);
-    this.post?.setKeyLight(null);
     this.session = null;
   }
 
@@ -387,7 +378,6 @@ class View implements IView {
       this.hemi.color.setHex(rig.hemiSky).lerp(_wardFill,w);this.hemi.intensity=.92+w*(.56*Math.PI*1.25-.92);
       this.atmo.setFieldLight(this.keyDir,1-w);if(this.scene.fog instanceof THREE.FogExp2)this.scene.fog.density=THREE.MathUtils.lerp(.0021,.00115,w);
       this.scene.environmentIntensity=(this.scene.background instanceof THREE.Texture?4.4:rig.envIntensity)*(1-w);
-      this.post?.setSolsticeWeight(w);
     }
     // Keep shadow projection and map on the same clock. Transitions and large
     // camera moves refresh immediately; nearby character shadows run at 30 Hz.
@@ -413,7 +403,6 @@ class View implements IView {
       const reserve = att.state === 'calm' ? 0.06 : att.state === 'engaged' ? 0.04 : 0.03;
       this.dungeon.ambientBudget = gov.reserveAmbient(reserve);
     }
-    if (this.post) this.post.ambientGain = att.gain;
     this.dungeon?.update(rdt, sdt, focus, boss ? null : playerObjectivePos(session), rig.finalPos, session.run,this.glyphs,gov);
     this.quarks?.update(rdt);
     this.glyphs.end();
@@ -446,9 +435,8 @@ class View implements IView {
     if (!r || !rig) return;
     if(this.standaloneScene){this.standaloneScene.draw(rig.camera,dt,this.session?.world.time,this.session?.player.pos);return;}
     if(this.referenceScene){this.referenceScene.draw(rig.camera,dt);return;}
-    this.atmo.update(!this.post?.active, this.time.value as number);
-    if (this.post) this.post.render();
-    else r.render(this.scene, rig.camera);
+    r.setRenderTarget(null);
+    r.clear();
   }
 
   resize(width: number, height: number): void {
@@ -457,7 +445,6 @@ class View implements IView {
     if (!this.renderer) return;
     this.renderer.setSize(this.width, this.height);
     this.rig?.setSize(this.width, this.height);
-    this.post?.setSize(this.width, this.height);
     this.referenceScene?.gfx.resize();
     this.standaloneScene?.resize(this.width,this.height);
   }
@@ -475,7 +462,6 @@ class View implements IView {
       const s = this.session;
       if (s) this.setSession(s);
     }
-    this.post?.setBloomScale(settings.reduceFlash ? 0.45 : 1);
   }
 
   project(pos: Vec2, height: number): { x: number; y: number } | null {
@@ -531,7 +517,7 @@ class View implements IView {
     return {
       theme: L.theme.id,
       openAir: !!L.theme.sky,
-      composer: !!this.post?.active,
+      composer: !!this.referenceScene || !!this.standaloneScene,
       fog: !!this.scene.fog,
       heightFog: a?.heightDensity ?? 0,
       farHaze: a?.farDistance ?? 0,
@@ -572,13 +558,11 @@ class View implements IView {
     this.numbers?.dispose();
     this.overlay?.dispose();
     this.lib?.dispose();
-    this.post?.dispose();
     this.lights.dispose();
     this.key.shadow.map?.dispose();
     this.key.shadow.map = null;
     this.scene.remove(this.hemi, this.key, this.key.target, this.fxRoot);
     this.fx = this.actors = this.decals = this.add = this.norm = this.quarks = this.glyphs = this.bars = this.numbers = this.overlay = this.lib = null;
-    this.post = null;
     if (this.canvas) {
       this.canvas.removeEventListener('webglcontextlost', this.onLost);
       this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
