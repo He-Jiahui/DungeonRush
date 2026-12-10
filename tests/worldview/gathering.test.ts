@@ -271,6 +271,9 @@ function occupySlots(w: IWorld) {
 test('a required ambush survives losing its guard at the engagement cap', () => {
   const bp = BLUEPRINTS[0];
   const spec = bp.packs[0];
+  const originalPacks=bp.packs;
+  // Keep the tested room's ambush independent of other packs' delayed reinforcements.
+  bp.packs=originalPacks.filter(p=>p===spec || p.room!==spec.room);
   spec.ambush = true;
   try {
     const f = makeRun(bp.info.id);
@@ -300,6 +303,7 @@ test('a required ambush survives losing its guard at the engagement cap', () => 
     assert.ok(roomCleared());
   } finally {
     delete spec.ambush;
+    bp.packs=originalPacks;
   }
 });
 
