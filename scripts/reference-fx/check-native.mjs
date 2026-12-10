@@ -11,6 +11,7 @@ import { casts } from './catalogue.mjs';
 const code = (await build({stdin:{contents:`
   import * as THREE from 'three'; import { ReferenceCasts } from './src/view/vfx/referenceCasts';
   import { loadSourceSpell } from './src/view/vfx/sourceSpellRuntime';
+  import { SpellBackdrop } from './src/view/vfx/spellBackdrop';
   import { installContent } from './src/content'; import { defaultSettings } from './src/meta/profile';
   import { ClarityGovernor } from './src/view/clarity';
   installContent();
@@ -21,6 +22,17 @@ const code = (await build({stdin:{contents:`
   const actors = new THREE.Group(); scene.add(actors); let layer;
   const clock = defaultSettings(), world = {getEntity: id=>({id,pos:{x:0,z:0}})};
   const data = new Uint8Array(320*200*4);
+  window.checkBackdrop = () => {
+    const saved = new SpellBackdrop(), ctx = gl.getContext(), errors=[];
+    for(const colorSpace of [THREE.SRGBColorSpace,THREE.LinearSRGBColorSpace]) for(const samples of [4,0]){
+      const surface=new THREE.WebGLRenderTarget(80,80,{samples,colorSpace});
+      gl.setRenderTarget(surface);gl.clear();
+      saved.capture(gl);
+      errors.push(ctx.getError());
+      gl.setRenderTarget(null);surface.dispose();
+    }
+    saved.dispose();return errors;
+  };
   async function frame(obstacle=false) {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(40,35,.4),new THREE.MeshBasicMaterial({color:0}));
     if(obstacle){wall.position.set(0,5,0);wall.quaternion.copy(cam.quaternion);
@@ -101,6 +113,7 @@ try {
     else if(m.type()==='warning' && /INVALID_(?:VALUE|OPERATION|ENUM)/.test(m.text()))console.warn(m.text().slice(0,700));
   });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.check);
+  assert.deepEqual(await page.evaluate(()=>window.checkBackdrop()),[0,0,0,0]);
   const only=process.argv.slice(2);
   const report=only.length?`check-${only.join('-')}.json`:'check.json';
   const results=[], failures=[];

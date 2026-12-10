@@ -22,23 +22,32 @@ export class SpellBackdrop {
     const gl = renderer.getContext() as WebGL2RenderingContext;
     const target = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
     const source = gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
-    const vp = renderer.getCurrentViewport(new THREE.Vector4());
-    const { x, y, z: width, w: height } = vp;
-    const format = target?.texture.type ?? THREE.UnsignedByteType;
-    if (this.saved.texture.type !== format) {
+    const previousRead = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+    const [x,y,width,height] = gl.getParameter(gl.VIEWPORT) as Int32Array;
+    const texture = target?.texture;
+    const type = texture?.type ?? THREE.UnsignedByteType;
+    const format = texture?.format ?? THREE.RGBAFormat;
+    const colorSpace = texture?.colorSpace ?? THREE.NoColorSpace;
+    const internalFormat = texture?.internalFormat ?? null;
+    if (this.saved.texture.type !== type || this.saved.texture.format !== format ||
+        this.saved.texture.colorSpace !== colorSpace || this.saved.texture.internalFormat !== internalFormat) {
       this.saved.dispose();
-      this.saved.texture.type = format;
+      Object.assign(this.saved.texture,{type,format,colorSpace,internalFormat});
     }
     this.saved.setSize(width,height);
     const scissor = gl.isEnabled(gl.SCISSOR_TEST);
-    renderer.setRenderTarget(this.saved);
-    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,source);
-    gl.disable(gl.SCISSOR_TEST);
-    gl.blitFramebuffer(x,y,x+width,y+height,0,0,width,height,gl.COLOR_BUFFER_BIT,gl.NEAREST);
-    renderer.setRenderTarget(target,face,level);
-    gl.bindFramebuffer(gl.FRAMEBUFFER,source);
-    gl.viewport(x,y,width,height);
-    if (scissor) gl.enable(gl.SCISSOR_TEST);
+    try {
+      renderer.setRenderTarget(this.saved);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,source);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.blitFramebuffer(x,y,x+width,y+height,0,0,width,height,gl.COLOR_BUFFER_BIT,gl.NEAREST);
+    } finally {
+      renderer.setRenderTarget(target,face,level);
+      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,source);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,previousRead);
+      gl.viewport(x,y,width,height);
+      if (scissor) gl.enable(gl.SCISSOR_TEST); else gl.disable(gl.SCISSOR_TEST);
+    }
   }
 
   blend(renderer: THREE.WebGLRenderer, camera: THREE.Camera, keep: number) {
