@@ -10,6 +10,7 @@ export interface PendingRequest {
 
 export interface DashState {
   cast?: CastTrace;
+  pulse?: number;
   from: Vec2;
   to: Vec2;
   t: number;

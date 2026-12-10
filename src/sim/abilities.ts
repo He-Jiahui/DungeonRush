@@ -415,21 +415,18 @@ export function advanceActions(w: World, dt: number): void {
       const interval = Math.max(1e-3, def.channel?.interval ?? 1) * (a.warnedIds ? 1 : hasteScale(e) / Number(e.custom.beatHaste ?? 1));
       while (a.tickLeft <= 1e-6 && e.action === a && e.alive) {
         a.tickLeft += interval;
-        if(def.circuit&&r.circuit){
-          const route=r.circuit;
-          const target=w.hostiles().filter(t=>t.alive&&!route.visited.has(t.id)&&vdist(t.pos,route.origin)<=def.circuit!.radius&&w.lineOfSight(e.pos,t.pos)).sort((u,v)=>vdist(e.pos,u.pos)-vdist(e.pos,v.pos)||u.id-v.id)[0];
-          if(!target||route.visited.size>=def.circuit.maxTargets)continue;
-          route.visited.add(target.id);a.targetId=target.id;a.yaw=yawTo(e.pos,target.pos);a.aimPoint={...target.pos};
-          w.applyEffects(e,[{type:'dash',direction:'toTarget',distance:def.circuit.radius*2,duration:0,through:true,iframes:true}],{target,yaw:a.yaw});
-        }
-        const effects = def.channelEffects;
-        if (effects?.length) {
-          const index = a.pulseIndex = (a.pulseIndex ?? 0) + 1;
-          w.withCast(r.cast, () => {
-            w.emit({ type:'abilityPulse', id:e.id, abilityId:def.id, index, pos:{...e.pos} });
-            runEffects(w, effects, effectCtx(w, e, a), w.newSerial());
-          },index);
-        }
+        const index = a.pulseIndex = (a.pulseIndex ?? 0) + 1;
+        w.withChannelPulse(e, def.id, r.cast, index, () => {
+          const route = r.circuit;
+          if (def.circuit && route) {
+            const target=w.hostiles().filter(t=>t.alive&&!route.visited.has(t.id)&&vdist(t.pos,route.origin)<=def.circuit!.radius&&w.lineOfSight(e.pos,t.pos)).sort((u,v)=>vdist(e.pos,u.pos)-vdist(e.pos,v.pos)||u.id-v.id)[0];
+            if (!target || route.visited.size >= def.circuit.maxTargets) return;
+            route.visited.add(target.id);
+            a.targetId=target.id; a.yaw=yawTo(e.pos,target.pos); a.aimPoint={...target.pos};
+            w.applyEffects(e,[{type:'dash',direction:'toTarget',distance:def.circuit.radius*2,duration:0,through:true,iframes:true}],{target,yaw:a.yaw});
+          }
+          if (def.channelEffects?.length) runEffects(w,def.channelEffects,effectCtx(w,e,a),w.newSerial());
+        });
       }
       if (e.action === a && e.alive && a.t >= a.duration - 1e-9){w.endCircuit(e);toRecovery(w, e, def, a);}
     } else if (a.t >= a.duration - 1e-9) {

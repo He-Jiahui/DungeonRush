@@ -11,6 +11,7 @@ import type { CastTrace } from './runtime';
 
 /** simulation-side bookkeeping for a projectile or zone */
 export interface HazardMeta {
+  launchPulse?: number;
   pulseOnSettlement?: boolean;
   pulseIndex?: number;
   cast?: CastTrace;
@@ -64,6 +65,7 @@ export function createProjectile(w: World, spec: ProjectileSpec, owner: Entity |
     lobTarget: null, def, school: spec.school ?? 'physical', amountMult: spec.amountMult ?? 1,
   };
   const m = meta(w, p.id, owner ?? w.getEntity(spec.ownerId) ?? null, serial);
+  m.launchPulse = w.currentPulseIndex();
   m.statusId = statusId;
   if (def.lob) {
     let tx = spec.aimPoint ? spec.aimPoint.x : pos.x + Math.sin(yaw) * def.range;
@@ -288,7 +290,7 @@ export function updateProjectiles(w: World, dt: number): void {
   for (const p of w.projectiles.slice()) {
     const m = w.hazardMeta.get(p.id);
     if (!m || m.ended) continue;
-    w.withCast(m.cast, () => stepProjectile(w, p, m, dt));
+    w.withCast(m.cast, () => stepProjectile(w, p, m, dt), m.launchPulse);
   }
   removeEnded(w, w.projectiles);
 }

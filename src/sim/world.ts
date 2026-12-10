@@ -48,7 +48,7 @@ const HOSTILE_TURN_RATE = 10;
 const PARTY_SEPARATION = 0.2;
 const ELITE_KNOCK_SCALE = 0.3;
 
-interface Scheduled { at: number; seq: number; fn: () => void; cast?: CastTrace }
+interface Scheduled { at: number; seq: number; fn: () => void; cast?: CastTrace; pulse?: number }
 
 /** Only the cast resolver and its forecast can carry this proof past evasion. */
 type ResolvedDamageOpts = DamageOpts & { unavoidable?: boolean; incomingYaw?: number; contact?: Vec2 };
@@ -117,6 +117,36 @@ export class World implements IWorld {
     finally { this.currentCast = previous; this.currentPulse = previousPulse; }
   }
 
+  withChannelPulse(caster: Entity, abilityId: string, cast: CastTrace | undefined, index: number, resolve: () => void): void {
+    this.withCast(cast, () => {
+      const first = this.tickEvents.length;
+      resolve();
+      for (let i = first; i < this.tickEvents.length; i++) {
+        const event = this.tickEvents[i];
+        if (event.castId !== cast?.id || event.pulseIndex !== index) continue;
+        if (!this.settlesChannel(event, caster.id, abilityId)) continue;
+        this.emit({type:'abilityPulse', id:caster.id, abilityId, index, pos:{...caster.pos}});
+        break;
+      }
+    }, index);
+  }
+
+  private settlesChannel(event: SimEvent, owner: number, ability: string): boolean {
+    switch (event.type) {
+      case 'damage': return event.srcId === owner && event.abilityId === ability && (event.amount > 0 || event.absorbed > 0);
+      case 'heal': return event.srcId === owner && event.abilityId === ability && event.amount > 0;
+      case 'resourceRestored': case 'cleansed': case 'statusExtended':
+        return event.srcId === owner && event.abilityId === ability;
+      case 'shieldChange': return event.phase === 'gain' && event.srcId === owner && event.abilityId === ability;
+      case 'statusApplied': return event.srcId === owner;
+      case 'skillLink': case 'skillWave': return event.id === owner && event.abilityId === ability;
+      case 'dash': return event.id === owner && (event.from.x !== event.to.x || event.from.z !== event.to.z);
+      case 'projectileSpawn': return this.projectiles.some(p => p.id === event.id && p.ownerId === owner && p.abilityId === ability);
+      case 'zoneSpawn': return this.zones.some(z => z.id === event.id && z.ownerId === owner && z.abilityId === ability);
+      default: return false;
+    }
+  }
+
   withFieldPulse(zone:Zone, cast:CastTrace|undefined, index:number, resolve:()=>void):void {
     const previous = this.pulseField;
     const field:NonNullable<World['pulseField']> = this.pulseField = {zone,cast,index,settled:false};
@@ -180,7 +210,7 @@ export class World implements IWorld {
   }
   schedule(delay: number, fn: () => void): void {
     const d = Number.isFinite(delay) && delay > 0 ? delay : 0;
-    this.scheduled.push({ at: this.time + d, seq: this.scheduleSeq++, fn, cast: this.currentCast });
+    this.scheduled.push({ at: this.time + d, seq: this.scheduleSeq++, fn, cast: this.currentCast, pulse:this.currentPulse });
   }
   announce(msg: Msg, style: 'info' | 'warning' | 'danger' | 'success' | 'boss' = 'info', duration?: number): void {
     this.emit(duration === undefined ? { type: 'announce', msg, style } : { type: 'announce', msg, style, duration });
@@ -1357,7 +1387,7 @@ export class World implements IWorld {
     if (due.length === 0) return;
     this.scheduled = this.scheduled.filter((s) => s.at > this.time + 1e-9);
     due.sort((a, b) => a.at - b.at || a.seq - b.seq);
-    for (const s of due) this.withCast(s.cast, s.fn);
+    for (const s of due) this.withCast(s.cast, s.fn, s.pulse);
   }
 
   private recover(e: Entity, dt: number): void {
@@ -1510,7 +1540,7 @@ export class World implements IWorld {
     this.emit({ type: 'dash', id: e.id, from, to: { x: to.x, z: to.z }, duration,...(arcHeight?{arcHeight}:{}) });
     r.knock.x = r.knock.z = 0;
     r.moveVel.x = r.moveVel.z = 0;
-    r.dash = { from, to: { x: to.x, z: to.z }, t: 0, duration: Math.max(0, duration), iframes, onArrive, ctx, serial, cast: this.currentCast };
+    r.dash = { from, to: { x: to.x, z: to.z }, t: 0, duration: Math.max(0, duration), iframes, onArrive, ctx, serial, cast: this.currentCast, pulse:this.currentPulse };
     this.deriveFlags(e);
     if (duration <= 0) this.finishDash(e, r);
   }
@@ -1534,7 +1564,7 @@ export class World implements IWorld {
     this.deriveFlags(e);
     if (d.onArrive && d.onArrive.length && e.alive) {
       const ctx: EffectCtx = { ...d.ctx, origin: { x: e.pos.x, z: e.pos.z } };
-      this.withCast(d.cast, () => runEffects(this, d.onArrive!, ctx, d.serial));
+      this.withCast(d.cast, () => runEffects(this, d.onArrive!, ctx, d.serial),d.pulse);
     }
   }
 
