@@ -4,6 +4,7 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {materialStage} from '../reference-fx/material-stage.mjs';
 import {useBakedImpostors} from './vale-forest.mjs';
+import {shadowSampling} from './vale-shadows.mjs';
 
 const project=resolve('references/unsung-vale/src');
 const stages={
@@ -15,7 +16,8 @@ const stages={
   'world/water':['WAVE_BAKE','WATER_VERT','WATER_FRAG'],
   'world/waterfalls':['FALL_VERT','FALL_FRAG','MIST_VERT','MIST_FRAG'],
   'world/arch/floorGloss':['VERT','FRAG'],
-  'world/flora/forest':['WOOD_VERT','WOOD_FRAG','LEAF_VERT','LEAF_FRAG','IMP_VERT','IMP_FRAG'],
+  'world/flora/forest':['WOOD_VERT','WOOD_FRAG','LEAF_VERT','LEAF_FRAG','IMP_VERT','IMP_FRAG',
+    'WOOD_DEPTH_VERT','LEAF_DEPTH_VERT','LEAF_DEPTH_FRAG','IMP_DEPTH_VERT','IMP_DEPTH_FRAG'],
   'world/flora/grass':['GRASS_VERT','GRASS_FRAG','FLOWER_VERT','FLOWER_FRAG'],
   'world/rocks':['ROCK_VERT','ROCK_FRAG'],
   'world/dressing':['BANNER_VERT','BANNER_FRAG','PETAL_VERT','PETAL_FRAG','MOTE_VERT','MOTE_FRAG','FLY_VERT','FLY_FRAG','BIRD_VERT','BIRD_FRAG'],
@@ -49,10 +51,16 @@ const compiled={};
 const stageNames=new Map();
 const variants={LEAF_ROSE:{LEAF_TILED:1,LEAF_ROSE:1},LEAF_VINE:{LEAF_TILED:1,FIXED_ALPHA:1}};
 const sources={...original};
+sources.SOLID_DEPTH_VERT='void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}';
+sources.ROCK_DEPTH_VERT='void main(){gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.0);}';
+for(const name of ['SOLID','ROCK','WOOD'])sources[name+'_DEPTH_FRAG']='void main(){}';
 for(const variant of Object.keys(variants))for(const stage of ['VERT','FRAG'])sources[variant+'_'+stage]=original['LEAF_'+stage];
 for(const [name,fragment] of Object.entries(sources)){
   const vertex=name.endsWith('_VERT'),surface=vertex||name.endsWith('_FRAG');
-  let source=specializeClouds(fragment).replace(/\bprecision\s+(?:lowp|mediump|highp)\s+\w+\s*;/g,'');
+  let source=shadowSampling(specializeClouds(fragment)).replace(/\bprecision\s+(?:lowp|mediump|highp)\s+\w+\s*;/g,'');
+  if(name.endsWith('_DEPTH_VERT'))source='varying float drCasterDepth;\n'+source.replace('void main()', 'void valeCaster()')+
+    '\nvoid main(){valeCaster();drCasterDepth=gl_Position.z/gl_Position.w;}';
+  if(name.endsWith('_DEPTH_FRAG'))source='varying float drCasterDepth;\n'+source.trimEnd().replace(/}$/, 'gl_FragColor=vec4(drCasterDepth); }');
   source=source.replaceAll('gl_FragCoord.yx','gl_FragCoord.xy.yx');
   for(const depth of ['uLinDepth','uDepth']){
     if(!source.includes(`uniform sampler2D ${depth};`))continue;
@@ -68,16 +76,11 @@ vec4 ${fn}Lod(vec2 uv,float lod){return ${fn}(uv);}`);
   source=source.replace('d * 2.0 - 1.0, 1.0); return v.xyz / v.w;', 'd, 1.0); return v.xyz / v.w;');
   if(name==='TAA_PASS')source=source.replace('  // Reproject with camera motion only.',
     '  if(uReset>0.5){outColor=vec4(max(expand(fromYCoCg(cur)),0.0),1.0);return;}\n  // Reproject with camera motion only.');
-  if(name==='VOL')source=source.replace(/vec4 sc = uStaticMat[^;]+;\s*if \(max\(abs\(sc.x\), abs\(sc.y\)\) < 0.995\) vis \*= shadowTap\([^\n]+/,'');
   if(surface){
     source=source.replace(/\b(in|out) (float|vec[234]) (\w+);/g,(_,io,t,n)=>`${vertex&&io==='in'?'attribute':'varying'} ${t} ${n};`);
-    // The low preset disables object shadows. Specialize the same early-out
-    // before translating so unused shadow maps consume no fragment bindings.
-    source=source.replace(/float objectShadow\(vec3 p\) \{[\s\S]*?\n\}/,'float objectShadow(vec3 p){return 1.0;}');
-    source=source.replace(/float coverShadow\(vec3 p\) \{[\s\S]*?\n\}/,'float coverShadow(vec3 p){return terrainSunVis(p)*cloudShadow(p);}');
   }else source='varying vec2 vUv;\n'+source.replace(/\boutColor\b/g,'gl_FragColor');
   const stage=vertex?'vert':'frag';
-  const defines=vertex?{}:variants[name.slice(0,-5)]??{};
+  const defines=['ARCH_FRAG','TERRAIN_FRAG'].includes(name)?{SOFT_SHADOWS:1}:vertex?{}:variants[name.slice(0,-5)]??{};
   const key=stage+JSON.stringify(defines)+'\n'+source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,'').trim();
   if(stageNames.has(key)){compiled[name]=stageNames.get(key);continue;}
   stageNames.set(key,name);
@@ -87,6 +90,22 @@ await writeFile('src/view/webgpu/generated/vale-passes.json',JSON.stringify(comp
 
 // Keep the original tiling, cloud interpolation, spherical harmonics and bloom pyramid.
 export const nativeValePlugin={name:'native-vale',setup(api){
+  api.onLoad({filter:/unsung-vale[/\\]src[/\\]engine[/\\]shadows\.js$/},async({path})=>{
+    let source=(await readFile(path,'utf8')).replaceAll('\r\n','\n');
+    const start=source.indexOf('    const depthTarget ='),end=source.indexOf('    this.soft =',start);
+    if(start<0||end<=start)throw Error('Unknown Vale shadow resources');
+    source=source.slice(0,start)+`    const depthTarget=pipe.shadowTarget;
+    this.csm=depthTarget(this.size*2,this.size);\n`+source.slice(end);
+    source=source.replace('value: this.csmRaw.depthTexture','value: this.csm.texture')
+      .replace(/^\s*r\.copyTextureToTexture\(this\.csm\.depthTexture[^\n]+/m,'')
+      .replaceAll('r.clear(true, true, false);','this.pipe.clearShadow();')
+      .replaceAll('r.clear(false, true, false);','this.pipe.clearShadow();')
+      // Preserve the matrices expected by the original shadowTap and softShadow.
+      .replace('cam.projectionMatrix, cam.matrixWorldInverse);','cam.projectionMatrix, cam.matrixWorldInverse).premultiply(_clipToGL);')
+      .replace('this.uniforms.uCsmMat.value[i].multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);',
+        'this.uniforms.uCsmMat.value[i].multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).premultiply(_clipToGL);');
+    return {contents:source+'\nconst _clipToGL=new THREE.Matrix4().set(1,0,0,0,0,1,0,0,0,0,2,-1,0,0,0,1);'};
+  });
   api.onResolve({filter:/^vale-build-sites$/},()=>({path:project+'/main.js',namespace:'vale-build-sites'}));
   api.onLoad({filter:/.*/,namespace:'vale-build-sites'},async({path})=>{
     const main=await readFile(path,'utf8'),start=main.indexOf('const routes ='),end=main.indexOf('// What stands on the polished floors');
@@ -117,7 +136,8 @@ export const nativeValePlugin={name:'native-vale',setup(api){
       .replace('bakeLeafAtlas(r, FILM ? 1024 : 512)','pipe.baked.sets.foliage')
       .replace(/new TextureForge\(r\)\.bake\(\[\{ name: 'bark'.*?\], 512\)/,'pipe.baked.sets.bark');
     return {contents:contents.replace(/vertexShader: (\w+)_VERT,\s*fragmentShader: \1_FRAG/g,
-      (text,name)=>`name:'${name}',${text}`)};
+      (text,name)=>`name:'${name}',${text}`)
+      .replace('vertexShader: WOOD_DEPTH_VERT,',`name:'WOOD_DEPTH',vertexShader: WOOD_DEPTH_VERT,`)};
   });
   api.onLoad({filter:/unsung-vale[/\\]src[/\\]world[/\\]terrain\.js$/},async({path})=>{
     let contents=(await readFile(path,'utf8'))

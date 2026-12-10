@@ -1,6 +1,6 @@
 import { DataTexture, InstancedInterleavedBuffer, MeshBasicNodeMaterial } from 'three/webgpu';
 import { Fn, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, expression, float, frontFacing, int, instancedDynamicBufferAttribute, mat3, mat4, modelNormalMatrix, modelViewMatrix,
-  modelWorldMatrix, normalLocal, positionLocal, screenCoordinate, screenSize, texture, uniform, varyingProperty, vec2, vec3, vec4, wgslFn } from 'three/tsl';
+  modelWorldMatrix, normalLocal, positionLocal, samplerComparison, screenCoordinate, screenSize, texture, uniform, varyingProperty, vec2, vec3, vec4, wgslFn } from 'three/tsl';
 import programs from './generated/combat-programs.json';
 import { shaderKey } from './shader-key';
 import { gunzipSync } from 'fflate';
@@ -80,9 +80,10 @@ function bindings(stage, source, objectUniforms) {
     // r185 normally replaces nearest sampling with textureLoad and drops its
     // sampler binding. The imported WGSL explicitly takes both handles.
     const node=texture(box.value??transparentPixel);
-    const map=(t.loadOnly?node:node.gather(0)).onRenderUpdate(()=>box.value??transparentPixel);
+    const compare=t.type==='sampler2DShadow';
+    const map=(compare?node.compare(0):t.loadOnly?node:node.gather(0)).onRenderUpdate(()=>box.value??transparentPixel);
     args[`drTex${i}`]=map;
-    if(!t.loadOnly)args[`drSampler${i}`]=map;
+    if(!t.loadOnly)args[`drSampler${i}`]=compare?samplerComparison(map):map;
   }
   return args;
 }

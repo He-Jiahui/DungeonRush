@@ -1,5 +1,5 @@
 import {HalfFloatType,LinearFilter,NodeMaterial,QuadMesh,RenderTarget} from 'three/webgpu';
-import {screenCoordinate,screenSize,screenUV,texture,texture3D,uniform,vec2,wgslFn} from 'three/tsl';
+import {samplerComparison,screenCoordinate,screenSize,screenUV,texture,texture3D,uniform,vec2,wgslFn} from 'three/tsl';
 import passes from './generated/vale-passes.json';
 
 const functions=new WeakMap();
@@ -19,9 +19,10 @@ export function valeFragment(name,uniforms,{flipY=false}={}){
     const box=uniforms[t.name];
     if(!box?.value)throw Error(`${name}: missing ${t.name}`);
     const node=t.type==='sampler3D'?texture3D(box.value):texture(box.value);
-    const bound=(t.loadOnly?node:node.gather(0)).onRenderUpdate(()=>box.value);
+    const compare=t.type==='sampler2DShadow';
+    const bound=(compare?node.compare(0):t.loadOnly?node:node.gather(0)).onRenderUpdate(()=>box.value);
     args['drTex'+i]=bound;
-    if(!t.loadOnly)args['drSampler'+i]=bound;
+    if(!t.loadOnly)args['drSampler'+i]=compare?samplerComparison(bound):bound;
   }
   for(const f of stage.inputs){
     if(f.name==='drWindowXY')args.in_drWindowXY=vec2(screenCoordinate.x,screenSize.y.sub(screenCoordinate.y));
