@@ -52,7 +52,6 @@ interface SlotView {
 
 export class PlayerHud {
   readonly el: HTMLElement;
-  private readonly hp = new HpBar('dr-player-hp', true);
   private readonly res: Bar;
   private readonly resText: Txt;
   private readonly resName: HTMLElement;
@@ -62,7 +61,6 @@ export class PlayerHud {
   private readonly slotOf = new Map<string, SlotView>();
   private readonly failText: Txt;
   private readonly failEl: HTMLElement;
-  private readonly bars: HTMLElement;
   private readonly loose=h('span',{class:'dr-loose',hidden:true},glyph(symbol('knot'),tr('hud.loose'),16),h('b'));
   private looseCount=-1;
   private failTimer = 0;
@@ -101,11 +99,10 @@ export class PlayerHud {
         captions, steps: [], shownStep: 0, pipsEl, pips: [], ids: [],
       });
     }
-    this.bars = h('div', { class: 'dr-player-bars' }, this.hp.el,this.loose);
     this.el = h('div', { class: 'dr-player' },
       this.cast.el,
       this.statuses.el,
-      this.bars,
+      this.loose,
       this.failEl,
       this.res.el,this.gauge,this.leash.el,
       this.prompt.el,bar,
@@ -136,7 +133,6 @@ export class PlayerHud {
     if (spec?.gauge) this.gauge.prepend(iconArt('gauge.' + spec.id));
     this.gauge.hidden=!max;this.gauge.title=spec?.gauge ? tc('class',cls.id,`spec.${spec.index}.gauge`,spec.gauge.label) : this.resourceName;
     flag(this.res.el,'is-tally',cls.key==='rogue');
-    this.hp.snap();
     this.slotOf.clear();
     for (const s of this.slots) {
       const id = p.loadout[s.key];
@@ -190,8 +186,6 @@ export class PlayerHud {
     if(count!==this.looseCount){this.looseCount=count;this.loose.lastChild!.textContent=String(count);show(this.loose,count>0);}
     const st = p.stats;
     this.prompt.set(interactPrompt(session,this.ctx.app.input.actionLabel('interact')));
-    this.hp.update(dt, p.hp, st.maxHp, p.shield);
-    flag(this.bars, 'is-low', p.alive && p.hp / Math.max(1, st.maxHp) < 0.3);
     const maxRes = st.maxResource > 0 ? st.maxResource : 0;
     this.res.set(maxRes > 0 ? p.resource / maxRes : 0);
     flag(this.res.el,'is-poor',this.costs.length>0 && p.resource<this.costs[0]);

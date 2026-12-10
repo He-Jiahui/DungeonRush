@@ -89,8 +89,11 @@ export class Hud {
       this.observer = new ResizeObserver(() => {
         const bottom = this.topStack.offsetTop + this.topStack.offsetHeight;
         this.el.style.setProperty('--top-stack', Math.round(Number.isFinite(bottom) ? bottom : 0) + 'px');
+        const actionHeight = this.player.el.getBoundingClientRect().height;
+        if (actionHeight > 0) this.sourceHud.el.style.setProperty('--source-action-height', `${Math.ceil(actionHeight + 18)}px`);
       });
       this.observer.observe(this.topStack);
+      this.observer.observe(this.player.el);
     }
   }
 

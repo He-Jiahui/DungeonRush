@@ -474,6 +474,7 @@ background:linear-gradient(180deg,rgba(var(--accent-rgb),.10),transparent 35%),v
 @media(max-width:560px){.dr-skill-tags .dr-skill-chip:nth-child(n+3),.dr-more-wide{display:none}.dr-more-small{display:inline}.dr-res .dr-res-name{font-size:0}.dr-res .dr-res-name .dr-art{font-size:14px}.dr-res .dr-res-text{font-size:12px}}
 .dr-skill{min-width:0;display:flex;flex-direction:column;align-items:center}
 .dr-skill-captions{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-items:start;width:100%;margin-top:calc(.5em + 5px)}
+@media(max-height:520px){.dr-actionbar .dr-skill-tags .dr-skill-chip:not(:first-child),.dr-actionbar .dr-more-wide,.dr-actionbar .dr-more-small{display:none}.dr-actionbar .dr-skill-chip{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .dr-skill-tags{grid-area:1/1;justify-self:center;max-width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:1px .4em;
 background:var(--glass);border-radius:.3em;padding:1px 2px;color:var(--text);font-size:max(.82em,12px);line-height:1.2;text-align:center}
 .dr-skill-tags[aria-hidden="true"]{visibility:hidden}
