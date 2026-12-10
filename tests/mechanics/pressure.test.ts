@@ -10,6 +10,7 @@ import { World } from '../../src/sim/world';
 import { makeTestLayout, makeTestMemberSpec } from '../../src/sim/testing';
 import { getSlate } from '../../src/ai/slate';
 import { mechanicDecks } from '../../src/mechanics/bindings';
+import {guardianId,isSourceDungeon,keystones,routeSkillId} from '../../src/run/keystones';
 import { AIM, DIRGE, WEAK_LINK } from '../../src/mechanics/pressure';
 import { carried, composeEncounter, costs, legal, type Site } from '../../src/mechanics/composition';
 import { patterns } from '../../src/mechanics/library';
@@ -124,16 +125,24 @@ test('cast assist excludes dead, recovery, out-of-range and occluded casts; a re
   w.kill(other); assert.equal(plan(),near.id); step(w,1.85); assert.equal(near.action?.phase,'recovery'); assert.equal(plan(),idle.id);
 });
 
-test('all twelve live boss decks recur through marks, party casts and their native attacks, within the early phase caps', () => {
+test('boss decks recur through marks, authored signatures and native attacks within the early phase caps', () => {
+  const guardianSignatures=new Map(Object.keys(keystones).filter(isSourceDungeon).map(id=>[guardianId(id),routeSkillId(id)]));
+  assert.equal(mechanicDecks.filter(d=>!guardianSignatures.has(d.id)).length,12);
+  for(const id of guardianSignatures.keys())assert.ok(mechanicDecks.some(d=>d.id===id),id);
   for (const deck of mechanicDecks) {
     const w=arena(), p=member(w,pos(15,15)), q=member(w,pos(16,16),'healer');
     const boss=w.spawnEnemy(deck.id,pos(15,18),{inCombat:true,dmgMult:.06}); q.hp=600; w.alertPack(boss,p.id);
-    const casts: {id:string;at:number;target:number|null}[]=[];
-    w.onEvent(ev=>{if(ev.type==='abilityStart'&&ev.id===boss.id)casts.push({id:ev.abilityId,at:w.time,target:boss.action!.targetId});});
+    const casts: {id:string;at:number;target:number|null;warning?:string}[]=[];
+    w.onEvent(ev=>{if(ev.type==='abilityStart'&&ev.id===boss.id)casts.push({
+      id:ev.abilityId,at:w.time,target:boss.action!.targetId,warning:ev.telegraph?.kind,
+    });});
     step(w,55);
-    const marks=casts.filter(c=>c.id===WEAK_LINK), bursts=casts.filter(c=>pressureHit(getAbility(c.id))?.unavoidable==='party');
+    const signature=guardianSignatures.get(deck.id);
+    const marks=casts.filter(c=>c.id===WEAK_LINK), bursts=casts.filter(c=>signature
+      ? c.id===signature : pressureHit(getAbility(c.id))?.unavoidable==='party');
     assert.ok(marks.length>=4 && bursts.length>=3,deck.id+' '+JSON.stringify(casts)); assert.equal(marks[0].target,q.id);
-    assert.ok(casts.some(c=>!pressureHit(getAbility(c.id))));
+    if(signature)assert.ok(bursts.every(c=>c.warning && !pressureHit(getAbility(c.id))),`${deck.id} positional warning`);
+    assert.ok(casts.some(c=>c.id!==signature && !pressureHit(getAbility(c.id))));
     for(const lane of [marks,bursts]) for(let i=1;i<lane.length;i++) assert.ok(lane[i].at-lane[i-1].at<=21,deck.id);
     for(const phase of deck.phases) for(const band of [1,2,3,4] as const) for(const solo of [false,true]) {
       const cards = phaseCards(phase,band,solo);
