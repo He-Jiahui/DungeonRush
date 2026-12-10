@@ -30,7 +30,8 @@ window.check=async()=>{
       const buffer=d.createBuffer({size:s[kind].bytes,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
       try{
         const encoder=d.createCommandEncoder();
-        encoder.copyTextureToBuffer({texture:gpu},{buffer,bytesPerRow:s.size*4,rowsPerImage:s.size},[s.size,s.size,s.count]);
+        const width=s.width??s.size,height=s.height??s.size;
+        encoder.copyTextureToBuffer({texture:gpu},{buffer,bytesPerRow:width*4,rowsPerImage:height},[width,height,s.count]);
         d.queue.submit([encoder.finish()]);await buffer.mapAsync(GPUMapMode.READ);
         const digest=await crypto.subtle.digest('SHA-256',buffer.getMappedRange());
         results.push({name,kind,layers:gpu.depthOrArrayLayers,levels:gpu.mipLevelCount,format:gpu.format,
@@ -66,10 +67,11 @@ try{
   for(const {name,kind,layers,levels,format,hash} of result.results){
     assert.equal(hash,manifest[name][kind].sha256,name+' '+kind);
     assert.equal(layers,manifest[name].count);
-    assert.equal(levels,Math.log2(manifest[name].size)+1);
+    const s=manifest[name];
+    assert.equal(levels,Math.floor(Math.log2(Math.max(s.width??s.size,s.height??s.size)))+1);
     assert.equal(format,kind==='a'?'rgba8unorm-srgb':'rgba8unorm');
   }
   assert.deepEqual([...errors,...result.validation],[]);
   await writeFile(resolve(report,'gpu-readback.json'),JSON.stringify(result,null,2));
-  console.log(`${result.results.length} native array textures verified in Edge ${browser.version()}`);
+  console.log(`${result.results.length} native textures verified in Edge ${browser.version()}`);
 }finally{await browser?.close();server.closeAllConnections();server.close();}

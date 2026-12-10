@@ -3,6 +3,7 @@ import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { build } from 'esbuild';
+import { useBakedImpostors } from './vale-forest.mjs';
 
 const project=resolve('references/unsung-vale'),three=resolve(process.argv[2]||'.cache/upstream-vale/node_modules/three');
 const main=await readFile(`${project}/src/main.js`);
@@ -52,7 +53,7 @@ await build({stdin:{contents,resolveDir:`${project}/src`},bundle:true,format:'es
       .replace(/'\/world\/([^']+)'/g,(_,file)=>`new URL('vale-${file}',import.meta.url).href`)}));
     b.onLoad({filter:/[/\\]arch[/\\]archMaterial\.js$/},async({path})=>({contents:(await readFile(path,'utf8'))
       .replace('new TextureForge(pipe.renderer).bake(ARCH_MATERIALS, 1024)','pipe.baked?.sets.architecture ?? new TextureForge(pipe.renderer).bake(ARCH_MATERIALS, 1024)')}));
-    b.onLoad({filter:/[/\\]flora[/\\]forest\.js$/},async({path})=>({contents:(await readFile(path,'utf8'))
+    b.onLoad({filter:/[/\\]flora[/\\]forest\.js$/},async({path})=>({contents:useBakedImpostors(await readFile(path,'utf8'),false)
       .replace('const atlas = bakeLeafAtlas', 'const atlas = (!FILM && pipe.baked?.sets.foliage) || bakeLeafAtlas')
       .replace('this.bark = new TextureForge','this.bark = pipe.baked?.sets.bark ?? new TextureForge')}));
   }}]});

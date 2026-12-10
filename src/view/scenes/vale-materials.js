@@ -19,11 +19,11 @@ export async function loadValeMaterials(three,anisotropy,signal){
       const dispatch=worker=>{
         if(next===jobs.length)return;
         const slot=next++,{set,kind}=jobs[slot];
-        worker.postMessage({slot,url:new URL(set[kind].file,base).href,size:set.size,count:set.count});
+        worker.postMessage({slot,url:new URL(set[kind].file,base).href,width:set.width??set.size,height:set.height??set.size,count:set.count});
       };
       try{
         for(let i=0;i<Math.min(2,navigator.hardwareConcurrency||1);i++){
-          const worker=new Worker(new URL('../vale-material-worker.js',base),{type:'module'});
+          const worker=new Worker(new URL('../vale-material-worker.js?layout=2',base),{type:'module'});
           workers.push(worker);
           worker.onerror=event=>{cleanup();fail(Error(event.message));};
           worker.onmessage=({data})=>{
@@ -31,12 +31,12 @@ export async function loadValeMaterials(three,anisotropy,signal){
               if(data.error)throw Error(data.error);
               const {name,set,kind}=jobs[data.slot];
               const pair=sets[name]??={index:Object.fromEntries((set.names??[]).map((n,i)=>[n,i]))};
-              const t=new three.DataArrayTexture(data.rgba,set.size,set.size,set.count);
+              const t=name==='impostors'?new three.DataTexture(data.rgba,set.width,set.height):new three.DataArrayTexture(data.rgba,set.size,set.size,set.count);
               t.colorSpace=kind==='a'?three.SRGBColorSpace:three.NoColorSpace;
-              t.wrapS=t.wrapT=name==='foliage'?three.ClampToEdgeWrapping:three.RepeatWrapping;
+              t.wrapS=t.wrapT=['foliage','impostors'].includes(name)?three.ClampToEdgeWrapping:three.RepeatWrapping;
               t.minFilter=three.LinearMipmapLinearFilter;t.magFilter=three.LinearFilter;
               t.generateMipmaps=true;
-              t.anisotropy=name==='foliage'?4:Math.min(8,anisotropy);
+              t.anisotropy=name==='impostors'?1:name==='foliage'?4:Math.min(8,anisotropy);
               t.needsUpdate=true;
               pair[kind]=t;
               if(--remaining===0){cleanup();done();}else dispatch(worker);
