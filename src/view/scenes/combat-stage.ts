@@ -4,13 +4,14 @@ import stages from '../../../assets/combat-stages/navigation.json';
 
 interface SourceApp {
   camera: THREE.PerspectiveCamera;
-  renderer: {gl: THREE.WebGLRenderer};
+  renderer: {gl: THREE.WebGLRenderer; backend?:string};
   scene: THREE.Scene;
   rig:{update:()=>void};
   time:{tick:()=>number};
   elapsed:number;
   frame():void;
   stop():void;
+  hud?:{update:(...args:unknown[])=>void};
   clearEffects?():void;
   setShowcase?(enabled:boolean,options:object):void;
   character?:{root:THREE.Object3D;position:THREE.Vector3};
@@ -35,14 +36,19 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
   renderer.domElement.before(frame);
   const abort=new AbortController(), savedColor=new THREE.Color();
   const foreground=new THREE.Scene(),depthMaterial=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,colorWrite:false});
+  const sky=new THREE.HemisphereLight(),sun=new THREE.DirectionalLight();
   const props=new THREE.Group();
   props.position.set(-origin[0],0,-origin[1]);
   foreground.add(props);
-  let actorLayerReady=false, app:SourceApp|undefined, failure:unknown, elapsed=0, dt=0;
+  let actorLayerReady=false, app:SourceApp|undefined, elapsed=0, dt=0;
+  let template='', backend:'auto'|'webgl2'='auto';
+  const dualBackend=id==='ritual-circle';
+  const sceneStyle='body > :not(canvas),body::after,body::before{display:none!important}canvas{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;visibility:visible!important}';
 
   function prepare(native:SourceApp){
     app=native;
     native.stop();
+    if(native.hud)native.hud.update=()=>{};
     native.setShowcase?.(false,{silent:true,skipLazyLoad:true});native.clearEffects?.();
     native.rig.update=()=>{};native.time.tick=()=>dt;
     for(const o of [native.character?.root,native.enemies?.group,native.aim?.object3D,...(id==='ritual-circle'?[]:[native.npcs?.group,native.dummies?.group])]){
@@ -50,9 +56,6 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
     }
     const doc=frame.contentDocument!,canvas=native.renderer.gl.domElement;
     doc.body.append(canvas);
-    const style=doc.createElement('style');
-    style.textContent='body > :not(canvas),body::after,body::before{display:none!important}canvas{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;visibility:visible!important}';
-    doc.head.append(style);
     for(const obj of [native.ground.group??native.ground.mesh,native.candles?.group]){
       if(!obj)continue;
       obj.updateWorldMatrix(true,true);
@@ -76,37 +79,61 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
         proxy.matrix.copy(mesh.matrixWorld);proxy.matrixAutoUpdate=false;proxy.renderOrder=-10000;props.add(proxy);
       });
     }
-    const sky=new THREE.HemisphereLight(),sun=new THREE.DirectionalLight();
     const sourceSun=native.environment.sun,sourceSky=native.environment.hemi;
     if(sourceSun){sun.color.copy(sourceSun.color);sun.intensity=sourceSun.intensity;sun.position.copy(sourceSun.position).sub(sourceSun.target.position);}
     if(sourceSky){sky.color.copy(sourceSky.color);sky.groundColor.copy(sourceSky.groundColor);sky.intensity=sourceSky.intensity;}
     foreground.add(content,sun,sky);actorLayerReady=true;
+    frame.dataset.backend=native.renderer.backend || 'webgl2';
+  }
+  function clearSource() {
+    app?.stop();app=undefined;actorLayerReady=false;
+    props.traverse(o=>{if(o instanceof THREE.Mesh)o.geometry.dispose();});
+    props.clear();
+    delete frame.dataset.rendered;
+  }
+  function fail(reason:unknown) {
+    if(abort.signal.aborted)return;
+    clearSource();
+    if(dualBackend && backend==='auto' && template) {
+      backend='webgl2';boot();
+      return;
+    }
+    frame.dataset.backend='unavailable';
+    console.error('Combat arena failed to initialize',id,reason);
+  }
+  function boot() {
+    const launcher=new URL('resolve.mjs',html);
+    frame.addEventListener('load',()=>{
+      const loaded=frame.contentDocument;
+      const check=()=>{
+        if(abort.signal.aborted || loaded!==frame.contentDocument)return;
+        const w=frame.contentWindow as StageWindow|null;
+        if(w?.__stageError){fail(w.__stageError);return;}
+        if(w?.__stageReady&&w.app){try{prepare(w.app);}catch(e){fail(e);}return;}
+        requestAnimationFrame(check);
+      };
+      check();
+    },{once:true,signal:abort.signal});
+    frame.srcdoc=template.replace(/<html\b/i,`<html data-backend="${backend}"`).replace('</head>',`<style>${sceneStyle}</style></head>`)
+      .replace('</body>',`<script type="module" src="${launcher.href}"></script></body>`);
   }
   fetch(html,{signal:abort.signal}).then(async r=>{
     if(!r.ok)throw Error(`${r.status} ${html.pathname}`);
-    const text=await r.text();
+    template=await r.text();
     if(abort.signal.aborted)return;
-    const launcher=new URL('resolve.mjs',html);
-    frame.srcdoc=text.replace('</body>',`<script type="module" src="${launcher.href}"></script></body>`);
-    const check=()=>{
-      if(abort.signal.aborted)return;
-      const w=frame.contentWindow as StageWindow|null;
-      if(w?.__stageError){failure=Error(w.__stageError);return;}
-      if(w?.__stageReady&&w.app){try{prepare(w.app);}catch(e){failure=e;}return;}
-      requestAnimationFrame(check);
-    };
-    check();
-  }).catch(e=>{if(!abort.signal.aborted)failure=e;});
+    if(!navigator.gpu || new URLSearchParams(location.search).get('backend')==='webgl2')backend='webgl2';
+    boot();
+  }).catch(fail);
   return {
     draw(camera,delta,worldTime,player){
-      if(failure)throw failure;
       if(!app||!actorLayerReady)return;
       dt=delta;elapsed=worldTime??elapsed+delta;
       const lens=app.camera;
       lens.position.copy(camera.position);lens.position.x+=origin[0];lens.position.z+=origin[1];
       lens.quaternion.copy(camera.quaternion);lens.fov=camera.fov;lens.aspect=camera.aspect;lens.updateProjectionMatrix();
       if(player&&app.character?.position)app.character.position.set(player.x+origin[0],player.y??0,player.z+origin[1]);
-      app.elapsed=elapsed-dt;app.frame();
+      app.elapsed=elapsed-dt;
+      try{app.frame();}catch(error){fail(error);return;}
       if(!frame.dataset.rendered)frame.dataset.rendered='true';
       const bg=content.background,alpha=renderer.getClearAlpha();renderer.getClearColor(savedColor);content.background=null;
       renderer.setClearColor(0,0);
@@ -115,8 +142,8 @@ export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRe
     },
     resize(width,height){frame.style.width=`${width}px`;frame.style.height=`${height}px`;},
     dispose(){
-      abort.abort();app?.stop();app=undefined;frame.remove();foreground.remove(content);
-      props.traverse(o=>{if(o instanceof THREE.Mesh)o.geometry.dispose();});depthMaterial.dispose();
+      abort.abort();clearSource();frame.remove();foreground.remove(content);
+      depthMaterial.dispose();sun.dispose();sky.dispose();
     },
   };
 }

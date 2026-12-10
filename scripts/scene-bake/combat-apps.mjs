@@ -74,6 +74,11 @@ window.fetch=(resource,init)=>{
     alias:{three,'three/addons':`${three}/examples/jsm`,'three/webgpu':`${three}/build/three.webgpu.js`,'three/tsl':`${three}/build/three.tsl.js`,'lil-gui':`${tools}/lil-gui`},
     external:['@mediapipe/tasks-vision'],outfile:`${out}/entry.mjs`,
     plugins:[flatGeometryPlugin,{name:'resolve-source-dependencies',setup(b){
+      if (id === 'ritual-circle') b.onLoad({filter:/[/\\]core[/\\]Renderer\.js$/},async({path})=>{
+        const original=await readFile(path,'utf8'), selection="params.get('backend')";
+        if (!original.includes(selection)) throw Error('Ritual renderer backend selection changed');
+        return {loader:'js',contents:original.replace(selection,`document.documentElement.dataset.backend || ${selection}`)};
+      });
       b.onLoad({filter:/lil-gui\.esm\.js$/},()=>({
         loader:'js',contents:gui.replace(font[0],`\${new URL('../data/${fontName}',import.meta.url).href}`),
       }));
