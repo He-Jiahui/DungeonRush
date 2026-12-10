@@ -21,15 +21,28 @@ export function createLanternTownScene(content: THREE.Scene, renderer: THREE.Web
   environment.add(ambient);
   let disposed=false, failure:unknown;
   const canvas=document.createElement('canvas');
-  const plate=new THREE.CanvasTexture(canvas);
-  plate.colorSpace=THREE.SRGBColorSpace;
-  plate.generateMipmaps=false;
-  plate.minFilter=plate.magFilter=THREE.NearestFilter;
+  let plate:THREE.CanvasTexture|undefined;
   let width=renderer.domElement.width,height=renderer.domElement.height,clock=0,stream:TownStream|undefined;
   const source=new URL('scenes/lantern-town.mjs',document.baseURI);
   const streamReady = import(source.href).then(m=>m.createTown(canvas,width,height)).then((town:TownStream)=>{
     if(disposed){town.dispose();return;}
-    stream=town;town.resize(width,height);environment.background=plate;
+    stream=town;
+    town.resize(width,height);
+    // The native engine has already claimed this canvas. Present its WebGPU
+    // surface directly beneath combat instead of re-uploading it to GL each frame.
+    if (renderer.domElement.parentElement && canvas.getContext('webgpu')) {
+      canvas.dataset.sceneBackend = 'webgpu';
+      canvas.setAttribute('aria-hidden','true');
+      canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+      renderer.domElement.before(canvas);
+      environment.background=null;
+    } else {
+      plate=new THREE.CanvasTexture(canvas);
+      plate.colorSpace=THREE.SRGBColorSpace;
+      plate.generateMipmaps=false;
+      plate.minFilter=plate.magFilter=THREE.NearestFilter;
+      environment.background=plate;
+    }
     if(root.children.length)environment.add(content);
   }).catch(e=>{if(!disposed)failure=e;});
   const root=new THREE.Group();
@@ -74,12 +87,15 @@ export function createLanternTownScene(content: THREE.Scene, renderer: THREE.Web
       const native=stream.camera;
       native.position.copy(lens.position);native.position.x+=site.origin[0];native.position.z+=site.origin[1];
       native.quaternion.copy(lens.quaternion);native.fov=lens.fov;native.aspect=lens.aspect;native.updateProjectionMatrix();
-      clock=worldTime??clock+dt;stream.render(clock);plate.needsUpdate=true;
+      clock=worldTime??clock+dt;stream.render(clock);
+      if(plate)plate.needsUpdate=true;
       const exposure=renderer.toneMappingExposure,tone=renderer.toneMapping;
       renderer.toneMapping=THREE.NoToneMapping;
       renderer.toneMappingExposure=1;
+      const alpha=renderer.getClearAlpha();
+      if(!plate)renderer.setClearAlpha(0);
       try{renderer.render(environment,lens);}
-      finally{renderer.toneMappingExposure=exposure;renderer.toneMapping=tone;}
+      finally{if(!plate)renderer.setClearAlpha(alpha);renderer.toneMappingExposure=exposure;renderer.toneMapping=tone;}
     },
     resize(){width=renderer.domElement.width;height=renderer.domElement.height;stream?.resize(width,height);},
     dispose(){
@@ -87,7 +103,7 @@ export function createLanternTownScene(content: THREE.Scene, renderer: THREE.Web
       environment.remove(content);
       release(root);
       decoder.dispose();
-      stream?.dispose();plate.dispose();
+      stream?.dispose();plate?.dispose();canvas.remove();
     },
   };
   return stage;
