@@ -66,7 +66,7 @@
   ],
   "outputs": {
     "library.js": {
-      "sha256LF": "26344eccc22846fd93f99603f86a6a00bf62302fe6f2c64164fedbde5528b4da",
+      "sha256LF": "cd86b14368b159635730ac99595d1a57e60d0d691fbf9e77a8005814ab48b057",
       "modules": [
         {
           "path": "src/geo_kit.js",
@@ -1279,7 +1279,26 @@
       ]
     },
     "frame.js": {
-      "sha256LF": "725d0d679d4ed04508fc8d14f25f9119f36df0cec17a4e8c48776902b0b62331"
+      "sha256LF": "725d0d679d4ed04508fc8d14f25f9119f36df0cec17a4e8c48776902b0b62331",
+      "fragmentOrigins": [
+        {
+          "path": "src/main.js",
+          "sourceSha256": "c774e875f5853c7279fed37a88e4e4782e61857b89d02296a8ae486a294891f6"
+        }
+      ]
+    },
+    "action-slot.js": {
+      "sha256LF": "cbbe8d19d9eac806f78e8a820ee18defb33f06e56473baa4d20a493cbcbdfc89",
+      "fragmentOrigins": [
+        {
+          "path": "src/hud.js",
+          "sourceSha256": "991a78fc2cd565835a80701a6f60e7db5f4a2c727a7464a6094aaa807c647f84"
+        },
+        {
+          "path": "src/hud_action_bar.js",
+          "sourceSha256": "3616683696c6982a85c5bf4277914921844e4512ef92101e52b800326f4ffb03"
+        }
+      ]
     },
     "ui-styles.js": {
       "sha256LF": "f0036a66e5f6596079f11d6deeb85c7c07d457466ac70079a81162561566cfc7"

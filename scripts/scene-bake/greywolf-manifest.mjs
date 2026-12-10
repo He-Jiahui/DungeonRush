@@ -12,12 +12,20 @@ const sources=new Map([...input.matchAll(/^\/\/ \u2500+ (src\/[\w/.-]+)\n(const 
   .map(([,path,body,id])=>[id,{path,sourceSha256:hash(body)}]));
 assert.equal(sources.size,434);
 const outputs={};
-const list=['library.js','physics.js','audio.js','frame.js','ui-styles.js','maps.js','navigation.json','collision.json'];
+const list=['library.js','physics.js','audio.js','frame.js','action-slot.js','ui-styles.js','maps.js','navigation.json','collision.json'];
+const fragmentOrigins = {
+  'action-slot.js':['__m177_hud_js','__m198_hud_action_bar_js'],
+  'frame.js':['__m0_main_js'],
+};
 for(const filename of list){
   const content=readFileSync('assets/greywolf/'+filename,'utf8').replaceAll('\r\n','\n');
   const modules=[...content.matchAll(/^const (__m\d+_\w+_js) = \(function\(\)\{[\s\S]*?^\}\)\(\);/gm)]
     .map(([body,id])=>({...sources.get(id),outputSha256:hash(body)}));
-  outputs[filename]={sha256LF:hash(content),...(modules.length&&{modules})};
+  const origins=fragmentOrigins[filename]?.map(id=>{
+    assert.ok(sources.has(id),`Missing original source for ${filename}: ${id}`);
+    return sources.get(id);
+  });
+  outputs[filename]={sha256LF:hash(content),...(modules.length&&{modules}),...(origins&&{fragmentOrigins:origins})};
 }
 const text=JSON.stringify({input:'references/index.html',sha256:digest,three:'0.180.0',upstreamModules:sources.size,
   normalization:'Generated text SHA-256 uses LF line endings.',maps,outputs},null,2)+'\n';
