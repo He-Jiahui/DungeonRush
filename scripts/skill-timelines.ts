@@ -58,6 +58,10 @@ const rows = [...allAbilities(),...roomCasts].sort((a,b)=>a.id.localeCompare(b.i
     periodic: effects.filter(e=>e.type==='periodic').map(e=>({
       cue:'abilityPulse', count:e.count, interval:e.interval, require:e.require, outcome:e.tick.type,
     })),
+    fieldPulses: effects.flatMap(e=>e.type==='zone' && e.supportPulse?[{
+      cue:'abilityPulse',at:e.at,interval:e.interval??.5,duration:e.duration,
+      outcomes:effectPayloads(e.onTick).flatMap(f=>f.type==='heal'||f.type==='cleanse'?[f.type]:[]),
+    }]:[]),
     recovery:a.recovery,
   };
   const missing:string[] = [];

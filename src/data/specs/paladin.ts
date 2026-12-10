@@ -11,7 +11,7 @@ const ward=(power:number,duration:number):EffectDef=>({type:'shield',shape:targe
 const cleanse=(count:number):EffectDef=>({type:'cleanse',shape:target,count});
 const kick=(lockout:number):EffectDef=>({type:'interrupt',shape:target,lockout});
 const heal=(power:number,shape:Shape=target):EffectDef=>({type:'heal',amount:{power},shape});
-const zone=(radius:number,duration:number,onTick:EffectDef[]):EffectDef=>({type:'zone',at:'self',follow:'caster',shape:circle(radius),duration,interval:1,onTick});
+const zone=(radius:number,duration:number,onTick:EffectDef[],supportPulse=false):EffectDef=>({type:'zone',supportPulse,at:'self',follow:'caster',shape:circle(radius),duration,interval:1,onTick});
 export const palSpecStatuses:StatusDef[]=[
  {id:'st.pal.interpose',name:'Interposition',description:'The vow-bearer takes 40% of incoming damage.',kind:'buff',duration:6,redirect:{pct:.4}},
  {id:'st.pal.lamp',name:'Oathlight',description:'Receives 30% of effective healing the caster gives others.',kind:'buff',duration:12,convert:{event:'heal',pct:.3}},
@@ -47,7 +47,7 @@ export const palSpecAbilities:AbilityDef[]=[
  ab('gv.cumulative','Cumulative Sentence','Charge an 8-metre line for 220% power, staggering and Cracking enemies.',['aoe_damage'],'direction',8,16,-35,[damage(2.2,{kind:'line',length:8,width:3},{stagger:60,onHit:[status('st.sundered')]})],{castTime:.8}),
  ab('sc.touch','Oathbound Touch','Heal for 190% power, increased by 30% below 35% health.',['single_heal'],'ally',16,0,-22,[script('pal.sc.touchHeal')],{castTime:.5,tags:['heal']}),
  ab('sc.lamp','Lamp of the Oath','For 12 seconds repeat 30% of your effective healing to others on this ally.',['single_heal'],'ally',20,20,-15,[status('st.pal.lamp')]),
- ab('sc.respite','Respite Ground','For 6 seconds a circle follows you, healing allies within 6 metres for 30% power each second.',['group_heal'],'none',6,14,-28,[zone(6,6,[heal(.3)])]),
+ ab('sc.respite','Respite Ground','For 6 seconds a circle follows you, healing allies within 6 metres for 30% power each second.',['group_heal'],'none',6,14,-28,[zone(6,6,[heal(.3)],true)]),
  ab('sc.unburden','Unburden','Cleanse 2 harmful effects, heal 60% power and shield 60% power for 5 seconds.',['cleanse','single_heal','shield'],'ally',16,8,-12,[cleanse(2),heal(.6),ward(.6,5)]),
  ab('sc.between','Stand Between','Grant another ally immunity for 2 seconds at the cost of 10% of your maximum health.',['damage_reduction'],'ally',18,25,0,[script('pal.sc.intercede')]),
 ];

@@ -9,6 +9,7 @@ import type { CastTrace } from './runtime';
 
 /** simulation-side bookkeeping for a projectile or zone */
 export interface HazardMeta {
+  pulseIndex?: number;
   cast?: CastTrace;
   affected?:Set<number>;
   statusId?: string;
@@ -279,7 +280,12 @@ function perTarget(eff: EffectDef): boolean {
 }
 
 function tickZone(w: World, z: Zone, m: HazardMeta): void {
-  w.withCast(m.cast, () => applyZoneTick(w,z,m));
+  if (!z.def.supportPulse || !z.abilityId || !m.owner) {
+    w.withCast(m.cast, () => applyZoneTick(w,z,m));
+    return;
+  }
+  const index = m.pulseIndex = (m.pulseIndex ?? 0) + 1;
+  w.withSupportField(z,m.cast,index,() => applyZoneTick(w,z,m));
 }
 
 function applyZoneTick(w: World, z: Zone, m: HazardMeta): void {

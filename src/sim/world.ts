@@ -95,6 +95,7 @@ export class World implements IWorld {
   currentSerial = 0;
   currentCast?: CastTrace;
   private currentPulse?: number;
+  private supportField?: {zone:Zone; cast?:CastTrace; index:number; settled:boolean};
   private nextCastId = 1;
   private readonly statusCasts = new WeakMap<StatusInstance, CastTrace>();
 
@@ -109,6 +110,20 @@ export class World implements IWorld {
     this.currentPulse = pulse ?? (cast===previous ? previousPulse : undefined);
     try { return resolve(); }
     finally { this.currentCast = previous; this.currentPulse = previousPulse; }
+  }
+
+  withSupportField(zone:Zone, cast:CastTrace|undefined, index:number, resolve:()=>void):void {
+    const previous = this.supportField;
+    const field = this.supportField = {zone,cast,index,settled:false};
+    try {
+      this.withCast(cast,resolve);
+    } finally {
+      this.supportField = previous;
+    }
+    const abilityId = zone.abilityId;
+    if (field.settled && abilityId) this.withCast(cast,() => this.emit({
+      type:'abilityPulse', id:zone.ownerId, abilityId, zoneId:zone.id, index, pos:{...zone.shape.pos},
+    }),index);
   }
 
   constructor(layout: DungeonLayout, readonly seed: number, readonly depth=1) {
@@ -126,6 +141,14 @@ export class World implements IWorld {
       ev.simTick = this.tick;
       ev.simTime = this.time;
       if(this.currentPulse!==undefined && this.currentCast?.id===ev.castId)ev.pulseIndex=this.currentPulse;
+      if (this.supportField && (ev.type==='heal' || ev.type==='cleansed')) {
+        const field=this.supportField;
+        if (ev.abilityId===field.zone.abilityId && ev.srcId===field.zone.ownerId && ev.castId===field.cast?.id) {
+          ev.pulseIndex=field.index;
+          ev.zoneId=field.zone.id;
+          field.settled=true;
+        }
+      }
     }
     this.queue.push(ev);
     this.tickEvents.push(ev);

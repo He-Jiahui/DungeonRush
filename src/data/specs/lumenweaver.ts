@@ -31,7 +31,7 @@ export const lumenSkills:AbilityDef[]=[
  skill('dm.bloom','Daybloom','Plant a seed that bursts into healing light.',['group_heal'],'ground',20,12,-20,[zone(circle(5),'aim',0,1,[heal(110)],{delay:1.5})]),
  skill('dm.glint','Second Glint','Heal an ally. The heal doubles on a severely wounded target.',['single_heal'],'ally',22,14,0,[when('target',{kind:'healthBelow',fraction:.3},[heal(180)],[heal(90)])]),
  skill('dm.clear','Clear Light','Cleanse and heal every nearby ally.',['cleanse','group_heal'],'none',12,16,-20,[cleanse(1,circle(12)),heal(40,circle(12))],{recovery:0.23}),
- skill('dm.lamp','Hanging Lamp','Hang a lamp that periodically heals the most wounded ally nearby.',['summon','single_heal'],'ground',20,24,-25,[zone(circle(12),'aim',12,2,[script('heal.lamp')],{visual:'heal_circle'})]),
+ skill('dm.lamp','Hanging Lamp','Hang a lamp that periodically heals the most wounded ally nearby.',['summon','single_heal'],'ground',20,24,-25,[zone(circle(12),'aim',12,2,[{type:'selectParty',select:{kind:'lowestHealth',from:'origin',range:12},effects:[heal(45)]}],{visual:'heal_circle',supportPulse:true})]),
  skill('sl.brand','Solar Brand','Brand the target with burning light and Ignite it.',['single_damage'],'enemy',22,8,-15,[damage(50),status('st.heal.brand'),ignite]),
  skill('sl.split','Prism Split','Split a beam across nearby enemies.',['aoe_damage'],'enemy',22,10,-20,[splitHit(4,8,[damage(60)])]),
  skill('sl.glare','Pinpoint Glare','Interrupt the target and weaken its attacks.',['interrupt','crowd_control'],'enemy',22,12,10,[interrupt(4),damage(35),status('st.heal.glare')]),
@@ -41,12 +41,11 @@ export const lumenSkills:AbilityDef[]=[
  skill('pw.bend','Bend the Blow','Reduce damage taken by an ally.',['damage_reduction'],'ally',22,12,-15,[status('st.heal.bend')]),
  skill('pw.mend','Facet Mend','Heal an ally and turn excess healing into a shield.',['single_heal','shield'],'ally',22,0,-20,[script('heal.facet')],{castTime:.5}),
  skill('pw.pane','Clear Pane','Cleanse the target and prevent new harmful effects.',['cleanse'],'ally',22,12,-15,[cleanse(1),status('st.heal.pane')]),
- skill('pw.dome','Glass Dome','Shield a patch of ground with a dome that heals allies and reduces damage.',['group_damage_reduction','group_heal'],'ground',18,30,-35,[zone(circle(5),'aim',5,1,[heal(20),status('st.heal.dome')])]),
+ skill('pw.dome','Glass Dome','Shield a patch of ground with a dome that heals allies and reduces damage.',['group_damage_reduction','group_heal'],'ground',18,30,-35,[zone(circle(5),'aim',5,1,[heal(20),status('st.heal.dome')],{supportPulse:true})]),
 ];
 const lowest=(w:Parameters<CustomEffectFn>[0],point:{x:number;z:number},range:number)=>w.party().filter(p=>Math.hypot(p.pos.x-point.x,p.pos.z-point.z)<=range).sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp||a.id-b.id)[0];
 export const lumenEffects:Record<string,CustomEffectFn>={
  'heal.settingShield':(w,c)=>{const ally=lowest(w,c.caster.pos,15);if(ally)w.applyEffects(c.caster,[c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='healer.prismward.set'?shield(60,7):shield(40,5)],{...c,target:ally});},
- 'heal.lamp':(w,c)=>{const ally=lowest(w,c.origin,12);if(ally)w.applyEffects(c.caster,[heal(45)],{...c,target:ally});},
  'heal.facet':(w,c)=>{if(!c.target)return;const h=c.caster.stats.power*1.5*c.caster.stats.healPower;const excess=h-(c.target.stats.maxHp-c.target.hp);w.heal(c.caster.id,c.target,c.caster.stats.power*1.5,{abilityId:c.abilityId});if(excess>0)w.addShield(c.target,Math.min(excess,c.caster.stats.power*.8),6,c.caster.id);},
 };
 export function lumenSpecs(c:ClassDef):SpecDef[]{const pool=(slug:string)=>lumenSkills.filter(a=>a.id.startsWith('heal.'+slug+'.')).slice(-5).map(a=>a.id);return [heritageWithFourth(c,pool('dm'),'heal.dm.clear'),

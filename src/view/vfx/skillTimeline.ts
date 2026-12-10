@@ -37,7 +37,8 @@ export function resolveSkillTimeline(def:AbilityDef|null) {
       release:template.release,
       travel:has('projectile')?'projectile':'silent',
       field:has('zone')||has('partyZones')||has('hazardPattern')?'zone lifecycle':'silent',
-      pulse:def?.channel?'settled channel tick':has('periodic')?'settled periodic tick':'silent',
+      pulse:def?.channel?'settled channel tick':has('periodic')?'settled periodic tick':
+        effects.some(e=>e.type==='zone' && e.supportPulse)?'settled field tick':'silent',
       contact:hasContact?template.contact:'silent',
       residue:hasContact?template.residue:'silent',
       recovery:(def?.recovery??0)>0?'withdraw':'silent',

@@ -206,7 +206,7 @@ test('a LAN snapshot and its next delta carry the same named seats, cast window 
   const {createSession}=await import('../../src/game/session'), {newProfile}=await import('../../src/meta/profile');
   const {Writer,wireLayout,stringify,parse}=await import('../../src/net/replicate'),{NetSession}=await import('../../src/net/netSession');
   const host=createSession({dungeonId:'dg.emberfall',depth:3,seed:265,role:'tank',partyMode:'party'},newProfile());
-  const w=host.world, p=host.player, caster=w.hostiles().find(e=>e.tier==='elite'&&e.abilities.some(a=>a.def.id===DIRGE))!;
+  const w=host.world, p=host.player, caster=w.spawnEnemy('mob.ember.crusher',w.nearestWalkable({x:p.pos.x,z:p.pos.z+3},.65),{abilities:[DIRGE]});
   caster.brain=null;cast(w,caster,DIRGE,p);
   const writer=new Writer(), guest=new NetSession(host.options,p.id,wireLayout(w.layout));
   const sync=()=>{guest.apply(parse(stringify(writer.snap(host,w.drainEvents()))));return guest.world.getEntity(caster.id)!;};

@@ -154,6 +154,10 @@ function applyCleanse(w:World, eff:CleanseEffect, ctx:EffectCtx):number {
     }
     totalRemoved+=removed;
     if(removed)w.gear.signal(caster,{kind:'x.onCleanse',target:t,stacks:removed,ability:ctx.abilityId});
+    if (removed && eff.healPerStatus) {
+      const amount = w.evalScaling(eff.healPerStatus,caster,t,'heal') * removed * (ctx.amountMult ?? 1);
+      w.healInternal(caster,t,amount,{abilityId:ctx.abilityId,statusId:ctx.statusId,canCrit:true});
+    }
     if(kind==='buff'&&removed<count){const shields=w.rt(t).shields;shields.splice(0,count-removed);t.shield=shields.reduce((sum,s)=>sum+s.amount,0);}
   }
   return totalRemoved;
@@ -488,7 +492,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       const party=w.party();
       const recipients=selection.kind==='linked'
         ? party.filter(ally=>w.getStatus(ally,selection.status)?.srcId===caster.id)
-        : party.filter(ally=>vdist(ally.pos,caster.pos)<=selection.range)
+        : party.filter(ally=>vdist(ally.pos,selection.from==='origin'?ctx.origin:caster.pos)<=selection.range)
           .sort((a,b)=>a.hp/a.stats.maxHp-b.hp/b.stats.maxHp || a.id-b.id).slice(0,1);
       for(const target of recipients)w.applyEffects(caster,eff.effects,{...ctx,target});
       return;

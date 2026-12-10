@@ -623,9 +623,16 @@ export class FxSystem {
         break;
       }
       case 'abilityPulse': {
-        const p = this.chest(ev.id,ev.pos,V1);
         const look = this.d.looks.ability(ev.abilityId);
         const pulseGain=this.d.settings().reduceFlash?.32:.96;
+        if (ev.zoneId !== undefined) {
+          const {x,z}=ev.pos;
+          const y=this.ground(x,z)+.35;
+          this.nativeTimeline.support(x,y,z,look.color,1.35,pulseGain);
+          A.burst(x,y,z,C1.setHex(look.color).multiplyScalar(pulseGain),8,1.6,MOTE,{up:1.5,radius:.55});
+          break;
+        }
+        const p = this.chest(ev.id,ev.pos,V1);
         this.nativeTimeline.pulse(p.x,p.y,p.z,look.color,pulseGain);
         this.contacts.spawn('pulse',p.x,p.y,p.z,2.95,.36,pulseGain,2);
         this.shock(p.x,p.z,2.2,look.color,.38,.12,0,pulseGain*.75);

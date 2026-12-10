@@ -32,6 +32,8 @@ for(const [behavior,spec] of followers)migrations.set(behavior,spec);
 migrations.set('rog.shed','rogue.smokehand');
 migrations.set('priest.pall','priest.votary');
 migrations.set('dps.closing','dps.knifecaster');
+migrations.set('heal.lamp','healer.dawnmender');
+migrations.set('priest.shrive','priest.vigilkeeper');
 function run(m,id,spec,variant,behavior){
   const world=new m.World(m.makeTestLayout(40,40),242);
   const ability=m.getAbility(id);
@@ -47,7 +49,7 @@ function run(m,id,spec,variant,behavior){
     const neighbors=variant===0?[]:variant===1?[[20,18],[24,18],[28,18],[32,18]]:[[13,18],[19,18],[16,23],[16,32]];
     for(const [x,z] of neighbors)world.spawnEnemy('mob.ember.thrall',{x,z}).brain=null;
   }
-  const caster=spec?party[0]:enemy, target=behavior==='heal.glint'||behavior==='heal.threadPulse'?party[1]:spec?enemy:party[0];
+  const caster=spec?party[0]:enemy, target=['heal.glint','heal.threadPulse','heal.lamp','priest.shrive'].includes(behavior)?party[1]:spec?enemy:party[0];
   if(followers.has(behavior) && variant){
     // One active hound either belongs to the caster or to a different ally.
     const owner=variant===1?caster:party[1];
@@ -72,6 +74,16 @@ function run(m,id,spec,variant,behavior){
   }
   if(variant===1)caster.tags.push('mask.secondSkin');
   caster.resource=caster.stats.maxResource=500;
+  if(behavior==='heal.lamp'){
+    world.teleport(target,{x:32,z:16});
+    caster.hp=1;
+    target.hp=variant===2?target.stats.maxHp:100;
+  }
+  if(behavior==='priest.shrive'){
+    target.hp=1;
+    const statuses=['st.chilled','st.sundered','st.marked'];
+    for(const id of statuses.slice(0,[0,1,3][variant]))world.applyStatus(target,id,{srcId:enemy.id});
+  }
   if(spec==='mage.emberquill' && variant===1)world.applyStatus(caster,'st.mage.heat',{srcId:caster.id,stacks:4});
   if(spec==='healer.prismward'){
     for(const [i,ally] of party.entries())ally.hp=Math.round(ally.stats.maxHp*(.8-.2*i));
@@ -105,7 +117,11 @@ function run(m,id,spec,variant,behavior){
   assert.ok(world.tryUseAbility(caster,id,{point:target.pos,yaw,targetId:target.id}),id+' refused');
   const events=[], chargeChanges=[];
   const sourcePulses=[], settledTicks=[];
-  for(let i=0;i<(id.startsWith('boss.')||periodicBehaviors.has(behavior)?600:240);i++){
+  for(let i=0;i<(behavior==='heal.lamp'?740:id.startsWith('boss.')||periodicBehaviors.has(behavior)?600:240);i++){
+    if(behavior==='heal.lamp' && variant===1){
+      if(i===90)world.teleport(target,{x:36,z:36});
+      if(i===220)world.teleport(target,{x:32,z:16});
+    }
     if(behavior==='heal.threadPulse' && variant===1){
       if(i===90)world.teleport(target,{x:37,z:37});
       if(i===210)world.teleport(target,{x:18,z:16});
@@ -121,14 +137,26 @@ function run(m,id,spec,variant,behavior){
     world.step(m.SIM_DT);
     if(backflip && chargesBefore!==backflip.charges)chargeChanges.push([world.tick,backflip.charges,backflip.cooldownLeft]);
     for(const e of world.drainEvents()){
-      if(m===current && periodicBehaviors.has(behavior) && e.abilityId===id){
+      if(m===current && (periodicBehaviors.has(behavior)||behavior==='heal.lamp') && e.abilityId===id){
         if(e.type==='abilityPulse')sourcePulses.push([e.castId,e.index,e.simTick,e.simTime]);
         if(e.type==='cleansed' || (e.type==='heal' && e.amount>0))settledTicks.push([e.castId,e.pulseIndex,e.simTick,e.simTime]);
       }
       if(!['damage','heal','statusApplied','statusRemoved','abilityRelease','abilityEnd','interrupted','zoneSpawn','zoneArmed','zoneEnd'].includes(e.type))continue;
-      const {castId,simTick,simTime,pulseIndex,primary,incomingYaw,contact,field,...outcome}=e;
+      const {castId,simTick,simTime,pulseIndex,zoneId,primary,incomingYaw,contact,field,...outcome}=e;
       events.push([world.tick,outcome]);
     }
+  }
+  if(behavior==='heal.lamp'){
+    const heals=events.filter(([,e])=>e.type==='heal').map(([,e])=>e.targetId);
+    assert.deepEqual(heals,Array([6,5,0][variant]).fill(target.id));
+    if(m===current){
+      assert.deepEqual(sourcePulses,settledTicks);
+      if(variant===1)assert.deepEqual(sourcePulses.map(p=>p[1]),[1,3,4,5,6]);
+    }
+  }
+  if(behavior==='priest.shrive'){
+    const heals=events.filter(([,e])=>e.type==='heal').map(([,e])=>e.amount);
+    assert.deepEqual(heals,[[],[50],[100]][variant]);
   }
   if(m===current && periodicBehaviors.has(behavior)){
     assert.deepEqual(sourcePulses,settledTicks,`${id}: one source beat for every confirmed target outcome`);

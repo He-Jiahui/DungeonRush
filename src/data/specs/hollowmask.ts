@@ -88,7 +88,7 @@ export const skills: AbilityDef[] = [
   skill("rm.graft", "Graft", "Heal an ally and consume their Bloom for extra healing. Costs 20 Resin.",
     ["single_heal"], "ally", 22, 0, -20, [heal(170),script('mask.graft')], {castTime:0.5}),
   skill("rm.garden", "Fen Garden", "Grow a garden that heals allies and sustains their Blooms. Costs 28 Resin.",
-    ["group_heal"], "ground", 20, 14, -28, [zone(circle(5),'aim',8,1,[heal(28),script('mask.garden')],{affects:'allies',visual:'heal_circle'})]),
+    ["group_heal"], "ground", 20, 14, -28, [zone(circle(5),'aim',8,1,[heal(28),script('mask.garden')],{affects:'allies',visual:'heal_circle',supportPulse:true})]),
   skill("rm.sweet", "Sweetwater", "Cleanse harmful effects and plant Bloom. Costs 12 Resin.",
     ["cleanse", "single_heal"], "ally", 22, 8, -12, [cleanse(2),status(bloom)]),
   skill("rm.pollen", "Pollen Drift", "Heal nearby allies and plant Bloom on them. Costs 25 Resin.",

@@ -1,6 +1,5 @@
 import type {AbilityDef,ClassDef,CustomEffectFn,Entity,SpecDef} from '../../core/types';
 import {delivers,buff,builder,circle,cleanse,damage,debuff,detonate,dodge,heal,heritageWithFourth,interrupt,script,self,shield,specialization,status,target,zone} from './skills';
-import { getStatus } from '../../core/registry';
 const vow='st.priest.vow',verses='st.priest.verses',smoke='st.priest.censersmoke',toll='st.priest.toll',burn='st.priest.cense';
 const harms=[smoke,toll,burn];
 const cone={kind:'cone',range:8,arcDeg:90} as const;
@@ -28,7 +27,6 @@ export const customEffects:Record<string,CustomEffectFn>={
  'priest.drain':(w,c)=>{let amount=0;const off=w.onEvent(e=>{if(e.type==='damage'&&e.srcId===c.caster.id&&e.abilityId===c.abilityId)amount+=e.amount;});try{w.applyEffects(c.caster,[damage(50,c.caster.custom.wideRequiem?circle(4,'target'):target)],c);}finally{off();}w.heal(c.caster.id,c.caster,amount*(c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='priest.dirgecaller.set'?.4:.3),{abilityId:c.abilityId,canCrit:false});},
  'priest.extendTended':(w,c)=>{const s=c.target&&w.getStatus(c.target,'st.priest.tended');if(s)s.timeLeft++;},
  'priest.candle':(_w,c)=>{if(c.target===c.caster)c.caster.resource=Math.min(c.caster.stats.maxResource,c.caster.resource+2);},
- 'priest.shrive':(w,c)=>{const t=c.target;if(!t)return;const n=t.statuses.filter(s=>{const def=getStatus(s.id);return def.kind==='debuff'&&def.dispellable;}).length;w.applyEffects(c.caster,[cleanse(2),heal(50*Math.min(n,2))],c);},
  'priest.answered':(w,c)=>{for(const ally of w.party()){if(!ally.alive)continue;const vowed=w.getStatus(ally,vow)?.srcId===c.caster.id;if(vowed||distance(ally,c.caster)<=14)w.applyEffects(c.caster,[heal(vowed?140:70),status(vow)],{...c,target:ally});}},
  'priest.toll':delivers({effects: [status(toll)]}, (w,c)=>{const t=c.target;if(!t)return;if(w.getStatus(t,toll)?.srcId===c.caster.id){const near=w.enemiesOf(c.caster).filter(e=>e!==t&&distance(e,t)<=6).sort((a,b)=>distance(a,t)-distance(b,t)||a.id-b.id);for(const e of near.slice(0,2))w.applyStatus(e,toll,{srcId:c.caster.id});}w.applyStatus(t,toll,{srcId:c.caster.id});}),
 };
@@ -64,9 +62,9 @@ export const skills: AbilityDef[] = [
   skill("vk.hours", "Litany of Hours", "Channel pulses of healing that extend Tended on the ally.",
     ["single_heal"], "ally", 22, 10, -20, [], {channel:{duration:3,interval:.5},channelEffects:[heal(55),script('priest.extendTended')]}),
   skill("vk.candle", "Wake Candle", "Place a candle to heal allies. Recover extra Piety while standing beside it.",
-    ["summon", "group_heal"], "ground", 18, 20, -20, [zone(circle(6),'aim',10,1,[heal(18),script('priest.candle')],{affects:'allies',visual:'heal_circle'})]),
+    ["summon", "group_heal"], "ground", 18, 20, -20, [zone(circle(6),'aim',10,1,[heal(18),script('priest.candle')],{affects:'allies',visual:'heal_circle',supportPulse:true})]),
   skill("vk.shrive", "Shrive", "Cleanse harmful effects and heal for each effect removed.",
-    ["cleanse", "single_heal"], "ally", 22, 10, -10, [script('priest.shrive')]),
+    ["cleanse", "single_heal"], "ally", 22, 10, -10, [{type:'cleanse',shape:target,count:2,healPerStatus:{power:.5}}]),
   skill("vk.vigil", "Keep Vigil", "Watch an ally and heal them if their health falls dangerously low.",
     ["single_heal"], "ally", 22, 30, 0, [status('st.priest.vigil')]),
   skill("vo.take", "Take the Vow", "Give an ally a Vow and a shield.",

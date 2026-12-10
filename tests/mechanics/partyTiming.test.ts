@@ -23,6 +23,41 @@ function cast(w:IWorld,e:Entity,id:string,t:Entity) { assert.ok(w.tryUseAbility(
 function step(w:IWorld,seconds:number) {for(let i=0;i<Math.round(seconds/SIM_DT);i++)w.step(SIM_DT);}
 const read=(world:World,player:Entity)=>readCombat({world,player,options:{}});
 
+test('a placed Monsoon Post plays one beat per effective field, even with multiple recipients',()=>{
+  const w=room(), id='gale.rp.ult', at=pos(20,12);
+  const caster=seat(w,'healer',true,8,12,{ult:id});
+  const allies=[seat(w,'dps',false,19,12),seat(w,'tank',false,21,12)];
+  for(const ally of allies){
+    ally.brain=null;
+    ally.hp=ally.stats.maxHp-1;
+    w.applyStatus(ally,'st.chilled',{srcId:null});
+  }
+  assert.ok(w.tryUseAbility(caster,id,{point:at}));
+  step(w,.9);
+  const first=w.drainEvents(), beats=first.filter(e=>e.type==='abilityPulse').filter(e=>e.abilityId===id);
+  assert.equal(beats.length,2);
+  assert.equal(new Set(beats.map(b=>b.zoneId)).size,2);
+  for(const beat of beats){
+    assert.equal(beat.index,1);
+    assert.equal(beat.id,caster.id);
+    assert.deepEqual(beat.pos,at);
+    assert.ok(beat.zoneId && beat.castId);
+  }
+  const outcomes=first.filter(e=>e.type==='heal'||e.type==='cleansed').filter(e=>e.abilityId===id);
+  assert.equal(outcomes.length,4);
+  for(const b of beats){
+    const matches=outcomes.filter(e=>e.zoneId===b.zoneId);
+    assert.equal(matches.length,2);
+    for(const e of matches)assert.deepEqual([e.castId,e.pulseIndex,e.simTime],[b.castId,b.index,b.simTime]);
+  }
+  step(w,2);
+  assert.ok(!w.drainEvents().some(e=>e.type==='abilityPulse'));
+  for(const ally of allies)ally.hp-=5;
+  step(w,1);
+  const resumed=w.drainEvents().filter(e=>e.type==='abilityPulse');
+  assert.deepEqual(resumed.map(e=>e.index),[4]);
+});
+
 for (const path of ['clear','cancel','block'] as const) test(`a real companion covers a ranged player's kick only when needed: ${path}`,()=>{
   const w=room(),p=seat(w,'healer',true,18,15,{heavy:'priest.hush'}),buddy=seat(w,'dps',false,19,28,{a3:'dps.kick'});
   buddy.brain=createCompanionBrain('dps',{depth:6});
@@ -127,9 +162,9 @@ test('a LAN seat sees the same pending wind-up, projectile, impact and remaining
   const {Writer,wireLayout,stringify,parse}=await import('../../src/net/replicate'),{NetSession}=await import('../../src/net/netSession');
   const host=createSession({dungeonId:'dg.emberfall',depth:3,seed:265,role:'healer',classKey:'priest',spec:0,partyMode:'party',autoplay:false},newProfile()),w=host.world,p=host.player;
   const center=w.layout.rooms.find(r=>r.kind==='boss')!.center,at=(x:number,z:number)=>w.nearestWalkable(pos(center.x+x,center.z+z),.65);
-  const elite=w.hostiles().find(e=>e.tier==='elite'&&e.abilities.some(a=>a.def.id===DIRGE))!;
-  for(const e of w.hostiles())if(e!==elite)w.despawn(e.id);for(const e of w.party())e.brain=null;
-  const boss=w.spawnEnemy('boss.vharn',at(0,5),{inCombat:true});elite.brain=boss.brain=null;w.teleport(p,at(0,-6));w.teleport(elite,at(4,3));
+  for(const e of w.hostiles())w.despawn(e.id);for(const e of w.party())e.brain=null;
+  const elite=w.spawnEnemy('mob.ember.crusher',at(4,3),{abilities:[DIRGE],inCombat:true});
+  const boss=w.spawnEnemy('boss.vharn',at(0,5),{inCombat:true});elite.brain=boss.brain=null;w.teleport(p,at(0,-6));
   w.alertPack(boss,p.id);p.intent.targetId=p.targetId=boss.id;cast(w,elite,DIRGE,p);cast(w,boss,'boss.vharn.pyre',p);cast(w,p,'priest.hush',boss);
   const writer=new Writer(),replica=new NetSession(host.options,p.id,wireLayout(w.layout));
   const facts=(s:typeof host|typeof replica)=>{const r=readCombat(s);return {pending:[...r.pending].map(([id,h])=>[id,h.by.id,h.rank]),pulses:r.lanes[1]?.pulses,key:r.call?.slot};};

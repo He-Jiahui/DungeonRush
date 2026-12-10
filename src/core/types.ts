@@ -222,6 +222,8 @@ export interface Binding {
   cap?: number;
 }
 export interface ZoneEffect extends EffectBase {
+  /** Play one pulse at this field on ticks that actually heal or cleanse a target. */
+  supportPulse?: boolean;
   /** Separate combat-log identity when a warned floor impact follows a targeted hit. */
   impactAbilityId?: string;
   fieldCue?: 'hail'|'boundary';
@@ -303,6 +305,8 @@ export interface CleanseEffect extends EffectBase {
   shape: Shape;
   /** number of dispellable debuffs removed per target (default 1) */
   count?: number;
+  /** Heal the cleansed target once, scaled by the number of statuses removed. */
+  healPerStatus?: Scaling;
 }
 /**
  * Skill combo: for every entity in shape that carries a primer status (StatusDef.primer),
@@ -355,7 +359,7 @@ export interface GaugeEffect extends EffectBase {
 /** Re-evaluate source marks and current health when the parent hit actually settles. */
 export interface SelectPartyEffect extends EffectBase {
   type:'selectParty';
-  select:{kind:'linked';status:string}|{kind:'lowestHealth';range:number};
+  select:{kind:'linked';status:string}|{kind:'lowestHealth';range:number;from?:'origin'};
   requireCasterStatus?:string;
   effects:EffectDef[];
 }
@@ -1087,11 +1091,11 @@ export type SimEvent = { castId?: number; simTick?: number; simTime?: number; pu
   | { type: 'spawn'; id: number }
   | { type: 'despawn'; id: number }
   | { type: 'damage'; srcId: number | null; targetId: number; amount: number; absorbed: number; crit: boolean; school: School; pos: Vec2; feel: FeelTier; killed: boolean; abilityId?: string; dot?: boolean; overkill?: number; primary?: boolean; incomingYaw?: number; contact?: Vec2 }
-  | { type: 'abilityPulse'; id: number; abilityId: string; pos: Vec2; index: number }
+  | { type: 'abilityPulse'; id: number; abilityId: string; pos: Vec2; index: number; zoneId?: number }
   | { type: 'groupChecked'; id: number; abilityId?: string; pos: Vec2; required: number; present: number; radius: number }
   | { type: 'shieldChange'; phase: 'gain' | 'absorb' | 'break' | 'expire'; targetId: number; pos: Vec2; amount: number; abilityId?: string; incomingYaw?: number }
-  | { type: 'cleansed'; targetId: number; srcId: number; statusId: string; pos: Vec2; abilityId?: string }
-  | { type: 'heal'; srcId: number | null; targetId: number; amount: number; crit: boolean; pos: Vec2; abilityId?: string; hot?: boolean }
+  | { type: 'cleansed'; targetId: number; srcId: number; statusId: string; pos: Vec2; abilityId?: string; zoneId?:number }
+  | { type: 'heal'; srcId: number | null; targetId: number; amount: number; crit: boolean; pos: Vec2; abilityId?: string; hot?: boolean; zoneId?:number }
   | { type: 'dodged'; targetId: number; srcId: number | null; pos: Vec2; how?:'jump' }
   | { type: 'death'; id: number; killerId: number | null; pos: Vec2; team: Team; tier: EnemyTier | null }
   | { type: 'revive'; id: number; byId: number | null }
