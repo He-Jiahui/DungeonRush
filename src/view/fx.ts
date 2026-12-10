@@ -461,13 +461,13 @@ export class FxSystem {
         const src = ev.srcId !== null ? world.getEntity(ev.srcId) : undefined;
         const p = this.chest(ev.targetId, ev.pos, V1);
         const heavy = ev.feel === 'large' || ev.feel === 'medium';
-        if (tv && (ev.amount > 0 || ev.absorbed > 0) && !ev.dot) {
+        if (tv && ev.amount > 0 && !ev.dot) {
           tv.onHit(
             src ? src.pos : null,
             heavy,
             !!target && (target.knockbackImmune || target.tier === 'boss' || target.tier === 'miniboss'),
           );
-        } else if (tv && ev.dot) {
+        } else if (tv && ev.amount > 0 && ev.dot) {
           tv.flash = Math.max(tv.flash, 0.35);
         }
         const sig = playerSignature(ev.abilityId),
@@ -590,18 +590,27 @@ export class FxSystem {
         if(ev.phase==='gain'||ev.phase==='break')this.nativeTimeline.support(p.x,p.y,p.z,SHIELD_COLOR,radius,light,ev.phase==='break');
         if (ev.phase === 'absorb') {
           const yaw = ev.incomingYaw ?? 0;
-          this.contacts.spawn('shield',p.x-Math.sin(yaw)*radius,p.y,p.z-Math.cos(yaw)*radius,1.25,.26,light,2);
-          this.shell(p.x-Math.sin(yaw)*radius,p.y,p.z-Math.cos(yaw)*radius,.31,SHIELD_COLOR,.2,true,light);
+          const x=p.x-Math.sin(yaw)*radius, z=p.z-Math.cos(yaw)*radius;
+          this.contacts.spawn('shield',x,p.y,z,1.45,.28,light,2);
+          this.nativeTimeline.support(x,p.y,z,SHIELD_COLOR,.58,light,true);
+          this.shell(x,p.y,z,.62,SHIELD_COLOR,.3,true,light);
         } else if (ev.phase === 'break') {
           this.contacts.spawn('frost',p.x,p.y,p.z,2.25,.32,light,2);
           this.fragments.burst(p.x,p.y,p.z,0,false,SHIELD_COLOR,8,ev.targetId,this.ground);
           A.burst(p.x,p.y,p.z,C1.setHex(SHIELD_COLOR).multiplyScalar(light),8,3.1,SHARD,{radius,up:.18});
-        } else if(ev.phase==='dispel') {
-          this.nativeTimeline.support(p.x,p.y,p.z,SHIELD_COLOR,radius,light,true);
-          this.contacts.spawn('cleanse',p.x,p.y,p.z,1.2,.28,light,2);
+        } else if(ev.phase==='gain') {
+          this.contacts.spawn('shield',p.x,p.y,p.z,2.2,.44,light,2);
+          this.shell(p.x,p.y,p.z,radius,SHIELD_COLOR,.32,true,light);
         } else {
-          if(ev.phase==='gain')this.contacts.spawn('shield',p.x,p.y,p.z,2.2,.44,light,2);
-          this.shell(p.x,p.y,p.z,radius,SHIELD_COLOR,ev.phase === 'gain' ? .32 : .48,ev.phase === 'gain',light);
+          const stripped=ev.phase==='dispel';
+          const shell=this.spawn(K.SHELL,stripped?.26:.46);
+          shell.x=p.x; shell.y=p.y; shell.z=p.z;
+          shell.a=radius*1.32; shell.flag=stripped?2:0;
+          shell.color.setHex(stripped?0xabb9ff:SHIELD_COLOR).multiplyScalar(light);
+          if(stripped){
+            this.nativeTimeline.support(p.x,p.y,p.z,SHIELD_COLOR,radius,light,true);
+            this.contacts.spawn('cleanse',p.x,p.y,p.z,1.65,.28,light,2);
+          }
         }
         break;
       }
@@ -2551,7 +2560,7 @@ export class FxSystem {
         case K.SHELL: {
           const m = this.shells.next();
           if (!m) break;
-          const r = t.flag ? t.a * (0.25 + 0.75 * easeOutCubic(k * 1.4)) : t.a;
+          const r = t.flag===2 ? t.a*(1-k) : t.flag ? t.a * (0.25 + 0.75 * easeOutCubic(k * 1.4)) : t.a;
           m.position.set(t.x, t.y, t.z);
           m.scale.setScalar(Math.max(0.01, r));
           const u = m.material.uniforms;
