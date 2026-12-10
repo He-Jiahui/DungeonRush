@@ -15,6 +15,7 @@ export function meetsEffectCondition(test:EffectCondition, subject:ReplicatedEnt
     case 'healthBelow': return subject.hp < subject.stats.maxHp*test.fraction;
     case 'flag': return subject[test.flag];
     case 'behind':return behindFacing(caster,subject,test.maximumDot);
+    case 'recipient':return test.is==='caster'?subject.id===caster.id:subject.alive && subject.id!==caster.id;
     case 'tier':return subject.tier!==null && test.tiers.includes(subject.tier);
     case 'casting': return !!subject.action && subject.action.phase!=='recovery';
     case 'any': return test.conditions.some(child=>meetsEffectCondition(child,subject,caster));

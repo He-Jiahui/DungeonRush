@@ -630,6 +630,15 @@ export class FxSystem {
         }
         break;
       }
+      case 'healthPaid': {
+        const from=this.chest(ev.srcId,ev.pos,V1),to=this.chest(ev.targetId,ev.targetPos,V2);
+        const gain=this.d.settings().reduceFlash?.28:.82;
+        this.nativeTimeline.support(from.x,from.y,from.z,0xd87357,.72,gain,true);
+        this.beamLine(from.x,from.y,from.z,to.x,to.y,to.z,.17,C1.setHex(0xffc873).multiplyScalar(gain),.30);
+        this.nativeTimeline.support(to.x,to.y,to.z,0xffcf79,1.25,gain);
+        break;
+      }
+      case 'resourceRestored':
       case 'criticalRefund': {
         if(ev.srcId===this.playerId)this.text('+'+Math.round(ev.amount),ev.srcId,ev.pos,TEXT_STYLES.callout,.34);
         break;
@@ -2198,6 +2207,11 @@ export class FxSystem {
     if(frozen)this.nativeTimeline.frozen.add(e.id,v.x,v.gy,v.z,e.radius,topH,frozen.duration-frozen.timeLeft,frozen.timeLeft);
     for (const st of e.statuses) {
       const sl = this.d.looks.status(st.id);
+      const guard=hasStatusDef(st.id) && getStatus(st.id).guardSurface;
+      if(guard){
+        const source=guard==='covered' && st.srcId!==null?this.d.actors.get(st.srcId):v;
+        this.nativeTimeline.guards.add(guard,v.x,v.gy,v.z,source?.yaw??v.yaw,e.radius,topH,st.timeLeft,this.d.settings().reduceFlash);
+      }
       if (sl.vfx === 'binding' || sl.vfx === 'mouthSeal') {
         const mouth = sl.vfx === 'mouthSeal';
         const closing = 1-clamp01((st.duration-st.timeLeft)/.25);
@@ -2851,6 +2865,7 @@ export class FxSystem {
     this.cfx.begin();
     this.charges.begin();
     this.nativeTimeline.frozen.begin();
+    this.nativeTimeline.guards.begin();
     this.impacts.begin();
     this.arcs.begin();
     this.beams.begin();
@@ -2861,6 +2876,7 @@ export class FxSystem {
     this.cfx.end();
     this.charges.end();
     this.nativeTimeline.frozen.end();
+    this.nativeTimeline.guards.end();
     this.impacts.end();
     this.arcs.end();
     this.beams.end();

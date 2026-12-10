@@ -35,8 +35,38 @@
         "through": true,
         "onArrive": [
           {
-            "type": "custom",
-            "id": "tank.cover"
+            "type": "selectParty",
+            "select": {
+              "kind": "casterAndTarget"
+            },
+            "effects": [
+              {
+                "type": "shield",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "casterMaxHpPct": 0.07
+                },
+                "fixedAmount": true,
+                "duration": 5
+              }
+            ]
+          },
+          {
+            "type": "selectEnemies",
+            "select": {
+              "kind": "attackingTarget"
+            },
+            "effects": [
+              {
+                "type": "taunt",
+                "duration": 3,
+                "shape": {
+                  "kind": "target"
+                }
+              }
+            ]
           }
         ]
       }

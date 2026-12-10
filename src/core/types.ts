@@ -178,6 +178,7 @@ export interface HealEffect extends EffectBase {
   amount: Scaling;
   /** Use the caster's base power coefficient without heal attack or cast-potency bonuses. */
   basePowerOnly?:boolean;
+  ignoreCastPotency?:boolean;
   canCrit?:boolean;
   /** Excess before target modifiers and crit, capped as a fraction of caster power. */
   excessShield?:{capPower:number; duration:number};
@@ -186,6 +187,8 @@ export interface HealEffect extends EffectBase {
 export interface ShieldEffect extends EffectBase {
   onEnd?:EffectDef[];
   type: 'shield';
+  /** Use the authored amount before cast potency and healing power. */
+  fixedAmount?:boolean;
   shape: Shape;
   amount: Scaling;
   duration: number;
@@ -314,6 +317,7 @@ export interface InterruptEffect extends EffectBase {
 }
 export interface ResourceEffect extends EffectBase {
   type: 'resource';
+  reportGain?:boolean;
   /** added to the caster's resource (may be negative) */
   amount: number;
 }
@@ -405,6 +409,8 @@ export interface SelectPartyEffect extends EffectBase {
     | {kind:'lowestHealth';range:number;from?:'origin';includeRadius?:boolean;injuredOnly?:boolean;
        withoutStatus?:string;extraTargetTag?:string;extraIfBoundTo?:string}
     | {kind:'nearestOther'}
+    | {kind:'behindCaster';range:number}
+    | {kind:'casterAndTarget'}
     | {kind:'nearby';range:number;from:'origin'|{ownedZone:string};excludeTarget?:boolean};
   requireCasterStatus?:string;
   effects:EffectDef[];
@@ -413,6 +419,7 @@ export interface SelectEnemiesEffect extends EffectBase {
   type:'selectEnemies';
   select:
     | {kind:'nearestHostile'}
+    | {kind:'attackingTarget'}
     | {kind:'markedHostiles'; status:string; range:number}
     | {kind:'preferredTarget'; range:number}
     | {kind:'nearestFirst'; shape:Shape};
@@ -473,8 +480,11 @@ export type EffectCondition =
   | { kind:'healthBelow'; fraction:number }
   | { kind:'flag'; flag:'rooted'|'stunned'|'knockbackImmune' }
   | { kind:'casting' }
+  | { kind:'recipient'; is:'caster'|'otherLiving' }
   | { kind:'any'; conditions:EffectCondition[] };
 export interface BranchEffect extends EffectBase {
+  /** In a field, evaluate separately for each occupant. */
+  shape?:{kind:'target'};
   type:'branch';
   subject:'caster'|'target';
   condition:EffectCondition;
@@ -539,7 +549,7 @@ export interface PeriodicEffect extends EffectBase {
 export type EffectDef =
   | ScatterEffect | CameraEffect | DamageEffect | HealEffect | ShieldEffect | StatusEffect | ProjectileEffect | ZoneEffect | DashEffect | CoverEffect | SelectEnemiesEffect
   | DisplaceEffect | TauntEffect | InterruptEffect | ResourceEffect | RestoreChargesEffect | CleanseEffect | DetonateEffect
-  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect | RepositionEffect | NotchFinisherEffect | DamageResponseEffect | CallPackEffect | ReinforcementsEffect | (EffectBase & {type:'consumeCaster'});
+  | SummonEffect | ReviveEffect | CustomEffect | GroupCheckEffect | PartyZonesEffect | GaugeEffect | HazardPatternEffect | SelectPartyEffect | ChainEffect | BranchEffect | PrimeEffect | ScaleThreatEffect | FollowerEffect | PeriodicEffect | WithStacksEffect | ConsecutiveHitsEffect | ExtendStatusEffect | SpreadStatusEffect | FixateEffect | RepositionEffect | NotchFinisherEffect | DamageResponseEffect | (EffectBase & {type:'payHealth'; fraction:number; floor:number}) | CallPackEffect | ReinforcementsEffect | (EffectBase & {type:'consumeCaster'});
 
 /** context an effect list runs in */
 export interface EffectCtx {
@@ -727,6 +737,7 @@ export interface ResolvedShape {
 
 export interface StatusDef {
   grantCue?:'bloom'|'vow';
+  guardSurface?:'front'|'covered'|'sanctuary';
   pattern?: string;
   surface?: (typeof SURFACE_OVERLAYS)[number];
   surfaceBy?: 'stacks';
@@ -1252,6 +1263,8 @@ export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number;
   | { type: 'staggered'; id: number; duration: number }
   | { type: 'statusApplied'; id: number; statusId: string; srcId: number | null; stacks: number; duration: number }
   | {type:'drainSettled';srcId:number;abilityId?:string;pos:Vec2;healed:number;targets:{id:number;pos:Vec2;amount:number}[]}
+  | {type:'resourceRestored';srcId:number;abilityId?:string;zoneId?:number;amount:number;pos:Vec2}
+  | {type:'healthPaid';srcId:number;targetId:number;abilityId?:string;amount:number;pos:Vec2;targetPos:Vec2}
   | {type:'criticalRefund';srcId:number;targetId:number;abilityId?:string;amount:number;pos:Vec2}
   | { type:'statusExtended'; srcId:number; targetId:number; statusId:string; abilityId?:string; seconds:number; pos:Vec2; zoneId?:number }
   | { type:'statusProgress'; srcId:number; targetId:number; statusId:string; abilityId?:string; hits:number; required:number; applied:boolean; pos:Vec2 }

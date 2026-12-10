@@ -38,7 +38,7 @@ const statuses: StatusDef[] = [
     mods: [{ stat: 'damageTakenMult', mul: 0.5 }, { stat: 'poise', add: 150 }], vfx: 'bulwark',
   },
   {
-    id: 'st.pal.rampart', name: 'Rampart', icon: '🏰', kind: 'buff', duration: 2.5,
+    id: 'st.pal.rampart', guardSurface:'sanctuary', name: 'Rampart', icon: '🏰', kind: 'buff', duration: 2.5,
     description: 'Untouchable: immune to damage and harmful effects.',
     invulnerable: true, vfx: 'ward',
   },

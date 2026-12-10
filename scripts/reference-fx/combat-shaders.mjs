@@ -12,6 +12,7 @@ import {CanvasTexture,Group} from 'three';
 import {DecalPool} from './src/view/decals';
 import {GlyphLayer,HealthBars} from './src/view/billboards';
 import {ContactLayer} from './src/view/vfx/contactLayer';
+import {createWardBarrierMaterial} from './src/view/vfx/upstream/linear-extended/materials/WardBarrierMaterial.js';
 import {BurstSystem} from './src/view/vfx/upstream/linear-extended/effects/BurstSphere.js';
 import {DecalSystem} from './src/view/vfx/upstream/linear-extended/effects/GroundDecals.js';
 import {ScreenOverlay} from './src/view/screen';
@@ -26,7 +27,7 @@ export const materials={
   decal:new DecalPool(parent,1,time).shaderSample.material,
   health:new HealthBars(1).mesh.material,overlay:new ScreenOverlay().mesh.material,
   glyph:new GlyphLayer(1,new CanvasTexture()).mesh.material,contact:new ContactLayer(parent).mesh.material,
-  burst:representative(new BurstSystem(parent)),residue:representative(new DecalSystem(parent)),
+  ward:createWardBarrierMaterial(),burst:representative(new BurstSystem(parent)),residue:representative(new DecalSystem(parent)),
   ...Object.fromEntries(Object.entries({arc:arcPool,beam:beamPool,shell:shellPool,pillar:pillarPool,ring:ringPool,bolt:boltPool})
     .map(([name,pool])=>[name,pool(parent,1,time).meshes[0].material])),
   charge:chargePool(parent,time).meshes[0].material, impact:impactPool(parent,time).meshes[0].material,

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GuardBarriers } from './guardBarriers';
 import { FrozenCrystals } from './frozenCrystals';
 import { RecallBlades } from './recallBlades';
 import {BurstMode, BurstSystem} from './upstream/linear-extended/effects/BurstSphere.js';
@@ -21,6 +22,7 @@ const up=new THREE.Vector3(0,1,0);
 export class ReferenceTimeline {
   readonly recallBlades:RecallBlades;
   readonly frozen:FrozenCrystals;
+  readonly guards:GuardBarriers;
   private readonly bursts:BurstSystem;
   private readonly decals:DecalSystem;
   private readonly position=new THREE.Vector3();
@@ -39,11 +41,12 @@ export class ReferenceTimeline {
     this.recallBlades=new RecallBlades(parent);
     this.frozen=new FrozenCrystals(parent);
     this.farDepth.needsUpdate=true;
+    this.guards=new GuardBarriers(parent,this.farDepth);
     this.bursts=new BurstSystem(parent);
     this.decals=new DecalSystem(parent);
   }
   shaderSamples():THREE.Object3D[] {
-    const samples:THREE.Object3D[] = [this.recallBlades.mesh,this.frozen.mesh];
+    const samples:THREE.Object3D[] = [this.recallBlades.mesh,this.frozen.mesh,this.guards.sample];
     for (const pool of [this.bursts, this.decals]) {
       const release = pool.prewarm();
       try {
@@ -183,7 +186,7 @@ export class ReferenceTimeline {
     }
     this.bursts.update(dt);this.decals.update(dt);
   }
-  reset(){this.frozen.clear();this.recallBlades.clear();this.charges.clear();this.flights.clear();this.returns.clear();this.bursts.clear();this.decals.clear();}
-  dispose(){this.reset();this.frozen.dispose();this.recallBlades.dispose();this.bursts.dispose();this.decals.dispose();this.farDepth.dispose();}
+  reset(){this.guards.clear();this.frozen.clear();this.recallBlades.clear();this.charges.clear();this.flights.clear();this.returns.clear();this.bursts.clear();this.decals.clear();}
+  dispose(){this.reset();this.guards.dispose();this.frozen.dispose();this.recallBlades.dispose();this.bursts.dispose();this.decals.dispose();this.farDepth.dispose();}
 }
 const upColor=new THREE.Color(0xfff0d4);

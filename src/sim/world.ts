@@ -35,7 +35,7 @@ const FEEL_ORDER: FeelTier[] = ['none', 'small', 'medium', 'large'];
 const TIMED_COMBAT_EVENTS = new Set<SimEvent['type']>([
   'abilityStart', 'abilityRelease', 'abilityPulse', 'abilityEnd', 'interrupted', 'damage', 'heal',
   'shieldChange', 'cleansed', 'groupChecked', 'fixation', 'statusApplied', 'statusRemoved', 'statusSpread', 'statusExtended', 'statusProgress', 'combo', 'dodged',
-  'blast', 'aidResolved', 'drainSettled', 'criticalRefund', 'staggered', 'dash', 'repositioned', 'finisherSpent', 'projectileSpawn', 'projectileHit', 'projectileEnd', 'zoneSpawn', 'zoneArmed',
+  'blast', 'aidResolved', 'healthPaid', 'resourceRestored', 'drainSettled', 'criticalRefund', 'staggered', 'dash', 'repositioned', 'finisherSpent', 'projectileSpawn', 'projectileHit', 'projectileEnd', 'zoneSpawn', 'zoneArmed',
   'zoneEnd', 'death', 'revive',
 ]);
 const raiseFeel = (f: FeelTier, min: FeelTier): FeelTier =>
@@ -146,7 +146,7 @@ export class World implements IWorld {
       ev.simTick = this.tick;
       ev.simTime = this.time;
       if(this.currentPulse!==undefined && this.currentCast?.id===ev.castId)ev.pulseIndex=this.currentPulse;
-      if (this.supportField && (ev.type==='heal' || ev.type==='cleansed' || ev.type==='statusExtended')) {
+      if (this.supportField && (ev.type==='heal' || ev.type==='cleansed' || ev.type==='resourceRestored' || ev.type==='statusExtended')) {
         const field=this.supportField;
         if (ev.abilityId===field.zone.abilityId && ev.srcId===field.zone.ownerId && ev.castId===field.cast?.id) {
           ev.pulseIndex=field.index;

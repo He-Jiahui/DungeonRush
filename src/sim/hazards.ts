@@ -306,7 +306,7 @@ function removeEnded(w: World, list: { id: number }[]): void {
 /** effects that act on one entity at a time ('target' shape, or an unshaped status) run per entity inside the zone */
 function perTarget(eff: EffectDef): boolean {
   if (eff.type === 'status') return !eff.shape || eff.shape.kind === 'target';
-  return 'shape' in eff && eff.shape.kind === 'target';
+  return 'shape' in eff && eff.shape?.kind === 'target';
 }
 
 function tickZone(w: World, z: Zone, m: HazardMeta): void {

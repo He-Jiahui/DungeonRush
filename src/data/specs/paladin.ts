@@ -16,8 +16,8 @@ const zone=(radius:number,duration:number,onTick:EffectDef[],supportPulse=false)
 export const palSpecStatuses:StatusDef[]=[
  {id:'st.pal.interpose',name:'Interposition',description:'The vow-bearer takes 40% of incoming damage.',kind:'buff',duration:6,redirect:{pct:.4}},
  {id:'st.pal.lamp',name:'Oathlight',description:'Receives 30% of effective healing the caster gives others.',kind:'buff',duration:12,convert:{event:'heal',pct:.3}},
- {id:'st.pal.cover',name:'Hammer Cover',description:'Incoming damage is reduced by 25%.',kind:'buff',duration:.3,mods:[{stat:'damageTakenMult',mul:.75}]},
- {id:'st.pal.front',name:'Raised Guard',description:'Reduces frontal damage by 60%.',kind:'buff',duration:.3,frontReduction:.6},
+ {id:'st.pal.cover',name:'Hammer Cover',guardSurface:'covered',description:'Incoming damage is reduced by 25%.',kind:'buff',duration:.3,mods:[{stat:'damageTakenMult',mul:.75}]},
+ {id:'st.pal.front',name:'Raised Guard',guardSurface:'front',description:'Reduces frontal damage by 60%.',kind:'buff',duration:.3,frontReduction:.6},
  {id:'st.pal.court',name:'Open Court',description:'Gain 20% haste and 15% damage [×]. Closing Argument calls down another hammer.',kind:'buff',duration:8,mods:[{stat:'haste',add:.2},{stat:'damageDealtMult',mul:1.15}],castModifier:{ability:'pal.gv.stroke3',extra:[damage(.8,{kind:'circle',radius:3,at:'target'})]}},
  {id:'st.pal.zeal',name:'Quickened Zeal',description:'The next basic swing gains double Fervor.',kind:'buff',duration:3,castModifier:{tag:'basic',gain:2,consume:true}},
  {id:'st.pal.silence',name:'Objection Sustained',description:'Cannot cast for 2 seconds.',kind:'debuff',duration:2,silence:true,dispellable:true},
@@ -29,6 +29,8 @@ const dodge={charges:2,cancelsRecovery:true,cancelsWindup:true,tags:['dodge']};
 const baseMend=(power:number):EffectDef=>({type:'heal',shape:target,amount:{power},basePowerOnly:true,canCrit:false});
 const strokeMend=(power:number):EffectDef=>({type:'selectParty',select:{kind:'lowestHealth',range:10},effects:[baseMend(power)]});
 const basics=(prefix:string,names:string[],amounts:number[],gains:number[],mend=false)=>names.map((name,i)=>ab(`${prefix}${i+1}`,name,`Strike for ${amounts[i]}% power and gain ${gains[i]} Fervor.`+(mend?' Heal the most wounded nearby ally.':''),mend?['single_damage','single_heal']:['single_damage'],'enemy',3,0,gains[i],[damage(amounts[i]/100,target,{onHit:mend?[strokeMend(i===2?.45:.2)]:i===2?[mark]:[]})],{castTime:.12,recovery:.3,tags:['basic','melee'],comboNext:i<2?`pal.${prefix}${i+2}`:undefined,comboWindow:.9}));
+const liftedShield:EffectDef[]=[{type:'status',affects:'self',status:'st.pal.front',baseSnapshot:true},
+  {type:'selectParty',select:{kind:'behindCaster',range:4},effects:[{type:'status',status:'st.pal.cover',baseSnapshot:true}]}];
 export const palSpecAbilities:AbilityDef[]=[
  ...basics('gv.stroke',['Gavel Stroke','Cross Stroke','Closing Argument'],[20,22,40],[8,8,14]),
  ...basics('sc.mend',['Mending Stroke','Second Stroke','Benediction Blow'],[12,14,24],[3,3,6],true),
@@ -39,7 +41,7 @@ export const palSpecAbilities:AbilityDef[]=[
  ab('sc.ult','Litany of Rising','Raise fallen allies at 45% health and heal allies within 20 metres for 220% power. Reduce damage taken by 15%.',['revive','group_heal','group_damage_reduction'],'none',20,90,0,[{type:'revive',shape:circle(20),hpPct:.45},heal(2.2,circle(20)),{type:'status',status:'st.pal.litany',shape:circle(20)}],{castTime:.6,tags:['ultimate','heal']}),
  ab('sc.grace','Steadying Grace','Heal yourself for 12% of maximum health and cleanse 1 harmful effect.',['single_heal','cleanse'],'none',0,8,0,[{type:'heal',affects:'self',shape:circle(1),amount:{targetMaxHpPct:.12}},{type:'cleanse',shape:circle(1),affects:'self',count:1}],dodge),
  ab('ba.interpose','Vow of Interposition','Take 40% of the ally’s damage for 6 seconds.',['damage_reduction'],'ally',14,16,-15,[status('st.pal.interpose')]),
- ab('ba.lifted','Lifted Shield','For 3 seconds reduce frontal damage by 60% and protect allies behind you.',['damage_reduction','group_damage_reduction'],'direction',4,18,0,[script('pal.ba.lift')],{channel:{duration:3,interval:.2},channelEffects:[script('pal.ba.lift')],moveMult:.4}),
+ ab('ba.lifted','Lifted Shield','For 3 seconds reduce frontal damage by 60% and protect allies behind you.',['damage_reduction','group_damage_reduction'],'direction',4,18,0,liftedShield,{channel:{duration:3,interval:.2},channelEffects:structuredClone(liftedShield),moveMult:.4}),
  ab('ba.knellwave','Knellwave','Deal 40% power within 6 metres with triple threat; gain one Ringing Guard per hit.',['aoe_damage','damage_reduction'],'none',6,10,8,[damage(.4,circle(6),{threatMult:3,onHit:[guard]})]),
  ab('ba.corrected','Stand Corrected','Deal 55% power, stun for 1.5 seconds and detonate a primer for 60% power.',['single_damage','crowd_control'],'enemy',3,12,0,[damage(.55),status('st.pal.rung',1.5),det(.6,8)]),
  ab('ba.plate','Hallowed Plate','Shield yourself for 15% of maximum health for 8 seconds. Cleanse every 2 seconds while shielded.',['shield','cleanse'],'none',0,30,-30,[{type:'shield',affects:'self',shape:circle(1),amount:{targetMaxHpPct:.15},duration:8},{type:'periodic',count:4,interval:2,require:{kind:'shielded'},tick:{type:'cleanse',affects:'self',shape:circle(1)}}]),
@@ -52,7 +54,8 @@ export const palSpecAbilities:AbilityDef[]=[
  ab('sc.lamp','Lamp of the Oath','For 12 seconds repeat 30% of your effective healing to others on this ally.',['single_heal'],'ally',20,20,-15,[status('st.pal.lamp')]),
  ab('sc.respite','Respite Ground','For 6 seconds a circle follows you, healing allies within 6 metres for 30% power each second.',['group_heal'],'none',6,14,-28,[zone(6,6,[heal(.3)],true)]),
  ab('sc.unburden','Unburden','Cleanse 2 harmful effects, heal 60% power and shield 60% power for 5 seconds.',['cleanse','single_heal','shield'],'ally',16,8,-12,[cleanse(2),heal(.6),ward(.6,5)]),
- ab('sc.between','Stand Between','Grant another ally immunity for 2 seconds at the cost of 10% of your maximum health.',['damage_reduction'],'ally',18,25,0,[script('pal.sc.intercede')]),
+ ab('sc.between','Stand Between','Grant another ally immunity for 2 seconds at the cost of 10% of your maximum health.',['damage_reduction'],'ally',18,25,0,[when('target',{kind:'recipient',is:'otherLiving'},[
+   {type:'status',status:'st.pal.rampart',baseSnapshot:true,duration:2},{type:'payHealth',fraction:.1,floor:1}])]),
 ];
 export const palSpecEffects:Record<string,CustomEffectFn>={
  'pal.gv.execute':(w,c)=>{if(c.target)w.applyEffects(c.caster,[damage(1.3*(c.target.hp<c.target.stats.maxHp*(c.caster.gearBuild?.bind&&c.caster.gearBuild.set==='paladin.gavel.set'?.35:.25)?1.3:1))],c);},

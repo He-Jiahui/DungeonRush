@@ -32,8 +32,29 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "pal.ba.lift"
+        "type": "status",
+        "affects": "self",
+        "status": "st.pal.front",
+        "baseSnapshot": true
+      }
+    },
+    {
+      "key": "release-1-cover",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "selectParty",
+        "select": {
+          "kind": "behindCaster",
+          "range": 4
+        },
+        "effects": [
+          {
+            "type": "status",
+            "status": "st.pal.cover",
+            "baseSnapshot": true
+          }
+        ]
       }
     },
     {
@@ -41,8 +62,29 @@
       "phase": "pulse",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "pal.ba.lift"
+        "type": "status",
+        "affects": "self",
+        "status": "st.pal.front",
+        "baseSnapshot": true
+      }
+    },
+    {
+      "key": "pulse-1-cover",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "selectParty",
+        "select": {
+          "kind": "behindCaster",
+          "range": 4
+        },
+        "effects": [
+          {
+            "type": "status",
+            "status": "st.pal.cover",
+            "baseSnapshot": true
+          }
+        ]
       }
     }
   ],

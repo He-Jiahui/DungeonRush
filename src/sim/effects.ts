@@ -9,7 +9,7 @@ import { ST_TAUNTED, INTERRUPT_LOCKOUT } from './builtins';
 import { createProjectile, createZone } from './hazards';
 import { resolveShape } from './shapes';
 import {reposition,spendNotches} from './maneuvers';
-import { meetsEffectCondition } from '../core/effectConditions';
+import { behindFacing, meetsEffectCondition } from '../core/effectConditions';
 import { fixationTarget } from '../core/fixation';
 import { applyHazardPattern } from '../bosses/hazardPatterns';
 import type { World } from './world';
@@ -149,7 +149,7 @@ function applyHeal(w:World, eff:HealEffect, ctx:EffectCtx):number {
   let healed=0;
   for(const target of hits.targets){
     const amount=eff.basePowerOnly ? (eff.amount.power??0)*caster.stats.power
-      : w.evalScaling(eff.amount,caster,target,'heal')*(ctx.amountMult??1);
+      : w.evalScaling(eff.amount,caster,target,'heal')*(eff.ignoreCastPotency?1:ctx.amountMult??1);
     const excess=eff.excessShield ? amount*caster.stats.healPower-(target.stats.maxHp-target.hp) : 0;
     healed+=w.healInternal(caster,target,amount,{abilityId:ctx.abilityId,statusId:ctx.statusId,canCrit:eff.canCrit??true});
     if(eff.excessShield && excess>0)w.addShield(target,Math.min(excess,caster.stats.power*eff.excessShield.capPower),
@@ -229,6 +229,9 @@ function partyRecipients(w:World,eff:SelectPartyEffect,ctx:EffectCtx):Entity[] {
     case 'linked':
       return members.filter(ally=>w.getStatus(ally,rule.status)?.srcId===caster.id ||
         (rule.orRange!==undefined && vdist(ally.pos,caster.pos)<=rule.orRange));
+    case 'casterAndTarget':return !target?[]:target===caster?[caster]:[target,caster];
+    case 'behindCaster':return members.filter(ally=>ally!==caster && vdist(ally.pos,caster.pos)<=rule.range &&
+      behindFacing(ally,{pos:caster.pos,yaw:ctx.yaw},0));
     case 'nearestOther':
       return members.filter(ally=>ally!==caster)
         .sort((a,b)=>vdist(a.pos,caster.pos)-vdist(b.pos,caster.pos)||a.id-b.id).slice(0,1);
@@ -321,7 +324,7 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
     case 'shield': {
       const hits = collect(w, ctx, eff.shape, eff.affects ?? 'allies');
       for (const t of hits.targets) {
-        const amount = w.evalScaling(eff.amount,caster,t,'heal') * mult * caster.stats.healPower;
+        const amount = w.evalScaling(eff.amount,caster,t,'heal') * (eff.fixedAmount?1:mult*caster.stats.healPower);
         w.addShield(t, amount, eff.duration, caster.id, ctx.abilityId, eff.onEnd);
       }
       return;
@@ -477,8 +480,18 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
       }
       return;
     }
+    case 'payHealth': {
+      const target=ctx.target;
+      if(!target || !caster.alive)return;
+      const cost=Math.min(Math.max(0,caster.hp-eff.floor),Math.max(0,eff.fraction*caster.stats.maxHp));
+      caster.hp-=cost;
+      if(cost>0)w.emit({type:'healthPaid',srcId:caster.id,targetId:target.id,abilityId:ctx.abilityId,amount:cost,pos:{...caster.pos},targetPos:{...target.pos}});
+      return;
+    }
     case 'resource': {
-      caster.resource = clamp(caster.resource + eff.amount, 0, Math.max(0, caster.stats.maxResource));
+      const before=caster.resource;
+      caster.resource = clamp(before + eff.amount, 0, Math.max(0, caster.stats.maxResource));
+      if(eff.reportGain && caster.resource>before)w.emit({type:'resourceRestored',srcId:caster.id,abilityId:ctx.abilityId,amount:caster.resource-before,pos:{...caster.pos}});
       return;
     }
     case 'restoreCharges': {
@@ -678,6 +691,9 @@ function applyEffect(w: World, eff: EffectDef, ctx: EffectCtx, serial: number, t
         const shape=resolveShape(rule.shape,ctx.origin,ctx.yaw,ctx.aimPoint,ctx.target);
         targets=shape?w.queryShape(shape,e=>e.team!==caster.team):[];
         targets.sort((a,b)=>vdist(a.pos,ctx.origin)-vdist(b.pos,ctx.origin)||a.id-b.id);
+      }else if(rule.kind==='attackingTarget'){
+        const recipient=ctx.target?.id;
+        targets=recipient===undefined?[]:w.hostiles().filter(unit=>unit.targetId===recipient);
       }else if(rule.kind==='preferredTarget'){
         const candidates=w.enemiesOf(caster).filter(e=>vdist(e.pos,caster.pos)-e.radius<=rule.range);
         const first=candidates.find(e=>e===ctx.target)??candidates.reduce<Entity|undefined>((best,e)=>!best||e.id<best.id?e:best,undefined);

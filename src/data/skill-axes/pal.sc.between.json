@@ -28,8 +28,25 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "pal.sc.intercede"
+        "type": "branch",
+        "subject": "target",
+        "condition": {
+          "kind": "recipient",
+          "is": "otherLiving"
+        },
+        "then": [
+          {
+            "type": "status",
+            "status": "st.pal.rampart",
+            "baseSnapshot": true,
+            "duration": 2
+          },
+          {
+            "type": "payHealth",
+            "fraction": 0.1,
+            "floor": 1
+          }
+        ]
       }
     }
   ],

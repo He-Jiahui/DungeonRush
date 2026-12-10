@@ -66,6 +66,9 @@ const hitBehaviors=new Map([['dps.brand','dps.gloamedge'],['dps.discharge','dps.
   ['priest.drain','priest.dirgecaller'],['rog.double','rogue.cutthroat'],['mask.bite','hollowmask.thornfang'],
   ['pal.gv.execute','paladin.gavel'],['snare.breath','snarewright.farshot'],['snare.chop','snarewright.wayfarer']]);
 for(const [behavior,spec] of hitBehaviors)migrations.set(behavior,spec);
+const defensiveBehaviors=new Map([['pal.ba.lift','paladin.bastion'],['pal.sc.intercede','paladin.sanctum'],
+  ['mask.old','hollowmask.stonehide'],['tank.cover','tank.wallcaptain'],['priest.candle','priest.vigilkeeper']]);
+for(const [behavior,spec] of defensiveBehaviors)migrations.set(behavior,spec);
 function run(m,id,spec,variant,behavior){
   const shelter=behavior==='boss.bellwarden.shelter';
   const rearWall=variant===2 && (behavior==='rog.arrive'||behavior==='rog.behind');
@@ -93,7 +96,7 @@ function run(m,id,spec,variant,behavior){
     const neighbors=variant===0?[]:variant===1?[[20,18],[24,18],[28,18],[32,18]]:[[13,18],[19,18],[16,23],[16,32]];
     for(const [x,z] of neighbors)world.spawnEnemy('mob.ember.thrall',{x,z}).brain=null;
   }
-  const caster=spec?party[0]:enemy, target=['heal.glint','heal.threadPulse','heal.lamp','priest.shrive','heal.facet','pal.sc.touchHeal','mask.graft','priest.extendTended','gale.shower','mask.garden'].includes(behavior)?party[1]:spec?enemy:party[0];
+  const caster=spec?party[0]:enemy, target=behavior==='tank.cover' || behavior==='pal.sc.intercede'?party[variant===2?0:1]:['heal.glint','heal.threadPulse','heal.lamp','priest.shrive','heal.facet','pal.sc.touchHeal','mask.graft','priest.extendTended','gale.shower','mask.garden'].includes(behavior)?party[1]:spec?enemy:party[0];
   if(followers.has(behavior) && variant){
     // One active hound either belongs to the caster or to a different ally.
     const owner=variant===1?caster:party[1];
@@ -147,6 +150,22 @@ function run(m,id,spec,variant,behavior){
       }
       if(variant)world.applyStatus(caster,'st.priest.verses',{srcId:caster.id,stacks:3});
       if(variant===2)world.addShield(enemy,5000,12,enemy.id);
+    }
+  }
+  if(defensiveBehaviors.has(behavior)){
+    for(const stats of [caster.stats,caster.baseStats])Object.assign(stats,{crit:1,healPower:1.25,resourceRegen:0});
+    caster.hp=behavior==='pal.sc.intercede' && variant===1?2:60;
+    caster.resource=variant===2?500:90;
+    if(behavior==='pal.ba.lift'){
+      world.teleport(party[1],{x:16,z:13});world.teleport(party[2],{x:16,z:19});
+    }
+    if(behavior==='priest.candle'){
+      for(const ally of party)ally.hp=variant===2?ally.stats.maxHp:1;
+      world.teleport(enemy,{x:16,z:variant===1?27:18});
+    }
+    if(behavior==='tank.cover'){
+      const second=world.spawnEnemy('mob.ember.thrall',{x:20,z:18});second.brain=null;
+      enemy.targetId=target.id;second.targetId=party[2].id;
     }
   }
   const chosen=[];
@@ -337,8 +356,13 @@ function run(m,id,spec,variant,behavior){
   const events=[], chargeChanges=[], shieldGrants=[], transfers=[];
   const sourcePulses=[], settledTicks=[], mechanism=[], detonationTargets=[],extensions=[],maneuvers=[];
   const longCast=id.startsWith('boss.') || behavior==='mage.whiteout' || periodicBehaviors.has(behavior) || behavior==='mech.wash' || behavior==='mech.chase';
-  const ticks=behavior==='heal.lamp'?740:longCast?600:240;
+  const ticks=behavior==='heal.lamp'||behavior==='priest.candle'?740:longCast?600:240;
   for(let i=0;i<ticks;i++){
+    if(behavior==='pal.ba.lift' && i===45 && variant===1){
+      world.teleport(party[1],{x:16,z:21});world.teleport(party[2],{x:17,z:14});
+    }
+    if(behavior==='pal.ba.lift' && i===65 && variant===2)assert.ok(world.interrupt(caster,{force:true}));
+    if(behavior==='priest.candle' && i===140 && variant===0)world.teleport(caster,{x:35,z:35});
     if(behavior==='priest.drain' && caster.action?.phase==='channel' && i<90 && !world.hasStatus(caster,'st.priest.verses'))
       world.applyStatus(caster,'st.priest.verses',{srcId:caster.id,stacks:3});
     if(behavior==='priest.drain' && variant===2 && i===100)assert.ok(world.interrupt(caster,{force:true}));
@@ -576,7 +600,14 @@ for(const a of old.allAbilities()){
   for(const behavior of covered.values())for(let variant=0;variant<3;variant++){
     const args=[a.id,migrations.get(behavior.id),variant,behavior.id];
     const actual=run(current,...args);
-    assert.deepEqual(actual,run(old,...args),`${a.id} variant ${variant}`);
+    const expected=run(old,...args);
+    if(behavior.id==='priest.candle'){
+      // The legacy field invoked its custom refund once with no occupant. Check the
+      // documented two Piety per occupied beat, then compare every other outcome.
+      assert.equal(expected.units[0][3],[70,70,480][variant]);
+      expected.units[0][3]+=[6,0,20][variant];
+    }
+    assert.deepEqual(actual,expected,`${a.id} variant ${variant}`);
     if(periodicBehaviors.has(behavior.id)){
       const ticks=actual.events.filter(([,e])=>behavior.id==='pal.ba.cleansePlate'?
         e.type==='statusRemoved' && e.statusId==='st.chilled':e.type==='heal' && e.abilityId===a.id);
@@ -652,5 +683,5 @@ for(const id of ['dps.st.discharge','snare.fs.breath']){
 }
 await mkdir('.cache/quality',{recursive:true});
 await writeFile('.cache/quality/skill-behavior-parity.json',JSON.stringify({seed:242,variants:3,
-  timing:baselineWeaponWindows?'baseline weapon windows for effect comparison':'registered windows',verified},null,2));
-console.log(`${verified.length} migrated skills matched on all three scenarios`);
+  corrected:{'priest.vk.candle':'Restore Piety on occupied field ticks'},timing:baselineWeaponWindows?'baseline weapon windows for effect comparison':'registered windows',verified},null,2));
+console.log(`${verified.length} migrated skills checked in three scenarios, including the corrected Wake Candle refund`);

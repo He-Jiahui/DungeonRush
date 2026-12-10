@@ -57,7 +57,9 @@ export const holdSkills:AbilityDef[]=[
  skill('wc.call','Call the Target','Taunt and Mark a target, increasing the damage it takes.',['taunt','empower'],'enemy',20,10,10,[taunt(4),apply('st.marked'),apply('st.tank.called')]),
  skill('wc.breather','Breather Call','Restore health to nearby allies now and over time.',['group_heal'],'none',10,24,-30,[{type:'heal',shape:ring(10),amount:{targetMaxHpPct:.06}},apply('st.tank.breath',ring(10))]),
  skill('wc.wedge','Wedge Advance','Advance behind the shield, shoving and taunting enemies in your path.',['mobility','group_taunt','crowd_control','aoe_damage'],'direction',7,12,-15,[hurt(.4,line(7,2.4),{knockback:2,onHit:[taunt(3)]}),jump(7,[],'aim')]),
- skill('wc.cover','Cover Them','Dash to an ally, shield both of you and taunt the enemies attacking them.',['mobility','shield','taunt'],'ally',14,15,0,[jump(14,[effect('cover')])]),
+ skill('wc.cover','Cover Them','Dash to an ally, shield both of you and taunt the enemies attacking them.',['mobility','shield','taunt'],'ally',14,15,0,[jump(14,[{type:'selectParty',select:{kind:'casterAndTarget'},effects:[
+   {type:'shield',shape:target,amount:{casterMaxHpPct:.07},fixedAmount:true,duration:5}]},
+   {type:'selectEnemies',select:{kind:'attackingTarget'},effects:[taunt(3)]}])]),
 ];
 export const holdEffects:Record<string,CustomEffectFn>={
  'tank.hillfall':(w,c)=>{const dx=c.aimPoint.x-c.caster.pos.x,dz=c.aimPoint.z-c.caster.pos.z;w.applyEffects(c.caster,[jump(Math.min(12,Math.hypot(dx,dz)),[hurt(2.6,ring(5),{onHit:[crack]}),self('st.tank.hill')],'aim')],{...c,yaw:Math.atan2(dx,dz)});},

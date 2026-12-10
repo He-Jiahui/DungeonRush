@@ -273,6 +273,9 @@ function appendSounds(ev: SimEvent, ctx: SoundCtx, out: SoundAction[]): void {
     case 'fixation':
       out.push(play(ev.phase==='start'?'warn.windup':'proj.fade',ev.pos,ev.targetId===pid?.85:.55));
       return;
+    case 'healthPaid':
+      out.push(play('shield.gain',ev.targetId===pid?null:ev.targetPos,.66));
+      return;
     case 'drainSettled':
       if(ev.healed>0)out.push(play('drain.return',ev.pos,ev.srcId===pid?.66:.40));
       return;

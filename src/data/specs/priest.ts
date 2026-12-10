@@ -66,7 +66,7 @@ export const skills: AbilityDef[] = [
   skill("vk.hours", "Litany of Hours", "Channel pulses of healing that extend Tended on the ally.",
     ["single_heal"], "ally", 22, 10, -20, [], {channel:{duration:3,interval:.5},channelEffects:[heal(55),support['priest.extendTended']]}),
   skill("vk.candle", "Wake Candle", "Place a candle to heal allies. Recover extra Piety while standing beside it.",
-    ["summon", "group_heal"], "ground", 18, 20, -20, [zone(circle(6),'aim',10,1,[heal(18),script('priest.candle')],{affects:'allies',visual:'heal_circle',supportPulse:true})]),
+    ["summon", "group_heal"], "ground", 18, 20, -20, [zone(circle(6),'aim',10,1,[heal(18),{...when('target',{kind:'recipient',is:'caster'},[{type:'resource',amount:2,reportGain:true}]),shape:{kind:'target'},affects:'self'}],{affects:'allies',visual:'heal_circle',supportPulse:true})]),
   skill("vk.shrive", "Shrive", "Cleanse harmful effects and heal for each effect removed.",
     ["cleanse", "single_heal"], "ally", 22, 10, -10, [{type:'cleanse',shape:target,count:2,healPerStatus:{power:.5}}]),
   skill("vk.vigil", "Keep Vigil", "Watch an ally and heal them if their health falls dangerously low.",

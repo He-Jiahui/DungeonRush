@@ -47,8 +47,23 @@
             }
           },
           {
-            "type": "custom",
-            "id": "priest.candle"
+            "type": "branch",
+            "subject": "target",
+            "condition": {
+              "kind": "recipient",
+              "is": "caster"
+            },
+            "then": [
+              {
+                "type": "resource",
+                "amount": 2,
+                "reportGain": true
+              }
+            ],
+            "shape": {
+              "kind": "target"
+            },
+            "affects": "self"
           }
         ],
         "affects": "allies",

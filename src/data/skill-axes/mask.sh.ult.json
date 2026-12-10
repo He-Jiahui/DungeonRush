@@ -37,8 +37,29 @@
       "phase": "release",
       "at": 0,
       "effect": {
-        "type": "custom",
-        "id": "mask.old"
+        "type": "status",
+        "affects": "self",
+        "status": "st.mask.rind",
+        "stacks": 5,
+        "duration": 12,
+        "baseSnapshot": true
+      }
+    },
+    {
+      "key": "release-2-heal",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "affects": "self",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "casterMaxHpPct": 0.23076923076923075
+        },
+        "ignoreCastPotency": true,
+        "canCrit": false
       }
     },
     {
