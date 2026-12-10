@@ -6,8 +6,27 @@ import { Atmosphere, atmosphereUniforms } from '../../src/view/atmosphere';
 import { groundY } from '../../src/view/ground';
 import { isDroveWagon } from '../../src/view/scenes/drove-camp';
 import { campEdge, cropCover, droveTrack, steppeHeight } from '../../src/view/scenes/steppe-land';
+import { grassMid } from '../../src/view/scenes/wheat.js';
 
 const layout = buildLayout('dg.steppe', 7);
+
+test('middle-ring turf keeps the authored roots, tips and seeds with fewer triangles', () => {
+  const near = grassMid();
+  const middle = grassMid(47, 1);
+  function anchors(geometry: T.BufferGeometry) {
+    const { position, aBlade } = geometry.attributes;
+    const result = [];
+    for (let i = 0; i < position.count; i++) {
+      if (position.getY(i) === 0 || aBlade.getX(i) === 0)
+        result.push([position.getX(i), position.getY(i), position.getZ(i), aBlade.getW(i)]);
+    }
+    return result;
+  }
+  assert.ok(middle.index!.count < near.index!.count);
+  assert.deepEqual(anchors(middle), anchors(near));
+  near.dispose();
+  middle.dispose();
+});
 
 test('the camp and both touch points retain short ground; the neighboring field has two real wheelings', () => {
   const cover = (x: number, z: number) => cropCover(x, z, droveTrack(x, z), campEdge(x, z));

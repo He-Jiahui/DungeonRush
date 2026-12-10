@@ -115,7 +115,8 @@ export function crops(
   atlas.flipY = false;
   const mid = d.add(wheatMid(23, low ? 4 : 6)),
     far = d.add(wheatMid(31, 3, false)),
-    turf = d.add(grassMid());
+    turf = d.add(grassMid()),
+    middleTurf = d.add(grassMid(47, 1));
   let near = low ? d.add(wheatMid(11, 6)) : undefined;
   if (!near) {
     const detail = wheatNear();
@@ -123,7 +124,7 @@ export function crops(
     detail.stems.dispose();
     detail.heads.dispose();
   }
-  for (const g of [near, mid, far, turf]) {
+  for (const g of [near, mid, far, turf, middleTurf]) {
     const normals = new Float32Array(g.getAttribute('position').count * 3);
     for (let i = 1; i < normals.length; i += 3) normals[i] = 1;
     g.setAttribute('normal', new T.BufferAttribute(normals, 3));
@@ -140,7 +141,8 @@ export function crops(
     const { tile, divisions, outer } = ring,
       reach = Math.ceil(outer / tile),
       dim = reach * 2 + 1;
-    const types = (level === 2 ? [far] : [level === 0 ? near : mid, turf]).map((g, kind) => ({
+    const geometries = level === 0 ? [near, turf] : level === 1 ? [mid, middleTurf] : [far];
+    const types = geometries.map((g, kind) => ({
       g,
       m: cropMaterial(d, atlas, time, sun, ring, kind === 0),
     }));

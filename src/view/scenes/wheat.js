@@ -295,10 +295,10 @@ function seedStems(c, r, count, radius, headWidth, headLength, stemWidth) {
   }
 }
 
-export function grassMid(seed = 47) {
+export function grassMid(seed = 47, segments = 2) {
   const r = mulberry32(seed);
   const c = new Clump();
-  blades(c, r, 17, 0.38, 2, 0.0105, GRASS_CELLS.solid);
+  blades(c, r, 17, 0.38, segments, 0.0105, GRASS_CELLS.solid);
   seedStems(c, r, 3, 0.3, 0.045, 0.2, 0.0042);
   return c.build();
 }
