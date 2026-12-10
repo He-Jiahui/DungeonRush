@@ -191,7 +191,11 @@ export function checkUse(w: World, e: Entity, requested: string, aim: AimInput |
   if (a) {
     if (a.phase === 'recovery') {
       const prev = findState(e, a.abilityId);
-      const chainCut = !!prev && prev.def.comboNext === id && a.t >= a.duration * CHAIN_CANCEL_AT;
+      const motion=prev?.def.motion;
+      const progress=motion&&motion.recover>0?a.t*motion.recover/Math.max(a.duration,1e-9):0;
+      const chainOpen=motion?progress+1e-8>=motion.link:a.t>=a.duration*CHAIN_CANCEL_AT;
+      const chainCut = !!prev && prev.def.comboNext === id && chainOpen;
+      if(def.tags?.includes('dodge')&&motion&&progress+1e-8<motion.dodge)return {check:'busy',state};
       if (!def.cancelsRecovery && !chainCut) return { check: 'busy', state };
     } else if (!def.cancelsWindup) {
       return { check: 'busy', state };
@@ -312,7 +316,7 @@ function toRecovery(w: World, e: Entity, def: AbilityDef, a: ActionState): void 
   if (def.recovery > 0) {
     a.phase = 'recovery';
     a.t = 0;
-    a.duration = def.recovery;
+    a.duration = def.recovery * (def.motion ? hasteScale(e)/Number(e.custom.beatHaste??1) : 1);
     a.telegraph = null;
   } else {
     w.endAction(e);
@@ -419,7 +423,8 @@ export function processRequests(w: World, e: Entity, dt: number): void {
     }
     q.last = res.check;
     q.age += dt;
-    if (q.age > INPUT_BUFFER + 1e-9) {
+    const queued=res.state?.def.motion;
+    if (q.age > (queued ? queued.buffer/60 : INPUT_BUFFER) + 1e-9) {
       r.requests.splice(i, 1);
       if (e.kind === 'player') w.emit({ type: 'abilityFailed', id: e.id, abilityId: q.abilityId, reason: q.last });
       continue;

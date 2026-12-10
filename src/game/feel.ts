@@ -15,12 +15,10 @@ export class HitStop {
   /** advance by real seconds; returns the time scale to apply to this frame's sim time */
   update(realDt: number): number {
     if (this.left <= 0) return 1;
-    this.left -= realDt;
-    if (this.left <= 0) {
-      this.left = 0;
-      return 1;
-    }
-    return TUNING.feel.hitStopScale;
+    if (realDt <= 0) return TUNING.feel.hitStopScale;
+    const held = Math.min(this.left, realDt);
+    this.left -= held;
+    return 1 - (held / realDt) * (1 - TUNING.feel.hitStopScale);
   }
   get active(): boolean {
     return this.left > 0;
@@ -38,10 +36,10 @@ export class HitStop {
     const f = TUNING.feel;
     for (const ev of events) {
       if (ev.type === 'damage') {
-        if (ev.dot) continue;
+        if (ev.dot || !(ev.amount>0 || ev.absorbed>0)) continue;
         if (ev.targetId === playerId) this.trigger(f.hitStopPlayerHurt);
         else if (ev.srcId === playerId) {
-          this.trigger(f.hitStop[ev.feel]);
+          if(ev.primary!==false)this.trigger(f.hitStop[ev.feel]);
           if (ev.killed) this.trigger(f.hitStopKill);
         }
       } else if (ev.type === 'bossDefeated') {

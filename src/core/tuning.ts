@@ -7,7 +7,7 @@ export const TUNING = {
   seal: { defaultDepth: 6 },
   feel: {
     /** hit-stop seconds per tier (game time is scaled to hitStopScale while it runs) */
-    hitStop: { none: 0, small: 0, medium: 0.05, large: 0.11 },
+    hitStop: { none: 0, small: 0.027, medium: 0.05, large: 0.11 },
     hitStopKill: 0.09,
     hitStopBossKill: 0.3,
     hitStopPlayerHurt: 0.06,

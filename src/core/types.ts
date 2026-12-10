@@ -518,6 +518,8 @@ export const HUD_ROLE_TAGS = [
 export type HudRoleTag = typeof HUD_ROLE_TAGS[number];
 
 export interface AbilityDef {
+  /** Weapon clip and simulated action windows for playable class skills. */
+  motion?: import('./weaponAction').WeaponAction;
   pattern?: string;
   severity?: import('../mechanics/library').Severity;
   circuit?:{radius:number;maxTargets:number};
