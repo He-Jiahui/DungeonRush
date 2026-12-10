@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import site from '../../../assets/golden-line/navigation.json';
+import type { NativeFrame } from '../webgpu/frame';
 import type { DungeonLayout } from '../../core/types';
 import type { StandaloneScene } from './standalone';
 
@@ -12,6 +13,101 @@ interface NativeRide {
   lighting: {sun:THREE.DirectionalLight; hemi:THREE.HemisphereLight; cameraChanged():void};
   tod: {set(time:number):void;update(seconds:number):void};
   dungeon: {stop():void; resetShot():void; step(dt:number):void; render():void; state:{sFront:number;time:number;speed:number;jumped:boolean;snapExposure:boolean;envDirty:boolean}};
+}
+
+function driveRide(ride:NativeRide,key:THREE.DirectionalLight,sky:THREE.HemisphereLight){
+  let camera:THREE.PerspectiveCamera|undefined, lastClock:number|undefined, elapsed=0;
+  const originalFocus=ride.streamer.setFocus.bind(ride.streamer);
+  ride.streamer.setFocus=(trainZ)=>{
+    const eyeZ=(camera?.position.z??site.spawn.z)+site.origin[1];
+    // The original train focus already covers the player in the same 200 m terrain chunk.
+    if(Math.floor(eyeZ/200)===Math.floor(trainZ/200)) originalFocus(trainZ);
+    else originalFocus(eyeZ,trainZ);
+  };
+  ride.cameraman.frame=(_ctx,_dt,originZ)=>{
+    if(!camera)return false;
+    const lens=ride.camera;
+    ride.cameraman.truePosition.set(camera.position.x+site.origin[0], camera.position.y,camera.position.z+site.origin[1]);
+    lens.position.copy(ride.cameraman.truePosition);
+    lens.position.z-=originZ;
+    lens.quaternion.copy(camera.quaternion);
+    const changed=lens.fov!==camera.fov || lens.aspect!==camera.aspect || lens.near!==camera.near;
+    lens.fov=camera.fov; lens.aspect=camera.aspect; lens.near=camera.near;
+    if(changed)lens.updateProjectionMatrix();
+    return changed;
+  };
+  return (next:THREE.PerspectiveCamera,dt:number,worldTime?:number)=>{
+    camera=next;
+    elapsed=worldTime??elapsed+dt;
+    const state=ride.dungeon.state;
+    let advance=lastClock===undefined?0:elapsed-lastClock;
+    const seek=lastClock===undefined || advance<0 || advance>1;
+    if(seek) {
+      // Late joiners start at the same source daylight as the host. The upstream
+      // clock uses piecewise rates; cross their boundaries in short steps on seeks.
+      ride.tod.set(.1);
+      for(let t=0;t<Math.min(elapsed,3600);t++) ride.tod.update(Math.min(1,elapsed-t));
+      advance=0;
+    }
+    lastClock=elapsed;
+    state.speed=18;
+    if(seek) {
+      state.time=elapsed;
+      state.sFront=ride.world.track.sOfZ(1675)+18*elapsed;
+      // Upstream compose invalidates the temporal sky probe, primes steam history
+      // and snaps the cut-dependent plume direction at the new time and camera.
+      ride.dungeon.resetShot();
+      state.jumped=state.envDirty=state.snapExposure=true;
+    }
+    // The smoke emitter subdivides at 240 Hz using ceil(dt / substep).
+    // Reconstruct exact host ticks so round-off in two timestamps cannot add a fifth smoke step.
+    const frames=advance*60, wholeFrames=Math.round(frames);
+    if(Math.abs(frames-wholeFrames)<1e-7)advance=wholeFrames/60;
+    const steps=Math.max(1,Math.ceil(advance*60-1e-7));
+    for(let tick=0;tick<steps;tick++)ride.dungeon.step(advance/steps);
+    const {sun,hemi}=ride.lighting;
+    key.position.copy(sun.position).sub(sun.target.position);
+    key.color.copy(sun.color);key.intensity=sun.intensity;
+    sky.color.copy(hemi.color);sky.groundColor.copy(hemi.groundColor);sky.intensity=hemi.intensity;
+    ride.dungeon.render();
+  };
+}
+
+export function nativeGoldenLine(content:THREE.Scene,frame:NativeFrame,effects:(camera:THREE.PerspectiveCamera)=>void):StandaloneScene{
+  const abort=new AbortController(), lens=new THREE.PerspectiveCamera();
+  const sun=new THREE.DirectionalLight(),sky=new THREE.HemisphereLight();
+  content.add(sun,sun.target,sky);
+  let draw:ReturnType<typeof driveRide>|undefined,close:(()=>void)|undefined;
+  const overlay=(target:THREE.RenderTarget,source:THREE.PerspectiveCamera)=>{
+    lens.near=source.near;
+    lens.far=source.far;
+    lens.coordinateSystem=source.coordinateSystem;
+    lens.projectionMatrix.copy(source.projectionMatrix);
+    lens.projectionMatrixInverse.copy(source.projectionMatrixInverse);
+    frame.drawOverlay(target,null,content,lens,()=>effects(lens));
+  };
+  const ready=import(new URL('hd/fx-native/goldenline.mjs',document.baseURI).href)
+    .then(mod=>frame.enqueueWarm(async()=>{
+      if(abort.signal.aborted)return;
+      const result=await mod.openGoldenLine(frame.renderer,abort.signal,overlay);
+      if(abort.signal.aborted){result.dispose();return;}
+      close=result.dispose;
+      await frame.prepareSpellPasses(result.target);
+      if(abort.signal.aborted)return;
+      draw=driveRide(result.ride,sun,sky);
+    })).catch(error=>{if(!abort.signal.aborted)throw error;});
+  void ready.catch(()=>{});
+  return {
+    ready,
+    draw(camera,dt,t){
+      lens.position.copy(camera.position);
+      lens.quaternion.copy(camera.quaternion);
+      lens.aspect=camera.aspect;lens.fov=camera.fov;
+      draw?.(camera,dt,t);
+    },
+    resize(){/* driveRide updates the source lens and cascades as the game camera changes. */},
+    dispose(){abort.abort();close?.();content.remove(sun,sun.target,sky);sun.dispose();sky.dispose();}
+  };
 }
 
 /** Both APIs render into their own native canvas. The WebGPU layer receives the player's world camera;
@@ -29,8 +125,7 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none';
   canvas.before(frame);
   const abort=new AbortController();
-  let native: NativeRide | undefined, camera: THREE.PerspectiveCamera | undefined;
-  let elapsed=0;
+  let native: NativeRide | undefined, drawRide:ReturnType<typeof driveRide>|undefined;
   const positions:number[]=[];
   const indices:number[]=[];
   for(let z=0;z<layout.rows;z++) for(let x=0;x<layout.cols;x++) {
@@ -79,70 +174,18 @@ export function createGoldenLineScene(layout:DungeonLayout, content:THREE.Scene,
     }
     if(abort.signal.aborted)return;
     ride.dungeon.stop();
-    const originalFocus=ride.streamer.setFocus.bind(ride.streamer);
-    ride.streamer.setFocus=(trainZ)=>{
-      const eyeZ=(camera?.position.z??site.spawn.z)+site.origin[1];
-      // The original train focus already covers the player in the same 200 m terrain chunk.
-      if(Math.floor(eyeZ/200)===Math.floor(trainZ/200)) originalFocus(trainZ);
-      else originalFocus(eyeZ,trainZ);
-    };
-    ride.cameraman.frame=(_ctx,_dt,originZ)=>{
-      if(!camera)return false;
-      const lens=ride.camera;
-      ride.cameraman.truePosition.set(camera.position.x+site.origin[0], camera.position.y,camera.position.z+site.origin[1]);
-      lens.position.copy(ride.cameraman.truePosition);
-      lens.position.z-=originZ;
-      lens.quaternion.copy(camera.quaternion);
-      const changed=lens.fov!==camera.fov || lens.aspect!==camera.aspect || lens.near!==camera.near;
-      lens.fov=camera.fov; lens.aspect=camera.aspect; lens.near=camera.near;
-      if(changed)lens.updateProjectionMatrix();
-      return changed;
-    };
+    drawRide=driveRide(ride,key,sky);
     native=ride;mat.colorWrite=false;
     frame.dataset.status='webgpu';
   }
   const ready = open().catch(fail);
   const previousColor=new THREE.Color();
-  let lastClock: number | undefined;
   return {
     ready,
     draw(next:THREE.PerspectiveCamera,dt:number,worldTime?:number) {
-      camera=next;
-      elapsed=worldTime??(elapsed+dt);
       if(native) {
-        const ride=native;
         try {
-          const state=ride.dungeon.state;
-          let advance=lastClock===undefined?0:elapsed-lastClock;
-          const seek=lastClock===undefined || advance<0 || advance>1;
-          if(seek) {
-            // Late joiners start at the same source daylight as the host. The upstream
-            // clock uses piecewise rates; cross their boundaries in short steps on seeks.
-            ride.tod.set(.1);
-            for(let t=0;t<Math.min(elapsed,3600);t++) ride.tod.update(Math.min(1,elapsed-t));
-            advance=0;
-          }
-          lastClock=elapsed;
-          state.speed=18;
-          if(seek) {
-            state.time=elapsed;
-            state.sFront=ride.world.track.sOfZ(1675)+18*elapsed;
-            // Upstream compose invalidates the temporal sky probe, primes steam history
-            // and snaps the cut-dependent plume direction at the new time and camera.
-            ride.dungeon.resetShot();
-            state.jumped=state.envDirty=state.snapExposure=true;
-          }
-          // The smoke emitter subdivides at 240 Hz using ceil(dt / substep).
-          // Reconstruct exact host ticks so round-off in two timestamps cannot add a fifth smoke step.
-          const frames=advance*60, wholeFrames=Math.round(frames);
-          if(Math.abs(frames-wholeFrames)<1e-7)advance=wholeFrames/60;
-          const steps=Math.max(1,Math.ceil(advance*60-1e-7));
-          for(let tick=0;tick<steps;tick++)ride.dungeon.step(advance/steps);
-          ride.dungeon.render();
-          const {sun,hemi}=ride.lighting;
-          key.position.copy(sun.position).sub(sun.target.position);
-          key.color.copy(sun.color);key.intensity=sun.intensity;
-          sky.color.copy(hemi.color);sky.groundColor.copy(hemi.groundColor);sky.intensity=hemi.intensity;
+          drawRide!(next,dt,worldTime);
         } catch(err) {fail(err);}
       }
       const bg=content.background,alpha=renderer.getClearAlpha();

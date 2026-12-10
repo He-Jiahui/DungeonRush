@@ -3,6 +3,7 @@ import {wardWeight,lightAtMonument} from './scenes/solstice';
 import {GreyWolfScene} from './scenes/greywolf';
 import {createStandaloneScene, type StandaloneScene} from './scenes/standalone';
 import {nativeLanternTown} from './scenes/lantern-town';
+import {nativeGoldenLine} from './scenes/golden-line';
 import {LootBeams} from './loot';
 import * as THREE from 'three';
 import type { AimState, ReplicatedEntity, ISessionView, IView, LookStatus, Settings, SimEvent, Vec2 } from '../core/types';
@@ -234,6 +235,7 @@ class View implements IView {
     this.rig.setLayout(L);
     if (this.actors) this.actors.ground = this.dungeon.ground;
     if (this.decals) this.decals.ground = this.dungeon.ground;
+    if(this.native)this.native.spellSamples=L.dungeonId==='scene.golden-line'?4:0;
     this.loadoutReady = this.fx?.bind(session.world, session.playerId, this.dungeon, this.dungeon.ground);
     const p = session.player;
     this.rig.reset(p.yaw, p.pos);
@@ -241,6 +243,8 @@ class View implements IView {
       const frame=this.native;
       if(L.dungeonId==='scene.lanterntown'){
         this.standaloneScene=nativeLanternTown(this.scene,frame,this.appliedQuality,camera=>this.fx?.drawNativeSpells(frame,camera));
+      }else if(L.dungeonId==='scene.golden-line'){
+        this.standaloneScene=nativeGoldenLine(this.scene,frame,camera=>this.fx?.drawNativeSpells(frame,camera));
       }else frame.bind(this.q.bloomStrength);
       if (!this.standaloneScene && L.dungeonId.startsWith('scene.')) {
         this.shadowAge=Infinity;
