@@ -483,7 +483,8 @@ background:var(--glass);border-radius:.3em;padding:1px 2px;color:var(--text);fon
 .dr-slot{--s:min(3.5em,10.2vw);position:relative;width:var(--s);height:var(--s);border-radius:.5em;display:grid;place-items:center;
 background:radial-gradient(circle at 50% 35%,rgba(var(--role-rgb),.28),rgba(6,7,11,.88) 72%);border:1px solid rgba(var(--role-rgb),.55);box-shadow:0 .2em .6em rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08);overflow:visible}
 .dr-slot-icon{font-size:1.35em;line-height:1;transition:filter .1s,opacity .1s}
-.dr-slot-sweep{position:absolute;inset:0;border-radius:inherit;background:conic-gradient(rgba(4,5,8,.78) calc(var(--cd,0) * 360deg),transparent 0)}
+.dr-actionbar .h-tile{position:relative;width:100%;height:100%;display:grid;place-items:center}
+.dr-slot-sweep{position:absolute;inset:0;border-radius:inherit;background:conic-gradient(transparent var(--sweep,100%),rgba(4,5,8,.78) 0)}
 .dr-slot-cdtext{position:absolute;inset:0;display:grid;place-items:center;font-size:1em;font-weight:800;text-shadow:0 1px 3px #000,0 0 4px #000}
 .dr-slot-key{position:absolute;top:-.55em;left:50%;transform:translateX(-50%);font-size:.58em;font-weight:800;padding:.05em .35em;border-radius:.3em;background:#0b0c12;border:1px solid var(--line2);white-space:nowrap}
 .dr-slot-charges{position:absolute;bottom:.08em;right:.25em;font-size:.68em;font-weight:800;color:var(--gold2);text-shadow:0 1px 2px #000}

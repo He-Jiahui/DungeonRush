@@ -16,6 +16,22 @@ const header = `// Extracted from Grey Wolf Contract ${digest} by scripts/scene-
 const css = source.toString('utf8').match(/<style>([\s\S]*?)<\/style>/i)?.[1];
 assert.ok(css?.includes('.gw-hud'));
 writeFileSync(resolve(directory, 'ui-styles.js'), header + `export default ${JSON.stringify(css)};\n`);
+const dom = modules.get('hud.js');
+const actionBar = modules.get('hud_action_bar.js');
+function functionBody(source, name, indent) {
+  const match = source.match(new RegExp(`^${indent}function ${name}\\([\\s\\S]*?^${indent}\\}`, 'm'));
+  assert.ok(match, `Missing source HUD function ${name}`);
+  return match[0];
+}
+const helpers = ['uiEl','uiCls','uiText'].map(name => functionBody(dom, name, '')).join('\n\n');
+const factory = functionBody(actionBar,'slot','  ');
+const cooldown = functionBody(actionBar,'cooldown','  ');
+writeFileSync(resolve(directory,'action-slot.js'), header + `${helpers}
+const el = uiEl, cls = uiCls, text = uiText;
+${factory}
+${cooldown}
+export { slot as createActionSlot, cooldown as updateCooldown };
+`);
 const audio = modules.get('audio.js');
 assert.ok(audio?.endsWith('return { createAudio, synthSound };\n})();'));
 writeFileSync(resolve(directory, 'audio.js'), header + audio + '\nexport const {createAudio, synthSound} = __m176_audio_js;\n');
