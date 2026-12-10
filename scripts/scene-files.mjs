@@ -1,10 +1,10 @@
-import combatStages from '../assets/combat-stages/files.json' with {type:'json'};
+import combatApps from '../assets/combat-stages/app-files.json' with {type:'json'};
 import lanternStream from '../assets/lanterntown/stream-files.json' with {type:'json'};
 // Only a selected standalone dungeon imports its upstream engine and loads this scenery.
 export const standaloneFiles = [
   'scenes/lantern-town.mjs','scenes/lite_tc_worker.js',
   ...lanternStream.map(f=>'scenes/lantern-town/'+f.path),
-  ...combatStages,
+  ...combatApps,
   'scenes/unsung-vale.mjs',
   'scenes/vale-core_h.bin',
   'scenes/vale-region_h.bin',
@@ -16,6 +16,7 @@ export const standaloneFiles = [
 ];
 // Common scenery stays in the base game budget.
 export const sceneFiles = [
+  ...Object.values(dungeonPreviews).map(name=>'scenes/'+name),
   ...standaloneFiles,
   'scenes/contact-accents.webp',
   'scenes/golden-ashlar-normal.webp',
@@ -29,3 +30,4 @@ export const sceneFiles = [
   'scenes/lantern-sky.webp',
   'scenes/vale-sky.webp',
 ];
+import dungeonPreviews from '../assets/dungeon-previews.json' with {type:'json'};

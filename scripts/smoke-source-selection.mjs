@@ -32,6 +32,8 @@ try{
       await page.locator('[data-k="start"]').click();
       await page.locator('.dr-enter').click();
       await page.waitForFunction(id=>window.__omGame?.getState().run?.dungeon===id&&!!document.querySelector('.dr-run'),id);
+      if(['scene.night-watch','scene.bending-yard','scene.rune-court','scene.ritual-circle'].includes(id))
+        await page.locator(`iframe[data-dungeon-stage="${id.slice(6)}"][data-rendered="true"]`).waitFor();
       await page.waitForLoadState('networkidle');
       const initial=await page.evaluate(()=>window.__omGame.getState());
       await page.waitForFunction(elapsed=>(window.__omGame.getState().run?.worldTime??window.__omGame.getState().run?.elapsed??0)>elapsed+.5,initial.run?.worldTime??initial.run?.elapsed??0,{timeout:15000}).catch(()=>{});

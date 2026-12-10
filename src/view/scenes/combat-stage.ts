@@ -2,72 +2,121 @@ import * as THREE from 'three';
 import type { StandaloneScene } from './standalone';
 import stages from '../../../assets/combat-stages/navigation.json';
 
-interface CombatStage {
+interface SourceApp {
   camera: THREE.PerspectiveCamera;
-  layer: THREE.Group;
-  occluders: THREE.Object3D[];
-  resize(w:number,h:number):void;
-  render(dt:number,time:number,focus:THREE.Vector3):void;
-  dispose():void;
+  renderer: {gl: THREE.WebGLRenderer};
+  scene: THREE.Scene;
+  rig:{update:()=>void};
+  time:{tick:()=>number};
+  elapsed:number;
+  frame():void;
+  stop():void;
+  clearEffects?():void;
+  setShowcase?(enabled:boolean,options:object):void;
+  character?:{root:THREE.Object3D;position:THREE.Vector3};
+  enemies?:{group:THREE.Object3D};
+  aim?:{object3D:THREE.Object3D};
+  npcs?:{group:THREE.Object3D};
+  dummies?:{group:THREE.Object3D};
+  ground:{group?:THREE.Group;mesh:THREE.Mesh};
+  candles?:{group:THREE.Group};
+  environment:{sun?:THREE.DirectionalLight;hemi?:THREE.HemisphereLight};
 }
+type StageWindow = Window & {__stageReady?:boolean;__stageError?:string;app?:SourceApp};
+
 export function combatStage(id:string,content:THREE.Scene,renderer:THREE.WebGLRenderer):StandaloneScene|null {
   if(!Object.hasOwn(stages,id))return null;
-  const {origin}=stages[id as keyof typeof stages], host=renderer.domElement;
-  let canvas=host;
-  if(id==='ritual-circle'){
-    // The source uses a WebGPU canvas; the DungeonRush input surface already owns WebGL2.
-    canvas=document.createElement('canvas');
-    canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0';
-    host.insertAdjacentElement('afterend',canvas);
+  const {origin}=stages[id as keyof typeof stages];
+  const html=new URL(`scenes/combat-apps/${id}/stage.html`,document.baseURI);
+  const frame=document.createElement('iframe');
+  frame.dataset.dungeonStage=id;
+  frame.title=id;frame.tabIndex=-1;frame.allow='webgpu';frame.setAttribute('aria-hidden','true');
+  frame.style.cssText='position:absolute;inset:0;border:0;width:100%;height:100%;pointer-events:none';
+  renderer.domElement.before(frame);
+  const abort=new AbortController(), savedColor=new THREE.Color();
+  const foreground=new THREE.Scene(),depthMaterial=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,colorWrite:false});
+  const props=new THREE.Group();
+  props.position.set(-origin[0],0,-origin[1]);
+  foreground.add(props);
+  let actorLayerReady=false, app:SourceApp|undefined, failure:unknown, elapsed=0, dt=0;
+
+  function prepare(native:SourceApp){
+    app=native;
+    native.stop();
+    native.setShowcase?.(false,{silent:true,skipLazyLoad:true});native.clearEffects?.();
+    native.rig.update=()=>{};native.time.tick=()=>dt;
+    for(const o of [native.character?.root,native.enemies?.group,native.aim?.object3D,...(id==='ritual-circle'?[]:[native.npcs?.group,native.dummies?.group])]){
+      if(o)o.visible=false;
+    }
+    const doc=frame.contentDocument!,canvas=native.renderer.gl.domElement;
+    doc.body.append(canvas);
+    const style=doc.createElement('style');
+    style.textContent='body > :not(canvas),body::after,body::before{display:none!important}canvas{position:fixed!important;inset:0!important;width:100%!important;height:100%!important;visibility:visible!important}';
+    doc.head.append(style);
+    for(const obj of [native.ground.group??native.ground.mesh,native.candles?.group]){
+      if(!obj)continue;
+      obj.updateWorldMatrix(true,true);
+      obj.traverse(child=>{
+        const mesh=child as THREE.Mesh;
+        if(!mesh.isMesh||!mesh.visible||(mesh as THREE.InstancedMesh).isInstancedMesh)return;
+        const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+        if(mats.every(m=>m.transparent||!m.depthWrite))return;
+        const positions=mesh.geometry.getAttribute('position');
+        if(!positions)return;
+        const vertices=new Float32Array(positions.count*3);
+        for(let i=0;i<positions.count;i++){
+          vertices[i*3]=positions.getX(i);vertices[i*3+1]=positions.getY(i);vertices[i*3+2]=positions.getZ(i);
+        }
+        // The renderers live in different browser realms. Recreate the position/index
+        // buffers locally so WebGL's typed-array checks see this renderer's constructors.
+        const geometry=new THREE.BufferGeometry();
+        geometry.setAttribute('position',new THREE.BufferAttribute(vertices,3));
+        const index=mesh.geometry.getIndex();if(index)geometry.setIndex(Array.from(index.array));
+        const proxy=new THREE.Mesh(geometry,depthMaterial);
+        proxy.matrix.copy(mesh.matrixWorld);proxy.matrixAutoUpdate=false;proxy.renderOrder=-10000;props.add(proxy);
+      });
+    }
+    const sky=new THREE.HemisphereLight(),sun=new THREE.DirectionalLight();
+    const sourceSun=native.environment.sun,sourceSky=native.environment.hemi;
+    if(sourceSun){sun.color.copy(sourceSun.color);sun.intensity=sourceSun.intensity;sun.position.copy(sourceSun.position).sub(sourceSun.target.position);}
+    if(sourceSky){sky.color.copy(sourceSky.color);sky.groundColor.copy(sourceSky.groundColor);sky.intensity=sourceSky.intensity;}
+    foreground.add(content,sun,sky);actorLayerReady=true;
   }
-  const focus=new THREE.Vector3(),forward=new THREE.Vector3();
-  const composite=canvas===host?null:new THREE.Scene();
-  const background=composite?new THREE.CanvasTexture(canvas):undefined;
-  const depth=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:true,side:THREE.DoubleSide});
-  if(composite&&background){
-    background.colorSpace=THREE.SRGBColorSpace;background.generateMipmaps=false;
-    composite.background=background;
-    composite.add(new THREE.HemisphereLight(0xffecd3,0x424251,1.3));
-  }
-  let width=canvas.clientWidth,height=canvas.clientHeight, time=0, disposed=false, failure:unknown, stage:CombatStage|undefined;
-  import(new URL(`scenes/stage-${id}.mjs`,document.baseURI).href).then(async m=>{
-    if(disposed)return;
-    const s:CombatStage=await m.createCombatStage(canvas,THREE.ShaderChunk);
-    if(disposed){s.dispose();return;}
-    stage=s;
-    if(composite){
-      composite.add(content);
-      // Rasterize source geometry into the gameplay depth buffer. Its actual colors come
-      // from the original WebGPU post-process, while host VFX keep their GLSL shaders.
-      for(const obj of s.occluders){
-        obj.updateWorldMatrix(true,true);
-        obj.traverse(child=>{
-          const mesh=child as THREE.Mesh;
-          if(!mesh.isMesh || !mesh.visible || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
-          const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
-          if(mats.every(m=>m.transparent || !m.depthWrite))return;
-          const proxy=new THREE.Mesh(mesh.geometry,depth);
-          proxy.matrixAutoUpdate=false;proxy.matrix.copy(mesh.matrixWorld);
-          proxy.matrix.elements[12]-=origin[0];proxy.matrix.elements[14]-=origin[1];
-          proxy.renderOrder=-10000;composite.add(proxy);
-        });
-      }
-    }else{s.layer.position.set(origin[0],0,origin[1]);s.layer.add(content);}
-    s.resize(width,height);
-  }).catch(e=>{if(!disposed)failure=e;});
+  fetch(html,{signal:abort.signal}).then(async r=>{
+    if(!r.ok)throw Error(`${r.status} ${html.pathname}`);
+    const text=await r.text();
+    if(abort.signal.aborted)return;
+    const launcher=new URL('resolve.mjs',html);
+    frame.srcdoc=text.replace('</body>',`<script type="module" src="${launcher.href}"></script></body>`);
+    const check=()=>{
+      if(abort.signal.aborted)return;
+      const w=frame.contentWindow as StageWindow|null;
+      if(w?.__stageError){failure=Error(w.__stageError);return;}
+      if(w?.__stageReady&&w.app){try{prepare(w.app);}catch(e){failure=e;}return;}
+      requestAnimationFrame(check);
+    };
+    check();
+  }).catch(e=>{if(!abort.signal.aborted)failure=e;});
   return {
-    draw(camera,dt,clock,player){
+    draw(camera,delta,worldTime,player){
       if(failure)throw failure;
-      if(!stage)return;
-      const lens=stage.camera;
+      if(!app||!actorLayerReady)return;
+      dt=delta;elapsed=worldTime??elapsed+delta;
+      const lens=app.camera;
       lens.position.copy(camera.position);lens.position.x+=origin[0];lens.position.z+=origin[1];
       lens.quaternion.copy(camera.quaternion);lens.fov=camera.fov;lens.aspect=camera.aspect;lens.updateProjectionMatrix();
-      if(player)focus.set(player.x+origin[0],player.y??0,player.z+origin[1]);
-      else{lens.getWorldDirection(forward);focus.copy(lens.position).addScaledVector(forward,4.5);}
-      time=clock??time+dt;stage.render(dt,time,focus);
-      if(composite&&background){background.needsUpdate=true;renderer.render(composite,camera);}
+      if(player&&app.character?.position)app.character.position.set(player.x+origin[0],player.y??0,player.z+origin[1]);
+      app.elapsed=elapsed-dt;app.frame();
+      if(!frame.dataset.rendered)frame.dataset.rendered='true';
+      const bg=content.background,alpha=renderer.getClearAlpha();renderer.getClearColor(savedColor);content.background=null;
+      renderer.setClearColor(0,0);
+      try{renderer.render(foreground,camera);}
+      finally{renderer.setClearColor(savedColor,alpha);content.background=bg;}
     },
-    resize(w,h){width=w;height=h;stage?.resize(w,h);},
-    dispose(){disposed=true;if(stage){stage.layer.remove(content);stage.dispose();renderer.resetState();}composite?.remove(content);background?.dispose();depth.dispose();if(canvas!==host)canvas.remove();}
+    resize(width,height){frame.style.width=`${width}px`;frame.style.height=`${height}px`;},
+    dispose(){
+      abort.abort();app?.stop();app=undefined;frame.remove();foreground.remove(content);
+      props.traverse(o=>{if(o instanceof THREE.Mesh)o.geometry.dispose();});depthMaterial.dispose();
+    },
   };
 }
