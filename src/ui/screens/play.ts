@@ -9,6 +9,7 @@ import { itemName, abilityDesc, abilityName, affixDesc, affixName, className, cl
 import { companionOrdinals } from '../../data';
 import { specDescription, specResource } from './skillPicker';
 import {specOf,specsFor} from '../../core/specs';
+import {companionSpec, resolveCompanion} from '../../core/party';
 import {EQUIPPED_SLOTS} from '../../core/types';
 import {specEditor,specName} from './specEditor';
 import { tn } from '../i18n-dom';
@@ -127,6 +128,15 @@ export function buildPlay(ctx: UiCtx, state: HubState, refresh: () => void, goTa
   // ── class kit ──
   const cls = app.meta.getClass(state.classKey);
   const active=specOf({classKey:cls.key,spec:profile.roles[cls.key].spec??0});
+  if (app.view?.prewarmLoadout && state.tab === 'play') {
+    const ids = Object.values(app.meta.buildMemberSpec(profile,cls.key,{isPlayer:true,spec:active.index}).loadout);
+    if (state.partyMode === 'party') for (const seat of companionSeats(active.role)) {
+      const key = resolveCompanion(seat,profile.companions[seat]);
+      const spec = companionSpec(seat,key,profile.companionSpecs?.[seat]);
+      ids.push(...Object.values(app.meta.buildMemberSpec(profile,key,{isPlayer:false,playerRole:cls.key,spec}).loadout));
+    }
+    app.view.prewarmLoadout(ids);
+  }
   const picker = h('section', { class:'dr-roles', ...plate('plate.class') },h('h2',{class:'dr-h2'},tr('ui.class')),roleCards,
     nudges.length ? h('div',{class:'dr-nudges'},nudges) : null);
   const presets = presetPanel(ctx,state,cls,refresh,goTab);

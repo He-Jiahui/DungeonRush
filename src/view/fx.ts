@@ -301,7 +301,11 @@ export class FxSystem {
     if(world)this.contacts.preload();
     this.playerId = playerId;
     this.dungeon = dungeon;
-    if(world)return this.referenceCasts.prepareLoadout(world.party(true).flatMap(member=>Object.values(member.loadout)),this.d.renderer);
+    if(world)return this.prewarmLoadout(world.party(true).flatMap(member=>Object.values(member.loadout)));
+  }
+
+  prewarmLoadout(ids:readonly string[]) {
+    return this.referenceCasts.prepareLoadout(ids,this.d.renderer);
   }
 
   reset(): void {

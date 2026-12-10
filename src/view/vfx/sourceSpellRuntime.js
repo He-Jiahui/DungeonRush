@@ -16,20 +16,24 @@ async function model(engine, file) {
 /** @returns {Promise<{engine:any,lib:any,models:object,environment:any,nodeRenderer:any,family:string,key:string}>} */
 export function loadSourceSpell(family, key) {
   return once(`${family}/${key}`, async () => {
-    const [engine, lib] = await Promise.all([load('engine'), load(family)]);
+    const engineReady=load('engine'), libReady=load(family);
+    const environmentReady=once('source environment',async()=>{
+      const engine=await engineReady;
+      const texture=await new engine.HDRLoader().loadAsync(url('sunrise.bin'));
+      texture.mapping=engine.EquirectangularReflectionMapping;
+      return texture;
+    });
+    const [engine,lib,environment,nodeRenderer] = await Promise.all([
+      engineReady,libReady,environmentReady,
+      family.startsWith('shots') ? load('nodes').then(module=>module.WebGPURenderer) : null,
+      family==='shots' ? once('shot models',async()=>(await libReady).preloadModels()) : null,
+    ]);
     const models = {};
     if (key === 'cyber') models.serpent = lib.buildSerpentGeometry((await model(engine,'snake.glb')).scene,{ghosts:8});
     if (key === 'drone') models.drone = lib.buildDroneRig((await model(engine,'drone.glb')).scene,{span:lib.settings.drone.size});
     if (key === 'monowheel') models.monowheel = lib.buildMonowheelRig((await model(engine,'monowheelarmybot.glb')).scene,{height:lib.settings.monowheel.size});
     if (key === 'phoenix') models.phoenix = lib.buildPhoenixRig(await model(engine,'phoenix_bird.glb'),{wingspan:lib.settings.phoenix.wingspan});
-    if (family === 'shots') await once('shot models', () => lib.preloadModels());
-    const environment = await once('source environment', async () => {
-      const texture = await new engine.HDRLoader().loadAsync(url('sunrise.bin'));
-      texture.mapping = engine.EquirectangularReflectionMapping;
-      return texture;
-    });
     if (lib.frame.uEnvMap) lib.frame.uEnvMap.value = environment;
-    const nodeRenderer = family.startsWith('shots') ? (await load('nodes')).WebGPURenderer : null;
     return {engine, lib, models, environment, nodeRenderer, family, key};
   });
 }

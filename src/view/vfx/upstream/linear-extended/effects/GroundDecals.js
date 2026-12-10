@@ -16,7 +16,7 @@ import { ObjectPool } from '../utils/ObjectPool.js';
 /**
  * SCORCH, SHOCKWAVE, FROST and ARC are used by the live abilities; the rest are
  * generic ground marks kept for whatever gets built next, and cost nothing until
- * one is spawned (three compiles a program per decal type, on first use).
+ * one is spawned.
  */
 export const DecalType = Object.freeze({
   SCORCH: 0, // burnt ground with cooling embers  (fire / thunder)
@@ -51,6 +51,7 @@ const DECAL_VERTEX = /* glsl */ `
 `;
 
 const DECAL_FRAGMENT = /* glsl */ `
+  uniform int uDecalType;
   uniform float uTime;
   uniform float uAge;        // 0..1 normalised lifetime
   uniform float uSeed;
@@ -92,7 +93,7 @@ const DECAL_FRAGMENT = /* glsl */ `
     vec3 color = uColorA;
     float fadeOut = 1.0 - smoothstep(0.55, 1.0, uAge);
 
-    #if DECAL == 0                                   /* SCORCH */
+    if (uDecalType == 0) {                           /* SCORCH */
       float n = fbm3(vec3(c * 2.4, uSeed * 13.0));
       float burn = smoothstep(1.0, 0.15, d + n * 0.45);
       float embers = pow(max(0.0, snoise(vec3(c * 6.0, uSeed * 9.0 + uTime * 0.35))), 4.0);
@@ -100,7 +101,7 @@ const DECAL_FRAGMENT = /* glsl */ `
       color = mix(uColorA, uColorB, embers * (1.0 - uAge));
       color += embers * uColorB * 2.5 * (1.0 - smoothstep(0.0, 0.6, uAge));
 
-    #elif DECAL == 1                                 /* RIPPLE */
+    } else if (uDecalType == 1) {                    /* RIPPLE */
       float radius = mix(0.05, 1.0, sqrt(uAge));
       float ring = smoothstep(uWidth, 0.0, abs(d - radius));
       float inner = smoothstep(radius, radius - 0.35, d) * 0.22;
@@ -108,7 +109,7 @@ const DECAL_FRAGMENT = /* glsl */ `
       alpha = (ring * wobble + inner) * fadeOut;
       color = mix(uColorA, uColorB, ring);
 
-    #elif DECAL == 2                                 /* CRACK */
+    } else if (uDecalType == 2) {                    /* CRACK */
       float ang = atan(c.y, c.x);
       float branch = ridged(vec3(cos(ang), sin(ang), uSeed * 5.0) * 2.6, 4);
       float spread = smoothstep(0.0, 0.45, uAge);
@@ -119,20 +120,20 @@ const DECAL_FRAGMENT = /* glsl */ `
       color = mix(uColorA, uColorB, glow);
       color += uColorB * glow * 1.8;
 
-    #elif DECAL == 3                                 /* SHOCKWAVE */
+    } else if (uDecalType == 3) {                    /* SHOCKWAVE */
       float radius = mix(0.0, 1.0, pow(uAge, 0.55));
       float ring = smoothstep(uWidth, 0.0, abs(d - radius));
       alpha = ring * (1.0 - uAge) * 0.9;
       color = mix(uColorA, uColorB, ring);
 
-    #elif DECAL == 4                                 /* DUSTRING */
+    } else if (uDecalType == 4) {                    /* DUSTRING */
       float radius = mix(0.1, 1.0, pow(uAge, 0.4));
       float n = fbm3(vec3(c * 3.1, uSeed * 7.0 + uTime * 0.2));
       float puff = smoothstep(radius, radius * 0.35, d) * (0.6 + n * 0.5);
       alpha = puff * (1.0 - uAge) * 0.7;
       color = mix(uColorA, uColorB, n * 0.5 + 0.5);
 
-    #elif DECAL == 6                                 /* FROST */
+    } else if (uDecalType == 6) {                    /* FROST */
       // Snow driven into the ground where the cold went through it.
       //
       // The old version drove its silhouette off atan(), and an angular lookup
@@ -189,7 +190,7 @@ const DECAL_FRAGMENT = /* glsl */ `
       color = mix(color, mix(uColorB, vec3(1.0), 0.6), lip * 0.55);
       alpha = clamp(alpha + lip * cover * 0.25 * fadeOut, 0.0, 1.0);
 
-    #elif DECAL == 5                                 /* FOAM */
+    } else if (uDecalType == 5) {                    /* FOAM */
       // A sheet of foam thrown outward by the impact, which then drains from
       // the middle and dries back into a ring, over wet stone that darkens and
       // slowly evaporates.
@@ -215,7 +216,7 @@ const DECAL_FRAGMENT = /* glsl */ `
       alpha = clamp(wet * 0.5 + mask, 0.0, 1.0) * fadeOut;
       color = mix(uColorA, uColorB, clamp(mask * 1.3, 0.0, 1.0));
 
-    #else                                            /* ARC */
+    } else {                                         /* ARC */
       // The burn a bolt leaves where it earthed itself.
       //
       // The filament field is sampled in the *plane*, never on the angle. An
@@ -238,7 +239,7 @@ const DECAL_FRAGMENT = /* glsl */ `
       alpha = clamp(veins * front * 1.1, 0.0, 1.0) * fadeOut;
       color = mix(uColorA, uColorB, clamp(veins * 1.4, 0.0, 1.0));
       color += uColorB * hot * 1.8;
-    #endif
+    }
 
     alpha *= uIntensity;
     if (alpha < 0.004) discard;
@@ -254,7 +255,7 @@ const DECAL_FRAGMENT = /* glsl */ `
  * Each decal is a single quad lying on the ground with a fully procedural
  * fragment shader, so there are no decal textures and no projection cost. One
  * material instance per decal keeps the uniforms independent while three's
- * program cache still compiles only one program per decal type.
+ * program cache shares the shader across types.
  */
 export class DecalSystem {
   constructor(scene) {
@@ -285,13 +286,13 @@ export class DecalSystem {
     const additive =
       type === DecalType.RIPPLE || type === DecalType.SHOCKWAVE || type === DecalType.ARC;
     const material = new ShaderMaterial({
-      defines: { DECAL: type },
       transparent: true,
       depthWrite: false,
       depthTest: true,
       blending: additive ? AdditiveBlending : NormalBlending,
       toneMapped: false,
       uniforms: sharedUniforms({
+        uDecalType: { value: type },
         uAge: { value: 0 },
         uSeed: { value: Math.random() },
         uIntensity: { value: 1 },

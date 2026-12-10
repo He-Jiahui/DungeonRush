@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Mesh, NoBlending, PerspectiveCamera, Scene, ShaderMaterial, type WebGLRenderer } from 'three';
+import { DirectionalLight, InstancedMesh, Mesh, NoBlending, PerspectiveCamera, Scene, ShaderMaterial, type WebGLRenderer } from 'three';
 import { PostShaderCache, warmShaderPasses } from '../../src/view/shaderWarmup';
 
 test('every linked variant is reflected once, with the real camera mask and target restored between polls', async () => {
@@ -31,6 +31,27 @@ test('every linked variant is reflected once, with the real camera mask and targ
   assert.equal(reflections, 1);
   assert.equal(mesh.parent, scene);
   assert.equal(mesh.visible, false);
+});
+
+test('compile batches share visible lights and deduplicate only equivalent geometry/material draws', async () => {
+  const scene=new Scene(), camera=new PerspectiveCamera(), first=new Mesh(), sun=new DirectionalLight();
+  const instance=new InstancedMesh(first.geometry,first.material,1), other=new Mesh(undefined,first.material);
+  const hidden=sun.clone(); hidden.visible=false;
+  scene.add(sun,hidden,first,first.clone(),instance,other);
+  const submitted:unknown[]=[];
+  const renderer={
+    getContext:()=>({isContextLost:()=>false,flush(){}}),
+    getRenderTarget:()=>null, setRenderTarget(){},
+    compile(batch:Scene,_camera:PerspectiveCamera,lighting:Scene) {
+      const lights:unknown[]=[];
+      lighting.traverseVisible(node=>lights.push(node));
+      assert.deepEqual(lights,[sun]);
+      batch.traverse(node=>submitted.push(node));
+      return [];
+    },
+  };
+  await warmShaderPasses(renderer as unknown as WebGLRenderer,[{root:scene,scene,camera,target:()=>null}],()=>false);
+  assert.deepEqual(submitted,[first,instance,other]);
 });
 
 test('fullscreen programs survive session uniforms, distinguish quality defines, and release on reset', () => {

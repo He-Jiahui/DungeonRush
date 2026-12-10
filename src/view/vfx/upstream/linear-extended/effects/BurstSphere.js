@@ -61,6 +61,7 @@ const BURST_VERTEX = /* glsl */ `
 `;
 
 const BURST_FRAGMENT = /* glsl */ `
+  uniform int uBurstMode;
   uniform float uTime;
   uniform float uAge;
   uniform float uSeed;
@@ -96,12 +97,12 @@ const BURST_FRAGMENT = /* glsl */ `
     float alpha = uOpacity;
     vec3 color;
 
-    #if BURST_MODE == 0                     /* FIRE */
+    if (uBurstMode == 0) {                  /* FIRE */
       color = gradient4(uColorA, uColorB, uColorC, uColorC * 0.15, 1.0 - heat);
       color += dis.y * uColorA * 3.0;
       alpha *= (1.0 - uAge) * (0.55 + fres * 0.8) * dis.x;
 
-    #elif BURST_MODE == 1                   /* WATER */
+    } else if (uBurstMode == 1) {           /* WATER */
       // A splash dome is water with foam riding on it: the billowing noise the
       // vertex stage already computed doubles as the foam mask, so the crests of
       // the dome go white and opaque while the troughs stay deep and glassy.
@@ -112,15 +113,15 @@ const BURST_FRAGMENT = /* glsl */ `
       color += uColorC * fres * 0.9;
       alpha *= (1.0 - uAge) * (0.2 + fres * 0.85 + crestFoam * 0.8) * dis.x;
 
-    #elif BURST_MODE == 2                   /* AIR */
+    } else if (uBurstMode == 2) {           /* AIR */
       color = mix(uColorA, uColorB, fres);
       alpha *= (1.0 - uAge) * fres * 0.85 * dis.x;
 
-    #elif BURST_MODE == 3                   /* EARTH */
+    } else if (uBurstMode == 3) {           /* EARTH */
       color = mix(uColorA, uColorB, heat * 0.8);
       alpha *= (1.0 - uAge) * (0.5 + heat * 0.4) * dis.x;
 
-    #elif BURST_MODE == 4                   /* FROST */
+    } else if (uBurstMode == 4) {           /* FROST */
       // Freezing vapour rather than an explosion: the billowing noise the vertex
       // stage already computed is reused as a crystallisation mask, so the shell
       // goes glassy and opaque in plates and stays clear between them — it tears
@@ -132,7 +133,7 @@ const BURST_FRAGMENT = /* glsl */ `
       color += uColorC * fres * 1.3;
       alpha *= (1.0 - uAge) * (0.16 + fres * 0.95 + plates * 0.7) * dis.x;
 
-    #else                                   /* STORM */
+    } else {                                /* STORM */
       // Ionised air, not a fireball. The shell has to stay *empty*: the body of
       // it contributes almost nothing, and what you see is thin filaments
       // racing over the surface plus the fresnel rim. Ridged noise scrolling in
@@ -147,7 +148,7 @@ const BURST_FRAGMENT = /* glsl */ `
       color = mix(color, uColorC, arcs);
       color += uColorC * rim * 1.2 + uColorC * arcs * 2.4;
       alpha *= (1.0 - uAge) * (rim * 0.55 + arcs * 0.9) * dis.x;
-    #endif
+    }
 
     alpha = clamp(alpha, 0.0, 1.0);
     vec2 screenUV = gl_FragCoord.xy / uResolution;
@@ -163,7 +164,7 @@ const BURST_FRAGMENT = /* glsl */ `
  * Pooled expanding shells used for every element's impact.
  *
  * One shared icosphere geometry, one material per pooled instance (so uniforms
- * stay independent) and one shader with four compile-time modes.
+ * stay independent) and one shader shared by every burst mode.
  */
 export class BurstSystem {
   constructor(scene) {
@@ -193,7 +194,6 @@ export class BurstSystem {
 
   _create(mode) {
     const material = new ShaderMaterial({
-      defines: { BURST_MODE: mode },
       transparent: true,
       depthWrite: false,
       depthTest: true,
@@ -201,6 +201,7 @@ export class BurstSystem {
       side: DoubleSide,
       toneMapped: false,
       uniforms: sharedUniforms({
+        uBurstMode: { value: mode },
         uAge: { value: 0 },
         uSeed: { value: Math.random() },
         uDisplace: { value: 0.45 },
@@ -227,8 +228,7 @@ export class BurstSystem {
   /**
    * Put one shell of every mode in the scene, visible, for a warm-up render.
    *
-   * The four compile-time modes are four programs, and each is built on the
-   * first impact that asks for it. See `DecalSystem#prewarm`.
+   * The meshes share a program and retain independent material uniforms.
    *
    * @returns {() => void} release
    */

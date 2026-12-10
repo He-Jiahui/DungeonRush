@@ -1,4 +1,4 @@
-import { Group, ShaderMaterial, type Camera, type Mesh, type Object3D, type Scene, type WebGLRenderer, type WebGLRenderTarget } from 'three';
+import { Group, Scene, ShaderMaterial, type Camera, type Mesh, type Object3D, type WebGLRenderer, type WebGLRenderTarget } from 'three';
 
 /** One material holds each linked fullscreen variant across dungeon changes.
  * Pass uniforms and their textures remain owned by the active compositor. */
@@ -54,10 +54,29 @@ export async function warmShaderPasses(renderer: WebGLRenderer, passes: ShaderPa
   const submission = new Group();
   let slice = performance.now();
   for (const pass of passes) {
+    // r180 scans the entire target scene for lights for every compile() call.
+    // Preserve their identities and the target environment for all batches in this pass.
+    const lighting = new Scene();
+    lighting.environment = pass.scene.environment;
+    lighting.environmentRotation.copy(pass.scene.environmentRotation);
+    lighting.fog = pass.scene.fog;
+    const lights: Object3D[] = [];
+    pass.scene.traverseVisible(node => { if ('isLight' in node) lights.push(node); });
+    lighting.traverseVisible = visit => lights.forEach(visit);
     const objects: Object3D[] = [];
+    const seen = new Map<Mesh['material'], Set<string>>();
     const collect = (node: Object3D) => {
-      // Hidden pools and off-camera actors keep their actual geometry and material variants.
-      if ((node as Mesh).material && (pass.layer === undefined || node.layers.isEnabled(pass.layer))) objects.push(node);
+      const mesh = node as Mesh;
+      if (!mesh.material || (pass.layer !== undefined && !node.layers.isEnabled(pass.layer))) return;
+      // Geometry identity includes UV, tangent, vertex-colour and morph layouts.
+      // Instances with per-instance colours/morphs and skinned/batched draws have distinct programs.
+      if ('isInstancedMesh' in mesh || 'isBatchedMesh' in mesh) { objects.push(mesh); return; }
+      const key = `${mesh.type}/${mesh.geometry.id}/${'isSkinnedMesh' in mesh}`;
+      const variants = seen.get(mesh.material);
+      if (variants?.has(key)) return;
+      if (variants) variants.add(key);
+      else seen.set(mesh.material, new Set([key]));
+      objects.push(mesh);
     };
     pass.root.traverse(collect);
     for (const root of pass.detached ?? []) if (!root.parent) root.traverse(collect);
@@ -69,7 +88,7 @@ export async function warmShaderPasses(renderer: WebGLRenderer, passes: ShaderPa
       try {
         if (pass.layer !== undefined) pass.camera.layers.set(pass.layer);
         renderer.setRenderTarget(pass.target());
-        for (const material of renderer.compile(submission, pass.camera, pass.scene)) {
+        for (const material of renderer.compile(submission, pass.camera, lighting)) {
           // Double-sided transparent and shared materials can own multiple programs.
           const props = renderer.properties.get(material) as { programs: Map<string, Program> };
           for (const program of props.programs.values()) programs.add(program);

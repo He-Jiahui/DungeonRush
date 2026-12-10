@@ -73,6 +73,8 @@ class View implements IView {
   private readonly shadowCenter = new THREE.Vector2(Infinity,Infinity);
   private session: ISessionView | null = null;
   private loadoutReady?: Promise<unknown>;
+  private hubWarmTimer?: ReturnType<typeof setTimeout>;
+  private hubLoadout = '';
   private width = 1;
   private height = 1;
   private fps = 60;
@@ -191,6 +193,8 @@ class View implements IView {
   showLoot(items:readonly import('../core/types').Item[]){if(this.session&&this.dungeon){this.scene.add(this.loot);this.loot.display(items,this.session.player.pos,this.dungeon.ground);}}
 
   setSession(session: ISessionView | null): void {
+    clearTimeout(this.hubWarmTimer);
+    this.hubLoadout = '';
     this.preview=null;
     this.teardownSession();
     this.session = session;
@@ -248,6 +252,17 @@ class View implements IView {
     // Exercise the actual entry camera under the loading dialog, without advancing simulation.
     this.referenceScene?.gfx.refreshHeightMap();
     this.render(0, 0, 1);
+  }
+
+  prewarmLoadout(ids: readonly string[]) {
+    const key = [...new Set(ids)].sort().join('|');
+    if (this.session || key === this.hubLoadout || !this.renderer) return;
+    this.hubLoadout = key;
+    clearTimeout(this.hubWarmTimer);
+    // Coalesce rapid class/spec changes and paint the hub before submitting GPU work.
+    this.hubWarmTimer = setTimeout(() => {
+      if (!this.session && !this.lost) this.fx?.prewarmLoadout(ids);
+    }, 200);
   }
 
   private teardownSession(): void {
@@ -561,6 +576,8 @@ class View implements IView {
   }
 
   dispose(): void {
+    clearTimeout(this.hubWarmTimer);
+    this.hubLoadout = '';
     this.teardownSession();
     this.postShaders.clear();
     this.fx?.dispose();
