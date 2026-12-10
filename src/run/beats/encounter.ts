@@ -1159,7 +1159,7 @@ export class BeatRoom extends BossRoom {
       }
       if (ev.abilityId === 'beat.pour' && e?.team === 'hostile') this.hits.add(e.id);
       if (ev.abilityId === 'beat.pour' && ev.killed && e?.team === 'hostile') this.kills++;
-      if (this.room === 'meadows' && a[0].carrier === ev.targetId) {
+      if (this.spec.type === 'carry' && this.room === 'meadows' && a[0].carrier === ev.targetId) {
         const showing = a.slice(1).some((x) => x.progress > 0 && e && near(e.pos, x));
         for (const x of a.slice(1)) x.progress = 0;
         // A solo carrier who cannot show the bowl while being attacked can fight that particular crew instead.
@@ -1188,7 +1188,7 @@ export class BeatRoom extends BossRoom {
     if (ev.type === 'death' && group !== undefined) {
       const e = w.getEntity(ev.id);
       this.cleanPacks.add(group);
-      if (this.hard && this.room === 'meadows') {
+      if (this.hard && this.spec.type === 'carry' && this.room === 'meadows') {
         for (const [i, x] of a.slice(1).entries())
           if (x.done && this.jobs.has(i) && near(ev.pos, this.jobsAnchor(i), 20) && i !== group) {
             h.recall(i);
