@@ -90,6 +90,7 @@ export function forEachEffect(list: readonly EffectDef[] | undefined, fn: (e: Ef
 export function allEffectsOf(def: AbilityDef, fn: (e: EffectDef) => void): void {
   forEachEffect(def.effects, fn);
   forEachEffect(def.channelEffects, fn);
+  if(def.timedEffects)forEachEffect(def.timedEffects.map(key=>key.effect),fn);
 }
 
 /** outer reach of a shape from its anchor (m) */

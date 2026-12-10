@@ -759,7 +759,7 @@ export class World implements IWorld {
       if (!opts.dot && (this.currentSerial === 0 || r.lastDodgeSerial !== this.currentSerial)) {
         r.lastDodgeSerial = this.currentSerial;
         const cover=immune && opts.abilityId && target.statuses.some(s=>s.srcId===src?.id &&
-          getStatus(s.id).coverFrom===opts.abilityId && this.statusCasts.get(s)===this.currentCast);
+          getStatus(s.id).coverFrom===opts.abilityId && this.statusCasts.get(s)?.id===this.currentCast?.id);
         this.emit({type:'dodged',targetId:target.id,srcId:src?.id??null,pos:{...target.pos},
           ...(cover?{how:'cover',abilityId:opts.abilityId} as const:{})});
         this.react(target,src,'onAvoid');

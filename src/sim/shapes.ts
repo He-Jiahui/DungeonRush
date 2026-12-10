@@ -52,7 +52,8 @@ function hasDamage(effects: readonly EffectDef[] | undefined): boolean {
  * (a damage shape, a projectile lane, a lobbed projectile's landing blast, or a zone at its anchor).
  */
 export function autoTelegraph(def: AbilityDef, origin: Vec2, yaw: number, aimPoint: Vec2, target: ShapeTarget | null): ResolvedShape | null {
-  for (const eff of def.effects) {
+  const payloads=def.timedEffects?[...def.effects,...def.timedEffects.map(key=>key.effect)]:def.effects;
+  for (const eff of payloads) {
     switch (eff.type) {
       case 'damage':
         return resolveShape(eff.shape, origin, yaw, aimPoint, target);

@@ -1,4 +1,5 @@
 import {axes} from '../../timeline/axis';
+import {spells} from '../../timeline/assets';
 import {roomCastById} from '../../run/beats/casts';
 import * as THREE from 'three';
 import { castDuration, contactTail } from '../../core/castDuration';
@@ -44,6 +45,14 @@ export function sourceForAbility(id:string):Source|undefined {
   return found;
 }
 
+function sourcesForLoadout(id:string):Source[] {
+  const base=sourceForAbility(id), sources=base?[base]:[];
+  for(const clip of axes.get(id)?.clips??[]){
+    const source=clip.kind==='fx'?spells.get(clip.asset):undefined;
+    if(source)sources.push(source);
+  }
+  return sources;
+}
 export function referenceLifetime(id:string) {
   return castDuration(hasAbility(id)?getAbility(id):roomCastById.get(id)!);
 }
@@ -109,27 +118,24 @@ export class ReferenceCasts {
     const generation=this.programs.generation;
     const jobs: Promise<unknown>[] = [];
     for (const id of ids) {
-      const source = sourceForAbility(id);
-      if (!source)continue;
-      const loaded=loadSourceSpell(source.family,source.key);
-      const job=host ? track(loaded.then(lib=>{
-        if(generation!==this.programs.generation)return;
-        const distance=source.placement==='line'?Math.max(1.5,(hasAbility(id)?getAbility(id):roomCastById.get(id)!).range):0;
-        return (lib.nodeRenderer ? this.nodePrograms : this.programs).request(host,lib,distance);
-      })) : loaded;
-      jobs.push(job.catch(error=>console.error(`Prepare spell ${id}`,error)));
+      for(const source of sourcesForLoadout(id)){
+        const loaded=loadSourceSpell(source.family,source.key);
+        const job=host ? track(loaded.then(lib=>{
+          if(generation!==this.programs.generation)return;
+          const distance=source.placement==='line'?Math.max(1.5,(hasAbility(id)?getAbility(id):roomCastById.get(id)!).range):0;
+          return (lib.nodeRenderer ? this.nodePrograms : this.programs).request(host,lib,distance);
+        })) : loaded;
+        jobs.push(job.catch(error=>console.error(`Prepare spell ${id}`,error)));
+      }
     }
     return Promise.all(jobs);
   }
   prepareLoadout(ids:readonly string[],host?:THREE.WebGLRenderer) {
     this.host = host;
     const equipped=[...new Set(ids)];
-    const key=equipped.slice().sort().join('|');
+    const sources=equipped.flatMap(id=>sourcesForLoadout(id).map(source=>sourceWarmupKey(source,source.placement==='line'?1:0)));
+    const key=sources.slice().sort().join('|');
     if(this.loadoutKey!==key){
-      const sources = equipped.flatMap(id => {
-        const source = sourceForAbility(id);
-        return source ? [sourceWarmupKey(source, source.placement === 'line' ? 1 : 0)] : [];
-      });
       this.programs.retain(new Set(sources));
       this.nodePrograms.retain(new Set(sources));
       this.loadoutKey=key;

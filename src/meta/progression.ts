@@ -293,6 +293,7 @@ function walkEffects(list: EffectDef[] | undefined, fn: (e: EffectDef) => void):
 function walkAbility(def: AbilityDef, fn: (e: EffectDef) => void): void {
   walkEffects(def.effects, fn);
   walkEffects(def.channelEffects, fn);
+  if(def.timedEffects)walkEffects(def.timedEffects.map(key=>key.effect),fn);
 }
 
 function applyFactorField(def: AbilityDef, field: 'damage' | 'healing' | 'radius' | 'duration', f: number): void {

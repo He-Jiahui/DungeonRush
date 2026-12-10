@@ -43,6 +43,7 @@ function effectsOf(def: AbilityDef): EffectDef[] {
   };
   walk(def.effects);
   walk(def.channelEffects);
+  if(def.timedEffects)walk(def.timedEffects.map(key=>key.effect));
   return out;
 }
 
