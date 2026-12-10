@@ -112,6 +112,8 @@ export class AxisEffects {
   }
   update(dt: number, w: WorldView, player: number) {
     if (w.restoredCasts && this.restored !== w.restoredCasts) {
+      this.cues=[];
+      this.source.clearAuthoredLayers();
       this.restored = w.restoredCasts;
       for (const r of this.restored) if (r.clipKey) this.handle(r.event, w, r.age, r.clipKey);
     }

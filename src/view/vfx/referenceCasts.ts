@@ -327,6 +327,9 @@ export class ReferenceCasts {
       else if(!cast.released) this.seek(cast);
     }
   }
+  clearAuthoredLayers(){
+    for(const cast of this.casts)if(cast.layer)this.remove(cast);
+  }
   reset() {
     for (const cast of this.casts) this.remove(cast,false);
     for (const {stage} of this.idle.values()) stage.dispose();
