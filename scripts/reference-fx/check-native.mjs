@@ -89,8 +89,16 @@ const code = (await build({stdin:{contents:`
     const afterInterrupt=layer.casts.size,first=events[0];
     const full={...world,restoredCasts:[{event:first,age:.7}]};
     layer.update(0,full,clock);layer.update(0,full,clock);
-    const afterFull=layer.casts.size, glError=gl.getContext().getError();
-    return {count,visible,blocked,afterInterrupt,afterFull,glError};
+    const afterFull=layer.casts.size;
+    layer.update(5,world,clock);
+    const cached=layer.idle.get('shots2/horizon')?.stage;
+    layer.handle({...events[2],castId:300},world,1,clock);
+    await new Promise(done=>setTimeout(done,0));
+    const replay=[...layer.casts][0]?.stage;
+    const reused=!!cached && replay===cached;
+    layer.update(.4,world,clock);
+    layer.update(2.1,world,clock);
+    return {count,visible,blocked,afterInterrupt,afterFull,reused,remaining:layer.casts.size+layer.idle.size,glError:gl.getContext().getError()};
   };`,resolveDir:resolve('.')},bundle:true,format:'esm',write:false,logLevel:'silent'})).outputFiles[0].contents;
 const server=createServer(async (req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
@@ -110,7 +118,9 @@ try {
   page.on('pageerror',e=>errors.push(e.stack));
   page.on('console',m=>{
     if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,1000));}
-    else if(m.type()==='warning' && /INVALID_(?:VALUE|OPERATION|ENUM)/.test(m.text()))console.warn(m.text().slice(0,700));
+    else if(m.type()==='warning' && /already non-indexed|INVALID_(?:VALUE|OPERATION|ENUM)|FRAMEBUFFER_INCOMPLETE/i.test(m.text())){
+      errors.push(m.text());console.error(m.text().slice(0,700));
+    }
   });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.check);
   assert.deepEqual(await page.evaluate(()=>window.checkBackdrop()),[0,0,0,0]);
@@ -138,6 +148,8 @@ try {
     const party=await page.evaluate(spells=>window.checkParty(spells),five);
     assert.equal(party.count,5);assert.equal(party.afterInterrupt,4);assert.equal(party.afterFull,3);
     assert.ok(party.visible>party.blocked);assert.equal(party.glError,0);
+    assert.equal(party.reused,true);assert.equal(party.remaining,0);
+    assert.deepEqual(errors,[]);
     await writeFile('playtest-out/native-casts/party.json',JSON.stringify(party,null,2));
   }
   assert.equal(failures.length,0,failures.map(f=>f[0]).join(', '));

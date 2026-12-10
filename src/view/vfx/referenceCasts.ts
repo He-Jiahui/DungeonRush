@@ -51,6 +51,7 @@ interface LiveCast {
 }
 export class ReferenceCasts {
   private readonly casts = new Set<LiveCast>();
+  private readonly idle = new Map<string,{stage:SourceSpell; until:number}>();
   private readonly nodes = new SourceNodePass();
   private readonly glsl = new SourceNodePass(false);
   private readonly backdrop = new SpellBackdrop();
@@ -118,10 +119,18 @@ export class ReferenceCasts {
     }
     this.preload('',equipped,host);
   }
-  private remove(cast:LiveCast) {
+  private remove(cast:LiveCast, reuse=true) {
     cast.stopped = true;
-    cast.stage?.dispose();
-    cast.stage?.root.removeFromParent();
+    const stage=cast.stage;
+    if(stage) {
+      stage.root.removeFromParent();
+      const key=cast.group.userData.source as string;
+      if(reuse && !this.idle.has(key) && this.idle.size < 5) {
+        stage.manager.clear();
+        stage.particles.reset();stage.decals.clear();stage.fissures?.clear();stage.bursts.clear();stage.lights.reset();
+        this.idle.set(key,{stage,until:this.clock+2});
+      } else stage.dispose();
+    }
     cast.group.removeFromParent();
     this.casts.delete(cast);
     if (!this.casts.size) this.surface.removeFromParent();
@@ -208,14 +217,21 @@ export class ReferenceCasts {
     if (typeof document === 'undefined') return;
     void loadSourceSpell(source.family,source.key).then(lib => {
       if (cast.stopped) return;
-      const root = new THREE.Group();
+      const key=cast.group.userData.source as string;
+      const cached=this.idle.get(key);
+      this.idle.delete(key);
+      const root = cached?.stage.root ?? new THREE.Group();
+      root.matrix.identity();root.matrixWorldNeedsUpdate=true;root.visible=true;
       (lib.nodeRenderer ? this.nodes.scene : this.glsl.scene).add(root);
       if (lib.nodeRenderer) this.nodes.scene.environment = lib.environment;
-      cast.stage = new SourceSpell(lib,root,cast.castId ?? cast.actor);
+      const seed=cast.castId ?? cast.actor;
+      cast.stage = cached?.stage ?? new SourceSpell(lib,root,seed);
+      if(cached)cast.stage.rng.seed=seed|0;
+      cast.stage.glow=1;
       if(this.viewCamera) cast.stage.view(this.viewCamera,this.size.x || 1,this.size.y || 1);
       cast.stage.start(source.placement === 'line' ? Math.max(ability.range,1.5) : 0);
       this.seek(cast);
-    }).catch(error => { this.remove(cast); console.error(`Start spell ${cast.id}`, error); });
+    }).catch(error => { this.remove(cast,false); console.error(`Start spell ${cast.id}`, error); });
   }
   private seek(cast:LiveCast) {
     const stage=cast.stage!;
@@ -239,6 +255,9 @@ export class ReferenceCasts {
   }
   update(dt:number, world:WorldView, settings:Settings, player=this.playerId) {
     this.clock += dt;
+    for(const [key,entry] of this.idle) if(this.clock>=entry.until) {
+      entry.stage.dispose();this.idle.delete(key);
+    }
     if(world.restoredCasts && this.restored!==world.restoredCasts) {
       this.restored=world.restoredCasts;
       for(const entry of this.restored) this.handle(entry.event,world,player,settings,entry.age);
@@ -276,7 +295,11 @@ export class ReferenceCasts {
       else if(!cast.released) this.seek(cast);
     }
   }
-  reset() { for (const cast of this.casts) this.remove(cast); this.restored=undefined; }
+  reset() {
+    for (const cast of this.casts) this.remove(cast,false);
+    for (const {stage} of this.idle.values()) stage.dispose();
+    this.idle.clear();this.restored=undefined;
+  }
   dispose() {
     this.reset(); this.programs.dispose(); this.nodes.dispose(); this.glsl.dispose(); this.surface.removeFromParent();
     this.surface.geometry.dispose(); this.surface.material.dispose(); this.backdrop.dispose();
