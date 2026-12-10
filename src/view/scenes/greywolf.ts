@@ -1,4 +1,4 @@
-import {foePresentation, poseSourceFoe, sourceFoe, sourceFocus} from './greywolf-foes';
+import {dungeonEnvironments, foePresentation, poseSourceFoe, sourceFoe, sourceFocus} from './greywolf-foes';
 import * as THREE from 'three';
 import { sharedLibrary, type Costume, type SourceGfx, type SourceLevel, type SourceRig } from '../../../assets/greywolf/library';
 import { maps, buildMap } from '../../../assets/greywolf/maps.js';
@@ -8,10 +8,6 @@ import {groundOf} from '../ground';
 import { CITADEL_LAMP_Y } from './lantern';
 import {dungeonCameraPhysics,GreyWolfCamera} from './greywolf-camera';
 
-const existing:Record<string,[Costume,string]>={
-  'dg.steppe':['classic','outpost'], 'dg.tallowgate':['classic','courtyard'], 'dg.emberfall':['classic','sunken_bell_mine'],
-  'dg.crags':['youming','huangquan'], 'dg.reliquary':['youming','huangquan'], 'dg.moonwake':['youming','yanluo'],
-};
 /** The donor draws its world in its own coordinate system. Replicas arrive in dungeon coordinates. */
 export class GreyWolfScene {
   readonly gfx:SourceGfx;
@@ -30,7 +26,7 @@ export class GreyWolfScene {
   private readonly offset=new THREE.Vector3();
   constructor(private readonly content:THREE.Scene,renderer:THREE.WebGLRenderer,layout:DungeonLayout,quality:Settings['quality']) {
     const map=maps.find(m=>'gw.'+m.id===layout.dungeonId);
-    const [theme,env]=existing[layout.dungeonId] ?? [map?.theme==='youming'?'youming':'classic','outpost'];
+    const [theme,env]=dungeonEnvironments[layout.dungeonId] ?? [map?.theme==='youming'?'youming':'classic','outpost'];
     this.dungeonId=layout.dungeonId;this.costume=theme;
     this.library=sharedLibrary(theme);
     const gfx=this.gfx=this.library.createGfx({canvas:renderer.domElement,renderer,quality});
