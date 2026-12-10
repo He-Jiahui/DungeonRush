@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "pal.gv.stride",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "dashF",
+    "contact": 0,
+    "windup": 0,
+    "recover": 15,
+    "link": 10,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 16770723
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 6,
+        "duration": 0.22,
+        "iframes": true
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "affects": "self",
+        "status": "st.pal.zeal"
+      }
+    }
+  ],
+  "clips": []
+}

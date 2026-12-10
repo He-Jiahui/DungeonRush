@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "id": "pal.ult",
+  "windup": 0.25,
+  "recovery": 0.45,
+  "motion": {
+    "clip": "jian_h1",
+    "contact": 0.1762295081967213,
+    "windup": 15,
+    "recover": 27,
+    "link": 18,
+    "dodge": 0,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "ground_rune",
+    "release": "hallow",
+    "impact": "holy",
+    "anim": "slam",
+    "color": 16773808
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "affects": "self",
+        "status": "st.pal.rampart"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "affects": "self",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "casterMaxHpPct": 0.2
+        },
+        "feel": "large"
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "shape": {
+          "kind": "circle",
+          "radius": 10
+        },
+        "amount": {
+          "casterMaxHpPct": 0.12
+        },
+        "duration": 8
+      }
+    },
+    {
+      "key": "release-4",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "taunt",
+        "shape": {
+          "kind": "circle",
+          "radius": 10
+        },
+        "duration": 4
+      }
+    },
+    {
+      "key": "release-5",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 10
+        },
+        "amount": {
+          "power": 0.8
+        },
+        "school": "holy",
+        "threatMult": 2,
+        "stagger": 40,
+        "feel": "large"
+      }
+    }
+  ],
+  "clips": []
+}

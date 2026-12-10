@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "id": "mage.bolt1",
+  "windup": 0.2,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "shan_l1",
+    "contact": 0.2885057471264368,
+    "windup": 12,
+    "recover": 17,
+    "link": 6,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "sigil_hand",
+    "release": "bolt_cast",
+    "impact": "burst",
+    "anim": "cast_fwd",
+    "color": 9427199
+  },
+  "source": {
+    "family": "hand",
+    "key": "flux",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 34,
+        "range": 24,
+        "radius": 0.35,
+        "visual": "arcane_bolt",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.25
+            },
+            "school": "arcane",
+            "stagger": 3,
+            "feel": "small"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

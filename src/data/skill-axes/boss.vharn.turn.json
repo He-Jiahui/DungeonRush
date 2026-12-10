@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "boss.vharn.turn",
+  "windup": 1,
+  "recovery": 0.6,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "spin",
+    "anim": "spin",
+    "color": 16752704
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "hazardPattern",
+        "pattern": {
+          "kind": "rotation",
+          "hazard": "boss.vharn.turn.blade",
+          "steps": 12,
+          "degrees": 26,
+          "interval": 0.24
+        }
+      }
+    }
+  ],
+  "clips": []
+}

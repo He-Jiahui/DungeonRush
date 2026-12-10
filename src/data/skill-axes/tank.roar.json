@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "id": "tank.roar",
+  "windup": 0.1,
+  "recovery": 0.3,
+  "motion": {
+    "clip": "jian_h1",
+    "contact": 0.1762295081967213,
+    "windup": 6,
+    "recover": 18,
+    "link": 8,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "roar",
+    "impact": "spark",
+    "anim": "roar",
+    "color": 6000598
+  },
+  "source": {
+    "family": "shots",
+    "key": "chrono",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "taunt",
+        "shape": {
+          "kind": "circle",
+          "radius": 9
+        },
+        "duration": 4
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 9
+        },
+        "amount": {
+          "power": 0.25
+        },
+        "threatMult": 3,
+        "feel": "small"
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "affects": "self",
+        "status": "st.resolute"
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "boss.eclipsed.wax",
+  "windup": 0.9,
+  "recovery": 0.7,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "spin",
+    "anim": "spin",
+    "color": 10483199
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "hazardPattern",
+        "pattern": {
+          "kind": "oppositeHalves",
+          "hazard": "boss.eclipsed.wax.half"
+        }
+      }
+    }
+  ],
+  "clips": []
+}

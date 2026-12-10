@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "id": "dps.st.heel",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "kick",
+    "contact": 0.52,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots2",
+    "key": "glitch",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 4,
+          "at": "self"
+        },
+        "amount": {
+          "power": 0.35
+        },
+        "onHit": [
+          {
+            "type": "interrupt",
+            "shape": {
+              "kind": "target"
+            },
+            "lockout": 3
+          },
+          {
+            "type": "status",
+            "status": "st.shocked",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

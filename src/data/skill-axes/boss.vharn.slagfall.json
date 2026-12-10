@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "boss.vharn.slagfall",
+  "windup": 1,
+  "recovery": 0.8,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "roar",
+    "anim": "cast_up",
+    "color": 16752704
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "hazardPattern",
+        "pattern": {
+          "kind": "rain",
+          "impact": "boss.vharn.slagfall.impact",
+          "pool": "boss.vharn.slagfall.pool",
+          "extra": 2
+        }
+      }
+    }
+  ],
+  "clips": []
+}

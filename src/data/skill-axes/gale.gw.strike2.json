@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "gale.gw.strike2",
+  "windup": 0.11666666666666667,
+  "recovery": 0.3333333333333333,
+  "motion": {
+    "clip": "qiang_l2",
+    "contact": 0.1421383647798742,
+    "windup": 7,
+    "recover": 20,
+    "link": 10,
+    "dodge": 5,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "lightning",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "extended",
+    "key": "cascade",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.22
+        }
+      }
+    }
+  ],
+  "clips": []
+}

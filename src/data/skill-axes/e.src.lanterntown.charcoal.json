@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "e.src.lanterntown.charcoal",
+  "windup": 0.5,
+  "recovery": 0.5,
+  "visual": {
+    "impact": "fire",
+    "color": 16757575,
+    "cast": "charge_glow",
+    "release": "none",
+    "anim": "shoot"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 20,
+        "range": 15,
+        "radius": 0.35,
+        "visual": "orb",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.9
+            },
+            "school": "fire"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

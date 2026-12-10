@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "mw.summon",
+  "windup": 2,
+  "recovery": 0.3,
+  "visual": {
+    "cast": "charge_glow",
+    "anim": "roar",
+    "release": "summonCall",
+    "impact": "none",
+    "color": 15053187
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "custom",
+        "id": "mw.summon"
+      }
+    }
+  ],
+  "clips": []
+}

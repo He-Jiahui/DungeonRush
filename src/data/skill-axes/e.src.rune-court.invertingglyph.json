@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "id": "e.src.rune-court.invertingglyph",
+  "windup": 1.1,
+  "recovery": 0.8,
+  "visual": {
+    "impact": "burst",
+    "color": 11570431,
+    "cast": "ground_rune",
+    "release": "nova",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "displace",
+        "shape": {
+          "kind": "circle",
+          "radius": 7
+        },
+        "mode": "pull",
+        "distance": 3
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 3
+        },
+        "delay": 1.1,
+        "duration": 0,
+        "visual": "void_pool",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.7
+            },
+            "school": "arcane"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

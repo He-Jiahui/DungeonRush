@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "gale.rp.flick1",
+  "windup": 0.16666666666666666,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 10,
+    "recover": 17,
+    "link": 9,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "lightning",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "ext",
+    "key": "kraken",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.15
+        }
+      }
+    }
+  ],
+  "clips": []
+}

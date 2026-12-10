@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "e.stalker.lunge",
+  "windup": 0.5,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "blink",
+    "impact": "spark",
+    "anim": "thrust",
+    "color": 8384736
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 6,
+          "width": 1.4
+        },
+        "amount": {
+          "power": 1.5
+        },
+        "school": "physical",
+        "stagger": 6,
+        "feel": "small"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 6,
+        "duration": 0.3,
+        "direction": "aim",
+        "through": true
+      }
+    }
+  ],
+  "clips": []
+}

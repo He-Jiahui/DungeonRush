@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "boss.vharn.ring",
+  "windup": 0,
+  "recovery": 0,
+  "visual": {
+    "cast": "none",
+    "release": "none",
+    "impact": "none"
+  },
+  "source": null,
+  "events": [],
+  "clips": []
+}

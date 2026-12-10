@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "rog.vc.septic",
+  "windup": 0,
+  "recovery": 0.23333333333333334,
+  "motion": {
+    "clip": "shuangdao_martial",
+    "contact": 0.18363636363636363,
+    "windup": 0,
+    "recover": 14,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "withStacks",
+        "status": "st.rog.venom",
+        "effects": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.4
+            },
+            "stackPower": {
+              "perStack": 0.2,
+              "minimumPower": 0
+            }
+          },
+          {
+            "type": "spreadStatus",
+            "status": "st.rog.venom",
+            "range": 4,
+            "stacks": "captured"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "id": "snare.cask",
+  "windup": 0.31666666666666665,
+  "recovery": 0.31666666666666665,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 19,
+    "recover": 19,
+    "link": 10,
+    "dodge": 2,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "bow_draw",
+    "release": "trap_toss",
+    "impact": "fire",
+    "anim": "cast_fwd",
+    "color": 16751162
+  },
+  "source": {
+    "family": "linear",
+    "key": "meteor",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 4
+        },
+        "delay": 0.6,
+        "duration": 20,
+        "trap": true,
+        "visual": "snare_cask",
+        "onTick": [
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "target"
+            },
+            "primers": [
+              "mark"
+            ],
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.9
+                },
+                "school": "fire",
+                "stagger": 15,
+                "feel": "large"
+              }
+            ]
+          },
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.3
+            },
+            "school": "fire",
+            "stagger": 30,
+            "knockback": 1.5,
+            "feel": "large"
+          },
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.ignited"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

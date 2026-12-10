@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "id": "pal.toll3",
+  "windup": 0.2,
+  "recovery": 0.45,
+  "motion": {
+    "clip": "two_atk_xuli",
+    "contact": 0.20743775952585652,
+    "windup": 12,
+    "recover": 27,
+    "link": 18,
+    "dodge": 0,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "smite",
+    "impact": "holy",
+    "anim": "overhead",
+    "color": 15779674
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3.2,
+          "arcDeg": 120
+        },
+        "amount": {
+          "power": 0.25
+        },
+        "school": "holy",
+        "stagger": 22,
+        "knockback": 0.6,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "status",
+            "affects": "self",
+            "status": "st.pal.guard"
+          },
+          {
+            "type": "heal",
+            "affects": "self",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "casterMaxHpPct": 0.015
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.marked"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

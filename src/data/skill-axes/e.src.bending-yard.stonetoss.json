@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "e.src.bending-yard.stonetoss",
+  "windup": 1,
+  "recovery": 0.6,
+  "visual": {
+    "impact": "nature",
+    "color": 9425290,
+    "cast": "charge_glow",
+    "release": "none",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "lob": true,
+        "speed": 13,
+        "range": 15,
+        "radius": 0.3,
+        "visual": "bomb",
+        "onExpire": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 1.8
+            },
+            "amount": {
+              "power": 1.2
+            },
+            "school": "nature"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

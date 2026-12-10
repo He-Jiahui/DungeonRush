@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "rog.sh.tap3",
+  "windup": 0.1,
+  "recovery": 0.31666666666666665,
+  "motion": {
+    "clip": "shuangdao_l3",
+    "contact": 0.0670807453416149,
+    "windup": 6,
+    "recover": 19,
+    "link": 9,
+    "dodge": 4,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "custom",
+        "id": "rog.cosh"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.3
+        }
+      }
+    }
+  ],
+  "clips": []
+}

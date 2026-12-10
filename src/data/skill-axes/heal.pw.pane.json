@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "id": "heal.pw.pane",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "cleanse",
+        "count": 1,
+        "shape": {
+          "kind": "target"
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.heal.pane",
+        "shape": {
+          "kind": "target"
+        }
+      }
+    }
+  ],
+  "clips": []
+}

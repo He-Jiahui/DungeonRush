@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "boss.keystone.stonehenge-solstice.breaker",
+  "windup": 1.35,
+  "recovery": 0.55,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "slam",
+    "anim": "overhead"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 6.5,
+          "arcDeg": 90
+        },
+        "amount": {
+          "power": 3.1
+        },
+        "school": "holy",
+        "canCrit": false
+      }
+    }
+  ],
+  "clips": []
+}

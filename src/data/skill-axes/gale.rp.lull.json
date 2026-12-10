@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "gale.rp.lull",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "qiang_martial",
+    "contact": 0.1356521739130435,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 3,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "lightning",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots2",
+    "key": "glitch",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "circle",
+          "radius": 12,
+          "at": "self"
+        },
+        "amount": {
+          "power": 0.4
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.gale.lull",
+        "shape": {
+          "kind": "circle",
+          "radius": 12,
+          "at": "self"
+        }
+      }
+    }
+  ],
+  "clips": []
+}

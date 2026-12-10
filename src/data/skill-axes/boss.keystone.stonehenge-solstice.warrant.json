@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "boss.keystone.stonehenge-solstice.warrant",
+  "windup": 2.1,
+  "recovery": 0.55,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 1.8
+        },
+        "school": "holy",
+        "canCrit": false,
+        "unavoidable": "marked"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "line",
+          "length": 8,
+          "width": 2
+        },
+        "delay": 1.8,
+        "duration": 0,
+        "interval": 1,
+        "visual": "holy_ground",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.65
+            },
+            "school": "holy",
+            "canCrit": false
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

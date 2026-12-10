@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "rog.jab2",
+  "windup": 0.05,
+  "recovery": 0.21666666666666667,
+  "motion": {
+    "clip": "shuangdao_l2",
+    "contact": 0.12356687898089172,
+    "windup": 3,
+    "recover": 13,
+    "link": 6,
+    "dodge": 3,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "anim": "swing_l",
+    "color": 10216298
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 2.6,
+          "arcDeg": 100
+        },
+        "amount": {
+          "power": 0.18
+        },
+        "stagger": 5,
+        "feel": "small"
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "e.bowman.shot",
+  "windup": 0.6,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "none",
+    "impact": "spark",
+    "anim": "shoot"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 24,
+        "range": 19,
+        "radius": 0.3,
+        "visual": "arrow",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1
+            },
+            "school": "physical",
+            "feel": "small"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

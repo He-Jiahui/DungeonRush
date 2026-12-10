@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "id": "heal.glare",
+  "windup": 0.16666666666666666,
+  "recovery": 0.35,
+  "motion": {
+    "clip": "umbrella_martial",
+    "contact": 0.10409090909090908,
+    "windup": 10,
+    "recover": 21,
+    "link": 8,
+    "dodge": 6,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "charge_glow",
+    "release": "nova",
+    "impact": "fire",
+    "anim": "cast_fwd",
+    "color": 16761418
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "interrupt",
+        "shape": {
+          "kind": "cone",
+          "range": 8,
+          "arcDeg": 50
+        },
+        "lockout": 3
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 8,
+          "arcDeg": 50
+        },
+        "amount": {
+          "power": 0.7
+        },
+        "school": "holy",
+        "stagger": 20,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.ignited"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

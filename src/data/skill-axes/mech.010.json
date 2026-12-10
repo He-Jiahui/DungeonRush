@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "mech.010",
+  "windup": 1.4,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "weapon_glow",
+    "anim": "slam",
+    "release": "slam",
+    "impact": "burst",
+    "color": 13017207
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 7.5,
+          "at": "self"
+        },
+        "amount": {
+          "power": 3
+        },
+        "canCrit": false
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "id": "boss.keystone.huangquan_ferry.signature",
+  "windup": 2.5,
+  "recovery": 0.55,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.5
+        },
+        "delay": 0.8,
+        "duration": 0,
+        "interval": 1,
+        "visual": "frost_field",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.85
+            },
+            "school": "frost",
+            "canCrit": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "ring",
+          "inner": 3,
+          "outer": 7
+        },
+        "delay": 1.8,
+        "duration": 2,
+        "interval": 1,
+        "visual": "frost_field",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.95
+            },
+            "school": "frost",
+            "canCrit": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "line",
+          "length": 16,
+          "width": 3
+        },
+        "delay": 2.6,
+        "duration": 0,
+        "interval": 1,
+        "visual": "frost_field",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.85
+            },
+            "school": "frost",
+            "canCrit": false
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

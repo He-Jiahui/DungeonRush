@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "id": "mech.083",
+  "windup": 1.8,
+  "recovery": 0.5,
+  "channel": {
+    "duration": 3,
+    "interval": 1
+  },
+  "visual": {
+    "cast": "charge_glow",
+    "anim": "channel",
+    "release": "none",
+    "impact": "shadow",
+    "color": 12225224
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 30,
+          "at": "self"
+        },
+        "amount": {
+          "power": 0.5
+        },
+        "canCrit": false
+      }
+    },
+    {
+      "key": "pulse-2",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "circle",
+          "radius": 30,
+          "at": "self"
+        },
+        "status": "st.mech.fray"
+      }
+    }
+  ],
+  "clips": []
+}

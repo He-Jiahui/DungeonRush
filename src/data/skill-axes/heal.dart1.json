@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "heal.dart1",
+  "windup": 0.11666666666666667,
+  "recovery": 0.31666666666666665,
+  "motion": {
+    "clip": "umbrella_l1",
+    "contact": 0.11758793969849247,
+    "windup": 7,
+    "recover": 19,
+    "link": 8,
+    "dodge": 3,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "none",
+    "impact": "holy",
+    "anim": "cast_fwd",
+    "color": 16771496
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 32,
+        "range": 22,
+        "radius": 0.35,
+        "visual": "bolt",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.16
+            },
+            "school": "holy",
+            "stagger": 3,
+            "feel": "small"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

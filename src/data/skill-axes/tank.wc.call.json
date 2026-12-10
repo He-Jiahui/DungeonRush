@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "id": "tank.wc.call",
+  "windup": 0,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "two_atk_xuli",
+    "contact": 0.20743775952585652,
+    "windup": 0,
+    "recover": 17,
+    "link": 7,
+    "dodge": 0,
+    "buffer": 16
+  },
+  "visual": {
+    "release": "slam",
+    "impact": "spark",
+    "anim": "slam"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "taunt",
+        "duration": 4,
+        "shape": {
+          "kind": "target"
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "target"
+        },
+        "status": "st.marked"
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "target"
+        },
+        "status": "st.tank.called"
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "id": "hawk.ts.heel",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "kick",
+    "contact": 0.52,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "interrupt",
+        "shape": {
+          "kind": "target"
+        },
+        "lockout": 4
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.4
+        }
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.hawk.root",
+        "shape": {
+          "kind": "target"
+        },
+        "duration": 1.5
+      }
+    },
+    {
+      "key": "release-4",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "gauge",
+        "spec": "hawkreeve.talonstep",
+        "status": "st.hawk.open"
+      }
+    }
+  ],
+  "clips": []
+}

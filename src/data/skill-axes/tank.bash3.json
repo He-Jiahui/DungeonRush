@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "tank.bash3",
+  "windup": 0.2,
+  "recovery": 0.45,
+  "motion": {
+    "clip": "two_atk_xuli",
+    "contact": 0.20743775952585652,
+    "windup": 12,
+    "recover": 27,
+    "link": 10,
+    "dodge": 0,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "slam",
+    "impact": "burst",
+    "anim": "overhead",
+    "color": 10274047
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3.4,
+          "arcDeg": 120
+        },
+        "amount": {
+          "power": 0.24
+        },
+        "stagger": 24,
+        "knockback": 1.2,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.sundered"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

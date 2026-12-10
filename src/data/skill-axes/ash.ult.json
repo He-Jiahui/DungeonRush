@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "id": "ash.ult",
+  "windup": 0.35,
+  "recovery": 0.43333333333333335,
+  "motion": {
+    "clip": "shan_h1",
+    "contact": 0.19826589595375724,
+    "windup": 21,
+    "recover": 26,
+    "link": 11,
+    "dodge": 5,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "fiend_brand",
+    "release": "summon_rift",
+    "impact": "fire",
+    "anim": "cast_up",
+    "color": 14173242
+  },
+  "source": {
+    "family": "linear",
+    "key": "meteor",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "affects": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 0.5
+        },
+        "amount": {
+          "power": 0.8
+        },
+        "duration": 4
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 5
+        },
+        "delay": 0.6,
+        "duration": 6,
+        "interval": 0.6,
+        "visual": "fiend_colossus",
+        "bound": {
+          "fiend": "ruinmaw",
+          "hold": "post"
+        },
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.4
+            },
+            "school": "fire",
+            "stagger": 12,
+            "feel": "medium"
+          },
+          {
+            "type": "status",
+            "status": "st.ignited"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "id": "snare.fs.smoke",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "bow",
+    "contact": 0.45,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "toxic",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 6,
+          "at": "self"
+        },
+        "at": "aim",
+        "duration": 8,
+        "interval": 0.5,
+        "onTick": [
+          {
+            "type": "status",
+            "status": "st.marked",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

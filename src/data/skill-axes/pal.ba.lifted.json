@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "pal.ba.lifted",
+  "windup": 0,
+  "recovery": 0.25,
+  "channel": {
+    "duration": 3,
+    "interval": 0.2
+  },
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 0,
+    "recover": 15,
+    "link": 10,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 16770723
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "custom",
+        "id": "pal.ba.lift"
+      }
+    },
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "custom",
+        "id": "pal.ba.lift"
+      }
+    }
+  ],
+  "clips": []
+}

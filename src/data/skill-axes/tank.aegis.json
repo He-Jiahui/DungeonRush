@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "tank.aegis",
+  "windup": 0,
+  "recovery": 0.2,
+  "motion": {
+    "clip": "guard",
+    "contact": 0.3,
+    "windup": 0,
+    "recover": 12,
+    "link": 6,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "buff_aura",
+    "impact": "holy",
+    "anim": "cast_up",
+    "color": 10274047
+  },
+  "source": {
+    "family": "extended",
+    "key": "growth",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "affects": "self",
+        "status": "st.aegis_wall"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "shape": {
+          "kind": "circle",
+          "radius": 8
+        },
+        "amount": {
+          "casterMaxHpPct": 0.08
+        },
+        "duration": 6
+      }
+    }
+  ],
+  "clips": []
+}

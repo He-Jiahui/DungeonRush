@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "e.src.courtyard.steppingthrusts",
+  "windup": 1.1,
+  "recovery": 0.7,
+  "visual": {
+    "impact": "spark",
+    "color": 14733216,
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "anim": "swing_l"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 5,
+          "arcDeg": 50
+        },
+        "amount": {
+          "power": 1.6
+        },
+        "school": "physical"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "cone",
+          "range": 5,
+          "arcDeg": 50
+        },
+        "delay": 0.9,
+        "duration": 0,
+        "visual": "rune",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.2800000000000002
+            },
+            "school": "physical"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": "mask.rm.amber",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "guard",
+    "contact": 0.3,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "ext",
+    "key": "kraken",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "shape": {
+          "kind": "target"
+        },
+        "duration": 6,
+        "amount": {
+          "power": 0.8
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.mask.amber",
+        "shape": {
+          "kind": "target"
+        }
+      }
+    }
+  ],
+  "clips": []
+}

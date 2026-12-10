@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "id": "tank.slam",
+  "windup": 0.2,
+  "recovery": 0.36666666666666664,
+  "motion": {
+    "clip": "bash",
+    "contact": 0.48,
+    "windup": 12,
+    "recover": 22,
+    "link": 11,
+    "dodge": 0,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "thrust",
+    "impact": "burst",
+    "anim": "shield_bash",
+    "color": 6000598
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "interrupt",
+        "shape": {
+          "kind": "cone",
+          "range": 3.2,
+          "arcDeg": 80
+        },
+        "lockout": 3
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3.2,
+          "arcDeg": 80
+        },
+        "amount": {
+          "power": 0.55
+        },
+        "stagger": 40,
+        "knockback": 0.6,
+        "feel": "large",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.sundered"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

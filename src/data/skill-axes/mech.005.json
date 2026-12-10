@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "mech.005",
+  "windup": 2.5,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "beam",
+    "impact": "shadow",
+    "anim": "cast_fwd"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "unavoidable": "marked",
+        "feel": "large",
+        "amount": {
+          "power": 1.65,
+          "targetMissingHpPct": 0.12
+        },
+        "canCrit": false
+      }
+    }
+  ],
+  "clips": []
+}

@@ -533,6 +533,7 @@ export const HUD_ROLE_TAGS = [
 export type HudRoleTag = typeof HUD_ROLE_TAGS[number];
 
 export interface AbilityDef {
+  timedEffects?: import('../timeline/axis').BattleKey[];
   /** Weapon clip and simulated action windows for playable class skills. */
   motion?: import('./weaponAction').WeaponAction;
   pattern?: string;
@@ -1127,7 +1128,7 @@ export interface FieldCue {
   abilityId?:string;
 }
 /** Combat events carry the host clock at emission. Older recordings may omit it. */
-export type SimEvent = { castId?: number; simTick?: number; simTime?: number; pulseIndex?: number } & (
+export type SimEvent = { timelineKey?:string; castId?: number; simTick?: number; simTime?: number; pulseIndex?: number } & (
   | {type:'beatCue';pos:Vec2;note:number}
   | {type:'beatStart';id:string;roomId:string;stream:boolean}
   | {type:'beatResolve';id:string;grade:import('../run/beats/types').BeatGrade}

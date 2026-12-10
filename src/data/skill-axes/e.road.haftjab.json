@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": "e.road.haftjab",
+  "windup": 0.65,
+  "recovery": 0.65,
+  "visual": {
+    "release": "thrust",
+    "anim": "thrust"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3,
+          "arcDeg": 70
+        },
+        "amount": {
+          "power": 1.05
+        },
+        "school": "physical",
+        "canCrit": false
+      }
+    }
+  ],
+  "clips": []
+}

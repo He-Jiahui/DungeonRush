@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "e.weigher.theturningface",
+  "windup": 1.2,
+  "recovery": 0.65,
+  "visual": {
+    "release": "slam"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "ring",
+          "inner": 3,
+          "outer": 9
+        },
+        "amount": {
+          "power": 2.45
+        },
+        "school": "physical",
+        "canCrit": false
+      }
+    }
+  ],
+  "clips": []
+}

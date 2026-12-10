@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "id": "mask.rm.ult",
+  "windup": 0,
+  "recovery": 0.25,
+  "channel": {
+    "duration": 4,
+    "interval": 1
+  },
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots2",
+    "key": "sakura",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "revive",
+        "shape": {
+          "kind": "circle",
+          "radius": 20,
+          "at": "self"
+        },
+        "hpPct": 0.4
+      }
+    },
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "circle",
+          "radius": 20,
+          "at": "self"
+        },
+        "amount": {
+          "power": 0.7
+        }
+      }
+    },
+    {
+      "key": "pulse-2",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.mask.bloom",
+        "shape": {
+          "kind": "circle",
+          "radius": 20,
+          "at": "self"
+        }
+      }
+    }
+  ],
+  "clips": []
+}

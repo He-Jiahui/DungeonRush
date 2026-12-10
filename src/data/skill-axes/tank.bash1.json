@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "tank.bash1",
+  "windup": 0.11666666666666667,
+  "recovery": 0.3,
+  "motion": {
+    "clip": "TaBuZfromSWO",
+    "contact": 0.19708454810495632,
+    "windup": 7,
+    "recover": 18,
+    "link": 7,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "anim": "swing_r",
+    "color": 10274047
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3,
+          "arcDeg": 110
+        },
+        "amount": {
+          "power": 0.12
+        },
+        "stagger": 6,
+        "feel": "small"
+      }
+    }
+  ],
+  "clips": []
+}

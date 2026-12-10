@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "id": "rog.vc.ult",
+  "windup": 0,
+  "recovery": 0.23333333333333334,
+  "motion": {
+    "clip": "shuangdao_martial",
+    "contact": 0.18363636363636363,
+    "windup": 0,
+    "recover": 14,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "ext",
+    "key": "earth",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 8,
+          "at": "aim"
+        },
+        "amount": {
+          "power": 0.6
+        },
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.rog.venom",
+            "stacks": 5
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.rog.plague",
+        "affects": "self"
+      }
+    }
+  ],
+  "clips": []
+}

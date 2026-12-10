@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "e.src.sunken_bell_mine.designation",
+  "windup": 1.85,
+  "recovery": 0.5,
+  "visual": {
+    "impact": "spark",
+    "color": 10467266,
+    "cast": "charge_glow",
+    "release": "beam",
+    "anim": "cast_fwd"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 2.7
+        },
+        "school": "physical",
+        "unavoidable": "marked",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.src.sunken_bell_mine.exposed",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

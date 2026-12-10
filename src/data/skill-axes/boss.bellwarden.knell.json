@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "id": "boss.bellwarden.knell",
+  "windup": 3,
+  "recovery": 1.2,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "nova",
+    "impact": "storm",
+    "anim": "channel",
+    "color": 8384736
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "grantCover",
+        "status": "st.boss.bellwarden.sheltered"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 40
+        },
+        "amount": {
+          "power": 1.3
+        },
+        "school": "arcane",
+        "canCrit": false,
+        "feel": "large",
+        "unavoidable": "party",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.boss.bellwarden.deafened",
+            "duration": 4
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.boss.bellwarden.resonant",
+        "affects": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 1
+        }
+      }
+    }
+  ],
+  "clips": []
+}

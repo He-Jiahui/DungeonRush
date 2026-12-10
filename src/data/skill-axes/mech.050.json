@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "mech.050",
+  "windup": 1.6,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "charge_glow",
+    "anim": "cast_up",
+    "release": "heal_burst",
+    "impact": "heal",
+    "color": 9426361
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "targetMaxHpPct": 0.2
+        }
+      }
+    }
+  ],
+  "clips": []
+}

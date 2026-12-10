@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "id": "pal.sc.between",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 0,
+    "recover": 15,
+    "link": 10,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 16770723
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "custom",
+        "id": "pal.sc.intercede"
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "id": "e.src.yanluo_hall.hellchains",
+  "windup": 1.1,
+  "recovery": 0.8,
+  "visual": {
+    "impact": "fire",
+    "color": 12601914,
+    "cast": "ground_rune",
+    "release": "nova",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "displace",
+        "shape": {
+          "kind": "circle",
+          "radius": 7
+        },
+        "mode": "pull",
+        "distance": 3
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 3.2
+        },
+        "delay": 1.2,
+        "duration": 0,
+        "visual": "void_pool",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.6
+            },
+            "school": "fire"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

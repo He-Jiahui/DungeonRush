@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "id": "ash.kb.mortar",
+  "windup": 0.4,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 24,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "cinder_cast",
+    "impact": "spark",
+    "anim": "cast_fwd",
+    "color": 16742954
+  },
+  "source": {
+    "family": "shots2",
+    "key": "starfall",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 4.5,
+          "at": "self"
+        },
+        "at": "aim",
+        "duration": 0,
+        "interval": 1,
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.7
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.ignited",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ],
+        "delay": 1.2,
+        "visual": "fire_pool"
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "id": "tank.wc.breather",
+  "windup": 0,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "two_atk_xuli",
+    "contact": 0.20743775952585652,
+    "windup": 0,
+    "recover": 17,
+    "link": 7,
+    "dodge": 0,
+    "buffer": 16
+  },
+  "visual": {
+    "release": "slam",
+    "impact": "spark",
+    "anim": "slam"
+  },
+  "source": {
+    "family": "shots",
+    "key": "chrono",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "circle",
+          "radius": 10
+        },
+        "amount": {
+          "targetMaxHpPct": 0.06
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "circle",
+          "radius": 10
+        },
+        "status": "st.tank.breath"
+      }
+    }
+  ],
+  "clips": []
+}

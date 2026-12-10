@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "boss.vharn.burden",
+  "windup": 0.6,
+  "recovery": 0.6,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "roar",
+    "anim": "cast_up",
+    "color": 16752704
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "hazardPattern",
+        "pattern": {
+          "kind": "mark",
+          "hazard": "boss.vharn.burden.share",
+          "count": 1,
+          "status": "st.boss.stack"
+        }
+      }
+    }
+  ],
+  "clips": []
+}

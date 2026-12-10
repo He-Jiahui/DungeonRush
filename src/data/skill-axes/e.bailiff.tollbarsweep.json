@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "e.bailiff.tollbarsweep",
+  "windup": 1.2,
+  "recovery": 0.65,
+  "visual": {
+    "release": "slam"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 12,
+          "width": 3
+        },
+        "amount": {
+          "power": 2.45
+        },
+        "school": "physical",
+        "canCrit": false
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "direction": "aim",
+        "distance": 12,
+        "duration": 0.45,
+        "through": true
+      }
+    }
+  ],
+  "clips": []
+}

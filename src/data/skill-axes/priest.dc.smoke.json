@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "priest.dc.smoke",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "extended",
+    "key": "ink",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.priest.censersmoke",
+        "shape": {
+          "kind": "target"
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "gauge",
+        "spec": "priest.dirgecaller",
+        "status": "st.priest.verses"
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "hawk.lc.quiver",
+  "windup": 0,
+  "recovery": 0.25,
+  "channel": {
+    "duration": 1.5,
+    "interval": 0.3
+  },
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "wind",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 14,
+          "arcDeg": 80
+        },
+        "amount": {
+          "power": 0.45
+        }
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "e.spitter.glob",
+  "windup": 0.5,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "charge_glow",
+    "impact": "frost",
+    "anim": "shoot"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 17,
+        "range": 15,
+        "radius": 0.35,
+        "visual": "orb",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.9
+            },
+            "school": "frost",
+            "feel": "small"
+          },
+          {
+            "type": "status",
+            "status": "st.chilled",
+            "duration": 3,
+            "chance": 0.3
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

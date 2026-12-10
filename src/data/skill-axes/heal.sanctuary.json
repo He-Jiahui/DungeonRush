@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "id": "heal.sanctuary",
+  "windup": 0.4,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "raise",
+    "contact": 0.6,
+    "windup": 24,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "ground_rune",
+    "release": "heal_burst",
+    "impact": "heal",
+    "anim": "cast_up",
+    "color": 16771496
+  },
+  "source": {
+    "family": "ext",
+    "key": "aether",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 4.5
+        },
+        "duration": 6,
+        "interval": 1,
+        "visual": "holy_ground",
+        "onTick": [
+          {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.32
+            }
+          },
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.12
+            },
+            "school": "holy"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

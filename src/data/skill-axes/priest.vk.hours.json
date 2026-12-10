@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": "priest.vk.hours",
+  "windup": 0,
+  "recovery": 0.25,
+  "channel": {
+    "duration": 3,
+    "interval": 0.5
+  },
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots",
+    "key": "banshee",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.55
+        }
+      }
+    },
+    {
+      "key": "pulse-2",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "custom",
+        "id": "priest.extendTended"
+      }
+    }
+  ],
+  "clips": []
+}

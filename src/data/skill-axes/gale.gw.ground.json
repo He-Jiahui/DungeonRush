@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "id": "gale.gw.ground",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "qiang_martial",
+    "contact": 0.1356521739130435,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 3,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "lightning",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots2",
+    "key": "tempest",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 4,
+          "at": "self"
+        },
+        "amount": {
+          "power": 0.9
+        },
+        "onHit": [
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "target"
+            },
+            "primers": [
+              "shock"
+            ],
+            "refund": 10,
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

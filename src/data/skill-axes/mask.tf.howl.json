@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "id": "mask.tf.howl",
+  "windup": 0,
+  "recovery": 0.23333333333333334,
+  "motion": {
+    "clip": "shoujia_martial",
+    "contact": 0.10409090909090908,
+    "windup": 0,
+    "recover": 14,
+    "link": 4,
+    "dodge": 4,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "fire",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "interrupt",
+        "shape": {
+          "kind": "cone",
+          "range": 8,
+          "arcDeg": 110
+        },
+        "lockout": 3
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 8,
+          "arcDeg": 110
+        },
+        "amount": {
+          "power": 0.3
+        },
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.mask.howl",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

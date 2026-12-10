@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "priest.prayer",
+  "windup": 0.8,
+  "recovery": 0.2,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 48,
+    "recover": 12,
+    "link": 6,
+    "dodge": 1,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "prayer",
+    "release": "heal_burst",
+    "impact": "heal",
+    "anim": "channel",
+    "color": 16773312
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 2.8
+        },
+        "feel": "medium"
+      }
+    }
+  ],
+  "clips": []
+}

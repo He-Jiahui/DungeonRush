@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "e.src.ritual-circle.circleoflashes",
+  "windup": 1,
+  "recovery": 0.8,
+  "visual": {
+    "impact": "spark",
+    "color": 16765562,
+    "cast": "weapon_glow",
+    "release": "spin",
+    "anim": "spin"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "follow": "caster",
+        "shape": {
+          "kind": "circle",
+          "radius": 3.4
+        },
+        "delay": 0.3,
+        "duration": 2.4,
+        "interval": 0.6,
+        "visual": "rune",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.5
+            },
+            "school": "physical"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

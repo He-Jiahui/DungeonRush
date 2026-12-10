@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "id": "boss.keystone.yanluo_hall.warrant",
+  "windup": 2.1,
+  "recovery": 0.55,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 1.8
+        },
+        "school": "shadow",
+        "canCrit": false,
+        "unavoidable": "marked"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 3
+        },
+        "delay": 1.8,
+        "duration": 0,
+        "interval": 1,
+        "visual": "void_pool",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.65
+            },
+            "school": "shadow",
+            "canCrit": false
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "ash.slip",
+  "windup": 0,
+  "recovery": 0.15,
+  "motion": {
+    "clip": "dashF",
+    "contact": 0,
+    "windup": 0,
+    "recover": 9,
+    "link": 5,
+    "dodge": 1,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "blink",
+    "anim": "cast_up",
+    "color": 6969958
+  },
+  "source": {
+    "family": "hand",
+    "key": "voidslash",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 7,
+        "duration": 0.06,
+        "direction": "move",
+        "iframes": true,
+        "through": true
+      }
+    }
+  ],
+  "clips": []
+}

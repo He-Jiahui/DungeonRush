@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "id": "rog.ult",
+  "windup": 0.23333333333333334,
+  "recovery": 0.35,
+  "channel": {
+    "duration": 1.8,
+    "interval": 0.2
+  },
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 14,
+    "recover": 21,
+    "link": 11,
+    "dodge": 3,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "spin",
+    "impact": "spark",
+    "anim": "channel",
+    "color": 10216298
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "detonate",
+        "shape": {
+          "kind": "cone",
+          "range": 3.5,
+          "arcDeg": 120
+        },
+        "bonus": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1
+            },
+            "stagger": 25,
+            "feel": "large"
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "resource",
+        "amount": 100
+      }
+    },
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3.5,
+          "arcDeg": 120
+        },
+        "amount": {
+          "power": 0.36
+        },
+        "stagger": 6,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.rog.venom"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

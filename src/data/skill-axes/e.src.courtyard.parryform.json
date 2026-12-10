@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "e.src.courtyard.parryform",
+  "windup": 0.4,
+  "recovery": 0.3,
+  "visual": {
+    "impact": "spark",
+    "color": 14733216,
+    "cast": "weapon_glow",
+    "release": "buff_aura",
+    "anim": "shield_bash"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.src.courtyard.parry",
+        "affects": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 1
+        }
+      }
+    }
+  ],
+  "clips": []
+}

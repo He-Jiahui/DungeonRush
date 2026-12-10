@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "id": "pal.sc.mend3",
+  "windup": 0.13333333333333333,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "jian_l3",
+    "contact": 0.3881118881118882,
+    "windup": 8,
+    "recover": 17,
+    "link": 11,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 16770723
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "amount": {
+          "power": 0.24
+        },
+        "shape": {
+          "kind": "target"
+        },
+        "onHit": [
+          {
+            "type": "selectParty",
+            "select": {
+              "kind": "lowestHealth",
+              "range": 10
+            },
+            "effects": [
+              {
+                "type": "heal",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.45
+                },
+                "basePowerOnly": true,
+                "canCrit": false
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

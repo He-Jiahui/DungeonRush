@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": "e.chanter.veil",
+  "windup": 1.4,
+  "recovery": 0.4,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "buff_aura",
+    "impact": "frost",
+    "anim": "cast_up",
+    "color": 7333631
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "targetMaxHpPct": 0.25
+        },
+        "duration": 8
+      }
+    }
+  ],
+  "clips": []
+}

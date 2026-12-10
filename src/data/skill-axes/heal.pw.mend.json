@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "heal.pw.mend",
+  "windup": 0.5,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 30,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 1.5
+        },
+        "basePowerOnly": true,
+        "canCrit": false,
+        "excessShield": {
+          "capPower": 0.8,
+          "duration": 6
+        }
+      }
+    }
+  ],
+  "clips": []
+}

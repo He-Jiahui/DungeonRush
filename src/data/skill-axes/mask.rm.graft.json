@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "mask.rm.graft",
+  "windup": 0.5,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 30,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "ext",
+    "key": "kraken",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 1.7
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "withStacks",
+        "status": "st.mask.bloom",
+        "minimum": 1,
+        "consume": "before",
+        "effects": [
+          {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.6
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

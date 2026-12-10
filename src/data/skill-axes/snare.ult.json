@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "id": "snare.ult",
+  "windup": 0.35,
+  "recovery": 0.43333333333333335,
+  "motion": {
+    "clip": "bow",
+    "contact": 0.45,
+    "windup": 21,
+    "recover": 26,
+    "link": 13,
+    "dodge": 3,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "bow_draw",
+    "release": "arrow_loose",
+    "impact": "spark",
+    "anim": "cast_up",
+    "color": 14221194
+  },
+  "source": {
+    "family": "ext",
+    "key": "earth",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 5.5
+        },
+        "delay": 0.4,
+        "duration": 3,
+        "interval": 0.25,
+        "visual": "arrow_rain",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.21
+            },
+            "school": "physical",
+            "stagger": 4,
+            "feel": "small"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

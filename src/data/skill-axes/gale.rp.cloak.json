@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": "gale.rp.cloak",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "guard",
+    "contact": 0.3,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "lightning",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "extended",
+    "key": "cascade",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "shape": {
+          "kind": "target"
+        },
+        "duration": 8,
+        "amount": {
+          "power": 1.5
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "cleanse",
+        "count": 2,
+        "shape": {
+          "kind": "target"
+        }
+      }
+    }
+  ],
+  "clips": []
+}

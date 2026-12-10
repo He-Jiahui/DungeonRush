@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "e.thrall.cleave",
+  "windup": 0.9,
+  "recovery": 0.8,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "slam",
+    "impact": "fire",
+    "anim": "overhead",
+    "color": 16742954
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "plane": "ground",
+          "kind": "line",
+          "length": 4.4,
+          "width": 1.6
+        },
+        "amount": {
+          "power": 2.1
+        },
+        "school": "fire",
+        "stagger": 14,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.ignited",
+            "duration": 4,
+            "chance": 1
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

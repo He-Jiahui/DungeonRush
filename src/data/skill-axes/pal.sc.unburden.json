@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "id": "pal.sc.unburden",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "guard",
+    "contact": 0.3,
+    "windup": 0,
+    "recover": 15,
+    "link": 10,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 16770723
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "cleanse",
+        "shape": {
+          "kind": "target"
+        },
+        "count": 2
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "amount": {
+          "power": 0.6
+        },
+        "shape": {
+          "kind": "target"
+        }
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.6
+        },
+        "duration": 5
+      }
+    }
+  ],
+  "clips": []
+}

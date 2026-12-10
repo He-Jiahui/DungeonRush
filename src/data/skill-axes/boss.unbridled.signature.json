@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": "boss.unbridled.signature",
+  "windup": 2.6,
+  "recovery": 0.65,
+  "visual": {
+    "release": "slam"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 40
+        },
+        "amount": {
+          "power": 1.35
+        },
+        "school": "physical",
+        "canCrit": false,
+        "feel": "large",
+        "unavoidable": "party"
+      }
+    }
+  ],
+  "clips": []
+}

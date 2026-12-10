@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "id": "hawk.ts.throw",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 1.1
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "detonate",
+        "shape": {
+          "kind": "target"
+        },
+        "refund": 0,
+        "bonus": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.9
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 5,
+        "direction": "back",
+        "through": true,
+        "iframes": false,
+        "duration": 0.18
+      }
+    },
+    {
+      "key": "release-4",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "gauge",
+        "spec": "hawkreeve.talonstep",
+        "status": "st.hawk.close"
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "e.src.rune-court.staticcircle",
+  "windup": 1,
+  "recovery": 0.6,
+  "visual": {
+    "impact": "burst",
+    "color": 11570431,
+    "cast": "ground_rune",
+    "release": "none",
+    "anim": "cast_fwd"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.2
+        },
+        "delay": 0.9,
+        "duration": 4,
+        "interval": 0.75,
+        "visual": "rune",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.3
+            },
+            "school": "arcane"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

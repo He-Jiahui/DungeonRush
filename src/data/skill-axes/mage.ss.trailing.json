@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "mage.ss.trailing",
+  "windup": 0.5,
+  "recovery": 0.3,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 30,
+    "recover": 18,
+    "link": 5,
+    "dodge": 3,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "bolt_cast",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "linear",
+    "key": "beam",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 26,
+          "width": 1.4
+        },
+        "amount": {
+          "power": 1.1
+        },
+        "onHit": [
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "target"
+            },
+            "refund": 0,
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.8
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "snare.fs.breath",
+  "windup": 1,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "bow",
+    "contact": 0.45,
+    "windup": 60,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "custom",
+        "id": "snare.breath"
+      }
+    }
+  ],
+  "clips": []
+}

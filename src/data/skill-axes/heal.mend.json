@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "id": "heal.mend",
+  "windup": 0.6,
+  "recovery": 0.2,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 36,
+    "recover": 12,
+    "link": 6,
+    "dodge": 1,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "charge_glow",
+    "release": "heal_burst",
+    "impact": "heal",
+    "anim": "cast_fwd",
+    "color": 16771496
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 1.8
+        },
+        "feel": "small"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "target"
+        },
+        "affects": "allies",
+        "status": "st.afterglow"
+      }
+    }
+  ],
+  "clips": []
+}

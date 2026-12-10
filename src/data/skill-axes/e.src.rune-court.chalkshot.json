@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "e.src.rune-court.chalkshot",
+  "windup": 0.5,
+  "recovery": 0.5,
+  "visual": {
+    "impact": "burst",
+    "color": 11570431,
+    "cast": "charge_glow",
+    "release": "none",
+    "anim": "shoot"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 20,
+        "range": 16,
+        "radius": 0.35,
+        "visual": "shard",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1
+            },
+            "school": "arcane"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

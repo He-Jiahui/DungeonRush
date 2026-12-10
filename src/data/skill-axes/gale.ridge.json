@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "id": "gale.ridge",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "qiang_martial",
+    "contact": 0.1356521739130435,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 3,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "lightning",
+    "impact": "storm",
+    "anim": "cast_up",
+    "color": 10481919
+  },
+  "source": {
+    "family": "avatar",
+    "key": "water",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 3.5
+        },
+        "amount": {
+          "power": 0.6
+        },
+        "school": "storm",
+        "stagger": 15,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.shocked"
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "affects": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 0.5
+        },
+        "amount": {
+          "power": 0.4
+        },
+        "duration": 3
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 8,
+        "duration": 0.2,
+        "direction": "back",
+        "through": true
+      }
+    }
+  ],
+  "clips": []
+}

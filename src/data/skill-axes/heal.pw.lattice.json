@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "id": "heal.pw.lattice",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "umbrella_martial",
+    "contact": 0.10409090909090908,
+    "windup": 0,
+    "recover": 15,
+    "link": 6,
+    "dodge": 4,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "ext",
+    "key": "aether",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "shape": {
+          "kind": "circle",
+          "radius": 12,
+          "at": "self"
+        },
+        "duration": 8,
+        "amount": {
+          "power": 0.9
+        }
+      }
+    }
+  ],
+  "clips": []
+}

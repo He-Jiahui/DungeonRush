@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "id": "mage.ss.annul",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "bolt_cast",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "frost",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "cleanse",
+        "shape": {
+          "kind": "target"
+        },
+        "kind": "buff",
+        "count": 1
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.4
+        }
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.mage.annul",
+        "shape": {
+          "kind": "target"
+        }
+      }
+    }
+  ],
+  "clips": []
+}

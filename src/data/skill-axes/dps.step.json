@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "id": "dps.step",
+  "windup": 0,
+  "recovery": 0.18333333333333332,
+  "motion": {
+    "clip": "shuangdao_martial",
+    "contact": 0.18363636363636363,
+    "windup": 0,
+    "recover": 11,
+    "link": 4,
+    "dodge": 2,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "blink",
+    "impact": "storm",
+    "anim": "thrust",
+    "color": 10456319
+  },
+  "source": {
+    "family": "avatar",
+    "key": "water",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 8,
+          "width": 2.4
+        },
+        "amount": {
+          "power": 0.8
+        },
+        "school": "storm",
+        "stagger": 10,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.shocked"
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 8,
+        "duration": 0.2,
+        "direction": "aim",
+        "iframes": true,
+        "through": true
+      }
+    }
+  ],
+  "clips": []
+}

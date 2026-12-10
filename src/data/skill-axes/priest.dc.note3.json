@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "priest.dc.note3",
+  "windup": 0.13333333333333333,
+  "recovery": 0.3333333333333333,
+  "motion": {
+    "clip": "shan_l3",
+    "contact": 0.15586206896551724,
+    "windup": 8,
+    "recover": 20,
+    "link": 9,
+    "dodge": 4,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.42
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "custom",
+        "id": "priest.extend"
+      }
+    }
+  ],
+  "clips": []
+}

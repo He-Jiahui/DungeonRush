@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "e.husk.rake",
+  "windup": 0.45,
+  "recovery": 0.55,
+  "visual": {
+    "release": "slash_arc",
+    "impact": "frost",
+    "anim": "swing_r"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 2.7,
+          "arcDeg": 100
+        },
+        "amount": {
+          "power": 1
+        },
+        "school": "frost",
+        "stagger": 6,
+        "feel": "small",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.chilled",
+            "duration": 3,
+            "chance": 0.35
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "e.spitter.spray",
+  "windup": 0.9,
+  "recovery": 0.7,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "beam",
+    "impact": "frost",
+    "anim": "cast_fwd",
+    "color": 7333631
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 9,
+          "arcDeg": 40
+        },
+        "amount": {
+          "power": 2.2
+        },
+        "school": "frost",
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.chilled",
+            "duration": 4,
+            "chance": 1
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

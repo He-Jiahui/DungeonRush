@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "id": "hawk.sl.circle",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "drone",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 6,
+          "at": "self"
+        },
+        "at": "aim",
+        "duration": 6,
+        "interval": 0.5,
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.14
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.marked",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ],
+        "visual": "hawk_circle"
+      }
+    }
+  ],
+  "clips": []
+}

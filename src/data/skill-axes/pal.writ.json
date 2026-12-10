@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "id": "pal.writ",
+  "windup": 0.18333333333333332,
+  "recovery": 0.26666666666666666,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 11,
+    "recover": 16,
+    "link": 11,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "hammer_throw",
+    "impact": "holy",
+    "anim": "shoot",
+    "color": 16773808
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 30,
+        "range": 18,
+        "radius": 0.5,
+        "homing": 6,
+        "visual": "hammer",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.4
+            },
+            "school": "holy",
+            "threatMult": 5,
+            "stagger": 15,
+            "feel": "medium"
+          },
+          {
+            "type": "taunt",
+            "shape": {
+              "kind": "target"
+            },
+            "duration": 4
+          },
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "target"
+            },
+            "refund": 8,
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.6
+                },
+                "school": "holy",
+                "stagger": 25,
+                "feel": "large"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

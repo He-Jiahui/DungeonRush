@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "id": "heal.ult",
+  "windup": 0.8,
+  "recovery": 0.43333333333333335,
+  "motion": {
+    "clip": "raise",
+    "contact": 0.6,
+    "windup": 48,
+    "recover": 26,
+    "link": 13,
+    "dodge": 3,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "ground_rune",
+    "release": "nova",
+    "impact": "heal",
+    "anim": "cast_up",
+    "color": 16774872
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "revive",
+        "shape": {
+          "kind": "circle",
+          "radius": 20
+        },
+        "hpPct": 0.5
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "circle",
+          "radius": 20
+        },
+        "amount": {
+          "power": 2.5
+        },
+        "feel": "large"
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "circle",
+          "radius": 20
+        },
+        "affects": "allies",
+        "status": "st.dawnlit"
+      }
+    }
+  ],
+  "clips": []
+}

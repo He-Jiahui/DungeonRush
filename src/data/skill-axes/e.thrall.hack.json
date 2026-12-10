@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "e.thrall.hack",
+  "windup": 0.45,
+  "recovery": 0.55,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "impact": "spark",
+    "anim": "swing_r"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 2.7,
+          "arcDeg": 100
+        },
+        "amount": {
+          "power": 1
+        },
+        "school": "physical",
+        "stagger": 6,
+        "feel": "small"
+      }
+    }
+  ],
+  "clips": []
+}

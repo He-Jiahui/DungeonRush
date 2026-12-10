@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "id": "ash.fl.sic",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "cinder_cast",
+    "impact": "spark",
+    "anim": "cast_fwd",
+    "color": 16742954
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.6
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.ash.grip",
+        "shape": {
+          "kind": "target"
+        }
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.ash.prey",
+        "shape": {
+          "kind": "target"
+        }
+      }
+    },
+    {
+      "key": "release-4",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "followers",
+        "order": "attack",
+        "ifEmpty": {
+          "type": "zone",
+          "at": "self",
+          "shape": {
+            "kind": "circle",
+            "radius": 2
+          },
+          "duration": 8,
+          "interval": 1,
+          "followSpeed": 14,
+          "visual": "fiend_emberling",
+          "bound": {
+            "fiend": "emberling",
+            "hold": "heel",
+            "cap": 1
+          },
+          "onTick": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.07
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "boss.keystone.lanterntown.ground",
+  "windup": 1.5,
+  "recovery": 0.55,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "partyZones",
+        "scatter": 0,
+        "zone": {
+          "type": "zone",
+          "at": "aim",
+          "shape": {
+            "kind": "line",
+            "length": 6,
+            "width": 2.2
+          },
+          "delay": 1.5,
+          "duration": 3,
+          "interval": 1,
+          "visual": "fire_pool",
+          "onTick": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.72
+              },
+              "school": "fire",
+              "canCrit": false
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "clips": []
+}

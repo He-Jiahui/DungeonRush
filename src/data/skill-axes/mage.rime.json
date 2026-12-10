@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "id": "mage.rime",
+  "windup": 0.2833333333333333,
+  "recovery": 0.31666666666666665,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 17,
+    "recover": 19,
+    "link": 6,
+    "dodge": 3,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "rune_circle",
+    "release": "frost_nova",
+    "impact": "frost",
+    "anim": "cast_up",
+    "color": 12577535
+  },
+  "source": {
+    "family": "shots",
+    "key": "cryo",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 4,
+          "at": "aim"
+        },
+        "amount": {
+          "power": 0.7
+        },
+        "school": "frost",
+        "stagger": 15,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.chilled"
+          },
+          {
+            "type": "status",
+            "status": "st.mage.rimebound"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

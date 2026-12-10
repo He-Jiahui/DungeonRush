@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "id": "gale.nail",
+  "windup": 0.6,
+  "recovery": 0.3333333333333333,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 36,
+    "recover": 20,
+    "link": 10,
+    "dodge": 2,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "storm_carve",
+    "release": "lightning",
+    "impact": "storm",
+    "anim": "cast_up",
+    "color": 13170431
+  },
+  "source": {
+    "family": "ext",
+    "key": "electrical",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.5
+        },
+        "delay": 0.2,
+        "duration": 0,
+        "visual": "sky_strike",
+        "onTick": [
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "target"
+            },
+            "refund": 15,
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.2
+                },
+                "school": "storm",
+                "stagger": 30,
+                "feel": "large"
+              }
+            ]
+          },
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.6
+            },
+            "school": "storm",
+            "stagger": 35,
+            "feel": "large"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

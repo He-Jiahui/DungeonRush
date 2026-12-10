@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "ash.sb.flick2",
+  "windup": 0.15,
+  "recovery": 0.35,
+  "motion": {
+    "clip": "shan_l2",
+    "contact": 0.19799999999999998,
+    "windup": 9,
+    "recover": 21,
+    "link": 9,
+    "dodge": 4,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "cinder_cast",
+    "impact": "spark",
+    "anim": "cast_fwd",
+    "color": 16742954
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.2
+        },
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.ash.smoulder",
+            "stacks": 1
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

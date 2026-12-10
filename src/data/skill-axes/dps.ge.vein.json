@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "dps.ge.vein",
+  "windup": 0,
+  "recovery": 0.23333333333333334,
+  "motion": {
+    "clip": "shuangdao_martial",
+    "contact": 0.18363636363636363,
+    "windup": 0,
+    "recover": 14,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "extended",
+    "key": "cascade",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.5
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.dps.openvein",
+        "shape": {
+          "kind": "target"
+        }
+      }
+    }
+  ],
+  "clips": []
+}

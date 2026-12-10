@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "id": "hawk.ts.ult",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 16,
+        "direction": "toTarget",
+        "through": true,
+        "iframes": false,
+        "duration": 0.18,
+        "onArrive": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 2
+            }
+          },
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 4,
+              "at": "target"
+            },
+            "amount": {
+              "power": 1.5
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.hawk.stun",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "affects": "self",
+        "status": "st.hawk.open",
+        "duration": 8
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "affects": "self",
+        "status": "st.hawk.close",
+        "duration": 8
+      }
+    }
+  ],
+  "clips": []
+}

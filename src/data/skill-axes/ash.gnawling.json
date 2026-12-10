@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "id": "ash.gnawling",
+  "windup": 0.2833333333333333,
+  "recovery": 0.31666666666666665,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 17,
+    "recover": 19,
+    "link": 6,
+    "dodge": 3,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "fiend_brand",
+    "release": "summon_rift",
+    "impact": "fire",
+    "anim": "cast_fwd",
+    "color": 14173242
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.25
+        },
+        "school": "fire",
+        "stagger": 8,
+        "feel": "medium"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "target",
+        "follow": "target",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.5
+        },
+        "duration": 8,
+        "interval": 1,
+        "visual": "fiend_latch",
+        "bound": {
+          "fiend": "gnawling",
+          "hold": "latch"
+        },
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.12
+            },
+            "school": "fire",
+            "stagger": 4,
+            "feel": "small"
+          },
+          {
+            "type": "status",
+            "status": "st.ignited"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "id": "e.templar.arc",
+  "windup": 1.2,
+  "recovery": 1,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "impact": "holy",
+    "anim": "swing_l",
+    "color": 14542847
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 6,
+          "arcDeg": 150
+        },
+        "amount": {
+          "power": 3.1
+        },
+        "school": "holy",
+        "knockback": 3,
+        "stagger": 22,
+        "feel": "large"
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "mech.101",
+  "windup": 1.2,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "weapon_glow",
+    "anim": "swing_l",
+    "release": "slash_arc",
+    "impact": "spark",
+    "color": 13285280
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 6,
+          "arcDeg": 180
+        },
+        "amount": {
+          "power": 2
+        },
+        "canCrit": false
+      }
+    }
+  ],
+  "clips": []
+}

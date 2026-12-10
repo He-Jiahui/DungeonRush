@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "id": "priest.vo.cense",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.4
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.priest.cense",
+        "shape": {
+          "kind": "target"
+        }
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.marked",
+        "shape": {
+          "kind": "target"
+        }
+      }
+    },
+    {
+      "key": "release-4",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "gauge",
+        "spec": "priest.dirgecaller",
+        "status": "st.priest.verses"
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "id": "mech.mark-aftershock",
+  "windup": 0,
+  "recovery": 0,
+  "visual": {},
+  "source": null,
+  "events": [],
+  "clips": []
+}

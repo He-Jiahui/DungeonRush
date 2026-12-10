@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "mech.036",
+  "windup": 0.6,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "weapon_glow",
+    "anim": "shield_bash",
+    "release": "brace",
+    "impact": "none",
+    "color": 15515521
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "target"
+        },
+        "status": "st.mech.facing",
+        "affects": "self"
+      }
+    }
+  ],
+  "clips": []
+}

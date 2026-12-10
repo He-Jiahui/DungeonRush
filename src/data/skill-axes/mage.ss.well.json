@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "id": "mage.ss.well",
+  "windup": 0.4,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 24,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "bolt_cast",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots2",
+    "key": "horizon",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "displace",
+        "shape": {
+          "kind": "circle",
+          "radius": 5,
+          "at": "aim"
+        },
+        "distance": 3,
+        "mode": "pull"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 5,
+          "at": "self"
+        },
+        "at": "aim",
+        "duration": 4,
+        "interval": 0.5,
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.12
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.mage.gravity",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

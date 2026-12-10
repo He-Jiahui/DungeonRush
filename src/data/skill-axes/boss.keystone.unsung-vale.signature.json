@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "id": "boss.keystone.unsung-vale.signature",
+  "windup": 2.5,
+  "recovery": 0.55,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "ring",
+          "inner": 2,
+          "outer": 6
+        },
+        "delay": 0.9,
+        "duration": 0,
+        "interval": 1,
+        "visual": "storm",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.85
+            },
+            "school": "storm",
+            "canCrit": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "cone",
+          "range": 12,
+          "arcDeg": 85
+        },
+        "delay": 1.6,
+        "duration": 0,
+        "interval": 1,
+        "visual": "storm",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.85
+            },
+            "school": "storm",
+            "canCrit": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.3
+        },
+        "delay": 2.4,
+        "duration": 0,
+        "interval": 1,
+        "visual": "storm",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.85
+            },
+            "school": "storm",
+            "canCrit": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-4",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "cone",
+          "range": 12,
+          "arcDeg": 85
+        },
+        "delay": 3.1,
+        "duration": 0,
+        "interval": 1,
+        "visual": "storm",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.85
+            },
+            "school": "storm",
+            "canCrit": false
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

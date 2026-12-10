@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "mech.049",
+  "windup": 1.8,
+  "recovery": 0.5,
+  "channel": {
+    "duration": 6,
+    "interval": 0.5
+  },
+  "visual": {
+    "cast": "charge_glow",
+    "anim": "channel",
+    "release": "rallyCall",
+    "impact": "none",
+    "color": 13998695
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "circle",
+          "radius": 10,
+          "at": "self"
+        },
+        "status": "st.mech.cadence",
+        "affects": "allies"
+      }
+    }
+  ],
+  "clips": []
+}

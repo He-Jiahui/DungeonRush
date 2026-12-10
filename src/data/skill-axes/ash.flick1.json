@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "id": "ash.flick1",
+  "windup": 0.2,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "shan_l1",
+    "contact": 0.2885057471264368,
+    "windup": 12,
+    "recover": 17,
+    "link": 6,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "fiend_brand",
+    "release": "cinder_cast",
+    "impact": "fire",
+    "anim": "cast_fwd",
+    "color": 16742954
+  },
+  "source": {
+    "family": "avatar",
+    "key": "fire",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 34,
+        "range": 24,
+        "radius": 0.35,
+        "visual": "ember_flick",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.25
+            },
+            "school": "fire",
+            "stagger": 3,
+            "feel": "small"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

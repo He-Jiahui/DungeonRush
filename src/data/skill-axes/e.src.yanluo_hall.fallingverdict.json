@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "e.src.yanluo_hall.fallingverdict",
+  "windup": 1.2,
+  "recovery": 0.8,
+  "visual": {
+    "impact": "shadow",
+    "color": 12601914,
+    "cast": "weapon_glow",
+    "release": "slam",
+    "anim": "overhead"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 8,
+          "width": 2.2
+        },
+        "amount": {
+          "power": 2.2
+        },
+        "school": "shadow",
+        "stagger": 25
+      }
+    }
+  ],
+  "clips": []
+}

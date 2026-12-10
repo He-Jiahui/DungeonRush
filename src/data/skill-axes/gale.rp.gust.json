@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "id": "gale.rp.gust",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "qiang_martial",
+    "contact": 0.1356521739130435,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 3,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "lightning",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "water",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "interrupt",
+        "shape": {
+          "kind": "cone",
+          "range": 8,
+          "arcDeg": 80
+        },
+        "lockout": 3
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 8,
+          "arcDeg": 80
+        },
+        "amount": {
+          "power": 0.5
+        }
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "displace",
+        "mode": "push",
+        "distance": 3,
+        "shape": {
+          "kind": "cone",
+          "range": 8,
+          "arcDeg": 80
+        }
+      }
+    }
+  ],
+  "clips": []
+}

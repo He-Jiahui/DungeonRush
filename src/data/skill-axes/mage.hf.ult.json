@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "id": "mage.hf.ult",
+  "windup": 0.5,
+  "recovery": 0.25,
+  "channel": {
+    "duration": 4,
+    "interval": 0.5
+  },
+  "motion": {
+    "clip": "raise",
+    "contact": 0.6,
+    "windup": 30,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "bolt_cast",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots",
+    "key": "cryo",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 8,
+          "at": "aim"
+        },
+        "amount": {
+          "power": 0.35
+        },
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.chilled",
+            "shape": {
+              "kind": "target"
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.mage.whiteout",
+            "shape": {
+              "kind": "target"
+            }
+          },
+          {
+            "type": "custom",
+            "id": "mage.whiteout"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

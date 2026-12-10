@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "boss.abbot.add.chorister.bolt",
+  "windup": 1,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "none",
+    "impact": "shadow",
+    "anim": "shoot",
+    "color": 8380624
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 14,
+        "range": 16,
+        "radius": 0.4,
+        "visual": "orb",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.4
+            },
+            "school": "shadow",
+            "canCrit": false
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

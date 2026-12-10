@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "boss.eclipsed.procession",
+  "windup": 1,
+  "recovery": 0.8,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "roar",
+    "anim": "cast_up",
+    "color": 10483199
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "hazardPattern",
+        "pattern": {
+          "kind": "marchingBands",
+          "hazard": "boss.eclipsed.procession.band",
+          "interval": 0.7
+        }
+      }
+    }
+  ],
+  "clips": []
+}

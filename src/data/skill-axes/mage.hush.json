@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "id": "mage.hush",
+  "windup": 0,
+  "recovery": 0.2,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 0,
+    "recover": 12,
+    "link": 4,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "beam",
+    "impact": "storm",
+    "anim": "cast_fwd",
+    "color": 11057407
+  },
+  "source": {
+    "family": "avatar",
+    "key": "water",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "interrupt",
+        "shape": {
+          "kind": "line",
+          "length": 24,
+          "width": 1.6
+        },
+        "lockout": 4
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 24,
+          "width": 1.6
+        },
+        "maxTargets": 1,
+        "amount": {
+          "power": 0.45
+        },
+        "school": "storm",
+        "stagger": 20,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.shocked"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

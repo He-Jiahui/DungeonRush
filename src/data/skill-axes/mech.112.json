@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "mech.112",
+  "windup": 1.2,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "none",
+    "impact": "frost",
+    "color": 9555183
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "partyZones",
+        "scatter": 2,
+        "zone": {
+          "type": "zone",
+          "at": "aim",
+          "shape": {
+            "kind": "circle",
+            "radius": 1.6,
+            "at": "self"
+          },
+          "delay": 1.1,
+          "duration": 0,
+          "visual": "frost_field",
+          "fieldCue": "hail",
+          "onTick": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 1.5
+              },
+              "canCrit": false
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "e.src.night-watch.designation",
+  "windup": 1.85,
+  "recovery": 0.5,
+  "visual": {
+    "impact": "shadow",
+    "color": 12043519,
+    "cast": "charge_glow",
+    "release": "beam",
+    "anim": "cast_fwd"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 2.7
+        },
+        "school": "shadow",
+        "unavoidable": "marked",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.src.night-watch.exposed",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

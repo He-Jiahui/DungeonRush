@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "id": "tank.wc.strike1",
+  "windup": 0.11666666666666667,
+  "recovery": 0.3333333333333333,
+  "motion": {
+    "clip": "two_atk_xuli",
+    "contact": 0.20743775952585652,
+    "windup": 7,
+    "recover": 20,
+    "link": 8,
+    "dodge": 0,
+    "buffer": 16
+  },
+  "visual": {
+    "release": "slam",
+    "impact": "spark",
+    "anim": "slam"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3.4,
+          "arcDeg": 110
+        },
+        "amount": {
+          "power": 0.12
+        }
+      }
+    }
+  ],
+  "clips": []
+}

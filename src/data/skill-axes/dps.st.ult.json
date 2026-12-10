@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "dps.st.ult",
+  "windup": 0,
+  "recovery": 0.25,
+  "channel": {
+    "duration": 1.5,
+    "interval": 0.25
+  },
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots2",
+    "key": "tempest",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.9
+        }
+      }
+    },
+    {
+      "key": "pulse-2",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.shocked",
+        "shape": {
+          "kind": "target"
+        }
+      }
+    }
+  ],
+  "clips": []
+}

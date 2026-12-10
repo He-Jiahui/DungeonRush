@@ -1,3 +1,4 @@
+import { effectKeys } from '../timeline/axis';
 import { getCustomEffect, getStatus, hasStatusDef } from '../core/registry';
 import { clamp, DEG, pointInShape, TAU, vdist, yawOf, yawTo } from '../core/math';
 import type { Affects, CleanseEffect, EffectCtx, EffectDef, Entity, HealEffect, PeriodicEffect, ResolvedShape, School, Shape, Vec2 } from '../core/types';
@@ -112,7 +113,12 @@ export function runEffects(w: World, effects: readonly EffectDef[], ctx: EffectC
   try {
     for (const eff of effects) {
       if (eff.chance !== undefined && eff.chance < 1 && !w.rng.chance(eff.chance)) continue;
-      applyEffect(w, eff, ctx, serial, taunted);
+      const key=effectKeys.get(eff), parent=w.currentCast;
+      if(key && parent && key!==parent.key){
+        // Delayed projectiles retain the root event identity and share the cast's primary-contact flag.
+        const tagged={id:parent.id,key,get contacted(){return parent.contacted;},set contacted(value:boolean){parent.contacted=value;}};
+        w.withCast(tagged,()=>applyEffect(w,eff,ctx,serial,taunted),w.currentPulseIndex());
+      } else applyEffect(w, eff, ctx, serial, taunted);
     }
     if (!collected) finishTaunt(w,ctx.caster,taunted);
   } finally {

@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "id": "heal.sl.dart2",
+  "windup": 0.15,
+  "recovery": 0.23333333333333334,
+  "motion": {
+    "clip": "umbrella_l2",
+    "contact": 0.4744827586206896,
+    "windup": 9,
+    "recover": 14,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 28,
+        "range": 22,
+        "radius": 0.4,
+        "pierce": 0,
+        "visual": "bolt",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.26
+            }
+          },
+          {
+            "type": "selectParty",
+            "select": {
+              "kind": "linked",
+              "status": "st.heal.thread"
+            },
+            "effects": [
+              {
+                "type": "heal",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.1
+                }
+              }
+            ]
+          },
+          {
+            "type": "selectParty",
+            "select": {
+              "kind": "lowestHealth",
+              "range": 15
+            },
+            "requireCasterStatus": "st.heal.corona",
+            "effects": [
+              {
+                "type": "heal",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.12
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

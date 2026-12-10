@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "e.censer.smolder",
+  "windup": 0.6,
+  "recovery": 0.4,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "none",
+    "anim": "swing_l",
+    "color": 5217935
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.4
+        },
+        "delay": 0.9,
+        "duration": 6,
+        "interval": 0.5,
+        "visual": "poison",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.5
+            },
+            "school": "nature"
+          },
+          {
+            "type": "status",
+            "status": "st.e.hazed",
+            "duration": 1.5
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

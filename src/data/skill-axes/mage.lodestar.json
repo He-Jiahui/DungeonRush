@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "id": "mage.lodestar",
+  "windup": 0.9,
+  "recovery": 0.3333333333333333,
+  "motion": {
+    "clip": "shan_h1",
+    "contact": 0.19826589595375724,
+    "windup": 54,
+    "recover": 20,
+    "link": 9,
+    "dodge": 4,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "rune_circle",
+    "release": "bolt_cast",
+    "impact": "burst",
+    "anim": "cast_fwd",
+    "color": 4874200
+  },
+  "source": {
+    "family": "hand",
+    "key": "flux",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 38,
+        "range": 26,
+        "radius": 0.6,
+        "visual": "arcane_bolt",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.7
+            },
+            "school": "arcane",
+            "stagger": 35,
+            "feel": "large"
+          },
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "target"
+            },
+            "refund": 15,
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.3
+                },
+                "school": "arcane",
+                "stagger": 30,
+                "feel": "large"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

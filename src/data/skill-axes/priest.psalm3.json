@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "id": "priest.psalm3",
+  "windup": 0.26666666666666666,
+  "recovery": 0.35,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 16,
+    "recover": 21,
+    "link": 11,
+    "dodge": 3,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "prayer",
+    "release": "smite",
+    "impact": "holy",
+    "anim": "cast_fwd",
+    "color": 16773312
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 38,
+        "range": 22,
+        "radius": 0.45,
+        "visual": "holy_bolt",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.3
+            },
+            "school": "holy",
+            "stagger": 12,
+            "feel": "medium"
+          },
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "target"
+            },
+            "refund": 4,
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.45
+                },
+                "school": "holy",
+                "stagger": 15,
+                "feel": "large"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "custom",
+        "id": "priest.mend_lowest",
+        "params": {
+          "radius": 12,
+          "power": 0.3
+        }
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "ash.sb.throat",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "cinder_cast",
+    "impact": "spark",
+    "anim": "cast_fwd",
+    "color": 16742954
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "interrupt",
+        "shape": {
+          "kind": "target"
+        },
+        "lockout": 4
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.ash.throat",
+        "shape": {
+          "kind": "target"
+        }
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.ash.smoulder",
+        "stacks": 1
+      }
+    }
+  ],
+  "clips": []
+}

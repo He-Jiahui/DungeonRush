@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "id": "e.hound.pounce",
+  "windup": 0.6,
+  "recovery": 0.7,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "blink",
+    "impact": "fire",
+    "anim": "slam",
+    "color": 16742954
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 10,
+        "duration": 0.35,
+        "direction": "toTarget",
+        "onArrive": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 1.8
+            },
+            "amount": {
+              "power": 1.6
+            },
+            "school": "fire",
+            "knockback": 1.5,
+            "stagger": 8,
+            "feel": "small"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "id": "heal.pw.dome",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "umbrella_martial",
+    "contact": 0.10409090909090908,
+    "windup": 0,
+    "recover": 15,
+    "link": 6,
+    "dodge": 4,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "ext",
+    "key": "aether",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 5,
+          "at": "self"
+        },
+        "at": "aim",
+        "duration": 5,
+        "interval": 1,
+        "onTick": [
+          {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.2
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.heal.dome",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ],
+        "supportPulse": true
+      }
+    }
+  ],
+  "clips": []
+}

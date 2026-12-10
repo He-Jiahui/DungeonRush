@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "e.bomber.fuse",
+  "windup": 1.2,
+  "recovery": 0,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "nova",
+    "impact": "fire",
+    "anim": "roar",
+    "color": 16757575
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 3.5
+        },
+        "amount": {
+          "power": 4
+        },
+        "school": "fire",
+        "knockback": 3,
+        "stagger": 20,
+        "feel": "large",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.ignited",
+            "duration": 4,
+            "chance": 1
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "custom",
+        "id": "e.selfDestruct"
+      }
+    }
+  ],
+  "clips": []
+}

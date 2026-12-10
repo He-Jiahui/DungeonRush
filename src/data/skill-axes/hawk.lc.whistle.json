@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "id": "hawk.lc.whistle",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots",
+    "key": "chrono",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "interrupt",
+        "shape": {
+          "kind": "circle",
+          "radius": 10,
+          "at": "self"
+        },
+        "lockout": 3
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 10,
+          "at": "self"
+        },
+        "amount": {
+          "power": 0.25
+        }
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "custom",
+        "id": "hawk.firstMark"
+      }
+    }
+  ],
+  "clips": []
+}

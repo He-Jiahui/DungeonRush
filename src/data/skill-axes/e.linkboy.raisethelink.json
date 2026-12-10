@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "e.linkboy.raisethelink",
+  "windup": 2.5,
+  "recovery": 0.65,
+  "visual": {
+    "release": "slam"
+  },
+  "source": null,
+  "events": [],
+  "clips": []
+}

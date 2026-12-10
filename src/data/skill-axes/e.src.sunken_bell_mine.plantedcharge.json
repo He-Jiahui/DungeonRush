@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "e.src.sunken_bell_mine.plantedcharge",
+  "windup": 0.8,
+  "recovery": 0.6,
+  "visual": {
+    "impact": "fire",
+    "color": 10467266,
+    "cast": "ground_rune",
+    "release": "none",
+    "anim": "cast_fwd"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 2
+        },
+        "delay": 1.2,
+        "duration": 10,
+        "trap": true,
+        "visual": "rune",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.5
+            },
+            "school": "fire"
+          },
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.src.sunken_bell_mine.rattled"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

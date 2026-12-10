@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "id": "gale.rp.mist",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "dashF",
+    "contact": 0,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "lightning",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots2",
+    "key": "tempest",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "target"
+        },
+        "affects": "self",
+        "amount": {
+          "casterMaxHpPct": 0.1
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.gale.mist",
+        "affects": "self"
+      }
+    }
+  ],
+  "clips": []
+}

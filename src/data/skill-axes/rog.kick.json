@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "id": "rog.kick",
+  "windup": 0,
+  "recovery": 0.21666666666666667,
+  "motion": {
+    "clip": "kick",
+    "contact": 0.52,
+    "windup": 0,
+    "recover": 13,
+    "link": 7,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "thrust",
+    "impact": "burst",
+    "anim": "thrust",
+    "color": 7040872
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "interrupt",
+        "shape": {
+          "kind": "cone",
+          "range": 3,
+          "arcDeg": 70
+        },
+        "lockout": 4
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3,
+          "arcDeg": 70
+        },
+        "amount": {
+          "power": 0.35
+        },
+        "stagger": 25,
+        "knockback": 0.5,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.rog.dazed"
+          },
+          {
+            "type": "status",
+            "status": "st.sundered"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

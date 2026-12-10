@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "boss.abbot.censer",
+  "windup": 1.35,
+  "recovery": 0.9,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "impact": "frost",
+    "anim": "swing_l",
+    "color": 8380624
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 6.5,
+          "arcDeg": 120
+        },
+        "amount": {
+          "power": 1.95
+        },
+        "school": "frost",
+        "canCrit": false,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "prime",
+            "status": "st.chilled",
+            "duration": 4
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

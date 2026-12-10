@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "e.src.stonehenge-solstice.lintelpress",
+  "windup": 0.45,
+  "recovery": 0.5,
+  "visual": {
+    "impact": "spark",
+    "color": 16769162,
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "anim": "swing_r"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3.2,
+          "arcDeg": 90
+        },
+        "amount": {
+          "power": 1
+        },
+        "school": "physical"
+      }
+    }
+  ],
+  "clips": []
+}

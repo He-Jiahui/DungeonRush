@@ -33,6 +33,7 @@ export interface ShieldInstance {
 
 /** Held by delayed deliveries even after the actor starts another action. */
 export interface CastTrace {
+  key?: string;
   id: number;
   contacted: boolean;
 }

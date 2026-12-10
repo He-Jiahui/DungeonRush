@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "id": "tank.bw.wake",
+  "windup": 0.5,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "two_atk_xuli",
+    "contact": 0.20743775952585652,
+    "windup": 30,
+    "recover": 17,
+    "link": 7,
+    "dodge": 0,
+    "buffer": 16
+  },
+  "visual": {
+    "release": "slam",
+    "impact": "spark",
+    "anim": "slam"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 6
+        },
+        "amount": {
+          "power": 0.6
+        },
+        "threatMult": 3,
+        "onHit": [
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.sundered"
+          },
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.tank.wake"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

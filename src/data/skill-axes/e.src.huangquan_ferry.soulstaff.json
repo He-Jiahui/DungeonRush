@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "e.src.huangquan_ferry.soulstaff",
+  "windup": 0.45,
+  "recovery": 0.5,
+  "visual": {
+    "impact": "shadow",
+    "color": 8366280,
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "anim": "swing_r"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3.4,
+          "arcDeg": 50
+        },
+        "amount": {
+          "power": 1
+        },
+        "school": "shadow"
+      }
+    }
+  ],
+  "clips": []
+}

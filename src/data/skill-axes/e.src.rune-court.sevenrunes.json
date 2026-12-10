@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "e.src.rune-court.sevenrunes",
+  "windup": 1,
+  "recovery": 0.7,
+  "visual": {
+    "impact": "burst",
+    "color": 11570431,
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "anim": "swing_l"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 5,
+          "arcDeg": 100
+        },
+        "amount": {
+          "power": 1.5
+        },
+        "school": "arcane"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "cone",
+          "range": 5,
+          "arcDeg": 100
+        },
+        "delay": 1,
+        "duration": 0,
+        "visual": "rune",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.2000000000000002
+            },
+            "school": "arcane"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

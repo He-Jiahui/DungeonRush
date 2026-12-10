@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "e.src.night-watch.snaretrap",
+  "windup": 0.8,
+  "recovery": 0.6,
+  "visual": {
+    "impact": "spark",
+    "color": 12043519,
+    "cast": "ground_rune",
+    "release": "none",
+    "anim": "cast_fwd"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 1.8
+        },
+        "delay": 1,
+        "duration": 12,
+        "trap": true,
+        "visual": "rune",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.4
+            },
+            "school": "physical"
+          },
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.src.night-watch.snared"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

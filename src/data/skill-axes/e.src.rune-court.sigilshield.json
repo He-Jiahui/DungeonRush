@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "e.src.rune-court.sigilshield",
+  "windup": 1.5,
+  "recovery": 0.6,
+  "visual": {
+    "impact": "burst",
+    "color": 11570431,
+    "cast": "charge_glow",
+    "release": "buff_aura",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "shape": {
+          "kind": "circle",
+          "radius": 7,
+          "at": "target"
+        },
+        "affects": "allies",
+        "amount": {
+          "power": 3
+        },
+        "duration": 6
+      }
+    }
+  ],
+  "clips": []
+}

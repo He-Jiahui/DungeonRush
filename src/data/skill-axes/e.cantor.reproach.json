@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "e.cantor.reproach",
+  "windup": 1,
+  "recovery": 0.5,
+  "channel": {
+    "duration": 2.5,
+    "interval": 0.5
+  },
+  "visual": {
+    "cast": "charge_glow",
+    "release": "beam",
+    "impact": "holy",
+    "anim": "channel",
+    "color": 8384736
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.8
+        },
+        "school": "arcane"
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "id": "boss.eclipsed.crescent",
+  "windup": 1.2,
+  "recovery": 1,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "impact": "holy",
+    "anim": "swing_l",
+    "color": 10483199
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 8,
+          "arcDeg": 140
+        },
+        "amount": {
+          "power": 1.5
+        },
+        "school": "holy",
+        "canCrit": false,
+        "knockback": 3,
+        "feel": "medium"
+      }
+    }
+  ],
+  "clips": []
+}

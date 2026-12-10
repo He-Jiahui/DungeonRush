@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "boss.bellwarden.toll",
+  "windup": 0.9,
+  "recovery": 0.8,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "anim": "slam",
+    "color": 8384736
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "hazardPattern",
+        "pattern": {
+          "kind": "alternatingRings",
+          "hazard": "boss.bellwarden.toll.ring",
+          "bands": 6,
+          "counter": "tolls",
+          "repeatFromPhase": 2
+        }
+      }
+    }
+  ],
+  "clips": []
+}

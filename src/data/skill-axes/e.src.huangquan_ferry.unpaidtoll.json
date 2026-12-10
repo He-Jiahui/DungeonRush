@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "e.src.huangquan_ferry.unpaidtoll",
+  "windup": 1.4,
+  "recovery": 0.6,
+  "visual": {
+    "impact": "shadow",
+    "color": 8366280,
+    "cast": "charge_glow",
+    "release": "beam",
+    "anim": "cast_fwd"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "target"
+        },
+        "status": "st.src.huangquan_ferry.toll"
+      }
+    }
+  ],
+  "clips": []
+}

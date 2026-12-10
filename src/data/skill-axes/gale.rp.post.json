@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "gale.rp.post",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "qiang_martial",
+    "contact": 0.1356521739130435,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 3,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "lightning",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "ext",
+    "key": "electrical",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 7,
+          "at": "self"
+        },
+        "at": "aim",
+        "duration": 12,
+        "interval": 1,
+        "onTick": [
+          {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.22
+            }
+          }
+        ],
+        "affects": "allies",
+        "visual": "storm_post",
+        "supportPulse": true
+      }
+    }
+  ],
+  "clips": []
+}

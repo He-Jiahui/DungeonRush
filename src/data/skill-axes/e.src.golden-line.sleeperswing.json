@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "e.src.golden-line.sleeperswing",
+  "windup": 1,
+  "recovery": 0.7,
+  "visual": {
+    "impact": "spark",
+    "color": 14267466,
+    "cast": "weapon_glow",
+    "release": "shockwave",
+    "anim": "roar"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 4,
+          "arcDeg": 110
+        },
+        "amount": {
+          "power": 1.3
+        },
+        "school": "physical",
+        "knockback": 2.5,
+        "stagger": 20
+      }
+    }
+  ],
+  "clips": []
+}

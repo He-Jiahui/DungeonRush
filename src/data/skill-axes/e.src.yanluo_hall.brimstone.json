@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "e.src.yanluo_hall.brimstone",
+  "windup": 0.5,
+  "recovery": 0.5,
+  "visual": {
+    "impact": "fire",
+    "color": 12601914,
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "anim": "swing_l"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 2.2,
+          "arcDeg": 70
+        },
+        "amount": {
+          "power": 0.9
+        },
+        "school": "fire",
+        "onHit": [
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.src.yanluo_hall.brimstone"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

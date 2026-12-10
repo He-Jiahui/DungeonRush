@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "id": "tank.br.ult",
+  "windup": 0.4,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "two_atk_xuli",
+    "contact": 0.20743775952585652,
+    "windup": 24,
+    "recover": 17,
+    "link": 7,
+    "dodge": 0,
+    "buffer": 16
+  },
+  "visual": {
+    "release": "slam",
+    "impact": "spark",
+    "anim": "slam"
+  },
+  "source": {
+    "family": "ext",
+    "key": "earth",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "custom",
+        "id": "tank.hillfall"
+      }
+    }
+  ],
+  "clips": []
+}

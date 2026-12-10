@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "e.acolyte.bolt",
+  "windup": 1.6,
+  "recovery": 0.4,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "none",
+    "impact": "fire",
+    "anim": "cast_fwd",
+    "color": 16757575
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 16,
+        "range": 22,
+        "radius": 0.45,
+        "homing": 1.2,
+        "visual": "bolt",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 3
+            },
+            "school": "fire",
+            "feel": "medium",
+            "stagger": 10
+          },
+          {
+            "type": "status",
+            "status": "st.ignited",
+            "duration": 5,
+            "chance": 1
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "id": "priest.ult",
+  "windup": 0.6,
+  "recovery": 0.43333333333333335,
+  "channel": {
+    "duration": 4,
+    "interval": 1
+  },
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 36,
+    "recover": 26,
+    "link": 13,
+    "dodge": 3,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "prayer",
+    "release": "hallow",
+    "impact": "heal",
+    "anim": "channel",
+    "color": 16773312
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "revive",
+        "shape": {
+          "kind": "circle",
+          "radius": 20
+        },
+        "hpPct": 0.4
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "circle",
+          "radius": 20
+        },
+        "amount": {
+          "power": 1
+        },
+        "feel": "large"
+      }
+    },
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "circle",
+          "radius": 20
+        },
+        "amount": {
+          "power": 0.45
+        },
+        "feel": "small"
+      }
+    }
+  ],
+  "clips": []
+}

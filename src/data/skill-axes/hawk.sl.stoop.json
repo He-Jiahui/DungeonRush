@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "id": "hawk.sl.stoop",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 1.6,
+          "at": "self"
+        },
+        "at": "target",
+        "duration": 0,
+        "interval": 1,
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.5
+            },
+            "onHit": [
+              {
+                "type": "detonate",
+                "shape": {
+                  "kind": "target"
+                },
+                "refund": 12,
+                "bonus": [
+                  {
+                    "type": "damage",
+                    "shape": {
+                      "kind": "target"
+                    },
+                    "amount": {
+                      "power": 1.2
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "delay": 0.5,
+        "follow": "target",
+        "visual": "storm"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "followers",
+        "order": "attack",
+        "ifEmpty": {
+          "type": "zone",
+          "at": "self",
+          "shape": {
+            "kind": "circle",
+            "radius": 2
+          },
+          "duration": 8,
+          "interval": 1,
+          "followSpeed": 14,
+          "visual": "fiend_emberling",
+          "bound": {
+            "fiend": "emberling",
+            "hold": "heel",
+            "cap": 1
+          },
+          "onTick": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.07
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "clips": []
+}

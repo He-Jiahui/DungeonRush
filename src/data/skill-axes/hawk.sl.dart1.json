@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "hawk.sl.dart1",
+  "windup": 0.18333333333333332,
+  "recovery": 0.3,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 11,
+    "recover": 18,
+    "link": 9,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.22
+        },
+        "stagger": 3
+      }
+    }
+  ],
+  "clips": []
+}

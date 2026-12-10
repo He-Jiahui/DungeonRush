@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "id": "mask.rm.petal",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "dashF",
+    "contact": 0,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "extended",
+    "key": "growth",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "affects": "self",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "casterMaxHpPct": 0.08
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.mask.bloom",
+        "affects": "self"
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "custom",
+        "id": "mask.petal"
+      }
+    }
+  ],
+  "clips": []
+}

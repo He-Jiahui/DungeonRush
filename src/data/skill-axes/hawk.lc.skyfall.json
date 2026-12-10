@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "hawk.lc.skyfall",
+  "windup": 0.9,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 54,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots",
+    "key": "orbital",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 3,
+          "at": "aim"
+        },
+        "amount": {
+          "power": 2.2
+        },
+        "onHit": [
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "target"
+            },
+            "refund": 0,
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.3
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

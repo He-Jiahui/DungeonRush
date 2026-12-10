@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "id": "heal.lance",
+  "windup": 0.21666666666666667,
+  "recovery": 0.4,
+  "motion": {
+    "clip": "umbrella_l3",
+    "contact": 0.2336842105263158,
+    "windup": 13,
+    "recover": 24,
+    "link": 9,
+    "dodge": 3,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "charge_glow",
+    "release": "beam",
+    "impact": "holy",
+    "anim": "cast_fwd",
+    "color": 16774872
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 40,
+        "range": 24,
+        "radius": 0.5,
+        "pierce": -1,
+        "visual": "wave",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.32
+            },
+            "school": "holy",
+            "stagger": 12,
+            "feel": "medium"
+          },
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "target"
+            },
+            "refund": 5,
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.5
+                },
+                "school": "holy",
+                "stagger": 15,
+                "feel": "large"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

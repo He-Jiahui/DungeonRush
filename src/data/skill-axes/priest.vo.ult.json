@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "id": "priest.vo.ult",
+  "windup": 0.6,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 36,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "revive",
+        "shape": {
+          "kind": "circle",
+          "radius": 20,
+          "at": "self"
+        },
+        "hpPct": 0.4
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.priest.vow",
+        "shape": {
+          "kind": "circle",
+          "radius": 20,
+          "at": "self"
+        },
+        "duration": 15
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.priest.compact",
+        "shape": {
+          "kind": "circle",
+          "radius": 20,
+          "at": "self"
+        }
+      }
+    },
+    {
+      "key": "release-4",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "shape": {
+          "kind": "circle",
+          "radius": 20,
+          "at": "self"
+        },
+        "duration": 15,
+        "amount": {
+          "power": 1.5
+        }
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "e.sentinel.bash",
+  "windup": 0.55,
+  "recovery": 0.7,
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "anim": "shield_bash"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3.2,
+          "arcDeg": 100
+        },
+        "amount": {
+          "power": 1.08
+        },
+        "school": "physical",
+        "stagger": 12,
+        "knockback": 1,
+        "feel": "medium"
+      }
+    }
+  ],
+  "clips": []
+}

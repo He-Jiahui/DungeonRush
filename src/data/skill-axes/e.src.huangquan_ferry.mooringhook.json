@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "id": "e.src.huangquan_ferry.mooringhook",
+  "windup": 0.8,
+  "recovery": 0.6,
+  "visual": {
+    "impact": "spark",
+    "color": 8366280,
+    "cast": "charge_glow",
+    "release": "none",
+    "anim": "shoot"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 17,
+        "range": 12,
+        "radius": 0.45,
+        "visual": "axe",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1
+            },
+            "school": "physical"
+          },
+          {
+            "type": "displace",
+            "shape": {
+              "kind": "target"
+            },
+            "mode": "pull",
+            "distance": 3
+          },
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.src.huangquan_ferry.moored"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

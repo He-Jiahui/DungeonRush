@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "id": "rog.sh.gag",
+  "windup": 0,
+  "recovery": 0.23333333333333334,
+  "motion": {
+    "clip": "shuangdao_martial",
+    "contact": 0.18363636363636363,
+    "windup": 0,
+    "recover": 14,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "interrupt",
+        "shape": {
+          "kind": "target"
+        },
+        "lockout": 4
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.rog.silence",
+        "shape": {
+          "kind": "target"
+        },
+        "duration": 2
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.3
+        }
+      }
+    }
+  ],
+  "clips": []
+}

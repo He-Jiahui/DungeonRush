@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "e.src.bending-yard.faultwave",
+  "windup": 1.1,
+  "recovery": 0.7,
+  "visual": {
+    "impact": "nature",
+    "color": 9425290,
+    "cast": "weapon_glow",
+    "release": "shockwave",
+    "anim": "slam"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 9,
+        "range": 15,
+        "radius": 0.9,
+        "pierce": -1,
+        "visual": "wave",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.6
+            },
+            "school": "nature",
+            "stagger": 15
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

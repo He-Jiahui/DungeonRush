@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "mech.093",
+  "windup": 1.2,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "weapon_glow",
+    "anim": "thrust",
+    "release": "none",
+    "impact": "none",
+    "color": 15968363
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "fixate",
+        "duration": 8,
+        "excludeRole": "tank"
+      }
+    }
+  ],
+  "clips": []
+}

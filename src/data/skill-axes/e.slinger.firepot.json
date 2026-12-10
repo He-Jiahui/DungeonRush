@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "id": "e.slinger.firepot",
+  "windup": 0.8,
+  "recovery": 0.6,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "none",
+    "anim": "overhead",
+    "color": 16757575
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.4
+        },
+        "delay": 1.1,
+        "duration": 3,
+        "interval": 0.5,
+        "visual": "fire_pool",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.45
+            },
+            "school": "fire"
+          },
+          {
+            "type": "status",
+            "status": "st.ignited",
+            "duration": 3,
+            "chance": 0.5
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

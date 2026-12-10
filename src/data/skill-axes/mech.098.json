@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "mech.098",
+  "windup": 1.1,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "ground_rune",
+    "anim": "cast_fwd",
+    "release": "none",
+    "impact": "none",
+    "color": 11711395
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 3,
+          "at": "self"
+        },
+        "duration": 5,
+        "interval": 1,
+        "onTick": [
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.mech.web"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

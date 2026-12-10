@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "priest.mantle",
+  "windup": 0,
+  "recovery": 0.2,
+  "motion": {
+    "clip": "guard",
+    "contact": 0.3,
+    "windup": 0,
+    "recover": 12,
+    "link": 6,
+    "dodge": 1,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "buff_aura",
+    "impact": "holy",
+    "anim": "cast_fwd",
+    "color": 13220095
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 1.6
+        },
+        "duration": 10
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "target"
+        },
+        "affects": "allies",
+        "status": "st.priest.mantle"
+      }
+    }
+  ],
+  "clips": []
+}

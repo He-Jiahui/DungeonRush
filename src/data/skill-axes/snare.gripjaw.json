@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "id": "snare.gripjaw",
+  "windup": 0.26666666666666666,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 16,
+    "recover": 17,
+    "link": 9,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "bow_draw",
+    "release": "trap_toss",
+    "impact": "spark",
+    "anim": "cast_fwd",
+    "color": 4156218
+  },
+  "source": {
+    "family": "shots",
+    "key": "orbital",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.5
+        },
+        "delay": 0.5,
+        "duration": 20,
+        "trap": true,
+        "visual": "snare_jaw",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.6
+            },
+            "school": "physical",
+            "stagger": 20,
+            "feel": "medium"
+          },
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.snare.gripped"
+          },
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.marked"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

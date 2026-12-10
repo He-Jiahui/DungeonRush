@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "pal.unbowed",
+  "windup": 0,
+  "recovery": 0.2,
+  "motion": {
+    "clip": "bash",
+    "contact": 0.48,
+    "windup": 0,
+    "recover": 12,
+    "link": 8,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "buff_aura",
+    "impact": "holy",
+    "anim": "shield_bash",
+    "color": 16773808
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "affects": "self",
+        "status": "st.pal.unbowed"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "affects": "self",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "casterMaxHpPct": 0.08
+        },
+        "feel": "small"
+      }
+    }
+  ],
+  "clips": []
+}

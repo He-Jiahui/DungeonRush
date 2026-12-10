@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "priest.vo.flick2",
+  "windup": 0.13333333333333333,
+  "recovery": 0.3333333333333333,
+  "motion": {
+    "clip": "shan_l2",
+    "contact": 0.19799999999999998,
+    "windup": 8,
+    "recover": 20,
+    "link": 8,
+    "dodge": 3,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.22
+        }
+      }
+    }
+  ],
+  "clips": []
+}

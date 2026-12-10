@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "id": "hawk.ts.close",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 14,
+        "direction": "toTarget",
+        "through": true,
+        "iframes": false,
+        "duration": 0.18,
+        "onArrive": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.7
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.hawk.slow",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "gauge",
+        "spec": "hawkreeve.talonstep",
+        "status": "st.hawk.open"
+      }
+    }
+  ],
+  "clips": []
+}

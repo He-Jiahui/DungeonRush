@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "e.frontcaller.tailwind",
+  "windup": 2.5,
+  "recovery": 0.7,
+  "visual": {
+    "cast": "charge_glow",
+    "anim": "cast_up",
+    "release": "rallyCall",
+    "impact": "none",
+    "color": 9423301
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "affects": "allies",
+        "status": "st.boss.quicken",
+        "duration": 5,
+        "shape": {
+          "kind": "circle",
+          "radius": 6,
+          "at": "target"
+        }
+      }
+    }
+  ],
+  "clips": []
+}

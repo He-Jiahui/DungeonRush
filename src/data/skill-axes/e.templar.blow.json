@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "e.templar.blow",
+  "windup": 0.6,
+  "recovery": 0.7,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "impact": "spark",
+    "anim": "overhead"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3.3,
+          "arcDeg": 110
+        },
+        "amount": {
+          "power": 1
+        },
+        "school": "physical",
+        "stagger": 14,
+        "knockback": 1,
+        "feel": "medium"
+      }
+    }
+  ],
+  "clips": []
+}

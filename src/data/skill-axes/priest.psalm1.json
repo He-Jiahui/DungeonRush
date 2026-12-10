@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "priest.psalm1",
+  "windup": 0.15,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "shan_l1",
+    "contact": 0.2885057471264368,
+    "windup": 9,
+    "recover": 17,
+    "link": 6,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "bolt_cast",
+    "impact": "holy",
+    "anim": "cast_fwd",
+    "color": 16773312
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 34,
+        "range": 22,
+        "radius": 0.35,
+        "visual": "holy_bolt",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.15
+            },
+            "school": "holy",
+            "stagger": 3,
+            "feel": "small"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

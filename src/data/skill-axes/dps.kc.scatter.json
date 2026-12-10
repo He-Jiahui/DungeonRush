@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "id": "dps.kc.scatter",
+  "windup": 0,
+  "recovery": 0.23333333333333334,
+  "motion": {
+    "clip": "shuangdao_martial",
+    "contact": 0.18363636363636363,
+    "windup": 0,
+    "recover": 14,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "ext",
+    "key": "electrical",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 4,
+          "at": "self"
+        },
+        "at": "aim",
+        "duration": 8,
+        "interval": 1,
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.1
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.marked",
+            "shape": {
+              "kind": "target"
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.dps.vortex",
+            "shape": {
+              "kind": "target"
+            },
+            "duration": 1.1
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

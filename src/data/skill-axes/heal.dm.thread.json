@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "heal.dm.thread",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.heal.thread",
+        "shape": {
+          "kind": "target"
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "periodic",
+        "count": 8,
+        "interval": 1,
+        "require": {
+          "kind": "linkedTarget",
+          "status": "st.heal.thread",
+          "range": 22
+        },
+        "tick": {
+          "type": "heal",
+          "shape": {
+            "kind": "target"
+          },
+          "amount": {
+            "power": 0.25
+          }
+        }
+      }
+    }
+  ],
+  "clips": []
+}

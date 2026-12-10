@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "snare.wf.ult",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "bow",
+    "contact": 0.45,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 14,
+          "arcDeg": 70
+        },
+        "amount": {
+          "power": 1.5
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.snare.trail",
+        "affects": "self"
+      }
+    }
+  ],
+  "clips": []
+}

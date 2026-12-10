@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "id": "boss.keystone.courtyard.signature",
+  "windup": 2.5,
+  "recovery": 0.55,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "line",
+          "length": 16,
+          "width": 2.4
+        },
+        "delay": 0.8,
+        "duration": 0,
+        "interval": 1,
+        "visual": "shockwave",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.85
+            },
+            "school": "physical",
+            "canCrit": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "cone",
+          "range": 8,
+          "arcDeg": 215
+        },
+        "delay": 1.9,
+        "duration": 0,
+        "interval": 1,
+        "visual": "shockwave",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.85
+            },
+            "school": "physical",
+            "canCrit": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.2
+        },
+        "delay": 2.8,
+        "duration": 0,
+        "interval": 1,
+        "visual": "shockwave",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.85
+            },
+            "school": "physical",
+            "canCrit": false
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

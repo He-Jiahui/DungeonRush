@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "id": "mask.sh.mire",
+  "windup": 0,
+  "recovery": 0.23333333333333334,
+  "motion": {
+    "clip": "shoujia_martial",
+    "contact": 0.10409090909090908,
+    "windup": 0,
+    "recover": 14,
+    "link": 4,
+    "dodge": 4,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "extended",
+    "key": "growth",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "displace",
+        "shape": {
+          "kind": "circle",
+          "radius": 8,
+          "at": "self"
+        },
+        "mode": "pull",
+        "distance": 2
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "taunt",
+        "shape": {
+          "kind": "circle",
+          "radius": 8,
+          "at": "self"
+        },
+        "duration": 4
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 8,
+          "at": "self"
+        },
+        "amount": {
+          "power": 0.25
+        },
+        "threatMult": 3
+      }
+    }
+  ],
+  "clips": []
+}

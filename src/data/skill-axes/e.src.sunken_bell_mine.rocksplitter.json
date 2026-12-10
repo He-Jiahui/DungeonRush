@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "e.src.sunken_bell_mine.rocksplitter",
+  "windup": 0.7,
+  "recovery": 0.6,
+  "visual": {
+    "impact": "spark",
+    "color": 10467266,
+    "cast": "weapon_glow",
+    "release": "slam",
+    "anim": "overhead"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 2.8,
+          "arcDeg": 60
+        },
+        "amount": {
+          "power": 1.2
+        },
+        "school": "physical",
+        "onHit": [
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.src.sunken_bell_mine.cracked"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

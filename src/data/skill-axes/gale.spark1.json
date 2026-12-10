@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "id": "gale.spark1",
+  "windup": 0.23333333333333334,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 14,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "storm_carve",
+    "release": "lightning",
+    "impact": "storm",
+    "anim": "cast_fwd",
+    "color": 10481919
+  },
+  "source": {
+    "family": "avatar",
+    "key": "water",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 36,
+        "range": 22,
+        "radius": 0.35,
+        "visual": "gale_spark",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.24
+            },
+            "school": "storm",
+            "stagger": 3,
+            "feel": "small"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

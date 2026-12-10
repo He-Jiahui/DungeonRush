@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "e.src.stonehenge-solstice.warmgust",
+  "windup": 0.5,
+  "recovery": 0.5,
+  "visual": {
+    "impact": "storm",
+    "color": 16769162,
+    "cast": "charge_glow",
+    "release": "none",
+    "anim": "shoot"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 20,
+        "range": 14,
+        "radius": 0.35,
+        "visual": "wave",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.9
+            },
+            "school": "storm"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "id": "e.src.stonehenge-solstice.coronaburst",
+  "windup": 1.1,
+  "recovery": 0.8,
+  "visual": {
+    "impact": "holy",
+    "color": 16769162,
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "anim": "slam"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.5
+        },
+        "delay": 0.4,
+        "duration": 0,
+        "visual": "holy_ground",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.4
+            },
+            "school": "holy"
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "ring",
+          "inner": 2.5,
+          "outer": 6.5
+        },
+        "delay": 1.4,
+        "duration": 0,
+        "visual": "holy_ground",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.4
+            },
+            "school": "holy"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

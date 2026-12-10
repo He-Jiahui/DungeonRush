@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "boss.ysolde.crush",
+  "windup": 1.4,
+  "recovery": 1.1,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "slam",
+    "impact": "frost",
+    "anim": "slam",
+    "color": 9431295
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.2,
+          "at": "aim"
+        },
+        "amount": {
+          "power": 3.15
+        },
+        "school": "frost",
+        "canCrit": false,
+        "feel": "large"
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "id": "dps.rend",
+  "windup": 0.16666666666666666,
+  "recovery": 0.4,
+  "motion": {
+    "clip": "shuangdao_h1",
+    "contact": 0.10898876404494383,
+    "windup": 10,
+    "recover": 24,
+    "link": 11,
+    "dodge": 5,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "thrust",
+    "impact": "shadow",
+    "anim": "thrust",
+    "color": 8011007
+  },
+  "source": {
+    "family": "hand",
+    "key": "voidslash",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 4.5,
+          "width": 2
+        },
+        "amount": {
+          "power": 0.8
+        },
+        "stagger": 22,
+        "feel": "medium"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "detonate",
+        "shape": {
+          "kind": "line",
+          "length": 4.5,
+          "width": 2
+        },
+        "refund": 15,
+        "bonus": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.1
+            },
+            "school": "shadow",
+            "stagger": 25,
+            "feel": "large"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

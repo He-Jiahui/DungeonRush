@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "id": "e.chanter.dirge",
+  "windup": 1,
+  "recovery": 0.6,
+  "channel": {
+    "duration": 3,
+    "interval": 0.5
+  },
+  "visual": {
+    "cast": "ground_rune",
+    "release": "nova",
+    "impact": "shadow",
+    "anim": "channel",
+    "color": 12120831
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 22
+        },
+        "amount": {
+          "power": 0.9
+        },
+        "school": "shadow"
+      }
+    }
+  ],
+  "clips": []
+}

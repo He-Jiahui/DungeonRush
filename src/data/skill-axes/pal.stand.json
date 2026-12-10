@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "id": "pal.stand",
+  "windup": 0.13333333333333333,
+  "recovery": 0.31666666666666665,
+  "motion": {
+    "clip": "jian_h1",
+    "contact": 0.1762295081967213,
+    "windup": 8,
+    "recover": 19,
+    "link": 13,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "ground_rune",
+    "release": "hallow",
+    "impact": "holy",
+    "anim": "slam",
+    "color": 15779674
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "taunt",
+        "shape": {
+          "kind": "circle",
+          "radius": 7
+        },
+        "duration": 1.2
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 7
+        },
+        "amount": {
+          "power": 0.2
+        },
+        "school": "holy",
+        "threatMult": 3,
+        "stagger": 8,
+        "feel": "medium"
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 7
+        },
+        "duration": 6,
+        "interval": 1,
+        "visual": "hallowed",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.08
+            },
+            "school": "holy",
+            "threatMult": 3,
+            "feel": "none"
+          },
+          {
+            "type": "taunt",
+            "shape": {
+              "kind": "target"
+            },
+            "duration": 1.2
+          },
+          {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.1
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

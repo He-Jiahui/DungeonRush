@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "mask.tf.leap",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "dashF",
+    "contact": 0,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "fire",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 7,
+        "direction": "aim",
+        "through": true,
+        "iframes": true,
+        "duration": 0.18,
+        "onArrive": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 2.5,
+              "at": "self"
+            },
+            "amount": {
+              "power": 0.25
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

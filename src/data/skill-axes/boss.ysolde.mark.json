@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "boss.ysolde.mark",
+  "windup": 0.6,
+  "recovery": 0.6,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "roar",
+    "anim": "cast_up",
+    "color": 9431295
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "hazardPattern",
+        "pattern": {
+          "kind": "mark",
+          "hazard": "boss.ysolde.mark.burst",
+          "count": 2,
+          "status": "st.boss.spread"
+        }
+      }
+    }
+  ],
+  "clips": []
+}

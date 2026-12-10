@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "id": "dps.ult",
+  "windup": 0.18333333333333332,
+  "recovery": 0.35,
+  "channel": {
+    "duration": 1.5,
+    "interval": 0.25
+  },
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 11,
+    "recover": 21,
+    "link": 11,
+    "dodge": 3,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "charge_glow",
+    "release": "spin",
+    "impact": "shadow",
+    "anim": "channel",
+    "color": 8011007
+  },
+  "source": {
+    "family": "hand",
+    "key": "voidslash",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "detonate",
+        "shape": {
+          "kind": "cone",
+          "range": 4.5,
+          "arcDeg": 140
+        },
+        "refund": 10,
+        "bonus": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.2
+            },
+            "school": "shadow",
+            "stagger": 20,
+            "feel": "large"
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "affects": "self",
+        "status": "st.nightfall"
+      }
+    },
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 4.5,
+          "arcDeg": 140
+        },
+        "amount": {
+          "power": 0.6
+        },
+        "school": "shadow",
+        "stagger": 8,
+        "feel": "medium"
+      }
+    }
+  ],
+  "clips": []
+}

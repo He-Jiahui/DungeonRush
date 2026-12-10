@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "mask.rm.seed3",
+  "windup": 0.18333333333333332,
+  "recovery": 0.3333333333333333,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 11,
+    "recover": 20,
+    "link": 10,
+    "dodge": 2,
+    "buffer": 16
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "ext",
+    "key": "kraken",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.28
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "custom",
+        "id": "mask.seed"
+      }
+    }
+  ],
+  "clips": []
+}

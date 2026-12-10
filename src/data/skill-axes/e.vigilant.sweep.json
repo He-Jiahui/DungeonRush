@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "id": "e.vigilant.sweep",
+  "windup": 1,
+  "recovery": 0.9,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "spin",
+    "impact": "spark",
+    "anim": "spin",
+    "color": 14542847
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 4.2,
+          "arcDeg": 200
+        },
+        "amount": {
+          "power": 2
+        },
+        "school": "physical",
+        "knockback": 2,
+        "stagger": 14,
+        "feel": "medium"
+      }
+    }
+  ],
+  "clips": []
+}

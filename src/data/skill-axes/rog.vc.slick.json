@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "id": "rog.vc.slick",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "dashF",
+    "contact": 0,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 3,
+          "at": "self"
+        },
+        "at": "self",
+        "duration": 3,
+        "interval": 1,
+        "onTick": [
+          {
+            "type": "status",
+            "status": "st.rog.venom",
+            "stacks": 1
+          }
+        ],
+        "visual": "poison"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 5,
+        "direction": "aim",
+        "through": true,
+        "iframes": true,
+        "duration": 0.18
+      }
+    }
+  ],
+  "clips": []
+}

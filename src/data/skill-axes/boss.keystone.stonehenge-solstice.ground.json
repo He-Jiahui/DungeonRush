@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "boss.keystone.stonehenge-solstice.ground",
+  "windup": 1.5,
+  "recovery": 0.55,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "partyZones",
+        "scatter": 0,
+        "zone": {
+          "type": "zone",
+          "at": "aim",
+          "shape": {
+            "kind": "ring",
+            "inner": 2.3,
+            "outer": 4.5
+          },
+          "delay": 1.5,
+          "duration": 3,
+          "interval": 1,
+          "visual": "holy_ground",
+          "onTick": [
+            {
+              "type": "damage",
+              "shape": {
+                "kind": "target"
+              },
+              "amount": {
+                "power": 0.72
+              },
+              "school": "holy",
+              "canCrit": false
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "clips": []
+}

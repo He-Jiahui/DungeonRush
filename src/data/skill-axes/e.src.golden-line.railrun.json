@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "e.src.golden-line.railrun",
+  "windup": 1.2,
+  "recovery": 0.7,
+  "visual": {
+    "impact": "spark",
+    "color": 14267466,
+    "cast": "weapon_glow",
+    "release": "slam",
+    "anim": "thrust"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "direction": "toTarget",
+        "distance": 10,
+        "duration": 0.35,
+        "onArrive": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 2.6
+            },
+            "amount": {
+              "power": 2
+            },
+            "school": "physical",
+            "stagger": 12
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

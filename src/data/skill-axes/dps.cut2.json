@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "dps.cut2",
+  "windup": 0.06666666666666667,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "shuangdao_l2",
+    "contact": 0.12356687898089172,
+    "windup": 4,
+    "recover": 17,
+    "link": 8,
+    "dodge": 4,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "anim": "swing_l",
+    "color": 14704592
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 2.8,
+          "arcDeg": 100
+        },
+        "amount": {
+          "power": 0.22
+        },
+        "stagger": 6,
+        "feel": "small"
+      }
+    }
+  ],
+  "clips": []
+}

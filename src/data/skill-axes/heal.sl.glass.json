@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "id": "heal.sl.glass",
+  "windup": 0.4,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "umbrella_martial",
+    "contact": 0.10409090909090908,
+    "windup": 24,
+    "recover": 15,
+    "link": 6,
+    "dodge": 4,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "ext",
+    "key": "aether",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 4,
+          "at": "self"
+        },
+        "at": "aim",
+        "duration": 6,
+        "interval": 0.5,
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.16
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.heal.lens",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

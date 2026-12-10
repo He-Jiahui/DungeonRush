@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "id": "dps.st.current",
+  "windup": 0,
+  "recovery": 0.23333333333333334,
+  "motion": {
+    "clip": "shuangdao_martial",
+    "contact": 0.18363636363636363,
+    "windup": 0,
+    "recover": 14,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "extended",
+    "key": "cascade",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 10,
+        "direction": "toTarget",
+        "through": true,
+        "iframes": false,
+        "duration": 0.18,
+        "onArrive": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.6
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.shocked",
+            "shape": {
+              "kind": "target"
+            }
+          },
+          {
+            "type": "chain",
+            "anchor": "previous",
+            "includeFirst": false,
+            "count": 3,
+            "range": 6,
+            "candidates": "hostiles",
+            "effects": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.4
+                }
+              },
+              {
+                "type": "status",
+                "status": "st.shocked",
+                "shape": {
+                  "kind": "target"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.dps.momentum",
+        "affects": "self"
+      }
+    }
+  ],
+  "clips": []
+}

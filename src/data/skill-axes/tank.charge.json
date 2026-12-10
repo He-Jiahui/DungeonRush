@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "id": "tank.charge",
+  "windup": 0.11666666666666667,
+  "recovery": 0.26666666666666666,
+  "motion": {
+    "clip": "bash",
+    "contact": 0.48,
+    "windup": 7,
+    "recover": 16,
+    "link": 8,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "charge_glow",
+    "release": "shockwave",
+    "impact": "burst",
+    "anim": "shield_bash",
+    "color": 6000598
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 10,
+        "duration": 0.3,
+        "direction": "aim",
+        "onArrive": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 2.6
+            },
+            "amount": {
+              "power": 0.45
+            },
+            "stagger": 25,
+            "knockback": 1.5,
+            "feel": "medium"
+          },
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "circle",
+              "radius": 2.6
+            },
+            "refund": 8,
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.7
+                },
+                "stagger": 45,
+                "feel": "large"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

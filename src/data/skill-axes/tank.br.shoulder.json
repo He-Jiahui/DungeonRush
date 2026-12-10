@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "id": "tank.br.shoulder",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "dashF",
+    "contact": 0,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "slam",
+    "impact": "spark",
+    "anim": "slam"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 5,
+          "width": 1.5
+        },
+        "amount": {
+          "power": 0.01
+        },
+        "stagger": 12
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "direction": "aim",
+        "distance": 5,
+        "duration": 0.2,
+        "through": true,
+        "iframes": true
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "e.sentinel.sweep",
+  "windup": 1.2,
+  "recovery": 1.1,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "thrust",
+    "impact": "frost",
+    "anim": "thrust",
+    "color": 7333631
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "plane": "ground",
+          "kind": "line",
+          "length": 9,
+          "width": 2.6
+        },
+        "amount": {
+          "power": 3.15
+        },
+        "school": "frost",
+        "knockback": 2,
+        "stagger": 22,
+        "feel": "large",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.chilled",
+            "duration": 4,
+            "chance": 1
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

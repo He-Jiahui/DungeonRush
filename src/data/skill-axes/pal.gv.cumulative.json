@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "id": "pal.gv.cumulative",
+  "windup": 0.8,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "jian_h1",
+    "contact": 0.1762295081967213,
+    "windup": 48,
+    "recover": 15,
+    "link": 10,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 16770723
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "amount": {
+          "power": 2.2
+        },
+        "shape": {
+          "kind": "line",
+          "length": 8,
+          "width": 3
+        },
+        "stagger": 60,
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.sundered"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

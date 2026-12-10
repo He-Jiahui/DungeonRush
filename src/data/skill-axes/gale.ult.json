@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "id": "gale.ult",
+  "windup": 0.35,
+  "recovery": 0.43333333333333335,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 21,
+    "recover": 26,
+    "link": 13,
+    "dodge": 3,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "storm_carve",
+    "release": "totem_plant",
+    "impact": "storm",
+    "anim": "cast_up",
+    "color": 13170431
+  },
+  "source": {
+    "family": "shots",
+    "key": "mercury",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "affects": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 0.5
+        },
+        "amount": {
+          "power": 0.8
+        },
+        "duration": 4
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 9
+        },
+        "delay": 0.5,
+        "duration": 8,
+        "interval": 0.5,
+        "visual": "storm_crown",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.24
+            },
+            "school": "storm",
+            "stagger": 6,
+            "feel": "small"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

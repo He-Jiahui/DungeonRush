@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": "mech.031",
+  "windup": 1.2,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "weapon_glow",
+    "anim": "thrust",
+    "release": "tether",
+    "impact": "none",
+    "color": 10729419
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "displace",
+        "shape": {
+          "kind": "line",
+          "length": 12,
+          "width": 2
+        },
+        "mode": "pull",
+        "distance": 6
+      }
+    }
+  ],
+  "clips": []
+}

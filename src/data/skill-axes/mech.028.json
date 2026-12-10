@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "mech.028",
+  "windup": 1,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "weapon_glow",
+    "anim": "shield_bash",
+    "release": "thrust",
+    "impact": "burst",
+    "color": 13938563
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 6,
+          "arcDeg": 90
+        },
+        "amount": {
+          "power": 0.65
+        },
+        "canCrit": false
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "displace",
+        "shape": {
+          "kind": "cone",
+          "range": 6,
+          "arcDeg": 90
+        },
+        "mode": "push",
+        "distance": 3.5
+      }
+    }
+  ],
+  "clips": []
+}

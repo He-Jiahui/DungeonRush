@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "pal.step",
+  "windup": 0,
+  "recovery": 0.15,
+  "motion": {
+    "clip": "dashF",
+    "contact": 0,
+    "windup": 0,
+    "recover": 9,
+    "link": 6,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "none",
+    "anim": "shield_bash",
+    "color": 15779674
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 4.5,
+        "duration": 0.2,
+        "direction": "move",
+        "iframes": true,
+        "through": false,
+        "onArrive": [
+          {
+            "type": "status",
+            "affects": "self",
+            "status": "st.pal.guard"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

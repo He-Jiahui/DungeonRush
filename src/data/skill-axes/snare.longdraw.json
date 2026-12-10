@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "id": "snare.longdraw",
+  "windup": 0.75,
+  "recovery": 0.3333333333333333,
+  "motion": {
+    "clip": "bow",
+    "contact": 0.45,
+    "windup": 45,
+    "recover": 20,
+    "link": 10,
+    "dodge": 2,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "bow_draw",
+    "release": "arrow_loose",
+    "impact": "burst",
+    "anim": "shoot",
+    "color": 14221194
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 60,
+        "range": 30,
+        "radius": 0.55,
+        "pierce": 2,
+        "visual": "barbed_arrow",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.5
+            },
+            "school": "physical",
+            "stagger": 35,
+            "feel": "large"
+          },
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "target"
+            },
+            "refund": 15,
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.2
+                },
+                "school": "physical",
+                "stagger": 30,
+                "feel": "large"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

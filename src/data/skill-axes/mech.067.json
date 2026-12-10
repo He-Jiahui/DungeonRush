@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "mech.067",
+  "windup": 1,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "ground_rune",
+    "anim": "cast_up",
+    "release": "none",
+    "impact": "none",
+    "color": 7000762
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 3,
+          "at": "self"
+        },
+        "duration": 8,
+        "interval": 0.25,
+        "visual": "heal_circle",
+        "onTick": [],
+        "wash": {
+          "patterns": [
+            "MP-078",
+            "MP-083",
+            "MP-084",
+            "MP-085"
+          ],
+          "shrink": 0.6,
+          "exhaustedRadius": 0.5
+        }
+      }
+    }
+  ],
+  "clips": []
+}

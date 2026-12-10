@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "e.src.night-watch.ridedown",
+  "windup": 1.2,
+  "recovery": 0.7,
+  "visual": {
+    "impact": "spark",
+    "color": 12043519,
+    "cast": "weapon_glow",
+    "release": "slam",
+    "anim": "thrust"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "direction": "toTarget",
+        "distance": 11,
+        "duration": 0.35,
+        "onArrive": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 2.4
+            },
+            "amount": {
+              "power": 2
+            },
+            "school": "physical",
+            "stagger": 12
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "id": "mask.sh.fist3",
+  "windup": 0.11666666666666667,
+  "recovery": 0.4,
+  "motion": {
+    "clip": "shoujia_l3",
+    "contact": 0.09622641509433962,
+    "windup": 7,
+    "recover": 24,
+    "link": 9,
+    "dodge": 3,
+    "buffer": 16
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3,
+          "arcDeg": 110
+        },
+        "amount": {
+          "power": 0.24
+        },
+        "stagger": 25,
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.sundered",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "gauge",
+        "spec": "hollowmask.stonehide",
+        "status": "st.mask.rind",
+        "stacks": 1
+      }
+    }
+  ],
+  "clips": []
+}

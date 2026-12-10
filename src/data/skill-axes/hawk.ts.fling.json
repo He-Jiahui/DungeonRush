@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "id": "hawk.ts.fling",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "range": 14,
+        "speed": 34,
+        "radius": 0.5,
+        "count": 3,
+        "spreadDeg": 35,
+        "visual": "axe",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.6
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.hawk.bleed",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "gauge",
+        "spec": "hawkreeve.talonstep",
+        "status": "st.hawk.close"
+      }
+    }
+  ],
+  "clips": []
+}

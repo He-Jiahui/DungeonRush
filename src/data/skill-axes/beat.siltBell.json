@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "beat.siltBell",
+  "windup": 2.5,
+  "recovery": 0.25,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "buff_aura",
+    "impact": "none",
+    "anim": "cast_up",
+    "color": 11121802
+  },
+  "source": null,
+  "events": [],
+  "clips": []
+}

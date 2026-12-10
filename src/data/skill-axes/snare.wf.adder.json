@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "snare.wf.adder",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "bow",
+    "contact": 0.45,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 44,
+        "range": 30,
+        "radius": 0.38,
+        "visual": "arrow",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.4
+            },
+            "onHit": [
+              {
+                "type": "status",
+                "status": "st.snare.toxin",
+                "stacks": 3
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "e.src.night-watch.crescent",
+  "windup": 1.1,
+  "recovery": 0.7,
+  "visual": {
+    "impact": "shadow",
+    "color": 12043519,
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "anim": "swing_l"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 5,
+          "arcDeg": 120
+        },
+        "amount": {
+          "power": 1.5
+        },
+        "school": "shadow"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "cone",
+          "range": 5,
+          "arcDeg": 120
+        },
+        "delay": 0.9,
+        "duration": 0,
+        "visual": "rune",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.2000000000000002
+            },
+            "school": "shadow"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

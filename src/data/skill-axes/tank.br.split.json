@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "id": "tank.br.split",
+  "windup": 0.5,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "two_atk_xuli",
+    "contact": 0.20743775952585652,
+    "windup": 30,
+    "recover": 17,
+    "link": 7,
+    "dodge": 0,
+    "buffer": 16
+  },
+  "visual": {
+    "release": "slam",
+    "impact": "spark",
+    "anim": "slam"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 5,
+          "width": 2
+        },
+        "amount": {
+          "power": 1.5
+        },
+        "onHit": [
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "target"
+            },
+            "refund": 12,
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.1
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

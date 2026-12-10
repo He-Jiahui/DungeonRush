@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "id": "snare.recoil",
+  "windup": 0,
+  "recovery": 0.2,
+  "motion": {
+    "clip": "bow",
+    "contact": 0.45,
+    "windup": 0,
+    "recover": 12,
+    "link": 6,
+    "dodge": 1,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark",
+    "anim": "shoot",
+    "color": 14221194
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "interrupt",
+        "shape": {
+          "kind": "line",
+          "length": 26,
+          "width": 1.6
+        },
+        "lockout": 4
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 26,
+          "width": 1.6
+        },
+        "maxTargets": 1,
+        "amount": {
+          "power": 0.4
+        },
+        "school": "physical",
+        "stagger": 20,
+        "feel": "medium"
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 5,
+        "duration": 0.18,
+        "direction": "back"
+      }
+    }
+  ],
+  "clips": []
+}

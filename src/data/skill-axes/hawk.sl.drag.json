@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "id": "hawk.sl.drag",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "branch",
+        "subject": "target",
+        "condition": {
+          "kind": "flag",
+          "flag": "knockbackImmune"
+        },
+        "then": [
+          {
+            "type": "status",
+            "status": "st.hawk.slow",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ],
+        "otherwise": [
+          {
+            "type": "displace",
+            "mode": "pull",
+            "shape": {
+              "kind": "target"
+            },
+            "distance": 6
+          },
+          {
+            "type": "status",
+            "status": "st.hawk.root",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

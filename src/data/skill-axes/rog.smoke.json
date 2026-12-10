@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "rog.smoke",
+  "windup": 0.13333333333333333,
+  "recovery": 0.21666666666666667,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 8,
+    "recover": 13,
+    "link": 7,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "vanish",
+    "impact": "nature",
+    "anim": "shoot",
+    "color": 7040872
+  },
+  "source": {
+    "family": "ext",
+    "key": "portal",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 4.5
+        },
+        "duration": 6,
+        "interval": 0.5,
+        "visual": "smoke",
+        "onTick": [
+          {
+            "type": "status",
+            "status": "st.rog.choked"
+          },
+          {
+            "type": "status",
+            "status": "st.marked"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

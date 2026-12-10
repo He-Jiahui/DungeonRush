@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "id": "rog.roll",
+  "windup": 0,
+  "recovery": 0.15,
+  "motion": {
+    "clip": "dashF",
+    "contact": 0,
+    "windup": 0,
+    "recover": 9,
+    "link": 5,
+    "dodge": 1,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "vanish",
+    "anim": "spin",
+    "color": 7040872
+  },
+  "source": {
+    "family": "hand",
+    "key": "voidslash",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "scaleThreat",
+        "keep": 0.5
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "affects": "self",
+        "status": "st.rog.veil"
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 5,
+        "duration": 0.2,
+        "direction": "move",
+        "iframes": true,
+        "through": true
+      }
+    }
+  ],
+  "clips": []
+}

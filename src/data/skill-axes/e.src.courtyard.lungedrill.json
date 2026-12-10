@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "e.src.courtyard.lungedrill",
+  "windup": 0.8,
+  "recovery": 0.7,
+  "visual": {
+    "impact": "spark",
+    "color": 14733216,
+    "cast": "weapon_glow",
+    "release": "slam",
+    "anim": "thrust"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "direction": "toTarget",
+        "distance": 6,
+        "duration": 0.35,
+        "onArrive": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 1.6
+            },
+            "amount": {
+              "power": 1.2
+            },
+            "school": "physical",
+            "stagger": 12
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

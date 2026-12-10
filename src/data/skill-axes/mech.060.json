@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "id": "mech.060",
+  "windup": 2,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "ground_rune",
+    "anim": "cast_up",
+    "release": "none",
+    "impact": "burst",
+    "color": 15839861
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "groupCheck",
+        "radius": 3,
+        "seats": 3,
+        "failurePower": 3
+      }
+    }
+  ],
+  "clips": []
+}

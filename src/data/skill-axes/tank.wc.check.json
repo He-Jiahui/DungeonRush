@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "id": "tank.wc.check",
+  "windup": 0,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "two_atk_xuli",
+    "contact": 0.20743775952585652,
+    "windup": 0,
+    "recover": 17,
+    "link": 7,
+    "dodge": 0,
+    "buffer": 16
+  },
+  "visual": {
+    "release": "slam",
+    "impact": "spark",
+    "anim": "slam"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3.5,
+          "arcDeg": 110
+        },
+        "amount": {
+          "power": 0.45
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "interrupt",
+        "shape": {
+          "kind": "cone",
+          "range": 3.5,
+          "arcDeg": 110
+        },
+        "lockout": 3
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "taunt",
+        "duration": 3,
+        "shape": {
+          "kind": "cone",
+          "range": 3.5,
+          "arcDeg": 110
+        }
+      }
+    }
+  ],
+  "clips": []
+}

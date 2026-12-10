@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "boss.abbot.undertow",
+  "windup": 0.8,
+  "recovery": 0.8,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "none",
+    "anim": "cast_up",
+    "color": 8380624
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "hazardPattern",
+        "pattern": {
+          "kind": "lanes",
+          "hazard": "boss.abbot.undertow.lane",
+          "fan": {
+            "fromPhase": 2,
+            "count": 6,
+            "keepParty": false
+          }
+        }
+      }
+    }
+  ],
+  "clips": []
+}

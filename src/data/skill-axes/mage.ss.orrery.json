@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "id": "mage.ss.orrery",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "bolt_cast",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "extended",
+    "key": "growth",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.mage.orrery",
+        "affects": "self",
+        "stacks": 3
+      }
+    }
+  ],
+  "clips": []
+}

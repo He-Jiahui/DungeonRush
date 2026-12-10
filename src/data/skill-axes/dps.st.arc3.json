@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "id": "dps.st.arc3",
+  "windup": 0.08333333333333333,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shuangdao_l3",
+    "contact": 0.0670807453416149,
+    "windup": 5,
+    "recover": 15,
+    "link": 7,
+    "dodge": 3,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "water",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3.4,
+          "arcDeg": 110
+        },
+        "amount": {
+          "power": 0.36
+        },
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.shocked",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "id": "e.templar.charge",
+  "windup": 1.1,
+  "recovery": 0.6,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "blink",
+    "impact": "burst",
+    "anim": "shield_bash",
+    "color": 8384736
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 10,
+          "width": 2.4
+        },
+        "amount": {
+          "power": 2.8
+        },
+        "school": "physical",
+        "knockback": 2.5,
+        "stagger": 20,
+        "feel": "large"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 10,
+        "duration": 0.45,
+        "direction": "aim",
+        "through": true,
+        "onArrive": [
+          {
+            "type": "status",
+            "status": "st.e.winded",
+            "duration": 3,
+            "affects": "self",
+            "shape": {
+              "kind": "circle",
+              "radius": 0.5
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

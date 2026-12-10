@@ -1,5 +1,7 @@
 import type { AbilityDef, Entity, IWorld } from '../../core/types';
 
+import {applyAxis} from '../../timeline/axis';
+
 function roomCast(id:string, name:string, castTime:number, color:number): AbilityDef {
   return { id, name, description:name, castTime, recovery:.25, cooldown:0, range:0,
     interruptible:true, targeting:'none', telegraph:'none', tags:['objective'], effects:[],
@@ -13,7 +15,7 @@ export const roomCasts = [
   roomCast('beat.patrolCall','Call the watch',2.5,0xd0a564),
   roomCast('beat.siltBell','Silt the bell',2.5,0xa9b48a),
   roomCast('beat.pourGuest','Pour for the guest',2.5,0xaf80bd),
-];
+].map(def=>applyAxis(def));
 export const roomCastById = new Map(roomCasts.map(def => [def.id,def]));
 
 /** Objective calls use the normal cast/interrupt machinery. A room-local definition avoids editing the shared enemy kit. */

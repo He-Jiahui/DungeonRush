@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": "priest.vo.take",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "guard",
+    "contact": 0.3,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.priest.vow",
+        "shape": {
+          "kind": "target"
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "shape": {
+          "kind": "target"
+        },
+        "duration": 12,
+        "amount": {
+          "power": 0.8
+        }
+      }
+    }
+  ],
+  "clips": []
+}

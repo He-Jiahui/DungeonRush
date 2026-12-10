@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "id": "ash.sb.ult",
+  "windup": 0.4,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 24,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "cinder_cast",
+    "impact": "spark",
+    "anim": "cast_fwd",
+    "color": 16742954
+  },
+  "source": {
+    "family": "hand",
+    "key": "phoenix",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "circle",
+          "radius": 8,
+          "at": "aim"
+        },
+        "status": "st.ash.smoulder",
+        "stacks": 5
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.ash.everburn",
+        "affects": "self"
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "id": "mage.hf.furrow",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "bolt_cast",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "linear",
+    "key": "glacier",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "line",
+          "length": 10,
+          "width": 2
+        },
+        "at": "aim",
+        "duration": 6,
+        "interval": 0.15,
+        "onTick": [
+          {
+            "type": "status",
+            "status": "st.mage.rimebound",
+            "shape": {
+              "kind": "target"
+            },
+            "duration": 1.5
+          },
+          {
+            "type": "status",
+            "status": "st.chilled",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ],
+        "oncePerTarget": true,
+        "visual": "frost_field"
+      }
+    }
+  ],
+  "clips": []
+}

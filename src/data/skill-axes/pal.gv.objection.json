@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "pal.gv.objection",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "jian_h1",
+    "contact": 0.1762295081967213,
+    "windup": 0,
+    "recover": 15,
+    "link": 10,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 16770723
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "amount": {
+          "power": 0.4
+        },
+        "shape": {
+          "kind": "target"
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "interrupt",
+        "shape": {
+          "kind": "target"
+        },
+        "lockout": 4
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.pal.silence"
+      }
+    }
+  ],
+  "clips": []
+}

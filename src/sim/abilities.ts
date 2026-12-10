@@ -259,6 +259,7 @@ function beginAction(w: World, e: Entity, st: AbilityState, plan: UsePlan): void
   r.groundWarning = e.team === 'hostile' && cast >= 1 && fixedGround ? [] : null;
   w.withCast(trace, () => {
     w.emit({ type: 'abilityStart', id: e.id, abilityId: def.id, castTime: cast, telegraph, interruptible: !!def.interruptible, yaw: plan.yaw });
+    timedEffects(w,e,action,def,-Infinity,0);
     if (cast <= 0 && e.action === action) release(w, e, st, action);
   });
 }
@@ -274,6 +275,27 @@ function effectCtx(w: World, e: Entity, a: ActionState): EffectCtx {
     caster: e, abilityId: a.abilityId, origin: { x: e.pos.x, z: e.pos.z }, yaw: a.yaw,
     aimPoint: { x: a.aimPoint.x, z: a.aimPoint.z }, target: actionTarget(w, a), amountMult: w.rt(e).castSnapshot?.potency??1,
   };
+}
+
+function timedEffects(w:World,e:Entity,a:ActionState,def:AbilityDef,from:number,to:number){
+  if(!def.timedEffects)return;
+  const duration=a.phase==='windup'?def.castTime:a.phase==='channel'?def.channel?.duration??0:def.recovery;
+  const scale=a.duration>0?duration/a.duration:1;
+  const channelOffset=a.phase==='recovery'?(def.channel?.duration??0):0;
+  const due=def.timedEffects.flatMap(k=>{
+    const relative=k.phase==='release' && a.phase!=='windup'?k.at-channelOffset:k.phase===a.phase?k.at:NaN;
+    if(k.phase==='release' && a.phase==='recovery' && channelOffset>0 && relative<=1e-9)return [];
+    return relative>from*scale+1e-9 && relative<=to*scale+1e-9?[{relative,effect:k.effect}]:[];
+  }).sort((x,y)=>x.relative-y.relative);
+  for(const {effect} of due){
+    if(!e.alive||e.action!==a)break;
+    w.withCast(w.rt(e).cast,()=>{
+      const ctx=effectCtx(w,e,a);
+      runEffects(w,[effect],ctx,w.newSerial());
+      const echo=w.rt(e).castSnapshot?.echo;
+      if(echo && e.alive)runEffects(w,[effect],{...ctx,amountMult:(ctx.amountMult??1)*echo},w.newSerial());
+    });
+  }
 }
 
 function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
@@ -307,6 +329,7 @@ function release(w: World, e: Entity, st: AbilityState, a: ActionState): void {
     const tempo = a.warnedIds ? 1 : hasteScale(e) / Number(e.custom.beatHaste ?? 1);
     a.duration = def.channel.duration * tempo;
     a.tickLeft = Math.max(1e-3, def.channel.interval) * tempo;
+    timedEffects(w,e,a,def,-Infinity,0);
     return;
   }
   toRecovery(w, e, def, a);
@@ -318,6 +341,7 @@ function toRecovery(w: World, e: Entity, def: AbilityDef, a: ActionState): void 
     a.t = 0;
     a.duration = def.recovery * (def.motion ? hasteScale(e)/Number(e.custom.beatHaste??1) : 1);
     a.telegraph = null;
+    timedEffects(w,e,a,def,-Infinity,0);
   } else {
     w.endAction(e);
   }
@@ -349,7 +373,10 @@ export function advanceActions(w: World, dt: number): void {
       continue;
     }
     const def = r.castSnapshot?.def??st.def;
+    const previous=a.t;
     a.t += dt;
+    timedEffects(w,e,a,def,previous,Math.min(a.t,a.duration));
+    if(!e.alive || e.action!==a)continue;
     if (a.phase === 'windup') {
       // The previous footprint was visible over the interval that just elapsed.
       if (r.groundWarning && a.telegraph && a.t > a.duration - 1 + 1e-9) {

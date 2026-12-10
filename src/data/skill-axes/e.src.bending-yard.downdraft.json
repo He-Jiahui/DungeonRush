@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "e.src.bending-yard.downdraft",
+  "windup": 1,
+  "recovery": 0.6,
+  "visual": {
+    "impact": "storm",
+    "color": 9425290,
+    "cast": "ground_rune",
+    "release": "none",
+    "anim": "cast_fwd"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.4
+        },
+        "delay": 0.9,
+        "duration": 4,
+        "interval": 0.75,
+        "visual": "storm",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.25
+            },
+            "school": "storm"
+          },
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.src.bending-yard.pressed"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

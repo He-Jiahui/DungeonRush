@@ -100,6 +100,8 @@ export class World implements IWorld {
   private nextShieldId = 1;
   private readonly statusCasts = new WeakMap<StatusInstance, CastTrace>();
 
+  currentPulseIndex(){return this.currentPulse;}
+
   newCast(): CastTrace {
     return { id: this.nextCastId++, contacted: false };
   }
@@ -138,6 +140,7 @@ export class World implements IWorld {
 
   emit(ev: SimEvent): void {
     if (this.currentCast && !('castId' in ev)) ev.castId = this.currentCast.id;
+    if(this.currentCast?.key && ev.castId===this.currentCast.id) ev.timelineKey=this.currentCast.key;
     if (TIMED_COMBAT_EVENTS.has(ev.type)) {
       ev.simTick = this.tick;
       ev.simTime = this.time;

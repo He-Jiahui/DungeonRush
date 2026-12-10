@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "id": "boss.keystone.ritual-circle.signature",
+  "windup": 2.5,
+  "recovery": 0.55,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 5
+        },
+        "delay": 0.9,
+        "duration": 0,
+        "interval": 1,
+        "visual": "fire_pool",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.85
+            },
+            "school": "fire",
+            "canCrit": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.2
+        },
+        "delay": 1.7,
+        "duration": 3,
+        "interval": 1,
+        "visual": "fire_pool",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.95
+            },
+            "school": "fire",
+            "canCrit": false
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "ring",
+          "inner": 5,
+          "outer": 10
+        },
+        "delay": 2.7,
+        "duration": 0,
+        "interval": 1,
+        "visual": "fire_pool",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.85
+            },
+            "school": "fire",
+            "canCrit": false
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

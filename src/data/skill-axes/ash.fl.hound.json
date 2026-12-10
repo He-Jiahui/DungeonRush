@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "id": "ash.fl.hound",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "cinder_cast",
+    "impact": "spark",
+    "anim": "cast_fwd",
+    "color": 16742954
+  },
+  "source": {
+    "family": "extended",
+    "key": "growth",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 2,
+          "at": "self"
+        },
+        "at": "self",
+        "duration": 30,
+        "interval": 1,
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.183
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.ignited",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ],
+        "followSpeed": 20,
+        "visual": "fiend_hound",
+        "bound": {
+          "fiend": "coalhound",
+          "hold": "heel"
+        }
+      }
+    }
+  ],
+  "clips": []
+}

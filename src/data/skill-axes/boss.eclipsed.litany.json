@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "id": "boss.eclipsed.litany",
+  "windup": 3,
+  "recovery": 1.2,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "nova",
+    "impact": "holy",
+    "anim": "channel",
+    "color": 10483199
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 40
+        },
+        "amount": {
+          "power": 1.5
+        },
+        "school": "holy",
+        "canCrit": false,
+        "feel": "large",
+        "unavoidable": "party"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.boss.eclipsed.fervor",
+        "affects": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 1
+        }
+      }
+    }
+  ],
+  "clips": []
+}

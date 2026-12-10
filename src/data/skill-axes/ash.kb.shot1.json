@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "ash.kb.shot1",
+  "windup": 0.15,
+  "recovery": 0.35,
+  "motion": {
+    "clip": "shan_l1",
+    "contact": 0.2885057471264368,
+    "windup": 9,
+    "recover": 21,
+    "link": 7,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "cinder_cast",
+    "impact": "spark",
+    "anim": "cast_fwd",
+    "color": 16742954
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.26
+        }
+      }
+    }
+  ],
+  "clips": []
+}

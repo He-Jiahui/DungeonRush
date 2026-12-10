@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "id": "snare.wf.sidewind",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "bow",
+    "contact": 0.45,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "wind",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 36,
+        "range": 12,
+        "radius": 0.5,
+        "count": 3,
+        "spreadDeg": 28,
+        "visual": "arrow",
+        "onHit": [
+          {
+            "type": "branch",
+            "subject": "target",
+            "condition": {
+              "kind": "status",
+              "status": "st.snare.toxin"
+            },
+            "then": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.91
+                }
+              },
+              {
+                "type": "status",
+                "status": "st.marked",
+                "shape": {
+                  "kind": "target"
+                }
+              }
+            ],
+            "otherwise": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.7
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

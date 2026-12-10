@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "mask.sh.sethard",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "dashF",
+    "contact": 0,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "extended",
+    "key": "growth",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "gauge",
+        "spec": "hollowmask.stonehide",
+        "status": "st.mask.rind",
+        "stacks": 2,
+        "bonusTag": "mask.secondSkin"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.mask.hard",
+        "affects": "self"
+      }
+    }
+  ],
+  "clips": []
+}

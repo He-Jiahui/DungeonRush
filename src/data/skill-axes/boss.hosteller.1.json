@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "boss.hosteller.1",
+  "windup": 2.5,
+  "recovery": 0.65,
+  "visual": {
+    "release": "slam"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "at": "aim",
+          "radius": 3
+        },
+        "amount": {
+          "power": 1.1
+        },
+        "school": "physical",
+        "canCrit": false
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "circle",
+          "radius": 7
+        },
+        "affects": "allies",
+        "amount": {
+          "power": 1.1
+        }
+      }
+    }
+  ],
+  "clips": []
+}

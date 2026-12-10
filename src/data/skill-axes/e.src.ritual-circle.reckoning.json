@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "e.src.ritual-circle.reckoning",
+  "windup": 2.25,
+  "recovery": 0.8,
+  "visual": {
+    "impact": "fire",
+    "color": 16765562,
+    "cast": "charge_glow",
+    "release": "nova",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 1.65
+        },
+        "school": "fire",
+        "unavoidable": "party",
+        "onHit": [
+          {
+            "type": "withStacks",
+            "status": "st.src.ritual-circle.exposed",
+            "minimum": 1,
+            "consume": "before",
+            "effects": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.8
+                },
+                "school": "fire"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

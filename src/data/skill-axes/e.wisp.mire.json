@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "id": "e.wisp.mire",
+  "windup": 0.6,
+  "recovery": 0.4,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "none",
+    "anim": "cast_up",
+    "color": 7333631
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.2
+        },
+        "delay": 1,
+        "duration": 4,
+        "interval": 0.5,
+        "visual": "frost_field",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.5
+            },
+            "school": "frost"
+          },
+          {
+            "type": "status",
+            "status": "st.chilled",
+            "duration": 2,
+            "chance": 1
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

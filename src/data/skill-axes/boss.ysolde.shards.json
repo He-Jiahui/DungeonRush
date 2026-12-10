@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "boss.ysolde.shards",
+  "windup": 1,
+  "recovery": 0.7,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "none",
+    "impact": "frost",
+    "anim": "cast_fwd",
+    "color": 9431295
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 15,
+        "range": 26,
+        "radius": 0.5,
+        "count": 5,
+        "spreadDeg": 48,
+        "visual": "shard",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.8
+            },
+            "school": "frost",
+            "canCrit": false
+          },
+          {
+            "type": "prime",
+            "status": "st.chilled",
+            "duration": 3
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

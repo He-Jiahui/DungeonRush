@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": "boss.ysolde.ripple",
+  "windup": 0.9,
+  "recovery": 0.8,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "anim": "cast_up",
+    "color": 9431295
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "hazardPattern",
+        "pattern": {
+          "kind": "bands",
+          "hazards": [
+            "boss.ysolde.ripple.core",
+            "boss.ysolde.ripple.mid",
+            "boss.ysolde.ripple.outer"
+          ]
+        }
+      }
+    }
+  ],
+  "clips": []
+}

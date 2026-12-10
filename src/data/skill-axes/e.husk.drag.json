@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "id": "e.husk.drag",
+  "windup": 0.85,
+  "recovery": 0.8,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "thrust",
+    "impact": "frost",
+    "anim": "thrust",
+    "color": 7333631
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 4.6,
+          "width": 1.4
+        },
+        "amount": {
+          "power": 2
+        },
+        "school": "frost",
+        "stagger": 10,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.e.mired",
+            "duration": 2.5
+          },
+          {
+            "type": "status",
+            "status": "st.chilled",
+            "duration": 4,
+            "chance": 1
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

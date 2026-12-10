@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "e.src.yanluo_hall.inkneedle",
+  "windup": 0.5,
+  "recovery": 0.5,
+  "visual": {
+    "impact": "shadow",
+    "color": 12601914,
+    "cast": "charge_glow",
+    "release": "none",
+    "anim": "shoot"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 20,
+        "range": 15,
+        "radius": 0.35,
+        "visual": "shard",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.9
+            },
+            "school": "shadow"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

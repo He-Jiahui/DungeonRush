@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "id": "pal.gv.circle",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "jian_h1",
+    "contact": 0.1762295081967213,
+    "windup": 0,
+    "recover": 15,
+    "link": 10,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 16770723
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "supportPulse": false,
+        "at": "self",
+        "follow": "caster",
+        "shape": {
+          "kind": "circle",
+          "radius": 6
+        },
+        "duration": 6,
+        "interval": 1,
+        "onTick": [
+          {
+            "type": "damage",
+            "amount": {
+              "power": 0.18
+            },
+            "shape": {
+              "kind": "target"
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.marked"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

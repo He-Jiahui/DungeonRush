@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "id": "ash.cinderheart",
+  "windup": 0.6,
+  "recovery": 0.3333333333333333,
+  "motion": {
+    "clip": "shan_h1",
+    "contact": 0.19826589595375724,
+    "windup": 36,
+    "recover": 20,
+    "link": 9,
+    "dodge": 4,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "fiend_brand",
+    "release": "cinder_cast",
+    "impact": "fire",
+    "anim": "cast_fwd",
+    "color": 16742954
+  },
+  "source": {
+    "family": "avatar",
+    "key": "fire",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 38,
+        "range": 26,
+        "radius": 0.6,
+        "visual": "brimstone",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.6
+            },
+            "school": "fire",
+            "stagger": 35,
+            "feel": "large"
+          },
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "target"
+            },
+            "refund": 15,
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.2
+                },
+                "school": "fire",
+                "stagger": 30,
+                "feel": "large"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

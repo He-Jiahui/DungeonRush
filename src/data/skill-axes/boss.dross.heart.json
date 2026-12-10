@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "boss.dross.heart",
+  "windup": 3,
+  "recovery": 1.2,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "nova",
+    "impact": "fire",
+    "anim": "channel",
+    "color": 16742944
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 40
+        },
+        "amount": {
+          "power": 1.4
+        },
+        "school": "fire",
+        "canCrit": false,
+        "feel": "large",
+        "unavoidable": "party",
+        "onHit": [
+          {
+            "type": "prime",
+            "status": "st.ignited",
+            "duration": 6
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.boss.dross.stoked",
+        "affects": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 1
+        }
+      }
+    }
+  ],
+  "clips": []
+}

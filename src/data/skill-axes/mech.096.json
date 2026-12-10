@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "mech.096",
+  "windup": 1.05,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "ground_rune",
+    "anim": "cast_fwd",
+    "release": "none",
+    "impact": "none",
+    "color": 13351317
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.2,
+          "at": "aim"
+        },
+        "status": "st.mech.net"
+      }
+    }
+  ],
+  "clips": []
+}

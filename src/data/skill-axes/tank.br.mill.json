@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "tank.br.mill",
+  "windup": 0,
+  "recovery": 0.2833333333333333,
+  "channel": {
+    "duration": 2,
+    "interval": 0.4
+  },
+  "motion": {
+    "clip": "two_atk_xuli",
+    "contact": 0.20743775952585652,
+    "windup": 0,
+    "recover": 17,
+    "link": 7,
+    "dodge": 0,
+    "buffer": 16
+  },
+  "visual": {
+    "release": "slam",
+    "impact": "spark",
+    "anim": "slam"
+  },
+  "source": {
+    "family": "shots",
+    "key": "djinn",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 4
+        },
+        "amount": {
+          "power": 0.35
+        }
+      }
+    }
+  ],
+  "clips": []
+}

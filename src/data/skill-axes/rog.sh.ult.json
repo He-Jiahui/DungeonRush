@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "id": "rog.sh.ult",
+  "windup": 0,
+  "recovery": 0.23333333333333334,
+  "motion": {
+    "clip": "shuangdao_martial",
+    "contact": 0.18363636363636363,
+    "windup": 0,
+    "recover": 14,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots2",
+    "key": "ink",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 8,
+          "at": "self"
+        },
+        "at": "self",
+        "duration": 6,
+        "interval": 0.5,
+        "onTick": [
+          {
+            "type": "status",
+            "status": "st.rog.silence",
+            "shape": {
+              "kind": "target"
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.marked",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ],
+        "affects": "enemies",
+        "visual": "void_pool"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 8,
+          "at": "self"
+        },
+        "at": "self",
+        "duration": 6,
+        "interval": 0.5,
+        "onTick": [
+          {
+            "type": "status",
+            "status": "st.rog.refuge",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ],
+        "affects": "allies",
+        "visual": "void_pool"
+      }
+    }
+  ],
+  "clips": []
+}

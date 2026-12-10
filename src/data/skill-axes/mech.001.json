@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "mech.001",
+  "windup": 1.8,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "beam",
+    "impact": "spark",
+    "anim": "cast_fwd"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "unavoidable": "marked",
+        "feel": "medium",
+        "amount": {
+          "power": 2
+        },
+        "canCrit": false
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "id": "e.bruiser.hottallow",
+  "windup": 0.85,
+  "recovery": 0.65,
+  "visual": {
+    "release": "slam"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 4,
+          "arcDeg": 75
+        },
+        "amount": {
+          "power": 1.8
+        },
+        "school": "physical",
+        "canCrit": false
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.4
+        },
+        "delay": 1,
+        "duration": 6,
+        "interval": 1,
+        "visual": "fire_pool",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.24
+            },
+            "school": "fire",
+            "canCrit": false
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

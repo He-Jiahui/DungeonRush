@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "id": "mage.ult",
+  "windup": 0.35,
+  "recovery": 0.43333333333333335,
+  "channel": {
+    "duration": 3,
+    "interval": 0.25
+  },
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 21,
+    "recover": 26,
+    "link": 13,
+    "dodge": 3,
+    "buffer": 16
+  },
+  "visual": {
+    "cast": "rune_circle",
+    "release": "bolt_cast",
+    "impact": "burst",
+    "anim": "channel",
+    "color": 4874200
+  },
+  "source": {
+    "family": "extended",
+    "key": "astral",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "affects": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 0.5
+        },
+        "amount": {
+          "power": 1
+        },
+        "duration": 4
+      }
+    },
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 30,
+        "range": 26,
+        "radius": 0.4,
+        "homing": 6,
+        "visual": "arcane_bolt",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 2.5
+            },
+            "amount": {
+              "power": 0.38
+            },
+            "school": "arcane",
+            "stagger": 6,
+            "feel": "medium"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

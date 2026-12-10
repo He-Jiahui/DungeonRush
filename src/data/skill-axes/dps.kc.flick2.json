@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "id": "dps.kc.flick2",
+  "windup": 0.13333333333333333,
+  "recovery": 0.21666666666666667,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 8,
+    "recover": 13,
+    "link": 7,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "water",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 28,
+        "range": 16,
+        "radius": 0.38,
+        "count": 1,
+        "spreadDeg": 0,
+        "visual": "shard",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.22
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "e.src.huangquan_ferry.ferryoath",
+  "windup": 1.5,
+  "recovery": 0.6,
+  "visual": {
+    "impact": "shadow",
+    "color": 8366280,
+    "cast": "charge_glow",
+    "release": "buff_aura",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "circle",
+          "radius": 8,
+          "at": "target"
+        },
+        "affects": "allies",
+        "status": "st.src.huangquan_ferry.oath",
+        "duration": 6
+      }
+    }
+  ],
+  "clips": []
+}

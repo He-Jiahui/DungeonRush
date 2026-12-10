@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "id": "e.wisp.mote",
+  "windup": 0.5,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "charge_glow",
+    "impact": "frost",
+    "anim": "cast_fwd"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 14,
+        "range": 15,
+        "radius": 0.3,
+        "visual": "orb",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.8
+            },
+            "school": "frost"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

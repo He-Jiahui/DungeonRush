@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "e.src.yanluo_hall.vermilionverdict",
+  "windup": 1.4,
+  "recovery": 0.6,
+  "visual": {
+    "impact": "fire",
+    "color": 12601914,
+    "cast": "charge_glow",
+    "release": "beam",
+    "anim": "cast_fwd"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "target"
+        },
+        "status": "st.src.yanluo_hall.verdict"
+      }
+    }
+  ],
+  "clips": []
+}

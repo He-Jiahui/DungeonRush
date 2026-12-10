@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "heal.dm.clear",
+  "windup": 0,
+  "recovery": 0.23333333333333334,
+  "motion": {
+    "clip": "umbrella_martial",
+    "contact": 0.10409090909090908,
+    "windup": 0,
+    "recover": 14,
+    "link": 5,
+    "dodge": 4,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "cleanse",
+        "count": 1,
+        "shape": {
+          "kind": "circle",
+          "radius": 12,
+          "at": "self"
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "circle",
+          "radius": 12,
+          "at": "self"
+        },
+        "amount": {
+          "power": 0.4
+        }
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "id": "mech.007",
+  "windup": 2,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "shockwave",
+    "anim": "slam"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "unavoidable": "party",
+        "feel": "large",
+        "amount": {
+          "power": 2.3
+        },
+        "canCrit": false
+      }
+    }
+  ],
+  "clips": []
+}

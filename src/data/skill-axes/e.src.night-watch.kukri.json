@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "e.src.night-watch.kukri",
+  "windup": 0.45,
+  "recovery": 0.5,
+  "visual": {
+    "impact": "spark",
+    "color": 12043519,
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "anim": "swing_r"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 2.4,
+          "arcDeg": 80
+        },
+        "amount": {
+          "power": 1
+        },
+        "school": "physical"
+      }
+    }
+  ],
+  "clips": []
+}

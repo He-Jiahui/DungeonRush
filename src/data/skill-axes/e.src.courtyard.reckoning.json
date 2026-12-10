@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "e.src.courtyard.reckoning",
+  "windup": 2.25,
+  "recovery": 0.8,
+  "visual": {
+    "impact": "spark",
+    "color": 14733216,
+    "cast": "charge_glow",
+    "release": "nova",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 1.65
+        },
+        "school": "physical",
+        "unavoidable": "party",
+        "onHit": [
+          {
+            "type": "withStacks",
+            "status": "st.src.courtyard.exposed",
+            "minimum": 1,
+            "consume": "before",
+            "effects": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.8
+                },
+                "school": "physical"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "e.leech.latch",
+  "windup": 0.3,
+  "recovery": 0.4,
+  "visual": {
+    "release": "thrust",
+    "impact": "shadow",
+    "anim": "thrust"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 2.1,
+          "arcDeg": 90
+        },
+        "amount": {
+          "power": 1
+        },
+        "school": "shadow",
+        "feel": "small",
+        "onHit": [
+          {
+            "type": "heal",
+            "shape": {
+              "kind": "circle",
+              "radius": 0.5
+            },
+            "affects": "self",
+            "amount": {
+              "power": 1
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "id": "mage.eq.charline",
+  "windup": 0.26666666666666666,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 16,
+    "recover": 17,
+    "link": 5,
+    "dodge": 3,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "bolt_cast",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "fire",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "line",
+          "length": 16,
+          "width": 2.5
+        },
+        "at": "self",
+        "duration": 5,
+        "interval": 0.5,
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.14
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.ignited",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ],
+        "visual": "fire_pool"
+      }
+    }
+  ],
+  "clips": []
+}

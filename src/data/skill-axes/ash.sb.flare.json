@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "id": "ash.sb.flare",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "cinder_cast",
+    "impact": "spark",
+    "anim": "cast_fwd",
+    "color": 16742954
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "withStacks",
+        "status": "st.ash.smoulder",
+        "consume": "before",
+        "effects": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0
+            },
+            "stackPower": {
+              "perStack": 0.3,
+              "minimumPower": 0
+            }
+          },
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "circle",
+              "radius": 4,
+              "at": "target"
+            },
+            "amount": {
+              "power": 0
+            },
+            "stackPower": {
+              "perStack": 0.15,
+              "minimumPower": 0
+            }
+          },
+          {
+            "type": "detonate",
+            "primers": [
+              "ignite"
+            ],
+            "shape": {
+              "kind": "target"
+            },
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.9
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

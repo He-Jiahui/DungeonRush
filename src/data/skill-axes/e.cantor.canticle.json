@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "id": "e.cantor.canticle",
+  "windup": 2,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "heal_burst",
+    "impact": "holy",
+    "anim": "channel",
+    "color": 14542847
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "circle",
+          "radius": 12
+        },
+        "amount": {
+          "targetMaxHpPct": 0.15
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.e.hallowed",
+        "duration": 6,
+        "affects": "allies",
+        "shape": {
+          "kind": "circle",
+          "radius": 12
+        }
+      }
+    }
+  ],
+  "clips": []
+}

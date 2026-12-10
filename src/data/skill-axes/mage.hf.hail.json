@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "id": "mage.hf.hail",
+  "windup": 0,
+  "recovery": 0.25,
+  "channel": {
+    "duration": 1.5,
+    "interval": 0.3
+  },
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "bolt_cast",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "glacial",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "branch",
+        "subject": "target",
+        "condition": {
+          "kind": "status",
+          "status": "st.chilled"
+        },
+        "then": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.364
+            }
+          }
+        ],
+        "otherwise": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.28
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

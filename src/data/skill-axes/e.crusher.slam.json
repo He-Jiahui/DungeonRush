@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "e.crusher.slam",
+  "windup": 1.3,
+  "recovery": 1.2,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "slam",
+    "impact": "fire",
+    "anim": "overhead",
+    "color": 16742954
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 6.5,
+          "arcDeg": 70
+        },
+        "amount": {
+          "power": 3.35
+        },
+        "school": "fire",
+        "knockback": 4,
+        "stagger": 25,
+        "feel": "large",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.ignited",
+            "duration": 4,
+            "chance": 1
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

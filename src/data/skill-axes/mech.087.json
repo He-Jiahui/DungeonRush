@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "id": "mech.087",
+  "windup": 1.2,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "charge_glow",
+    "anim": "cast_fwd",
+    "release": "none",
+    "impact": "nature",
+    "color": 11323008
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "target"
+        },
+        "status": "st.mech.rot"
+      }
+    }
+  ],
+  "clips": []
+}

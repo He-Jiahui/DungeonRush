@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "e.src.ritual-circle.drippingtaper",
+  "windup": 0.5,
+  "recovery": 0.5,
+  "visual": {
+    "impact": "fire",
+    "color": 16765562,
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "anim": "swing_l"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 2.2,
+          "arcDeg": 70
+        },
+        "amount": {
+          "power": 0.8
+        },
+        "school": "fire",
+        "onHit": [
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.src.ritual-circle.wax"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

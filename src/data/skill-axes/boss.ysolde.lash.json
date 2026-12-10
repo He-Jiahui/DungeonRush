@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "id": "boss.ysolde.lash",
+  "windup": 1.1,
+  "recovery": 0.9,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "slash_arc",
+    "impact": "frost",
+    "anim": "swing_l",
+    "color": 9431295
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 7.5,
+          "arcDeg": 140
+        },
+        "amount": {
+          "power": 1.4
+        },
+        "school": "frost",
+        "canCrit": false,
+        "knockback": 2,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "prime",
+            "status": "st.chilled",
+            "duration": 4
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

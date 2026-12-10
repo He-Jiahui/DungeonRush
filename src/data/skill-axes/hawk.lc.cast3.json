@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "id": "hawk.lc.cast3",
+  "windup": 0.18333333333333332,
+  "recovery": 0.3333333333333333,
+  "motion": {
+    "clip": "toss",
+    "contact": 0.56,
+    "windup": 11,
+    "recover": 20,
+    "link": 10,
+    "dodge": 2,
+    "buffer": 16
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 32,
+        "range": 24,
+        "radius": 0.4,
+        "pierce": 2,
+        "visual": "arrow",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.54
+            },
+            "stagger": 15
+          },
+          {
+            "type": "status",
+            "status": "st.sundered",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

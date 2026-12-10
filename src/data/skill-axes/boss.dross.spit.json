@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "boss.dross.spit",
+  "windup": 0.9,
+  "recovery": 0.7,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "none",
+    "anim": "cast_fwd",
+    "color": 16742944
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "hazardPattern",
+        "pattern": {
+          "kind": "rain",
+          "impact": "boss.dross.spit.impact",
+          "pool": "boss.dross.spit.pool",
+          "extra": 2,
+          "extraFromPhase": 2
+        }
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "id": "heal.dm.glint",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "branch",
+        "subject": "target",
+        "condition": {
+          "kind": "healthBelow",
+          "fraction": 0.3
+        },
+        "then": [
+          {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.8
+            }
+          }
+        ],
+        "otherwise": [
+          {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.9
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

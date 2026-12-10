@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "ai.point.boss",
+  "windup": 1.2,
+  "recovery": 0,
+  "visual": {
+    "cast": "weapon_glow",
+    "anim": "thrust",
+    "release": "point",
+    "impact": "none",
+    "color": 15122050
+  },
+  "source": null,
+  "events": [],
+  "clips": []
+}

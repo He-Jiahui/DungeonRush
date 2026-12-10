@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "mask.sh.fist2",
+  "windup": 0.13333333333333333,
+  "recovery": 0.3333333333333333,
+  "motion": {
+    "clip": "shoujia_l2",
+    "contact": 0.20786516853932585,
+    "windup": 8,
+    "recover": 20,
+    "link": 7,
+    "dodge": 3,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3,
+          "arcDeg": 110
+        },
+        "amount": {
+          "power": 0.14
+        }
+      }
+    }
+  ],
+  "clips": []
+}

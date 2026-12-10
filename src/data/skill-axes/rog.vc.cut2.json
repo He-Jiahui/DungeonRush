@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "id": "rog.vc.cut2",
+  "windup": 0.1,
+  "recovery": 0.31666666666666665,
+  "motion": {
+    "clip": "shuangdao_l2",
+    "contact": 0.12356687898089172,
+    "windup": 6,
+    "recover": 19,
+    "link": 8,
+    "dodge": 4,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.17
+        },
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.rog.venom",
+            "stacks": 1
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

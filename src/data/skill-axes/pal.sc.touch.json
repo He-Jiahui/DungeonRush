@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "id": "pal.sc.touch",
+  "windup": 0.5,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 30,
+    "recover": 15,
+    "link": 10,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 16770723
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "branch",
+        "subject": "target",
+        "condition": {
+          "kind": "healthBelow",
+          "fraction": 0.35
+        },
+        "then": [
+          {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 2.4699999999999998
+            },
+            "basePowerOnly": true,
+            "canCrit": false
+          }
+        ],
+        "otherwise": [
+          {
+            "type": "heal",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.9
+            },
+            "basePowerOnly": true,
+            "canCrit": false
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

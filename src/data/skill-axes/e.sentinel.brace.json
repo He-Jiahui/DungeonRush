@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "e.sentinel.brace",
+  "windup": 0.4,
+  "recovery": 0.3,
+  "visual": {
+    "release": "buff_aura",
+    "anim": "shield_bash",
+    "color": 12120831
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.e.braced",
+        "duration": 4,
+        "affects": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 0.5
+        }
+      }
+    }
+  ],
+  "clips": []
+}

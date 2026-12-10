@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "e.vigilant.hook",
+  "windup": 0.9,
+  "recovery": 0.7,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "thrust",
+    "impact": "spark",
+    "anim": "thrust",
+    "color": 8384736
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 6.5,
+          "width": 1.4
+        },
+        "amount": {
+          "power": 1.6
+        },
+        "school": "physical",
+        "stagger": 10,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "displace",
+            "shape": {
+              "kind": "target"
+            },
+            "mode": "pull",
+            "distance": 3
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

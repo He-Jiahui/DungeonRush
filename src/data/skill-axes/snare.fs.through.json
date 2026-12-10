@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "id": "snare.fs.through",
+  "windup": 0.5,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "bow",
+    "contact": 0.45,
+    "windup": 30,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "wind",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 30,
+          "width": 1
+        },
+        "amount": {
+          "power": 1.2
+        }
+      }
+    }
+  ],
+  "clips": []
+}

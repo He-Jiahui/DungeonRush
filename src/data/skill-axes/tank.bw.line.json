@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "id": "tank.bw.line",
+  "windup": 0.25,
+  "recovery": 0.3333333333333333,
+  "motion": {
+    "clip": "two_atk_xuli",
+    "contact": 0.20743775952585652,
+    "windup": 15,
+    "recover": 20,
+    "link": 8,
+    "dodge": 0,
+    "buffer": 16
+  },
+  "visual": {
+    "release": "slam",
+    "impact": "spark",
+    "anim": "slam"
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "self",
+        "shape": {
+          "kind": "line",
+          "length": 6,
+          "width": 3
+        },
+        "duration": 5,
+        "interval": 0.5,
+        "onTick": [
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.tank.line"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

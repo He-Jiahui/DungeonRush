@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "priest.vo.sweep",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 8,
+          "arcDeg": 90
+        },
+        "amount": {
+          "power": 0.7
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.priest.vow",
+        "shape": {
+          "kind": "cone",
+          "range": 8,
+          "arcDeg": 90
+        }
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "id": "tank.br.heave",
+  "windup": 0,
+  "recovery": 0.2833333333333333,
+  "motion": {
+    "clip": "two_atk_xuli",
+    "contact": 0.20743775952585652,
+    "windup": 0,
+    "recover": 17,
+    "link": 7,
+    "dodge": 0,
+    "buffer": 16
+  },
+  "visual": {
+    "release": "slam",
+    "impact": "spark",
+    "anim": "slam"
+  },
+  "source": {
+    "family": "extended",
+    "key": "quake",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3.5,
+          "arcDeg": 110
+        },
+        "amount": {
+          "power": 0.7
+        },
+        "onHit": [
+          {
+            "type": "status",
+            "shape": {
+              "kind": "target"
+            },
+            "status": "st.sundered"
+          },
+          {
+            "type": "custom",
+            "id": "tank.heave"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

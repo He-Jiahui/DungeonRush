@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "e.src.stonehenge-solstice.heatshimmer",
+  "windup": 1,
+  "recovery": 0.6,
+  "visual": {
+    "impact": "holy",
+    "color": 16769162,
+    "cast": "ground_rune",
+    "release": "none",
+    "anim": "cast_fwd"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.5
+        },
+        "delay": 0.9,
+        "duration": 4,
+        "interval": 0.75,
+        "visual": "holy_ground",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.3
+            },
+            "school": "holy"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

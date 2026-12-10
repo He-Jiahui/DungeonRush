@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "tank.dodge",
+  "windup": 0,
+  "recovery": 0.15,
+  "motion": {
+    "clip": "dashF",
+    "contact": 0,
+    "windup": 0,
+    "recover": 9,
+    "link": 5,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "none",
+    "anim": "spin",
+    "color": 6000598
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 5,
+        "duration": 0.26,
+        "direction": "move",
+        "iframes": true,
+        "through": false
+      }
+    }
+  ],
+  "clips": []
+}

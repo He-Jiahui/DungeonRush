@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "e.src.stonehenge-solstice.dawnmending",
+  "windup": 1.5,
+  "recovery": 0.6,
+  "visual": {
+    "impact": "holy",
+    "color": 16769162,
+    "cast": "charge_glow",
+    "release": "heal_burst",
+    "anim": "cast_up"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "target"
+        },
+        "affects": "allies",
+        "status": "st.src.stonehenge-solstice.dawn",
+        "duration": 5
+      }
+    }
+  ],
+  "clips": []
+}

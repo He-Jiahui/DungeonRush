@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "id": "e.crusher.quake",
+  "windup": 1.5,
+  "recovery": 1,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "shockwave",
+    "impact": "burst",
+    "anim": "slam",
+    "color": 16757575
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "plane": "ground",
+          "kind": "ring",
+          "inner": 2.2,
+          "outer": 7.5
+        },
+        "amount": {
+          "power": 2.2
+        },
+        "school": "physical",
+        "knockback": 2,
+        "stagger": 20,
+        "feel": "large"
+      }
+    }
+  ],
+  "clips": []
+}

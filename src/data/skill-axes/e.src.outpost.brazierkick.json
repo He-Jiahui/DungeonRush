@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "e.src.outpost.brazierkick",
+  "windup": 1.1,
+  "recovery": 0.7,
+  "visual": {
+    "impact": "fire",
+    "color": 16747068,
+    "cast": "weapon_glow",
+    "release": "shockwave",
+    "anim": "roar"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 5.5,
+          "arcDeg": 70
+        },
+        "amount": {
+          "power": 1.6
+        },
+        "school": "fire",
+        "knockback": 3,
+        "stagger": 20
+      }
+    }
+  ],
+  "clips": []
+}

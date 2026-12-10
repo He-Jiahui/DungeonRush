@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "id": "gale.post",
+  "windup": 0.3,
+  "recovery": 0.3,
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 18,
+    "recover": 18,
+    "link": 9,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "cast": "storm_carve",
+    "release": "totem_plant",
+    "impact": "storm",
+    "anim": "slam",
+    "color": 10481919
+  },
+  "source": {
+    "family": "ext",
+    "key": "electrical",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 7
+        },
+        "delay": 0.4,
+        "duration": 10,
+        "interval": 1,
+        "visual": "storm_post",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.16
+            },
+            "school": "storm",
+            "stagger": 3,
+            "feel": "small",
+            "onHit": [
+              {
+                "type": "status",
+                "status": "st.shocked"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

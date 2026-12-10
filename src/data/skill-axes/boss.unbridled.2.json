@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "id": "boss.unbridled.2",
+  "windup": 1.3,
+  "recovery": 0.65,
+  "visual": {
+    "release": "slam"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 12,
+          "width": 3
+        },
+        "amount": {
+          "power": 2.2
+        },
+        "school": "physical",
+        "canCrit": false
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "direction": "aim",
+        "distance": 12,
+        "duration": 0.45,
+        "through": true
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.2
+        },
+        "delay": 1.35,
+        "duration": 0,
+        "visual": "shockwave",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.25
+            },
+            "canCrit": false
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

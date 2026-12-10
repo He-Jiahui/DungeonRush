@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "snare.fs.quick",
+  "windup": 0,
+  "recovery": 0.25,
+  "channel": {
+    "duration": 1.6,
+    "interval": 0.2
+  },
+  "motion": {
+    "clip": "bow",
+    "contact": 0.45,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "arrow_loose",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots",
+    "key": "banshee",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 44,
+        "range": 30,
+        "radius": 0.38,
+        "visual": "arrow",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.18
+            },
+            "onHit": []
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "e.src.outpost.designation",
+  "windup": 1.85,
+  "recovery": 0.5,
+  "visual": {
+    "impact": "fire",
+    "color": 16747068,
+    "cast": "charge_glow",
+    "release": "beam",
+    "anim": "cast_fwd"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 2.7
+        },
+        "school": "fire",
+        "unavoidable": "marked",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.src.outpost.exposed",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

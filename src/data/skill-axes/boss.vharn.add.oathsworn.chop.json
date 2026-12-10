@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "boss.vharn.add.oathsworn.chop",
+  "windup": 0.8,
+  "recovery": 0.7,
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "anim": "overhead",
+    "color": 16752704
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 3.2,
+          "arcDeg": 100
+        },
+        "amount": {
+          "power": 0.55
+        },
+        "school": "physical",
+        "canCrit": false
+      }
+    }
+  ],
+  "clips": []
+}

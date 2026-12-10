@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "id": "gale.gw.ult",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "qiang_martial",
+    "contact": 0.1356521739130435,
+    "windup": 0,
+    "recover": 15,
+    "link": 5,
+    "dodge": 3,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "lightning",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots2",
+    "key": "tempest",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.gale.walk",
+        "affects": "self"
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 5,
+          "at": "self"
+        },
+        "at": "self",
+        "duration": 10,
+        "interval": 0.5,
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.3
+            }
+          }
+        ],
+        "follow": "caster",
+        "visual": "storm_crown"
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "shape": {
+          "kind": "circle",
+          "radius": 10,
+          "at": "self"
+        },
+        "at": "self",
+        "duration": 10,
+        "interval": 0.5,
+        "onTick": [
+          {
+            "type": "status",
+            "status": "st.gale.haste",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ],
+        "affects": "allies",
+        "follow": "caster",
+        "visual": "storm_post"
+      }
+    }
+  ],
+  "clips": []
+}

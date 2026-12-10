@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "id": "heal.sl.zenith",
+  "windup": 0.7,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "umbrella_martial",
+    "contact": 0.10409090909090908,
+    "windup": 42,
+    "recover": 15,
+    "link": 6,
+    "dodge": 4,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "extended",
+    "key": "rend",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 24,
+          "width": 2
+        },
+        "amount": {
+          "power": 1.6
+        },
+        "onHit": [
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "target"
+            },
+            "refund": 12,
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 1.2
+                }
+              }
+            ]
+          },
+          {
+            "type": "branch",
+            "subject": "target",
+            "condition": {
+              "kind": "status",
+              "status": "st.heal.lens",
+              "byCaster": true
+            },
+            "then": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.16
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

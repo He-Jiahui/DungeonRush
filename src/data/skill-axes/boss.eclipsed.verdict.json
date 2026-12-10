@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "boss.eclipsed.verdict",
+  "windup": 1.5,
+  "recovery": 1.1,
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "slam",
+    "impact": "holy",
+    "anim": "overhead",
+    "color": 10483199
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 2.4,
+          "at": "aim"
+        },
+        "amount": {
+          "power": 3.4
+        },
+        "school": "holy",
+        "canCrit": false,
+        "feel": "large"
+      }
+    }
+  ],
+  "clips": []
+}

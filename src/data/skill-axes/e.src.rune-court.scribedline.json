@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "id": "e.src.rune-court.scribedline",
+  "windup": 1,
+  "recovery": 0.6,
+  "channel": {
+    "duration": 2,
+    "interval": 0.5
+  },
+  "visual": {
+    "impact": "burst",
+    "color": 11570431,
+    "cast": "charge_glow",
+    "release": "beam",
+    "anim": "channel"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 14,
+          "width": 1.6
+        },
+        "amount": {
+          "power": 0.4
+        },
+        "school": "arcane"
+      }
+    }
+  ],
+  "clips": []
+}

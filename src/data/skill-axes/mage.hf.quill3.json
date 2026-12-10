@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "id": "mage.hf.quill3",
+  "windup": 0.15,
+  "recovery": 0.3333333333333333,
+  "motion": {
+    "clip": "shan_l3",
+    "contact": 0.15586206896551724,
+    "windup": 9,
+    "recover": 20,
+    "link": 9,
+    "dodge": 4,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "bolt_cast",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "linear",
+    "key": "ice",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "power": 0.44
+        },
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.chilled",
+            "shape": {
+              "kind": "target"
+            },
+            "duration": 2
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "id": "dps.kc.ult",
+  "windup": 0,
+  "recovery": 0.25,
+  "channel": {
+    "duration": 2,
+    "interval": 0.2
+  },
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots2",
+    "key": "blades",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 3,
+          "at": "target"
+        },
+        "amount": {
+          "power": 0.3
+        },
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.marked",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

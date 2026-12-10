@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "id": "rog.jab3",
+  "windup": 0.11666666666666667,
+  "recovery": 0.3333333333333333,
+  "motion": {
+    "clip": "shuangdao_l3",
+    "contact": 0.0670807453416149,
+    "windup": 7,
+    "recover": 20,
+    "link": 9,
+    "dodge": 4,
+    "buffer": 10
+  },
+  "visual": {
+    "cast": "weapon_glow",
+    "release": "backstab",
+    "impact": "nature",
+    "anim": "thrust",
+    "color": 10216298
+  },
+  "source": {
+    "family": "avatar",
+    "key": "earth",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 2.8,
+          "arcDeg": 100
+        },
+        "amount": {
+          "power": 0.32
+        },
+        "school": "nature",
+        "stagger": 14,
+        "feel": "medium",
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.rog.venom"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

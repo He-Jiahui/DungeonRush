@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "e.src.outpost.quarrel",
+  "windup": 0.5,
+  "recovery": 0.5,
+  "visual": {
+    "impact": "spark",
+    "color": 16747068,
+    "cast": "charge_glow",
+    "release": "none",
+    "anim": "shoot"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "projectile",
+        "speed": 20,
+        "range": 18,
+        "radius": 0.35,
+        "visual": "arrow",
+        "onHit": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1
+            },
+            "school": "physical"
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

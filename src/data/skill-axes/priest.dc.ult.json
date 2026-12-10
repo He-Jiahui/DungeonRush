@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "id": "priest.dc.ult",
+  "windup": 0.5,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "shan_martial",
+    "contact": 0.3690909090909091,
+    "windup": 30,
+    "recover": 15,
+    "link": 5,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "hand",
+    "key": "shard",
+    "placement": "target"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 10,
+          "at": "target"
+        },
+        "amount": {
+          "power": 1.2
+        },
+        "onHit": [
+          {
+            "type": "status",
+            "status": "st.priest.censersmoke",
+            "shape": {
+              "kind": "target"
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.priest.toll",
+            "shape": {
+              "kind": "target"
+            }
+          },
+          {
+            "type": "status",
+            "status": "st.priest.cense",
+            "shape": {
+              "kind": "target"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.priest.rites.censersmoke",
+        "affects": "self"
+      }
+    },
+    {
+      "key": "release-3",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.priest.rites.toll",
+        "affects": "self"
+      }
+    },
+    {
+      "key": "release-4",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.priest.rites.cense",
+        "affects": "self"
+      }
+    },
+    {
+      "key": "release-5",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "gauge",
+        "spec": "priest.dirgecaller",
+        "status": "st.priest.verses"
+      }
+    }
+  ],
+  "clips": []
+}

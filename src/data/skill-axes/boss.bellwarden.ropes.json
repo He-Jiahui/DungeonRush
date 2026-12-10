@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "boss.bellwarden.ropes",
+  "windup": 0.8,
+  "recovery": 0.8,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "roar",
+    "anim": "cast_up",
+    "color": 8384736
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "hazardPattern",
+        "pattern": {
+          "kind": "parallelLanes",
+          "hazard": "boss.bellwarden.ropes.lane",
+          "anchorProp": "bell",
+          "gap": 4,
+          "repeatFromPhase": 2
+        }
+      }
+    }
+  ],
+  "clips": []
+}

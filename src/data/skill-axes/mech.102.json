@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "mech.102",
+  "windup": 1.2,
+  "recovery": 0.5,
+  "visual": {
+    "cast": "weapon_glow",
+    "anim": "thrust",
+    "release": "thrust",
+    "impact": "spark",
+    "color": 13942175
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "line",
+          "length": 12,
+          "width": 2
+        },
+        "amount": {
+          "power": 2
+        },
+        "canCrit": false
+      }
+    }
+  ],
+  "clips": []
+}

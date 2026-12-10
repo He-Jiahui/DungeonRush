@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "id": "rog.turncloak",
+  "windup": 0,
+  "recovery": 0.18333333333333332,
+  "motion": {
+    "clip": "shuangdao_martial",
+    "contact": 0.18363636363636363,
+    "windup": 0,
+    "recover": 11,
+    "link": 4,
+    "dodge": 2,
+    "buffer": 10
+  },
+  "visual": {
+    "release": "vanish",
+    "impact": "shadow",
+    "anim": "thrust",
+    "color": 8350376
+  },
+  "source": {
+    "family": "hand",
+    "key": "voidslash",
+    "placement": "line"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "dash",
+        "distance": 12,
+        "duration": 0.16,
+        "direction": "toTarget",
+        "iframes": true,
+        "through": true,
+        "onArrive": [
+          {
+            "type": "custom",
+            "id": "rog.behind",
+            "params": {
+              "gap": 0.35
+            }
+          },
+          {
+            "type": "detonate",
+            "shape": {
+              "kind": "target"
+            },
+            "bonus": [
+              {
+                "type": "damage",
+                "shape": {
+                  "kind": "target"
+                },
+                "amount": {
+                  "power": 0.8
+                },
+                "school": "shadow",
+                "stagger": 20,
+                "feel": "large"
+              }
+            ]
+          },
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 0.45
+            },
+            "school": "shadow",
+            "stagger": 12,
+            "feel": "medium",
+            "onHit": [
+              {
+                "type": "status",
+                "status": "st.rog.venom",
+                "stacks": 2
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

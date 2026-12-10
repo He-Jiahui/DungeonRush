@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "id": "e.acolyte.stoke",
+  "windup": 1.8,
+  "recovery": 0.4,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "buff_aura",
+    "impact": "fire",
+    "anim": "cast_up",
+    "color": 16757575
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "target"
+        },
+        "amount": {
+          "targetMaxHpPct": 0.2
+        }
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "status": "st.e.stoked",
+        "duration": 8,
+        "affects": "allies"
+      }
+    }
+  ],
+  "clips": []
+}

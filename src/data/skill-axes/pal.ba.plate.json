@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "id": "pal.ba.plate",
+  "windup": 0,
+  "recovery": 0.25,
+  "motion": {
+    "clip": "jian_h1",
+    "contact": 0.1762295081967213,
+    "windup": 0,
+    "recover": 15,
+    "link": 10,
+    "dodge": 0,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark",
+    "color": 16770723
+  },
+  "source": {
+    "family": "shots",
+    "key": "aurora",
+    "placement": "self"
+  },
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "shield",
+        "affects": "self",
+        "shape": {
+          "kind": "circle",
+          "radius": 1
+        },
+        "amount": {
+          "targetMaxHpPct": 0.15
+        },
+        "duration": 8
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "periodic",
+        "count": 4,
+        "interval": 2,
+        "require": {
+          "kind": "shielded"
+        },
+        "tick": {
+          "type": "cleanse",
+          "affects": "self",
+          "shape": {
+            "kind": "circle",
+            "radius": 1
+          }
+        }
+      }
+    }
+  ],
+  "clips": []
+}

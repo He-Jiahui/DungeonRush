@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "id": "mech.006",
+  "windup": 1.8,
+  "recovery": 0.5,
+  "channel": {
+    "duration": 3,
+    "interval": 1
+  },
+  "visual": {
+    "cast": "charge_glow",
+    "release": "nova",
+    "impact": "shadow",
+    "anim": "channel"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "target"
+        },
+        "unavoidable": "party",
+        "amount": {
+          "power": 0.8
+        },
+        "canCrit": false
+      }
+    }
+  ],
+  "clips": []
+}

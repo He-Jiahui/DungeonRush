@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "id": "heal.sl.ult",
+  "windup": 0,
+  "recovery": 0.25,
+  "channel": {
+    "duration": 3,
+    "interval": 0.25
+  },
+  "motion": {
+    "clip": "cast",
+    "contact": 0.54,
+    "windup": 0,
+    "recover": 15,
+    "link": 8,
+    "dodge": 2,
+    "buffer": 13
+  },
+  "visual": {
+    "release": "hallow",
+    "impact": "spark"
+  },
+  "source": {
+    "family": "shots",
+    "key": "solar",
+    "placement": "ground"
+  },
+  "events": [
+    {
+      "key": "pulse-1",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "circle",
+          "radius": 3,
+          "at": "target"
+        },
+        "amount": {
+          "power": 0.36
+        }
+      }
+    },
+    {
+      "key": "pulse-2",
+      "phase": "pulse",
+      "at": 0,
+      "effect": {
+        "type": "heal",
+        "shape": {
+          "kind": "circle",
+          "radius": 3,
+          "at": "target"
+        },
+        "amount": {
+          "power": 0.15
+        }
+      }
+    }
+  ],
+  "clips": []
+}

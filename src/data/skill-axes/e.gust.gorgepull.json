@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "e.gust.gorgepull",
+  "windup": 0.85,
+  "recovery": 0.65,
+  "visual": {
+    "release": "slam"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 4,
+          "arcDeg": 75
+        },
+        "amount": {
+          "power": 1
+        },
+        "school": "physical",
+        "canCrit": false
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "status",
+        "shape": {
+          "kind": "cone",
+          "range": 4,
+          "arcDeg": 75
+        },
+        "status": "st.e.winded",
+        "duration": 1.5
+      }
+    }
+  ],
+  "clips": []
+}

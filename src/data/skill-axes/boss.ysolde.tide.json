@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "id": "boss.ysolde.tide",
+  "windup": 1,
+  "recovery": 0.8,
+  "visual": {
+    "cast": "ground_rune",
+    "release": "roar",
+    "anim": "cast_up",
+    "color": 9431295
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "hazardPattern",
+        "pattern": {
+          "kind": "crossing",
+          "hazard": "boss.ysolde.tide.band",
+          "gap": 5,
+          "interval": 0.45
+        }
+      }
+    }
+  ],
+  "clips": []
+}

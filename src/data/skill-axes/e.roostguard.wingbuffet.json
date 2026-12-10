@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "id": "e.roostguard.wingbuffet",
+  "windup": 1.2,
+  "recovery": 0.65,
+  "visual": {
+    "release": "slam"
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 4,
+          "arcDeg": 115
+        },
+        "amount": {
+          "power": 2.45
+        },
+        "school": "physical",
+        "canCrit": false,
+        "knockback": 2
+      }
+    },
+    {
+      "key": "release-2",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "zone",
+        "at": "aim",
+        "shape": {
+          "kind": "circle",
+          "radius": 1.8
+        },
+        "delay": 1.45,
+        "duration": 0,
+        "visual": "shockwave",
+        "onTick": [
+          {
+            "type": "damage",
+            "shape": {
+              "kind": "target"
+            },
+            "amount": {
+              "power": 1.5925000000000002
+            },
+            "school": "physical",
+            "canCrit": false
+          }
+        ]
+      }
+    }
+  ],
+  "clips": []
+}

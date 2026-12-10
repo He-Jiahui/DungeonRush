@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "boss.bellwarden.add.sexton.knock",
+  "windup": 0.7,
+  "recovery": 0.6,
+  "visual": {
+    "release": "slash_arc",
+    "impact": "spark",
+    "anim": "swing_l",
+    "color": 8384736
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "damage",
+        "shape": {
+          "kind": "cone",
+          "range": 2.8,
+          "arcDeg": 100
+        },
+        "amount": {
+          "power": 0.4
+        },
+        "school": "physical",
+        "canCrit": false
+      }
+    }
+  ],
+  "clips": []
+}

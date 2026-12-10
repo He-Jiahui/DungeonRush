@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "id": "boss.vharn.lances",
+  "windup": 0.8,
+  "recovery": 0.8,
+  "visual": {
+    "cast": "charge_glow",
+    "release": "none",
+    "anim": "cast_fwd",
+    "color": 16752704
+  },
+  "source": null,
+  "events": [
+    {
+      "key": "release-1",
+      "phase": "release",
+      "at": 0,
+      "effect": {
+        "type": "hazardPattern",
+        "pattern": {
+          "kind": "lanes",
+          "hazard": "boss.vharn.lances.lane",
+          "fan": {
+            "fromPhase": 3,
+            "count": 3,
+            "keepParty": true
+          }
+        }
+      }
+    }
+  ],
+  "clips": []
+}
