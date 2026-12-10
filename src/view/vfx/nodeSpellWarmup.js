@@ -53,7 +53,7 @@ export class NodeSpellWarmup {
       const lib = await sampleLibrary(source.family);
       if (!active()) return;
       if (lib.frame.uEnvMap) lib.frame.uEnvMap.value = source.environment;
-      if(native && source.nodeRenderer && lib.frame.uSceneDepth)lib.frame.uSceneDepth.value=native.softDepthTexture;
+      if(native && source.nodeRenderer && lib.frame.uSceneDepth)lib.frame.uSceneDepth.value=native.softDepthTexture(source.family);
       const scene = new Scene(), root = new Group();
       scene.environment = source.environment;
       scene.add(root);

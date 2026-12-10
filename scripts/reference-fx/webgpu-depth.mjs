@@ -47,6 +47,26 @@ if(target){
   frame.spellSamples=target.samples;
   await frame.prepareSpellPasses(target);
 }
+window.checkEyeDepth=async()=>{
+  const probeScene=new T.Scene(),lens=new T.PerspectiveCamera(50,1,.3,400);
+  const quad=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshBasicMaterial());
+  probeScene.add(quad);lens.updateMatrixWorld();
+  const read=async(distance)=>{
+    quad.visible=distance!==null;
+    if(quad.visible)quad.position.z=-distance;
+    const capture=()=>frame.spellDepth(lens);
+    if(target){
+      frame.drawHeight(probeScene,lens,target);
+      frame.drawOverlay(target,null,new T.Scene(),lens,capture);
+    }else frame.draw(probeScene,lens,capture);
+    const tex=frame.softDepthTexture('shots2');
+    const data=await frame.renderer.readRenderTargetPixelsAsync(tex.renderTarget,
+      Math.floor(tex.image.width/2),Math.floor(tex.image.height/2),2,1,1);
+    return T.DataUtils.fromHalfFloat(data[0]);
+  };
+  try{return [await read(3),await read(17),await read(null)];}
+  finally{quad.geometry.dispose();quad.material.dispose();}
+};
 async function pixels(blocked){
   wall.visible=blocked;
   if(target){
@@ -198,6 +218,9 @@ try {
   });
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.waitForFunction(()=>window.check);
+  const distances=await page.evaluate(()=>window.checkEyeDepth());
+  console.log({softParticleEyeDepth:distances});
+  for(const [i,expected] of [3,17,1000].entries())assert.ok(Math.abs(distances[i]-expected)<.04);
   const vale=process.argv.includes('--vale-floor');
   const flora=process.argv.includes('--vale-flora');
   const shadows=process.argv.includes('--vale-shadows');

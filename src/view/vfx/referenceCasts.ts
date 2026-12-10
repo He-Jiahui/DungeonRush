@@ -154,8 +154,8 @@ export class ReferenceCasts {
       for(const stage of stages){
         const depth=stage.source.lib.frame.uSceneDepth;
         if(depth){
-          const packed=frame.spellDepth();
-          depth.value=pass===this.glsl?packed:frame.softDepthTexture;
+          const packed=frame.spellDepth(camera);
+          depth.value=pass===this.glsl?packed:frame.softDepthTexture(stage.family);
         }
       }
       pass.setupLights(stages[0]);

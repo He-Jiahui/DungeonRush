@@ -1,6 +1,6 @@
-import { ACESFilmicToneMapping, AlwaysDepth, Camera, Color, DepthTexture, Group, HalfFloatType, Material, Mesh, NearestFilter, Object3D, PerspectiveCamera, RenderTarget, Scene, ShaderMaterial, Vector2 } from 'three';
+import { ACESFilmicToneMapping, AlwaysDepth, Camera, Color, DepthTexture, Group, HalfFloatType, LinearFilter, Material, Mesh, NearestFilter, Object3D, PerspectiveCamera, RedFormat, RenderTarget, Scene, ShaderMaterial, Vector2 } from 'three';
 import { type PostProcessing, WebGPURenderer, NodeMaterial, PMREMGenerator, QuadMesh } from 'three/webgpu';
-import { ivec2, screenCoordinate, screenSize, texture, textureLoad, uniform, vec4, wgslFn } from 'three/tsl';
+import { ivec2, outputStruct, screenCoordinate, screenSize, texture, textureLoad, uniform, vec4, wgslFn } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { particleMaterial } from './particles';
 import { prepareSceneObject, RenderPipeline } from './sceneObjects';
@@ -14,7 +14,7 @@ function depthPacker(depthTexture:DepthTexture){
   const input=textureLoad(depthTexture,ivec2(screenCoordinate.x,screenSize.y.sub(1).sub(screenCoordinate.y)));
   // The authored volume shaders consume packed GL window depth with a bottom-left origin.
   const depth=input.r;
-  packMaterial.fragmentNode=wgslFn(`fn packSpellDepth(d:f32)->vec4f {
+  const packed=wgslFn(`fn packSpellDepth(d:f32)->vec4f {
     if(d<=0.){return vec4f(0.);} if(d>=1.){return vec4f(1.);}
     let scaled=d*16777216.; let bits=floor(scaled);
     return vec4f(floor(bits/65536.)/255., fract(floor(bits/256.)/256.)*256./255.,
@@ -22,11 +22,14 @@ function depthPacker(depthTexture:DepthTexture){
   }`)({d:depth});
   // Node spells sample WebGPU window depth with a top-left origin.
   const raw=textureLoad(depthTexture,ivec2(screenCoordinate.xy));
+  const near=uniform(.1),far=uniform(1000);
+  const distance=near.mul(far).div(raw.r.oneMinus().mul(far.sub(near)).add(near));
+  packMaterial.fragmentNode=outputStruct(packed,raw.r.greaterThanEqual(1).select(1000,distance.min(65504)));
   packMaterial.depthNode=raw.r;
   packMaterial.depthFunc=AlwaysDepth;
   packMaterial.depthTest=packMaterial.depthWrite=true;
   packMaterial.toneMapped=false;
-  return {mesh:new QuadMesh(packMaterial),material:packMaterial,input,raw};
+  return {mesh:new QuadMesh(packMaterial),material:packMaterial,input,raw,near,far};
 }
 
 /** The scene pass owns the HDR color and depth attachments. Transparent combat
@@ -43,8 +46,8 @@ export class NativeFrame {
   private readonly after = this.before.clone();
   private readonly tint = uniform(new Color());
   private readonly composite = new QuadMesh(new NodeMaterial());
-  private readonly packedDepth = new RenderTarget(1,1,{depthTexture:new DepthTexture(1,1),magFilter:NearestFilter,minFilter:NearestFilter});
-  get softDepthTexture(){return this.packedDepth.depthTexture!;}
+  private readonly packedDepth = new RenderTarget(1,1,{count:2,depthTexture:new DepthTexture(1,1),magFilter:NearestFilter,minFilter:NearestFilter});
+  softDepthTexture(family:string){return family==='shots2'?this.packedDepth.textures[1]:this.packedDepth.depthTexture!;}
   private readonly pack = depthPacker(this.worldTarget.depthTexture!);
   private multisamplePack?:ReturnType<typeof depthPacker>;
   spellSamples=0;
@@ -63,6 +66,10 @@ export class NativeFrame {
 
   constructor(readonly renderer: WebGPURenderer, private readonly device: GPUDevice) {
     this.hidden.visible = false;
+    const linear=this.packedDepth.textures[1];
+    linear.format=RedFormat;
+    linear.type=HalfFloatType;
+    linear.minFilter=linear.magFilter=LinearFilter;
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.info.autoReset = false;
     const base = texture(this.before.texture);
@@ -79,9 +86,10 @@ export class NativeFrame {
     this.owned.add(material);
   }
 
-  private packFor(target:RenderTarget){
+  private packFor(target:RenderTarget,camera?:PerspectiveCamera){
     const pack=target.samples>1 ? this.multisamplePack??=depthPacker(target.depthTexture!) : this.pack;
     pack.input.value=pack.raw.value=target.depthTexture!;
+    if(camera){pack.near.value=camera.near;pack.far.value=camera.far;}
     return pack.mesh;
   }
 
@@ -226,13 +234,13 @@ export class NativeFrame {
     // Register copy-only attachments with the r185 backend so resize releases the old GPU allocation.
     (this.renderer as WebGPURenderer & {initRenderTarget(target:RenderTarget):void}).initRenderTarget(target);
   }
-  spellDepth() {
+  spellDepth(camera:PerspectiveCamera) {
     if(!this.depthReady){
       const r=this.renderer,previous=r.getRenderTarget();
       try {
         this.packedDepth.setSize(this.world.width,this.world.height);
         r.setRenderTarget(this.packedDepth);
-        this.packFor(this.world).render(r);
+        this.packFor(this.world,camera).render(r);
         this.depthReady=true;
       } finally {r.setRenderTarget(previous);}
     }
