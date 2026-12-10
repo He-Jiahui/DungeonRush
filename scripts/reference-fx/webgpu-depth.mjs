@@ -56,19 +56,38 @@ async function pixels(blocked){
 }
 window.checkValeFloor=async()=>{
   const {openNativeVale}=await import('/hd/fx-native/unsungvale.mjs');
-  let discardDepth=false,readback;
+  let discardDepth=false,showWater=true,readback,onlySurface;
+  const meshes=new Map();
   const r=frame.renderer;
-  const vale=await openNativeVale(r,'low',new AbortController().signal,(hdr,source)=>{
-    camera.coordinateSystem=source.coordinateSystem;camera.near=source.near;camera.far=source.far;
-    camera.projectionMatrix.copy(source.projectionMatrix);camera.projectionMatrixInverse.copy(source.projectionMatrixInverse);
-    if(discardDepth){r.setRenderTarget(hdr);r.clear(false,true,false);}
-    const read=()=>r.readRenderTargetPixelsAsync(hdr,0,0,hdr.width,hdr.height);
-    const before=read();
-    frame.drawOverlay(hdr,null,scene,camera,()=>layer.drawNative(frame,camera));
-    readback=Promise.all([before,read()]).then(([a,b])=>{
+  function delta(before,after){
+    return Promise.all([before,after]).then(([a,b])=>{
       let changed=0;for(let i=0;i<a.length;i+=4)if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2])changed++;
       return changed;
     });
+  }
+  const vale=await openNativeVale(r,'high',new AbortController().signal,(hdr,source,water)=>{
+    camera.coordinateSystem=source.coordinateSystem;camera.near=source.near;camera.far=source.far;
+    camera.projectionMatrix.copy(source.projectionMatrix);camera.projectionMatrixInverse.copy(source.projectionMatrixInverse);
+    const read=()=>r.readRenderTargetPixelsAsync(hdr,0,0,hdr.width,hdr.height);
+    if(onlySurface){
+      const previous=r.getRenderObjectFunction(),before=read();
+      r.setRenderObjectFunction((o,sc,cam,geo,mat,...args)=>{
+        if(mat.name.startsWith('Dungeon ')){
+          meshes.set(mat.name,o);
+          if(mat.name!=='Dungeon '+onlySurface)return;
+        }
+        r.renderObject(o,sc,cam,geo,mat,...args);
+      });
+      try{water();}finally{r.setRenderObjectFunction(previous);}
+      readback=delta(before,read());
+      return;
+    }
+    frame.drawOverlay(hdr,null,scene,camera,()=>{
+      if(discardDepth){r.setRenderTarget(hdr);r.clear(false,true,false);}
+      const before=read();
+      layer.drawNative(frame,camera);
+      readback=delta(before,read());
+    },showWater?water:undefined);
   });
   wall.visible=false;
   camera.position.set(0,10,.02);camera.lookAt(0,0,0);camera.updateMatrixWorld();
@@ -86,7 +105,28 @@ window.checkValeFloor=async()=>{
     await new Promise(done=>setTimeout(done,0));
     let visible=0;
     for(let i=0;i<90 && visible<20;i++){layer.update(1/60,world,settings);if(i%3===2)visible=await sample(1);}
-    return {id,visible,covered:await sample(-12),depthCleared:await sample(-12,true)};
+    const floor={visible,covered:await sample(-12),depthCleared:await sample(-12,true)};
+    // The Petal pool is three metres deep. Without its water pass the same cast
+    // is visible in front of the lake bed, with no changes to the camera or spell.
+    vale.camera.position.copy(camera.position).add(new T.Vector3(-300,173.2,-330));
+    const aboveWater=await sample(1),submerged=await sample(-1.6);
+    showWater=false;
+    const withoutWater=await sample(-1.6);
+    layer.reset();
+    async function surface(name,eye,at){
+      onlySurface=name;
+      vale.camera.position.copy(eye);vale.camera.lookAt(at);
+      vale.render(0);return readback;
+    }
+    const reflection=await surface('GLOSS',new T.Vector3(-519,212.05,-70),new T.Vector3(-485,214,-70));
+    const geom=meshes.get('Dungeon FALL').geometry,info=geom.attributes.aInfo;
+    let mid=0;
+    while(mid<info.count && info.getY(mid)<info.getZ(0)*.5)mid+=2;
+    const at=new T.Vector3().fromBufferAttribute(geom.attributes.position,mid);
+    const fall=await surface('FALL',at.clone().add(new T.Vector3(12,4,33)),at);
+    at.fromBufferAttribute(meshes.get('Dungeon MIST').geometry.attributes.iPos,0);
+    const spray=await surface('MIST',at.clone().add(new T.Vector3(12,6,27)),at);
+    return {id,...floor,aboveWater,submerged,withoutWater,reflection,fall,spray};
   }finally{layer.reset();vale.dispose();}
 };
 window.check=async(id,family,key,placement)=>{
@@ -158,6 +198,9 @@ try {
     console.log(report);
     assert.ok(report.visible>12 && report.depthCleared>0);
     assert.equal(report.covered,0);
+    assert.ok(report.aboveWater>12 && report.withoutWater>0);
+    assert.equal(report.submerged,0);
+    assert.ok(report.reflection>0 && report.fall>0 && report.spray>0);
   }
   for(const test of vale&&!selected.length?[]:tests){
     const result=await page.evaluate(args=>window.check(...args),test);

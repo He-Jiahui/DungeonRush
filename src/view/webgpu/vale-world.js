@@ -1,46 +1,55 @@
 import * as T from 'three/webgpu';
 import {Terrain} from '../../../references/unsung-vale/src/world/terrain.js';
+import {Water} from '../../../references/unsung-vale/src/world/water.js';
+import {Waterfalls} from '../../../references/unsung-vale/src/world/waterfalls.js';
+import {FloorGloss} from '../../../references/unsung-vale/src/world/arch/floorGloss.js';
 import {Pipeline} from '../../../references/unsung-vale/src/engine/pipeline.js';
 import {buildSites} from 'vale-build-sites';
 import {loadValeMaterials} from '../scenes/vale-materials.js';
 import {authoredMaterial,syncPipelineState} from './combat-materials.js';
-import stages from './generated/vale-passes.json';
+import {valeStage} from './vale-pass.js';
 
-export async function createValeWorld(renderer,facade,sky,signal){
+export async function createValeWorld(renderer,facade,sky,signal,sceneUniforms,quality){
   const baked=await loadValeMaterials(T,renderer.getMaxAnisotropy(),signal);
-  const scene=new T.Scene();
+  const scene=new T.Scene(),surfaces=new T.Scene();
   const globals={...sky.uniforms,uSunDir:{value:sky.sunDir},uSunColor:{value:sky.sunColor},uSH:{value:sky.sh},
     uBounce:{value:.07},uTime:{value:0},uFrame:{value:0},uLamps:{value:Array.from({length:8},()=>new T.Vector4())}};
-  const pipe={scene,sky,baked,renderer:facade,depthDefines:{},globals,terrainUniforms:{},time:0,
+  const pipe={scene,sky,baked,renderer:facade,depthDefines:{},globals,terrainUniforms:{},sceneUniforms,time:0,
+    fog:{uniforms:{uHaze:{value:new T.Vector4(4e-5,900,.025,0)},uMist:{value:new T.Vector4(2e-4,60,2,0)}}},
     cloudShadow:new T.Vector4(0,0,.7,.72),shadows:{uniforms:{},addCaster(){}},
     setLamps:Pipeline.prototype.setLamps,lit:Pipeline.prototype.lit,_updateLamps:Pipeline.prototype._updateLamps,
     surface(name,source){
-      const material=authoredMaterial({name,vertex:stages[name+'_VERT'],fragment:stages[name+'_FRAG']},source);
+      const material=authoredMaterial({name,vertex:valeStage(name+'_VERT'),fragment:valeStage(name+'_FRAG')},source);
       syncPipelineState(material,source);
       material.uniforms=source.uniforms;
       return material;
     },
   };
-  let terrain;
+  let terrain,water;
   function dispose(){
     const resources=new Set();
-    scene.traverse(o=>{resources.add(o.geometry);resources.add(o.material);});
+    for(const root of [scene,surfaces])root.traverse(o=>{resources.add(o.geometry);resources.add(o.material);});
+    resources.add(water?.waves);
     if(terrain)for(const name of ['texHCore','texHRegion','nCore','nRegion','ao','sCore','sRegion','pathMask','noise','aoBake','shadowBake'])resources.add(terrain[name]);
     for(const resource of resources)resource?.dispose();
-    scene.clear();baked.dispose();
+    scene.clear();surfaces.clear();baked.dispose();
   }
   try{
     terrain=await Terrain.load(pipe);
     signal.throwIfAborted();
     scene.add(terrain.mesh);
-    const {lattice,sites}=buildSites(pipe,terrain);
+    const {arch,lattice,sites}=buildSites(pipe,terrain);
+    water=new Water(pipe,terrain);
+    const falls=new Waterfalls(pipe,terrain,arch.mesas);
+    surfaces.add(water.group,falls.group);
+    if(quality==='high')surfaces.add(new FloorGloss(pipe,sites.floors,arch.material.uniforms.uPlazas).group);
     // Ground occlusion and terrain shadows depend only on the fixed heights and sun.
     while(terrain._queue.length){
       terrain.bakeStep(32);
       await facade.settled();
       signal.throwIfAborted();
     }
-    return {scene,dispose,async prepare(target){
+    return {scene,surfaces,dispose,async prepare(target){
       const camera=new T.PerspectiveCamera(62,1,.3,120000);
       camera.coordinateSystem=renderer.coordinateSystem;
       const p=sites.vista;
@@ -48,7 +57,7 @@ export async function createValeWorld(renderer,facade,sky,signal){
       camera.lookAt(p.x+40,p.y+6,p.z);
       camera.updateProjectionMatrix();camera.updateMatrixWorld();terrain.select(camera);
       const warm=new T.Scene(),seen=new Set();
-      scene.traverse(o=>{
+      for(const root of [scene,surfaces])root.traverse(o=>{
         if(!o.isMesh || seen.has(o.material))return;
         const proxy=o.clone(false);
         proxy.frustumCulled=false;proxy.visible=true;

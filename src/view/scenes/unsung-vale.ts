@@ -11,10 +11,10 @@ export function nativeUnsungVale(content:THREE.Scene,frame:NativeFrame,quality:S
   const sun=new THREE.DirectionalLight(0xffddab,2.4),sky=new THREE.HemisphereLight(0xe4edff,0x686743,1.4);
   sun.position.set(70,100,60);content.add(sun,sky);
   let valley:{camera:THREE.PerspectiveCamera;render(dt:number):void;dispose():void}|undefined;
-  function overlay(target:THREE.RenderTarget,cam:THREE.PerspectiveCamera){
+  function overlay(target:THREE.RenderTarget,cam:THREE.PerspectiveCamera,water:()=>void){
     lens.near=cam.near;lens.far=cam.far;lens.coordinateSystem=cam.coordinateSystem;
     lens.projectionMatrix.copy(cam.projectionMatrix);lens.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
-    frame.drawOverlay(target,null,content,lens,()=>effects(lens));
+    frame.drawOverlay(target,null,content,lens,()=>effects(lens),water);
   }
   const ready=import(new URL('hd/fx-native/unsungvale.mjs',document.baseURI).href).then(mod=>frame.enqueueWarm(async()=>{
     if(abort.signal.aborted)return;

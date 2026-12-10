@@ -2,9 +2,10 @@ import {HalfFloatType,LinearFilter,NodeMaterial,QuadMesh,RenderTarget} from 'thr
 import {screenCoordinate,screenSize,screenUV,texture,texture3D,uniform,vec2,wgslFn} from 'three/tsl';
 import passes from './generated/vale-passes.json';
 
-const functions=new Map();
+const functions=new WeakMap();
+export function valeStage(name){return typeof passes[name]==='string'?passes[passes[name]]:passes[name];}
 export function valeFragment(name,uniforms,{flipY=false}={}){
-  const stage=passes[name];
+  const stage=valeStage(name);
   if(!stage)throw Error(`Missing native Vale pass ${name}`);
   const args={};
   for(const u of stage.uniforms){
@@ -26,8 +27,8 @@ export function valeFragment(name,uniforms,{flipY=false}={}){
     else if(f.name==='vUv')args.in_vUv=flipY?screenUV.flipY():screenUV;
     else throw Error(`${name}: unknown fullscreen input ${f.name}`);
   }
-  if(!functions.has(name))functions.set(name,wgslFn(stage.wgsl));
-  return functions.get(name)(args);
+  if(!functions.has(stage))functions.set(stage,wgslFn(stage.wgsl));
+  return functions.get(stage)(args);
 }
 
 export class FullscreenPass{

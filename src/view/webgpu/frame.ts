@@ -277,7 +277,7 @@ export class NativeFrame {
   }
   /** Continue an authored scene pass, retaining its HDR color and opaque depth.
    * Keep the town-only wetness and motion attachments out of combat pipelines. */
-  drawOverlay(target:RenderTarget, sceneMRT:ReturnType<WebGPURenderer['getMRT']>, scene:Scene, camera:PerspectiveCamera, effects:()=>void) {
+  drawOverlay(target:RenderTarget, sceneMRT:ReturnType<WebGPURenderer['getMRT']>, scene:Scene, camera:PerspectiveCamera, effects:()=>void,afterOpaque?:()=>void) {
     const r=this.renderer, previous=r.getRenderTarget(), mrt=r.getMRT();
     const clear=r.autoClear, background=scene.background;
     const opaque=r.opaque,transparent=r.transparent;
@@ -288,16 +288,17 @@ export class NativeFrame {
       r.autoClear=false;
       scene.background=null;
       this.submit(scene,()=>{
-        if(sceneMRT){
+        if(sceneMRT || afterOpaque){
           // Opaque actors replace the street's wetness and velocity at the pixels they cover.
           r.setMRT(sceneMRT);
           r.transparent=false;
           r.render(scene,camera);
           r.transparent=transparent;
-          r.opaque=false;
         }
         target.textures.length=1;
         r.setMRT(null);
+        afterOpaque?.();
+        if(sceneMRT || afterOpaque)r.opaque=false;
         r.render(scene,camera);
       });
       r.opaque=opaque;
